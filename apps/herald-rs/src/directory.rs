@@ -10,7 +10,7 @@ use crate::facts::{FactStore, Miss};
 use crate::felt::Felt;
 use crate::fold::Fold;
 use crate::names::{RealmHome, home_name, safe_integer};
-use crate::quests::{BaneKind, Today, aspect_bane_day, daily_quest_reading};
+use crate::quests::{BaneKind, Today, aspect_bane_day, daily_quest_reading, plays_these_quests};
 use crate::schema::Registry;
 use crate::scope::{ExpeditionRules, SCOPE, entity_home_namespace, lookup};
 use crate::skins::account_skins;
@@ -445,7 +445,7 @@ impl<'a> Game<'a> {
             return Ok(Value::Null);
         };
         let home = felt(field(realm, "entity_id")).unwrap_or_default();
-        if self.first("QuestRules").is_none() {
+        if !self.first("QuestRules").is_some_and(|rules| plays_these_quests(&rules)) {
             return Ok(Value::Null);
         }
         let has_bane_rules = self.first("BaneRules").is_some();

@@ -3,6 +3,7 @@ import { TROOP_TIERS, TroopTier, TroopType, type Troops } from "@bibliothecadao/
 import {
   affordableAt,
   musterStamina,
+  nextStaminaRefill,
   projectedFullAt,
   staminaAt,
   staminaWaitStatus,
@@ -296,5 +297,24 @@ describe("stamina under one game's rules", () => {
       kind: "unreachable",
     });
     expect(staminaWaitStatus(endingSoon, shortDayEnd, seasonRules, 120, 30)).toEqual({ kind: "unreachable" });
+  });
+});
+
+describe("Stamina Refill", () => {
+  it("gives a fifth less at each repeat of the day, rounded down, on two bars", () => {
+    const gains = (max: number) => [0, 1, 2, 3, 4].map((used) => nextStaminaRefill({ current: 0, max }, used));
+    expect(gains(240)).toEqual([240, 192, 153, 122, 98]);
+    expect(gains(450)).toEqual([450, 360, 288, 230, 184]);
+  });
+
+  it.each([
+    ["the last repeat worth a point", 0, 24, 1],
+    ["nothing once a repeat rounds down to zero", 0, 25, 0],
+    ["nothing far past it", 0, 255, 0],
+    ["a whole repeat when the bar has the room", 20, 1, 192],
+    ["only the room the bar has left", 100, 1, 140],
+    ["nothing on a full bar", 240, 0, 0],
+  ])("gives %s", (_case, current, usedToday, gain) => {
+    expect(nextStaminaRefill({ current, max: 240 }, usedToday)).toBe(gain);
   });
 });

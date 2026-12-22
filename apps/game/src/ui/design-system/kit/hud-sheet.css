@@ -3015,6 +3015,12 @@ button.ui-card__choose:disabled {
   font-size: var(--hud-text-body);
   line-height: var(--hud-leading-label);
 }
+.ui-quest__detail {
+  order: 2;
+  color: rgb(var(--hud-ink) / 0.7);
+  font-size: var(--hud-text-label);
+  line-height: var(--hud-leading-label);
+}
 .ui-quest__row {
   display: flex;
   min-height: 26px;

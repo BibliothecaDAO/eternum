@@ -55,6 +55,7 @@ const army = {
   troops: 1_500,
   troopsFact,
   stamina: { current: 4, max: 120 },
+  nextRefill: 116,
   secondsToFull: 232,
 };
 
@@ -116,7 +117,9 @@ vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true }));
 vi.mock("../deploy/use-deploy-plan", () => ({ useDeployPlan: () => ({ open: [] }), useOpenSlots: () => [] }));
 vi.mock("../sites/well-refill", () => ({ useWellRefill: (_id: number, ratio: number) => ({ shown: ratio }) }));
 vi.mock("../hud/dock-armies", () => ({
-  useDockArmies: () => [{ ...army, ethereal: game.ethereal, ...(game.staminaKnown ? {} : { stamina: undefined }) }],
+  useDockArmies: () => [
+    { ...army, ethereal: game.ethereal, ...(game.staminaKnown ? {} : { stamina: undefined, nextRefill: undefined }) },
+  ],
 }));
 vi.mock("../value/fragments", () => ({
   useFragmentsHeld: () => game.fragments,
@@ -235,6 +238,9 @@ it("keeps Oath sockets on their own body row above the footer, Refill in the sta
     host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=shop]')
       ?.textContent,
   ).toBe(words.shop.itemShort("StaminaRefill", 0));
+  expect(host.querySelector('[data-army-step="stats"] [data-next-refill]')?.textContent).toBe(
+    words.shop.nextRefill(army.nextRefill, army.stamina.max),
+  );
   expect(host.querySelector("footer [data-held-item=FillRelics]")).not.toBeNull();
   expect(host.querySelector("footer [data-held-item=StaminaRefill]")).toBeNull();
 

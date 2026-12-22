@@ -444,7 +444,7 @@ export class EternumProvider extends EventEmitter {
       props.signer,
       {
         kind: "Research",
-        value: { structure_id: props.structureId, row: props.row },
+        value: { structure_id: props.structureId, row: props.row, troop: 0 },
       },
       TransactionType.RESEARCH,
     );

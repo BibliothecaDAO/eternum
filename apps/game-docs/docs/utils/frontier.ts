@@ -1,10 +1,6 @@
 import { nativePresetForId, nativePresetIdFor } from "../../../../config/source/native";
 import { seasonDayUnitSeconds } from "../../../../config/source/common/season-clock";
 import {
-  RELICS_PER_LAYER,
-  previewRuinGuardBounds,
-} from "../../../../contracts/l3/world-native/schema/site-previews.gen";
-import {
   nativeBaneConstants as baneConstants,
   nativeFamilyConstants,
   nativeFragmentConstants as fragments,
@@ -19,8 +15,6 @@ import {
   ACTION_ANSWER_WINDOW_MS,
   BEST_VALUE_PACK,
   deepGateRadius,
-  deepMapRadius,
-  deepMapTileCount,
   deepSiteCount,
   ONCE_ONLY_SHOP_PACKS,
   SEAL_PRICE_CENTS,
@@ -82,6 +76,7 @@ import {
   castleLaborScale,
   CONTRACT,
   dailyQuests,
+  type DeepSiteFamily,
   deepSites,
   getProducedResource,
   orders,
@@ -129,8 +124,6 @@ const listOr = (items: readonly string[]) =>
       : (items[0] ?? "");
 const personalLayers = sharedWords.layerNames.slice(0, 3);
 const personalLayersAnd = listAnd(personalLayers);
-const refillsADay =
-  fragments.STAMINA_REFILL_DAILY_LIMIT === 1 ? "once" : `${n(fragments.STAMINA_REFILL_DAILY_LIMIT)} times`;
 const personalLayersOr = listOr(personalLayers);
 const allLayersAnd = listAnd(
   sharedWords.layerNames.map((name, index) => (index === sharedWords.layerNames.length - 1 ? `the ${name}` : name)),
@@ -161,16 +154,6 @@ const shopTabsAnd = listAnd(Object.values(words.shop.tabs));
 const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => words.shop.packs[packId]);
 const featuredOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass, words.shop.packs[BEST_VALUE_PACK]]);
 const giftOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass]);
-const chestOdds = (chest: (typeof frontierPreset.depths)[number]["chest"]) =>
-  Object.entries(chest)
-    .filter(([, bps]) => bps > 0)
-    .map(([key, bps]) => {
-      const name = sharedWords.tier.find((word) => word.toLowerCase() === key);
-      if (!name) throw new Error(`Missing sharedWords.tier entry for chest tier "${key}"`);
-      return `${name} (${pct(bps)})`;
-    })
-    .join(", ");
-
 const hoursOf = (units: number) => (units * seasonDayUnitSeconds(frontierPreset)) / 3600;
 
 const SHORT_DAY_UNITS = 2;
@@ -256,12 +239,13 @@ const baneRules = {
   production_percent: banesPreset.productionPercent,
 };
 
+const deepOuterRing = deepPreset.sizes[0]!.at(-1)!;
 const oathEffectBase = {
   attackStamina: stamina.staminaAttackReq,
   revealStamina: stamina.staminaExploreStaminaCost,
   maxStamina: stamina.staminaKnightMax,
   staminaPerSecond: stamina.staminaGainPerTick / config.tick.armiesTickIntervalInSeconds,
-  deepLossPerTick: deepPreset.lossPerTick,
+  deepLossPerTick: deepOuterRing.poison,
 };
 
 const aspectOrders = orders.filter((order) => order.aspect !== null);
@@ -535,8 +519,7 @@ const surfacePays = surfaceRings!.guardPayPercents.map((percent) => `${percent}%
 const surfaceGuardPay = `${surfacePays[0]} to ${surfacePays.at(-1)} of starting guard, ${sharedWords.layerNames[0]} only`;
 const EMPTY_TILE_EXAMPLE_TROOPS = 10_000;
 const siteOdds = [0, 1].flatMap((layer) =>
-  frontierRings.layers[layer]!.findPercents.map(({ herd, band, camp, rift, ruin, shrine, well }, ring) => {
-    if (ruin) throw new Error("The Surface or the Veil holds ruins; update the find odds");
+  frontierRings.layers[layer]!.findPercents.map(({ herd, band, camp, rift, shrine, well }, ring) => {
     const nothing = 100 - herd - band - camp - rift - shrine - well;
     const odds = { herd, camp, rift, band, shrine, well, nothing };
     return {
@@ -549,28 +532,66 @@ const siteOdds = [0, 1].flatMap((layer) =>
   }),
 );
 
-const deepGeometry = {
-  ring_spacing: deepPreset.ringSpacing,
-  growth: deepPreset.growth,
-  edge_rings: deepPreset.edgeRings,
-};
-const deepSizes = Array.from({ length: deepPreset.growth.length + 1 }, (_, index) => {
-  const size = index + 1;
+type DeepRing = (typeof deepPreset.sizes)[number][number];
+type DeepSiteKey = (typeof deepSites)[number]["key"];
+const deepSitesIn = (ring: DeepRing, key: DeepSiteKey) =>
+  (ring.sites as Partial<Record<DeepSiteKey, number>>)[key] ?? 0;
+const deepRings = deepPreset.sizes.flat();
+const deepRingsHolding = (keys: readonly DeepSiteKey[]) =>
+  deepRings.filter((ring) => keys.some((key) => deepSitesIn(ring, key) > 0));
+const deepPayOf = (key: DeepSiteKey) => n(deepRingsHolding([key])[0]!.pay);
+const deepSiteCounts = Object.fromEntries(
+  deepSites.map(({ key }) => [
+    key,
+    n(deepRingsHolding([key]).length ? deepSitesIn(deepRingsHolding([key])[0]!, key) : 0),
+  ]),
+) as Record<DeepSiteKey, string>;
+const deepStartAltars = deepSites
+  .filter(({ family }) => family === "altar")
+  .reduce((total, { key }) => total + deepPreset.sizes[0]!.reduce((sum, ring) => sum + deepSitesIn(ring, key), 0), 0);
+const deepSizes = deepPreset.sizes.map((rings, index) => {
+  const gate = deepGateRadius(
+    { ring_spacing: deepPreset.ringSpacing, growth: deepPreset.growth, edge_rings: deepPreset.drawnDarkRings },
+    index + 1,
+  );
   return {
-    size,
-    sites: n(deepSiteCount(size)),
-    gate: n(deepGateRadius(deepGeometry, size)),
-    radius: n(deepMapRadius(deepGeometry, size)),
-    tiles: n(deepMapTileCount(deepGeometry, size)),
+    sites: n(deepSiteCount(index + 1)),
+    gate: n(gate),
     realms: index === 0 ? "Start" : n(deepPreset.growth[index - 1]!),
+    ringsTable: [
+      ...rings.map((ring, place) => [
+        n(place * deepPreset.ringSpacing),
+        deepSites
+          .flatMap((site) => (deepSitesIn(ring, site.key) ? [`${deepSitesIn(ring, site.key)} ${site.name}`] : []))
+          .join(", "),
+        n(ring.guard),
+        n(ring.poison),
+      ]),
+      [n(gate), "The gates", "None", n(deepPreset.gatePoison)],
+      [`Past ${n(gate)}`, "The Dark", "None", n(deepPreset.darkPoison)],
+    ]
+      .map((cells) => cells.join(" | "))
+      .join("\n"),
   };
 });
-const deepSitePays: Record<(typeof deepSites)[number]["key"], string> = {
+const deepSitePays: Record<DeepSiteFamily, string> = {
   foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in hyperstructure height and Glory per tick`,
-  core: `${n(deepPreset.corePerTick)} Essence per tick (no Glory)`,
-  mine: `${n(deepPreset.minePerTick)} labor per tick (no Glory)`,
+  core: `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
+  mine: `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
   altar: `${n(deepPreset.buildingPay.ring)} bane bar charge and Glory per tick (triggers Team Bane at ${n(deepPreset.altarThreshold)})`,
 };
+const deepFamilies = [...new Set(deepSites.map(({ family }) => family))].map((family) => {
+  const members = deepSites.filter((site) => site.family === family && deepRingsHolding([site.key]).length > 0);
+  const guards = deepRingsHolding(members.map(({ key }) => key)).map(({ guard }) => guard);
+  return {
+    name: members.map(({ name }) => name).join(", "),
+    beastName: DEEP_BEASTS[family].name,
+    beastIcon: beastMeaning(DEEP_BEASTS[family].model),
+    troops: range(Math.min(...guards), Math.max(...guards)),
+    bow: deepPreset.bows[family],
+    pays: deepSitePays[family],
+  };
+});
 
 const powerMask = oathMask(oaths.POWER);
 const twinsMask = oathMask(oaths.TWINS);
@@ -579,9 +600,9 @@ const breakTarget = 10_000;
 const twinsAllyCount = 5_000;
 const holdTicks = 15;
 const holdStart = 9000;
-const holdBaseLoss = Number(oathDeepLossPerTick(0, BigInt(deepPreset.lossPerTick) * PRECISION) / PRECISION);
+const holdBaseLoss = Number(oathDeepLossPerTick(0, BigInt(deepOuterRing.poison) * PRECISION) / PRECISION);
 const holdVitriolLoss = Number(
-  oathDeepLossPerTick(oathMask(oaths.VITRIOL), BigInt(deepPreset.lossPerTick) * PRECISION) / PRECISION,
+  oathDeepLossPerTick(oathMask(oaths.VITRIOL), BigInt(deepOuterRing.poison) * PRECISION) / PRECISION,
 );
 const holdBaseRemaining = holdStart - holdTicks * holdBaseLoss;
 const holdVitriolRemaining = holdStart - holdTicks * holdVitriolLoss;
@@ -603,14 +624,13 @@ const sitePayPct = (mask: number, clean: boolean) => Number(oathSitePay(mask, 10
 const ragePct = sitePayPct(oathMask(oaths.RAGE), true);
 const perfectionPct = sitePayPct(oathMask(oaths.PERFECTION), true);
 const ragePerfectionPct = sitePayPct(oathMask(oaths.RAGE, oaths.PERFECTION), true).toFixed(1);
-const bladeDeepBeasts = deepSites
-  .filter((site) => !deepPreset.beasts[site.key].bow)
-  .map((site) => DEEP_BEASTS[site.key].name)
-  .join(", ");
-const bowDeepBeasts = deepSites
-  .filter((site) => deepPreset.beasts[site.key].bow)
-  .map((site) => DEEP_BEASTS[site.key].name)
-  .join(", ");
+const deepBeastNames = (bow: boolean) =>
+  deepFamilies
+    .filter((site) => site.bow === bow)
+    .map((site) => site.beastName)
+    .join(", ");
+const bladeDeepBeasts = deepBeastNames(false);
+const bowDeepBeasts = deepBeastNames(true);
 
 const guardMark = (bow: boolean) => ({
   weapon: bow ? sharedWords.combatClass.bow : sharedWords.combatClass.blade,
@@ -619,14 +639,12 @@ const guardMark = (bow: boolean) => ({
     : sharedWords.frontierTroopNames[TroopType.Archer].other,
 });
 
-const ruinFamilyRange = (depth: number) =>
-  `${beastOf("ruin", depth).name} (${range(...previewRuinGuardBounds(depth + 1, depth))} to ${range(...previewRuinGuardBounds(depth + RELICS_PER_LAYER, depth))})`;
-
 const beastFamilies = [
   {
     name: "Herd",
     icon: beastMeaning(beastOf("herd", 0).model),
-    ...guardMark(false),
+    weapon: `${guardMark(false).weapon} (matches boss in ${sharedWords.layerNames[1]})`,
+    bring: `${guardMark(false).bring} (or ${sharedWords.frontierTroopNames[TroopType.Knight].other} if ${sharedWords.layerNames[1]} boss is ranged)`,
     pays: `Wheat (${surfaceGuardPay})`,
     surface: beastOf("herd", 0).name,
     veil: beastOf("herd", 1).name,
@@ -645,7 +663,7 @@ const beastFamilies = [
     name: "Camp",
     icon: beastMeaning(beastOf("camp", 0).model),
     ...guardMark(false),
-    pays: `Labor (${surfaceGuardPay}) + supply post`,
+    pays: `Labor (${surfaceGuardPay})`,
     surface: beastOf("camp", 0).name,
     veil: beastOf("camp", 1).name,
     hollow: beastOf("camp", 2).name,
@@ -658,15 +676,6 @@ const beastFamilies = [
     surface: beastOf("rift", 0).name,
     veil: beastOf("rift", 1).name,
     hollow: beastOf("rift", 2).name,
-  },
-  {
-    name: "Ruin",
-    icon: beastMeaning(beastOf("ruin", 0).model),
-    ...guardMark(false),
-    pays: "1 relic or 1 Glory cache",
-    surface: ruinFamilyRange(0),
-    veil: ruinFamilyRange(1),
-    hollow: ruinFamilyRange(2),
   },
 ] as const;
 
@@ -759,6 +768,12 @@ export const FRONTIER = {
     spireRevealLimit: n(rule.SPIRE_REVEAL_LIMIT),
     spireStep: `${n(100 / rule.SPIRE_REVEAL_LIMIT)}%`,
   },
+  veilBoss: {
+    firstPoints: n(frontierRings.veilBoss.firstPoints),
+    lastPoints: n(frontierRings.veilBoss.lastPoints),
+    troopsPerPoint: n(frontierRings.veilBoss.troopsPerPoint),
+    firstRingCount: `${n(frontierRings.veilBoss.firstRingCountPercent)}%`,
+  },
   surfacePay: {
     rings: RING_NAMES.map((name, ring) => ({
       where: `${sharedWords.layerNames[0]}, ${name}`,
@@ -798,18 +813,6 @@ export const FRONTIER = {
       darkGrowth: `+${darkGrowthPercent}%`,
     })),
   },
-  ruinGuardTable: sharedWords.layerNames.slice(0, 3).map((layer, depth) => {
-    const cells = sharedWords.tier
-      .slice(depth, depth + RELICS_PER_LAYER)
-      .map((name, place) => `${name}: ${range(...previewRuinGuardBounds(depth + place + 1, depth))}`);
-    return { layer, low: cells[0], mid: cells[1], high: cells[2] };
-  }),
-  caches: {
-    surface: `${fragments.SURFACE_CACHE_PERCENT}%`,
-    veil: `${fragments.VEIL_CACHE_PERCENT}%`,
-    hollow: `${fragments.HOLLOW_CACHE_PERCENT}%`,
-    troopsPerGlory: n(fragments.CACHE_TROOPS_PER_GLORY),
-  },
   troops: {
     knight: sharedWords.frontierTroopNames[TroopType.Knight].other,
     archer: sharedWords.frontierTroopNames[TroopType.Archer].other,
@@ -839,8 +842,12 @@ export const FRONTIER = {
     fields: fieldsFigures,
     tools: researchFigures(research.TOOLS_RESEARCH),
     conscription: researchFigures(research.CONSCRIPTION_RESEARCH),
+    doctrine: researchFigures(research.DOCTRINE_RESEARCH),
+    doctrineStep: pct(researchPreset.doctrineStepBps),
     stamina: researchFigures(research.STAMINA_RESEARCH),
     rations: researchFigures(research.RATIONS_RESEARCH),
+    homecoming: researchFigures(research.HOMECOMING_RESEARCH),
+    homecomingStep: pct(researchPreset.homecomingStepBps),
     oathSlots: oathSlotResearch,
     lore: researchFigures(research.LORE_RESEARCH).levels,
     ladderLevels: n(PRICED_RESEARCH_LEVELS),
@@ -878,11 +885,15 @@ export const FRONTIER = {
         bonus: paidAt(questPreset.bonusPercent - 100),
       };
     }),
-    list: dailyQuests.map((quest, index) => ({
-      name: quest.name,
-      objective: questObjective(quest),
-      baseCount: n(questPreset.baseCounts[index]!),
-    })),
+    upgradeDays: n(questRules.UPGRADE_DAYS_BEFORE + 1),
+    list: dailyQuests.map((quest) => {
+      const offset = quest.id * config.realmMaxLevel;
+      return {
+        name: quest.name,
+        objective: questObjective(quest),
+        targets: questPreset.baseCounts.slice(offset, offset + config.realmMaxLevel).map(n),
+      };
+    }),
   },
   banes: {
     count: n(baneQuests.length),
@@ -910,30 +921,20 @@ export const FRONTIER = {
   },
   deep: {
     sizes: deepSizes,
-    sizesTable: deepSizes
-      .map(({ size, realms, sites, gate, radius, tiles }) => [size, realms, sites, gate, radius, tiles].join(" | "))
-      .join("\n"),
-    ringSpacing: n(deepPreset.ringSpacing),
     guardSlots: n(rule.DEEP_GUARD_SLOTS),
-    lossPerTick: n(deepPreset.lossPerTick),
-    corePerTick: n(deepPreset.corePerTick),
-    minePerTick: n(deepPreset.minePerTick),
+    darkPoison: n(deepPreset.darkPoison),
+    counts: deepSiteCounts,
+    altars: n(deepStartAltars),
+    innerArchives: n(deepSitesIn(deepPreset.sizes[1]![1]!, "foundation")),
+    corePerTick: deepPayOf("core"),
+    richCorePerTick: deepPayOf("richCore"),
+    minePerTick: deepPayOf("mine"),
+    richMinePerTick: deepPayOf("richMine"),
     payCenter: n(deepPreset.buildingPay.center),
     payRing: n(deepPreset.buildingPay.ring),
     altarThreshold: n(deepPreset.altarThreshold),
-    sitesCount: n(deepSites.length),
-    sites: deepSites.map((site) => {
-      const beast = deepPreset.beasts[site.key];
-      const deepBeast = DEEP_BEASTS[site.key];
-      return {
-        name: site.name,
-        beastName: deepBeast.name,
-        beastIcon: beastMeaning(deepBeast.model),
-        troops: n(beast.count),
-        ...guardMark(beast.bow),
-        pays: deepSitePays[site.key],
-      };
-    }),
+    sitesCount: n(deepFamilies.length),
+    sites: deepFamilies.map(({ bow, ...site }) => ({ ...site, ...guardMark(bow) })),
   },
   aspectsCount: n(aspects.length),
   aspects: aspects.map((aspect) => ({
@@ -953,7 +954,6 @@ export const FRONTIER = {
   },
   glory: {
     dailyLine: n(gloryPreset.dailyLine),
-    ruinsADay: n(gloryPreset.ruinsADay),
     siteTake: n(gloryPreset.siteTake),
     siteHeldHours: n(gloryPreset.siteHeldSeconds / 3600),
     altarFire: n(gloryPreset.altarFire),
@@ -972,7 +972,6 @@ export const FRONTIER = {
     rerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
     rerollNote: `Spend a held Oath Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`,
     vitriolReduction: n(oaths.VITRIOL_TROOPS_PER_TICK),
-    vitriolLoss: n(holdVitriolLoss),
     antidoteReductionPerTier: n(rule.RELIC_ANTIDOTE_TROOPS_PER_RANK),
     reflectionWell: `${n(oaths.REFLECTION_WELL_PERCENT)}%`,
     detectionLimit: n(oaths.DETECTION_EMPTY_REVEAL_LIMIT),
@@ -1032,10 +1031,8 @@ export const FRONTIER = {
   },
   relics: {
     count: n(RELIC_KINDS.length),
-    tiersCount: n(sharedWords.tier.length),
     firstTier: sharedWords.tier[0],
     lastTier: sharedWords.tier[sharedWords.tier.length - 1],
-    slots: n(CONTRACT.armyRelicSlots),
     minutesPerTier: n(frontierPreset.relicSecondsPerRank / 60),
     maxMinutes: n((frontierPreset.relicSecondsPerRank * rule.ATTRIBUTE_CAP) / 60),
     rows: RELIC_KINDS.map((kind) => ({
@@ -1043,10 +1040,6 @@ export const FRONTIER = {
       icon: relicMeaning(kind),
       common: relicEffect({ kind, rank: 1 }, oathEffectBase),
       legendary: relicEffect({ kind, rank: rule.ATTRIBUTE_CAP }, oathEffectBase),
-    })),
-    layerOdds: frontierPreset.depths.map((depth, index) => ({
-      layer: sharedWords.layerNames[index],
-      odds: chestOdds(depth.chest),
     })),
   },
   shop: {
@@ -1068,7 +1061,7 @@ export const FRONTIER = {
     statusNote: anySpendEnabled ? "Spending Fragments is on." : "Spending Fragments is turned off.",
     sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence and +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}). Buy with Fragments or directly in dollars (card, Starknet wallet, or another wallet); you can also gift an Ancient Seal or redeem a code.`,
     sealPaysNext: words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS),
-    staminaRule: `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
+    staminaRule: `Refills 100% of one army's bar. Each next Stamina Refill on that army today gives ${n(fragments.STAMINA_REFILL_DECAY_PERCENT)}% less, resetting each game day. Above the ${sharedWords.layerNames[3]} only.`,
     fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
     giftSealName: words.shop.giftPass,
     giftSealRule: `Creates a shareable Ancient Seal code you can copy or send to another player. Buy with Fragments or directly in dollars (including by card).`,

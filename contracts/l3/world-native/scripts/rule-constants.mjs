@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const TUNABLE =
-  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|BOOST_SECONDS|QTY)$/;
+  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_GLORY|PER_POINT|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|LEVELS|BOOST_SECONDS|QTY)$/;
 
 export function identifierConstants(balance) {
   return Object.fromEntries(
@@ -51,6 +51,7 @@ export async function readBalanceConstants(root) {
     nativeFamilyConstants: await readFamilyConstants(root),
     nativeStructureConstants: await readStructureConstants(root),
     nativeRealmSkinConstants: await readRealmSkinConstants(root),
+    nativeArmySkinConstants: await readArmySkinConstants(root),
   };
 }
 
@@ -162,6 +163,10 @@ async function readFamilyConstants(root) {
 
 async function readRealmSkinConstants(root) {
   return unsignedConstants(await readFile(new URL("src/names.cairo", root), "utf8"), "8");
+}
+
+async function readArmySkinConstants(root) {
+  return unsignedConstants(await readFile(new URL("src/names.cairo", root), "utf8"), "16");
 }
 
 async function readFragmentConstants(root) {

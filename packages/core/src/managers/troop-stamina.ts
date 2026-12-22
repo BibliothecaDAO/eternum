@@ -22,7 +22,7 @@ import {
 import { getBuildingCount } from "../utils/packed-data";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { armyRelicBonus, staminaRegenBoost } from "../utils/army-relics";
-import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeFragmentConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { oathStaminaBonus } from "../utils/oaths";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
@@ -333,8 +333,18 @@ export function resolveExplorerTroops(
       oaths: progress.oaths,
     }),
     staminaEffects: effects.known,
+    ...("refills" in result.known ? { refillsToday: result.known.refills } : {}),
   };
 }
+
+function staminaRefillGain(maximum: number, usedToday: number): number {
+  const used = BigInt(usedToday);
+  const kept = BigInt(100 - nativeFragmentConstants.STAMINA_REFILL_DECAY_PERCENT);
+  return Number((BigInt(maximum) * kept ** used) / 100n ** used);
+}
+
+export const nextStaminaRefill = (bar: { current: number; max: number }, usedToday: number): number =>
+  Math.min(staminaRefillGain(bar.max, usedToday), bar.max - bar.current);
 
 /**
  * An army's number among its realm's armies, the same wherever the army is shown (its dock card, its map plate): its

@@ -29,10 +29,10 @@ describe("the race board from native facts", () => {
     const { read, store } = fixture();
     const board = read().known!.race!;
     expect(board.standings.map(({ aspect, rank, height, stage }) => ({ aspect, rank, height, stage }))).toEqual([
-      { aspect: 2, rank: 1, height: 6400, stage: 4 },
-      { aspect: 1, rank: 2, height: 5200, stage: 3 },
-      { aspect: 3, rank: 3, height: 2800, stage: 2 },
-      { aspect: 4, rank: 4, height: 900, stage: 1 },
+      { aspect: 2, rank: 1, height: 64_000, stage: 4 },
+      { aspect: 1, rank: 2, height: 52_000, stage: 3 },
+      { aspect: 3, rank: 3, height: 28_000, stage: 2 },
+      { aspect: 4, rank: 4, height: 9_000, stage: 1 },
     ]);
     const stageHeight = raceStageHeight(raceFinishHeight(board.rules.stage_height));
     for (const row of board.standings) {
@@ -49,13 +49,13 @@ describe("the race board from native facts", () => {
       {
         home: 9n,
         glory: 3750n * RESOURCE_PRECISION_BIGINT,
-        contribution: 3900n * RESOURCE_PRECISION_BIGINT,
+        contribution: 39_000n * RESOURCE_PRECISION_BIGINT,
         mine: false,
       },
       {
         home: 7n,
         glory: 1250n * RESOURCE_PRECISION_BIGINT,
-        contribution: 1300n * RESOURCE_PRECISION_BIGINT,
+        contribution: 13_000n * RESOURCE_PRECISION_BIGINT,
         mine: true,
       },
     ]);
@@ -68,10 +68,10 @@ describe("the race board from native facts", () => {
     const page = seasonBoard(board, named, new Map());
     const threshold = store.require("DeepRules", { game_id: 1 }).altar_threshold;
     expect(page.race.map((row) => [row.aspectId, row.rank, row.height, row.own, row.altar])).toEqual([
-      [2, 1, 6400, false, { charge: 0, threshold }],
-      [1, 2, 5200, true, { charge: 300, threshold }],
-      [3, 3, 2800, false, { charge: 0, threshold }],
-      [4, 4, 900, false, { charge: 0, threshold }],
+      [2, 1, 64_000, false, { charge: 0, threshold }],
+      [1, 2, 52_000, true, { charge: 300, threshold }],
+      [3, 3, 28_000, false, { charge: 0, threshold }],
+      [4, 4, 9_000, false, { charge: 0, threshold }],
     ]);
     expect(
       page.rosters.map(({ aspect, roster }) => [aspect, roster.members.map(({ entity_id }) => entity_id)]),
@@ -152,7 +152,7 @@ it("reads an expired race from its final snapshot without inventing a finisher",
   const board = reading.known!.race!;
   expect(board.result?.winner).toBeNull();
   expect(board.result?.ended_at).toBe(board.result?.scheduled_end_at);
-  expect(board.standings.map((row) => row.height)).toEqual([6400, 5200, 2800, 900]);
+  expect(board.standings.map((row) => row.height)).toEqual([64_000, 52_000, 28_000, 9_000]);
   expect(seasonBoard(board, () => null, new Map()).result).toEqual({ winner: null });
 });
 

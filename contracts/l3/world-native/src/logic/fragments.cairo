@@ -4,7 +4,7 @@ use crate::fragments::{
     BuyItem, FragmentCredit, GiftSealBought, PackCredit, SealCredit, ShopItemKind, ShopPackId, SpendGlory, UseItem,
     is_season_item, item_kind_id, item_price, pack_id_index, pack_of,
 };
-use crate::stamina::StaminaSourceTrait;
+use crate::stamina::{StaminaSourceTrait, StaminaTrait};
 
 pub fn balance(game_id: u32, account: ContractAddress) -> u128 {
     crate::state::read().entry.fragments.read((game_id, account))
@@ -191,10 +191,11 @@ fn apply_stamina_refill(
     let record = crate::troops::ExplorerRecordTrait::into_record(
         crate::logic::troops::explorer(key).expect('missing explorer'),
     );
-    crate::logic::slot_rows::take_refill(key, record);
+    let gain = crate::fragments::stamina_refill_gain(maximum, crate::logic::slot_rows::take_refill(key, record));
+    assert!(gain != 0, "no refill left today");
     consume_item(game_id, actor, ShopItemKind::StaminaRefill);
-    stamina.amount = maximum;
-    stamina.remainder = 0;
+    stamina.amount += gain;
+    stamina.clamp(maximum);
     crate::logic::army_slot_storage::persist(
         key, record, crate::troops::Troops { stamina: crate::troops::StaminaSource::Inline(stamina), ..army.troops },
     );
@@ -203,8 +204,8 @@ fn apply_stamina_refill(
 fn apply_fill_relics(game_id: u32, actor: ContractAddress, key: crate::troops::ExplorerKey, timestamp: u64) {
     let mut loadout = crate::logic::army_relics::read(key);
     let mut filled: u8 = 0;
-    for kind_id in 0_u8..crate::army_relics::RELIC_KIND_COUNT {
-        let kind = crate::army_relics::kind_at(kind_id);
+    for kind in crate::army_relics::RELIC_KINDS.span() {
+        let kind = *kind;
         if crate::army_relics::rank_of(loadout, kind) != 0 {
             continue;
         }

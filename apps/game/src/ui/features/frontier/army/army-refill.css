@@ -1,0 +1,10 @@
+.army-refill__gain {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.army-refill__next {
+  color: var(--hud-muted);
+  font-size: var(--hud-text-label);
+  line-height: var(--hud-leading-label);
+}

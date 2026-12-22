@@ -155,16 +155,7 @@ export const placeBuilding: Answer = (command, chain) => {
   const directions = rest.slice(0, Number(length)).map(Number);
   const category = Number(rest[Number(length)]);
   const plot = walk({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }, directions);
-  const realm = { game_id: 1, entity_id: structureId };
-  const standing: BuildingType[] = [...chain.inGame("Building", 1)]
-    .filter((building) => building.structure_id === structureId)
-    .map((building) => building.category);
-  const counted = [...standing, category as BuildingType];
-  const later = laterBuildingCounts(
-    chain.wireKeyOf("StructureBuildingsMore", realm) ?? "0x1af0",
-    Number(structureId),
-    counted,
-  );
+  const standing = [...chain.inGame("Building", 1)].filter((building) => building.structure_id === structureId);
   return [
     {
       model: "Building",
@@ -179,12 +170,27 @@ export const placeBuilding: Answer = (command, chain) => {
         labor_paid: "0",
       },
     },
+    ...buildingsCounted(chain, structureId, [
+      ...standing.map((building) => building.category),
+      category as BuildingType,
+    ]),
+  ];
+};
+
+export const buildingsCounted = (
+  chain: NativeFactStore,
+  structureId: bigint,
+  standing: readonly BuildingType[],
+): LabFact[] => {
+  const realm = { game_id: 1, entity_id: structureId };
+  const laterKey = chain.wireKeyOf("StructureBuildingsMore", realm) ?? "0x1af0";
+  return [
     {
       model: "StructureBuildings",
       key: chain.wireKeyOf("StructureBuildings", realm)!,
-      value: wire({ ...chain.require("StructureBuildings", realm), ...packedCounts(counted) }),
+      value: wire({ ...chain.require("StructureBuildings", realm), ...packedCounts(standing) }),
     },
-    later,
+    laterBuildingCounts(laterKey, Number(structureId), standing),
   ];
 };
 

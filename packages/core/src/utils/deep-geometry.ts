@@ -22,11 +22,6 @@ export function deepMapRadius(rules: DeepGeometryRules, size: number): number {
   return deepGateRadius(rules, size) + rules.ring_spacing * rules.edge_rings;
 }
 
-export function deepMapTileCount(rules: DeepGeometryRules, size: number): number {
-  const radius = deepMapRadius(rules, size);
-  return 1 + 3 * radius * (radius + 1);
-}
-
 export function deepAxialToTile(spacing: number, [q, r]: readonly [number, number]): DeepTile {
   const center = deepCenter(spacing);
   const row = center.row + r;
@@ -36,6 +31,12 @@ export function deepAxialToTile(spacing: number, [q, r]: readonly [number, numbe
 function distanceFromHeart(spacing: number, tile: DeepTile): number {
   const center = deepCenter(spacing);
   return journeyDistance({ x: center.col, y: center.row }, { x: tile.col, y: tile.row });
+}
+
+export function deepRingAt(spacing: number, rules: DeepGeometryRules, size: number, tile: DeepTile): number {
+  const distance = distanceFromHeart(spacing, tile);
+  if (distance > deepGateRadius(rules, size)) return size + 3;
+  return Math.floor((distance + Math.floor(rules.ring_spacing / 2)) / rules.ring_spacing);
 }
 
 export function isOnDeepMap(spacing: number, rules: DeepGeometryRules, size: number, tile: LayerTile): boolean {
@@ -72,7 +73,8 @@ export function deepGate(spacing: number, rules: DeepGeometryRules, size: number
   const edge = gateEdges[point];
   if (edge === undefined) throw new Error(`Invalid ${layerName(3)} gate point ${point}`);
   const radius = deepGateRadius(rules, size);
-  return onRing(spacing, radius, edge, Math.floor(radius / 2));
+  const half = Math.floor(radius / 2);
+  return onRing(spacing, radius, edge, point % 2 === 0 ? half : radius - half);
 }
 
 function onRing(spacing: number, radius: number, corner: number, step: number): DeepTile {

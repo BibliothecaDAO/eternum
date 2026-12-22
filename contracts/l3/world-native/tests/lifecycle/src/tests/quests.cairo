@@ -12,8 +12,14 @@ use crate::entry::{IResourceContextDispatcherTrait, IResourceContextLibraryDispa
 use crate::quests::{IQuestProgressDispatcherTrait, IQuestProgressLibraryDispatcher};
 use crate::resources::{IResourceOperationsDispatcherTrait, IResourceOperationsLibraryDispatcher, ResourceKey};
 
+const QUEST_SEED: felt252 = 1;
+
+fn map_target(castle: u8) -> u128 {
+    crate::logic::banes::target(crate::quests::MAP, castle)
+}
+
 fn quest_game() -> (Deployment, u32) {
-    super::aspects::setup_aspects(5)
+    super::aspects::setup_aspects(QUEST_SEED)
 }
 
 fn observe(d: Deployment, home: ResourceKey, kind: u8, amount: u128) {
@@ -46,22 +52,23 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
     let home = ResourceKey {
         game_id, entity_id: interact_with_state(d.games, || crate::entity_ids::home_for_actor(game_id, d.actor)),
     };
-    assert_eq!(crate::quests::daily_quest(5, 0), crate::quests::REVEALS);
+    assert_eq!(crate::quests::daily_quest(QUEST_SEED, 0), crate::quests::MAP);
     let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 });
     assert!(!execute_in_game(d, game_id, claim, FIXTURE_START));
     observe(d, home, crate::quests::HUNT, 99);
-    observe(d, home, crate::quests::REVEALS, 14);
+    observe(d, home, crate::quests::MAP, map_target(1) - 1);
     interact_with_state(
         d.games,
         || {
             assert_eq!(
-                crate::logic::quests::read(home, 0), crate::quests::QuestProgress { progress: 14, completed_level: 0 },
+                crate::logic::quests::read(home, 0),
+                crate::quests::QuestProgress { progress: map_target(1) - 1, completed_level: 0 },
             );
         },
     );
     assert!(!execute_in_game(d, game_id, claim, FIXTURE_START));
-    observe(d, home, crate::quests::REVEALS, 1);
-    observe(d, home, crate::quests::REVEALS, 100);
+    observe(d, home, crate::quests::MAP, 1);
+    observe(d, home, crate::quests::MAP, 100);
     drain(d, home, crate::resources::LABOR, FIXTURE_START);
     let (labor_before, essence_before) = interact_with_state(
         d.games,
@@ -76,7 +83,8 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
         d.games,
         || {
             assert_eq!(
-                crate::logic::quests::read(home, 0), crate::quests::QuestProgress { progress: 15, completed_level: 1 },
+                crate::logic::quests::read(home, 0),
+                crate::quests::QuestProgress { progress: map_target(1), completed_level: 1 },
             );
             let (labor, essence) = paid(PLAIN);
             assert_eq!(
@@ -164,7 +172,7 @@ fn collect_at(d: Deployment, home: ResourceKey, castle: u8) -> (u128, u128) {
     for level in 1_u8..castle {
         upgrade(d, home, level);
     }
-    observe(d, home, crate::quests::REVEALS, 15 * castle.into());
+    observe(d, home, crate::quests::MAP, map_target(castle));
     drain(d, home, crate::resources::LABOR, FIXTURE_START);
     assert!(
         execute_in_game(
@@ -486,18 +494,19 @@ fn upgrade(d: Deployment, home: ResourceKey, level: u8) {
 fn a_level_up_resizes_unfinished_progress_but_not_a_completed_reward() {
     let (d, game_id) = quest_game();
     let home = found(d, game_id);
-    observe(d, home, crate::quests::REVEALS, 14);
+    observe(d, home, crate::quests::MAP, map_target(1) - 1);
     upgrade(d, home, 1);
-    observe(d, home, crate::quests::REVEALS, 1);
+    observe(d, home, crate::quests::MAP, 1);
     interact_with_state(
         d.games,
         || {
             assert_eq!(
-                crate::logic::quests::read(home, 0), crate::quests::QuestProgress { progress: 15, completed_level: 0 },
+                crate::logic::quests::read(home, 0),
+                crate::quests::QuestProgress { progress: map_target(1), completed_level: 0 },
             );
         },
     );
-    observe(d, home, crate::quests::REVEALS, 15);
+    observe(d, home, crate::quests::MAP, map_target(2) - map_target(1));
     upgrade(d, home, 2);
     assert!(
         execute_in_game(
@@ -511,7 +520,8 @@ fn a_level_up_resizes_unfinished_progress_but_not_a_completed_reward() {
         d.games,
         || {
             assert_eq!(
-                crate::logic::quests::read(home, 0), crate::quests::QuestProgress { progress: 30, completed_level: 2 },
+                crate::logic::quests::read(home, 0),
+                crate::quests::QuestProgress { progress: map_target(2), completed_level: 2 },
             );
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
@@ -526,7 +536,7 @@ fn a_full_labor_store_still_collects_essence_and_records_the_actual_grant_once()
     let (d, game_id) = quest_game();
     let home = found(d, game_id);
     fund(d, home, crate::resources::LABOR, 1000000 * crate::rules::RESOURCE_PRECISION);
-    observe(d, home, crate::quests::REVEALS, 15);
+    observe(d, home, crate::quests::MAP, map_target(1));
     let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 });
     assert!(execute_in_game(d, game_id, claim, FIXTURE_START));
     assert!(execute_in_game(d, game_id, claim, FIXTURE_START));
@@ -617,7 +627,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
             );
         },
     );
-    observe(d, home, crate::quests::REVEALS, 15);
+    observe(d, home, crate::quests::MAP, map_target(1));
     drain(d, home, crate::resources::LABOR, FIXTURE_START);
     assert!(
         execute_in_game(
@@ -640,7 +650,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
     let home2 = found(d2, game_id2);
     interact_with_state(d2.games, || crate::logic::entry::grant_seal(game_id2, d2.actor));
     credit_welcome_pack(d2, game_id2, FIXTURE_START);
-    observe(d2, home2, crate::quests::REVEALS, 15);
+    observe(d2, home2, crate::quests::MAP, map_target(1));
     drain(d2, home2, crate::resources::LABOR, FIXTURE_START);
     assert!(
         execute_in_game(
@@ -683,7 +693,7 @@ fn a_held_wonder_pays_no_quest_fragments_and_seal_and_welcome_drip_stack_once_pe
     let (d_seal, game_seal) = quest_game();
     let home_seal = found(d_seal, game_seal);
     interact_with_state(d_seal.games, || crate::logic::entry::grant_seal(game_seal, d_seal.actor));
-    observe(d_seal, home_seal, crate::quests::REVEALS, 15);
+    observe(d_seal, home_seal, crate::quests::MAP, map_target(1));
     assert!(
         execute_in_game(
             d_seal,
@@ -704,7 +714,7 @@ fn a_held_wonder_pays_no_quest_fragments_and_seal_and_welcome_drip_stack_once_pe
         d_welcome.games, || crate::logic::fragments::balance(game_welcome, d_welcome.actor),
     );
     assert_eq!(before_welcome, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
-    observe(d_welcome, home_welcome, crate::quests::REVEALS, 15);
+    observe(d_welcome, home_welcome, crate::quests::MAP, map_target(1));
     assert!(
         execute_in_game(
             d_welcome,
@@ -724,7 +734,7 @@ fn a_held_wonder_pays_no_quest_fragments_and_seal_and_welcome_drip_stack_once_pe
     credit_welcome_pack(d_both, game_both, FIXTURE_START);
     let before_both = interact_with_state(d_both.games, || crate::logic::fragments::balance(game_both, d_both.actor));
     assert_eq!(before_both, crate::fragments::WELCOME_PACK_FRAGMENTS.into());
-    observe(d_both, home_both, crate::quests::REVEALS, 15);
+    observe(d_both, home_both, crate::quests::MAP, map_target(1));
     assert!(
         execute_in_game(
             d_both,
@@ -792,7 +802,7 @@ fn welcome_pack_daily_drip_caps_at_five_claims_across_six_quest_days() {
         interact_with_state(
             d_cap.games,
             || {
-                crate::state::write().quests.progress.write((game_cap, home_cap.entity_id, day), (15, 1));
+                crate::state::write().quests.progress.write((game_cap, home_cap.entity_id, day), (map_target(1), 1));
             },
         );
         assert!(
@@ -822,7 +832,7 @@ fn welcome_pack_daily_drip_caps_at_five_claims_across_six_quest_days() {
 fn seal_mid_day_catch_up_pays_todays_drip_once_and_pre_claim_seal_does_not_pay_early() {
     let (d_catchup, game_catchup) = quest_game();
     let home_catchup = found(d_catchup, game_catchup);
-    observe(d_catchup, home_catchup, crate::quests::REVEALS, 15);
+    observe(d_catchup, home_catchup, crate::quests::MAP, map_target(1));
     let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home_catchup.entity_id, day: 0 });
     assert!(execute_in_game(d_catchup, game_catchup, claim, FIXTURE_START));
     assert_eq!(
@@ -879,7 +889,7 @@ fn seal_mid_day_catch_up_pays_todays_drip_once_and_pre_claim_seal_does_not_pay_e
         ),
         0,
     );
-    observe(d_early, home_early, crate::quests::REVEALS, 15);
+    observe(d_early, home_early, crate::quests::MAP, map_target(1));
     assert!(
         execute_in_game(
             d_early,

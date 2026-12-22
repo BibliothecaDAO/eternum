@@ -7,7 +7,7 @@ use crate::spires::ExpeditionSpireKey;
 use crate::troops::{Coord, ExplorerKey, RealmSlotKey};
 use super::army_activity::{army, found, slot_army};
 
-fn applied(d: Deployment, game_id: u32, command: Command, now: u64) {
+pub fn applied(d: Deployment, game_id: u32, command: Command, now: u64) {
     let mut events = spy_events();
     if !execute_in_game(d, game_id, command, now) {
         panic!("{}", world_test_support::tests::play_fixture::rejection(ref events, d.games).reason);
@@ -57,13 +57,13 @@ fn explore_free_neighbor(d: Deployment, key: ExplorerKey, now: u64) {
     }
 }
 
-fn refused(d: Deployment, game_id: u32, command: Command, now: u64) -> ByteArray {
+pub fn refused(d: Deployment, game_id: u32, command: Command, now: u64) -> ByteArray {
     let mut events = spy_events();
     assert!(!execute_in_game(d, game_id, command, now));
     world_test_support::tests::play_fixture::rejection(ref events, d.games).reason
 }
 
-fn enter(explorer_id: u64, depth: u8) -> Command {
+pub fn enter(explorer_id: u64, depth: u8) -> Command {
     Command::EnterDepth(crate::commands::EnterDepth { explorer_id, depth })
 }
 
@@ -71,13 +71,13 @@ fn spacing(d: Deployment) -> u32 {
     interact_with_state(d.games, || crate::logic::settlement::spacing())
 }
 
-fn stand(d: Deployment, key: ExplorerKey, coord: Coord) {
+pub fn stand(d: Deployment, key: ExplorerKey, coord: Coord) {
     let mut troops = army(d, key);
     troops.coord = coord;
     world_test_support::tests::resource_commands::set_explorer_fixture(d.games, key, troops);
 }
 
-fn occupier(d: Deployment, game_id: u32, coord: Coord) -> Option<crate::map::TileOccupancy> {
+pub fn occupier(d: Deployment, game_id: u32, coord: Coord) -> Option<crate::map::TileOccupancy> {
     interact_with_state(d.games, || crate::logic::map::occupancy(crate::geometry::tile_key(game_id, coord)))
 }
 
@@ -90,16 +90,16 @@ fn dark(d: Deployment, coord: Coord) -> bool {
 }
 
 #[derive(Copy, Drop)]
-struct Expedition {
-    d: Deployment,
-    game_id: u32,
-    home: u64,
-    key: ExplorerKey,
-    surface: Coord,
-    day: u64,
+pub struct Expedition {
+    pub d: Deployment,
+    pub game_id: u32,
+    pub home: u64,
+    pub key: ExplorerKey,
+    pub surface: Coord,
+    pub day: u64,
 }
 
-fn expedition(d: Deployment, game_id: u32, aspect: u8) -> Expedition {
+pub fn expedition(d: Deployment, game_id: u32, aspect: u8) -> Expedition {
     let home = found(d, game_id, aspect);
     world_test_support::tests::registrar::learn_spire_lore(
         d, ResourceKey { game_id, entity_id: home }, world_test_support::tests::play_fixture::FIXTURE_START,
@@ -109,7 +109,7 @@ fn expedition(d: Deployment, game_id: u32, aspect: u8) -> Expedition {
     Expedition { d, game_id, home, key, surface, day: crate::expeditions::region_day(surface, spacing(d)) }
 }
 
-fn find_spire(expedition: Expedition, side: u8, now: u64) -> Coord {
+pub fn find_spire(expedition: Expedition, side: u8, now: u64) -> Coord {
     let d = expedition.d;
     stand(d, expedition.key, crate::geometry::neighbor_at_distance(expedition.surface, side, 13));
     explore_free_neighbor(d, expedition.key, now);

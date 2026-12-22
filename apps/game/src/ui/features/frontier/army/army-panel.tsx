@@ -38,12 +38,14 @@ export const ArmyDetail = ({
   ownerAspect = null,
   side = "own",
   refill,
+  nextRefill,
 }: {
   army: ArmyView;
   owner?: bigint | string | null;
   ownerAspect?: AspectId | null;
   side?: Side | null;
   refill?: ReactNode;
+  nextRefill?: ReactNode;
 }) => {
   const portrait = (
     <span className="army-detail__portrait">
@@ -99,6 +101,7 @@ export const ArmyDetail = ({
           )}
         </div>
       </div>
+      {nextRefill}
       <BaneLine figure="stamina" />
       {army.drain && <DeepDrain drain={army.drain} words />}
     </div>

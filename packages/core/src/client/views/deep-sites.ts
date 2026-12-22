@@ -6,6 +6,7 @@ import type { NativeFactStore } from "../native-fact-store";
 import { configManager } from "../../managers/config-manager";
 import { troopsAfterDeepTicks, type ArmyRelicEffect } from "../../utils/army-relics";
 import { dayAtIndex } from "../../utils/days";
+import { type DeepRates, deepSiteRates } from "../../utils/deep";
 import { mapDay, readExpeditionRules } from "../../utils/expeditions";
 import { entityMapPosition } from "../../utils/tile";
 import { deepSiteCount, latestDeepDay } from "../../utils/deep-geometry";
@@ -20,6 +21,7 @@ export interface DeepSiteView {
   ring: number;
   settled: boolean;
   buildingPay: number;
+  rates: DeepRates;
   day: number;
   beastTroops: bigint;
   beastCategory: NativeRows["Guard"]["troops"]["category"];
@@ -114,7 +116,8 @@ function deepSiteView(
   const kind = deepSites.find((candidate) => candidate.id === site.kind);
   if (!kind) throw new Error(`Unknown site kind ${site.kind}`);
   const gameId = site.game_id;
-  const { current, guard, troops, category } = todaysBeast(store, today, site);
+  const rates = deepSiteRates(store, site);
+  const { current, guard, troops, category } = todaysBeast(store, today, site, rates.guard);
   return {
     gameId,
     id: site.entity_id,
@@ -124,12 +127,13 @@ function deepSiteView(
     ring: site.ring,
     settled: current,
     buildingPay: sitePay(today.rules.building_pay, site.ring),
+    rates,
     day: today.index,
     beastTroops: troops,
     beastCategory: category,
     guard,
     aspect: current ? site.aspect : 0,
-    garrisons: current ? readGarrisons(store, today, site, timestamp) : [],
+    garrisons: current ? readGarrisons(store, today, site, rates.poison, timestamp) : [],
   };
 }
 
@@ -141,13 +145,13 @@ export function sitePay(pay: NativeRows["DeepRules"]["building_pay"], ring: numb
   return ring === 0 ? pay.center : pay.ring;
 }
 
-function todaysBeast(store: NativeFactStore, today: DeepDay, site: NativeRows["DeepSite"]) {
+function todaysBeast(store: NativeFactStore, today: DeepDay, site: NativeRows["DeepSite"], full: bigint) {
   if (site.day > BigInt(today.index)) throw new Error("Deep site is ahead of the game clock");
   const current = site.day === BigInt(today.index);
   const beast = today.rules.beasts[site.kind];
   if (!beast) throw new Error(`Site ${site.entity_id} is outside its preset rules`);
   const category = beast.bow ? TroopType.Archer : TroopType.Knight;
-  if (!current) return { current, guard: undefined, troops: beast.count, category };
+  if (!current) return { current, guard: undefined, troops: full, category };
   const key = { game_id: site.game_id, structure_id: site.entity_id, slot: 0 };
   if (site.aspect !== 0) return { current, guard: store.get("Guard", key), troops: 0n, category };
   const guard = store.get("Guard", key);
@@ -173,6 +177,7 @@ function readGarrisons(
   store: NativeFactStore,
   today: DeepDay,
   site: NativeRows["DeepSite"],
+  poison: bigint,
   timestamp: number,
 ): DeepGarrison[] {
   const gameId = site.game_id;
@@ -188,15 +193,7 @@ function readGarrisons(
         structure_id: site.entity_id,
         slot,
       });
-      const count = troopsAfterDeepTicks(
-        troops.count,
-        oaths,
-        today.rules.loss_per_tick,
-        antidote,
-        paid,
-        tick,
-        interval,
-      );
+      const count = troopsAfterDeepTicks(troops.count, oaths, poison, antidote, paid, tick, interval);
       return { slot, home, oaths, antidote, troops: { ...troops, count } };
     })
     .filter(({ troops }) => troops.count > 0n);

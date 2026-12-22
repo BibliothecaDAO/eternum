@@ -1,10 +1,8 @@
 import { configManager, siteHoldsOath } from "@bibliothecadao/eternum";
 import { readSiteReward, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { resourceName, scaledToUnits, StructureType } from "@bibliothecadao/types";
+import { resourceName, scaledToUnits } from "@bibliothecadao/types";
 
 import { words } from "@/ui/design-system/kit/words";
-import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
-import { ruinRelicState } from "@/ui/features/frontier/relics/ruin-relic-choice";
 
 import type { StructureInfo } from "../types";
 import type { PlateReward } from "./map-plate-model";
@@ -22,7 +20,6 @@ const readFrontierSiteReward = (
   site: NativeRows["ExpeditionSite"],
 ): PlateReward | undefined => {
   if (site.clear !== null) return undefined;
-  if (site.category === StructureType.Ruin) return readRuinReward(store, site);
   const payout = readSiteReward(store, site).known?.reward;
   if (payout) {
     return {
@@ -31,14 +28,4 @@ const readFrontierSiteReward = (
     };
   }
   return siteHoldsOath(store, site) ? { label: words.siteOath.label } : undefined;
-};
-
-const readRuinReward = (
-  store: NativeFactStore,
-  site: Pick<NativeRows["ExpeditionSite"], "game_id" | "entity_id" | "category">,
-): PlateReward | undefined => {
-  const ruin = ruinRelicState(store, site, null, 0);
-  if (ruin.kind === "cache") return { label: words.relic.cacheGlory(ruin.glory) };
-  if (ruin.kind === "unknown" && ruin.relic) return { label: relicRankedName(ruin.relic) };
-  return undefined;
 };

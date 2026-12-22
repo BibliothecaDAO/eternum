@@ -2,15 +2,44 @@ use snforge_std::fs::{FileTrait, read_txt};
 use crate::army_relics::{ArmyRelic, ArmyRelics, RelicKind, decode, encode, pickup, rank_of};
 
 #[test]
-fn all_twenty_five_relics_round_trip_without_an_empty_code() {
+fn the_games_relics_are_four_and_keep_their_served_numbers() {
+    let mut numbers = array![];
+    for kind in crate::army_relics::RELIC_KINDS.span() {
+        numbers.append(crate::army_relics::kind_id(*kind));
+    }
+    assert_eq!(numbers, array![0, 1, 3, 4]);
+}
+
+#[test]
+fn every_ruin_relic_the_chain_stored_still_reads_from_its_number() {
     let cap = crate::rules::ATTRIBUTE_CAP;
     for kind in 0_u8..crate::army_relics::RELIC_KIND_COUNT {
         for rank in 1_u8..(cap + 1) {
             let relic = ArmyRelic { kind: crate::army_relics::kind_at(kind), rank };
             assert_eq!(encode(relic), kind * cap + rank);
-            assert_eq!(decode(encode(relic)), relic);
+            assert_eq!(decode(kind * cap + rank), relic);
         }
     }
+}
+
+#[test]
+#[should_panic(expected: "invalid army relic")]
+fn a_pickup_refuses_plunder() {
+    let mut loadout: ArmyRelics = Default::default();
+    let mut effect = None;
+    pickup(
+        ref loadout,
+        ref effect,
+        ArmyRelic { kind: RelicKind::Plunder, rank: 1 },
+        100,
+        crate::balance::rules::RELIC_SECONDS_PER_RANK,
+    );
+}
+
+fn carry(key: crate::troops::ExplorerKey, kind: RelicKind, rank: u8) {
+    let mut loadout = crate::logic::army_relics::read(key);
+    crate::army_relics::set_rank(ref loadout, kind, rank);
+    crate::logic::army_relics::write(key, loadout);
 }
 
 fn effect_at(rank: u8, expires_at: u64) -> Option<crate::army_relics::ArmyRelicEffect> {
@@ -73,14 +102,11 @@ fn antidote_and_vitriol_loss_match_the_client_vectors() {
 }
 
 #[test]
-fn effects_expire_and_all_five_kinds_run_simultaneously() {
+fn effects_expire_and_all_four_kinds_run_simultaneously() {
     let key = crate::troops::ExplorerKey { game_id: 1, explorer_id: 7 };
-    let site = crate::resources::ResourceKey { game_id: 1, entity_id: 9 };
-    for kind_id in 0_u8..5 {
-        let kind = crate::army_relics::kind_at(kind_id);
-        crate::logic::army_relics::store_ruin(site, ArmyRelic { kind, rank: 3 });
-        crate::logic::army_relics::award(key, site, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
-        crate::logic::army_relics::activate(key, kind, 3, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    for kind in crate::army_relics::RELIC_KINDS.span() {
+        carry(key, *kind, 3);
+        crate::logic::army_relics::activate(key, *kind, 3, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     }
     let end: u64 = 100 + 3 * crate::balance::rules::RELIC_SECONDS_PER_RANK.into();
     let mut boosts: crate::troops::TroopBoosts = Default::default();
@@ -88,7 +114,6 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
     crate::logic::army_relics::combat_boosts(key, ref boosts, end - 1);
     assert_eq!(boosts.incr_damage_dealt_percent_num, 5000);
     assert_eq!(boosts.decr_damage_gotten_percent_num, 1500);
-    assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Plunder, end - 1), 6000);
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::StaminaRegen, end - 1), 6000);
     let antidote = crate::army_relics::ArmyRelicEffectKey {
         game_id: key.game_id, explorer_id: key.explorer_id, kind: RelicKind::Antidote,
@@ -98,8 +123,7 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
         Some(crate::army_relics::ArmyRelicEffect { rank: 3, expires_at: end }),
     );
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, end), 0);
-    crate::logic::army_relics::store_ruin(site, decode(1));
-    crate::logic::army_relics::award(key, site, end, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    carry(key, RelicKind::Blade, 1);
     crate::logic::army_relics::activate(key, RelicKind::Blade, 1, end, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, end + 1), 1000);
     crate::logic::army_relics::destroy(key);
@@ -111,35 +135,12 @@ fn effects_expire_and_all_five_kinds_run_simultaneously() {
 #[test]
 fn a_rank_five_relic_switched_on_ends_after_75_minutes() {
     let key = crate::troops::ExplorerKey { game_id: 1, explorer_id: 7 };
-    let site = crate::resources::ResourceKey { game_id: 1, entity_id: 9 };
-    crate::logic::army_relics::store_ruin(site, ArmyRelic { kind: RelicKind::Blade, rank: 5 });
-    crate::logic::army_relics::award(key, site, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
+    carry(key, RelicKind::Blade, 5);
     crate::logic::army_relics::activate(key, RelicKind::Blade, 5, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 100 + 75 * 60 - 1), 5000);
     assert_eq!(crate::logic::army_relics::bonus(key, RelicKind::Blade, 100 + 75 * 60), 0);
 }
 
-#[test]
-fn plunder_doubles_only_labor_and_essence_at_legendary() {
-    let key = crate::troops::ExplorerKey { game_id: 1, explorer_id: 7 };
-    let site = crate::resources::ResourceKey { game_id: 1, entity_id: 9 };
-    crate::logic::army_relics::store_ruin(site, ArmyRelic { kind: RelicKind::Plunder, rank: 5 });
-    crate::logic::army_relics::award(key, site, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
-    crate::logic::army_relics::activate(key, RelicKind::Plunder, 5, 100, crate::balance::rules::RELIC_SECONDS_PER_RANK);
-    for resource_type in array![crate::resources::LABOR, crate::resources::ESSENCE, crate::resources::WHEAT] {
-        let reward = crate::resources::ResourceAmount { resource_type, amount: 500 };
-        assert_eq!(
-            crate::logic::army_relics::site_reward(key, reward, 101).amount,
-            if resource_type == crate::resources::WHEAT {
-                500
-            } else {
-                1000
-            },
-        );
-        assert_eq!(crate::logic::army_relics::site_reward(key, reward, 9100), reward);
-    }
-    assert_eq!(rank_of(crate::logic::army_relics::read(key), RelicKind::Plunder), 0);
-}
 
 #[test]
 fn deep_protection_subtracts_whole_troops_at_every_rank_and_clamps_at_zero() {

@@ -10,13 +10,10 @@ const QUEST: Readonly<Record<number, QuestWords>> = sharedWords.quests;
 const BANE: Readonly<Record<number, string>> = sharedWords.baneNames;
 
 export const dailyQuests = [
+  { id: quest.DEPLOY, ...QUEST[quest.DEPLOY] },
+  { id: quest.MAP, ...QUEST[quest.MAP] },
   { id: quest.HUNT, ...QUEST[quest.HUNT] },
-  { id: quest.CAMPS, ...QUEST[quest.CAMPS] },
-  { id: quest.RIFTS, ...QUEST[quest.RIFTS] },
-  { id: quest.RELICS, ...QUEST[quest.RELICS] },
-  { id: quest.VETERANS, ...QUEST[quest.VETERANS] },
-  { id: quest.FINDS, ...QUEST[quest.FINDS] },
-  { id: quest.REVEALS, ...QUEST[quest.REVEALS] },
+  { id: quest.UPGRADE, ...QUEST[quest.UPGRADE] },
 ] as const;
 
 export const baneQuests = [

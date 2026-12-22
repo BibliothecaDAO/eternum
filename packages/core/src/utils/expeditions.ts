@@ -56,12 +56,13 @@ export const readExpeditionRules = (
 };
 
 /** A guarded Frontier site's kind is its structure category. */
-export type SiteKind = "Camp" | "Rift" | "Ruin" | "Beasts";
+export type SiteKind = "Camp" | "Rift" | "Ruin" | "Beasts" | "VeilBoss";
 const SITE_KINDS = new Map<number, SiteKind>([
   [StructureType.Camp, "Camp"],
   [StructureType.Rift, "Rift"],
   [StructureType.Ruin, "Ruin"],
   [StructureType.Beasts, "Beasts"],
+  [StructureType.VeilBoss, "VeilBoss"],
 ]);
 /** Whether a structure category is a guarded Frontier site. */
 export const isGuardedSite = (category: number): boolean => SITE_KINDS.has(category);
@@ -79,12 +80,13 @@ export const siteReward = (
     "category" | "initial_guard_count" | "clear" | "game_id" | "entity_id" | "col" | "row"
   >,
 ): { resourceType: ResourcesIds; amount: bigint } | null | undefined => {
-  if (site.clear) return null;
-  const family = siteBeastFamily(store, site);
+  if (site.clear || site.category === StructureType.VeilBoss) return null;
+  const depth = siteDepth(store, site);
+  const family = siteBeastFamily(store, site, depth);
   if (!family) return undefined;
   const rules = store.get("RingRules", {
     game_id: site.game_id,
-    layer: siteDepth(store, site),
+    layer: depth,
     ring: siteRing(store, site),
   });
   return rules && previewSiteReward(site.category, site.initial_guard_count, family === "band", rules.pay_percent);
@@ -93,7 +95,10 @@ export const siteReward = (
 export const siteHoldsOath = (
   store: Pick<NativeFactStore, "get" | "require">,
   site: Pick<NativeRows["ExpeditionSite"], "category" | "clear" | "game_id" | "entity_id" | "row">,
-): boolean => site.clear === null && siteBeastFamily(store, site) === "band" && siteDepth(store, site) < 3;
+): boolean => {
+  const depth = siteDepth(store, site);
+  return site.clear === null && siteBeastFamily(store, site, depth) === "band" && depth < DEEP_DEPTH;
+};
 
 const siteSpacing = (store: Pick<NativeFactStore, "require">, gameId: number): number => {
   const { spacing } = store.require("SettlementRules", { game_id: gameId });
@@ -115,6 +120,9 @@ const siteRing = (
 const expeditionBand = (rules: Pick<ExpeditionRules, "spacing">, coord: { y: number }): number =>
   Math.floor(coord.y / rules.spacing);
 
+export const mapDayIndexOf = (rules: Pick<ExpeditionRules, "spacing">, row: number): number =>
+  Math.floor(expeditionBand(rules, { y: row }) / 4);
+
 /** The depth a tile of the expedition map lies at, as the contract's depth_rules_at reads it. */
 export const expeditionDepth = (rules: Pick<ExpeditionRules, "spacing">, coord: { y: number }): number =>
   expeditionBand(rules, coord) % 4;
@@ -135,6 +143,7 @@ export const EXPEDITION_LAYERS: readonly (0 | EtherealLayer)[] = Object.values(L
 export const ETHEREAL_LAYERS: readonly EtherealLayer[] = EXPEDITION_LAYERS.filter(
   (depth): depth is EtherealLayer => depth > 0,
 );
+export const VEIL_DEPTH = 1 satisfies EtherealLayer;
 export const HOLLOW_DEPTH = 2 satisfies EtherealLayer;
 export const DEEP_DEPTH = 3 satisfies EtherealLayer;
 
@@ -516,7 +525,6 @@ export const expeditionSpires = (
 ): ExpeditionSpireView[] =>
   [...store.inGame("Structure", gameId)].flatMap((realm) => realmSpires(store, realm, nowSeconds));
 
-/** A retained camp receipt is the supply post for its clearing home until that map's day ends. */
 export function isSupplyPost(
   store: Pick<NativeFactStore, "get">,
   site: NativeRows["ExpeditionSite"],
@@ -524,9 +532,6 @@ export function isSupplyPost(
   timestamp: number,
 ): boolean {
   const rules = readExpeditionRules(store, site.game_id);
-  if (!rules || site.alt || site.category !== StructureType.Camp || site.clear?.home_id !== home) return false;
-  return (
-    expeditionDepth(rules, { y: site.row }) < 3 &&
-    Math.floor(site.row / rules.spacing / 4) === mapDay(rules, timestamp)?.index
-  );
+  if (!rules || site.alt || site.category !== StructureType.VeilBoss || site.clear?.home_id !== home) return false;
+  return mapDayIndexOf(rules, site.row) === mapDay(rules, timestamp)?.index;
 }

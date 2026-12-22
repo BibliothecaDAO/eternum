@@ -22,6 +22,8 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "the castle does not open this level": REVERT.castleFirst,
   "building needs a higher realm level": REVERT.castleFirst,
   "research needs a higher realm level": REVERT.castleFirst,
+  "doctrine needs a troop kind": REVERT.troopChoice,
+  "only the doctrine takes a troop kind": REVERT.troopChoice,
   "army slot beyond allowance": REVERT.armyLimit,
   "cannot destroy the castle": REVERT.castleStays,
   "player has no stock": REVERT.noRealm,

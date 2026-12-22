@@ -1,8 +1,8 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
-import { deepSites, StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { readDeepMap, nativeOathConstants as oaths, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { deepScenario, HELD_SITE } from "./deep-scenario";
+import { deepScenario, HELD_SITE, siteId } from "./deep-scenario";
 import { siteAt } from "./after-battle-scenario";
 import { labBattleEvent, labBattleSide, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
@@ -23,7 +23,7 @@ export function battleTargetScenario(withOaths = false): LabScenario {
   if (withOaths) holdDamageOaths(game.store, BigInt(SPIRE_ARMY));
   const tile = besideOnOpenLand(game.store, game.store.entityOccupancy(1, SPIRE_ARMY)!);
   game.store.applyFacts(
-    siteAt(game.store, tile, { ...troops, category: "Knight" }, StructureType.Camp).map((fact) => ({
+    siteAt(game.store, tile, { ...troops, category: "Knight" }).map((fact) => ({
       ...fact,
       value: wire(fact.value),
     })),
@@ -41,10 +41,9 @@ export function deepBattleTargetScenario(): LabScenario {
   const game = deepScenario();
   const troops = prepareBattleArmy(game);
   const { store } = game;
-  const heldKind = deepSites.find(({ key }) => key === HELD_SITE)!.id;
   const map = readDeepMap(store, game.startsAt, 1);
   if (map.status !== "ready") throw new Error("The battle target needs a ready Deep");
-  const site = map.sites.find(({ kind }) => kind === heldKind)!;
+  const site = map.sites.find(({ id }) => id === siteId(HELD_SITE))!;
   const garrison = site.garrisons[0]!;
   const guard = store.require("Guard", { game_id: 1, structure_id: site.id, slot: garrison.slot });
   const aspect = store.require("HomeAspect", { game_id: 1, home: garrison.home });

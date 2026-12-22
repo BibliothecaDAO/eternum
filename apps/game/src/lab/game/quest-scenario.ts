@@ -1,5 +1,6 @@
 import { readDailyQuest } from "@bibliothecadao/eternum";
-import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { dailyQuest, nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
+import { dailyQuests, ResourcesIds, RESOURCE_PRECISION_BIGINT, type QuestId } from "@bibliothecadao/types";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { type LabScenario, wire } from "@/testing/frontier/facts";
@@ -19,11 +20,24 @@ export const labQuestRulesFact = (key = "0xa70") => ({
   },
 });
 
-/** A completed quest on the real HUD; the lab supplies the contract's collection result. */
-export function questScenario(): LabScenario {
+export const QUEST_SCENARIOS: Record<string, () => LabScenario> = Object.fromEntries(
+  dailyQuests.flatMap(({ id, name }) => [
+    [`quest-${name.toLowerCase()}`, () => questScenario(seedDrawing(id), false)],
+    [`quest-${name.toLowerCase()}-done`, () => questScenario(seedDrawing(id))],
+  ]),
+);
+
+function seedDrawing(id: QuestId): bigint {
+  let seed = 1n;
+  while (dailyQuest(seed, 0) !== id) seed += 1n;
+  return seed;
+}
+
+export function questScenario(seed?: bigint, completed = true): LabScenario {
   const scenario = spireScenario();
   const { store, startsAt } = scenario;
   const rules = store.require("SliceRules", { game_id: 1 });
+  if (seed !== undefined) drawQuestsFrom(store, seed);
   store.applyFacts([
     {
       model: "SliceRules",
@@ -36,20 +50,7 @@ export function questScenario(): LabScenario {
     resource(store, ResourcesIds.Labor, 500n * RESOURCE_PRECISION_BIGINT),
     resource(store, ResourcesIds.Essence, 0n),
   ]);
-  const today = readDailyQuest(store, 1, 7, startsAt)!;
-  store.applyFacts([
-    {
-      model: "QuestProgress",
-      key: "0xa71",
-      value: {
-        game_id: 1,
-        home: 7,
-        day: today.day,
-        progress: SEASON_QUESTS.base_counts[today.reading.known!.quest.id],
-        completed_level: 1,
-      },
-    },
-  ]);
+  if (completed) store.applyFacts([completedQuest(store, startsAt)]);
   return {
     ...scenario,
     answer: (command, chain, now) => {
@@ -94,5 +95,23 @@ function resource(store: LabScenario["store"], resource: ResourcesIds, balance: 
     model: "ResourceBalance",
     key: key ?? `0xa8${resource.toString(16)}`,
     value: wire({ game_id: 1, entity_id: 7, resource_type: resource, balance }),
+  };
+}
+
+function drawQuestsFrom(store: LabScenario["store"], seed: bigint) {
+  const game = store.require("GameRegistry", { game_id: 1 });
+  const key = store.wireKeyOf("GameRegistry", { game_id: 1 })!;
+  store.applyFacts([{ model: "GameRegistry", key, value: wire({ ...game, seed }) }]);
+}
+
+function completedQuest(store: LabScenario["store"], startsAt: number) {
+  const { day, reading } = readDailyQuest(store, 1, 7, startsAt)!;
+  const { quest, target } = reading.known!;
+  if (quest.id === nativeQuestConstants.UPGRADE)
+    return { model: "QuestUpgrade" as const, key: "0xa71", value: { game_id: 1, home: 7, day } };
+  return {
+    model: "QuestProgress" as const,
+    key: "0xa71",
+    value: { game_id: 1, home: 7, day, progress: target, completed_level: 1 },
   };
 }

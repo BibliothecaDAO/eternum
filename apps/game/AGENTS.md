@@ -118,7 +118,7 @@ Resolve conflicts in YOUR files only If conflict is in a file you didn't modify,
 | Rule                                                                                                                                           | Enforcement                                                                                                                 |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | An already-playing lab scenario supplies its linked wallet when onboarding is outside its proof; missing-wallet scenarios retain wallet setup. | `src/lab/game/lab-chain-wallet.test.tsx` renders the real connection window, including its portal, for both fixture states. |
-| Playing lab scenarios seed discovery facts before an action and preserve native payout units.                                                  | `src/lab/game/ruin-fight-scenario.test.ts` checks the card before attack and the exact balance afterward.                   |
+| Playing lab scenarios seed discovery facts before an action and preserve native payout units.                                                  | `src/lab/game/camp-fight-scenario.test.ts` checks the card before attack and the exact balance afterward.                   |
 
 `pnpm --dir apps/game playtest` builds the client as players get it (`vite build` into its own
 `.context/playtest-builds/<run>` directory), serves it with `vite preview` on a port the system picks (so runs at once
@@ -382,10 +382,10 @@ mark, then press Auto to clear the pin back to automatic selection and resume to
 the map's share of the page on a device: at rest, the army picked, its panel, a site's card, Chat and the Menu (a
 desktop's Settings), each read by hit-testing a grid 8 px apart for where the map's canvas is the first thing a press
 reaches and which HUD part takes each other point, with the share above a phone's keyboard; run it at each device's size
-with `--viewport`), `--steps lab-ruin-fight` (`/lab/game?scenario=ruin-fight`, the owner's army beside the ruin before
-its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the ruin first panned under
-where its card opens, the ruin's card opened from the map (a right-click, a tap) and **Attack** pressed must leave the
-camera where it was, the chain's BattleGuard answered, the ruin gone, the army at 4,011; then the Feed, opened from its
+with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=camp-fight`, the owner's army beside the camp before
+its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the camp first panned under
+where its card opens, the camp's card opened from the map (a right-click, a tap) and **Attack** pressed must leave the
+camera where it was, the chain's BattleGuard answered, the camp gone, the army at 4,011; then the Feed, opened from its
 place, must tell the attack and the clear it won as one row, the clear's; play it at `--viewport 390x844` too),
 `--steps lab-hover-zoom` (the army after its fight, with nothing selected and the dev overlays on, at each wheel step
 from the closest zoom to the farthest: each army's token must stand over its own model, and the pointer on its model at
@@ -439,7 +439,7 @@ twice, and picks the army again from its dock when a tap selects something else)
 Castle sheet, Upgrade) and build (the outermost open plot above the castle, Build), then the browser's own Back onto the
 map in the same page; `--steps lab-actions-merge`, two armies merged from the transfer card (pressed, then confirmed),
 `--steps lab-actions-transfer`, 500 troops sent from the same card to the other army, `--steps lab-actions-spire`, Enter
-on the Veil from the spire's card; `--steps lab-actions-fight`, the ruin beside the army attacked from its card;
+on the Veil from the spire's card; `--steps lab-actions-fight`, the camp beside the army attacked from its card;
 `--steps lab-actions-fight-lost`, the same attack costing the army its life (`scenario=fight-lost`): the panel must show
 "Your army is lost", then close by itself with no army left selected; `--steps lab-actions-deploy`, a new army from the
 dock's Deploy (Max, then Deploy); `--steps lab-actions-research`, Well lore researched from Research
@@ -688,12 +688,17 @@ showing their name, at a base-36 key: no 0x, and too short to hold an address.
 A step of the entry that stops moving for a minute (its boot phase, or the map's share of models loaded) says so under
 the doorway with Try again, which loads the page again (`src/ui/features/game-entry/doorway/entry-stall.ts`).
 
-Supply posts: `/lab/game?scenario=supply-post`, select the cleared camp beside the realm's first army, with nothing or
-that army selected (the player's own post takes the click from a selected army): the map lights the armies beside it as
-it does for the realm, and its panel names the realm stock it draws from, when it ends and those armies; right-click (a
-phone holds) that army or tap its row for the realm's Reinforce sheet, Max, then Reinforce. `lab-supply-post` checks the
-signed camp ID and resulting army and home balances on desktop and phone, retaining the post, reinforcement sheet and
-response evidence.
+The Veil's boss: `/lab/game?scenario=veil-boss` stands the day's boss, worn down by earlier fights, beside the realm's
+army in the Veil. `lab-veil-boss` opens it, checks its name and troops, attacks it from its card, checks the army's
+troops against the forecast and opens the Outpost it leaves, on desktop and phone. Native lifecycle tests prove its
+points, its payout and nightfall.
+
+Outposts: `/lab/game?scenario=supply-post`, select the Outpost beside the realm's first army in the Veil, with nothing
+or that army selected (the player's own Outpost takes the click from a selected army): the map lights the armies beside
+it as it does for the realm, and its panel names the realm stock it draws from, when it ends and those armies;
+right-click (a phone holds) that army or tap its row for the realm's Reinforce sheet, Max, then Reinforce.
+`lab-supply-post` checks the signed Outpost ID and resulting army and home balances on desktop and phone, retaining the
+Outpost, reinforcement sheet and response evidence.
 
 Scouts are raised in Deploy by selecting Scouts from the troop choices, then a count and an open army slot. The Scouts'
 Lodge opens at City and produces the separate Scout stock; it has no Scouting research. `--steps lab-scouts` uses

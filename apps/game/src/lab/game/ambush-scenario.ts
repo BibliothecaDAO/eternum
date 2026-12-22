@@ -113,7 +113,7 @@ const armyFallen = (chain: NativeFactStore): LabFact[] => [
 ];
 
 const foeStanding = (chain: NativeFactStore, { site, tile, guard, guardAfter }: Ambush): LabFact[] =>
-  siteAt(chain, tile, { ...guard, count: guardAfter }, StructureType.Camp).map(({ model, key, value }) => ({
+  siteAt(chain, tile, { ...guard, count: guardAfter }, "Camp").map(({ model, key, value }) => ({
     model,
     key: `${key}${site.toString(16)}`,
     value: { ...(value as object), [model === "Guard" ? "structure_id" : "entity_id"]: String(site) },

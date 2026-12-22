@@ -53,19 +53,19 @@ type Bags = Mutex<HashMap<(Felt, i64), Vec<i64>>>;
 
 static BAGS: LazyLock<Bags> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
-fn shuffled_bag(seed: Felt, week: i64) -> Vec<i64> {
-    if let Some(bag) = BAGS.lock().get(&(seed, week)) {
+fn shuffled_bag(seed: Felt, round: i64) -> Vec<i64> {
+    if let Some(bag) = BAGS.lock().get(&(seed, round)) {
         return bag.clone();
     }
     let count = quest_constant("QUEST_COUNT");
     let mut bag: Vec<i64> = (0..count).collect();
-    let root = poseidon(&[stark(seed), StarkFelt::from(week as u64), stark_hex(&TABLES.daily_quest_salt)]);
+    let root = poseidon(&[stark(seed), StarkFelt::from(round as u64), stark_hex(&TABLES.daily_quest_salt)]);
     let (low, high) = halves(root);
     for remaining in (2..=count).rev() {
         let chosen = remainder(poseidon(&[low, high, StarkFelt::from(remaining as u64)]), remaining as u64) as usize;
         bag.swap(chosen, remaining as usize - 1);
     }
-    BAGS.lock().insert((seed, week), bag.clone());
+    BAGS.lock().insert((seed, round), bag.clone());
     bag
 }
 
@@ -74,9 +74,9 @@ fn daily_quest(seed: Felt, day: i64) -> Result<i64, String> {
         return Err("Invalid quest day".into());
     }
     let count = quest_constant("QUEST_COUNT");
-    let (week, index) = (day / count, day % count);
-    let bag = shuffled_bag(seed, week);
-    if week > 0 && index < 2 && shuffled_bag(seed, week - 1).last() == bag.first() {
+    let (round, index) = (day / count, day % count);
+    let bag = shuffled_bag(seed, round);
+    if round > 0 && index < 2 && shuffled_bag(seed, round - 1).last() == bag.first() {
         return Ok(bag[1 - index as usize]);
     }
     Ok(bag[index as usize])
@@ -245,11 +245,16 @@ fn fragment_drip_any(store: &FactStore, game: u32, account: Felt, timestamp: i64
     Ok(seal_max || welcome_max)
 }
 
+pub fn plays_these_quests(rules: &Fact) -> bool {
+    let targets = quest_constant("QUEST_COUNT") as usize * 4;
+    rules["base_counts"].as_array().is_some_and(|counts| counts.len() == targets)
+}
+
 fn quest_target(store: &FactStore, game: u32, rules: &Fact, kind: i64, level: i64) -> Read<u128> {
     if kind < quest_constant("QUEST_COUNT") {
-        let base = rules["base_counts"].get(kind as usize).map(amount).filter(|base| *base != 0);
-        let base = base.ok_or_else(|| Miss::Fault(format!("Missing ordinary quest target {kind}")))?;
-        return Ok(base * level as u128);
+        let slot = (kind * 4 + level - 1) as usize;
+        let target = rules["base_counts"].get(slot).map(amount).filter(|target| *target != 0);
+        return target.ok_or_else(|| Miss::Fault(format!("Missing ordinary quest target {kind} at level {level}")));
     }
     let bane_rules = store.require("BaneRules", &[game_key(game)])?;
     let slot = ((kind - quest_constant("STAND")) * 4 + level - 1) as usize;
@@ -262,6 +267,11 @@ fn quest_target(store: &FactStore, game: u32, rules: &Fact, kind: i64, level: i6
 
 fn quest_reward_percent(level: i64, bonus_percent: i64) -> i128 {
     (100 + bonus_percent as i128) * (TABLES.quest_level_step as i128).pow(level as u32)
+}
+
+fn upgraded_lately(store: &FactStore, game: u32, home: Felt, day: i64) -> Read<bool> {
+    let upgrade = store.present_or_absent("QuestUpgrade", &[game_key(game), ("home", home)])?;
+    Ok(upgrade.is_some_and(|row| number(field(row, "day")) + quest_constant("UPGRADE_DAYS_BEFORE") >= day))
 }
 
 pub fn daily_quest_reading(store: &FactStore, game: u32, home: Felt, timestamp: i64) -> Read<Option<QuestReading>> {
@@ -303,6 +313,8 @@ pub fn daily_quest_reading(store: &FactStore, game: u32, home: Felt, timestamp: 
     };
     let completed_level = number(field(&progress, "completed_level"));
     let level = if completed_level != 0 { completed_level } else { number(&structure["base"]["level"]) + 1 };
+    let upgraded = completed_level == 0 && kind == quest_constant("UPGRADE") && upgraded_lately(store, game, home, index)?;
+    let counted = if upgraded { 1 } else { amount(field(&progress, "progress")) };
     let won = world && bane.is_some_and(|bane| bane_broken(&bane, timestamp));
     let grants = i128::from(ordinary.is_none()) + i128::from(won && extra.is_none());
     let precision = TABLES.resource_precision as i128;
@@ -312,5 +324,22 @@ pub fn daily_quest_reading(store: &FactStore, game: u32, home: Felt, timestamp: 
         let scaled = amount(field(rules, "labor")) as i128 * quest_reward_percent(level - 1, percent) / 100;
         (scaled * grants * precision) as u128
     };
-    Ok(Some(QuestReading { quest_id, progress: amount(field(&progress, "progress")), target: quest_target(store, game, rules, kind, level)?, labor }))
+    Ok(Some(QuestReading { quest_id, progress: counted, target: quest_target(store, game, rules, kind, level)?, labor }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::daily_quest;
+    use crate::felt::Felt;
+
+    #[test]
+    fn two_hundred_daily_quests_match_the_contract_and_client_calendar() {
+        let packed = [0, 50, 100, 150].map(|first| {
+            (first..first + 50).fold(0_u128, |days, day| days * 4 + daily_quest(Felt::from_u64(5), day).unwrap() as u128)
+        });
+        assert_eq!(
+            packed,
+            [0x932739d8788d9cc64ec6d2784, 0xe72e46cb4c6721e4e1b4b4b78, 0x8dd26c4ed2d2c9c9d8e44ee4d, 0x2c9b49cd26c4b72398d8d3639]
+        );
+    }
 }

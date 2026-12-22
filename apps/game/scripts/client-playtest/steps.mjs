@@ -1,4 +1,4 @@
-import { sharedWords, layerName, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { sharedWords, layerName } from "@bibliothecadao/types";
 import { blocked, completed, describeOrders, failed } from "./evidence.mjs";
 import { readUntil } from "./wait.mjs";
 import { holdingsStep, labPayPickerStep, purchasesStep } from "./pay-proof.mjs";
@@ -13,6 +13,7 @@ import {
   walletScreensStep,
 } from "./player-screens.mjs";
 import { walletSendStep } from "./wallet-send.mjs";
+import { nativeOathConstants } from "../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   ACTION_STEPS,
@@ -26,6 +27,7 @@ import {
   LAB_DOUBLE_CLICK_STEPS,
   RESEARCH_ACTION_STEPS,
   SETTLE_ACTION_STEPS,
+  REPEATED_REFILL_STEPS,
   SHOP_ACTION_STEPS,
   SPIRE_ACTION_STEPS,
   mergeActionSteps,
@@ -48,6 +50,7 @@ import {
   ASPECT_SETTLE_STEPS,
   BANE_COLLECTIONS,
   BATTLE_TARGET_STEPS,
+  DAILY_QUEST_SETS,
   DAILY_QUEST_STEPS,
   DISCOVERED_SPIRE_STEPS,
   FAR_PLACE_STEPS,
@@ -61,9 +64,10 @@ import {
   LAB_BEASTS_STEPS,
   LAB_MAP_SITES_STEPS,
   LAB_REINFORCE_STEPS,
-  LAB_RUIN_FAR_STEPS,
-  LAB_RUIN_FIGHT_STEPS,
+  LAB_CAMP_FAR_STEPS,
+  LAB_CAMP_FIGHT_STEPS,
   LAB_SUPPLY_POST_STEPS,
+  LAB_VEIL_BOSS_STEPS,
   LAB_VEIL_STEPS,
   LAB_VISIT_STEPS,
   LAB_WAY_DOWN_STEPS,
@@ -96,7 +100,7 @@ import {
   OATH_SLOTS_STEPS,
   baneLiftSteps,
   deepBoardSteps,
-  deepLossVectors,
+  HELD_SITE_POISON,
   deepSiteKindsVisible,
   deepSitesSteps,
   grownGatesMatch,
@@ -282,6 +286,7 @@ export const STEP_SETS = {
   },
   "lab-merge-keeps-tapped": { game: labSpireGame("merge-keeps-tapped"), steps: labMergeSteps(null) },
   "lab-supply-post": { game: labSpireGame("supply-post"), steps: LAB_SUPPLY_POST_STEPS },
+  "lab-veil-boss": { game: labSpireGame("veil-boss"), steps: LAB_VEIL_BOSS_STEPS },
   "lab-whats-new": { game: labSpireGame("whats-new"), steps: WHATS_NEW_STEPS },
   "lab-wheat-short": { game: labSpireGame("wheat-short"), steps: LAB_WHEAT_SHORT_STEPS },
   "lab-beasts": { game: labSpireGame("beasts"), steps: LAB_BEASTS_STEPS },
@@ -313,7 +318,9 @@ export const STEP_SETS = {
   "lab-actions-deploy": { game: labSpireGame("actions"), steps: DEPLOY_ACTION_STEPS },
   "lab-actions-research": { game: labSpireGame("research"), steps: RESEARCH_ACTION_STEPS },
   "lab-actions-shop": { game: labSpireGame("shop"), steps: SHOP_ACTION_STEPS },
+  "lab-actions-refills": { game: labSpireGame("refills"), steps: REPEATED_REFILL_STEPS },
   "lab-daily-quest": { game: labSpireGame("quest"), steps: DAILY_QUEST_STEPS },
+  ...DAILY_QUEST_SETS,
   ...Object.fromEntries(
     Object.entries(BANE_COLLECTIONS).map(([stage, expected]) => [
       `lab-bane-${stage}`,
@@ -727,29 +734,24 @@ export const STEP_SETS = {
     game: labSpireGame("oath-vitriol"),
     steps: [
       ...oathPickSteps(false, "Deep").slice(0, -1),
-      ...deepSitesSteps(deepLossVectors[10] / RESOURCE_PRECISION, EVERY_DEEP_SITE.slice(0, 1)).slice(3),
+      ...deepSitesSteps(
+        HELD_SITE_POISON - nativeOathConstants.VITRIOL_TROOPS_PER_TICK,
+        EVERY_DEEP_SITE.slice(0, 1),
+      ).slice(3),
     ],
   },
   "lab-deep": { game: labSpireGame("deep"), steps: deepSitesSteps() },
-  ...Object.fromEntries(
-    [
-      [1, "deep"],
-      [2, "deep-middle"],
-    ].map(([size, lab]) => [
-      `lab-deep-rings-${size}`,
-      {
-        game: labSpireGame(lab),
-        steps: deepBoardSteps(`rings-${size}`, ({ day }) => day?.size === size, showDeepBoard),
-      },
-    ]),
-  ),
+  "lab-deep-rings-1": {
+    game: labSpireGame("deep"),
+    steps: deepBoardSteps("rings-1", ({ day }) => day?.size === 1, showDeepBoard),
+  },
   "lab-deep-grown": {
     game: labSpireGame("deep-grown"),
-    steps: deepBoardSteps("size-3", (board) => grownGatesMatch(board) && deepSiteKindsVisible(board, 3), showDeepBoard),
+    steps: deepBoardSteps("size-2", (board) => grownGatesMatch(board) && deepSiteKindsVisible(board, 2), showDeepBoard),
   },
   "lab-deep-settling": {
     game: labSpireGame("deep-settling"),
-    steps: deepBoardSteps("settling", (board) => board.day?.size === 3 && board.rings.length === 13, showUnrolledSite),
+    steps: deepBoardSteps("settling", (board) => board.day?.size === 2 && board.rings.length === 13, showUnrolledSite),
   },
   "lab-deep-spire-settling": {
     game: labSpireGame("deep-spire-settling"),
@@ -808,11 +810,11 @@ export const STEP_SETS = {
   "lab-visit": { game: labSpireGame("visit"), steps: LAB_VISIT_STEPS, devOverlays: true },
   "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps() },
   "lab-cosmetics": { game: { ...labSpireGame("wonder-skin"), entersFromHome: true }, steps: labCosmeticsSteps() },
-  "lab-ruin-fight": { game: labSpireGame("ruin-fight"), steps: LAB_RUIN_FIGHT_STEPS },
+  "lab-camp-fight": { game: labSpireGame("camp-fight"), steps: LAB_CAMP_FIGHT_STEPS },
   "lab-ambush": { game: labSpireGame("ambush"), steps: LAB_AMBUSH_STEPS, devOverlays: true },
   "lab-ambush-archers": { game: labSpireGame("ambush-archers"), steps: LAB_AMBUSH_STEPS, devOverlays: true },
   "lab-ambushed-day": { game: labDayTurn("day-later-ambushed"), steps: LAB_AMBUSHED_DAY_STEPS },
-  "lab-ruin-far": { game: labSpireGame("ruin-far"), steps: LAB_RUIN_FAR_STEPS },
+  "lab-camp-far": { game: labSpireGame("camp-far"), steps: LAB_CAMP_FAR_STEPS },
   "lab-hover-zoom": { game: labSpireGame("after-battle"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },
   "lab-hover-zoom-pair": { game: labSpireGame("merge-loses-training"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },
   "lab-high-ground": { game: labSpireGame("high-ground"), steps: LAB_HIGH_GROUND_STEPS, devOverlays: true },

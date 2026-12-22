@@ -11,7 +11,7 @@ import { scoutsScenario } from "./scouts-scenario";
 import { siteEffectsScenario } from "./site-effects-scenario";
 import { baneEconomyScenario, baneScenario, bloodMoonScenario, withWorldBane } from "./bane-scenario";
 import { staminaScenario } from "./stamina-scenario";
-import { questScenario } from "./quest-scenario";
+import { QUEST_SCENARIOS, questScenario } from "./quest-scenario";
 import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-settle-scenario";
 import { deepScenario, deepSpireScenario } from "./deep-scenario";
 import { expiredRaceScenario, finishingRaceScenario, raceScenario } from "./race-scenario";
@@ -42,11 +42,11 @@ import { naturePlacesScenario } from "./nature-places-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
 import { realmScenario, realmWorldScenario, withBarracks } from "./realm-scenario";
-import { supplyPostScenario } from "./supply-post-scenario";
+import { supplyPostScenario, veilBossScenario } from "./supply-post-scenario";
 import { asEmpire, empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
 import { researchScenario } from "./research-scenario";
-import { bagScenario, gloryShopScenario, shopScenario } from "./shop-scenario";
-import { ruinFarScenario, ruinFightOathScenario, ruinFightScenario } from "./ruin-fight-scenario";
+import { bagScenario, gloryShopScenario, refillsScenario, shopScenario } from "./shop-scenario";
+import { campFarScenario, campFightOathScenario, campFightScenario } from "./camp-fight-scenario";
 import { seasonOpensScenario } from "./season-opens-scenario";
 import { settleScenario } from "./settle-scenario";
 import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "./spire-scenario";
@@ -101,7 +101,6 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "site-effects": siteEffectsScenario,
   deep: () => deepScenario(),
   "deep-grown": () => deepScenario("grown"),
-  "deep-middle": () => deepScenario("middle"),
   "deep-settling": () => deepScenario("settling"),
   "deep-spire-settling": () => deepSpireScenario(),
   "deep-unopened": () => deepScenario("unopened"),
@@ -166,24 +165,27 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "hud-crowded": hudCrowdedScenario,
   "hud-deploy": hudDeployScenario,
   "supply-post": supplyPostScenario,
+  "veil-boss": veilBossScenario,
   "map-sites": mapSitesScenario,
   beasts: beastsScenario,
   "after-battle": afterBattleScenario,
   "point-spent": pointSpentScenario,
-  "ruin-fight": () => ruinFightScenario(),
-  "ruin-fight-archers": () => ruinFightScenario(TroopType.Archer),
-  "ruin-fight-paladins": () => ruinFightScenario(TroopType.Paladin),
-  "ruin-fight-oath": ruinFightOathScenario,
-  "ruin-far": ruinFarScenario,
+  "camp-fight": () => campFightScenario(),
+  "camp-fight-archers": () => campFightScenario(TroopType.Archer),
+  "camp-fight-paladins": () => campFightScenario(TroopType.Paladin),
+  "camp-fight-oath": campFightOathScenario,
+  "camp-far": campFarScenario,
   camp: campScenario,
   "cleared-camp": clearedCampScenario,
   fight: fightScenario,
   "fight-lost": fightLostScenario,
   research: researchScenario,
   shop: shopScenario,
+  refills: refillsScenario,
   "shop-glory": gloryShopScenario,
   bag: bagScenario,
-  quest: questScenario,
+  quest: () => questScenario(),
+  ...QUEST_SCENARIOS,
   "bane-world": () => baneScenario("world"),
   "bane-economy": baneEconomyScenario,
   "bane-again": () => baneScenario("again"),

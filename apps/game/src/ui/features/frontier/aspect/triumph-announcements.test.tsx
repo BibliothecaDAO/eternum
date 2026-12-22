@@ -89,7 +89,7 @@ describe("Triumph medallion and announcements", () => {
 
   it("keeps Triumph status neutral and omits ran-day copy when the day clock is unknown", () => {
     const chips = buildAspectTriumphs(
-      [{ stage: 2, name: words.aspectPage.triumph[2], height: 4_000, rule: words.dayBanner.triumphRule[2](200) }],
+      [{ stage: 2, name: words.aspectPage.triumph[2], height: 40_000, rule: words.dayBanner.triumphRule[2](200) }],
       new Map([[2, 3]]),
       null,
     );

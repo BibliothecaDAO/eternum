@@ -3,6 +3,7 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
+import { ringRulesFacts } from "@/ui/features/frontier/sites/ring-rules-fixture";
 import { buildStoryEventPresentation } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { type BuildingType, getProducedResource, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
@@ -30,6 +31,7 @@ export const installFixtureGame = (base: () => { store: NativeFactStore } = fron
   // What the HUD reads that the deploy fixture leaves out: the game's upgrade limits.
   store.applyFacts([
     { model: "UpgradeLimits", key: "0x9", value: { game_id: 1, realm_max: 3, village_max: 3 } },
+    ...ringRulesFacts(),
   ] as never);
   useChainTimeStore.getState().anchor({ timestamp: 350_000 });
   useAccountStore.setState({ account: { address: PLAYER } as never });

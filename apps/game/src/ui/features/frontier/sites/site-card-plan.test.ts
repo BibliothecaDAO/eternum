@@ -5,7 +5,7 @@ import { HELD_SITE } from "@/lab/game/deep-scenario";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { realmSlotKey, resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
 import { afterEach, describe, expect, it } from "vitest";
-import { armyRelicReward, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import {
   BEASTS,
   BiomeType,
@@ -272,51 +272,37 @@ describe("the recorded Blightglow Rift under Frontier's current combat rules", (
   });
 });
 
-it("forecasts Blade, Ward and Plunder at the attack second and drops them exactly at expiry", () => {
+it("forecasts Blade and Ward at the attack second and drops them exactly at expiry", () => {
   const { store, site, structure, attack } = campBeside();
   const action = attack({ col: 41, row: 2, alt: false });
   const read = (timestamp: number) => readSiteCard(store, site, structure, { ...action, timestamp });
   expect(read(350)).toMatchObject({ fight: { troopsLost: 367, guardLeft: 601 }, payout: { amount: 825 } });
-  store.applyFacts([relicEffectFact("Blade"), relicEffectFact("Ward"), relicEffectFact("Plunder")]);
+  store.applyFacts([relicEffectFact("Blade"), relicEffectFact("Ward")]);
   expect(read(379)).toMatchObject({
     fight: { troopsLost: 348, guardLeft: 551 },
-    payout: { amount: 990, fits: 990 },
+    payout: { amount: 825 },
   });
   expect(read(380)).toMatchObject({ fight: { troopsLost: 367, guardLeft: 601 }, payout: { amount: 825 } });
   expect(action.army.troops.boosts.incr_damage_dealt_percent_num).toBe(0);
   expect(action.army.troops.boosts.decr_damage_gotten_percent_num).toBe(0);
 });
 
-it("clips the Plunder reward after applying its bonus and leaves wheat unchanged", () => {
+it("clips a camp's pay to what its home can still store", () => {
   const { store, site, structure, attack } = campBeside();
   const action = attack({ col: 41, row: 2, alt: false });
   const limit = BigInt(store.require("BoardRules", { game_id: 1 }).settlement_resource_cap) * RESOURCE_PRECISION_BIGINT;
   const keys = { game_id: 1, entity_id: action.army.owner, resource_type: ResourcesIds.Labor };
   store.applyFacts([
-    relicEffectFact("Plunder"),
-    { model: "ResourceBalance", key: "0x79", value: { ...keys, balance: limit - 900n * RESOURCE_PRECISION_BIGINT } },
+    { model: "ResourceBalance", key: "0x79", value: { ...keys, balance: limit - 500n * RESOURCE_PRECISION_BIGINT } },
   ]);
   expect(readSiteCard(store, site, structure, action).payout).toEqual({
     resourceId: ResourcesIds.Labor,
-    amount: 990,
-    fits: 900,
-  });
-  expect(armyRelicReward(store, action.army, { resourceType: ResourcesIds.Wheat, amount: 100n }, 350)).toEqual({
-    resourceType: ResourcesIds.Wheat,
-    amount: 100n,
-  });
-  const rift = campBeside("Rift");
-  rift.store.applyFacts([relicEffectFact("Plunder")]);
-  expect(
-    readSiteCard(rift.store, rift.site, rift.structure, rift.attack({ col: 41, row: 2, alt: false })).payout,
-  ).toEqual({
-    resourceId: ResourcesIds.Essence,
-    amount: 990,
-    fits: 990,
+    amount: 825,
+    fits: 500,
   });
 });
 
-it("pays Rage's share more on a camp the attacker clears, before Plunder, and nothing on a ruin", () => {
+it("pays Rage's share more on a camp the attacker clears", () => {
   const holdRage = (store: ReturnType<typeof campBeside>["store"]) => {
     const key = { game_id: 1, explorer_id: 201n };
     const progress = store.require("ArmyProgress", key);
@@ -330,18 +316,12 @@ it("pays Rage's share more on a camp the attacker clears, before Plunder, and no
   };
   const { store, site, structure, attack } = campBeside();
   const action = attack({ col: 41, row: 2, alt: false });
+  expect(readSiteCard(store, site, structure, action).payout).toMatchObject({ amount: 825 });
   holdRage(store);
   expect(readSiteCard(store, site, structure, action).payout).toMatchObject({
     resourceId: ResourcesIds.Labor,
     amount: 1_031.25,
   });
-  store.applyFacts([relicEffectFact("Plunder")]);
-  expect(readSiteCard(store, site, structure, action).payout).toMatchObject({ amount: 1_237.5 });
-  const ruin = campBeside("Ruin");
-  holdRage(ruin.store);
-  expect(
-    readSiteCard(ruin.store, ruin.site, ruin.structure, ruin.attack({ col: 41, row: 2, alt: false })).payout,
-  ).toBeNull();
 });
 
 it("pays Perfection's share more only when the attack clears the camp with under its loss line lost", () => {

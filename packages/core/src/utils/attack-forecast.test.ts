@@ -1,5 +1,6 @@
 import { gameRegistryRow } from "../test-support/game-registry";
 import {
+  ARMY_RELIC_KINDS,
   BiomeType,
   BiomeTypeToId,
   getNeighborHexes,
@@ -22,7 +23,7 @@ import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
 import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
-import { realmSlotKey } from "../managers/troop-stamina";
+import { nextStaminaRefill, realmSlotKey } from "../managers/troop-stamina";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { setBlockTimestampSource } from "./timestamp";
@@ -170,6 +171,7 @@ function match(family: number) {
       stamina = 100n,
       settledAt = NOW,
       oaths = 0,
+      refills = 0,
     } = {},
   ) => {
     write("ExplorerTroops", {
@@ -189,7 +191,7 @@ function match(family: number) {
       write("RealmSlot", {
         ...realmSlotKey({ game_id: GAME_ID, owner }, 0),
         day: BigInt(day),
-        refills: 0,
+        refills,
         oaths: 0,
         explorer_id,
         stamina: { amount: stamina, settled_at: settledAt, remainder: 0 },
@@ -205,7 +207,7 @@ function match(family: number) {
     });
     if (staminaLevel > 0) write("ArmyStamina", { game_id: GAME_ID, explorer_id, level: staminaLevel });
     write("ArmyDay", { game_id: GAME_ID, explorer_id, day: BigInt(day) });
-    for (const kind of ["Blade", "Ward", "Plunder", "StaminaRegen"]) {
+    for (const kind of ARMY_RELIC_KINDS) {
       const rank = kind === "Blade" ? bladeRank : 0;
       write("ArmyRelicEffect", { game_id: GAME_ID, explorer_id, kind, rank, expires_at: rank ? BigInt(NOW + 60) : 0n });
     }
@@ -628,6 +630,23 @@ describe("one attack forecast for every combat surface", () => {
       expect(endingProjected!.exchange.attackerLoss).toBe(refilled.exchange.attackerLoss);
       expect(endingProjected!.exchange.defenderLoss).toBe(refilled.exchange.defenderLoss);
       expect(endingProjected!.exchange.defenderLoss).toBeLessThan(readyWithSkill.exchange.defenderLoss);
+    }
+
+    const slotted = { slotted: true, settledAt: nearDayEnd, oaths: skill };
+    const fifthRefill = campWorld();
+    fifthRefill.army(10, 1, beside(site), { ...slotted, stamina: 2n, refills: 4 });
+    const partlyFull = campWorld();
+    partlyFull.army(10, 1, beside(site), {
+      ...slotted,
+      stamina: BigInt(2 + nextStaminaRefill({ current: 0, max: maxKnight }, 4)),
+    });
+    const fromPartBar = partlyFull.forecast(10, 40, nearDayEnd);
+    expect(fromPartBar?.outcome).toBe("fights");
+    const afterFifth = projectedFightOf(fifthRefill.forecast(10, 40, nearDayEnd));
+    if (fromPartBar?.outcome === "fights") {
+      expect(afterFifth?.exchange.attackerLoss).toBe(fromPartBar.exchange.attackerLoss);
+      expect(afterFifth?.exchange.defenderLoss).toBe(fromPartBar.exchange.defenderLoss);
+      expect(afterFifth?.exchange.attacker.stamina).toEqual(fromPartBar.exchange.attacker.stamina);
     }
 
     const distantGame = campWorld();

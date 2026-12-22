@@ -1,5 +1,5 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { siteAt } from "./after-battle-scenario";
 import type { LabScenario } from "@/testing/frontier/facts";
@@ -17,12 +17,10 @@ export const campScenario = (): LabScenario => {
   const { store } = spire;
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   store.applyFacts(
-    siteAt(
-      store,
-      besideOnOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!),
-      { ...army.troops, count: GUARD_TROOPS * RESOURCE_PRECISION_BIGINT },
-      StructureType.Camp,
-    ) as never,
+    siteAt(store, besideOnOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!), {
+      ...army.troops,
+      count: GUARD_TROOPS * RESOURCE_PRECISION_BIGINT,
+    }) as never,
   );
   return spire;
 };

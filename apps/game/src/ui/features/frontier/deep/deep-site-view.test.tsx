@@ -238,7 +238,7 @@ describe("a Deep site's card", () => {
     act(() => ownTile.click());
     const ownPopover = document.querySelector("[data-unit-details-popover]")!;
     expect(ownPopover.textContent).toContain(`${formatExact(1_498)} / ${formatExact(9_000)}`);
-    expect(ownPopover.textContent).toContain(words.deep.slotShare(65, 1.3, "2m"));
+    expect(ownPopover.textContent).toContain(words.deep.slotShare(65, (fixture.rates.glory * 65) / 100, "2m"));
     expect(ownPopover.textContent).toContain(expectedTime);
     expect(ownPopover.querySelector(`[data-unit-oath="${oaths.VITRIOL}"]`)?.textContent).toBe(
       `${oathName(oaths.VITRIOL)}${oathEffectDescription(oaths.VITRIOL, { deepLossPerTick: LOSS })}${oathRule(oaths.VITRIOL)}`,
@@ -381,7 +381,7 @@ describe("a Deep site's card", () => {
       const view = guard.read(0);
       const loadout = eligible
         ? view.source.loadout
-        : { ...emptyTransferLoadout, unused: [{ kind: "Plunder" as const, rank: 2 }] };
+        : { ...emptyTransferLoadout, unused: [{ kind: "StaminaRegen" as const, rank: 2 }] };
       draw({
         ...fixture,
         order: {

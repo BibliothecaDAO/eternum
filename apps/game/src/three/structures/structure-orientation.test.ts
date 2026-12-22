@@ -42,11 +42,11 @@ describe("orientation follows the models drawn", () => {
     }
   });
 
-  it("faces the freed camp supply post to the camera at every tile rotation", () => {
-    const freedCamp = catalog[StructureType.Camp].at(-1)!;
-    expect(freedCamp).toBe(SUPPLY_POST_MODEL_PATH);
+  it("faces the Outpost a beaten Veil boss leaves to the camera at every tile rotation", () => {
+    const outpost = catalog[StructureType.VeilBoss].at(-1)!;
+    expect(outpost).toBe(SUPPLY_POST_MODEL_PATH);
     for (let direction = 0; direction < 6; direction++) {
-      expect(resolveStructureRotationY([freedCamp], (direction * Math.PI) / 3)).toBe(0);
+      expect(resolveStructureRotationY([outpost], (direction * Math.PI) / 3)).toBe(0);
     }
   });
 

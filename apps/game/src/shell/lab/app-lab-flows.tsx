@@ -278,8 +278,8 @@ const LAB_SHARED_DAY: SharedDay = {
   day: 6,
   totals: { reveals: 31, cleared: 6, essence: 420, labor: 1_200 },
   rank: { from: 5, to: 4 },
-  trail: ["Ruin", "Rift", "Camp", "Beasts"],
-  best: { kind: "clear", site: "Ruin", guard: 640, paid: { resource: "essence", amount: 420 } },
+  trail: ["Camp", "Rift", "Camp", "Beasts"],
+  best: { kind: "clear", site: "Rift", guard: 640, paid: { resource: "essence", amount: 420 } },
   realm: { name: "Temtinos", order: 5 },
 };
 

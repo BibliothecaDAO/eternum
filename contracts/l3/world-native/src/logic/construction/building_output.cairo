@@ -80,6 +80,26 @@ pub fn holds(places: Span<u8>, place: u8) -> bool {
     false
 }
 
+pub fn is_troop_output(resource_type: u8) -> bool {
+    resource_type == crate::research::doctrine_resource(crate::research::DOCTRINE_KNIGHTS)
+        || resource_type == crate::research::doctrine_resource(crate::research::DOCTRINE_ARCHERS)
+        || resource_type == crate::research::doctrine_resource(crate::research::DOCTRINE_SCOUTS)
+}
+
+pub fn realm_output(sum: u64, percent_bps: u128) -> u64 {
+    let sum: u128 = sum.into();
+    (sum + share(sum, percent_bps)).try_into().unwrap()
+}
+
+pub fn production_percent(key: ResourceKey, resource_type: u8) -> u128 {
+    let kind: u8 = crate::logic::research::level(key, crate::research::DOCTRINE_KIND).try_into().unwrap();
+    if kind == 0 || crate::research::doctrine_resource(kind) != resource_type {
+        return 0;
+    }
+    let level: u128 = crate::logic::research::level(key, crate::research::DOCTRINE_RESEARCH).into();
+    level * crate::balance::structures::DOCTRINE_STEP_BPS.into()
+}
+
 pub fn output_level(key: ResourceKey, category: u8) -> u16 {
     match crate::research::output_research(category) {
         Some(row) => crate::logic::research::level(key, row),

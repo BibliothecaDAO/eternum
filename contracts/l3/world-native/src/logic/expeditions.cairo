@@ -31,6 +31,16 @@ pub fn clear_site(key: crate::resources::ResourceKey, result: SiteClear) {
     crate::logic::structures::StructureState::remove(key);
 }
 
+pub fn reinforce_site(key: crate::resources::ResourceKey, troops: u128) {
+    let amount = troops * crate::rules::RESOURCE_PRECISION;
+    let site = expedition_site(key).expect('missing expedition site');
+    write_site(key, ExpeditionSite { initial_guard_count: site.initial_guard_count + amount, ..site });
+    let slot = crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot: 0 };
+    let mut guard = crate::logic::guards::guard(slot);
+    guard.troops.count += amount;
+    crate::logic::guards::GuardState::save(slot, guard);
+}
+
 fn write_site(key: crate::resources::ResourceKey, site: ExpeditionSite) {
     crate::state::write().structures.expedition_sites.write((key.game_id, key.entity_id), Some(site));
     let mut keys = array![];
@@ -76,14 +86,14 @@ pub fn landing_corner(spire: Coord, below: Coord) -> Coord {
 pub fn site_guard(
     game_id: u32, coord: Coord, category: u8, band: bool, seed: u256, rules: crate::rules::SliceRules, timestamp: u64,
 ) -> crate::troops::Troops {
-    let ring = ring_at(coord);
-    let opened = if ring == DARK {
-        dark(dark_key(game_id, coord)).opened
+    let count = if category == crate::taxonomy::VEIL_BOSS_CATEGORY {
+        crate::logic::veil_boss::troops_of(crate::logic::expedition_rules::veil_boss_rules().points_base)
     } else {
-        0
+        found_guard_count(game_id, coord, seed)
     };
-    let count = guard_count(ring_rules_at(game_id, coord), opened, seed);
-    let troop = if band || category == crate::taxonomy::RIFT_CATEGORY {
+    let troop = if depth_at(game_id, coord) == VEIL {
+        crate::veil_boss::troop_of(crate::logic::veil_boss::kind_at(game_id, coord))
+    } else if band || category == crate::taxonomy::RIFT_CATEGORY {
         crate::troops::TroopType::Archer
     } else {
         crate::troops::TroopType::Knight
@@ -91,12 +101,25 @@ pub fn site_guard(
     crate::troops::discovered_guard(troop, crate::troops::TroopTier::T1, count, rules, timestamp)
 }
 
+fn found_guard_count(game_id: u32, coord: Coord, seed: u256) -> u128 {
+    let opened = if ring_at(coord) == DARK {
+        dark(dark_key(game_id, coord)).opened
+    } else {
+        0
+    };
+    guard_count(ring_rules_at(game_id, coord), opened, seed)
+}
+
 pub fn is_band(key: crate::resources::ResourceKey) -> bool {
     let site = expedition_site(key).expect('missing expedition site');
     let guard = crate::logic::guards::guard(
         crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot: 0 },
     );
-    site.category == crate::taxonomy::BEASTS_CATEGORY && guard.troops.category == crate::troops::TroopType::Archer
+    site.category == crate::taxonomy::BEASTS_CATEGORY
+        && guard.troops.category == crate::troops::TroopType::Archer
+        && crate::expeditions::layer(
+            Coord { alt: site.alt, x: site.col, y: site.row }, crate::logic::settlement::spacing(),
+        ) != VEIL
 }
 
 pub fn dark_key(game_id: u32, coord: Coord) -> crate::map::TileKey {

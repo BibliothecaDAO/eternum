@@ -9,15 +9,15 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { battleTargetScenario, deepArmyBattleScenario, RIVAL_DEEP_ARMY } from "@/lab/game/battle-target-scenario";
 import { LAB_GAME } from "@/testing/frontier/facts";
 import { installLabChain } from "./lab-chain";
-import { ruinFightScenario } from "./ruin-fight-scenario";
+import { campFightScenario } from "./camp-fight-scenario";
 
-it("sends a ruin fight through the lab account with its payout events separate from persistent facts", async () => {
+it("sends a camp fight through the lab account with its payout events separate from persistent facts", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => Response.json({ shard: null })),
   );
   const startedAt = Date.now();
-  const scenario = await installLabChain(ruinFightScenario, startedAt);
+  const scenario = await installLabChain(campFightScenario, startedAt);
   const span = encodeNativeCommand(nativeBindings.commandAbi, {
     kind: "BattleGuard",
     value: { attacker_id: SPIRE_ARMY, defender_id: SITE },
@@ -37,9 +37,6 @@ it("sends a ruin fight through the lab account with its payout events separate f
     expect(stories).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ story: { SitePayout: expect.objectContaining({ site_id: SITE }) } }),
-        expect.objectContaining({
-          story: { RelicCollected: expect.objectContaining({ outcome: { Collected: null } }) },
-        }),
       ]),
     );
     expect(sent.answered.find(({ model }) => model === "BattleEvent")?.value).toMatchObject({ defender_id: SITE });

@@ -8,13 +8,14 @@ fn opens_at(category: u8) -> u8 {
 #[starknet::contract]
 pub mod ConstructionLogic {
     use starknet::ContractAddress;
-    use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
+    use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
     use crate::buildings::{Building, BuildingKey};
     use crate::events::RowSet;
     use crate::game::assert_playing;
     use crate::logic::buildings::BuildingState;
     use crate::logic::construction::building_output::{
-        CASTLE_PLOT, category_at, holds, is_nature_place, nature_gain, output, output_level, places_touching,
+        CASTLE_PLOT, category_at, holds, is_nature_place, is_troop_output, nature_gain, output, output_level,
+        places_touching, production_percent, realm_output,
     };
     use crate::logic::release::ReleaseState;
     use crate::logic::structures::StructureState;
@@ -79,6 +80,14 @@ pub mod ConstructionLogic {
         }
     }
     #[abi(embed_v0)]
+    impl VeilBosses of crate::veil_boss::IVeilBoss<ContractState> {
+        fn raise_veil_boss(
+            ref self: ContractState, home: ResourceKey, center: Coord, context: crate::commands::ActionContext,
+        ) {
+            crate::logic::discovery::raise_veil_boss(home, center, context);
+        }
+    }
+    #[abi(embed_v0)]
     impl BuildingCommands of crate::buildings::IBuildingCommands<ContractState> {
         fn create_building(
             ref self: ContractState,
@@ -116,6 +125,7 @@ pub mod ConstructionLogic {
             if crate::logic::stores::is_store_building(command.category) {
                 self.unload_cart(key, context);
             }
+            crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
             ()
         }
         fn destroy_building(
@@ -179,14 +189,21 @@ pub mod ConstructionLogic {
             let key = ResourceKey { game_id, entity_id: command.structure_id };
             let base = crate::logic::buildings::assert_building_command(key, actor, context.timestamp, context);
             assert!(base.category == crate::taxonomy::REALM_CATEGORY, "research requires a realm board");
+            crate::research::assert_troop_choice(command.row, command.troop);
+            crate::logic::army_days::end_home_armies(key, context);
             let row = crate::logic::research::row(command.row);
             let before = crate::logic::research::level(key, command.row);
             let level = before + 1;
             crate::research::assert_learnable(row, level, base.level);
             let increase = context.rules.unbox().building_config.base_cost_percent_increase;
             self.pay_research(key, crate::logic::research::essence_price(row, level, increase), context);
-            crate::logic::research::write(key, command.row, level);
-            self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, level, context);
+            if command.row == crate::research::DOCTRINE_RESEARCH {
+                self.follow_doctrine(key, command.troop, level, context);
+            } else {
+                crate::logic::research::write(key, command.row, level);
+                self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, level, context);
+            }
+            crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
         }
     }
 
@@ -233,8 +250,8 @@ pub mod ConstructionLogic {
             }
         }
         fn unload_cart(ref self: ContractState, key: ResourceKey, context: crate::commands::ExecutionContext) {
-            crate::resources::ICartUnloadingDispatcherTrait::unload_cart(
-                crate::resources::ICartUnloadingLibraryDispatcher {
+            crate::resources::IRealmStoresDispatcherTrait::unload_cart(
+                crate::resources::IRealmStoresLibraryDispatcher {
                     class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RESOURCES),
                 },
                 key,
@@ -282,6 +299,58 @@ pub mod ConstructionLogic {
         ) {
             let context = crate::commands::resource_context(game_context);
             self.spend(key, crate::resources::ESSENCE, essence, game_context.timestamp, context);
+        }
+        fn follow_doctrine(
+            ref self: ContractState,
+            key: ResourceKey,
+            kind: u8,
+            level: u16,
+            game_context: crate::commands::ExecutionContext,
+        ) {
+            let previous: u8 = crate::logic::research::level(key, crate::research::DOCTRINE_KIND).try_into().unwrap();
+            let mut changed = array![crate::research::doctrine_resource(kind)];
+            if previous != 0 && previous != kind {
+                changed.append(crate::research::doctrine_resource(previous));
+            }
+            for resource_type in changed.span() {
+                self.switch_troop_output(key, *resource_type, false, game_context);
+            }
+            crate::logic::research::write(key, crate::research::DOCTRINE_RESEARCH, level);
+            if previous != kind {
+                crate::logic::research::write(key, crate::research::DOCTRINE_KIND, kind.into());
+            }
+            for resource_type in changed.span() {
+                self.switch_troop_output(key, *resource_type, true, game_context);
+            }
+        }
+        fn switch_troop_output(
+            ref self: ContractState,
+            key: ResourceKey,
+            resource_type: u8,
+            starting: bool,
+            game_context: crate::commands::ExecutionContext,
+        ) {
+            let sum = self.data.buildings.troop_output.read((key.game_id, key.entity_id, resource_type));
+            let rate = realm_output(sum, production_percent(key, resource_type));
+            self.change_running_rate(key, resource_type, rate, starting, game_context);
+        }
+        fn change_troop_sum(
+            ref self: ContractState, key: ResourceKey, resource_type: u8, rate: u64, adding: bool,
+        ) -> u64 {
+            let place = (key.game_id, key.entity_id, resource_type);
+            let before = self.data.buildings.troop_output.read(place);
+            let after = if adding {
+                before + rate
+            } else {
+                before - rate
+            };
+            self.data.buildings.troop_output.write(place, after);
+            let percent = production_percent(key, resource_type);
+            if adding {
+                realm_output(after, percent) - realm_output(before, percent)
+            } else {
+                realm_output(before, percent) - realm_output(after, percent)
+            }
         }
         fn apply_research(
             ref self: ContractState,
@@ -384,6 +453,24 @@ pub mod ConstructionLogic {
             }
         }
         fn change_board_output(
+            ref self: ContractState,
+            key: ResourceKey,
+            resource_type: u8,
+            rate: u64,
+            adding: bool,
+            game_context: crate::commands::ExecutionContext,
+        ) {
+            if rate == 0 {
+                return;
+            }
+            let change = if is_troop_output(resource_type) {
+                self.change_troop_sum(key, resource_type, rate, adding)
+            } else {
+                rate
+            };
+            self.change_running_rate(key, resource_type, change, adding, game_context);
+        }
+        fn change_running_rate(
             ref self: ContractState,
             key: ResourceKey,
             resource_type: u8,

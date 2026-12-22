@@ -26,6 +26,7 @@ export const DAILY_QUEST_MODELS = [
   ...BANE_MODELS,
   "QuestRules",
   "QuestProgress",
+  "QuestUpgrade",
   "LaborGrant",
   "BaneGrant",
   "Seal",
@@ -79,7 +80,7 @@ export function seasonCalendar(store: NativeFactStore, gameId: number): SeasonCa
 function questCalendar(store: NativeFactStore, gameId: number, home: number, timestamp: number) {
   const game_id = gameId;
   const rules = store.get("QuestRules", { game_id });
-  if (!rules) return undefined;
+  if (!rules || !playsTheseQuests(rules)) return undefined;
   const calendar = seasonCalendar(store, game_id);
   const day = dayOf(calendar, timestamp);
   if (!day) return undefined;
@@ -87,6 +88,9 @@ function questCalendar(store: NativeFactStore, gameId: number, home: number, tim
   if (structure.base.category !== StructureType.Realm) throw new Error("A daily quest belongs to a Realm");
   return { game_id, home, seed: calendar.seed, rules, structure, day, timestamp };
 }
+
+const playsTheseQuests = (rules: NativeRows["QuestRules"]) =>
+  rules.base_counts.length === nativeQuestConstants.QUEST_COUNT * 4;
 
 type QuestAt = NonNullable<ReturnType<typeof questCalendar>>;
 export interface QuestFragmentDrip {
@@ -119,7 +123,7 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
   const kind = bane?.quest ?? dailyQuest(at.seed, at.day.index);
   const quest = questCatalog.find(({ id }) => id === kind);
   if (!quest) throw new Error(`Missing quest ${kind}`);
-  const facts = readQuestFacts(store, at, bane);
+  const facts = readQuestFacts(store, at, kind, bane);
   if (!facts.known) return facts;
   const { progress, receipts, bonus, fragments } = facts.known;
   const boost =
@@ -157,9 +161,9 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
 
 function questTarget(store: NativeFactStore, at: QuestAt, kind: number, level: number): bigint {
   if (kind < nativeQuestConstants.QUEST_COUNT) {
-    const base = at.rules.base_counts[kind];
-    if (!base) throw new Error(`Missing ordinary quest target ${kind}`);
-    return BigInt(base) * BigInt(level);
+    const target = at.rules.base_counts[kind * 4 + level - 1];
+    if (!target) throw new Error(`Missing ordinary quest target ${kind} at level ${level}`);
+    return BigInt(target);
   }
   const rules = store.require("BaneRules", { game_id: at.game_id });
   const target = rules.quest_counts[(kind - nativeQuestConstants.STAND) * 4 + level - 1];
@@ -167,10 +171,23 @@ function questTarget(store: NativeFactStore, at: QuestAt, kind: number, level: n
   return target;
 }
 
-function readQuestFacts(store: NativeFactStore, at: QuestAt, bane: BaneDay | null) {
+function readQuestProgress(store: NativeFactStore, at: QuestAt, kind: number) {
+  const { game_id, home } = at;
+  const progress = store.requireOrAbsent("QuestProgress", { game_id, home, day: at.day.index });
+  if (!progress.known || progress.known.completed_level !== 0 || kind !== nativeQuestConstants.UPGRADE) return progress;
+  const upgrade = store.get("QuestUpgrade", { game_id, home });
+  if (!upgrade) {
+    const absent = store.absenceKnown("QuestUpgrade", { game_id, home });
+    return absent.known ? progress : { unknown: absent.unknown };
+  }
+  if (Number(upgrade.day) + nativeQuestConstants.UPGRADE_DAYS_BEFORE < at.day.index) return progress;
+  return { known: { ...progress.known, progress: 1n, completed_level: at.structure.base.level + 1 } };
+}
+
+function readQuestFacts(store: NativeFactStore, at: QuestAt, kind: number, bane: BaneDay | null) {
   const { game_id, home } = at;
   const key = { game_id, home, day: at.day.index };
-  const progress = store.requireOrAbsent("QuestProgress", key);
+  const progress = readQuestProgress(store, at, kind);
   if (!progress.known) return { unknown: progress.unknown };
   const ordinary = readReceipt(store, "LaborGrant", key, at.structure.owner);
   if (!ordinary.known) return ordinary;

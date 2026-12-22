@@ -104,7 +104,7 @@ import { PlayPage } from "./play-page";
 import { useConnectStore } from "../sign-in/connect";
 import { readsSettled, stateSettles } from "@/testing/settles";
 
-const RIFTS = questCatalog.find((quest) => quest.id === nativeQuestConstants.RIFTS)!;
+const HUNT = questCatalog.find((quest) => quest.id === nativeQuestConstants.HUNT)!;
 
 const HOUR = 3_600;
 const DAY = 24 * HOUR;
@@ -316,7 +316,7 @@ it.each([1440, 390])(
           },
           player_state: {
             ...ownSeason.player_state!,
-            today_quest: { quest_id: 2, progress: 0, target: 1, labor: 1_500 },
+            today_quest: { quest_id: nativeQuestConstants.HUNT, progress: 0, target: 1, labor: 1_500 },
           },
         }),
       ],
@@ -344,7 +344,7 @@ it.each([1440, 390])(
       "9",
     ]);
     expect(known.container.querySelector("[data-play-today]")?.textContent).toContain(
-      words.dayBanner.summary(questObjective(RIFTS), 0, 1, 1_500),
+      words.dayBanner.summary(questObjective(HUNT), 0, 1, 1_500),
     );
     expect(known.container.querySelector("[data-play-invite]")).not.toBeNull();
     expect(known.container.querySelectorAll('[role="timer"]')).toHaveLength(1);
@@ -989,7 +989,7 @@ it("draws the signed-out Play board immediately while identity is pending or fai
 
 it("hides TodayQuestPanel for a Live lead season when the player has no realm, and shows it once they have one", async () => {
   const day = { day_index: 3, day_ends_at: Math.floor(Date.now() / 1000) + 3_600 };
-  const quest = { quest_id: 2, progress: 0, target: 1, labor: 1_500 };
+  const quest = { quest_id: nativeQuestConstants.HUNT, progress: 0, target: 1, labor: 1_500 };
 
   reads.directory = answered({
     games: [
@@ -1031,7 +1031,7 @@ it("hides TodayQuestPanel for a Live lead season when the player has no realm, a
   });
   const withRealm = await mount();
   expect(withRealm.container.querySelector("[data-play-today]")?.textContent).toContain(
-    words.dayBanner.summary(questObjective(RIFTS), 0, 1, 1_500),
+    words.dayBanner.summary(questObjective(HUNT), 0, 1, 1_500),
   );
   expect(withRealm.text()).toContain("Today");
 });

@@ -10,13 +10,19 @@ import {
 import { RESOURCE_PRECISION, StructureType, TileOccupier } from "@bibliothecadao/types";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
+import {
+  DEEP_RULES,
+  deepBoardKinds,
+  deepRingRates,
+  deepRingRows,
+} from "../../../../packages/core/src/test-support/deep-rules";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
 import { dayAtIndex } from "../../../../packages/core/src/utils/days";
 
-const deep = release.definition.economy.deep.Some;
+const deep = DEEP_RULES;
 
 export const siteGuardTroops = (ticksUntilClear: number, clearableTroops = 1200) =>
-  clearableTroops + ticksUntilClear * frontierSeasonOnePreset.deep.lossPerTick;
+  clearableTroops + ticksUntilClear * (Number(deepRingRates(1, 2).poison) / RESOURCE_PRECISION);
 
 export const GAME_ID = 1;
 export const RELEASE = NATIVE_RELEASES.frontier.release;
@@ -30,7 +36,7 @@ export const ARMIES_TICK_SECONDS = 10;
 export const REST_TICKS = 3;
 const STAMINA_GAIN_PER_TICK = release.definition.rules.troop_stamina_config.stamina_knight_max / REST_TICKS;
 export const DAY_UNIT_SECONDS = 14_400;
-const REGION_SPACING = 100;
+const REGION_SPACING = 200;
 export const TODAY = frontierSeasonOnePreset.banes.quietDays;
 const TODAY_OPENS_AFTER = dayAtIndex(
   {
@@ -320,34 +326,14 @@ export function siteSnapshot(
     site.lore ? [row(HOME, { structure_id: HOME, row: research.LORE_RESEARCH, level: research.LORE_SPIRES })] : [],
   );
   put("DeepRules", [row(1, deep)]);
+  put(
+    "DeepRing",
+    deepRingRows(GAME_ID).map((ring, index) => row(index + 1, ring)),
+  );
   put("DeepDay", [row(TODAY, { day: TODAY, size: 1, points: [0, 1, 2, 3] })]);
-  const kinds = [
-    [nativeRuleConstants.DEEP_FOUNDATION],
-    [
-      nativeRuleConstants.DEEP_FOUNDATION,
-      nativeRuleConstants.DEEP_CORE,
-      nativeRuleConstants.DEEP_MINE,
-      nativeRuleConstants.DEEP_ALTAR,
-      nativeRuleConstants.DEEP_CORE,
-      nativeRuleConstants.DEEP_MINE,
-    ],
-    [
-      nativeRuleConstants.DEEP_CORE,
-      nativeRuleConstants.DEEP_MINE,
-      nativeRuleConstants.DEEP_ALTAR,
-      nativeRuleConstants.DEEP_CORE,
-      nativeRuleConstants.DEEP_MINE,
-      nativeRuleConstants.DEEP_ALTAR,
-    ],
-  ];
-  const positions = [0, 0, 0];
-  const sites = deepLayout(REGION_SPACING, deep, 1).map(({ ring, col, row }, slot) => ({
-    ring,
-    col,
-    row,
-    id: 800 + slot,
-    kind: kinds[ring]![positions[ring]!++]!,
-  }));
+  const layout = deepLayout(REGION_SPACING, deep, 1);
+  const kinds = deepBoardKinds(1, layout);
+  const sites = layout.map(({ ring, col, row }, slot) => ({ ring, col, row, id: 800 + slot, kind: kinds[slot]! }));
   const held = sites.find(({ kind }) => kind === nativeRuleConstants.DEEP_MINE)!.id;
   put(
     "DeepSite",
@@ -394,7 +380,7 @@ export function siteSnapshot(
       },
     });
   put("Guard", [
-    ...sites.map(({ id }) => guard(id, 0, id === held ? 0 : 10000 * RESOURCE_PRECISION)),
+    ...sites.map(({ id, ring }) => guard(id, 0, id === held ? 0 : Number(deepRingRates(1, ring).guard))),
     guard(held, 1, site.troops * RESOURCE_PRECISION),
   ]);
   const rules = base.models.find(({ model }) => model === "SliceRules")!.rows[0]!.value;

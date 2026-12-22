@@ -41,7 +41,7 @@ const deepAttackOf = (store: NativeFactStore, battle: ProcessedStoryEvent, viewe
   const fell = ownGuard && BigInt(String(defender?.after ?? 1)) === 0n;
   return {
     structureId: siteId,
-    site: { name: kind.name, icon: DEEP_SITE_FACES[kind.key].icon, at: structureMapPosition(store, structure) },
+    site: { name: kind.name, icon: DEEP_SITE_FACES[kind.family].icon, at: structureMapPosition(store, structure) },
     target: fell ? "guard-fell" : ownGuard ? "guard-attacked" : "aspect-site-attacked",
     aspect: site.aspect,
     at: battle.timestampMs,

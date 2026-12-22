@@ -1,4 +1,5 @@
 pub use snforge_std::{start_cheat_caller_address, stop_cheat_caller_address};
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 pub use crate::arrivals::{ArrivalKey, has_arrived};
 pub use crate::commands::{Command, ExecutionContext};
 pub use crate::game::{IGameDispatcher, IGameDispatcherTrait};
@@ -51,8 +52,21 @@ pub fn set_fixture<T, +starknet::storage_access::Store<T>, +Drop<T>, +Copy<T>>(
 }
 pub fn size_army(deployment: Deployment, key: ExplorerKey, troops: u128) {
     let mut army = GameState { contract_address: deployment.games }.resolved_explorer(key).unwrap();
+    let before = army.troops.count;
     army.troops.count = troops * crate::rules::RESOURCE_PRECISION;
     set_explorer_fixture(deployment.games, key, army);
+    size_capacity(deployment, key, before, army.troops.count);
+}
+fn size_capacity(deployment: Deployment, key: ExplorerKey, before: u128, after: u128) {
+    snforge_std::interact_with_state(
+        deployment.games,
+        || {
+            let army = (key.game_id, key.explorer_id);
+            let weight = crate::state::read().resources.weights.read(army);
+            let capacity = weight.capacity / before * after;
+            crate::state::write().resources.weights.write(army, crate::resources::Weight { capacity, ..weight });
+        },
+    );
 }
 pub fn set_explorer_fixture(
     address: starknet::ContractAddress, key: crate::troops::ExplorerKey, explorer: crate::troops::ExplorerTroops,

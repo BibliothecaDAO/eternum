@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants, nativeRuleConstants as rule } from "@bibliothecadao/eternum/game-client";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
@@ -21,7 +22,6 @@ describe("the relic catalog", () => {
     expect(relicEffect({ kind: "Ward", rank: 5 }, { staminaPerSecond: 1 / 120 })).toBe(
       "Damage taken: 100% → 75% (less)",
     );
-    expect(relicEffect({ kind: "Plunder", rank: 2 }, { staminaPerSecond: 1 / 120 })).toContain("100% → 140%");
     expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, { staminaPerSecond: 1 / 120 })).toBe(
       `${words.pickEffect.staminaRegen}: +0.5/min → +0.8/min`,
     );
@@ -51,9 +51,8 @@ describe("the relic catalog", () => {
     expect(relicDuration({ kind: "Blade", rank: 5 }, { relic_seconds_per_rank: 450 })).toBe("38m");
   });
 
-  it("covers all five relic kinds in contract order and never names Far-Eye", () => {
-    expect(RELIC_KINDS).toEqual(["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"]);
-    expect(Object.keys(words.relic.kinds)).toEqual([...RELIC_KINDS]);
-    expect(Object.values(words.relic.kinds).join(" ")).not.toMatch(/far.?eye/i);
+  it("draws and prices only the four relics an army can carry", () => {
+    expect(RELIC_KINDS).toEqual(["Blade", "Ward", "StaminaRegen", "Antidote"]);
+    for (const kind of nonEmpty(RELIC_KINDS)) expect(relicEffect({ kind, rank: 1 }, {})).not.toBe("");
   });
 });

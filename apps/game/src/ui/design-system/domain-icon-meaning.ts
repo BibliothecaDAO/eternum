@@ -1,13 +1,16 @@
 import { homeIcon, homeKind, realmSkinPainting, type HomePaintingKind } from "./home-icons";
 import {
+  ARMY_RELIC_KINDS,
   aspectName,
   BuildingType,
+  type DeepSiteFamily,
   deepSites,
   getProducedResource,
   STORE_PRODUCTS,
   bundleForFragments,
   StructureType,
   TroopType,
+  type ArmyRelicKind,
   type AspectId,
   type GameModeName,
 } from "@bibliothecadao/types";
@@ -25,11 +28,7 @@ import {
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import {
-  nativeFactModels,
-  type NativeRows,
-  type NativeStoryVariant,
-} from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { type NativeRows, type NativeStoryVariant } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { iconDefinition, iconUrl, resourceMeaning, type IconMeaning } from "./icon-meaning";
 import relicMeanings from "../../../asset-sources/facets/relic-meanings.json";
 
@@ -93,18 +92,19 @@ const structureMeanings = {
   [StructureType.Ruin]: "ruin",
   [StructureType.Beasts]: "beasts",
   [StructureType.DeepSite]: "deep-crystal",
+  [StructureType.VeilBoss]: "beasts",
 } satisfies Record<StructureType, IconMeaning>;
 export const DEEP_SITE_MEANINGS = {
   foundation: "hyperstructure",
   core: "essence",
   mine: "pickaxe",
   altar: "flame",
-} as const satisfies Record<(typeof deepSites)[number]["key"], IconMeaning>;
+} as const satisfies Record<DeepSiteFamily, IconMeaning>;
 
 export function deepSiteMeaning(kind: number): IconMeaning {
   const site = deepSites.find(({ id }) => id === kind);
   if (!site) throw new Error(`Unknown Deep site kind ${kind}`);
-  return DEEP_SITE_MEANINGS[site.key];
+  return DEEP_SITE_MEANINGS[site.family];
 }
 
 export function structureMeaning(category: StructureType, mode?: GameModeName, guard?: FrontierSpecies): IconMeaning {
@@ -193,9 +193,9 @@ export function buildingMeaning(building: BuildingType, frontier = false): IconM
   return resourceMeaning(made);
 }
 
-export type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
+export type RelicKind = ArmyRelicKind;
 
-export const RELIC_KINDS = nativeFactModels.ArmyRelicEffect.fields.kind.enum as readonly RelicKind[];
+export const RELIC_KINDS = ARMY_RELIC_KINDS;
 
 const RELIC_MEANINGS = relicMeanings satisfies Record<RelicKind, string>;
 

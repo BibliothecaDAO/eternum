@@ -85,7 +85,7 @@ it("grants an account a skin with no game, the same grant on every retry, and sa
   admin
     .mockReset()
     .mockRejectedValue(
-      new Error("shard_invoke_reverted", { cause: "Failure reason: ('skin is not granted to accounts')." }),
+      new Error("shard_invoke_reverted", { cause: "Failure reason: ('skin is not granted by hand')." }),
     );
   await expect(grantSkin(target("0x123"), { ...grant, skin: 3 })).rejects.toMatchObject({
     status: 400,

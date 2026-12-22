@@ -14,6 +14,7 @@ import type { NativeFactStore } from "../client/native-fact-store";
 import { readDeepSite, readDeepSiteDefender, type DeepGarrison } from "../client/views/deep-sites";
 import {
   inlineTroops,
+  nextStaminaRefill,
   resolveExplorerCombatTroops,
   resolveExplorerTroops,
   staminaAt,
@@ -211,7 +212,7 @@ function forecastWhenStaminaReady(
   const attackerTroops =
     wait.kind === "ready"
       ? sides.attacker.troops
-      : refilledTroops(sides.attacker.troops, scene.chainSecond, scene.rules.stamina);
+      : refilledTroops(sides.attacker.troops, scene.chainSecond, scene.rules);
   const readyContext = exchangeContext(fightAt, sides.attacker, sides.defender, biome, twin);
   const exchange = resolveExchange(attackerTroops, sides.defender.troops, readyContext, scene.rules);
   if (!exchange.ok) return undefined;
@@ -226,11 +227,16 @@ function forecastWhenStaminaReady(
   };
 }
 
-function refilledTroops(troops: Troops, timestamp: number, rules: CombatRules["stamina"]): Troops {
-  const maximum = troops.staminaMax ?? troopStaminaLimits(rules, troops.category, troops.tier).staminaMax;
+function refilledTroops(troops: Troops, timestamp: number, { stamina: rules, tickSeconds }: CombatRules): Troops {
+  const max = troops.staminaMax ?? troopStaminaLimits(rules, troops.category, troops.tier).staminaMax;
+  const current = Number(staminaAt(troops, timestamp, rules, tickSeconds).amount);
   return {
     ...troops,
-    stamina: { amount: BigInt(maximum), settled_at: timestamp, remainder: 0 },
+    stamina: {
+      amount: BigInt(current + nextStaminaRefill({ current, max }, troops.refillsToday ?? 0)),
+      settled_at: timestamp,
+      remainder: 0,
+    },
   };
 }
 

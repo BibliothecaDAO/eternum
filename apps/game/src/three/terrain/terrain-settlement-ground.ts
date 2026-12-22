@@ -14,6 +14,7 @@ const RECLAIMS_LAND_FROM_WATER: Record<StructureType, boolean> = {
   [StructureType.Ruin]: true,
   [StructureType.Beasts]: true,
   [StructureType.DeepSite]: false,
+  [StructureType.VeilBoss]: true,
   [StructureType.Hyperstructure]: false,
   [StructureType.Bank]: false,
   [StructureType.Mine]: false,

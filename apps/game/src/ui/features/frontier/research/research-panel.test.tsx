@@ -370,7 +370,11 @@ it("renders every generated research row", () => {
     act(() => (tile as HTMLButtonElement).click());
     return nodes.find((node) => node.key === onPick.mock.lastCall![0])!.row;
   });
-  expect([...new Set(renderedRows)].sort((a, b) => a - b)).toEqual([...RESEARCH_ROWS].sort((a, b) => a - b));
+  expect([...new Set(renderedRows)].sort((a, b) => a - b)).toEqual(
+    RESEARCH_ROWS.filter((row) => row !== research.DOCTRINE_RESEARCH && row !== research.HOMECOMING_RESEARCH).sort(
+      (a, b) => a - b,
+    ),
+  );
 });
 
 it("keeps cards free of inline Upgrade buttons and routes upgrading through the single selected bottom bar", () => {

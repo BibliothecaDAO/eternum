@@ -41,11 +41,13 @@ pub const WELL_OCCUPIER: u8 = 41;
 pub const DORMANT_SPIRE_OCCUPIER: u8 = 45;
 pub const DEEP_SITE_OCCUPIER: u8 = 46;
 pub const SUPPLY_POST_OCCUPIER: u8 = 47;
+pub const VEIL_BOSS_OCCUPIER: u8 = 48;
 
 pub const RIFT_CATEGORY: u8 = 9;
 pub const RUIN_CATEGORY: u8 = 10;
 pub const BEASTS_CATEGORY: u8 = 11;
 pub const DEEP_SITE_CATEGORY: u8 = 12;
+pub const VEIL_BOSS_CATEGORY: u8 = 13;
 pub const RIFT_OCCUPIER: u8 = 42;
 pub const RUIN_OCCUPIER: u8 = 43;
 pub const BEASTS_OCCUPIER: u8 = 44;

@@ -387,16 +387,6 @@ pub fn spend_stamina(
         );
 }
 
-pub fn ruin_guard(
-    relic: crate::army_relics::ArmyRelic, depth: u8, seed: u256, rules: crate::rules::SliceRules, timestamp: u64,
-) -> Troops {
-    let base = crate::army_relics::ruin_strength(relic.rank, depth);
-    let spread = base * crate::army_relics::RUIN_GUARD_SPREAD_PERCENT / 100;
-    let step = crate::army_relics::RUIN_GUARD_STEP;
-    let count = base - spread + step * crate::random::range(seed, 1, 2 * spread / step + 1);
-    discovered_guard(TroopType::Knight, TroopTier::T1, count, rules, timestamp)
-}
-
 pub(crate) fn discovered_guard(
     category: TroopType, tier: TroopTier, count: u128, rules: crate::rules::SliceRules, timestamp: u64,
 ) -> Troops {
@@ -411,6 +401,14 @@ pub(crate) fn discovered_guard(
 }
 
 #[starknet::interface]
+pub trait IArmyDays<T> {
+    fn expire_explorer(
+        ref self: T, key: ExplorerKey, explorer: ExplorerTroops, context: crate::commands::ActionContext,
+    );
+    fn expire_home_armies(ref self: T, home: crate::resources::ResourceKey, context: crate::commands::ActionContext);
+}
+
+#[starknet::interface]
 pub trait IBattleResolution<T> {
     fn spend_claim(
         ref self: T,
@@ -419,9 +417,6 @@ pub trait IBattleResolution<T> {
         destination: Coord,
         context: crate::commands::ActionContext,
     ) -> ExplorerTroops;
-    fn expire_explorer(
-        ref self: T, key: ExplorerKey, explorer: ExplorerTroops, context: crate::commands::ActionContext,
-    );
     // The explorer a command acts with: active this day, and owned by the actor when one is given.
     fn command_explorer(
         self: @T,

@@ -1054,6 +1054,8 @@
             "4000000000000",
             "8000000000000"
           ],
+          "doctrine_step_bps": 1000,
+          "homecoming_step_bps": 300,
           "rows": [
             {
               "row": 0,
@@ -1095,6 +1097,18 @@
               "row": 6,
               "opens_at": 3,
               "last_level": 19,
+              "ladder": true
+            },
+            {
+              "row": 7,
+              "opens_at": 2,
+              "last_level": 0,
+              "ladder": true
+            },
+            {
+              "row": 9,
+              "opens_at": 3,
+              "last_level": 0,
               "ladder": true
             }
           ]
@@ -1833,9 +1847,9 @@
           "rift_guard_upper": 1100,
           "reveal_site_neighbors": false,
           "chest": {
-            "common": 6000,
-            "uncommon": 3000,
-            "rare": 1000,
+            "common": 0,
+            "uncommon": 0,
+            "rare": 0,
             "epic": 0,
             "legendary": 0
           },
@@ -1857,9 +1871,9 @@
           "reveal_site_neighbors": false,
           "chest": {
             "common": 0,
-            "uncommon": 6000,
-            "rare": 3000,
-            "epic": 1000,
+            "uncommon": 0,
+            "rare": 0,
+            "epic": 0,
             "legendary": 0
           },
           "guard_step": 1,
@@ -1881,9 +1895,9 @@
           "chest": {
             "common": 0,
             "uncommon": 0,
-            "rare": 6000,
-            "epic": 3000,
-            "legendary": 1000
+            "rare": 0,
+            "epic": 0,
+            "legendary": 0
           },
           "guard_step": 1,
           "beast_weak_lower": 1800,
@@ -1894,6 +1908,12 @@
       ],
       "rings": {
         "width": 5,
+        "veil_boss": {
+          "points_base": 10,
+          "points_limit": 30,
+          "troops_per_point": 1000,
+          "first_ring_percent": 50
+        },
         "rules": [
           [
             {
@@ -2047,7 +2067,7 @@
                 "band_bps": 700,
                 "camp_bps": 300,
                 "rift_bps": 300,
-                "ruin_bps": 400,
+                "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
                 "empty_reveal_limit": 7
@@ -2064,7 +2084,7 @@
                 "band_bps": 700,
                 "camp_bps": 300,
                 "rift_bps": 300,
-                "ruin_bps": 400,
+                "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
                 "empty_reveal_limit": 7
@@ -2081,7 +2101,7 @@
                 "band_bps": 700,
                 "camp_bps": 300,
                 "rift_bps": 300,
-                "ruin_bps": 400,
+                "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
                 "empty_reveal_limit": 7
@@ -2098,7 +2118,7 @@
                 "band_bps": 0,
                 "camp_bps": 300,
                 "rift_bps": 300,
-                "ruin_bps": 400,
+                "ruin_bps": 0,
                 "shrine_bps": 0,
                 "well_bps": 0,
                 "empty_reveal_limit": 7
@@ -2315,40 +2335,180 @@
       },
       "deep": {
         "Some": {
-          "ring_spacing": 6,
+          "ring_spacing": 5,
           "growth": [
-            100,
-            200
+            150
           ],
-          "edge_rings": 1,
+          "edge_rings": 7,
           "beasts": [
             {
-              "count": "15000000000000",
+              "count": "0",
               "bow": false
             },
             {
-              "count": "12000000000000",
+              "count": "0",
               "bow": true
             },
             {
-              "count": "10000000000000",
+              "count": "0",
               "bow": false
             },
             {
-              "count": "15000000000000",
+              "count": "0",
+              "bow": true
+            },
+            {
+              "count": "0",
+              "bow": true
+            },
+            {
+              "count": "0",
+              "bow": false
+            },
+            {
+              "count": "0",
+              "bow": true
+            },
+            {
+              "count": "0",
+              "bow": true
+            },
+            {
+              "count": "0",
+              "bow": true
+            },
+            {
+              "count": "0",
               "bow": true
             }
           ],
-          "loss_per_tick": "200000000000",
-          "core_per_tick": "400000000000",
-          "mine_per_tick": "400000000000",
+          "loss_per_tick": "0",
+          "core_per_tick": "0",
+          "mine_per_tick": "0",
           "building_pay": {
-            "center": 2,
+            "center": 3,
             "ring": 1
           },
           "altar_threshold": 1000
         }
       },
+      "deep_rings": [
+        [
+          {
+            "guard": "20000000000000",
+            "poison": "400000000000",
+            "pay": "0",
+            "sites": [
+              0
+            ]
+          },
+          {
+            "guard": "15000000000000",
+            "poison": "300000000000",
+            "pay": "0",
+            "sites": [
+              6,
+              6,
+              7,
+              7,
+              8,
+              8
+            ]
+          },
+          {
+            "guard": "10000000000000",
+            "poison": "200000000000",
+            "pay": "400000000000",
+            "sites": [
+              1,
+              1,
+              1,
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "guard": "0",
+            "poison": "100000000000",
+            "pay": "0",
+            "sites": []
+          },
+          {
+            "guard": "0",
+            "poison": "2000000000000",
+            "pay": "0",
+            "sites": []
+          }
+        ],
+        [
+          {
+            "guard": "25000000000000",
+            "poison": "500000000000",
+            "pay": "0",
+            "sites": [
+              0
+            ]
+          },
+          {
+            "guard": "20000000000000",
+            "poison": "400000000000",
+            "pay": "0",
+            "sites": [
+              0,
+              0,
+              0,
+              0,
+              9,
+              9
+            ]
+          },
+          {
+            "guard": "15000000000000",
+            "poison": "300000000000",
+            "pay": "800000000000",
+            "sites": [
+              4,
+              4,
+              4,
+              5,
+              5,
+              5,
+              6,
+              6,
+              7,
+              7,
+              8,
+              8
+            ]
+          },
+          {
+            "guard": "10000000000000",
+            "poison": "200000000000",
+            "pay": "400000000000",
+            "sites": [
+              1,
+              1,
+              1,
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "guard": "0",
+            "poison": "100000000000",
+            "pay": "0",
+            "sites": []
+          },
+          {
+            "guard": "0",
+            "poison": "2000000000000",
+            "pay": "0",
+            "sites": []
+          }
+        ]
+      ],
       "discovery": {
         "None": true
       },
@@ -2356,12 +2516,21 @@
         "Some": {
           "base_counts": [
             1,
-            1,
-            1,
-            1,
+            2,
+            3,
+            4,
+            5,
+            10,
+            15,
+            20,
             1,
             2,
-            15
+            3,
+            4,
+            1,
+            1,
+            1,
+            1
           ],
           "labor": "1000",
           "essence": "1000",
@@ -2394,7 +2563,7 @@
       "race": {
         "Some": {
           "season_days": "50",
-          "stage_height": 2000,
+          "stage_height": 20000,
           "clear_mist_percent": 200,
           "second_wind_percent": 200,
           "pale_moon_percent": 50,
@@ -2407,7 +2576,6 @@
       "glory": {
         "Some": {
           "daily_line": 1000,
-          "ruins_a_day": 10,
           "site_take": 100,
           "site_held_seconds": "3600",
           "altar_fire": 300,

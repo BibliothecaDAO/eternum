@@ -10,8 +10,6 @@ import {
   ACTION_ANSWER_WINDOW_MS,
   BEST_VALUE_PACK,
   deepGateRadius,
-  deepMapRadius,
-  deepMapTileCount,
   deepSiteCount,
   ONCE_ONLY_SHOP_PACKS,
   TransactionNoAnswerError,
@@ -37,7 +35,6 @@ import {
   TroopType,
   aspects,
   baneQuests,
-  beastOf,
   buildingName,
   buildingOpensAtLevel,
   dailyQuests,
@@ -129,8 +126,6 @@ export const frontierPhrases = (
     oathDeepLossPerTick,
     oathFuryRefund,
     oathSitePay,
-    relicsPerLayer,
-    previewRuinGuardBounds,
     researchStamina,
     researchRow,
     mainnetTokens,
@@ -204,11 +199,7 @@ export const frontierPhrases = (
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
   const desktopAppPlacesAnd = listAnd(desktopAppPlaces.map((place) => desktopAppPlaceWords[place]));
-  const refillsADay =
-    nativeFragments.STAMINA_REFILL_DAILY_LIMIT === 1
-      ? "once"
-      : `${n(nativeFragments.STAMINA_REFILL_DAILY_LIMIT)} times`;
-  const staminaRule = `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
+  const staminaRule = `Refills 100% of one army's bar. Each next Stamina Refill on that army today gives ${n(nativeFragments.STAMINA_REFILL_DECAY_PERCENT)}% less, resetting each game day. Above the ${sharedWords.layerNames[3]} only.`;
   const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
   const allPayTokens = listOr(Object.values(mainnetTokens).map((token) => token.symbol));
   const layerswapNetworkNames = {
@@ -239,9 +230,15 @@ export const frontierPhrases = (
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
   const precision = BigInt(RESOURCE_PRECISION);
-  const vitriolLoss = Number(
-    oathDeepLossPerTick(bit(nativeOaths.VITRIOL), BigInt(preset.deep.lossPerTick) * precision) / precision,
-  );
+  const deepRings = preset.deep.sizes.flat();
+  const deepOuterRing = preset.deep.sizes[0].at(-1);
+  const deepPayOf = (key) => n(deepRings.find((ring) => ring.sites[key]).pay);
+  const deepFamilies = [...new Set(deepSites.map(({ family }) => family))];
+  const deepBeastNames = (bow) =>
+    deepFamilies
+      .filter((family) => preset.deep.bows[family] === bow)
+      .map((family) => DEEP_BEASTS[family].name)
+      .join(", ");
   const angerAttack = oathAttackStamina(bit(nativeOaths.ANGER), stamina.staminaAttackReq);
   const furyBase = oathFuryRefund(bit(nativeOaths.FURY), stamina.staminaAttackReq);
   const furyAnger = oathFuryRefund(bit(nativeOaths.FURY) | bit(nativeOaths.ANGER), angerAttack);
@@ -251,7 +248,7 @@ export const frontierPhrases = (
     revealStamina: stamina.staminaExploreStaminaCost,
     maxStamina: stamina.staminaKnightMax,
     staminaPerSecond: stamina.staminaGainPerTick / tick,
-    deepLossPerTick: preset.deep.lossPerTick,
+    deepLossPerTick: deepOuterRing.poison,
   };
   const baneRules = {
     beast_percent: preset.banes.beastPercent,
@@ -270,7 +267,7 @@ export const frontierPhrases = (
         })(),
         `all ${FRONTIER_BUILDING_TYPES.length} buildings`,
         `the ${aspects.length} Aspects`,
-        `${deepSites.length} site kinds`,
+        `${deepFamilies.length} site kinds`,
         `all ${aspectOrderCount} Oaths`,
         `all ${relicKinds.length} relic kinds`,
         `switch between ${allLayersAnd}`,
@@ -293,7 +290,7 @@ export const frontierPhrases = (
         `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Stamina research (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
         `Your realm leads ${n(limit.settlementArmies)} armies at ${castleLevel(0)}, and one army more for each castle level: ${n(limit.cityArmies)} at ${castleLevel(1)}, ${n(limit.kingdomArmies)} at ${castleLevel(2)} and ${n(limit.empireArmies)} at ${castleLevel(3)}, of every troop kind together. Once they are all out, Deploy says so ("${sharedWords.revert.armyLimit}").`,
         `Two adjacent armies of the same troop kind can merge, moving troops only.`,
-        `beside any camp your realm cleared today (supply post) on the ${personalLayersOr}`,
+        `beside your ${sharedWords.layerNames[1]} Outpost (opened by beating today's Veil Boss)`,
         `refills ${n(nativeRules.WELL_REFILL_PERCENT)}% of its maximum (${n(Math.round((stamina.staminaKnightMax * nativeRules.WELL_REFILL_PERCENT) / 100))} on a ${n(stamina.staminaKnightMax)} bar,`,
         staminaRule,
       ],
@@ -304,14 +301,8 @@ export const frontierPhrases = (
         `Each attack costs ${stamina.staminaAttackReq} stamina (${angerAttack} with the Anger Oath). Extra stamina above ${stamina.staminaAttackReq} adds no damage; defenders need ${stamina.staminaDefenseReq} stamina and take no low-stamina penalty.`,
         `round(strength ÷ ${n(Math.round(2 ** 64 / Number(config.troop.damage.damageScalingFactor)))})`,
         `${sharedWords.frontierTroopNames[TroopType.Archer].other} deal ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage and ${sharedWords.frontierTroopNames[TroopType.Paladin].other} deal ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
-        deepSites
-          .filter((site) => !preset.deep.beasts[site.key].bow)
-          .map((site) => DEEP_BEASTS[site.key].name)
-          .join(", "),
-        deepSites
-          .filter((site) => preset.deep.beasts[site.key].bow)
-          .map((site) => DEEP_BEASTS[site.key].name)
-          .join(", "),
+        deepBeastNames(false),
+        deepBeastNames(true),
       ],
     },
     {
@@ -320,21 +311,14 @@ export const frontierPhrases = (
         ...frontierFindPhrases(preset),
         `Each personal layer has a fixed map edge around your realm: armies are not offered moves or reveals past that edge, and an order past it is refused ("${sharedWords.revert.mapEdge}").`,
         `Stands on the tile until an adjacent army presses Use, opening an Oath pick of ${n(contract.oathDrawCount)} Oaths and removing the shrine.`,
-        `Each ruin holds either a relic or a Glory cache, never both.`,
-        `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${sharedWords.layerNames[0]}`,
       ],
     },
     {
       page: "frontier/beasts",
       phrases: [
-        `Labor (${surfacePays[0]}% to ${surfacePays.at(-1)}% of starting guard, ${sharedWords.layerNames[0]} only) + supply post`,
+        `Labor (${surfacePays[0]}% to ${surfacePays.at(-1)}% of starting guard, ${sharedWords.layerNames[0]} only)`,
         `rings are ${preset.rings.width} tiles wide, with the Dark outside them), ${preset.rings.layers[0].spreadPercent}% more or less`,
         ...frontierGuardPhrases(preset),
-        ...[0, 1, 2].map((depth) => {
-          const low = previewRuinGuardBounds(depth + 1, depth);
-          const high = previewRuinGuardBounds(depth + relicsPerLayer, depth);
-          return `${beastOf("ruin", depth).name} (${n(low[0])}–${n(low[1])} to ${n(high[0])}–${n(high[1])})`;
-        }),
       ],
     },
     {
@@ -398,29 +382,44 @@ export const frontierPhrases = (
     {
       page: "frontier/deep",
       phrases: [
-        "The Deep is a shared hexagon",
+        "The Deep is a shared layer",
         "Your army arrives at your Aspect's gate for the day.",
-        ...Array.from({ length: preset.deep.growth.length + 1 }, (_, index) => {
-          const size = index + 1;
-          const geometry = {
-            ring_spacing: preset.deep.ringSpacing,
-            growth: preset.deep.growth,
-            edge_rings: preset.deep.edgeRings,
-          };
-          return `${size} ${index === 0 ? "Start" : n(preset.deep.growth[index - 1])} ${n(deepSiteCount(size))} ${n(deepGateRadius(geometry, size))} ${n(deepMapRadius(geometry, size))} ${n(deepMapTileCount(geometry, size))}`;
+        ...preset.deep.sizes.flatMap((rings, index) => {
+          const gate = deepGateRadius(
+            {
+              ring_spacing: preset.deep.ringSpacing,
+              growth: preset.deep.growth,
+              edge_rings: preset.deep.drawnDarkRings,
+            },
+            index + 1,
+          );
+          return [
+            ...rings.map(
+              (ring, place) =>
+                `${n(place * preset.deep.ringSpacing)} ${deepSites
+                  .filter(({ key }) => ring.sites[key])
+                  .map(({ key, name }) => `${ring.sites[key]} ${name}`)
+                  .join(", ")} ${n(ring.guard)} ${n(ring.poison)}`,
+            ),
+            `${n(gate)} The gates None ${n(preset.deep.gatePoison)}`,
+            `Past ${n(gate)} The Dark None ${n(preset.deep.darkPoison)}`,
+            `${n(deepSiteCount(index + 1))} sites`,
+          ];
         }),
-        `The ${deepSites.length} site kinds and their beasts`,
+        `The day after ${n(preset.deep.growth[0])} different Realms send an army into the Deep, it grows to ${n(deepSiteCount(2))} sites`,
+        `The ${deepFamilies.length} site kinds and their beasts`,
         `Clearing the last defender claims the site for your player. Your army stays beside the site`,
-        ...deepSites.map((site) => site.name),
+        ...deepSites.filter(({ key }) => deepRings.some((ring) => ring.sites[key])).map((site) => site.name),
         `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
         "Any player of the owner's Aspect can garrison any Deep site, guarded or not.",
-        `including an Essence core's ${n(preset.deep.corePerTick)} Essence and an Ethereal mine's ${n(preset.deep.minePerTick)} labor — is one pool for the whole site, split among its surviving guards by troop count.`,
+        `An Essence core pays ${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} on a rich core), and an Ethereal mine pays ${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} on a rich mine).`,
         `the Heart pays ${n(preset.deep.buildingPay.center)} hyperstructure height and Glory per tick. A ring Archive pays ${n(preset.deep.buildingPay.ring)}.`,
-        `armies and garrison slots lose ${n(preset.deep.lossPerTick)} troops each, or ${n(vitriolLoss)} with Vitriol`,
-        `${n(preset.deep.corePerTick)} Essence per tick (no Glory)`,
-        `${n(preset.deep.minePerTick)} labor per tick (no Glory)`,
+        `Vitriol lowers poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} per tick`,
+        `Poison in the Dark kills ${n(preset.deep.darkPoison)} troops per tick`,
+        `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
+        `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
         `reaches ${n(preset.deep.altarThreshold)}`,
-        ...deepSites.map((site) => `${DEEP_BEASTS[site.key].name} (${n(preset.deep.beasts[site.key].count)})`),
+        ...deepFamilies.map((family) => DEEP_BEASTS[family].name),
       ],
     },
     {
@@ -462,32 +461,24 @@ export const frontierPhrases = (
     {
       page: "frontier/relics",
       phrases: [
-        `Relics come in ${sharedWords.tier.length} tiers`,
         `All ${relicKinds.length} relic kinds`,
         `These are the only ${relicKinds.length} relic kinds in Season 1. No relic or Oath reveals more than 1 tile at a time.`,
         ...relicKinds.map(
           (kind) =>
             `${relicWords.kinds[kind]} ${relicEffect({ kind, rank: 1 }, pickBase)} ${relicEffect({ kind, rank: nativeRules.ATTRIBUTE_CAP }, pickBase)}`,
         ),
-        ...preset.depths.map((depth, index) => {
-          const odds = Object.entries(depth.chest)
-            .filter(([, bps]) => bps > 0)
-            .map(([key, bps]) => {
-              const name = sharedWords.tier.find((word) => word.toLowerCase() === key);
-              if (!name) throw new Error(`Missing sharedWords.tier entry for chest tier "${key}"`);
-              return `${name} (${n(bps / 100)}%)`;
-            })
-            .join(", ");
-          return `${sharedWords.layerNames[index]}: ${odds}`;
-        }),
       ],
     },
     {
       page: "frontier/quests",
       phrases: [
         `Each of the ${dailyQuests.length} daily quests comes once every ${dailyQuests.length} days`,
-        ...dailyQuests.map((quest) => `${quest.name} ${questObjective(quest)}`),
-        `up to ${n(config.realmMaxLevel)}x at castle level ${n(config.realmMaxLevel)} (${rankName(config.realmMaxLevel - 1)})`,
+        ...dailyQuests.map((quest) => {
+          const offset = quest.id * config.realmMaxLevel;
+          const targets = preset.dailyQuest.baseCounts.slice(offset, offset + config.realmMaxLevel).map(n);
+          return `${quest.name} ${questObjective(quest)} ${targets.join(" ")}`;
+        }),
+        `in the last ${n(nativeQuest.UPGRADE_DAYS_BEFORE + 1)} days counts too`,
         `boosts daily quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%. A home settled on a Wonder Realm NFT, an Ancient Seal, or an active Welcome Pack`,
         `boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}%. They do not stack: the highest applies.`,
         `+${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments`,
@@ -720,9 +711,6 @@ export const loadBalanceSources = async () => {
     const { nativeCommandBits: commandBits } = await server.ssrLoadModule(
       join(here, "../../../contracts/l3/world-native/schema/commands.gen.ts"),
     );
-    const { RELICS_PER_LAYER: relicsPerLayer, previewRuinGuardBounds } = await server.ssrLoadModule(
-      join(here, "../../../contracts/l3/world-native/schema/site-previews.gen.ts"),
-    );
     const {
       words: {
         aspectPage: aspectWords,
@@ -852,8 +840,6 @@ export const loadBalanceSources = async () => {
       oathDeepLossPerTick,
       oathFuryRefund,
       oathSitePay,
-      relicsPerLayer,
-      previewRuinGuardBounds,
       researchStamina,
       researchRow,
       mainnetTokens,

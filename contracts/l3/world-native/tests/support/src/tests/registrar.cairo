@@ -75,7 +75,7 @@ pub fn learn_spire_lore(d: super::Deployment, home: crate::resources::ResourceKe
         super::building_commands::level_up(d, home, timestamp);
     }
     for _ in learned..spires {
-        let buy = Command::Research(crate::research::Research { structure_id: home.entity_id, row: lore });
+        let buy = Command::Research(crate::research::Research { structure_id: home.entity_id, row: lore, troop: 0 });
         assert!(execute_in_game(d, home.game_id, buy, timestamp), "Spire lore purchase refused");
     }
 }
@@ -176,14 +176,13 @@ pub fn discovery_root(
     rules: crate::expeditions::FrontierDiscoveryRules,
     find_percent: u16,
     empty_reveals: u8,
-    relic: Option<crate::army_relics::ArmyRelic>,
     expected: crate::discovery::Discovery,
 ) -> u256 {
     for sample in 0_u64..10000 {
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
-        if crate::logic::discovery::frontier(rules, find_percent, empty_reveals, relic, seed) == expected {
+        if crate::logic::discovery::frontier(rules, find_percent, empty_reveals, seed) == expected {
             return raw_root;
         }
     }
@@ -258,9 +257,7 @@ pub fn assert_capture_at(late: bool, labor_room: Option<u128>) {
         super::frontier_economy::settle(d, home, resource_type, reveal_at);
     }
     let before_supplies = resources.resource_balance(labor_supply) + resources.resource_balance(essence_supply);
-    let root = discovery_root(
-        game_id, next_finds(d, army_key), 100, 0, Some(any_relic()), crate::discovery::Discovery::Camp,
-    );
+    let root = discovery_root(game_id, next_finds(d, army_key), 100, 0, crate::discovery::Discovery::Camp);
     assert!(reveal_at < capture_at, "camp draw must precede the fixture capture");
     assert!(explore_with_root(d, game_id, explorer_id, root, reveal_at));
     let coord = crate::geometry::neighbor(army.coord, 0);
@@ -334,14 +331,7 @@ pub fn assert_capture_at(late: bool, labor_room: Option<u128>) {
             ..site_before,
         },
     );
-    assert_eq!(
-        map.occupancy(crate::geometry::tile_key(game_id, coord)),
-        Some(
-            crate::map::TileOccupancy {
-                entity_id: camp_id, category: crate::taxonomy::SUPPLY_POST_OCCUPIER, is_structure: true,
-            },
-        ),
-    );
+    assert_eq!(map.occupancy(crate::geometry::tile_key(game_id, coord)), None);
     assert_eq!(map.tile(crate::geometry::tile_key(game_id, coord)).unwrap(), _tile);
     for resource_type in 1_u8..39 {
         let reward = if resource_type == crate::resources::LABOR {
@@ -476,17 +466,15 @@ pub fn assert_capture_at(late: bool, labor_room: Option<u128>) {
         let mut survivors = troops.resolved_explorer(army_key).unwrap();
         survivors.troops.count = count;
         crate::tests::resource_commands::set_explorer_fixture(d.games, army_key, survivors);
-        let mut refused = snforge_std::spy_events();
         assert!(
-            !execute_in_game(
+            execute_in_game(
                 d,
                 game_id,
                 Command::Move(crate::commands::Move { explorer_id, directions: array![0].span() }),
                 capture_at + 140,
             ),
         );
-        assert_eq!(super::play_fixture::rejection(ref refused, d.games).reason, "movement tile occupied");
-        assert_eq!(troops.resolved_explorer(army_key).unwrap().coord, army.coord);
+        assert_eq!(troops.resolved_explorer(army_key).unwrap().coord, coord);
         let retained = snforge_std::interact_with_state(d.games, || crate::logic::expeditions::expedition_site(camp));
         assert_eq!(retained, Some(site_after));
     }
@@ -498,12 +486,16 @@ pub fn setup_frontier_relics() -> (super::Deployment, u32, ExplorerKey) {
     (d, game_id, army)
 }
 
-pub fn any_relic() -> crate::army_relics::ArmyRelic {
-    RELIC
+pub fn carry_relic(d: super::Deployment, key: ExplorerKey, kind: crate::army_relics::RelicKind, rank: u8) {
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let mut loadout = crate::logic::army_relics::read(key);
+            crate::army_relics::set_rank(ref loadout, kind, rank);
+            crate::logic::army_relics::write(key, loadout);
+        },
+    );
 }
-pub const RELIC: crate::army_relics::ArmyRelic = crate::army_relics::ArmyRelic {
-    kind: crate::army_relics::RelicKind::Blade, rank: 1,
-};
 pub fn strong_frontier_army(d: super::Deployment, game_id: u32, key: ExplorerKey) -> crate::troops::ExplorerTroops {
     let mut army = GameState { contract_address: d.games }.resolved_explorer(key).unwrap();
     army.troops.count = 100000 * RESOURCE_PRECISION;
@@ -577,13 +569,22 @@ pub fn assert_ring_guard(d: super::Deployment, coord: crate::troops::Coord, guar
         "guard outside its ring's troops",
     );
 }
-pub fn place_ruin(
-    d: super::Deployment,
-    home: ResourceKey,
-    coord: crate::troops::Coord,
-    relic: crate::army_relics::ArmyRelic,
-    seed: u256,
-    timestamp: u64,
+#[cfg(not(feature: "blitz"))]
+pub fn raise_veil_boss(d: super::Deployment, home: ResourceKey, center: crate::troops::Coord, timestamp: u64) -> u64 {
+    let context = crate::commands::ExecutionContext { timestamp, ..crate::tests::context(d.games, home.game_id) };
+    start_cheat_caller_address(d.games, d.games);
+    let site = snforge_std::interact_with_state(
+        d.games,
+        || {
+            crate::logic::discovery::raise_veil_boss(home, center, crate::commands::action_context(context));
+            crate::logic::map::occupancy(crate::geometry::tile_key(home.game_id, center)).unwrap().entity_id
+        },
+    );
+    stop_cheat_caller_address(d.games);
+    site
+}
+pub fn place_camp(
+    d: super::Deployment, home: ResourceKey, coord: crate::troops::Coord, seed: u256, timestamp: u64,
 ) -> ResourceKey {
     let context = crate::commands::ExecutionContext { timestamp, ..crate::tests::context(d.games, home.game_id) };
     start_cheat_caller_address(d.games, d.games);
@@ -592,7 +593,7 @@ pub fn place_ruin(
             home.game_id,
             home.entity_id,
             coord,
-            crate::discovery::Discovery::Ruin(relic),
+            crate::discovery::Discovery::Camp,
             seed,
             timestamp,
             crate::commands::action_context(context),
@@ -630,20 +631,6 @@ pub fn setup_open_frontier_for(duration_seconds: u64) -> (super::Deployment, u32
     (d, game_id)
 }
 
-pub fn apply_ruin_depth_release(d: super::Deployment, game_id: u32) {
-    let releases = IReleasesDispatcher { contract_address: d.games };
-    start_cheat_caller_address(d.games, super::authority());
-    for release_id in 2..crate::logic::release::RUIN_DEPTH_LIMIT_RELEASE + 1 {
-        releases
-            .register_release(
-                release_id,
-                crate::logic::release::Release { previous: release_id - 1, ..releases.release(1) },
-                releases.release_classes(1),
-            );
-        releases.apply_release(game_id, release_id);
-    }
-    stop_cheat_caller_address(d.games);
-}
 
 pub fn aspect_order(aspect: u8) -> u8 {
     order_in_aspect(crate::logic::aspects::rules(), aspect)

@@ -32,8 +32,7 @@ pub fn target(_kind: u8, _level: u8) -> u128 {
 #[cfg(not(feature: "blitz"))]
 pub fn target(kind: u8, level: u8) -> u128 {
     if kind < crate::quests::QUEST_COUNT {
-        let count = *crate::balance::quests::BASE_COUNTS.span().at(kind.into());
-        return Into::<u32, u128>::into(count) * Into::<u8, u128>::into(level);
+        return (*crate::balance::quests::BASE_COUNTS.span().at((kind * 4 + level - 1).into())).into();
     }
     assert!(kind >= crate::quests::STAND && kind <= crate::quests::CULL, "invalid bane quest");
     *crate::balance::banes::QUEST_COUNTS.span().at(((kind - crate::quests::STAND) * 4 + level - 1).into())

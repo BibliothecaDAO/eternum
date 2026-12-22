@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { questWeek, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { dailyQuests } from "@bibliothecadao/types";
 
 import { readQuestWeek } from "./quest-week";
 
@@ -24,7 +25,8 @@ it("lists the seven days of the week today falls in, today standing as its quest
   ]);
 });
 
-it("draws every quest once in a week", () => {
+it("shows every daily quest in a week, each day's as the game draws it", () => {
   const names = readQuestWeek(store(new Set()), 1, 5n, 0, "running").map(({ quest }) => quest.name);
-  expect(new Set(names).size).toBe(7);
+  expect(names).toEqual(questWeek(42n, 0).map(({ quest }) => dailyQuests.find(({ id }) => id === quest)!.name));
+  expect(new Set(names).size).toBe(dailyQuests.length);
 });

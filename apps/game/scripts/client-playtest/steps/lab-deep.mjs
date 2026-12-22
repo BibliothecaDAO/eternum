@@ -1,21 +1,13 @@
 import { deepGateTiles, deepLayout, deepSiteCount } from "@bibliothecadao/eternum/game-client";
 import { balanceChange } from "../lab-answers.mjs";
-import {
-  sharedWords,
-  deepSites,
-  formatExact,
-  formatShort,
-  ResourcesIds,
-  RESOURCE_PRECISION,
-} from "@bibliothecadao/types";
+import { sharedWords, formatExact, formatShort, ResourcesIds, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
+  nativeRaceConstants,
   nativeResearchConstants as researchRules,
   nativeRuleConstants as rules,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
@@ -88,7 +80,7 @@ export const mapSignsSteps = (place) => [
 
 function diveToOwnArmy(place) {
   return async (context) => {
-    const dive = await chooseLayer(place)(context);
+    const dive = await chooseLayerUnlessShown(place)(context);
     const [army] = context.browser.armies();
     await pickArmy(context.browser, army.label);
     await closePickedArmy(context.browser);
@@ -412,47 +404,27 @@ export const OATH_SLOTS_STEPS = [
 ];
 
 export const DEEP_LOOK_STEPS = [
-  {
-    name: "deep-play",
-    play: chooseLayer(sharedWords.layerNames[3]),
-    watchMs: 3_000,
-    verify: switchSays(sharedWords.layerNames[3]),
-  },
+  enterOnMap(DEEP_LAYER, chooseLayerUnlessShown(DEEP_LAYER)),
   { name: "deep-edge", play: zoomCloser(-2), watchMs: 2_000, verify: inScene("map") },
   { name: "deep-close", play: zoomCloser(3), watchMs: 1_500, verify: inScene("map") },
 ];
 
-function switchSays(word) {
-  return ({ played, seen }) => {
-    const scene = inScene("map")({ seen });
-    if (scene.status !== "completed") return scene;
-    return played.switchWord === word
-      ? completed(played)
-      : failed(`the switch says ${played.switchWord}, not ${word}`, played);
-  };
-}
-
 const FIELD_ALLY_ARMY = 399;
 
-const HELD_SITE = DEEP_SITE_NAMES.find(({ key }) => key === "deep:altar");
+const HELD_SITE = DEEP_SITE_NAMES.find(({ key }) => key === "deep:travellerAltar");
 
 export const deepSiteKindsVisible = ({ drawn, rings }, size) => {
   const count = deepSiteCount(size);
   if (Object.values(drawn).reduce((total, value) => total + value, 0) !== count || rings.length !== count) return false;
-  for (let ring = 0; ring <= size + 1; ring++) {
-    const kinds = rings.filter((entry) => entry.ring === ring).map(({ kind }) => kind);
-    if (ring === 0 && (kinds.length !== 1 || kinds[0] !== rules.DEEP_FOUNDATION)) return false;
-    if (ring > 0 && ring <= size && (kinds.length !== 6 * ring || !deepSites.every(({ id }) => kinds.includes(id))))
-      return false;
-    if (
-      ring === size + 1 &&
-      (kinds.length !== 6 ||
-        kinds.includes(rules.DEEP_FOUNDATION) ||
-        !deepSites.slice(1).every(({ id }) => kinds.includes(id)))
-    )
-      return false;
-  }
-  return true;
+  return release.definition.economy.deep_rings[size - 1].every(({ sites }, ring) =>
+    isDeepStrictEqual(
+      rings
+        .filter((entry) => entry.ring === ring)
+        .map(({ kind }) => kind)
+        .toSorted((a, b) => a - b),
+      sites.toSorted((a, b) => a - b),
+    ),
+  );
 };
 
 const siteState = ({ key }) => `JSON.stringify((() => {
@@ -535,6 +507,9 @@ const mistBreaksStep = (ending) => ({
         ),
 });
 
+const LEADING_HEIGHT = 64_000;
+const FINISH_HEIGHT = release.definition.economy.race.Some.stage_height * nativeRaceConstants.STAGE_COUNT;
+
 export function raceEndSteps(result) {
   const ending = result === "expired" ? wordAt("aspectPage.noFinisher") : `Luminary ${wordAt("recap.tookTheSeason")}`;
   return [
@@ -553,7 +528,7 @@ export function raceEndSteps(result) {
         ["place", "podium", "sites", "haul"].every((card) => played.cards.includes(card)) &&
         played.heights.length === 4 &&
         played.heights[0].includes("Luminary") &&
-        played.heights[0].includes(formatExact(result === "expired" ? 6_400 : 10_000))
+        played.heights[0].includes(formatExact(result === "expired" ? LEADING_HEIGHT : FINISH_HEIGHT))
           ? completed(played)
           : failed("A finished race must cover the map with the player's four cards and the four Aspects", played),
     },
@@ -677,7 +652,7 @@ export function raceBoardSteps() {
           race.text.includes("Prowess") &&
           race.text.includes("Havoc") &&
           race.text.includes("Insight") &&
-          race.text.includes(boardFigure(played.race.layout, 6_400)) &&
+          race.text.includes(boardFigure(played.race.layout, LEADING_HEIGHT)) &&
           members.text.includes(formatExact(1_250)) &&
           members.text.includes(formatExact(3_750)) &&
           scoped.includes(7) &&
@@ -779,20 +754,24 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
   return { forecast, watching: true };
 }
 
-export const deepLossVectors = readFileSync(
-  resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    "../../../../../contracts/l3/world-native/tests/fixtures/oath-deep-loss.txt",
-  ),
-  "utf8",
-)
-  .trim()
-  .split(/\s+/)
-  .map(Number);
+const HELD_RING = 1;
 
-export const EVERY_DEEP_SITE = [...DEEP_SITE_NAMES.filter((each) => each !== HELD_SITE), HELD_SITE];
+export const HELD_SITE_POISON = Number(release.definition.economy.deep_rings[0][HELD_RING].poison) / RESOURCE_PRECISION;
 
-export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION, sites = EVERY_DEEP_SITE) => [
+const BOARD_KINDS = new Set(release.definition.economy.deep_rings[0].flatMap(({ sites }) => sites));
+
+const BOARD_SITES = DEEP_SITE_NAMES.filter(({ id }) => BOARD_KINDS.has(id));
+
+export const EVERY_DEEP_SITE = [...BOARD_SITES.filter((each) => each !== HELD_SITE), HELD_SITE];
+
+const HEART_KEY = "deep:foundation";
+
+const platesFramed = ({ plates }) =>
+  onADesktop()
+    ? plates.length >= BOARD_SITES.length && plates.every(({ inView }) => inView)
+    : [HEART_KEY, HELD_SITE.key].every((key) => plates.some((plate) => plate.key === key && plate.inView));
+
+export const deepSitesSteps = (lossPerTick = HELD_SITE_POISON, sites = EVERY_DEEP_SITE) => [
   enterOnMap("Deep"),
   {
     name: "ally-is-marked",
@@ -883,29 +862,25 @@ export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECI
     play: async ({ browser, extraScreenshot }) => {
       await parkThePointer(browser);
       const sites = browser.read("window.__eternumMapSelection?.siteHexes");
-      const heart = sites?.["deep:foundation"];
-      const core = sites?.["deep:core"];
-      const center = !onADesktop() && heart && core ? { col: (heart.col + core.col) / 2, row: heart.row } : heart;
+      const heart = sites?.[HEART_KEY];
+      const inner = sites?.[HELD_SITE.key];
+      const center =
+        !onADesktop() && heart && inner ? { col: Math.floor((heart.col + inner.col) / 2), row: heart.row } : heart;
       await panToHex(browser, center, onADesktop() ? HEX_CLOSE : 0);
       await zoomTheMap(browser, 100, ZOOM_IN_NOTCHES);
       const framed = await readUntil(
         () => browser.read(DRAWN_SITES),
-        (state) =>
-          deepSiteKindsVisible(state, 1) &&
-          (!onADesktop() || state.plates.length >= DEEP_SITE_NAMES.length) &&
-          state.plates.every((plate) => plate.inView),
+        (state) => deepSiteKindsVisible(state, 1) && platesFramed(state),
         PLAYABLE_WAIT_MS,
       );
       extraScreenshot("deep-sites");
       return { framed };
     },
     verify: ({ played }) =>
-      deepSiteKindsVisible(played.framed, 1) &&
-      (!onADesktop() || played.framed.plates.length >= DEEP_SITE_NAMES.length) &&
-      played.framed.plates.every((plate) => plate.inView)
+      deepSiteKindsVisible(played.framed, 1) && platesFramed(played.framed)
         ? completed(played)
         : failed(
-            "The Heart and both rings must draw all thirteen sites, and the desktop must frame their plates",
+            "The Heart and both rings must draw all thirteen sites, a desktop must frame every plate, and a phone the Heart's and the held site's",
             played,
           ),
   },
@@ -929,8 +904,8 @@ export const deepBoardSteps = (label, assertBoard, frame) => [
 const seasonDeep = release.definition.economy.deep.Some;
 
 export const grownGatesMatch = ({ day, gates, spacing }) =>
-  day?.size === 3 &&
-  deepGateTiles(seasonDeep, { size: 3, points: [2, 0, 3, 1] }, spacing).every(
+  day?.size === 2 &&
+  deepGateTiles(seasonDeep, { size: 2, points: [2, 0, 3, 1] }, spacing).every(
     ({ aspect, col, row }) => gates[aspect]?.col === col && gates[aspect]?.row === row,
   );
 

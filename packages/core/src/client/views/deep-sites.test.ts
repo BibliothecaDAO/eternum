@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
+import { DEEP_RULES, deepRingRows } from "../../test-support/deep-rules";
 import { NativeFactStore } from "../native-fact-store";
 import { dayAtIndex } from "../../utils/days";
 import explorer from "../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
@@ -18,7 +19,7 @@ const now = dayAtIndex(
   0,
 ).end;
 const spacing = 1024;
-const rules = release.definition.economy.deep.Some;
+const rules = DEEP_RULES;
 
 const fact = (model: string, id: number, value: Record<string, unknown>): GameSyncFact => ({
   model,
@@ -33,14 +34,15 @@ function board() {
     fact("SettlementRules", 1, { registration_start: 1, registration_limit: 2, spacing, mode: "Single" }),
     fact("GameRegistry", 1, gameRegistryRow({ end_at: String(end), scheduled_end_at: String(end) })),
     fact("DeepRules", 1, rules),
+    ...deepRingRows(gameId).map((ring, index) => fact("DeepRing", index + 1, ring)),
     fact("DeepDay", 0, { day: "0", size: 1, points: [0, 1, 2, 3] }),
   ]);
   const snapshot = (complete: boolean, timestamp = now) =>
     store.setSnapshot({ gameId, complete, actor: null, timestamp });
-  const grow = () => store.applyFacts([fact("DeepDay", 1, { day: "1", size: 3, points: [2, 0, 3, 1] })]);
+  const grow = () => store.applyFacts([fact("DeepDay", 1, { day: "1", size: 2, points: [2, 0, 3, 1] })]);
   const sites = (count: number, day: number) => {
     store.applyFacts(
-      deepLayout(spacing, rules, 3)
+      deepLayout(spacing, rules, 2)
         .slice(0, count)
         .flatMap(({ col, row, ring }, slot) => {
           const entity_id = 100 + slot;
@@ -78,7 +80,7 @@ describe("the Deep map reader", () => {
   it.each([
     [true, 0, 0],
     [true, 13, 0],
-    [true, 43, 1],
+    [true, 25, 1],
     [false, 13, 0],
   ])("waits for reconnect completeness (today present %s, %s sites on day %s)", (present, count, day) => {
     const { store, snapshot, grow, sites } = board();
@@ -91,14 +93,14 @@ describe("the Deep map reader", () => {
   it.each([
     [13, 0, "settling"],
     [13, 1, "settling"],
-    [43, 1, "ready"],
+    [25, 1, "ready"],
   ] as const)("reads %s sites on day %s as %s from a complete snapshot", (count, day, status) => {
     const { store, snapshot, grow, sites } = board();
     grow();
     sites(count, day);
     snapshot(true);
     const map = readDeepMap(store, now, gameId);
-    expect(map).toMatchObject({ status, day: { day: 1n, size: 3 } });
+    expect(map).toMatchObject({ status, day: { day: 1n, size: 2 } });
     expect("sites" in map && map.sites).toHaveLength(count);
   });
 
@@ -111,7 +113,7 @@ describe("the Deep map reader", () => {
     expect(unopened).toMatchObject({ status: "unopened", day: 1, latest: { day: 0n, size: 1 } });
     expect("sites" in unopened && unopened.sites.every(({ settled }) => !settled)).toBe(true);
     grow();
-    expect(readDeepMap(store, now, gameId)).toMatchObject({ status: "settling", day: { day: 1n, size: 3 } });
+    expect(readDeepMap(store, now, gameId)).toMatchObject({ status: "settling", day: { day: 1n, size: 2 } });
     sites(20, 1);
     const connected = readDeepMap(store, now, gameId);
     expect(connected.status).toBe("settling");
@@ -119,7 +121,7 @@ describe("the Deep map reader", () => {
     expect(readDeepMap(store, now, gameId).status).toBe("syncing");
     snapshot(true);
     expect(readDeepMap(store, now, gameId)).toEqual(connected);
-    sites(43, 1);
+    sites(25, 1);
     expect(readDeepMap(store, now, gameId).status).toBe("ready");
   });
 
@@ -132,14 +134,14 @@ describe("the Deep map reader", () => {
 
     expect(readDeepMap(store, start, gameId)).toEqual({ status: "syncing", reason: "DEEP_DAY_AHEAD_OF_CLOCK" });
     expect(readDeepSite(store, start, 100n, gameId)).toBeUndefined();
-    expect(readDeepMap(store, now, gameId)).toMatchObject({ status: "settling", day: { day: 1n, size: 3 } });
+    expect(readDeepMap(store, now, gameId)).toMatchObject({ status: "settling", day: { day: 1n, size: 2 } });
     expect(readDeepSite(store, now, 100n, gameId)?.settled).toBe(true);
   });
 
   it("names the holder of a held site, and throws when the facts lack its structure", () => {
     const { store, snapshot, grow, sites } = board();
     grow();
-    sites(43, 1);
+    sites(25, 1);
     store.applyFacts([
       fact("DeepSite", 100, { entity_id: 100, ring: 0, kind: 0, day: "1", aspect: 2 }),
       fact("Structure", 100, {

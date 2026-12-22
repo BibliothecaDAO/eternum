@@ -701,7 +701,7 @@ export const labFrontierBoard = (realms: number, read = 0): HeraldFrontierLeader
       address,
       structure_id: String(index + 1),
       rank: index + 1,
-      sites_cleared: { total: sites, camps: 0, rifts: 0, ruins: 0, beasts: 0 },
+      sites_cleared: { total: sites, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0 },
       chests_earned: chests,
       rewards: { lords: String(lords), essence: "0", labor: "0" },
       deepest_depth: 2,

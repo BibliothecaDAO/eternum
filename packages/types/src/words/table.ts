@@ -2,7 +2,7 @@ import {
   nativeBaneConstants as bane,
   nativeQuestConstants as quest,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import type { deepSites } from "../constants/deep-sites";
+import type { DeepSiteFamily } from "../constants/deep-sites";
 import type { BaneId, QuestId } from "../constants/quests";
 import { RealmLevels } from "../constants/realmLevels";
 import { ResourcesIds } from "../constants/resource-ids";
@@ -93,6 +93,7 @@ const BEAST_NAMES = {
   tarrasque: "Tarrasque",
   wraith: "Wraith",
   banshee: "Banshee",
+  basilisk: "Basilisk",
   lich: "Lich",
   troll: "Orc",
   golem: "Golem",
@@ -110,8 +111,8 @@ const DEEP_BEAST_NAMES = {
   foundation: "Colossus",
   core: "Warlock",
   mine: "Balrog",
-  altar: "Basilisk",
-} as const satisfies Record<(typeof deepSites)[number]["key"], string>;
+  altar: BEAST_NAMES.lich,
+} as const satisfies Record<DeepSiteFamily, string>;
 
 const DEEP_CAPTURE_LINES = {
   slew: (aspect: string, beast: string, site: string) => `(${aspect}) slew ${beast} and took ${site}`,
@@ -137,13 +138,15 @@ const REVERT_WORDS = {
   tileOccupied: "That tile is taken. Pick another.",
   deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
   oathHeld: "Your Realm already holds that Oath today.",
-  refillsSpent: "This army has no refill left today. The refill is kept for the next game day.",
+  refillsSpent:
+    "Another Stamina Refill would add 0 stamina to this army today. You keep it, and refills give a full bar again next game day.",
   mapEdge: "That tile is past the edge of the map. Pick one inside it.",
   buildingPlace: "You cannot build there. Pick another place.",
   buildingClosed: "This building cannot be built in this match.",
   buildingTop: "This building is at its highest level.",
   noMaker: "None of your buildings makes this. Build one first.",
   castleFirst: "Raise the castle first.",
+  troopChoice: "Pick a troop kind for Doctrine, and none for other research.",
   armyLimit: "Army limit reached. Upgrade your castle to deploy another.",
   castleStays: "The castle cannot be destroyed.",
   noRealm: "You hold no realm in this match.",
@@ -267,6 +270,7 @@ const STRUCTURE_NAMES = {
   [StructureType.Ruin]: { one: "Ruin", other: "Ruins" },
   [StructureType.Beasts]: { one: "Beasts", other: "Beasts" },
   [StructureType.DeepSite]: { one: "Deep Site", other: "Deep Sites" },
+  [StructureType.VeilBoss]: { one: "Veil Boss", other: "Veil Bosses" },
 } as const satisfies Record<StructureType, PluralForms>;
 
 const MINE_NAMES = {
@@ -360,13 +364,14 @@ const GUARD_SLOT_NAMES = {
 } as const satisfies Record<GuardSlot, string>;
 
 const QUEST_WORDS = {
-  [quest.HUNT]: { name: "The Hunt", verb: "Clear", unit: { one: "Beast site", other: "Beast sites" } },
-  [quest.CAMPS]: { name: "Camp-breakers", verb: "Clear", unit: { one: "Camp", other: "Camps" } },
-  [quest.RIFTS]: { name: "Rift-closers", verb: "Clear", unit: { one: "Rift", other: "Rifts" } },
-  [quest.RELICS]: { name: "Relic-seekers", verb: "Find", unit: { one: "Ruin", other: "Ruins" } },
-  [quest.VETERANS]: { name: "Veterans", verb: "Swear", unit: { one: "Oath", other: "Oaths" } },
-  [quest.FINDS]: { name: "Pathfinders", verb: "Find", unit: { one: "site", other: "sites" } },
-  [quest.REVEALS]: { name: "Cartographers", verb: "Reveal", unit: { one: "tile", other: "tiles" } },
+  [quest.DEPLOY]: { name: "Deploy", verb: "Deploy", unit: { one: "army", other: "armies" } },
+  [quest.MAP]: { name: "Map", verb: "Open", unit: { one: "new tile", other: "new tiles" } },
+  [quest.HUNT]: { name: "Hunt", verb: "Beat", unit: { one: "guard", other: "guards" } },
+  [quest.UPGRADE]: {
+    name: "Upgrade",
+    verb: "Add",
+    unit: { one: "building or 1 research level", other: "buildings or research levels" },
+  },
   [quest.STAND]: { name: "The Stand", verb: "Clear", unit: { one: "guarded site", other: "guarded sites" } },
   [quest.LIGHTS]: { name: "The Lights", verb: "Reveal", unit: { one: "tile", other: "tiles" } },
   [quest.CULL]: { name: "The Cull", verb: "Defeat", unit: { one: "guard troop", other: "guard troops" } },

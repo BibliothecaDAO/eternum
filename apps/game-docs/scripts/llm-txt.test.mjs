@@ -128,27 +128,3 @@ test("the beasts page gives every layer its guard size in each ring and the Dark
     await server.close();
   }
 });
-
-test("the beasts export states each layer's three relic tiers and their generated ruin guard ranges", async () => {
-  const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
-  try {
-    const { RELICS_PER_LAYER, previewRuinGuardBounds } = await server.ssrLoadModule(
-      fileURLToPath(new URL("../../../contracts/l3/world-native/schema/site-previews.gen.ts", import.meta.url)),
-    );
-    const docs = fileURLToPath(new URL("../docs", import.meta.url));
-    const llm = await renderLlmTxt([join(docs, "pages/frontier/beasts.mdx")], docs);
-    const tableLines = llm.split("\n").filter((line) => line.startsWith("|"));
-    for (const [depth, layer] of sharedWords.layerNames.slice(0, 3).entries()) {
-      const row = tableLines.find((line) => new RegExp(`^\\|\\s*${layer}\\s*\\|`).test(line) && line.includes(":"));
-      assert.ok(row, `missing ruin guard row for ${layer}`);
-      for (const [place, name] of sharedWords.tier.slice(depth, depth + RELICS_PER_LAYER).entries()) {
-        const bounds = previewRuinGuardBounds(depth + place + 1, depth)
-          .map((value) => value.toLocaleString("en-US"))
-          .join("–");
-        assert.ok(row.includes(`${name}: ${bounds}`), `missing ruin guards for ${layer} ${name}`);
-      }
-    }
-  } finally {
-    await server.close();
-  }
-});
