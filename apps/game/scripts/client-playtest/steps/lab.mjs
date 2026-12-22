@@ -1403,7 +1403,10 @@ function herdAndBandToldApart({ played }) {
     played.cards.filter(({ text }) =>
       cleared
         ? text.includes(clearedAs(name))
-        : text.includes(name) && !text.includes(clearedAs(name)) && text.includes(wordAt("siteOath.label")) === oath,
+        : text.includes(name) &&
+          !text.includes(clearedAs(name)) &&
+          text.includes(wordAt("siteOath.label")) === oath &&
+          text.includes(wordAt("restDidNotFit")),
     ).length;
   const missing = BEASTS_BESIDE.filter((beast) => shown(beast) !== 1);
   return missing.length === 0
