@@ -373,8 +373,8 @@ describe("the Deploy sheet", () => {
     const chosenPlace = () => [
       slotsOffered(host),
       startReading(host),
-      host.querySelector(".deploy-kept-oaths [role=img]")?.getAttribute("aria-label"),
-      host.querySelector(".deploy-kept-oaths")?.textContent,
+      host.querySelector("[data-deploy-kept-oaths] [role=img]")?.getAttribute("aria-label"),
+      host.querySelector("[data-deploy-kept-oaths]")?.textContent,
     ];
     try {
       const chosen = [
@@ -390,7 +390,7 @@ describe("the Deploy sheet", () => {
       click(host.querySelector(`button[aria-label="${sharedWords.frontierTroopNames[TroopType.Paladin].other}"]`)!);
       expect(chosenPlace()).toEqual(chosen);
       act(() => slotButton(host, "Army 2").click());
-      expect(host.querySelector(".deploy-kept-oaths")).toBeNull();
+      expect(host.querySelector("[data-deploy-kept-oaths]")).toBeNull();
       expect(field(host)).not.toBeNull();
       expect(deployButton(host)).toBeDefined();
     } finally {

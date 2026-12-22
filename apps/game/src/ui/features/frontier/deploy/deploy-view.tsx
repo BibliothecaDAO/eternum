@@ -99,7 +99,7 @@ export const DeployView = ({
         </div>
       )}
       {start !== undefined && start.oaths !== 0 && (
-        <p className="deploy-kept-oaths">
+        <p className="deploy-kept-oaths" data-deploy-kept-oaths="">
           <KeptOaths oaths={start.oaths} size={24} />
           {words.deploy.keptOaths(heldOaths(start.oaths).length)}
         </p>

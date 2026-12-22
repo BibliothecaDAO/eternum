@@ -19,7 +19,6 @@ import {
   TROOP_TIERS,
   RESOURCE_PRECISION_BIGINT,
   getTroopResourceId,
-  troopTypeIndex,
 } from "@bibliothecadao/types";
 
 import { exploreStaminaCost, musterStamina, troopSlots } from "@bibliothecadao/eternum/troop-stamina";

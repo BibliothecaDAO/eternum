@@ -15,7 +15,7 @@ import { fragmentGiftEventId, type GiftedSealCode } from "@realms-world/identity
 import { freshPlace, LAB_GAME, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { type AbiItem, decodeCommandValue } from "@/testing/frontier/command-abi";
 import { seedArmyRelics } from "./relics-scenario";
-import { armySpent, spireScenario } from "./spire-scenario";
+import { spireScenario } from "./spire-scenario";
 import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { raceScenario } from "./race-scenario";
 
