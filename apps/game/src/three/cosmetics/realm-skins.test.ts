@@ -1,5 +1,5 @@
 import { DRAWN_REALM_SKINS, REALM_SKIN_FAMILIES, showsWonder } from "@bibliothecadao/eternum";
-import { RealmLevels } from "@bibliothecadao/types";
+import { aspects, RealmLevels } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
 import { entryRealmPainting, realmPaintingKind } from "@/ui/design-system/home-icons";
@@ -7,7 +7,6 @@ import { words } from "@/ui/design-system/kit/words";
 import {
   BASE_WARDROBE_FAMILY,
   REALM_RANKS,
-  REALM_SKINS,
   WARDROBE_SKIN_FAMILIES,
   realmSkinIcon,
   wardrobeFamilySkin,
@@ -29,12 +28,15 @@ const {
   GOLDEN_DEVCON_REALM_SKIN: GOLDEN,
   STARKNET_REALM_SKIN: BUNKER,
 } = REALM_SKIN_FAMILIES;
-const skin = (id: string) => REALM_SKINS.find((each) => each.id === id)!;
+const WARDROBE_SKINS = WARDROBE_SKIN_FAMILIES.flatMap((each) =>
+  each.aspectMatched ? aspects.map(({ id }) => wardrobeFamilySkin(each, id)) : [wardrobeFamilySkin(each, null)],
+);
+const skin = (id: string) => WARDROBE_SKINS.find((each) => each.id === id)!;
 const family = (id: string) => WARDROBE_SKIN_FAMILIES.find((each) => each.id === id)!;
 
 describe("the realm skin catalog", () => {
   it("lists every family the page names, each with a skin and an exhaustive wardrobe entry", () => {
-    expect(new Set(REALM_SKINS.map((each) => each.family))).toEqual(new Set(Object.keys(words.cosmetics.families)));
+    expect(new Set(WARDROBE_SKINS.map((each) => each.family))).toEqual(new Set(Object.keys(words.cosmetics.families)));
     expect(WARDROBE_SKIN_FAMILIES.map((each) => each.code).sort()).toEqual([...DRAWN_REALM_SKINS].sort());
     expect(WARDROBE_SKIN_FAMILIES.map((each) => each.id)).toEqual([
       "season-1",
@@ -59,15 +61,9 @@ describe("the realm skin catalog", () => {
     expect(realmSkinIcon(skin("wonder-luminary"), RealmLevels.City)).toBe("wonder-luminary-realm-1");
     expect(realmSkinIcon(skin("wonder-havoc"), RealmLevels.Kingdom)).toBe("wonder-havoc-realm-2");
     expect(realmSkinIcon(skin("wonder-insight"), RealmLevels.Empire)).toBe("wonder-insight-realm-3");
-    for (const each of REALM_SKINS) {
+    for (const each of WARDROBE_SKINS) {
       for (const rank of REALM_RANKS) {
         expect(realmSkinIcon(each, rank), `${each.id} @ ${rank}`).toBeTruthy();
-      }
-    }
-    const drawnCodes = new Set<number>(DRAWN_REALM_SKINS);
-    for (const each of REALM_SKINS) {
-      if (drawnCodes.has(each.code)) {
-        for (const rank of REALM_RANKS) expect(realmSkinIcon(each, rank)).toBeTruthy();
       }
     }
   });

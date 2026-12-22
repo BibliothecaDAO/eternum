@@ -25,6 +25,9 @@ const stepsFromCentre = (layer: number, ring: number, dark: number) => {
   return RING_WIDTH * (layer === 0 ? ring : dark - ring);
 };
 
+const UNEVEN_DRAW = 55;
+const guardFound = (troops: number) => troops - UNEVEN_DRAW;
+
 const siteInRing = (kind: SiteKind, { layer, ring, troops }: (typeof RINGS)[number]) => {
   const { store, site, structure } = campBeside(kind);
   const dark = release.definition.settlement.rings.rules[layer]!.length;
@@ -32,7 +35,7 @@ const siteInRing = (kind: SiteKind, { layer, ring, troops }: (typeof RINGS)[numb
     ...site,
     col: SPACING / 2 + stepsFromCentre(layer, ring, dark),
     row: SPACING * layer + SPACING / 2,
-    initial_guard_count: BigInt(troops) * RESOURCE_PRECISION_BIGINT,
+    initial_guard_count: BigInt(guardFound(troops)) * RESOURCE_PRECISION_BIGINT,
   };
   const settlement = store.require("SettlementRules", { game_id: 1 });
   store.applyFacts([
@@ -46,7 +49,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it.each(RINGS)("says on the card and the plate the $share% the contract pays in layer $layer, ring $ring", (place) => {
   vi.spyOn(configManager, "isFrontier").mockReturnValue(true);
-  const amount = (place.troops * place.share) / 100;
+  const amount = (guardFound(place.troops) * place.share) / 100;
   for (const [kind, resourceId] of nonEmpty(Object.entries(PAID) as [keyof typeof PAID, ResourcesIds][])) {
     const { store, site, structure } = siteInRing(kind, place);
     const card = readSiteCard(store, site, structure, null).payout;
