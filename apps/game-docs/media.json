@@ -365,14 +365,14 @@
         "open": "/lab/game?scenario=town"
       },
       {
-        "waitFor": "aside[aria-label=\"Realm\"] button[aria-label=\"Deploy\"]",
+        "waitFor": "[aria-label=\"Realm\"] button[aria-label=\"Deploy\"]",
         "ms": 60000
       },
       {
         "wait": 2500
       },
       {
-        "click": "aside[aria-label=\"Realm\"] button[aria-label=\"Deploy\"]"
+        "click": "[aria-label=\"Realm\"] button[aria-label=\"Deploy\"]"
       },
       {
         "waitFor": "[data-deploy-start]",

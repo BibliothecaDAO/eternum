@@ -1,6 +1,6 @@
 import { formatClockTime } from "@bibliothecadao/types";
 import type { SharedPlace } from "@/ui/features/social/realtime-chat/model/place";
-import { messageParts } from "@/ui/features/social/realtime-chat/model/mentions";
+import { linkWords, messageParts } from "@/ui/features/social/realtime-chat/model/mentions";
 import { button, chip, portrait, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -105,9 +105,6 @@ const wordsOf = (parts: ReturnType<typeof messageParts>, me: string | null, pres
 
 const linkButton = (url: URL, open: (url: URL) => void): UiBox =>
   row([button(linkWords(url), () => open(url), { size: "small", iconUrl: iconUrl("external-link") })]);
-
-const linkWords = (url: URL): string =>
-  `${url.host.replace(/^www\./, "")}${url.pathname === "/" ? "" : url.pathname}${url.search}`;
 
 const actionButtons = ({ reply, message, mute }: LineActions): UiBox =>
   row(

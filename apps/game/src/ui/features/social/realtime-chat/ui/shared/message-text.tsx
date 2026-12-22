@@ -3,7 +3,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { HudAspectName } from "@/ui/design-system/kit/hud-elements";
 import type { AspectId } from "@bibliothecadao/types";
 
-import { messageParts } from "../../model/mentions";
+import { linkWords, messageParts } from "../../model/mentions";
 
 /**
  * A message's words as they read: a mention of a player in the accent (the reader's own in gold), a link as its site and
@@ -54,7 +54,3 @@ export const MessageText = ({
       </a>
     );
   });
-
-/** A link as a reader reads it: its site and where on it, without the protocol or a leading www. */
-const linkWords = (url: URL) =>
-  `${url.host.replace(/^www\./, "")}${url.pathname === "/" ? "" : url.pathname}${url.search}`;
