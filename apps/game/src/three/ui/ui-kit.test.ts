@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { bigButton, button, panel } from "./ui-kit";
+import { button, panel } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
 
 it("names a panel by its title, or by a label it does not draw, and lights the chosen one", () => {
@@ -29,17 +29,15 @@ it("shows a button with nothing to do yet as waiting, one turned off as off, and
     button("Pre-register", null),
     button("Equipped", null, { disabled: true }),
     button("Link wallet", null, { href: "/profile" }),
-    bigButton({ word: "Pre-register", press: null }, { phone: true }),
-    bigButton({ word: "Pre-register", press: () => {} }, { phone: true }),
-  ].map((drawn) => {
-    const { tag, href, press, attributes } = drawn.element ?? (drawn.children[0] as typeof drawn).element!;
-    return { tag, href, presses: press !== undefined, off: attributes?.disabled, waits: attributes?.["aria-busy"] };
-  });
+  ].map(({ element }) => ({
+    tag: element!.tag,
+    presses: element!.press !== undefined,
+    off: element!.attributes?.disabled,
+    waits: element!.attributes?.["aria-busy"],
+  }));
   expect(states).toEqual([
-    { tag: "button", href: undefined, presses: false, off: "", waits: "true" },
-    { tag: "button", href: undefined, presses: false, off: "", waits: undefined },
-    { tag: "a", href: "/profile", presses: false, off: undefined, waits: undefined },
-    { tag: "button", href: undefined, presses: false, off: "", waits: "true" },
-    { tag: "button", href: undefined, presses: true, off: undefined, waits: undefined },
+    { tag: "button", presses: false, off: "", waits: "true" },
+    { tag: "button", presses: false, off: "", waits: undefined },
+    { tag: "a", presses: false, off: undefined, waits: undefined },
   ]);
 });

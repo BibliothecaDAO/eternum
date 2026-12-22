@@ -4,6 +4,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { sizeWithin } from "../ui-layout";
 import { bigButton } from "../ui-kit";
+import type { UiElement, UiNode } from "../ui-node";
 
 beforeEach(giveTestPageAnInterfaceSurface);
 
@@ -16,4 +17,24 @@ it.each([true, false])("keeps the gold button's usual width until its word needs
   expect(widthOf("Enter", phone)).toBe(usual);
   const letters = Math.ceil(usual / LETTER);
   expect(widthOf("W".repeat(letters), phone)).toBe(letters * LETTER + 56);
+});
+
+const pressedPartOf = (node: UiNode): UiElement | undefined => {
+  if (node.element?.tag === "button") return node.element;
+  if (node.kind !== "box") return undefined;
+  return node.children
+    .filter((child) => !!child)
+    .map(pressedPartOf)
+    .find((found) => found !== undefined);
+};
+
+it("shows the gold button waiting while it has nothing to do yet, and ready once it has", () => {
+  const go = () => {};
+  const [waiting, ready] = [null, go].map((press) =>
+    pressedPartOf(bigButton({ word: "Pre-register", press }, { phone: true })),
+  );
+  expect(waiting).toMatchObject({ attributes: { disabled: "", "aria-busy": "true" } });
+  expect(waiting!.press).toBeUndefined();
+  expect(ready!.press).toBe(go);
+  expect(ready!.attributes).toBeUndefined();
 });
