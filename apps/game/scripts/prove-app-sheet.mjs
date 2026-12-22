@@ -1394,7 +1394,6 @@ const QUEST_PARTS = [
   ".ui-meter",
   ".ui-quest__warning",
   "[data-quest-rewards]",
-  ".ui-quest__ribbon",
 ];
 const questLayout = (state) => `(() => {
   const card = document.querySelector(${JSON.stringify(`[data-sheet-state="${state}"] .ui-quest`)});

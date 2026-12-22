@@ -35,10 +35,7 @@ const EMPTY_OPENING_CONTEXT: OpeningContext = {
   inVeil: false,
   inEthereal: false,
   inDeep: false,
-  hasActiveBane: false,
-  hasBrokenBane: false,
   dayEndingSoon: false,
-  hyperstructureAdvanced: false,
   hasAspectRace: false,
   fragmentsSold: false,
   outOfStamina: false,
@@ -110,7 +107,6 @@ it("opens a Deep race session on the Deep lesson even without a Barracks", () =>
     hasExplored: true,
     inDeep: true,
     inEthereal: true,
-    hyperstructureAdvanced: true,
     hasWellLore: true,
     hasShrineLore: true,
   };
@@ -134,11 +130,10 @@ it("does not show the Veil spire lesson when the army is in Hollow at the Hollow
   expect(activeOpeningMoment({ ...inHollow, inVeil: true }, OPENING_RULES, new Set())).toBe("spire");
 });
 
-it("puts core onboarding (barracks, deploy, explore) ahead of late-game contextual lessons like bane and aspects", () => {
+it("puts core onboarding (barracks, deploy, explore) ahead of late-game contextual lessons like aspects", () => {
   const ctx = {
     ...EMPTY_OPENING_CONTEXT,
     hasRealm: true,
-    hasActiveBane: true,
     hasOpenOathPick: true,
     dailyQuestClaimable: true,
   };
@@ -184,13 +179,6 @@ it("auto-skips early basics for Season 0 veterans and welcomes them once", () =>
   const veteran = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, isSeasonZeroVeteran: true };
   expect(activeOpeningMoment(veteran, OPENING_RULES, new Set())).toBe("season0-welcome");
   expect(activeOpeningMoment(veteran, OPENING_RULES, new Set(["season0-welcome"]))).toBeNull();
-  expect(
-    activeOpeningMoment(
-      { ...veteran, hasActiveBane: true, deployedArmies: 1 },
-      OPENING_RULES,
-      new Set(["season0-welcome"]),
-    ),
-  ).toBe("bane");
 });
 
 it("shows no lesson again once the tutorial is skipped, whatever the realm's state", () => {
@@ -325,25 +313,6 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasExplored: true,
       dayEndingSoon: true,
       openedToday: true,
-    },
-  },
-  bane: {
-    due: {
-      ...EMPTY_OPENING_CONTEXT,
-      hasRealm: true,
-      hasBarracks: true,
-      deployedArmies: 1,
-      hasExplored: true,
-      hasActiveBane: true,
-    },
-    completed: {
-      ...EMPTY_OPENING_CONTEXT,
-      hasRealm: true,
-      hasBarracks: true,
-      deployedArmies: 1,
-      hasExplored: true,
-      hasActiveBane: true,
-      openedQuest: true,
     },
   },
   deep: {
@@ -625,7 +594,7 @@ it("teaches today's quest after the first reveal, and the Aspect race after it, 
   expect(progressed.confirmedMoment).toBe("quest");
 });
 
-it("completes oath on discard while never flashing false completion on day-end or unbroken bane rollovers", () => {
+it("completes oath on discard while never flashing false completion on day-end rollovers", () => {
   const discardedOath = stepTutorialMachine({
     showing: "oath",
     confirmed: null,
@@ -645,36 +614,6 @@ it("completes oath on discard while never flashing false completion on day-end o
   });
   expect(dayEndRollover.confirmedMoment).toBeNull();
   expect(dayEndRollover.newlyCompleted).not.toContain("day-end");
-
-  const unbrokenBaneRollover = stepTutorialMachine({
-    showing: "bane",
-    confirmed: null,
-    ctx: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasActiveBane: false, hasBrokenBane: false },
-    rules: OPENING_RULES,
-    seen: new Set(),
-  });
-  expect(unbrokenBaneRollover.confirmedMoment).toBeNull();
-  expect(unbrokenBaneRollover.newlyCompleted).not.toContain("bane");
-
-  const brokenWhileUnopened = stepTutorialMachine({
-    showing: "bane",
-    confirmed: null,
-    ctx: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasActiveBane: false, hasBrokenBane: true, openedToday: false },
-    rules: OPENING_RULES,
-    seen: new Set(),
-  });
-  expect(brokenWhileUnopened.confirmedMoment).toBeNull();
-  expect(brokenWhileUnopened.newlyCompleted).not.toContain("bane");
-
-  const alreadyBrokenBeforeLogin = stepTutorialMachine({
-    showing: null,
-    confirmed: null,
-    ctx: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasActiveBane: false, hasBrokenBane: true },
-    rules: OPENING_RULES,
-    seen: new Set(),
-  });
-  expect(alreadyBrokenBeforeLogin.confirmedMoment).toBeNull();
-  expect(alreadyBrokenBeforeLogin.newlyCompleted).not.toContain("bane");
 });
 
 it("opens every part once the tutorial is skipped, and only the reached ones before", () => {

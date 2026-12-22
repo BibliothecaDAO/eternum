@@ -15,6 +15,7 @@ import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { words } from "@/ui/design-system/kit/words";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 import { toast } from "@/ui/features/event-feed/notify";
+import { altarFill } from "@/ui/features/frontier/aspect/aspect-status-model";
 import { survivorsOfCapture } from "@/ui/features/military/battle/fight-forecast";
 import {
   armyOaths,
@@ -33,6 +34,7 @@ import {
   deepTroopsLife,
   homeAspect,
   isBesideDeepSite,
+  readAltarBar,
   readDeepMap,
   readDeepSite,
   safeInteger,
@@ -88,9 +90,9 @@ const MODELS = [
   "GarrisonSlot",
   "ArmyRelicEffect",
   "ArmyRelics",
-  "AltarBar",
-  "RaceRules",
-  "BaneRules",
+  "AltarMinutes",
+  "RaceGoal",
+  "BoonRules",
   "RaceMember",
 ] as const;
 
@@ -439,13 +441,9 @@ function siteRates(store: NativeFactStore, game_id: number, site: Site, selected
     site.aspect !== 0 ? site.aspect : selected ? homeAspect(store, game_id, selected.army.owner) : undefined;
   let bar: DeepRates["bar"] = null;
   if (pays.includes("bar") && holder !== undefined) {
-    const reading = store.requireOrAbsent("AltarBar", { game_id, aspect: holder });
+    const reading = readAltarBar(store, game_id, holder);
     if (!reading.known) return null;
-    bar = {
-      perTick: site.buildingPay,
-      charge: reading.known.charge,
-      threshold: store.require("DeepRules", { game_id }).altar_threshold,
-    };
+    bar = { perTick: site.buildingPay, ...altarFill(reading.known.minutes, reading.known.full) };
   }
   return {
     tickSeconds: Number(store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds),

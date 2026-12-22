@@ -40,25 +40,7 @@
       "HUNT": 2,
       "UPGRADE": 3,
       "QUEST_COUNT": 4,
-      "UPGRADE_DAYS_BEFORE": 3,
-      "STAND": 7,
-      "LIGHTS": 8,
-      "CULL": 9
-    },
-    "bane": {
-      "BLOOD_MOON": 1,
-      "MIST_TIDE": 2,
-      "ASH_FALL": 3,
-      "BLOOD_MOON_QUEST": 7,
-      "MIST_TIDE_QUEST": 8,
-      "ASH_FALL_QUEST": 9
-    },
-    "race": {
-      "STAGE_COUNT": 5,
-      "CLEAR_MIST_STAGE": 1,
-      "SECOND_WIND_STAGE": 2,
-      "PALE_MOON_STAGE": 3,
-      "SPOILS_STAGE": 4
+      "UPGRADE_DAYS_BEFORE": 3
     },
     "achievement": {
       "CROWN": 1,
@@ -144,11 +126,6 @@
       "PASTURE": 53
     },
     "fragment": {
-      "WELCOME_PACK_REFILLS": 1,
-      "WELCOME_PACK_REROLLS": 1,
-      "EXPEDITION_PACK_REFILLS": 3,
-      "EXPEDITION_PACK_REROLLS": 3,
-      "EXPEDITION_PACK_FILL_RELICS": 1,
       "SEASON_ITEM_MASK": 24
     },
     "family": {
@@ -1817,6 +1794,26 @@
       },
       {
         "type": "function",
+        "name": "credit_boon_pack",
+        "inputs": [
+          {
+            "name": "game_id",
+            "type": "core::integer::u32"
+          },
+          {
+            "name": "credit",
+            "type": "world_native::fragments::PackCredit"
+          },
+          {
+            "name": "day",
+            "type": "core::integer::u64"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "credit_seal",
         "inputs": [
           {
@@ -3079,6 +3076,70 @@
       "valueLength": 1
     },
     {
+      "name": "AccountPackClaimed",
+      "identity": "0x4163636f756e745061636b436c61696d6564",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "pack_id",
+          "type": "world_native::fragments::ShopPackId",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "claimed",
+          "type": "core::bool",
+          "id": "0x636c61696d6564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
+    },
+    {
+      "name": "BoonPackClaimed",
+      "identity": "0x426f6f6e5061636b436c61696d6564",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "pack_id",
+          "type": "world_native::fragments::ShopPackId",
+          "feltLength": 1
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "claimed",
+          "type": "core::bool",
+          "id": "0x636c61696d6564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 1
+    },
+    {
       "name": "QuestBoost",
       "identity": "0x5175657374426f6f7374",
       "scope": "game",
@@ -3294,6 +3355,35 @@
       ],
       "keyLength": 1,
       "valueLength": 6,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "RaceGoal",
+      "identity": "0x52616365476f616c",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "season_days",
+          "type": "core::integer::u64",
+          "id": "0x736561736f6e5f64617973",
+          "feltLength": 1
+        },
+        {
+          "name": "height",
+          "type": "core::integer::u32",
+          "id": "0x686569676874",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 2,
       "derivedFrom": "preset"
     },
     {
@@ -3765,6 +3855,138 @@
       "keyLength": 1,
       "valueLength": null,
       "derivedFrom": "preset"
+    },
+    {
+      "name": "BoonRules",
+      "identity": "0x426f6f6e52756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "traveller_percent",
+          "type": "core::integer::u8",
+          "id": "0x74726176656c6c65725f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "hunter_percent",
+          "type": "core::integer::u8",
+          "id": "0x68756e7465725f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "worker_percent",
+          "type": "core::integer::u8",
+          "id": "0x776f726b65725f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "warrior_percent",
+          "type": "core::integer::u8",
+          "id": "0x77617272696f725f70657263656e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 4,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "AltarMinutes",
+      "identity": "0x416c7461724d696e75746573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "traveller",
+          "type": "core::integer::u32",
+          "id": "0x74726176656c6c6572",
+          "feltLength": 1
+        },
+        {
+          "name": "hunter",
+          "type": "core::integer::u32",
+          "id": "0x68756e746572",
+          "feltLength": 1
+        },
+        {
+          "name": "worker",
+          "type": "core::integer::u32",
+          "id": "0x776f726b6572",
+          "feltLength": 1
+        },
+        {
+          "name": "warrior",
+          "type": "core::integer::u32",
+          "id": "0x77617272696f72",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 4,
+      "absence": {
+        "parent": "DeepRules",
+        "value": "zero",
+        "meaning": "This Aspect has held no Altar in this game.",
+        "parentKeys": {
+          "game_id": "game_id"
+        }
+      }
+    },
+    {
+      "name": "BoonDay",
+      "identity": "0x426f6f6e446179",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "boon",
+          "type": "core::option::Option::<world_native::boons::BoonKind>",
+          "id": "0x626f6f6e",
+          "feltLength": null
+        },
+        {
+          "name": "banes",
+          "type": "core::array::Span::<world_native::boons::SentBane>",
+          "id": "0x62616e6573",
+          "feltLength": null
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": null
     },
     {
       "name": "QuestRules",
@@ -8033,6 +8255,20 @@
         }
       ]
     },
+    "core::option::Option::<world_native::boons::BoonKind>": {
+      "type": "enum",
+      "name": "core::option::Option::<world_native::boons::BoonKind>",
+      "variants": [
+        {
+          "name": "Some",
+          "type": "world_native::boons::BoonKind"
+        },
+        {
+          "name": "None",
+          "type": "()"
+        }
+      ]
+    },
     "core::option::Option::<world_native::deposits::DepositReceipt>": {
       "type": "enum",
       "name": "core::option::Option::<world_native::deposits::DepositReceipt>",
@@ -8465,6 +8701,118 @@
       "members": [
         {
           "name": "kind",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::boons::AltarMinutes": {
+      "type": "struct",
+      "name": "world_native::boons::AltarMinutes",
+      "members": [
+        {
+          "name": "traveller",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "hunter",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "worker",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "warrior",
+          "type": "core::integer::u32"
+        }
+      ]
+    },
+    "world_native::boons::BoonDay": {
+      "type": "struct",
+      "name": "world_native::boons::BoonDay",
+      "members": [
+        {
+          "name": "boon",
+          "type": "core::option::Option::<world_native::boons::BoonKind>"
+        },
+        {
+          "name": "banes",
+          "type": "core::array::Span::<world_native::boons::SentBane>"
+        }
+      ]
+    },
+    "world_native::boons::BoonDayKey": {
+      "type": "struct",
+      "name": "world_native::boons::BoonDayKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "aspect",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "day",
+          "type": "core::integer::u64"
+        }
+      ]
+    },
+    "world_native::boons::BoonKind": {
+      "type": "enum",
+      "name": "world_native::boons::BoonKind",
+      "variants": [
+        {
+          "name": "Traveller",
+          "type": "()"
+        },
+        {
+          "name": "Hunter",
+          "type": "()"
+        },
+        {
+          "name": "Worker",
+          "type": "()"
+        },
+        {
+          "name": "Warrior",
+          "type": "()"
+        }
+      ]
+    },
+    "world_native::boons::BoonRules": {
+      "type": "struct",
+      "name": "world_native::boons::BoonRules",
+      "members": [
+        {
+          "name": "traveller_percent",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "hunter_percent",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "worker_percent",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "warrior_percent",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::boons::SentBane": {
+      "type": "struct",
+      "name": "world_native::boons::SentBane",
+      "members": [
+        {
+          "name": "kind",
+          "type": "world_native::boons::BoonKind"
+        },
+        {
+          "name": "sender",
           "type": "core::integer::u8"
         }
       ]
@@ -9933,6 +10281,30 @@
         {
           "name": "SwordsShields5",
           "type": "()"
+        },
+        {
+          "name": "FirstPurchaseGift",
+          "type": "()"
+        },
+        {
+          "name": "City",
+          "type": "()"
+        },
+        {
+          "name": "Kingdom",
+          "type": "()"
+        },
+        {
+          "name": "Empire",
+          "type": "()"
+        },
+        {
+          "name": "Boss",
+          "type": "()"
+        },
+        {
+          "name": "Boon",
+          "type": "()"
         }
       ]
     },
@@ -10895,6 +11267,20 @@
         }
       ]
     },
+    "world_native::race::RaceGoal": {
+      "type": "struct",
+      "name": "world_native::race::RaceGoal",
+      "members": [
+        {
+          "name": "season_days",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "height",
+          "type": "core::integer::u32"
+        }
+      ]
+    },
     "world_native::race::RaceMember": {
       "type": "struct",
       "name": "world_native::race::RaceMember",
@@ -10954,24 +11340,6 @@
         {
           "name": "spoils_percent",
           "type": "core::integer::u16"
-        }
-      ]
-    },
-    "world_native::race::TriumphKey": {
-      "type": "struct",
-      "name": "world_native::race::TriumphKey",
-      "members": [
-        {
-          "name": "game_id",
-          "type": "core::integer::u32"
-        },
-        {
-          "name": "aspect",
-          "type": "core::integer::u8"
-        },
-        {
-          "name": "stage",
-          "type": "core::integer::u8"
         }
       ]
     },
@@ -12928,5 +13296,5 @@
       ]
     }
   },
-  "identity": "fc4e53d7796a129ac4975cd3452e1eb7bc472997578bb9203a04f72c1bdbe0c4"
+  "identity": "e2570a7dfe3fac253dd026db514eb897f9a488c12dfa275455dc2050a41dec45"
 }

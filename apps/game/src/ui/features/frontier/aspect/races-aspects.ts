@@ -2,7 +2,7 @@ import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { configManager } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-const RACE_MODELS = ["RaceRules"] as const;
+const RACE_MODELS = ["RaceGoal"] as const;
 
 /**
  * Whether the active game races Aspects by height (it has race rules): true for Season 1, false for a game whose complete
@@ -12,6 +12,6 @@ export const useRacesAspects = (): boolean | undefined => useNativeSelection(RAC
 
 const readRacesAspects = (store: NativeFactStore): boolean | undefined => {
   const game_id = configManager.getActiveGameId();
-  if (store.get("RaceRules", { game_id })) return true;
-  return store.absenceKnown("RaceRules", { game_id }).known ? false : undefined;
+  if (store.get("RaceGoal", { game_id })) return true;
+  return store.absenceKnown("RaceGoal", { game_id }).known ? false : undefined;
 };

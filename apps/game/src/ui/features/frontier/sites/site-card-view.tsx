@@ -125,7 +125,7 @@ export const SiteCardView = ({
       {armyless ? (
         <header className="flex items-center gap-3">
           {guardToken ? (
-            <BaneFigure figure="guards" pill altered>
+            <BaneFigure figure="Warrior" pill altered>
               {armylessEnemyDetails ? (
                 <UnitDetailsTrigger subject={armylessEnemyDetails} openOnClick>
                   {guardToken}
@@ -155,7 +155,7 @@ export const SiteCardView = ({
           reward={reward}
         />
       )}
-      {typeof guard === "number" && <BaneLine figure="guards" />}
+      {typeof guard === "number" && <BaneLine figure="Warrior" />}
       {receipt}
       <SiteVerbFoot
         verb={verb}
@@ -295,7 +295,7 @@ const FightPanel = ({
             mark: <SemanticIcon name={guardIcon} size={FIGHT_PORTRAIT_SIZE} className="size-full" />,
             before: guard,
             kept: facing?.fight.guardLeft,
-            bane: siteGuard ? "guards" : undefined,
+            bane: siteGuard ? "Warrior" : undefined,
             combatCategory: enemyCategory,
             beastMark: Boolean(beast),
             details: enemyCategory

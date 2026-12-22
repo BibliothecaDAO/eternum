@@ -27,10 +27,9 @@ const {
   historicalFrontierPreset: historical,
   nativeFragments,
   nativeOaths,
-  nativeRace,
   nativeRules,
 } = sources;
-const pages = frontierPhrases(frontierConfig, current, nativeRules, nativeFragments, nativeOaths, nativeRace, sources);
+const pages = frontierPhrases(frontierConfig, current, nativeRules, nativeFragments, nativeOaths, sources);
 const n = (value) => value.toLocaleString("en-US");
 
 test("built current guides match the active preset, including its balance overrides", () => {

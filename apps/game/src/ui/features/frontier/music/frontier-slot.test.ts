@@ -51,9 +51,8 @@ describe("Frontier's music slot", () => {
 });
 
 describe("Frontier's stingers", () => {
-  it("answer a quest finished, a bane broken, the last hour and a new day", () => {
+  it("answer a quest finished, the last hour and a new day", () => {
     expect(stingersBetween(moment(), moment({ questDone: true }))).toEqual([FRONTIER_STINGERS.questDone]);
-    expect(stingersBetween(moment({ baneActive: true }), moment())).toEqual([FRONTIER_STINGERS.baneBroken]);
     expect(stingersBetween(moment(), moment({ lastHour: true }))).toEqual([FRONTIER_STINGERS.lastHour]);
     expect(stingersBetween(moment({ phase: "black" }), moment({ phase: "dawn" }))).toEqual([FRONTIER_STINGERS.newDay]);
   });
@@ -79,9 +78,5 @@ describe("Frontier's stingers", () => {
   it("stay silent for what was already true when the facts first arrive", () => {
     expect(stingersBetween(moment({ questDone: null }), moment({ questDone: true }))).toEqual([]);
     expect(stingersBetween(moment({ day: undefined }), moment({ lastHour: true }))).toEqual([]);
-  });
-
-  it("do not take a bane ended by the new day for a bane broken", () => {
-    expect(stingersBetween(moment({ baneActive: true }), moment({ day: 4 }))).toEqual([]);
   });
 });

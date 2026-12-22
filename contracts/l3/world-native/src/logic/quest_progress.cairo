@@ -17,7 +17,6 @@ pub fn record(home: ResourceKey, kind: u8, amount: u128, timestamp: u64) {
 
 pub fn revealed(home: ResourceKey, count: u128, timestamp: u64) {
     record(home, crate::quests::MAP, count, timestamp);
-    record(home, crate::quests::LIGHTS, count, timestamp);
 }
 
 pub fn deployed(home: ResourceKey, category: u8, timestamp: u64) {
@@ -32,16 +31,6 @@ pub fn upgraded(home: ResourceKey, category: u8, timestamp: u64) {
     }
 }
 
-pub fn site_cleared(home: ResourceKey, timestamp: u64) {
-    record(home, crate::quests::STAND, 1, timestamp);
-}
-
-pub fn guard_beaten(home: ResourceKey, guard_count: u128, timestamp: u64) {
+pub fn guard_beaten(home: ResourceKey, timestamp: u64) {
     record(home, crate::quests::HUNT, 1, timestamp);
-    record(home, crate::quests::CULL, guard_count / crate::rules::RESOURCE_PRECISION, timestamp);
-}
-
-pub fn cleared(home: ResourceKey, guard_count: u128, timestamp: u64) {
-    site_cleared(home, timestamp);
-    guard_beaten(home, guard_count, timestamp);
 }

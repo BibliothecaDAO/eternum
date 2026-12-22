@@ -2,7 +2,7 @@ import { FRAGMENT_CENTS, isStoreFragmentBundle } from "@bibliothecadao/types";
 import {
   directShopTargetCents,
   isOnceOnlyShopPack,
-  SHOP_PACK_IDS,
+  isShopPackId,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
 import { giftCodeKindOf } from "@realms-world/identity";
@@ -29,9 +29,6 @@ export interface ResolvedDirectPurchase {
 }
 
 export const STRIPE_RESERVATION_SECONDS = 600;
-
-export const isShopPackId = (value: unknown): value is ShopPackId =>
-  typeof value === "string" && (SHOP_PACK_IDS as readonly string[]).includes(value);
 
 const fragmentsPurchase = (fragments: number): ResolvedDirectPurchase | { error: string } => {
   if (!isStoreFragmentBundle(fragments)) return { error: "invalid_fragments" };

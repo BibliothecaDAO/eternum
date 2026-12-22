@@ -39,10 +39,10 @@ export const SeasonOver = ({ withdraw, unread }: { withdraw?: ReactNode; unread?
   return raced ? <EndedRace withdraw={withdraw} unread={unread} /> : <EndedSeason withdraw={withdraw} />;
 };
 
-const ENDED_GAME_MODELS = ["RaceRules", "GameRegistry", "RaceResult"] as const;
+const ENDED_GAME_MODELS = ["RaceGoal", "GameRegistry", "RaceResult"] as const;
 
 const readRaced = (store: NativeFactStore): boolean =>
-  Boolean(store.get("RaceRules", { game_id: configManager.getActiveGameId() }));
+  Boolean(store.get("RaceGoal", { game_id: configManager.getActiveGameId() }));
 
 const useEndedRace = (): AspectSeasonGame | null => {
   const found = useFinishedGame(activeGameRef());

@@ -9,7 +9,7 @@ import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useViewedDepth } from "@/hooks/helpers/use-viewed-depth";
 import { useDayEndStore } from "@/hooks/store/use-day-end-store";
-import { useBaneToday } from "../day/bane-face";
+import { useBoonsToday } from "../day/boon-face";
 import { useExpeditionRules, useFrontierRealm } from "../frontier-home";
 import { dayClock } from "../hud/day-clock";
 import { type FrontierMoment, frontierScreen, frontierSlot, stingersBetween } from "./frontier-slot";
@@ -28,7 +28,7 @@ const useFrontierMoment = (): FrontierMoment => {
   const { isMapView } = useQuery();
   const layer = useViewedDepth();
   const now = useCoarseNowSeconds(DAY_STEP_SECONDS, rules !== null);
-  const bane = useBaneToday(realm);
+  const baned = useBoonsToday(realm).some(({ effect }) => effect === "bane");
   const phase = useDayEndStore((state) => state.phase);
   const select = useCallback(
     (store: NativeFactStore) =>
@@ -45,7 +45,7 @@ const useFrontierMoment = (): FrontierMoment => {
     day: clock?.day,
     shareLeft: clock?.shareLeft,
     lastHour: clock?.tone === "ember",
-    baneActive: bane !== null,
+    baneActive: baned,
     questDone: quest?.done ?? null,
     questProgress: quest?.progress ?? null,
     phase,

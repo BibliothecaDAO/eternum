@@ -16,6 +16,7 @@ import {
   readLogicSlots,
   readReleaseConstants,
 } from "./rule-constants.mjs";
+import { shopOffers } from "../../../../config/source/frontier/offers.ts";
 import { wireRoots, wireTypeNames } from "./wire-types.mjs";
 import { generateSitePreviews } from "./generate-site-previews.mjs";
 import { eventLayouts, uniqueEventLayouts } from "./event-layouts.mjs";
@@ -431,7 +432,8 @@ await writeText(
     }).map(([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`),
     `export const nativeBlitzFinds = ${JSON.stringify(await readBlitzFinds(root), null, 2)} as const;`,
     `export const nativeLands = ${JSON.stringify(await readLands(root), null, 2)} as const;`,
-    `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, ringRules))};`,
+    `export const nativeOffers = ${JSON.stringify(shopOffers, null, 2)} as const;`,
+    `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, ringRules, shopOffers))};`,
   ].join("\n") + "\n",
 );
 

@@ -16,6 +16,7 @@ import { oathEffectDescription, oathName, oathRule } from "../army/oath-details"
 import { relicBoostCompactStat } from "../relics/relic-catalog";
 
 import { words } from "@/ui/design-system/kit/words";
+import { DEEP_RULES } from "../../../../../../../packages/core/src/test-support/deep-rules";
 import { DEEP_SITE_CASES, deepTransferFixture } from "./deep-site-fixtures";
 import { DeepSiteView, type DeepSide, type DeepSiteProps } from "./deep-site-view";
 
@@ -694,13 +695,15 @@ describe("a Deep site's card", () => {
     expect(text()).toContain("Needs 30 stamina, holds 12");
   });
 
-  it("offers Move with its cost when the army is away, and shows the Bane bar's charge beside its rate", () => {
+  it("offers Move with its cost when the army is away, and shows the Boon bar's minutes beside its rate", () => {
     const onMove = vi.fn();
     draw({
       ...DEEP_SITE_CASES["Bane altar, its beast, army away"],
       order: { kind: "move", prices: [{ of: "stamina", amount: 30 }], onMove },
     });
-    expect(document.querySelector("[data-rate='bar']")?.textContent).toContain(words.deep.bar(48, 1_000));
+    expect(document.querySelector("[data-rate='bar']")?.textContent).toContain(
+      words.deep.bar(48, DEEP_RULES.altar_threshold),
+    );
     act(() => labels(["Move"])[0]!.click());
     expect(onMove).toHaveBeenCalledTimes(1);
   });

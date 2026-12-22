@@ -28,15 +28,8 @@ import { blend, colorOf, column, row, stack, text, type UiBox, type UiColor, typ
 import { ASPECT_HEX } from "@/tokens";
 import { aspectMeaning, type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import {
-  type AspectCardData,
-  type AspectTriumphChip,
-  completedStagesOf,
-  isStatusLoading,
-  TRIUMPH_ICONS,
-  triumphTimingLine,
-  type TriumphStatus,
-} from "@/ui/features/frontier/aspect/aspect-status-model";
+import { type AspectCardData, shareOf } from "@/ui/features/frontier/aspect/aspect-status-model";
+import type { BoonFace } from "@/ui/features/frontier/day/boon-face";
 
 import { FOOTER_COLUMNS } from "../frame/footer-links";
 import type { GloryRow } from "./glory-rows";
@@ -64,8 +57,6 @@ export interface StandingState {
   order: { orderId: number; orderName: string } | null;
   height: number;
   finishHeight: number;
-  stage: number;
-  stages: number;
   enter: (() => void) | null;
 }
 
@@ -116,7 +107,6 @@ const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
 const CARDS_TOP_SHARE = { phone: 0.66, desktop: 0.69 } as const;
 const HEADER_HEIGHT = { phone: 230, desktop: 180 } as const;
 const FOOT_SIZE = 32;
-const GOOD_RING = withAlpha(TONE.good, 0.85);
 
 const aspectTone = (aspect: AspectId): UiColor => colorOf(ASPECT_HEX[aspect]);
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
@@ -224,7 +214,6 @@ const raceHeader = (race: SeasonRace, actions: SeasonActions, size: ScreenSize):
 
 const aspectCard = (card: AspectCardData): UiBox => {
   const tone = aspectTone(card.aspectId);
-  const completed = completedStagesOf(card.height, card.finishHeight, card.stages);
   return column(
     [
       row(
@@ -237,21 +226,11 @@ const aspectCard = (card: AspectCardData): UiBox => {
         ],
         { justify: "between", align: "center" },
       ),
-      row(
-        Array.from({ length: card.stages }, (_, index) => stagePip(card, index, completed, tone)),
-        {
-          gap: 4,
-          element: {
-            tag: "div",
-            label: words.aspectPage.stage(card.stage, card.stages),
-            attributes: { role: "group", "data-stage-triumphs": "" },
-          },
-        },
-      ),
+      riseBar(shareOf(card.height, card.finishHeight), tone),
       row(
         [
           row(membersOf(card), { gap: 4, align: "center" }),
-          row([...card.badges.map(badge), isStatusLoading(card) && loadingBadge()], { gap: 4 }),
+          row(card.effects === null ? [loadingBadge()] : card.effects.map(badge), { gap: 4 }),
         ],
         {
           justify: "between",
@@ -277,7 +256,6 @@ const aspectCard = (card: AspectCardData): UiBox => {
         label: `${aspectName(card.aspectId)}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
         attributes: {
           "data-aspect-id": String(card.aspectId),
-          "data-stage": String(completed),
           "data-height": String(card.height),
           ...(card.own ? { "data-own": "" } : {}),
         },
@@ -293,7 +271,6 @@ const membersOf = ({ members }: AspectCardData): UiNode[] =>
 
 const altarRing = ({ aspectId, altar }: AspectCardData): UiNode => {
   if (!altar) return aspectIcon(aspectId, 26);
-  const share = altar.threshold > 0 ? Math.min(1, Math.max(0, altar.charge / altar.threshold)) : 0;
   return stack(
     [
       {
@@ -301,7 +278,7 @@ const altarRing = ({ aspectId, altar }: AspectCardData): UiNode => {
         width: 32,
         height: 32,
         thickness: 3,
-        share,
+        share: shareOf(altar.charge, altar.threshold),
         color: aspectTone(aspectId),
         track: withAlpha(TONE.dark, 0.9),
       },
@@ -328,81 +305,45 @@ const altarRing = ({ aspectId, altar }: AspectCardData): UiNode => {
 
 const noPress = () => {};
 
-const MARKER_TONES: Partial<Record<TriumphStatus, UiColor>> = { active: GOOD_RING, scheduled: TONE.gold };
-
-const stagePip = (card: AspectCardData, index: number, completed: number, tone: UiColor): UiBox => {
-  const triumph: AspectTriumphChip | undefined = card.triumphs[index];
-  const done = index < completed;
-  const lit = done || triumph?.status === "past";
-  const ring = (triumph && MARKER_TONES[triumph.status]) ?? (lit ? withAlpha(tone, 0.72) : TONE.lineStrong);
-  const bright = lit || triumph?.status === "active" || triumph?.status === "scheduled";
-  const title = triumph ? triumph.name : words.aspectPage.race;
-  const height = words.season.stageAtHeight(triumph ? triumph.height : card.finishHeight);
-  const timing = triumph ? triumphTimingLine(triumph) : null;
-  return column(
+const riseBar = (share: number, tone: UiColor): UiBox =>
+  row(
     [
-      row(
-        [
-          row([icon(art(triumph ? TRIUMPH_ICONS[triumph.stage] : "crown"), 14, bright ? 1 : 0.6)], {
-            width: 24,
-            height: 24,
-            align: "center",
-            justify: "center",
-            paint: { fill: withAlpha(ring, bright ? 0.2 : 0.12), border: ring, borderWidth: 1, radius: 12 },
-            hover: { border: TONE.gold },
-            element: {
-              tag: "button",
-              label: [title, height, triumph?.rule, timing].filter(Boolean).join(" · "),
-              attributes: { "data-triumph": triumph?.status ?? "race", ...(done ? { "data-reached": "" } : {}) },
-              press: noPress,
-              tip: tip({
-                title,
-                aside: height,
-                rule: triumph?.rule,
-                timing,
-                timingTone: triumph?.status === "active" ? TONE.good : TONE.gold,
-              }),
-            },
-          }),
-        ],
-        { justify: "center" },
-      ),
-      column([], {
-        height: 4,
-        paint: { fill: done ? tone : withAlpha(index === completed ? tone : TONE.lineStrong, 0.48), radius: 2 },
-      }),
+      share > 0 && column([], { grow: share, height: 4, paint: { fill: tone, radius: 2 } }),
+      share < 1 && column([], { grow: 1 - share }),
     ],
-    { grow: 1, gap: 4, align: "stretch" },
+    {
+      height: 4,
+      paint: { fill: withAlpha(TONE.lineStrong, 0.48), radius: 2 },
+      element: { tag: "span", attributes: { "data-aspect-rise": String(Math.round(share * 100)) } },
+    },
   );
-};
 
 const loadingBadge = (): UiBox =>
   row([], {
     width: 28,
     height: 28,
     paint: { fill: withAlpha(TONE.line, 0.4), border: withAlpha(TONE.line, 0.65), borderWidth: 1.5, radius: 14 },
-    element: { tag: "span", label: words.triumph.statusLoading, attributes: { role: "status", "aria-busy": "true" } },
+    element: {
+      tag: "span",
+      label: words.seasonBoard.effectsLoading,
+      attributes: { role: "status", "aria-busy": "true" },
+    },
   });
 
-const badge = ({ kind, label, detail, icon: meaning }: AspectCardData["badges"][number]): UiBox => {
-  const tone = kind === "bane" ? TONE.bad : TONE.gold;
-  return row([icon(art(meaning), 18, kind === "scheduled" ? 0.6 : 1)], {
+const badge = ({ effect, name, icon: meaning }: BoonFace): UiBox => {
+  const tone = effect === "bane" ? TONE.bad : TONE.gold;
+  return row([icon(art(meaning), 18)], {
     width: 28,
     height: 28,
     align: "center",
     justify: "center",
-    paint: {
-      fill: withAlpha(tone, 0.2),
-      border: withAlpha(tone, kind === "scheduled" ? 0.5 : 1),
-      borderWidth: 1.5,
-      radius: 14,
-    },
+    paint: { fill: withAlpha(tone, 0.2), border: tone, borderWidth: 1.5, radius: 14 },
     element: {
       tag: "button",
-      label,
-      attributes: { "data-badge-kind": kind },
+      label: name,
+      attributes: { "data-badge-kind": effect },
       press: noPress,
-      tip: tip({ title: label, rule: detail }),
+      tip: tip({ title: name }),
     },
   });
 };
@@ -507,7 +448,7 @@ const yourStanding = (standing: StandingState | null, actions: SeasonActions, { 
   const frame = { title: words.season.yourStanding, iconUrl: art("realm"), attributes: { "data-standing": "" } };
   if (!standing)
     return panel({ ...frame, body: [column([read(words.season.noRealmYet), playButton(actions)], { gap: 12 })] });
-  const { name, aspect, order, height, finishHeight, stage, stages, enter } = standing;
+  const { name, aspect, order, height, finishHeight, enter } = standing;
   return panel({
     ...frame,
     body: [
@@ -533,13 +474,7 @@ const yourStanding = (standing: StandingState | null, actions: SeasonActions, { 
             ],
             { gap: 12, align: "center" },
           ),
-          row(
-            [
-              figure(formatExact(height), words.aspectPage.height(height, finishHeight), TONE.ink),
-              figure(`${stage}/${stages}`, words.aspectPage.stage(stage, stages), TONE.gold),
-            ],
-            { gap: 12, align: "stretch" },
-          ),
+          figure(formatExact(height), words.aspectPage.height(height, finishHeight)),
           lineUp(
             [
               enter && button(words.app.enterRealm, enter, { kind: "primary", iconUrl: art("play"), grow: share }),
@@ -554,8 +489,8 @@ const yourStanding = (standing: StandingState | null, actions: SeasonActions, { 
   });
 };
 
-const figure = (value: string, label: string, tone: UiColor): UiBox =>
-  column([text(value, { ...TYPE.strong, size: 22 }, tone), text(label, TYPE.label, TONE.muted)], {
+const figure = (value: string, label: string): UiBox =>
+  column([text(value, { ...TYPE.strong, size: 22 }, TONE.ink), text(label, TYPE.label, TONE.muted)], {
     grow: 1,
     gap: 2,
     pad: [12, 12, 12, 12],

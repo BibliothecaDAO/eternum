@@ -57,7 +57,7 @@ export const ArmyDetail = ({
   const fullIn =
     army.secondsToFull !== undefined && army.secondsToFull > 0 ? (
       <span className="army-detail__full">
-        <BaneFigure figure="stamina">{`${words.fullIn} ${formatDuration(army.secondsToFull)}`}</BaneFigure>
+        <BaneFigure figure="Traveller">{`${words.fullIn} ${formatDuration(army.secondsToFull)}`}</BaneFigure>
       </span>
     ) : null;
   return (
@@ -87,7 +87,7 @@ export const ArmyDetail = ({
               <Icon name="stamina" size={14} alt={words.stamina} />
               <HudStamina stamina={army.stamina} />
               <span className="army-detail__figure tabular-nums">
-                <BaneFigure figure="stamina" altered={army.stamina.current < army.stamina.max}>
+                <BaneFigure figure="Traveller" altered={army.stamina.current < army.stamina.max}>
                   {words.staminaReading(army.stamina.current, army.stamina.max)}
                 </BaneFigure>
               </span>
@@ -102,7 +102,7 @@ export const ArmyDetail = ({
         </div>
       </div>
       {nextRefill}
-      <BaneLine figure="stamina" />
+      <BaneLine figure="Traveller" />
       {army.drain && <DeepDrain drain={army.drain} words />}
     </div>
   );

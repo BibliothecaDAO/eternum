@@ -1,7 +1,5 @@
 import type { AspectId, FragmentSpendCommand } from "@bibliothecadao/types";
 
-export type TriumphStage = 1 | 2 | 3 | 4;
-
 export type HeraldGameStatus = "Created" | "Registration" | "Live" | "Ended" | "Settled";
 
 export interface HeraldGameClock {
@@ -51,29 +49,21 @@ export interface HeraldPlayerQuest {
   labor: number;
 }
 
-export interface HeraldAspectBane {
-  kind: "world" | "team";
-  world_kind?: number;
-  source?: AspectId;
-  percent?: number;
-  lifted: boolean;
-}
+export type HeraldBoonKind = "Traveller" | "Hunter" | "Worker" | "Warrior";
 
-export interface HeraldAspectTriumphDay {
-  stage: TriumphStage;
-  day: number;
+export interface HeraldBoonDay {
+  boon: HeraldBoonKind | null;
+  banes: { kind: HeraldBoonKind; sender: AspectId }[];
 }
 
 export interface HeraldAspectRace {
   finish_height: number;
   season_days: number;
   heights: Record<AspectId, number>;
-  triumph_percents: Record<TriumphStage, number>;
   winner?: AspectId | null;
   altar_threshold?: number;
-  altars?: Record<AspectId, number>;
-  triumph_days?: Record<AspectId, HeraldAspectTriumphDay[]>;
-  active_banes?: Record<AspectId, HeraldAspectBane | null>;
+  altars?: Record<AspectId, Record<HeraldBoonKind, number>>;
+  boons?: Record<AspectId, HeraldBoonDay>;
 }
 
 /** The requesting player's standing in one game: everything the entry screens read before the player joins. */

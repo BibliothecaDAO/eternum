@@ -444,7 +444,7 @@ const WHEAT_LINE: StoreLine = {
   tone: "calm",
   fullIn: Math.round(((CITY_STORE - 4_410) / 1_500) * HOUR),
   noBuilding: false,
-  makers: ["9 Farms · +25/min"],
+  makers: [{ line: "9 Farms · +25/min" }],
 };
 
 const SEASON_NAMES = [

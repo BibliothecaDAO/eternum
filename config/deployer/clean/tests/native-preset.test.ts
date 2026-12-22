@@ -998,120 +998,73 @@ test("the daily quest codec replaces legacy labor and preserves whole reward uni
   }
 });
 
-const baneFixture = () => ({
-  quietDays: 3,
-  chanceStep: 10,
-  quorumPercent: 25,
-  beastPercent: 150,
-  staminaPercent: 50,
-  productionPercent: 50,
-  questCounts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 15000],
-});
+const boonFixture = () => ({ travellerPercent: 25, hunterPercent: 25, workerPercent: 25, warriorPercent: 15 });
 
-test("the bane codec preserves whole quest units and refuses invalid effects", () => {
+test("the Boon codec preserves each percent and refuses one that stops or doubles a rate", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
-  const previous = { banes: source.banes, dailyQuest: source.dailyQuest, labor: source.labor };
+  const previous = source.boons;
+  const build = () => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
   try {
-    source.banes = baneFixture();
-    expect(() => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id)).toThrow(
-      "Banes require daily quests",
-    );
-    source.dailyQuest = questFixture();
-    source.labor = null;
-    const built = buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
-    expect(built.economy.banes.unwrap()).toEqual({
-      chance_step: 10,
-      quorum_percent: 25,
-      beast_percent: 150,
-      stamina_percent: 50,
-      production_percent: 50,
-      quest_counts: [3n, 6n, 9n, 12n, 20n, 40n, 60n, 80n, 2500n, 6000n, 10000n, 15000n],
+    source.boons = boonFixture();
+    expect(build().economy.boons).toEqual({
+      traveller_percent: 25,
+      hunter_percent: 25,
+      worker_percent: 25,
+      warrior_percent: 15,
     });
     for (const invalid of [
-      { ...baneFixture(), chanceStep: 0 },
-      { ...baneFixture(), chanceStep: 101 },
-      { ...baneFixture(), quorumPercent: 0 },
-      { ...baneFixture(), quorumPercent: 101 },
-      { ...baneFixture(), beastPercent: 99 },
-      { ...baneFixture(), beastPercent: 0x1_0000 },
-      { ...baneFixture(), staminaPercent: 0 },
-      { ...baneFixture(), staminaPercent: 101 },
-      { ...baneFixture(), productionPercent: 0 },
-      { ...baneFixture(), productionPercent: 101 },
-      { ...baneFixture(), chanceStep: 0.5 },
-      { ...baneFixture(), questCounts: [3] },
-      { ...baneFixture(), questCounts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 0] },
-      { ...baneFixture(), questCounts: [3, 6, 9, 12, 20, 40, 60, 80, 2500, 6000, 10000, 0.5] },
+      { ...boonFixture(), travellerPercent: 0 },
+      { ...boonFixture(), hunterPercent: 100 },
+      { ...boonFixture(), workerPercent: -25 },
+      { ...boonFixture(), warriorPercent: 0.5 },
     ]) {
-      source.banes = invalid;
-      expect(() => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id)).toThrow(
-        "Invalid bane",
-      );
+      source.boons = invalid;
+      expect(build).toThrow("Invalid Boon percentages");
     }
   } finally {
-    Object.assign(source, previous);
+    source.boons = previous;
   }
 });
 
-const raceFixture = (): NonNullable<(typeof nativePresets)[number]["race"]> => ({
-  seasonDays: 50,
-  stageHeight: 20_000,
-  clearMistPercent: 200,
-  secondWindPercent: 200,
-  paleMoonPercent: 50,
-  spoilsPercent: 200,
-});
+const raceFixture = (): NonNullable<(typeof nativePresets)[number]["race"]> => ({ seasonDays: 50, height: 100_000 });
 
-test("the race codec preserves its season length, stages and Triumph rates", () => {
+test("the race codec preserves its season length and its goal", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
   const previous = { race: source.race, deep: source.deep };
   try {
     source.race = raceFixture();
     source.deep = deepFixture();
     const built = buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
-    expect(built.economy.race.unwrap()).toEqual({
-      season_days: 50n,
-      stage_height: 20_000,
-      clear_mist_percent: 200,
-      second_wind_percent: 200,
-      pale_moon_percent: 50,
-      spoils_percent: 200,
-    });
+    expect(built.economy.race_goal).toEqual({ season_days: 50n, height: 100_000 });
   } finally {
     Object.assign(source, previous);
   }
 });
 
-test("the race codec refuses missing Deep rules, malformed amounts and effects", () => {
+test("the race codec refuses missing Deep rules and malformed amounts", () => {
   const source = nativePresets[FRONTIER_FIXTURE_PRESET_ID]!;
   const previous = { race: source.race, deep: source.deep };
-  const malformed = [
-    { ...raceFixture(), seasonDays: 0 },
-    { ...raceFixture(), seasonDays: 49 },
-    { ...raceFixture(), stageHeight: deepFixture().buildingPay.center - 1 },
-    { ...raceFixture(), stageHeight: 0xffff_ffff },
-    { ...raceFixture(), clearMistPercent: 99 },
-    { ...raceFixture(), secondWindPercent: 201 },
-    { ...raceFixture(), paleMoonPercent: 0 },
-    { ...raceFixture(), spoilsPercent: 99 },
-  ] satisfies NonNullable<(typeof nativePresets)[number]["race"]>[];
+  const build = () => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id);
   try {
     source.race = raceFixture();
     source.deep = null;
-    expect(() => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id)).toThrow(
-      "Race requires the Deep",
-    );
+    expect(build).toThrow("Race requires the Deep");
     source.deep = deepFixture();
-    for (const race of malformed) {
+    for (const race of [
+      { ...raceFixture(), seasonDays: 0 },
+      { ...raceFixture(), seasonDays: 49 },
+      { ...raceFixture(), height: 0 },
+      { ...raceFixture(), height: 0x1_0000_0000 },
+    ]) {
       source.race = race;
-      expect(() => buildNativePreset(loadNativePresetConfiguration("madara.frontier", source.id), source.id)).toThrow();
+      expect(build).toThrow("Invalid race amounts");
     }
   } finally {
     Object.assign(source, previous);
   }
 });
 
-test("the release's discovery must fit one draw under Clear Mist", () => {
+test("the release's discovery must fit one draw", () => {
   const source = nativePresets[FRONTIER_S1_PRESET_ID]!;
   const previous = source.rings!;
   const modules = () => balanceModules(seasonOneReleaseDefinition());
@@ -1121,10 +1074,10 @@ test("the release's discovery must fit one draw under Clear Mist", () => {
       ...previous,
       layers: previous.layers.map((layer) => ({
         ...layer,
-        findPercents: layer.findPercents.map((finds) => ({ ...finds, band: 40 })),
+        findPercents: layer.findPercents.map((finds) => ({ ...finds, band: 95 })),
       })),
     };
-    expect(modules).toThrow("under Clear Mist exceeds one hundred percent");
+    expect(modules).toThrow("exceeds one hundred percent");
   } finally {
     source.rings = previous;
   }
@@ -1140,11 +1093,13 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
       source.id === FRONTIER_PLAYGROUND_PRESET_ID ||
       frontierRehearsalPresets.some(({ id }) => id === source.id);
     const seasonShaped = followsSeason || source.id === FRONTIER_FIXTURE_PRESET_ID;
-    for (const name of ["deep", "race"] as const) expect(built.economy[name].isSome()).toBe(seasonShaped);
-    for (const name of ["quests", "banes"] as const) expect(built.economy[name].isSome()).toBe(followsSeason);
+    expect(built.economy.deep.isSome()).toBe(seasonShaped);
+    expect("race_goal" in built.economy).toBe(seasonShaped);
+    expect(built.economy.quests.isSome()).toBe(followsSeason);
+    expect("boons" in built.economy).toBe(followsSeason);
     if (!active) continue;
     expect(source.dailyQuest).toEqual(questFixture());
-    expect(source.banes).toEqual(baneFixture());
+    expect(source.boons).toEqual(boonFixture());
     expect(source.deep).toEqual(deepFixture());
     expect(source.race).toEqual(raceFixture());
     expect(built.economy.labor.isNone()).toBe(true);
@@ -1217,6 +1172,7 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
     "land",
     "rating",
     "map",
+    "offers",
   ]);
   const { t2_max_bonus, t3_max_bonus } = blitzReleaseDefinition().troops.stamina_tiers;
   expect(modules.troops).toContain(`t2_max_bonus: ${t2_max_bonus}, t3_max_bonus: ${t3_max_bonus}`);

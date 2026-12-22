@@ -2404,7 +2404,7 @@
             "center": 3,
             "ring": 1
           },
-          "altar_threshold": 1000
+          "altar_threshold": 3000
         }
       },
       "deep_rings": [
@@ -2553,37 +2553,20 @@
         }
       },
       "banes": {
-        "Some": {
-          "chance_step": 10,
-          "quorum_percent": 25,
-          "beast_percent": 150,
-          "stamina_percent": 50,
-          "production_percent": 50,
-          "quest_counts": [
-            "3",
-            "6",
-            "9",
-            "12",
-            "20",
-            "40",
-            "60",
-            "80",
-            "2500",
-            "6000",
-            "10000",
-            "15000"
-          ]
-        }
+        "None": true
       },
       "race": {
-        "Some": {
-          "season_days": "50",
-          "stage_height": 20000,
-          "clear_mist_percent": 200,
-          "second_wind_percent": 200,
-          "pale_moon_percent": 50,
-          "spoils_percent": 200
-        }
+        "None": true
+      },
+      "boons": {
+        "traveller_percent": 25,
+        "hunter_percent": 25,
+        "worker_percent": 25,
+        "warrior_percent": 15
+      },
+      "race_goal": {
+        "season_days": "50",
+        "height": 100000
       },
       "blitz": {
         "None": true
@@ -2600,6 +2583,10 @@
           "quest_renown_percent": 1,
           "renown_quest_limit": 50,
           "garden_place_kinds": 3,
+          "tactician_foe_percent": 50,
+          "tactician_loss_percent": 15,
+          "raider_held_ticks": 60,
+          "warlord_troops_per_realm": "10000000000000",
           "achievement_steps": [
             "1",
             "2",

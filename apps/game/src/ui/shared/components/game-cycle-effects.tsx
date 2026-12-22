@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { BANE_MODELS, underTeamBane } from "@bibliothecadao/eternum";
+import { BOON_MODELS, underBane } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { useCoarseNowSeconds, useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
@@ -31,10 +31,10 @@ function useDayBaned(now: number): void {
   const realm = useFrontierRealm();
   const setDayBaned = useUIStore((state) => state.setDayBaned);
   const select = useCallback(
-    (store: NativeFactStore) => realm !== null && underTeamBane(store, realm.game_id, realm.entity_id, now),
+    (store: NativeFactStore) => realm !== null && underBane(store, realm.game_id, realm.entity_id, now),
     [realm, now],
   );
-  const baned = useNativeSelection(BANE_MODELS, select);
+  const baned = useNativeSelection(BOON_MODELS, select);
   useEffect(() => {
     setDayBaned(baned);
   }, [baned, setDayBaned]);

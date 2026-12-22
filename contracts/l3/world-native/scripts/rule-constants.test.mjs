@@ -14,6 +14,7 @@ import {
   readReleaseConstants,
   readStructureConstants,
 } from "./rule-constants.mjs";
+import { shopOffers } from "../../../../config/source/frontier/offers.ts";
 import { createHash } from "node:crypto";
 
 const root = new URL("../", import.meta.url);
@@ -29,7 +30,7 @@ test("the schema identity hashes every identifier and no tunable number", async 
   const identifiers = identifierConstants(balance);
   assert.deepEqual(wire.identifierConstants, identifiers);
   const identifierNames = new Set(Object.values(identifiers).flatMap(Object.keys));
-  assert.ok(["ENTRY_OPEN", "ENTRY_ROSTER", "ASH_FALL", "POWER"].every((name) => identifierNames.has(name)));
+  assert.ok(["ENTRY_OPEN", "ENTRY_ROSTER", "POWER"].every((name) => identifierNames.has(name)));
   const hashed = JSON.stringify(wire);
   const tunables = Object.values(balance)
     .flatMap(Object.keys)
@@ -61,14 +62,13 @@ test("Oath identifiers are exactly the sixteen Oaths and the reroll marker", asy
 });
 
 const QUANTITY =
-  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_[A-Z]+|FRAGMENTS|LIMIT|CAP|SHARE|COUNT|SIZE|SECONDS|PLAYERS|LEVEL|STEPS|BASE|SLOTS|STORES|LEVELS|RINGS|COST|AMOUNT|RATE|MAX|MIN|BELOW|ABOVE|UNDER|OVER|THRESHOLD|KINDS|QTY)$/;
+  /^ITEM_PRICE_|_(BPS|PERCENT|STAMINA|PER_[A-Z]+|FRAGMENTS|LIMIT|CAP|SHARE|COUNT|SIZE|SECONDS|PLAYERS|LEVEL|STEPS|BASE|SLOTS|STORES|LEVELS|RINGS|COST|AMOUNT|RATE|MAX|MIN|BELOW|ABOVE|UNDER|OVER|THRESHOLD|KINDS)$/;
 const HASHED_QUANTITIES = [
   "rule.FRONTIER_REPORT_GRACE_SECONDS",
   "rule.DEEP_KIND_COUNT",
   "rule.DEEP_GUARD_SLOTS",
   "quest.QUEST_COUNT",
   "ring.RING_COUNT",
-  "race.STAGE_COUNT",
   "arrival.SLOTS_PER_DAY",
 ];
 
@@ -164,11 +164,28 @@ test("a change to Vitriol, Antidote or the Spire reveal limit changes the balanc
   }
 });
 
+test("an offer's price, contents and repeat are part of the balance identity", () => {
+  const identity = balanceIdentity({}, undefined, shopOffers);
+  for (const change of [
+    { cents: 399 },
+    { fragments: 501 },
+    { items: [] },
+    { questBoostDays: 6 },
+    { archerSkin: true },
+    { repeat: "always" },
+  ]) {
+    const changed = { ...shopOffers, Welcome: { ...shopOffers.Welcome, ...change } };
+    assert.notEqual(balanceIdentity({}, undefined, changed), identity, JSON.stringify(change));
+  }
+  const shownLater = { ...shopOffers, Welcome: { ...shopOffers.Welcome, moment: "cityCastle" } };
+  assert.equal(balanceIdentity({}, undefined, shownLater), identity);
+});
+
 test("the balance module publishes the identity of the numbers it carries", async () => {
   assert.match(
     await readBalanceModule(),
     new RegExp(
-      `^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root), await readRingRules(root))}";$`,
+      `^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root), await readRingRules(root), shopOffers)}";$`,
       "m",
     ),
   );

@@ -69,25 +69,7 @@ export const nativeQuestConstants = {
   "UPGRADE": 3,
   "QUEST_COUNT": 4,
   "UPGRADE_DAYS_BEFORE": 3,
-  "STAND": 7,
-  "LIGHTS": 8,
-  "CULL": 9,
   "REALM_BONUS_PERCENT": 125
-} as const;
-export const nativeBaneConstants = {
-  "BLOOD_MOON": 1,
-  "MIST_TIDE": 2,
-  "ASH_FALL": 3,
-  "BLOOD_MOON_QUEST": 7,
-  "MIST_TIDE_QUEST": 8,
-  "ASH_FALL_QUEST": 9
-} as const;
-export const nativeRaceConstants = {
-  "STAGE_COUNT": 5,
-  "CLEAR_MIST_STAGE": 1,
-  "SECOND_WIND_STAGE": 2,
-  "PALE_MOON_STAGE": 3,
-  "SPOILS_STAGE": 4
 } as const;
 export const nativeAchievementConstants = {
   "CROWN": 1,
@@ -115,6 +97,10 @@ export const nativeAchievementConstants = {
   "QUEST_RENOWN_PERCENT": 1,
   "RENOWN_QUEST_LIMIT": 50,
   "GARDEN_PLACE_KINDS": 3,
+  "TACTICIAN_FOE_PERCENT": 50,
+  "TACTICIAN_LOSS_PERCENT": 15,
+  "RAIDER_HELD_TICKS_MIN": 60,
+  "WARLORD_TROOPS_PER_REALM": 10000000000000,
   "GLORY_BY_STEPS": [
     100,
     200,
@@ -324,23 +310,6 @@ export const nativeFragmentConstants = {
   "ITEM_PRICE_FILL_RELICS": 75,
   "ITEM_PRICE_SWORD": 100,
   "ITEM_PRICE_SHIELD": 100,
-  "PACK_PRICE_WELCOME": 499,
-  "PACK_PRICE_EXPEDITION": 299,
-  "PACK_PRICE_REFILLS_10": 799,
-  "PACK_PRICE_REROLLS_10": 199,
-  "PACK_PRICE_FILL_RELICS_10": 499,
-  "PACK_PRICE_SWORDS_SHIELDS_5": 799,
-  "WELCOME_PACK_FRAGMENTS": 500,
-  "WELCOME_PACK_REFILLS": 1,
-  "WELCOME_PACK_REROLLS": 1,
-  "WELCOME_PACK_BOOST_SECONDS": 432000,
-  "EXPEDITION_PACK_REFILLS": 3,
-  "EXPEDITION_PACK_REROLLS": 3,
-  "EXPEDITION_PACK_FILL_RELICS": 1,
-  "REFILL_PACK_QTY": 10,
-  "REROLL_PACK_QTY": 10,
-  "FILL_RELICS_PACK_QTY": 10,
-  "SWORDS_SHIELDS_PACK_QTY": 5,
   "STAMINA_REFILL_DECAY_PERCENT": 20,
   "SEASON_ITEM_MASK": 24
 } as const;
@@ -612,4 +581,217 @@ export const nativeLands = {
     ]
   }
 } as const;
-export const nativeBalanceIdentity = "f937bcebd89d15f2b1be0e8d1e9183e5ea13d83d2ef417dfa08d2f069d605054";
+export const nativeOffers = {
+  "Welcome": {
+    "moment": "always",
+    "repeat": "season",
+    "cents": 499,
+    "fragments": 500,
+    "items": [
+      {
+        "kind": "StaminaRefill",
+        "count": 1
+      },
+      {
+        "kind": "OathReroll",
+        "count": 1
+      }
+    ],
+    "questBoostDays": 5,
+    "archerSkin": false
+  },
+  "Expedition": {
+    "moment": "always",
+    "repeat": "always",
+    "cents": 299,
+    "fragments": 0,
+    "items": [
+      {
+        "kind": "StaminaRefill",
+        "count": 3
+      },
+      {
+        "kind": "OathReroll",
+        "count": 3
+      },
+      {
+        "kind": "FillRelics",
+        "count": 1
+      }
+    ],
+    "questBoostDays": 0,
+    "archerSkin": false
+  },
+  "Refills10": {
+    "moment": "always",
+    "repeat": "always",
+    "cents": 799,
+    "fragments": 0,
+    "items": [
+      {
+        "kind": "StaminaRefill",
+        "count": 10
+      }
+    ],
+    "questBoostDays": 0,
+    "archerSkin": false
+  },
+  "Rerolls10": {
+    "moment": "always",
+    "repeat": "always",
+    "cents": 199,
+    "fragments": 0,
+    "items": [
+      {
+        "kind": "OathReroll",
+        "count": 10
+      }
+    ],
+    "questBoostDays": 0,
+    "archerSkin": false
+  },
+  "FillRelics10": {
+    "moment": "always",
+    "repeat": "always",
+    "cents": 499,
+    "fragments": 0,
+    "items": [
+      {
+        "kind": "FillRelics",
+        "count": 10
+      }
+    ],
+    "questBoostDays": 0,
+    "archerSkin": false
+  },
+  "SwordsShields5": {
+    "moment": "always",
+    "repeat": "always",
+    "cents": 799,
+    "fragments": 0,
+    "items": [
+      {
+        "kind": "Sword",
+        "count": 5
+      },
+      {
+        "kind": "Shield",
+        "count": 5
+      }
+    ],
+    "questBoostDays": 0,
+    "archerSkin": false
+  },
+  "FirstPurchaseGift": {
+    "moment": "firstPayment",
+    "repeat": "account",
+    "cents": null,
+    "fragments": 200,
+    "items": [],
+    "questBoostDays": 0,
+    "archerSkin": true
+  },
+  "City": {
+    "moment": "cityCastle",
+    "repeat": "season",
+    "cents": 199,
+    "fragments": 100,
+    "items": [
+      {
+        "kind": "StaminaRefill",
+        "count": 2
+      },
+      {
+        "kind": "OathReroll",
+        "count": 4
+      }
+    ],
+    "questBoostDays": 0,
+    "archerSkin": false
+  },
+  "Kingdom": {
+    "moment": "kingdomCastle",
+    "repeat": "season",
+    "cents": 499,
+    "fragments": 250,
+    "items": [
+      {
+        "kind": "StaminaRefill",
+        "count": 5
+      },
+      {
+        "kind": "OathReroll",
+        "count": 4
+      },
+      {
+        "kind": "FillRelics",
+        "count": 2
+      }
+    ],
+    "questBoostDays": 0,
+    "archerSkin": false
+  },
+  "Empire": {
+    "moment": "empireCastle",
+    "repeat": "season",
+    "cents": 999,
+    "fragments": 500,
+    "items": [
+      {
+        "kind": "StaminaRefill",
+        "count": 10
+      },
+      {
+        "kind": "OathReroll",
+        "count": 8
+      },
+      {
+        "kind": "FillRelics",
+        "count": 4
+      }
+    ],
+    "questBoostDays": 0,
+    "archerSkin": false
+  },
+  "Boss": {
+    "moment": "firstVeilBoss",
+    "repeat": "season",
+    "cents": 299,
+    "fragments": 0,
+    "items": [
+      {
+        "kind": "StaminaRefill",
+        "count": 2
+      },
+      {
+        "kind": "OathReroll",
+        "count": 4
+      },
+      {
+        "kind": "FillRelics",
+        "count": 4
+      }
+    ],
+    "questBoostDays": 0,
+    "archerSkin": false
+  },
+  "Boon": {
+    "moment": "aspectBoon",
+    "repeat": "boon",
+    "cents": 299,
+    "fragments": 0,
+    "items": [
+      {
+        "kind": "StaminaRefill",
+        "count": 5
+      },
+      {
+        "kind": "OathReroll",
+        "count": 4
+      }
+    ],
+    "questBoostDays": 0,
+    "archerSkin": false
+  }
+} as const;
+export const nativeBalanceIdentity = "e00bdb43b279f4e4fda63a71e8879020ba19c7436e59bc00a779b770091fe061";

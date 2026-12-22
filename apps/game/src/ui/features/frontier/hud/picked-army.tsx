@@ -54,7 +54,7 @@ export const PickedArmy = ({
                 <HudStamina stamina={army.stamina} />
               </span>
               <b aria-label={words.staminaLabel(army.stamina.current, army.stamina.max)}>
-                <BaneFigure figure="stamina" altered={army.stamina.current < army.stamina.max}>
+                <BaneFigure figure="Traveller" altered={army.stamina.current < army.stamina.max}>
                   {words.staminaReading(army.stamina.current, army.stamina.max)}
                 </BaneFigure>
               </b>

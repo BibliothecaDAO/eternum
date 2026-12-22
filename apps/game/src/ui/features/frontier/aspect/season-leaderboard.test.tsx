@@ -18,13 +18,12 @@ import {
   aspectName,
   formatContentDay,
   formatShort,
-  sharedWords,
   type AspectId,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
 import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
-import { TRIUMPH_ICONS } from "./aspect-status-model";
+import { facesInForce } from "../day/boon-face";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonLeaderboardProps } from "./season-leaderboard";
 
 vi.mock("@/hooks/use-player-profile", () => ({
@@ -132,7 +131,6 @@ it("ranks the player's drawn row at the same global place as their own place whe
 });
 
 const FINISH = 10_000;
-const BANE_NAME = Object.values(sharedWords.baneNames)[0]!;
 const altarLabel = ({ charge, threshold }: { charge: number; threshold: number }) =>
   words.seasonBoard.altarLine(charge, threshold);
 const effectsOf = (holder: Element) =>
@@ -164,10 +162,7 @@ const RACE: SeasonAspect[] = [
     height: 5_200,
     own: true,
     altar: { charge: 300, threshold: 1_000 },
-    effects: [
-      { kind: "triumph", icon: TRIUMPH_ICONS[2], name: words.aspectPage.triumph[2] },
-      { kind: "bane", icon: "bane-stand", name: BANE_NAME },
-    ],
+    effects: facesInForce({ boon: "Traveller", banes: [{ kind: "Worker" }] }),
   },
   {
     aspectId: 3,
@@ -191,7 +186,6 @@ const renderBoard = (over: Partial<SeasonLeaderboardProps> = {}, on: "phone" | "
           <SeasonLeaderboard
             race={RACE}
             finishHeight={FINISH}
-            stages={5}
             result={null}
             rosters={nativeRosters(SMALL)}
             ownHome={OWN_HOME}
@@ -253,7 +247,7 @@ it("offers a retry when the names cannot be read", () => {
   unmount();
 });
 
-it("draws the race on a phone as four towers lit to their height, each with its place, altar ring and today's Triumphs and Bane, in the panel's one scroll", () => {
+it("draws the race on a phone as four towers lit to their height, each with its place, altar ring and today's Boon and Bane, in the panel's one scroll", () => {
   const { host, unmount } = renderBoard();
   const board = host.querySelector('[data-season-board="towers"]')!;
   const towers = [...board.querySelectorAll<HTMLElement>("[data-aspect-id]")];
@@ -265,7 +259,7 @@ it("draws the race on a phone as four towers lit to their height, each with its 
     expect(rise.style.getPropertyValue("--rise")).toBe(risen(aspect.height));
     expect(rise.textContent).toContain(formatShort(aspect.height));
     expect(ringsOf(tower)).toEqual(ringOf(aspect));
-    expect(effectsOf(tower)).toEqual(aspect.effects.map(({ kind, name }) => [kind, name]));
+    expect(effectsOf(tower)).toEqual(aspect.effects.map(({ effect, name }) => [effect, name]));
   });
   const body = board.parentElement!;
   expect(body.parentElement!.hasAttribute("data-kit-frame")).toBe(true);
@@ -275,7 +269,7 @@ it("draws the race on a phone as four towers lit to their height, each with its 
   unmount();
 });
 
-it("draws the race on a desktop as four lanes, each Aspect's altar ring, Triumphs and Bane on its own lane beside its height bar", () => {
+it("draws the race on a desktop as four lanes, each Aspect's altar ring, Boon and Bane on its own lane beside its height bar", () => {
   const { host, unmount } = renderBoard({}, "desktop");
   const lanes = [...host.querySelectorAll<HTMLElement>('[data-season-board="lanes"] [data-aspect-id]')];
   expect(lanes.map((lane) => Number(lane.dataset.aspectId))).toEqual(RACE.map((aspect) => aspect.aspectId));
@@ -284,7 +278,7 @@ it("draws the race on a desktop as four lanes, each Aspect's altar ring, Triumph
     const bar = lane.querySelector<HTMLElement>(`[aria-label="${words.aspectPage.height(aspect.height, FINISH)}"]`)!;
     expect(bar.style.getPropertyValue("--rise")).toBe(risen(aspect.height));
     expect(ringsOf(lane)).toEqual(ringOf(aspect));
-    expect(effectsOf(lane)).toEqual(aspect.effects.map(({ kind, name }) => [kind, name]));
+    expect(effectsOf(lane)).toEqual(aspect.effects.map(({ effect, name }) => [effect, name]));
   });
   unmount();
 });

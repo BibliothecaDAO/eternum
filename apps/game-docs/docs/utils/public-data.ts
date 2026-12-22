@@ -53,9 +53,8 @@ export const SNAPSHOT_MODELS = [
   "DeepArmy",
   "DeepSite",
   "GarrisonSlot",
-  "AltarBar",
-  "WorldBane",
-  "TeamBane",
+  "AltarMinutes",
+  "BoonDay",
   "Seal",
   "Structure",
 ] as const;

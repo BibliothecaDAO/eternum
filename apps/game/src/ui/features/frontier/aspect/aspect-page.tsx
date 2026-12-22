@@ -18,7 +18,6 @@ import {
   deepViewFor,
   RACE_MODELS,
   readRaceBoard,
-  nativeRaceConstants,
   type NativeFactStore,
   type NativeRows,
   type RaceBoard,
@@ -28,6 +27,7 @@ import { aspects, catalogAspectId } from "@bibliothecadao/types";
 import { readFrontierRealm, useFrontierRealm } from "../frontier-home";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
 import { ASPECT_EFFECT_MODELS, type AspectEffects, readAspectEffects } from "./aspect-effects";
+import { altarFill } from "./aspect-status-model";
 import { SeasonLeaderboard, type SeasonLeaderboardProps } from "./season-leaderboard";
 
 const raceBoardView: FactView<ReturnType<typeof readRaceBoard>> = {
@@ -156,17 +156,17 @@ export function seasonBoard(
   return {
     race: board.standings.map((row) => {
       const aspectId = catalogAspectId(row.aspect);
+      const altar = board.altars?.[aspectId];
       return {
         aspectId,
         rank: row.rank,
         height: row.height,
         own: row.aspect === board.own?.aspect,
-        altar: board.altars?.[aspectId] ?? null,
+        altar: altar ? altarFill(altar.minutes, altar.full) : null,
         effects: effects.get(aspectId) ?? [],
       };
     }),
-    finishHeight: board.rules.stage_height * nativeRaceConstants.STAGE_COUNT,
-    stages: nativeRaceConstants.STAGE_COUNT,
+    finishHeight: board.rules.height,
     result: board.result && { winner: board.result.winner === null ? null : aspectName(board.result.winner) },
     rosters: board.aspects.map(({ aspect, members }) => ({
       aspect: catalogAspectId(aspect),

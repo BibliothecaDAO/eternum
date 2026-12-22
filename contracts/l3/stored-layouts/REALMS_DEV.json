@@ -5,10 +5,13 @@
     "authentication": "struct Authentication { origin_class: ClassHash, account_class: ClassHash, guardian_public_key: felt252 }",
     "authority": "ContractAddress",
     "banes.altar_bars": "Map<(u32, u8), u32>",
+    "banes.altar_minutes": "Map<(u32, u8), u128>",
     "banes.bonus_grants": "Map<(u32, u64, u64), Option<(u128, u128)>>",
+    "banes.boon_days": "Map<(u32, u8, u64), u64>",
     "banes.first_team_day": "Map<u32, Option<u64>>",
     "banes.latest_bane_day": "Map<(u32, u8), Option<u64>>",
     "banes.next_chance": "Map<u32, u16>",
+    "banes.next_open_day": "Map<u32, u64>",
     "banes.next_roll_at": "Map<u32, u64>",
     "banes.progress": "Map<(u32, u8, u64), (u32, u64)>",
     "banes.team_banes": "Map<(u32, u8, u64), Option<(u8, u64, u8)>>",
@@ -34,8 +37,10 @@
     "deep.sites": "Map<(u32, u64), Option<struct DeepSite { kind: u8, ring: u8, day: u64, aspect: u8 }>>",
     "deep.slots": "Map<(u32, u64, u8), u64>",
     "entry.account_items": "Map<(u32, ContractAddress, u8), u16>",
+    "entry.account_packs": "Map<(ContractAddress, u8), bool>",
     "entry.account_rating": "Map<ContractAddress, (u32, u32)>",
     "entry.account_skins": "Map<(ContractAddress, u16), bool>",
+    "entry.boon_packs": "Map<(u32, ContractAddress, u8, u64), felt252>",
     "entry.current_season": "u32",
     "entry.deposit_receipts": "Map<(u32, u64), Option<(felt252, ContractAddress, u128, bool)>>",
     "entry.deposit_sources": "Map<u32, Option<(felt252, ContractAddress, felt252, u64)>>",
@@ -140,7 +145,7 @@
     "packed by occupancy_bits": "occupancy.entity_id.into() * OCCUPIER_SCALE + occupancy.category.into() * 2 + if occupancy.is_structure { 1 } else { 0 } OCCUPIER_SCALE=0x200",
     "packed by occupancy_from_bits": "if data == 0 { return None; } Some( TileOccupancy { entity_id: (data / OCCUPIER_SCALE).try_into().unwrap(), category: (data / 2 % BYTE_RANGE).try_into().unwrap(), is_structure: data % 2 == 1, }, ) BYTE_RANGE=0x100 OCCUPIER_SCALE=0x200",
     "packed by pack": "let mut packed = 0_u128; for index in 0_u32..16 { packed = packed * 256 + Into::<u8, u128>::into(*orders.at(15 - index)); } packed",
-    "packed by pack_id_index": "match pack { ShopPackId::Welcome => 0, ShopPackId::Expedition => 1, ShopPackId::Refills10 => 2, ShopPackId::Rerolls10 => 3, ShopPackId::FillRelics10 => 4, ShopPackId::SwordsShields5 => 5, }",
+    "packed by pack_id_index": "match pack { ShopPackId::Welcome => 0, ShopPackId::Expedition => 1, ShopPackId::Refills10 => 2, ShopPackId::Rerolls10 => 3, ShopPackId::FillRelics10 => 4, ShopPackId::SwordsShields5 => 5, ShopPackId::FirstPurchaseGift => 6, ShopPackId::City => 7, ShopPackId::Kingdom => 8, ShopPackId::Empire => 9, ShopPackId::Boss => 10, ShopPackId::Boon => 11, }",
     "packed by pack_of": "let mut fields = array![pack_id.into()].span(); Serde::deserialize(ref fields).expect('unknown pack')",
     "packed by pack_realm_resources": "let mut packed = 0; for resource in resources { packed = packed * 256 + (*resource).into(); } packed",
     "packed by position_bits": "coord.x.into() * 2 + coord.y.into() * 0x200000000 + if coord.alt { 2 } else { 1 }",
@@ -190,6 +195,7 @@
     "season.race_members": "Map<(u32, u64), (u128, u128)>",
     "season.race_winners": "Map<u32, Option<u8>>",
     "season.renown": "Map<(u32, u64), (u128, u16)>",
+    "season.rivalries": "Map<(u32, u64, u64), u128>",
     "season.site_held_at": "Map<(u32, u64), u64>",
     "season.triumph_days": "Map<(u32, u8, u8), Option<u64>>",
     "settlement_pool.available_count": "Map<(u32, bool), u16>",
@@ -213,6 +219,7 @@
     "troops.aspect_activity": "Map<(u32, u8, u64), u32>",
     "troops.combat": "Map<(u32, u64), Option<struct ArmyCombat { last_target: u64 }>>",
     "troops.explorers": "Map<(u32, u64), struct ExplorerRecord { owner: u64, troops: struct Troops { category: enum TroopType { Knight: , Paladin: , Archer:  } stored by u8 fn into(self: TroopType) -> u8 { match self { TroopType::Knight => 0, TroopType::Paladin => 1, TroopType::Archer => 2, } }, tier: enum TroopTier { T1: , T2: , T3:  }, count: u128, stamina: enum StaminaSource { Inline: struct Stamina { amount: u64, settled_at: u32, remainder: u32 } stored by StaminaSource fn into(self: Stamina) -> StaminaSource { StaminaSource::Inline(self) } u128 fn pack(value: Stamina) -> u128 { value.amount.into() + value.settled_at.into() * STAMINA_TIME_SCALE + value.remainder.into() * STAMINA_REMAINDER_SCALE } fn unpack(value: u128) -> Stamina { Stamina { amount: (value % STAMINA_TIME_SCALE).try_into().unwrap(), settled_at: (value / STAMINA_TIME_SCALE % 0x100000000).try_into().unwrap(), remainder: (value / STAMINA_REMAINDER_SCALE).try_into().unwrap(), } } STAMINA_REMAINDER_SCALE=0x1000000000000000000000000 STAMINA_TIME_SCALE=0x10000000000000000, Slot: u8 }, boosts: struct TroopBoosts { incr_damage_dealt_percent_num: u16, incr_damage_dealt_end_at: u32, decr_damage_gotten_percent_num: u16, decr_damage_gotten_end_at: u32, incr_stamina_regen_percent_num: u16, incr_stamina_regen_seconds_left: u16, incr_explore_reward_percent_num: u16, incr_explore_reward_end_at: u32 } stored by felt252 fn pack(value: TroopBoosts) -> felt252 { let low = value.incr_damage_dealt_percent_num.into() + value.incr_damage_dealt_end_at.into() * DAMAGE_END_SCALE + value.decr_damage_gotten_percent_num.into() * DEFENSE_PERCENT_SCALE + value.decr_damage_gotten_end_at.into() * DEFENSE_END_SCALE + value.incr_stamina_regen_percent_num.into() * STAMINA_PERCENT_SCALE + value.incr_stamina_regen_seconds_left.into() * STAMINA_SECONDS_SCALE; let high = value.incr_explore_reward_percent_num.into() + value.incr_explore_reward_end_at.into() * DAMAGE_END_SCALE; u256 { low, high }.try_into().unwrap() } fn unpack(value: felt252) -> TroopBoosts { let value: u256 = value.into(); TroopBoosts { incr_damage_dealt_percent_num: (value.low % 0x10000).try_into().unwrap(), incr_damage_dealt_end_at: (value.low / DAMAGE_END_SCALE % 0x100000000).try_into().unwrap(), decr_damage_gotten_percent_num: (value.low / DEFENSE_PERCENT_SCALE % 0x10000).try_into().unwrap(), decr_damage_gotten_end_at: (value.low / DEFENSE_END_SCALE % 0x100000000).try_into().unwrap(), incr_stamina_regen_percent_num: (value.low / STAMINA_PERCENT_SCALE % 0x10000).try_into().unwrap(), incr_stamina_regen_seconds_left: (value.low / STAMINA_SECONDS_SCALE).try_into().unwrap(), incr_explore_reward_percent_num: (value.high % 0x10000).try_into().unwrap(), incr_explore_reward_end_at: (value.high / DAMAGE_END_SCALE).try_into().unwrap(), } } DAMAGE_END_SCALE=0x10000 DEFENSE_END_SCALE=0x10000000000000000 DEFENSE_PERCENT_SCALE=0x1000000000000 STAMINA_PERCENT_SCALE=0x1000000000000000000000000 STAMINA_SECONDS_SCALE=0x10000000000000000000000000000, battle_cooldown_end: u32 } stored by PackedTroops fn pack(value: Troops) -> PackedTroops { let category: u8 = value.category.into(); let tier: u64 = match value.tier { TroopTier::T1 => 0, TroopTier::T2 => 1, TroopTier::T3 => 2, }; PackedTroops { count_and_combat: u256 { low: value.count, high: (Into::<u8, u64>::into(category) + tier * TIER_SCALE + Into::<u32, u64>::into(value.battle_cooldown_end) * COOLDOWN_SCALE) .into(), } .try_into() .unwrap(), stamina: match value.stamina { StaminaSource::Inline(bar) => StaminaPacking::pack(bar).into(), StaminaSource::Slot(slot) => u256 { low: slot.into(), high: 1 }.try_into().unwrap(), }, boosts: TroopBoostsPacking::pack(value.boosts), } } fn unpack(value: PackedTroops) -> Troops { let count_and_combat: u256 = value.count_and_combat.into(); let combat: u64 = count_and_combat.high.try_into().expect('invalid stored combat'); let category = match combat % TIER_SCALE { 0 => TroopType::Knight, 1 => TroopType::Paladin, 2 => TroopType::Archer, _ => panic!(\"invalid stored troop type\"), }; let tier = match combat / TIER_SCALE % TIER_SCALE { 0 => TroopTier::T1, 1 => TroopTier::T2, 2 => TroopTier::T3, _ => panic!(\"invalid stored troop tier\"), }; Troops { category, tier, count: count_and_combat.low, stamina: { let packed: u256 = value.stamina.into(); match packed.high { 0 => StaminaSource::Inline(StaminaPacking::unpack(packed.low)), 1 => StaminaSource::Slot(packed.low.try_into().expect('invalid stamina slot')), _ => panic!(\"invalid stamina source\"), } }, boosts: TroopBoostsPacking::unpack(value.boosts), battle_cooldown_end: (combat / COOLDOWN_SCALE).try_into().unwrap(), } } COOLDOWN_SCALE=16 TIER_SCALE=4 }>",
+    "troops.foe_marks": "Map<(u32, u64), felt252>",
     "troops.home_active_days": "Map<(u32, u64), u64>",
     "troops.home_armies": "Map<(u32, u64, u16), u64>",
     "troops.home_counts": "Map<(u32, u64), u16>",
@@ -236,10 +243,11 @@
     "games": "ContractAddress",
     "realms_id": "felt252"
   },
-  "Last registered release": 51,
+  "Last registered release": 53,
   "Schemas run": [
     "2a557e42076bc64bb133259590fbd68c4070cbfe1e9f4a3ecba0f6dd5e468c45",
     "a94fd7ea71952c59358776666ddb4aa90e6e5891036b485551287048d6b84e89",
-    "6bdf91110700c51954b5c788fd105b73262c8c5495cdd5f91e5438b80702104a"
+    "6bdf91110700c51954b5c788fd105b73262c8c5495cdd5f91e5438b80702104a",
+    "e2570a7dfe3fac253dd026db514eb897f9a488c12dfa275455dc2050a41dec45"
   ]
 }

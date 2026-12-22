@@ -1,6 +1,6 @@
 import { words } from "@/ui/design-system/kit/words";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
-import { buildingOutputLevel, doctrineBps, getBuildingQuantity, readProductionPercent } from "@bibliothecadao/eternum";
+import { buildingOutputLevel, doctrineBps, getBuildingQuantity, readBoonPercentAt } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BUILDINGS_CENTER,
@@ -15,6 +15,7 @@ import {
 
 import { buildingForms } from "../build/building-names";
 import { FRONTIER_STORES, madeStore, type MadeResource, storeBuilding, storeMadeBy } from "../stores";
+import type { StoreMaker } from "./store-card";
 
 /**
  * The buildings of a type standing on a realm, from its facts (the packed counts Blitz's tables read too). The castle's
@@ -85,11 +86,11 @@ export const buildingRate = (
 ): number | undefined => {
   const category = storeBuilding(madeStore(resource));
   const level = buildingOutputLevel(store, realm.game_id, realm.entity_id, category);
-  const percent = readProductionPercent(store, realm.game_id, realm.entity_id, now);
+  const percent = readBoonPercentAt(store, realm.game_id, realm.entity_id, now, "Worker");
   const doctrine = doctrineBps(store, realm.game_id, realm.entity_id, category);
   if (level === undefined || percent === undefined || doctrine === undefined) return undefined;
   const { total } = buildingOutput(store, realm, category, { level, touching });
-  return (((total * (10_000 + doctrine)) / 10_000) * percent) / 100;
+  return (total * (doctrine + percent * 100)) / 10_000;
 };
 
 /**
@@ -103,25 +104,22 @@ export const storeMakerLines = (
   realm: NativeRows["Structure"],
   resource: MadeResource,
   now: number,
-): string[] => {
+): StoreMaker[] => {
   const kind = madeStore(resource);
   const category = storeBuilding(kind);
   const count = standingBuildings(store, safeInteger(realm.entity_id), category);
   const together = standingRate(store, realm, resource, now);
   const standing = formatCount(count, buildingForms(category));
-  const lines =
-    count > 0 ? [together === undefined ? standing : words.storeMakers.buildings(standing, formatRate(together))] : [];
-  if (resource === ResourcesIds.Labor) lines.push(words.storeMakers.castle(formatRate(castleLabor(store, realm, now))));
+  const lines: StoreMaker[] =
+    count > 0
+      ? [{ line: together === undefined ? standing : words.storeMakers.buildings(standing, formatRate(together)) }]
+      : [];
+  if (resource === ResourcesIds.Labor)
+    lines.push({ line: words.storeMakers.castle(formatRate(castleLabor(store, realm))), castle: true });
   return lines;
 };
 
-export const castleLabor = (
-  store: NativeFactStore,
-  realm: NativeRows["Structure"],
-  now: number,
-): number | undefined => {
-  const percent = readProductionPercent(store, realm.game_id, realm.entity_id, now);
+export const castleLabor = (store: NativeFactStore, realm: NativeRows["Structure"]): number => {
   const rate = store.require("ResourceRule", { game_id: realm.game_id, resource_type: ResourcesIds.Labor }).realm_rate;
-  const grown = Number(rate) * castleLaborScale(realm.base.level);
-  return percent === undefined ? undefined : (grown / RESOURCE_PRECISION) * (percent / 100);
+  return (Number(rate) * castleLaborScale(realm.base.level)) / RESOURCE_PRECISION;
 };

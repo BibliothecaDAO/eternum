@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { SHOP_PACK_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { SHOP_PACKS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 
 import { handleAccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
@@ -10,7 +10,7 @@ import { awardCodeMinterOf } from "./seal-codes";
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { migrationStatements } from "./workerd-harness";
 
-const QUOTED_CENTS = SHOP_PACK_PRICE_CENTS.Expedition + 50;
+const QUOTED_CENTS = SHOP_PACKS.Expedition.cents + 50;
 
 const PLAYER = "0xa1";
 const GAME = { chainId: "0x1", gameId: 7 };
@@ -164,7 +164,7 @@ it("records each labelled operator credit to the player's game account and lists
       id: "before-cents",
       rail: "starknet",
       target: { kind: "pack", packId: "Expedition", gift: false },
-      cents: SHOP_PACK_PRICE_CENTS.Expedition,
+      cents: SHOP_PACKS.Expedition.cents,
       paidAt: 1700000000,
       refunded: false,
     },

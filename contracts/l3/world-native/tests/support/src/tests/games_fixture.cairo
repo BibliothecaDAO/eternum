@@ -149,6 +149,7 @@ pub mod GamesFixture {
         fn initialize_structure_guards(
             ref self: TContractState,
             key: crate::resources::ResourceKey,
+            home: u64,
             seed: u256,
             timestamp: u64,
             rules: crate::rules::SliceRules,
@@ -159,6 +160,7 @@ pub mod GamesFixture {
                     class_hash: fixture_class(key.game_id, crate::slots::MAP),
                 },
                 key,
+                home,
                 seed,
                 timestamp,
                 rules,
@@ -1370,6 +1372,16 @@ pub mod GamesFixture {
                 },
                 game_id,
                 credit,
+            )
+        }
+        fn credit_boon_pack(ref self: TContractState, game_id: u32, credit: crate::fragments::PackCredit, day: u64) {
+            crate::entry::IHomeGrantsDispatcherTrait::credit_boon_pack(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
+                },
+                game_id,
+                credit,
+                day,
             )
         }
         fn credit_seal(ref self: TContractState, game_id: u32, credit: crate::fragments::SealCredit) {
