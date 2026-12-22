@@ -5,6 +5,7 @@ import {
   currentSeasonIn,
   packClaimsIn,
   realmStandingIn,
+  sellsSeasonItems,
   type PackClaim,
   type ShopStanding,
 } from "@bibliothecadao/eternum/game-client";
@@ -179,7 +180,10 @@ const rowStandingOf = async (
     { actor: account, owned: ["Structure"] },
     await readReleaseCatalogue(shardUrl),
   );
-  return { ...realmStandingIn(facts, gameId, BigInt(account), now), blitzSeason: currentSeasonIn(facts) };
+  return {
+    ...realmStandingIn(facts, gameId, BigInt(account), now),
+    sellsSeasonItems: sellsSeasonItems(currentSeasonIn(facts), gameId),
+  };
 };
 
 export const shopAccessOf = (

@@ -49,11 +49,6 @@ it("fills as much of its width as there is, never past its end", () => {
   expect(widthsDrawnIn({ value: 5, max: 0 }, APP_LOOK.tone.good)).toEqual([]);
 });
 
-it("adds what is gained in gold, up to the bar's end", () => {
-  expect(widthsDrawnIn({ value: 30, max: 120, gain: 60 }, APP_LOOK.bar.fill.gold![0])).toEqual([60]);
-  expect(widthsDrawnIn({ value: 90, max: 120, gain: 60 }, APP_LOOK.bar.fill.gold![0])).toEqual([30]);
-});
-
 it("tells its amount to a player who cannot see it, and only its bounds while it is not known", () => {
   view.show(() => column([bar({ label: "Stamina", value: 96, max: 120, segment: 30, width: WIDTH })]));
   const meter = () => surface.querySelector('[role="meter"]')!;

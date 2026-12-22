@@ -2,8 +2,6 @@ import { GAME_MODES, type GameModeName } from "@bibliothecadao/types";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { InterfaceStage } from "@/shell/three-page/interface-stage";
-import { type StageMounting, useInterfaceStage } from "@/shell/three-page/use-interface-stage";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { APP_LOOK, type UiLook } from "@/three/ui/ui-look";
@@ -11,6 +9,8 @@ import { iconUrl, LINK_PREVIEW } from "@/ui/design-system/icon-meaning";
 
 import { type GalleryStand, galleryScreen } from "./gallery";
 import { mountGalleryStage } from "./gallery-stage";
+import { InterfaceStage } from "./interface-stage";
+import { type StageMounting, useInterfaceStage } from "./use-interface-stage";
 
 import "./view.css";
 
@@ -36,7 +36,7 @@ const KitGallery = ({ look, phone }: { look: UiLook; phone: boolean }) => {
   ];
   const ground = look.tone.raised;
   const mount = useCallback((mounting: StageMounting) => mountGalleryStage({ ...mounting, ground }), [ground]);
-  const { stage: _stage, ...shown } = useInterfaceStage(
+  const shown = useInterfaceStage(
     (width, height) =>
       galleryScreen({ kit, look, phone, hold, iconUrl: iconUrl("crown"), pictureUrl: LINK_PREVIEW }, { width, height }),
     mount,

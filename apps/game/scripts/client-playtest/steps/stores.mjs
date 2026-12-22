@@ -55,7 +55,7 @@ async function closeEverything(browser) {
 }
 
 async function openTheStore(browser, kind, says = "") {
-  const cell = `${REALM_CARD} [data-store="${kind}"] button`;
+  const cell = `${REALM_CARD} button[data-store="${kind}"]`;
   if (!browser.read(`Boolean(document.querySelector(${JSON.stringify(REALM_CARD)}))`))
     browser.run(["click", PHONE_STOCKS]);
   await readUntil(

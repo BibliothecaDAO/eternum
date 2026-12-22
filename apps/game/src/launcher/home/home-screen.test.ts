@@ -87,6 +87,8 @@ it.each(SIZES.flatMap((screen) => Object.entries(NEWS).map(([name, news]) => ({ 
   ({ screen, news }) => {
     const player = { ...FACTS.player!, rank: 1_240 };
     stand({ player, purse: { lords: "99.9K", fragments: "99.9K" }, news: homeNewsOf(news) }, screen);
+    expect(surface.textContent).toContain("99.9K");
+    expect(surface.textContent).toContain(player.name);
     expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
   },
 );

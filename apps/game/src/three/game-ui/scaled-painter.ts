@@ -20,7 +20,6 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
   const paintBy = (paint: UiPaint): UiPaint => ({
     ...paint,
     radius: paint.radius && by(paint.radius),
-    shadow: paint.shadow && by(paint.shadow),
     borderWidth: paint.borderWidth && borderBy(paint.borderWidth),
     borderDash: paint.borderDash && [by(paint.borderDash[0]), by(paint.borderDash[1])],
     glow: paint.glow && { ...paint.glow, radius: by(paint.glow.radius) },

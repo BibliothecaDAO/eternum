@@ -1,9 +1,10 @@
+import { STAMINA_SEGMENT } from "@/tokens";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { PlateOptions } from "@/three/ui/parts/plate";
 import type { UiTint } from "@/three/ui/ui-look";
-import { image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
+import { image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { layerName, tierNumeral, type TroopType } from "@bibliothecadao/types";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -12,9 +13,9 @@ import { type Rank, words } from "@/ui/design-system/kit/words";
 import { reachMark } from "../depth-art";
 import { combatMarkOf } from "../sites/combat-mark";
 
-const STAMINA_SEGMENT = 30;
 const BAR_HEIGHT = 4;
 const MARK_SIZE = 20;
+const OATH_SOCKET = 32;
 
 export const staminaBar = (
   stamina: StaminaBar | undefined,
@@ -91,33 +92,40 @@ export const armyPortrait = (
 
 export const oathSocket = (
   socket: { icon: IconMeaning; name: string; effect: string } | "open" | "locked",
-  size: number,
   look: HudLook,
   press?: () => void,
 ): UiBox => {
-  const { type, tone } = look;
-  const socketPlate = (inside: UiNode, element: UiElement, edge: UiTint): UiBox =>
-    kitOf(look).plate(row([inside], { width: size, height: size, align: "center", justify: "center", element }), {
-      face: "round",
-      edge,
-    });
+  const { mark } = kitOf(look);
   if (socket === "locked")
-    return socketPlate(
-      image(iconUrl("lock"), 15, { opacity: 0.6 }),
-      { tag: "span", label: words.researchTree.oathLocked },
-      "lineStrong",
+    return told(
+      mark({ iconUrl: iconUrl("lock"), label: words.researchTree.oathLocked, size: OATH_SOCKET, state: "locked" }),
+      "data-locked",
     );
   if (socket === "open")
-    return socketPlate(
-      text("+", type.title, tone.gold),
-      press
-        ? { tag: "button", label: words.researchTree.oathEarn, press }
-        : { tag: "span", label: words.armyInspect.openOathSlot },
-      "gold",
+    return told(
+      mark({
+        sign: "+",
+        label: press ? words.researchTree.oathEarn : words.armyInspect.openOathSlot,
+        size: OATH_SOCKET,
+        state: "open",
+        tint: "gold",
+        press,
+      }),
+      "data-open",
     );
-  return socketPlate(
-    image(iconUrl(socket.icon), size - 6),
-    { tag: "span", label: socket.name, tip: text(`${socket.name}: ${socket.effect}`, type.label, tone.ink) },
-    "gold",
+  return told(
+    mark({
+      iconUrl: iconUrl(socket.icon),
+      label: socket.name,
+      tip: `${socket.name}: ${socket.effect}`,
+      size: OATH_SOCKET,
+      tint: "gold",
+    }),
+    "data-filled",
   );
 };
+
+const told = (box: UiBox, attribute: string): UiBox => ({
+  ...box,
+  element: box.element && { ...box.element, attributes: { ...box.element.attributes, [attribute]: "" } },
+});

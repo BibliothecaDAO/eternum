@@ -1317,18 +1317,19 @@ describe("the Season 1 rehearsal", () => {
       run: ([command, url]) => command === "open" && opened.push(url),
       read: (expression) => {
         if (expression.includes("location.href")) return game;
-        if (expression.includes("[data-referrals-invite] p")) return lineReads++ ? ["reward", startsIn] : ["reward"];
         if (expression.includes("JSON.stringify(window.__copiedInvite")) return link;
-        if (expression.includes("[data-referrals-invite]")) return { offset: [3, 4] };
+        if (expression.includes("textContent ?? null")) return lineReads++ ? `reward${startsIn}` : "reward";
+        if (expression.includes(`^${wordAt("referrals.invite")}$`)) return { offset: [1, 2] };
+        if (expression.includes(`^${wordAt("invite.copy")}$`)) return { offset: [3, 4] };
         return null;
       },
       tap: vi.fn(),
       observe: () => ({ playable: true }),
     };
     const played = await step("copy-the-invite-link").play({ browser, extraScreenshot: () => null });
-    expect(played).toEqual({ lines: ["reward", startsIn], aspect: "Prowess", link });
+    expect(played).toEqual({ lines: `reward${startsIn}`, aspect: "Prowess", link });
     expect(opened).toEqual(["https://play.dev-realms.party/referrals", game]);
-    expect(browser.tap).toHaveBeenCalledWith([3, 4]);
+    expect(browser.tap.mock.calls).toEqual([[[1, 2]], [[3, 4]]]);
   });
 
   it("names in the agents' guide the win the rehearsal forecasts", () => {

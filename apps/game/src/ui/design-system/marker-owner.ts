@@ -1,4 +1,4 @@
-import type { Side } from "@/tokens";
+import type { MARKER_SHAPES, Side } from "@/tokens";
 
 import type { IconMeaning } from "./icon-meaning";
 
@@ -9,7 +9,7 @@ export const markerSide = (owner: MarkerOwner): Side | { seat: number | null } =
   return isSeat(owner) ? { seat: Number(owner.slice(5)) } : owner;
 };
 
-export const markerShape = (owner: MarkerOwner): "circle" | "square" | "triangle" | "diamond" => {
+export const markerShape = (owner: MarkerOwner): keyof typeof MARKER_SHAPES => {
   if (isSeat(owner)) return "circle";
   return ({ own: "circle", ally: "square", enemy: "triangle", neutral: "diamond", nobody: "diamond" } as const)[owner];
 };

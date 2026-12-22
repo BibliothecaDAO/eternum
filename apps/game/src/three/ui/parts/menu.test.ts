@@ -25,41 +25,6 @@ afterEach(() => {
 
 const show = (node: UiNode) => view.show(() => node);
 const shown = () => [...surface.querySelectorAll<HTMLButtonElement>("button")];
-const key = (name: string) =>
-  document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
-
-it("walks its choices by the arrows past one that is out", () => {
-  const press = vi.fn();
-  const choices = [
-    { label: "Reply", press },
-    { label: "Report", press, disabled: true },
-    { label: "Mute", press },
-  ];
-  show(menu({ id: "message", label: "Message", choices }));
-  const [reply, report, mute] = shown();
-  reply!.focus();
-  key("ArrowDown");
-  expect(document.activeElement).toBe(mute);
-  key("ArrowDown");
-  expect(document.activeElement).toBe(reply);
-  key("End");
-  expect(document.activeElement).toBe(mute);
-  report!.click();
-  expect(press).not.toHaveBeenCalled();
-  mute!.click();
-  expect(press).toHaveBeenCalledTimes(1);
-});
-
-it("tells which of its choices stands", () => {
-  const press = () => {};
-  const choices = [
-    { label: "Low", press, chosen: false },
-    { label: "High", press, chosen: true },
-  ];
-  show(menu({ id: "quality", label: "Quality", choices }));
-  expect(shown().map((one) => one.getAttribute("aria-checked"))).toEqual(["false", "true"]);
-});
-
 it("lights a suggestion while the keyboard stays in the field, a press included", () => {
   const press = vi.fn();
   const field = document.createElement("input");

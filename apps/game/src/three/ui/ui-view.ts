@@ -6,7 +6,6 @@ import {
   inkedOn,
   type UiBox,
   type UiColor,
-  type UiElement,
   type UiImage,
   type UiInk,
   type UiInput,
@@ -72,13 +71,6 @@ interface Haul {
   moved: boolean;
 }
 
-interface Swipe {
-  pointer: number;
-  startX: number;
-  startY: number;
-  swipe: NonNullable<UiElement["swipe"]>;
-}
-
 interface Drag {
   pointer: number;
   scrollers: string[];
@@ -93,7 +85,6 @@ interface Drag {
 
 const TOP_ROWS: RowsInView = { first: 0, held: null };
 const DRAG_START_PX = 8;
-const SWIPE_PX = 40;
 const GLIDE_SECONDS = 0.3;
 const FOLLOW_RATE = 18;
 const LINE_PX = 40;
@@ -134,7 +125,6 @@ export class UiView {
   private tipped: string | null = null;
   private drag: Drag | null = null;
   private haul: Haul | null = null;
-  private swiping: Swipe | null = null;
   private swallowClick = false;
   private pressBegan: EventTarget | null = null;
   private caretShown = false;
@@ -183,17 +173,6 @@ export class UiView {
     const { top, bottom } = this.surface.getBoundingClientRect();
     const covered = (inset: string, away: number) => Math.max(0, (parseFloat(inset) || 0) - Math.max(0, away));
     return { head: covered(paddingTop, top), foot: covered(paddingBottom, window.innerHeight - bottom) };
-  }
-
-  bring(id: string): void {
-    const twin = [...this.surface.querySelectorAll("[id]")].find((each) => each.id === id);
-    const placed = twin && this.mirror.placedAt(twin);
-    const found = placed && this.find(placed.id);
-    const scroller = found && this.scrollers.get(found.scrollers[0] ?? "");
-    if (!scroller) return;
-    const view = this.find(scroller.placed.id)!;
-    const above = found.placed.y + found.shift - (view.placed.y + view.shift);
-    scroller.target = clamp(scroller.offset + above, 0, scrollRoom(scroller.placed));
   }
 
   invalidate(): void {
@@ -645,8 +624,6 @@ export class UiView {
     this.pressBegan = event.target;
     const hauled = event.button === 0 && this.mirror.placedAt(event.target, hearsDrag)?.node.element?.drag;
     if (hauled) return this.startHaul(event, hauled());
-    const swipe = this.mirror.placedAt(event.target, hearsSwipe)?.node.element?.swipe;
-    this.swiping = swipe ? { pointer: event.pointerId, startX: event.clientX, startY: event.clientY, swipe } : null;
     if (event.pointerType === "mouse") return;
     const scrollers = this.scrollersAt(event);
     for (const id of scrollers) {
@@ -704,27 +681,12 @@ export class UiView {
     this.scrollBy(drag.scrollers, distance, false);
   }
 
-  private endsSwipe(event: PointerEvent): boolean {
-    const { swiping } = this;
-    if (swiping?.pointer !== event.pointerId) return false;
-    this.swiping = null;
-    const across = event.clientX - swiping.startX;
-    const down = event.clientY - swiping.startY;
-    const isSwipe = Math.abs(across) > SWIPE_PX && Math.abs(across) > Math.abs(down);
-    if (event.type !== "pointerup" || this.drag?.moved || !isSwipe) return false;
-    this.drag = null;
-    this.swallowClick = true;
-    swiping.swipe(across < 0 ? "next" : "previous");
-    return true;
-  }
-
   private onPointerEnd(event: PointerEvent): void {
     if (this.haul?.pointer === event.pointerId) {
       this.swallowClick = this.haul.moved;
       this.haul = null;
       return;
     }
-    if (this.endsSwipe(event)) return;
     const { drag } = this;
     if (!drag || drag.pointer !== event.pointerId) return;
     this.drag = null;
@@ -918,8 +880,6 @@ const dragsDown = ({ node }: UiPlaced): boolean => node.element?.dragDown !== un
 const hearsDrag = ({ node }: UiPlaced): boolean => node.element?.drag !== undefined;
 
 const hearsWheel = ({ node }: UiPlaced): boolean => node.element?.wheel !== undefined;
-
-const hearsSwipe = ({ node }: UiPlaced): boolean => node.element?.swipe !== undefined;
 
 const isOption = ({ node }: UiPlaced): boolean => node.element?.attributes?.role === "option";
 

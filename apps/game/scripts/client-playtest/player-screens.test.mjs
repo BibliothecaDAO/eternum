@@ -81,19 +81,15 @@ describe("the invite popup across a player's game opens", () => {
 describe("the realm card", () => {
   const order = catalogOrder(1).fullOrderName;
 
-  it("passes a card that names its Aspect and keeps its Order in the tip", () => {
-    const hovered = { line: order, crest: "crest" };
-    expect(verdict(realmCardStep, { line: "WindsharinProwessSettlement", aspect: "1", tip: order, hovered })).toBe(
-      "completed",
-    );
-    expect(
-      verdict(realmCardStep, { line: "WindsharinProwessSettlement", aspect: "1", tip: order, hovered: null }),
-    ).toBe("failed");
+  it("passes a card that names its Aspect and keeps its Order to the hover", () => {
+    const line = "WindsharinProwessSettlement";
+    expect(verdict(realmCardStep, { line, aspect: "Prowess", order })).toBe("completed");
+    expect(verdict(realmCardStep, { line, aspect: "Prowess", order: null })).toBe("failed");
   });
 
   it("fails a card with no Aspect, or one that still writes its Order", () => {
-    expect(verdict(realmCardStep, { line: `WindsharinSettlement${order}`, aspect: null, tip: null })).toBe("failed");
-    expect(verdict(realmCardStep, { line: `WindsharinProwess${order}`, aspect: "1", tip: order })).toBe("failed");
+    expect(verdict(realmCardStep, { line: "WindsharinSettlement", aspect: null })).toBe("failed");
+    expect(verdict(realmCardStep, { line: `WindsharinProwess${order}`, aspect: "Prowess", order })).toBe("failed");
   });
 });
 

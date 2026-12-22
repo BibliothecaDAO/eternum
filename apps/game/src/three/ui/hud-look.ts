@@ -59,7 +59,6 @@ export interface HudLook extends UiLook {
   phone: boolean;
   type: ReturnType<typeof typeOf>;
   tone: typeof tone;
-  tiers: readonly UiColor[];
 }
 
 const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
@@ -78,7 +77,6 @@ const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
       control: pixels(HUD_SHEET["radius-control"]),
       panel: pixels(HUD_SHEET["radius-panel"]),
     },
-    tiers: [HUD_SHEET.t1, HUD_SHEET.t2, HUD_SHEET.t3].map((tier) => colorOf(tier)),
     control: pixels(phone ? HUD_PHONE.control : HUD_SHEET.control),
     chip: { height: 22, sidePad: 7, iconSize: 16, gap: 3 },
     panel: { iconSize: 18, titlePad: HEAD_PAD, bodyPad: BODY_PAD },

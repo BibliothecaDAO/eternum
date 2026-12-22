@@ -226,17 +226,20 @@ it("reads the Realm's castle level, and a Veil boss it beat on any day but none 
     castleLevel: 2,
     veilBossBeaten: false,
     boonDay: null,
-    blitzSeason: null,
+    sellsSeasonItems: false,
   });
   expect(await standingWith([bossOf(HOME, 3, true), bossOf(HOME, 4, false)])).toMatchObject({ veilBossBeaten: true });
 });
 
-it("reads the open Blitz season", async () => {
+it.each([
+  [GAME_ID, true],
+  [GAME_ID + 1, false],
+])("sells season items only in the game the open Blitz season names: season %s", async (season, sold) => {
   const { env } = await envOn([], []);
-  const herald = heraldOf(1, [], [], [], 7);
+  const herald = heraldOf(1, [], [], [], season);
   vi.stubGlobal("fetch", herald);
   const standing = await shopStandingOf(env, herald, () => NOW)("0xa1", { chainId: CHAIN, gameId: GAME_ID });
-  expect(standing.blitzSeason).toBe(7);
+  expect(standing.sellsSeasonItems).toBe(sold);
 });
 
 it("reads the Boon of the Realm's own Aspect for that game day alone, whatever Banes lie on it", async () => {

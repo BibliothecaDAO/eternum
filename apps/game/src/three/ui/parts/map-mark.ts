@@ -1,3 +1,5 @@
+import { MARKER_SHAPES } from "@/tokens";
+
 import type { UiLook } from "../ui-look";
 import { image, stack, text, type UiBox, type UiColor } from "../ui-node";
 import { cssOf, drawnUrl } from "./drawn";
@@ -7,13 +9,6 @@ const DRAWN_AT = 15;
 const SIDE_ACROSS = 7;
 const DASH = [3.4, 2.2] as const;
 
-const SHAPES = {
-  circle: "<circle r='2.3'/>",
-  square: "<rect x='-2.2' y='-2.2' width='4.4' height='4.4'/>",
-  triangle: "<path d='M0 -3 L3 2 L-3 2 Z'/>",
-  diamond: "<path d='M0 -3 L3 0 L0 3 L-3 0 Z'/>",
-} as const;
-
 interface MapMarkOptions {
   key?: string;
   at: readonly [x: number, y: number];
@@ -21,16 +16,22 @@ interface MapMarkOptions {
   iconUrl: string;
   emblem: { size: number; y: number };
   tint: UiColor;
-  shape: keyof typeof SHAPES;
+  shape: keyof typeof MARKER_SHAPES;
   value?: string;
   dashed?: boolean;
 }
+
+const shapeOf = (shape: MapMarkOptions["shape"]): string => {
+  const [tag, attributes] = MARKER_SHAPES[shape];
+  const written = Object.entries(attributes).map(([name, value]) => `${name}='${value}'`);
+  return `<${tag} ${written.join(" ")}/>`;
+};
 
 const shapeUrl = (shape: MapMarkOptions["shape"], fill: UiColor, rim: UiColor): string =>
   drawnUrl(
     SIDE_ACROSS,
     SIDE_ACROSS,
-    `<g transform='translate(3.5 3.5)' fill='${cssOf(fill)}' stroke='${cssOf(rim)}' stroke-width='.5'>${SHAPES[shape]}</g>`,
+    `<g transform='translate(3.5 3.5)' fill='${cssOf(fill)}' stroke='${cssOf(rim)}' stroke-width='.5'>${shapeOf(shape)}</g>`,
   );
 
 export const mapMarkOf =

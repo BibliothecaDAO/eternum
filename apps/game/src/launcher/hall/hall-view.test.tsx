@@ -55,6 +55,7 @@ import { shortAddress } from "@/ui/design-system/kit/address";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { CHAT_PATH } from "@bibliothecadao/notifications";
+import * as blitzStandings from "../victory/blitz-standings";
 import { HallView } from "./hall-view";
 
 const REALMS_ID = "0x7";
@@ -339,12 +340,13 @@ const LIVE_SEASON = {
   clock: { start_main_at: 100, end_at: 9_999_999_999 },
   quest_bonus_percent: 50,
 };
+const OWN_PLAYER = 0x5eed0292n;
 const PAST_BLITZ = {
   ...LIVE_SEASON,
   game_id: 5,
   name: "blitz-1795248000",
   mode: "blitz",
-  status: "Ended",
+  status: "Settled",
   clock: { start_main_at: 1_795_248_000, end_at: 1_795_255_200 },
 };
 
@@ -358,10 +360,17 @@ it("names no Blitz on any tab of a player who never played one", async () => {
   }
 });
 
-it("keeps a past Blitz game among the wins, and opens its result", async () => {
+it("keeps a past Blitz game among the wins with the place its board gives, and opens its result", async () => {
+  vi.spyOn(blitzStandings, "useBlitzStandingsOf").mockImplementation(
+    (games) =>
+      games.map(() => ({ data: [{ player: OWN_PLAYER, points: 40, place: 2 }] })) as unknown as ReturnType<
+        typeof blitzStandings.useBlitzStandingsOf
+      >,
+  );
   reads.results = { ...reads.results, data: { games: [PAST_BLITZ] } };
   const { page } = await openHall(`${PROFILE_PATH}#wins`);
   const row = buttonSaying(page, sharedWords.gameModeNames.blitz)!;
+  expect(row.textContent).toContain(formatOrdinal(2));
   await act(async () => row.click());
   expect(whereIs(page)).toBe(resultsHref({ chainId: PAST_BLITZ.chainId, gameId: PAST_BLITZ.game_id }));
 });

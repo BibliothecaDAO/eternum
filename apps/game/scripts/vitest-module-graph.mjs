@@ -6,7 +6,7 @@ export const named = (id) => relative(ROOT, id.split("?")[0]);
 
 const isStylesheet = (mod) => /\.css($|\?)/.test(mod.id);
 
-const importsOf = (mod) =>
+export const importsOf = (mod) =>
   isStylesheet(mod) ? [] : [...(mod.ssrImportedModules ?? []), ...(mod.importedModules ?? [])];
 
 const LATE_IMPORT = /\bimport\(\s*(?:\/\*[^*]*\*\/\s*)?["']([^"']+)["']/g;

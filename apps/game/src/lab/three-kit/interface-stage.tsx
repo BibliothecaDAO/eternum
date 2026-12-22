@@ -5,12 +5,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import type { useInterfaceStage } from "./use-interface-stage";
 
-export const InterfaceStage = ({
-  canvasHost,
-  surface,
-  ready,
-  blocked,
-}: Omit<ReturnType<typeof useInterfaceStage>, "stage">) => (
+export const InterfaceStage = ({ canvasHost, surface, ready, blocked }: ReturnType<typeof useInterfaceStage>) => (
   <div
     className="interface-stage"
     data-interface-stage

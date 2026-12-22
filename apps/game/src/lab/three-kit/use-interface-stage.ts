@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import { canDraw3d, type RendererDeviceLostEvent } from "@/three/renderer-backend";
-import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiView, type UiScreen, type UiViewStyle } from "@/three/ui/ui-view";
 import { IS_MOBILE } from "@/ui/config";
 
@@ -23,15 +22,14 @@ export interface StageMounting {
   onError(cause: unknown): void;
 }
 
-export const useInterfaceStage = <Stage extends InterfaceStage>(
+export const useInterfaceStage = (
   build: UiScreen,
-  mount: (mounting: StageMounting) => Promise<Stage>,
-  style: UiViewStyle = VIEW_STYLE,
+  mount: (mounting: StageMounting) => Promise<InterfaceStage>,
+  style: UiViewStyle,
 ) => {
   const canvasHost = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const view = useRef<UiView | null>(null);
-  const [stage, setStage] = useState<Stage | null>(null);
   const [state, setState] = useState<"opening" | "shown" | "blocked">("opening");
   const { device, replace: replaceDevice } = useGraphicsDevice();
 
@@ -54,7 +52,7 @@ export const useInterfaceStage = <Stage extends InterfaceStage>(
       return;
     }
     let left = false;
-    let mounted: Stage | null = null;
+    let mounted: InterfaceStage | null = null;
     const failed = (cause: unknown) => {
       if (left) return;
       console.error("interface_stage_failed", cause);
@@ -74,7 +72,6 @@ export const useInterfaceStage = <Stage extends InterfaceStage>(
       .then((opened) => {
         if (left) return opened.dispose();
         mounted = opened;
-        setStage(opened);
         document.addEventListener("visibilitychange", syncDrawing);
         syncDrawing();
       })
@@ -83,10 +80,9 @@ export const useInterfaceStage = <Stage extends InterfaceStage>(
       left = true;
       document.removeEventListener("visibilitychange", syncDrawing);
       mounted?.dispose();
-      setStage(null);
       setState("opening");
     };
   }, [mount, device, replaceDevice]);
 
-  return { canvasHost, surface, stage, ready: state === "shown", blocked: state === "blocked" };
+  return { canvasHost, surface, ready: state === "shown", blocked: state === "blocked" };
 };

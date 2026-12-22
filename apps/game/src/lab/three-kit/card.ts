@@ -30,17 +30,6 @@ export const cardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width }) =>
       width: 160,
     }),
   ),
-  ...(["plain", "locked"] as const).map((state) =>
-    kit.card({
-      title: "Over its picture",
-      line: state,
-      pictureUrl,
-      pictureAt: "behind",
-      state,
-      foot: kit.button("Go in", press, { kind: "primary" }),
-      width,
-    }),
-  ),
   kit.card({ title: "In a panel", pictureUrl: iconUrl, inPanel: true, press, width: 160 }),
   ...(["plain", "locked"] as const).map((state) =>
     kit.card({ title: "A plaque", line: state, pictureUrl: iconUrl, pictureAt: "plaque", state }),

@@ -19,9 +19,6 @@ import { gateInviteOf, offerOf } from "../invite/invite-facts";
 import { useOpenedLink } from "../invite/use-opened-link";
 import type { BeforeFacts } from "./before-screen";
 
-const firstRehearsal = (items: readonly PlayItem[]): PlayItem | null =>
-  items.find(({ game }) => isGameLive(game)) ?? items[0] ?? null;
-
 export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; askPrizes: () => void }) => {
   const navigate = useNavigate();
   const requestSignIn = useRequestSignIn();
@@ -38,7 +35,6 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
   if (!opening) return { known, back, screen: null, window };
 
   const hasPrizes = opening.season === PREREGISTRATION.season;
-  const item = board && firstRehearsal(board.rehearsals);
   const enter = ({ game }: PlayItem) => {
     primeGameEntry();
     if (signedIn) navigate(entryHref(game));
@@ -64,7 +60,11 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
       ? { word: words.referrals.invite, href: REFERRALS_PATH, press: () => navigate(REFERRALS_PATH) }
       : { word: words.preseason.register, note: words.countdown.free, press: ask },
     prizes: hasPrizes ? askPrizes : null,
-    rehearsal: item ? { word: seasonTitle(item.game), press: isGameLive(item.game) ? () => enter(item) : null } : null,
+    rehearsals: (board?.rehearsals ?? []).map((item) => ({
+      key: item.key,
+      word: seasonTitle(item.game),
+      press: isGameLive(item.game) ? () => enter(item) : null,
+    })),
     askCode: signIn ?? askCode,
     back,
   };

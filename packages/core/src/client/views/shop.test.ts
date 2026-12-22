@@ -9,14 +9,13 @@ import {
   isPackForSale,
   isShopPackId,
   ONCE_ONLY_SHOP_PACKS,
-  packClaimsIn,
   readPackClaim,
-  realmStandingIn,
   SHOP_PACK_IDS,
   SHOP_PACKS,
   shopOfferState,
   shopPacksOffered,
 } from "./shop";
+import { packClaimsIn, realmStandingIn } from "./shop-standing";
 
 const alwaysSold = Object.entries(nativeOffers).filter(([, { moment }]) => moment === "always");
 
@@ -46,7 +45,7 @@ describe("the shop reads the one table of offers", () => {
           .map((packId) => [packId, shopOfferState(packId, standing, claimed).state]),
       );
     const always = Object.fromEntries(alwaysSold.map(([packId]) => [packId, "open"]));
-    const starting = { castleLevel: null, veilBossBeaten: false, boonDay: null, blitzSeason: null };
+    const starting = { castleLevel: null, veilBossBeaten: false, boonDay: null, sellsSeasonItems: false };
     expect(states(starting, new Set())).toEqual({
       ...always,
       SwordsShields5: "closed",
@@ -58,7 +57,7 @@ describe("the shop reads the one table of offers", () => {
     });
     expect(
       states(
-        { castleLevel: 2, veilBossBeaten: true, boonDay: 4, blitzSeason: 7 },
+        { castleLevel: 2, veilBossBeaten: true, boonDay: 4, sellsSeasonItems: true },
         new Set(["Welcome", "City", "Boon:3"]),
       ),
     ).toEqual({

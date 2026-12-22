@@ -30,7 +30,6 @@ import {
   column,
   image,
   row,
-  stack,
   text,
   type UiBox,
   type UiChildren,
@@ -45,7 +44,6 @@ import type { UiViewStyle } from "./ui-view";
 import { windowsOf } from "./ui-window";
 
 const FRAME = 6;
-const PAINTED_HEAD_HEIGHT = 104;
 const TIP_LINES_WIDTH = 264;
 const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
 const HUD_PART_MARK = { "data-hud-part": "" };
@@ -73,7 +71,7 @@ const PICTURE_SIDE = 10;
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
 
 export const kitOf = (look: UiLook) => {
-  const { type: TYPE, tone: TONE, radius: RADIUS } = look;
+  const { type: TYPE, tone: TONE } = look;
   const sizes: Readonly<
     Record<UiButtonSize, { height: number; sidePad: number; iconSize: number; letters?: Partial<UiTextStyle> }>
   > = {
@@ -106,7 +104,6 @@ export const kitOf = (look: UiLook) => {
     chosen = false,
     iconUrl,
     cue,
-    paintingUrl,
     body,
     flush = false,
     attributes,
@@ -116,14 +113,13 @@ export const kitOf = (look: UiLook) => {
     chosen?: boolean;
     iconUrl?: string;
     cue?: UiNode;
-    paintingUrl?: string;
     body: UiChildren;
     flush?: boolean;
     attributes?: UiElement["attributes"];
   }): UiBox =>
     column(
       [
-        title !== undefined && panelHead(title, { iconUrl, cue, paintingUrl }),
+        title !== undefined && panelHead(title, { iconUrl, cue }),
         title !== undefined && rule(),
         column(body, {
           pad: flush ? [4, FRAME, FRAME, FRAME] : [title === undefined ? bottom : top, right, bottom, left],
@@ -137,10 +133,7 @@ export const kitOf = (look: UiLook) => {
 
   const [top, right, bottom, left] = look.panel.bodyPad;
 
-  const panelHead = (
-    title: string,
-    { iconUrl, cue, paintingUrl }: { iconUrl?: string; cue?: UiNode; paintingUrl?: string },
-  ): UiBox => {
+  const panelHead = (title: string, { iconUrl, cue }: { iconUrl?: string; cue?: UiNode }): UiBox => {
     const name = row(
       [
         iconUrl && icon(iconUrl, look.panel.iconSize),
@@ -148,32 +141,13 @@ export const kitOf = (look: UiLook) => {
       ],
       { gap: 10, align: "center", shrink: true },
     );
-    const head = row([name, cue], {
+    return row([name, cue], {
       grow: 1,
       gap: 10,
       pad: look.panel.titlePad,
       align: "center",
       justify: "between",
     });
-    if (paintingUrl === undefined) return head;
-    return stack(
-      [
-        image(paintingUrl, 0, {
-          grow: 1,
-          height: PAINTED_HEAD_HEIGHT,
-          fill: true,
-          focus: [0.5, 0.35],
-          radius: RADIUS.panel,
-        }),
-        column([], {
-          grow: 1,
-          height: Math.round(PAINTED_HEAD_HEIGHT * 0.9),
-          paint: { fill: withAlpha(TONE.surface, 0), fillTo: TONE.surface },
-        }),
-        head,
-      ],
-      { pad: [FRAME, FRAME, 0, FRAME], align: "end" },
-    );
   };
 
   const rule = ({

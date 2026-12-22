@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
@@ -366,72 +366,6 @@ it("hands a drag both ways and the wheel to the part that asks, and spares it th
   expect(wheeled.mock.calls).toEqual([[40]]);
 });
 
-it("brings the part an address names to the top of what scrolls, and stays put for a name it does not hold", () => {
-  const part = (id: string) => column([], { height: 300, element: { tag: "div", attributes: { id } } });
-  const parts = ["first", "second", "third", "last"].map(part);
-  view.show(() => column([column(parts, { scroll: { maxHeight: 400 } })]));
-  const scrolledBy = () =>
-    surface.querySelector("#first")!.closest<HTMLElement>('[style*="translateY"]')!.style.transform;
-  view.bring("second");
-  view.advance(10);
-  expect(scrolledBy()).toBe("translateY(-300px)");
-  view.bring("nowhere");
-  view.advance(10);
-  expect(scrolledBy()).toBe("translateY(-300px)");
-  view.bring("last");
-  view.advance(10);
-  expect(scrolledBy()).toBe("translateY(-800px)");
-});
-
-describe("a list read from its end", () => {
-  const LINE = 100;
-  const VIEW = 400;
-  const showLines = (
-    from: number,
-    to: number,
-    { height = VIEW, nearOldest }: { height?: number; nearOldest?: () => void } = {},
-  ) =>
-    view.show(() =>
-      column([
-        column(
-          Array.from({ length: to - from }, (_, index) => column([], { key: `line-${from + index}`, height: LINE })),
-          { key: "lines", scroll: { maxHeight: height, latest: { nearOldest } }, element: { tag: "ul" } },
-        ),
-      ]),
-    );
-  const above = () =>
-    parseFloat(surface.querySelector<HTMLElement>("[style*='translateY']")!.style.transform.slice(11)) * -1;
-
-  it("opens on its last line, and stays there as lines arrive and as its box shrinks", () => {
-    showLines(0, 10);
-    expect(above()).toBe(600);
-    showLines(0, 12);
-    expect(above()).toBe(800);
-    showLines(0, 12, { height: 200 });
-    expect(above()).toBe(1_000);
-  });
-
-  it("leaves a reader who scrolled up on the line they read, whether lines come below or above", () => {
-    showLines(10, 30);
-    wheel(-800);
-    expect(above()).toBe(800);
-    showLines(10, 31);
-    expect(above()).toBe(800);
-    showLines(5, 31);
-    expect(above()).toBe(1_300);
-  });
-
-  it("asks for older lines near its start, and when its lines do not fill it", () => {
-    const nearOldest = vi.fn();
-    showLines(0, 20, { nearOldest });
-    expect(nearOldest).toHaveBeenCalledTimes(0);
-    wheel(-1_000_000);
-    expect(nearOldest).toHaveBeenCalledTimes(1);
-    showLines(0, 2, { nearOldest });
-    expect(nearOldest).toHaveBeenCalledTimes(2);
-  });
-});
-
 it("lets a press on a link off the site say what happens, and the browser follow one with no press", () => {
   const press = vi.fn();
   const link = (key: string, given?: () => void) =>
@@ -442,49 +376,6 @@ it("lets a press on a link off the site say what happens, and the browser follow
   );
   expect(press).toHaveBeenCalledOnce();
   expect(followed).toEqual([false, true]);
-});
-
-it("hears a swipe across, by finger or mouse, and neither a short one nor a scroll down the page", () => {
-  const swipe = vi.fn();
-  const press = vi.fn();
-  view.show(() =>
-    column([button("Ahead", press), column([], { height: 3000 })], {
-      height: 300,
-      scroll: {},
-      element: { tag: "div", label: "Story", swipe },
-    }),
-  );
-  const story = surface.querySelector("button")!;
-  const drawFinger = (points: readonly (readonly [number, number])[], kind = "touch") => {
-    points.forEach(([x, y], index) => pointer(index ? "pointermove" : "pointerdown", story, x, y, kind));
-    pointer("pointerup", story, ...points.at(-1)!, kind);
-    pointer("click", story, ...points.at(-1)!, kind);
-  };
-  drawFinger([
-    [200, 100],
-    [150, 104],
-  ]);
-  drawFinger(
-    [
-      [100, 100],
-      [150, 100],
-    ],
-    "mouse",
-  );
-  expect(swipe.mock.calls).toEqual([["next"], ["previous"]]);
-  expect(press).not.toHaveBeenCalled();
-  drawFinger([
-    [200, 200],
-    [198, 150],
-    [100, 140],
-  ]);
-  expect(press).not.toHaveBeenCalled();
-  drawFinger([
-    [200, 100],
-    [170, 100],
-  ]);
-  expect(swipe).toHaveBeenCalledTimes(2);
-  expect(press).toHaveBeenCalledOnce();
 });
 
 it.each([

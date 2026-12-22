@@ -37,7 +37,6 @@ export interface UiPaint {
   disc?: UiDisc;
   letters?: UiInk;
   pressed?: Pick<UiPaint, "tile" | "disc" | "letters">;
-  shadow?: number;
   glow?: { color: UiColor; radius: number };
 }
 
@@ -64,7 +63,6 @@ export interface UiElement {
   dragDown?: () => void;
   drag?: () => (across: number, down: number) => void;
   wheel?: (down: number) => void;
-  swipe?: (toward: "next" | "previous") => void;
 }
 
 export interface UiClosing {

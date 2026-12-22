@@ -180,24 +180,31 @@ async function openTheSeason(browser) {
   );
 }
 
-const REFERRALS_INVITE = "[data-referrals-invite]";
+const INVITE_WINDOW = `[role="dialog"][aria-label="${REHEARSAL_WORDS.invite}"]`;
 
-const REFERRALS_LINES = `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${REFERRALS_INVITE} p`)})].map((line) => line.textContent))`;
+const INVITE_LINES = `JSON.stringify(document.querySelector(${JSON.stringify(INVITE_WINDOW)})?.textContent ?? null)`;
 
 function readerOfTheAspectFriendsStartIn() {
   const startsIn = aspects.map(({ name }) => ({ name, line: wordTemplateAt("referrals.startsIn", [name]) }));
-  return (lines) => startsIn.find(({ line }) => lines?.includes(line))?.name ?? null;
+  return (said) => startsIn.find(({ line }) => said?.includes(line))?.name ?? null;
 }
 
 async function copyInviteLink({ browser, extraScreenshot }, shared) {
   const game = browser.read("JSON.stringify(location.href)");
   browser.run(["open", `${new URL(game).origin}/referrals`]);
+  const invite = await readUntil(
+    () => browser.read(buttonIn("body", `^${REHEARSAL_WORDS.invite}$`)),
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  if (!invite) return { failed: "the Friends tab offers no invite" };
+  browser.tap(invite.offset);
   const aspectFriendsStartIn = readerOfTheAspectFriendsStartIn();
-  const lines = await readUntil(() => browser.read(REFERRALS_LINES), aspectFriendsStartIn, PLAYABLE_WAIT_MS);
+  const lines = await readUntil(() => browser.read(INVITE_LINES), aspectFriendsStartIn, PLAYABLE_WAIT_MS);
   const aspect = aspectFriendsStartIn(lines);
-  if (!aspect) return { lines, failed: "the referrals page does not say which Aspect friends start in" };
+  if (!aspect) return { lines, failed: "the invite does not say which Aspect friends start in" };
   if (shared.aspect && shared.aspect !== aspect)
-    return { lines, failed: `the referrals page does not say friends start in ${shared.aspect}` };
+    return { lines, failed: `the invite does not say friends start in ${shared.aspect}` };
   shared.aspect = aspect;
   browser.read(`(() => {
     const write = navigator.clipboard.writeText.bind(navigator.clipboard);
@@ -205,7 +212,7 @@ async function copyInviteLink({ browser, extraScreenshot }, shared) {
     return true;
   })()`);
   const copy = await readUntil(
-    () => browser.read(buttonIn(REFERRALS_INVITE, `^${REHEARSAL_WORDS.copyLink}$`)),
+    () => browser.read(buttonIn(INVITE_WINDOW, `^${REHEARSAL_WORDS.copyLink}$`)),
     Boolean,
     PLAYABLE_WAIT_MS,
   );

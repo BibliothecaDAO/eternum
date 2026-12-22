@@ -52,7 +52,7 @@ const readOpenMomentPacks = async ({ chainId, gameId }: ShopGameRef, player: str
   const standing = {
     ...realmStandingIn(store, gameId, account, now),
     veilBossBeaten: [...store.inGame("VeilBoss", gameId)].some((boss) => boss.beaten),
-    blitzSeason: null,
+    sellsSeasonItems: false,
   };
   const claimed = packClaimsIn(store, gameId, account);
   return MOMENT_PACKS.filter((packId) => shopOfferState(packId, standing, claimed).state === "open");

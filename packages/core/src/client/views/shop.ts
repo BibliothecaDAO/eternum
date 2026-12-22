@@ -1,8 +1,6 @@
-import { FRAGMENT_CENTS, RealmLevels, SEAL_PRICE_CENTS, StructureType } from "@bibliothecadao/types";
+import { FRAGMENT_CENTS, RealmLevels, SEAL_PRICE_CENTS } from "@bibliothecadao/types";
 import { nativeFragmentConstants, nativeOffers } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeFactModels, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import type { NativeFactStore } from "../native-fact-store";
-import { readBoonPackDay } from "./boon-pack";
 
 export type ShopItemKind = NativeRows["AccountItem"]["item_kind"];
 type OfferId = keyof typeof nativeOffers;
@@ -29,7 +27,7 @@ export const SHOP_PACK_IDS: readonly ShopPackId[] = Object.keys(nativeOffers).fi
 const isSeasonItem = (kind: ShopItemKind): boolean =>
   ((nativeFragmentConstants.SEASON_ITEM_MASK >> SHOP_ITEM_KINDS.indexOf(kind)) & 1) === 1;
 
-const sellsSeasonItems = (season: number | null, gameId: number | null): boolean =>
+export const sellsSeasonItems = (season: number | null, gameId: number | null): boolean =>
   season !== null && season === gameId;
 
 export const shopItemKindsFor = (season: number | null, gameId: number | null): readonly ShopItemKind[] =>
@@ -83,34 +81,8 @@ export interface ShopStanding {
   readonly castleLevel: RealmLevels | null;
   readonly veilBossBeaten: boolean;
   readonly boonDay: number | null;
-  readonly blitzSeason: number | null;
+  readonly sellsSeasonItems: boolean;
 }
-
-export const realmStandingIn = (
-  facts: NativeFactStore,
-  gameId: number,
-  account: bigint,
-  now: number,
-): Pick<ShopStanding, "castleLevel" | "boonDay"> => {
-  const realms = [...facts.inGame("Structure", gameId)].filter(
-    ({ owner, base }) => owner === account && base.category === StructureType.Realm,
-  );
-  const boonDays = realms.map(({ entity_id }) => readBoonPackDay(facts, gameId, entity_id, now));
-  return {
-    castleLevel: realms.length > 0 ? Math.max(...realms.map(({ base }) => base.level)) : null,
-    boonDay: boonDays.find((day) => day !== null) ?? null,
-  };
-};
-
-export const packClaimsIn = (facts: NativeFactStore, gameId: number, account: bigint): ReadonlySet<PackClaim> => {
-  const ofSeason = SEASON_CLAIMED_PACKS.filter(
-    (packId) => facts.get("PackClaimed", { game_id: gameId, account, pack_id: packId })?.claimed === true,
-  );
-  const ofBoons = [...facts.inGame("BoonPackClaimed", gameId)]
-    .filter((row) => row.claimed && row.account === account && row.pack_id === "Boon")
-    .map(({ day }) => boonPackClaim("Boon", Number(day)));
-  return new Set([...ofSeason, ...ofBoons]);
-};
 
 type SaleMoment = (typeof nativeOffers)[PackForSale]["moment"];
 const hasCastle = ({ castleLevel }: ShopStanding, level: RealmLevels) => castleLevel !== null && castleLevel >= level;
@@ -129,7 +101,7 @@ const claimToday = (packId: PackForSale, { boonDay }: ShopStanding): PackClaim |
 };
 
 const isOnSale = (packId: PackForSale, standing: ShopStanding): boolean =>
-  IS_REACHED[nativeOffers[packId].moment](standing) && (standing.blitzSeason !== null || !needsBlitzSeason(packId));
+  IS_REACHED[nativeOffers[packId].moment](standing) && (standing.sellsSeasonItems || !needsBlitzSeason(packId));
 
 type ShopOfferState = { readonly state: "closed" | "taken" } | { readonly state: "open"; readonly claim: PackClaim };
 

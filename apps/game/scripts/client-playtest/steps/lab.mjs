@@ -610,7 +610,7 @@ export const HUD_SHEET_STEPS = [
 ];
 
 export const HUD_DEVICE_STEPS = [
-  { name: "map", play: readTheMapShare, watchMs: 3_000, verify: mapShareRead },
+  { name: "map", play: readTheUncoveredMap, watchMs: 3_000, verify: mapShareRead },
   { name: "taps-at-rest", play: tapTheCornersAndTheMiddle, watchMs: 0, verify: everyTapReachedTheMap },
   {
     name: "army",
@@ -719,6 +719,11 @@ function everyTapReachedTheMap({ played }) {
 
 function readTheMapShare({ browser }) {
   return { share: browser.mapShare() };
+}
+
+async function readTheUncoveredMap({ browser }) {
+  const showsTheMap = (share) => share?.map > 0;
+  return { share: await readUntil(() => browser.mapShare(), showsTheMap, SHEET_WAIT_MS) };
 }
 
 function mapShareRead({ played }) {

@@ -118,16 +118,15 @@ export {
   isPackForSale,
   isShopPackId,
   needsBlitzSeason,
+  sellsSeasonItems,
   readPackClaim,
   SEASON_CLAIMED_PACKS,
   shopOfferState,
   shopItemKindsFor,
   shopPacksOffered,
   ONCE_ONLY_SHOP_PACKS,
-  packClaimsIn,
   packRetailCents,
   packSavingsPercent,
-  realmStandingIn,
   REPEATABLE_SHOP_PACKS,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
@@ -140,4 +139,5 @@ export {
   type ShopPackId,
   type ShopStanding,
 } from "./views/shop";
+export { packClaimsIn, realmStandingIn } from "./views/shop-standing";
 export { GUARD_MODELS } from "../utils/army";

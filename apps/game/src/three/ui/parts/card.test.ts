@@ -75,7 +75,7 @@ it("keeps its foot off its edge and off its title, though a long word takes the 
 });
 
 it("is read under its title where it is not pressed", () => {
-  show(card({ title: "Alpha", pictureAt: "behind", pictureUrl: "/art.webp" }));
+  show(card({ title: "Alpha", pictureUrl: "/art.webp" }));
   expect(surface.querySelector("button")).toBeNull();
   expect(surface.querySelector("article")!.getAttribute("aria-label")).toBe("Alpha");
 });
@@ -116,9 +116,6 @@ it("stands cards in rows, each as tall as the tallest beside it", () => {
   expect([tall!.width, short!.width]).toEqual(["140px", "140px"]);
   expect(short!.height).toBe(tall!.height);
   expect(parseFloat(alone!.height)).toBeLessThan(parseFloat(tall!.height));
-
-  show(cardGrid(cards, { width: 300, across: 2, gap: 20, leastHeight: 200 }));
-  expect([...surface.querySelectorAll("button")].map(({ style }) => style.height)).toEqual(["200px", "200px", "200px"]);
 });
 
 it("leaves its carved frame to the panel it stands in", () => {

@@ -48,10 +48,8 @@ interface ListOptions<Entry> {
   rowOf: (entry: Entry) => Omit<RowOptions, "own" | "wraps">;
   isOwn?: (entry: Entry) => boolean;
   figuresOf?: (entry: Entry) => readonly RowFigure[];
-  heads?: { title: string; figures: readonly string[] };
   visibleRows: number;
   boxed?: boolean;
-  compact?: boolean;
 }
 
 const EDGE = 3;
@@ -173,26 +171,23 @@ export const listOf = (look: UiLook) => {
   });
 
   const list = <Entry>(options: ListOptions<Entry>): UiBox => {
-    const { key, entries, rowOf, isOwn, figuresOf, heads, visibleRows, boxed = false, compact = false } = options;
-    const rowHeight = look.control + (compact ? 0 : ROOMY);
+    const { key, entries, rowOf, isOwn, figuresOf, visibleRows, boxed = false } = options;
+    const rowHeight = look.control + ROOMY;
     const gap = boxed ? 12 : 8;
     const room: RowRoom = { gap, left: gap, right: gap + 4, height: rowHeight - RULE };
     const table = figuresOf ? entries.map(figuresOf) : [];
-    const columns = (table[0] ?? []).map(({ iconUrl }, at) => {
-      const beside = (iconUrl === undefined ? 0 : FIGURE_ICON + FIGURE_GAP) + (boxed ? 2 * BOX_PAD : 0);
-      const values = widestShape(
+    const valueWidths = (table[0] ?? []).map((_, at) =>
+      widestShape(
         table.map((figures) => figures[at]!.value),
         type.label,
-      );
-      const head = heads ? widestShape([heads.figures[at]!], type.label) : 0;
-      return { value: Math.max(values, head - beside), whole: Math.max(values + beside, head) };
-    });
+      ),
+    );
     const own = isOwn ? entries.findIndex(isOwn) : -1;
 
     const placed = (index: number): UiBox => {
       const mine = index === own;
       const shown = rowOf(entries[index]!);
-      const figures = (table[index] ?? []).map((figure, at) => figureCell(figure, columns[at]!.value, boxed));
+      const figures = (table[index] ?? []).map((figure, at) => figureCell(figure, valueWidths[at]!, boxed));
       return column([rule(), face({ ...shown, own: mine }, room, figures)], {
         key: shown.key,
         pinned: mine,
@@ -208,7 +203,7 @@ export const listOf = (look: UiLook) => {
       });
     };
 
-    const rows = column(
+    return column(
       [
         rowsOf({
           count: entries.length,
@@ -221,17 +216,6 @@ export const listOf = (look: UiLook) => {
       ],
       { key, scroll: { maxHeight: visibleRows * rowHeight } },
     );
-    if (!heads) return rows;
-    const headRow = row(
-      [
-        text(heads.title, type.label, tone.muted, { grow: 1, lines: 1 }),
-        ...heads.figures.map((head, at) =>
-          row([text(head, type.label, tone.muted)], { width: columns[at]?.whole, justify: "end" }),
-        ),
-      ],
-      { gap, pad: [8, room.right, 8, EDGE + gap], align: "center" },
-    );
-    return column([headRow, rows]);
   };
 
   return { list, listRow };

@@ -49,17 +49,14 @@ afterEach(() => {
   surface.remove();
 });
 
-it.each(["plain", "boxed", "underlined", "column"] as const)(
-  "chooses the tab pressed, and says which one stands: %s",
-  (face) => {
-    const choose = vi.fn();
-    show({ choose, face });
-    expect(tabOf("Surface").getAttribute("aria-selected")).toBe("true");
-    expect(tabOf("Deep").getAttribute("aria-selected")).toBe("false");
-    tabOf("Deep").click();
-    expect(choose.mock.calls).toEqual([["c"]]);
-  },
-);
+it.each(["plain", "boxed"] as const)("chooses the tab pressed, and says which one stands: %s", (face) => {
+  const choose = vi.fn();
+  show({ choose, face });
+  expect(tabOf("Surface").getAttribute("aria-selected")).toBe("true");
+  expect(tabOf("Deep").getAttribute("aria-selected")).toBe("false");
+  tabOf("Deep").click();
+  expect(choose.mock.calls).toEqual([["c"]]);
+});
 
 it("steps past a tab out of reach with the arrow keys, round the ends", () => {
   const choose = vi.fn();

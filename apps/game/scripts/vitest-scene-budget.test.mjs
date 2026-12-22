@@ -62,6 +62,19 @@ describe("the tests that load three.js", () => {
     expect([process.exitCode, error.mock.calls.length]).toEqual([1, 1]);
   });
 
+  it("fails a page test that awaits its page itself, once that page imports the scene", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    run(
+      [
+        ["src/ui/zz-awaited.test.tsx", "src/ui/zz-awaited.tsx", "late"],
+        ["src/ui/zz-awaited.tsx", "src/three/zz-scene.ts"],
+        ["src/three/zz-scene.ts", THREE],
+      ],
+      ["src/ui/zz-awaited.test.tsx"],
+    );
+    expect(process.exitCode).toBe(1);
+  });
+
   it("lets a renderer test, a page test that loads no scene and a page test the baseline holds pass, whatever the stylesheet scans", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     run(

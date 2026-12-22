@@ -1748,9 +1748,6 @@ const PLAY_WORDS = {
   /** A season's players, counted by the one plural rule (formatCount): "1 player", "14 players". */
   finalTestnet: "Final testnet",
   rehearsal: "Rehearsal",
-  rehearsalBadge: (speed: string) => `${speed} Rehearsal`,
-  joinRehearsal: "Join rehearsal",
-  resumeRehearsal: "Resume",
 } as const;
 
 /** Frontier's pitch on the first visit's card. */

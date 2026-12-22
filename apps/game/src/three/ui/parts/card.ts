@@ -19,7 +19,7 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   title: string;
   line?: string;
   pictureUrl?: string;
-  pictureAt?: "top" | "behind" | "side" | "plaque";
+  pictureAt?: "top" | "side" | "plaque";
   pictureSize?: number;
   pictureMark?: UiNode;
   kicker?: string;
@@ -39,10 +39,9 @@ interface UiCardGridOptions {
   width: number;
   across: number;
   gap: number;
-  leastHeight?: number;
 }
 
-const PICTURE_SIZE = { top: 56, behind: 220, side: 60, plaque: 46 } as const;
+const PICTURE_SIZE = { top: 56, side: 60, plaque: 46 } as const;
 const PLAQUE_HEIGHT = 60;
 const FRAME = 6;
 const OWN_TICK = 18;
@@ -51,13 +50,11 @@ const CARVED_ROUND = 14;
 const PAD = 10;
 const LEAST_SIDE_PAD = 4;
 const FOOT_GAP = 8;
-const PAD_ON_PICTURE = 20;
 const HEAD_HEIGHT = 28;
 const EDGE = 1.5;
 const MARK_INSET = 4;
 const NIGHT: UiColor = [0, 0, 0, 1];
 const LOCKED = { colour: 0.45, light: 0.5 };
-const BEHIND_WORDS = 0.85;
 
 const lockedPicture = (url: string, size: number, { colour, light } = LOCKED): UiBox =>
   stack([
@@ -110,30 +107,6 @@ export const cardsOf = (look: UiLook) => {
     if (!picture) return head;
     const over = head && { ...head, height: 0, offset: [0, -(options.pictureSize ?? PICTURE_SIZE.top)] as const };
     return column([row([picture], { justify: "center" }), over]);
-  };
-
-  const overPicture = (options: UiCardOptions): UiBox => {
-    const { pictureUrl, pictureSize = PICTURE_SIZE.behind, state } = options;
-    const shape = { grow: 1, height: pictureSize };
-    const pad = PAD_ON_PICTURE;
-    return stack(
-      [
-        pictureUrl !== undefined &&
-          image(pictureUrl, 0, {
-            ...shape,
-            fill: true,
-            radius: radius.panel,
-            opacity: BEHIND_WORDS,
-            grey: state === "locked",
-          }),
-        column([], {
-          ...shape,
-          paint: { fill: withAlpha(tone.surface, 0), fillTo: tone.surface },
-        }),
-        column([headOf(options), wordsOf(options, "start")], { grow: 1, gap: 8, pad: [pad, pad, pad, pad] }),
-      ],
-      { align: "end", pad: [FRAME, FRAME, FRAME, FRAME] },
-    );
   };
 
   const besidePicture = (options: UiCardOptions): UiBox => {
@@ -206,7 +179,7 @@ export const cardsOf = (look: UiLook) => {
     return row([inside], { align: "stretch", pad: [FRAME, FRAME, FRAME, FRAME] });
   };
 
-  const drawnAt = { top: underPicture, behind: overPicture, side: besidePicture, plaque: onPlaque };
+  const drawnAt = { top: underPicture, side: besidePicture, plaque: onPlaque };
 
   const headOf = ({ corner, state }: UiCardOptions): UiBox | false =>
     (corner !== undefined || state === "own") &&
@@ -223,20 +196,19 @@ export const cardsOf = (look: UiLook) => {
     return state === "locked" && !vivid ? lockedPicture(pictureUrl, size) : image(pictureUrl, size);
   };
 
-  const wordsOf = ({ title, line, foot, state, pictureAt }: UiCardOptions, align: "start" | "center"): UiBox => {
-    const besideLine = line === undefined ? type.labelLight : type.labelStrong;
-    const titleLetters = pictureAt === "behind" ? type.heading : besideLine;
+  const wordsOf = ({ title, line, foot, state }: UiCardOptions, align: "start" | "center"): UiBox => {
+    const titleLetters = line === undefined ? type.labelLight : type.labelStrong;
     return column(
       [
         text(title, titleLetters, state === "locked" ? tone.muted : tone.ink, { align }),
         line !== undefined && text(line, type.labelLight, tone.muted, { align }),
-        foot && row([{ ...foot, grow: 1 }], { pad: [pictureAt === "behind" ? PAD : 0, 0, 0, 0] }),
+        foot && row([{ ...foot, grow: 1 }]),
       ],
       { gap: 2 },
     );
   };
 
-  const cardGrid = (cards: readonly UiBox[], { width, across, gap, leastHeight = 0 }: UiCardGridOptions): UiBox => {
+  const cardGrid = (cards: readonly UiBox[], { width, across, gap }: UiCardGridOptions): UiBox => {
     const cardWidth = (width - gap * (across - 1)) / across;
     const lines = Array.from({ length: Math.ceil(cards.length / across) }, (_, line) =>
       cards.slice(line * across, (line + 1) * across),
@@ -244,8 +216,7 @@ export const cardsOf = (look: UiLook) => {
     return column(
       lines.map((line) => {
         const inLine = line.map((each) => ({ ...each, width: cardWidth }));
-        const leastTall = column([], { width: 0, height: leastHeight });
-        return row([leastTall, row(inLine, { gap, align: "stretch" })], { align: "stretch" });
+        return row(inLine, { gap, align: "stretch" });
       }),
       { gap },
     );

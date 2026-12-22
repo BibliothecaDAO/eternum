@@ -278,10 +278,10 @@ const isTwin = ({ node }: UiPlaced): boolean =>
   node.kind === "input" ||
   (node.kind === "box" && (node.scroll !== undefined || node.clipped === true));
 
-const answersPointer = ({ tag, press, href, tip, layer, drag, dragDown, wheel, swipe }: UiElement): boolean =>
+const answersPointer = ({ tag, press, href, tip, layer, drag, dragDown, wheel }: UiElement): boolean =>
   tag === "button" ||
   tag === "a" ||
-  [press, href, tip, layer, drag, dragDown, wheel, swipe].some((answer) => answer !== undefined);
+  [press, href, tip, layer, drag, dragDown, wheel].some((answer) => answer !== undefined);
 
 const isDrawn = ({ node, children }: UiPlaced): boolean =>
   node.kind !== "box" ||

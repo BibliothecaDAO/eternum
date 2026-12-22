@@ -1964,6 +1964,7 @@ export const BUILD_BARRACKS_STEP = {
 
 export const REHEARSAL_WORDS = {
   copyLink: wordAt("invite.copy"),
+  invite: wordAt("referrals.invite"),
   enter: wordAt("spire.enter"),
   move: wordAt("move"),
   explore: wordAt("explore"),

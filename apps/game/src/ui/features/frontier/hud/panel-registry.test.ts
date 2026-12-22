@@ -142,7 +142,7 @@ const PLACE_SWEEP = {
   victory: ["shell-results"],
   shop: ["shell-shop"],
   skins: ["shell-cosmetics"],
-  hall: [...Object.values(HALL_TAB_SWEEP), "shell-player", "shell-referrals-leader"],
+  hall: ["shell-player", "shell-referrals-leader", ...Object.values(HALL_TAB_SWEEP)],
   season: ["shell-season"],
 } as const satisfies Record<PlaceName, readonly [PanelSweepId, ...PanelSweepId[]]>;
 

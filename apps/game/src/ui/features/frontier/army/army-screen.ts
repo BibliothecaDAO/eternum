@@ -2,12 +2,13 @@ import type { HudLook } from "@/three/ui/hud-look";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import type { Side } from "@/tokens";
+import { STAMINA_SEGMENT, type Side } from "@/tokens";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { aspectName, type AspectId, formatDuration, layerName } from "@bibliothecadao/types";
 
 import type { ArmyView } from "./army-detail";
+import { oathSocket } from "./army-parts";
 import { reachMark } from "../depth-art";
 import { relicDock, type RelicDockView } from "../relics/relic-dock-screen";
 import { combatMarkOf } from "../sites/combat-mark";
@@ -42,7 +43,6 @@ export interface ArmyPanelView {
 
 const NARROW_PHONE = 400;
 const PORTRAIT = { wide: 52, narrow: 44 } as const;
-const STAMINA_SEGMENT = 30;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
@@ -116,42 +116,6 @@ const portraitOf = ({ art, category, ethereal }: ArmyView, size: number, look: H
     },
   });
 };
-
-const oathSocket = (socket: HeldOath | "open" | "locked", look: HudLook, press: (() => void) | undefined): UiBox => {
-  const { mark } = kitOf(look);
-  if (socket === "locked")
-    return told(
-      mark({ iconUrl: iconUrl("lock"), label: words.researchTree.oathLocked, size: 32, state: "locked" }),
-      "data-locked",
-    );
-  if (socket === "open")
-    return told(
-      mark({
-        sign: "+",
-        label: press ? words.researchTree.oathEarn : words.armyInspect.openOathSlot,
-        size: 32,
-        state: "open",
-        tint: "gold",
-        press,
-      }),
-      "data-open",
-    );
-  return told(
-    mark({
-      iconUrl: iconUrl(socket.icon),
-      label: socket.name,
-      tip: `${socket.name}: ${socket.effect}`,
-      size: 32,
-      tint: "gold",
-    }),
-    "data-filled",
-  );
-};
-
-const told = (box: UiBox, attribute: string): UiBox => ({
-  ...box,
-  element: box.element && { ...box.element, attributes: { ...box.element.attributes, [attribute]: "" } },
-});
 
 const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["asking"]>, look: HudLook): UiBox => {
   const { type, tone } = look;

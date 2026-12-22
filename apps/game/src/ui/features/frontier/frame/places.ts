@@ -152,10 +152,13 @@ const tab = (look: HudLook, width: number, view: TabView): UiBox => {
   );
 };
 
+const countTint = ({ good }: NonNullable<PlaceView["count"]>) => (good ? "good" : undefined);
+
 const tabCount = (look: HudLook, count: NonNullable<PlaceView["count"]>, width: number): UiBox => ({
   ...kitOf(look).badge({
     word: count.value,
     label: count.label,
+    tint: countTint(count),
   }),
   offset: [width / 2 + 5, 1],
 });
@@ -204,7 +207,7 @@ const placeButton = (look: HudLook, place: PlaceView, glory: GloryView | null): 
     [
       plate(face, { face: "button", chosen: current }),
       dot !== undefined && hung(badge({ label: dot }), 3),
-      count && hung(badge({ word: count.value, label: count.label }), 7),
+      count && hung(badge({ word: count.value, label: count.label, tint: countTint(count) }), 7),
     ],
     { key: `place-${key}` },
   );

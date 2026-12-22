@@ -24,7 +24,7 @@ export interface BeforeFacts {
   failure: PlaceFailure | null;
   lead: { word: string; note?: string; href?: string; press: (() => void) | null };
   prizes: (() => void) | null;
-  rehearsal: { word: string; press: (() => void) | null } | null;
+  rehearsals: readonly { key: string; word: string; press: (() => void) | null }[];
   askCode: () => void;
   back: { href: string; press: () => void };
 }
@@ -74,7 +74,7 @@ export const waitingScreen = (back: BeforeFacts["back"], { width, height, phone 
 
 export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
-  const { aspects, line, failure, lead, prizes, rehearsal, askCode, back } = facts;
+  const { aspects, line, failure, lead, prizes, rehearsals, askCode, back } = facts;
   const edge = EDGE[phone ? "phone" : "desktop"];
   const within = Math.min(LINES, width - 2 * edge);
   const foot = column(
@@ -83,11 +83,14 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
       aspectRow(aspects, phone),
       line !== null && lineNotice(line, facts.isRegistered ? TONE.gold : TONE.ink),
       bigButton({ wide: true, ...lead }, screen),
-      rehearsal &&
-        button(rehearsal.word, rehearsal.press, {
-          iconUrl: iconUrl("play"),
-          disabled: rehearsal.press === null,
-        }),
+      rehearsals.length > 0 &&
+        row(
+          rehearsals.map(({ key, word, press }) => ({
+            ...button(word, press, { iconUrl: iconUrl("play"), disabled: press === null }),
+            key,
+          })),
+          { gap: 8, wrap: true, justify: "center" },
+        ),
       row(
         [
           prizes &&

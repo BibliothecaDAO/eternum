@@ -65,6 +65,7 @@ afterEach(() => {
 
 it.each(SIZES)("shows every word whole at $width wide", (screen) => {
   stand({}, screen);
+  expect(buttons().some((each) => each.getAttribute("aria-label")?.startsWith(frontier))).toBe(true);
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
 });
 

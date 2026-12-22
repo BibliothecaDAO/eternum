@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { sharedWords } from "@bibliothecadao/types";
+import { aspects, orders, sharedWords } from "@bibliothecadao/types";
 
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
@@ -137,9 +137,8 @@ export const realmCardStep = {
   verify: ({ played }) => {
     if (played.failed) return failed(played.failed, played);
     if (played.aspect === null) return failed("the realm card names no Aspect", played);
-    if (played.tip && played.line.includes(played.tip)) return failed("the realm card writes its Order", played);
-    if (played.hovered?.line !== played.tip || !played.hovered?.crest)
-      return failed("the hover does not show the Order's crest and name", played);
+    if (!played.order) return failed("the hover does not name the Order", played);
+    if (played.line.includes(played.order)) return failed("the realm card writes its Order", played);
     return completed(played);
   },
 };
@@ -148,30 +147,26 @@ async function readTheRealmCard({ browser, extraScreenshot }) {
   const card = await until(() => browser.read(REALM_CARD_LINE));
   extraScreenshot("card");
   if (!card) return { failed: "no realm card on the HUD" };
-  if (card.aspect === null) return card;
+  const aspect = aspects.find(({ name }) => card.line.includes(name))?.name ?? null;
+  if (aspect === null) return { ...card, aspect };
   browser.run(["hover", REALM_IDENTITY]);
-  browser.run(["hover", `${REALM_IDENTITY} [data-realm-aspect]`]);
-  const hovered = await until(() => browser.read(TIP_SHOWN));
+  const tip = await until(() => browser.read(TIP_SHOWN));
   extraScreenshot("hover");
-  return { ...card, hovered };
+  return {
+    ...card,
+    aspect,
+    tip,
+    order: orders.find(({ fullOrderName }) => fullOrderName === tip)?.fullOrderName ?? null,
+  };
 }
 
 const REALM_IDENTITY = `section[aria-label="${wordAt("realm")}"] button`;
 
-const TIP_SHOWN = `JSON.stringify((() => {
-  const line = document.querySelector('[role="tooltip"]');
-  return line ? { line: line.textContent.trim(), crest: line.querySelector("img")?.getAttribute("src") ?? null } : null;
-})())`;
+const TIP_SHOWN = `JSON.stringify(document.querySelector('[role="tooltip"]')?.textContent.trim() ?? null)`;
 
 const REALM_CARD_LINE = `JSON.stringify((() => {
   const identity = document.querySelector(${JSON.stringify(REALM_IDENTITY)});
-  if (!identity) return null;
-  const aspect = identity.querySelector("[data-realm-aspect]");
-  return {
-    line: identity.textContent.trim(),
-    aspect: aspect?.dataset.realmAspect ?? null,
-    tip: aspect?.dataset.tip ?? null,
-  };
+  return identity && { line: identity.textContent.trim() };
 })())`;
 
 export const aspectPreselectedStep = {

@@ -11,6 +11,7 @@ import { useWallClockSeconds } from "@/shell/use-now";
 import { clockLine } from "@/ui/design-system/kit/clock-chip";
 import { findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
 
+import { useBlitzStandingsOf } from "../victory/blitz-standings";
 import { useReportedFailure } from "../windows/service-failure";
 
 const SHOWN = 8;
@@ -54,6 +55,7 @@ export const useHallWins = (account: string, own: boolean): HallWinsView => {
   const onShards = history.data?.games ?? [];
   const games = own ? withSavedSeason(onShards, seasonOne) : onShards;
   const boards = useLeaderboards(games);
+  const blitzBoards = useBlitzStandingsOf(games);
   const now = useWallClockSeconds();
   useReportedFailure("results", history.error);
   if (history.isError) return { state: "failed", retry: () => void history.refetch() };
@@ -62,7 +64,11 @@ export const useHallWins = (account: string, own: boolean): HallWinsView => {
   const wins = games.map((game, index): HallWin => {
     const entries = boards[index]?.data?.entries;
     const entry = entries && findOwnEntry(entries, account);
-    const result = savedResultOf(game) ?? (entry && { rank: entry.rank, lords: wholeLords(entry.rewards.lords) });
+    const blitz = blitzBoards[index]?.data?.find(({ player }) => player === BigInt(account));
+    const result =
+      savedResultOf(game) ??
+      (entry && { rank: entry.rank, lords: wholeLords(entry.rewards.lords) }) ??
+      (blitz && { rank: blitz.place, lords: 0 });
     return {
       key: `${game.chainId}:${game.game_id}`,
       title: gameTitle(game),

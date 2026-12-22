@@ -1,16 +1,12 @@
-import { seatSide, SIDE_COLOURS } from "@/tokens";
+import { createElement } from "react";
+
+import { MARKER_SHAPES, seatSide, SIDE_COLOURS } from "@/tokens";
 import { SvgIcon } from "./icon";
 import type { IconMeaning } from "./icon-meaning";
 import { markerEmblem, type MarkerOwner, markerShape, markerSide } from "./marker-owner";
 const markerColor = (owner: MarkerOwner): string => {
   const side = markerSide(owner);
   return typeof side === "string" ? SIDE_COLOURS[side] : seatSide(side.seat).colour;
-};
-const SHAPES = {
-  circle: <circle r={2.3} />,
-  square: <rect x={-2.2} y={-2.2} width={4.4} height={4.4} />,
-  triangle: <path d="M0 -3 L3 2 L-3 2 Z" />,
-  diamond: <path d="M0 -3 L3 0 L0 3 L-3 0 Z" />,
 };
 const hexMarkerPoints = (radius: number, x = 0, y = 0) =>
   Array.from({ length: 6 }, (_, index) => {
@@ -46,7 +42,7 @@ export function HexMarker({
       />
       <SvgIcon name={name} x={-emblem.size / 2} y={emblem.y} size={emblem.size} />
       <g transform="translate(-7 8)" style={{ fill: color, stroke: "var(--hud-surface-to)" }} strokeWidth={0.5}>
-        {SHAPES[markerShape(owner)]}
+        {createElement(...MARKER_SHAPES[markerShape(owner)])}
       </g>
       {value !== undefined && (
         <g>

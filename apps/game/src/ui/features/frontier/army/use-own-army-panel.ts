@@ -129,7 +129,7 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
     army: { ...army, category: army.troopsFact.category },
     bane: useBaneCut("Traveller") ?? undefined,
     oaths: useOathsView(explorerId),
-    relics: useRelicDock(explorerId, false),
+    relics: useRelicDock(explorerId),
     refill: refill && {
       control: (look) => heldItemButton(refill, look),
       next:

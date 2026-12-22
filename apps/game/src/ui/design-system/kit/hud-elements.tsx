@@ -1,5 +1,5 @@
 import type { RelicKind } from "../domain-icon-meaning";
-import { aspectVariables, MEDAL_COLORS, RELIC_HEX, SIDE_COLOURS, type Side } from "@/tokens";
+import { aspectVariables, MEDAL_COLORS, RELIC_HEX, SIDE_COLOURS, type Side, STAMINA_SEGMENT } from "@/tokens";
 import {
   type AspectId,
   formatTypedNumber,
@@ -2360,8 +2360,6 @@ export const HudStamina = ({
     </span>
   );
 };
-
-const STAMINA_SEGMENT = 30;
 
 const staminaShare = (stamina: StaminaBar | undefined): number =>
   !stamina || stamina.max <= 0 ? 0 : Math.min(1, Math.max(0, stamina.current / stamina.max));

@@ -137,25 +137,6 @@ button.frontier-stock-chips[aria-expanded="true"] {
   gap: theme(spacing.2);
   margin-right: 2px;
 }
-.frontier-phone-float__quest:has(> [data-daily-quest]) {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-.frontier-phone-float__quest > [data-daily-quest] {
-  min-width: 0;
-  flex: 1 1 100%;
-  order: 1;
-}
-.frontier-phone-float:has([data-daily-quest]) {
-  flex-wrap: wrap;
-}
-.frontier-phone-float:has([data-daily-quest]) .frontier-phone-float__lead {
-  order: 1;
-  flex-basis: 100%;
-}
-.frontier-phone-float:has([data-daily-quest]) .frontier-phone-float__quest {
-  flex-basis: 100%;
-}
 .frontier-place-pill {
   display: inline-flex;
   align-items: center;
@@ -333,9 +314,6 @@ button.frontier-stock-chips[aria-expanded="true"] {
     height: 15px;
   }
 }
-[data-under-sheet]:has([data-army-action] > *) .frontier-phone-foot {
-  display: none;
-}
 .menu-tiles {
   display: flex;
   flex-wrap: wrap;
@@ -415,10 +393,6 @@ button.frontier-stock-chips[aria-expanded="true"] {
   flex: none;
   min-height: 112px;
   padding: theme(spacing.4) theme(spacing.2);
-}
-[data-hud-form="tablet"] [data-army-action] > * {
-  align-self: flex-end;
-  width: theme(spacing.hud-tablet-rail);
 }
 [data-hud-form="phone"] [data-sheet-band] .ui-sheet {
   position: relative;

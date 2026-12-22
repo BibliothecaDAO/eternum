@@ -104,8 +104,14 @@ export const SHELL_COLORS: Palette = {
   shade: "#000000",
 };
 
-const PRIMARY_RIM = "#ffd98a";
-const PRIMARY_FACE = { from: "#ffc24a", middle: SHELL_COLORS.amber, at: 0.62, to: "#b76f00" } as const;
+export const STAMINA_SEGMENT = 30;
+
+export const MARKER_SHAPES = {
+  circle: ["circle", { r: 2.3 }],
+  square: ["rect", { x: -2.2, y: -2.2, width: 4.4, height: 4.4 }],
+  triangle: ["path", { d: "M0 -3 L3 2 L-3 2 Z" }],
+  diamond: ["path", { d: "M0 -3 L3 0 L0 3 L-3 0 Z" }],
+} as const;
 
 /**
  * A surface's finish: the gradients, shadows and shapes its stylesheet classes and named utilities draw, built
@@ -141,8 +147,8 @@ const finishOf = (c: Palette) => ({
   },
   /** The primary button (`.frontier-primary`, kit Button's primary): gold metal on a dark drop. */
   primary: {
-    face: `linear-gradient(180deg, ${PRIMARY_FACE.from}, ${PRIMARY_FACE.middle} ${PRIMARY_FACE.at * 100}%, ${PRIMARY_FACE.to})`,
-    rim: PRIMARY_RIM,
+    face: `linear-gradient(180deg, #ffc24a, ${c.amber} 62%, #b76f00)`,
+    rim: "#ffd98a",
     shadow: "0 5px 0 #6d4300, 0 10px 22px rgba(227, 144, 1, 0.35)",
     "shadow-disabled": "0 5px 0 #6d4300",
     radius: "18px",

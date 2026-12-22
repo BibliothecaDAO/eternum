@@ -10,7 +10,6 @@ import {
   type UiColor,
   type UiElement,
   type UiNode,
-  withAlpha,
 } from "../ui-node";
 import { type BadgeOptions, badgeOf } from "./badge";
 
@@ -32,7 +31,7 @@ export interface TabsOptions<Key> {
   choices: readonly TabChoice<Key>[];
   chosen: Key | null;
   choose: (key: Key) => void;
-  face?: "plain" | "boxed" | "underlined" | "column" | "doors";
+  face?: "plain" | "boxed" | "doors";
 }
 
 const TAB_STEPS: Readonly<Record<string, { from: (index: number, count: number) => number; by: 1 | -1 }>> = {
@@ -45,8 +44,6 @@ const TAB_STEPS: Readonly<Record<string, { from: (index: number, count: number) 
 };
 const ICON = { beside: 18, alone: 22, above: 32 } as const;
 const BOX_PAD = 4;
-const COLUMN_PAD = 14;
-const UNDERLINE = 2;
 const FAINT = 0.45;
 const CORNER = 6;
 const DOOR = { height: 66, gap: 2, badge: [ICON.above - 8, -4] } as const;
@@ -74,8 +71,6 @@ export const tabsOf = (look: UiLook) => {
       sidePad: 16,
       words: { ...type.control, size: type.label.size },
     },
-    underlined: { height: look.control, sidePad: 12, words: type.control },
-    column: { height: look.control, sidePad: 14, words: type.control },
     doors: { height: DOOR.height, sidePad: BOX_PAD, words: type.tab },
   } as const;
 
@@ -133,7 +128,7 @@ export const tabsOf = (look: UiLook) => {
         pad: [0, sidePad, 0, sidePad],
         leastSidePad: BOX_PAD,
         align: "center",
-        justify: face === "column" ? "start" : "center",
+        justify: "center",
       });
       if (face === "doors")
         return {
@@ -185,14 +180,7 @@ export const tabsOf = (look: UiLook) => {
           ],
           { ...outside, grow: 1, growsFromItself: true },
         );
-      if (face !== "underlined") return { ...inside, ...outside };
-      return column(
-        [
-          { ...inside, height: inside.height! - UNDERLINE },
-          column([], { height: UNDERLINE, paint: { fill: withAlpha(tone.accent, lit ? 1 : 0) } }),
-        ],
-        outside,
-      );
+      return { ...inside, ...outside };
     };
 
     const element: UiElement = { tag: "div", label, attributes: { role: "tablist" } };
@@ -200,13 +188,6 @@ export const tabsOf = (look: UiLook) => {
       return row(choices.map(tab), {
         paint: look.surface.card.rest,
         element: { tag: "div", label, attributes: { role: "navigation" } },
-      });
-    if (face === "column")
-      return column(choices.map(tab), {
-        gap: BOX_PAD,
-        pad: [COLUMN_PAD, COLUMN_PAD, COLUMN_PAD, COLUMN_PAD],
-        paint: look.surface.card.rest,
-        element: { ...element, attributes: { ...element.attributes, "aria-orientation": "vertical" } },
       });
     const strip = row(choices.map(tab), { gap: BOX_PAD, wrap: face !== "boxed", element });
     if (face === "boxed")
@@ -217,7 +198,6 @@ export const tabsOf = (look: UiLook) => {
         pad: [BOX_PAD, BOX_PAD, BOX_PAD, BOX_PAD],
         paint: look.surface.well.rest,
       };
-    if (face === "underlined") return column([strip, column([], { height: 1, paint: { fill: tone.divider } })]);
     return strip;
   };
 };

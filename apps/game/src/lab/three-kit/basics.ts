@@ -44,11 +44,10 @@ export const ruleSamples: PartSamples = ({ kit, width }) => [
   kit.rule({ height: 20, width: 3, tint: "gold" }),
 ];
 
-export const panelSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width }) => [
+export const panelSamples: PartSamples = ({ kit, iconUrl, width }) => [
   column([kit.panel({ body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ title: "A panel", iconUrl, cue: kit.chip("Cue"), body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ label: "The chosen panel", chosen: true, body: [kit.read(LINE)] })], { width }),
-  column([kit.panel({ title: "A painted panel", paintingUrl: pictureUrl, body: [kit.read(LINE)] })], { width }),
 ];
 
 export const tipSamples: PartSamples = ({ kit }) => [

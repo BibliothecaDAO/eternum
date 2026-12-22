@@ -304,7 +304,7 @@ export const useCurrentSeason = (ref: GameRef | null): number | null =>
 
 const leaderboardRefOf = (game: GameRef | DirectoryGame | null): GameRef | null => {
   if (game === null || !("game_id" in game)) return game;
-  return isAspectSeason(game) ? null : gameRefOf(game);
+  return game.mode !== "frontier" || isAspectSeason(game) ? null : gameRefOf(game);
 };
 
 const leaderboardQueryOptions = (game: GameRef | DirectoryGame | null) => {

@@ -131,22 +131,9 @@ export class UiCanvas implements UiPainter {
   }
 
   plate(x: number, y: number, width: number, height: number, paint: UiPaint, clip: UiClip): void {
-    const { fill = CLEAR, fillTo = fill, border = CLEAR, borderWidth = 0, radius = 0, shadow, glow } = paint;
+    const { fill = CLEAR, fillTo = fill, border = CLEAR, borderWidth = 0, radius = 0, glow } = paint;
     const box = this.snapped(x, y, width, height);
     const round = Math.min(radius, width / 2, height / 2);
-    if (shadow)
-      this.write(
-        {
-          ...grown(box, shadow),
-          y: box.y - shadow / 2,
-          fill: [0, 0, 0, 0.45],
-          kind: KIND.plate,
-          radius: round + shadow / 2,
-          hexagon: paint.hexagon,
-          soft: shadow,
-        },
-        clip,
-      );
     if (glow)
       this.write(
         {

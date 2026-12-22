@@ -46,7 +46,7 @@ const BlitzVictory = ({ game }: { game: DirectoryGame }) => {
   const { data: viewer } = useRealmsPlayer();
   const [listing, setListing] = useState(false);
   const settled = game.status === "Settled";
-  const standings = useBlitzStandings(settled ? gameRefOf(game) : null);
+  const standings = useBlitzStandings(game);
 
   const own = viewer ? BigInt(viewer) : null;
   const mine = standings.data?.find(({ player }) => player === own) ?? null;

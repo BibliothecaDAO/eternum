@@ -26,8 +26,6 @@ import { armyView, useOathsWaiting } from "./use-army-views";
 
 type TrayDrawing = (look: HudLook, roll: FigureRoll, width: number, maxHeight: number) => UiNode;
 
-const SOCKET_SIZE = 36;
-
 export const useTrayView = (
   stands: boolean,
   armies: readonly DockArmy[],
@@ -105,7 +103,7 @@ const useOathsRow = (explorerId: number): ((look: HudLook) => UiNode) | null => 
     const { type, tone } = look;
     const sockets = Array.from({ length: most }, (_, index) => {
       const socket = oaths[index] ?? (index < slots ? "open" : "locked");
-      return oathSocket(socket, SOCKET_SIZE, look, () => setHinted(hint ? null : explorerId));
+      return oathSocket(socket, look, () => setHinted(hint ? null : explorerId));
     });
     return row(
       [
