@@ -61,3 +61,12 @@ it("sends an outside link to its address and lets the page follow its own", () =
   shop!.click();
   expect(press).toHaveBeenCalledTimes(1);
 });
+
+it("is one button when it can be pressed", () => {
+  const press = vi.fn();
+  show(paragraph({ parts: ["Ask ", { word: "Dana", tint: "accent" }], press }));
+  const button = surface.querySelector("button")!;
+  expect(button.textContent).toBe("Ask Dana");
+  button.click();
+  expect(press).toHaveBeenCalledOnce();
+});

@@ -68,7 +68,7 @@ import {
   shopItemKindsIn,
   currentSeasonIn,
 } from "../value/shop-items";
-import { RedeemedReveal } from "./reward-reveal";
+import { RedeemedCard } from "@/launcher/windows/reward-card";
 import {
   firstSealFor,
   ItemConfirm,
@@ -179,7 +179,7 @@ export const ShopSheet = ({
   const code = <ShopCodeField onGranted={setGranted} />;
   const questBonus = useQuestBonusPercents()?.full ?? null;
   const reveal = granted && (
-    <RedeemedReveal granted={granted} questBonusPercent={questBonus} onCollect={() => setGranted(null)} />
+    <RedeemedCard granted={granted} questBonusPercent={questBonus} onCollect={() => setGranted(null)} />
   );
   if (!sold) {
     return (

@@ -25,7 +25,7 @@ const SIZES = {
   regular: { name: "strong", portrait: 28, icon: 16, gap: 8 },
   large: { name: "title", portrait: 40, icon: 20, gap: 10 },
 } as const;
-const FRAMED = { height: 44, pad: [0, 14, 0, 4] } as const;
+const FRAMED = { height: 52, pad: [0, 14, 0, 6] } as const;
 const WAITING_EMS = { across: 3.5, down: 0.75 } as const;
 
 export const nameOf =

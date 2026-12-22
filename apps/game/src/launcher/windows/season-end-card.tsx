@@ -10,7 +10,7 @@ import { lordsTextOf } from "@/shell/value/ledger";
 import { awaitsWallet, rewardWindowProgress, type SeasonEnd } from "@/shell/value/season-reward";
 import type { SeasonRewardState } from "@/shell/value/season-reward-context";
 import { bar, icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
-import { text, type UiNode } from "@/three/ui/ui-node";
+import { text, type UiNode, type UiText } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -68,27 +68,25 @@ const rewardRows = (reward: SeasonRewardState): UiNode[] => [
     attributes: { "data-lords": reward.status },
   }),
   ...(reward.status === "waiting" ? timeLeftRows(reward) : []),
+  ...(awaitsWallet(reward) ? [centred(walletNote(reward), TYPE.label, TONE.muted)] : []),
 ];
 
 const lordsSaid = (reward: SeasonRewardState): string =>
   reward.status === "paid" ? `${lordsTextOf(reward.lords)} ${sharedWords.lords}` : words.seasonReward.waitingBadge;
 
-const lordsNote = (reward: SeasonRewardState): string => {
-  if (reward.status === "waiting" && reward.urgent) return words.seasonReward.closesAt(formatDate(reward.deadline));
-  if (awaitsWallet(reward)) return words.seasonReward.automaticLine;
+const lordsNote = (reward: SeasonRewardState): string | undefined => {
+  if (reward.status === "waiting") return words.seasonReward.closesAt(formatDate(reward.deadline));
+  if (awaitsWallet(reward)) return undefined;
   return reward.status === "paid" ? words.seasonReward.paidChip : words.seasonReward.sendingTitle;
 };
 
-const timeLeftRows = ({ secondsLeft, urgent }: Extract<SeasonRewardState, { status: "waiting" }>): UiNode[] => {
-  const left = words.seasonReward.timeLeftToLink(formatDuration(secondsLeft));
-  return [
-    bar({ value: rewardWindowProgress(secondsLeft), max: 100, tint: urgent ? "bad" : "gold", height: TIME_BAR }),
-    text(left, TYPE.strong, urgent ? TONE.bad : TONE.ink, {
-      align: "center",
-      element: { tag: "p", attributes: urgent ? { "data-urgent": "" } : {} },
-    }),
-    ...(urgent
-      ? [text(words.seasonReward.urgentSub, TYPE.label, TONE.muted, { align: "center", element: { tag: "p" } })]
-      : []),
-  ];
-};
+const walletNote = (reward: SeasonRewardState): string =>
+  reward.status === "waiting" && reward.urgent ? words.seasonReward.urgentSub : words.seasonReward.automaticLine;
+
+const timeLeftRows = ({ secondsLeft, urgent }: Extract<SeasonRewardState, { status: "waiting" }>): UiNode[] => [
+  bar({ value: rewardWindowProgress(secondsLeft), max: 100, tint: urgent ? "bad" : "gold", height: TIME_BAR }),
+  centred(words.seasonReward.timeLeftToLink(formatDuration(secondsLeft)), TYPE.strong, urgent ? TONE.bad : TONE.ink),
+];
+
+const centred = (line: string, letters: UiText["style"], color: UiText["color"]): UiNode =>
+  text(line, letters, color, { align: "center", element: { tag: "p" } });

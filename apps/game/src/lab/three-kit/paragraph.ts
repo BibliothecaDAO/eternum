@@ -1,7 +1,7 @@
 import type { PartSamples } from "./gallery";
 
-export const paragraphSamples: PartSamples = ({ kit, iconUrl, width }) =>
-  (["body", "label"] as const).map((role) =>
+export const paragraphSamples: PartSamples = ({ kit, iconUrl, width }) => [
+  ...(["body", "label"] as const).map((role) =>
     kit.paragraph({
       role,
       width,
@@ -15,4 +15,10 @@ export const paragraphSamples: PartSamples = ({ kit, iconUrl, width }) =>
         ", long enough to fold onto a second line.",
       ],
     }),
-  );
+  ),
+  kit.paragraph({
+    width,
+    parts: ["Words that open something ", { word: "when pressed", tint: "accent" }],
+    press: () => undefined,
+  }),
+];

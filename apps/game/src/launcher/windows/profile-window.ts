@@ -107,14 +107,11 @@ const portraitGrid = (chosen: string | null, choose: (portrait: string) => void,
   const size = Math.floor((width - PORTRAIT_GAP * (PORTRAITS_ACROSS - 1)) / PORTRAITS_ACROSS);
   return row(
     IDENTITY_PORTRAITS.map((id) =>
-      row([facePortrait(id, chosen === id, size)], {
-        key: id,
-        element: {
-          tag: "button",
-          label: `${words.signIn.portrait} ${id}`,
-          press: () => choose(id),
-          attributes: { role: "radio", "aria-checked": String(chosen === id) },
-        },
+      portrait(playerPortraitUrl(null, id) ?? null, false, size, {
+        press: () => choose(id),
+        label: `${words.signIn.portrait} ${id}`,
+        chosen: chosen === id,
+        ...(chosen === id && { marks: { bottomRight: CHOSEN_MARK } }),
       }),
     ),
     {
@@ -124,8 +121,3 @@ const portraitGrid = (chosen: string | null, choose: (portrait: string) => void,
     },
   );
 };
-
-const facePortrait = (id: string, chosen: boolean, size: number): UiBox =>
-  portrait(playerPortraitUrl(null, id) ?? null, false, size, {
-    ...(chosen && { border: "good", marks: { bottomRight: CHOSEN_MARK } }),
-  });

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
@@ -42,4 +42,21 @@ it("tells its corner marks", () => {
   );
   const told = [...surface.querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label"));
   expect(told).toEqual(["Veil", "Beats Archers"]);
+});
+
+it("is one of several to choose from, and says which is chosen", () => {
+  const press = vi.fn();
+  show(
+    column([
+      portrait("/knight.webp", false, 40, { press, label: "Knight", chosen: true }),
+      portrait("/mage.webp", false, 40, { press, label: "Mage", chosen: false }),
+    ]),
+  );
+  const faces = [...surface.querySelectorAll<HTMLElement>("button")];
+  expect(faces.map((face) => [face.getAttribute("aria-label"), face.getAttribute("aria-checked")])).toEqual([
+    ["Knight", "true"],
+    ["Mage", "false"],
+  ]);
+  faces[1]!.click();
+  expect(press).toHaveBeenCalledOnce();
 });
