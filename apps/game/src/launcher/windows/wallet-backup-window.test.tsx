@@ -151,7 +151,7 @@ it("offers no adding while no backup page is published", async () => {
 
 it.each([
   ["the wallet window", <PrizeWalletWindow onClose={() => {}} />, words.wallet.prizesGoHere],
-  ["Delete account", <SettingsWindow opensAt="deletion" onClose={() => {}} />, words.accountDeletion.stays[0]],
+  ["the deletion", <SettingsWindow opensAt="deletion" onClose={() => {}} />, words.accountDeletion.stays[0]],
 ])("says nothing of a backup in %s while no backup page is published", async (_window, window, shown) => {
   standAs("closed");
   page = await openWindowInTestPage(window);

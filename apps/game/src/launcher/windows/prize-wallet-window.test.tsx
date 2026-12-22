@@ -94,6 +94,18 @@ it("names a linked Realms wallet by its one name, with its day's hold on a repla
   expect(page.text()).toContain(words.wallet.newWalletPaidAfter(24));
 });
 
+it("offers only another wallet to replace a linked Realms wallet, and the Realms wallet to replace another", async () => {
+  await open({ linked: REALMS_WALLET_ADDRESS });
+  await page.press(words.wallet.replace);
+  expect(page.button(words.wallet.linkOwnWallet)?.disabled).toBe(false);
+  expect(page.text()).not.toContain(words.wallet.createWallet);
+  await page.close();
+  player.leave();
+  await open({ linked: OWN });
+  await page.press(words.wallet.replace);
+  await settled(() => expect(page.button(words.wallet.createWallet)?.disabled).toBe(false));
+});
+
 it("opens where a purchase sends a player to link a wallet, and takes them back to it once they have one", async () => {
   player = signInTestPlayer({ linked: null, hasWallet: false });
   let at = "";
