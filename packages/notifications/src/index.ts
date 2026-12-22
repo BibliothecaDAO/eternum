@@ -5,6 +5,7 @@ export * from "./push";
 export * from "./story-notification";
 export * from "./direct-message-notification";
 export * from "./mention-notification";
+export * from "./wallet-recovery-notification";
 export * from "./army-rested";
 export * from "./site-vulnerable";
 export * from "./day-open";

@@ -2170,7 +2170,7 @@ const WALLET_WORDS = {
   recoverLine:
     "Make a new passkey on this device. In 7 days it takes over your Realms wallet; until then, the passkey you have now can cancel. We email you when it starts.",
   makeNewPasskey: "Make a new passkey",
-  recoveryUnderWay: (date: string) => `Recovery in progress: a new passkey takes over on ${date}.`,
+  recoveryUnderWay: (date: string) => `Wallet recovery in progress: a new passkey takes over on ${date}.`,
   cancelRecovery: "Not you? Cancel it",
   codeSentTo: "Code sent to",
   sending: "Sending…",

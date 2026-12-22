@@ -3,7 +3,7 @@ import { HudBanner } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { OfflineNotice } from "@/ui/features/frontier/hud/offline-notice";
 import { AnimatePresence, motion } from "framer-motion";
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 
 import { HeadlineLine } from "./headline-line";
 import { type Headline, HEADLINE_DISPLAY_MS, type ThemedHeadlineType } from "./headline-types";
@@ -24,7 +24,7 @@ const HEADLINE_THEME_MAP: Record<ThemedHeadlineType, { icon: IconMeaning; tone?:
  * The game's news across the top of the map, one at a time: it reads, then leaves by itself (the bridge's timer). It
  * takes no click, so whatever it covers stays playable. A headline with a place keeps it in its Feed row, one tap away.
  */
-export function NewsHeadlineBanner({ headline }: { headline: Headline | null }) {
+export function NewsHeadlineBanner({ headline, children }: { headline: Headline | null; children?: ReactNode }) {
   const band = useRef<HTMLDivElement>(null);
   usePublishedHeight(band, NOTICE_BAND);
   return (
@@ -33,6 +33,7 @@ export function NewsHeadlineBanner({ headline }: { headline: Headline | null }) 
       className="pointer-events-none fixed inset-x-0 top-hud-phone-header z-hud-rail flex flex-col items-center gap-2 px-4 lg:top-hud-header"
     >
       <OfflineNotice />
+      {children}
       <AnimatePresence mode="wait">
         {headline && (
           <motion.div
@@ -85,7 +86,8 @@ const usePublishedHeight = (ref: RefObject<HTMLElement>, variable: string) => {
     const publish = () => {
       const height = element.getBoundingClientRect().height;
       const gap = Number.parseFloat(getComputedStyle(element).rowGap) || 0;
-      root.setProperty(variable, `${height > 0 ? Math.round(height + gap) : 0}px`);
+      if (height > 0) root.setProperty(variable, `${Math.round(height + gap)}px`);
+      else root.removeProperty(variable);
     };
     publish();
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(publish) : null;

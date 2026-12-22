@@ -22,7 +22,7 @@ import {
   recordedLedgerBlock,
   type AssetPlan,
 } from "./ledger";
-import { Platform, workerSecrets, workers, type Secrets } from "./platform";
+import { identityInputSecrets, Platform, workerSecrets, workers, type Secrets } from "./platform";
 import { preparationSteps, type Deployment } from "./main";
 import { validateDates } from "./dates";
 import { artifactFiles } from "./box";
@@ -563,6 +563,13 @@ test("the status monitor emails incidents through the identity Worker's Resend k
     L2_RPC_URL: PUBLIC_L2_RPC_URL,
     RESEND_API_KEY: input.resend,
   });
+});
+
+test("the identity Worker emails the wallet recovery check to the address setup recorded, production's alone", () => {
+  expect(identityInputSecrets({ ...input, alertEmail: "oncall@example.test" }, secrets).ALERT_EMAIL).toBe(
+    "oncall@example.test",
+  );
+  expect("ALERT_EMAIL" in identityInputSecrets({ ...input, alertEmail: undefined }, secrets)).toBe(false);
 });
 
 test("dry platform refuses every write entry before any network or subprocess call", async () => {
