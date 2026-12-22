@@ -44,6 +44,7 @@ const BUILD_MODELS = [
   // What the realm has researched sets what each building type gives.
   "RealmResearch",
   "BoardRules",
+  "NatureRules",
 ] as const;
 
 export const BuildSheet = ({
