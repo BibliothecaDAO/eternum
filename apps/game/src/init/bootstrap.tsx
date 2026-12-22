@@ -22,6 +22,7 @@ import { markGameEntryMilestone, recordGameEntryDuration } from "../ui/layouts/g
 import { createBootstrapSession, type BootstrapSelection } from "./bootstrap-session";
 import { resolveCachedEntrySessionForContext } from "./bootstrap-session-context";
 import { prepareGameRenderer } from "./game-renderer";
+import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import type { GameRendererSession } from "./game-renderer-session";
 import { followInitialStructure } from "./initial-structure";
 
@@ -145,11 +146,13 @@ export const attachGameClient = (
 const runBootstrap = async ({
   context,
   profile,
+  isCurrent,
 }: {
   context: ResolvedEntryContext;
   profile: GameProfile;
+  isCurrent: () => boolean;
 }): Promise<BootstrapResult> => {
-  const renderer = createBootstrapRendererHandoff();
+  const renderer = createBootstrapRendererHandoff(isCurrent);
   try {
     const client = await attachGameClient(context, renderer.prepare);
     // A client attached earlier (settlement) was set up before this boot, so the renderer is prepared from it here.
@@ -163,10 +166,6 @@ const runBootstrap = async ({
   }
 };
 
-/**
- * Only entering another game resets the boot, from its doorway. The game's screens read the active client while they
- * are mounted, so nothing in them may take it away; leaving a game keeps it booted for a return.
- */
 const resetBootstrap = () => {
   verboseLog("[BOOTSTRAP] Resetting bootstrap state");
   attachedGameClient?.stopWatching?.();
@@ -175,6 +174,18 @@ const resetBootstrap = () => {
   bootstrapSession.reset();
   clearBootstrapWorldData();
   resetBootstrapUiState();
+};
+
+let matchesOnPage = 0;
+
+export const holdMatchOnPage = (): (() => void) => {
+  matchesOnPage += 1;
+  return () => {
+    matchesOnPage -= 1;
+    void nextFrameOrTimeout().then(() => {
+      if (matchesOnPage === 0) bootstrapSession.reset();
+    });
+  };
 };
 
 export const bootstrapGameForEntryContext = async (
@@ -197,7 +208,7 @@ export const bootstrapGameForEntryContext = async (
   lifecycle.onBootstrapStarted?.();
   markGameEntryMilestone("bootstrap-started");
   try {
-    const result = await bootstrapSession.run(selection, () => runBootstrap({ context, profile }));
+    const result = await bootstrapSession.run(selection, (isCurrent) => runBootstrap({ context, profile, isCurrent }));
     lifecycle.onBootstrapCompleted?.();
     markGameEntryMilestone("bootstrap-completed");
     return result;
@@ -213,7 +224,8 @@ export const bootstrapGameForEntryContext = async (
 
 const resetBootstrapForSelectionChange = (selection: BootstrapSelection) => {
   const resetReason = bootstrapSession.getResetReason(selection);
-  if (!resetReason) {
+  const holdsAnotherGame = attachedGameClient !== null && attachedGameClient.key !== selection.cacheKey;
+  if (!resetReason && !holdsAnotherGame) {
     return;
   }
 
@@ -240,15 +252,16 @@ const createInitialSyncProgressReporter = (setProgress: (progress: number) => vo
 };
 
 /** Renderer construction starts the GPU handshake, so it runs as soon as setup completes and overlaps the sync. */
-const createBootstrapRendererHandoff = () => {
+const createBootstrapRendererHandoff = (isCurrent: () => boolean) => {
   let session: GameRendererSession | null = null;
   return {
     prepare: (setup: SetupResult) => {
-      if (session) return;
+      if (session || !isCurrent()) return;
       session = prepareGameRenderer(setup, DEV_MODE_ENABLED);
       bootstrapSession.replaceRendererCleanup(session.cleanup);
     },
     requireSession: (): GameRendererSession => {
+      if (!isCurrent()) throw new SupersededGameSyncStartError();
       if (!session) throw new Error("Renderer was not prepared before the game client resolved");
       return session;
     },

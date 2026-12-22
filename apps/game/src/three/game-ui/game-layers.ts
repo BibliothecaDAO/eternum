@@ -132,6 +132,22 @@ function createHost(style: string): HTMLElement {
 export const gameLayers = new GameLayers("position:absolute;z-index:2;pointer-events:none;");
 export const launcherLayers = new GameLayers("position:fixed;z-index:40;touch-action:none;");
 
+let forward: GameLayers = gameLayers;
+const forwardFollowers = new Set<() => void>();
+
+export const forwardLayers = {
+  read: (): GameLayers => forward,
+  follow: (changed: () => void): (() => void) => {
+    forwardFollowers.add(changed);
+    return () => forwardFollowers.delete(changed);
+  },
+  bring: (layers: GameLayers): void => {
+    if (layers === forward) return;
+    forward = layers;
+    for (const changed of forwardFollowers) changed();
+  },
+};
+
 export function openGameView(name: GameLayerName, style: UiViewStyle, layers: GameLayers = gameLayers): GameView {
   const surface = layers.surfaceFor(name);
   const view = new UiView(surface, { ...style, onVoice: (voice) => playSound(VOICES[voice]) });
