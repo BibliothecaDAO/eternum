@@ -4,7 +4,7 @@ use world_test_support::tests::Deployment;
 use world_test_support::tests::building_commands::{change, create, doctrine, level_up, research, set_research_level};
 use world_test_support::tests::play_fixture::{FIXTURE_START, raise_army_cap};
 use world_test_support::tests::registrar::{
-    carry_relic, day_start, raise_veil_boss, stand_in_ring, strong_frontier_army, use_site,
+    carry_relic, day_start, raise_guardian, stand_in_ring, strong_frontier_army, use_site,
 };
 use world_test_support::tests::resource_commands::{execute_in_game, grant, set_explorer_fixture};
 use crate::achievements::{
@@ -328,7 +328,7 @@ fn a_guard_beaten_in_the_veil_fills_champion_and_not_fighter() {
     raise_castle(d, home, 4);
     stand_in_ring(d, key, crate::expeditions::VEIL, 1);
     let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
-    raise_veil_boss(d, home, crate::expeditions::region_center(army(d, key).coord, spacing), FIXTURE_START);
+    raise_guardian(d, home, crate::expeditions::region_center(army(d, key).coord, spacing), FIXTURE_START);
     let site = found_ahead(d, key, Discovery::Beasts, 0, FIXTURE_START);
     let troops = guard_size(d, site);
     strong_frontier_army(d, home.game_id, key);
@@ -467,7 +467,7 @@ fn beat_veil_boss(points: u8) -> (Deployment, ResourceKey) {
     );
     standing.coord = crate::geometry::neighbor(center, 0);
     set_explorer_fixture(d.games, key, standing);
-    let boss = raise_veil_boss(d, home, center, FIXTURE_START);
+    let boss = raise_guardian(d, home, center, FIXTURE_START);
     let day = crate::expeditions::region_day(center, crate::balance::settlement::SETTLEMENT_SPACING_STEPS);
     interact_with_state(
         d.games,
