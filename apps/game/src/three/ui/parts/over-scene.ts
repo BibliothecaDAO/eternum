@@ -1,6 +1,17 @@
 import type { UiLook } from "../ui-look";
-import { column, stack, text, type UiBox, type UiElement, type UiText, type UiTextStyle, withAlpha } from "../ui-node";
+import {
+  column,
+  row,
+  stack,
+  text,
+  type UiBox,
+  type UiElement,
+  type UiText,
+  type UiTextStyle,
+  withAlpha,
+} from "../ui-node";
 import { plateOf } from "./plate";
+import { spinner } from "./spinner";
 
 interface BigButtonOptions {
   word: string;
@@ -14,6 +25,7 @@ interface BigButtonOptions {
 type TitleTint = keyof UiLook["title"];
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72 };
+const BUSY_MARK = 24;
 const TITLE = { phone: 44, desktop: 62 };
 const NARROW = { width: 380, less: 4 };
 
@@ -30,10 +42,13 @@ export const overSceneOf = (look: UiLook) => {
   const plate = plateOf(look);
 
   const bigButton = (options: BigButtonOptions, { phone }: { phone: boolean }): UiBox => {
-    const { word, note, wide } = options;
+    const { word, note, wide, busy } = options;
     const said = column(
       [
-        text(word.toUpperCase(), type.title, tone.ink, { lines: 1 }),
+        row([busy && spinner(tone.ink, BUSY_MARK), text(word.toUpperCase(), type.title, tone.ink, { lines: 1 })], {
+          gap: 10,
+          align: "center",
+        }),
         note && text(note, type.label, tone.ink, { lines: 1 }),
       ],
       { align: "center" },

@@ -18,6 +18,7 @@ import { overSceneOf } from "./parts/over-scene";
 import { priceOf } from "./parts/price";
 import { noticeOf } from "./parts/notice";
 import { nameOf } from "./parts/name";
+import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
 import { bulletsOf } from "./parts/bullets";
@@ -71,16 +72,6 @@ interface UiButtonOptions {
 const DISABLED_STRENGTH = 0.45;
 const PICTURE_ROOM = 8;
 const PICTURE_SIDE = 10;
-
-const spinner = (ink: UiColor, size: number): UiNode => ({
-  kind: "ring",
-  width: size,
-  height: size,
-  thickness: 2.5,
-  share: 0.3,
-  color: ink,
-  track: withAlpha(ink, 0.25),
-});
 
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
 
