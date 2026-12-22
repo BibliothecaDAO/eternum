@@ -135,6 +135,25 @@ afterEach(async () => {
 });
 
 describe("Connect", () => {
+  it("shows a long address whole beside the code, and leads back to it when it is wrong", async () => {
+    const long = "rowan.of.the.long.northern.marches@mail.test";
+    vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue(sentCode(300));
+    const ui = await mount("/");
+    try {
+      await ui.ask();
+      await ui.type('input[autocomplete="email"]', long);
+      await ui.pressIn(words.signIn.sendCode);
+      expect(ui.window()!.textContent).toContain(long);
+      expect(ui.window()!.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+      await act(async () =>
+        [...document.body.querySelectorAll("button")].find((each) => each.textContent?.includes(long))!.click(),
+      );
+      expect(ui.query('input[autocomplete="email"]')).not.toBeNull();
+    } finally {
+      await ui.unmount();
+    }
+  });
+
   it("asks a new player from an emailed code for their name, suggesting nothing, then takes them where the asker sends them", async () => {
     useIdentitySessionStore.setState({ status: "anonymous", session: null });
     const sendCode = vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue(sentCode(300));

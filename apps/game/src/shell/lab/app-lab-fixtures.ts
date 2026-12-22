@@ -952,7 +952,7 @@ export const LAB_NEW_ACCOUNTS = {
 } satisfies Record<"name" | "name-refused" | "name-email", Session>;
 
 /** The sign-in mail the code step names. */
-export const LAB_SIGN_IN_EMAIL = LAB_SESSION.user.email;
+export const LAB_SIGN_IN_EMAIL = "maelis.of.the.long.northern.marches@realms.test";
 
 /** When the lab's emailed code stops working: five minutes on, as the identity Worker gives it. */
 export const labCodeExpiry = () => Math.floor(Date.now() / 1000) + 300;
