@@ -23,6 +23,12 @@ export const AGE_LOCKUP = {
   eternum: "/images/logos/eternum-lockup.webp",
 } as const;
 
+export const AGE_EMBLEM = {
+  blitz: "/images/logos/blitz-emblem.webp",
+  frontier: "/images/logos/frontier-emblem.webp",
+  eternum: "/images/logos/eternum-emblem.webp",
+} as const;
+
 export const LINK_PREVIEW = "/images/covers/link-preview-54d58004.png";
 
 export type IconMeaning = keyof typeof meanings;
@@ -63,13 +69,6 @@ export function iconUrl(name: IconMeaning, pixels: IconPixels = 64): string {
 export function resourceMeaning(resource: ResourcesIds): IconMeaning {
   const entry = resources[String(resource) as keyof typeof resources];
   if (!entry) throw new Error(`Unknown resource icon: ${resource}`);
-  return entry.meaning as IconMeaning;
-}
-
-/** A resource's artwork by the name a Realm was minted with ("Cold Iron"); the catalog spells it without its spaces. */
-export function mintedResourceMeaning(name: string): IconMeaning {
-  const entry = Object.values(resources).find((resource) => resource.name === name.replaceAll(" ", ""));
-  if (!entry) throw new Error(`Unknown resource icon: ${name}`);
   return entry.meaning as IconMeaning;
 }
 

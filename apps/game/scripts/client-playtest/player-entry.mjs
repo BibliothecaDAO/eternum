@@ -178,7 +178,9 @@ const CLEAR_STORED_ZOOM_EXPRESSION = `JSON.stringify((() => {
   return stored;
 })())`;
 
-export const PLAY_LINK = 'html[data-screen-holder="place"] a[href="/islands"]:not([data-opening])';
+export const inThePlace = (link) => `html[data-screen-holder="place"] ${link}:not([data-opening])`;
+
+export const PLAY_LINK = inThePlace('a[href="/islands"]');
 
 const showNextGame = (looked) => `JSON.stringify((() => {
   const games = [...document.querySelectorAll('[role="tablist"] [role="tab"]')];

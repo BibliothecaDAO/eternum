@@ -67,6 +67,20 @@
         --ink: #1b1207;
         --veil: #0a0806;
         --shade: #000000;
+        --face-display: "Realms Letterpress SC", serif;
+        --face-body: "Exo 2", system-ui, sans-serif;
+      }
+      @font-face {
+        font-family: "Realms Letterpress SC";
+        src: url("/fonts/realms-letterpress-sc-regular.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Exo 2";
+        src: url("/fonts/exo-2.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
       }
       /* brand: end */
 
@@ -84,10 +98,7 @@
         align-items: center;
         overflow: hidden;
         color: var(--cream);
-        font:
-          700 16px/1.3 "Exo 2",
-          system-ui,
-          sans-serif;
+        font: 700 16px/1.3 var(--face-body);
         text-align: center;
       }
 
@@ -131,14 +142,12 @@
         box-sizing: border-box;
         width: 262px;
         padding: 16px;
-        border: 3px solid #ffd368;
+        border: 3px solid var(--gold2);
         border-radius: 12px;
-        background: linear-gradient(#ffe68c, #f6b941 45%, #d98412);
-        box-shadow: 0 5px 0 #6d3a08;
-        color: #2b1503;
-        font:
-          700 24px/1.2 "Realms Letterpress SC",
-          serif;
+        background: linear-gradient(var(--gold2), var(--hot) 45%, var(--amber));
+        box-shadow: 0 5px 0 color-mix(in srgb, var(--amber) 45%, var(--shade));
+        color: var(--ink);
+        font: 700 24px/1.2 var(--face-display);
         text-decoration: none;
         text-transform: uppercase;
       }
@@ -149,9 +158,9 @@
         max-width: 262px;
         height: 10px;
         overflow: hidden;
-        border: 1px solid #b9700f;
+        border: 1px solid color-mix(in srgb, var(--amber) 80%, var(--shade));
         border-radius: 5px;
-        background: #1d120b;
+        background: var(--ink);
       }
 
       #boot-shell i::after {
@@ -159,7 +168,7 @@
         display: block;
         width: 100%;
         height: 100%;
-        background: linear-gradient(#ffe68c, #d98412);
+        background: linear-gradient(var(--gold2), var(--amber));
         transform: scaleX(var(--boot-share, 0.1));
         transform-origin: left;
         transition: transform 600ms ease-out;

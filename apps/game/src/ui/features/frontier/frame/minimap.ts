@@ -13,7 +13,7 @@ import { part } from "./frame-marks";
 const PAD = 12;
 const GROUND_LINE_WIDTH = 0.6;
 
-export interface MinimapView {
+interface MinimapView {
   tiles: readonly DrawnTile[];
   markerOf: (tile: DrawnTile["tile"]) => MinimapMarker | null;
   move: (across: number) => UiMove;

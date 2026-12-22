@@ -18,7 +18,7 @@ import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { nativeBaneConstants as baneRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
-import { ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
+import { inThePlace, ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
 import { boxOfFace, labelFace, labelFaces, LABELS_LAYER } from "../map-labels.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
 import { judgeHudLayout, MAP_LEAST_SHARE } from "../hud-layout.mjs";
@@ -1057,8 +1057,8 @@ const resumeWithSkin = (family, icon) => {
   };
 };
 
-const SKINS_DOOR = 'a[href="/cosmetics"]';
-const HOME_LINK = 'a[href="/"]';
+const SKINS_DOOR = inThePlace('a[href="/cosmetics"]');
+const HOME_LINK = inThePlace('a[href="/"]');
 
 const follow = async (browser, link) => {
   const shown = `JSON.stringify(document.querySelector(${JSON.stringify(link)}) !== null)`;
