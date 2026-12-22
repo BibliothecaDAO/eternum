@@ -231,7 +231,7 @@ describe("WorldmapCombatPresentation", () => {
       h.drawn.foe = true;
       h.runtime.update(0);
       h.runtime.update(2);
-      expect(h.played).toEqual(["foe attack", "army attack", "army death"]);
+      expect(h.played).toEqual(["foe attack", "army attack", "foe hit", "army death"]);
     });
 
     it("tells of a foe felled by the army it ambushed only once it has fallen", async () => {
