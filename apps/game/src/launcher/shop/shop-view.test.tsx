@@ -47,6 +47,7 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
 const defaultWallet = vi.hoisted(() => ({
   read: { wallet: null as DefaultWallet | null | undefined, failed: false, retry: () => {} },
 }));
+const player = vi.hoisted(() => ({ account: "0xa1" }));
 const currentSeason = vi.hoisted(() => ({ game: 7 as number | null }));
 const directoryGames = vi.hoisted(() => ({
   games: [] as {
@@ -126,7 +127,7 @@ vi.mock("@/shell/herald", async (original) => ({
   ...(await original<typeof import("@/shell/herald")>()),
   useAwaitDirectoryBlock: () => gameCommands.awaitBlock,
   useCurrentSeason: () => currentSeason.game,
-  useRealmsPlayer: () => ({ data: "0xa1" }),
+  useRealmsPlayer: () => ({ data: player.account }),
   useDirectory: () => ({
     data: directoryGames.isError ? undefined : { games: directoryGames.games },
     isPending: false,
@@ -242,7 +243,7 @@ const gameBeforeItsStart = (
 const inFlight = (payment: { quoteId: string; hash: string | null; fragments: number; rail: string }) =>
   JSON.stringify({ owner: null, nonce: null, expiresAt: null, at: 1, ...payment });
 
-const KEPT = "realms.payment-in-flight:realms-1";
+const KEPT = `realms.payment-in-flight:${player.account}`;
 const LORDS_ROW = '[data-pay-token="lords"]';
 
 const openShop = (at = "/shop", width = 1440): Promise<LauncherPage> =>
@@ -367,7 +368,7 @@ const playerWith = (moments: Partial<MomentRows>) => {
   const now = Math.floor(Date.now() / 1000);
   const sample: MomentRows = {
     gameId: GAME.gameId,
-    player: "0xa1",
+    player: player.account,
     home: 5,
     aspect: 2,
     castle: RealmLevels.Settlement,
