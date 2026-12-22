@@ -2,7 +2,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { PlayRouteBootPhase } from "@/game-entry/play-route-boot";
 import type { PlayScene } from "@/play/navigation/play-route";
 
-import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
+import { DEVICE_LIMIT_REACHED, isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 
 import type { GameEntryModalPhase } from "../game-entry-phase";
@@ -25,7 +25,8 @@ type DoorwayBlocker =
   | { kind: "no-seat" }
   | { kind: "retry"; line: string; openRealm?: true }
   | { kind: "refused"; line: string }
-  | { kind: "devices" };
+  | { kind: "devices" }
+  | { kind: "removed" };
 
 export type GameRefusal = "release" | "older-numbers" | "graphics-blocked";
 const REFUSAL_LINES: Record<GameRefusal, string> = {
@@ -219,6 +220,7 @@ const mapNotDrawn = (realmCanOpen: boolean): DoorwayBlocker => ({
 
 const accountBlocker = (accountError: string | null | undefined): DoorwayBlocker => {
   if (!accountError) return SIGN_IN;
+  if (isAccountStatePrompt(accountError)) return { kind: "removed" };
   return accountError === DEVICE_LIMIT_REACHED ? { kind: "devices" } : { kind: "retry", line: accountError };
 };
 

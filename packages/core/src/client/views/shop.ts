@@ -17,8 +17,11 @@ export const SHOP_PACK_IDS: readonly ShopPackId[] = Object.keys(nativeOffers).fi
 const isSeasonItem = (kind: ShopItemKind): boolean =>
   ((nativeFragmentConstants.SEASON_ITEM_MASK >> SHOP_ITEM_KINDS.indexOf(kind)) & 1) === 1;
 
+const sellsSeasonItems = (season: number | null, gameId: number | null): boolean =>
+  season !== null && season === gameId;
+
 export const shopItemKindsFor = (season: number | null, gameId: number | null): readonly ShopItemKind[] =>
-  SHOP_ITEM_KINDS.filter((kind) => !isSeasonItem(kind) || (season !== null && season === gameId));
+  SHOP_ITEM_KINDS.filter((kind) => !isSeasonItem(kind) || sellsSeasonItems(season, gameId));
 
 export { SEAL_PRICE_CENTS };
 
@@ -54,8 +57,11 @@ export const REPEATABLE_SHOP_PACKS: readonly Exclude<ShopPackId, "Welcome">[] = 
 
 const needsSeason = (packId: ShopPackId): boolean => SHOP_PACKS[packId].items.some(({ kind }) => isSeasonItem(kind));
 
-export const shopPacksOffered = (season: number | null): readonly Exclude<ShopPackId, "Welcome">[] =>
-  REPEATABLE_SHOP_PACKS.filter((packId) => season !== null || !needsSeason(packId));
+export const shopPacksOffered = (
+  season: number | null,
+  gameId: number | null,
+): readonly Exclude<ShopPackId, "Welcome">[] =>
+  REPEATABLE_SHOP_PACKS.filter((packId) => !needsSeason(packId) || sellsSeasonItems(season, gameId));
 
 export const packRetailCents = (packId: ShopPackId): number => {
   const content = SHOP_PACKS[packId];
@@ -73,6 +79,6 @@ export const packSavingsPercent = (packId: ShopPackId): number | null => {
   return Math.round(((retail - price) / retail) * 100);
 };
 
-export const BEST_VALUE_PACK: ShopPackId = shopPacksOffered(null).reduce((best, packId) =>
+export const BEST_VALUE_PACK: ShopPackId = shopPacksOffered(null, null).reduce((best, packId) =>
   (packSavingsPercent(packId) ?? 0) > (packSavingsPercent(best) ?? 0) ? packId : best,
 );

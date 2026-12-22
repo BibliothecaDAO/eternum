@@ -50,7 +50,7 @@ export const useShopView = (account: string, owner: string) => {
       closedLine: opening.closedLine,
       tab,
       chooseTab,
-      packs: shopPacksOffered(season),
+      packs: shopPacksOffered(season, game?.gameId ?? null),
       items: shopItemKindsFor(season, game?.gameId ?? null),
       owned,
       questBonusPercent,

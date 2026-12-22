@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { advanceLoadingProgress } from "@/game-entry/loading-progress";
+import { type AccountStatePromptView, useAccountStatePrompt } from "@/shell/account-state";
 import { DEVICES_PATH } from "@/shell/profile/settings-route";
 import { useWallClockSeconds } from "@/shell/use-now";
 import { button, read } from "@/three/ui/ui-kit";
@@ -22,6 +23,7 @@ interface GateWays {
   watch?: () => void;
   results: (() => void) | null;
   devices: () => void;
+  removed: AccountStatePromptView | null;
   leave: () => void;
 }
 
@@ -32,6 +34,19 @@ const big = (
   press: () => void,
   kind: "primary" | "secondary",
 ): UiBox => button(word, press, { kind, iconUrl: iconUrl(icon) });
+
+const waysOutOf = ({ actions, pending }: AccountStatePromptView): UiBox[] =>
+  actions.flatMap((action) =>
+    "press" in action
+      ? [
+          button(action.label, action.press, {
+            kind: "primary",
+            iconUrl: iconUrl("person"),
+            busy: pending ? action.label : undefined,
+          }),
+        ]
+      : [],
+  );
 
 const gateHold = (
   { blocker, spectating }: Pick<DoorwayView, "blocker" | "spectating">,
@@ -70,6 +85,10 @@ const gateHold = (
         big(doorway.removeDevice, "lock", ways.devices, "secondary"),
         retry("primary"),
       );
+    case "removed":
+      return (
+        ways.removed && hold(doorway.entering, ways.removed.error ?? ways.removed.line, ...waysOutOf(ways.removed))
+      );
   }
   if (spectating !== "results") return null;
   return hold(doorway.ended, null, big(words.app.results, "victory", ways.results ?? ways.leave, "primary"));
@@ -89,6 +108,7 @@ interface GateHoldProps extends Pick<GateWays, "retry" | "openRealm" | "signIn" 
 export const GateHold = ({ view, opensAt, results, ...ways }: GateHoldProps) => {
   const navigate = useNavigate();
   const now = useWallClockSeconds();
+  const removed = useAccountStatePrompt();
   useEffect(() => {
     advanceLoadingProgress(view.percent);
   }, [view.percent]);
@@ -96,6 +116,7 @@ export const GateHold = ({ view, opensAt, results, ...ways }: GateHoldProps) => 
     ...ways,
     results: results === null ? null : () => navigate(results),
     devices: () => navigate(DEVICES_PATH),
+    removed,
     leave: () => navigate(ISLANDS_PATH),
   });
   return window && <Shown window={window} />;

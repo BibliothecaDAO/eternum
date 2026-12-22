@@ -153,7 +153,7 @@ vi.mock("@/shell/frame/environment", async (original) => ({
 
 import { splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
-import { bundleForFragments, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { bundleForFragments, formatDollars, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   REPEATABLE_SHOP_PACKS,
@@ -338,16 +338,22 @@ it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at
   expect(supplies).toEqual([...SHOP_ITEM_KINDS]);
 });
 
-it("offers no season item while no Blitz season is open", async () => {
-  currentSeason.game = null;
+it.each([
+  ["no Blitz season was ever opened", null],
+  ["the last Blitz season was another game's", GAME.gameId - 1],
+])("sells no sword or shield and names no Blitz while %s", async (_, season) => {
+  currentSeason.game = season;
   const { page } = await openShop();
   const packs = [...page.querySelectorAll("[data-shop-pack]")].map((card) => card.getAttribute("data-shop-pack"));
-  expect(packs).toEqual(["Welcome", ...shopPacksOffered(null)]);
+  expect(packs).toEqual(["Welcome", ...shopPacksOffered(null, null)]);
   expect(packs).not.toContain("SwordsShields5");
+  expect(page.textContent).not.toContain(sharedWords.gameModeNames.blitz);
   await turnTo(page, words.shop.itemsHeading);
   const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
   expect(supplies).toEqual([...shopItemKindsFor(null, GAME.gameId)]);
   expect(supplies).not.toContain("Sword");
+  expect(supplies).not.toContain("Shield");
+  expect(page.textContent).not.toContain(sharedWords.gameModeNames.blitz);
 });
 
 it("pays Fragments as one transaction of two LORDS transfers, shows them delivered, and goes back to the shelf", async () => {
