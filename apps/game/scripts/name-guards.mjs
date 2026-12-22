@@ -114,6 +114,21 @@ const managerWatchesNames = {
   },
 };
 
+const noRawIdentityName = {
+  meta: { type: "problem", schema: [] },
+  create: (context) => ({
+    "MemberExpression[property.name='name'] > MemberExpression.object[property.name='user'], MemberExpression[property.name='name'] > Identifier.object[name='user']"(
+      node,
+    ) {
+      context.report({
+        node: node.parent,
+        message:
+          "A new account's stored name is its internal id: a screen reads useOwnName() (shell/own-name.ts), or identityUsername(session) to tell whether one was chosen.",
+      });
+    },
+  }),
+};
+
 /** The boundary as a flat-config block, for lint-guards.mjs and the test alike: every client module but the consumers. */
 export const nameGuardConfigs = [
   {
@@ -121,6 +136,12 @@ export const nameGuardConfigs = [
     ignores: ["**/*.test.{ts,tsx}", ...IMPERATIVE_CONSUMERS],
     plugins: { names: { rules: { "no-imperative-names": noImperativeNames } } },
     rules: { "names/no-imperative-names": "error" },
+  },
+  {
+    files: ["apps/game/src/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "**/lab/**", "**/kit-lab/**"],
+    plugins: { identity: { rules: { "no-raw-name": noRawIdentityName } } },
+    rules: { "identity/no-raw-name": "error" },
   },
   {
     files: ["apps/game/src/three/managers/**/*.{ts,tsx}"],

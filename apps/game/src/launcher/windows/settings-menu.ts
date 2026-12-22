@@ -1,5 +1,3 @@
-import { sharedWords } from "@bibliothecadao/types";
-
 import { badge, button, portrait, switchNode } from "@/three/ui/ui-kit";
 import { row, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -16,7 +14,7 @@ const FACE = 38;
 export type SettingsPart = "name" | "sign-in" | "alerts" | "devices" | "news" | "sign-out" | "deletion";
 
 export interface SettingsPlayer {
-  name: string | null;
+  name: string;
   portraitUrl: string | null;
   methods: readonly SignInMethod[];
   deviceCount: number | null;
@@ -95,7 +93,7 @@ const accountRows = ({ name, portraitUrl, methods, alerts }: SettingsPlayer, ope
   settingRow({
     lead: portrait(portraitUrl, false, FACE),
     title: words.profile.name,
-    value: name ?? sharedWords.unknown,
+    value: name,
     press: () => open("name"),
     opens: true,
   }),

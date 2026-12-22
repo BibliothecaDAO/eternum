@@ -1,6 +1,7 @@
 import { type PlayerNames, usePlayerNames } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { useRealmsAccountOf } from "@/shell/herald";
+import { UNCLAIMED_NAME } from "@bibliothecadao/types";
 import { useMemo } from "react";
 
 /**
@@ -33,7 +34,7 @@ const chatPeople = (realmsAccountOf: (realmsId: string) => string | null, names:
       // The chat server stores the sender's address as their display name when they had none; that never shows.
       const serverName = displayName?.trim() && !isHex(displayName.trim()) ? displayName.trim() : null;
       const account = accountOf(playerId);
-      if (!account) return serverName ?? playerId;
+      if (!account) return serverName ?? UNCLAIMED_NAME;
       const reading = names.reading(account);
       return reading.state === "named" && reading.claimed ? reading.text : (serverName ?? reading.text);
     },
