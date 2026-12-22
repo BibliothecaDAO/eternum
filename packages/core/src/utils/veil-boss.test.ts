@@ -4,12 +4,16 @@ import { VEIL_BOSSES } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { VEIL_BOSS_KINDS, veilBossOfDay } from "./veil-boss";
 
-const contractFile = (path: string) =>
-  readFileSync(fileURLToPath(new URL(`../../../../contracts/l3/world-native/${path}`, import.meta.url)), "utf8");
+const VEIL_BOSS_SOURCE = new URL("../../../../contracts/l3/world-native/src/veil_boss.cairo", import.meta.url);
+const RECORDED_KINDS = new URL(
+  "../../../../contracts/l3/world-native/tests/fixtures/veil-boss-kinds.txt",
+  import.meta.url,
+);
+const contractFile = (file: URL) => readFileSync(fileURLToPath(file), "utf8");
 
 describe("the Veil boss of a day", () => {
   it("lists the bosses in the contract's order, each by its name", () => {
-    const declared = contractFile("src/veil_boss.cairo").match(/pub enum VeilBossKind \{([^}]*)\}/)![1]!;
+    const declared = contractFile(VEIL_BOSS_SOURCE).match(/pub enum VeilBossKind \{([^}]*)\}/)![1]!;
     expect(VEIL_BOSS_KINDS).toEqual(declared.match(/\w+/g));
     expect(VEIL_BOSS_KINDS).toHaveLength(6);
     expect(VEIL_BOSS_KINDS.map((kind) => VEIL_BOSSES[kind].name)).toEqual(VEIL_BOSS_KINDS);
@@ -24,7 +28,7 @@ describe("the Veil boss of a day", () => {
   });
 
   it("names the contract's boss for every recorded realm and day", () => {
-    const recorded = contractFile("tests/fixtures/veil-boss-kinds.txt").trim().split("\n");
+    const recorded = contractFile(RECORDED_KINDS).trim().split("\n");
     const DAYS = 12;
     const realms = recorded.length / (DAYS + 2);
     expect(realms).toBe(4);
