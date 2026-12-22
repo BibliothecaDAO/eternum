@@ -14,6 +14,7 @@ export type SendWalletNotice = (
   address: string | null,
   id: string,
   kind: WalletNoticeKind,
+  readyAt: number | null,
 ) => Promise<void>;
 
 /**
@@ -180,12 +181,12 @@ export const deliverWalletNotices = (db: D1Database, send: WalletChangeServices[
   Effect.gen(function* () {
     const { results } = yield* Effect.promise(() =>
       db
-        .prepare("SELECT id, email, address, kind FROM wallet_change_notices ORDER BY rowid LIMIT 50")
-        .all<{ id: string; email: string; address: string | null; kind: WalletNoticeKind }>(),
+        .prepare("SELECT id, email, address, kind, ready_at FROM wallet_change_notices ORDER BY rowid LIMIT 50")
+        .all<{ id: string; email: string; address: string | null; kind: WalletNoticeKind; ready_at: number | null }>(),
     );
     for (const notice of results) {
       yield* Effect.tryPromise({
-        try: () => send(notice.email, notice.address, notice.id, notice.kind),
+        try: () => send(notice.email, notice.address, notice.id, notice.kind, notice.ready_at),
         catch: () => new Error("wallet_notice_delivery_failed"),
       }).pipe(
         Effect.flatMap(() =>

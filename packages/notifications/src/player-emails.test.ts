@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   backupAddedEmail,
   backupRemovedEmail,
+  backupStartedEmail,
   newsEmail,
   payoutWalletEmail,
   signInCodeEmail,
@@ -158,7 +159,7 @@ describe("the backup wallet emails", () => {
       idempotencyKey: "notice-5",
       text: `You added 0x71c7…976f as your backup wallet. Keep this email for your backup page link (${PAGE}), or open Realms to remove it if this was not you.`,
     });
-    expect(email.html).toContain('alt="Realms: Backup wallet added"');
+    expect(email.html).toContain('alt="Realms: Backup added"');
     expect(links(email.html!)).toEqual([PAGE, APP, APP]);
     expectSelfContained(email);
   });
@@ -169,7 +170,17 @@ describe("the backup wallet emails", () => {
       subject: "Backup wallet removed from your Realms wallet",
       text: "0x71c7…976f is no longer the backup wallet for your Realms wallet and can no longer open it.",
     });
-    expect(email.html).toContain('alt="Realms: Backup wallet removed"');
+    expect(email.html).toContain('alt="Realms: Backup removed"');
+    expectSelfContained(email);
+  });
+
+  it("names the day the backup takes control", () => {
+    const email = backupStartedEmail({ ...notice, readyAt: Date.UTC(2027, 0, 4, 23, 59) / 1000 });
+    expect(email).toMatchObject({
+      subject: "Backup wallet taking control on 4 January",
+      text: "Your backup wallet 0x71c7…976f takes control of your Realms wallet on 4 January. If this was not you, open Realms and remove it with your passkey before then.",
+    });
+    expect(email.html).toContain('alt="Realms: Backup taking control"');
     expectSelfContained(email);
   });
 });

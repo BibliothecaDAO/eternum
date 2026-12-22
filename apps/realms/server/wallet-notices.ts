@@ -1,6 +1,7 @@
 import {
   backupAddedEmail,
   backupRemovedEmail,
+  backupStartedEmail,
   payoutWalletEmail,
   walletRecoveredEmail,
   walletRecoveryEmail,
@@ -17,7 +18,7 @@ export const resendWalletNotices =
     BASE_URL: appUrl,
     WALLET_BACKUP_PAGE: backupPage,
   }: Pick<IdentityEnv, "RESEND_API_KEY" | "BASE_URL" | "WALLET_BACKUP_PAGE">): SendWalletNotice =>
-  (email, address, id, kind) => {
+  (email, address, id, kind, readyAt) => {
     if (kind === "payout")
       return sendIdentityEmail(apiKey, payoutWalletEmail({ to: email, address, appUrl, idempotencyKey: id }));
     // Thrown, the notice stays queued and its failure is logged at each retry.
@@ -27,6 +28,10 @@ export const resendWalletNotices =
     if (kind === "backup-added") {
       if (!backupPage) throw new Error("backup_notice_without_page");
       return sendIdentityEmail(apiKey, backupAddedEmail({ ...change, backupPage }));
+    }
+    if (kind === "backup-started") {
+      if (readyAt === null) throw new Error("backup_notice_without_date");
+      return sendIdentityEmail(apiKey, backupStartedEmail({ ...change, readyAt }));
     }
     const notice = { to: email, wallet: address, appUrl, idempotencyKey: id };
     return sendIdentityEmail(

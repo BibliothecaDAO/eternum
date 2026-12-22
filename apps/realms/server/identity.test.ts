@@ -2186,6 +2186,7 @@ describe("identity Worker", () => {
       expect.any(String),
       expect.any(String),
       "payout",
+      null,
     );
     for (const otp of [undefined, "12345", "1234567", "12345678", "abcdef"]) {
       expect((await browser.request("/api/auth/siws/unlink", { body: { otp } })).status).toBe(400);
@@ -2196,7 +2197,7 @@ describe("identity Worker", () => {
     expect((await browser.request("/api/auth/siws/unlink", { body: { otp: wrong } })).status).toBe(400);
     expect((await browser.session())!.user.address).not.toBeNull();
     expect((await browser.request("/api/auth/siws/unlink", { body: { otp } })).status).toBe(200);
-    expect(notices).toHaveBeenLastCalledWith("wallet-factor@realms.test", null, expect.any(String), "payout");
+    expect(notices).toHaveBeenLastCalledWith("wallet-factor@realms.test", null, expect.any(String), "payout", null);
     expect((await browser.request("/api/auth/siws/unlink", { body: { otp } })).status).toBe(400);
     const expired = await walletCode(browser);
     await env.DB.prepare("UPDATE verification SET expiresAt = ? WHERE identifier = ?")
@@ -2666,7 +2667,7 @@ describe("default wallet", () => {
     );
     expect(wallet.address).toBe(expected.address);
     expect(user.address).toBe(expected.address);
-    expect(notices).toHaveBeenCalledWith(user.email, expected.address, expect.any(String), "payout");
+    expect(notices).toHaveBeenCalledWith(user.email, expected.address, expect.any(String), "payout", null);
     const history = await env.DB.prepare(
       "SELECT wallet FROM wallet_link_history WHERE account = ? AND replaced_at IS NULL",
     )
@@ -3014,8 +3015,16 @@ describe("default wallet", () => {
       const [, , , deployment, payer] = paymaster.execute.mock.lastCall!;
       expect(deployment?.address).toBe(made.wallet.address);
       expect(payer).toBe("sponsor");
-      expect(notices.mock.calls).toEqual([[user.email, made.address, `${made.wallet.address}:0xb1`, "backup-added"]]);
+      expect(notices.mock.calls).toEqual([
+        [user.email, made.address, `${made.wallet.address}:0xb1`, "backup-added", null],
+      ]);
       expect(await queued(made.address)).toEqual([]);
+      const { realmsId } = user;
+      expect(
+        await env.DB.prepare("SELECT warned_ready_at FROM wallet_backup_watches WHERE realms_id = ?")
+          .bind(realmsId)
+          .first(),
+      ).toEqual({ warned_ready_at: null });
     });
 
     it("is not added without its own signature over this wallet", async () => {
@@ -3078,7 +3087,9 @@ describe("default wallet", () => {
       const other = backupRemoveCall(made.wallet.address, "0x00000000000000000000000000000000000000aa");
       expect(await answered(await change(made, other))).toEqual([403, "WALLET_SELF_CALL"]);
       expect((await change(made, backupRemoveCall(made.wallet.address, made.address))).status).toBe(200);
-      expect(notices.mock.calls).toEqual([[user.email, made.address, `${made.wallet.address}:0xb1`, "backup-removed"]]);
+      expect(notices.mock.calls).toEqual([
+        [user.email, made.address, `${made.wallet.address}:0xb1`, "backup-removed", null],
+      ]);
     });
 
     it("changes three times a day, the last of them only a removal", async () => {
@@ -3359,7 +3370,7 @@ describe("default wallet", () => {
         public_key_x: lost.x,
         nonce: "0xe1",
       });
-      expect(notices).toHaveBeenCalledWith(user.email, wallet.address, expect.any(String), "recovery");
+      expect(notices).toHaveBeenCalledWith(user.email, wallet.address, expect.any(String), "recovery", null);
       // The wallet keeps its owner until the 7 days are up.
       expect((await walletRow(user.realmsId))?.public_key_x).toBe(passkey.x);
       resetPaymaster();

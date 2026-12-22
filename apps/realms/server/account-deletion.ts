@@ -115,6 +115,7 @@ export const DELETED_BY_REALMS_ID = [
   ["sponsored_executions", "realms_id"],
   ["wallet_cancels", "realms_id"],
   ["wallet_recovery_pushes", "realms_id"],
+  ["wallet_backup_watches", "realms_id"],
   ["operator_credits", "realms_id"],
   ["referral_leaders", "realms_id"],
   ["referral_friends", "leader"],

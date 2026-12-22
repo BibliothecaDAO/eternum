@@ -10,6 +10,7 @@ import {
 import { hash, RpcError, type ProviderInterface } from "starknet";
 import type { Hex } from "viem";
 
+import { watchBackup } from "./wallet-backup-watch";
 import type { DefaultWalletRow } from "./default-wallets";
 import type { WalletCall } from "./wallet-convert";
 import { keySigned } from "./wallet-signatures";
@@ -75,17 +76,19 @@ export const isBackupProven = ({ address }: DefaultWalletRow, backup: string, pr
 
 export const queueBackupNotice = async (
   db: D1Database,
-  { address }: DefaultWalletRow,
+  { address, realms_id }: DefaultWalletRow,
   { kind, backup }: BackupChange,
   email: string,
   nonce: string,
 ) => {
   const id = `${address}:${nonce}`;
-  const queued = await db
-    .prepare(`INSERT OR IGNORE INTO wallet_change_notices (id, email, address, kind) VALUES (?, ?, ?, ?)`)
-    .bind(id, email, backup, kind)
-    .run();
+  const [queued] = await db.batch([
+    db
+      .prepare(`INSERT OR IGNORE INTO wallet_change_notices (id, email, address, kind) VALUES (?, ?, ?, ?)`)
+      .bind(id, email, backup, kind),
+    ...(kind === "backup-added" ? [watchBackup(db, realms_id, Date.now())] : []),
+  ]);
   return async () => {
-    if (queued.meta.changes === 1) await db.prepare(`DELETE FROM wallet_change_notices WHERE id = ?`).bind(id).run();
+    if (queued!.meta.changes === 1) await db.prepare(`DELETE FROM wallet_change_notices WHERE id = ?`).bind(id).run();
   };
 };

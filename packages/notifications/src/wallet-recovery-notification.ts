@@ -8,6 +8,7 @@ import { decodeNotification, notificationText, pushOwnerSchema } from "./validat
 const NOTICES = {
   recovery: sharedWords.alerts.pushes.walletRecovery,
   recovered: sharedWords.alerts.pushes.walletRecovered,
+  "backup-started": sharedWords.alerts.pushes.walletBackupStarted,
 };
 
 export type WalletRecoveryNoticeKind = keyof typeof NOTICES;
@@ -39,7 +40,7 @@ export function buildWalletRecoveryNotification(value: unknown, now: number): Lo
 }
 
 const recoveryInputSchema = Schema.Struct({
-  kind: Schema.Literals(["recovery", "recovered"]),
+  kind: Schema.Literals(["recovery", "recovered", "backup-started"]),
   attempt: notificationText(100),
   owner: pushOwnerSchema,
   createdAt: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),

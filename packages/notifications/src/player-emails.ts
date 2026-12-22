@@ -167,6 +167,17 @@ export const backupRemovedEmail = (notice: BackupNotice): Email =>
     line: `${shortAddress(notice.backup)} is no longer the backup wallet for your Realms wallet and can no longer open it.`,
   });
 
+const UTC_DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+
+export const backupStartedEmail = (notice: BackupNotice & { readyAt: number }): Email => {
+  const day = UTC_DAY_MONTH.format(notice.readyAt * 1000);
+  return backupEmail(notice, {
+    subject: `Backup wallet taking control on ${day}`,
+    art: "backup-started",
+    line: `Your backup wallet ${shortAddress(notice.backup)} takes control of your Realms wallet on ${day}. If this was not you, open Realms and remove it with your passkey before then.`,
+  });
+};
+
 export const newsEmail = (options: {
   to: string;
   appUrl: string;
