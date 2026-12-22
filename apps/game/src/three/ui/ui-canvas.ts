@@ -190,18 +190,19 @@ export class UiCanvas implements UiPainter {
 
   line(x: number, y: number, line: string, node: UiText, clip: UiClip): void {
     const { style } = node;
-    const width = Math.ceil(textWidth(line, style) * this.raster) + 4;
-    const height = Math.ceil(style.line * this.raster);
-    const beyond = Math.ceil((Math.max(0, style.size * TALLEST_LETTERS - style.line) / 2) * this.raster);
+    const { raster } = this;
+    const width = Math.ceil(textWidth(line, style) * raster) + 4;
+    const height = Math.ceil(style.line * raster);
+    const beyond = Math.ceil((Math.max(0, style.size * TALLEST_LETTERS - style.line) / 2) * raster);
     const write = (pen: CanvasRenderingContext2D, left: number, top: number) => {
       pen.fillStyle = "#ffffff";
-      writeLine(pen, line, style, this.raster, left, top);
+      writeLine(pen, line, style, raster, left, top);
     };
-    const key = `${typeKeyOf(style, this.raster)}|${style.line}|${line}`;
+    const key = `${typeKeyOf(style, raster)}|${style.line}|${line}`;
     for (const { color, radius, x: right = 0, y: down = 0 } of style.glow ?? []) {
-      const blur = Math.ceil(radius * this.raster);
+      const blur = Math.ceil(radius * raster);
       const reach = blur + beyond;
-      const [left, top] = [x + right - (2 + reach) / this.raster, y + down - reach / this.raster];
+      const [left, top] = [x + right - (2 + reach) / raster, y + down - reach / raster];
       const [wide, tall] = [width + reach * 2, height + reach * 2];
       const tint: UiColor = [color[0], color[1], color[2], color[3] * node.color[3]];
       this.sprite(`${key}|${radius}`, left, top, wide, tall, tint, clip, (pen) => {
@@ -214,7 +215,7 @@ export class UiCanvas implements UiPainter {
         write(pen, 2 + reach - wide, reach);
       });
     }
-    const [left, top] = [x - 2 / this.raster, y - beyond / this.raster];
+    const [left, top] = [x - 2 / raster, y - beyond / raster];
     this.sprite(key, left, top, width, height + beyond * 2, node.color, clip, (pen) => write(pen, 2, beyond));
   }
 
