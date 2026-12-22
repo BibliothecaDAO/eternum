@@ -20,7 +20,12 @@ export interface CarriedRows {
 export const rowsOnChain = async (manifest: ShardManifest): Promise<CarriedRows> => {
   const rows = await readRows(manifest);
   const chain = { ...manifest, accountClassHash: firstAccountClassOn(manifest.chainId) };
-  const accountOf = (realmsId: string) => BigInt(playerAccountOn(chain, realmsId));
+  const accounts = new Map<string, bigint>();
+  const accountOf = (realmsId: string) => {
+    const account = accounts.get(realmsId) ?? BigInt(playerAccountOn(chain, realmsId));
+    accounts.set(realmsId, account);
+    return account;
+  };
   const gloryWins = gloryWinsByAccount(rows.AccountGlory);
   return {
     wonGlory: (realmsId, amount) => gloryWins.get(accountOf(realmsId))?.has(amount) ?? false,

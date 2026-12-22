@@ -172,8 +172,8 @@ describe("the check of a plan against the archive", () => {
     writeFileSync(join(directory, "SHA256SUMS"), sums.join(""));
   };
   const isSkin = ({ path }: { path: string }) => path === "/api/operator/skin-grant";
-  const planOf = (part: "eternal" | "fragments", seasonOne: readonly KeptAccount[]) => {
-    const kept = { seasonOne, seasonZero: SEASON_ZERO, devcon: DEVCON };
+  const planOf = (part: "eternal" | "fragments", seasonOne: readonly KeptAccount[], seasonZero = SEASON_ZERO) => {
+    const kept = { seasonOne, seasonZero, devcon: DEVCON };
     const requests = seasonOneCarryPlan(part, kept, shard(part === "eternal" ? [] : ["frontier-1798000000"]));
     return {
       part,
@@ -464,12 +464,18 @@ describe("the check of a plan against the archive", () => {
     });
     const glory = (realmsId: string, total: number) => event("AccountGlory", [accountOf(realmsId)], [total]);
     const skin = (realmsId: string, family: number) => event("AccountSkin", [accountOf(realmsId), family], [1]);
+    const HOLDERS_OF_TWO_IDS = SEASON_ZERO.map((holder, index) => ({
+      ...holder,
+      realms_id: devconAccount(index < 8 ? 0 : 8).realms_id,
+    }));
+    const sentPlan = (part: "eternal" | "fragments") => planOf(part, ACCOUNTS, HOLDERS_OF_TWO_IDS);
+    beforeEach(() => writeSeasonZero(HOLDERS_OF_TWO_IDS));
     const sentSkins = () =>
-      planOf("eternal", ACCOUNTS)
+      sentPlan("eternal")
         .requests.filter(isSkin)
         .map(({ body }) => skin(String(body.realmsId), Number(body.skin)));
 
-    const PAGE = 100;
+    const PAGE = 4;
     let node: Server | undefined;
     const serve = async (events: readonly object[], chain = REALMS) => {
       node?.close();
@@ -496,7 +502,7 @@ describe("the check of a plan against the archive", () => {
     afterEach(() => void node?.close());
     const readPlanBack = (part: "eternal" | "fragments") => {
       const planFile = join(directory, "plan.json");
-      writeFileSync(planFile, JSON.stringify(planOf(part, ACCOUNTS)));
+      writeFileSync(planFile, JSON.stringify(sentPlan(part)));
       return readBack(files(), planFile);
     };
     const reported = () => vi.mocked(console.error).mock.calls.map(([line]) => line as string);
@@ -520,7 +526,7 @@ describe("the check of a plan against the archive", () => {
     });
 
     it("reads Fragments by their credit in the season's game, to the account and the amount", async () => {
-      const credits = planOf("fragments", ACCOUNTS).requests.map(({ body }) =>
+      const credits = sentPlan("fragments").requests.map(({ body }) =>
         event(
           "FragmentCredit",
           [Number(body.gameId), creditIdOf(String(body.id)).toString()],
