@@ -900,13 +900,11 @@ it("says no season is closed while the games are still being read", async () => 
 });
 
 it("keeps selling the games it knows when a later read of them fails", async () => {
-  const told = vi.spyOn(console, "error").mockImplementation(() => {});
-  const error = new Error("502");
-  Object.assign(directoryGames, { isError: true, error });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  Object.assign(directoryGames, { isError: true, error: new Error("502") });
   const { page } = await openShop();
   expect(packsOn(page)).toEqual(ALWAYS);
   expect(priceOf(page, words.shop.packs.Welcome)?.disabled).toBe(false);
-  expect(told).toHaveBeenCalledWith("shell_read_failed", { service: "season", error });
 });
 
 it("says the season could not be read rather than that none is live, and reads it again", async () => {

@@ -5,7 +5,7 @@ import { wordAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { nodeRpc } from "./node-rpc.mjs";
 import { readUntil } from "./wait.mjs";
-import { chooseHolding, openTheHoldings, windowLines } from "./wallet-holdings.mjs";
+import { chooseHolding, openTheHoldings, SEND_AMOUNT, SEND_TO, windowLines } from "./wallet-holdings.mjs";
 
 const WALLET_PAGE = "/profile#wallet";
 const EXECUTE_PATH = "/auth/wallet/default/execute";
@@ -161,8 +161,8 @@ async function chainResult(rpc, method, params) {
 export async function fillTheSend(browser, { token, amount, to }) {
   if (!chooseHolding(browser, token)) return { failed: `the send offered no ${token}` };
   if (!(await until(() => fieldStands(browser)))) return { failed: "the send asked for no address" };
-  browser.run(["fill", 'input[placeholder="0x…"]', to]);
-  browser.run(["fill", 'input[inputmode="decimal"]', amount]);
+  browser.run(["fill", SEND_TO, to]);
+  browser.run(["fill", SEND_AMOUNT, amount]);
   if (!pressButton(browser, wordAt("wallet.review"))) return { failed: "Review stayed disabled" };
   const ready = await until(() => confirmOffered(browser));
   return ready ? {} : { failed: "Confirm with your passkey was never offered", shown: windowLines(browser) };
@@ -177,7 +177,7 @@ const pressButton = (browser, label) =>
   })())`);
 
 const fieldStands = (browser) =>
-  browser.read(`JSON.stringify(Boolean(document.querySelector('input[placeholder="0x…"]')))`);
+  browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(SEND_TO)})))`);
 
 const confirmButton = () =>
   `[...document.querySelectorAll("button")].find((button) => button.textContent.trim() === ${JSON.stringify(wordAt("wallet.confirmPasskey"))} && !button.disabled && button.getAttribute("aria-busy") !== "true")`;

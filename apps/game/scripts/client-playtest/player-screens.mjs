@@ -8,7 +8,7 @@ import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { PLAY_LINK } from "./player-entry.mjs";
 import { readUntil, watchFor } from "./wait.mjs";
-import { chooseHolding, openTheHoldings, windowLines } from "./wallet-holdings.mjs";
+import { chooseHolding, openTheHoldings, SEND_TO, windowLines } from "./wallet-holdings.mjs";
 
 const WALLET_PAGE = "/profile#wallet";
 const COSMETICS_PAGE = "/cosmetics";
@@ -47,11 +47,11 @@ async function readTheWalletScreens({ browser, devTools, extraScreenshot }) {
   extraScreenshot("holdings");
   if (!holdings.some(({ token }) => chooseHolding(browser, token)))
     return { holdings, chip, failed: "the wallet holds nothing to send" };
-  await until(() => browser.read(`JSON.stringify(Boolean(document.querySelector('input[placeholder="0x…"]')))`));
-  browser.run(["fill", 'input[placeholder="0x…"]', wallet]);
+  await until(() => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(SEND_TO)})))`));
+  browser.run(["fill", SEND_TO, wallet]);
   const ownAddressError = await until(() => fieldError(browser));
   extraScreenshot("own-address");
-  browser.run(["fill", 'input[placeholder="0x…"]', OTHER_WALLET]);
+  browser.run(["fill", SEND_TO, OTHER_WALLET]);
   pressButton(browser, wordAt("wallet.sendMax"));
   if (!pressButton(browser, wordAt("wallet.review")))
     return { holdings, chip, ownAddressError, failed: "Review stayed disabled" };
@@ -82,7 +82,7 @@ const LORDS_CHIP = `JSON.stringify(
 
 const fieldError = (browser) =>
   browser.read(
-    `JSON.stringify(document.querySelector('input[placeholder="0x…"][aria-invalid="true"]')?.getAttribute("aria-description") ?? null)`,
+    `JSON.stringify(document.querySelector(${JSON.stringify(`${SEND_TO}[aria-invalid="true"]`)})?.getAttribute("aria-description") ?? null)`,
   );
 
 export const cosmeticsLoadStep = {

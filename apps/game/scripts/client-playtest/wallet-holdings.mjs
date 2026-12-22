@@ -1,7 +1,9 @@
 import { sharedWords } from "@bibliothecadao/types";
 
-import { wordTemplateAt } from "../words-table.mjs";
+import { wordAt, wordTemplateAt } from "../words-table.mjs";
 
+export const SEND_TO = `input[aria-label="${wordAt("wallet.sendTo")}"]`;
+export const SEND_AMOUNT = `input[aria-label="${wordAt("wallet.sendAmount")}"]`;
 const SEND = wordTemplateAt("wallet.sendTitle", [sharedWords.lords]);
 const PRESSABLE = `const pressable = (row) => row?.matches("button, a") ? row : row?.querySelector("button, a");`;
 const WINDOW = `[...document.querySelectorAll('[role="dialog"]')].at(-1)`;
