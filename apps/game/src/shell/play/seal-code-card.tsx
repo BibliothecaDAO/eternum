@@ -7,7 +7,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppField, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { words } from "@/ui/design-system/kit/words";
-import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
+import { RedeemedCard } from "@/launcher/windows/reward-card";
 import type { RedeemCodeKind } from "@realms-world/identity";
 
 import { useDirectory } from "../herald";
@@ -51,9 +51,7 @@ export const SealCodeCard = ({
           <RedeemForm {...form} />
         </section>
       )}
-      {granted && (
-        <RedeemedReveal granted={granted} questBonusPercent={questBonus} onCollect={() => setGranted(null)} />
-      )}
+      {granted && <RedeemedCard granted={granted} questBonusPercent={questBonus} onCollect={() => setGranted(null)} />}
     </>
   );
 };

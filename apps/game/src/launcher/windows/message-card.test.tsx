@@ -1,3 +1,4 @@
+import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -15,7 +16,10 @@ import { InstallCard } from "./install-card";
 import { LostPage } from "./lost-page";
 import { MessageCard } from "./message-card";
 import { NewsCard } from "./news-card";
+import { RedeemedCard } from "./reward-card";
 import { UpdateCard } from "./update-card";
+
+const { SEAL_DAILY_QUEST_FRAGMENTS } = nativeFragmentConstants;
 
 const said = (dialog: HTMLElement) =>
   [...dialog.querySelectorAll("button")].map((button) => button.getAttribute("aria-label") ?? button.textContent);
@@ -133,4 +137,17 @@ it("opens the newest update's note from its card, then closes both", async () =>
   expect(closed).not.toHaveBeenCalled();
   await window.press(words.close);
   expect(closed).toHaveBeenCalledOnce();
+});
+
+it.each([
+  [50, [`+50% ${words.shop.questBonus(null)}`, `+${SEAL_DAILY_QUEST_FRAGMENTS} ${words.shop.questFragments(null)}`]],
+  [null, [`+${SEAL_DAILY_QUEST_FRAGMENTS} ${words.shop.questFragments(null)}`]],
+])("lists what a redeemed Seal grants with a quest bonus of %s, and Collect closes it", async (bonus, rewards) => {
+  const collected = vi.fn();
+  const window = await openWindowInTestPage(
+    <RedeemedCard granted="seal" questBonusPercent={bonus} onCollect={collected} />,
+  );
+  expect([...window.dialog()!.querySelectorAll("[data-reward]")].map((row) => row.textContent)).toEqual(rewards);
+  await window.press(words.shop.collect);
+  expect(collected).toHaveBeenCalledOnce();
 });

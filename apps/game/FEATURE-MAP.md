@@ -206,10 +206,10 @@ from older brand inputs (`pnpm --dir packages/notifications build:email-art`). E
 under the bar; a painting is its ground, never space above it. `Enter` presses the page's step button (the one marked as
 its step) when it is enabled, nothing has focus that answers Enter itself, and no dialog is open. On a phone the four
 places (Play, Season, Chat, You; owner: "yeah B is great.") are a tab bar at the foot, 32 px icons over their words. The
-app's notice (offline or an update ready) sits in the desktop's top bar before You, and on a phone just above the foot,
-one row; under 1280 wide a notice with action buttons shows its icon and verbs; a words-only notice keeps its text.
-Install is one icon at the end of the top bar (desktop bar and phone top row, `TopBarEnd`), shown only where the browser
-can install the app and it is not installed; it has no notice and no Later.
+app's notice (offline) sits in the desktop's top bar before You, and on a phone just above the foot, one row; under 1280
+wide a notice with action buttons shows its icon and verbs; a words-only notice keeps its text. Install is one icon at
+the end of the top bar (desktop bar and phone top row, `TopBarEnd`), shown only where the browser can install the app
+and it is not installed; it has no notice and no Later.
 
 No page has Back and no row carries an arrow (the owner's pick A, 2 November 2026). Every page keeps the places, and the
 place it belongs to stays lit as its way back; a phone's top row shows a place's lockup or another page's title. A row
@@ -347,14 +347,18 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   `ui/modules/identity/starknet-wallets.ts`), each extension only where the browser has it, then asks for the emailed
   code; it is not offered in the iOS app. With a wallet, the window names it and unlinks it with the emailed code. What
   needs a wallet links to it (`/profile?next=…#wallet`), and the player goes back there once one is linked.
-- **Season end** (`shell/value/season-end-popup.tsx`): once an Aspect season ends, every player with a Realm in it meets
-  one popup on the app's pages, once an account and before any other popup of that visit: who won, their place and their
-  LORDS, **See your season** to Results. A member with Glory and no payout wallet also has **Link wallet** (You →
-  **Wallet**, whose banner says waiting, sending or paid) and, once the race is posted on the ledger, the 7-day window:
-  it opens again at each visit while the LORDS wait, when the prizes are posted and on the last day, and closing it
-  leaves a reminder in the top bar (above the tabs on a phone). It stays off Results and the wallet, and a player who
-  already opened the season's Results meets it only while LORDS wait. Lab: `/lab/app/reward-waiting` (`reward-urgent`,
-  `reward-sending`, `reward-paid`).
+- **Messages** (`launcher/windows/message-card.ts`, the kit's `messageCard`): one card for each, a painting, a round
+  sign, a title, its lines and one gold button; the cross puts it off. Season end, update ready, install steps, unknown
+  address, What's new, alerts, invite, free Bunker skin, partner check, a gift and a redeemed code. Season end and
+  update ready wait until a place is drawn and no window is open (`open-windows.ts`); the match's wait until the match
+  holds the screen and take turns in the order of `STANDING_PROMPTS`.
+- **Season end** (`launcher/windows/season-end-card.tsx`): once an Aspect season ends, every player with a Realm in it
+  meets one card over a place, once an account: who won, their place and their LORDS, **See your season** to Results. A
+  member with Glory and no payout wallet has **Link wallet** instead (You → **Wallet**, whose banner says waiting,
+  sending or paid) and, once the race is posted on the ledger, the 7-day window: it opens again at each visit while the
+  LORDS wait, when the prizes are posted and on the last day, and closing it leaves a reminder. It stays off Results and
+  the wallet, and a player who already opened the season's Results meets it only while LORDS wait. Lab:
+  `/lab/app/reward-waiting` (`reward-urgent`, `reward-sending`, `reward-paid`).
 - **Free Starknet Bunker skin** (a popup over the map, after the gift reveal): a signed-in account with no payout wallet
   that does not hold the Starknet Bunker meets it once, on any device (`shell/cosmetics/starknet-bunker-ask.tsx`,
   through `shell/standing-prompts.ts`); **Connect wallet** opens You → **Wallet**. Lab:
@@ -960,20 +964,21 @@ answered prompts as Your wallet), and stands on its page until answered; after t
 `alerts-popup-install`). On the same clear map, the third time the account opens the game (a visit to the map, or the
 game back in view, at least ten minutes after the last open counted on that device; counted on the account across
 devices) the invite popup shows once: the citadel painting with a Fragment, "Earn Fragments with friends", the reward
-per friend who reaches 1 Glory, then **Not now** and **Invite friends**, which opens Referral program (`useInvitePopup`,
-`shell/referrals/invite-ask.ts`; `frontier/invite-popup.tsx`; lab: `/lab/kit/hud/invite-popup`; proof:
-`--steps s1-invite-popup`). A partner's player check (Clash of Coins): an account that came by the partner's invite link
-(production `/s/CLASHRLM`) gets one popup on the clear map, the partner's icon in its medal, "Confirm Clash of Coins
-wallet", **Not now** and **Check wallet**, which opens the wallet chooser at once (EVM wallets, Privy), switches it to
-the partner's chain (Base), asks it to sign a message (no cost, no transaction), checks the signature (a key wallet's
-offline; a smart wallet's, deployed or not, on Base through our Alchemy key), checks the partner's list and tags the
-account; the same card says each step and each end (verified, not on the list, wallet used by another account, wallet
-not supported, signing canceled, check failed). You > Profile shows a row per partner (the icon, **Check wallet**, or
-Verified with the short wallet) and the icon badge under the player's name once tagged. Nothing shows until the
-partner's list is loaded (`PUT /api/operator/partners/<partner>/wallets?account=<the partner's Realms account>`, the
-file is the list); the icon is the partner's own brand kit mark (`brand-clash-of-coins`, `PARTNER_MARKS`); tagged
-accounts: `GET /api/operator/partners/<partner>/tags` (`shell/partners/partner-check.tsx`,
-`apps/realms/server/partner-checks.ts`; lab:
+for both when the friend beats their first Veil Boss, then **Not now** and **Invite friends**, which opens Referral
+program (`useInvitePopup`, `shell/referrals/invite-ask.ts`; `frontier/invite-popup.tsx`; lab:
+`/lab/kit/hud/invite-popup`; proof: `--steps s1-invite-popup`). A partner's player check (Clash of Coins): an account
+that came by the partner's invite link (production `/s/CLASHRLM`) gets one popup on the clear map, the partner's icon in
+its medal, "Confirm Clash of Coins wallet", **Not now** and **Check wallet**, which opens the wallet chooser at once
+(EVM wallets, Privy), switches it to the partner's chain (Base), asks it to sign a message (no cost, no transaction),
+checks the signature (a key wallet's offline; a smart wallet's, deployed or not, on Base through our Alchemy key),
+checks the partner's list and tags the account; the same card says each step and each end (verified, not on the list,
+wallet used by another account, wallet not supported, signing canceled, check failed). You > Profile shows a row per
+partner (the icon, **Check wallet**, or Verified with the short wallet) and the icon badge under the player's name once
+tagged. Nothing shows until the partner's list is loaded
+(`PUT /api/operator/partners/<partner>/wallets?account=<the partner's Realms account>`, the file is the list); the icon
+is the partner's own brand kit mark (`brand-clash-of-coins`, `PARTNER_MARKS`); tagged accounts:
+`GET /api/operator/partners/<partner>/tags` (`shell/partners/partner-check.tsx`, `apps/realms/server/partner-checks.ts`;
+lab:
 `/lab/app/home/partner/<ask|connecting|signing|checking|verified|not-listed|taken|unproven|declined|failed|rows|rows-tagged>`).
 The standing popups and your Aspect's Triumph banner take one turn at a time: one due while another stands waits for it
 to close, popups waiting together open in the order of `STANDING_PROMPTS` (a gift reveal arriving under a banner opens

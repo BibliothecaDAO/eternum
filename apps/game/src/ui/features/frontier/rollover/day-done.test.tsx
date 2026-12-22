@@ -11,7 +11,7 @@ import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 import { readsSettled, stateSettles } from "@/testing/settles";
 import { dayOf, Position } from "@bibliothecadao/eternum";
-import { formatContentDay, formatExact } from "@bibliothecadao/types";
+import { formatContentDay, formatExact, sharedWords } from "@bibliothecadao/types";
 
 import { endedDay } from "../hud/day-clock";
 
@@ -602,15 +602,11 @@ describe("the gift reveal, once for each credit into the account", () => {
     answers.seen.add("starknet-bunker-ask");
     useInGameShopCheckoutStore.getState().close();
   });
-  const reveal = () => document.body.querySelector("[role='dialog'][data-fragments-delivered]") ?? giftDialog();
   const giftDialog = () =>
     document.body.querySelector(`[role='dialog'][aria-label="${words.gifts.one}"]`) ??
     document.body.querySelector(`[role='dialog'][aria-label="${words.gifts.several}"]`);
   const cards = () =>
-    [...(giftDialog()?.querySelectorAll("li") ?? [])].map((card) => [
-      card.querySelector("b")?.textContent,
-      card.querySelector("em")?.textContent ?? null,
-    ]);
+    [...(giftDialog()?.querySelectorAll<HTMLElement>("[data-reward]") ?? [])].map((row) => row.textContent);
   const enter = async () => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => draw());
@@ -657,7 +653,10 @@ describe("the gift reveal, once for each credit into the account", () => {
       value: wire({ game_id: 1, id, account: BigInt(RECORDED_DAY.player), amount: BigInt(amount) }),
     };
   };
-  const reasonShown = () => [giftDialog()?.getAttribute("aria-label"), giftDialog()?.querySelector("p")?.textContent];
+  const reasonShown = () => [
+    giftDialog()?.getAttribute("aria-label"),
+    giftDialog()?.querySelector("[data-message-line]")?.textContent,
+  ];
 
   it("groups the account's new gifts in one reveal, each with what the sender said it was for, and opens it once", async () => {
     holdThanks();
@@ -665,13 +664,13 @@ describe("the gift reveal, once for each credit into the account", () => {
     await enter();
     expect(giftDialog()?.getAttribute("aria-label")).toBe(words.gifts.several);
     expect(cards()).toEqual([
-      [`+${SEASON_THANKS.fragments}`, SEASON_THANKS.label],
-      [`+${formatExact(1)}`, SEASON_THANKS.label],
+      `+${formatExact(SEASON_THANKS.fragments)} ${sharedWords.fragments.other}${SEASON_THANKS.label}`,
+      `+${formatExact(1)} ${words.shop.packs[SEASON_THANKS.packId]}${SEASON_THANKS.label}`,
     ]);
     await collect();
     expect(giftDialog()).toBeNull();
     await reload();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
   });
 
   it("shows the Fragments an account kept from Season 1 with the words their carry was sent with", async () => {
@@ -699,7 +698,7 @@ describe("the gift reveal, once for each credit into the account", () => {
       ),
     );
     await enter();
-    expect(cards()).toEqual([[`+${formatExact(150)}`, null]]);
+    expect(cards()).toEqual([`+${formatExact(150)} ${sharedWords.fragments.other}`]);
     expect(reasonShown()).toEqual([words.gifts.one, SEASON_ONE_CARRY.label]);
   });
 
@@ -707,7 +706,7 @@ describe("the gift reveal, once for each credit into the account", () => {
     const held = holdThanks();
     listGifts(...thanks(true));
     await enter();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
     listGifts(...thanks(true), sent("friend:0xf00", { reason: { kind: "friend", friend: "Mira" } }));
     await act(async () => {
       held.applyFacts([credit("friend:0xf00", 100)] as never);
@@ -722,10 +721,10 @@ describe("the gift reveal, once for each credit into the account", () => {
     listGifts(sent("stripe:pi_shown"), sent("stripe:pi_left"));
     act(() => useInGameShopCheckoutStore.getState().open({ chainId: "0x1", gameId: 1 }, null, null));
     await enter();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
     await act(() => seeLine(giftLine(1, creditIdOf("stripe:pi_shown"))));
     act(() => useInGameShopCheckoutStore.getState().close());
-    await vi.waitFor(() => expect(cards()).toEqual([[`+${formatExact(500)}`, null]]));
+    await vi.waitFor(() => expect(cards()).toEqual([`+${formatExact(500)} ${sharedWords.fragments.other}`]));
   });
 
   it("opens no credit the account's service never sent it, and no gift of another account's", async () => {
@@ -734,7 +733,7 @@ describe("the gift reveal, once for each credit into the account", () => {
     facts.credits.applyFacts(seasonThanksRows("0x7b", SIGNED_IN.session.user.realmsId) as never);
     listGifts(...thanks(false));
     await enter();
-    expect(reveal()).toBeNull();
+    expect(giftDialog()).toBeNull();
   });
 });
 

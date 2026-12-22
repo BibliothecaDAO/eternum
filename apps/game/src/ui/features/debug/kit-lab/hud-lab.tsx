@@ -103,7 +103,7 @@ import { useEmissaryLesson } from "@/ui/features/frontier/tutorial/use-emissary-
 import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
 import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
-import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
+import { RedeemedCard } from "@/launcher/windows/reward-card";
 import { GiftRevealCard } from "@/ui/features/frontier/gifts/gift-reveal";
 import type { AccountGift } from "@/ui/features/frontier/gifts/account-gifts";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
@@ -997,7 +997,7 @@ export const HudLab = () => {
           <GiftRevealCard gifts={LAB_GIFTS[lab.gifts]} questBonusPercent={LAB_QUEST_BONUS.full} onCollect={noop} />
         )}
         {lab.shop?.granted && (
-          <RedeemedReveal granted={lab.shop.granted} questBonusPercent={LAB_QUEST_BONUS.full} onCollect={noop} />
+          <RedeemedCard granted={lab.shop.granted} questBonusPercent={LAB_QUEST_BONUS.full} onCollect={noop} />
         )}
         {(lab.realmView === "build" || lab.realmView === "build-early" || lab.realmView === "build-short") && (
           <BuildView
