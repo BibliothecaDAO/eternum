@@ -72,7 +72,7 @@ export interface StandingState {
 
 export type ResultState =
   | { state: "loading" }
-  | { state: "failed"; error: unknown; retry: () => void }
+  | { state: "failed"; retry: () => void }
   | {
       state: "read";
       name: string;

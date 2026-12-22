@@ -69,7 +69,7 @@ export const useShopView = (account: string, owner: string) => {
       sealFailure: spend?.failed ? SEAL_CALL_WORDS[spend.failed].failed : null,
       fragments: spend?.fragments ?? 0,
       buyItem: game && entry?.player_state?.fragment_spends?.includes("BuyItem") ? { game, owner } : null,
-      notice: shopNotice({ webCheckout, sellsNothing, offSeason: !isUnread && game === null }),
+      notice: shopNotice({ webCheckout, sellsNothing, offSeason: !isUnread && !directory.isPending && game === null }),
       unread: opening.unread ?? (isUnread ? { error: directory.error, retry: () => void directory.refetch() } : null),
     },
     payment: { checkout, game, questBonusPercent, payer, onDone: next ? () => navigate(next) : undefined },

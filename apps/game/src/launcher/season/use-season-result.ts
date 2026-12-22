@@ -33,6 +33,7 @@ import { seasonPrizeOf, seasonWinner } from "@/ui/features/frontier/board/season
 import { earnedResource, findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
 
 import { shareResults } from "../share-results";
+import { useReportedFailure } from "../windows/service-failure";
 import { faceOf } from "./player-face";
 import type { ResultFigure, ResultState, RosterRow, RosterState, SeasonRace } from "./season-screen";
 
@@ -56,9 +57,10 @@ export const outcomeOf = (winner: { id: AspectId; name: string } | null): Season
 
 export const useRaceResult = (season: AspectSeasonGame | null): ResultState | null => {
   const read = useRaceHome(season);
+  useReportedFailure("results", read.state === "failed" ? read.error : null);
   if (!season || read.state === "none") return null;
   if (read.state === "reading") return { state: "loading" };
-  if (read.state === "failed") return { state: "failed", error: read.error, retry: read.retry };
+  if (read.state === "failed") return { state: "failed", retry: read.retry };
   return hasDeeds(read.home) ? raceResultOf(season, read.home) : null;
 };
 
@@ -97,6 +99,7 @@ const lordsFigure = (lords: number): ResultFigure[] =>
 
 export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | null => {
   const board = useLeaderboard(season);
+  useReportedFailure("season", board.error);
   const { data: viewer } = useRealmsPlayer();
   const names = usePlayerNames();
   const playerLink = usePlayerLink();
@@ -143,7 +146,7 @@ const boardRoster = (
   board: ReturnType<typeof useLeaderboard>,
   rowOf: (standings: HeraldFrontierLeaderboard) => (entry: HeraldFrontierLeaderboardEntry) => RosterRow,
 ): RosterState => {
-  if (board.isError) return { state: "failed", retry: () => void board.refetch() };
+  if (board.isError && !board.data) return { state: "failed", retry: () => void board.refetch() };
   if (!board.data) return { state: "loading" };
   return {
     state: "ready",

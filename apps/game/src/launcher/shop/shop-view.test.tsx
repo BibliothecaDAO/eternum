@@ -68,6 +68,7 @@ const directoryGames = vi.hoisted(() => ({
       fragment_spends?: FragmentSpendCommand[];
     };
   }[],
+  isKnown: true,
   isError: false,
   error: null as unknown,
   refetch: () => {},
@@ -129,8 +130,8 @@ vi.mock("@/shell/herald", async (original) => ({
   useCurrentSeason: () => currentSeason.game,
   useRealmsPlayer: () => ({ data: player.account }),
   useDirectory: () => ({
-    data: directoryGames.isError ? undefined : { games: directoryGames.games },
-    isPending: false,
+    data: directoryGames.isKnown ? { games: directoryGames.games } : undefined,
+    isPending: !directoryGames.isKnown && !directoryGames.isError,
     isError: directoryGames.isError,
     error: directoryGames.error,
     refetch: directoryGames.refetch,
@@ -321,7 +322,7 @@ afterEach(async () => {
   season.spendsFragments = true;
   environment.isDev = true;
   currentSeason.game = 7;
-  Object.assign(directoryGames, { games: [], isError: false, error: null, refetch: () => {} });
+  Object.assign(directoryGames, { games: [], isKnown: true, isError: false, error: null, refetch: () => {} });
   gameCommands.awaitBlock.mockReset();
   gameCommands.submitted = [];
   gameCommands.answer = { status: "SUCCEEDED", block: 41 };
@@ -891,10 +892,25 @@ it("keeps the shelf shown and unsold off season", async () => {
   expect(priceOf(page, words.shop.pass)?.disabled).toBe(true);
 });
 
+it("says no season is closed while the games are still being read", async () => {
+  directoryGames.isKnown = false;
+  const { page } = await openShop();
+  expect(page.querySelector(`[role="status"][aria-label="${words.homeStep.loading}"]`)).not.toBeNull();
+  expect(page.textContent).not.toContain(words.fragmentsPage.noLiveSeason);
+});
+
+it("keeps selling the games it knows when a later read of them fails", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  Object.assign(directoryGames, { isError: true, error: new Error("502") });
+  const { page } = await openShop();
+  expect(packsOn(page)).toEqual(ALWAYS);
+  expect(priceOf(page, words.shop.packs.Welcome)?.disabled).toBe(false);
+});
+
 it("says the season could not be read rather than that none is live, and reads it again", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const refetch = vi.fn();
-  Object.assign(directoryGames, { isError: true, error: new Error("502"), refetch });
+  Object.assign(directoryGames, { isKnown: false, isError: true, error: new Error("502"), refetch });
   const { page } = await openShop();
   expect(page.textContent).not.toContain(words.fragmentsPage.noLiveSeason);
   await press(page, words.tryAgain);

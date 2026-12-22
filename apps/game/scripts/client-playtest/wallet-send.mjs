@@ -5,7 +5,7 @@ import { wordAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { nodeRpc } from "./node-rpc.mjs";
 import { readUntil } from "./wait.mjs";
-import { readHoldings } from "./wallet-holdings.mjs";
+import { chooseHolding, openTheHoldings, SEND_AMOUNT, SEND_TO, windowLines } from "./wallet-holdings.mjs";
 
 const WALLET_PAGE = "/profile#wallet";
 const EXECUTE_PATH = "/auth/wallet/default/execute";
@@ -30,15 +30,15 @@ export const walletSendStep = {
 async function sendFromTheWallet({ browser, devTools, extraScreenshot, send }) {
   const watched = await watchWalletRequests(devTools, send.held);
   browser.run(["open", new URL(WALLET_PAGE, browser.read("JSON.stringify(location.origin)")).href]);
-  const holdings = await until(() => readHoldings(browser));
-  if (!holdings) return { held: send.held, failed: "the wallet showed no holdings" };
+  const { holdings, failed: unread } = await openTheHoldings(browser, until);
+  if (unread) return { held: send.held, failed: unread };
   const wallet = walletOf(watched.balanceReads);
   if (!wallet.address) return { held: send.held, holdings, failed: wallet.problem };
   const before = await readChain(wallet);
   const form = await fillTheSend(browser, send);
   if (form.failed) return { held: send.held, holdings, wallet: wallet.address, before, ...form };
   extraScreenshot("confirm");
-  const confirmShown = readConfirmStage(browser);
+  const confirmShown = windowLines(browser);
   pressConfirm(browser);
   const outcome = send.held ? await heldOutcome(browser, watched) : await sentOutcome(browser, watched, wallet);
   extraScreenshot("after");
@@ -158,14 +158,14 @@ async function chainResult(rpc, method, params) {
   return answer.result;
 }
 
-async function fillTheSend(browser, { token, amount, to }) {
-  if (!pressButton(browser, wordAt("wallet.send"))) return { failed: "the wallet offered no Send" };
-  if (!(await until(() => chooseToken(browser, token)))) return { failed: `the send offered no ${token}` };
-  browser.run(["fill", 'input[placeholder="0x…"]', to]);
-  browser.run(["fill", 'input[inputmode="decimal"]', amount]);
+export async function fillTheSend(browser, { token, amount, to }) {
+  if (!chooseHolding(browser, token)) return { failed: `the send offered no ${token}` };
+  if (!(await until(() => fieldStands(browser)))) return { failed: "the send asked for no address" };
+  browser.run(["fill", SEND_TO, to]);
+  browser.run(["fill", SEND_AMOUNT, amount]);
   if (!pressButton(browser, wordAt("wallet.review"))) return { failed: "Review stayed disabled" };
   const ready = await until(() => confirmOffered(browser));
-  return ready ? {} : { failed: "Confirm with your passkey was never offered", shown: readConfirmStage(browser) };
+  return ready ? {} : { failed: "Confirm with your passkey was never offered", shown: windowLines(browser) };
 }
 
 const pressButton = (browser, label) =>
@@ -176,13 +176,8 @@ const pressButton = (browser, label) =>
     return true;
   })())`);
 
-const chooseToken = (browser, symbol) =>
-  browser.read(`JSON.stringify((() => {
-    const choice = [...document.querySelectorAll("[data-send-tokens] button")].find((button) => button.textContent.trim() === ${JSON.stringify(symbol)});
-    if (!choice) return false;
-    choice.click();
-    return choice.getAttribute("aria-pressed") === "true" || null;
-  })())`);
+const fieldStands = (browser) =>
+  browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(SEND_TO)})))`);
 
 const confirmButton = () =>
   `[...document.querySelectorAll("button")].find((button) => button.textContent.trim() === ${JSON.stringify(wordAt("wallet.confirmPasskey"))} && !button.disabled && button.getAttribute("aria-busy") !== "true")`;
@@ -191,21 +186,12 @@ const confirmOffered = (browser) => browser.read(`JSON.stringify(Boolean(${confi
 
 const pressConfirm = (browser) => browser.read(`JSON.stringify((${confirmButton()}).click() ?? true)`);
 
-const readConfirmStage = (browser) =>
-  browser.read(`JSON.stringify((() => {
-    const confirm = [...document.querySelectorAll("button")].find((button) => button.textContent.includes(${JSON.stringify(wordAt("wallet.confirmPasskey"))}));
-    const stage = confirm?.parentElement?.parentElement;
-    return stage
-      ? [...stage.querySelectorAll("p, span")].filter((line) => !line.closest("button")).map((line) => line.textContent.trim()).filter(Boolean)
-      : null;
-  })())`);
-
 async function heldOutcome(browser, watched) {
   const answered = await until(() => watched.executed?.answered === "held" || null);
   if (!answered) return { notSent: null };
   const notSentLine = identityConstant("identity-failures.ts", "FALLBACK.send");
   const shown = await until(() => {
-    const stage = confirmOffered(browser) ? readConfirmStage(browser) : [];
+    const stage = confirmOffered(browser) ? windowLines(browser) : [];
     return stage.includes(notSentLine) ? stage : null;
   });
   return { notSent: shown, provokedErrors: heldRefusalErrors(browser) };
@@ -224,7 +210,7 @@ async function sentOutcome(browser, watched, wallet) {
   const shownSent = await until(
     () =>
       browser.read(
-        `JSON.stringify(document.body.innerText.includes(${JSON.stringify(wordAt("wallet.sent"))}) || null)`,
+        `JSON.stringify(document.body.textContent.includes(${JSON.stringify(wordAt("wallet.sent"))}) || null)`,
       ),
     LANDING_WAIT_MS,
   );
