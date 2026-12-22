@@ -131,6 +131,13 @@ export const nativeIdentifiers = {
     "DEVCON_REALM_SKIN": 4,
     "GOLDEN_DEVCON_REALM_SKIN": 5,
     "STARKNET_REALM_SKIN": 6
+  },
+  "armySkin": {
+    "PROWESS_KNIGHT_SKIN": 7,
+    "LUMINARY_KNIGHT_SKIN": 8,
+    "HAVOC_KNIGHT_SKIN": 9,
+    "INSIGHT_KNIGHT_SKIN": 10,
+    "GIFT_ARCHER_SKIN": 11
   }
 } as const;
 export const nativeReleaseConstants = {
