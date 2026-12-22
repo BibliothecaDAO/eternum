@@ -4,13 +4,13 @@ import { beforeAll, expect, it } from "vitest";
 import { rankName } from "@bibliothecadao/types";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { setCameraToPose } from "@/three/launcher/camera-walk";
-import { poseAbovePanel } from "@/three/launcher/skins";
+import { setCameraToPose } from "./camera-walk";
+import { poseAbovePanel } from "./skins";
 import { words } from "@/ui/design-system/kit/words";
 
-import { skinsScreen } from "./skins-screen";
-import { panelHeightOf } from "./skins-view";
-import type { SkinsView } from "./use-skins-view";
+import { skinsScreen } from "@/launcher/skins/skins-screen";
+import { panelHeightOf } from "@/launcher/skins/skins-view";
+import type { SkinsView } from "@/launcher/skins/use-skins-view";
 
 beforeAll(giveTestPageAnInterfaceSurface);
 
