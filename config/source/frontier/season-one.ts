@@ -4,12 +4,6 @@ import { FRONTIER_S1_PRESET_ID } from "../common/native-preset-modes";
 import { frontierPreset } from "./native";
 import { seasonOneDesign } from "./season-one-design";
 
-const layerRuinOdds = [
-  { common: 6000, uncommon: 3000, rare: 1000, epic: 0, legendary: 0 },
-  { common: 0, uncommon: 6000, rare: 3000, epic: 1000, legendary: 0 },
-  { common: 0, uncommon: 0, rare: 6000, epic: 3000, legendary: 1000 },
-];
-
 function firstCopyCosts() {
   const { opensAt, firstLaborByCastle } = seasonOneDesign.buildings;
   return Object.fromEntries(
@@ -74,10 +68,7 @@ export const frontierSeasonOnePreset = {
     ),
   },
   orderAspects,
-  depths: frontierPreset.depths.slice(0, layerRuinOdds.length).map((depth, index) => ({
-    ...depth,
-    chest: layerRuinOdds[index]!,
-  })),
+  depths: frontierPreset.depths.slice(0, frontierPreset.rings.layers.length),
   board: {
     ...frontierPreset.board!,
     workshopRate: 120 / 3600,
@@ -125,7 +116,6 @@ export const frontierSeasonOnePreset = {
   },
   glory: {
     dailyLine: 1000,
-    ruinsADay: 10,
     siteTake: 100,
     siteHeldSeconds: 3600,
     altarFire: 300,

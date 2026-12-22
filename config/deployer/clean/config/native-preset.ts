@@ -261,7 +261,7 @@ function buildRingFinds(percents: Record<FindKind, number>, emptyRevealLimit: nu
     band_bps: percents.band * 100,
     camp_bps: percents.camp * 100,
     rift_bps: percents.rift * 100,
-    ruin_bps: percents.ruin * 100,
+    ruin_bps: 0,
     shrine_bps: percents.shrine * 100,
     well_bps: percents.well * 100,
     empty_reveal_limit: emptyRevealLimit,
@@ -283,7 +283,7 @@ function buildSettlement(config: Config, preset: ReturnType<typeof nativePresetF
       rift_guard_lower: depth.riftGuardLower,
       rift_guard_upper: depth.riftGuardUpper,
       reveal_site_neighbors: depth.revealSiteNeighbors,
-      chest: depth.chest,
+      chest: { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
       guard_step: depth.guardStep,
       beast_weak_lower: depth.beastWeakLower,
       beast_weak_upper: depth.beastWeakUpper,
@@ -567,7 +567,7 @@ function buildGlory(preset: ReturnType<typeof nativePresetForId>) {
   validateGlory(glory);
   return new CairoOption(CairoOptionVariant.Some, {
     daily_line: glory.dailyLine,
-    ruins_a_day: glory.ruinsADay,
+    ruins_a_day: 0,
     site_take: glory.siteTake,
     site_held_seconds: BigInt(glory.siteHeldSeconds),
     altar_fire: glory.altarFire,
@@ -589,7 +589,7 @@ function validateGlory(glory: NonNullable<ReturnType<typeof nativePresetForId>["
     glory.hollowBand,
     glory.baneDay,
   ];
-  const caps = [glory.ruinsADay, glory.bandsADay];
+  const caps = [glory.bandsADay];
   if (
     amounts.some((value) => !Number.isSafeInteger(value) || value < 0 || value > 0xffff_ffff) ||
     caps.some((value) => !Number.isSafeInteger(value) || value < 0 || value > 0xffff) ||

@@ -504,7 +504,6 @@ function pascalCase(field: string): string {
 function expeditionsModule(definition: PresetDefinition): string {
   const depths: CairoRow[] = definition.settlement.depths.map((depth) => ({ ...depth, chest: { ...depth.chest } }));
   if (depths.length !== 3) throw new Error(`Season 1 has three layers to reveal, found ${depths.length}`);
-  depths.forEach(assertDepthPlayable);
   const race = definition.economy.race.unwrap() as CairoRow | undefined;
   const rings = definition.settlement.rings;
   if (!rings) throw new Error("Season 1 maps have rings: their rules are required");
@@ -611,17 +610,6 @@ function assertVillagePoolComplete(pool: Array<{ resource_type: number; weight: 
     throw new Error("The village resource pool repeats an outcome");
 }
 
-function assertDepthPlayable(depth: CairoRow, layer: number): void {
-  const relicsPerLayer = cairoConstant("src/army_relics.cairo", "RELICS_PER_LAYER");
-  const chest = Object.values(depth.chest as CairoRow).map(Number);
-  const refuse = (reason: string) => {
-    throw new Error(`Season 1 depth ${layer}: ${reason}`);
-  };
-  if (chest.reduce((sum, odds) => sum + odds, 0) !== 10_000) refuse("chest odds must sum to 100 percent");
-  if (chest.some((odds, rank) => odds !== 0 && (rank < layer || rank >= layer + relicsPerLayer)))
-    refuse("a layer's ruins hold only its three relics");
-}
-
 type Rings = NonNullable<PresetDefinition["settlement"]["rings"]>;
 
 function assertRingsPlayable(rings: Rings, layers: number): void {
@@ -642,7 +630,7 @@ function assertRingsPlayable(rings: Rings, layers: number): void {
 
 function assertDiscoveryFits(rules: CairoRow, clearMistPercent: number): void {
   const bps = (field: string) => Number(rules[field]);
-  const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"].map(bps);
+  const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "shrine_bps", "well_bps"].map(bps);
   if (weights.some((weight) => !Number.isSafeInteger(weight) || weight < 0 || weight > 10_000))
     throw new Error("Season 1 discovery weights must lie between 0 and 10,000 basis points");
   const floor = bps("empty_reveal_limit");
