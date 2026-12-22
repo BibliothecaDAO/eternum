@@ -119,7 +119,7 @@ it("claims a finished quest from home, and cannot be pressed again while it is o
   press(words.dayBanner.claim);
   expect(claim).toHaveBeenCalledOnce();
   stand({ news: homeNewsOf({ ...QUIET, quest: { ...QUEST, standing: "claiming" } }) });
-  press(words.dayBanner.claiming);
+  press(words.dayBanner.claim);
   expect(claim).toHaveBeenCalledOnce();
 });
 
@@ -128,7 +128,7 @@ it("offers the claim again when it could not be sent", () => {
   expect(news).toMatchObject({
     title: home.claimFailed,
     line: null,
-    action: { word: words.dayBanner.claim, busy: undefined },
+    action: { word: words.dayBanner.claim, busy: false },
   });
 });
 

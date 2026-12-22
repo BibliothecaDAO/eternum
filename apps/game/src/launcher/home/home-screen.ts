@@ -37,7 +37,7 @@ export interface HomeFacts {
 }
 
 const DOOR_WIDTH = 116;
-const SETTINGS_WIDTH = 76;
+export const SETTINGS_WIDTH = 92;
 const BAR_MARGIN = 8;
 const HEAD_GAP = 8;
 const INVITE_WIDTH = 380;
@@ -68,7 +68,13 @@ const newsNotice = ({ icon, title, line, danger, action }: HomeNews): UiBox =>
     iconUrl: iconUrl(icon),
     title,
     line: line ?? undefined,
-    action: action && button(action.word, action.press, { kind: "primary", size: "small", busy: action.busy }),
+    action:
+      action &&
+      button(action.word, action.press, {
+        kind: "primary",
+        size: "small",
+        busy: action.busy ? action.word : undefined,
+      }),
   });
 
 const doorsTo = (shown: readonly Door[], { follow }: HomeFacts): UiBox =>
