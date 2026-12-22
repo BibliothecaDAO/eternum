@@ -12,6 +12,7 @@ import { hexagon } from "./parts/hexagon";
 import { mapLabelOf } from "./parts/map-label";
 import { mapMarkOf } from "./parts/map-mark";
 import { switchOf } from "./parts/switch";
+import { overSceneOf } from "./parts/over-scene";
 import { priceOf } from "./parts/price";
 import { noticeOf } from "./parts/notice";
 import { nameOf } from "./parts/name";
@@ -337,6 +338,7 @@ export const kitOf = (look: UiLook) => {
     mapLabel: mapLabelOf(look),
     switch: switchOf(look),
     price: priceOf(look),
+    ...overSceneOf(look),
     notice: noticeOf(look),
     ...pagesOf(look),
     ...posterOf(look, portrait),
@@ -387,4 +389,8 @@ export const {
   litIcon,
   storyTicks,
   bullets,
+  shade,
+  outlined,
+  placeTitle,
+  bigTitle,
 } = kitOf(APP_LOOK);

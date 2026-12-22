@@ -3,12 +3,11 @@ import { sharedWords } from "@bibliothecadao/types";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, iconButton, plate, price, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { button, iconButton, placeTitle, plate, price } from "@/three/ui/ui-kit";
+import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { outlined } from "./place-dressing";
 import type { Purse } from "./use-purse";
 
 export const EDGE = { phone: 12, desktop: 16 } as const;
@@ -22,11 +21,6 @@ interface PlaceFrame {
   body: UiNode;
 }
 
-const NARROW = 380;
-
-const titleIn = ({ width }: PlaceScreen) =>
-  width < NARROW ? { ...TYPE.title, size: TYPE.title.size - 4 } : TYPE.title;
-
 export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: PlaceScreen): UiBox {
   const { width, height, phone } = screen;
   const edge = EDGE[phone ? "phone" : "desktop"];
@@ -35,7 +29,7 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
   const head = row(
     [
       row([button(words.back, () => open("/"), { href: "/" })], { width: side }),
-      row([text(title, outlined(titleIn(screen)), TONE.gold, { lines: 1, shrink: true, element: { tag: "h1" } })], {
+      row([placeTitle(title, width)], {
         grow: 1,
         shrink: true,
         justify: phone ? "start" : "center",

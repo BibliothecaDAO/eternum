@@ -91,20 +91,20 @@ export const useIslandsFacts = () => {
   const purse = usePurse();
   const [picked, choose] = useState<Island | null>(null);
   const signs: IslandsFacts["signs"] = {
-    frontier: item ? { line: frontierLine(item, now), open: true } : CLOSED,
+    frontier: preseason ? preseason.sign : item ? { line: frontierLine(item, now), open: true } : CLOSED,
     blitz: blitz.sign,
     eternum: CLOSED,
   };
-  const chosen = picked ?? (item || !blitz.sign.open ? "frontier" : "blitz");
+  const chosen = picked ?? (preseason || item || !blitz.sign.open ? "frontier" : "blitz");
   const joinBlitz = signedIn ? blitz.join : () => requestSignIn();
   const screen: IslandsFacts = {
     signs,
     chosen,
     choose,
-    games: chosen === "frontier" ? games : null,
+    games: chosen === "frontier" && !preseason ? games : null,
     enter:
       chosen === "frontier"
-        ? frontier
+        ? (preseason?.enter ?? frontier)
         : joinBlitz && { word: words.app.enter, note: `${BLITZ} · ${blitz.sign.line}`, press: joinBlitz },
     failure: usePlaceFailure(facts),
     purse,

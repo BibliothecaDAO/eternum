@@ -27,6 +27,7 @@ import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
 import { mapMarkSamples } from "./map-mark";
 import { switchSamples } from "./switch";
+import { bigTitleSamples, placeTitleSamples, shadeSamples } from "./over-scene";
 import { priceSamples } from "./price";
 import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
@@ -71,6 +72,9 @@ const GALLERY = {
   mapLabel: mapLabelSamples,
   switch: switchSamples,
   price: priceSamples,
+  shade: shadeSamples,
+  placeTitle: placeTitleSamples,
+  bigTitle: bigTitleSamples,
   notice: noticeSamples,
   name: nameSamples,
   rule: ruleSamples,
@@ -103,7 +107,7 @@ const GALLERY = {
   loadingRows: loadingRowsSamples,
   emptyState: emptyStateSamples,
   failure: failureSamples,
-} satisfies Record<Exclude<keyof Kit, "viewStyle">, PartSamples>;
+} satisfies Record<Exclude<keyof Kit, "viewStyle" | "outlined">, PartSamples>;
 
 const SIDE = 16;
 const WIDEST_SAMPLE = 420;
