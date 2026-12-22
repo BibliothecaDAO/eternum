@@ -187,9 +187,10 @@ and each redeem answer say whether the account holds a code and, once granted in
 
 Every offer, its price and its moment is a row of `config/source/frontier/offers.ts`. Before any price or payment, every
 rail asks `server/shop-admission.ts`, which refuses an offer whose moment has not come (`offer_not_open`) or that is
-already taken (`pack_already_claimed`), read from the game's rows on the shard. A Boon pack is recorded with the game
-day it was bought on (`Boon:12`), so one paid after that day is still delivered for it. A pack whose game ended before
-it arrived is kept for a refund like any other.
+already taken (`pack_already_claimed`), read from the game's rows on the shard. A pack that holds swords or shields is
+not open while Blitz has no season (`CurrentSeason`), since the chain would refuse to deliver it. A Boon pack is
+recorded with the game day it was bought on (`Boon:12`), so one paid after that day is still delivered for it. A pack
+whose game ended before it arrived is kept for a refund like any other.
 
 An account's first payment, on any rail and for anything, queues a row of `first_purchase_gifts` beside its receipt. The
 minute cron sends the gift once that purchase is delivered, under one id for each account, and the chain gives it once.

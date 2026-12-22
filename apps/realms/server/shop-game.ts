@@ -2,6 +2,8 @@ import type { IdentityAuth } from "./auth";
 import {
   BOON_PACK_MODELS,
   boonPackClaim,
+  CURRENT_SEASON_MODELS,
+  currentSeasonIn,
   readBoonPackDay,
   SEASON_CLAIMED_PACKS,
   type PackClaim,
@@ -165,25 +167,25 @@ export const shopStandingOf = (
     const shard = await directoryShardOf(env.DB, game.chainId);
     if (!shard) throw new Error("shard_not_listed");
     const account = await accountOf(realmsId);
-    const [realms, winners] = await Promise.all([
-      realmStandingOf(shard.url, game.gameId, account, now()),
+    const [rows, winners] = await Promise.all([
+      rowStandingOf(shard.url, game.gameId, account, now()),
       veilBossWinnersOn(env, fetchShard, game),
     ]);
     if (winners === null) throw new Error("veil_bosses_unread");
-    return { ...realms, veilBossBeaten: winners.has(accountKey(account)) };
+    return { ...rows, veilBossBeaten: winners.has(accountKey(account)) };
   };
 };
 
-const realmStandingOf = async (
+const rowStandingOf = async (
   shardUrl: string,
   gameId: number,
   account: string,
   now: number,
-): Promise<Pick<ShopStanding, "castleLevel" | "boonDay">> => {
+): Promise<Omit<ShopStanding, "veilBossBeaten">> => {
   const facts = await readGameFacts(
     shardUrl,
     gameId,
-    ["Structure", ...BOON_PACK_MODELS],
+    ["Structure", ...BOON_PACK_MODELS, ...CURRENT_SEASON_MODELS],
     now * 1000,
     { actor: account, owned: ["Structure"] },
     await readReleaseCatalogue(shardUrl),
@@ -195,6 +197,7 @@ const realmStandingOf = async (
   return {
     castleLevel: realms.length > 0 ? Math.max(...realms.map(({ base }) => base.level)) : null,
     boonDay: boonDays.find((day) => day !== null) ?? null,
+    blitzSeason: currentSeasonIn(facts),
   };
 };
 

@@ -40,8 +40,10 @@ describe("the shop reads the one table of offers", () => {
           .map((packId) => [packId, shopOfferState(packId, standing, claimed).state]),
       );
     const always = Object.fromEntries(alwaysSold.map(([packId]) => [packId, "open"]));
-    expect(states({ castleLevel: null, veilBossBeaten: false, boonDay: null }, new Set())).toEqual({
+    const starting = { castleLevel: null, veilBossBeaten: false, boonDay: null, blitzSeason: null };
+    expect(states(starting, new Set())).toEqual({
       ...always,
+      SwordsShields5: "closed",
       City: "closed",
       Kingdom: "closed",
       Empire: "closed",
@@ -49,7 +51,10 @@ describe("the shop reads the one table of offers", () => {
       Boon: "closed",
     });
     expect(
-      states({ castleLevel: 2, veilBossBeaten: true, boonDay: 4 }, new Set(["Welcome", "City", "Boon:3"])),
+      states(
+        { castleLevel: 2, veilBossBeaten: true, boonDay: 4, blitzSeason: 7 },
+        new Set(["Welcome", "City", "Boon:3"]),
+      ),
     ).toEqual({
       ...always,
       Welcome: "taken",

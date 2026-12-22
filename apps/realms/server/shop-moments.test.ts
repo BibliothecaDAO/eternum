@@ -18,8 +18,8 @@ const SETTLEMENT = 0;
 const CITY = 1;
 const KINGDOM = 2;
 const EMPIRE = 3;
-const STARTING: ShopStanding = { castleLevel: SETTLEMENT, veilBossBeaten: false, boonDay: null };
-const EVERY_MOMENT: ShopStanding = { castleLevel: EMPIRE, veilBossBeaten: true, boonDay: 12 };
+const STARTING: ShopStanding = { castleLevel: SETTLEMENT, veilBossBeaten: false, boonDay: null, blitzSeason: null };
+const EVERY_MOMENT: ShopStanding = { castleLevel: EMPIRE, veilBossBeaten: true, boonDay: 12, blitzSeason: 7 };
 
 const auth = { api: { getSession: async () => ({ user: { realmsId: OWNER } }) } } as unknown as IdentityAuth;
 
@@ -119,6 +119,7 @@ it.each([
   ["Empire", { castleLevel: KINGDOM }, { castleLevel: EMPIRE }],
   ["Boss", { veilBossBeaten: false }, { veilBossBeaten: true }],
   ["Boon", { boonDay: null }, { boonDay: 12 }],
+  ["SwordsShields5", { blitzSeason: null }, { blitzSeason: 7 }],
 ] as const)(
   "sells the %s pack at its row's price once its moment has come, and not before",
   async (packId, before, after) => {

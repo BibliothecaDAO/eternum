@@ -8,6 +8,7 @@ import type { IdentityEnv } from "./env";
 import { DAY_UNIT_SECONDS, GAME_ID, HOME, RELEASE, SEASON_START, snapshot, TODAY } from "./fixtures/shard-world";
 import { enteredGamesOf, namedGame, shopAccessOf, shopEntitlementsOf, shopStandingOf } from "./shop-game";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
+import { nativeIdentifiers } from "../../../contracts/l3/world-native/schema/client.gen";
 import { dayAtIndex } from "../../../packages/core/src/utils/days";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
@@ -166,6 +167,7 @@ const heraldOf = (
   bosses: Record<string, unknown>[],
   claims: Record<string, unknown>[] = [],
   boons: Record<string, unknown>[] = [],
+  blitzSeason: number | null = null,
 ) => {
   const { models, ...read } = snapshot(null, null, null, [], null);
   const own = models
@@ -179,6 +181,10 @@ const heraldOf = (
     GameRelease: models.find(({ model }) => model === "GameRelease")!.rows,
     GameRegistry: models.find(({ model }) => model === "GameRegistry")!.rows,
     Structure: own,
+    CurrentSeason:
+      blitzSeason === null
+        ? []
+        : [{ key: "0x1", value: { family: nativeIdentifiers.family.BLITZ, season_game_id: blitzSeason } }],
     SliceRules: models.find(({ model }) => model === "SliceRules")!.rows,
     HomeAspect: [{ key: "0x1", value: { game_id: GAME_ID, home: HOME, aspect: HOME_ASPECT } }],
     BoonDay: boons.map((value, index) => ({ key: `0x${index + 1}`, value })),
@@ -220,8 +226,17 @@ it("reads the Realm's castle level, and a Veil boss it beat on any day but none 
     castleLevel: 2,
     veilBossBeaten: false,
     boonDay: null,
+    blitzSeason: null,
   });
   expect(await standingWith([bossOf(HOME, 3, true), bossOf(HOME, 4, false)])).toMatchObject({ veilBossBeaten: true });
+});
+
+it("reads the open Blitz season", async () => {
+  const { env } = await envOn([], []);
+  const herald = heraldOf(1, [], [], [], 7);
+  vi.stubGlobal("fetch", herald);
+  const standing = await shopStandingOf(env, herald, () => NOW)("0xa1", { chainId: CHAIN, gameId: GAME_ID });
+  expect(standing.blitzSeason).toBe(7);
 });
 
 it("reads the Boon of the Realm's own Aspect for that game day alone, whatever Banes lie on it", async () => {

@@ -54,6 +54,9 @@ export const directShopTargetCents = (
   target: { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: PackForSale },
 ): number => (target.kind === "seal" ? SEAL_PRICE_CENTS : SHOP_PACKS[target.packId].cents);
 
+export const needsBlitzSeason = (packId: PackForSale): boolean =>
+  SHOP_PACKS[packId].items.some(({ kind }) => isSeasonItem(kind));
+
 export const isOnceOnlyShopPack = (packId: PackForSale): boolean => SHOP_PACKS[packId].repeat !== "always";
 
 export const ONCE_ONLY_SHOP_PACKS: readonly ShopPackId[] = SHOP_PACK_IDS.filter(isOnceOnlyShopPack);
@@ -75,6 +78,7 @@ export interface ShopStanding {
   readonly castleLevel: RealmLevels | null;
   readonly veilBossBeaten: boolean;
   readonly boonDay: number | null;
+  readonly blitzSeason: number | null;
 }
 
 type SaleMoment = (typeof nativeOffers)[PackForSale]["moment"];
@@ -93,6 +97,9 @@ const claimToday = (packId: PackForSale, { boonDay }: ShopStanding): PackClaim |
   return boonDay === null ? null : boonPackClaim(packId, boonDay);
 };
 
+const isOnSale = (packId: PackForSale, standing: ShopStanding): boolean =>
+  IS_REACHED[nativeOffers[packId].moment](standing) && (standing.blitzSeason !== null || !needsBlitzSeason(packId));
+
 type ShopOfferState = { readonly state: "closed" | "taken" } | { readonly state: "open"; readonly claim: PackClaim };
 
 export const shopOfferState = (
@@ -101,7 +108,7 @@ export const shopOfferState = (
   claimed: ReadonlySet<PackClaim>,
 ): ShopOfferState => {
   const claim = claimToday(packId, standing);
-  if (claim === null || !IS_REACHED[nativeOffers[packId].moment](standing)) return { state: "closed" };
+  if (claim === null || !isOnSale(packId, standing)) return { state: "closed" };
   return isOnceOnlyShopPack(packId) && claimed.has(claim) ? { state: "taken" } : { state: "open", claim };
 };
 
@@ -109,10 +116,8 @@ export const REPEATABLE_SHOP_PACKS: readonly Exclude<ShopPackId, "Welcome">[] = 
   (packId): packId is Exclude<ShopPackId, "Welcome"> => !isOnceOnlyShopPack(packId),
 );
 
-const needsSeason = (packId: ShopPackId): boolean => SHOP_PACKS[packId].items.some(({ kind }) => isSeasonItem(kind));
-
 export const shopPacksOffered = (season: number | null): readonly Exclude<ShopPackId, "Welcome">[] =>
-  REPEATABLE_SHOP_PACKS.filter((packId) => season !== null || !needsSeason(packId));
+  REPEATABLE_SHOP_PACKS.filter((packId) => season !== null || !needsBlitzSeason(packId));
 
 export const packRetailCents = (packId: ShopPackId): number => {
   const content = SHOP_PACKS[packId];

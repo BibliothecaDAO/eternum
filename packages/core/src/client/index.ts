@@ -108,6 +108,7 @@ export {
   type BoonKind,
 } from "./views/boons";
 export { BOON_PACK_MODELS, readBoonPackDay } from "./views/boon-pack";
+export { CURRENT_SEASON_MODELS, currentSeasonIn } from "./views/current-season";
 export { readSiteReward } from "./views/site-effects";
 export {
   BEST_VALUE_PACK,
@@ -116,6 +117,7 @@ export {
   isOnceOnlyShopPack,
   isPackForSale,
   isShopPackId,
+  needsBlitzSeason,
   readPackClaim,
   SEASON_CLAIMED_PACKS,
   shopOfferState,

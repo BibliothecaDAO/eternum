@@ -1,6 +1,6 @@
 import { configManager } from "@bibliothecadao/eternum";
-import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import {
+  currentSeasonIn,
   nativeFragmentConstants,
   shopItemKindsFor,
   SHOP_PACKS,
@@ -17,9 +17,6 @@ import { readSealHolder } from "@/hooks/use-seal-holder";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
-
-export const currentSeasonIn = (store: Pick<NativeFactStore, "get">): number | null =>
-  store.get("CurrentSeason", { family: GAME_FAMILIES.blitz })?.season_game_id ?? null;
 
 export const shopItemKindsIn = (store: Pick<NativeFactStore, "get">, gameId: number): readonly ShopItemKind[] =>
   shopItemKindsFor(currentSeasonIn(store), gameId);

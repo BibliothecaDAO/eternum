@@ -1,4 +1,10 @@
-import { isShopPackId, shopOfferState, type PackClaim, type PackForSale } from "@bibliothecadao/eternum/game-client";
+import {
+  isShopPackId,
+  needsBlitzSeason,
+  shopOfferState,
+  type PackClaim,
+  type PackForSale,
+} from "@bibliothecadao/eternum/game-client";
 import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 
 import { fragmentsReservedOn } from "./fragment-payments";
@@ -71,7 +77,7 @@ async function claimOfPack(
   game: NamedGame,
   packId: PackForSale,
 ): Promise<PackClaim | Response> {
-  if (isShopPackId(packId)) return packId;
+  if (isShopPackId(packId) && !needsBlitzSeason(packId)) return packId;
   if (!world.readStanding) throw new Error("shop_standing_unread");
   const [standing, { claimedPacks }] = await Promise.all([
     world.readStanding(owner, game),
