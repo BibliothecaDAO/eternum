@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
+import { STARKNET_REALM_SKIN, starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { creditIdOf } from "@realms-world/identity/account";
 import { nativeFactModels, type NativeRows } from "../../../contracts/l3/world-native/schema/client.gen";
@@ -43,6 +43,13 @@ export const GloryCarry = Schema.Struct({
   glory: Schema.String.pipe(Schema.check(Schema.isPattern(/^[1-9][0-9]{0,37}$/))),
 });
 export type GloryCarry = typeof GloryCarry.Type;
+
+export const SkinGrant = Schema.Struct({
+  chainId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
+  realmsId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
+  skin: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 0xffff }))),
+});
+export type SkinGrant = typeof SkinGrant.Type;
 
 export const StarknetWalletGrant = Schema.Struct({
   chainId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
@@ -133,8 +140,23 @@ export async function carryGlory(target: FragmentCreditTarget, carry: GloryCarry
   return { glory: carry.glory };
 }
 
+async function sendSkin(operator: ShardOperator, account: string, skin: number) {
+  try {
+    await operator.admin("grant_skin", { grant: { account, skin } });
+  } catch (error) {
+    throw mapOperatorChainError(error, { unavailable: "skin_grant_unavailable", invalid: "invalid_skin_grant" });
+  }
+}
+
+export async function grantSkin(target: FragmentCreditTarget, grant: SkinGrant) {
+  const { account, operator } = await resolveOperator(target, grant.chainId, grant.realmsId);
+  await sendSkin(operator, account, grant.skin);
+  return { skin: grant.skin };
+}
+
 export async function grantStarknetWallet(target: FragmentCreditTarget, grant: StarknetWalletGrant) {
   const { account, operator } = await resolveOperator(target, grant.chainId, grant.realmsId);
+  await sendSkin(operator, account, STARKNET_REALM_SKIN);
   const credit = starknetWalletCredit(BigInt(account));
   const onChain = { id: credit.id.toString(), account, amount: credit.amount };
   try {

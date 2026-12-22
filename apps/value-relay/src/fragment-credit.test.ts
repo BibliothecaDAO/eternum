@@ -1,13 +1,14 @@
 import { expect, it, vi } from "vitest";
 import { creditIdOf } from "@realms-world/identity/account";
 import { CallData } from "starknet";
-import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
+import { STARKNET_REALM_SKIN, starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
 import {
   carryGlory,
   creditFriendFragments,
   creditFriendPack,
   grantDirectSeal,
+  grantSkin,
   grantStarknetWallet,
 } from "./fragment-credit";
 
@@ -68,18 +69,52 @@ it("carries Season 1's Glory, to its last fraction, into the account's lifetime 
   await expect(carryGlory(target(null), carry)).rejects.toMatchObject({ code: "account_unavailable" });
 });
 
-it("credits a Starknet wallet's 100 Fragments under the id the contract reads the Starknet Bunker by, the same id on every retry", async () => {
+it("grants an account a skin with no game, the same grant on every retry, and says which refusals no retry will change", async () => {
+  admin.mockReset();
+  admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
+  const grant = { chainId: "0x1", realmsId: "0x2", skin: 4 };
+  expect(await grantSkin(target("0x123"), grant)).toEqual({ skin: 4 });
+  await grantSkin(target("0x123"), grant);
+  const sent = { grant: { account: "0x123", skin: 4 } };
+  expect(admin.mock.calls).toEqual([
+    ["grant_skin", sent],
+    ["grant_skin", sent],
+  ]);
+  await expect(grantSkin(target(null), grant)).rejects.toMatchObject({ code: "account_unavailable" });
+  admin
+    .mockReset()
+    .mockRejectedValue(
+      new Error("shard_invoke_reverted", { cause: "Failure reason: ('skin is not granted to accounts')." }),
+    );
+  await expect(grantSkin(target("0x123"), { ...grant, skin: 3 })).rejects.toMatchObject({
+    status: 400,
+    code: "invalid_skin_grant",
+  });
+  admin.mockReset().mockRejectedValue(new Error("shard_receipt_unavailable"));
+  await expect(grantSkin(target("0x123"), grant)).rejects.toMatchObject({
+    status: 503,
+    code: "skin_grant_unavailable",
+  });
+});
+
+it("gives a Starknet wallet's account the Starknet Bunker, then its 100 Fragments under one id, the same on every retry", async () => {
   admin.mockReset();
   admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
   const grant = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
   const id = starknetWalletCredit(0x123n).id.toString();
   expect(await grantStarknetWallet(target("0x123"), grant)).toEqual({ id, account: "0x123", amount: 100 });
+  const skin = ["grant_skin", { grant: { account: "0x123", skin: STARKNET_REALM_SKIN } }];
+  const fragments = ["credit_fragments", { game_id: 7, credit: { id, account: "0x123", amount: 100 } }];
+  expect(admin.mock.calls).toEqual([skin, fragments]);
+
+  admin.mockReset().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("shard_receipt_unavailable"));
+  await expect(grantStarknetWallet(target("0x123"), grant)).rejects.toMatchObject({ status: 503 });
   await grantStarknetWallet(target("0x123"), grant);
-  const sent = { game_id: 7, credit: { id, account: "0x123", amount: 100 } };
-  expect(admin.mock.calls).toEqual([
-    ["credit_fragments", sent],
-    ["credit_fragments", sent],
-  ]);
+  expect(admin.mock.calls).toEqual([skin, fragments, skin, fragments]);
+
+  admin.mockReset().mockRejectedValue(new Error("shard_receipt_unavailable"));
+  await expect(grantStarknetWallet(target("0x123"), grant)).rejects.toMatchObject({ code: "skin_grant_unavailable" });
+  expect(admin.mock.calls).toEqual([skin]);
   await expect(grantStarknetWallet(target(null), grant)).rejects.toMatchObject({ status: 404 });
 });
 

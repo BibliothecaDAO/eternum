@@ -3,14 +3,13 @@ import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 
-import { REALM_SKINS } from "@/three/cosmetics/realm-skins";
 import { words } from "@/ui/design-system/kit/words";
 
 import { RedeemedReveal } from "./reward-reveal";
 
 const QUEST_BONUS = 50;
 
-it("reveals every grant of a redeemed Seal as a card: its quest bonus, its daily Fragments and its Aspect skins", async () => {
+it("reveals every grant of a redeemed Seal as a card: its quest bonus and its daily Fragments", async () => {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -25,10 +24,6 @@ it("reveals every grant of a redeemed Seal as a card: its quest bonus, its daily
   expect(cards).toEqual([
     { figure: `+${QUEST_BONUS}%`, label: words.shop.questBonus(null) },
     { figure: `+${nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS}`, label: words.shop.questFragments(null) },
-    {
-      figure: String(REALM_SKINS.filter((skin) => skin.family === "season-1").length),
-      label: words.shop.aspectSkins,
-    },
   ]);
   await act(async () => root.unmount());
   host.remove();
@@ -40,7 +35,7 @@ it("still reveals a redeemed Seal's other grants in a game whose rules hold no q
   const root = createRoot(host);
   await act(async () => root.render(<RedeemedReveal granted="seal" questBonusPercent={null} onCollect={() => {}} />));
   const labels = [...document.querySelectorAll("[role=dialog] li small")].map((label) => label.textContent);
-  expect(labels).toEqual([words.shop.questFragments(null), words.shop.aspectSkins]);
+  expect(labels).toEqual([words.shop.questFragments(null)]);
   await act(async () => root.unmount());
   host.remove();
 });

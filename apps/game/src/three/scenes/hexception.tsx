@@ -1884,12 +1884,11 @@ export default class HexceptionScene extends HexagonScene {
       const row = change.current ?? change.previous;
       return row?.game_id === gameId && row.home === BigInt(this.shownRealmId);
     }
-    if (change.model === "Seal") {
-      if (Boolean(change.previous) === Boolean(change.current)) return false;
+    if (change.model === "AccountSkin") {
+      if (change.previous?.held === change.current?.held) return false;
       const row = change.current ?? change.previous;
-      if (row?.game_id !== gameId) return false;
       const shown = this.game.store.get("Structure", { game_id: gameId, entity_id: BigInt(this.shownRealmId) });
-      return shown?.owner === row.account;
+      return row !== undefined && shown?.owner === row.account;
     }
     return false;
   }

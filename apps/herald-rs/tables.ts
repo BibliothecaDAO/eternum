@@ -14,7 +14,6 @@ import { NO_WORLD_BANE, worldBanePercent } from "../../packages/core/src/client/
 import { triumphPercentsOf } from "../../packages/core/src/client/views/triumphs";
 import { FIRST_RELEASE_NAMING_UNHELD_HOMES } from "../../packages/core/src/utils/realm";
 import { REALM_SKIN_FAMILIES } from "../../packages/core/src/utils/realm-skin";
-import { STARKNET_REALM_SKIN } from "../../packages/core/src/utils/starknet-wallet-grant";
 import { BAG_ORDERS, DAY_BAG, DAY_UNITS_PER_BAG, DAYS_PER_BAG } from "../../packages/core/src/utils/days";
 import { DAILY_QUEST_SALT } from "../../packages/core/src/utils/daily-quest";
 import { EXPEDITION_LAYERS, isGuardedSite, siteKindOf } from "../../packages/core/src/utils/expeditions";
@@ -99,7 +98,7 @@ const tables = {
   quietDays: frontierSeasonOnePreset.banes.quietDays,
   triumphPercents: triumphPercentsOf(fieldNames),
   fragmentSpendCommands: FRAGMENT_SPEND_COMMANDS,
-  realmSkins: { ...REALM_SKIN_FAMILIES, STARKNET_REALM_SKIN },
+  realmSkins: REALM_SKIN_FAMILIES,
   questLevelStep: CONTRACT.questLevelStep,
   catchUpLevel: CATCH_UP_LEVEL,
   resourcePrecision: RESOURCE_PRECISION,

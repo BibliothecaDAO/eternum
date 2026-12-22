@@ -26,7 +26,7 @@ export const starknetWalletGrantWorldOf = (
 
 export async function grantStarknetWallets(world: StarknetWalletGrantWorld): Promise<void> {
   for (const game of await world.openGames())
-    for (const realmsId of await accountsAwaitingGrant(world.db, game)) await grantAccount(world, game, realmsId);
+    for (const realmsId of await accountsAwaitingGrant(world.db)) await grantAccount(world, game, realmsId);
 }
 
 async function grantAccount(world: StarknetWalletGrantWorld, game: NamedGame, realmsId: string) {
@@ -51,7 +51,7 @@ const grantRecordOf = (game: NamedGame, realmsId: string, amount: number) => ({
   label: STARKNET_WALLET_GRANT.label,
 });
 
-const accountsAwaitingGrant = async (db: D1Database, game: NamedGame): Promise<string[]> =>
+const accountsAwaitingGrant = async (db: D1Database): Promise<string[]> =>
   (
     await db
       .prepare(
@@ -61,9 +61,9 @@ const accountsAwaitingGrant = async (db: D1Database, game: NamedGame): Promise<s
              WHERE lower(h.wallet) = lower(u."address") AND lower(h.account) <> lower(u."realmsId"))
            AND NOT EXISTS (SELECT 1 FROM "operator_credits" c
              WHERE c."id" = 'starknet-wallet:' || lower(u."realmsId") AND c."kind" = 'fragments'
-               AND c."chain_id" = lower(?1) AND c."game_id" = ?2 AND c."status" = 'done')
-         ORDER BY u."createdAt" LIMIT ?3`,
+               AND c."status" = 'done')
+         ORDER BY u."createdAt" LIMIT ?1`,
       )
-      .bind(game.chainId, game.gameId, ACCOUNTS_PER_GAME)
+      .bind(ACCOUNTS_PER_GAME)
       .all<{ realmsId: string }>()
   ).results.map((row) => row.realmsId);

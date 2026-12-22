@@ -5,6 +5,7 @@ import {
   SHOP_PACK_PRICE_CENTS,
   triumphPercentsOf,
 } from "@bibliothecadao/eternum/game-client";
+import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
 import {
   orderAspect,
@@ -329,7 +330,11 @@ export const LAB_SCREENS = {
       {
         ...frontier(true),
         realm_skin_enabled: true,
-        player_state: { ...owned, fragments: LAB_WALLET_CREDIT.amount, starknet_skin: true },
+        player_state: {
+          ...owned,
+          fragments: LAB_WALLET_CREDIT.amount,
+          skins: [REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN],
+        },
       },
       liveBlitz(false),
       eternum,

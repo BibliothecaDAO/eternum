@@ -11,6 +11,7 @@ import { L2_LEDGER, l2Provider } from "@/runtime/l2-rpc";
 import { getShardRpcProvider } from "@/utils/shard-rpc-provider";
 import {
   dayOf,
+  accountSkins,
   equippedRealmSkin,
   fragmentsSold,
   frontierCalendarOf,
@@ -233,6 +234,7 @@ const playerState = (chain: NativeFactStore, player: string) => {
     taken_realm_ids: entitlements.filter((row) => row.pass_kind === 2).map((row) => row.realm_id),
     structures,
     fragments: visibleFragmentsBalance(Number(fragmentsHeldBy(chain, player)), fragmentsSold(chain, LAB_GAME.gameId)),
+    skins: accountSkins(chain, BigInt(player)),
     ancient_seal: chain.get("Seal", { game_id: LAB_GAME.gameId, account: BigInt(player) }) !== undefined,
   };
 };

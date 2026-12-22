@@ -35,6 +35,7 @@ mod rpc;
 mod rules;
 mod schema;
 mod scope;
+mod skins;
 mod socket;
 mod stream;
 mod subscription;
