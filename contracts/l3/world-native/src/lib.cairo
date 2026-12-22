@@ -3,10 +3,10 @@ pub mod army_relics;
 pub mod arrivals;
 pub mod aspects;
 pub mod balance;
-pub mod banes;
 pub mod biome;
 #[cfg(feature: "blitz")]
 pub mod blitz_command_routes;
+pub mod boons;
 pub mod boss_powers;
 pub mod buildings;
 pub mod clock;

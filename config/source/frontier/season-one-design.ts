@@ -97,8 +97,6 @@ export const seasonOneDesign = {
     staminaBar: 240,
     dayUnitSeconds: 14400,
     seasonDays: 50,
-    baneQuietDays: 3,
-    baneChanceStepPercent: 10,
     speed: 1,
   },
   realm: {
@@ -256,17 +254,13 @@ export const seasonOneDesign = {
     bonusPercent: 150,
     realmBonusPercent: 125,
   },
-  banes: {
-    bar: 1000,
-    quorumPercent: 25,
-    bloodMoonBeastPercent: 150,
-    mistTideStaminaPercent: 50,
-    ashFallProductionPercent: 50,
-    stand: [3, 6, 9, 12],
-    lights: [20, 40, 60, 80],
-    cull: [2500, 6000, 10000, 15000],
+  boons: {
+    bar: 3000,
+    travellerPercent: 25,
+    hunterPercent: 25,
+    workerPercent: 25,
+    warriorPercent: 15,
   },
-  triumphs: { clearMistPercent: 200, secondWindPercent: 200, paleMoonPercent: 50, spoilsPercent: 200 },
   deep: {
     ringSpacing: 5,
     growth: [150],
@@ -286,7 +280,7 @@ export const seasonOneDesign = {
     buildingPay: { center: 3, ring: 1 },
     slots: 4,
   },
-  race: { stageHeight: 20_000, stages: 5 },
+  race: { height: 100_000 },
   glory: {
     byStep: [100, 200, 300, 400, 500],
     questRenownPercent: 1,

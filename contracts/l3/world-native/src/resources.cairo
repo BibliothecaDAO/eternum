@@ -200,57 +200,20 @@ pub fn has_production(resource_type: u8) -> bool {
 }
 
 /// Pays a producer its rate for every second since it last settled.
-pub fn settle(
-    resource_type: u8,
-    ref balance: u128,
-    ref production: Production,
-    ref weight: Weight,
-    unit_weight: u128,
-    limit: Option<u128>,
-    now: u32,
-) {
-    settle_at_rate(resource_type, ref balance, ref production, ref weight, unit_weight, limit, now, 100);
-}
-
-fn settle_at_rate(
-    resource_type: u8,
-    ref balance: u128,
-    ref production: Production,
-    ref weight: Weight,
-    unit_weight: u128,
-    limit: Option<u128>,
-    now: u32,
-    percent: u16,
-) {
-    let since = production.last_settled_at;
-    production.last_settled_at = now;
-    if resource_type == LORDS || production.building_count == 0 {
+fn settle_at_rate(resource_type: u8, ref resource: SettledResource, unit_weight: u128, until: u32, rate: u64) {
+    let since = resource.production.last_settled_at;
+    resource.production.last_settled_at = until;
+    if resource_type == LORDS || resource.production.building_count == 0 {
         return;
     }
-    let seconds: u128 = (now - since).into();
-    let numerator = seconds * production.production_rate.into() * percent.into() + production.remainder.into();
-    let mut produced = numerator / 100;
-    production.remainder = (numerator % 100).try_into().unwrap();
-    if resource_type != 35 && resource_type != 36 && !is_unlimited(production.output_amount_left) {
-        produced = core::cmp::min(produced, production.output_amount_left);
-        production.output_amount_left -= produced;
-        if production.output_amount_left == 0 {
-            production.remainder = 0;
-        }
+    let seconds: u128 = (until - since).into();
+    let mut produced = seconds * rate.into();
+    if resource_type != 35 && resource_type != 36 && !is_unlimited(resource.production.output_amount_left) {
+        produced = core::cmp::min(produced, resource.production.output_amount_left);
+        resource.production.output_amount_left -= produced;
     }
     if produced != 0 {
-        let stored = add(resource_type, ref balance, ref weight, produced, unit_weight, limit);
-        if stored < produced {
-            production.remainder = 0;
-        }
-    }
-    let at_limit = match limit {
-        Some(cap) => balance >= cap,
-        None => false,
-    };
-    let weight_full = unit_weight != 0 && weight.capacity != UNLIMITED_OUTPUT && weight.weight >= weight.capacity;
-    if weight_full || at_limit {
-        production.remainder = 0;
+        add(resource_type, ref resource.balance, ref resource.weight, produced, unit_weight, resource.limit);
     }
 }
 
@@ -410,52 +373,27 @@ pub fn settle_windows(
     ref resource: SettledResource,
     unit_weight: u128,
     now: u32,
-    windows: Span<crate::banes::BaneWindow>,
-    percent: u16,
+    windows: Span<crate::boons::RateWindow>,
 ) {
+    let running_rate = resource.production.production_rate;
     for window in windows {
-        if *window.kind != crate::banes::ASH_FALL {
-            continue;
+        let start = core::cmp::max(*window.start, resource.production.last_settled_at);
+        if start < *window.end {
+            settle_at_rate(resource_type, ref resource, unit_weight, start, running_rate);
+            settle_at_rate(resource_type, ref resource, unit_weight, *window.end, *window.rate);
         }
-        settle(
-            resource_type,
-            ref resource.balance,
-            ref resource.production,
-            ref resource.weight,
-            unit_weight,
-            resource.limit,
-            (*window.start).try_into().unwrap(),
-        );
-        settle_at_rate(
-            resource_type,
-            ref resource.balance,
-            ref resource.production,
-            ref resource.weight,
-            unit_weight,
-            resource.limit,
-            (*window.end).try_into().unwrap(),
-            percent,
-        );
     }
-    settle(
-        resource_type,
-        ref resource.balance,
-        ref resource.production,
-        ref resource.weight,
-        unit_weight,
-        resource.limit,
-        now,
-    );
+    settle_at_rate(resource_type, ref resource, unit_weight, now, running_rate);
 }
 
 pub fn settle_together(
-    kinds: Span<u8>, stored: Span<SettledResource>, limit: u128, now: u32, effects: Option<crate::banes::BaneEffects>,
+    kinds: Span<u8>, stored: Span<SettledResource>, limit: u128, now: u32, windows: Span<Span<crate::boons::RateWindow>>,
 ) -> Span<SettledResource> {
     let mut made = array![];
     let (mut held, mut total) = (0, 0);
     for index in 0..kinds.len() {
         let kind = *stored.at(index);
-        let (amount, production) = made_since(*kinds.at(index), kind.production, now, effects);
+        let (amount, production) = made_since(*kinds.at(index), kind.production, now, *windows.at(index));
         held += kind.balance;
         total += amount;
         made.append((amount, production));
@@ -464,15 +402,12 @@ pub fn settle_together(
     let full = total >= room;
     let mut settled = array![];
     for index in 0..kinds.len() {
-        let (amount, mut production) = *made.at(index);
+        let (amount, production) = *made.at(index);
         let share = if full && total != 0 {
             amount * room / total
         } else {
             amount
         };
-        if full {
-            production.remainder = 0;
-        }
         let kind = *stored.at(index);
         settled.append(SettledResource { balance: kind.balance + share, production, ..kind });
     }
@@ -480,17 +415,15 @@ pub fn settle_together(
 }
 
 fn made_since(
-    resource_type: u8, production: Production, now: u32, effects: Option<crate::banes::BaneEffects>,
+    resource_type: u8, production: Production, now: u32, windows: Span<crate::boons::RateWindow>,
 ) -> (u128, Production) {
     let mut made = SettledResource {
         balance: 0, production, weight: Weight { capacity: UNLIMITED_OUTPUT, weight: 0 }, limit: None,
     };
-    let idle = production.building_count == 0 || production.last_settled_at >= now;
-    if idle || effects.is_none() {
+    if production.building_count == 0 || production.last_settled_at >= now {
         made.production.last_settled_at = core::cmp::max(production.last_settled_at, now);
     } else {
-        let effects = effects.unwrap();
-        settle_windows(resource_type, ref made, 0, now, effects.windows, effects.production_percent);
+        settle_windows(resource_type, ref made, 0, now, windows);
     }
     (made.balance, made.production)
 }

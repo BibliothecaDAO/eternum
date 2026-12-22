@@ -1,8 +1,9 @@
 use core::dict::Felt252Dict;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::commands::ExecutionContext;
-use crate::deep::{DeepShare, IDeepBanesDispatcherTrait};
+use crate::deep::DeepShare;
 use crate::guards::GuardKey;
+use crate::logic::altars::{AltarBars, AltarBarsTrait};
 use crate::logic::race::DeepRaceTrait;
 use crate::resources::{IResourceOperationsDispatcherTrait, IResourceOperationsLibraryDispatcher, ResourceKey};
 use crate::stamina::StaminaSourceTrait;
@@ -36,14 +37,14 @@ struct Held {
     minutes: Span<u128>,
     contribution: Span<u128>,
     owed: Span<u128>,
+    day: u64,
     day_end: u64,
 }
 
 #[derive(Destruct)]
 struct Payouts {
     race: crate::logic::race::DeepRace,
-    altars: Felt252Dict<u32>,
-    altar_threshold: u32,
+    altars: AltarBars,
 }
 
 pub fn initialize(game_id: u32) {
@@ -65,10 +66,22 @@ pub fn settle(game_id: u32, context: ExecutionContext) {
     if context.timestamp < game.start_main_at {
         return;
     }
-    if context.timestamp < game.end_at {
-        let day = crate::days::day_of(game, crate::clock::day_unit_seconds(game), context.timestamp).index;
-        crate::logic::deep_sites::record_day_draw(game_id, day, context.raw_root);
+    if context.timestamp >= game.end_at {
+        catch_up(game_id, context);
+        return;
     }
+    let today = crate::days::day_of(game, crate::clock::day_unit_seconds(game), context.timestamp).index;
+    crate::logic::deep_sites::record_day_draw(game_id, today, context.raw_root);
+    if catch_up(game_id, context) && crate::logic::race::result(game_id).is_none() {
+        let mut altars = AltarBarsTrait::load(game_id);
+        altars.give_waiting(today);
+    }
+    crate::logic::altars::close_day_to_boons(game_id, today);
+}
+
+#[cfg(not(feature: "blitz"))]
+fn catch_up(game_id: u32, context: ExecutionContext) -> bool {
+    let game = context.game.unbox();
     let interval = context.rules.unbox().tick_config.armies_tick_in_seconds;
     let end = crate::logic::race::result(game_id).map(|value| value.ended_at).unwrap_or(game.end_at);
     let last = core::cmp::min(context.timestamp, end) / interval;
@@ -79,12 +92,13 @@ pub fn settle(game_id: u32, context: ExecutionContext) {
         (cursor, false)
     };
     if reached < last {
-        return;
+        return false;
     }
     crate::logic::race::finish_expired(game_id, context.timestamp);
     if !paid && crate::logic::race::result(game_id).is_none() && context.timestamp < game.end_at {
         roll_over(game_id, context);
     }
+    cursor < last
 }
 
 pub fn assert_caught_up(game_id: u32, context: ExecutionContext) {
@@ -104,7 +118,7 @@ fn walk(game_id: u32, cursor: u64, last: u64, context: ExecutionContext) -> (u64
         save_cursor(game_id, last);
         return (last, false);
     }
-    let mut payouts = payouts(game_id, (cursor + 1) * interval);
+    let mut payouts = Payouts { race: DeepRaceTrait::load(game_id), altars: AltarBarsTrait::load(game_id) };
     let mut reached = cursor;
     let mut spent = 0;
     while reached < last {
@@ -134,7 +148,7 @@ fn walk(game_id: u32, cursor: u64, last: u64, context: ExecutionContext) -> (u64
             write_payouts(game_id, ref payouts, held, boundary, context);
             return (last, true);
         }
-        held = pay_sites(game_id, held, boundary, ref payouts);
+        held = pay_sites(held, ref payouts);
         if payouts.race.finish_tick(boundary) {
             break;
         }
@@ -216,21 +230,13 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
         minutes: zeros,
         contribution: zeros,
         owed: zeros,
+        day: held_day.unwrap_or(0),
         day_end,
     }
 }
 
 fn pays_resources(kind: u8) -> bool {
     crate::deep::is_core(kind) || crate::deep::is_mine(kind)
-}
-
-fn payouts(game_id: u32, boundary: u64) -> Payouts {
-    let altar_threshold = crate::logic::deep_rules::rules().altar_threshold;
-    let mut altars: Felt252Dict<u32> = Default::default();
-    for aspect in 1_u8..5 {
-        altars.insert(aspect.into(), crate::state::read().banes.altar_bars.read((game_id, aspect)));
-    }
-    Payouts { race: crate::logic::race::DeepRaceTrait::load(game_id, boundary), altars, altar_threshold }
 }
 
 fn drain(held: Held, boundary: u64, interval: u64) -> (Held, u64) {
@@ -282,7 +288,7 @@ fn alive(counts: Span<u128>) -> bool {
     false
 }
 
-fn pay_sites(game_id: u32, held: Held, boundary: u64, ref payouts: Payouts) -> Held {
+fn pay_sites(held: Held, ref payouts: Payouts) -> Held {
     let mut minutes = array![];
     let mut contribution = array![];
     let mut owed = array![];
@@ -292,12 +298,13 @@ fn pay_sites(game_id: u32, held: Held, boundary: u64, ref payouts: Payouts) -> H
             (array![].span(), array![].span(), array![].span())
         } else if pays_resources(*site.kind) {
             (array![].span(), array![].span(), crate::race::split_payment(*site.amount, shares))
-        } else if crate::deep::is_altar(*site.kind) {
-            charge_altar(game_id, *site.aspect, *site.pay, boundary, ref payouts);
+        } else if let Some(kind) = crate::deep::altar_kind(*site.kind) {
+            payouts.altars.hold(*site.aspect, kind);
+            payouts.altars.give_filled(*site.aspect, held.day, payouts.race.heights());
             let minute = crate::race::split_payment(crate::rules::RESOURCE_PRECISION, shares);
             (minute, array![].span(), array![].span())
         } else {
-            let progress = payouts.race.build_archive(*site.aspect, shares, *site.pay, boundary);
+            let progress = payouts.race.build_archive(*site.aspect, shares, *site.pay);
             (array![].span(), progress, array![].span())
         };
         let mut share = 0;
@@ -333,29 +340,12 @@ fn shares(held: @Held, site: Site) -> Span<DeepShare> {
     shares.span()
 }
 
-fn charge_altar(game_id: u32, source: u8, amount: u32, boundary: u64, ref payouts: Payouts) {
-    let threshold = payouts.altar_threshold;
-    let charge = crate::deep::altar_charge(payouts.altars.get(source.into()), amount, threshold);
-    let settled = if charge == threshold {
-        bridge(game_id).settle_altar(game_id, source, charge, boundary, payouts.race.heights())
-    } else {
-        charge
-    };
-    payouts.altars.insert(source.into(), settled);
-}
-
 fn write_payouts(game_id: u32, ref payouts: Payouts, held: Held, boundary: u64, context: ExecutionContext) {
     for index in 0..held.guards.len() {
         payouts.race.contribute((*held.guards.at(index)).home, *held.contribution.at(index));
     }
     payouts.race.flush();
-    let heights = payouts.race.heights();
-    for aspect in 1_u8..5 {
-        let charge = payouts.altars.get(aspect.into());
-        if charge != crate::state::read().banes.altar_bars.read((game_id, aspect)) {
-            bridge(game_id).settle_altar(game_id, aspect, charge, boundary, heights);
-        }
-    }
+    payouts.altars.save();
     record_altar_minutes(game_id, held);
     grant_resources(game_id, held, boundary, context);
     settle_garrisons(held);
@@ -431,13 +421,6 @@ fn roll_over(game_id: u32, context: ExecutionContext) -> bool {
     crate::deep::IDeepSitesDispatcherTrait::rollover_deep(
         crate::logic::deep_sites::dispatcher(game_id), game_id, crate::commands::action_context(context),
     )
-}
-
-fn bridge(game_id: u32) -> crate::deep::IDeepBanesLibraryDispatcher {
-    let state = crate::state::read();
-    crate::deep::IDeepBanesLibraryDispatcher {
-        class_hash: crate::logic::release::release_class(state.game_releases.read(game_id), crate::slots::BRIDGE),
-    }
 }
 
 fn save_cursor(game_id: u32, tick: u64) {

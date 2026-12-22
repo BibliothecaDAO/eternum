@@ -42,15 +42,6 @@ type GloryRules = {
   garden_place_kinds: CairoScalar;
   achievement_steps: CairoScalar[];
 };
-type BaneRules = {
-  chance_step: CairoScalar;
-  quorum_percent: CairoScalar;
-  beast_percent: CairoScalar;
-  stamina_percent: CairoScalar;
-  production_percent: CairoScalar;
-  quest_counts: CairoScalar[];
-};
-
 const FRONTIER = "the Frontier Season 1 preset";
 const BLITZ = "the Blitz preset";
 const world = new URL("../", import.meta.url);
@@ -61,7 +52,6 @@ const CHOOSE_OATH = wireIds.commands.find(({ name }) => name === "ChooseOath")!.
 const RULE_SCALARS: Record<string, string> = { spire_travel_essence_cost: "u128", relic_seconds_per_rank: "u32" };
 
 export function balanceModules(definition: PresetDefinition): Record<string, string> {
-  assertPayWithinStage(definition.economy);
   return {
     resources: resourcesModule(definition.resources),
     structures: structuresModule(definition.structures),
@@ -70,13 +60,13 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
     troops: troopsModule(definition.troops),
     expeditions: expeditionsModule(definition),
     quests: questsModule(present<QuestRules>(definition.economy.quests, "daily quests")),
-    banes: banesModule(present<BaneRules>(definition.economy.banes, "world banes"), quietDays()),
+    boons: boonsModule(definition.economy.boons),
     deep: deepModule(
       present<DeepRow>(definition.economy.deep, "the Deep"),
       definition.economy.deep_rings ?? [],
       definition.settlement.spacing,
     ),
-    race: raceModule(present<CairoRow>(definition.economy.race, "the race")),
+    race: raceModule(definition.economy.race_goal),
     glory: gloryModule(present<GloryRules>(definition.economy.glory, "Glory"), achievementNames()),
     settlement: settlementModule(definition.settlement),
   };
@@ -476,9 +466,10 @@ function deepModule(deep: DeepRow, sizes: DeepRings, spacing: number): string {
   ].join("\n\n");
 }
 
-function raceModule(race: CairoRow): string {
-  assertRacePlayable(race);
-  return record("RACE_RULES", "crate::race::RaceRules", race);
+function raceModule(goal: PresetDefinition["economy"]["race_goal"]): string {
+  if (!goal) throw new Error("The release's preset must have the race");
+  assertRacePlayable(goal);
+  return record("RACE_GOAL", "crate::race::RaceGoal", goal as unknown as CairoRow);
 }
 
 type DeepRow = {
@@ -527,24 +518,11 @@ function assertDeepRingsPlayable(deep: DeepRow, sizes: DeepRings): void {
   });
 }
 
-function assertPayWithinStage(economy: PresetDefinition["economy"]): void {
-  const deep = economy.deep.unwrap() as unknown as DeepRow | undefined;
-  const race = economy.race.unwrap() as unknown as CairoRow | undefined;
-  if (deep && race && Number(deep.building_pay.center) > Number(race.stage_height))
-    throw new Error("Season 1 Deep: one tick's building pay passes a race stage");
-}
-
-function assertRacePlayable(race: CairoRow): void {
-  const n = (field: string) => Number(race[field]);
-  const refuse = (reason: string) => {
-    throw new Error(`Season 1 race: ${reason}`);
-  };
-  if (n("season_days") === 0 || n("season_days") % cairoConstant("src/day_schedule.cairo", "DAYS_PER_BAG") !== 0)
-    refuse("whole day bags");
-  if (n("stage_height") === 0) refuse("zero height stage");
-  for (const field of ["clear_mist_percent", "second_wind_percent", "spoils_percent"])
-    if (n(field) < 100 || n(field) > 200) refuse(`invalid ${field}`);
-  if (n("pale_moon_percent") <= 0 || n("pale_moon_percent") > 100) refuse("invalid pale_moon_percent");
+function assertRacePlayable(goal: NonNullable<PresetDefinition["economy"]["race_goal"]>): void {
+  const days = Number(goal.season_days);
+  if (days === 0 || days % cairoConstant("src/day_schedule.cairo", "DAYS_PER_BAG") !== 0)
+    throw new Error("Season 1 race: whole day bags");
+  if (goal.height === 0) throw new Error("Season 1 race: no height to reach");
 }
 
 function cairoConstant(path: string, name: string): number {
@@ -560,15 +538,13 @@ function pascalCase(field: string): string {
 function expeditionsModule(definition: PresetDefinition): string {
   const depths: CairoRow[] = definition.settlement.depths.map((depth) => ({ ...depth, chest: { ...depth.chest } }));
   if (depths.length !== 3) throw new Error(`Season 1 has three layers to reveal, found ${depths.length}`);
-  const race = definition.economy.race.unwrap() as CairoRow | undefined;
   const rings = definition.settlement.rings;
   if (!rings) throw new Error("Season 1 maps have rings: their rules are required");
   assertRingsPlayable(rings, depths.length);
   assertVeilBossPlayable(rings.veil_boss);
   assertBossPowersPlayable(rings.boss_powers, rings.veil_boss.points_limit);
   assertDeepShadowPlayable(rings.deep_shadow, rings.stragglers_per_relic);
-  for (const { discovery } of rings.rules.flat())
-    assertDiscoveryFits(discovery, Number(race?.clear_mist_percent ?? 100));
+  for (const { discovery } of rings.rules.flat()) assertDiscoveryFits(discovery);
   return [
     "use crate::expeditions::{DepthRules, FrontierDiscoveryRules, RingRules};",
     "use crate::relics::ChestTiers;",
@@ -726,7 +702,7 @@ function assertDeepShadowPlayable(shadow: Rings["deep_shadow"], stragglersPerRel
   if (stragglersPerRelic < 1) throw new Error("A relic falls from one straggler in at least one");
 }
 
-function assertDiscoveryFits(rules: CairoRow, clearMistPercent: number): void {
+function assertDiscoveryFits(rules: CairoRow): void {
   const bps = (field: string) => Number(rules[field]);
   const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "shrine_bps", "well_bps"].map(bps);
   if (weights.some((weight) => !Number.isSafeInteger(weight) || weight < 0 || weight > 10_000))
@@ -738,8 +714,7 @@ function assertDiscoveryFits(rules: CairoRow, clearMistPercent: number): void {
     throw new Error("Season 1 discovery floor finds no guarded site");
   const widest = Math.max(bps("shrine_bps") + bps("well_bps"), bps("camp_bps"), bps("rift_bps"));
   const finds = weights.reduce((sum, weight) => sum + weight, 0) + widest;
-  if (finds * clearMistPercent > 1_000_000)
-    throw new Error("Season 1 discovery under Clear Mist exceeds one hundred percent");
+  if (finds > 10_000) throw new Error("Season 1 discovery exceeds one hundred percent");
 }
 
 function questsModule(quests: QuestRules): string {
@@ -777,23 +752,11 @@ function assertAchievementsNumbered(names: string[]): void {
   });
 }
 
-function quietDays(): number {
-  const banes = nativePresetForId(FRONTIER_S1_PRESET_ID).banes;
-  if (!banes) throw new Error("The release's preset must have world banes");
-  return banes.quietDays;
-}
-
-function banesModule(banes: BaneRules, quietDays: number): string {
-  assertBanesPlayable(banes, quietDays);
-  return [
-    number("QUIET_DAY_COUNT", "u64", quietDays),
-    number("CHANCE_STEP_PERCENT", "u16", banes.chance_step),
-    number("QUORUM_PERCENT", "u16", banes.quorum_percent),
-    number("BEAST_PERCENT", "u16", banes.beast_percent),
-    number("STAMINA_PERCENT", "u16", banes.stamina_percent),
-    number("PRODUCTION_PERCENT", "u16", banes.production_percent),
-    numbers("QUEST_COUNTS", "u128", banes.quest_counts),
-  ].join("\n\n");
+function boonsModule(boons: PresetDefinition["economy"]["boons"]): string {
+  if (!boons) throw new Error("The release's preset must have the Boons");
+  if (Object.values(boons).some((percent) => percent <= 0 || percent >= 100))
+    throw new Error("Season 1 Boons: a Boon changes a rate by 1 to 99 percent");
+  return record("BOON_RULES", "crate::boons::BoonRules", boons as unknown as CairoRow);
 }
 
 function assertQuestsPlayable(quests: QuestRules): void {
@@ -812,20 +775,6 @@ function assertQuestsPlayable(quests: QuestRules): void {
   const largest = ((1n << 128n) - 1n) / BigInt(cairoConstant("src/rules.cairo", "RESOURCE_PRECISION"));
   const most = (amount: bigint) => (amount * 8n * BigInt(quests.bonus_percent)) / 100n;
   if (most(labor) > largest || most(essence) > largest) refuse("the reward exceeds a resource amount");
-}
-
-function assertBanesPlayable(banes: BaneRules, quietDays: number): void {
-  const percent = (field: Exclude<keyof BaneRules, "quest_counts">) => Number(banes[field]);
-  const within = (value: number) => value > 0 && value <= 100;
-  const refuse = (reason: string) => {
-    throw new Error(`Season 1 banes: ${reason}`);
-  };
-  if (!within(percent("chance_step")) || !within(percent("quorum_percent"))) refuse("invalid chance or quorum");
-  if (!Number.isSafeInteger(quietDays) || quietDays < 0) refuse("invalid quiet days");
-  if (percent("beast_percent") < 100) refuse("a world bane weakens beasts");
-  if (!within(percent("stamina_percent")) || !within(percent("production_percent"))) refuse("invalid rate");
-  if (banes.quest_counts.length !== 12 || banes.quest_counts.some((count) => Number(count) === 0))
-    refuse("four Realm levels of quest targets for each bane");
 }
 
 function present<T>(option: { unwrap(): unknown }, group: string): T {

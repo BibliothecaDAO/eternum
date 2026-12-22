@@ -65,11 +65,7 @@ export interface NativePreset {
   pointsToWin: null | number;
   race: null | {
     seasonDays: number;
-    stageHeight: number;
-    clearMistPercent: number;
-    secondWindPercent: number;
-    paleMoonPercent: number;
-    spoilsPercent: number;
+    height: number;
   };
   glory: null | {
     byStep: readonly number[];
@@ -91,14 +87,11 @@ export interface NativePreset {
     buildingPay: { center: number; ring: number };
     altarThreshold: number;
   };
-  banes: null | {
-    quietDays: number;
-    chanceStep: number;
-    quorumPercent: number;
-    beastPercent: number;
-    staminaPercent: number;
-    productionPercent: number;
-    questCounts: readonly number[];
+  boons: null | {
+    travellerPercent: number;
+    hunterPercent: number;
+    workerPercent: number;
+    warriorPercent: number;
   };
   dailyQuest: null | {
     baseCounts: readonly number[];

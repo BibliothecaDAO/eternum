@@ -147,42 +147,13 @@ pub fn guard_defender(
         0
     };
     let row = crate::logic::boss_powers::settled_guard(key, context);
-    let mut troops = row.troops;
+    let army = ExplorerTroops { owner: target.key.entity_id, coord: target.coord, troops: row.troops };
     if home != 0 {
         let player = crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: home });
         assert!(player != actor, "actor owns defender");
-        return GuardDefender {
-            source: GuardSource::Guard((key, 10000)),
-            actor: player,
-            army: ExplorerTroops { owner: target.key.entity_id, coord: target.coord, troops },
-            home,
-            oaths: row.oaths,
-        };
+        return GuardDefender { source: GuardSource::Guard(key), actor: player, army, home, oaths: row.oaths };
     }
-    let bps = beast_bps(target, attacker.owner, context.timestamp);
-    troops.count = (troops.count * bps.into() + 9999) / 10000;
-    GuardDefender {
-        source: GuardSource::Guard((key, bps)),
-        actor: owner,
-        army: ExplorerTroops { owner: target.key.entity_id, coord: target.coord, troops },
-        home: 0,
-        oaths: row.oaths,
-    }
-}
-
-fn beast_bps(target: GuardTarget, home: u64, timestamp: u64) -> u32 {
-    if crate::rules::DEEP_IN_PLAY {
-        crate::race::IRaceDispatcherTrait::site_beast_bps(
-            crate::race::IRaceLibraryDispatcher {
-                class_hash: crate::logic::release::class_of(target.key.game_id, crate::slots::ECONOMY),
-            },
-            target.key,
-            home,
-            timestamp,
-        )
-    } else {
-        10000
-    }
+    GuardDefender { source: GuardSource::Guard(key), actor: owner, army, home: 0, oaths: row.oaths }
 }
 
 fn attack_guard(fight: GuardFight, context: ExecutionContext) -> (Troops, Troops) {
@@ -207,18 +178,9 @@ fn attack_guard(fight: GuardFight, context: ExecutionContext) -> (Troops, Troops
 
 fn save_guard_defender(defender: GuardDefender, context: ExecutionContext) {
     match defender.source {
-        GuardSource::Guard((
-            key, bps,
-        )) => {
+        GuardSource::Guard(key) => {
             let mut row = crate::logic::guards::guard(key);
-            let base_before = row.troops.count;
             row.troops = defender.army.troops;
-            row
-                .troops
-                .count =
-                    core::cmp::min(
-                        base_before, (row.troops.count * 10000 + Into::<u32, u128>::into(bps) - 1) / bps.into(),
-                    );
             if row.troops.count == 0 {
                 row.troops.stamina.reset();
                 row.troops.boosts = Default::default();
@@ -251,7 +213,7 @@ fn complete_guard_capture(
         return;
     }
     let slot = match defender.source {
-        GuardSource::Guard((slot, _)) => Some(slot),
+        GuardSource::Guard(slot) => Some(slot),
         GuardSource::Empty => None,
     };
     let army_home = if attacker.troops.count == 0 {
@@ -403,7 +365,7 @@ pub fn guard_attack(
         ..combat_context(game_id, attacker, defender, context),
     };
     let fighters = (
-        family::guard_fighter(GuardSource::Guard((guard_key, 10000))), family::army_fighter(defender_key, defender),
+        family::guard_fighter(GuardSource::Guard(guard_key)), family::army_fighter(defender_key, defender),
     );
     let (attacker_after, defender_after) = resolve_battle(
         game_id, fighters, guard.troops, defender.troops, combat, context,

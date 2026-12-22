@@ -107,9 +107,18 @@ pub fn is_mine(kind: u8) -> bool {
     kind == crate::rules::DEEP_MINE || kind == crate::rules::DEEP_RICH_MINE
 }
 
-pub fn is_altar(kind: u8) -> bool {
-    kind == crate::rules::DEEP_ALTAR
-        || (kind >= crate::rules::DEEP_ALTAR_TRAVELLER && kind <= crate::rules::DEEP_ALTAR_WARRIOR)
+pub fn altar_kind(kind: u8) -> Option<crate::boons::BoonKind> {
+    if kind == crate::rules::DEEP_ALTAR_TRAVELLER {
+        Some(crate::boons::BoonKind::Traveller)
+    } else if kind == crate::rules::DEEP_ALTAR_HUNTER {
+        Some(crate::boons::BoonKind::Hunter)
+    } else if kind == crate::rules::DEEP_ALTAR_WORKER {
+        Some(crate::boons::BoonKind::Worker)
+    } else if kind == crate::rules::DEEP_ALTAR_WARRIOR {
+        Some(crate::boons::BoonKind::Warrior)
+    } else {
+        None
+    }
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
@@ -246,10 +255,6 @@ pub fn site_pay(pay: DeepPay, ring: u8) -> u32 {
     } else {
         pay.ring
     }
-}
-
-pub fn altar_charge(previous: u32, amount: u32, threshold: u32) -> u32 {
-    previous + core::cmp::min(threshold - previous, amount)
 }
 
 pub const SEAT_BAG_DAYS: u64 = 6;
@@ -400,35 +405,9 @@ pub struct DeepShare {
     pub troops: u128,
 }
 
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct AltarBar {
-    pub charge: u32,
-}
-
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct TeamBaneKey {
-    pub game_id: u32,
-    pub aspect: u8,
-    pub day: u64,
-}
-
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct TeamBane {
-    pub source: u8,
-    pub issued_day: u64,
-    pub quest: u8,
-}
-
 #[starknet::interface]
 pub trait IDeepTicks<T> {
     fn settle_deep(ref self: T, game_id: u32, context: crate::commands::ActionContext);
-}
-
-#[starknet::interface]
-pub trait IDeepBanes<T> {
-    fn height_block_end(self: @T, game_id: u32, aspect: u8, timestamp: u64) -> u64;
-    fn settle_altar(ref self: T, game_id: u32, source: u8, charge: u32, boundary: u64, heights: Span<u32>) -> u32;
-    fn team_quest(self: @T, home: crate::resources::ResourceKey, day: u64) -> Option<u8>;
 }
 
 #[derive(Copy, Drop, Serde)]

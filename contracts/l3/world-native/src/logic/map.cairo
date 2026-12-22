@@ -293,25 +293,23 @@ pub mod MapLogic {
             let category = base.category;
             // Every guarded structure an expedition discovers is a site whose guard follows its kind and depth.
             assert!(crate::expeditions::is_site_category(category), "invalid guarded structure category");
-            let guards = {
-                let coord = crate::structures::structure_coord(key);
-                let guard = crate::logic::expeditions::site_guard(
-                    key.game_id, coord, category, band, seed, rules, timestamp,
-                );
-                array![guard].span()
-            };
-            assert!(base.troop_max_guard_count <= 4, "invalid guard slot limit");
-            assert!(guards.len() <= base.troop_max_guard_count.into(), "guards exceed structure limit");
-            for slot in 0..guards.len() {
-                let troops = *guards.at(slot);
-                let slot: u8 = slot.try_into().unwrap();
-                let guard_key = crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot };
-                assert!(crate::logic::guards::guard(guard_key) == Default::default(), "guards already initialized");
-                crate::logic::guards::GuardState::save(
-                    guard_key, crate::guards::Guard { troops, ..Default::default() },
-                );
-            }
-            crate::logic::expeditions::create_site(key, guards);
+            assert!(base.troop_max_guard_count == 1, "a site has one guard");
+            let coord = crate::structures::structure_coord(key);
+            let guard = crate::logic::expeditions::site_guard(
+                key.game_id, coord, category, band, seed, rules, timestamp,
+            );
+            let slot = crate::logic::expeditions::site_slot(key);
+            assert!(crate::logic::guards::guard(slot) == Default::default(), "guards already initialized");
+            let count = crate::logic::boon_effects::foes_sent(
+                crate::logic::expeditions::site_home(key),
+                crate::expeditions::region_day(coord, crate::logic::settlement::spacing()),
+                guard.count,
+            );
+            crate::logic::guards::GuardState::save(
+                slot,
+                crate::guards::Guard { troops: crate::troops::Troops { count, ..guard }, ..Default::default() },
+            );
+            crate::logic::expeditions::create_site(key, guard.count);
         }
     }
     #[abi(embed_v0)]

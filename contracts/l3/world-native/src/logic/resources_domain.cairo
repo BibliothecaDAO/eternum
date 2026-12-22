@@ -69,14 +69,15 @@ pub mod ResourcesLogic {
             let band = crate::logic::expeditions::is_band(key);
             let reward = crate::expeditions::site_reward(category, site, band, pay_percent);
             let home = ResourceKey { game_id: key.game_id, entity_id: home_id };
-            let spoils: u128 = if depth < 3 {
-                crate::logic::triumphs::effects(home, context.timestamp).spoils_percent.into()
+            let hunter: u128 = if depth == crate::expeditions::SURFACE {
+                let day = crate::expeditions::region_day(coord, crate::logic::settlement::spacing());
+                crate::logic::boon_effects::home_percent(home, day, crate::boons::BoonKind::Hunter).into()
             } else {
                 100
             };
             let reward = if let Some(reward) = reward {
                 let amount = crate::oaths::site_pay(
-                    crate::logic::progression::held_oaths(explorer, context), reward.amount * spoils / 100, clean,
+                    crate::logic::progression::held_oaths(explorer, context), reward.amount * hunter / 100, clean,
                 );
                 let reward = crate::resources::ResourceAmount { amount, ..reward };
                 let stored = self
@@ -101,7 +102,7 @@ pub mod ResourcesLogic {
             if depth == crate::expeditions::VEIL {
                 crate::logic::veil_boss::guard_beaten(home, site, coord, context);
             }
-            crate::logic::quest_progress::cleared(home, site.initial_guard_count, context.timestamp);
+            crate::logic::quest_progress::guard_beaten(home, context.timestamp);
             if category != crate::taxonomy::VEIL_BOSS_CATEGORY {
                 crate::logic::achievements::guard_beaten(home, depth, site.initial_guard_count);
             }

@@ -44,7 +44,7 @@ const frontierFixturePreset: NativePreset = {
   },
   modeRules: frontierPreset.modeRules,
   dailyQuest: frontierPreset.dailyQuest,
-  banes: frontierPreset.banes,
+  boons: frontierPreset.boons,
   labor: frontierPreset.labor,
 };
 

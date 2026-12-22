@@ -68,7 +68,6 @@ const HASHED_QUANTITIES = [
   "rule.DEEP_GUARD_SLOTS",
   "quest.QUEST_COUNT",
   "ring.RING_COUNT",
-  "race.STAGE_COUNT",
   "arrival.SLOTS_PER_DAY",
 ];
 

@@ -27,7 +27,7 @@ pub fn army_fighter(key: ExplorerKey, army: ExplorerTroops) -> Fighter {
 #[inline(always)]
 pub fn guard_fighter(source: GuardSource) -> Fighter {
     match source {
-        GuardSource::Guard((key, _)) => Fighter { entity_id: key.structure_id, slot: key.slot, home: 0 },
+        GuardSource::Guard(key) => Fighter { entity_id: key.structure_id, slot: key.slot, home: 0 },
         GuardSource::Empty => panic!("missing fought guard"),
     }
 }
