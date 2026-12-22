@@ -71,9 +71,13 @@ it("gives the realm card, the building panel and Build one rate per store, moved
 
 it("says on a store's card what makes its rate, the buildings and the castle, so the parts add up to it", () => {
   const { store, row, now } = realm();
-  expect(storeMakerLines(store, row, ResourcesIds.Labor, now)).toEqual(["3 Workshops · +15/min", "Castle · +3.4/min"]);
-  expect(storeMakerLines(store, row, ResourcesIds.Wheat, now)).toEqual(["3 Farms · +19/min"]);
-  expect(storeMakerLines(store, row, ResourcesIds.Knight, now)).toEqual(["2 Barracks · +3.4/min"]);
+  expect(storeMakerLines(store, row, ResourcesIds.Labor, now)).toEqual([
+    { line: "3 Workshops · +15/min" },
+    { line: "Castle · +3.4/min", castle: true },
+  ]);
+  expect(storeMakerLines(store, row, ResourcesIds.Wheat, now)).toEqual([{ line: "3 Farms · +19/min" }]);
+  expect(storeMakerLines(store, row, ResourcesIds.Knight, now)).toEqual([{ line: "2 Barracks · +3.4/min" }]);
+  expect(readRealmStore(store, row, readExpeditionRules(store, 1)!, "labor", { now }).castleOnly).toBe(false);
   const stored = new ResourceManager(store, 7).current(ResourcesIds.Labor)!.production!.production_rate;
   expect((Number(stored) / 1e9) * 60).toBeCloseTo(3 * 3.36 * 1.5 + 1.68 * 2, 6);
   const knights = new ResourceManager(store, 7).current(ResourcesIds.Knight)!.production!.production_rate;
@@ -165,7 +169,7 @@ it("counts each kind of nature place beside a Farm once in what the Farms make",
   store.applyFacts([orchard(beyond, "0x1ac30")] as never);
   expect(farmsPerMinute()).toBeCloseTo(alone + 5.04 * 0.3, 6);
   expect(storeMakerLines(store, row, ResourcesIds.Wheat, now)).toEqual([
-    `3 Farms · ${formatRate(farmsPerMinute() / 60)}`,
+    { line: `3 Farms · ${formatRate(farmsPerMinute() / 60)}` },
   ]);
   const other = free.find((plot) => plot.col !== beyond.col || plot.row !== beyond.row)!;
   const touchedByOther = getNeighborHexes(other.col, other.row).filter((plot) =>

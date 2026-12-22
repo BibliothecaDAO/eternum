@@ -15,6 +15,7 @@ import {
 
 import { buildingForms } from "../build/building-names";
 import { FRONTIER_STORES, madeStore, type MadeResource, storeBuilding, storeMadeBy } from "../stores";
+import type { StoreMaker } from "./store-card";
 
 /**
  * The buildings of a type standing on a realm, from its facts (the packed counts Blitz's tables read too). The castle's
@@ -103,15 +104,18 @@ export const storeMakerLines = (
   realm: NativeRows["Structure"],
   resource: MadeResource,
   now: number,
-): string[] => {
+): StoreMaker[] => {
   const kind = madeStore(resource);
   const category = storeBuilding(kind);
   const count = standingBuildings(store, safeInteger(realm.entity_id), category);
   const together = standingRate(store, realm, resource, now);
   const standing = formatCount(count, buildingForms(category));
-  const lines =
-    count > 0 ? [together === undefined ? standing : words.storeMakers.buildings(standing, formatRate(together))] : [];
-  if (resource === ResourcesIds.Labor) lines.push(words.storeMakers.castle(formatRate(castleLabor(store, realm))));
+  const lines: StoreMaker[] =
+    count > 0
+      ? [{ line: together === undefined ? standing : words.storeMakers.buildings(standing, formatRate(together)) }]
+      : [];
+  if (resource === ResourcesIds.Labor)
+    lines.push({ line: words.storeMakers.castle(formatRate(castleLabor(store, realm))), castle: true });
   return lines;
 };
 
