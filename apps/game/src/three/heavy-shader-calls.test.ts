@@ -24,7 +24,7 @@ import { createRiggedBeastLayerMaterial } from "./structures/beast-layer-materia
 import { createDeepGateKit } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
 import { castShafts, growMeadow, lightFire, rollMist } from "./launcher/dressing";
-import { sealedDoor, tearBreach } from "./launcher/gate-land";
+import { gateLand } from "./launcher/gate-land";
 import { layCarpet, stainedGlass } from "./launcher/hall";
 import { lightWake } from "./launcher/islands";
 import { MoodSky } from "./launcher/mood-sky";
@@ -68,6 +68,19 @@ const ruinMist = (): Mesh[] => {
   const scene = new Group().add(new Mesh(new BoxGeometry(), new MeshStandardMaterial()));
   const ruin = new RuinModel({ scene, animations: [] } as unknown as GLTF, 1);
   return [ruin.group.getObjectByName("Ruin ground mist") as Mesh];
+};
+
+const launcherGate = (sealed: boolean): Mesh[] => {
+  const land = new Group();
+  void gateLand(sealed).dress({
+    add: (object) => land.add(object),
+    each: () => {},
+    heightAt: () => 0,
+    toSun: new Vector3(0, 1, 0),
+    emblemUrl: "",
+    phone: false,
+  });
+  return meshesOf(land);
 };
 
 const launcherSky = (): Mesh[] => {
@@ -121,7 +134,7 @@ const SWEPT = {
     ].map(onPlane),
   "structures/ruin-model.ts": ruinMist,
   "launcher/dressing.ts": launcherDressing,
-  "launcher/gate-land.ts": () => [tearBreach(), ...meshesOf(sealedDoor())],
+  "launcher/gate-land.ts": () => [true, false].flatMap(launcherGate),
   "launcher/islands.ts": () => [lightWake([0, 0], [4, 2])],
   "launcher/mood-sky.ts": launcherSky,
   "launcher/hall.ts": () => [stainedGlass(1, 2, ["#ffd37a", "#49d2c0", "#fff4cf"], 1), layCarpet()],

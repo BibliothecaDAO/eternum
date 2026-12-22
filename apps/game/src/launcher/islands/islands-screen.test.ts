@@ -1,15 +1,12 @@
-import { BLITZ_SEATS } from "@bibliothecadao/eternum";
 import { sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { BlitzQueue } from "@/shell/blitz-queue/blitz-queue";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
-import { queueWindow } from "./blitz-queue-window";
 import { type IslandsFacts, islandsScreen } from "./islands-screen";
 
 const SIZES = [
@@ -102,26 +99,4 @@ it("enters the chosen game, and has no button to press when it cannot be entered
   expect(enter).toHaveBeenCalledOnce();
   stand({ enter: null });
   expect(nonEmpty(buttons()).some((each) => each.getAttribute("aria-label")?.startsWith(words.app.enter))).toBe(false);
-});
-
-const QUEUE: BlitzQueue = { window: { open: true, opensAt: null, closesAt: null }, place: null, match: null };
-const showQueue = (queue: Partial<BlitzQueue>, leave: () => void) => {
-  const window = queueWindow({ ...QUEUE, ...queue }, leave)!;
-  view.show(() => window.dialog(SIZES[1]));
-};
-
-it("tells how many players were found and lets the player stop looking", () => {
-  const leave = vi.fn();
-  showQueue({ place: { joinedAt: "2027-01-01T19:01:00.000Z", found: 3, noMatch: false } }, leave);
-  expect(surface.textContent).toContain(words.blitzQueue.finding(3, BLITZ_SEATS));
-  buttons()
-    .find((each) => each.textContent === words.blitzQueue.leave)!
-    .click();
-  expect(leave).toHaveBeenCalledOnce();
-});
-
-it("shows a found match before anything else, and no window when the player is not looking", () => {
-  showQueue({ match: { chainId: "0x1", gameId: null, startsAt: "2027-01-01T19:01:00.000Z" } }, vi.fn());
-  expect(surface.textContent).toContain(words.blitzQueue.matchFound);
-  expect(queueWindow(QUEUE, vi.fn())).toBeNull();
 });
