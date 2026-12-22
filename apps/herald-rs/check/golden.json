@@ -56,7 +56,7 @@
   "live /games/:id/history?story": "9 44f2af4caa1af3a2763b211b3636e10d",
   "live /games/:id/leaderboard": "9 72f469887f80237023cfa263b13dff95",
   "live /games/:id/review/snapshot": "9 b4d6d13e2fb74da0910186f1954cd1b3",
-  "live /games/:id/sites/:id": "189 862239e1dc4aeb49e46076fa253d1de4",
+  "live /games/:id/sites/:id": "189 0325cb7753d7a1ddca6c239adcbf9103",
   "live /games/:id/snapshot": "9 f79d6dc1f1fe228144778bbec9889c38",
   "live /games/:id/snapshot?actor": "1159 44bba295b235e41bbb3df8be9d207f67",
   "live /games/:id/snapshot?actor&models": "45 3c7da837b41c12ac0a967da558de9118",

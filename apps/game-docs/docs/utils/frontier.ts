@@ -89,12 +89,13 @@ import {
   worldBanes,
 } from "@bibliothecadao/types";
 import { ETERNUM_CONFIG } from "./config";
-import { depthRewardPercent } from "./contract-constants";
 import { PAYOUT_WALLET } from "./payout-wallet";
 
 const SEAL_EARN_BACK_DAYS = Math.ceil(fragments.SEAL_FRAGMENTS / fragments.SEAL_DAILY_QUEST_FRAGMENTS);
 
 const frontierPreset = nativePresetForId(nativePresetIdFor("frontier"));
+if (!frontierPreset.rings) throw new Error("Frontier's guide needs the preset's rings");
+const frontierRings = frontierPreset.rings;
 const config = ETERNUM_CONFIG("frontier");
 const stamina = config.troop.stamina;
 const limit = config.troop.limit;
@@ -464,7 +465,7 @@ const minKnightsToClear = (
 };
 
 const exampleMultiplier = 1.5;
-const campMid = Math.round((frontierPreset.depths[0].siteGuardLower + frontierPreset.depths[0].siteGuardUpper) / 2);
+const campMid = frontierRings.layers[0].guards[0];
 const campAttacker = Math.round(campMid * exampleMultiplier);
 const exampleArchers = runWinningFight("Archer", campAttacker, "Knight", campMid);
 const exampleKnights = runWinningFight("Knight", campAttacker, "Knight", campMid);
@@ -502,15 +503,27 @@ if (!archersBeatBladeAtExample || !knightsBeatBowAtAdvantage || !knightsLoseEven
   throw new Error("Combat matchup prose and Bring column disagree with forecastFight outcomes");
 }
 
-const siteOddsByLayer = frontierPreset.discovery.layers.map(
-  ({ herdBps, bandBps, campBps, riftBps, shrineBps, wellBps }) => ({
-    herd: pct(herdBps),
-    band: pct(bandBps),
-    camp: pct(campBps),
-    rift: pct(riftBps),
-    shrine: pct(shrineBps),
-    well: pct(wellBps),
-    nothing: pct(10_000 - herdBps - bandBps - campBps - riftBps - shrineBps - wellBps),
+const RING_NAMES = ["Ring 1", "Ring 2", "Ring 3", "the Dark"] as const;
+const [surfaceRings, ...lowerRings] = frontierRings.layers;
+if (
+  lowerRings.some(({ guardPayPercents, emptyTilePayPercent }) => emptyTilePayPercent || guardPayPercents.some(Boolean))
+) {
+  throw new Error("A layer below the Surface pays for tiles or guards; update what a reveal pays");
+}
+const surfacePays = surfaceRings!.guardPayPercents.map((percent) => `${percent}%`);
+const surfaceGuardPay = `${surfacePays[0]} to ${surfacePays.at(-1)} of starting guard, ${sharedWords.layerNames[0]} only`;
+const EMPTY_TILE_EXAMPLE_TROOPS = 10_000;
+const siteOdds = [0, 1].flatMap((layer) =>
+  frontierRings.layers[layer]!.findPercents.map(({ herd, band, camp, rift, shrine, well }, ring) => {
+    const nothing = 100 - herd - band - camp - rift - shrine - well;
+    const odds = { herd, camp, rift, band, shrine, well, nothing };
+    return {
+      where: `${sharedWords.layerNames[layer]}, ${RING_NAMES[ring]}`,
+      ...(Object.fromEntries(Object.entries(odds).map(([kind, percent]) => [kind, `${percent}%`])) as Record<
+        keyof typeof odds,
+        string
+      >),
+    };
   }),
 );
 
@@ -584,58 +597,48 @@ const guardMark = (bow: boolean) => ({
     : sharedWords.frontierTroopNames[TroopType.Archer].other,
 });
 
-const uniformDepthBps = <K extends "campLaborBps" | "riftEssenceBps">(
-  depths: readonly Record<K, number>[],
-  key: K,
-  label: string,
-) => {
-  const first = depths[0]?.[key];
-  if (first === undefined || depths.some((depth) => depth[key] !== first)) {
-    throw new Error(`${label} ratio differs by layer; update docs to list each layer separately`);
-  }
-  return first;
-};
-const campLaborBps = uniformDepthBps(frontierPreset.depths, "campLaborBps", "Camp Labor");
-const riftEssenceBps = uniformDepthBps(frontierPreset.depths, "riftEssenceBps", "Rift Essence");
-
 const beastFamilies = [
   {
     name: "Herd",
     icon: beastMeaning(beastOf("herd", 0).model),
     ...guardMark(false),
-    pays: `Wheat (${n(CONTRACT.herdGuardMultiplier)}x starting guard)`,
-    surface: `${beastOf("herd", 0).name} (${range(frontierPreset.depths[0].beastWeakLower, frontierPreset.depths[0].beastWeakUpper)})`,
-    veil: `${beastOf("herd", 1).name} (${range(frontierPreset.depths[1].beastWeakLower, frontierPreset.depths[1].beastWeakUpper)})`,
-    hollow: `${beastOf("herd", 2).name} (${range(frontierPreset.depths[2].beastWeakLower, frontierPreset.depths[2].beastWeakUpper)})`,
+    pays: `Wheat (${surfaceGuardPay})`,
+    surface: beastOf("herd", 0).name,
+    veil: beastOf("herd", 1).name,
+    hollow: beastOf("herd", 2).name,
   },
   {
-    name: "Band",
+    name: "Oathsworn",
     icon: beastMeaning(beastOf("band", 0).model),
     ...guardMark(true),
     pays: `Oath pick (${n(CONTRACT.oathDrawCount)} Oaths)`,
-    surface: `${beastOf("band", 0).name} (${range(frontierPreset.depths[0].beastStrongLower, frontierPreset.depths[0].beastStrongUpper)})`,
-    veil: `${beastOf("band", 1).name} (${range(frontierPreset.depths[1].beastStrongLower, frontierPreset.depths[1].beastStrongUpper)})`,
-    hollow: `${beastOf("band", 2).name} (${range(frontierPreset.depths[2].beastStrongLower, frontierPreset.depths[2].beastStrongUpper)})`,
+    surface: beastOf("band", 0).name,
+    veil: beastOf("band", 1).name,
+    hollow: beastOf("band", 2).name,
   },
   {
     name: "Camp",
     icon: beastMeaning(beastOf("camp", 0).model),
     ...guardMark(false),
-    pays: `Labor (${pct(campLaborBps)} starting guard) + supply post`,
-    surface: `${beastOf("camp", 0).name} (${range(frontierPreset.depths[0].siteGuardLower, frontierPreset.depths[0].siteGuardUpper)})`,
-    veil: `${beastOf("camp", 1).name} (${range(frontierPreset.depths[1].siteGuardLower, frontierPreset.depths[1].siteGuardUpper)})`,
-    hollow: `${beastOf("camp", 2).name} (${range(frontierPreset.depths[2].siteGuardLower, frontierPreset.depths[2].siteGuardUpper)})`,
+    pays: `Labor (${surfaceGuardPay}) + supply post`,
+    surface: beastOf("camp", 0).name,
+    veil: beastOf("camp", 1).name,
+    hollow: beastOf("camp", 2).name,
   },
   {
     name: "Rift",
     icon: beastMeaning(beastOf("rift", 0).model),
     ...guardMark(true),
-    pays: `Essence (${pct(riftEssenceBps)} starting guard)`,
-    surface: `${beastOf("rift", 0).name} (${range(frontierPreset.depths[0].riftGuardLower, frontierPreset.depths[0].riftGuardUpper)})`,
-    veil: `${beastOf("rift", 1).name} (${range(frontierPreset.depths[1].riftGuardLower, frontierPreset.depths[1].riftGuardUpper)})`,
-    hollow: `${beastOf("rift", 2).name} (${range(frontierPreset.depths[2].riftGuardLower, frontierPreset.depths[2].riftGuardUpper)})`,
+    pays: `Essence (${surfaceGuardPay})`,
+    surface: beastOf("rift", 0).name,
+    veil: beastOf("rift", 1).name,
+    hollow: beastOf("rift", 2).name,
   },
 ] as const;
+
+const spreads = new Set(frontierRings.layers.map(({ spreadPercent }) => spreadPercent));
+if (spreads.size !== 1) throw new Error("Guard spread differs by layer; update docs to list each layer separately");
+const ringSpread = `${[...spreads][0]}%`;
 
 export const FRONTIER = {
   day: {
@@ -717,17 +720,19 @@ export const FRONTIER = {
     markRows: matchupGuardSizes.flatMap((size) => [markRow(size, false), markRow(size, true)]),
   },
   discovery: {
-    layers: siteOddsByLayer,
-    emptyRevealLimit: n(frontierPreset.discovery.emptyRevealLimit),
+    odds: siteOdds,
+    emptyRevealLimit: n(frontierRings.emptyRevealLimit),
     spireRevealLimit: n(rule.SPIRE_REVEAL_LIMIT),
     spireStep: `${n(100 / rule.SPIRE_REVEAL_LIMIT)}%`,
   },
-  sitePayouts: {
-    herdMultiplier: `${n(CONTRACT.herdGuardMultiplier)}x`,
-    campPercent: pct(campLaborBps),
-    riftPercent: pct(riftEssenceBps),
-    veilMultiplier: `${n(depthRewardPercent(1))}%`,
-    hollowMultiplier: `${n(depthRewardPercent(2))}%`,
+  surfacePay: {
+    rings: RING_NAMES.map((name, ring) => ({
+      where: `${sharedWords.layerNames[0]}, ${name}`,
+      guard: surfacePays[ring]!,
+    })),
+    emptyTile: `${surfaceRings!.emptyTilePayPercent}%`,
+    exampleTroops: n(EMPTY_TILE_EXAMPLE_TROOPS),
+    exampleLabor: n((EMPTY_TILE_EXAMPLE_TROOPS * surfaceRings!.emptyTilePayPercent) / 100),
   },
   beastFamiliesCount: n(beastFamilies.length),
   beastFamilies,
@@ -749,15 +754,16 @@ export const FRONTIER = {
   orderNoAnswer: new TransactionNoAnswerError("").message,
   mapEdgeRefusal: sharedWords.revert.mapEdge,
   armyLimitRefusal: sharedWords.revert.armyLimit,
-  depths: frontierPreset.depths.map((depth, index) => ({
-    name: sharedWords.layerNames[index],
-    revealPercent: `${depth.revealPercent}%`,
-    revealCap: n(depth.revealCap),
-    campGuard: `${beastOf("camp", index).name} ${range(depth.siteGuardLower, depth.siteGuardUpper)}`,
-    riftGuard: `${beastOf("rift", index).name} ${range(depth.riftGuardLower, depth.riftGuardUpper)}`,
-    beastWeak: `${beastOf("herd", index).name} ${range(depth.beastWeakLower, depth.beastWeakUpper)}`,
-    beastStrong: `${beastOf("band", index).name} ${range(depth.beastStrongLower, depth.beastStrongUpper)}`,
-  })),
+  depths: frontierPreset.depths.map((_, index) => ({ name: sharedWords.layerNames[index] })),
+  rings: {
+    width: n(frontierRings.width),
+    spread: ringSpread,
+    layers: frontierRings.layers.map(({ guards, darkGrowthPercent }, layer) => ({
+      name: sharedWords.layerNames[layer],
+      guards: guards.map(n),
+      darkGrowth: `+${darkGrowthPercent}%`,
+    })),
+  },
   troops: {
     knight: sharedWords.frontierTroopNames[TroopType.Knight].other,
     archer: sharedWords.frontierTroopNames[TroopType.Archer].other,
@@ -939,7 +945,6 @@ export const FRONTIER = {
     titansBonus: `+${n(oaths.TITANS_STAMINA)}`,
     titansBaseMax: n(stamina.staminaKnightMax + oaths.TITANS_STAMINA),
     titansExampleMax: n(staminaExampleMax + oaths.TITANS_STAMINA),
-    bandSummary: `${beastOf("band", 0).name} ${range(frontierPreset.depths[0].beastStrongLower, frontierPreset.depths[0].beastStrongUpper)}, ${beastOf("band", 1).name} ${range(frontierPreset.depths[1].beastStrongLower, frontierPreset.depths[1].beastStrongUpper)}, ${beastOf("band", 2).name} ${range(frontierPreset.depths[2].beastStrongLower, frontierPreset.depths[2].beastStrongUpper)}`,
     rows: oathRows,
     pairs: [
       {

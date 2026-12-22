@@ -23,6 +23,7 @@ import { panelsScenario } from "./panels-scenario";
 import { relicsScenario } from "./relics-scenario";
 import { mapSignsDeepScenario, mapSignsScenario } from "./map-signs-scenario";
 import { etherealDepthsScenario } from "./ethereal-depths-scenario";
+import { beastsScenario } from "./beasts-scenario";
 import { layerSitesScenario } from "./layer-sites-scenario";
 import { dayEndScenario } from "./day-end-scenario";
 import { afterBattleScenario, fightLostScenario, fightScenario, pointSpentScenario } from "./after-battle-scenario";
@@ -158,6 +159,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "hud-deploy": hudDeployScenario,
   "supply-post": supplyPostScenario,
   "map-sites": mapSitesScenario,
+  beasts: beastsScenario,
   "after-battle": afterBattleScenario,
   "point-spent": pointSpentScenario,
   "camp-fight": () => campFightScenario(),

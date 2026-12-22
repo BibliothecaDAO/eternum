@@ -2,7 +2,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import { configManager, siteFrontierBeast } from "@bibliothecadao/eternum";
+import { configManager, siteFrontierBeast, siteGuardKind } from "@bibliothecadao/eternum";
 import {
   fetchHeraldExpeditionSite,
   type NativeFactStore,
@@ -12,10 +12,13 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 
-const SITES = ["ExpeditionSite"] as const;
+const SITES = ["ExpeditionSite", "Guard"] as const;
 
 /** What a site always is: its kind, its place and its starting guard. */
-type SiteFacts = Pick<NativeRows["ExpeditionSite"], "category" | "row" | "initial_guard_count" | "game_id">;
+interface SiteFacts {
+  site: Pick<NativeRows["ExpeditionSite"], "category" | "row" | "game_id">;
+  guard: ReturnType<typeof siteGuardKind>;
+}
 
 /**
  * A site's lasting facts: from its row when the player's map holds it, else from Herald's row for that site, for a
@@ -24,7 +27,10 @@ type SiteFacts = Pick<NativeRows["ExpeditionSite"], "category" | "row" | "initia
 const useSiteFacts = (siteId: number): SiteFacts | undefined => {
   const gameId = configManager.getActiveGameId();
   const selectHeld = useCallback(
-    (store: NativeFactStore) => store.get("ExpeditionSite", { game_id: gameId, entity_id: siteId }),
+    (store: NativeFactStore): SiteFacts | undefined => {
+      const site = store.get("ExpeditionSite", { game_id: gameId, entity_id: siteId });
+      return site && { site, guard: siteGuardKind(store, site) };
+    },
     [gameId, siteId],
   );
   const held = useNativeSelection(SITES, selectHeld);
@@ -39,10 +45,8 @@ const useSiteFacts = (siteId: number): SiteFacts | undefined => {
   if (held) return held;
   return far.data
     ? {
-        game_id: gameId,
-        category: Number(far.data.category),
-        row: Number(far.data.row),
-        initial_guard_count: BigInt(String(far.data.initial_guard_count)),
+        site: { game_id: gameId, category: Number(far.data.category), row: Number(far.data.row) },
+        guard: (far.data.guard_category ?? undefined) as SiteFacts["guard"],
       }
     : undefined;
 };
@@ -52,7 +56,7 @@ export const useSiteBeastMeaning = (siteId: number): IconMeaning | undefined => 
   const {
     setup: { store },
   } = useGame();
-  const site = useSiteFacts(siteId);
-  const beast = site && siteFrontierBeast(store, configManager.getActiveGameId(), siteId, site);
+  const facts = useSiteFacts(siteId);
+  const beast = facts && siteFrontierBeast(store, facts.site, facts.guard);
   return beast && beastMeaning(beast.beast);
 };

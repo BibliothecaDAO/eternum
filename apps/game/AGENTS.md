@@ -744,8 +744,9 @@ troops. `tests/fixtures/oath-twins.txt` holds the contract and the client to the
 `tests/world/src/tests/oaths.cairo`) finds the companion through a real attack, and `attack-forecast.test.ts` finds the
 same one in the forecast.
 
-A stronger beast band at a personal depth holds an Oath: its site card shows "Oath" (the Shrine's painting) beside its
-pay, read from the same band rule the contract uses to open a pick on its clear.
+A band at a personal depth holds an Oath: its site card shows "Oath" (the Shrine's painting) beside its pay. The guard's
+troops tell a band (Archers) from a herd, as the contract does when it opens a pick on the clear.
+`/lab/game?scenario=beasts` stands both beside the first army.
 
 The map HUD's stills: `pnpm --dir apps/game prove:hud <base-url> <out-dir> [scenario,...]` (against a running dev
 server, or `build` for the client as players get it, built and served for the run, as `alert-settings` needs to turn

@@ -31,8 +31,7 @@ import { relicName } from "../relics/relic-catalog";
 import { transferArmies, transferTrainedArmies } from "./transfer-fixture";
 import { TransferTroopsSheet, useSelectedTransfer } from "./transfer-troops";
 
-/** The fixture's army (explorer 201, 1,498 knights) stands at (41, 12); its realm's second army stands beside it. */
-const PICKED = { col: 41, row: 12 };
+const PICKED = { col: 41, row: 2 };
 const TAPPED = getNeighborHexes(PICKED.col, PICKED.row)[0]!;
 
 let host: HTMLDivElement;

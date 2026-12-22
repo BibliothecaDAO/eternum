@@ -23,7 +23,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { ActionPaths, ActionType, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
 import { type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { ResourcesIds, sharedWords, siteName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { BEASTS, ResourcesIds, sharedWords, siteName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { letGoOfClearedSite, letGoOfLostSelection } from "@/three/scenes/worldmap-lost-selection";
@@ -120,7 +120,7 @@ const InTheHud = ({
 const renderCard = (army: "beside" | "far", hud?: "desktop" | "phone") => {
   const { store, site, structure } = campBeside();
   placeSite(store);
-  const standsAt = { game_id: 1, alt: false, col: 60, row: 12, entity_id: 201, category: 15, is_structure: false };
+  const standsAt = { game_id: 1, alt: false, col: 60, row: 2, entity_id: 201, category: 15, is_structure: false };
   if (army === "far")
     store.applyFacts([
       { model: "TileOccupancy", key: "0x75", value: null },
@@ -170,7 +170,7 @@ const fightSides = (host: HTMLElement) =>
     .map((side) => side.getAttribute("aria-label"))
     .filter((l) => l?.includes("→"));
 /** The fixture army's attack on the camp from beside it: what the card shows near or far. */
-const FORECAST = ["Army 1,498 → 1,131, −367 · 24% lost", "Golem 1,100 → 601, −499 · 45% lost"];
+const FORECAST = ["Army 1,498 → 1,131, −367 · 24% lost", `${BEASTS.troll.name} 1,100 → 601, −499 · 45% lost`];
 
 describe("the tile card", () => {
   it("titles the site by its map name over its kind, names the guard, offers no Attack until an army is chosen, then attacks with the same tap", async () => {
@@ -178,12 +178,12 @@ describe("the tile card", () => {
     try {
       const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
       expect(card).not.toBeNull();
-      expect(card!.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+1K");
-      expect(host.querySelector('header [aria-label="Golem 1,100"]')).not.toBeNull();
+      expect(card!.querySelector(".ui-frame__body header")?.textContent).toBe(`1,100${BEASTS.troll.name}+825`);
+      expect(host.querySelector("header [aria-label=`${BEASTS.troll.name} 1,100`]")).not.toBeNull();
       expect(button("Attack")).toBeUndefined();
 
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
-      expect(card!.querySelectorAll('[data-icon="beast-golem"]')).toHaveLength(1);
+      expect(card!.querySelectorAll('[data-icon="beast-troll"]')).toHaveLength(1);
       expect(button("Attack")?.disabled).toBe(false);
       await act(async () => button("Attack")!.click());
       expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));
@@ -199,8 +199,8 @@ describe("the tile card", () => {
       const card = host.querySelector('section[aria-label="North Watch"]')!;
       expect(card).not.toBeNull();
       expect(card.textContent?.match(/North Watch/g)).toHaveLength(1);
-      expect(card.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+1K");
-      expect(card.textContent?.match(/Golem/g)).toHaveLength(1);
+      expect(card.querySelector(".ui-frame__body header")?.textContent).toBe(`1,100${BEASTS.troll.name}+825`);
+      expect(card.textContent?.match(new RegExp(BEASTS.troll.name, "g"))).toHaveLength(1);
       expect(card.textContent).not.toMatch(/\bcamp\b/i);
     } finally {
       unmount();
@@ -211,21 +211,21 @@ describe("the tile card", () => {
   it("offers Move by the order that leads beside the site, never by a tile another army of the player holds", () => {
     const { host, button, unmount } = renderCard("far");
     const path = (col: number, row: number, actionType: ActionType) => [
-      { hex: { col: 60, row: 12 }, actionType: ActionType.Move },
+      { hex: { col: 60, row: 2 }, actionType: ActionType.Move },
       { hex: { col, row }, actionType },
     ];
     act(() => {
       useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null });
       useUIStore.getState().updateEntityActionActionPaths(
         new Map([
-          [ActionPaths.posKey({ col: 41, row: 12 }), path(41, 12, ActionType.Help)],
-          [ActionPaths.posKey({ col: 39, row: 12 }), path(39, 12, ActionType.Explore)],
+          [ActionPaths.posKey({ col: 41, row: 2 }), path(41, 2, ActionType.Help)],
+          [ActionPaths.posKey({ col: 39, row: 2 }), path(39, 2, ActionType.Explore)],
         ]),
       );
     });
     expect(button("Move")?.disabled).toBe(false);
     expect(button("Attack")).toBeUndefined();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom("Golem"));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom(BEASTS.troll.name));
     expect(fightSides(host)).toEqual(FORECAST);
     unmount();
   });
@@ -242,10 +242,10 @@ describe("the tile card", () => {
     // would send from beside the site, and its headline; only Attack waits for the army to get there.
     expect(fightSides(host)).toEqual(FORECAST);
     expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(words.fight.holds);
-    expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+1KPost");
+    expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+825Post");
     expect(button("Attack")?.disabled).toBe(true);
     expect(button("Move")).toBeUndefined();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom("Golem"));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom(BEASTS.troll.name));
     unmount();
   });
 });
@@ -600,7 +600,10 @@ it("refreshes the open forecast when only an army relic effect arrives", () => {
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
     expect(fightSides(host)).toEqual(FORECAST);
     act(() => store.applyFacts([relicEffectFact("Blade"), relicEffectFact("Ward")]));
-    expect(fightSides(host)).toEqual(["Army 1,498 → 1,150, −348 · 23% lost", "Golem 1,100 → 551, −549 · 50% lost"]);
+    expect(fightSides(host)).toEqual([
+      "Army 1,498 → 1,150, −348 · 23% lost",
+      `${BEASTS.troll.name} 1,100 → 551, −549 · 50% lost`,
+    ]);
   } finally {
     unmount();
   }

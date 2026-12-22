@@ -3,8 +3,8 @@ import { getNeighborHexes, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/typ
 import { armyStaminaFact } from "@/ui/features/frontier/research/research-fixture";
 import { campBeside } from "../sites/site-fixture";
 
-const TRANSFER_PICKED = { col: 41, row: 12 };
-export const TRANSFER_TAPPED = getNeighborHexes(41, 12)[0]!;
+const TRANSFER_PICKED = { col: 41, row: 2 };
+export const TRANSFER_TAPPED = getNeighborHexes(41, 2)[0]!;
 export const transferArmies = (pickedStamina = 1, tappedStamina = 0) => {
   const { store } = campBeside();
   const first = store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });

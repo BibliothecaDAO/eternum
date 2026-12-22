@@ -31,11 +31,11 @@ const army = { art: "knight-t1" as const, troops: 5_000 };
 const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("section[role=dialog] button")];
 
 describe("a guarded site's card", () => {
-  it("renders the depth-I Beasts reward beside its Victory verdict", () => {
+  it("renders a Surface herd's reward beside its Victory verdict", () => {
     const { store, site, structure, attack } = campBeside("Beasts");
     placeSite(store);
-    const plan = readSiteCard(store, site, structure, attack({ col: 41, row: 12, alt: false }));
-    expect(plan.payout).toEqual({ resourceId: ResourcesIds.Wheat, amount: 6000, fits: 6000 });
+    const plan = readSiteCard(store, site, structure, attack({ col: 41, row: 2, alt: false }));
+    expect(plan.payout).toEqual({ resourceId: ResourcesIds.Wheat, amount: 750, fits: 750 });
     const payout = plan.payout!;
     act(() =>
       root.render(
@@ -52,7 +52,7 @@ describe("a guarded site's card", () => {
       ),
     );
     expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fightResult.victory);
-    expect(document.querySelector("[data-fight-reward]")?.textContent).toBe(formatShort(6000, { signed: true }));
+    expect(document.querySelector("[data-fight-reward]")?.textContent).toBe(formatShort(750, { signed: true }));
   });
 
   it("heads the attack with what it earns, and reads each side before and after as numbers alone", () => {

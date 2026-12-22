@@ -409,7 +409,7 @@ Each item in `items` has `block_number`, `transaction_index`, `event_index`, `tr
 
 Looks up one expedition site by decimal `entity_id`. Returns `404 {"error":"unknown_site"}` when no site exists for that
 ID. When a site exists, it returns the `ExpeditionSite` row (`game_id`, `entity_id`, `category`, `initial_guard_count`,
-`alt`, `col`, `row`, and `clear`).
+`alt`, `col`, `row`, and `clear`) with `guard_category`, the troop kind of its guard, or `null` when that is unknown.
 
 <Fold label="Example request">
 
