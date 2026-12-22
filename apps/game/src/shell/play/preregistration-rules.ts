@@ -1,5 +1,8 @@
+import { formatCount } from "@bibliothecadao/types";
+
 import { words } from "@/ui/design-system/kit/words";
 
+import { PREREGISTRATION_TICKETS } from "../../../../../config/source/frontier/preregistration";
 import { communityPlace } from "../community";
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { PREREGISTRATION, prizeText } from "./preregistration-prizes";
@@ -12,6 +15,7 @@ interface PreregistrationRule {
   list?: readonly RuleParts[];
 }
 
+const { questsNeeded, questDays, own, mostForFriends } = PREREGISTRATION_TICKETS;
 const SEASON = words.seasonNamed(PREREGISTRATION.season);
 const contact = (name: "Discord" | "GitHub"): RuleParts => {
   const { href } = communityPlace(name);
@@ -36,13 +40,13 @@ export const PREREGISTRATION_RULES: readonly PreregistrationRule[] = [
   {
     title: "How to earn a ticket",
     line: [
-      `Pre-register before ${SEASON} opens, then finish at least 3 of the first 4 daily quests in ${SEASON}. This earns 1 ticket.`,
+      `Pre-register before ${SEASON} opens, then finish at least ${questsNeeded} of the first ${questDays} daily quests in ${SEASON}. This earns ${formatCount(own, { one: "ticket", other: "tickets" })}.`,
     ],
   },
   {
     title: "Friends",
     line: [
-      "Share your invite link. You earn 1 extra ticket for each friend who joins through your link after pre-registration opened, pre-registers, and earns their own ticket (up to 10 extra tickets from friends). Friends who joined before pre-registration opened do not count. An invite link works only for an account in its first 7 days.",
+      `Share your invite link. You earn 1 extra ticket for each friend who joins through your link after pre-registration opened, pre-registers, and earns their own ticket (up to ${mostForFriends} extra tickets from friends). Friends who joined before pre-registration opened do not count. An invite link works only for an account in its first 7 days.`,
     ],
   },
   {

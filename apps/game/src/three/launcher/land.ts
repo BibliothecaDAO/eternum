@@ -19,6 +19,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
+import { settledRenderProfile } from "@/three/render-profile";
 import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
@@ -43,7 +44,6 @@ import { raisePeaks } from "./peaks";
 import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
 
 const SHADOW_HALF = { least: 6, most: 20 };
-const SHADOW_MAP = 2048;
 const HEARTH = { warmth: 0.75, power: 1.8 };
 const TUFT_RELIEF = 0.007;
 
@@ -88,6 +88,7 @@ async function buildLand(
   stand: (screen: PlaceScreen) => Pose,
 ): Promise<Place> {
   const mood = MOODS[set.mood];
+  const { shadows, landShadowMapSize } = settledRenderProfile().visuals;
   const scene = new Scene();
   const terrain = new ProceduralTerrain({
     look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null },
@@ -231,7 +232,7 @@ async function buildLand(
     terrain.setGridAtRest(0);
     await terrain.loadProps();
     await layGround(terrain, set);
-    configureWorldSunShadows(lights.sun, true, SHADOW_MAP);
+    configureWorldSunShadows(lights.sun, shadows, landShadowMapSize);
     scene.add(terrain.object3d, lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     if ("peaks" in mood) scene.add(raisePeaks(mood.peaks, set.heart ?? [0, 0], set.open ?? (() => 1)));
     const pieces: readonly (() => Promise<void>)[] = [
