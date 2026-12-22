@@ -3374,6 +3374,11 @@ describe("default wallet", () => {
       resetPaymaster();
       const { browser, wallet, passkey } = await withWallet();
       const { realmsId, email } = (await browser.session())!.user;
+      vi.stubGlobal("fetch", async (_input: unknown, init: RequestInit) => {
+        const { id } = JSON.parse(init.body as string) as { id: number };
+        return Response.json({ jsonrpc: "2.0", id, result: ["0x0", "0x0", "0x1", "0x0"] });
+      });
+      onTestFinished(() => void vi.unstubAllGlobals());
       const removed = await browser.request("/api/account", {
         method: "DELETE",
         body: { otp: await walletCode(browser) },
