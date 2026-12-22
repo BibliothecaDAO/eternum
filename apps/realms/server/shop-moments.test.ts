@@ -26,6 +26,13 @@ const auth = { api: { getSession: async () => ({ user: { realmsId: OWNER } }) } 
 const shop = async () => {
   const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
+  await db
+    .prepare(
+      `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "realmsId")
+       SELECT "value", "value", "value" || '@realms.test', 1, 1, 1, "value" FROM json_each(?)`,
+    )
+    .bind(JSON.stringify([OWNER]))
+    .run();
   const claimedPacks = new Set<PackClaim>();
   const readEntitlements = async () => ({ sealHeld: false, claimedPacks });
   let standing: ShopStanding | null = STARTING;

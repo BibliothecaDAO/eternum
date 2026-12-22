@@ -152,10 +152,10 @@ const heraldOf = (level: number, bosses: Record<string, unknown>[], claims: Reco
     GameRelease: models.find(({ model }) => model === "GameRelease")!.rows,
     GameRegistry: models.find(({ model }) => model === "GameRegistry")!.rows,
     Structure: own,
-    VeilBoss: bosses.map((value, index) => ({ key: `boss:${index}`, value })),
-    BoonPackClaimed: claims.map((value, index) => ({ key: `claim:${index}`, value })),
+    VeilBoss: bosses.map((value, index) => ({ key: `0x${index + 1}`, value })),
+    BoonPackClaimed: claims.map((value, index) => ({ key: `0x${index + 1}`, value })),
     PackClaimed: [
-      { key: "pack:1", value: { game_id: GAME_ID, account: accountOf("0xa1"), pack_id: "City", claimed: true } },
+      { key: "0x1", value: { game_id: GAME_ID, account: accountOf("0xa1"), pack_id: "City", claimed: true } },
     ],
     Seal: [],
   };

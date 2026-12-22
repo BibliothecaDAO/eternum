@@ -9,6 +9,7 @@ import { deliverDirectShopFulfillments, type DirectShopTargetKind } from "./shop
 import { migrationStatements } from "./workerd-harness";
 
 const OWNER = "0xa1";
+const FRIEND = "0xb2";
 const NOW = 1_800_000_000;
 const credited = async () => Response.json({ id: "0x1" });
 const refusedWith = (error: string, status = 409) => Response.json({ error }, { status });
@@ -25,6 +26,13 @@ interface Bought {
 const shop = async () => {
   const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
+  await db
+    .prepare(
+      `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "realmsId")
+       SELECT "value", "value", "value" || '@realms.test', 1, 1, 1, "value" FROM json_each(?)`,
+    )
+    .bind(JSON.stringify([OWNER, FRIEND]))
+    .run();
   const asked: FirstPurchaseGift[] = [];
   const chain = async (gift: FirstPurchaseGift) => {
     asked.push(gift);
@@ -91,11 +99,11 @@ it.each(PAYMENTS)("gives the gift once to the account whose first payment is %s"
 
 it("gives one gift for two payments at the same moment, and one to each account", async () => {
   const { asked, pay, deliverPurchases, give } = await shop();
-  await Promise.all([pay({ kind: "fragments" }), pay({ kind: "seal" }), pay({ kind: "seal", owner: "0xb2" })]);
+  await Promise.all([pay({ kind: "fragments" }), pay({ kind: "seal" }), pay({ kind: "seal", owner: FRIEND })]);
   await deliverPurchases();
   await Promise.all([give(), give()]);
   await give();
-  expect(new Set(asked.map(({ realmsId }) => realmsId))).toEqual(new Set([OWNER, "0xb2"]));
+  expect(new Set(asked.map(({ realmsId }) => realmsId))).toEqual(new Set([OWNER, FRIEND]));
   expect(asked.every(({ gameId }) => gameId === 9)).toBe(true);
 });
 

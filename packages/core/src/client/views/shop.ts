@@ -93,9 +93,7 @@ const claimToday = (packId: PackForSale, { boonDay }: ShopStanding): PackClaim |
   return boonDay === null ? null : boonPackClaim(packId, boonDay);
 };
 
-export type ShopOfferState =
-  | { readonly state: "closed" | "taken" }
-  | { readonly state: "open"; readonly claim: PackClaim };
+type ShopOfferState = { readonly state: "closed" | "taken" } | { readonly state: "open"; readonly claim: PackClaim };
 
 export const shopOfferState = (
   packId: PackForSale,
