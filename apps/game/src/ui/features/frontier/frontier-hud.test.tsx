@@ -118,6 +118,20 @@ it.each([1440, 390])(
   },
 );
 
+it.each([1440, 390])("watches no page-wide change, at %i px, before and after Research opens", async (width) => {
+  const watched = vi.spyOn(MutationObserver.prototype, "observe");
+  viewport.set(width);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  await renderHud();
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('[aria-label="Places"] button[aria-label="Research"]')!.click(),
+  );
+  expect(document.querySelector('section[aria-label="Research"]')).not.toBeNull();
+  const targets = watched.mock.calls.map(([target]) => target);
+  watched.mockRestore();
+  expect(targets).not.toContain(document.body);
+});
+
 it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the map, which its × closes", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
