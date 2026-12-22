@@ -14,8 +14,6 @@ fn expedition_rollover_expires_armies_and_preserves_the_home_economy() {
     assert!(structures.position(home).is_none());
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
     let labor = ResourceSlot { game_id, entity_id: home_id, resource_type: 23 };
-    let stored = resources.resource_balance(labor);
-    let producer = resources.resource_production(labor);
     let capacity = resources.resource_weight(home).capacity;
     let muster = muster_command(home, category, 0, 0);
     let old_id = *structures.home_armies(home).at(0);
@@ -28,6 +26,8 @@ fn expedition_rollover_expires_armies_and_preserves_the_home_economy() {
     let yesterday = troops.resolved_explorer(old).unwrap().coord;
     assert!(execute_in_game(d, game_id, Command::Explore(Explore { explorer_id: old_id, direction: 0 }), NOW));
     let after_explore = troops.resolved_explorer(old).unwrap().coord;
+    let stored = resources.resource_balance(labor);
+    let producer = resources.resource_production(labor);
     let old_tile = map.tile(crate::geometry::tile_key(game_id, crate::geometry::neighbor(yesterday, 0)));
     let tomorrow = day_start(d, game_id, 1);
     assert!(!execute_in_game(d, game_id, Command::Explore(Explore { explorer_id: old_id, direction: 1 }), tomorrow));
@@ -52,9 +52,6 @@ fn expedition_rollover_expires_armies_and_preserves_the_home_economy() {
         old_tile.unwrap().data / 0x20000000000,
     );
     assert!(map.tile(crate::geometry::tile_key(game_id, crate::geometry::neighbor(today, 0))).is_none());
-    assert!(
-        execute_in_game(d, game_id, Command::Explore(Explore { explorer_id: new_id, direction: 0 }), tomorrow + 20),
-    );
     assert!(structures.position(home).is_none());
     assert_eq!(resources.resource_weight(home).capacity, capacity);
     assert_eq!(resources.resource_balance(labor), stored);
@@ -79,6 +76,9 @@ fn expedition_rollover_expires_armies_and_preserves_the_home_economy() {
         resources.resource_balance(labor), core::cmp::min(stored + elapsed * producer.production_rate.into(), limit),
     );
     assert_eq!(resources.resource_production(labor).production_rate, producer.production_rate);
+    assert!(
+        execute_in_game(d, game_id, Command::Explore(Explore { explorer_id: new_id, direction: 0 }), tomorrow + 20),
+    );
     for cost in crate::logic::upgrades::recipe(1).costs {
         super::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
     }
