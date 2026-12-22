@@ -24,6 +24,7 @@ export const plateSamples: PartSamples = ({ kit, look }) => {
     kit.plate(words("Chosen", true), { face: "bare", chosen: true }),
     kit.plate(words("Chosen", true), { face: "well", chosen: true, edge: "gold", edgeWidth: 2 }),
     kit.plate(words("Tight"), { corner: "control" }),
+    kit.plate({ ...words("A tall panel"), height: 96 }),
     kit.plate(disc, { face: "round" }),
     kit.plate(disc, { face: "add" }),
     ...Object.values(look.rarity).map((edge) => kit.plate(disc, { face: "round", edge })),

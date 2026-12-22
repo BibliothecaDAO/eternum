@@ -10,7 +10,7 @@ const press = () => {};
 const pressed = row([], { element: { tag: "button", press } });
 
 it("stands as a panel until told otherwise", () => {
-  expect(plate(row([])).paint).toEqual(look.surface.sheet.rest);
+  expect(plate(row([])).paint).toEqual(look.surface.card.rest);
 });
 
 it("lights under the pointer only when it can be pressed and is not already chosen", () => {
@@ -21,7 +21,7 @@ it("lights under the pointer only when it can be pressed and is not already chos
 
 it("takes its face's chosen drawing, with the edge it is given", () => {
   const { tile, border, borderWidth } = plate(pressed, { chosen: true, edge: "gold", edgeWidth: 2 }).paint!;
-  expect([tile, border, borderWidth]).toEqual([look.surface.sheet.chosen.tile, look.tone.gold, 2]);
+  expect([tile, border, borderWidth]).toEqual([look.surface.card.chosen.tile, look.tone.gold, 2]);
 });
 
 it("is round by its shorter side, and refuses to guess one", () => {

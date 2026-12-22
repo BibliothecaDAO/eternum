@@ -4,7 +4,7 @@ import type { UiBox } from "../ui-node";
 import type { DiscName, SurfaceName } from "../ui-skin";
 
 const OF_THE_SKIN = {
-  panel: "sheet",
+  panel: "card",
   quiet: "quiet",
   button: "secondary",
   strip: "notice",
