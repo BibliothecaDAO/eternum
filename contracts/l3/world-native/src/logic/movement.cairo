@@ -108,6 +108,9 @@ pub mod MovementLogic {
                     crate::commands::action_context(ExecutionContext { raw_root, ..context }),
                 );
             }
+            if discovery != crate::discovery::Discovery::None {
+                crate::logic::family_combat::uncover(actor, key, tile, ExecutionContext { raw_root, ..context });
+            }
             ()
         }
     }

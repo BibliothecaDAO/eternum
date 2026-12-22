@@ -32,8 +32,9 @@ pub mod entry;
 pub mod expedition_rules;
 pub mod expeditions;
 pub mod extraction;
+#[cfg(not(feature: "blitz"))]
+pub mod family_combat;
 pub mod fragments;
-pub mod frontier_combat;
 pub mod game;
 pub mod glory;
 pub mod guards;
@@ -82,4 +83,4 @@ pub mod troops;
 pub mod upgrades;
 pub mod village;
 #[cfg(feature: "blitz")]
-pub use blitz::{construction, expedition_rules, stores};
+pub use blitz::{combat as family_combat, construction, expedition_rules, stores};

@@ -1,5 +1,7 @@
+use starknet::ContractAddress;
 use crate::combat::CombatContext;
 use crate::commands::ExecutionContext;
+use crate::map::TileKey;
 use crate::resources::ResourceKey;
 use crate::structures::Structure;
 use crate::troops::{Coord, ExplorerKey, ExplorerTroops};
@@ -20,3 +22,6 @@ pub fn capture(
 ) {
     super::capture::capture(key, explorer.owner, target, context);
 }
+
+#[inline(always)]
+pub fn uncover(_actor: ContractAddress, _army: ExplorerKey, _tile: TileKey, _context: ExecutionContext) {}

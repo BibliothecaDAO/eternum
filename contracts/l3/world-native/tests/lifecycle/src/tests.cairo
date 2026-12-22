@@ -1,4 +1,5 @@
 pub use world_test_support::tests::*;
+mod ambush;
 mod army_activity;
 
 mod aspects;
