@@ -20,6 +20,7 @@ export interface ShownCastle {
 
 export interface SkinsPlace extends Place {
   wear(castle: ShownCastle): Promise<void>;
+  keepClear(panelHeight: number): void;
 }
 
 const CASTLE_SCALE = 1.9;
@@ -28,24 +29,29 @@ const SKINS_POSES = {
   phone: { target: [0, 0.2, 0], distance: 15.6, tilt: 76, turn: 22, fov: 50 },
 } as const satisfies Record<string, Pose>;
 
-export const SKINS_PANEL_ON_PHONE = 436;
 const HEAD_ON_PHONE = 72;
 const CLEAR_OF_PANEL = 14;
 const SIDE_ROOM = 0.92;
 const NEAREST = 11;
 const FRONT_DROP = 0.24;
+const PERSPECTIVE_ROOM = 1.14;
 
 interface CastleSize {
   height: number;
   width: number;
 }
 
-export function poseAbovePanel({ height, width }: CastleSize, ground: number, screen: PlaceScreen): Pose {
+export function poseAbovePanel(
+  { height, width }: CastleSize,
+  ground: number,
+  panelHeight: number,
+  screen: PlaceScreen,
+): Pose {
   const pose = SKINS_POSES.phone;
   const seen = 2 * Math.tan((pose.fov * Math.PI) / 360);
-  const foot = (screen.height - SKINS_PANEL_ON_PHONE - CLEAR_OF_PANEL) / screen.height;
+  const foot = (screen.height - panelHeight - CLEAR_OF_PANEL) / screen.height;
   const front = (width / 2) * FRONT_DROP;
-  const forHeight = (height + front) / ((foot - HEAD_ON_PHONE / screen.height) * seen);
+  const forHeight = ((height + front) * PERSPECTIVE_ROOM) / ((foot - HEAD_ON_PHONE / screen.height) * seen);
   const forWidth = (width * screen.height) / (screen.width * SIDE_ROOM * seen);
   const distance = Math.max(NEAREST, forHeight, forWidth + width / 2);
   return { ...pose, distance, target: [0, ground - front - (0.5 - foot) * seen * distance, 0] };
@@ -79,6 +85,7 @@ function standWardrobe(land: Place, { compile }: PlaceBuilding, groundHeight: ()
   let wanted = "";
   let left = false;
   let size: CastleSize | null = null;
+  let panel = 0;
 
   const buildCastle = async (path: string): Promise<{ castle: Castle; size: CastleSize }> => {
     const model = await gltfLoader.loadAsync(path);
@@ -101,7 +108,11 @@ function standWardrobe(land: Place, { compile }: PlaceBuilding, groundHeight: ()
 
   return {
     ...land,
-    stand: (screen) => (screen.phone && size ? poseAbovePanel(size, groundHeight(), screen) : land.stand(screen)),
+    stand: (screen) =>
+      screen.phone && size ? poseAbovePanel(size, groundHeight(), panel, screen) : land.stand(screen),
+    keepClear(panelHeight) {
+      panel = panelHeight;
+    },
     async wear(shown) {
       const path = modelPathOf(shown);
       if (path === wanted) return;

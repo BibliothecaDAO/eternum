@@ -5,12 +5,11 @@ import { rankName } from "@bibliothecadao/types";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { setCameraToPose } from "@/three/launcher/camera-walk";
-import { poseAbovePanel, SKINS_PANEL_ON_PHONE } from "@/three/launcher/skins";
-import { heightWithin } from "@/three/ui/ui-layout";
-import type { UiBox } from "@/three/ui/ui-node";
+import { poseAbovePanel } from "@/three/launcher/skins";
 import { words } from "@/ui/design-system/kit/words";
 
 import { skinsScreen } from "./skins-screen";
+import { panelHeightOf } from "./skins-view";
 import type { SkinsView } from "./use-skins-view";
 
 beforeAll(giveTestPageAnInterfaceSurface);
@@ -41,7 +40,7 @@ const WARDROBE: SkinsView = {
   })),
   shown: { id: "a", code: 0, aspect: 1, rank: 0 },
   ranks: ([0, 1, 2, 3] as const).map((rank) => ({
-    key: String(rank),
+    key: rank,
     name: rankName(rank),
     picked: rank === 0,
     pick: () => {},
@@ -49,19 +48,12 @@ const WARDROBE: SkinsView = {
   action: { kind: "note", line: words.cosmetics.connectStarknetWallet },
 };
 
-it("keeps for the panel the height it is drawn at on a phone", () => {
-  for (const screen of PHONES) {
-    const [panel] = skinsScreen(WARDROBE, { linkWallet: () => {}, open: () => {} }, screen).children as UiBox[];
-    const height = heightWithin(panel!, screen.width - 20);
-    expect(height).toBeLessThanOrEqual(SKINS_PANEL_ON_PHONE);
-    expect(height).toBeGreaterThan(SKINS_PANEL_ON_PHONE - 40);
-  }
-});
-
 it.each(PHONES.flatMap((screen) => CASTLES.map((castle) => ({ screen, castle }))))(
   "shows a castle $castle.height high whole between the head and the panel, $screen.width wide",
   ({ screen, castle }) => {
-    const pose = poseAbovePanel(castle, GROUND, screen);
+    const panel = panelHeightOf(skinsScreen(WARDROBE, { linkWallet: () => {}, open: () => {} }, screen), screen.width);
+    expect(panel).toBeGreaterThan(300);
+    const pose = poseAbovePanel(castle, GROUND, panel, screen);
     const camera = new PerspectiveCamera(pose.fov, screen.width / screen.height, 0.1, 200);
     setCameraToPose(camera, pose);
     camera.updateMatrixWorld();
@@ -73,8 +65,8 @@ it.each(PHONES.flatMap((screen) => CASTLES.map((castle) => ({ screen, castle }))
     const front = drawnAt(0, GROUND, castle.width / 2);
     const [left, right] = [drawnAt(-castle.width / 2, GROUND, 0), drawnAt(castle.width / 2, GROUND, 0)];
     expect(top.y).toBeGreaterThan(60);
-    expect(front.y).toBeLessThan(screen.height - SKINS_PANEL_ON_PHONE);
-    expect(front.y).toBeGreaterThan(screen.height - SKINS_PANEL_ON_PHONE - 60);
+    expect(front.y).toBeLessThan(screen.height - panel);
+    expect(front.y).toBeGreaterThan(screen.height - panel - 60);
     expect(left.x).toBeGreaterThan(0);
     expect(right.x).toBeLessThan(screen.width);
     expect(camera.position.y).toBeGreaterThan(GROUND + 1);
