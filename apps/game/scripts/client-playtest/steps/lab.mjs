@@ -1354,7 +1354,7 @@ export const LAB_BEASTS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
   { name: "beast-cards", play: openEveryCardBesideTheArmy, watchMs: 0, verify: herdAndBandToldApart },
-  { name: "beast-feed", play: readTheBeastsInTheFeed, watchMs: 0, verify: feedNamesHerdAndBand },
+  { name: "beast-feed", play: readTheBeastsInTheFeed, watchMs: 0, verify: feedPicturesHerdAndBand },
 ];
 
 const BEASTS_BESIDE = [
@@ -1364,10 +1364,15 @@ const BEASTS_BESIDE = [
   { name: BEASTS.wraith.name, cleared: true, oath: false },
 ];
 
+const PHONE_TILE_SCALE = 0.75;
+
+const beastPicture = ({ model }) => `beast-${model}`;
+
 async function openEveryCardBesideTheArmy({ browser, extraScreenshot }) {
   const armyAt = armyOnScreen(browser, PICKED_ARMY);
   const cards = [];
   if (!armyAt) return { cards };
+  const scale = onADesktop() ? 1 : PHONE_TILE_SCALE;
   for (const [index, [dx, dy]] of NEIGHBOUR_RING.entries()) {
     browser.press("Escape");
     await readUntil(
@@ -1375,7 +1380,7 @@ async function openEveryCardBesideTheArmy({ browser, extraScreenshot }) {
       (shown) => shown.sheet === null,
       SHEET_WAIT_MS,
     );
-    browser.tap([armyAt[0] + dx, armyAt[1] + dy]);
+    browser.tap([armyAt[0] + Math.round(dx * scale), armyAt[1] + Math.round(dy * scale)]);
     const { sheet, text } = await readUntil(
       () => browser.read(REINFORCE_STATE),
       (shown) => shown.sheet !== null,
@@ -1406,20 +1411,24 @@ function herdAndBandToldApart({ played }) {
 async function readTheBeastsInTheFeed({ browser }) {
   const opened = browser.observe().panels.includes(HUD_WORDS.feed) || (await openTheFeed(browser));
   const rows = await readUntil(
-    () =>
-      browser.read(`JSON.stringify([...document.querySelectorAll("[data-feed-line]")].map((row) => row.textContent))`),
+    () => browser.read(FEED_PICTURES),
     (lines) => lines.length >= BEASTS_BESIDE.length,
     MERGE_WAIT_MS,
   );
   return { opened, rows };
 }
 
-function feedNamesHerdAndBand({ played }) {
-  const told = (name) => played.rows.filter((row) => row.includes(name)).length;
-  const names = [BEASTS.cyclops.name, BEASTS.wraith.name];
-  return names.every((name) => told(name) === 2)
+const FEED_PICTURES = `JSON.stringify([...document.querySelectorAll("[data-feed-line]")].map((row) => ({
+  text: row.textContent,
+  pictures: [...row.querySelectorAll("[data-icon]")].map((icon) => icon.dataset.icon),
+})))`;
+
+function feedPicturesHerdAndBand({ played }) {
+  const pictures = [BEASTS.cyclops, BEASTS.wraith].map(beastPicture);
+  const shown = (picture) => played.rows.filter((row) => row.pictures.includes(picture)).length;
+  return pictures.every((picture) => shown(picture) === 2)
     ? completed(played)
-    : failed(`the Feed must name each of ${names.join(" and ")} in two fights`, played);
+    : failed(`the Feed must picture each of ${pictures.join(" and ")} in two fights`, played);
 }
 
 const interactSiteAnswer = (before) => `JSON.stringify((() => {
