@@ -13,6 +13,7 @@ const signedIn = vi.hoisted(() => ({
     user: { id: "u", realmsId: "0x7", name: "Maelis", email: "you@mail.test", image: "04", emailVerified: true },
   } as unknown as Session,
   games: [] as Record<string, unknown>[],
+  seasonOneRow: null as number | null,
 }));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
@@ -24,10 +25,13 @@ vi.mock("../herald", async (importOriginal) => ({
   useRecentResults: () => ({ isError: false, isPending: false, data: { games: [] } }),
   useDirectory: () => ({ data: { games: signedIn.games } }),
   useLeaderboard: () => ({ data: undefined }),
+  useSeasonOne: () => seasonOneOf(signedIn.seasonOneRow),
 }));
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { setViewportWidth } from "../frame/test-viewport";
+import { SEASON_ONE, seasonOneOf } from "../season-tab/archive/season-one";
+import { gameTitle } from "../season-tab/history-row";
 import { FRIEND_GLORY, LEADER_PAYOUT_CURRENCY, leaderEarnedCents } from "@bibliothecadao/types";
 import { ProfilePage, SettingsRedirect } from "./profile-pages";
 import { DELETE_ACCOUNT_ID, DELETE_ACCOUNT_PATH } from "./settings-route";
@@ -46,6 +50,7 @@ const mounted: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const unmount of mounted.splice(0)) await unmount();
   signedIn.games = [];
+  signedIn.seasonOneRow = null;
   vi.restoreAllMocks();
 });
 
@@ -487,4 +492,10 @@ describe("a session with no name claimed yet", () => {
       signedIn.session = named;
     }
   });
+});
+
+it("keeps Season 1 in the recent games of a player who had a Realm in it, and of no one else", async () => {
+  expect((await open("/profile", 1440)).textContent).not.toContain(gameTitle(SEASON_ONE));
+  signedIn.seasonOneRow = 2;
+  expect((await open("/profile", 1440)).textContent).toContain(gameTitle(SEASON_ONE));
 });

@@ -23,13 +23,22 @@ import { findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings
 import { HomeArt } from "@/ui/shared/components/home-art";
 
 import { useLayout } from "../frame/layout";
-import { isAspectSeason, useDirectory, useLeaderboard, useRecentResults } from "../herald";
+import {
+  type DirectoryGame,
+  gameRefOf,
+  isAspectSeason,
+  useDirectory,
+  useLeaderboard,
+  useRecentResults,
+  useSeasonOne,
+} from "../herald";
 import { Loading } from "../loading";
 import { ageOf } from "../play/ages";
 import { useOrderIntent } from "../play/order-intent";
 import { InviteFriendsButton } from "../referrals/invite-friends-button";
 import { questBonusOf, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../season";
 import { chooseSeason } from "../season-pick";
+import { isSeasonOne } from "../season-tab/archive/season-one";
 import { HistoryRow } from "../season-tab/history-row";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
 import { useWallClockSeconds } from "../use-now";
@@ -289,13 +298,20 @@ export const RecentGames = ({ account, own }: { account: string; own: boolean })
   <History account={account} own={own} titled />
 );
 
+const withSeasonOne = (games: DirectoryGame[], seasonOne: DirectoryGame): DirectoryGame[] =>
+  [...games.filter((game) => !isSeasonOne(gameRefOf(game))), seasonOne].toSorted(
+    (a, b) => b.clock.end_at - a.clock.end_at,
+  );
+
 const History = ({ account, own, titled = false }: { account: string; own: boolean; titled?: boolean }) => {
   const history = useRecentResults(HISTORY, account, true, "frontier");
+  const seasonOne = useSeasonOne();
   const now = useWallClockSeconds();
   if (history.isError)
     return <ServiceFailure service="results" error={history.error} retry={() => void history.refetch()} />;
   if (history.isPending) return <Loading />;
-  const frontierGames = history.data.games.filter((game) => game.mode === "frontier");
+  const onShards = history.data.games.filter((game) => game.mode === "frontier");
+  const frontierGames = own && seasonOne.player_state ? withSeasonOne(onShards, seasonOne) : onShards;
   if (frontierGames.length === 0)
     return titled ? (
       <AppPanel title={words.profile.recentGames} icon="victory">

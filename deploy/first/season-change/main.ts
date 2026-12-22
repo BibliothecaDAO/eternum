@@ -21,6 +21,7 @@ import {
   type BoxFacts,
   type Change,
   type ChangeFacts,
+  type ChangeStep,
   type ChangeSettings,
   type Command,
   type RelayHealth,
@@ -32,7 +33,7 @@ const PROGRESS_FILE = "season-change-progress.json";
 const READ_ONLY = "not read";
 const NIGHTLY_BACKUP_HOURS_UTC = [8, 9];
 
-type Progress = Partial<Record<"proof" | "copy-removed", string>>;
+type Progress = Partial<Record<NonNullable<ChangeStep["record"]>, string>>;
 
 export function changeArguments(args: string[]) {
   const [environment, directory, ...rest] = args;
@@ -83,6 +84,7 @@ async function readFacts({ target, ...change }: Change, store: PrivateStore): Pr
     calendarSeason: calendar.phases.find(({ phase }) => phase === "frontier")?.season ?? null,
     proofPassed: progress.proof !== undefined,
     copyRemoved: progress["copy-removed"] !== undefined,
+    playersNamed: progress.players !== undefined,
     carried: (part) => isCarried(change, store, part),
   };
 }

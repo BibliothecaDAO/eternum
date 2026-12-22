@@ -85,7 +85,8 @@ state and Glory; a referral leader also sees their three bands of 40 friends in 
 $7.50 left") with **Give Fragments** on each friend (a shop bundle at half price), what is left paid at the season's end
 in USDC, and their 5 Ancient Seal codes (lab: `/lab/app/season-running/referrals`, a leader at
 `/lab/app/shared-days/referrals`); Results (`/results/:id`) shows a Frontier season's 4-card chronicle recap (Season 1
-Aspect race or archived Playtest overview); What's new (`/scroll`) writes out every release's patch notes, newest first.
+from its board saved in the app, Glory at the new scale, or archived Playtest overview); What's new (`/scroll`) writes
+out every release's patch notes, newest first.
 
 `/lab/kit/panels` the HUD's holdings and selected-realm panels as a player sees them, on a fixture realm.
 `/lab/kit/unified/<view>` the in-game HUD of the lab game's mode (Blitz and Frontier in Frontier's frame), as the game

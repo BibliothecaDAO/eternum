@@ -42,6 +42,7 @@ class Season {
     calendarSeason: null,
     proofPassed: false,
     copyRemoved: false,
+    playersNamed: false,
   };
   readonly change: Change = {
     environment: "production",
@@ -99,8 +100,9 @@ class Season {
       guardianServes: async () => this.guardian,
       carried: async (part) => this.carried.has(part),
     }),
-    record: (what: "proof" | "copy-removed") => {
+    record: (what: NonNullable<ChangeStep["record"]>) => {
       if (what === "proof") this.facts.proofPassed = true;
+      else if (what === "players") this.facts.playersNamed = true;
       else this.facts.copyRemoved = true;
     },
     output: (line: string) => void this.said.push(line),
@@ -141,6 +143,7 @@ test("the whole change runs in its order, one step a command, and ends with noth
     "deploy:cloudflare",
     "run deploy production",
     "deploy:cloudflare",
+    "season-one-board.ts players /kept/one",
     "genesis-proof.sh",
     "-- prepare",
     "-- chain REALMS",

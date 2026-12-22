@@ -8,6 +8,7 @@ import type {
 import { words } from "@/ui/design-system/kit/words";
 
 import type { DirectoryGame } from "../../herald";
+import { SEASON_ONE } from "./season-one";
 // The archive lives in packages/core, so the identity side reads the same board (apps/realms/scripts/comeback-email.ts).
 import playtest from "../../../../../../packages/core/src/sync/season-archives/playtest.json";
 import seasonZero from "../../../../../../packages/core/src/sync/season-archives/season-zero.json";
@@ -65,12 +66,15 @@ const sameGame = (archive: SeasonArchive, game: GameRef) =>
   archive.chain_id === game.chainId.toLowerCase() && archive.game.game_id === game.gameId;
 
 /** The archived seasons as the directory would list them. */
-export const ARCHIVED_SEASONS: readonly DirectoryGame[] = ARCHIVES.map(({ file }) => ({
-  ...file.game,
-  clock_scale: file.game.clock_scale ?? REAL_SPEED,
-  clock: { ...file.game.clock, scheduled_end_at: file.game.clock.scheduled_end_at ?? file.game.clock.end_at },
-  chainId: file.chain_id,
-}));
+export const ARCHIVED_SEASONS: readonly DirectoryGame[] = [
+  ...ARCHIVES.map(({ file }) => ({
+    ...file.game,
+    clock_scale: file.game.clock_scale ?? REAL_SPEED,
+    clock: { ...file.game.clock, scheduled_end_at: file.game.clock.scheduled_end_at ?? file.game.clock.end_at },
+    chainId: file.chain_id,
+  })),
+  SEASON_ONE,
+];
 
 /**
  * An archived season's final board and the name it goes by in place of its number ("Playtest"); undefined for a game on

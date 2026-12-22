@@ -1362,6 +1362,8 @@ const RECAP_WORDS = {
   atLeast: (count: string) => `${count}+`,
   realms: (count: number) => (count === 1 ? COUNT_WORDS.realm.one : COUNT_WORDS.realm.other),
   tookTheSeason: WON_THE_SEASON,
+  seasonOneScale:
+    "Season 1 Glory is shown at 10× for everyone to match the new scale. Places and prizes did not change.",
   cards: "Your season cards",
   next: "Next card",
   previous: "Previous card",
