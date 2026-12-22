@@ -26,7 +26,7 @@ const PAD = 14;
 const GAP = 8;
 const ACROSS = 3;
 const PICTURE = { phone: 64, desktop: 84 } as const;
-const SHELF_HEIGHT = { phone: 480, desktop: 560 } as const;
+const ABOVE_SHELF = 190;
 const OFFER_PICTURE = 46;
 const OFFER_HEIGHT = 60;
 const SHOP_TABS: Record<ShopTab, string> = {
@@ -50,6 +50,7 @@ export const shopScreen = (view: ShopView, links: ShopLinks, size: UiPageSize): 
       view.sellsInDollars &&
         tabs({
           label: words.app.shop,
+          face: "boxed",
           chosen: view.tab,
           choose: view.chooseTab,
           choices: (Object.keys(SHOP_TABS) as ShopTab[]).map((key) => ({ key, label: SHOP_TABS[key] })),
@@ -58,7 +59,7 @@ export const shopScreen = (view: ShopView, links: ShopLinks, size: UiPageSize): 
       view.notice !== null && notice({ tint: "muted", line: view.notice }),
       column(shelfNow(view, links, inside, layout), {
         gap: GAP,
-        scroll: { maxHeight: Math.min(SHELF_HEIGHT[layout], size.height * 0.68) },
+        scroll: { maxHeight: size.height - ABOVE_SHELF },
       }),
     ],
     size,
@@ -150,7 +151,7 @@ const offerRow = ({ key, pictureUrl, name, line, price, attributes }: Offer): Ui
       ],
       { key, height: OFFER_HEIGHT, gap: 10, pad: [0, 8, 0, 8], align: "center", element: { tag: "div", attributes } },
     ),
-    { face: "strip" },
+    { face: "quiet" },
   );
 
 interface Sale {
@@ -186,10 +187,12 @@ const sealRow = ({ owned, sales, canBuyNow, sellsInDollars, questBonusPercent }:
   });
 };
 
+const shelfCard = (offer: Parameters<typeof card>[0]): UiBox => plate(card(offer), { face: "quiet" });
+
 const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox => {
   const owned = packId === "Welcome" && view.owned.welcome;
   const percent = packSavingsPercent(packId);
-  return card({
+  return shelfCard({
     key: packId,
     title: words.shop.packs[packId],
     pictureUrl: shopPackArt(packId),
@@ -207,7 +210,7 @@ const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox =>
 
 const fragmentsCard = (view: ShopView, product: keyof typeof STORE_PRODUCTS, pictureSize: number): UiBox => {
   const { fragments, cents } = STORE_PRODUCTS[product];
-  return card({
+  return shelfCard({
     key: product,
     title: `+${formatExact(fragments)}`,
     pictureUrl: fragmentBundleArt(product),

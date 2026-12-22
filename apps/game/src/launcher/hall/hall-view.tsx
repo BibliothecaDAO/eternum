@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
+import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { openedFrom } from "@/shell/frame/opened-from";
@@ -36,6 +37,8 @@ import {
   hallStranger,
 } from "./hall-screen";
 import { HALL_TAB_PATH, type HallTab, hallTabAt } from "./hall-tabs";
+import { PrizeWalletWindow } from "../windows/prize-wallet-window";
+import { WalletSendWindow } from "../windows/wallet-send-window";
 import { InviteWindow } from "./invite-window";
 import { PartnerWindow } from "./partner-window";
 import { RealmsWindow } from "./realms-window";
@@ -69,7 +72,13 @@ const WaitingHall = ({ visitor }: { visitor: Exclude<HallVisitor, { state: "play
   return null;
 };
 
-type HallWindow = { kind: "invite" } | { kind: "code" } | { kind: "realms" } | { kind: "partner"; partner: Partner };
+type HallWindow =
+  | { kind: "invite" }
+  | { kind: "code" }
+  | { kind: "send" }
+  | { kind: "prize-wallet" }
+  | { kind: "realms" }
+  | { kind: "partner"; partner: Partner };
 
 const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const navigate = useNavigate();
@@ -81,6 +90,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const wallet = useHallWallet(owner);
   const friends = useHallFriends();
   const { privyAppId } = usePartners(owner);
+  const { wallet: ownWallet } = useDefaultWallet();
   useReturnOnceLinked();
   const tab = hallTabAt(location);
   const pages: Record<HallTab, HallPage> = {
@@ -102,12 +112,14 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
     askCode: () => openWindow({ kind: "code" }),
     createRealm: () => navigate(ISLANDS_PATH),
     check: (partner) => openWindow({ kind: "partner", partner }),
-    linkWallet: null,
-    sendLords: null,
+    linkWallet: () => openWindow({ kind: "prize-wallet" }),
+    sendLords: ownWallet ? () => openWindow({ kind: "send" }) : null,
   };
   useHallFrame((size) => hallScreen(pages[tab], tabs, links, size));
   const close = () => openWindow(null);
   if (opened?.kind === "invite") return <InviteWindow owner={owner} onClose={close} />;
+  if (opened?.kind === "send") return <WalletSendWindow onClose={close} />;
+  if (opened?.kind === "prize-wallet") return <PrizeWalletWindow onClose={close} />;
   if (opened?.kind === "code") return <CodeWindow owner={owner} onClose={close} />;
   if (opened?.kind === "realms" && realms.state === "held")
     return <RealmsWindow realms={realms.realms} onClose={close} />;
