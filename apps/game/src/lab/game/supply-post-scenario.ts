@@ -88,20 +88,21 @@ export function veilBossScenario(): LabScenario {
   };
 }
 
-const bossOfTheDay = (store: NativeFactStore, site: number, at: number, beaten: boolean) => ({
-  model: "VeilBoss" as const,
-  key: "0x1ab97",
-  value: wire({
-    game_id: 1,
-    structure_id: 7n,
-    epoch: dayOf(readExpeditionRules(store, 1)!, at)!.index,
-    kind: "Kitsune",
-    points: BOSS_POINTS,
-    troops_counted: 0n,
-    site_id: BigInt(site),
-    beaten,
-  }),
-});
+const bossOfTheDay = (store: NativeFactStore, site: number, at: number, beaten: boolean) => {
+  const boss = { game_id: 1, structure_id: 7n, epoch: BigInt(dayOf(readExpeditionRules(store, 1)!, at)!.index) };
+  return {
+    model: "VeilBoss" as const,
+    key: store.wireKeyOf("VeilBoss", boss) ?? "0x1ab97",
+    value: wire({
+      ...boss,
+      kind: "Kitsune",
+      points: BOSS_POINTS,
+      troops_counted: 0n,
+      site_id: BigInt(site),
+      beaten,
+    }),
+  };
+};
 
 const armyInTheVeil = () => {
   const game = reinforceScenario();

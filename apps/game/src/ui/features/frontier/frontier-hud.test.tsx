@@ -237,7 +237,7 @@ it("keeps the desktop's places where they stand whichever panel opens beside the
   const places = () => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button')];
   const standing = () => places().map(({ style }) => [style.left, style.top, style.width]);
   const atRest = standing();
-  expect(atRest).toHaveLength(5);
+  expect(atRest).toHaveLength(6);
   const pages = { Research: 'section[aria-label="Research"]', Season: SEASON_PAGE, Feed: 'section[aria-label="Feed"]' };
   for (const [name, page] of Object.entries(pages)) {
     const place = places().find((button) => button.getAttribute("aria-label") === name)!;
@@ -610,14 +610,14 @@ it.each([1440, 390])("keeps the armies dock visible in both map and Realm views 
 
 const realmCrest = () => host.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.showMyRealm}"]`)!;
 
-it("orders the desktop places as Research, Feed, Season, Shop, Settings, sets Realm beside the four layers' menu, and returns to Realm on the crest", async () => {
+it("orders the desktop places as Research, Feed, Season, Achievements, Shop, Settings, sets Realm beside the four layers' menu, and returns to Realm on the crest", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   const labels = [...host.querySelectorAll('[aria-label="Places"] button')].map((button) =>
     button.getAttribute("aria-label"),
   );
-  expect(labels).toEqual(["Research", "Feed", "Season", "Shop", "Settings"]);
+  expect(labels).toEqual(["Research", "Feed", "Season", wordTable.achievements.title, "Shop", "Settings"]);
   expect(host.querySelector('button[aria-label="Relics"]')).toBeNull();
   await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
   const placeTabs = [...document.querySelectorAll('[aria-label="Map view"] :is([role="tab"], [aria-pressed])')].map(
