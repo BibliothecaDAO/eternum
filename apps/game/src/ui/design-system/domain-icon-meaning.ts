@@ -1,5 +1,6 @@
 import { homeIcon, homeKind, realmSkinPainting, type HomePaintingKind } from "./home-icons";
 import {
+  ARMY_RELIC_KINDS,
   aspectName,
   BuildingType,
   type DeepSiteFamily,
@@ -9,17 +10,16 @@ import {
   bundleForFragments,
   StructureType,
   TroopType,
+  type ArmyRelicKind,
   type AspectId,
   type GameModeName,
 } from "@bibliothecadao/types";
 import {
-  ARMY_RELIC_KINDS,
   frontierBeast,
   isGuardedSite,
   nativeGameModeOfFamily,
   readFrontierBeast,
   type ArchivedStoryVariant,
-  type ArmyRelicKind,
   type FrontierSpecies,
 } from "@bibliothecadao/eternum";
 import {

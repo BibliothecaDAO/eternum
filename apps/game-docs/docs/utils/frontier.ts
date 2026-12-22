@@ -1033,7 +1033,6 @@ export const FRONTIER = {
     count: n(RELIC_KINDS.length),
     firstTier: sharedWords.tier[0],
     lastTier: sharedWords.tier[sharedWords.tier.length - 1],
-    slots: n(CONTRACT.armyRelicSlots),
     minutesPerTier: n(frontierPreset.relicSecondsPerRank / 60),
     maxMinutes: n((frontierPreset.relicSecondsPerRank * rule.ATTRIBUTE_CAP) / 60),
     rows: RELIC_KINDS.map((kind) => ({

@@ -18,7 +18,7 @@ import {
   type SocialProvider,
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
-import { ARMY_RELIC_KINDS, type AttackRefusal, type CombatMark, type Land } from "@bibliothecadao/eternum";
+import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
   type QuestBonusSource,
@@ -26,6 +26,7 @@ import {
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
 import {
+  ARMY_RELIC_KINDS,
   sharedWords,
   aspectName,
   type AspectId,

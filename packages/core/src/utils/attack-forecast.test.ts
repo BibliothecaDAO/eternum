@@ -1,5 +1,6 @@
 import { gameRegistryRow } from "../test-support/game-registry";
 import {
+  ARMY_RELIC_KINDS,
   BiomeType,
   BiomeTypeToId,
   getNeighborHexes,
@@ -23,7 +24,6 @@ import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
 import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
 import { realmSlotKey, staminaRefillGain } from "../managers/troop-stamina";
-import { ARMY_RELIC_KINDS } from "./army-relics";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { setBlockTimestampSource } from "./timestamp";
