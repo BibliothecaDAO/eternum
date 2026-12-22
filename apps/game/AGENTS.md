@@ -441,9 +441,11 @@ on the Veil from the spire's card; `--steps lab-actions-fight`, the ruin beside 
 "Your army is lost", then close by itself with no army left selected; `--steps lab-actions-deploy`, a new army from the
 dock's Deploy (Max, then Deploy); `--steps lab-actions-research`, Well lore researched from Research
 (`scenario=research`); on `scenario=upkeep` (LORDS held, the army short of stamina), `--steps lab-actions-demolish`, a
-first-ring building's Delete then Confirm delete, and `--steps lab-actions-withdraw`, the purse's LORDS withdrawn
-(Maximum, then Withdraw; the tab answers the L2 ledger's pause and payment reads); and `--steps lab-actions-settle`, a
-season entered by a player not yet settled (`scenario=settle`, which opens on the home page: the run's first step is the
+first-ring building's Delete then Confirm delete, `--steps lab-stores` (`scenario=stores`), a City's three troop kinds
+filling one store, the Kingdom refused, a Labor store built, the Kingdom paid and the Labor store deleted, each store's
+card read (tap a store on the Realm card), and `--steps lab-actions-withdraw`, the purse's LORDS withdrawn (Maximum,
+then Withdraw; the tab answers the L2 ledger's pause and payment reads); and `--steps lab-actions-settle`, a season
+entered by a player not yet settled (`scenario=settle`, which opens on the home page: the run's first step is the
 Frontier card's Play, timed through the doorway's SettleSeason to the game on the founded realm, and the boot is waited
 for after it). Each step declares the game command it sends (`sends`) and fails in the lab when its press sent another;
 `src/lab/game/action-coverage.test.ts` fails a command of the catalog Frontier enables that no step sends and

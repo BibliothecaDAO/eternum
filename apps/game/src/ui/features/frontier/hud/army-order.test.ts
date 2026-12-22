@@ -43,6 +43,9 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
       productionData() {
         return { productionPerSecond: 60 / 3_600 };
       }
+      storeLimit() {
+        return undefined;
+      }
     },
     StaminaManager: { getStamina: () => ({ amount: 120n }) },
   };

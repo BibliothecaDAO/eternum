@@ -10,12 +10,11 @@ import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
-import { knownAmount } from "@/ui/utils/utils";
-import { buildablePlotCount, configManager, getBalance, ResourceManager } from "@bibliothecadao/eternum";
+import { buildablePlotCount, configManager, ResourceManager } from "@bibliothecadao/eternum";
 import { BUILDINGS_CENTER, ResourcesIds, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { realmShortfall } from "@/ui/design-system/kit/reasons";
-import { realmPerHour } from "../hud/army-order";
+import { realmStock } from "../hud/army-order";
 import { CastleResearch, type CastleSide, type CastleUpgradeOrder, CastleView } from "./castle-view";
 import { useResearchTree } from "../research/research-facts";
 import { castleLabor } from "../production/store-makers";
@@ -92,16 +91,11 @@ export const castleUpgradeRefusal = (
   tick: number,
 ): Refusal | undefined => {
   const realmId = safeInteger(realm.entity_id);
-  const held = (resource: number) => knownAmount(getBalance(realmId, resource, tick, store, realm.game_id).balance);
-  const short = levelUp.requirements.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
+  const stockOf = (resource: number) => realmStock(store, realmId, resource, tick);
+  const short = levelUp.requirements.find(({ resource, amount }) => (stockOf(resource).held ?? 0) < amount);
   if (short)
     return {
-      reason: realmShortfall(
-        resourcePriceKind(short.resource),
-        held(short.resource),
-        short.amount,
-        realmPerHour(store, realmId, short.resource, tick),
-      ),
+      reason: realmShortfall(resourcePriceKind(short.resource), stockOf(short.resource), short.amount),
     };
   return levelUp.refusal ? { reason: { kind: "failed", line: `${levelUp.refusal}.` } } : undefined;
 };

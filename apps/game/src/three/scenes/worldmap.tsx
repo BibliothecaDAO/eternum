@@ -313,7 +313,7 @@ import {
   refusedOrderVerb,
   type Short,
 } from "@/ui/features/frontier/hud/order-tip";
-import { realmFood } from "@/ui/features/frontier/hud/army-order";
+import { realmStock } from "@/ui/features/frontier/hud/army-order";
 import { realmWait, staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
 import { type PlacedOrderTip, PointerOrderTip } from "./worldmap-order-tip";
 import { getGameModeId } from "@/config/game-modes";
@@ -2318,13 +2318,13 @@ export default class WorldmapScene extends WarpTravel {
   private selectedArmyRealmFood({ of, need }: Extract<OrderRefusal, { reason: "food" }>): Short | undefined {
     const row = this.selectedArmyRow();
     if (!row) return undefined;
-    const food = realmFood(
+    const food = realmStock(
       this.game.store,
       safeInteger(row.owner),
       of === "fish" ? ResourcesIds.Fish : ResourcesIds.Wheat,
       getBlockTimestamp().currentDefaultTick,
     );
-    return { held: food.held, wait: realmWait(food.held, need, food.perHour) };
+    return { held: food.held, wait: realmWait(food, need) };
   }
 
   private selectedArmyShortOf(need: number): { held: number; wait: number | undefined } | undefined {

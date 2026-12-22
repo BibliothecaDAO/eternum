@@ -150,7 +150,7 @@ const revealPaid = (chain: NativeFactStore, explorerId: bigint, home: bigint, to
 };
 
 /** CreateBuilding: the building on the plot its path leads to from the castle. */
-const placeBuilding: Answer = (command) => {
+export const placeBuilding: Answer = (command) => {
   const [structureId, length, ...rest] = spanOf(command);
   const directions = rest.slice(0, Number(length)).map(Number);
   const category = Number(rest[Number(length)]);
