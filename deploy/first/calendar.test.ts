@@ -6,6 +6,7 @@ import type { RpcProvider } from "starknet";
 import * as processTools from "./process";
 import { FRONTIER_SEASON, frontierSeasonAt } from "../../config/source/frontier/season";
 import { seasonSteps } from "./season-steps";
+import { chainIdOf } from "./season-change/steps";
 import { PrivateStore } from "./private-store";
 import type { Deployment } from "./main";
 import { environments, type Inputs } from "./settings";
@@ -23,7 +24,11 @@ const input = {
   frontierEnd: "2027-02-21T00:00:00Z",
 } as Inputs;
 type Phase = { phase: string; season?: number; startsAt: string; endsAt: string };
-function setup(phases: Phase[], target: (typeof environments)[keyof typeof environments] = environments.dev) {
+function setup(
+  phases: Phase[],
+  target: (typeof environments)[keyof typeof environments] = environments.dev,
+  shard: { chainId: string } | null = { chainId: chainIdOf(target.chainName) },
+) {
   spyOn(Date, "now").mockReturnValue(now);
   const base = mkdtempSync(join(tmpdir(), "calendar-recovery-"));
   temporary.push(base);
@@ -50,7 +55,7 @@ function setup(phases: Phase[], target: (typeof environments)[keyof typeof envir
         { phase: name, season: frontierSeasonAt(Date.parse(body.startsAt)), ...body },
       ];
     }
-    return Response.json({ phases });
+    return Response.json(String(url).endsWith("/api/directory") ? { shard } : { phases });
   }) as unknown as typeof fetch;
   const context = {
     target,
@@ -157,6 +162,15 @@ test.each([0, 1000])("an unset phase at or beyond its end refuses before writing
   await expect(step.apply()).rejects.toThrow("A phase must end in the future");
   expect(writes).toEqual([]);
 });
+
+test.each([{ chainId: chainIdOf("PRODUCTION_18ed60ec9fc53ec4") }, null])(
+  "no season date is sent while the site does not list the season's chain (%o)",
+  async (listed) => {
+    const { step, writes } = setup([], environments.production, listed);
+    await expect(step.apply()).rejects.toThrow("does not list REALMS yet");
+    expect(writes).toEqual([]);
+  },
+);
 
 test("publishes the explicit window and no preset", async () => {
   const { context, step, writes } = setup([]);
