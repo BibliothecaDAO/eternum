@@ -71,6 +71,7 @@ class Season {
       missing: [],
       backupUnits: "last season's",
       backupTimerActive: true,
+      backedUpSinceInstalled: true,
       operatorTokenHash: "same",
       freeGigabytes: 100,
       availableMemoryGigabytes: 10,
@@ -294,6 +295,9 @@ test("the hourly backup is set up on production alone, its bucket rule before it
   await season.run("expiry");
   season.facts.box.backupTimerActive = false;
   await expect(season.run("backups")).rejects.toThrow("backups ran but its check does not pass");
+  season.facts.box.backupTimerActive = true;
+  season.facts.box.backedUpSinceInstalled = false;
+  await expect(season.run("carry-eternal")).rejects.toThrow("The next step is backups, not carry-eternal");
   const dev = changeSteps({ ...season.change, environment: "dev", target: environments.dev }).map(({ id }) => id);
   expect(dev.filter((id) => id === "expiry" || id === "backups")).toEqual([]);
 });

@@ -29,6 +29,7 @@ export interface BoxFacts {
   missing: string[];
   backupUnits: string | null;
   backupTimerActive: boolean;
+  backedUpSinceInstalled: boolean;
   operatorTokenHash: string | null;
   freeGigabytes: number;
   availableMemoryGigabytes: number;
@@ -483,14 +484,13 @@ const hourlyBackups = (target: Target): ChangeStep[] => [
   },
   {
     id: "backups",
-    does: "The box backs the new chain up with this commit's own service and timer",
+    does: "The box backs the new chain up with this commit's own service and timer, and its first copy is made, tested and sent",
     wayBack: "the earlier commit's two files, installed the same way",
-    look: ({ box }) =>
-      look(
-        box.backupTimerActive && box.backupUnits === backupUnits(),
-        "this commit's files, and the timer is active",
-        box.backupTimerActive ? "other files than this commit's" : "the timer is not active",
-      ),
+    look: ({ box }) => {
+      if (box.backupUnits !== backupUnits()) return needed("other files than this commit's");
+      if (!box.backupTimerActive) return needed("the timer is not active");
+      return look(box.backedUpSinceInstalled, "a copy passed since its files were installed", "no copy has passed yet");
+    },
     commands: [
       {
         argv: boxSsh(target, "bash", "-s"),
@@ -499,6 +499,7 @@ sudo -n install -m 0644 ${BACKUP_UNITS.map((unit) => `/opt/eternum/${unit}`).joi
 sudo -n systemctl daemon-reload
 sudo -n systemctl enable shard-backup.timer
 sudo -n systemctl restart shard-backup.timer
+sudo -n systemctl start shard-backup.service
 `,
       },
     ],

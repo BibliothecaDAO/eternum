@@ -15,6 +15,7 @@ LOGS = Path("/opt/athanor/logs")
 COSIGNER_CONFIG = "/etc/payout-cosigner/config.json"
 OPERATOR_TOKEN = "/opt/athanor/operator-token"
 BACKUP_UNITS = [f"/etc/systemd/system/shard-backup.{kind}" for kind in ("service", "timer")]
+BACKUP_SUCCEEDED = "/var/lib/shard-backup/succeeded"
 
 
 def facts(directory, backup):
@@ -35,6 +36,7 @@ def facts(directory, backup):
         "missing": [path for path in (OPERATOR_TOKEN, COSIGNER_CONFIG) if not exists(path)],
         "backupUnits": backup_units_hash(),
         "backupTimerActive": as_root("systemctl", "is-active", "--quiet", "shard-backup.timer").returncode == 0,
+        "backedUpSinceInstalled": as_root("test", BACKUP_SUCCEEDED, "-nt", BACKUP_UNITS[0]).returncode == 0,
         "operatorTokenHash": operator_token_hash(),
         "freeGigabytes": shutil.disk_usage("/opt/athanor").free // 10**9,
         "availableMemoryGigabytes": available_memory() // 10**9,

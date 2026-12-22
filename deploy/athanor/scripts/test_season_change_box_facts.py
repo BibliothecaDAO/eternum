@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -26,6 +27,8 @@ class BoxFactsTest(unittest.TestCase):
         self.enterContext(patch.object(box_facts, "OPERATOR_TOKEN", str(self.token)))
         self.units = [self.root / f"shard-backup.{kind}" for kind in ("service", "timer")]
         self.enterContext(patch.object(box_facts, "BACKUP_UNITS", [str(unit) for unit in self.units]))
+        self.succeeded = self.root / "succeeded"
+        self.enterContext(patch.object(box_facts, "BACKUP_SUCCEEDED", str(self.succeeded)))
         self.timer_active = False
         self.enterContext(patch.object(box_facts, "volume_file", lambda *parts: str(self.root / "-".join(parts))))
         self.enterContext(patch.object(box_facts.shutil, "disk_usage", return_value=type("Usage", (), {"free": 42 * 10**9})))
@@ -70,7 +73,7 @@ class BoxFactsTest(unittest.TestCase):
         self.assertEqual(self.facts(), {
             "chain": "SEASON_1", "initialized": True, "writesClosed": False, "copyPassed": False, "copyChain": None,
             "copyRuns": False, "copyEquals": False, "removedAfter": [], "originalKept": False, "cosignerChains": ["0x1"],
-            "missing": [], "backupUnits": None, "backupTimerActive": False,
+            "missing": [], "backupUnits": None, "backupTimerActive": False, "backedUpSinceInstalled": False,
             "operatorTokenHash": hashlib.sha256(b"secret").hexdigest()})
 
     def test_the_backup_s_two_files_are_read_together_and_neither_alone(self):
@@ -80,6 +83,14 @@ class BoxFactsTest(unittest.TestCase):
         self.timer_active = True
         found = self.facts()
         self.assertEqual((found["backupUnits"], found["backupTimerActive"]), (hashlib.sha256(b"service\ntimer\n").hexdigest(), True))
+
+    def test_only_a_backup_that_passed_after_the_files_were_installed_counts(self):
+        self.units[0].touch()
+        self.succeeded.touch()
+        for succeeded, installed, counts in ((1, 2, False), (2, 1, True)):
+            os.utime(self.succeeded, (succeeded, succeeded))
+            os.utime(self.units[0], (installed, installed))
+            self.assertIs(self.facts()["backedUpSinceInstalled"], counts)
 
     def test_what_a_later_step_reads_on_the_box_is_missed_before_the_change(self):
         self.token.unlink()

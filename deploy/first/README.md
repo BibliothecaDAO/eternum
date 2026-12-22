@@ -409,8 +409,9 @@ game id comes from the directory. Swords and shields are sold only in that game,
 which it is: without `blitz`, step `ready` refuses.
 
 On production, steps `expiry` and `backups` set up the hourly backup once `/opt/eternum` is at this commit: first the
-bucket's rule that deletes hourly copies after a day, then the box's service and timer. The rule needs wrangler's own
-login (`wrangler login`), not the private directory's token.
+bucket's rule that deletes hourly copies after a day, then the box's service and timer. Step `backups` ends once a first
+copy is made, tested and sent; that copy removes the finished season's `nightly-` folders from `/backup`, so the way
+back is the final copy. The rule needs wrangler's own login (`wrangler login`), not the private directory's token.
 
 Step `results` holds back the removal of the running copy until the site players open carries the season's saved board.
 It reads the live client's own files; nobody sets it. Steps `site` and `list` publish this commit's client, so a commit
