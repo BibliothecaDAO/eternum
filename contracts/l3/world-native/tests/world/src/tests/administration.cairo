@@ -2,7 +2,7 @@ use realms_vrf_verifier::vendor::ecvrf::{Point, Proof};
 use snforge_std::fs::{FileTrait, read_txt};
 use snforge_std::{
     start_cheat_resource_bounds_global, start_cheat_signature_global, start_cheat_transaction_hash_global,
-    start_cheat_transaction_version_global,
+    start_cheat_transaction_version_global, stop_cheat_caller_address,
 };
 use starknet::syscalls::get_class_hash_at_syscall;
 use crate::fragments::{PackCredit, SealCredit, ShopItemKind, ShopPackId, offer, pack_id_index};
