@@ -24,35 +24,52 @@ map edge around your realm: armies are not offered moves or reveals past that ed
 
 ## What a reveal pays
 
-Every tile an army reveals sends Essence or labor straight to your realm (50% chance of each). The payout is a share of
-the army's troop count, capped per tile by layer:
+On the {FRONTIER.depths[0].name}, an empty reveal pays {FRONTIER.surfacePay.emptyTile} of your army's troops in labor
+with no cap (in the Dark too; for example, {FRONTIER.surfacePay.exampleTroops} troops pay
+{FRONTIER.surfacePay.exampleLabor} labor). A guarded tile pays nothing on reveal, then pays a share of its starting
+guard when cleared (wheat for herds, labor for camps, Essence for rifts), multiplied by Oaths, relics, and the race
+bonus; the {FRONTIER.depths[1].name} and {FRONTIER.depths[2].name} pay no resources for tiles or guards.
 
-| Layer                     | Reveal pays, of the army's troops  | Max per tile                   |
-| ------------------------- | ---------------------------------- | ------------------------------ |
-| {FRONTIER.depths[0].name} | {FRONTIER.depths[0].revealPercent} | {FRONTIER.depths[0].revealCap} |
-| {FRONTIER.depths[1].name} | {FRONTIER.depths[1].revealPercent} | {FRONTIER.depths[1].revealCap} |
-| {FRONTIER.depths[2].name} | {FRONTIER.depths[2].revealPercent} | {FRONTIER.depths[2].revealCap} |
+| Where                                                   | Empty reveal                                     | Cleared guard (of starting guard)    |
+| ------------------------------------------------------- | ------------------------------------------------ | ------------------------------------ |
+| {FRONTIER.surfacePay.rings[0].where}                    | {FRONTIER.surfacePay.emptyTile} of army in labor | {FRONTIER.surfacePay.rings[0].guard} |
+| {FRONTIER.surfacePay.rings[1].where}                    | {FRONTIER.surfacePay.emptyTile} of army in labor | {FRONTIER.surfacePay.rings[1].guard} |
+| {FRONTIER.surfacePay.rings[2].where}                    | {FRONTIER.surfacePay.emptyTile} of army in labor | {FRONTIER.surfacePay.rings[2].guard} |
+| {FRONTIER.surfacePay.rings[3].where}                    | {FRONTIER.surfacePay.emptyTile} of army in labor | {FRONTIER.surfacePay.rings[3].guard} |
+| {FRONTIER.depths[1].name} and {FRONTIER.depths[2].name} | None                                             | None                                 |
 
 ## What a reveal can find
 
 In ring 3 of the {FRONTIER.depths[0].name}, a fresh reveal checks for your Spire first once you know Spire lore. If no
-Spire appears, the layer sets the site chances. These are the base odds with the required lore and without Clear Mist or
-a guaranteed find. See [Beasts](/frontier/beasts) for guard sizes by layer.
+Spire appears, the layer and ring set the odds below (with the needed lore, before Clear Mist or a sure find). See
+[Beasts](/frontier/beasts) for guard sizes by layer and ring. The {FRONTIER.depths[0].name} and
+{FRONTIER.depths[1].name} have no ruins, and the {FRONTIER.depths[2].name} has no shrines or wells.
 
-| Find                                                    | {FRONTIER.depths[0].name}              | {FRONTIER.depths[1].name}              | {FRONTIER.depths[2].name}              | What happens                                                                                                                                                                                                                                                                                                         |
-| ------------------------------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <GameIcon name={FRONTIER.beastFamilies[0].icon} /> Herd | {FRONTIER.discovery.layers[0].herd}    | {FRONTIER.discovery.layers[1].herd}    | {FRONTIER.discovery.layers[2].herd}    | Melee guard. Clearing it pays wheat ({FRONTIER.sitePayouts.herdMultiplier} its starting guard on the {FRONTIER.depths[0].name}, {FRONTIER.sitePayouts.veilMultiplier} of that in the {FRONTIER.depths[1].name}, {FRONTIER.sitePayouts.hollowMultiplier} in the {FRONTIER.depths[2].name}).                           |
-| <GameIcon name={FRONTIER.beastFamilies[1].icon} /> Band | {FRONTIER.discovery.layers[0].band}    | {FRONTIER.discovery.layers[1].band}    | {FRONTIER.discovery.layers[2].band}    | Ranged guard. Clearing it opens an Oath pick of {FRONTIER.oaths.drawCount} Oaths for the army that lands the last hit and pays no resources.                                                                                                                                                                         |
-| <GameIcon name="camp" /> Camp                           | {FRONTIER.discovery.layers[0].camp}    | {FRONTIER.discovery.layers[1].camp}    | {FRONTIER.discovery.layers[2].camp}    | Melee guard. Clearing it pays labor ({FRONTIER.sitePayouts.campPercent} of its starting guard on the {FRONTIER.depths[0].name}, {FRONTIER.sitePayouts.veilMultiplier} of that in the {FRONTIER.depths[1].name}, {FRONTIER.sitePayouts.hollowMultiplier} in the {FRONTIER.depths[2].name}) and creates a supply post. |
-| <GameIcon name="rift" /> Rift                           | {FRONTIER.discovery.layers[0].rift}    | {FRONTIER.discovery.layers[1].rift}    | {FRONTIER.discovery.layers[2].rift}    | Ranged guard. Clearing it pays Essence ({FRONTIER.sitePayouts.riftPercent} of its starting guard on the {FRONTIER.depths[0].name}, {FRONTIER.sitePayouts.veilMultiplier} of that in the {FRONTIER.depths[1].name}, {FRONTIER.sitePayouts.hollowMultiplier} in the {FRONTIER.depths[2].name}).                        |
-| <GameIcon name="ruin" /> Ruin                           | {FRONTIER.discovery.layers[0].ruin}    | {FRONTIER.discovery.layers[1].ruin}    | {FRONTIER.discovery.layers[2].ruin}    | Melee guard. Clearing it awards either 1 relic or 1 Glory cache (never both).                                                                                                                                                                                                                                        |
-| <GameIcon name="shrine" /> Shrine                       | {FRONTIER.discovery.layers[0].shrine}  | {FRONTIER.discovery.layers[1].shrine}  | {FRONTIER.discovery.layers[2].shrine}  | Needs Shrine lore (unlocks at {FRONTIER.research.lore[1].opensAt}). Appears on the tile until any adjacent army presses Use, opening a pick of {FRONTIER.oaths.drawCount} Oaths and removing the Shrine.                                                                                                             |
-| <GameIcon name="well" /> Well                           | {FRONTIER.discovery.layers[0].well}    | {FRONTIER.discovery.layers[1].well}    | {FRONTIER.discovery.layers[2].well}    | Needs Well lore. Appears on the tile until any adjacent army presses Use, refilling {FRONTIER.stamina.well} ({FRONTIER.oaths.reflectionWell} with Reflection) and removing the Well.                                                                                                                                 |
-| Nothing found                                           | {FRONTIER.discovery.layers[0].nothing} | {FRONTIER.discovery.layers[1].nothing} | {FRONTIER.discovery.layers[2].nothing} | Empty tile. The reveal still pays Essence or labor to your realm.                                                                                                                                                                                                                                                    |
+| Layer and ring                     | Herd                              | Camp                              | Rift                              | Oathsworn                         | Shrine                              | Well                              | Nothing found                        |
+| ---------------------------------- | --------------------------------- | --------------------------------- | --------------------------------- | --------------------------------- | ----------------------------------- | --------------------------------- | ------------------------------------ |
+| {FRONTIER.discovery.odds[0].where} | {FRONTIER.discovery.odds[0].herd} | {FRONTIER.discovery.odds[0].camp} | {FRONTIER.discovery.odds[0].rift} | {FRONTIER.discovery.odds[0].band} | {FRONTIER.discovery.odds[0].shrine} | {FRONTIER.discovery.odds[0].well} | {FRONTIER.discovery.odds[0].nothing} |
+| {FRONTIER.discovery.odds[1].where} | {FRONTIER.discovery.odds[1].herd} | {FRONTIER.discovery.odds[1].camp} | {FRONTIER.discovery.odds[1].rift} | {FRONTIER.discovery.odds[1].band} | {FRONTIER.discovery.odds[1].shrine} | {FRONTIER.discovery.odds[1].well} | {FRONTIER.discovery.odds[1].nothing} |
+| {FRONTIER.discovery.odds[2].where} | {FRONTIER.discovery.odds[2].herd} | {FRONTIER.discovery.odds[2].camp} | {FRONTIER.discovery.odds[2].rift} | {FRONTIER.discovery.odds[2].band} | {FRONTIER.discovery.odds[2].shrine} | {FRONTIER.discovery.odds[2].well} | {FRONTIER.discovery.odds[2].nothing} |
+| {FRONTIER.discovery.odds[3].where} | {FRONTIER.discovery.odds[3].herd} | {FRONTIER.discovery.odds[3].camp} | {FRONTIER.discovery.odds[3].rift} | {FRONTIER.discovery.odds[3].band} | {FRONTIER.discovery.odds[3].shrine} | {FRONTIER.discovery.odds[3].well} | {FRONTIER.discovery.odds[3].nothing} |
+| {FRONTIER.discovery.odds[4].where} | {FRONTIER.discovery.odds[4].herd} | {FRONTIER.discovery.odds[4].camp} | {FRONTIER.discovery.odds[4].rift} | {FRONTIER.discovery.odds[4].band} | {FRONTIER.discovery.odds[4].shrine} | {FRONTIER.discovery.odds[4].well} | {FRONTIER.discovery.odds[4].nothing} |
+| {FRONTIER.discovery.odds[5].where} | {FRONTIER.discovery.odds[5].herd} | {FRONTIER.discovery.odds[5].camp} | {FRONTIER.discovery.odds[5].rift} | {FRONTIER.discovery.odds[5].band} | {FRONTIER.discovery.odds[5].shrine} | {FRONTIER.discovery.odds[5].well} | {FRONTIER.discovery.odds[5].nothing} |
+| {FRONTIER.discovery.odds[6].where} | {FRONTIER.discovery.odds[6].herd} | {FRONTIER.discovery.odds[6].camp} | {FRONTIER.discovery.odds[6].rift} | {FRONTIER.discovery.odds[6].band} | {FRONTIER.discovery.odds[6].shrine} | {FRONTIER.discovery.odds[6].well} | {FRONTIER.discovery.odds[6].nothing} |
+| {FRONTIER.discovery.odds[7].where} | {FRONTIER.discovery.odds[7].herd} | {FRONTIER.discovery.odds[7].camp} | {FRONTIER.discovery.odds[7].rift} | {FRONTIER.discovery.odds[7].band} | {FRONTIER.discovery.odds[7].shrine} | {FRONTIER.discovery.odds[7].well} | {FRONTIER.discovery.odds[7].nothing} |
 
-After an army makes {FRONTIER.discovery.emptyRevealLimit} empty reveals in a row, its next fresh reveal is guaranteed to
-find a site or a Spire. The Detection Oath lowers that army's limit to {FRONTIER.oaths.detectionLimit}. The army keeps
-its streak when it descends. Finding a site or a Spire resets its streak.
+| Find                                                         | What happens                                                                                                                                                                                                                             |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <GameIcon name={FRONTIER.beastFamilies[0].icon} /> Herd      | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays wheat equal to the ring's share of its starting guard; in the {FRONTIER.depths[1].name} it pays no resources.                                                             |
+| <GameIcon name="camp" /> Camp                                | Melee guard. Clearing it on the {FRONTIER.depths[0].name} pays labor equal to the ring's share of its starting guard. A cleared camp becomes a supply post.                                                                              |
+| <GameIcon name="rift" /> Rift                                | Ranged guard. Clearing it on the {FRONTIER.depths[0].name} pays Essence equal to the ring's share of its starting guard.                                                                                                                 |
+| <GameIcon name={FRONTIER.beastFamilies[1].icon} /> Oathsworn | Ranged guard. Clearing it opens an Oath pick of {FRONTIER.oaths.drawCount} Oaths for the army that lands the last hit and pays no resources.                                                                                             |
+| <GameIcon name="ruin" /> Ruin                                | Melee guard, in the {FRONTIER.depths[2].name} only. Clearing it awards either 1 relic or 1 Glory cache (never both).                                                                                                                     |
+| <GameIcon name="shrine" /> Shrine                            | Needs Shrine lore (opens at {FRONTIER.research.lore[1].opensAt}). Stands on the tile until an adjacent army presses Use, opening an Oath pick of {FRONTIER.oaths.drawCount} Oaths and removing the shrine.                               |
+| <GameIcon name="well" /> Well                                | Needs Well lore (opens at {FRONTIER.research.lore[0].opensAt}). Stands on the tile until an adjacent army presses Use, refilling {FRONTIER.stamina.well} ({FRONTIER.oaths.reflectionWell} with Reflection) and removing the well.        |
+| Nothing found                                                | Empty tile. On the {FRONTIER.depths[0].name} (including the Dark), the reveal still pays {FRONTIER.surfacePay.emptyTile} of your army's troops in labor; in the {FRONTIER.depths[1].name} and {FRONTIER.depths[2].name} it pays nothing. |
+
+After {FRONTIER.discovery.emptyRevealLimit} empty reveals in a row, an army's next new tile always holds something. The
+Detection Oath lowers that limit to {FRONTIER.oaths.detectionLimit}. The count carries down when the army descends and
+resets as soon as it finds something.
 
 <Video
   name="frontier/use-site"
