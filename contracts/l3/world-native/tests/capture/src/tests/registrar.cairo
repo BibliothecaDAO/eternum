@@ -482,7 +482,7 @@ fn frontier_floor_is_per_army_across_layers_and_a_remuster_starts_at_zero() {
         let centre = crate::expeditions::site(
             SETTLEMENT_SPACING_STEPS, crate::entity_ids::namespace(home.entity_id), 0, depth,
         );
-        army.coord = crate::troops::Coord { x: centre.x + 5 + Into::<u8, u32>::into(index) * 2, ..centre };
+        army.coord = crate::troops::Coord { x: centre.x + 5 + Into::<u8, u32>::into(index), ..centre };
         while !is_open(d, game_id, army.coord) || !is_open(d, game_id, crate::geometry::neighbor(army.coord, 0)) {
             army.coord.x += 16;
         }
