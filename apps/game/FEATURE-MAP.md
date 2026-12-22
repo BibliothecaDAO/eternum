@@ -24,7 +24,8 @@ Frontier's cart: when wheat or labor waits at the gate, a red chip with the time
 (in the computer's top row). Tap it for what waits and when it is lost. `--steps lab-cart`.
 
 Frontier's Achievements: **Menu**, then **Achievements** on a phone; **Achievements** in the top row on a computer.
-`--steps lab-achievements`.
+**LORDS prizes** at its foot opens the three prize pools: what each holds, whether your Realm is in, and what it would
+pay now. `--steps lab-achievements` opens both.
 
 The optional `--steps army-stock` preparation builds a Barracks through the realm board when the saved home needs
 reserve troops.

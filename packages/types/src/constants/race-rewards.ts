@@ -13,7 +13,7 @@ const FIRST_THREE_POOL_RELEASE = 52;
 
 export const RACE_TERM_MODELS = ["RaceResult", "GameRelease"] as const;
 const FUNDED_POOL_MODELS = ["HomeAspect", "RaceMember", "GlorySpent"] as const;
-const THREE_POOL_MODELS = ["HomeAspect", "RaceMember", "Achievement"] as const;
+export const THREE_POOL_MODELS = ["HomeAspect", "RaceMember", "Achievement"] as const;
 
 export type RaceModel =
   | (typeof RACE_TERM_MODELS)[number]

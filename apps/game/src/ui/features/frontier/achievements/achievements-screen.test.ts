@@ -40,10 +40,7 @@ afterEach(() => clear?.());
 
 const draw = (standing: GloryStanding, width = 390) => {
   const look = hudLook("frontier", width < 600);
-  const drawn = drawPart(
-    look,
-    achievementsPage(standing, () => {}, { look, width, height: 4_000 }),
-  );
+  const drawn = drawPart(look, achievementsPage(standing, { close: () => {} }, { look, width, height: 4_000 }));
   clear = drawn.clear;
   return drawn.surface;
 };

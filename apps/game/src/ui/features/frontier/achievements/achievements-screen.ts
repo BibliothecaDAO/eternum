@@ -2,7 +2,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import {
   type AchievementName,
@@ -10,7 +10,7 @@ import {
   type GloryStanding,
   nativeAchievementConstants as rules,
 } from "@bibliothecadao/eternum/game-client";
-import { formatShort, rankName } from "@bibliothecadao/types";
+import { formatShort, rankName, ResourcesIds } from "@bibliothecadao/types";
 
 const SIGN = 32;
 const COLUMN_GAP = 16;
@@ -46,7 +46,7 @@ type Group = GloryStanding["places"][number];
 
 export const achievementsPage = (
   standing: GloryStanding,
-  close: () => void,
+  { close, openPrizes }: { close: () => void; openPrizes?: () => void },
   { look, width, height }: FrameSpace,
 ): UiBox => {
   const wide = width >= (LEAST_COLUMN + COLUMN_GAP) * (COLUMN_FOOTS.length + 1);
@@ -57,6 +57,9 @@ export const achievementsPage = (
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
+    actions: openPrizes && [
+      kitOf(look).button(words.prizes.title, openPrizes, { iconUrl: iconUrl(resourceMeaning(ResourcesIds.Lords)) }),
+    ],
     body: [
       column(
         [

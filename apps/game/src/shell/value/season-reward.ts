@@ -78,7 +78,7 @@ const aspectOfRealm = (realm: { aspect: AspectId | null; realm_id: number }): As
 
 type SharedPools = RacePool["name"][];
 
-const raceRows = (snapshot: HeraldGameSnapshot): RaceRows => ({
+export const raceRows = (snapshot: HeraldGameSnapshot): RaceRows => ({
   of: (model) => snapshot.models.find((each) => each.model === model)?.rows.map(({ value }) => value) ?? [],
   uint: (value) => BigInt(String(value)),
 });

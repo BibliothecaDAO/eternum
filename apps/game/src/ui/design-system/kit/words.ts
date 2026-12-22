@@ -44,6 +44,7 @@ import {
   frontierTroopName,
   type TroopType,
   type VeilBossKind,
+  type PrizePoolName,
   formatPercent,
   formatCount,
   formatDate,
@@ -525,6 +526,22 @@ const ACHIEVEMENTS = {
     DUELIST: "Beat armies of different rival Realms",
     WARLORD: `Kill rival troops in the ${layerName(3)}`,
   } satisfies Record<AchievementName, string>,
+} as const;
+const PRIZES = {
+  title: "LORDS prizes",
+  pools: {
+    glory: "Glory pool",
+    progress: "Progress pool",
+    winnersBonus: "Winners' bonus",
+  } satisfies Record<PrizePoolName, string>,
+  joins: {
+    glory: `Beat a ${sharedWords.structureNames[StructureType.VeilBoss].one} to join`,
+    progress: `Guard an Archive in the ${layerName(3)} to join`,
+    winnersBonus: "For the winning Aspect, shared by Progress.",
+  } satisfies Record<PrizePoolName, string>,
+  joined: "You are in",
+  estimate: (lords: string) => `About ${lords} ${sharedWords.lords} if the season ended now`,
+  paid: "Paid when the season ends",
 } as const;
 const CART = {
   title: "Cart at the gate",
@@ -3204,6 +3221,7 @@ const en = {
   veilBoss: VEIL_BOSS,
   cart: CART,
   achievements: ACHIEVEMENTS,
+  prizes: PRIZES,
   seasonClimb: SEASON_CLIMB,
   lordsEarned: LORDS_EARNED,
   settingsWord: SETTINGS,

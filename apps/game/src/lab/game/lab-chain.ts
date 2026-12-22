@@ -562,6 +562,7 @@ const playerSnapshotOf = (
   url: URL,
   confirmedBlock: number,
 ): HeraldGameSnapshot => {
+  const ofOnePlayer = url.searchParams.has("owner");
   const owned = new Set(
     [...chain.rows("Structure")].filter((row) => BigInt(row.owner) === BigInt(player)).map((row) => row.entity_id),
   );
@@ -572,7 +573,7 @@ const playerSnapshotOf = (
     models: models.map((model) => ({
       model,
       rows: [...chain.entries(model)]
-        .filter(([, row]) => owned.has("home" in row ? row.home : row.entity_id))
+        .filter(([, row]) => !ofOnePlayer || owned.has("home" in row ? row.home : row.entity_id))
         .map(([key, row]) => ({ key: wireKey(model, key), value: wire(row) as Record<string, unknown> })),
     })),
   };

@@ -1788,9 +1788,12 @@ const CART_WAITING = [1_200, 300].map(formatExact);
 const ACHIEVEMENTS = wordAt("achievements.title");
 const ACHIEVEMENT_ROWS = `document.querySelectorAll("[data-achievement]").length`;
 
+const PRIZE_POOLS = `JSON.stringify([...document.querySelectorAll("[data-prize-pool]")].map((pool) => [pool.dataset.prizePool, pool.dataset.joined]))`;
+
 export const LAB_ACHIEVEMENTS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "open-achievements", play: openTheAchievements, watchMs: 0, verify: achievementsShown },
+  { name: "open-prizes", play: openThePrizes, watchMs: 0, verify: prizesShown },
 ];
 
 async function openTheAchievements({ browser, extraScreenshot }) {
@@ -1798,6 +1801,23 @@ async function openTheAchievements({ browser, extraScreenshot }) {
   const rows = await readUntil(() => browser.read(ACHIEVEMENT_ROWS), Boolean, SHEET_WAIT_MS);
   extraScreenshot("achievements");
   return { rows };
+}
+
+async function openThePrizes({ browser, extraScreenshot }) {
+  browser.click(wordAt("prizes.title"));
+  const pools = await readUntil(
+    () => browser.read(PRIZE_POOLS),
+    (seen) => seen.length > 0,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("prizes");
+  return { pools };
+}
+
+function prizesShown({ played }) {
+  return played.pools.length === 3
+    ? completed(played)
+    : failed("LORDS prizes must open and show the three pools", played);
 }
 
 function achievementsShown({ played }) {
