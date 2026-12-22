@@ -56,7 +56,7 @@ fn day_of(d: Deployment, key: ExplorerKey) -> u64 {
     interact_with_state(d.games, || crate::logic::army_days::require(key))
 }
 
-fn give_power(d: Deployment, key: ExplorerKey, kind: VeilBossKind, points: u8, beaten: bool) {
+pub fn give_power(d: Deployment, key: ExplorerKey, kind: VeilBossKind, points: u8, beaten: bool) {
     let home = ResourceKey { game_id: key.game_id, entity_id: army(d, key).owner };
     let day = day_of(d, key);
     draw_kind(d, home, day, kind);

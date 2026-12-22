@@ -3,7 +3,6 @@ use starknet::storage::StorageMapWriteAccess;
 use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::FIXTURE_START;
 use world_test_support::tests::registrar::raise_guardian;
-use world_test_support::tests::resource_commands::set_explorer_fixture;
 use crate::achievements::{ALLY, AchievementKey, DUELIST, RAIDER, TACTICIAN, WARLORD};
 use crate::balance::glory::{
     RAIDER_HELD_TICKS, TACTICIAN_FOE_PERCENT, TACTICIAN_LOSS_PERCENT, WARLORD_TROOPS_PER_REALM,
@@ -12,8 +11,9 @@ use crate::boss_powers::{PowerEffects, PowerEffectsKey};
 use crate::commands::Command;
 use crate::resources::ResourceKey;
 use crate::troops::{ExplorerKey, RealmSlotKey};
+use crate::veil_boss::VeilBossKind;
 use super::army_activity::{army, player, slot_army};
-use super::boss_powers::{Rivals, attack, duel, interval, left, ready, rivals, whole};
+use super::boss_powers::{Rivals, attack, duel, give_power, interval, left, ready, rivals, whole};
 use super::deep_sites::{
     applied, beside, claim, deployed, descend, fight, fill_stamina, garrison, garrisoned, holding, land_in_hollow, seize, site, slot, stand_beside_the_shadow, wound_beast,
 };
@@ -21,7 +21,7 @@ use super::deep_sites::{
 const ARMY: u128 = 30_000;
 const HALF: u128 = 15_000;
 const HALF_HITS_FOR: u128 = 5_000;
-const KILLS_HALF_BPS: u16 = 5_000;
+const KILLS_HALF_POINTS: u8 = 40;
 
 fn home_of(d: Deployment, key: ExplorerKey) -> ResourceKey {
     ResourceKey { game_id: key.game_id, entity_id: army(d, key).owner }
@@ -36,15 +36,7 @@ fn counted(d: Deployment, home: ResourceKey, achievement: u8) -> u128 {
     )
 }
 
-fn arm(d: Deployment, key: ExplorerKey, boost_bps: u16, shield: u128) {
-    let mut armed = army(d, key);
-    armed
-        .troops
-        .boosts =
-            crate::troops::TroopBoosts {
-                incr_damage_dealt_percent_num: boost_bps, incr_damage_dealt_end_at: 1_000_000, ..Default::default(),
-            };
-    set_explorer_fixture(d.games, key, armed);
+fn arm(d: Deployment, key: ExplorerKey, shield: u128) {
     let power = PowerEffectsKey { game_id: key.game_id, entity_id: key.explorer_id, slot: 0 };
     interact_with_state(
         d.games,
@@ -61,10 +53,15 @@ fn arm(d: Deployment, key: ExplorerKey, boost_bps: u16, shield: u128) {
     );
 }
 
+fn ready_to_execute(d: Deployment, key: ExplorerKey, shield: u128) {
+    ready(d, key, ARMY, FIXTURE_START);
+    give_power(d, key, VeilBossKind::Basilisk, KILLS_HALF_POINTS, true);
+    arm(d, key, shield);
+}
+
 fn beats_half(at: Rivals, foe: u128, lost: u128) {
-    ready(at.d, at.hunter, ARMY, FIXTURE_START);
+    ready_to_execute(at.d, at.hunter, foe / 3 - lost);
     ready(at.rival, at.prey, foe, FIXTURE_START);
-    arm(at.d, at.hunter, KILLS_HALF_BPS, foe / 3 - lost);
     attack(at.d, at.hunter, at.prey);
     assert_eq!(left(at.d, at.hunter), whole(ARMY - lost));
     assert_fallen(at.d, at.prey);
@@ -98,11 +95,11 @@ fn three_hits(seed: felt252, lost_a_hit: u128) -> u128 {
     let at = rivals(seed);
     let home = home_of(at.d, at.hunter);
     ready(at.d, at.hunter, ARMY, FIXTURE_START);
-    for foe in array![ARMY, ARMY, 9_000] {
+    for foe in array![ARMY, ARMY, 8_400] {
         let before = left(at.d, at.hunter);
         ready(at.rival, at.prey, foe, FIXTURE_START);
         fill_stamina(at.d, at.hunter, FIXTURE_START);
-        arm(at.d, at.hunter, 0, foe / 3 - lost_a_hit);
+        arm(at.d, at.hunter, foe / 3 - lost_a_hit);
         attack(at.d, at.hunter, at.prey);
         assert_eq!(before - left(at.d, at.hunter), whole(lost_a_hit));
     }
@@ -143,8 +140,7 @@ fn a_guard_of_half_the_army_counts_for_tactician_and_a_smaller_one_does_not() {
         let at = rivals(seed);
         let home = home_of(at.d, at.hunter);
         let mine = site(at.d, at.game_id, crate::rules::DEEP_MINE);
-        ready(at.d, at.hunter, ARMY, FIXTURE_START);
-        arm(at.d, at.hunter, KILLS_HALF_BPS, HALF_HITS_FOR);
+        ready_to_execute(at.d, at.hunter, HALF_HITS_FOR);
         wound_beast(at.d, mine, guard);
         applied(at.d, at.game_id, fight(at.hunter, mine), FIXTURE_START);
         assert_eq!(holding(at.d, mine), 1);
@@ -166,8 +162,7 @@ fn the_deep_shadow_never_counts_for_tactician() {
     let center = crate::expeditions::region_center(army(d, key).coord, spacing);
     let shadow = ResourceKey { game_id, entity_id: raise_guardian(d, home, center, FIXTURE_START) };
     stand_beside_the_shadow(d, key);
-    ready(d, key, ARMY, FIXTURE_START);
-    arm(d, key, KILLS_HALF_BPS, HALF_HITS_FOR);
+    ready_to_execute(d, key, HALF_HITS_FOR);
     wound_beast(d, shadow, HALF);
     applied(d, game_id, fight(key, shadow), FIXTURE_START);
     let site = interact_with_state(d.games, || crate::logic::expeditions::expedition_site(shadow).unwrap());
