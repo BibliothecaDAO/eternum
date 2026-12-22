@@ -5,10 +5,12 @@ use snforge_std::{
     start_cheat_transaction_version_global,
 };
 use starknet::syscalls::get_class_hash_at_syscall;
+use crate::fragments::{PackCredit, SealCredit, ShopItemKind, ShopPackId, offer, pack_id_index};
 use crate::games::{
     IGamesPlaySafeDispatcher, IGamesRandomnessDispatcher, IGamesRandomnessSafeDispatcher,
     IGamesRandomnessSafeDispatcherTrait, IGamesRolesSafeDispatcher,
 };
+use super::entry::{IHomeGrantsSafeDispatcher, IHomeGrantsSafeDispatcherTrait, set_operator};
 use super::*;
 
 const VECTOR_WIDTH: usize = 9;
@@ -95,6 +97,115 @@ fn an_upgrade_keeps_every_game_release_and_role_and_the_games_play_on() {
     assert!(army_stands(d, first));
     let second = acting_army(d, 2);
     assert!(!army_stands(d, second));
+    play_stamped(d, action(d, 2), stamp(0)).unwrap();
+    assert!(army_stands(d, second));
+}
+
+const GAMES_BEFORE_OFFERS: felt252 = 0x2ddee1403a5e2130a1de3a2992e8a78cb045424aae3a9cd063f137ae6b6ca36;
+
+fn games_before_offers() -> ClassHash {
+    let class = *snforge_std::declare_from_file("../fixtures/games-before-offers.sierra")
+        .unwrap()
+        .contract_class()
+        .class_hash;
+    assert_eq!(class.into(), GAMES_BEFORE_OFFERS);
+    class
+}
+
+fn upgrade_in_place(d: Deployment, class: ClassHash) {
+    start_cheat_caller_address(d.games, authority());
+    IGamesRolesDispatcher { contract_address: d.games }.upgrade(class);
+    stop_cheat_caller_address(d.games);
+    assert_eq!(get_class_hash_at_syscall(d.games).unwrap(), class);
+}
+
+fn answer_of(result: Result<(), Array<felt252>>) -> Array<felt252> {
+    match result {
+        Ok(()) => array!['credited'],
+        Err(refusal) => refusal,
+    }
+}
+
+fn pack(d: Deployment, id: felt252, pack: ShopPackId) -> PackCredit {
+    PackCredit { id, account: d.actor, pack_id: pack_id_index(pack) }
+}
+
+#[feature("safe_dispatcher")]
+fn credit_answers(d: Deployment, game_id: u32) -> Array<Array<felt252>> {
+    let grants = IHomeGrantsSafeDispatcher { contract_address: d.games };
+    start_cheat_caller_address(d.games, authority());
+    let answers = array![
+        answer_of(grants.credit_pack(game_id, pack(d, 'welcome', ShopPackId::Welcome))),
+        answer_of(grants.credit_pack(game_id, pack(d, 'welcome', ShopPackId::Refills10))),
+        answer_of(grants.credit_pack(game_id, pack(d, 'second welcome', ShopPackId::Welcome))),
+        answer_of(grants.credit_seal(game_id, SealCredit { id: 'seal', account: d.actor })),
+        answer_of(grants.credit_seal(game_id, SealCredit { id: 'seal', account: authority() })),
+        answer_of(grants.credit_seal(game_id, SealCredit { id: 'second seal', account: d.actor })),
+    ];
+    stop_cheat_caller_address(d.games);
+    answers
+}
+
+fn holdings(d: Deployment, game_id: u32) -> Array<felt252> {
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let mut held = array![];
+            crate::logic::fragments::balance(game_id, d.actor).serialize(ref held);
+            crate::logic::fragments::quest_boost_expires_at(game_id, d.actor).serialize(ref held);
+            crate::state::read().entry.seals.read((game_id, d.actor)).serialize(ref held);
+            for kind in array![ShopItemKind::StaminaRefill, ShopItemKind::OathReroll, ShopItemKind::FillRelics] {
+                crate::logic::fragments::item_count(game_id, d.actor, kind).serialize(ref held);
+            }
+            held
+        },
+    )
+}
+
+fn refills(d: Deployment) -> u16 {
+    snforge_std::interact_with_state(
+        d.games, || crate::logic::fragments::item_count(1, d.actor, ShopItemKind::StaminaRefill),
+    )
+}
+
+#[test]
+#[feature("safe_dispatcher")]
+fn a_games_from_before_the_offers_upgraded_in_place_answers_its_game_and_credits_as_before() {
+    let d = setup(true);
+    set_operator(d, authority());
+    set_key(d, stamp(0).key);
+    set_launcher(d, d.actor);
+    let first = acting_army(d, 1);
+    execute(d, action(d, 1));
+    upgrade_in_place(d, games_before_offers());
+    credit_answers(d, 1);
+    let answers = credit_answers(d, 1);
+    assert_eq!(answers.at(0), @array!['credited']);
+    assert_eq!(answers.at(3), @array!['credited']);
+    for refused in array![1_usize, 2, 4, 5] {
+        assert!(answers.at(refused) != @array!['credited']);
+    }
+    let (facts, held) = (administration(d), holdings(d, 1));
+
+    upgrade_in_place(d, declare_logic("Games"));
+
+    assert_eq!(administration(d), facts);
+    assert_eq!(holdings(d, 1), held);
+    assert_eq!(credit_answers(d, 1), answers);
+    assert_eq!(holdings(d, 1), held);
+    assert!(army_stands(d, first));
+
+    let before = refills(d);
+    let grants = IHomeGrantsSafeDispatcher { contract_address: d.games };
+    start_cheat_caller_address(d.games, authority());
+    grants.credit_pack(1, pack(d, 'refills', ShopPackId::Refills10)).unwrap();
+    grants.credit_boon_pack(1, pack(d, 'boon', ShopPackId::Boon), 3).unwrap();
+    stop_cheat_caller_address(d.games);
+    let sold = *offer(ShopPackId::Refills10).item_counts.span().at(0)
+        + *offer(ShopPackId::Boon).item_counts.span().at(0);
+    assert_eq!(refills(d), before + sold.into());
+
+    let second = acting_army(d, 2);
     play_stamped(d, action(d, 2), stamp(0)).unwrap();
     assert!(army_stands(d, second));
 }
