@@ -79,7 +79,7 @@ it("reads the season and its opening to a player already registered for it", asy
 
 it("leads to the islands by Play while a season runs", async () => {
   served.games = LAB_SCREENS["season-running"].games;
-  const { page, says, address } = await stand();
+  const { page, address } = await stand();
   await settled(() => expect(page.textContent).toMatch(/Day \d/));
   expect(page.textContent).not.toContain(words.app.results.toUpperCase());
   await press(page, words.app.play);

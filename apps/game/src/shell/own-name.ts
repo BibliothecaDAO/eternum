@@ -10,7 +10,7 @@ export const ownNameOf = (session: Session, account: string | null | undefined):
   identityUsername(session) ?? (account ? unclaimedPlayerName(account) : UNCLAIMED_NAME);
 
 export const useOwnName = (): string => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const { data: account } = useRealmsPlayer();
-  return session ? ownNameOf(session, account) : UNCLAIMED_NAME;
+  return identity.status === "signed-in" ? ownNameOf(identity.session, account) : UNCLAIMED_NAME;
 };
