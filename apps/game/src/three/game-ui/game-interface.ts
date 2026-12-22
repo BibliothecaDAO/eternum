@@ -4,7 +4,7 @@ import { resolveRendererTargetPixelRatio } from "@/three/renderer-display-runtim
 import type { UiStageSize } from "@/three/ui/ui-canvas";
 import { UiStage } from "@/three/ui/ui-stage";
 
-import { gameLayers } from "./game-layers";
+import { type GameLayers, gameLayers } from "./game-layers";
 
 interface GameInterfaceInput {
   backend: RendererBackend & { renderer: RendererSurfaceLike };
@@ -23,6 +23,7 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
   private readonly stage: UiStage;
   private size: GameInterfaceInput["size"];
   private sceneRatio: number;
+  private layers: GameLayers = gameLayers;
   private leave: () => void = () => {};
 
   constructor({ backend, size, sceneRatio }: GameInterfaceInput) {
@@ -31,12 +32,12 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
     this.sceneRatio = sceneRatio;
     this.stage = new UiStage({
       backend,
-      layers: () => gameLayers.shown,
+      layers: () => this.layers.shown,
       size: this.stageSize(),
       sceneSamples: SCENE_SAMPLES,
     });
     this.compiler = this.stage.sceneCompiler;
-    gameLayers.resize(size);
+    this.layers.resize(size);
   }
 
   applyRenderVisuals({ width, height, pixelRatio, shadows }: RenderVisuals): void {
@@ -48,24 +49,31 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
   resize(width: number, height: number): void {
     this.size = { width, height };
     this.stage.resize(this.stageSize());
-    gameLayers.resize(this.size);
+    this.layers.resize(this.size);
+  }
+
+  bringForward(layers: GameLayers): void {
+    if (layers === this.layers) return;
+    this.layers = layers;
+    layers.resize(this.size);
+    this.stage.invalidate();
   }
 
   standIn(page: HTMLElement): void {
-    this.leave = gameLayers.standIn(page);
-  }
-
-  setShown(shown: boolean): void {
-    gameLayers.setShown(shown);
+    this.leave = this.layers.standIn(page);
   }
 
   advance(seconds: number): void {
-    gameLayers.advance(seconds);
+    this.layers.advance(seconds);
   }
 
   renderFrame(pipeline: RendererFramePipeline): void {
-    if (gameLayers.takeChanged()) this.stage.invalidate();
+    if (this.layers.takeChanged()) this.stage.invalidate();
     this.stage.renderFrame(pipeline);
+  }
+
+  prepareFrame({ mainScene, mainCamera }: RendererFramePipeline): void {
+    this.stage.renderScene(mainScene, mainCamera);
   }
 
   dispose(): void {

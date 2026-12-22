@@ -4,7 +4,7 @@ import type { Camera, Scene } from "three";
 import { runWithFrameWorkOwner } from "./frame-work-owner";
 import { markPresentedResults } from "./presented-results";
 import { setRendererDiagnosticSceneName } from "./renderer-diagnostics";
-import type { GameInterface } from "./game-ui/game-interface";
+import type { MatchDisplay } from "./app-screen";
 import type { RendererOverlayPass } from "./renderer-backend";
 import { SceneName } from "./types";
 
@@ -38,7 +38,7 @@ interface ResolvedRendererFrame {
 }
 
 interface RunRendererFrameInput {
-  display: Pick<GameInterface, "advance" | "renderFrame">;
+  display: Pick<MatchDisplay, "advance" | "renderFrame">;
   camera: Camera;
   captureStatsSample: () => void;
   currentScene: SceneName | undefined;
@@ -158,7 +158,7 @@ function resolveRendererFrameOverlayPasses(input: {
 }
 
 function renderResolvedRendererFrame(input: {
-  display: Pick<GameInterface, "advance" | "renderFrame">;
+  display: Pick<MatchDisplay, "advance" | "renderFrame">;
   camera: Camera;
   resolvedFrame: ResolvedRendererFrame;
 }): void {
