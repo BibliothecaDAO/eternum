@@ -644,6 +644,15 @@ test("the live client carries the board only when a file its first page leads to
   await expect(clientCarries(marks, siteOf({}))).rejects.toThrow("names no client file");
 });
 
+test("the calendar's way back prints the step's own command, private directory included", () => {
+  const { steps, facts } = new Season();
+  const calendar = steps.find(({ id }) => id === "calendar")!;
+  const [command] = typeof calendar.commands === "function" ? calendar.commands(facts) : calendar.commands;
+  expect(command!.argv.slice(0, 4)).toEqual(["pnpm", "run", "season", "production"]);
+  expect(command!.argv).toHaveLength(5);
+  expect(calendar.wayBack).toEndWith(command!.argv.join(" "));
+});
+
 test("unlist ends only once the directory stops answering with the chain it was told to drop", async () => {
   const seen: string[] = [];
   const server = Bun.serve({
