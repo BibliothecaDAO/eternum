@@ -4,7 +4,6 @@ import { useHudMode } from "@/hooks/use-hud-mode";
 import { Icon } from "@/ui/design-system/icon";
 import { structureMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { HudPanel } from "@/ui/design-system/kit/hud-elements";
-import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
 import "./beast-icons-lab.css";
 
 const encounters = [
@@ -49,20 +48,6 @@ export function BeastIconsLab() {
                   <span className="text-hud-strong">{label}</span>
                 </div>
               </HudPanel>
-              <h3>Map card · fight preview</h3>
-              <SiteCardView
-                site={category === StructureType.Camp ? "Camp" : "Beasts"}
-                beast={{ ...beast, combatClass: "Knight" }}
-                army={{ art: "knight-t1", troops: 1500 }}
-                guard={guard}
-                fight={{
-                  troopsLost: 50,
-                  guardLeft: 0,
-                }}
-                pay={category === StructureType.Camp ? { icon: "labor", amount: 550 } : null}
-                verb={null}
-                onClose={() => {}}
-              />
             </article>
           );
         })}

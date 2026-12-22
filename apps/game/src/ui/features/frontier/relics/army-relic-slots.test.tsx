@@ -17,12 +17,10 @@ import { resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { configManager, DEEP_DEPTH, readExpeditionRules } from "@bibliothecadao/eternum";
 
-import { OpeningProvider } from "../opening/opening-context";
 import { useOpeningStore } from "../opening/opening-store";
 import { useOpening } from "../opening/use-opening";
 import { campBeside } from "../sites/site-fixture";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
-import { ArmyRelicSlots } from "./army-relic-slots";
 import { hasArmyRelics, readArmyRelics, relicFillPress } from "./army-relics";
 
 let root: ReturnType<typeof createRoot> | null = null;
@@ -103,7 +101,7 @@ it("reaches the tutorial's relic lesson once a Fill Relics is held", () => {
   expect((lastOpened as Set<string>).has("relic")).toBe(true);
 });
 
-it("shows an inspected army's relics once it holds one, a running one alone included", () => {
+it("counts an army with only a running relic as holding some, and fills its slots only where the game lets it", () => {
   const { store } = campBeside();
   configManager.setActiveGame(1);
   store.applyFacts([
@@ -128,21 +126,4 @@ it("shows an inspected army's relics once it holds one, a running one alone incl
   expect(relicFillPress(relics, sold, undefined, 0)?.action).toBe("shop");
   expect(relicFillPress(relics, { useItem: true, shop: false }, undefined, 0)).toBeNull();
   expect(relicFillPress(relics, sold, undefined, undefined)).toBeNull();
-
-  const host = document.createElement("div");
-  root = createRoot(host);
-  act(() =>
-    root!.render(
-      <GameProvider
-        value={{ store, systemCalls: { apply_relic: vi.fn(), use_item: vi.fn() } } as unknown as GameClientSetup}
-        account={{ address: "0x111", account: { address: "0x111" } } as never}
-      >
-        <OpeningProvider opened={new Set()}>
-          <ArmyRelicSlots explorerId={201} />
-        </OpeningProvider>
-      </GameProvider>,
-    ),
-  );
-  expect(host.querySelector("[data-army-relics]")).not.toBeNull();
-  expect(host.querySelector('[data-relic-running="Ward"]')?.textContent).toBe("30m");
 });

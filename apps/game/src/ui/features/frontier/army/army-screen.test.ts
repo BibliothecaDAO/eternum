@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it } from "vitest";
+
+import { formatDuration, TroopType } from "@bibliothecadao/types";
+
+import { drawPart } from "@/testing/drawn-part";
+import { hudLook } from "@/three/ui/hud-look";
+import { words } from "@/ui/design-system/kit/words";
+
+import { EARLY_ARMY } from "../research/progression-fixture";
+import { combatMarkOf } from "../sites/combat-mark";
+import type { ArmyView } from "./army-detail";
+import { armyPanel } from "./army-screen";
+
+const LOOK = hudLook("frontier", true);
+const SECONDS = 4 * 3_600 + 28 * 60;
+
+let clear: (() => void) | undefined;
+afterEach(() => {
+  clear?.();
+  clear = undefined;
+});
+
+const stats = (army: Partial<ArmyView>) => {
+  clear?.();
+  const view = {
+    label: "Army",
+    side: "own",
+    army: { ...EARLY_ARMY, ...army },
+    oaths: null,
+    foot: () => [],
+    close: () => {},
+  } as const;
+  const drawn = drawPart(LOOK, armyPanel(view, { look: LOOK, width: 380, height: 700 }));
+  clear = drawn.clear;
+  return drawn.surface.querySelector('[data-army-step="stats"]')!;
+};
+
+it("reads the bar beside its figures, and when it is full while it fills", () => {
+  const filling = stats({ stamina: { current: 169, max: 348, perExplore: 20 }, secondsToFull: SECONDS });
+  const meter = filling.querySelector(`[role="meter"][aria-label="${words.stamina}"]`)!;
+  expect([meter.getAttribute("aria-valuenow"), meter.getAttribute("aria-valuemax")]).toEqual(["169", "348"]);
+  expect(filling.querySelector("[data-stamina-line]")!.textContent).toBe("169/348");
+  expect(filling.textContent).toBe(`169/348${words.fullIn} ${formatDuration(SECONDS)}`);
+  expect(stats({ stamina: { current: 348, max: 348, perExplore: 20 }, secondsToFull: 0 }).textContent).toBe("348/348");
+});
+
+it("wears each troop's combat mark on its portrait, and none for an army of unknown troops", () => {
+  const marks = (category: TroopType | undefined) =>
+    [...stats({ category }).querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label"));
+  for (const category of Object.values(TroopType)) expect(marks(category)).toEqual([combatMarkOf(category).label]);
+  expect(marks(undefined)).toEqual([]);
+});

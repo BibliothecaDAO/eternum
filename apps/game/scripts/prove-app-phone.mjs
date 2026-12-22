@@ -81,7 +81,6 @@ const SURFACES = [
     open: ["Menu"],
   },
   { name: "hud-menu", kind: "view", path: "/lab/kit/hud/value-menu?capture=1" },
-  { name: "army-level-up", kind: "view", path: "/lab/kit/progression?part=army&realm=mid&capture=1" },
   // A touch-first device draws no keys at all: Settings holds no row for them there.
   {
     name: "keyboard-shortcuts",

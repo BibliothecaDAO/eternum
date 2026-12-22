@@ -1,4 +1,3 @@
-import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { plays, flights } = vi.hoisted(() => ({
@@ -30,9 +29,7 @@ import { ResourcesIds, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliot
 import { campBeside, reloadSiteFacts, SITE, SITE_TILE } from "./site-fixture";
 import { playSiteClear } from "./site-clear-moment";
 import { payoutSprites, type SiteClear } from "./site-outcome";
-import { readClearedSite, SiteReceipt } from "./site-receipt";
-import { renderToStaticMarkup } from "react-dom/server";
-import { InGame } from "@/testing/in-game";
+import { readClearedSite, receiptOf } from "./site-receipt";
 
 const CAMP: SiteClear = {
   siteId: 9,
@@ -129,11 +126,7 @@ describe("the site-cleared moment", () => {
           expect(new ResourceManager(facts, 7, 1).balance(ResourcesIds.Labor)).toBe(balance);
           const selected = readClearedSite(facts, 1, SITE_TILE)!;
           expect(selected.site.clear?.reward).toEqual(reward);
-          const receipt = renderToStaticMarkup(
-            createElement(InGame, { store: facts, children: createElement(SiteReceipt, { selected }) }),
-          );
-          expect(receipt).toContain(`<strong>${amount}</strong>`);
-          expect(receipt).toContain("Labor");
+          expect(receiptOf(selected).reward).toEqual({ resourceId: ResourcesIds.Labor, amount });
         }
       } finally {
         stop();
@@ -174,12 +167,7 @@ describe("the site-cleared moment", () => {
       for (const facts of [store, reloadSiteFacts(store)]) {
         const selected = readClearedSite(facts, 1, SITE_TILE)!;
         expect(selected.site.clear?.reward).toBeNull();
-        const receipt = renderToStaticMarkup(
-          createElement(InGame, { store: facts, children: createElement(SiteReceipt, { selected }) }),
-        );
-        expect(receipt).toContain("Cleared");
-        expect(receipt).toContain("Cleared");
-        expect(receipt).not.toContain("LORDS");
+        expect(receiptOf(selected).reward).toBeUndefined();
       }
     } finally {
       window.removeEventListener("rewardChestRequest", onRequest);

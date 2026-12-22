@@ -1,7 +1,18 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
-import { colorOf, column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import {
+  colorOf,
+  column,
+  image,
+  row,
+  text,
+  type UiBox,
+  type UiChildren,
+  type UiColor,
+  type UiNode,
+  type UiTextStyle,
+} from "@/three/ui/ui-node";
 import { windowsOf } from "@/three/ui/ui-window";
 import type { PlayerNameReading } from "@/hooks/use-player-profile";
 import type { SeatSide, Side } from "@/tokens";
@@ -13,6 +24,7 @@ import { aspectName, type AspectId, formatDuration, layerName } from "@bibliothe
 
 import type { ArmyView } from "./army-detail";
 import { reachMark } from "../depth-art";
+import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import { relicDock, type RelicDockView } from "../relics/relic-dock-screen";
 import { combatMarkOf } from "../sites/combat-mark";
 import { unitDetailsTrigger } from "../troops/unit-details-screen";
@@ -41,7 +53,7 @@ export interface ArmyPanelView {
   army: ArmyView;
   unit?: UnitDetailsSubject;
   owner?: ArmyOwner;
-  bane?: { line: string; icon: IconMeaning; mark: string };
+  bane?: BaneCut;
   oaths: { held: readonly HeldOath[]; slots: number; most: number; hint: boolean; toggleHint: () => void } | null;
   refill?: { control: (look: HudLook) => UiNode; next?: { gain: number; line: string } };
   relics?: RelicDockView;
@@ -82,7 +94,7 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
         text(view.refill.next.line, look.type.label, look.tone.muted, {
           element: { tag: "p", attributes: { "data-next-refill": String(view.refill.next.gain) } },
         }),
-      view.bane && baneLine(view.bane, look),
+      view.bane && cutLine(look, view.bane),
       view.army.drain && deepPoison(view.army.drain, look, inner),
       view.oaths && oathsHeld(view.oaths, view.side === "own", look),
       view.oaths && view.oaths.held.length > 0 && oathEffects(view.oaths.held, look),
@@ -117,11 +129,6 @@ const seatMark = (seat: SeatSide, name: string, look: HudLook): UiNode | null =>
     ? null
     : kitOf(look).mark({ sign: letter, label: name, size: 20, tint: colorOf(seat.colour) });
 };
-
-const baneLine = ({ line, icon }: NonNullable<ArmyPanelView["bane"]>, look: HudLook): UiBox =>
-  row([kitOf(look).chip(line, { iconUrl: iconUrl(icon), tint: look.tone.bane, tip: line })], {
-    element: { tag: "p", attributes: { "data-bane-line": "stamina" } },
-  });
 
 const relation = (side: Side | null, look: HudLook): UiNode | null =>
   side === "ally" || side === "enemy"
@@ -217,7 +224,8 @@ const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiB
   const { army, refill, bane } = view;
   const { stamina, secondsToFull } = army;
   const fullIn = secondsToFull !== undefined && secondsToFull > 0;
-  const cut = (line: string): string => (bane ? `${line} ${bane.mark}` : line);
+  const cut = (line: string, style: UiTextStyle, color: UiColor): UiNode =>
+    bane ? cutFigure(look, line, style, bane) : text(line, style, color);
   const filling = stamina !== undefined && stamina.current < stamina.max;
   return row(
     [
@@ -235,13 +243,9 @@ const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiB
                   segment: STAMINA_SEGMENT,
                   grow: 1,
                 }),
-                text(
-                  filling
-                    ? cut(words.staminaReading(stamina.current, stamina.max))
-                    : words.staminaReading(stamina.current, stamina.max),
-                  type.strong,
-                  bane && filling ? tone.bane : tone.ink,
-                ),
+                filling
+                  ? cut(words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink)
+                  : text(words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink),
               ],
               {
                 gap: 8,
@@ -254,12 +258,7 @@ const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiB
               [
                 refill?.control(look),
                 column([], { grow: 1 }),
-                fullIn &&
-                  text(
-                    cut(`${words.fullIn} ${formatDuration(secondsToFull)}`),
-                    type.label,
-                    bane ? tone.bane : tone.muted,
-                  ),
+                fullIn && cut(`${words.fullIn} ${formatDuration(secondsToFull)}`, type.label, tone.muted),
               ],
               { gap: 8, align: "center" },
             ),

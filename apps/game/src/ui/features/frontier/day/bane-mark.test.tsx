@@ -6,10 +6,14 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ArmyDetail } from "../army/army-panel";
 import { ArmyCard } from "../hud/army-row";
 import { FightArena } from "../sites/fight-side";
-import { FightForecast, SiteCardView } from "../sites/site-card-view";
+import { drawPart } from "@/testing/drawn-part";
+import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { hudLook } from "@/three/ui/hud-look";
+import { armyPanel } from "../army/army-screen";
+import { fightForecast } from "../sites/site-card-screen";
+import { SiteCardView } from "../sites/site-card-view";
 import type { BoonKind, BoonToday } from "./boon-face";
 import { BaneDayProvider, BaneFigure as CutFigure, BaneLine } from "./bane-mark";
 
@@ -74,9 +78,6 @@ const everyFigure = (
       stamina={{ current: 42, max: 180, perExplore: 20 }}
       selected={false}
     />
-    <ArmyDetail
-      army={{ art: "troops", troops: 50, stamina: { current: 42, max: 180, perExplore: 20 }, secondsToFull: 24_000 }}
-    />
     <FightArena
       ours={{ label: "Army", mark: null, before: 500, kept: 458 }}
       theirs={{ label: "Cyclops", mark: null, before: 180, kept: 0, bane: "Warrior" }}
@@ -84,8 +85,8 @@ const everyFigure = (
   </>
 );
 
-const marked = (figure: BoonKind) =>
-  [...host.querySelectorAll(`[data-bane-figure="${figure}"]`)].map((node) => node.textContent);
+const marked = (figure: BoonKind, within: HTMLElement = host) =>
+  [...within.querySelectorAll(`[data-bane-figure="${figure}"]`)].map(seenText);
 
 const hover = (element: Element) => {
   const over = new MouseEvent("pointerover", { bubbles: true });
@@ -112,9 +113,32 @@ describe("a bane day on the figures it cuts", () => {
   it("marks the stamina figures under the Traveller's Bane: the row, the panel's bar and its Full in, with the line in the panel", () => {
     onBaneDay("Traveller");
     draw(everyFigure);
-    expect(marked("Traveller")).toEqual(["42/180▾", "42/180▾", "Full in 6h 40m▾"]);
+    expect(marked("Traveller")).toEqual(["42/180▾"]);
     expect(marked("Worker")).toEqual([]);
-    expect(host.querySelector('[data-bane-line="Traveller"]')?.textContent).toBe(LINES.Traveller.line);
+    const look = hudLook("frontier", true);
+    const { surface, clear } = drawPart(
+      look,
+      armyPanel(
+        {
+          label: "Knights",
+          side: "own",
+          army: {
+            art: "troops",
+            troops: 50,
+            stamina: { current: 42, max: 180, perExplore: 20 },
+            secondsToFull: 24_000,
+          },
+          bane: day.today[0],
+          oaths: null,
+          foot: () => [],
+          close: () => {},
+        },
+        { look, width: 380, height: 700 },
+      ),
+    );
+    expect(marked("Traveller", surface)).toEqual(["42/180▾", "Full in 6h 40m▾"]);
+    expect(surface.querySelector('[data-bane-line="Traveller"]')?.textContent).toBe(LINES.Traveller.line);
+    clear();
   });
 
   it("marks a full bar's figure nowhere, since the bane slows only what is still filling", () => {
@@ -170,41 +194,47 @@ describe("a bane day on the figures it cuts", () => {
     expect(hover(host.querySelector("[data-bane-figure=Worker]")!)).toEqual([LINES.Worker.line]);
   });
 
-  it("marks a site's guards under the Warrior's Bane and names the bane on the guard's own tooltip, never an enemy army's", () => {
+  it("marks a site's guards under the Warrior's Bane and names the bane under it, never an enemy army's", () => {
     onBaneDay("Warrior");
     draw(
-      <SiteCardView
-        site="Camp"
-        beast={undefined}
-        army={null}
-        guard={180}
-        fight={undefined}
-        pay={null}
-        verb={null}
-        onClose={() => undefined}
-      />,
+      <>
+        <DrawnSheet />
+        <SiteCardView
+          site="Camp"
+          beast={undefined}
+          army={null}
+          guard={180}
+          fight={undefined}
+          pay={null}
+          verb={null}
+          onClose={() => undefined}
+        />
+      </>,
     );
     expect(marked("Warrior")).toEqual(["180▲"]);
-    expect(hover(host.querySelector('[data-bane-figure="Warrior"] [role="img"]')!)).toEqual([
-      `${words.troops} 180`,
-      LINES.Warrior.line,
-    ]);
-    act(() =>
-      root!.render(
-        <BaneDayProvider realm={null}>
-          <FightForecast
-            army={{ art: "troops", troops: 200 }}
-            guard={180}
-            facing={undefined}
-            beast={undefined}
-            enemyCategory={undefined}
-            figures={undefined}
-            guardIcon="troops"
-            siteGuard={false}
-          />
-        </BaneDayProvider>,
+    expect(host.querySelector('[data-bane-figure="Warrior"]')?.getAttribute("aria-label")).toBe(
+      `180, ${LINES.Warrior.line}`,
+    );
+    expect(host.querySelector('[data-bane-line="Warrior"]')?.textContent).toBe(LINES.Warrior.line);
+    const look = hudLook("frontier", true);
+    const { surface, clear } = drawPart(
+      look,
+      fightForecast(
+        {
+          army: { art: "troops", troops: 200 },
+          guard: 180,
+          facing: undefined,
+          beast: undefined,
+          enemyCategory: undefined,
+          figures: undefined,
+          guardIcon: "troops",
+          siteGuard: false,
+          bane: day.today[0],
+        },
+        look,
       ),
     );
-    expect(host.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);
+    expect(surface.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);
+    clear();
   });
 });
