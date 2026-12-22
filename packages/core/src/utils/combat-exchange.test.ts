@@ -314,13 +314,14 @@ it.each([
   };
   const full = frontierArmy(recorded.attacker, at, foe, count);
   const ambusher = { ...full, stamina: { ...full.stamina, amount: 0n } };
-  const defender = frontierArmy(recorded.attacker, at, army, 25_000n);
+  const rested = frontierArmy(recorded.attacker, at, army, 25_000n);
+  const defender = { ...rested, stamina: { ...rested.stamina, amount: 100n } };
   const freeDefence = { ...rules, stamina: { ...rules.stamina, stamina_defense_req: 0 } };
   const result = resolveExchange(ambusher, defender, context, freeDefence);
   expect(losses(result)).toEqual([killed, lost]);
   if (!result.ok) throw new Error(result.refusal);
   expect(result.firstStrike).toBe("attacker");
-  expect(result.defender.stamina.amount).toBe(defender.stamina.amount);
+  expect(result.defender.stamina.amount).toBe(100n);
 });
 
 it("stops a forecast at the cooldown after this attack", () => {
