@@ -587,6 +587,7 @@ const entrySites = ({ sites_cleared }: Entry): SiteTotals => ({
   Ruin: sites_cleared[SITE_COUNTS.Ruin],
   Beasts: sites_cleared[SITE_COUNTS.Beasts],
   VeilBoss: sites_cleared[SITE_COUNTS.VeilBoss],
+  DeepShadow: sites_cleared[SITE_COUNTS.DeepShadow],
 });
 
 /** Your sites: how many you cleared, then each kind with its painting, and your depth once through the spire. */
@@ -720,12 +721,25 @@ const SpectatorBoardGrid = ({ board, viewer }: { board: HeraldFrontierLeaderboar
       ruins: sum.ruins + entry.sites_cleared.ruins,
       beasts: sum.beasts + entry.sites_cleared.beasts,
       veil_bosses: sum.veil_bosses + entry.sites_cleared.veil_bosses,
+      deep_shadows: sum.deep_shadows + entry.sites_cleared.deep_shadows,
       chests: sum.chests + entry.chests_earned,
       lords: sum.lords + wholeLords(entry.rewards.lords),
       essence: sum.essence + earnedResource(entry.rewards.essence),
       labor: sum.labor + earnedResource(entry.rewards.labor),
     }),
-    { sites: 0, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, chests: 0, lords: 0, essence: 0, labor: 0 },
+    {
+      sites: 0,
+      camps: 0,
+      rifts: 0,
+      ruins: 0,
+      beasts: 0,
+      veil_bosses: 0,
+      deep_shadows: 0,
+      chests: 0,
+      lords: 0,
+      essence: 0,
+      labor: 0,
+    },
   );
   const byAspect = aspects.map((aspect) => ({
     ...aspect,

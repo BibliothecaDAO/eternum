@@ -48,6 +48,7 @@ const SITE_CATEGORY: Record<SiteKind, StructureType> = {
   Ruin: StructureType.Ruin,
   Beasts: StructureType.Beasts,
   VeilBoss: StructureType.VeilBoss,
+  DeepShadow: StructureType.DeepShadow,
 };
 
 const SITE_OCCUPIER: Record<SiteKind, TileOccupier> = {
@@ -56,6 +57,7 @@ const SITE_OCCUPIER: Record<SiteKind, TileOccupier> = {
   Ruin: TileOccupier.Ruin,
   Beasts: TileOccupier.Beasts,
   VeilBoss: TileOccupier.VeilBoss,
+  DeepShadow: TileOccupier.DeepShadow,
 };
 
 export const campBeside = (

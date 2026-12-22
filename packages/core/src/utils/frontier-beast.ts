@@ -1,7 +1,9 @@
 import {
   beastModel,
   beastOf,
+  DEEP_SHADOW,
   siteBeastOf,
+  STRAGGLERS,
   VEIL_BOSSES,
   type BeastFamily,
   type BeastModel,
@@ -13,6 +15,7 @@ import type { NativeRows } from "../../../../contracts/l3/world-native/schema/cl
 import {
   expeditionDepth,
   hasSharedDeep,
+  HOLLOW_DEPTH,
   mapDayIndexOf,
   isGuardedSite,
   VEIL_DEPTH,
@@ -32,16 +35,18 @@ export interface FrontierBeast {
 
 type BeastSite = Pick<NativeRows["ExpeditionSite"], "game_id" | "entity_id" | "category">;
 
-const SITE_FAMILY: Record<Exclude<SiteKind, "Beasts" | "VeilBoss">, BeastFamily> = {
+const SITE_FAMILY: Record<Exclude<SiteKind, "Beasts" | "VeilBoss" | "DeepShadow">, BeastFamily> = {
   Camp: "camp",
   Rift: "rift",
   Ruin: "ruin",
 };
 
+const holdsStragglers = (kind: SiteKind, depth: number): boolean => kind === "Beasts" && depth === HOLLOW_DEPTH;
+
 function familyOf(category: number, guard: TroopType | undefined, depth: number): BeastFamily | undefined {
   if (!isGuardedSite(category)) return undefined;
   const kind = siteKindOf(category);
-  if (kind === "VeilBoss") return undefined;
+  if (kind === "VeilBoss" || kind === "DeepShadow" || holdsStragglers(kind, depth)) return undefined;
   if (kind !== "Beasts") return SITE_FAMILY[kind];
   return guard && (guard === "Archer" && depth !== VEIL_DEPTH ? "band" : "herd");
 }
@@ -93,8 +98,10 @@ export function siteFrontierBeast(
   if (!isGuardedSite(site.category)) return undefined;
   const rules = readExpeditionRules(store, site.game_id);
   if (!rules) throw new Error("A Frontier site stands without expedition rules");
+  if (site.category === StructureType.DeepShadow) return identityOf(DEEP_SHADOW);
   if (site.category === StructureType.VeilBoss) return identityOf(VEIL_BOSSES[veilBossAt(rules, site)]);
   const depth = expeditionDepth(rules, { y: site.row });
+  if (holdsStragglers(siteKindOf(site.category), depth)) return guard && identityOf(STRAGGLERS[guard]);
   const family = familyOf(site.category, guard, depth);
   if (!family) return undefined;
   return identityOf(siteBeastOf(family, depth, hasSharedDeep(store, site.game_id)));

@@ -11,6 +11,7 @@ import {
   TroopType,
   type AspectId,
   type GameModeName,
+  type StragglerModel,
 } from "@bibliothecadao/types";
 import {
   ARMY_RELIC_KINDS,
@@ -93,6 +94,7 @@ const structureMeanings = {
   [StructureType.Beasts]: "beasts",
   [StructureType.DeepSite]: "deep-crystal",
   [StructureType.VeilBoss]: "beasts",
+  [StructureType.DeepShadow]: "beasts",
 } satisfies Record<StructureType, IconMeaning>;
 export const DEEP_SITE_MEANINGS = {
   foundation: "hyperstructure",
@@ -207,7 +209,7 @@ export function relicMeaning(kind: RelicKind): IconMeaning {
 
 /** Species identity selects the painting, independent of combat tier and remaining strength. */
 export function beastMeaning(species: FrontierSpecies): IconMeaning {
-  return `beast-${species}`;
+  return isStraggler(species) ? STRAGGLER_MEANINGS[species] : `beast-${species}`;
 }
 
 const TROOP_TYPE_MEANINGS = {
@@ -215,6 +217,14 @@ const TROOP_TYPE_MEANINGS = {
   [TroopType.Archer]: "archer-t1",
   [TroopType.Paladin]: "paladin-t1",
 } as const satisfies Record<TroopType, IconMeaning>;
+
+const STRAGGLER_MEANINGS = {
+  scout: TROOP_TYPE_MEANINGS[TroopType.Paladin],
+  knight: TROOP_TYPE_MEANINGS[TroopType.Knight],
+  archer: TROOP_TYPE_MEANINGS[TroopType.Archer],
+} as const satisfies Record<StragglerModel, IconMeaning>;
+
+const isStraggler = (species: FrontierSpecies): species is StragglerModel => Object.hasOwn(STRAGGLER_MEANINGS, species);
 
 export function troopTypeMeaning(type: TroopType): IconMeaning {
   const meaning = TROOP_TYPE_MEANINGS[type];

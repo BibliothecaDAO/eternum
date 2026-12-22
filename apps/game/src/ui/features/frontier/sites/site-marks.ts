@@ -13,6 +13,10 @@ export const TARGET_MARKS: Record<SiteKind, { word: string; icon: IconMeaning }>
     word: frontierSiteName(StructureType.VeilBoss),
     icon: structureMeaning(StructureType.VeilBoss, "frontier"),
   },
+  DeepShadow: {
+    word: frontierSiteName(StructureType.DeepShadow),
+    icon: structureMeaning(StructureType.DeepShadow, "frontier"),
+  },
 };
 
 export const attackTargetName = (kind: SiteKind, guard?: { name: string }): string =>

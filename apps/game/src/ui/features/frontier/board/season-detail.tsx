@@ -10,7 +10,15 @@ import { words } from "@/ui/design-system/kit/words";
 export type SeasonDetail = {
   rank: number;
   order: number;
-  sites: { total: number; camps: number; rifts: number; ruins: number; beasts: number; veil_bosses: number };
+  sites: {
+    total: number;
+    camps: number;
+    rifts: number;
+    ruins: number;
+    beasts: number;
+    veil_bosses: number;
+    deep_shadows: number;
+  };
   chests: number;
   lords: number;
   /** The deepest depth beyond the spire, 1 to 3; 0 for a realm that never went through. */
@@ -26,6 +34,7 @@ export const SITE_COUNTS = {
   Ruin: "ruins",
   Beasts: "beasts",
   VeilBoss: "veil_bosses",
+  DeepShadow: "deep_shadows",
 } as const satisfies Record<SiteKind, keyof SeasonDetail["sites"]>;
 export const SITE_KINDS = Object.keys(SITE_COUNTS) as SiteKind[];
 

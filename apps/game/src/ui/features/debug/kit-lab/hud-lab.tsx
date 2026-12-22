@@ -497,6 +497,7 @@ const labPodium = (): SeasonPodiumPlace[] => {
       ruins: 0,
       beasts: 0,
       veil_bosses: 0,
+      deep_shadows: 0,
     },
   }));
   const prize = { pool: "300", top_n: 3, count: null, awards: [] };
@@ -1044,7 +1045,7 @@ export const HudLab = () => {
                   rank: 2,
                   order: 2,
 
-                  sites: { total: 132, camps: 70, rifts: 43, ruins: 9, beasts: 10, veil_bosses: 0 },
+                  sites: { total: 132, camps: 70, rifts: 43, ruins: 9, beasts: 10, veil_bosses: 0, deep_shadows: 0 },
                   chests: 9,
                   lords: 640,
                   depth: 0,

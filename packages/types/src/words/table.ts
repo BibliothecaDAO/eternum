@@ -16,7 +16,7 @@ import {
   RIFT_MINE_KIND,
 } from "../constants/structures";
 import { GuardSlot } from "../constants/troops";
-import type { TroopResource, TroopTier, TroopType } from "../types/common";
+import { TroopType, type TroopResource, type TroopTier } from "../types/common";
 import type { PluralForms } from "./count";
 import { LANGUAGE, type Language, type Translation } from "./language";
 import { ALERT_WORDS } from "./alerts";
@@ -107,6 +107,12 @@ const BEAST_NAMES = {
   darkFey: "Dark fey",
 } as const;
 
+const STRAGGLER_NAMES = {
+  [TroopType.Paladin]: { one: "Corrupted Scout", other: "Corrupted Scouts" },
+  [TroopType.Knight]: { one: "Corrupted Knight", other: "Corrupted Knights" },
+  [TroopType.Archer]: { one: "Corrupted Archer", other: "Corrupted Archers" },
+} as const satisfies Record<TroopType, PluralForms>;
+
 const DEEP_BEAST_NAMES = {
   foundation: "Colossus",
   core: "Warlock",
@@ -137,6 +143,7 @@ const REVERT_WORDS = {
   insufficientResources: "You do not have enough resources for this.",
   tileOccupied: "That tile is taken. Pick another.",
   deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
+  deepClosed: `The ${LAYER_NAMES[3]} is closed. Beat the ${STRUCTURE_NAMES[StructureType.DeepShadow].one} first.`,
   oathHeld: "Your Realm already holds that Oath today.",
   refillsSpent: "This army has no refill left today. The refill is kept for the next game day.",
   mapEdge: "That tile is past the edge of the map. Pick one inside it.",
@@ -270,6 +277,7 @@ const STRUCTURE_NAMES = {
   [StructureType.Beasts]: { one: "Beasts", other: "Beasts" },
   [StructureType.DeepSite]: { one: "Deep Site", other: "Deep Sites" },
   [StructureType.VeilBoss]: { one: "Veil Boss", other: "Veil Bosses" },
+  [StructureType.DeepShadow]: { one: "Veil Boss", other: "Veil Bosses" },
 } as const satisfies Record<StructureType, PluralForms>;
 
 const MINE_NAMES = {
@@ -403,6 +411,7 @@ const en = {
   eternumMapNames: ETERNUM_MAP_NAMES,
   beastNames: BEAST_NAMES,
   deepBeastNames: DEEP_BEAST_NAMES,
+  stragglerNames: STRAGGLER_NAMES,
   deepCaptureLines: DEEP_CAPTURE_LINES,
   victory: VICTORY,
   armyLost: ARMY_LOST,
