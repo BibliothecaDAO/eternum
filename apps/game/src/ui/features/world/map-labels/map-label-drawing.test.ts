@@ -7,17 +7,19 @@ import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words as wordTable } from "@/ui/design-system/kit/words";
+import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 
-import { labelFace } from "./map-label-drawing";
+import { mapLabelDrawing } from "./map-label-drawing";
 import { tokenReading } from "./token-reading";
 
 const look = hudLook("frontier", false);
+const { faceOf } = mapLabelDrawing(GAME_FAMILIES.frontier);
 beforeAll(giveTestPageAnInterfaceSurface);
 const drawnLabels: (() => void)[] = [];
 afterEach(() => drawnLabels.splice(0).forEach((clear) => clear()));
 
 const drawnAs = (view: "token" | "open") => (plate: MapPlate) => {
-  const { surface, clear } = drawPart(look, labelFace(look, plate, view, false));
+  const { surface, clear } = drawPart(look, faceOf(plate, view, false));
   drawnLabels.push(clear);
   return surface.querySelector<HTMLElement>("[data-label-face]")!;
 };
@@ -32,9 +34,9 @@ const combatOf = (face: HTMLElement) =>
 
 const nodesIn = (node: UiNode): UiNode[] => [node, ...(node.kind === "box" ? node.children.flatMap(nodesIn) : [])];
 const paintingsOf = (plate: MapPlate) =>
-  nodesIn(labelFace(look, plate, "token", false)).flatMap((node) => (node.kind === "image" ? [node.url] : []));
+  nodesIn(faceOf(plate, "token", false)).flatMap((node) => (node.kind === "image" ? [node.url] : []));
 const dashesOf = (plate: MapPlate) =>
-  nodesIn(labelFace(look, plate, "token", false)).filter((node) => node.kind === "box" && node.paint?.borderDash);
+  nodesIn(faceOf(plate, "token", false)).filter((node) => node.kind === "box" && node.paint?.borderDash);
 
 const army: ArmyPlate = {
   kind: "army",

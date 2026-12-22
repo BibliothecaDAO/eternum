@@ -10,7 +10,7 @@ vi.mock("@/audio/hooks/useAudio", async (importOriginal) => ({
 }));
 
 import { setActiveGame } from "@/runtime/world/store";
-import { GameFinishedPill } from "./game-finished-pill";
+import { SeeResults } from "./see-results";
 import { words } from "@/ui/design-system/kit/words";
 
 const BLITZ = { chainId: "0xa", gameId: 5, name: "blitz-20261021-1200-1" };
@@ -43,7 +43,7 @@ it("leads from a finished game to that game's Results page, whatever game anothe
     root.render(
       <MemoryRouter initialEntries={["/g/0xa/5/map"]}>
         <Routes>
-          <Route path="/g/:chain/:game/*" element={<GameFinishedPill />} />
+          <Route path="/g/:chain/:game/*" element={<SeeResults />} />
           <Route path="/results/:id" element={<ResultsProbe />} />
         </Routes>
       </MemoryRouter>,
@@ -53,7 +53,6 @@ it("leads from a finished game to that game's Results page, whatever game anothe
     resetGameEnd();
     advanceGameEnd(5, false, 0);
     advanceGameEnd(5, true, 0.1);
-    await press(words.topBar.gameFinished);
     await press(words.topBar.seeResults);
     expect(document.querySelector('[data-testid="results"]')?.textContent).toBe("0xa-5");
     expect(advanceGameEnd(5, true, 0).finished).toBe(true);

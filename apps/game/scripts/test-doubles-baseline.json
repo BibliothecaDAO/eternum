@@ -179,7 +179,7 @@
   "apps/game/src/ui/features/world/containers/left-facets/use-structure-actions.test.ts": 1,
   "apps/game/src/ui/features/world/containers/left-view-surfaces.test.tsx": 3,
   "apps/game/src/ui/features/world/containers/military-modal.test.tsx": 5,
-  "apps/game/src/ui/features/world/containers/top-header/game-finished-pill.test.tsx": 1,
+  "apps/game/src/ui/features/world/containers/top-header/see-results.test.tsx": 1,
   "apps/game/src/ui/features/world/containers/top-header/identity-chip.test.tsx": 5,
   "apps/game/src/ui/features/world/containers/top-header/structure-picker/level-up-requirements.test.tsx": 1,
   "apps/game/src/ui/features/world/containers/top-header/top-header-world.test.tsx": 7,

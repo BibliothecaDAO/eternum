@@ -31,7 +31,7 @@ const STEPS: Readonly<Record<string, (reachable: readonly number[], from: number
   End: (reachable) => reachable.at(-1),
 };
 
-export const menuChoiceId = (id: string, index: number): string => `${id}-${index}`;
+const menuChoiceId = (id: string, index: number): string => `${id}-${index}`;
 
 export const menuOf =
   (look: UiLook) =>

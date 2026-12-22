@@ -3,10 +3,11 @@ import { useEffect } from "react";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { framePlaces } from "@/three/game-ui/frame-places";
 import { useGameFinished } from "@/ui/features/world/containers/top-header/game-clock";
-import { GAME_FINISHED_POPOVER_ID } from "@/ui/features/world/containers/top-header/game-finished-pill";
 import { useOpenResults } from "@/ui/features/world/containers/top-header/see-results";
 
 import { finishedCard, type FinishedView } from "./game-finished";
+
+const GAME_FINISHED_POPOVER_ID = "game-finished";
 
 export const useGameFinishedView = (): FinishedView | null => {
   const finished = useGameFinished();

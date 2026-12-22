@@ -104,8 +104,8 @@ export const SHELL_COLORS: Palette = {
   shade: "#000000",
 };
 
-export const PRIMARY_RIM = "#ffd98a";
-export const PRIMARY_FACE = { from: "#ffc24a", middle: SHELL_COLORS.amber, at: 0.62, to: "#b76f00" } as const;
+const PRIMARY_RIM = "#ffd98a";
+const PRIMARY_FACE = { from: "#ffc24a", middle: SHELL_COLORS.amber, at: 0.62, to: "#b76f00" } as const;
 
 /**
  * A surface's finish: the gradients, shadows and shapes its stylesheet classes and named utilities draw, built

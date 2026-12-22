@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { nonEmpty } from "@/testing/non-empty";
 
-import { RealmAspectLine, RealmAspectMark } from "./order-emblem";
+import { RealmAspectLine } from "./order-emblem";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -26,7 +26,7 @@ it("draws nothing for a realm with no Aspect, and says so loudly in dev", () => 
   const loud = vi.spyOn(console, "error").mockImplementation(() => undefined);
   const godless = catalogOrder(0).orderId;
   expect(renderToStaticMarkup(<RealmAspectLine orderId={godless} />)).toBe("");
-  expect(renderToStaticMarkup(<RealmAspectMark orderId={undefined} />)).toBe("");
+  expect(renderToStaticMarkup(<RealmAspectLine orderId={undefined} />)).toBe("");
   expect(loud).toHaveBeenCalledWith("realm_without_aspect", { order: godless });
   expect(loud).toHaveBeenCalledWith("realm_without_aspect", { order: null });
 });

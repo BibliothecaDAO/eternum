@@ -58,18 +58,3 @@ export const RealmAspectLine = ({
     </span>
   );
 };
-
-export const RealmAspectMark = ({ orderId, size = 24 }: { orderId: number | undefined; size?: number }) => {
-  const allegiance = realmAllegiance(orderId);
-  if (!allegiance) return null;
-  return (
-    <span
-      className="inline-flex shrink-0"
-      data-realm-aspect={allegiance.aspect}
-      data-tip={allegiance.order?.name}
-      data-tip-icon={allegiance.order?.crest}
-    >
-      <AspectMark aspect={allegiance.aspect} size={size} />
-    </span>
-  );
-};
