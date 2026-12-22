@@ -56,6 +56,10 @@ pub mod ResourcesLogic {
             context: crate::commands::ActionContext,
         ) -> () {
             let context = crate::commands::execution_context(key.game_id, context);
+            if crate::rules::DEEP_IN_PLAY && home_id == 0 {
+                crate::logic::combat::clear_for_nobody(key, crate::logic::boss_powers::tick_of(context));
+                return;
+            }
             let site = crate::logic::expeditions::expedition_site(key).expect('missing expedition site');
             assert!(site.clear.is_none(), "site already cleared");
             let category = site.category;
@@ -97,10 +101,12 @@ pub mod ResourcesLogic {
             };
             self.resources.destroy(key);
             crate::logic::expeditions::clear_site(
-                key, crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
+                key,
+                crate::expeditions::SiteClear { explorer_id: explorer.explorer_id, home_id, reward },
+                crate::logic::boss_powers::tick_of(context),
             );
             if depth == crate::expeditions::VEIL {
-                crate::logic::veil_boss::guard_beaten(home, site, coord);
+                crate::logic::veil_boss::guard_beaten(home, site, coord, context);
             }
             crate::logic::quest_progress::cleared(home, site.initial_guard_count, context.timestamp);
             let actor = crate::logic::structures::structure(home).expect('missing home structure').owner;

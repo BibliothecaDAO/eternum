@@ -178,8 +178,9 @@ fn held(game_id: u32, cursor: u64, context: ExecutionContext) -> Held {
             }
             let guard = crate::logic::guards::guard(key);
             assert!(guard.troops.count != 0, "empty garrison holds a Deep slot");
-            let loss = crate::army_relics::deep_loss_for_army(guard.oaths, ring.poison, 0);
-            let antidote_loss = crate::army_relics::deep_loss_for_army(guard.oaths, ring.poison, guard.antidote.rank);
+            let poison = ring.poison + crate::logic::boss_powers::garrison_venom(key);
+            let loss = crate::army_relics::deep_loss_for_army(guard.oaths, poison, 0);
+            let antidote_loss = crate::army_relics::deep_loss_for_army(guard.oaths, poison, guard.antidote.rank);
             guards
                 .append(
                     Guard {

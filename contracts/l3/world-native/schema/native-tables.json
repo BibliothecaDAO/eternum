@@ -297,7 +297,7 @@
       "epoch": "epoch"
     },
     "VeilBoss": {
-      "realms": [
+      "entities": [
         "structure_id"
       ],
       "epoch": "epoch"
@@ -319,6 +319,11 @@
     "ArmyDay": {
       "entities": [
         "explorer_id"
+      ]
+    },
+    "PowerEffects": {
+      "entities": [
+        "entity_id"
       ]
     },
     "AspectActivity": "shared",

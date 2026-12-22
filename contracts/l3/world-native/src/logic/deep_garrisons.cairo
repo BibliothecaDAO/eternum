@@ -60,7 +60,7 @@ pub fn record(key: GuardKey, army_home: u64) {
     }
 }
 
-pub fn claim(site: ResourceKey, army_home: u64) -> ContractAddress {
+fn claim(site: ResourceKey, army_home: u64) -> ContractAddress {
     let army_home = ResourceKey { game_id: site.game_id, entity_id: army_home };
     let owner = crate::logic::structures::owner(army_home);
     clear(site, owner);
@@ -147,5 +147,43 @@ fn vacate(key: GuardKey) {
         crate::logic::troops::TroopState::Event::RowDeleted(
             crate::events::RowDeleted { version: 1, model: 'GarrisonSlot', keys: keys.span() },
         ),
+    );
+}
+
+pub fn capture(taken: crate::deep::DeepCapture, timestamp: u64) {
+    let home = ResourceKey { game_id: taken.site.game_id, entity_id: taken.army_home };
+    if let Some(slot) = taken.slot {
+        record(slot, taken.defender_home);
+        if taken.army_home == 0 {
+            return;
+        }
+        let size = if taken.defender_home == 0 {
+            crate::logic::deep_sites::beast_size(taken.site)
+        } else {
+            taken.defender_before
+        };
+        crate::logic::quest_progress::guard_beaten(home, size, timestamp);
+        if crate::logic::guards::GuardState::next(taken.site, crate::rules::DEEP_GUARD_SLOTS).is_some() {
+            return;
+        }
+        crate::logic::quest_progress::site_cleared(home, timestamp);
+    }
+    if taken.army_home != 0 {
+        claim_for_glory(taken.site, home, timestamp);
+    }
+}
+
+fn claim_for_glory(site: ResourceKey, home: ResourceKey, timestamp: u64) {
+    let previous_owner = crate::logic::structures::owner(site);
+    let held_by = crate::logic::deep_sites::site(site).expect('missing Deep site').aspect;
+    let new_owner = claim(site, home.entity_id);
+    crate::logic::glory::win(home, crate::glory::GloryWin::Site((site.entity_id, held_by)), timestamp);
+    crate::logic::stories::emit_entity_story(
+        site,
+        new_owner,
+        crate::ownership::Story::StructureCapturedStory(
+            crate::ownership::StructureCapturedStory { previous_owner, new_owner },
+        ),
+        timestamp,
     );
 }

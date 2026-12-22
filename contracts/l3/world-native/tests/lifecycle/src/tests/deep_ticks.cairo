@@ -173,7 +173,7 @@ fn balance(d: Deployment, home: ResourceKey, resource: u8) -> u128 {
     interact_with_state(d.games, || crate::logic::resources::balance(home, resource))
 }
 
-fn advance(d: Deployment, key: ExplorerKey, direction: u8, now: u64) {
+pub fn advance(d: Deployment, key: ExplorerKey, direction: u8, now: u64) {
     applied(
         d,
         key.game_id,

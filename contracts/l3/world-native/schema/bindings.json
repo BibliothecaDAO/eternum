@@ -1180,6 +1180,10 @@
       "scope": "game"
     },
     {
+      "name": "PowerEffects",
+      "scope": "game"
+    },
+    {
       "name": "DeepShadow",
       "scope": "game"
     },

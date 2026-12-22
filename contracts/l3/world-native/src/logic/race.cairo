@@ -341,6 +341,16 @@ pub mod RaceState {
             crate::logic::glory::settle_win(home, win, timestamp);
         }
     }
+    #[embeddable_as(DeepCapturesImpl)]
+    pub impl DeepCaptures<
+        TContractState, +HasComponent<TContractState>, +Drop<TContractState>,
+    > of crate::deep::IDeepCaptures<ComponentState<TContractState>> {
+        fn capture_deep_guard(
+            ref self: ComponentState<TContractState>, taken: crate::deep::DeepCapture, timestamp: u64,
+        ) {
+            crate::logic::deep_garrisons::capture(taken, timestamp);
+        }
+    }
     #[embeddable_as(DeepTicksImpl)]
     pub impl DeepTicks<
         TContractState, +HasComponent<TContractState>, +Drop<TContractState>,

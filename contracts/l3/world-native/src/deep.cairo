@@ -430,3 +430,17 @@ pub trait IDeepBanes<T> {
     fn settle_altar(ref self: T, game_id: u32, source: u8, charge: u32, boundary: u64, heights: Span<u32>) -> u32;
     fn team_quest(self: @T, home: crate::resources::ResourceKey, day: u64) -> Option<u8>;
 }
+
+#[derive(Copy, Drop, Serde)]
+pub struct DeepCapture {
+    pub site: crate::resources::ResourceKey,
+    pub slot: Option<crate::guards::GuardKey>,
+    pub defender_home: u64,
+    pub defender_before: u128,
+    pub army_home: u64,
+}
+
+#[starknet::interface]
+pub trait IDeepCaptures<T> {
+    fn capture_deep_guard(ref self: T, taken: DeepCapture, timestamp: u64);
+}

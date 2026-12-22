@@ -1,3 +1,4 @@
+use crate::boss_powers::BossPowerRules;
 use crate::deep::DeepShadowRules;
 use crate::expeditions::{DARK, DepthRules, RingRules};
 use crate::troops::Coord;
@@ -26,6 +27,18 @@ pub fn veil_boss_rules() -> VeilBossRules {
         points_limit: crate::balance::expeditions::VEIL_BOSS_POINTS_LIMIT,
         troops_per_point: crate::balance::expeditions::VEIL_BOSS_TROOPS_PER_POINT,
         first_ring_percent: crate::balance::expeditions::VEIL_BOSS_FIRST_RING_PERCENT,
+    }
+}
+
+pub fn boss_power_rules() -> BossPowerRules {
+    BossPowerRules {
+        venom_troops: crate::balance::expeditions::VENOM_TROOPS_PER_POINT,
+        drain_stamina: crate::balance::expeditions::DRAIN_STAMINA_PER_POINT,
+        charm_bps: crate::balance::expeditions::CHARM_BPS_PER_POINT,
+        execution_bps: crate::balance::expeditions::EXECUTION_BPS_PER_POINT,
+        inferno_bps: crate::balance::expeditions::INFERNO_BPS_PER_POINT,
+        inferno_steps: crate::balance::expeditions::INFERNO_STEPS,
+        thick_hide_bps: crate::balance::expeditions::THICK_HIDE_BPS_PER_POINT,
     }
 }
 
