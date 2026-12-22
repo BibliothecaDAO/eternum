@@ -31,7 +31,6 @@ import {
   RACE_TOWER_HEXES,
   type RaceDeep,
   raceDeepFloor,
-  raceFogRange,
   type RaceLook,
   type RaceTowerEntry,
 } from "./aspect-race-world";
@@ -90,13 +89,6 @@ export async function createRaceWorld(input: RaceWorldInput): Promise<RaceWorld>
 export function standTowers(world: RaceWorld, entries: readonly RaceTowerEntry[], finishHeight: number): void {
   world.entries = entries;
   applyTowers(world.hyperstructures, world.towerHeights, entries, finishHeight);
-}
-
-export function fitRaceWorld({ scene, camera }: RaceWorld, look: RaceLook, aspect: number): void {
-  camera.aspect = aspect;
-  camera.updateProjectionMatrix();
-  frameAspectRaceCamera(camera, look);
-  if (scene.fog instanceof Fog) Object.assign(scene.fog, raceFogRange(look, aspect));
 }
 
 export function advanceRaceWorld(world: RaceWorld, seconds: number): void {

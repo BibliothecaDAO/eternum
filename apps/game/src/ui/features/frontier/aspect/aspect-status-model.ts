@@ -1,4 +1,4 @@
-import { nativeRaceConstants, type TriumphStage } from "@bibliothecadao/eternum/game-client";
+import type { TriumphStage } from "@bibliothecadao/eternum/game-client";
 import type { HeraldAspectBane } from "@bibliothecadao/eternum/game-sync";
 import type { AspectId } from "@bibliothecadao/types";
 
@@ -123,14 +123,3 @@ export function heraldBaneBadge(
 
 export const isStatusLoading = ({ baneState, triumphs }: AspectCardData): boolean =>
   baneState === "unknown" || triumphs.some(({ status }) => status === "unknown");
-
-export function completedStagesOf(
-  height: number,
-  finishHeight: number,
-  stages: number = nativeRaceConstants.STAGE_COUNT,
-): number {
-  if (finishHeight <= 0) return 0;
-  if (height >= finishHeight) return stages;
-  const stageHeight = finishHeight / stages;
-  return Math.min(stages, Math.floor(Math.max(0, height) / stageHeight));
-}
