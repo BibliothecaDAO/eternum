@@ -2025,7 +2025,7 @@ const WALLET_WORDS = {
   realmsWallet: "Realms wallet",
   starknetWallet: "Starknet wallet",
   spendLords: "Spend LORDS in the Shop",
-  spendLordsLine: `Use your ${sharedWords.lords} on ${sharedWords.fragments}, the ${sharedWords.ancientSeal}, or packs before sending them out.`,
+  spendLordsLine: `Use your ${sharedWords.lords} on ${sharedWords.fragments.other}, the ${sharedWords.ancientSeal}, or packs before sending them out.`,
   prizesQuestion: "Where should your prizes go?",
   realmsWalletLine: "Opens with your face or fingerprint. No crypto app needed.",
   createWallet: "Create Realms wallet",
