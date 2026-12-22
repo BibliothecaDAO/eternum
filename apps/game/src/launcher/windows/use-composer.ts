@@ -1,3 +1,4 @@
+import { MESSAGE_MAX_LENGTH } from "@bibliothecadao/types";
 import { useState } from "react";
 
 import { button, iconButton, TONE, TYPE, menu, typingField } from "@/three/ui/ui-kit";
@@ -6,7 +7,6 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { insertMention, mentionChoices, typedMention } from "@/ui/features/social/realtime-chat/model/mentions";
 
-const MOST_LETTERS = 2000;
 const MENTIONS = "chat-mentions";
 
 interface Answered {
@@ -36,6 +36,7 @@ export const useComposer = (options: ComposerOptions): (() => UiBox) => {
     try {
       await options.send(content);
       setDraft("");
+      mention.follow("", 0);
       forgetAnswered();
     } catch (error) {
       console.error("chat_send_failed", { error: error instanceof Error ? error.message : error });
@@ -71,12 +72,13 @@ export const useComposer = (options: ComposerOptions): (() => UiBox) => {
               labelUnseen: true,
               placeholder: words.chat.message,
               value: draft,
-              mostLetters: MOST_LETTERS,
+              mostLetters: MESSAGE_MAX_LENGTH,
               disabled,
               grow: 1,
               focusWhen: answered?.id,
               onType: (typed, at) => {
                 setDraft(typed);
+                mention.follow(typed, at);
                 setCaret(at);
               },
               onCaret: setCaret,
@@ -98,6 +100,9 @@ const useMentionChoice = (names: readonly string[], draft: string, caret: number
   const choices = typed && typed.at !== closedAt ? mentionChoices(names, typed.query) : [];
   const active = typed && chosen.query === typed.query ? Math.min(chosen.index, Math.max(choices.length - 1, 0)) : 0;
 
+  const follow = (text: string, at: number) => {
+    if (typedMention(text, at)?.at !== closedAt) setClosedAt(null);
+  };
   const written = (name: string) => {
     setClosedAt(typed!.at);
     return insertMention(draft, typed!.at, caret, name);
@@ -117,7 +122,7 @@ const useMentionChoice = (names: readonly string[], draft: string, caret: number
     pick(choices[active]!);
     return true;
   };
-  return { choices, active, written, steer };
+  return { choices, active, follow, written, steer };
 };
 
 const answeredLine = ({ name, content }: Answered, forget: () => void): UiBox =>
