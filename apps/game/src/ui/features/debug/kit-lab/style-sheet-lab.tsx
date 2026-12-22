@@ -1,5 +1,6 @@
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words, rankedText } from "@/ui/design-system/kit/words";
+import { sharedWords } from "@bibliothecadao/types";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useDocumentClass } from "@/hooks/use-document-class";
@@ -60,7 +61,6 @@ import { playerReadings } from "@/ui/features/world/containers/top-header/identi
 import { HUD_DERIVED, HUD_MODES, HUD_SHEET, HUD_TYPE, type HudMode } from "@/tokens";
 import { FeedRowLine } from "@/ui/features/event-feed/feed-row-line";
 import { NoticeCardView } from "@/ui/features/event-feed/quick-feed";
-import { TriumphBanner } from "@/ui/features/frontier/aspect/triumph-announcements";
 import { DEEP_SITE_FACES } from "@/ui/features/frontier/deep/deep-site-faces";
 import {
   buildDeepAttackHeadline,
@@ -132,14 +132,6 @@ const LAB_HEADLINES = [
   }),
   gameStartHeadline(0),
 ];
-const LAB_TRIUMPH = {
-  aspectId: 2,
-  stage: 2,
-  name: words.aspectPage.triumph[2],
-  rule: words.dayBanner.triumphRule[2](150),
-  dayIndex: 4,
-  timeLeft: "5h",
-} as const;
 const LAB_NOTICES = [
   { kind: "error", title: staminaShortfall(10, 30, 24), ttlMs: 6_000 },
   { kind: "success", title: "Transfer sent", description: "Arrives in 4m", ttlMs: 6_000 },
@@ -697,7 +689,7 @@ const SettingsSection = () => {
 const MeterSection = () => (
   <Element
     name="Meter"
-    rule="How full a thing is: production, a load; the fill in a tone. Stamina is the meter cut into a segment per explore (20 stamina), the same bar on every army, slot, guard and map plate. A medallion is a sign of the day: its painting in a ring, a badge at the bottom right. The sun's ring fills with the day gone, its hours left the badge, toned near the day's end; a Triumph's ring drains with its time left, green; a bane's ring fills with the players who broke it, the badge counting them against those it needs, crimson."
+    rule="How full a thing is: production, a load; the fill in a tone. Stamina is the meter cut into a segment per explore (20 stamina), the same bar on every army, slot, guard and map plate. A medallion is a sign of the day: its painting in a ring, a badge at the bottom right. The sun's ring fills with the day gone, its hours left the badge, toned near the day's end; a Boon's or a Bane's ring drains with its day, green or red."
     sheet={
       <div className="flex max-w-xs flex-col gap-3">
         <HudStamina stamina={{ current: 86, max: 140, perExplore: 20 }} />
@@ -725,7 +717,7 @@ const MeterSection = () => (
           />
           <HudMedallion
             icon="stamina"
-            label={words.aspectPage.triumph[2]}
+            label={sharedWords.boons.Traveller.boon}
             share={0.6}
             tone="good"
             badge={words.dayLeftCompact(3 * 3600)}
@@ -1388,7 +1380,6 @@ const EventsSection = ({ store }: { store: NativeFactStore }) => (
           {LAB_HEADLINES.map((headline) => (
             <HeadlineCard key={headline.id} headline={headline} />
           ))}
-          <TriumphBanner phase="active" entry={LAB_TRIUMPH} />
           {LAB_NOTICES.map((notice) => (
             <NoticeCardView key={notice.kind} notice={notice} />
           ))}

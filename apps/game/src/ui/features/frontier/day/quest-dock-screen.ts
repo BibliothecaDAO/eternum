@@ -8,7 +8,7 @@ import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/ico
 import { words } from "@/ui/design-system/kit/words";
 
 import { ASPECT_EMISSARY_PORTRAITS } from "../tutorial/aspect-emissaries";
-import type { BaneStanding, DayQuestFace, DayQuestReading } from "./quest-dock-view";
+import type { DayQuestFace, DayQuestReading } from "./quest-dock-view";
 import { questBodyWidth, questClose, questDone, questLine, questPanel } from "./quest-panel-screen";
 import { type QuestStanding, standingColor } from "./quest-standing";
 
@@ -29,8 +29,6 @@ export interface QuestCard {
   rewards: readonly QuestReward[];
   overflowLine: string | null;
   standing: QuestStanding;
-  bane: BaneStanding | null;
-  undrawn: boolean;
   collecting: boolean;
   confirming: boolean;
   collect: () => void;
@@ -44,17 +42,17 @@ const REWARD_GAP = 8;
 const END_WIDTH = 150;
 
 export const questDockScreen = (card: QuestCard, look: HudLook, width: number): UiBox => {
-  const { bane, quest, speaker, undrawn } = card;
+  const { quest, speaker } = card;
   const tone = standingColor(look, card.standing);
-  const name = bane?.name ?? quest?.name ?? (undrawn ? words.dayBanner.undrawnTitle : words.dayBanner.quest);
-  const kicker = bane?.kicker ?? words.dayBanner.quest;
+  const kicker = words.dayBanner.quest;
+  const name = quest?.name ?? kicker;
   return questPanel(
     {
       tint: tone,
-      pictureUrl: iconUrl(bane?.painting ?? ASPECT_EMISSARY_PORTRAITS[speaker], 256),
-      mark: markOf(card),
+      pictureUrl: iconUrl(ASPECT_EMISSARY_PORTRAITS[speaker], 256),
+      mark: { url: iconUrl(aspectMeaning(speaker)), label: aspectName(speaker) },
       kicker,
-      title: bane && look.phone ? bane.title : name,
+      title: name,
       label: `${kicker}: ${name}`,
       controls: [questClose(card.close, look)],
       attributes: {
@@ -62,23 +60,17 @@ export const questDockScreen = (card: QuestCard, look: HudLook, width: number): 
         "data-quest-layout": look.phone ? "phone" : "desktop",
         "data-standing": card.standing,
       },
-      body: [bane && baneRibbon(bane, card.reading?.state, tone, look), ...questBody(card, tone, look, width)],
+      body: questBody(card, tone, look, width),
     },
     look,
     width,
   );
 };
 
-const markOf = ({ bane, quest, speaker }: QuestCard): { url: string; label: string } | undefined => {
-  if (!bane) return { url: iconUrl(aspectMeaning(speaker)), label: aspectName(speaker) };
-  return quest ? { url: iconUrl(quest.icon), label: quest.name } : undefined;
-};
-
 const questBody = (card: QuestCard, tone: UiColor, look: HudLook, width: number): UiNode[] => {
   const { quest, reading } = card;
   const said = (line: string) => text(line, look.type.body, look.tone.ink, { shrink: true });
-  if (!quest || !reading)
-    return [questLine([said(card.undrawn ? words.dayBanner.undrawnLine : words.dayBanner.reading)])];
+  if (!quest || !reading) return [questLine([said(words.dayBanner.reading)])];
   const { type, tone: colours } = look;
   return [
     questLine(
@@ -113,7 +105,7 @@ const overflowWarning = (line: string, look: HudLook): UiNode =>
   });
 
 const rewardsRow = (card: QuestCard, tone: UiColor, look: HudLook, width: number): UiBox => {
-  const { rewards, bane, reading } = card;
+  const { rewards, reading } = card;
   const style = look.type.labelStrong;
   const fullWidth = rewards.reduce(
     (total, reward) => total + REWARD_ICON_SIZE + 2 + REWARD_GAP + textWidth(reward.full, style),
@@ -121,14 +113,10 @@ const rewardsRow = (card: QuestCard, tone: UiColor, look: HudLook, width: number
   );
   const isRunning = reading?.state === "running";
   const short = fullWidth > questBodyWidth(look, width) - (isRunning ? 0 : END_WIDTH);
-  const spent = bane?.broken || reading?.state === "collected";
   return row(
     [
       row(
-        [
-          ...rewards.filter((reward) => !reward.spent).map((reward) => rewardMark(reward, short, look)),
-          bane?.doubles && !spent && twiceMark(look),
-        ],
+        rewards.filter((reward) => !reward.spent).map((reward) => rewardMark(reward, short, look)),
         {
           gap: REWARD_GAP,
           align: "center",
@@ -151,11 +139,6 @@ const rewardMark = (reward: QuestReward, short: boolean, { type, tone }: HudLook
     { gap: 2, align: "center", element: { tag: "span", label: reward.label, attributes: reward.attributes } },
   );
 
-const twiceMark = (look: HudLook): UiNode =>
-  row([kitOf(look).chip(words.dayBanner.twiceTag, { tint: "gold", label: words.dayBanner.twiceIfBroken })], {
-    element: { tag: "span", attributes: { "data-bane-twice": "" } },
-  });
-
 const claimEnd = (card: QuestCard, tone: UiColor, look: HudLook): UiNode[] => {
   const state = card.reading?.state;
   if (state === "running" || state === undefined) return [];
@@ -169,32 +152,5 @@ const claimEnd = (card: QuestCard, tone: UiColor, look: HudLook): UiNode[] => {
     });
   if (card.confirming)
     return [button(words.cancel, card.cancel, { size: "small" }), claim(words.dayBanner.claim, card.confirm)];
-  return [claim(state === "again" ? words.dayBanner.claimTwice : words.dayBanner.claim, card.collect)];
-};
-
-const baneRibbon = (
-  bane: BaneStanding,
-  state: DayQuestReading["state"] | undefined,
-  tint: UiColor,
-  look: HudLook,
-): UiBox => {
-  const lifted = bane.doubles && state === "again" ? words.dayBanner.brokenTwice : words.dayBanner.baneLifted;
-  const { chip } = kitOf(look);
-  const sender = iconUrl(bane.sender === null ? "people" : aspectMeaning(bane.sender));
-  return row(
-    [
-      bane.broken
-        ? chip(lifted, { iconUrl: iconUrl("check"), tint, label: lifted })
-        : chip(bane.chip, {
-            iconUrl: iconUrl("flame"),
-            tint,
-            label: `${bane.effect} · ${bane.spoken}`,
-            end: row([image(sender, 16), text(bane.standing, look.type.label, look.tone.ink)], {
-              gap: 4,
-              align: "center",
-            }),
-          }),
-    ],
-    { element: { tag: "span", attributes: { "data-bane-row": "" } } },
-  );
+  return [claim(words.dayBanner.claim, card.collect)];
 };

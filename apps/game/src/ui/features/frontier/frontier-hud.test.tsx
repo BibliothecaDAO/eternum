@@ -12,7 +12,7 @@ import { getStructureName, readExpeditionRules, setBlockTimestampSource } from "
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { rowsOf, wire as wireFact } from "@/testing/frontier/facts";
 import { actionsScenario } from "@/lab/game/actions-scenario";
-import { raceRules } from "@/lab/game/race-scenario";
+import { raceGoal } from "@/lab/game/race-scenario";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
 import { LabGame } from "@/testing/frontier/lab-game";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -135,7 +135,7 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   await act(async () =>
-    shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
+    shownStore.applyFacts([{ model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) }] as never),
   );
   const page = () => document.querySelector('[data-page] section[aria-label="Feed"]');
   expect(page()).toBeNull();
@@ -185,7 +185,7 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
     expect(panel()).toBeNull();
     await act(async () =>
       shownStore.applyFacts([
-        { model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) },
+        { model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) },
         { model: "HomeAspect", key: "0xa501", value: { game_id: 1, home: "7", aspect: 1 } },
       ] as never),
     );
@@ -230,7 +230,7 @@ it("keeps the desktop's places where they stand whichever panel opens beside the
   viewport.set(1920);
   await renderHud();
   await act(async () =>
-    shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
+    shownStore.applyFacts([{ model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) }] as never),
   );
   const places = () => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button')];
   const standing = () => places().map(({ style }) => [style.left, style.top, style.width]);
@@ -263,7 +263,7 @@ it("keeps a refused order in sight on a desktop, over the feed and over a panel 
     expect(host.querySelector('[data-frontier-rail] [data-right-page] section[aria-label="Season"]')).not.toBeNull();
     expect(notices()?.textContent).toContain(wordTable.attackRefusal["insufficient-stamina"]);
     await act(async () =>
-      shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
+      shownStore.applyFacts([{ model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) }] as never),
     );
     expect(host.querySelector(`[data-frontier-rail] [data-wide-page] ${SEASON_PAGE}`)).not.toBeNull();
     expect(notices()?.textContent).toContain(wordTable.attackRefusal["insufficient-stamina"]);

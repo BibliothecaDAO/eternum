@@ -30,14 +30,13 @@ import {
   aspectRaceStandings,
   directoryDay,
   endedSeasons,
-  RACE_STAGE_COUNT,
+  isDayTurning,
   seasonDayLabel,
   seasonDaysOf,
   seasonEnded,
   seasonPlayerAspect,
   seasonPlayerHome,
   seasonTitle,
-  stageTriumphsOf,
 } from "../season";
 import { chooseSeason, seasonRealm } from "../season-pick";
 import { useWallClockMinutes } from "../use-now";
@@ -77,10 +76,8 @@ export const useSeasonView = (newsUnread: boolean) => {
           byAspect: race.byAspect,
           finishHeight: race.finishHeight,
           ownAspect: seasonPlayerAspect(season),
-          triumphs: stageTriumphsOf(season.aspect_race),
           race: season.aspect_race,
-          dayIndex: day.day !== undefined ? day.day - 1 : null,
-          secondsLeft: day.secondsLeft,
+          dayTurning: isDayTurning(season, now),
         }),
         board,
         roster,
@@ -162,15 +159,13 @@ const useStanding = (season: AspectSeasonGame | null): StandingState | null => {
   const { name, order, aspect } = seasonPlayerHome(season);
   if (!season || !name || aspect === null) return null;
   const { finishHeight, byAspect } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
-  const { height, stage } = byAspect[aspect];
+  const { height } = byAspect[aspect];
   return {
     name,
     aspect,
     order: order && { orderId: order.orderId, orderName: order.orderName },
     height,
     finishHeight,
-    stage,
-    stages: RACE_STAGE_COUNT,
     enter: season.status === "Live" ? () => navigate(entryHref(season)) : null,
   };
 };

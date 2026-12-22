@@ -253,7 +253,6 @@ export interface QuestView {
   color: UiColor;
   running: boolean;
   waits: boolean;
-  undrawn: boolean;
   ringShare: number | undefined;
   barShare: number | undefined;
   badge: { icon?: IconMeaning; value?: string } | null;
@@ -274,7 +273,6 @@ const questElement = (look: HudLook, view: QuestView): UiBox["element"] =>
       "data-daily-quest-chip": "",
       "data-standing": view.standing,
       ...(view.waits && { "data-waits": "" }),
-      ...(view.undrawn && { "data-undrawn": "" }),
     },
   });
 
@@ -302,20 +300,12 @@ export const questOrb = (look: HudLook, view: QuestView): UiBox => {
 
 export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name" | "none"): UiBox => {
   const { tone, type } = look;
-  const { color, running, undrawn, badge, name, objective, barShare } = view;
+  const { color, running, badge, name, objective, barShare } = view;
   const ink = running ? tone.ink : color;
-  const wordsOf = undrawn
-    ? column(
-        [text(words.dayBanner.quest, type.tab, tone.muted), text(words.dayBanner.undrawnPill, type.strong, tone.ink)],
-        { align: "start" },
-      )
-    : row(
-        [
-          name && text(name, view.standing.startsWith("bane") ? type.caps : type.strong, ink),
-          detail === "all" && objective && text(objective, type.label, tone.muted),
-        ],
-        { gap: 8, align: "center" },
-      );
+  const wordsOf = row(
+    [name && text(name, type.strong, ink), detail === "all" && objective && text(objective, type.label, tone.muted)],
+    { gap: 8, align: "center" },
+  );
   const inside = row(
     [
       shownMark(look, {
@@ -326,7 +316,7 @@ export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name"
         tint: view.open ? "gold" : running ? "lineStrong" : color,
       }),
       detail !== "none" && wordsOf,
-      badge && !undrawn && questCount(look, badge, running, color),
+      badge && questCount(look, badge, running, color),
     ],
     { height: PILL_HEIGHT, gap: 8, pad: [0, 12, 0, 4], align: "center" },
   );

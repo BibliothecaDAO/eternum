@@ -427,6 +427,11 @@ fn derive_release_facts(
             emit(model, rules, json!({}));
         }
     }
+    for (field, model) in [("boons", "BoonRules"), ("race_goal", "RaceGoal")] {
+        if let Some(rules) = economy.get(field) {
+            emit(model, rules.clone(), json!({}));
+        }
+    }
     Ok(rows)
 }
 

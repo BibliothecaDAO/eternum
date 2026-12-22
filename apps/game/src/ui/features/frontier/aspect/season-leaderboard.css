@@ -17,23 +17,6 @@
   gap: theme(spacing.2);
 }
 
-.season-board__notches i {
-  position: absolute;
-  background: var(--hud-line);
-}
-
-.season-board__notches[data-axis="bottom"] i {
-  right: 0;
-  left: 0;
-  height: 1px;
-}
-
-.season-board__notches[data-axis="left"] i {
-  top: 0;
-  bottom: 0;
-  width: 1px;
-}
-
 .season-board__figure {
   display: inline-flex;
   align-items: center;

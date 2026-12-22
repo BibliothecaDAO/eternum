@@ -1,12 +1,12 @@
 use snforge_std::{interact_with_state, spy_events};
-use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
+use starknet::storage::StorageMapWriteAccess;
 use world_test_support::tests::Deployment;
-use world_test_support::tests::building_commands::{change, create, doctrine, level_up, research, set_research_level};
+use world_test_support::tests::building_commands::{doctrine, level_up, research, set_research_level};
 use world_test_support::tests::play_fixture::{FIXTURE_START, raise_army_cap};
 use world_test_support::tests::registrar::{
     carry_relic, day_start, raise_guardian, stand_in_ring, strong_frontier_army, use_site,
 };
-use world_test_support::tests::resource_commands::{execute_in_game, grant, set_explorer_fixture};
+use world_test_support::tests::resource_commands::{grant, set_explorer_fixture};
 use crate::achievements::{
     ALTAR_GUARD, ARCHIVIST, AchievementKey, BREAKER, BUILDER, CHAMPION, CONQUEROR, CROWN, EXPLORER, FIGHTER, GARDENER,
     MINER, OATHKEEPER, RELIC_MASTER, Renown, SCHOLAR, SEEKER, SLAYER, WARLORD, WELL_FINDER,
@@ -111,9 +111,9 @@ fn finish_quest(d: Deployment, home: ResourceKey, day: u64) {
     interact_with_state(
         d.games,
         || {
-            let kind = crate::logic::banes::quest_kind(home, day);
+            let kind = crate::logic::quests::quest_kind(home.game_id, day);
             let castle = crate::logic::structures::record(home).base.level + 1;
-            let amount = crate::logic::banes::target(kind, castle);
+            let amount = crate::logic::quests::target(kind, castle);
             crate::logic::quest_progress::record(home, kind, amount, now);
         },
     );
@@ -380,27 +380,6 @@ fn every_troop_killed_in_fights_with_the_shadow_fills_breaker_and_its_fall_fills
 }
 
 #[test]
-fn a_moon_that_shrinks_the_shadow_for_one_fight_counts_the_troops_it_really_lost() {
-    let now = FIXTURE_START + 600;
-    let (d, home, key, shadow) = below(now);
-    interact_with_state(
-        d.games,
-        || {
-            let moon = (home.game_id, 1_u8, crate::race::PALE_MOON_STAGE);
-            crate::state::write().season.triumph_days.write(moon, Some(0));
-            assert_ne!(crate::logic::triumphs::effects(home, now).beast_bps, 10000);
-        },
-    );
-    super::deep_sites::stand_beside_the_shadow(d, key);
-    let before = counts(d, home);
-    let first = super::deep_sites::beast(d, shadow);
-    strike(d, key, shadow, 90_000, now);
-    let left = super::deep_sites::beast(d, shadow);
-    assert!(left != 0 && left < first);
-    assert_gained(d, home, before, array![(BREAKER, first - left)].span());
-}
-
-#[test]
 fn a_tile_opened_in_the_dark_fills_explorer_and_its_guard_fills_fighter() {
     let (d, home, key) = realm();
     let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
@@ -583,18 +562,6 @@ fn an_archive_pays_archivist_steps_from_the_progress_the_realm_already_has() {
     assert_eq!(progress(), whole(pay) * ticks.into());
     assert_eq!(glory(d, home), taken + step_glory(1));
     assert_eq!(*counts(d, home).at((ARCHIVIST - 1).into()), 0);
-}
-
-#[test]
-fn a_bane_day_won_pays_no_glory_and_one_daily_quest() {
-    let (d, home, _) = realm();
-    super::banes::given_world_bane(d, home.game_id, 1, crate::banes::MIST_TIDE);
-    finish_quest(d, home, 1);
-    let won = (home.game_id, home.entity_id, 1_u64);
-    assert!(interact_with_state(d.games, || crate::state::read().banes.bonus_grants.read(won)).is_some());
-    assert_only(d, home, array![].span());
-    assert_eq!(glory(d, home), 0);
-    assert_eq!(renown(d, home), Renown { earned: 0, quests: 1 });
 }
 
 #[test]

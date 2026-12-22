@@ -66,37 +66,25 @@ fn no_guarded_site_can_be_a_ruin() {
 }
 
 #[test]
-fn site_payout_counts_all_initial_guard_troops_without_tier_weighting() {
-    for tier in array![TroopTier::T1, TroopTier::T2, TroopTier::T3] {
-        let entity_id = match tier {
-            TroopTier::T1 => 1,
-            TroopTier::T2 => 2,
-            TroopTier::T3 => 3,
-        };
-        let key = crate::resources::ResourceKey { game_id: 1, entity_id };
-        let guards = array![
-            Troops { count: 700 * RESOURCE_PRECISION, tier, ..Default::default() },
-            Troops { count: 400 * RESOURCE_PRECISION, tier, ..Default::default() },
-        ];
-        let coord = crate::troops::Coord { alt: false, x: entity_id.try_into().unwrap(), y: 1 };
-        let tile = crate::geometry::tile_key(key.game_id, coord);
-        crate::logic::map::MapState::occupy(tile, entity_id, crate::taxonomy::CAMP_OCCUPIER, true);
-        create_site_structure(key, crate::taxonomy::CAMP_CATEGORY);
-        crate::logic::expeditions::create_site(key, guards.span());
-        let site = crate::logic::expeditions::expedition_site(key).unwrap();
-        assert_eq!(site.initial_guard_count, 1100 * RESOURCE_PRECISION);
-        assert_eq!(
-            site_reward(crate::taxonomy::CAMP_CATEGORY, site, false, 75).unwrap().amount, 825 * RESOURCE_PRECISION,
-        );
-        let receipt = crate::expeditions::SiteClear { explorer_id: 7, home_id: 1, reward: None };
-        crate::logic::expeditions::clear_site(key, receipt, 0);
-        let cleared = crate::logic::expeditions::expedition_site(key).unwrap();
-        assert_eq!(cleared.clear, Some(receipt));
-        assert!(crate::logic::map::occupancy(tile).is_none());
-        assert_eq!((cleared.alt, cleared.col, cleared.row), (coord.alt, coord.x, coord.y));
-        assert_eq!(cleared.initial_guard_count, site.initial_guard_count);
-        assert_eq!(site_reward(RIFT_CATEGORY, cleared, false, 75).unwrap().amount, 825 * RESOURCE_PRECISION);
-    }
+fn a_cleared_site_keeps_the_guard_it_was_found_with_and_the_pay_that_follows_from_it() {
+    let entity_id = 1;
+    let key = crate::resources::ResourceKey { game_id: 1, entity_id };
+    let coord = crate::troops::Coord { alt: false, x: 1, y: 1 };
+    let tile = crate::geometry::tile_key(key.game_id, coord);
+    crate::logic::map::MapState::occupy(tile, entity_id, crate::taxonomy::CAMP_OCCUPIER, true);
+    create_site_structure(key, crate::taxonomy::CAMP_CATEGORY);
+    crate::logic::expeditions::create_site(key, 1100 * RESOURCE_PRECISION);
+    let site = crate::logic::expeditions::expedition_site(key).unwrap();
+    assert_eq!(site.initial_guard_count, 1100 * RESOURCE_PRECISION);
+    assert_eq!(site_reward(crate::taxonomy::CAMP_CATEGORY, site, false, 75).unwrap().amount, 825 * RESOURCE_PRECISION);
+    let receipt = crate::expeditions::SiteClear { explorer_id: 7, home_id: 1, reward: None };
+    crate::logic::expeditions::clear_site(key, receipt, 0);
+    let cleared = crate::logic::expeditions::expedition_site(key).unwrap();
+    assert_eq!(cleared.clear, Some(receipt));
+    assert!(crate::logic::map::occupancy(tile).is_none());
+    assert_eq!((cleared.alt, cleared.col, cleared.row), (coord.alt, coord.x, coord.y));
+    assert_eq!(cleared.initial_guard_count, site.initial_guard_count);
+    assert_eq!(site_reward(RIFT_CATEGORY, cleared, false, 75).unwrap().amount, 825 * RESOURCE_PRECISION);
 }
 
 #[test]
@@ -126,9 +114,7 @@ fn every_guarded_site_keeps_terrain_receipt_and_beaten_guards_and_removes_its_st
                         crate::guards::Guard { destroyed_tick: 10, ..Default::default() },
                     );
                 }
-                crate::logic::expeditions::create_site(
-                    key, array![Troops { count: 100 * RESOURCE_PRECISION, ..Default::default() }].span(),
-                );
+                crate::logic::expeditions::create_site(key, 100 * RESOURCE_PRECISION);
                 let result = crate::expeditions::SiteClear { explorer_id: 20, home_id: 30, reward: None };
                 crate::logic::expeditions::clear_site(key, result, 0);
                 let site = crate::logic::expeditions::expedition_site(key).unwrap();
@@ -163,9 +149,7 @@ fn a_site_cannot_clear_again_after_an_army_enters_its_tile() {
     let tile = crate::map::TileKey { game_id: 1, alt: false, col: 1, row: 1 };
     crate::logic::map::MapState::occupy(tile, 1, crate::taxonomy::RIFT_OCCUPIER, true);
     create_site_structure(key, crate::taxonomy::RIFT_CATEGORY);
-    crate::logic::expeditions::create_site(
-        key, array![Troops { count: RESOURCE_PRECISION, ..Default::default() }].span(),
-    );
+    crate::logic::expeditions::create_site(key, RESOURCE_PRECISION);
     let result = crate::expeditions::SiteClear { explorer_id: 2, home_id: 3, reward: None };
     crate::logic::expeditions::clear_site(key, result, 0);
     crate::logic::map::MapState::occupy(tile, 2, crate::taxonomy::EXPLORER_KNIGHT_T1_OCCUPIER, false);

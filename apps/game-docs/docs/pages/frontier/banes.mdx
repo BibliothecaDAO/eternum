@@ -1,72 +1,42 @@
 ---
-title: Banes and Triumphs
-description: World Banes, rival Team Banes, bane quests, and hyperstructure Stage Triumphs
+title: Boons and Banes
+description: The Deep's Altars, the Boon bar, and the four Boons and Banes
 ---
 
 import { FRONTIER } from "@/utils/frontier";
-import { GameIcon } from "@/components/GameIcon";
 import { PipeTable } from "@/components/PipeTable";
 import { Shot } from "@/components/Media";
 
-# Banes and Triumphs
+# Boons and Banes
 
-Some game days bring a special day for your Aspect: a **World Bane** from the fog, a **Team Bane** sent by a rival
-Aspect from [the Deep](/frontier/deep), or a **Stage Triumph** earned by raising your Aspect's hyperstructure. On bane
-days, a crimson **Bane** pill replaces the quest pill at the top center, showing the world-bane mist icon (or the
-casting Aspect's mark for a Team Bane) inside a progress ring. Tap it to open the bane bar with its painting, exact
-effect, Aspect progress, and your personal bane quest. Any production, stamina, or guard figure altered by an active
-bane turns crimson across your HUD. A bane lasts at most that one game day.
+Altars in [the Deep](/frontier/deep) fill your Aspect's **Boon bar**. A full bar gives your Aspect a **Boon** and sends
+a **Bane** to a rival, both for the whole next game day.
 
 <Shot
   name="frontier/bane"
-  caption="On a bane day, tap the crimson Bane pill at the top center to open the bane bar with its effect, Aspect progress, and personal bane quest."
+  caption="On a day with a Bane, the affected numbers turn crimson and show what changed and until when."
 />
 
-## World Banes
+## The Boon bar
 
-The first {FRONTIER.banes.quietDays} game days never have a World Bane. From day {FRONTIER.banes.firstDay} onward, World
-Banes can start for all {FRONTIER.aspectsCount} Aspects at the start of a game day. Each day without a World Bane, the
-first {FRONTIER.banes.quietDays} days included, adds +{FRONTIER.banes.chanceStep} to the chance of one on the next day.
-The chance is 0% the day after a World Bane. Once any Aspect issues the season's first Team Bane, World Banes stop for
-the rest of the season. An Aspect never has a World Bane and a Team Bane on the same day.
+- Each Altar your Aspect holds adds 1 minute to the bar for every minute held (2 Altars fill it twice as fast). The bar
+  is full at {FRONTIER.deep.altarThreshold} minutes.
+- There are four kinds of Altar: Traveller, Hunter, Worker, and Warrior. The kind that gave the most minutes decides the
+  Boon. On a tie, the first in that order wins.
+- When the bar is full, all four counts go back to 0. Minutes past full are lost.
+- An Aspect gets at most one Boon a day. A second bar filled on the same day stays full and gives its Boon for the day
+  after.
 
-| World Bane                                                                          | Effect while active              | Bane quest to end it                                                              | Target ({FRONTIER.realm.ranks})   |
-| ----------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------- | --------------------------------- |
-| <GameIcon name={FRONTIER.banes.world[0].icon} /> **{FRONTIER.banes.world[0].name}** | {FRONTIER.banes.world[0].effect} | **{FRONTIER.banes.world[0].questName}:** {FRONTIER.banes.world[0].questObjective} | {FRONTIER.banes.world[0].targets} |
-| <GameIcon name={FRONTIER.banes.world[1].icon} /> **{FRONTIER.banes.world[1].name}** | {FRONTIER.banes.world[1].effect} | **{FRONTIER.banes.world[1].questName}:** {FRONTIER.banes.world[1].questObjective} | {FRONTIER.banes.world[1].targets} |
-| <GameIcon name={FRONTIER.banes.world[2].icon} /> **{FRONTIER.banes.world[2].name}** | {FRONTIER.banes.world[2].effect} | **{FRONTIER.banes.world[2].questName}:** {FRONTIER.banes.world[2].questObjective} | {FRONTIER.banes.world[2].targets} |
+## The four Boons and Banes
 
-**{FRONTIER.banes.productionBaneName}** applies to all realm building production (wheat, labor, and troop training).
+<PipeTable headers={["Altar", "Boon for your Aspect", "Bane for the rival"]}>{FRONTIER.boons.table}</PipeTable>
 
-Each player receives a personal bane quest — there is no single shared quest, and progress counts on every layer. Only
-players who finish their own quest and press **Collect** that same day receive the daily quest reward. Once
-{FRONTIER.banes.quorum} of your Aspect's members who deployed at least one army on the previous game day finish theirs,
-the World Bane ends for your Aspect and finishers can press **Collect again** for a second equal reward (World Banes
-only, not Team Banes). Players who did not finish receive no reward, though the bane's penalties still end for them.
+- The Bane is the same kind as the Boon. It goes to the rival Aspect with the highest hyperstructure, even if that
+  Aspect already has a Bane.
+- Two Banes of the same kind count once. A Boon and a Bane of the same kind cancel each other.
+- Boons and Banes run for one full game day, from day start to day end. They do not change fights, troop loss, or pay in
+  the Deep.
+- The Worker Boon or Bane percent and your Doctrine percent add together. Your castle's own labor does not change.
 
-## Rival Team Banes
-
-<GameIcon name="hyperstructure" /> When an Aspect fills its **Bane altar** bar ({FRONTIER.deep.altarThreshold} charge)
-in [the Deep](/frontier/deep), a **Team Bane** targets the rival Aspect with the tallest hyperstructure on the next game
-day, skipping any rival already blocked or already targeted for tomorrow. No Team Bane is issued on the last day of the
-season.
-
-- The targeted Aspect's hyperstructure stops gaining height (and guards gain no build contribution) while the Team Bane
-  lasts, and missed height is not returned when the bane ends.
-- The targeted Aspect gets one of the {FRONTIER.banes.count} bane quests ({FRONTIER.banes.questNames}), never the same
-  quest two times in a row.
-- While a Team Bane is active, every army and realm of the targeted Aspect shows a crimson barbed ring on the ground
-  (visible in the Deep too). For players in that Aspect, the map light and mist turn red until the bane lifts.
-- Finishing your own bane quest and pressing **Collect** that same day pays the daily quest reward. Once
-  {FRONTIER.banes.quorum} of the Aspect's members who deployed at least one army on the previous game day finish theirs,
-  the Team Bane ends and height growth resumes (with no second quest reward).
-
-## Stage Triumphs
-
-<GameIcon name="star" /> Completing hyperstructure stages 1 through {FRONTIER.race.lastTriumphStage} activates a
-**Triumph** for every member of your Aspect on the next game day ([Aspects and rewards](/frontier/aspects)). Each
-Triumph lasts for that one game day only, applies above the Deep only (Deep beasts, sites, and troop drain are
-unchanged), and no Triumph is scheduled on the last day of the season. A Triumph and a World Bane on the same day
-multiply together.
-
-<PipeTable headers={["Stage reached", "Triumph", "Effect for your Aspect"]}>{FRONTIER.race.triumphTable}</PipeTable>
+While a Bane is active, every army and realm of that Aspect shows a crimson barbed ring on the ground. For players in
+that Aspect, the map light and mist turn red.

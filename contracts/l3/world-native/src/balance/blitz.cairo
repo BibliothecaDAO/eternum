@@ -2,6 +2,7 @@
 pub mod exploration;
 pub mod land;
 pub mod map;
+pub mod offers;
 pub mod points;
 pub mod rating;
 pub mod resources;

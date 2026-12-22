@@ -1,16 +1,16 @@
 use core::dict::Felt252Dict;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::race::{AspectHyperstructure, AspectKey, RaceMember, RaceResult, RaceRules, TriumphKey};
+use crate::race::{AspectHyperstructure, AspectKey, RaceGoal, RaceMember, RaceResult};
 use crate::resources::ResourceKey;
 
 #[cfg(feature: "blitz")]
-pub fn rules() -> RaceRules {
+pub fn rules() -> RaceGoal {
     panic!("this family has no race")
 }
 
 #[cfg(not(feature: "blitz"))]
-pub fn rules() -> RaceRules {
-    crate::balance::race::RACE_RULES
+pub fn rules() -> RaceGoal {
+    crate::balance::race::RACE_GOAL
 }
 
 pub fn member(key: ResourceKey) -> RaceMember {
@@ -22,12 +22,6 @@ pub fn hyperstructure(key: AspectKey) -> AspectHyperstructure {
     assert!(key.aspect >= 1 && key.aspect <= 4, "invalid Aspect");
     let state = crate::state::read();
     AspectHyperstructure { height: state.season.aspect_heights.read((key.game_id, key.aspect)) }
-}
-
-pub fn triumph_day(key: TriumphKey) -> Option<u64> {
-    assert!(key.aspect >= 1 && key.aspect <= 4, "invalid Aspect");
-    assert!(key.stage >= 1 && key.stage < crate::race::STAGE_COUNT, "invalid Triumph stage");
-    crate::state::read().season.triumph_days.read((key.game_id, key.aspect, key.stage))
 }
 
 pub fn result(game_id: u32) -> Option<RaceResult> {
@@ -76,7 +70,6 @@ pub struct DeepRace {
     game_id: u32,
     finish_height: u32,
     heights: Felt252Dict<u32>,
-    block_ends: Felt252Dict<u64>,
     raised: Array<u8>,
     contribution: Felt252Dict<u128>,
     homes: Array<u64>,
@@ -86,26 +79,15 @@ pub struct DeepRace {
 
 #[generate_trait]
 pub impl DeepRaceImpl of DeepRaceTrait {
-    fn load(game_id: u32, boundary: u64) -> DeepRace {
-        let state = crate::state::read();
-        let bridge = crate::deep::IDeepBanesLibraryDispatcher {
-            class_hash: crate::logic::release::release_class(state.game_releases.read(game_id), crate::slots::BRIDGE),
-        };
+    fn load(game_id: u32) -> DeepRace {
         let mut heights: Felt252Dict<u32> = Default::default();
-        let mut block_ends: Felt252Dict<u64> = Default::default();
         for aspect in 1_u8..5 {
             heights.insert(aspect.into(), hyperstructure(AspectKey { game_id, aspect }).height);
-            block_ends
-                .insert(
-                    aspect.into(),
-                    crate::deep::IDeepBanesDispatcherTrait::height_block_end(bridge, game_id, aspect, boundary - 1),
-                );
         }
         DeepRace {
             game_id,
-            finish_height: rules().stage_height * Into::<u8, u32>::into(crate::race::STAGE_COUNT),
+            finish_height: rules().height,
             heights,
-            block_ends,
             raised: array![],
             contribution: Default::default(),
             homes: array![],
@@ -114,10 +96,8 @@ pub impl DeepRaceImpl of DeepRaceTrait {
         }
     }
 
-    fn build_archive(
-        ref self: DeepRace, aspect: u8, shares: Span<crate::deep::DeepShare>, amount: u32, boundary: u64,
-    ) -> Span<u128> {
-        let height: u128 = self.build(aspect, amount, boundary).into();
+    fn build_archive(ref self: DeepRace, aspect: u8, shares: Span<crate::deep::DeepShare>, amount: u32) -> Span<u128> {
+        let height: u128 = self.build(aspect, amount).into();
         crate::race::split_payment(height * crate::rules::RESOURCE_PRECISION, shares)
     }
 
@@ -177,11 +157,8 @@ pub impl DeepRaceImpl of DeepRaceTrait {
         }
     }
 
-    fn build(ref self: DeepRace, aspect: u8, amount: u32, boundary: u64) -> u32 {
+    fn build(ref self: DeepRace, aspect: u8, amount: u32) -> u32 {
         let before = self.heights.get(aspect.into());
-        if boundary - 1 < self.block_ends.get(aspect.into()) {
-            return 0;
-        }
         let height = before + core::cmp::min(amount, self.finish_height - before);
         let past = self.past_goal.get(aspect.into()) + before + amount - height;
         self.past_goal.insert(aspect.into(), past);
@@ -198,30 +175,11 @@ pub impl DeepRaceImpl of DeepRaceTrait {
             self.raised.append(aspect);
         }
         self.heights.insert(aspect.into(), height);
-        let key = AspectKey { game_id: self.game_id, aspect };
-        schedule_triumph(key, before, height, boundary);
         if height == self.finish_height {
             self.finishers.append(aspect);
         }
         height - before
     }
-}
-
-fn schedule_triumph(key: AspectKey, before: u32, height: u32, timestamp: u64) {
-    let stage_height = rules().stage_height;
-    let stage: u8 = (height / stage_height).try_into().unwrap();
-    if stage == crate::race::STAGE_COUNT || before / stage_height == height / stage_height {
-        return;
-    }
-    let game = crate::logic::game::game(key.game_id);
-    let day = crate::days::day_of(game, crate::clock::day_unit_seconds(game), timestamp - 1);
-    if day.end >= game.end_at {
-        return;
-    }
-    let key = TriumphKey { game_id: key.game_id, aspect: key.aspect, stage };
-    assert!(triumph_day(key).is_none(), "Triumph already scheduled");
-    crate::state::write().season.triumph_days.write((key.game_id, key.aspect, key.stage), Some(day.index + 1));
-    emit('TriumphDay', key, day.index + 1);
 }
 
 #[cfg(feature: "blitz")]
@@ -281,11 +239,6 @@ pub mod RaceState {
         fn initialize_race(ref self: ComponentState<TContractState>, game_id: u32) {
             super::initialize(game_id);
         }
-        fn site_beast_bps(
-            self: @ComponentState<TContractState>, site: crate::resources::ResourceKey, home: u64, timestamp: u64,
-        ) -> u32 {
-            crate::logic::triumphs::site_beast_bps(site, home, timestamp)
-        }
         fn race_member(
             self: @ComponentState<TContractState>, key: crate::resources::ResourceKey,
         ) -> crate::race::RaceMember {
@@ -295,14 +248,6 @@ pub mod RaceState {
             self: @ComponentState<TContractState>, key: crate::race::AspectKey,
         ) -> crate::race::AspectHyperstructure {
             super::hyperstructure(key)
-        }
-        fn triumph_day(self: @ComponentState<TContractState>, key: crate::race::TriumphKey) -> Option<u64> {
-            super::triumph_day(key)
-        }
-        fn expedition_effects(
-            self: @ComponentState<TContractState>, home: crate::resources::ResourceKey, timestamp: u64,
-        ) -> crate::race::ExpeditionEffects {
-            crate::logic::triumphs::read_effects(home, timestamp)
         }
         fn race_result(self: @ComponentState<TContractState>, game_id: u32) -> Option<crate::race::RaceResult> {
             super::result(game_id)

@@ -119,7 +119,7 @@ const SlotNumber = ({ number }: { number: number | undefined }) => (
 
 const StaminaFigure = ({ current, max }: { current: number | undefined; max: number | undefined }) => (
   <span className="frontier-slot__figure tabular-nums">
-    <BaneFigure figure="stamina" altered={current !== undefined && max !== undefined && current < max}>
+    <BaneFigure figure="Traveller" altered={current !== undefined && max !== undefined && current < max}>
       {words.staminaReading(current, max)}
       <Icon name="stamina" size={14} alt={words.stamina} />
     </BaneFigure>

@@ -109,6 +109,12 @@ pub mod EntryAdministration {
             super::assert_ledger_operator();
             crate::logic::fragments::credit_pack(game_id, credit)
         }
+        fn credit_boon_pack(
+            ref self: ComponentState<TContractState>, game_id: u32, credit: crate::fragments::PackCredit, day: u64,
+        ) {
+            super::assert_ledger_operator();
+            crate::logic::fragments::credit_boon_pack(game_id, credit, day)
+        }
         fn credit_seal(ref self: ComponentState<TContractState>, game_id: u32, credit: crate::fragments::SealCredit) {
             super::assert_ledger_operator();
             crate::logic::fragments::credit_seal(game_id, credit)

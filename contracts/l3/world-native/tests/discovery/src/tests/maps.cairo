@@ -111,7 +111,7 @@ fn no_army_reaches_the_border_of_its_map_in_one_day_on_more_essence_than_a_realm
         + crate::oaths::TITANS_STAMINA.into();
     let day_seconds: u128 = crate::days::UNITS_PER_BAG.into() * crate::balance::rules::SWITCHES.day_unit_seconds.into();
     let ticks = day_seconds / crate::balance::rules::TICK_CONFIG.armies_tick_in_seconds.into();
-    let regen_percent = Into::<u16, u128>::into(crate::balance::race::RACE_RULES.second_wind_percent)
+    let regen_percent = (100 + Into::<u8, u128>::into(crate::balance::boons::BOON_RULES.traveller_percent))
         * (100 + Into::<u32, u128>::into(crate::rules::STAMINA_REGEN_RELIC_STEP_PERCENT) * cap)
         / 100;
     let regained = ticks * Into::<u16, u128>::into(stamina.stamina_gain_per_tick) * regen_percent / 100

@@ -25,7 +25,7 @@ export const preloadTroopPortraits = (): void => {
 
 import type { ReactNode } from "react";
 
-import type { BaneFigure as BaneKind } from "../day/bane-face";
+import type { BoonKind } from "../day/boon-face";
 import { BaneFigure } from "../day/bane-mark";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { UnitDetailsTrigger } from "../troops/unit-details-popover";
@@ -45,7 +45,7 @@ type FightArenaSide = {
   mark: ReactNode;
   before: number | undefined;
   kept: Kept;
-  bane?: BaneKind;
+  bane?: BoonKind;
   combatCategory?: TroopType;
   beastMark?: boolean;
   cornerBadge?: ReactNode;

@@ -174,7 +174,6 @@ pub fn stamina_after_attack(bar: u64, settled_at: u64, attack_at: u64) -> u64 {
 pub fn discovery_root(
     game_id: u32,
     rules: crate::expeditions::FrontierDiscoveryRules,
-    find_percent: u16,
     empty_reveals: u8,
     expected: crate::discovery::Discovery,
 ) -> u256 {
@@ -182,7 +181,7 @@ pub fn discovery_root(
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
-        if crate::logic::discovery::frontier(rules, find_percent, empty_reveals, seed) == expected {
+        if crate::logic::discovery::frontier(rules, empty_reveals, seed) == expected {
             return raw_root;
         }
     }
@@ -257,7 +256,7 @@ pub fn assert_capture_at(late: bool, labor_room: Option<u128>) {
         super::frontier_economy::settle(d, home, resource_type, reveal_at);
     }
     let before_supplies = resources.resource_balance(labor_supply) + resources.resource_balance(essence_supply);
-    let root = discovery_root(game_id, next_finds(d, army_key), 100, 0, crate::discovery::Discovery::Camp);
+    let root = discovery_root(game_id, next_finds(d, army_key), 0, crate::discovery::Discovery::Camp);
     assert!(reveal_at < capture_at, "camp draw must precede the fixture capture");
     assert!(explore_with_root(d, game_id, explorer_id, root, reveal_at));
     let coord = crate::geometry::neighbor(army.coord, 0);
@@ -360,7 +359,7 @@ pub fn assert_capture_at(late: bool, labor_room: Option<u128>) {
     let mine_id = structures
         .create_discovery(
             game_id,
-            1,
+            home.entity_id,
             mine_coord,
             crate::discovery::Discovery::Rift,
             101,

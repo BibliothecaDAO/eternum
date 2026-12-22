@@ -3,7 +3,6 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
 import {
   type ExpeditionRules,
-  baneBroken,
   DAILY_QUEST_MODELS,
   entityHomeNamespace,
   expeditionRealmSite,
@@ -30,7 +29,6 @@ import { sameValue, useKept } from "@/hooks/use-kept";
 import { useOpeningOwner } from "@/shell/standing-prompts";
 import type { OpeningRules } from "@/ui/design-system/kit/words";
 import { FIRST_BUILD } from "../build/first-build";
-import { baneFace } from "../day/bane-face";
 import { useQuestDockOpen } from "../day/quest-dock";
 import { dayClock } from "../hud/day-clock";
 import { ARMY_MODELS, type DockArmy, readDockArmies } from "../hud/dock-armies";
@@ -191,7 +189,6 @@ function readOpeningRules(
   const rawAspect = store.get("HomeAspect", { game_id: realm.game_id, home: realm.entity_id })?.aspect;
   const ownAspect = rawAspect !== undefined ? catalogAspectId(rawAspect) : undefined;
   const clock = dayClock(rules, now);
-  const bane = readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known?.bane;
   return {
     ownAspect,
     knightsPerSecond,
@@ -205,7 +202,6 @@ function readOpeningRules(
     scoutExploreStamina: nativeRuleConstants.SCOUT_EXPLORE_STAMINA,
     exploreStamina: pickBase.revealStamina,
     dayLeftSeconds: clock.secondsLeft,
-    bane: bane ? { name: baneFace(bane, store, realm.game_id).name } : undefined,
   };
 }
 
@@ -337,14 +333,9 @@ function readOpeningContext(
     }),
   );
   const questReading = readDailyQuest(store, realm.game_id, home, now)?.reading.known;
-  const bane = questReading?.bane;
-  const hasBaneQuorum = bane !== undefined && bane !== null && bane.required > 0;
-  const hasBrokenBane = hasBaneQuorum && baneBroken(bane, now);
-  const hasActiveBane = hasBaneQuorum && !hasBrokenBane;
-  const dailyQuestClaimable = questReading?.state === "done" || questReading?.state === "again";
+  const dailyQuestClaimable = questReading?.state === "done";
   const dailyQuestClaimed = questReading?.state === "collected";
   const race = raceBoard.known?.race;
-  const hyperstructureAdvanced = (race?.standings.find((row) => row.aspect === race.own?.aspect)?.stage ?? 1) > 1;
   const hasEssence = (stores?.essence.amount ?? 0) > 0;
   const canResearch = canResearchNow(researchTree?.nodes);
   const hasExplored = reached.has("explore") || hasExploredBeyondHomeRing(store, realm, rules, now);
@@ -372,10 +363,7 @@ function readOpeningContext(
     inVeil,
     inEthereal,
     inDeep,
-    hasActiveBane,
-    hasBrokenBane,
     dayEndingSoon,
-    hyperstructureAdvanced,
     hasAspectRace: race !== undefined,
     fragmentsSold: fragmentsSold(store, realm.game_id),
     outOfStamina,

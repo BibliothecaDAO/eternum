@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import {
   BEST_VALUE_PACK,
   packSavingsPercent,
-  SHOP_PACK_PRICE_CENTS,
+  SHOP_PACKS,
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
@@ -251,7 +251,7 @@ export const PackTile = ({ packId, buy }: { packId: ShopPackId; buy: OfferBuy | 
       best={packId === BEST_VALUE_PACK}
       name={words.shop.packs[packId]}
       details={packHoldsSeveralKinds(packId) && <PackContentChips packId={packId} />}
-      prices={[{ dollars: SHOP_PACK_PRICE_CENTS[packId] }]}
+      prices={[{ dollars: SHOP_PACKS[packId].cents }]}
       buy={buy}
     />
   );

@@ -1,7 +1,7 @@
 import { hash } from "starknet";
 import { CONTRACT } from "../../packages/types/src/constants/contract-constants";
 import { aspects } from "../../packages/types/src/constants/aspects";
-import { questCatalog, worldBanes } from "../../packages/types/src/constants/quests";
+import { dailyQuests } from "../../packages/types/src/constants/quests";
 import { CHECK_GAME_PREFIX, seasonGameName } from "../../packages/types/src/constants/seasons";
 import { FRAGMENT_SPEND_COMMANDS } from "../../packages/types/src/constants/shop";
 import { RESOURCE_PRECISION } from "../../packages/types/src/constants/utils";
@@ -9,8 +9,7 @@ import { ResourcesIds } from "../../packages/types/src/constants/resource-ids";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../packages/core/src/sync/herald-http-types";
 import { HERALD_ROUTES, HERALD_STREAM, type HeraldRoute } from "../../packages/core/src/sync/herald-routes";
 import { realmSyllables } from "../../packages/types/src/words/names";
-import { NO_WORLD_BANE, worldBanePercent } from "../../packages/core/src/client/views/banes";
-import { triumphPercentsOf } from "../../packages/core/src/client/views/triumphs";
+import { BOON_KINDS } from "../../packages/core/src/client/views/boons";
 import { FIRST_RELEASE_NAMING_UNHELD_HOMES } from "../../packages/core/src/utils/realm";
 import { REALM_SKIN_FAMILIES } from "../../packages/core/src/utils/realm-skin";
 import { BAG_ORDERS, DAY_BAG, DAY_UNITS_PER_BAG, DAYS_PER_BAG } from "../../packages/core/src/utils/days";
@@ -22,7 +21,6 @@ import { SCOPE_INPUT_MODELS, SCOPE_RULE_MODELS } from "../../packages/core/src/s
 import { worldView } from "../../packages/core/src/client/world-view";
 import schema from "../../contracts/l3/world-native/schema/schema.json";
 import { GAME_FAMILIES } from "../../config/source/common/native-preset-modes";
-import { frontierSeasonOnePreset } from "../../config/source/frontier/season-one";
 import { QUEST_MODEL_SELECTOR } from "./quest-models";
 import {
   HISTORY_PAGE_DEFAULT,
@@ -37,15 +35,9 @@ import {
 } from "../../packages/core/src/sync/herald-http-limits";
 import { WATCH_LINES } from "./watch-lines";
 import { GAMEPLAY_REJECTED } from "../../packages/provider/src/native-receipt";
-import {
-  nativeFragmentConstants,
-  nativeQuestConstants,
-  nativeRaceConstants,
-} from "../../contracts/l3/world-native/schema/balance.gen";
+import { nativeOffers, nativeQuestConstants } from "../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants, nativeTilePackingConstants } from "../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../contracts/l3/world-native/schema/commands.gen";
-
-const fieldNames: any = new Proxy({}, { get: (_, field) => field });
 
 const routeRow = ({ path, reads }: HeraldRoute) => ({
   path,
@@ -79,8 +71,7 @@ const tables = {
     streams: STREAMS_PER_ADDRESS,
   },
   quest: nativeQuestConstants,
-  fragment: nativeFragmentConstants,
-  race: nativeRaceConstants,
+  welcomeBoostDays: nativeOffers.Welcome.questBoostDays,
   release: nativeReleaseConstants,
   homeRingSelector: hash.getSelectorFromName(worldView(schema, "expedition_home_ring")),
   playSelector: hash.getSelectorFromName("play"),
@@ -90,13 +81,10 @@ const tables = {
     rewardExtractedFlag: BigInt(nativeTilePackingConstants.REWARD_EXTRACTED_FLAG).toString(),
   },
   commandBits: nativeCommandBits,
-  questIds: questCatalog.map(({ id }) => id),
+  questIds: dailyQuests.map(({ id }) => id),
   dailyQuestSalt: DAILY_QUEST_SALT,
   questModelSelectors: QUEST_MODEL_SELECTOR,
-  worldBanes: worldBanes.map(({ id, quest }) => ({ id, quest, percent: worldBanePercent(fieldNames, id) })),
-  noWorldBane: NO_WORLD_BANE,
-  quietDays: frontierSeasonOnePreset.banes.quietDays,
-  triumphPercents: triumphPercentsOf(fieldNames),
+  boonKinds: BOON_KINDS,
   fragmentSpendCommands: FRAGMENT_SPEND_COMMANDS,
   realmSkins: REALM_SKIN_FAMILIES,
   questLevelStep: CONTRACT.questLevelStep,

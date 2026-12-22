@@ -100,12 +100,14 @@ export async function settleRace(
   settlement: RaceSettlement,
   ports: RacePorts,
 ): Promise<FinalEvidence | null> {
-  if (!isDeployed(ledger)) return refuseUnfunded(ledger);
+  if (!isDeployed(ledger)) return refuseUnfunded(ledger, settlement);
   const provider = rpcAt(ledger.rpcUrl);
   const head = await readConfirmedLedgerHead(provider);
   const season = await readRaceSeason(provider, ledger, settlement, head.number);
-  if (season.closed) return closureEvidence(provider, ledger, settlement);
-  if (!season.funded) return refuseUnfunded(ledger);
+  if (season.closed) return finalEvidence(provider, ledger, settlement, (final) => final.closed);
+  if (!season.funded && owesNobody(settlement))
+    return finalEvidence(provider, ledger, settlement, (final) => !final.funded);
+  if (!season.funded) return refuseUnfunded(ledger, settlement);
   const priced = {
     chainId: settlement.chainId,
     gameId: settlement.gameId,
@@ -142,8 +144,10 @@ export async function settleRace(
 
 const isDeployed = (ledger: RaceLedger): ledger is FundedRaceLedger => ledger.rewardsAddress !== null;
 
-function refuseUnfunded(ledger: RaceLedger): null {
-  if (ledger.unfundedIsFault) throw new Error("race_unfunded");
+const owesNobody = ({ holdings }: RaceSettlement) => holdings.pools.every((pool) => pool.holdings.length === 0);
+
+function refuseUnfunded(ledger: RaceLedger, settlement: RaceSettlement): null {
+  if (ledger.unfundedIsFault && !owesNobody(settlement)) throw new Error("race_unfunded");
   return null;
 }
 
@@ -170,10 +174,15 @@ async function readRaceSeason(
   );
 }
 
-async function closureEvidence(provider: RpcProvider, ledger: FundedRaceLedger, settlement: RaceSettlement) {
+async function finalEvidence(
+  provider: RpcProvider,
+  ledger: FundedRaceLedger,
+  settlement: RaceSettlement,
+  holds: (season: Awaited<ReturnType<typeof readRaceSeason>>) => boolean,
+) {
   const final = await readFinalLedgerHead(provider);
   const season = await readRaceSeason(provider, ledger, settlement, final.number);
-  return season.closed ? { block: final.number, hash: final.hash } : null;
+  return holds(season) ? { block: final.number, hash: final.hash } : null;
 }
 
 async function paidHomes(ledger: FundedRaceLedger, settlement: PricedRace, block: number) {

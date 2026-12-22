@@ -512,7 +512,7 @@ frames the ring. The lab snapshot is `/lab/game?scenario=deep`; its current fact
 component tests.
 
 The race board opens from Season, or by selecting a fixed Aspect hyperstructure in the Deep. It reads heights, Glory,
-Triumph days and the winner from native facts. `--steps lab-race` exercises the production board on a scoped snapshot,
+the Boon bars and the winner from native facts. `--steps lab-race` exercises the production board on a scoped snapshot,
 recording standings and member screenshots on desktop and phone. After a finish the player's season cards cover the map:
 `--steps lab-race-finished` and `--steps lab-race-expired` check them. Their lab snapshots are `/lab/game?scenario=race`
 and `race-finished`. Contract payment, bane and finish behavior is checked by the native lifecycle suite; the lab
@@ -766,11 +766,11 @@ troops tell a band (Archers) from a herd, as the contract does when it opens a p
 The map HUD's stills: `pnpm --dir apps/game prove:hud <base-url> <out-dir> [scenario,...]` (against a running dev
 server, or `build` for the client as players get it, built and served for the run, as `alert-settings` needs to turn
 This device on through the game's service worker) opens `/lab/game?scenario=spire` (a new player's realm) and
-`scenario=hud-crowded` (six armies, every store past 100,000, on the first bane day with a World Bane and a Triumph) and
-`scenario=hud-deploy` (999,999 Knights to deploy), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a
-360×740 phone and a 1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and
-fails when a phone's top-bar store runs into the day clock, when the shop has no entry (a phone's Fragments in the top
-bar, a desktop's Shop place) or a phone has a Shop tab, or when hud-crowded's quest orb does not wear the bane or it
-lacks its Triumph medallion; on hud-crowded it then shoots Today opened and closed, the Shop and the Menu (a desktop's
-Settings); on a phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the sheet
-does not sit on the keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short.
+`scenario=hud-crowded` (six armies, every store past 100,000, on a day with a Boon and a Bane) and `scenario=hud-deploy`
+(999,999 Knights to deploy), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a 360×740 phone and a
+1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and fails when a phone's
+top-bar store runs into the day clock, when the shop has no entry (a phone's Fragments in the top bar, a desktop's Shop
+place) or a phone has a Shop tab, or when hud-crowded's quest orb does not wear the Bane or it lacks its Boon medallion;
+on hud-crowded it then shoots Today opened and closed, the Shop and the Menu (a desktop's Settings); on a phone's
+`hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the sheet does not sit on the
+keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short.

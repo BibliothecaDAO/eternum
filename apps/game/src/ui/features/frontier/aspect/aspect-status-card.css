@@ -31,25 +31,15 @@
   color: rgb(var(--hud-aspect, var(--app-aspect)));
 }
 
-.aspect-card__bars {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.aspect-card__race {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.22rem;
-}
-
-.aspect-card__pips {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: end;
-  gap: 0.22rem;
+.aspect-card__rise {
+  display: block;
+  height: 0.25rem;
+  border-radius: var(--hud-radius-round, var(--app-radius-round));
+  background: linear-gradient(
+    to right,
+    rgb(var(--hud-aspect, var(--app-aspect))) var(--rise),
+    var(--hud-divider, color-mix(in srgb, var(--app-line-strong) 55%, transparent)) 0
+  );
 }
 
 .aspect-card__tip {
@@ -114,32 +104,11 @@
   white-space: nowrap;
 }
 
-.aspect-card__tip-height {
+.aspect-card__tip-figure {
   font-size: var(--hud-text-badge, var(--app-text-label));
   font-variant-numeric: tabular-nums;
   color: rgb(var(--hud-gold, var(--app-gold)));
   white-space: nowrap;
-}
-
-.aspect-card__tip-rule {
-  font-size: var(--hud-text-label, var(--app-text-label));
-  line-height: 1.35;
-  color: var(--hud-muted, var(--app-muted));
-}
-
-.aspect-card__pip {
-  display: block;
-  height: 0.25rem;
-  border-radius: var(--hud-radius-round, var(--app-radius-round));
-  background: var(--hud-divider, color-mix(in srgb, var(--app-line-strong) 55%, transparent));
-}
-
-.aspect-card__pip[data-done] {
-  background: rgb(var(--hud-aspect, var(--app-aspect)));
-}
-
-.aspect-card__pip[data-now] {
-  background: rgb(var(--hud-aspect, var(--app-aspect)) / 0.48);
 }
 
 .aspect-card__bar-meta {
@@ -210,11 +179,6 @@
   border-radius: 999px;
   background: rgb(var(--hud-gold, var(--app-gold)) / 0.18);
   place-items: center;
-}
-
-.aspect-card__chip[data-badge-kind="scheduled"] {
-  border-style: dashed;
-  opacity: 0.75;
 }
 
 .aspect-card__chip[data-state="unknown"] {

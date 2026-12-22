@@ -26,7 +26,7 @@ import {
 } from "./structures";
 export * from "./armies";
 export * from "./quests";
-export * from "./banes";
+export * from "./boons";
 export * from "./resources";
 export * from "./structures";
 

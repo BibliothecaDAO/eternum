@@ -37,11 +37,9 @@ describe("the interface that opens as you play", () => {
   it("shows no waiting part initially, and a part once its moment is reached", () => {
     const empty = new Set<OpeningMoment>();
     expect(partShown(empty, "building-list")).toBe(false);
-    expect(partShown(empty, "bane-row")).toBe(false);
     const barracks = new Set<OpeningMoment>(["barracks"]);
     expect(partShown(barracks, "building-list")).toBe(true);
     expect(partShown(barracks, "essence-store")).toBe(false);
-    expect(partShown(new Set<OpeningMoment>(["bane"]), "bane-row")).toBe(true);
   });
 
   it("keeps a part earned on an earlier day: only the moment counts, not what is held now", () => {
@@ -98,7 +96,6 @@ describe("the interface that opens as you play", () => {
       "spire",
       "deep",
       "day-end",
-      "bane",
       "aspects",
       "daily-quest",
       "essence",

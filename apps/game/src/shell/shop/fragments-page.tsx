@@ -9,7 +9,7 @@ import {
   shopItemKindsFor,
   shopPacksOffered,
   SEAL_PRICE_CENTS,
-  SHOP_PACK_PRICE_CENTS,
+  SHOP_PACKS,
 } from "@bibliothecadao/eternum/game-client";
 
 import type { SealCall } from "@/hooks/store/use-actions-in-flight";
@@ -334,7 +334,7 @@ const ShopGallery = ({
             owned={owned.welcome}
             savings={packSavingsPercent("Welcome")}
             wasCents={packRetailCents("Welcome")}
-            prices={[{ dollars: SHOP_PACK_PRICE_CENTS.Welcome }]}
+            prices={[{ dollars: SHOP_PACKS.Welcome.cents }]}
             buy={buy(
               owned.welcome ? { kind: "pack", packId: "Welcome", gift: true } : { kind: "pack", packId: "Welcome" },
             )}

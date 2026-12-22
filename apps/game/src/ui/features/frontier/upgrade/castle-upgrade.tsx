@@ -55,7 +55,7 @@ export const CastleUpgrade = ({
   return (
     <CastleView
       now={castleSide(setup.store, realm, levelUp.currentLevel)}
-      laborRate={formatRate(castleLabor(setup.store, realm, tick))}
+      laborRate={formatRate(castleLabor(setup.store, realm))}
       research={
         ordersAllowed &&
         tree && (

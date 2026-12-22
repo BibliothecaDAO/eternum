@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { dayOf } from "@bibliothecadao/eternum";
 
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
-import { questCatalog } from "@bibliothecadao/types";
+import { dailyQuests } from "@bibliothecadao/types";
 
 import { dayBounds, seasonDay } from "../hud/day-clock";
 import { dayQuestFace } from "../day/day-quest-face";
@@ -24,7 +24,7 @@ const CLOCK = {
   tone: "calm" as const,
 };
 const gains = { essence: 4_150, labor: undefined, glory: 1_180 };
-const quest = (day: number) => dayQuestFace(questCatalog[day % questCatalog.length]!.id);
+const quest = (day: number) => dayQuestFace(dailyQuests[day % dailyQuests.length]!.id);
 const WEEK = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
   day,
   quest: quest(day),

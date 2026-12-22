@@ -214,7 +214,6 @@ it("skips the Season 0 leaderboard for an Aspect directory game without opening 
       finish_height: 7_500,
       season_days: 30,
       heights: { 1: 100, 2: 0, 3: 0, 4: 0 },
-      triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
     },
     player_state: null,
   };

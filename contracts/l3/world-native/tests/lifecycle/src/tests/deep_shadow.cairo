@@ -24,20 +24,20 @@ use super::veil_boss::place_beast;
 
 const FIRST_SHADOW: u128 = 170_000;
 const STRONG: u128 = 2_000_000;
-const NOW: u64 = FIXTURE_START + 600;
+pub const NOW: u64 = FIXTURE_START + 600;
 
 #[derive(Copy, Drop)]
-struct Realm {
-    d: Deployment,
-    home: ResourceKey,
-    aspect: u8,
+pub struct Realm {
+    pub d: Deployment,
+    pub home: ResourceKey,
+    pub aspect: u8,
 }
 
 fn whole(troops: u128) -> u128 {
     troops * RESOURCE_PRECISION
 }
 
-fn game(scale: u8) -> (Deployment, u32) {
+pub fn game(scale: u8) -> (Deployment, u32) {
     super::aspects::setup_aspects_with(
         CreateGameParams {
             seed: 94,
@@ -49,11 +49,11 @@ fn game(scale: u8) -> (Deployment, u32) {
     )
 }
 
-fn realm(d: Deployment, game_id: u32, aspect: u8) -> Realm {
+pub fn realm(d: Deployment, game_id: u32, aspect: u8) -> Realm {
     Realm { d, home: ResourceKey { game_id, entity_id: found(d, game_id, aspect) }, aspect }
 }
 
-fn army_in(realm: Realm, slot: u8) -> ExplorerKey {
+pub fn army_in(realm: Realm, slot: u8) -> ExplorerKey {
     let key = RealmSlotKey { game_id: realm.home.game_id, structure_id: realm.home.entity_id, slot };
     ExplorerKey { game_id: realm.home.game_id, explorer_id: slot_army(realm.d, key) }
 }
@@ -63,13 +63,13 @@ fn give_a_knight(realm: Realm) {
     world_test_support::tests::resource_commands::grant(realm.d, realm.home, knights, whole(1));
 }
 
-fn mustered(realm: Realm, now: u64) -> ExplorerKey {
+pub fn mustered(realm: Realm, now: u64) -> ExplorerKey {
     give_a_knight(realm);
     applied(realm.d, realm.home.game_id, muster(realm.home.entity_id, 0, 0, 1), now);
     army_in(realm, 0)
 }
 
-fn shadow(realm: Realm, day: u64) -> DeepShadow {
+pub fn shadow(realm: Realm, day: u64) -> DeepShadow {
     shadow_on(realm.d, realm.home.game_id, realm.aspect, day)
 }
 
@@ -82,11 +82,11 @@ fn at_dawn(realm: Realm, day: u64) -> u128 {
     interact_with_state(realm.d.games, || crate::logic::expeditions::expedition_site(site).unwrap().initial_guard_count)
 }
 
-fn shadow_site(realm: Realm, day: u64) -> ResourceKey {
+pub fn shadow_site(realm: Realm, day: u64) -> ResourceKey {
     ResourceKey { game_id: realm.home.game_id, entity_id: shadow(realm, day).site_id }
 }
 
-fn center(realm: Realm, day: u64) -> Coord {
+pub fn center(realm: Realm, day: u64) -> Coord {
     crate::expeditions::hollow(crate::balance::settlement::SETTLEMENT_SPACING_STEPS, realm.aspect, day)
 }
 
@@ -182,6 +182,19 @@ fn a_straggler_that_takes_the_last_troops_opens_the_deep_as_a_hit_does() {
 fn a_shadow_lives_the_same_day_in_a_game_twelve_times_as_fast() {
     a_day_of_the_shadow(12, false);
     a_day_of_the_shadow(12, true);
+}
+
+#[test]
+fn the_warriors_boon_sends_the_shadow_with_fewer_troops_and_its_bane_with_more() {
+    let (d, game_id) = game(1);
+    let warrior = crate::boons::BoonKind::Warrior;
+    super::boons::give_boon(d, game_id, 1, 0, warrior);
+    super::boons::send_bane(d, game_id, 2, 0, warrior, 1);
+    for (salt, aspect, troops) in array![(9411, 1_u8, 144_500_u128), (9412, 2, 195_500), (9413, 3, FIRST_SHADOW)] {
+        let member = realm(player(d, salt), game_id, aspect);
+        land_in_hollow(member.d, army_in(member, 0), NOW);
+        assert_eq!((standing(member, 0), at_dawn(member, 0)), (whole(troops), whole(FIRST_SHADOW)));
+    }
 }
 
 #[test]
