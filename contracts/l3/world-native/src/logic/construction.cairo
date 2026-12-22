@@ -23,7 +23,7 @@ pub mod ConstructionLogic {
     use crate::ownership::StoryEvent;
     use crate::resources::{IResourceOperationsDispatcherTrait, IResourceOperationsLibraryDispatcher, ResourceKey};
     use crate::structures::StructureBase;
-    use crate::troops::{Coord, IBattleResolutionDispatcherTrait};
+    use crate::troops::Coord;
     component!(path: BuildingState, storage: buildings, event: BuildingEvent);
     impl BuildingInternal = BuildingState::InternalImpl<ContractState>;
     component!(path: ReleaseState, storage: release, event: ReleaseEvent);
@@ -190,8 +190,7 @@ pub mod ConstructionLogic {
             let base = crate::logic::buildings::assert_building_command(key, actor, context.timestamp, context);
             assert!(base.category == crate::taxonomy::REALM_CATEGORY, "research requires a realm board");
             crate::research::assert_troop_choice(command.row, command.troop);
-            crate::logic::combat::combat_troops(game_id)
-                .expire_home_armies(key, crate::commands::action_context(context));
+            crate::logic::army_days::end_home_armies(key, context);
             let row = crate::logic::research::row(command.row);
             let before = crate::logic::research::level(key, command.row);
             let level = before + 1;
@@ -200,10 +199,10 @@ pub mod ConstructionLogic {
             self.pay_research(key, crate::logic::research::essence_price(row, level, increase), context);
             if command.row == crate::research::DOCTRINE_RESEARCH {
                 self.follow_doctrine(key, command.troop, level, context);
-                return;
+            } else {
+                crate::logic::research::write(key, command.row, level);
+                self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, level, context);
             }
-            crate::logic::research::write(key, command.row, level);
-            self.apply_research(key, base, command.row, crate::logic::buildings::board(), before, level, context);
             crate::logic::quest_progress::upgraded(key, base.category, context.timestamp);
         }
     }

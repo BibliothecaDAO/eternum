@@ -25,5 +25,44 @@ pub mod EconomyLogic {
         OwnershipRow: crate::events::RowSet,
         RowSet: RowSet,
         MapEvent: crate::logic::map::MapState::Event,
+        GuardEvent: crate::logic::guards::GuardState::Event,
+        TroopEvent: crate::logic::troops::TroopState::Event,
+    }
+
+    #[abi(embed_v0)]
+    impl ArmyDays of crate::troops::IArmyDays<ContractState> {
+        fn expire_explorer(
+            ref self: ContractState,
+            key: crate::troops::ExplorerKey,
+            explorer: crate::troops::ExplorerTroops,
+            context: crate::commands::ActionContext,
+        ) {
+            crate::logic::army_days::expire_explorer(
+                key, explorer, crate::commands::execution_context(key.game_id, context),
+            );
+        }
+        fn expire_home_armies(
+            ref self: ContractState, home: crate::resources::ResourceKey, context: crate::commands::ActionContext,
+        ) {
+            crate::logic::army_days::expire_home_armies(
+                home, crate::commands::execution_context(home.game_id, context),
+            );
+        }
+    }
+
+    #[abi(embed_v0)]
+    impl TroopTransfers of crate::troop_management::ITroopTransfers<ContractState> {
+        fn transfer_troops(
+            ref self: ContractState,
+            game_id: u32,
+            actor: starknet::ContractAddress,
+            command: crate::troop_management::TransferTroopsCommand,
+            context: crate::commands::ActionContext,
+        ) {
+            let context = crate::commands::execution_context(game_id, context);
+            crate::logic::troop_transfers::transfer_troops(
+                game_id, actor, command, context.rules.unbox(), context.timestamp, context,
+            );
+        }
     }
 }

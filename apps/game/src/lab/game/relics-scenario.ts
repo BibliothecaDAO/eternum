@@ -2,8 +2,9 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { RELIC_KINDS, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { relicSeconds, type ArmyRelic } from "@/ui/features/frontier/relics/relic-catalog";
 import { armyRelicRank, type ArmyRelicLoadout } from "@bibliothecadao/eternum";
-import { nativeFactModels } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+
+import { nativeFactModels } from "../../../../../contracts/l3/world-native/schema/client.gen";
 
 import { siteAt } from "./after-battle-scenario";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";

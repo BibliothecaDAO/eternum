@@ -102,6 +102,18 @@ pub fn kind_at(id: u8) -> RelicKind {
     }
 }
 
+pub fn encode(relic: ArmyRelic) -> u8 {
+    let cap = crate::rules::ATTRIBUTE_CAP;
+    assert!(relic.rank > 0 && relic.rank <= cap, "invalid relic rank");
+    kind_id(relic.kind) * cap + relic.rank
+}
+
+pub fn decode(value: u8) -> ArmyRelic {
+    let cap = crate::rules::ATTRIBUTE_CAP;
+    assert!(value > 0 && value <= RELIC_KIND_COUNT * cap, "invalid army relic");
+    ArmyRelic { kind: kind_at((value - 1) / cap), rank: (value - 1) % cap + 1 }
+}
+
 pub fn rank_of(loadout: ArmyRelics, kind: RelicKind) -> u8 {
     match kind {
         RelicKind::Blade => loadout.blade,
@@ -126,7 +138,7 @@ pub fn set_rank(ref loadout: ArmyRelics, kind: RelicKind, rank: u8) {
 pub fn pickup(
     ref loadout: ArmyRelics, ref effect: Option<ArmyRelicEffect>, relic: ArmyRelic, now: u64, seconds_per_rank: u32,
 ) -> (u8, u8, RelicCollectOutcome) {
-    assert!(relic.rank > 0 && relic.rank <= crate::rules::ATTRIBUTE_CAP, "invalid relic rank");
+    encode(relic);
     assert!(relic.kind != RelicKind::Plunder, "invalid army relic");
     if let Some(active) = effect {
         if now < active.expires_at {
