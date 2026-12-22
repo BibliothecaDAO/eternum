@@ -359,7 +359,39 @@ fn troops(count: u128) -> u128 {
 
 #[test]
 fn the_release_deep_gates_and_sites_fit_the_map_apart_from_each_other() {
-    crate::deep::assert_sizes_fit();
+    let spacing = crate::balance::settlement::SETTLEMENT_SPACING_STEPS;
+    let settings = crate::balance::deep::DEEP_SETTINGS;
+    for size in 1..crate::deep::largest_size(settings) + 1 {
+        let mut gates = array![];
+        for point in 0_u8..4 {
+            let entrance = crate::deep::gate(size, point, spacing, settings);
+            assert!(crate::deep::contains(entrance, spacing), "Deep gate outside its region");
+            assert!(
+                crate::deep::from_heart(entrance, spacing) == crate::deep::gate_radius(settings, size).into(),
+                "Deep gate off its distance",
+            );
+            gates.append(entrance);
+        }
+        let mut sites = array![];
+        for index in 0..crate::deep::site_count(size) {
+            let slot = crate::deep::site_slot(index);
+            let coord = crate::deep::site_place(slot, spacing, settings);
+            assert!(crate::deep::contains(coord, spacing), "Deep site outside its region");
+            assert!(
+                crate::deep::ring_at(crate::deep::from_heart(coord, spacing), settings, size) == slot.ring,
+                "Deep site outside its ring",
+            );
+            for entrance in gates.span() {
+                assert!(coord != *entrance, "Deep site blocks a gate");
+            }
+            for other in sites.span() {
+                assert!(
+                    crate::geometry::distance(coord, *other) >= settings.ring_spacing.into(), "Deep sites too close",
+                );
+            }
+            sites.append(coord);
+        }
+    }
 }
 
 #[test]
