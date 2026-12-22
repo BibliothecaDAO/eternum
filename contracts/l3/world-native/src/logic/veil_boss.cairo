@@ -1,5 +1,5 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
-use crate::expeditions::{ExpeditionDiscoveryKey, ExpeditionSite, VEIL};
+use crate::expeditions::{ExpeditionDiscoveryKey, ExpeditionSite};
 use crate::logic::expedition_rules::veil_boss_rules;
 use crate::resources::ResourceKey;
 use crate::troops::Coord;
