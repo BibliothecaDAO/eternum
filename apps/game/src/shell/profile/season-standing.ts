@@ -17,7 +17,7 @@ export const useSeasonStanding = (account: string, own: boolean) => {
   const home = own && aspectSeason ? seasonPlayerHome(season) : null;
   const standingOrder = standing ? catalogOrder(standing.order) : (home?.order ?? null);
   const aspect = home?.aspect ?? standingOrder?.aspect ?? null;
-  return { season, standing, field: entries?.length, order: standingOrder, aspect, home: home?.name ?? null };
+  return { season, standing, order: standingOrder, aspect };
 };
 
 export type SeasonStanding = ReturnType<typeof useSeasonStanding>;

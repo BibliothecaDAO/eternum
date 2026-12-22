@@ -33,6 +33,7 @@ export interface ShopCheckout {
   readonly paying: Paying | null;
   readonly inFlight: PaymentInFlight | null;
   readonly methods: ShopPaymentMethods | undefined;
+  readonly methodsPending: boolean;
   readonly isOpen: boolean;
   readonly isDeclined: boolean;
   readonly askAgain: () => void;
@@ -154,6 +155,7 @@ export function useShopCheckout({
     paying,
     inFlight,
     methods,
+    methodsPending: methodsQuery.isPending,
     isOpen,
     isDeclined,
     askAgain: () => setDeclined(false),

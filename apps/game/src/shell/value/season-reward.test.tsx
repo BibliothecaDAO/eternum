@@ -24,7 +24,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { type DirectoryGame, GUARDIAN_QUERY } from "../herald";
 import { markResultsSeen } from "../play/seen-results";
-import { linkWalletHref, WALLET_PATH } from "../profile/settings-route";
+import { linkWalletHref, PROFILE_PATH, WALLET_PATH } from "../profile/settings-route";
 import {
   deriveSeasonRewardState,
   isTerminalLedgerRead,
@@ -480,6 +480,11 @@ describe("the season end popup", () => {
     expect(popup()).toBeNull();
     await mounted.pop()!();
     await mountProvider(OPEN_LEDGER());
+    expect(step()).toBe(words.linkWallet);
+  });
+
+  it("opens over the Hall's Wins, whatever page the address leads back to", async () => {
+    await mountProvider(OPEN_LEDGER(), `${PROFILE_PATH}?next=%2Fseason#wins`);
     expect(step()).toBe(words.linkWallet);
   });
 

@@ -2,7 +2,7 @@ import "./shop-sheet.css";
 
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import type { Account } from "starknet";
 import type { RedeemCodeKind } from "@realms-world/identity";
 import { configManager, readQuestBonus, readSeasonPass } from "@bibliothecadao/eternum";
@@ -54,7 +54,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
-import { SHOP_RETURN, useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
+import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { paymentInFlightOf } from "@/shell/shop/payment-in-flight";
 import { useRealmsPlayer } from "@/shell/herald";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -114,7 +114,6 @@ const SHOP_MODELS = [
 ] as const;
 
 const HUD_GIFT_SURFACE: GiftedSealCodesSurface = {
-  kind: "hud",
   heading: (title) => <span className="text-hud-label text-hud-muted">{title}</span>,
   chip: (tone, text) => <HudChip tone={tone}>{text}</HudChip>,
   action: (kind, label, onClick) => (
@@ -349,7 +348,7 @@ export const ShopView = ({
           </span>
           {tabs.map((key) => (
             <div key={key} role="tabpanel" data-shop-panel={key} hidden={key !== shown}>
-              <ShopOffers surface="hud">{panels[key]}</ShopOffers>
+              <ShopOffers>{panels[key]}</ShopOffers>
             </div>
           ))}
         </div>
@@ -564,16 +563,6 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
 export const ShopOpener = createContext<(() => void) | null>(null);
 
 export const useShopOpener = () => useContext(ShopOpener);
-
-export const useReturnToShop = (openShop: () => void) => {
-  const { pathname, search, hash } = useLocation();
-  const navigate = useNavigate();
-  useEffect(() => {
-    if (hash !== SHOP_RETURN) return;
-    openShop();
-    navigate({ pathname, search }, { replace: true });
-  }, [hash, navigate, openShop, pathname, search]);
-};
 
 export const useQuestBonusPercents = (): QuestBonusPercents | null => {
   const { setup } = useGame();

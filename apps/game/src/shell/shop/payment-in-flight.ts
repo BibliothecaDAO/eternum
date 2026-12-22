@@ -6,6 +6,7 @@ import { l2Provider } from "@/runtime/l2-rpc";
 
 import type { PaymentRailKey } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
+import { PAYMENT_IN_FLIGHT_KEY } from "./payment-in-flight-key";
 
 export interface CheckoutStage {
   readonly stage: "idle" | "sending";
@@ -29,8 +30,7 @@ export interface PaymentInFlight {
   at: number;
 }
 
-const KEY = "realms.payment-in-flight";
-const keyOf = (account: string) => `${KEY}:${account}`;
+const keyOf = (account: string) => `${PAYMENT_IN_FLIGHT_KEY}:${account}`;
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((listener) => listener());
 

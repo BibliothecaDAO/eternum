@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { PAYMENT_IN_FLIGHT_KEY } from "../../src/shell/shop/payment-in-flight-key.ts";
 import { wordAt } from "../words-table.mjs";
 import { completed, failed } from "./evidence.mjs";
 import { openTheWalletList, until, untilClicked, walletRow } from "./wallet-sheet.mjs";
@@ -15,7 +16,7 @@ const DEV_ORIGINS = ["https://play.dev-realms.party", "https://127.0.0.1", "http
 const PACK = "Rerolls10";
 const PACK_BUTTON = `[data-shop-pack="${PACK}"] button`;
 const DECLINED = wordAt("fragmentsPage.walletPay.declined");
-const KEPT_PAYMENT = "realms.payment-in-flight:";
+const KEPT_PAYMENT = `${PAYMENT_IN_FLIGHT_KEY}:`;
 const SN_MAIN = "0x534e5f4d41494e";
 
 export const shopRequestStep = {

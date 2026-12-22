@@ -157,7 +157,12 @@ vi.mock("@/shell/frame/environment", async (original) => ({
 }));
 
 import { splitLordsPayment } from "@realms-world/chain";
-import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
+import {
+  createIdentityClient,
+  IdentityRequestError,
+  type DefaultWallet,
+  type ShopPaymentMethods,
+} from "@realms-world/identity";
 import { bundleForFragments, formatDollars, RealmLevels, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
@@ -175,6 +180,7 @@ import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { type MomentRows, momentSnapshot } from "@/shell/lab/lab-moment-rows";
+import { PAYMENT_IN_FLIGHT_KEY } from "@/shell/shop/payment-in-flight-key";
 import { useConnectStore } from "@/shell/sign-in/connect";
 import {
   buttonSaying,
@@ -243,7 +249,7 @@ const gameBeforeItsStart = (
 const inFlight = (payment: { quoteId: string; hash: string | null; fragments: number; rail: string }) =>
   JSON.stringify({ owner: null, nonce: null, expiresAt: null, at: 1, ...payment });
 
-const KEPT = `realms.payment-in-flight:${player.account}`;
+const KEPT = `${PAYMENT_IN_FLIGHT_KEY}:${player.account}`;
 const LORDS_ROW = '[data-pay-token="lords"]';
 
 const openShop = (at = "/shop", width = 1440): Promise<LauncherPage> =>
@@ -805,9 +811,9 @@ it("holds the Seal's payments, dollars too, while one sent in the match waits fo
 
 const supply = SHOP_ITEM_KINDS[0]!;
 const supplyPrice = SHOP_ITEM_PRICE[supply];
-const askSupply = async (page: Element) => {
+const askSupply = async (page: Element, kind = supply) => {
   await turnTo(page, words.shop.itemsHeading);
-  await buy(page, words.shop.items[supply].name);
+  await buy(page, words.shop.items[kind].name);
 };
 
 it("buys a supply with Fragments as the game's own command, and says it was bought", async () => {
@@ -838,11 +844,32 @@ it("says when the game refused a supply, and keeps its Buy", async () => {
 it("offers a player short of Fragments the bundle that covers a supply, and opens its payment", async () => {
   directoryGames.games = [gameBeforeItsStart(false, 0, ["BuyItem"])];
   const price = pricesFragments();
-  const bundle = bundleForFragments(supplyPrice)!;
+  const bundle = bundleForFragments(SHOP_ITEM_PRICE.OathReroll)!;
   const { page } = await openShop();
-  await askSupply(page);
+  await askSupply(page, "OathReroll");
+  expect(dialogIn(page)?.textContent).toContain(words.shop.short(0, bundle.fragments, bundle.cents));
   await press(page, words.shop.getFragments(bundle.fragments, formatDollars(bundle.cents)));
   await settled(() => expect(price).toHaveBeenCalledWith(GAME, bundle.fragments));
+});
+
+it("asks which wallet only once the ways to pay are read, never over a token window already open", async () => {
+  const read = Promise.withResolvers<ShopPaymentMethods>();
+  vi.mocked(identityClient.shopPaymentMethods).mockReturnValue(read.promise);
+  const price = pricesFragments();
+  const { page } = await openInGame();
+  await askInGame(GAME, 500, null);
+  await settled(() =>
+    expect(dialogIn(page)?.querySelector('[role="status"]')?.getAttribute("aria-label")).toBe(
+      words.fragmentsPage.walletPending,
+    ),
+  );
+  expect(payTokens(page)).toEqual([]);
+  expect(price).not.toHaveBeenCalled();
+  await act(async () =>
+    read.resolve({ starknet: true, evm: null, stripe: { publishableKey: "pk_test" }, layerswap: null }),
+  );
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.methods.stripe));
+  expect(price).not.toHaveBeenCalled();
 });
 
 it("sells nothing into a practice game its link names, and says why", async () => {
