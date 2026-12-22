@@ -766,6 +766,16 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::buildings::StructureBuildingsMore",
+    members: [
+      {
+        name: "packed_counts_4",
+        type: "core::integer::u128",
+      },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::game::GameRegistry",
     members: [
       {
@@ -1165,7 +1175,7 @@ export function defineFactModels({ struct, model: declare }) {
       };
     if (row.name === "BlitzPoints")
       row.absence = { parent: "GameRegistry", value: "zero", meaning: "This player has not scored in this game yet." };
-    if (row.name === "StructureBuildings")
+    if (row.name === "StructureBuildings" || row.name === "StructureBuildingsMore")
       row.absence = { parent: "Structure", value: "zero", meaning: "Nothing has been built on this structure yet." };
     if (row.name === "HyperstructurePaid")
       row.absence = {
@@ -1686,6 +1696,12 @@ export function defineFactModels({ struct, model: declare }) {
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
     model("StructureBuildings", "game", struct("resources::ResourceKey"), struct("buildings::StructureBuildings")),
+    model(
+      "StructureBuildingsMore",
+      "game",
+      struct("resources::ResourceKey"),
+      struct("buildings::StructureBuildingsMore"),
+    ),
     model("EntityName", "game", struct("resources::ResourceKey"), struct("names::EntityName")),
     model("RealmSkin", "game", struct("resources::ResourceKey"), struct("names::RealmSkin")),
 
@@ -1845,6 +1861,7 @@ const behaviouralFacts = {
       counts3: "packed_counts_3",
     },
   },
+  StructureBuildingsMore: { domain: "production", fields: { counts4: "packed_counts_4" } },
   MineKindConfig: {
     domain: "mines",
     fields: {
@@ -1999,6 +2016,7 @@ export const syncScopes = {
   ResourceWeight: byEntity,
   ResourceArrival: byEntity,
   StructureBuildings: byEntity,
+  StructureBuildingsMore: byEntity,
   EntityName: byEntity,
   RealmSkin: byEntity,
 };

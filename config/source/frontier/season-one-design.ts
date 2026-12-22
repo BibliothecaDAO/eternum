@@ -1,3 +1,5 @@
+import { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
+
 const price = (essence: number, labor: number) => ({ essence, labor });
 const fieldsAndTools = [price(1000, 500), price(2000, 1000), price(5000, 2500), price(10000, 5000), price(17000, 8500)];
 const conscription = [
@@ -15,6 +17,62 @@ const kingdomRow = [
   price(85000, 42500),
 ];
 const oathSlots = [price(10000, 5000), price(20000, 10000), price(50000, 25000)];
+const { Settlement, City, Kingdom, Empire } = RealmLevels;
+const opensAt = {
+  [BuildingType.WorkersHut]: null,
+  [BuildingType.Storehouse]: null,
+  [BuildingType.ResourceStone]: null,
+  [BuildingType.ResourceCoal]: null,
+  [BuildingType.ResourceWood]: null,
+  [BuildingType.ResourceCopper]: null,
+  [BuildingType.ResourceIronwood]: null,
+  [BuildingType.ResourceObsidian]: null,
+  [BuildingType.ResourceGold]: null,
+  [BuildingType.ResourceSilver]: null,
+  [BuildingType.ResourceMithral]: null,
+  [BuildingType.ResourceAlchemicalSilver]: null,
+  [BuildingType.ResourceColdIron]: null,
+  [BuildingType.ResourceDeepCrystal]: null,
+  [BuildingType.ResourceRuby]: null,
+  [BuildingType.ResourceDiamonds]: null,
+  [BuildingType.ResourceHartwood]: null,
+  [BuildingType.ResourceIgnium]: null,
+  [BuildingType.ResourceTwilightQuartz]: null,
+  [BuildingType.ResourceTrueIce]: null,
+  [BuildingType.ResourceAdamantine]: null,
+  [BuildingType.ResourceSapphire]: null,
+  [BuildingType.ResourceEtherealSilica]: null,
+  [BuildingType.ResourceDragonhide]: null,
+  [BuildingType.ResourceLabor]: Settlement,
+  [BuildingType.ResourceAncientFragment]: null,
+  [BuildingType.ResourceDonkey]: null,
+  [BuildingType.ResourceKnightT1]: Settlement,
+  [BuildingType.ResourceKnightT2]: null,
+  [BuildingType.ResourceKnightT3]: null,
+  [BuildingType.ResourceArcherT1]: City,
+  [BuildingType.ResourceArcherT2]: null,
+  [BuildingType.ResourceArcherT3]: null,
+  [BuildingType.ResourcePaladinT1]: null,
+  [BuildingType.ResourcePaladinT2]: null,
+  [BuildingType.ResourcePaladinT3]: null,
+  [BuildingType.ResourceWheat]: Settlement,
+  [BuildingType.ResourceFish]: null,
+  [BuildingType.ResourceEssence]: null,
+  [BuildingType.ResourceResearch]: null,
+  [BuildingType.RationsDepot]: null,
+  [BuildingType.SupplyYard]: null,
+  [BuildingType.ScoutsLodge]: City,
+  [BuildingType.ConscriptionCamp]: null,
+  [BuildingType.LaborStore]: City,
+  [BuildingType.WheatStore]: Kingdom,
+  [BuildingType.TroopStore]: Empire,
+  [BuildingType.Pond]: Kingdom,
+  [BuildingType.Garden]: Kingdom,
+  [BuildingType.Meadow]: Kingdom,
+  [BuildingType.Orchard]: Empire,
+  [BuildingType.Grove]: Empire,
+  [BuildingType.Pasture]: Empire,
+} as const satisfies Record<Exclude<BuildingType, BuildingType.None>, RealmLevels | null>;
 
 export const seasonOneDesign = {
   clock: {
@@ -36,15 +94,8 @@ export const seasonOneDesign = {
   },
   start: { knights: 2000, wheat: 5000, labor: 3000 },
   buildings: {
-    farm: price(0, 500),
-    workshop: price(0, 1000),
-    storeroom: price(0, 10000),
-    barracks: price(0, 1000),
-    range: price(0, 1000),
-    scoutsLodge: price(0, 1000),
-    conscriptionCamp: price(2500, 500),
-    rationsDepot: price(5000, 1000),
-    supplyYard: price(5000, 1000),
+    opensAt,
+    firstLaborByCastle: [1000, 2000, 4000, 8000],
     copySurchargePercent: 100,
     demolitionRefundPercent: 50,
   },
@@ -58,7 +109,6 @@ export const seasonOneDesign = {
     rationStepWheat: 0.2,
     wheatPerTroopMade: 2,
   },
-  opensAtLevel: { range: 1, scoutsLodge: 1, conscriptionCamp: 1, storeroom: 1, rationsDepot: 2, supplyYard: 2 },
   research: {
     fields: fieldsAndTools,
     tools: fieldsAndTools,

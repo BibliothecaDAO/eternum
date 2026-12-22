@@ -39,6 +39,7 @@ import {
   baneQuests,
   beastOf,
   buildingName,
+  buildingOpensAtLevel,
   dailyQuests,
   deepSites,
   getProducedResource,
@@ -118,7 +119,6 @@ export const frontierPhrases = (
     buildablePlotCount,
     buildingCopyCost,
     buildingCopyMultiplier,
-    isOnePerRealm,
     oathAttackStamina,
     oathDeepLossPerTick,
     oathFuryRefund,
@@ -274,9 +274,9 @@ export const frontierPhrases = (
       phrases: [
         `${sharedWords.frontierTroopNames[TroopType.Knight].other} ${buildingName(nativeResearch.BARRACKS, true)} ${sharedWords.combatClass.blade}`,
         `takes ${100 - nativeRules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}% less damage while guarding`,
-        `${sharedWords.frontierTroopNames[TroopType.Archer].other} ${buildingName(nativeResearch.RANGE, true)} (castle level ${nativeResearch.RANGE_LEVEL + 1} (${rankName(nativeResearch.RANGE_LEVEL)})) ${sharedWords.combatClass.bow}`,
+        `${sharedWords.frontierTroopNames[TroopType.Archer].other} ${buildingName(nativeResearch.RANGE, true)} (castle level ${buildingOpensAtLevel(nativeResearch.RANGE) + 1} (${rankName(buildingOpensAtLevel(nativeResearch.RANGE))})) ${sharedWords.combatClass.bow}`,
         `Deals ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
-        `${sharedWords.frontierTroopNames[TroopType.Paladin].other} ${buildingName(nativeResearch.SCOUTS_LODGE, true)} (castle level ${nativeResearch.SCOUTS_LODGE_LEVEL + 1} (${rankName(nativeResearch.SCOUTS_LODGE_LEVEL)})) ${sharedWords.combatClass.blade}`,
+        `${sharedWords.frontierTroopNames[TroopType.Paladin].other} ${buildingName(nativeResearch.SCOUTS_LODGE, true)} (castle level ${buildingOpensAtLevel(nativeResearch.SCOUTS_LODGE) + 1} (${rankName(buildingOpensAtLevel(nativeResearch.SCOUTS_LODGE))})) ${sharedWords.combatClass.blade}`,
         `Deals ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
         `An army holds ${n(stamina.staminaKnightMax)} stamina and recovers ${stamina.staminaGainPerTick} every ${tick / 60} minutes (${staminaPerMinute}), so an empty bar fills in ${((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tick) / 3600} hours.`,
         `Revealing a tile costs ${stamina.staminaExploreStaminaCost} for ${sharedWords.frontierTroopNames[TroopType.Knight].other} and ${sharedWords.frontierTroopNames[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${sharedWords.frontierTroopNames[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
@@ -370,7 +370,7 @@ export const frontierPhrases = (
           .join(", "),
         ...[
           ...new Map(
-            FRONTIER_BUILDING_TYPES.filter((id) => !isOnePerRealm(id)).reduce((groups, id) => {
+            FRONTIER_BUILDING_TYPES.reduce((groups, id) => {
               const base = config.buildings.simpleBuildingCost[id][0].amount;
               return groups.set(base, [...(groups.get(base) ?? []), buildingName(id, true)]);
             }, new Map()),
@@ -387,7 +387,6 @@ export const frontierPhrases = (
         `${buildingName(BuildingType.ResourceKnightT1, true)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} (${rateOf(BuildingType.ResourceKnightT1)}/h) Level 1 (${rankName(0)}) ${buildingPrice(config, BuildingType.ResourceKnightT1)}`,
         `${buildingName(BuildingType.ResourceArcherT1, true)} ${sharedWords.frontierTroopNames[TroopType.Archer].other} (${rateOf(BuildingType.ResourceArcherT1)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ResourceArcherT1)}`,
         `${buildingName(BuildingType.ScoutsLodge, true)} ${sharedWords.frontierTroopNames[TroopType.Paladin].other} (${rateOf(BuildingType.ScoutsLodge)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ScoutsLodge)}`,
-        `Supply yard Max stamina (Logistics) Level 3 (${rankName(2)}) ${buildingPrice(config, BuildingType.SupplyYard)}`,
       ],
     },
     {
@@ -770,9 +769,6 @@ export const loadBalanceSources = async () => {
     const { buildingCopyCost, buildingCopyMultiplier } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/building-copy-cost.ts"),
     );
-    const { isOnePerRealm } = await server.ssrLoadModule(
-      join(here, "../../../packages/core/src/utils/realm-research.ts"),
-    );
     const { oathAttackStamina, oathDeepLossPerTick, oathFuryRefund, oathSitePay } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/oaths.ts"),
     );
@@ -856,7 +852,6 @@ export const loadBalanceSources = async () => {
       buildablePlotCount,
       buildingCopyCost,
       buildingCopyMultiplier,
-      isOnePerRealm,
       oathAttackStamina,
       oathDeepLossPerTick,
       oathFuryRefund,

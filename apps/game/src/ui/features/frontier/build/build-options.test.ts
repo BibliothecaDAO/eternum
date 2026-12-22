@@ -1,7 +1,8 @@
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, ResourcesIds } from "@bibliothecadao/types";
+import { nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
+import { BuildingType, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 import { HOUR, realmBoard } from "./build-fixture";
 import { readBuildOptions } from "./build-options";
 
@@ -21,7 +22,8 @@ describe("Frontier's build options", () => {
     });
     expect(options.get(BuildingType.ResourceLabor)?.effect).toMatchObject({ resource: ResourcesIds.Labor });
     expect((options.get(BuildingType.ResourceLabor)?.effect as { perHour: number }).perHour).toBeCloseTo(50, 0);
-    expect(options.get(BuildingType.Storehouse)?.effect).toEqual({ kind: "stores", shareBps: 5000 });
+    expect(options.get(BuildingType.Pond)?.effect).toEqual({ kind: "none" });
+    expect(options.has(BuildingType.Storehouse)).toBe(false);
     expect(options.has(BuildingType.WorkersHut)).toBe(false);
     expect(options.get(BuildingType.ResourceWheat)?.cost.length).toBeGreaterThan(0);
   });
@@ -59,22 +61,13 @@ describe("Frontier's build options", () => {
     expect(farmAfter.cost).toEqual(farm.cost);
   });
 
-  it("offers every building the contract's tree names for a board, from its generated constants", () => {
+  it("offers every building the contract's table opens at a castle, and no other", () => {
     const { store, realm } = realmBoard();
-    // research.cairo names each board building by its category (FARM, WORKSHOP, …): a building it adds is offered,
-    // or this fails (the catalog rule, audit 10-27 F7), never a hand-written list missing it.
-    const named = Object.entries(nativeResearchConstants)
-      .filter(
-        ([name]) =>
-          !name.startsWith("ROW_") &&
-          !name.startsWith("OATH_SLOTS_") &&
-          !name.startsWith("LORE_") &&
-          !name.endsWith("_LEVEL"),
-      )
-      .map(([, category]) => category)
-      .sort((a, b) => a - b);
-    const offered = readBuildOptions(store, realm, 350)!.map(({ category }) => category);
-    expect([...offered].sort((a, b) => a - b)).toEqual(named);
+    const opened = nativeStructureConstants.OPENS_AT_LEVELS.flatMap((level, index) =>
+      level <= RealmLevels.Empire ? [{ category: index + 1, opensAt: level }] : [],
+    );
+    const offered = readBuildOptions(store, realm, 350)!.map(({ category, opensAt }) => ({ category, opensAt }));
+    expect(offered.toSorted((a, b) => a.category - b.category)).toEqual(opened);
   });
 
   it("knows no option while the realm's research is unknown", () => {
@@ -82,20 +75,6 @@ describe("Frontier's build options", () => {
     expect(readBuildOptions(store, realm, 350)!.length).toBeGreaterThan(0);
     store.applyFacts([{ model: "RealmKnowledge", key: "0x77", value: null }] as never);
     expect(readBuildOptions(store, realm, 350)).toBeUndefined();
-  });
-
-  it("opens Logistics training at Kingdom without a Barracks research gate", () => {
-    const { store, realm } = realmBoard();
-    const supplyYard = (level: number) =>
-      readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, 350)!.find(
-        ({ category }) => category === BuildingType.SupplyYard,
-      )!;
-    expect(supplyYard(1).standing).toEqual({ level: 2 });
-    expect(supplyYard(2)).toMatchObject({
-      standing: "open",
-      effect: { kind: "trains", attribute: "Logistics" },
-      tier: 1,
-    });
   });
 });
 
@@ -111,48 +90,26 @@ it("opens repeatable Scout production at City without Barracks research", () => 
   expect(lodge(1).tier).toBe(1);
 });
 
-it("opens the Range and Camp at City, the Depot at Kingdom, and keeps each research building unique", () => {
+it("opens every building at its own castle and at no castle before it", () => {
   const { store, realm } = realmBoard();
-  const options = (level: number) =>
-    new Map(
-      readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, 350)!.map((option) => [
-        option.category,
-        option,
-      ]),
-    );
-  expect(options(0).get(BuildingType.ResourceArcherT1)?.standing).toEqual({ level: 1 });
-  expect(options(0).get(BuildingType.ConscriptionCamp)?.standing).toEqual({ level: 1 });
-  expect(options(1).get(BuildingType.ResourceArcherT1)?.standing).toBe("open");
-  expect(options(1).get(BuildingType.ConscriptionCamp)?.standing).toBe("open");
-  expect(options(1).get(BuildingType.RationsDepot)?.standing).toEqual({ level: 2 });
-  expect(options(2).get(BuildingType.RationsDepot)?.standing).toBe("open");
-  const counts = store.require("StructureBuildings", { game_id: 1, entity_id: 7 });
-  store.applyFacts([
-    {
-      model: "StructureBuildings",
-      key: store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,
-      value: { ...counts, packed_counts_3: (1n << 64n) | (1n << 88n) },
-    },
-  ] as never);
-  expect(options(2).get(BuildingType.ConscriptionCamp)?.standing).toBe("built");
-  expect(options(2).get(BuildingType.RationsDepot)?.standing).toBe("built");
+  for (const level of [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom, RealmLevels.Empire])
+    for (const { opensAt, standing } of nonEmpty(
+      readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, 350)!,
+    ))
+      expect(standing).toEqual(opensAt <= level ? "open" : { level: opensAt });
 });
 
-it("opens one Storeroom a Realm at City", () => {
+it("prices the next copy of a building counted past the first forty-eight kinds by the copies standing", () => {
   const { store, realm } = realmBoard();
-  const storeroom = (level: number) =>
-    readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, 350)!.find(
-      ({ category }) => category === BuildingType.Storehouse,
-    )!;
-  expect(storeroom(0).standing).toEqual({ level: 1 });
-  expect(storeroom(1).standing).toBe("open");
-  const counts = store.require("StructureBuildings", { game_id: 1, entity_id: 7 });
+  const garden = () => readBuildOptions(store, realm, 350)!.find(({ category }) => category === BuildingType.Garden)!;
+  const [first] = garden().cost;
   store.applyFacts([
     {
-      model: "StructureBuildings",
-      key: store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,
-      value: { ...counts, packed_counts_1: counts.packed_counts_1 | (1n << 8n) },
+      model: "StructureBuildingsMore",
+      key: "0x79",
+      value: { game_id: 1, entity_id: 7, packed_counts_4: 2n },
     },
   ] as never);
-  expect(storeroom(1).standing).toBe("built");
+  expect(garden().rise.standing).toBe(2);
+  expect(garden().cost).toEqual([{ ...first, amount: first!.amount * 5 }]);
 });

@@ -23,10 +23,20 @@ pub struct StructureBuildings {
     pub packed_counts_3: u128,
     pub population: Population,
 }
+#[derive(Copy, Drop, Serde, Default, Debug, PartialEq)]
+pub struct StructureBuildingsMore {
+    pub packed_counts_4: u128,
+}
+#[derive(Copy, Drop, Default, Debug, PartialEq)]
+pub struct BuildingCounts {
+    pub buildings: StructureBuildings,
+    pub more: StructureBuildingsMore,
+}
 
 const BYTE_SCALE: u128 = 256;
-// Categories 41 to 44 are the four training buildings of a realm board.
+const COUNTS_IN_FIELD: u8 = 16;
 pub const BUILDING_CATEGORY_COUNT: u8 = 44;
+pub const BOARD_CATEGORY_COUNT: u8 = 53;
 const PAUSED_SCALE: u64 = 0x10000000000;
 
 pub impl BuildingPacking of starknet::storage_access::StorePacking<Building, felt252> {
@@ -96,6 +106,46 @@ pub fn change_count(ref counts: StructureBuildings, category: u8, adding: bool) 
         0 => counts.packed_counts_1 = packed,
         1 => counts.packed_counts_2 = packed,
         _ => counts.packed_counts_3 = packed,
+    }
+}
+
+fn later_count_place(category: u8) -> (bool, u128) {
+    assert!(category > BUILDING_CATEGORY_COUNT && category <= BOARD_CATEGORY_COUNT, "invalid production building");
+    let (_, scale) = count_position((category - 1) % COUNTS_IN_FIELD + 1);
+    (category > 3 * COUNTS_IN_FIELD, scale)
+}
+
+pub fn building_count(counts: BuildingCounts, category: u8) -> u8 {
+    if category <= BUILDING_CATEGORY_COUNT {
+        return category_count(counts.buildings, category);
+    }
+    let (in_more, scale) = later_count_place(category);
+    let packed = if in_more {
+        counts.more.packed_counts_4
+    } else {
+        counts.buildings.packed_counts_3
+    };
+    (packed / scale % BYTE_SCALE).try_into().unwrap()
+}
+
+pub fn change_building_count(ref counts: BuildingCounts, category: u8, adding: bool) {
+    if category <= BUILDING_CATEGORY_COUNT {
+        change_count(ref counts.buildings, category, adding);
+        return;
+    }
+    let (in_more, scale) = later_count_place(category);
+    let old = building_count(counts, category);
+    let count = if adding {
+        old + 1
+    } else {
+        old - 1
+    };
+    let removed = Into::<u8, u128>::into(old) * scale;
+    let added = Into::<u8, u128>::into(count) * scale;
+    if in_more {
+        counts.more.packed_counts_4 = counts.more.packed_counts_4 - removed + added;
+    } else {
+        counts.buildings.packed_counts_3 = counts.buildings.packed_counts_3 - removed + added;
     }
 }
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -192,6 +242,9 @@ pub trait IBuildingCommands<T> {
 }
 
 pub fn produced_resource(category: u8) -> u8 {
+    if category >= crate::research::LABOR_STORE {
+        return 0;
+    }
     match category {
         1 | 2 | 41 | 42 | 44 => 0,
         43 => 32,

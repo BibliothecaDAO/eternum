@@ -71,7 +71,6 @@ import {
   SHARE_CARD_STEPS,
   SITE_EFFECT_STEPS,
   TOWN_DEPLOY_STEPS,
-  UNIQUE_BUILT_STEPS,
   VEIL_WATER_STEPS,
   WHATS_NEW_STEPS,
   baneCollectionSteps,
@@ -268,7 +267,6 @@ export const STEP_SETS = {
   "lab-layer-looks": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAYER_LOOK_STEPS },
   "lab-deep-looks": { game: labSpireGame("deep-grown"), steps: DEEP_LOOK_STEPS },
   "lab-region-edge": { game: labSpireGame("region-edge"), steps: REGION_EDGE_STEPS },
-  "lab-unique-built": { game: labSpireGame("unique-built"), steps: UNIQUE_BUILT_STEPS },
   "lab-ethereal-1": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAB_VEIL_STEPS },
   "lab-spire-on-water": { game: labSpireGame("spire-on-water"), steps: VEIL_WATER_STEPS },
   "lab-merge-loses-training": {

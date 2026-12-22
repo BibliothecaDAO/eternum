@@ -1,3 +1,4 @@
+import type { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
 import type { deepSites } from "../../../packages/types/src/constants/deep-sites";
 import type { ConfigPatch } from "./merge-config";
 import type { GameType } from "./types";
@@ -52,6 +53,7 @@ export interface NativePreset {
     troopStoreDeploys: number;
     resourceStoreCaps: readonly [number, number, number, number];
     laborStoreCaps?: readonly [number, number, number, number];
+    opensAt?: Readonly<Record<Exclude<BuildingType, BuildingType.None>, RealmLevels | null>>;
   };
   /** One price per research row tier above common; rows are research.cairo's ROW_* ids. */
   research: readonly { row: number; tier: number; essenceCost: number; laborCost: number }[];

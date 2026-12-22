@@ -1,4 +1,7 @@
-import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import {
+  nativeRuleConstants,
+  nativeStructureConstants,
+} from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { CONTRACT } from "./contract-constants";
 
 /** @public */
@@ -26,3 +29,11 @@ export const castleLaborScale = (level: number): number => CONTRACT.castleLaborS
 
 export const questRewardPercent = (level: number, bonusPercent: number): number =>
   (100 + bonusPercent) * CONTRACT.questLevelStep ** catchUpLevel(level);
+
+export const buildingOpensAtLevel = (category: number): number => {
+  const level = nativeStructureConstants.OPENS_AT_LEVELS[category - 1];
+  if (level === undefined) throw new Error(`No castle opens building ${category}`);
+  return level;
+};
+
+export const isOnFrontierBoard = (category: number): boolean => buildingOpensAtLevel(category) <= RealmLevels.Empire;

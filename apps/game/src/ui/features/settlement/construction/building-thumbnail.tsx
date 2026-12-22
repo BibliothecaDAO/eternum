@@ -48,6 +48,15 @@ const BUILDING_IMAGES_PATH = {
   [BuildingType.SupplyYard]: `${BUILD_IMAGES_PREFIX}market.png`,
   [BuildingType.ScoutsLodge]: `${BUILD_IMAGES_PREFIX}stable.png`,
   [BuildingType.ConscriptionCamp]: `${BUILD_IMAGES_PREFIX}barracks.png`,
+  [BuildingType.LaborStore]: `${BUILD_IMAGES_PREFIX}storehouse.png`,
+  [BuildingType.WheatStore]: `${BUILD_IMAGES_PREFIX}storehouse.png`,
+  [BuildingType.TroopStore]: `${BUILD_IMAGES_PREFIX}storehouse.png`,
+  [BuildingType.Pond]: `${BUILD_IMAGES_PREFIX}fishing_village.png`,
+  [BuildingType.Garden]: `${BUILD_IMAGES_PREFIX}farm.png`,
+  [BuildingType.Meadow]: `${BUILD_IMAGES_PREFIX}farm.png`,
+  [BuildingType.Orchard]: `${BUILD_IMAGES_PREFIX}farm.png`,
+  [BuildingType.Grove]: `${BUILD_IMAGES_PREFIX}lumber_mill.png`,
+  [BuildingType.Pasture]: `${BUILD_IMAGES_PREFIX}stable.png`,
 } satisfies Record<BuildingType, string>;
 
 /** Construction cards show the model a player places; action and resource symbols use the semantic icon renderer. */

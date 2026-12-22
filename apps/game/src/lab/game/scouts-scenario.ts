@@ -1,5 +1,5 @@
-import { nativeResearchConstants as research, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { BuildingType, buildingOpensAtLevel, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { actionsScenario } from "./actions-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
 
@@ -10,7 +10,7 @@ export function seedScouts(store: NativeFactStore): void {
     {
       model: "Structure",
       key: store.wireKeyOf("Structure", { game_id: 1, entity_id: 7 })!,
-      value: wire({ ...home, base: { ...home.base, level: research.SCOUTS_LODGE_LEVEL } }),
+      value: wire({ ...home, base: { ...home.base, level: buildingOpensAtLevel(BuildingType.ScoutsLodge) } }),
     },
     {
       model: "ProductionRecipe",

@@ -195,6 +195,7 @@ function structuresModule(structures: PresetDefinition["structures"], labor: rea
     record("BOARD", "BoardRules", board),
     `pub const LABOR_STORES: [u32; ${labor.length}] = [${labor.join(", ")}];`,
     ...buildingTables(structures),
+    opensAtLevels(structures),
     table("RESEARCH_PRICES", "ResearchPrice", researchPrices(structures.research)),
     ...growthTables(structures),
   ].join("\n\n");
@@ -338,6 +339,17 @@ function buildingTables(structures: PresetDefinition["structures"]): string[] {
     };
   });
   return [table("BUILDINGS", "BuildingRow", buildings), table("BUILDING_COSTS", "ResourceAmount", buildingCosts)];
+}
+
+function opensAtLevels(structures: PresetDefinition["structures"]): string {
+  const opensAt = nativePresetForId(FRONTIER_S1_PRESET_ID).board?.opensAt;
+  if (!opensAt) throw new Error("The release's preset must name the castle that opens each building");
+  const offBoard = structures.upgrade_limits.realm_max + 1;
+  const levels = structures.buildings.map(({ category }) => {
+    if (!Object.hasOwn(opensAt, category)) throw new Error(`The opens-at table has no row for building ${category}`);
+    return String(opensAt[category as keyof typeof opensAt] ?? offBoard);
+  });
+  return list("OPENS_AT_LEVELS", "u8", levels);
 }
 
 function growthTables(structures: PresetDefinition["structures"]): string[] {

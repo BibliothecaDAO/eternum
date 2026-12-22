@@ -67,10 +67,21 @@ const FRONTIER_BUILDING_NAMES = {
   [BuildingType.ResourceWheat]: { one: "Farm", other: "Farms" },
   [BuildingType.ResourceLabor]: { one: "Workshop", other: "Workshops" },
   [BuildingType.SupplyYard]: { one: "Supply yard", other: "Supply yards" },
+  [BuildingType.RationsDepot]: { one: "Rations Depot", other: "Rations Depots" },
+  [BuildingType.ConscriptionCamp]: { one: "Conscription Camp", other: "Conscription Camps" },
   [BuildingType.ResourceKnightT1]: { one: "Barracks", other: "Barracks" },
   [BuildingType.ScoutsLodge]: { one: "Scouts' lodge", other: "Scouts' lodges" },
   [BuildingType.ResourceArcherT1]: { one: "Range", other: "Ranges" },
   [BuildingType.Storehouse]: { one: "Storeroom", other: "Storerooms" },
+  [BuildingType.LaborStore]: { one: "Labor store", other: "Labor stores" },
+  [BuildingType.WheatStore]: { one: "Wheat store", other: "Wheat stores" },
+  [BuildingType.TroopStore]: { one: "Troop store", other: "Troop stores" },
+  [BuildingType.Pond]: { one: "Pond", other: "Ponds" },
+  [BuildingType.Garden]: { one: "Garden", other: "Gardens" },
+  [BuildingType.Meadow]: { one: "Meadow", other: "Meadows" },
+  [BuildingType.Orchard]: { one: "Orchard", other: "Orchards" },
+  [BuildingType.Grove]: { one: "Grove", other: "Groves" },
+  [BuildingType.Pasture]: { one: "Pasture", other: "Pastures" },
 } as const satisfies Partial<Record<BuildingType, PluralForms>>;
 
 const LAYER_NAMES = ["Surface", "Veil", "Hollow", "Deep"] as const;
@@ -318,10 +329,19 @@ const BUILDING_NAMES = {
   [BuildingType.ResourceFish]: BLITZ_BUILDING_NAMES[BuildingType.ResourceFish].one,
   [BuildingType.ResourceEssence]: "Essence Mine",
   [BuildingType.ResourceResearch]: "Research Lab",
-  [BuildingType.RationsDepot]: "Rations Depot",
+  [BuildingType.RationsDepot]: FRONTIER_BUILDING_NAMES[BuildingType.RationsDepot].one,
   [BuildingType.SupplyYard]: "Supply Yard",
   [BuildingType.ScoutsLodge]: SCOUTS_LODGE,
-  [BuildingType.ConscriptionCamp]: "Conscription Camp",
+  [BuildingType.ConscriptionCamp]: FRONTIER_BUILDING_NAMES[BuildingType.ConscriptionCamp].one,
+  [BuildingType.LaborStore]: FRONTIER_BUILDING_NAMES[BuildingType.LaborStore].one,
+  [BuildingType.WheatStore]: FRONTIER_BUILDING_NAMES[BuildingType.WheatStore].one,
+  [BuildingType.TroopStore]: FRONTIER_BUILDING_NAMES[BuildingType.TroopStore].one,
+  [BuildingType.Pond]: FRONTIER_BUILDING_NAMES[BuildingType.Pond].one,
+  [BuildingType.Garden]: FRONTIER_BUILDING_NAMES[BuildingType.Garden].one,
+  [BuildingType.Meadow]: FRONTIER_BUILDING_NAMES[BuildingType.Meadow].one,
+  [BuildingType.Orchard]: FRONTIER_BUILDING_NAMES[BuildingType.Orchard].one,
+  [BuildingType.Grove]: FRONTIER_BUILDING_NAMES[BuildingType.Grove].one,
+  [BuildingType.Pasture]: FRONTIER_BUILDING_NAMES[BuildingType.Pasture].one,
 } as const satisfies Record<BuildingType, string>;
 
 const REALM_LEVEL_NAMES = {

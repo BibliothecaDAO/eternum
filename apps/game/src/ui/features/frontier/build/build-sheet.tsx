@@ -18,7 +18,7 @@ import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/constructi
 import { plotKey, sendBuilding, useStillShowing } from "@/ui/features/settlement/construction/send-building";
 import { DEEP_PAYOUT_MODELS, getBalance, getRealmInfo } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, formatAmount, formatPercent, formatRate, type HexPosition } from "@bibliothecadao/types";
+import { BuildingType, formatAmount, formatRate, type HexPosition } from "@bibliothecadao/types";
 import { useEffect, useMemo, useState } from "react";
 
 import { realmWait } from "@/ui/design-system/kit/reasons";
@@ -28,7 +28,7 @@ import { FRONTIER_STORES, madeStore } from "../stores";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import { BaneFigure } from "../day/bane-mark";
 import { usePartShown } from "../opening/opening-context";
-import { type BuildOption, canStillBuild, type ChoosableBuildOption, readBuildOptions } from "./build-options";
+import { type BuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
 import { type BuildTile, BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
@@ -41,6 +41,7 @@ const BUILD_MODELS = [
   "ResourceWeight",
   "Structure",
   "StructureBuildings",
+  "StructureBuildingsMore",
   // What the realm has researched sets what each building type gives.
   "RealmKnowledge",
   "BoardRules",
@@ -70,9 +71,7 @@ export const BuildSheet = ({
   const firstBuild = useUIStore((state) => state.firstBuild);
   const sent = useInFlight("plot", plotKey(realmId, plot));
   const wanted = picked ?? sent?.type ?? firstBuild;
-  const option = options?.find(
-    (candidate): candidate is ChoosableBuildOption => candidate.category === wanted && canStillBuild(candidate),
-  );
+  const option = options?.find((candidate) => candidate.category === wanted);
   const chosen = option ? (options?.indexOf(option) ?? -1) : -1;
   const sending = sent !== undefined;
   const mode = useGameModeConfig();
@@ -91,7 +90,7 @@ export const BuildSheet = ({
    * The sheet closes as the building leaves, if it still shows this plot; its ghost stays on the plot until the
    * build's own outcome.
    */
-  const build = async (option: ChoosableBuildOption) => {
+  const build = async (option: BuildOption) => {
     AudioManager.getInstance().play("ui.build_place");
     try {
       await sendBuilding({
@@ -111,7 +110,7 @@ export const BuildSheet = ({
     held,
     perHour: (resource) => realmPerHour(setup.store, realmId, resource, tick),
   };
-  const standing = (option: ChoosableBuildOption): Refusal | undefined => {
+  const standing = (option: BuildOption): Refusal | undefined => {
     if (option.standing !== "open")
       return { reason: { kind: "failed", line: words.requiresRank(rankName(option.standing.level)) } };
     return buildRefusal({
@@ -155,7 +154,6 @@ const buildTile = (option: BuildOption, holdings: Holdings): BuildTile => ({
 });
 
 const standingOf = (option: BuildOption, { held, perHour }: Holdings): BuildTile["standing"] => {
-  if (!canStillBuild(option)) return { kind: "built" };
   if (option.standing !== "open") return { kind: "level", level: option.standing.level, prices: optionPrices(option) };
   const missing = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
   const short: Extract<BuildTile["standing"], { kind: "price" }>["short"] = missing
@@ -179,20 +177,14 @@ const standingOf = (option: BuildOption, { held, perHour }: Holdings): BuildTile
 const buildRate = (effect: Extract<BuildOption["effect"], { kind: "produces" }>): string =>
   formatRate(effect.perHour === undefined ? undefined : effect.perHour / 3_600);
 
-const buildingDoes = ({ effect, tier }: BuildOption): RankedWords =>
+const buildingDoes = ({ effect }: BuildOption): RankedWords =>
   effect.kind === "produces"
     ? [words.makes(FRONTIER_STORES[madeStore(effect.resource)].word, buildRate(effect))]
-    : effect.kind === "trains"
-      ? words.startsNewArmies(effect.attribute, tier)
-      : effect.kind === "research"
-        ? [effect.line]
-        : [words.storesMore(storageShare(effect.shareBps))];
+    : [words.makesNothingYet];
 
 /** Why a price is above its first: the copies standing raise it. None when no copy stands yet. */
 const riseLine = (option: BuildOption): string | undefined =>
   option.rise.times > 1 ? words.priceRaised(formatAmount(option.rise.standing)) : undefined;
-
-const storageShare = (bps: number) => formatPercent(bps / 10_000, { signed: true });
 
 const givesOf = ({ effect }: BuildOption): BuildTile["gives"] =>
   effect.kind === "produces"
@@ -200,11 +192,7 @@ const givesOf = ({ effect }: BuildOption): BuildTile["gives"] =>
         icon: FRONTIER_STORES[madeStore(effect.resource)].icon,
         value: <BaneFigure figure="production">{buildRate(effect)}</BaneFigure>,
       }
-    : effect.kind === "trains"
-      ? { icon: "stamina" }
-      : effect.kind === "research"
-        ? { icon: effect.icon }
-        : { icon: "storehouse", value: storageShare(effect.shareBps) };
+    : { icon: "storehouse" };
 
 /** A realm's plot, as the actions in flight name it. */
 

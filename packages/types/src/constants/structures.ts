@@ -66,6 +66,15 @@ export enum BuildingType {
   SupplyYard = 42,
   ScoutsLodge = 43,
   ConscriptionCamp = 44,
+  LaborStore = 45,
+  WheatStore = 46,
+  TroopStore = 47,
+  Pond = 48,
+  Garden = 49,
+  Meadow = 50,
+  Orchard = 51,
+  Grove = 52,
+  Pasture = 53,
 }
 
 export const BLITZ_BUILDING_TYPES = [

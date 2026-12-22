@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "6bdf91110700c51954b5c788fd105b73262c8c5495cdd5f91e5438b80702104a";
+export const nativeFactSchemaIdentity = "944f35f6b43f6a609515443edb72c9e89a9604681b3c94b1b5c9eeb2af8578e8";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -92,20 +92,23 @@ export const nativeIdentifiers = {
     "SHRINE_LORE_LEVEL": 1,
     "SPIRE_LORE_LEVEL": 2,
     "STOREROOM": 2,
-    "STOREROOM_LEVEL": 1,
     "WORKSHOP": 25,
     "BARRACKS": 28,
     "RANGE": 31,
-    "RATIONS_DEPOT": 41,
-    "CONSCRIPTION_CAMP": 44,
-    "RANGE_LEVEL": 1,
-    "CONSCRIPTION_CAMP_LEVEL": 1,
-    "RATIONS_DEPOT_LEVEL": 2,
     "FARM": 37,
+    "RATIONS_DEPOT": 41,
     "SUPPLY_YARD": 42,
-    "SUPPLY_YARD_LEVEL": 2,
     "SCOUTS_LODGE": 43,
-    "SCOUTS_LODGE_LEVEL": 1
+    "CONSCRIPTION_CAMP": 44,
+    "LABOR_STORE": 45,
+    "WHEAT_STORE": 46,
+    "TROOP_STORE": 47,
+    "POND": 48,
+    "GARDEN": 49,
+    "MEADOW": 50,
+    "ORCHARD": 51,
+    "GROVE": 52,
+    "PASTURE": 53
   },
   "fragment": {
     "WELCOME_PACK_REFILLS": 1,
@@ -309,6 +312,7 @@ export interface NativeRows {
   BuildingRule: { readonly game_id: number; readonly category: number; readonly population_cost: number; readonly capacity_grant: number; readonly simple_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[]; readonly complex_cost: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number; readonly category: number; readonly paused: boolean; readonly labor_paid: bigint };
   StructureBuildings: { readonly game_id: number; readonly entity_id: bigint; readonly packed_counts_1: bigint; readonly packed_counts_2: bigint; readonly packed_counts_3: bigint; readonly population: { readonly current: number; readonly max: number } };
+  StructureBuildingsMore: { readonly game_id: number; readonly entity_id: bigint; readonly packed_counts_4: bigint };
   EntityName: { readonly game_id: number; readonly entity_id: bigint; readonly name: bigint };
   RealmSkin: { readonly game_id: number; readonly entity_id: bigint; readonly family: number };
   ResourceRule: { readonly game_id: number; readonly resource_type: number; readonly unit_weight: bigint; readonly realm_rate: bigint; readonly village_rate: bigint };
@@ -418,6 +422,7 @@ export interface NativeKeys {
   BuildingRule: { readonly game_id: number; readonly category: number };
   Building: { readonly game_id: number; readonly structure_id: bigint; readonly inner_col: number; readonly inner_row: number };
   StructureBuildings: { readonly game_id: number; readonly entity_id: bigint };
+  StructureBuildingsMore: { readonly game_id: number; readonly entity_id: bigint };
   EntityName: { readonly game_id: number; readonly entity_id: bigint };
   RealmSkin: { readonly game_id: number; readonly entity_id: bigint };
   ResourceRule: { readonly game_id: number; readonly resource_type: number };
@@ -2186,6 +2191,27 @@ export const nativeFactModels = {
       }
     }
   },
+  "StructureBuildingsMore": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "packed_counts_4": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "Nothing has been built on this structure yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
   "EntityName": {
     "keys": [
       "game_id",
@@ -2827,6 +2853,11 @@ export const nativeSyncScopes = {
     ]
   },
   "StructureBuildings": {
+    "entities": [
+      "entity_id"
+    ]
+  },
+  "StructureBuildingsMore": {
     "entities": [
       "entity_id"
     ]

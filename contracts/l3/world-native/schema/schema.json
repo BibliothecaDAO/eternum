@@ -86,20 +86,23 @@
       "SHRINE_LORE_LEVEL": 1,
       "SPIRE_LORE_LEVEL": 2,
       "STOREROOM": 2,
-      "STOREROOM_LEVEL": 1,
       "WORKSHOP": 25,
       "BARRACKS": 28,
       "RANGE": 31,
-      "RATIONS_DEPOT": 41,
-      "CONSCRIPTION_CAMP": 44,
-      "RANGE_LEVEL": 1,
-      "CONSCRIPTION_CAMP_LEVEL": 1,
-      "RATIONS_DEPOT_LEVEL": 2,
       "FARM": 37,
+      "RATIONS_DEPOT": 41,
       "SUPPLY_YARD": 42,
-      "SUPPLY_YARD_LEVEL": 2,
       "SCOUTS_LODGE": 43,
-      "SCOUTS_LODGE_LEVEL": 1
+      "CONSCRIPTION_CAMP": 44,
+      "LABOR_STORE": 45,
+      "WHEAT_STORE": 46,
+      "TROOP_STORE": 47,
+      "POND": 48,
+      "GARDEN": 49,
+      "MEADOW": 50,
+      "ORCHARD": 51,
+      "GROVE": 52,
+      "PASTURE": 53
     },
     "fragment": {
       "WELCOME_PACK_REFILLS": 1,
@@ -6119,6 +6122,48 @@
       }
     },
     {
+      "name": "StructureBuildingsMore",
+      "identity": "0x5374727563747572654275696c64696e67734d6f7265",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "packed_counts_4",
+          "type": "core::integer::u128",
+          "id": "0x7061636b65645f636f756e74735f34",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "Nothing has been built on this structure yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "counts4": "packed_counts_4"
+        }
+      }
+    },
+    {
       "name": "EntityName",
       "identity": "0x456e746974794e616d65",
       "scope": "game",
@@ -7795,6 +7840,16 @@
         {
           "name": "population",
           "type": "world_native::buildings::Population"
+        }
+      ]
+    },
+    "world_native::buildings::StructureBuildingsMore": {
+      "type": "struct",
+      "name": "world_native::buildings::StructureBuildingsMore",
+      "members": [
+        {
+          "name": "packed_counts_4",
+          "type": "core::integer::u128"
         }
       ]
     },
@@ -11658,5 +11713,5 @@
       ]
     }
   },
-  "identity": "6bdf91110700c51954b5c788fd105b73262c8c5495cdd5f91e5438b80702104a"
+  "identity": "944f35f6b43f6a609515443edb72c9e89a9604681b3c94b1b5c9eeb2af8578e8"
 }

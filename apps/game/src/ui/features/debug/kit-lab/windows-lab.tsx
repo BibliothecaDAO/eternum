@@ -12,12 +12,8 @@ import { BuildSheet } from "@/ui/features/frontier/build/build-sheet";
 import { HelpModal } from "@/ui/features/military/components/help-modal";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { createGameViews, type GameClient, structureMapPosition } from "@bibliothecadao/eternum";
-import {
-  type GameClientSetup,
-  type NativeFactStore,
-  nativeResearchConstants,
-} from "@bibliothecadao/eternum/game-client";
-import { ActorType, BuildingType, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { ActorType, BuildingType, RealmLevels, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -86,7 +82,7 @@ const FrontierBuild = () => {
   return (
     <div className="mx-auto w-[22rem] p-3">
       <BuildSheet
-        realm={{ ...realm, base: { ...realm.base, level: nativeResearchConstants.SUPPLY_YARD_LEVEL } }}
+        realm={{ ...realm, base: { ...realm.base, level: RealmLevels.Kingdom } }}
         plot={{ col: 11, row: 10 }}
         onClose={() => undefined}
       />
@@ -94,14 +90,14 @@ const FrontierBuild = () => {
   );
 };
 
-const farmsAndSupplyYard = (): unknown[] => [
+const twoFarms = (): unknown[] => [
   {
     model: "StructureBuildings",
     key: "0x9d0",
     value: {
       game_id: 1,
       entity_id: REALM,
-      ...buildingCounts({ [BuildingType.ResourceWheat]: 2, [BuildingType.SupplyYard]: 1 }),
+      ...buildingCounts({ [BuildingType.ResourceWheat]: 2 }),
       population: { current: 2, max: 6 },
     },
   },
@@ -237,7 +233,7 @@ export const WindowsLab = () => {
         },
       })),
     ] as never);
-    if (surface === "frontier-build") fixture.applyFacts(farmsAndSupplyYard() as never);
+    if (surface === "frontier-build") fixture.applyFacts(twoFarms() as never);
     if (surface === "army-to-army")
       fixture.applyFacts([...labArmyOut(fixture), ...secondArmyAndRelics(fixture)] as never);
     if (surface === "army-transfer") fixture.applyFacts([...labArmyOut(fixture), ...armyRelics()] as never);

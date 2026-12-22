@@ -342,6 +342,11 @@
         "entity_id"
       ]
     },
+    "StructureBuildingsMore": {
+      "entities": [
+        "entity_id"
+      ]
+    },
     "EntityName": {
       "entities": [
         "entity_id"

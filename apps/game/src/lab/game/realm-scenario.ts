@@ -1,8 +1,7 @@
-import { buildingOpensAtLevel, setBuildingCount } from "@bibliothecadao/eternum";
+import { setBuildingCount } from "@bibliothecadao/eternum";
 import {
   BUILDINGS_CENTER,
   BuildingType,
-  Direction,
   getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -26,7 +25,7 @@ const FIRST_RING = [
   BuildingType.ResourceLabor,
   BuildingType.ResourceKnightT1,
   BuildingType.ResourceWheat,
-  BuildingType.SupplyYard,
+  BuildingType.ResourceLabor,
 ];
 
 /** Each castle level's price in labor, which the castle card reads (the HUD fixture's wheat price is none it takes). */
@@ -58,43 +57,22 @@ export const realmScenario = (): LabScenario => {
   };
 };
 
-const OPENED_PLOTS = [Direction.SOUTH_WEST];
-
-export const uniqueBuiltScenario = (): LabScenario => {
-  const realm = realmScenario();
-  const opened = new Set(OPENED_PLOTS.map((direction) => FIRST_RING_DIRECTIONS.indexOf(direction)));
-  const buildings = realm.store.require("StructureBuildings", { game_id: 1, entity_id: 7 });
-  const structure = realm.store.require("Structure", { game_id: 1, entity_id: 7 });
-  realm.store.applyFacts([
-    {
-      model: "Structure",
-      key: realm.store.wireKeyOf("Structure", structure)!,
-      value: wire({ ...structure, base: { ...structure.base, level: buildingOpensAtLevel(BuildingType.SupplyYard) } }),
-    },
-    ...[...opened].map((index) => ({ model: "Building", key: `0x1ab8${index}`, value: null })),
-    {
-      model: "StructureBuildings",
-      key: realm.store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,
-      value: wire({
-        ...buildings,
-        ...packedCounts([BuildingType.ResourceLabor, ...FIRST_RING.filter((_, index) => !opened.has(index))]),
-      }),
-    },
-  ] as never);
-  return realm;
-};
-
-const FIRST_RING_DIRECTIONS = getNeighborHexes(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]).map(
-  ({ direction }) => direction,
-);
+const packCounts = (standing: readonly BuildingType[]) =>
+  standing.reduce<bigint[]>(
+    (packed, category) => setBuildingCount(category, packed, standing.filter((item) => item === category).length),
+    [0n, 0n, 0n, 0n],
+  );
 
 export const packedCounts = (standing: readonly BuildingType[]) => {
-  const counts = standing.reduce<bigint[]>(
-    (packed, category) => setBuildingCount(category, packed, standing.filter((item) => item === category).length),
-    [0n, 0n, 0n],
-  );
-  return { packed_counts_1: counts[0]!, packed_counts_2: counts[1]!, packed_counts_3: counts[2]! };
+  const [first, second, third] = packCounts(standing);
+  return { packed_counts_1: first!, packed_counts_2: second!, packed_counts_3: third! };
 };
+
+export const laterBuildingCounts = (key: string, realmId: number, standing: readonly BuildingType[]): LabFact => ({
+  model: "StructureBuildingsMore",
+  key,
+  value: { game_id: 1, entity_id: String(realmId), packed_counts_4: String(packCounts(standing)[3]) },
+});
 
 /** The castle's levels priced in labor alone, as the castle card reads them, and labor for realm 7 up to an Empire. */
 export const castlePriced = (): LabFact[] => [

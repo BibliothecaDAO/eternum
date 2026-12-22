@@ -1,29 +1,18 @@
-import { setBuildingCount } from "@bibliothecadao/eternum";
 import type { HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
-import { BUILDINGS_CENTER, BuildingType, getHexesWithinRadius } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, BuildingType, FRONTIER_BUILDING_TYPES, getHexesWithinRadius } from "@bibliothecadao/types";
 
 import type { LabFact, LabScenario } from "@/testing/frontier/facts";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
-import { castlePriced } from "./realm-scenario";
+import { castlePriced, laterBuildingCounts, packedCounts } from "./realm-scenario";
 
 /** The neighbour whose realm the player visits, and the realm. */
 export const NEIGHBOUR = "0x222";
 export const NEIGHBOUR_REALM = 8;
 
-/**
- * Each of the neighbour's plots holds another building than the player's same plot does (painted-buildings-scenario's
- * eight, turned by five): the Barracks stands where the player's Supply yard does, so a card read off the wrong realm
- * names the wrong building.
- */
+const TURNED_BY = 5;
 const NEIGHBOUR_BUILDINGS = [
-  BuildingType.SupplyYard,
-  BuildingType.ScoutsLodge,
-  BuildingType.ConscriptionCamp,
-  BuildingType.ResourceWheat,
-  BuildingType.ResourceLabor,
-  BuildingType.ResourceKnightT1,
-  BuildingType.Storehouse,
-  BuildingType.RationsDepot,
+  ...FRONTIER_BUILDING_TYPES.slice(TURNED_BY),
+  ...FRONTIER_BUILDING_TYPES.slice(0, TURNED_BY),
 ];
 
 /**
@@ -55,8 +44,14 @@ export const visitScenario = (): LabScenario => {
     {
       model: "StructureBuildings",
       key: "0x1ad1",
-      value: neighbourCounts(),
+      value: wire({
+        game_id: 1,
+        entity_id: NEIGHBOUR_REALM,
+        ...packedCounts([BuildingType.ResourceLabor, ...NEIGHBOUR_BUILDINGS]),
+        population: { current: 4, max: 6 },
+      }),
     },
+    laterBuildingCounts("0x1ad6", NEIGHBOUR_REALM, NEIGHBOUR_BUILDINGS),
     // What the realm holds and makes, as a visit streams it: the player's realm's, so its cards read as the player's do.
     ...RESOURCE_MODELS.flatMap((model, at) =>
       ownRealmRows(game.store, model).map((row, index) => ({
@@ -106,26 +101,6 @@ export const visitScenario = (): LabScenario => {
   return {
     ...game,
     board: [boardEntry(game.player, 7, 1), boardEntry(NEIGHBOUR, NEIGHBOUR_REALM, 2)],
-  };
-};
-
-/** The neighbour's buildings counted by type, as the game packs them: its eight and the castle's own labor maker. */
-const neighbourCounts = () => {
-  const counts = [...NEIGHBOUR_BUILDINGS, BuildingType.ResourceLabor].reduce(
-    (tally, category) => tally.set(category, (tally.get(category) ?? 0) + 1),
-    new Map<BuildingType, number>(),
-  );
-  const packed = [...counts].reduce<bigint[]>(
-    (values, [category, count]) => setBuildingCount(category, values, count),
-    [0n, 0n, 0n],
-  );
-  return {
-    game_id: 1,
-    entity_id: String(NEIGHBOUR_REALM),
-    packed_counts_1: String(packed[0]),
-    packed_counts_2: String(packed[1]),
-    packed_counts_3: String(packed[2]),
-    population: { current: 4, max: 6 },
   };
 };
 
