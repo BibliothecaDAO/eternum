@@ -67,13 +67,12 @@ fn a_ranged_foe_strikes_first_at_eighty_percent() {
 fn an_ambusher_strikes_first_whatever_its_kind_and_needs_no_stamina() {
     for (foe, count, army, lost, killed) in array![
         (TroopType::Archer, 4_000_u128, TroopType::Knight, 1_067_u128, 4_000_u128),
-        (TroopType::Knight, 8_000, TroopType::Knight, 2_667, 7_444), (TroopType::Knight, 8_000, TroopType::Archer, 2_667, 5_956),
+        (TroopType::Knight, 8_000, TroopType::Knight, 2_667, 7_444),
+        (TroopType::Knight, 8_000, TroopType::Archer, 2_667, 5_956),
     ] {
         let mut ambusher = test_troops(foe, TroopTier::T1, count, 0);
         let mut defender = test_troops(army, TroopTier::T1, 25_000, 100);
-        assert_eq!(
-            exchange(ref ambusher, ref defender, CombatContext { ambush: true, ..field() }), (killed, lost),
-        );
+        assert_eq!(exchange(ref ambusher, ref defender, CombatContext { ambush: true, ..field() }), (killed, lost));
         assert_eq!(defender.stamina.inline().amount, 100);
         assert_eq!(ambusher.stamina.inline().amount, 0);
     }

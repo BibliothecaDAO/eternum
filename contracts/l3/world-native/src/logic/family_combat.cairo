@@ -39,9 +39,7 @@ pub fn uncover(actor: ContractAddress, army: ExplorerKey, tile: TileKey, context
     let guard = crate::logic::guards::guard(
         crate::guards::GuardKey { game_id: tile.game_id, structure_id: occupant.entity_id, slot: 0 },
     );
-    if !crate::logic::expeditions::ambushes(
-        Coord { alt: tile.alt, x: tile.col, y: tile.row }, guard.troops.category,
-    ) {
+    if !crate::logic::expeditions::ambushes(Coord { alt: tile.alt, x: tile.col, y: tile.row }, guard.troops.category) {
         return;
     }
     crate::guards::IAmbushDispatcherTrait::ambush(

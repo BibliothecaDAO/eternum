@@ -114,8 +114,7 @@ fn third(strength: u128) -> u128 {
 fn assert_spent_the_new_tile_only(scene: Scene, category: TroopType) {
     let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
     assert_eq!(
-        bar(scene, category).stamina.amount,
-        (stamina.stamina_knight_max - stamina.stamina_explore_stamina_cost).into(),
+        bar(scene, category).stamina.amount, (stamina.stamina_knight_max - stamina.stamina_explore_stamina_cost).into(),
     );
 }
 
@@ -179,9 +178,7 @@ fn assert_waits_at_full_size(distance: u32, find: Discovery) {
     let left = army(scene.d, scene.key);
     assert_eq!((left.troops.count, left.coord), (25_000 * RESOURCE_PRECISION, origin));
     assert_spent_the_new_tile_only(scene, TroopType::Knight);
-    assert_eq!(
-        guard_left(scene, site_at(scene, tile).unwrap()), found_guard(scene.d, scene.key.game_id, tile),
-    );
+    assert_eq!(guard_left(scene, site_at(scene, tile).unwrap()), found_guard(scene.d, scene.key.game_id, tile));
 }
 
 #[test]
@@ -230,9 +227,7 @@ fn an_army_too_small_to_live_through_the_ambush_falls_and_the_foe_stays() {
     let scene = scene(TroopType::Knight, 1_000);
     let mut events = spy_events();
     let (origin, tile) = uncover(scene, LAST_LIT_TILE, Discovery::Camp);
-    assert_eq!(
-        interact_with_state(scene.d.games, || crate::logic::troops::explorer(scene.key)).is_none(), true,
-    );
+    assert_eq!(interact_with_state(scene.d.games, || crate::logic::troops::explorer(scene.key)).is_none(), true);
     assert_eq!(site_at(scene, origin), None);
     let site = site_at(scene, tile).unwrap();
     assert_eq!(guard_left(scene, site), found_guard(scene.d, scene.key.game_id, tile));
