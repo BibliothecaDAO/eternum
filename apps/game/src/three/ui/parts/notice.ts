@@ -1,7 +1,7 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { image, row, text, type UiBox, type UiNode } from "../ui-node";
 
-export interface NoticeOptions {
+interface NoticeOptions {
   tint: UiTint;
   iconUrl?: string;
   line: string | UiNode;

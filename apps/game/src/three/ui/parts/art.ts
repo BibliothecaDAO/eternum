@@ -1,7 +1,7 @@
 import type { UiLook } from "../ui-look";
 import { image, type UiImage } from "../ui-node";
 
-export interface ArtOptions extends Pick<UiImage, "focus"> {
+interface ArtOptions extends Pick<UiImage, "focus"> {
   width: number;
   height: number;
 }
