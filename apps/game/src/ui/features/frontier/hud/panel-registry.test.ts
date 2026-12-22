@@ -141,7 +141,7 @@ const LAB_WINDOW_SWEEP = {
   backup: "window-backup",
   code: "window-code",
   invite: "window-invite",
-} as const satisfies Record<NonNullable<ComponentProps<typeof LabWindow>["opens"]>, PanelSweepId>;
+} as const satisfies Record<NonNullable<ComponentProps<typeof LabWindow>["shown"]>, PanelSweepId>;
 
 const LAUNCHER_STEP_SWEEP = [
   "sign-in-code",
