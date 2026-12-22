@@ -542,7 +542,7 @@ export const frontierPhrases = (
         fillRelicsRule,
         ...packPhrases(preset, nativeFragments, shopWords, listAnd),
         `Nothing sold adds Glory:`,
-        `beats their first Veil Boss pays you ${n(FRIEND_FRAGMENTS)} Fragments, once ever per friend, with no cap.`,
+        `beats their first Veil Boss, you both get ${n(FRIEND_FRAGMENTS)} Fragments, once ever per friend, with no cap.`,
       ],
     },
     {

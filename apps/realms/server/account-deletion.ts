@@ -9,6 +9,7 @@ import type { IdentityEnv } from "./env";
 import { json, readBody } from "./http";
 import { spendSignInCode } from "./wallet-changes";
 import { isSessionRefusal, signedInSession } from "./session";
+import { PAYOUT_RECEIVER } from "./share-store";
 
 /**
  * DELETE /api/account `{ otp }`: deletes the signed-in Realms account, once an emailed sign-in code (the one a wallet
@@ -111,7 +112,6 @@ export const DELETED_BY_REALMS_ID = [
   ["direct_shop_fulfillments", "owner"],
   ["first_purchase_gifts", "owner"],
   ["news_email_sends", "realmsId"],
-  ["share_payouts", "sharer"],
   ["wallet_recoveries", "realms_id"],
   ["sponsored_executions", "realms_id"],
   ["wallet_cancels", "realms_id"],
@@ -132,6 +132,7 @@ export const accountDeletion = (db: D1Database, user: User, realmsId: string, no
   ...DELETED_BY_REALMS_ID.map(([table, column]) =>
     db.prepare(`DELETE FROM "${table}" WHERE "${column}" = ?`).bind(realmsId),
   ),
+  db.prepare(`DELETE FROM "share_payouts" WHERE ${PAYOUT_RECEIVER} = ?`).bind(realmsId),
   db
     .prepare(`UPDATE "referral_friends" SET "friend" = NULL, "freed_at" = ? WHERE "friend" = ?`)
     .bind(Math.floor(now / 1000), realmsId),

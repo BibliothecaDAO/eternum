@@ -53,18 +53,20 @@ of link brought it (a shared day or the invite). Only games that have not ended 
 leaves its joins for the next read. A sharer's tally read settles that sharer's activations; the operator's report and
 the minute cron settle every one.
 
-Every link pays its sharer `FRIEND_FRAGMENTS` once ever per activated friend, in the game the friend beat the boss in,
-and `LEADER_EXTRA_FRAGMENTS` more in the same payout while the sharer is a referral leader, with no cap (in
-`packages/types/src/constants/shop.ts`). One person counts once: a friend on a browser or a mailbox of the sharer's, or
-of any friend already counted for anyone, activates but pays nothing; a refused payout counts nobody. An unpaid payout
-is always sent to its own game, ended or not: the chain keys a credit by game, so only that game can say it took the
-credit, and its refusal alone lets the friend's first boss in an open season pay it there. One already paid is never
-paid again. Each payout is a `share_payouts` row whose id is the credit's id on chain (`friend:<friend>`); settlement
-sends unpaid rows to the relay's `ValueOperator.creditFragments`, which calls `credit_fragments`, and marks a row paid
-once the relay accepts it. A refused or lost delivery is retried on the next settle, and the chain pays an id once. A
-visit from the sharer's own browsers is never counted. A friend who opens the link in one browser (X's in-app browser)
-and signs up in another is not the link's unless they type its code: the landing keeps the code in the browser that
-opened it.
+Every activated friend pays the link's sharer and the friend `FRIEND_FRAGMENTS` each, once ever, in the game the friend
+beat the boss in, and the sharer `LEADER_EXTRA_FRAGMENTS` more in the same payout while a referral leader, with no cap
+(in `packages/types/src/constants/shop.ts`). One person counts once: a friend on a browser or a mailbox of the sharer's,
+or of any friend already counted for anyone, activates but pays nothing; a refused payout counts nobody. An unpaid
+payout is always sent to its own game, ended or not: the chain keys a credit by game, so only that game can say it took
+the credit, and its refusal alone lets the friend's first boss in an open season pay it there. One already paid is never
+paid again. The two sides are two `share_payouts` rows, written together and delivered apart, each with its credit's id
+on chain (`friend:<friend>` for the sharer, `invited:<friend>` for the friend), and a deleted account loses only its
+own. A sharer who deleted their account before the friend's boss leaves nothing to pay, since what told one person from
+two went with it. Settlement sends unpaid rows to the relay's `ValueOperator.creditFragments`, which calls
+`credit_fragments`, and marks a row paid once the relay accepts it. A refused or lost delivery is retried on the next
+settle, and the chain pays an id once. A visit from the sharer's own browsers is never counted. A friend who opens the
+link in one browser (X's in-app browser) and signs up in another is not the link's unless they type its code: the
+landing keeps the code in the browser that opened it.
 
 The link unfurls as its own. The Worker also takes the app's `/s/*` route. It serves the page the host serves, with its
 title, description and address saying who shared which moment (`SHARED_MOMENT_WORDS`), and its `og:image` and
