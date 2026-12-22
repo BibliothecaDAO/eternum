@@ -7,6 +7,7 @@ import { GRAPHICS_DEV_GUI_ENABLED, createGraphicsGuiLifetime, createGuiFolder } 
 import { IS_MOBILE } from "@/ui/config";
 import type { GameClientSetup as SetupResult } from "@bibliothecadao/eternum/game-client";
 import { env } from "../../env";
+import { countFrame, pauseFrameCount, reportVisitOnLeave } from "@/observability/visit-report";
 import { recordGameEntryDuration } from "@/ui/layouts/game-entry-timeline";
 import { configureGltfTextureSupport } from "./utils/";
 import { trackGuiFolder, type TrackableGuiFolder } from "./utils/gui-folder-lifecycle";
@@ -109,6 +110,7 @@ export default class GameRenderer {
     });
     this.supportRuntimeRegistry = runtimeAssembly.supportRuntimeRegistry;
     this.sessionRuntime = runtimeAssembly.sessionRuntime;
+    reportVisitOnLeave(this.isMobileDevice);
     this.backendInitializationPromise = this.initializeRendererBackend();
     // The handshake overlaps world sync; initScene still receives any initialization failure.
     void this.backendInitializationPromise.catch(() => undefined);
@@ -359,6 +361,7 @@ export default class GameRenderer {
           worldmapScene: this.worldmapScene,
         });
 
+        if (rendered) countFrame(currentTime);
         if (rendered && sceneName) this.transitionManager.onFrameRendered(this.renderer.domElement, sceneName);
         return rendered;
       },
@@ -396,6 +399,7 @@ export default class GameRenderer {
       this.animationFrameHandle = null;
     }
     this.isAnimationLoopRunning = false;
+    pauseFrameCount();
   }
 
   private handleRendererFrameError(error: unknown): void {

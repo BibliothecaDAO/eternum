@@ -1,11 +1,12 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import { Suspense } from "react";
+import { Suspense, useLayoutEffect } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { loadGameRouteForPlayEntry } from "./game-entry-preload";
 import { resolveEntryContextFromEntryRoute } from "./game-entry/context";
 import { usePlayRouteReadinessStore } from "./game-entry/play-route-readiness-store";
+import { markSceneRequested } from "./game-entry/scene-request";
 import { GameplayAccountSync } from "./hooks/context/gameplay-account-sync";
 import { useUIStore } from "./hooks/store/use-ui-store";
 import { normalizePlayBootLocation } from "./play/navigation/play-route-boot-normalization";
@@ -57,6 +58,7 @@ const GameEntryRoute = () => {
 
 const GameRouteShell = () => {
   const location = useLocation();
+  useLayoutEffect(markSceneRequested, []);
   const showBlankOverlay = useUIStore((state) => state.showBlankOverlay);
   // A realm opened without the map (the map could not be drawn) is a hand-off too: it is not sent back to the map.
   const worldmapReady = usePlayRouteReadinessStore((state) => state.worldmapReady || state.mapSkipped);

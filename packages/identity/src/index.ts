@@ -16,3 +16,4 @@ export * from "./shares";
 export * from "./siws";
 export * from "./slow-tap";
 export * from "./types";
+export * from "./visit-report";

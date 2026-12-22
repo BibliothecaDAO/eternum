@@ -38,14 +38,21 @@ it("claims no error reports or analytics, which the live app does not send", () 
   expect(privacy).toContain("Your IP address and your browser's user agent, stored with each sign-in session");
 });
 
-it("says what a slow tap's report holds, that it names no account, and why it is sent", () => {
-  const privacy = textOf(<PrivacyPage />);
-  expect(privacy).toContain(
+it.each([
+  [
+    "a slow tap",
     "When a tap or a key press takes more than a second to answer: the button or the key, the page, the game command it sent, how long each step took, the part of the app that was busy and whether you use a touch screen.",
-  );
-  expect(privacy).toContain(
     "What you type in a field is never sent. The report does not name your account. We use it to find and fix slow buttons.",
-  );
+  ],
+  [
+    "a visit",
+    "When you first leave or switch away from a game: whether it was drawn with WebGPU or WebGL and why, whether you play on a phone or a computer, how long it took to start, how many frames it drew, how many of them were slow and how long the longest took.",
+    "The report does not name your account. We use it to make the game start faster and run more smoothly.",
+  ],
+])("says what the report of %s holds, that it names no account, and why it is sent", (_report, holds, purpose) => {
+  const privacy = textOf(<PrivacyPage />);
+  expect(privacy).toContain(holds);
+  expect(privacy).toContain(purpose);
 });
 
 it("says news emails may come and how to stop them, as the news email's stop link does", () => {

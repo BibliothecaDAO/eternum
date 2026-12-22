@@ -1,4 +1,4 @@
-import type { RendererActiveMode, RendererInitDiagnostics } from "./renderer-backend";
+import type { RendererActiveMode, RendererFallbackReason, RendererInitDiagnostics } from "./renderer-backend";
 import {
   markRendererGpuDeviceLost,
   markRendererGpuDeviceReady,
@@ -12,7 +12,7 @@ interface RendererDiagnosticsSnapshot {
   activeMode: RendererInitDiagnostics["activeMode"] | null;
   adapterInfo: RendererInitDiagnostics["adapterInfo"] | null;
   buildMode: RendererInitDiagnostics["buildMode"] | null;
-  fallbackReason: string | null;
+  fallbackReason: RendererFallbackReason;
   gpuTelemetry: ReturnType<typeof snapshotRendererGpuTelemetry>;
   initTimeMs: number | null;
   requestedMode: RendererInitDiagnostics["requestedMode"] | null;
