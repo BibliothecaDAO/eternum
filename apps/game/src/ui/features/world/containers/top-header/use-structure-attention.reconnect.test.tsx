@@ -19,7 +19,8 @@ vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
   fetchHeraldGameHistory: history,
   requireShard: () => ({ url: "http://herald.test", chainId: "0x1", worldAddress: "0xabc" }),
 }));
-vi.mock("@bibliothecadao/eternum", () => ({
+vi.mock("@bibliothecadao/eternum", async (original) => ({
+  ...(await original<typeof import("@bibliothecadao/eternum")>()),
   buildStoryEventPresentation: () => ({}),
   hasStoryPresentation: () => true,
   configManager: { getActiveGameId: () => 1 },
