@@ -18,7 +18,7 @@ export interface IslandSign {
   open: boolean;
 }
 
-export const CLOSED: IslandSign = { line: words.launcherIslands.notOpenYet, open: false };
+export const CLOSED: IslandSign = { line: words.launcherIslands.closed, open: false };
 
 interface IslandEntry {
   word: string;
