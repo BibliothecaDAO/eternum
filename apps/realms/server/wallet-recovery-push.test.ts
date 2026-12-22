@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 import type { IdentityEnv } from "./env";
 import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
-import { deliverRecoveryPushes, queueRecoveryPushes } from "./wallet-recovery-push";
+import { deliverRecoveryPushes, queueBackupPushes, queueRecoveryPushes } from "./wallet-recovery-push";
 import { apnsKey } from "./fixtures/apns-key";
 import { migrationStatements } from "./workerd-harness";
 
@@ -101,6 +101,16 @@ it("sends a finish its own words, apart from the start's push", async () => {
   expect(apple.sent.map(({ body }) => body.aps.alert).sort((a, b) => (a.title < b.title ? -1 : 1))).toEqual(
     [walletRecovered, walletRecovery].map(({ title, line }) => ({ title, body: line })),
   );
+  expect(await waiting()).toBe(0);
+});
+
+it("sends a backup's start its own words, with no recovery under way", async () => {
+  await env.DB.prepare("DELETE FROM wallet_recoveries").run();
+  await device("aa");
+  await queueBackupPushes(env.DB, OWNER, "0x5:1900000000").run();
+  await deliverRecoveryPushes(env);
+  const { title, line } = sharedWords.alerts.pushes.walletBackupStarted;
+  expect(apple.sent.map(({ body }) => body.aps.alert)).toEqual([{ title, body: line }]);
   expect(await waiting()).toBe(0);
 });
 

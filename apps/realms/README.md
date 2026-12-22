@@ -45,22 +45,26 @@ earlier per-game invite keep working and resolve the same way.
 A friend joins through one claim, `POST /api/seal-code` with a share code: typed in the code field, or carried by the
 landing, which keeps the first code its browser opened and posts it once an account is signed in there (at once when one
 already is), again only while identity cannot answer. The claim joins an account in its first `INVITE_CODE_DAYS` days
-(`@realms-world/identity`) with no referrer and no Glory, never the sharer's own and never an account on a browser the
-sharer was signed in on, once, dated when the account was made; a Herald that cannot say whether the account holds Glory
-answers `503 season_unavailable`. A join counts as activated the first time the account's homes hold `FRIEND_GLORY`
-Glory in any of the listed shard's open Season games, as its Herald's `RaceMember` rows say, whatever kind of link
-brought it (a shared day or the invite). Only games that have not ended settle. A Herald that cannot answer leaves its
-joins for the next read. A sharer's tally read settles that sharer's activations; the operator's report and the minute
-cron settle every one.
+(`@realms-world/identity`) with no referrer and no beaten Veil boss, never the sharer's own and never an account on a
+browser the sharer was signed in on, once, dated when the account was made; a Herald that cannot say whether the account
+beat one answers `503 season_unavailable`. A join counts as activated the first time one of the account's homes has
+beaten its Veil boss in any of the listed shard's open Season games, as its Herald's `VeilBoss` rows say, whatever kind
+of link brought it (a shared day or the invite). Only games that have not ended settle. A Herald that cannot answer
+leaves its joins for the next read. A sharer's tally read settles that sharer's activations; the operator's report and
+the minute cron settle every one.
 
-Every link pays its sharer `FRIEND_FRAGMENTS` once per activated friend, in the game the friend reached the Glory in,
-with no cap (in `packages/types/src/constants/shop.ts`). A friend on the sharer's mailbox, or on one any already paid
-friend of theirs has, activates but pays nothing (one person counts once). Each payout is a `share_payouts` row whose id
-is the credit's id on chain (`friend:<friend>`); settlement sends unpaid rows to the relay's
-`ValueOperator.creditFragments`, which calls `credit_fragments`, and marks a row paid once the relay accepts it. A
-refused or lost delivery is retried on the next settle, and the chain pays an id once. A visit from the sharer's own
-browsers is never counted. A friend who opens the link in one browser (X's in-app browser) and signs up in another is
-not the link's unless they type its code: the landing keeps the code in the browser that opened it.
+Every link pays its sharer `FRIEND_FRAGMENTS` once ever per activated friend, in the game the friend beat the boss in,
+and `LEADER_EXTRA_FRAGMENTS` more in the same payout while the sharer is a referral leader, with no cap (in
+`packages/types/src/constants/shop.ts`). One person counts once: a friend on a browser or a mailbox of the sharer's, or
+of any friend already counted for anyone, activates but pays nothing; a refused payout counts nobody. An unpaid payout
+is always sent to its own game, ended or not: the chain keys a credit by game, so only that game can say it took the
+credit, and its refusal alone lets the friend's first boss in an open season pay it there. One already paid is never
+paid again. Each payout is a `share_payouts` row whose id is the credit's id on chain (`friend:<friend>`); settlement
+sends unpaid rows to the relay's `ValueOperator.creditFragments`, which calls `credit_fragments`, and marks a row paid
+once the relay accepts it. A refused or lost delivery is retried on the next settle, and the chain pays an id once. A
+visit from the sharer's own browsers is never counted. A friend who opens the link in one browser (X's in-app browser)
+and signs up in another is not the link's unless they type its code: the landing keeps the code in the browser that
+opened it.
 
 The link unfurls as its own. The Worker also takes the app's `/s/*` route. It serves the page the host serves, with its
 title, description and address saying who shared which moment (`SHARED_MOMENT_WORDS`), and its `og:image` and
@@ -93,46 +97,20 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
 
 ## Referral leaders
 
-A referral leader leads one Season game, the one open when they were added. The minute cron counts each account that
-joined by any link of theirs (whenever it joined, a testnet included) once it holds `FRIEND_GLORY` Glory in that game,
-as a `referral_friends` row, never by `activated_at` or a payout row; a friend on the leader's mailbox, or on one
-already counted, is not counted, and a friend who deletes their account is counted no more. A counted friend takes the
-lowest free place of `LEADER_PLACES` and keeps it: a deletion frees that one place, moves no other friend, and the next
-friend with the Glory takes it. Nothing spent or paid out is taken back; a balance below zero shows as none and takes no
-gift or cash-out until it is positive again. The minute cron fixes what each leader earned (`fixed_cents`) once their
-game's `RaceResult` says when it ended, which comes only after its last Glory is settled: a friend deleted before that
-moment is not counted, one deleted after it changes nothing, and a place freed and filled again around it pays once.
-Counted friends earn the leader dollars, in cents: `LEADER_BAND_CENTS` per place in each band of `LEADER_BAND_FRIENDS`,
-nothing past the last place (`leaderEarnedCents`, `packages/types/src/constants/shop.ts`). Their bank is what they
-earned less what they spent there (`referral_bank`, migration 0073), never below nothing: a debit is one insert that
-holds only while the bank covers it.
+A referral leader is one from the moment they are added until they are removed, in every season. Each friend of theirs
+who beats a first Veil boss meanwhile pays them `LEADER_EXTRA_FRAGMENTS` on top of `FRIEND_FRAGMENTS`, in the one friend
+payout (Shared links, above). The tables of Season 1's dollar bank (`referral_friends`, `referral_bank`, and `closed_at`
+and `fixed_cents` of `referral_leaders`, migration 0073) stay as its record: only an account's deletion writes to them.
 
 - `GET /api/operator/referral-leaders?name=<player name>` (operator token): the account with that name, whatever its
   case, as `{realmsId, name, leader}` (`404 unknown_account` for none): the way to find the `realmsId` the routes below
   take.
 - `POST /api/operator/referral-leaders` (operator token, `{realmsId}`): makes the account a leader and mints them
   `LEADER_SEAL_CODES` Ancient Seal gift codes in the open Season game, ids `leader:<realmsId>:<n>` (once, however often
-  it is sent; `409 no_season_game` while none is open). `DELETE` with the same body ends it: they earn and gift no more,
-  and what they earned stays on the cash-out list.
-- `GET /api/shares/friends` answers a leader's `leader: {bands, earnedCents, leftCents, gifts, open, codes}` (`bands`:
-  the friends counted in each band; `gifts`: how many gifts they have made; `codes`: the events of their own codes in
+  it is sent; `409 no_season_game` while none is open). `DELETE` with the same body ends it: their next friends pay
+  `FRIEND_FRAGMENTS`.
+- `GET /api/shares/friends` answers a leader's `leader: {codes}` (the events of their own codes in
   `GET /api/seal-code/gifted`) beside their friends. Each friend carries their `realmsId`, the id Chat knows them by.
-- `POST /api/referrals/gifts` (signed in, `{friend, fragments, after}`): a leader gives one of their own friends
-  (`friend`, the id the friends list gave) a shop bundle of Fragments (`STORE_PRODUCTS`), paid from the bank at
-  `leaderGiftCents` (half the shop's price). `after` is the bank's `gifts` the leader gave from, and the gift is
-  `gift:<leader>:<after+1>`: the same request sent again, from another tab or after a lost answer, is that same gift,
-  and another gift from the same `gifts` answers `409 bank_moved`. The debit lands first; a relay that cannot take the
-  credit yet leaves it for the minute cron to send again under the same id, and one that refuses it for good gives the
-  bank back (`refunded`; its number is not used again, `409 gift_refused`). No gift once their Season game is closed
-  (`409 season_closed`).
-- `GET /api/operator/referral-cashouts` (operator token): each leader, removed ones included, with their season's
-  `chainId` and `gameId`, `leftCents`, payout `wallet`, counted `friends` and whether they were `paid`, in `currency`
-  (`LEADER_PAYOUT_CURRENCY`, 1 cent = 1 cent of it). Counted friends passed the browser and mailbox checks above. `POST`
-  with `{realmsId, chainId, gameId}` records the payout of what is left as `cashout:<realmsId>:<chainId>:<gameId>`,
-  once; it answers `409 season_open` until what they earned is fixed, `409 gift_pending` while a gift is still on its
-  way and `409 nothing_left` for an empty bank. A payout waits for the race's `RaceResult`; if it is late, restore the
-  relay, whose "settle ended games" job writes it, or send any enabled gameplay command in that game: there is no
-  operator close and no timeout.
 
 ```bash
 id=$(curl -s -H "authorization: Bearer $OPERATOR_TOKEN" \
