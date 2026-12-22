@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aspectName, aspects } from "@bibliothecadao/types";
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
+import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { nonEmpty } from "@/testing/non-empty";
@@ -130,6 +131,42 @@ describe("the tutorial's lesson", () => {
       act(() => vi.advanceTimersByTime(1));
       expect(confirmed.dismiss).toHaveBeenCalledTimes(1);
     } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("waits for a phone's keyboard to close before a confirmed lesson's 6 s begin", () => {
+    vi.useFakeTimers();
+    const visual = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
+    vi.stubGlobal("visualViewport", visual);
+    Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 844 });
+    Element.prototype.scrollIntoView = () => {};
+    const typing = document.body.appendChild(document.createElement("input"));
+    const keyboardIs = (height: number) =>
+      act(() => {
+        visual.height = 844 - height;
+        visual.dispatchEvent(new Event("resize"));
+      });
+    const keyboardRoot = createRoot(document.createElement("div"));
+    const Keyboard = () => (useKeyboardInset(), null);
+    try {
+      act(() => keyboardRoot.render(<Keyboard />));
+      typing.focus();
+      keyboardIs(336);
+      const confirmed = teach({ moment: "aspects", status: "completed", phone: true });
+      act(() => vi.advanceTimersByTime(60_000));
+      expect(confirmed.dismiss).not.toHaveBeenCalled();
+      keyboardIs(0);
+      act(() => vi.advanceTimersByTime(5_999));
+      expect(confirmed.dismiss).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(1));
+      expect(confirmed.dismiss).toHaveBeenCalledTimes(1);
+    } finally {
+      keyboardIs(0);
+      act(() => keyboardRoot.unmount());
+      typing.remove();
+      Reflect.deleteProperty(document.documentElement, "clientHeight");
+      vi.unstubAllGlobals();
       vi.useRealTimers();
     }
   });

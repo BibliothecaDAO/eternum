@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { words } from "@/ui/design-system/kit/words";
 
 // The lab draws the game's own HUD on the lab's game; only the network and the identity stand in.
 vi.mock("@/hooks/context/identity-session", async (original) => ({
@@ -70,4 +71,15 @@ describe("the Blitz attack lab's forecast", () => {
     expect(usePopoverStore.getState().surface).toMatchObject(later);
     root = createRoot(host);
   });
+});
+
+it("keeps Blitz's minimap in the left column on a desktop's map", async () => {
+  window.history.replaceState({}, "", "/g/0x1ab/1/map");
+  try {
+    await act(async () => root.render(labAt("blitz")));
+    const column = host.querySelector(`aside[aria-label="${words.realm}"]`)!;
+    expect(column.querySelectorAll(`section[aria-label="${words.hud.minimap}"]`)).toHaveLength(1);
+  } finally {
+    window.history.replaceState({}, "", "/");
+  }
 });

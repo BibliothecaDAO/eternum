@@ -35,6 +35,7 @@ import { useTopBarNavigation } from "@/ui/features/world/containers/top-header/u
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
 import { useHudKeys } from "@/ui/features/world/hud/hud-keys";
 import { useIdleArmies } from "@/ui/features/world/hud/idle-armies";
+import { HudMinimap } from "@/ui/features/world/hud/minimap";
 import { OutOfGameLine } from "@/ui/features/world/hud/out-of-game";
 import { RealmCard as HoldingCard } from "@/ui/features/world/hud/realm-card";
 import { HudFrameContext } from "@/ui/layouts/hud-for";
@@ -143,7 +144,12 @@ const BlitzHudBody = () => {
         quest={pointsChip}
         chat={<HudChatWindow open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />}
         realm={realm && <Holdings />}
-        armies={armyDock}
+        armies={
+          <>
+            {armyDock}
+            <HudMinimap className="pointer-events-auto mt-auto h-auto w-full flex-none" />
+          </>
+        }
         page={page}
         widePage={surface === "season"}
         foot={
