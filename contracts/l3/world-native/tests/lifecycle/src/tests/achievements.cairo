@@ -460,7 +460,10 @@ fn a_deep_site_taken_pays_no_glory_of_its_own_and_fills_champion() {
     let beast = super::deep_sites::ring_of(d, mine).guard;
     let before = counts(d, home);
     let held = glory(d, home);
-    super::deep_sites::claim(d, key, mine, 0);
+    super::deep_sites::beside(d, key, mine, 0);
+    super::deep_sites::wound_beast(d, mine, 1);
+    applied(d, game_id, fight(key, mine), FIXTURE_START);
+    assert_eq!(super::deep_sites::holding(d, mine), 1);
     assert_gained(d, home, before, array![(CHAMPION, beast)].span());
     assert_eq!(glory(d, home), held + steps_reached(CHAMPION, beast));
 }
