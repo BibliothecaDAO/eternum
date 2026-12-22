@@ -41,7 +41,7 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   identityUsername: (session: { user: { id: string; name: string } }) =>
     session.user.name === session.user.id ? null : session.user.name,
 }));
-vi.mock("../season-tab/results-page", () => ({ ResultsPage: () => null }));
+vi.mock("@/launcher/results-page", () => ({ ResultsPage: () => null }));
 let root: Root | undefined;
 let container: HTMLDivElement;
 beforeEach(standWithNoLand);
@@ -142,8 +142,6 @@ it("draws a new account's refused name as refused", async () => {
   expect(lab.querySelector('input[aria-invalid="true"]')).not.toBeNull();
 });
 
-// The pages this file draws for real: reading pages, none of them one a place holds (qa-app-1 P3-3: the legal pages
-// lit What's new).
 it.each([
   ["pre-registration", []],
   ["terms", []],

@@ -1,7 +1,10 @@
 import { formatAmount, formatOrdinal, sharedWords } from "@bibliothecadao/types";
 
-import { gameRefOf, useLeaderboards, useRecentResults } from "@/shell/herald";
+import { type DirectoryGame, gameRefOf, useLeaderboards, useRecentResults, useSeasonOne } from "@/shell/herald";
 import { ageOf } from "@/shell/play/ages";
+import { isSeasonOne, seasonOneLords, seasonOneRoster } from "@/shell/season-tab/archive/season-one";
+import { seasonPlayerAspect } from "@/shell/season";
+import { seasonRealm } from "@/shell/season-pick";
 import { ageOfGame, gameTitle } from "@/shell/season-tab/history-row";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { useWallClockSeconds } from "@/shell/use-now";
@@ -30,9 +33,26 @@ export type HallWinsView =
   | { state: "failed"; retry: () => void }
   | { state: "played"; wins: readonly HallWin[] };
 
-export const useHallWins = (account: string): HallWinsView => {
+const withSavedSeason = (games: readonly DirectoryGame[], saved: DirectoryGame): DirectoryGame[] =>
+  seasonRealm(saved) === null
+    ? [...games]
+    : [...games.filter((game) => !isSeasonOne(gameRefOf(game))), saved].toSorted(
+        (left, right) => right.clock.end_at - left.clock.end_at,
+      );
+
+const savedResultOf = (game: DirectoryGame) => {
+  const home = isSeasonOne(gameRefOf(game)) ? seasonRealm(game) : null;
+  const aspect = home && seasonPlayerAspect(game);
+  if (!home || !aspect) return undefined;
+  const member = seasonOneRoster(aspect).find(({ entity_id }) => entity_id === String(home.entity_id));
+  return member && { rank: member.rank, lords: seasonOneLords(home.entity_id) };
+};
+
+export const useHallWins = (account: string, own: boolean): HallWinsView => {
   const history = useRecentResults(SHOWN, account);
-  const games = history.data?.games ?? [];
+  const seasonOne = useSeasonOne();
+  const onShards = history.data?.games ?? [];
+  const games = own ? withSavedSeason(onShards, seasonOne) : onShards;
   const boards = useLeaderboards(games);
   const now = useWallClockSeconds();
   useReportedFailure("results", history.error);
@@ -41,16 +61,16 @@ export const useHallWins = (account: string): HallWinsView => {
   if (games.length === 0) return { state: "none" };
   const wins = games.map((game, index): HallWin => {
     const entries = boards[index]?.data?.entries;
-    const own = entries && findOwnEntry(entries, account);
-    const lords = own ? wholeLords(own.rewards.lords) : 0;
+    const entry = entries && findOwnEntry(entries, account);
+    const result = savedResultOf(game) ?? (entry && { rank: entry.rank, lords: wholeLords(entry.rewards.lords) });
     return {
       key: `${game.chainId}:${game.game_id}`,
       title: gameTitle(game),
       ended: clockLine(null, game.clock.end_at, now),
       painting: ageOf(ageOfGame(game)).painting,
-      place: own ? formatOrdinal(own.rank) : sharedWords.unknown,
-      isPodium: own !== undefined && own.rank <= PODIUM,
-      lords: lords > 0 ? formatAmount(lords) : null,
+      place: result ? formatOrdinal(result.rank) : sharedWords.unknown,
+      isPodium: result !== undefined && result.rank <= PODIUM,
+      lords: result && result.lords > 0 ? formatAmount(result.lords) : null,
       href: resultsHref(gameRefOf(game)),
     };
   });

@@ -1,6 +1,6 @@
 import { nextOf } from "@/shell/return-path";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
-import { PROFILE_PATH, PURCHASES_ID, WALLET_PATH } from "@/shell/profile/settings-route";
+import { PROFILE_PATH, PURCHASES_HASH, WALLET_PATH } from "@/shell/profile/settings-route";
 
 export type HallTab = "you" | "wins" | "wallet" | "friends";
 
@@ -14,11 +14,11 @@ export const HALL_TAB_PATH: Record<HallTab, string> = {
 const TAB_BY_HASH: Readonly<Record<string, HallTab>> = {
   [hashOf(HALL_TAB_PATH.wins)]: "wins",
   [hashOf(HALL_TAB_PATH.wallet)]: "wallet",
-  [`#${PURCHASES_ID}`]: "wallet",
+  [PURCHASES_HASH]: "wallet",
 };
 
 export const hallTabAt = ({ pathname, hash, search }: Pick<Location, "pathname" | "hash" | "search">): HallTab => {
-  if (pathname === REFERRALS_PATH) return "friends";
+  if (pathname.endsWith(REFERRALS_PATH)) return "friends";
   return TAB_BY_HASH[hash] ?? (nextOf(search) === null ? "you" : "wallet");
 };
 

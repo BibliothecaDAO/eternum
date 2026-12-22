@@ -18,11 +18,14 @@ export interface VictoryFacts {
 }
 
 const FIGURE = { width: 132, height: 60 };
+const GAP = 8;
 const EDGE = { phone: 12, desktop: 20 };
 
 export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { title, line, figures, failure, playAgain, home, results, share } = facts;
+  const edge = EDGE[phone ? "phone" : "desktop"];
+  const shared = (width - 2 * edge + GAP) / Math.max(1, figures.length) - GAP;
   const head = column(
     [
       bigTitle(title, { phone, tint: "gold" }),
@@ -34,9 +37,17 @@ export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox =
       figures.length > 0 &&
         row(
           figures.map(({ value, caption }) =>
-            figure({ key: caption, ...FIGURE, value, caption, size: "small", well: true }),
+            figure({
+              key: caption,
+              ...FIGURE,
+              width: Math.min(FIGURE.width, shared),
+              value,
+              caption,
+              size: "small",
+              well: true,
+            }),
           ),
-          { gap: 8 },
+          { gap: GAP },
         ),
       failure && failurePlate(failure),
     ],
@@ -64,7 +75,7 @@ export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox =
       stack([foot], {
         width,
         height,
-        pad: [0, 0, EDGE[phone ? "phone" : "desktop"], 0],
+        pad: [0, 0, edge, 0],
         align: "end",
         justify: "center",
       }),

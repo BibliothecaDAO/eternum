@@ -47,6 +47,7 @@ const useFrontierEntry = (item: PlayItem | null, signedIn: boolean): IslandsFact
   return {
     word: words.app.enter,
     note: rank === null ? `${FRONTIER} · ${seasonTitle(game)}` : words.launcherIslands.youAre(FRONTIER, rank),
+    href: signedIn ? entryHref(game) : undefined,
     press: () => {
       primeGameEntry();
       if (signedIn) navigate(entryHref(game));

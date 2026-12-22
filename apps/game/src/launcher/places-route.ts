@@ -12,6 +12,7 @@ const PLACE_ADDRESSES: readonly string[] = [
   NEXT_SEASON_PATH,
   SHELL_ROUTE_PATHS["shared-link"],
   SHELL_ROUTE_PATHS.season,
+  SHELL_ROUTE_PATHS.results,
   SHELL_ROUTE_PATHS.shop,
   SHELL_ROUTE_PATHS.profile,
   SHELL_ROUTE_PATHS.player,

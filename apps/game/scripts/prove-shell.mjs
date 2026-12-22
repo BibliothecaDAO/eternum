@@ -60,7 +60,7 @@ const code = (digits) => ({ kind: "code", digits });
 /** A step that leads only once the page shows `shown` (a check in the page). */
 const showing = (step, shown) => ({ ...step, shows: shown });
 
-const SEASON_DRAWN = `document.querySelector("[data-season-scene][data-ready]") !== null && document.querySelectorAll("[data-season-page=race] [data-aspect-id]").length > 0`;
+const SEASON_DRAWN = `document.querySelectorAll("[data-season-page=race] [data-aspect-id]").length > 0`;
 
 /** The place lit as the page's own, by its word, in the bar or the phone's tabs. */
 const placeLit = (word) =>

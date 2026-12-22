@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import type { IslandsPlace } from "@/three/launcher/islands";
 import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
 import type { SeasonPlace } from "@/three/launcher/season";
@@ -59,6 +60,7 @@ export const useStandingPlace = create<StandingState>()(() => ({
 }));
 
 interface PlacesOfTheirOwn {
+  islands: IslandsPlace;
   season: SeasonPlace;
   skins: SkinsPlace;
 }

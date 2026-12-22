@@ -131,6 +131,7 @@ reads.settled = NO_HISTORY;
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { buttonSaying, press } from "@/testing/launcher-page";
 
 import { FOOTER_COLUMNS } from "@/shell/frame/footer-links";
 import { LEGAL_PAGES } from "@/shell/frame/legal-pages";
@@ -268,7 +269,7 @@ const SEASON_TWO_BOARD = {
   isPending: false,
 };
 const endedRace = () => ({
-  ...ended(1, 1, ENDED_AT + 30 * 86_400),
+  ...ended(1, 2, ENDED_AT + 45 * 86_400),
   player_count: 2,
   aspect_members: { 1: 2, 2: 0, 3: 0, 4: 0 },
   aspect_race: {
@@ -315,12 +316,11 @@ it("holds every link of the other pages' footer, another site's in a new tab", a
   }
 });
 
-it("with no season live or ended on Aspects, keeps the past seasons and offers Play", async () => {
+it("with no season live, keeps Season 1's standings and the seasons before it", async () => {
   reads.directory = answered({ games: [] });
   const { container, unmount } = await mount(390);
   try {
-    expect(container.querySelector("[data-season-race]")).toBeNull();
-    expect(container.querySelector("[data-season-page]")?.textContent).toContain(words.season.boardEmpty);
+    expect(raceStatus(container)).toContain("Season 1 · Ended 13 Dec");
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual(["Season 0Ended 6 Nov1Kestrel", "PlaytestEnded 31 Oct1Volcanic"]),
     );
@@ -329,7 +329,7 @@ it("with no season live or ended on Aspects, keeps the past seasons and offers P
   }
 });
 
-it("marks a finished Season 1's Seal holders on its Glory board", async () => {
+it("marks a finished season's Seal holders on its Glory board", async () => {
   openShard();
   const members = [
     { rank: 1, owner: "0x510f", realm: 1, glory: 320 },
@@ -359,15 +359,55 @@ it("with a season live, lists the ended ones under Past seasons, last to end fir
     expect(raceStatus(container)).toContain("Season 3 · Day 4 of 30");
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual([
+        "Season 1Ended 13 DecHavoc",
         "Season 2Ended 20 Nov1djizus",
         "Season 0Ended 6 Nov1Kestrel",
         "PlaytestEnded 31 Oct1Volcanic",
       ]),
     );
-    await act(async () => container.querySelector<HTMLElement>("[data-past-seasons] button[data-row]")!.click());
+    await act(async () => container.querySelectorAll<HTMLElement>("[data-past-seasons] button[data-row]")[1]!.click());
     expect(container.querySelector("[data-opened]")?.textContent).toBe("/results/0x52-2");
   } finally {
     await unmount();
+  }
+});
+
+const OWN_STATE = {
+  structures: [
+    {
+      entity_id: 1001,
+      category: 1,
+      level: 1,
+      realm_id: 1,
+      coord_x: 0,
+      coord_y: 0,
+      resources_packed: "0",
+      aspect: null,
+      has_wonder: false,
+      realm_skin: 0,
+      name: "Tulleli",
+    },
+  ],
+};
+
+it("leads a player who took part in an ended season to its Results, and offers a watcher none", async () => {
+  openShard();
+  const ended = endedRace();
+  reads.directory = answered({ games: [] });
+  reads.settled = answered([{ ...ended, player_state: OWN_STATE }]);
+  const played = await mount(390);
+  try {
+    await press(played.container, words.seasonReward.seeSeason);
+    expect(played.container.querySelector("[data-opened]")?.textContent).toBe("/results/0x52-1");
+  } finally {
+    await played.unmount();
+  }
+  reads.settled = answered([ended]);
+  const watched = await mount(390);
+  try {
+    expect(buttonSaying(watched.container, words.seasonReward.seeSeason)).toBeUndefined();
+  } finally {
+    await watched.unmount();
   }
 });
 
@@ -377,7 +417,7 @@ it("keeps the last season's final standings while the next is only announced", a
   const announced = {
     ...FRONTIER,
     game_id: 2,
-    season_number: 2,
+    season_number: 3,
     status: "Registration",
     day_index: null,
     day_ends_at: null,
@@ -387,7 +427,7 @@ it("keeps the last season's final standings while the next is only announced", a
   reads.settled = answered([endedRace()]);
   const { container, unmount } = await mount(390);
   try {
-    expect(raceStatus(container)).toContain("Season 1 · Ended 30 Nov");
+    expect(raceStatus(container)).toContain("Season 2 · Ended 15 Dec");
     expect(container.querySelector('[data-aspect-id="1"]')?.getAttribute("data-height")).toBe("7500");
   } finally {
     await unmount();
@@ -406,7 +446,7 @@ it("names a past season's winner only by the ledger's receipt once winners are f
     reads.boards = { 2: board };
     const { container, unmount } = await mount(1440);
     try {
-      await vi.waitFor(() => expect(pastRows(container)[0]).toBe(row));
+      await vi.waitFor(() => expect(pastRows(container)[1]).toBe(row));
     } finally {
       await unmount();
     }

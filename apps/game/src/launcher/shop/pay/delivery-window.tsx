@@ -8,7 +8,7 @@ import { purchaseShowcase, purchaseSummary } from "@/shell/shop/fragment-payment
 import { orderOfPaid } from "@/shell/shop/fragments-route";
 import type { PaymentInFlight } from "@/shell/shop/payment-in-flight";
 import { useDelivery } from "@/shell/shop/use-delivery";
-import { bar, button, plate, read, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bar, button, figure, read, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -165,23 +165,12 @@ const GiftWindow = ({ name, giftEventId, order, onDone }: GiftWindowProps) => {
       close: onDone,
       body: () => [
         row([image(art, PRODUCT_ART)], { justify: "center" }),
-        plate(
-          column(
-            [
-              text(words.shop.giftCodeOf(name), TYPE.label, TONE.muted, { align: "center" }),
-              text(code ?? words.shop.gifting, TYPE.heading, TONE.ink, { align: "center" }),
-            ],
-            {
-              gap: 4,
-              pad: [10, 10, 10, 10],
-              element: {
-                tag: "div",
-                attributes: { "data-gift-code": code ?? "", "data-fragments-delivered": deliveredAs(order) },
-              },
-            },
-          ),
-          { face: "well" },
-        ),
+        figure({
+          value: code ?? words.shop.gifting,
+          caption: words.shop.giftCodeOf(name),
+          well: true,
+          attributes: { "data-gift-code": code ?? "", "data-fragments-delivered": deliveredAs(order) },
+        }),
         code !== null &&
           row(
             [

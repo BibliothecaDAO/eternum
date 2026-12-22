@@ -1,6 +1,6 @@
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { act } from "react";
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const appChannel = vi.hoisted(() => ({ current: "web" as "web" | "play" | "app-store" }));
 vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
@@ -8,13 +8,14 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   distributionChannel: () => appChannel.current,
   allowsWebCheckout: () => appChannel.current === "web",
 }));
-const { EVM_TOKENS } = vi.hoisted(() => ({
-  EVM_TOKENS: [{ key: "lords", symbol: "LORDS", decimals: 18 }] as const,
-}));
 const paymentMethods = vi.hoisted(() => ({
   read: {
     starknet: true,
-    evm: null as { chainId: 1 | 11155111; tokens: typeof EVM_TOKENS; privyAppId: string } | null,
+    evm: null as {
+      chainId: 1 | 11155111;
+      tokens: readonly { key: "lords"; symbol: string; decimals: number }[];
+      privyAppId: string;
+    } | null,
     stripe: null as { publishableKey: string } | null,
     layerswap: null as { families: readonly ("evm" | "solana")[]; privyAppId: string } | null,
   },
@@ -142,6 +143,14 @@ vi.mock("@/shell/season", async (original) => ({
   },
 }));
 
+const environment = vi.hoisted(() => ({ isDev: true }));
+vi.mock("@/shell/frame/environment", async (original) => ({
+  ...(await original<typeof import("@/shell/frame/environment")>()),
+  get IS_DEV_ENVIRONMENT() {
+    return environment.isDev;
+  },
+}));
+
 import { splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
 import { bundleForFragments, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
@@ -161,7 +170,6 @@ import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { useConnectStore } from "@/shell/sign-in/connect";
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import {
   buttonSaying,
   dialogIn,
@@ -171,6 +179,7 @@ import {
   press,
   settled,
 } from "@/testing/launcher-page";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
@@ -280,7 +289,6 @@ const delivers = (delivered: Awaited<ReturnType<typeof identityClient.payFragmen
 const pricesFragments = () =>
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
 
-beforeAll(giveTestPageAnInterfaceSurface);
 beforeEach(() => {
   directoryGames.games = [LIVE_GAME];
   vi.spyOn(identityClient, "shopPaymentMethods").mockImplementation(async () => paymentMethods.read);
@@ -299,6 +307,7 @@ afterEach(async () => {
   sessionWallet.signedIn = true;
   defaultWallet.read = { wallet: null, failed: false, retry: () => {} };
   season.spendsFragments = true;
+  environment.isDev = true;
   currentSeason.game = 7;
   Object.assign(directoryGames, { games: [], isError: false, error: null, refetch: () => {} });
   gameCommands.awaitBlock.mockReset();
@@ -306,6 +315,7 @@ afterEach(async () => {
   gameCommands.answer = { status: "SUCCEEDED", block: 41 };
   gameCommands.held = Promise.resolve();
   gameCommands.askReceipt.mockReset();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -314,13 +324,15 @@ afterEach(async () => {
 it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at %ipx", async (width) => {
   const { page } = await openShop("/shop", width);
   expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS));
-  for (const packId of ["Welcome", ...REPEATABLE_SHOP_PACKS] as const)
-    expect(priceOf(page, words.shop.packs[packId])?.textContent).toBe(
-      words.fragmentsPage.price(SHOP_PACK_PRICE_CENTS[packId]),
-    );
+  const packs = ["Welcome", ...REPEATABLE_SHOP_PACKS] as const;
+  expect(packs.map((packId) => priceOf(page, words.shop.packs[packId])?.textContent)).toEqual(
+    packs.map((packId) => words.fragmentsPage.price(SHOP_PACK_PRICE_CENTS[packId])),
+  );
   await turnTo(page, words.shop.fragmentsHeading);
-  for (const { fragments, cents } of Object.values(STORE_PRODUCTS))
-    expect(priceOf(page, words.fragmentsPage.pack(fragments))?.textContent).toBe(words.fragmentsPage.price(cents));
+  const bundles = Object.values(STORE_PRODUCTS);
+  expect(bundles.map(({ fragments }) => priceOf(page, words.fragmentsPage.pack(fragments))?.textContent)).toEqual(
+    bundles.map(({ cents }) => words.fragmentsPage.price(cents)),
+  );
   await turnTo(page, words.shop.itemsHeading);
   const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
   expect(supplies).toEqual([...SHOP_ITEM_KINDS]);
@@ -598,7 +610,6 @@ it("marks what the player holds as owned, and buys the Seal they hold as a gift 
   await buy(page, words.shop.pass);
   expect(dialogIn(page)?.textContent).toContain(words.shop.giftNote);
   await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
-  await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
   await payInLords(page, SEAL_PRICE_CENTS);
   await settled(() => expect(page.querySelector('[data-gift-code="NEWB2345"]')).not.toBeNull());
   expect(price).toHaveBeenCalledWith(GAME, gift);
@@ -806,10 +817,58 @@ it.each(["play", "app-store"] as const)(
 it("sells nothing where the season takes no Fragments, and still takes a code", async () => {
   season.spendsFragments = false;
   const { page } = await openShop();
-  expect(page.textContent).toContain(words.fragmentsPage.closedTitle);
+  expect(page.textContent).toContain(words.fragmentsPage.closedLine);
   expect(priceOf(page, words.shop.pass)).toBeUndefined();
   await press(page, words.sealCode.haveCode);
-  expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull();
+  await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
+});
+
+const OPENS_AT = Date.UTC(2027, 0, 7, 17) / 1000;
+
+const calendarAnswers = (startsAt: number | null) => {
+  environment.isDev = false;
+  const phases = startsAt === null ? [] : [{ phase: "frontier", season: 2, startsAt: new Date(startsAt * 1000) }];
+  vi.stubGlobal("fetch", async () => Response.json({ phases }));
+};
+
+it("sells nothing before the season opens, says the day, and still takes a code", async () => {
+  vi.setSystemTime(Date.UTC(2027, 0, 3));
+  calendarAnswers(OPENS_AT);
+  const { page } = await openShop();
+  await settled(() => expect(page.textContent).toContain(words.shop.opensOn(OPENS_AT)));
+  expect(priceOf(page, words.shop.pass)).toBeUndefined();
+  await press(page, words.sealCode.haveCode);
+  await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
+});
+
+it("still follows a payment already sent while the Shop is closed", async () => {
+  vi.setSystemTime(Date.UTC(2027, 0, 3));
+  calendarAnswers(OPENS_AT);
+  localStorage.setItem(KEPT, inFlight({ quoteId: QUOTE.id, hash: "0xnext", fragments: 100, rail: "starknet" }));
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "delivering" });
+  const { page } = await openShop();
+  await settled(() => expect(dialogIn(page)?.textContent).toContain(words.fragmentsPage.safeToClose));
+});
+
+it("opens on production once no opening is ahead", async () => {
+  calendarAnswers(null);
+  const { page } = await openShop();
+  await settled(() =>
+    expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS)),
+  );
+});
+
+it("sells nothing while the opening cannot be read, and reads it again", async () => {
+  environment.isDev = false;
+  vi.stubGlobal("fetch", async () => new Response("{}", { status: 503 }));
+  const { page } = await openShop();
+  await settled(() => expect(page.textContent).toContain(failureLine("season")));
+  expect(priceOf(page, words.shop.pass)).toBeUndefined();
+  calendarAnswers(null);
+  await press(page, words.tryAgain);
+  await settled(() =>
+    expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS)),
+  );
 });
 
 it("asks a stranger to sign in", async () => {
@@ -870,7 +929,6 @@ it("reports and keeps a payment the wallet sends after the match's checkout clos
   const report = delivers({ state: "delivering" });
   const { page } = await openInGame();
   await askInGame(GAME, { kind: "seal" }, null);
-  await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
   await payInLords(page, SEAL_PRICE_CENTS);
   await settled(() => expect(kept()).toMatchObject({ quoteId: QUOTE.id, hash: null }));
   await press(page, words.close);

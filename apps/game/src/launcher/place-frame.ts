@@ -60,7 +60,7 @@ export const pursePlate = ({ lords, fragments }: Purse, open: (path: string) => 
           price({
             amounts: [{ iconUrl: iconUrl("fragment"), value: fragments, label: sharedWords.fragments.other }],
           }),
-        iconButton(words.app.shop, iconUrl("plus"), () => open(FRAGMENTS_PATH), { size: "small" }),
+        iconButton(words.app.shop, iconUrl("plus"), () => open(FRAGMENTS_PATH), { size: "small", kind: "primary" }),
       ],
       { height: HEAD_HEIGHT, gap: 10, pad: [0, 6, 0, 10], align: "center" },
     ),

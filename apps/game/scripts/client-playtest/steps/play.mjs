@@ -244,9 +244,9 @@ const EQUIP_MARKS = `JSON.stringify(Object.fromEntries(performance.getEntriesByT
 
 const CLEAR_EQUIP_MARKS = `performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("equip:")).forEach((mark) => performance.clearMarks(mark.name))`;
 
-const UNWORN_OWNED_SKINS = `JSON.stringify(document.querySelector('.cosmetics__card[data-equipped]') === null ? [] : [...document.querySelectorAll('.cosmetics__card[data-standing="owned"]:not([data-equipped])')].map((card) => card.dataset.skin).sort((a, b) => (b === "base") - (a === "base")))`;
+const UNWORN_OWNED_SKINS = `JSON.stringify(document.querySelector('[data-skin][data-equipped]') === null ? [] : [...document.querySelectorAll('[data-skin][data-standing="owned"]:not([data-equipped])')].map((card) => card.dataset.skin).sort((a, b) => (b === "base") - (a === "base")))`;
 
-const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-equipped="true"]') !== null`;
+const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-equipped]') !== null`;
 
 export function cosmeticsEquipSteps() {
   return [
@@ -263,32 +263,35 @@ export function cosmeticsEquipSteps() {
   ];
 }
 
-const SEAL_CODE_STATE = `JSON.stringify(document.querySelector("[data-seal-code]")?.dataset.sealCode ?? null)`;
+const SEAL_HELD = `document.querySelector("[data-shop-seal][data-owned]") !== null`;
 
-const SEAL_CODE_FIELD = '[data-seal-code="open"] input';
+const SEAL_ROW = `JSON.stringify(document.querySelector("[data-shop-seal]") !== null)`;
+
+const CODE_FIELD = "[data-code-entry] input";
 
 async function applySealCode({ browser }) {
   browser.run(["eval", "location.assign('/shop')"]);
-  const state = await readUntil(() => browser.read(SEAL_CODE_STATE), Boolean, SKIN_WAIT_MS);
-  if (state === "held") return { held: true, already: true };
-  if (state !== "open") return { missing: "the Shop shows no Ancient Seal code box" };
+  if (!(await readUntil(() => browser.read(SEAL_ROW), Boolean, SKIN_WAIT_MS)))
+    return { missing: "the Shop shows no Ancient Seal" };
+  if (browser.read(`JSON.stringify(${SEAL_HELD})`)) return { held: true, already: true };
+  browser.click(wordAt("sealCode.haveCode"));
+  if (
+    !(await readUntil(
+      () => browser.read(`JSON.stringify(document.querySelector("${CODE_FIELD}") !== null)`),
+      Boolean,
+      SKIN_WAIT_MS,
+    ))
+  )
+    return { missing: "the Shop opened no code box" };
   const codeFile = process.env.PERF_SEAL_CODE_FILE;
   if (!codeFile) return { missing: "PERF_SEAL_CODE_FILE names no code to apply" };
   const [code] = JSON.parse(readFileSync(codeFile, "utf8")).codes;
-  browser.run(["fill", SEAL_CODE_FIELD, code]);
-  browser.run([
-    "eval",
-    `window.__playtest?.watch("seal-held", ${JSON.stringify(`document.querySelector('[data-seal-code="held"]') !== null`)})`,
-  ]);
+  browser.run(["fill", CODE_FIELD, code]);
+  browser.run(["eval", `window.__playtest?.watch("seal-held", ${JSON.stringify(SEAL_HELD)})`]);
   const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
   browser.click(wordAt("sealCode.redeem"));
-  const held =
-    (await readUntil(
-      () => browser.read(SEAL_CODE_STATE),
-      (shown) => shown === "held",
-      EQUIP_WAIT_MS,
-    )) === "held";
-  if (!held) browser.run(["fill", SEAL_CODE_FIELD, ""]);
+  const held = Boolean(await readUntil(() => browser.read(`JSON.stringify(${SEAL_HELD})`), Boolean, EQUIP_WAIT_MS));
+  if (!held) browser.run(["fill", CODE_FIELD, ""]);
   const heldAt = browser.read(`JSON.stringify(window.__playtest?.seenAt("seal-held") ?? null)`);
   return { held, pressToHeldMs: heldAt === null ? null : heldAt - pressedAt };
 }

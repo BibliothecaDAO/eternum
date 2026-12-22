@@ -70,17 +70,13 @@ const Wallets = ({ methods, payer, pick, onClose }: WalletsWindowProps) => {
             starknetPayerOf(source).name,
             "lock",
             () => pick({ rail: "starknet", from: starknetPayerOf(source) }),
-            shortAddress(source.address),
+            { detail: shortAddress(source.address) },
           ),
         ),
         ...(takesStarknet ? found : []).map(({ choice, connector }) =>
-          walletRow(
-            choice.id,
-            choice.name,
-            choice.icon,
-            () => void wallet.open(connector),
-            wallet.pending === choice.id ? words.wallet.opening : undefined,
-          ),
+          walletRow(choice.id, choice.name, choice.icon, () => void wallet.open(connector), {
+            end: wallet.pending === choice.id ? words.wallet.opening : undefined,
+          }),
         ),
         ...(["ethereum", "solana"] as const)
           .filter((chain) => chains[chain])
@@ -95,11 +91,18 @@ const Wallets = ({ methods, payer, pick, onClose }: WalletsWindowProps) => {
   return null;
 };
 
-const walletRow = (key: string, title: string, mark: IconMeaning, press: () => void, end?: string): UiBox =>
+const walletRow = (
+  key: string,
+  title: string,
+  mark: IconMeaning,
+  press: () => void,
+  { detail, end }: { detail?: string; end?: string } = {},
+): UiBox =>
   listRow({
     key,
     lead: [icon(iconUrl(mark), WALLET_ICON)],
     title,
+    detail,
     end: [end !== undefined && text(end, TYPE.label, TONE.muted), icon(iconUrl("arrow-right"), ARROW)],
     press,
     attributes: { "data-pay-wallet": key },

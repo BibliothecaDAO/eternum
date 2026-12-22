@@ -1,5 +1,5 @@
 import { act, type ReactElement, type ReactNode } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WalletPayNetwork, WalletPayToken } from "@realms-world/chain";
 import {
   IdentityRequestError,
@@ -11,8 +11,7 @@ import {
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { buttonSaying, leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
+import { buttonSaying, leaveLauncherPages, openLauncherPage, settled, waitingOn } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
 import {
@@ -89,8 +88,6 @@ const render = async (node: ReactElement) => {
   const { page } = await openLauncherPage({ "/shop": node }, { at: "/shop" });
   return page;
 };
-
-beforeAll(giveTestPageAnInterfaceSurface);
 
 const EveryOtherWallet = ({
   methods,
@@ -257,7 +254,7 @@ describe("Stripe Payment Element checkout", () => {
       />,
     );
 
-    await vi.waitFor(() => expect(mount).toHaveBeenCalledOnce());
+    await settled(() => expect(mount).toHaveBeenCalledOnce());
     expect(intentSpy).toHaveBeenCalledWith({ chainId: GAME.chainId, gameId: GAME.gameId, fragments: 1_000 });
     expect(stripeCtor).toHaveBeenCalledWith("pk_live_from_server");
     expect(host.querySelector("[data-stripe-element]")).not.toBeNull();
@@ -265,7 +262,7 @@ describe("Stripe Payment Element checkout", () => {
     await act(async () => {
       host.querySelector<HTMLFormElement>("[data-stripe-checkout]")!.requestSubmit();
     });
-    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    await settled(() => expect(onPaid).toHaveBeenCalledOnce());
     expect(confirmPayment).toHaveBeenCalledOnce();
     expect(onPaid).toHaveBeenCalledWith({
       quoteId: "pi_123",
@@ -293,7 +290,7 @@ describe("Stripe Payment Element checkout", () => {
         onCancel={() => {}}
       />,
     );
-    await vi.waitFor(() => expect(stripeHost.textContent).toContain(words.fragmentsPage.refused.pack_already_claimed));
+    await settled(() => expect(stripeHost.textContent).toContain(words.fragmentsPage.refused.pack_already_claimed));
     expect(intentSpy).toHaveBeenCalledWith({
       chainId: GAME.chainId,
       gameId: GAME.gameId,
@@ -367,7 +364,7 @@ describe("rail-aware payment delivery polling", () => {
           onCancel={() => {}}
         />,
       );
-      await vi.waitFor(() => expect(stripeHost.textContent).toContain(words.shop.refused[code]));
+      await settled(() => expect(stripeHost.textContent).toContain(words.shop.refused[code]));
       expect(stripeHost.textContent).not.toContain(code);
       expect(stripeHost.textContent).not.toContain(words.tryAgain);
     }
@@ -465,7 +462,7 @@ const openWalletPay = async (
   const listed = vi.spyOn(identityClient, "walletSources").mockResolvedValue(sources);
   const onPaid = vi.fn();
   const host = await render(<EveryOtherWallet methods={methods} order={order} onPaid={onPaid} />);
-  await vi.waitFor(() => expect(host.textContent).not.toContain(words.fragmentsPage.walletPending));
+  await settled(() => expect(waitingOn(host)).not.toContain(words.fragmentsPage.walletPending));
   return { host, onPaid, listed };
 };
 
@@ -517,8 +514,8 @@ describe("Pay from your wallet", () => {
     });
     const rows = [...host.querySelectorAll("[data-pay-token]")].map((row) => row.textContent);
     expect(rows).toEqual([
-      `${said.token("USDC", said.chains.BASE_MAINNET)}${said.balance("12.4", "USDC")} · ${said.noFee}`,
-      `${said.token("LORDS", said.chains.ETHEREUM_MAINNET)}${said.balance("40", "LORDS")}`,
+      `${said.token("USDC", said.chains.BASE_MAINNET)}${said.balance("12.4")} · ${said.noFee}`,
+      `${said.token("LORDS", said.chains.ETHEREUM_MAINNET)}${said.balance("40")}`,
     ]);
     expect(walletPay(host)!.textContent).toBe(said.pay(1_000, "USDC", said.chains.BASE_MAINNET));
 
@@ -537,9 +534,10 @@ describe("Pay from your wallet", () => {
     const { host } = await openWalletPay(privyEthereumWallet(switchingProvider({}).provider), [BASE_USDC, usdt]);
 
     await act(async () => walletPay(host)!.click());
-    await vi.waitFor(() => expect(walletPay(host)!.disabled).toBe(true));
+    const waiting = () => buttonSaying(host, words.wallet.checkWallet)!;
+    await settled(() => expect(waiting().disabled).toBe(true));
     expect(walletRow(host, "layerswap:BSC_MAINNET:USDT")!.disabled).toBe(true);
-    await act(async () => walletPay(host)!.click());
+    await act(async () => waiting().click());
     expect(quoteSpy).toHaveBeenCalledOnce();
   });
 
@@ -557,7 +555,7 @@ describe("Pay from your wallet", () => {
     expect(privy.opened).toBe(0);
     const approved = privyEthereumWallet(switchingProvider({}).provider);
     await act(async () => usePrivyWallets.setState({ approvedAreBack: true, connected: approved }));
-    await vi.waitFor(() => expect(walletPay(host)).not.toBeNull());
+    await settled(() => expect(walletPay(host)).not.toBeNull());
     expect(privy.opened).toBe(0);
 
     privy.connecting = { ...approved, address: EVM_LORDS };
@@ -585,10 +583,10 @@ describe("Pay from your wallet", () => {
       .mockRejectedValueOnce(new IdentityRequestError(503, "wallet_unread"))
       .mockResolvedValueOnce([BASE_USDC]);
     const host = await render(<EveryOtherWallet methods={LAYERSWAP_METHODS} order={1_000} onPaid={() => {}} />);
-    await vi.waitFor(() => expect(host.textContent).toContain(said.readFailed));
+    await settled(() => expect(host.textContent).toContain(said.readFailed));
     const retry = [...host.querySelectorAll("button")].find((button) => button.textContent === words.tryAgain)!;
     await act(async () => retry.click());
-    await vi.waitFor(() => expect(walletPay(host)).not.toBeNull());
+    await settled(() => expect(walletPay(host)).not.toBeNull());
     expect(listed).toHaveBeenCalledTimes(2);
   });
 
@@ -600,7 +598,7 @@ describe("Pay from your wallet", () => {
     const wallet = switchingProvider({ eth_signTypedData_v4: DEPOSIT_SIGNATURE });
     const { onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), BASE_USDC);
 
-    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    await settled(() => expect(onPaid).toHaveBeenCalledOnce());
     expect(quoteSpy).toHaveBeenCalledWith(quotedFrom("evm", EVM_PAYER, BASE_USDC));
     const action = recordedSwaps.baseUsdcGasless.data.deposit_actions[0]!;
     expect(wallet.asked).toContainEqual({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] });
@@ -622,7 +620,7 @@ describe("Pay from your wallet", () => {
       walletSource("ARBITRUM_MAINNET", "ETH", (10n ** 18n).toString(), 18),
     );
 
-    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    await settled(() => expect(onPaid).toHaveBeenCalledOnce());
     const action = recordedSwaps.arbitrumEth.data.deposit_actions[0]!;
     expect(wallet.asked).toContainEqual({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xa4b1" }] });
     expect(wallet.asked).toContainEqual({
@@ -646,9 +644,7 @@ describe("Pay from your wallet", () => {
       walletSource("ARBITRUM_MAINNET", "ETH", (10n ** 18n).toString(), 18),
     );
 
-    await vi.waitFor(() =>
-      expect(host.textContent).toContain(words.fragmentsPage.evmFeeShort("ETH", "0.0021", "0.001")),
-    );
+    await settled(() => expect(host.textContent).toContain(words.fragmentsPage.evmFeeShort("ETH", "0.0021", "0.001")));
     expect(wallet.asked.map(({ method }) => method)).not.toContain("eth_sendTransaction");
     expect(onPaid).not.toHaveBeenCalled();
   });
@@ -665,7 +661,7 @@ describe("Pay from your wallet", () => {
       walletSource("BSC_MAINNET", "USDT"),
     );
 
-    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    await settled(() => expect(onPaid).toHaveBeenCalledOnce());
     const action = BSC_USDT_SWAP.data.deposit_actions[0]!;
     expect(wallet.asked).toContainEqual({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] });
     expect(wallet.asked).toContainEqual({
@@ -692,9 +688,7 @@ describe("Pay from your wallet", () => {
       walletSource("BSC_MAINNET", "USDT"),
     );
 
-    await vi.waitFor(() =>
-      expect(host.textContent).toContain(words.fragmentsPage.evmFeeShort("BNB", "0.0021", "0.001")),
-    );
+    await settled(() => expect(host.textContent).toContain(words.fragmentsPage.evmFeeShort("BNB", "0.0021", "0.001")));
     expect(wallet.asked.map(({ method }) => method)).not.toContain("eth_sendTransaction");
     expect(onPaid).not.toHaveBeenCalled();
   });
@@ -707,7 +701,7 @@ describe("Pay from your wallet", () => {
     const sol = walletSource("SOLANA_MAINNET", "SOL", "20000000", 9);
     const { onPaid } = await payThroughLayerswap(privySolanaWallet(signAndSend), sol);
 
-    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    await settled(() => expect(onPaid).toHaveBeenCalledOnce());
     expect(quoteSpy).toHaveBeenCalledWith(quotedFrom("solana", SOL_PAYER, sol));
     const recorded = Uint8Array.from(atob(recordedSwaps.solanaSol.data.deposit_actions[0]!.call_data), (char) =>
       char.charCodeAt(0),
@@ -728,7 +722,7 @@ describe("Pay from your wallet", () => {
     listed.mockResolvedValueOnce([]);
     await act(async () => walletPay(host)!.click());
 
-    await vi.waitFor(() => expect(host.textContent).toContain(said.nothingPayable(1_000)));
+    await settled(() => expect(host.textContent).toContain(said.nothingPayable(1_000)));
     expect(listed).toHaveBeenCalledTimes(2);
     expect(wallet.asked).toEqual([]);
     expect(onPaid).not.toHaveBeenCalled();
@@ -744,7 +738,7 @@ describe("Pay from your wallet", () => {
     };
     const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), BASE_USDC);
 
-    await vi.waitFor(() => expect(host.textContent).toContain(said.declined));
+    await settled(() => expect(host.textContent).toContain(said.declined));
     expect(host.textContent).not.toContain(said.priceFailed);
     expect(onPaid).not.toHaveBeenCalled();
   });
@@ -757,7 +751,7 @@ describe("Pay from your wallet", () => {
       walletSource("ARBITRUM_MAINNET", "ETH", (10n ** 18n).toString(), 18),
     );
 
-    await vi.waitFor(() => expect(host.textContent).toContain(words.fragmentsPage.checkoutFailed.wallet));
+    await settled(() => expect(host.textContent).toContain(words.fragmentsPage.checkoutFailed.wallet));
     expect(host.textContent).not.toContain(said.priceFailed);
     expect(onPaid).not.toHaveBeenCalled();
   });
@@ -769,7 +763,7 @@ describe("Pay from your wallet", () => {
     const wallet = switchingProvider({});
     const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), BASE_USDC);
 
-    await vi.waitFor(() =>
+    await settled(() =>
       expect(host.textContent).toContain(words.fragmentsPage.refused.no_shop_outside_a_frontier_game),
     );
     expect(host.textContent).not.toContain(said.priceFailed);
@@ -789,7 +783,7 @@ describe("Pay from your wallet", () => {
     );
     await act(async () => walletPay(host)!.click());
 
-    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    await settled(() => expect(onPaid).toHaveBeenCalledOnce());
     expect(listed).toHaveBeenCalledWith(expect.objectContaining({ target, family: "evm", sourceAddress: EVM_PAYER }));
     expect(quoteSpy).toHaveBeenCalledWith({
       chainId: GAME.chainId,
@@ -847,7 +841,7 @@ describe("Pay from your wallet", () => {
     { account: "a contract wallet", code: "0x6080604052" },
   ])("sends LORDS from $account without reading its code: the server's verification decides", async ({ code }) => {
     const { onPaid, asked } = await payLords({ ...EVM_FUNDED_READS, eth_getCode: code });
-    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    await settled(() => expect(onPaid).toHaveBeenCalledOnce());
     expect([asked.includes("eth_getCode"), asked.includes("eth_sendTransaction")]).toEqual([false, true]);
   });
 
@@ -864,7 +858,7 @@ describe("Pay from your wallet", () => {
     },
   ])("names what the wallet lacks and opens no wallet prompt when it is short of $shortOf", async ({ reads, line }) => {
     const { host, onPaid, asked } = await payLords(reads);
-    await vi.waitFor(() => expect(host.textContent).toContain(line));
+    await settled(() => expect(host.textContent).toContain(line));
     expect([asked.includes("eth_sendTransaction"), onPaid.mock.calls]).toEqual([false, []]);
   });
 
@@ -879,7 +873,7 @@ describe("Pay from your wallet", () => {
   ])("opens the wallet when the wallet's provider cannot answer $read", async ({ reads }) => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { onPaid, asked } = await payLords(reads);
-    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    await settled(() => expect(onPaid).toHaveBeenCalledOnce());
     expect(asked).toContain("eth_sendTransaction");
   });
 
@@ -888,7 +882,7 @@ describe("Pay from your wallet", () => {
     try {
       const { onPaid, asked } = await payLords({ ...EVM_FUNDED_READS, eth_getBalance: () => new Promise(() => {}) });
       await act(async () => vi.advanceTimersByTimeAsync(5_000));
-      await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+      await settled(() => expect(onPaid).toHaveBeenCalledOnce());
       expect(asked).toContain("eth_sendTransaction");
     } finally {
       vi.useRealTimers();
@@ -901,7 +895,7 @@ describe("Pay from your wallet", () => {
       EVM_FUNDED_READS,
       new IdentityRequestError(503, "price_unavailable"),
     );
-    await vi.waitFor(() => expect(host.textContent).toContain(said.priceFailed));
+    await settled(() => expect(host.textContent).toContain(said.priceFailed));
     expect([asked.includes("eth_sendTransaction"), onPaid.mock.calls]).toEqual([false, []]);
   });
 });

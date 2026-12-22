@@ -1,10 +1,5 @@
 {
-  "apps/game/src/launcher/hall/hall-screen.ts": 1,
   "apps/game/src/launcher/place-frame.ts": 2,
-  "apps/game/src/launcher/season/season-screen.ts": 1,
-  "apps/game/src/launcher/shop/pay/delivery-window.tsx": 1,
-  "apps/game/src/launcher/shop/shop-screen.ts": 3,
-  "apps/game/src/launcher/skins/skins-screen.ts": 2,
   "apps/game/src/three/utils/labels/hex-hover-label.ts": 2,
   "apps/game/src/ui/features/frontier/army/army-parts.ts": 3,
   "apps/game/src/ui/features/frontier/army/army-screen.ts": 2,

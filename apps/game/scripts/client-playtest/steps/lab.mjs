@@ -18,7 +18,7 @@ import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { nativeBaneConstants as baneRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { touchAt, VIEWPORT } from "../browser-session.mjs";
-import { ENTRY_BUTTON, findHomeCardEntry } from "../player-entry.mjs";
+import { ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
 import { boxOfFace, labelFace, labelFaces, LABELS_LAYER } from "../map-labels.mjs";
 import { againstTheirThings, PLATES_EXPRESSION } from "../plates.mjs";
 import { judgeHudLayout, MAP_LEAST_SHARE } from "../hud-layout.mjs";
@@ -28,7 +28,8 @@ import {
   ARMY_SHEET,
   ARMY_SHEET_NAME,
   ARMY_TILES,
-  ASPECT_CARDS,
+  ASPECT_CHOICES,
+  askedForAnAspect,
   CLOSEST_CAMERA_DISTANCE,
   CLOSEST_DISTANCE_TOLERANCE,
   ESCAPES_TO_DESELECT,
@@ -64,7 +65,7 @@ import {
   battleTargetSteps,
   buttonLabelled,
   buttonNamed,
-  chooseFirstOrder,
+  chooseAspect,
   chooseLayer,
   clickToResultStep,
   deployFromTheDock,
@@ -94,7 +95,7 @@ import {
   panInto,
   parkThePointer,
   pickTheSpireArmy,
-  playFromTheHomeCard,
+  playFromHome,
   pressSpire,
   readTheSpireCard,
   regionOf,
@@ -237,52 +238,38 @@ const FOUNDED_ASPECTS = `JSON.stringify((window.__labChain?.sent ?? [])
   .filter(({ command }) => command.kind === "SettleSeason")
   .map(({ answered }) => Number((answered ?? []).find(({ model }) => model === "HomeAspect")?.value?.aspect)))`;
 
+const INVITED_BY = wordTemplateAt("aspectStep.invitedBy", ["Linden"]);
+
 export const ASPECT_SETTLE_INVITED_STEPS = [
   {
     name: "found-from-the-invite",
     watchMs: 0,
     play: async ({ browser, owner, extraScreenshot }) => {
-      await playFromTheHomeCard({ browser, owner });
-      const cards = await readUntil(
-        () => browser.read(ASPECT_CARDS),
-        (shown) => shown.length === 4 && shown.every(({ open }) => open),
-        PLAYABLE_WAIT_MS,
-      );
-      const line = browser.read(
-        `JSON.stringify(document.querySelector(".aspect-picker__invited")?.textContent ?? null)`,
-      );
+      await playFromHome({ browser, owner });
+      const choices = await readUntil(() => browser.read(ASPECT_CHOICES), askedForAnAspect, PLAYABLE_WAIT_MS);
+      const invited = browser.read(`JSON.stringify(document.body.textContent.includes(${JSON.stringify(INVITED_BY)}))`);
       extraScreenshot("invited-aspect-step");
-      browser.click("Join Luminary");
-      const orders = await chooseFirstOrder(browser);
+      const order = await chooseAspect(browser, "Luminary");
       const settles = await readUntil(
         () => browser.read(ASPECT_SETTLES),
         (signed) => signed.length > 0,
         PLAYABLE_WAIT_MS,
       );
-      const aspects = await readUntil(
+      const founded = await readUntil(
         () => browser.read(FOUNDED_ASPECTS),
-        (founded) => founded.length > 0 && founded.every(Number.isFinite),
+        (joined) => joined.length > 0 && joined.every(Number.isFinite),
         PLAYABLE_WAIT_MS,
       );
-      return { cards, line, orders, settles, aspects };
+      return { choices, invited, order, settles, founded };
     },
     verify: ({ played }) =>
-      JSON.stringify(played.cards.map(({ label, invite }) => [label, invite])) ===
-        JSON.stringify([
-          ["Join Luminary", "Invited"],
-          ["Join Prowess", null],
-          ["Join Havoc", null],
-          ["Join Insight", null],
-        ]) &&
-      played.line === wordTemplateAt("aspectStep.invitedTo", ["Linden", "Luminary"]) &&
-      played.settles.length === 1 &&
-      JSON.stringify(played.settles[0]) === JSON.stringify(["1", "0", played.orders?.[0]?.order]) &&
-      JSON.stringify(played.aspects) === JSON.stringify([2])
+      JSON.stringify(played.choices.map(({ name }) => name)) ===
+        JSON.stringify(["Luminary", "Prowess", "Havoc", "Insight"]) &&
+      played.invited &&
+      JSON.stringify(played.settles) === JSON.stringify([["1", "0", played.order.order]]) &&
+      JSON.stringify(played.founded) === JSON.stringify([2])
         ? completed(played)
-        : failed(
-            "The invited player must meet Luminary first, tagged and named, and found in the Order tapped inside it",
-            played,
-          ),
+        : failed("The invited player must meet Luminary first, their friend named, and found in its Order", played),
   },
 ];
 
@@ -290,20 +277,12 @@ export const ASPECT_SETTLE_STEPS = [
   {
     name: "found-in-chosen-aspect",
     play: async ({ browser, owner, extraScreenshot, devTools }) => {
-      await playFromTheHomeCard({ browser, owner });
-      await readUntil(
-        () => browser.read('document.querySelectorAll(".app-aspect-card:not(:disabled)").length') === 4,
-        Boolean,
-        PLAYABLE_WAIT_MS,
-      );
-      const choice = browser.read(`JSON.stringify({
-        cards: [...document.querySelectorAll(".app-aspect-card")].map(card => card.getAttribute("aria-label")),
-        sent: (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason").length,
-      })`);
+      await playFromHome({ browser, owner });
+      const choices = await readUntil(() => browser.read(ASPECT_CHOICES), askedForAnAspect, PLAYABLE_WAIT_MS);
+      const sent = browser.read(ASPECT_SETTLES).length;
       const choosing = extraScreenshot("aspect-choice");
-      if (choice.sent !== 0 || choice.cards.length !== 4) return { choice, choosing };
-      browser.click("Join Havoc");
-      const orders = await chooseFirstOrder(browser);
+      if (sent !== 0 || !askedForAnAspect(choices)) return { choices, sent, choosing };
+      const order = await chooseAspect(browser, "Havoc");
       await waitFor(browser, (seen) => seen.playable && seen.scene === "map", PLAYABLE_WAIT_MS);
       const founded = browser.read(`JSON.stringify(
         (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason")
@@ -316,18 +295,17 @@ export const ASPECT_SETTLE_STEPS = [
       extraScreenshot("starting-home");
       const deploy = await offeredDeploy(browser);
       extraScreenshot("deploy-offered");
-      return { choice, choosing, orders, founded, deploy };
+      return { choices, sent, choosing, order, founded, deploy };
     },
     watchMs: 0,
     verify: ({ played, seen }) => {
       const [founded] = played.founded ?? [];
       const home = founded?.answered.find(({ model }) => model === "HomeAspect")?.value;
       const members = founded?.answered.find(({ model }) => model === "AspectMembers")?.value;
-      return played.choice?.sent === 0 &&
-        played.choice.cards?.length === 4 &&
-        played.choice.cards.includes("Join Havoc") &&
+      return played.sent === 0 &&
+        askedForAnAspect(played.choices) &&
         played.founded?.length === 1 &&
-        founded.command.span.slice(1).map(Number).join(",") === `1,0,${played.orders?.[0]?.order}` &&
+        founded.command.span.slice(1).map(Number).join(",") === `1,0,${played.order?.order}` &&
         Number(home?.home) === 7 &&
         Number(home?.aspect) === 3 &&
         Number(members?.aspect) === 3 &&
@@ -669,7 +647,7 @@ const RIVAL_ROW_CENTRE = `JSON.stringify((() => {
 
 const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
   const name = document.querySelector("[data-player-name]")?.textContent.trim();
-  const open = location.pathname.startsWith("/p/") && !document.querySelector('[data-state-card="not-found"], [data-message="lost"]');
+  const open = location.pathname.startsWith("/p/") && !document.querySelector('[data-message="lost"]');
   return open && name ? { path: location.pathname, name } : null;
 })())`;
 
@@ -1022,11 +1000,11 @@ export const LAB_VISIT_STEPS = [
 export function labReenterSteps() {
   let onEntry = null;
   const enter = async (context) => {
-    const played = await resumeFromTheHomeCard(context);
+    const played = await resumeFromHome(context);
     onEntry = played.labels;
     return played;
   };
-  const resume = async (context) => ({ ...(await resumeFromTheHomeCard(context)), onEntry });
+  const resume = async (context) => ({ ...(await resumeFromHome(context)), onEntry });
   return [
     { name: "enter", play: enter, watchMs: 0, verify: labelsDrawn },
     { name: "back", play: leaveByBack, watchMs: 0, verify: onTheAppPage },
@@ -1041,16 +1019,16 @@ export function labCosmeticsSteps() {
     { name: "enter", ...resumeWithSkin("wonder", "wonder") },
     {
       name: "equip-base",
-      play: equipOnTheCosmeticsPage("base", wordAt("cosmetics.equip"), '[data-skin="base"]'),
+      play: equipFromHome("base", wordAt("cosmetics.equip"), '[data-skin="base"]'),
       watchMs: 0,
-      verify: wornOnTheCosmeticsPage,
+      verify: wornInTheSkins,
     },
     { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
       name: "use-auto",
-      play: equipOnTheCosmeticsPage("base", wordAt("cosmetics.useAuto"), '[data-skin="wonder"]'),
+      play: equipFromHome("base", wordAt("cosmetics.useAuto"), '[data-skin="wonder"]'),
       watchMs: 0,
-      verify: wornOnTheCosmeticsPage,
+      verify: wornInTheSkins,
     },
     { name: "resume-wearing-the-wonder", ...resumeWithSkin("wonder", "wonder") },
   ];
@@ -1061,14 +1039,14 @@ const REALM_APPEARANCE = `JSON.stringify({
   mark: document.querySelector("[data-realm-mark]")?.dataset.realmMark ?? null,
 })`;
 
-const wornSkin = (cards) =>
-  `JSON.stringify(document.querySelector(${JSON.stringify(`${cards} [data-standing="equipped"]`)}) !== null)`;
+const wornSkin = (card) =>
+  `JSON.stringify(document.querySelector(${JSON.stringify(`${card}[data-equipped]`)}) !== null)`;
 
 const resumeWithSkin = (family, icon) => {
   const matches = (appearance) => appearance?.model === family && appearance.mark?.startsWith(`${icon}-`);
   return {
     play: async (context) => ({
-      ...(await resumeFromTheHomeCard(context)),
+      ...(await resumeFromHome(context)),
       appearance: await readUntil(() => context.browser.read(REALM_APPEARANCE), matches, SKIN_WAIT_MS),
     }),
     watchMs: 0,
@@ -1079,37 +1057,42 @@ const resumeWithSkin = (family, icon) => {
   };
 };
 
-const openTheCosmeticsPage = async (browser) => {
-  if (onADesktop()) {
-    browser.run(["find", "role", "link", "click", "--name", wordAt("cosmetics.title"), "--exact"]);
-    return;
-  }
-  browser.run(["find", "role", "link", "click", "--name", wordAt("app.you"), "--exact"]);
-  const open = await readUntil(() => browser.read(buttonNamed(wordAt("cosmetics.open"))), Boolean, SHEET_WAIT_MS);
-  if (open) browser.click(wordAt("cosmetics.open"));
+const SKINS_DOOR = 'a[href="/cosmetics"]';
+const HOME_LINK = 'a[href="/"]';
+
+const follow = async (browser, link) => {
+  const shown = `JSON.stringify(document.querySelector(${JSON.stringify(link)}) !== null)`;
+  if (!(await readUntil(() => browser.read(shown), Boolean, EXIT_WAIT_MS))) return false;
+  browser.run(["click", link]);
+  return true;
 };
 
-const equipOnTheCosmeticsPage =
+const openTheSkins = async (browser) => {
+  if (browser.read("JSON.stringify(location.pathname)") !== "/") await follow(browser, HOME_LINK);
+  return follow(browser, SKINS_DOOR);
+};
+
+const equipFromHome =
   (skin, word, wornCards) =>
   async ({ browser, owner }) => {
     const left = await leaveByBack({ browser, owner });
-    await openTheCosmeticsPage(browser);
+    if (!(await openTheSkins(browser))) return { left, missing: "home shows no way to the skins" };
     const card = await readUntil(
       () => browser.read(`JSON.stringify(document.querySelector('[data-skin="${skin}"]') !== null)`),
       Boolean,
       SKIN_WAIT_MS,
     );
-    if (!card) return { left, missing: `the Cosmetics page shows no ${skin} skin` };
+    if (!card) return { left, missing: `the skins show no ${skin} skin` };
     browser.run(["click", `[data-skin="${skin}"]`]);
     const offered = await readUntil(() => browser.read(buttonNamed(word)), Boolean, SHEET_WAIT_MS);
     if (!offered) return { left, missing: `the ${skin} skin offers no ${word}` };
     browser.click(word);
     const worn = await readUntil(() => browser.read(wornSkin(wornCards)), Boolean, SKIN_WAIT_MS);
-    browser.run(["find", "role", "link", "click", "--name", wordAt("app.play"), "--exact"]);
+    await follow(browser, HOME_LINK);
     return { left, pressed: word, wornCards, worn };
   };
 
-function wornOnTheCosmeticsPage({ played }) {
+function wornInTheSkins({ played }) {
   if (played.missing) return failed(played.missing, played);
   if (!played.worn) return failed(`no ${played.wornCards} card shows equipped after ${played.pressed}`, played);
   return completed({ pressed: played.pressed, worn: played.wornCards });
@@ -1137,18 +1120,20 @@ async function leaveByTheHud({ browser, owner }) {
   const exit = await readUntil(() => browser.read(buttonNamed("Exit")), Boolean, SHEET_WAIT_MS);
   if (!exit) return { missing: "Menu showed no Exit" };
   browser.click("Exit");
-  return { by: "Menu, Exit", ...(await theHomePage(browser, owner)) };
+  return { by: "Menu, Exit", ...(await theLauncher(browser, owner)) };
 }
 
 async function leaveByBack({ browser, owner }) {
   browser.run(["back"]);
-  return { by: "Back", ...(await theHomePage(browser, owner)) };
+  return { by: "Back", ...(await theLauncher(browser, owner)) };
 }
 
-async function theHomePage(browser, owner) {
+const LAUNCHER_PLACES = ["/", "/islands"];
+
+async function theLauncher(browser, owner) {
   const path = await readUntil(
     () => browser.read("JSON.stringify(location.pathname)"),
-    (at) => at === "/",
+    (at) => LAUNCHER_PLACES.includes(at),
     EXIT_WAIT_MS,
     { pause: owner.sleep },
   );
@@ -1157,16 +1142,14 @@ async function theHomePage(browser, owner) {
 
 function onTheAppPage({ played }) {
   if (played.missing) return failed(played.missing, played);
-  if (played.path !== "/") return failed(`${played.by} left for ${played.path}, not the home page`, played);
-  if (played.labels !== null) return failed("the game's label layer stays mounted on the home page", played);
+  if (!LAUNCHER_PLACES.includes(played.path))
+    return failed(`${played.by} left for ${played.path}, not the launcher`, played);
+  if (played.labels !== null) return failed("the game's label layer stays mounted on the launcher", played);
   return completed({ by: played.by, path: played.path });
 }
 
-async function resumeFromTheHomeCard({ browser, owner }) {
-  const entry = await findHomeCardEntry(browser, owner, SHEET_WAIT_MS * 6, {
-    card: LAB_FROM_HOME.card,
-    game: LAB_FROM_HOME,
-  });
+async function resumeFromHome({ browser, owner }) {
+  const entry = await findGameEntry(browser, owner, SHEET_WAIT_MS * 6, LAB_FROM_HOME);
   browser.run(["click", ENTRY_BUTTON]);
   const onMap = await arrives(browser, "Map", "map");
   const labels = await readUntil(

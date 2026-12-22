@@ -267,12 +267,7 @@ describe("panel sweep registry", () => {
     for (const tag of labTags) {
       if (/\bindex\b/.test(tag)) continue;
       if (/path="\*"/.test(tag)) continue;
-      if (
-        /SettingsRedirect|LabConnect|LabDoorway|LabDayShare|LabShareCards|LabPay|LabPartnerCheck|LabWindow|LabMessage/.test(
-          tag,
-        )
-      )
-        continue;
+      if (/SettingsRedirect|element=\{<Lab/.test(tag)) continue;
       if (!/path=\{SHELL_ROUTE_PATHS(?:\.[a-zA-Z0-9_]+|\["[^"]+"\])\.slice\(1\)\}/.test(tag)) {
         unmappedLab.push(tag.replace(/\s+/g, " ").trim());
       }

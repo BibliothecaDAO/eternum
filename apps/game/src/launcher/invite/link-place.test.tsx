@@ -63,9 +63,9 @@ it.each([1440, 390, 360])("names who invites a visitor to which Aspect, with Pla
   await says(words.sharedLink.reward);
   expect(buttonSaying(page, words.desktopAppPlace.shop)).toBeUndefined();
   expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
-  const opened = vi.spyOn(useConnectStore.getState(), "open");
+  useConnectStore.setState({ request: null });
   await press(page, words.app.play);
-  expect(opened).toHaveBeenCalledOnce();
+  expect(useConnectStore.getState().request).not.toBeNull();
 });
 
 it("lets the friend of a player with no Aspect pick their own", async () => {

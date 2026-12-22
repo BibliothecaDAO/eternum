@@ -1,4 +1,4 @@
-import { sharedWords, DEEP_BEASTS, deepSites, layerName } from "@bibliothecadao/types";
+import { sharedWords, aspects, DEEP_BEASTS, deepSites, layerName, ordersOfAspect } from "@bibliothecadao/types";
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { dirname, resolve } from "node:path";
@@ -13,7 +13,7 @@ import {
   nativeResearchConstants as researchRules,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { VIEWPORT } from "../browser-session.mjs";
-import { declineStandingPopup, ENTRY_BUTTON, findHomeCardEntry } from "../player-entry.mjs";
+import { declineStandingPopup, ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
 import { allApplied, gameShardOf, receiptsOf, SENT_ACTIONS, sentSince } from "../chain-receipts.mjs";
 import { judgeClickToResult, measureClickToResult } from "../click-latency.mjs";
 import { proveResultOnScreen, startResultCapture } from "../result-capture.mjs";
@@ -133,7 +133,7 @@ export async function openPlace(browser, word) {
   else await PHONE_PLACE_PRESSES[word](browser);
 }
 
-export const FRONTIER = { mode: "frontier", card: { verbs: ["resume", "play"] } };
+export const FRONTIER = { mode: "frontier" };
 
 export const stillMapSteps = ({ opening, onMap }) => [
   ...opening,
@@ -407,29 +407,29 @@ export function armyDeployed({ actionLatency }) {
   return army && { presented: `army-shown:${army}` };
 }
 
-export const ASPECT_CARDS = `JSON.stringify([...document.querySelectorAll(".app-aspect-card")].map((card) => ({
-  label: card.getAttribute("aria-label"),
-  invite: card.querySelector("[data-aspect-invited]")?.textContent ?? null,
-  open: !card.disabled,
+const ASPECTS_ASKED = `section[aria-label=${JSON.stringify(wordAt("aspectStep.title"))}]`;
+
+export const ASPECT_CHOICES = `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${ASPECTS_ASKED} button`)})].map((mark) => ({
+  name: mark.getAttribute("aria-label").split(",")[0],
+  open: !mark.disabled,
 })))`;
 
-const ORDER_CHOICES = `JSON.stringify([...document.querySelectorAll(".aspect-picker__order")].map((order) => ({
-  label: order.getAttribute("aria-label"),
-  order: order.dataset.order,
-})))`;
+export const askedForAnAspect = (choices) => choices.length === aspects.length && choices.every(({ open }) => open);
 
-export const chooseFirstOrder = async (browser) => {
-  const orders = await readUntil(
-    () => browser.read(ORDER_CHOICES),
-    (shown) => shown.length === 4,
-    PLAYABLE_WAIT_MS,
-  );
-  browser.click(orders[0].label);
-  const foundLabel = wordAt("homeStep.found");
-  await readUntil(() => browser.read(buttonLabelled(`^${foundLabel}$`)), Boolean, PLAYABLE_WAIT_MS);
-  browser.click(foundLabel);
-  return orders;
-};
+export async function chooseAspect(browser, name) {
+  const { id } = aspects.find((aspect) => aspect.name === name);
+  browser.click(name);
+  const [first] = ordersOfAspect(id);
+  const press = async (label) => {
+    const drawn = await readUntil(() => browser.read(buttonNamed(label)), Boolean, PLAYABLE_WAIT_MS);
+    if (!drawn) throw new Error(`Founding a realm in ${name} showed no ${label}`);
+    browser.click(label);
+  };
+  await press(first.fullOrderName);
+  await press(wordTemplateAt("preseason.playAs", [first.orderName]));
+  await press(`${wordAt("launcherFounding.create")}, ${first.fullOrderName}`);
+  return { name: first.fullOrderName, order: String(first.orderId) };
+}
 
 export async function offeredDeploy(browser) {
   await pressOnceDrawn(browser, "button", DEPLOY);
@@ -452,8 +452,8 @@ export function offersItsKnightsOut(deploy) {
   );
 }
 
-export async function playFromTheHomeCard({ browser, owner }) {
-  const entry = await findHomeCardEntry(browser, owner, SHEET_WAIT_MS * 6, { card: LAB_SETTLE.card, game: LAB_SETTLE });
+export async function playFromHome({ browser, owner }) {
+  const entry = await findGameEntry(browser, owner, SHEET_WAIT_MS * 6, LAB_SETTLE);
   browser.run(["click", ENTRY_BUTTON]);
   return { entry: entry.entry };
 }
@@ -1512,7 +1512,7 @@ const ORDER_TOOLTIP_TITLE = `JSON.stringify(document.querySelector('[role="toolt
 
 export const sameHex = (left, right) => left?.col === right?.col && left?.row === right?.row;
 
-export const LAB_SPIRE = { mode: "frontier", lab: "spire", chainId: "0x1ab9", gameId: 1, card: FRONTIER.card };
+export const LAB_SPIRE = { mode: "frontier", lab: "spire", chainId: "0x1ab9", gameId: 1 };
 
 export const LAB_SPIRE_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
@@ -1961,10 +1961,7 @@ export const BUILD_BARRACKS_STEP = {
 };
 
 export const REHEARSAL_WORDS = {
-  startAdventure: wordAt("sharedLink.play"),
   copyLink: wordAt("invite.copy"),
-  join: (aspect) => wordTemplateAt("aspectStep.join", [aspect]),
-  invited: wordAt("aspectStep.invited"),
   enter: wordAt("spire.enter"),
   move: wordAt("move"),
   explore: wordAt("explore"),
@@ -1976,8 +1973,6 @@ export const REHEARSAL_WORDS = {
   },
   take: wordAt("deep.take"),
 };
-
-const JOIN_PREFIX = REHEARSAL_WORDS.join("");
 
 export async function selectArmy(browser, army) {
   for (const { label } of browser.armies()) {
@@ -2022,17 +2017,14 @@ export async function foundHostRealm(context, shared) {
 }
 
 export async function takeASeat({ browser }, shared) {
-  const cards = await readUntil(
-    () => browser.read(ASPECT_CARDS),
-    (shown) => shown.length === 4 && shown.every(({ open }) => open),
-    PLAYABLE_WAIT_MS,
-  );
-  const orders = cards.length === 4 ? await chooseAspect(browser, cards[0].label) : null;
+  const choices = await readUntil(() => browser.read(ASPECT_CHOICES), askedForAnAspect, PLAYABLE_WAIT_MS);
+  const [first] = choices;
+  const order = first ? await chooseAspect(browser, first.name) : null;
   await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
   shared.game = gameShardOf(browser);
-  if (!orders) return { already: "the host founded in this game earlier", game: shared.game };
-  shared.aspect = cards[0].label.slice(JOIN_PREFIX.length);
-  return { aspect: shared.aspect, orders, game: shared.game };
+  if (!order) return { already: "the host founded in this game earlier", game: shared.game };
+  shared.aspect = first.name;
+  return { aspect: shared.aspect, order, game: shared.game };
 }
 
 export async function knightsAtHome(browser) {
@@ -2043,11 +2035,6 @@ export async function knightsAtHome(browser) {
     return { docked, deploy, failed: "the founded realm docks an army: its Knights start at home" };
   if (!offersItsKnightsOut(deploy)) return { deploy, failed: "the founded realm offers no Knights at home to deploy" };
   return { deploy };
-}
-
-export async function chooseAspect(browser, label) {
-  browser.click(label);
-  return chooseFirstOrder(browser);
 }
 
 export const DEEP_LAYER = layerName(3);

@@ -40,6 +40,7 @@ import { readSeenResults } from "../play/seen-results";
 import { isWalletTabLocation } from "../profile/settings-route";
 import { endedSeasons, realmHomeOf, seasonTitle } from "../season";
 import { seasonRealm } from "../season-pick";
+import { isSeasonOne } from "../season-tab/archive/season-one";
 import { resultsHref } from "../season-tab/results-link";
 import { useAccountOpening } from "../standing-prompts";
 import { environmentRaceRewards } from "./ledger";
@@ -263,7 +264,8 @@ export const useSeasonEnd = (): SeasonEnd | null => {
 
   const candidate = signedIn
     ? (endedSeasons(directory.data?.games ?? [], settled.data ?? []).find(
-        (game): game is AspectSeasonGame => isAspectSeason(game) && seasonRealm(game) !== null,
+        (game): game is AspectSeasonGame =>
+          isAspectSeason(game) && !isSeasonOne(gameRefOf(game)) && seasonRealm(game) !== null,
       ) ?? null)
     : null;
   const realm = candidate ? seasonRealm(candidate) : null;
