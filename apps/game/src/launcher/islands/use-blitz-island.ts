@@ -6,16 +6,13 @@ import { type BlitzQueue, secondsOf, useBlitzQueue, useBlitzQueueAction } from "
 import { countdownLine } from "@/ui/design-system/kit/clock-chip";
 import { words } from "@/ui/design-system/kit/words";
 
-import type { IslandSign } from "./islands-screen";
+import { CLOSED, type IslandSign } from "./islands-screen";
 
 const signOf = ({ open, opensAt }: BlitzQueue["window"], now: number): IslandSign => {
   if (open) return { line: words.blitzQueue.openNow, open: true };
-  if (opensAt === null) return { line: words.launcherIslands.notOpenYet, open: false };
+  if (opensAt === null) return CLOSED;
   return { line: countdownLine("starts", secondsOf(opensAt), now), open: true };
 };
-
-const VISITOR: IslandSign = { line: words.app.signIn, open: true };
-const UNREAD: IslandSign = { line: words.chat.loading, open: false };
 
 export const useBlitzIsland = (signedIn: boolean, now: number) => {
   const { data: queue } = useBlitzQueue(signedIn);
@@ -27,9 +24,9 @@ export const useBlitzIsland = (signedIn: boolean, now: number) => {
     if (chainId !== undefined && gameId !== null) navigate(buildEntryHref({ chainId, gameId }));
   }, [chainId, gameId, navigate]);
   return {
-    sign: signedIn ? (queue ? signOf(queue.window, now) : UNREAD) : VISITOR,
+    sign: signedIn && queue ? signOf(queue.window, now) : CLOSED,
     queue: signedIn ? (queue ?? null) : null,
-    join: queue?.window.open ? () => mutate("join") : null,
+    join: signedIn && queue?.window.open ? () => mutate("join") : null,
     leave: () => mutate("leave"),
   };
 };
