@@ -125,7 +125,7 @@ export const shopPacksOffered = (
 ): readonly Exclude<ShopPackId, "Welcome">[] =>
   REPEATABLE_SHOP_PACKS.filter((packId) => !needsBlitzSeason(packId) || sellsSeasonItems(season, gameId));
 
-export const packRetailCents = (packId: ShopPackId): number => {
+export const packRetailCents = (packId: PackForSale): number => {
   const content = SHOP_PACKS[packId];
   const items = content.items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0);
   return (
@@ -134,7 +134,7 @@ export const packRetailCents = (packId: ShopPackId): number => {
   );
 };
 
-export const packSavingsPercent = (packId: ShopPackId): number | null => {
+export const packSavingsPercent = (packId: PackForSale): number | null => {
   const retail = packRetailCents(packId);
   const price = SHOP_PACKS[packId].cents;
   if (retail <= price || retail === 0) return null;

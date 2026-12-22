@@ -13,6 +13,7 @@ import {
   STORE_PRODUCTS,
   StructureType,
   VICTORY_POINTS_MULTIPLIER,
+  RealmLevels,
 } from "@bibliothecadao/types";
 import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
@@ -28,6 +29,7 @@ import type { DirectoryGame } from "../herald";
 import { nativeFactSchemaIdentity } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { ARCHIVED_SEASONS, archivedSeason } from "../season-tab/archive/archive";
+import type { MomentRows } from "./lab-moment-rows";
 
 import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
 
@@ -683,6 +685,18 @@ export const LAB_FIELD_MIN = RIVAL_SITES.length + 1;
  * The lab shard's manifest, listed in the lab's directory when it holds a field, so the shard opens with no read of its
  * own and its Frontier board is read at Herald's path (never reached on the network).
  */
+export const LAB_MOMENTS: MomentRows = {
+  gameId: 1,
+  player: LAB_PLAYER,
+  home: REALM.entity_id,
+  aspect: 3,
+  castle: RealmLevels.City,
+  startsAt: NOW - 12 * DAY + LEFT_TODAY,
+  endsAt: NOW + 20 * DAY,
+  dayUnit: DAY,
+  bossBeaten: true,
+  boonDays: [10, 11, 12],
+};
 export const LAB_SHARD_MANIFEST = {
   version: 1,
   chainId: LAB_CHAIN,

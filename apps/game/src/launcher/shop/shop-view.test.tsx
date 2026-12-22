@@ -126,7 +126,7 @@ vi.mock("@/shell/herald", async (original) => ({
   ...(await original<typeof import("@/shell/herald")>()),
   useAwaitDirectoryBlock: () => gameCommands.awaitBlock,
   useCurrentSeason: () => currentSeason.game,
-  useRealmsPlayer: () => ({ data: "realms-1" }),
+  useRealmsPlayer: () => ({ data: "0xa1" }),
   useDirectory: () => ({
     data: directoryGames.isError ? undefined : { games: directoryGames.games },
     isPending: false,
@@ -134,6 +134,10 @@ vi.mock("@/shell/herald", async (original) => ({
     error: directoryGames.error,
     refetch: directoryGames.refetch,
   }),
+}));
+vi.mock("@/runtime/world/shards", async (original) => ({
+  ...(await original<typeof import("@/runtime/world/shards")>()),
+  requireOpenShard: async () => ({ url: "https://herald.test" }),
 }));
 const season = vi.hoisted(() => ({ spendsFragments: true }));
 vi.mock("@/shell/season", async (original) => ({
@@ -153,7 +157,7 @@ vi.mock("@/shell/frame/environment", async (original) => ({
 
 import { splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
-import { bundleForFragments, formatDollars, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { bundleForFragments, formatDollars, RealmLevels, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   REPEATABLE_SHOP_PACKS,
@@ -169,6 +173,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
+import { type MomentRows, momentSnapshot } from "@/shell/lab/lab-moment-rows";
 import { useConnectStore } from "@/shell/sign-in/connect";
 import {
   buttonSaying,
@@ -354,6 +359,69 @@ it.each([
   expect(supplies).not.toContain("Sword");
   expect(supplies).not.toContain("Shield");
   expect(page.textContent).not.toContain(sharedWords.gameModeNames.blitz);
+});
+
+const DAY = 86_400;
+const EVERY_DAY = [0, 1, 2, 3, 4];
+const playerWith = (moments: Partial<MomentRows>) => {
+  const now = Math.floor(Date.now() / 1000);
+  const sample: MomentRows = {
+    gameId: GAME.gameId,
+    player: "0xa1",
+    home: 5,
+    aspect: 2,
+    castle: RealmLevels.Settlement,
+    startsAt: now - 2 * DAY,
+    endsAt: now + 20 * DAY,
+    dayUnit: DAY,
+    ...moments,
+  };
+  const answered: string[] = [];
+  vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+    const snapshot = momentSnapshot(sample, url);
+    answered.push(...snapshot.models.map(({ model }) => model));
+    return Response.json(snapshot);
+  });
+  return answered;
+};
+const packsOn = (page: Element) =>
+  [...page.querySelectorAll("[data-shop-pack]")].map((card) => card.getAttribute("data-shop-pack"));
+const ALWAYS = ["Welcome", ...shopPacksOffered(GAME.gameId, GAME.gameId)];
+
+it.each<[string, Partial<MomentRows>, string[]]>([
+  ["a castle at City", { castle: RealmLevels.City }, ["City"]],
+  [
+    "a castle at Empire that took its City pack",
+    { castle: RealmLevels.Empire, claimed: ["City"] },
+    ["Kingdom", "Empire"],
+  ],
+  ["a beaten Veil boss", { bossBeaten: true }, ["Boss"]],
+  ["a Boon today", { boonDays: EVERY_DAY }, ["Boon"]],
+])("puts the pack of %s on the shelf after the Welcome Pack", async (_, moments, opened) => {
+  playerWith(moments);
+  const { page } = await openShop();
+  await settled(() => expect(packsOn(page)).toEqual(["Welcome", ...opened, ...ALWAYS.slice(1)]));
+  expect(page.textContent?.includes(words.shop.closesWithBoon)).toBe(opened.includes("Boon"));
+});
+
+it.each<[string, Partial<MomentRows>]>([
+  ["its moment has not come", {}],
+  ["it was taken", { castle: RealmLevels.City, claimed: ["City"], boonDays: EVERY_DAY, boonsClaimed: EVERY_DAY }],
+])("shows no pack of a moment when %s", async (_, moments) => {
+  const answered = playerWith(moments);
+  const { page } = await openShop();
+  await settled(() => expect(answered).toEqual(expect.arrayContaining(["BoonPackClaimed", "BoonDay"])));
+  await settled(() => expect(packsOn(page)).toEqual(ALWAYS));
+});
+
+it("opens a moment's pack on what it holds and its price", async () => {
+  playerWith({ castle: RealmLevels.City });
+  const { page } = await openShop();
+  await settled(() => expect(packsOn(page)).toContain("City"));
+  await buy(page, words.shop.packs.City);
+  expect(rewardsIn(dialogIn(page), { kind: "pack", packId: "City" }, null)).toBe(true);
+  expect(buttonSaying(page, words.fragmentsPage.pay(SHOP_PACKS.City.cents))).toBeDefined();
 });
 
 it("pays Fragments as one transaction of two LORDS transfers, shows them delivered, and goes back to the shelf", async () => {

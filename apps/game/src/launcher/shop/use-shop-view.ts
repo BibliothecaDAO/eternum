@@ -9,6 +9,7 @@ import { nextOf } from "@/shell/return-path";
 import { questBonusOf } from "@/shell/season";
 import { useShopGameEntry } from "@/shell/shop/fragment-payment";
 import { namedShopGameOf, sellsNothingIn, type ShopOrder, shopGameOf } from "@/shell/shop/fragments-route";
+import { useOpenMomentPacks } from "@/shell/shop/open-moment-packs";
 import { type SealFragments, useSealFragments } from "@/shell/shop/seal-fragments";
 import { useShopCheckout } from "@/shell/shop/use-shop-checkout";
 import { usePayer } from "@/shell/value/use-payer";
@@ -32,6 +33,7 @@ export const useShopView = (account: string, owner: string) => {
   const game = shopGameOf(search, games);
   const entry = useShopGameEntry(game);
   const season = useCurrentSeason(game);
+  const momentPacks = useOpenMomentPacks(game);
   const spend = useSealFragments(game, owner);
   const payer = usePayer();
   const webCheckout = allowsWebCheckout();
@@ -50,7 +52,8 @@ export const useShopView = (account: string, owner: string) => {
       closedLine: opening.closedLine,
       tab,
       chooseTab,
-      packs: shopPacksOffered(season, game?.gameId ?? null),
+      packs: [...(momentPacks.data ?? []), ...shopPacksOffered(season, game?.gameId ?? null)],
+      momentsUnread: momentPacks.error,
       items: shopItemKindsFor(season, game?.gameId ?? null),
       owned,
       questBonusPercent,
