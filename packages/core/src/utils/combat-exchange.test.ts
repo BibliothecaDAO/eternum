@@ -13,10 +13,6 @@ import {
   isCombatGuard,
 } from "./combat-exchange";
 
-/**
- * The contract's own record of 220 exchanges (frontier-combat-v3.txt, written by its snforge producer): every loss and
- * stamina value must come out of resolveExchange as the same integer.
- */
 const FIXTURE = new URL("../../../../contracts/l3/world-native/tests/fixtures/frontier-combat-v3.txt", import.meta.url);
 const HEADER_FELTS = 24;
 const RECORD_FELTS = 24;
