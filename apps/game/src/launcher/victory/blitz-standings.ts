@@ -1,16 +1,17 @@
 import { blitzPlaces, type BlitzPlace, readSettledBlitzRace, SETTLED_BLITZ_RACE_MODELS } from "@bibliothecadao/eternum";
 import { readGameRows } from "@bibliothecadao/eternum/game-sync";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
+import { queryOptions, skipToken, useQueries, useQuery } from "@tanstack/react-query";
 
 import { requireOpenShard } from "@/runtime/world/shards";
 import { type DirectoryGame, gameRefOf } from "@/shell/herald";
 
-const standingsOf = (ref: GameRef | null) => ({
-  queryKey: ["shell", "blitz-standings", ref?.chainId, ref?.gameId],
-  queryFn: ref ? () => readFinishedPlaces(ref) : skipToken,
-  staleTime: Infinity,
-});
+const standingsOf = (ref: GameRef | null) =>
+  queryOptions({
+    queryKey: ["shell", "blitz-standings", ref?.chainId, ref?.gameId],
+    queryFn: ref ? () => readFinishedPlaces(ref) : skipToken,
+    staleTime: Infinity,
+  });
 
 const settledBlitzOf = (game: DirectoryGame): GameRef | null =>
   game.mode === "blitz" && game.status === "Settled" ? gameRefOf(game) : null;

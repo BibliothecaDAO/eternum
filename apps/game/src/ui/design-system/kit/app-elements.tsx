@@ -1,7 +1,6 @@
 import type { AspectId } from "@bibliothecadao/types";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { AGE_LOCKUP } from "@/ui/design-system/icon-meaning";
 import {
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
@@ -35,7 +34,6 @@ import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
  */
 
 type Tone = "good" | "bad" | "warn";
-type Age = "blitz" | "frontier" | "eternum";
 
 type AppButtonLook = { kind: "secondary"; tone?: "bad" } | { kind: "primary" | "quiet" | "danger"; tone?: never };
 
@@ -441,42 +439,6 @@ export const AppPanel = ({
     )}
     <div className="app-panel__body">{children}</div>
   </section>
-);
-
-export const AppGameName = ({ age, name }: { age: Age; name: string }) => (
-  <span className="app-game-name">
-    <img className="app-game-name__lockup" src={AGE_LOCKUP[age]} alt={name} />
-  </span>
-);
-
-export const AppGameCard = ({
-  age,
-  painting,
-  title,
-  facts,
-  verb,
-  size = "tile",
-  idle = false,
-  className,
-}: {
-  age: Age;
-  painting: Painting;
-  title: ReactNode;
-  facts?: ReactNode;
-  verb?: ReactNode;
-  size?: "lead" | "tile";
-  idle?: boolean;
-  /** Places it (its height in a column), never its look. */
-  className?: string;
-}) => (
-  <article className={cn("app-game-card", className)} data-age={age} data-size={size} data-idle={idle || undefined}>
-    <img className="app-game-card__painting" alt="" {...paintingSources(painting)} sizes="50vw" />
-    <div className="app-game-card__body">
-      <h3 className="app-game-card__title">{title}</h3>
-      {facts && <div className="app-game-card__facts">{facts}</div>}
-      {verb && <div className="app-game-card__verb">{verb}</div>}
-    </div>
-  </article>
 );
 
 /**

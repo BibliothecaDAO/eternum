@@ -28,7 +28,7 @@ const ARMY_ITEMS = {
 
 export const useHeldItemOnArmy = (
   item: ArmyItem,
-  explorerId: number,
+  explorerId: number | null,
   held: HeldItemPress | null,
 ): HeldItemView | undefined => {
   const { setup, account } = useGame();
@@ -36,7 +36,7 @@ export const useHeldItemOnArmy = (
   const sending = useInFlight(order, explorerId) !== undefined;
   const commanded = useInFlight("army", explorerId) !== undefined;
   const openShop = useShopOpener();
-  if (held === null) return undefined;
+  if (held === null || explorerId === null) return undefined;
   const uses = held.action === "use";
   const sendItem = () =>
     sendOnce(order, explorerId, true, () =>

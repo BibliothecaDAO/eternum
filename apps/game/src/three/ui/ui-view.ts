@@ -74,7 +74,6 @@ interface Haul {
 interface Drag {
   pointer: number;
   scrollers: string[];
-  startX: number;
   startY: number;
   dragDown: (() => void) | null;
   lastY: number;
@@ -633,7 +632,6 @@ export class UiView {
     this.drag = {
       pointer: event.pointerId,
       scrollers,
-      startX: event.clientX,
       startY: event.clientY,
       dragDown: this.mirror.placedAt(event.target, dragsDown)?.node.element?.dragDown ?? null,
       lastY: event.clientY,

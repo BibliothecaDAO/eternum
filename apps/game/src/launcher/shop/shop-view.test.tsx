@@ -809,6 +809,27 @@ it("holds every Seal payment while one waits for its answer, through closing, le
   expect(back.textContent).not.toContain(words.shop.giftFailed);
 });
 
+it("closes the Seal's window, opened again while the payment waits, once the Seal is theirs", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+  gameCommands.answer = new TransactionNoAnswerError("0x5ea1");
+  let give = () => {};
+  gameCommands.askReceipt.mockImplementation(
+    (_rpc, _world, hash) => new Promise((resolve) => (give = () => resolve({ hash, status: "SUCCEEDED", block: 41 }))),
+  );
+  const { page } = await openShop();
+  await buy(page, words.shop.pass);
+  await turnTo(dialogIn(page)!, words.shop.forMe);
+  await press(page, words.shop.payFragments(SEAL_FRAGMENTS));
+  await settled(() => expect(gameCommands.askReceipt).toHaveBeenCalledOnce());
+  await press(page, words.close);
+  await buy(page, words.shop.pass);
+  expect(dialogIn(page)).not.toBeNull();
+  directoryGames.games = [gameBeforeItsStart(true, 0)];
+  await act(async () => give());
+  await settled(() => expect(dialogIn(page)).toBeNull());
+  expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.shop.owned);
+});
+
 it("holds the Seal's payments, dollars too, while one sent in the match waits for its answer", async () => {
   directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
   let answer = () => {};

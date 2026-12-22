@@ -4,7 +4,6 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { row, text, type UiNode } from "@/three/ui/ui-node";
 import { dropNextOrder } from "@/three/scenes/worldmap-next-order";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
-import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { FigureRoll } from "@/three/ui/figure-roll";
@@ -12,11 +11,13 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { useState } from "react";
 
 import { oathSocket } from "../army/army-parts";
-import { type ArmyRefillState, useArmyRefill } from "../army/army-refill";
+import { useArmyRefill } from "../army/army-refill";
 import { useHeldOaths } from "../army/oath-slots";
 import { useArmyOrder } from "../hud/army-order";
 import type { DockArmy } from "../hud/dock-armies";
 import { useEnterConfirms } from "../hud/enter-confirms";
+import { heldItemButton } from "../shop/held-item-button";
+import type { HeldItemView } from "../shop/use-held-item";
 import { useArmySpire } from "../spire-card";
 import { armyTray } from "./army-slots";
 import type { BaneCut } from "./bane-cut";
@@ -82,16 +83,8 @@ export const useTrayView = (
     );
 };
 
-const refillButton = (look: HudLook, { press, busy, run }: ArmyRefillState, gain: number | undefined): UiNode => {
-  const uses = press.action === "use";
-  const held = words.shop.itemShort("StaminaRefill", press.held);
-  return kitOf(look).button(uses && gain ? `${held} ${words.shop.refillGives(gain)}` : held, run, {
-    kind: uses ? "primary" : "secondary",
-    size: "small",
-    iconUrl: iconUrl(shopItemMeaning("StaminaRefill")),
-    busy,
-  });
-};
+const refillButton = (look: HudLook, refill: HeldItemView, gain: number | undefined): UiNode =>
+  heldItemButton(refill, look, gain ? words.shop.refillGives(gain) : undefined);
 
 const useOathsRow = (explorerId: number): ((look: HudLook) => UiNode) | null => {
   const held = useHeldOaths(explorerId);

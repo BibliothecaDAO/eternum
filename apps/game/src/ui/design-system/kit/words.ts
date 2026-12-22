@@ -82,8 +82,6 @@ const COUNT_WORDS = {
   realm: { one: "Realm", other: "Realms" },
 } as const satisfies Record<string, PluralForms>;
 
-const UNTRAINED = "Untrained";
-
 export { type RankedWords, rankedText } from "@bibliothecadao/types";
 
 const LEFT = "left";
@@ -206,7 +204,6 @@ const PRESEASON_WORDS = {
     "realms-nft": (count: number) => formatCount(count, { one: "Realms NFT", other: "Realms NFTs" }),
   },
   levelsLine: "Each level opens when that many players earn a ticket and adds its prizes. One account per person.",
-  pick: "Choose your side",
   orderTitle: "Choose your Order",
   orderLine: (aspect: string) => `Inside ${aspect}. Your Order is your Realm's name and crest.`,
   playAs: (order: string) => `Play as ${order}`,
@@ -280,27 +277,11 @@ const COSMETICS_WORDS = {
       `Connect a Starknet wallet to get this ${REALM} skin and ${formatCount(fragments, sharedWords.fragments)}.`,
   },
   courtyardKeep: "Courtyard Keep",
-  realms: "Realms",
-  armies: "Armies",
-  soon: "Soon",
-  wearing: "Wearing",
-  realmOfAspect: (aspect: string) => `${aspect} Realm`,
-  yourSkins: "Your skins",
   locked: "Locked",
-  lockedCue: "Earn or unlock to wear",
-  unlockedOf: (unlocked: number, total: number) => `${unlocked} of ${total} unlocked`,
   matchesYourAspect: "Matches your Aspect",
-  matchesRealmAspect: "Matches your Realm's Aspect",
-  sameOnAnyRealm: "Same look on any Realm",
   anyRealm: "Any Realm",
   classicLook: "Classic look",
-  allAspects: "All Aspects",
-  yourRankBadge: (rank: string) => `${rank} · Your rank`,
   yours: COSMETICS_YOURS,
-  aspectYours: (aspect: string) => `${aspect} · ${COSMETICS_YOURS}`,
-  mapAndHud: "Map & HUD",
-  notAspectGated: "Equippable on any Realm · not Aspect-gated",
-  defaultLookNote: "Default Realm look across all four Aspects",
   equip: "Equip",
   equipping: "Equipping…",
   equipped: "Equipped",
@@ -315,8 +296,6 @@ const COSMETICS_WORDS = {
   connectStarknetWallet: "Connect a Starknet wallet",
   connectWallet: "Connect wallet",
   wonderOnly: "Wonder Realms only",
-  shortcutTitle: "Realm Cosmetics",
-  shortcutLine: (unlocked: number, total: number) => `${unlocked} of ${total} unlocked · change look & icon`,
   open: OPEN,
 } as const;
 const MAP_VIEW = "Map view";
@@ -876,8 +855,6 @@ const DAY_BANNER_WORDS = {
     ].filter((part): part is string => part !== null);
     return `Storage full: lose ${lost.join(" and ")}`;
   },
-  summary: (objective: string, progress: number, target: number, labor: number) =>
-    `${objective} · ${formatExact(progress)} of ${formatExact(target)} · +${formatExact(labor)} ${LABOR}`,
 } as const;
 /** What a moment's one line needs from the game's rules; the caller reads them, the line only names them. */
 export interface OpeningRules {
@@ -1036,11 +1013,9 @@ const UPGRADING = "Upgrading…";
 /** A standing building's figures on its panel, each named on its tooltip (the screen shows icons and numbers). */
 const BUILDING_FIGURES = {
   deleteFailed: "Could not delete the building.",
-  eachMakes: (noun: string) => `${noun} each makes`,
   castleMakes: (noun: string) => `${noun} the castle makes`,
   /** How many of a type stand on the realm: "1 building", "6 buildings" (owner, 27 October: not "6 standing"). */
   standing: (count: number) => formatCount(count, COUNT_WORDS.building),
-  startsAt: (attribute: string) => `${attribute} new armies start at`,
 } as const;
 
 /** A slider's two ends, each a button: the least and the most the player can choose. */
@@ -1278,7 +1253,6 @@ const ARMY_SLOT_WORDS = {
   open: (slot: number) => `Slot ${slot} · Open`,
 } as const;
 /** The sources of a store's production, each with its combined rate. */
-const MADE_BY = "Made by";
 const STORE_MAKERS = {
   buildings: (count: string, total: string) => `${count} · ${total}`,
   castle: (rate: string) => `${CASTLE} · ${rate}`,
@@ -1369,7 +1343,6 @@ const REFERRAL_PROGRAM = "Referral program";
 const YOUR_FRIENDS = "Your friends";
 
 const REFERRALS_WORDS = {
-  title: REFERRAL_PROGRAM,
   invite: "Invite friends",
   yourCode: "Your code",
   friendCode: "A friend's code",
@@ -1377,7 +1350,6 @@ const REFERRALS_WORDS = {
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: "Friends who open your link pick their own Aspect.",
   friends: YOUR_FRIENDS,
-  friendsCount: (count: number) => `${YOUR_FRIENDS} (${formatExact(count)})`,
   earned: (fragments: number, friends: number) =>
     `${formatCount(fragments, sharedWords.fragments)} from ${formatCount(friends, { one: "friend", other: "friends" })}`,
   noFriends: "Friends who join with your link show up here.",
@@ -1395,7 +1367,6 @@ const SHARED_LINK_WORDS = {
   /** Its title and pitch are the link's unfurl's too (@realms-world/identity's SHARED_MOMENT_WORDS), so both say one thing. */
   title: SHARED_MOMENT_WORDS.title,
   pitch: SHARED_MOMENT_WORDS.pitch,
-  opening: "Opening…",
   unknown: "This link is not valid.",
   invites: (name: string | null) => `${sharerName(name)} invites you`,
   pickAspect: "Pick your Aspect when you create your Realm.",
@@ -1523,7 +1494,6 @@ const WALLET_PAY_CHAIN_NAMES = {
 
 const WALLET_PAY_WORDS = {
   title: "Pay from your wallet",
-  wallet: (wallet: string, address: string) => `${wallet} · ${address}`,
   switchWallet: "Switch wallet",
   pick: "Choose a token",
   chains: WALLET_PAY_CHAIN_NAMES,
@@ -1552,8 +1522,6 @@ const FRAGMENTS_PAGE_WORDS = {
     wallet: PAY_RAIL_NAMES.layerswap,
   },
   methodNotes: {
-    stripe: "Visa, Mastercard",
-    starknet: "Pay straight from Starknet",
     wallet: LAYERSWAP_WALLET_FAMILIES.map((family) => WALLET_FAMILY_NAMES[family]).join(" & "),
   },
   connectWalletHeading: "Connect a wallet",
@@ -1572,7 +1540,6 @@ const FRAGMENTS_PAGE_WORDS = {
     wallet: "Your wallet did not send the payment.",
     check: "Could not check the payment.",
   },
-  chooseToken: "Pay with",
   payIn: (cents: number, symbol: string) => `Pay ${formatDollars(cents)} in ${symbol}`,
   confirmingBlocks: (confirmations: number, needed: number) =>
     `Confirming your payment: block ${formatExact(confirmations)} of ${formatExact(needed)}`,
@@ -1592,7 +1559,6 @@ const FRAGMENTS_PAGE_WORDS = {
   deliveringItem: "Delivering your purchase…",
   safeToClose: "Safe to close: your purchase still arrives.",
   linkWallet: "Link a wallet to pay",
-  payFrom: (wallet: string) => `Pay from your wallet ${wallet}`,
   tokenCost: (amount: number, symbol: string) => `≈ ${formatFigure(amount)} ${symbol}`,
   lordsCost: (lords: string) => `${lords} LORDS`,
   holds: (amount: number) => `Holds ${formatFigure(amount)}`,
@@ -1663,10 +1629,6 @@ const HOME_STEP_WORDS = {
   found: CREATE_YOUR_REALM,
   founding: "Creating your Realm…",
   loading: "Reading what you hold…",
-  freeHome: "A free home",
-  freeHomeLine: "Settle with a Realm for a quest bonus.",
-  myRealmTab: (count: number) => `Use My Realm (${formatExact(count)})`,
-  playFreeTab: "Play Free (Pick Any Aspect)",
   playFreeNote: (percent: number) =>
     `Pick any Aspect & Order. No ${REALM} bonus, now or later; an ${sharedWords.ancientSeal} gives +${formatExact(percent)}% daily quest rewards.`,
   questBonus: (percent: number) => `+${formatExact(percent)}% daily quest rewards`,
@@ -1676,16 +1638,8 @@ const HOME_STEP_WORDS = {
   noMatch: "No Realm matches",
   /** A Realm by its number, under its name. */
   realm: (realmId: number) => `Realm ${realmId}`,
-  /** The strip's last tile: every choice, in a grid with search. */
-  all: (count: number) => `All ${count}`,
   search: (count: number) => `Search ${count} Realms`,
-  count: (realms: number) => formatCount(realms, COUNT_WORDS.realm),
-  selectedRealm: "Selected Realm",
-  pickForBonus: (realms: number) => `Pick one of your ${formatCount(realms, COUNT_WORDS.realm)} for its quest bonus.`,
-  orderDecidesAspect: (realms: number) => `Your Order decides your Aspect · ${formatCount(realms, COUNT_WORDS.realm)}`,
   yourRealmsCount: (count: number) => `${YOUR_REALMS} (${formatExact(count)})`,
-  filterAll: (count: number) => `All (${formatExact(count)})`,
-  filterAspect: (name: string, count: number) => `${name} (${formatExact(count)})`,
   settlementNotOpen: "This game's settlement has not opened yet.",
 } as const;
 
@@ -1714,10 +1668,7 @@ const WORDS = {
   connect: "Connect",
   signIn: SIGN_IN,
   dev: "Dev",
-  /** Start Frontier on a first visit; entry is free. */
-  playFree: "Play free",
   enterRealm: "Enter Realm",
-  seasonRace: "Season Race",
   /** Go into a Blitz game the player is on. */
   enter: "Enter",
   /** Look at a Blitz game the player is not on. */
@@ -1749,9 +1700,6 @@ const PLAY_WORDS = {
   finalTestnet: "Final testnet",
   rehearsal: "Rehearsal",
 } as const;
-
-/** Frontier's pitch on the first visit's card. */
-const PITCH = "A new land every day";
 
 /** The sign-in providers, as their own brand names them: the sheet's buttons, its handoff step and You's sign-in row. */
 const SIGN_IN_PROVIDER_NAMES = {
@@ -1797,10 +1745,6 @@ const SIGN_IN_WORDS = {
   tryAgain: (provider: SocialProvider) => `Try ${SIGN_IN_PROVIDER_NAMES[provider]} again`,
   /** On a phone, whose tap opened the Discord app: the same sign-in on Discord's website instead. */
   continueInBrowser: "Continue in browser",
-} as const;
-
-const BLITZ_WORDS = {
-  preparing: "Preparing…",
 } as const;
 
 export const DESKTOP_APP_PLACES = ["play", "season", "cosmetics", "shop"] as const;
@@ -1892,8 +1836,6 @@ const CHAT_WORDS = {
   mention: "Mention a player",
   globalRoom: "Global",
   gameRoom: "Game",
-  /** The app's pane over a page: what closes it. */
-  closeChat: "Close chat",
 } as const;
 
 /** The doorway into a match: its four steps and what holds it until the player acts. */
@@ -1924,12 +1866,9 @@ const DOORWAY_WORDS = {
 } as const;
 
 const SEASON_WORDS = {
-  views: "Season views",
   aspectRoster: (members: number) => `Your Aspect · ${formatCount(members, COUNT_WORDS.player)}`,
   aspectPlayers: (aspect: string, members: number) => `${aspect} · ${formatCount(members, COUNT_WORDS.player)}`,
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
-  share: "Share",
-  of: "of",
   boardEmpty: "No Realm yet. Create your Realm to join.",
   notOnBoard: "Not on the board yet",
   pastSeasons: "Past seasons",
@@ -2086,7 +2025,7 @@ const WALLET_WORDS = {
   realmsWallet: "Realms wallet",
   starknetWallet: "Starknet wallet",
   spendLords: "Spend LORDS in the Shop",
-  spendLordsLine: "Use your LORDS on Fragments, the Ancient Seal, or packs before sending them out.",
+  spendLordsLine: `Use your ${sharedWords.lords} on ${sharedWords.fragments}, the ${sharedWords.ancientSeal}, or packs before sending them out.`,
   prizesQuestion: "Where should your prizes go?",
   realmsWalletLine: "Opens with your face or fingerprint. No crypto app needed.",
   createWallet: "Create Realms wallet",
@@ -2101,7 +2040,6 @@ const WALLET_WORDS = {
   sendToHint: "An exchange deposit address, or another wallet of yours",
   sendAmount: "Amount",
   inWallet: (amount: string, symbol: string) => `${amount} ${symbol} in your wallet`,
-  sendToken: "Token",
   review: "Review",
   sendLine: (amount: string, symbol: string, to: string) => `Send ${amount} ${symbol} to ${to}`,
   sent: "Sent",
@@ -2156,7 +2094,6 @@ const WALLET_WORDS = {
   sending: "Sending…",
   newCode: "New code",
   checkWallet: "Check your wallet",
-  canReceive: "Ready",
   copyAddress: "Copy address",
   copyAddressFailed: "Could not copy address",
   newWalletWaits: (hours: number) =>
@@ -2191,9 +2128,7 @@ const VALUE_WORDS = {
 } as const;
 
 const BLITZ_QUEUE_WORDS = {
-  play: "Play Blitz",
   openNow: "Open now",
-  opensAt: (time: string) => `Opens at ${time}`,
   finding: (found: number, seats: number) => `Finding players, ${formatExact(found)} of ${formatExact(seats)}`,
   leave: "Stop looking",
   matchFound: "Match found",
@@ -2731,23 +2666,14 @@ const REALM_SIDE_WORDS = {
 const INVITED = "Invited";
 const ASPECT_STEP_WORDS = {
   title: "Choose your Aspect",
-  aspectOf: (aspect: string) => `Aspect of ${aspect}`,
   filterByAspect: "Filter by Aspect",
-  /** The title where nothing is chosen: a held Realm's home already plays for its Order's Aspect. */
-  yours: "Your Aspect",
   line: "Your team for the season. Members of one Aspect never fight each other. You can't switch later.",
   members: (count: number) => formatCount(count, { one: "member", other: "members" }),
   join: (aspect: string) => `Join ${aspect}`,
-  joining: (aspect: string) => `Joining ${aspect}…`,
-  foundingAs: (order: string) => `Creating Realm as ${order}…`,
-  /** A held Realm's home: its Aspect is its Order's, so the step shows it and asks nothing. */
-  realmsAspect: (order: string, aspect: string) => `Your Realm's ${order} plays for ${aspect}`,
-  keptAspect: (aspect: string) => `You chose ${aspect} before the season. Keep it or pick any Aspect.`,
   keptUnread: "Could not load your Season Aspect. Try again.",
   /** The step's line for a friend's invite, and the invited card's tag; a sender with no name yet is not named. */
   invitedTo: (sender: string | null, aspect: string) =>
     sender === null ? `You were invited to ${aspect}` : `${sender} invited you to ${aspect}`,
-  invited: INVITED,
   invitedBy: (sender: string | null) => (sender === null ? INVITED : `${sender} invited you`),
   /** The step when the link the account came by could not be read: the Aspects stay open, and it can ask again. */
   inviteUnread: "Could not load your friend's invite. Choose an Aspect, or try again.",
@@ -3127,7 +3053,6 @@ const LAUNCHER_VICTORY_WORDS = {
   place: "Place",
 } as const;
 const en = {
-  untrained: UNTRAINED,
   left: LEFT,
   day: DAY,
   dayOfSeason: dayOfSeason,
@@ -3318,7 +3243,6 @@ const en = {
   reinforce: REINFORCE,
   armies: ARMIES,
   armySlot: ARMY_SLOT_WORDS,
-  madeBy: MADE_BY,
   storeMakers: STORE_MAKERS,
   orderRefusal: ORDER_REFUSAL_WORDS,
   reveals: REVEALS,
@@ -3371,10 +3295,8 @@ const en = {
   app: WORDS,
   footer: FOOTER_WORDS,
   play: PLAY_WORDS,
-  pitch: PITCH,
   signInProviderNames: SIGN_IN_PROVIDER_NAMES,
   signIn: SIGN_IN_WORDS,
-  blitz: BLITZ_WORDS,
   desktopAppPlace: DESKTOP_APP_PLACE_WORDS,
   players: PLAYERS_WORDS,
   chat: CHAT_WORDS,

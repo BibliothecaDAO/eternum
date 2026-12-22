@@ -12,8 +12,6 @@ import {
   AppEmpty,
   AppField,
   AppFigure,
-  AppGameCard,
-  AppGameName,
   AppNotice,
   AppPageHead,
   AppPanel,
@@ -72,7 +70,6 @@ export const AppSheetLab = () => (
       <TopBarSection />
       <TabsSection />
       <PanelSection />
-      <GameCardSection />
       <RowSection />
       <BoardSection />
       <ChipFigureSection />
@@ -437,52 +434,6 @@ const PanelSection = () => (
         <AppPanel title="Frontier" icon="leaderboard" painting="frontier-mist" cue="Day 12">
           <p className="text-app-body text-app-muted">Twelve rows of the season's board.</p>
         </AppPanel>
-      </div>
-    }
-  />
-);
-
-const GameCardSection = () => (
-  <Element
-    name="Game card"
-    wide
-    rule="A game on its age's painting and in its age's accent: its age's lockup (Eternum's on parchment), what stands, its one verb. The lead carries the page's gold verb; the rest sit among others."
-    sheet={
-      <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-4">
-        <AppGameCard
-          age="frontier"
-          painting="frontier-mist"
-          size="lead"
-          title={<AppGameName age="frontier" name="Frontier" />}
-          facts={
-            <>
-              <AppChip tone="gold">Your realm</AppChip>
-              <AppChip icon="hourglass">Day 12 · 7h 14m left</AppChip>
-            </>
-          }
-          verb={
-            <AppButton kind="primary" size="lg" icon="play" step>
-              Resume
-            </AppButton>
-          }
-        />
-        <AppGameCard
-          age="blitz"
-          painting="blitz-spires"
-          title={<AppGameName age="blitz" name="Blitz" />}
-          facts={<AppChip tone="warn">Entry closes in 2h 4m</AppChip>}
-          verb={
-            <AppButton kind="secondary" icon="plus">
-              Join
-            </AppButton>
-          }
-        />
-        <AppGameCard
-          age="eternum"
-          painting="eternum-restoration"
-          title={<AppGameName age="eternum" name="Eternum" />}
-          facts={<AppChip>Opens in 6 days</AppChip>}
-        />
       </div>
     }
   />

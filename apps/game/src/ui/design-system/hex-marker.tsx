@@ -32,6 +32,7 @@ export function HexMarker({
 }) {
   const color = markerColor(owner);
   const emblem = markerEmblem(name);
+  const [tag, attributes] = MARKER_SHAPES[markerShape(owner)];
   return (
     <g transform={`translate(${x} ${y}) scale(${radius / 15})`} data-marker={name} data-owner={owner}>
       <polygon
@@ -42,7 +43,7 @@ export function HexMarker({
       />
       <SvgIcon name={name} x={-emblem.size / 2} y={emblem.y} size={emblem.size} />
       <g transform="translate(-7 8)" style={{ fill: color, stroke: "var(--hud-surface-to)" }} strokeWidth={0.5}>
-        {createElement(...MARKER_SHAPES[markerShape(owner)])}
+        {createElement(tag, attributes)}
       </g>
       {value !== undefined && (
         <g>

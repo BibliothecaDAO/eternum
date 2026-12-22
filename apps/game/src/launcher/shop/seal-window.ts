@@ -29,6 +29,10 @@ interface SealWindowProps {
 export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) => {
   const { sales, fragments, questBonusPercent, canBuyNow, sellsInDollars, buy } = view;
   const sale = sales[sealFor];
+  const gone = sale === null;
+  useEffect(() => {
+    if (gone) onClose();
+  }, [gone, onClose]);
   const missing = SEAL_FRAGMENTS - fragments;
   const bundle = missing > 0 ? bundleForFragments(missing) : null;
   const shown = useRef<SealFor | null>(sealFor);

@@ -157,7 +157,7 @@ it("says where it ends on the page while it stands, and nothing once it is gone"
   document.body.append(container);
   const root = createRoot(container);
   try {
-    await act(async () => root.render(<NewsHeadlineBanner headline={null}>{null}</NewsHeadlineBanner>));
+    await act(async () => root.render(<NewsHeadlineBanner headline={null} />));
     expect(useNoticeBandStore.getState().foot).toBe(138);
   } finally {
     await act(async () => root.unmount());

@@ -7,6 +7,7 @@ export interface BarOptions {
   max: number;
   tint?: UiTint;
   segment?: number;
+  track?: UiTint;
   height?: number;
   width?: number;
   grow?: number;
@@ -17,7 +18,7 @@ const SEGMENT_GAP = 1.5;
 
 export const barOf =
   (look: UiLook) =>
-  ({ label, value, max, tint = "good", segment, height = 6, width, grow }: BarOptions): UiBox => {
+  ({ label, value, max, tint = "good", track, segment, height = 6, width, grow }: BarOptions): UiBox => {
     const held = shareOf(value ?? 0, max);
     const radius = height / 2;
     const litBy = (tone: UiTint) => {
@@ -31,7 +32,7 @@ export const barOf =
         column([], {
           grow: 1,
           height,
-          paint: { fill: look.bar.track, radius },
+          paint: { fill: track === undefined ? look.bar.track : tintOf(look, track), radius },
         }),
         row([piece(held, tint), held < 1 && column([], { grow: 1 - held })], {
           grow: 1,

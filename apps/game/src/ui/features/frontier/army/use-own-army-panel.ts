@@ -6,8 +6,7 @@ import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { image, type UiNode } from "@/three/ui/ui-node";
-import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
+import type { UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -20,31 +19,14 @@ import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import type { DockArmy } from "../hud/dock-armies";
 import { useArmyFillPress } from "../relics/use-army-fill-press";
 import { useRelicDock } from "../relics/use-relic-dock";
-import { useHeldItemCommands } from "../shop/held-item";
-import { type HeldItemView, useHeldItemOnArmy } from "../shop/use-held-item";
+import { heldItemButton } from "../shop/held-item-button";
+import { useHeldItemOnArmy } from "../shop/use-held-item";
 import { useArmySpire } from "../spire-card";
 import type { UnitDetailsSubject } from "../troops/unit-details";
-import { useAccountItemCount } from "../value/shop-items";
-import { staminaRefillPress } from "./army-refill";
+import { useArmyRefill } from "./army-refill";
 import type { ArmyPanelView } from "./army-screen";
 import { heroText } from "./oath-details";
 import { useHeldOaths } from "./oath-slots";
-
-const heldItemButton = ({ item, uses, label, busy, disabled, press }: HeldItemView, look: HudLook): UiNode => {
-  const button = kitOf(look).button(label, press, {
-    kind: uses ? "primary" : "secondary",
-    size: "small",
-    iconUrl: iconUrl(shopItemMeaning(item)),
-    end: uses ? undefined : image(iconUrl("shop"), 14),
-    busy,
-    disabled,
-  });
-  const told = { "data-held-item": item, "data-held-item-press": uses ? "use" : "shop" };
-  return {
-    ...button,
-    element: button.element && { ...button.element, attributes: { ...button.element.attributes, ...told } },
-  };
-};
 
 const useOwnUnit = ({ explorerId, art, troops, troopsFact }: DockArmy): UnitDetailsSubject => {
   const { setup } = useGame();
@@ -113,18 +95,12 @@ const useArmyDelete = (explorerId: number, deleted: () => void) => {
 
 export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelView => {
   const { explorerId, ethereal, stamina, nextRefill } = army;
-  const commands = useHeldItemCommands();
-  const refill = useHeldItemOnArmy(
-    "StaminaRefill",
-    explorerId,
-    staminaRefillPress(army, commands, useAccountItemCount("StaminaRefill")),
-  );
+  const refill = useArmyRefill(army);
   const fill = useHeldItemOnArmy("FillRelics", explorerId, useArmyFillPress(explorerId, ethereal));
   const openSpire = useArmySpire(explorerId);
   const deletion = useArmyDelete(explorerId, close);
   return {
     label: army.label,
-    side: "own",
     unit: useOwnUnit(army),
     army: { ...army, category: army.troopsFact.category },
     bane: useBaneCut("Traveller") ?? undefined,

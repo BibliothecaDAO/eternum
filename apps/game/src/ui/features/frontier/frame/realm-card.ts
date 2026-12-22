@@ -38,7 +38,7 @@ export interface RankUpView {
 export interface RealmCardView {
   name: string;
   sealed: boolean;
-  crest: { icon: IconMeaning; color: UiColor; tip?: string };
+  crest: { icon: IconMeaning; color: UiColor };
   aspect?: { icon: IconMeaning; name: string; tip?: string };
   rank: string;
   stores: readonly CardCell[];

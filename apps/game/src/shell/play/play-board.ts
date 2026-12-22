@@ -9,7 +9,6 @@ type PlayVerb = "resume" | "play" | "results";
 export type PlayItem = {
   key: string;
   verb: PlayVerb | null;
-  mine: boolean;
   game: DirectoryGame;
 };
 
@@ -41,10 +40,9 @@ export const playBoard = (facts: PlayBoardFacts): PlayBoard => {
   return { lead, rehearsals: rehearsalItems(facts) };
 };
 
-const gameItem = (game: DirectoryGame, verb: PlayVerb | null, mine: boolean): PlayItem => ({
+const gameItem = (game: DirectoryGame, verb: PlayVerb | null): PlayItem => ({
   key: gameKey(game),
   verb,
-  mine,
   game,
 });
 
@@ -52,12 +50,12 @@ const frontierItems = ({ games, signedIn }: PlayBoardFacts): PlayItem[] => {
   const season = chooseSeason(games, signedIn);
   if (!season) return [];
   const live = season.status === "Live";
-  if (signedIn && live && hasSeasonRealm(season)) return [gameItem(season, "resume", true)];
-  return [gameItem(season, "play", false)];
+  if (signedIn && live && hasSeasonRealm(season)) return [gameItem(season, "resume")];
+  return [gameItem(season, "play")];
 };
 
 const lastSeasonItem = ({ lastSeason }: PlayBoardFacts): PlayItem | null =>
-  lastSeason && gameItem(lastSeason, "results", hasSeasonRealm(lastSeason));
+  lastSeason && gameItem(lastSeason, "results");
 
 const rehearsalItems = ({ games, signedIn }: PlayBoardFacts): PlayItem[] =>
   games
@@ -71,7 +69,7 @@ const rehearsalItems = ({ games, signedIn }: PlayBoardFacts): PlayItem[] =>
     .map((game) => {
       const live = game.status === "Live";
       const mine = signedIn && hasSeasonRealm(game);
-      return gameItem(game, live && mine ? "resume" : "play", mine);
+      return gameItem(game, live && mine ? "resume" : "play");
     });
 
 const resultItems = ({ signedIn, games, finished, seenResults }: PlayBoardFacts): PlayItem[] => {
@@ -83,5 +81,5 @@ const resultItems = ({ signedIn, games, finished, seenResults }: PlayBoardFacts)
     (game) => game.mode === "frontier" && !isRehearsal(game) && !seenResults.has(gameKey(game)),
   );
   const newest = unseen[0];
-  return newest ? [gameItem(newest, "results", true)] : [];
+  return newest ? [gameItem(newest, "results")] : [];
 };

@@ -230,7 +230,6 @@ export const dayPill = (look: HudLook, { clock, open, press }: DayView, ring: bo
 export interface QuestView {
   icon: IconMeaning;
   label: string;
-  tip?: string;
   open: boolean;
   standing: string;
   color: UiColor;
@@ -277,7 +276,6 @@ export const questOrb = (look: HudLook, view: QuestView): UiBox => {
       tag: "button",
       label: view.label,
       press: view.press,
-      tip: view.tip,
       attributes: { "aria-expanded": String(view.open), ...questAttributes(view) },
     },
   };
@@ -290,7 +288,6 @@ export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name"
   return kitOf(look).chip("", {
     pill: true,
     label: view.label,
-    tip: view.tip,
     press: view.press,
     expanded: view.open,
     edge: running ? undefined : color,

@@ -1,5 +1,5 @@
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { prefilledCode } from "@/shell/play/seal-code";
@@ -54,13 +54,14 @@ const PlayerShop = ({ account, owner, askCode }: PlayerShopProps) => {
   const { view, payment } = useShopView(account, owner);
   const [item, askItem] = useState<ShopItemKind | null>(null);
   const [sealFor, setSealFor] = useState<SealFor | null>(null);
+  const closeSeal = useCallback(() => setSealFor(null), []);
   useReportedFailure("season", view.unread?.error ?? view.momentsUnread);
   useShopFrame((size) =>
     shopScreen(view, { askSeal: () => setSealFor(firstSealFor(view.sales)), askItem, askCode }, size),
   );
   return (
     <>
-      {sealFor && <SealWindow view={view} sealFor={sealFor} choose={setSealFor} onClose={() => setSealFor(null)} />}
+      {sealFor && <SealWindow view={view} sealFor={sealFor} choose={setSealFor} onClose={closeSeal} />}
       {item && <ItemWindow kind={item} view={view} onClose={() => askItem(null)} />}
       <PayWindow {...payment} />
     </>
