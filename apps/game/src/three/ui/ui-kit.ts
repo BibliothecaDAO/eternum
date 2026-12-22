@@ -9,6 +9,7 @@ import { fieldsOf } from "./ui-field";
 import { artOf } from "./parts/art";
 import { barOf } from "./parts/bar";
 import { hexagon } from "./parts/hexagon";
+import { mapMarkOf } from "./parts/map-mark";
 import { switchOf } from "./parts/switch";
 import { priceOf } from "./parts/price";
 import { noticeOf } from "./parts/notice";
@@ -328,6 +329,7 @@ export const kitOf = (look: UiLook) => {
     bar: barOf(look),
     art: artOf(look),
     hexagon,
+    mapMark: mapMarkOf(look),
     switch: switchOf(look),
     price: priceOf(look),
     notice: noticeOf(look),
