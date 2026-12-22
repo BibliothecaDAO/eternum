@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { useAppNotice } from "./app-notice";
 
-const Host = ({ own }: { own?: ReactNode }): ReactNode => useAppNotice(own);
+const Host = (): ReactNode => useAppNotice();
 
 const render = async (page: ReactNode = <Host />) => {
   const container = document.createElement("div");
@@ -17,9 +17,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("shows Offline with Try again when the connection drops, before anything else", async () => {
+it("shows Offline with Try again when the connection drops", async () => {
   vi.stubGlobal("navigator", { ...navigator, onLine: false });
-  const ui = await render(<Host own="Page notice" />);
+  const ui = await render(<Host />);
   try {
     expect(ui.container.textContent).toBe("OfflineTry again");
   } finally {

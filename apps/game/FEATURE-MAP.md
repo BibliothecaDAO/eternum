@@ -120,7 +120,7 @@ game), whatever their words or places.
 
 ## Shell (outside a game)
 
-On a desktop, every page stands on its painting (the age or mode it shows, else the app's landscape) under the app
+On a desktop, the web pages left (the legal ones) stand on one painting, the app's own brooding landscape, under the app
 sheet's bar: the brand's lettered mark (56 px; 48 px in a phone's top row), Play, Season and Chat with their icons, the
 page's notice, and the player (name and portrait, or You) at its right end. `Esc` goes back and `Enter` takes the page's
 step, neither key printed on its button (`shell/frame/page-frame.tsx`, `shell/frame/tabs.tsx`,
