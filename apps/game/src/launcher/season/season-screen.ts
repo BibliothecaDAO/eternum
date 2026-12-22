@@ -241,7 +241,18 @@ const playButton = ({ play }: SeasonActions): UiBox =>
 const raceHeader = (race: SeasonRace, actions: SeasonActions): UiBox =>
   column(
     [
-      text(race.gameName, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
+      row(
+        [
+          text(race.gameName, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
+          race.outcome &&
+            text(
+              race.outcome.line,
+              outlined(TYPE.heading),
+              race.outcome.aspect ? aspectTone(race.outcome.aspect) : TONE.ink,
+            ),
+        ],
+        { gap: 16, wrap: true, align: "center" },
+      ),
       row(
         [
           chip(race.status, {
@@ -249,16 +260,10 @@ const raceHeader = (race: SeasonRace, actions: SeasonActions): UiBox =>
             tint: race.over ? undefined : "gold",
           }),
           chip(formatCount(race.players, words.count.player), { iconUrl: art("people") }),
+          race.goal !== null && chip(words.seasonBoard.goal(race.goal), { iconUrl: art("crown") }),
         ],
         { gap: 8, wrap: true, align: "center" },
       ),
-      race.goal !== null && chip(words.seasonBoard.goal(race.goal), { iconUrl: art("crown") }),
-      race.outcome &&
-        text(
-          race.outcome.line,
-          outlined(TYPE.heading),
-          race.outcome.aspect ? aspectTone(race.outcome.aspect) : TONE.ink,
-        ),
       race.seeSeason && button(words.seasonReward.seeSeason, race.seeSeason, { kind: "primary" }),
       !race.over &&
         button(words.app.whatsNew, actions.readNews, {

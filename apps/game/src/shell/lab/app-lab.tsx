@@ -214,6 +214,7 @@ const labRealmsForAspect = (aspectId: AspectId, count: number, excludeRealmId: n
 };
 
 const labAspectRoster = (
+  gameId: number,
   aspectId: AspectId,
   total: number,
   ownAspect: AspectId | null,
@@ -237,7 +238,7 @@ const labAspectRoster = (
     };
   });
   return {
-    game_id: "1",
+    game_id: String(gameId),
     aspect: aspectId,
     total,
     offset: 0,
@@ -253,6 +254,18 @@ const labAspectRoster = (
   };
 };
 
+type LabSeason = (typeof LAB_SCREENS)[LabScreen]["games"][number];
+
+const seedLabRosters = (client: QueryClient, gameId: number, season: LabSeason | null) => {
+  const ownAspect = seasonPlayerAspect(season);
+  const own = season ? seasonRealm(season) : null;
+  for (const { id } of aspects)
+    client.setQueryData(
+      ["shell", "aspect-roster", LAB_CHAIN, gameId, id],
+      labAspectRoster(gameId, id, season?.aspect_members?.[id] ?? 12, ownAspect, own),
+    );
+};
+
 const createLabClient = (screen: LabScreen, field: number | null) => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   if (field === null)
@@ -265,12 +278,9 @@ const createLabClient = (screen: LabScreen, field: number | null) => {
     LAB_SCREENS[screen].games.map((game) => ({ ...game, chainId: LAB_CHAIN })),
     LAB_SCREENS[screen].signedIn,
   );
-  const ownAspect = seasonPlayerAspect(season);
-  const own = season ? seasonRealm(season) : null;
-  for (const { id } of aspects) {
-    const total = season?.aspect_members?.[id] ?? 12;
-    client.setQueryData(["shell", "aspect-roster", LAB_CHAIN, 1, id], labAspectRoster(id, total, ownAspect, own));
-  }
+  seedLabRosters(client, season?.game_id ?? 1, season);
+  for (const game of LAB_SCREENS[screen].games)
+    if (game.aspect_members && game.game_id !== season?.game_id) seedLabRosters(client, game.game_id, game);
   seedLabSeasonReward(client, screen);
   seedLabRaceRecap(client, screen);
   return client;
@@ -340,7 +350,7 @@ const seedLabRaceRecap = (client: QueryClient, screen: LabScreen) => {
   if (!ended || !realm || aspect === null) throw new Error(`${screen} holds no Realm in an ended season`);
   const home = realm.entity_id;
   const members = ended.aspect_members?.[aspect] ?? 1;
-  const roster = labAspectRoster(aspect, members, aspect, realm).members;
+  const roster = labAspectRoster(ended.game_id, aspect, members, aspect, realm).members;
   client.setQueryData(seasonRewardRosterKey(LAB_CHAIN, ended.game_id, aspect), roster);
   client.setQueryData(seasonRewardLedgerKey(LAB_CHAIN, ended.game_id, home), null);
   client.setQueryData(raceDeedsKey({ chainId: LAB_CHAIN, gameId: ended.game_id }, home), { home, ...LAB_RACE_DEEDS });
