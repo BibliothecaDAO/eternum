@@ -66,21 +66,13 @@ fn target(kind: u8, castle: u8) -> u128 {
 
 fn claims(d: Deployment, home: ResourceKey, day: u64, at: u64) -> bool {
     execute_in_game(
-        d,
-        home.game_id,
-        Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day }),
-        at,
+        d, home.game_id, Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day }), at,
     )
 }
 
 fn build(d: Deployment, home: ResourceKey, at: u64) {
     grant(d, home, crate::resources::LABOR, 10000 * crate::rules::RESOURCE_PRECISION);
-    applied(
-        d,
-        home.game_id,
-        world_test_support::tests::building_commands::create(home, crate::research::BARRACKS),
-        at,
-    );
+    applied(d, home.game_id, world_test_support::tests::building_commands::create(home, crate::research::BARRACKS), at);
 }
 
 fn redeploy(d: Deployment, home: ResourceKey, slot: u8, at: u64) -> ExplorerKey {
@@ -259,8 +251,7 @@ fn assert_only_its_own_action_fills(kind: u8) {
         let site = discover(d, key, Discovery::Beasts, today);
         let last = target(kind, castle) - 1;
         interact_with_state(
-            d.games,
-            || {
+            d.games, || {
                 crate::state::write().quests.progress.write((home.game_id, home.entity_id, 1), (last, 0));
             },
         );
@@ -315,9 +306,7 @@ fn a_realm_full_of_armies_yesterday_deploys_today_and_a_fallen_army_still_counts
     assert_eq!(quest(d, home, 1).progress, 1);
     let knights = crate::troops::troop_resource(crate::troops::TroopType::Knight, 0);
     fund_troops(d, home, knights, crate::rules::RESOURCE_PRECISION);
-    applied(
-        d, home.game_id, world_test_support::tests::frontier_economy::reinforce(fresh.explorer_id, 1), today,
-    );
+    applied(d, home.game_id, world_test_support::tests::frontier_economy::reinforce(fresh.explorer_id, 1), today);
     assert_eq!(quest(d, home, 1).progress, 1);
     kill(d, home.game_id, fresh);
     assert_eq!(quest(d, home, 1).progress, 1);
@@ -367,10 +356,7 @@ fn a_purchase_four_days_old_a_removal_and_a_castle_leave_upgrade_unfinished() {
     world_test_support::tests::building_commands::build_labor_stores(d, home, FIXTURE_START);
     assert!(!claims(d, home, 4, today));
     applied(
-        d,
-        home.game_id,
-        Command::DestroyBuilding(world_test_support::tests::building_commands::change(home)),
-        today,
+        d, home.game_id, Command::DestroyBuilding(world_test_support::tests::building_commands::change(home)), today,
     );
     assert!(!claims(d, home, 4, today));
     for cost in interact_with_state(d.games, || crate::logic::upgrades::recipe(1).costs) {
