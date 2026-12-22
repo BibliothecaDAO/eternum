@@ -2196,6 +2196,7 @@ export const syncScopes = {
   RealmKnowledge: { realms: ["structure_id"] },
   RealmResearch: { realms: ["structure_id"] },
   RealmCart: { realms: ["structure_id"] },
+  RealmHomecoming: { realms: ["structure_id"] },
   ExpeditionSite: { regions: [{ alt: "alt", x: "col", y: "row" }], entities: ["entity_id"] },
   ArmyCombat: { entities: ["explorer_id"] },
   ArmyProgress: { entities: ["explorer_id"] },
