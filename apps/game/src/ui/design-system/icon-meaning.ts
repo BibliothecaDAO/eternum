@@ -23,6 +23,12 @@ export const AGE_LOCKUP = {
   eternum: "/images/logos/eternum-lockup.webp",
 } as const;
 
+export const AGE_EMBLEM = {
+  blitz: "/images/logos/blitz-emblem.webp",
+  frontier: "/images/logos/frontier-emblem.webp",
+  eternum: "/images/logos/eternum-emblem.webp",
+} as const;
+
 export const LINK_PREVIEW = "/images/covers/link-preview-54d58004.png";
 
 export type IconMeaning = keyof typeof meanings;

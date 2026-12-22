@@ -35,6 +35,7 @@ const orderWindow = ({ aspect, picked, members, pick, confirm, close }: OrderWin
             line: members ? words.aspectStep.members(members[orderId] ?? 0) : undefined,
             pictureUrl: iconUrl(orderMeaning(orderId)),
             pictureSize: CREST,
+            inPanel: true,
             chosen: picked === orderId,
             press: () => pick(orderId),
           }),
