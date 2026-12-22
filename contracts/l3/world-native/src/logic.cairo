@@ -21,6 +21,8 @@ pub mod deep;
 pub mod deep_armies;
 pub mod deep_banes;
 pub mod deep_garrisons;
+#[cfg(not(feature: "blitz"))]
+pub mod deep_rules;
 pub mod deep_sites;
 pub mod deep_ticks;
 pub mod deposits;
@@ -87,4 +89,4 @@ pub mod upgrades;
 pub mod veil_boss;
 pub mod village;
 #[cfg(feature: "blitz")]
-pub use blitz::{combat as family_combat, construction, expedition_rules, slot_rows, stores};
+pub use blitz::{combat as family_combat, construction, deep_rules, expedition_rules, slot_rows, stores};

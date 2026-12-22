@@ -16,6 +16,7 @@ import { configManager, Position, readExpeditionRules, setBlockTimestampSource }
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { wire as wireFact } from "@/testing/frontier/facts";
+import { HELD_SITE, siteId } from "@/lab/game/deep-scenario";
 import { raceScenario } from "@/lab/game/race-scenario";
 import { LabGame } from "@/testing/frontier/lab-game";
 import { FrontierAspectPage } from "@/ui/features/frontier/aspect/aspect-page";
@@ -749,7 +750,8 @@ it.each([1920, 390])(
     };
 
     try {
-      window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=50&row=350");
+      const { opensOn } = raceScenario(false);
+      window.history.replaceState(null, "", `/g/0x1ab9/1/map?col=${opensOn.col}&row=${opensOn.row}`);
       window.dispatchEvent(new Event("urlChanged"));
       resetMemory();
       await mountRace();
@@ -789,9 +791,9 @@ it.each([1920, 390])(
 );
 
 it("shows confirmed Season Glory inside the desktop Season button, with a live dot only while guarding a Glory site, and on a phone on the Season page its tab opens, not in the top bar", async () => {
-  const { deepSites, formatShort, RESOURCE_PRECISION_BIGINT } = await import("@bibliothecadao/types");
+  const { formatShort, RESOURCE_PRECISION_BIGINT } = await import("@bibliothecadao/types");
   const scenario = raceScenario();
-  const altarId = BigInt(800 + deepSites.find((site) => site.key === "altar")!.id);
+  const altarId = siteId(HELD_SITE);
   const interval = Number(scenario.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
   const pay = deepSitesInLab(scenario.store, scenario.startsAt, 1).find((site) => site.id === altarId)!.buildingPay;
 
@@ -804,7 +806,7 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
   pinChainTicks(scenario.startsAt);
   useAccountStore.setState({ account: { address: scenario.player } as never });
 
-  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=50&row=350");
+  window.history.replaceState(null, "", `/g/0x1ab9/1/map?col=${scenario.opensOn.col}&row=${scenario.opensOn.row}`);
   await act(async () =>
     root.render(
       <MemoryRouter>

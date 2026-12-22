@@ -257,21 +257,23 @@ export const seasonOneDesign = {
   },
   triumphs: { clearMistPercent: 200, secondWindPercent: 200, paleMoonPercent: 50, spoilsPercent: 200 },
   deep: {
-    ringSpacing: 6,
-    growth: [100, 200],
-    edgeRings: 1,
-    siteKinds: 4,
-    troopsLostPerTick: 200,
-    beasts: [
-      { troops: 15000, bow: false },
-      { troops: 12000, bow: true },
-      { troops: 10000, bow: false },
-      { troops: 15000, bow: true },
+    ringSpacing: 5,
+    growth: [150],
+    sites: [13, 25],
+    guardTroops: [
+      [20000, 15000, 10000],
+      [25000, 20000, 15000, 10000],
     ],
-    buildingPay: { center: 2, ring: 1 },
-    coreEssencePerTick: 400,
-    mineLaborPerTick: 400,
+    poisonPerTick: [
+      [400, 300, 200, 100, 2000],
+      [500, 400, 300, 200, 100, 2000],
+    ],
+    payPerTick: [
+      [0, 0, 400],
+      [0, 0, 800, 400],
+    ],
+    buildingPay: { center: 3, ring: 1 },
     slots: 4,
   },
-  race: { stageHeight: 2000, stages: 5 },
+  race: { stageHeight: 20_000, stages: 5 },
 };

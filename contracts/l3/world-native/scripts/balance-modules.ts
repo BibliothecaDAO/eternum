@@ -64,7 +64,11 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
     expeditions: expeditionsModule(definition),
     quests: questsModule(present<QuestRules>(definition.economy.quests, "daily quests")),
     banes: banesModule(present<BaneRules>(definition.economy.banes, "world banes"), quietDays()),
-    deep: deepModule(present<DeepRow>(definition.economy.deep, "the Deep"), definition.settlement.spacing),
+    deep: deepModule(
+      present<DeepRow>(definition.economy.deep, "the Deep"),
+      definition.economy.deep_rings ?? [],
+      definition.settlement.spacing,
+    ),
     race: raceModule(present<CairoRow>(definition.economy.race, "the race")),
     glory: record("GLORY_RULES", "crate::glory::GloryRules", present<CairoRow>(definition.economy.glory, "Glory")),
     settlement: settlementModule(definition.settlement),
@@ -434,18 +438,35 @@ function assertBlitzSwitches(rules: PresetDefinition["rules"]): void {
   if (Number(rules.day_unit_seconds) !== 0) throw new Error("Blitz has no day calendar: its day unit is zero");
 }
 
-function deepModule(deep: DeepRow, spacing: number): string {
-  const { growth, beasts, ...settings } = deep;
+function deepModule(deep: DeepRow, sizes: DeepRings, spacing: number): string {
   assertDeepPlayable(deep, spacing);
+  assertDeepRingsPlayable(deep, sizes);
+  const { ring_spacing, building_pay, altar_threshold, growth, beasts } = deep;
+  let first = 0;
+  const rows = sizes.flat().map(({ sites, ...amounts }) => {
+    const row = { first, count: sites.length, ...amounts };
+    first += sites.length;
+    return row;
+  });
   return [
     record(
       "DEEP_SETTINGS",
       "crate::deep::DeepSettings",
-      { ...(settings as CairoRow), growth_count: growth.length },
+      { ring_spacing, growth_count: growth.length, building_pay, altar_threshold } as unknown as CairoRow,
       { building_pay: "crate::deep::DeepPay" },
     ),
     list("DEEP_GROWTH", "u32", growth.map(String)),
-    table("DEEP_BEASTS", "crate::deep::DeepBeast", beasts),
+    list(
+      "DEEP_BOWS",
+      "bool",
+      beasts.map(({ bow }) => String(bow)),
+    ),
+    table("DEEP_RINGS", "crate::deep::DeepRingRules", rows),
+    list(
+      "DEEP_SITES",
+      "u8",
+      sizes.flat().flatMap(({ sites }) => sites.map(String)),
+    ),
   ].join("\n\n");
 }
 
@@ -454,30 +475,50 @@ function raceModule(race: CairoRow): string {
   return record("RACE_RULES", "crate::race::RaceRules", race);
 }
 
-type DeepRow = { growth: number[]; beasts: CairoRow[]; building_pay: CairoRow; [field: string]: unknown };
+type DeepRow = {
+  ring_spacing: number;
+  altar_threshold: number;
+  growth: number[];
+  beasts: CairoRow[];
+  building_pay: CairoRow;
+};
+type DeepRings = NonNullable<PresetDefinition["economy"]["deep_rings"]>;
+
+function refuseDeep(reason: string): never {
+  throw new Error(`Season 1 Deep: ${reason}`);
+}
 
 function assertDeepPlayable(deep: DeepRow, spacing: number): void {
-  const precision = cairoConstant("src/rules.cairo", "RESOURCE_PRECISION");
-  const whole = (value: unknown) => Number(value) !== 0 && Number(value) % precision === 0;
-  const refuse = (reason: string) => {
-    throw new Error(`Season 1 Deep: ${reason}`);
-  };
-  if (deep.beasts.length !== cairoConstant("src/rules.cairo", "DEEP_KIND_COUNT")) refuse("a beast for every kind");
-  if (!deep.beasts.every((beast) => whole(beast.count))) refuse("a beast is whole troops");
-  if (!whole(deep.loss_per_tick)) refuse("the tick loss is whole troops");
-  if (Number(deep.core_per_tick) === 0 || Number(deep.mine_per_tick) === 0) refuse("empty payment");
+  if (deep.beasts.length !== cairoConstant("src/rules.cairo", "DEEP_KIND_COUNT")) refuseDeep("a beast for every kind");
   const { center, ring } = deep.building_pay;
-  if (Number(ring) <= 0 || Number(center) < Number(ring)) refuse("invalid building pay");
-  if (Number(deep.altar_threshold) === 0) refuse("empty Altar bar");
+  if (Number(ring) <= 0 || Number(center) < Number(ring)) refuseDeep("invalid building pay");
+  if (Number(deep.altar_threshold) === 0) refuseDeep("empty Altar bar");
   const { growth } = deep;
-  if (growth.length > cairoConstant("src/rules.cairo", "DEEP_GROWTH_LIMIT")) refuse("growth count");
+  if (growth.length !== cairoConstant("src/rules.cairo", "DEEP_GROWTH_LIMIT")) refuseDeep("growth count");
   if (growth.some((threshold, index) => !Number.isSafeInteger(threshold) || threshold <= (growth[index - 1] ?? 0)))
-    refuse("growth thresholds must be positive and increasing");
+    refuseDeep("growth thresholds must be positive and increasing");
   const ringSpacing = Number(deep.ring_spacing);
-  const edgeRings = Number(deep.edge_rings);
-  if (!Number.isSafeInteger(ringSpacing) || ringSpacing <= 0 || !Number.isSafeInteger(edgeRings) || edgeRings < 1)
-    refuse("invalid map settings");
-  if (2 * ringSpacing * (growth.length + 3 + edgeRings) + 2 > spacing) refuse("map does not fit its region");
+  if (!Number.isSafeInteger(ringSpacing) || ringSpacing <= 0) refuseDeep("invalid map settings");
+  if (2 * ringSpacing * (growth.length + 3) + 2 > spacing) refuseDeep("map does not fit its region");
+}
+
+function assertDeepRingsPlayable(deep: DeepRow, sizes: DeepRings): void {
+  const rule = (name: string) => cairoConstant("src/rules.cairo", name);
+  const precision = rule("RESOURCE_PRECISION");
+  const whole = (value: unknown) => Number(value) !== 0 && Number(value) % precision === 0;
+  const paying = new Set(["DEEP_CORE", "DEEP_MINE", "DEEP_RICH_CORE", "DEEP_RICH_MINE"].map(rule));
+  if (sizes.length !== deep.growth.length + 1) refuseDeep("a table for every size");
+  sizes.forEach((rings, index) => {
+    const size = index + 1;
+    if (rings.length !== size + 4) refuseDeep("a row for every ring, the gates and the Dark");
+    rings.forEach(({ guard, poison, pay, sites }, ring) => {
+      const places = ring === 0 ? 1 : ring <= size ? 6 * ring : ring === size + 1 ? 6 : 0;
+      if (sites.length !== places) refuseDeep(`size ${size} ring ${ring} has ${places} places`);
+      if (!whole(poison)) refuseDeep("the poison is whole troops");
+      if (places === 0 ? Number(guard) !== 0 : !whole(guard)) refuseDeep("a guard is whole troops, on a site");
+      if (sites.some((kind) => paying.has(kind)) !== (Number(pay) !== 0)) refuseDeep("cores and mines alone are paid");
+    });
+  });
 }
 
 function assertPayWithinStage(economy: PresetDefinition["economy"]): void {

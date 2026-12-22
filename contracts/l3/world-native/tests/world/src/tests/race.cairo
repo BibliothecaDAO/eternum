@@ -2,12 +2,20 @@ use crate::deep::DeepShare;
 use crate::race::split_payment;
 
 #[test]
-fn glory_and_height_pay_two_at_the_heart_and_one_on_every_ring() {
+fn an_archive_pays_three_at_the_heart_and_one_on_every_ring() {
     let pay = crate::balance::deep::DEEP_SETTINGS.building_pay;
-    assert_eq!(crate::deep::site_pay(pay, 0), 2);
+    assert_eq!(crate::deep::site_pay(pay, 0), 3);
     for ring in 1_u8..5 {
         assert_eq!(crate::deep::site_pay(pay, ring), 1);
     }
+}
+
+#[test]
+fn the_heart_alone_reaches_the_hundred_thousand_goal_in_33334_minutes() {
+    let goal = crate::balance::race::RACE_RULES.stage_height * crate::race::STAGE_COUNT.into();
+    let heart = crate::balance::deep::DEEP_SETTINGS.building_pay.center;
+    assert_eq!(goal, 100000);
+    assert!(33333 * heart < goal && 33334 * heart >= goal);
 }
 
 #[test]

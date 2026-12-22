@@ -61,7 +61,8 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
         d.games,
         || {
             assert_eq!(
-                crate::logic::quests::read(home, 0), crate::quests::QuestProgress { progress: map_target(1) - 1, completed_level: 0 },
+                crate::logic::quests::read(home, 0),
+                crate::quests::QuestProgress { progress: map_target(1) - 1, completed_level: 0 },
             );
         },
     );
@@ -82,7 +83,8 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
         d.games,
         || {
             assert_eq!(
-                crate::logic::quests::read(home, 0), crate::quests::QuestProgress { progress: map_target(1), completed_level: 1 },
+                crate::logic::quests::read(home, 0),
+                crate::quests::QuestProgress { progress: map_target(1), completed_level: 1 },
             );
             let (labor, essence) = paid(PLAIN);
             assert_eq!(
@@ -499,7 +501,8 @@ fn a_level_up_resizes_unfinished_progress_but_not_a_completed_reward() {
         d.games,
         || {
             assert_eq!(
-                crate::logic::quests::read(home, 0), crate::quests::QuestProgress { progress: map_target(1), completed_level: 0 },
+                crate::logic::quests::read(home, 0),
+                crate::quests::QuestProgress { progress: map_target(1), completed_level: 0 },
             );
         },
     );
@@ -517,7 +520,8 @@ fn a_level_up_resizes_unfinished_progress_but_not_a_completed_reward() {
         d.games,
         || {
             assert_eq!(
-                crate::logic::quests::read(home, 0), crate::quests::QuestProgress { progress: map_target(2), completed_level: 2 },
+                crate::logic::quests::read(home, 0),
+                crate::quests::QuestProgress { progress: map_target(2), completed_level: 2 },
             );
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),

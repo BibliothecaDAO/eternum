@@ -23,9 +23,7 @@ pub const LUMINARY_KNIGHT_SKIN: u16 = 8;
 pub const HAVOC_KNIGHT_SKIN: u16 = 9;
 pub const INSIGHT_KNIGHT_SKIN: u16 = 10;
 pub const GIFT_ARCHER_SKIN: u16 = 11;
-pub const KNIGHT_SKINS: [u16; 4] = [
-    PROWESS_KNIGHT_SKIN, LUMINARY_KNIGHT_SKIN, HAVOC_KNIGHT_SKIN, INSIGHT_KNIGHT_SKIN,
-];
+pub const KNIGHT_SKINS: [u16; 4] = [PROWESS_KNIGHT_SKIN, LUMINARY_KNIGHT_SKIN, HAVOC_KNIGHT_SKIN, INSIGHT_KNIGHT_SKIN];
 
 pub fn holds_realm_skin(account_held: bool, aspect: u8, has_wonder: bool, dev_unlocked: bool, family: u8) -> bool {
     if family == DEFAULT_REALM_SKIN || family == BASE_REALM_SKIN {

@@ -470,7 +470,7 @@ pub fn altar(d: Deployment, game_id: u32, source: u8, boundary: u64) {
         d.games,
         || {
             let state = crate::state::read();
-            let threshold = crate::logic::deep_sites::rules().altar_threshold;
+            let threshold = crate::logic::deep_rules::rules().altar_threshold;
             let charge = crate::deep::altar_charge(
                 state.banes.altar_bars.read((game_id, source)), threshold / 2, threshold,
             );
@@ -526,7 +526,7 @@ fn altar_reserves_distinct_rivals_and_a_completed_team_quest_restores_height_wit
         || {
             assert_eq!(
                 crate::state::read().banes.altar_bars.read((game_id, 1)),
-                crate::logic::deep_sites::rules().altar_threshold / 2,
+                crate::logic::deep_rules::rules().altar_threshold / 2,
             );
             assert!(crate::logic::deep_banes::bane(crate::deep::TeamBaneKey { game_id, aspect: 2, day: 1 }).is_none());
         },
@@ -539,7 +539,7 @@ fn altar_reserves_distinct_rivals_and_a_completed_team_quest_restores_height_wit
         || {
             assert_eq!(
                 crate::state::read().banes.altar_bars.read((game_id, 1)),
-                crate::logic::deep_sites::rules().altar_threshold,
+                crate::logic::deep_rules::rules().altar_threshold,
             );
             assert_eq!(crate::state::read().banes.first_team_day.read(game_id), Some(0));
             assert!(crate::logic::deep_banes::bane(crate::deep::TeamBaneKey { game_id, aspect: 1, day: 1 }).is_none());

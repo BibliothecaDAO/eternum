@@ -13,7 +13,7 @@ import { type BlitzBuilding, BuildingType } from "../constants/structures";
 import type { GuardSlot } from "../constants/troops";
 import { buildingOpensAtLevel, isOnFrontierBoard } from "../constants/realmLevels";
 import { StructureType } from "../constants/structure-type";
-import { deepSites } from "../constants/deep-sites";
+import type { DeepSiteFamily } from "../constants/deep-sites";
 import { troopOfResource, type TroopTier, TroopType } from "../types/common";
 import type { QuestLine } from "../constants/quests";
 import { formatCount, joinWords, nounFor, type PluralForms } from "./count";
@@ -185,10 +185,16 @@ export const DEEP_BEASTS = {
   foundation: { name: sharedWords.deepBeastNames.foundation, scale: 1.3, model: "colossus" },
   core: { name: sharedWords.deepBeastNames.core, scale: 1.4, model: "warlock" },
   mine: { name: sharedWords.deepBeastNames.mine, scale: 1.1, model: "balrog" },
-  altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "basilisk" },
-} as const satisfies Record<(typeof deepSites)[number]["key"], DeepBeastRow>;
+  altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "lich" },
+} as const satisfies Record<DeepSiteFamily, DeepBeastRow>;
 
-export const DEEP_SHADOW = { scale: 2, model: "lich" } as const satisfies { scale: number } & BeastLook;
+const BASILISK = {
+  name: sharedWords.beastNames.basilisk,
+  scale: 1.2,
+  model: "basilisk",
+} as const satisfies DeepBeastRow;
+
+const DEEP_SHADOW = { scale: 2, model: "lich" } as const satisfies { scale: number } & BeastLook;
 
 type StragglerModel = "scout" | "knight" | "archer";
 export const STRAGGLERS = {
@@ -208,10 +214,14 @@ export const DEEPLESS_FOURTH_LAYER_BEASTS = {
 
 export const beastModel = (beast: BeastLook): BeastModel => beast.model;
 
-export const beastOfModel = (model: BeastModel) =>
-  [...Object.values<DeepBeastRow>(BEASTS), ...Object.values<DeepBeastRow>(DEEP_BEASTS)].find(
-    (beast) => beast.model === model,
-  )!;
+const NAMED_BEASTS: readonly DeepBeastRow[] = [...Object.values(BEASTS), ...Object.values(DEEP_BEASTS), BASILISK];
+export const BEAST_ROWS: readonly ({ scale: number } & BeastLook)[] = [
+  ...NAMED_BEASTS,
+  ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
+  DEEP_SHADOW,
+];
+
+export const beastOfModel = (model: BeastModel) => NAMED_BEASTS.find((beast) => beast.model === model)!;
 
 export const beastOf = (family: BeastFamily, layer: number): BeastRow => {
   const beast = Object.values<BeastRow>(BEASTS).find((each) => each.family === family && each.layer === layer);

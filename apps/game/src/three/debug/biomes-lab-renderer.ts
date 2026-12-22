@@ -276,7 +276,7 @@ async function buildStructure(structure: BiomesLabStructure): Promise<StructureM
     case "site":
       return (await wellShrineSiteModel(structure.site)).model;
     case "deep":
-      return (await landmarkModel(structure.site.key, structure.site.name, 1)).model;
+      return (await landmarkModel(structure.site.family, structure.site.name, 1)).model;
     case "spire":
       return new SpireModel(createSpireKit(structure.layer), 1);
   }

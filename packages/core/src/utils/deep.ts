@@ -6,7 +6,7 @@ import {
   antidoteRankAtTick,
   type ArmyRelicEffect,
 } from "./army-relics";
-import { deepCenter, deepMapRadius, deepMapSize, isDeepTile, isOnDeepMap } from "./deep-geometry";
+import { deepCenter, deepMapRadius, deepMapSize, deepRingAt, isDeepTile, isOnDeepMap } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { readExpeditionRules } from "./expeditions";
 import { getBlockTimestamp } from "./timestamp";
@@ -20,11 +20,13 @@ import {
   nativeOathConstants as oathRules,
   nativeRuleConstants,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { BiomeTypeToId, BiomeType, ResourcesIds } from "@bibliothecadao/types";
-import type { NativeFactStore } from "../client/native-fact-store";
+import { BiomeTypeToId, BiomeType, deepSites, type DeepSiteFamily, ResourcesIds } from "@bibliothecadao/types";
+import type { NativeFactStore, ReadKeys } from "../client/native-fact-store";
 
 export const DEEP_PAYOUT_MODELS = [
   "DeepRules",
+  "DeepRing",
+  "DeepDay",
   "DeepSite",
   "DeepTick",
   "GarrisonSlot",
@@ -37,17 +39,75 @@ export const DEEP_PAYOUT_MODELS = [
 
 export const deepAlliesGarrison = (store: Pick<NativeFactStore, "get">, gameId: number, kind: number): boolean =>
   gameReleaseReached(store, gameId, nativeReleaseConstants.ALLIED_GARRISONS_RELEASE) === true ||
-  kind === nativeRuleConstants.DEEP_FOUNDATION ||
-  kind === nativeRuleConstants.DEEP_ALTAR;
+  ["foundation", "altar"].includes(deepSiteFamily(kind));
 
-export function armiesBlockTile(
+export function deepSiteFamily(kind: number): DeepSiteFamily {
+  const site = deepSites.find(({ id }) => id === kind);
+  if (!site) throw new Error(`Unknown site kind ${kind}`);
+  return site.family;
+}
+
+export interface DeepRates {
+  guard: bigint;
+  poison: bigint;
+  pay: bigint;
+}
+
+export type ArmyFacts = Pick<NativeFactStore, "get" | "entityOccupancy">;
+
+export function deepSiteRates(
   store: Pick<NativeFactStore, "get">,
-  game_id: number,
-  tile: { col: number; row: number; alt: boolean },
-): boolean {
-  const settlement = store.get("SettlementRules", { game_id });
+  site: Pick<NativeRows["DeepSite"], "game_id" | "kind" | "ring" | "day">,
+): DeepRates {
+  const rules = requireDeepRules(store, site.game_id);
+  if (rules.loss_per_tick > 0n) return flatRates(rules, site.kind);
+  return deepRing(store, site.game_id, site.day, site.ring);
+}
+
+function flatRates(rules: NativeRows["DeepRules"], kind: number): DeepRates {
+  const beast = rules.beasts[kind];
+  if (!beast) throw new Error(`Site kind ${kind} is outside its preset rules`);
+  const pay = { core: rules.core_per_tick, mine: rules.mine_per_tick, foundation: 0n, altar: 0n };
+  return { guard: beast.count, poison: rules.loss_per_tick, pay: pay[deepSiteFamily(kind)] };
+}
+
+function deepRing(store: Pick<NativeFactStore, "get">, game_id: number, day: bigint, ring: number) {
+  const size = deepSizeOn(store, game_id, day);
+  const row = store.get("DeepRing", { game_id, size, ring });
+  if (!row) throw new Error(`No ring ${ring} at size ${size} of the shared board`);
+  return row;
+}
+
+function deepSizeOn(store: Pick<NativeFactStore, "get">, game_id: number, day: bigint): number {
+  const record = store.get("DeepDay", { game_id, day });
+  if (!record) throw new Error(`Day ${day} has no shared board`);
+  return record.size;
+}
+
+function requireDeepRules(store: Pick<NativeFactStore, "get">, game_id: number): NativeRows["DeepRules"] {
   const rules = store.get("DeepRules", { game_id });
-  return !(rules && settlement && isDeepTile(settlement.spacing, rules, tile));
+  if (!rules) throw new Error("The Deep requires its rules");
+  return rules;
+}
+
+export function deepOuterPoison(store: Pick<NativeFactStore, "get">, game_id: number): bigint {
+  const rules = requireDeepRules(store, game_id);
+  if (rules.loss_per_tick > 0n) return rules.loss_per_tick;
+  const outer = store.get("DeepRing", { game_id, size: 1, ring: 2 });
+  if (!outer) throw new Error("The Deep has no outer ring");
+  return outer.poison;
+}
+
+export function deepArmyPoison(store: ArmyFacts, { game_id, explorer_id }: ReadKeys<"ExplorerTroops">): bigint {
+  const rules = requireDeepRules(store, game_id);
+  if (rules.loss_per_tick > 0n) return rules.loss_per_tick;
+  const tile = store.entityOccupancy(game_id, explorer_id);
+  const birth = store.get("ArmyDay", { game_id, explorer_id });
+  const settlement = store.get("SettlementRules", { game_id });
+  if (!tile || !birth || !settlement) throw new Error("Deep poison requires the army's tile and day");
+  const day = BigInt(birth.day);
+  const ring = deepRingAt(settlement.spacing, rules, deepSizeOn(store, game_id, day), tile);
+  return deepRing(store, game_id, day, ring).poison;
 }
 
 /** Fixed terrain is a view of the native Deep rules, without a reveal or a second tile store. */
@@ -84,23 +144,22 @@ export function* deepTiles(
 
 /** Derived count only: persisted troops and the last charged tick remain the sole native facts. */
 export function currentArmy(
-  store: Pick<NativeFactStore, "get">,
+  store: ArmyFacts,
   army: NativeRows["ExplorerTroops"],
   timestamp?: number,
 ): NativeRows["ExplorerTroops"] {
   const key = { game_id: army.game_id, explorer_id: army.explorer_id };
   const deep = store.get("DeepArmy", key);
   if (!deep) return army;
-  const rules = store.get("DeepRules", { game_id: army.game_id });
   const slice = store.get("SliceRules", { game_id: army.game_id });
   const birth = store.get("ArmyDay", key);
   const source = store.get("ExplorerTroops", key);
-  if (!rules || !slice || !birth || !source) throw new Error("Deep attrition requires its rules and army facts");
+  if (!slice || !birth || !source) throw new Error("Deep attrition requires its rules and army facts");
   const calendar = readExpeditionRules(store, army.game_id);
   if (!calendar) throw new Error("Deep attrition requires expedition days");
   const end = dayAtIndex(calendar, Number(birth.day)).end;
   const interval = Number(slice.tick_config.armies_tick_in_seconds);
-  if (interval <= 0 || rules.loss_per_tick <= 0n) throw new Error("Invalid Deep tick rules");
+  if (interval <= 0) throw new Error("Invalid Deep tick rules");
   const now = timestamp ?? getBlockTimestamp().currentDefaultTick;
   const tick = BigInt(Math.floor(Math.min(now, end) / interval));
   const progress = store.get("ArmyProgress", key);
@@ -113,7 +172,7 @@ export function currentArmy(
   const count = troopsAfterDeepTicks(
     source.troops.count,
     progress.oaths,
-    rules.loss_per_tick,
+    deepArmyPoison(store, key),
     active,
     deep.last_tick,
     tick,
@@ -124,7 +183,7 @@ export function currentArmy(
 
 /** The same lost troops remove their carrying capacity when the native command settles them. */
 export function currentResourceWeight(
-  store: Pick<NativeFactStore, "get">,
+  store: ArmyFacts,
   weight: NativeRows["ResourceWeight"],
   timestamp?: number,
 ): NativeRows["ResourceWeight"] {
@@ -152,14 +211,13 @@ export interface DeepPoisonBreakdown {
 }
 
 export function armyDeepPoisonBreakdown(
-  store: Pick<NativeFactStore, "get">,
+  store: ArmyFacts,
   key: Pick<NativeRows["ArmyProgress"], "game_id" | "explorer_id">,
   timestamp?: number,
 ): DeepPoisonBreakdown {
-  const rules = store.get("DeepRules", { game_id: key.game_id });
   const progress = store.get("ArmyProgress", key);
-  if (!rules || !progress) throw new Error("Deep attrition requires its rules and army progress");
-  const baseLossPerTick = rules.loss_per_tick;
+  if (!progress) throw new Error("Deep attrition requires its army progress");
+  const baseLossPerTick = deepArmyPoison(store, key);
   const vitriolActive = holdsOath(progress.oaths, oathRules.VITRIOL);
   const afterVitriolPerTick = oathDeepLossPerTick(progress.oaths, baseLossPerTick);
   const now = Math.floor(timestamp ?? getBlockTimestamp().currentDefaultTick);
@@ -196,6 +254,7 @@ type DeepPayoutContext = {
 
 type ActiveDeepSite = {
   day: number;
+  rates: Pick<DeepRates, "poison">;
   garrisons: readonly {
     slot: number;
     home: bigint;
@@ -214,8 +273,7 @@ export function activeDeepSitePayPerMinute(
   timestamp: number,
 ): bigint {
   if (amountPerTick <= 0n || site.garrisons.length === 0) return 0n;
-  const rules = store.get("DeepRules", { game_id: gameId });
-  if (!rules) return 0n;
+  if (!store.get("DeepRules", { game_id: gameId })) return 0n;
   const context = readDeepPayoutContext(store, gameId, timestamp);
   if (!context || !context.active) return 0n;
   const nextTick = BigInt(Math.floor(timestamp)) / context.interval + 1n;
@@ -226,7 +284,7 @@ export function activeDeepSitePayPerMinute(
       home,
       troops: troops.count,
       oaths,
-      baseLoss: rules.loss_per_tick,
+      baseLoss: site.rates.poison,
       antidote,
     }));
   const surviving = drainGarrisonStep(sorted, nextTick, context.interval);
@@ -242,38 +300,37 @@ export function projectedDeepResourcePayout(
   resourceId: ResourcesIds,
   timestamp: number,
 ): bigint | undefined {
-  const siteKind = deepResourceSiteKind(resourceId);
-  if (siteKind === undefined) return 0n;
-  const rules = store.get("DeepRules", { game_id: gameId });
-  if (!rules) return 0n;
+  const family = deepResourceSiteFamily(resourceId);
+  if (family === undefined) return 0n;
+  if (!store.get("DeepRules", { game_id: gameId })) return 0n;
   const slots = [...store.inGame("GarrisonSlot", gameId)];
-  const heldSites = heldSitesForKind(store, gameId, home, siteKind, slots);
+  const heldSites = heldSitesOfFamily(store, gameId, home, family, slots);
   if (heldSites === undefined) return undefined;
   if (heldSites.length === 0) return 0n;
   const context = readDeepPayoutContext(store, gameId, timestamp);
   if (context === undefined) return undefined;
   if (context.last <= context.cursor) return 0n;
-  const amountPerTick = siteKind === nativeRuleConstants.DEEP_CORE ? rules.core_per_tick : rules.mine_per_tick;
   let total = 0n;
   for (const site of heldSites) {
-    const garrisons = readSiteGarrisons(store, gameId, site.entity_id, slots, rules.loss_per_tick);
+    const rates = deepSiteRates(store, site);
+    const garrisons = readSiteGarrisons(store, gameId, site.entity_id, slots, rates.poison);
     if (garrisons === undefined) return undefined;
-    total += projectSitePayout(site, garrisons, home, amountPerTick, context);
+    total += projectSitePayout(site, garrisons, home, rates.pay, context);
   }
   return total;
 }
 
-function deepResourceSiteKind(resourceId: ResourcesIds): number | undefined {
-  if (resourceId === ResourcesIds.Essence) return nativeRuleConstants.DEEP_CORE;
-  if (resourceId === ResourcesIds.Labor) return nativeRuleConstants.DEEP_MINE;
+function deepResourceSiteFamily(resourceId: ResourcesIds): DeepSiteFamily | undefined {
+  if (resourceId === ResourcesIds.Essence) return "core";
+  if (resourceId === ResourcesIds.Labor) return "mine";
   return undefined;
 }
 
-function heldSitesForKind(
+function heldSitesOfFamily(
   store: Pick<NativeFactStore, "get">,
   gameId: number,
   home: bigint,
-  siteKind: number,
+  family: DeepSiteFamily,
   slots: readonly NativeRows["GarrisonSlot"][],
 ): NativeRows["DeepSite"][] | undefined {
   const seen = new Set<bigint>();
@@ -283,7 +340,7 @@ function heldSitesForKind(
     seen.add(slot.structure_id);
     const site = store.get("DeepSite", { game_id: gameId, entity_id: slot.structure_id });
     if (!site) return undefined;
-    if (site.kind === siteKind) matched.push(site);
+    if (deepSiteFamily(site.kind) === family) matched.push(site);
   }
   return matched;
 }

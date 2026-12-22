@@ -13,7 +13,7 @@ use crate::rules::RESOURCE_PRECISION;
 use crate::troops::{ExplorerKey, RealmSlotKey, TroopType};
 use super::ambush::swell;
 use super::army_activity::{army, found, kill, muster, slot_army};
-use super::deep_sites::{applied, descend, garrisoned, seize, site};
+use super::deep_sites::{applied, descend, garrisoned, poison_under, seize, site};
 
 const KINGDOM: u8 = 2;
 const EMPIRE: u8 = 3;
@@ -282,7 +282,7 @@ fn a_free_army_met_in_the_deep_returns_its_share_of_what_the_poison_left() {
         .tick_config
         .armies_tick_in_seconds;
     let ticks: u128 = (night(scene) / interval - FIXTURE_START / interval).into();
-    let poison = ticks * crate::logic::deep_sites::rules().loss_per_tick / RESOURCE_PRECISION;
+    let poison = ticks * poison_under(scene.d, scene.first) / RESOURCE_PRECISION;
     assert!(poison != 0);
     swell(scene.d, scene.first, TroopType::Knight, poison + 2_000);
     swell(scene.d, scene.second, TroopType::Archer, 1_000);

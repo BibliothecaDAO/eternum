@@ -348,6 +348,7 @@ function buildEconomy(
             golden_essence: BigInt(preset.labor.goldenEssence),
           }),
     deep: buildDeep(preset),
+    ...(preset.deep && { deep_rings: buildDeepRings(preset.deep) }),
     discovery: new CairoOption(CairoOptionVariant.None),
     quests: buildQuests(preset),
     banes: buildBanes(preset),
@@ -499,11 +500,11 @@ function buildDeep(preset: ReturnType<typeof nativePresetForId>) {
   return new CairoOption(CairoOptionVariant.Some, {
     ring_spacing: deep.ringSpacing,
     growth: [...deep.growth],
-    edge_rings: deep.edgeRings,
-    beasts: deepBeasts(deep).map(({ count, bow }) => ({ count: scaled(count), bow })),
-    loss_per_tick: scaled(deep.lossPerTick),
-    core_per_tick: scaled(deep.corePerTick),
-    mine_per_tick: scaled(deep.minePerTick),
+    edge_rings: deep.drawnDarkRings,
+    beasts: deepKinds.map(({ family }) => ({ count: 0n, bow: deep.bows[family] })),
+    loss_per_tick: 0n,
+    core_per_tick: 0n,
+    mine_per_tick: 0n,
     building_pay: deep.buildingPay,
     altar_threshold: deep.altarThreshold,
   });
@@ -511,42 +512,43 @@ function buildDeep(preset: ReturnType<typeof nativePresetForId>) {
 
 type DeepPreset = NonNullable<ReturnType<typeof nativePresetForId>["deep"]>;
 
-function deepBeasts(deep: DeepPreset) {
-  return [...deepSites].sort((left, right) => left.id - right.id).map(({ key }) => deep.beasts[key]);
+const deepKinds = [...deepSites].sort((left, right) => left.id - right.id);
+
+function buildDeepRings(deep: DeepPreset) {
+  const emptyRing = (poison: number) => ({ guard: 0, poison, pay: 0, sites: {} });
+  return deep.sizes.map((rings) =>
+    [...rings, emptyRing(deep.gatePoison), emptyRing(deep.darkPoison)].map(({ guard, poison, pay, sites }) => ({
+      guard: scaled(guard),
+      poison: scaled(poison),
+      pay: scaled(pay),
+      sites: deepKinds.flatMap(({ id, key }) => Array<number>(sites[key] ?? 0).fill(id)),
+    })),
+  );
 }
 
 function validateDeep(deep: DeepPreset, spacing: number) {
-  const amounts = [
-    ...deepBeasts(deep).map(({ count }) => count),
-    deep.lossPerTick,
-    deep.corePerTick,
-    deep.minePerTick,
-    deep.buildingPay.center,
-    deep.buildingPay.ring,
-    deep.altarThreshold,
-  ];
+  const { ringSpacing, drawnDarkRings, growth, buildingPay, altarThreshold } = deep;
+  const whole = (value: number, least = 1) => Number.isSafeInteger(value) && value >= least && value <= 0xffff_ffff;
+  const poisons = [...deep.sizes.flat().map(({ poison }) => poison), deep.gatePoison, deep.darkPoison];
   if (
-    amounts.some((value) => !Number.isSafeInteger(value) || value <= 0) ||
-    deep.altarThreshold > 0xffff_ffff ||
-    deep.buildingPay.center > 0xffff_ffff ||
-    deep.buildingPay.ring > deep.buildingPay.center
+    ![...poisons, buildingPay.center, buildingPay.ring, altarThreshold].every((value) => whole(value)) ||
+    buildingPay.ring > buildingPay.center
   )
     throw new Error("Invalid Deep tick amounts");
-
-  const { ringSpacing, edgeRings, growth } = deep;
   if (
-    !Number.isSafeInteger(ringSpacing) ||
-    ringSpacing <= 0 ||
-    !Number.isSafeInteger(edgeRings) ||
-    edgeRings < 1 ||
-    edgeRings > 255 ||
-    growth.some(
-      (threshold, index) =>
-        !Number.isSafeInteger(threshold) || threshold <= (growth[index - 1] ?? 0) || threshold > 0xffff_ffff,
-    )
+    deep.sizes.length !== growth.length + 1 ||
+    !deep.sizes.every((rings, index) => rings.length === index + 3) ||
+    !deep.sizes.flat().every(({ guard, pay }) => whole(guard) && whole(pay, 0))
+  )
+    throw new Error("Invalid Deep rings");
+  if (
+    !whole(ringSpacing) ||
+    !whole(drawnDarkRings) ||
+    drawnDarkRings > 255 ||
+    growth.some((threshold, index) => !whole(threshold, (growth[index - 1] ?? 0) + 1))
   )
     throw new Error("Invalid Deep map settings");
-  if (2 * ringSpacing * (growth.length + 3 + edgeRings) + 2 > spacing)
+  if (2 * ringSpacing * (growth.length + 3 + drawnDarkRings) + 2 > spacing)
     throw new Error("Invalid Deep map: it does not fit the settlement spacing");
 }
 

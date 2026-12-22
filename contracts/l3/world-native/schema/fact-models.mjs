@@ -323,6 +323,16 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::deep::DeepRing",
+    members: [
+      { name: "guard", type: "core::integer::u128" },
+      { name: "poison", type: "core::integer::u128" },
+      { name: "pay", type: "core::integer::u128" },
+      { name: "sites", type: "core::array::Span::<core::integer::u8>" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::deep::DeepDay",
     members: [
       { name: "size", type: "core::integer::u8" },
@@ -1247,6 +1257,7 @@ const presetDerivedModels = new Set([
   "RingRules",
   "ChestRules",
   "DeepRules",
+  "DeepRing",
 ]);
 
 export function defineFactModels({ struct, model: declare }) {
@@ -1670,6 +1681,16 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("DeepRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("deep::DeepRules")),
     model(
+      "DeepRing",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "size", type: "core::integer::u8" },
+        { name: "ring", type: "core::integer::u8" },
+      ],
+      struct("deep::DeepRing"),
+    ),
+    model(
       "LaborGrant",
       "game",
       [
@@ -2089,6 +2110,7 @@ export const syncScopes = {
     [
       "ChestRules",
       "DeepRules",
+      "DeepRing",
       "LordsBudget",
       "FrontierPrize",
       "DepositSource",

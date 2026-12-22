@@ -72,7 +72,15 @@ export {
   type QuestBonusPercents,
   type QuestBonusSource,
 } from "./views/quests";
-export { activeDeepSitePayPerMinute, currentArmy, currentResourceWeight, deepAlliesGarrison } from "../utils/deep";
+export {
+  activeDeepSitePayPerMinute,
+  currentArmy,
+  currentResourceWeight,
+  deepAlliesGarrison,
+  deepArmyPoison,
+  deepOuterPoison,
+  deepSiteFamily,
+} from "../utils/deep";
 export { gameReleaseReached } from "../utils/game-release";
 export {
   deepAxialToTile,
@@ -83,7 +91,6 @@ export {
   deepLayout,
   deepMapRadius,
   deepMapSize,
-  deepMapTileCount,
   deepSiteCount,
   type DeepGeometryRules,
   deepViewFor,

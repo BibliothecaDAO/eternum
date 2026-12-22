@@ -5,7 +5,7 @@ import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeKeys, NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
 export function activeTileOccupancy(
-  store: Pick<NativeFactStore, "get">,
+  store: Pick<NativeFactStore, "get" | "entityOccupancy">,
   key: NativeKeys["TileOccupancy"],
 ): NativeRows["TileOccupancy"] | undefined {
   const occupancy = store.get("TileOccupancy", key);

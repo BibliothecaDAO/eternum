@@ -278,7 +278,8 @@ plays the panel sweep first, two runs for each of its viewports, half its lab sc
 one for every two cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in
 `<run>/verdicts.json`. It fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
 `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind runs on every landing, so a proof every landing needs
-only joins `LANDING_SCENARIOS`.
+only joins `LANDING_SCENARIOS`. They play on WebGL2; a scenario in `WEBGPU_SCENARIOS` plays on WebGPU too, in
+`<run>/<scenario>-webgpu/`.
 
 `lab-translated` plays the actions game on a page translated from the map on: the translator of
 `translation-resilience/simulator` runs in its own world beside the page, as a browser's does, and adds ` [fr]` to every
@@ -490,9 +491,10 @@ Each invocation writes to a new directory, `<root>/<time>-<role>`, and never int
 
 The gate fails (exit 1) on no run played, a failed start or a cancel, a run that did not boot cleanly or threw, a step
 not played or failed, entry or world-interactive over 30 s, browser errors (only the lines naming the one transaction a
-step had refused are kept apart, as `provokedErrors`), or a WebGPU fallback without a reason. The machine's load does
-not fail a run: it only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload
-during a step are warnings, the reload with its cost.
+step had refused are kept apart, as `provokedErrors`), or a `webgpu-auto` run that drew with WebGL2; in a browser joined
+by `--cdp`, a phone's, that fallback is a warning once it gives its reason. The machine's load does not fail a run: it
+only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload during a step are
+warnings, the reload with its cost.
 
 Outside the Deep each region's map ends at its inner square, the same rule that refuses an order past it
 (`expeditionRegionSquare`): past that square the mist goes dark. `/lab/game?scenario=region-edge` puts the spire's army

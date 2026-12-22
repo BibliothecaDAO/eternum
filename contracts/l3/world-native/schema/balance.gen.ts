@@ -28,8 +28,14 @@ export const nativeRuleConstants = {
   "DEEP_CORE": 1,
   "DEEP_MINE": 2,
   "DEEP_ALTAR": 3,
-  "DEEP_KIND_COUNT": 4,
-  "DEEP_GROWTH_LIMIT": 2,
+  "DEEP_RICH_CORE": 4,
+  "DEEP_RICH_MINE": 5,
+  "DEEP_ALTAR_TRAVELLER": 6,
+  "DEEP_ALTAR_HUNTER": 7,
+  "DEEP_ALTAR_WORKER": 8,
+  "DEEP_ALTAR_WARRIOR": 9,
+  "DEEP_KIND_COUNT": 10,
+  "DEEP_GROWTH_LIMIT": 1,
   "DEEP_GUARD_SLOTS": 4
 } as const;
 export const nativeRingConstants = {

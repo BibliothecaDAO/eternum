@@ -15,8 +15,6 @@ import {
   ACTION_ANSWER_WINDOW_MS,
   BEST_VALUE_PACK,
   deepGateRadius,
-  deepMapRadius,
-  deepMapTileCount,
   deepSiteCount,
   ONCE_ONLY_SHOP_PACKS,
   SEAL_PRICE_CENTS,
@@ -78,6 +76,7 @@ import {
   castleLaborScale,
   CONTRACT,
   dailyQuests,
+  type DeepSiteFamily,
   deepSites,
   getProducedResource,
   orders,
@@ -240,12 +239,13 @@ const baneRules = {
   production_percent: banesPreset.productionPercent,
 };
 
+const deepOuterRing = deepPreset.sizes[0]!.at(-1)!;
 const oathEffectBase = {
   attackStamina: stamina.staminaAttackReq,
   revealStamina: stamina.staminaExploreStaminaCost,
   maxStamina: stamina.staminaKnightMax,
   staminaPerSecond: stamina.staminaGainPerTick / config.tick.armiesTickIntervalInSeconds,
-  deepLossPerTick: deepPreset.lossPerTick,
+  deepLossPerTick: deepOuterRing.poison,
 };
 
 const aspectOrders = orders.filter((order) => order.aspect !== null);
@@ -532,28 +532,66 @@ const siteOdds = [0, 1].flatMap((layer) =>
   }),
 );
 
-const deepGeometry = {
-  ring_spacing: deepPreset.ringSpacing,
-  growth: deepPreset.growth,
-  edge_rings: deepPreset.edgeRings,
-};
-const deepSizes = Array.from({ length: deepPreset.growth.length + 1 }, (_, index) => {
-  const size = index + 1;
+type DeepRing = (typeof deepPreset.sizes)[number][number];
+type DeepSiteKey = (typeof deepSites)[number]["key"];
+const deepSitesIn = (ring: DeepRing, key: DeepSiteKey) =>
+  (ring.sites as Partial<Record<DeepSiteKey, number>>)[key] ?? 0;
+const deepRings = deepPreset.sizes.flat();
+const deepRingsHolding = (keys: readonly DeepSiteKey[]) =>
+  deepRings.filter((ring) => keys.some((key) => deepSitesIn(ring, key) > 0));
+const deepPayOf = (key: DeepSiteKey) => n(deepRingsHolding([key])[0]!.pay);
+const deepSiteCounts = Object.fromEntries(
+  deepSites.map(({ key }) => [
+    key,
+    n(deepRingsHolding([key]).length ? deepSitesIn(deepRingsHolding([key])[0]!, key) : 0),
+  ]),
+) as Record<DeepSiteKey, string>;
+const deepStartAltars = deepSites
+  .filter(({ family }) => family === "altar")
+  .reduce((total, { key }) => total + deepPreset.sizes[0]!.reduce((sum, ring) => sum + deepSitesIn(ring, key), 0), 0);
+const deepSizes = deepPreset.sizes.map((rings, index) => {
+  const gate = deepGateRadius(
+    { ring_spacing: deepPreset.ringSpacing, growth: deepPreset.growth, edge_rings: deepPreset.drawnDarkRings },
+    index + 1,
+  );
   return {
-    size,
-    sites: n(deepSiteCount(size)),
-    gate: n(deepGateRadius(deepGeometry, size)),
-    radius: n(deepMapRadius(deepGeometry, size)),
-    tiles: n(deepMapTileCount(deepGeometry, size)),
+    sites: n(deepSiteCount(index + 1)),
+    gate: n(gate),
     realms: index === 0 ? "Start" : n(deepPreset.growth[index - 1]!),
+    ringsTable: [
+      ...rings.map((ring, place) => [
+        n(place * deepPreset.ringSpacing),
+        deepSites
+          .flatMap((site) => (deepSitesIn(ring, site.key) ? [`${deepSitesIn(ring, site.key)} ${site.name}`] : []))
+          .join(", "),
+        n(ring.guard),
+        n(ring.poison),
+      ]),
+      [n(gate), "The gates", "None", n(deepPreset.gatePoison)],
+      [`Past ${n(gate)}`, "The Dark", "None", n(deepPreset.darkPoison)],
+    ]
+      .map((cells) => cells.join(" | "))
+      .join("\n"),
   };
 });
-const deepSitePays: Record<(typeof deepSites)[number]["key"], string> = {
+const deepSitePays: Record<DeepSiteFamily, string> = {
   foundation: `${n(deepPreset.buildingPay.center)} at the Heart or ${n(deepPreset.buildingPay.ring)} in a ring, in hyperstructure height and Glory per tick`,
-  core: `${n(deepPreset.corePerTick)} Essence per tick (no Glory)`,
-  mine: `${n(deepPreset.minePerTick)} labor per tick (no Glory)`,
+  core: `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
+  mine: `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
   altar: `${n(deepPreset.buildingPay.ring)} bane bar charge and Glory per tick (triggers Team Bane at ${n(deepPreset.altarThreshold)})`,
 };
+const deepFamilies = [...new Set(deepSites.map(({ family }) => family))].map((family) => {
+  const members = deepSites.filter((site) => site.family === family && deepRingsHolding([site.key]).length > 0);
+  const guards = deepRingsHolding(members.map(({ key }) => key)).map(({ guard }) => guard);
+  return {
+    name: members.map(({ name }) => name).join(", "),
+    beastName: DEEP_BEASTS[family].name,
+    beastIcon: beastMeaning(DEEP_BEASTS[family].model),
+    troops: range(Math.min(...guards), Math.max(...guards)),
+    bow: deepPreset.bows[family],
+    pays: deepSitePays[family],
+  };
+});
 
 const powerMask = oathMask(oaths.POWER);
 const twinsMask = oathMask(oaths.TWINS);
@@ -562,9 +600,9 @@ const breakTarget = 10_000;
 const twinsAllyCount = 5_000;
 const holdTicks = 15;
 const holdStart = 9000;
-const holdBaseLoss = Number(oathDeepLossPerTick(0, BigInt(deepPreset.lossPerTick) * PRECISION) / PRECISION);
+const holdBaseLoss = Number(oathDeepLossPerTick(0, BigInt(deepOuterRing.poison) * PRECISION) / PRECISION);
 const holdVitriolLoss = Number(
-  oathDeepLossPerTick(oathMask(oaths.VITRIOL), BigInt(deepPreset.lossPerTick) * PRECISION) / PRECISION,
+  oathDeepLossPerTick(oathMask(oaths.VITRIOL), BigInt(deepOuterRing.poison) * PRECISION) / PRECISION,
 );
 const holdBaseRemaining = holdStart - holdTicks * holdBaseLoss;
 const holdVitriolRemaining = holdStart - holdTicks * holdVitriolLoss;
@@ -586,14 +624,13 @@ const sitePayPct = (mask: number, clean: boolean) => Number(oathSitePay(mask, 10
 const ragePct = sitePayPct(oathMask(oaths.RAGE), true);
 const perfectionPct = sitePayPct(oathMask(oaths.PERFECTION), true);
 const ragePerfectionPct = sitePayPct(oathMask(oaths.RAGE, oaths.PERFECTION), true).toFixed(1);
-const bladeDeepBeasts = deepSites
-  .filter((site) => !deepPreset.beasts[site.key].bow)
-  .map((site) => DEEP_BEASTS[site.key].name)
-  .join(", ");
-const bowDeepBeasts = deepSites
-  .filter((site) => deepPreset.beasts[site.key].bow)
-  .map((site) => DEEP_BEASTS[site.key].name)
-  .join(", ");
+const deepBeastNames = (bow: boolean) =>
+  deepFamilies
+    .filter((site) => site.bow === bow)
+    .map((site) => site.beastName)
+    .join(", ");
+const bladeDeepBeasts = deepBeastNames(false);
+const bowDeepBeasts = deepBeastNames(true);
 
 const guardMark = (bow: boolean) => ({
   weapon: bow ? sharedWords.combatClass.bow : sharedWords.combatClass.blade,
@@ -884,30 +921,20 @@ export const FRONTIER = {
   },
   deep: {
     sizes: deepSizes,
-    sizesTable: deepSizes
-      .map(({ size, realms, sites, gate, radius, tiles }) => [size, realms, sites, gate, radius, tiles].join(" | "))
-      .join("\n"),
-    ringSpacing: n(deepPreset.ringSpacing),
     guardSlots: n(rule.DEEP_GUARD_SLOTS),
-    lossPerTick: n(deepPreset.lossPerTick),
-    corePerTick: n(deepPreset.corePerTick),
-    minePerTick: n(deepPreset.minePerTick),
+    darkPoison: n(deepPreset.darkPoison),
+    counts: deepSiteCounts,
+    altars: n(deepStartAltars),
+    innerArchives: n(deepSitesIn(deepPreset.sizes[1]![1]!, "foundation")),
+    corePerTick: deepPayOf("core"),
+    richCorePerTick: deepPayOf("richCore"),
+    minePerTick: deepPayOf("mine"),
+    richMinePerTick: deepPayOf("richMine"),
     payCenter: n(deepPreset.buildingPay.center),
     payRing: n(deepPreset.buildingPay.ring),
     altarThreshold: n(deepPreset.altarThreshold),
-    sitesCount: n(deepSites.length),
-    sites: deepSites.map((site) => {
-      const beast = deepPreset.beasts[site.key];
-      const deepBeast = DEEP_BEASTS[site.key];
-      return {
-        name: site.name,
-        beastName: deepBeast.name,
-        beastIcon: beastMeaning(deepBeast.model),
-        troops: n(beast.count),
-        ...guardMark(beast.bow),
-        pays: deepSitePays[site.key],
-      };
-    }),
+    sitesCount: n(deepFamilies.length),
+    sites: deepFamilies.map(({ bow, ...site }) => ({ ...site, ...guardMark(bow) })),
   },
   aspectsCount: n(aspects.length),
   aspects: aspects.map((aspect) => ({
@@ -945,7 +972,6 @@ export const FRONTIER = {
     rerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
     rerollNote: `Spend a held Oath Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`,
     vitriolReduction: n(oaths.VITRIOL_TROOPS_PER_TICK),
-    vitriolLoss: n(holdVitriolLoss),
     antidoteReductionPerTier: n(rule.RELIC_ANTIDOTE_TROOPS_PER_RANK),
     reflectionWell: `${n(oaths.REFLECTION_WELL_PERCENT)}%`,
     detectionLimit: n(oaths.DETECTION_EMPTY_REVEAL_LIMIT),

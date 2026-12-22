@@ -10,8 +10,6 @@ import {
   ACTION_ANSWER_WINDOW_MS,
   BEST_VALUE_PACK,
   deepGateRadius,
-  deepMapRadius,
-  deepMapTileCount,
   deepSiteCount,
   ONCE_ONLY_SHOP_PACKS,
   TransactionNoAnswerError,
@@ -232,9 +230,15 @@ export const frontierPhrases = (
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
   const precision = BigInt(RESOURCE_PRECISION);
-  const vitriolLoss = Number(
-    oathDeepLossPerTick(bit(nativeOaths.VITRIOL), BigInt(preset.deep.lossPerTick) * precision) / precision,
-  );
+  const deepRings = preset.deep.sizes.flat();
+  const deepOuterRing = preset.deep.sizes[0].at(-1);
+  const deepPayOf = (key) => n(deepRings.find((ring) => ring.sites[key]).pay);
+  const deepFamilies = [...new Set(deepSites.map(({ family }) => family))];
+  const deepBeastNames = (bow) =>
+    deepFamilies
+      .filter((family) => preset.deep.bows[family] === bow)
+      .map((family) => DEEP_BEASTS[family].name)
+      .join(", ");
   const angerAttack = oathAttackStamina(bit(nativeOaths.ANGER), stamina.staminaAttackReq);
   const furyBase = oathFuryRefund(bit(nativeOaths.FURY), stamina.staminaAttackReq);
   const furyAnger = oathFuryRefund(bit(nativeOaths.FURY) | bit(nativeOaths.ANGER), angerAttack);
@@ -244,7 +248,7 @@ export const frontierPhrases = (
     revealStamina: stamina.staminaExploreStaminaCost,
     maxStamina: stamina.staminaKnightMax,
     staminaPerSecond: stamina.staminaGainPerTick / tick,
-    deepLossPerTick: preset.deep.lossPerTick,
+    deepLossPerTick: deepOuterRing.poison,
   };
   const baneRules = {
     beast_percent: preset.banes.beastPercent,
@@ -263,7 +267,7 @@ export const frontierPhrases = (
         })(),
         `all ${FRONTIER_BUILDING_TYPES.length} buildings`,
         `the ${aspects.length} Aspects`,
-        `${deepSites.length} site kinds`,
+        `${deepFamilies.length} site kinds`,
         `all ${aspectOrderCount} Oaths`,
         `all ${relicKinds.length} relic kinds`,
         `switch between ${allLayersAnd}`,
@@ -297,14 +301,8 @@ export const frontierPhrases = (
         `Each attack costs ${stamina.staminaAttackReq} stamina (${angerAttack} with the Anger Oath). Extra stamina above ${stamina.staminaAttackReq} adds no damage; defenders need ${stamina.staminaDefenseReq} stamina and take no low-stamina penalty.`,
         `round(strength ÷ ${n(Math.round(2 ** 64 / Number(config.troop.damage.damageScalingFactor)))})`,
         `${sharedWords.frontierTroopNames[TroopType.Archer].other} deal ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage and ${sharedWords.frontierTroopNames[TroopType.Paladin].other} deal ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
-        deepSites
-          .filter((site) => !preset.deep.beasts[site.key].bow)
-          .map((site) => DEEP_BEASTS[site.key].name)
-          .join(", "),
-        deepSites
-          .filter((site) => preset.deep.beasts[site.key].bow)
-          .map((site) => DEEP_BEASTS[site.key].name)
-          .join(", "),
+        deepBeastNames(false),
+        deepBeastNames(true),
       ],
     },
     {
@@ -384,29 +382,44 @@ export const frontierPhrases = (
     {
       page: "frontier/deep",
       phrases: [
-        "The Deep is a shared hexagon",
+        "The Deep is a shared layer",
         "Your army arrives at your Aspect's gate for the day.",
-        ...Array.from({ length: preset.deep.growth.length + 1 }, (_, index) => {
-          const size = index + 1;
-          const geometry = {
-            ring_spacing: preset.deep.ringSpacing,
-            growth: preset.deep.growth,
-            edge_rings: preset.deep.edgeRings,
-          };
-          return `${size} ${index === 0 ? "Start" : n(preset.deep.growth[index - 1])} ${n(deepSiteCount(size))} ${n(deepGateRadius(geometry, size))} ${n(deepMapRadius(geometry, size))} ${n(deepMapTileCount(geometry, size))}`;
+        ...preset.deep.sizes.flatMap((rings, index) => {
+          const gate = deepGateRadius(
+            {
+              ring_spacing: preset.deep.ringSpacing,
+              growth: preset.deep.growth,
+              edge_rings: preset.deep.drawnDarkRings,
+            },
+            index + 1,
+          );
+          return [
+            ...rings.map(
+              (ring, place) =>
+                `${n(place * preset.deep.ringSpacing)} ${deepSites
+                  .filter(({ key }) => ring.sites[key])
+                  .map(({ key, name }) => `${ring.sites[key]} ${name}`)
+                  .join(", ")} ${n(ring.guard)} ${n(ring.poison)}`,
+            ),
+            `${n(gate)} The gates None ${n(preset.deep.gatePoison)}`,
+            `Past ${n(gate)} The Dark None ${n(preset.deep.darkPoison)}`,
+            `${n(deepSiteCount(index + 1))} sites`,
+          ];
         }),
-        `The ${deepSites.length} site kinds and their beasts`,
+        `The day after ${n(preset.deep.growth[0])} different Realms send an army into the Deep, it grows to ${n(deepSiteCount(2))} sites`,
+        `The ${deepFamilies.length} site kinds and their beasts`,
         `Clearing the last defender claims the site for your player. Your army stays beside the site`,
-        ...deepSites.map((site) => site.name),
+        ...deepSites.filter(({ key }) => deepRings.some((ring) => ring.sites[key])).map((site) => site.name),
         `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
         "Any player of the owner's Aspect can garrison any Deep site, guarded or not.",
-        `including an Essence core's ${n(preset.deep.corePerTick)} Essence and an Ethereal mine's ${n(preset.deep.minePerTick)} labor — is one pool for the whole site, split among its surviving guards by troop count.`,
+        `An Essence core pays ${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} on a rich core), and an Ethereal mine pays ${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} on a rich mine).`,
         `the Heart pays ${n(preset.deep.buildingPay.center)} hyperstructure height and Glory per tick. A ring Archive pays ${n(preset.deep.buildingPay.ring)}.`,
-        `armies and garrison slots lose ${n(preset.deep.lossPerTick)} troops each, or ${n(vitriolLoss)} with Vitriol`,
-        `${n(preset.deep.corePerTick)} Essence per tick (no Glory)`,
-        `${n(preset.deep.minePerTick)} labor per tick (no Glory)`,
+        `Vitriol lowers poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} per tick`,
+        `Poison in the Dark kills ${n(preset.deep.darkPoison)} troops per tick`,
+        `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
+        `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
         `reaches ${n(preset.deep.altarThreshold)}`,
-        ...deepSites.map((site) => `${DEEP_BEASTS[site.key].name} (${n(preset.deep.beasts[site.key].count)})`),
+        ...deepFamilies.map((family) => DEEP_BEASTS[family].name),
       ],
     },
     {

@@ -23,6 +23,8 @@ const definition = release.definition;
 const board = definition.structures.board.Some;
 const researchRules = definition.structures.research_rules.Some;
 const deep = definition.economy.deep.Some;
+const deepRings = definition.economy.deep_rings;
+const siteRings = (rings: (typeof deepRings)[number]) => rings.filter(({ sites }) => sites.length > 0);
 const quests = definition.economy.quests.Some;
 const questTargets = (kind: number) => quests.base_counts.slice(kind * 4, kind * 4 + 4);
 const banes = definition.economy.banes.Some;
@@ -259,13 +261,11 @@ function generatedSeasonOne(): Design {
     deep: {
       ringSpacing: deep.ring_spacing,
       growth: deep.growth,
-      edgeRings: deep.edge_rings,
-      siteKinds: rules.DEEP_KIND_COUNT,
-      troopsLostPerTick: whole(deep.loss_per_tick),
-      beasts: deep.beasts.map(({ count, bow }) => ({ troops: whole(count), bow })),
+      sites: deepRings.map((rings) => rings.flatMap(({ sites }) => sites).length),
+      guardTroops: deepRings.map((rings) => siteRings(rings).map(({ guard }) => whole(guard))),
+      poisonPerTick: deepRings.map((rings) => rings.map(({ poison }) => whole(poison))),
+      payPerTick: deepRings.map((rings) => siteRings(rings).map(({ pay }) => whole(pay))),
       buildingPay: deep.building_pay,
-      coreEssencePerTick: whole(deep.core_per_tick),
-      mineLaborPerTick: whole(deep.mine_per_tick),
       slots: rules.DEEP_GUARD_SLOTS,
     },
     race: { stageHeight: seasonRace.stage_height, stages: race.STAGE_COUNT },
