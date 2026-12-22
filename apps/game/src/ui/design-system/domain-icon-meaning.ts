@@ -2,6 +2,7 @@ import { homeIcon, homeKind, realmSkinPainting, type HomePaintingKind } from "./
 import {
   aspectName,
   BuildingType,
+  type DeepSiteFamily,
   deepSites,
   getProducedResource,
   STORE_PRODUCTS,
@@ -99,12 +100,12 @@ export const DEEP_SITE_MEANINGS = {
   core: "essence",
   mine: "pickaxe",
   altar: "flame",
-} as const satisfies Record<(typeof deepSites)[number]["key"], IconMeaning>;
+} as const satisfies Record<DeepSiteFamily, IconMeaning>;
 
 export function deepSiteMeaning(kind: number): IconMeaning {
   const site = deepSites.find(({ id }) => id === kind);
   if (!site) throw new Error(`Unknown Deep site kind ${kind}`);
-  return DEEP_SITE_MEANINGS[site.key];
+  return DEEP_SITE_MEANINGS[site.family];
 }
 
 export function structureMeaning(category: StructureType, mode?: GameModeName, guard?: FrontierSpecies): IconMeaning {

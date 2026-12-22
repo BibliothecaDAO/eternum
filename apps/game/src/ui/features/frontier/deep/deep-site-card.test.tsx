@@ -39,7 +39,13 @@ import {
 } from "@bibliothecadao/types";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { readArmyMovementReadiness } from "@/ui/features/world/components/armies/army-movement-readiness";
-import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
+import {
+  deepArmyPoison,
+  deepSiteFamily,
+  nativeOathConstants as oaths,
+  nativeRuleConstants,
+} from "@bibliothecadao/eternum/game-client";
+import { deepRingRates } from "../../../../../../../packages/core/src/test-support/deep-rules";
 import { words } from "@/ui/design-system/kit/words";
 import { oathName } from "../army/oath-details";
 import { relicBoostCompactStat } from "../relics/relic-catalog";
@@ -255,6 +261,7 @@ describe("the Deep site's live native binding", () => {
     const hud = draw(undefined, scenario);
     try {
       const rules = hud.store.require("DeepRules", { game_id: 1 });
+      const outer = hud.store.require("DeepRing", { game_id: 1, size: 1, ring: 2 });
       const tick = hud.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds;
       const perTick = (amount: bigint) => Number(amount / RESOURCE_PRECISION_BIGINT);
       const rate = (kind: string) => hud.host.querySelector(`[data-rate='${kind}'] b`)?.textContent;
@@ -265,12 +272,12 @@ describe("the Deep site's live native binding", () => {
           words.deep.perTick(formatShortDuration(Number(tick))),
         );
         const building = site.ring === 0 ? rules.building_pay.center : rules.building_pay.ring;
-        if (site.kind === nativeRuleConstants.DEEP_MINE) expect(rate("labor")).toBe(`+${perTick(rules.mine_per_tick)}`);
-        else if (site.kind === nativeRuleConstants.DEEP_CORE)
-          expect(rate("essence")).toBe(`+${perTick(rules.core_per_tick)}`);
+        const { pay } = deepRingRates(1, site.ring);
+        if (site.kind === nativeRuleConstants.DEEP_MINE) expect(rate("labor")).toBe(`+${perTick(BigInt(pay))}`);
+        else if (site.kind === nativeRuleConstants.DEEP_CORE) expect(rate("essence")).toBe(`+${perTick(BigInt(pay))}`);
         else expect(rate("glory")).toBe(`+${building}`);
         if (site.kind === nativeRuleConstants.DEEP_FOUNDATION) expect(rate("height")).toBe(`+${building}`);
-        if (site.kind === nativeRuleConstants.DEEP_ALTAR)
+        if (deepSiteFamily(site.kind) === "altar")
           expect(hud.host.querySelector("[data-rate='bar']")?.textContent).toContain(
             words.deep.bar(300, rules.altar_threshold),
           );
@@ -281,9 +288,9 @@ describe("the Deep site's live native binding", () => {
       act(() =>
         hud.store.applyFacts([
           {
-            model: "DeepRules",
-            key: hud.store.wireKeyOf("DeepRules", rules)!,
-            value: { ...rules, mine_per_tick: 600n * RESOURCE_PRECISION_BIGINT },
+            model: "DeepRing",
+            key: hud.store.wireKeyOf("DeepRing", outer)!,
+            value: { ...outer, pay: 600n * RESOURCE_PRECISION_BIGINT },
           },
         ]),
       );
@@ -358,7 +365,7 @@ describe("the Deep site's live native binding", () => {
     const hud = drawWithUnpaidTick();
     const site = () =>
       deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
-    const loss = hud.store.require("DeepRules", { game_id: 1 }).loss_per_tick;
+    const loss = site().rates.poison;
     const guardCount = Number(loss / RESOURCE_PRECISION_BIGINT) + 100;
     try {
       const slot = nativeRuleConstants.DEEP_GUARD_SLOTS - 1;
@@ -565,7 +572,7 @@ it("forecasts garrison troops and poison from the slot's Oaths rather than the s
     const now = hud.scenario.startsAt + interval;
     const held = () => deepSitesInLab(hud.store, now, 1).find((site) => site.kind === HELD)!;
     const drain = () => hud.host.querySelector("[data-guard-slot] .deep-tile__drain")?.textContent;
-    const base = Number(hud.store.require("DeepRules", { game_id: 1 }).loss_per_tick / RESOURCE_PRECISION_BIGINT);
+    const base = Number(held().rates.poison / RESOURCE_PRECISION_BIGINT);
     const expected = words.deep.slotDrain(base, formatShortDuration(interval));
     hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
     expect(drain()).toBe(expected);
@@ -609,7 +616,7 @@ it("forecasts Deep troop loss at the execution second rather than the displayed 
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
   const interval = Number(store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
   const boundary = (Math.floor(startsAt / interval) + 1) * interval;
-  const loss = store.require("DeepRules", { game_id: 1 }).loss_per_tick;
+  const loss = deepArmyPoison(store, army);
   expect(resolveExplorerCombatTroops(store, army, startsAt)?.count).toBe(army.troops.count);
   expect(resolveExplorerCombatTroops(store, army, boundary)?.count).toBe(army.troops.count - loss);
   expect(resolveExplorerCombatTroops(store, army, boundary + interval)?.count).toBe(army.troops.count - 2n * loss);
@@ -622,7 +629,7 @@ it("prices Deep movement from the troops left at the requested second", () => {
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
   const interval = Number(store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
   const boundary = (Math.floor(startsAt / interval) + 1) * interval;
-  const loss = store.require("DeepRules", { game_id: 1 }).loss_per_tick;
+  const loss = deepArmyPoison(store, army);
   const structureResources = { balanceWithProduction: () => ({ balance: 0 }) } as unknown as ResourceManager;
   const read = (currentDefaultTick: number) =>
     readArmyMovementReadiness({ army, store, structureResources, currentDefaultTick });
@@ -688,8 +695,8 @@ it("previews the Deep garrison's opening and repeated exchange before sending ea
 it("shows each garrison's share of the next tick from the troops it keeps after the tick's loss", () => {
   const scenario = deepScenario();
   const { store } = scenario;
-  const loss = store.require("DeepRules", { game_id: 1 }).loss_per_tick;
   const quarry = deepSitesInLab(store, scenario.startsAt, 1).find((site) => site.kind === HELD)!;
+  const loss = quarry.rates.poison;
   const held = store.require("Guard", { game_id: 1, structure_id: quarry.id, slot: 1 });
   const home = store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 }).owner;
   store.applyFacts([

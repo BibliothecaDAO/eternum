@@ -432,7 +432,7 @@ function readArmyBody(store: NativeFactStore, game_id: number, explorer_id: numb
 }
 
 function siteRates(store: NativeFactStore, game_id: number, site: Site, selected: Selected): DeepRates | null {
-  const deep = store.require("DeepRules", { game_id });
+  const { poison, pay } = site.rates;
   const pays = readDeepSitePays(store, game_id, site.kind);
   if (!pays) return null;
   const holder =
@@ -441,15 +441,19 @@ function siteRates(store: NativeFactStore, game_id: number, site: Site, selected
   if (pays.includes("bar") && holder !== undefined) {
     const reading = store.requireOrAbsent("AltarBar", { game_id, aspect: holder });
     if (!reading.known) return null;
-    bar = { perTick: site.buildingPay, charge: reading.known.charge, threshold: deep.altar_threshold };
+    bar = {
+      perTick: site.buildingPay,
+      charge: reading.known.charge,
+      threshold: store.require("DeepRules", { game_id }).altar_threshold,
+    };
   }
   return {
     tickSeconds: Number(store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds),
-    baseDrain: Number(deep.loss_per_tick) / RESOURCE_PRECISION,
+    baseDrain: Number(poison) / RESOURCE_PRECISION,
     glory: pays.includes("glory") ? site.buildingPay : 0,
     height: pays.includes("height") ? site.buildingPay : 0,
-    essence: pays.includes("essence") ? Number(deep.core_per_tick) / RESOURCE_PRECISION : 0,
-    labor: pays.includes("labor") ? Number(deep.mine_per_tick) / RESOURCE_PRECISION : 0,
+    essence: pays.includes("essence") ? Number(pay) / RESOURCE_PRECISION : 0,
+    labor: pays.includes("labor") ? Number(pay) / RESOURCE_PRECISION : 0,
     bar,
   };
 }
@@ -482,7 +486,7 @@ function guardView(
       category: site.beastCategory,
     };
   if (site.aspect === 0) return { kind: "open" };
-  const baseLoss = store.require("DeepRules", { game_id }).loss_per_tick;
+  const baseLoss = site.rates.poison;
   const interval = store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds;
   const nextTick = BigInt(Math.floor(now)) / interval + 1n;
   const projections = site.garrisons.map((garrison) => {

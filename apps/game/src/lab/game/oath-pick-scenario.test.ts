@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { currentArmy, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
+import { currentArmy, deepArmyPoison, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
 import { nativeBindings } from "@/runtime/world/native-bindings";
@@ -25,12 +25,12 @@ it("settles the lab's old Deep rate before the Oath response, matching the nativ
     },
   });
   chain.applyFacts(game.answer({ kind: "ChooseOath", fields: {}, span }, chain, boundary) as never);
+  const baseLoss = deepArmyPoison(chain, key);
   const after = chain.require("ExplorerTroops", key);
-  expect(after.troops.count).toBe(before.troops.count - chain.require("DeepRules", { game_id: 1 }).loss_per_tick);
+  expect(after.troops.count).toBe(before.troops.count - baseLoss);
   expect(chain.require("DeepArmy", key).last_tick).toBe(BigInt(boundary / interval));
   expect(chain.require("ArmyProgress", key).oaths).toBe(1 << (oaths.VITRIOL - 1));
   expect(currentArmy(chain, after, boundary).troops.count).toBe(after.troops.count);
-  const baseLoss = chain.require("DeepRules", { game_id: 1 }).loss_per_tick;
   expect(currentArmy(chain, after, boundary + interval).troops.count).toBe(
     after.troops.count - (baseLoss - BigInt(oaths.VITRIOL_TROOPS_PER_TICK) * RESOURCE_PRECISION_BIGINT),
   );

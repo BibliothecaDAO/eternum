@@ -7,6 +7,11 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { formatGain, formatPercent, orders, RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
+import {
+  DEEP_RULES,
+  deepRingRates,
+  deepRingRows,
+} from "../../../../../../../packages/core/src/test-support/deep-rules";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import { nonEmpty } from "@/testing/non-empty";
@@ -21,7 +26,8 @@ const NAMED_OATHS = orders.filter((order) => order.orderId > 0 && order.orderId 
 const store = new NativeFactStore();
 store.applyFacts([
   { model: "SliceRules", key: "0x1", value: { ...RULES, game_id: 1 } },
-  { model: "DeepRules", key: "0x2", value: { ...release.definition.economy.deep.Some, game_id: 1 } },
+  { model: "DeepRules", key: "0x2", value: { ...DEEP_RULES, game_id: 1 } },
+  ...deepRingRows(1).map((value, index) => ({ model: "DeepRing", key: `0x3${index}`, value })),
 ] as never);
 
 const baseOf = (category: TroopType, held = 0) =>
@@ -31,7 +37,7 @@ const card = (oath: number, category: TroopType, held = 0) => oathStatBadge(oath
 const knightMax = RULES.troop_stamina_config.stamina_knight_max;
 const reveal = RULES.troop_stamina_config.stamina_explore_stamina_cost;
 const attack = RULES.troop_stamina_config.stamina_attack_req;
-const deepLoss = Number(release.definition.economy.deep.Some.loss_per_tick) / RESOURCE_PRECISION;
+const deepLoss = Number(deepRingRates(1, 2).poison) / RESOURCE_PRECISION;
 const vitriolReduced = Math.max(0, deepLoss - oaths.VITRIOL_TROOPS_PER_TICK);
 const baseStaminaPerSecond =
   RULES.troop_stamina_config.stamina_gain_per_tick / RULES.tick_config.armies_tick_in_seconds;

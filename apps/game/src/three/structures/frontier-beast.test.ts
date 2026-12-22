@@ -79,9 +79,12 @@ describe("Frontier guard identity", () => {
     }
   });
 
-  it("ships exactly the models the beast tables stand on, the Deep's beasts included", () => {
+  it("ships exactly the models the beast tables stand on, the Deep's beasts and the Veil boss's Basilisk included", () => {
     const species = [
-      ...new Set([...Object.values(BEASTS), ...Object.values(DEEP_BEASTS), DEEP_SHADOW].map(beastModel)),
+      ...new Set([
+        ...[...Object.values(BEASTS), ...Object.values(DEEP_BEASTS), DEEP_SHADOW].map(beastModel),
+        "basilisk",
+      ]),
     ].sort();
     expect(Object.keys(FRONTIER_BEASTS).sort()).toEqual(species);
     const deliveries = readdirSync(new URL("../../../public/models/frontier", import.meta.url), {

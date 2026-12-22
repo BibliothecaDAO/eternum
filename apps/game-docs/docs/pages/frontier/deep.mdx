@@ -11,9 +11,9 @@ import { Shot } from "@/components/Media";
 
 # The Deep
 
-The Deep is a shared hexagon where all {FRONTIER.aspectsCount} Aspects meet. Its size grows during the season, from
-{FRONTIER.deep.sizes[0].tiles} to {FRONTIER.deep.sizes[2].tiles} tiles. Rivals can fight each other on the map and at
-sites. Armies can pass through other armies but cannot end a move on an occupied tile.
+The Deep is a shared layer where all {FRONTIER.aspectsCount} Aspects meet, and the map has no edge. Rivals can fight
+each other on the map and at Deep sites. No army can walk through another army, whether ally or rival, or end a move on
+an occupied tile.
 
 ## Entering the Deep
 
@@ -28,18 +28,40 @@ sites. Armies can pass through other armies but cannot end a move on an occupied
 
 ## The Heart, rings, and growth
 
-A Hyperstructure archive always stands at the Heart. Inner rings hold all four site kinds. The outer ring holds only
-corner sites and has no Archive. Each day the Deep settles before it opens: the day's first orders, from any player
-anywhere in the game, give each Aspect its gate for the day and set out fresh sites. On a busy morning this takes a few
-orders. Until it is ready, entering the Deep, attacking a site, and moving troops into or out of a garrison wait. A
-refused try to enter still counts as one of those orders, so trying again helps the day open.
+One Archive always stands at the Heart, and sites within each ring are placed in a fresh order each game day. With
+{FRONTIER.deep.sizes[0].sites} sites, the inner ring holds {FRONTIER.deep.altars} Altars
+({FRONTIER.deep.counts.travellerAltar} Traveller, {FRONTIER.deep.counts.hunterAltar} Hunter,
+{FRONTIER.deep.counts.workerAltar} Worker), and the outer ring holds {FRONTIER.deep.counts.core} Essence cores and
+{FRONTIER.deep.counts.mine} Ethereal mines. With {FRONTIER.deep.sizes[1].sites} sites, a new inner ring opens beside the
+Heart with {FRONTIER.deep.innerArchives} Archives and {FRONTIER.deep.counts.warriorAltar} Warrior Altars. The
+{FRONTIER.deep.altars} starting Altars move out into the middle ring beside {FRONTIER.deep.counts.richCore} rich Essence
+cores and {FRONTIER.deep.counts.richMine} rich Ethereal mines, while the outer ring keeps its
+{FRONTIER.deep.counts.core} Essence cores and {FRONTIER.deep.counts.mine} Ethereal mines.
 
-The first day {FRONTIER.deep.sizes[1].realms} different Realms send an army into the Deep, it grows one size from the
-next day, and again the first day {FRONTIER.deep.sizes[2].realms} do. It never shrinks, and one day can grow it two
-sizes. The edge and gates move out by {FRONTIER.deep.ringSpacing} tiles for each size gained.
+Each day the Deep settles before it opens: the day's first orders, from any player anywhere in the game, give each
+Aspect its gate for the day and set out fresh sites. On a busy morning this takes a few orders. Until it is ready,
+entering the Deep, attacking a site, and moving troops into or out of a garrison wait. A refused try to enter still
+counts as one of those orders, so trying again helps the day open.
 
-<PipeTable headers={["Size", "Realms sent in one day", "Sites", "Gate distance", "Map radius", "Tiles"]}>
-  {FRONTIER.deep.sizesTable}
+The Deep starts with {FRONTIER.deep.sizes[0].sites} sites and has only two sizes. The day after
+{FRONTIER.deep.sizes[1].realms} different Realms send an army into the Deep, it grows to {FRONTIER.deep.sizes[1].sites}
+sites and never shrinks. The gates move outward from {FRONTIER.deep.sizes[0].gate} tiles to
+{FRONTIER.deep.sizes[1].gate} tiles from the Heart.
+
+**The Dark.** Past the gates, the Deep goes on with no edge, no sites, and no beast guards. Poison in the Dark kills
+{FRONTIER.deep.darkPoison} troops per tick ({FRONTIER.stamina.tickMinutes} minutes), and an army never arrives there
+when entering the Deep.
+
+With {FRONTIER.deep.sizes[0].sites} sites:
+
+<PipeTable headers={["Tiles from the Heart", "Sites", "Guard", "Poison per tick"]}>
+  {FRONTIER.deep.sizes[0].ringsTable}
+</PipeTable>
+
+With {FRONTIER.deep.sizes[1].sites} sites:
+
+<PipeTable headers={["Tiles from the Heart", "Sites", "Guard", "Poison per tick"]}>
+  {FRONTIER.deep.sizes[1].ringsTable}
 </PipeTable>
 
 ## The {FRONTIER.deep.sitesCount} site kinds and their beasts
@@ -63,9 +85,10 @@ minutes):
 />
 
 **Glory** is won by play. Holding Hyperstructure archives and Bane altars pays it each tick. Essence cores and Ethereal
-mines pay your realm directly in Essence or labor and give no Glory. Every Deep site's tick payout — including an
-Essence core's {FRONTIER.deep.corePerTick} Essence and an Ethereal mine's {FRONTIER.deep.minePerTick} labor — is one
-pool for the whole site, split among its surviving guards by troop count.
+mines pay your realm directly in Essence or labor and give no Glory. An Essence core pays {FRONTIER.deep.corePerTick}
+Essence per tick ({FRONTIER.deep.richCorePerTick} on a rich core), and an Ethereal mine pays {FRONTIER.deep.minePerTick}
+labor per tick ({FRONTIER.deep.richMinePerTick} on a rich mine). Each site's payout is one pool, shared among its
+surviving guards by troop count.
 
 | Way to win Glory                   | Glory                                                              | Limit                                                    |
 | ---------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
@@ -87,11 +110,12 @@ shop; the Glory you won still counts on the race board.
   player can hold at most one guard slot per Deep site (you can reinforce your own slot with more troops of the same
   type and tier, or withdraw all troops to free the slot). Only the player who supplied a slot can withdraw its troops,
   into their own adjacent army.
-- **Tick order (drain before pay):** every tick ({FRONTIER.stamina.tickMinutes} minutes), armies and garrison slots lose
-  {FRONTIER.deep.lossPerTick} troops each, or {FRONTIER.oaths.vitriolLoss} with Vitriol. An army in the field also gains
-  +{FRONTIER.stamina.perTick} stamina. An active Antidote reduces its holder's loss by another
-  {FRONTIER.oaths.antidoteReductionPerTier} troops per tier each tick it covers, down to zero. Held sites then split pay
-  among the guards that survived, by troop count. An empty slot is free to fill again.
+- **Tick order (poison before pay):** every tick ({FRONTIER.stamina.tickMinutes} minutes), armies and guard slots lose
+  troops to Deep poison based on their ring, as the tables above show. Guards of a site lose troops at the same rate as
+  an army standing there. Vitriol lowers poison by {FRONTIER.oaths.vitriolReduction} per tick, and an active Antidote
+  lowers it by {FRONTIER.oaths.antidoteReductionPerTier} per tier, down to 0. An army in the field also gains
+  +{FRONTIER.stamina.perTick} stamina. Held sites then split pay among surviving guards by troop count, and any emptied
+  guard slot is free to fill again.
 - **Strike or wait:** check the rival guard's poison rate. Waiting lets you attack a weaker guard while the holder earns
   ticks in the meantime.
 - **Attack order:** rival attackers fight one guard at a time, starting with the highest occupied slot. Guards keep

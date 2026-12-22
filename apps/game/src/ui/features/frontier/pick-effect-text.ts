@@ -7,35 +7,62 @@ import {
   oathDeepLossPerTick,
   oathRegenBonusPerHour,
 } from "@bibliothecadao/eternum";
-import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  deepArmyPoison,
+  deepOuterPoison,
+  type NativeFactStore,
+  type NativeRows,
+} from "@bibliothecadao/eternum/game-client";
 import { armyStaminaLevel, armyStaminaMax, exploreStaminaCost } from "@bibliothecadao/eternum/troop-stamina";
 import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
 
 import type { PickEffectBase } from "./pick-effect-format";
 import { combatMarkOf } from "./sites/combat-mark";
 
-const PICK_EFFECT_MODELS = ["SliceRules", "DeepRules", "ExplorerTroops", "ArmyProgress", "ArmyStamina"] as const;
+const PICK_EFFECT_MODELS = [
+  "SliceRules",
+  "SettlementRules",
+  "DeepRules",
+  "DeepRing",
+  "DeepDay",
+  "DeepArmy",
+  "ArmyDay",
+  "ExplorerTroops",
+  "ArmyProgress",
+  "ArmyStamina",
+] as const;
 
 type ArmyBasis = { category: TroopType; tier: TroopTier; staminaLevel: number; oaths: number };
 
 const RULES_ARMY: ArmyBasis = { category: TroopType.Knight, tier: TroopTier.T1, staminaLevel: 0, oaths: 0 };
 
-type PickRules = { slice: NativeRows["SliceRules"] | undefined; deep: NativeRows["DeepRules"] | undefined };
+type PickRules = { slice: NativeRows["SliceRules"] | undefined; poison: bigint | undefined };
 
-const readPickRules = (store: Pick<NativeFactStore, "get">, gameId: number): PickRules => ({
+const readPickRules = (store: Pick<NativeFactStore, "get">, gameId: number, explorerId: number | null): PickRules => ({
   slice: store.get("SliceRules", { game_id: gameId }),
-  deep: store.get("DeepRules", { game_id: gameId }),
+  poison: readPoison(store, gameId, explorerId),
 });
+
+function readPoison(
+  store: Pick<NativeFactStore, "get">,
+  game_id: number,
+  explorer_id: number | null,
+): bigint | undefined {
+  if (!store.get("DeepRules", { game_id })) return undefined;
+  if (explorer_id !== null && store.get("DeepArmy", { game_id, explorer_id }))
+    return deepArmyPoison(store, { game_id, explorer_id });
+  return deepOuterPoison(store, game_id);
+}
 
 export function readPickEffectBase(
   store: Pick<NativeFactStore, "get">,
   gameId: number,
   army: ArmyBasis = RULES_ARMY,
 ): PickEffectBase {
-  return pickEffectBaseOf(readPickRules(store, gameId), army);
+  return pickEffectBaseOf(readPickRules(store, gameId, null), army);
 }
 
-function pickEffectBaseOf({ slice, deep }: PickRules, army: ArmyBasis = RULES_ARMY): PickEffectBase {
+function pickEffectBaseOf({ slice, poison }: PickRules, army: ArmyBasis = RULES_ARMY): PickEffectBase {
   const tickSeconds = slice ? Math.max(1, Number(slice.tick_config.armies_tick_in_seconds)) : undefined;
   return {
     combatIcon: combatMarkOf(army.category).icon,
@@ -46,10 +73,9 @@ function pickEffectBaseOf({ slice, deep }: PickRules, army: ArmyBasis = RULES_AR
       slice && tickSeconds !== undefined
         ? slice.troop_stamina_config.stamina_gain_per_tick / tickSeconds + oathRegenBonusPerHour(army.oaths) / 3600
         : undefined,
-    deepLossPerTick: deep
-      ? Number(oathDeepLossPerTick(army.oaths, BigInt(deep.loss_per_tick))) / RESOURCE_PRECISION
-      : undefined,
-    deepBaseLossPerTick: deep ? Number(deep.loss_per_tick) / RESOURCE_PRECISION : undefined,
+    deepLossPerTick:
+      poison === undefined ? undefined : Number(oathDeepLossPerTick(army.oaths, poison)) / RESOURCE_PRECISION,
+    deepBaseLossPerTick: poison === undefined ? undefined : Number(poison) / RESOURCE_PRECISION,
     oaths: army.oaths,
   };
 }
@@ -67,7 +93,7 @@ export function usePickEffectBase(explorerId: number | null): (without?: number)
   const select = useCallback(
     (store: NativeFactStore) => ({
       army: explorerId === null ? undefined : readArmyBasis(store, gameId, explorerId),
-      rules: readPickRules(store, gameId),
+      rules: readPickRules(store, gameId, explorerId),
     }),
     [explorerId, gameId],
   );

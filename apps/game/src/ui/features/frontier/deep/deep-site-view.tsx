@@ -175,7 +175,9 @@ type Picking = {
 const SLOTS = nativeRuleConstants.DEEP_GUARD_SLOTS;
 const FIGHT_SLOTS = Array.from({ length: SLOTS }, (_, index) => SLOTS - 1 - index);
 
-const siteName = (key: DeepSiteProps["site"]) => deepSites.find((each) => each.key === key)!.name;
+const siteKind = (key: DeepSiteProps["site"]) => deepSites.find((each) => each.key === key)!;
+const siteName = (key: DeepSiteProps["site"]) => siteKind(key).name;
+const siteFamily = (key: DeepSiteProps["site"]) => siteKind(key).family;
 
 export const DeepSiteView = ({
   site,
@@ -220,7 +222,7 @@ export const DeepSiteView = ({
       >
         <div className="deep-yield">
           {rates && <RateStrip rates={rates} guard={guard} />}
-          <p className="deep-purpose">{DEEP_SITE_FACES[site].purpose}</p>
+          <p className="deep-purpose">{DEEP_SITE_FACES[siteFamily(site)].purpose}</p>
         </div>
         {fight && (
           <FightPreview site={site} fight={fight} guard={guard} figures={figures} attackerStamina={attackerStamina} />
@@ -259,7 +261,7 @@ export const DeepSiteView = ({
 const DeepTitle = ({ site, name, guard }: { site: DeepSiteProps["site"]; name: string; guard: DeepGuard }) => (
   <span className="deep-title">
     <span className="deep-title__emblem">
-      <Icon name={DEEP_SITE_FACES[site].icon} size={24} />
+      <Icon name={DEEP_SITE_FACES[siteFamily(site)].icon} size={24} />
     </span>
     <span className="deep-title__words">
       <span className="deep-title__name">{name}</span>
@@ -461,11 +463,11 @@ const BeastTile = ({
   guard: Extract<DeepGuard, { kind: "beast" }>;
   figures: TroopFigures | undefined;
 }) => {
-  const art = beastMeaning(beastModel(DEEP_BEASTS[site]));
+  const art = beastMeaning(beastModel(DEEP_BEASTS[siteFamily(site)]));
   return (
     <Tile
       onPress={undefined}
-      tip={words.deep.beastTip(DEEP_BEASTS[site].name, combatMarkOf(guard.category).label)}
+      tip={words.deep.beastTip(DEEP_BEASTS[siteFamily(site)].name, combatMarkOf(guard.category).label)}
       className="deep-tile"
       data-deep-beast=""
       data-first=""
@@ -475,7 +477,7 @@ const BeastTile = ({
         openOnClick
         subject={{
           role: "deepBeast",
-          name: DEEP_BEASTS[site].name,
+          name: DEEP_BEASTS[siteFamily(site)].name,
           art,
           category: guard.category,
           strength: guard.troops,
@@ -488,7 +490,7 @@ const BeastTile = ({
         </span>
       </UnitDetailsTrigger>
       <b className="deep-tile__count">{formatExact(guard.troops)}</b>
-      <span className="deep-tile__owner">{DEEP_BEASTS[site].name}</span>
+      <span className="deep-tile__owner">{DEEP_BEASTS[siteFamily(site)].name}</span>
     </Tile>
   );
 };
@@ -651,9 +653,12 @@ const FightPreview = ({
   const result = fight.result && !("refused" in fight.result) ? fight.result : undefined;
   const front = guard.kind === "taken" ? inFightOrder(guard.slots)[0] : undefined;
   const attackerArt = troopMeaning(fight.attackerTroops);
-  const defenderLabel = guard.kind === "beast" ? DEEP_BEASTS[site].name : (front?.ownerName ?? siteName(site));
+  const defenderLabel =
+    guard.kind === "beast" ? DEEP_BEASTS[siteFamily(site)].name : (front?.ownerName ?? siteName(site));
   const defenderArt =
-    guard.kind === "beast" ? beastMeaning(beastModel(DEEP_BEASTS[site])) : troopMeaning(fight.defenderTroops);
+    guard.kind === "beast"
+      ? beastMeaning(beastModel(DEEP_BEASTS[siteFamily(site)]))
+      : troopMeaning(fight.defenderTroops);
   const defenderCategory = guard.kind === "beast" ? guard.category : fight.defenderTroops.category;
   const cornerBadge =
     guard.kind === "taken" ? (
@@ -932,7 +937,7 @@ const guardWord = (order: Extract<DeepOrder, { kind: "guard" }>, guard: DeepGuar
 
 const frontName = (site: DeepSiteProps["site"], guard: DeepGuard) =>
   guard.kind === "beast"
-    ? DEEP_BEASTS[site].name
+    ? DEEP_BEASTS[siteFamily(site)].name
     : guard.kind === "taken"
       ? inFightOrder(guard.slots)[0]?.ownerName
       : undefined;

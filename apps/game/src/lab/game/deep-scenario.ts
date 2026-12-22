@@ -1,4 +1,9 @@
-import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
+import {
+  DEEP_RULES,
+  deepBoardKinds,
+  deepRingRates,
+  deepRingRows,
+} from "../../../../../packages/core/src/test-support/deep-rules";
 import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
 import {
   deepCenter,
@@ -6,16 +11,8 @@ import {
   deepLayout,
   nativeRuleConstants,
   type NativeFactStore,
-  type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import {
-  BiomeType,
-  deepSites,
-  getHexesWithinRadius,
-  StructureType,
-  TileOccupier,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { BiomeType, deepSites, getHexesWithinRadius, StructureType, TileOccupier } from "@bibliothecadao/types";
 import { applySpireDiscovery, SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { revealedTile, spireScenario } from "./spire-scenario";
@@ -23,18 +20,16 @@ import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 
-export const HELD_SITE = "altar" satisfies (typeof deepSites)[number]["key"];
+export const HELD_SITE = "travellerAltar" satisfies (typeof deepSites)[number]["key"];
 
-export const deepScenario = (
-  variant: "grown" | "middle" | "settling" | "crowded" | "unopened" | "base" = "base",
-): LabScenario => {
+export const deepScenario = (variant: "grown" | "settling" | "crowded" | "unopened" | "base" = "base"): LabScenario => {
   const scenario = spireScenario();
   const { store } = scenario;
-  const grown = variant === "grown" || variant === "middle" || variant === "settling";
+  const grown = variant === "grown" || variant === "settling";
   const day = grown || variant === "unopened" ? 1 : 0;
   const calendar = readExpeditionRules(store, 1)!;
   const startsAt = day === 0 ? scenario.startsAt : dayAtIndex(calendar, day).start;
-  const size = variant === "middle" ? 2 : grown ? 3 : 1;
+  const size = grown ? 2 : 1;
   const points = grown ? [2, 0, 3, 1] : [0, 1, 2, 3];
   const spacing = store.require("SettlementRules", { game_id: 1 }).spacing;
   const center = deepCenter(spacing);
@@ -46,10 +41,11 @@ export const deepScenario = (
   const slot = store.require("TroopSlot", armySlotKey(army, 0));
   const at = store.entityOccupancy(1, SPIRE_ARMY)!;
   const [allyHome, fieldAlly] = [9n, 399n];
-  const rules = seasonOneDeepRules();
-  const layout = deepLayout(spacing, rules, size);
-  const held = layout[Number(siteId(HELD_SITE)) - 800]!;
-  const { col: gateCol, row: gateRow } = deepGateTiles(rules, { size, points }, spacing)[0]!;
+  const layout = deepLayout(spacing, DEEP_RULES, size);
+  const kinds = deepBoardKinds(size, layout);
+  const heldId = siteId(HELD_SITE, size);
+  const held = layout[Number(heldId) - FIRST_SITE]!;
+  const { col: gateCol, row: gateRow } = deepGateTiles(DEEP_RULES, { size, points }, spacing)[0]!;
   const gate = { col: gateCol, row: gateRow };
   const first = variant === "crowded" ? gate : { col: held.col - 1, row: held.row };
   const second =
@@ -69,7 +65,8 @@ export const deepScenario = (
         stamina: { amount: 40n, settled_at: startsAt - tickSeconds, remainder: 0 },
       }),
     },
-    { model: "DeepRules", key: "0xdee0", value: wire(rules) },
+    { model: "DeepRules", key: "0xdee0", value: { game_id: 1, ...DEEP_RULES } },
+    ...deepRingRows(1).map((row, index) => ({ model: "DeepRing", key: `0xdeef${index}`, value: row })),
     { model: "DeepDay", key: "0xdee10", value: wire({ game_id: 1, day: 0n, size: 1, points: [0, 1, 2, 3] }) },
     ...(grown ? [{ model: "DeepDay", key: "0xdee11", value: wire({ game_id: 1, day: 1n, size, points }) }] : []),
     { model: "HomeAspect", key: "0xdee1", value: { game_id: 1, home: String(home.entity_id), aspect: 1 } },
@@ -80,14 +77,14 @@ export const deepScenario = (
     {
       model: "GarrisonSlot",
       key: "0xdee8",
-      value: { game_id: 1, structure_id: String(siteId(HELD_SITE)), slot: 1, home: String(allyHome) },
+      value: { game_id: 1, structure_id: String(heldId), slot: 1, home: String(allyHome) },
     },
     {
       model: "Guard",
       key: "0xdee5",
       value: wire({
         game_id: 1,
-        structure_id: siteId(HELD_SITE),
+        structure_id: heldId,
         slot: 1,
         troops: army.troops,
         destroyed_tick: 0,
@@ -113,24 +110,11 @@ export const deepScenario = (
       value: wire({ ...at, entity_id: fieldAlly, ...second }),
     },
   ];
-  const { DEEP_FOUNDATION: archive, DEEP_CORE: core, DEEP_MINE: mine, DEEP_ALTAR: altar } = nativeRuleConstants;
-  const interior = [core, mine, altar, core, mine, archive];
-  const outer = [core, mine, altar, core, mine, altar];
-  const ringPositions = Array.from({ length: size + 2 }, () => 0);
   const visible = variant === "settling" ? layout.slice(0, 13) : layout;
   for (const [place, { ring, col, row }] of visible.entries()) {
-    const kinds = ring === size + 1 ? outer : interior;
-    const index = ringPositions[ring]!;
-    ringPositions[ring] = index + 1;
-    const kind =
-      ring === 0
-        ? archive
-        : ring === 1 || ring === size + 1
-          ? kinds[index % kinds.length]!
-          : [archive, core, mine, altar][index % 4]!;
-    const beast = rules.beasts[kind]!;
-    const entityId = BigInt(800 + place);
-    const held = entityId === siteId(HELD_SITE);
+    const kind = kinds[place]!;
+    const entityId = BigInt(FIRST_SITE + place);
+    const held = entityId === heldId;
     const rolled = variant !== "unopened" && (variant !== "settling" || place < 11);
     facts.push(
       {
@@ -185,8 +169,8 @@ export const deepScenario = (
           slot: 0,
           troops: {
             ...army.troops,
-            category: beast.bow ? "Archer" : "Knight",
-            count: beast.count,
+            category: DEEP_RULES.beasts[kind]!.bow ? "Archer" : "Knight",
+            count: BigInt(deepRingRates(size, ring).guard),
           },
           destroyed_tick: 0,
           oaths: 0,
@@ -238,23 +222,11 @@ export const deepSpireScenario = (variant: "grown" | "settling" | "unopened" = "
   };
 };
 
-export const siteId = (key: (typeof deepSites)[number]["key"]): bigint =>
-  BigInt(800 + deepSites.find((site) => site.key === key)!.id);
+const FIRST_SITE = 800;
 
-const scaled = (amount: number): bigint => BigInt(amount) * RESOURCE_PRECISION_BIGINT;
-
-const seasonOneDeepRules = (): NativeRows["DeepRules"] => {
-  const deep = frontierSeasonOnePreset.deep;
-  return {
-    game_id: 1,
-    ring_spacing: deep.ringSpacing,
-    growth: deep.growth,
-    edge_rings: deep.edgeRings,
-    beasts: deepSites.map(({ key }) => ({ count: scaled(deep.beasts[key].count), bow: deep.beasts[key].bow })),
-    loss_per_tick: scaled(deep.lossPerTick),
-    core_per_tick: scaled(deep.corePerTick),
-    mine_per_tick: scaled(deep.minePerTick),
-    building_pay: deep.buildingPay,
-    altar_threshold: deep.altarThreshold,
-  };
+export const siteId = (key: (typeof deepSites)[number]["key"], size = 1): bigint => {
+  const kind = deepSites.find((site) => site.key === key)!.id;
+  const place = deepBoardKinds(size, deepLayout(1024, DEEP_RULES, size)).indexOf(kind);
+  if (place < 0) throw new Error(`The Deep of size ${size} has no ${key}`);
+  return BigInt(FIRST_SITE + place);
 };

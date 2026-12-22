@@ -182,7 +182,7 @@ describe("Deep site icon meanings", () => {
   it("maps every catalog Deep site kind to its single-source icon and rejects unknown kinds", () => {
     const { store, structure } = campBeside();
     for (const site of deepSites) {
-      expect(deepSiteMeaning(site.id)).toBe(DEEP_SITE_MEANINGS[site.key]);
+      expect(deepSiteMeaning(site.id)).toBe(DEEP_SITE_MEANINGS[site.family]);
       expect(iconDefinition(deepSiteMeaning(site.id)).label).toBeTruthy();
       store.applyFacts([
         {
@@ -197,7 +197,7 @@ describe("Deep site icon meanings", () => {
           entity_id: BigInt(900 + site.id),
           base: { ...structure.base, category: StructureType.DeepSite },
         }),
-      ).toBe(DEEP_SITE_MEANINGS[site.key]);
+      ).toBe(DEEP_SITE_MEANINGS[site.family]);
     }
     expect(() => deepSiteMeaning(99)).toThrow("Unknown Deep site kind 99");
   });

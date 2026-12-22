@@ -1,24 +1,12 @@
 import { deepGateTiles, deepLayout, deepSiteCount } from "@bibliothecadao/eternum/game-client";
 import { balanceChange } from "../lab-answers.mjs";
-import {
-  sharedWords,
-  deepSites,
-  formatExact,
-  formatShort,
-  ResourcesIds,
-  RESOURCE_PRECISION,
-} from "@bibliothecadao/types";
+import { sharedWords, formatExact, formatShort, ResourcesIds, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
 import { readUntil, readUntilStill, watchFor } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
-import {
-  nativeResearchConstants as researchRules,
-  nativeRuleConstants as rules,
-} from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
+import { nativeResearchConstants as researchRules } from "../../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import {
   ACROSS_THE_PHONE_PX,
   ARMY_BAR,
@@ -434,25 +422,20 @@ function switchSays(word) {
 
 const FIELD_ALLY_ARMY = 399;
 
-const HELD_SITE = DEEP_SITE_NAMES.find(({ key }) => key === "deep:altar");
+const HELD_SITE = DEEP_SITE_NAMES.find(({ key }) => key === "deep:travellerAltar");
 
 export const deepSiteKindsVisible = ({ drawn, rings }, size) => {
   const count = deepSiteCount(size);
   if (Object.values(drawn).reduce((total, value) => total + value, 0) !== count || rings.length !== count) return false;
-  for (let ring = 0; ring <= size + 1; ring++) {
-    const kinds = rings.filter((entry) => entry.ring === ring).map(({ kind }) => kind);
-    if (ring === 0 && (kinds.length !== 1 || kinds[0] !== rules.DEEP_FOUNDATION)) return false;
-    if (ring > 0 && ring <= size && (kinds.length !== 6 * ring || !deepSites.every(({ id }) => kinds.includes(id))))
-      return false;
-    if (
-      ring === size + 1 &&
-      (kinds.length !== 6 ||
-        kinds.includes(rules.DEEP_FOUNDATION) ||
-        !deepSites.slice(1).every(({ id }) => kinds.includes(id)))
-    )
-      return false;
-  }
-  return true;
+  return release.definition.economy.deep_rings[size - 1].every(({ sites }, ring) =>
+    isDeepStrictEqual(
+      rings
+        .filter((entry) => entry.ring === ring)
+        .map(({ kind }) => kind)
+        .toSorted((a, b) => a - b),
+      sites.toSorted((a, b) => a - b),
+    ),
+  );
 };
 
 const siteState = ({ key }) => `JSON.stringify((() => {
@@ -779,20 +762,17 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
   return { forecast, watching: true };
 }
 
-export const deepLossVectors = readFileSync(
-  resolve(
-    dirname(fileURLToPath(import.meta.url)),
-    "../../../../../contracts/l3/world-native/tests/fixtures/oath-deep-loss.txt",
-  ),
-  "utf8",
-)
-  .trim()
-  .split(/\s+/)
-  .map(Number);
+const HELD_RING = 1;
 
-export const EVERY_DEEP_SITE = [...DEEP_SITE_NAMES.filter((each) => each !== HELD_SITE), HELD_SITE];
+export const HELD_SITE_POISON = Number(release.definition.economy.deep_rings[0][HELD_RING].poison) / RESOURCE_PRECISION;
 
-export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION, sites = EVERY_DEEP_SITE) => [
+const BOARD_KINDS = new Set(release.definition.economy.deep_rings[0].flatMap(({ sites }) => sites));
+
+const BOARD_SITES = DEEP_SITE_NAMES.filter(({ id }) => BOARD_KINDS.has(id));
+
+export const EVERY_DEEP_SITE = [...BOARD_SITES.filter((each) => each !== HELD_SITE), HELD_SITE];
+
+export const deepSitesSteps = (lossPerTick = HELD_SITE_POISON, sites = EVERY_DEEP_SITE) => [
   enterOnMap("Deep"),
   {
     name: "ally-is-marked",
@@ -892,7 +872,7 @@ export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECI
         () => browser.read(DRAWN_SITES),
         (state) =>
           deepSiteKindsVisible(state, 1) &&
-          (!onADesktop() || state.plates.length >= DEEP_SITE_NAMES.length) &&
+          (!onADesktop() || state.plates.length >= BOARD_SITES.length) &&
           state.plates.every((plate) => plate.inView),
         PLAYABLE_WAIT_MS,
       );
@@ -901,7 +881,7 @@ export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECI
     },
     verify: ({ played }) =>
       deepSiteKindsVisible(played.framed, 1) &&
-      (!onADesktop() || played.framed.plates.length >= DEEP_SITE_NAMES.length) &&
+      (!onADesktop() || played.framed.plates.length >= BOARD_SITES.length) &&
       played.framed.plates.every((plate) => plate.inView)
         ? completed(played)
         : failed(
@@ -929,8 +909,8 @@ export const deepBoardSteps = (label, assertBoard, frame) => [
 const seasonDeep = release.definition.economy.deep.Some;
 
 export const grownGatesMatch = ({ day, gates, spacing }) =>
-  day?.size === 3 &&
-  deepGateTiles(seasonDeep, { size: 3, points: [2, 0, 3, 1] }, spacing).every(
+  day?.size === 2 &&
+  deepGateTiles(seasonDeep, { size: 2, points: [2, 0, 3, 1] }, spacing).every(
     ({ aspect, col, row }) => gates[aspect]?.col === col && gates[aspect]?.row === row,
   );
 

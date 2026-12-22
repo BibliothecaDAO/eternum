@@ -96,7 +96,6 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "site-effects": siteEffectsScenario,
   deep: () => deepScenario(),
   "deep-grown": () => deepScenario("grown"),
-  "deep-middle": () => deepScenario("middle"),
   "deep-settling": () => deepScenario("settling"),
   "deep-spire-settling": () => deepSpireScenario(),
   "deep-unopened": () => deepScenario("unopened"),
