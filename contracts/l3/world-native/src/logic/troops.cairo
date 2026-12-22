@@ -1179,6 +1179,7 @@ pub fn command_explorer(
     )
 }
 
+#[inline(never)]
 fn expire_home_armies(home: ResourceKey, context: crate::commands::ExecutionContext) {
     let today = crate::logic::army_days::today(context.game.unbox(), context.timestamp);
     let mut ended = today;
@@ -1199,6 +1200,7 @@ fn expire_home_armies(home: ResourceKey, context: crate::commands::ExecutionCont
     crate::logic::stores::send_troops_home(home, ended, survivors.span());
 }
 
+#[inline(never)]
 fn expire_explorer(
     key: ExplorerKey, mut explorer: ExplorerTroops, context: crate::commands::ExecutionContext,
 ) -> Option<crate::resources::ResourceAmount> {

@@ -6,7 +6,7 @@ pub mod ResourcesLogic {
     use crate::logic::release::ReleaseState;
     use crate::logic::resources::ResourceState;
     use crate::ownership::StoryEvent;
-    use crate::resources::{RealmHomecomingTrait, ResourceKey};
+    use crate::resources::ResourceKey;
     use crate::troops::ExplorerKey;
 
     component!(path: crate::logic::mines::MineState, storage: mines, event: MineEvent);
@@ -355,7 +355,7 @@ pub mod ResourcesLogic {
                         crate::logic::resources::rule(troop).unit_weight,
                         nightfall.try_into().unwrap(),
                     );
-                returned = returned.joined_by(troop, stored);
+                returned = crate::resources::RealmHomecomingTrait::joined_by(returned, troop, stored);
             }
             if returned != before {
                 crate::logic::stores::write_homecoming(home, returned);

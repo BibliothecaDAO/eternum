@@ -122,6 +122,7 @@ fn write_cart(key: ResourceKey, cart: RealmCart) {
     crate::logic::structures::StructureState::emit(event);
 }
 
+#[inline(never)]
 pub fn send_troops_home(home: ResourceKey, day: u64, survivors: Span<ResourceAmount>) {
     if survivors.is_empty() {
         return;

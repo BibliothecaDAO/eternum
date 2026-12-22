@@ -199,6 +199,7 @@ fn a_realm_that_acts_two_days_later_gets_what_it_would_have_got_at_once() {
         };
         act(scene, at);
         assert_eq!(came_home(scene), (shared(6_000, 10), 0, 0));
+        act(scene, two_days_on);
         settle(scene.d, scene.home, knights(), two_days_on);
         totals.append(stored(scene.d, scene.home, knights()));
     }
@@ -222,6 +223,8 @@ fn production_up_to_nightfall_takes_its_room_before_the_troops_do() {
 fn a_store_settled_past_nightfall_takes_the_troops_it_has_room_for() {
     let scene = with_barracks(10);
     let at = night(scene) + 600;
+    let name = crate::names::SetEntityName { entity_id: scene.home.entity_id, name: 'Dusk' };
+    applied(scene.d, scene.home.game_id, Command::SetEntityName(name), at);
     settle(scene.d, scene.home, knights(), at);
     let before = stored(scene.d, scene.home, knights());
     act(scene, at);
@@ -287,7 +290,6 @@ fn a_free_army_met_in_the_deep_returns_its_share_of_what_the_poison_left() {
     let met = army(scene.d, scene.first).coord;
     let at = night(scene) + 60;
     let context = crate::tests::context(scene.d.games, scene.home.game_id);
-    let mut events = spy_events();
     interact_with_state(
         scene.d.games,
         || crate::logic::deep::clear_expired_occupant(
@@ -298,11 +300,15 @@ fn a_free_army_met_in_the_deep_returns_its_share_of_what_the_poison_left() {
     assert!(!gone(scene, scene.second));
     assert_eq!(came_home(scene), (shared(2_000, 10), 0, 0));
 
+    let mut events = spy_events();
     act(scene, at);
     assert!(gone(scene, scene.second));
     assert_eq!(came_home(scene), (shared(2_000, 10), shared(1_000, 10), 0));
     assert_eq!(in_store(scene), (shared(2_000, 10), shared(1_000, 10)));
-    assert_eq!(homecoming_rows(ref events, scene.d).len(), 2);
+    assert_eq!(
+        homecoming_rows(ref events, scene.d),
+        array![RealmHomecoming { day: 0, knights: shared(2_000, 10), archers: shared(1_000, 10), scouts: 0 }],
+    );
 }
 
 #[test]
