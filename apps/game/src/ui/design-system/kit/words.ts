@@ -545,11 +545,7 @@ const heldAgainstNeed = (held: number | undefined, need: number): string => {
 const priceRaised = (standing: string) => `Price rises per copy built: ${standing}`;
 /** What a building does, in one line on its card's tooltip: "Wheat +5/min". */
 const makes = (noun: string, rate: string) => `${noun} ${rate}`;
-const storesMore = (share: string) => `${WHEAT} and ${LABOR.toLowerCase()} ${STORAGE.toLowerCase()} ${share}`;
-const startsNewArmies = (attribute: string, tier: number): RankedWords => [
-  `new armies start with ${attribute} `,
-  { rank: tier },
-];
+const MAKES_NOTHING_YET = "Makes nothing yet";
 
 /** A map plate's words: a thing with no guard, the troops on their way to one. */
 const UNDEFENDED = "Undefended";
@@ -1166,7 +1162,6 @@ const STRIKE_RULE_WORDS = {
 export interface TroopFigures {
   archerCut: number;
   scoutCut: number;
-  guardCut: number;
   scoutReveal: number;
   baseReveal: number;
   attackStamina: number;
@@ -1174,7 +1169,6 @@ export interface TroopFigures {
 export interface TroopTraits {
   mark: CombatMark;
   damageCut: "archer" | "scout" | null;
-  guard: boolean;
   scout: boolean;
 }
 const scoutRevealLine = (figures: TroopFigures) => `${formatExact(figures.scoutReveal)} stamina reveal`;
@@ -1182,20 +1176,16 @@ const damageCutOf = (cut: Exclude<TroopTraits["damageCut"], null>, figures: Troo
   cut === "archer" ? figures.archerCut : figures.scoutCut;
 const reducedDamageLine = (cut: Exclude<TroopTraits["damageCut"], null>, figures: TroopFigures) =>
   `${lessPercent(damageCutOf(cut, figures))} less damage`;
-const guardDeepLine = (figures: TroopFigures) =>
-  `${lessPercent(figures.guardCut)} less damage taken guarding in the ${DEEP}`;
-const troopLines = ({ mark, damageCut, guard, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
+const troopLines = ({ mark, damageCut, scout }: TroopTraits, figures: TroopFigures): readonly string[] => {
   const result: string[] = [];
   if (mark === "bow") result.push(STRIKE_RULE_WORDS.bow);
   if (scout) result.push(scoutRevealLine(figures));
   if (damageCut) result.push(reducedDamageLine(damageCut, figures));
-  if (guard) result.push(guardDeepLine(figures));
   return result;
 };
 const TROOP_TRAIT_WORDS = {
   lines: troopLines,
   damageValue: reducedDamageLine,
-  guardValue: guardDeepLine,
 } as const;
 const BEAST_MARK_TIPS = {
   blade: `${COMBAT_MARK_WORDS.blade} · ${STRIKE_RULE_WORDS.blade}`,
@@ -1226,7 +1216,6 @@ const UNIT_DETAILS_WORDS = {
   strikeRule: STRIKE_RULE_WORDS,
   rows: {
     damage: "Damage",
-    guardDeep: `Guarding ${DEEP}`,
     revealStamina: "Reveal stamina",
     attackStamina: "Attack stamina",
     trainedAt: "Trained at",
@@ -1265,10 +1254,9 @@ const UNLOCKED = "Unlocked";
 const BUILD_GROUPS = {
   economy: "Economy",
   army: "Army",
-  unique: "Unique",
+  places: "Stores and places",
 } as const;
 const requiresRank = (rank: string) => `Unlocks at ${rank}`;
-const ONE_PER_REALM_MARK = "1×";
 const plotsUsed = (used: number, total: number) => `${used} / ${total} plots`;
 const armiesHere = (count: number) => (count === 1 ? "1 army" : `${count} armies`);
 const FREE = "Free";
@@ -3251,8 +3239,7 @@ const en = {
   heldAgainstNeed: heldAgainstNeed,
   priceRaised: priceRaised,
   makes: makes,
-  storesMore: storesMore,
-  startsNewArmies: startsNewArmies,
+  makesNothingYet: MAKES_NOTHING_YET,
   undefended: UNDEFENDED,
   slotAdd: SLOT_ADD,
   slotEmpty: SLOT_EMPTY,
@@ -3329,7 +3316,6 @@ const en = {
   unlocked: UNLOCKED,
   buildGroups: BUILD_GROUPS,
   requiresRank: requiresRank,
-  onePerRealmMark: ONE_PER_REALM_MARK,
   plotsUsed: plotsUsed,
   armiesHere: armiesHere,
   free: FREE,

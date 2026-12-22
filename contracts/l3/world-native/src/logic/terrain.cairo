@@ -49,7 +49,7 @@ pub fn raise_expedition_home(key: TileKey, context: crate::commands::BiomeContex
     let spacing = crate::logic::settlement::spacing();
     let coord = Coord { alt: key.alt, x: key.col, y: key.row };
     assert!(crate::expeditions::is_home_ring(coord, spacing), "not a home ring");
-    let center = crate::expeditions::home_ring_center(coord, spacing);
+    let center = crate::expeditions::region_center(coord, spacing);
     let center_key = tile_key(key.game_id, center);
     if ring_materialized(center_key) {
         return;

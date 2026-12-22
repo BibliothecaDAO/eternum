@@ -1,6 +1,6 @@
 import { SEASON_ONE_CARRY, SEASON_THANKS, type RedeemCodeKind } from "@realms-world/identity";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
-import { buildingOpensAtLevel, buildStoryEventPresentation } from "@bibliothecadao/eternum";
+import { buildStoryEventPresentation } from "@bibliothecadao/eternum";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 
@@ -18,6 +18,7 @@ import {
   ResourcesIds,
   TroopType,
   type AspectId,
+  buildingOpensAtLevel,
 } from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import type { AlertsPopupAsk } from "@/shell/profile/alerts-ask";
@@ -406,15 +407,15 @@ const BUILD_TILES: LabTile[] = [
     price(6_800),
   ),
   tile(
-    BuildingType.SupplyYard,
-    "supply-yard",
-    buildingName(BuildingType.SupplyYard),
-    { icon: "order-skill" },
+    BuildingType.LaborStore,
+    "storehouse",
+    buildingName(BuildingType.LaborStore),
+    { icon: "storehouse" },
     trainingPrice,
   ),
 ];
 const SHORT_TILES: LabTile[] = BUILD_TILES.map((card) =>
-  card.group === "unique" ? { ...card, standing: essenceShortPrice } : card,
+  card.group === "places" ? { ...card, standing: essenceShortPrice } : card,
 );
 const EARLY_TILES: LabTile[] = [
   tile(BuildingType.ResourceWheat, "farm", "Farm", { icon: "wheat", value: "+5/min" }, price(800)),
@@ -427,10 +428,10 @@ const EARLY_TILES: LabTile[] = [
     price(800),
   ),
   tile(
-    BuildingType.SupplyYard,
-    "supply-yard",
-    buildingName(BuildingType.SupplyYard),
-    { icon: "order-skill" },
+    BuildingType.LaborStore,
+    "storehouse",
+    buildingName(BuildingType.LaborStore),
+    { icon: "storehouse" },
     trainingPrice,
   ),
 ];

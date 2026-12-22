@@ -97,7 +97,7 @@ staged = 'node_modules/.bin/prettier --check --ignore-unknown'
 cmd = 'bash contracts/l3/check-native.sh build && bash contracts/l3/check-native.sh build-blitz && pnpm run schema:native && pnpm run fixtures:native && bun contracts/l3/world-native/scripts/pin-release-classes.ts --write && git diff --binary > "$FLOW_TMP/schema.patch"'
 
 [kind.balance-write]
-cmd = 'pnpm run build:packages && bun contracts/l3/world-native/scripts/balance-modules.ts && git add -N contracts/l3/world-native/src contracts/l3/world-native/schema && git diff --binary > "$FLOW_TMP/balance.patch"'
+cmd = 'pnpm run build:packages && pnpm run config:generate && bun contracts/l3/world-native/scripts/balance-modules.ts && git add -N config/generated contracts/l3/world-native/src contracts/l3/world-native/schema && git diff --binary > "$FLOW_TMP/balance.patch"'
 
 [kind.ledger-abi-write]
 cmd = 'bash contracts/l3/check-native.sh ledger-abi && git add -N contracts/l2/ledger/schema && git diff --binary -- contracts/l2/ledger/schema > "$FLOW_TMP/ledger-abi.patch"'
@@ -107,6 +107,9 @@ cmd = 'pnpm run build:packages && node scripts/icons/render-models.mjs "" "$FLOW
 
 [kind.herald-rs-write]
 cmd = 'bash apps/herald-rs/check/run.sh --write && cp apps/herald-rs/check/golden.json "$FLOW_TMP/golden.json"'
+
+[kind.combat-vectors-write]
+cmd = 'pnpm run build:packages && bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts inputs && bash contracts/l3/check-native.sh combat-vectors "$FLOW_TMP/recording.log" && bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts record "$FLOW_TMP/recording.log" && git diff --binary -- contracts/l3/world-native/tests/fixtures > "$FLOW_TMP/combat-vectors.patch"'
 
 [kind.format-write]
 cmd = 'pnpm run format && bash contracts/l3/check-native.sh format && git diff --binary > "$FLOW_TMP/format.patch"'

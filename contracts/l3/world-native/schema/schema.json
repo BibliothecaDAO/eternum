@@ -86,20 +86,23 @@
       "SHRINE_LORE_LEVEL": 1,
       "SPIRE_LORE_LEVEL": 2,
       "STOREROOM": 2,
-      "STOREROOM_LEVEL": 1,
       "WORKSHOP": 25,
       "BARRACKS": 28,
       "RANGE": 31,
-      "RATIONS_DEPOT": 41,
-      "CONSCRIPTION_CAMP": 44,
-      "RANGE_LEVEL": 1,
-      "CONSCRIPTION_CAMP_LEVEL": 1,
-      "RATIONS_DEPOT_LEVEL": 2,
       "FARM": 37,
+      "RATIONS_DEPOT": 41,
       "SUPPLY_YARD": 42,
-      "SUPPLY_YARD_LEVEL": 2,
       "SCOUTS_LODGE": 43,
-      "SCOUTS_LODGE_LEVEL": 1
+      "CONSCRIPTION_CAMP": 44,
+      "LABOR_STORE": 45,
+      "WHEAT_STORE": 46,
+      "TROOP_STORE": 47,
+      "POND": 48,
+      "GARDEN": 49,
+      "MEADOW": 50,
+      "ORCHARD": 51,
+      "GROVE": 52,
+      "PASTURE": 53
     },
     "fragment": {
       "WELCOME_PACK_REFILLS": 1,
@@ -2475,6 +2478,43 @@
         "value": "zero",
         "meaning": "No eligible Spire reveals on this home, day and layer yet."
       }
+    },
+    {
+      "name": "ExpeditionDark",
+      "identity": "0x45787065646974696f6e4461726b",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "alt",
+          "type": "core::bool",
+          "feltLength": 1
+        },
+        {
+          "name": "col",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "row",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "opened",
+          "type": "core::integer::u32",
+          "id": "0x6f70656e6564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 1
     },
     {
       "name": "ExpeditionDiscovery",
@@ -6119,6 +6159,48 @@
       }
     },
     {
+      "name": "StructureBuildingsMore",
+      "identity": "0x5374727563747572654275696c64696e67734d6f7265",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "packed_counts_4",
+          "type": "core::integer::u128",
+          "id": "0x7061636b65645f636f756e74735f34",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "Nothing has been built on this structure yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      },
+      "observation": {
+        "domain": "production",
+        "fields": {
+          "counts4": "packed_counts_4"
+        }
+      }
+    },
+    {
       "name": "EntityName",
       "identity": "0x456e746974794e616d65",
       "scope": "game",
@@ -6470,6 +6552,51 @@
           "revealSiteNeighbors": "reveal_site_neighbors"
         }
       },
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "RingGuard",
+      "identity": "0x52696e674775617264",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "layer",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "ring",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "troops",
+          "type": "core::integer::u32",
+          "id": "0x74726f6f7073",
+          "feltLength": 1
+        },
+        {
+          "name": "spread_percent",
+          "type": "core::integer::u8",
+          "id": "0x7370726561645f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "growth_percent",
+          "type": "core::integer::u8",
+          "id": "0x67726f7774685f70657263656e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 3,
+      "valueLength": 3,
       "derivedFrom": "preset"
     },
     {
@@ -7798,6 +7925,16 @@
         }
       ]
     },
+    "world_native::buildings::StructureBuildingsMore": {
+      "type": "struct",
+      "name": "world_native::buildings::StructureBuildingsMore",
+      "members": [
+        {
+          "name": "packed_counts_4",
+          "type": "core::integer::u128"
+        }
+      ]
+    },
     "world_native::combat_actions::AttackExplorer": {
       "type": "struct",
       "name": "world_native::combat_actions::AttackExplorer",
@@ -8596,6 +8733,16 @@
         }
       ]
     },
+    "world_native::expeditions::ExpeditionDark": {
+      "type": "struct",
+      "name": "world_native::expeditions::ExpeditionDark",
+      "members": [
+        {
+          "name": "opened",
+          "type": "core::integer::u32"
+        }
+      ]
+    },
     "world_native::expeditions::ExpeditionDiscovery": {
       "type": "struct",
       "name": "world_native::expeditions::ExpeditionDiscovery",
@@ -8651,6 +8798,24 @@
         {
           "name": "clear",
           "type": "core::option::Option::<world_native::expeditions::SiteClear>"
+        }
+      ]
+    },
+    "world_native::expeditions::RingGuard": {
+      "type": "struct",
+      "name": "world_native::expeditions::RingGuard",
+      "members": [
+        {
+          "name": "troops",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "spread_percent",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "growth_percent",
+          "type": "core::integer::u8"
         }
       ]
     },
@@ -11658,5 +11823,5 @@
       ]
     }
   },
-  "identity": "6bdf91110700c51954b5c788fd105b73262c8c5495cdd5f91e5438b80702104a"
+  "identity": "28c11f8ff22e5fe8632d8cad151a7169fb3b003bf53d7aae20887b3bb2bdd3af"
 }

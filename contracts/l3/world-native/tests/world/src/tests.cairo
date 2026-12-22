@@ -35,21 +35,24 @@ fn row_set_member_and_deleted_have_exact_wire_shapes_and_zero_is_present() {
     fixture.update_troops(key, explorer.troops);
     fixture.destroy(key);
     let events = spy.get_events().emitted_by(deployment.games);
-    assert_eq!(events.events.len(), 4);
+    assert_eq!(events.events.len(), 5);
     let (_, member) = events.events.at(0);
-    let (_, occupancy_deleted) = events.events.at(1);
+    let (_, dark_closed) = events.events.at(1);
+    assert_eq!(dark_closed.keys.span(), array![selector!("MapEvent"), selector!("RowSet"), 1, 'TileOpt'].span());
+    assert_eq!(dark_closed.data.span(), array![4, 1, 0, acting_tile(key).col.into(), 34, 1, 0].span());
+    let (_, occupancy_deleted) = events.events.at(2);
     assert_eq!(
         occupancy_deleted.keys.span(),
         array![selector!("MapEvent"), selector!("RowDeleted"), 1, 'TileOccupancy'].span(),
     );
     assert_eq!(occupancy_deleted.data.span(), array![4, 1, 0, acting_tile(key).col.into(), 34].span());
-    let (_, discovery_deleted) = events.events.at(2);
+    let (_, discovery_deleted) = events.events.at(3);
     assert_eq!(
         discovery_deleted.keys.span(),
         array![selector!("TroopEvent"), selector!("RowDeleted"), 1, 'ArmyDiscovery'].span(),
     );
     assert_eq!(discovery_deleted.data.span(), array![2, 1, key.explorer_id.into()].span());
-    let (_, deleted) = events.events.at(3);
+    let (_, deleted) = events.events.at(4);
     assert_eq!(
         member.keys.span(),
         array![selector!("TroopEvent"), selector!("RowMemberSet"), 1, 'ExplorerTroops', 'troops'].span(),

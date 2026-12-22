@@ -16,20 +16,14 @@ import { aspectWonderKitPath } from "../structures/realm-kit";
 import { PROCEDURAL_RIFT_TILE_PATH } from "../structures/reward-tile-kit";
 import { REALM_SUPPORT_PATHS } from "../structures/realm-support-kit";
 
-it("gives every Frontier building its own distinct model without changing other modes", () => {
+it("draws every Frontier building, each painted model once, without changing other modes", () => {
   const frontier = MODE_MODEL_PATHS.frontier;
-  const seen = new Map<string, BuildingType>();
+  const drawn = frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS];
 
-  for (const type of nonEmpty(FRONTIER_BUILDING_TYPES)) {
-    const resolved = frontierPaintedBuildingPath(type);
-    expect(resolved, BuildingType[type]).toBeTruthy();
-    expect(frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][type]).toBe(resolved);
-    expect(
-      seen.has(resolved!),
-      `${BuildingType[type]} shares ${resolved} with ${BuildingType[seen.get(resolved!)!]}`,
-    ).toBe(false);
-    seen.set(resolved!, type);
-  }
+  for (const type of nonEmpty(FRONTIER_BUILDING_TYPES)) expect(drawn[type], BuildingType[type]).toBeTruthy();
+  const painted = nonEmpty(FRONTIER_BUILDING_TYPES.filter((type) => frontierPaintedBuildingPath(type)));
+  expect(painted.map((type) => drawn[type])).toEqual(painted.map((type) => frontierPaintedBuildingPath(type)));
+  expect(new Set(painted.map((type) => drawn[type])).size).toBe(painted.length);
 
   expect(frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][BuildingType.Storehouse]).toBe(
     REALM_SUPPORT_PATHS.storeroom,

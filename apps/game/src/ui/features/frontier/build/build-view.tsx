@@ -37,7 +37,6 @@ export type BuildTile = {
         raised?: string;
         short?: { of: Price["of"]; wait: Wait | undefined };
       }
-    | { kind: "built" }
     | { kind: "level"; level: number; prices: readonly Price[] };
 };
 
@@ -115,7 +114,7 @@ export const BuildView = ({
 
 type IndexedTile = { tile: BuildTile; index: number };
 
-const GROUP_ICONS = { economy: "wheat", army: "barracks", unique: "crown" } as const satisfies Record<
+const GROUP_ICONS = { economy: "wheat", army: "barracks", places: "storehouse" } as const satisfies Record<
   BuildGroup,
   IconMeaning
 >;
@@ -169,7 +168,7 @@ const ChosenLine = ({ tile, prices }: { tile: BuildTile; prices: readonly Price[
   const raised = tile.standing.kind === "price" ? tile.standing.raised : undefined;
   return (
     <span className="build-chosen__line">
-      {tile.standing.kind !== "built" && <RaisedPrice prices={prices} raised={raised} />}
+      <RaisedPrice prices={prices} raised={raised} />
       <span data-build-does className="build-does">
         {tile.gives.value !== undefined ? <Gives gives={tile.gives} /> : <HudRanked words={tile.does} />}
       </span>
@@ -204,49 +203,34 @@ const TileButton = ({
       size="sm"
       title={tile.name}
       picture={<SemanticIcon name={tile.icon} size={40} />}
-      corner={tile.standing.kind === "built" ? undefined : <TileBadge standing={tile.standing} group={tile.group} />}
+      corner={tile.standing.kind === "level" ? <LockBadge level={tile.standing.level} /> : undefined}
       detail={
-        tile.standing.kind === "built" ? undefined : (
-          <span className="build-tile-detail">
-            {tile.standing.kind === "level" && (
-              <span data-build-needs className="build-tile-needs">
-                {wordTable.requiresRank(rankName(tile.standing.level))}
-              </span>
-            )}
-            {gainShown && tile.gives.value !== undefined && tile.standing.kind === "price" && (
-              <Gives gives={tile.gives} />
-            )}
-            <TilePrice standing={tile.standing} />
-          </span>
-        )
+        <span className="build-tile-detail">
+          {tile.standing.kind === "level" && (
+            <span data-build-needs className="build-tile-needs">
+              {wordTable.requiresRank(rankName(tile.standing.level))}
+            </span>
+          )}
+          {gainShown && tile.gives.value !== undefined && tile.standing.kind === "price" && (
+            <Gives gives={tile.gives} />
+          )}
+          <TilePrice standing={tile.standing} />
+        </span>
       }
-      done={tile.standing.kind === "built"}
       selected={chosen}
       tone={chosen && tile.standing.kind === "price" && tile.standing.short ? "bad" : undefined}
       data-locked={isUnavailable(tile.standing) || undefined}
-      onClick={tile.standing.kind === "built" ? undefined : onChoose}
+      onClick={onChoose}
     />
   </span>
 );
 
 const asWords = (words: RankedWords | string): RankedWords => (typeof words === "string" ? [words] : words);
 
-const TileBadge = ({
-  standing,
-  group,
-}: {
-  standing: Exclude<BuildTile["standing"], { kind: "built" }>;
-  group: BuildGroup;
-}) => {
-  if (standing.kind === "price")
-    return group === "unique" ? (
-      <span className="build-badge" data-standing="unique">
-        {wordTable.onePerRealmMark}
-      </span>
-    ) : null;
-  const line = rankName(standing.level);
+const LockBadge = ({ level }: { level: number }) => {
+  const line = rankName(level);
   return (
-    <span role="img" aria-label={line} data-tip={line} className="build-badge" data-standing={standing.kind}>
+    <span role="img" aria-label={line} data-tip={line} className="build-badge" data-standing="level">
       <SemanticIcon name="lock" size={12} />
     </span>
   );
@@ -262,7 +246,7 @@ export const Gives = ({ gives }: { gives: BuildTile["gives"] }) => (
 const isUnavailable = (standing: BuildTile["standing"]): boolean =>
   standing.kind === "level" || (standing.kind === "price" && standing.short !== undefined);
 
-const TilePrice = ({ standing }: { standing: Exclude<BuildTile["standing"], { kind: "built" }> }) => {
+const TilePrice = ({ standing }: { standing: BuildTile["standing"] }) => {
   const short = standing.kind === "price" ? standing.short : undefined;
   return (
     <span data-build-price className="build-tile-price">

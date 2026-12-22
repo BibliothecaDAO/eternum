@@ -1,9 +1,14 @@
 use starknet::storage::StorageMapReadAccess;
 
+fn opens_at(category: u8) -> u8 {
+    assert!(category > 0 && category <= crate::buildings::BOARD_CATEGORY_COUNT, "invalid building category");
+    *crate::balance::structures::OPENS_AT_LEVELS.span().at(category.into() - 1)
+}
+
 #[starknet::contract]
 pub mod ConstructionLogic {
     use starknet::ContractAddress;
-    use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerReadAccess};
+    use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
     use crate::buildings::{Building, BuildingKey};
     use crate::events::RowSet;
     use crate::game::assert_playing;
@@ -87,17 +92,10 @@ pub mod ConstructionLogic {
             let location = crate::logic::buildings::building_key(key, coord);
             let rule = self.buildings.rule(crate::buildings::BuildingRuleKey { game_id, category: command.category });
             let board = crate::logic::buildings::board();
-            self.assert_board_category(key, command.category, board);
-            self.settle_stores_before_storeroom(key, command.category, context);
+            self.assert_board_category(key, command.category);
             self.erect_building(key, actor, location, coord, command.category, context.timestamp);
             self.change_board_building(key, base, command.category, board, true, context);
-            let mut count = crate::buildings::category_count(
-                self.buildings.data.buildings.structure_buildings.read((game_id, command.structure_id)),
-                command.category,
-            );
-            if command.category == crate::research::WORKSHOP {
-                count -= 1;
-            }
+            let count = self.standing(key, command.category);
             let labor_paid = crate::logic::buildings::pay_building_costs(
                 key,
                 actor,
@@ -111,7 +109,6 @@ pub mod ConstructionLogic {
             );
             let building = self.buildings.building(location).unwrap();
             self.buildings.write_building(location, Building { labor_paid, ..building });
-            self.grant_training_start(key, base, command.category, board, context);
             ()
         }
         fn destroy_building(
@@ -131,7 +128,6 @@ pub mod ConstructionLogic {
                 building.category != 25 || command.coord.x != 10 || command.coord.y != 10,
                 "cannot destroy labor building",
             );
-            self.settle_stores_before_storeroom(key, building.category, context);
             self.buildings.remove(location, building);
             let board = crate::logic::buildings::board();
             self.change_board_building(key, base, building.category, board, false, context);
@@ -286,48 +282,13 @@ pub mod ConstructionLogic {
             let resources = self.data.structures.structures.entry((key.game_id, key.entity_id)).resources_packed.read();
             assert!(crate::buildings::can_produce(category, resources), "structure cannot produce building resource");
         }
-        fn grant_training_start(
-            ref self: ContractState,
-            key: ResourceKey,
-            base: StructureBase,
-            category: u8,
-            board: crate::buildings::BoardRules,
-            context: crate::commands::ExecutionContext,
-        ) {
-            if !crate::research::is_training(category) {
-                return;
-            }
-            let row = if category == crate::research::CONSCRIPTION_CAMP {
-                crate::research::ROW_CONSCRIPTION
-            } else if category == crate::research::RATIONS_DEPOT {
-                crate::research::ROW_RATIONS
-            } else {
-                crate::research::ROW_SUPPLY_YARD
-            };
-            let before = crate::logic::research::require(key).learned;
-            if crate::research::tier(before, row) != 0 {
-                return;
-            }
-            let after = crate::research::learn(before, row);
-            crate::logic::research::write(key, crate::research::RealmKnowledge { learned: after });
-            self.apply_research(key, base, row, board, before, after, context);
-        }
-
-        fn assert_board_category(
-            self: @ContractState, key: ResourceKey, category: u8, board: crate::buildings::BoardRules,
-        ) {
+        fn assert_board_category(self: @ContractState, key: ResourceKey, category: u8) {
             let level = self.data.structures.structures.entry((key.game_id, key.entity_id)).base.read().level;
-            assert!(level >= crate::research::opens_at_level(category), "building needs a higher realm level");
-            if !crate::research::one_per_realm(category) {
-                return;
-            }
-            assert!(self.standing(key, category) == 0, "realm holds one of this building");
+            assert!(level >= super::opens_at(category), "building needs a higher realm level");
         }
         // The buildings of a type standing on a realm board; the castle's own labor producer is not a workshop.
         fn standing(self: @ContractState, key: ResourceKey, category: u8) -> u8 {
-            let count = crate::buildings::category_count(
-                self.data.buildings.structure_buildings.read((key.game_id, key.entity_id)), category,
-            );
+            let count = crate::buildings::building_count(crate::logic::buildings::counts(key), category);
             if category == crate::research::WORKSHOP {
                 count - 1
             } else {
@@ -337,17 +298,6 @@ pub mod ConstructionLogic {
         fn assert_row_open(self: @ContractState, key: ResourceKey, row: u8) {
             let category = crate::research::row_category(row);
             assert!(category == 0 || self.standing(key, category) != 0, "research row needs a standing building");
-        }
-        fn settle_stores_before_storeroom(
-            ref self: ContractState, key: ResourceKey, category: u8, context: crate::commands::ExecutionContext,
-        ) {
-            if category != crate::research::STOREROOM {
-                return;
-            }
-            let resources = self.resources_dispatcher(key.game_id);
-            let resource_context = crate::commands::resource_context(context);
-            resources.spend_resource(key, crate::resources::WHEAT, 0, context.timestamp, resource_context);
-            resources.spend_resource(key, crate::resources::LABOR, 0, context.timestamp, resource_context);
         }
         fn pay_research(
             ref self: ContractState,

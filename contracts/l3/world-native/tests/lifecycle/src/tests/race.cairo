@@ -365,9 +365,8 @@ fn recorded_clear_mist_changes_real_reveals_only_on_its_day() {
                             crate::spires::ExpeditionSpireKey {
                                 game_id, structure_id: home.entity_id, epoch: day, depth: 0,
                             },
-                        )
-                            .unwrap();
-                        assert_eq!(spire, crate::spires::ExpeditionSpire { reveals: 1, location: None });
+                        );
+                        assert_eq!(spire, None);
                     } else if day == 1 {
                         let tile = crate::logic::map::occupancy(crate::geometry::tile_key(game_id, destination))
                             .unwrap();
@@ -606,15 +605,14 @@ fn spoils_clear(category: u8) {
         d.games,
         || {
             let receipt = crate::logic::expeditions::expedition_site(site_key).unwrap().clear.unwrap();
-            let rules = crate::logic::expeditions::depth_rules(0);
-            let band = crate::expeditions::is_band(site, rules);
-            assert_eq!(crate::logic::progression::require(key).oath_pick != 0, band);
+            let rules = crate::logic::expedition_rules::depth_rules(0);
+            assert_eq!(crate::logic::progression::require(key).oath_pick, 0);
             if category == crate::taxonomy::RUIN_CATEGORY {
                 assert_eq!(receipt.reward, None);
                 let found = discovered_relic.unwrap();
                 assert_eq!(crate::army_relics::rank_of(crate::logic::army_relics::read(key), found.kind), found.rank);
             } else {
-                let base = crate::expeditions::site_reward(category, site, 0, band, rules);
+                let base = crate::expeditions::site_reward(category, site, 0, false, rules);
                 assert_eq!(
                     receipt.reward,
                     base.map(|reward| crate::resources::ResourceAmount { amount: reward.amount * 2, ..reward }),

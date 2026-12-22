@@ -28,7 +28,7 @@ pub fn read(key: ExpeditionSpireKey) -> Option<ExpeditionSpire> {
 }
 
 pub fn discover(key: ExpeditionSpireKey, coord: Coord, seed: u256) -> bool {
-    assert!(key.depth < 3 && !coord.alt, "spires require an upper layer");
+    assert!(key.depth == 0 && !coord.alt, "spires require an upper layer");
     let previous = read(key).unwrap_or(ExpeditionSpire { reveals: 0, location: None });
     if previous.location.is_some() {
         return false;
@@ -36,6 +36,25 @@ pub fn discover(key: ExpeditionSpireKey, coord: Coord, seed: u256) -> bool {
     let next = crate::spires::discover(previous, coord, seed);
     write(key, next);
     next.location.is_some()
+}
+
+pub fn raise(game_id: u32, coord: Coord, home: u64, context: crate::commands::BiomeContext) {
+    let key = crate::geometry::tile_key(game_id, coord);
+    if crate::logic::map::occupancy(key).is_some() {
+        return;
+    }
+    if crate::logic::map::tile(key).is_none() {
+        crate::logic::map::MapState::reveal(key, crate::logic::map::biome(key, context));
+    }
+    crate::logic::map::MapState::occupy(
+        key, crate::entity_ids::allocate_home(game_id, home), crate::taxonomy::SPIRE_OCCUPIER, false,
+    );
+}
+
+pub fn place(key: ExpeditionSpireKey, coord: Coord) {
+    if read(key).is_none() {
+        write(key, ExpeditionSpire { reveals: 0, location: Some(coord) });
+    }
 }
 
 fn write(key: ExpeditionSpireKey, next: ExpeditionSpire) {
@@ -59,30 +78,58 @@ fn write(key: ExpeditionSpireKey, next: ExpeditionSpire) {
 
 pub fn descent_origin(key: ExpeditionSpireKey, army: Coord, target_depth: u8) -> Coord {
     assert!(key.depth < 3 && target_depth == key.depth + 1, "spire leads one layer down");
-    let spire = read(key).and_then(|row| row.location).expect('spire has not been found');
+    let spire = if key.depth == 2 {
+        crate::expeditions::region_center(army, crate::logic::settlement::spacing())
+    } else {
+        read(key).and_then(|row| row.location).expect('spire has not been found')
+    };
     assert!(army == spire || crate::geometry::adjacent(army, spire), "army must be at its realm's spire");
     spire
 }
 
-pub fn nearest_free_arrival(game_id: u32, origin: Coord, spacing: u32) -> Coord {
-    if crate::logic::map::occupancy(crate::geometry::tile_key(game_id, origin)).is_none() {
-        return origin;
+pub fn land(
+    game_id: u32, home: u64, aspect: u8, above: Coord, depth: u8, day: u64, context: crate::commands::BiomeContext,
+) -> Coord {
+    let spacing = crate::logic::settlement::spacing();
+    let below = if depth == 1 {
+        Coord { y: above.y + spacing, ..above }
+    } else {
+        crate::expeditions::hollow(spacing, aspect, day)
+    };
+    let corner = crate::logic::expeditions::landing_corner(above, below);
+    if depth == 1 {
+        place(ExpeditionSpireKey { game_id, structure_id: home, epoch: day, depth }, corner);
+        raise(game_id, corner, home, context);
+    } else {
+        raise(game_id, crate::expeditions::region_center(below, spacing), home, context);
     }
-    for radius in 1..spacing {
+    nearest_free_arrival(game_id, corner)
+}
+
+fn nearest_free_arrival(game_id: u32, corner: Coord) -> Coord {
+    if is_free_landing(game_id, corner, corner) {
+        return corner;
+    }
+    for radius in 1..2 * crate::expeditions::RING_COUNT * crate::logic::expedition_rules::ring_width() + 1 {
         for direction in 0_u8..6 {
             for step in 0..radius {
-                let Some(point) = crate::geometry::checked_neighbor_at_distance(origin, direction, radius)
+                let Some(point) = crate::geometry::checked_neighbor_at_distance(corner, direction, radius)
                     .and_then(
-                        |corner| crate::geometry::checked_neighbor_at_distance(corner, (direction + 2) % 6, step),
+                        |side| crate::geometry::checked_neighbor_at_distance(side, (direction + 2) % 6, step),
                     ) else {
                     continue;
                 };
-                if crate::expeditions::inside_region(origin, point, spacing)
-                    && crate::logic::map::occupancy(crate::geometry::tile_key(game_id, point)).is_none() {
+                if is_free_landing(game_id, corner, point) {
                     return point;
                 }
             }
         }
     }
     panic!("destination layer is full")
+}
+
+fn is_free_landing(game_id: u32, corner: Coord, point: Coord) -> bool {
+    crate::expeditions::inside_region(corner, point, crate::logic::settlement::spacing())
+        && !crate::logic::expedition_rules::is_dark(point)
+        && crate::logic::map::occupancy(crate::geometry::tile_key(game_id, point)).is_none()
 }

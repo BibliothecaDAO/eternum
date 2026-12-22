@@ -1,6 +1,7 @@
 import { bankedCounterTarget } from "@/ui/motion/moments/banked-flight";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
-import { nativeResearchConstants, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import type { NativeRows } from "@bibliothecadao/eternum/game-client";
+import { BuildingType, buildingOpensAtLevel } from "@bibliothecadao/types";
 
 import { usePartShown } from "../opening/opening-context";
 import { useRealmStores } from "../realm-stores";
@@ -15,8 +16,8 @@ export const useStoreReadings = (
   const stores = useRealmStores(realm, rules);
   const shown: Partial<Record<StoreKind, boolean>> = {
     essence: usePartShown("essence-store"),
-    archers: realm !== null && realm.base.level >= nativeResearchConstants.RANGE_LEVEL,
-    scouts: realm !== null && realm.base.level >= nativeResearchConstants.SCOUTS_LODGE_LEVEL,
+    archers: realm !== null && realm.base.level >= buildingOpensAtLevel(BuildingType.ResourceArcherT1),
+    scouts: realm !== null && realm.base.level >= buildingOpensAtLevel(BuildingType.ScoutsLodge),
   };
   return (kinds ?? STORE_KINDS.filter((kind) => shown[kind] ?? true)).map((kind) => {
     const store = stores?.[kind];

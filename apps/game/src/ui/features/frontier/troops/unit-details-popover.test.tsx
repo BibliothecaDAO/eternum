@@ -264,9 +264,6 @@ describe("UnitDetailsTrigger", () => {
       expect(card.textContent).toContain(expectedMark);
       expect(card.textContent).toContain(words.unitDetails.role[subject.role]);
       expect(card.textContent).toContain(expectedMatchup);
-      if (subject.role === "enemyGuard") {
-        expect(card.textContent).toContain(words.troopTrait.guardValue(PRESET_TROOP_FIGURES));
-      }
       expect(card.textContent).not.toMatch(/full damage|hits together/i);
       expect(card.textContent).not.toContain("· -");
       expect(card.textContent).not.toContain("—");

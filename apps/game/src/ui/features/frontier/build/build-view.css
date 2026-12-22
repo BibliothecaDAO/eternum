@@ -59,14 +59,6 @@
   border-radius: 9999px;
   background: rgb(var(--hud-dark));
 }
-.build-badge[data-standing="unique"] {
-  width: auto;
-  min-width: 18px;
-  padding: 0 4px;
-  font-size: var(--hud-text-badge);
-  font-weight: var(--hud-weight-strong);
-  color: rgb(var(--hud-ink));
-}
 .build-tile-gives {
   display: inline-flex;
   align-items: center;

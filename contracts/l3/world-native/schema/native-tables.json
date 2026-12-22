@@ -26,6 +26,7 @@
     "StaminaTierRules": "shared",
     "ArmySlotRules": "shared",
     "DepthRules": "shared",
+    "RingGuard": "shared",
     "GameRegistry": "shared",
     "GameRelease": "shared",
     "SliceRules": "shared",
@@ -266,6 +267,15 @@
       ],
       "epoch": "epoch"
     },
+    "ExpeditionDark": {
+      "regions": [
+        {
+          "alt": "alt",
+          "x": "col",
+          "y": "row"
+        }
+      ]
+    },
     "ArmyDiscovery": {
       "entities": [
         "explorer_id"
@@ -338,6 +348,11 @@
       ]
     },
     "StructureBuildings": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "StructureBuildingsMore": {
       "entities": [
         "entity_id"
       ]

@@ -270,24 +270,21 @@ describe("the Deploy sheet", () => {
     const figures = {
       archerCut: 100 - nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT,
       scoutCut: 100 - nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT,
-      guardCut: 100 - nativeRuleConstants.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
       scoutReveal: nativeRuleConstants.SCOUT_EXPLORE_STAMINA,
       baseReveal: staminaRules.stamina_explore_stamina_cost,
       attackStamina: staminaRules.stamina_attack_req,
     };
     expect(troopFigures(store, 1)).toEqual(figures);
-    const knight = { mark: "blade", damageCut: null, guard: true, scout: false } as const;
+    const knight = { mark: "blade", damageCut: null, scout: false } as const;
     expect(troopTraits(TroopType.Knight)).toEqual(knight);
     expect(troopTraits(TroopType.Archer)).toEqual({
       mark: "bow",
       damageCut: "archer",
-      guard: false,
       scout: false,
     });
     expect(troopTraits(TroopType.Paladin)).toEqual({
       mark: "blade",
       damageCut: "scout",
-      guard: false,
       scout: true,
     });
     const { host, root } = render(store, row);
@@ -308,7 +305,6 @@ describe("the Deploy sheet", () => {
       expect(popover.textContent).toContain(words.combatMark.blade);
       expect(popover.textContent).toContain(words.unitDetails.classUnit(knight.mark));
       expect(popover.textContent).toContain(words.unitDetails.strikeRule[knight.mark]);
-      expect(popover.textContent).toContain(words.troopTrait.guardValue(figures));
       expect(popover.textContent).not.toMatch(/full damage|hits together/i);
     } finally {
       act(() => root.unmount());

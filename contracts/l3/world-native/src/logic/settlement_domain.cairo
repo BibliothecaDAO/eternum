@@ -90,7 +90,15 @@ pub mod SettlementLogic {
     impl ExpeditionRules of crate::expeditions::IExpeditionRules<ContractState> {
         #[cfg(feature: "test_support")]
         fn depth_rules(self: @ContractState, game_id: u32, depth: u8) -> crate::expeditions::DepthRules {
-            crate::logic::expeditions::depth_rules(depth)
+            crate::logic::expedition_rules::depth_rules(depth)
+        }
+        #[cfg(feature: "test_support")]
+        fn ring_guard(self: @ContractState, game_id: u32, layer: u8, ring: u8) -> crate::expeditions::RingGuard {
+            crate::logic::expedition_rules::ring_guard(layer, ring)
+        }
+        #[cfg(feature: "test_support")]
+        fn expedition_dark(self: @ContractState, key: crate::map::TileKey) -> crate::expeditions::ExpeditionDark {
+            crate::logic::expeditions::dark(key)
         }
     }
     #[abi(embed_v0)]

@@ -1,89 +1,83 @@
 pub use world_test_support::tests::frontier_guards::*;
 
 
+fn ring_tile(layer: u8, ring: u8, day: u64) -> crate::troops::Coord {
+    let center = crate::expeditions::site(crate::logic::settlement::spacing(), 7, day, layer);
+    let outward: u8 = if ring == crate::expeditions::DARK {
+        4
+    } else if layer == 0 {
+        ring
+    } else {
+        4 - ring
+    };
+    crate::geometry::neighbor_at_distance(center, 0, 5 * outward.into() - 1)
+}
+
+fn assert_guards_within(
+    rules: crate::rules::SliceRules,
+    coord: crate::troops::Coord,
+    category: u8,
+    band: bool,
+    troop: TroopType,
+    lower: u128,
+    upper: u128,
+) {
+    let mut least = upper;
+    let mut most = lower;
+    for seed in 0_u32..100 {
+        let guard = crate::logic::expeditions::site_guard(1, coord, category, band, seed.into(), rules, 360);
+        let count = guard.count / RESOURCE_PRECISION;
+        assert_eq!(guard.count % RESOURCE_PRECISION, 0);
+        assert!(count >= lower && count <= upper, "guard outside its ring's troops");
+        assert_eq!(guard.category, troop);
+        assert_eq!(guard.tier, TroopTier::T1);
+        least = core::cmp::min(least, count);
+        most = core::cmp::max(most, count);
+    }
+    assert!(most - least > (upper - lower) / 2, "guard size does not spread");
+}
+
 #[test]
-fn seeded_site_guards_keep_their_family_mark_on_the_inclusive_preset_grid() {
+fn every_found_guard_holds_its_rings_troops_ten_percent_more_or_less_two_times_below_the_surface() {
     let rules = release_rules();
-    let camps = array![(1170_u32, 1430_u32), (2340, 2860), (4680, 5720)];
-    let rifts = array![(1350_u32, 1650_u32), (2700, 3300), (5400, 6600)];
-    for depth_index in 0_u32..3 {
-        let depth = crate::logic::expeditions::depth_rules(depth_index.try_into().unwrap());
-        for category in array![crate::taxonomy::CAMP_CATEGORY, RIFT_CATEGORY] {
-            let (lower, upper) = if category == RIFT_CATEGORY {
-                *rifts.at(depth_index)
-            } else {
-                *camps.at(depth_index)
-            };
-            let mut saw_lower = false;
-            let mut saw_upper = false;
-            for seed in 0_u32..10000 {
-                let guard = frontier_guard(category, depth, seed.into(), rules, 360, false);
-                let count = guard.count / RESOURCE_PRECISION;
-                assert_eq!(guard.count % RESOURCE_PRECISION, 0);
-                assert!(count >= lower.into() && count <= upper.into(), "guard outside inclusive bounds");
-                assert_eq!((count - Into::<u32, u128>::into(lower)) % depth.guard_step.into(), 0);
-                saw_lower = saw_lower || count == lower.into();
-                saw_upper = saw_upper || count == upper.into();
-                assert_eq!(guard.tier, TroopTier::T1);
-                assert_eq!(
-                    guard.category, if category == RIFT_CATEGORY {
-                        TroopType::Archer
-                    } else {
-                        TroopType::Knight
-                    },
-                );
+    let surface = array![(900_u128, 1_100_u128), (1_800, 2_200), (3_600, 4_400), (7_200, 8_800)];
+    for layer in 0_u8..3 {
+        let times: u128 = if layer == 0 {
+            1
+        } else {
+            2
+        };
+        for ring in 1_u8..5 {
+            let coord = ring_tile(layer, ring, 0);
+            assert_eq!(crate::logic::expeditions::ring_at(coord), ring);
+            let (lower, upper) = *surface.at((ring - 1).into());
+            for (category, band, troop) in array![
+                (crate::taxonomy::CAMP_CATEGORY, false, TroopType::Knight), (RIFT_CATEGORY, false, TroopType::Archer),
+                (BEASTS_CATEGORY, false, TroopType::Knight), (BEASTS_CATEGORY, true, TroopType::Archer),
+            ] {
+                assert_guards_within(rules, coord, category, band, troop, lower * times, upper * times);
             }
-            assert!(saw_lower && saw_upper, "inclusive endpoint never drawn");
         }
     }
 }
 
 #[test]
-fn beasts_draw_two_depth_scaled_ranges_below_every_other_site_guard() {
+fn the_dark_guard_grows_with_each_tile_opened_on_its_map_and_the_next_day_starts_again() {
     let rules = release_rules();
-    let expected = array![(315_u128, 385_u128, 405_u128, 495_u128), (630, 770, 810, 990), (1260, 1540, 1620, 1980)];
-    let mut previous_stronger = 0;
-    for depth_index in 0_u32..3 {
-        let depth = crate::logic::expeditions::depth_rules(depth_index.try_into().unwrap());
-        let (weak_lower, weak_upper, strong_lower, strong_upper) = *expected.at(depth_index);
-        assert!(weak_lower > previous_stronger && strong_lower > weak_upper);
-        assert!(strong_upper < depth.site_guard_lower.into());
-        assert_eq!((depth.beast_weak_lower.into(), depth.beast_weak_upper.into()), (weak_lower, weak_upper));
-        assert_eq!((depth.beast_strong_lower.into(), depth.beast_strong_upper.into()), (strong_lower, strong_upper));
-        let mut weak_min = weak_upper;
-        let mut weak_max = weak_lower;
-        let mut strong_min = strong_upper;
-        let mut strong_max = strong_lower;
-        for seed in 0_u32..2000 {
-            let band = seed % 2 == 0;
-            let guard = frontier_guard(BEASTS_CATEGORY, depth, seed.into(), rules, 360, band);
-            assert_eq!(
-                guard.category,
-                if guard.count / RESOURCE_PRECISION <= weak_upper {
-                    TroopType::Knight
-                } else {
-                    TroopType::Archer
-                },
-            );
-            assert_eq!(guard.tier, TroopTier::T1);
-            assert_eq!(guard.count % RESOURCE_PRECISION, 0);
-            let count = guard.count / RESOURCE_PRECISION;
-            if !band {
-                assert!(count >= weak_lower && count <= weak_upper);
-                weak_min = core::cmp::min(weak_min, count);
-                weak_max = core::cmp::max(weak_max, count);
-            } else {
-                assert!(count >= strong_lower && count <= strong_upper);
-                strong_min = core::cmp::min(strong_min, count);
-                strong_max = core::cmp::max(strong_max, count);
-            }
+    let camp = crate::taxonomy::CAMP_CATEGORY;
+    for (layer, base, growth) in array![(0_u8, 8_000_u128, 5_u128), (1, 16_000, 10), (2, 16_000, 10)] {
+        let dark = ring_tile(layer, crate::expeditions::DARK, 0);
+        let elsewhere = crate::geometry::neighbor_at_distance(dark, 3, 40);
+        assert!(crate::logic::expedition_rules::is_dark(elsewhere));
+        for opened in 0_u32..4 {
+            assert_eq!(crate::logic::expeditions::dark(crate::logic::expeditions::dark_key(1, dark)).opened, opened);
+            let grown = base * (100 + growth * opened.into()) / 100;
+            assert_guards_within(rules, dark, camp, false, TroopType::Knight, grown * 9 / 10, grown * 11 / 10);
+            crate::logic::expeditions::open_dark(crate::logic::expeditions::dark_key(1, elsewhere));
         }
-        assert!(weak_min < weak_max && strong_min < strong_max, "beast count did not vary");
-        if depth_index < 2 {
-            assert_eq!((weak_min, weak_max), (weak_lower, weak_upper));
-            assert_eq!((strong_min, strong_max), (strong_lower, strong_upper));
-        }
-        previous_stronger = strong_upper;
+        let tomorrow = ring_tile(layer, crate::expeditions::DARK, 1);
+        assert_eq!(crate::logic::expeditions::dark(crate::logic::expeditions::dark_key(1, tomorrow)).opened, 0);
+        assert_guards_within(rules, tomorrow, camp, false, TroopType::Knight, base * 9 / 10, base * 11 / 10);
     }
 }
 

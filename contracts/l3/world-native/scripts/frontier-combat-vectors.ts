@@ -43,15 +43,18 @@ function buildInputs(): string {
     seed ^= seed << 5;
     return (seed >>> 0) % limit;
   };
+  const stamina = rules.troop_stamina_config;
+  const fullStamina = [stamina.stamina_knight_max, stamina.stamina_paladin_max, stamina.stamina_archer_max].map(Number);
   const tick = 100;
   const timestamp = tick * rules.tick_config.armies_tick_in_seconds;
   for (let pair = 0; pair < 100; pair++) {
-    const attacker = [0, pair % 3, BigInt(1 + draw(30_000)) * 1_000_000_000n, 150, tick, (pair % 5) * 10];
+    const attacker = [0, pair % 3, BigInt(1 + draw(30_000)) * 1_000_000_000n, fullStamina[0]!, tick, (pair % 5) * 10];
+    const defenderCategory = Math.floor(pair / 18) % 3;
     const defender = [
-      Math.floor(pair / 18) % 3,
+      defenderCategory,
       Math.floor(pair / 3) % 3,
       BigInt(1 + draw(30_000)) * 1_000_000_000n,
-      draw(151),
+      draw(fullStamina[defenderCategory]! + 1),
       tick,
       0,
     ];

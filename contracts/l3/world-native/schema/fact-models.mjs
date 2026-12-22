@@ -766,6 +766,16 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::buildings::StructureBuildingsMore",
+    members: [
+      {
+        name: "packed_counts_4",
+        type: "core::integer::u128",
+      },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::game::GameRegistry",
     members: [
       {
@@ -826,6 +836,20 @@ export const factWireTypes = [
       { name: "owner", type: "core::integer::u64" },
       { name: "troops", type: "world_native::troops::Troops" },
     ],
+  },
+  {
+    type: "struct",
+    name: "world_native::expeditions::RingGuard",
+    members: [
+      { name: "troops", type: "core::integer::u32" },
+      { name: "spread_percent", type: "core::integer::u8" },
+      { name: "growth_percent", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::expeditions::ExpeditionDark",
+    members: [{ name: "opened", type: "core::integer::u32" }],
   },
   {
     type: "struct",
@@ -1149,6 +1173,7 @@ const presetDerivedModels = new Set([
   "RealmGrants",
   "VillageRules",
   "DepthRules",
+  "RingGuard",
   "ChestRules",
   "DeepRules",
 ]);
@@ -1165,7 +1190,7 @@ export function defineFactModels({ struct, model: declare }) {
       };
     if (row.name === "BlitzPoints")
       row.absence = { parent: "GameRegistry", value: "zero", meaning: "This player has not scored in this game yet." };
-    if (row.name === "StructureBuildings")
+    if (row.name === "StructureBuildings" || row.name === "StructureBuildingsMore")
       row.absence = { parent: "Structure", value: "zero", meaning: "Nothing has been built on this structure yet." };
     if (row.name === "HyperstructurePaid")
       row.absence = {
@@ -1289,6 +1314,7 @@ export function defineFactModels({ struct, model: declare }) {
       struct("deposits::DepositSource"),
     ),
     model("ExpeditionSpire", "game", struct("spires::ExpeditionSpireKey"), struct("spires::ExpeditionSpire")),
+    model("ExpeditionDark", "game", struct("map::TileKey"), struct("expeditions::ExpeditionDark")),
     model(
       "ExpeditionDiscovery",
       "game",
@@ -1686,6 +1712,12 @@ export function defineFactModels({ struct, model: declare }) {
     model("BuildingRule", "game", struct("buildings::BuildingRuleKey"), struct("buildings::BuildingRule")),
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
     model("StructureBuildings", "game", struct("resources::ResourceKey"), struct("buildings::StructureBuildings")),
+    model(
+      "StructureBuildingsMore",
+      "game",
+      struct("resources::ResourceKey"),
+      struct("buildings::StructureBuildingsMore"),
+    ),
     model("EntityName", "game", struct("resources::ResourceKey"), struct("names::EntityName")),
     model("RealmSkin", "game", struct("resources::ResourceKey"), struct("names::RealmSkin")),
 
@@ -1725,6 +1757,16 @@ export function defineFactModels({ struct, model: declare }) {
         { name: "depth", type: "core::integer::u8" },
       ],
       struct("expeditions::DepthRules"),
+    ),
+    model(
+      "RingGuard",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "layer", type: "core::integer::u8" },
+        { name: "ring", type: "core::integer::u8" },
+      ],
+      struct("expeditions::RingGuard"),
     ),
     model(
       "GameRelease",
@@ -1845,6 +1887,7 @@ const behaviouralFacts = {
       counts3: "packed_counts_3",
     },
   },
+  StructureBuildingsMore: { domain: "production", fields: { counts4: "packed_counts_4" } },
   MineKindConfig: {
     domain: "mines",
     fields: {
@@ -1914,6 +1957,7 @@ export const syncScopes = {
       "StaminaTierRules",
       "ArmySlotRules",
       "DepthRules",
+      "RingGuard",
       "GameRegistry",
       "GameRelease",
       "SliceRules",
@@ -1980,6 +2024,7 @@ export const syncScopes = {
   RuinCache: { entities: ["entity_id"] },
   ExpeditionDiscovery: { realms: ["structure_id"], epoch: "epoch" },
   ExpeditionSpire: { realms: ["structure_id"], epoch: "epoch" },
+  ExpeditionDark: { regions: [{ alt: "alt", x: "col", y: "row" }] },
   ArmyDiscovery: { entities: ["explorer_id"] },
   ArmyDay: { entities: ["explorer_id"] },
   AspectActivity: shared,
@@ -1999,6 +2044,7 @@ export const syncScopes = {
   ResourceWeight: byEntity,
   ResourceArrival: byEntity,
   StructureBuildings: byEntity,
+  StructureBuildingsMore: byEntity,
   EntityName: byEntity,
   RealmSkin: byEntity,
 };

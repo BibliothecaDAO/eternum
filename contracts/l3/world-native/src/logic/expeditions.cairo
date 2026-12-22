@@ -1,5 +1,6 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::expeditions::*;
+use crate::logic::expedition_rules::{depth_rules, ring_guard, ring_width};
 use crate::troops::Coord;
 
 pub fn expedition_site(key: crate::resources::ResourceKey) -> Option<ExpeditionSite> {
@@ -27,7 +28,6 @@ pub fn clear_site(key: crate::resources::ResourceKey, result: SiteClear) {
     site.clear = Some(result);
     write_site(key, site);
     crate::logic::map::MapState::clear_expedition_site(key);
-    crate::logic::guards::GuardState::reset(key);
     crate::logic::structures::StructureState::remove(key);
 }
 
@@ -49,19 +49,69 @@ pub fn depth_rules_at(game_id: u32, coord: Coord) -> DepthRules {
 }
 
 pub fn depth_at(game_id: u32, coord: Coord) -> u8 {
-    let spacing = crate::logic::settlement::spacing();
-    (coord.y / spacing % 4).try_into().unwrap()
+    crate::expeditions::layer(coord, crate::logic::settlement::spacing())
 }
 
-#[cfg(feature: "blitz")]
-pub fn depth_rules(depth: u8) -> DepthRules {
-    panic!("Blitz has no depth rules")
+pub fn ring_at(coord: Coord) -> u8 {
+    crate::expeditions::ring(coord, crate::logic::settlement::spacing(), ring_width())
 }
 
-#[cfg(not(feature: "blitz"))]
-pub fn depth_rules(depth: u8) -> DepthRules {
-    *crate::balance::expeditions::DEPTH_RULES.span().at(depth.into())
+pub fn holds_spire(coord: Coord) -> bool {
+    crate::expeditions::layer(coord, crate::logic::settlement::spacing()) == 0 && ring_at(coord) == 3
 }
+
+pub fn landing_corner(spire: Coord, below: Coord) -> Coord {
+    crate::expeditions::landing_corner(spire, below, crate::logic::settlement::spacing(), ring_width())
+}
+
+pub fn site_guard(
+    game_id: u32, coord: Coord, category: u8, band: bool, seed: u256, rules: crate::rules::SliceRules, timestamp: u64,
+) -> crate::troops::Troops {
+    let ring = ring_at(coord);
+    let opened = if ring == DARK {
+        dark(dark_key(game_id, coord)).opened
+    } else {
+        0
+    };
+    let count = guard_count(ring_guard(depth_at(game_id, coord), ring), opened, seed);
+    let troop = if band || category == crate::taxonomy::RIFT_CATEGORY {
+        crate::troops::TroopType::Archer
+    } else {
+        crate::troops::TroopType::Knight
+    };
+    crate::troops::discovered_guard(troop, crate::troops::TroopTier::T1, count, rules, timestamp)
+}
+
+pub fn is_band(key: crate::resources::ResourceKey) -> bool {
+    let site = expedition_site(key).expect('missing expedition site');
+    let guard = crate::logic::guards::guard(
+        crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot: 0 },
+    );
+    site.category == crate::taxonomy::BEASTS_CATEGORY && guard.troops.category == crate::troops::TroopType::Archer
+}
+
+pub fn dark_key(game_id: u32, coord: Coord) -> crate::map::TileKey {
+    crate::geometry::tile_key(game_id, crate::expeditions::region_center(coord, crate::logic::settlement::spacing()))
+}
+
+pub fn dark(key: crate::map::TileKey) -> ExpeditionDark {
+    ExpeditionDark { opened: crate::state::read().map_rules.dark_opened.read((key.game_id, key.col, key.row)) }
+}
+
+pub fn open_dark(key: crate::map::TileKey) {
+    let next = ExpeditionDark { opened: dark(key).opened + 1 };
+    crate::state::write().map_rules.dark_opened.write((key.game_id, key.col, key.row), next.opened);
+    let mut keys = array![];
+    key.serialize(ref keys);
+    let mut values = array![];
+    next.serialize(ref values);
+    crate::logic::map::MapState::emit(
+        crate::logic::map::MapState::Event::RowSet(
+            crate::events::RowSet { version: 1, model: 'ExpeditionDark', keys: keys.span(), values: values.span() },
+        ),
+    );
+}
+
 
 pub fn discovery(key: ExpeditionDiscoveryKey) -> Option<ExpeditionDiscovery> {
     crate::state::read()

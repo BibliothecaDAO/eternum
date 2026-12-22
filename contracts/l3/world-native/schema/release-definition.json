@@ -33,7 +33,7 @@
       },
       "troop_damage_config": {
         "damage_biome_bonus_num": 0,
-        "damage_scaling_factor": "36893488147419103232",
+        "damage_scaling_factor": "6148914691236517205",
         "t1_damage_value": "1844674407370955161600",
         "t2_damage_multiplier": "55340232221128654848",
         "t3_damage_multiplier": "166020696663385964544"
@@ -1359,12 +1359,7 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
-            "simple_cost": [
-              {
-                "resource_type": 23,
-                "amount": "10000000000000"
-              }
-            ],
+            "simple_cost": [],
             "complex_cost": []
           }
         },
@@ -1638,7 +1633,7 @@
             "simple_cost": [
               {
                 "resource_type": 23,
-                "amount": "1000000000000"
+                "amount": "2000000000000"
               }
             ],
             "complex_cost": []
@@ -1697,7 +1692,7 @@
             "simple_cost": [
               {
                 "resource_type": 23,
-                "amount": "500000000000"
+                "amount": "1000000000000"
               }
             ],
             "complex_cost": []
@@ -1735,16 +1730,7 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
-            "simple_cost": [
-              {
-                "resource_type": 38,
-                "amount": "5000000000000"
-              },
-              {
-                "resource_type": 23,
-                "amount": "1000000000000"
-              }
-            ],
+            "simple_cost": [],
             "complex_cost": []
           }
         },
@@ -1753,16 +1739,7 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
-            "simple_cost": [
-              {
-                "resource_type": 38,
-                "amount": "5000000000000"
-              },
-              {
-                "resource_type": 23,
-                "amount": "1000000000000"
-              }
-            ],
+            "simple_cost": [],
             "complex_cost": []
           }
         },
@@ -1774,7 +1751,7 @@
             "simple_cost": [
               {
                 "resource_type": 23,
-                "amount": "1000000000000"
+                "amount": "2000000000000"
               }
             ],
             "complex_cost": []
@@ -1785,14 +1762,131 @@
           "rule": {
             "population_cost": 0,
             "capacity_grant": 0,
+            "simple_cost": [],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 45,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
             "simple_cost": [
               {
-                "resource_type": 38,
-                "amount": "2500000000000"
-              },
+                "resource_type": 23,
+                "amount": "2000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 46,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
               {
                 "resource_type": 23,
-                "amount": "500000000000"
+                "amount": "4000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 47,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
+              {
+                "resource_type": 23,
+                "amount": "8000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 48,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
+              {
+                "resource_type": 23,
+                "amount": "4000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 49,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
+              {
+                "resource_type": 23,
+                "amount": "4000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 50,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
+              {
+                "resource_type": 23,
+                "amount": "4000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 51,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
+              {
+                "resource_type": 23,
+                "amount": "8000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 52,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
+              {
+                "resource_type": 23,
+                "amount": "8000000000000"
+              }
+            ],
+            "complex_cost": []
+          }
+        },
+        {
+          "category": 53,
+          "rule": {
+            "population_cost": 0,
+            "capacity_grant": 0,
+            "simple_cost": [
+              {
+                "resource_type": 23,
+                "amount": "8000000000000"
               }
             ],
             "complex_cost": []
@@ -1846,7 +1940,7 @@
           "Single": {}
         }
       },
-      "spacing": 100,
+      "spacing": 100000,
       "order_aspects": [
         1,
         2,
@@ -1871,10 +1965,10 @@
           "reveal_cap": 500,
           "camp_labor_bps": 7000,
           "rift_essence_bps": 15000,
-          "site_guard_lower": 1170,
-          "site_guard_upper": 1430,
-          "rift_guard_lower": 1350,
-          "rift_guard_upper": 1650,
+          "site_guard_lower": 900,
+          "site_guard_upper": 1100,
+          "rift_guard_lower": 900,
+          "rift_guard_upper": 1100,
           "reveal_site_neighbors": false,
           "chest": {
             "common": 6000,
@@ -1883,21 +1977,21 @@
             "epic": 0,
             "legendary": 0
           },
-          "guard_step": 10,
-          "beast_weak_lower": 315,
-          "beast_weak_upper": 385,
-          "beast_strong_lower": 405,
-          "beast_strong_upper": 495
+          "guard_step": 1,
+          "beast_weak_lower": 900,
+          "beast_weak_upper": 1100,
+          "beast_strong_lower": 900,
+          "beast_strong_upper": 1100
         },
         {
           "reveal_percent": 5,
           "reveal_cap": 750,
           "camp_labor_bps": 7000,
           "rift_essence_bps": 15000,
-          "site_guard_lower": 2340,
-          "site_guard_upper": 2860,
-          "rift_guard_lower": 2700,
-          "rift_guard_upper": 3300,
+          "site_guard_lower": 1800,
+          "site_guard_upper": 2200,
+          "rift_guard_lower": 1800,
+          "rift_guard_upper": 2200,
           "reveal_site_neighbors": false,
           "chest": {
             "common": 0,
@@ -1906,21 +2000,21 @@
             "epic": 1000,
             "legendary": 0
           },
-          "guard_step": 10,
-          "beast_weak_lower": 630,
-          "beast_weak_upper": 770,
-          "beast_strong_lower": 810,
-          "beast_strong_upper": 990
+          "guard_step": 1,
+          "beast_weak_lower": 1800,
+          "beast_weak_upper": 2200,
+          "beast_strong_lower": 1800,
+          "beast_strong_upper": 2200
         },
         {
           "reveal_percent": 5,
           "reveal_cap": 1000,
           "camp_labor_bps": 7000,
           "rift_essence_bps": 15000,
-          "site_guard_lower": 4680,
-          "site_guard_upper": 5720,
-          "rift_guard_lower": 5400,
-          "rift_guard_upper": 6600,
+          "site_guard_lower": 1800,
+          "site_guard_upper": 2200,
+          "rift_guard_lower": 1800,
+          "rift_guard_upper": 2200,
           "reveal_site_neighbors": false,
           "chest": {
             "common": 0,
@@ -1929,13 +2023,84 @@
             "epic": 3000,
             "legendary": 1000
           },
-          "guard_step": 10,
-          "beast_weak_lower": 1260,
-          "beast_weak_upper": 1540,
-          "beast_strong_lower": 1620,
-          "beast_strong_upper": 1980
+          "guard_step": 1,
+          "beast_weak_lower": 1800,
+          "beast_weak_upper": 2200,
+          "beast_strong_lower": 1800,
+          "beast_strong_upper": 2200
         }
       ],
+      "rings": {
+        "width": 5,
+        "guards": [
+          [
+            {
+              "troops": 1000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 2000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 4000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 8000,
+              "spread_percent": 10,
+              "growth_percent": 5
+            }
+          ],
+          [
+            {
+              "troops": 2000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 4000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 8000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 16000,
+              "spread_percent": 10,
+              "growth_percent": 10
+            }
+          ],
+          [
+            {
+              "troops": 2000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 4000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 8000,
+              "spread_percent": 10,
+              "growth_percent": 0
+            },
+            {
+              "troops": 16000,
+              "spread_percent": 10,
+              "growth_percent": 10
+            }
+          ]
+        ]
+      },
       "realms": {
         "resources": [
           {

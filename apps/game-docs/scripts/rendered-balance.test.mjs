@@ -63,17 +63,16 @@ function rejectsStaleValue(page, currentText, historicalText) {
 }
 
 for (const [index, depth] of current.depths.entries()) {
-  for (const strength of ["Weak", "Strong"]) {
-    test(`the rendered expedition check rejects historical ${strength.toLowerCase()} beasts at depth ${index}`, () => {
-      const row = frontierGuardPhrases(current)[index + 1];
-      const oldDepth = historical.depths[index];
-      const stale = row.replace(
-        range(depth[`beast${strength}Lower`], depth[`beast${strength}Upper`]),
-        range(oldDepth[`beast${strength}Lower`], oldDepth[`beast${strength}Upper`]),
-      );
-      rejectsStaleValue("frontier/beasts", row, stale);
-    });
-  }
+  test(`the rendered beasts check rejects the second ring's guard at depth ${index}`, () => {
+    const row = frontierGuardPhrases(current)[index + 1];
+    const { guards, spreadPercent } = current.rings.layers[index];
+    const secondRing = range((guards[1] * (100 - spreadPercent)) / 100, (guards[1] * (100 + spreadPercent)) / 100);
+    rejectsStaleValue(
+      "frontier/beasts",
+      row,
+      row.replace(range(depth.siteGuardLower, depth.siteGuardUpper), secondRing),
+    );
+  });
 }
 
 test("the rendered armies check rejects the Knight reveal cost for Scouts", () => {

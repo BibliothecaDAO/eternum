@@ -38,7 +38,7 @@ import { LAB_LINKED_WALLET, type LabScenario, wire } from "@/testing/frontier/fa
 import { mergeScenario } from "./merge-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
-import { realmScenario, realmWorldScenario, uniqueBuiltScenario, withBarracks } from "./realm-scenario";
+import { realmScenario, realmWorldScenario, withBarracks } from "./realm-scenario";
 import { supplyPostScenario } from "./supply-post-scenario";
 import { asEmpire, empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
 import { researchScenario } from "./research-scenario";
@@ -148,7 +148,6 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "region-edge": regionEdgeScenario,
   "day-end": dayEndScenario,
   realm: realmScenario,
-  "unique-built": uniqueBuiltScenario,
   "realm-world": realmWorldScenario,
   "realm-height": realmHeightScenario,
   "merge-loses-training": mergeScenario("picked"),

@@ -195,6 +195,7 @@ function structuresModule(structures: PresetDefinition["structures"], labor: rea
     record("BOARD", "BoardRules", board),
     `pub const LABOR_STORES: [u32; ${labor.length}] = [${labor.join(", ")}];`,
     ...buildingTables(structures),
+    opensAtLevels(structures),
     table("RESEARCH_PRICES", "ResearchPrice", researchPrices(structures.research)),
     ...growthTables(structures),
   ].join("\n\n");
@@ -338,6 +339,17 @@ function buildingTables(structures: PresetDefinition["structures"]): string[] {
     };
   });
   return [table("BUILDINGS", "BuildingRow", buildings), table("BUILDING_COSTS", "ResourceAmount", buildingCosts)];
+}
+
+function opensAtLevels(structures: PresetDefinition["structures"]): string {
+  const opensAt = nativePresetForId(FRONTIER_S1_PRESET_ID).board?.opensAt;
+  if (!opensAt) throw new Error("The release's preset must name the castle that opens each building");
+  const offBoard = structures.upgrade_limits.realm_max + 1;
+  const levels = structures.buildings.map(({ category }) => {
+    if (!Object.hasOwn(opensAt, category)) throw new Error(`The opens-at table has no row for building ${category}`);
+    return String(opensAt[category as keyof typeof opensAt] ?? offBoard);
+  });
+  return list("OPENS_AT_LEVELS", "u8", levels);
 }
 
 function growthTables(structures: PresetDefinition["structures"]): string[] {
@@ -517,11 +529,16 @@ function expeditionsModule(definition: PresetDefinition): string {
     assertDiscoveryFits(layer, Number(race?.clear_mist_percent ?? 100));
     return { ...layer, empty_reveal_limit: floor };
   });
+  const rings = definition.settlement.rings;
+  if (!rings) throw new Error("Season 1 maps have rings: their guards are required");
+  assertRingsPlayable(rings, depths.length);
   return [
-    "use crate::expeditions::{DepthRules, FrontierDiscoveryRules};",
+    "use crate::expeditions::{DepthRules, FrontierDiscoveryRules, RingGuard};",
     "use crate::relics::ChestTiers;",
     table("DEPTH_RULES", "DepthRules", depths, { chest: "ChestTiers" }),
     table("FRONTIER_DISCOVERY", "FrontierDiscoveryRules", discoveryLayers),
+    `pub const RING_WIDTH_STEPS: u32 = ${rings.width};`,
+    table("RING_GUARDS", "RingGuard", rings.guards.flat()),
   ].join("\n\n");
 }
 
@@ -552,7 +569,7 @@ function settlementModule(settlement: PresetDefinition["settlement"]): string {
 
 function blitzSettlementModule(settlement: PresetDefinition["settlement"]): string {
   const { spacing, realms, villages } = settlement;
-  if (settlement.order_aspects.length !== 0 || settlement.depths.length !== 0)
+  if (settlement.order_aspects.length !== 0 || settlement.depths.length !== 0 || settlement.rings)
     throw new Error("Blitz has no Aspects and no depths");
   const { troop, army } = startingArmy(realms);
   if (!Number.isSafeInteger(spacing) || spacing < 2 || spacing % 2)
@@ -630,15 +647,23 @@ function assertDepthPlayable(depth: CairoRow, layer: number): void {
   if (n("reveal_cap") === 0) refuse("invalid reveal cap");
   if (n("camp_labor_bps") === 0) refuse("invalid camp labor ratio");
   if (n("rift_essence_bps") === 0) refuse("invalid rift essence ratio");
-  if (n("site_guard_lower") === 0 || n("site_guard_lower") > n("site_guard_upper")) refuse("invalid site guards");
-  if (n("rift_guard_lower") === 0 || n("rift_guard_lower") > n("rift_guard_upper")) refuse("invalid rift guards");
-  const guardBounds = ["site_guard_lower", "site_guard_upper", "rift_guard_lower", "rift_guard_upper"];
-  if (n("guard_step") === 0 || guardBounds.some((field) => n(field) % n("guard_step")))
-    refuse("guard bounds off the guard grid");
-  if (n("beast_weak_lower") === 0 || n("beast_weak_lower") > n("beast_weak_upper")) refuse("invalid weak beasts");
-  if (n("beast_strong_lower") > n("beast_strong_upper")) refuse("invalid strong beasts");
-  if (n("beast_weak_upper") >= n("beast_strong_lower")) refuse("beast ranges overlap");
-  if (n("beast_strong_upper") >= n("site_guard_lower")) refuse("beasts must be weaker than sites");
+}
+
+type Rings = NonNullable<PresetDefinition["settlement"]["rings"]>;
+
+function assertRingsPlayable(rings: Rings, layers: number): void {
+  if (!Number.isSafeInteger(rings.width) || rings.width < 1) throw new Error("Season 1 rings need a width");
+  if (rings.guards.length !== layers) throw new Error("Each expedition layer needs its ring guards");
+  rings.guards.forEach((guards, layer) => {
+    const refuse = (reason: string) => {
+      throw new Error(`Season 1 layer ${layer} rings: ${reason}`);
+    };
+    if (guards.length !== 4) refuse("three rings and the Dark each need a guard");
+    if (guards.some(({ troops }, ring) => ring > 0 && troops <= guards[ring - 1]!.troops))
+      refuse("each ring's guard must be larger than the one inside it");
+    if (guards.some(({ spread_percent }) => spread_percent >= 100)) refuse("a spread must stay under 100 percent");
+    if (guards.some(({ growth_percent }, ring) => growth_percent !== 0 && ring < 3)) refuse("only the Dark grows");
+  });
 }
 
 function assertDiscoveryFits(rules: CairoRow, clearMistPercent: number): void {

@@ -31,7 +31,6 @@ pub struct CombatContext {
     pub timestamp: u64,
     pub attacker_biome: Biome,
     pub defender_biome: Biome,
-    // Frontier counts player-held slots; unowned beasts receive no Knight protection.
     pub attacker_is_structure_guard: bool,
     pub defender_is_structure_guard: bool,
     pub attacker_oaths: u16,
@@ -143,14 +142,6 @@ pub impl TroopsImpl of TroopsTrait {
 
     fn _combat_percent_multiplier(numerator: u16) -> Fixed {
         return FixedTrait::new(numerator.into(), false) / FixedTrait::new(100, false);
-    }
-
-    fn _incoming_damage_multiplier(ref self: Troops, is_structure_guard: bool) -> Fixed {
-        if is_structure_guard && self.category == TroopType::Knight {
-            return Self::_combat_percent_multiplier(crate::rules::FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT.into());
-        }
-
-        1_u8.into()
     }
 
     fn _outgoing_damage_multiplier(ref self: Troops) -> Fixed {
@@ -270,7 +261,7 @@ pub impl TroopsImpl of TroopsTrait {
         if context.attacker_is_structure_guard && alpha.category == TroopType::Knight {
             BRAVO_DAMAGE_DEALT *= Self::_combat_percent_multiplier(85);
         }
-        let scout_damage: Fixed = Self::_combat_percent_multiplier(crate::rules::FRONTIER_SCOUT_DAMAGE_PERCENT.into());
+        let scout_damage: Fixed = Self::_combat_percent_multiplier(crate::rules::BLITZ_SCOUT_DAMAGE_PERCENT.into());
         if alpha.category == TroopType::Paladin {
             ALPHA_DAMAGE_DEALT *= scout_damage;
         }
@@ -424,15 +415,12 @@ pub impl TroopsImpl of TroopsTrait {
         let BRAVO_TIER_BONUS: Fixed = bravo._tier_bonus(troop_damage_config).into();
         let BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = bravo
             ._biome_damage_bonus(context.defender_biome, troop_damage_config);
-        let TOTAL_NUM_TROOPS: Fixed = ALPHA_NUM_TROOPS + BRAVO_NUM_TROOPS;
-        let EFFECTIVE_BETA: Fixed = Self::_effective_beta();
         let mut BRAVO_DAMAGE_DEALT: Fixed = (BASE_DAMAGE_FACTOR
             * BRAVO_NUM_TROOPS
             * BRAVO_TIER_BONUS
             * BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER
             * BRAVO_BATTLE_TIMER_DAMAGE_MULTIPLIER
-            / ALPHA_TIER_BONUS
-            / TOTAL_NUM_TROOPS.pow(EFFECTIVE_BETA));
+            / ALPHA_TIER_BONUS);
 
         let mut ALPHA_DAMAGE_DEALT: Fixed = (BASE_DAMAGE_FACTOR
             * ALPHA_NUM_TROOPS
@@ -440,11 +428,8 @@ pub impl TroopsImpl of TroopsTrait {
             * ALPHA_STAMINA_BONUS_DAMAGE_MULTIPLIER
             * ALPHA_BIOME_BONUS_DAMAGE_MULTIPLIER
             * ALPHA_BATTLE_TIMER_DAMAGE_MULTIPLIER
-            / BRAVO_TIER_BONUS
-            / TOTAL_NUM_TROOPS.pow(EFFECTIVE_BETA));
+            / BRAVO_TIER_BONUS);
 
-        ALPHA_DAMAGE_DEALT *= bravo._incoming_damage_multiplier(context.defender_is_structure_guard);
-        BRAVO_DAMAGE_DEALT *= alpha._incoming_damage_multiplier(context.attacker_is_structure_guard);
         ALPHA_DAMAGE_DEALT *= alpha._outgoing_damage_multiplier();
         BRAVO_DAMAGE_DEALT *= bravo._outgoing_damage_multiplier();
 

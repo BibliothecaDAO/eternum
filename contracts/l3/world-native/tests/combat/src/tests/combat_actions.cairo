@@ -121,19 +121,17 @@ fn surface_rival_army_battle_applies_first_strike_by_mark() {
 }
 
 #[test]
-fn deep_rival_army_battle_skips_guard_protection_and_applies_first_strike() {
+fn deep_rival_army_battle_applies_first_strike() {
     let (d, home, target, attacker, defender) = setup_with_counts((1000, 1000));
     into_deep(d, home, target, attacker, defender);
     set_troop_category(d, attacker, crate::troops::TroopType::Archer);
     set_troop_category(d, defender, crate::troops::TroopType::Knight);
     let expected_field = expected_exchange(d, attacker, defender, false);
-    let (_, guarded_defender) = expected_exchange(d, attacker, defender, true);
     assert!(execute(d, battle_command(attacker, defender), NOW));
     let (after_attacker, after_defender) = (
         troop(d, attacker).unwrap().troops.count, troop(d, defender).unwrap().troops.count,
     );
     assert_eq!((after_attacker, after_defender), expected_field);
-    assert!(after_defender < guarded_defender);
     assert!(after_attacker > after_defender);
 }
 
@@ -192,10 +190,13 @@ fn an_army_cannot_attack_another_army_out_of_range() {
 
 #[test]
 fn a_last_hit_that_kills_both_sides_clears_the_site_for_nobody() {
-    let (d, _, _, attacker, _) = setup_with_counts((1, 1));
+    let (d, _, _, attacker, _) = setup_with_counts((2, 1));
     let site = camp(d, attacker);
     limit_guards(d, site, 1);
     set_guard(d, site, 0, 1);
+    let mut held = guard(d, site, 0);
+    held.troops.boosts.incr_damage_dealt_percent_num = 40000;
+    set_fixture(d.games, selector!("guards"), selector!("guards"), array![3, site.entity_id.into(), 0].span(), held);
     assert!(
         execute(
             d,

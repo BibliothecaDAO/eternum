@@ -100,27 +100,45 @@ pub fn descend(d: Deployment, key: ExplorerKey, now: u64) {
     world_test_support::tests::registrar::learn_spire_lore(d, ResourceKey { game_id, entity_id: home }, now);
     let context = crate::tests::context(d.games, game_id);
     let epoch = crate::days::day_of(context.game.unbox(), context.rules.unbox().day_unit_seconds, now).index;
-    for depth in 0_u8..3 {
-        let spire_key = crate::spires::ExpeditionSpireKey { game_id, structure_id: home, epoch, depth };
-        let found = interact_with_state(d.games, || crate::logic::spires::read(spire_key)).and_then(|row| row.location);
-        if let Some(spire) = found {
-            set_explorer_fixture(
-                d.games, key, ExplorerTroops { coord: crate::geometry::neighbor(spire, 0), ..army(d, key) },
-            );
-        } else {
-            let spire = crate::geometry::neighbor(army(d, key).coord, 0);
-            let mut found = false;
-            while !found {
-                found = interact_with_state(d.games, || crate::logic::spires::discover(spire_key, spire, 0));
-            }
+    let spire_key = crate::spires::ExpeditionSpireKey { game_id, structure_id: home, epoch, depth: 0 };
+    let found = interact_with_state(d.games, || crate::logic::spires::read(spire_key)).and_then(|row| row.location);
+    if let Some(spire) = found {
+        stand_beside(d, key, spire);
+    } else {
+        let spire = crate::geometry::neighbor(army(d, key).coord, 0);
+        let mut found = false;
+        while !found {
+            found = interact_with_state(d.games, || crate::logic::spires::discover(spire_key, spire, 0));
+        }
+    }
+    for depth in 1_u8..4 {
+        if depth == 3 {
+            let spacing = interact_with_state(d.games, || crate::logic::settlement::spacing());
+            stand_beside(d, key, crate::expeditions::region_center(army(d, key).coord, spacing));
         }
         applied(
-            d,
-            game_id,
-            Command::EnterDepth(crate::commands::EnterDepth { explorer_id: key.explorer_id, depth: depth + 1 }),
-            now,
+            d, game_id, Command::EnterDepth(crate::commands::EnterDepth { explorer_id: key.explorer_id, depth }), now,
         );
     }
+}
+
+fn stand_beside(d: Deployment, key: ExplorerKey, spire: crate::troops::Coord) {
+    let side = interact_with_state(
+        d.games,
+        || {
+            let mut side = 0_u8;
+            while crate::logic::map::occupancy(
+                crate::geometry::tile_key(key.game_id, crate::geometry::neighbor(spire, side)),
+            )
+                .is_some() {
+                side += 1;
+            }
+            side
+        },
+    );
+    set_explorer_fixture(
+        d.games, key, ExplorerTroops { coord: crate::geometry::neighbor(spire, side), ..army(d, key) },
+    );
 }
 
 pub fn applied(d: Deployment, game_id: u32, command: Command, now: u64) {
@@ -771,7 +789,7 @@ fn the_day_turn_ends_every_hold_loses_the_garrisons_and_restores_every_beast() {
 }
 
 #[test]
-fn deep_beast_marks_control_public_attacks_without_knight_slot_protection() {
+fn deep_beast_marks_control_public_attacks() {
     for kind in 0..crate::rules::DEEP_KIND_COUNT {
         let (d, game_id) = setup(860 + kind.into());
         let attacker = deployed(d, game_id, 1, 1500);
@@ -786,9 +804,9 @@ fn deep_beast_marks_control_public_attacks_without_knight_slot_protection() {
             ),
         );
         let (left, enemy) = if kind == crate::rules::DEEP_ALTAR || kind == crate::rules::DEEP_CORE {
-            (1144_u128, 521_u128)
+            (1233_u128, 589_u128)
         } else {
-            (1082, 373)
+            (1167, 500)
         };
         assert_eq!(army(d, attacker).troops.count, left * crate::rules::RESOURCE_PRECISION);
         assert_eq!(guard.troops.count, enemy * crate::rules::RESOURCE_PRECISION);

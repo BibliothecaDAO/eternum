@@ -55,7 +55,8 @@ const tiles = () =>
   }));
 const LOSS = DEEP_SITE_CASES["Hyperstructure archive, open, its beast, army in reach"].rates.baseDrain;
 const slotDrain = words.deep.slotDrain(LOSS, "2m");
-const vitriolDrain = words.deep.slotDrain(LOSS - 50, "2m");
+const VITRIOL_LOSS = LOSS - Math.min(LOSS, oaths.VITRIOL_TROOPS_PER_TICK);
+const vitriolDrain = words.deep.slotDrain(VITRIOL_LOSS, "2m");
 
 describe("a Deep site's card", () => {
   it("names an unclaimed site and its ring in HudSheet cue, pays per army tick, and puts its beast first in the guard row", () => {
@@ -189,7 +190,7 @@ describe("a Deep site's card", () => {
     ).toEqual(Array.from({ length: 2 }, () => [true, words.slotAdd, words.deep.oneSlotPerPlayer]));
 
     const ownTile = document.querySelector<HTMLElement>('[data-guard-slot][data-side="own"]')!;
-    const expectedTime = formatDuration(Math.ceil(1_498 / (LOSS - 50)) * 120, { days: false });
+    const expectedTime = formatDuration(Math.ceil(1_498 / VITRIOL_LOSS) * 120, { days: false });
     expect(ownTile.getAttribute("data-tip")).toBeNull();
     expect(ownTile.querySelector(".deep-tile__action")?.textContent).toBe(words.deep.reinforceShort);
 

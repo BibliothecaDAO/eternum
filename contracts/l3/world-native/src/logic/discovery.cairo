@@ -34,6 +34,10 @@ pub fn reveal(
             context,
         );
     }
+    let coord = Coord { alt: key.alt, x: key.col, y: key.row };
+    if crate::logic::expedition_rules::is_dark(coord) {
+        crate::logic::expeditions::open_dark(crate::logic::expeditions::dark_key(key.game_id, coord));
+    }
     result
 }
 
@@ -108,28 +112,34 @@ fn roll(
     assert!(home != 0, "missing exploring army");
     let home_key = crate::resources::ResourceKey { game_id: key.game_id, entity_id: home };
     let learned = crate::logic::research::require(home_key).learned;
+    let coord = Coord { alt: key.alt, x: key.col, y: key.row };
     let realm_day = crate::expeditions::ExpeditionDiscoveryKey {
         game_id: key.game_id,
         structure_id: home,
-        epoch: crate::expeditions::region_day(
-            crate::troops::Coord { alt: key.alt, x: key.col, y: key.row }, crate::logic::settlement::spacing(),
-        ),
+        epoch: crate::expeditions::region_day(coord, crate::logic::settlement::spacing()),
     };
-    let depth = crate::logic::expeditions::depth_at(key.game_id, Coord { alt: key.alt, x: key.col, y: key.row });
+    let depth = crate::logic::expeditions::depth_at(key.game_id, coord);
     let mut rules = lore_rules(depth, learned);
+    if crate::logic::expedition_rules::is_dark(coord) {
+        rules.shrine_bps = 0;
+        rules.well_bps = 0;
+    }
     let army = crate::troops::ExplorerKey { game_id: key.game_id, explorer_id };
     rules
         .empty_reveal_limit =
             crate::oaths::empty_reveal_limit(crate::logic::progression::require(army).oaths, rules.empty_reveal_limit);
     let find_percent = crate::logic::triumphs::effects(home_key, context.timestamp).find_percent;
     let empty_reveals = crate::logic::army_discovery::read(army).expect('missing army discovery');
-    let ruin = Some(crate::army_relics::draw(crate::logic::expeditions::depth_rules(depth).chest, seed));
-    let result = if crate::logic::spires::discover_on_reveal(
-        crate::spires::ExpeditionSpireKey { game_id: key.game_id, structure_id: home, epoch: realm_day.epoch, depth },
-        Coord { alt: key.alt, x: key.col, y: key.row },
-        learned,
-        seed,
-    ) {
+    let ruin = Some(crate::army_relics::draw(crate::logic::expedition_rules::depth_rules(depth).chest, seed));
+    let result = if crate::logic::expeditions::holds_spire(coord)
+        && crate::logic::spires::discover_on_reveal(
+            crate::spires::ExpeditionSpireKey {
+                game_id: key.game_id, structure_id: home, epoch: realm_day.epoch, depth,
+            },
+            coord,
+            learned,
+            seed,
+        ) {
         crate::discovery::Discovery::Spire
     } else {
         frontier(rules, find_percent, empty_reveals, ruin, seed)

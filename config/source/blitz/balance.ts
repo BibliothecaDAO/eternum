@@ -22,7 +22,9 @@ const BLITZ_ARMIES_TICK_SECONDS = 1;
 
 const FRONTIER_HOUR_IN_BLITZ_SECONDS = 30;
 const FRONTIER_HOURLY = seasonOneDesign.ratesPerHour;
-const FRONTIER_PRICES = seasonOneDesign.buildings;
+const FARM_LABOR = 500;
+const BUILDING_LABOR = 1000;
+const CASTLE_LABOR = [4000, 12000, 40000];
 const MINE_OUTPUT = 2;
 
 const perSecond = (frontierHourly: number) => frontierHourly / FRONTIER_HOUR_IN_BLITZ_SECONDS;
@@ -36,15 +38,15 @@ const MATERIAL_MINE_PRICE = price(150, 100, 150);
 
 const blitzBuildings: Record<BlitzBuilding, { price: BuildingPrice; output: number }> = {
   [BuildingType.ResourceWheat]: {
-    price: price(0, 0, FRONTIER_PRICES.farm.labor),
+    price: price(0, 0, FARM_LABOR),
     output: perSecond(FRONTIER_HOURLY.farmWheat),
   },
   [BuildingType.ResourceFish]: {
-    price: price(250, 100, FRONTIER_PRICES.farm.labor),
+    price: price(250, 100, FARM_LABOR),
     output: perSecond(FRONTIER_HOURLY.farmWheat),
   },
   [BuildingType.ResourceLabor]: {
-    price: price(250, 100, FRONTIER_PRICES.workshop.labor),
+    price: price(250, 100, BUILDING_LABOR),
     output: perSecond(FRONTIER_HOURLY.workshopLabor),
   },
   [BuildingType.ResourceWood]: { price: price(0, 0, 150), output: MINE_OUTPUT },
@@ -52,15 +54,15 @@ const blitzBuildings: Record<BlitzBuilding, { price: BuildingPrice; output: numb
   [BuildingType.ResourceIronwood]: { price: MATERIAL_MINE_PRICE, output: MINE_OUTPUT },
   [BuildingType.ResourceGold]: { price: MATERIAL_MINE_PRICE, output: MINE_OUTPUT },
   [BuildingType.ResourceKnightT1]: {
-    price: price(500, 200, FRONTIER_PRICES.barracks.labor),
+    price: price(500, 200, BUILDING_LABOR),
     output: perSecond(FRONTIER_HOURLY.barracksKnights),
   },
   [BuildingType.ResourceArcherT1]: {
-    price: price(500, 200, FRONTIER_PRICES.range.labor),
+    price: price(500, 200, BUILDING_LABOR),
     output: perSecond(FRONTIER_HOURLY.rangeArchers),
   },
   [BuildingType.ResourcePaladinT1]: {
-    price: price(500, 200, FRONTIER_PRICES.scoutsLodge.labor),
+    price: price(500, 200, BUILDING_LABOR),
     output: perSecond(FRONTIER_HOURLY.lodgeScouts),
   },
 };
@@ -153,10 +155,7 @@ const raisedOutput = (building: BuildingType): number =>
   getProducedResource(building)! in blitzTroopOrders ? ORDERED_TROOPS : MINE_OUTPUT;
 
 const blitzRealmUpgradeCosts = Object.fromEntries(
-  BLITZ_CASTLE_LEVELS.map((level) => [
-    level,
-    level === RealmLevels.Settlement ? [] : labor(seasonOneDesign.realm.upgradeLabor[level - 1]),
-  ]),
+  BLITZ_CASTLE_LEVELS.map((level) => [level, level === RealmLevels.Settlement ? [] : labor(CASTLE_LABOR[level - 1]!)]),
 );
 
 const blitzStartingResources: ResourceCost[] = [

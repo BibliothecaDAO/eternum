@@ -177,7 +177,8 @@ pub fn stamina_after_attack(bar: u64, settled_at: u64, attack_at: u64) -> u64 {
 #[cfg(not(feature: "blitz"))]
 pub fn assert_expedition_capture(depth: u8) {
     let reveal_amount = crate::expeditions::depth_reward(
-        1000 * RESOURCE_PRECISION * crate::logic::expeditions::depth_rules(depth).reveal_percent.into() / 100, depth,
+        1000 * RESOURCE_PRECISION * crate::logic::expedition_rules::depth_rules(depth).reveal_percent.into() / 100,
+        depth,
     );
     assert_capture_with_reveal(depth, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, reveal_amount);
 }
@@ -320,7 +321,7 @@ pub fn assert_capture_at(
     );
     let guards = IGuardsDispatcher { contract_address: d.games };
     let guard = guards.guard(GuardKey { game_id, structure_id: camp_id, slot: 0 }).troops.count;
-    assert_on_site_guard_grid(depth, guard);
+    assert_ring_guard(d, coord, guard);
     let essence = essence_supply;
     super::frontier_economy::settle(d, home, crate::resources::LABOR, capture_at);
     if let Some(room) = labor_room {
@@ -357,7 +358,7 @@ pub fn assert_capture_at(
         .unwrap_or(
             core::cmp::min(
                 site_before.initial_guard_count
-                    * crate::logic::expeditions::depth_rules(depth).camp_labor_bps.into()
+                    * crate::logic::expedition_rules::depth_rules(depth).camp_labor_bps.into()
                     / 10000
                     * (2 + Into::<u8, u128>::into(depth))
                     / 2,
@@ -467,7 +468,7 @@ pub fn assert_capture_at(
     assert_eq!(
         resources.resource_balance(essence) - before_rift,
         rift.initial_guard_count
-            * crate::logic::expeditions::depth_rules(depth).rift_essence_bps.into()
+            * crate::logic::expedition_rules::depth_rules(depth).rift_essence_bps.into()
             / 10000
             * (2 + Into::<u8, u128>::into(depth))
             / 2,
@@ -521,7 +522,7 @@ pub fn assert_capture_at(
                         camp_reward
                     } else {
                         crate::expeditions::site_reward(
-                            category, expected, depth, false, crate::logic::expeditions::depth_rules(depth),
+                            category, expected, depth, false, crate::logic::expedition_rules::depth_rules(depth),
                         )
                     },
                 );
@@ -585,12 +586,19 @@ pub fn home_discovery(
         d.games, || crate::logic::discovery::lore_rules(depth, crate::logic::research::require(home).learned),
     )
 }
-pub fn assert_on_site_guard_grid(depth: u8, guard: u128) {
-    let rules = crate::logic::expeditions::depth_rules(depth);
+pub fn assert_ring_guard(d: super::Deployment, coord: crate::troops::Coord, guard: u128) {
+    let ring = snforge_std::interact_with_state(d.games, || crate::logic::expeditions::ring_at(coord));
+    assert!(ring != crate::expeditions::DARK, "the fixture's site stands inside the rings");
+    let rule = snforge_std::interact_with_state(
+        d.games, || crate::logic::expedition_rules::ring_guard(crate::logic::expeditions::depth_at(0, coord), ring),
+    );
+    let troops: u128 = rule.troops.into();
+    let spread = troops * rule.spread_percent.into() / 100;
     let count = guard / RESOURCE_PRECISION;
-    let (lower, upper): (u128, u128) = (rules.site_guard_lower.into(), rules.site_guard_upper.into());
-    assert!(guard % RESOURCE_PRECISION == 0 && lower <= count && count <= upper, "guard outside the depth's range");
-    assert_eq!((count - lower) % rules.guard_step.into(), 0);
+    assert!(
+        guard % RESOURCE_PRECISION == 0 && troops - spread <= count && count <= troops + spread,
+        "guard outside its ring's troops",
+    );
 }
 pub fn place_ruin(
     d: super::Deployment,
@@ -621,9 +629,7 @@ pub fn assert_site_removed(d: super::Deployment, key: ResourceKey) {
     assert!(IStructureOperationsDispatcher { contract_address: d.games }.structure(key).is_none());
     let guards = IGuardsDispatcher { contract_address: d.games };
     for slot in 0_u8..4 {
-        assert_eq!(
-            guards.guard(GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot }), Default::default(),
-        );
+        assert_eq!(guards.guard(GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot }).troops.count, 0);
     }
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
     assert!(!resources.has_resource(key));

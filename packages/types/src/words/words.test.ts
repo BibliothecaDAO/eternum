@@ -34,6 +34,8 @@ import { ageLine } from "./modes";
 import {
   asRanked,
   buildingName,
+  FRONTIER_BUILDING_TYPES,
+  frontierBuildingForms,
   frontierTroopName,
   guardSlotName,
   rankedText,
@@ -383,6 +385,12 @@ describe("nouns", () => {
       "Workshop",
     ]);
     expect(buildingName(999, true)).toBe("—");
+  });
+
+  it("names every building a Frontier castle opens by its Frontier name", () => {
+    expect(FRONTIER_BUILDING_TYPES.length).toBeGreaterThan(0);
+    for (const type of FRONTIER_BUILDING_TYPES)
+      expect({ type, name: buildingName(type, true) }).toEqual({ type, name: frontierBuildingForms(type)?.one });
   });
 });
 

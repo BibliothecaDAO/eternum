@@ -1,5 +1,4 @@
 import { orders, ResourcesIds } from "../../../packages/types/src/constants";
-import { nativeResearchConstants as research } from "../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativePreset } from "../common/native-preset";
 import { FRONTIER_S1_PRESET_ID } from "../common/native-preset-modes";
 import { frontierPreset } from "./native";
@@ -10,6 +9,16 @@ const layerRuinOdds = [
   { common: 0, uncommon: 6000, rare: 3000, epic: 1000, legendary: 0 },
   { common: 0, uncommon: 0, rare: 6000, epic: 3000, legendary: 1000 },
 ];
+
+function firstCopyCosts() {
+  const { opensAt, firstLaborByCastle } = seasonOneDesign.buildings;
+  return Object.fromEntries(
+    Object.entries(opensAt).map(([category, castle]) => [
+      category,
+      castle === null ? [] : [{ resource: ResourcesIds.Labor, amount: firstLaborByCastle[castle]! }],
+    ]),
+  );
+}
 
 const orderAspects: NativePreset["orderAspects"] = orders
   .filter(({ aspect }) => aspect !== null)
@@ -51,51 +60,23 @@ export const frontierSeasonOnePreset = {
         [ResourcesIds.Wheat]: 240 / 3600,
       },
     },
-    buildings: {
-      simpleBuildingCost: {
-        [research.FARM]: [{ resource: ResourcesIds.Labor, amount: 500 }],
-        [research.BARRACKS]: [{ resource: ResourcesIds.Labor, amount: 1000 }],
-        [research.SCOUTS_LODGE]: [{ resource: ResourcesIds.Labor, amount: 1000 }],
-        [research.WORKSHOP]: [{ resource: ResourcesIds.Labor, amount: 1000 }],
-        [research.STOREROOM]: [{ resource: ResourcesIds.Labor, amount: 10000 }],
-        [research.CONSCRIPTION_CAMP]: [
-          { resource: ResourcesIds.Essence, amount: 2500 },
-          { resource: ResourcesIds.Labor, amount: 500 },
-        ],
-        [research.RATIONS_DEPOT]: [
-          { resource: ResourcesIds.Essence, amount: 5000 },
-          { resource: ResourcesIds.Labor, amount: 1000 },
-        ],
-        [research.SUPPLY_YARD]: [
-          { resource: ResourcesIds.Essence, amount: 5000 },
-          { resource: ResourcesIds.Labor, amount: 1000 },
-        ],
-      },
-    },
+    buildings: { simpleBuildingCost: firstCopyCosts() },
     startingResources: [
       { resource: ResourcesIds.Knight, amount: 2000 },
       { resource: ResourcesIds.Wheat, amount: 5000 },
       { resource: ResourcesIds.Labor, amount: 3000 },
     ],
-    realmUpgradeCosts: {
-      1: [{ resource: ResourcesIds.Labor, amount: 4000 }],
-      2: [{ resource: ResourcesIds.Labor, amount: 12000 }],
-      3: [{ resource: ResourcesIds.Labor, amount: 40000 }],
-    },
+    realmUpgradeCosts: Object.fromEntries(
+      seasonOneDesign.realm.upgradeLabor.map((amount, index) => [
+        index + 1,
+        [{ resource: ResourcesIds.Labor, amount }],
+      ]),
+    ),
   },
   orderAspects,
   depths: frontierPreset.depths.slice(0, layerRuinOdds.length).map((depth, index) => ({
     ...depth,
     campLaborBps: seasonOneDesign.exploration.campLaborPercentByLayer[index]! * 100,
-    siteGuardLower: 1170 * 2 ** index,
-    siteGuardUpper: 1430 * 2 ** index,
-    riftGuardLower: 1350 * 2 ** index,
-    riftGuardUpper: 1650 * 2 ** index,
-    guardStep: 10,
-    beastWeakLower: 315 * 2 ** index,
-    beastWeakUpper: 385 * 2 ** index,
-    beastStrongLower: 405 * 2 ** index,
-    beastStrongUpper: 495 * 2 ** index,
     chest: layerRuinOdds[index]!,
   })),
   board: {
@@ -104,6 +85,7 @@ export const frontierSeasonOnePreset = {
     outputStepBps: 5000,
     storageStepBps: 10000,
     laborStoreCaps: [5000, 15000, 50000, 100000],
+    opensAt: seasonOneDesign.buildings.opensAt,
   },
   labor: null,
   dailyQuest: { baseCounts: [1, 1, 1, 1, 1, 2, 15], labor: 1000, essence: 1000, bonusPercent: 150 },

@@ -595,8 +595,9 @@ it("forecasts garrison troops and poison from the slot's Oaths rather than the s
       ]),
     );
     hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
-    expect(held().garrisons[0]?.troops.count).toBe(before.troops.count + 50n * RESOURCE_PRECISION_BIGINT);
-    expect(drain()).toBe(words.deep.slotDrain(base - 50, formatShortDuration(interval)));
+    const saved = Math.min(base, oaths.VITRIOL_TROOPS_PER_TICK);
+    expect(held().garrisons[0]?.troops.count).toBe(before.troops.count + BigInt(saved) * RESOURCE_PRECISION_BIGINT);
+    expect(drain()).toBe(words.deep.slotDrain(base - saved, formatShortDuration(interval)));
   } finally {
     hud.unmount();
   }
@@ -644,8 +645,8 @@ it("previews the Deep garrison's opening and repeated exchange before sending ea
     [...hud.host.querySelectorAll("[data-fight-side]")].map((node) => node.getAttribute("aria-label"));
   try {
     for (const [before, ownLeft, enemyLeft] of [
-      [1000, 709, 665],
-      [709, 516, 409],
+      [1000, 756, 733],
+      [756, 579, 531],
     ]) {
       expect(labels().some((label) => label?.includes(`→ ${ownLeft},`))).toBe(true);
       expect(labels().some((label) => label?.includes(`→ ${enemyLeft},`))).toBe(true);

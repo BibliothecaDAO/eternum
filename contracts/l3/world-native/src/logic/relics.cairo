@@ -147,9 +147,8 @@ pub mod RelicState {
                     crate::logic::army_relics::start_stamina_regen(explorer_key, explorer);
                 }
             }
-            let captured = crate::logic::expeditions::expedition_site(site).expect('missing expedition site');
             let depth = crate::logic::expeditions::depth_at(site.game_id, explorer.coord);
-            if depth < 3 && crate::expeditions::is_band(captured, crate::logic::expeditions::depth_rules(depth)) {
+            if depth < 3 && crate::logic::expeditions::is_band(site) {
                 crate::logic::oaths::offer(explorer_key, explorer.coord, context.raw_root);
             }
             self.refund_capture_stamina(explorer_key, explorer, context);

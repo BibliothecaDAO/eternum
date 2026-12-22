@@ -1,4 +1,4 @@
-import { BuildingType } from "../../../packages/types/src/constants";
+import { BuildingType, RealmLevels } from "../../../packages/types/src/constants";
 import {
   nativeResearchConstants as research,
   nativeRuleConstants as rule,
@@ -15,6 +15,32 @@ export const buildingIds = Object.values(BuildingType).filter(
 );
 
 export const FRONTIER_COST_GROWTH_BPS = 10000;
+
+const frontierRings = {
+  width: seasonOneDesign.beasts.ringWidth,
+  layers: seasonOneDesign.beasts.troopsByLayerAndRing.map((guards, layer) => ({
+    guards,
+    spreadPercent: seasonOneDesign.beasts.spreadPercent,
+    darkGrowthPercent: seasonOneDesign.beasts.darkGrowthPercentByLayer[layer]!,
+  })),
+} satisfies NativePreset["rings"];
+
+function ringOneGuards(layer: number) {
+  const { guards, spreadPercent } = frontierRings.layers[layer]!;
+  const lower = (guards[0]! * (100 - spreadPercent)) / 100;
+  const upper = (guards[0]! * (100 + spreadPercent)) / 100;
+  return {
+    siteGuardLower: lower,
+    siteGuardUpper: upper,
+    riftGuardLower: lower,
+    riftGuardUpper: upper,
+    guardStep: 1,
+    beastWeakLower: lower,
+    beastWeakUpper: upper,
+    beastStrongLower: lower,
+    beastStrongUpper: upper,
+  };
+}
 
 const RESEARCH_RANK_STARTS = [
   { essenceCost: 1000, laborCost: 500 },
@@ -44,9 +70,9 @@ function buildResearchRow(row: number, rank: number, tiers: number) {
 const researchRows = [
   { row: research.ROW_FARM, rank: 0, tiers: 5 },
   { row: research.ROW_WORKSHOP, rank: 0, tiers: 5 },
-  { row: research.ROW_CONSCRIPTION, rank: research.CONSCRIPTION_CAMP_LEVEL, tiers: 5 },
-  { row: research.ROW_RATIONS, rank: research.RATIONS_DEPOT_LEVEL, tiers: 5 },
-  { row: research.ROW_SUPPLY_YARD, rank: research.SUPPLY_YARD_LEVEL, tiers: 5 },
+  { row: research.ROW_CONSCRIPTION, rank: RealmLevels.City, tiers: 5 },
+  { row: research.ROW_RATIONS, rank: RealmLevels.Kingdom, tiers: 5 },
+  { row: research.ROW_SUPPLY_YARD, rank: RealmLevels.Kingdom, tiers: 5 },
   { row: research.ROW_KNIGHT_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
   { row: research.ROW_SCOUT_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
   { row: research.ROW_ARCHER_OATHS, rank: 3, tiers: research.OATH_SLOTS_STEPS },
@@ -97,7 +123,7 @@ export const frontierPreset = {
       "MarkGameSettled",
     ] satisfies Array<keyof typeof nativeCommandBits>
   ).reduce((mask, command) => mask | BigInt(nativeCommandBits[command]), 0n),
-  spacing: 100,
+  spacing: 100_000,
   // Four-hour units: days of 8 to 24 hours, bags of 80 hours, a season of 21 bags in ten weeks.
   dayUnitSeconds: FRONTIER_DAY_UNIT_SECONDS,
   relicSecondsPerRank: 900,
@@ -140,21 +166,14 @@ export const frontierPreset = {
     shares: { common: 1, uncommon: 2, rare: 4, epic: 10, legendary: 20 },
     claimWindowSeconds: 7 * 86400,
   },
+  rings: frontierRings,
   depths: [
     {
       revealPercent: 5,
       revealCap: 500,
       campLaborBps: 6250,
       riftEssenceBps: 15000,
-      siteGuardLower: 1200,
-      siteGuardUpper: 1400,
-      riftGuardLower: 1400,
-      riftGuardUpper: 1600,
-      guardStep: 100,
-      beastWeakLower: 380,
-      beastWeakUpper: 420,
-      beastStrongLower: 430,
-      beastStrongUpper: 470,
+      ...ringOneGuards(0),
       revealSiteNeighbors: false,
       chest: { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
     },
@@ -163,15 +182,7 @@ export const frontierPreset = {
       revealCap: 750,
       campLaborBps: 6250,
       riftEssenceBps: 15000,
-      siteGuardLower: 2400,
-      siteGuardUpper: 2800,
-      riftGuardLower: 2800,
-      riftGuardUpper: 3200,
-      guardStep: 100,
-      beastWeakLower: 760,
-      beastWeakUpper: 840,
-      beastStrongLower: 860,
-      beastStrongUpper: 940,
+      ...ringOneGuards(1),
       revealSiteNeighbors: false,
       chest: { common: 0, uncommon: 5000, rare: 2833, epic: 1500, legendary: 667 },
     },
@@ -180,15 +191,7 @@ export const frontierPreset = {
       revealCap: 1000,
       campLaborBps: 6250,
       riftEssenceBps: 15000,
-      siteGuardLower: 4700,
-      siteGuardUpper: 5700,
-      riftGuardLower: 5400,
-      riftGuardUpper: 6600,
-      guardStep: 100,
-      beastWeakLower: 1520,
-      beastWeakUpper: 1680,
-      beastStrongLower: 1720,
-      beastStrongUpper: 1880,
+      ...ringOneGuards(2),
       revealSiteNeighbors: false,
       chest: { common: 0, uncommon: 0, rare: 5500, epic: 3000, legendary: 1500 },
     },

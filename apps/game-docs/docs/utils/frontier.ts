@@ -34,7 +34,6 @@ import { buildablePlotCount } from "../../../../packages/core/src/utils/castle-r
 import {
   buildingCopyCost,
   buildingCopyMultiplier,
-  isOnePerRealm,
   loreOpensAtLevel,
   oathAttackStamina,
   oathDeepLossPerTick,
@@ -64,6 +63,7 @@ import {
   FRIEND_FRAGMENTS,
   FRIEND_GLORY,
   FRONTIER_BUILDING_TYPES,
+  buildingOpensAtLevel,
   LEADER_BAND_CENTS,
   LEADER_BAND_FRIENDS,
   leaderGiftCents,
@@ -89,6 +89,7 @@ import {
   questRewardPercent,
   rankName,
   resourceName,
+  troopOfResource,
   worldBanes,
 } from "@bibliothecadao/types";
 import { ETERNUM_CONFIG } from "./config";
@@ -262,9 +263,8 @@ const castleLevelInline = (level: number) => `castle level ${level + 1} (${rankN
 const copySurchargeBps = config.buildings.buildingFixedCostScalePercent;
 const copyMultiplierLabel = (copyNumber: number) =>
   `${Number(buildingCopyMultiplier(copyNumber - 1, copySurchargeBps).toFixed(2))}x`;
-const damageFactorValue = Number(BigInt(config.troop.damage.damageScalingFactor) / 2n ** 64n);
-const combatBetaValue = (CONTRACT.combatBetaTenths / 10).toFixed(1);
-const combatFormula = `round(${n(damageFactorValue)} × troops ÷ (both sides' troops)^${combatBetaValue})`;
+const strengthDivisor = Math.round(2 ** 64 / Number(config.troop.damage.damageScalingFactor));
+const combatFormula = `round(strength ÷ ${n(strengthDivisor)})`;
 const farmBaseLabor = config.buildings.simpleBuildingCost[research.FARM][0].amount;
 const workshopBaseLabor = config.buildings.simpleBuildingCost[research.WORKSHOP][0].amount;
 const barracksBaseLabor = config.buildings.simpleBuildingCost[research.BARRACKS][0].amount;
@@ -279,9 +279,8 @@ for (let level = 0; level < config.realmMaxLevel - 1; level += 1) {
   const cap = frontierPreset.board.laborStoreCaps![level];
   if (cap < upgradeCost) throw new Error(`Level ${level + 1} labor cap (${cap}) cannot hold upgrade (${upgradeCost})`);
 }
-const repeatableIds: readonly BuildingType[] = FRONTIER_BUILDING_TYPES.filter((id) => !isOnePerRealm(id));
 const copyCostGroups = new Map<number, string[]>();
-for (const id of repeatableIds) {
+for (const id of FRONTIER_BUILDING_TYPES) {
   const base = config.buildings.simpleBuildingCost[id][0].amount;
   copyCostGroups.set(base, [...(copyCostGroups.get(base) ?? []), buildingName(id, true)]);
 }
@@ -292,41 +291,23 @@ const copyCostsTable = [...copyCostGroups.entries()]
   )
   .join("\n");
 
-const buildingMeta: Partial<Record<BuildingType, { makes: string; level: number; order: number }>> = {
-  [research.FARM]: { makes: "Wheat", level: 0, order: 0 },
-  [research.BARRACKS]: { makes: sharedWords.frontierTroopNames[TroopType.Knight].other, level: 0, order: 1 },
-  [research.RANGE]: {
-    makes: sharedWords.frontierTroopNames[TroopType.Archer].other,
-    level: research.RANGE_LEVEL,
-    order: 2,
-  },
-  [research.SCOUTS_LODGE]: {
-    makes: sharedWords.frontierTroopNames[TroopType.Paladin].other,
-    level: research.SCOUTS_LODGE_LEVEL,
-    order: 3,
-  },
-  [research.WORKSHOP]: { makes: "Labor", level: 0, order: 4 },
-  [research.STOREROOM]: { makes: "Wheat and labor storage", level: research.STOREROOM_LEVEL, order: 5 },
-  [research.CONSCRIPTION_CAMP]: { makes: "Faster troop training", level: research.CONSCRIPTION_CAMP_LEVEL, order: 6 },
-  [research.RATIONS_DEPOT]: { makes: "Lower wheat cost to deploy", level: research.RATIONS_DEPOT_LEVEL, order: 7 },
-  [research.SUPPLY_YARD]: { makes: "Max stamina (Logistics)", level: research.SUPPLY_YARD_LEVEL, order: 8 },
+const buildingMakes = (id: BuildingType): string => {
+  const produced = getProducedResource(id);
+  if (produced === undefined) return words.makesNothingYet;
+  const troop = troopOfResource(produced);
+  return troop ? sharedWords.frontierTroopNames[troop.troopType].other : resourceName(produced, true);
 };
 
-const frontierBuildings = [...FRONTIER_BUILDING_TYPES]
-  .map((id) => {
-    const meta = buildingMeta[id];
-    if (!meta) throw new Error(`Missing Frontier building row for ${id}`);
-    const rate = buildingRate(id);
-    return {
-      order: meta.order,
-      name: buildingName(id, true),
-      makes: rate ? `${meta.makes} (${rate}/h)` : meta.makes,
-      icon: buildingMeaning(id, true),
-      opens: castleLevelLabel(meta.level),
-      price: priceOf(config.buildings.simpleBuildingCost[id]),
-    };
-  })
-  .sort((a, b) => a.order - b.order);
+const frontierBuildings = FRONTIER_BUILDING_TYPES.map((id) => {
+  const rate = buildingRate(id);
+  return {
+    name: buildingName(id, true),
+    makes: rate ? `${buildingMakes(id)} (${rate}/h)` : buildingMakes(id),
+    icon: buildingMeaning(id, true),
+    opens: castleLevelLabel(buildingOpensAtLevel(id)),
+    price: priceOf(config.buildings.simpleBuildingCost[id]),
+  };
+});
 
 const PRECISION = BigInt(RESOURCE_PRECISION);
 const combatRules: CombatRules = {
@@ -486,25 +467,16 @@ const archersBeatBladeAtExample = matchupGuardSizes.every((guardCount) => {
   const knights = runFight("Knight", send, "Knight", guardCount);
   return archers.wins && archers.kept > knights.kept;
 });
-const archersEdgeSmallBowAtExample = (() => {
-  const send = Math.round(campMid * exampleMultiplier);
-  const knights = runFight("Knight", send, "Archer", campMid);
-  const archers = runFight("Archer", send, "Archer", campMid);
-  return archers.wins && archers.kept > knights.kept;
-})();
-const knightsBeatLargeBowAtAdvantage = advantageMultipliers.every((multiplier) => {
-  const send = Math.round(10_000 * multiplier);
-  const knights = runFight("Knight", send, "Archer", 10_000);
-  const archers = runFight("Archer", send, "Archer", 10_000);
-  return knights.wins && knights.kept > archers.kept;
-});
+const knightsBeatBowAtAdvantage = matchupGuardSizes.every((guardCount) =>
+  advantageMultipliers.every((multiplier) => {
+    const send = Math.round(guardCount * multiplier);
+    const knights = runFight("Knight", send, "Archer", guardCount);
+    const archers = runFight("Archer", send, "Archer", guardCount);
+    return knights.wins && knights.kept > archers.kept;
+  }),
+);
 const knightsLoseEvenSmallBow = !runFight("Knight", campMid, "Archer", campMid).wins;
-if (
-  !archersBeatBladeAtExample ||
-  !archersEdgeSmallBowAtExample ||
-  !knightsBeatLargeBowAtAdvantage ||
-  !knightsLoseEvenSmallBow
-) {
+if (!archersBeatBladeAtExample || !knightsBeatBowAtAdvantage || !knightsLoseEvenSmallBow) {
   throw new Error("Combat matchup prose and Bring column disagree with forecastFight outcomes");
 }
 
@@ -694,15 +666,6 @@ export const FRONTIER = {
     laborStorage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
       n(frontierPreset.board.laborStoreCaps![catchUpLevel(level)]!),
     ),
-    storeroomLaborStorage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
-      n(
-        Math.round(
-          (frontierPreset.board.laborStoreCaps![catchUpLevel(level)]! *
-            (10_000 + frontierPreset.board.storageStepBps)) /
-            10_000,
-        ),
-      ),
-    ),
     castleLaborRates: Array.from({ length: config.realmMaxLevel }, (_, level) =>
       perHour(config.resources.productionByComplexRecipeOutputs[LABOR] * castleLaborScale(level)),
     ),
@@ -737,8 +700,6 @@ export const FRONTIER = {
   },
   combat: {
     formula: combatFormula,
-    damageFactor: n(damageFactorValue),
-    beta: combatBetaValue,
     bladeDeepBeasts,
     bowDeepBeasts,
     exampleLabel: `${sharedWords.layerNames[0]} ${beastOf("camp", 0).name} camp`,
@@ -819,7 +780,6 @@ export const FRONTIER = {
   buildingIcons: {
     farm: buildingMeaning(research.FARM, true),
     workshop: buildingMeaning(research.WORKSHOP, true),
-    storeroom: buildingMeaning(research.STOREROOM, true),
     conscriptionCamp: buildingMeaning(research.CONSCRIPTION_CAMP, true),
     rationsDepot: buildingMeaning(research.RATIONS_DEPOT, true),
     supplyYard: buildingMeaning(research.SUPPLY_YARD, true),
@@ -830,21 +790,10 @@ export const FRONTIER = {
     range: buildingName(research.RANGE, true),
     scoutsLodge: buildingName(research.SCOUTS_LODGE, true),
     workshop: buildingName(research.WORKSHOP, true),
-    storeroom: buildingName(research.STOREROOM, true),
-    conscriptionCamp: buildingName(research.CONSCRIPTION_CAMP, true),
-    rationsDepot: buildingName(research.RATIONS_DEPOT, true),
-    supplyYard: buildingName(research.SUPPLY_YARD, true),
     deep: sharedWords.layerNames[3],
   },
-  storeroom: {
-    opens: castleLevelInline(research.STOREROOM_LEVEL),
-    storageStep: pct(frontierPreset.board.storageStepBps),
-  },
-  rangeOpens: castleLevelInline(research.RANGE_LEVEL),
-  scoutsLodgeOpens: castleLevelInline(research.SCOUTS_LODGE_LEVEL),
-  conscriptionOpens: castleLevelInline(research.CONSCRIPTION_CAMP_LEVEL),
-  rationsOpens: castleLevelInline(research.RATIONS_DEPOT_LEVEL),
-  supplyYardOpens: castleLevelInline(research.SUPPLY_YARD_LEVEL),
+  rangeOpens: castleLevelInline(buildingOpensAtLevel(research.RANGE)),
+  scoutsLodgeOpens: castleLevelInline(buildingOpensAtLevel(research.SCOUTS_LODGE)),
   research: {
     farm: researchRow(research.ROW_FARM),
     workshop: researchRow(research.ROW_WORKSHOP),
@@ -869,7 +818,6 @@ export const FRONTIER = {
   attributes: {
     archerDamageReduction: `${100 - rule.FRONTIER_ARCHER_DAMAGE_PERCENT}%`,
     scoutDamageReduction: `${100 - rule.FRONTIER_SCOUT_DAMAGE_PERCENT}%`,
-    knightGuardReduction: `${100 - rule.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}%`,
   },
   quest: {
     count: n(dailyQuests.length),

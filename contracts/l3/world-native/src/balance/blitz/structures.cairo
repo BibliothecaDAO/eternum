@@ -3,7 +3,7 @@ use crate::buildings::BuildingRow;
 use crate::resources::ResourceAmount;
 use crate::upgrades::UpgradeRow;
 
-pub const BUILDINGS: [BuildingRow; 44] = [
+pub const BUILDINGS: [BuildingRow; 53] = [
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 0, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 0, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 0, simple_count: 0, complex_count: 0 },
@@ -42,6 +42,15 @@ pub const BUILDINGS: [BuildingRow; 44] = [
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 30, simple_count: 0, complex_count: 1 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 31, simple_count: 1, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 32, simple_count: 3, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 35, simple_count: 0, complex_count: 0 },
@@ -88,14 +97,14 @@ pub const BUILDING_COSTS: [ResourceAmount; 35] = [
     ResourceAmount { resource_type: 23, amount: 500000000000 },
 ];
 
-pub const RAISED_TO: [u8; 44] = [
+pub const RAISED_TO: [u8; 53] = [
     0, 0, 0, 0, 0, 0, 17, 0, 24, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 30, 0, 32, 33, 0, 35, 36, 0,
-    0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
 
-pub const CASTLE_FOR: [u8; 44] = [
+pub const CASTLE_FOR: [u8; 53] = [
     0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 0, 0,
-    0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
 
 pub const CAMP_LABOR_RATE: u64 = 1000000000;

@@ -143,6 +143,10 @@ it("holds a locked node's verb, says why, and offers the step that opens it", ()
 
 it("states why each locked or short row is held back in plain words without repeating its button", () => {
   const early = readResearchTree(EARLY_REALM);
+  const wellLearned = readResearchTree({
+    ...EARLY_REALM,
+    learned: { [research.ROW_LORE]: { tier: research.LORE_WELLS } },
+  });
   const fixFor = (need: TreeNode["needs"][number]) => {
     if (need.kind === "level") return { icon: "realm" as const, word: "Upgrade the Castle", onFix: vi.fn() };
     if (need.kind === "stands") return { icon: need.icon, word: `Build a ${need.building}`, onFix: vi.fn() };
@@ -152,8 +156,8 @@ it("states why each locked or short row is held back in plain words without repe
   act(() =>
     root.render(
       <ResearchPanel
-        nodes={early}
-        picked={`row-${research.ROW_CONSCRIPTION}`}
+        nodes={wellLearned}
+        picked="shrine"
         onPick={vi.fn()}
         sending={new Set()}
         fixFor={fixFor}
@@ -163,14 +167,16 @@ it("states why each locked or short row is held back in plain words without repe
       />,
     ),
   );
-  const campRow = host.querySelector(`[data-node='row-${research.ROW_CONSCRIPTION}']`)!;
-  expect(campRow.querySelector("[data-lock-reason]")?.textContent).toBe(words.researchTree.needsLevel(rankName(1)));
-  const campChoice = host.querySelector("[data-lab='node-choice']")!;
-  const campReason = campChoice.querySelector("[data-lock-reason]")!.textContent;
-  const campButton = campChoice.querySelector<HTMLButtonElement>("[data-research-footer] button")!.textContent;
-  expect(campReason).toBe(words.researchTree.needsLevel(rankName(1)));
-  expect(campButton).toBe(words.researchTree.levelUpCastle);
-  expect(campReason).not.toBe(campButton);
+  const shrineRow = host.querySelector("[data-node='shrine']")!;
+  expect(shrineRow.querySelector("[data-lock-reason]")?.textContent).toBe(
+    words.researchTree.needsLevel(rankName(research.SHRINE_LORE_LEVEL)),
+  );
+  const shrineChoice = host.querySelector("[data-lab='node-choice']")!;
+  const shrineReason = shrineChoice.querySelector("[data-lock-reason]")!.textContent;
+  const shrineButton = shrineChoice.querySelector<HTMLButtonElement>("[data-research-footer] button")!.textContent;
+  expect(shrineReason).toBe(words.researchTree.needsLevel(rankName(research.SHRINE_LORE_LEVEL)));
+  expect(shrineButton).toBe(words.researchTree.levelUpCastle);
+  expect(shrineReason).not.toBe(shrineButton);
 
   const city = readResearchTree({ ...EARLY_REALM, castleLevel: 1 });
   act(() =>
@@ -767,10 +773,17 @@ it("bands the mobile research tree by realm rank from RESEARCH_ERAS and marks lo
   expect(bands[0]!.querySelector(".research-era-head__current")?.textContent).toBe(words.researchTree.currentEra);
   expect(
     [...bands[1]!.querySelectorAll("[data-node]")].map((node) => node.getAttribute("data-node")).toSorted(),
-  ).toEqual([`row-${research.ROW_CONSCRIPTION}`, "shrine"].toSorted());
+  ).toEqual(["shrine"]);
   expect(
     [...bands[2]!.querySelectorAll("[data-node]")].map((node) => node.getAttribute("data-node")).toSorted(),
-  ).toEqual([`row-${research.ROW_RATIONS}`, `row-${research.ROW_SUPPLY_YARD}`, "spire"].toSorted());
+  ).toEqual(
+    [
+      `row-${research.ROW_CONSCRIPTION}`,
+      `row-${research.ROW_RATIONS}`,
+      `row-${research.ROW_SUPPLY_YARD}`,
+      "spire",
+    ].toSorted(),
+  );
 
   act(() =>
     root.render(

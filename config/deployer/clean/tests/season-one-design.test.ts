@@ -9,7 +9,7 @@ import {
   nativeRuleConstants as rules,
   nativeStructureConstants as structures,
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
+import { RealmLevels, RESOURCE_PRECISION, ResourcesIds } from "../../../../packages/types/src/constants";
 import { seasonOneDesign } from "../../../source/frontier/season-one-design";
 import { FRONTIER_S1_PRESET_ID } from "../../../source/common/native-preset-modes";
 import { gameClockScale } from "../../../source/common/season-clock";
@@ -29,35 +29,21 @@ const stamina = definition.rules.troop_stamina_config;
 const limits = definition.rules.troop_limit_config;
 const damage = definition.rules.troop_damage_config;
 const layers = definition.settlement.depths;
+const rings = definition.settlement.rings;
 
 const FIXED_ONE = 2n ** 64n;
 const SECONDS_PER_HOUR = 3600;
 const STAMINA_TICKS_PER_HOUR = SECONDS_PER_HOUR / definition.rules.tick_config.armies_tick_in_seconds;
 
 const whole = (precise: string | number) => Number(precise) / RESOURCE_PRECISION;
-const fixed = (value: string | number) => Number(BigInt(value) / FIXED_ONE);
+const fixed = (value: string | number) => Number(BigInt(value)) / Number(FIXED_ONE);
 const percent = (bps: number) => bps / 100;
 const hundredths = (value: number) => Math.round(value * 100) / 100;
 const perHour = (perSecond: string | number) => hundredths(whole(perSecond) * SECONDS_PER_HOUR);
 const amountOf = (amounts: Amount[], resource: ResourcesIds) =>
   whole(amounts.find(({ resource_type }) => resource_type === resource)?.amount ?? 0);
-const priceOf = (amounts: Amount[]) => ({
-  essence: amountOf(amounts, ResourcesIds.Essence),
-  labor: amountOf(amounts, ResourcesIds.Labor),
-});
 const named = <Name extends string>(names: Record<Name, number>, id: number) =>
   (Object.keys(names) as Name[]).find((name) => names[name] === id) ?? `unnamed ${id}`;
-const buildingNames = {
-  farm: research.FARM,
-  workshop: research.WORKSHOP,
-  storeroom: research.STOREROOM,
-  barracks: research.BARRACKS,
-  range: research.RANGE,
-  scoutsLodge: research.SCOUTS_LODGE,
-  conscriptionCamp: research.CONSCRIPTION_CAMP,
-  rationsDepot: research.RATIONS_DEPOT,
-  supplyYard: research.SUPPLY_YARD,
-};
 const researchNames = {
   fields: research.ROW_FARM,
   tools: research.ROW_WORKSHOP,
@@ -69,12 +55,23 @@ const researchNames = {
   archerOaths: research.ROW_ARCHER_OATHS,
   lore: research.ROW_LORE,
 };
-const buildingPrices = () =>
+const realmMax = definition.structures.upgrade_limits.realm_max;
+const castles = [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom, RealmLevels.Empire];
+const opensAt = () =>
   Object.fromEntries(
-    definition.structures.buildings
-      .filter(({ rule }) => rule.simple_cost.length > 0)
-      .map(({ category, rule }) => [named(buildingNames, category), priceOf(rule.simple_cost)]),
-  ) as Record<keyof typeof buildingNames, ReturnType<typeof priceOf>>;
+    structures.OPENS_AT_LEVELS.map((level, index) => [index + 1, level > realmMax ? null : level]),
+  ) as Design["buildings"]["opensAt"];
+const opensAtOf = (category: number) => structures.OPENS_AT_LEVELS[category - 1];
+const firstLaborByCastle = () =>
+  castles.map((castle) => {
+    const prices = new Set(
+      definition.structures.buildings
+        .filter(({ category }) => opensAtOf(category) === castle)
+        .map(({ rule }) => amountOf(rule.simple_cost, ResourcesIds.Labor)),
+    );
+    if (prices.size !== 1) throw new Error(`The buildings a castle ${castle} opens cost ${[...prices].join(", ")}`);
+    return [...prices][0]!;
+  });
 const researchPrices = () => {
   const rows = {} as Record<keyof typeof researchNames, { essence: number; labor: number }[]>;
   for (const step of definition.structures.research.toSorted((a, b) => a.tier - b.tier)) {
@@ -88,7 +85,6 @@ const hasPopulation = () =>
   definition.structures.buildings.some(({ rule }) => rule.population_cost > 0 || rule.capacity_grant > 0);
 const realmRatePerHour = (resource: ResourcesIds) =>
   perHour(definition.resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate);
-const centre = (lower: number, upper: number) => (lower + upper) / 2;
 function generatedSeasonOne(): Design {
   return {
     clock: {
@@ -114,7 +110,8 @@ function generatedSeasonOne(): Design {
       labor: amountOf(definition.settlement.realms.resources, ResourcesIds.Labor),
     },
     buildings: {
-      ...buildingPrices(),
+      opensAt: opensAt(),
+      firstLaborByCastle: firstLaborByCastle(),
       copySurchargePercent: percent(definition.rules.building_config.base_cost_percent_increase),
       demolitionRefundPercent: percent(board.demolition_refund_bps),
     },
@@ -131,14 +128,6 @@ function generatedSeasonOne(): Design {
           .simple_inputs,
         ResourcesIds.Wheat,
       ),
-    },
-    opensAtLevel: {
-      range: research.RANGE_LEVEL,
-      scoutsLodge: research.SCOUTS_LODGE_LEVEL,
-      conscriptionCamp: research.CONSCRIPTION_CAMP_LEVEL,
-      storeroom: research.STOREROOM_LEVEL,
-      rationsDepot: research.RATIONS_DEPOT_LEVEL,
-      supplyYard: research.SUPPLY_YARD_LEVEL,
     },
     research: researchPrices(),
     armies: {
@@ -160,7 +149,6 @@ function generatedSeasonOne(): Design {
       terrainBonus: damage.damage_biome_bonus_num,
       archerDamagePercent: rules.FRONTIER_ARCHER_DAMAGE_PERCENT,
       scoutDamagePercent: rules.FRONTIER_SCOUT_DAMAGE_PERCENT,
-      knightGuardDamageTakenPercent: rules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
       scoutRevealStamina: rules.SCOUT_EXPLORE_STAMINA,
     },
     stamina: {
@@ -223,11 +211,10 @@ function generatedSeasonOne(): Design {
       riftEssencePercentByLayer: layers.map((layer) => percent(layer.rift_essence_bps)),
     },
     beasts: {
-      herdByLayer: layers.map((layer) => centre(layer.beast_weak_lower, layer.beast_weak_upper)),
-      bandByLayer: layers.map((layer) => centre(layer.beast_strong_lower, layer.beast_strong_upper)),
-      campByLayer: layers.map((layer) => centre(layer.site_guard_lower, layer.site_guard_upper)),
-      riftByLayer: layers.map((layer) => centre(layer.rift_guard_lower, layer.rift_guard_upper)),
-      spreadPercent: widestSpreadPercent(),
+      ringWidth: rings.width,
+      troopsByLayerAndRing: rings.guards.map((layer) => layer.map(({ troops }) => troops)),
+      spreadPercent: Math.max(...rings.guards.flat().map(({ spread_percent }) => spread_percent)),
+      darkGrowthPercentByLayer: rings.guards.map((layer) => layer.at(-1)!.growth_percent),
     },
     fragments: {
       troopsPerCacheGlory: fragments.CACHE_TROOPS_PER_GLORY,
@@ -280,18 +267,6 @@ function generatedSeasonOne(): Design {
   };
 }
 
-function widestSpreadPercent(): number {
-  const spreads = layers.flatMap((layer) =>
-    [
-      [layer.beast_weak_lower, layer.beast_weak_upper],
-      [layer.beast_strong_lower, layer.beast_strong_upper],
-      [layer.site_guard_lower, layer.site_guard_upper],
-      [layer.rift_guard_lower, layer.rift_guard_upper],
-    ].map(([lower, upper]) => ((upper! - lower!) / 2 / centre(lower!, upper!)) * 100),
-  );
-  return hundredths(Math.max(...spreads));
-}
-
 describe("the Season 1 release against the design of record", () => {
   const generated = generatedSeasonOne();
   const systems = Object.keys(seasonOneDesign) as (keyof Design)[];
@@ -300,12 +275,13 @@ describe("the Season 1 release against the design of record", () => {
     expect(generated[system]).toEqual(seasonOneDesign[system]);
   });
 
-  test("the starting labor covers a Workshop, a Barracks and a Farm", () => {
-    const { workshop, barracks, farm } = generated.buildings;
-    expect(generated.start.labor).toBeGreaterThanOrEqual(workshop.labor + barracks.labor + farm.labor);
+  test("the starting labor covers one of each building a Settlement opens", () => {
+    const { opensAt: castleOf, firstLaborByCastle: firstLabor } = generated.buildings;
+    const settlementKinds = Object.values(castleOf).filter((castle) => castle === RealmLevels.Settlement).length;
+    expect(generated.start.labor).toBeGreaterThanOrEqual(settlementKinds * firstLabor[RealmLevels.Settlement]!);
   });
 
-  test("non-Lore research rows grow with the building copy curve and training buildings keep explicit costs", () => {
+  test("non-Lore research rows grow with the building copy curve", () => {
     const growthBps = definition.rules.building_config.base_cost_percent_increase;
     for (const row of [
       research.ROW_FARM,
@@ -327,10 +303,5 @@ describe("the Season 1 release against the design of record", () => {
         expect(BigInt(step.price.labor)).toBe((BigInt(start.price.labor) * scaleBps) / 10_000n);
       }
     }
-    const costByCategory = (category: number) =>
-      priceOf(definition.structures.buildings.find((row) => row.category === category)!.rule.simple_cost);
-    expect(costByCategory(research.CONSCRIPTION_CAMP)).toEqual(seasonOneDesign.buildings.conscriptionCamp);
-    expect(costByCategory(research.RATIONS_DEPOT)).toEqual(seasonOneDesign.buildings.rationsDepot);
-    expect(costByCategory(research.SUPPLY_YARD)).toEqual(seasonOneDesign.buildings.supplyYard);
   });
 });

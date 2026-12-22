@@ -3,7 +3,7 @@ use crate::resources::ResourceAmount;
 use crate::troops::TroopType;
 use crate::village::VillageResource;
 
-pub const SETTLEMENT_SPACING_STEPS: u32 = 100;
+pub const SETTLEMENT_SPACING_STEPS: u32 = 100000;
 
 pub const ORDER_ASPECTS: [u8; 16] = [1, 2, 3, 4, 4, 3, 4, 4, 1, 2, 2, 1, 1, 3, 3, 2];
 

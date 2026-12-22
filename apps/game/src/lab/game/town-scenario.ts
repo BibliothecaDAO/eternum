@@ -1,6 +1,6 @@
 import { learnResearch } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { RealmLevels, RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { actionsScenario } from "./actions-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
@@ -17,7 +17,7 @@ export function townScenario(): LabScenario {
     {
       model: "Structure",
       key: store.wireKeyOf("Structure", { game_id: 1, entity_id: 7 })!,
-      value: wire({ ...home, base: { ...home.base, level: research.RATIONS_DEPOT_LEVEL } }),
+      value: wire({ ...home, base: { ...home.base, level: RealmLevels.Kingdom } }),
     },
     {
       model: "RealmKnowledge",

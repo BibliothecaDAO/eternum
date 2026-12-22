@@ -27,8 +27,9 @@ export function unpackValue(packedValue: bigint): number[] {
  * @returns The count of buildings for the specified category
  */
 export function getBuildingCount(category: BuildingType, packedValues: bigint[]): number {
-  const unpackedValues = unpackBuildingCounts(packedValues);
-  return unpackedValues[category - 1];
+  const count = unpackBuildingCounts(packedValues)[category - 1];
+  if (count === undefined) throw new Error(`Building ${category} is past the counts given`);
+  return count;
 }
 
 /**

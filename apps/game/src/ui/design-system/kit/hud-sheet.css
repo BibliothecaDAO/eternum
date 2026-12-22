@@ -2563,12 +2563,6 @@ button.ui-card__choose:disabled {
   top: 5px;
   right: 5px;
 }
-.ui-card__painting {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .ui-pick[data-done]:not(.ui-card) {
   background: linear-gradient(
     180deg,

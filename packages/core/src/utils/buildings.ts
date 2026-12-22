@@ -5,18 +5,18 @@ import { buildingCopiesCost, buildingCopyMultiplier } from "./building-copy-cost
 import { buildingLine } from "./building-line";
 import { getBuildingCount } from "./packed-data";
 
-export const getBuildingQuantity = (entityId: ID, buildingType: BuildingType, store: NativeFactStore) => {
-  const structureBuildings = store.get("StructureBuildings", {
-    game_id: configManager.getActiveGameId(),
-    entity_id: entityId,
-  });
+export const getBuildingQuantity = (entityId: ID, buildingType: BuildingType, store: NativeFactStore) =>
+  getBuildingCount(buildingType, packedBuildingCounts(store, configManager.getActiveGameId(), entityId));
 
-  const buildingCount = getBuildingCount(buildingType, [
-    structureBuildings?.packed_counts_1 || 0n,
-    structureBuildings?.packed_counts_2 || 0n,
-    structureBuildings?.packed_counts_3 || 0n,
-  ]);
-  return buildingCount;
+const packedBuildingCounts = (store: NativeFactStore, gameId: number, entityId: ID): bigint[] => {
+  const key = { game_id: gameId, entity_id: entityId };
+  const buildings = store.get("StructureBuildings", key);
+  return [
+    buildings?.packed_counts_1 ?? 0n,
+    buildings?.packed_counts_2 ?? 0n,
+    buildings?.packed_counts_3 ?? 0n,
+    store.get("StructureBuildingsMore", key)?.packed_counts_4 ?? 0n,
+  ];
 };
 
 export const getBuildingCosts = (
