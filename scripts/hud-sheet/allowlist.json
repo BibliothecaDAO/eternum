@@ -2,7 +2,6 @@
   "apps/game/src/ui/design-system/atoms/hud-typography.ts": 8,
   "apps/game/src/ui/design-system/atoms/lib/utils.ts": 1,
   "apps/game/src/ui/design-system/atoms/overlay-surface.ts": 6,
-  "apps/game/src/ui/features/game-entry/home-source-picker.tsx": 1,
   "apps/game/src/ui/features/world/components/bottom-right-panel/hex-minimap.tsx": 5,
   "apps/game/src/ui/features/world/containers/compact-hud.tsx": 29,
   "apps/game/src/ui/features/world/containers/left-facets/structure-actions-panel.tsx": 3,
