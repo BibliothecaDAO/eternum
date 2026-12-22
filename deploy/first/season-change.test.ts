@@ -10,6 +10,7 @@ import {
   BOARD_FILE,
   chainIdOf,
   changeSteps,
+  nodeFlushes,
   planFile,
   type Change,
   type ChangeFacts,
@@ -46,6 +47,7 @@ class Season {
       freeGigabytes: 100,
       availableMemoryGigabytes: 10,
     },
+    nodeFlushes: true,
     boardSaved: true,
     listed: { chainId: chainIdOf("SEASON_1"), games: ["frontier-1796212800"] },
     guardianKey: OLD_KEY,
@@ -138,7 +140,7 @@ class Season {
     for (const { id } of this.steps) {
       if (id === last) return;
       if (id === "opening") this.facts.listed!.games.push("frontier-1799308800");
-      if (["board", "paid", "results", "opening"].includes(id)) continue;
+      if (["node", "board", "paid", "results", "opening"].includes(id)) continue;
       if (gated.includes(id)) await this.runApproved(id);
       else await this.run(id);
     }
@@ -179,6 +181,19 @@ test("the whole change runs in its order, one step a command, and ends with noth
   }
 });
 
+test("nothing starts while this commit's node could fail to reopen after a crash", async () => {
+  const compose = (...flags: string[]) =>
+    `services: { madara: { command: ${JSON.stringify(["--devnet", ...flags])} } }`;
+  expect(nodeFlushes(compose("--flush-every-n-blocks=1000"))).toBe(true);
+  expect(nodeFlushes(compose())).toBe(false);
+  expect(nodeFlushes(compose("--flush-every-n-blocks=100000"))).toBe(false);
+  const season = new Season();
+  season.facts.nodeFlushes = false;
+  await expect(season.run("close")).rejects.toThrow("The next step is node, not close");
+  await expect(season.run("node")).rejects.toThrow("starts the node without --flush-every-n-blocks=1000");
+  expect(season.ran).toEqual([]);
+});
+
 test("a step is refused before its turn, and nothing runs", async () => {
   const season = new Season();
   await expect(season.run("remove", "season-1-final")).rejects.toThrow("The next step is close, not remove");
@@ -194,6 +209,14 @@ test("Season 1's shard stays until the copy beside it holds every row, and then 
   expect(await season.run("remove")).toBe(false);
   await expect(season.run("remove", "yes")).rejects.toThrow("is not the approval");
   expect(season.ran.some((line) => line.includes("teardown"))).toBe(false);
+});
+
+test("the next chain is not made if the node lost its setting on the way", async () => {
+  const season = new Season();
+  await season.runUntil("chain");
+  season.facts.nodeFlushes = false;
+  await expect(season.run("chain")).rejects.toThrow("The next step is node, not chain");
+  expect(season.facts.box.chain).toBe(null);
 });
 
 test("nothing is copied while the relay still owes or holds a payment", async () => {
@@ -256,7 +279,7 @@ test("the list names the next step, every way back, and runs nothing", async () 
   await showSteps(season.steps, season.runner);
   expect(season.said.filter((line) => line.includes("way back: "))).toHaveLength(season.steps.length);
   expect(season.said).toContain("   waiting; relay success true, held 1, deferred 0");
-  expect(season.said.filter((line) => line === "   after the steps above")).toHaveLength(season.steps.length - 3);
+  expect(season.said.filter((line) => line === "   after the steps above")).toHaveLength(season.steps.length - 4);
   expect(season.ran).toEqual([]);
 });
 

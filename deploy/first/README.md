@@ -387,6 +387,9 @@ the site, the calendar and the carry, and lists every step in order with its sta
 next step, and only that one, then checks it. The order lives in `season-change/steps.ts`; a step asked before its turn
 is refused, and a step stopped halfway is asked again.
 
+Step `node` stops the whole change before it starts while `deploy/shard/compose.yml` starts the node without
+`--flush-every-n-blocks=1000`: the pinned node can fail to reopen after a crash without it.
+
 Step `results` holds back the removal of the running copy until the site players open carries the season's saved board.
 It reads the live client's own files; nobody sets it. Steps `site` and `list` publish this commit's client, so a commit
 whose client carries the board leaves players without those results only from `unlist` to `site`.
