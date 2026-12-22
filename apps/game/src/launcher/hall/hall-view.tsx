@@ -17,7 +17,7 @@ import type { PlaceScreen } from "@/three/launcher/place";
 import type { UiNode } from "@/three/ui/ui-node";
 import { loadingRows } from "@/three/ui/ui-kit";
 import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
-import { useMute } from "@/ui/features/social/realtime-chat/ui/shared/player-card";
+import { useMute } from "@/ui/features/social/realtime-chat/hooks/use-mute";
 import { words } from "@/ui/design-system/kit/words";
 
 import { CodeWindow } from "../codes/code-window";
