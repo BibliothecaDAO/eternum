@@ -34,3 +34,4 @@ apps/game/src/shell/generated/
 
 # ignore github actions
 .github/workflows/deploy-game-slot.yml
+*.ts.timestamp-*.mjs
