@@ -1,5 +1,6 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { badge, button, card, cardGrid, loadingRows, dockedPanel, panel, read, tabs } from "@/three/ui/ui-kit";
+import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { APP_LOOK } from "@/three/ui/ui-look";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -130,3 +131,6 @@ const accountPrompt = (
       ),
     ],
   });
+
+export const panelHeightOf = (docked: UiBox, width: number): number =>
+  heightWithin({ ...docked, height: undefined }, width);

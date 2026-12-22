@@ -4,14 +4,11 @@ import { useNavigate } from "react-router-dom";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { words } from "@/ui/design-system/kit/words";
 
-import { heightWithin } from "@/three/ui/ui-layout";
-import type { UiBox } from "@/three/ui/ui-node";
-
 import { placeFrame } from "../place-frame";
 import { useBuiltPlace } from "../standing";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
-import { skinsScreen } from "./skins-screen";
+import { panelHeightOf, skinsScreen } from "./skins-screen";
 import { useSkinsView } from "./use-skins-view";
 
 export const SkinsView = () => {
@@ -32,8 +29,5 @@ export const SkinsView = () => {
   });
   return null;
 };
-
-export const panelHeightOf = (docked: UiBox, width: number): number =>
-  heightWithin({ ...docked, height: undefined }, width);
 
 const NOTHING_SHOWN = { code: null, aspect: null, rank: null } as const;

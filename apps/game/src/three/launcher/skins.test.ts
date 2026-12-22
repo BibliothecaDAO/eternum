@@ -8,8 +8,7 @@ import { setCameraToPose } from "./camera-walk";
 import { poseAbovePanel } from "./skins";
 import { words } from "@/ui/design-system/kit/words";
 
-import { skinsScreen } from "@/launcher/skins/skins-screen";
-import { panelHeightOf } from "@/launcher/skins/skins-view";
+import { panelHeightOf, skinsScreen } from "@/launcher/skins/skins-screen";
 import type { SkinsView } from "@/launcher/skins/use-skins-view";
 
 beforeAll(giveTestPageAnInterfaceSurface);
