@@ -304,7 +304,6 @@ const altarRing = ({ aspectId, altar }: AspectCardData): UiNode => {
         tag: "button",
         label: words.seasonBoard.altarLine(altar.charge, altar.threshold),
         attributes: { "data-altar": "" },
-        press: noPress,
         tip: tip({
           title: words.seasonBoard.altar,
           aside: words.seasonBoard.altarCharge(altar.charge, altar.threshold),
@@ -313,8 +312,6 @@ const altarRing = ({ aspectId, altar }: AspectCardData): UiNode => {
     },
   );
 };
-
-const noPress = () => {};
 
 const riseBar = (share: number, tone: UiColor): UiBox =>
   row(
@@ -353,7 +350,6 @@ const badge = ({ effect, name, icon: meaning }: BoonFace): UiBox => {
       tag: "button",
       label: name,
       attributes: { "data-badge-kind": effect },
-      press: noPress,
       tip: tip({ title: name }),
     },
   });

@@ -14,14 +14,7 @@ export const tipCard = (look: HudLook, lines: UiChildren, attributes?: UiElement
     }),
   );
 
-export const infoButton = (look: HudLook, label: string, tip: UiNode): UiBox =>
-  kitOf(look).mark({
-    sign: "i",
-    label,
-    size: 20,
-    state: "open",
-    tint: "muted",
-    rim: "lineStrong",
-    tip,
-    press: () => {},
-  });
+export const infoButton = (look: HudLook, label: string, tip: UiNode): UiBox => ({
+  ...kitOf(look).mark({ sign: "i", label, size: 20, state: "open", tint: "muted", rim: "lineStrong" }),
+  element: { tag: "button", label, tip },
+});

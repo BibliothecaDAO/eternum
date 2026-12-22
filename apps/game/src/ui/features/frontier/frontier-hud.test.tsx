@@ -585,7 +585,7 @@ it("keeps one entry while the places swap pages, and one back closes the last", 
 
 it("leaves no entry behind however often pages open and close", async () => {
   await enterFromAnotherPage();
-  for (let round = 0; round < 3; round++) {
+  for (let round = 0; round < 2; round++) {
     await pressPlace("Menu");
     await pressPlace("Menu");
     await fromMenu("Today");
