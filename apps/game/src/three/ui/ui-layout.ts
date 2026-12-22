@@ -254,11 +254,13 @@ export class UiLayout {
   }
 }
 
-export const heightWithin = (node: UiNode, width: number): number =>
+export const sizeWithin = (node: UiNode, width: number): Size =>
   new UiLayout(
     () => ({ first: 0, held: null }),
     () => node,
-  ).measure(node, width).height;
+  ).measure(node, width);
+
+export const heightWithin = (node: UiNode, width: number): number => sizeWithin(node, width).height;
 
 const childIdOf = (parent: string, child: UiNode, index: number): string => `${parent}/${child.key ?? index}`;
 

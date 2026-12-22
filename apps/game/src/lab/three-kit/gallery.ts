@@ -24,6 +24,7 @@ import { tabsSamples } from "./tabs";
 import { frameSamples, paintedWindowSamples } from "./windows";
 import { barSamples } from "./bar";
 import { hexagonSamples } from "./hexagon";
+import { mapLabelSamples } from "./map-label";
 import { mapMarkSamples } from "./map-mark";
 import { switchSamples } from "./switch";
 import { priceSamples } from "./price";
@@ -66,6 +67,7 @@ const GALLERY = {
   bar: barSamples,
   hexagon: hexagonSamples,
   mapMark: mapMarkSamples,
+  mapLabel: mapLabelSamples,
   switch: switchSamples,
   price: priceSamples,
   notice: noticeSamples,
