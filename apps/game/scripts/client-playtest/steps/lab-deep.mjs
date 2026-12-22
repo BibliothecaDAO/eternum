@@ -400,25 +400,10 @@ export const OATH_SLOTS_STEPS = [
 ];
 
 export const DEEP_LOOK_STEPS = [
-  {
-    name: "deep-play",
-    play: chooseLayer(sharedWords.layerNames[3]),
-    watchMs: 3_000,
-    verify: switchSays(sharedWords.layerNames[3]),
-  },
+  enterOnMap(DEEP_LAYER, chooseLayerUnlessShown(DEEP_LAYER)),
   { name: "deep-edge", play: zoomCloser(-2), watchMs: 2_000, verify: inScene("map") },
   { name: "deep-close", play: zoomCloser(3), watchMs: 1_500, verify: inScene("map") },
 ];
-
-function switchSays(word) {
-  return ({ played, seen }) => {
-    const scene = inScene("map")({ seen });
-    if (scene.status !== "completed") return scene;
-    return played.switchWord === word
-      ? completed(played)
-      : failed(`the switch says ${played.switchWord}, not ${word}`, played);
-  };
-}
 
 const FIELD_ALLY_ARMY = 399;
 
@@ -864,8 +849,8 @@ export const deepSitesSteps = (lossPerTick = HELD_SITE_POISON, sites = EVERY_DEE
       await parkThePointer(browser);
       const sites = browser.read("window.__eternumMapSelection?.siteHexes");
       const heart = sites?.["deep:foundation"];
-      const core = sites?.["deep:core"];
-      const center = !onADesktop() && heart && core ? { col: (heart.col + core.col) / 2, row: heart.row } : heart;
+      const inner = sites?.[HELD_SITE.key];
+      const center = !onADesktop() && heart && inner ? { col: (heart.col + inner.col) / 2, row: heart.row } : heart;
       await panToHex(browser, center, onADesktop() ? HEX_CLOSE : 0);
       await zoomTheMap(browser, 100, ZOOM_IN_NOTCHES);
       const framed = await readUntil(
