@@ -40,7 +40,7 @@ const realm = (board: boolean, wheat: bigint) => {
       metadata: { realm_id: 7, order: 1, has_wonder: false, village_realm: 0n, mine_kind: 0, deepest_depth: 0 },
       resources_packed: 0n,
     }),
-    upsert("0x1", "SliceRules", { ...release.definition.rules, game_id: 1, mode_rules: 0 }),
+    upsert("0x1", "SliceRules", { ...release.definition.rules, game_id: 1, mode_rules: 0, day_unit_seconds: 0 }),
     upsert("0x2", "ResourceWeight", {
       game_id: 1,
       entity_id: 7,
@@ -159,7 +159,10 @@ it("takes the ration step off the wheat of a troop at every Rations level, and n
       { resource: 35, amount: BigInt(8 - level) * RESOURCE_PRECISION_BIGINT, held: 100n * RESOURCE_PRECISION_BIGINT },
     ]);
   }
-  store.applyFacts([{ model: "Structure", key: "0xb", value: null }]);
+  store.applyFacts([
+    { model: "RealmResearch", key: `0x8${research.RATIONS_RESEARCH}`, value: null },
+    { model: "Structure", key: "0xb", value: null },
+  ]);
   expect(readTroopRaiseCost(store, 1, 7, 26, 4, 100)).toBeUndefined();
 });
 
