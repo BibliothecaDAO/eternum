@@ -107,6 +107,7 @@ export {
   type BoonDay,
   type BoonKind,
 } from "./views/boons";
+export { BOON_PACK_MODELS, readBoonPackDay } from "./views/boon-pack";
 export { readSiteReward } from "./views/site-effects";
 export {
   BEST_VALUE_PACK,
@@ -115,8 +116,6 @@ export {
   isOnceOnlyShopPack,
   isPackForSale,
   isShopPackId,
-  BOON_PACK_MODELS,
-  readBoonPackDay,
   readPackClaim,
   SEASON_CLAIMED_PACKS,
   shopOfferState,
