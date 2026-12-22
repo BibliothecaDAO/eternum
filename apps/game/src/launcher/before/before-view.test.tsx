@@ -1,5 +1,6 @@
 import { aspectName, catalogOrder, orders, ordersOfAspect, sharedWords, testnetGameName } from "@bibliothecadao/types";
 import { IdentityRequestError } from "@realms-world/identity";
+import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
@@ -199,4 +200,16 @@ it("lets a player leave while the season is still being read", async () => {
   await says(words.chat.loading);
   await press(page, words.back);
   expect(address()).toBe(ISLANDS_PATH);
+});
+
+it("shows Pre-register waiting while the Orders are read", async () => {
+  let answer = (_: { order: null; members: Record<number, number> }) => {};
+  vi.mocked(identityClient.getOrderIntent).mockReturnValue(new Promise((resolve) => void (answer = resolve)));
+  const { page, says } = await stand(390);
+  await says(words.preseason.line);
+  expect(buttonSaying(page, words.preseason.register)?.getAttribute("aria-busy")).toBe("true");
+  await act(async () => answer({ order: null, members: {} }));
+  await settled(() => expect(buttonSaying(page, words.preseason.register)?.disabled).toBe(false));
+  await press(page, words.preseason.register);
+  expect(dialogIn(page)?.textContent).toContain(words.preseason.orderTitle);
 });

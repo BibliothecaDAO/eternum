@@ -22,7 +22,7 @@ export interface BeforeFacts {
   aspects: AspectChoice;
   line: string | null;
   failure: PlaceFailure | null;
-  lead: { word: string; note?: string; href?: string; press: () => void };
+  lead: { word: string; note?: string; href?: string; press: (() => void) | null };
   prizes: (() => void) | null;
   rehearsal: { word: string; press: (() => void) | null } | null;
   askCode: () => void;
@@ -84,7 +84,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
       line !== null && lineNotice(line, facts.isRegistered ? TONE.gold : TONE.ink),
       bigButton({ wide: true, ...lead }, screen),
       rehearsal &&
-        button(rehearsal.word, rehearsal.press ?? (() => {}), {
+        button(rehearsal.word, rehearsal.press, {
           iconUrl: iconUrl("play"),
           disabled: rehearsal.press === null,
         }),

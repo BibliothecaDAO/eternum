@@ -6,7 +6,7 @@ const press = () => {};
 export const bigButtonSamples: PartSamples = ({ kit, phone }) => [
   kit.bigButton({ word: "Begin", press }, { phone }),
   kit.bigButton({ word: "Begin", note: "What it opens", press }, { phone }),
-  kit.bigButton({ word: "Begin", busy: true, press }, { phone }),
+  kit.bigButton({ word: "Begin", press: null }, { phone }),
 ];
 
 export const shadeSamples: PartSamples = ({ kit, width }) => [

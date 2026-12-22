@@ -105,7 +105,7 @@ function actionNode(action: SkinAction, { linkWallet, open }: SkinsLinks): UiBox
 }
 
 const wornAction = (reset: Extract<SkinAction, { kind: "worn" }>["reset"]): UiBox => {
-  if (!reset) return button(words.cosmetics.equipped, () => {}, { ...ACTION_SIZE, disabled: true });
+  if (!reset) return button(words.cosmetics.equipped, null, { ...ACTION_SIZE, disabled: true });
   const { label, press, ...state } = reset;
   return button(label, press, { ...ACTION_SIZE, ...state });
 };

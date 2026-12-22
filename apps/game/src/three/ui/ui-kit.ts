@@ -52,6 +52,8 @@ const HUD_PART_MARK = { "data-hud-part": "" };
 
 type UiButtonSize = "small" | "regular" | "large" | "largeOnPhone";
 
+export type UiPress = (() => unknown) | null;
+
 interface UiButtonOptions {
   size?: UiButtonSize;
   kind?: UiButtonKind;
@@ -204,9 +206,11 @@ export const kitOf = (look: UiLook) => {
     });
   };
 
-  const button = (label: string, press: () => unknown, options: UiButtonOptions = {}): UiBox => {
+  const button = (label: string, press: UiPress, options: UiButtonOptions = {}): UiBox => {
     const { kind = "secondary", size = "regular", iconUrl, picture, tint = "ink", end } = options;
-    const { busy, disabled = false, href, spoken, grow } = options;
+    const { disabled = false, href, spoken, grow } = options;
+    const waits = press === null && href === undefined && !disabled;
+    const busy = options.busy ?? (waits ? label : undefined);
     const type = look.button.type[kind];
     const face = look.surface[kind];
     const { height, sidePad: usual, iconSize, letters } = sizes[size];
@@ -237,7 +241,7 @@ export const kitOf = (look: UiLook) => {
           tag: href !== undefined && pressable ? "a" : "button",
           label: spoken,
           href: pressable ? href : undefined,
-          press: pressable ? press : undefined,
+          press: pressable ? (press ?? undefined) : undefined,
           voice: "click",
           attributes: { ...(!pressable && { disabled: "" }), ...(busy !== undefined && { "aria-busy": "true" }) },
         },

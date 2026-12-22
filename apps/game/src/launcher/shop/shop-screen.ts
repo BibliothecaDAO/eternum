@@ -144,7 +144,7 @@ interface Sale {
 
 const priceButton = ({ word, spoken, buy, owned = false, inFragments = false }: Sale): UiBox => {
   const said = owned ? words.shop.owned : word;
-  return button(said, buy ?? (() => {}), {
+  return button(said, buy, {
     size: "small",
     disabled: buy === null,
     iconUrl: inFragments && !owned ? iconUrl("fragment") : undefined,

@@ -86,7 +86,7 @@ export const viewerPanel = (look: HudLook, { title, lines, action, close }: View
               title !== undefined && text(title, type.title, tone.ink),
               ...lines.map((line) => text(line.text, type.body, line.tint ? tone[line.tint] : tone.ink)),
               action &&
-                kit.button(action.label, action.press ?? (() => undefined), {
+                kit.button(action.label, action.press ?? null, {
                   kind: "primary",
                   href: action.href,
                   busy: action.busy ? action.label : undefined,

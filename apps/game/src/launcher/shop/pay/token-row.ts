@@ -17,7 +17,7 @@ export const payingFrom = (name: string, address: string, change: (() => void) |
         ],
         { gap: 2, shrink: true },
       ),
-      button(words.fragmentsPage.walletPay.switchWallet, change ?? (() => {}), {
+      button(words.fragmentsPage.walletPay.switchWallet, change, {
         size: "small",
         disabled: change === null,
       }),

@@ -4,7 +4,12 @@ import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
 
-import { INTERFACE_KIT_RULE, interfaceKitGuardConfigs, readSpacingSteps } from "./interface-kit-guards.mjs";
+import {
+  INTERFACE_KIT_RULE,
+  interfaceKitGuardConfigs,
+  PRESS_ACTS_RULE,
+  readSpacingSteps,
+} from "./interface-kit-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const BASE = {
@@ -67,4 +72,18 @@ describe("a screen of the three.js interface is made of the kit's parts", () => 
 it("reads the spacing scale from its one source, in pixels", () => {
   const steps = readSpacingSteps(`export const SPACING = { px: "1px", 0.5: "0.125rem", 4: "1rem" } as const;`);
   expect([...steps]).toEqual([1, 2, 16]);
+});
+
+it("refuses a press that does nothing, or that checks first and then may do nothing", async () => {
+  const pressesOf = async (code) => {
+    const path = resolve(REPO, "apps/game/src/launcher/zz-screen.ts");
+    const [{ messages }] = await guard.lintText(`export const a = ${code};`, { filePath: path });
+    return messages.filter(({ ruleId }) => ruleId === PRESS_ACTS_RULE).map(({ messageId }) => messageId);
+  };
+  expect(await pressesOf("button(word, () => {}, { disabled: true })")).toEqual(["empty"]);
+  expect(await pressesOf("kit.button(word, press ?? (() => undefined))")).toEqual(["empty"]);
+  expect(await pressesOf("bigButton({ word, press: press ?? (() => {}) }, screen)")).toEqual(["empty"]);
+  expect(await pressesOf("({ ask: () => members !== null && open(members) })")).toEqual(["checksFirst"]);
+  expect(await pressesOf("button(word, members && (() => open(members)))")).toEqual([]);
+  expect(await pressesOf("useStore(() => ready && read())")).toEqual([]);
 });

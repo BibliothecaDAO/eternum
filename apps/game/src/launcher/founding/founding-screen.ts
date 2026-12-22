@@ -99,8 +99,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
         {
           word: words.launcherFounding.create,
           note: create.note,
-          press: create.press ?? (() => {}),
-          busy: create.press === null,
+          press: create.press,
         },
         screen,
       ),

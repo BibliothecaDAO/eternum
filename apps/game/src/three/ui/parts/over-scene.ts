@@ -17,9 +17,8 @@ import { spinner } from "./spinner";
 interface BigButtonOptions {
   word: string;
   note?: string | null;
-  press: () => void;
+  press: (() => unknown) | null;
   href?: string;
-  busy?: boolean;
   wide?: boolean;
 }
 
@@ -31,12 +30,12 @@ const BUSY_MARK = 24;
 const TITLE = { phone: 44, desktop: 62 };
 const NARROW = { width: 380, less: 6 };
 
-const bigButtonElement = ({ word, note, press, href, busy }: BigButtonOptions): UiElement => ({
+const bigButtonElement = ({ word, note, press, href }: BigButtonOptions): UiElement => ({
   tag: href === undefined ? "button" : "a",
   href,
   label: [word, note].filter(Boolean).join(", "),
   voice: "click",
-  ...(busy ? { attributes: { disabled: "", "aria-busy": "true" } } : { press }),
+  ...(press ? { press } : { attributes: { disabled: "", "aria-busy": "true" } }),
 });
 
 export const overSceneOf = (look: UiLook) => {
@@ -44,12 +43,12 @@ export const overSceneOf = (look: UiLook) => {
   const plate = plateOf(look);
 
   const bigButton = (options: BigButtonOptions, { phone }: { phone: boolean }): UiBox => {
-    const { note, wide, busy } = options;
+    const { note, wide, press } = options;
     const word = options.word.toUpperCase();
     const usual = wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
     const said = column(
       [
-        row([busy && spinner(tone.ink, BUSY_MARK), text(word, type.title, tone.ink, { lines: 1 })], {
+        row([press === null && spinner(tone.ink, BUSY_MARK), text(word, type.title, tone.ink, { lines: 1 })], {
           gap: 10,
           align: "center",
         }),

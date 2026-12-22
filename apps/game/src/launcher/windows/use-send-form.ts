@@ -29,7 +29,7 @@ export const useSendForm = (self: string, holdings: readonly Holding[]) => {
     ready: refusal === null && amountFits,
     typeTo: setTo,
     typeAmount: setAmount,
-    most: () => holding && setAmount(tokenTextOf(holding.balance, decimalsOf(holding))),
+    most: holding ? () => setAmount(tokenTextOf(holding.balance, decimalsOf(holding))) : null,
     choose: (key: MainnetToken) => {
       setChosen(key);
       setAmount("");

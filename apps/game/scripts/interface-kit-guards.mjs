@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import tseslint from "typescript-eslint";
 
 export const INTERFACE_KIT_RULE = "interface-kit/composes-parts";
+export const PRESS_ACTS_RULE = "interface-kit/press-acts";
 
 const KIT = "apps/game/src/three/ui/**";
+const PRESSED_SCREENS = [KIT, "apps/game/src/launcher/**", "apps/game/src/ui/features/frontier/frame/**"];
 const GALLERY = "apps/game/src/lab/three-kit/**";
 const FROM_KIT = /(^|\/)three\/ui\/|^\.\.?\/ui\//;
 const REM_PX = 16;
@@ -93,11 +95,46 @@ const composesParts = {
   },
 };
 
+const BUTTONS = "/^(bigButton|button|iconButton)$/";
+const doesNothing = ({ body }) =>
+  body.type === "BlockStatement" ? body.body.length === 0 : body.type === "Identifier" && body.name === "undefined";
+
+const pressActs = {
+  meta: {
+    messages: {
+      empty:
+        "A button never takes a press that does nothing: give it null and it shows it waits, or null with disabled: true and it shows it is off.",
+      checksFirst:
+        "A press that checks first does nothing when the check fails: check outside it, and hand the button null until there is something to do.",
+    },
+  },
+  create: (context) => ({
+    [`CallExpression:matches([callee.name=${BUTTONS}], [callee.property.name=${BUTTONS}]) ArrowFunctionExpression`](
+      node,
+    ) {
+      if (doesNothing(node)) context.report({ node, messageId: "empty" });
+    },
+    "ArrowFunctionExpression[params.length=0] > LogicalExpression.body[operator='&&'][right.type='CallExpression']"(
+      node,
+    ) {
+      if (node.parent.parent.type !== "CallExpression") context.report({ node, messageId: "checksFirst" });
+    },
+  }),
+};
+
+const INTERFACE_KIT = { rules: { "composes-parts": composesParts, "press-acts": pressActs } };
+
 export const interfaceKitGuardConfigs = [
+  {
+    files: PRESSED_SCREENS.map((folder) => `${folder}/*.{ts,tsx}`),
+    ignores: ["apps/game/src/**/*.test.{ts,tsx}"],
+    plugins: { "interface-kit": INTERFACE_KIT },
+    rules: { [PRESS_ACTS_RULE]: "error" },
+  },
   {
     files: ["apps/game/src/**/*.{ts,tsx}"],
     ignores: [KIT, GALLERY, "apps/game/src/**/*.test.{ts,tsx}"],
-    plugins: { "interface-kit": { rules: { "composes-parts": composesParts } } },
+    plugins: { "interface-kit": INTERFACE_KIT },
     rules: { [INTERFACE_KIT_RULE]: "error" },
   },
 ];

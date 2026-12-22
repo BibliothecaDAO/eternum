@@ -43,7 +43,8 @@ export const useKeptOrder = (signIn: (() => void) | null, linked: AspectOffer | 
     keep.reset();
     setAsked({ aspect, picked: own === aspect ? kept : null });
   };
-  const send = () => asked?.picked != null && keep.mutate(asked.picked);
+  const picked = asked?.picked ?? null;
+  const send = picked === null ? null : () => keep.mutate(picked);
   const suggested =
     owner === null || joined.status === "loading"
       ? own
@@ -58,18 +59,20 @@ export const useKeptOrder = (signIn: (() => void) | null, linked: AspectOffer | 
   const window: OrderWindowFacts | null = asked && {
     ...asked,
     members,
-    pick: (picked) => setAsked({ ...asked, picked }),
+    pick: (order) => setAsked({ ...asked, picked: order }),
     confirm: { sending: keep.isPending, retry: keep.isError ? send : null, press: send },
     close: () => setAsked(null),
   };
   const failed = intent.isError ? intent : null;
+  const readAgain = failed && (() => void failed.refetch());
+  const openSuggested = suggested === null || members === null ? readAgain : () => open(suggested);
   return {
     choice,
     window,
     registered: members && registeredPlayers(members),
-    ask: signIn ?? (() => suggested !== null && members !== null && open(suggested)),
+    ask: signIn ?? openSuggested,
     isKept: kept !== null,
-    failure: failed && { error: failed.error, retry: () => void failed.refetch() },
+    failure: failed && { error: failed.error, retry: readAgain },
     inviteRetry: joined.status === "failed" ? joined.retry : null,
   };
 };

@@ -15,7 +15,7 @@ export interface OrderWindowFacts {
   picked: number | null;
   members: Readonly<Record<number, number>> | null;
   pick: (order: number) => void;
-  confirm: { sending: boolean; retry: (() => void) | null; press: () => void };
+  confirm: { sending: boolean; retry: (() => void) | null; press: (() => void) | null };
   close: () => void;
 }
 
