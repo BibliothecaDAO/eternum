@@ -137,8 +137,8 @@ export class UiMirror {
 
   private fill(parent: HTMLElement, placed: readonly UiPlaced[], frame: Frame): void {
     this.writeText(parent, "");
-    const wanted = placed.flatMap(twinsOf);
-    const kept = new Set(wanted.map(({ id }) => id));
+    const wanted = placed.flatMap((each) => twinsOf(each, frame.untouched));
+    const kept = new Set(wanted.map(({ twin }) => twin.id));
     const standing = new Map<string, HTMLElement>();
     const spare: HTMLElement[] = [];
     for (const child of [...parent.children] as HTMLElement[]) {
@@ -149,10 +149,10 @@ export class UiMirror {
         spare.push(child);
       }
     }
-    wanted.forEach((twin, index) => {
+    wanted.forEach(({ twin, untouched }, index) => {
       const element = twinFor(twin, standing.get(twin.id), spare);
       if (parent.children[index] !== element) parent.insertBefore(element, parent.children[index] ?? null);
-      this.write(element, twin, frame);
+      this.write(element, twin, { ...frame, untouched });
     });
     while (parent.children.length > wanted.length) parent.lastElementChild!.remove();
   }
@@ -174,7 +174,7 @@ export class UiMirror {
     element.onclick = clickOf(placed.node.element, () => this.press(placed));
     if (placed.node.kind === "input") return this.writeTyped(element as HTMLInputElement, placed.node);
     if (placed.node.kind === "slider") return writeSlid(element as HTMLInputElement, placed.node);
-    const inside = { x: placed.x, y: placed.y, untouched: isUntouched(placed, frame) };
+    const inside = { x: placed.x, y: placed.y, untouched: isUntouched(placed, frame.untouched) };
     if (placed.node.kind === "text") {
       return this.writeText(element, placed.node.text);
     }
@@ -262,8 +262,8 @@ const onlySaid = ({ x, y }: UiPlaced, tip: UiPlaced): UiPlaced => ({
   children: [tip],
 });
 
-const isUntouched = ({ node }: UiPlaced, frame: Frame): boolean =>
-  frame.untouched || (node.kind === "box" && node.untouched === true);
+const isUntouched = ({ node }: UiPlaced, around = false): boolean =>
+  around || (node.kind === "box" && node.untouched === true);
 
 export const pinnedIn = (scroller: UiPlaced): UiPlaced | null => {
   for (const child of scroller.children) {
@@ -275,7 +275,12 @@ export const pinnedIn = (scroller: UiPlaced): UiPlaced | null => {
   return null;
 };
 
-function twinsOf(placed: UiPlaced): UiPlaced[] {
+interface Twin {
+  twin: UiPlaced;
+  untouched: boolean;
+}
+
+function twinsOf(placed: UiPlaced, untouched = false): Twin[] {
   if (placed.node.silent) return [];
   const isTwin =
     placed.node.element ||
@@ -283,9 +288,11 @@ function twinsOf(placed: UiPlaced): UiPlaced[] {
     placed.node.kind === "input" ||
     placed.node.kind === "slider" ||
     (placed.node.kind === "box" && (placed.node.scroll || placed.node.clipped));
-  if (isTwin) return [placed];
-  const inside = placed.children.flatMap(twinsOf);
-  return placed.node.kind === "box" && placed.node.view && inside.length > 0 ? [placed] : inside;
+  const itself = [{ twin: placed, untouched }];
+  if (isTwin) return itself;
+  const within = isUntouched(placed, untouched);
+  const inside = placed.children.flatMap((child) => twinsOf(child, within));
+  return placed.node.kind === "box" && placed.node.view && inside.length > 0 ? itself : inside;
 }
 
 function clickOf(described: UiElement | undefined, press: () => void): ((event: MouseEvent) => void) | null {
