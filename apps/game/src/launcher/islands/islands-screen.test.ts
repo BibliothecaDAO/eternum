@@ -83,8 +83,9 @@ it("keeps an island's sign above the seasons to choose from, and whole on the pa
     right: parseFloat(style.left) + parseFloat(style.width),
   });
   const sign = edges(buttons().find((each) => each.getAttribute("aria-label")?.startsWith(frontier))!);
-  const season = buttons().find((each) => each.textContent === seasons[0]!.label)!;
-  expect(sign.foot).toBeLessThanOrEqual(parseFloat(season.style.top));
+  const tabs = surface.querySelector<HTMLElement>("[role=tablist]")!;
+  expect(tabs.textContent).toContain(seasons[0]!.label);
+  expect(sign.foot).toBeLessThanOrEqual(parseFloat(tabs.style.top));
   expect(sign.right).toBeLessThanOrEqual(SIZES[0].width);
 });
 
