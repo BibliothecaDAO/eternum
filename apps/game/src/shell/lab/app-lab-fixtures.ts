@@ -870,6 +870,34 @@ export const LAB_GLOBAL_CHAT = [
   createdAt: new Date((NOW - 900 + index * 120) * 1000).toISOString(),
 }));
 
+const labConversation = (name: string, unread: number, said: readonly string[]) => {
+  const other = chatPlayerId(name);
+  const self = LAB_SESSION.user.realmsId;
+  const participants = [self, other].toSorted();
+  const id = participants.join("|");
+  const messages = said.map((content, index) => ({
+    id: `lab-direct-${name}-${index}`,
+    threadId: id,
+    senderId: index % 2 === 0 ? other : self,
+    recipientId: index % 2 === 0 ? self : other,
+    content,
+    createdAt: new Date((NOW - 1800 + index * 400) * 1000).toISOString(),
+  }));
+  return {
+    thread: { id, participants, createdAt: messages[0]!.createdAt, unreadCounts: { [self]: unread } },
+    messages,
+  };
+};
+
+export const LAB_CONVERSATIONS = [
+  labConversation("Ysabeau", 1, [
+    "Are you at the north altar?",
+    "Yes, until the day turns.",
+    "The map is at https://example.org/altars and the rules at https://docs.realms.party/ if you need them.",
+  ]),
+  labConversation("Osric", 0, ["Good game yesterday."]),
+];
+
 /**
  * A new account at its one step (sign-in's name and portrait): the Discord name suggested at sign-up, which passes the
  * rule, or one too short to, so the field is drawn refused; or an email sign-up, suggested nothing.

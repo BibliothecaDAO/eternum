@@ -1,0 +1,131 @@
+import { useState } from "react";
+
+import { button, iconButton, TONE, TYPE } from "@/three/ui/ui-kit";
+import { column, row, text, type UiBox } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+import { insertMention, mentionChoices, typedMention } from "@/ui/features/social/realtime-chat/model/mentions";
+
+import { menu, typingField } from "./window-kit";
+
+const MOST_LETTERS = 2000;
+const MENTIONS = "chat-mentions";
+
+interface Answered {
+  id: string;
+  name: string;
+  content: string;
+}
+
+interface ComposerOptions {
+  to: string;
+  names: readonly string[];
+  disabled: boolean;
+  answered: Answered | null;
+  forgetAnswered: () => void;
+  send: (content: string) => Promise<void>;
+}
+
+export const useComposer = (options: ComposerOptions): (() => UiBox) => {
+  const { to, disabled, answered, forgetAnswered } = options;
+  const [draft, setDraft] = useState("");
+  const [caret, setCaret] = useState(0);
+  const mention = useMentionChoice(options.names, draft, caret);
+
+  const send = async () => {
+    const content = draft.trim();
+    if (!content || disabled) return;
+    try {
+      await options.send(content);
+      setDraft("");
+      forgetAnswered();
+    } catch (error) {
+      console.error("chat_send_failed", { error: error instanceof Error ? error.message : error });
+    }
+  };
+  const pick = (name: string) => {
+    const next = mention.written(name);
+    setDraft(next.text);
+    setCaret(next.caret);
+  };
+  const onKey = (key: string): boolean => {
+    if (mention.steer(key, pick)) return true;
+    if (key !== "Enter") return false;
+    void send();
+    return true;
+  };
+
+  return () =>
+    column(
+      [
+        answered && answeredLine(answered, forgetAnswered),
+        mention.choices.length > 0 &&
+          menu({
+            id: MENTIONS,
+            label: words.chat.mention,
+            active: mention.active,
+            choices: mention.choices.map((name) => ({ label: name, press: () => pick(name) })),
+          }),
+        row(
+          [
+            typingField({
+              label: `${words.chat.message} ${to}`,
+              value: draft,
+              mostLetters: MOST_LETTERS,
+              disabled,
+              grow: 1,
+              focusWhen: answered?.id,
+              onType: (typed, at) => {
+                setDraft(typed);
+                setCaret(at);
+              },
+              onCaret: setCaret,
+              onKey,
+            }),
+            button(words.chat.send, send, { kind: "primary", disabled: disabled || !draft.trim() }),
+          ],
+          { gap: 8, align: "end" },
+        ),
+      ],
+      { gap: 8 },
+    );
+};
+
+const useMentionChoice = (names: readonly string[], draft: string, caret: number) => {
+  const [closedAt, setClosedAt] = useState<number | null>(null);
+  const [chosen, setChosen] = useState({ query: "", index: 0 });
+  const typed = typedMention(draft, caret);
+  const choices = typed && typed.at !== closedAt ? mentionChoices(names, typed.query) : [];
+  const active = typed && chosen.query === typed.query ? Math.min(chosen.index, Math.max(choices.length - 1, 0)) : 0;
+
+  const written = (name: string) => {
+    setClosedAt(typed!.at);
+    return insertMention(draft, typed!.at, caret, name);
+  };
+  const steer = (key: string, pick: (name: string) => void): boolean => {
+    if (!typed || choices.length === 0) return false;
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      const step = key === "ArrowDown" ? 1 : -1;
+      setChosen({ query: typed.query, index: (active + step + choices.length) % choices.length });
+      return true;
+    }
+    if (key === "Escape") {
+      setClosedAt(typed.at);
+      return true;
+    }
+    if (key !== "Enter" && key !== "Tab") return false;
+    pick(choices[active]!);
+    return true;
+  };
+  return { choices, active, written, steer };
+};
+
+const answeredLine = ({ name, content }: Answered, forget: () => void): UiBox =>
+  row(
+    [
+      text(name, TYPE.labelStrong, TONE.gold, { lines: 1, writtenByPlayer: true }),
+      text(content, TYPE.label, TONE.muted, { lines: 1, shrink: true, grow: 1, writtenByPlayer: true }),
+      iconButton(words.chat.cancelReply, iconUrl("close"), forget, { kind: "quiet", size: "small" }),
+    ],
+    { gap: 6, align: "center" },
+  );

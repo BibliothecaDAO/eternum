@@ -63,6 +63,7 @@ import {
   LAB_PLAYER,
   LAB_PROFILES,
   LAB_CHAT_PROFILES,
+  LAB_CONVERSATIONS,
   LAB_SHARD_MANIFEST,
   labFrontierBoard,
   LAB_NO_HISTORY_SCREENS,
@@ -350,7 +351,7 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
   const previousSession = useIdentitySessionStore.getState().session;
   answerAppReads(screen, field);
   appQueryClient.setQueryData(GUARDIAN_QUERY.queryKey, LAB_GUARDIAN);
-  answerLabChat({ history: () => LAB_GLOBAL_CHAT });
+  answerLabChat({ history: () => LAB_GLOBAL_CHAT, conversations: LAB_CONVERSATIONS });
   const restoreIdentity = answerIdentity(screen);
   const restoreBalances = answerTokenBalances();
   return () => {

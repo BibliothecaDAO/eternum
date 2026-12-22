@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { mountGalleryStage } from "@/lab/three-kit/gallery-stage";
+import { ChatWindow } from "@/launcher/windows/chat-window";
 import { SettingsWindow } from "@/launcher/windows/settings-window";
 import type { SmallWindow } from "@/launcher/windows/small-window";
 import { WindowSlot } from "@/launcher/windows/window-slot";
@@ -19,7 +20,12 @@ export const LabWindow = () => {
   const { name } = useParams();
   const navigate = useNavigate();
   const close = () => navigate("..", { relative: "path" });
-  return <WindowStage>{name === "settings" && <SettingsWindow onClose={close} />}</WindowStage>;
+  return (
+    <WindowStage>
+      {name === "settings" && <SettingsWindow onClose={close} />}
+      {name === "chat" && <ChatWindow onClose={close} />}
+    </WindowStage>
+  );
 };
 
 export const WindowStage = ({ children }: { children: ReactNode }) => {
