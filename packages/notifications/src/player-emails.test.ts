@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  backupAddedEmail,
+  backupRemovedEmail,
   newsEmail,
   payoutWalletEmail,
   signInCodeEmail,
@@ -137,6 +139,38 @@ describe("the wallet recovered email", () => {
     expect(email.html!.indexOf("Your Realms wallet</div>")).toBeLessThan(email.html!.indexOf(WALLET));
     expect(email.html).toContain('alt="Realms: Recovery finished"');
     expect(links(email.html!)).toEqual([HELP, APP, APP]);
+  });
+});
+
+describe("the backup wallet emails", () => {
+  const notice = {
+    to: "lord@realms.test",
+    backup: "0x71c7656ec7ab88b098defb751b7401b5f6d8976f",
+    appUrl: APP,
+    idempotencyKey: "notice-5",
+  };
+
+  it("names the backup added and links its page", () => {
+    const PAGE = "https://backup.realms.test";
+    const email = backupAddedEmail({ ...notice, backupPage: PAGE });
+    expect(email).toMatchObject({
+      subject: "Backup wallet added to your Realms wallet",
+      idempotencyKey: "notice-5",
+      text: `You added 0x71c7…976f as your backup wallet. Keep this email for your backup page link (${PAGE}), or open Realms to remove it if this was not you.`,
+    });
+    expect(email.html).toContain('alt="Realms: Backup wallet added"');
+    expect(links(email.html!)).toEqual([PAGE, APP, APP]);
+    expectSelfContained(email);
+  });
+
+  it("names the backup removed", () => {
+    const email = backupRemovedEmail(notice);
+    expect(email).toMatchObject({
+      subject: "Backup wallet removed from your Realms wallet",
+      text: "0x71c7…976f is no longer the backup wallet for your Realms wallet and can no longer open it.",
+    });
+    expect(email.html).toContain('alt="Realms: Backup wallet removed"');
+    expectSelfContained(email);
   });
 });
 

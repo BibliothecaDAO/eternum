@@ -23,6 +23,7 @@ import { defaultWallet } from "./default-wallet-plugin";
 import { identityL2Configuration, identityProvider, latestL2GasPrice } from "./l2";
 import { avnuPaymaster } from "./paymaster";
 import { readIsCoSigner } from "./wallet-co-signer";
+import { readWalletBackup, type BackupServices } from "./wallet-backup";
 import { readAttemptState, readWalletEscape, type RecoveryServices } from "./wallet-recovery";
 import { isUndeployedWallet, verifyWalletOnL2, type VerifyWalletSignature } from "./wallet-signature";
 
@@ -30,7 +31,10 @@ import { isUndeployedWallet, verifyWalletOnL2, type VerifyWalletSignature } from
  * What the identity service reaches outside its database: the environment L2 for wallet signatures and deployments,
  * the email provider, and the paymaster of default wallets.
  */
-interface IdentityServices extends Pick<WalletChainServices, "paymaster" | "isDeployed" | "readEscape" | "isCoSigner"> {
+interface IdentityServices extends Pick<
+  WalletChainServices,
+  "paymaster" | "isDeployed" | "readEscape" | "readBackup" | "isCoSigner"
+> {
   verifyWalletSignature: VerifyWalletSignature;
   sendSignInCode: SendSignInCode;
   sendWalletNotice?: SendWalletNotice;
@@ -43,10 +47,8 @@ export type WalletChainEnv = Pick<
 type IdentityServiceEnv = WalletChainEnv & Pick<IdentityEnv, "RESEND_API_KEY" | "BASE_URL">;
 
 /** What default wallets need of the chain: its paymaster (sponsoring only with our key), and reads of a wallet. */
-type WalletChainServices = Pick<
-  RecoveryServices,
-  "paymaster" | "isDeployed" | "readEscape" | "isCoSigner" | "readAttemptState" | "succeeded"
->;
+type WalletChainServices = Pick<BackupServices, "readBackup"> &
+  Pick<RecoveryServices, "paymaster" | "isDeployed" | "readEscape" | "isCoSigner" | "readAttemptState" | "succeeded">;
 
 export const walletChainServicesOf = (env: WalletChainEnv): WalletChainServices => {
   const provider = () => identityProvider(env);
@@ -54,6 +56,7 @@ export const walletChainServicesOf = (env: WalletChainEnv): WalletChainServices 
     paymaster: avnuPaymaster(env.AVNU_PAYMASTER_API_KEY, () => latestL2GasPrice(provider())),
     isDeployed: async (address) => !(await isUndeployedWallet(provider(), address)),
     readEscape: (address) => readWalletEscape(provider(), address),
+    readBackup: (address) => readWalletBackup(provider(), address),
     isCoSigner: (address, publicKey) => readIsCoSigner(provider(), address, publicKey),
     readAttemptState: (address, newOwner, nonce) => readAttemptState(provider(), address, newOwner, nonce),
     succeeded: async (transactionHash) =>
@@ -118,7 +121,7 @@ export const createIdentityAuth = (
     SocialCredentials,
   services: IdentityServices = identityServicesOf(env),
 ) => {
-  const sendWalletNotice = services.sendWalletNotice ?? resendWalletNotices(env.RESEND_API_KEY, env.BASE_URL);
+  const sendWalletNotice = services.sendWalletNotice ?? resendWalletNotices(env);
   const checkCode = (context: AuthContext, email: string, otp: string) =>
     emailCodes.endpoints.checkVerificationOTP({ context, body: { email, otp, type: "sign-in" } });
   const emailCodes = emailOTP({
@@ -203,6 +206,8 @@ export const createIdentityAuth = (
         ],
         isDeployed: services.isDeployed,
         readEscape: services.readEscape,
+        readBackup: services.readBackup,
+        backupPage: env.WALLET_BACKUP_PAGE ?? null,
         isCoSigner: services.isCoSigner,
         checkCode,
         sendNotice: sendWalletNotice,

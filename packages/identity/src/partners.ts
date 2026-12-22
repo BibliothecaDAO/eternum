@@ -16,3 +16,6 @@ export const partnerCheckMessage = ({ partner, name, wallet }: { partner: Partne
     `Wallet: ${wallet}`,
     "This only confirms you own this wallet. It costs nothing and moves no funds.",
   ].join("\n");
+
+export const backupProofMessage = (wallet: string) =>
+  `Make this wallet the backup of my Realms wallet ${wallet}. This moves no money.`;

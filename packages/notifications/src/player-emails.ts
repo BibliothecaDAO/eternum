@@ -119,6 +119,54 @@ export const walletRecoveredEmail = (options: {
   });
 };
 
+interface BackupNotice {
+  to: string;
+  backup: string;
+  appUrl: string;
+  idempotencyKey: string;
+}
+
+const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+
+const backupEmail = (
+  { to, appUrl, idempotencyKey }: BackupNotice,
+  words: { subject: string; art: EmailArt; line: Line },
+): Email => {
+  const text = plainLine(words.line).join("");
+  return playerEmail({
+    to,
+    appUrl,
+    idempotencyKey,
+    subject: words.subject,
+    preheader: text,
+    art: words.art,
+    lines: [words.line],
+    action: "Open Realms",
+    because: `Sent to ${to} for your Realms account.`,
+    text,
+  });
+};
+
+export const backupAddedEmail = (notice: BackupNotice & { backupPage: string }): Email =>
+  backupEmail(notice, {
+    subject: "Backup wallet added to your Realms wallet",
+    art: "backup-added",
+    line: {
+      parts: [
+        `You added ${shortAddress(notice.backup)} as your backup wallet. Keep this email for your `,
+        { text: "backup page link", link: notice.backupPage },
+        ", or open Realms to remove it if this was not you.",
+      ],
+    },
+  });
+
+export const backupRemovedEmail = (notice: BackupNotice): Email =>
+  backupEmail(notice, {
+    subject: "Backup wallet removed from your Realms wallet",
+    art: "backup-removed",
+    line: `${shortAddress(notice.backup)} is no longer the backup wallet for your Realms wallet and can no longer open it.`,
+  });
+
 export const newsEmail = (options: {
   to: string;
   appUrl: string;
