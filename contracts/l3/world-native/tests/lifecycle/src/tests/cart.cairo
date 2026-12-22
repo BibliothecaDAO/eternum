@@ -13,7 +13,7 @@ use crate::resources::{
     WHEAT,
 };
 use crate::rules::RESOURCE_PRECISION;
-use crate::troops::{ExplorerKey, TroopSlotKey, TroopType};
+use crate::troops::{ExplorerKey, RealmSlotKey, TroopType};
 use super::ambush::swell;
 use super::army_activity::{army, found, slot_army};
 use super::the_dark::explore;
@@ -39,8 +39,7 @@ fn scene(castle: u8) -> Scene {
     let (d, game_id) = super::aspects::setup_aspects(95);
     let home = ResourceKey { game_id, entity_id: found(d, game_id, 1) };
     let key = ExplorerKey {
-        game_id,
-        explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 }),
+        game_id, explorer_id: slot_army(d, RealmSlotKey { game_id, structure_id: home.entity_id, slot: 0 }),
     };
     interact_with_state(
         d.games,
