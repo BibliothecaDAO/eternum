@@ -166,22 +166,14 @@ describe("a press through the page", () => {
 });
 
 describe("Season's end", () => {
-  const frontier = (inside) => `<section class="app-panel"><h2>Frontier</h2>${inside}</section>`;
-  const race = ({ ready = true, towers = 4, cards = 4 } = {}) =>
-    `<div data-hyperstructure-stage><div data-race-stage ${ready ? 'data-ready="true"' : ""}>${'<span class="race-stage__plate"></span>'.repeat(towers)}</div>${"<article data-aspect-card></article>".repeat(cards)}</div>`;
-  const firstPlace = '<button class="app-board__row"><span class="app-rank">1</span></button>';
   const ends = (inside) => pageSession(BODY(inside)).b.evaluate(END.season);
+  const season = (ready, cards) =>
+    `<div data-season-scene ${ready ? "data-ready" : ""}><div data-season-page="race">${"<article data-aspect-id></article>".repeat(cards)}</div></div>`;
 
-  it("is the Aspect race drawn under Frontier: its scene ready and a card under each tower", () => {
-    expect(ends(`<div data-season-race>${frontier(race())}</div>`)).toBe(true);
-    expect(ends(`<div data-season-race>${frontier(race({ ready: false }))}</div>`)).toBe(false);
-    expect(ends(`<div data-season-race>${frontier(race({ towers: 0 }))}</div>`)).toBe(false);
-    expect(ends(`<div data-season-race>${frontier(firstPlace)}</div>`)).toBe(false);
-  });
-
-  it("is the board's first place under Frontier in a season with no race", () => {
-    expect(ends(frontier(firstPlace))).toBe(true);
-    expect(ends(frontier(race()))).toBe(false);
+  it("is the race's scene ready, with the Aspects' cards on it", () => {
+    expect(ends(season(true, 4))).toBe(true);
+    expect(ends(season(false, 4))).toBe(false);
+    expect(ends(season(true, 0))).toBe(false);
   });
 });
 

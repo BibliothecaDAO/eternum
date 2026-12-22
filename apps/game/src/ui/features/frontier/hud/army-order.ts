@@ -13,15 +13,17 @@ import {
   ActionPaths,
   ActionType,
   configManager,
+  FELT_CENTER,
   getBalance,
   ResourceManager,
   StaminaManager,
 } from "@bibliothecadao/eternum";
+import { DARK_GROWTH_MODELS, darkGrowthPercent } from "@bibliothecadao/eternum/expeditions";
 import { resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { ResourcesIds, type Troops } from "@bibliothecadao/types";
 import { safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-const ORDER_MODELS = [...STAMINA_MODELS, ...RESOURCE_PRODUCTION_MODELS] as const;
+const ORDER_MODELS = [...STAMINA_MODELS, ...RESOURCE_PRODUCTION_MODELS, ...DARK_GROWTH_MODELS] as const;
 
 /** A cost the army or its realm pays, held against what it has, with the exact wait when it is short. */
 export type Cost = { cost: number; held: number | undefined; wait: Wait | undefined };
@@ -32,6 +34,7 @@ export type ArmyOrder = {
   target: { col: number; row: number };
   stamina: Cost;
   wheat: Cost;
+  guardGrowth?: number;
 };
 
 /** Whether a cost is covered now; unknown is never covered. */
@@ -55,6 +58,11 @@ export const useOrderAt = (target: { col: number; row: number } | null): ArmyOrd
   );
   return useTickSelection(ORDER_MODELS, select);
 };
+
+const contractHexOf = ({ col, row }: { col: number; row: number }) => ({
+  col: col + FELT_CENTER(),
+  row: row + FELT_CENTER(),
+});
 
 const readOrderAt = (
   store: NativeFactStore,
@@ -91,6 +99,7 @@ const readOrderAt = (
       wait: staminaHeld < staminaCost ? staminaWaitFor(troops, staminaCost, tick) : undefined,
     },
     wheat: { cost: wheatCost, held: wheat.held, wait: realmWait(wheat, wheatCost) },
+    guardGrowth: explore ? darkGrowthPercent(store, gameId, contractHexOf(target)) : undefined,
   };
 };
 

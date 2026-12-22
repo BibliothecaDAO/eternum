@@ -173,7 +173,6 @@ const AspectRacePreview = ({
         race={race}
         dayIndex={day.day !== undefined ? day.day - 1 : null}
         secondsLeft={day.secondsLeft}
-        compact
       />
     </AppPanel>
   );

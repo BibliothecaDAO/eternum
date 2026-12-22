@@ -23,7 +23,7 @@ paths = "contracts/ .tool-versions"
 cmd = "bash contracts/l3/check-native.sh vrf"
 
 [kind.gate-world]
-paths = "contracts/ deploy/release/native-release.ts .tool-versions"
+paths = "contracts/ deploy/release/native-release.ts deploy/release/release-pins.ts .tool-versions"
 cmd = "bash contracts/l3/check-native.sh world"
 
 [kind.gate-drift]

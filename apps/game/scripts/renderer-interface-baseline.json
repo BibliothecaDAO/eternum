@@ -48,7 +48,6 @@
   "apps/game/src/three/structures/settlement-appearance.ts": 1,
   "apps/game/src/three/structures/starknet-realm-kit.ts": 1,
   "apps/game/src/three/terrain/procedural-terrain.ts": 1,
-  "apps/game/src/three/terrain/region-edge.ts": 1,
   "apps/game/src/three/types/common.ts": 1,
   "apps/game/src/three/utils/labels/hex-hover-label.ts": 1,
   "apps/game/src/three/utils/shortcuts.ts": 1,

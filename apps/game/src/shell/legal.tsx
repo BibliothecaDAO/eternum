@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { communityPlace } from "./community";
+import { LEGAL_PAGES } from "./frame/legal-pages";
 import { useLayout } from "./frame/layout";
 import { PageFrame } from "./frame/page-frame";
 import { ageOf } from "./play/ages";
@@ -44,13 +45,6 @@ const CONTACT = (
     </ul>
   </>
 );
-
-/** The legal set, each page linking the other two. */
-const LEGAL_PAGES = [
-  { word: words.footer.terms, to: "/terms" },
-  { word: words.footer.privacy, to: "/privacy" },
-  { word: words.footer.credits, to: "/credits" },
-] as const;
 
 /**
  * A legal page (spec 13): plain reading with Back, its date, and numbered sections; no art. The desktop keeps the
@@ -474,7 +468,8 @@ const PRIVACY: LegalSection[] = [
       <p>
         We retain collected information for as long as necessary to provide our Services and fulfill the purposes
         described in this policy. On-chain data is permanent and cannot be deleted due to the immutable nature of
-        blockchain technology.
+        blockchain technology. If you delete your account, we keep the address and public passkey data of your Realms
+        wallet under an anonymous id, without your name or email.
       </p>
     ),
   },
@@ -633,7 +628,7 @@ const ACCOUNT_DELETION: LegalSection[] = [
 ];
 
 export const AccountDeletionPage = () => (
-  <LegalPage title={words.accountDeletion.page} updated="Nov 2026" sections={ACCOUNT_DELETION} />
+  <LegalPage title={words.accountDeletion.page} updated="Dec 2026" sections={ACCOUNT_DELETION} />
 );
 
 export const TermsPage = () => <LegalPage title={words.footer.terms} updated="Nov 2026" sections={TERMS} />;

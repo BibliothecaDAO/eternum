@@ -1,4 +1,5 @@
 import type { Guardian } from "@realms-world/guardian";
+import { WALLET_SENDS_PER_DAY } from "@realms-world/identity";
 import {
   callsMatch,
   guardianAloneSignature,
@@ -303,7 +304,7 @@ const buildExactly = async (
 
 export type SponsoredKind = "recovery" | "send";
 
-const SPONSORED_PER_DAY = { recovery: 2, send: 5 } satisfies Record<SponsoredKind, number>;
+const SPONSORED_PER_DAY = { recovery: 2, send: WALLET_SENDS_PER_DAY } satisfies Record<SponsoredKind, number>;
 
 const today = () => new Date().toISOString().slice(0, 10);
 

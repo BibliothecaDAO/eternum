@@ -29,8 +29,26 @@ if (!preloadWouldOutliveTheTest) {
 // browsers. Bump the directory if these files ever change again.
 const ktx2Loader = new KTX2Loader().setTranscoderPath("/basis-v2/").setWorkerLimit(2);
 
+const MODEL_SILENCE_LIMIT_MS = 20_000;
+
+let lastModelByteAt = 0;
+
+function whenModelsFallSilent(manager: LoadingManager, onSilence: () => void): () => void {
+  const askedAt = Date.now();
+  const untilSilent = () => Math.max(askedAt, lastModelByteAt) + MODEL_SILENCE_LIMIT_MS - Date.now();
+  const check = () => (untilSilent() > 0 ? wait() : onSilence());
+  let timer: ReturnType<typeof setTimeout>;
+  const wait = () => {
+    timer = setTimeout(check, untilSilent());
+  };
+  const stop = () => clearTimeout(timer);
+  manager.onProgress = stop;
+  wait();
+  return stop;
+}
+
 /** One load of one model: its own manager sees every file it fetches, the glTF's buffers and images included. */
-function attemptLoader(): { loader: GLTFLoader; failed: () => boolean } {
+function attemptLoader(): { loader: GLTFLoader; manager: LoadingManager; failed: () => boolean } {
   const manager = new LoadingManager();
   manager.setURLModifier(modelUrl);
   let failed = false;
@@ -41,7 +59,7 @@ function attemptLoader(): { loader: GLTFLoader; failed: () => boolean } {
     .setDRACOLoader(dracoLoader)
     .setMeshoptDecoder(MeshoptDecoder)
     .setKTX2Loader(ktx2Loader);
-  return { loader, failed: () => failed };
+  return { loader, manager, failed: () => failed };
 }
 
 /**
@@ -83,8 +101,17 @@ class DeployedGltfLoader extends GLTFLoader {
     };
     const attempt = (last: boolean) => {
       const asked = currentModelUrls();
-      const { loader, failed } = attemptLoader();
+      const { loader, manager, failed } = attemptLoader();
+      let abandoned = false;
+      const stopListening = whenModelsFallSilent(manager, () => {
+        abandoned = true;
+        manager.abort();
+        if (!last) return void setTimeout(attempt, 0, true);
+        fail(new Error(`No answer for the model ${url}`));
+      });
       const settle = (gltf: GLTF | null, error?: unknown) => {
+        stopListening();
+        if (abandoned) return;
         if (gltf && !failed()) return loaded(gltf);
         if (last) return gltf ? loaded(gltf) : fail(error);
         void readDeployedModelUrls().then(() => {
@@ -96,7 +123,11 @@ class DeployedGltfLoader extends GLTFLoader {
       loader.load(
         url,
         (gltf) => settle(gltf),
-        onProgress,
+        (event) => {
+          if (abandoned) return;
+          lastModelByteAt = Date.now();
+          onProgress?.(event);
+        },
         (error) => settle(null, error),
       );
     };

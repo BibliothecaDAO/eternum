@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { hash } from "starknet";
 import { environments, shardInputs, type Environment } from "../../../../deploy/first/settings";
 import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../deploy/release/native-release";
+import { differingClasses } from "../../../../deploy/release/release-pins";
 import { readHerald } from "../../../../packages/core/src/sync/herald-routes";
 
 export type ReleasePin = { release: number; logic: Record<string, string> };
@@ -18,9 +19,7 @@ export function repinnedRelease(
   write: boolean,
   registrations: Registrations,
 ): ReleasePin {
-  const changed = Object.keys({ ...built.logic, ...pinned.logic }).filter(
-    (name) => built.logic[name] !== pinned.logic[name],
-  );
+  const changed = differingClasses(built.logic, pinned.logic);
   if (built.release < pinned.release)
     throw new Error(`The ${name} release ${built.release} is older than the pinned release ${pinned.release}`);
   if (built.release === pinned.release && changed.length > 0) {

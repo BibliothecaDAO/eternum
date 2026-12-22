@@ -18,6 +18,7 @@ import {
   HOLLOW_DEPTH,
   mapDayIndexOf,
   isGuardedSite,
+  isInTheDark,
   VEIL_DEPTH,
   readExpeditionRules,
   siteKindOf,
@@ -104,7 +105,12 @@ export function siteFrontierBeast(
   if (holdsStragglers(siteKindOf(site.category), depth)) return guard && identityOf(STRAGGLERS[guard]);
   const family = familyOf(site.category, guard, depth);
   if (!family) return undefined;
-  return identityOf(siteBeastOf(family, depth, hasSharedDeep(store, site.game_id)));
+  return identityOf(
+    siteBeastOf(family, depth, {
+      gameHasDeep: hasSharedDeep(store, site.game_id),
+      inTheDark: isInTheDark(rules, site),
+    }),
+  );
 }
 
 const veilBossAt = (rules: ExpeditionRules, site: { col: number; row: number }) =>

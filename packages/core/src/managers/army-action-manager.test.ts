@@ -215,7 +215,7 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     }
   });
 
-  it("offers no explore past its region's inner square in an expedition game, where the contract refuses the step", () => {
+  it("offers no explore past its region in an expedition game, where the contract refuses the step", () => {
     const expedition = {
       SliceRules: { day_unit_seconds: 14_400, command_mask: 0n },
       GameRegistry: { start_main_at: 0, end_at: 1_000_000, scheduled_end_at: 1_000_000, seed: 1n },
@@ -223,7 +223,7 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
       ArmyProgress: { oaths: 0 },
     };
     const { manager, components, structureHexes, armyHexes } = createTestSetup({}, {}, expedition);
-    const edge = { col: 90, row: 100 };
+    const edge = { col: 80, row: 100 };
     components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: edge.col, y: edge.row });
 
     const paths = manager.findActionPaths(structureHexes, armyHexes, new Map(), 0, 0x123n as any);

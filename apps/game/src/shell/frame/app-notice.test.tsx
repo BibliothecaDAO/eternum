@@ -7,11 +7,12 @@ import { TransactionType } from "@bibliothecadao/provider";
 import { useTransactionStore } from "@/hooks/store/use-transaction-store";
 import { PwaUpdateRuntime } from "@/pwa/pwa-update-prompt";
 import { words } from "@/ui/design-system/kit/words";
+import { releaseWaiting, withdrawRelease, workerServing } from "@/testing/waiting-release";
 import { pageNavigation } from "@/utils/page-navigation";
 
 import { useAppNotice } from "./app-notice";
 
-const Host = (): ReactNode => useAppNotice();
+const Host = ({ own }: { own?: ReactNode }): ReactNode => useAppNotice(own);
 
 const render = async (page: ReactNode = <Host />) => {
   const container = document.createElement("div");
@@ -22,22 +23,14 @@ const render = async (page: ReactNode = <Host />) => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
+  withdrawRelease();
   vi.restoreAllMocks();
   useTransactionStore.getState().clearAllTransactions();
 });
 
-const workerServing = (release: string) =>
-  Object.assign(new EventTarget(), {
-    state: "installed",
-    postMessage: vi.fn((message: { type: string }, ports?: MessagePort[]) => {
-      if (message.type === "RELEASE") ports![0].postMessage(release);
-    }),
-  });
-
 it("shows Offline with Try again when the connection drops, before anything else", async () => {
   vi.stubGlobal("navigator", { ...navigator, onLine: false });
-  const ui = await render();
+  const ui = await render(<Host own="Page notice" />);
   try {
     expect(ui.container.textContent).toBe("OfflineTry again");
   } finally {
@@ -46,18 +39,7 @@ it("shows Offline with Try again when the connection drops, before anything else
 });
 
 it("opens the new version on Update, with an action in flight and the offered worker since replaced", async () => {
-  vi.stubEnv("PROD", true);
-  const registration = Object.assign(new EventTarget(), {
-    active: {},
-    waiting: workerServing("release-b"),
-    installing: null,
-    update: vi.fn().mockResolvedValue(undefined),
-  });
-  vi.stubGlobal("navigator", {
-    userAgent: navigator.userAgent,
-    onLine: true,
-    serviceWorker: { register: vi.fn().mockResolvedValue(registration) },
-  });
+  const registration = releaseWaiting();
   const reload = vi.spyOn(pageNavigation, "reload").mockImplementation(() => {});
   useTransactionStore
     .getState()
@@ -66,10 +48,14 @@ it("opens the new version on Update, with an action in flight and the offered wo
     <>
       <PwaUpdateRuntime />
       <Host />
+      <output>
+        <Host own="Page notice" />
+      </output>
     </>,
   );
   try {
     await vi.waitFor(() => expect(ui.container.textContent).toContain(words.appState.updateReady));
+    expect(ui.container.querySelector("output")!.textContent).toBe("Page notice");
     const replacement = workerServing("release-c");
     registration.waiting = replacement;
     const update = [...ui.container.querySelectorAll("button")].find(

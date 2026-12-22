@@ -42,6 +42,7 @@ type PageFrameProps = {
    * painting behind it as a desktop does, so a screen that holds little (the doorway's steps) is never a black page.
    */
   stage?: boolean;
+  scene?: boolean;
   children: ReactNode;
 };
 
@@ -57,8 +58,7 @@ type PageFrameProps = {
  */
 export const PageFrame = (props: PageFrameProps) => {
   const layout = useLayout();
-  const appNotice = useAppNotice();
-  const framed = { ...props, notice: props.notice ?? appNotice };
+  const framed = { ...props, notice: useAppNotice(props.notice) };
   return (
     <div data-surface="shell" data-layout={layout} className="bg-kit-ground font-body text-kit-cream">
       {layout === "phone" ? <PhoneFrame {...framed} /> : <DesktopFrame {...framed} />}
@@ -66,7 +66,16 @@ export const PageFrame = (props: PageFrameProps) => {
   );
 };
 
-const PhoneFrame = ({ title, notice, foot, fill = false, painting, stage = false, children }: PageFrameProps) => {
+const PhoneFrame = ({
+  title,
+  notice,
+  foot,
+  fill = false,
+  painting,
+  stage = false,
+  scene = false,
+  children,
+}: PageFrameProps) => {
   // A stage that is not one of the places is a step (the doorway, a landing, Not found): one screen, with nothing under
   // it to scroll to. The places and every other page end on the footer.
   const place = useIsPlace();
@@ -75,9 +84,12 @@ const PhoneFrame = ({ title, notice, foot, fill = false, painting, stage = false
     // The page ends where the on-screen keyboard begins (--keyboard), so what is typed and what it answers stay in sight.
     <div
       className={
-        stage ? "app-frame h-[calc(100dvh-var(--keyboard,0px))]" : "flex h-[calc(100dvh-var(--keyboard,0px))] flex-col"
+        stage || scene
+          ? "app-frame h-[calc(100dvh-var(--keyboard,0px))]"
+          : "flex h-[calc(100dvh-var(--keyboard,0px))] flex-col"
       }
       data-stage={stage || undefined}
+      data-scene={scene || undefined}
     >
       {stage && painting && (
         <img aria-hidden {...paintingSources(painting)} sizes="100vw" alt="" className="app-frame__painting" />
@@ -95,13 +107,17 @@ const PhoneFrame = ({ title, notice, foot, fill = false, painting, stage = false
       {/* The page fills the first screen at least, so the footer starts below it and no fold falls among its links. */}
       <div
         className={
-          fill ? "flex min-h-0 flex-1 flex-col px-gutter pb-2" : "min-h-0 flex-1 overflow-y-auto px-gutter pb-4"
+          scene
+            ? "flex min-h-0 flex-1 flex-col"
+            : fill
+              ? "flex min-h-0 flex-1 flex-col px-gutter pb-2"
+              : "min-h-0 flex-1 overflow-y-auto px-gutter pb-4"
         }
       >
-        <main data-band="body" className={fill ? "min-h-0 flex-1" : "min-h-full"}>
+        <main data-band="body" className={fill || scene ? "min-h-0 flex-1" : "min-h-full"}>
           {children}
         </main>
-        {!fill && !step && <AppFooter />}
+        {!fill && !scene && !step && <AppFooter />}
       </div>
       {notice ? (
         <div data-band="notice" className="shrink-0 px-gutter pb-2">
@@ -134,31 +150,43 @@ const DesktopFrame = ({
   fill = false,
   painting = APP_LANDSCAPE,
   stage = false,
+  scene = false,
   children,
 }: PageFrameProps) => {
   useDesktopKeys();
   return (
-    <div className="app-frame min-h-dvh" data-stage={stage || undefined}>
-      <img aria-hidden {...paintingSources(painting)} sizes="100vw" alt="" className="app-frame__painting" />
+    <div
+      className={scene ? "app-frame h-dvh" : "app-frame min-h-dvh"}
+      data-stage={stage || undefined}
+      data-scene={scene || undefined}
+    >
+      {!scene && (
+        <img aria-hidden {...paintingSources(painting)} sizes="100vw" alt="" className="app-frame__painting" />
+      )}
       <DesktopBar notice={notice} />
-      <div className="app-frame__page">
-        <div className="empty:hidden">
+      <div className={scene ? "flex min-h-0 flex-1 flex-col" : "app-frame__page"}>
+        <div className={scene ? "px-10 py-3 empty:hidden" : "empty:hidden"}>
           <WalletRecoveryNotice />
         </div>
-        {title ? (
+        {title && !scene ? (
           <div data-band="title">
             <AppPageHead title={title} aside={aside} />
           </div>
         ) : null}
-        <main data-band="body" className={fill ? "h-[min(48rem,calc(100dvh-18rem))] min-w-0" : "min-w-0"}>
+        <main data-band="body" className={desktopBodyClass(fill, scene)}>
           {children}
         </main>
         {foot ? <div data-band="foot">{foot}</div> : null}
-        <AppFooter />
+        {!scene && <AppFooter />}
       </div>
       <AppChatDock />
     </div>
   );
+};
+
+const desktopBodyClass = (fill: boolean, scene: boolean): string => {
+  if (scene) return "min-h-0 flex-1";
+  return fill ? "h-[min(48rem,calc(100dvh-18rem))] min-w-0" : "min-w-0";
 };
 
 /** The phone's top row: a place's lockup, or another page's title. */
