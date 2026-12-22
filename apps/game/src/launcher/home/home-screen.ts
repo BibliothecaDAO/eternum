@@ -38,6 +38,8 @@ export interface HomeFacts {
 
 const DOOR_WIDTH = 116;
 export const SETTINGS_WIDTH = 92;
+export const HOME_EDGE = { phone: 12, desktop: 20 } as const;
+export const HOME_GAP = 14;
 const BAR_MARGIN = 8;
 const HEAD_GAP = 8;
 const INVITE_WIDTH = 380;
@@ -121,7 +123,7 @@ const headRow = (facts: HomeFacts, inside: number): UiBox => {
 export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { play } = facts;
-  const edge = phone ? 12 : 20;
+  const edge = HOME_EDGE[phone ? "phone" : "desktop"];
   const inside = width - edge * 2;
   const head = headRow(facts, inside);
   const news = facts.news && {
@@ -139,7 +141,7 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
       stack([shade(width, phone ? 250 : 200, "foot", 0.7)], { width, height, align: "end", silent: true }),
       column([head, link, under, facts.failure && failurePlate(facts.failure)], {
         width,
-        gap: 14,
+        gap: HOME_GAP,
         pad: [edge, edge, 0, edge],
       }),
       stack(

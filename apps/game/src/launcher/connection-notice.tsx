@@ -8,15 +8,15 @@ import { column, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { SETTINGS_WIDTH } from "./home/home-screen";
+import { HOME_EDGE, HOME_GAP, SETTINGS_WIDTH } from "./home/home-screen";
+import { EDGE, HEAD_HEIGHT } from "./place-frame";
 import { type PlaceName, useStandingPlace } from "./standing";
 import { usePlaceNotice } from "./use-place-view";
 
-const HEAD_HEIGHT = 44;
 const NOTICE = { width: 340, height: 56 };
 const UNDER_HEAD = {
-  home: { edge: { phone: 12, desktop: 20 }, gap: 14 },
-  place: { edge: { phone: 12, desktop: 16 }, gap: 8 },
+  home: { edge: HOME_EDGE, gap: HOME_GAP },
+  place: { edge: EDGE, gap: 8 },
 } as const;
 
 const LOST_ICON = iconUrl("network-off");

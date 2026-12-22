@@ -10,8 +10,8 @@ import { words } from "@/ui/design-system/kit/words";
 
 import type { Purse } from "./use-purse";
 
-const EDGE = { phone: 12, desktop: 16 } as const;
-const HEAD_HEIGHT = 44;
+export const EDGE = { phone: 12, desktop: 16 } as const;
+export const HEAD_HEIGHT = 44;
 const SIDE_SHARE = 0.36;
 
 interface PlaceFrame {

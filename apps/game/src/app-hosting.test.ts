@@ -12,6 +12,10 @@ import {
 } from "../build/asset-links";
 import { parseShellRoutes } from "../scripts/shell-routes.mjs";
 import { appRoutes, RETIRED_REDIRECTS, RetiredRedirect } from "./app";
+import { LinkPlace } from "./launcher/invite/link-place";
+import { PlacePage } from "./launcher/place-page";
+import { isPlaceAddress } from "./launcher/places-route";
+import { ResultsPage } from "./launcher/results-page";
 import { windowAt } from "./launcher/windows/window-address";
 import iosApp from "../../ios/capacitor.config";
 
@@ -96,6 +100,19 @@ const isPage = (path: string) => {
   const leaf = matchRoutes(routes, path)?.at(-1)?.route;
   return leaf !== undefined && leaf.path !== "*";
 };
+
+const PLACE_ELEMENTS: readonly unknown[] = [PlacePage, LinkPlace, ResultsPage];
+
+const isDrawnAsPlace = (url: string) => {
+  const element = matchRoutes(routes, url)?.at(-1)?.route.element;
+  return isValidElement(element) && PLACE_ELEMENTS.includes(element.type);
+};
+
+it("knows as a place's address each page the router draws as a place, and no other", () => {
+  const urls = pagePaths.flatMap(sampleUrls);
+  expect(urls.filter(isDrawnAsPlace)).toContain("/season");
+  expect(urls.filter(isPlaceAddress)).toEqual(urls.filter(isDrawnAsPlace));
+});
 
 describe("hosting files", () => {
   it("load every page of the router directly, with a revalidated shell", () => {

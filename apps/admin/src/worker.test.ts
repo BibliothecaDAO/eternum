@@ -271,7 +271,7 @@ describe("who may call", () => {
     expect((await call(production, "/api/games", await operator())).status).toBe(200);
     const phase = {
       method: "PUT",
-      body: JSON.stringify({ season: 2, startsAt: "2026-11-03T06:30:00Z", endsAt: "2026-11-06T14:30:00Z" }),
+      body: JSON.stringify({ startsAt: "2026-11-03T06:30:00Z", endsAt: "2026-11-06T14:30:00Z" }),
     };
     expect(await call(production, "/api/actions/calendar/frontier", await operator(), phase)).toEqual({
       status: 403,
@@ -288,7 +288,7 @@ describe("who may call", () => {
   it("refuses a write another site sends with the operator's cookie, sending and logging nothing", async () => {
     const phase = {
       method: "PUT",
-      body: JSON.stringify({ season: 2, startsAt: "2026-11-03T06:30:00Z", endsAt: "2026-11-06T14:30:00Z" }),
+      body: JSON.stringify({ startsAt: "2026-11-03T06:30:00Z", endsAt: "2026-11-06T14:30:00Z" }),
     };
     for (const origin of ["https://attacker.test", "null", ""])
       expect(
@@ -458,7 +458,7 @@ describe("screens", () => {
 
 describe("actions", () => {
   it("sends a phase to dev's launch service with dev's token and logs who sent it", async () => {
-    const body = JSON.stringify({ season: 2, startsAt: "2026-11-03T06:30:00Z", endsAt: "2026-11-06T14:30:00Z" });
+    const body = JSON.stringify({ startsAt: "2026-11-03T06:30:00Z", endsAt: "2026-11-06T14:30:00Z" });
     expect(await call(dev, "/api/actions/calendar/frontier", await owner(), { method: "PUT", body })).toEqual({
       status: 202,
       body: { status: "queued" },
@@ -519,7 +519,7 @@ describe("actions", () => {
       )
       .run();
     try {
-      const body = JSON.stringify({ season: 2, startsAt: "2026-11-03T06:30:00Z", endsAt: "2026-11-06T14:30:00Z" });
+      const body = JSON.stringify({ startsAt: "2026-11-03T06:30:00Z", endsAt: "2026-11-06T14:30:00Z" });
       expect(await call(dev, "/api/actions/calendar/frontier", await owner(), { method: "PUT", body })).toEqual({
         status: 202,
         body: { status: "queued" },
@@ -534,7 +534,7 @@ describe("actions", () => {
   });
 
   it("forwards the calendar dates unchanged and records the request", async () => {
-    const body = JSON.stringify({ season: 2, startsAt: "2026-11-03T06:30:00Z", endsAt: "2026-11-06T14:30:00Z" });
+    const body = JSON.stringify({ startsAt: "2026-11-03T06:30:00Z", endsAt: "2026-11-06T14:30:00Z" });
     const response = await call(dev, "/api/actions/calendar/frontier", await owner(), { method: "PUT", body });
     expect(response.status).toBe(202);
     expect(launchCalls).toMatchObject([{ method: "PUT", body }]);
@@ -549,7 +549,7 @@ describe("actions", () => {
 
   it("keeps a sent action in the log as failed when the launch service answers with a redirect it refuses", async () => {
     launchRedirects = true;
-    const body = JSON.stringify({ season: 2, startsAt: "2026-10-22T20:00:00Z", endsAt: "2026-10-29T20:00:00Z" });
+    const body = JSON.stringify({ startsAt: "2026-10-22T20:00:00Z", endsAt: "2026-10-29T20:00:00Z" });
     expect((await call(dev, "/api/actions/calendar/frontier", await owner(), { method: "PUT", body })).status).toBe(
       502,
     );

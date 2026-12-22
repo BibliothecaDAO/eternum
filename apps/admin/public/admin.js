@@ -283,14 +283,13 @@ const setPhase = (phase) => {
   openAction({
     title: `Set the ${phase} phase`,
     fields: [
-      ["Season number", "season", current?.season ?? ""],
       ["Starts (UTC, whole second)", "startsAt", current?.startsAt ?? ""],
       ["Ends (UTC, whole second)", "endsAt", current?.endsAt ?? ""],
     ],
     method: "PUT",
     route: `calendar/${phase}`,
     target: `${state.origin}/api/factory/calendar/${phase}`,
-    body: (v) => ({ season: Number(v.season), startsAt: v.startsAt, endsAt: v.endsAt }),
+    body: (v) => ({ startsAt: v.startsAt, endsAt: v.endsAt }),
   });
 };
 
