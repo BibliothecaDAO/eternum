@@ -1386,6 +1386,15 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "won", type: "core::integer::u128" }],
     ),
     model(
+      "AccountSkin",
+      "deployment",
+      [
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "skin", type: "core::integer::u16" },
+      ],
+      [{ name: "held", type: "core::bool" }],
+    ),
+    model(
       "CurrentSeason",
       "deployment",
       [{ name: "family", type: "core::integer::u8" }],
@@ -2005,6 +2014,7 @@ export const syncScopes = {
   CurrentSeason: "shared",
   AccountRating: { owners: ["account"] },
   AccountGlory: { owners: ["account"] },
+  AccountSkin: "shared",
   PackClaimed: { owners: ["account"] },
   QuestBoost: { owners: ["account"] },
   GiftSealPurchase: { owners: ["buyer"] },

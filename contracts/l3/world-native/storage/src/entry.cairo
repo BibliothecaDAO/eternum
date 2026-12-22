@@ -28,4 +28,5 @@ pub struct EntryAdministrationStorage {
     pub welcome_drip_claims: Map<(u32, ContractAddress), u8>,
     pub account_rating: Map<ContractAddress, (u32, u32)>,
     pub current_season: u32,
+    pub account_skins: Map<(ContractAddress, u16), bool>,
 }

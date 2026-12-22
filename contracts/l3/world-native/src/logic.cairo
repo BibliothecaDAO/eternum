@@ -66,6 +66,7 @@ pub mod resources_domain;
 pub mod season;
 pub mod settlement;
 pub mod settlement_domain;
+pub mod skins;
 pub mod spires;
 pub mod stamina_effects;
 #[cfg(not(feature: "blitz"))]
