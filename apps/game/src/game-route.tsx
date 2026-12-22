@@ -17,6 +17,7 @@ import { usePlayRouteReadinessStore } from "./game-entry/play-route-readiness-st
 import { GameProvider } from "./hooks/context/game-context";
 import { useTransactionListener } from "./hooks/use-transaction-listener";
 import type { SetupResult } from "./init/bootstrap";
+import { WalletRecoveryNotice } from "./shell/value/wallet-recovery-notice";
 import { NewsHeadlineBridge } from "./ui/features/news-headlines";
 import { StoryEventAudioCues } from "./ui/features/story-events";
 import { PlayRouteDoorway } from "./ui/features/game-entry/doorway/play-route-doorway";
@@ -50,7 +51,9 @@ const ReadyApp = ({ setupResult, account }: ReadyAppProps) => {
       <ErrorBoundary>
         <PlaySceneHandoff />
         <StoryEventAudioCues />
-        <NewsHeadlineBridge />
+        <NewsHeadlineBridge>
+          <WalletRecoveryNotice />
+        </NewsHeadlineBridge>
         <TransactionListenerBridge />
         <World />
         <WorldLoading />

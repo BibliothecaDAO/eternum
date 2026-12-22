@@ -1,61 +1,23 @@
 import { words } from "@/ui/design-system/kit/words";
-import { formatDate } from "@bibliothecadao/types";
 import type { NewPasskey } from "@realms-world/identity";
-import { WALLET_RECOVERY, walletEscapeOf, type WalletEscape } from "@realms-world/identity/wallet";
-import { Suspense, useCallback, useEffect, useState } from "react";
-import { lazyComponent } from "@/utils/lazy-component";
-import { RpcError } from "starknet";
+import { isRecoveryStanding } from "@realms-world/identity/wallet";
+import { useState } from "react";
 
+import { useWalletEscape } from "@/hooks/context/wallet-escape";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
-import { l2Provider } from "@/runtime/l2-rpc";
-import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
+import { AppButton } from "@/ui/design-system/kit/app-elements";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
 import { createPasskey } from "@/ui/modules/identity/passkey";
 
-import { Loading } from "../loading";
-
-const WalletSign = lazyComponent(() => import("@/shell/value/wallet-actions"), "WalletSign");
-
-/**
- * The Realms wallet's recovery as the wallet itself holds it (apps/realms/server/wallet-recovery.ts): under way, with the
- * day the new passkey takes over and the owner's Cancel (the passkey that holds the wallet now signs it), or the way in
- * for a player whose passkey is lost.
- */
 export const RealmsWalletRecovery = ({ address, onRecover }: { address: string; onRecover: () => void }) => {
   const escape = useWalletEscape(address);
-  const [cancelling, setCancelling] = useState(false);
-  if (!escape.value) return null;
-  const { status, readyAt } = escape.value;
-  if (status !== "waiting" && status !== "ready")
-    return (
-      <span>
-        <AppButton kind="quiet" icon="help" onClick={onRecover}>
-          {words.wallet.lostPasskey}
-        </AppButton>
-      </span>
-    );
+  if (!escape || isRecoveryStanding(escape)) return null;
   return (
-    <div className="flex flex-col gap-2.5">
-      <AppNotice tone="warn" line={words.wallet.recoveryUnderWay(formatDate(readyAt ?? undefined))} />
-      {cancelling ? (
-        <Suspense fallback={<Loading />}>
-          <WalletSign
-            owner={address}
-            calls={[{ contractAddress: address, entrypoint: WALLET_RECOVERY.cancel, calldata: [] }]}
-            onLanded={() => {
-              setCancelling(false);
-              escape.read();
-            }}
-          />
-        </Suspense>
-      ) : (
-        <span>
-          <AppButton kind="quiet" icon="close" onClick={() => setCancelling(true)}>
-            {words.wallet.cancelRecovery}
-          </AppButton>
-        </span>
-      )}
-    </div>
+    <span>
+      <AppButton kind="quiet" icon="help" onClick={onRecover}>
+        {words.wallet.lostPasskey}
+      </AppButton>
+    </span>
   );
 };
 
@@ -105,23 +67,4 @@ export const RecoverStart = ({
       </span>
     </>
   );
-};
-
-/** The wallet's owner escape, read from the chain on open and again after a cancel; an undeployed wallet has none. */
-const useWalletEscape = (address: string) => {
-  const [value, setValue] = useState<WalletEscape | null>(null);
-  const read = useCallback(() => {
-    void l2Provider()
-      .callContract({ contractAddress: address, entrypoint: "get_escape_and_status" }, "latest")
-      .then((result) => setValue(walletEscapeOf(result)))
-      .catch((error: unknown) => {
-        if (error instanceof RpcError && error.isType("CONTRACT_NOT_FOUND"))
-          setValue({ status: "none", readyAt: null, newOwner: null });
-        else console.error("wallet_escape_read_failed", error);
-      });
-  }, [address]);
-  useEffect(() => {
-    read();
-  }, [read]);
-  return { value, read };
 };

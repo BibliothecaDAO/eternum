@@ -36,11 +36,18 @@ import { migrationStatements } from "./workerd-harness";
 
 const DB = createTestD1();
 await DB.batch(migrationStatements().map((sql) => DB.prepare(sql)));
-const cron = () => runCronSteps(identityCronSteps({ ENVIRONMENT: "production", DB } as unknown as IdentityEnv));
+const cron = () =>
+  runCronSteps(
+    identityCronSteps({
+      ENVIRONMENT: "production",
+      L2_RPC_URL: "https://starknet-mainnet.g.alchemy.com/v2/test",
+      DB,
+    } as unknown as IdentityEnv),
+  );
 const everyStep = [
   "settle",
-  "notices",
   "notifiers",
+  "notices",
   "deletions",
   "gifts",
   "seals",
@@ -59,6 +66,18 @@ beforeEach(() => {
 it("settles shop payments before any other cron step", async () => {
   await cron();
   expect(ran.steps).toEqual(everyStep);
+});
+
+it("checks wallet recoveries and clears the recovery pushes no device can take any more", async () => {
+  await DB.batch([
+    DB.prepare("DELETE FROM wallet_recovery_check"),
+    DB.prepare("INSERT INTO wallet_recovery_pushes VALUES ('attempt', 'gone-device', '0x1', ?)").bind(Date.now()),
+  ]);
+  await cron();
+  expect(await DB.prepare("SELECT failing_since FROM wallet_recovery_check").all()).toMatchObject({
+    results: [{ failing_since: null }],
+  });
+  expect((await DB.prepare("SELECT * FROM wallet_recovery_pushes").all()).results).toEqual([]);
 });
 
 it("runs shop settlement and every later step when an earlier step throws, then fails the cron naming it", async () => {

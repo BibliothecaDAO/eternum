@@ -45,6 +45,7 @@ import {
 import { readDefaultWallet } from "../server/default-wallets";
 import type { BuiltExecution, GasPayer, Paymaster } from "../server/paymaster";
 import { walletExecutionOf } from "../server/paymaster";
+import { isSignedByOwner } from "../server/wallet-cancel";
 import { isUndeployedWallet } from "../server/wallet-signature";
 import { finishRecoveries, readAttemptState, readWalletEscape, startRecovery } from "../server/wallet-recovery";
 
@@ -109,6 +110,7 @@ const main = async () => {
         "player@realms.test",
         async () => {},
       );
+    let signedByOwner: boolean | undefined;
     const approve: Call = { contractAddress: STRK, entrypoint: "approve", calldata: [UDC, "0", "0"] };
     /**
      * A send signed by `passkey` and the guardian, as the page and the identity Worker make it: the page signs only an
@@ -125,6 +127,7 @@ const main = async () => {
       if (!callsMatch(execution.calls, asked, shown)) throw new Error("page_refused_the_build");
       const digest = typedData.getMessageHash(built.typedData, wallet);
       const owner = passkeyOwnerSignature(passkey.owner, digest, passkey.sign(digest));
+      signedByOwner = isSignedByOwner(await row(), chainId, execution, owner);
       const cosigned = await guardian.signWalletExecution(chainId, wallet, execution);
       const signature = defaultWalletSignature(owner, { publicKey: await guardian.publicKey(), ...cosigned });
       return services.succeeded(await paymaster.execute(wallet, built.typedData, signature, deployment, payer));
@@ -186,10 +189,16 @@ const main = async () => {
         (await owns(a.owner)),
     );
 
-    const canceled = await send(a, [{ contractAddress: wallet, entrypoint: "cancel_escape", calldata: [] }], "sponsor");
+    const cancel: Call = { contractAddress: wallet, entrypoint: "cancel_escape", calldata: [] };
+    const canceledByB = await send(b, [cancel], "sponsor").catch(() => false);
+    check(
+      "4a. B's cancel is refused by the server's check and on chain",
+      !canceledByB && signedByOwner === false && (await services.readEscape(wallet)).status === "waiting",
+    );
+    const canceled = (await send(a, [cancel], "sponsor")) && signedByOwner === true;
     await finishRecoveries(services, Date.now() + 2 * 60 * 60 * 1000);
     check(
-      "4. A cancels it, and the cron forgets it",
+      "4. A's cancel passes the server's check and runs, and the cron forgets it",
       canceled &&
         (await services.readEscape(wallet)).status === "none" &&
         !(await recoveryKept()) &&
@@ -199,6 +208,7 @@ const main = async () => {
     await services.succeeded(await recoverWithB());
     await devnet(nodeUrl, "dev_increaseNextBlockTimestamp", [WEEK + 60]);
     await devnet(nodeUrl, "dev_generateBlock", []);
+    await d1.db.prepare(`UPDATE sponsored_executions SET day = date(day, '-7 days')`).run();
     const ready = await services.readEscape(wallet);
     await finishRecoveries(services, Date.now() + 8 * 24 * 60 * 60 * 1000);
     const adopted = await row();

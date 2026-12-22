@@ -12,6 +12,7 @@ import { Suspense, useState } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
 
 import { noteDefaultWallet, useDefaultWallet } from "@/hooks/context/default-wallet";
+import { readWalletEscapeAgain } from "@/hooks/context/wallet-escape";
 import { useCopy } from "@/hooks/use-copy";
 import {
   identityClient,
@@ -84,7 +85,10 @@ export const PayoutWalletPanel = ({
   };
   const recover = () => setStep({ kind: "recover" });
   // A recovery changes no payout wallet: it ends back on the wallet, which reads the escape it started from the chain.
-  const backToWallet = () => setStep(wallet === null ? { kind: "choose" } : { kind: "linked" });
+  const backToWallet = () => {
+    if (defaultWallet) void readWalletEscapeAgain(defaultWallet.address);
+    setStep(wallet === null ? { kind: "choose" } : { kind: "linked" });
+  };
   const body = () => {
     if (step.kind === "recover" && defaultWallet)
       return (
