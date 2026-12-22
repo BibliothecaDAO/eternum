@@ -68,9 +68,7 @@ it("says what is deleted and what stays, the wallet's recovery included, before 
   const sheet = document.body.textContent!;
   expect(sheet).toContain("permanent");
   expect(sheet).toContain(words.accountDeletion.goes[2]);
-  expect(sheet).toContain("email recovery ends");
-  expect(sheet).toContain("Your game accounts stay on chain");
-  expect(sheet).toContain("until they are 30 days old");
+  for (const line of words.accountDeletion.stays) expect(sheet).toContain(line);
   expect(sendCode).not.toHaveBeenCalled();
 });
 
