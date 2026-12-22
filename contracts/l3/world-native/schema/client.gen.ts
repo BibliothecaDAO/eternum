@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "4bf5248a35ad6eda91e58d3245fe3532190052fa4b413f552d37c0c4ac6347ba";
+export const nativeFactSchemaIdentity = "79f8824a5b21273bc365caec86b3bc8ac860e44134c385cca51ce91a06b56272";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -25,6 +25,10 @@ export const nativeIdentifiers = {
     "DEEP_ALTAR": 3,
     "DEEP_KIND_COUNT": 4,
     "DEEP_GUARD_SLOTS": 4
+  },
+  "ring": {
+    "RING_COUNT": 3,
+    "DARK": 4
   },
   "quest": {
     "HUNT": 0,
@@ -2443,7 +2447,19 @@ export const nativeFactModels = {
       "ring": "u8",
       "troops": "u32",
       "spread_percent": "u8",
-      "growth_percent": "u8"
+      "growth_percent": "u8",
+      "pay_percent": "u16",
+      "reveal_percent": "u16",
+      "discovery": {
+        "herd_bps": "u16",
+        "band_bps": "u16",
+        "camp_bps": "u16",
+        "rift_bps": "u16",
+        "ruin_bps": "u16",
+        "shrine_bps": "u16",
+        "well_bps": "u16",
+        "empty_reveal_limit": "u8"
+      }
     }
   },
   "GameRelease": {

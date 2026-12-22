@@ -20,6 +20,10 @@
       "DEEP_KIND_COUNT": 4,
       "DEEP_GUARD_SLOTS": 4
     },
+    "ring": {
+      "RING_COUNT": 3,
+      "DARK": 4
+    },
     "quest": {
       "HUNT": 0,
       "CAMPS": 1,
@@ -6669,8 +6673,8 @@
       "derivedFrom": "preset"
     },
     {
-      "name": "RingGuard",
-      "identity": "0x52696e674775617264",
+      "name": "RingRules",
+      "identity": "0x52696e6752756c6573",
       "scope": "game",
       "keys": [
         {
@@ -6707,10 +6711,28 @@
           "type": "core::integer::u8",
           "id": "0x67726f7774685f70657263656e74",
           "feltLength": 1
+        },
+        {
+          "name": "pay_percent",
+          "type": "core::integer::u16",
+          "id": "0x7061795f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "reveal_percent",
+          "type": "core::integer::u16",
+          "id": "0x72657665616c5f70657263656e74",
+          "feltLength": 1
+        },
+        {
+          "name": "discovery",
+          "type": "world_native::expeditions::FrontierDiscoveryRules",
+          "id": "0x646973636f76657279",
+          "feltLength": 8
         }
       ],
       "keyLength": 3,
-      "valueLength": 3,
+      "valueLength": 13,
       "derivedFrom": "preset"
     },
     {
@@ -8915,9 +8937,47 @@
         }
       ]
     },
-    "world_native::expeditions::RingGuard": {
+    "world_native::expeditions::FrontierDiscoveryRules": {
       "type": "struct",
-      "name": "world_native::expeditions::RingGuard",
+      "name": "world_native::expeditions::FrontierDiscoveryRules",
+      "members": [
+        {
+          "name": "herd_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "band_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "camp_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "rift_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "ruin_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "shrine_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "well_bps",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "empty_reveal_limit",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    "world_native::expeditions::RingRules": {
+      "type": "struct",
+      "name": "world_native::expeditions::RingRules",
       "members": [
         {
           "name": "troops",
@@ -8930,6 +8990,18 @@
         {
           "name": "growth_percent",
           "type": "core::integer::u8"
+        },
+        {
+          "name": "pay_percent",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "reveal_percent",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "discovery",
+          "type": "world_native::expeditions::FrontierDiscoveryRules"
         }
       ]
     },
@@ -11973,5 +12045,5 @@
       ]
     }
   },
-  "identity": "4bf5248a35ad6eda91e58d3245fe3532190052fa4b413f552d37c0c4ac6347ba"
+  "identity": "79f8824a5b21273bc365caec86b3bc8ac860e44134c385cca51ce91a06b56272"
 }
