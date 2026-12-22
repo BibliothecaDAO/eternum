@@ -202,12 +202,12 @@ until its `/manifest` maps every release. The schema stays the same or grows: a 
 enum variants to a schema a permanent chain runs, which the native check proves against history for every schema the
 chain files below list under "Schemas run". Any other release change is refused, and a rerun registers nothing.
 
-A permanent chain (`REALMS`, `REALMS_DEV`) keeps its storage for ever, so `contracts/l3/stored-layouts/<chain>.json`
+A permanent chain (`REALMS`, `REALMS_DEV_2`) keeps its storage for ever, so `contracts/l3/stored-layouts/<chain>.json`
 records what its Games and player accounts may hold. Write the file in the commit that changes that storage, and before
 the chain's first deploy:
 
 ```sh
-bun contracts/l3/world-native/scripts/stored-layouts.ts --write REALMS_DEV
+bun contracts/l3/world-native/scripts/stored-layouts.ts --write REALMS_DEV_2
 ```
 
 The command refuses code that no longer reads something the file records. The native check refuses to land a commit
@@ -218,7 +218,7 @@ The file also records what the chain registered. Before a deploy, land the recor
 chain at, which also adds the schema it brings to the chain's "Schemas run":
 
 ```sh
-bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS_DEV 51
+bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS_DEV_2 53
 ```
 
 Both commands rewrite `contracts/l3/world-native/schema/grown-from.json`, the list of those schemas for the readers that

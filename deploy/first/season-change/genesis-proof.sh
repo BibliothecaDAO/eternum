@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 case "${1:-}" in
-  dev) NAME=REALMS_DEV CHAIN=0x5245414c4d535f444556 ORIGIN=https://play.dev-realms.party ;;
+  dev) NAME=REALMS_DEV_2 CHAIN=0x5245414c4d535f4445565f32 ORIGIN=https://play.dev-realms.party ;;
   production) NAME=REALMS CHAIN=0x5245414c4d53 ORIGIN=https://play.realms.party ;;
   *) echo "usage: realms-chain-genesis-proof.sh dev|production" >&2; exit 1 ;;
 esac

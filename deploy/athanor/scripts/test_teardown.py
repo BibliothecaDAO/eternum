@@ -65,7 +65,7 @@ class TeardownBoundaryTest(unittest.TestCase):
 
     def boundaries(self, root, commands):
         return [patch.object(teardown.shard, "ROOT", root), patch.object(teardown, "LOGS", root / "logs"),
-                listed("PRODUCTION_1"),
+                listed("ANOTHER_CHAIN"),
                 patch.object(teardown.shard, "isolated_stack_lock", return_value=nullcontext()),
                 patch.object(teardown.subprocess, "run", side_effect=commands)]
 
@@ -209,22 +209,24 @@ class TeardownBoundaryTest(unittest.TestCase):
             self.run_teardown(root, lambda command, **kwargs: calls.append(command))
             self.assertEqual(calls, [])
 
-    def test_dev_teardown_refuses_the_chain_players_use_and_run_twice_removes_any_other(self):
+    def test_dev_teardown_refuses_the_chain_its_box_runs_while_it_is_listed_whatever_the_next_one_is_named(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             run = root / "run"
             run.mkdir()
             (run / "state").write_text("disposable")
+            (run / ".env").write_text("SHARD_NAME=realms-dev\nCHAIN_ID=REALMS_BEFORE\n")
             settings = root / "deploy/first"
             settings.mkdir(parents=True)
             (settings / "environments.json").write_text(json.dumps({"dev": target("dev", run)}))
             with patch.object(teardown.shard, "ROOT", root), \
                     patch.object(teardown.shard, "isolated_stack_lock", return_value=nullcontext()), \
                     patch.object(teardown, "LOGS", root / "logs"):
-                with listed("REALMS"), self.assertRaisesRegex(teardown.deploy.DeploymentRefused, "REALMS is open to players"):
+                with listed("REALMS_BEFORE"), \
+                        self.assertRaisesRegex(teardown.deploy.DeploymentRefused, "REALMS_BEFORE is open to players"):
                     teardown.teardown(["dev"], lambda stage: None)
                 self.assertEqual((run / "state").read_text(), "disposable")
-                with listed("DEV_1"):
+                with listed("REALMS"):
                     for _ in range(2):
                         teardown.teardown(["dev"], lambda stage: None)
             self.assertFalse(run.exists())

@@ -3,7 +3,7 @@
     teardown.py dev [/opt/athanor/backups/NAME]
     teardown.py production /opt/athanor/backups/NAME
 
-A chain the directory lists under its environment's permanent name is refused. Dev's shard is disposable until then.
+A box whose own chain the directory lists is refused: unlist it first. Dev's shard is disposable until it is listed.
 Production's is removed only after `backup.py verify` accepts a copy of it under
 /opt/athanor/backups: proven to restore, of the running chain, taken after its writes closed and with no transaction
 since (backup.py quiesce, then capture). Dev takes the same backup when given one, so production's path is rehearsed
@@ -94,7 +94,7 @@ def teardown(arguments, report_stage):
     directory = Path(target["runDirectory"])
     with shard.isolated_stack_lock(f"teardown {environment}"):
         if directory.exists():
-            deploy.refuse_second_genesis(target["origin"] + "/api", target["chainName"])
+            deploy.refuse_second_genesis(target["origin"] + "/api", deploy.chain_identity(directory, target))
         if directory.exists() and backup is not None:
             report_stage("verify backup")
             require_verified_backup(environment, directory, backup)
