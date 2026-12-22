@@ -1,4 +1,5 @@
 import { EKUBO_ROUTER, MAINNET_TOKENS } from "@realms-world/chain";
+import { WALLET_GAS_TOKEN } from "@realms-world/identity/wallet";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const ledger = vi.hoisted(() => ({ balances: new Map<bigint, bigint>(), failing: new Set<bigint>() }));
@@ -62,7 +63,10 @@ afterEach(async () => {
 });
 
 it("sends LORDS to another wallet once its fee is shown and the passkey signs", async () => {
-  holding([[lords.address, 100n * WEI]]);
+  holding([
+    [lords.address, 100n * WEI],
+    [WALLET_GAS_TOKEN, 100n * WEI],
+  ]);
   await open();
   await settled(() => expect(page.title()).toBe(words.wallet.sendTitle("LORDS")));
 

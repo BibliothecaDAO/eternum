@@ -21,6 +21,7 @@ const newKey = () => {
 
 export const giveTestPageAPasskeyDevice = () => {
   const keys = new Map<string, ReturnType<typeof newKey>>();
+  let made = 0;
   const hold = (credentialId: string) => {
     const key = newKey();
     keys.set(credentialId, key);
@@ -29,7 +30,7 @@ export const giveTestPageAPasskeyDevice = () => {
   const create = vi.fn(async ({ publicKey }: { publicKey: PublicKeyCredentialCreationOptions }) => {
     if (publicKey.excludeCredentials?.some(({ id }) => keys.has(base64Url(bytesOf(id)))))
       throw new DOMException("the device holds this passkey", "InvalidStateError");
-    const id = new TextEncoder().encode(`passkey-${keys.size + 1}`);
+    const id = new TextEncoder().encode(`passkey-${(made += 1)}`);
     hold(base64Url(id));
     const { spki } = keys.get(base64Url(id))!;
     return { rawId: bufferOf(id), response: { getPublicKey: () => bufferOf(spki) } };
