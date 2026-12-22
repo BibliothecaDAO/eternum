@@ -10,6 +10,9 @@ import { useRealmVisit } from "@/sync/active-game-client";
 import { words } from "@/ui/design-system/kit/words";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
 import { HudSheet, SheetDock } from "@/ui/design-system/kit/hud-elements";
+import { useFramePart } from "@/hooks/use-frame-part";
+import type { FramePart } from "@/three/game-ui/frame-places";
+import { column } from "@/three/ui/ui-node";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { configManager } from "@bibliothecadao/eternum";
 import { type ComponentType, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
@@ -129,6 +132,7 @@ function FrontierHudBodyView({
   const desktop = navForm === "desktop";
   const noticeAtFoot = navForm !== "phone";
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
+  useFramePart("underBar", surface === "today" && !desktop ? LEFT_TO_TODAY : null);
   useEffect(() => {
     onSurfaceChange(surface);
   }, [surface, onSurfaceChange]);
@@ -232,7 +236,11 @@ function FrontierHudBodyView({
   );
   const phoneStrip = (
     <div className="flex flex-col gap-2" style={{ paddingTop: frameRoom.bar + STRIP_GAP }}>
-      {todayCard && <SheetDock.Provider value={null}>{todayCard}</SheetDock.Provider>}
+      {todayCard && (
+        <SheetDock.Provider value={null}>
+          <div className="frontier-phone-today">{todayCard}</div>
+        </SheetDock.Provider>
+      )}
     </div>
   );
   const notices = (
@@ -316,4 +324,5 @@ function FrontierHudBodyView({
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "day-done";
 
 const STRIP_GAP = 8;
+const LEFT_TO_TODAY: FramePart = { build: () => column([]) };
 const RACE_MODELS = ["RaceGoal"] as const;

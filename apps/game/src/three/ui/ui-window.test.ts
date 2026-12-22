@@ -81,6 +81,13 @@ it("takes the page behind out of reach while a window stands, and gives the focu
   expect(document.activeElement).toBe(opener);
 });
 
+it("marks each window as an open sheet, so the map's labels and camera keep clear of it", () => {
+  openWindow("Menu");
+  openWindow("Army");
+  const sheets = [...surface.querySelectorAll("[data-kit-sheet]")].map((sheet) => sheet.getAttribute("aria-label"));
+  expect(sheets).toEqual(["Menu", "Army"]);
+});
+
 it("closes on Escape and on a press beside it, and stays on a press inside it", () => {
   openWindow("Oath");
   dialog("Oath")!.click();

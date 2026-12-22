@@ -106,9 +106,13 @@ const uprightFrame = (look: HudLook, view: FrameView, width: number, height: num
         view.form === "tablet" && drawn(look, view.partIn("lesson"), noticeWidth(view, inner), height),
         drawn(look, view.partIn("notice"), noticeWidth(view, inner), height),
         shown,
-        view.layers
-          ? layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner)
-          : !covered && underSheet(view, inner, height),
+        stack(
+          [
+            !covered && underSheet(view, inner, height),
+            view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner),
+          ],
+          { align: "end" },
+        ),
         !typing && view.tabs?.(inner, true),
       ],
       { gap: GAP, element: { tag: "div", attributes: HUD_FOOT_MARK } },

@@ -56,6 +56,7 @@ const drainView = (drain: DeepArmyLife): DrainView => {
   return {
     line: words.deep.poisonPanel(loss, cadence, drain.ticksLeft, time),
     short: words.deep.poisonCompact(loss, cadence, time),
+    figure: words.deep.poisonToken(loss),
     share: drain.ticksInDay === 0 ? 0 : drain.ticksToEmpty / drain.ticksInDay,
   };
 };
@@ -135,6 +136,7 @@ export const useArmySlots = (
       tip: start?.words,
       stamina: start?.bar,
       oaths: oathMarks(start?.oaths ?? 0),
+      keptOaths: start?.oaths ?? 0,
       deploy: () => openArmyDeployment({ structureId: realmId, isExplorer: true, slot: slot.slot }),
     };
   };

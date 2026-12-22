@@ -16,6 +16,7 @@ export interface NamedMark {
 export interface DrainView {
   line: string;
   short: string;
+  figure: string;
   share: number;
 }
 
@@ -45,6 +46,7 @@ export interface OpenSlotView {
   tip?: string;
   stamina?: StaminaBar;
   oaths: readonly NamedMark[];
+  keptOaths: number;
   deploy: () => void;
 }
 

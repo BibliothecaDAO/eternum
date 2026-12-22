@@ -783,20 +783,15 @@ function findStripWrapFailures(strips) {
   for (const strip of strips ?? []) {
     const items = (strip.items ?? []).filter((item) => item?.rect && item.rect.width >= 1 && item.rect.height >= 1);
     if (items.length < 2) continue;
-    let minTop = Infinity;
-    let maxTop = -Infinity;
-    for (const item of items) {
-      if (item.rect.top < minTop) minTop = item.rect.top;
-      if (item.rect.top > maxTop) maxTop = item.rect.top;
-    }
-    const spreadPx = Math.round((maxTop - minTop) * 10) / 10;
+    const middles = items.map(({ rect }) => rect.top + rect.height / 2);
+    const spreadPx = Math.round((Math.max(...middles) - Math.min(...middles)) * 10) / 10;
     if (spreadPx > STRIP_ROW_TOLERANCE_PX) {
       failures.push({
         kind: "strip-wrapped",
         strip: strip.label,
         spreadPx,
         itemCount: items.length,
-        message: `Single-row strip "${strip.label}" wrapped across vertical rows (${items.length} items, top spread ${spreadPx}px > ${STRIP_ROW_TOLERANCE_PX}px)`,
+        message: `Single-row strip "${strip.label}" wrapped across vertical rows (${items.length} items, middles ${spreadPx}px apart > ${STRIP_ROW_TOLERANCE_PX}px)`,
       });
     }
   }

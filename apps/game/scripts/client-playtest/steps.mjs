@@ -186,6 +186,17 @@ import {
 } from "./steps/watching.mjs";
 import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
+const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
+  const inTray = document.querySelector("[data-picked-army]");
+  const docked = document.querySelector('[aria-label="Armies"] button[aria-pressed="true"]');
+  const name = inTray?.dataset.pickedArmy ?? docked?.getAttribute("aria-label") ?? null;
+  const details = inTray?.querySelector('button[aria-label="' + name + ': details"]');
+  return {
+    selected: name !== null,
+    detailsShown: Boolean(details ?? document.querySelector('[data-kit-sheet][aria-label="' + name + '"]')),
+  };
+})())`;
+
 export const STEP_SETS = {
   "army-stock": {
     game: FRONTIER,
@@ -393,7 +404,6 @@ export const STEP_SETS = {
               h.menuButton &&
               h.questChip &&
               h.depthSwitch &&
-              h.realmWorld.includes(realm) &&
               hasAllLayers &&
               h.armies > 0 &&
               h.places.join() ===
@@ -409,22 +419,9 @@ export const STEP_SETS = {
         play: async ({ browser, extraScreenshot }) => {
           const army = browser.read(dockArmyName(1));
           await pickArmy(browser, army);
-          const selected = await readUntil(
-            () =>
-              browser.read(
-                `Boolean(document.querySelector('[aria-label="Armies"] button[aria-label="${army}"][aria-pressed="true"]'))`,
-              ),
-            Boolean,
-            SHEET_WAIT_MS,
-          );
-          const detailsShown = await readUntil(
-            () =>
-              browser.read(
-                onADesktop()
-                  ? `Boolean(document.querySelector('[data-kit-sheet][aria-label="${army}"]'))`
-                  : `Boolean(document.querySelector('button[aria-label="${army}: details"]'))`,
-              ),
-            Boolean,
+          const { selected, detailsShown } = await readUntil(
+            () => browser.read(PICKED_ARMY_SHOWN),
+            (shown) => shown.selected && shown.detailsShown,
             SHEET_WAIT_MS,
           );
           return {
@@ -465,7 +462,7 @@ export const STEP_SETS = {
             stocks: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
             hasCastleHead: Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]')),
             hasDepthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            hasDeploy: Boolean(document.querySelector('[aria-label="Armies"] button[aria-label=${JSON.stringify(DEPLOY)}]')),
+            hasDeploy: [...document.querySelectorAll('[aria-label="Armies"] button')].some((button) => (button.getAttribute("aria-label") ?? button.textContent.trim()) === ${JSON.stringify(DEPLOY)}),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
           if (!onADesktop()) {

@@ -522,3 +522,28 @@ it("lets a press through an untouched box onto what lies under it, however many 
   expect(pressAt(stack([cover], { ...size, untouched: true }))).toBe(1);
   expect(pressAt(stack([stack([cover], size)], { ...size, untouched: true }))).toBe(2);
 });
+
+it("lets a press through a part that draws nothing and does nothing, and keeps one on what it draws or answers", () => {
+  const size = { width: 80, height: 40 };
+  const named = (label: string, more: object = {}) => ({ ...size, element: { tag: "div" as const, label, ...more } });
+  const mark = image("/mark.png", 20);
+  view.show(() =>
+    column([
+      column([], named("Empty column")),
+      column([button("Send", () => {})], named("Round a button")),
+      column([], { ...named("Plate"), paint: { fill: INK } }),
+      column([mark], named("Round a picture")),
+      column([row([column([], { ...size, paint: { fill: INK } })])], named("Round a plate")),
+      column([], named("Tells", { tip: "Wood" })),
+      column([], named("Drags", { dragDown: () => {} })),
+      column([], named("Off", { tag: "button", attributes: { disabled: "" } })),
+      column([], named("Waits", { tag: "a", attributes: { "aria-busy": "true" } })),
+    ]),
+  );
+  const takes = (label: string) =>
+    surface.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.style.pointerEvents === "auto";
+  expect(["Empty column", "Round a button"].map(takes)).toEqual([false, false]);
+  const taking = ["Plate", "Round a picture", "Round a plate", "Tells", "Drags", "Off", "Waits"];
+  expect(taking.filter(takes)).toEqual(taking);
+  expect(surface.querySelector("button")!.style.pointerEvents).toBe("auto");
+});

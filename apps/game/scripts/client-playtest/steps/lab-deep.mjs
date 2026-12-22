@@ -873,7 +873,7 @@ export const showUnrolledSite = (browser, { day, spacing }) => {
   return panToHex(browser, { col: site.col, row: site.row });
 };
 
-const ABOVE_THE_CARD_PX = [-300, -60];
+const ABOVE_THE_CARD_PX = [-300, -110];
 
 const PAN_MS = 400;
 

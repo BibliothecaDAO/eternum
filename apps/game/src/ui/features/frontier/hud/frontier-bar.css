@@ -35,6 +35,11 @@
   overflow: hidden;
   border-radius: var(--hud-radius-control);
 }
+.frontier-phone-today > .ui-sheet {
+  position: static;
+  width: 100%;
+  max-height: none;
+}
 .frontier-place-switch__realm {
   display: inline-flex;
   align-items: center;

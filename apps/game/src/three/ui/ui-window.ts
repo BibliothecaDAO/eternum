@@ -119,7 +119,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
         maxHeight,
         pad: hasFoot ? undefined : [0, 0, EDGE + footInset, 0],
         paint: look.surface.sheet.rest,
-        element: { ...dialogElement(title, attributes), layer },
+        element: { ...dialogElement(title, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },
     );
   };
@@ -140,6 +140,8 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
 
   return { frame };
 };
+
+const OPEN_SHEET_MARK = { "data-kit-sheet": "" };
 
 const dialogElement = (label: string, attributes?: UiElement["attributes"]): UiElement => ({
   tag: "section",

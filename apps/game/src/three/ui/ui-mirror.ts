@@ -18,6 +18,7 @@ const cssOf = (style: Readonly<Record<string, string>>): string =>
     .map(([name, value]) => `${name}:${value}`)
     .join(";");
 const PLACED_CSS = cssOf(PLACED_STYLE);
+const LET_THROUGH_CSS = cssOf({ ...PLACED_STYLE, "pointer-events": "none" });
 const TEXT_CSS = cssOf(TEXT_STYLE);
 const PLAIN_TEXT_CSS = cssOf({ ...TEXT_STYLE, "pointer-events": "none" });
 const SCROLLER_CSS = cssOf({ ...PLACED_STYLE, overflow: "clip" });
@@ -275,6 +276,27 @@ export const pinnedIn = (scroller: UiPlaced): UiPlaced | null => {
   return null;
 };
 
+const isTwin = ({ node }: UiPlaced): boolean =>
+  node.element !== undefined ||
+  node.kind === "text" ||
+  node.kind === "input" ||
+  node.kind === "slider" ||
+  (node.kind === "box" && (node.scroll !== undefined || node.clipped === true));
+
+const answersPointer = ({ tag, press, href, tip, layer, drag, dragDown, wheel, swipe }: UiElement): boolean =>
+  tag === "button" ||
+  tag === "a" ||
+  [press, href, tip, layer, drag, dragDown, wheel, swipe].some((answer) => answer !== undefined);
+
+const isDrawn = ({ node, children }: UiPlaced): boolean =>
+  node.kind !== "box" ||
+  node.paint !== undefined ||
+  node.hover !== undefined ||
+  children.some((child) => (!isTwin(child) || child.node.kind === "text") && isDrawn(child));
+
+const takesPointer = (placed: UiPlaced): boolean =>
+  isDrawn(placed) || (placed.node.element !== undefined && answersPointer(placed.node.element));
+
 interface Twin {
   twin: UiPlaced;
   untouched: boolean;
@@ -282,14 +304,8 @@ interface Twin {
 
 function twinsOf(placed: UiPlaced, untouched = false): Twin[] {
   if (placed.node.silent) return [];
-  const isTwin =
-    placed.node.element ||
-    placed.node.kind === "text" ||
-    placed.node.kind === "input" ||
-    placed.node.kind === "slider" ||
-    (placed.node.kind === "box" && (placed.node.scroll || placed.node.clipped));
   const itself = [{ twin: placed, untouched }];
-  if (isTwin) return itself;
+  if (isTwin(placed)) return itself;
   const within = isUntouched(placed, untouched);
   const inside = placed.children.flatMap((child) => twinsOf(child, within));
   return placed.node.kind === "box" && placed.node.view && inside.length > 0 ? itself : inside;
@@ -311,14 +327,15 @@ const plainTagOf = (kind: UiNode["kind"]): string => {
 
 const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? plainTagOf(node.kind);
 
-const styleOf = ({ node }: UiPlaced): string => {
+const styleOf = (placed: UiPlaced): string => {
+  const { node } = placed;
   if (node.kind === "input") return inputCssOf(node);
   if (node.kind === "slider") return SLIDER_CSS;
   if (node.kind === "text") return node.element ? TEXT_CSS : PLAIN_TEXT_CSS;
   if (node.kind === "box" && node.pinned) return PINNED_CSS;
   if (node.kind === "box" && node.scroll) return SCROLLER_CSS;
   if (node.kind === "box" && node.clipped) return node.element ? SCROLLER_CSS : CLIPPED_CSS;
-  return PLACED_CSS;
+  return takesPointer(placed) ? PLACED_CSS : LET_THROUGH_CSS;
 };
 
 const rangeAttributes = ({ min, max, step, disabled }: UiSlider): Readonly<Record<string, string>> => ({

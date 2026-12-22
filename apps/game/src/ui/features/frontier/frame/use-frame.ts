@@ -11,9 +11,8 @@ import type { HudMode } from "@/tokens";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 
 import { followFrameRoom } from "./frame-room";
-import { frameScreen, type FrameView, type SafeArea } from "./frame-screen";
-
-const LEAST_MARGIN = 8;
+import { frameScreen, type FrameView } from "./frame-screen";
+import { readSafeArea } from "./safe-area";
 
 type FrameForm = FrameView["form"];
 
@@ -27,24 +26,10 @@ export const useFrameForm = (): FrameForm => {
 
 export const useFrameLook = (mode: HudMode, form: FrameForm): HudLook => hudLook(mode, form !== "desktop");
 
-const safeAreaOf = (surface: HTMLElement): SafeArea => {
-  const probe = document.createElement("div");
-  probe.style.cssText =
-    "position:absolute;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);";
-  surface.append(probe);
-  const style = getComputedStyle(probe);
-  const inset = (value: string) => Math.max(LEAST_MARGIN, parseFloat(value) || 0);
-  const safe = {
-    top: inset(style.paddingTop),
-    right: inset(style.paddingRight),
-    bottom: inset(style.paddingBottom),
-    left: inset(style.paddingLeft),
-  };
-  probe.remove();
-  return safe;
+type OpenedFrame = ReturnType<typeof openGameView> & {
+  room: ReturnType<typeof followFrameRoom>;
+  safeAreaAt: ReturnType<typeof readSafeArea>;
 };
-
-type OpenedFrame = ReturnType<typeof openGameView> & { room: ReturnType<typeof followFrameRoom> };
 type FrameContent = Omit<FrameView, "safe" | "keyboard" | "partIn">;
 type FrameDrawing = (roll: FigureRoll) => FrameContent;
 
@@ -56,7 +41,7 @@ export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): v
   useEffect(() => {
     const frame = openGameView("frame", style);
     const room = followFrameRoom(frame.surface);
-    opened.current = { ...frame, room };
+    opened.current = { ...frame, room, safeAreaAt: readSafeArea(frame.surface) };
     return () => {
       room.stop();
       frame.close();
@@ -65,11 +50,13 @@ export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): v
   }, [style]);
 
   useEffect(() => {
-    const { view, surface, room } = opened.current!;
-    const safe = safeAreaOf(surface);
+    const { view, room, safeAreaAt } = opened.current!;
     const partIn: FrameView["partIn"] = (name) => framePlaces.partIn(name);
     const show = () => {
-      view.show((width, height) => frameScreen(look, { ...draw(roll), keyboard, safe, partIn }, width, height));
+      view.show((width, height) => {
+        const safe = safeAreaAt(width, height);
+        return frameScreen(look, { ...draw(roll), keyboard, safe, partIn }, width, height);
+      });
       room.frameShown();
     };
     show();

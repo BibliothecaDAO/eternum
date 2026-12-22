@@ -17,7 +17,7 @@
     "label": "Army Tray",
     "category": "hud-surface",
     "viewports": ["phone"],
-    "selector": ".frontier-army-tray-panel",
+    "selector": "[data-picked-army]",
     "local": {
       "kind": "lab-game",
       "scenario": "shop",
