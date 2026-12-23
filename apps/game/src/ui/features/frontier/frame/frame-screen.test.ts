@@ -367,6 +367,21 @@ describe("a group's one line in the table of seats", () => {
       expect(place && standsAt(at, place)).toBe(true);
     });
 
+    it("keeps left before middle before right where three groups share a line", () => {
+      const line = form === "phone" ? 1 : 0;
+      const seats: HudSeats = {
+        ...HUD_SEATS,
+        ...seatedAs(form, "boss", { at: "top", line, when: "always" }),
+        stock: { ...HUD_SEATS.stock, [SIDE[form]]: { at: "topRight", line, when: "always" } },
+        watching: { ...HUD_SEATS.watching, [SIDE[form]]: { at: "topLeft", line, when: "always" } },
+      };
+      const across = (["watching", "boss", "stock"] as const).map(
+        (group) => placeOf(everythingOn(form), group, seats)!.across,
+      );
+      expect(across).toEqual(across.toSorted((one, other) => one - other));
+      expect(new Set(across).size).toBe(3);
+    });
+
     it("shows it only while something is picked, or an army, when its line says so", () => {
       const shown = (when: HudSeat["when"]) =>
         (["nothing", "place", "army"] as const).filter(

@@ -222,7 +222,15 @@ const acrossThePage = (view: FrameView, line: readonly Standing[], width: number
   const filling = line.length - fitting.size;
   const taken = [...fitting.values()].reduce((sum, nodes) => sum + widthOf(nodes, BESIDE_GAP) + BESIDE_GAP, 0);
   const left = (width - taken - Math.max(0, filling - 1) * BESIDE_GAP) / Math.max(1, filling);
-  const nodes = line.flatMap((each) => fitting.get(each) ?? nodesOf(each, spaceFor(view, each, left, height)));
+  const on = (side: ReturnType<typeof sideOf>) =>
+    line
+      .filter(({ seat }) => sideOf(seat) === side)
+      .flatMap((each) => fitting.get(each) ?? nodesOf(each, spaceFor(view, each, left, height)));
+  const [before, after] = [[...on("left"), ...on("middle")], on("right")];
+  const nodes = [...before, ...after];
+  const hasRoomBetween = width - widthOf(nodes, BESIDE_GAP) > BESIDE_GAP;
+  if (after.length > 0 && hasRoomBetween)
+    return row([...before, column([], { grow: 1 }), ...after], { width, gap: BESIDE_GAP, align: "center" });
   return nodes.length === 1 ? nodes[0]! : row(nodes, { gap: BESIDE_GAP, wrap: filling === 0, align: "center" });
 };
 
