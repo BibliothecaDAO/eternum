@@ -14,7 +14,6 @@ const PREEXISTING_UNOWNED = {
     "ui-feed-line__reward",
     "ui-popover",
     "ui-workspace",
-    "ui-transfer__preview",
     "ui-coin",
     "ui-float",
     "ui-contours__line",
