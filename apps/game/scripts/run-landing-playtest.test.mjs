@@ -73,7 +73,7 @@ describe("readLandingOptions", () => {
 });
 
 describe("playEach", () => {
-  const runs = landingRuns(readLandingOptions(["lab-town", "lab-scouts", "lab-share-cards"]).plays, "/run");
+  const runs = landingRuns(readLandingOptions(["lab-town", "lab-scouts", "lab-oath-slots"]).plays, "/run");
   const settle = () => Promise.resolve();
 
   it("gives every play its own evidence folder", () => {
@@ -82,13 +82,16 @@ describe("playEach", () => {
       "/run/lab-town/390x844",
       "/run/lab-scouts/1920x1080",
       "/run/lab-scouts/390x844",
-      "/run/lab-share-cards/1920x1080",
-      "/run/lab-share-cards/390x844",
+      "/run/lab-oath-slots/1920x1080",
+      "/run/lab-oath-slots/390x844",
     ]);
   });
 
   it("keeps a WebGPU play apart from the same scene on WebGL2, and names the engine when it fails", () => {
-    const rings = landingRuns(readLandingOptions(["lab-rings-surface"]).plays, "/run");
+    const rings = landingRuns(
+      LANDING_PLAYS.filter(({ scenario }) => scenario === "lab-rings-surface"),
+      "/run",
+    );
     expect(rings.map(({ rendererMode, out }) => [rendererMode, out])).toEqual([
       ["webgpu-force-webgl", "/run/lab-rings-surface/384x832"],
       ["webgpu-auto", "/run/lab-rings-surface-webgpu/1440x900"],
