@@ -463,6 +463,7 @@ const desktopFrame = (
     return stack([held], {
       width,
       height: atTop ? height - top : height - EDGE,
+      clipped: atTop,
       offset: [0, atTop ? top : 0],
       justify: side === "middle" ? "center" : side === "right" ? "end" : "start",
       align: atTop ? "start" : "end",

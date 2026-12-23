@@ -39,14 +39,14 @@ export interface UiMistShown {
 }
 
 const ROLES = {
-  veil: { cloud: 0.9, pool: 1, glow: 0, reach: 56, simmer: 0 },
+  veil: { cloud: 0.95, pool: 1, glow: 0, reach: 56, simmer: 0 },
   panel: { cloud: 0.5, pool: 0.12, glow: 0.7, reach: 0, simmer: 0 },
   button: { cloud: 0, pool: 0, glow: 0.9, reach: 14, simmer: 0.35 },
   main: { cloud: 0, pool: 0.6, glow: 0.9, reach: 14, simmer: 0.8 },
 } as const satisfies Record<MistRole, { cloud: number; pool: number; glow: number; reach: number; simmer: number }>;
 
 const DEEPENED = 0.3;
-const VEIL = { night: 0.14, billow: 0.42 };
+const VEIL = { night: 0.15, billow: 0.42 };
 const GAMMA = 2.4;
 
 const darkened = ([red, green, blue]: UiColor, share: number): UiColor => [red * share, green * share, blue * share, 1];
