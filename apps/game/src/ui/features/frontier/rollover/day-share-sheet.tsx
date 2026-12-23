@@ -42,8 +42,8 @@ export const DayShareSheet = ({ shared, onClose }: { shared: SharedDay; onClose:
     hint: canCopyCard() ? words.share.copyHint : words.share.saveHint,
     tally: useTallyLine(),
     failed: picture.failed ? words.share.failed : ways.failed,
-    ...verbsOf(ways, { making: !picture.image && !picture.failed, failed: picture.failed, drawn }),
-    share: phone && canShareCardFile() ? shareVerb(ways, picture) : null,
+    ...verbsOf(ways, picture, drawn),
+    share: phone && canShareCardFile() ? shareVerb(ways, picture, link) : null,
     close: onClose,
   };
   useGameView("popup", "frontier", (look, page) => dayShareScreen(view, look, page));
@@ -69,23 +69,30 @@ const CardToImage = ({
   </div>
 );
 
+type SheetPicture = Pick<ReturnType<typeof usePreparedCard<File>>, "image" | "failed" | "makeAgain">;
+
 const verbsOf = (
   { take, taken, post }: CardWays,
-  { making, failed, drawn }: { making: boolean; failed: boolean; drawn: boolean },
+  picture: SheetPicture,
+  drawn: boolean,
 ): Pick<DayShareView, "take" | "post"> => ({
-  take: { word: takeWord(taken), press: take, busy: making, disabled: failed },
+  take: { word: takeWord(taken), press: picture.failed ? picture.makeAgain : take, busy: isMaking(picture) },
   post: { word: words.share.post, press: post, busy: !drawn },
 });
 
 const shareVerb = (
   { share }: CardWays,
-  { image, failed }: { image?: File; failed: boolean },
+  picture: SheetPicture,
+  link: ReturnType<typeof useShareLink>,
 ): NonNullable<DayShareView["share"]> => ({
   word: words.share.share,
-  press: share,
-  busy: !image && !failed,
-  disabled: failed,
+  press: picture.failed ? picture.makeAgain : share,
+  busy: isMaking(picture) || isLinkAwaited(link),
 });
+
+const isMaking = ({ image, failed }: SheetPicture): boolean => !image && !failed;
+
+const isLinkAwaited = ({ code, failed }: ReturnType<typeof useShareLink>): boolean => code === undefined && !failed;
 
 const takeWord = (taken: boolean): string => {
   if (canCopyCard()) return taken ? words.share.copied : words.share.copy;
@@ -183,5 +190,9 @@ const useCardPublication = (
         if (published.current === snapshot) published.current = null;
       });
   }, [asked, prepared, link]);
-  return () => link.code && setAsked({ snapshot: prepared.snapshot });
+  return () => {
+    if (!link.code) return;
+    if (prepared.failed) prepared.makeAgain();
+    setAsked({ snapshot: prepared.snapshot });
+  };
 };

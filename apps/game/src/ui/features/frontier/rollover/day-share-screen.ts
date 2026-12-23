@@ -11,7 +11,6 @@ interface ShareVerb {
   word: string;
   press: () => void;
   busy: boolean;
-  disabled?: boolean;
 }
 
 export interface DayShareView {
@@ -54,7 +53,7 @@ export const dayShareScreen = (view: DayShareView, look: HudLook, page: SharePag
   const width = look.phone ? widest : Math.min(widest, Math.max(NARROWEST, picture.width + besideThePicture));
   return overPage(
     { ...page, phone: look.phone },
-    shareSheet(view, look, cardPicture(view.card, picture, look), width, tallest),
+    shareSheet(view, look, cardPicture(view, picture, look), width, tallest),
     view.close,
   );
 };
@@ -89,12 +88,16 @@ const shareSheet = (
   });
 };
 
-const cardPicture = ({ url, told }: DayShareView["card"], { width, height }: CardSize, look: HudLook): UiBox =>
+const cardPicture = (
+  { card: { url, told }, failed }: DayShareView,
+  { width, height }: CardSize,
+  look: HudLook,
+): UiBox =>
   url === null
     ? kitOf(look).panel({
         face: "well",
         body: [
-          row([text(words.share.making, look.type.label, look.tone.muted)], {
+          row([failed === null && text(words.share.making, look.type.label, look.tone.muted)], {
             width,
             height,
             align: "center",
@@ -125,7 +128,7 @@ const verbsOf = ({ share, take, post }: DayShareView, look: HudLook, width: numb
 };
 
 const verb = (
-  { word, press, busy, disabled }: ShareVerb,
+  { word, press, busy }: ShareVerb,
   look: HudLook,
   { iconUrl, step, isMain = false }: { iconUrl: string; step?: number; isMain?: boolean },
 ): UiBox => {
@@ -134,7 +137,6 @@ const verb = (
     kind: isMain ? "primary" : "secondary",
     iconUrl,
     busy: busy ? words.share.making : undefined,
-    disabled,
     end: step === undefined ? undefined : badge({ word: String(step), tint: "ink" }),
     grow: look.phone ? 1 : undefined,
   });
