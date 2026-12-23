@@ -138,10 +138,10 @@ it("lets the match open when it is ready before the gate stands", async () => {
   await launcher.goTo(islands);
   const arrived = launcher.goTo({ ...gate, build });
   await vi.waitFor(() => expect(gate.load).toHaveBeenCalledTimes(1));
-  const opened = launcher.walkOut().then(() => "opened");
+  const opened = vi.fn();
+  void launcher.walkOut().then(opened);
   gateIsBuilt();
   await arrived;
-  const late = new Promise((resolve) => setTimeout(resolve, 3000, "never opened"));
-  expect(await Promise.race([opened, late])).toBe("opened");
+  await vi.waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
   launcher.leaveLand();
 });
