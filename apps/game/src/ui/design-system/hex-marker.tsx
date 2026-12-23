@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type SVGAttributes } from "react";
 
 import { MARKER_SHAPES, seatSide, SIDE_COLOURS } from "@/tokens";
 import { SvgIcon } from "./icon";
@@ -32,7 +32,7 @@ export function HexMarker({
 }) {
   const color = markerColor(owner);
   const emblem = markerEmblem(name);
-  const [tag, attributes] = MARKER_SHAPES[markerShape(owner)];
+  const [tag, attributes]: readonly [string, SVGAttributes<SVGElement>] = MARKER_SHAPES[markerShape(owner)];
   return (
     <g transform={`translate(${x} ${y}) scale(${radius / 15})`} data-marker={name} data-owner={owner}>
       <polygon

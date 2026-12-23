@@ -3053,6 +3053,7 @@ const LAUNCHER_VICTORY_WORDS = {
   place: "Place",
 } as const;
 const en = {
+  untrained: "Untrained",
   left: LEFT,
   day: DAY,
   dayOfSeason: dayOfSeason,
