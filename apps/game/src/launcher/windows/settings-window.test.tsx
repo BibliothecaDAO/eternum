@@ -183,7 +183,7 @@ it.each([
 ])("marks the newest release unread only to an account it came after: made %s, %s", async (createdAt, marked) => {
   player = signInTestPlayer({ createdAt });
   await openSettings();
-  expect(page.dialog()!.querySelector(`[aria-label="${words.chat.unread}"]`) !== null).toBe(marked);
+  expect(page.text().includes(words.chat.unread)).toBe(marked);
 });
 
 it("asks a visitor to sign in to chat", async () => {

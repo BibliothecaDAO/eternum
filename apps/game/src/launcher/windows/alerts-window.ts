@@ -25,7 +25,7 @@ export const AlertsWindow = ({ alerts, onClose }: { alerts: AlertSettings; onClo
         settingRow({
           lead: "monitor",
           title: words.profile.thisDevice,
-          controls: [deviceSwitch(alerts.device, words.profile.thisDevice)],
+          controls: [deviceBarrier(alerts.device) ?? deviceSwitch(alerts.device, words.profile.thisDevice)],
         }),
         ...alerts.notices.map(alertNotice),
         ...alerts.groups.map((group) => alertGroup(group, alerts)),
@@ -51,16 +51,19 @@ const alertGroup = ({ group, label, rows }: AlertSettings["groups"][number], ale
     { key: group, gap: 6, element: { tag: "section", label } },
   );
 
-export const deviceSwitch = ({ state, toggle }: AlertSettings["device"], label: string): UiNode => {
+export const deviceBarrier = ({ state }: AlertSettings["device"]): UiNode | undefined => {
   if (state === "install") return chip(words.profile.install, { iconUrl: iconUrl("monitor") });
   if (state === "blocked") return chip(words.profile.blocked, { iconUrl: iconUrl("lock"), tint: "warn" });
-  return switchNode({
+  return undefined;
+};
+
+export const deviceSwitch = ({ state, toggle }: AlertSettings["device"], label: string): UiNode =>
+  switchNode({
     label,
     on: state === "on",
     disabled: state === "saving" || state === "unavailable",
     change: () => void toggle(),
   });
-};
 
 const alertNotice = (given: AlertSettings["notices"][number]): UiNode =>
   given.kind === "failed"
