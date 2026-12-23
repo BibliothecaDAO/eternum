@@ -44,7 +44,7 @@ const KEEPS_PAINT = "keepsPaint";
 
 class TripoStandardNodeMaterial extends MeshStandardNodeMaterial {
   override customProgramCacheKey(): string {
-    return `${super.customProgramCacheKey()}|${this.userData[KEEPS_PAINT] ? "paint" : "dye"}`;
+    return `${super.customProgramCacheKey()}|${this.userData[KEEPS_PAINT] === true}`;
   }
 
   override setupDiffuseColor(builder: NodeBuilder): void {
