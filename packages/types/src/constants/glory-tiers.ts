@@ -10,7 +10,7 @@ const GLORY_TIERS = {
   legend: { name: "Legend", glory: 150_000n },
 } as const satisfies Record<GloryTier, { name: string; glory: bigint }>;
 
-const gloryTiers = Object.entries(GLORY_TIERS).map(([id, tier]) => ({ id: id as GloryTier, ...tier }));
+export const gloryTiers = Object.entries(GLORY_TIERS).map(([id, tier]) => ({ id: id as GloryTier, ...tier }));
 
 export const gloryTierName = (tier: GloryTier): string => GLORY_TIERS[tier].name;
 
