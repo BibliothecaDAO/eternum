@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ShopPaymentMethods } from "@realms-world/identity";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { create } from "zustand";
 
 import { identityClient } from "@/hooks/context/identity-session";
 
@@ -27,6 +28,11 @@ export interface StarknetPayer {
 export type Paying =
   | { readonly rail: "first" | "choose" | "stripe" | "ethereum" | "solana" }
   | { readonly rail: "starknet"; readonly from: StarknetPayer };
+
+export const useDeliveries = create<Record<string, true>>(() => ({}));
+
+export const useHasDelivered = (account: string | null): boolean =>
+  useDeliveries((delivered) => account !== null && delivered[account] === true);
 
 export interface ShopCheckout {
   readonly selection: ShopOrder | null;
@@ -69,7 +75,7 @@ export function useShopCheckout({
   const stored = usePaymentInFlight(account);
   const [revealing, setRevealing] = useState<PaymentInFlight | null>(null);
   const [deliveryDismissed, setDeliveryDismissed] = useState(false);
-  const [hasDelivered, setDelivered] = useState(false);
+  const hasDelivered = useHasDelivered(account);
   const [isDeclined, setDeclined] = useState(false);
   const inFlight = stored ?? revealing;
   const methodsQuery = useQuery({
@@ -143,7 +149,7 @@ export function useShopCheckout({
   const settlePayment = useCallback(() => {
     const settled = paymentInFlightOf(account);
     if (settled) setRevealing(settled);
-    setDelivered(true);
+    useDeliveries.setState({ [account]: true });
     void invalidateWalletBalances(queryClient);
     void rereadMomentPacks(queryClient);
     awaitDirectoryBlock(confirmedBlock.current + 1);

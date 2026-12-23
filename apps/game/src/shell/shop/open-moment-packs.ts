@@ -4,6 +4,7 @@ import {
   isPackForSale,
   isShopPackId,
   NativeFactStore,
+  type NativeModelName,
   type PackForSale,
   packClaimsIn,
   realmStandingIn,
@@ -24,8 +25,16 @@ export type MomentPack = Exclude<PackForSale, ShopPackId>;
 const MOMENT_PACKS = Object.keys(SHOP_PACKS)
   .filter(isPackForSale)
   .filter((packId): packId is MomentPack => !isShopPackId(packId));
-const OWN_MODELS = ["Structure", "HomeAspect", "VeilBoss", "PackClaimed", "BoonPackClaimed", "AccountPackClaimed"];
-const GAME_MODELS = BOON_PACK_MODELS.filter((model) => !OWN_MODELS.includes(model));
+const OWN_MODELS = [
+  "Structure",
+  "HomeAspect",
+  "VeilBoss",
+  "PackClaimed",
+  "BoonPackClaimed",
+  "AccountPackClaimed",
+] as const satisfies readonly NativeModelName[];
+export const MOMENT_MODELS: readonly NativeModelName[] = [...OWN_MODELS, ...BOON_PACK_MODELS];
+const GAME_MODELS = BOON_PACK_MODELS.filter((model) => model !== "HomeAspect");
 const QUERY_KEY = ["shell", "moment-packs"];
 const REREAD_MS = 60_000;
 
@@ -49,16 +58,29 @@ const readMomentOffers = async ({ chainId, gameId }: ShopGameRef, player: string
     ]),
     { gameId, player, now },
   );
-  const account = BigInt(player);
+  return momentOffersIn(store, gameId, BigInt(player), now);
+};
+
+export interface MomentOffers {
+  readonly open: readonly MomentPack[];
+  readonly closed: readonly MomentPack[];
+  readonly owesGift: boolean;
+}
+
+export const momentOffersIn = (store: NativeFactStore, gameId: number, account: bigint, now: number): MomentOffers => {
   const standing = {
     ...realmStandingIn(store, gameId, account, now),
-    veilBossBeaten: [...store.inGame("VeilBoss", gameId)].some((boss) => boss.beaten),
+    veilBossBeaten: [...store.inGame("VeilBoss", gameId)].some((boss) => boss.beaten && ownsHome(boss.structure_id)),
     sellsSeasonItems: false,
   };
   const claimed = packClaimsIn(store, gameId, account);
   const packsIn = (state: "open" | "closed") =>
     MOMENT_PACKS.filter((packId) => shopOfferState(packId, standing, claimed).state === state);
   return { open: packsIn("open"), closed: packsIn("closed"), owesGift: !isFirstPurchaseGiftReceived(store, account) };
+
+  function ownsHome(home: number): boolean {
+    return store.get("Structure", { game_id: gameId, entity_id: home })?.owner === account;
+  }
 };
 
 const storeOf = (

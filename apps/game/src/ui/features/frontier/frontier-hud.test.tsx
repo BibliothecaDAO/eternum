@@ -705,8 +705,8 @@ it("displays held Fragments on the HUD realm card, not in the closed shop's head
   expect(fragmentsButton?.textContent).toContain("15");
 
   await act(async () => fragmentsButton!.click());
-  expect(host.querySelector("[data-kit-sheet] [data-shop=closed]")).not.toBeNull();
-  expect(document.querySelector(`[aria-label="${wordTable.shop.title}"] .ui-frame__head .ui-chip`)).toBeNull();
-  expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
-  expect(document.querySelector("[data-offer-buy]")).toBeNull();
+  const shop = document.querySelector("[data-kit-sheet][data-shop-page]")!;
+  expect(shop.textContent).toContain(wordTable.fragmentsPage.closedLine);
+  expect(shop.textContent).not.toContain(wordTable.shop.fragments(15));
+  expect(shop.querySelector("[data-shop-seal], [data-shop-pack], [data-shop-supply]")).toBeNull();
 });

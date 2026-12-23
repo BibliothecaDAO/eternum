@@ -32,7 +32,6 @@
   "apps/game/src/ui/features/frontier/hud/menu-page.tsx": 1,
   "apps/game/src/ui/features/frontier/hud/phone-top-bar.tsx": 2,
   "apps/game/src/ui/features/frontier/hud/surface-deep-switch.tsx": 4,
-  "apps/game/src/ui/features/frontier/shop/shop-offers.tsx": 1,
   "apps/game/src/ui/features/frontier/size-row.tsx": 3,
   "apps/game/src/ui/features/game-entry/aspect-picker.tsx": 1,
   "apps/game/src/ui/features/game-entry/game-entry-modal.tsx": 1,

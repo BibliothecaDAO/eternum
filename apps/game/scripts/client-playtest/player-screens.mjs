@@ -294,8 +294,7 @@ export const supplyBuyStep = {
   verify: ({ played }) => {
     if (played.blocked) return blocked(played.blocked, played);
     if (played.failed) return failed(played.failed, played);
-    if (played.bought !== wordTemplateAt("shop.itemBought", [wordAt(`shop.items.${BOUGHT_ITEM}.name`)]))
-      return failed("the shop never said the item was bought", played);
+    if (played.bought !== BOUGHT_WORDS) return failed("the shop never said the item was bought", played);
     if (played.after.held !== played.before.held + 1) return failed("the held count did not rise by one", played);
     if (played.after.text.includes("×")) return failed("the held count is written with ×", played);
     return completed(played);
@@ -305,16 +304,17 @@ export const supplyBuyStep = {
 async function buyASupply({ browser, extraScreenshot }) {
   const opened = await openTheShop(browser);
   if (!opened) return { failed: "no Shop control on the map" };
-  if (!clickSelector(browser, '[data-shop-tabs] [data-tab="packs"]')) return { failed: "the shop has no Packs tab" };
+  if (!pressMatching(browser, '[data-shop-page] [role="tab"]', `^${wordAt("shop.itemsHeading")}$`))
+    return { failed: "the shop has no Items tab" };
   const before = await until(() => browser.read(supplyCard(BOUGHT_ITEM)));
   if (!before) return { failed: `the shop shows no ${BOUGHT_ITEM} card` };
   extraScreenshot("supplies-before");
-  if (!clickSelector(browser, `[data-offer-buy="item:${BOUGHT_ITEM}"]`))
+  if (!clickSelector(browser, `[data-shop-supply="${BOUGHT_ITEM}"] button`))
     return { before, blocked: `the ${BOUGHT_ITEM} card offers no buy` };
   const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
-  const paid = await until(() => pressMatching(browser, "[data-shop-confirm] button", pay));
+  const paid = await until(() => pressMatching(browser, "[data-kit-sheet] button", pay));
   if (!paid) return { before, blocked: "the confirm offers no Fragments payment" };
-  const bought = await until(() => browser.read(textAt("[data-shop-bought]")));
+  const bought = await until(() => (browser.read(TOP_WINDOW) === BOUGHT_WORDS ? BOUGHT_WORDS : null));
   const after = await until(() => {
     const card = browser.read(supplyCard(BOUGHT_ITEM));
     return card && card.held !== before.held ? card : null;
@@ -325,15 +325,22 @@ async function buyASupply({ browser, extraScreenshot }) {
 
 async function openTheShop(browser) {
   const shop = await until(() => pressMatching(browser, "button", `^(Fragments [0-9,]+|${wordAt("shop.title")})$`));
-  return shop && until(() => browser.read(`JSON.stringify(Boolean(document.querySelector("[data-shop-items]")))`));
+  return shop && until(() => browser.read(`JSON.stringify(Boolean(document.querySelector("[data-shop-page]")))`));
 }
 
+const HELD_COUNT = wordTemplateAt("shop.heldCount", ["([0-9,]+)"]);
+
+const TOP_WINDOW = `JSON.stringify([...document.querySelectorAll("[data-kit-sheet]")].at(-1)?.getAttribute("aria-label") ?? null)`;
+
+const BOUGHT_WORDS = wordTemplateAt("shop.itemBought", [wordAt(`shop.items.${BOUGHT_ITEM}.name`)]);
+
 const supplyCard = (kind) => `JSON.stringify((() => {
-  const card = document.querySelector('[data-shop-item="${kind}"]');
+  const card = document.querySelector('[data-shop-supply="${kind}"]');
   if (!card) return null;
   card.scrollIntoView({ block: "center" });
-  const held = card.querySelector("[data-held-count]");
-  return { text: card.textContent.trim(), held: held ? Number(held.dataset.heldCount) : 0, heldText: held?.textContent ?? null };
+  const text = card.textContent.trim();
+  const held = text.match(new RegExp(${JSON.stringify(HELD_COUNT)}));
+  return { text, held: held ? Number(held[1].replaceAll(",", "")) : 0, heldText: held?.[0] ?? null };
 })())`;
 
 const pageAt = (browser, path) => new URL(path, browser.read("JSON.stringify(location.origin)")).href;

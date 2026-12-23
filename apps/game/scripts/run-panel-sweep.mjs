@@ -253,12 +253,12 @@ function openUrl(browser, url) {
 }
 
 async function openShopConfirm(browser, viewportKey, selector) {
-  if (!(await openShopSheet(browser, viewportKey, "[data-shop-vault]"))) return false;
-  await waitForSelector(browser, '[data-shop-vault] [data-offer-buy="seal"]');
+  if (!(await openShopSheet(browser, viewportKey, "[data-shop-page]"))) return false;
+  await waitForSelector(browser, "[data-shop-seal] button");
   const asked = clickElementByExpression(
     browser,
     `() => {
-      const card = document.querySelector('[data-shop-vault] [data-offer-buy="seal"]');
+      const card = document.querySelector("[data-shop-seal] button");
       card?.scrollIntoView({ block: "center" });
       return card;
     }`,

@@ -190,12 +190,9 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     await act(async () => store.applyFacts(sellingFragments(store) as never));
     await select(ARMY);
     await act(async () => refillNamed(words.shop.itemShort("StaminaRefill", 0))!.click());
-    expect(
-      document
-        .querySelector("[data-shop-vault]")
-        ?.closest("[data-kit-sheet], [data-kit-frame]")
-        ?.getAttribute("aria-label"),
-    ).toBe(words.shop.title);
+    expect(document.querySelector("[data-kit-sheet][data-shop-page]")?.getAttribute("aria-label")).toBe(
+      words.shop.title,
+    );
   });
 
   it("picks the army from the dock without opening its panel", async () => {

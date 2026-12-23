@@ -71,7 +71,7 @@ const pressNamed = (selector, name) => `(() => {
   return Boolean(target);
 })()`;
 
-const tab = (key) => pressNamed('[role="tab"]', wordAt(`shop.tabs.${key}`));
+const tab = (name) => pressNamed('[role="tab"]', wordAt(name));
 
 const OPEN_SHOP = [
   {
@@ -272,15 +272,17 @@ const FLOWS = {
   quest: [{ ...QUEST_CARD, standing: "completed" }, collect("claim", "collected")],
   shop: [
     ...OPEN_SHOP,
-    { name: "packs", act: tab("packs") },
-    { name: "featured", act: tab("featured") },
-    { name: "checkout", act: press('[data-offer-buy="pack:Welcome"]') },
+    { name: "fragments", act: tab("shop.fragmentsHeading") },
+    { name: "items", act: tab("shop.itemsHeading") },
+    { name: "packs", act: tab("shop.tabs.packs") },
+    { name: "checkout", act: press('[data-shop-pack="Welcome"] button') },
     { name: "another-wallet", act: press('[data-pay-wallet="ethereum"]') },
   ],
   bag: [
     ...OPEN_SHOP,
-    { name: "gifts", act: tab("gifts") },
-    { name: "gift-checkout", act: press('[data-offer-buy^="gift:"]') },
+    { name: "items", act: tab("shop.itemsHeading") },
+    { name: "packs", act: tab("shop.tabs.packs") },
+    { name: "gift-seal", act: press("[data-shop-seal] button") },
   ],
 };
 

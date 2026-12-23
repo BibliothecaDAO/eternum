@@ -15,6 +15,7 @@ import {
   card,
   cardGrid,
   dockedPanel,
+  frame,
   listRow,
   loadingRows,
   notice,
@@ -44,6 +45,7 @@ const GAP = 8;
 const ACROSS = 3;
 const PICTURE = { phone: 64, desktop: 84 } as const;
 const ABOVE_SHELF = 190;
+const SHEET_SIDES = 48;
 const SHOP_TABS: Record<ShopTab, string> = {
   packs: words.shop.tabs.packs,
   fragments: words.shop.fragmentsHeading,
@@ -57,32 +59,55 @@ interface ShopLinks {
   askCode: () => void;
 }
 
-export const shopScreen = (view: ShopView, links: ShopLinks, size: UiPageSize): UiBox => {
-  if (view.closedLine !== null) return closedShop(view.closedLine, links.askCode, size);
-  const layout = size.phone ? "phone" : "desktop";
-  return shopPanel(
-    (inside) => [
-      view.sellsInDollars &&
-        tabs({
-          label: words.app.shop,
-          face: "boxed",
-          chosen: view.tab,
-          choose: view.chooseTab,
-          choices: (Object.keys(SHOP_TABS) as ShopTab[]).map((key) => ({ key, label: SHOP_TABS[key] })),
-        }),
-      view.unread && serviceFailure("season", view.unread.retry),
-      view.notice !== null && notice({ tint: "muted", line: view.notice }),
-      view.gift !== null && giftBanner(view.gift),
-      column(shelfNow(view, links, inside, layout), {
-        gap: GAP,
-        scroll: { maxHeight: size.height - ABOVE_SHELF },
-      }),
-    ],
-    size,
-  );
-};
+type Layout = keyof typeof PICTURE;
+const layoutOf = ({ phone }: UiPageSize): Layout => (phone ? "phone" : "desktop");
 
-const shelfNow = (view: ShopView, links: ShopLinks, width: number, layout: keyof typeof PICTURE): UiChildren => {
+export const shopScreen = (view: ShopView, links: ShopLinks, size: UiPageSize): UiBox =>
+  view.closedLine === null
+    ? shopPanel((inside) => openShop(view, links, inside, layoutOf(size), size.height - ABOVE_SHELF), size)
+    : shopPanel(() => closedShop(view.closedLine!, links.askCode), size);
+
+export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, size: UiPageSize): UiBox =>
+  frame({
+    title: words.shop.title,
+    closing: { label: words.close, iconUrl: iconUrl("close"), close },
+    width: size.width,
+    maxHeight: size.height,
+    attributes: { "data-shop-page": "" },
+    body: [
+      column(
+        view.closedLine === null
+          ? openShop(view, links, size.width - SHEET_SIDES, layoutOf(size))
+          : closedShop(view.closedLine, links.askCode),
+        { gap: GAP },
+      ),
+    ],
+  });
+
+const openShop = (
+  view: ShopView,
+  links: ShopLinks,
+  inside: number,
+  layout: Layout,
+  shelfHeight?: number,
+): UiChildren => [
+  view.sellsInDollars &&
+    tabs({
+      label: words.app.shop,
+      face: "boxed",
+      chosen: view.tab,
+      choose: view.chooseTab,
+      choices: (Object.keys(SHOP_TABS) as ShopTab[]).map((key) => ({ key, label: SHOP_TABS[key] })),
+    }),
+  view.unread && serviceFailure("season", view.unread.retry),
+  view.notice !== null && notice({ tint: "muted", line: view.notice }),
+  column([view.gift && giftBanner(view.gift), ...shelfNow(view, links, inside, layout)], {
+    gap: GAP,
+    scroll: shelfHeight === undefined ? undefined : { maxHeight: shelfHeight },
+  }),
+];
+
+const shelfNow = (view: ShopView, links: ShopLinks, width: number, layout: Layout): UiChildren => {
   if (view.state === "loading") return [loadingRows(words.homeStep.loading)];
   if (view.state === "unread") return [];
   return view.sellsInDollars ? shelf(view, links, width, layout) : storeShelf(view, links);
@@ -94,7 +119,7 @@ export const shopPanel = (body: (width: number) => UiChildren, size: UiPageSize)
     size,
   );
 
-const shelf = (view: ShopView, links: ShopLinks, width: number, layout: keyof typeof PICTURE): UiChildren => {
+const shelf = (view: ShopView, links: ShopLinks, width: number, layout: Layout): UiChildren => {
   const grid = (cards: readonly UiBox[]) => cardGrid(cards, { width, across: ACROSS, gap: GAP });
   switch (view.tab) {
     case "packs":
@@ -257,11 +282,14 @@ const fragmentsCard = (view: ShopView, product: keyof typeof STORE_PRODUCTS, pic
   });
 };
 
+const heldLine = (held: number | undefined): string | undefined => (held ? words.shop.heldCount(held) : undefined);
+
 const itemRow = (view: ShopView, kind: ShopItemKind, ask: (kind: ShopItemKind) => void): UiBox =>
   offerRow({
     key: kind,
     pictureUrl: iconUrl(shopItemMeaning(kind)),
     name: words.shop.items[kind].name,
+    line: heldLine(view.itemsHeld?.[kind]),
     price: priceButton({
       word: formatExact(SHOP_ITEM_PRICE[kind]),
       spoken: words.shop.items[kind].name,
@@ -271,11 +299,10 @@ const itemRow = (view: ShopView, kind: ShopItemKind, ask: (kind: ShopItemKind) =
     attributes: { "data-shop-supply": kind },
   });
 
-const closedShop = (line: string, askCode: () => void, size: UiPageSize): UiBox =>
-  shopPanel(
-    () => [text(line, TYPE.heading, TONE.gold, { element: { tag: "h2" } }), button(words.sealCode.haveCode, askCode)],
-    size,
-  );
+const closedShop = (line: string, askCode: () => void): UiChildren => [
+  text(line, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
+  button(words.sealCode.haveCode, askCode),
+];
 
 export const strangerShop = (line: string | null, verb: string, signIn: () => void, size: UiPageSize): UiBox =>
   shopPanel(
