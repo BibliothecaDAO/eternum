@@ -27,13 +27,14 @@ const appScreen = (drawn: Scene[]) =>
 
 const placeOf = (advance: () => void) => {
   const scene = new Scene();
+  const load = vi.fn(async () => {});
   const built = vi.fn();
   const disposed = vi.fn();
   return {
     scene,
     built,
     disposed,
-    load: async () => {},
+    load,
     build: async () => {
       built();
       return {
@@ -82,7 +83,7 @@ const settleQuality = (quality: "low" | "balanced") => {
   });
 };
 
-it("goes back to a place already seen at once, never building it again", async () => {
+it("goes back to a place already seen at once, never loading or building it again", async () => {
   settleQuality("balanced");
   const drawn: Scene[] = [];
   const launcher = new Launcher(appScreen(drawn), "/emblem.png");
@@ -92,6 +93,8 @@ it("goes back to a place already seen at once, never building it again", async (
   await launcher.goTo(home);
   drawn.length = 0;
   await vi.waitFor(() => expect(drawn).toContain(home.scene));
+  await launcher.loadAhead(shop);
+  expect([home, shop].map(({ load }) => load.mock.calls.length)).toEqual([1, 1]);
   expect(home.built).toHaveBeenCalledTimes(1);
   expect(home.disposed).not.toHaveBeenCalled();
   launcher.leaveLand();

@@ -58,7 +58,7 @@ export class MoodSky {
   private readonly haze;
   private readonly toSun;
   private readonly seconds = uniform(0);
-  private readonly clouds: CloudPicture;
+  private readonly clouds: CloudPicture | null;
 
   constructor(
     private readonly scene: Scene,
@@ -74,7 +74,7 @@ export class MoodSky {
     this.haze = uniform(colour(haze.color));
     this.toSun = uniform(sunWay(mood));
     const ray = normalize(normalWorldGeometry);
-    this.clouds = drawClouds((at) => this.cloudsAt(at), pictureSpotOf(ray));
+    this.clouds = clouds.amount > 0 ? drawClouds((at) => this.cloudsAt(at), pictureSpotOf(ray)) : null;
     scene.backgroundNode = this.skyAlong(ray);
     const away = positionWorld.sub(cameraPosition);
     const far = length(away);
@@ -109,12 +109,11 @@ export class MoodSky {
   dispose(): void {
     (this.scene.backgroundNode as Node | null)?.dispose();
     this.scene.backgroundNode = null;
-    this.clouds.dispose();
+    this.clouds?.dispose();
     this.scene.fogNode = null;
   }
 
   private skyAlong(ray: Node<"vec3">): Node<"vec3"> {
-    const { clouds } = this.mood;
     const up = ray.y.max(0);
     const near = max(dot(ray, this.toSun), 0);
     const base = mix(mix(this.horizon, this.middle, smoothstep(0, 0.16, up)), this.zenith, smoothstep(0.12, 0.6, up));
@@ -122,14 +121,15 @@ export class MoodSky {
       .mul(0.35)
       .add(pow(near, 60).mul(0.7))
       .add(smoothstep(0.9986, 0.9992, near).mul(6));
+    const clear = base.add(this.glow.mul(halo)) as unknown as Node<"vec3">;
+    if (!this.clouds) return clear;
     const drawn = this.clouds.shown;
     const body = drawn.r;
     const light = drawn.g.add(pow(near, 4).mul(0.35));
     const edge = pow(near, 8).mul(body.oneMinus()).mul(2.2);
     const cloud = mix(this.shade, this.lit, light.clamp(0, 1)).add(this.glow.mul(edge.mul(0.5)));
-    const clear = base.add(this.glow.mul(halo));
     const thin = smoothstep(0.015, 0.11, ray.y);
-    return mix(clear, cloud, body.mul(thin).mul(clouds.amount > 0 ? 0.96 : 0)) as unknown as Node<"vec3">;
+    return mix(clear, cloud, body.mul(thin).mul(0.96)) as unknown as Node<"vec3">;
   }
 
   private cloudsAt(at: Node<"vec2">): Node<"vec2"> {

@@ -58,20 +58,27 @@ export class Launcher {
     window.addEventListener("resize", () => this.fitCamera());
   }
 
-  async goTo<Built extends Place>(files: PlaceFiles<Built>): Promise<Built | null> {
+  async goTo<Built extends Place>(files: PlaceFiles<Built>, onLoaded = () => {}): Promise<Built | null> {
     const turn = ++this.turn;
     const kept = this.keptPlaceOf(files);
     if (kept) return this.returnTo(kept) as Built;
+    await files.load();
+    if (this.turn !== turn) return null;
+    onLoaded();
     const left = this.walkOut();
     this.keepOnly(settledRenderProfile().standingPlaces - 1);
     const next = await this.build(files, () => this.turn === turn);
     await left;
     if (this.turn !== turn) {
-      next?.place.dispose();
+      next.place.dispose();
       return null;
     }
-    if (next) this.arriveAt(next);
-    return next && (next.place as Built);
+    this.arriveAt(next);
+    return next.place as Built;
+  }
+
+  async loadAhead(files: PlaceFiles): Promise<void> {
+    if (!this.keptPlaceOf(files)) await files.load();
   }
 
   async walkOut(): Promise<void> {
@@ -119,7 +126,7 @@ export class Launcher {
     return place;
   }
 
-  private async build(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
+  private async build(files: PlaceFiles, isWanted: () => boolean): Promise<Standing> {
     const breathe = inPieces();
     const { phone } = placeScreen();
     const camera = new PerspectiveCamera(
@@ -129,8 +136,6 @@ export class Launcher {
       CAMERA_REACH.far,
     );
     const compile = createPipelineCompiler({ getRenderer: () => this.screen.compiler, getCamera: () => camera });
-    await files.load();
-    if (!isWanted()) return null;
     const place = await files.build({ compile, screen: placeScreen, emblemUrl: this.emblemUrl, breathe, isWanted });
     const walk = new CameraWalk(camera, movesAreCut, () => place.stand(placeScreen()));
     if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
