@@ -35,6 +35,9 @@ vi.mock("@/shell/herald", async (original) => ({
     isError: false,
     refetch: async () => {},
   }),
+  useRealmsPlayer: () => ({ data: "0xa1" }),
+  useRecentResults: () => ({ isSuccess: true, isError: false, data: { games: [], failures: [] } }),
+  useSettledGames: () => ({ isSuccess: true, isError: false, data: [] }),
 }));
 vi.mock("@/hooks/context/identity-session", async (original) => {
   const actual = await original<typeof import("@/hooks/context/identity-session")>();
