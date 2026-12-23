@@ -3,7 +3,7 @@ import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, TorusGeometry, Vec
 
 import { modelPath } from "@/three/utils/model-url";
 
-import type { Pose } from "./camera-walk";
+import type { Pose } from "./camera-pose";
 import { floatMotes, rollMist } from "./dressing";
 import { landPlace } from "./land";
 import { type LandSet, type Piece, realmCastle, realmSupport, wobble } from "./land-set";

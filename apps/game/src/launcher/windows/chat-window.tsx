@@ -8,23 +8,32 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { useShownPlace } from "@/ui/features/social/realtime-chat/hooks/use-shown-place";
+import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 
+import { ChatPlace } from "./chat-frame";
 import { ConversationWindow } from "./conversation-window";
 import { MessagesWindow } from "./messages-window";
 import { RoomWindow } from "./room-window";
-import { smallWindow } from "./small-window";
-import { useSmallWindow } from "./window-slot";
 
-export const ChatWindow = ({ onClose }: { onClose: () => void }) => {
-  const { status } = useIdentitySession();
-  return status === "signed-in" ? <PlayerChat onClose={onClose} /> : <VisitorChat status={status} onClose={onClose} />;
+interface ChatWindowProps {
+  rooms: readonly ChatRoom[];
+  onClose: () => void;
+}
+
+export const AppChatWindow = ({ onClose }: { onClose: () => void }) => {
+  useChatShown();
+  return <ChatWindow rooms={useAppChatRooms()} onClose={onClose} />;
 };
 
-const PlayerChat = ({ onClose }: { onClose: () => void }) => {
-  const rooms = useAppChatRooms();
+export const ChatWindow = ({ rooms, onClose }: ChatWindowProps) => {
+  const { status } = useIdentitySession();
+  if (status !== "signed-in") return <VisitorChat status={status} onClose={onClose} />;
+  return <PlayerChat rooms={rooms} onClose={onClose} />;
+};
+
+const PlayerChat = ({ rooms, onClose }: ChatWindowProps) => {
   const { showRoom, showMessages } = useRealtimeChatActions();
   const { view, zoneId, conversation, strayRoom } = useShownPlace(rooms);
-  useChatShown();
   useEffect(() => {
     if (strayRoom && rooms[0]) showRoom(rooms[0].zoneId);
   }, [showRoom, rooms, strayRoom]);
@@ -37,20 +46,14 @@ const PlayerChat = ({ onClose }: { onClose: () => void }) => {
 
 const VisitorChat = ({ status, onClose }: { status: "loading" | "anonymous"; onClose: () => void }) => {
   const signIn = useRequestSignIn();
-  useSmallWindow(
-    smallWindow({
-      title: words.chat.chat,
-      close: onClose,
-      body: () => [
-        status === "loading"
-          ? loadingRows(words.chat.loadingChat)
-          : emptyState(
-              iconUrl("chat"),
-              words.chat.signInToChat,
-              button(words.app.signIn, () => signIn(), { kind: "primary" }),
-            ),
-      ],
-    }),
-  );
-  return null;
+  const list = [
+    status === "loading"
+      ? loadingRows(words.chat.loadingChat)
+      : emptyState(
+          iconUrl("chat"),
+          words.chat.signInToChat,
+          button(words.app.signIn, () => signIn(), { kind: "primary" }),
+        ),
+  ];
+  return <ChatPlace content={{ title: words.chat.chat, close: onClose, list, foot: () => [] }} />;
 };

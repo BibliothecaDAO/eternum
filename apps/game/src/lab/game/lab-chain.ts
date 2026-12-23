@@ -7,7 +7,7 @@ import { answerTokenBalances } from "@/shell/lab/lab-pay-tokens";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
 import type { StandingPrompt } from "@/shell/standing-prompts";
 import { answerLabChat } from "@/shell/lab/lab-chat";
-import { gameChatZoneId } from "@/ui/features/world/containers/hud-chat-window";
+import { gameChatZoneId } from "@/ui/features/social/realtime-chat/game-chat";
 import { L2_LEDGER, l2Provider } from "@/runtime/l2-rpc";
 import { getShardRpcProvider } from "@/utils/shard-rpc-provider";
 import {

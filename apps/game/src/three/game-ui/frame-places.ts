@@ -2,7 +2,16 @@ import type { UiNode } from "@/three/ui/ui-node";
 
 import type { HudLook } from "@/three/ui/hud-look";
 
-export type FramePlaceName = "notice" | "lesson" | "minimap" | "quest" | "underBar" | "page" | "sheet";
+export type FramePlaceName =
+  | "notice"
+  | "lesson"
+  | "minimap"
+  | "quest"
+  | "underBar"
+  | "page"
+  | "sheet"
+  | "chat"
+  | "chatStrip";
 
 export interface FrameSpace {
   width: number;

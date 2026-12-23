@@ -43,8 +43,6 @@
   "apps/game/src/ui/features/frontier/sites/site-card-view.test.tsx": 1,
   "apps/game/src/ui/features/infrastructure/automation/model/automation-runner.test.ts": 2,
   "apps/game/src/ui/features/social/realtime-chat/model/store.history.test.ts": 2,
-  "apps/game/src/ui/features/social/realtime-chat/ui/chat-opens-on-latest.test.tsx": 1,
-  "apps/game/src/ui/features/social/realtime-chat/ui/chat-places.test.tsx": 1,
   "apps/game/src/ui/features/world/components/bottom-right-panel/destroy-building-button.test.tsx": 1,
   "apps/game/src/ui/modules/identity/wallet-proof.test.ts": 1,
   "apps/game/src/ui/modules/identity/wallet-send.test.ts": 1,

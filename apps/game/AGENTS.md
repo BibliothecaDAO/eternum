@@ -768,13 +768,15 @@ troops tell a band (Archers) from a herd, as the contract does when it opens a p
 `/lab/game?scenario=beasts` stands both beside the first army.
 
 The map HUD's stills: `pnpm --dir apps/game prove:hud <base-url> <out-dir> [scenario,...]` (against a running dev
-server, or `build` for the client as players get it, built and served for the run, as `alert-settings` needs to turn
-This device on through the game's service worker) opens `/lab/game?scenario=spire` (a new player's realm) and
-`scenario=hud-crowded` (six armies, every store past 100,000, on a day with a Boon and a Bane) and `scenario=hud-deploy`
-(999,999 Knights to deploy), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a 360×740 phone and a
-1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and fails when a phone's
-top-bar store runs into the day clock, when the shop has no entry (a phone's Fragments in the top bar, a desktop's Shop
-place) or a phone has a Shop tab, or when hud-crowded lacks its Boon medallion or its Bane medallion; on hud-crowded it
-then shoots Today opened and closed, the Shop and the Menu (a desktop's Settings); on a phone's `hud-deploy` it opens
-Deploy and a 336 px keyboard over its amount, and fails when the sheet does not sit on the keyboard, leaves the map less
-than `keyboard-min-map` above it, or cuts the amount short.
+server, or `build` for the client as players get it, built and served for the run) opens `/lab/game?scenario=spire` (a
+new player's realm) and `scenario=hud-crowded` (six armies, every store past 100,000, on a day with a Boon and a Bane)
+and `scenario=hud-deploy` (999,999 Knights to deploy), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a
+360×740 phone and a 1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and
+fails when a phone's top-bar store runs into the day clock, when the shop has no entry (a phone's Fragments in the top
+bar, a desktop's Shop place) or a phone has a Shop tab, or when hud-crowded lacks its Boon medallion or its Bane
+medallion; on hud-crowded it then shoots Today opened and closed, the Shop and the Menu (a desktop's Settings); on a
+phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the sheet does not sit on the
+keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short. `match-chat` opens Settings,
+its Sound and Graphics, then Chat with a 20-letter name, a mention, a reply and a shared place, presses a message, types
+with the keyboard up and fails when a step does not show what it opens, a word is cut short or the field stands under
+the keyboard.

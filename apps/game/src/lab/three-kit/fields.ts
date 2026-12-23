@@ -31,5 +31,6 @@ export const sizeRowSamples: PartSamples = ({ kit, width, hold }) => {
     column([kit.sizeRow({ ...size, label: "Finger", touch: true })], { width }),
     column([kit.sizeRow({ ...size, label: "In hundreds, short of the most", step: 100, max: 4_000 })], { width }),
     column([kit.sizeRow({ ...size, label: "Out of reach", value: 0, most: 0, disabled: true })], { width }),
+    column([kit.sizeRow({ ...size, words: null, label: "The slide alone" })], { width }),
   ];
 };

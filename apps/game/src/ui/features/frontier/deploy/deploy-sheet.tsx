@@ -1,3 +1,4 @@
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useGame } from "@/hooks/context/game-context";
 import { FRONTIER_TROOP_TIER } from "./frontier-troops";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
@@ -10,16 +11,23 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import { useDeployRing } from "@/ui/features/military/components/unified-army-creation-modal/use-deploy-ring";
 import { type ExpeditionRules } from "@bibliothecadao/eternum";
-import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, type TroopType, type Direction, getTroopResourceId, ResourcesIds } from "@bibliothecadao/types";
-import { useEffect, useRef, useState } from "react";
+import { type NativeFactStore, safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  sharedWords,
+  type TroopTier,
+  type TroopType,
+  type Direction,
+  getTroopResourceId,
+  ResourcesIds,
+} from "@bibliothecadao/types";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useGoToFrontierPlace } from "../frontier-home";
 import { useRealmStores } from "../realm-stores";
 import { FRONTIER_TROOPS, madeStoreOf } from "../stores";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { realmStock } from "../hud/army-order";
-import { armyArt } from "../hud/dock-armies";
+import { readTroopMeaning, TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import {
   bestOpenSlot,
   deployArmy,
@@ -110,12 +118,13 @@ export const DeploySheet = ({
     }
   };
 
+  const arts = useTroopArts(realm, plan?.choices ?? []);
   const troopChoices: DeployTroopChoice[] =
-    plan?.choices.map((troops) => {
+    plan?.choices.map((troops, index) => {
       return {
         category: troops.type,
         name: sharedWords.frontierTroopNames[troops.type].other,
-        art: armyArt({ category: troops.type, tier: troops.tier }),
+        art: arts[index]!,
         atHome: troops.atHome,
       };
     }) ?? [];
@@ -131,7 +140,7 @@ export const DeploySheet = ({
         },
         figures: troopFigures(setup.store, realm.game_id),
       }}
-      art={plan?.troops ? armyArt({ category: plan.troops.type, tier: plan.troops.tier }) : undefined}
+      art={troopChoices.find(({ category }) => category === plan?.troops?.type)?.art}
       troopsAtHome={plan ? (plan.troops?.atHome ?? 0) : undefined}
       count={preview?.count}
       amount={{ most: range.wheatMax, max: range.max }}
@@ -162,6 +171,20 @@ export const DeploySheet = ({
       onClose={onClose}
     />
   );
+};
+
+const useTroopArts = (
+  { game_id, entity_id }: NativeRows["Structure"],
+  choices: readonly { type: TroopType; tier: TroopTier }[],
+) => {
+  const read = useCallback(
+    (store: NativeFactStore) =>
+      choices.map(({ type, tier }) =>
+        readTroopMeaning(store, { game_id, home: entity_id, troops: { category: type, tier } }),
+      ),
+    [choices, entity_id, game_id],
+  );
+  return useNativeSelection(TROOP_MEANING_MODELS, read);
 };
 
 /** The deploy's tile is picked on the map: a sheet opened off it goes there once, as it opens. */

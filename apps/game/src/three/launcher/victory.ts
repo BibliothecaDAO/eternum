@@ -3,7 +3,7 @@ import { CylinderGeometry, Mesh, MeshStandardMaterial, Vector3 } from "three";
 
 import { SIDE_HEX } from "@/tokens";
 
-import type { Pose } from "./camera-walk";
+import type { Pose } from "./camera-pose";
 import { castShafts, floatMotes, layCobbles, lightFire } from "./dressing";
 import { castGlow } from "./glow";
 import { homeLand } from "./home";

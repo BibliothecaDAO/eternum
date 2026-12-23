@@ -40,8 +40,6 @@
   "apps/game/src/ui/features/military/components/help-container.tsx": 2,
   "apps/game/src/ui/features/military/components/transfer-troops/transfer-slot-selection.tsx": 2,
   "apps/game/src/ui/features/military/components/unified-army-creation-modal/defense-slot-selection.tsx": 1,
-  "apps/game/src/ui/features/social/realtime-chat/ui/direct-messages/direct-messages-panel.tsx": 1,
-  "apps/game/src/ui/features/social/realtime-chat/ui/shared/message-row.tsx": 2,
   "apps/game/src/ui/features/world/components/structure-status-row/structure-status-row.tsx": 2,
   "apps/game/src/ui/features/world/containers/compact-hud.tsx": 2,
   "apps/game/src/ui/features/world/containers/left-facets/merged-resource-panel.tsx": 1,

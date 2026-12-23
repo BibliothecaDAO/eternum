@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 
-import { ChatWindow } from "./chat-window";
+import { AppChatWindow } from "./chat-window";
 import { NewsWindow } from "./news-window";
 import { PrizeWalletWindow } from "./prize-wallet-window";
 import { SettingsWindow } from "./settings-window";
@@ -15,7 +15,7 @@ export const AddressedWindow = () => {
   const close = useLeaveWindow();
   switch (shown?.kind) {
     case "chat":
-      return <ChatWindow onClose={close} />;
+      return <AppChatWindow onClose={close} />;
     case "news":
       return <NewsWindow onClose={close} />;
     case "settings":

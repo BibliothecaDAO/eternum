@@ -27,7 +27,9 @@ import { useOpeningStore } from "./opening/opening-store";
 import { FIGHT_PORTRAIT_SIZE, preloadTroopPortraits } from "./sites/fight-side";
 import { siteVerb } from "./sites/tile-card";
 import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
-import { useChatStrip } from "@/ui/features/social/realtime-chat/ui/chat-dock";
+import { useStripLine } from "@/launcher/match-chat/use-strip-line";
+import { InGame } from "@/testing/in-game";
+import { installLabGame } from "@/testing/frontier/fixture-game";
 import { resolveIdentityChipState } from "@/ui/features/world/containers/top-header/identity-chip-state";
 import { IdentityChip } from "@/ui/features/world/containers/top-header/identity-chip";
 
@@ -163,19 +165,19 @@ describe("unknown-before-known transient state contract", () => {
       blockList: null,
     });
 
-    const Strip = ({ identityStatus }: { identityStatus: "loading" | "anonymous" | "signed-in" }) => {
-      const { stripLine } = useChatStrip({
-        zoneId: GLOBAL_CHAT_CHANNEL_ID,
-        identityStatus,
-        readPlace: (place) => place.name,
-      });
-      return <div data-strip>{stripLine}</div>;
-    };
+    const store = installLabGame("frontier", false);
+    const Line = ({ identityStatus }: { identityStatus: "loading" | "anonymous" | "signed-in" }) => (
+      <div data-strip>{useStripLine(GLOBAL_CHAT_CHANNEL_ID, identityStatus).said}</div>
+    );
+    const Strip = ({ identityStatus }: { identityStatus: "loading" | "anonymous" | "signed-in" }) => (
+      <InGame store={store}>
+        <Line identityStatus={identityStatus} />
+      </InGame>
+    );
 
     const loading = await mount(<Strip identityStatus="loading" />);
     try {
-      expect(loading.host.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
-      expect(loading.host.textContent).not.toContain(words.chat.signInToChat);
+      expect(loading.host.textContent).toBe(words.chat.loadingChat);
     } finally {
       await loading.unmount();
     }

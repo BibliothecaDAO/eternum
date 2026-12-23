@@ -17,14 +17,15 @@ let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
 
 const Room = () => {
   const composer = useComposer({
+    conversation: ROOM,
     to: ROOM,
-    names: ["Aldric", "Boris"],
+    players: [{ name: "Aldric" }, { name: "Boris" }],
     disabled: false,
     answered: null,
     forgetAnswered: () => {},
     send,
   });
-  useSmallWindow(smallWindow({ title: ROOM, close: () => {}, body: () => [composer()] }));
+  useSmallWindow(smallWindow({ title: ROOM, close: () => {}, body: composer }));
   return null;
 };
 
@@ -45,7 +46,7 @@ it("offers names again in the message after the one a name was picked in", async
   await key("Enter");
   expect(page.text()).not.toContain("Aldric");
   await key("Enter");
-  expect(send).toHaveBeenCalledWith("@Aldric");
+  expect(send).toHaveBeenCalledWith("@Aldric", undefined);
   await page.type(FIELD, "@Bo");
   expect(page.text()).toContain("Boris");
 });
@@ -58,6 +59,15 @@ it("keeps the names put away while the same one is typed, and offers them for a 
   await page.type(FIELD, "");
   await page.type(FIELD, "@Al");
   expect(page.text()).toContain("Aldric");
+});
+
+it("keeps the field a phone types into while the names open above it and close", async () => {
+  const typedInto = page.field(FIELD)!;
+  typedInto.focus();
+  await page.type(FIELD, "@Al");
+  expect([page.text().includes("Aldric"), document.activeElement === typedInto]).toEqual([true, true]);
+  await page.type(FIELD, "@Al ");
+  expect([page.text().includes("Aldric"), document.activeElement === typedInto]).toEqual([false, true]);
 });
 
 it("takes exactly as many letters as the chat keeps", () => {

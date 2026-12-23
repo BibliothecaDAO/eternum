@@ -161,7 +161,7 @@ const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, l
         [
           text(formatAmount(troops), type.label, tone.muted),
           arrow(look),
-          text(formatAmount(after), type.heading, afterInk(troops, after, look)),
+          text(formatAmount(after), type.strong, afterInk(troops, after, look)),
         ],
         { gap: 4, align: "center", element: { tag: "span", attributes: { "data-troop-change": "" } } },
       ),

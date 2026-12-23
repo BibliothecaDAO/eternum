@@ -287,3 +287,47 @@ describe("the Veil boss on the frame", () => {
     expect(top + 46).toBeLessThanOrEqual(pageTop(named(words.hud.minimap)));
   });
 });
+
+it.each([
+  [900, 420],
+  [900, 700],
+  [720, 700],
+])(
+  "keeps chat clear under the open card, down to the foot of the page (%i high, a card asking %i)",
+  (height, asked) => {
+    const drawn = drawPart(
+      look,
+      frameScreen(
+        look,
+        {
+          ...desktop,
+          partIn: (name) => {
+            if (name === "sheet") return { build: (space) => standing("card", Math.min(asked, space.height)) };
+            if (name === "chat")
+              return { build: (space) => ({ ...standing("chat", Math.min(300, space.height)), width: space.width }) };
+            return null;
+          },
+        },
+        1440,
+        height,
+      ),
+    );
+    clear = drawn.clear;
+    const edges = (label: string) => {
+      const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
+      const top = pageTop(part);
+      return {
+        top,
+        foot: top + parseFloat(part.style.height),
+        left: pageLeft(part),
+        width: parseFloat(part.style.width),
+      };
+    };
+    const [card, chat] = ["card", "chat"].map(edges);
+    expect(card!.foot - card!.top).toBe(Math.min(asked, height - 72 - 16 - 260 - 12));
+    expect(chat!.top).toBeGreaterThan(card!.foot);
+    expect(chat!.foot - chat!.top).toBeGreaterThanOrEqual(260);
+    expect(chat!.foot).toBe(height - 16);
+    expect([chat!.left, chat!.width]).toEqual([1040, 384]);
+  },
+);

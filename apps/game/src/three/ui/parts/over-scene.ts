@@ -28,10 +28,11 @@ interface BigButtonOptions {
 }
 
 type TitleTint = keyof UiLook["title"];
-type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint };
+type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint; waits?: boolean };
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
 const BUSY_MARK = 24;
+const WAIT_MARK = 32;
 const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };
 const NARROW = { width: 380, less: 6 };
@@ -129,14 +130,22 @@ export const overSceneOf = (look: UiLook) => {
   };
 
   function bigTitle(line: string, place: BurstPlace): UiBox;
-  function bigTitle(line: string, place: BigTitlePlace): UiText;
-  function bigTitle(line: string, place: BigTitlePlace | BurstPlace): UiBox | UiText {
+  function bigTitle(line: string, place: BigTitlePlace): UiText | UiBox;
+  function bigTitle(line: string, place: BigTitlePlace | BurstPlace): UiText | UiBox {
     if ("bursts" in place) return burstTitle(line, place);
     if ("barWidth" in place) return titleInBar(line, place.barWidth);
-    const { phone, tint } = place;
+    const { phone, tint, waits } = place;
     const size = phone ? TITLE.phone : TITLE.desktop;
     const style = { ...type.place, size, line: Math.round(size * 1.1), spacing: 2 };
-    return text(line.toUpperCase(), outlined(style, tint), titles[tint].ink, { lines: 1, element: { tag: "h1" } });
+    const title = text(line.toUpperCase(), outlined(style, tint), titles[tint].ink, {
+      lines: 1,
+      element: { tag: "h1" },
+    });
+    if (waits === undefined) return title;
+    return column([title, column([waits && spinner(titles[tint].ink, WAIT_MARK)], { height: WAIT_MARK })], {
+      gap: 16,
+      align: "center",
+    });
   }
 
   const burstRing = (): UiBox => {
@@ -158,12 +167,12 @@ export const overSceneOf = (look: UiLook) => {
     const share = slowing(shareOf(passedMs, BURST.opensMs));
     const scale = BURST.from + (1 - BURST.from) * share;
     const inward = (BURST.width * (1 - scale)) / 2;
-    return { x: inward, y: inward, scale, opacity: 1 - share };
+    return { x: inward, y: inward, scale, strength: 1 - share };
   };
 
   const dropping = (passedMs: number): UiMove => {
     const share = slowing(shareOf(passedMs, DROP.lastsMs));
-    return { x: 0, y: DROP.height * (share - 1), scale: 1, opacity: share };
+    return { x: 0, y: DROP.height * (share - 1), scale: 1, strength: share };
   };
 
   const burstTitle = (word: string, options: BurstPlace): UiBox => {
@@ -197,7 +206,7 @@ export const overSceneOf = (look: UiLook) => {
     });
     const goes = (): UiMove => {
       const left = 1 - shareOf(passedMs() - lastsMs * STAYS_SHARE, lastsMs * (1 - STAYS_SHARE));
-      return { ...STANDS, opacity: left };
+      return { ...STANDS, strength: left };
     };
     return stack([ring, { ...words, width }], { width, height, view: goes });
   };

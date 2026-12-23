@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 
-import { type Pose, setCameraToPose } from "./camera-walk";
+import { type Pose, setCameraToPose } from "./camera-pose";
 import type { PlaceScreen } from "./place";
 
 export type Island = "frontier" | "blitz" | "eternum";

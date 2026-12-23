@@ -306,6 +306,24 @@ const COSMETICS_WORDS = {
   wonderOnly: "Wonder Realms only",
   open: OPEN,
 } as const;
+const KNIGHTS = sharedWords.frontierTroopNames.Knight;
+const GIFT_ARCHER_NAME = "Gilded Bone";
+const ARMY_SKIN_WORDS = {
+  title: "Army skins",
+  knights: {
+    1: "Sunforged Brass",
+    2: "Alabaster Choir",
+    3: "Vitriol Scorch",
+    4: "Astral Compass",
+  } as const satisfies Record<AspectId, string>,
+  archer: GIFT_ARCHER_NAME,
+  wornBy: (troops: string) => `Worn by your ${troops}`,
+  wornWhenPlaying: (aspect: string) => `Worn when you play ${aspect}`,
+  withTheSeal: `Unlock with the ${sharedWords.ancientSeal}`,
+  withFirstPurchase: "Free with your first purchase",
+  sealSkins: (count: number) => `${formatExact(count)} ${KNIGHTS.one} skins`,
+  sealSkinsLine: `to keep · ${KNIGHTS.other} wear the one for your Aspect`,
+} as const;
 const MAP_VIEW = "Map view";
 const WORLD = "World";
 /** The realm's way home from its card's header: the map centred on it. */
@@ -621,9 +639,9 @@ const EVENTS_WORDS = {
   vs: "vs",
 } as const;
 const SETTINGS_WORDS = {
-  app: "App",
+  sound: "Sound",
+  graphics: "Graphics",
   shortcuts: "Keyboard shortcuts",
-  show: "Show",
   master: "Master",
   music: "Music",
   effects: "Effects",
@@ -807,9 +825,9 @@ const SPIRE_WORDS = {
   foreign: "Another Realm's Spire",
   pickArmy: "Select an army beside the Spire",
   away: (army: string) => `${army} must be beside the Spire`,
-  inDepth: (army: string, depth: string) => `${army} is in ${depth} today`,
+  inDepth: (army: string, depth: string) => `${army} went to ${depth} today`,
   enterFailed: "The army could not enter the Spire.",
-  commits: (army: string, left: string) => `${army} stays until the day ends (${left})`,
+  commits: (army: string, left: string) => `${army} must stay until the day ends (${left})`,
 } as const;
 
 const ATTACK_REFUSAL_WORDS = {
@@ -1059,8 +1077,8 @@ const OPENING_WORDS = {
     deep: `Hold a ${DEEP} site or withdraw in time.`,
     aspects: "Open Season to check standings.",
     spire: "Beat the boss for its power.",
-    quest: `Press ${DAY_BANNER_WORDS.quest} at the top to see what it asks.`,
-    "daily-quest": "Press the quest chip to claim.",
+    quest: "Press today's quest at the top to see what it asks.",
+    "daily-quest": "Press today's quest at the top to claim it.",
     essence: "Open Research to learn a node.",
     shop: "Open Shop or wait for stamina.",
     relic: "Open your army to inspect relic slots.",
@@ -1473,7 +1491,6 @@ const YOUR_FRIENDS = "Your friends";
 const REFERRALS_WORDS = {
   invite: "Invite friends",
   yourCode: "Your code",
-  friendCode: "A friend's code",
   reward: `You both get ${FRIEND_REWARD} when your friend beats their first ${VEIL_BOSS}.`,
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: "Friends who open your link pick their own Aspect.",
@@ -1521,7 +1538,6 @@ const REFILL_FAILED = "Could not use stamina refill.";
 const benefitDuration = (days: number | null): string =>
   days === null ? "all season" : formatCount(days, { one: "day", other: "days" });
 
-const GIFT_ARCHER_NAME = "Gilded Bone";
 const FIRST_PURCHASE_LEAST = Math.min(...Object.values(STORE_PRODUCTS).map(({ cents }) => cents));
 const opensAt = (level: RealmLevels) => `Opens at ${sharedWords.realmLevelNames[level]}`;
 const SHOP_WORDS = {
@@ -1727,7 +1743,6 @@ const ATTACK_ALERTS_ASK = {
 } as const;
 const ALERT_SETTINGS = {
   line: "Choose which alerts reach this device.",
-  fold: "Choose alerts",
   reminder: "Turn on alerts so you never miss an attack.",
 } as const;
 const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
@@ -1960,7 +1975,6 @@ const DOORWAY_WORDS = {
   account: "Signing in",
   realm: "Preparing your realm",
   loadingRealm: "Loading your Realm",
-  goingHome: "Going home",
   map: "Loading the map",
   play: "Entering the world",
   tooLong: (doing: string) => `${doing} is taking too long.`,
@@ -2026,8 +2040,6 @@ const PROFILE_WORDS = {
   guide: "Guide",
   notifications: "Notifications",
   devices: "Devices",
-  /** Music outside a match, on this device. */
-  music: "Music",
   recentGames: "Recent games",
   /** Recent games with none finished yet: the player's own, and another player's. */
   noGamesOwn: "Your finished games will show here.",
@@ -2050,11 +2062,7 @@ const PROFILE_WORDS = {
   deviceRemovedLine: "This device was removed.",
   signingOut: "Signing out…",
   signInAgain: "Sign in again",
-  chooseUsername: "Choose a username",
-  changeUsername: "Change username",
-  username: "Username",
   save: "Save",
-  renameFailed: "Could not change the username",
   blocked: "Blocked",
   blockedLine: "Notifications are off in your device settings. Turn them on to get alerts.",
   bravePushOff:
@@ -2281,7 +2289,6 @@ const INVITE_WORDS = {
   post: "Post on X",
   copy: "Copy link",
   copied: "Link copied",
-  making: "Creating link…",
   failed: "Could not create invite link.",
   copyFailed: "Could not copy link.",
 } as const;
@@ -2529,7 +2536,7 @@ const RESEARCH_TREE = {
   currentEra: "Current",
   readyCount: (count: number) => `${RESEARCH_STATES.ready} (${formatExact(count)})`,
   eraBadge: (numeral: string) => `Era ${numeral}`,
-  promptPick: { phone: "Tap a node to see its price", desktop: "Click a node to see its price" },
+  promptPick: { phone: "Tap a node to see its price", desktop: "Click a node to learn it" },
   states: RESEARCH_STATES,
   names: {
     fields: "Fields",
@@ -3207,6 +3214,7 @@ const en = {
   empire: EMPIRE,
   realm: REALM,
   cosmetics: COSMETICS_WORDS,
+  armySkins: ARMY_SKIN_WORDS,
   mapView: MAP_VIEW,
   world: WORLD,
   showMyRealm: SHOW_MY_REALM,

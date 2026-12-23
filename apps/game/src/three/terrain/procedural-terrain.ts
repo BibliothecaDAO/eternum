@@ -541,6 +541,10 @@ export class ProceduralTerrain {
     page.visiblePropInstances = visible;
   }
 
+  async readyToSample(breathe: () => Promise<void>): Promise<void> {
+    for (const { field } of this.pages.values()) await field.readyToSample(breathe);
+  }
+
   sampleSurface(worldX: number, worldZ: number): TerrainSurfaceSample {
     this.requireActive();
     const owner = findNearestTerrainHex(worldX, worldZ);

@@ -81,6 +81,7 @@ export interface RealtimeChatState {
   activeZoneId?: string;
   activeThreadId?: string;
   isShellOpen: boolean;
+  drafts: Readonly<Record<string, string>>;
   /**
    * How many times chat was asked to open on what an alert is about (openAlert): each chat surface opens itself when it
    * rises (the rail's window, a phone's chat page, the app's pane or page).
@@ -147,6 +148,7 @@ export interface RealtimeChatActions {
   /** A room did not take the player's message (`code`, as the room said it): it leaves the room, and why is shown. */
   refuseInRoom(zoneId: string, code: string): void;
   setShellOpen(isOpen: boolean): void;
+  writeDraft(conversation: string, text: string): void;
   /** Opens chat on what a pressed alert is about: a room, or a conversation (its thread). */
   openAlert(alert: { room: string } | { thread: string }): void;
   ensureDirectThread(participantId: string): string | undefined;

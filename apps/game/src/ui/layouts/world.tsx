@@ -6,7 +6,7 @@ import { ActionTimelineOverlay } from "../debug/action-timeline-overlay";
 import { SurfaceHost } from "../design-system/molecules/popover";
 import { Tooltip } from "../design-system/molecules/tooltip";
 import { ContextMenu } from "../features/world/components/context-menu/context-menu";
-import { GameChatConnection } from "../features/world/containers/hud-chat-window";
+import { GameChatConnection } from "@/ui/features/social/realtime-chat/game-chat";
 import { useHudMode } from "@/hooks/use-hud-mode";
 import { GameCycleEffects } from "../shared/components/game-cycle-effects";
 import { BlockTimestampPoller } from "../shared/components/block-timestamp-poller";

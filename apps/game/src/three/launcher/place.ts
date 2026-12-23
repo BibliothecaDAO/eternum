@@ -3,7 +3,8 @@ import type { Scene } from "three";
 import type { Lens } from "@/three/map-finish";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 
-import type { Pose } from "./camera-walk";
+import type { Pose } from "./camera-pose";
+import type { Offset, Opening } from "./travel";
 
 export interface PlaceScreen {
   width: number;
@@ -18,16 +19,11 @@ export const wholeScreenOf = ({ headInset = 0, footInset = 0, ...clear }: PlaceS
   height: clear.height + headInset + footInset,
 });
 
-export interface PlaceMove {
-  pose: Pose;
-  seconds: number;
-}
-
 export interface Place {
   readonly scene: Scene;
   stand(screen: PlaceScreen): Pose;
-  arriveFrom?(screen: PlaceScreen): PlaceMove;
-  leaveTo?(screen: PlaceScreen): PlaceMove;
+  opening?(screen: PlaceScreen): Opening;
+  arrivesFrom?: Offset;
   lens?(pose: Pose): Lens;
   shown(): void;
   advance(seconds: number, pose: Pose): void;
