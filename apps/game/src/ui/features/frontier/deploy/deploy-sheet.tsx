@@ -1,3 +1,4 @@
+import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useGame } from "@/hooks/context/game-context";
 import { FRONTIER_TROOP_TIER } from "./frontier-troops";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
@@ -26,7 +27,7 @@ import { useRealmStores } from "../realm-stores";
 import { FRONTIER_TROOPS, madeStoreOf } from "../stores";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { realmStock } from "../hud/army-order";
-import { readTroopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { readTroopMeaning, TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import {
   bestOpenSlot,
   deployArmy,
@@ -117,6 +118,7 @@ export const DeploySheet = ({
     }
   };
 
+  useNativeRevision(TROOP_MEANING_MODELS);
   const artOf = ({ type, tier }: { type: TroopType; tier: TroopTier }) =>
     readTroopMeaning(setup.store, {
       game_id: realm.game_id,

@@ -1,4 +1,4 @@
-import { readTroopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { readTroopMeaning, TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useCallback, useMemo } from "react";
 import { useGame } from "@/hooks/context/game-context";
@@ -96,7 +96,7 @@ const MODELS = [
   "RaceGoal",
   "BoonRules",
   "RaceMember",
-  "AccountSkin",
+  ...TROOP_MEANING_MODELS,
 ] as const;
 
 const lastDeepSites = new WeakMap<NativeFactStore, Site[]>();

@@ -126,7 +126,7 @@ const lockLineOf = (family: WardrobeSkinFamily, facts: RealmSkinFacts): string |
 interface ArmySkin {
   skin: TroopSkin;
   name: string;
-  whenHeld: string;
+  aspect: AspectId | null;
   whenMissing: string;
 }
 
@@ -134,13 +134,13 @@ const ARMY_SKINS: readonly ArmySkin[] = [
   ...aspects.map(({ id }) => ({
     skin: ASPECT_KNIGHT_SKINS[id],
     name: words.armySkins.knights[id],
-    whenHeld: words.armySkins.wornWhenPlaying(aspectName(id)),
+    aspect: id,
     whenMissing: words.armySkins.withTheSeal,
   })),
   {
     skin: GIFT_ARCHER_SKIN,
     name: words.armySkins.archer,
-    whenHeld: words.armySkins.wornBy(sharedWords.frontierTroopNames[GIFT_ARCHER_SKIN.troop].other),
+    aspect: null,
     whenMissing: words.armySkins.withFirstPurchase,
   },
 ];
@@ -151,8 +151,10 @@ const isWorn = (army: ArmySkin, facts: RealmSkinFacts) =>
   isHeld(army, facts) && troopSkinFor(army.skin.troop, facts.aspect) === army.skin;
 
 const armySkinLine = (army: ArmySkin, facts: RealmSkinFacts): string => {
-  if (isWorn(army, facts)) return words.armySkins.wornBy(sharedWords.frontierTroopNames[army.skin.troop].other);
-  return isHeld(army, facts) ? army.whenHeld : army.whenMissing;
+  if (!isHeld(army, facts)) return army.whenMissing;
+  return army.aspect === null || isWorn(army, facts)
+    ? words.armySkins.wornBy(sharedWords.frontierTroopNames[army.skin.troop].other)
+    : words.armySkins.wornWhenPlaying(aspectName(army.aspect));
 };
 
 const isRank = (level: number | null): level is RealmLevels => REALM_RANKS.some((rank) => rank === level);

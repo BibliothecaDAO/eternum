@@ -1,5 +1,5 @@
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { readTroopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { readTroopMeaning, TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
@@ -55,9 +55,7 @@ export const ARMY_MODELS = [
   "SliceRules",
   "SettlementRules",
   "GameRegistry",
-  "Structure",
-  "HomeAspect",
-  "AccountSkin",
+  ...TROOP_MEANING_MODELS,
 ] as const;
 
 /** One army as the dock and the action bar read it. Unknown is undefined, never zero. */

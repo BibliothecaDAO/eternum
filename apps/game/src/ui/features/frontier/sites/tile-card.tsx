@@ -1,8 +1,9 @@
+import { TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeSelection, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { useNativeRevision, useNativeSelection, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -104,6 +105,7 @@ export const TileCard = ({
   const realm = useFrontierRealm();
   const boss = useVeilBoss(realm);
   const goToPlace = useGoToFrontierPlace(realm);
+  const army = useAttackerSummary(actor);
   const armyId = actor ? safeInteger(actor.army.explorer_id) : null;
   const inFlight = useInFlight("army", armyId)?.order;
   const refused = useFightRefusal(armyId, targetId(selected));
@@ -133,7 +135,7 @@ export const TileCard = ({
       site={plan.kind}
       name={getStructureName(selected.structure, setup.store).name}
       beast={plan.beast && plan.guard ? { ...plan.beast, combatClass: plan.guard.type } : undefined}
-      army={actor && attackerSummaryOf(setup.store, actor.army)}
+      army={army}
       guard={plan.guard === undefined ? undefined : (plan.guard?.count ?? null)}
       defenderCategory={plan.guard?.type}
       figures={troopFigures(setup.store, configManager.getActiveGameId())}
@@ -235,7 +237,13 @@ const sitePay = (plan: SiteCardPlan) => {
     : null;
 };
 
-export const attackerSummaryOf = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
+export const useAttackerSummary = (actor: ReturnType<typeof useSelectedOwnArmy>) => {
+  const { setup } = useGame();
+  useNativeRevision(TROOP_MEANING_MODELS);
+  return actor && attackerSummaryOf(setup.store, actor.army);
+};
+
+const attackerSummaryOf = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
   art: readArmyMeaning(store, army),
   troops: Number(army.troops.count / RESOURCE_PRECISION_BIGINT),
   category: army.troops.category,
