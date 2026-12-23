@@ -148,7 +148,10 @@ function createWorldLighting(
   const hemisphere = new HemisphereLight();
   const sun = new DirectionalLight();
   configureWorldSunShadows(sun, display.shadows, display.shadowMapSize);
-  scene.add(ambient, hemisphere, sun, sun.target);
+  const front = new DirectionalLight(0xffe0b4, 2.4);
+  front.position.set(target.x - 6, target.y + 4, target.z + 20);
+  front.target.position.copy(target);
+  scene.add(ambient, hemisphere, sun, sun.target, front, front.target);
   const fog = new Fog(look.fog.color, look.fog.near, look.fog.far);
   scene.fog = fog;
   const atmosphere = new WorldAtmosphereController(scene, sun, hemisphere, ambient, fog);

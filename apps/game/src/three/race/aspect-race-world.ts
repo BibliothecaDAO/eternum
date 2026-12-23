@@ -72,9 +72,9 @@ export const SEASON_RACE_LOOKS = {
   },
   phone: {
     ...WHOLE_FLOOR,
-    pitchDegrees: 36,
-    towersShare: 0.76,
-    liftShare: 0.02,
+    pitchDegrees: 27,
+    towersShare: 0.8,
+    liftShare: -0.03,
     rows: 30,
     columns: [PAGE_COLUMNS, PAGE_COLUMNS * 2],
     fog: { color: 0x1b1430, near: 54, far: 66, measuredAtAspect: 390 / 844 },
