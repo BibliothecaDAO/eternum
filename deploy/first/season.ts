@@ -7,7 +7,7 @@ import { seasonSteps, type Season } from "./season-steps";
 import { runSteps } from "./run";
 import { PublicError } from "./errors";
 import type { Keys } from "./chain";
-import { existingAssets, type Assets } from "./ledger";
+import { existingAssets, hasEveryAsset } from "./ledger";
 import type { Secrets } from "./platform";
 
 export async function main() {
@@ -20,7 +20,7 @@ export async function main() {
   if (!inputs) throw new PublicError("Run setup before opening a season");
   validateInputs(inputs, environments[target]);
   const assets = existingAssets(environments[target]);
-  if (!assets.ledger || !assets.lords || !assets.chests || !assets.cosmetics)
+  if (!hasEveryAsset(assets))
     throw new PublicError("Run setup to publish the environment address book before opening a season");
   const context: Season = {
     environment: target,
@@ -30,7 +30,7 @@ export async function main() {
     inputs,
     keys: store.read<Keys>("keys.json"),
     secrets: store.read<Secrets>("secrets.json"),
-    assets: assets as Assets,
+    assets,
     provider: new RpcProvider({ nodeUrl: inputs.rpc, blockIdentifier: "latest" }),
     output: console.log,
   };

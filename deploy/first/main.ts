@@ -21,6 +21,7 @@ import {
   configureLedger,
   deployAsset,
   existingAssets,
+  hasEveryAsset,
   deploymentBlock,
   recordedLedgerBlock,
   loadArtifact,
@@ -221,7 +222,7 @@ export function preparationSteps(context: Deployment): Step[] {
       cost: "measured first dev declaration/deployment/setup/funding total about 84 STRK; budget 200",
       inspect: async () => {
         const assets = existingAssets(context.target);
-        if (Object.keys(assets).length !== 5 || !context.provider)
+        if (!hasEveryAsset(assets) || !context.provider)
           return {
             done: false,
             detail: "declare absent classes; deploy missing contracts at fixed salts; publish public addresses",
@@ -232,13 +233,13 @@ export function preparationSteps(context: Deployment): Step[] {
         if (!context.keys || !context.inputs) return waiting("Saved account identities unavailable");
         await verifyLedgerAccounts(
           context.provider,
-          assets.ledger!,
+          assets.ledger,
           accountIdentity(context.keys.deployer).address,
           accountIdentity(context.keys.relay).address,
           context.inputs.cosignerPublicKey,
         );
         const block = recordedLedgerBlock(context.target);
-        if (block === undefined || !(await isDeploymentBlock(context.provider, assets.ledger!, block)))
+        if (block === undefined || !(await isDeploymentBlock(context.provider, assets.ledger, block)))
           return { done: false, detail: "record the ledger's deployment block beside its address" };
         context.assets = assets as Assets;
         return { done: true, detail: "all public addresses resolve to deployed contracts" };

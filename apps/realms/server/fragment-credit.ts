@@ -83,6 +83,16 @@ const RECORDED_CREDITS = {
   "direct-seal": "seal",
 } as const satisfies Record<keyof typeof OPERATOR_CREDITS, OperatorCreditKind>;
 
+const accountDeletedAnswer = async (db: D1Database, raw: unknown): Promise<Response | null> => {
+  const realmsId = (raw as { realmsId?: unknown } | null)?.realmsId;
+  if (typeof realmsId !== "string") return null;
+  const deletion = await db
+    .prepare(`SELECT 1 AS held FROM "account_deletions" WHERE "realms_id" = ?`)
+    .bind(realmsId)
+    .first();
+  return deletion && json({ error: "account_deleted" }, 410);
+};
+
 export async function handleOperatorCredit(
   request: Request,
   env: Pick<IdentityEnv, "VALUE_RELAY" | "DB">,
@@ -94,6 +104,8 @@ export async function handleOperatorCredit(
   const raw = await readJsonBody(request);
   const body = readCreditBody(raw);
   if (!body) return json({ error: "invalid_operator_credit" }, 400);
+  const deleted = await accountDeletedAnswer(env.DB, body);
+  if (deleted) return deleted;
   const response = await relayResponse(() => env.VALUE_RELAY[operation](relayBodyOf(raw)));
   if (response.ok)
     await recordOperatorCredit(env.DB, recordOf(credit as keyof typeof RECORDED_CREDITS, body, raw), now(), "done");
@@ -102,10 +114,10 @@ export async function handleOperatorCredit(
 
 const relayCarry =
   (operation: "carryGlory" | "grantSkin") =>
-  async (request: Request, env: Pick<IdentityEnv, "VALUE_RELAY">): Promise<Response> => {
+  async (request: Request, env: Pick<IdentityEnv, "VALUE_RELAY" | "DB">): Promise<Response> => {
     if (request.method !== "POST") return json({ error: "not_found" }, 404);
     const raw = await readJsonBody(request);
-    return relayResponse(() => env.VALUE_RELAY[operation](raw));
+    return (await accountDeletedAnswer(env.DB, raw)) ?? relayResponse(() => env.VALUE_RELAY[operation](raw));
   };
 
 export const handleGloryCarry = relayCarry("carryGlory");

@@ -223,6 +223,7 @@ export function changeSteps(change: Change): ChangeStep[] {
     approve: () => planApproval(directory, part),
   });
 
+  const seasonCommand = pnpm("season", environment, directory);
   return [
     {
       id: "ready",
@@ -413,14 +414,14 @@ export function changeSteps(change: Change): ChangeStep[] {
     {
       id: "calendar",
       does: `Season ${NEXT_SEASON}'s dates are in the calendar`,
-      wayBack: "the dates can move until the opening",
+      wayBack: `until the opening: new dates in inputs.json, then ${seasonCommand.argv.join(" ")}`,
       look: ({ calendarSeason }) =>
         look(
           calendarSeason === NEXT_SEASON,
           `season ${NEXT_SEASON}`,
           `season ${calendarSeason ?? "none"}; dates from inputs.json`,
         ),
-      commands: [pnpm("season", environment, directory)],
+      commands: [seasonCommand],
     },
     {
       id: "opening",
