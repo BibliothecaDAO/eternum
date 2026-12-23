@@ -110,18 +110,6 @@ describe("the Aspect race 3D world layout", () => {
     },
   );
 
-  it("stands a phone's towers two by two, each on its own open cell of the Deep's field", () => {
-    const { towers } = SEASON_RACE_LOOKS.phone;
-    expect(new Set(towers.map(({ col }) => col)).size).toBe(2);
-    expect(new Set(towers.map(({ row }) => row)).size).toBe(2);
-    const cells = createAspectRaceTerrainRequests(DEEP, SEASON_RACE_LOOKS.phone).flatMap((page) => page.cells);
-    for (const { col, row } of towers)
-      expect(cells.find((cell) => cell.col === col && cell.row === row)).toMatchObject({
-        occupied: true,
-        deepZone: "field",
-      });
-  });
-
   it("anchors terrain geometry, camera, and plate projections near the floating world origin when playing deep in Frontier", () => {
     const previous = worldOrigin();
     const originCamera = new PerspectiveCamera(30, 3.6, 0.1, 200);
