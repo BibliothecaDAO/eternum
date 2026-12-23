@@ -86,11 +86,14 @@ export const nextOrderTray = (look: HudLook, cancel: () => void, width: number):
         face: "panel",
         section: true,
         grow: 2,
-        height: 56,
-        align: "center",
-        justify: "center",
         attributes: HUD_PART,
-        body: [trayChip(look, "hourglass", words.nextOrder, words.afterThisOne)],
+        body: [
+          row([trayChip(look, "hourglass", words.nextOrder, words.afterThisOne)], {
+            height: 56,
+            align: "center",
+            justify: "center",
+          }),
+        ],
       }),
       row([kitOf(look).button(words.cancel, cancel, { kind: "quiet", grow: 1 })], {
         grow: 1,

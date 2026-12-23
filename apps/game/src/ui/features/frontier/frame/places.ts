@@ -271,9 +271,6 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
     face: "bare",
     chosen: selected,
     key: `layer-${layer.key}`,
-    height: line === undefined ? (phone ? 48 : 36) : undefined,
-    pad: phone ? [6, 8, 6, 8] : [4, 8, 4, 8],
-    justify: "center",
     label,
     press: () => {
       close();
@@ -299,7 +296,12 @@ const layerRow = (look: HudLook, layer: LayerView, close: () => void): UiBox => 
           ),
           selected && art("check", 16),
         ],
-        { gap: phone ? 12 : 8, align: "center" },
+        {
+          height: line === undefined ? (phone ? 48 : 36) : undefined,
+          gap: phone ? 12 : 8,
+          pad: phone ? [6, 8, 6, 8] : [4, 8, 4, 8],
+          align: "center",
+        },
       ),
     ],
   });

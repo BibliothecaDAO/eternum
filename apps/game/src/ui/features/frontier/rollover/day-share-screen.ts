@@ -85,7 +85,7 @@ const shareSheet = (
         { gap: 8 },
       ),
     ],
-    actions: verbsOf(view, look),
+    actions: verbsOf(view, look, width),
   });
 };
 
@@ -93,27 +93,34 @@ const cardPicture = ({ url, told }: DayShareView["card"], { width, height }: Car
   url === null
     ? kitOf(look).panel({
         face: "well",
-        width,
-        height,
-        align: "center",
-        justify: "center",
-        body: [text(words.share.making, look.type.label, look.tone.muted)],
+        body: [
+          row([text(words.share.making, look.type.label, look.tone.muted)], {
+            width,
+            height,
+            align: "center",
+            justify: "center",
+          }),
+        ],
       })
     : row([image(url, width, { height, radius: ROUND })], {
         element: { tag: "div", label: told, attributes: { role: "img", "data-shared-card": "" } },
       });
 
-const verbsOf = ({ share, take, post }: DayShareView, look: HudLook): UiBox[] => {
+const verbsOf = ({ share, take, post }: DayShareView, look: HudLook, width: number): UiBox[] => {
   const steps = [
     verb(take, look, { iconUrl: iconUrl("copy"), step: 1 }),
     verb(post, look, { iconUrl: iconUrl("twitter"), step: 2, isMain: !share }),
   ];
-  if (!share) return steps;
+  if (!look.phone) return steps;
+  const inARow = width >= NARROWEST;
   return [
-    column([verb(share, look, { iconUrl: iconUrl("share"), isMain: true }), row(steps, { gap: 8, wrap: true })], {
-      gap: 8,
-      grow: 1,
-    }),
+    column(
+      [
+        share && verb(share, look, { iconUrl: iconUrl("share"), isMain: true }),
+        ...(inARow ? [row(steps, { gap: 8 })] : steps),
+      ],
+      { gap: 8, grow: 1 },
+    ),
   ];
 };
 
@@ -128,7 +135,7 @@ const verb = (
     iconUrl,
     busy: busy ? words.share.making : undefined,
     disabled,
-    end: step === undefined ? undefined : badge({ word: String(step) }),
+    end: step === undefined ? undefined : badge({ word: String(step), tint: "ink", face: "outlined" }),
     grow: look.phone ? 1 : undefined,
   });
 };

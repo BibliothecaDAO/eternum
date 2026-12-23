@@ -117,11 +117,14 @@ const foldPortrait = ({ aspect }: EmissaryLesson, look: HudLook, size: number): 
   kitOf(look).panel({
     face: "well",
     edge: look.aspect[aspect],
-    width: size,
-    height: size,
-    align: "center",
-    justify: "center",
-    body: [image(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64), size - 4)],
+    body: [
+      row([image(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64), size - 4)], {
+        width: size,
+        height: size,
+        align: "center",
+        justify: "center",
+      }),
+    ],
   });
 
 const skipControls = ({ skipping }: EmissaryLesson, look: HudLook): UiBox[] => {
