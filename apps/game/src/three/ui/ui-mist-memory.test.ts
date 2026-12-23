@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import { MIST_SECONDS, UiMistMemory } from "./ui-mist-memory";
-import { VEIL_LIGHTENS } from "./ui-mist";
+import { VEIL_FOOT_LIGHT, VEIL_LIGHTENS } from "./ui-mist";
 import { MIST_TINTS, mistLookOf } from "./ui-mist-look";
 import { column, type UiPaint } from "./ui-node";
 
@@ -102,8 +102,9 @@ describe("a window's veil", () => {
     [0, 1, 2].map((at) => top[at]! * share + under[at]! * (1 - share));
 
   it.each(MIST_TINTS)("keeps words readable over a white ground in %s, at its lightest cloud", (tint) => {
-    const { deep, light } = mistLookOf({ tint, on: "veil" });
-    const lightest = over(over(light, VEIL_LIGHTENS, deep), deep[3], WHITE);
+    const { deep, light, glow } = mistLookOf({ tint, on: "veil" });
+    const atItsFoot = over(glow, VEIL_FOOT_LIGHT, over(light, VEIL_LIGHTENS, deep));
+    const lightest = over(atItsFoot, deep[3], WHITE);
     for (const words of [APP_LOOK.tone.ink, APP_LOOK.tone.muted])
       expect((lightOf(words) + 0.05) / (lightOf(lightest) + 0.05)).toBeGreaterThan(4.5);
   });

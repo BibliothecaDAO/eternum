@@ -1,6 +1,6 @@
 import type { AspectId, LayerPlace } from "@bibliothecadao/types";
 
-import { ASPECT_HEX, HUD_COLORS, MIST_HEX } from "@/tokens";
+import { ASPECT_HEX, HUD_COLORS, luminance, MIST_HEX } from "@/tokens";
 
 import { colorOf, type UiColor, withAlpha } from "./ui-node";
 import type { UiRendered } from "./ui-tile";
@@ -39,31 +39,32 @@ export interface UiMistShown {
 }
 
 const ROLES = {
-  veil: { cloud: 0.88, pool: 1, glow: 0, reach: 40, simmer: 0 },
+  veil: { cloud: 0.9, pool: 1, glow: 0, reach: 56, simmer: 0 },
   panel: { cloud: 0.5, pool: 0.12, glow: 0.7, reach: 0, simmer: 0 },
   button: { cloud: 0, pool: 0, glow: 0.9, reach: 14, simmer: 0.35 },
   main: { cloud: 0, pool: 0.6, glow: 0.9, reach: 14, simmer: 0.8 },
 } as const satisfies Record<MistRole, { cloud: number; pool: number; glow: number; reach: number; simmer: number }>;
 
 const DEEPENED = 0.3;
-const NIGHT = 0.55;
+const VEIL = { night: 0.14, billow: 0.42 };
+const GAMMA = 2.4;
 
 const darkened = ([red, green, blue]: UiColor, share: number): UiColor => [red * share, green * share, blue * share, 1];
 
+const VIOLET = luminance(MIST_HEX.surface.light);
+
+const asDarkAsViolet = (hex: string): UiColor =>
+  darkened(colorOf(hex), Math.min(1, (VIOLET / luminance(hex)) ** (1 / GAMMA)));
+
 interface MistTones {
-  night: UiColor;
   deep: UiColor;
-  light: UiColor;
+  light: string;
 }
 
-const ofOneColour = (hex: string): MistTones => {
-  const deep = darkened(colorOf(hex), DEEPENED);
-  return { night: darkened(deep, NIGHT), deep, light: colorOf(hex) };
-};
-const ofThePlace = ({ deep, top, light }: (typeof MIST_HEX)[keyof typeof MIST_HEX]): MistTones => ({
-  night: darkened(colorOf(deep), NIGHT),
+const ofOneColour = (hex: string): MistTones => ({ deep: darkened(colorOf(hex), DEEPENED), light: hex });
+const ofThePlace = ({ top, light }: (typeof MIST_HEX)[keyof typeof MIST_HEX]): MistTones => ({
   deep: colorOf(top),
-  light: colorOf(light),
+  light,
 });
 
 const TINTS: Readonly<Record<UiMistTint, MistTones>> = {
@@ -78,18 +79,24 @@ const TINTS: Readonly<Record<UiMistTint, MistTones>> = {
   gold: ofOneColour(HUD_COLORS.gold),
 };
 
+const plain = ({ deep, light }: MistTones) => ({ deep, light: colorOf(light), glow: colorOf(light) });
+const veiled = ({ light }: MistTones) => {
+  const dark = asDarkAsViolet(light);
+  return { deep: darkened(dark, VEIL.night), light: darkened(dark, VEIL.billow), glow: dark };
+};
+
 export const CROSSING_LIGHT = colorOf(HUD_COLORS.gold);
 
 export const MIST_TINTS = Object.keys(TINTS).map((name) => (/^\d$/.test(name) ? Number(name) : name)) as UiMistTint[];
 
 export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
-  const { cloud, pool, glow, reach, simmer } = ROLES[on];
-  const { night, deep, light } = TINTS[tint];
+  const { cloud, pool, glow: shine, reach, simmer } = ROLES[on];
   const veils = on === "veil";
+  const { deep, light, glow } = veils ? veiled(TINTS[tint]) : plain(TINTS[tint]);
   return {
-    deep: withAlpha(veils ? night : deep, cloud),
-    light: withAlpha(veils ? deep : light, pool),
-    glow: withAlpha(light, glow),
+    deep: withAlpha(deep, cloud),
+    light: withAlpha(light, pool),
+    glow: withAlpha(glow, shine),
     reach,
     simmer,
     veils,

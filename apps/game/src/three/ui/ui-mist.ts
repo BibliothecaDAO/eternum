@@ -22,13 +22,14 @@ import { mistPicture, TALL_PER_WIDE } from "./ui-mist-picture";
 
 const [WARM_RED, WARM_GREEN, WARM_BLUE] = CROSSING_LIGHT;
 const CLOUD_PX = 420;
-const DRIFT = { x: 0.012, y: 0.02 };
-const SECOND = { scale: 2.1, x: -0.017, y: 0.013 };
+const DRIFT = { x: 0.036, y: 0.045 };
+const SECOND = { scale: 2.1, x: -0.05, y: 0.035 };
 const GLINT = { finer: 3, touched: 0.35, band: 0.12, bright: 2.4 };
 const RIM_PX = 9;
 const CLEAR_TOP = 0.2;
-const FEATHER = { reach: 1.6, ragged: 1.2 };
-export const VEIL_LIGHTENS = 0.35;
+const FEATHER = { reach: 1.4, ragged: 1.4 };
+export const VEIL_LIGHTENS = 0.55;
+export const VEIL_FOOT_LIGHT = 0.08;
 const SWEEP = { from: -1.4, across: 2.8, band: 0.16, rimPx: 3 };
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 
@@ -115,7 +116,13 @@ export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"
     mix(mix(deep.rgb, light.rgb, cloud.mul(cloud).mul(0.7)), light.rgb, pooled),
     drifting.oneMinus().mul(pooled.oneMinus()).oneMinus().mul(within),
   );
-  const ground = vec4(mix(deep.rgb, light.rgb, billow.mul(VEIL_LIGHTENS)), deep.a.mul(within));
+  const atTheFoot = smoothstep(0.55, 1, down)
+    .mul(mix(0.5, 1, billow))
+    .mul(VEIL_FOOT_LIGHT);
+  const ground = vec4(
+    mix(mix(deep.rgb, light.rgb, billow.mul(VEIL_LIGHTENS)), glow.rgb, atTheFoot),
+    deep.a.mul(within),
+  );
   const resting = mix(mist, ground, veils);
 
   const level = levelOf(touch, clock);

@@ -801,7 +801,7 @@ export const seatSide = (seat: number | null): SeatSide => {
 };
 
 /** A #rrggbb colour's relative luminance (WCAG 2). */
-const luminance = (colour: string): number => {
+export const luminance = (colour: string): number => {
   const [r, g, b] = [1, 3, 5].map((at) => {
     const channel = parseInt(colour.slice(at, at + 2), 16) / 255;
     return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
