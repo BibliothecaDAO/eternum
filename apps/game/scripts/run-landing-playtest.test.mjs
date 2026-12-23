@@ -18,17 +18,31 @@ describe("readLandingOptions", () => {
     expect(LANDING_PLAYS.filter(({ scenario }) => !STEP_SETS[scenario])).toEqual([]);
   });
 
-  it("plays a scene named by hand on a computer and a phone, the landing's own size and renderer among them", () => {
-    expect(readLandingOptions(["lab-race", "lab-cosmetics"]).plays).toEqual([
-      { scenario: "lab-race", viewport: "1920x1080" },
-      { scenario: "lab-race", viewport: "390x844" },
-      { scenario: "lab-cosmetics", viewport: "390x844" },
-      { scenario: "lab-cosmetics", viewport: "1920x1080" },
+  it("plays a scene named by hand on every screen it is made for, on WebGPU too where it looks different there", () => {
+    const screensOf = (scenario) =>
+      readLandingOptions([scenario]).plays.map(({ viewport, rendererMode }) => `${viewport} ${rendererMode}`);
+    expect(screensOf("lab-race")).toEqual(["1920x1080 webgpu-force-webgl", "390x844 webgpu-force-webgl"]);
+    expect(screensOf("lab-hud-sheets")).toEqual([
+      "360x800 webgpu-force-webgl",
+      "390x844 webgpu-force-webgl",
+      "768x1024 webgpu-force-webgl",
     ]);
-    expect(readLandingOptions(["lab-rings-surface"]).plays).toEqual([
-      { scenario: "lab-rings-surface", viewport: "384x832" },
-      { scenario: "lab-rings-surface", viewport: "1440x900", rendererMode: "webgpu-auto" },
+    expect(screensOf("lab-rings-surface")).toEqual([
+      "1440x900 webgpu-force-webgl",
+      "384x832 webgpu-force-webgl",
+      "1440x900 webgpu-auto",
+      "384x832 webgpu-auto",
     ]);
+  });
+
+  it("can play again by name each run the landing plays", () => {
+    const outside = landingRuns(LANDING_PLAYS, "/run").filter(
+      ({ out }) =>
+        !landingRuns(readLandingOptions(LANDING_PLAYS.map((play) => play.scenario)).plays, "/run").some(
+          (run) => run.out === out,
+        ),
+    );
+    expect(outside).toEqual([]);
   });
 
   it("holds the landing to its few plays: a new one takes the place of another", () => {

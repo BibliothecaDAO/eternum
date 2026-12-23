@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { startClient } from "./client-playtest/client-server.mjs";
+import { FIRST_WIN_SETS } from "./client-playtest/steps/first-win.mjs";
 import { freeMemoryMb } from "./client-playtest/free-memory.mjs";
 import { startLabApi } from "./client-playtest/lab-api.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
@@ -39,6 +40,25 @@ export const LANDING_PLAYS = [
   { scenario: "lab-translated", viewport: LAPTOP },
 ];
 
+const VIEWPORTS = [DESKTOP, PHONE];
+const SCENARIO_VIEWPORTS = {
+  ...Object.fromEntries(Object.keys(FIRST_WIN_SETS).map((scenario) => [scenario, [LAPTOP, PHONE]])),
+  "lab-beasts": [LAPTOP, PHONE],
+  "lab-actions-oath-pick": [LAPTOP, PHONE],
+  "lab-actions-refills": [LAPTOP, PHONE],
+  "lab-cosmetics": [LAPTOP, PHONE],
+  "lab-deep-take": [LAPTOP, NARROW_PHONE],
+  "lab-rings-surface": [LAPTOP, NARROW_PHONE],
+  "lab-rings-veil": [LAPTOP, NARROW_PHONE],
+  "lab-rings-hollow": [LAPTOP, NARROW_PHONE],
+  "lab-realm-world": [LAPTOP, PHONE],
+  "lab-hud-sheets": ["360x800", PHONE, "768x1024"],
+  "lab-share-cards": [DESKTOP],
+  "lab-translated": [LAPTOP],
+  "lab-way-down": [LAPTOP, PHONE],
+};
+const WEBGPU_SCENARIOS = ["lab-high-ground", "lab-rings-surface"];
+
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(SCRIPTS_DIR, "run-client-playtest.mjs");
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/playtest");
@@ -66,14 +86,10 @@ export function readLandingOptions(argv, callerDir = process.cwd()) {
   return { plays: named.length > 0 ? named.flatMap(playsOf) : LANDING_PLAYS, outRoot, width };
 }
 
-const isOnAPhone = ({ viewport }) => viewport === PHONE || viewport === NARROW_PHONE;
-
-const playsOf = (scenario) => {
-  const inTheLanding = LANDING_PLAYS.filter((play) => play.scenario === scenario);
-  const onBoth = [DESKTOP, PHONE].map((viewport) => ({ scenario, viewport }));
-  const missing = onBoth.filter((play) => !inTheLanding.some((listed) => isOnAPhone(listed) === isOnAPhone(play)));
-  return [...inTheLanding, ...missing];
-};
+const playsOf = (scenario) =>
+  [WEBGL, ...(WEBGPU_SCENARIOS.includes(scenario) ? [WEBGPU] : [])].flatMap((rendererMode) =>
+    (SCENARIO_VIEWPORTS[scenario] ?? VIEWPORTS).map((viewport) => ({ scenario, viewport, rendererMode })),
+  );
 
 export const landingRuns = (plays, runDir) =>
   plays.map(({ scenario, viewport, rendererMode = WEBGL }) => ({

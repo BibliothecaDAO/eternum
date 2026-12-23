@@ -283,7 +283,7 @@ takes the place of another. As many run at once as the memory free at the start 
 one at least, and never more than `--width` (default one for every two cores). Each leaves its evidence and `run.log` in
 `<run>/<scene>/<viewport>/` (`<scene>-webgpu/` when it plays on WebGPU) and every verdict in `<run>/verdicts.json`. It
 fails (exit 1) naming each play that failed. Scene names play those alone:
-`pnpm --dir apps/game playtest:landing lab-oath-slots`, on a computer and a phone.
+`pnpm --dir apps/game playtest:landing lab-oath-slots`, on every screen each is made for (`SCENARIO_VIEWPORTS`).
 
 `lab-translated` plays the actions game on a page translated from the map on: the translator of
 `translation-resilience/simulator` runs in its own world beside the page, as a browser's does, and adds ` [fr]` to every
