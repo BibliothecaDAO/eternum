@@ -94,7 +94,6 @@ const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
     notice: phone
       ? { type: type.labelLight, iconSize: 16, gap: 6, pad: [6, 10, 6, 10] }
       : { type: type.body, iconSize: 20, gap: 8, pad: [8, 12, 8, 12] },
-    switch: { width: 40, height: 24, thumb: 18 },
     button: {
       iconSize: 20,
       type: { primary: type.control, secondary: type.control, quiet: type.strong, danger: type.strong },

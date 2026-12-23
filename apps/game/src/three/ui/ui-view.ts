@@ -589,7 +589,6 @@ export class UiView {
     const focused = id === this.focused;
     const paint = { ...node.paint, ...(id === this.hovered && node.hover), ...(focused && node.focus) };
     painter.plate(x, y, width, height, paint, clip);
-    if (focused) this.drawFocus(painter, placed, y, paint.radius ?? 0, clip);
     const typed = this.mirror.typedIn(id);
     if (typed && this.fonts.get(fontOf(node.style))) this.drawTyped(painter, placed, typed, y, clip);
   }

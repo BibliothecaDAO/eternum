@@ -117,7 +117,7 @@ it("stands a picture over each word on one line of equal tabs, the chosen one in
     choices: ["a", "b", "c", "d", "e"].map((key) => ({
       key,
       label: key === "a" ? "All" : "Radiance",
-      iconUrl: "/i.png",
+      iconUrl: key === "a" ? undefined : "/i.png",
     })),
   });
   const placed = new UiLayout(
@@ -125,9 +125,10 @@ it("stands a picture over each word on one line of equal tabs, the chosen one in
     () => column([]),
   ).place(row([line], { width: 344 }), 0, 0, 344, 54);
   const { block } = APP_LOOK.surface;
-  const across = (344 - 4 * 4) / 5;
+  const all = 40;
+  const across = (344 - 4 * 4 - all) / 4;
   expect(placed.children[0]!.children.map(({ y, width, height }) => [y, width, height])).toEqual(
-    [0, 1, 2, 3, 4].map(() => [0, across, 54]),
+    [all, across, across, across, across].map((width) => [0, width, 54]),
   );
   expect(line.children.map((tab) => tab.kind === "box" && tab.paint)).toEqual([
     block.rest,
@@ -141,4 +142,48 @@ it("stands a picture over each word on one line of equal tabs, the chosen one in
 it("names a tab drawn as its icon alone", () => {
   show({ choices: [{ key: "a", label: "Knights", iconUrl: "/knight.png", wordless: true }] });
   expect(tabOf("Knights").getAttribute("aria-label")).toBe("Knights");
+});
+
+it("shares the whole width among tabs that have no picture at all, on the plates of a button", () => {
+  const line = tabs({
+    label: "Shelves",
+    face: "under",
+    phone: true,
+    chosen: "a",
+    choose: () => {},
+    choices: ["a", "b", "c"].map((key) => ({ key, label: "Radiance" })),
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(row([line], { width: 344 }), 0, 0, 344, 44);
+  const across = (344 - 2 * 4) / 3;
+  expect(placed.children[0]!.children.map(({ width, height }) => [width, height])).toEqual(
+    [across, across, across].map((width) => [width, 44]),
+  );
+  const { secondary } = APP_LOOK.surface;
+  expect(line.children.map((tab) => tab.kind === "box" && tab.paint)).toEqual([
+    secondary.chosen,
+    secondary.rest,
+    secondary.rest,
+  ]);
+});
+
+it.each([
+  { count: 3, phone: true, size: 14 },
+  { count: 4, phone: true, size: 12 },
+  { count: 4, phone: false, size: 15 },
+])("writes $count tabs of words alone at $size, phone: $phone", ({ count, phone, size }) => {
+  const line = tabs({
+    label: "Shelves",
+    face: "under",
+    phone,
+    chosen: 0,
+    choose: () => {},
+    choices: Array.from({ length: count }, (_, key) => ({ key, label: "Radiance" })),
+  });
+  const sizes = line.children.map(
+    (tab) => tab.kind === "box" && tab.children.flatMap((word) => (word.kind === "text" ? [word.style.size] : [])),
+  );
+  expect(sizes).toEqual(Array.from({ length: count }, () => [size]));
 });

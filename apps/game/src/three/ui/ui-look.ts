@@ -22,7 +22,8 @@ type UiRole =
   | "place"
   | "placeNear"
   | "placeFar"
-  | "plateLine";
+  | "plateLine"
+  | "strongLarge";
 type UiTone =
   | "ink"
   | "muted"
@@ -69,7 +70,6 @@ export interface UiLook extends UiFaces {
   window: { bodyPad: UiInsets };
   field: { type: UiTextStyle; iconSize: number; pad: number };
   notice: { type: UiTextStyle; iconSize: number; gap: number; pad: UiInsets };
-  switch: { width: number; height: number; thumb: number };
   button: { iconSize: number; type: Readonly<Record<UiButtonKind, UiTextStyle>> };
 }
 
@@ -105,9 +105,10 @@ export const titled = (style: UiTextStyle): UiTextStyle => ({
 
 const NEAR = { size: 27, line: 32 } as const;
 const FAR = { size: 17, line: 21 } as const;
+const LARGE = { size: 20, line: 24 } as const;
 const UNDER_NAME = { size: 13, line: 16 } as const;
 
-type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "plateLine";
+type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "plateLine" | "strongLarge";
 
 export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], DisplayRole> => {
   const place = (size: Pick<UiTextStyle, "size" | "line">): UiTextStyle => ({
@@ -121,6 +122,7 @@ export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], 
     placeNear: place(NEAR),
     placeFar: place(FAR),
     plateLine: { ...label, ...UNDER_NAME },
+    strongLarge: { ...value, ...LARGE },
   };
 };
 
@@ -245,7 +247,6 @@ export const APP_LOOK: UiLook = {
   window: { bodyPad: underTitle("sheet", [10, 14, 14, 14]) },
   field: { type: type.body, iconSize: 20, pad: 16 },
   notice: { type: type.body, iconSize: 22, gap: 16, pad: [12, 16, 12, 16] },
-  switch: { width: 48, height: 28, thumb: 22 },
   button: {
     iconSize: 22,
     type: { primary: type.control, secondary: type.control, quiet: type.control, danger: type.control },
