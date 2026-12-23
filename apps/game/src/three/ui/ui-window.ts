@@ -65,6 +65,7 @@ export const windowsOf = (look: UiLook) => {
   const frame = ({
     title,
     label = title,
+    line: under,
     iconUrl,
     cue,
     closing,
@@ -79,6 +80,7 @@ export const windowsOf = (look: UiLook) => {
   }: {
     title: string;
     label?: string;
+    line?: string;
     iconUrl?: string;
     cue?: UiChildren;
     closing?: UiClosing;
@@ -94,16 +96,19 @@ export const windowsOf = (look: UiLook) => {
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
     const shut = closing && closeButton(closing.label, closing.close);
+    const heading = text(title, look.windowTitle(width ?? Infinity), tone.ink, {
+      align: "start",
+      element: { tag: "h2" },
+      lines: 2,
+      shrink: true,
+      leastSize: LEAST_TITLE,
+    });
     const named = row(
       [
         iconUrl && image(iconUrl, TITLE_ICON),
-        text(title, look.windowTitle(width ?? Infinity), tone.ink, {
-          align: "start",
-          element: { tag: "h2" },
-          lines: 2,
-          shrink: true,
-          leastSize: LEAST_TITLE,
-        }),
+        under === undefined
+          ? heading
+          : column([heading, text(under, look.type.label, tone.muted, { lines: 1 })], { shrink: true }),
         ...(cue ?? []),
       ],
       { gap: HEAD_GAP, align: "center" },

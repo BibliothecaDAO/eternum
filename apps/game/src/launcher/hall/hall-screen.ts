@@ -24,7 +24,7 @@ import {
 } from "@/three/ui/ui-kit";
 import { APP_LOOK } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { words } from "@/ui/design-system/kit/words";
@@ -48,6 +48,7 @@ const PORTRAIT = 72;
 const ROW_ICON = 28;
 const FRIEND_PORTRAIT = 36;
 const ARROW = 18;
+const ORDER_ICON = 20;
 
 export interface HallLinks {
   open: (path: string) => void;
@@ -180,8 +181,11 @@ function pageAction(page: HallPage, { askCode, sendLords }: HallLinks): UiNode |
   return null;
 }
 
+const seasonsRealm = ({ own }: HallPlayer): string => (own ? words.hall.thisSeason : words.hall.theirSeason);
+
 const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallLinks): UiChildren => [
   playerHead(player),
+  player.endedSeason !== null && text(player.endedSeason, TYPE.strong, TONE.gold, { align: "center" }),
   (player.place !== null || player.glory !== null) &&
     row(
       [
@@ -199,7 +203,7 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
         key: "season-realm",
         lead: [icon(iconUrl("realm"), ROW_ICON)],
         title: player.realm.name,
-        detail: player.own ? words.hall.thisSeason : words.hall.theirSeason,
+        detail: player.endedSeason === null ? seasonsRealm(player) : undefined,
         end: player.realm.rank === null ? undefined : [text(player.realm.rank, TYPE.strong, TONE.ink)],
       }),
   player.own && player.realm === "none" && button(words.homeStep.found, links.createRealm, { kind: "primary" }),
@@ -257,6 +261,7 @@ const playerHead = (player: HallPlayer): UiBox => {
             { shrink: true, element: { tag: "h2", attributes: { "data-player-name": "" } } },
           ),
           text(player.allegiance ?? words.season.notOnBoard, TYPE.label, TONE.muted),
+          player.order && orderLine(player.order),
         ],
         { gap: 4, grow: 1 },
       ),
@@ -264,6 +269,13 @@ const playerHead = (player: HallPlayer): UiBox => {
     { gap: 14, align: "center" },
   );
 };
+
+const orderLine = ({ orderId, orderName }: NonNullable<HallPlayer["order"]>): UiBox =>
+  row([icon(iconUrl(orderMeaning(orderId)), ORDER_ICON), text(orderName, TYPE.label, TONE.ink, { lines: 1 })], {
+    gap: 6,
+    align: "center",
+    element: { tag: "div", attributes: { "data-player-order": String(orderId) } },
+  });
 
 const realmsRow = (view: HeldRealmsView, { showRealms, linkWallet }: HallLinks): UiNode => {
   const lead = [icon(iconUrl("realm"), ROW_ICON)];

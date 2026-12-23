@@ -1,6 +1,6 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { groundOf, insideFrame, type UiFace } from "../ui-faces";
-import type { UiBox, UiInsets } from "../ui-node";
+import type { UiBox, UiInsets, UiPaint } from "../ui-node";
 import type { DiscName, SurfaceName } from "../ui-skin";
 
 const OF_THE_SKIN = {
@@ -23,6 +23,7 @@ export interface PlateOptions {
   off?: boolean;
   edge?: UiTint;
   edgeWidth?: 1 | 2;
+  pointed?: boolean;
 }
 
 const isRound = (face: string): face is keyof typeof ROUND => face in ROUND;
@@ -32,6 +33,19 @@ const halfAcross = ({ width = Infinity, height = Infinity }: UiBox): number => {
   if (across === Infinity) throw new Error("A round plate needs a width or a height");
   return across / 2;
 };
+
+const pointedPaint = (paint: UiPaint): UiPaint => ({
+  ...paint,
+  rendered: paint.rendered && { ...paint.rendered, tall: undefined },
+  pressed: paint.pressed && pointedPaint(paint.pressed),
+});
+
+const pointedAtAnyHeight = ({ rest, hover, chosen, off }: UiFace): UiFace => ({
+  rest: pointedPaint(rest),
+  hover: pointedPaint(hover),
+  chosen: pointedPaint(chosen),
+  off: pointedPaint(off),
+});
 
 export const roomIn = ({ frame, ends }: UiLook, face: NonNullable<PlateOptions["face"]>, pad: UiInsets): UiInsets => {
   if (!(face in OF_THE_SKIN)) return pad;
@@ -48,11 +62,12 @@ export const plateOf = (look: UiLook) => {
 
   return (
     box: UiBox,
-    { face = "panel", chosen = false, off = false, edge, edgeWidth = 1 }: PlateOptions = {},
+    { face = "panel", chosen = false, off = false, edge, edgeWidth = 1, pointed = false }: PlateOptions = {},
   ): UiBox => {
     const pressed = box.element?.press ?? box.element?.href;
     const pressable = pressed !== undefined || box.element?.tag === "button";
-    const { rest, hover, chosen: lit, off: grey } = drawingOf(face, pressable);
+    const drawing = drawingOf(face, pressable);
+    const { rest, hover, chosen: lit, off: grey } = pointed ? pointedAtAnyHeight(drawing) : drawing;
     return {
       ...box,
       paint: {

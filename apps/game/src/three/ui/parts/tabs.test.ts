@@ -107,7 +107,7 @@ it.each([
   expect(placed.children[0]!.children.map(({ width }) => width)).toEqual(widths);
 });
 
-it("stands a picture over each word on one line of equal tabs, the chosen one in its lit piece", () => {
+it("stands a picture over each word on one line of equal tabs beside a narrow one, the chosen one in its lit piece", () => {
   const line = tabs({
     label: "Boards",
     face: "under",
@@ -117,7 +117,8 @@ it("stands a picture over each word on one line of equal tabs, the chosen one in
     choices: ["a", "b", "c", "d", "e"].map((key) => ({
       key,
       label: key === "a" ? "All" : "Radiance",
-      iconUrl: key === "a" ? undefined : "/i.png",
+      narrow: key === "a",
+      iconUrl: "/i.png",
     })),
   });
   const placed = new UiLayout(

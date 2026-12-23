@@ -7,10 +7,11 @@ import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
-import { useRealmsAccount } from "@/shell/herald";
+import { type DirectoryGame, useRealmsAccount } from "@/shell/herald";
 import { PartnerCheckFlow, usePartners } from "@/shell/partners/partner-check";
-import { realmsIdOfPlayerKey } from "@/shell/profile/player-route";
+import { realmsIdOfPlayerKey, seasonOfPlayerPage } from "@/shell/profile/player-route";
 import { useOwnSeasonStanding, useSeasonStanding } from "@/shell/profile/season-standing";
+import { useFinishedGame } from "@/shell/season-tab/finished-game";
 import { nextOf } from "@/shell/return-path";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { UiNode } from "@/three/ui/ui-node";
@@ -134,10 +135,18 @@ const NamedHall = ({ playerKey }: { playerKey: string }) => {
   return <ReadHall realmsId={realmsId} />;
 };
 
+const useSeasonItWasOpenedFrom = (): DirectoryGame | null | undefined => {
+  const season = seasonOfPlayerPage(useLocation().search);
+  const game = useFinishedGame(season);
+  return season === null ? null : game;
+};
+
 const ReadHall = ({ realmsId }: { realmsId: string }) => {
   const { data: account, isError, error, refetch } = useRealmsAccount(realmsId);
+  const opened = useSeasonItWasOpenedFrom();
   useReportedFailure("identity", error);
-  if (account && !isError) return <OtherHall key={account} account={account} realmsId={realmsId} />;
+  if (account && !isError && opened !== undefined)
+    return <OtherHall key={account} account={account} realmsId={realmsId} opened={opened} />;
   return <UnreadHall retry={isError ? () => void refetch() : null} />;
 };
 
@@ -148,10 +157,16 @@ const UnreadHall = ({ retry }: { retry: (() => void) | null }) => {
   return null;
 };
 
-const OtherHall = ({ account, realmsId }: { account: string; realmsId: string }) => {
+interface OtherHallProps {
+  account: string;
+  realmsId: string;
+  opened: DirectoryGame | null;
+}
+
+const OtherHall = ({ account, realmsId, opened }: OtherHallProps) => {
   const navigate = useNavigate();
   const identity = useIdentitySession();
-  const player = useHallPlayer(account, false, useSeasonStanding(account, false));
+  const player = useHallPlayer(account, false, useSeasonStanding(account, false, opened));
   const wins = useHallWins(account, false);
   const { openConversation } = useRealtimeChatActions();
   const { muted, toggle } = useMute(realmsId);

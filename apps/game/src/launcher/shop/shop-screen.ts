@@ -25,7 +25,8 @@ import type { ShopTab, ShopView } from "./use-shop-view";
 const SHELF_WIDTH = 700;
 const TALLEST_ON_PHONE = 490;
 const BESIDE_SHELF = 12;
-const NEXT_ROW_RIM = 18;
+const NEXT_ROW_SHOWN = 60;
+const RIM_AIR = 3;
 const CODE = { phone: { width: 140, lift: 0 }, desktop: { width: 150, lift: 12 } } as const;
 const CODE_HEIGHT = 44;
 const SHEET_SIDES = 48;
@@ -82,7 +83,7 @@ const underSettings = ({ purse, ways }: ShopFrame, ask: () => void, { width, pho
 const shelfHeightIn = (rows: readonly UiBox[], width: number, room: number): number => {
   const whole = heightOfWholeRows(rows, { width, gap: SHELF_GAP, room });
   const isAllShown = whole === heightOfWholeRows(rows, { width, gap: SHELF_GAP, room: Infinity });
-  return isAllShown ? whole : Math.min(room, whole + NEXT_ROW_RIM);
+  return isAllShown ? whole : Math.min(room, whole + NEXT_ROW_SHOWN);
 };
 
 const shelfPlace = (view: ShopView, links: ShopLinks, { width, phone }: PlaceScreen, room: PlaceRoom): UiBox => {
@@ -99,8 +100,8 @@ const shelfPlace = (view: ShopView, links: ShopLinks, { width, phone }: PlaceScr
       ...overShelf,
       column(rows, {
         gap: SHELF_GAP,
-        pad: [0, BESIDE_SHELF, 0, 0],
-        scroll: { maxHeight: shelfHeightIn(rows, inside, room.foot - top - taken) },
+        pad: [RIM_AIR, BESIDE_SHELF, 0, 0],
+        scroll: { maxHeight: RIM_AIR + shelfHeightIn(rows, inside, room.foot - top - taken - RIM_AIR) },
       }),
     ],
     {
@@ -152,7 +153,7 @@ const closedShop = (line: string, askCode: () => void): UiChildren => [
   button(words.sealCode.haveCode, askCode),
 ];
 
-export interface StrangerFacts {
+interface StrangerFacts {
   line: string | null;
   verb: string;
   signIn: () => void;

@@ -97,17 +97,24 @@ const winnerLine = (
   return { ...outcomeLine(outcome, inside - beside), height, offset: [side + beside, top] };
 };
 
-const aspectPlate = (card: AspectCardData, width: number, screen: PlaceScreen, open: () => void): UiBox => {
+interface PlateRoom {
+  width: number;
+  isLong: boolean;
+  screen: PlaceScreen;
+}
+
+const aspectPlate = (card: AspectCardData, { width, isLong, screen }: PlateRoom, open: () => void): UiBox => {
   const layout = ASPECT[layoutOf(screen)];
-  const isLong = card.height >= LONG_PROGRESS;
   const narrow = isLong ? NARROW_PLATE_LONG : NARROW_PLATE;
   const { emblem, gap } = width < NARROW_PLATE.under ? narrow : layout;
   const sign = image(iconUrl(aspectMeaning(card.aspectId), 128), emblem);
   const called = aspectName(card.aspectId);
-  const phoneProgress = isLong ? PLATE_LETTERS.phone.line : TYPE.labelStrong;
+  const phoneProgress = isLong ? PLATE_LETTERS.phone.line : PLATE_LETTERS.phone.state;
   const progressType = screen.phone ? phoneProgress : TYPE.strong;
   const ink = card.own ? TONE.good : TONE.ink;
-  const name = text(card.own ? `${called} · ${words.app.you}` : called, TYPE.label, ink, { lines: 1 });
+  const name = text(card.own ? `${called} · ${words.app.you}` : called, PLATE_LETTERS[layoutOf(screen)].state, ink, {
+    lines: 1,
+  });
   return panel({
     face: "button",
     width,
@@ -149,7 +156,7 @@ const footPlate = (figure: string | null, word: string, { width, phone }: FootRo
     body: [
       column(
         [
-          figure !== null && text(figure, TYPE.strong, TONE.gold, { lines: 1 }),
+          figure !== null && text(figure, PLATE_LETTERS.desktop.name, TONE.gold, { lines: 1 }),
           text(word, figure === null ? TYPE.strong : PLATE_LETTERS[phone ? "phone" : "desktop"].line, TONE.ink, {
             lines: 1,
           }),
@@ -191,6 +198,7 @@ const aspectPlates = (
   const isUnderTowers = feet.length === race.cards.length;
   const share = (inside - GAP * (inRow - 1)) / inRow;
   const width = isUnderTowers && !screen.phone ? ASPECT_PLATE_WIDTH : share;
+  const isLong = race.cards.some(({ height: progress }) => progress >= LONG_PROGRESS);
   const lastRow = Math.ceil(race.cards.length / inRow) - 1;
   const inColumn = (column: number) => side + column * (width + GAP);
   const underTower = ({ x, y }: TowerFoot) =>
@@ -200,7 +208,7 @@ const aspectPlates = (
   return race.cards.map((card, index) => {
     const foot = isUnderTowers && feet.find(({ aspectId }) => aspectId === card.aspectId);
     return {
-      ...aspectPlate(card, width, screen, () => doors.openBoard(card.aspectId)),
+      ...aspectPlate(card, { width, isLong, screen }, () => doors.openBoard(card.aspectId)),
       offset: foot ? underTower(foot) : atTheFoot(index),
     };
   });

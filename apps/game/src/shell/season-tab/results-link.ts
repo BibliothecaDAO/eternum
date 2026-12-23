@@ -1,7 +1,9 @@
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 import { formatAmount } from "@bibliothecadao/types";
 
-export const resultsHref = (game: GameRef) => `/results/${game.chainId}-${game.gameId}`;
+export const gameKeyOf = ({ chainId, gameId }: GameRef): string => `${chainId}-${gameId}`;
+
+export const resultsHref = (game: GameRef) => `/results/${gameKeyOf(game)}`;
 
 export const gameEndHref = (game: GameRef) => `${resultsHref(game)}?end`;
 export const isGameEnd = (search: string): boolean => new URLSearchParams(search).has("end");

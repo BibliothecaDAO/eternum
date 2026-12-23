@@ -2,6 +2,7 @@ import { flushSync } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import type { DirectoryGame } from "@/shell/herald";
+import { gameKeyOf } from "@/shell/season-tab/results-link";
 
 const DIRECTORY_DOWN = { data: undefined, isError: true, isPending: false, error: new Error("502"), refetch: vi.fn() };
 const BOARD_WAITING = { data: undefined, isError: false, isPending: true };
@@ -148,7 +149,10 @@ import { words } from "@/ui/design-system/kit/words";
 import { aspectName, formatCount, RESOURCE_PRECISION_BIGINT, sharedWords } from "@bibliothecadao/types";
 
 /** Where a row led: the Results address it opened. */
-const Opened = () => <p data-opened>{useLocation().pathname}</p>;
+const Opened = () => {
+  const { pathname, search } = useLocation();
+  return <p data-opened>{`${pathname}${search}`}</p>;
+};
 
 const press = (button: HTMLElement) => flushSync(() => button.click());
 const pressSaying = async (container: HTMLElement, word: string) => {
@@ -347,10 +351,10 @@ it("frames the names on a Glory board by eternal Glory, whatever the season's, a
   }
 });
 
-it("marks a finished season's Seal holders on its Glory board", async () => {
+it("opens a player from a finished season's board on that season", async () => {
   openShard();
   const members = [
-    { rank: 1, owner: "0x510f", realm: 1, glory: 320 },
+    { rank: 1, owner: "0x6481", realm: 1, glory: 320 },
     { rank: 2, owner: SEALED_OWNER, realm: 7, glory: 260 },
   ];
   roster.byAspect = { 1: { total: 2, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
@@ -360,9 +364,9 @@ it("marks a finished season's Seal holders on its Glory board", async () => {
   try {
     await openBoard(container);
     const board = () => container.querySelector('[data-roster="0"]');
-    await vi.waitFor(() => expect(board()?.textContent).toContain("Volcanic"));
-    const rows = [...board()!.querySelectorAll("ol > li")];
-    expect(rows.map((row) => row.querySelector("[data-seal-holder]") !== null)).toEqual([false, true]);
+    await vi.waitFor(() => expect(board()?.textContent).toContain("Canzi"));
+    press(board()!.querySelector<HTMLButtonElement>("ol > li button")!);
+    await opens(container, `/p/qc7af5?season=${gameKeyOf({ chainId: FRONTIER.chainId, gameId: endedRace().game_id })}`);
   } finally {
     await unmount();
   }
@@ -677,12 +681,10 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     expect(items.map((item) => item.hasAttribute("data-own"))).toEqual([false, true, false]);
     expect(items[0]!.textContent).toContain("Canzi");
     expect(items[0]!.textContent).toContain("410");
-    expect(items[1]!.textContent).toContain(catalogOrder(ownRealm.order).orderName);
     expect(items[1]!.textContent).toContain("320");
     expect(board.querySelector("[data-own-row]")?.textContent).toContain("320");
     expect(items[2]!.textContent).toContain("Volcanic");
     expect(items[2]!.textContent).toContain("260");
-    expect(items.map((item) => item.querySelector("[data-seal-holder]") !== null)).toEqual([false, false, true]);
     press(tabSaying(container, aspectName(ownAspect)));
     await vi.waitFor(() =>
       expect(container.querySelector(`[data-roster="${ownAspect}"]`)?.textContent).toContain("12"),
@@ -812,7 +814,7 @@ it.each([
       expect(section.textContent).toContain("190");
       const firstRow = section.querySelector<HTMLButtonElement>("ol > li button")!;
       press(firstRow);
-      await opens(container, "/p/qc7af5");
+      await opens(container, `/p/qc7af5?season=${gameKeyOf({ chainId: FRONTIER.chainId, gameId: FRONTIER.game_id })}`);
     } finally {
       shards.open.mockImplementation(async () => {
         throw new Error("unexpected shard read");

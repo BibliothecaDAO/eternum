@@ -18,6 +18,7 @@ export interface TabChoice<Key> {
   key: Key;
   label: string;
   wordless?: boolean;
+  narrow?: boolean;
   line?: string;
   iconUrl?: string;
   tint?: UiTint;
@@ -48,7 +49,7 @@ const UNDER = {
   height: 54,
   picture: 22,
   letters: { phone: 12, desktop: 13 },
-  wordAlone: { phone: 40, desktop: 70 },
+  narrow: { phone: 40, desktop: 70 },
   pad: [6, 4, 6, 4],
 } as const;
 const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 4, 0, 4] } as const;
@@ -124,7 +125,6 @@ export const tabsOf = (look: UiLook) => {
       const { height, letters, pad } = pictured ? UNDER : WORDS_ONLY;
       const crowded = phone && !pictured && choices.length >= CROWDED.from;
       const size = crowded ? CROWDED.phone : letters[at];
-      const wordAlone = pictured && choice.iconUrl === undefined;
       return column(
         [
           choice.iconUrl !== undefined && image(choice.iconUrl, UNDER.picture, { opacity: strength }),
@@ -135,7 +135,7 @@ export const tabsOf = (look: UiLook) => {
           pad,
           align: "center",
           justify: choice.iconUrl ? "between" : "center",
-          ...(wordAlone ? { width: UNDER.wordAlone[at] } : { grow: 1 }),
+          ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: 1 }),
         },
       );
     };

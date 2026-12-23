@@ -13,7 +13,7 @@ import {
   type UiNode,
   unseen,
 } from "@/three/ui/ui-node";
-import { aspectMeaning, type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { type AspectCardData, shareOf } from "@/ui/features/frontier/aspect/aspect-status-model";
@@ -40,7 +40,7 @@ const LIST_ROW = 42;
 const OWN_ROW = 50;
 const BOARD_GAP = 12;
 const LIST_SIDES: UiInsets = [0, 16, 0, 5];
-const OWN_ROW_SIDES: UiInsets = [4, 14, 4, 0];
+const OWN_ROW_SIDES: UiInsets = [0, 22, 0, 8];
 const FEWEST_ROWS = 3;
 const isMedal = (rank: number): rank is 1 | 2 | 3 => rank >= 1 && rank <= 3;
 const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
@@ -57,6 +57,9 @@ const rowsInSight = (phone: boolean, height: number | undefined): number =>
 
 const rankRoomOf = (rows: readonly RosterRow[]): number =>
   Math.max(LEAST_RANK_ROOM, 2 + 9 * String(Math.max(...rows.map(({ rank }) => rank))).length);
+
+export const playersOf = ({ roster }: Pick<RaceBoard, "roster">): string | undefined =>
+  roster.state === "ready" ? formatCount(roster.players, words.count.player) : undefined;
 
 export const emptyBoardWords = (board: AspectId | 0): string =>
   board === 0 ? words.season.boardEmpty : words.season.aspectRosterEmpty(aspectName(board));
@@ -137,7 +140,7 @@ export const racePartsOf = (look: UiLook) => {
         row(
           [
             altarMark(card),
-            text(aspectName(aspectId), TYPE.heading, aspectTone(aspectId), { grow: 1, lines: 1 }),
+            text(aspectName(aspectId), TYPE.heading, TONE.ink, { grow: 1, lines: 1 }),
             text(label, TYPE.strong, TONE.ink),
           ],
           { gap: 8, align: "center" },
@@ -239,28 +242,29 @@ export const racePartsOf = (look: UiLook) => {
       phone,
       label: words.season.gloryLeaderboard,
       choices: [
-        { key: 0, label: words.season.allPlayers, iconUrl: art("crown") },
+        { key: 0, label: words.season.allPlayers, iconUrl: art("crown"), narrow: true },
         ...aspects.map(({ id, name }) => ({ key: id, label: name, iconUrl: art(aspectMeaning(id)) })),
       ],
       chosen: race.board,
       choose: actions.chooseBoard,
     });
 
-  const gloryBoard = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiBox =>
-    panel({
+  const gloryBoard = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiBox => {
+    const players = playersOf(race);
+    const head = players === undefined ? undefined : row([text(players, TYPE.label, TONE.muted, { lines: 1 })]);
+    return panel({
       title: race.cards.length > 0 ? words.season.gloryLeaderboard : words.standings,
       iconUrl: art("leaderboard"),
       flush: true,
       attributes: { "data-roster": String(race.board) },
-      body: [column(boardInside(race, actions, room), { gap: BOARD_GAP, pad: CARD_SIDES })],
+      body: [column(boardInside(race, actions, { head, ...room }), { gap: BOARD_GAP, pad: CARD_SIDES })],
     });
+  };
 
   const boardInside = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiChildren => {
-    const { roster, note, cards } = race;
+    const { note, cards } = race;
     return [
-      room.head ??
-        (roster.state === "ready" &&
-          text(formatCount(roster.players, words.count.player), TYPE.label, TONE.muted, { lines: 1 })),
+      room.head,
       note !== null && read(note),
       cards.length > 0 && boardTabs(race, actions, room.phone),
       ...rosterParts(race, actions, room),
@@ -309,21 +313,19 @@ export const racePartsOf = (look: UiLook) => {
       face: "button",
       height: OWN_ROW,
       pad: OWN_ROW_SIDES,
+      press: entry.open,
       attributes: { "data-own-row": "" },
       body: [
-        {
-          ...listRow({
-            key: "own-row",
-            bare: true,
-            lead: [rankCell(entry.rank, rankRoom)],
-            title: playerName(entry),
-            end: entry.figures.map(({ value, label }) =>
+        row(
+          [
+            rankCell(entry.rank, rankRoom),
+            playerName(entry),
+            ...entry.figures.map(({ value, label }) =>
               row([text(value, TYPE.strong, TONE.gold), unseen(label, TYPE.label)]),
             ),
-            press: entry.open,
-          }),
-          height: LIST_ROW,
-        },
+          ],
+          { height: OWN_ROW, gap: 8, align: "center" },
+        ),
       ],
     });
 
@@ -346,17 +348,13 @@ export const racePartsOf = (look: UiLook) => {
     return row([shown], { width: RANK_WIDTH, justify: "center" });
   };
 
-  const playerName = ({ face, own, sealed, gloryTier, order }: RosterRow): UiBox =>
+  const playerName = ({ face, own, gloryTier }: RosterRow): UiBox =>
     name({
       grow: 1,
       own,
       tint: own ? "good" : "ink",
       portraitUrl: face.portraitUrl,
-      seal: sealed ? { iconUrl: art("final-seal"), label: words.shop.sealHolder } : undefined,
       glory: gloryTier,
-      crest: order
-        ? { iconUrl: iconUrl(orderMeaning(order.orderId)), name: order.orderName, wordless: true }
-        : undefined,
       ...writtenPlayerName({ state: face.state, text: face.name }),
     });
 

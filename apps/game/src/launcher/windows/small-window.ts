@@ -17,6 +17,7 @@ export interface SmallWindow {
 
 export interface SmallWindowOptions {
   title: string;
+  line?: string;
   cue?: UiChildren;
   close?: () => void;
   body: (width: number, height: number) => UiChildren;
@@ -34,11 +35,12 @@ export const smallWindow = (options: SmallWindowOptions): SmallWindow => ({
 });
 
 export const windowWithin = (
-  { title, cue, close, body, gap = 12, actions, attributes }: SmallWindowOptions,
+  { title, line, cue, close, body, gap = 12, actions, attributes }: SmallWindowOptions,
   { width, maxHeight }: { width: number; maxHeight: number },
 ): UiBox =>
   frame({
     title,
+    line,
     cue,
     closing: close && { label: words.close, iconUrl: iconUrl("close"), close },
     body: [column(body(width - WINDOW_SIDES, maxHeight - WINDOW_HEAD_AND_FOOT), { gap })],

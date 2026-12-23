@@ -113,7 +113,14 @@ export const figureOf =
     const picture = still && burning ? inFlames(still, sizes.icon[layout]) : still;
     const iconGap = sizes.iconGap[layout];
     const shown = roll ? rolled(roll) : value;
-    const number = shown !== undefined && text(shown, type[sizes.valueRole], tintOf(look, tint));
+    const number =
+      shown !== undefined &&
+      text(shown, type[sizes.valueRole], tintOf(look, tint), {
+        align: layout === "beside" ? "start" : align,
+        lines: 1,
+        shrink: true,
+        leastSize: type.label.size,
+      });
     const words = column(
       [
         layout === "inline" ? row([picture, number], { gap: iconGap, align: "center" }) : number,

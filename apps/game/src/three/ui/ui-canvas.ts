@@ -372,6 +372,10 @@ export class UiCanvas implements UiPainter {
       this.sheet.value = this.atlas.texture;
       this.fill(draw);
     }
+    if (this.full) {
+      this.atlas.placeTallestFirst();
+      this.fill(draw);
+    }
     if (this.full) console.error("The interface shows more drawings than its picture holds; some are missing");
   }
 

@@ -9,7 +9,7 @@ import { prizesInside } from "@/ui/features/frontier/achievements/prizes-screen"
 
 import { type SmallWindow, smallWindow, windowWithin } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
-import { racePartsOf } from "./race-parts";
+import { playersOf, racePartsOf } from "./race-parts";
 import { resultWindow } from "./season-result";
 import type { PastSeasonRow, ResultState, SeasonRace } from "./season-screen";
 
@@ -31,6 +31,7 @@ const boardWindow = (race: SeasonRace, chooseBoard: (board: SeasonRace["board"])
       return windowWithin(
         {
           title: words.season.gloryLeaderboard,
+          line: shown ? undefined : playersOf(race),
           close,
           attributes: { "data-roster": String(race.board) },
           body: () =>

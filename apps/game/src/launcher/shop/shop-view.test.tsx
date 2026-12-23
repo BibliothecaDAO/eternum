@@ -349,14 +349,14 @@ it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at
   expect(isPricedAt(page, words.shop.pass, words.fragmentsPage.price(SEAL_PRICE_CENTS))).toBe(true);
   const packs = ["Welcome", ...REPEATABLE_SHOP_PACKS] as const;
   expect(
-    packs.filter(
+    nonEmpty(packs).filter(
       (packId) => !isPricedAt(page, words.shop.packs[packId], words.fragmentsPage.price(SHOP_PACKS[packId].cents)),
     ),
   ).toEqual([]);
   await turnTo(page, words.shop.tabs.fragments);
   const bundles = Object.values(STORE_PRODUCTS);
   expect(
-    bundles.filter(
+    nonEmpty(bundles).filter(
       ({ fragments, cents }) =>
         !isPricedAt(page, words.fragmentsPage.pack(fragments), words.fragmentsPage.price(cents)),
     ),

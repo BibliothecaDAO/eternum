@@ -32,7 +32,7 @@ export interface ShopLinks {
   askCode: () => void;
 }
 
-export interface ShelfRoom {
+interface ShelfRoom {
   width: number;
   phone: boolean;
 }
@@ -58,7 +58,7 @@ const CARD = {
     height: 186,
     picture: 74,
     ownedPicture: 48,
-    name: TYPE.labelStrong,
+    name: PLATE_LETTERS.phone.state,
     under: PLATE_LETTERS.phone.line,
     tagHeight: 34,
   },
@@ -141,13 +141,14 @@ const cards = (wares: readonly Ware[], room: ShelfRoom): UiBox[] =>
     cardLine(wares.slice(line * ACROSS, (line + 1) * ACROSS), room),
   );
 
-const wareRow = (ware: Ware, room: ShelfRoom, least: number): UiBox => {
+const wareRow = (ware: Ware, room: ShelfRoom, least: number, pointed = false): UiBox => {
   const { picture, name, line, tag } = ROW[layoutOf(room)];
   const rowOf = (height?: number) =>
     panel({
       ...pressOf(ware),
       key: ware.key,
       face: "button",
+      pointed,
       width: room.width,
       height,
       justify: "center",
@@ -189,7 +190,7 @@ const sealRow = (view: ShopView, ask: () => void, room: ShelfRoom): UiBox => {
     buy: isSold ? ask : null,
     attributes: { "data-shop-seal": "" },
   };
-  return wareRow(seal, room, ROW[layoutOf(room)].sealHeight);
+  return wareRow(seal, room, ROW[layoutOf(room)].sealHeight, true);
 };
 
 const packLine = ({ owned }: ShopView, packId: PackId): string | undefined => {

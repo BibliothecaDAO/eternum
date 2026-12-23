@@ -5,6 +5,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { FigureRoll } from "../figure-roll";
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
+import { sizeWithin } from "../ui-layout";
 import type { UiBox, UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 import type { FigureOptions } from "./figure";
@@ -92,4 +93,9 @@ it("burns behind its picture alone, and only when asked", () => {
   const [flames, ...others] = burning({ value: "5", caption: "Paid", iconUrl: "/i.webp", burning: true });
   expect(others).toEqual([]);
   expect(flames!.children).toMatchObject([{ kind: "image", url: "/i.webp" }]);
+});
+
+it("keeps a long value on one line in a narrow place", () => {
+  const long = figure({ value: "250,000 wheat to share", size: "huge" });
+  expect(sizeWithin(long, 160).height).toBeLessThanOrEqual(sizeWithin(long, 1_000).height);
 });
