@@ -52,7 +52,7 @@ export class Launcher {
   private goal: PlaceFiles | null = null;
   private readonly ahead = new Map<PlaceFiles, Promise<Standing | null>>();
   private readonly loads = new Map<PlaceFiles, Promise<void>>();
-  private readonly kept = new Set<Standing>();
+  private kept: readonly Standing[] = [];
   private stopLoop: (() => void) | null = null;
   private turn = 0;
   private hasOpened = false;
@@ -121,7 +121,7 @@ export class Launcher {
   private async buildOneAhead(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
     await this.load(files);
     await this.untilQuiet(() => this.goal === files);
-    const hasRoom = this.goal === files || this.kept.size < settledRenderProfile().standingPlaces;
+    const hasRoom = this.goal === files || this.kept.length < settledRenderProfile().standingPlaces;
     return isWanted() && hasRoom ? this.build(files, isWanted) : null;
   }
 
@@ -162,25 +162,28 @@ export class Launcher {
 
   private keptPlaceOf(files: PlaceFiles): Standing | undefined {
     const { phone } = placeScreen();
-    return [...this.kept].find((kept) => kept.files === files && kept.phone === phone);
+    return this.kept.find((kept) => kept.files === files && kept.phone === phone);
   }
 
   private keepOnly(count: number): void {
-    const oldestFirst = [...this.kept].filter((kept) => kept !== this.standing);
-    for (const kept of oldestFirst.slice(0, Math.max(0, this.kept.size - count))) {
-      this.kept.delete(kept);
-      kept.place.dispose();
-    }
+    const leftLongestFirst = this.kept.filter((kept) => kept !== this.standing);
+    const givenBack = leftLongestFirst.slice(0, Math.max(0, this.kept.length - count));
+    this.kept = this.kept.filter((kept) => !givenBack.includes(kept));
+    givenBack.forEach(({ place }) => place.dispose());
   }
 
-  private keep(standing: Standing): Standing {
-    this.kept.delete(standing);
-    this.kept.add(standing);
+  private keepUnseen(standing: Standing): Standing {
+    this.kept = [standing, ...this.kept];
+    return standing;
+  }
+
+  private keepSeen(standing: Standing): Standing {
+    this.kept = [...this.kept.filter((kept) => kept !== standing), standing];
     return standing;
   }
 
   private stand(standing: Standing): void {
-    this.standing = this.keep(standing);
+    this.standing = this.keepSeen(standing);
     standing.place.shown();
   }
 
@@ -209,7 +212,7 @@ export class Launcher {
     place.advance(0, pose);
     if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
     const standing = { files, phone, place, camera };
-    if (isWanted()) return this.keep(standing);
+    if (isWanted()) return this.keepUnseen(standing);
     place.dispose();
     return null;
   }

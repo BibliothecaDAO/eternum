@@ -210,6 +210,20 @@ it("never gives back a place already seen to build one ahead", async () => {
   expect([hall.load, hall.forget, shop.forget].map(({ mock }) => mock.calls.length)).toEqual([1, 1, 0]);
 });
 
+it("gives back a place never seen before the one just left", async () => {
+  settleQuality("balanced");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, islands, gate, ...far] = Array.from({ length: 7 }, () => placeOf(() => {}));
+  await launcher.goTo(home!);
+  await launcher.buildAhead(nearOf(islands!, ...far), () => true);
+  await launcher.goTo(islands!);
+  await launcher.goTo(gate!);
+  await launcher.goTo(home!);
+  expect(home!.built).toHaveBeenCalledTimes(1);
+  expect(far.map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 0, 0, 1]);
+  launcher.leaveLand();
+});
+
 it("leaves the mist open when no place is drawn, as when a match was opened by its link", async () => {
   settleQuality("balanced");
   const screen = appScreen([]);
