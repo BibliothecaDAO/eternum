@@ -61,6 +61,7 @@ function standSeason(world: RaceWorld, screen: () => PlaceScreen): SeasonPlace {
   if (!movesAtRest) settleRaceWorld(world);
   return {
     scene: world.scene,
+    shown: () => world.terrain.tintWhatStandsOnIt(),
     stand: (at) => raceStand(lookOf(at), aspectOf(at)),
     standTowers(entries, goal) {
       standTowers(world, entries, goal);
