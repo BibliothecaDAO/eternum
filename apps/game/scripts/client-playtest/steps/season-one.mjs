@@ -175,9 +175,19 @@ export function seatThen(step) {
 export function buildQuestSteps() {
   return [
     ...seatThen({ name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") }),
-    rehearsalStep({ name: "build-barracks", play: buildABarracksOnce }),
+    rehearsalStep({ name: "build-barracks", play: buildForTheQuest }),
     rehearsalStep({ name: "claim-the-daily-quest", play: claimTheQuestOnce }),
   ];
+}
+
+const QUEST_STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null`;
+
+async function buildForTheQuest(context) {
+  const standing = await readUntil(() => context.browser.read(QUEST_STANDING), Boolean, PLAYABLE_WAIT_MS);
+  if (!standing) return { failed: "the top bar shows no daily quest" };
+  return standing === "running"
+    ? BUILD_BARRACKS_STEP.play(context)
+    : { standing, already: "the day's quest needs no building" };
 }
 
 async function claimTheQuestOnce(context) {
