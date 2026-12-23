@@ -1114,15 +1114,18 @@ async function leaveByTheHud({ browser, owner }) {
   else browser.click(panel);
   const offered = await readUntil(() => browser.read(buttonNamed(way)), Boolean, SHEET_WAIT_MS);
   if (!offered) return { missing: `${panel} showed no ${way}` };
-  const page = browser.read(PAGE_LOADED_AT);
-  browser.click(way);
-  const reached = await theLauncher(browser, owner);
-  return { by: `${panel}, ${way}`, ...reached, loadedAgain: browser.read(PAGE_LOADED_AT) !== page };
+  return leaveBy(`${panel}, ${way}`, () => browser.click(way), { browser, owner });
 }
 
 async function leaveByBack({ browser, owner }) {
-  browser.run(["back"]);
-  return { by: "Back", ...(await theLauncher(browser, owner)) };
+  return leaveBy("Back", () => browser.run(["back"]), { browser, owner });
+}
+
+async function leaveBy(by, leave, { browser, owner }) {
+  const page = browser.read(PAGE_LOADED_AT);
+  leave();
+  const reached = await theLauncher(browser, owner);
+  return { by, ...reached, loadedAgain: browser.read(PAGE_LOADED_AT) !== page };
 }
 
 const LAUNCHER_PLACES = ["/", "/islands"];
