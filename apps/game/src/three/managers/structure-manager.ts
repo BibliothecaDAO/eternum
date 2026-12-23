@@ -31,7 +31,7 @@ import {
 import { RiggedBeastLayer, riggedBeastHeight } from "../structures/rigged-beasts";
 import { projectionChangesForLayer } from "@bibliothecadao/eternum/game-sync";
 import { activeMapLayer } from "@/three/map-layer";
-import { readGloryTier, watchGloryTiers } from "@/hooks/use-glory-tier";
+import { readGloryTier, watchGloryTiers } from "@/utils/glory-tier";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { RewardTileModel } from "../rewards/reward-tile-model";

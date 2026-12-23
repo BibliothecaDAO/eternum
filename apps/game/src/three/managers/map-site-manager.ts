@@ -47,7 +47,7 @@ import {
 } from "../map-plates/map-plate-model";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
-import { readGloryTier, watchGloryTiers } from "@/hooks/use-glory-tier";
+import { readGloryTier, watchGloryTiers } from "@/utils/glory-tier";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { PLATE_CLEARANCE } from "./structure-visible-presentation";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";

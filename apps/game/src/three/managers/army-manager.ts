@@ -9,7 +9,7 @@ import { activeMapLayer } from "@/three/map-layer";
 import { onSidesChanged, watchedSide } from "@/utils/entity-ownership";
 import { accountAddress, useAccountStore } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
-import { readGloryTier, watchGloryTiers } from "@/hooks/use-glory-tier";
+import { readGloryTier, watchGloryTiers } from "@/utils/glory-tier";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { gameWorkerManager } from "@/managers/game-worker-manager";

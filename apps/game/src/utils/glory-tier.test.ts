@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 
 import { wire, wireKey } from "@/testing/frontier/facts";
 
-import { readGloryTier, watchGloryTiers } from "./use-glory-tier";
+import { readGloryTier, watchGloryTiers } from "./glory-tier";
 
 const RIVAL = 0x222n;
 
@@ -39,7 +39,13 @@ it("gives a rival their new tier as soon as their Glory passes it, and wakes the
   expect(redraw).toHaveBeenCalledTimes(2);
 });
 
-it("gives nobody a tier", () => {
-  expect(readGloryTier(new NativeFactStore(), null)).toBeUndefined();
-  expect(readGloryTier(new NativeFactStore(), 0n)).toBeUndefined();
+it("gives a tier to its winner alone, never to nobody", () => {
+  const store = new NativeFactStore();
+  wins(store, 150_000n);
+  expect([RIVAL, 0x333n, 0n, undefined].map((account) => readGloryTier(store, account))).toEqual([
+    "legend",
+    undefined,
+    undefined,
+    undefined,
+  ]);
 });

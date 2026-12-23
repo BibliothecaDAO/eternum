@@ -1,5 +1,4 @@
 import { type AspectId, type GloryTier, type RankedWords } from "@bibliothecadao/types";
-import { words } from "@/ui/design-system/kit/words";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { realmPaintingKind } from "@/ui/design-system/home-icons";
 

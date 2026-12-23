@@ -101,7 +101,6 @@ import { setActiveGame } from "@/runtime/world";
 import { setOpenGameSeats } from "@/utils/entity-ownership";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import {
-  aspectName,
   aspects,
   beastModel,
   DEEP_BEASTS,

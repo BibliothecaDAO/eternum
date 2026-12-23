@@ -21,7 +21,8 @@ describe("the name frame's tiers", () => {
   });
 
   it("does not round a player up to a tier", () => {
-    expect(gloryTierOf(1_000n * RESOURCE_PRECISION_BIGINT - 1n)).toBeUndefined();
+    const bronze = 1_000n * RESOURCE_PRECISION_BIGINT;
+    expect([bronze - 1n, bronze].map(gloryTierOf)).toEqual([undefined, "bronze"]);
   });
 
   it("reads the decimal string Herald serves, and gives no tier while the Glory is not known", () => {
