@@ -1,8 +1,7 @@
 import { tickUrl } from "./switch";
-import { insideFrame } from "../ui-faces";
+import { groundOf, insideFrame } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import {
-  blend,
   column,
   image,
   row,
@@ -50,9 +49,7 @@ const ROOM = 4;
 const LEAST_SIDE_PAD = 4;
 const FOOT_GAP = 8;
 const HEAD_HEIGHT = 28;
-const EDGE = 1.5;
 const MARK_INSET = 4;
-const NIGHT: UiColor = [0, 0, 0, 1];
 const LOCKED = { colour: 0.45, light: 0.5 };
 
 const lockedPicture = (url: string, size: number, { colour, light } = LOCKED): UiBox =>
@@ -67,21 +64,15 @@ export const cardsOf = (look: UiLook) => {
   const padIn = (inPanel = false): number => (inPanel ? PAD : edge + ROOM);
 
   const card = (options: UiCardOptions): UiBox => {
-    const { key, width, press, chosen, inPanel } = options;
+    const { key, width, press, chosen } = options;
     const paint = faceOf(options);
     const inside = drawnAt[options.pictureAt ?? "top"](options);
-    const hover = press && !chosen ? look.surface[inPanel ? "quiet" : "card"].hover : undefined;
+    const hover = press && !chosen ? groundOf(look, true).hover : undefined;
     return { ...inside, key, width, paint, hover, element: elementOf(options) };
   };
 
-  const faceOf = ({ state, chosen, tint, pictureAt, inPanel }: UiCardOptions): UiPaint => {
-    const color = tint && tintOf(look, tint);
-    if (color && pictureAt === "side")
-      return {
-        ...look.surface.card.rest,
-        glow: { color: withAlpha(color, 0.38), radius: 22 },
-      };
-    const face = look.surface[inPanel ? "quiet" : "card"];
+  const faceOf = ({ state, chosen, press }: UiCardOptions): UiPaint => {
+    const face = groundOf(look, press !== undefined);
     if (chosen) return face.chosen;
     if (state === "locked") return face.off;
     return face.rest;
@@ -156,7 +147,6 @@ export const cardsOf = (look: UiLook) => {
         gap: 6,
         align: "center",
         pad: [3, PAD, 3, PAD],
-        paint: { fill: blend(NIGHT, color, 0.6), fillTo: withAlpha(blend(NIGHT, color, 0.3), 0.65), fillAcross: true },
       },
     );
     const picture = pictureUrl !== undefined && image(pictureUrl, pictureSize, { height: 0, fill: true });
@@ -165,10 +155,9 @@ export const cardsOf = (look: UiLook) => {
         row([picture], {
           width: pictureSize,
           align: "stretch",
-          paint: { fill: blend(tone.surface, color, 0.55), fillTo: blend(tone.raised, color, 0.2) },
+          paint: { fill: withAlpha(color, 0.16) },
         }),
         pictureMark && overPictureFoot(pictureMark, pictureSize),
-        column([], { width: EDGE, paint: { fill: color } }),
         column(
           [
             head,

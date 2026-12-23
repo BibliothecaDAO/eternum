@@ -20,6 +20,9 @@ export const insideFrame = ({ edge }: Frame, [top, right, bottom, left]: UiInset
   left + edge,
 ];
 
+export const groundOf = ({ surface }: Pick<UiFaces, "surface">, pressable: boolean): UiFace =>
+  surface[pressable ? "quiet" : "row"];
+
 type Lettered = Letters & { states?: Partial<Record<SkinState, Partial<Letters>>> };
 
 const facesOf = <Name extends string, Given, Told>(

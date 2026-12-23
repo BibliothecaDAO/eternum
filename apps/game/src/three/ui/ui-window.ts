@@ -24,10 +24,11 @@ interface UiPage {
 
 const DIM: UiColor = [0, 0, 0, 0.6];
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
-const PHONE_EDGES: UiInsets = [10, 10, 14, 10];
+const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
 
-const ROOM = 4;
-const TITLE_ICON = 34;
+const ROOM = 8;
+const SIDE = 14;
+const TITLE_ICON = 28;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
@@ -55,7 +56,7 @@ type DrawIconButton = (label: string, iconUrl: string, press: () => void) => UiB
 export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
   const { tone } = look;
   const edge = look.frame.sheet.edge + ROOM;
-  const carved = look.frame.sheet.corner + ROOM;
+  const carved = look.frame.sheet.corner + SIDE;
 
   const frame = ({
     title,
@@ -90,37 +91,35 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
       [
         row(
           [
-            closing && column([], { width: look.control }),
             row(
               [
                 iconUrl && image(iconUrl, TITLE_ICON),
-                text(title, look.windowTitle(width ?? Infinity), tone.gold, {
-                  align: "center",
+                text(title, look.windowTitle(width ?? Infinity), tone.ink, {
+                  align: "start",
                   element: { tag: "h2" },
                   lines: 2,
                   shrink: true,
                 }),
                 ...(cue ?? []),
               ],
-              { grow: 1, gap: 8, align: "center", justify: "center" },
+              { grow: 1, gap: 8, align: "center" },
             ),
             closing && iconButton(closing.label, closing.iconUrl, closing.close),
           ],
           {
             gap: 8,
-            pad: [edge, edge, 8, edge],
+            pad: [edge, edge, 4, carved],
             align: "center",
             element: { tag: "div", dragDown: closing?.close },
           },
         ),
-        line(),
         column(body, { pad: [top, right, hasFoot ? bottom : bottom - edge, left], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
           row([note && column([note], { grow: 1 }), isGiven(actions) && actionRow(actions, !note)], {
             gap: 8,
             align: "center",
-            pad: [12, carved, edge + 10, carved],
+            pad: [8, carved, edge + 4, carved],
           }),
       ],
       {

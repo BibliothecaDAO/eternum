@@ -1,3 +1,4 @@
+import { groundOf } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import {
   column,
@@ -123,7 +124,7 @@ export const listOf = (look: UiLook) => {
     const { time, pictureUrl, lead, end, amount, controls, disabled } = options;
     const lit = options.chosen === true || options.own === true;
     const opens = !disabled && (options.press !== undefined || options.href !== undefined);
-    const { rest, chosen, off, hover } = look.surface.row;
+    const { rest, chosen, off, hover } = groundOf(look, options.press !== undefined || options.href !== undefined);
     const ground = lit ? chosen : disabled ? off : rest;
     const pressed = row(
       [

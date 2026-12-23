@@ -42,11 +42,11 @@ const TAB_STEPS: Readonly<Record<string, { from: (index: number, count: number) 
   Home: { from: () => 0, by: 1 },
   End: { from: (_, count) => count - 1, by: -1 },
 };
-const ICON = { beside: 18, alone: 22, above: 32 } as const;
+const ICON = { beside: 18, alone: 22, above: 26 } as const;
 const BOX_PAD = 4;
 const FAINT = 0.45;
 const CORNER = 6;
-const DOOR = { height: 66, gap: 2, badge: [ICON.above - 8, -4] } as const;
+const DOOR = { height: 54, gap: 1, badge: [ICON.above - 8, -4] } as const;
 
 const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, pressed: string): Key | null => {
   const step = TAB_STEPS[pressed];
@@ -121,7 +121,7 @@ export const tabsOf = (look: UiLook) => {
     const tab = (choice: TabChoice<Key>, index: number): UiBox => {
       const { key, tint, disabled = false, line, wordless, tip } = choice;
       const lit = key === chosen;
-      const ink = !lit && tint !== undefined ? tintOf(look, tint) : lit ? tone.ink : tone.muted;
+      const ink = !lit && tint !== undefined ? tintOf(look, tint) : lit ? tone.gold : tone.ink;
       const inside: UiBox = row(faceOf(choice, ink, lit), {
         gap: 6,
         height: line === undefined ? height : height + type.label.line,
@@ -135,7 +135,7 @@ export const tabsOf = (look: UiLook) => {
           ...inside,
           key: `tab-${key}`,
           grow: 1,
-          paint: look.bare.rest,
+          paint: lit ? look.bare.chosen : look.bare.rest,
           hover: disabled || lit ? undefined : look.bare.hover,
           element: {
             tag: choice.href === undefined ? "button" : "a",

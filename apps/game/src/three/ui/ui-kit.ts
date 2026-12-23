@@ -177,7 +177,6 @@ export const kitOf = (look: UiLook) => {
     column(
       [
         title !== undefined && panelHead(title, { iconUrl, cue }),
-        title !== undefined && rule(),
         column(body, {
           pad: flush ? underTitle("card", [4, 0, 0, 0]) : [title === undefined ? bottom : top, right, bottom, left],
         }),
@@ -194,7 +193,7 @@ export const kitOf = (look: UiLook) => {
     const name = row(
       [
         iconUrl && icon(iconUrl, look.panel.iconSize),
-        text(title, TYPE.heading, TONE.gold, { element: { tag: "h2" }, lines: 2, shrink: true }),
+        text(title, TYPE.heading, TONE.ink, { element: { tag: "h2" }, lines: 2, shrink: true }),
       ],
       { gap: 10, align: "center", shrink: true },
     );

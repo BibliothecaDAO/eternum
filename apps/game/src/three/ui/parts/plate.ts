@@ -1,5 +1,5 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { insideFrame, type UiFace } from "../ui-faces";
+import { groundOf, insideFrame, type UiFace } from "../ui-faces";
 import type { UiBox, UiInsets } from "../ui-node";
 import type { DiscName, SurfaceName } from "../ui-skin";
 
@@ -33,8 +33,9 @@ export const roomIn = ({ frame }: UiLook, face: NonNullable<PlateOptions["face"]
   face in OF_THE_SKIN ? insideFrame(frame[OF_THE_SKIN[face as keyof typeof OF_THE_SKIN]], pad) : pad;
 
 export const plateOf = (look: UiLook) => {
-  const drawingOf = (face: NonNullable<PlateOptions["face"]>): UiFace => {
+  const drawingOf = (face: NonNullable<PlateOptions["face"]>, pressable: boolean): UiFace => {
     if (face === "bare") return look.bare;
+    if (!pressable && (face === "quiet" || face === "button")) return groundOf(look, false);
     return isRound(face) ? look.disc[ROUND[face]] : look.surface[OF_THE_SKIN[face]];
   };
 
@@ -42,8 +43,9 @@ export const plateOf = (look: UiLook) => {
     box: UiBox,
     { face = "panel", chosen = false, off = false, edge, edgeWidth = 1 }: PlateOptions = {},
   ): UiBox => {
-    const { rest, hover, chosen: lit, off: grey } = drawingOf(face);
     const pressed = box.element?.press ?? box.element?.href;
+    const pressable = pressed !== undefined || box.element?.tag === "button";
+    const { rest, hover, chosen: lit, off: grey } = drawingOf(face, pressable);
     return {
       ...box,
       paint: {

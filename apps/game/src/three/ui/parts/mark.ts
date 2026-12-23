@@ -70,6 +70,7 @@ const SHIELD =
   "M4,.75H36A3.25,3.25 0 0 1 39.25,4V27.25A18,18 0 0 1 21.25,45.25H18.75A18,18 0 0 1 .75,27.25V4A3.25,3.25 0 0 1 4,.75Z";
 const SHIELD_WIDTH = 40 / 46;
 const RING_REACH = 41.5 / 44;
+const RING_ON_BUTTON = 0.8;
 const RING_THICKNESS = 3.5 / 44;
 
 const gemUrl = (color: UiColor): string =>
@@ -150,14 +151,17 @@ export const markOf = (look: UiLook) => {
 
     const edgeStrength = state === "faint" ? 0.5 : ring && !expanded ? 0.6 : 1;
 
+    const isButton = press !== undefined || opensTip || chosen !== undefined || expanded !== undefined;
+    const waits = state === "waiting" && { glow: { color: withAlpha(color, 0.65), radius: 8 } };
     const roundPaint = (): UiPaint => {
+      if (!isButton && !isFilled && disc === "button") return { ...waits };
       const { rest, chosen: lit, off } = look.disc[disc];
       const ground = isFilled ? { fill: color, radius: size / 2 } : isLit ? lit : isDimmed(state) ? off : rest;
       const edge = rim ? tintOf(look, rim) : isFilled ? blend(color, WHITE, 0.5) : fainter(color, edgeStrength);
       return {
         ...ground,
-        ...((isFilled || rim || tint !== "lineStrong") && { border: edge, borderWidth: rim ? 2 : 1.5 }),
-        ...(state === "waiting" && { glow: { color: withAlpha(color, 0.65), radius: 8 } }),
+        ...(isFilled && { border: edge, borderWidth: rim ? 2 : 1.5 }),
+        ...waits,
       };
     };
     const signInk = isFilled || isGem ? tone.dark : isDimmed(state) ? fainter(color, FAINT) : color;
@@ -165,8 +169,8 @@ export const markOf = (look: UiLook) => {
       iconUrl === undefined
         ? text(sign!, letteredAt(look, size, isGem), signInk)
         : image(iconUrl, icon, { opacity: isDimmed(state) ? FAINT : 1 });
+    const ringSize = size * RING_REACH * (isButton ? RING_ON_BUTTON : 1);
     const crown = Math.round(size * 0.6);
-    const isButton = press !== undefined || opensTip || chosen !== undefined;
     const element: UiElement = {
       tag: isButton ? "button" : "span",
       label,
@@ -196,8 +200,8 @@ export const markOf = (look: UiLook) => {
               : column([], { width, height, paint: roundPaint() }),
             ring && {
               kind: "ring",
-              width: size * RING_REACH,
-              height: size * RING_REACH,
+              width: ringSize,
+              height: ringSize,
               thickness: size * RING_THICKNESS,
               share: Math.min(1, Math.max(0, ring.share)),
               color: tintOf(look, ring.tint),
