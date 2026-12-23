@@ -1,6 +1,7 @@
-import { badge, button, loadingRows, panel, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
-import { image, row, text, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { button, loadingRows, panel, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
+import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { textWidth } from "@/three/ui/ui-type";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { COMMUNITY_LINKS, REALMS_WORLD_LINK } from "@/shell/frame/footer-links";
@@ -11,8 +12,9 @@ import { settingRow } from "./setting-row";
 import { smallWindow, type SmallWindow } from "./small-window";
 import type { SignInMethod } from "./use-sign-in-methods";
 
-const FACE = 38;
-const NETWORK = { height: 52, icon: 24 } as const;
+const FACE = 32;
+const GROUP_GAP = 14;
+const NETWORK = { least: 44, height: 52, icon: 26 } as const;
 
 export type SettingsPart =
   | "sound"
@@ -47,56 +49,59 @@ interface SettingsMenu {
   close: () => void;
 }
 
-export const settingsMenu = (view: SettingsMenu): SmallWindow => {
-  const player = view.player === "unread" ? null : view.player;
-  const opensPart = (lead: IconMeaning, title: string, part: SettingsPart) =>
-    settingRow({ lead, title, press: () => view.open(part), opens: true });
-  return smallWindow({
+const menuRow = (row: Omit<Parameters<typeof settingRow>[0], "bare">): UiBox => settingRow({ ...row, bare: true });
+
+export const settingsMenu = (view: SettingsMenu): SmallWindow =>
+  smallWindow({
     title: words.profile.settings,
     close: view.close,
-    gap: 6,
+    gap: GROUP_GAP,
     actions: view.leaveGame && [button(words.settings.leaveGame, view.leaveGame, { kind: "secondary" })],
     body: () => [
-      opensPart("volume", words.settings.sound, "sound"),
-      opensPart("eye", words.settings.graphics, "graphics"),
-      view.hasShortcuts && opensPart("info", words.settings.shortcuts, "shortcuts"),
-      ...personRows(view),
-      player &&
-        settingRow({
-          lead: "lock",
-          title: words.profile.devices,
-          value: player.deviceCount === null ? undefined : String(player.deviceCount),
-          press: () => view.open("devices"),
-          opens: true,
-        }),
-      settingRow({ lead: "book", title: words.profile.guide, press: view.openGuide, opens: true }),
-      settingRow({
-        lead: "news",
-        title: words.app.whatsNew,
-        mark: view.newsUnread ? badge({ label: words.chat.unread }) : undefined,
-        press: () => view.open("news"),
-        opens: true,
-      }),
-      view.install && settingRow({ lead: "download", title: words.profile.install, press: view.install }),
-      player && settingRow({ lead: "exit", title: words.profile.signOut, press: () => view.open("sign-out") }),
-      player &&
-        settingRow({
-          lead: "trash",
-          title: words.accountDeletion.title,
-          danger: true,
-          press: () => view.open("deletion"),
-        }),
+      column(gameRows(view)),
+      column(personRows(view)),
+      column(helpRows(view)),
+      isSignedIn(view.player) && column(leavingRows(view)),
       communityLine(view.openText),
       quietLine(view.openText),
     ],
   });
+
+const isSignedIn = (player: SettingsMenu["player"]): player is SettingsPlayer => player !== null && player !== "unread";
+
+const partRow = (
+  { open }: SettingsMenu,
+  part: SettingsPart,
+  row: Omit<Parameters<typeof menuRow>[0], "press" | "opens">,
+): UiBox => menuRow({ ...row, press: () => open(part), opens: true });
+
+const gameRows = (view: SettingsMenu): UiChildren => [
+  partRow(view, "sound", { lead: "volume", title: words.settings.sound }),
+  partRow(view, "graphics", { lead: "eye", title: words.settings.graphics }),
+  view.hasShortcuts && partRow(view, "shortcuts", { lead: "info", title: words.settings.shortcuts }),
+];
+
+const personRows = (view: SettingsMenu): UiChildren => {
+  if (view.player === "unread") return [loadingRows(words.homeStep.loading, 2)];
+  if (view.player === null)
+    return [menuRow({ lead: "person", title: words.app.signIn, press: view.signIn, opens: true })];
+  return accountRows(view, view.player);
 };
 
-const personRows = ({ player, open, signIn }: SettingsMenu): UiBox[] => {
-  if (player === "unread") return [loadingRows(words.homeStep.loading, 2)];
-  if (player === null) return [settingRow({ lead: "person", title: words.app.signIn, press: signIn, opens: true })];
-  return accountRows(player, open);
-};
+const helpRows = (view: SettingsMenu): UiChildren => [
+  menuRow({ lead: "book", title: words.profile.guide, press: view.openGuide, opens: true }),
+  partRow(view, "news", {
+    lead: "news",
+    title: words.app.whatsNew,
+    value: view.newsUnread ? words.chat.unread : undefined,
+  }),
+  view.install && menuRow({ lead: "download", title: words.profile.install, press: view.install }),
+];
+
+const leavingRows = (view: SettingsMenu): UiChildren => [
+  partRow(view, "sign-out", { lead: "exit", title: words.profile.signOut }),
+  partRow(view, "deletion", { lead: "trash", title: words.accountDeletion.title, danger: true }),
+];
 
 const QUIET_LINKS = [
   { word: words.footer.short.terms, to: SHELL_ROUTE_PATHS.terms },
@@ -107,23 +112,22 @@ const QUIET_LINKS = [
 
 const communityLine = (open: (path: string) => void): UiBox =>
   row(
-    COMMUNITY_LINKS.map(({ word, to, icon }) => ({
-      ...panel({
+    COMMUNITY_LINKS.map(({ word, to, icon }) =>
+      panel({
         key: word,
-        face: "quiet",
+        face: "bare",
+        width: Math.max(NETWORK.least, Math.ceil(textWidth(word, TYPE.label))),
         height: NETWORK.height,
-        grow: 1,
         gap: 4,
         align: "center",
         justify: "center",
         href: to,
         press: () => open(to),
         voice: "click",
-        body: [image(iconUrl(icon), NETWORK.icon), text(word, TYPE.label, TONE.muted, { lines: 1 })],
+        body: [image(iconUrl(icon), NETWORK.icon), text(word, TYPE.label, TONE.ink, { lines: 1 })],
       }),
-      growsFromItself: true,
-    })),
-    { element: { tag: "section", label: words.footer.community } },
+    ),
+    { justify: "between", element: { tag: "section", label: words.footer.community } },
   );
 
 const quietLine = (open: (path: string) => void): UiBox =>
@@ -135,25 +139,25 @@ const quietLine = (open: (path: string) => void): UiBox =>
     { gap: 8 },
   );
 
-const accountRows = ({ name, portraitUrl, methods, alerts }: SettingsPlayer, open: SettingsMenu["open"]) => [
-  settingRow({
+const accountRows = (
+  view: SettingsMenu,
+  { name, portraitUrl, methods, deviceCount, alerts }: SettingsPlayer,
+): UiChildren => [
+  menuRow({
     lead: "notifications",
     title: words.profile.notifications,
     controls: [deviceSwitch(alerts.device, words.profile.notifications)],
-    press: () => open("alerts"),
+    press: () => view.open("alerts"),
   }),
-  settingRow({
-    lead: portrait(portraitUrl, false, FACE),
-    title: words.profile.name,
-    value: name,
-    press: () => open("name"),
-    opens: true,
-  }),
-  settingRow({
+  partRow(view, "name", { lead: portrait(portraitUrl, false, FACE), title: words.profile.name, value: name }),
+  partRow(view, "sign-in", {
     lead: "person",
     title: words.profile.signInMethods,
     value: methods.map((method) => method.name).join(", ") || undefined,
-    press: () => open("sign-in"),
-    opens: true,
+  }),
+  partRow(view, "devices", {
+    lead: "lock",
+    title: words.profile.devices,
+    value: deviceCount === null ? undefined : String(deviceCount),
   }),
 ];

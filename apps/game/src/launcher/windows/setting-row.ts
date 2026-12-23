@@ -14,14 +14,27 @@ interface SettingRow {
   detail?: string;
   value?: string;
   mark?: UiNode;
+  bare?: boolean;
   controls?: UiChildren;
   press?: () => void;
   opens?: boolean;
 }
 
-export const settingRow = ({ lead, title, key = title, danger, value, mark, opens, ...rest }: SettingRow): UiBox =>
+export const settingRow = ({
+  lead,
+  title,
+  key = title,
+  danger,
+  value,
+  mark,
+  opens,
+  bare,
+  ...rest
+}: SettingRow): UiBox =>
   listRow({
     ...rest,
+    bare,
+    wraps: bare,
     key,
     lead: [
       row([typeof lead === "string" ? icon(iconUrl(lead), LEAD_ICON) : lead], { width: LEAD_WIDTH, justify: "center" }),
@@ -29,7 +42,7 @@ export const settingRow = ({ lead, title, key = title, danger, value, mark, open
     title: text(title, TYPE.strong, danger ? TONE.bad : TONE.ink, { lines: 2 }),
     end: [
       mark,
-      value !== undefined && text(value, TYPE.strong, TONE.ink, { lines: 1, shrink: true }),
+      value !== undefined && text(value, TYPE.strong, TONE.gold, { lines: 1, shrink: true }),
       opens && icon(iconUrl("arrow-right"), ARROW),
     ],
   });
