@@ -32,8 +32,9 @@ const parseConstants = (source) =>
 const propertyOf = (object, key) =>
   object?.type === "ObjectExpression"
     ? bare(
-        object.properties.find((entry) => entry.type === "Property" && !entry.computed && entry.key.name === key)
-          ?.value,
+        object.properties.find(
+          (entry) => entry.type === "Property" && !entry.computed && (entry.key.name ?? entry.key.value) === key,
+        )?.value,
       )
     : undefined;
 

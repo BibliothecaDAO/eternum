@@ -42,6 +42,8 @@ const FIRST_SITE = `JSON.stringify((() => {
   return rows.at(-1)?.value ?? null;
 })())`;
 
+const TILES_REVEALED = `JSON.stringify((window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Explore").length)`;
+
 const lessonIs = (browser, moment, status = "showing") =>
   readUntil(
     () => browser.read(LESSON),
@@ -85,6 +87,7 @@ const armyKeptAndToldWhy = ({ played }) =>
 async function exploreTheLitTiles({ browser, extraScreenshot }) {
   const startedAt = Date.now();
   const lesson = await lessonIs(browser, "explore");
+  if (lesson?.moment !== "explore") return { lesson, reveals: [], tiles: 0 };
   const reveals = [];
   for (let tiles = 1; tiles <= MOST_TILES; tiles += 1) {
     if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
@@ -115,7 +118,7 @@ async function exploreTheLitTiles({ browser, extraScreenshot }) {
     lesson,
     found,
     reveals,
-    tiles: reveals.length,
+    tiles: browser.read(TILES_REVEALED),
     site: browser.read(FIRST_SITE),
     tookMs: Date.now() - startedAt,
   };
@@ -173,7 +176,7 @@ async function whatComesNext({ browser, extraScreenshot }) {
 }
 
 const FIRST_WIN_STEPS = [
-  { name: "enter-on-realm", watchMs: 3_000, verify: inScene("hex") },
+  { name: "to-the-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
   BUILD_BARRACKS_STEP,
   { name: "to-the-map", play: goTo("Map", "map"), watchMs: 1_000, verify: inScene("map") },
   {
