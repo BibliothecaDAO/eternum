@@ -3,8 +3,9 @@ use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::Response;
 use serde_json::{Value, json};
+use std::borrow::Cow;
 use std::collections::HashMap;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -21,7 +22,7 @@ use crate::subscription::Selection;
 use crate::tables::{RouteName, RouteRow, TABLES};
 use crate::watch::{SlowAnswer, slow_answer};
 use crate::watched::{Watched, unstreamed};
-use crate::world::Refusal;
+use crate::world::{Refusal, is_finalized};
 
 #[derive(Debug)]
 enum Route {
@@ -32,6 +33,7 @@ enum Route {
     Roster(String, String),
     GiftSeals(String),
     Snapshot(String),
+    Entry(String),
     Directory,
     DirectoryUpdates,
     History(HistoryRoute),
@@ -47,6 +49,7 @@ fn route_at(name: RouteName, at: &[String]) -> Route {
         RouteName::Directory => Route::Directory,
         RouteName::DirectoryUpdates => Route::DirectoryUpdates,
         RouteName::Snapshot => Route::Snapshot(game()),
+        RouteName::Entry => Route::Entry(game()),
         RouteName::Query => Route::Query(game()),
         RouteName::AspectMembers => Route::Roster(game(), at[1].clone()),
         RouteName::Site => Route::Site(game(), at[1].clone()),
@@ -260,6 +263,40 @@ pub async fn answer(State(shared): State<Arc<Shared>>, ConnectInfo(Peer(peer)): 
     response
 }
 
+fn streamed_scope(shared: &Shared, game: &str, query: &HashMap<String, String>) -> Result<Selection, Response> {
+    let unknown = || answer_json(404, json!({ "error": "unknown_game", "game_id": game }));
+    let number = game_number(game).filter(|number| shared.head().preconfirmed.has_game(&shared.registry, *number)).ok_or_else(unknown)?;
+    let visit = scope_address(query.get("visit")).map_err(|()| {
+        public_headers(Response::builder().status(400))
+            .header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
+            .body(Body::from("Invalid gameplay account"))
+            .expect("response")
+    })?;
+    Ok(Selection { game: number, actor: scope_address(query.get("actor")).ok().flatten(), visit })
+}
+
+fn subscriber(shared: &Shared, selection: Selection, query: &HashMap<String, String>, caller: IpAddr) -> Result<Subscriber, Response> {
+    let watched = query.get("models").map(|models| watch(models, selection.actor.is_some())).transpose()?;
+    let place = shared.places.take(caller).ok_or_else(|| answer_json(429, json!({ "error": "too_many_streams", "limit": TABLES.limits.streams })))?;
+    Ok(Subscriber { selection, watched, place })
+}
+
+async fn entry_page(shared: Arc<Shared>, game: &str, query: &HashMap<String, String>, caller: IpAddr) -> Response {
+    let asked = streamed_scope(&shared, game, query).and_then(|selection| subscriber(&shared, selection, query, caller));
+    let Subscriber { selection, watched, place } = match asked {
+        Ok(asked) => asked,
+        Err(refused) => return refused,
+    };
+    match shared.entry(&selection, &place).await {
+        Ok(messages) => {
+            let shown: Vec<Cow<str>> = messages.iter().filter_map(|text| watched.as_ref().map_or(Some(Cow::Borrowed(&**text)), |watched| watched.narrow(text))).collect();
+            body(200, format!("[{}]", shown.join(",")), None)
+        }
+        Err(failure) if is_finalized(&failure) => error(409, "game_finalized"),
+        Err(failure) => error(500, failure),
+    }
+}
+
 async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Response {
     let (query, pairs) = parse_query(&request);
     if scope_address(query.get("actor")).is_err() {
@@ -272,14 +309,9 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
         return answer_json(503, json!({ "error": "game_stopped", "game_id": game.to_string(), "block": stop.block, "reason": stop.error }));
     }
     if let Some(game) = stream_game(request.uri().path()) {
-        let Some(number) = game_number(game).filter(|number| shared.head().preconfirmed.has_game(&shared.registry, *number)) else {
-            return answer_json(404, json!({ "error": "unknown_game", "game_id": game }));
-        };
-        let Ok(visit) = scope_address(query.get("visit")) else {
-            return public_headers(Response::builder().status(400))
-                .header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
-                .body(Body::from("Invalid gameplay account"))
-                .expect("response");
+        let asked = match streamed_scope(&shared, game, &query) {
+            Ok(asked) => asked,
+            Err(refused) => return refused,
         };
         if request.headers().contains_key(header::UPGRADE) {
             if let Err(refused) = TABLES.stream.refuse_unread(&pairs) {
@@ -288,16 +320,10 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
             if *shared.duty.borrow() == Duty::HandedOver {
                 return error(503, REPLACED);
             }
-            let actor = scope_address(query.get("actor")).ok().flatten();
-            let watched = match query.get("models").map(|models| watch(models, actor.is_some())).transpose() {
-                Ok(watched) => watched,
-                Err(refused) => return refused,
+            return match subscriber(&shared, asked, &query, shared.queries.caller(peer.ip(), request.headers())) {
+                Ok(subscriber) => socket::upgrade(shared, subscriber, request).await,
+                Err(refused) => refused,
             };
-            let Some(place) = shared.places.take(shared.queries.caller(peer.ip(), request.headers())) else {
-                return answer_json(429, json!({ "error": "too_many_streams", "limit": TABLES.limits.streams }));
-            };
-            let subscriber = Subscriber { selection: Selection { game: number, actor, visit }, watched, place };
-            return socket::upgrade(shared, subscriber, request).await;
         }
     }
     if request.method() == Method::OPTIONS {
@@ -318,6 +344,10 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
     }
     let route = match route {
         Route::DirectoryUpdates => return directory_updates(shared),
+        Route::Entry(game) => {
+            let caller = shared.queries.caller(peer.ip(), request.headers());
+            return entry_page(shared, &game, &query, caller).await;
+        }
         Route::History(route) => return history_routes::answer(&shared, route, &(query, pairs)).await,
         Route::Query(game) => {
             let caller = shared.queries.caller(peer.ip(), request.headers());
@@ -353,7 +383,7 @@ fn route_answer(shared: &Shared, route: Route, query: &HashMap<String, String>) 
         Route::GiftSeals(game) => gift_seals(shared, &game, query),
         Route::Snapshot(game) => snapshot(shared, &game, query),
         Route::Directory => directory(shared, query),
-        Route::DirectoryUpdates | Route::History(_) | Route::Query(_) => unreachable!("answered before the blocking pool"),
+        Route::DirectoryUpdates | Route::Entry(_) | Route::History(_) | Route::Query(_) => unreachable!("answered before the blocking pool"),
     }
 }
 
@@ -573,6 +603,7 @@ mod tests {
             ("/games", "Directory"),
             ("/games/updates", "DirectoryUpdates"),
             ("/games/:id/snapshot", r#"Snapshot("6")"#),
+            ("/games/:id/entry", r#"Entry("6")"#),
             ("/games/:id/query", r#"Query("6")"#),
             ("/games/:id/aspects/:aspect_id/members", r#"Roster("6", "7")"#),
             ("/games/:id/sites/:entity_id", r#"Site("6", "7")"#),

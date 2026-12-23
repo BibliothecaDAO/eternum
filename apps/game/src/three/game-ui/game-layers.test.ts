@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
 import { column, stack } from "@/three/ui/ui-node";
 import type { UiPainter } from "@/three/ui/ui-view";
+import { sheetsSteppedBack } from "@/testing/sheet-history";
 
 import { gameLayers, openGameView, openGameWindow } from "./game-layers";
 import { hudLook } from "@/three/ui/hud-look";

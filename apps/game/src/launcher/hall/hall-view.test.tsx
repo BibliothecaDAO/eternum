@@ -624,6 +624,10 @@ it("frames the player's name by their eternal Glory, their own and another's, an
   const unknown = await openHall("/p/qc7af5");
   await settled(() => expect(unknown.page.textContent).toContain(canonicalRealm(1).name));
   expect(unknown.page.querySelectorAll("[data-glory-tier]")).toHaveLength(0);
+  await unknown.leave();
+  reads.games = reads.games.map((game) => ({ ...game, status: "Settled" }));
+  const betweenSeasons = await openHall();
+  await settled(() => expect(tierOf(betweenSeasons.page)).toBe("gold"));
 });
 
 it("puts the Shop before sending LORDS out, and names the backup wallet with the way to remove it", async () => {

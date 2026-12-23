@@ -15,7 +15,7 @@ import { CodeWindow } from "@/launcher/windows/sign-in-code-window";
 import { HandoffWindow } from "@/launcher/windows/sign-in-handoff-window";
 import { StartWindow } from "@/launcher/windows/sign-in-start-window";
 import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
-import { failureSentence, type IdentityAction } from "@/ui/modules/identity/identity-failures";
+import { failureSentence, sendCodeFailure, type IdentityAction } from "@/ui/modules/identity/identity-failures";
 
 import { returnPathOf } from "../return-path";
 import { claimDefaultName, randomPortrait } from "./default-name";
@@ -192,9 +192,13 @@ const AnonymousConnect = ({
   };
 
   const emailCode = (email: string) =>
-    void run("send-code", async () => {
-      setStep({ kind: "code", email, expiresAt: codeExpiry(await identityClient.sendSignInCode(email)) });
-    });
+    void run(
+      "send-code",
+      async () => {
+        setStep({ kind: "code", email, expiresAt: codeExpiry(await identityClient.sendSignInCode(email)) });
+      },
+      (cause) => sendCodeFailure(providers, cause),
+    );
 
   if (step.kind === "handoff")
     return (
@@ -358,21 +362,28 @@ const useIdentityAction = (initialError: string | null) => {
   useEffect(() => {
     setError(initialError);
   }, [initialError]);
-  const run = useCallback(async (action: IdentityAction, body: () => Promise<void>): Promise<boolean> => {
-    if (busy.current) return false;
-    busy.current = true;
-    setRunning(action);
-    setError(null);
-    try {
-      await body();
-      return true;
-    } catch (cause) {
-      setError(failureSentence(action, cause));
-      return false;
-    } finally {
-      busy.current = false;
-      setRunning(null);
-    }
-  }, []);
+  const run = useCallback(
+    async (
+      action: IdentityAction,
+      body: () => Promise<void>,
+      refusal = (cause: unknown) => failureSentence(action, cause),
+    ): Promise<boolean> => {
+      if (busy.current) return false;
+      busy.current = true;
+      setRunning(action);
+      setError(null);
+      try {
+        await body();
+        return true;
+      } catch (cause) {
+        setError(refusal(cause));
+        return false;
+      } finally {
+        busy.current = false;
+        setRunning(null);
+      }
+    },
+    [],
+  );
   return { run, running, error, setError };
 };
