@@ -177,8 +177,6 @@
   "apps/game/src/ui/layouts/build-tag.test.tsx": 1,
   "apps/game/src/ui/modules/entity-details/hooks/use-realm-level-up.test.tsx": 5,
   "apps/game/src/ui/modules/identity/wallet-send.test.ts": 1,
-  "apps/game/src/ui/modules/leave-game-links.test.tsx": 1,
-  "apps/game/src/ui/modules/settings/notification-settings.test.tsx": 2,
   "apps/game/src/ui/motion/moments/reveal-amount.test.ts": 2,
   "apps/game/src/ui/motion/moments/reveal-yield.test.tsx": 2,
   "apps/game/src/ui/motion/motion-settings.test.ts": 1,

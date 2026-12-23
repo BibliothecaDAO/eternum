@@ -51,6 +51,5 @@
   "apps/game/src/ui/features/world/containers/top-header/attention-pill.tsx": 1,
   "apps/game/src/ui/features/world/containers/top-header/game-clock-policy.ts": 2,
   "apps/game/src/ui/features/world/containers/top-header/identity-chip.tsx": 2,
-  "apps/game/src/ui/features/world/hud/realm-card.tsx": 1,
-  "apps/game/src/ui/modules/settings/settings.tsx": 1
+  "apps/game/src/ui/features/world/hud/realm-card.tsx": 1
 }

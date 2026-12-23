@@ -23,7 +23,6 @@
   "apps/game/src/ui/features/world/components/bottom-right-panel/hex-minimap-camera.test.tsx": 1,
   "apps/game/src/ui/features/world/containers/top-header/see-results.test.tsx": 1,
   "apps/game/src/ui/modules/identity/l2-wallet.test.ts": 1,
-  "apps/game/src/ui/modules/settings/video-settings.test.tsx": 1,
   "apps/game/src/ui/motion/moments/reveal-yield.test.tsx": 1,
   "apps/game/src/utils/dev-mode.test.ts": 1
 }

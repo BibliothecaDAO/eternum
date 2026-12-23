@@ -41,7 +41,7 @@ import { OutOfGameLine } from "@/ui/features/world/hud/out-of-game";
 import { RealmCard as HoldingCard } from "@/ui/features/world/hud/realm-card";
 import { HudFrameContext } from "@/ui/layouts/hud-for";
 import { useHowToPlay } from "@/ui/modules/leave-game-links";
-import { SettingsPanel } from "@/ui/modules/settings/settings";
+import { MatchSettingsWindow } from "@/launcher/windows/match-settings-window";
 import { knownAmount } from "@/ui/utils/utils";
 import { isWatching } from "@/utils/can-issue-orders";
 import { configManager } from "@bibliothecadao/eternum";
@@ -133,11 +133,7 @@ const BlitzHudBody = () => {
   const sheets = (
     <>
       {showsCard && card?.sheet}
-      {surface === "settings" && (
-        <HudSheet label={words.settingsWord} onClose={close}>
-          <SettingsPanel />
-        </HudSheet>
-      )}
+      {surface === "settings" && <MatchSettingsWindow onClose={close} />}
     </>
   );
   if (desktop)

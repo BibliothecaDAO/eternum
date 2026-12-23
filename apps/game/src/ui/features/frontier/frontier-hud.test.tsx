@@ -436,11 +436,20 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
 const PHONE_SURFACES = {
   chat: { label: "Chat", open: () => pressPlace("Chat") },
   season: { label: "Season", open: () => pressPlace("Season") },
-  settings: { label: "Settings", open: () => fromMenu("Settings") },
 } satisfies Record<
   Exclude<
     HudSurface,
-    "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today" | "cart" | "achievements" | "shop"
+    | "army"
+    | "army-lost"
+    | "research"
+    | "feed"
+    | "realm"
+    | "menu"
+    | "today"
+    | "cart"
+    | "achievements"
+    | "shop"
+    | "settings"
   >,
   { label: string; open: () => Promise<unknown> }
 >;
@@ -460,6 +469,19 @@ it.each(Object.entries(PHONE_SURFACES))("stands a phone's %s in the kit's one fr
   expect(outermost.every((panel) => panel.hasAttribute("data-kit-frame"))).toBe(true);
   await act(async () => surface!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
   expect(surfaceNamed(label)).toBeNull();
+});
+
+it("opens the launcher's Settings over the match from the Menu, with Leave game, and closes it", async () => {
+  viewport.set(390);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  await renderHud();
+  await fromMenu(wordTable.settingsWord);
+  const settings = surfaceNamed(wordTable.settingsWord)!;
+  expect(surfaceNamed("Menu")).toBeNull();
+  const buttons = [...settings.querySelectorAll("button")];
+  expect(buttons.map((button) => button.textContent)).toContain(wordTable.settings.leaveGame);
+  await act(async () => buttons.find((button) => button.getAttribute("aria-label") === wordTable.close)!.click());
+  expect(surfaceNamed(wordTable.settingsWord)).toBeNull();
 });
 
 it("routes the phone Realm panel through the one-panel state so it replaces Today and closes cleanly", async () => {

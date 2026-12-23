@@ -77,9 +77,5 @@
   "apps/game/src/ui/features/world/containers/left-facets/merged-resource-panel.test.tsx": 1,
   "apps/game/src/ui/features/world/containers/military-modal.test.tsx": 1,
   "apps/game/src/ui/features/world/hud/realm-card.test.tsx": 1,
-  "apps/game/src/ui/modules/settings/app-settings.test.tsx": 1,
-  "apps/game/src/ui/modules/settings/keyboard-shortcuts.test.tsx": 1,
-  "apps/game/src/ui/modules/settings/notification-settings.test.tsx": 2,
-  "apps/game/src/ui/modules/settings/video-settings.test.tsx": 6,
   "apps/game/src/ui/shared/components/production-status-badge.test.tsx": 2
 }

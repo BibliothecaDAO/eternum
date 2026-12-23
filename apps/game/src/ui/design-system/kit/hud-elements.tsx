@@ -2178,14 +2178,6 @@ export const HudCheck = ({
   </button>
 );
 
-/** A setting: what it sets, its control at the end. */
-export const HudSetting = ({ name, children }: { name: string; children: ReactNode }) => (
-  <div className="ui-setting">
-    <span className="ui-setting__name">{name}</span>
-    {children}
-  </div>
-);
-
 /**
  * One of the HUD's round actions: its painting in a disc, its word under it, a count to act on on its rim, in a tone
  * when it says more (good: ready to collect). It is a button: its label, tooltip and anchor pass through.

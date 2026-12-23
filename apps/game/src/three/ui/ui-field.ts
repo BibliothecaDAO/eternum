@@ -198,7 +198,15 @@ export const fieldsOf = (look: UiLook) => {
     });
   };
 
-  const slide = ({ label, value, most, step = 1, disabled = false, touch, onSize }: UiSizeRowOptions): UiSlider =>
+  const slide = ({
+    label,
+    value,
+    most,
+    step = 1,
+    disabled = false,
+    touch,
+    onSize,
+  }: Omit<UiSizeRowOptions, "words" | "max">): UiSlider =>
     slider({
       value,
       min: 0,
@@ -269,5 +277,5 @@ export const fieldsOf = (look: UiLook) => {
     );
   };
 
-  return { typingField, codeBoxes, sizeRow };
+  return { typingField, codeBoxes, sizeRow, slide };
 };

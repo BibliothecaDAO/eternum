@@ -93,8 +93,6 @@
   "apps/game/src/ui/features/social/realtime-chat/ui/realtime-chat-shell.test.tsx": 7,
   "apps/game/src/ui/features/world/components/bottom-right-panel/minimap-side-colours.test.tsx": 1,
   "apps/game/src/ui/features/world/containers/left-facets/use-structure-actions.test.ts": 2,
-  "apps/game/src/ui/modules/settings/notification-settings.test.tsx": 2,
-  "apps/game/src/ui/modules/settings/video-settings.test.tsx": 1,
   "packages/chain/src/value-plane-isolation.test.ts": 10,
   "packages/chain/src/value-plane.test.ts": 11,
   "packages/core/src/managers/config-manager.building-category.test.ts": 2,

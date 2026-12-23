@@ -7,10 +7,8 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { isWatching } from "@/utils/can-issue-orders";
 import { isExplicitSpectateSession } from "@/utils/spectator-session";
 import { useRealmVisit } from "@/sync/active-game-client";
-import { words } from "@/ui/design-system/kit/words";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
-import { HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { SettingsPanel } from "@/ui/modules/settings/settings";
+import { MatchSettingsWindow } from "@/launcher/windows/match-settings-window";
 import { configManager } from "@bibliothecadao/eternum";
 import { type ComponentType, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useRealmVisitNavigation, useVisitedRealm } from "./board/realm-visit";
@@ -250,9 +248,7 @@ function FrontierHudBodyView({
     ) : surface === "feed" ? (
       <FrontierFeed onClose={close} />
     ) : surface === "settings" ? (
-      <HudSheet label={words.settingsWord} onClose={close}>
-        <SettingsPanel />
-      </HudSheet>
+      <MatchSettingsWindow onClose={close} />
     ) : null;
   const sheets = (
     <>

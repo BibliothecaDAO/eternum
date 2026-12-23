@@ -61,6 +61,8 @@ const topBarChecks = (chips) => [
   },
 ];
 
+const SETTINGS = wordAt("settingsWord");
+
 const press = (selector) => `(() => {
   const target = document.querySelector(${JSON.stringify(selector)});
   target?.click();
@@ -84,32 +86,6 @@ const OPEN_SHOP = [
   },
 ];
 
-const SETTINGS = wordAt("settingsWord");
-const THIS_DEVICE = wordAt("profile.thisDevice");
-const LAST_ALERT = wordAt(
-  "ALERT_SETTINGS.mention",
-  readFileSync(new URL("../../../packages/types/src/words/alerts.ts", import.meta.url), "utf8"),
-);
-
-const NOT_NOW = wordAt("notNow");
-const reachSwitch = (label) => `(() => {
-  const control = [...document.querySelectorAll('[role="switch"]')].find((node) => node.getAttribute("aria-label") === ${JSON.stringify(label)});
-  if (!control) return { found: false };
-  let list = control.parentElement;
-  while (list && !(/(auto|scroll)/.test(getComputedStyle(list).overflowY) && list.scrollHeight > list.clientHeight)) list = list.parentElement;
-  if (list) list.scrollTop += control.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
-  const box = control.getBoundingClientRect();
-  const x = box.left + box.width / 2;
-  const y = box.top + box.height / 2;
-  const hit = document.elementFromPoint(x, y);
-  return {
-    found: true,
-    scrolls: list !== null,
-    last: control === [...document.querySelectorAll('[role="switch"]')].at(-1),
-    inView: box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth,
-    reached: hit !== null && control.contains(hit),
-  };
-})()`;
 const OPEN_TODAY = press("button[data-hud-hung]");
 const PANELS = [
   { name: "today", act: OPEN_TODAY },
@@ -190,74 +166,7 @@ const NEWS = {
 };
 const OLDER_UPDATE = { name: "older-update", act: press(`[aria-label="${wordAt("news.olderUpdate")}"]`) };
 
-const ALERT_LIST = wordAt("alertSettings.fold");
-
-const alertSection = (expect) => `(() => {
-  const fold = [...document.querySelectorAll("button[aria-expanded]")].find(
-    (button) => button.textContent === ${JSON.stringify(ALERT_LIST)},
-  );
-  const section = fold?.closest(".ui-section")?.parentElement;
-  const shown = {
-    open: fold?.getAttribute("aria-expanded") === "true",
-    notices: section ? [...section.querySelectorAll('[role="alert"], [role="status"]')].map((notice) => notice.textContent) : null,
-  };
-  return { ...shown, ok: fold !== undefined && shown.open === ${expect.open} && shown.notices.length === ${expect.notices} };
-})()`;
-
-const ALERT_SETTINGS = [
-  { name: "popup-answered", act: pressNamed('[role="dialog"] button', NOT_NOW), or: ["true"], permission: "prompt" },
-  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed("[data-place-key]", SETTINGS)] },
-  {
-    name: "settings",
-    act: pressNamed('section[aria-label="Menu"] button', SETTINGS),
-    or: [`document.querySelector('[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]') !== null`],
-    reach: { label: THIS_DEVICE },
-  },
-  {
-    name: "device-off",
-    act: `(() => {
-      const device = document.querySelector('[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]');
-      if (device?.getAttribute("aria-checked") === "true") device.click();
-      return device !== null;
-    })()`,
-    holds: {
-      check: "the alert list stands folded while this device is off",
-      expression: alertSection({ open: false, notices: 1 }),
-    },
-  },
-  {
-    name: "turned-on",
-    permission: "granted",
-    act: press(`[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]`),
-    holds: {
-      check: "turning this device on opens the alert list",
-      expression: alertSection({ open: true, notices: 0 }),
-    },
-  },
-  { name: "last-alert", act: "true", reach: { label: LAST_ALERT, last: true } },
-  {
-    name: "blocked",
-    permission: "denied",
-    act: `(() => {
-      const fold = [...document.querySelectorAll("button[aria-expanded]")].find(
-        (button) => button.textContent === ${JSON.stringify(ALERT_LIST)},
-      );
-      fold?.closest(".ui-section")?.parentElement?.firstElementChild?.scrollIntoView({ block: "center" });
-      window.dispatchEvent(new Event("focus"));
-      return fold !== undefined;
-    })()`,
-    holds: { check: "a blocked device says so in one notice", expression: alertSection({ open: false, notices: 1 }) },
-  },
-];
-
-const reachCheck = (step, reach) => ({
-  check: `${step.reach.label} stands in view and takes a press${step.reach.last ? ", as the list's last switch" : ""}`,
-  ok: reach.found && reach.inView && reach.reached && (!step.reach.last || reach.last),
-  reach,
-});
-
 const FLOWS = {
-  "alert-settings": ALERT_SETTINGS,
   "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"] button') }, CONFIRM_OATH],
   "oath-replace-rerolls": [
     OPEN_OATH,
@@ -295,12 +204,8 @@ const layoutCheck = (b, check) => {
   return { check, ok: status === "completed", reason };
 };
 
-const allowNotifications = (devTools, baseUrl, setting) =>
-  devTools.sendToBrowser("Browser.setPermission", { permission: { name: "notifications" }, setting, origin: baseUrl });
-
-const playFlow = async (b, devTools, out, record, baseUrl) => {
+const playFlow = async (b, devTools, out, record) => {
   for (const [index, step] of FLOWS[record.scenario].entries()) {
-    if (step.permission) await allowNotifications(devTools, baseUrl, step.permission);
     let pressed = step.until ? await waitFor(b, step.until, DAY_END_MS) : b.evaluate(step.act);
     for (const fallback of pressed ? [] : (step.or ?? [])) {
       pressed = b.evaluate(fallback);
@@ -323,12 +228,6 @@ const playFlow = async (b, devTools, out, record, baseUrl) => {
       });
     }
     if (step.laidOut) record.checks.push(layoutCheck(b, `the HUD's layout holds after ${step.name}`));
-    if (step.holds) record.checks.push({ check: step.holds.check, ...b.evaluate(step.holds.expression) });
-    if (step.reach) {
-      const reach = b.evaluate(reachSwitch(step.reach.label));
-      await settle(b, PAGE_AT_REST, 10_000);
-      record.checks.push({ ...reachCheck(step, reach), still: await shootPage(devTools, out, `${name}-reached`) });
-    }
     if (step.standing) {
       const standing = b.evaluate(STANDING);
       record.checks.push({ check: `the quest stands ${step.standing}`, ok: standing === step.standing, standing });
@@ -401,7 +300,7 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
   record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
   if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(SIGNS)));
-  if (FLOWS[scenario]) await playFlow(b, devTools, out, record, new URL(baseUrl).origin);
+  if (FLOWS[scenario]) await playFlow(b, devTools, out, record);
   if (size.phone && scenario === KEYBOARD_SCENARIO) await proveDeployOnKeyboard(b, devTools, out, record, size);
   return record;
 };
