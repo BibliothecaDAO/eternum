@@ -476,6 +476,8 @@ export const LAB_NAMES: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
 /** The payout wallet linked on each screen's session; a screen not named here has none. */
 export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
   "quest-ready": LAB_WALLET,
+  "rank-violet": LAB_WALLET,
+  "rank-legend": LAB_WALLET,
   "guard-attacked": LAB_WALLET,
   "wallet-ready": LAB_WALLET,
   "wallet-realms": LAB_WALLET,
@@ -1045,6 +1047,8 @@ const labBattle = {
 
 export const LAB_SEASON_HISTORY: Partial<Record<LabScreen, readonly (typeof labBattle)[]>> = {
   "quest-ready": [],
+  "rank-violet": [],
+  "rank-legend": [],
   "guard-attacked": [labBattle],
 };
 export const LAB_SEASON_ROWS = {
