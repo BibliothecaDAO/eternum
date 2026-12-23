@@ -97,3 +97,21 @@ it("warns on a dark plate with its own colour on rim and letters, never on a but
   expect(drawnOf(said).letters).toEqual([tone.ink]);
   expect(drawnOf(said).plate).toBe(plates.notice.rest.rendered!.url);
 });
+
+it("stands on a soft ground whose two ends fade out, with no edge of its own", () => {
+  show(notice({ tint: "muted", face: "soft", title: "Gift", line: "Two hundred Fragments" }));
+  const grounds: { x: number; end: number; from: number; to: number }[] = [];
+  view.draw({
+    ...NOTHING_DRAWN,
+    plate: (x, _y, width, _height, { fill, fillTo, fillAcross, border, glow }) => {
+      expect([border, glow]).toEqual([undefined, undefined]);
+      if (fill) grounds.push({ x, end: x + width, from: fill[3], to: fillAcross ? fillTo![3] : fill[3] });
+    },
+  });
+  const [left, middle, right] = grounds.toSorted((one, other) => one.x - other.x);
+  expect(grounds).toHaveLength(3);
+  expect([left.from, right.to]).toEqual([0, 0]);
+  expect(middle.from).toBeGreaterThan(0);
+  expect([left.to, right.from]).toEqual([middle.from, middle.from]);
+  expect([left.end, middle.end]).toEqual([middle.x, right.x]);
+});

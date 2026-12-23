@@ -31,6 +31,7 @@ interface UiPage {
 }
 
 const DIM: UiColor = withAlpha(colorOf(MIST_HEX.surface.deep), 0.6);
+const TALL_TITLE_ROOM = 6;
 const { rim: RIM, corner: CORNER, inside: INSIDE } = UI_SKIN.window;
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
@@ -114,7 +115,7 @@ export const windowsOf = (look: UiLook) => {
           : column([heading, text(under, look.type.label, tone.muted, { lines: 1 })], { shrink: true }),
         ...(cue ?? []),
       ],
-      { gap: HEAD_GAP, align: "center" },
+      { gap: HEAD_GAP, align: "center", pad: [TALL_TITLE_ROOM, 0, TALL_TITLE_ROOM, 0] },
     );
     const head = row([{ ...named, grow: 1 }, shut], {
       key: HEAD_KEY,

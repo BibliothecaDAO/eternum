@@ -4,6 +4,7 @@ import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { fieldsOf } from "./ui-field";
+import { hudLook } from "./hud-look";
 import { button, confirm, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
 import { column, stack, type UiBox, type UiInput, type UiText } from "./ui-node";
@@ -297,4 +298,10 @@ it("rims every code box: muted while it waits, the next one its own, all red whe
   const next = APP_LOOK.surface.well.chosen.border;
   expect(rimsOf(false)).toEqual([muted, muted, next, muted]);
   expect(rimsOf(true)).toEqual([bad, bad, bad, bad]);
+});
+
+it.each([true, false])("starts a match's typed words clear of the plate's point (phone %s)", async (phone) => {
+  const field = fieldsOf(hudLook("frontier", phone)).typingField;
+  view.show(() => stack([field({ label: "Note", labelUnseen: true, value: "word", onType: () => {} })], PAGE));
+  await vi.waitFor(() => expect(drawn().words).toEqual([{ text: "word", x: 16 }]));
 });

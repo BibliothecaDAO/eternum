@@ -364,3 +364,23 @@ it.each([
   }
   pointed.dispose();
 });
+
+it.each([true, false])("keeps a two-line title clear of the top rim (phone %s)", (phone) => {
+  const kit = kitOf(hudLook("frontier", phone));
+  const node = kit.frame({
+    title: "Hyperstructure Archive of the North",
+    closing: { label: "Close", iconUrl: "/close.png", close: () => {} },
+    width: 300,
+    maxHeight: 400,
+    body: [column([], { height: 40 })],
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(node, 0, 0, 300, 400);
+  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+  const title = every(placed).find((each) => each.node.element?.tag === "h2")!;
+  const lineHeight = title.node.kind === "text" ? title.node.style.line : 0;
+  expect(title.height).toBeGreaterThanOrEqual(lineHeight * 2);
+  expect(title.y).toBeGreaterThanOrEqual(UI_SKIN.window.rim + 10);
+});
