@@ -20,7 +20,7 @@ import {
   backupUnits,
   chainIdOf,
   changeSteps,
-  expiresHourlyCopies,
+  bucketDeletions,
   nodeFaults,
   planFile,
   type Change,
@@ -53,11 +53,12 @@ class Season {
   cut = false;
   boardShown = true;
   blitzSeason: number | null = null;
-  hourlyCopiesExpire = false;
+  bucketRules = ["nightly- after 7 days"];
+  hourlyRule = "hourly- after 1 days";
   missing: string[] = [];
   facts: Omit<
     ChangeFacts,
-    "missing" | "relay" | "guardianServes" | "carried" | "boardShown" | "blitzSeason" | "hourlyCopiesExpire"
+    "missing" | "relay" | "guardianServes" | "carried" | "boardShown" | "blitzSeason" | "bucketDeletions"
   > = {
     box: {
       chain: "SEASON_1",
@@ -144,7 +145,10 @@ class Season {
     [/carry\.ts send .*fragments\.json/, () => this.carried.add("fragments")],
     [/run season production/, () => (this.facts.calendarSeason = 2)],
     [/blitz-season\.ts production 7$/, () => (this.blitzSeason = 7)],
-    [/lifecycle add eternum-backups hourly-expire hourly- --expire-days 1 /, () => (this.hourlyCopiesExpire = true)],
+    [
+      /lifecycle add eternum-backups hourly-expire hourly- --expire-days 1 /,
+      () => this.bucketRules.push(this.hourlyRule),
+    ],
     [/bash -s$/, () => (this.facts.box.backupUnits = backupUnits())],
   ];
 
@@ -171,7 +175,7 @@ class Season {
       guardianServes: async () => this.guardian,
       boardShown: async () => this.boardShown,
       blitzSeason: async () => this.blitzSeason,
-      hourlyCopiesExpire: async () => this.hourlyCopiesExpire,
+      bucketDeletions: async () => this.bucketRules,
       carried: async (part) => this.carried.has(part),
     }),
     start: (step: string) => void (this.facts.started = step),
@@ -195,12 +199,11 @@ class Season {
   }
 
   async runUntil(last: string) {
-    const gated = ["remove", "carry-eternal", "carry-fragments", "remove-copy"];
-    for (const { id } of this.steps) {
+    for (const { id, approve } of this.steps) {
       if (id === last) return;
       if (id === "opening") this.facts.listed!.games.push(DEV_GAME, OPENED);
       if (["ready", "board", "paid", "results", "opening"].includes(id)) continue;
-      if (gated.includes(id)) await this.runApproved(id);
+      if (approve) await this.runApproved(id);
       else await this.run(id);
     }
   }
@@ -208,23 +211,48 @@ class Season {
 
 test("a step cut short is the next one again, even when what it changes already shows", async () => {
   const season = new Season();
-  const gated = ["remove", "carry-eternal", "carry-fragments", "remove-copy"];
   const cutShort: string[] = [];
-  for (const { id, commands } of season.steps) {
+  for (const { id, commands, approve } of season.steps) {
     if (id === "opening") season.facts.listed!.games.push(DEV_GAME, OPENED);
     if (Array.isArray(commands) && !commands.length) continue;
-    if (gated.includes(id)) expect(await season.run(id)).toBe(false);
-    const go = gated.includes(id) ? season.asked() : undefined;
+    if (approve) expect(await season.run(id)).toBe(false);
+    const go = approve ? season.asked() : undefined;
     season.cut = true;
     await expect(season.run(id, go)).rejects.toThrow("cut short");
     season.cut = false;
     await expect(season.run("another")).rejects.toThrow(`The next step is ${id}, not another`);
-    if (gated.includes(id)) await season.runApproved(id);
+    if (approve) await season.runApproved(id);
     else expect(await season.run(id)).toBe(true);
     cutShort.push(id);
   }
   expect(cutShort).toContain("list");
   await expect(season.run("another")).rejects.toThrow("Every step is done");
+});
+
+test("a step with no way back asks for the owner's go", () => {
+  const { steps } = new Season();
+  const askingFor = (asks: (step: ChangeStep) => boolean) => steps.filter(asks).map(({ id }) => id);
+  expect(askingFor(({ wayBack, approve }) => wayBack.startsWith("none") && !approve)).toEqual([]);
+  expect(askingFor(({ approve }) => Boolean(approve))).toEqual([
+    "remove",
+    "list",
+    "carry-eternal",
+    "blitz",
+    "carry-fragments",
+    "remove-copy",
+  ]);
+});
+
+test("the site opens on the new chain on the go of that day alone", async () => {
+  const season = new Season();
+  await season.runUntil("list");
+  const ran = [...season.ran];
+  expect(await season.run("list")).toBe(false);
+  expect(season.said.at(-1)).toContain("--step list --go REALMS-2026-12-31");
+  await expect(season.run("list", "REALMS-2026-12-30")).rejects.toThrow("is not the approval");
+  expect(season.ran).toEqual(ran);
+  await season.runApproved("list");
+  expect(season.facts.listed?.chainId).toBe(chainIdOf("REALMS"));
 });
 
 test("a removal cut while the shard's files move is finished, not taken for an open chain", async () => {
@@ -338,7 +366,7 @@ test("Blitz's season is named after the opening, or left closed when it is plann
   await open.runUntil("blitz");
   await expect(open.run("carry-fragments")).rejects.toThrow("The next step is blitz, not carry-fragments");
   open.blitzSeason = 6;
-  expect(await open.run("blitz")).toBe(true);
+  await open.runApproved("blitz");
   expect(open.blitzSeason).toBe(7);
 
   const closed = new Season();
@@ -353,23 +381,58 @@ test("Blitz's season is named after the opening, or left closed when it is plann
   await expect(undecided.run("blitz")).rejects.toThrow("does not say whether Blitz opens this season");
 });
 
-test("the bucket's hourly rule is recognised only when it is on, for hourly copies, and deletes after one day", () => {
+test("what the bucket deletes is read from every rule that is on, whatever its name", () => {
   const rule = (name: string, enabled: string, prefix: string, action: string) =>
     `name:     ${name}\nenabled:  ${enabled}\nprefix:   ${prefix}\naction:   ${action}`;
-  const nightly = rule("nightly-expire", "Yes", "nightly-", "Expire objects after 7 days");
   const listed = (...rules: string[]) =>
-    ["Listing lifecycle rules for bucket 'eternum-backups'...", [nightly, ...rules].join("\n\n")].join("\n");
-  expect(expiresHourlyCopies(listed(rule("hourly-expire", "Yes", "hourly-", "Expire objects after 1 days")))).toBe(
-    true,
-  );
-  expect(expiresHourlyCopies(listed())).toBe(false);
-  expect(expiresHourlyCopies(listed(rule("hourly-expire", "No", "hourly-", "Expire objects after 1 days")))).toBe(
-    false,
-  );
-  expect(expiresHourlyCopies(listed(rule("hourly-expire", "Yes", "hourly-", "Expire objects after 10 days")))).toBe(
-    false,
-  );
+    ["Listing lifecycle rules for bucket 'eternum-backups'...", rules.join("\n\n")].join("\n");
+  expect(
+    bucketDeletions(
+      listed(
+        rule("nightly-expire", "Yes", "nightly-", "Expire objects after 7 days"),
+        rule("hourly-expire", "Yes", "hourly-", "Expire objects after 10 days"),
+        rule(
+          "another",
+          "Yes",
+          "(all prefixes)",
+          "Expire objects after 1 days, Abort incomplete multipart uploads after 2 days",
+        ),
+        rule("dated", "Yes", "s1-", "Expire objects on 2027-01-01"),
+        rule("off", "No", "season-", "Expire objects after 1 days"),
+        rule(
+          "Default Multipart Abort Rule",
+          "Yes",
+          "(all prefixes)",
+          "Abort incomplete multipart uploads after 7 days",
+        ),
+      ),
+    ),
+  ).toEqual(["nightly- after 7 days", "hourly- after 10 days", "(all prefixes) after 1 days", "s1- on 2027-01-01"]);
+  expect(bucketDeletions(listed())).toEqual([]);
 });
+
+for (const wrong of [
+  "h after 1 days",
+  "(all prefixes) after 1 days",
+  "hourly- after 10 days",
+  "season- after 1 days",
+]) {
+  test(`the change stops when the rule read back deletes ${wrong}`, async () => {
+    const season = new Season();
+    await season.runUntil("expiry");
+    season.hourlyRule = wrong;
+    await expect(season.run("expiry")).rejects.toThrow("expiry ran but its check does not pass");
+    expect(season.said.at(-1)).toContain(`STOP: eternum-backups has a rule that deletes ${wrong}`);
+    season.bucketRules.push("hourly- after 1 days");
+    const ran = season.ran.length;
+    await expect(season.run("backups")).rejects.toThrow();
+    await expect(season.run("expiry")).rejects.toThrow();
+    expect(season.ran).toHaveLength(ran);
+    season.bucketRules = ["nightly- after 7 days"];
+    season.hourlyRule = "hourly- after 1 days";
+    expect(await season.run("expiry")).toBe(true);
+  });
+}
 
 test("the hourly backup is set up on production alone, its bucket rule before its timer", async () => {
   const season = new Season();
