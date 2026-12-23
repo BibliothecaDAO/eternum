@@ -1,6 +1,6 @@
 import { configManager } from "@bibliothecadao/eternum";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { formatDuration, formatShortDuration } from "@bibliothecadao/types";
+import { formatShortDuration } from "@bibliothecadao/types";
 import { useState } from "react";
 import type { Account } from "starknet";
 
@@ -46,14 +46,6 @@ const slotStanding = (
     is: "carried",
     line: rules ? formatShortDuration(relicSeconds({ kind, rank: carriedRank }, rules)) : "",
   };
-};
-
-const relicMeta = ({ kind, carriedRank, active }: ArmyRelicSlot, rules: RelicRules): SelectedRelic["meta"] => {
-  if (carriedRank > 0)
-    return rules && { line: words.relic.lasts(relicDuration({ kind, rank: carriedRank }, rules)), active: false };
-  return active
-    ? { line: words.relic.timeLeft(formatDuration(active.secondsLeft, { days: false })), active: true }
-    : undefined;
 };
 
 const tierLadder = (kind: RelicKind, rules: RelicRules): SelectedRelic["ladder"] =>
@@ -103,7 +95,6 @@ export const useRelicDock = (explorerId: number, readOnly = false): RelicDockVie
       title: name,
       tier,
       effect: tier === null ? hint : relicEffect({ kind, rank: tier }, pickBase),
-      meta: relicMeta(slot, rules),
       ladder: tierLadder(kind, rules),
       activate:
         readOnly || carriedRank === 0

@@ -109,7 +109,13 @@ const useRemoval = (
       setBusy(false);
     }
   };
-  return { asking: asked === plot, busy, ask: () => setAsked(plot), remove: () => void remove() };
+  return {
+    asking: asked === plot,
+    busy,
+    ask: () => setAsked(plot),
+    keep: () => setAsked(null),
+    remove: () => void remove(),
+  };
 };
 
 /** What all of the type make, as the card says it: one rate. */

@@ -1,7 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { MarkOptions } from "@/three/ui/parts/mark";
 import { kitOf } from "@/three/ui/ui-kit";
-import type { UiTint } from "@/three/ui/ui-look";
 import { column, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -49,12 +48,12 @@ const markedPortrait = (
   look: HudLook,
   { icon, number, ethereal, oathWaiting }: ArmyView,
   size: number,
-  { border = "lineStrong", layerAt = "bottomLeft" }: { border?: UiTint; layerAt?: "bottomLeft" | "topLeft" } = {},
+  { mine, layerAt = "bottomLeft" }: { mine: boolean; layerAt?: "bottomLeft" | "topLeft" },
 ): UiBox =>
   stack(
     [
       kitOf(look).portrait(icon ? iconUrl(icon, 128) : null, false, size, {
-        border,
+        ...(mine ? { side: "own" } : { border: "lineStrong" }),
         initial: String(number ?? ""),
         marks: ethereal === undefined ? undefined : { [layerAt]: layerCorner(ethereal) },
       }),
@@ -75,26 +74,25 @@ const oathWaitingMark = (look: HudLook, left: number): UiBox => ({
   offset: [left, -10],
 });
 
-const drainLine = (
-  look: HudLook,
-  { line, share }: DrainView,
-  reading: string,
-  width: number,
-  { gap = 4, bar = width }: { gap?: number; bar?: number } = {},
-): UiBox => {
+const drainLine = (look: HudLook, { line, share }: DrainView, reading: string, width: number, small = false): UiBox => {
   const poison = look.tone.poison;
   return column(
     [
-      row([art("poison", 16), text(reading, look.type.label, poison, { lines: 1, shrink: true })], {
-        gap,
-        align: "center",
-      }),
-      kitOf(look).bar({ width: bar, value: share, max: 1, tint: poison }),
+      row(
+        [
+          art("poison", small ? 12 : 16),
+          text(reading, small ? look.type.badge : look.type.label, poison, { lines: 1, shrink: true }),
+        ],
+        {
+          gap: small ? 2 : 4,
+          align: "center",
+        },
+      ),
+      kitOf(look).bar({ width, value: share, max: 1, tint: poison }),
     ],
     {
       gap: 2,
       width,
-      align: bar < width ? "center" : undefined,
       element: {
         tag: "span",
         label: line,
@@ -108,7 +106,7 @@ const drainLine = (
 export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox => {
   const width = Math.min(TOKEN_WIDTH, (room - TOKEN_GAP * (slots.length - 1)) / slots.length);
   return row(
-    slots.map((slot) => ({ ...(slot.kind === "army" ? armyToken(look, slot) : openToken(look, slot)), width })),
+    slots.map((slot) => (slot.kind === "army" ? armyToken(look, slot, width) : openToken(look, slot, width))),
     {
       gap: TOKEN_GAP,
       align: "stretch",
@@ -117,28 +115,46 @@ export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number
   );
 };
 
-const tokenBox = (look: HudLook, inside: readonly (UiNode | false | undefined)[], slot: SlotFrame): UiBox =>
+export const armyStrip = (look: HudLook, slots: readonly SlotView[], width: number): UiBox => {
+  const side = look.frame.notice + look.ends.notice + STRIP_PAD;
+  return kitOf(look).panel({
+    face: "strip",
+    width,
+    pad: [STRIP_PAD, STRIP_PAD, STRIP_PAD, STRIP_PAD],
+    align: "center",
+    body: [tokenRow(look, slots, width - side * 2)],
+  });
+};
+
+const barIn = (width: number): number => Math.min(TOKEN_BAR, width);
+
+const tokenBox = (
+  look: HudLook,
+  inside: readonly (UiNode | false | undefined)[],
+  slot: SlotFrame,
+  width: number,
+): UiBox =>
   kitOf(look).panel({
     ...framedSlot(slot),
-    face: "quiet",
-    width: TOKEN_WIDTH,
-    gap: 4,
-    pad: [4, 0, 4, 0],
+    face: slot.chosen ? "quiet" : "cell",
+    width,
+    gap: slot.chosen ? 2 : 4,
+    pad: slot.chosen ? [4, 0, 10, 0] : [4, 0, 4, 0],
     align: "center",
     body: inside,
   });
 
-const armyToken = (look: HudLook, army: ArmyView): UiBox => {
+const armyToken = (look: HudLook, army: ArmyView, width: number): UiBox => {
   const { type, tone } = look;
   return tokenBox(
     look,
     [
-      markedPortrait(look, army, TOKEN_PORTRAIT, { layerAt: "topLeft" }),
-      row([{ ...staminaBar(army.stamina, look), grow: 1 }], { width: TOKEN_BAR }),
+      markedPortrait(look, army, TOKEN_PORTRAIT, { mine: army.pick !== undefined, layerAt: "topLeft" }),
+      row([{ ...staminaBar(army.stamina, look), grow: 1 }], { width: barIn(width) }),
       text(army.troops, type.strong, tone.ink, {
         element: { tag: "span", label: `${words.troops} ${army.troops}`, attributes: { role: "img" } },
       }),
-      army.drain && drainLine(look, army.drain, army.drain.figure, TOKEN_WIDTH - 4, { gap: 2, bar: TOKEN_BAR }),
+      army.drain && drainLine(look, army.drain, army.drain.figure, barIn(width), true),
     ],
     {
       key: `army-${army.id}`,
@@ -150,10 +166,11 @@ const armyToken = (look: HudLook, army: ArmyView): UiBox => {
         ? { "aria-pressed": String(army.selected), ...(army.oathWaiting && { "data-oath-waiting": "" }) }
         : { role: "group", ...(army.selected && { "data-selected": "" }) },
     },
+    width,
   );
 };
 
-const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
+const openToken = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
   const { type, tone } = look;
   const busy = slot.filling !== undefined;
   return tokenBox(
@@ -170,7 +187,7 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
           slot.oaths.map((oath) => oathMark(look, oath, 14)),
           { gap: 2 },
         ),
-      slot.stamina && !busy && row([{ ...staminaBar(slot.stamina, look), grow: 1 }], { width: TOKEN_BAR }),
+      slot.stamina && !busy && row([{ ...staminaBar(slot.stamina, look), grow: 1 }], { width: barIn(width) }),
       row([], { grow: 1 }),
       text(words.deployWord, type.label, tone.ink, { lines: 1 }),
     ],
@@ -184,9 +201,11 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
       tip: busy ? undefined : slot.tip,
       attributes: { "aria-busy": String(busy), ...keptOathsMark(slot) },
     },
+    width,
   );
 };
 
+const STRIP_PAD = 6;
 const TRAY_PORTRAIT = 58;
 const TRAY_PAD = 10;
 
@@ -194,7 +213,7 @@ export const armyTray = (look: HudLook, view: PickedArmyView, width: number, max
   const { type, tone } = look;
   const { army, oaths, verbs, details, close } = view;
   const closing = look.control - 8 + SLOT_GAP;
-  const body = width - (look.frame.card + TRAY_PAD) * 2 - TRAY_PORTRAIT - 12 - closing;
+  const body = width - (look.frame.sheet + TRAY_PAD) * 2 - TRAY_PORTRAIT - 12 - closing;
   const bar = Math.max(40, body - 100);
   const main = kitOf(look).panel({
     face: "bare",
@@ -204,7 +223,7 @@ export const armyTray = (look: HudLook, view: PickedArmyView, width: number, max
     body: [
       row(
         [
-          markedPortrait(look, army, TRAY_PORTRAIT, { border: "gold" }),
+          markedPortrait(look, army, TRAY_PORTRAIT, { mine: true }),
           column(
             [
               text(army.label, type.place, tone.ink, {

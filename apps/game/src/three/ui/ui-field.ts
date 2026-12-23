@@ -79,11 +79,14 @@ const inputAttributes = ({
 
 export const fieldsOf = (look: UiLook) => {
   const { type, tone } = look;
+  const refusedEdge = { border: tone.bad, borderWidth: 2 } as const;
 
   const typingWell = (options: UiTypingOptions & { refused?: boolean }): UiBox => {
     const { label, iconUrl, placeholder, disabled, refused = false, grow } = options;
     const { iconSize, pad } = look.field;
     const strength = disabled ? DISABLED_STRENGTH : 1;
+    const { rest, hover, chosen, off } = look.surface.field;
+    const shown = (paint: UiPaint): UiPaint => (refused ? { ...paint, ...refusedEdge, hexagon: true } : paint);
     const wellInput = input({
       value: options.value,
       onType: options.onType,
@@ -97,9 +100,9 @@ export const fieldsOf = (look: UiLook) => {
       style: look.field.type,
       color: withAlpha(tone.ink, strength),
       placeholder: placeholder ? { text: placeholder, color: withAlpha(tone.muted, strength) } : undefined,
-      paint: disabled ? look.surface.field.off : look.surface.field.rest,
-      hover: disabled ? undefined : look.surface.field.hover,
-      focus: look.surface.field.chosen,
+      paint: disabled ? off : shown(rest),
+      hover: disabled ? undefined : shown(hover),
+      focus: shown(chosen),
       element: {
         tag: "input",
         label,
@@ -147,7 +150,7 @@ export const fieldsOf = (look: UiLook) => {
     const { rest, chosen, off } = look.surface.well;
     const paintOf = (index: number): UiPaint => {
       if (disabled) return off;
-      if (refused) return { ...rest, border: tone.bad, borderWidth: 2 };
+      if (refused) return { ...rest, ...refusedEdge };
       return index === code.length ? chosen : rest;
     };
     const box = (_: unknown, index: number): UiBox =>
@@ -189,7 +192,7 @@ export const fieldsOf = (look: UiLook) => {
     return typingWell({
       label,
       disabled,
-      align: "end",
+      align: "center",
       value: formatTypedNumber(value),
       keyboard: "numeric",
       width: Math.ceil(textWidth("0", look.field.type) * digits) + look.field.pad * 2 + 2,
@@ -222,13 +225,14 @@ export const fieldsOf = (look: UiLook) => {
     { width, chosen }: { width?: number; chosen?: boolean } = {},
   ): UiBox => {
     const face = look.surface.secondary;
-    return row([text(words, type.strong, withAlpha(tone.gold, press ? 1 : DISABLED_STRENGTH))], {
+    const letters = label === undefined ? type.strong : type.value;
+    return row([text(words, letters, withAlpha(tone.ink, press ? 1 : DISABLED_STRENGTH))], {
       width,
       height: look.control,
-      pad: width === undefined ? [0, 8, 0, 8] : undefined,
+      pad: width === undefined ? [0, 14, 0, 14] : undefined,
       align: "center",
       justify: "center",
-      paint: press ? { ...face.rest, ...(chosen && { border: tone.gold, borderWidth: 2 }) } : face.off,
+      paint: press ? (chosen ? face.chosen : face.rest) : face.off,
       hover: press && face.hover,
       element: {
         tag: "button",
@@ -261,10 +265,8 @@ export const fieldsOf = (look: UiLook) => {
         }),
       ],
       {
-        gap: 8,
-        pad: [6, 6, 6, 6],
+        gap: 6,
         align: "center",
-        paint: look.surface.well.rest,
         element: { tag: "div", attributes: { "data-size-row": "" } },
       },
     );

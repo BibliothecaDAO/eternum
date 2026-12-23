@@ -599,7 +599,7 @@ export const HUD_SHEET_STEPS = [
     play: async ({ browser, extraScreenshot }) => {
       browser.press("Escape");
       const before = await hudPartsAtRest(browser);
-      open(browser);
+      await open(browser);
       return { before, layout: await hudWithANewPart(browser, before), shot: extraScreenshot(name) };
     },
     verify: ({ played }) =>
@@ -2056,7 +2056,7 @@ function reinforceSheetOpen({ played }) {
   return completed({ sheet: played.state.sheet, buttons: played.state.buttons });
 }
 
-const isReinforceVerb = (name) => /^Reinforce \+/.test(name);
+const isReinforceVerb = (name) => name === wordAt("reinforce.verb");
 
 const SUPPLY_POST_SHEET = new RegExp(`^${wordAt("supplyPost.title")}`, "i");
 

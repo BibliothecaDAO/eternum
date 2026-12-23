@@ -65,6 +65,7 @@ export type DockArmy = {
   number: number;
   troopsFact: NativeRows["ExplorerTroops"]["troops"];
   label: string;
+  kind: string;
   art: IconMeaning;
 
   /** Its tier in each attribute, 0 to 5, by its field on the progress; unknown while its progress is. */
@@ -94,7 +95,7 @@ const readArmySummary = (
   store: NativeFactStore,
   army: NativeRows["ExplorerTroops"],
   timestamp: number,
-  options?: { number?: number; label?: string },
+  options?: { number?: number; mark?: string },
 ): DockArmy => {
   const explorerId = safeInteger(army.explorer_id);
   const { stamina, nextRefill, secondsToFull } = armyBar(store, army, timestamp);
@@ -103,7 +104,8 @@ const readArmySummary = (
     explorerId,
     number: options?.number ?? armyNumber(army) ?? 1,
     troopsFact: army.troops,
-    label: options?.label ?? armyName(army.troops.category, troops),
+    label: `${armyName(army.troops.category, troops)}${options?.mark ?? ""}`,
+    kind: `${frontierTroopName(army.troops.category) ?? words.troops}${options?.mark ?? ""}`,
     art: readArmyMeaning(store, army),
     stamina,
     nextRefill,
@@ -141,9 +143,9 @@ export const useDockArmyIds = (realm: NativeRows["Structure"] | null): number[] 
 export const readDockArmies = (store: NativeFactStore, realmId: number | null, timestamp: number): DockArmy[] => {
   if (realmId === null) return [];
   const armies = liveHomeArmies(store, realmId, configManager.getActiveGameId(), timestamp);
-  const names = armyNames(armies);
+  const marks = twinMarks(armies);
   return armies.map((army, index) =>
-    readArmySummary(store, army, timestamp, { number: armyNumber(army) ?? index + 1, label: names[index] }),
+    readArmySummary(store, army, timestamp, { number: armyNumber(army) ?? index + 1, mark: marks[index] }),
   );
 };
 
@@ -227,10 +229,10 @@ export const armyBar = (
 export const readArmyMeaning = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]): IconMeaning =>
   readTroopMeaning(store, { game_id: army.game_id, home: army.owner, troops: army.troops });
 
-const armyNames = (armies: readonly NativeRows["ExplorerTroops"][]): string[] => {
+const twinMarks = (armies: readonly NativeRows["ExplorerTroops"][]): string[] => {
   const names = armies.map((army) => armyName(army.troops.category, troopCount(army.troops)));
   return names.map((name, index) =>
-    names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} (${armyNumber(armies[index]) ?? index + 1})`,
+    names.indexOf(name) === names.lastIndexOf(name) ? "" : ` (${armyNumber(armies[index]) ?? index + 1})`,
   );
 };
 

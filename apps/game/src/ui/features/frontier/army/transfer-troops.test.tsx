@@ -152,7 +152,7 @@ const sides = () =>
     seenText(side.querySelector("[data-troop-change]")!).split("→")[1],
   ]);
 
-const loss = () => host.querySelector('[data-transfer-loadout="bad"]');
+const loss = () => host.querySelector('[data-transfer-loadout="ends"]');
 const confirmButton = () =>
   host.querySelector<HTMLButtonElement>('[role="alertdialog"] button:last-child') ?? undefined;
 
@@ -224,8 +224,8 @@ it("confirms the loss of a higher Stamina level in a 500 into 1,500 merge", asyn
   const store = transferTrainedArmies();
   const { swap, close } = render(store);
   expect(sides()).toEqual([
-    ["500 Knights", "0"],
-    ["1,500 Knights", "2,000"],
+    ["Knights", "0"],
+    ["Knights", "2,000"],
   ]);
   expect(amount()).toBe("500");
   expect(host.textContent).toContain(`5/${knightBar(store, 2)}`);
@@ -396,8 +396,8 @@ it("lowers the amount when troops change while the sheet is open, and sends only
   expect(amount()).toBe("100");
   // Again a merge into the army tapped, over the new counts: never a count below none.
   expect(sides()).toEqual([
-    ["100 Knights (1)", "0"],
-    ["100 Knights (2)", "200"],
+    ["Knights (1)", "0"],
+    ["Knights (2)", "200"],
   ]);
   await act(async () => button(words.transferTroops.merge)!.click());
   if (confirmButton()) await act(async () => confirmButton()!.click());
@@ -424,7 +424,7 @@ it("tells two armies of the same troops apart by their slot", () => {
     },
   ] as never);
   render(store);
-  expect(sides().map(([name]) => name)).toEqual(["300 Knights (1)", "300 Knights (2)"]);
+  expect(sides().map(([name]) => name)).toEqual(["Knights (1)", "Knights (2)"]);
 });
 
 it.each([2, 3, 4])(
@@ -433,8 +433,8 @@ it.each([2, 3, 4])(
     const store = transferArmies(5, tappedStamina);
     const { swap } = render(store);
     expect(sides()).toEqual([
-      ["600 Knights", "0"],
-      ["500 Knights", "1,100"],
+      ["Knights", "0"],
+      ["Knights", "1,100"],
     ]);
     expect(host.textContent).toContain(`100/${knightBar(store, tappedStamina)}→7`);
     expect(swap).not.toHaveBeenCalled();
@@ -476,8 +476,8 @@ it("keeps partial transfers free of a merge's losses", async () => {
   expect(confirmButton()).toBeUndefined();
   expect(host.textContent).not.toContain("→7");
   expect(sides()).toEqual([
-    ["600 Knights", "550"],
-    ["500 Knights", "550"],
+    ["Knights", "550"],
+    ["Knights", "550"],
   ]);
   await act(async () => button(words.transferTroops.move(50))!.click());
   expect(swap).toHaveBeenCalledWith(expect.objectContaining({ count: 50 * Number(RESOURCE_PRECISION_BIGINT) }));
@@ -631,8 +631,8 @@ it("takes an amount typed in, none, and all the picked army holds", async () => 
   });
   expect(amount()).toBe("1");
   expect(sides()).toEqual([
-    ["600 Knights", "599"],
-    ["500 Knights", "501"],
+    ["Knights", "599"],
+    ["Knights", "501"],
   ]);
 
   slide(0);

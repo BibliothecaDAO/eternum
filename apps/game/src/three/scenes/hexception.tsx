@@ -157,6 +157,7 @@ import {
 import { MapControls } from "three/addons/controls/MapControls.js";
 import { SceneName } from "../types";
 import { localCameraMaxDistance } from "./local-camera-reach";
+import { SelectedHexManager } from "../managers/selected-hex-manager";
 import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
 import { hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
@@ -307,6 +308,7 @@ export default class HexceptionScene extends HexagonScene {
   private newRingTimer: number | undefined;
   /** The entered structure's building slots; setup() binds it before the scene is entered. */
   private tileManager!: BuildingTiles;
+  private openPlotMark!: SelectedHexManager;
   /**
    * The realm the board draws, whose slots tileManager reads: a hover, a tap, a placement and each model, its stage and
    * tier name it, so what a card reads of a plot is what its hover read and what the board shows, whichever realm the
@@ -420,6 +422,14 @@ export default class HexceptionScene extends HexagonScene {
             this.clearBuildingMode();
           }
         },
+      ),
+    );
+
+    this.openPlotMark = new SelectedHexManager(this.scene, this.getTerrainSurface());
+    this.storeUnsubscribes.push(
+      useUIStore.subscribe(
+        (state) => state.selectedBuildingHex,
+        (plot) => this.markOpenPlot(plot),
       ),
     );
 
@@ -818,6 +828,7 @@ export default class HexceptionScene extends HexagonScene {
     // CRITICAL: Clean up all Zustand store subscriptions to prevent memory leaks
     this.storeUnsubscribes.forEach((unsubscribe) => unsubscribe());
     this.storeUnsubscribes = [];
+    this.openPlotMark.dispose();
 
     // CRITICAL: Clean up animation mixers to prevent memory leaks
     this.buildingMixers.forEach((mixer) => {
@@ -878,6 +889,12 @@ export default class HexceptionScene extends HexagonScene {
     this.dragging = true;
     const next = dragPlots(dragged, hexCoords, this.isFreePlot(hexCoords));
     if (next !== ui.draggedPlots) ui.setDraggedPlots(next);
+  }
+
+  private markOpenPlot(plot: { innerCol: number; innerRow: number } | null): void {
+    if (plot === null) return this.openPlotMark.resetPosition();
+    const { x, z } = this.interactiveHexManager.surfacePosition({ col: plot.innerCol, row: plot.innerRow });
+    this.openPlotMark.setPosition(x, z);
   }
 
   private isFreePlot(hex: HexPosition): boolean {
@@ -2013,6 +2030,7 @@ export default class HexceptionScene extends HexagonScene {
     super.update(deltaTime);
     this.words.follow(this.camera);
     if (this.animationsPaused) return;
+    this.openPlotMark.update(deltaTime);
     this.updateSettlementPresentations(deltaTime);
     this.buildingMixers.forEach((mixer) => {
       mixer.update(deltaTime);

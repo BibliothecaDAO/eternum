@@ -210,10 +210,6 @@ async function openRealmSurface(browser) {
 async function openPlaceSurface(browser, target, viewportKey, selector) {
   await closeOpenSurfaces(browser);
   if (viewportForm(viewportKey) === "desktop") {
-    if (target === "Chat") {
-      clickElementByExpression(browser, `() => document.querySelector("[data-chat-strip]")`);
-      return waitForSelector(browser, selector, SHEET_WAIT_MS);
-    }
     const clicked = clickElementByExpression(
       browser,
       `() => [...document.querySelectorAll('[role="tab"], button')].find((b) => {

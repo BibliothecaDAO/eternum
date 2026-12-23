@@ -42,17 +42,20 @@ it("reads the bar beside its figures, and when it is full while it fills", () =>
   const meter = filling.querySelector(`[role="meter"][aria-label="${words.stamina}"]`)!;
   expect([meter.getAttribute("aria-valuenow"), meter.getAttribute("aria-valuemax")]).toEqual(["169", "348"]);
   expect(filling.querySelector("[data-stamina-line]")!.textContent).toBe("169/348");
-  expect(filling.textContent).toBe(`169/348${words.fullIn} ${formatDuration(SECONDS)}`);
-  expect(stats({ stamina: { current: 348, max: 348, perExplore: 20 }, secondsToFull: 0 }).textContent).toBe("348/348");
+  expect(filling.closest("[data-kit-sheet]")!.textContent).toContain(`${words.fullIn} ${formatDuration(SECONDS)}`);
+  expect(
+    stats({ stamina: { current: 348, max: 348, perExplore: 20 }, secondsToFull: 0 }).closest("[data-kit-sheet]")!
+      .textContent,
+  ).not.toContain(words.fullIn);
 });
 
-it("shows an enemy's fight above the army's figures, so a short phone never cuts how it ends", () => {
+it("heads an enemy's fight with its name and stamina, its portrait left to the fight", () => {
   const forecast = column([], { height: 160, element: { tag: "div", attributes: { "data-forecast": "" } } });
   const panel = armyPanel(
     {
       label: "Army",
       side: "enemy",
-      army: VETERAN_ARMY,
+      army: { ...VETERAN_ARMY, category: TroopType.Knight },
       oaths: null,
       combat: () => [forecast],
       foot: () => [],
@@ -62,8 +65,10 @@ it("shows an enemy's fight above the army's figures, so a short phone never cuts
   );
   const drawn = drawPart(LOOK, panel);
   clear = drawn.clear;
-  const shown = [...drawn.surface.querySelectorAll('[data-forecast], [data-army-step="stats"]')];
-  expect(shown.map((part) => part.hasAttribute("data-forecast"))).toEqual([true, false]);
+  const head = drawn.surface.querySelector('[data-army-step="stats"]')!;
+  const fight = drawn.surface.querySelector("[data-forecast]")!;
+  expect(head.compareDocumentPosition(fight)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect([...head.querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label"))).toEqual([]);
 });
 
 it("wears each troop's combat mark on its portrait, and none for an army of unknown troops", () => {

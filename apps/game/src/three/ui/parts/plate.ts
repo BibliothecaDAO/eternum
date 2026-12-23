@@ -12,7 +12,11 @@ const OF_THE_SKIN = {
   gold: "primary",
   play: "play",
   block: "block",
+  cell: "tab",
+  own: "own",
+  foe: "foe",
   placeLeft: "placeLeft",
+  placeMiddle: "placeMiddle",
   placeRight: "placeRight",
 } as const satisfies Record<string, SurfaceName>;
 const ROUND = { round: "button" } as const satisfies Record<string, DiscName>;

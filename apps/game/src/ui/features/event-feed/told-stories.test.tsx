@@ -10,7 +10,7 @@ import {
   VEIL_DEPTH,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { rankedText, ResourcesIds, StructureType } from "@bibliothecadao/types";
+import { rankedText, ResourcesIds, sharedWords, StructureType } from "@bibliothecadao/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -135,7 +135,7 @@ const wordOf = (part: ToldPart): string => {
   if (typeof part === "string") return part;
   if ("name" in part) return part.name;
   if ("rank" in part) return rankedText([part]);
-  return "outcome" in part ? part.outcome : "";
+  return "";
 };
 
 const draw = async (row: ProcessedStoryEvent) => {
@@ -206,7 +206,24 @@ it.each([
     attacker: { ...troops, player: DJIZUS, ...own },
     defender: { ...troops, player: "0x0", ...guard },
   });
-  expect((await draw(row)).words).toBe(`djizus attacked ${siteDisplayName(CAMP)} · ${outcome}`);
+  expect((await draw(row)).words).toBe(`djizus attacked ${siteDisplayName(CAMP)}`);
+  expect(told.outcome?.word).toBe(outcome);
+});
+
+it.each([
+  ["held the attack", "0", scaled(1_000), "good"],
+  ["lost the fight", scaled(6_500), "0", "bad"],
+])("colours a fight by how it went for the player attacked, who %s", async (_end, left, kept, tone) => {
+  const troops = { category: "Knight", tier: "T1", roll: 0, before: scaled(7_000) };
+  await draw(
+    story(KRUMP, "BattleEvent", {
+      attacker_id: 71,
+      defender_id: 70,
+      attacker: { ...troops, player: KRUMP, after: left },
+      defender: { ...troops, player: DJIZUS, after: kept },
+    }),
+  );
+  expect(told.outcome?.tone).toBe(tone);
 });
 
 it("names the army's player where a site's foe ambushed it", async () => {
@@ -332,7 +349,8 @@ it("draws the guard of a fight far from the player's armies from Herald's row of
       clear: null,
     });
     const read = await draw(fightAt(far));
-    expect(read.words).toBe(`Krump attacked ${siteDisplayName(far)} · Army lost`);
+    expect(read.words).toBe(`Krump attacked ${siteDisplayName(far)}`);
+    expect(told.outcome).toEqual({ word: sharedWords.armyLost, tone: "neutral" });
     expect(paintings()).toEqual([painting]);
   }
 });

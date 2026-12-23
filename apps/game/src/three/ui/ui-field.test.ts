@@ -6,7 +6,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { fieldsOf } from "./ui-field";
 import { button, confirm, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
-import { column, stack, type UiText } from "./ui-node";
+import { column, stack, type UiInput, type UiText } from "./ui-node";
 import { UiView } from "./ui-view";
 
 const { typingField, codeBoxes, sizeRow } = fieldsOf(APP_LOOK);
@@ -263,6 +263,19 @@ it("takes no press, no slide and no typing while it is disabled", () => {
   showSize({ value: 40, most: 100, disabled: true });
   expect([...surface.querySelectorAll("button")].map((one) => one.disabled)).toEqual([true, true, true]);
   expect([...surface.querySelectorAll("input")].map((one) => one.disabled)).toEqual([true, true]);
+});
+
+it("frames a refused field in red at rest, pointed at and typed in, and no other", () => {
+  const edges = (error?: string) => {
+    const well = typingField({ label: "Name", value: "x", error, onType: () => {} }).children.flatMap((child) =>
+      child && child.kind === "box" ? child.children : [],
+    );
+    const typed = well.find((child) => child && child.kind === "input") as UiInput;
+    return [typed.paint, typed.hover, typed.focus].map((paint) => paint?.border);
+  };
+  const { bad } = APP_LOOK.tone;
+  expect(edges("Too short")).toEqual([bad, bad, bad]);
+  expect(edges()).not.toContain(bad);
 });
 
 it("says what is wrong to a reader who cannot see it", () => {

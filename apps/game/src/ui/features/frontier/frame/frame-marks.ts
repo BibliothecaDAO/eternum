@@ -16,11 +16,6 @@ export const part = (element: UiElement): UiElement => ({
   attributes: { ...HUD_PART, ...element.attributes },
 });
 
-export const withAttributes = (box: UiBox, attributes: UiElement["attributes"]): UiBox => ({
-  ...box,
-  element: box.element && { ...box.element, attributes: { ...box.element.attributes, ...attributes } },
-});
-
 export const toneColor = ({ tone }: HudLook, name: DialTone): UiColor =>
   ({ calm: tone.gold, amber: tone.warn, ember: tone.bad, good: tone.good })[name];
 

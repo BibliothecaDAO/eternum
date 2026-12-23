@@ -23,6 +23,10 @@ const NEIGHBOUR_BUILDINGS = [
   ...FRONTIER_BUILDING_TYPES.slice(0, TURNED_BY),
 ];
 
+const PLAYER_WITH_NO_REALM = "0x333";
+
+export const watchingScenario = (): LabScenario => ({ ...visitScenario(), player: PLAYER_WITH_NO_REALM });
+
 export const visitScenario = (): LabScenario => {
   const game = paintedBuildingsScenario();
   const realm = game.store.require("Structure", { game_id: 1, entity_id: 7 });

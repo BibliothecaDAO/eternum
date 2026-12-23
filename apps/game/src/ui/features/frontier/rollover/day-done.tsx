@@ -47,7 +47,10 @@ export const DayDone = ({
   const ended = endedDay(rules, now);
   const recap = dayToRecap(rules, now, useOwnActs(player));
   const played = usePlayerDay(player, recap);
-  const told = useToldStories(useMemo(() => linesOf(played.stories), [played.stories]));
+  const told = useToldStories(
+    useMemo(() => linesOf(played.stories), [played.stories]),
+    { toSelf: true },
+  );
   const glory = useGloryHeld(realm);
   const openedAt = useOpenedAt(now);
   const { phase, summaryMissed, landReady, begin, continueDay, showSummary } = useDayEndStore();

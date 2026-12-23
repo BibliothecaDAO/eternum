@@ -64,7 +64,7 @@ export const windowsOf = (look: UiLook) => {
 
   const frame = ({
     title,
-    label = title,
+    label = typeof title === "string" ? title : title.spoken,
     line: under,
     iconUrl,
     cue,
@@ -78,7 +78,7 @@ export const windowsOf = (look: UiLook) => {
     mist = "surface",
     attributes,
   }: {
-    title: string;
+    title: string | { spoken: string };
     label?: string;
     line?: string;
     iconUrl?: string;
@@ -96,13 +96,15 @@ export const windowsOf = (look: UiLook) => {
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
     const shut = closing && closeButton(closing.label, closing.close);
-    const heading = text(title, look.windowTitle(width ?? Infinity), tone.ink, {
-      align: "start",
-      element: { tag: "h2" },
-      lines: 2,
-      shrink: true,
-      leastSize: LEAST_TITLE,
-    });
+    const heading =
+      typeof title === "string" &&
+      text(title, look.windowTitle(width ?? Infinity), tone.ink, {
+        align: "start",
+        element: { tag: "h2" },
+        lines: 2,
+        shrink: true,
+        leastSize: LEAST_TITLE,
+      });
     const named = row(
       [
         iconUrl && image(iconUrl, TITLE_ICON),
@@ -116,14 +118,14 @@ export const windowsOf = (look: UiLook) => {
     const head = row([{ ...named, grow: 1 }, shut], {
       key: HEAD_KEY,
       gap: HEAD_GAP,
-      pad: [RIM + 4, INSIDE, 4, CORNER],
+      pad: [RIM + (shut ? 4 : 14), INSIDE, 4, CORNER],
       align: "center",
       element: { tag: "div", dragDown: closing?.close },
     });
     return column(
       [
         head,
-        column(body, { pad: [top, INSIDE, bottom, INSIDE], scroll: {} }),
+        isGiven(body) && column(body, { pad: [top, INSIDE, hasFoot ? 8 : RIM, INSIDE], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
           row([note && column([note], { grow: 1 }), isGiven(actions) && actionRow(actions, !note)], {
@@ -135,7 +137,7 @@ export const windowsOf = (look: UiLook) => {
       {
         width,
         maxHeight,
-        pad: hasFoot ? undefined : [0, 0, RIM, 0],
+        pad: hasFoot ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
         paint: {
           ...look.surface.sheet.rest,
           mist: { tint: mist, on: "panel" },

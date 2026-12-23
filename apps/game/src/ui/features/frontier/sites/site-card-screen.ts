@@ -120,9 +120,10 @@ export const siteCard = (
   const result = card.army ? fightResult(facing, true, rewardOf(card, isShortOfClearing(facing), look), look) : null;
   const besideAttack = card.verb?.kind === "attack";
   const mark = TARGET_MARKS[card.site];
+  const title = siteTitle(card);
   return kitOf(look).frame({
-    title: siteTitle(card),
-    cue: [kitOf(look).chip(mark.word, { iconUrl: iconUrl(mark.icon) })],
+    title,
+    cue: [!title.includes(mark.word) && kitOf(look).chip(mark.word, { iconUrl: iconUrl(mark.icon) })],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: card.onClose },
     width,
     maxHeight: height,

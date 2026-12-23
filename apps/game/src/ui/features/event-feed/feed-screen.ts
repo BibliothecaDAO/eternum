@@ -3,7 +3,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import type { UiParagraphPart } from "@/three/ui/parts/paragraph";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
-import type { UiTint } from "@/three/ui/ui-look";
+import { tintOf, type UiTint } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { storyMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -39,7 +39,6 @@ export const feedSheet = (view: FeedView, space: FrameSpace): UiBox => {
 const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox =>
   kitOf(look).frame({
     title: words.events.feed,
-    iconUrl: iconUrl("chronicles"),
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
@@ -65,7 +64,7 @@ const lensTabs = ({ chosen, choose }: NonNullable<FeedView["lens"]>, look: HudLo
   });
 
 const storiesOf = (view: FeedView, look: HudLook, room: number): UiNode => {
-  const { failed, stories, desktop } = view;
+  const { failed, stories } = view;
   if (failed)
     return kitOf(look).notice({
       tint: "bad",
@@ -74,9 +73,10 @@ const storiesOf = (view: FeedView, look: HudLook, room: number): UiNode => {
       action: kitOf(look).button(words.tryAgain, failed.retry),
     });
   if (stories.length === 0) return text(words.events.nothingYet, look.type.label, look.tone.muted);
-  const rowHeight = 2 * look.type.body.line + (desktop ? look.type.label.line : 0) + ROW_AIR;
+  const rowHeight = 2 * look.type.body.line + look.type.label.line + ROW_AIR;
   return kitOf(look).list({
     key: "feed",
+    bare: true,
     entries: stories,
     rowHeight,
     visibleRows: Math.max(1, Math.min(stories.length, room / rowHeight)),
@@ -85,12 +85,21 @@ const storiesOf = (view: FeedView, look: HudLook, room: number): UiNode => {
 };
 
 const storyRow = (told: ToldStory, { now, desktop }: FeedView, look: HudLook) => {
-  const face = storyFace(told, look);
   const at = told.story.timestampMs / 1000;
-  if (desktop) return { ...face, detail: formatClockTime(at) };
-  const age = text(formatShortDuration(Math.max(1, now - at)), look.type.label, look.tone.muted);
-  return { ...face, pictureUrl: undefined, end: [...face.end, age] };
+  const when = desktop ? formatClockTime(at) : formatShortDuration(Math.max(1, now - at));
+  return { ...storyFace(told, look), detail: underLine(told, when, look) };
 };
+
+const underLine = ({ outcome }: ToldStory, when: string | undefined, { type, tone }: HudLook): UiBox | undefined =>
+  outcome === undefined && when === undefined
+    ? undefined
+    : row(
+        [
+          outcome && text(outcome.word, type.labelStrong, tone[OUTCOME_TINTS[outcome.tone]], { lines: 1 }),
+          when !== undefined && text(when, type.label, tone.muted, { lines: 1 }),
+        ],
+        { gap: 8 },
+      );
 
 export const storyFace = (told: ToldStory, look: HudLook) => {
   const { story, own, reward, open } = told;
@@ -98,6 +107,7 @@ export const storyFace = (told: ToldStory, look: HudLook) => {
     key: story.id,
     pictureUrl: iconUrl(storyMeaning(story.story)),
     title: toldLine(told, look),
+    detail: underLine(told, undefined, look),
     end: [reward && rewardOf(reward, own, look)],
     press: open ?? undefined,
     attributes: { "data-feed-line": "", "data-story": story.story, ...(own && { "data-own": "" }) },
@@ -115,26 +125,37 @@ const rewardOf = (
     element: { tag: "span", tip: name, attributes: { "data-feed-reward": "" } },
   });
 
-const toldLine = ({ parts, own }: ToldStory, look: HudLook): UiBox =>
+const toldLine = ({ parts }: ToldStory, look: HudLook): UiBox =>
   kitOf(look).paragraph({
     lines: 2,
-    tint: own ? "gold" : "ink",
-    parts: parts.map((part) => drawnPart(part, own, look)),
+    parts: parts.flatMap((part, index) => {
+      if (isPicture(part) && isName(parts[index + 1])) return [];
+      const before = parts[index - 1];
+      if (isName(part) && isPicture(before)) return [{ drawn: row([picture(before.picture), nameOf(part, look)]) }];
+      return [drawnPart(part, look)];
+    }),
   });
 
-const drawnPart = (part: ToldPart, own: boolean, look: HudLook): UiParagraphPart => {
+const isName = (part: ToldPart | undefined): part is Extract<ToldPart, { name: string }> =>
+  typeof part === "object" && "name" in part;
+
+const isPicture = (part: ToldPart | undefined): part is Extract<ToldPart, { picture: IconMeaning }> =>
+  typeof part === "object" && "picture" in part;
+
+const nameOf = (part: Extract<ToldPart, { name: string }>, look: HudLook): UiNode =>
+  text(part.name, look.type.strong, tintOf(look, nameTint(part, look)), { lines: 1 });
+
+const drawnPart = (part: ToldPart, look: HudLook): UiParagraphPart => {
   if (typeof part === "string") return part;
-  if ("name" in part) return { bold: part.name, tint: nameTint(part.aspect, own, look) };
+  if ("name" in part) return { drawn: nameOf(part, look) };
   if ("picture" in part) return { drawn: picture(part.picture) };
   if ("seal" in part) return { drawn: sealMark() };
-  if ("rank" in part)
-    return part.rank === 0 ? rankedText([part]) : { drawn: rankGem(look, part.rank as Exclude<Rank, 0>, GEM) };
-  return { word: part.outcome, tint: own ? "gold" : OUTCOME_TINTS[part.tone] };
+  return part.rank === 0 ? rankedText([part]) : { drawn: rankGem(look, part.rank as Exclude<Rank, 0>, GEM) };
 };
 
-const nameTint = (aspect: Extract<ToldPart, { name: string }>["aspect"], own: boolean, look: HudLook): UiTint => {
-  if (aspect !== null) return look.aspect[aspect];
-  return own ? "gold" : "muted";
+const nameTint = ({ aspect, mine }: Extract<ToldPart, { name: string }>, look: HudLook): UiTint => {
+  if (mine) return "good";
+  return aspect === null ? "muted" : look.aspect[aspect];
 };
 
 const picture = (meaning: IconMeaning): UiNode =>

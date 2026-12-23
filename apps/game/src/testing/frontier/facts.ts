@@ -16,7 +16,6 @@ export const LAB_GAME = {
   family: nativeIdentifiers.family.FRONTIER,
   url: "https://herald.lab.invalid",
 } as const;
-export const LAB_GAME_ENDS_AT = 30 * 86_400;
 export const LAB_LINKED_WALLET = "0x456";
 
 export type LabFact = { model: string; key: string; value: unknown };

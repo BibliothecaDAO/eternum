@@ -1,7 +1,7 @@
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, type UiBox } from "@/three/ui/ui-node";
+import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 
 import { emissaryScreen } from "../tutorial/emissary-screen";
@@ -28,17 +28,23 @@ export const OpeningNotice = ({ lesson: shown, offer }: { lesson: LessonShown | 
 const siteAlertOffer = (offer: SiteAlertOffer, look: HudLook, width: number): UiBox => {
   const kit = kitOf(look);
   const { line, accept, decline, problem, busy, onAccept, onDecline } = offer;
-  return column(
+  const { type, tone, notice } = look;
+  const asked = column(
     [
-      kit.notice({
-        tint: "gold",
-        iconUrl: iconUrl("notifications"),
-        line,
-        action: busy ? undefined : kit.button(accept, onAccept, { size: "small" }),
-      }),
-      problem !== null && kit.notice({ tint: "warn", line: problem }),
-      kit.button(decline, onDecline, { kind: "quiet", size: "small", disabled: busy }),
+      text(line, notice.type, tone.ink, { shrink: true }),
+      problem !== null && text(problem, type.label, tone.warn, { shrink: true }),
+      row(
+        [
+          kit.button(accept, onAccept, { size: "small", disabled: busy }),
+          kit.button(decline, onDecline, { kind: "quiet", size: "small", disabled: busy }),
+        ],
+        { gap: 8 },
+      ),
     ],
-    { width, gap: 4, element: { tag: "div", attributes: { "data-site-alert-offer": "" } } },
+    { gap: 6, grow: 1, shrink: true },
   );
+  return column([kit.notice({ tint: "gold", iconUrl: iconUrl("notifications"), line: asked })], {
+    width,
+    element: { tag: "div", attributes: { "data-site-alert-offer": "" } },
+  });
 };

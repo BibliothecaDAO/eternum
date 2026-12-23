@@ -66,7 +66,7 @@ interface ListOptions<Entry> {
 const EDGE = 3;
 const RULE = 4;
 const CONTROLS_EDGE = 6;
-const PICTURE = 40;
+const PICTURE = { plated: 40, bare: 32 };
 const FIGURE_ICON = 18;
 const BOX_HEIGHT = 28;
 const FIGURE_GAP = 6;
@@ -143,7 +143,10 @@ export const listOf = (look: UiLook) => {
           [
             time !== undefined && text(time, type.label, tone.muted),
             pictureUrl !== undefined &&
-              image(pictureUrl, PICTURE, { radius: radius.chip, opacity: disabled ? FAINT : 1 }),
+              image(pictureUrl, options.bare ? PICTURE.bare : PICTURE.plated, {
+                radius: radius.chip,
+                opacity: disabled ? FAINT : 1,
+              }),
             lead && row(lead, { gap: 8, align: "center" }),
             wordsOf(options),
             ...figures,

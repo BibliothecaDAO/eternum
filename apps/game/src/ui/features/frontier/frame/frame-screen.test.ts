@@ -1,17 +1,23 @@
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
-import { column } from "@/three/ui/ui-node";
+import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
+import { column, row } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
-import { armyTray, tokenRow } from "./army-slots";
+import { dayClock } from "../hud/day-clock";
+import { armyStrip, armyTray, tokenRow } from "./army-slots";
 import type { ArmyView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
+import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
+import { dayPlate, menuButton, phoneStock } from "./top-bar";
 import { HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
 const look = hudLook("frontier", false);
-const REALM_HEIGHT = 230;
+const BOONS = "boons";
+const BOONS_HEIGHT = 32;
 const MINIMAP_HEIGHT = 304;
 
 const army = (id: number): ArmyView => ({
@@ -30,12 +36,25 @@ const army = (id: number): ArmyView => ({
 
 const standing = (label: string, height: number) => column([], { height, element: { tag: "section", label } });
 
+const SWITCHER: PlaceSwitchView = {
+  realm: { icon: "realm", current: false, open: () => {} },
+  layer: { icon: "map", label: words.world, current: true, open: false, single: true, press: () => {} },
+};
+const PLACES = (["research", "season", "shop", "chat"] as const).map(
+  (key): PlaceView => ({
+    key,
+    label: key,
+    spoken: key,
+    icon: key === "season" ? "crown" : key,
+    current: false,
+    press: () => {},
+  }),
+);
+
 const EMPTY: FrameGroups = {
   stock: null,
-  fragments: null,
   clock: null,
   menu: null,
-  realm: null,
   boons: null,
   quest: null,
   visitors: null,
@@ -59,8 +78,17 @@ const desktop: FrameView = {
   picked: "nothing",
   groups: {
     ...EMPTY,
-    realm: () => standing(words.realm, REALM_HEIGHT),
-    armies: ({ width }) => tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
+    boons: () => standing(BOONS, BOONS_HEIGHT),
+    armies: ({ width }) =>
+      footBar(
+        look,
+        {
+          places: PLACES,
+          switcher: SWITCHER,
+          armies: tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
+        },
+        width,
+      ),
   },
   menuPage: null,
   layers: null,
@@ -83,6 +111,7 @@ const boxOf = (part: HTMLElement) => {
 };
 
 it.each([
+  [1024, 768],
   [1280, 720],
   [1440, 900],
   [1920, 1080],
@@ -94,14 +123,32 @@ it.each([
   const buttons = [...armies.querySelectorAll("button")].map((button) => pageTop(button));
   expect(buttons).toHaveLength(6);
   expect(new Set(buttons).size).toBe(1);
-  expect(boxOf(armies).left).toBeGreaterThanOrEqual(boxOf(minimap).left + 220);
+  const foot = boxOf(drawn.surface.querySelector<HTMLElement>(`[aria-label="${words.hud.places}"]`)!);
+  const map = boxOf(minimap);
+  expect(foot.left >= map.right || foot.top >= map.foot).toBe(true);
+  expect(foot.left).toBeGreaterThanOrEqual(0);
   expect(boxOf(armies).foot).toBeLessThanOrEqual(height);
   expect(boxOf(minimap).foot).toBeLessThanOrEqual(height);
 });
 
+it.each([344, 374])("stands six armies in the middle of a phone's strip, each stamina bar inside it (%i)", (width) => {
+  const strip = armyStrip(look, [1, 2, 3, 4, 5, 6].map(army), width);
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(strip, 0, 0, width, 200);
+  const flat = (box: UiPlaced): UiPlaced[] => [box, ...box.children.flatMap(flat)];
+  const tokens = flat(placed).find(({ children }) => children.length === 6)!.children;
+  const [first, last] = [tokens[0]!, tokens[5]!];
+  expect(first.x).toBeCloseTo(width - last.x - last.width);
+  for (const token of nonEmpty(tokens))
+    for (const part of nonEmpty(flat(token)))
+      expect(part.x + part.width).toBeLessThanOrEqual(token.x + token.width + 0.5);
+});
+
 describe("the top row of a computer", () => {
   const crownAt = (width: number, marks: number) => {
-    const wide = { all: 300, name: 200, none: 100 };
+    const wide = { name: 200, none: 100 };
     const view: FrameView = {
       ...desktop,
       groups: {
@@ -121,50 +168,15 @@ describe("the top row of a computer", () => {
       ...[...drawn.surface.querySelectorAll<HTMLElement>("[data-mark]")].map((mark) => pageLeft(mark) + 32),
     );
     const placesLeft = pageLeft(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.places}"]`));
-    const quest = (["all", "name", "none"] as const).find((form) =>
+    const quest = (["name", "none"] as const).find((form) =>
       drawn.surface.querySelector(`section[aria-label="${form}"]`),
     );
     return { quest, clearOfThePlaces: right <= placesLeft };
   };
 
   it("shortens the quest's words before a mark of the day slides under the places", () => {
-    expect(crownAt(900, 1)).toEqual({ quest: "all", clearOfThePlaces: true });
     expect(crownAt(900, 4)).toEqual({ quest: "name", clearOfThePlaces: true });
     expect(crownAt(780, 4)).toEqual({ quest: "none", clearOfThePlaces: true });
-  });
-});
-
-describe("the day's marks beside a phone's lesson", () => {
-  it("stand two to a row, so five of them leave the lesson its width", () => {
-    let lessonWidth = 0;
-    const view: FrameView = {
-      ...desktop,
-      form: "phone",
-      partIn: (name) =>
-        name === "lesson"
-          ? {
-              build: ({ width }) => {
-                lessonWidth = width;
-                return column([], { width, height: 100 });
-              },
-            }
-          : null,
-      groups: {
-        ...EMPTY,
-        boons: () =>
-          Array.from({ length: 5 }, () =>
-            column([], { width: 46, height: 46, element: { tag: "section", attributes: { "data-mark": "" } } }),
-          ),
-      },
-    };
-    const drawn = drawPart(look, frameScreen(look, view, 360, 800));
-    clear = drawn.clear;
-    const marks = [...drawn.surface.querySelectorAll<HTMLElement>("[data-mark]")];
-    const perRow = Map.groupBy(marks, pageTop);
-    expect([...perRow.entries()].toSorted(([one], [other]) => one - other).map(([, row]) => row.length)).toEqual([
-      2, 2, 1,
-    ]);
-    expect(lessonWidth).toBeGreaterThan(220);
   });
 });
 
@@ -192,8 +204,43 @@ describe("a notice over a phone's map", () => {
   };
 
   it("moves the lesson below it, and gives the lesson its place back once it goes", () => {
-    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([52, 138, 52]);
+    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([60, 138, 60]);
   });
+});
+
+it("keeps the stores, the day and Menu whole at the top of a phone held sideways", () => {
+  const [width, height] = [844, 390];
+  const phoneLook = hudLook("frontier", true);
+  const clock = dayClock(
+    { dayUnitSeconds: 14_400, seed: 1n, startMainAt: 0, scheduledEndAt: 6_048_000, endAt: 6_048_000 },
+    3_600,
+  );
+  const stores = (["essence", "labor", "wheat"] as const).map((kind) => ({
+    kind,
+    icon: kind,
+    value: "143K",
+    line: kind,
+    tone: "calm" as const,
+    flyTarget: kind,
+  }));
+  const bar = { sealed: false, realmOpen: false, realmName: "Temtinos", openRealm: () => {}, stores };
+  const view: FrameView = {
+    ...desktop,
+    form: "sideways",
+    partIn: () => null,
+    groups: {
+      ...EMPTY,
+      stock: (space) => phoneStock(phoneLook, bar, space.width),
+      clock: () => dayPlate(phoneLook, { clock, open: false, press: () => {} }, null),
+      menu: () => menuButton(phoneLook, { open: false, press: () => {} }),
+    },
+  };
+  const drawn = drawPart(phoneLook, row([frameScreen(phoneLook, view, width, height)]));
+  clear = drawn.clear;
+  const plates = [...drawn.surface.querySelectorAll<HTMLElement>("button")].map(boxOf);
+  expect(plates).toHaveLength(3);
+  expect(Math.min(...plates.map(({ left }) => left))).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...plates.map(({ right }) => right))).toBeLessThanOrEqual(width);
 });
 
 describe("the phone's armies", () => {
@@ -202,7 +249,7 @@ describe("the phone's armies", () => {
     const poisoned: ArmyView = {
       ...army(1),
       drain: {
-        line: words.deep.poisonPanel(300, "1m", 4, "4m"),
+        line: words.deep.poisonPanel(300, "1m", "4m"),
         short: words.deep.poisonCompact(300, "1m", "4m"),
         figure: words.deep.poisonToken(300),
         share: 0.5,
@@ -248,7 +295,8 @@ describe("the Veil boss on the frame", () => {
     partIn: () => null,
     groups: {
       ...desktop.groups,
-      realm: null,
+      boons: null,
+      armies: ({ width }) => tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
       boss: ({ width }) => ({ ...standing("boss", 56), width }),
       power: () => standing("power", 46),
     },
@@ -266,14 +314,14 @@ describe("the Veil boss on the frame", () => {
     expect(powerFoot).toBeLessThanOrEqual(pageTop(named(words.armies)));
   });
 
-  it("puts the beaten boss's power under the Realm on a computer, clear of the minimap", () => {
+  it("puts the beaten boss's power under the day's boons on a computer, clear of the minimap", () => {
     const named = drawnAt(
       { ...desktop, groups: { ...desktop.groups, power: () => standing("power", 46) } },
       1_440,
       900,
     );
     const top = pageTop(named("power"));
-    expect(top).toBeGreaterThanOrEqual(pageTop(named(words.realm)) + REALM_HEIGHT);
+    expect(top).toBeGreaterThanOrEqual(pageTop(named(BOONS)) + BOONS_HEIGHT);
     expect(top + 46).toBeLessThanOrEqual(pageTop(named(words.hud.minimap)));
   });
 });
@@ -293,7 +341,6 @@ describe("a group's one line in the table of seats", () => {
       quest: "questCard",
       minimap: "minimap",
       chat: "chat",
-      chatStrip: "chatStrip",
     } as const;
     return {
       ...desktop,
@@ -384,42 +431,41 @@ it.each([
   [900, 420],
   [900, 700],
   [720, 700],
-])(
-  "keeps chat clear under the open card, down to the foot of the page (%i high, a card asking %i)",
-  (height, asked) => {
-    const drawn = drawPart(
+])("keeps chat clear under the open card, down to the foot bar (%i high, a card asking %i)", (height, asked) => {
+  const drawn = drawPart(
+    look,
+    frameScreen(
       look,
-      frameScreen(
-        look,
-        {
-          ...desktop,
-          partIn: (name) => {
-            if (name === "sheet") return { build: (space) => standing("card", Math.min(asked, space.height)) };
-            if (name === "chat")
-              return { build: (space) => ({ ...standing("chat", Math.min(300, space.height)), width: space.width }) };
-            return null;
-          },
+      {
+        ...desktop,
+        partIn: (name) => {
+          if (name === "sheet") return { build: (space) => standing("card", Math.min(asked, space.height)) };
+          if (name === "chat")
+            return { build: (space) => ({ ...standing("chat", Math.min(300, space.height)), width: space.width }) };
+          return null;
         },
-        1440,
-        height,
-      ),
-    );
-    clear = drawn.clear;
-    const edges = (label: string) => {
-      const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
-      const top = pageTop(part);
-      return {
-        top,
-        foot: top + parseFloat(part.style.height),
-        left: pageLeft(part),
-        width: parseFloat(part.style.width),
-      };
+      },
+      1440,
+      height,
+    ),
+  );
+  clear = drawn.clear;
+  const edges = (label: string) => {
+    const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
+    const top = pageTop(part);
+    return {
+      top,
+      foot: top + parseFloat(part.style.height),
+      left: pageLeft(part),
+      width: parseFloat(part.style.width),
     };
-    const [card, chat] = ["card", "chat"].map(edges);
-    expect(card!.foot - card!.top).toBe(Math.min(asked, height - 64 - 12 - 260 - 12));
-    expect(chat!.top).toBeGreaterThan(card!.foot);
-    expect(chat!.foot - chat!.top).toBeGreaterThanOrEqual(260);
-    expect(chat!.foot).toBe(height - 12);
-    expect([chat!.left, chat!.width]).toEqual([1044, 384]);
-  },
-);
+  };
+  const [card, chat] = ["card", "chat"].map(edges);
+  const foot = drawn.surface.querySelector<HTMLElement>("[data-hud-foot]")!;
+  const floor = pageTop(foot) - 12;
+  expect(card!.foot - card!.top).toBe(Math.min(asked, floor - 84 - 260 - 12));
+  expect(chat!.top).toBeGreaterThan(card!.foot);
+  expect(chat!.foot - chat!.top).toBeGreaterThanOrEqual(260);
+  expect(chat!.foot).toBe(floor);
+  expect([chat!.left, chat!.width]).toEqual([1044, 384]);
+});

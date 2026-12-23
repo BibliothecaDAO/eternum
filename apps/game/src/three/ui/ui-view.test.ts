@@ -630,3 +630,40 @@ it("keeps a chat on its newest line, says when the reader leaves it or comes bac
   view.advance(10);
   expect(isSeen(2)).toBe(true);
 });
+
+it("fades a list into its panel while something is left below, and ends the fade at its foot", () => {
+  const { under } = VIEW_STYLE;
+  const fades: number[] = [];
+  const painter: UiPainter = {
+    ...NOTHING_DRAWN,
+    plate: (_x, _y, _width, _height, { fillTo }) => {
+      if (fillTo && fillTo.slice(0, 3).join() === under.slice(0, 3).join()) fades.push(fillTo[3]);
+    },
+  };
+  showPlayers(30, null);
+  view.draw(painter);
+  expect(fades).toEqual([1]);
+  wheel(100_000);
+  view.draw(painter);
+  expect(fades).toEqual([1]);
+});
+
+it("lights a glow around a cut piece it holds the keys on, and a line around a plain field", () => {
+  const marks: (string | undefined)[] = [];
+  const { focus } = VIEW_STYLE;
+  const painter: UiPainter = {
+    ...NOTHING_DRAWN,
+    plate: (_x, _y, _width, _height, { glow, border }) => {
+      if (glow?.color === focus) marks.push("glow");
+      if (border === focus) marks.push("line");
+    },
+  };
+  const plain = row([], { width: 60, height: 40, element: { tag: "button", label: "Plain", press: () => {} } });
+  view.show(() => column([button("Cut", () => {}), plain]));
+  for (const pressable of surface.querySelectorAll("button")) {
+    vi.spyOn(pressable, "matches").mockReturnValue(true);
+    pressable.focus();
+    view.draw(painter);
+  }
+  expect(marks).toEqual(["glow", "line"]);
+});

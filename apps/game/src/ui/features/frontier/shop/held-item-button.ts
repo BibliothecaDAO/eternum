@@ -12,7 +12,6 @@ export const heldItemButton = (
   gain?: string,
 ): UiNode => {
   const button = kitOf(look).button(uses && gain ? `${label} ${gain}` : label, press, {
-    kind: uses ? "primary" : "secondary",
     size: "small",
     iconUrl: iconUrl(shopItemMeaning(item)),
     end: uses ? undefined : image(iconUrl("shop"), 14),
@@ -22,6 +21,7 @@ export const heldItemButton = (
   const told = { "data-held-item": item, "data-held-item-press": uses ? "use" : "shop" };
   return {
     ...button,
+    pad: [0, 12, 0, 10],
     element: button.element && { ...button.element, attributes: { ...button.element.attributes, ...told } },
   };
 };

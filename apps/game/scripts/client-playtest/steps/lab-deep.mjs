@@ -176,7 +176,7 @@ const DEEP_TAKE_STATE = `JSON.stringify({
     const box = document.querySelector('[data-kit-sheet] [data-guard-survivors] [role="checkbox"]')?.getBoundingClientRect();
     return box ? [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.top + box.height / 2 - innerHeight / 2)] : null;
   })(),
-  entering: document.querySelector('[data-kit-sheet] [data-take-guard-loadout] [data-transfer-loadout="good"]')?.textContent ?? null,
+  entering: document.querySelector('[data-kit-sheet] [data-take-guard-loadout] [data-transfer-loadout="enters"]')?.textContent ?? null,
   guards: [...document.querySelectorAll("[data-kit-sheet] [data-guard-slot] [data-slot-count]")].map((tile) => tile.textContent),
   sent: (window.__labChain?.sent ?? []).filter(({ answered }) => answered.length > 0).map(({ command }) => command.kind),
   seatedOaths: (window.__labChain?.sent ?? []).flatMap(({ answered }) => answered).filter(({ model, value }) => model === "Guard" && value).map(({ value }) => Number(value.oaths)).pop() ?? null,

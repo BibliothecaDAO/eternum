@@ -7,7 +7,7 @@ import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { formatGain, formatShort, formatShortChange } from "@bibliothecadao/types";
+import { formatGain, formatShortChange } from "@bibliothecadao/types";
 
 import type { DockArmy } from "../hud/dock-armies";
 import { type MapSiteKind, mapSite, wellRefillLands } from "./map-site-plan";
@@ -36,6 +36,7 @@ export const mapSiteCard = (card: MapSiteCardFacts, { look, width, height }: Fra
   const { name, icon } = mapSite(kind);
   return kitOf(look).frame({
     title: name,
+    iconUrl: iconUrl(icon),
     closing: { label: words.close, iconUrl: iconUrl("close"), close: card.onClose },
     width,
     maxHeight: height,
@@ -55,14 +56,6 @@ export const mapSiteCard = (card: MapSiteCardFacts, { look, width, height }: Fra
         { gap: 8 },
       ),
     ],
-    note: row(
-      [
-        image(iconUrl(icon), 32),
-        gainChip(kind, gain, army?.stamina, look),
-        action?.kind === "move" && pricesOf(action.prices, look),
-      ],
-      { gap: 8, align: "center", wrap: true },
-    ),
     actions: action ? [siteButton(action, look)] : undefined,
   });
 };
@@ -71,22 +64,11 @@ const siteButton = (action: SiteAction, look: HudLook): UiNode | null => {
   if (action.kind === "refused") return null;
   return action.kind === "use"
     ? kitOf(look).button(words.use, action.onUse, { kind: "primary", busy: action.busy })
-    : kitOf(look).button(words.move, action.onMove, { kind: "primary", iconUrl: iconUrl("move") });
-};
-
-const gainChip = (
-  kind: MapSiteKind,
-  gain: number | undefined,
-  stamina: StaminaBar | undefined,
-  look: HudLook,
-): UiBox => {
-  const { chip } = kitOf(look);
-  if (kind === "Shrine") return chip(words.siteOath.label, { iconUrl: iconUrl("shrine") });
-  const said =
-    gain === undefined || !stamina
-      ? words.wellRefillShare(nativeRuleConstants.WELL_REFILL_PERCENT)
-      : formatShort(wellRefillLands(gain, stamina), { signed: true });
-  return chip(said, { iconUrl: iconUrl("stamina"), label: `${words.stamina} ${said}` });
+    : kitOf(look).button(words.move, action.onMove, {
+        kind: "primary",
+        iconUrl: iconUrl("move"),
+        end: pricesOf(action.prices, look),
+      });
 };
 
 const shrineTaker = ({ art, label, tiles, nearest }: SiteTaker, { type, tone }: HudLook): UiBox =>

@@ -6,19 +6,14 @@ export const treeSamples: PartSamples = ({ kit, look, width }) => {
   const said = (words: string) => text(words, look.type.label, look.tone.ink);
   const card = (words: string) =>
     kit.panel({ face: "panel", height: 40, align: "center", justify: "center", body: [said(words)] });
-  return (["down", "across"] as const).map((direction) =>
+  return [
     kit.tree({
-      direction,
       width,
       ranks: [
         { key: "first", head: said("First"), state: "own" },
         { key: "second", head: said("Second"), state: "locked" },
       ],
-      lanes: [
-        { key: "left", head: said("Left") },
-        { key: "right", head: said("Right") },
-      ],
-      lanesHead: said("Lanes"),
+      lanes: ["left", "right"],
       cards: [
         { key: "a", rank: "first", lane: "left", card: card("Done") },
         { key: "b", rank: "second", lane: "left", card: card("Ready") },
@@ -31,5 +26,5 @@ export const treeSamples: PartSamples = ({ kit, look, width }) => {
         { from: "c", to: "d", state: "locked" },
       ],
     }),
-  );
+  ];
 };

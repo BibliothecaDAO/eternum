@@ -55,7 +55,13 @@ const SelectionHost = ({ realm }: { realm: Parameters<typeof useSelectionCard>[0
   </>
 );
 
-const headOf = (sheet: Element): string => seenText(sheet.querySelector("h2")!.parentElement!);
+const RELATIONS = Object.values(words.armyInspect.relation);
+const headOf = (sheet: Element): string => {
+  const relation = [...sheet.querySelectorAll("*")]
+    .map((part) => part.textContent!)
+    .find((said) => RELATIONS.includes(said as (typeof RELATIONS)[number]));
+  return [seenText(sheet.querySelector("h2")!), relation].filter(Boolean).join(" · ");
+};
 const orders = (within: Element): string[] =>
   [...within.querySelectorAll("button:not([aria-label])")].map((each) => seenText(each));
 
@@ -141,7 +147,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
 
     const sheet = host.querySelector("[data-kit-sheet]")!;
     expect(sheet.getAttribute("aria-label")).toBe("300 Knights");
-    expect(headOf(sheet)).toBe(`300 Knights${words.armyInspect.relation.ally}`);
+    expect(headOf(sheet)).toBe(`300 Knights · ${words.armyInspect.relation.ally}`);
     expect(sheet.querySelector("[data-army-owner]")?.textContent).toContain(aspectName(1));
     expect(sheet.querySelector("[data-stamina-line]")?.textContent).toContain("/");
     expect(sheet.querySelector("[data-troop-trait-strip]")).toBeNull();
@@ -211,7 +217,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
       ),
     );
     expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("1,000 Knights");
-    expect(headOf(host.querySelector("[data-kit-sheet]")!)).toBe(`1,000 Knights${words.armyInspect.relation.enemy}`);
+    expect(headOf(host.querySelector("[data-kit-sheet]")!)).toBe(`1,000 Knights · ${words.armyInspect.relation.enemy}`);
     expect(host.querySelector("[data-army-owner]")).not.toBeNull();
     expect(host.querySelector("[data-oath-effects]")?.textContent).toContain(words.pickEffect.battleDamageDealt);
     expect(host.querySelector("[data-army-relics]")).not.toBeNull();
@@ -263,7 +269,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
         },
       ] as never),
     );
-    expect(headOf(host.querySelector("[data-kit-sheet]")!)).toBe(`1,000 Knights${words.armyInspect.relation.ally}`);
+    expect(headOf(host.querySelector("[data-kit-sheet]")!)).toBe(`1,000 Knights · ${words.armyInspect.relation.ally}`);
     expect(host.querySelectorAll("[data-kit-sheet] [data-fight-side]")).toHaveLength(0);
     expect(orders(host)).toEqual([]);
   });
@@ -299,7 +305,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     );
     const sheet = host.querySelector("[data-kit-sheet]")!;
     expect(sheet.getAttribute("aria-label")).toBe("300 Knights");
-    expect(headOf(sheet)).toBe(`300 Knights${words.armyInspect.relation.enemy}`);
+    expect(headOf(sheet)).toBe(`300 Knights · ${words.armyInspect.relation.enemy}`);
     expect(sheet.querySelectorAll("[data-fight-side]")).toHaveLength(0);
     expect(orders(sheet)).toEqual([]);
   });

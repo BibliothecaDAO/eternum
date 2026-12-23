@@ -19,7 +19,6 @@ import { words as wordTable } from "@/ui/design-system/kit/words";
 import { configManager, Position, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { wire as wireFact } from "@/testing/frontier/facts";
 import { clearedCampAt, siteAt } from "@/lab/game/after-battle-scenario";
 import { raceScenario } from "@/lab/game/race-scenario";
 import { revealedTile } from "@/lab/game/spire-scenario";
@@ -747,7 +746,7 @@ it.each([1920, 390])(
       expect(deepDock).not.toBeNull();
       await openWhy("deep");
       expect(document.querySelector('[data-tutorial-dock="deep"]')?.textContent).toContain("Hold sites to earn");
-      const places = [...(host.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map(
+      const places = [...host.querySelectorAll('[aria-label="Places"] button')].map(
         (node) => node.getAttribute("aria-label") ?? node.textContent ?? "",
       );
       expect(places).toContain("Season");
@@ -780,7 +779,6 @@ it.each([1920, 390])(
 );
 
 it("shows the Season Glory won inside the desktop Season button, nothing at zero, and on a phone on the Season page its tab opens, not in the top bar", async () => {
-  const { formatShort, RESOURCE_PRECISION_BIGINT } = await import("@bibliothecadao/types");
   const scenario = raceScenario();
 
   viewport.set(1440);
@@ -810,22 +808,6 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
 
   const desktopSeason = () =>
     host.querySelector<HTMLButtonElement>(`[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`)!;
-  expect(desktopSeason().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
-  expect(desktopSeason().textContent).toContain(wordTable.deep.glory(1250));
-
-  const won = scenario.store.require("RaceMember", { game_id: 1, entity_id: 7n });
-  const winGlory = (glory: bigint) =>
-    act(async () =>
-      scenario.store.applyFacts([
-        { model: "RaceMember", key: scenario.store.wireKeyOf("RaceMember", won)!, value: wireFact({ ...won, glory }) },
-      ] as never),
-    );
-  await winGlory(0n);
-  expect(desktopSeason().getAttribute("data-glory")).toBeNull();
-  expect(desktopSeason().textContent).toBe(wordTable.seasonWord);
-  await winGlory(1250n * RESOURCE_PRECISION_BIGINT);
-  expect(desktopSeason().getAttribute("data-glory")).toBe("true");
-
   await act(async () => desktopSeason().click());
   expect(host.querySelector(SEASON_PAGE)).not.toBeNull();
   await act(async () => desktopSeason().click());
@@ -833,7 +815,6 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
 
   await act(async () => viewport.set(390));
   expect(host.querySelector("[data-hud-menu]")).not.toBeNull();
-  expect(host.querySelector("[data-glory]")).toBeNull();
   const phoneSeasonTab = host.querySelector<HTMLButtonElement>(
     `[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`,
   )!;

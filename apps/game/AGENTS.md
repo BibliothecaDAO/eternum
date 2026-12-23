@@ -725,10 +725,10 @@ An earned Oath offers three cards, drawn at random from the Oaths no army, kept 
 that day, and blocks that army's commands until answered. It waits as a shrine on the army's token (after the clear's
 Victory burst at the fight) and opens when the army is picked. Choose a card and Swear it with the gold button; with
 full slots, choose the held Oath it replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the
-pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll, its
-round button: it asks first, with the price, then replaces that card with an Oath neither held nor shown, and marks only
-that card New while the others keep theirs. The head shows the price once (an owned Oath Reroll is used before
-Fragments; none in the Deep) while a card can still reroll. The question stands in place of the pick's buttons until its
+pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll
+button with its price (an owned Oath Reroll is used before Fragments; none in the Deep): it asks first, then replaces
+that card with an Oath neither held nor shown, and marks only that card New while the others keep theirs. The head shows
+only how many Oath Rerolls you own, when you own some. The question stands in place of the pick's buttons until its
 Cancel, or its verb's answer is applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The
 playtest rerolls the first card before it chooses.
 `pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick, a reroll and a
@@ -770,11 +770,10 @@ server, or `build` for the client as players get it, built and served for the ru
 new player's realm) and `scenario=hud-crowded` (six armies, every store past 100,000, on a day with a Boon and a Bane)
 and `scenario=hud-deploy` (999,999 Knights to deploy), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a
 360×740 phone and a 1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and
-fails when a phone's top-bar store runs into the day clock, when the shop has no entry (a phone's Fragments in the top
-bar, a desktop's Shop place) or a phone has a Shop tab, or when hud-crowded lacks its Boon medallion or its Bane
-medallion; on hud-crowded it then shoots Today opened and closed, the Shop and the Menu (a desktop's Settings); on a
-phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the sheet does not sit on the
-keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short. `match-chat` opens Settings,
-its Sound and Graphics, then Chat with a 20-letter name, a mention, a reply and a shared place, presses a message, types
-with the keyboard up and fails when a step does not show what it opens, a word is cut short or the field stands under
-the keyboard.
+fails when a phone's top-bar store runs into the day clock, or when the shop has no entry (a phone's Menu, a desktop's
+Shop place) or is a place on a phone; on hud-crowded it then shoots Today opened and closed, the Shop and the Menu (a
+desktop's Settings); on a phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the
+sheet does not sit on the keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short.
+`match-chat` opens Settings, its Sound and Graphics, then Chat with a 20-letter name, a mention, a reply and a shared
+place, presses a message, types with the keyboard up and fails when a step does not show what it opens, a word is cut
+short or the field stands under the keyboard.

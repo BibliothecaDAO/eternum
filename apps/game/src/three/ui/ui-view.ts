@@ -50,6 +50,7 @@ export type UiScreen = (width: number, height: number, footInset: number, headIn
 export interface UiViewStyle {
   focus: UiColor;
   scrollbar: UiColor;
+  under: UiColor;
   tip: (words: string) => UiNode;
   onVoice?: (voice: UiVoice) => void;
   isStill?: () => boolean;
@@ -112,10 +113,12 @@ const TIP_GAP_PX = 8;
 const TIP_SHOWN = "data-tip-shown";
 const TIP_EDGE_PX = 8;
 const FOCUS_WIDTH_PX = 2;
+const FOCUS_GLOW_PX = 10;
 const EVERY_FACE = "Aa0";
 const CARET_WIDTH_PX = 1;
 const CARET_BLINK_MS = 530;
 const SELECTION_STRENGTH = 0.35;
+const FADE_PX = 36;
 const SCROLLBAR_WIDTH_PX = 4;
 const SCROLLBAR_MIN_PX = 28;
 
@@ -526,7 +529,8 @@ export class UiView {
     }
     this.ink = ink;
     if (mist?.over) painter.mist(x, y, width, height, mist.over, clip);
-    if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint?.radius ?? 0, clip);
+    if (placed.id === this.focused)
+      this.drawFocus(painter, placed, y, paint?.radius ?? 0, clip, paint?.rendered !== undefined);
   }
 
   private touchOf(id: string, { element }: UiBox): UiTouch {
@@ -601,7 +605,8 @@ export class UiView {
 
   private drawSliderAt(painter: UiPainter, placed: PlacedSlider, y: number, clip: UiClip): void {
     drawSlider(painter, placed, y, clip, (track) => {
-      if (placed.id === this.focused) this.drawFocus(painter, { ...placed, ...track }, track.y, track.height / 2, clip);
+      if (placed.id === this.focused)
+        this.drawFocus(painter, { ...placed, ...track }, track.y, track.height / 2, clip, false);
     });
   }
 
@@ -656,6 +661,7 @@ export class UiView {
     }
     const room = scrollRoom(placed);
     if (room <= 0) return;
+    this.fadeIntoPanel(painter, placed, y, room - offset, inside);
     const thumb = Math.max(SCROLLBAR_MIN_PX, (placed.height * placed.height) / placed.contentHeight);
     painter.plate(
       placed.x + placed.width - SCROLLBAR_WIDTH_PX - 2,
@@ -667,13 +673,29 @@ export class UiView {
     );
   }
 
-  private drawFocus(painter: UiPainter, placed: UiPlaced, y: number, radius: number, clip: UiClip): void {
+  private fadeIntoPanel(painter: UiPainter, placed: UiPlaced, y: number, below: number, inside: UiClip): void {
+    if (below <= 0 || placed.node.kind !== "box") return;
+    const { under } = this.style;
+    const [, right, , left] = placed.node.pad ?? [0, 0, 0, 0];
+    painter.plate(
+      placed.x + left,
+      y + placed.height - FADE_PX,
+      placed.width - left - right,
+      FADE_PX,
+      { fill: withAlpha(under, 0), fillTo: withAlpha(under, Math.min(1, below / FADE_PX)) },
+      inside,
+    );
+  }
+
+  private drawFocus(painter: UiPainter, placed: UiPlaced, y: number, radius: number, clip: UiClip, cut: boolean): void {
     painter.plate(
       placed.x - FOCUS_WIDTH_PX,
       y - FOCUS_WIDTH_PX,
       placed.width + FOCUS_WIDTH_PX * 2,
       placed.height + FOCUS_WIDTH_PX * 2,
-      { border: this.style.focus, borderWidth: FOCUS_WIDTH_PX, radius: radius + FOCUS_WIDTH_PX },
+      cut
+        ? { glow: { color: this.style.focus, radius: FOCUS_GLOW_PX }, radius: FOCUS_GLOW_PX }
+        : { border: this.style.focus, borderWidth: FOCUS_WIDTH_PX, radius: radius + FOCUS_WIDTH_PX },
       clip,
     );
   }

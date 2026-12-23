@@ -28,14 +28,12 @@ import {
 const SPACES = {
   phone: { width: 390, height: 640, look: hudLook("frontier", true) },
   tablet: { width: 804, height: 850, look: hudLook("frontier", true) },
-  desktop: { width: 1180, height: 760, look: hudLook("frontier", false) },
+  desktop: { width: 440, height: 760, look: hudLook("frontier", false) },
 };
 const tree = words.researchTree;
 const FIELDS = `row-${research.FIELDS_RESEARCH}`;
 const STAMINA = `row-${research.STAMINA_RESEARCH}`;
 const RATIONS = `row-${research.RATIONS_RESEARCH}`;
-const OATH_SLOTS = `row-${research.OATH_SLOTS_RESEARCH}`;
-const CONSCRIPTION = `row-${research.CONSCRIPTION_RESEARCH}`;
 
 let surface: HTMLElement;
 let drawn: UiView;
@@ -50,12 +48,11 @@ afterEach(() => {
   surface.remove();
 });
 
-const show = (realm: RealmResearchFacts, given: Partial<ResearchView> = {}) => {
+const show = (realm: RealmResearchFacts, given: Partial<ResearchView> = {}, on: keyof typeof SPACES = "desktop") => {
   const view: ResearchView = {
     nodes: readResearchTree(realm),
     picked: null,
     castleLevel: realm.castleLevel,
-    form: "desktop",
     sending: () => false,
     fixFor: () => undefined,
     pick: vi.fn(),
@@ -65,7 +62,7 @@ const show = (realm: RealmResearchFacts, given: Partial<ResearchView> = {}) => {
     close: vi.fn(),
     ...given,
   };
-  const space = SPACES[view.form];
+  const space = SPACES[on];
   drawn.show(() => column([researchScreen(view, space)], space));
   return view;
 };
@@ -81,7 +78,7 @@ const pricesIn = (within: Element) =>
   [...within.querySelectorAll('[role="img"][aria-label]')].map((price) => price.getAttribute("aria-label")!);
 
 it.each(["phone", "tablet", "desktop"] as const)("draws every row once with its state on a %s", (form) => {
-  const { nodes } = show(MID_REALM, { form });
+  const { nodes } = show(MID_REALM, {}, form);
   expect(Object.fromEntries(all("[data-node]").map(({ dataset }) => [dataset.node, dataset.state]))).toEqual(
     Object.fromEntries(nodes!.map(({ key, state }) => [key, state])),
   );
@@ -104,7 +101,7 @@ it("says how to pick while nothing is, in the hand's own word", () => {
     ["tablet", tree.promptPick.phone],
     ["desktop", tree.promptPick.desktop],
   ] as const) {
-    show(MID_REALM, { form });
+    show(MID_REALM, {}, form);
     expect(seenText(one('[data-lab="node-prompt"]')!)).toBe(prompt);
     expect(one('[data-lab="node-choice"]')).toBeNull();
   }
@@ -179,43 +176,20 @@ it.each([0, 6])("shows the exact stamina bar the next level gives at level %s", 
   );
 });
 
-it("gives a phone's card its short effect, and a wide one its full effect and last level's pips", () => {
-  const { nodes } = show(MID_REALM, { form: "phone" });
+it.each(["phone", "desktop"] as const)("gives a card its name and its short effect on a %s", (form) => {
+  const { nodes } = show(MID_REALM, {}, form);
   for (const node of nonEmpty(nodes!)) expect(seenText(card(node.key))).toBe(`${node.name}${node.shortEffect}`);
-  show(MID_REALM);
-  expect(seenText(card(FIELDS).querySelector("[data-research-effect]")!)).toBe(
-    researchEffectLine(nodeOf(MID_REALM, FIELDS)),
-  );
-  expect(card(FIELDS).querySelector("[data-pips]")).toBeNull();
-  expect(card(OATH_SLOTS).querySelector<HTMLElement>("[data-pips]")!.dataset.pips).toBe("2");
 });
 
 it("heads the ranks in order, the realm's own marked and the ones past it locked", () => {
   for (const form of ["phone", "desktop"] as const) {
-    show(EARLY_REALM, { form });
+    show(EARLY_REALM, {}, form);
     const heads = all("[data-era]");
     expect(heads.map(({ dataset }) => Number(dataset.era))).toEqual([...RESEARCH_ERAS]);
     expect(heads.map((head, era) => seenText(head).includes(rankName(era)))).toEqual(RESEARCH_ERAS.map(() => true));
     expect(heads.map((head) => head.hasAttribute("data-current-era"))).toEqual([true, false, false, false]);
     expect(heads.map((head) => head.hasAttribute("data-era-locked"))).toEqual([false, true, true, true]);
   }
-});
-
-it("heads the branches and tells the three states apart on a desktop alone", () => {
-  show(MID_REALM);
-  expect(all("[data-branch-head]").map(({ dataset }) => dataset.branchHead)).toEqual(Object.keys(tree.branches));
-  const ready = readResearchTree(MID_REALM).filter(({ state }) => state === "ready").length;
-  expect(seenText(surface)).toContain(`${tree.readyCount(ready)}${tree.states.done}${tree.states.locked}`);
-  show(MID_REALM, { form: "phone" });
-  expect(all("[data-branch-head]")).toHaveLength(0);
-  expect(seenText(surface)).not.toContain(tree.readyCount(ready));
-});
-
-it("names on a card what a locked row waits for", () => {
-  show(EARLY_REALM);
-  expect(said([...card(CONSCRIPTION).querySelectorAll("[data-lock-reason]")])).toEqual([
-    tree.needsLevel(rankName(RealmLevels.City)),
-  ]);
 });
 
 const DOCTRINE = `row-${research.DOCTRINE_RESEARCH}`;
@@ -267,9 +241,9 @@ it.each([
 );
 
 it.each([
-  [0, tree.step("0%", tree.effects.homecoming("3%")), tree.shortEffects.homecoming("0", "3%")],
-  [4, tree.step("12%", tree.effects.homecoming("15%")), tree.shortEffects.homecoming("12", "15%")],
-  [33, tree.step("99%", tree.effects.homecoming("100%")), tree.shortEffects.homecoming("99", "100%")],
+  [0, tree.step("0%", tree.effects.homecoming("3%")), tree.shortEffects.homecoming(tree.reaches("3%"))],
+  [4, tree.step("12%", tree.effects.homecoming("15%")), tree.shortEffects.homecoming(tree.reaches("15%"))],
+  [33, tree.step("99%", tree.effects.homecoming("100%")), tree.shortEffects.homecoming(tree.reaches("100%"))],
 ])("says what share of the troops Homecoming brings back at level %s, never past all of them", (level, long, short) => {
   const HOMECOMING = `row-${research.HOMECOMING_RESEARCH}`;
   const realm = {
@@ -278,7 +252,6 @@ it.each([
   };
   show(realm, { picked: HOMECOMING });
   expect(summary().endsWith(long)).toBe(true);
-  show(realm, { form: "phone" });
   expect(seenText(card(HOMECOMING)).endsWith(short)).toBe(true);
 });
 
@@ -294,6 +267,5 @@ it("finishes Homecoming once every troop comes home, with nothing left to buy", 
   show(realm, { picked: HOMECOMING });
   expect(summary().endsWith(tree.effects.homecoming("100%"))).toBe(true);
   expect(footer().querySelectorAll("button")).toHaveLength(0);
-  show(realm, { form: "phone" });
   expect(seenText(card(HOMECOMING)).endsWith(tree.shortEffects.homecoming("100%"))).toBe(true);
 });

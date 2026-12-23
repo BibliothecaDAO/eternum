@@ -21,6 +21,7 @@ export interface EmissaryLesson {
   line: string | undefined;
   action: { icon: IconMeaning; label: string } | null;
   completed: boolean;
+  sheetOpen: boolean;
   skipping: { asked: boolean; ask: () => void; keep: () => void; skip: () => void } | null;
   attributes: Readonly<Record<string, string>>;
   unfold: () => void;
@@ -80,23 +81,34 @@ const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiB
   kitOf(look).panel({
     face: "strip",
     section: true,
-    edge: lesson.completed ? "good" : undefined,
     width,
-    pad: [6, 2, 6, 2],
+    pad: isOneLine(lesson, look) ? [8, 12, 8, 12] : look.phone ? [12, 12, 12, 12] : [8, 24, 8, 24],
     label: `${lesson.speaker}: ${lesson.title}`,
     attributes: { ...HUD_PART, ...lesson.attributes },
     body: [row(parts, { gap: 8, align: "center" })],
   });
 
+const isOneLine = ({ form, sheetOpen }: EmissaryLesson, look: HudLook): boolean =>
+  look.phone && sheetOpen && form === "reminder";
+
+const titleAlone = ({ action, shownTitle }: EmissaryLesson, { type, tone }: HudLook): UiBox =>
+  row(
+    [
+      action && image(iconUrl(action.icon), ACTION_ICON_SIZE),
+      text(shownTitle, type.strong, tone.gold, { shrink: true, lines: 1 }),
+    ],
+    { grow: 1, gap: 6, align: "center" },
+  );
+
+const titleOverAction = ({ action, shownTitle }: EmissaryLesson, look: HudLook): UiBox =>
+  column(
+    [text(shownTitle, look.type.labelStrong, look.tone.gold, { shrink: true }), action && lessonAction(action, look)],
+    { grow: 1 },
+  );
+
 const reminderParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => [
   foldPortrait(lesson, look),
-  column(
-    [
-      text(lesson.shownTitle, look.type.labelStrong, look.tone.gold, { shrink: true }),
-      lesson.action && lessonAction(lesson.action, look),
-    ],
-    { grow: 1 },
-  ),
+  isOneLine(lesson, look) ? titleAlone(lesson, look) : titleOverAction(lesson, look),
   kitOf(look).iconButton(words.opening.showLesson, iconUrl("chevron-down"), lesson.unfold, { size: "small" }),
   questClose(lesson.close, look),
 ];

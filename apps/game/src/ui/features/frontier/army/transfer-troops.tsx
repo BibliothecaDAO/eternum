@@ -158,10 +158,10 @@ const transferOrder = (
 };
 
 const sideOf = (
-  { label, art, troops, stamina }: DockArmy,
+  { kind, art, troops, stamina }: DockArmy,
   { after, leaves, staminaAfter }: { after: number; leaves: boolean; staminaAfter?: number },
 ): TransferOrder["from"] => ({
-  name: label,
+  name: kind,
   art,
   troops,
   after,

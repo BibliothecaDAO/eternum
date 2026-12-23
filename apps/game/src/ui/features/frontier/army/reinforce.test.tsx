@@ -123,8 +123,10 @@ const render = (fixture: ReturnType<typeof armyBesideHome>, tile = fixture.besid
 
 const button = (text: string) =>
   [...host.querySelectorAll("button")].find((each) =>
-    text === "Reinforce" ? each.textContent?.startsWith("Reinforce +") : each.textContent === text,
+    text === words.reinforce.verb ? each.getAttribute("aria-label") === text : each.textContent === text,
   );
+const adds = () => button(words.reinforce.verb)?.getAttribute("aria-description");
+const sheetName = () => host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label");
 const press = async (text: string) => {
   expect(button(text)).toBeDefined();
   await act(async () => button(text)!.click());
@@ -146,18 +148,18 @@ const wheat = () => host.querySelector('[role="img"][aria-label$=" Wheat"]')?.ge
 it("opens on the army beside the realm at the most it can take, and names the troops it adds on Reinforce", async () => {
   const fixture = armyBesideHome();
   const { add, close } = render(fixture);
-  expect(host.textContent).toContain("Reinforce 600 Knights");
+  expect(sheetName()).toBe("Reinforce 600 Knights");
   expect(troops()).toBe("600 → 1,020");
-  expect(button("Reinforce")?.textContent).toBe("Reinforce +420");
+  expect(adds()).toBe(words.reinforce.verbAmount("420"));
   expect(wheat()).toBe("840 Wheat");
   await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="One fewer"]')!.click());
-  expect(button("Reinforce")?.textContent).toBe("Reinforce +419");
+  expect(adds()).toBe(words.reinforce.verbAmount("419"));
   typeCount("300");
-  expect([field().value, slider().value, troops(), button("Reinforce")?.textContent]).toEqual([
+  expect([field().value, slider().value, troops(), adds()]).toEqual([
     "300",
     "300",
     "600 → 900",
-    "Reinforce +300",
+    words.reinforce.verbAmount("300"),
   ]);
   await press("Max");
   expect([field().value, slider().value]).toEqual(["420", "420"]);
@@ -304,7 +306,7 @@ it("opens no card for the realm on its own, an army away from home, or a viewer"
   expect(host.textContent).toBe("");
 
   act(() => useUIStore.getState().selectOnMap({ kind: "structure", entityId: 7, tile: fixture.beside }));
-  expect(host.textContent).toContain("Reinforce 600 Knights");
+  expect(sheetName()).toBe("Reinforce 600 Knights");
   const away = { col: fixture.beside.col + 10, row: fixture.beside.row };
   act(() => fixture.moveTo(away));
   act(() => useUIStore.getState().selectOnMap({ kind: "structure", entityId: 7, tile: away }));
@@ -345,7 +347,7 @@ it("reinforces through an Outpost with its id and refuses it after the army leav
       </GameProvider>,
     ),
   );
-  expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("Reinforce 600 Knights");
+  expect(sheetName()).toBe("Reinforce 600 Knights");
   expect(host.querySelector("[data-kit-sheet]")?.textContent).toContain(siteName(711));
   expect(host.textContent).toContain(words.reinforce.stockReady("420"));
   expect(host.textContent).toContain("Ends in");

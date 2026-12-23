@@ -125,11 +125,8 @@ const PHONE_PLACE_PRESSES = {
   },
 };
 
-const DESKTOP_CHAT_STRIP = "[data-chat-strip]";
-
 export async function openPlace(browser, word) {
-  if (onADesktop() && word === HUD_WORDS.chat) browser.run(["click", DESKTOP_CHAT_STRIP]);
-  else if (onADesktop()) browser.clickTab(word);
+  if (onADesktop()) browser.tapPlace(word);
   else await PHONE_PLACE_PRESSES[word](browser);
 }
 
@@ -680,7 +677,7 @@ const KEPT_PLACE_ON_DEPLOY = `JSON.stringify((() => {
   const start = sheet?.querySelector('[data-deploy-start] [role="meter"]');
   return {
     place: sheet?.querySelector('[aria-label="Army slots"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null,
-    troop: sheet?.querySelector('[data-deploy-troop][aria-pressed="true"]')?.getAttribute("aria-label") ?? null,
+    troop: sheet?.querySelector('[data-deploy-troop]:not([aria-pressed="false"])')?.getAttribute("aria-label") ?? null,
     oaths: Number(sheet?.querySelector("[data-deploy-kept-oaths] [data-kept-oaths]")?.dataset.keptOaths ?? 0),
     stamina: start?.hasAttribute("aria-valuenow") ? Number(start.getAttribute("aria-valuenow")) : null,
     most: start?.hasAttribute("aria-valuemax") ? Number(start.getAttribute("aria-valuemax")) : null,
@@ -781,7 +778,15 @@ export const buttonNamed = (name) => `JSON.stringify((() => {
   return { offset: [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)] };
 })())`;
 
+const QUEST_CHIP = "[data-daily-quest-chip]";
+
+async function showDailyQuestChip(browser) {
+  if (!onADesktop() && !browser.read(`Boolean(document.querySelector('${QUEST_CHIP}, [data-daily-quest]'))`))
+    browser.click(HUD_WORDS.today);
+}
+
 export async function openDailyQuestIfChip(browser) {
+  await showDailyQuestChip(browser);
   const ready = await readUntil(
     () =>
       browser.read(
@@ -1607,7 +1612,10 @@ export const HUD_SHEETS = [
   ["today", (browser) => browser.click(HUD_WORDS.today)],
   [
     "quest",
-    (browser) => browser.read(`(() => { document.querySelector("[data-daily-quest-chip]")?.click(); return true; })()`),
+    async (browser) => {
+      await showDailyQuestChip(browser);
+      browser.read(`(() => { document.querySelector("[data-daily-quest-chip]")?.click(); return true; })()`);
+    },
   ],
 ];
 
@@ -1625,8 +1633,7 @@ const SPIRE_STATE = `JSON.stringify({
   depths: [...document.querySelectorAll("[data-spire-depth]")].map((row) => ({
     depth: row.dataset.spireDepth,
     line: row.dataset.spireWhy ?? null,
-    button: row.querySelector("button")?.textContent ?? null,
-    enabled: row.querySelector("button")?.disabled === false,
+    enabled: [...document.querySelectorAll("[data-kit-sheet] button")].some((button) => !button.disabled && button.getAttribute("aria-label") === ${JSON.stringify(`${wordAt("spire.enter")} `)} + row.dataset.spireDepth),
   })),
   commitment: document.querySelector("[data-spire-commitment]")?.textContent ?? null,
   text: document.querySelector("[data-kit-sheet]")?.innerText.replace(/\\s+/g, " ").trim() ?? null,
@@ -1672,9 +1679,9 @@ export function spireCardOffers(layer) {
     const shown = { ...played.state, pressed: seen.pressed };
     if (shown.sheet !== "Spire") return failed(`Spire opened ${shown.sheet ?? "no card"}, not the spire's`, shown);
     if (!shown.army) return failed("Spire dropped the army", shown);
-    const offered = shown.depths.map(({ depth, line, button, enabled }) => `${depth}|${line}|${button}|${enabled}`);
+    const offered = shown.depths.map(({ depth, line, enabled }) => `${depth}|${line}|${enabled}`);
     const line = layer === layerName(3) ? wordAt("deep.wayDownOpen") : null;
-    const expected = [`${layer}|${line}|Enter|true`];
+    const expected = [`${layer}|${line}|true`];
     if (JSON.stringify(offered) !== JSON.stringify(expected))
       return failed(`the card offers ${offered.join(", ")}`, shown);
     if (!SPIRE_COMMITMENT.test(shown.commitment ?? ""))

@@ -180,7 +180,7 @@ export function buildQuestSteps() {
   ];
 }
 
-const QUEST_STANDING = `JSON.stringify(document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null)`;
+const QUEST_STANDING = `JSON.stringify(document.querySelector("[data-quest-standing]")?.dataset.questStanding ?? null)`;
 
 async function buildForTheQuest(context) {
   const standing = await readUntil(() => context.browser.read(QUEST_STANDING), Boolean, PLAYABLE_WAIT_MS);
@@ -319,9 +319,9 @@ async function enterTheDeep(context, shared, slot) {
   const deep = state.depths.find(({ depth }) => depth === DEEP_LAYER);
   if (!deep)
     return { blocked: `the Spire offers no ${DEEP_LAYER} row: its depth is not researched`, depths: state.depths };
-  if (!deep.enabled || deep.button !== REHEARSAL_WORDS.enter)
+  if (!deep.enabled)
     return {
-      blocked: `the Spire's ${DEEP_LAYER} row offers ${deep.button ?? "nothing"}: ${deep.line}`,
+      blocked: `the Spire offers no ${REHEARSAL_WORDS.enter} to the ${DEEP_LAYER}: ${deep.line}`,
       depths: state.depths,
     };
   shared[slot] = state.army?.id ?? null;

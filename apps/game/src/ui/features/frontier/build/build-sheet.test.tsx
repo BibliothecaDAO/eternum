@@ -56,8 +56,8 @@ const namesIn = (within: Element, only = "") =>
 const tipOf = (card: Element) => card.querySelector('[role="tooltip"]')!.textContent;
 const refusalIn = (host: HTMLElement) => host.querySelector('[data-build-chosen] [role="status"]')?.textContent;
 
-const footPrice = (host: HTMLElement) => {
-  const price = host.querySelector("[data-build-cost]");
+const pickedPrice = (host: HTMLElement) => {
+  const price = host.querySelector('[data-build-card][aria-pressed="true"] [data-build-price]');
   const named = [...(price?.querySelectorAll('[role="img"]') ?? [])].map((part) => part.getAttribute("aria-label"));
   return named.length > 0 ? named.join(" · ") : price?.textContent;
 };
@@ -367,7 +367,7 @@ describe("the build sheet", () => {
     sheet.close();
   });
 
-  it("shows every rank-locked building's rule-row price on its tile and in the footer beside the rank notice", () => {
+  it("shows every rank-locked building's rule-row price on its tile, and its rank notice once picked", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, realm);
     const lockedCategories = FRONTIER_BUILDING_TYPES.filter((category) => buildingOpensAtLevel(category) > 0);
@@ -393,7 +393,7 @@ describe("the build sheet", () => {
       }
       act(() => lockedButton.click());
       expect(refusalIn(sheet.host)).toBe(`Unlocks at ${rankName(buildingOpensAtLevel(category))}`);
-      expect(footPrice(sheet.host)).toBe(costLine(expected));
+      expect(pickedPrice(sheet.host)).toBe(costLine(expected));
     }
     sheet.close();
   });
@@ -408,13 +408,13 @@ describe("the build sheet", () => {
     const sheet = open(store, realm);
     expect(sheet.card("Farm").querySelector("[data-build-price]")?.textContent).toBe(words.free);
     act(() => sheet.card("Farm").click());
-    expect(footPrice(sheet.host)).toBe(words.free);
+    expect(pickedPrice(sheet.host)).toBe(words.free);
 
     const rangeButton = sheet.card(buildingName(BuildingType.ResourceArcherT1, true));
     expect(rangeButton.querySelector("[data-build-price]")?.textContent).toBe(words.free);
     act(() => rangeButton.click());
     expect(refusalIn(sheet.host)).toBe("Unlocks at City");
-    expect(footPrice(sheet.host)).toBe(words.free);
+    expect(pickedPrice(sheet.host)).toBe(words.free);
     sheet.close();
   });
 
@@ -436,7 +436,7 @@ describe("the build sheet", () => {
     act(() => sheet.card("Workshop").click());
     expect(refusalIn(sheet.host)).toBeUndefined();
     expect(sheet.build()?.disabled).toBe(false);
-    expect(footPrice(sheet.host)).toBe("2,000 Labor");
+    expect(pickedPrice(sheet.host)).toBe("2,000 Labor");
     sheet.close();
   });
 
@@ -461,7 +461,7 @@ describe("the build sheet", () => {
     ] as never);
     const risen = open(store, realm);
     act(() => risen.card("Farm").click());
-    const arrow = document.querySelector("[data-build-cost] [data-price-raised]")!;
+    const arrow = document.querySelector("[data-build-price] [data-price-raised]")!;
     expect(arrow.getAttribute("aria-label")).toBe(words.priceRaised("2"));
     expect(tipOf(arrow)).toBe(words.priceRaised("2"));
     expect(risen.card("Farm").querySelector("[data-build-price]")!.textContent).not.toBe(base);

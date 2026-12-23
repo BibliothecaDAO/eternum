@@ -18,6 +18,7 @@ import {
   TileOccupier,
   TROOP_TYPES,
   TROOP_TIERS,
+  RESOURCE_PRECISION,
   RESOURCE_PRECISION_BIGINT,
   getTroopResourceId,
 } from "@bibliothecadao/types";
@@ -30,6 +31,7 @@ import {
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 
+import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { standTheArmyAtTheEdge } from "./explore-scenario";
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { laterBuildingCounts, packedCounts, realmScenario } from "./realm-scenario";
@@ -52,6 +54,15 @@ export type Answer = (command: LabCommand, chain: NativeFactStore, now: number) 
 export const actionsScenario = (): LabScenario => {
   const realm = realmScenario();
   standTheArmyAtTheEdge(realm.store);
+  const board = realm.store.require("BoardRules", { game_id: 1 });
+  const workshopRate = BigInt(Math.round(frontierSeasonOnePreset.board.workshopRate * RESOURCE_PRECISION));
+  realm.store.applyFacts([
+    {
+      model: "BoardRules",
+      key: realm.store.wireKeyOf("BoardRules", { game_id: 1 })!,
+      value: wire({ ...board, workshop_rate: workshopRate }),
+    },
+  ]);
   const answers: Record<string, Answer> = {
     Move: moveArmy,
     Explore: exploreTile,

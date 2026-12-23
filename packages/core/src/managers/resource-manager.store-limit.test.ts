@@ -106,6 +106,17 @@ describe("a board realm's store limits", () => {
     expect(limits()).toEqual([base, base, base, base, base]);
   });
 
+  it("says what one more store adds: half the castle's base, and nothing for another building", () => {
+    const { store, manager } = boardRealm();
+    const half = BASE_STORES[1]! / 2n;
+    for (const building of [research.LABOR_STORE, research.WHEAT_STORE, research.TROOP_STORE]) {
+      expect(manager.storageOfOneMore(building, 1)).toBe(half);
+      store.applyFacts(upsert("0x6", standing({ [building]: 2 })));
+      expect(manager.storageOfOneMore(building, 1)).toBe(half);
+    }
+    expect(manager.storageOfOneMore(research.STOREROOM, 1)).toBeUndefined();
+  });
+
   it("counts no store building on a realm whose buildings were never written, as the chain reads it", () => {
     const { store, manager } = boardRealm();
     store.applyFacts([{ model: "StructureBuildings", key: "0x6", value: null }]);

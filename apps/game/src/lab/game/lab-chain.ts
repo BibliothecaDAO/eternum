@@ -77,6 +77,7 @@ import {
   type NativeModelName,
 } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { lateLoads } from "@/utils/late-loads";
+import { isExplicitSpectateSession } from "@/utils/spectator-session";
 
 /** The lab shard's node and its account class, as its manifest names them. */
 const LAB_SHARD_RPC = "https://rpc.lab.invalid";
@@ -207,7 +208,8 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   if (scenario.entersFromHome) setTimeout(signIn, ACCOUNT_KNOWN_AFTER_MS);
   else signIn();
   void labOpeningProgress({ reached: [], seen: labLinesSeen(scenario) }, null);
-  seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
+  if (!isExplicitSpectateSession())
+    seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
   return scenario;
 };
 

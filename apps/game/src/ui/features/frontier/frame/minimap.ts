@@ -1,7 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { GROUND_LINE, groundTint, ownerTint } from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
-import { APP_LOOK } from "@/three/ui/ui-look";
 import { row, stack, type UiBox, type UiElement, type UiMove } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -11,7 +10,7 @@ import { type DrawnTile, HEX_SIZE, LOOKS } from "@/ui/features/world/components/
 
 import { HUD_PART } from "./frame-marks";
 
-const ROOM = 0;
+const ROOM = 7;
 const GROUND_LINE_WIDTH = 0.6;
 
 interface MinimapView {
@@ -23,7 +22,7 @@ interface MinimapView {
   hide: () => void;
 }
 
-export const minimapInside = (width: number): number => width - (APP_LOOK.frame.card + ROOM) * 2;
+export const minimapInside = (width: number): number => width - ROOM * 2;
 
 export const minimapCard = (look: HudLook, view: MinimapView, width: number): UiBox => {
   const { panel, iconButton } = kitOf(look);
@@ -37,16 +36,14 @@ export const minimapCard = (look: HudLook, view: MinimapView, width: number): Ui
   });
   const hide = iconButton(words.minimap.hide, iconUrl("close"), view.hide, { size: "small" });
   return panel({
-    face: "panel",
+    face: "block",
     section: true,
     width,
     height: width,
     pad: [ROOM, ROOM, ROOM, ROOM],
     label: words.hud.minimap,
     attributes: HUD_PART,
-    body: [
-      stack([panel({ face: "well", body: [map] }), row([hide], { width: inside, justify: "end", pad: [6, 6, 0, 0] })]),
-    ],
+    body: [stack([map, row([hide], { width: inside, justify: "end", pad: [6, 6, 0, 0] })])],
   });
 };
 

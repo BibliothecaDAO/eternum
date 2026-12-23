@@ -46,7 +46,7 @@
       "fill": "#0c0e16",
       "states": { "off": { "letters": "off" } },
       "edge": 14,
-      "small": { "under": 190, "piece": "tray" }
+      "small": { "under": 120, "piece": "tray" }
     },
     "card": {
       "piece": "card",
@@ -68,11 +68,7 @@
       "letters": "light",
       "fill": "#0c0913",
       "piece": "plate",
-      "states": {
-        "rest": { "shown": "pressed" },
-        "hover": { "shown": "pressed" },
-        "off": { "letters": "off" }
-      }
+      "states": { "rest": { "shown": "pressed" }, "hover": { "shown": "pressed" }, "off": { "letters": "off" } }
     },
     "primary": {
       "light": "surface",
@@ -93,16 +89,10 @@
     },
     "quiet": {
       "letters": "light",
-      "fill": "rgba(138,131,164,.2)",
-      "line": "rgba(161,155,185,.4)",
-      "lineWidth": 1,
-      "sinks": 1,
-      "states": {
-        "hover": { "fill": "rgba(138,131,164,.34)" },
-        "pressed": { "fill": "rgba(36,32,46,.7)" },
-        "chosen": { "fill": "rgba(255,207,107,.17)", "line": "#ffcf6b", "lineWidth": 2 },
-        "off": { "fill": "rgba(36,32,46,.4)", "letters": "off" }
-      }
+      "fill": "#33363f",
+      "sinks": 2,
+      "states": { "chosen": { "letters": "chosen" }, "off": { "letters": "off" } },
+      "piece": "block"
     },
     "danger": {
       "letters": "onDanger",
@@ -163,6 +153,13 @@
       "fill": "#33363f",
       "sinks": 2,
       "states": { "chosen": { "letters": "chosen" }, "off": { "letters": "off" } }
+    },
+    "placeMiddle": {
+      "piece": "centre",
+      "letters": "light",
+      "fill": "#42454f",
+      "states": { "chosen": { "letters": "chosen" }, "off": { "letters": "off" } },
+      "sinks": 2
     }
   },
   "disc": {

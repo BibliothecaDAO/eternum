@@ -28,6 +28,7 @@ import { cardsOf } from "./parts/card";
 import { confirmOf } from "./parts/confirm";
 import { APP_LOOK, tintOf, type UiButtonKind, type UiLook, type UiTint, underTitle } from "./ui-look";
 import { portraitOf } from "./parts/portrait";
+import { wordPlateOf } from "./parts/word-plate";
 import {
   column,
   image,
@@ -86,7 +87,7 @@ interface UiInnerPanelOptions
   extends
     Pick<UiBox, "key" | "width" | "height" | "grow" | "gap" | "pad" | "align" | "justify" | "scroll">,
     Pick<UiElement, "label" | "tip" | "press" | "href" | "layer" | "voice" | "attributes"> {
-  face: "panel" | "strip" | "well" | "quiet" | "button" | "block" | "bare";
+  face: "panel" | "strip" | "well" | "quiet" | "button" | "block" | "cell" | "own" | "foe" | "bare";
   edge?: UiTint;
   edgeWidth?: PlateOptions["edgeWidth"];
   pointed?: boolean;
@@ -101,7 +102,6 @@ const FLUSH_PAD: UiInsets = [4, 0, 0, 0];
 const PICTURE_ROOM = 8;
 const PICTURE_SIDE = 10;
 const WAITING_RING = 32;
-const WORDED = { width: 70, height: 52, icon: 24, pad: [7, 0, 7, 0], letters: 12 } as const;
 
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
 
@@ -123,6 +123,7 @@ export const kitOf = (look: UiLook) => {
   const viewStyle: UiViewStyle = {
     focus: look.focus,
     scrollbar: withAlpha(TONE.muted, 0.45),
+    under: TONE.surface,
     tip: (words) =>
       column([text(words, TYPE.body, TONE.ink, { align: "center" })], {
         pad: insideFrame(look.frame.card, TIP_PAD),
@@ -288,6 +289,8 @@ export const kitOf = (look: UiLook) => {
     hover: { fill: look.hover },
   });
 
+  const wordPlate = wordPlateOf(look);
+
   const iconButton = (
     label: string,
     iconUrl: string,
@@ -308,25 +311,7 @@ export const kitOf = (look: UiLook) => {
       href?: string;
     } = {},
   ): UiBox => {
-    const tag = href === undefined ? "button" : "a";
-    if (withWord)
-      return plateOf(look)(
-        column(
-          [
-            icon(iconUrl, WORDED.icon),
-            text(label, { ...TYPE.labelStrong, size: WORDED.letters, line: 15 }, TONE.ink, { lines: 1 }),
-          ],
-          {
-            width: WORDED.width,
-            height: WORDED.height,
-            pad: WORDED.pad,
-            align: "center",
-            justify: "between",
-            element: { tag, label, href, press, voice: "click" },
-          },
-        ),
-        { face: "block" },
-      );
+    if (withWord) return wordPlate({ word: label, iconUrl, press, href });
     const disc = look.disc[kind === "primary" ? "add" : "button"];
     return row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24, disabled ? DISABLED_STRENGTH : 1)], {
       width: sizes[size].height,
@@ -411,6 +396,7 @@ export const kitOf = (look: UiLook) => {
     switch: switchOf(look),
     price: priceOf(look),
     placeBar: placeBarOf(look),
+    wordPlate,
     ...overSceneOf(look),
     notice: noticeOf(look),
     ...cardsOf(look),
@@ -427,6 +413,7 @@ export const kitOf = (look: UiLook) => {
 
 export { cssOf } from "./parts/drawn";
 export type { PlaceDoor } from "./parts/place-bar";
+export type { FootPlace } from "./parts/place-foot";
 export { MAP_DISC_SIZE } from "./parts/map-label";
 export const { type: TYPE, tone: TONE } = APP_LOOK;
 export const {

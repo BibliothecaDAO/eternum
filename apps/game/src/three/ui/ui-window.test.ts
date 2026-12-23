@@ -171,7 +171,7 @@ it("cuts a long text above its bottom frame where no button stands at its foot",
     () => column([]),
   ).place(long, 0, 0, 330, 500);
   const scroller = placed.children.find(({ node }) => node.kind === "box" && node.scroll)!;
-  expect([placed.height, scroller.y + scroller.height]).toEqual([500, 500 - UI_SKIN.window.rim]);
+  expect([placed.height, scroller.y + scroller.height]).toEqual([500, 500 - APP_LOOK.window.bodyPad[2]]);
 });
 
 it("gives a lone button the whole foot, and two buttons, or one beside a note, their own width", () => {

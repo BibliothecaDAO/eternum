@@ -329,8 +329,6 @@ const ARMY_SKIN_WORDS = {
 } as const;
 const MAP_VIEW = "Map view";
 const WORLD = "World";
-/** The realm's way home from its card's header: the map centred on it. */
-const SHOW_MY_REALM = "Show my realm";
 const REALM_CARD_WORDS = {
   nextRank: "Next rank",
   needs: "Needs",
@@ -341,6 +339,12 @@ const REALM_CARD_WORDS = {
   noAnswer: "Failed",
 } as const;
 const RESEARCH = "Research";
+const RESEARCH_STATES = {
+  ready: "Ready",
+  short: "Short",
+  done: "Researched",
+  locked: "Locked",
+} as const;
 const CHAT = "Chat";
 const MENU = "Menu";
 const unreadChatMessages = (count: number) => `Unread chat messages: ${count}`;
@@ -363,6 +367,7 @@ const FULL = "Full";
  * for it, on every card that says it.
  */
 const STORAGE = "Storage";
+const storeAdds = (amount: number) => `${formatShort(amount, { signed: true })} ${STORAGE.toLowerCase()}`;
 /** On a payout's Full mark: the storage took what it had room for. */
 const REST_DID_NOT_FIT = "Full: extra waits on cart";
 /** The most troops one army takes, as a castle level sets it (owner, 26 October: "max army size you mean"). */
@@ -471,7 +476,6 @@ const OATH_PICK = {
   replaceQuestion: (lost: string, sworn: string) => `Replace ${lost} with ${sworn}?`,
   replaceLoses: (lost: string) => `You lose ${lost} permanently.`,
   fresh: "New",
-  selected: "Selected",
   swornInRealm: "Already sworn by your Realm",
   discard: "Discard",
   notChosen: "Could not choose Oath.",
@@ -767,7 +771,7 @@ const FIGHT_WORDS = {
   armyLost: "Your army is lost",
   slotRestarts: "Slot drops to 0 stamina. Oaths stay until day end.",
   /** Under the loss, in the panel's place, before it closes: what to do next. */
-  armyLostNext: "Your troops died in battle. Deploy a new army from your Realm.",
+  armyLostNext: "Deploy a new army from your Realm.",
   holds: "The guard survives",
   armyHolds: "Their army survives",
   defeated: "Defeated",
@@ -881,8 +885,8 @@ const DEEP_WORDS = {
     held: "Held",
   },
   perTick: (cadence: string) => `/ ${cadence}`,
-  poisonPanel: (troops: number, cadence: string, ticks: number, time: string) =>
-    `${DEEP} poison · −${formatExact(troops)} every ${cadence} · ${formatExact(ticks)} ticks · ${time} left`,
+  poisonPanel: (troops: number, cadence: string, time: string) =>
+    `${DEEP} poison · −${formatExact(troops)} every ${cadence} · ${time} left`,
   poisonCompact: (troops: number, cadence: string, time: string) =>
     `−${formatExact(troops)} / ${cadence} · ${time} left`,
   poisonToken: (troops: number) => `−${formatExact(troops)}`,
@@ -962,6 +966,7 @@ const QUEST_BONUS_HOLDERS = {
   realm: REALM,
 } as const satisfies Record<QuestBonusSource, string>;
 
+const boonOnItsDay = (name: string, figure: string, percent: number) => `${name}: ${figure} ${formatExact(percent)}%`;
 const DAY_BANNER_WORDS = {
   today: "Today",
   quest: "Quest",
@@ -981,8 +986,9 @@ const DAY_BANNER_WORDS = {
     Worker: "production",
     Warrior: "foe troops",
   } satisfies Record<BoonKind, string>,
+  boonOnItsDay,
   boonLine: (name: string, figure: string, percent: number, end: string) =>
-    `${name}: ${figure} ${formatExact(percent)}% until ${end}`,
+    `${boonOnItsDay(name, figure, percent)} until ${end}`,
   rewardAmount: (amount: number, resource: ResourcesIds) =>
     `${formatAmount(amount)} ${resourceName(resource, false, amount)}`,
   fragmentReward: ({ min, max }: { min: number; max: number }) =>
@@ -1086,9 +1092,15 @@ const OPENING_WORDS = {
     "day-end": "Your Realm, research, and Glory stay.",
     deep: `Hold a ${DEEP} site or withdraw in time.`,
     spire: "Beat the boss for its power.",
-    quest: "Press today's quest at the top to see what it asks.",
-    "daily-quest": "Press today's quest at the top to claim it.",
-    essence: "Open Research to learn a node.",
+    quest: {
+      phone: "Tap the sun icon at the top to see today's quest.",
+      desktop: "Press today's quest at the top to see what it asks.",
+    },
+    "daily-quest": {
+      phone: "Tap the sun icon at the top, then claim it.",
+      desktop: "Press today's quest at the top to claim it.",
+    },
+    essence: "Open Research and pick what to learn.",
     shop: "Open Shop or wait for stamina.",
     relic: "Open your army to inspect relic slots.",
     "well-lore": "Find a well, move beside it, press Use.",
@@ -1114,7 +1126,7 @@ const OPENING_WORDS = {
     oath: { title: "Oath chosen", line: "Your army's choice is made." },
     "daily-quest": { title: "Reward claimed", line: "Labor and Essence added." },
     quest: { title: "Quest started", line: "Finish it, then claim the reward." },
-    essence: { title: "Research opened", line: "Learn any node marked ready." },
+    essence: { title: "Research opened", line: `Learn any research marked ${RESEARCH_STATES.ready}.` },
     "day-end": { title: "Day end noted", line: "Open the sun icon at the top for Today." },
     shop: { title: "Shop opened", line: "Refill stamina or get the Seal anytime." },
     relic: { title: "Relics checked", line: "Use relics on your armies here." },
@@ -1354,7 +1366,7 @@ const UNLOCKED = "Unlocked";
 const BUILD_GROUPS = {
   economy: "Economy",
   army: "Army",
-  places: "Stores and places",
+  places: "Support",
 } as const;
 const requiresRank = (rank: string) => `Unlocks at ${rank}`;
 const plotsUsed = (used: number, total: number) => `${used} / ${total} plots`;
@@ -1568,6 +1580,7 @@ const SHOP_WORDS = {
   giftCodeOf: (name: string) => `${name} code`,
   done: "Done",
   owned: "Owned",
+  itemName: (kind: ShopItemKind) => SHOP_ITEM_WORDS[kind].name,
   itemCount: (kind: ShopItemKind, count: number) => `${formatExact(count)} ${SHOP_ITEM_WORDS[kind].name}`,
   questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
   questFragments: (days: number | null) => `${sharedWords.fragments.other}/quest · ${benefitDuration(days)}`,
@@ -1606,8 +1619,6 @@ const SHOP_WORDS = {
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
-  nextRefill: (gain: number, max: number) =>
-    `Next ${SHOP_ITEM_WORDS.StaminaRefill.name}: +${formatExact(gain)} ${STAMINA} (${formatPercent(Math.round((gain * 100) / max) / 100)} of bar)`,
   refillGives: (gain: number) => `+${formatExact(gain)}`,
   itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
   pass: sharedWords.ancientSeal,
@@ -2536,44 +2547,28 @@ const figureStepPieces = (from: string, to: string): [string, string] => [from, 
  * what each side and node gives, and each thing a node's next tier needs, in the order a player meets them.
  */
 const LESS_WORD = "less";
-const STAMINA_RESEARCH = "Stamina";
-const RESEARCH_STATES = {
-  ready: "Ready",
-  short: "Short",
-  done: "Researched",
-  locked: "Locked",
-} as const;
-
 const RESEARCH_TREE = {
   sendFailed: "The research could not be sent.",
   /** Said while the realm's knowledge, balances, prices or board rules have not all arrived. */
   onItsWay: "Loading research…",
-  branchColumn: "Branch",
   branches: { economy: "Economy", army: ARMY, castle: CASTLE },
-  branchSubtitles: {
-    economy: "Output & Caps",
-    army: `Oaths & ${STAMINA_RESEARCH}`,
-    castle: `The ${DEEP} Path`,
-  },
   currentEra: "Current",
-  readyCount: (count: number) => `${RESEARCH_STATES.ready} (${formatExact(count)})`,
-  eraBadge: (numeral: string) => `Era ${numeral}`,
-  promptPick: { phone: "Tap a node to see its price", desktop: "Click a node to learn it" },
+  promptPick: { phone: "Tap a research to see its price", desktop: "Click a research to learn it" },
   states: RESEARCH_STATES,
   names: {
     fields: "Fields",
     tools: "Tools",
     conscription: "Conscription",
     oathSlots: "Oath slots",
-    stamina: STAMINA_RESEARCH,
+    stamina: "Stamina",
     rations: "Rations",
     doctrine: "Doctrine",
     homecoming: "Homecoming",
   },
   lines: {
-    fields: (step: string) => `${step} wheat from every Farm`,
-    tools: (step: string) => `${step} labor from every Workshop`,
-    conscription: (step: string) => `${step} troops a minute from every Barracks, Range and Scouts' Lodge`,
+    fields: "Wheat from every Farm",
+    tools: "Labor from every Workshop",
+    conscription: "Troops a minute from every Barracks, Range and Scouts' lodge",
     oathSlots: (slots: number) => (slots < 2 ? "A second Oath on every army" : "A third Oath on every army"),
     stamina: (step: string) => `+${step} to the stamina bar of every army`,
     rations: (step: string) => `A troop costs ${step} wheat less each level`,
@@ -2601,13 +2596,11 @@ const RESEARCH_TREE = {
     homecoming: (percent: string) => `${percent} of troops return home`,
   },
   shortEffects: {
-    homecoming: (now: string, next?: string) => `${next === undefined ? now : figureStep(now, next)} home`,
-    oaths: (now: string, next?: string) => `${next !== undefined ? figureStep(now, next) : now} Oaths`,
-    troops: (now: string, next?: string) =>
-      sharedWords.amount.perMinute(next === undefined ? now : figureStep(now, next)),
-    rations: (now: string, next?: string) =>
-      next !== undefined ? `${figureStep(now, next)} ${WHEAT.toLowerCase()}` : `${now} ${WHEAT.toLowerCase()}`,
-    stamina: (now: string, next?: string) => (next !== undefined ? `${figureStep(now, next)} ⚡` : `${now} ⚡`),
+    homecoming: (percent: string) => `${percent} home`,
+    oaths: (slots: string) => `${slots} Oaths`,
+    troops: (value: string) => sharedWords.amount.perMinute(value),
+    rations: (value: string) => `${value} ${WHEAT.toLowerCase()}`,
+    stamina: (value: string) => `${value} ⚡`,
     well: (percent: string) => `+${percent}% ⚡`,
     shrine: "Unlocks Oaths",
     spire: `Opens the ${DEEP}`,
@@ -2632,6 +2625,7 @@ const RESEARCH_TREE = {
   levelUpCastle: "Upgrade the Castle",
   less: `(${LESS_WORD})`,
   step: figureStep,
+  reaches: (next: string) => `${FIGURE_STEP_MARK} ${next}`,
   price: (essence: string) => `${essence} ${ESSENCE}`,
 } as const;
 
@@ -2719,7 +2713,6 @@ const RELIC_WORDS = {
   activeCount: (active: number, max: number) => `${formatExact(active)}/${formatExact(max)} active`,
   timeLeft: (left: string) => `${left} left`,
   unused: "unused",
-  lasts: (duration: string) => `Lasts ${duration}`,
   mergeHint: "Matching finds merge carried relics or extend active ones.",
   tierLadderTitle: (kind: string) => `${kind} tiers`,
   tierInfoLabel: (kind: string) => `${kind} tier ladder`,
@@ -3237,7 +3230,6 @@ const en = {
   armySkins: ARMY_SKIN_WORDS,
   mapView: MAP_VIEW,
   world: WORLD,
-  showMyRealm: SHOW_MY_REALM,
   realmCard: REALM_CARD_WORDS,
   research: RESEARCH,
   chatWord: CHAT,
@@ -3302,6 +3294,7 @@ const en = {
   priceRaised: priceRaised,
   makes: makes,
   makesNothingYet: MAKES_NOTHING_YET,
+  storeAdds,
   productionBuilding: PRODUCTION_BUILDING,
   raisesBeside: raisesBeside,
   undefended: UNDEFENDED,
@@ -3326,7 +3319,6 @@ const en = {
   nextOrder: NEXT_ORDER,
   afterThisOne: AFTER_THIS_ONE,
   tooFarFrom: tooFarFrom,
-  versus: VERSUS,
   fight: FIGHT_WORDS,
   fightResult: FIGHT_RESULT,
   fightLost: fightLost,

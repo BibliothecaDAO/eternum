@@ -4,15 +4,15 @@ import { FigureRoll } from "@/three/ui/figure-roll";
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
-import { aspectName, gloryTierName, rankName, sharedWords } from "@bibliothecadao/types";
+import { aspectName, rankName, sharedWords } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import { type StoreReading, storeLine } from "../hud/status-strip";
-import { isTroopStore, STORE_KINDS } from "../stores";
+import { FRONTIER_STORES, isTroopStore, STORE_KINDS } from "../stores";
 import { readRealmBag } from "../value/shop-items";
 import type { BaneCut } from "./bane-cut";
-import { realmCard, realmStrip, stockBlock, stockCells } from "./realm-card";
+import { realmCard, stockBlock } from "./realm-card";
 import { type RealmCardFacts, realmCardView } from "./realm-card-view";
 
 const look = hudLook("frontier", false);
@@ -63,15 +63,6 @@ it("shows every store in order with its spoken amount, LORDS and Fragments among
   expect(card.cell("labor").textContent).toContain("+10/min");
 });
 
-it("frames the Realm's name by its owner's Glory tier, and leaves the card's Seal outside", () => {
-  const framed = draw({ sealed: true, gloryTier: "violet" }).surface.querySelector("[data-glory-tier]")!;
-  expect([framed.getAttribute("data-glory-tier"), framed.textContent]).toEqual([
-    "violet",
-    `${FACTS.name}${gloryTierName("violet")}`,
-  ]);
-  expect(draw({}).surface.querySelectorAll("[data-glory-tier]")).toHaveLength(0);
-});
-
 it("opens the shop from Fragments, known or not", () => {
   const onShop = vi.fn();
   const known = draw({ onShop }).cell("fragments");
@@ -84,14 +75,17 @@ it("opens the shop from Fragments, known or not", () => {
   expect(onShop).toHaveBeenCalledTimes(2);
 });
 
-it("names the realm, its Aspect and its rank, and goes home when it is pressed", () => {
-  const onHome = vi.fn();
-  const { surface } = draw({ aspect: 1, orderId: 1, level: 0, onHome });
-  expect(surface.textContent).toContain("Duskbite");
-  expect(surface.textContent).toContain(aspectName(1));
-  expect(surface.textContent).toContain(rankName(0));
-  surface.querySelector<HTMLElement>(`button[aria-label="${words.showMyRealm}"]`)!.click();
-  expect(onHome).toHaveBeenCalledTimes(1);
+it("names the realm, its Aspect and its rank, and a word under every troop", () => {
+  const { surface, cell } = draw({
+    aspect: 1,
+    orderId: 1,
+    level: 0,
+    stores: STORE_KINDS.map((kind) => store(kind, 100, 6_000)),
+  });
+  expect(surface.querySelector("h2")!.textContent).toBe("Duskbite");
+  expect(surface.textContent).toContain(`${aspectName(1)} · ${rankName(0)}`);
+  for (const kind of nonEmpty(STORE_KINDS.filter(isTroopStore)))
+    expect(cell(kind).textContent).toContain(FRONTIER_STORES[kind].word);
 });
 
 it("raises the realm while it can pay, says why it cannot, and takes no press while the rank is sent", () => {
@@ -177,7 +171,7 @@ it("leaves the labor the castle alone makes uncut on a bane day", () => {
   expect(cell.getAttribute("aria-label")).toBe(storeLine(labor));
 });
 
-it("shows a computer's stock as one press onto the Realm card, a troop kind only once some are held", () => {
+it("shows a computer's Realm and its stock as one press onto the Realm card, a troop kind only once some are held", () => {
   const press = vi.fn();
   const view = realmCardView(
     { ...FACTS, stores: [...FACTS.stores, store("troops", 0), store("archers", 40)] },
@@ -185,26 +179,13 @@ it("shows a computer's stock as one press onto the Realm card, a troop kind only
     new FigureRoll(() => true),
     { cut: undefined, landingOn: () => undefined },
   );
-  const drawn = drawPart(look, stockBlock(look, stockCells(view), { open: false, press }));
+  const drawn = drawPart(look, stockBlock(look, view, { open: false, press }));
   clear = drawn.clear;
   const shown = [...drawn.surface.querySelectorAll("[data-store]")].map((figure) => figure.getAttribute("data-store"));
   expect(shown).toEqual(["essence", "labor", "fragments", "lords", "archers"]);
   const block = drawn.surface.querySelector<HTMLElement>("[data-frame-realm]")!;
+  expect(block.textContent).toContain(FACTS.name);
   expect(block.getAttribute("aria-expanded")).toBe("false");
   block.click();
   expect(press).toHaveBeenCalledTimes(1);
-});
-
-it("opens the Realm card from the Realm's name on a computer, on the map too", () => {
-  const press = vi.fn();
-  const onHome = vi.fn();
-  const view = realmCardView({ ...FACTS, onHome, ownCard: { open: false, press } }, look, new FigureRoll(() => true), {
-    cut: undefined,
-    landingOn: () => undefined,
-  });
-  const drawn = drawPart(look, realmStrip(look, view));
-  clear = drawn.clear;
-  drawn.surface.querySelector<HTMLElement>(`button[aria-label="${FACTS.name}"]`)!.click();
-  expect(press).toHaveBeenCalledTimes(1);
-  expect(onHome).not.toHaveBeenCalled();
 });

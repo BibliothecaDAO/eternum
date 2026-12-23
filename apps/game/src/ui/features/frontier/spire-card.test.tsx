@@ -90,8 +90,9 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
     [...host.querySelectorAll<HTMLElement>("[data-spire-depth]")].map((row) => ({
       depth: row.dataset.spireDepth,
       line: row.dataset.spireWhy,
-      button: row.querySelector("button")?.textContent,
-      enabled: row.querySelector("button")?.disabled === false,
+      enabled:
+        host.querySelector<HTMLButtonElement>(`button[aria-label="${words.spire.enter} ${row.dataset.spireDepth}"]`)
+          ?.disabled === false,
     }));
   const press = async (label: string) => {
     const button = host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
@@ -277,7 +278,7 @@ describe("discovered expedition Spires", () => {
     try {
       tapSpireWithArmy(spire);
       const title = depth === 0 ? "Veil" : "Hollow";
-      expect(hud.depths()).toEqual([{ depth: title, line: undefined, button: "Enter", enabled: true }]);
+      expect(hud.depths()).toEqual([{ depth: title, line: undefined, enabled: true }]);
       expect(armyRealmSpire(store, 1, ARMY, NOW)).toMatchObject({ ...spire, targetDepth: depth + 1 });
       await hud.press(`Enter ${title}`);
       expect(hud.enter).toHaveBeenCalledTimes(1);
@@ -331,7 +332,7 @@ it.each(["grown", "unopened", "settling"] as const)("sends Enter to the Deep whe
       {
         depth,
         line: variant === "grown" ? words.deep.wayDownOpen : words.deep.spireSettling,
-        button: words.spire.enter,
+
         enabled: true,
       },
     ]);
@@ -356,7 +357,7 @@ it("keeps the way down closed until the Aspect's Deep Shadow of the day is beate
   const beaten = store.require("DeepShadow", { game_id: 1, aspect: 1, day: 1n });
   const key = store.wireKeyOf("DeepShadow", beaten)!;
   const hud = renderHud(store);
-  const closed = [{ depth: layerName(3), line: words.deep.wayDownClosed, button: words.spire.enter, enabled: false }];
+  const closed = [{ depth: layerName(3), line: words.deep.wayDownClosed, enabled: false }];
   try {
     act(() => store.applyFacts([{ model: "DeepShadow", key, value: wire({ ...beaten, beaten: false }) }]));
     tapSpireWithArmy(opensOn);
@@ -364,9 +365,7 @@ it("keeps the way down closed until the Aspect's Deep Shadow of the day is beate
     act(() => store.applyFacts([{ model: "DeepShadow", key, value: null }]));
     expect(hud.depths()).toEqual(closed);
     act(() => store.applyFacts([{ model: "DeepShadow", key, value: wire(beaten) }]));
-    expect(hud.depths()).toEqual([
-      { depth: layerName(3), line: words.deep.wayDownOpen, button: words.spire.enter, enabled: true },
-    ]);
+    expect(hud.depths()).toEqual([{ depth: layerName(3), line: words.deep.wayDownOpen, enabled: true }]);
   } finally {
     hud.unmount();
   }
@@ -382,9 +381,7 @@ it("renders the Deep row as syncing when the next day arrives before the clock t
   const hud = renderHud(store);
   try {
     tapSpireWithArmy(opensOn);
-    expect(hud.depths()).toEqual([
-      { depth: layerName(3), line: words.deep.syncing, button: words.spire.enter, enabled: false },
-    ]);
+    expect(hud.depths()).toEqual([{ depth: layerName(3), line: words.deep.syncing, enabled: false }]);
   } finally {
     hud.unmount();
   }

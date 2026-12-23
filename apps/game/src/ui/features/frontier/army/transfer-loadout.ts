@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { UiParagraphPart } from "@/three/ui/parts/paragraph";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, text, type UiBox } from "@/three/ui/ui-node";
+import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type Rank, words } from "@/ui/design-system/kit/words";
 import { hasTransferLoadout, heldOaths, type TransferLoadout } from "@bibliothecadao/eternum";
 import { formatDuration, type RankedWords } from "@bibliothecadao/types";
@@ -12,16 +12,28 @@ import { oathName } from "./oath-details";
 
 const GEM = 20;
 
-export const transferLoadout = (loadout: TransferLoadout, tone: "good" | "bad", look: HudLook): UiBox | undefined => {
+export const transferLoadout = (loadout: TransferLoadout, way: "enters" | "ends", look: HudLook): UiBox | undefined => {
   if (!hasTransferLoadout(loadout)) return undefined;
   const { paragraph } = kitOf(look);
   return column(
     [
-      text(tone === "good" ? words.deep.enters : words.transferTroops.ends, look.type.strong, look.tone[tone]),
+      way === "enters"
+        ? text(words.deep.enters, look.type.labelStrong, look.tone.good)
+        : text(words.transferTroops.ends, look.type.labelStrong, look.tone.muted),
       ...heldLines(loadout, look).map((parts) => paragraph({ parts })),
     ],
-    { gap: 4, element: { tag: "div", attributes: { "data-transfer-loadout": tone } } },
+    { gap: 4, element: { tag: "div", attributes: { "data-transfer-loadout": way } } },
   );
+};
+
+export const lossLine = (loadout: TransferLoadout, look: HudLook): UiBox | undefined => {
+  if (!hasTransferLoadout(loadout)) return undefined;
+  const told = heldLines(loadout, look).flatMap((parts): UiParagraphPart[] => [" · ", ...parts]);
+  const parts: UiParagraphPart[] = [{ bold: words.transferTroops.ends, tint: "muted" }, ...told];
+  return row([kitOf(look).paragraph({ role: "label", parts })], {
+    justify: "center",
+    element: { tag: "div", attributes: { "data-transfer-loadout": "ends" } },
+  });
 };
 
 const heldLines = ({ oaths, active, unused, staminaLevel, oathSlots }: TransferLoadout, look: HudLook) => {

@@ -54,8 +54,9 @@ export interface ArmyPanelView {
   owner?: ArmyOwner;
   bane?: BaneCut;
   oaths: { held: readonly HeldOath[]; slots: number; most: number; hint: boolean; toggleHint: () => void } | null;
-  refill?: { control: (look: HudLook) => UiNode; next?: { gain: number; line: string } };
+  refill?: { control: (look: HudLook) => UiNode };
   relics?: RelicDockView;
+  fillRelics?: (look: HudLook) => UiNode;
   receipt?: (look: HudLook) => UiNode;
   combat?: (space: FrameSpace) => UiChildren;
   asking?: { busy: boolean; remove: () => void; cancel: () => void };
@@ -71,44 +72,46 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
   const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
+  const combat = view.asking ? undefined : view.combat?.(space);
   return kitOf(look).frame({
-    title: view.label,
-    cue: view.side === "own" ? undefined : [relation(view.side, look)],
+    ...(view.asking
+      ? { title: view.label }
+      : { title: { spoken: view.label }, cue: [armyName(view, space, combat === undefined)] }),
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-army-side": view.side ?? "" },
-    body: [view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, space, inner)],
+    body: [view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, combat, space, inner)],
     note: view.asking ? undefined : view.note?.(look),
     actions: view.asking ? undefined : view.foot(look),
   });
 };
 
-const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox => {
+const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: FrameSpace, inner: number): UiBox => {
   const { look, width } = space;
   return column(
     [
-      view.owner && ownerLine(view.owner, look),
-      ...(view.combat?.(space) ?? []),
-      armyHead(view, look, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide),
-      view.refill?.next &&
-        text(view.refill.next.line, look.type.label, look.tone.muted, {
-          element: { tag: "p", attributes: { "data-next-refill": String(view.refill.next.gain) } },
-        }),
+      view.owner ? ownerLine(view.owner, view.side, look) : relation(view.side, look),
+      ...(combat ?? []),
+      fillingLine(view, look),
       view.bane && cutLine(look, view.bane),
       view.army.drain && deepPoison(view.army.drain, look, inner),
       view.oaths &&
         (view.side === "own" || view.oaths.held.length > 0) &&
         oathsHeld(view.oaths, view.side === "own", look),
       view.oaths && view.oaths.held.length > 0 && oathEffects(view.oaths.held, look),
-      view.relics && relicDock(view.relics, look, inner),
+      view.relics && relicDock(view.relics, look, inner, view.fillRelics?.(look)),
       view.receipt?.(look),
     ],
-    { gap: 8 },
+    { gap: width <= NARROW_PHONE ? 4 : 8 },
   );
 };
 
-const ownerLine = ({ reading, nameAspect, aspect, sealed, seat }: ArmyOwner, look: HudLook): UiBox => {
+const ownerLine = (
+  { reading, nameAspect, aspect, sealed, seat }: ArmyOwner,
+  side: Side | null,
+  look: HudLook,
+): UiBox => {
   const { type, tone } = look;
   return row(
     [
@@ -120,8 +123,9 @@ const ownerLine = ({ reading, nameAspect, aspect, sealed, seat }: ArmyOwner, loo
       }),
       aspect !== null && image(iconUrl(aspectMeaning(aspect)), 18),
       aspect !== null && text(aspectName(aspect), type.label, tone.muted),
+      relation(side, look),
     ],
-    { gap: 6, align: "center", element: { tag: "div", attributes: { "data-army-owner": "" } } },
+    { gap: 6, wrap: true, align: "center", element: { tag: "div", attributes: { "data-army-owner": "" } } },
   );
 };
 
@@ -167,54 +171,75 @@ const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["ask
     busy: busy ? words.armyManagement.remove : undefined,
   });
 
-const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiBox => {
-  const { type, tone } = look;
-  const { army, refill, bane } = view;
-  const { stamina, secondsToFull } = army;
-  const fullIn = secondsToFull !== undefined && secondsToFull > 0;
-  const cut = (line: string, style: UiTextStyle, color: UiColor): UiNode =>
-    bane ? cutFigure(look, line, style, bane) : text(line, style, color);
-  const filling = stamina !== undefined && stamina.current < stamina.max;
-  return row(
+const armyName = (view: ArmyPanelView, { look, width }: FrameSpace, pictured: boolean): UiBox =>
+  row(
     [
-      portraitOf(view, portraitSize, look),
+      pictured && portraitOf(view, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide, look),
       column(
         [
-          stamina &&
-            row(
-              [
-                image(iconUrl("stamina"), 14),
-                kitOf(look).bar({
-                  label: words.stamina,
-                  value: stamina.current,
-                  max: stamina.max,
-                  segment: STAMINA_SEGMENT,
-                  grow: 1,
-                }),
-                filling
-                  ? cut(words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink)
-                  : text(words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink),
-              ],
-              {
-                gap: 8,
-                align: "center",
-                element: { tag: "span", attributes: { "data-stamina-line": "" } },
-              },
-            ),
-          (refill || fullIn) &&
-            row(
-              [
-                refill?.control(look),
-                column([], { grow: 1 }),
-                fullIn && cut(`${words.fullIn} ${formatDuration(secondsToFull)}`, type.label, tone.muted),
-              ],
-              { gap: 8, align: "center" },
-            ),
+          text(view.label, look.windowTitle(width), look.tone.ink, { element: { tag: "h2" }, lines: 1, shrink: true }),
+          staminaLine(view, look),
         ],
         { gap: 4, grow: 1 },
       ),
     ],
-    { gap: 12, align: "center", element: { tag: "div", attributes: { "data-army-step": "stats" } } },
+    {
+      gap: 10,
+      grow: 1,
+      align: "center",
+      element: { tag: "div", attributes: { "data-army-step": "stats" } },
+    },
+  );
+
+const staminaFigure = (
+  { bane }: ArmyPanelView,
+  look: HudLook,
+  line: string,
+  style: UiTextStyle,
+  color: UiColor,
+): UiNode => (bane ? cutFigure(look, line, style, bane) : text(line, style, color));
+
+const barTint = ({ side, owner }: ArmyPanelView): UiColor | undefined => {
+  const holder = side ?? owner?.seat;
+  return holder && holder !== "own" ? ownerTint(holder) : undefined;
+};
+
+const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
+  const { stamina } = view.army;
+  if (!stamina) return undefined;
+  const reading = words.staminaReading(stamina.current, stamina.max);
+  return row(
+    [
+      image(iconUrl("stamina"), 14),
+      kitOf(look).bar({
+        label: words.stamina,
+        value: stamina.current,
+        max: stamina.max,
+        segment: STAMINA_SEGMENT,
+        tint: barTint(view),
+        grow: 1,
+      }),
+      stamina.current < stamina.max
+        ? staminaFigure(view, look, reading, look.type.strong, look.tone.ink)
+        : text(reading, look.type.strong, look.tone.ink),
+    ],
+    { gap: 8, align: "center", element: { tag: "span", attributes: { "data-stamina-line": "" } } },
+  );
+};
+
+const fillingLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
+  const { refill } = view;
+  const { secondsToFull } = view.army;
+  const fullIn = secondsToFull !== undefined && secondsToFull > 0;
+  if (!refill && !fullIn) return undefined;
+  return row(
+    [
+      refill?.control(look),
+      column([], { grow: 1 }),
+      fullIn &&
+        staminaFigure(view, look, `${words.fullIn} ${formatDuration(secondsToFull)}`, look.type.label, look.tone.muted),
+    ],
+    { gap: 8, align: "center", wrap: true },
   );
 };
 
@@ -226,7 +251,6 @@ const oathsHeld = (
   const { type, tone } = look;
   return column(
     [
-      kitOf(look).rule(),
       row(
         [
           text(words.unitDetails.oaths, type.labelStrong, tone.ink),

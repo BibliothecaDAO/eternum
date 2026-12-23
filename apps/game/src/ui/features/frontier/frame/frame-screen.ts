@@ -24,15 +24,15 @@ import { barAcross } from "./top-bar";
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
 const EDGE = 12;
-const BAR = 40;
+const BAR = 60;
 const BAR_SHADE = 0.86;
 const RAIL = 384;
 const WIDE_RAIL = 440;
-const RAIL_FOOT = 72;
+const SIDEWAYS_FOOT = 72;
 const CHAT_LEAST = 260;
 const COLUMN_GAP = 12;
 const TABLET_RAIL = 380;
-const SIDE_COLUMN = 320;
+const SIDE_COLUMN = 360;
 const SIDE_RAIL = 64;
 const TRAY_SHARE = 0.34;
 const PAGE_SHARE = 0.52;
@@ -41,11 +41,9 @@ const BESIDE_GAP = 8;
 const BADGE_ROOM = 2;
 const MARKS_BESIDE_A_PANEL = 2;
 const BRIEFS = [
-  { named: true, dayRing: true, quest: "all" },
-  { named: true, dayRing: true, quest: "name" },
-  { named: true, dayRing: true, quest: "none" },
-  { named: false, dayRing: true, quest: "none" },
-  { named: false, dayRing: false, quest: "none" },
+  { dayRing: true, quest: "name" },
+  { dayRing: true, quest: "none" },
+  { dayRing: false, quest: "none" },
 ] as const;
 const LAYER_MENU = { desktop: 192, phone: 250 };
 
@@ -72,7 +70,6 @@ const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
   lesson: 620,
   notice: RAIL,
   chat: RAIL,
-  chatStrip: RAIL,
   today: 352,
 };
 
@@ -101,7 +98,6 @@ const STOOD = {
   minimap: "minimap",
   today: "underBar",
   chat: "chat",
-  chatStrip: "chatStrip",
 } as const satisfies Partial<Record<HudGroup, FramePlaceName>>;
 
 type StoodGroup = keyof typeof STOOD;
@@ -192,13 +188,13 @@ export const frameScreen = (
 };
 
 const isMenuAtTheTop = (view: FrameView, seats: HudSeats): boolean => {
-  const opener = seatOf(view.form, view.form === "desktop" ? "clock" : "places", seats);
+  const opener = seatOf(view.form, view.form === "desktop" ? "armies" : "places", seats);
   return opener !== null && isAtTheTop(opener);
 };
 
 const roomFor = (group: HudGroup, view: FrameView, height: number): number => {
   if (group === "sheet") {
-    if (view.form === "sideways") return height - RAIL_FOOT;
+    if (view.form === "sideways") return height - SIDEWAYS_FOOT;
     return Math.round(height * (view.partIn("page")?.size === "tall" ? TALL_SHARE : PAGE_SHARE));
   }
   if (group === "tray") return Math.round(height * TRAY_SHARE);
@@ -422,7 +418,12 @@ const desktopFrame = (
   const top = EDGE * 2 + BAR;
   const railWidth = view.partIn("page")?.size === "wide" ? WIDE_RAIL : RAIL;
   const stands = (group: HudGroup) => standing.some((each) => each.group === group);
-  const railHeight = height - top - (stands("chat") && !stands("chatStrip") ? EDGE : RAIL_FOOT);
+  const footed = standing.filter(({ seat }) => seat.at === "bottom" && seat.line === 0);
+  const foot = footed.flatMap((each) => nodesOf(each, spaceFor(view, each, inner, height)));
+  const footHeight = Math.max(0, ...foot.map((node) => heightWithin(node, inner)));
+  const liftOver = (side: number): number =>
+    foot.length > 0 && widthOf(foot, COLUMN_GAP) / 2 + side + COLUMN_GAP > inner / 2 ? footHeight + COLUMN_GAP : 0;
+  const railHeight = height - top - EDGE - liftOver(railWidth);
   const openedRoom = railHeight - (stands("chat") ? CHAT_LEAST + COLUMN_GAP : 0);
   const openedTaken = (): number =>
     standing
@@ -431,7 +432,6 @@ const desktopFrame = (
       .reduce((sum, node) => sum + heightWithin(node, railWidth) + COLUMN_GAP, 0);
   const roomOf = (group: HudGroup): number => {
     if (group === "chat") return railHeight - openedTaken();
-    if (group === "chatStrip") return RAIL_FOOT - EDGE;
     return OPENED.has(group) ? openedRoom : railHeight;
   };
   const spaceOf = ({ group }: Standing, brief: Brief = BRIEFS[0]): GroupSpace => ({
@@ -479,7 +479,9 @@ const desktopFrame = (
     }
     return stack([held], {
       width,
-      height: atTop ? height - top : height - EDGE,
+      height: atTop
+        ? height - top
+        : height - EDGE - (side === "middle" ? 0 : liftOver(sizeWithin(held, Infinity).width)),
       clipped: atTop,
       offset: [0, atTop ? top : 0],
       justify: side === "middle" ? "center" : side === "right" ? "end" : "start",
@@ -497,7 +499,7 @@ const desktopFrame = (
       menu &&
         (isMenuAtTheTop(view, seats)
           ? { ...menu, offset: [0, top - 4] as const }
-          : stack([menu], { width, height: height - EDGE - BAR - UNDER_BAR_GAP, align: "end" })),
+          : stack([menu], { width, height: height - EDGE - footHeight - UNDER_BAR_GAP, align: "end" })),
     ],
     { width, height },
   );
