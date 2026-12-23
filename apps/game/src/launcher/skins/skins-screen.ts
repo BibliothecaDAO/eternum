@@ -39,6 +39,7 @@ interface SkinFace {
 
 const GAP = 6;
 const BESIDE_SHELF = 12;
+const RIM_AIR = 3;
 const UNHELD = 0.8;
 const DESKTOP_WIDTH = 430;
 const LAYOUT = {
@@ -119,7 +120,7 @@ const cardLines = (skins: readonly SkinFace[], width: number, screen: PlaceScree
 };
 
 const shelf = (view: Wardrobe, width: number, room: number, screen: PlaceScreen): UiBox => {
-  const inside = width - BESIDE_SHELF;
+  const inside = width - RIM_AIR - BESIDE_SHELF;
   const castles = cardLines(view.cards.map(castleFace), inside, screen);
   const rows = [
     ...castles,
@@ -132,8 +133,10 @@ const shelf = (view: Wardrobe, width: number, room: number, screen: PlaceScreen)
   return column(rows, {
     width,
     gap: GAP,
-    pad: [0, BESIDE_SHELF, 0, 0],
-    scroll: { maxHeight: heightOfWholeRows(inSight, { width: inside, gap: GAP, room }) },
+    pad: [RIM_AIR, BESIDE_SHELF, RIM_AIR, RIM_AIR],
+    scroll: {
+      maxHeight: RIM_AIR * 2 + heightOfWholeRows(inSight, { width: inside, gap: GAP, room: room - RIM_AIR * 2 }),
+    },
   });
 };
 
