@@ -49,6 +49,7 @@ import { insideFrame } from "./ui-faces";
 import { windowsOf } from "./ui-window";
 
 const TIP_LINES_WIDTH = 264;
+const TIP_PAD: UiInsets = [8, 14, 8, 14];
 const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
 const HUD_PART_MARK = { "data-hud-part": "" };
 
@@ -124,7 +125,7 @@ export const kitOf = (look: UiLook) => {
     scrollbar: withAlpha(TONE.muted, 0.45),
     tip: (words) =>
       column([text(words, TYPE.body, TONE.ink, { align: "center" })], {
-        pad: [9, 14, 9, 14],
+        pad: insideFrame(look.frame.card, TIP_PAD),
         paint: look.surface.card.rest,
         element: { tag: "span", attributes: { role: "tooltip" } },
       }),
@@ -377,7 +378,7 @@ export const kitOf = (look: UiLook) => {
       {
         width: lines.length > 0 ? TIP_LINES_WIDTH : undefined,
         gap: 4,
-        pad: insideFrame(look.frame.card, [8, 14, 8, 14]),
+        pad: insideFrame(look.frame.card, TIP_PAD),
         paint: look.surface.card.rest,
         element: { tag: "span", attributes: { role: "tooltip", ...attributes } },
       },
