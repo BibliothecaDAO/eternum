@@ -1,5 +1,7 @@
 import { balanceChange, troopChange } from "../lab-answers.mjs";
 import {
+  ASPECT_KNIGHT_SKINS,
+  GIFT_ARCHER_SKIN,
   sharedWords,
   aspects,
   BEASTS,
@@ -1013,6 +1015,7 @@ export function labCosmeticsSteps() {
       watchMs: 0,
       verify: wornInTheSkins,
     },
+    { name: "army-skins", play: readTheArmySkins, watchMs: 0, verify: eachArmySkinSaysHowItIsWorn },
     { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
       name: "use-auto",
@@ -1081,6 +1084,47 @@ const equipFromHome =
     await follow(browser, HOME_LINK);
     return { left, pressed: word, wornCards, worn };
   };
+
+const LAB_SEAL_HOLDERS_ASPECT = 3;
+const KNIGHTS = sharedWords.frontierTroopNames.Knight.other;
+const ARMY_SKIN_LINES = [
+  ...aspects.map(({ id, name }) => ({
+    paint: ASPECT_KNIGHT_SKINS[id].paint,
+    line:
+      id === LAB_SEAL_HOLDERS_ASPECT
+        ? wordTemplateAt("armySkins.wornBy", [KNIGHTS])
+        : wordTemplateAt("armySkins.wornWhenPlaying", [name]),
+  })),
+  { paint: GIFT_ARCHER_SKIN.paint, line: wordAt("armySkins.withFirstPurchase") },
+];
+
+async function readTheArmySkins({ browser, extraScreenshot }) {
+  if (!(await openTheSkins(browser))) return { missing: "home shows no way to the skins" };
+  const read = [];
+  for (const { paint, line } of ARMY_SKIN_LINES) {
+    const card = `[data-army-skin="${paint}"]`;
+    const shown = `JSON.stringify(document.querySelector(${JSON.stringify(card)}) !== null)`;
+    if (!(await readUntil(() => browser.read(shown), Boolean, SKIN_WAIT_MS))) return { missing: `no ${paint} card` };
+    browser.run(["click", card]);
+    const header = await readUntil(
+      () => browser.read('JSON.stringify(document.querySelector("[data-skins]")?.textContent ?? "")'),
+      (text) => text.includes(line),
+      SHEET_WAIT_MS,
+    );
+    extraScreenshot(paint);
+    read.push({ paint, line, said: header.includes(line) });
+  }
+  await follow(browser, HOME_LINK);
+  return { read };
+}
+
+function eachArmySkinSaysHowItIsWorn({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  const silent = played.read.filter(({ said }) => !said);
+  return silent.length === 0 && played.read.length === ARMY_SKIN_LINES.length
+    ? completed(played)
+    : failed("an army skin does not say how it is worn", { silent });
+}
 
 function wornInTheSkins({ played }) {
   if (played.missing) return failed(played.missing, played);

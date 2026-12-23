@@ -952,7 +952,6 @@ const LabStage = () => {
         width,
         height,
         gap: 8,
-        justify: "end",
         align: "end",
         pad: [LAB_BAR, 8, LAB_BAR, 8],
       },

@@ -1490,5 +1490,25 @@
   "faceted/pasture": {
     "verdict": "beats shipped",
     "reason": "Sheep and horses grazing by their trough, from the current model, replacing a stand-in building."
+  },
+  "faceted/troop-skin-sunforged-brass": {
+    "verdict": "equal",
+    "reason": "Drawn from the troop model in its shipped paint, the look the map shows."
+  },
+  "faceted/troop-skin-alabaster-choir": {
+    "verdict": "equal",
+    "reason": "Drawn from the troop model in its shipped paint, the look the map shows."
+  },
+  "faceted/troop-skin-vitriol-scorch": {
+    "verdict": "equal",
+    "reason": "Drawn from the troop model in its shipped paint, the look the map shows."
+  },
+  "faceted/troop-skin-astral-compass": {
+    "verdict": "equal",
+    "reason": "Drawn from the troop model in its shipped paint, the look the map shows."
+  },
+  "faceted/troop-skin-gilded-bone": {
+    "verdict": "equal",
+    "reason": "Drawn from the troop model in its shipped paint, the look the map shows."
   }
 }

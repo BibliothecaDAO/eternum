@@ -1,10 +1,17 @@
+import { ASPECT_KNIGHT_SKINS, aspects, TROOP_SKINS } from "@bibliothecadao/types";
 import * as T from "three";
+import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
+import { carryTroopColors, loadClipTroopTemplate } from "@/three/characters/clip-troops/clip-troop-actor";
+import { CLIP_TROOP_MODELS } from "@/three/characters/clip-troops/clip-troop-models";
+import { dressTroopInSkin } from "@/three/characters/clip-troops/clip-troop-skin";
 import { WebGPURenderer } from "@/three/webgpu-renderer";
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
 import { SPIRE_MODEL_PATH } from "@/three/structures/spire-kit";
 import { gltfLoader, configureGltfTextureSupport } from "@/three/utils/gltf-loader";
 import { PROCEDURAL_CHEST_PATH } from "@/three/structures/reward-tile-kit";
 import { isGroundLight } from "@/three/structures/procgen-ground-light";
+
+const TROOP_SKIN_MODEL = "troop-skin:";
 
 export async function renderModel(model: string, pixels = 384) {
   const Renderer = WebGPURenderer as unknown as new (options: {
@@ -26,6 +33,7 @@ export async function renderModel(model: string, pixels = 384) {
   configureGltfTextureSupport(renderer);
   let object: T.Group | undefined;
   let disposeModel: (() => void) | undefined;
+  let bust: T.Object3D | undefined;
   try {
     if (model === "procedural:hyperstructure") {
       const { HyperstructureModel } = await import("@/three/structures/hyperstructure-model");
@@ -36,6 +44,11 @@ export async function renderModel(model: string, pixels = 384) {
       object = new T.Group();
       object.add(...built.instancedMeshes);
       disposeModel = () => built.dispose();
+    } else if (model.startsWith(TROOP_SKIN_MODEL)) {
+      const { troop, skin } = await loadTroopInSkin(model.slice(TROOP_SKIN_MODEL.length));
+      poseAtIdle(troop.scene, [...troop.clips]);
+      object = troop.scene;
+      bust = troop.scene.getObjectByName(skin.meshes[skin.dyed]!);
     } else {
       const gltf = await gltfLoader.loadAsync(model);
       poseAtIdle(gltf.scene, gltf.animations);
@@ -75,8 +88,9 @@ export async function renderModel(model: string, pixels = 384) {
     key.position.set(-3, 6, 8);
     scene.add(key);
     const camera = new T.OrthographicCamera(-0.7, 0.7, 0.7, -0.7, 0.01, 20);
-    camera.position.set(-1.8, 1.55, 2.1);
+    camera.position.set(-1.8, bust ? 0.3 : 1.55, 2.1);
     camera.lookAt(0, 0, 0);
+    if (bust) frameBust(camera, bust);
     await renderer.compileAsync(scene, camera);
     renderer.render(scene, camera);
     return renderer.domElement.toDataURL("image/png");
@@ -98,6 +112,30 @@ export async function renderModel(model: string, pixels = 384) {
     renderer.dispose();
     renderer.domElement.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
   }
+}
+
+async function loadTroopInSkin(paint: string) {
+  const skin = TROOP_SKINS.find((candidate) => candidate.paint === paint);
+  if (!skin) throw new Error(`No troop skin is painted ${paint}`);
+  const troop = await dressTroopInSkin(await loadClipTroopTemplate(CLIP_TROOP_MODELS[skin.troop]), skin);
+  const aspect = aspects.find(({ id }) => ASPECT_KNIGHT_SKINS[id] === skin);
+  carryTroopColors(troop.scene, new T.Color(aspect ? ASPECT_HEX[aspect.id] : SIDE_HEX.own));
+  return { troop, skin };
+}
+
+const BUST_HEIGHT_IN_HOODS = 1.4;
+
+function frameBust(camera: T.OrthographicCamera, hood: T.Object3D) {
+  hood.updateWorldMatrix(true, true);
+  camera.updateMatrixWorld(true);
+  const seen = new T.Box3().setFromObject(hood).applyMatrix4(camera.matrixWorldInverse);
+  const height = (seen.max.y - seen.min.y) * BUST_HEIGHT_IN_HOODS;
+  const middle = (seen.min.x + seen.max.x) / 2;
+  camera.top = seen.max.y + height * 0.03;
+  camera.bottom = camera.top - height;
+  camera.left = middle - height / 2;
+  camera.right = middle + height / 2;
+  camera.updateProjectionMatrix();
 }
 
 function poseAtIdle(scene: T.Object3D, clips: T.AnimationClip[]) {

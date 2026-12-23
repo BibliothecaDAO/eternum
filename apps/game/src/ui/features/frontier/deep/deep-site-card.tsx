@@ -1,3 +1,4 @@
+import { readTroopMeaning, TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useCallback, useMemo } from "react";
 import { useGame } from "@/hooks/context/game-context";
@@ -95,6 +96,7 @@ const MODELS = [
   "RaceGoal",
   "BoonRules",
   "RaceMember",
+  ...TROOP_MEANING_MODELS,
 ] as const;
 
 const lastDeepSites = new WeakMap<NativeFactStore, Site[]>();
@@ -504,6 +506,7 @@ function guardView(
       aspectId: catalogAspectId(aspect),
       side: sideFor(homeOwner, aspect, viewer),
       troops: { category: garrison.troops.category, tier: garrison.troops.tier },
+      art: readTroopMeaning(store, { game_id, home: garrison.home, troops: garrison.troops }),
       oaths: garrison.oaths,
       relics: activeGuardRelics(garrison, now),
       count: Number(garrison.troops.count) / RESOURCE_PRECISION,

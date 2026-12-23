@@ -4,7 +4,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
 import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
-import { rankName, seasonGameName, StructureType } from "@bibliothecadao/types";
+import {
+  ASPECT_KNIGHT_SKINS,
+  aspects,
+  GIFT_ARCHER_SKIN,
+  rankName,
+  seasonGameName,
+  sharedWords,
+  StructureType,
+  TROOP_SKINS,
+  TroopType,
+} from "@bibliothecadao/types";
 
 const directory = vi.hoisted(() => ({ games: [] as unknown[] | null, confirmedBlock: 10 }));
 const player = vi.hoisted(() => ({
@@ -189,6 +199,55 @@ const worn = (container: HTMLElement) =>
   container.querySelector<HTMLElement>("[data-skin][data-equipped]")?.dataset.skin;
 const stood = (container: HTMLElement) => container.querySelector<HTMLElement>("[data-skins]")?.dataset.skins;
 const rankLit = (container: HTMLElement) => container.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+
+describe("the army skins under the castle's", () => {
+  const armySkin = (container: HTMLElement, paint: string) =>
+    container.querySelector<HTMLElement>(`[data-army-skin="${paint}"]`)!;
+  const worn = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>("[data-army-skin][data-worn]")].map((card) => card.dataset.armySkin);
+  const lineOf = async (container: HTMLElement, paint: string) => {
+    const button = armySkin(container, paint);
+    await act(async () => (button.closest("button") ?? button.querySelector("button") ?? button).click());
+    return [words.armySkins.withTheSeal, words.armySkins.withFirstPurchase, ...LINES].filter((line) =>
+      container.textContent!.includes(line),
+    );
+  };
+  const KNIGHTS = sharedWords.frontierTroopNames[TroopType.Knight].other;
+  const ARCHERS = sharedWords.frontierTroopNames[TroopType.Archer].other;
+  const LINES = [
+    words.armySkins.wornBy(KNIGHTS),
+    words.armySkins.wornBy(ARCHERS),
+    ...aspects.map(({ name }) => words.armySkins.wornWhenPlaying(name)),
+  ];
+
+  it("shows every skin, says how to get each one, and none as worn, to a player who holds none", async () => {
+    directory.games = [season([realm({ aspect: 3 })], [])];
+    const container = await open();
+    const shownSkins = [...container.querySelectorAll<HTMLElement>("[data-army-skin]")];
+    expect(shownSkins.map(({ dataset }) => [dataset.armySkin, dataset.held])).toEqual(
+      TROOP_SKINS.map(({ paint }) => [paint, "false"]),
+    );
+    expect(worn(container)).toEqual([]);
+    expect(await lineOf(container, ASPECT_KNIGHT_SKINS[3].paint)).toEqual([words.armySkins.withTheSeal]);
+    expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.armySkins.withFirstPurchase]);
+  });
+
+  it("marks the Knight of the Realm's Aspect and the Archer as worn, and says when another Knight is", async () => {
+    directory.games = [
+      season(
+        [realm({ aspect: 3 })],
+        TROOP_SKINS.map(({ skin }) => skin),
+      ),
+    ];
+    const container = await open();
+    expect(worn(container)).toEqual([ASPECT_KNIGHT_SKINS[3].paint, GIFT_ARCHER_SKIN.paint]);
+    expect(await lineOf(container, ASPECT_KNIGHT_SKINS[3].paint)).toEqual([words.armySkins.wornBy(KNIGHTS)]);
+    expect(await lineOf(container, GIFT_ARCHER_SKIN.paint)).toEqual([words.armySkins.wornBy(ARCHERS)]);
+    expect(await lineOf(container, ASPECT_KNIGHT_SKINS[1].paint)).toEqual([
+      words.armySkins.wornWhenPlaying(aspects.find(({ id }) => id === 1)!.name),
+    ]);
+  });
+});
 
 describe("the skins at the castle", () => {
   it("owns only Base for a player the season knows nothing of and wears none without a realm", async () => {

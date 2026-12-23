@@ -1,13 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, useState } from "react";
+import { act, type ReactNode, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getBlockTimestamp, getEntityName } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { aspectName, StructureType } from "@bibliothecadao/types";
+import { ASPECT_KNIGHT_SKINS, aspectName, StructureType, TileOccupier, TroopType } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { heldSkin } from "@/lab/game/held-skin-scenario";
 import { GUARDIAN_QUERY } from "@/shell/herald";
 import { LAB_GUARDIAN } from "@/shell/lab/app-lab-fixtures";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
@@ -17,7 +18,11 @@ import { LabGame } from "@/testing/frontier/lab-game";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
+import { troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
+import { usePlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
+
+import rowFixture from "../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 
 import { ChatCorner } from "./chat-corner";
 import { MatchChat } from "./match-chat";
@@ -32,6 +37,8 @@ const REALM = 7;
 const ALDRIC_REALM = 77;
 const FAR_REALM = 4242;
 const GONE_CAMP = 712;
+const ALDRIC_ARMY = 5252;
+const ALDRIC_ASPECT = 1;
 const DAY = 86_400;
 const LAB = { chainId: "0x1ab", gameId: 1, name: "Lab" };
 const FAR = { tile: { col: 65, row: 4, alt: false }, owner: { player: "0xf0", realm: FAR_REALM } };
@@ -46,15 +53,43 @@ let store: NativeFactStore;
 
 const wired = (value: object) =>
   JSON.parse(JSON.stringify(value, (_, field) => (typeof field === "bigint" ? field.toString() : field)));
+const aldricsAccount = () => realmsAccountAddress(ALDRIC, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver);
 const otherRealms = (facts: NativeFactStore) => {
   const realm = facts.require("Structure", { game_id: 1, entity_id: REALM });
-  const owner = realmsAccountAddress(ALDRIC, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver);
-  const aldrics = { ...realm, entity_id: ALDRIC_REALM, owner, metadata: { ...realm.metadata, realm_id: 2 } };
+  const aldrics = {
+    ...realm,
+    entity_id: ALDRIC_REALM,
+    owner: aldricsAccount(),
+    metadata: { ...realm.metadata, realm_id: 2 },
+  };
   const camp = { ...realm, entity_id: GONE_CAMP, base: { ...realm.base, category: StructureType.Camp } };
   return [
     { model: "Structure", key: "0x2ad", value: wired(aldrics) },
     { model: "Structure", key: "0x2c8", value: wired(camp) },
-    { model: "HomeAspect", key: "0x2ae", value: { game_id: 1, home: ALDRIC_REALM, aspect: 1 } },
+    { model: "HomeAspect", key: "0x2ae", value: { game_id: 1, home: ALDRIC_REALM, aspect: ALDRIC_ASPECT } },
+    {
+      model: "ExplorerTroops",
+      key: "0x147c",
+      value: {
+        game_id: 1,
+        explorer_id: ALDRIC_ARMY,
+        owner: ALDRIC_REALM,
+        troops: { ...rowFixture.expected.value.troops, category: TroopType.Knight },
+      },
+    },
+    {
+      model: "TileOccupancy",
+      key: "0x147c",
+      value: {
+        game_id: 1,
+        col: 40,
+        row: 12,
+        alt: false,
+        entity_id: ALDRIC_ARMY,
+        category: TileOccupier.ExplorerKnightT1,
+        is_structure: false,
+      },
+    },
   ];
 };
 
@@ -73,7 +108,7 @@ const Match = ({ docked }: { docked: boolean }) => {
   );
 };
 
-const enterMatch = async (width: 390 | 1440, connected = true) => {
+const enterMatch = async (width: 390 | 1440, connected = true, beside: ReactNode = null) => {
   const queries = new QueryClient();
   queries.setQueryData(GUARDIAN_QUERY.queryKey, LAB_GUARDIAN);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
@@ -85,7 +120,12 @@ const enterMatch = async (width: 390 | 1440, connected = true) => {
           <LabGame mode="frontier" facts={otherRealms}>
             {(facts) => {
               store = facts;
-              return <Match docked={width === 1440} />;
+              return (
+                <>
+                  <Match docked={width === 1440} />
+                  {beside}
+                </>
+              );
             }}
           </LabGame>
         </QueryClientProvider>
@@ -279,6 +319,18 @@ describe("places and players of the game", () => {
     expect(useUIStore.getState().mapSelection).toMatchObject({ kind: "structure", entityId: REALM });
     await closeChat();
     expect(strip().textContent).toBe(`Aldric:see p1 ${realmName()}`);
+  });
+
+  it("draws a shared army in its Aspect's skin as soon as its owner holds it", async () => {
+    const army = place(ALDRIC_ARMY, { kind: "army", name: "Aldric's Wardens" });
+    const ArmyIcon = () => <i data-army-icon="">{usePlaceReader()(army.place as never).icon}</i>;
+    await enterMatch(1440, true, <ArmyIcon />);
+    await server.says(said("p1", ALDRICS, "hold here", 10, army));
+    const icon = () => page().querySelector("[data-army-icon]")!.textContent;
+    const skin = ASPECT_KNIGHT_SKINS[ALDRIC_ASPECT];
+    expect(icon()).not.toBe(troopSkinMeaning(skin));
+    await act(async () => void store.applyFacts([heldSkin(BigInt(aldricsAccount()), skin.skin)]));
+    expect(icon()).toBe(troopSkinMeaning(skin));
   });
 
   it("says a place is gone from a closed day or off the map, and which other game one stands in", async () => {

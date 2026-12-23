@@ -160,11 +160,11 @@
     "label": "Other Army",
     "category": "selection-card",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-kit-sheet]",
+    "selector": "[data-army-side=\"enemy\"]",
     "local": {
       "kind": "lab-game",
       "scenario": "deep-army-battle",
-      "action": "open-structure",
+      "action": "open-enemy-army",
       "entityId": 401
     },
     "dev": {
