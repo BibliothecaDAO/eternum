@@ -158,3 +158,23 @@ it("deploys Archers through the town recipe with the Rations discount", () => {
   expect(balance(facts, ResourcesIds.Wheat)?.balance).toBe(whole(240));
   expect(balance(facts, ResourcesIds.Knight)).toBeUndefined();
 });
+
+it("keeps the troop kind a Doctrine level was bought for", () => {
+  const game = researchScenario();
+  const facts = game.answer(
+    command("Research", {
+      structure_id: "7",
+      row: String(research.DOCTRINE_RESEARCH),
+      troop: String(research.DOCTRINE_ARCHERS),
+    }),
+    chainOf(game),
+    game.startsAt + 30,
+  );
+  const levels = facts
+    .filter(({ model }) => model === "RealmResearch")
+    .map(({ value }) => [(value as { row: number }).row, (value as { level: number }).level]);
+  expect(levels).toEqual([
+    [research.DOCTRINE_RESEARCH, 1],
+    [research.DOCTRINE_KIND, research.DOCTRINE_ARCHERS],
+  ]);
+});

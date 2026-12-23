@@ -4,6 +4,7 @@ import type { Fix } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
+import type { TroopType } from "@bibliothecadao/types";
 
 import { useGoToFrontierPlace } from "../frontier-home";
 import type { Need, TreeNode } from "./research-tree";
@@ -16,9 +17,9 @@ export const useResearchActions = (realm: NativeRows["Structure"], openNode: (ke
 
   const sending = (node: TreeNode) => researching.has(researchKey(realm, node.row));
 
-  const research = async (node: TreeNode) => {
+  const research = async (node: TreeNode, troop: TroopType | null) => {
     try {
-      await sendResearch(setup.systemCalls, account.account, realm, node.row, () => undefined);
+      await sendResearch(setup.systemCalls, account.account, realm, node.row, troop, () => undefined);
     } catch (error) {
       toast.failed(error, words.researchTree.sendFailed);
     }

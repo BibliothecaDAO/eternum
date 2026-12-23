@@ -2,6 +2,7 @@ import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-fac
 import { knownAmount } from "@/ui/utils/utils";
 import {
   DEEP_PAYOUT_MODELS,
+  doctrineTroopOf,
   getBalance,
   readResearchRow,
   RESEARCH_ROWS,
@@ -69,6 +70,7 @@ const readResearchFacts = (
   const recipe = store.require("ProductionRecipe", { game_id: realm.game_id, resource_type: ResourcesIds.Knight });
   const wheat = recipe.simple_inputs.find((input) => input.resource_type === ResourcesIds.Wheat);
   if (!wheat || recipe.simple_output === 0n) throw new Error("Missing troop wheat recipe");
+  const rules = store.require("ResearchRules", { game_id: realm.game_id });
   return {
     castleLevel: realm.base.level,
     essence,
@@ -81,7 +83,10 @@ const readResearchFacts = (
       troopsPerHour:
         buildingOutput(store, realm, BuildingType.ResourceKnightT1, { level: 0, touching: [] }).base * 3600,
       staminaBar: store.require("SliceRules", { game_id: realm.game_id }).troop_stamina_config.stamina_knight_max,
+      doctrineStepBps: rules.doctrine_step_bps,
+      homecomingStepBps: rules.homecoming_step_bps,
     },
+    raisedTroop: doctrineTroopOf(store, realm.game_id, realm.entity_id),
   };
 };
 

@@ -23,6 +23,7 @@ const realmOn = (
   castleLevel: number,
   essence: number,
   levels: Readonly<Record<number, number>>,
+  raisedTroop: TroopType | null = null,
 ): RealmResearchFacts => ({
   castleLevel,
   essence,
@@ -34,7 +35,10 @@ const realmOn = (
     wheatPerTroop: Number(frontierBaseConfig.resources!.productionBySimpleRecipe![ResourcesIds.Knight]![0]!.amount),
     troopsPerHour: preset.balance.resources.productionByComplexRecipeOutputs[ResourcesIds.Knight] * 3600,
     staminaBar: preset.balance.troop.stamina.staminaKnightMax,
+    doctrineStepBps: preset.researchRules.doctrineStepBps,
+    homecomingStepBps: preset.researchRules.homecomingStepBps,
   },
+  raisedTroop,
 });
 
 export const EARLY_REALM = realmOn(RealmLevels.Settlement, 300, {});

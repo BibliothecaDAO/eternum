@@ -6,14 +6,24 @@ import type { UiTint } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { windowsOf } from "@/three/ui/ui-window";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { PRICE_FACES } from "@/ui/design-system/kit/price-faces";
 import type { Fix } from "@/ui/design-system/kit/refusal";
 import { type Rank, tierNumeral, words } from "@/ui/design-system/kit/words";
 import { rankGem } from "@/ui/features/frontier/army/army-parts";
-import { formatCharge, rankName } from "@bibliothecadao/types";
+import {
+  formatCharge,
+  frontierTroopName,
+  rankName,
+  TROOP_TYPES,
+  TroopTier,
+  type TroopType,
+} from "@bibliothecadao/types";
 
 import {
   type Branch,
+  doctrineEffectLine,
+  doctrineMoveLine,
   firstMissing,
   type Need,
   needLine,
@@ -34,7 +44,9 @@ export interface ResearchView {
   sending: (node: TreeNode) => boolean;
   fixFor: (need: Need, node: TreeNode) => Fix | undefined;
   pick: (key: string) => void;
-  research: (node: TreeNode) => unknown;
+  troop: TroopType | null;
+  pickTroop: (troop: TroopType) => void;
+  research: (node: TreeNode, troop: TroopType | null) => unknown;
   close: () => void;
 }
 
@@ -287,29 +299,57 @@ const choiceOf = (view: ResearchView, nodes: readonly TreeNode[], look: HudLook)
 const pickedNode = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[] => {
   const { type, tone } = look;
   const { level, states } = words.researchTree;
-  const summary = [node.name, !hasPips(node) && level(node.level), researchEffectLine(node)]
-    .filter(Boolean)
-    .join(" · ");
+  const { doctrine } = node;
+  const effect = doctrine && view.troop ? doctrineEffectLine(doctrine, view.troop) : researchEffectLine(node);
+  const moves = doctrine && doctrineMoveLine(doctrine, view.troop);
+  const summary = [node.name, !hasPips(node) && level(node.level), effect].filter(Boolean).join(" · ");
   const done = node.state === "done";
   return [
     text(summary, type.strong, tone.ink, { element: { tag: "span", attributes: { "data-choice-summary": "" } } }),
     text(node.gives.line, type.label, tone.muted, {
       element: { tag: "span", attributes: { "data-choice-description": "" } },
     }),
+    ...(doctrine ? [troopPick(view, look)] : []),
+    ...(moves ? [kitOf(look).notice({ tint: "warn", line: moves })] : []),
     row(
       [
-        row(done ? [text(states.done, type.strong, tone.good)] : [priceLine(node, look), ...needsOf(node, look)], {
-          grow: 1,
-          gap: 8,
-          wrap: true,
-          align: "center",
-        }),
+        row(
+          done
+            ? [text(states.done, type.strong, tone.good)]
+            : [priceLine(node, look), ...needsOf(node, look), waitsForTroop(node, view) && pickFirst(look)],
+          {
+            grow: 1,
+            gap: 8,
+            wrap: true,
+            align: "center",
+          },
+        ),
         !done && row(verbsOf(node, view, look), { gap: 8, align: "center" }),
       ],
       { gap: 8, align: "center", element: { tag: "div", attributes: { "data-research-footer": "" } } },
     ),
   ];
 };
+
+const waitsForTroop = ({ doctrine, state }: TreeNode, { troop }: ResearchView): boolean =>
+  doctrine !== undefined && state === "ready" && troop === null;
+
+const pickFirst = ({ type, tone }: HudLook): UiNode =>
+  text(words.researchTree.doctrine.pick, type.label, tone.bad, {
+    element: { tag: "span", attributes: { "data-lock-reason": "" } },
+  });
+
+const troopPick = ({ troop, pickTroop }: ResearchView, look: HudLook): UiBox =>
+  kitOf(look).tabs<TroopType>({
+    label: words.researchTree.doctrine.kind,
+    chosen: troop,
+    choose: pickTroop,
+    choices: TROOP_TYPES.map((kind) => ({
+      key: kind,
+      label: frontierTroopName(kind)!,
+      iconUrl: iconUrl(troopMeaning({ category: kind, tier: TroopTier.T1 })),
+    })),
+  });
 
 const needsOf = (node: TreeNode, look: HudLook): UiNode[] =>
   node.needs.flatMap((need) => {
@@ -321,11 +361,15 @@ const needsOf = (node: TreeNode, look: HudLook): UiNode[] =>
 const verbsOf = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[] => {
   const missing = firstMissing(node);
   const fix = node.state === "ready" || !missing ? undefined : view.fixFor(missing, node);
-  const upgrade = kitOf(look).button(words.researchTree.upgrade, () => view.research(node), {
-    kind: "primary",
-    disabled: node.state !== "ready",
-    busy: view.sending(node) ? words.researching : undefined,
-  });
+  const upgrade = kitOf(look).button(
+    words.researchTree.upgrade,
+    () => view.research(node, node.doctrine ? view.troop : null),
+    {
+      kind: "primary",
+      disabled: node.state !== "ready" || waitsForTroop(node, view),
+      busy: view.sending(node) ? words.researching : undefined,
+    },
+  );
   return [
     ...(fix ? [kitOf(look).button(fix.word, fix.onFix, { iconUrl: fix.icon && iconUrl(fix.icon) })] : []),
     { ...upgrade, element: { ...upgrade.element!, label: researchActionName(node) } },

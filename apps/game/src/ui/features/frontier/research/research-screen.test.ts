@@ -1,7 +1,7 @@
 import { RESEARCH_ROWS } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { researchStamina } from "@bibliothecadao/eternum/troop-stamina";
-import { formatFigure, rankName, RealmLevels } from "@bibliothecadao/types";
+import { formatFigure, frontierTroopName, rankName, RealmLevels, TROOP_TYPES, TroopType } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { buttonSeen, seenText } from "@/testing/frontier/drawn-sheet";
@@ -59,6 +59,8 @@ const show = (realm: RealmResearchFacts, given: Partial<ResearchView> = {}) => {
     sending: () => false,
     fixFor: () => undefined,
     pick: vi.fn(),
+    troop: null,
+    pickTroop: vi.fn(),
     research: vi.fn(),
     close: vi.fn(),
     ...given,
@@ -84,11 +86,7 @@ it.each(["phone", "tablet", "desktop"] as const)("draws every row once with its 
     Object.fromEntries(nodes!.map(({ key, state }) => [key, state])),
   );
   expect(all("[data-node]")).toHaveLength(nodes!.length);
-  expect([...new Set(nodes!.map(({ row }) => row))].toSorted()).toEqual(
-    RESEARCH_ROWS.filter(
-      (row) => row !== research.DOCTRINE_RESEARCH && row !== research.HOMECOMING_RESEARCH,
-    ).toSorted(),
-  );
+  expect([...new Set(nodes!.map(({ row }) => row))].toSorted()).toEqual(RESEARCH_ROWS.toSorted());
 });
 
 it("picks the card pressed, and closes from its head", () => {
@@ -117,7 +115,7 @@ it("researches the picked row from the one button at the foot, outside the tree'
   const fields = nodeOf(MID_REALM, FIELDS);
   expect(one("[data-research-tree]")!.contains(footer())).toBe(false);
   verb(fields)!.click();
-  expect(order).toHaveBeenCalledWith(expect.objectContaining({ key: FIELDS, row: research.FIELDS_RESEARCH }));
+  expect(order).toHaveBeenCalledWith(expect.objectContaining({ key: FIELDS, row: research.FIELDS_RESEARCH }), null);
   expect(seenText(one("[data-choice-summary]")!)).toBe(
     `${tree.names.fields} · ${tree.level(fields.level)} · ${researchEffectLine(fields)}`,
   );
@@ -218,4 +216,68 @@ it("names on a card what a locked row waits for", () => {
   expect(said([...card(CONSCRIPTION).querySelectorAll("[data-lock-reason]")])).toEqual([
     tree.needsLevel(rankName(RealmLevels.City)),
   ]);
+});
+
+const DOCTRINE = `row-${research.DOCTRINE_RESEARCH}`;
+const doctrineRealm = (level: number, raisedTroop: TroopType | null): RealmResearchFacts => ({
+  ...COMPLETE_ROWS_REALM,
+  level: (row) => (row === research.DOCTRINE_RESEARCH ? level : COMPLETE_ROWS_REALM.level(row)),
+  raisedTroop,
+});
+const summary = () => seenText(one("[data-choice-summary]")!);
+
+it("holds the Doctrine until a troop kind is picked, each of the three offered", () => {
+  const realm = doctrineRealm(3, TroopType.Knight);
+  const { research: order, pickTroop } = show(realm, { picked: DOCTRINE });
+  expect(summary()).toBe("Doctrine · level 3 · +30% Knights an hour");
+  expect(said([...footer().querySelectorAll("[data-lock-reason]")])).toEqual([tree.doctrine.pick]);
+  const held = verb(nodeOf(realm, DOCTRINE))!;
+  expect(held.disabled).toBe(true);
+  held.click();
+  expect(order).not.toHaveBeenCalled();
+  const kinds = [
+    ...one(`[role="tablist"][aria-label="${tree.doctrine.kind}"]`)!.querySelectorAll<HTMLElement>("[role=tab]"),
+  ];
+  expect(said(kinds)).toEqual(TROOP_TYPES.map((troop) => frontierTroopName(troop)));
+  kinds[1]!.click();
+  expect(pickTroop).toHaveBeenCalledWith(TROOP_TYPES[1]);
+});
+
+it.each([
+  [0, null, TroopType.Knight, "No bonus yet → +10% Knights an hour", null],
+  [3, TroopType.Knight, TroopType.Knight, "+30% → +40% Knights an hour", null],
+  [
+    3,
+    TroopType.Knight,
+    TroopType.Archer,
+    "+30% Knights → +40% Archers an hour",
+    "Knights lose their +30%. Archers get the full +40%.",
+  ],
+])(
+  "at level %s raising %s, picking %s says what changes and orders that kind",
+  (level, raised, troop, effect, moves) => {
+    const realm = doctrineRealm(level, raised);
+    const { research: order } = show(realm, { picked: DOCTRINE, troop });
+    expect(summary().endsWith(effect)).toBe(true);
+    expect(seenText(one('[data-lab="node-choice"]')!).includes("lose their")).toBe(moves !== null);
+    if (moves) expect(seenText(one('[data-lab="node-choice"]')!)).toContain(moves);
+    verb(nodeOf(realm, DOCTRINE))!.click();
+    expect(order).toHaveBeenCalledWith(expect.objectContaining({ key: DOCTRINE }), troop);
+  },
+);
+
+it.each([
+  [0, "0% → 3% of troops return home", "0 → 3% home"],
+  [4, "12% → 15% of troops return home", "12 → 15% home"],
+  [33, "99% → 100% of troops return home", "99 → 100% home"],
+])("says what share of the troops Homecoming brings back at level %s, never past all of them", (level, long, short) => {
+  const HOMECOMING = `row-${research.HOMECOMING_RESEARCH}`;
+  const realm = {
+    ...COMPLETE_ROWS_REALM,
+    level: (row: number) => (row === research.HOMECOMING_RESEARCH ? level : COMPLETE_ROWS_REALM.level(row)),
+  };
+  show(realm, { picked: HOMECOMING });
+  expect(summary().endsWith(long)).toBe(true);
+  show(realm, { form: "phone" });
+  expect(seenText(card(HOMECOMING)).endsWith(short)).toBe(true);
 });

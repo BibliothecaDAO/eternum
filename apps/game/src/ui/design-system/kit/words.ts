@@ -2465,6 +2465,8 @@ const RESEARCH_TREE = {
     oathSlots: "Oath slots",
     stamina: STAMINA_RESEARCH,
     rations: "Rations",
+    doctrine: "Doctrine",
+    homecoming: "Homecoming",
   },
   lines: {
     fields: (step: string) => `${step} wheat from every Farm`,
@@ -2473,6 +2475,18 @@ const RESEARCH_TREE = {
     oathSlots: (slots: number) => (slots < 2 ? "A second Oath on every army" : "A third Oath on every army"),
     stamina: (step: string) => `+${step} to the stamina bar of every army`,
     rations: (step: string) => `A troop costs ${step} wheat less each level`,
+    doctrine: (step: string) => `${step} troops an hour for one troop kind. Switch kind at any level.`,
+    homecoming: (step: string, cap: string) =>
+      `${step} of surviving troops return home when the day ends, up to ${cap} (never Deep guards, never past troop storage)`,
+  },
+  doctrine: {
+    kind: "Troop kind",
+    pick: "Pick a troop kind",
+    none: "No bonus yet",
+    raises: (percent: string, troops: string) => `${percent} ${troops}`,
+    anHour: (raised: string) => `${raised} an hour`,
+    moves: (from: string, lost: string, to: string, gained: string) =>
+      `${from} lose their ${lost}. ${to} get the full ${gained}.`,
   },
   level: (level: number) => `level ${formatExact(level)}`,
   oathSlots: (count: number) => `${count} Oath ${count === 1 ? "slot" : "slots"}`,
@@ -2483,8 +2497,10 @@ const RESEARCH_TREE = {
     stamina: (value: string) => `${value} max stamina`,
     rations: (value: string) => `${value} wheat per troop`,
     troops: (value: string) => `${value} troops an hour`,
+    homecoming: (percent: string) => `${percent} of troops return home`,
   },
   shortEffects: {
+    homecoming: (now: string, next: string) => `${figureStep(now, next)} home`,
     oaths: (now: string, next?: string) => `${next !== undefined ? figureStep(now, next) : now} Oaths`,
     troops: (now: string, next?: string) => (next !== undefined ? `${figureStep(now, next)}/hr` : `${now}/hr`),
     rations: (now: string, next?: string) =>

@@ -1,4 +1,4 @@
-import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT, TroopType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -6,6 +6,8 @@ import { NativeFactStore } from "../client/native-fact-store";
 import { gameRegistryRow } from "../test-support/game-registry";
 import {
   buildingTypeTier,
+  doctrineTroopCode,
+  doctrineTroopOf,
   nextResearchLevel,
   oathSlotsAt,
   reachableDepth,
@@ -93,4 +95,14 @@ describe("the release's research rows", () => {
     expect(RESEARCH_ROWS).toHaveLength(release.definition.structures.research_rules.Some.rows.length);
     expect(readResearchRow(new NativeFactStore(), 7, research.FIELDS_RESEARCH)).toBeUndefined();
   });
+});
+
+it.each([
+  [null, 0],
+  [TroopType.Knight, research.DOCTRINE_KNIGHTS],
+  [TroopType.Archer, research.DOCTRINE_ARCHERS],
+  [TroopType.Paladin, research.DOCTRINE_SCOUTS],
+])("sends and reads back the Doctrine's %s as %s", (troop, code) => {
+  expect(doctrineTroopCode(troop)).toBe(code);
+  expect(doctrineTroopOf(levelStore({ [research.DOCTRINE_KIND]: code }), 7, 9)).toBe(troop);
 });

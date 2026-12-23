@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useHudLayout, useHudTablet } from "@/hooks/helpers/use-compact-hud";
 import { words } from "@/ui/design-system/kit/words";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
+import type { TroopType } from "@bibliothecadao/types";
 
 import { useFrameSheet } from "../use-frame-sheet";
 import { useResearchActions } from "./research-actions";
@@ -34,10 +35,15 @@ export const FrontierResearch = ({
   return null;
 };
 
-export const useResearchSheet = (given: Omit<ResearchView, "form">): void => {
+export const useResearchSheet = (given: Omit<ResearchView, "form" | "troop" | "pickTroop">): void => {
   const desktop = useHudLayout() === "desktop";
   const tablet = useHudTablet();
-  const view: ResearchView = { ...given, form: desktop ? "desktop" : tablet ? "tablet" : "phone" };
+  const level = given.nodes?.find(({ key }) => key === given.picked)?.level;
+  const choosing = `${given.picked}:${level}`;
+  const [choice, setChoice] = useState<{ choosing: string; troop: TroopType } | null>(null);
+  const troop = choice?.choosing === choosing ? choice.troop : null;
+  const pickTroop = (picked: TroopType) => setChoice({ choosing, troop: picked });
+  const view: ResearchView = { ...given, troop, pickTroop, form: desktop ? "desktop" : tablet ? "tablet" : "phone" };
   useFrameSheet({
     label: words.research,
     place: "page",
