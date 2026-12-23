@@ -41,7 +41,7 @@ import {
   RELIC_KINDS,
   relicMeaning,
 } from "../../../game/src/ui/design-system/domain-icon-meaning";
-import { words, DESKTOP_APP_PLACES } from "../../../game/src/ui/design-system/kit/words";
+import { words } from "../../../game/src/ui/design-system/kit/words";
 import { oathEffectDescription, oathName, oathRule } from "../../../game/src/ui/features/frontier/army/oath-details";
 import { placeGainLine } from "../../../game/src/ui/features/frontier/build/place-gain";
 import { boonTable } from "./boon-table";
@@ -125,7 +125,13 @@ const allLayersAnd = listAnd(
 );
 const buildGroupsList = listAnd(Object.values(words.buildGroups));
 const settingsQualitiesOr = listOr(Object.values(words.settings.qualities));
-const desktopAppPlacesAnd = listAnd(DESKTOP_APP_PLACES.map((place) => words.desktopAppPlace[place]));
+const appPlacesAnd = listAnd([
+  words.launcherHome.skins,
+  words.desktopAppPlace.season,
+  words.app.play,
+  words.desktopAppPlace.shop,
+  words.chat.chat,
+]);
 const allPayTokens = listOr(Object.values(MAINNET_TOKENS).map((token) => token.symbol));
 const LAYERSWAP_NETWORK_NAMES = {
   BASE_MAINNET: "Base",
@@ -806,10 +812,11 @@ export const FRONTIER = {
     qualitiesOr: settingsQualitiesOr,
   },
   app: {
-    desktopPlacesAnd: desktopAppPlacesAnd,
-    chat: words.chat.chat,
-    cosmetics: words.cosmetics.title,
-    you: words.app.you,
+    placesAnd: appPlacesAnd,
+    skins: words.launcherHome.skins,
+    greatHall: words.hall.title,
+    friends: words.hall.tabs.friends,
+    settings: words.profile.settings,
   },
   orderAnswerSeconds: n(ACTION_ANSWER_WINDOW_MS / 1000),
   orderNoAnswer: new TransactionNoAnswerError("").message,
