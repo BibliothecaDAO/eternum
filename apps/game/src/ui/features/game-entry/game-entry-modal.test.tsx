@@ -429,8 +429,8 @@ describe("a friend's Aspect invite at a season home's founding", () => {
     const { fullOrderName, orderName } = firstOrder(aspect);
     await press(dialogIn(page)!, fullOrderName);
     expect(settlement.calls).toEqual([]);
+    expect(dialogIn(page)!.textContent).toContain(words.aspectStep.line);
     await press(dialogIn(page)!, words.preseason.playAs(orderName));
-    await press(page, create);
     await settled(() =>
       expect(settlement.calls).toEqual([expect.objectContaining({ order: firstOrder(aspect).orderId })]),
     );
@@ -460,6 +460,13 @@ describe("a friend's Aspect invite at a season home's founding", () => {
     await press(page, create);
     expect(dialogIn(page)!.textContent).toContain(words.preseason.orderLine(aspectName(2)));
     expect(settlement.calls).toEqual([]);
+  });
+
+  it("lets a player who chose an Order before the season take another until they press Play as", async () => {
+    seasonHome(null);
+    keptOrder.order = 13;
+    const { page } = await openEntry();
+    await join(page, 4);
   });
 
   it("founds in the Order chosen before the season when the account keeps it", async () => {

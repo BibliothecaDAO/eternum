@@ -77,6 +77,7 @@ export const LAB_SESSION: Session = {
     realmsId: REALMS_ID,
     name: "Maelis",
     email: "maelis@realms.test",
+    createdAt: "2026-10-01T00:00:00.000Z",
     image: "04",
     emailVerified: true,
   },

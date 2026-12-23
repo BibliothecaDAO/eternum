@@ -1,6 +1,7 @@
 import { readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { setActiveGame } from "@/runtime/world";
 import { SeasonOver } from "@/launcher/season/season-over";
 import { stateSettles } from "@/testing/settles";
@@ -17,6 +18,7 @@ import { openMatchPage, sizeMatchPage } from "../match-page";
 import { labGameProfile } from "./fixture-game";
 import { sellingFragments } from "./fragments-fixture";
 import { LabGame } from "./lab-game";
+import { openLabShard } from "./lab-shard";
 
 export const SEASON_PAGE = `section[aria-label="${wordTable.seasonBoard.title}"]`;
 
@@ -78,7 +80,9 @@ export const playFrontierHud = () => {
     window.history.replaceState(null, "", startUrl);
     localStorage.clear();
     useOpeningStore.setState(useOpeningStore.getInitialState(), true);
+    await openLabShard();
     setActiveGame(labGameProfile());
+    useUIStore.setState({ showBlankOverlay: false });
     await loadOpening(null);
     await skipTutorial();
     vi.stubGlobal(

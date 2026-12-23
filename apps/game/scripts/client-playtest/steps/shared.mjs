@@ -427,7 +427,6 @@ export async function chooseAspect(browser, name) {
   };
   await press(first.fullOrderName);
   await press(wordTemplateAt("preseason.playAs", [first.orderName]));
-  await press(`${wordAt("launcherFounding.create")}, ${first.fullOrderName}`);
   return { name: first.fullOrderName, order: String(first.orderId) };
 }
 

@@ -29,7 +29,7 @@ const giftRevealOpenedAt = async (db: D1Database): Promise<number> => {
   return opened.openedAt;
 };
 
-type SentRow = Omit<SentRecord, "reason"> & { label: string; friendId: string | null; friendName: string };
+type SentRow = Omit<SentRecord, "reason"> & { label: string; otherId: string | null; otherName: string };
 
 const recordsOf = async (
   statement: D1PreparedStatement,
@@ -77,31 +77,25 @@ const operatorGifts: ReadSent = (db, owner) =>
     ({ label }) => ({ kind: "label", label }),
   );
 
-const friendPayouts: ReadSent = (db, owner) =>
-  recordsOf(
-    db
-      .prepare(
-        `SELECT p."id" AS "sender", p."chain_id" AS "chainId", p."game_id" AS "gameId", p."paid_at" AS "sentAt",
-                u."id" AS "friendId", u."name" AS "friendName"
-         FROM "share_payouts" p LEFT JOIN "user" u ON u."realmsId" = p."friend"
-         WHERE p."sharer" = ? AND p."receiver" = 'sharer' AND p."paid_at" IS NOT NULL`,
-      )
-      .bind(owner),
-    ({ friendId, friendName }) => ({
-      kind: "friend",
-      friend: friendId === null ? null : profileOfIdentityUser({ id: friendId, name: friendName }).name,
-    }),
-  );
+const sharePayoutsTo =
+  (receiver: "sharer" | "friend", reasonOf: (otherName: string | null) => SentGift["reason"]): ReadSent =>
+  (db, owner) =>
+    recordsOf(
+      db
+        .prepare(
+          `SELECT p."id" AS "sender", p."chain_id" AS "chainId", p."game_id" AS "gameId", p."paid_at" AS "sentAt",
+                  u."id" AS "otherId", u."name" AS "otherName"
+           FROM "share_payouts" p
+           LEFT JOIN "user" u ON u."realmsId" = p."${receiver === "sharer" ? "friend" : "sharer"}"
+           WHERE p."${receiver}" = ?1 AND p."receiver" = ?2 AND p."paid_at" IS NOT NULL`,
+        )
+        .bind(owner, receiver),
+      ({ otherId, otherName }) =>
+        reasonOf(otherId === null ? null : profileOfIdentityUser({ id: otherId, name: otherName }).name),
+    );
 
-const invitedPayouts: ReadSent = (db, owner) =>
-  recordsOf(
-    db
-      .prepare(
-        `SELECT "id" AS "sender", "chain_id" AS "chainId", "game_id" AS "gameId", "paid_at" AS "sentAt"
-         FROM "share_payouts" WHERE "friend" = ? AND "receiver" = 'friend' AND "paid_at" IS NOT NULL`,
-      )
-      .bind(owner),
-  );
+const inviterPayouts = sharePayoutsTo("sharer", (friend) => ({ kind: "friend", friend }));
+const invitedPayouts = sharePayoutsTo("friend", (inviter) => ({ kind: "inviter", inviter }));
 
 const redeemedCodes: ReadSent = (db, owner) =>
   recordsOf(
@@ -120,7 +114,7 @@ const SENDERS: readonly ReadSent[] = [
   purchasedFragments,
   purchasedItems,
   operatorGifts,
-  friendPayouts,
+  inviterPayouts,
   invitedPayouts,
   redeemedCodes,
 ];

@@ -103,6 +103,7 @@ import {
   regionOf,
   reloadOn,
   sameHex,
+  skipTheTutorial,
   spireArmyPicked,
   spireCardOffers,
   visitFromTheBoard,
@@ -285,7 +286,11 @@ export const ASPECT_SETTLE_STEPS = [
       const choosing = extraScreenshot("aspect-choice");
       if (sent !== 0 || !askedForAnAspect(choices)) return { choices, sent, choosing };
       const order = await chooseAspect(browser, "Havoc");
-      await waitFor(browser, (seen) => seen.playable && seen.scene === "map", PLAYABLE_WAIT_MS);
+      const opensOnRealm = await waitFor(
+        browser,
+        (seen) => seen.playable && isIn(seen, "Realm", "hex"),
+        PLAYABLE_WAIT_MS,
+      );
       const founded = browser.read(`JSON.stringify(
         (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason")
       )`);
@@ -296,8 +301,9 @@ export const ASPECT_SETTLE_STEPS = [
       });
       extraScreenshot("starting-home");
       const deploy = await offeredDeploy(browser);
+      await waitFor(browser, (seen) => isIn(seen, "Map", "map"), SCENE_WAIT_MS);
       extraScreenshot("deploy-offered");
-      return { choices, sent, choosing, order, founded, deploy };
+      return { choices, sent, choosing, order, opensOnRealm, founded, deploy };
     },
     watchMs: 0,
     verify: ({ played, seen }) => {
@@ -306,6 +312,7 @@ export const ASPECT_SETTLE_STEPS = [
       const members = founded?.answered.find(({ model }) => model === "AspectMembers")?.value;
       return played.sent === 0 &&
         askedForAnAspect(played.choices) &&
+        played.opensOnRealm &&
         played.founded?.length === 1 &&
         founded.command.span.slice(1).map(Number).join(",") === `1,0,${played.order?.order}` &&
         Number(home?.home) === 7 &&
@@ -317,7 +324,10 @@ export const ASPECT_SETTLE_STEPS = [
         seen.playable &&
         isIn(seen, "Map", "map")
         ? completed(played)
-        : failed("The Order chosen inside Havoc must be submitted and its Aspect become the home's membership", played);
+        : failed(
+            "The Order chosen inside Havoc must found the home in its Aspect, open its Realm, then its map to deploy",
+            played,
+          );
     },
   },
 ];
@@ -1599,14 +1609,21 @@ const noteRead = (browser, shown) =>
 export const WHATS_NEW_STEPS = [
   {
     name: "note-on-entry",
-    play: async ({ browser }) => ({ lines: await whatsNewShown(browser, true, PLAYABLE_WAIT_MS) }),
+    play: async ({ browser }) => {
+      await waitFor(browser, (seen) => seen.playable && isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
+      const overTheLesson = await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS);
+      await skipTheTutorial(browser);
+      return { overTheLesson, lines: await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS) };
+    },
     watchMs: 500,
     verify: ({ played, seen }) =>
       !isIn(seen, "Map", "map")
         ? inScene("map")({ seen })
-        : played.lines?.length === 2
-          ? completed(played)
-          : failed("the newest note's card did not open over the map on entry", played),
+        : played.overTheLesson
+          ? failed("the newest note's card opened while a lesson was still up", played)
+          : played.lines?.length === 2
+            ? completed(played)
+            : failed("the newest note's card did not open over the map once the tutorial was over", played),
   },
   {
     name: "note-opens",

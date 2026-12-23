@@ -13,13 +13,22 @@ const CREST = 56;
 export interface OrderWindowFacts {
   aspect: AspectId;
   picked: number | null;
+  bindsForTheSeason: boolean;
   members: Readonly<Record<number, number>> | null;
   pick: (order: number) => void;
   confirm: { sending: boolean; retry: (() => void) | null; press: (() => void) | null };
   close: () => void;
 }
 
-const orderWindow = ({ aspect, picked, members, pick, confirm, close }: OrderWindowFacts): SmallWindow => {
+const orderWindow = ({
+  aspect,
+  picked,
+  bindsForTheSeason,
+  members,
+  pick,
+  confirm,
+  close,
+}: OrderWindowFacts): SmallWindow => {
   const choices = ordersOfAspect(aspect);
   const chosen = choices.find(({ orderId }) => orderId === picked);
   return smallWindow({
@@ -27,6 +36,7 @@ const orderWindow = ({ aspect, picked, members, pick, confirm, close }: OrderWin
     close,
     body: (width) => [
       read(words.preseason.orderLine(aspectName(aspect))),
+      bindsForTheSeason && read(words.aspectStep.line),
       cardGrid(
         choices.map(({ orderId, fullOrderName }) =>
           card({

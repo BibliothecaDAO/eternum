@@ -114,23 +114,24 @@ export const RealmFounding = (props: RealmFoundingProps) => {
   };
   const askOrder = (asked: AspectId) =>
     setOrdersOf({ aspect: asked, picked: asked === chosenAspect ? chosenOrder : null });
-  const keepOrder = () => {
+  const found = (founded: number | null) =>
+    onFound({
+      realmId: registered ? null : (home?.realmId ?? null),
+      order: founded,
+      devRealm: devNumber === null ? null : Number(devNumber),
+    });
+  const playAsOrder = () => {
     if (ordersOf?.picked == null) return;
     onPick();
     setAspect(ordersOf.aspect);
     setOrder(ordersOf.picked);
     setOrdersOf(null);
+    found(ordersOf.picked);
   };
   const create = () => {
-    if (asksAspect && chosenOrder === null) {
-      if (chosenAspect !== null) askOrder(chosenAspect);
-      return;
-    }
-    onFound({
-      realmId: registered ? null : (home?.realmId ?? null),
-      order: asksAspect ? chosenOrder : null,
-      devRealm: devNumber === null ? null : Number(devNumber),
-    });
+    if (!asksAspect) return found(null);
+    if (chosenOrder !== null) return found(chosenOrder);
+    if (chosenAspect !== null) askOrder(chosenAspect);
   };
   const sideUnread = !inviteRead && registered === null && home !== null;
   const isRefusedNumber = devNumber !== null && !isRealmNumber(devNumber);
@@ -204,9 +205,10 @@ export const RealmFounding = (props: RealmFoundingProps) => {
       {ordersOf && (
         <OrderWindow
           {...ordersOf}
+          bindsForTheSeason
           members={null}
           pick={(next) => setOrdersOf({ ...ordersOf, picked: next })}
-          confirm={{ sending: false, retry: null, press: keepOrder }}
+          confirm={{ sending: false, retry: null, press: playAsOrder }}
           close={() => setOrdersOf(null)}
         />
       )}

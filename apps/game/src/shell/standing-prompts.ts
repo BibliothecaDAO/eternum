@@ -57,6 +57,9 @@ export const useAccountOpening = () => {
   );
 };
 
+export const useIsStandingPromptOpen = (): boolean =>
+  useTurns(({ holder }) => holder !== null && holder.rank < BANNER_RANK);
+
 export const isTurnFree = (): boolean => useTurns.getState().holder === null;
 
 export const useStandingPrompt = (

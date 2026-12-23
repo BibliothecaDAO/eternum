@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { PAYMENT_IN_FLIGHT_KEY } from "../../src/shell/shop/payment-in-flight-key.ts";
-import { wordAt } from "../words-table.mjs";
+import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { completed, failed } from "./evidence.mjs";
 import { openTheWalletList, until, untilClicked, walletRow } from "./wallet-sheet.mjs";
 
@@ -15,8 +15,11 @@ const DEV = JSON.parse(readFileSync(DEV_ADDRESSES, "utf8"));
 const DEV_ORIGINS = ["https://play.dev-realms.party", "https://127.0.0.1", "https://localhost"];
 const PACK = "Rerolls10";
 const PACK_BUTTON = `[data-shop-pack="${PACK}"] button`;
+const PAY_FOR_THE_PACK = wordTemplateAt("fragmentsPage.pay", [""]);
 const DECLINED = wordAt("fragmentsPage.walletPay.declined");
 const KEPT_PAYMENT = `${PAYMENT_IN_FLIGHT_KEY}:`;
+const STAND_IN_REFUSAL = "User abort";
+const NO_TIP_TO_COPY = "Insufficient transaction data";
 const SN_MAIN = "0x534e5f4d41494e";
 
 export const shopRequestStep = {
@@ -54,21 +57,39 @@ async function askTheWalletAndBeRefused({ browser, devTools, extraScreenshot }) 
     return { failed: `this step asks dev's shop alone, not ${origin}` };
   await devTools.send("Page.enable");
   await devTools.send("Page.addScriptToEvaluateOnNewDocument", { source: STAND_IN_WALLET });
-  const list = await openTheWalletList(browser, new URL("/shop", origin).href, { offer: PACK_BUTTON });
+  const list = await openTheWalletList(browser, new URL("/shop", origin).href, {
+    offer: PACK_BUTTON,
+    beforeTheList: () => untilClicked(browser, '[role="dialog"] button', PAY_FOR_THE_PACK),
+  });
   if (list.failed) return list;
   extraScreenshot("wallets");
   if (!(await untilClicked(browser, walletRow("argentX")))) return { failed: "the shop lists no stand-in wallet" };
   if (!(await until(() => browser.read(PAY_READY)))) return { failed: "the wallet never came to a payable LORDS row" };
   extraScreenshot("pay-in-lords");
-  browser.eval(`(${PAY_BUTTON})?.click()`);
+  browser.read(`JSON.stringify((${PAY_BUTTON})?.click() ?? null)`);
   if (!(await until(() => browser.read(DECLINE_SHOWN)))) return { failed: "the shop never answered the refusal" };
   extraScreenshot("refused");
   const declined = browser.read(DECLINE_SHOWN);
   await untilClicked(browser, `[role="dialog"] button[aria-label="${wordAt("close")}"]`);
   const backOnTheShelf = Boolean(await until(() => browser.read(SHELF_ALONE)));
   extraScreenshot("back-on-the-shelf");
-  return { ...browser.read("JSON.stringify(window.__standIn)"), declined, backOnTheShelf, kept: browser.read(KEPT) };
+  return {
+    ...browser.read("JSON.stringify(window.__standIn)"),
+    declined,
+    backOnTheShelf,
+    kept: browser.read(KEPT),
+    provokedErrors: refusalLogged(browser),
+  };
 }
+
+const refusalLogged = (browser) =>
+  browser
+    .run(["console"], { allowFailure: true })
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(
+      (line) => line.startsWith("[error]") && [STAND_IN_REFUSAL, NO_TIP_TO_COPY].some((said) => line.includes(said)),
+    );
 
 const PAY_BUTTON = `[...document.querySelectorAll('[role="dialog"] button')].find(
   (button) => !button.disabled && /LORDS$/.test(button.textContent) && !button.dataset.payToken,
@@ -87,7 +108,7 @@ const STAND_IN_WALLET = `(() => {
     wallet_supportedSpecs: () => ["0.7", "0.8"],
     wallet_addInvokeTransaction: ({ calls }) => {
       standIn.asked.push(calls);
-      throw Object.assign(new Error("User abort"), { code: 113 });
+      throw Object.assign(new Error(${JSON.stringify(STAND_IN_REFUSAL)}), { code: 113 });
     },
   };
   window.starknet_argentX = {

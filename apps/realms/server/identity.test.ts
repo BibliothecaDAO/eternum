@@ -393,6 +393,7 @@ const createBrowser = (parentDomainCookies: string[] = []) => {
   const session = async () =>
     (await (await request("/api/auth/get-session")).json()) as {
       user: {
+        createdAt: string;
         walletLinkedAt: number | null;
         email: string;
         id: string;
@@ -2314,6 +2315,15 @@ describe("identity Worker", () => {
     });
     expect(response.status).toBe(401);
     expect((await browser.session())!.user.address).toBeNull();
+  });
+
+  it("tells the account the day it was made, which its news starts from", async () => {
+    const browser = createBrowser();
+    const before = Date.now();
+    await signInWithCode(browser, "made-today@realms.test");
+    const { createdAt } = (await browser.session())!.user;
+    expect(new Date(createdAt).toISOString()).toBe(createdAt);
+    expect(Math.abs(Date.parse(createdAt) - before)).toBeLessThan(60_000);
   });
 
   it("exposes only the current linked wallet immediately after each change", async () => {
@@ -5303,6 +5313,7 @@ describe("shared links", () => {
 
   it("pays the inviter and the friend 100 Fragments each, once, and tries again only the side whose credit failed", async () => {
     const sharer = await player("both-sharer");
+    await env.DB.prepare(`UPDATE "user" SET "name" = 'Bothwell' WHERE "realmsId" = ?`).bind(sharer.realmsId).run();
     const friend = await joinBy(await inviteCode(sharer), "both-friend");
     const credit = (id: string, realmsId: string) => ({ id, realmsId, chainId, gameId, amount: 100 });
     const inviterSide = credit(`friend:${friend.realmsId}`, sharer.realmsId);
@@ -5321,7 +5332,7 @@ describe("shared links", () => {
     const giftsOf = async (who: Awaited<ReturnType<typeof player>>) =>
       ((await (await who.browser.request("/api/account/history")).json()) as { gifts: unknown[] }).gifts;
     expect(await giftsOf(sharer)).toMatchObject([{ gameId, reason: { kind: "friend" } }]);
-    expect(await giftsOf(friend)).toMatchObject([{ gameId, reason: null }]);
+    expect(await giftsOf(friend)).toMatchObject([{ gameId, reason: { kind: "inviter", inviter: "Bothwell" } }]);
   });
 
   it("moves only the refused side of a friend's reward to the next season", async () => {

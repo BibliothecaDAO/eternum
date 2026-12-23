@@ -1116,9 +1116,18 @@ it("requires an opened army panel and no retired LORDS controls", () => {
   expect(verify({ played: { panel: { army: "1,498 Knights" }, controls: [] } }).status).toBe("failed");
 });
 
+it("requires What's new to wait for the lesson, then to open once the tutorial is over", () => {
+  const verify = STEP_SETS["lab-whats-new"].steps[0].verify;
+  const seen = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", playable: true };
+  const lines = ["title", "summary"];
+  expect(verify({ seen, played: { overTheLesson: null, lines } }).status).toBe("completed");
+  expect(verify({ seen, played: { overTheLesson: lines, lines } }).status).toBe("failed");
+  expect(verify({ seen, played: { overTheLesson: null, lines: null } }).status).toBe("failed");
+});
+
 it("requires the selected Aspect in both the founding command and its membership result", () => {
   const verify = STEP_SETS["lab-aspect-settle"].steps[0].verify;
-  const choice = { sent: 0, choices: aspects.map(({ name }) => ({ name, open: true })) };
+  const choice = { sent: 0, choices: aspects.map(({ name }) => ({ name, open: true })), opensOnRealm: true };
   const seen = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", playable: true };
   const order = { name: ordersOfAspect(3)[0].fullOrderName, order: "3" };
   const release = JSON.parse(
@@ -1144,6 +1153,9 @@ it("requires the selected Aspect in both the founding command and its membership
   expect(verify({ seen, played: { order, ...choice, deploy, founded: [founded] } }).status).toBe("completed");
   expect(verify({ seen, played: { order, ...choice, sent: 1, deploy, founded: [founded] } }).status).toBe("failed");
   expect(verify({ seen, played: { order, ...choice, deploy, founded: [] } }).status).toBe("failed");
+  const played = { order, ...choice, deploy, founded: [founded] };
+  expect(verify({ seen, played: { ...played, opensOnRealm: false } }).status).toBe("failed");
+  expect(verify({ seen: { ...seen, rendered: "hex" }, played }).status).toBe("failed");
   for (const shown of [
     undefined,
     { sheet: null, offered: false, notice: null },
