@@ -47,8 +47,12 @@ export const useArmyPanelOpens = (
   return {
     pick: (explorerId) => {
       const isPicked = useUIStore.getState().entityActions.selectedEntityId === explorerId;
-      if (isPicked && !opensOnSelect) holdArmy(explorerId);
-      else pickArmy(selectArmy, explorerId);
+      if (isPicked && !opensOnSelect) {
+        open(explorerId);
+        useUIStore.getState().selectOnMap({ kind: "army", entityId: explorerId, tile: "own" });
+        return;
+      }
+      pickArmy(selectArmy, explorerId);
       if (isPicked || !opensOnSelect) open(explorerId);
     },
     returnTo: (explorerId) => {
@@ -77,8 +81,5 @@ export const usePickArmy = (): ((explorerId: number) => void) => {
 
 const pickArmy = (selectArmy: (explorerId: number) => void, explorerId: number) => {
   selectArmy(explorerId);
-  holdArmy(explorerId);
-};
-
-const holdArmy = (explorerId: number) =>
   useUIStore.getState().selectOnMap({ kind: "army", entityId: explorerId, tile: null });
+};

@@ -171,6 +171,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     await act(async () => details()!.click());
     expect(panel()).not.toBeNull();
     expect(takeArmySelectRequest()).toBeNull();
+    expect(useUIStore.getState().mapSelection).toEqual({ kind: "army", entityId: ARMY, tile: "own" });
   });
 
   it("opens the army's card from its token", async () => {
