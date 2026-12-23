@@ -37,6 +37,7 @@ afterEach(() => {
   closeMap?.();
   closeMap = undefined;
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 const around = ({ col, row }: Hex, biome: BiomeType) =>
@@ -135,7 +136,7 @@ function openMap() {
     finishHeldWork: async () => {
       holding = false;
       held.splice(0).forEach((run) => run());
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await vi.advanceTimersByTimeAsync(1_000);
     },
     drawnPages: () => terrain.getPresentationCoverage().pages.map(({ pageKey }) => pageKey),
     landAt: (hex: Hex) => {
@@ -170,6 +171,7 @@ it("draws a page that failed to build, with the player still looking at it", asy
 });
 
 it("draws nothing of a map the player left while it was loading", async () => {
+  vi.useFakeTimers();
   const map = openMap();
   map.holdWork();
   await map.lookAt(HOME);

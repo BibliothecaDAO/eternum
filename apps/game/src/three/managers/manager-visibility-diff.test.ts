@@ -9,7 +9,7 @@ it("refreshes a structure inside one slice: its remove and add never straddle a 
   let nowMs = 0;
   const work = (step: string) => {
     slices.at(-1)?.push(step);
-    nowMs += 0.5;
+    nowMs += 0.7;
   };
 
   await commitManagerVisibilityDiffSliced({

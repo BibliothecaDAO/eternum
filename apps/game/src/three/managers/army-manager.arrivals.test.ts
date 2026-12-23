@@ -31,6 +31,7 @@ const at = (army: number, { x, z }: { x: number; z: number }) => ({
 });
 
 beforeEach(() => {
+  vi.useFakeTimers();
   figures = [];
   useUIStore.setState({ showBlankOverlay: false });
   vi.spyOn(ClipTroopArmyLayer.prototype, "update").mockImplementation(() => {});
@@ -43,6 +44,7 @@ afterEach(() => {
   close?.();
   close = undefined;
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 const labels = (): MapPlateScope =>
@@ -112,7 +114,7 @@ function openMap() {
   };
   const settle = async () => {
     for (let frame = 0; frame < 40; frame++) {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await vi.advanceTimersByTimeAsync(16);
       manager.update(0.5);
     }
   };
