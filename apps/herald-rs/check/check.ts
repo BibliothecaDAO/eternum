@@ -264,7 +264,7 @@ async function livePhase(
         const missing = await games.heard(head);
         if (missing > 0) differences.push(`${missing} game streams never heard head ${head}`);
       }
-      games.step(index);
+      await games.step(index);
       paths += (await recordRoutes(answers, "live", String(head), routePaths(facts, head === last), herald.base)).paths;
     }
     const { unsnapshotted, ...query } = await checkQueries(facts, herald.base);
@@ -399,7 +399,7 @@ async function replayRecording(
     if (missing > 0) unheard.push(`${missing} game streams never heard head ${step.head}`);
     heads++;
     const mark = OVERLAY_RESUME_HEADS.indexOf(heads);
-    if (mark > 0) games.step(mark);
+    if (mark > 0) await games.step(mark);
     if (mark === 1) dashboards.breakOff();
     if (mark === 2) dashboards.comeBack();
   }
@@ -437,7 +437,7 @@ async function overlayPhase(
     const differences = await streamRefusals(herald.base, SOURCE_GAME.toString());
     await dashboards.open();
     differences.push(...(await openStreams(games, fake)));
-    games.step(0);
+    await games.step(0);
     const replayed = await replayRecording(recording, fake, herald, games, dashboards);
     differences.push(...dashboards.check((secondsAt(recording.lastHead) - secondsAt(recording.firstHead)) / 60));
     const streams = await games.check(answers, "overlay");

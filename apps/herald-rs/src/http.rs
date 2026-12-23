@@ -603,6 +603,7 @@ mod tests {
             ("/games", "Directory"),
             ("/games/updates", "DirectoryUpdates"),
             ("/games/:id/snapshot", r#"Snapshot("6")"#),
+            ("/games/:id/entry", r#"Entry("6")"#),
             ("/games/:id/query", r#"Query("6")"#),
             ("/games/:id/aspects/:aspect_id/members", r#"Roster("6", "7")"#),
             ("/games/:id/sites/:entity_id", r#"Site("6", "7")"#),
