@@ -77,7 +77,7 @@ export const SEASON_RACE_LOOKS = {
     ...WHOLE_FLOOR,
     pitchDegrees: 30,
     towersShare: 0.7,
-    liftShare: 0.2,
+    liftShare: 0.24,
   },
   phone: {
     ...WHOLE_FLOOR,

@@ -60,6 +60,7 @@ const LIST = {
 const SHORT_ROOM = 600;
 const ROW_PAD = [0, 26, 0, 28] as const;
 const BESIDE_ROWS = 12;
+const RIM = 4;
 
 const listAt = ({ phone }: PlaceScreen) => LIST[phone ? "phone" : "desktop"];
 
@@ -119,8 +120,11 @@ const gamesList = (games: IslandGames, facts: IslandsFacts, screen: PlaceScreen,
     {
       width,
       gap: ROW_GAP,
-      pad: [0, BESIDE_ROWS, 0, 0],
-      scroll: { maxHeight: heightOfWholeRows(inSight, { width: width - BESIDE_ROWS, gap: ROW_GAP, room }) },
+      pad: [0, BESIDE_ROWS, RIM, RIM],
+      scroll: {
+        maxHeight:
+          heightOfWholeRows(inSight, { width: width - BESIDE_ROWS - RIM, gap: ROW_GAP, room: room - RIM }) + RIM,
+      },
     },
   );
 };

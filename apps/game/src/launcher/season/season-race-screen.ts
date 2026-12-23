@@ -140,9 +140,9 @@ const runningPlates = (rest: RaceAtRest, doors: RaceDoors, width: number, phone:
 
 const footPlates = (rest: RaceAtRest, doors: RaceDoors, inside: number, phone: boolean): UiBox => {
   const width = phone ? (inside - GAP) / 2 : FOOT.width;
-  return row(rest.race.outcome ? finishedPlates(rest, doors, width) : runningPlates(rest, doors, width, phone), {
-    gap: GAP,
-  });
+  const { outcome, seeSeason } = rest.race;
+  const plates = outcome && !seeSeason ? finishedPlates(rest, doors, width) : runningPlates(rest, doors, width, phone);
+  return row(plates, { gap: GAP });
 };
 
 const aspectPlates = (
