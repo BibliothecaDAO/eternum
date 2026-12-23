@@ -16,6 +16,7 @@ const NAME: UiText = {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -259,7 +260,7 @@ it("draws a line as wide as its letters reach past their own width, at both ends
   forgetTextMeasures();
 });
 
-it("waits for every picture asked for, one that cannot be loaded included, and asks for each once", async () => {
+const askForComing = (...urls: string[]) => {
   drawWithAnyPen();
   const asked: ComingPicture[] = [];
   class ComingPicture extends EventTarget {
@@ -270,16 +271,38 @@ it("waits for every picture asked for, one that cannot be loaded included, and a
     }
   }
   vi.stubGlobal("Image", ComingPicture);
-  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
-  ["/plate.webp", "/play.webp", "/plate.webp"].forEach((url) => canvas.askFor(url));
+  const drawnAgain = vi.fn();
+  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, drawnAgain);
+  urls.forEach((url) => canvas.askFor(url));
+  return { canvas, drawnAgain, asked };
+};
+
+it("waits for every picture asked for, one that cannot be loaded included, and asks for each once", async () => {
+  const { canvas, asked } = askForComing("/plate.webp", "/play.webp", "/plate.webp");
   expect(asked.map(({ src }) => src)).toEqual(["/plate.webp", "/play.webp"]);
   const arrived = canvas.picturesArrived();
   asked[0]!.dispatchEvent(new Event("load"));
   await Promise.resolve();
   expect(canvas.awaitsPictures).toBe(true);
   asked[1]!.dispatchEvent(new Event("error"));
-  await arrived;
+  expect(await arrived).toBe(true);
   expect(canvas.awaitsPictures).toBe(false);
+});
+
+it("stops waiting 5 s after the last picture came, and still draws one that comes later", async () => {
+  vi.useFakeTimers();
+  const { canvas, drawnAgain, asked } = askForComing("/plate.webp", "/play.webp");
+  const told = vi.fn();
+  void canvas.picturesArrived().then(told);
+  await vi.advanceTimersByTimeAsync(4_000);
+  asked[0]!.dispatchEvent(new Event("load"));
+  await vi.advanceTimersByTimeAsync(4_900);
+  expect(told).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(200);
+  expect(told).toHaveBeenCalledWith(false);
+  asked[1]!.dispatchEvent(new Event("load"));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(drawnAgain).toHaveBeenCalledTimes(2);
 });
 
 it("draws no picture for a panel that has no room yet, and draws it once it has", () => {

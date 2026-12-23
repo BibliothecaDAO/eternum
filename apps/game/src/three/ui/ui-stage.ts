@@ -106,8 +106,9 @@ export class UiStage {
   async drawnWhole(): Promise<void> {
     await this.nextPaint();
     while (this.canvas.awaitsPictures) {
-      await this.canvas.picturesArrived();
+      const allArrived = await this.canvas.picturesArrived();
       await this.nextPaint();
+      if (!allArrived) return console.warn("The first screen lifts without the pictures that stopped arriving");
     }
   }
 

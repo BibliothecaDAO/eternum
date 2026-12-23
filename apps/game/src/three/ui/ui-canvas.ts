@@ -93,6 +93,7 @@ type UiArea = Pick<Mark, "x" | "y" | "width" | "height">;
 type PieceMark = Pick<Mark, "fill" | "fillTo" | "border" | "kind" | "soft" | "radius" | "dash" | "edge">;
 
 const SPRITE = { grey: 1, rim: 2 } as const;
+const PICTURE_SILENCE_LIMIT_MS = 5_000;
 
 const isRound = (radius: number, width: number, height: number): boolean => radius * 2 >= Math.min(width, height);
 
@@ -457,8 +458,19 @@ export class UiCanvas implements UiPainter {
     return this.arriving.size > 0;
   }
 
-  async picturesArrived(): Promise<void> {
-    await Promise.all(this.arriving);
+  async picturesArrived(): Promise<boolean> {
+    while (this.awaitsPictures) if (!(await this.nextPictureArrived())) return false;
+    return true;
+  }
+
+  private nextPictureArrived(): Promise<boolean> {
+    return new Promise((settle) => {
+      const silence = setTimeout(() => settle(false), PICTURE_SILENCE_LIMIT_MS);
+      void Promise.race(this.arriving).then(() => {
+        clearTimeout(silence);
+        settle(true);
+      });
+    });
   }
 
   private sprite(
