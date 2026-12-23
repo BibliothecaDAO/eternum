@@ -1,4 +1,4 @@
-export const RISES_SECONDS = 0.15;
+const RISES_SECONDS = 0.15;
 const LIGHTS_SECONDS = 0.1;
 
 const secondsNow = (): number => performance.now() / 1000;
