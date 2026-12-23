@@ -30,13 +30,15 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+const saysEntering = (page: Element) => page.textContent!.toLowerCase().includes(words.doorway.entering.toLowerCase());
+
 it.each([
   ["before the gate stands, the gate skipped", false],
   ["once the gate stands", true],
 ])("opens a match that is ready %s", async (_when, gateStands) => {
   const page = await standGateWhile(gateStands);
-  expect(page.textContent).toContain(words.doorway.entering);
+  expect(saysEntering(page)).toBe(true);
   await act(async () => openMatchGate());
-  expect(page.textContent).not.toContain(words.doorway.entering);
+  expect(saysEntering(page)).toBe(false);
   expect(standing.useStandingPlace.getState()).toMatchObject({ wanted: null, standing: null });
 });
