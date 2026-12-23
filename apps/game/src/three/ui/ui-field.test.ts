@@ -305,3 +305,24 @@ it.each([true, false])("starts a match's typed words clear of the plate's point 
   view.show(() => stack([field({ label: "Note", labelUnseen: true, value: "word", onType: () => {} })], PAGE));
   await vi.waitFor(() => expect(drawn().words).toEqual([{ text: "word", x: 16 }]));
 });
+
+it.each([
+  { slid: "less than the kit's letters need", scrolled: 20, caret: 20, startsAt: 16 + 128 - 160 },
+  { slid: "past the caret", scrolled: 100, caret: 2, startsAt: 0 },
+])("keeps the caret in a field the browser slid $slid", async ({ scrolled, caret, startsAt }) => {
+  let value = "";
+  const show = () =>
+    view.show(() =>
+      column([typingField({ label: "Note", labelUnseen: true, value, onType: (text) => ((value = text), show()) })], {
+        width: 160,
+      }),
+    );
+  show();
+  const input = await typedInto("abcdefghijklmnopqrst", caret);
+  Object.defineProperty(input, "scrollLeft", { value: scrolled });
+  await vi.waitFor(() => {
+    const { words, carets } = drawn();
+    expect(words).toEqual([{ text: "abcdefghijklmnopqrst", x: startsAt }]);
+    expect(carets).toEqual([startsAt + caret * 8]);
+  });
+});
