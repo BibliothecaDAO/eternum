@@ -6,7 +6,10 @@ import { chatAlertOpening, useChatAlertPresses } from "@/pwa/chat-alert-press";
 import { usePushDeviceId } from "@/pwa/use-push-device-id";
 import { useChatRevealed } from "@/ui/features/social/realtime-chat/hooks/use-chat-revealed";
 import { CHAT_PATH } from "@bibliothecadao/notifications";
-import { useRealtimeChatInitializer, useRealtimeChatSelector } from "@/ui/features/social";
+import {
+  useRealtimeChatInitializer,
+  useRealtimeChatSelector,
+} from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { useSeenRoom } from "@/ui/features/social/realtime-chat/hooks/use-seen-room";
 
 import { useAppChatPlace, useAppChatRooms } from "./app-chat-place";

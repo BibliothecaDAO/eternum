@@ -22,7 +22,7 @@ import { signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { words } from "@/ui/design-system/kit/words";
 
-import { ChatWindow } from "./chat-window";
+import { AppChatWindow } from "./chat-window";
 import { SettingsWindow } from "./settings-window";
 
 const LORDS = WALLET_TOKENS.find(({ key }) => key === "lords")!;
@@ -178,7 +178,7 @@ it.each([
 
 it("asks a visitor to sign in to chat", async () => {
   visitor();
-  page = await openWindowInTestPage(<ChatWindow onClose={onClose} />);
+  page = await openWindowInTestPage(<AppChatWindow onClose={onClose} />);
   expect(page.title()).toBe(words.chat.chat);
   expect(page.text()).toContain(words.chat.signInToChat);
   expect(page.button(words.app.signIn)?.disabled).toBe(false);

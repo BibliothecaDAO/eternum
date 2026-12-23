@@ -18,7 +18,7 @@ let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
 const Room = () => {
   const composer = useComposer({
     to: ROOM,
-    names: ["Aldric", "Boris"],
+    players: [{ name: "Aldric" }, { name: "Boris" }],
     disabled: false,
     answered: null,
     forgetAnswered: () => {},
@@ -45,7 +45,7 @@ it("offers names again in the message after the one a name was picked in", async
   await key("Enter");
   expect(page.text()).not.toContain("Aldric");
   await key("Enter");
-  expect(send).toHaveBeenCalledWith("@Aldric");
+  expect(send).toHaveBeenCalledWith("@Aldric", undefined);
   await page.type(FIELD, "@Bo");
   expect(page.text()).toContain("Boris");
 });

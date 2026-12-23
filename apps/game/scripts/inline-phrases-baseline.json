@@ -42,7 +42,6 @@
   "apps/game/src/ui/features/game-entry/game-entry-modal.tsx": 1,
   "apps/game/src/ui/features/military/components/transfer-resources-container.tsx": 1,
   "apps/game/src/ui/features/military/components/unified-army-creation-modal/realm-hex-deploy-map.tsx": 1,
-  "apps/game/src/ui/features/social/realtime-chat/ui/chat-dock.tsx": 2,
   "apps/game/src/ui/features/world/components/entities/banner/structure-banner-entity-detail.tsx": 1,
   "apps/game/src/ui/features/world/components/entities/compact-entity-inventory.tsx": 1,
   "apps/game/src/ui/features/world/containers/compact-hud.tsx": 2,

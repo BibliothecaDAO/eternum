@@ -7,7 +7,9 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { isWatching } from "@/utils/can-issue-orders";
 import { isExplicitSpectateSession } from "@/utils/spectator-session";
 import { useRealmVisit } from "@/sync/active-game-client";
-import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
+import { MatchChat } from "@/launcher/match-chat/match-chat";
+import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
+import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 import { MatchSettingsWindow } from "@/launcher/windows/match-settings-window";
 import { configManager } from "@bibliothecadao/eternum";
 import { type ComponentType, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
@@ -24,12 +26,10 @@ import { preloadTroopPortraits } from "./sites/fight-side";
 import { VictoryBurst } from "./sites/victory-burst";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
-import { useChatKey } from "./hud/chat-key";
 import { BaneDayProvider } from "./day/bane-mark";
 import { closeQuestDock, QuestDock, useQuestDockOpen } from "./day/quest-dock";
 import { FrontierDesktop } from "./hud/frontier-desktop";
 import { FrontierFeed } from "./hud/frontier-feed";
-import { ChatPage } from "./hud/chat-page";
 import { type HudSurface } from "./hud/frontier-nav";
 import { useHudNavForm } from "./hud/hud-places";
 import { selectLayer, useMapLayers } from "./hud/map-layers";
@@ -155,8 +155,7 @@ function FrontierHudBodyView({
   const pickArmy = usePickArmy();
   const layers = useMapLayers(rules, shown, visit ? null : realm);
   usePlaceChangeClosesSurface(isMapView, setSurface);
-  const chat = useGameChat(surface === "chat");
-  const chatPane = useChatKey(() => setSurface("chat"), { enabled: !desktop });
+  const unreadChat = useRealtimeChatSelector(chatUnread);
   const headerFacts = useNativeFacts(RACE_MODELS);
   const own = realm && !visit ? realm : null;
   const frameRoom = useFrameRoom();
@@ -184,18 +183,7 @@ function FrontierHudBodyView({
     else if (layers) selectLayer(layers, 0, close);
     else close();
   };
-  const page =
-    surface === "season" ? (
-      <FrontierSeason rules={rules} onVisited={close} onClose={close} />
-    ) : surface === "chat" && !desktop ? (
-      <ChatPage
-        rooms={chat.rooms}
-        signedIn={chat.initializer !== null}
-        onSignIn={chat.requestSignIn}
-        pane={chatPane}
-        onClose={close}
-      />
-    ) : undefined;
+  const page = surface === "season" ? <FrontierSeason rules={rules} onVisited={close} onClose={close} /> : undefined;
   const widePage =
     surface === "research" ||
     surface === "achievements" ||
@@ -275,18 +263,14 @@ function FrontierHudBodyView({
       goSurface={goSurface}
       openArmy={visit ? undefined : openArmy}
       pickArmy={pickArmy}
-      chatUnread={chat.unread}
+      chatUnread={unreadChat}
       home={realm}
       spectating={spectating}
       viewing={spectating && !isPlayingVisitor}
     />
   );
   const layout = desktop ? (
-    <FrontierDesktop
-      chat={<HudChatWindow open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />}
-      page={page}
-      widePage={widePage}
-    >
+    <FrontierDesktop page={page} widePage={widePage}>
       {sheets}
     </FrontierDesktop>
   ) : (
@@ -303,6 +287,7 @@ function FrontierHudBodyView({
         {todayCard}
         {openingNotice}
         {layout}
+        <MatchChat open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />
       </ShopOpener.Provider>
     </BaneDayProvider>
   );

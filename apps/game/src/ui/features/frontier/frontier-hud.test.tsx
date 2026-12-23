@@ -3,7 +3,7 @@ import { seenText } from "@/testing/frontier/drawn-sheet";
 import { drawsWhile } from "@/testing/draws";
 import { SeasonOver } from "@/launcher/season/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, type ReactNode } from "react";
+import { act } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { words as wordTable } from "@/ui/design-system/kit/words";
@@ -45,7 +45,7 @@ vi.mock("@bibliothecadao/types", async (original) => ({
   },
 }));
 const identity = vi.hoisted(() => ({
-  status: "signed-in" as "signed-in" | "signed-out",
+  status: "signed-in" as "signed-in" | "anonymous",
   session: { user: { id: "u1", realmsId: "", name: "uxplay", email: "uxplay@example.com", address: "0x7" } },
 }));
 const signIn = vi.hoisted(() => ({ request: (() => {}) as () => void }));
@@ -61,21 +61,13 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
   useIdentitySession: () => ({ status: identity.status, session: identity.session }),
 }));
 vi.mock("@/shell/sign-in/connect", () => ({ useRequestSignIn: () => () => signIn.request() }));
-vi.mock("@/ui/features/social", async (original) => ({
-  ...(await original<typeof import("@/ui/features/social")>()),
-  RealtimeChatShell: () => <input aria-label="Message" />,
-  RealtimeChatTabs: () => <div role="tablist" aria-label="Chat rooms" />,
-  RealtimeChatBody: () => <input aria-label="Message" />,
-  GameChatMap: ({ children }: { children: ReactNode }) => children,
-}));
-
 playFrontierHud();
 
 /** What the page shows of chat: whether the client is connected, and the unread count where the layout shows it. */
 const chatReading = () => ({
   connected: useRealtimeChatStore.getState().client !== null,
   unread:
-    host.querySelector('[aria-label^="Unread chat messages"]')?.textContent ??
+    host.querySelector('[data-chat-strip] [aria-label^="Unread chat messages"]')?.textContent ??
     [...host.querySelectorAll('[aria-label="Places"] button')]
       .find((button) => button.textContent?.includes("Chat"))
       ?.textContent?.replace("Chat", "") ??
@@ -434,11 +426,11 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
 });
 
 const PHONE_SURFACES = {
-  chat: { label: "Chat", open: () => pressPlace("Chat") },
   season: { label: "Season", open: () => pressPlace("Season") },
 } satisfies Record<
   Exclude<
     HudSurface,
+    | "chat"
     | "army"
     | "army-lost"
     | "research"
@@ -585,7 +577,8 @@ const pressAlert = (kind: "mention" | "direct-message", target: string, tag: str
       new MessageEvent("message", { data: { type: "chat-alert-pressed", kind, target, tag } }),
     ),
   );
-const chatOpen = () => host.querySelector('input[aria-label="Message"]') !== null;
+const chatField = `${wordTable.chat.message} ${wordTable.chat.globalRoom}`;
+const chatOpen = () => document.querySelector(`[data-chat-pane] input[aria-label="${chatField}"]`) !== null;
 
 it("opens chat on Global over the game when a mention's alert is pressed, the game left as it was, desktop and phone", async () => {
   Object.defineProperty(navigator, "serviceWorker", { value: new EventTarget(), configurable: true });
@@ -610,19 +603,17 @@ it("opens chat on Global over the game when a mention's alert is pressed, the ga
 });
 
 it("keeps chat shut for a signed-out player on a desktop: Enter opens nothing and the strip asks to sign in", async () => {
-  identity.status = "signed-out";
+  identity.status = "anonymous";
   const requested = vi.fn();
   signIn.request = requested;
   viewport.set(1440);
   try {
     await renderHud();
     await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })));
-    expect([chatOpen(), host.querySelector("[data-chat-pane]")]).toEqual([false, null]);
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('.frontier-chat-dock button[aria-label="Chat strip"]')!.click(),
-    );
+    expect([chatOpen(), document.querySelector("[data-chat-pane]")]).toEqual([false, null]);
+    await act(async () => host.querySelector<HTMLButtonElement>("[data-chat-strip]")!.click());
     expect(requested).toHaveBeenCalledOnce();
-    expect(host.querySelector("[data-chat-pane]")).toBeNull();
+    expect(document.querySelector("[data-chat-pane]")).toBeNull();
   } finally {
     identity.status = "signed-in";
     signIn.request = () => {};

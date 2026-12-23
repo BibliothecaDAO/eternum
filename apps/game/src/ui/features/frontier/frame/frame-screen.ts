@@ -12,6 +12,7 @@ const BAR = 40;
 const LEFT_COLUMN = 304;
 const RAIL = 384;
 const RAIL_FOOT = 72;
+const CHAT_LEAST = 260;
 const COLUMN_GAP = 12;
 const TABLET_RAIL = 380;
 const SIDE_COLUMN = 320;
@@ -274,7 +275,12 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
   const wide = view.partIn("page")?.size === "wide";
   const railWidth = wide ? width - crownLeft - EDGE : RAIL;
   const railHeight = height - top - RAIL_FOOT;
-  const page = drawn(look, view.partIn("page") ?? view.partIn("sheet"), railWidth, railHeight);
+  const chat = view.partIn("chat");
+  const chatLeast = chat ? CHAT_LEAST + COLUMN_GAP : 0;
+  const page = drawn(look, view.partIn("page") ?? view.partIn("sheet"), railWidth, railHeight - chatLeast);
+  const pageTaken = page ? heightWithin(page, railWidth) + COLUMN_GAP : 0;
+  const chatPanel = drawn(look, chat, RAIL, railHeight - pageTaken);
+  const chatStrip = drawn(look, view.partIn("chatStrip"), RAIL, RAIL_FOOT - EDGE);
   const today = drawn(look, view.partIn("underBar"), TODAY_WIDTH, railHeight);
   const notice = drawn(look, view.partIn("notice"), RAIL, height);
   const lesson = drawn(look, view.partIn("lesson"), FOOT_WIDTH, height);
@@ -293,11 +299,16 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
         offset: [EDGE, EDGE] as const,
         element: { tag: "div", label: words.realm, attributes: { ...HUD_COLUMN_MARK, role: "complementary" } },
       },
-      column([page], {
-        width: railWidth,
-        height: railHeight,
-        offset: [width - railWidth - EDGE, top],
+      {
+        ...atBothEnds(column([page]), row([chatPanel], { justify: "end" }), railWidth, railHeight),
+        offset: [width - railWidth - EDGE, top] as const,
         element: { tag: "div", attributes: { ...HUD_COLUMN_MARK, "data-frontier-rail": "" } },
+      },
+      column([chatStrip], {
+        width: RAIL,
+        height: RAIL_FOOT - EDGE,
+        justify: "end",
+        offset: [width - RAIL - EDGE, height - RAIL_FOOT],
       }),
       view.layers && {
         ...layerMenuAt(view.layers, LAYER_MENU.desktop, 0, width),

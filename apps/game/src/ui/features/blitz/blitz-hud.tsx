@@ -11,8 +11,6 @@ import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { ArmyDock } from "@/ui/features/frontier/hud/army-dock";
-import { useChatKey } from "@/ui/features/frontier/hud/chat-key";
-import { ChatPage } from "@/ui/features/frontier/hud/chat-page";
 import { useDockArmies } from "@/ui/features/frontier/hud/dock-armies";
 import { FrontierDesktop, FrontierPlaces } from "@/ui/features/frontier/hud/frontier-desktop";
 import { BlitzPageSlot } from "./blitz-page-slot";
@@ -29,7 +27,10 @@ import type { StoreReading } from "@/ui/features/frontier/hud/status-strip";
 import { PhonePlaceTabs, PlaceSwitch } from "@/ui/features/frontier/hud/surface-deep-switch";
 import { FRONTIER_STORES, STORE_KINDS } from "@/ui/features/frontier/stores";
 import { useSelectedTileDetails } from "@/ui/features/world/components/bottom-right-panel/bottom-right-panel";
-import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
+import { ChatCorner } from "@/launcher/match-chat/chat-corner";
+import { MatchChat } from "@/launcher/match-chat/match-chat";
+import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
+import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 import { GameClock, useGameFinished } from "@/ui/features/world/containers/top-header/game-clock";
 import { IdentityChip } from "@/ui/features/world/containers/top-header/identity-chip";
 import { useTopBarNavigation } from "@/ui/features/world/containers/top-header/use-top-bar-navigation";
@@ -73,8 +74,7 @@ const BlitzHudBody = () => {
   const card = useSelectionSheet();
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
   usePlaceChangeClosesSurface(isMapView, setSurface);
-  const chat = useGameChat(surface === "chat");
-  const chatPane = useChatKey(() => setSurface("chat"), { enabled: !desktop });
+  const unreadChat = useRealtimeChatSelector(chatUnread);
   const feedUnread = useUnreadImportantCount(surface === "feed");
   const phoneMenu = usePhoneMenuProps({ surface, onSurface: setSurface, feedUnread });
   const navigation = useTopBarNavigation();
@@ -102,14 +102,6 @@ const BlitzHudBody = () => {
         <BlitzPageSlot desktop={desktop} />
         <FrontierFeed onClose={close} />
       </>
-    ) : surface === "chat" && !desktop ? (
-      <ChatPage
-        rooms={chat.rooms}
-        signedIn={chat.initializer !== null}
-        onSignIn={chat.requestSignIn}
-        pane={chatPane}
-        onClose={close}
-      />
     ) : surface === "menu" ? (
       <MenuPage
         onFeed={() => setSurface("feed")}
@@ -134,6 +126,8 @@ const BlitzHudBody = () => {
     <>
       {showsCard && card?.sheet}
       {surface === "settings" && <MatchSettingsWindow onClose={close} />}
+      {desktop && <ChatCorner open={surface === "chat"} />}
+      <MatchChat open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />
     </>
   );
   if (desktop)
@@ -142,7 +136,6 @@ const BlitzHudBody = () => {
         placeSwitch={<PlaceSwitch {...placeChoices} />}
         clock={<GameClock />}
         quest={pointsChip}
-        chat={<HudChatWindow open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />}
         realm={realm && <Holdings />}
         armies={
           <>
@@ -198,7 +191,7 @@ const BlitzHudBody = () => {
           surface={surface}
           onSurface={setSurface}
           feedUnread={feedUnread}
-          chatUnread={chat.unread}
+          chatUnread={unreadChat}
           placeTabs={<PhonePlaceTabs {...placeChoices} surfaceOpen={surface !== null} />}
         />
       }

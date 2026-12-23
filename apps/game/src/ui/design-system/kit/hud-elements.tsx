@@ -1884,7 +1884,7 @@ type MenuItem =
     };
 
 /** The id of a suggesting list's option, which its field names as its active descendant. */
-export const menuOptionId = (listId: string, index: number) => `${listId}-option-${index}`;
+const menuOptionId = (listId: string, index: number) => `${listId}-option-${index}`;
 
 /**
  * A list of choices: the one a select opens (the chosen one checked), or the actions a right-click on your own

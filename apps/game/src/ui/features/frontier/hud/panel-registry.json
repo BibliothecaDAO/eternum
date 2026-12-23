@@ -316,7 +316,7 @@
     "label": "Chat",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-chat-pane], section[aria-label='Chat']",
+    "selector": "[data-chat-pane]",
     "local": {
       "kind": "lab-game",
       "scenario": "panels",

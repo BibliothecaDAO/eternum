@@ -10,7 +10,7 @@ vi.mock("@/audio/core/AudioManager", async (importOriginal) => {
     isInitialized: () => true,
     initialize: async () => {},
     registerAsset: () => {},
-    getState: () => ({ ...audio.state }),
+    getState: () => structuredClone(audio.state),
     setMuted: (muted: boolean) => void (audio.state.muted = muted),
     setMasterVolume: (volume: number) => void (audio.state.masterVolume = volume),
     setCategoryVolume: (category: AudioCategory, volume: number) =>

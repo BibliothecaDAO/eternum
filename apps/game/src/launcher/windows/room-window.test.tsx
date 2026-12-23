@@ -1,0 +1,151 @@
+import { act } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
+import { ALDRIC, CORWIN, openChatServer, said } from "@/testing/chat-server";
+import { openChatWindow } from "@/testing/chat-window-page";
+import { signInTestPlayer } from "@/testing/realms-wallet";
+import { words } from "@/ui/design-system/kit/words";
+import { useRealtimeChatStore } from "@/ui/features/social/realtime-chat/model/store";
+
+const ALDRICS = [ALDRIC, "Aldric"] as const;
+const CORWINS = [CORWIN, "Corwin"] as const;
+const DOCS = "https://docs.realms.party/frontier/expedition";
+const VIDEO = "https://www.youtube.com/watch?v=abc";
+const FIELD = `${words.chat.message} ${words.chat.globalRoom}`;
+const LINES = [
+  said("m1", ALDRICS, "does exploring give labor?", 1),
+  said("m2", ALDRICS, "or only the camps?", 2),
+  said("m3", CORWINS, "sent 1,200 knights, 3,046 left at home", 3),
+  said("m4", CORWINS, "both do", 4, {
+    replyTo: { id: "m1", playerId: ALDRIC, excerpt: "does exploring give labor?" },
+  }),
+  said("m5", ALDRICS, `read ${DOCS} and ${VIDEO}`, 20),
+];
+
+let server: ReturnType<typeof openChatServer>;
+let player: ReturnType<typeof signInTestPlayer>;
+let chat: Awaited<ReturnType<typeof openChatWindow>>;
+
+beforeEach(async () => {
+  server = openChatServer();
+  server.room = () => ({ messages: LINES.toReversed(), nextCursor: null });
+  player = signInTestPlayer();
+  chat = await openChatWindow(server);
+});
+afterEach(async () => {
+  await chat.close();
+  player.leave();
+  server.close();
+  vi.restoreAllMocks();
+});
+
+const portraitOf = (id: string) => chat.message(id).querySelector("button[aria-label]")?.getAttribute("aria-label");
+const pressIn = (id: string, word: string) =>
+  act(async () =>
+    [...chat.message(id).querySelectorAll("button")]
+      .findLast(({ textContent }) => textContent?.includes(word))!
+      .click(),
+  );
+const reply = async (id: string) => {
+  await chat.openMessage(id);
+  await pressIn(id, words.chat.reply);
+};
+const send = async (content: string) => {
+  await chat.type(FIELD, content);
+  await chat.press(words.chat.send);
+};
+
+it("draws a sender's run under one name, and starts a run for a new sender, a gap and a reply", () => {
+  expect(["m1", "m2", "m3", "m4", "m5"].map(portraitOf)).toEqual(["Aldric", undefined, "Corwin", "Corwin", "Aldric"]);
+  expect(chat.message("m3").textContent).toContain("sent 1,200 knights, 3,046 left at home");
+});
+
+it("answers a message with its words over the field, sends the reply, and leaves the field free", async () => {
+  await reply("m2");
+  expect(chat.button(words.chat.cancelReply)).toBeDefined();
+  await send("only the camps");
+  expect(server.published()).toEqual([
+    {
+      content: "only the camps",
+      zoneId: GLOBAL_CHAT_CHANNEL_ID,
+      metadata: { replyTo: { id: "m2", playerId: ALDRIC, excerpt: "or only the camps?" } },
+    },
+  ]);
+  expect(chat.button(words.chat.cancelReply)).toBeUndefined();
+  expect(chat.field(FIELD)!.value).toBe("");
+});
+
+it("puts a reply away with its cross, and sends what follows as a plain message", async () => {
+  await reply("m2");
+  await chat.press(words.chat.cancelReply);
+  await send("hello");
+  expect(server.published()).toEqual([{ content: "hello", zoneId: GLOBAL_CHAT_CHANNEL_ID }]);
+});
+
+it("puts a reply away when the message it answers is deleted", async () => {
+  await reply("m2");
+  expect(chat.button(words.chat.cancelReply)!.disabled).toBe(false);
+  await server.roomSocket().receive({ type: "world:removed", zoneId: GLOBAL_CHAT_CHANNEL_ID, messageIds: ["m2"] });
+  expect(chat.lineIds()).toEqual(["m1", "m3", "m4", "m5"]);
+  expect(chat.button(words.chat.cancelReply)).toBeUndefined();
+});
+
+it("offers a player's Message and Mute under their message alone, and closes on a second press", async () => {
+  const offered = (id: string) =>
+    [words.chat.reply, words.chat.message, words.chat.mute].filter((word) =>
+      [...chat.message(id).querySelectorAll("button")].some(({ textContent }) => textContent === word),
+    );
+  await chat.openMessage("m1");
+  expect(offered("m1")).toEqual([words.chat.reply, words.chat.message, words.chat.mute]);
+  await act(async () => chat.message("m3").querySelector<HTMLButtonElement>('[aria-label="Corwin"]')!.click());
+  expect([offered("m1"), offered("m3").length]).toEqual([[], 3]);
+  await act(async () => chat.message("m3").querySelector<HTMLButtonElement>('[aria-label="Corwin"]')!.click());
+  expect(offered("m3")).toEqual([]);
+});
+
+it("opens a Realms link at once, and asks before any other, its whole address shown", async () => {
+  const opened = vi.spyOn(window, "open").mockReturnValue(null);
+  await pressIn("m5", "docs.realms.party");
+  expect(opened.mock.calls.map(([url]) => String(url))).toEqual([DOCS]);
+  await pressIn("m5", "youtube.com");
+  expect(chat.title()).toBe(words.chat.leavingRealms);
+  expect(chat.text()).toContain(VIDEO);
+  await chat.press(words.cancel);
+  expect(opened).toHaveBeenCalledOnce();
+  await pressIn("m5", "youtube.com");
+  await chat.press(words.chat.open);
+  expect(opened.mock.calls.map(([url]) => String(url))).toEqual([DOCS, VIDEO]);
+});
+
+it("offers the players who spoke or are online after an @, never the player, and none in an address", async () => {
+  await server.inbox().receive({
+    type: "presence:update",
+    player: { playerId: "0xc1", displayName: "Isolde", isOnline: true, isTypingInThreadIds: [] },
+  });
+  const names = () => [...chat.dialog()!.querySelectorAll('[role="option"]')].map(({ textContent }) => textContent);
+  await chat.type(FIELD, "@");
+  expect(names()).toEqual(["Aldric", "Corwin", "Isolde"]);
+  await chat.type(FIELD, "hi @is");
+  expect(names()).toEqual(["Isolde"]);
+  await chat.type(FIELD, "ada@realms.test");
+  expect(names()).toEqual([]);
+});
+
+it("says when a timed-out player can write again, and why, in place of the field", async () => {
+  await act(async () => useRealtimeChatStore.setState({ timedOutUntil: Date.now() + 23 * 3_600_000 }));
+  expect(chat.field(FIELD)).toBeNull();
+  expect(chat.text()).toContain(words.chat.writeAgainIn("23h"));
+  expect(chat.text()).toContain(words.chat.timeoutReason);
+  await act(async () => useRealtimeChatStore.setState({ timedOutUntil: null }));
+  expect(chat.field(FIELD)!.disabled).toBe(false);
+});
+
+it("reads a shared place outside a game as inert, with the game it stands in", async () => {
+  const game = { chainId: "0x1", gameId: 4, name: "Frontier 4" };
+  const place = { kind: "structure", entityId: 42, game, name: "Moondeep", icon: "camp", at: 100 };
+  await server.says(said("p1", ALDRICS, "here", 30, { place }));
+  expect([chat.chip("p1").textContent, chat.chip("p1").disabled]).toEqual(["Moondeep", true]);
+  expect(chat.message("p1").textContent).toContain(`${words.chat.inGame} ${game.name}`);
+  expect(chat.message("p1").textContent).not.toContain(words.chat.placeGone);
+});

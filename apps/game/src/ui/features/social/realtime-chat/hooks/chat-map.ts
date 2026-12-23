@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useSelectArmyOnMap } from "@/hooks/helpers/use-navigate";
@@ -13,15 +13,16 @@ import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { isExpeditionRealm, Position, structureMapPosition } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import type { AspectId } from "@bibliothecadao/types";
-import { useChatPeople } from "../../hooks/use-chat-people";
-import { placeLoaded, placeOnMap, sameGame, type SharedPlace } from "../../model/place";
+import { useChatPeople } from "./use-chat-people";
+import { placeKey, placeLoaded, placeOf, placeOnMap, sameGame, type SharedPlace } from "../model/place";
+import { useRealtimeChatSelector } from "./use-realtime-chat";
 
 /**
  * A place a message carries, as this client reads it (usePlaceReader): its name and painting, what opens it (none
  * once gone, from a closed Frontier day, or in another game), whether it is known to be gone, and whether it stands in
  * another game.
  */
-export interface PlaceReading {
+interface PlaceReading {
   name: string;
   icon: IconMeaning;
   open: (() => void) | null;
@@ -36,6 +37,7 @@ export interface PlaceReading {
  */
 export interface ChatMap {
   selected: SharedPlace | null;
+  readPlace: ReadPlace;
   /** A player's realm in this game, by their Realms id, as a place to open; none for a player with no realm here. */
   realmOf: (playerId: string) => SharedPlace | null;
   aspectOf: (playerId: string) => AspectId | null;
@@ -44,9 +46,15 @@ export interface ChatMap {
   players: readonly { name: string; portrait: string | null; aspect?: AspectId | null }[];
 }
 
+export type ReadPlace = (place: SharedPlace) => PlaceReading;
+
 export const ChatMapContext = createContext<ChatMap | null>(null);
 
 export const useChatMap = () => useContext(ChatMapContext);
+
+const readAsSent: ReadPlace = ({ name, icon }) => ({ name, icon, open: null, gone: false, elsewhere: true });
+
+export const useChatPlaceReader = (): ReadPlace => useChatMap()?.readPlace ?? readAsSent;
 
 const NO_ASPECT = (): AspectId | null => null;
 
@@ -78,20 +86,39 @@ const PLACE_MODELS = ["Structure", "ExplorerTroops", "TileOccupancy"] as const;
  * the visit's rows arrive it opens where the place stood when shared, read-only, selected there, and the visit's Leave
  * returns home. A site out of view no visit brings (its region holds it): it opens nothing.
  */
-export const usePlaceReader = (place: SharedPlace): PlaceReading => {
-  const viewer = useAccountAddress();
-  const selectArmy = useSelectArmyOnMap();
-  const select = useCallback((store: NativeFactStore) => sensePlace(store, place, viewer), [place, viewer]);
-  const { opensOn, ...seen } = useNativeSelection(PLACE_MODELS, select);
-  return { ...seen, open: opensOn && openerOn(place, opensOn, selectArmy) };
-};
-
-export const usePlaceNameReader = (): ((place: SharedPlace) => string) => {
+export const usePlaceReader = (): ReadPlace => {
   const {
     setup: { store },
   } = useGame();
   const viewer = useAccountAddress();
-  return (place) => sensePlace(store, place, viewer).name;
+  const selectArmy = useSelectArmyOnMap();
+  const said = usePlacesSaid();
+  const select = useCallback(
+    (facts: NativeFactStore) => said.map((place) => sensePlace(facts, place, viewer)),
+    [said, viewer],
+  );
+  const sensed = useNativeSelection(PLACE_MODELS, select);
+  return useMemo(() => {
+    const known = new Map(said.map((place, index) => [saidKey(place), sensed[index]!]));
+    return (place) => {
+      const { opensOn, ...seen } = known.get(saidKey(place)) ?? sensePlace(store, place, viewer);
+      return { ...seen, open: opensOn && openerOn(place, opensOn, selectArmy) };
+    };
+  }, [said, sensed, store, viewer, selectArmy]);
+};
+
+const saidKey = (place: SharedPlace): string => `${placeKey(place)}@${place.at}`;
+
+const usePlacesSaid = (): readonly SharedPlace[] => {
+  const rooms = useRealtimeChatSelector((state) => state.worldZones);
+  const conversations = useRealtimeChatSelector((state) => state.dmThreads);
+  return useMemo(
+    () =>
+      [...Object.values(rooms), ...Object.values(conversations)].flatMap(({ messages }) =>
+        messages.flatMap(({ metadata }) => placeOf(metadata) ?? []),
+      ),
+    [rooms, conversations],
+  );
 };
 
 type OpensOn = { tile: NonNullable<SharedPlace["tile"]>; visiting: NonNullable<SharedPlace["owner"]> | null };

@@ -665,7 +665,7 @@ export const STEP_SETS = {
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('${onADesktop() ? "[data-chat-pane] " : ""}section[aria-label="${HUD_WORDS.chat}"]')),
+                open: Boolean(document.querySelector('[data-chat-pane]')),
               })`),
             (state) => state.open,
             SHEET_WAIT_MS,

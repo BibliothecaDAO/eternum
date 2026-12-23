@@ -1,7 +1,7 @@
 import { chip, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
-import { CHAT_SHORTCUT } from "@/ui/features/world/containers/chat-shortcut";
+import { CHAT_SHORTCUT } from "../match-chat/chat-shortcut";
 import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 
 import { smallWindow } from "./small-window";

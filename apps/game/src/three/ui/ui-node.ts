@@ -60,6 +60,7 @@ export interface UiElement {
   steer?: (key: string) => string | null;
   tip?: UiNode | string;
   focusWhen?: string;
+  showWhen?: string;
   layer?: UiLayer;
   dragDown?: () => void;
   drag?: () => (across: number, down: number) => void;
@@ -103,7 +104,7 @@ export interface UiBox extends UiPlacement {
   paint?: UiPaint;
   hover?: UiPaint;
   maxHeight?: number;
-  scroll?: { maxHeight?: number; latest?: { nearOldest?: () => void } };
+  scroll?: { maxHeight?: number; latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void } };
   pinned?: boolean;
   view?: () => UiMove | null;
   clipped?: boolean;

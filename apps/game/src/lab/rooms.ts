@@ -93,12 +93,6 @@ const HUD_INSIDE = {
     "kit/deploy",
     lazyComponent(() => import("../ui/features/debug/kit-lab/deploy-lab"), "DeployLab"),
   ),
-  chat: view(
-    "Chat",
-    "/lab/kit/chat",
-    "kit/chat",
-    lazyComponent(() => import("../ui/features/debug/kit-lab/chat-lab"), "ChatLab"),
-  ),
 };
 
 /**

@@ -30,7 +30,6 @@ const state = (name: string): Shown => ({ key: `state:${name}`, label: name, pat
 const desktop = (name: string): Shown => ({ key: `view:${name}`, label: name, path: `/lab/kit/unified/${name}` });
 const part = (name: string, label: string, path = `/lab/kit/${name}`): Shown => ({ key: `part:${name}`, label, path });
 
-const CHAT = part("chat", "Chat");
 /** What the HUD room lists for each game: the HUD as the game mounts it, its states, then the parts drawn alone. */
 const LISTS: Record<Game, Group[]> = {
   frontier: [
@@ -46,7 +45,7 @@ const LISTS: Record<Game, Group[]> = {
       title: "Map & army",
       items: HUD_LAB_STATES.filter((name) => !MOMENTS.some(({ test }) => test.test(name))).map(state),
     },
-    { title: "Parts", items: [part("progression", "Research tree & army panel"), CHAT] },
+    { title: "Parts", items: [part("progression", "Research tree & army panel")] },
   ],
   blitz: [
     {
@@ -62,7 +61,6 @@ const LISTS: Record<Game, Group[]> = {
         part("panels", "Panels"),
         part("area-d", "Area D"),
         part("windows", "Windows", "/lab/kit/windows/army-transfer"),
-        CHAT,
       ],
     },
   ],

@@ -3,7 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import { profileOfIdentityUser } from "@realms-world/identity";
 import { useMemo } from "react";
 
-import { useChatMap, useChatPlayerAspect } from "../ui/shared/use-chat-map";
+import { useChatMap, useChatPlayerAspect } from "./chat-map";
 import { useChatPeople } from "./use-chat-people";
 import { useRealtimeChatSelector } from "./use-realtime-chat";
 

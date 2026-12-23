@@ -3,33 +3,29 @@ import { text, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
-import { useChatPeople } from "@/ui/features/social/realtime-chat/hooks/use-chat-people";
 import { useConversations } from "@/ui/features/social/realtime-chat/hooks/use-conversations";
-import {
-  useRealtimeChatActions,
-  useRealtimeChatSelector,
-} from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
+import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { MESSAGES_TAB } from "@/ui/features/social/realtime-chat/hooks/use-shown-place";
 import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { whenSent } from "@/ui/features/social/realtime-chat/model/message-grouping";
 
-import { chatLine, chatWindow, useChatTabs } from "./chat-frame";
-import { useSmallWindow } from "./window-slot";
+import { chatLine, ChatPlace, useChatTabs, useOnlineCue } from "./chat-frame";
+import { playerName } from "./chat-lines";
+import { useChatPlayers } from "./use-chat-players";
 
 const FACE = 40;
 
 export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[]; onClose: () => void }) => {
   const actions = useRealtimeChatActions();
-  const online = useRealtimeChatSelector((state) => state.onlinePlayers);
-  const people = useChatPeople();
+  const playerOf = useChatPlayers();
+  const online = useOnlineCue();
   const { conversations, muted, known } = useConversations();
   const tabs = useChatTabs(rooms, MESSAGES_TAB);
 
-  const personOf = (id: string) => ({
-    key: id,
-    lead: [portrait(people.portraitOf(id), false, FACE)],
-    title: people.nameOf(id, online[id]?.displayName),
-  });
+  const personOf = (id: string) => {
+    const player = playerOf(id);
+    return { key: id, lead: [portrait(player.portraitUrl, false, FACE)], title: playerName(player) };
+  };
   const unmute = (id: string) =>
     actions.unblockPlayer(id).catch((error: unknown) => toast.failed(error, words.chat.unmuteFailed));
 
@@ -59,15 +55,17 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
     ];
   };
 
-  useSmallWindow(
-    chatWindow({
-      title: words.chat.chat,
-      name: words.chat.messages,
-      close: onClose,
-      head: tabs,
-      list: list(),
-      foot: () => [],
-    }),
+  return (
+    <ChatPlace
+      content={{
+        title: words.chat.chat,
+        name: words.chat.messages,
+        close: onClose,
+        cue: online,
+        head: tabs,
+        list: list(),
+        foot: () => [],
+      }}
+    />
   );
-  return null;
 };

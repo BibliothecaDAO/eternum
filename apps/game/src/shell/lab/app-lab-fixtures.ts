@@ -898,12 +898,6 @@ export const LAB_FINISHED_BLITZ_ROWS = {
 };
 
 const SEAT_NAMES = ["Ysabeau", "Aldric", "Corwin", "Tybalt", "Isolde", "Brannoc", "Caradoc", "Gwenllian", "Osric"];
-export const LAB_SEAT_PROFILES = Object.fromEntries(
-  SEAT_NAMES.map((name, position) => [
-    `0x${(0xa000 + position).toString(16)}`,
-    { name, portrait: `0${(position % 9) + 1}` },
-  ]),
-);
 
 /** A chat player's Realms id: chat names its players by it. */
 const chatPlayerId = (name: string) => `0x${(100 + SEAT_NAMES.indexOf(name)).toString(16)}`;

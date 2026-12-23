@@ -46,3 +46,12 @@ it("lights a suggestion while the keyboard stays in the field, a press included"
   expect(document.activeElement).toBe(field);
   field.remove();
 });
+
+it("draws a suggestion's word in its own tint", () => {
+  const choices = [
+    { label: "Dana", press: vi.fn(), tint: "bad" as const },
+    { label: "Maelis", press: vi.fn() },
+  ];
+  const drawn = JSON.stringify(menu({ id: "names", label: "Names", choices, active: 0 }));
+  expect(drawn.split(JSON.stringify(APP_LOOK.tone.bad))).toHaveLength(2);
+});

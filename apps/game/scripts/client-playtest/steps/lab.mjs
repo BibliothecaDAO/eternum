@@ -2484,8 +2484,7 @@ export const everyStock = (tiles) => tiles.includes("fragments") && tiles.includ
 
 const FAR_PLACES = { structure: 8, army: 211 };
 
-const farPlaceChip = (kind) =>
-  `section[aria-label="${HUD_WORDS.chat}"] [data-place-key$="/${kind}:${FAR_PLACES[kind]}"] button`;
+const farPlaceChip = (kind) => `[data-chat-pane] [data-place-key$="/${kind}:${FAR_PLACES[kind]}"]`;
 
 const FAR_PLACE_WAIT_MS = 20_000;
 

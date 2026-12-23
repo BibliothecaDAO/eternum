@@ -444,3 +444,55 @@ it("lets a press through a part that draws nothing and does nothing, and keeps o
   expect(taking.filter(takes)).toEqual(taking);
   expect(surface.querySelector("button")!.style.pointerEvents).toBe("auto");
 });
+
+it("keeps a chat on its newest line, says when the reader leaves it or comes back, and shows a line it calls", async () => {
+  const moved = vi.fn();
+  const LINE = 20;
+  const show = (count: number, called?: { line: number; when: string }) =>
+    view.show(() =>
+      column([
+        column(
+          Array.from({ length: count }, (_, line) =>
+            column([text(`Line ${line}`, TYPE.label, INK)], {
+              key: `line-${line}`,
+              height: LINE,
+              element: { tag: "li", showWhen: called?.line === line ? called.when : undefined },
+            }),
+          ),
+          { height: 100, scroll: { latest: { moved } }, element: { tag: "ul" } },
+        ),
+      ]),
+    );
+  const topOf = (line: number) => {
+    let top = Number.NaN;
+    const note = (_x: number, y: number, said: string) => void (said === `Line ${line}` && (top = y));
+    view.draw({ plate: () => {}, ring: () => {}, moved: (_by, draw) => draw(), image: () => {}, line: note });
+    return top;
+  };
+  const isSeen = (line: number) => topOf(line) >= 0 && topOf(line) < 100;
+
+  show(30);
+  await vi.waitFor(() => expect([isSeen(29), isSeen(0)]).toEqual([true, false]));
+  show(31);
+  expect(isSeen(30)).toBe(true);
+  expect(moved).not.toHaveBeenCalled();
+
+  wheel(-200);
+  expect(moved.mock.calls).toEqual([[false]]);
+  const read = topOf(18);
+  expect(read).toBeGreaterThan(0);
+  show(32);
+  expect([topOf(18), isSeen(31)]).toEqual([read, false]);
+
+  const focused = document.activeElement;
+  show(32, { line: 2, when: "1" });
+  view.advance(10);
+  expect([isSeen(2), document.activeElement === focused]).toEqual([true, true]);
+  wheel(1_000_000);
+  expect(moved.mock.calls.at(-1)).toEqual([true]);
+  show(32, { line: 2, when: "1" });
+  expect(isSeen(31)).toBe(true);
+  show(32, { line: 2, when: "2" });
+  view.advance(10);
+  expect(isSeen(2)).toBe(true);
+});

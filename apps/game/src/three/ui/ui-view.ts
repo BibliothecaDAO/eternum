@@ -54,6 +54,7 @@ interface Scroller {
   placed: UiPlaced;
   offset: number;
   target: number;
+  atLatest: boolean;
 }
 
 interface PlacedInput extends UiPlaced {
@@ -126,6 +127,7 @@ export class UiView {
   private readonly fonts = new Map<string, boolean>();
   private readonly layers = new Map<string, OpenLayer>();
   private readonly focusedWhen = new Map<string, string | undefined>();
+  private readonly shownWhen = new Map<string, string | undefined>();
   private readonly runningOut = new Map<string, RunningOut>();
   private runAt = 0;
   private modal: string | null = null;
@@ -268,15 +270,23 @@ export class UiView {
     const standing = new Set<string>();
     this.eachScroller(this.root, (placed) => {
       standing.add(placed.id);
-      const { offset, target } = standOf(placed, this.scrollers.get(placed.id));
+      const before = this.scrollers.get(placed.id);
+      const { offset, target } = standOf(placed, before);
       const most = scrollRoom(placed);
-      this.scrollers.set(placed.id, { placed, offset: clamp(offset, 0, most), target: clamp(target, 0, most) });
+      const atLatest = before?.atLatest ?? true;
+      this.scrollers.set(placed.id, {
+        placed,
+        offset: clamp(offset, 0, most),
+        target: clamp(target, 0, most),
+        atLatest,
+      });
       this.moveTo(placed.id, offset);
     });
     for (const id of this.scrollers.keys()) if (!standing.has(id)) this.scrollers.delete(id);
     this.startRunningOut(this.root);
     this.showLayers();
     this.focusCalled();
+    this.showCalled();
     this.stale = true;
     for (const id of standing) this.askOlder(id);
   }
@@ -333,19 +343,15 @@ export class UiView {
   }
 
   private focusCalled(): void {
-    const callable = callableIn(this.root!);
-    const kept = new Set(callable.map(({ id }) => id));
-    for (const id of this.focusedWhen.keys()) if (!kept.has(id)) this.focusedWhen.delete(id);
-    const called = callable.filter(({ id, node }) => {
-      const when = node.element?.focusWhen;
-      const isCalled = when !== this.focusedWhen.get(id);
-      this.focusedWhen.set(id, when);
-      return isCalled;
-    });
-    const last = called.at(-1);
-    if (!last) return;
-    this.mirror.focus(last.id);
-    this.reveal(last.id);
+    const called = lastCalled(this.root!, "focusWhen", this.focusedWhen);
+    if (!called) return;
+    this.mirror.focus(called.id);
+    this.reveal(called.id);
+  }
+
+  private showCalled(): void {
+    const called = lastCalled(this.root!, "showWhen", this.shownWhen);
+    if (called) this.reveal(called.id);
   }
 
   private eachScroller(placed: UiPlaced, visit: (placed: UiPlaced) => void): void {
@@ -363,7 +369,16 @@ export class UiView {
     scroller.offset = clamp(offset, 0, scrollRoom(scroller.placed));
     for (const rows of scroller.placed.children) if (isRows(rows)) this.showRows(rows, scroller);
     this.placeTwin(id);
+    this.tellLatest(scroller);
     this.stale = true;
+  }
+
+  private tellLatest(scroller: Scroller): void {
+    const latest = latestOf(scroller.placed);
+    const atLatest = scrollRoom(scroller.placed) - scroller.offset < AT_LATEST_PX;
+    if (!latest || atLatest === scroller.atLatest) return;
+    scroller.atLatest = atLatest;
+    latest.moved?.(atLatest);
   }
 
   private askOlder(id: string): void {
@@ -966,10 +981,25 @@ const runningOutIn = ({ id, node, children }: UiPlaced): { id: string; lastsMs: 
   ...children.flatMap(runningOutIn),
 ];
 
-const callableIn = (placed: UiPlaced): UiPlaced[] => [
-  ...(placed.node.element?.focusWhen === undefined ? [] : [placed]),
-  ...placed.children.flatMap(callableIn),
+type Call = "focusWhen" | "showWhen";
+
+const callableIn = (placed: UiPlaced, call: Call): UiPlaced[] => [
+  ...(placed.node.element?.[call] === undefined ? [] : [placed]),
+  ...placed.children.flatMap((child) => callableIn(child, call)),
 ];
+
+const lastCalled = (root: UiPlaced, call: Call, answered: Map<string, string | undefined>): UiPlaced | undefined => {
+  const callable = callableIn(root, call);
+  const kept = new Set(callable.map(({ id }) => id));
+  for (const id of answered.keys()) if (!kept.has(id)) answered.delete(id);
+  const called = callable.filter(({ id, node }) => {
+    const when = node.element?.[call];
+    const isCalled = when !== answered.get(id);
+    answered.set(id, when);
+    return isCalled;
+  });
+  return called.at(-1);
+};
 
 function piecesAt(value: string, style: UiInput["style"]): { text: string; x: number; width: number }[] {
   let x = 0;

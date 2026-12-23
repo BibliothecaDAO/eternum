@@ -7,6 +7,7 @@ import { useNotificationPreferenceStore } from "@/hooks/use-notification-prefere
 import { type InstallPrompt, useInstallState } from "@/pwa/install-state";
 import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { LabGame } from "@/testing/frontier/lab-game";
+import { setTouchScreen } from "@/shell/frame/test-viewport";
 import { settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
@@ -28,11 +29,7 @@ const onClose = vi.fn();
 
 const owner = () => notificationOwnerOf(useIdentitySessionStore.getState().session!)!;
 const device = ({ touch, vibrates = false }: { touch: boolean; vibrates?: boolean }) => {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: touch && query === "(pointer: coarse)",
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
+  setTouchScreen(touch);
   Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrates ? vi.fn(() => true) : undefined });
 };
 const openInMatch = async () => {
@@ -64,6 +61,7 @@ afterEach(async () => {
   await page.close();
   player.leave();
   onClose.mockClear();
+  setTouchScreen(false);
   Reflect.deleteProperty(navigator, "serviceWorker");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

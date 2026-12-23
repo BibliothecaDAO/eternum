@@ -23,7 +23,7 @@ import { textWidth } from "./ui-type";
 
 interface UiSizeRowOptions {
   label: string;
-  words: { fewer: string; more: string; max: string };
+  words: { fewer: string; more: string; max: string } | null;
   value: number;
   most: number;
   max?: number;
@@ -198,15 +198,7 @@ export const fieldsOf = (look: UiLook) => {
     });
   };
 
-  const slide = ({
-    label,
-    value,
-    most,
-    step = 1,
-    disabled = false,
-    touch,
-    onSize,
-  }: Omit<UiSizeRowOptions, "words" | "max">): UiSlider =>
+  const slide = ({ label, value, most, step = 1, disabled = false, touch, onSize }: UiSizeRowOptions): UiSlider =>
     slider({
       value,
       min: 0,
@@ -257,6 +249,7 @@ export const fieldsOf = (look: UiLook) => {
     const set = { ...options, onSize };
     const by = (change: number, reached: boolean) => (disabled || reached ? undefined : () => onSize(value + change));
     const width = SIZE_STEP_WIDTH;
+    if (!words) return row([slide(set)], { align: "center" });
     return row(
       [
         sizeButton("−", words.fewer, by(-step, value <= 0), { width }),
@@ -277,5 +270,5 @@ export const fieldsOf = (look: UiLook) => {
     );
   };
 
-  return { typingField, codeBoxes, sizeRow, slide };
+  return { typingField, codeBoxes, sizeRow };
 };

@@ -30,7 +30,7 @@ import { useSmallWindow } from "./window-slot";
 
 const SoundWindow = lazyComponent(() => import("./sound-window"), "SoundWindow");
 
-export interface SettingsMatch {
+interface SettingsMatch {
   guide: string;
   leave: () => void;
 }

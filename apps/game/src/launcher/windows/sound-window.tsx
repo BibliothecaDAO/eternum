@@ -1,6 +1,6 @@
 import { AudioCategory, useAudio } from "@/audio";
 import { setAppMusic, useAppMusic } from "@/shell/app-music";
-import { slide, switchNode } from "@/three/ui/ui-kit";
+import { sizeRow, switchNode } from "@/three/ui/ui-kit";
 import { column, row, type UiBox } from "@/three/ui/ui-node";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -83,8 +83,9 @@ const volumeRow = ({ label, lead, share, change, playing }: Volume, unread: bool
       }),
       row(
         [
-          slide({
+          sizeRow({
             label,
+            words: null,
             value,
             most: 100,
             disabled: unread || playing?.on === false,

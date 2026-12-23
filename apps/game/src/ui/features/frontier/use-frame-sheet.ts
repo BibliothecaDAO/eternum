@@ -17,19 +17,15 @@ interface FrameSheet {
   build: (space: FrameSpace) => UiNode;
 }
 
-export const useFrameSheet = ({
-  label,
-  place = "sheet",
-  size,
-  openSound = "ui.modal_open",
-  close,
-  build,
-}: FrameSheet): void => {
+export const useFrameSheet = ({ label, place = "sheet", size, openSound, close, build }: FrameSheet): void => {
   useFramePart(place, { build, size });
   useMarkFrameOpen(label);
   useSheetCloses(close);
+  useSheetSounds(openSound);
+};
+
+export const useSheetSounds = (openSound: SoundId = "ui.modal_open"): void =>
   useEffect(() => {
     playSound(openSound);
     return () => playSound("ui.modal_close");
   }, [openSound]);
-};
