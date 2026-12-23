@@ -42,7 +42,7 @@ export const kitPiece = (name: string): KitPiece => {
   return { rest: drawnIn("rest"), ...Object.fromEntries(states) };
 };
 
-export const PLACE_PICTURES = ["chat", "quest", "season", "settings", "shop", "skins"] as const;
+export const PLACE_PICTURES = ["back", "chat", "quest", "season", "settings", "shop", "skins"] as const;
 export const placePicture = (place: (typeof PLACE_PICTURES)[number]): string => picture(`place-${place}`);
 export const COINS_PICTURE = picture("coins");
 export const SIGN_PICTURE = picture("sign-rest");
