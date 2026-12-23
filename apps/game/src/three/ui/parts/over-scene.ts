@@ -1,9 +1,7 @@
-import { SIGN_PICTURE } from "../../constants/kit-pictures";
 import { titled, type UiLook } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import {
   column,
-  image,
   row,
   stack,
   text,
@@ -27,14 +25,12 @@ interface BigButtonOptions {
   disabled?: boolean;
   href?: string;
   wide?: boolean;
-  signUrl?: string;
 }
 
 type TitleTint = keyof UiLook["title"];
 type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint; waits?: boolean };
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
-const SIGN = { width: 46, height: 41, across: 30, playHeight: 84, underNote: 8, aboveWord: 14 };
 const BUSY_MARK = 24;
 const WAIT_MARK = 32;
 const BEYOND_EDGE = 64;
@@ -68,16 +64,6 @@ const bigButtonElement = ({ word, note, press, href, disabled }: BigButtonOption
   ...(press && !disabled ? { press } : { attributes: { disabled: "", ...(!disabled && { "aria-busy": "true" }) } }),
 });
 
-const signOver = (url: string, playHeight: number): UiBox =>
-  stack([image(SIGN_PICTURE, SIGN.width, { height: SIGN.height }), image(url, SIGN.across)], {
-    width: SIGN.width,
-    height: SIGN.height,
-    align: "center",
-    justify: "center",
-    offset: [0, -playHeight / 2],
-    silent: true,
-  });
-
 export const overSceneOf = (look: UiLook) => {
   const { type, tone, title: titles } = look;
   const plate = plateOf(look);
@@ -88,7 +74,6 @@ export const overSceneOf = (look: UiLook) => {
     const { word } = options;
     const letters = titled(type.title);
     const usual = wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
-    const height = options.signUrl ? SIGN.playHeight + (note ? SIGN.underNote : 0) : BIG_BUTTON.height;
     const said = column(
       [
         row([press === null && !disabled && spinner(ink, BUSY_MARK), text(word, letters, ink, { lines: 1 })], {
@@ -97,12 +82,12 @@ export const overSceneOf = (look: UiLook) => {
         }),
         note && text(note, type.label, ink, { lines: 1 }),
       ],
-      { align: "center", pad: [options.signUrl ? SIGN.aboveWord : 0, 0, 0, 0] },
+      { align: "center" },
     );
     return plate(
-      stack([said, options.signUrl && signOver(options.signUrl, height)], {
+      row([said], {
         width: Math.max(usual, Math.ceil(textWidth(word, letters)) + BIG_BUTTON.beside * 2),
-        height,
+        height: BIG_BUTTON.height,
         align: "center",
         justify: "center",
         element: bigButtonElement(options),

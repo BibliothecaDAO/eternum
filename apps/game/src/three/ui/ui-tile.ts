@@ -7,13 +7,22 @@ export interface UiRendered {
   nine?: { tops: readonly [top: number, foot: number]; pixels: number; rim: number };
   tall?: { over: number; as: UiRendered };
   small?: { under: number; as: UiRendered };
+  narrow?: UiRendered;
 }
 
-export const renderedAt = (picture: UiRendered, height: number): UiRendered => {
+const atHeight = (picture: UiRendered, height: number): UiRendered => {
   const { tall, small } = picture;
   if (tall && height > tall.over) return tall.as;
   if (small && height < small.under) return small.as;
   return picture;
+};
+
+const isShorterThanItsEnds = ({ face, ends }: UiRendered, width: number, height: number): boolean =>
+  width < ((ends[0] + ends[1]) * height) / face.height;
+
+export const renderedAt = (picture: UiRendered, width: number, height: number): UiRendered => {
+  const fitting = atHeight(picture, height);
+  return fitting.narrow && isShorterThanItsEnds(fitting, width, height) ? fitting.narrow : fitting;
 };
 
 export interface TilePiece {

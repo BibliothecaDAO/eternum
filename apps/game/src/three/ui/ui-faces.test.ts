@@ -15,13 +15,13 @@ it.each(FACES)("shows at a glance that %s is chosen, and that it is off", (name,
   expect([seen(off), off.letters]).not.toEqual([seen(rest), rest.letters]);
 });
 
-const pictureAt = (face: SurfaceName, height: number, state: "paint" | "hover" = "paint") => {
+const pictureAt = (face: SurfaceName, height: number, state: "paint" | "hover" = "paint", width = 300) => {
   const { rest, hover } = KIT_FACES.surface[face];
   const layout = new UiLayout(
     () => ({ first: 0, held: null }),
     () => column([]),
   );
-  const placed = layout.place(column([], { paint: rest, hover }), 0, 0, 300, height).node;
+  const placed = layout.place(column([], { paint: rest, hover }), 0, 0, width, height).node;
   if (placed.kind !== "box") throw new Error("A box was placed as something else");
   return placed[state]?.rendered?.url;
 };
@@ -37,4 +37,17 @@ it("draws a small window on the tray and a large one on the stone panel", () => 
     kitPiece("tray").rest.url,
     kitPiece("panel").rest.url,
   ]);
+});
+
+it.each([
+  ["play", "play"],
+  ["placeLeft", "chevronleft"],
+  ["placeRight", "chevronright"],
+] as const)("draws %s on its narrow piece where its two ends would meet in a line", (face, piece) => {
+  const { rest, hover } = kitPiece(piece);
+  const meet = ((rest.ends[0] + rest.ends[1]) * 72) / rest.face.height;
+  expect(rest.narrow!.url).not.toBe(rest.url);
+  expect(pictureAt(face, 72, "paint", meet - 1)).toBe(rest.narrow!.url);
+  expect(pictureAt(face, 72, "hover", meet - 1)).toBe(hover!.narrow!.url);
+  expect(pictureAt(face, 72, "paint", meet + 1)).toBe(rest.url);
 });

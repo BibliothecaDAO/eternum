@@ -2,14 +2,15 @@ import { sharedWords } from "@bibliothecadao/types";
 
 import { lordsTextOf } from "@/shell/value/ledger";
 import type { SeasonRewardState } from "@/shell/value/season-reward-context";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { placePicture } from "@/three/constants/kit-pictures";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { AttackedSite } from "./guard-attack";
 import type { TodayQuest } from "./today-quest";
 
 export interface HomeNews {
-  icon: IconMeaning;
+  iconUrl: string;
   title: string;
   line: string | null;
   danger?: true;
@@ -19,10 +20,11 @@ export interface HomeNews {
 export interface HomeHappenings {
   attack: (Pick<AttackedSite, "kind" | "siteName"> & { go: () => void }) | null;
   prize: { seasonTitle: string; line: string; open: () => void } | null;
-  quest: Pick<TodayQuest, "objective" | "progress" | "target" | "standing" | "claim"> | null;
+  quest: Pick<TodayQuest, "day" | "objective" | "progress" | "target" | "standing" | "claim"> | null;
 }
 
 const questNews = ({
+  day,
   objective,
   progress,
   target,
@@ -31,12 +33,12 @@ const questNews = ({
 }: NonNullable<HomeHappenings["quest"]>): HomeNews => {
   if (standing === "running")
     return {
-      icon: "hourglass",
-      title: words.opening.titles.quest(),
+      iconUrl: placePicture("quest"),
+      title: words.launcherHome.onDay(words.opening.titles.quest(), day),
       line: words.launcherHome.questDone(objective, progress, target),
     };
   return {
-    icon: "hourglass",
+    iconUrl: placePicture("quest"),
     ...(standing === "failed"
       ? { title: words.launcherHome.claimFailed, line: null }
       : { title: words.opening.titles["daily-quest"](), line: words.launcherHome.questReward }),
@@ -51,7 +53,7 @@ const questNews = ({
 export const homeNewsOf = ({ attack, prize, quest }: HomeHappenings): HomeNews | null => {
   if (attack)
     return {
-      icon: "warning",
+      iconUrl: iconUrl("warning"),
       title: sharedWords.alerts.settings[attack.kind],
       line: attack.siteName,
       danger: true,
@@ -59,7 +61,7 @@ export const homeNewsOf = ({ attack, prize, quest }: HomeHappenings): HomeNews |
     };
   if (prize)
     return {
-      icon: "crown",
+      iconUrl: placePicture("season"),
       title: words.seasonReward.ended(prize.seasonTitle),
       line: prize.line,
       action: { word: words.cosmetics.open, press: prize.open },

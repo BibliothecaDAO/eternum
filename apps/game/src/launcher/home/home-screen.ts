@@ -3,24 +3,28 @@ import { formatOrdinal } from "@bibliothecadao/types";
 import { orderSign } from "@/three/constants/kit-pictures";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { bigButton, button, name, notice, shade, tabs } from "@/three/ui/ui-kit";
-import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import {
+  bigButton,
+  button,
+  iconButton,
+  name,
+  notice,
+  outlined,
+  placeBar,
+  type PlaceDoor,
+  TONE,
+  TYPE,
+} from "@/three/ui/ui-kit";
+import { column, row, stack, text, type UiBox } from "@/three/ui/ui-node";
+import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
 import type { InviteFacts } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
-import { pursePlate } from "../place-frame";
+import { heldFragments, purseLine } from "../place-frame";
 import type { Purse } from "../use-purse";
 import type { HomeNews } from "./home-news";
-
-export interface Door {
-  icon: IconMeaning;
-  word: string;
-  href: string;
-  count?: number;
-}
 
 export interface HomeFacts {
   player: { name: string; portraitUrl: string | null; rank: number | null } | null;
@@ -32,44 +36,49 @@ export interface HomeFacts {
   isLinkUnknown: boolean;
   failure: PlaceFailure | null;
   play: { word: string; note: string | null; href?: string; press: () => void };
-  doors: readonly Door[];
-  settings: Door;
+  doors: Record<"skins" | "season" | "shop" | "chat", PlaceDoor> | null;
+  settings: PlaceDoor;
   profileHref: string;
   follow: (href: string) => void;
 }
 
-const DOOR_WIDTH = 116;
-export const SETTINGS_WIDTH = 92;
-export const HOME_EDGE = { phone: 12, desktop: 20 } as const;
-export const HOME_GAP = 14;
-const BAR_MARGIN = 8;
-const HEAD_GAP = 8;
+const PHONE = { side: 8, top: 10, headHeight: 52, foot: 10, noteAbove: 28 } as const;
+const DESKTOP = { side: 22, top: 16, headHeight: 64, foot: 18, noteAbove: 26 } as const;
+const STACK_GAP = 8;
+const HEAD_GAP = 12;
+const PLATE = { phone: 176, desktop: 250 } as const;
+const SETTINGS = { width: 130, height: 40, gear: 26 } as const;
+const NEWS = { least: 250, most: 340 } as const;
 const INVITE_WIDTH = 380;
-const FOOT = 24;
+const FOOT_ALONE = 24;
 
-const nameplate = (
-  player: NonNullable<HomeFacts["player"]>,
-  { profileHref, follow }: HomeFacts,
-  placeOf: ((rank: number) => string) | null,
-): UiBox =>
-  name({
-    name: player.name,
-    portraitUrl: player.portraitUrl,
-    size: "large",
-    asButton: true,
-    line: player.rank !== null && placeOf ? placeOf(player.rank) : undefined,
-    href: profileHref,
-    press: () => follow(profileHref),
-  });
+const measuresOf = (phone: boolean) => (phone ? PHONE : DESKTOP);
 
-const NEWS_WIDTH = 340;
+export const underHomeHead = (phone: boolean): { side: number; top: number } => {
+  const { side, top, headHeight } = measuresOf(phone);
+  return { side, top: top + headHeight + STACK_GAP };
+};
 
-const newsNotice = ({ icon, title, line, danger, action }: HomeNews): UiBox =>
+const whoStands = (facts: HomeFacts, width: number, phone: boolean): UiBox | null => {
+  const { player, signIn, profileHref, follow } = facts;
+  if (player)
+    return name({
+      name: player.name,
+      portraitUrl: player.portraitUrl,
+      line: words.hall.title,
+      plate: { width, phone },
+      href: profileHref,
+      press: () => follow(profileHref),
+    });
+  return signIn && button(words.app.signIn, signIn, { iconUrl: iconUrl("person") });
+};
+
+const newsPlate = ({ iconUrl: pictureUrl, title, line, danger, action }: HomeNews): UiBox =>
   notice({
     tint: danger ? "bad" : "gold",
     urgent: danger,
     dense: true,
-    iconUrl: iconUrl(icon),
+    iconUrl: pictureUrl,
     title,
     line: line ?? undefined,
     action:
@@ -81,88 +90,107 @@ const newsNotice = ({ icon, title, line, danger, action }: HomeNews): UiBox =>
       }),
   });
 
-const doorsTo = (shown: readonly Door[], { follow }: HomeFacts): UiBox =>
-  tabs({
-    face: "doors",
-    label: words.app.play,
-    chosen: null,
-    choose: follow,
-    choices: shown.map(({ icon, word, href, count }) => ({
-      key: href,
-      label: word,
-      href,
-      iconUrl: iconUrl(icon),
-      badge: count ? { word: String(count) } : undefined,
-    })),
-  });
-
-const doorBar = (facts: HomeFacts, { width, phone }: PlaceScreen): UiBox => {
-  const shown = phone ? facts.doors : [...facts.doors, facts.settings];
-  return { ...doorsTo(shown, facts), width: phone ? width - BAR_MARGIN * 2 : shown.length * DOOR_WIDTH };
+const desktopNews = (news: HomeNews): UiBox => {
+  const plate = newsPlate(news);
+  const wanted = Math.ceil(sizeWithin(plate, Infinity).width);
+  return { ...plate, width: Math.min(NEWS.most, Math.max(NEWS.least, wanted)) };
 };
 
-const PLACE_LINES: readonly (((rank: number) => string) | null)[] = [words.launcherHome.place, formatOrdinal, null];
-
-const nameplateWithin = (player: NonNullable<HomeFacts["player"]>, facts: HomeFacts, room: number): UiBox => {
-  const plates = PLACE_LINES.map((placeOf) => nameplate(player, facts, placeOf));
-  return plates.find((each) => sizeWithin(each, Infinity).width <= room) ?? plates.at(-1)!;
+const linkCard = ({ isLinkUnknown, invite }: HomeFacts, width: number): UiBox | null => {
+  if (isLinkUnknown) return { ...unknownLinkNotice(), width };
+  return invite && row([inviteCard(invite, width)]);
 };
 
-const headRow = (facts: HomeFacts, inside: number): UiBox => {
-  const { player, signIn } = facts;
-  const held = facts.purse && pursePlate(facts.purse, facts.follow);
-  const room = inside - (held ? sizeWithin(held, inside).width + HEAD_GAP : 0);
-  return row(
+const settingsBlock = ({ settings, follow }: HomeFacts): UiBox =>
+  iconButton(settings.word, settings.iconUrl, () => follow(settings.href), { withWord: true, href: settings.href });
+
+const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
+  const inside = width - PHONE.side * 2;
+  const held = facts.purse && heldFragments(facts.purse, facts.follow, true);
+  const atRight = row([held, settingsBlock(facts)], { gap: HEAD_GAP, align: "center" });
+  const room = inside - sizeWithin(atRight, inside).width - HEAD_GAP;
+  const waits = facts.news?.action ? { ...newsPlate(facts.news), width: inside } : null;
+  return column(
     [
-      player && nameplateWithin(player, facts, room),
-      signIn && button(words.app.signIn, signIn, { iconUrl: iconUrl("person") }),
-      held,
-    ],
-    { width: inside, gap: HEAD_GAP, justify: "between" },
-  );
-};
-
-export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
-  const { width, height, phone } = screen;
-  const { play, order } = facts;
-  const signUrl = order === null ? undefined : orderSign(orderMeaning(order));
-  const edge = HOME_EDGE[phone ? "phone" : "desktop"];
-  const inside = width - edge * 2;
-  const head = headRow(facts, inside);
-  const news = facts.news && {
-    ...newsNotice(facts.news),
-    ...(phone ? { grow: 1, shrink: true } : { width: NEWS_WIDTH }),
-  };
-  const link = facts.isLinkUnknown
-    ? { ...unknownLinkNotice(), width: phone ? inside : NEWS_WIDTH }
-    : facts.invite && row([inviteCard(facts.invite, phone ? inside : INVITE_WIDTH)]);
-  const settings = phone && { ...doorsTo([facts.settings], facts), width: SETTINGS_WIDTH };
-  const under = row([news ?? column([], { grow: 1 }), settings], { width: inside, gap: 8, align: "start" });
-  return stack(
-    [
-      shade(width, 120, "top", 0.45),
-      stack([shade(width, phone ? 250 : 200, "foot", 0.7)], { width, height, align: "end", silent: true }),
-      column([head, link, under, facts.failure && failurePlate(facts.failure)], {
-        width,
-        gap: HOME_GAP,
-        pad: [edge, edge, 0, edge],
+      row([whoStands(facts, Math.min(PLATE.phone, room), true) ?? row([]), atRight], {
+        width: inside,
+        height: PHONE.headHeight,
+        align: "center",
+        justify: "between",
       }),
-      stack(
-        [
-          column([bigButton({ ...play, signUrl }, screen), facts.doors.length > 0 && doorBar(facts, screen)], {
-            gap: 16,
-            align: "center",
-          }),
-        ],
-        {
-          width,
-          height,
-          pad: [0, 0, facts.doors.length > 0 ? BAR_MARGIN : FOOT, 0],
-          align: "end",
-          justify: "center",
-        },
-      ),
+      waits,
+      linkCard(facts, inside),
+      facts.failure && failurePlate(facts.failure),
     ],
-    { width, height },
+    { gap: STACK_GAP, offset: [PHONE.side, PHONE.top] },
   );
 };
+
+const desktopHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
+  const { settings, follow, purse } = facts;
+  const atLeft = column(
+    [
+      whoStands(facts, PLATE.desktop, false),
+      facts.news && desktopNews(facts.news),
+      linkCard(facts, facts.isLinkUnknown ? NEWS.most : INVITE_WIDTH),
+      facts.failure && failurePlate(facts.failure),
+    ],
+    { gap: STACK_GAP, align: "start" },
+  );
+  const gear = button(settings.word, () => follow(settings.href), {
+    href: settings.href,
+    picture: { url: settings.iconUrl, size: SETTINGS.gear },
+  });
+  const atRight = row(
+    [purse && purseLine(purse, follow, false), { ...gear, width: SETTINGS.width, height: SETTINGS.height }],
+    { gap: HEAD_GAP * 2, align: "center" },
+  );
+  return row([atLeft, atRight], {
+    width: width - DESKTOP.side * 2,
+    offset: [DESKTOP.side, DESKTOP.top],
+    align: "start",
+    justify: "between",
+  });
+};
+
+const homeBar = (
+  { doors, play, order, player, follow }: HomeFacts & { doors: NonNullable<HomeFacts["doors"]> },
+  screen: PlaceScreen,
+): UiBox =>
+  placeBar(
+    {
+      label: words.app.play,
+      play: {
+        ...play,
+        spoken: [play.word, play.note].filter(Boolean).join(", "),
+        signUrl: order === null ? undefined : orderSign(orderMeaning(order)),
+      },
+      before: [doors.skins, { ...doors.season, line: player?.rank ? formatOrdinal(player.rank) : undefined }],
+      after: [doors.shop, doors.chat],
+      chosen: null,
+      open: follow,
+    },
+    screen,
+  );
+
+const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
+  const { doors, play } = facts;
+  const { foot, noteAbove } = measuresOf(screen.phone);
+  const note = play.note !== null && text(play.note, outlined(TYPE.strong), TONE.ink, { lines: 1, align: "center" });
+  const shown = doors
+    ? column([note, homeBar({ ...facts, doors }, screen)], { gap: noteAbove, align: "center" })
+    : bigButton(play, screen);
+  return stack([shown], {
+    width: screen.width,
+    height: screen.height,
+    pad: [0, 0, doors ? foot : FOOT_ALONE, 0],
+    align: "end",
+    justify: "center",
+  });
+};
+
+export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox =>
+  stack([screen.phone ? phoneHead(facts, screen) : desktopHead(facts, screen), atTheFoot(facts, screen)], {
+    width: screen.width,
+    height: screen.height,
+  });

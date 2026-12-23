@@ -1,11 +1,12 @@
-import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { format } from "prettier";
 
 const STATES = ["rest", "hover", "pressed", "chosen", "off", "mask"];
 const ALWAYS_WORN = ["close"];
-const PICTURES = ["coins"];
+const PLACES = ["chat", "quest", "season", "settings", "shop", "skins"];
+const PICTURES = ["coins", ...PLACES.map((place) => `place-${place}`)];
 const SIGN = "sign-rest";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,7 +37,9 @@ const wornBy = ({ piece, tall, small, states = {} }) => [
   ...Object.values(states).map((state) => state.piece),
 ];
 const faces = [...Object.values(look.surface), ...Object.values(look.disc)];
-const worn = [...new Set([...ALWAYS_WORN, ...faces.flatMap(wornBy).filter(Boolean)])].toSorted();
+const named = [...ALWAYS_WORN, ...faces.flatMap(wornBy).filter(Boolean)];
+const narrowOnes = named.map((piece) => `${piece}narrow`).filter((piece) => drawn[piece]);
+const worn = [...new Set([...named, ...narrowOnes])].toSorted();
 
 const orderSigns = Object.entries(read(iconsFile)).flatMap(([name, { orderId }]) =>
   orderId === undefined ? [] : [name],
@@ -62,7 +65,11 @@ const files = [
 ];
 const kept = new Set(files.map((name) => `${name}.webp`));
 
-for (const name of files) copyFileSync(join(from, `${name}.webp`), join(pictures, `${name}.webp`));
+for (const name of files) {
+  const taking = join(pictures, `${name}.webp`);
+  rmSync(taking, { force: true });
+  writeFileSync(taking, readFileSync(join(from, `${name}.webp`)));
+}
 for (const file of readdirSync(pictures)) if (!kept.has(file)) rmSync(join(pictures, file));
 await write(measuresFile, taken);
 await write(lookFile, look);

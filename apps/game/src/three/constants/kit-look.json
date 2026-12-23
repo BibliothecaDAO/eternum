@@ -132,6 +132,27 @@
       "fill": "#7b47d0",
       "sinks": 2,
       "states": { "off": { "letters": "off" } }
+    },
+    "placeLeft": {
+      "piece": "chevronleft",
+      "letters": "light",
+      "fill": "#42454f",
+      "sinks": 2,
+      "states": { "chosen": { "letters": "chosen" }, "off": { "letters": "off" } }
+    },
+    "placeRight": {
+      "piece": "chevronright",
+      "letters": "light",
+      "fill": "#42454f",
+      "sinks": 2,
+      "states": { "chosen": { "letters": "chosen" }, "off": { "letters": "off" } }
+    },
+    "block": {
+      "piece": "block",
+      "letters": "light",
+      "fill": "#33363f",
+      "sinks": 2,
+      "states": { "chosen": { "letters": "chosen" }, "off": { "letters": "off" } }
     }
   },
   "disc": {

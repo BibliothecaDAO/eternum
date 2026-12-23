@@ -16,6 +16,7 @@ import { priceOf } from "./parts/price";
 import { noticeOf } from "./parts/notice";
 import { messageCardOf } from "./parts/message-card";
 import { nameOf } from "./parts/name";
+import { placeBarOf } from "./parts/place-bar";
 import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
@@ -96,6 +97,7 @@ interface UiInnerPanelOptions
 const DISABLED_STRENGTH = 0.45;
 const PICTURE_ROOM = 8;
 const PICTURE_SIDE = 10;
+const WORDED = { width: 70, height: 52, icon: 24, pad: [7, 0, 7, 0], letters: 12 } as const;
 
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
 
@@ -287,13 +289,36 @@ export const kitOf = (look: UiLook) => {
       size = "regular",
       kind = "secondary",
       disabled = false,
+      withWord = false,
+      href,
     }: {
       lit?: boolean;
       size?: "small" | "regular";
       kind?: "primary" | "secondary" | "quiet";
       disabled?: boolean;
+      withWord?: boolean;
+      href?: string;
     } = {},
   ): UiBox => {
+    const tag = href === undefined ? "button" : "a";
+    if (withWord)
+      return plateOf(look)(
+        column(
+          [
+            icon(iconUrl, WORDED.icon),
+            text(label, { ...TYPE.labelStrong, size: WORDED.letters, line: 15 }, TONE.ink, { lines: 1 }),
+          ],
+          {
+            width: WORDED.width,
+            height: WORDED.height,
+            pad: WORDED.pad,
+            align: "center",
+            justify: "between",
+            element: { tag, label, href, press, voice: "click" },
+          },
+        ),
+        { face: "block" },
+      );
     const disc = look.disc[kind === "primary" ? "add" : "button"];
     return row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24, disabled ? DISABLED_STRENGTH : 1)], {
       width: sizes[size].height,
@@ -375,6 +400,7 @@ export const kitOf = (look: UiLook) => {
     mapLabel: mapLabelOf(look),
     switch: switchOf(look),
     price: priceOf(look),
+    placeBar: placeBarOf(look),
     ...overSceneOf(look),
     notice: noticeOf(look),
     ...cardsOf(look),
@@ -391,6 +417,7 @@ export const kitOf = (look: UiLook) => {
 };
 
 export { cssOf } from "./parts/drawn";
+export type { PlaceDoor } from "./parts/place-bar";
 export { MAP_DISC_SIZE } from "./parts/map-label";
 export const { type: TYPE, tone: TONE } = APP_LOOK;
 export const {
@@ -416,6 +443,7 @@ export const {
   loadingRows,
   notice,
   price,
+  placeBar,
   tip,
   frame,
   dockedPanel,

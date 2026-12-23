@@ -1,9 +1,9 @@
 import type { GloryTier } from "@bibliothecadao/types";
 
-import { insideFrame } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, text, type UiBox, type UiNode, unseen, withAlpha } from "../ui-node";
 import { gloryFrameOf } from "./glory-frame";
+import { namePlateOf, type NamePlateOptions } from "./name-plate";
 
 type NameState = { state?: "known" } | { state: "waiting" | "unavailable"; stateLabel: string };
 
@@ -16,9 +16,7 @@ export type NameOptions = Pick<UiBox, "key" | "grow"> &
     seal?: { iconUrl: string; label: string };
     crest?: { iconUrl: string; name: string; wordless?: boolean };
     size?: "small" | "regular" | "place" | "large";
-    line?: string;
     glory?: GloryTier;
-    asButton?: boolean;
     href?: string;
     press?: () => void;
   };
@@ -31,29 +29,25 @@ const SIZES = {
   place: { name: "place", portrait: 28, icon: 20, gap: 4 },
   large: { name: "title", portrait: 40, icon: 20, gap: 10 },
 } as const;
-const AS_BUTTON = { height: 52, pad: [0, 14, 0, 6] } as const;
 const WAITING_EMS = { across: 3.5, down: 0.75 } as const;
 
 export const nameOf =
   (look: UiLook, portrait: Portrait) =>
-  (options: NameOptions): UiBox => {
+  (options: NameOptions | NamePlateOptions): UiBox => {
+    if ("plate" in options) return namePlateOf(look, portrait)(options);
     const full = nameRow(look, portrait, options, false);
     const canSqueeze = options.glory !== undefined && options.portraitUrl !== undefined;
     return canSqueeze ? { ...full, squeezed: nameRow(look, portrait, options, true) } : full;
   };
 
 const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions, squeezed: boolean): UiBox => {
-  const { key, grow, own = false, portraitUrl, seal, crest, size = "regular", press, href, line, asButton } = options;
+  const { key, grow, own = false, portraitUrl, seal, crest, size = "regular", press, href } = options;
   const { portrait: face, icon, gap } = SIZES[size];
   const isKnown = options.state === undefined || options.state === "known";
   return row(
     [
       portraitUrl !== undefined && portrait(isKnown ? portraitUrl : null, own, face),
-      line === undefined
-        ? writtenName(look, options, squeezed)
-        : column([writtenName(look, options, squeezed), text(line, look.type.label, look.tone.gold, { lines: 1 })], {
-            shrink: true,
-          }),
+      writtenName(look, options, squeezed),
       isKnown &&
         seal && {
           ...image(seal.iconUrl, icon),
@@ -67,11 +61,8 @@ const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions, squeeze
       gap,
       align: "center",
       shrink: true,
-      ...(asButton && { height: AS_BUTTON.height, pad: insideFrame(0, AS_BUTTON.pad, look.ends.secondary) }),
-      paint: asButton
-        ? look.surface.secondary.rest
-        : press && { fill: withAlpha(look.hover, 0), radius: look.radius.control },
-      hover: press && (asButton ? look.surface.secondary.hover : { fill: look.hover }),
+      paint: press && { fill: withAlpha(look.hover, 0), radius: look.radius.control },
+      hover: press && { fill: look.hover },
       element: press && { tag: href === undefined ? "button" : "a", href, press },
     },
   );
@@ -79,7 +70,7 @@ const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions, squeeze
 
 const writtenName = (look: UiLook, options: NameOptions, squeezed: boolean): UiNode => {
   const { name, tint = "ink", size = "regular" } = options;
-  const style = look.type[options.line === undefined ? SIZES[size].name : SIZES.regular.name];
+  const style = look.type[SIZES[size].name];
   const oneLine = { lines: 1, shrink: true, writtenByPlayer: true };
   if (options.state === "waiting") {
     const height = Math.round(style.size * WAITING_EMS.down);

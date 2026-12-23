@@ -1,4 +1,3 @@
-import { sharedWords } from "@bibliothecadao/types";
 import { useNavigate } from "react-router-dom";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
@@ -11,11 +10,12 @@ import { useOrderIntent } from "@/shell/play/order-intent";
 import { usePlayFacts } from "@/shell/play/play-facts";
 import { entryHref } from "@/shell/game-links";
 import { PROFILE_PATH, SETTINGS_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
-import { directoryDay, seasonTitle } from "@/shell/season";
+import { seasonTitle } from "@/shell/season";
 import { chooseSeason } from "@/shell/season-pick";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { useSeasonEnd } from "@/shell/value/season-reward";
+import { placePicture } from "@/three/constants/kit-pictures";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
@@ -30,19 +30,16 @@ import { usePurse } from "../use-purse";
 import { useGuardAttack } from "./guard-attack";
 import { homeNewsOf, prizeLineOf } from "./home-news";
 import { orderShown, preregistrationPlay } from "./home-play";
-import type { Door, HomeFacts } from "./home-screen";
+import type { HomeFacts } from "./home-screen";
 import { useTodayQuest } from "./today-quest";
 
-const SEASON_DOOR: Door = { icon: "crown", word: words.desktopAppPlace.season, href: "/season" };
-const SHOP_DOOR: Door = { icon: "shop", word: words.desktopAppPlace.shop, href: FRAGMENTS_PATH };
-const SKINS_DOOR: Door = { icon: "realm-3", word: words.launcherHome.skins, href: COSMETICS_PATH };
-const GAMES_DOOR: Door = { icon: "ship", word: words.launcherHome.games, href: ISLANDS_PATH };
-const SETTINGS_DOOR: Door = {
-  icon: "settings",
-  word: words.profile.settings,
-  href: SETTINGS_PATH,
-};
-const CHAT_DOOR: Door = { icon: "chat", word: words.chat.chat, href: "/chat" };
+const DOORS = {
+  season: { iconUrl: placePicture("season"), word: words.desktopAppPlace.season, href: "/season" },
+  shop: { iconUrl: placePicture("shop"), word: words.desktopAppPlace.shop, href: FRAGMENTS_PATH },
+  skins: { iconUrl: placePicture("skins"), word: words.launcherHome.skins, href: COSMETICS_PATH },
+  chat: { iconUrl: placePicture("chat"), word: words.chat.chat, href: "/chat" },
+} as const satisfies HomeFacts["doors"];
+const SETTINGS_DOOR = { iconUrl: placePicture("settings"), word: words.profile.settings, href: SETTINGS_PATH };
 
 const usePlayer = (season: DirectoryGame | null): HomeFacts["player"] => {
   const identity = useIdentitySession();
@@ -56,11 +53,6 @@ const usePlayer = (season: DirectoryGame | null): HomeFacts["player"] => {
     portraitUrl: playerPortraitUrl(account, user.image) ?? null,
     rank,
   };
-};
-
-const dayLine = (season: DirectoryGame | null, now: number): string | null => {
-  const day = season?.status === "Live" ? directoryDay(season, now).day : undefined;
-  return season && day !== undefined ? words.launcherHome.gameDay(sharedWords.gameModeNames[season.mode], day) : null;
 };
 
 export const useHomeFacts = (): HomeFacts => {
@@ -119,16 +111,14 @@ export const useHomeFacts = (): HomeFacts => {
       : isInvited
         ? { word: words.app.play, note: words.countdown.free, press: joinSeason }
         : isSeasonOver
-          ? { word: words.app.results, note: null, href: SEASON_DOOR.href, press: () => follow(SEASON_DOOR.href) }
+          ? { word: words.app.results, note: null, href: DOORS.season.href, press: () => follow(DOORS.season.href) }
           : {
               word: words.app.play,
-              note: dayLine(season, now),
+              note: null,
               href: ISLANDS_PATH,
               press: () => follow(ISLANDS_PATH),
             },
-    doors: isInvited
-      ? []
-      : [GAMES_DOOR, SEASON_DOOR, { ...CHAT_DOOR, count: signedIn ? unread : 0 }, SKINS_DOOR, SHOP_DOOR],
+    doors: isInvited ? null : { ...DOORS, chat: { ...DOORS.chat, count: signedIn ? unread : 0 } },
     settings: SETTINGS_DOOR,
     profileHref: PROFILE_PATH,
     follow,

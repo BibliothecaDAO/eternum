@@ -3150,7 +3150,6 @@ const LAUNCHER_HOME_WORDS = {
   tryAgain: TRY_AGAIN,
   games: "Games",
   skins: "Skins",
-  place: (rank: number) => `${formatOrdinal(rank)} in the race`,
   questDone: (objective: string, done: number, asked: number) =>
     `${objective} · ${formatExact(done)} of ${formatExact(asked)}`,
   questReward: `${LABOR} and ${ESSENCE}`,
@@ -3159,7 +3158,7 @@ const LAUNCHER_HOME_WORDS = {
   prize: (lords: string) => `Your prize: ${lords} ${sharedWords.lords}`,
   prizeReady: "Your prize is ready",
   prizeOnTheWay: "Your prize is on the way",
-  gameDay: (mode: string, day: number) => `${mode} · ${DAY} ${formatExact(day)}`,
+  onDay: (title: string, day: number) => `${title} · ${DAY} ${formatExact(day)}`,
 } as const;
 const LAUNCHER_ISLANDS_WORDS = {
   closed: "Closed",

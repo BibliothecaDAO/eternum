@@ -3,7 +3,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import type { PartSamples } from "./gallery";
 
-const FACES = ["plain", "boxed", "doors"] as const;
+const FACES = ["plain", "boxed"] as const;
 
 export const tabsSamples: PartSamples = ({ kit, iconUrl, hold, width }) =>
   FACES.map((face) => {

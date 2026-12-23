@@ -25,16 +25,19 @@ export interface RowsInView {
   held: number | null;
 }
 
-const paintAt = <Paint extends UiPaint>(paint: Paint, height: number): Paint =>
-  paint.rendered ? { ...paint, rendered: renderedAt(paint.rendered, height) } : paint;
+const paintAt = <Paint extends UiPaint>(paint: Paint, width: number, height: number): Paint =>
+  paint.rendered ? { ...paint, rendered: renderedAt(paint.rendered, width, height) } : paint;
 
-const drawnFor = (node: UiNode, height: number): UiNode => {
+const drawnFor = (node: UiNode, width: number, height: number): UiNode => {
   if (node.kind !== "box" || !node.paint?.rendered) return node;
   const { paint, hover } = node;
   return {
     ...node,
-    paint: { ...paintAt(paint, height), pressed: paint.pressed && paintAt(paint.pressed, height) },
-    hover: hover && { ...paintAt(hover, height), pressed: hover.pressed && paintAt(hover.pressed, height) },
+    paint: { ...paintAt(paint, width, height), pressed: paint.pressed && paintAt(paint.pressed, width, height) },
+    hover: hover && {
+      ...paintAt(hover, width, height),
+      pressed: hover.pressed && paintAt(hover.pressed, width, height),
+    },
   };
 };
 

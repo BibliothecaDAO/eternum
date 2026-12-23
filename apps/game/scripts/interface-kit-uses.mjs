@@ -12,6 +12,10 @@ export const SINGLE_USES = {
     reason: "Every message goes through one caller, launcher/windows/message-card",
   },
   tree: { comparedWith: "list", reason: "Research alone draws lines from a card to the cards it opens" },
+  placeBar: {
+    comparedWith: "tabs",
+    reason: "One bar leads between the places, Play at its middle; tabs sit in a panel",
+  },
   menu: { comparedWith: "list", reason: "The names a chat line suggests, steered by the keys of its field" },
 };
 

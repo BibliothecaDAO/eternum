@@ -12,7 +12,6 @@ export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
   ...SIZES.map((size) => kit.name({ size, name: "Aldric", portraitUrl: pictureUrl, tint: "gold" })),
   kit.name({ name: "You", own: true, portraitUrl: pictureUrl, tint: "accent", press }),
   kit.name({ name: "Aldric", portraitUrl: null, seal: { iconUrl, label: "Seal" }, crest: { iconUrl, name: "Power" } }),
-  kit.name({ name: "Aldric", size: "large", portraitUrl: pictureUrl, line: "12th", asButton: true, href: "/", press }),
   kit.name({ name: "Aldric", crest: { iconUrl, name: "Power", wordless: true } }),
   ...gloryTiers.map(({ id }) => kit.name({ name: "Aldric", portraitUrl: pictureUrl, glory: id })),
   kit.name({ name: "Temtinos", size: "place", tint: "gold", glory: "gold" }),
@@ -22,5 +21,17 @@ export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
     row([kit.name({ name: LONG_NAME, portraitUrl: pictureUrl, glory: id })], { width: 165 }),
   ),
   kit.name({ name: "", portraitUrl: null, state: "waiting", stateLabel: "Waiting" }),
+  ...["Aldric", LONG_NAME].flatMap((name) =>
+    [true, false].map((phone) =>
+      kit.name({
+        name,
+        line: "Hall",
+        portraitUrl: pictureUrl,
+        plate: { width: phone ? 164 : 250, phone },
+        href: "/",
+        press,
+      }),
+    ),
+  ),
   kit.name({ name: "?", portraitUrl: null, state: "unavailable", stateLabel: "Missing" }),
 ];

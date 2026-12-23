@@ -11,6 +11,9 @@ const OF_THE_SKIN = {
   well: "well",
   gold: "primary",
   play: "play",
+  block: "block",
+  placeLeft: "placeLeft",
+  placeRight: "placeRight",
 } as const satisfies Record<string, SurfaceName>;
 const ROUND = { round: "button" } as const satisfies Record<string, DiscName>;
 

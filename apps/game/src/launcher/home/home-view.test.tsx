@@ -81,7 +81,7 @@ it("reads the season and its opening to a player already registered for it", asy
 it("leads to the islands by Play while a season runs", async () => {
   served.games = LAB_SCREENS["season-running"].games;
   const { page, address } = await stand();
-  await settled(() => expect(page.textContent).toMatch(/Day \d/));
+  await settled(() => expect(page.querySelector(`a[href="${ISLANDS_PATH}"]`)?.textContent).toBe(words.app.play));
   expect(page.textContent).not.toContain(words.app.results);
   await press(page, words.app.play);
   expect(address()).toBe(ISLANDS_PATH);
