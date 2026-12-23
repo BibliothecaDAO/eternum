@@ -45,7 +45,7 @@ const CREST = { phone: 40, desktop: 56 };
 const EFFECT_ICON = { phone: 16, desktop: 28 };
 const CARD_SIDE = { phone: 4, desktop: 12 };
 const EFFECT_GAP = 4;
-const BAR_HEIGHT = 32;
+const BAR_HEIGHT = { phone: 40, desktop: 32 };
 const FADED = 0.45;
 
 const formOf = ({ phone }: HudLook) => (phone ? "phone" : "desktop");
@@ -175,7 +175,7 @@ const cardBar = (
         ? kitOf(look).badge({ word: words.oathPick.fresh, tint: "good" })
         : reroll && rerollButton(id, reroll, look),
     ],
-    { width, height: BAR_HEIGHT, align: "center", pad: [4, 4, 0, 8] },
+    { width, height: BAR_HEIGHT[formOf(look)], align: "center", pad: [4, 4, 0, 8] },
   );
 
 const rerollButton = (
@@ -230,7 +230,7 @@ const oathCard = (card: OathCard, base: PickEffectBase, look: HudLook): UiBox =>
       grow: 1,
       gap: 6,
       align: "center",
-      pad: [bar ? 0 : BAR_HEIGHT, CARD_SIDE[form], 12, CARD_SIDE[form]],
+      pad: [bar ? 0 : BAR_HEIGHT[form], CARD_SIDE[form], 12, CARD_SIDE[form]],
       paint: { fill: withAlpha(look.hover, 0), radius: look.radius.control },
       hover: shut || chosen ? undefined : { fill: look.hover },
       element: {
