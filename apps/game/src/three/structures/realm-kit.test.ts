@@ -7,6 +7,7 @@ import {
   rankName,
   RealmLevels,
   StructureType,
+  sharedWords,
 } from "@bibliothecadao/types";
 import { Box3, Mesh, Triangle, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
@@ -204,7 +205,9 @@ describe("Season 1 procedural Aspect Realm kit", () => {
     const allRealmLabels = REALM_ASSETS.map((asset) => asset.label);
     expect(new Set(allRealmLabels).size).toBe(allRealmLabels.length);
     for (const asset of ASPECT_WONDER_KIT_ASSETS) {
-      expect(asset.label).toBe(`Aspect Wonder · ${aspectName(asset.aspect!)} · ${rankName(asset.level)}`);
+      expect(asset.label).toBe(
+        `${sharedWords.faction.one} Wonder · ${aspectName(asset.aspect!)} · ${rankName(asset.level)}`,
+      );
     }
 
     for (const level of SEASON_ONE_REALM_KIT_LEVELS) {

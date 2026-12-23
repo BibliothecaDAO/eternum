@@ -272,9 +272,11 @@ export const frontierSiteName = (type: StructureType, beast?: { name: string }):
     : structureName(type);
 
 export const guardedSiteKind = (type: StructureType, beast?: { name: string }): string =>
-  beast && (type === StructureType.Rift || type === StructureType.Ruin)
+  beast && type === StructureType.Ruin
     ? joinWords([beast.name, structureName(type)])
-    : frontierSiteName(type, beast);
+    : beast && type === StructureType.Rift
+      ? beast.name
+      : frontierSiteName(type, beast);
 
 export const questObjective = (quest: QuestLine): string => joinWords([quest.verb, quest.unit.other]);
 

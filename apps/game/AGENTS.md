@@ -188,16 +188,16 @@ families share (`shared.mjs`). The build needs no RPC key.
   be listed. It keeps the links and opens no app; run it with
   `--viewport 390x844 --base-url https://play.dev-realms.party --client-at-origin`, an origin Privy answers.
   `--steps s1-cosmetics-load` opens Cosmetics and reads every skin's standing each 100 ms for 12 s: a standing drawn and
-  then changed fails it. `--steps s1-realm-card` enters the game and reads its realm card: it must name its Aspect and
+  then changed fails it. `--steps s1-realm-card` enters the game and reads its realm card: it must name its Faction and
   keep its Order's name to the hover, which it opens. `--steps s1-supply-buy` enters the game on whichever view it
   opens, opens the Shop and buys one Oath Reroll with Fragments: the shop must say it was bought and its card's held
   count, in words, rise by one. `--steps islands-games` presses every Enter the islands offer, one after the other,
   founding nothing: each must open its own game, on its match or on Create your Realm. `--steps s1-aspect-step` enters
-  the islands' game with an account that has no realm in it and reads the Aspect step without founding: exactly one
-  Aspect must be preselected, and it reports how long after the Aspects were drawn. `--steps s1-invite-popup` enters the
-  game once and reads the account's counted game opens: before the last no invite popup may open, on the last it must,
-  and its Invite friends must open Referrals. Run it three times, at least ten minutes apart, on an account that has not
-  seen it: a run sooner after the last counted open counts none and is blocked.
+  the islands' game with an account that has no realm in it and reads the Faction step without founding: exactly one
+  Faction must be preselected, and it reports how long after the Factions were drawn. `--steps s1-invite-popup` enters
+  the game once and reads the account's counted game opens: before the last no invite popup may open, on the last it
+  must, and its Invite friends must open Referrals. Run it three times, at least ten minutes apart, on an account that
+  has not seen it: a run sooner after the last counted open counts none and is blocked.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and
@@ -214,27 +214,27 @@ families share (`shared.mjs`). The build needs no RPC key.
 - **Season 1 rehearsal.** `--steps s1-rehearsal` plays Season 1 on the dev chain, `--player` hosting and `--ally` the
   friend, in the Frontier game the dev calendar's phase made (preset 7):
   `pnpm --dir apps/game playtest --steps s1-rehearsal --player <host> --ally <friend> --chain-id <dev chain> --game-id <game> --base-url https://play.dev-realms.party --client-at-origin --iterations 1 --renderer-modes webgpu-force-webgl`.
-  The host founds and copies their invite link on Referrals; the friend opens it, founds in that Aspect (its card tagged
-  Invited, recorded as `tagged`), reads it as their own, sends an army into the mist, attacks a site beside it as the
-  host does below and builds a Barracks (the Build sheet's offers and their prices are recorded as `offers`); the host
-  builds a Barracks, sends an army into the mist, attacks a site beside one of its armies (revealing up to six tiles to
-  find one) and chooses the first card of an Oath pick the fight opens, its cards' texts recorded (one left standing by
-  an earlier run is answered first). A surface attack is pressed only on a card that forecasts a win ("Victory"); when
-  no site beside its armies forecasts a win (a loss, a guard that survives, or no forecast read), the account deploys
-  its troops at home once with Max and searches on. Then the host enters the Deep through its Spire once the realm knows
-  Spire lore, attacks an open site's beast, and checks that the site belongs to their Aspect with empty garrison slots.
-  The native lifecycle suite measures garrison catch-up and verifies the settled payouts. The friend then enters the
-  Deep, attacks a rival's guard and takes an empty site, which exist only when another Aspect holds a site or a site's
-  guards died. An account whose dock is empty (a new day ends every army) first deploys an army of at most 500 of its
-  troops at home, keeping the rest for that raise; Max keeps the wheat the army burns revealing its bar, so a raised
-  army explores on. With an army out, the host's page must offer no Refill and no shop, and an Oath pick no Redraw,
-  while the game's rules as the page holds them (`window.__eternumFragmentSpends()`) enable none of BuySeal, BuyStamina
-  and RerollOath: the mask the contract refuses them by ("command disabled"). Without Spire lore the Deep steps are
-  blocked with the Spire's own row. `--steps s1-testnet` plays the host alone in a testnet game entered from its Play
-  card: founding, an army sent, and the same Fragment spends check. An action passes only when its receipt from the
-  chain's node is confirmed, succeeded and not refused by the game (`scripts/client-playtest/chain-receipts.mjs`, which
-  also records each play's l2 gas and event count); what the game does not offer yet is blocked with what the page said,
-  and a rerun in the same game passes the foundings already made.
+  The host founds and copies their invite link on Referrals; the friend opens it, founds in that Faction (its card
+  tagged Invited, recorded as `tagged`), reads it as their own, sends an army into the mist, attacks a site beside it as
+  the host does below and builds a Barracks (the Build sheet's offers and their prices are recorded as `offers`); the
+  host builds a Barracks, sends an army into the mist, attacks a site beside one of its armies (revealing up to six
+  tiles to find one) and chooses the first card of an Oath pick the fight opens, its cards' texts recorded (one left
+  standing by an earlier run is answered first). A surface attack is pressed only on a card that forecasts a win
+  ("Victory"); when no site beside its armies forecasts a win (a loss, a guard that survives, or no forecast read), the
+  account deploys its troops at home once with Max and searches on. Then the host enters the Deep through its Spire once
+  the realm knows Spire lore, attacks an open site's beast, and checks that the site belongs to their Faction with empty
+  garrison slots. The native lifecycle suite measures garrison catch-up and verifies the settled payouts. The friend
+  then enters the Deep, attacks a rival's guard and takes an empty site, which exist only when another Faction holds a
+  site or a site's guards died. An account whose dock is empty (a new day ends every army) first deploys an army of at
+  most 500 of its troops at home, keeping the rest for that raise; Max keeps the wheat the army burns revealing its bar,
+  so a raised army explores on. With an army out, the host's page must offer no Refill and no shop, and an Oath pick no
+  Redraw, while the game's rules as the page holds them (`window.__eternumFragmentSpends()`) enable none of BuySeal,
+  BuyStamina and RerollOath: the mask the contract refuses them by ("command disabled"). Without Spire lore the Deep
+  steps are blocked with the Spire's own row. `--steps s1-testnet` plays the host alone in a testnet game entered from
+  its Play card: founding, an army sent, and the same Fragment spends check. An action passes only when its receipt from
+  the chain's node is confirmed, succeeded and not refused by the game (`scripts/client-playtest/chain-receipts.mjs`,
+  which also records each play's l2 gas and event count); what the game does not offer yet is blocked with what the page
+  said, and a rerun in the same game passes the foundings already made.
 - **Signing in.** Each player keeps a profile under `.context/playtest-profiles/<email>`; agent-browser is handed it on
   every command (it relaunches on a temporary profile for a command that omits it). Each run opens the home page first:
   a signed-in player's nameplate shows them and the run goes on at once; a signed-out one presses **Sign in** and signs
@@ -514,13 +514,13 @@ ring's line, the Dark, each layer's colour) is `src/three/terrain/map-rings.ts`;
 that the tile left behind closes and that the second order says how much larger the guards are, then zooms out.
 
 The shared Deep is reached through the spire's Deep entry or the map layer menu. Select a field army, then a Deep site:
-its card offers Attack against a beast or a rival Aspect's garrison, or Take for an empty site; to a player of the
-holder's Aspect beside it, Guard and Withdraw move troops between the army and a slot. A site's garrison slots are
+its card offers Attack against a beast or a rival Faction's garrison, or Take for an empty site; to a player of the
+holder's Faction beside it, Guard and Withdraw move troops between the army and a slot. A site's garrison slots are
 fought highest first. `--steps lab-deep` opens the real map beside a Bane altar an ally garrisons, visits each site and
 frames the ring. The lab snapshot is `/lab/game?scenario=deep`; its current facts also drive the site binding's
 component tests.
 
-The race board opens from Season, or by selecting a fixed Aspect hyperstructure in the Deep. It reads heights, Glory,
+The race board opens from Season, or by selecting a fixed Faction hyperstructure in the Deep. It reads heights, Glory,
 the Boon bars and the winner from native facts. `--steps lab-race` exercises the production board on a scoped snapshot,
 recording standings and member screenshots on desktop and phone. After a finish the match leaves for its victory place:
 `--steps lab-race-finished` and `--steps lab-race-expired` check them. Their lab snapshots are `/lab/game?scenario=race`

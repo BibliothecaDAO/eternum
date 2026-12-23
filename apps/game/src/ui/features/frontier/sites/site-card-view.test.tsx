@@ -446,7 +446,7 @@ describe("a guarded site's card with no army chosen", () => {
       kind: "structure",
       relation: "neutral",
       owner: "",
-      beast: "Fairy",
+      beast: BEASTS.fairy.name,
       name: frontierSiteName(StructureType.Rift),
       named: false,
       place: "Brimdeep",
@@ -462,7 +462,7 @@ describe("a guarded site's card with no army chosen", () => {
           <SiteCardView
             site="Rift"
             name="Brimdeep"
-            beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
+            beast={{ name: BEASTS.fairy.name, beast: "dark-fey", combatClass: "Archer" }}
             army={chosen}
             guard={1_200}
             fight={undefined}
@@ -506,7 +506,7 @@ describe("a guarded site's card with no army chosen", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
+          beast={{ name: BEASTS.fairy.name, beast: "dark-fey", combatClass: "Archer" }}
           army={null}
           guard={1_100}
           fight={undefined}
@@ -517,11 +517,11 @@ describe("a guarded site's card with no army chosen", () => {
       ),
     );
     const card = document.querySelector("section[data-kit-sheet]")!;
-    expect(seenText(card.querySelector("[data-site-head]")!)).toBe("1,100Fairy+3.3K");
+    expect(seenText(card.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.fairy.name}+3.3K`);
     expect(markOf(card, wordTable.combatMark.bow)?.textContent).toBe(wordTable.beastMarkTips.bow);
     expect(buttons().map((button) => button.getAttribute("aria-label"))).toEqual([
       wordTable.close,
-      wordTable.unitDetails.inspectLabel("Fairy"),
+      wordTable.unitDetails.inspectLabel(BEASTS.fairy.name),
     ]);
     expect(card.textContent).not.toContain("Pick an army");
   });
@@ -566,7 +566,7 @@ describe("a guarded site's card for an army out of reach", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
+          beast={{ name: BEASTS.fairy.name, beast: "dark-fey", combatClass: "Archer" }}
           army={army}
           guard={1_100}
           fight={undefined}
@@ -586,7 +586,7 @@ describe("a guarded site's card for an army out of reach", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
+          beast={{ name: BEASTS.fairy.name, beast: "dark-fey", combatClass: "Archer" }}
           army={army}
           guard={1_100}
           fight={undefined}
@@ -615,7 +615,7 @@ it("titles a single roaming Wraith by its species", () => {
     root.render(
       <SiteCardView
         site="Beasts"
-        beast={{ name: "Wraith", beast: "wraith", combatClass: "Archer" }}
+        beast={{ name: BEASTS.wraith.name, beast: "wraith", combatClass: "Archer" }}
         army={null}
         guard={314}
         fight={undefined}
@@ -625,8 +625,8 @@ it("titles a single roaming Wraith by its species", () => {
       />,
     ),
   );
-  expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("Wraith");
-  const token = host.querySelector('[data-guard-token][aria-label="Wraith 314"]');
+  expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(BEASTS.wraith.name);
+  const token = host.querySelector(`[data-guard-token][aria-label="${BEASTS.wraith.name} 314"]`);
   expect(markOf(token, wordTable.combatMark.bow)).toBeTruthy();
 });
 
