@@ -38,7 +38,7 @@ export interface RosterRow extends Omit<GloryRow, "glory" | "aspect"> {
 export type RosterState =
   | { state: "failed"; retry: () => void }
   | { state: "loading" }
-  | { state: "ready"; heading: string; empty: string; rows: readonly RosterRow[] };
+  | { state: "ready"; players: number; empty: string; rows: readonly RosterRow[] };
 
 export type ResultState =
   | { state: "loading" }

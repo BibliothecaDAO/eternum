@@ -1,6 +1,7 @@
 import type { PrizePoolStanding } from "@bibliothecadao/types";
 
 import { listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import type { UiPageSize } from "@/three/ui/parts/page";
 import { APP_LOOK } from "@/three/ui/ui-look";
 import { text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
@@ -13,34 +14,42 @@ import { resultWindow } from "./season-result";
 import type { PastSeasonRow, ResultState, SeasonRace } from "./season-screen";
 
 const BOARD = { width: 560, phoneMargin: 16, heightMargin: 32 } as const;
-const AROUND_THE_ROWS = 280;
-const HEAD = 90;
+const BOARD_HEIGHT = { most: 720, aroundOnPhone: 190, around: 200 } as const;
+const AROUND_THE_ROWS = 190;
+const HEAD = 80;
+const boardHeight = ({ height, phone }: UiPageSize): number =>
+  phone ? height - BOARD_HEIGHT.aroundOnPhone : Math.min(BOARD_HEIGHT.most, height - BOARD_HEIGHT.around);
+
 const { aspectHead, aspectIcon, aspectTone, boardInside, rankMark } = racePartsOf(APP_LOOK);
 
 const boardWindow = (race: SeasonRace, chooseBoard: (board: SeasonRace["board"]) => void, close: () => void) => {
   const shown = race.cards.find(({ aspectId }) => aspectId === race.board);
   return {
     close,
-    dialog: ({ width, height, phone }) =>
-      windowWithin(
+    dialog: (size) => {
+      const { width, height, phone } = size;
+      return windowWithin(
         {
           title: words.season.gloryLeaderboard,
           close,
           attributes: { "data-roster": String(race.board) },
-          body: () => [
-            shown && aspectHead(shown),
-            ...boardInside(
+          body: () =>
+            boardInside(
               race,
               { chooseBoard },
-              { phone, pictureOverTabs: true, height: height - AROUND_THE_ROWS - (shown ? HEAD : 0) },
+              {
+                phone,
+                head: shown && aspectHead(shown),
+                height: boardHeight(size) - AROUND_THE_ROWS - (shown ? HEAD : 0),
+              },
             ),
-          ],
         },
         {
           width: phone ? width - BOARD.phoneMargin : Math.min(BOARD.width, width - BOARD.phoneMargin),
           maxHeight: height - BOARD.heightMargin,
         },
-      ),
+      );
+    },
   } satisfies SmallWindow;
 };
 

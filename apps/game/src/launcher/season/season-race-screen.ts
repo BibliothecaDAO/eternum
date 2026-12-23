@@ -3,6 +3,7 @@ import { aspectName } from "@bibliothecadao/types";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { TowerFoot } from "@/three/launcher/season";
 import { outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiChildren, type UiTextStyle } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -51,7 +52,7 @@ const seasonStatus = (race: SeasonRace, openPast: RaceDoors["openPast"], screen:
       [
         text(race.status, letters(TYPE.strong), TONE.ink, { lines: 1 }),
         winner &&
-          row([text(winner.line, letters(TYPE.plateLine), TONE.gold, { lines: 1 })], {
+          row([text(winner.line, letters(PLATE_LETTERS.phone.state), TONE.gold, { lines: 1 })], {
             element: { tag: "div", attributes: { "data-outcome": "" } },
           }),
       ],
@@ -103,7 +104,7 @@ const aspectPlate = (card: AspectCardData, width: number, screen: PlaceScreen, o
   const { emblem, gap } = width < NARROW_PLATE.under ? narrow : layout;
   const sign = image(iconUrl(aspectMeaning(card.aspectId), 128), emblem);
   const called = aspectName(card.aspectId);
-  const phoneProgress = isLong ? TYPE.plateLine : TYPE.labelStrong;
+  const phoneProgress = isLong ? PLATE_LETTERS.phone.line : TYPE.labelStrong;
   const progressType = screen.phone ? phoneProgress : TYPE.strong;
   const ink = card.own ? TONE.good : TONE.ink;
   const name = text(card.own ? `${called} · ${words.app.you}` : called, TYPE.label, ink, { lines: 1 });
@@ -130,7 +131,12 @@ const aspectPlate = (card: AspectCardData, width: number, screen: PlaceScreen, o
   });
 };
 
-const footPlate = (figure: string | null, word: string, width: number, press: () => void): UiBox =>
+interface FootRoom {
+  width: number;
+  phone: boolean;
+}
+
+const footPlate = (figure: string | null, word: string, { width, phone }: FootRoom, press: () => void): UiBox =>
   panel({
     face: "button",
     width,
@@ -144,32 +150,34 @@ const footPlate = (figure: string | null, word: string, width: number, press: ()
       column(
         [
           figure !== null && text(figure, TYPE.strong, TONE.gold, { lines: 1 }),
-          text(word, figure === null ? TYPE.strong : TYPE.plateLine, TONE.ink, { lines: 1 }),
+          text(word, figure === null ? TYPE.strong : PLATE_LETTERS[phone ? "phone" : "desktop"].line, TONE.ink, {
+            lines: 1,
+          }),
         ],
         { align: "center" },
       ),
     ],
   });
 
-const finishedPlates = ({ race }: RaceAtRest, doors: RaceDoors, width: number): UiChildren => [
-  race.result && footPlate(null, words.recap.season, width, doors.openResult),
-  footPlate(null, words.season.gloryLeaderboard, width, () => doors.openBoard(0)),
+const finishedPlates = ({ race }: RaceAtRest, doors: RaceDoors, room: FootRoom): UiChildren => [
+  race.result && footPlate(null, words.recap.season, room, doors.openResult),
+  footPlate(null, words.season.gloryLeaderboard, room, () => doors.openBoard(0)),
 ];
 
-const placePlate = ({ race, place }: RaceAtRest, doors: RaceDoors, width: number, phone: boolean): UiBox =>
+const placePlate = ({ race, place }: RaceAtRest, doors: RaceDoors, room: FootRoom): UiBox =>
   race.seeSeason
-    ? footPlate(null, words.seasonReward.seeSeason, width, race.seeSeason)
-    : footPlate(phone ? place : null, words.season.gloryLeaderboard, width, () => doors.openBoard(0));
+    ? footPlate(null, words.seasonReward.seeSeason, room, race.seeSeason)
+    : footPlate(room.phone ? place : null, words.season.gloryLeaderboard, room, () => doors.openBoard(0));
 
-const runningPlates = (rest: RaceAtRest, doors: RaceDoors, width: number, phone: boolean): UiChildren => [
-  placePlate(rest, doors, width, phone),
-  rest.prize !== null && footPlate(rest.prize, words.prizes.title, width, doors.openPrizes),
+const runningPlates = (rest: RaceAtRest, doors: RaceDoors, room: FootRoom): UiChildren => [
+  placePlate(rest, doors, room),
+  rest.prize !== null && footPlate(rest.prize, words.prizes.title, room, doors.openPrizes),
 ];
 
 const footPlates = (rest: RaceAtRest, doors: RaceDoors, inside: number, phone: boolean): UiBox => {
-  const width = phone ? (inside - GAP) / 2 : FOOT.width;
+  const room = { width: phone ? (inside - GAP) / 2 : FOOT.width, phone };
   const { outcome, seeSeason } = rest.race;
-  const plates = outcome && !seeSeason ? finishedPlates(rest, doors, width) : runningPlates(rest, doors, width, phone);
+  const plates = outcome && !seeSeason ? finishedPlates(rest, doors, room) : runningPlates(rest, doors, room);
   return row(plates, { gap: GAP });
 };
 

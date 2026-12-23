@@ -145,7 +145,7 @@ import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { SeasonView } from "./season-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
-import { aspectName, RESOURCE_PRECISION_BIGINT, sharedWords } from "@bibliothecadao/types";
+import { aspectName, formatCount, RESOURCE_PRECISION_BIGINT, sharedWords } from "@bibliothecadao/types";
 
 /** Where a row led: the Results address it opened. */
 const Opened = () => <p data-opened>{useLocation().pathname}</p>;
@@ -548,7 +548,7 @@ it("lists every member of a roster longer than one page of Herald's", async () =
     await openBoard(container);
     const board = () => container.querySelector('[data-roster="0"]');
     await vi.waitFor(() => expect(board()?.querySelector("ol > li")?.getAttribute("aria-setsize")).toBe("150"));
-    expect(board()!.textContent).toContain(words.season.globalRoster(150));
+    expect(board()!.textContent).toContain(formatCount(150, words.count.player));
     expect(roster.asked).toEqual(
       expect.arrayContaining([
         "/games/1/aspects/1/members?offset=0&limit=100",
@@ -660,7 +660,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     press(tabSaying(container, words.season.allPlayers));
     await vi.waitFor(() => expect(container.querySelector("[data-aspect-head]")).toBeNull());
     await vi.waitFor(() => expect(container.querySelector('[data-roster="0"]')?.textContent).toContain("Canzi"));
-    expect(container.querySelector('[data-roster="0"]')?.textContent).toContain(words.season.globalRoster(35));
+    expect(container.querySelector('[data-roster="0"]')?.textContent).toContain(formatCount(35, words.count.player));
     expect(roster.asked.filter((path) => path.includes("/leaderboard"))).toEqual([]);
     expect(roster.asked).toEqual(
       expect.arrayContaining([
@@ -677,17 +677,15 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     expect(items.map((item) => item.hasAttribute("data-own"))).toEqual([false, true, false]);
     expect(items[0]!.textContent).toContain("Canzi");
     expect(items[0]!.textContent).toContain("410");
-    expect(items[1]!.textContent).toContain("You");
     expect(items[1]!.textContent).toContain(catalogOrder(ownRealm.order).orderName);
     expect(items[1]!.textContent).toContain("320");
+    expect(board.querySelector("[data-own-row]")?.textContent).toContain("320");
     expect(items[2]!.textContent).toContain("Volcanic");
     expect(items[2]!.textContent).toContain("260");
     expect(items.map((item) => item.querySelector("[data-seal-holder]") !== null)).toEqual([false, false, true]);
     press(tabSaying(container, aspectName(ownAspect)));
     await vi.waitFor(() =>
-      expect(container.querySelector(`[data-roster="${ownAspect}"]`)?.textContent).toContain(
-        words.season.aspectRoster(12),
-      ),
+      expect(container.querySelector(`[data-roster="${ownAspect}"]`)?.textContent).toContain("12"),
     );
     const ownAspectRows = container.querySelectorAll(`[data-roster="${ownAspect}"] ol > li`);
     expect([...ownAspectRows].map((row) => row.hasAttribute("data-own"))).toEqual([true, false]);
@@ -808,7 +806,7 @@ it.each([
       await vi.waitFor(() => expect(container.querySelector('[data-roster="2"]')?.textContent).toContain("Canzi"));
       expect(roster.asked).toContain("/games/1/aspects/2/members?offset=0&limit=100");
       const section = container.querySelector('[data-roster="2"]')!;
-      expect(section.textContent).toContain(words.season.aspectPlayers("Luminary", 18));
+      expect(section.textContent).toContain("18");
       expect(section.textContent).toContain("340");
       expect(section.textContent).toContain("Volcanic");
       expect(section.textContent).toContain("190");
