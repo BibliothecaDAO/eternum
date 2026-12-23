@@ -11,7 +11,9 @@ pnpm run setup dev "$HOME/.realms-dev" --apply
 Use `production` and a different private directory for production. **Without `--apply`, the command only reads.** It
 creates no directory, key, contract, secret, release, calendar or transaction. It reports missing prerequisites rather
 than guessing their values. A fresh dry run cannot inspect Alchemy or Cloudflare until their credentials have been
-entered; it reports those steps as unavailable. Later dry runs use the saved credentials and inspect remote results.
+entered: it stops at the first step it cannot read and says why. Later dry runs use the saved credentials and inspect
+remote results. A step that cannot be read stops the command, with or without `--apply`, and is never taken for one
+whose result is missing. Mainnet is read one request at a time, and a read refused with 429 is tried four times.
 
 The first apply asks for the Cloudflare token, one Alchemy mainnet URL, one Alchemy Ethereum URL, the Resend key, the
 Discord application's client ID and secret (every environment offers Discord sign-in), and two UTC dates: Frontier start

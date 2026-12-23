@@ -10,7 +10,7 @@ const metadata = calls.filter((call) => call.entrypoint === "set_attrs_raw_to_ip
 const head = 16_200_000;
 
 test.each([0, 1, 16_199_997, head])(
-  "metadata scans start at deployment block %i, searched once per collection",
+  "at each head, metadata is scanned once per collection from its deployment block %i, searched once",
   async (deployed) => {
     const getClassHashAt = mock(async (_address: string, block: number) => {
       if (block < deployed) throw { code: 20 };
@@ -23,8 +23,9 @@ test.each([0, 1, 16_199_997, head])(
     expect(searches).toBeLessThanOrEqual(52);
     expect(getClassHashAt.mock.calls.filter(([, block]) => block === head)).toHaveLength(2);
     expect(getEvents.mock.calls.every(([request]) => request.from_block.block_number === deployed)).toBe(true);
-    expect(getEvents).toHaveBeenCalledTimes(metadata.length);
+    expect(getEvents).toHaveBeenCalledTimes(2);
     await Promise.all(metadata.map((call) => read(call, head + 1)));
+    expect(getEvents).toHaveBeenCalledTimes(4);
     expect(getClassHashAt.mock.calls).toHaveLength(searches);
   },
 );
