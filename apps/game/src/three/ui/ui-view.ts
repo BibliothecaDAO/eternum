@@ -15,6 +15,7 @@ import {
   type UiPaint,
   type UiRing,
   type UiText,
+  type UiTextStyle,
   type UiVoice,
   withAlpha,
 } from "./ui-node";
@@ -473,7 +474,7 @@ export class UiView {
     const y = placed.y + shift;
     if (isOutside(x, y, width, Math.max(height, placed.contentHeight), clip)) return;
     if (node.kind === "text") {
-      if (!this.fonts.get(fontOf(node.style))) return;
+      if (!this.fonts.get(faceOfLetters(node.style))) return;
       return drawText(painter, { ...placed, node: this.lettered(node) }, y, clip);
     }
     if (node.kind === "image") return painter.image(x, y, node.fill ? { ...node, width, height } : node, clip);
@@ -591,7 +592,7 @@ export class UiView {
     painter.plate(x, y, width, height, paint, clip);
     if (focused) this.drawFocus(painter, placed, y, paint.radius ?? 0, clip);
     const typed = this.mirror.typedIn(id);
-    if (typed && this.fonts.get(fontOf(node.style))) this.drawTyped(painter, placed, typed, y, clip);
+    if (typed && this.fonts.get(faceOfLetters(node.style))) this.drawTyped(painter, placed, typed, y, clip);
   }
 
   private drawSliderAt(painter: UiPainter, placed: PlacedSlider, y: number, clip: UiClip): void {
@@ -1200,8 +1201,11 @@ function pageKeyDistance(key: string, page: number): number | null {
   return key === "Home" ? -Infinity : null;
 }
 
+const FACE_LOADED_AT = 16;
+const faceOfLetters = (style: UiTextStyle): string => fontOf({ ...style, size: FACE_LOADED_AT });
+
 function collectFonts(node: UiNode, fonts: Set<string>, tipOf: (words: string) => UiNode): void {
-  if (node.kind === "text" || node.kind === "input") fonts.add(fontOf(node.style));
+  if (node.kind === "text" || node.kind === "input") fonts.add(faceOfLetters(node.style));
   if (node.kind === "box") for (const child of node.children) collectFonts(child, fonts, tipOf);
   if (node.kind === "rows" && node.count > 0) collectFonts(node.rowAt(0), fonts, tipOf);
   const tip = node.element?.tip;
