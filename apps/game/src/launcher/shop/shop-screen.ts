@@ -186,10 +186,12 @@ export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, s
     ],
   });
 
-const sheetShelf = (view: ShopView, links: ShopLinks, room: { width: number; phone: boolean }): UiChildren => [
-  shopTabs(view, room.phone),
-  ...newsOf(view),
-  ...(view.state === "loading" ? [loadingRows(words.homeStep.loading)] : []),
-  ...(view.state === "ready" ? shelfRows(view, links, room) : []),
-  row([codeButton(links.askCode)], { justify: "center" }),
-];
+const sheetShelf = (view: ShopView, links: ShopLinks, room: { width: number; phone: boolean }): UiChildren =>
+  view.state === "loading"
+    ? [loadingRows(words.homeStep.loading, "ring")]
+    : [
+        shopTabs(view, room.phone),
+        ...newsOf(view),
+        ...(view.state === "ready" ? shelfRows(view, links, room) : []),
+        row([codeButton(links.askCode)], { justify: "center" }),
+      ];
