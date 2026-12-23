@@ -23,6 +23,7 @@ import {
   liveHomeArmies,
   nextResearchLevel,
   oathCards,
+  projectedFightOf,
   readDailyQuest,
   readExpeditionRules,
   readResearchRow,
@@ -200,7 +201,7 @@ function* armyOrders(seat: Seat, army: Army, stance: Stance): Generator<Order> {
   if (stance !== "gather")
     for (const path of endingIn(ActionType.Attack)) {
       const target = entityAt(map.structureHexes, endOf(path)) ?? entityAt(map.armyHexes, endOf(path));
-      if (target !== undefined && worthFighting(seat, explorerId, target, false))
+      if (target !== undefined && worthFighting(seat, explorerId, target))
         yield attackOrder(seat, explorerId, target, entityAt(map.structureHexes, endOf(path)) !== undefined);
     }
   if (stance === "fight") return;
@@ -223,7 +224,11 @@ function* armyOrders(seat: Seat, army: Army, stance: Stance): Generator<Order> {
       send: () => systemCalls.enter_depth({ signer: account, explorerId, depth: spire.targetDepth }),
     };
 
-  const approach = nearestTo(endingIn(ActionType.Move), goalsOf(seat, army, at.alt).filter(isClear), at.alt);
+  const targets = targetsOf(seat, explorerId, at.alt, stance).filter(isClear);
+  if (stance === "gather" && targets.some((target) => isBeside({ col: at.x, row: at.y }, target, at.alt))) return;
+  const wayDown = armyRealmSpire(store, client.gameId, explorerId, chainNow());
+  const goals = wayDown && spireOpen(client, army, wayDown) && isClear(wayDown) ? [...targets, wayDown] : targets;
+  const approach = nearestTo(endingIn(ActionType.Move), goals, at.alt);
   if (approach && isBeside(endOf(approach.path), approach.goal, at.alt))
     yield moveOrder(client, explorerId, approach.path);
   const reveal = endingIn(ActionType.Explore)[explorerId % Math.max(1, endingIn(ActionType.Explore).length)];
@@ -421,7 +426,12 @@ const entityAt = (index: HexIndex<HexEntityInfo>, { col, row }: HexPosition): nu
 
 const SHARED_FIGHTS = new Set<number>([StructureType.VeilBoss, StructureType.DeepShadow]);
 
-function worthFighting({ client }: Seat, explorerId: number, target: number, besideTarget: boolean): boolean {
+function worthFighting(
+  { client }: Seat,
+  explorerId: number,
+  target: number,
+  { besideTarget = false, rested = false } = {},
+): boolean {
   const game_id = client.gameId;
   const forecast = forecastAttack(
     client.setup.store,
@@ -430,10 +440,11 @@ function worthFighting({ client }: Seat, explorerId: number, target: number, bes
     chainNow(),
     { besideTarget },
   );
-  if (!forecast || forecast.outcome === "refused") return false;
-  if (forecast.outcome === "claims") return true;
+  if (forecast?.outcome === "claims") return true;
+  const fight = rested || forecast?.outcome === "fights" ? projectedFightOf(forecast) : undefined;
+  if (!fight) return false;
   const category = client.setup.store.get("Structure", { game_id, entity_id: target })?.base.category;
-  return !forecast.certainLoss || (category !== undefined && SHARED_FIGHTS.has(category));
+  return !fight.certainLoss || (category !== undefined && SHARED_FIGHTS.has(category));
 }
 
 type Spire = NonNullable<ReturnType<typeof armyRealmSpire>>;
@@ -447,17 +458,15 @@ const spireOpen = (client: GameClient, army: Army, { targetDepth, deepest }: Spi
   targetDepth <= deepest &&
   (targetDepth !== DEEP_DEPTH || isWayDownOpen(client.setup.store, client.gameId, army.owner, chainNow()));
 
-function goalsOf(seat: Seat, army: Army, alt: boolean): HexPosition[] {
-  const { client } = seat;
-  const { store } = client.setup;
-  const explorerId = Number(army.explorer_id);
-  const spire = armyRealmSpire(store, client.gameId, explorerId, chainNow());
-  const sites = client.projection
+const targetsOf = (seat: Seat, explorerId: number, alt: boolean, stance: Stance): HexPosition[] =>
+  seat.client.projection
     .getStructures(alt)
-    .filter((site) => isStandingStructure(site) && worthFighting(seat, explorerId, site.entityId, true))
+    .filter(
+      (site) =>
+        isStandingStructure(site) &&
+        worthFighting(seat, explorerId, site.entityId, { besideTarget: true, rested: stance === "gather" }),
+    )
     .map(({ hexCoords }) => hexCoords);
-  return spire && spireOpen(client, army, spire) ? [...sites, spire] : sites;
-}
 
 function nearestTo(paths: ActionPath[][], goals: HexPosition[], alt: boolean) {
   const ranked = goals.flatMap((goal) =>
