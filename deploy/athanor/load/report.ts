@@ -24,6 +24,7 @@ function rowsOf(runs: readonly Measured[]): string[] {
   const containers = [...new Set(runs.flatMap(({ box }) => Object.keys(box ?? {})))].sort();
   return [
     `players in the game: ${runs.map(({ inGame }) => `${inGame.entered} of ${inGame.called}`).join(" / ")}`,
+    `plays: ${runs.map(({ plays, skips }) => `${plays}, skipped for an unknown owner: ${skips}`).join(" / ")}`,
     row("answer", "ms", (run) => run.answeredMs),
     row("shown in the game", "ms", (run) => run.shownMs),
     ...namesIn(runs, "byKind").map((kind) => row(`  ${kind}`, "ms", (run) => run.byKind[kind])),

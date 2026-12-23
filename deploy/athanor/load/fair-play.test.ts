@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import explorer from "../../../contracts/l3/world-native/schema/fixtures/row-set.json";
-import { isClearOf, isLevelFree, placesOfPeople } from "./fair-play";
+import { isClearOf, isLevelFree, knowsEveryOwner, placesOfPeople } from "./fair-play";
 
 const [PERSON, LOAD_PLAYER, NOBODY] = [0x111n, 0x222n, 0n];
 const HOME_OF = { [`${PERSON}`]: 1, [`${LOAD_PLAYER}`]: 2, [`${NOBODY}`]: 0 };
@@ -29,12 +29,20 @@ const structure = (entity_id: number, owner: bigint) => ({
   },
 });
 
-function clearAround(held: { siteOwner?: bigint; guard?: bigint; armyOwner?: bigint }) {
+interface Held {
+  siteOwner?: bigint;
+  guard?: bigint;
+  armyOwner?: bigint;
+  fallen?: true;
+  missing?: number;
+}
+
+function worldWith(held: Held) {
   const store = new NativeFactStore();
   store.applyFacts([
-    structure(1, PERSON),
+    ...(held.missing === 1 ? [] : [structure(1, PERSON)]),
     structure(2, LOAD_PLAYER),
-    structure(SITE, held.siteOwner ?? NOBODY),
+    ...(held.fallen ? [] : [structure(SITE, held.siteOwner ?? NOBODY)]),
     {
       model: "ExplorerTroops",
       key: `2:${ARMY}`,
@@ -56,15 +64,19 @@ function clearAround(held: { siteOwner?: bigint; guard?: bigint; armyOwner?: big
           },
         ]),
   ]);
-  const world = {
+  return {
     gameId: 2,
     setup: { store },
     projection: {
-      getStructures: () => (held.armyOwner === undefined ? [{ entityId: SITE, hexCoords: SPOT }] : []),
+      getStructures: () =>
+        held.armyOwner === undefined ? [{ entityId: SITE, hexCoords: SPOT, clearedSite: held.fallen }] : [],
       getArmies: () => (held.armyOwner === undefined ? [] : [{ entityId: ARMY, hexCoords: SPOT }]),
     },
   } as unknown as Parameters<typeof placesOfPeople>[0];
-  const people = placesOfPeople(world, new Set([LOAD_PLAYER]), false);
+}
+
+function clearAround(held: Held) {
+  const people = placesOfPeople(worldWith(held), new Set([LOAD_PLAYER]), false);
   return [0, 1, 2, 3].map((away) => isClearOf(people, false, { col: SPOT.col + away, row: SPOT.row }));
 }
 
@@ -82,6 +94,18 @@ test("a load player may act against monsters and the other load players", () => 
   expect(clearAround({ siteOwner: LOAD_PLAYER, guard: LOAD_PLAYER })).toEqual(OPEN);
   expect(clearAround({ armyOwner: LOAD_PLAYER })).toEqual(OPEN);
   expect(clearAround({ armyOwner: NOBODY })).toEqual(OPEN);
+});
+
+test("a monster site that has fallen has no owner to know and stops nobody", () => {
+  expect(knowsEveryOwner(worldWith({ fallen: true }))).toBe(true);
+  expect(clearAround({ fallen: true })).toEqual(OPEN);
+});
+
+test("an army or a guard whose Realm is not known is told apart from monsters", () => {
+  expect(knowsEveryOwner(worldWith({ armyOwner: PERSON, missing: 1 }))).toBe(false);
+  expect(knowsEveryOwner(worldWith({ guard: PERSON, missing: 1 }))).toBe(false);
+  expect(knowsEveryOwner(worldWith({ armyOwner: PERSON }))).toBe(true);
+  expect(knowsEveryOwner(worldWith({ armyOwner: NOBODY }))).toBe(true);
 });
 
 test("a load player goes down only to a level where no person stands", () => {

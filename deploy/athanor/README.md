@@ -153,7 +153,8 @@ Set `OPERATOR_TOKEN` to the dev identity service's operator token, then run one 
 - `pnpm load day-end --game ID` plays across the end of a game day.
 
 A scenario and its later runs end early, for every player, once more than 2 of a thread's last 20 plays fail. A refusal
-while the Deep catches up is no failure. A `SIGTERM` ends it the same way: the plays under way finish and the report is
+while the Deep catches up is no failure, nor is a look skipped because an owner on the player's map is not known: the
+report counts those beside the plays. A `SIGTERM` ends it the same way: the plays under way finish and the report is
 kept.
 
 `--runs`, `--minutes` and `--workers` set the repeats, their length and the driver's threads. Runs are written to

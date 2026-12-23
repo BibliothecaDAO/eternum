@@ -50,6 +50,15 @@ test("a window counts only its own plays and blocks", () => {
   expect(figures.unreadable).toEqual({ herald: 1 });
 });
 
+test("a look skipped for an unknown owner is counted beside the plays, never as one", () => {
+  const skipped = sample(5_000, { kind: "Plan", outcome: "skipped" });
+  const figures = figuresOf(window, [...samples, skipped], watched);
+  expect(figures).toEqual({ ...figuresOf(window, samples, watched), skips: 1 });
+  expect(reportOf("fights", "small", [{ ...figures, inGame: { entered: 20, called: 20 } }])).toContain(
+    "plays: 3, skipped for an unknown owner: 1",
+  );
+});
+
 test("what broke is listed in the order it broke", () => {
   expect(figuresOf(window, samples, watched).brokeFirst).toEqual([
     { what: "blocks came over 3000 ms apart", afterSeconds: 1 },

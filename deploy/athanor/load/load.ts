@@ -5,7 +5,7 @@ import { readHerald } from "@bibliothecadao/eternum/shard";
 import environments from "../../first/environments.json";
 import { boxLoad, readLines } from "./box";
 import type { Arrival, Job, Report, Request } from "./crowd";
-import { figuresOf, type Played, playedOrFailed, type Window, windowsUntil } from "./figures";
+import { figuresOf, type Played, playedOrFailed, playsAndSkips, type Window, windowsUntil } from "./figures";
 import { pauseIn } from "./pause";
 import type { Sample } from "./player";
 import { reportOf } from "./report";
@@ -192,7 +192,8 @@ async function record(scenario: string, target: Target, setting: Setting): Promi
       failed = failure !== undefined;
       const watched = await stop();
       runs.push({ ...played, windows: windowsUntil(watched.until, played.windows), watched });
-      const ended = failure === undefined ? `done, ${played.samples.length} plays` : `failed: ${failure}`;
+      const { plays, skips } = playsAndSkips(played.samples);
+      const ended = failure === undefined ? `done, ${plays.length} plays, ${skips} skipped` : `failed: ${failure}`;
       console.error(`${scenario}: run ${run + 1} of ${setting.runs} ${ended}`);
     }
   } finally {

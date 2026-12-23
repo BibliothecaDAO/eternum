@@ -16,7 +16,7 @@ import { bindings, joinPlayer, type Target } from "./target";
 
 const PLAYABLE_ORDERS = orders.filter(({ aspect }) => aspect !== null);
 
-export type Outcome = "applied" | "refused" | "unsent" | "unanswered";
+export type Outcome = "applied" | "refused" | "unsent" | "unanswered" | "skipped";
 
 export interface Sample {
   player: number;

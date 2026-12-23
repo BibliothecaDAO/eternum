@@ -1,5 +1,6 @@
 import { CONTRACT_REASON_WORDS, sharedWords } from "@bibliothecadao/types";
 import type { Shard } from "@bibliothecadao/eternum/game-client";
+import { knowsEveryOwner } from "./fair-play";
 import { failsTooOften } from "./figures";
 import { pauseIn } from "./pause";
 import { nextOrder, orderKey, type Stance } from "./orders";
@@ -53,7 +54,7 @@ async function run(job: Job, record: (sample: Sample) => void): Promise<number> 
   const latest: Sample[] = [];
   const keep = (sample: Sample) => {
     record(sample);
-    if (!isCatchingUp(sample)) latest.push(sample);
+    if (sample.outcome !== "skipped" && !isCatchingUp(sample)) latest.push(sample);
     if (failsTooOften(latest)) self.postMessage({ failing: true } satisfies Report);
   };
   if (job.do === "enter")
@@ -97,8 +98,11 @@ async function playOnce(player: number, stance: Stance, record: (sample: Sample)
 }
 
 function plan(player: number, stance: Stance, record: (sample: Sample) => void) {
+  const seat = seated.get(player)!;
   try {
-    return nextOrder(seated.get(player)!, stance);
+    if (knowsEveryOwner(seat.client)) return nextOrder(seat, stance);
+    record({ player, kind: "Plan", at: Date.now(), outcome: "skipped" });
+    return undefined;
   } catch (error) {
     record({ player, kind: "Plan", at: Date.now(), outcome: "unsent", reason: reasonOf(error) });
     return undefined;

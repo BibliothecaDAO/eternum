@@ -65,13 +65,21 @@ export async function playedOrFailed(play: () => Promise<Played>): Promise<Playe
 export const windowsUntil = (until: number, windows: readonly Window[]): Window[] =>
   windows.filter(({ from }) => from < until).map((window) => ({ ...window, to: Math.min(window.to, until) }));
 
+export const playsAndSkips = (samples: readonly Sample[]) => {
+  const plays = samples.filter(({ outcome }) => outcome !== "skipped");
+  return { plays, skips: samples.length - plays.length };
+};
+
 export function figuresOf(window: Window, samples: readonly Sample[], watched: Watched) {
   const within = (at: number) => at >= window.from && at < window.to;
-  const sent = samples.filter(({ at }) => within(at)).sort((left, right) => left.at - right.at);
+  const { plays, skips } = playsAndSkips(samples.filter(({ at }) => within(at)));
+  const sent = plays.sort((left, right) => left.at - right.at);
   const behind = heraldDelayUntil(watched.until);
   const blocks = watched.blocks.filter(({ atNode }) => within(atNode));
   return {
     ...window,
+    plays: plays.length,
+    skips,
     outcomes: tally(sent, ({ outcome }) => outcome),
     refusals: tally(
       sent.filter(({ outcome }) => outcome !== "applied"),

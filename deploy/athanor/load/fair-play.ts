@@ -1,38 +1,54 @@
 import { expeditionDepth, type ExpeditionRules, type GameClient } from "@bibliothecadao/eternum";
+import { isStandingStructure } from "@bibliothecadao/eternum/game-sync";
 import { getLayeredAttackDistance, type HexPosition } from "@bibliothecadao/types";
 
 const KEPT_CLEAR_TILES = 2;
+const MONSTERS = 0n;
+const NOBODY = 0n;
 
 type World = {
   gameId: number;
   projection: Pick<GameClient["projection"], "getStructures" | "getArmies">;
-  setup: { store: Pick<GameClient["setup"]["store"], "inGame" | "require"> };
+  setup: { store: Pick<GameClient["setup"]["store"], "inGame" | "get" | "require"> };
 };
 
-export function placesOfPeople(
-  { gameId, projection, setup: { store } }: World,
-  loadPlayers: ReadonlySet<bigint>,
-  alt: boolean,
-): HexPosition[] {
-  const isPersons = (home: bigint) => {
-    if (home === 0n) return false;
-    const { owner } = store.require("Structure", { game_id: gameId, entity_id: home });
-    return owner !== 0n && !loadPlayers.has(owner);
-  };
-  const guardedByPeople = new Set(
-    [...store.inGame("GarrisonSlot", gameId)].filter(({ home }) => isPersons(home)).map((slot) => slot.structure_id),
+export const knowsEveryOwner = (world: World): boolean =>
+  [false, true].every((alt) =>
+    heldPlaces(world, alt).every(({ homes }) => homes.every((home) => isKnown(world, home))),
   );
-  return [
-    ...projection
-      .getStructures(alt)
-      .filter(({ entityId }) => isPersons(BigInt(entityId)) || guardedByPeople.has(BigInt(entityId))),
-    ...projection
-      .getArmies(alt)
-      .filter(({ entityId }) =>
-        isPersons(store.require("ExplorerTroops", { game_id: gameId, explorer_id: BigInt(entityId) }).owner),
-      ),
-  ].map(({ hexCoords }) => hexCoords);
+
+export function placesOfPeople(world: World, loadPlayers: ReadonlySet<bigint>, alt: boolean): HexPosition[] {
+  const isPersons = (home: bigint) => {
+    if (home === MONSTERS) return false;
+    const { owner } = world.setup.store.require("Structure", { game_id: world.gameId, entity_id: home });
+    return owner !== NOBODY && !loadPlayers.has(owner);
+  };
+  return heldPlaces(world, alt)
+    .filter(({ homes }) => homes.some(isPersons))
+    .map(({ hexCoords }) => hexCoords);
 }
+
+function heldPlaces({ gameId, projection, setup: { store } }: World, alt: boolean) {
+  const garrisons = [...store.inGame("GarrisonSlot", gameId)];
+  const structures = projection
+    .getStructures(alt)
+    .filter(isStandingStructure)
+    .map(({ entityId, hexCoords }) => ({
+      hexCoords,
+      homes: [
+        BigInt(entityId),
+        ...garrisons.filter((slot) => slot.structure_id === BigInt(entityId)).map(({ home }) => home),
+      ],
+    }));
+  const armies = projection.getArmies(alt).map(({ entityId, hexCoords }) => ({
+    hexCoords,
+    homes: [store.require("ExplorerTroops", { game_id: gameId, explorer_id: BigInt(entityId) }).owner],
+  }));
+  return [...structures, ...armies];
+}
+
+const isKnown = ({ gameId, setup: { store } }: World, home: bigint): boolean =>
+  home === MONSTERS || store.get("Structure", { game_id: gameId, entity_id: home }) !== undefined;
 
 export const isClearOf = (places: readonly HexPosition[], alt: boolean, hex: HexPosition): boolean =>
   places.every((held) => getLayeredAttackDistance({ ...hex, alt }, { ...held, alt }) > KEPT_CLEAR_TILES);
