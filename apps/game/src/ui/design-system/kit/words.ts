@@ -763,6 +763,7 @@ const tooFarFrom = (site: string) => `Too far from the ${site}`;
 const VERSUS = "VS";
 const FIGHT_WORDS = {
   armyLost: "Your army is lost",
+  pickArmy: "Select an army to attack with",
   slotRestarts: "Slot drops to 0 stamina. Oaths stay until day end.",
   /** Under the loss, in the panel's place, before it closes: what to do next. */
   armyLostNext: "Deploy a new army from your Realm.",
@@ -929,14 +930,12 @@ const DEEP_WORDS = {
   withdrawQuestion: (count: number) => `Withdraw all ${formatExact(count)}?`,
   undefendedLine: "Place a guard to earn & defend.",
   dayEndLost: "Guards are lost at day's end.",
-  dayEndPoison: "Poison drains each guard at the rate on its tile",
   addGuard: "Add guard",
   guardWith: (troop: string | undefined) => (troop ? `Guard with ${troop}` : "Add guard"),
   guardShort: "Guard",
   reinforceWith: (troop: string | undefined) => (troop ? `Reinforce with ${troop}` : "Reinforce"),
   reinforceShort: "Reinforce",
   withdraw: "Withdraw",
-  attackOf: (defender: string) => `Attack ${defender}`,
   noAdjacent: "Move an army beside to guard.",
   alreadyGuarding: "You already hold a guard slot here.",
   slotsFull: (total: number) => `All ${formatExact(total)} guard slots are full.`,

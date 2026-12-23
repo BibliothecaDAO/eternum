@@ -131,7 +131,7 @@ export const windowsOf = (look: UiLook) => {
           row([note && column([note], { grow: 1 }), isGiven(actions) && actionRow(actions, !note)], {
             gap: 8,
             align: "center",
-            pad: [8, CORNER, RIM + 8, CORNER],
+            pad: [8, CORNER, RIM + 12, CORNER],
           }),
       ],
       {

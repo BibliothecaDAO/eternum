@@ -74,34 +74,26 @@ const oathWaitingMark = (look: HudLook, left: number): UiBox => ({
   offset: [left, -10],
 });
 
-const drainLine = (look: HudLook, { line, share }: DrainView, reading: string, width: number, small = false): UiBox => {
-  const poison = look.tone.poison;
-  return column(
-    [
-      row(
-        [
-          art("poison", small ? 12 : 16),
-          text(reading, small ? look.type.badge : look.type.label, poison, { lines: 1, shrink: true }),
-        ],
-        {
-          gap: small ? 2 : 4,
-          align: "center",
-        },
-      ),
-      kitOf(look).bar({ width, value: share, max: 1, tint: poison }),
-    ],
-    {
-      gap: 2,
-      width,
-      element: {
-        tag: "span",
-        label: line,
-        tip: line,
-        attributes: { role: "img", "data-poison": "" },
-      },
-    },
+const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
+  element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "" } },
+});
+
+const drainFigure = (look: HudLook, reading: string, icon: number, gap: number): UiBox =>
+  row([art("poison", icon), text(reading, look.type.label, look.tone.poison, { lines: 1, shrink: true })], {
+    gap,
+    align: "center",
+  });
+
+const drainMark = (look: HudLook, drain: DrainView): UiBox => ({
+  ...drainFigure(look, drain.figure, 12, 1),
+  ...toldDrain(drain),
+});
+
+const drainLine = (look: HudLook, drain: DrainView, reading: string, width: number): UiBox =>
+  column(
+    [drainFigure(look, reading, 16, 4), kitOf(look).bar({ width, value: drain.share, max: 1, tint: look.tone.poison })],
+    { gap: 2, width, ...toldDrain(drain) },
   );
-};
 
 export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox => {
   const width = Math.min(TOKEN_WIDTH, (room - TOKEN_GAP * (slots.length - 1)) / slots.length);
@@ -154,7 +146,7 @@ const armyToken = (look: HudLook, army: ArmyView, width: number): UiBox => {
       text(army.troops, type.strong, tone.ink, {
         element: { tag: "span", label: `${words.troops} ${army.troops}`, attributes: { role: "img" } },
       }),
-      army.drain && drainLine(look, army.drain, army.drain.figure, barIn(width), true),
+      army.drain && drainMark(look, army.drain),
     ],
     {
       key: `army-${army.id}`,

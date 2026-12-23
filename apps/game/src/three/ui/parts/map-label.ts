@@ -12,7 +12,7 @@ const BAR_AT = 10;
 const PLATE_ROOM: UiInsets = [8, BAR_AT + SIDE_BAR + BAR_GAP, 8, BAR_AT];
 const WASH = { top: 0.42, foot: 0.32 } as const;
 
-type MapSide = "own" | "ally" | "foe";
+export type MapSide = "own" | "ally" | "foe";
 
 interface MapDiscOptions {
   iconUrl: string;

@@ -1,6 +1,7 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 import { markOf, type MarkOptions } from "./mark";
+import type { MapSide } from "./map-label";
 import { rankedFace, type RankedRing } from "./ranked-face";
 
 type Corner = "topLeft" | "bottomLeft" | "bottomRight";
@@ -21,7 +22,7 @@ interface PortraitTip {
 
 type PortraitOptions = Partial<RankedRing> & {
   border?: UiTint;
-  side?: "own" | "ally" | "foe";
+  side?: MapSide;
   initial?: string;
   faded?: boolean;
   marks?: Partial<Record<Corner, MarkOptions>>;

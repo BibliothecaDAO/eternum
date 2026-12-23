@@ -429,7 +429,7 @@ describe("the Deep site's live native binding", () => {
     }
   });
 
-  it("offers a newcomer the first empty tile in fight order, past a hole a fallen guard left, and moves no guard when one enters", () => {
+  it("offers a newcomer the first free place in fight order after the guards, past a hole a fallen guard left, and moves no guard when one enters", () => {
     const hud = draw();
     try {
       const site = () =>
@@ -461,10 +461,10 @@ describe("the Deep site's live native binding", () => {
         ]),
       );
       hud.render();
-      expect([row(), first()]).toEqual([["add", "2", "empty", "0"], "2"]);
+      expect([row(), first()]).toEqual([["2", "0", "add", "empty"], "2"]);
       act(() => hud.store.applyFacts(seat(3, "0xd3")));
       hud.render();
-      expect([row(), first()]).toEqual([["3", "2", "add", "0"], "3"]);
+      expect([row(), first()]).toEqual([["3", "2", "0", "add"], "3"]);
     } finally {
       hud.unmount();
     }
@@ -849,7 +849,7 @@ it("enforces one guard slot per player on the card while allowing reinforcement 
     const disabledAdds = [...hud.host.querySelectorAll('[data-empty="disabled"]')];
     expect(disabledAdds).toHaveLength(2);
     expect(disabledAdds.map((tile) => [tile.tagName === "BUTTON", tile.getAttribute("aria-label")])).toEqual(
-      Array.from({ length: 2 }, () => [false, `${words.slotAdd} · ${words.deep.oneSlotPerPlayer}`]),
+      Array.from({ length: 2 }, () => [false, `${words.slotEmpty} · ${words.deep.oneSlotPerPlayer}`]),
     );
   } finally {
     hud.unmount();

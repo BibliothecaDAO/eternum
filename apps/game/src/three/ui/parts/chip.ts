@@ -45,13 +45,14 @@ export const chipOf = (look: UiLook) => {
     const color: UiColor | undefined = tint === undefined ? undefined : tintOf(look, tint);
     const pressable = press !== undefined || disabled;
     const face = joined ? look.bare : pressable ? look.surface.secondary : pill ? look.surface.tag : look.bare;
+    const besidePlate = pill || pressable || joined ? sidePad : 0;
     const inside = row(
       [
         start ?? (iconUrl && image(iconUrl, iconSize, { opacity: disabled ? FAINT : 1 })),
         word !== "" && text(word, pill ? type.strong : type.label, color ?? tone.ink, { shrink: true, lines: 1 }),
         end,
       ],
-      { gap, height, pad: [0, sidePad, 0, sidePad], align: "center" },
+      { gap, height, pad: [0, besidePlate, 0, besidePlate], align: "center" },
     );
     const outside = {
       paint: {

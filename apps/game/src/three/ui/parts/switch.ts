@@ -13,7 +13,8 @@ export interface SwitchOptions {
 
 const SWITCH = { width: 64, height: 32, thumbAt: 18 } as const;
 const FAINT = 0.5;
-const CHECK_SIZE = 18;
+const CHECK_SIZE = 24;
+const CHECK_TICK = "M7 12.5l3.5 3.5 6.5-7.5";
 const TICK_SIZE = 12;
 
 export const switchOf =
@@ -49,20 +50,17 @@ const track = (on: boolean, disabled: boolean): UiBox => {
   });
 };
 
-const check = ({ tone, surface }: UiLook, on: boolean, disabled: boolean): UiBox => {
-  const face = on ? surface.own : surface.well;
-  return row([on && image(tickUrl(tone.ink), TICK_SIZE)], {
+const check = ({ tone }: UiLook, on: boolean, disabled: boolean): UiBox => {
+  const { ground, rim } = UI_SKIN.switch[on ? "on" : "off"];
+  const drawing = `<path d='M7 2H17L22.5 12 17 22H7L1.5 12Z' fill='${ground}' stroke='${rim}' stroke-width='2'/>${on ? tickPath(tone.ink, CHECK_TICK, 2.5) : ""}`;
+  return row([image(drawnUrl(CHECK_SIZE, CHECK_SIZE, drawing), CHECK_SIZE, { opacity: disabled ? FAINT : 1 })], {
     width: CHECK_SIZE,
     height: CHECK_SIZE,
-    align: "center",
-    justify: "center",
-    paint: disabled ? face.off : face.rest,
   });
 };
 
+const tickPath = (color: UiColor, line: string, width: number): string =>
+  `<path d='${line}' fill='none' stroke='${cssOf(color)}' stroke-width='${width}' stroke-linecap='round'/>`;
+
 export const tickUrl = (color: UiColor): string =>
-  drawnUrl(
-    TICK_SIZE,
-    TICK_SIZE,
-    `<path d='M2.5 6.5l2.5 2.5 4.5-5.5' fill='none' stroke='${cssOf(color)}' stroke-width='2' stroke-linecap='round'/>`,
-  );
+  drawnUrl(TICK_SIZE, TICK_SIZE, tickPath(color, "M2.5 6.5l2.5 2.5 4.5-5.5", 2));
