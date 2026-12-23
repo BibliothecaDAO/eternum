@@ -49,8 +49,8 @@ export const WELL_SHRINE_PATHS = {
   Shrine: SHRINE_SITE_MODEL_PATH,
 } as const satisfies Record<MapSiteKind, string>;
 
-export const WELL_WATER_LEVEL = 0.345;
-export const WELL_WATER_RADIUS = 0.245;
+const WELL_WATER_LEVEL = 0.345;
+const WELL_WATER_RADIUS = 0.245;
 
 const WELL_WATER_KEY = "eternum-procgen-well-water-v2";
 const SHRINE_BEAM_KEY = "eternum-procgen-shrine-beam-v1";
@@ -85,9 +85,9 @@ const ALTAR_GLOW: ProcgenGlowOptions = {
   roughness: 0.3,
   metalness: 0.1,
 };
-export const SHRINE_SIGIL_HEIGHT = 0.6;
-export const SHRINE_BOWL_HEIGHT = 0.4;
-export const SHRINE_STONE_FRONT = -0.03;
+const SHRINE_SIGIL_HEIGHT = 0.6;
+const SHRINE_BOWL_HEIGHT = 0.4;
+const SHRINE_STONE_FRONT = -0.03;
 
 const DEEP_WATER_COLOR = vec3(0.04, 0.44, 0.48);
 const SHALLOW_WATER_COLOR = vec3(0.16, 0.84, 0.78);

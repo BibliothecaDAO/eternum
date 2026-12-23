@@ -1,5 +1,4 @@
 {
-  "apps/game/scripts/client-playtest/panel-sweep.test.mjs": 2,
   "apps/game/scripts/client-playtest/steps.test.mjs": 9,
   "apps/game/scripts/client-playtest/steps/actions.mjs": 1,
   "apps/game/scripts/client-playtest/steps/lab-deep.mjs": 2,
@@ -10,9 +9,7 @@
   "apps/game/src/entity-names.test.ts": 1,
   "apps/game/src/hooks/context/gameplay-account-sync.test.tsx": 1,
   "apps/game/src/hooks/store/use-popover-store.test.ts": 1,
-  "apps/game/src/lab/game/deep-guard-scenario.test.ts": 1,
   "apps/game/src/lab/game/frontier-command-mask.test.ts": 1,
-  "apps/game/src/lab/game/research-scenario.test.ts": 1,
   "apps/game/src/lab/hud/view.test.tsx": 1,
   "apps/game/src/lab/lab-app.test.tsx": 2,
   "apps/game/src/lab/studio/studio-life.test.ts": 1,

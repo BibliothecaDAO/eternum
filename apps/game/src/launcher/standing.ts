@@ -12,6 +12,8 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
 
+import { oneEntryAtATime } from "./one-entry";
+
 export type PlaceName =
   | "home"
   | "islands"
@@ -113,7 +115,12 @@ export const loadMatchBehindFirstScreen = (load: () => Promise<unknown>): void =
   loadMatch = load;
 };
 
-async function prepareOpening(walker: Launcher, name: PlaceName, othersLoading: ReturnType<typeof loadOthers>) {
+async function prepareOpening(
+  walker: Launcher,
+  name: PlaceName,
+  othersLoading: ReturnType<typeof loadOthers>,
+  isWanted: () => boolean,
+) {
   const others = await othersLoading;
   const files = [
     await PLACE_FILES[name](),
@@ -123,7 +130,7 @@ async function prepareOpening(walker: Launcher, name: PlaceName, othersLoading: 
   const tell = (part: Partial<typeof done>) => {
     Object.assign(done, part);
     const { begun, places, match } = OPENING_SHARE;
-    if (isWanted(name)) useStandingPlace.setState({ share: begun + places * done.places + match * done.match });
+    if (isWanted()) useStandingPlace.setState({ share: begun + places * done.places + match * done.match });
   };
   await Promise.all([
     walker.prepareCovered(files, (share) => tell({ places: share })),
@@ -134,29 +141,36 @@ async function prepareOpening(walker: Launcher, name: PlaceName, othersLoading: 
   ]);
 }
 
-const isWanted = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
+const isAskedFor = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
 
-export async function enterPlace(name: PlaceName): Promise<void> {
+async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   const isOpening = opensTheLauncher(name);
-  useStandingPlace.setState({ wanted: name, trouble: null, share: isOpening ? OPENING_SHARE.begun : 0.3 });
+  useStandingPlace.setState({ trouble: null, share: isOpening ? OPENING_SHARE.begun : 0.3 });
   const others = isOpening ? loadOthers(name) : null;
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
-    if (!isWanted(name)) return;
-    if (others) await prepareOpening(walker, name, others);
+    if (!isWanted()) return;
+    if (others) await prepareOpening(walker, name, others, isWanted);
     else useStandingPlace.setState({ share: 0.5 });
-    if (!isWanted(name)) return;
+    if (!isWanted()) return;
     const place = await walker.goTo(files, {
       loaded: () => useStandingPlace.setState(({ share }) => ({ share: Math.max(share, 0.8) })),
       covered: () => useStandingPlace.setState({ standing: null, drawn: true }),
     });
-    if (place && isWanted(name))
+    if (place && isWanted())
       useStandingPlace.setState({ standing: { name, place }, drawn: true, opened: true, share: 1 });
   } catch (error) {
     console.error("launcher_place_failed", error);
     const trouble = error instanceof GraphicsBlockedError ? "blocked" : "failed";
-    if (isWanted(name)) useStandingPlace.setState({ trouble });
+    if (isWanted()) useStandingPlace.setState({ trouble });
   }
+}
+
+const entries = oneEntryAtATime(walkTo);
+
+export function enterPlace(name: PlaceName): Promise<void> {
+  useStandingPlace.setState({ wanted: name });
+  return entries.enter(name);
 }
 
 export const dropStandingPlace = (): void => useStandingPlace.setState({ standing: null });
@@ -170,8 +184,9 @@ async function pauseUnlessEntered(): Promise<void> {
   await nextFrameOrTimeout();
   const walker = await launcher;
   if (useStandingPlace.getState().wanted !== null) return;
+  entries.giveUp();
   walker?.pause();
-  useStandingPlace.setState({ drawn: false });
+  useStandingPlace.setState({ standing: null, drawn: false });
 }
 
 export async function walkIntoMatch(): Promise<void> {
@@ -180,7 +195,7 @@ export async function walkIntoMatch(): Promise<void> {
 }
 
 export function endTravelTo(name: PlaceName): void {
-  if (isWanted(name)) void launcher?.then((walker) => walker.endTravel());
+  if (isAskedFor(name)) void launcher?.then((walker) => walker.endTravel());
 }
 
 export async function leaveLand(): Promise<void> {
@@ -201,7 +216,7 @@ export const prepareNeighbours = (name: PlaceName): void => {
     .then((walker) =>
       walker.buildAhead(
         neighboursOf(name).map((neighbour) => PLACE_FILES[neighbour]),
-        () => isWanted(name),
+        () => isAskedFor(name),
       ),
     )
     .catch(() => undefined);

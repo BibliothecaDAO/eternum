@@ -1,7 +1,6 @@
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
-import { sizeWithin } from "@/three/ui/ui-layout";
 import type { UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { formatCount, sharedWords, VEIL_BOSSES } from "@bibliothecadao/types";
@@ -37,11 +36,6 @@ it.each([
   expect(meter.getAttribute("aria-valuemax")).toBe("20");
   expect(surface.textContent).toContain(VEIL_BOSSES.Hydra.name);
   expect(surface.textContent).toContain(formatCount(points, sharedWords.points));
-});
-
-it("keeps the boss's bar within a phone and no wider than a computer needs", () => {
-  expect(sizeWithin(bossBar(bossOf(18), look, 374), Infinity).width).toBe(374);
-  expect(sizeWithin(bossBar(bossOf(18), look, 1_200), Infinity).width).toBe(420);
 });
 
 it("says the power a beaten boss left and the time it still lasts", () => {

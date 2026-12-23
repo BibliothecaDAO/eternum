@@ -250,6 +250,7 @@ AREAS = {
         "apps/game/build/asset-links.ts",
         "apps/game/build/lab-artwork.ts",
         "apps/game/build/app-identity-html.ts",
+        "apps/game/src/three/graphics-chip.ts",
         "apps/android/twa-manifest.json",
         "apps/game/build/renderer-vite-config.ts",
         "apps/game/src/tokens.ts",

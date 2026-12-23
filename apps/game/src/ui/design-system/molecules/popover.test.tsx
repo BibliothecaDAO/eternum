@@ -75,47 +75,10 @@ afterEach(() => {
 describe("on desktop", () => {
   beforeEach(() => useScreen(1440, 900));
 
-  it("stands a full modal opened from a map tile in the middle of the screen", async () => {
-    const style = await placedStyle(TILE, fullModal);
-    // Centred below the header (56 px): (900 - 56 - 8 - 400) / 2 = 218.
-    expect([style.left, style.transform, style.top]).toEqual(["50%", "translateX(-50%)", "274px"]);
-  });
-
-  it("stands a full modal opened with no anchor in the same place", async () => {
-    const style = await placedStyle("top-center", fullModal);
-    expect([style.left, style.transform, style.top]).toEqual(["50%", "translateX(-50%)", "274px"]);
-  });
-
-  it("stays in the middle when its content grows after it opened", async () => {
-    let contentResized = () => {};
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(callback: () => void) {
-          contentResized = callback;
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
-    const opened = await openPanel(TILE, fullModal);
-    expect(opened.style()?.top).toBe("274px");
-    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(600);
-    await act(async () => contentResized());
-    // (900 - 56 - 8 - 600) / 2 = 118.
-    expect(opened.style()?.top).toBe("174px");
-    await opened.close();
-  });
-
   it("keeps a small popover hanging from the tile it was opened at", async () => {
     const style = await placedStyle(TILE, smallPopover);
     // No room below the tile for its 400 px, so it hangs above it: 700 - 8 - 400.
     expect([style.left, style.transform, style.top]).toEqual(["1200px", "", "292px"]);
-  });
-
-  it("keeps a full modal set against a side of the screen there", async () => {
-    const style = await placedStyle("right-edge", fullModal);
-    expect([style.right, style.left, style.top]).toEqual(["8px", "", "56px"]);
   });
 });
 

@@ -191,7 +191,7 @@ export const buildAgentPrompt = (routes: readonly PublicRouteSpec[]) => {
     `- Call GET ${heraldUrl}/games first.`,
     "- Pick the game whose name matches /^frontier-\\d+$/ for the season game.",
     "",
-    `Aspect IDs: ${aspectListLine}.`,
+    `Faction IDs (the data calls a Faction an aspect): ${aspectListLine}.`,
     "",
     "Units and encoding:",
     `- Snapshot row numbers are hex strings ("0x..."). Parse with BigInt(value) and divide raw resource, troop, or Glory amounts by ${precisionText} (10^9).`,
@@ -211,12 +211,12 @@ export const buildAgentPrompt = (routes: readonly PublicRouteSpec[]) => {
     `- ${LEADERBOARD_RULE}`,
     "",
     "Example questions you can answer for me:",
-    "1. Show the top Glory earners per Aspect this season.",
-    "2. Show my Aspect's standing (hyperstructure height, member count, top 10 Glory).",
-    "3. Export all Aspect rosters as a CSV.",
+    "1. Show the top Glory earners per Faction this season.",
+    "2. Show my Faction's standing (hyperstructure height, member count, top 10 Glory).",
+    "3. Export all Faction rosters as a CSV.",
     "4. Count realms created per UTC day.",
     "",
-    "My question: Show the top Glory earners per Aspect this season.",
+    "My question: Show the top Glory earners per Faction this season.",
   ].join("\n");
 };
 

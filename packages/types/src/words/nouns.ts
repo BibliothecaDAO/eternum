@@ -92,9 +92,6 @@ export const FRONTIER_BUILDING_TYPES: readonly BuildingType[] = Object.values(Bu
   .filter(isOnFrontierBoard)
   .sort((a, b) => buildingOpensAtLevel(a) - buildingOpensAtLevel(b) || a - b);
 
-/** Whether Frontier raises this building. */
-export const isFrontierBuilding = (category: number): boolean => FRONTIER_BUILDING_TYPES.includes(category);
-
 export const blitzBuildingsName = (building: BlitzBuilding, count: number): string => {
   const forms = sharedWords.blitzBuildingNames[building];
   return count > 1 ? formatCount(count, forms) : forms.one;

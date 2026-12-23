@@ -711,15 +711,19 @@ export class ProceduralTerrain {
   private createPresentedPage(preparedPage: PreparedTerrainPage): PresentedTerrainPage {
     const group = new Group();
     group.name = `terrain-page:${preparedPage.request.pageKey}`;
+    const addGround = (ground: Mesh) => {
+      ground.renderOrder = DRAWN_AFTER_EVERY_MODEL;
+      group.add(ground);
+    };
     try {
       if (preparedPage.buffers.indices.length)
-        group.add(createTerrainMesh(preparedPage.buffers, this.materials.land, "land"));
+        addGround(createTerrainMesh(preparedPage.buffers, this.materials.land, "land"));
       if (preparedPage.basaltInstances) {
         this.basaltGeometry ??= createBasaltGeometry();
         for (const [depth, tiles] of groupBasaltByDepth(preparedPage.basaltInstances)) {
           const mesh = createBasaltPageMesh(new Float32Array(tiles), this.surfaceMaterial(depth), this.basaltGeometry);
           mesh.userData.surfaceDepth = depth;
-          group.add(mesh);
+          addGround(mesh);
         }
       }
       if (preparedPage.riftInstances) {
@@ -727,14 +731,14 @@ export class ProceduralTerrain {
         for (const [depth, tiles] of groupBasaltByDepth(preparedPage.riftInstances)) {
           const mesh = createBasaltPageMesh(new Float32Array(tiles), this.materials.layerRift, this.riftGeometry);
           mesh.userData.surfaceDepth = depth;
-          group.add(mesh);
+          addGround(mesh);
         }
       }
       if (preparedPage.borderBuffers) {
         group.add(createBorderMesh(preparedPage.borderBuffers, this.etherealBorders.material));
       }
       if (preparedPage.waterBuffers) {
-        group.add(createTerrainMesh(preparedPage.waterBuffers, this.materials.water, "water"));
+        addGround(createTerrainMesh(preparedPage.waterBuffers, this.materials.water, "water"));
       }
     } catch (error) {
       disposePageGroup(group);
@@ -765,6 +769,8 @@ export class ProceduralTerrain {
     if (this.disposed) throw new Error("ProceduralTerrain has been disposed");
   }
 }
+
+const DRAWN_AFTER_EVERY_MODEL = 1_000;
 
 type SurfaceCode = 0 | EtherealLayer | typeof DEEP_SURFACE_CODE;
 

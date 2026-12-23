@@ -1,4 +1,4 @@
-import { formatCount } from "@bibliothecadao/types";
+import { formatCount, sharedWords } from "@bibliothecadao/types";
 import { INVITE_CODE_DAYS } from "@realms-world/identity";
 
 import { words } from "@/ui/design-system/kit/words";
@@ -35,7 +35,7 @@ export const PREREGISTRATION_RULES: readonly PreregistrationRule[] = [
   {
     title: "How to pre-register",
     line: [
-      `Sign in before ${SEASON} opens, then pick your Aspect and Order. You can change them until the season opens. A pick made after the season opens does not count for the draw.`,
+      `Sign in before ${SEASON} opens, then pick your ${sharedWords.faction.one} and Order. You can change them until the season opens. A pick made after the season opens does not count for the draw.`,
     ],
   },
   {
