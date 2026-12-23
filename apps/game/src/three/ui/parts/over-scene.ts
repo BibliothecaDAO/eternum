@@ -1,4 +1,4 @@
-import { titled, type UiLook } from "../ui-look";
+import { LEAST_TITLE, titled, type UiLook } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import {
   column,
@@ -72,7 +72,8 @@ export const overSceneOf = (look: UiLook) => {
     const { note, wide, press, disabled = false } = options;
     const ink = disabled ? tone.muted : tone.ink;
     const { word } = options;
-    const letters = titled(type.title);
+    const usualLetters = titled(type.title);
+    const letters = note ? { ...usualLetters, line: usualLetters.size } : usualLetters;
     const usual = wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
     const said = column(
       [
@@ -127,7 +128,12 @@ export const overSceneOf = (look: UiLook) => {
   const titleInBar = (line: string, width: number): UiText => {
     const style: UiTextStyle =
       width < NARROW.width ? { ...type.title, size: type.title.size - NARROW.less } : type.title;
-    return text(line, outlined(style), tone.gold, { lines: 1, shrink: true, element: { tag: "h1" } });
+    return text(line, outlined(style), tone.gold, {
+      lines: 1,
+      shrink: true,
+      leastSize: LEAST_TITLE,
+      element: { tag: "h1" },
+    });
   };
 
   function bigTitle(line: string, place: BurstPlace): UiBox;
