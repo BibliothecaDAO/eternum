@@ -3,6 +3,8 @@ import { existsSync } from "node:fs";
 import { orders, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { LAB_SCREENS } from "@/shell/lab/app-lab-fixtures";
+import { seasonPlayerHome } from "@/shell/season";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { orderSign, SIGN_PICTURE } from "@/three/constants/kit-pictures";
@@ -14,7 +16,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
 import { type HomeHappenings, homeNewsOf, prizeLineOf } from "./home-news";
-import { preregistrationPlay } from "./home-play";
+import { orderShown, preregistrationPlay } from "./home-play";
 import { type HomeFacts, homeScreen } from "./home-screen";
 
 const SIZES = [
@@ -195,4 +197,11 @@ it("sets the player's own Order on Play, whichever it is, and nothing for a play
     expect(signsFor(orderId)).toEqual(signs);
     expect(signs.map((url) => existsSync(`public${url}`))).toEqual([true, true]);
   }
+});
+
+it("shows the Order of the player's Realm once they play, and the one they chose until then", () => {
+  const [playing] = LAB_SCREENS["season-running"].games;
+  const own = seasonPlayerHome(playing).order!.orderId;
+  const chosen = orders.find(({ orderId }) => orderId > 0 && orderId !== own)!.orderId;
+  expect([orderShown(playing!, chosen), orderShown(null, chosen), orderShown(null, null)]).toEqual([own, chosen, null]);
 });

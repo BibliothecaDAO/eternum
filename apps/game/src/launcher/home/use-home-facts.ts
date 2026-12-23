@@ -29,7 +29,7 @@ import { useRaceRank } from "../race-rank";
 import { usePurse } from "../use-purse";
 import { useGuardAttack } from "./guard-attack";
 import { homeNewsOf, prizeLineOf } from "./home-news";
-import { preregistrationPlay } from "./home-play";
+import { orderShown, preregistrationPlay } from "./home-play";
 import type { Door, HomeFacts } from "./home-screen";
 import { useTodayQuest } from "./today-quest";
 
@@ -80,8 +80,8 @@ export const useHomeFacts = (): HomeFacts => {
   const link = useOpenedLink();
   const follow = (href: string) => navigate(href);
   const isInvited = sessionStatus === "anonymous" && (link.status === "loading" || link.status === "open");
-  const order = useOrderIntent().intent.data?.order ?? null;
-  const isRegistered = order !== null;
+  const chosenOrder = useOrderIntent().intent.data?.order ?? null;
+  const isRegistered = chosenOrder !== null;
   const ahead =
     opening && season?.status !== "Live"
       ? preregistrationPlay({ season: opening.season, secondsLeft: opening.startsAt - now, isRegistered })
@@ -90,7 +90,7 @@ export const useHomeFacts = (): HomeFacts => {
   const joinSeason = () => requestSignIn(season ? entryHref(season) : ISLANDS_PATH);
   return {
     player,
-    order,
+    order: orderShown(own, chosenOrder),
     purse,
     signIn: sessionStatus === "anonymous" ? () => requestSignIn() : null,
     news: homeNewsOf({

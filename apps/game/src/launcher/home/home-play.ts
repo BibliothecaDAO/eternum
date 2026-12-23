@@ -1,3 +1,5 @@
+import type { DirectoryGame } from "@/shell/herald";
+import { seasonPlayerHome } from "@/shell/season";
 import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
@@ -16,3 +18,6 @@ export const preregistrationPlay = ({ season, secondsLeft, isRegistered }: Seaso
     href: NEXT_SEASON_PATH,
   };
 };
+
+export const orderShown = (season: Pick<DirectoryGame, "player_state"> | null, chosen: number | null): number | null =>
+  seasonPlayerHome(season).order?.orderId ?? chosen;
