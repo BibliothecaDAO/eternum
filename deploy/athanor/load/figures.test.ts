@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { boxLoad } from "./box";
-import { catchUp, distribution, failsTooOften, figuresOf, windowsUntil } from "./figures";
+import { catchUp, distribution, failsTooOften, figuresOf, playedOrFailed, windowsUntil } from "./figures";
 import { pauseIn } from "./pause";
 import type { Sample } from "./player";
 import { reportOf } from "./report";
@@ -168,4 +168,16 @@ test("a Herald first heard after the node has passed every block up to its head"
   markUpTo(seen, 102, 100);
   markUpTo(seen, 103, 100);
   expect([...seen.keys()]).toEqual([100, 101, 102, 103]);
+});
+
+test("a run that fails is named in the report beside the runs that finished", async () => {
+  const { failure, ...failed } = await playedOrFailed(() => Promise.reject(new Error("Herald answered 502")));
+  expect(failure).toBe("Herald answered 502");
+  const figures = [
+    { ...figuresOf(window, samples, watched), inGame: { entered: 20, called: 20 } },
+    { ...figuresOf(failed.windows[0]!, failed.samples, watched), inGame: failed },
+  ];
+  const text = reportOf("fights", "small", figures);
+  expect(text).toContain("## all fight at once (1 runs)");
+  expect(text).toContain("## a run that failed: Herald answered 502 (1 runs)");
 });

@@ -5,7 +5,7 @@ import { readHerald } from "@bibliothecadao/eternum/shard";
 import environments from "../../first/environments.json";
 import { boxLoad, readLines } from "./box";
 import type { Arrival, Job, Report, Request } from "./crowd";
-import { figuresOf, type Window, windowsUntil } from "./figures";
+import { figuresOf, type Played, playedOrFailed, windowsUntil } from "./figures";
 import { pauseIn } from "./pause";
 import type { Sample } from "./player";
 import { reportOf } from "./report";
@@ -21,13 +21,6 @@ interface Setting {
   workers: number;
   runs: number;
   minutes: number;
-}
-
-interface Played {
-  windows: Window[];
-  samples: Sample[];
-  entered: number;
-  called: number;
 }
 
 interface Run extends Played {
@@ -188,17 +181,21 @@ async function record(scenario: string, target: Target, setting: Setting): Promi
   const deepTick = scenario === "deep" ? await deepTickSeconds(shard, target.gameId) : undefined;
   const crowd = await openCrowd(target, setting);
   const runs: Run[] = [];
+  let failed = false;
   try {
-    for (let run = 0; run < setting.runs && !crowd.stopping.aborted; run++) {
+    for (let run = 0; run < setting.runs && !failed && !crowd.stopping.aborted; run++) {
       const stop = watchChain(shard, target.gameId, deepTick);
-      const played = await scenarios[scenario]!({ crowd, target, setting }, run);
+      const { failure, ...played } = await playedOrFailed(() => scenarios[scenario]!({ crowd, target, setting }, run));
+      failed = failure !== undefined;
       const watched = await stop();
       runs.push({ ...played, windows: windowsUntil(watched.until, played.windows), watched });
-      console.error(`${scenario}: run ${run + 1} of ${setting.runs} done, ${played.samples.length} plays`);
+      const ended = failure === undefined ? `done, ${played.samples.length} plays` : `failed: ${failure}`;
+      console.error(`${scenario}: run ${run + 1} of ${setting.runs} ${ended}`);
     }
   } finally {
     crowd.close();
   }
+  if (failed) process.exitCode = 1;
   return { scenario, setting: describe(target, setting), runs };
 }
 
@@ -274,4 +271,4 @@ function whole(value: string): number {
 }
 
 await main();
-process.exit(0);
+process.exit();

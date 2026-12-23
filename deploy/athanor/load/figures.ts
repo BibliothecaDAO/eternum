@@ -39,6 +39,29 @@ export function distribution(values: readonly number[]): Distribution | null {
 
 const present = (values: (number | undefined)[]): number[] => values.filter((value) => value !== undefined);
 
+export interface Played {
+  windows: Window[];
+  samples: Sample[];
+  entered: number;
+  called: number;
+}
+
+export async function playedOrFailed(play: () => Promise<Played>): Promise<Played & { failure?: string }> {
+  const from = Date.now();
+  try {
+    return await play();
+  } catch (error) {
+    const failure = (error as Error).message;
+    return {
+      windows: [{ label: `a run that failed: ${failure}`, from, to: Date.now() + 1 }],
+      samples: [],
+      entered: 0,
+      called: 0,
+      failure,
+    };
+  }
+}
+
 export const windowsUntil = (until: number, windows: readonly Window[]): Window[] =>
   windows.filter(({ from }) => from < until).map((window) => ({ ...window, to: Math.min(window.to, until) }));
 
