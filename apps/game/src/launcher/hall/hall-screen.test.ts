@@ -6,6 +6,7 @@ import { heightWithin } from "@/three/ui/ui-layout";
 import type { UiBox } from "@/three/ui/ui-node";
 
 import { type HallLinks, type HallPage, hallScreen } from "./hall-screen";
+import type { HallInvite } from "./use-hall-invite";
 
 beforeAll(giveTestPageAnInterfaceSurface);
 
@@ -16,7 +17,6 @@ const LINKS: HallLinks = {
   linkWallet: null,
   changeBackup: nothing,
   sendLords: null,
-  invite: nothing,
   askCode: nothing,
   createRealm: nothing,
   check: nothing,
@@ -35,10 +35,25 @@ const winsOf = (count: number): HallPage => ({
   own: true,
   wins: { state: "played", wins: Array.from({ length: count }, (_, at) => ({ ...WIN, key: String(at) })) },
 });
+const UNMADE: HallInvite = {
+  link: {
+    link: undefined,
+    code: undefined,
+    aspect: undefined,
+    url: () => "",
+    posted: nothing,
+    publish: async () => {},
+    failed: false,
+    retry: nothing,
+  },
+  isMaking: true,
+  copying: { copy: nothing, copied: () => false, failed: false },
+  joined: null,
+};
 const PAGES: HallPage[] = [
   winsOf(1),
   winsOf(20),
-  { tab: "friends", friends: { friends: null, online: 0, earned: null, leader: null, retry: null } },
+  { tab: "friends", friends: { friends: null, online: 0, earned: null, leader: null, retry: null }, invite: UNMADE },
 ];
 
 const TABS = { shown: ["you", "wins", "wallet", "friends"] as const, choose: nothing, online: 0, prizeWaits: false };
