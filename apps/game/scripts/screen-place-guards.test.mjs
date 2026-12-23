@@ -25,9 +25,17 @@ it("refuses a screen's test that measures, wherever it does: in the check, befor
   const byAChosenSide = `const at = (part, side) => parseFloat(part.style[side]);`;
   const takenApart = `const { left } = part.style;`;
   const takenApartInOneGo = `const widthOf = ({ style: { width } }) => parseFloat(width);`;
-  const measured = [inTheCheck, beforeIt, inAHelper, inTheMatcher, throughTheLayout];
-  const taken = [throughATakenStyle, byAChosenSide, takenApart, takenApartInOneGo];
-  for (const source of [...measured, ...taken])
+  for (const source of [
+    inTheCheck,
+    beforeIt,
+    inAHelper,
+    inTheMatcher,
+    throughTheLayout,
+    throughATakenStyle,
+    byAChosenSide,
+    takenApart,
+    takenApartInOneGo,
+  ])
     expect(await rulesHit(source, SCREEN_TEST), source).toEqual([SCREEN_PLACE_RULE]);
 });
 
