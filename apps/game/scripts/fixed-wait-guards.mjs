@@ -1,17 +1,12 @@
 import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { EVERY_TEST } from "./vacuous-check-guards.mjs";
 
 export const FIXED_WAIT_RULE = "fixed-wait/no-fixed-wait";
 export const WATCH_WINDOW_RULE = "fixed-wait/watch-window";
 export const SLEEP_CALLS = ["sleep", "pause", "setTimeout"];
 
 const SCRIPTS = ["apps/game/scripts/**/*.{js,mjs}"];
-
-const TESTS = [
-  "apps/game/src/**/*.test.{ts,tsx}",
-  "packages/*/src/**/*.test.{ts,tsx}",
-  "apps/game/scripts/**/*.test.mjs",
-];
 
 const isNamed = (callee, names) =>
   (callee.type === "Identifier" && names.includes(callee.name)) ||
@@ -22,6 +17,13 @@ const isFixedWait = (callee) =>
   (callee.type === "MemberExpression" &&
     callee.property.type === "Identifier" &&
     ["sleep", "waitForTimeout"].includes(callee.property.name));
+
+const isARealSleep = (callee) =>
+  (callee.type === "Identifier" && callee.name === "sleep") ||
+  (callee.type === "MemberExpression" &&
+    isNamed(callee, ["sleep"]) &&
+    callee.object.type === "Identifier" &&
+    callee.object.name === "Bun");
 
 const variableNamed = (scope, name) => {
   for (let at = scope; at; at = at.upper) {
@@ -178,7 +180,7 @@ const testWaits = (report) => {
       if (resolvesOnATimer(node)) timers.push(node);
     },
     CallExpression(node) {
-      if (isNamed(node.callee, ["sleep"]) && node.parent.type === "AwaitExpression") report(node, message);
+      if (isARealSleep(node.callee) && node.parent.type === "AwaitExpression") report(node, message);
       if (setsTheRealClock(node)) realClockInTheFile = true;
     },
     "Program:exit"() {
@@ -208,7 +210,7 @@ export const fixedWaitGuardConfigs = [
     rules: { [WATCH_WINDOW_RULE]: "error" },
   },
   {
-    files: [...SCRIPTS, ...TESTS],
+    files: [...SCRIPTS, EVERY_TEST],
     ignores: ["apps/game/scripts/client-playtest/wait.mjs", "apps/game/scripts/client-playtest/run-owner.mjs"],
     plugins: { "fixed-wait": FIXED_WAIT_PLUGIN },
     rules: { [FIXED_WAIT_RULE]: "error" },

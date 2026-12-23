@@ -87,6 +87,7 @@ describe("a unit test waits for what it needs, never for a guessed time", () => 
     ],
     ["a timer in a block", "it('reads', async () => { await new Promise((r) => { window.setTimeout(r, 5); }); });"],
     ["an awaited sleep", "it('reads', async () => { await sleep(100); });"],
+    ["the runtime's own sleep", "it('reads', async () => { await Bun.sleep(20); });"],
     [
       "a timer behind a helper",
       "const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); it('reads', async () => { await wait(10); });",
@@ -151,6 +152,14 @@ describe("a unit test waits for what it needs, never for a guessed time", () => 
   ])("lets %s through", async (_, source) => {
     expect(await rulesHit(source, TEST_FILE)).toEqual([]);
   });
+
+  it.each(["deploy/athanor/scripts", "apps/launch-service/src", "apps/realms/server", "packages/core/src", "config"])(
+    "holds the tests of %s too",
+    async (folder) => {
+      const source = "it('reads', async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });";
+      expect(await rulesHit(source, `${folder}/zz-guard-fixture.test.ts`)).toEqual([FIXED_WAIT_RULE]);
+    },
+  );
 });
 
 describe("a Python script waits for what it needs, and paces a rate limit only through its pace()", () => {
