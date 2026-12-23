@@ -224,12 +224,14 @@ const doctrineRealm = (level: number, raisedTroop: TroopType | null): RealmResea
   level: (row) => (row === research.DOCTRINE_RESEARCH ? level : COMPLETE_ROWS_REALM.level(row)),
   raisedTroop,
 });
+const raises = (percent: string, troop: TroopType) =>
+  tree.doctrine.anHour(tree.doctrine.raises(percent, frontierTroopName(troop)!));
 const summary = () => seenText(one("[data-choice-summary]")!);
 
 it("holds the Doctrine until a troop kind is picked, each of the three offered", () => {
   const realm = doctrineRealm(3, TroopType.Knight);
   const { research: order, pickTroop } = show(realm, { picked: DOCTRINE });
-  expect(summary()).toBe("Doctrine · level 3 · +30% Knights an hour");
+  expect(summary()).toBe([tree.names.doctrine, tree.level(3), raises("+30%", TroopType.Knight)].join(" · "));
   expect(said([...footer().querySelectorAll("[data-lock-reason]")])).toEqual([tree.doctrine.pick]);
   const held = verb(nodeOf(realm, DOCTRINE))!;
   expect(held.disabled).toBe(true);
@@ -244,14 +246,14 @@ it("holds the Doctrine until a troop kind is picked, each of the three offered",
 });
 
 it.each([
-  [0, null, TroopType.Knight, "No bonus yet → +10% Knights an hour", null],
-  [3, TroopType.Knight, TroopType.Knight, "+30% → +40% Knights an hour", null],
+  [0, null, TroopType.Knight, tree.step(tree.doctrine.none, raises("+10%", TroopType.Knight)), null],
+  [3, TroopType.Knight, TroopType.Knight, tree.step("+30%", raises("+40%", TroopType.Knight)), null],
   [
     3,
     TroopType.Knight,
     TroopType.Archer,
-    "+30% Knights → +40% Archers an hour",
-    "Knights lose their +30%. Archers get the full +40%.",
+    tree.step(tree.doctrine.raises("+30%", frontierTroopName(TroopType.Knight)!), raises("+40%", TroopType.Archer)),
+    tree.doctrine.moves(frontierTroopName(TroopType.Knight)!, "+30%", frontierTroopName(TroopType.Archer)!, "+40%"),
   ],
 ])(
   "at level %s raising %s, picking %s says what changes and orders that kind",
@@ -259,17 +261,16 @@ it.each([
     const realm = doctrineRealm(level, raised);
     const { research: order } = show(realm, { picked: DOCTRINE, troop });
     expect(summary().endsWith(effect)).toBe(true);
-    expect(seenText(one('[data-lab="node-choice"]')!).includes("lose their")).toBe(moves !== null);
-    if (moves) expect(seenText(one('[data-lab="node-choice"]')!)).toContain(moves);
+    expect(said([...one('[data-lab="node-choice"]')!.querySelectorAll("[role=status]")])).toEqual(moves ? [moves] : []);
     verb(nodeOf(realm, DOCTRINE))!.click();
     expect(order).toHaveBeenCalledWith(expect.objectContaining({ key: DOCTRINE }), troop);
   },
 );
 
 it.each([
-  [0, "0% → 3% of troops return home", "0 → 3% home"],
-  [4, "12% → 15% of troops return home", "12 → 15% home"],
-  [33, "99% → 100% of troops return home", "99 → 100% home"],
+  [0, tree.step("0%", tree.effects.homecoming("3%")), tree.shortEffects.homecoming("0", "3%")],
+  [4, tree.step("12%", tree.effects.homecoming("15%")), tree.shortEffects.homecoming("12", "15%")],
+  [33, tree.step("99%", tree.effects.homecoming("100%")), tree.shortEffects.homecoming("99", "100%")],
 ])("says what share of the troops Homecoming brings back at level %s, never past all of them", (level, long, short) => {
   const HOMECOMING = `row-${research.HOMECOMING_RESEARCH}`;
   const realm = {
@@ -280,4 +281,20 @@ it.each([
   expect(summary().endsWith(long)).toBe(true);
   show(realm, { form: "phone" });
   expect(seenText(card(HOMECOMING)).endsWith(short)).toBe(true);
+});
+
+it("finishes Homecoming once every troop comes home, with nothing left to buy", () => {
+  const HOMECOMING = `row-${research.HOMECOMING_RESEARCH}`;
+  const allHome = Math.ceil(10_000 / COMPLETE_ROWS_REALM.board.homecomingStepBps);
+  const realm = {
+    ...COMPLETE_ROWS_REALM,
+    level: (row: number) => (row === research.HOMECOMING_RESEARCH ? allHome : COMPLETE_ROWS_REALM.level(row)),
+  };
+  const node = nodeOf(realm, HOMECOMING);
+  expect([node.state, node.nextLevel, node.essence, node.needs]).toEqual(["done", undefined, undefined, []]);
+  show(realm, { picked: HOMECOMING });
+  expect(summary().endsWith(tree.effects.homecoming("100%"))).toBe(true);
+  expect(footer().querySelectorAll("button")).toHaveLength(0);
+  show(realm, { form: "phone" });
+  expect(seenText(card(HOMECOMING)).endsWith(tree.shortEffects.homecoming("100%"))).toBe(true);
 });

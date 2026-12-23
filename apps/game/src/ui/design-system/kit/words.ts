@@ -2477,7 +2477,7 @@ const RESEARCH_TREE = {
     rations: (step: string) => `A troop costs ${step} wheat less each level`,
     doctrine: (step: string) => `${step} troops an hour for one troop kind. Switch kind at any level.`,
     homecoming: (step: string, cap: string) =>
-      `${step} of surviving troops return home when the day ends, up to ${cap} (never Deep guards, never past troop storage)`,
+      `${step} of surviving troops return home when the day ends, up to ${cap} (never ${DEEP} guards, never past troop storage)`,
   },
   doctrine: {
     kind: "Troop kind",
@@ -2500,7 +2500,7 @@ const RESEARCH_TREE = {
     homecoming: (percent: string) => `${percent} of troops return home`,
   },
   shortEffects: {
-    homecoming: (now: string, next: string) => `${figureStep(now, next)} home`,
+    homecoming: (now: string, next?: string) => `${next === undefined ? now : figureStep(now, next)} home`,
     oaths: (now: string, next?: string) => `${next !== undefined ? figureStep(now, next) : now} Oaths`,
     troops: (now: string, next?: string) => (next !== undefined ? `${figureStep(now, next)}/hr` : `${now}/hr`),
     rations: (now: string, next?: string) =>

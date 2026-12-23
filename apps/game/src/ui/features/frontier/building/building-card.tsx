@@ -59,7 +59,7 @@ export const BuildingCard = ({
     sending: node !== undefined && actions.sending(node),
     fix: (need) => (node && tree ? actions.fixFor(need, node, tree.nodes) : undefined),
     perHour: (kind) => realmPerHour(setup.store, safeInteger(realm.entity_id), FRONTIER_STORES[kind].resource, tick),
-    onResearch: () => node && actions.research(node),
+    onResearch: () => node && actions.research(node, null),
     demolish: (
       <DestroyBuildingButton
         key={`${building.innerCol}:${building.innerRow}`}

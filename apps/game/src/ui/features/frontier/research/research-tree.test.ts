@@ -144,6 +144,8 @@ it("assigns every node its castle's era and derives prerequisite link states fro
     [`row-${research.OATH_SLOTS_RESEARCH}`, 1],
     [`row-${research.STAMINA_RESEARCH}`, 3],
     [`row-${research.RATIONS_RESEARCH}`, 3],
+    [`row-${research.DOCTRINE_RESEARCH}`, 2],
+    [`row-${research.HOMECOMING_RESEARCH}`, 3],
   ]);
   const links = (realm: RealmResearchFacts) => readResearchLinks(readResearchTree(realm)).map(({ state }) => state);
   expect(readResearchLinks(readResearchTree(EARLY_REALM))).toEqual([

@@ -214,18 +214,27 @@ function homecomingNode(realm: RealmResearchFacts): TreeNode {
   const { names, lines, effects, shortEffects } = words.researchTree;
   const step = realm.board.homecomingStepBps;
   const homeAt = (level: number) => Math.min(ALL_TROOPS_BPS, level * step) / ALL_TROOPS_BPS;
-  const node = levelledNode(realm, research.HOMECOMING_RESEARCH, {
+  const whenAllComeHome = Math.ceil(ALL_TROOPS_BPS / step);
+  const untilAllComeHome = {
+    ...realm,
+    rule: (row: number) => ({ ...realm.rule(row), lastLevel: whenAllComeHome }),
+  };
+  const node = levelledNode(untilAllComeHome, research.HOMECOMING_RESEARCH, {
     branch: "army",
     icon: "troops",
     name: names.homecoming,
     line: lines.homecoming(bonusAt(step, 1), formatPercent(1)),
     figureAt: (level) => formatPercent(homeAt(level)),
   });
-  const next = homeAt(node.level + 1);
+  const { now, next } = node.figure;
   return {
     ...node,
-    gives: { line: node.gives.line, now: node.figure.now, next: effects.homecoming(formatPercent(next)) },
-    shortEffect: shortEffects.homecoming(formatExact(homeAt(node.level) * 100), formatPercent(next)),
+    gives: {
+      line: node.gives.line,
+      now: next === undefined ? effects.homecoming(now) : now,
+      next: next && effects.homecoming(next),
+    },
+    shortEffect: shortEffects.homecoming(next === undefined ? now : formatExact(homeAt(node.level) * 100), next),
   };
 }
 
