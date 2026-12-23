@@ -126,7 +126,7 @@ const fragmentsChip = (
           text(held === null ? sharedWords.unknown : formatShort(held), type.strong, tone.ink),
           shownMark(look, { size: 24, iconUrl: iconUrl("plus"), label: line, ground: "add", expanded: open }),
         ],
-        { gap: sizes.gap, height: 36, align: "center" },
+        { gap: 8, height: 36, align: "center" },
       ),
     ],
   });
