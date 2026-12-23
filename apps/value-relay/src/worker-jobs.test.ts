@@ -397,7 +397,7 @@ it("settles games and pays races before the Deep, and reports their failures bes
     job_failures: [
       { job: "settle ended games", game: 7 },
       { job: "pay race rewards", game: null },
-      { job: "keep the Deep paid", game: null, cause: "confirmed_herald_read_unavailable" },
+      { job: "keep the Deep paid", game: null, cause: "https://herald.test/[redacted] answered 503" },
     ],
   });
 });
