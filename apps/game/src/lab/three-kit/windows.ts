@@ -12,6 +12,7 @@ export const frameSamples: PartSamples = ({ kit, iconUrl, width }) => {
       title: "A full window",
       iconUrl,
       cue: [kit.chip("Cue")],
+      back: { label: "Back to the first", press },
       closing,
       body: LINES.map((line) => kit.read(line)),
       note: kit.read("A note"),

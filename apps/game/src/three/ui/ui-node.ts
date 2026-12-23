@@ -119,6 +119,7 @@ export interface UiBox extends UiPlacement {
   untouched?: boolean;
   runsOut?: number;
   sent?: UiBox;
+  leastPress?: number;
 }
 
 export interface UiText extends UiPlacement {

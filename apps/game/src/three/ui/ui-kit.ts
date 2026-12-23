@@ -26,7 +26,7 @@ import { plateOf, type PlateOptions, roomIn } from "./parts/plate";
 import { floatingOf } from "./parts/floating";
 import { cardsOf } from "./parts/card";
 import { confirmOf } from "./parts/confirm";
-import { APP_LOOK, tintOf, type UiButtonKind, type UiLook, type UiTint, underTitle } from "./ui-look";
+import { APP_LOOK, FINGER_PRESS, tintOf, type UiButtonKind, type UiLook, type UiTint, underTitle } from "./ui-look";
 import { portraitOf } from "./parts/portrait";
 import { wordPlateOf } from "./parts/word-plate";
 import {
@@ -124,7 +124,6 @@ export const kitOf = (look: UiLook) => {
   const viewStyle: UiViewStyle = {
     focus: look.focus,
     scrollbar: withAlpha(TONE.muted, 0.45),
-    under: TONE.surface,
     tip: (words) =>
       column([text(words, TYPE.body, TONE.ink, { align: "center" })], {
         pad: insideFrame(look.frame.card, TIP_PAD),
@@ -266,6 +265,7 @@ export const kitOf = (look: UiLook) => {
         height: drawnHeight,
         pad: [0, wordSide, 0, sidePad],
         leastSidePad: 8,
+        leastPress: size === "small" ? FINGER_PRESS : undefined,
         align: "center",
         justify: "center",
         paint: refused ? face.off : face.rest,
@@ -319,6 +319,7 @@ export const kitOf = (look: UiLook) => {
     return row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24, disabled ? DISABLED_STRENGTH : 1)], {
       width: sizes[size].height,
       height: sizes[size].height,
+      leastPress: size === "small" ? FINGER_PRESS : undefined,
       align: "center",
       justify: "center",
       ...(kind === "quiet" ? washed(lit) : { paint: lit ? disc.chosen : disc.rest }),

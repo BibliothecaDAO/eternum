@@ -343,3 +343,36 @@ it("says its line right under its title, from the same left edge", () => {
   );
   expect([line!.x, line!.y]).toEqual([title!.x, title!.y + title!.height]);
 });
+
+it("goes back by the arrow before its title, and is closed whole by its cross", () => {
+  const [back, shut] = [vi.fn(), vi.fn()];
+  const closing = { label: "Close", iconUrl: "/close.png", close: shut };
+  view.show(() => frame({ title: "Aldric", back: { label: "Back", press: back }, closing, body: [], maxHeight: 300 }));
+  buttonNamed("Back").click();
+  expect([back.mock.calls.length, shut.mock.calls.length]).toEqual([1, 0]);
+  buttonNamed("Close").click();
+  expect([back.mock.calls.length, shut.mock.calls.length]).toEqual([1, 1]);
+  view.show(() => frame({ title: "Messages", closing, body: [], maxHeight: 300 }));
+  expect(buttonNamed("Back")).toBeUndefined();
+});
+
+it.each([
+  { pointer: "finger", coarse: true, reached: 44 },
+  { pointer: "mouse", coarse: false, reached: 0 },
+])("a small button and a chip answer a $pointer as high as it needs, around the plate drawn", ({ coarse, reached }) => {
+  vi.stubGlobal("matchMedia", () => ({ matches: coarse }));
+  const pointed = new UiView(surface, VIEW_STYLE);
+  vi.unstubAllGlobals();
+  const small = button("Reply", () => {}, { size: "small" });
+  const chip = kitOf(APP_LOOK).chip("Mute", { press: () => {} });
+  pointed.show(() => stack([small, chip], { width: 300, height: 200, align: "center" }));
+  for (const [name, drawn] of [
+    ["Reply", small.height!],
+    ["Mute", chip.height!],
+  ] as const) {
+    const { top, height } = buttonNamed(name).style;
+    expect(parseFloat(height)).toBe(Math.max(reached, drawn));
+    expect(parseFloat(top) + parseFloat(height) / 2).toBe(100);
+  }
+  pointed.dispose();
+});
