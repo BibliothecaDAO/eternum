@@ -13,6 +13,21 @@ interface LabConversation {
   messages: readonly DirectMessage[];
 }
 
+const labMutes = () => {
+  let list = { blocked: [] as string[], version: 0 };
+  const hold = (blocked: string[]) => (list = { blocked, version: list.version + 1 });
+  return {
+    answer: ({ pathname }: URL, { method = "GET", body }: RequestInit = {}) => {
+      const others = (id: string) => list.blocked.filter((each) => each !== id);
+      if (method === "POST") {
+        const { realmsId } = JSON.parse(String(body)) as { realmsId: string };
+        return hold([...others(realmsId), realmsId]);
+      }
+      return method === "DELETE" ? hold(others(decodeURIComponent(pathname.split("/").at(-1)!))) : list;
+    },
+  };
+};
+
 export const answerLabChat = ({
   gameRooms = [],
   history = () => [],
@@ -23,6 +38,7 @@ export const answerLabChat = ({
   conversations?: readonly LabConversation[];
 }) => {
   const Network = window.WebSocket;
+  const mutes = labMutes();
   const network = window.fetch.bind(window);
   const previousFetch = window.fetch;
   window.fetch = (input, init) => {
@@ -37,7 +53,7 @@ export const answerLabChat = ({
       if (!held) return Promise.resolve(new Response(null, { status: 404 }));
       return Promise.resolve(Response.json({ messages: held.messages, nextCursor: null }));
     }
-    if (url.pathname === "/api/chat/blocks") return Promise.resolve(Response.json({ blocked: [], version: 0 }));
+    if (url.pathname.startsWith("/api/chat/blocks")) return Promise.resolve(Response.json(mutes.answer(url, init)));
     return network(input, init);
   };
   const player = { playerId: LAB_SESSION.user.realmsId, displayName: LAB_SESSION.user.name };
