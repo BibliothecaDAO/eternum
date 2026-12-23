@@ -63,3 +63,8 @@ it("says nothing when it only repeats the words beside it", () => {
   view.show(() => column([bar({ value: 96, max: 120, width: WIDTH })]));
   expect(surface.querySelector('[role="meter"]')).toBeNull();
 });
+
+it("adds what is gained in gold, up to the bar's end", () => {
+  expect(widthsDrawnIn({ value: 30, max: 120, gain: 60 }, APP_LOOK.bar.fill.gold![0])).toEqual([60]);
+  expect(widthsDrawnIn({ value: 90, max: 120, gain: 60 }, APP_LOOK.bar.fill.gold![0])).toEqual([30]);
+});

@@ -14,6 +14,5 @@
   "apps/game/src/ui/features/frontier/frame/watching.ts": 1,
   "apps/game/src/ui/features/frontier/relics/relic-dock-screen.ts": 3,
   "apps/game/src/ui/features/frontier/tip-card.ts": 1,
-  "apps/game/src/ui/features/frontier/troops/unit-details-screen.ts": 2,
   "apps/game/src/ui/features/frontier/tutorial/emissary-screen.ts": 2
 }

@@ -65,6 +65,27 @@ interface UiButtonOptions {
   grow?: number;
 }
 
+interface UiPanelOptions {
+  face?: undefined;
+  title?: string;
+  label?: string;
+  chosen?: boolean;
+  iconUrl?: string;
+  cue?: UiNode;
+  body: UiChildren;
+  flush?: boolean;
+  attributes?: UiElement["attributes"];
+}
+
+interface UiInnerPanelOptions
+  extends
+    Pick<UiBox, "key" | "width" | "height" | "grow" | "gap" | "pad" | "align" | "justify">,
+    Pick<UiElement, "label" | "tip" | "press" | "attributes"> {
+  face: "panel" | "well" | "quiet";
+  edge?: UiTint;
+  body: UiChildren;
+}
+
 const DISABLED_STRENGTH = 0.45;
 const PICTURE_ROOM = 8;
 const PICTURE_SIDE = 10;
@@ -99,7 +120,16 @@ export const kitOf = (look: UiLook) => {
 
   const read = (value: string, options: Partial<UiText> = {}): UiText => text(value, TYPE.body, TONE.muted, options);
 
-  const panel = ({
+  const panel = (options: UiPanelOptions | UiInnerPanelOptions): UiBox =>
+    options.face === undefined ? standingPanel(options) : innerPanel(options);
+
+  const innerPanel = ({ face, edge, body, label, tip, press, attributes, ...placement }: UiInnerPanelOptions): UiBox =>
+    plateOf(look)(
+      column(body, { ...placement, element: { tag: press ? "button" : "div", label, tip, press, attributes } }),
+      { face, edge },
+    );
+
+  const standingPanel = ({
     title,
     label = title,
     chosen = false,
@@ -108,16 +138,7 @@ export const kitOf = (look: UiLook) => {
     body,
     flush = false,
     attributes,
-  }: {
-    title?: string;
-    label?: string;
-    chosen?: boolean;
-    iconUrl?: string;
-    cue?: UiNode;
-    body: UiChildren;
-    flush?: boolean;
-    attributes?: UiElement["attributes"];
-  }): UiBox =>
+  }: UiPanelOptions): UiBox =>
     column(
       [
         title !== undefined && panelHead(title, { iconUrl, cue }),

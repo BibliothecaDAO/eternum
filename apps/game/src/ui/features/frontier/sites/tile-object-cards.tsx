@@ -10,7 +10,6 @@ import { reachMark } from "../depth-art";
 import { useFrameSheet } from "../use-frame-sheet";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, row } from "@/three/ui/ui-node";
-import { windowsOf } from "@/three/ui/ui-window";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -32,7 +31,7 @@ export const SpireCard = ({ onClose }: { onClose: () => void }) => {
     label: words.spireWord,
     close: onClose,
     build: ({ look, width, height }) =>
-      windowsOf(look).frame({
+      kitOf(look).frame({
         title: words.spireWord,
         closing: { label: words.close, iconUrl: iconUrl("close"), close: onClose },
         width,
