@@ -75,6 +75,10 @@ export class Launcher {
     window.addEventListener("resize", () => this.fitCamera());
   }
 
+  holds(files: PlaceFiles): boolean {
+    return Boolean(this.keptPlaceOf(files));
+  }
+
   async prepareCovered(places: readonly PlaceFiles[], told: (share: number) => void): Promise<void> {
     const turn = ++this.turn;
     const isWanted = () => this.turn === turn;
