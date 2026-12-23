@@ -1,5 +1,7 @@
 import { balanceChange, troopChange } from "../lab-answers.mjs";
 import {
+  ASPECT_KNIGHT_SKINS,
+  GIFT_ARCHER_SKIN,
   sharedWords,
   aspects,
   BEASTS,
@@ -68,6 +70,7 @@ import {
   buttonNamed,
   chooseAspect,
   chooseLayer,
+  claimTheDailyQuest,
   clickToResultStep,
   deployFromTheDock,
   enterLayer,
@@ -286,11 +289,7 @@ export const ASPECT_SETTLE_STEPS = [
       const choosing = extraScreenshot("aspect-choice");
       if (sent !== 0 || !askedForAnAspect(choices)) return { choices, sent, choosing };
       const order = await chooseAspect(browser, "Havoc");
-      const opensOnRealm = await waitFor(
-        browser,
-        (seen) => seen.playable && isIn(seen, "Realm", "hex"),
-        PLAYABLE_WAIT_MS,
-      );
+      const opensOnRealm = await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), PLAYABLE_WAIT_MS);
       const founded = browser.read(`JSON.stringify(
         (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason")
       )`);
@@ -349,28 +348,12 @@ export const DAILY_QUEST_STEPS = [
   {
     name: "collect-daily-quest",
     play: async ({ browser, extraScreenshot }) => {
-      await openDailyQuestIfChip(browser);
-      const ready = await readUntil(
-        () =>
-          browser.read(`JSON.stringify((() => {
-        const panel = document.querySelector('[data-daily-quest]');
-        return { text: panel?.textContent, collect: [...(panel?.querySelectorAll('button') ?? [])].some(b => b.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))} && !b.disabled) };
-      })())`),
-        (value) => value.collect,
-        PLAYABLE_WAIT_MS,
-      );
-      const before = extraScreenshot("quest-ready");
-      if (!ready?.collect) return { ready, before };
-      browser.click(wordAt("dayBanner.claim"));
-      const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
-        Boolean,
-        PLAYABLE_WAIT_MS,
-      );
+      const claim = await claimTheDailyQuest({ browser, extraScreenshot });
+      if (!claim.ready?.collect) return claim;
       const grants = browser.read(
         `JSON.stringify((window.__labChain?.sent ?? []).filter(({command}) => command.kind === 'ClaimDailyQuest'))`,
       );
-      return { ready, before, collected, grants };
+      return { ...claim, grants };
     },
     watchMs: 0,
     verify: ({ played }) => {
@@ -574,6 +557,12 @@ const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
 async function openARivalsPage({ browser, extraScreenshot }) {
   const game = browser.read("JSON.stringify(location.href)");
   browser.run(["open", `${new URL(game).origin}${LAB_SEASON_BOARD}`]);
+  await readUntil(
+    () => browser.read(`Boolean(document.querySelector(${JSON.stringify(RIVAL_ROW)}))`),
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  const board = extraScreenshot("season-board");
   const row = await readUntil(() => browser.read(RIVAL_ROW_CENTRE), Boolean, PLAYABLE_WAIT_MS);
   if (row) browser.run(["batch", `mouse move ${row.x} ${row.y}`, "mouse down", "mouse up"]);
   const page = row ? await readUntil(() => browser.read(PLAYER_PAGE_SHOWN), Boolean, PLAYABLE_WAIT_MS) : null;
@@ -581,7 +570,7 @@ async function openARivalsPage({ browser, extraScreenshot }) {
   const shot = extraScreenshot("player-page");
   browser.run(["open", game]);
   await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
-  return { row: row?.text ?? null, page, path, shot };
+  return { row: row?.text ?? null, page, path, board, shot };
 }
 
 export const PLAYER_PAGE_STEPS = [
@@ -1017,6 +1006,7 @@ export function labCosmeticsSteps() {
       watchMs: 0,
       verify: wornInTheSkins,
     },
+    { name: "army-skins", play: readTheArmySkins, watchMs: 0, verify: eachArmySkinSaysHowItIsWorn },
     { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
       name: "use-auto",
@@ -1085,6 +1075,47 @@ const equipFromHome =
     await follow(browser, HOME_LINK);
     return { left, pressed: word, wornCards, worn };
   };
+
+const LAB_SEAL_HOLDERS_ASPECT = 3;
+const KNIGHTS = sharedWords.frontierTroopNames.Knight.other;
+const ARMY_SKIN_LINES = [
+  ...aspects.map(({ id, name }) => ({
+    paint: ASPECT_KNIGHT_SKINS[id].paint,
+    line:
+      id === LAB_SEAL_HOLDERS_ASPECT
+        ? wordTemplateAt("armySkins.wornBy", [KNIGHTS])
+        : wordTemplateAt("armySkins.wornWhenPlaying", [name]),
+  })),
+  { paint: GIFT_ARCHER_SKIN.paint, line: wordAt("armySkins.withFirstPurchase") },
+];
+
+async function readTheArmySkins({ browser, extraScreenshot }) {
+  if (!(await openTheSkins(browser))) return { missing: "home shows no way to the skins" };
+  const read = [];
+  for (const { paint, line } of ARMY_SKIN_LINES) {
+    const card = `[data-army-skin="${paint}"]`;
+    const shown = `JSON.stringify(document.querySelector(${JSON.stringify(card)}) !== null)`;
+    if (!(await readUntil(() => browser.read(shown), Boolean, SKIN_WAIT_MS))) return { missing: `no ${paint} card` };
+    browser.run(["click", card]);
+    const header = await readUntil(
+      () => browser.read('JSON.stringify(document.querySelector("[data-skins]")?.textContent ?? "")'),
+      (text) => text.includes(line),
+      SHEET_WAIT_MS,
+    );
+    extraScreenshot(paint);
+    read.push({ paint, line, said: header.includes(line) });
+  }
+  await follow(browser, HOME_LINK);
+  return { read };
+}
+
+function eachArmySkinSaysHowItIsWorn({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  const silent = played.read.filter(({ said }) => !said);
+  return silent.length === 0 && played.read.length === ARMY_SKIN_LINES.length
+    ? completed(played)
+    : failed("an army skin does not say how it is worn", { silent });
+}
 
 function wornInTheSkins({ played }) {
   if (played.missing) return failed(played.missing, played);
@@ -1270,10 +1301,10 @@ const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui
   .map(({ name, box }) => name + " at " + [box.left, box.top, box.right, box.bottom].map(Math.round).join(",")))`;
 
 async function visitTheNeighbour({ browser }) {
-  const row = await visitFromTheBoard(browser, 1);
-  if (!row) return { row };
+  const visit = await visitFromTheBoard(browser, 0);
+  if (!visit?.map) return { row: null, ...visit };
   const realm = await waitFor(browser, (seen) => seen.playable && onTheBoard(seen), SCENE_WAIT_MS);
-  return { row, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
+  return { ...visit, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
 }
 
 const onTheBoard = (seen) => seen.scene === "hex" && seen.rendered === "hex";
@@ -1289,6 +1320,7 @@ async function theBoardDrawn(browser) {
 
 function visitingTheirRealm({ played, seen }) {
   if (!played.row) return blocked("the Season's board listed no other realm to visit", played);
+  if (!played.map) return failed("the visit never opened the map", played);
   if (!played.realm || !onTheBoard(seen)) return failed("the visited realm never opened", played);
   if (!played.foot) return failed("the visit's foot with Leave is not shown", played);
   return (
@@ -1623,7 +1655,7 @@ export const WHATS_NEW_STEPS = [
   {
     name: "note-on-entry",
     play: async ({ browser }) => {
-      await waitFor(browser, (seen) => seen.playable && isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
+      await waitFor(browser, (seen) => isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
       const overTheLesson = await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS);
       await skipTheTutorial(browser);
       return { overTheLesson, lines: await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS) };
@@ -2484,8 +2516,7 @@ export const everyStock = (tiles) => tiles.includes("fragments") && tiles.includ
 
 const FAR_PLACES = { structure: 8, army: 211 };
 
-const farPlaceChip = (kind) =>
-  `section[aria-label="${HUD_WORDS.chat}"] [data-place-key$="/${kind}:${FAR_PLACES[kind]}"] button`;
+const farPlaceChip = (kind) => `[data-chat-pane] [data-place-key$="/${kind}:${FAR_PLACES[kind]}"]`;
 
 const FAR_PLACE_WAIT_MS = 20_000;
 

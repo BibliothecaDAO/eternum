@@ -3,13 +3,12 @@ import { seenText } from "@/testing/frontier/drawn-sheet";
 import { drawsWhile } from "@/testing/draws";
 import { SeasonOver } from "@/launcher/season/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, type ReactNode } from "react";
+import { act } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { wire as wireFact } from "@/testing/frontier/facts";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
-import type { HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
 import { readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { raceGoal } from "@/lab/game/race-scenario";
@@ -45,7 +44,7 @@ vi.mock("@bibliothecadao/types", async (original) => ({
   },
 }));
 const identity = vi.hoisted(() => ({
-  status: "signed-in" as "signed-in" | "signed-out",
+  status: "signed-in" as "signed-in" | "anonymous",
   session: { user: { id: "u1", realmsId: "", name: "uxplay", email: "uxplay@example.com", address: "0x7" } },
 }));
 const signIn = vi.hoisted(() => ({ request: (() => {}) as () => void }));
@@ -61,21 +60,13 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
   useIdentitySession: () => ({ status: identity.status, session: identity.session }),
 }));
 vi.mock("@/shell/sign-in/connect", () => ({ useRequestSignIn: () => () => signIn.request() }));
-vi.mock("@/ui/features/social", async (original) => ({
-  ...(await original<typeof import("@/ui/features/social")>()),
-  RealtimeChatShell: () => <input aria-label="Message" />,
-  RealtimeChatTabs: () => <div role="tablist" aria-label="Chat rooms" />,
-  RealtimeChatBody: () => <input aria-label="Message" />,
-  GameChatMap: ({ children }: { children: ReactNode }) => children,
-}));
-
 playFrontierHud();
 
 /** What the page shows of chat: whether the client is connected, and the unread count where the layout shows it. */
 const chatReading = () => ({
   connected: useRealtimeChatStore.getState().client !== null,
   unread:
-    host.querySelector('[aria-label^="Unread chat messages"]')?.textContent ??
+    host.querySelector('[data-chat-strip] [aria-label^="Unread chat messages"]')?.textContent ??
     [...host.querySelectorAll('[aria-label="Places"] button')]
       .find((button) => button.textContent?.includes("Chat"))
       ?.textContent?.replace("Chat", "") ??
@@ -177,26 +168,14 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
       place("Feed").getAttribute("aria-selected"),
     ]).toEqual([true, true, "true"]);
     await press("Season");
-    expect([
-      open("Feed"),
-      open("Season"),
-      host.querySelector("[data-wide-page]") === null,
-      place("Feed").getAttribute("aria-selected"),
-    ]).toEqual([false, true, true, "false"]);
-    await press("Season");
-    expect(panel()).toBeNull();
-    await act(async () =>
-      shownStore.applyFacts([
-        { model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) },
-        { model: "HomeAspect", key: "0xa501", value: { game_id: 1, home: "7", aspect: 1 } },
-      ] as never),
-    );
-    await press("Season");
-    expect(host.querySelector(`[data-frontier-rail][data-wide="true"] [data-wide-page] ${SEASON_PAGE}`)).not.toBeNull();
+    expect([open("Feed"), open(words.seasonBoard.title), place("Feed").getAttribute("aria-selected")]).toEqual([
+      false,
+      true,
+      "false",
+    ]);
     expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
     await press("Season");
-    expect(panel()).toBeNull();
-    expect(host.querySelector("[data-wide-page]")).toBeNull();
+    expect(open(words.seasonBoard.title)).toBe(false);
     await press("Feed");
     await press("Feed");
     expect(open("Feed")).toBe(false);
@@ -354,14 +333,14 @@ it("closes a popover first and the page under it next, one Escape each", async (
   await renderHud();
   const popovers = () => document.querySelectorAll("[data-surface-deep-switch]").length;
   await pressPlace("Season");
-  expect(surfaceNamed("Season")).not.toBeNull();
+  expect(surfaceNamed(words.seasonBoard.phoneTitle)).not.toBeNull();
   await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
-  expect([popovers(), surfaceNamed("Season") !== null]).toEqual([1, true]);
+  expect([popovers(), surfaceNamed(words.seasonBoard.phoneTitle) !== null]).toEqual([1, true]);
   const layer = document.querySelector<HTMLElement>("[data-surface-deep-switch]")!;
   await act(async () => layer.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-  expect([popovers(), surfaceNamed("Season") !== null]).toEqual([0, true]);
+  expect([popovers(), surfaceNamed(words.seasonBoard.phoneTitle) !== null]).toEqual([0, true]);
   await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-  expect(surfaceNamed("Season")).toBeNull();
+  expect(surfaceNamed(words.seasonBoard.phoneTitle)).toBeNull();
 });
 
 it("closes the open popover when the player goes from the map to the Realm", async () => {
@@ -387,15 +366,18 @@ const pressPlace = (word: string) =>
 const surfaceNamed = (label: string) => document.querySelector<HTMLElement>(`section[aria-label="${label}"]`);
 const menuRow = (word: string) => surfaceNamed("Menu")!.querySelector<HTMLElement>(`button[aria-label="${word}"]`)!;
 
-it("opens a phone's Research as a page, which its × closes", async () => {
+it.each([
+  [words.research, words.research],
+  [words.seasonWord, words.seasonBoard.phoneTitle],
+])("opens a phone's %s as a page, which its × closes", async (place, title) => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  await pressPlace(words.research);
-  const page = surfaceNamed(words.research)!;
+  await pressPlace(place);
+  const page = surfaceNamed(title)!;
   expect(page.hasAttribute("data-kit-sheet")).toBe(true);
   await act(async () => page.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-  expect(surfaceNamed(words.research)).toBeNull();
+  expect(surfaceNamed(title)).toBeNull();
 });
 
 it("opens a phone's Menu as a page in the one frame, which its ×, Escape and Menu close", async () => {
@@ -433,33 +415,17 @@ it("opens a phone's Shop from the Menu as a page, which its × closes", async ()
   expect(surfaceNamed(words.shop.title)).toBeNull();
 });
 
-const PHONE_SURFACES = {
-  chat: { label: "Chat", open: () => pressPlace("Chat") },
-  season: { label: "Season", open: () => pressPlace("Season") },
-  settings: { label: "Settings", open: () => fromMenu("Settings") },
-} satisfies Record<
-  Exclude<
-    HudSurface,
-    "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today" | "cart" | "achievements" | "shop"
-  >,
-  { label: string; open: () => Promise<unknown> }
->;
-
-it.each(Object.entries(PHONE_SURFACES))("stands a phone's %s in the kit's one frame", async (_, { label, open }) => {
+it("opens the launcher's Settings over the match from the Menu, with Leave game, and closes it", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  await open();
-  const surface = surfaceNamed(label);
+  await fromMenu(wordTable.settingsWord);
+  const settings = surfaceNamed(wordTable.settingsWord)!;
   expect(surfaceNamed("Menu")).toBeNull();
-  expect(surface?.hasAttribute("data-kit-frame")).toBe(true);
-  expect(surface!.parentElement!.closest(".ui-panel")).toBeNull();
-  const outermost = [...document.querySelectorAll("[data-page] .ui-panel")].filter(
-    (panel) => !panel.parentElement!.closest(".ui-panel"),
-  );
-  expect(outermost.every((panel) => panel.hasAttribute("data-kit-frame"))).toBe(true);
-  await act(async () => surface!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-  expect(surfaceNamed(label)).toBeNull();
+  const buttons = [...settings.querySelectorAll("button")];
+  expect(buttons.map((button) => button.textContent)).toContain(wordTable.settings.leaveGame);
+  await act(async () => buttons.find((button) => button.getAttribute("aria-label") === wordTable.close)!.click());
+  expect(surfaceNamed(wordTable.settingsWord)).toBeNull();
 });
 
 it("routes the phone Realm panel through the one-panel state so it replaces Today and closes cleanly", async () => {
@@ -563,7 +529,8 @@ const pressAlert = (kind: "mention" | "direct-message", target: string, tag: str
       new MessageEvent("message", { data: { type: "chat-alert-pressed", kind, target, tag } }),
     ),
   );
-const chatOpen = () => host.querySelector('input[aria-label="Message"]') !== null;
+const chatField = `${wordTable.chat.message} ${wordTable.chat.globalRoom}`;
+const chatOpen = () => document.querySelector(`[data-chat-pane] input[aria-label="${chatField}"]`) !== null;
 
 it("opens chat on Global over the game when a mention's alert is pressed, the game left as it was, desktop and phone", async () => {
   Object.defineProperty(navigator, "serviceWorker", { value: new EventTarget(), configurable: true });
@@ -588,19 +555,17 @@ it("opens chat on Global over the game when a mention's alert is pressed, the ga
 });
 
 it("keeps chat shut for a signed-out player on a desktop: Enter opens nothing and the strip asks to sign in", async () => {
-  identity.status = "signed-out";
+  identity.status = "anonymous";
   const requested = vi.fn();
   signIn.request = requested;
   viewport.set(1440);
   try {
     await renderHud();
     await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })));
-    expect([chatOpen(), host.querySelector("[data-chat-pane]")]).toEqual([false, null]);
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('.frontier-chat-dock button[aria-label="Chat strip"]')!.click(),
-    );
+    expect([chatOpen(), document.querySelector("[data-chat-pane]")]).toEqual([false, null]);
+    await act(async () => host.querySelector<HTMLButtonElement>("[data-chat-strip]")!.click());
     expect(requested).toHaveBeenCalledOnce();
-    expect(host.querySelector("[data-chat-pane]")).toBeNull();
+    expect(document.querySelector("[data-chat-pane]")).toBeNull();
   } finally {
     identity.status = "signed-in";
     signIn.request = () => {};

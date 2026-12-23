@@ -69,7 +69,7 @@ const PORTRAIT = { wide: 52, narrow: 44 } as const;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
   return kitOf(look).frame({
     title: view.label,
@@ -77,6 +77,7 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
+    attributes: { "data-army-side": view.side ?? "" },
     body: [view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, space, inner)],
     note: view.asking ? undefined : view.note?.(look),
     actions: view.asking ? undefined : view.foot(look),
@@ -88,6 +89,7 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
   return column(
     [
       view.owner && ownerLine(view.owner, look),
+      ...(view.combat?.(space) ?? []),
       armyHead(view, look, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide),
       view.refill?.next &&
         text(view.refill.next.line, look.type.label, look.tone.muted, {
@@ -99,7 +101,6 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
       view.oaths && view.oaths.held.length > 0 && oathEffects(view.oaths.held, look),
       view.relics && relicDock(view.relics, look, inner),
       view.receipt?.(look),
-      ...(view.combat?.(space) ?? []),
     ],
     { gap: 8 },
   );

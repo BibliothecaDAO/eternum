@@ -5,10 +5,9 @@ import { DayDial } from "@/ui/design-system/kit/day-dial";
 import { ListRow, RowThumb } from "@/ui/design-system/kit/list-row";
 import { Pill } from "@/ui/design-system/kit/pill";
 import { Portrait } from "@/ui/design-system/kit/portrait";
-import { Sheet } from "@/ui/design-system/kit/sheet";
 import { StoreBar } from "@/ui/design-system/kit/store-bar";
 import { words } from "@/ui/design-system/kit/words";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 const HOUR = 3600;
 /** The handoff's one fiction: Day 12, today ends at 21:40 with 7h 14m left, tomorrow lasts 12h. */
@@ -24,7 +23,6 @@ export const ShellKitLab = () => (
       <ClockSection />
       <StoresSection />
       <PillsSection />
-      <SheetSection />
       <PortraitsSection />
       <ClockChipsSection />
       <ListRowsSection />
@@ -178,25 +176,3 @@ const PillsSection = () => (
     </div>
   </Section>
 );
-
-const SheetSection = () => {
-  const [open, setOpen] = useState(false);
-  return (
-    <Section title="Sheet">
-      <HudButton kind="secondary" onClick={() => setOpen(true)}>
-        Menu
-      </HudButton>
-      {open && (
-        <Sheet label="Menu" onClose={() => setOpen(false)}>
-          <p className="frontier-title">Menu</p>
-          <div className="flex gap-2">
-            <HudButton kind="secondary">Exit</HudButton>
-            <HudButton kind="primary" onClick={() => setOpen(false)}>
-              Resume
-            </HudButton>
-          </div>
-        </Sheet>
-      )}
-    </Section>
-  );
-};

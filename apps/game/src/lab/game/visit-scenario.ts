@@ -1,4 +1,4 @@
-import type { GameSyncFact, HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
+import type { GameSyncFact } from "@bibliothecadao/eternum/game-sync";
 import {
   BUILDINGS_CENTER,
   BuildingType,
@@ -9,6 +9,7 @@ import {
 
 import { type LabFact, type LabScenario, wire, wireKey } from "@/testing/frontier/facts";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
+import { raceBetween } from "./race-scenario";
 import { castlePriced, laterBuildingCounts, packedCounts } from "./realm-scenario";
 import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
 
@@ -22,11 +23,6 @@ const NEIGHBOUR_BUILDINGS = [
   ...FRONTIER_BUILDING_TYPES.slice(0, TURNED_BY),
 ];
 
-/**
- * The painted Kingdom's game with a neighbour's Kingdom on the season board (/lab/game?scenario=visit): the board's
- * Visit opens it, the player's own realm one press away. Their plots are built in another order and the outer ring
- * stands open on both, so the visit shows whether its cards, plots, strip and panel read the realm on the board.
- */
 export const visitScenario = (): LabScenario => {
   const game = paintedBuildingsScenario();
   const realm = game.store.require("Structure", { game_id: 1, entity_id: 7 });
@@ -35,6 +31,10 @@ export const visitScenario = (): LabScenario => {
   );
   const facts: LabFact[] = [
     ...castlePriced(),
+    ...raceBetween([
+      { home: 7, aspect: 1, glory: 3_750 },
+      { home: NEIGHBOUR_REALM, aspect: 2, glory: 1_250 },
+    ]),
     {
       model: "Structure",
       key: "0x1ad0",
@@ -95,10 +95,7 @@ export const visitScenario = (): LabScenario => {
     })),
   ];
   game.store.applyFacts(facts as never);
-  return {
-    ...game,
-    board: [boardEntry(game.player, 7, 1), boardEntry(NEIGHBOUR, NEIGHBOUR_REALM, 2)],
-  };
+  return game;
 };
 
 /** What a realm holds, makes and carries: its resources are known only with all three (ResourceManager). */
@@ -110,18 +107,6 @@ const ownRealmRows = (store: LabScenario["store"], model: (typeof RESOURCE_MODEL
 
 const ownResearch = (store: LabScenario["store"]) =>
   [...store.rows("RealmResearch")].filter(({ structure_id }) => structure_id === 7n);
-
-const boardEntry = (address: string, structureId: number, rank: number): HeraldFrontierLeaderboardEntry => ({
-  address,
-  structure_id: String(structureId),
-  rank,
-  sites_cleared: { total: 0, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
-  chests_earned: 0,
-  rewards: { lords: "0", essence: "0", labor: "0" },
-  deepest_depth: 0,
-  level: 2,
-  order: 1,
-});
 
 export const gloryFramesScenario = (): LabScenario => {
   const scenario = visitScenario();

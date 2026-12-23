@@ -453,7 +453,7 @@ export function buildPanelAuditExpression(selector) {
       if (body && bodyRect && body.scrollHeight <= body.clientHeight + ${OVERFLOW_TOLERANCE_PX}) {
         const contentItems = [
           ...body.querySelectorAll(
-            ".ui-table-row, .season-towers__lane, .season-lanes__lane, .season-altar-ring, [data-menu-tile], button, p, li"
+            ".ui-table-row, [data-menu-tile], button, p, li"
           ),
         ]
           .filter((el) => isShown(el) && !el.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)}))

@@ -208,6 +208,9 @@ families share (`shared.mjs`). The build needs no RPC key.
   its own browser on its own profile, its code file `ally-sign-in-code`; it waits on the home page. A step marked
   `as: "ally"` plays in that page, every other step in the player's. Only a step list with such steps takes `--ally`,
   and it refuses to run without one.
+- **A test account's daily quest.** `--steps daily-quest-build` with `--player`, `--chain-id` and `--game-id` takes the
+  player's seat in a live game (founding if they have none), builds a Barracks unless the day's quest is already done,
+  and claims it. It fits a day whose quest is Upgrade; a run on a quest already claimed sends nothing.
 - **Season 1 rehearsal.** `--steps s1-rehearsal` plays Season 1 on the dev chain, `--player` hosting and `--ally` the
   friend, in the Frontier game the dev calendar's phase made (preset 7):
   `pnpm --dir apps/game playtest --steps s1-rehearsal --player <host> --ally <friend> --chain-id <dev chain> --game-id <game> --base-url https://play.dev-realms.party --client-at-origin --iterations 1 --renderer-modes webgpu-force-webgl`.
@@ -280,9 +283,11 @@ Every landing plays the lab scenarios listed in `LANDING_SCENARIOS` (`scripts/ru
 flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once,
 checks that build's installed-app files (`scripts/verify-pwa-build.mjs`, their byte budget included), then plays the
 panel sweep first, two runs for each of its viewports, half its lab scenarios each, and each scenario at 1920x1080 and
-390x844 beside it, each in its own fresh browser by the playtest above, `--width` runs at once (default one for every
-two cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in `<run>/verdicts.json`. It
-fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
+390x844 beside it, each in its own fresh browser by the playtest above. A run starts only while its weight, a sweep's or
+a scene's in that file, fits in the memory free at the start (`scripts/client-playtest/free-memory.mjs`: the machine's,
+or what is left under its jobs' ceiling when that is less), one at least, and never more than `--width` at once (default
+one for every two cores). Each leaves its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in
+`<run>/verdicts.json`. It fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
 `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind runs on every landing, so a proof every landing needs
 only joins `LANDING_SCENARIOS`. They play on WebGL2; a scenario in `WEBGPU_SCENARIOS` plays on WebGPU too, in
 `<run>/<scenario>-webgpu/`.
@@ -768,13 +773,15 @@ troops tell a band (Archers) from a herd, as the contract does when it opens a p
 `/lab/game?scenario=beasts` stands both beside the first army.
 
 The map HUD's stills: `pnpm --dir apps/game prove:hud <base-url> <out-dir> [scenario,...]` (against a running dev
-server, or `build` for the client as players get it, built and served for the run, as `alert-settings` needs to turn
-This device on through the game's service worker) opens `/lab/game?scenario=spire` (a new player's realm) and
-`scenario=hud-crowded` (six armies, every store past 100,000, on a day with a Boon and a Bane) and `scenario=hud-deploy`
-(999,999 Knights to deploy), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a 360×740 phone and a
-1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and fails when a phone's
-top-bar store runs into the day clock, when the shop has no entry (a phone's Fragments in the top bar, a desktop's Shop
-place) or a phone has a Shop tab, or when hud-crowded lacks its Boon medallion or its Bane medallion; on hud-crowded it
-then shoots Today opened and closed, the Shop and the Menu (a desktop's Settings); on a phone's `hud-deploy` it opens
-Deploy and a 336 px keyboard over its amount, and fails when the sheet does not sit on the keyboard, leaves the map less
-than `keyboard-min-map` above it, or cuts the amount short.
+server, or `build` for the client as players get it, built and served for the run) opens `/lab/game?scenario=spire` (a
+new player's realm) and `scenario=hud-crowded` (six armies, every store past 100,000, on a day with a Boon and a Bane)
+and `scenario=hud-deploy` (999,999 Knights to deploy), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a
+360×740 phone and a 1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and
+fails when a phone's top-bar store runs into the day clock, when the shop has no entry (a phone's Fragments in the top
+bar, a desktop's Shop place) or a phone has a Shop tab, or when hud-crowded lacks its Boon medallion or its Bane
+medallion; on hud-crowded it then shoots Today opened and closed, the Shop and the Menu (a desktop's Settings); on a
+phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the sheet does not sit on the
+keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short. `match-chat` opens Settings,
+its Sound and Graphics, then Chat with a 20-letter name, a mention, a reply and a shared place, presses a message, types
+with the keyboard up and fails when a step does not show what it opens, a word is cut short or the field stands under
+the keyboard.

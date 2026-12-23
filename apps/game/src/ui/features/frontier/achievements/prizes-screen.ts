@@ -35,7 +35,7 @@ export const prizesPage = (
   close: () => void,
   { look, width, height }: FrameSpace,
 ): UiBox => {
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
   const cards = (pools ?? []).map((pool) => poolCard(pool, look));
   return kitOf(look).frame({

@@ -1,7 +1,7 @@
 import { APP_SHEET, APP_TYPE, ASPECT_HEX, FONTS, HUD_SHEET } from "@/tokens";
 import type { AspectId } from "@bibliothecadao/types";
 
-import { FACE_RADIUS, type UiFace, type UiFaces, skinFacesOf } from "./ui-faces";
+import { FACE_RADIUS, insideFrame, type UiFace, type UiFaces, skinFacesOf } from "./ui-faces";
 import { colorOf, type UiColor, type UiInsets, type UiTextStyle, withAlpha } from "./ui-node";
 import { UI_SKIN } from "./ui-skin";
 
@@ -64,6 +64,7 @@ export interface UiLook extends UiFaces {
   };
   chip: { height: number; sidePad: number; iconSize: number; gap: number };
   panel: { iconSize: number; titlePad: UiInsets; bodyPad: UiInsets };
+  window: { bodyPad: UiInsets };
   field: { type: UiTextStyle; iconSize: number; pad: number };
   notice: { type: UiTextStyle; iconSize: number; gap: number; pad: UiInsets };
   switch: { width: number; height: number; thumb: number };
@@ -160,6 +161,17 @@ export const SKIN_TONES = {
 const filled = ([top, foot]: readonly [string, string]) => [colorOf(top), colorOf(foot)] as const;
 
 const FACES = skinFacesOf(UI_SKIN);
+
+export const underTitle = (surface: "card" | "sheet", [top, right, bottom, left]: UiInsets): UiInsets => {
+  const [, ...clear] = insideFrame(FACES.frame[surface], [top, right, bottom, left]);
+  return [top, ...clear];
+};
+
+export const overRule = ([top, right, bottom, left]: UiInsets): UiInsets => {
+  const [head, across, , back] = insideFrame(FACES.frame.card, [top, right, bottom, left]);
+  return [head, across, bottom, back];
+};
+
 const HOVER = withAlpha(SKIN_TONES.accent, 0.1);
 const UNDRAWN = { radius: FACE_RADIUS };
 
@@ -208,7 +220,8 @@ export const APP_LOOK: UiLook = {
   radius,
   control: pixels(APP_SHEET.control),
   chip: { height: 28, sidePad: 10, iconSize: 18, gap: 6 },
-  panel: { iconSize: 26, titlePad: [20, 24, 14, 24], bodyPad: [20, 24, 28, 24] },
+  panel: { iconSize: 26, titlePad: overRule([14, 18, 14, 18]), bodyPad: underTitle("card", [20, 18, 22, 18]) },
+  window: { bodyPad: underTitle("sheet", [20, 14, 18, 14]) },
   field: { type: type.body, iconSize: 20, pad: 16 },
   notice: { type: type.body, iconSize: 22, gap: 16, pad: [12, 16, 12, 16] },
   switch: { width: 48, height: 28, thumb: 22 },

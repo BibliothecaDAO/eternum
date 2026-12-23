@@ -116,6 +116,15 @@ const refillNamed = (label: string) =>
   [...host.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === label);
 const staminaMeter = () =>
   details()!.parentElement!.querySelector<HTMLElement>('[role="meter"][aria-label="Stamina"]')!;
+const leaveStamina = (store: Awaited<ReturnType<typeof renderHud>>, amount: number) => {
+  const slot = store.require("RealmSlot", { game_id: 1, structure_id: 7, slot: 0 });
+  const stamina = { ...slot.stamina, amount: String(amount) };
+  return act(async () =>
+    store.applyFacts([
+      { model: "RealmSlot", key: store.wireKeyOf("RealmSlot", slot), value: { ...slot, stamina } },
+    ] as never),
+  );
+};
 /** The lab realm's LORDS. */
 const realmLords = (lords: number) => ({
   model: "ResourceBalance",
@@ -161,9 +170,12 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
   });
 
-  it("shows Refill ×0 when none are held (even with historical LORDS) and a Refill that uses one once held", async () => {
+  it("shows Refill ×0 to an army too tired to explore when none are held (even with historical LORDS) and a Refill that uses one once held", async () => {
     const store = await renderHud();
     await act(async () => store.applyFacts(sellingFragments(store) as never));
+    await select(ARMY);
+    expect(refillNamed(words.shop.itemShort("StaminaRefill", 0))).toBeUndefined();
+    await leaveStamina(store, 0);
     await select(ARMY);
     expect(refillNamed(words.shop.itemShort("StaminaRefill", 0))).toBeDefined();
     await act(async () => store.applyFacts([realmLords(40)] as never));
@@ -188,6 +200,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
   it("opens the shop from Refill ×0", async () => {
     const store = await renderHud();
     await act(async () => store.applyFacts(sellingFragments(store) as never));
+    await leaveStamina(store, 0);
     await select(ARMY);
     await act(async () => refillNamed(words.shop.itemShort("StaminaRefill", 0))!.click());
     expect(document.querySelector("[data-kit-sheet][data-shop-page]")?.getAttribute("aria-label")).toBe(
@@ -311,13 +324,7 @@ describe.each([["desktop", true]])("the army's panel on a %s", (_, desktop) => {
     await select(ARMY);
     await closePanel();
 
-    const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: ARMY });
-    const tired = { Inline: { amount: "70", settled_at: "350000", remainder: "0" } };
-    await act(async () =>
-      store.applyFacts([
-        { model: "ExplorerTroops", key: "0x9a0", value: { ...army, troops: { ...army.troops, stamina: tired } } },
-      ] as never),
-    );
+    await leaveStamina(store, 70);
     await select(ARMY);
     expect(panel()).toBeNull();
 

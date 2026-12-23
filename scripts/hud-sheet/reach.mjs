@@ -70,7 +70,6 @@ const AREAS = {
     "ui/features/world/components/context-menu",
   ],
   "F. Shared surfaces": [
-    "ui/modules/settings",
     "ui/modules/boot-loader",
     "ui/modules/loading-oroborus.tsx",
     "ui/modules/entity-details/realm/realm-details.tsx",

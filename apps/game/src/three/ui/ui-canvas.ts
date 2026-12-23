@@ -19,6 +19,7 @@ import {
   positionGeometry,
   step,
   texture,
+  time,
   uniform,
   varying,
   vec2,
@@ -28,7 +29,7 @@ import {
 import { MeshBasicNodeMaterial, type Node, type TextureNode } from "three/webgpu";
 
 import { UI_SPRITE_MAX_PX, UiAtlas, type UiAtlasRenderer, type UiSprite } from "./ui-atlas";
-import type { UiColor, UiImage, UiMove, UiPaint, UiRing, UiText } from "./ui-node";
+import { fainter, type UiColor, type UiImage, type UiMove, type UiPaint, type UiRing, type UiText } from "./ui-node";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
 import { cutInNine, tileFor, type TilePiece, tileSidePx, type UiDisc, type UiTile } from "./ui-tile";
 import { textWidth, typeKeyOf } from "./ui-type";
@@ -51,6 +52,7 @@ const WHOLE: UiColor = [1, 1, 1, 1];
 const TALLEST_LETTERS = 1.5;
 const STILL: UiMove = { x: 0, y: 0, scale: 1 };
 const RASTER_STEPS = 16;
+const TURNS_A_SECOND = 1;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
 const KIND = { plate: 0, sprite: 1, ring: 2 } as const;
@@ -75,6 +77,7 @@ interface Mark {
 
 export class UiCanvas implements UiPainter {
   readonly mesh: Mesh;
+  readonly strength = uniform(1);
   private readonly size = uniform(new Vector2(1, 1));
   private readonly origin = uniform(new Vector2(0, 0));
   private readonly ratioNode = uniform(1);
@@ -87,6 +90,7 @@ export class UiCanvas implements UiPainter {
   private ratio = 1;
   private raster = 1;
   private move = STILL;
+  private drawnStrength = 1;
   private full = false;
 
   constructor(
@@ -120,14 +124,17 @@ export class UiCanvas implements UiPainter {
   }
 
   moved(by: UiMove, draw: () => void): void {
-    const { move, raster } = this;
+    const { move, raster, drawnStrength } = this;
     const scale = move.scale * by.scale;
     const [x, y] = [move.x + by.x * move.scale, move.y + by.y * move.scale];
     this.move = scale === 1 ? { x: this.snap(x), y: this.snap(y), scale } : { x, y, scale };
-    this.raster = this.ratio * Math.max(1 / RASTER_STEPS, Math.round(scale * RASTER_STEPS) / RASTER_STEPS);
+    this.drawnStrength *= by.strength ?? 1;
+    if (by.strength === undefined)
+      this.raster = this.ratio * Math.max(1 / RASTER_STEPS, Math.round(scale * RASTER_STEPS) / RASTER_STEPS);
     draw();
     this.move = move;
     this.raster = raster;
+    this.drawnStrength = drawnStrength;
   }
 
   plate(x: number, y: number, width: number, height: number, paint: UiPaint, clip: UiClip): void {
@@ -165,7 +172,15 @@ export class UiCanvas implements UiPainter {
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void {
     const box = this.snapped(x, y, ring.width, ring.height);
     this.write(
-      { ...box, fill: ring.color, fillTo: ring.track, kind: KIND.ring, edge: ring.thickness, soft: ring.share },
+      {
+        ...box,
+        fill: ring.color,
+        fillTo: ring.track,
+        kind: KIND.ring,
+        radius: ring.turns ? TURNS_A_SECOND : 0,
+        edge: ring.thickness,
+        soft: ring.share,
+      },
       clip,
     );
   }
@@ -383,21 +398,28 @@ export class UiCanvas implements UiPainter {
 
   private put(mark: Mark, clip: Required<UiClip>): void {
     if ((this.count + 1) * STRIDE > this.data.length) this.grow();
-    const { x, y, width, height, across, fill, fillTo = fill, border = CLEAR } = mark;
+    const { x, y, width, height, across } = mark;
+    const [fill, fillTo, border] = [mark.fill, mark.fillTo ?? mark.fill, mark.border ?? CLEAR].map((color) =>
+      this.faded(color),
+    );
     const source = mark.source ?? [across ? -1 : 1, 0, 0, 0];
     const shape = [mark.kind, mark.radius ?? 0, mark.edge ?? 0, mark.soft ?? 0];
     const fields = [
       [x, y, width, height],
       source,
-      fill,
-      fillTo,
-      border,
+      fill!,
+      fillTo!,
+      border!,
       shape,
       [clip.left, clip.top, clip.right, clip.bottom],
       [clip.radius, mark.hexagon ? 1 : 0, ...(mark.dash ?? [0, 0])],
     ];
     fields.forEach((field, index) => this.data.set(field, this.count * STRIDE + index * FLOATS_PER_FIELD));
     this.count += 1;
+  }
+
+  private faded(color: UiColor): UiColor {
+    return this.drawnStrength === 1 ? color : fainter(color, this.drawnStrength);
   }
 
   private grow(): void {
@@ -446,6 +468,7 @@ export class UiCanvas implements UiPainter {
     material.colorNode = Fn(() => {
       const kind = shape!.x;
       const radius = shape!.y;
+      const turnsASecond = shape!.y;
       const edge = shape!.z;
       const soft = shape!.w;
       const corners = local.abs().sub(half.sub(radius));
@@ -476,6 +499,7 @@ export class UiCanvas implements UiPainter {
       const turn = local.x
         .atan(local.y.negate())
         .div(Math.PI * 2)
+        .sub(time.mul(turnsASecond))
         .fract();
       const arc = mix(fillTo!, fill!, step(turn, soft).mul(step(0.0001, soft)));
       const ring = vec4(arc.rgb, arc.a.mul(band));
@@ -493,7 +517,7 @@ export class UiCanvas implements UiPainter {
       const clipCorner = point.sub(clip!.xy).sub(clipHalf).abs().sub(clipHalf.sub(outline!.x));
       const beyond = length(max(clipCorner, vec2(0))).sub(outline!.x);
       const inCorner = mix(1, clamp(float(0.5).sub(beyond.mul(this.ratioNode)), 0, 1), step(0.001, outline!.x));
-      return vec4(shown.rgb, shown.a.mul(inClip).mul(inCorner));
+      return vec4(shown.rgb, shown.a.mul(inClip).mul(inCorner).mul(this.strength));
     })();
     return material;
   }

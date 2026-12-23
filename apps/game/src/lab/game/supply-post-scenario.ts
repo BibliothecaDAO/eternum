@@ -129,5 +129,5 @@ const forecastLoss = (chain: NativeFactStore, now: number): bigint => {
     { army: chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) }), timestamp: now },
   );
   if (!fight || "refused" in fight || fight.guardLeft > 0) throw new Error("The lab's army must beat the Veil boss");
-  return BigInt(fight.troopsLost);
+  return BigInt(fight.troopsLost) * RESOURCE_PRECISION_BIGINT;
 };

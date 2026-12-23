@@ -654,31 +654,21 @@ export function raceBoardSteps() {
           PLAYABLE_WAIT_MS,
         );
         extraScreenshot("aspect-standings");
-        browser.read(
-          `(() => { document.querySelector('[data-season-board] .season-board__rows')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
-        );
-        const members = await readUntil(
-          () => browser.read(RACE_BOARD_STATE),
-          (state) => state.members.visible,
-          PLAYABLE_WAIT_MS,
-        );
+        const ownRow = await wheelIntoView(browser, "[data-season-board] [data-roster] li[data-own]");
         extraScreenshot("aspect-members");
-        browser.read(
-          `(() => { document.querySelector('[data-season-board]')?.scrollIntoView({ block: 'start' }); return true; })()`,
-        );
-        return { race, members };
+        return { race, ownRow };
       },
       verify: ({ played }) => {
         const race = played.race?.race;
-        const members = played.members?.members;
+        const members = played.race?.members;
         const scoped = played.race?.scopes?.at(-1)?.structures ?? [];
         return race?.visible &&
-          members?.visible &&
+          played.ownRow &&
           race.text.includes("Luminary") &&
           race.text.includes("Prowess") &&
           race.text.includes("Havoc") &&
           race.text.includes("Insight") &&
-          race.text.includes(boardFigure(played.race.layout, LEADING_HEIGHT)) &&
+          race.text.includes(formatExact(LEADING_HEIGHT)) &&
           members.text.includes(formatExact(1_250)) &&
           members.text.includes(formatExact(3_750)) &&
           scoped.includes(7) &&
@@ -686,6 +676,26 @@ export function raceBoardSteps() {
           ? completed(played)
           : failed("The scoped native race must show four heights, and both members' Glory", played);
       },
+    },
+    {
+      name: "read-whats-new",
+      play: async ({ browser, extraScreenshot }) => {
+        await wheelIntoView(browser, WHATS_NEW_BUTTON);
+        browser.click(wordAt("app.whatsNew"));
+        const opened = await readUntil(() => browser.read(WHATS_NEW_NOTE), Boolean, SHEET_WAIT_MS);
+        extraScreenshot("whats-new");
+        browser.press("Escape");
+        const closed = await readUntil(
+          () => browser.read(WHATS_NEW_NOTE),
+          (note) => note === null,
+          SHEET_WAIT_MS,
+        );
+        return { opened, closed: closed === null, race: browser.read(RACE_BOARD_STATE).race };
+      },
+      verify: ({ played }) =>
+        played.opened && played.closed && played.race.text
+          ? completed(played)
+          : failed("What's new must open over the Season page and close back to it", played),
     },
     {
       name: "no-site-rank-requests",
@@ -698,6 +708,12 @@ export function raceBoardSteps() {
     },
   ];
 }
+
+const WHATS_NEW_BUTTON = `[data-season-board] button[aria-label=${JSON.stringify(wordAt("app.whatsNew"))}]`;
+
+const WHATS_NEW_ARTICLE = `[role="dialog"][aria-label=${JSON.stringify(wordAt("app.whatsNew"))}] article`;
+
+const WHATS_NEW_NOTE = `JSON.stringify(document.querySelector(${JSON.stringify(WHATS_NEW_ARTICLE)})?.getAttribute("aria-label") ?? null)`;
 
 const DEEP_DRAIN_STATE = `JSON.stringify({
   all: [...document.querySelectorAll("[data-deep-drain]")].map((node) => ({
@@ -990,10 +1006,4 @@ async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   throw new Error(
     `The camera did not come within ${tolerance} of hex ${target.col},${target.row} in ${PAN_BURSTS} bursts: it stands at ${at.col},${at.row}`,
   );
-}
-
-const BOARD_FIGURES = { lanes: formatExact, towers: formatShort };
-
-function boardFigure(layout, figure) {
-  return BOARD_FIGURES[layout]?.(figure) ?? null;
 }

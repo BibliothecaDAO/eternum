@@ -82,15 +82,22 @@ const buildingHead = ({ icon, standing, makes, bane, orders }: BuildingScreen, l
   return row(
     [
       image(iconUrl(icon), PORTRAIT),
-      column([text(words.buildingFigures.standing(standing), type.strong, tone.ink)], { grow: 1 }),
-      makes &&
-        row(
-          [
-            image(iconUrl(makes.icon), MADE_ICON),
-            bane ? cutFigure(look, makes.rate, type.title, bane) : text(makes.rate, type.title, tone.ink, { lines: 1 }),
-          ],
-          { gap: 6, align: "center" },
-        ),
+      column(
+        [
+          text(words.buildingFigures.standing(standing), type.strong, tone.ink),
+          makes &&
+            row(
+              [
+                image(iconUrl(makes.icon), MADE_ICON),
+                bane
+                  ? cutFigure(look, makes.rate, type.title, bane)
+                  : text(makes.rate, type.title, tone.ink, { lines: 1 }),
+              ],
+              { gap: 6, align: "center" },
+            ),
+        ],
+        { grow: 1, gap: 4, align: "start" },
+      ),
       orders && removalButton(orders.removal, look),
     ],
     { gap: GAP, align: "center" },

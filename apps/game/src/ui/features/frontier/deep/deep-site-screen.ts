@@ -59,7 +59,7 @@ const inFightOrder = (slots: readonly DeepGarrisonSlot[]) => [...slots].sort((le
 
 export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: FrameSpace): UiBox => {
   const { site, ring, guard, picked } = view;
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   const place = ring === 0 ? words.deep.tag.heart : words.deep.tag.ring(ring);
   return kitOf(look).frame({
     title: deepSiteName(site),
@@ -162,23 +162,23 @@ const fightPreview = (
 ): UiBox | undefined => {
   if (!fight) return undefined;
   const result = fight.result && !("refused" in fight.result) ? fight.result : undefined;
-  const { attackerTroops, defenderTroops } = fight;
+  const { attackerTroops, attackerArt, defenderTroops } = fight;
   const isBeast = guard.kind === "beast";
   const front = guard.kind === "taken" ? inFightOrder(guard.slots)[0] : undefined;
   const defender = isBeast ? beastOf(site).name : (front?.ownerName ?? deepSiteName(site));
-  const defenderArt = isBeast ? beastArt(site) : troopMeaning(defenderTroops);
+  const defenderArt = isBeast ? beastArt(site) : (front?.art ?? troopMeaning(defenderTroops));
   const defenderCategory = isBeast ? guard.category : defenderTroops.category;
   return fightArena(
     {
       label: words.army,
-      art: troopMeaning(attackerTroops),
+      art: attackerArt,
       before: fight.army,
       kept: result && fight.army - result.troopsLost,
       category: attackerTroops.category,
       details: {
         role: "player",
         name: frontierTroopName(attackerTroops.category) ?? words.army,
-        art: troopMeaning(attackerTroops),
+        art: attackerArt,
         category: attackerTroops.category,
         strength: fight.army,
         figures,
@@ -313,7 +313,7 @@ const guardTile = (
   const isOwn = slot.side === "own";
   const ownerName = isOwn ? words.you : slot.ownerName;
   const drain = rates ? words.deep.slotDrain(slot.drain, cadenceOf(rates)) : undefined;
-  const art = troopMeaning(slot.troops);
+  const { art } = slot;
   const { category } = slot.troops;
   const details: UnitDetailsSubject = {
     role: ROLES[slot.side],

@@ -5,7 +5,7 @@ import { rankName } from "@bibliothecadao/types";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { gltfLoader } from "@/three/utils/gltf-loader";
-import { setCameraToPose } from "./camera-walk";
+import { setCameraToPose } from "./camera-pose";
 import { poseAbovePanel, standWardrobe } from "./skins";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -38,6 +38,15 @@ const WARDROBE: SkinsView = {
     standing: "wallet",
     worn: false,
     picked: id === "a",
+    pick: () => {},
+  })),
+  armySkins: [...Object.values(words.armySkins.knights), words.armySkins.archer].map((name) => ({
+    id: name,
+    name,
+    icon: "knight-t1",
+    held: true,
+    worn: false,
+    picked: false,
     pick: () => {},
   })),
   shown: { id: "a", code: 0, aspect: 1, rank: 0 },

@@ -5,7 +5,7 @@ import { armyGroundSpeed } from "../../constants/army-constants";
 import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../../combat/fight-choreography";
 import { clipTroopFighter } from "../../combat/fighters";
 import { worldYawBetween } from "../../utils/unit-facing";
-import { ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
+import { castShadows, ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
 import { CLIP_TROOP_MODELS, TROOP_ARMOUR_TINTS, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { dressTroopInSkin } from "./clip-troop-skin";
 import { loadTroopShieldEmblem, troopShieldEmblemKey, type TroopShieldEmblem } from "./troop-heraldry";
@@ -303,6 +303,7 @@ export class ClipTroopArmyLayer {
           template.dispose();
           return;
         }
+        castShadows(template.scene, this.shadowsEnabled);
         await this.compilePipelines?.(template.scene, this.scene);
         if (this.disposed) template.dispose();
         else need.template = template;

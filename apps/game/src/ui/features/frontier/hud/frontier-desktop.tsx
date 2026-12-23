@@ -24,7 +24,6 @@ export const FrontierDesktop = ({
   widePage = false,
   foot,
   places,
-  chat,
   children,
 }: {
   placeSwitch?: ReactNode;
@@ -36,7 +35,6 @@ export const FrontierDesktop = ({
   widePage?: boolean;
   foot?: ReactNode;
   places?: ReactNode;
-  chat?: ReactNode;
   children?: ReactNode;
 }) => {
   const [railPanel, setRailPanel] = useState<HTMLElement | null>(null);
@@ -65,7 +63,6 @@ export const FrontierDesktop = ({
         <HudFoot>
           <div className="pointer-events-none flex flex-col items-center gap-3">{foot}</div>
         </HudFoot>
-        {chat && <div className="frontier-chat-dock pointer-events-none">{chat}</div>}
         <SheetDock.Provider value={railPanel}>{children}</SheetDock.Provider>
         <div ref={setPopoverNode} className="frontier-popover-room" />
       </div>

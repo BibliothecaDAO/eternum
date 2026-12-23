@@ -77,21 +77,25 @@ const structure = (owner: string, game = 1) => ({
 });
 
 describe("native fact store", () => {
-  it("reads a region's revealed tiles alone, as tiles are revealed, moved out and removed", () => {
+  it("reads a region's sites alone, as sites are placed and removed", () => {
     const store = new NativeFactStore();
-    const tile = (col: number, row: number, game = 1) => ({ game_id: game, alt: false, col, row, data: "0" });
+    const site = (entity_id: number, col: number, row: number) => ({
+      game_id: 1,
+      entity_id,
+      category: 1,
+      initial_guard_count: "1",
+      alt: false,
+      col,
+      row,
+      clear: null,
+    });
     const inRegion = (col: number, row: number) =>
-      [...store.revealedInRegion(1, 10, { col, row })].map((found) => [found.col, found.row]);
-    store.applyFacts([set("0xa1", "TileOpt", tile(3, 4)), set("0xa2", "TileOpt", tile(13, 4))]);
-    expect(inRegion(0, 0)).toEqual([[3, 4]]);
-    store.applyFacts([
-      set("0xa3", "TileOpt", tile(9, 9)),
-      set("0xa4", "TileOpt", tile(5, 5, 2)),
-      remove("0xa1", "TileOpt"),
-    ]);
-    expect(inRegion(0, 0)).toEqual([[9, 9]]);
-    expect(inRegion(1, 0)).toEqual([[13, 4]]);
-    expect(inRegion(5, 5)).toEqual([]);
+      [...store.sitesInRegion(1, 10, { col, row })].map(({ entity_id }) => entity_id);
+    store.applyFacts([set("0xa1", "ExpeditionSite", site(4, 3, 4)), set("0xa2", "ExpeditionSite", site(5, 13, 4))]);
+    expect(inRegion(0, 0)).toEqual([4n]);
+    expect(inRegion(1, 0)).toEqual([5n]);
+    store.applyFacts([remove("0xa1", "ExpeditionSite")]);
+    expect(inRegion(0, 0)).toEqual([]);
   });
 
   it("reads a tile's sites alone, on its layer, as sites are placed, moved and removed", () => {

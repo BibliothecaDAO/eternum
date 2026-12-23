@@ -48,7 +48,7 @@ export const hoveredBuildingFace =
   (look) =>
     kitOf(look).panel({
       face: "panel",
-      pad: [6, 10, 6, 10],
+      pad: [0, 4, 0, 4],
       attributes: attributesOf(building),
       body: [
         row(

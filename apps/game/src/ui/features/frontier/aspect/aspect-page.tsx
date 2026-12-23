@@ -1,4 +1,10 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
+import { usePlayerNames } from "@/hooks/use-player-profile";
+import { faceOf } from "@/launcher/season/player-face";
+import { boardWords } from "@/launcher/season/race-parts";
+import type { RosterRow } from "@/launcher/season/season-screen";
+import { useNewsWindow } from "@/launcher/windows/news-card";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useFactView } from "@/hooks/use-fact-view";
@@ -8,10 +14,16 @@ import { readSealHolder } from "@/hooks/use-seal-holder";
 import { openPlace } from "@/play/navigation/open-place";
 import { useAllAspectRosters } from "@/shell/herald";
 import { startRealmVisit } from "@/sync/active-game-client";
-import { globalPlaces, type GloryIdentity, type GloryRow, nativeAspectRoster } from "@/shell/season-tab/glory-rows";
+import {
+  boardRows,
+  globalPlaces,
+  type GloryIdentity,
+  type GloryRow,
+  nativeAspectRoster,
+  unnamedMembers,
+} from "@/shell/season-tab/glory-rows";
 import { requireActiveGame } from "@/runtime/world";
 import { requestLayerView } from "@/three/scenes/worldmap-layer-request";
-import { HudNotice, HudPage, HudSkeleton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager, Position } from "@bibliothecadao/eternum";
 import {
@@ -23,12 +35,13 @@ import {
   type RaceBoard,
 } from "@bibliothecadao/eternum/game-client";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import { aspects, catalogAspectId } from "@bibliothecadao/types";
+import { type AspectId, aspects, catalogAspectId } from "@bibliothecadao/types";
 import { readFrontierRealm, useFrontierRealm } from "../frontier-home";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
 import { ASPECT_EFFECT_MODELS, type AspectEffects, readAspectEffects } from "./aspect-effects";
-import { altarFill } from "./aspect-status-model";
-import { SeasonLeaderboard, type SeasonLeaderboardProps } from "./season-leaderboard";
+import { altarFill, type AspectCardData } from "./aspect-status-model";
+import { useFrameSheet } from "../use-frame-sheet";
+import { type GoToDeep, seasonPage, type SeasonPageView, type UnnamedPlayers } from "./season-page-screen";
 
 const raceBoardView: FactView<ReturnType<typeof readRaceBoard>> = {
   models: RACE_MODELS,
@@ -41,35 +54,30 @@ export const useAspectBoard = () => useFactView(raceBoardView);
 export function FrontierAspectPage({ onClose }: { onClose: () => void }) {
   const reading = useAspectBoard();
   const board = reading.known?.race;
-  if (!board)
-    return (
-      <HudPage label={words.seasonBoard.title} icon="crown" onClose={onClose}>
-        <div data-season-reading={reading.unknown ?? "no race"}>
-          <SeasonBoardHold unknown={reading.unknown} />
-        </div>
-      </HudPage>
-    );
+  if (!board) return <SeasonStandIn reading={reading} onClose={onClose} />;
   const { chainId, gameId } = requireActiveGame();
   return <SeasonBoardPage board={board} game={{ chainId, gameId }} onClose={onClose} />;
 }
 
 const isSnapshotLoading = (unknown: string) => /^INCOMPLETE_(?:ACTOR_)?SNAPSHOT\b/.test(unknown);
 
-function SeasonBoardHold({ unknown }: { unknown: string | undefined }) {
+function SeasonStandIn({ reading: { unknown }, onClose }: { reading: { unknown?: string }; onClose: () => void }) {
   const failed = unknown !== undefined && !isSnapshotLoading(unknown);
   useEffect(() => {
     if (failed && import.meta.env.DEV) console.error(`Season board unreadable: ${unknown}`);
   }, [failed, unknown]);
-  if (unknown === undefined) return <HudNotice line={words.seasonBoard.noRace} />;
-  if (failed) return <HudNotice tone="bad" line={words.seasonError} />;
-  return <HudSkeleton rows={6} />;
+  return (
+    <SeasonFrame view={{ state: unknown === undefined ? "none" : failed ? "failed" : "loading" }} onClose={onClose} />
+  );
 }
 
 function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: GameRef; onClose: () => void }) {
   const { isMapView } = useQuery();
   const home = useFrontierRealm();
   const served = useAllAspectRosters(game);
+  const names = usePlayerNames();
   const now = useNowSeconds();
+  const [shownBoard, setShownBoard] = useState<AspectId | 0>(0);
   const select = useCallback(
     (store: NativeFactStore) => ({
       board: seasonBoard(board, identityIn(store, game.gameId, served), readAspectEffects(store, game.gameId, now)),
@@ -77,17 +85,67 @@ function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: Gam
     }),
     [board, game.gameId, served, now, home, isMapView, onClose],
   );
-  const shown = useNativeSelection(SEASON_BOARD_MODELS, select);
+  const { board: race, goToDeep } = useNativeSelection(SEASON_BOARD_MODELS, select);
+  const rosters = race.rosters.filter(({ aspect }) => shownBoard === 0 || aspect === shownBoard);
   return (
-    <SeasonLeaderboard
-      {...shown.board}
-      names={namesOf(served)}
-      goToDeep={shown.goToDeep}
-      onVisit={(row) => visitPlayer(row, onClose)}
+    <SeasonFrame
+      view={{
+        state: "race",
+        cards: race.cards,
+        result: race.result,
+        board: shownBoard,
+        note: null,
+        roster: {
+          state: "ready",
+          ...rosterWords(shownBoard, rosters, race.cards.find(({ own }) => own)?.aspectId ?? null),
+          rows: boardRows(rosters, race.ownHome).map((row) => rosterRow(row, names, onClose)),
+        },
+        unnamed: unnamedPlayers(unnamedMembers(rosters), served),
+        goToDeep,
+      }}
+      chooseBoard={setShownBoard}
       onClose={onClose}
     />
   );
 }
+
+function SeasonFrame({
+  view,
+  chooseBoard = () => undefined,
+  onClose,
+}: {
+  view: SeasonPageView;
+  chooseBoard?: (aspect: AspectId | 0) => void;
+  onClose: () => void;
+}) {
+  const news = useNewsWindow();
+  useFrameSheet({
+    label: words.seasonBoard.title,
+    close: onClose,
+    build: (space) => seasonPage(view, { close: onClose, chooseBoard, news }, space),
+    place: "page",
+    size: useHudLayout() === "desktop" ? "wide" : "tall",
+  });
+  return news.window;
+}
+
+const rosterRow = (row: GloryRow, names: ReturnType<typeof usePlayerNames>, onClose: () => void): RosterRow => {
+  const { glory, aspect, ...rest } = row;
+  return {
+    ...rest,
+    aspect: aspect ?? null,
+    figures: [{ icon: "victory", value: glory, label: words.aspectPage.glory }],
+    face: faceOf(names, row.owner),
+    open: row.own ? undefined : () => visitPlayer(row, onClose),
+  };
+};
+
+const rosterWords = (board: AspectId | 0, rosters: readonly { roster: { total: number } }[], own: AspectId | null) =>
+  boardWords(
+    board,
+    rosters.reduce((sum, { roster }) => sum + roster.total, 0),
+    own,
+  );
 
 const SEASON_BOARD_MODELS = ["DeepRules", "RealmResearch", "SettlementRules", "Seal", ...ASPECT_EFFECT_MODELS] as const;
 
@@ -113,14 +171,11 @@ function visitPlayer(row: GloryRow, onClose: () => void): void {
   onClose();
 }
 
-function namesOf(served: ReturnType<typeof useAllAspectRosters>): SeasonLeaderboardProps["names"] {
-  if (served.some((query) => query.isError))
-    return {
-      retry: () => {
-        for (const query of served) if (query.isError) void query.refetch();
-      },
-    };
-  return served.some((query) => query.isPending) ? "loading" : "ready";
+function unnamedPlayers(count: number, served: ReturnType<typeof useAllAspectRosters>): UnnamedPlayers | null {
+  if (count === 0) return null;
+  const failed = served.filter((query) => query.isError);
+  if (failed.length > 0) return { count, names: { retry: () => failed.forEach((query) => void query.refetch()) } };
+  return served.some((query) => query.isPending) ? { count, names: "loading" } : null;
 }
 
 function goToDeepOf(
@@ -130,7 +185,7 @@ function goToDeepOf(
   canEnterDeep: boolean,
   isMapView: boolean,
   onClose: () => void,
-): SeasonLeaderboardProps["goToDeep"] {
+): GoToDeep | undefined {
   const gameId = configManager.getActiveGameId();
   const settlementRules = store.get("SettlementRules", { game_id: gameId });
   if (board.result !== null || configManager.isGameOver() || home === null || !settlementRules) return undefined;
@@ -151,22 +206,22 @@ export function seasonBoard(
   board: RaceBoard,
   identityOf: (home: bigint) => GloryIdentity | null,
   effects: AspectEffects,
-): Omit<SeasonLeaderboardProps, "onClose" | "goToDeep" | "names" | "onVisit"> {
+) {
   const places = globalPlaces(board.aspects);
   return {
-    race: board.standings.map((row) => {
+    cards: board.standings.map((row): AspectCardData => {
       const aspectId = catalogAspectId(row.aspect);
       const altar = board.altars?.[aspectId];
       return {
         aspectId,
-        rank: row.rank,
         height: row.height,
+        finishHeight: board.rules.height,
+        members: board.aspects.find(({ aspect }) => aspect === row.aspect)?.members.length ?? null,
         own: row.aspect === board.own?.aspect,
         altar: altar ? altarFill(altar.minutes, altar.full) : null,
         effects: effects.get(aspectId) ?? [],
       };
     }),
-    finishHeight: board.rules.height,
     result: board.result && { winner: board.result.winner === null ? null : aspectName(board.result.winner) },
     rosters: board.aspects.map(({ aspect, members }) => ({
       aspect: catalogAspectId(aspect),

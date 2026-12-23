@@ -174,8 +174,6 @@
         transition: transform 600ms ease-out;
       }
 
-      html:not([data-way="home"]) #boot-shell [data-way="home"],
-      html[data-way="home"] #boot-shell [data-way="in"],
       #boot-shell [data-when],
       html[data-boot-cover="blocked"] #boot-shell [data-opening],
       html[data-boot-cover="failed"] #boot-shell [data-opening] {
@@ -218,8 +216,7 @@
       <div class="boot-shell__scrim"></div>
       <img src="%BOOT_LOCKUP_SRC%" alt="Realms" class="boot-shell__mark" />
       <footer>
-        <p data-opening data-way="in">Loading your Realm</p>
-        <p data-opening data-way="home">Going home</p>
+        <p data-opening>Loading your Realm</p>
         <i data-opening></i>
         <p role="alert" data-when="blocked">
           Your browser blocks 3D. Turn off Lockdown Mode or turn on hardware acceleration.

@@ -67,18 +67,10 @@ function startNode(config: string, name: string): string {
   return `http://${run([...DOCKER, "port", name, "9944/tcp"]).split("\n")[0]}/rpc/v0_10_2`;
 }
 
-async function answering(provider: RpcProvider) {
-  for (let attempt = 0; attempt < 120; attempt++) {
-    if (
-      await provider.getBlockNumber().then(
-        () => true,
-        () => false,
-      )
-    )
-      return;
-    await Bun.sleep(500);
-  }
-  throw new Error("The pinned node never answered");
+function awaitAnswer(nodeUrl: string) {
+  const retries = ["--retry", "120", "--retry-delay", "1", "--retry-all-errors"];
+  const question = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_blockNumber", params: [] });
+  run(["curl", "-sSf", ...retries, "-H", "content-type: application/json", "-d", question, nodeUrl]);
 }
 
 async function declareFrom(
@@ -110,7 +102,7 @@ test("the pinned node, with our chain config, takes a declare from the deployer 
     writeChainConfig(config!, deployer.address);
     const nodeUrl = startNode(config!, name);
     const provider = new RpcProvider({ nodeUrl });
-    await answering(provider);
+    awaitAnswer(nodeUrl);
     for (const directory of [deployerDirectory!, otherDirectory!])
       run(["bun", "deploy/athanor/scripts/host-accounts.ts", "deploy", directory], {
         RPC_URL: nodeUrl,

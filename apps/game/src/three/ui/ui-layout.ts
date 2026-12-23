@@ -44,6 +44,7 @@ export class UiLayout {
   constructor(
     private readonly rowsInView: (id: string) => RowsInView,
     private readonly tipOf: (words: string) => UiNode,
+    private readonly widestTip = Infinity,
   ) {}
 
   place(given: UiNode, x: number, y: number, width: number, height: number, id = "ui"): UiPlaced {
@@ -99,7 +100,10 @@ export class UiLayout {
   private placeTip(given: UiNode | string, id: string): UiPlaced {
     const isWords = typeof given === "string";
     const tip = isWords ? this.tipOf(given) : given;
-    const { width, height } = this.measure(tip, tip.width ?? TIP_MAX_WIDTH[isWords ? "words" : "card"]);
+    const { width, height } = this.measure(
+      tip,
+      Math.min(this.widestTip, tip.width ?? TIP_MAX_WIDTH[isWords ? "words" : "card"]),
+    );
     return this.place(tip, 0, 0, width, height, id);
   }
 
@@ -255,8 +259,9 @@ export class UiLayout {
     }
     const overflow = this.contentSize(box, area.width).height - area.height;
     const beyond = box.maxHeight === undefined ? 0 : Math.max(0, overflow);
-    const apart = box.justify === "between" ? Math.max(0, -overflow) / Math.max(1, box.children.length - 1) : 0;
-    let childY = area.y;
+    const free = Math.max(0, -overflow);
+    const apart = box.justify === "between" ? free / Math.max(1, box.children.length - 1) : 0;
+    let childY = area.y + (box.justify === "between" ? 0 : slack(box.justify, free));
     return box.children.map((child, index) => {
       const measured = this.measure(child, area.width);
       const gives = child.kind === "box" && child.scroll !== undefined;

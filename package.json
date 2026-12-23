@@ -62,6 +62,7 @@
     "deploy": "bun --no-env-file deploy/first/deploy.ts",
     "games": "bun --no-env-file deploy/first/games.ts",
     "deploy:cloudflare": "bun --no-env-file deploy/first/cloudflare.ts",
+    "load": "bun --no-env-file deploy/athanor/load/load.ts",
     "news-email": "bun --no-env-file deploy/first/news-email.ts",
     "preregistration": "bun --no-env-file deploy/first/preregistration-list.ts",
     "rehearse:tune": "bun --no-env-file deploy/release/rehearse-tune.ts",

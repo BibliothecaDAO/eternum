@@ -39,6 +39,7 @@ import { discoveryScenario } from "./discovery-scenario";
 import { busyChatScenario } from "./busy-chat-scenario";
 import { deepArmySkinsScenario, surfaceArmySkinsScenario } from "./army-skins-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
+import { matchChatScenario } from "./match-chat-scenario";
 import { LAB_LINKED_WALLET, type LabScenario, wire } from "@/testing/frontier/facts";
 import { mergeScenario } from "./merge-scenario";
 import { naturePlacesScenario } from "./nature-places-scenario";
@@ -51,6 +52,7 @@ import { researchScenario } from "./research-scenario";
 import { bagScenario, refillsScenario, shopScenario } from "./shop-scenario";
 import { campFarScenario, campFightOathScenario, campFightScenario } from "./camp-fight-scenario";
 import { seasonOpensScenario } from "./season-opens-scenario";
+import { firstWinScenario } from "./first-win-scenario";
 import { settleScenario } from "./settle-scenario";
 import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "./spire-scenario";
 import { storesScenario } from "./stores-scenario";
@@ -144,7 +146,6 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "army-skins-dusk": () => surfaceArmySkinsScenario(true, 0.95),
   "army-skins-dusk-none": () => surfaceArmySkinsScenario(false, 0.95),
   "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"] }),
-  "alert-settings": () => withBarracks(spireScenario()),
   actions: actionsScenario,
   "actions-empire": () => asEmpire(actionsScenario()),
   scouts: scoutsScenario,
@@ -187,6 +188,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "camp-far": campFarScenario,
   camp: campScenario,
   "cleared-camp": clearedCampScenario,
+  ...Object.fromEntries([1, 2, 3, 4, 5].map((seed) => [`first-win-${seed}`, () => firstWinScenario(seed)])),
   fight: fightScenario,
   "fight-lost": fightLostScenario,
   research: researchScenario,
@@ -219,6 +221,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "glory-frames": gloryFramesScenario,
   "far-place": farPlaceScenario,
   "busy-chat": busyChatScenario,
+  "match-chat": matchChatScenario,
   "day-turn": dayTurnScenario("live"),
   "day-later": dayTurnScenario("later"),
   "day-turn-slow": dayTurnScenario("live", "late"),

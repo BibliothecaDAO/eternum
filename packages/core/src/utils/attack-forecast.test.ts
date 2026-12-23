@@ -23,7 +23,7 @@ import {
 import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
-import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
+import { attacksToWin, forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
 import { nextStaminaRefill, realmSlotKey } from "../managers/troop-stamina";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
@@ -306,7 +306,10 @@ function match(family: number) {
       data: BigInt(BiomeTypeToId[biome]) * BigInt(nativeTilePackingConstants.BIOME_SCALE),
     });
 
-  return { home, army, deepSite, holdDeepSite, camp, guardedPost, terrain, write, forecast };
+  const toWin = (attacker: number, target: number, at = NOW) =>
+    attacksToWin(store, { game_id: GAME_ID, entity_id: attacker }, { game_id: GAME_ID, entity_id: target }, at);
+
+  return { home, army, deepSite, holdDeepSite, camp, guardedPost, terrain, write, forecast, toWin };
 }
 
 const structureRow = (entity_id: number, owner: bigint, category: number) => ({
@@ -483,6 +486,22 @@ describe("one attack forecast for every combat surface", () => {
     game.army(10, 1, beside(site, 5));
     expect(refusalOf(game.forecast(10, 60))).toBe("out-of-range");
     expect(refusalOf(game.forecast(10, 60, NOW, { besideTarget: true }))).toBe("fights");
+  });
+
+  it("counts the attacks a rested army needs to win, from any distance and whatever stamina it has left", () => {
+    const site = { col: 100, row: 100 };
+    const against = (guards: number, options: { steps?: number; stamina?: bigint } = {}) => {
+      const game = frontier();
+      game.home(1, PLAYER, 1);
+      game.camp(60, site, [[guards, "Knight"]]);
+      game.army(10, 1, beside(site, options.steps ?? 1), { count: 2_000, stamina: options.stamina });
+      return game.toWin(10, 60);
+    };
+    expect(against(1_000)).toBe(2);
+    expect(against(1_000, { steps: 4 })).toBe(2);
+    expect(against(1_000, { stamina: 0n })).toBe(2);
+    expect(against(100)).toBe(1);
+    expect(against(20_000)).toBeNull();
   });
 
   it("takes a camp's guards as structure guards in Blitz, where a Knight army hits them harder, and not in Frontier", () => {

@@ -5,7 +5,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { UiLayout, type UiPlaced } from "../ui-layout";
 import { APP_LOOK } from "../ui-look";
-import { column, type UiNode } from "../ui-node";
+import { column, row, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 
 const { card, cardGrid } = kitOf(APP_LOOK);
@@ -141,4 +141,30 @@ it("shows a locked picture in full colour only when asked", () => {
     JSON.stringify(card({ title: "Base", pictureUrl: "/castle.webp", state: "locked", vivid })).split("castle.webp")
       .length - 1;
   expect([drawnPictures(), drawnPictures(true)]).toEqual([2, 1]);
+});
+
+it("shows its picture alone when asked, and is still told by its name", () => {
+  show(card({ title: "Base", pictureUrl: "/base.png", pictureOnly: true, press: () => {} }));
+  const button = surface.querySelector("button")!;
+  expect(button.textContent).toBe("");
+  expect(button.getAttribute("aria-label")).toBe("Base");
+});
+
+it("keeps its mark out of the way of a picture shown alone, in the card's own corner", () => {
+  const mark = row([], { width: 20, height: 16, key: "mark" });
+  const shown = card({
+    inPanel: true,
+    title: "Base",
+    pictureUrl: "/base.png",
+    pictureSize: 52,
+    pictureOnly: true,
+    corner: mark,
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place({ ...shown, width: 62 }, 0, 0, 62, 72);
+  const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
+  const at = everyBox(placed).find(({ node }) => node.key === "mark")!;
+  expect([placed.width - at.x - at.width, at.y]).toEqual([5, 10]);
 });

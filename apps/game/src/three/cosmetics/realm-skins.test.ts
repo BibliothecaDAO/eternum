@@ -2,7 +2,7 @@ import { DRAWN_REALM_SKINS, REALM_SKIN_FAMILIES, showsWonder } from "@bibliothec
 import { aspects, RealmLevels } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
-import { entryRealmPainting, realmPaintingKind } from "@/ui/design-system/home-icons";
+import { realmPaintingKind } from "@/ui/design-system/home-icons";
 import { words } from "@/ui/design-system/kit/words";
 import {
   BASE_WARDROBE_FAMILY,
@@ -153,14 +153,6 @@ describe("the skin a realm wears", () => {
     ).toBe("wonder-havoc");
     expect(realmPaintingKind(REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN, 1)).toBe("devcon");
     expect(realmPaintingKind(REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN, 1)).toBe("devcon-golden");
-    expect(entryRealmPainting({ order: 1, skins: [DEVCON] }).painting).toBe("devcon");
-    expect(entryRealmPainting({ order: 1, skins: [DEVCON, GOLDEN] }).painting).toBe("devcon-golden");
-    expect(
-      entryRealmPainting({ order: 1, realm_skin: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN }, false).painting,
-    ).toBe("realm");
-    expect(
-      entryRealmPainting({ order: 1, realm_skin: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN }, true).painting,
-    ).toBe("devcon-golden");
   });
 });
 

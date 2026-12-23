@@ -115,6 +115,37 @@ export function finishingRaceScenario(aspect: AspectId): LabScenario {
   };
 }
 
+interface RacingHome {
+  home: number;
+  aspect: AspectId;
+  glory: number;
+}
+
+export const raceBetween = (homes: readonly RacingHome[]): GameSyncFact[] => [
+  { model: "RaceGoal", key: "0xa500", value: wire(raceGoal()) },
+  ...aspects.flatMap(({ id }): GameSyncFact[] => [
+    { model: "AspectHyperstructure", key: `0xa51${id}`, value: { game_id: 1, aspect: id, height: 1_000 * id } },
+    {
+      model: "AspectMembers",
+      key: `0xa5a${id}`,
+      value: { game_id: 1, aspect: id, members: homes.filter(({ aspect }) => aspect === id).length },
+    },
+  ]),
+  ...homes.flatMap(({ home, aspect, glory }, index): GameSyncFact[] => [
+    { model: "HomeAspect", key: `0xa58${index}`, value: { game_id: 1, home: String(home), aspect } },
+    {
+      model: "RaceMember",
+      key: `0xa59${index}`,
+      value: wire({
+        game_id: 1,
+        entity_id: home,
+        glory: BigInt(glory) * RESOURCE_PRECISION_BIGINT,
+        contribution: BigInt(glory) * RESOURCE_PRECISION_BIGINT,
+      }),
+    },
+  ]),
+];
+
 export const raceGoal = (): NativeRows["RaceGoal"] => ({
   game_id: 1,
   season_days: BigInt(frontierSeasonOnePreset.race.seasonDays),

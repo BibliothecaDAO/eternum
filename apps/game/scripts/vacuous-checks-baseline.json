@@ -218,7 +218,6 @@
   "apps/game/src/ui/features/military/components/unified-army-creation-modal/army-creation-count.test.tsx": 1,
   "apps/game/src/ui/features/military/components/unified-army-creation-modal/realm-hex-deploy-map.test.tsx": 1,
   "apps/game/src/ui/features/settlement/construction/building-thumbnail.test.tsx": 2,
-  "apps/game/src/ui/features/social/realtime-chat/ui/chat-places.test.tsx": 1,
   "apps/game/src/ui/features/world/components/bottom-right-panel/hex-minimap-camera.test.tsx": 2,
   "apps/game/src/ui/features/world/components/bottom-right-panel/hex-minimap-markers.test.tsx": 1,
   "apps/game/src/ui/features/world/components/bottom-right-panel/minimap-markers.test.ts": 2

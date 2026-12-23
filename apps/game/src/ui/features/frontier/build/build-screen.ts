@@ -60,7 +60,7 @@ const PHONE_HEAD = 32;
 
 export const buildScreen = (view: BuildScreen, { look, width, height }: FrameSpace): UiBox => {
   const chosen = view.tiles.find(({ key }) => key === view.chosen);
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: words.build,
     cue: view.plots && [plotsHeld(view.plots, look)],

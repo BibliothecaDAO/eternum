@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 
 import { createBrowserSession } from "./client-playtest/browser-session.mjs";
+import { machineFreeMb } from "./client-playtest/free-memory.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
 import { withDevClient } from "./lib/dev-client.mjs";
 import { openEncoder } from "./lib/frame-encoder.mjs";
@@ -19,7 +20,7 @@ const takeArg = arg("--take", "all");
 const realmArg = arg("--realm", null);
 const RECORD_TIMEOUT_MS = 5 * 60 * 1000;
 const POLL_MS = 2000;
-const LEAST_AVAILABLE_KB = 8 * 1024 * 1024;
+const LEAST_AVAILABLE_MB = 8 * 1024;
 
 mkdirSync(out, { recursive: false });
 const transcript = { fps, clips: [] };
@@ -67,8 +68,6 @@ function receiveFrames() {
   );
 }
 
-const availableKb = () => Number(/^MemAvailable:\s+(\d+)/m.exec(readFileSync("/proc/meminfo", "utf8"))[1]);
-
 function browserRssKb(profile) {
   return readdirSync("/proc")
     .filter((pid) => /^\d+$/.test(pid))
@@ -86,11 +85,10 @@ function browserRssKb(profile) {
 const memory = { leastAvailableMb: Infinity, peakBrowserRssMb: 0 };
 
 function checkMemory(profile) {
-  const available = availableKb();
-  memory.leastAvailableMb = Math.min(memory.leastAvailableMb, Math.round(available / 1024));
+  const available = Math.round(machineFreeMb());
+  memory.leastAvailableMb = Math.min(memory.leastAvailableMb, available);
   memory.peakBrowserRssMb = Math.max(memory.peakBrowserRssMb, Math.round(browserRssKb(profile) / 1024));
-  if (available < LEAST_AVAILABLE_KB)
-    throw new Error(`Stopped: ${Math.round(available / 1024)} MB of memory available`);
+  if (available < LEAST_AVAILABLE_MB) throw new Error(`Stopped: ${available} MB of memory available`);
 }
 
 async function recordedResult(browser, profile) {

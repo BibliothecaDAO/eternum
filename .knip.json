@@ -23,6 +23,7 @@
         "deploy/athanor/cosigner/alerts.ts",
         "deploy/first/season-change/blitz-season.ts",
         "deploy/first/season-change/unlist.ts",
+        "deploy/athanor/load/crowd.ts",
         "deploy/release/facts.ts",
         "deploy/athanor/scripts/inspect-shard-roles.ts",
         "deploy/athanor/scripts/replace-key.ts",

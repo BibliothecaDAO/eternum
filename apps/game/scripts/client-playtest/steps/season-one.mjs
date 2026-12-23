@@ -26,6 +26,7 @@ import {
   armyOnScreen,
   buttonLabelled,
   chooseAspect,
+  claimTheDailyQuest,
   deployAnArmy,
   elementAt,
   findTheAttack,
@@ -171,6 +172,30 @@ export function seatThen(step) {
   return [rehearsalStep({ name: "seat-in-the-game", play: (context) => takeASeat(context, shared) }), step];
 }
 
+export function buildQuestSteps() {
+  return [
+    ...seatThen({ name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") }),
+    rehearsalStep({ name: "build-barracks", play: buildForTheQuest }),
+    rehearsalStep({ name: "claim-the-daily-quest", play: claimTheQuestOnce }),
+  ];
+}
+
+const QUEST_STANDING = `JSON.stringify(document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null)`;
+
+async function buildForTheQuest(context) {
+  const standing = await readUntil(() => context.browser.read(QUEST_STANDING), Boolean, PLAYABLE_WAIT_MS);
+  if (!standing) return { failed: "the top bar shows no daily quest" };
+  return standing === "running"
+    ? BUILD_BARRACKS_STEP.play(context)
+    : { standing, already: "the day's quest needs no building" };
+}
+
+async function claimTheQuestOnce(context) {
+  const claim = await claimTheDailyQuest(context);
+  if (!claim.collected) return { ...claim, failed: "the day's quest was not claimed" };
+  return claim.ready.collect ? claim : { ...claim, already: "the day's quest was claimed earlier" };
+}
+
 async function openTheSeason(browser) {
   await openPlace(browser, HUD_WORDS.season);
   return readUntil(
@@ -253,7 +278,7 @@ async function foundFromInvite({ browser, owner, extraScreenshot }, shared) {
   return { landing, choices, tagged, order, ...(await knightsAtHome(browser)) };
 }
 
-const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-board] [data-own] .season-board__aspect-name")?.textContent ?? null)`;
+const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-board] [data-aspect-id][data-own]")?.getAttribute("aria-label") ?? null)`;
 
 async function readOwnAspect({ browser }, shared) {
   await openTheSeason(browser);

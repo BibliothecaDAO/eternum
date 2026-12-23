@@ -9,17 +9,16 @@ import {
   PlaneGeometry,
   RenderTarget,
   Scene,
-  SRGBColorSpace,
-  ACESFilmicToneMapping,
 } from "three";
-import { positionGeometry, renderOutput, texture, vec2, vec4 } from "three/tsl";
-import { MeshBasicNodeMaterial } from "three/webgpu";
+import { positionGeometry, vec4 } from "three/tsl";
+import { MeshBasicNodeMaterial, type TextureNode } from "three/webgpu";
 
 import type { PipelineCompilingRenderer } from "@/three/pipeline-compiler";
 import type { RendererBackend, RendererFramePipeline, RendererSurfaceLike } from "@/three/renderer-backend";
 
 import type { UiAtlasRenderer } from "./ui-atlas";
 import { UiCanvas, type UiStageSize } from "./ui-canvas";
+import { asShown, presented, type TravelLook, UiTravel } from "./ui-travel";
 import type { UiPainter } from "./ui-view";
 
 type StageBackend = RendererBackend & { renderer: RendererSurfaceLike };
@@ -37,7 +36,10 @@ interface UiStageInput {
 }
 
 export class UiStage {
-  private readonly target: RenderTarget;
+  private target: RenderTarget;
+  private frozen: RenderTarget | null = null;
+  private readonly seen: TextureNode;
+  private readonly travel: UiTravel;
   private readonly canvas: UiCanvas;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera();
@@ -45,6 +47,8 @@ export class UiStage {
   private readonly backend: StageBackend;
   private readonly layers: UiStageInput["layers"];
   private stale = true;
+  private width = 1;
+  private wordsStay = false;
 
   constructor({ backend, layers, size, sceneSamples }: UiStageInput) {
     this.backend = backend;
@@ -59,10 +63,12 @@ export class UiStage {
       magFilter: LinearFilter,
     });
     this.canvas = new UiCanvas(renderer as unknown as UiAtlasRenderer, () => this.invalidate());
-    this.backdrop = new Mesh(new PlaneGeometry(2, 2), backdropMaterial(this.target));
+    this.seen = presented(this.target.texture);
+    this.travel = new UiTravel(this.target.texture);
+    this.backdrop = new Mesh(new PlaneGeometry(2, 2), backdropMaterial(this.seen));
     this.backdrop.frustumCulled = false;
     this.backdrop.renderOrder = -1;
-    this.scene.add(this.backdrop, this.canvas.mesh);
+    this.scene.add(this.backdrop, this.travel.still, this.travel.mist, this.canvas.mesh);
     this.resize(size);
   }
 
@@ -75,8 +81,25 @@ export class UiStage {
       height,
     });
     this.target.setSize(Math.round(width * sceneRatio), Math.round(height * sceneRatio));
+    this.frozen?.setSize(this.target.width, this.target.height);
     this.canvas.resize(size);
+    this.travel.resize(size);
+    this.width = width;
     this.invalidate();
+  }
+
+  showTravel(look: TravelLook): void {
+    if (look.still > 0 && !this.travel.still.visible) this.freezePicture();
+    this.travel.show(look, this.width);
+    this.canvas.strength.value = look.words;
+    this.wordsStay = look.wordsStay;
+  }
+
+  async readyTravel(): Promise<void> {
+    const { mist } = this.travel;
+    mist.visible = true;
+    await this.backend.renderer.compileAsync?.(mist, this.camera, this.scene);
+    mist.visible = false;
   }
 
   invalidate(): void {
@@ -114,7 +137,16 @@ export class UiStage {
     this.backend.renderFrame({ mainScene: this.scene, mainCamera: this.camera, sceneName });
   }
 
+  private freezePicture(): void {
+    const shown = this.target;
+    this.target = this.frozen ?? shown.clone();
+    this.frozen = shown;
+    this.seen.value = this.target.texture;
+    this.travel.freeze(shown.texture);
+  }
+
   private paint(): void {
+    if (this.wordsStay) return;
     const layers = this.layers();
     const stale = layers.map((layer) => layer.takeStale());
     if (!this.stale && !stale.includes(true)) return;
@@ -137,14 +169,14 @@ export class UiStage {
     this.backdrop.geometry.dispose();
     this.backdrop.material.dispose();
     this.target.dispose();
+    this.frozen?.dispose();
+    this.travel.dispose();
   }
 }
 
-function backdropMaterial(target: RenderTarget): MeshBasicNodeMaterial {
+function backdropMaterial(seen: TextureNode): MeshBasicNodeMaterial {
   const material = new MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, toneMapped: false });
-  const corner = positionGeometry.xy;
-  material.vertexNode = vec4(corner, 0, 1);
-  const seen = texture(target.texture, vec2(corner.x.mul(0.5).add(0.5), corner.y.mul(-0.5).add(0.5)));
-  material.colorNode = renderOutput(vec4(seen.rgb, 1), ACESFilmicToneMapping, SRGBColorSpace);
+  material.vertexNode = vec4(positionGeometry.xy, 0, 1);
+  material.colorNode = asShown(seen);
   return material;
 }

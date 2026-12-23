@@ -7,7 +7,6 @@ const KIT_DIR = resolve(REPO, "apps/game/src/ui/design-system/kit");
 
 const PREEXISTING_UNOWNED = {
   "hud-sheet.css": new Set([
-    "ui-seat",
     "ui-board-own",
     "ui-popover",
     "ui-workspace",

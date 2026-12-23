@@ -36,7 +36,7 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
     key: "order-tray",
     width,
     gap: 10,
-    pad: [10, 12, 10, 12],
+    pad: [6, 8, 6, 8],
     label: words[kind],
     attributes: HUD_PART,
     body: [

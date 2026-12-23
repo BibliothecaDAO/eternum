@@ -7,7 +7,7 @@ import { answerTokenBalances } from "@/shell/lab/lab-pay-tokens";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
 import type { StandingPrompt } from "@/shell/standing-prompts";
 import { answerLabChat } from "@/shell/lab/lab-chat";
-import { gameChatZoneId } from "@/ui/features/world/containers/hud-chat-window";
+import { gameChatZoneId } from "@/ui/features/social/realtime-chat/game-chat";
 import { L2_LEDGER, l2Provider } from "@/runtime/l2-rpc";
 import { getShardRpcProvider } from "@/utils/shard-rpc-provider";
 import {
@@ -544,8 +544,6 @@ const answerHeraldRead = (
   if (url.pathname === `${game}/stats`) return gameStatsOf(chain);
   const roster = url.pathname.match(new RegExp(`^${game}/aspects/(\\d+)/members$`));
   if (roster) return aspectRosterOf(chain, Number(roster[1]), url.searchParams);
-  if (url.pathname === `${game}/leaderboard` && scenario.board)
-    return { game_id: String(LAB_GAME.gameId), mode: "frontier", entries: scenario.board };
   const ranks = url.pathname.match(new RegExp(`^${game}/days/(\\d+)/ranks$`));
   if (ranks) {
     const rules = readExpeditionRules(chain, LAB_GAME.gameId);

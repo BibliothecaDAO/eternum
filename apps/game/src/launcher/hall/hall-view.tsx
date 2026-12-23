@@ -39,9 +39,9 @@ import { HALL_TAB_PATH, type HallTab, hallTabAt } from "./hall-tabs";
 import { PrizeWalletWindow } from "../windows/prize-wallet-window";
 import { WalletBackupWindow } from "../windows/wallet-backup-window";
 import { WalletSendWindow } from "../windows/wallet-send-window";
-import { InviteWindow } from "./invite-window";
 import { RealmsWindow } from "./realms-window";
 import { useHallFriends } from "./use-hall-friends";
+import { useHallInvite } from "./use-hall-invite";
 import { type HallVisitor, useHallVisitor } from "./use-hall-visitor";
 import { useHallWallet } from "./use-hall-wallet";
 import { useHallWins } from "./use-hall-wins";
@@ -72,7 +72,6 @@ const WaitingHall = ({ visitor }: { visitor: Exclude<HallVisitor, { state: "play
 };
 
 type HallWindow =
-  | { kind: "invite" }
   | { kind: "code" }
   | { kind: "send" }
   | { kind: "backup" }
@@ -93,11 +92,12 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const { wallet: ownWallet } = useDefaultWallet();
   useReturnOnceLinked();
   const tab = hallTabAt(location);
+  const invite = useHallInvite(tab === "friends");
   const pages: Record<HallTab, HallPage> = {
     you: { tab: "you", player, realms },
     wins: { tab: "wins", wins, own: true },
     wallet: { tab: "wallet", wallet },
-    friends: { tab: "friends", friends },
+    friends: { tab: "friends", friends, invite },
   };
   const tabs: HallTabs = {
     shown: OWN_TABS,
@@ -108,7 +108,6 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const links: HallLinks = {
     open: (path) => navigate(path),
     showRealms: () => openWindow({ kind: "realms" }),
-    invite: () => openWindow({ kind: "invite" }),
     askCode: () => openWindow({ kind: "code" }),
     createRealm: () => navigate(ISLANDS_PATH),
     check: (partner) => openWindow({ kind: "partner", partner }),
@@ -118,7 +117,6 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   };
   useHallFrame((size) => hallScreen(pages[tab], tabs, links, size));
   const close = () => openWindow(null);
-  if (opened?.kind === "invite") return <InviteWindow owner={owner} onClose={close} />;
   if (opened?.kind === "send") return <WalletSendWindow onClose={close} />;
   if (opened?.kind === "backup") return <WalletBackupWindow privyAppId={privyAppId} onClose={close} />;
   if (opened?.kind === "prize-wallet") return <PrizeWalletWindow onClose={close} />;
@@ -161,7 +159,6 @@ const OtherHall = ({ account, realmsId }: { account: string; realmsId: string })
   const links: HallLinks = {
     open: (path) => navigate(path),
     showRealms: nothing,
-    invite: nothing,
     askCode: nothing,
     createRealm: nothing,
     check: nothing,

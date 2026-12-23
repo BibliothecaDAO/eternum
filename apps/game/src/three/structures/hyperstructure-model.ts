@@ -59,8 +59,7 @@ export class HyperstructureModel extends InstancedModel {
   private readonly power: ReturnType<typeof createHyperstructurePower>;
   private seconds = 0;
 
-  constructor(capacity: number) {
-    const kit = createHyperstructureKit();
+  constructor(capacity: number, kit = createHyperstructureKit()) {
     super(kit, capacity, false, "Hyperstructure");
     this.power = createHyperstructurePower(capacity);
     this.parts = kit.scene.children.map((part, index) => {

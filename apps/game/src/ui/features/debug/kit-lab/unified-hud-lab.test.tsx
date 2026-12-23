@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { words } from "@/ui/design-system/kit/words";
 
 // The lab draws the game's own HUD on the lab's game; only the network and the identity stand in.
@@ -17,6 +18,7 @@ const { usePopoverStore } = await import("@/hooks/store/use-popover-store");
 
 let host: HTMLDivElement;
 let root: Root;
+beforeAll(giveTestPageAnInterfaceSurface);
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("min-width"),

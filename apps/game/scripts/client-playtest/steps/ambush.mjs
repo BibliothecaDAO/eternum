@@ -104,7 +104,14 @@ async function exploreIntoTheAmbush(context, nth) {
   );
   for (let frame = 1; frame <= REPLAY_FRAMES; frame += 1) extraScreenshot(`replay-${frame}`);
   const ended = browser.read(AMBUSH_STATE);
-  return { recording, pressedAt: explored.pressedAt ?? null, offered: explored.offered, answered, ended };
+  return {
+    recording,
+    pressedAt: explored.pressedAt ?? null,
+    offered: explored.offered,
+    taps: explored.taps,
+    answered,
+    ended,
+  };
 }
 
 function ambushTold({ armyFalls, foeFalls }, nth) {

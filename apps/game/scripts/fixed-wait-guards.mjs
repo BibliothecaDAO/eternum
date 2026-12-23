@@ -1,17 +1,12 @@
 import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { EVERY_TEST } from "./vacuous-check-guards.mjs";
 
 export const FIXED_WAIT_RULE = "fixed-wait/no-fixed-wait";
 export const WATCH_WINDOW_RULE = "fixed-wait/watch-window";
 export const SLEEP_CALLS = ["sleep", "pause", "setTimeout"];
 
 const SCRIPTS = ["apps/game/scripts/**/*.{js,mjs}"];
-
-const TESTS = [
-  "apps/game/src/**/*.test.{ts,tsx}",
-  "packages/*/src/**/*.test.{ts,tsx}",
-  "apps/game/scripts/**/*.test.mjs",
-];
 
 const isNamed = (callee, names) =>
   (callee.type === "Identifier" && names.includes(callee.name)) ||
@@ -22,6 +17,17 @@ const isFixedWait = (callee) =>
   (callee.type === "MemberExpression" &&
     callee.property.type === "Identifier" &&
     ["sleep", "waitForTimeout"].includes(callee.property.name));
+
+const SLEEPS_COUNTED_PER_FILE = /(^|\/)apps\/realms\//;
+
+const sleepsRefusedIn = (filename) => (SLEEPS_COUNTED_PER_FILE.test(filename) ? ["sleep"] : ["sleep", "pause"]);
+
+const isARealSleep = (callee, sleeps) =>
+  (callee.type === "Identifier" && sleeps.includes(callee.name)) ||
+  (callee.type === "MemberExpression" &&
+    isNamed(callee, ["sleep"]) &&
+    callee.object.type === "Identifier" &&
+    callee.object.name === "Bun");
 
 const variableNamed = (scope, name) => {
   for (let at = scope; at; at = at.upper) {
@@ -168,7 +174,7 @@ const playtestWaits = (report, scopeOf) => ({
   },
 });
 
-const testWaits = (report) => {
+const testWaits = (report, sleeps) => {
   const message =
     "A promise a timer resolves guesses how long the code under test takes, and a loaded machine outruns the guess: wait for what the test needs, with vi.waitFor on it, its own event, or the fake clock; a mock that never answers is new Promise(() => {}).";
   const timers = [];
@@ -178,7 +184,7 @@ const testWaits = (report) => {
       if (resolvesOnATimer(node)) timers.push(node);
     },
     CallExpression(node) {
-      if (isNamed(node.callee, ["sleep"]) && node.parent.type === "AwaitExpression") report(node, message);
+      if (isARealSleep(node.callee, sleeps) && node.parent.type === "AwaitExpression") report(node, message);
       if (setsTheRealClock(node)) realClockInTheFile = true;
     },
     "Program:exit"() {
@@ -191,7 +197,7 @@ const noFixedWait = {
   create: (context) => {
     const report = (node, message) => context.report({ node, message });
     return isATest(context.filename)
-      ? testWaits(report)
+      ? testWaits(report, sleepsRefusedIn(context.filename))
       : playtestWaits(report, (node) => context.sourceCode.getScope(node));
   },
 };
@@ -208,7 +214,7 @@ export const fixedWaitGuardConfigs = [
     rules: { [WATCH_WINDOW_RULE]: "error" },
   },
   {
-    files: [...SCRIPTS, ...TESTS],
+    files: [...SCRIPTS, EVERY_TEST],
     ignores: ["apps/game/scripts/client-playtest/wait.mjs", "apps/game/scripts/client-playtest/run-owner.mjs"],
     plugins: { "fixed-wait": FIXED_WAIT_PLUGIN },
     rules: { [FIXED_WAIT_RULE]: "error" },

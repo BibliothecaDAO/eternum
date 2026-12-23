@@ -1,4 +1,5 @@
 import { tickUrl } from "./switch";
+import { insideFrame } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import {
   blend,
@@ -22,6 +23,7 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   pictureAt?: "top" | "side" | "plaque";
   pictureSize?: number;
   pictureMark?: UiNode;
+  pictureOnly?: boolean;
   kicker?: string;
   label?: string;
   foot?: UiNode;
@@ -43,11 +45,9 @@ interface UiCardGridOptions {
 
 const PICTURE_SIZE = { top: 56, side: 60, plaque: 46 } as const;
 const PLAQUE_HEIGHT = 60;
-const FRAME = 6;
 const OWN_TICK = 18;
-const CLEAR_OF_CARVING = [4, 10, 0, 0] as const;
-const CARVED_ROUND = 14;
 const PAD = 10;
+const ROOM = 4;
 const LEAST_SIDE_PAD = 4;
 const FOOT_GAP = 8;
 const HEAD_HEIGHT = 28;
@@ -63,7 +63,9 @@ const lockedPicture = (url: string, size: number, { colour, light } = LOCKED): U
   ]);
 
 export const cardsOf = (look: UiLook) => {
-  const { type, tone, radius } = look;
+  const { type, tone, radius, frame } = look;
+  const { edge, corner: carved } = frame.card;
+  const padIn = (inPanel = false): number => (inPanel ? PAD : edge + ROOM);
 
   const card = (options: UiCardOptions): UiBox => {
     const { key, width, press, chosen, inPanel } = options;
@@ -88,16 +90,17 @@ export const cardsOf = (look: UiLook) => {
 
   const underPicture = (options: UiCardOptions): UiBox => {
     const { foot, ...told } = options;
+    const pad = padIn(options.inPanel);
     return column(
       [
-        column([cornered(options), wordsOf(told, "center")], {
+        column([cornered(options), !options.pictureOnly && wordsOf(told, "center")], {
           gap: 4,
-          pad: [0, PAD, 0, PAD],
+          pad: [0, pad, 0, pad],
           leastSidePad: options.line === undefined || options.inPanel ? LEAST_SIDE_PAD : undefined,
         }),
-        foot && row([{ ...foot, grow: 1 }], { pad: [0, PAD, 0, PAD] }),
+        foot && row([{ ...foot, grow: 1 }], { pad: [0, pad, 0, pad] }),
       ],
-      { gap: FOOT_GAP, justify: "between", pad: [PAD, 0, PAD, 0] },
+      { gap: FOOT_GAP, justify: "between", pad: [pad, 0, pad, 0] },
     );
   };
 
@@ -112,12 +115,13 @@ export const cardsOf = (look: UiLook) => {
   const besidePicture = (options: UiCardOptions): UiBox => {
     if (options.tint) return besideColouredPicture(options, tintOf(look, options.tint));
     const { pictureUrl, pictureSize = PICTURE_SIZE.side } = options;
+    const pad = padIn(options.inPanel);
     return row(
       [
         pictureUrl !== undefined && image(pictureUrl, pictureSize, { radius: radius.control }),
         { ...wordsOf(options, "start"), grow: 1 },
       ],
-      { gap: PAD, align: "start", pad: [PAD, PAD, PAD, PAD] },
+      { gap: PAD, align: "start", pad: [pad, pad, pad, pad] },
     );
   };
 
@@ -132,7 +136,7 @@ export const cardsOf = (look: UiLook) => {
           line !== undefined && text(line, type.label, isShut ? tone.muted : tone.ink, { lines: 1 }),
         ]),
       ],
-      { height: PLAQUE_HEIGHT, gap: 8, pad: [0, 16, 0, 12], align: "center" },
+      { height: PLAQUE_HEIGHT, gap: 8, pad: [0, edge + 10, 0, edge + 6], align: "center" },
     );
   };
 
@@ -174,20 +178,20 @@ export const cardsOf = (look: UiLook) => {
           { grow: 1 },
         ),
       ],
-      { align: "stretch", grow: 1, clipped: true, paint: { radius: CARVED_ROUND } },
+      { align: "stretch", grow: 1, clipped: true, paint: { radius: carved - edge } },
     );
-    return row([inside], { align: "stretch", pad: [FRAME, FRAME, FRAME, FRAME] });
+    return row([inside], { align: "stretch", pad: insideFrame(frame.card, [0, 0, 0, 0]) });
   };
 
   const drawnAt = { top: underPicture, side: besidePicture, plaque: onPlaque };
 
-  const headOf = ({ corner, state }: UiCardOptions): UiBox | false =>
+  const headOf = ({ corner, state, pictureOnly }: UiCardOptions): UiBox | false =>
     (corner !== undefined || state === "own") &&
     row([corner ?? image(tickUrl(tone.ink), OWN_TICK)], {
       height: HEAD_HEIGHT,
       align: "start",
       justify: "end",
-      pad: CLEAR_OF_CARVING,
+      pad: pictureOnly ? undefined : [4, Math.max(PAD, carved - PAD), 0, 0],
     });
 
   const pictureOf = ({ pictureUrl, pictureSize, state, vivid }: UiCardOptions, usual: number): UiNode | undefined => {
@@ -231,7 +235,12 @@ const overPictureFoot = (mark: UiNode, pictureSize: number): UiBox =>
     align: "end",
   });
 
-const elementOf = ({ press, chosen = false, title, label, attributes }: UiCardOptions): UiElement => {
+const elementOf = ({ press, chosen = false, title, pictureOnly, label, attributes }: UiCardOptions): UiElement => {
   if (!press) return { tag: "article", label: label ?? title, attributes };
-  return { tag: "button", label, press, attributes: { "aria-pressed": String(chosen), ...attributes } };
+  return {
+    tag: "button",
+    label: label ?? (pictureOnly ? title : undefined),
+    press,
+    attributes: { "aria-pressed": String(chosen), ...attributes },
+  };
 };

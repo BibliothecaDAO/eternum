@@ -26,7 +26,7 @@ export const settingRow = ({ lead, title, key = title, danger, value, mark, open
     lead: [
       row([typeof lead === "string" ? icon(iconUrl(lead), LEAD_ICON) : lead], { width: LEAD_WIDTH, justify: "center" }),
     ],
-    title: danger ? text(title, TYPE.strong, TONE.bad, { lines: 1 }) : title,
+    title: text(title, TYPE.strong, danger ? TONE.bad : TONE.ink, { lines: 2 }),
     end: [
       mark,
       value !== undefined && text(value, TYPE.strong, TONE.ink, { lines: 1, shrink: true }),

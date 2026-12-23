@@ -1,16 +1,21 @@
-import "./victory-burst.css";
-
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
+import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
+import { useGameView } from "@/hooks/use-game-view";
+import { gameLayers } from "@/three/game-ui/game-layers";
+import { FigureRoll } from "@/three/ui/figure-roll";
+import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import { stack, type UiBox } from "@/three/ui/ui-node";
+import { sizeWithin } from "@/three/ui/ui-layout";
 import { followOpenMapArea, type ScreenArea } from "@/three/utils/labels/hud-clearance";
-import { Icon } from "@/ui/design-system/icon";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager, isSupplyPost, siteDisplayName } from "@bibliothecadao/eternum";
 import { formatShort } from "@bibliothecadao/types";
-import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 
-import { useHudPixels } from "../hud/hud-popover";
 import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
@@ -46,71 +51,81 @@ export const VictoryBurst = () => {
   return burst ? <BurstAtFight key={`${burst.clear.siteId}`} burst={burst} /> : null;
 };
 
+const BURST = "victory-burst";
+
+const wantsLessMotion = (): boolean => useWorldAppearanceStore.getState().reducedMotion;
+
 const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
   const opensPost = useClearOpenedPost(clear.siteId);
-  const block = useRef<HTMLDivElement>(null);
-  const place = usePlaceOverFight(block, at);
-  return (
-    <div className="victory-burst-area" style={place ? { visibility: "visible", ...place.area } : undefined}>
-      <div
-        ref={block}
-        role="status"
-        aria-label={`${words.fightResult.victory}: ${siteDisplayName(Number(clear.siteId))} ${words.fightResult.cleared}`}
-        className="victory-burst"
-        data-victory-burst
-        style={{ ...place?.block, "--victory-burst-ms": `${VICTORY_BURST_MS}ms` } as CSSProperties}
-      >
-        <span className="victory-burst__ring" aria-hidden="true" />
-        <b className="victory-burst__word">{words.fightResult.victory}</b>
-        {opensPost && (
-          <span className="victory-burst__figure" data-tone="gold">
-            <Icon name="flag" size={18} />
-            {words.supplyPost.open}
-          </span>
-        )}
-        {clear.troopsLost > 0 && (
-          <span className="victory-burst__figure" data-tone="bad" aria-label={words.troops}>
-            <Icon name="troops" size={18} />
-            {formatShort(-clear.troopsLost, { signed: true })}
-          </span>
-        )}
-      </div>
-    </div>
+  const open = useOpenMapArea();
+  const [startedAt] = useState(() => performance.now());
+  const [roll] = useState(() => new FigureRoll(wantsLessMotion));
+  useEffect(() => {
+    roll.play(BURST, startedAt, VICTORY_BURST_MS);
+  }, [roll, startedAt]);
+  useGameView(
+    "labels",
+    "frontier",
+    (look, page) => {
+      const passedMs = () => performance.now() - startedAt;
+      const shown = burstOf(look, { clear, opensPost, pageWidth: page.width, passedMs });
+      return stack([open && standingInOpenMap(shown, at, open)], { ...page, untouched: true });
+    },
+    roll,
   );
+  return null;
 };
 
-interface Place {
-  area: { left: number; top: number; width: number; height: number };
-  block: { left: number; top: number };
+const useOpenMapArea = (): ScreenArea | null => {
+  const [open, setOpen] = useState<ScreenArea | null>(null);
+  useEffect(() => {
+    return followOpenMapArea(setOpen);
+  }, []);
+  return open;
+};
+
+interface BurstFacts {
+  clear: SiteClear;
+  opensPost: boolean;
+  pageWidth: number;
+  passedMs: () => number;
 }
 
-const usePlaceOverFight = (block: RefObject<HTMLElement>, at: Burst["at"]): Place | null => {
-  const toHud = useHudPixels();
-  const [place, setPlace] = useState<Place | null>(null);
-  useLayoutEffect(() => {
-    return followOpenMapArea((area) => {
-      const { offsetWidth: width, offsetHeight: height } = block.current!;
-      const open = {
-        left: toHud(area.left),
-        right: toHud(area.right),
-        top: toHud(area.top),
-        bottom: toHud(area.bottom),
-      };
-      setPlace(placeInOpenMap({ x: toHud(at.x), y: toHud(at.y) }, { width, height }, open));
+const burstOf = (look: HudLook, { clear, opensPost, pageWidth, passedMs }: BurstFacts): UiBox => {
+  const { bigTitle, chip } = kitOf(look);
+  const post = opensPost && chip(words.supplyPost.open, { iconUrl: iconUrl("flag"), tint: "gold" });
+  const lost =
+    clear.troopsLost > 0 &&
+    chip(formatShort(-clear.troopsLost, { signed: true }), {
+      iconUrl: iconUrl("troops"),
+      tint: "bad",
+      label: words.troops,
     });
-  }, [block, at, toHud]);
-  return place;
-};
-
-const placeInOpenMap = (fight: Burst["at"], block: { width: number; height: number }, open: ScreenArea): Place => {
-  const area = { left: open.left, top: open.top, width: open.right - open.left, height: open.bottom - open.top };
   return {
-    area,
-    block: {
-      left: keptBetween(fight.x - open.left - block.width / 2, 0, area.width - block.width),
-      top: keptBetween(fight.y - open.top - ABOVE_THE_FIGHT_PX - block.height, 0, area.height - block.height),
+    ...bigTitle(words.fightResult.victory, {
+      bursts: true,
+      pageWidth,
+      notes: [post, lost].filter((note) => note !== false),
+      lastsMs: VICTORY_BURST_MS,
+      passedMs,
+      isStill: wantsLessMotion,
+    }),
+    element: {
+      tag: "div",
+      label: `${words.fightResult.victory}: ${siteDisplayName(Number(clear.siteId))} ${words.fightResult.cleared}`,
+      attributes: { role: "status", "data-victory-burst": "" },
     },
   };
+};
+
+const standingInOpenMap = (shown: UiBox, at: Burst["at"], area: ScreenArea): UiBox => {
+  const { scale } = gameLayers;
+  const [left, top, right, bottom] = [area.left, area.top, area.right, area.bottom].map((edge) => edge / scale);
+  const open = { width: right! - left!, height: bottom! - top! };
+  const { width, height } = sizeWithin(shown, Infinity);
+  const across = keptBetween(at.x / scale - left! - width / 2, 0, open.width - width);
+  const down = keptBetween(at.y / scale - top! - ABOVE_THE_FIGHT_PX - height, 0, open.height - height);
+  return stack([{ ...shown, offset: [across, down] }], { ...open, offset: [left!, top!], clipped: true });
 };
 
 const keptBetween = (value: number, least: number, most: number): number => Math.max(least, Math.min(value, most));

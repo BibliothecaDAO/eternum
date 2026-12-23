@@ -96,6 +96,11 @@ beforeEach(() => {
   vi.spyOn(identityClient, "accountHistory").mockResolvedValue({ purchases: [], credits: [], gifts: [], redeemed: [] });
   vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
   vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: [], leader: null });
+  vi.spyOn(identityClient, "getOrderIntent").mockResolvedValue({ order: null, members: {} });
+  vi.spyOn(identityClient, "createInvite").mockResolvedValue({ code: "PRE12345", aspect: null });
+  vi.spyOn(identityClient, "inviteClaimOpen").mockResolvedValue(true);
+  vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
+  vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
   useIdentitySessionStore.setState({ status: "signed-in", session: playerNamed("Maelis"), error: null });
 });
 
@@ -454,17 +459,59 @@ it("says when the friends cannot be read and asks again, never showing none", as
   await settled(() => expect(page.querySelectorAll("[data-friend-state]")).toHaveLength(3));
 });
 
-it("gives a player with no friends yet their invite link, and says what an invited friend starts with", async () => {
-  vi.spyOn(identityClient, "getOrderIntent").mockResolvedValue({ order: null, members: {} });
-  vi.spyOn(identityClient, "createInvite").mockResolvedValue({ code: "PRE12345", aspect: null });
-  const { page } = await openHall(REFERRALS_PATH, 390);
-  await settled(() => expect(page.textContent).toContain(words.referrals.noFriends));
-  await press(page, words.referrals.invite);
-  await settled(() => expect(dialogIn(page)?.querySelector('[data-invite-code="PRE12345"]')).not.toBeNull());
-  const invite = dialogIn(page)!;
-  expect(buttonSaying(invite, words.invite.copy)?.disabled).toBe(false);
-  expect(buttonSaying(invite, words.invite.post)?.disabled).toBe(false);
-  expect(invite.textContent).toContain(words.referrals.picksAspect);
+const ownCode = (page: Element) => page.querySelector("[data-invite-code]")?.textContent;
+
+it("gives a player their invite link on the Friends page itself, on a phone and a computer", async () => {
+  for (const width of [390, 1440]) {
+    const { page } = await openHall(REFERRALS_PATH, width);
+    await settled(() => expect(ownCode(page)).toContain("PRE12345"));
+    expect(dialogIn(page)).toBeNull();
+    expect(buttonSaying(page, words.invite.copy)?.disabled).toBe(false);
+    expect(buttonSaying(page, words.invite.post)?.disabled).toBe(false);
+    expect(page.textContent).toContain(words.referrals.reward);
+    expect(page.textContent).toContain(words.referrals.picksAspect);
+    expect(page.textContent).toContain(words.referrals.noFriends);
+    await leaveLauncherPages();
+  }
+});
+
+it("makes no invite link until the Friends page is opened", async () => {
+  const { page } = await openHall();
+  await settled(() => expect(page.querySelector("[data-player-name]")).not.toBeNull());
+  expect(identityClient.createInvite).not.toHaveBeenCalled();
+  await press(page, words.hall.tabs.friends);
+  await settled(() => expect(ownCode(page)).toContain("PRE12345"));
+});
+
+it("offers no copy or post while the link is made, says when it cannot be, and makes it on Try again", async () => {
+  let refuse = (_: Error) => {};
+  const made = vi
+    .mocked(identityClient.createInvite)
+    .mockImplementationOnce(() => new Promise((_, reject) => (refuse = reject)))
+    .mockRejectedValueOnce(new Error("down"));
+  const { page } = await openHall(REFERRALS_PATH);
+  await settled(() => expect(made).toHaveBeenCalled());
+  expect(buttonSaying(page, words.invite.copy)).toBeUndefined();
+  expect(page.textContent).not.toContain(words.invite.failed);
+  await act(async () => refuse(new Error("down")));
+  await vi.waitFor(() => expect(page.textContent).toContain(words.invite.failed), { timeout: 4_000 });
+  expect(page.textContent).toContain(words.referrals.noFriends);
+  await press(page, words.tryAgain);
+  await settled(() => expect(buttonSaying(page, words.invite.copy)?.disabled).toBe(false));
+});
+
+it("says whose invite a player joined once they can join no other", async () => {
+  const friend = { kind: "aspect", chainId: null, gameId: null, moment: 1, name: "Emberhand" } as const;
+  vi.mocked(identityClient.joinedShare).mockResolvedValue(friend);
+  const { page: open } = await openHall(REFERRALS_PATH);
+  await settled(() => expect(ownCode(open)).toContain("PRE12345"));
+  expect(open.textContent).not.toContain(words.sealCode.joinedInvite(friend.name));
+  await leaveLauncherPages();
+  appQueryClient.clear();
+
+  vi.mocked(identityClient.inviteClaimOpen).mockResolvedValue(false);
+  const { page: closed } = await openHall(REFERRALS_PATH);
+  await settled(() => expect(closed.textContent).toContain(words.sealCode.joinedInvite(friend.name)));
 });
 
 it("shows another player's hall with their face and name, and no tab of theirs", async () => {

@@ -966,6 +966,7 @@ describe("assertInTargetGame", () => {
 
   it("reads the game a route is in", () => {
     expect(gameOfPath("/g/0x4445/4/map")).toEqual({ chainId: "0x4445", gameId: 4 });
+    expect(gameOfPath("/results/0x4445-4?end")).toEqual({ chainId: "0x4445", gameId: 4 });
     expect(gameOfPath("/profile")).toBeNull();
   });
 
@@ -973,6 +974,7 @@ describe("assertInTargetGame", () => {
     expect(() => assertInTargetGame("/g/0x4445/4/hex", frontier)).toThrow(
       "entered game 4 on 0x4445, not the target game 1 on 0x4445: no order was sent",
     );
+    expect(() => assertInTargetGame("/results/0x4445-4?end", frontier)).toThrow("entered game 4 on 0x4445");
     expect(() => assertInTargetGame("/profile", frontier)).toThrow("entered /profile, not the target game 1");
     expect(assertInTargetGame("/g/0x004445/1/map", frontier)).toEqual({ chainId: "0x004445", gameId: 1 });
   });
