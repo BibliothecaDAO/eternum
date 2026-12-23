@@ -90,6 +90,7 @@ it("opens its own tip on a press, whatever lines the tip holds", () => {
     view.draw({
       moved: (_by, draw) => draw(),
       plate: () => (plates += 1),
+      mist: () => {},
       ring: nothing,
       line: nothing,
       image: nothing,

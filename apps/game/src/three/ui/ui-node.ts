@@ -1,3 +1,4 @@
+import type { UiMist } from "./ui-mist-look";
 import type { UiDisc, UiTile } from "./ui-tile";
 
 export type UiColor = readonly [red: number, green: number, blue: number, alpha: number];
@@ -38,6 +39,7 @@ export interface UiPaint {
   letters?: UiInk;
   pressed?: Pick<UiPaint, "tile" | "disc" | "letters">;
   glow?: { color: UiColor; radius: number };
+  mist?: UiMist;
 }
 
 interface UiLayer {

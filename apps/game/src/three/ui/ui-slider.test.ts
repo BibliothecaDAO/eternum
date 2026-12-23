@@ -118,6 +118,7 @@ it("keeps the thumb on its track when the amount is more than it can show", () =
   const ignore = () => {};
   view.draw({
     plate: (x, _y, width) => void right.push(x + width),
+    mist: () => {},
     moved: (_by, draw) => draw(),
     ring: ignore,
     line: ignore,

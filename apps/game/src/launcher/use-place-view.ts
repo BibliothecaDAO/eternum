@@ -1,3 +1,4 @@
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
@@ -8,13 +9,15 @@ import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
 
+const PLACE_STYLE = { ...VIEW_STYLE, isStill: wantsLessMotion };
+
 type PlaceDrawing = (screen: PlaceScreen) => UiBox;
 type PageDrawing = (page: Required<PlaceScreen>) => UiBox;
 
 const useDrawnOver = (layer: "frame" | "panel" | "popup", layers: GameLayers, draw: PageDrawing): void => {
   const opened = useRef<ReturnType<typeof openGameView> | null>(null);
   useEffect(() => {
-    const view = openGameView(layer, VIEW_STYLE, layers);
+    const view = openGameView(layer, PLACE_STYLE, layers);
     opened.current = view;
     return () => {
       view.close();

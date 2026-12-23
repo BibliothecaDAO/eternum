@@ -42,8 +42,7 @@ export async function mountGalleryStage(input: GalleryStageInput): Promise<Galle
     view.invalidate();
   };
   const present = () => {
-    if (!view.takeStale()) return;
-    interfaceCanvas.paint((painter) => view.draw(painter));
+    if (view.takeStale()) interfaceCanvas.paint((painter) => view.draw(painter));
     backend.renderFrame({ mainScene: scene, mainCamera: camera, sceneName: SCENE_NAME });
   };
 

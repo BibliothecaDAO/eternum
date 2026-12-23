@@ -151,18 +151,23 @@ export const forwardLayers = {
 export function openGameView(name: GameLayerName, style: UiViewStyle, layers: GameLayers = gameLayers): GameView {
   const surface = layers.surfaceFor(name);
   const view = new UiView(surface, { ...style, onVoice: (voice) => playSound(VOICES[voice]) });
+  let closed = false;
   const close = layers.add(name, {
     draw: (painter) => view.draw(scaledPainter(painter, layers.scale)),
     takeStale: () => view.takeStale(),
-    advance: (seconds) => view.advance(seconds),
+    advance: (seconds) => {
+      view.advance(seconds);
+      if (closed && !view.isLeaving) close();
+    },
     fit: () => layers.fitSurface(surface),
   });
   return {
     view,
     surface,
     close: () => {
-      close();
+      closed = true;
       view.dispose();
+      if (!view.isLeaving) close();
       surface.remove();
     },
   };

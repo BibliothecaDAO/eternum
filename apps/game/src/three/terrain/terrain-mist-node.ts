@@ -18,7 +18,7 @@ import {
   vec3,
 } from "three/tsl";
 import brandPalette from "@/brand/palette.json";
-import { BANE_HEX } from "@/tokens";
+import { BANE_HEX, MIST_HEX } from "@/tokens";
 import { mistAnimationTime } from "../effects/endgame/state";
 
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
@@ -45,9 +45,7 @@ const BRAND_MIST = brandPalette.games.frontier.materials[1];
 
 export const MIST_LOOKS = {
   surface: {
-    deep: "#222232",
-    top: "#554b72",
-    light: "#c47cff",
+    ...MIST_HEX.surface,
     rim: BRAND_MIST.light.hex,
     density: 0,
     farStart: 40,
@@ -56,9 +54,7 @@ export const MIST_LOOKS = {
     flash: 0,
   },
   veil: {
-    deep: "#322216",
-    top: "#6c5138",
-    light: "#ffc25d",
+    ...MIST_HEX.veil,
     rim: "#ffdbad",
     density: 0.25,
     farStart: 13,
@@ -67,9 +63,7 @@ export const MIST_LOOKS = {
     flash: 0.15,
   },
   hollow: {
-    deep: "#0d1c35",
-    top: "#384f69",
-    light: "#8bf8f6",
+    ...MIST_HEX.hollow,
     rim: "#c5d4ff",
     density: 0.3,
     farStart: 10,
@@ -78,9 +72,7 @@ export const MIST_LOOKS = {
     flash: 0.2,
   },
   deep: {
-    deep: "#1c162e",
-    top: "#403556",
-    light: "#d15388",
+    ...MIST_HEX.deep,
     rim: DEEP_PALETTE.ivory,
     density: 0.35,
     farStart: 9,

@@ -4,6 +4,7 @@ import type { UiPainter } from "@/three/ui/ui-view";
 const PAINTER: UiPainter = {
   moved: (_by, draw) => draw(),
   plate: () => {},
+  mist: () => {},
   ring: () => {},
   line: () => {},
   image: () => {},

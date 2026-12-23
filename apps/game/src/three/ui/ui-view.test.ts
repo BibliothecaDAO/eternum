@@ -133,6 +133,7 @@ const drawn = async (node: UiNode) => {
   const pictures: { width: number; height: number }[] = [];
   const painter: UiPainter = {
     plate: () => {},
+    mist: () => {},
     ring: () => {},
     moved: (_by, draw) => draw(),
     line: (x, _y, line) => lines.push({ line, x }),
@@ -156,6 +157,7 @@ it("writes a gold button in dark letters and draws it pressed only while it is h
     inks.length = plates.length = 0;
     view.draw({
       plate: (_x, _y, _width, _height, { tile }) => void plates.push(tile),
+      mist: () => {},
       line: (_x, _y, _line, { color }) => void inks.push(color),
       moved: (_by, inside) => inside(),
       ring: ignore,
@@ -272,6 +274,7 @@ it("makes a tip card no taller than its words need at the card's own width", () 
   const painter: UiPainter = {
     moved: (_by, draw) => draw(),
     plate: (_x, _y, _width, height) => heights.push(height),
+    mist: () => {},
     ring: () => {},
     line: () => {},
     image: () => {},
@@ -288,6 +291,7 @@ it("opens a tip on a press of what only tells, and never on a press of what acts
   const painter: UiPainter = {
     moved: (_by, draw) => draw(),
     plate: () => (drawn += 1),
+    mist: () => {},
     ring: () => {},
     line: () => {},
     image: () => {},
@@ -323,6 +327,7 @@ it("draws what a view holds where the view stands, its named parts with it, and 
   const painter: UiPainter = {
     moved: (by, draw) => (moves.push(by), draw()),
     plate: () => {},
+    mist: () => {},
     ring: () => {},
     line: (_x, _y, line) => lines.push(line),
     image: () => {},

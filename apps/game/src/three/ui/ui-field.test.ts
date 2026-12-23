@@ -29,6 +29,7 @@ const drawn = () => {
   const carets: number[] = [];
   view.draw({
     plate: (x, _y, width) => void (width === 1 && carets.push(x)),
+    mist: () => {},
     ring: () => {},
     moved: (_by, draw) => draw(),
     image: () => {},
@@ -139,7 +140,14 @@ it("scrolls to the part it calls the focus to", async () => {
   const topOf = (label: string) => {
     let top = 0;
     const note = (_x: number, y: number, text: string) => void (text === label && (top = y));
-    view.draw({ plate: () => {}, ring: () => {}, moved: (_by, draw) => draw(), image: () => {}, line: note });
+    view.draw({
+      plate: () => {},
+      mist: () => {},
+      ring: () => {},
+      moved: (_by, draw) => draw(),
+      image: () => {},
+      line: note,
+    });
     return top;
   };
   show(29);

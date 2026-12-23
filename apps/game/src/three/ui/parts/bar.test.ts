@@ -31,6 +31,7 @@ const widthsDrawnIn = (options: BarOptions, color: UiColor): number[] => {
   const widths: number[] = [];
   const ignore = () => {};
   view.draw({
+    mist: () => {},
     plate: (_x, _y, width, _height, paint) => {
       if (String(paint.fill) === String(color)) widths.push(width);
     },

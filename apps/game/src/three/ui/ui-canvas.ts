@@ -12,6 +12,7 @@ import {
   float,
   floor,
   Fn,
+  If,
   length,
   max,
   min,
@@ -29,6 +30,8 @@ import { MeshBasicNodeMaterial, type Node, type TextureNode } from "three/webgpu
 
 import { UI_SPRITE_MAX_PX, UiAtlas, type UiAtlasRenderer, type UiSprite } from "./ui-atlas";
 import { fainter, type UiColor, type UiImage, type UiMove, type UiPaint, type UiRing, type UiText } from "./ui-node";
+import { mistClock, mistNode } from "./ui-mist";
+import type { UiMistShown } from "./ui-mist-look";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
 import { cutInNine, tileFor, type TilePiece, tileSidePx, type UiDisc, type UiTile } from "./ui-tile";
 import { textWidth, typeKeyOf } from "./ui-type";
@@ -53,7 +56,7 @@ const STILL: Required<UiMove> = { x: 0, y: 0, scale: 1, opacity: 1 };
 const RASTER_STEPS = 16;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
-const KIND = { plate: 0, sprite: 1, ring: 2 } as const;
+const KIND = { plate: 0, sprite: 1, ring: 2, mist: 3 } as const;
 
 interface Mark {
   x: number;
@@ -78,6 +81,7 @@ export class UiCanvas implements UiPainter {
   private readonly size = uniform(new Vector2(1, 1));
   private readonly origin = uniform(new Vector2(0, 0));
   private readonly ratioNode = uniform(1);
+  private readonly clock = mistClock();
   private readonly atlas: UiAtlas;
   private readonly sheet: TextureNode;
   private readonly pictures = new Map<string, HTMLImageElement>();
@@ -161,6 +165,25 @@ export class UiCanvas implements UiPainter {
       dash: paint.borderDash,
     };
     this.write({ ...box, ...face, kind: KIND.plate }, clip);
+  }
+
+  mist(x: number, y: number, width: number, height: number, shown: UiMistShown, clip: UiClip): void {
+    const { look, radius, hexagon, touch, veil } = shown;
+    this.write(
+      {
+        ...grown(this.snapped(x, y, width, height), look.reach),
+        source: [touch.from, touch.to, touch.at, touch.sweptAt],
+        fill: look.deep,
+        fillTo: look.light,
+        border: look.glow,
+        kind: KIND.mist,
+        radius: Math.min(radius, width / 2, height / 2),
+        edge: look.reach,
+        soft: veil,
+        hexagon,
+      },
+      clip,
+    );
   }
 
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void {
@@ -376,7 +399,7 @@ export class UiCanvas implements UiPainter {
       height: mark.height * scale,
       radius: radius * scale,
       edge: edge * scale,
-      soft: mark.kind === KIND.ring ? soft : soft * scale,
+      soft: mark.kind === KIND.ring || mark.kind === KIND.mist ? soft : soft * scale,
       dash: dash && ([dash[0] * scale, dash[1] * scale] as const),
     };
     this.put(moved, this.onScreen(clip));
@@ -482,7 +505,12 @@ export class UiCanvas implements UiPainter {
       const grey = seen.rgb.dot(vec3(...LUMINANCE));
       const sprite = vec4(mix(seen.rgb, vec3(grey), step(0.5, edge)), seen.a).mul(fill!);
 
-      const shown = mix(mix(plate, sprite, step(0.5, kind)), ring, step(1.5, kind));
+      const shown = mix(mix(plate, sprite, step(0.5, kind)), ring, step(1.5, kind)).toVar();
+      If(kind.greaterThan(2.5), () => {
+        const [deep, light, glow, touch] = [fill!, fillTo!, border!, source!];
+        const shape = { radius, reach: edge, veil: soft, hexagon: outline!.y };
+        shown.assign(mistNode({ local, half, point, deep, light, glow, touch, ...shape }, this.ratioNode, this.clock));
+      });
       const inClip = step(clip!.x, point.x)
         .mul(step(clip!.y, point.y))
         .mul(step(point.x, clip!.z))

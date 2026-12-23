@@ -7,7 +7,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import type { UiScreen } from "@/three/ui/ui-view";
 import type { HudMode } from "@/tokens";
 
-import { useWorldAppearanceStore } from "./store/use-world-appearance-store";
+import { wantsLessMotion } from "./store/use-world-appearance-store";
 import { useHudLayout } from "./helpers/use-compact-hud";
 
 type GameLayerName = Parameters<typeof openGameView>[0];
@@ -20,8 +20,6 @@ interface GamePage {
 }
 
 type GameScreen = (look: HudLook, page: GamePage) => ReturnType<UiScreen>;
-
-const wantsLessMotion = (): boolean => useWorldAppearanceStore.getState().reducedMotion;
 
 export const useGameView = (layer: GameLayerName, mode: HudMode, screen: GameScreen, roll?: FigureRoll): void => {
   const look = hudLook(mode, useHudLayout() === "phone");

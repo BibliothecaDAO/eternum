@@ -52,6 +52,7 @@ const barWidths = (isStill: boolean, moments: readonly number[]) => {
       shown.advance(0.016);
       const bars: number[] = [];
       shown.draw({
+        mist: () => {},
         plate: (x, _y, width, height, _paint, clip) =>
           void (height === 3 && bars.push(Math.min(x + width, clip.right) - x)),
         ring: () => {},

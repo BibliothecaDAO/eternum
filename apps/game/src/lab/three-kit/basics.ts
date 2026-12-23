@@ -1,5 +1,6 @@
 import type { UiButtonKind } from "@/three/ui/ui-look";
 import { column, text } from "@/three/ui/ui-node";
+import { MIST_TINTS } from "@/three/ui/ui-mist-look";
 import type { PartSamples } from "./gallery";
 
 const KINDS = ["primary", "secondary", "quiet", "danger"] as const satisfies readonly UiButtonKind[];
@@ -45,7 +46,20 @@ export const ruleSamples: PartSamples = ({ kit, width }) => [
   kit.rule({ height: 20, width: 3, tint: "gold" }),
 ];
 
-export const panelSamples: PartSamples = ({ kit, iconUrl, width }) => [
+export const panelSamples: PartSamples = ({ kit, iconUrl, width, hold }) => [
+  ...[...MIST_TINTS.entries()].map(([index, mist]) => {
+    const [open, setOpen] = hold(`mist-${mist}`, true);
+    return column(
+      [
+        kit.button(open ? "Close it" : "Open it", () => setOpen(!open), {
+          mist,
+          kind: index % 2 ? "secondary" : "primary",
+        }),
+        open && kit.panel({ title: `In mist: ${mist}`, mist, body: [kit.read(LINE)] }),
+      ],
+      { width, height: 180, gap: 12 },
+    );
+  }),
   column([kit.panel({ body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ title: "A panel", iconUrl, cue: kit.chip("Cue"), body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ label: "The chosen panel", chosen: true, body: [kit.read(LINE)] })], { width }),

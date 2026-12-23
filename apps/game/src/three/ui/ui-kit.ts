@@ -44,6 +44,7 @@ import {
 } from "./ui-node";
 import type { UiViewStyle } from "./ui-view";
 import { insideFrame } from "./ui-faces";
+import type { UiMistTint } from "./ui-mist-look";
 import { windowsOf } from "./ui-window";
 
 const TIP_LINES_WIDTH = 264;
@@ -66,6 +67,7 @@ interface UiButtonOptions {
   spoken?: string;
   focusWhen?: string;
   grow?: number;
+  mist?: UiMistTint;
 }
 
 interface UiPanelOptions {
@@ -77,6 +79,7 @@ interface UiPanelOptions {
   cue?: UiNode;
   body: UiChildren;
   flush?: boolean;
+  mist?: UiMistTint;
   attributes?: UiElement["attributes"];
 }
 
@@ -87,6 +90,7 @@ interface UiInnerPanelOptions
   face: "panel" | "strip" | "well" | "quiet" | "button" | "bare";
   edge?: UiTint;
   edgeWidth?: PlateOptions["edgeWidth"];
+  mist?: UiMistTint;
   chosen?: boolean;
   disabled?: boolean;
   section?: boolean;
@@ -134,6 +138,7 @@ export const kitOf = (look: UiLook) => {
     face,
     edge,
     edgeWidth,
+    mist,
     chosen,
     disabled = false,
     section = false,
@@ -161,7 +166,7 @@ export const kitOf = (look: UiLook) => {
       href: disabled ? undefined : href,
       attributes: disabled ? { ...attributes, disabled: "" } : attributes,
     };
-    return plateOf(look)(column(body, { ...placement, pad, element }), { face, edge, edgeWidth, chosen });
+    return plateOf(look)(column(body, { ...placement, pad, element }), { face, edge, edgeWidth, mist, chosen });
   };
 
   const standingPanel = ({
@@ -172,6 +177,7 @@ export const kitOf = (look: UiLook) => {
     cue,
     body,
     flush = false,
+    mist,
     attributes,
   }: UiPanelOptions): UiBox =>
     column(
@@ -182,7 +188,10 @@ export const kitOf = (look: UiLook) => {
         }),
       ],
       {
-        paint: look.surface.card[chosen ? "chosen" : "rest"],
+        paint: {
+          ...look.surface.card[chosen ? "chosen" : "rest"],
+          ...(mist && { mist: { tint: mist, on: "panel" } as const }),
+        },
         element: { tag: "section", label, attributes: { ...HUD_PART_MARK, ...attributes } },
       },
     );
@@ -225,7 +234,7 @@ export const kitOf = (look: UiLook) => {
 
   const button = (label: string, press: UiPress, options: UiButtonOptions = {}): UiBox => {
     const { kind = "secondary", size = "regular", iconUrl, picture, tint = "ink", end, endWords } = options;
-    const { disabled = false, href, spoken, grow } = options;
+    const { disabled = false, href, spoken, grow, mist } = options;
     const waits = press === null && href === undefined && !disabled;
     const busy = options.busy ?? (waits ? label : undefined);
     const type = look.button.type[kind];
@@ -252,7 +261,7 @@ export const kitOf = (look: UiLook) => {
         leastSidePad: 8,
         align: "center",
         justify: "center",
-        paint: refused ? face.off : face.rest,
+        paint: refused ? face.off : { ...face.rest, ...(mist && { mist: { tint: mist, on: "button" } as const }) },
         hover: pressable ? face.hover : undefined,
         element: {
           tag: href !== undefined && pressable ? "a" : "button",

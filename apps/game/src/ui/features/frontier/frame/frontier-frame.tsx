@@ -1,7 +1,7 @@
 import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { useQuery } from "@/hooks/helpers/use-query";
-import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useSealHolder } from "@/hooks/use-seal-holder";
 import { FigureRoll } from "@/three/ui/figure-roll";
@@ -79,8 +79,7 @@ interface FrontierFrameProps {
   viewing: boolean;
 }
 
-const usePlayerRoll = (): FigureRoll =>
-  useState(() => new FigureRoll(() => useWorldAppearanceStore.getState().reducedMotion))[0];
+const usePlayerRoll = (): FigureRoll => useState(() => new FigureRoll(wantsLessMotion))[0];
 
 const navFormOf = (form: FrameView["form"]): HudNavForm => (form === "sideways" ? "phone" : form);
 

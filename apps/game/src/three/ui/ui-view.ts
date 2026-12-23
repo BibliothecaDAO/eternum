@@ -17,6 +17,8 @@ import {
   type UiVoice,
   withAlpha,
 } from "./ui-node";
+import { UiMistMemory, type UiTouch } from "./ui-mist-memory";
+import type { UiMistShown } from "./ui-mist-look";
 import { drawText } from "./ui-pen";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
 import { fontOf, forgetTextMeasures, textWidth, typedPieces } from "./ui-type";
@@ -32,6 +34,7 @@ export interface UiClip {
 export interface UiPainter {
   moved(by: UiMove, draw: () => void): void;
   plate(x: number, y: number, width: number, height: number, paint: UiPaint, clip: UiClip): void;
+  mist(x: number, y: number, width: number, height: number, shown: UiMistShown, clip: UiClip): void;
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void;
   line(x: number, y: number, line: string, node: UiText, clip: UiClip): void;
   image(x: number, y: number, node: UiImage, clip: UiClip): void;
@@ -143,6 +146,7 @@ export class UiView {
   private caretShown = false;
   private caretBlink: ReturnType<typeof setInterval> | undefined;
   private stale = true;
+  private readonly mists = new UiMistMemory(() => this.style.isStill?.() ?? false);
   private readonly listening = new AbortController();
 
   constructor(
@@ -213,6 +217,7 @@ export class UiView {
       this.askOlder(id);
     }
     this.runOut();
+    if (this.mists.settle()) this.stale = true;
   }
 
   private runOut(): void {
@@ -228,13 +233,20 @@ export class UiView {
   }
 
   draw(painter: UiPainter): void {
-    if (!this.root) return;
     const page: UiClip = { left: 0, top: 0, right: this.width, bottom: this.height };
-    this.drawPlaced(painter, this.root, 0, page);
+    if (this.root) this.drawPlaced(painter, this.root, 0, page);
+    for (const { x, y, width, height, shown } of this.mists.closing) painter.mist(x, y, width, height, shown, page);
     this.drawTip(painter, page);
   }
 
+  get isLeaving(): boolean {
+    return this.mists.closing.length > 0;
+  }
+
   dispose(): void {
+    this.mists.follow(null);
+    this.root = null;
+    this.stale = true;
     this.listening.abort();
     clearInterval(this.caretBlink);
     this.mirror.clear();
@@ -265,6 +277,7 @@ export class UiView {
     this.loadFonts(node);
     this.root = this.layout().place(node, 0, 0, this.width, this.height);
     this.mirror.show(this.root);
+    this.mists.follow(this.root);
     const standing = new Set<string>();
     this.eachScroller(this.root, (placed) => {
       standing.add(placed.id);
@@ -418,6 +431,8 @@ export class UiView {
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
     const paint = this.paintOf(placed.id, node);
     if (paint) painter.plate(x, y, width, height, paint, clip);
+    const mist = paint?.mist && this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node));
+    if (mist) painter.mist(x, y, width, height, mist.behind, clip);
     const { ink } = this;
     this.ink = paint?.letters ?? ink;
     if (node.scroll) this.drawScroller(painter, placed, shift, clip);
@@ -427,7 +442,14 @@ export class UiView {
       this.drawChildren(painter, placed, shift, node.runsOut === undefined ? inside : overlap(inside, left));
     }
     this.ink = ink;
+    if (mist?.over) painter.mist(x, y, width, height, mist.over, clip);
     if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint?.radius ?? 0, clip);
+  }
+
+  private touchOf(id: string, { element }: UiBox): UiTouch {
+    if (!element?.press && element?.href === undefined) return "rest";
+    if (id === this.held) return "pressed";
+    return id === this.hovered ? "pointed" : "rest";
   }
 
   private paintOf(id: string, { paint, hover, element }: UiBox): UiPaint | undefined {
