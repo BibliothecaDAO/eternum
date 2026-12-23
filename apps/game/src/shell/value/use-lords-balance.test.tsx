@@ -87,6 +87,32 @@ it("reads the amount once while it is shown, and again after a payment", async (
   act(() => root.unmount());
 });
 
+it("reads a failed amount again until the node answers, then stops", async () => {
+  vi.useFakeTimers();
+  rpc.fail = true;
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  seen.length = 0;
+  const root = createRoot(document.createElement("div"));
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Reading owner="0x7" />
+      </QueryClientProvider>,
+    ),
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1_000);
+  });
+  expect(seen.at(-1)).toBe("failed");
+  rpc.fail = false;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+  });
+  expect(seen.at(-1)).toBe(String(rpc.held));
+  expect(rpc.reads).toBe(2);
+  act(() => root.unmount());
+});
+
 it("fails a read that never answers, instead of reading forever", async () => {
   vi.useFakeTimers();
   rpc.hang = true;
