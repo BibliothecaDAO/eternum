@@ -135,7 +135,7 @@ const verb = (
     iconUrl,
     busy: busy ? words.share.making : undefined,
     disabled,
-    end: step === undefined ? undefined : badge({ word: String(step), tint: "ink", face: "outlined" }),
+    end: step === undefined ? undefined : badge({ word: String(step), tint: "ink" }),
     grow: look.phone ? 1 : undefined,
   });
 };
