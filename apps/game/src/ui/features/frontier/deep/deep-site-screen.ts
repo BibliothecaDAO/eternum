@@ -58,13 +58,11 @@ const beastArt = (key: DeepSiteProps["site"]): IconMeaning => beastMeaning(beast
 const inFightOrder = (slots: readonly DeepGarrisonSlot[]) => [...slots].sort((left, right) => right.slot - left.slot);
 
 export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: FrameSpace): UiBox => {
-  const { site, ring, guard, picked } = view;
+  const { site, guard, picked } = view;
   const [, right, , left] = look.window.bodyPad;
-  const place = ring === 0 ? words.deep.tag.heart : words.deep.tag.ring(ring);
   return kitOf(look).frame({
     title: deepSiteName(site),
     iconUrl: iconUrl(faceOf(site).icon),
-    cue: [kitOf(look).chip(place, { tint: ring === 0 ? "gold" : undefined })],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,
@@ -91,7 +89,7 @@ const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren
   return [
     guard.kind === "taken" && holderLine(guard, look),
     rates && rateStrip(rates, look),
-    text(faceOf(site).purpose, look.type.label, look.tone.ink, { element: { tag: "p" } }),
+    kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
     kitOf(look).rule(),
     fightPreview(view, look),
     losesArmy(view) && slotRestartLine(look),
@@ -101,6 +99,9 @@ const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren
     rates && guard.kind === "taken" && dayEndLine(look),
   ];
 };
+
+const placeWord = ({ ring }: DeepSiteView): { bold: string; tint?: "gold" } =>
+  ring === 0 ? { bold: words.deep.tag.heart, tint: "gold" } : { bold: words.deep.tag.ring(ring) };
 
 const holderLine = ({ side, aspectId, ownerName }: TakenSite, look: HudLook): UiBox =>
   row(

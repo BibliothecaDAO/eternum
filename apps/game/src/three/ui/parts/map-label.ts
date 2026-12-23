@@ -9,7 +9,7 @@ const DISC_ICON = 24;
 const RING = 2;
 const DASH = [4, 3] as const;
 const SIDE_BAR = 3;
-const PLATE_ROOM: UiInsets = [8, 4, 8, 2];
+const PLATE_ROOM: UiInsets = [8, 8, 8, 6];
 const WASH = { top: 0.42, foot: 0.32 } as const;
 
 type MapSide = "own" | "ally" | "foe";
@@ -101,10 +101,10 @@ export const mapLabelOf = (look: UiLook) => {
 
   const opened = (rows: readonly UiNode[], { tint, height, selected = false }: MapPlateOptions): UiBox => {
     const bar = column([], { width: SIDE_BAR, height, paint: { fill: tintOf(look, tint) } });
-    const face = look.surface.notice;
+    const face = look.surface.block;
     return row([bar, column(rows, { height })], {
       gap: 5,
-      pad: insideFrame(look.frame.notice, PLATE_ROOM, look.ends.notice),
+      pad: insideFrame(look.frame.block, PLATE_ROOM, look.ends.block),
       paint: selected ? face.chosen : face.rest,
     });
   };

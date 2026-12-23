@@ -83,6 +83,8 @@ type PieceMark = Pick<Mark, "fill" | "fillTo" | "border" | "kind" | "soft" | "ra
 
 const SPRITE = { grey: 1, rim: 2 } as const;
 
+const isRound = (radius: number, width: number, height: number): boolean => radius * 2 >= Math.min(width, height);
+
 export class UiCanvas implements UiPainter {
   readonly mesh: Mesh;
   readonly strength = uniform(1);
@@ -173,7 +175,8 @@ export class UiCanvas implements UiPainter {
       const drawn = this.rendered(area, paint.rendered, url);
       if (drawn) {
         this.pieces(drawn.pieces, drawn.sprite, clip);
-        if (borderWidth > 0 && mask !== undefined) this.rim(area, paint.rendered, mask, border, clip);
+        if (borderWidth > 0 && mask !== undefined && !isRound(round, width, height))
+          this.rim(area, paint.rendered, mask, border, clip);
         else if (borderWidth > 0)
           this.write(
             {
