@@ -9,7 +9,7 @@ import { isKeyForFocused } from "./typing-target";
  * This manager is completely scene-agnostic and framework-agnostic.
  * It simply handles keyboard events and executes registered shortcuts.
  */
-export class CentralizedShortcutManager {
+class CentralizedShortcutManager {
   private static instance: CentralizedShortcutManager | null = null;
   private keydownHandler: (event: KeyboardEvent) => void;
 

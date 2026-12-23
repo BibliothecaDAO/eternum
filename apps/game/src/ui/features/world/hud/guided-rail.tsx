@@ -31,7 +31,7 @@ const RailFrame = ({ children }: { children: ReactNode }) => (
     {...HUD_COLUMN_MARK}
     aria-label={words.hud.guidedRail}
     data-hud-rail
-    className="pointer-events-none fixed bottom-[calc(72px+var(--hud-chat-open,0px))] right-3 top-hud-header z-hud-rail flex w-hud-column flex-col gap-2"
+    className="pointer-events-none fixed bottom-hud-above-chat right-3 top-hud-header z-hud-rail flex w-hud-column flex-col gap-2"
   >
     <div className="no-scrollbar -mx-6 flex min-h-0 flex-col gap-2 overflow-y-auto overflow-x-hidden px-6">
       {children}

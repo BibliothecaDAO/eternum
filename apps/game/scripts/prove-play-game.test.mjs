@@ -285,7 +285,7 @@ describe("the boot smoke", () => {
     let open = false;
     const records = await proveTask(
       liveMapBrowser({
-        page: () => `${CHAT_TRIGGER}${open ? '<section aria-label="Chat">Global</section>' : ""}`,
+        page: () => `${CHAT_TRIGGER}${open ? "<section data-chat-pane>Global</section>" : ""}`,
         onPress: () => (open = true),
       }),
       "boot",
@@ -300,7 +300,7 @@ describe("the boot smoke", () => {
     let open = false;
     const records = await proveTask(
       liveMapBrowser({
-        page: () => `${CHAT_TRIGGER}${open ? '<section aria-label="Chat">Global</section>' : ""}`,
+        page: () => `${CHAT_TRIGGER}${open ? "<section data-chat-pane>Global</section>" : ""}`,
         onPress: () => (open = true),
         consoleErrors: ["BootCrashBoundary caught an error: TypeError: Cannot convert undefined or null to object"],
       }),

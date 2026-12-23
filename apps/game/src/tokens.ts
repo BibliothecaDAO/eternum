@@ -647,6 +647,7 @@ export const HUD_LAYOUT = {
   "tablet-rail": "380px",
   /** The picked tile's details' least height in the right column (less when they hold less): a header and a body. */
   "details-least": "120px",
+  "above-chat": "calc(72px + var(--hud-chat-open, 0px))",
   /**
    * Frontier's places on the desktop HUD (FrontierDesktop): a sheet floating with no rail to stand in (the labs'), its
    * width and top, and the stage between the columns.

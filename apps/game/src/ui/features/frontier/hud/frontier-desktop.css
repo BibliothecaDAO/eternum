@@ -86,7 +86,7 @@
 .frontier-corner--right {
   top: calc(var(--frontier-top-bar-inset) * 2 + var(--frontier-top-bar-height));
   right: var(--frontier-top-bar-inset);
-  bottom: calc(72px + var(--hud-chat-open, 0px));
+  bottom: theme(spacing.hud-above-chat);
   gap: theme(spacing.4);
 }
 .frontier-cluster-card {
