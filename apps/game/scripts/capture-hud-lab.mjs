@@ -128,7 +128,6 @@ export const SURFACES = [
   { name: "blitz-realm-castle", path: "/lab/kit/panels?tile=castle", mark: "tile" },
   { name: "blitz-realm-building", path: "/lab/kit/panels?tile=building", mark: "tile" },
   { name: "blitz-realm-production", path: "/lab/kit/panels?tile=production", mark: "tile" },
-  // Transfer troops: 500 into 1,500, both total XP values, loss confirmation and a partial transfer.
   { name: "frontier-merge", path: "/lab/kit/hud/merge", mark: "frontier-merge", sizes: [VIEWPORT, [390, 844]] },
   { name: "frontier-selected", path: "/lab/kit/hud/selected", mark: "frontier" },
   { name: "frontier-menu", path: "/lab/kit/hud/menu", mark: "frontier" },
@@ -282,7 +281,7 @@ const main = async () => {
         run("open", `${values["base-url"]}${path}`, "--ignore-https-errors");
         settleTheLab(run, `document.querySelector('[data-lab="${mark}"]') !== null`);
         if (waitFor) run("wait", waitFor);
-        if (name === "frontier-merge") run("wait", '[role="dialog"][aria-label="Transfer troops"]');
+        if (name === "frontier-merge") run("wait", `[role="dialog"][aria-label="${wordAt("transferTroops.title")}"]`);
         if (name === "home-icons") {
           const cells = JSON.parse(
             run(
@@ -320,7 +319,7 @@ const main = async () => {
         run("screenshot", join(values.out, `${shot}.png`));
         if (name === "frontier-merge") {
           const confirmLabel = wordTemplateAt("transferTroops.mergeQuestion", ["500", "Army 3"]);
-          const merge = wordTemplateAt("transferTroops.merge", ["Army 3"]);
+          const merge = wordAt("transferTroops.merge");
           run("find", "role", "button", "click", "--name", merge, "--exact");
           run("wait", "--text", confirmLabel);
 
@@ -363,7 +362,7 @@ const main = async () => {
           }
           run("focus", 'input[type="range"]');
           run("press", "ArrowLeft");
-          run("wait", "--text", wordTemplateAt("transferTroops.move", ["499", "Army 3"]));
+          run("wait", "--text", wordTemplateAt("transferTroops.move", ["499"]));
           const partial = readSheet();
           if (partial.question !== null || partial.ends !== null) {
             throw new Error(`${shot}: sending part of the army must clear the merge's losses`);

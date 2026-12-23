@@ -587,12 +587,13 @@ single-use rewards need an eligible player. The lab proof does not establish tho
   realm Knights, one Archers, one Paladins, in an order drawn per player. No army stands on the map at the start; the
   player creates one from the reserve.
 - **Merging armies.** Select an army, then an adjacent army or realm of yours: the transfer panel moves troops between
-  them, across realms too. Both sides must hold the same troop type and tier. Frontier opens its **Transfer troops**
-  sheet as a merge into the army tapped: the map chose which army goes into which. Its two cards show each army's troops
-  and stamina before and after. The emptied army leaves; the target keeps its training and the lower stamina. **Merge
-  into …** names the survivor. Type or slide the troop count; it stops at the target’s capacity. Pick the other army to
-  reverse direction. A whole merge lists the losses, then **Merge all … into …?** asks again. Changes that affect the
-  transfer clear confirmation. Dev: `/lab/kit/hud/merge`; tests drive the map’s actual selection card. Browser proof:
+  them, across realms too. Both sides must hold the same troop type and tier. Frontier opens its **Send troops** sheet
+  as a merge into the army tapped: the map chose which army goes into which. Its two cards show each army's troops and
+  stamina before and after. The emptied army leaves; the target keeps its training and the lower stamina. **Send all**
+  empties the first card into the second, as the arrow between them shows. Type or slide the troop count; it stops at
+  the target’s capacity. Pick the other army to reverse direction. A whole merge lists the losses, then **Send all … to
+  …?** asks again. Changes that affect the transfer clear confirmation. Dev: `/lab/kit/hud/merge`; tests drive the map’s
+  actual selection card. Browser proof:
   `pnpm --dir apps/game capture:hud-lab --base-url https://127.0.0.1:<port> --out <new-directory> --only frontier-merge`.
   It takes the loss step and a partial move by the slider, the box and slider holding what is sent, at desktop and phone
   sizes, preserving screenshots and a transcript without sending.
@@ -1139,8 +1140,8 @@ finisher. Canonical proof: `playtest --steps lab-race-expired`.
 - With an army selected beside a claimed Deep site, open **Guard**, **Reinforce** or **Withdraw** and choose how many
   troops to move. A whole army guarding an empty slot lists the Oaths and active relics that enter. The sheet names
   losses and asks again before sending them. Select your guard to inspect its Oaths, relics and next poison tick.
-- To merge field armies, select one and tap an adjacent army of the same troop kind. The **Transfer troops** sheet names
-  any Oaths, relics and stronger training that end with the sending army.
+- To merge field armies, select one and tap an adjacent army of the same troop kind. The **Send troops** sheet names
+  what the sending army does not pass on: its Oaths, relics and stronger training.
 
 The Deep is a shared hexagon with a Hyperstructure archive at the Heart. Its site counts (`deepSiteCount`), daily Realm
 entry growth thresholds (`frontierSeasonOnePreset.deep.growth`), and ring spacing

@@ -2412,7 +2412,7 @@ function armiesAnswerAtEveryZoom({ played }) {
 
 async function pressMerge({ browser }) {
   const before = browser.read(MERGE_STATE);
-  const merge = before.buttons.find((text) => text.startsWith("Merge into"));
+  const merge = before.buttons.find((text) => text.startsWith(wordAt("transferTroops.merge")));
   if (merge) browser.click(merge);
   const asked = await readUntil(
     () => browser.read(MERGE_STATE),

@@ -1148,7 +1148,7 @@ const ASPECT_PAGE_WORDS = {
   deepOpensAt: (rule: string) => `${DEEP} opens at ${rule}`,
   height: (height: number, finish: number) => `${formatExact(height)} of ${formatExact(finish)}`,
   won: (aspect: string) => `${aspect} ${WON_THE_SEASON}`,
-  noFinisher: `The season ended. No ${FACTION.one} finished its hyperstructure.`,
+  noFinisher: `No ${FACTION.one} ${WON_THE_SEASON}`,
   glory: "Glory",
 } as const;
 const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)} min`;
@@ -1366,21 +1366,20 @@ const PICKED_ARMY = {
   details: (army: string) => `${army}: details`,
 } as const;
 
-/** Troops between two of the realm's armies side by side (Frontier's Transfer troops, desktop and phone). */
 const TRANSFER_TROOPS = {
-  title: "Transfer troops",
+  title: "Send troops",
   waiting: "Loading army details…",
-  merge: (army: string) => `Merge into ${army}`,
-  mergeQuestion: (count: number, army: string) => `Merge all ${formatExact(count)} into ${army}?`,
-  ends: "Ends",
+  merge: "Send all",
+  mergeQuestion: (count: number, army: string) => `Send all ${formatExact(count)} to ${army}?`,
+  ends: "Not passed on",
   oaths: (names: string) => `Oaths: ${names}`,
   stamina: (level: number) => `Stamina level ${formatExact(level)}`,
   oathReady: "Oath ready on this army: swear it before troops join.",
-  sourceNowEnds: (count: number) => `Not sent: the army now holds ${formatExact(count)}, so this ends it.`,
+  sourceNowEnds: (count: number) => `Not sent: the army now holds ${formatExact(count)}, so this would send them all.`,
   slotNowEmpty: "Not sent: your slot is empty now.",
   slotNowHeld: "Not sent: your slot holds troops now.",
-  changed: "Not sent: this transfer changed. Check it again.",
-  noAnswer: "No answer yet for this transfer. Check the army before sending again.",
+  changed: "Not sent: an army or guard changed. Check it again.",
+  noAnswer: "No answer yet. Check the army before sending again.",
   deepSite: "Use the site’s Guard or Withdraw order.",
   army: "this army",
   slot: "your slot",
@@ -1388,11 +1387,11 @@ const TRANSFER_TROOPS = {
     refused ? `Not sent: ${body} has no troops left.` : `${body[0]?.toUpperCase()}${body.slice(1)} has no troops left.`,
   amount: (from: string, to: string) => `Troops ${from} sends to ${to}`,
   pick: "Pick how many to send",
-  move: (count: number, to: string) => `Move ${formatAmount(count)} to ${to}`,
+  move: (count: number) => `Send ${formatAmount(count)}`,
   sending: "Sending…",
   cap: (cap: number) => `An army holds at most ${formatAmount(cap)}.`,
   unalike: (picked: string, tapped: string) => `${picked} and ${tapped} hold different troops`,
-  failed: "Could not move troops.",
+  failed: "Could not send troops.",
 } as const;
 /** Troops raised from the realm's stock into its army beside it (the realm selected, the army right-clicked). */
 const REINFORCE = {
@@ -1609,7 +1608,7 @@ const SHOP_WORDS = {
   itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
   pass: sharedWords.ancientSeal,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,
-  bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
+  bonusHeld: "You already have this quest bonus",
   getting: "Getting…",
   passFailed: `Could not buy ${sharedWords.ancientSeal}.`,
   short: (held: number, more: number, cents: number) =>
