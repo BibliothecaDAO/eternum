@@ -1,3 +1,4 @@
+import { words } from "@/ui/design-system/kit/words";
 import { seenText } from "@/testing/frontier/drawn-sheet";
 import { drawsWhile } from "@/testing/draws";
 import { SeasonOver } from "@/shell/season-tab/season-over";
