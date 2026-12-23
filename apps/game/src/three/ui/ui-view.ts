@@ -109,6 +109,20 @@ const SELECTION_STRENGTH = 0.35;
 const SCROLLBAR_WIDTH_PX = 4;
 const SCROLLBAR_MIN_PX = 28;
 
+const UNMOVED: UiMove = { x: 0, y: 0, scale: 1 };
+const WINDOW_STARTS_AT = 0.96;
+
+const fromFoot = (page: UiPlaced, dialog: UiPlaced, share: number): UiMove => ({
+  ...UNMOVED,
+  y: (1 - share) * (page.y + page.height - dialog.y),
+  strength: 1,
+});
+
+const fromMiddle = ({ x, y, width, height }: UiPlaced, share: number): UiMove => {
+  const scale = WINDOW_STARTS_AT + (1 - WINDOW_STARTS_AT) * share;
+  return { x: (x + width / 2) * (1 - scale), y: (y + height / 2) * (1 - scale), scale, strength: share };
+};
+
 let layersOpened = 0;
 
 export class UiView {
@@ -143,6 +157,7 @@ export class UiView {
   private caretShown = false;
   private caretBlink: ReturnType<typeof setInterval> | undefined;
   private stale = true;
+  private windowShare = 1;
   private readonly listening = new AbortController();
 
   constructor(
@@ -186,6 +201,11 @@ export class UiView {
     const { top, bottom } = this.surface.getBoundingClientRect();
     const covered = (inset: string, away: number) => Math.max(0, (parseFloat(inset) || 0) - Math.max(0, away));
     return { head: covered(paddingTop, top), foot: covered(paddingBottom, window.innerHeight - bottom) };
+  }
+
+  openWindowBy(share: number): void {
+    this.windowShare = share;
+    this.stale = true;
   }
 
   invalidate(): void {
@@ -416,6 +436,8 @@ export class UiView {
     }
     if (node.kind === "input") return this.drawInput(painter, { ...placed, node }, y, clip);
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
+    if (node.element?.layer?.modal && this.windowShare < 1)
+      return this.drawMovingWindow(painter, placed, node, y, clip);
     const paint = this.paintOf(placed.id, node);
     if (paint) painter.plate(x, y, width, height, paint, clip);
     const { ink } = this;
@@ -428,6 +450,17 @@ export class UiView {
     }
     this.ink = ink;
     if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint?.radius ?? 0, clip);
+  }
+
+  private drawMovingWindow(painter: UiPainter, placed: UiPlaced, ground: UiBox, y: number, clip: UiClip): void {
+    const { x, width, height } = placed;
+    const { paint } = ground;
+    const strength = this.windowShare;
+    if (paint) painter.moved({ ...UNMOVED, strength }, () => painter.plate(x, y, width, height, paint, clip));
+    for (const dialog of placed.children) {
+      const by = ground.align === "end" ? fromFoot(placed, dialog, strength) : fromMiddle(dialog, strength);
+      painter.moved(by, () => this.drawPlaced(painter, dialog, y - placed.y, seenFrom(by, clip)));
+    }
   }
 
   private paintOf(id: string, { paint, hover, element }: UiBox): UiPaint | undefined {

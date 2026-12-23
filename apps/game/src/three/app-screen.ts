@@ -1,3 +1,5 @@
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
+
 import { env } from "../../env";
 
 import { GameInterface } from "./game-ui/game-interface";
@@ -16,8 +18,6 @@ import { configureGltfTextureSupport } from "./utils/gltf-loader";
 export type MatchDisplay = Pick<GameInterface, "applyRenderVisuals" | "resize" | "renderFrame" | "advance">;
 type ScreenHolder = "place" | "match";
 
-const motionIsReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 const SCREEN_HOLDER_MARK = "screenHolder";
 
 export class AppScreen {
@@ -25,7 +25,7 @@ export class AppScreen {
   readonly compiler: PipelineCompilingRenderer;
   readonly interface: GameInterface;
   readonly matchDisplay: MatchDisplay;
-  readonly travel = new Travel(motionIsReduced);
+  readonly travel = new Travel(wantsLessMotion);
   private placeStands = false;
   private matchStands = false;
   private lost = false;
