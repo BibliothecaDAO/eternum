@@ -8,6 +8,7 @@ import {
   SKIN_LOOK,
   overRule,
   SKIN_TONES,
+  titled,
   type UiLook,
   underTitle,
 } from "./ui-look";
@@ -27,9 +28,9 @@ const phoneSizeOf = (role: HudRole): string | undefined => {
 const spaced = (style: UiTextStyle, share: number): UiTextStyle => ({ ...style, spacing: style.size * share });
 
 const typeOf = (phone: boolean) => {
-  const style = (role: HudRole, family: string = FONTS.body): UiTextStyle => {
+  const style = (role: HudRole): UiTextStyle => {
     const { size, line, weight } = HUD_TYPE[role];
-    return { family, size: pixels((phone && phoneSizeOf(role)) || size), line: pixels(line), weight };
+    return { family: FONTS.body, size: pixels((phone && phoneSizeOf(role)) || size), line: pixels(line), weight };
   };
   const letters = {
     hero: style("hero"),
@@ -37,7 +38,7 @@ const typeOf = (phone: boolean) => {
     figure: style("hero"),
     title: style("title"),
     value: style("display"),
-    heading: spaced(style("title", FONTS.display), TITLE_SPACING),
+    heading: spaced(titled(style("title")), TITLE_SPACING),
     body: style("body"),
     strong: style("strong"),
     control: { ...style("title"), weight: HUD_TYPE.strong.weight },

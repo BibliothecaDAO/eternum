@@ -253,6 +253,8 @@ export const FONTS = {
   body: '"Exo 2", system-ui, sans-serif',
 } as const;
 
+export const TITLE_FACE = `"Exo 2 Figures", ${FONTS.game}`;
+
 /**
  * Each face as the brand kit ships it, with its licence beside it (public/fonts/SOURCE.md). A face's files claim every
  * weight between them, so a bold line keeps its true letters and is never synthesised.
@@ -275,6 +277,13 @@ export const FONT_FACES = [
     src: 'url("/fonts/exo-2.woff2") format("woff2")',
     fontWeight: "100 900",
     fontDisplay: "swap",
+  },
+  {
+    fontFamily: '"Exo 2 Figures"',
+    src: 'url("/fonts/exo-2.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+    unicodeRange: "U+25, U+2B-2E, U+30-39",
   },
   {
     fontFamily: '"Cinzel"',

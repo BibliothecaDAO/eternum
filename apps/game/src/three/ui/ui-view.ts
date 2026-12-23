@@ -110,6 +110,7 @@ const TIP_GAP_PX = 8;
 const TIP_SHOWN = "data-tip-shown";
 const TIP_EDGE_PX = 8;
 const FOCUS_WIDTH_PX = 2;
+const EVERY_FACE = "Aa0";
 const CARET_WIDTH_PX = 1;
 const CARET_BLINK_MS = 530;
 const SELECTION_STRENGTH = 0.35;
@@ -275,7 +276,9 @@ export class UiView {
     if (missing.length === 0) return;
     for (const font of missing) this.fonts.set(font, false);
     const loads = missing.map((font) =>
-      document.fonts.load(font).catch((cause: unknown) => console.error("interface_font_failed", { font, cause })),
+      document.fonts
+        .load(font, EVERY_FACE)
+        .catch((cause: unknown) => console.error("interface_font_failed", { font, cause })),
     );
     void Promise.all(loads).then(() => {
       for (const font of missing) this.fonts.set(font, true);

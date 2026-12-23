@@ -1,4 +1,4 @@
-import type { UiLook } from "../ui-look";
+import { titled, type UiLook } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import {
   column,
@@ -70,11 +70,12 @@ export const overSceneOf = (look: UiLook) => {
   const bigButton = (options: BigButtonOptions, { phone }: { phone: boolean }): UiBox => {
     const { note, wide, press, disabled = false } = options;
     const ink = disabled ? tone.muted : tone.ink;
-    const word = options.word.toUpperCase();
+    const { word } = options;
+    const letters = titled(type.title);
     const usual = wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
     const said = column(
       [
-        row([press === null && !disabled && spinner(ink, BUSY_MARK), text(word, type.title, ink, { lines: 1 })], {
+        row([press === null && !disabled && spinner(ink, BUSY_MARK), text(word, letters, ink, { lines: 1 })], {
           gap: 10,
           align: "center",
         }),
@@ -84,13 +85,13 @@ export const overSceneOf = (look: UiLook) => {
     );
     return plate(
       stack([said], {
-        width: Math.max(usual, Math.ceil(textWidth(word, type.title)) + BIG_BUTTON.beside * 2),
+        width: Math.max(usual, Math.ceil(textWidth(word, letters)) + BIG_BUTTON.beside * 2),
         height: BIG_BUTTON.height,
         align: "center",
         justify: "center",
         element: bigButtonElement(options),
       }),
-      { face: "gold", off: disabled },
+      { face: "play", off: disabled },
     );
   };
 

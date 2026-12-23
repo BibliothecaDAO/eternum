@@ -71,7 +71,7 @@ export const tabsOf = (look: UiLook) => {
       sidePad: 16,
       words: { ...type.control, size: type.label.size },
     },
-    doors: { height: DOOR.height, sidePad: BOX_PAD, words: type.tab },
+    doors: { height: DOOR.height, sidePad: BOX_PAD, words: type.badge },
   } as const;
 
   return <Key extends string | number>({ label, choices, chosen, choose, face = "plain" }: TabsOptions<Key>): UiBox => {

@@ -10,6 +10,7 @@ const OF_THE_SKIN = {
   strip: "notice",
   well: "well",
   gold: "primary",
+  play: "play",
 } as const satisfies Record<string, SurfaceName>;
 const ROUND = { round: "button" } as const satisfies Record<string, DiscName>;
 

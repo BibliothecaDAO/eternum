@@ -115,7 +115,7 @@ const tab = (look: HudLook, width: number, view: TabView): UiBox => {
   const { type, tone } = look;
   const { icon, label, spoken, current, count, chevron, press, attributes } = view;
   const name = row(
-    [text(label, type.tab, current ? tone.gold : tone.ink, { lines: 1, shrink: true }), chevron && art(chevron, 11)],
+    [text(label, type.badge, current ? tone.gold : tone.ink, { lines: 1, shrink: true }), chevron && art(chevron, 11)],
     { gap: 2, align: "center" },
   );
   return kitOf(look).panel({

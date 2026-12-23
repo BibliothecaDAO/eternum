@@ -152,6 +152,17 @@
       "fill": "rgba(255,207,107,.08)",
       "fillTo": "rgba(255,207,107,.34)",
       "states": { "chosen": { "line": "#ffcf6b", "lineWidth": 2 }, "off": { "letters": "off" } }
+    },
+    "play": {
+      "light": "hollow",
+      "piece": "glass",
+      "letters": "onMain",
+      "fill": "#135aa6",
+      "sinks": 2,
+      "states": {
+        "chosen": { "line": "#ffcf6b", "lineWidth": 2 },
+        "off": { "piece": "plate", "fill": "#1d0f07", "letters": "off" }
+      }
     }
   },
   "disc": {

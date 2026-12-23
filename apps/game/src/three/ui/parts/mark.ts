@@ -100,7 +100,7 @@ export const markOf = (look: UiLook) => {
   const { outlined } = overSceneOf(look);
 
   const underDisc = ({ word, count }: NonNullable<MarkOptions["named"]>): UiNode[] => [
-    text(word, outlined(look.type.tab), look.tone.ink, { lines: 1 }),
+    text(word, outlined(look.type.badge), look.tone.ink, { lines: 1 }),
     ...(count
       ? [
           row(

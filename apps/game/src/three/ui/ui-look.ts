@@ -1,4 +1,4 @@
-import { APP_SHEET, APP_TYPE, ASPECT_HEX, FONTS, HUD_SHEET } from "@/tokens";
+import { APP_SHEET, APP_TYPE, ASPECT_HEX, FONTS, HUD_SHEET, TITLE_FACE } from "@/tokens";
 import type { AspectId } from "@bibliothecadao/types";
 
 import { FACE_RADIUS, insideFrame, KIT_FACES, type UiFace, type UiFaces } from "./ui-faces";
@@ -19,7 +19,6 @@ type UiRole =
   | "labelStrong"
   | "badge"
   | "caps"
-  | "tab"
   | "place";
 type UiTone =
   | "ink"
@@ -93,12 +92,17 @@ export const ASPECT_TINTS: UiLook["aspect"] = {
 const CAPS_SPACING = 0.08;
 const DISPLAY_SPACING = 0.02;
 
-type Letters = Record<"label" | "badge" | "value", UiTextStyle>;
+type Letters = Record<"label" | "value", UiTextStyle>;
 
-export const displayRolesOf = ({ label, badge, value }: Letters): Pick<UiLook["type"], "caps" | "tab" | "place"> => ({
-  caps: { ...label, family: FONTS.display, spacing: label.size * CAPS_SPACING },
-  tab: { ...badge, family: FONTS.display },
-  place: { ...value, family: FONTS.display, spacing: value.size * DISPLAY_SPACING },
+export const titled = (style: UiTextStyle): UiTextStyle => ({
+  ...style,
+  family: TITLE_FACE,
+  weight: APP_TYPE.game.weight,
+});
+
+export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], "caps" | "place"> => ({
+  caps: { ...label, spacing: label.size * CAPS_SPACING },
+  place: { ...titled(value), spacing: value.size * DISPLAY_SPACING },
 });
 
 const pixels = (value: string): number => parseFloat(value);
@@ -111,11 +115,11 @@ const styleOf = ({ size, line, weight, face }: (typeof APP_TYPE)[keyof typeof AP
 });
 
 const letters = {
-  display: styleOf(APP_TYPE.display),
+  display: titled(styleOf(APP_TYPE.display)),
   figure: styleOf(APP_TYPE.figure),
-  title: styleOf(APP_TYPE.title),
+  title: titled(styleOf(APP_TYPE.title)),
   value: { ...styleOf(APP_TYPE.strong), size: 22, line: 26 },
-  heading: styleOf(APP_TYPE.heading),
+  heading: titled(styleOf(APP_TYPE.heading)),
   body: styleOf(APP_TYPE.body),
   strong: styleOf(APP_TYPE.strong),
   control: { ...styleOf(APP_TYPE.control), family: FONTS.body, weight: APP_TYPE.strong.weight },
