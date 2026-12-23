@@ -217,7 +217,7 @@ describe("the phone's armies", () => {
     const poisoned: ArmyView = {
       ...army(1),
       drain: {
-        line: words.deep.poisonPanel(300, "1m", 4, "4m"),
+        line: words.deep.poisonPanel(300, "1m", "4m"),
         short: words.deep.poisonCompact(300, "1m", "4m"),
         figure: words.deep.poisonToken(300),
         share: 0.5,

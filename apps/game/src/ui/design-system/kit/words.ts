@@ -882,8 +882,8 @@ const DEEP_WORDS = {
     held: "Held",
   },
   perTick: (cadence: string) => `/ ${cadence}`,
-  poisonPanel: (troops: number, cadence: string, ticks: number, time: string) =>
-    `${DEEP} poison · −${formatExact(troops)} every ${cadence} · ${formatExact(ticks)} ticks · ${time} left`,
+  poisonPanel: (troops: number, cadence: string, time: string) =>
+    `${DEEP} poison · −${formatExact(troops)} every ${cadence} · ${time} left`,
   poisonCompact: (troops: number, cadence: string, time: string) =>
     `−${formatExact(troops)} / ${cadence} · ${time} left`,
   poisonToken: (troops: number) => `−${formatExact(troops)}`,
