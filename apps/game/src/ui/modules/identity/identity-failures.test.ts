@@ -15,6 +15,8 @@ it.each([
   ["code", "OTP_EXPIRED", "Code expired. Request a new one."],
   ["code", "TOO_MANY_ATTEMPTS", "Too many tries. Request a new code."],
   ["send-code", "too_many_codes", words.signIn.tooManyCodes],
+  ["send-code", "code_not_sent", words.signIn.codeNotSent([])],
+  ["send-code", "no_codes_today", words.signIn.noCodesToday([])],
   ["send-code", "too_many_sign_ins", words.signIn.networkBusy],
   ["code", "too_many_sign_ins", words.signIn.networkBusy],
   ["handoff", "too_many_sign_ins", words.signIn.networkBusy],

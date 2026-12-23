@@ -18,10 +18,11 @@ const IS_PAUSED = "0x238d7ea31550fece8f0a8a601e3ae1a7c59cb3b6cc976ceb721e31ebd9c
 export async function probeServices(network: typeof fetch, now: number, known: Target[], value: PublicValueTargets) {
   let targets = known;
   let directoryReadable = false;
-  const [play, accounts, directory, blitz, launch, chat, guardian, relay, monitor, layerswap, ledger] =
+  const [play, accounts, signInMails, directory, blitz, launch, chat, guardian, relay, monitor, layerswap, ledger] =
     await Promise.all([
       measure("play", "Play", network, (read) => probePlay(read, value.playUrl)),
       measure("accounts", "Sign in and accounts", network, (read) => probeAccounts(read, value.playUrl)),
+      measure("sign-in-mails", "Sign-in mail allowance", network, (read) => probeSignInMails(read, value.playUrl)),
       measure("directory", "Games list", network, async (read) => {
         const listing = await readDirectory(read, value.playUrl);
         targets = listing.targets;
@@ -54,6 +55,7 @@ export async function probeServices(network: typeof fetch, now: number, known: T
     probes: [
       play,
       accounts,
+      signInMails,
       directory,
       blitz,
       launch,
@@ -84,6 +86,11 @@ async function probePlay(read: Reader, playUrl: string): Promise<Status> {
 
 async function probeAccounts(read: Reader, playUrl: string): Promise<Status> {
   requireReady(await body(read, playUrl + "/api/health/accounts"));
+  return "up";
+}
+
+async function probeSignInMails(read: Reader, playUrl: string): Promise<Status> {
+  requireReady(await body(read, playUrl + "/api/health/sign-in-mails"));
   return "up";
 }
 

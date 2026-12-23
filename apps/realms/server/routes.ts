@@ -11,12 +11,14 @@ import { accountApproverOn, firstAccountClassOn } from "@realms-world/identity/a
 import { listedAccountChain } from "./account-chain";
 import { handleAccountDeletion } from "./account-deletion";
 import { handleAccountHistory } from "./account-history";
-import type { IdentityAuth } from "./auth";
+import { signInCodeKey, type IdentityAuth } from "./auth";
 import { handleChatRetention } from "./chat/retention";
 import { routeChat } from "./chat/routes";
+import { clientNetworkOf } from "./client-network";
 import { clientReportAt, logClientReport } from "./client-reports";
 import { handleBotDeviceApproval, handleDeviceChange } from "./devices";
 import { handleUnapprovedDeviceRemoval, handleUnapprovedDevices } from "./unapproved-devices";
+import { handleSignInMailsHealth, giveSignInMailBack, takeSignInMail } from "./sign-in-mails";
 import { claimSocialHandoff, returnFromProvider, startSocialSignIn } from "./social-handoff";
 import {
   directoryShard,
@@ -125,7 +127,8 @@ export const routeIdentityRequest = async (
     const refusal = await refusedByAuthBudgets(env, request, pathname);
     if (refusal) return refusal;
   }
-  if (pathname === SEND_CODE_PATH && request.method === "POST") return sendCodeWithExpiry(request, auth);
+  if (pathname === SEND_CODE_PATH && request.method === "POST") return sendCode(request, auth, env);
+  if (pathname === ENTER_CODE_PATH && request.method === "POST") return enterCode(request, auth, env);
   if (pathname === "/api/auth/get-session" && request.method === "GET")
     return accountSession(request, auth, env.DB, platform.afterResponse);
   if (pathname === "/api/auth/providers" && request.method === "GET")
@@ -198,6 +201,7 @@ export const routeIdentityRequest = async (
     return readableByDocs(await handleRevenue(request, env.DB, platform.cache), env.ENVIRONMENT);
   }
   if (pathname === "/api/health/accounts" && request.method === "GET") return handleAccountsHealth(env);
+  if (pathname === "/api/health/sign-in-mails" && request.method === "GET") return handleSignInMailsHealth(env);
   if (pathname === "/api/health/layerswap" && request.method === "GET")
     return handleLayerswapRoutes(routeCheckWorldOf(env));
   if (pathname === "/api/chat/health" && request.method === "GET") return handleChatHealth(env);
@@ -367,11 +371,11 @@ const withinPublicBudget = (env: IdentityEnv, route: string, request: Request) =
   withinClientBudget(route === "directory" ? env.DIRECTORY_RATE_LIMIT : env.PUBLIC_RATE_LIMIT, route, request);
 
 const withinClientBudget = async (budget: RateLimit, route: string, request: Request) => {
-  const client = request.headers.get("cf-connecting-ip") ?? "unknown";
-  return (await budget.limit({ key: `${route}:${client}` })).success;
+  return (await budget.limit({ key: `${route}:${clientNetworkOf(request)}` })).success;
 };
 
 const SEND_CODE_PATH = "/api/auth/email-otp/send-verification-otp";
+const ENTER_CODE_PATH = "/api/auth/sign-in/email-otp";
 
 const signInStepOf = (pathname: string): "ask" | "start" | "enter" | null => {
   if (pathname === SEND_CODE_PATH) return "ask";
@@ -385,17 +389,19 @@ const refusedByAuthBudgets = async (env: IdentityEnv, request: Request, pathname
     ? await withinClientBudget(env.SIGN_IN_RATE_LIMIT, `sign-in-${step}`, request)
     : await withinClientBudget(env.DIRECTORY_RATE_LIMIT, pathname, request);
   if (!withinBudget) return json({ error: step ? "too_many_sign_ins" : "too_many_requests" }, 429);
-  if (step === "ask" && !(await withinEmailBudget(env, request))) return json({ error: "too_many_codes" }, 429);
-  return null;
+  return step === "ask" ? refusedByMailBudgets(env, request) : null;
 };
 
-const withinEmailBudget = async (env: IdentityEnv, request: Request): Promise<boolean> => {
+const refusedByMailBudgets = async (env: IdentityEnv, request: Request): Promise<Response | null> => {
   const { email } = (await request
     .clone()
     .json()
     .catch(() => ({}))) as { email?: unknown };
   const address = typeof email === "string" ? email.trim().toLowerCase() : "";
-  return !address || (await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${address}` })).success;
+  if (!address) return null;
+  if (!(await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${address}` })).success)
+    return json({ error: "too_many_codes" }, 429);
+  return (await takeSignInMail(env.DB, clientNetworkOf(request))) ? null : json({ error: "no_codes_today" }, 429);
 };
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -472,6 +478,18 @@ const requiresSameOrigin = (request: Request, pathname: string): boolean => {
   );
 };
 
+const sendCode = async (request: Request, auth: IdentityAuth, env: IdentityEnv): Promise<Response> => {
+  const sent = await sendCodeWithExpiry(request, auth);
+  if (!sent.ok) await giveSignInMailBack(env.DB, clientNetworkOf(request));
+  return sent;
+};
+
+const enterCode = async (request: Request, auth: IdentityAuth, env: IdentityEnv): Promise<Response> => {
+  const entered = await auth.handler(request);
+  if (entered.ok) await giveSignInMailBack(env.DB, clientNetworkOf(request));
+  return entered;
+};
+
 /** Read the verification the auth plugin wrote; mail delivery time must not extend the code's life. */
 const sendCodeWithExpiry = async (request: Request, auth: IdentityAuth): Promise<Response> => {
   const body = (await request
@@ -482,8 +500,8 @@ const sendCodeWithExpiry = async (request: Request, auth: IdentityAuth): Promise
   if (!response.ok) return response;
   if (typeof body.email !== "string" || body.type !== "sign-in") return json({ error: "code_expiry_unavailable" }, 503);
   const context = await auth.$context;
-  const verification = await context.internalAdapter.findVerificationValue(`sign-in-otp-${body.email.toLowerCase()}`);
-  if (!verification) return json({ error: "code_expiry_unavailable" }, 503);
+  const verification = await context.internalAdapter.findVerificationValue(signInCodeKey(body.email));
+  if (!verification) return json({ error: "code_not_sent" }, 503);
   const headers = new Headers(response.headers);
   headers.set("cache-control", "no-store");
   headers.delete("content-length");

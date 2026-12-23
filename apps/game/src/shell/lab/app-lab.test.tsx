@@ -112,6 +112,8 @@ it.each([
   ["connect/start", wordTable.signIn.sendCode],
   ["connect/start-refused", "has an account"],
   ["connect/start-busy", wordTable.signIn.networkBusy],
+  ["connect/start-no-mail", wordTable.signIn.codeNotSent(["discord", "google"])],
+  ["connect/start-no-codes", wordTable.signIn.noCodesToday(["discord", "google"])],
   ["connect/opening", "Opening Discord…"],
   ["connect/code", LAB_SIGN_IN_EMAIL],
   ["connect/code-refused", "Too many tries. Request a new code."],

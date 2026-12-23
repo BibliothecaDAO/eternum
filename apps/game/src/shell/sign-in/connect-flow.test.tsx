@@ -360,6 +360,28 @@ describe("Connect", () => {
     }
   });
 
+  it.each([
+    ["web", "code_not_sent", words.signIn.codeNotSent(["discord", "google"])],
+    ["web", "no_codes_today", words.signIn.noCodesToday(["discord", "google"])],
+    ["app-store", "code_not_sent", words.signIn.codeNotSent([])],
+    ["app-store", "no_codes_today", words.signIn.noCodesToday([])],
+  ] as const)("on %s, a code refused with %s names the ways in this app has", async (channel, code, sentence) => {
+    app.channel = channel;
+    vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue(["discord", "google"]);
+    vi.spyOn(identityClient, "sendSignInCode").mockRejectedValue(new IdentityRequestError(503, code));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const ui = await mount("/results");
+    try {
+      await ui.ask();
+      await ui.type('input[autocomplete="email"]', "you@mail.test");
+      await ui.pressIn(words.signIn.sendCode);
+      expect(ui.container.textContent).toContain(sentence);
+      expect(ui.query('input[autocomplete="one-time-code"]')).toBeNull();
+    } finally {
+      await ui.unmount();
+    }
+  });
+
   it("stays shut for a player who already has a name and a payout wallet", async () => {
     useIdentitySessionStore.setState({
       status: "signed-in",

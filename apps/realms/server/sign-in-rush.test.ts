@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { unstable_readConfig } from "wrangler";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   process.env.NODE_ENV = "production";
@@ -10,6 +10,7 @@ import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { createIdentityAuth, type IdentityAuth } from "./auth";
 import type { IdentityEnv } from "./env";
 import { routeIdentityRequest } from "./routes";
+import { ALARMING_MAILS_A_DAY, UNUSED_CODES_A_DAY } from "./sign-in-mails";
 
 const ORIGIN = "https://play.realms.test";
 const SHARED_ADDRESS = "192.0.2.60";
@@ -59,10 +60,18 @@ const unused = async (): Promise<never> => {
 
 describe.each(["staging", "production"] as const)("signing in from one shared address on %s", (environment) => {
   const sentCodes = new Map<string, string>();
+  const mail = vi.fn<() => Promise<void>>();
   let env: IdentityEnv;
   let auth: IdentityAuth;
 
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-07T12:00:00Z") });
+    mail.mockReset().mockResolvedValue();
     sentCodes.clear();
     env = {
       ...deployedLimits(environment),
@@ -75,7 +84,10 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
     } as unknown as IdentityEnv;
     auth = createIdentityAuth(env, {
       verifyWalletSignature: unused,
-      sendSignInCode: async (email, code) => void sentCodes.set(email, code),
+      sendSignInCode: async (email, code) => {
+        await mail();
+        sentCodes.set(email, code);
+      },
       paymaster: { canSponsor: false, build: unused, execute: unused },
       isDeployed: unused,
       readEscape: unused,
@@ -138,6 +150,66 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
     const refused = await post(path, {});
     expect([refused.status, await refused.json()]).toEqual([429, { error: "too_many_sign_ins" }]);
     expect((await post(path, {}, "192.0.2.61")).status).not.toBe(429);
+  });
+
+  const minutePasses = () => Object.assign(env, deployedLimits(environment));
+  const askInTurns = async (codes: number) => {
+    const statuses = [];
+    for (let asked = 0; asked < codes; asked += CLASS_SIZE) {
+      minutePasses();
+      const turn = Array.from({ length: CLASS_SIZE }, (_, index) => ask(`stranger-${asked + index}@realms.test`));
+      statuses.push(...(await statusesOf(turn)));
+    }
+    minutePasses();
+    return statuses;
+  };
+
+  it("refuses an address its 601st unused code of the day, while Discord still starts there and codes return the next day", async () => {
+    expect(await askInTurns(UNUSED_CODES_A_DAY)).toEqual(Array(UNUSED_CODES_A_DAY).fill(200));
+    const refused = await ask("late@realms.test");
+    expect([refused.status, await refused.json()]).toEqual([429, { error: "no_codes_today" }]);
+    expect((await start()).status).toBe(200);
+    expect((await ask("late@realms.test", "192.0.2.61")).status).toBe(200);
+    vi.setSystemTime(new Date("2027-01-08T00:00:01Z"));
+    expect((await ask("late@realms.test")).status).toBe(200);
+  });
+
+  it("gives an address its place back for every code a player signs in with", async () => {
+    await askInTurns(UNUSED_CODES_A_DAY);
+    expect((await enter("stranger-0@realms.test", sentCodes.get("stranger-0@realms.test")!)).status).toBe(200);
+    expect((await ask("next@realms.test")).status).toBe(200);
+    expect((await ask("after@realms.test")).status).toBe(429);
+  });
+
+  it("counts an IPv6 network once, whichever of its addresses asks", async () => {
+    const answers = Array.from({ length: 2 * CLASS_SIZE }, (_, host) => post(ASK, {}, `2001:db8:1:2::${host + 1}`));
+    expect(await statusesOf(answers)).not.toContain(429);
+    expect((await post(ASK, {}, "2001:db8:1:2:ffff::1")).status).toBe(429);
+    expect((await post(ASK, {}, "2001:db8:1:3::1")).status).not.toBe(429);
+  });
+
+  it("says a code was not sent when the mail service refuses it, and Discord still starts", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mail.mockRejectedValueOnce(new Error("Identity email delivery refused: 429"));
+    const refused = await ask("unlucky@realms.test");
+    expect([refused.status, await refused.json()]).toEqual([503, { error: "code_not_sent" }]);
+    expect((await start()).status).toBe(200);
+    expect((await ask("unlucky@realms.test")).status).toBe(200);
+  });
+
+  it("raises the monitor's alarm once the day's codes reach the plan's number", async () => {
+    const health = async () =>
+      (
+        await routeIdentityRequest(
+          new Request(`${ORIGIN}/api/health/sign-in-mails`),
+          env,
+          auth,
+          {} as Parameters<typeof routeIdentityRequest>[3],
+        )
+      ).status;
+    expect(await health()).toBe(200);
+    await askInTurns(ALARMING_MAILS_A_DAY);
+    expect(await health()).toBe(503);
   });
 
   it("still limits the sign-in service's other routes by address", async () => {

@@ -13,6 +13,7 @@ import {
 } from "@realms-world/identity";
 
 import { socialProvidersOf, type IdentityEnv, type SocialCredentials } from "./env";
+import { messageOf } from "./error-message";
 import { isNameTaken } from "./names";
 import { realmsIdOf } from "./realms-id";
 import { resendSignInCodes, type SendSignInCode } from "./sign-in-codes";
@@ -96,6 +97,8 @@ const assignRealmsIdentity = async (user: Record<string, unknown>) => {
 export const hasVerifiedSignIn = async (db: D1Database, userId: string): Promise<boolean> =>
   (await db.prepare(`SELECT 1 FROM "user" WHERE "id" = ?1 AND "emailVerified" = 1`).bind(userId).first()) !== null;
 
+export const signInCodeKey = (email: string) => `sign-in-otp-${email.toLowerCase()}`;
+
 /** Where Apple's sign-in posts its answer from. */
 const APPLE_ORIGIN = "https://appleid.apple.com";
 
@@ -130,9 +133,14 @@ export const createIdentityAuth = (
     expiresIn: SIGN_IN_CODE_SECONDS,
     allowedAttempts: 3,
     storeOTP: "hashed",
-    sendVerificationOTP: async ({ email, otp, type }) => {
+    sendVerificationOTP: async ({ email, otp, type }, context) => {
       if (type !== "sign-in") throw new APIError("BAD_REQUEST", { message: "SIGN_IN_CODES_ONLY" });
-      await services.sendSignInCode(email, otp);
+      try {
+        await services.sendSignInCode(email, otp);
+      } catch (error) {
+        console.error(JSON.stringify({ event: "sign_in_mail_refused", error: messageOf(error) }));
+        await context?.context.internalAdapter.deleteVerificationByIdentifier(signInCodeKey(email));
+      }
     },
   });
   const socialProviders = socialProvidersOf(env);

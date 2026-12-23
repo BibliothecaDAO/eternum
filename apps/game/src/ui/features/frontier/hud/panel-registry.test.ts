@@ -169,6 +169,8 @@ const LAB_CONNECT_SWEEP = {
   start: "shell-sign-in",
   "start-refused": "shell-sign-in",
   "start-busy": "shell-sign-in",
+  "start-no-mail": "shell-sign-in",
+  "start-no-codes": "shell-sign-in",
   opening: "shell-sign-in",
   code: "sign-in-code",
   "code-refused": "sign-in-code",

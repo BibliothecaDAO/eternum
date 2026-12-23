@@ -1,3 +1,4 @@
+import { words } from "@/ui/design-system/kit/words";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
 import { IdentityRequestError, SOCIAL_PROVIDERS } from "@realms-world/identity";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
@@ -85,6 +86,8 @@ const LAB_CONNECT_STEPS = {
   start: () => labStart(),
   "start-refused": () => labStart({ error: labRefusal("social", "account_not_linked") }),
   "start-busy": () => labStart({ error: labRefusal("social", "too_many_sign_ins") }),
+  "start-no-mail": () => labStart({ error: words.signIn.codeNotSent(["discord", "google"]) }),
+  "start-no-codes": () => labStart({ error: words.signIn.noCodesToday(["discord", "google"]) }),
   opening: () => labStart({ opening: "discord" }),
   code: () => labCode(null),
   "code-refused": () => labCode(labRefusal("code", "TOO_MANY_ATTEMPTS")),
