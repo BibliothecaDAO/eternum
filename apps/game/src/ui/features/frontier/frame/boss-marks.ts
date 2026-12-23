@@ -10,7 +10,6 @@ import { formatCount, formatExact, sharedWords, VEIL_BOSSES, type VeilBossKind }
 import type { DayClock } from "../hud/day-clock";
 
 const BAR_WIDTH = 420;
-const BAR_HEIGHT = 56;
 const LEAST = rules.VEIL_BOSS_POINTS_BASE;
 const MOST = rules.VEIL_BOSS_POINTS_LIMIT;
 const SEGMENTS = 4;
@@ -26,9 +25,7 @@ export const bossBar = ({ kind, now }: StandingBoss, look: HudLook, room: number
   return kitOf(look).panel({
     face: "strip",
     width: Math.min(room, BAR_WIDTH),
-    height: BAR_HEIGHT,
-    pad: [0, 16, 0, 8],
-    justify: "center",
+    pad: [5, 16, 5, 8],
     label: name,
     attributes: { "data-boss-bar": "" },
     body: [
