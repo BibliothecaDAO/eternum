@@ -1,18 +1,16 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { WALLET_PATH } from "@/shell/profile/settings-route";
-import { words } from "@/ui/design-system/kit/words";
 
-import { placeFrame } from "../place-frame";
 import { useBuiltPlace } from "../standing";
+import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
-import { panelHeightOf, skinsScreen } from "./skins-screen";
+import { skinsScreen } from "./skins-screen";
 import { useSkinsView } from "./use-skins-view";
 
 export const SkinsView = () => {
-  const navigate = useNavigate();
+  const ways = usePlaceDoors();
   const purse = usePurse();
   const view = useSkinsView();
   const place = useBuiltPlace("skins");
@@ -21,12 +19,17 @@ export const SkinsView = () => {
     if (!place || code === null || rank === null) return;
     place.wear({ code, aspect, rank }).catch((error: unknown) => console.error("skin_not_shown", error));
   }, [place, code, aspect, rank]);
-  const open = (path: string) => navigate(path);
-  usePlaceView((screen) => {
-    const body = skinsScreen(view, { linkWallet: () => open(WALLET_PATH), open }, screen);
-    place?.keepClear(panelHeightOf(body, screen.width) + (screen.footInset ?? 0));
-    return placeFrame({ title: words.launcherHome.skins, purse, open, body }, screen);
-  });
+  usePlaceView((screen) =>
+    skinsScreen(
+      { view, purse, ways },
+      {
+        linkWallet: () => ways.follow(WALLET_PATH),
+        open: ways.follow,
+        keepClear: (height) => place?.keepClear(height + (screen.footInset ?? 0)),
+      },
+      screen,
+    ),
+  );
   return null;
 };
 
