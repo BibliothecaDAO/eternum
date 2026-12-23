@@ -49,7 +49,7 @@ const raceOf = (over: Partial<Race> = {}): Race => ({
   note: null,
   roster: {
     state: "ready",
-    heading: words.season.globalRoster(2),
+    players: 2,
     empty: words.season.boardEmpty,
     rows: [rosterRow(1, "3,750"), rosterRow(2, "1,250", { own: true })],
   },

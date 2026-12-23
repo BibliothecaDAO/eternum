@@ -1,4 +1,4 @@
-import { formatOrdinal, layerName, sharedWords } from "@bibliothecadao/types";
+import { formatCount, formatOrdinal, layerName, sharedWords } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { useLocation } from "react-router-dom";
@@ -152,7 +152,7 @@ it.each([390, 1440])("draws Season 1 from its saved board with no shard listed, 
     "10000",
     "3497",
   ]);
-  expect(boardIn(page)).toContain(words.season.globalRoster(1204));
+  expect(boardIn(page)).toContain(formatCount(1204, words.count.player));
   expect(boardIn(page)).toContain(words.recap.seasonOneScale);
   expect(buttonSaying(page, words.recap.season)).toBeUndefined();
 });
