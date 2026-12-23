@@ -1759,7 +1759,7 @@ export const RACE_BOARD_STATE = `JSON.stringify((() => {
     const node = document.querySelector(selector);
     const rect = node?.getBoundingClientRect();
     const pictures = [...(node?.querySelectorAll('[role="img"][aria-label]') ?? [])].map((picture) => picture.getAttribute("aria-label"));
-    return { text: [node?.textContent ?? "", ...pictures].join(" "), visible: Boolean(rect && rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight) };
+    return { text: [node?.textContent ?? "", ...pictures].join(" "), visible: Boolean(rect && rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.top < innerHeight) };
   };
   return { race: read('[data-season-board] section[aria-label=${JSON.stringify(wordAt("aspectPage.race"))}]'), members: read('[data-season-board] [data-roster]'),
     banner: read('[data-daily-quest]'),

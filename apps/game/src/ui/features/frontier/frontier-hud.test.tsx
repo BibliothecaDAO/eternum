@@ -342,14 +342,14 @@ it("closes a popover first and the page under it next, one Escape each", async (
   await renderHud();
   const popovers = () => document.querySelectorAll("[data-surface-deep-switch]").length;
   await pressPlace("Season");
-  expect(surfaceNamed(words.seasonBoard.title)).not.toBeNull();
+  expect(surfaceNamed(words.seasonBoard.phoneTitle)).not.toBeNull();
   await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
-  expect([popovers(), surfaceNamed(words.seasonBoard.title) !== null]).toEqual([1, true]);
+  expect([popovers(), surfaceNamed(words.seasonBoard.phoneTitle) !== null]).toEqual([1, true]);
   const layer = document.querySelector<HTMLElement>("[data-surface-deep-switch]")!;
   await act(async () => layer.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-  expect([popovers(), surfaceNamed(words.seasonBoard.title) !== null]).toEqual([0, true]);
+  expect([popovers(), surfaceNamed(words.seasonBoard.phoneTitle) !== null]).toEqual([0, true]);
   await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-  expect(surfaceNamed(words.seasonBoard.title)).toBeNull();
+  expect(surfaceNamed(words.seasonBoard.phoneTitle)).toBeNull();
 });
 
 it("closes the open popover when the player goes from the map to the Realm", async () => {
@@ -377,7 +377,7 @@ const menuRow = (word: string) => surfaceNamed("Menu")!.querySelector<HTMLElemen
 
 it.each([
   [words.research, words.research],
-  [words.seasonWord, words.seasonBoard.title],
+  [words.seasonWord, words.seasonBoard.phoneTitle],
 ])("opens a phone's %s as a page, which its × closes", async (place, title) => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");

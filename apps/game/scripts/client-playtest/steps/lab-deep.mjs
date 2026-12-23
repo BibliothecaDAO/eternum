@@ -580,26 +580,16 @@ export function raceBoardSteps() {
           PLAYABLE_WAIT_MS,
         );
         extraScreenshot("aspect-standings");
-        browser.read(
-          `(() => { document.querySelector('[data-season-board] [data-roster]')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
-        );
-        const members = await readUntil(
-          () => browser.read(RACE_BOARD_STATE),
-          (state) => state.members.visible,
-          PLAYABLE_WAIT_MS,
-        );
+        const ownRow = await wheelIntoView(browser, "[data-season-board] [data-roster] li[data-own]");
         extraScreenshot("aspect-members");
-        browser.read(
-          `(() => { document.querySelector('[data-season-board]')?.scrollIntoView({ block: 'start' }); return true; })()`,
-        );
-        return { race, members };
+        return { race, ownRow };
       },
       verify: ({ played }) => {
         const race = played.race?.race;
-        const members = played.members?.members;
+        const members = played.race?.members;
         const scoped = played.race?.scopes?.at(-1)?.structures ?? [];
         return race?.visible &&
-          members?.visible &&
+          played.ownRow &&
           race.text.includes("Luminary") &&
           race.text.includes("Prowess") &&
           race.text.includes("Havoc") &&

@@ -802,5 +802,5 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
     `[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`,
   )!;
   await act(async () => phoneSeasonTab.click());
-  expect(host.querySelector(`${SEASON_PAGE} [data-roster] li[data-own]`)?.textContent).toContain("1,250");
+  expect(host.querySelector("[data-season-board] [data-roster] li[data-own]")?.textContent).toContain("1,250");
 });

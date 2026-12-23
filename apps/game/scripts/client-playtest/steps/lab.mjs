@@ -106,6 +106,7 @@ import {
   skipTheTutorial,
   spireArmyPicked,
   spireCardOffers,
+  pressPlace,
   visitFromTheBoard,
   waitFor,
   zoomCloser,
@@ -1269,9 +1270,13 @@ const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui
   .filter(({ box }) => box.width > 0 && (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1))
   .map(({ name, box }) => name + " at " + [box.left, box.top, box.right, box.bottom].map(Math.round).join(",")))`;
 
+const SEASON_CLOSED = `JSON.stringify(document.querySelector("[data-season-board]") === null)`;
+
 async function visitTheNeighbour({ browser }) {
   const row = await visitFromTheBoard(browser, 0);
   if (!row) return { row };
+  await readUntil(() => browser.read(SEASON_CLOSED), Boolean, SHEET_WAIT_MS);
+  await pressPlace(browser, "Realm");
   const realm = await waitFor(browser, (seen) => seen.playable && onTheBoard(seen), SCENE_WAIT_MS);
   return { row, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
 }

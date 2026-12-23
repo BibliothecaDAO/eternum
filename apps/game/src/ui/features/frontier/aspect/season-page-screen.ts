@@ -103,8 +103,8 @@ const unnamedRows = ({ unnamed }: SeasonRacePage, { look }: FrameSpace): UiNode[
   return [racePartsOf(look).failed(words.seasonError, unnamed.names.retry)];
 };
 
-const deepFoot = (goToDeep: GoToDeep, { look }: FrameSpace) =>
-  verbFoot(
+const deepFoot = (goToDeep: GoToDeep, { look }: FrameSpace) => {
+  const { note, actions } = verbFoot(
     {
       word: words.aspectPage.goToDeep,
       prices: [],
@@ -114,3 +114,5 @@ const deepFoot = (goToDeep: GoToDeep, { look }: FrameSpace) =>
     },
     look,
   );
+  return { note: "refused" in goToDeep ? note : undefined, actions };
+};
