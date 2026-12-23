@@ -38,7 +38,7 @@ export const rankedFace = (
   return stack(
     [
       { ...image(url ?? STOCK_FACE, face, { radius: face / 2 }), offset: centred(face, face) },
-      { ...image(ring, across, { height: down }), offset: centred(across, down) },
+      { ...image(ring, across, { height: down }), silent: true, offset: centred(across, down) },
     ],
     {
       width: room,

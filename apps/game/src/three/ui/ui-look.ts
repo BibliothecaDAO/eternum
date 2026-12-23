@@ -19,6 +19,7 @@ type UiRole =
   | "labelStrong"
   | "badge"
   | "caps"
+  | "tile"
   | "place"
   | "placeNear"
   | "placeFar"
@@ -110,8 +111,9 @@ const NEAR = { size: 27, line: 32 } as const;
 const FAR = { size: 17, line: 21 } as const;
 const LEAST = { size: LEAST_TITLE, line: 18 } as const;
 const LARGE = { size: 20, line: 24 } as const;
+const TILE_LETTERS = 12;
 
-type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "placeLeast" | "strongLarge";
+type DisplayRole = "caps" | "tile" | "place" | "placeNear" | "placeFar" | "placeLeast" | "strongLarge";
 
 export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], DisplayRole> => {
   const place = (size: Pick<UiTextStyle, "size" | "line">): UiTextStyle => ({
@@ -121,6 +123,7 @@ export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], 
   });
   return {
     caps: { ...label, spacing: label.size * CAPS_SPACING },
+    tile: { ...label, size: Math.min(label.size, TILE_LETTERS) },
     place: place({ size: value.size, line: value.line }),
     placeNear: place(NEAR),
     placeFar: place(FAR),

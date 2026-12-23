@@ -5,6 +5,7 @@ import { UiAtlas } from "./ui-atlas";
 import { UiCanvas } from "./ui-canvas";
 import { spinner } from "./parts/spinner";
 import { image, type UiPaint, type UiRing, type UiText } from "./ui-node";
+import { forgetTextMeasures } from "./ui-type";
 
 const PAGE = { left: 0, top: 0, right: 100, bottom: 100 };
 const NAME: UiText = {
@@ -93,10 +94,20 @@ it("holds every word of a long window on a phone beside its large frame, once th
   expect(show()).not.toContain(null);
 });
 
-const drawWithAnyPen = () => {
+const drawWithAnyPen = (measured: Partial<TextMetrics> = {}) => {
   const pen = new Proxy(
     {},
-    { get: () => () => ({ width: 20, fontBoundingBoxAscent: 8, fontBoundingBoxDescent: 2 }), set: () => true },
+    {
+      get: () => () => ({
+        width: 20,
+        fontBoundingBoxAscent: 8,
+        fontBoundingBoxDescent: 2,
+        actualBoundingBoxLeft: 0,
+        actualBoundingBoxRight: 20,
+        ...measured,
+      }),
+      set: () => true,
+    },
   );
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
 };
@@ -233,4 +244,20 @@ it("keeps a round piece's own ring, whatever the cut of the plate drawn under it
   const ringed = drawnWith({ borderWidth: 2, radius: Infinity });
   expect(ringed.slice(0, bare.length)).toEqual(bare);
   expect(ringed.slice(bare.length)).toEqual([{ kind: 0, green: 0, line: 1 }]);
+});
+
+it("draws a line as wide as its letters reach past their own width, at both ends", () => {
+  const placeOf = (measured: Partial<TextMetrics>) => {
+    drawWithAnyPen(measured);
+    forgetTextMeasures();
+    const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
+    canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+    canvas.paint((painter) => painter.line(30, 0, NAME.text, NAME, PAGE));
+    const place = canvas.mesh.geometry.getAttribute("uiRect");
+    return { left: place.getX(0), width: place.getZ(0) };
+  };
+  const plain = placeOf({});
+  expect(placeOf({ actualBoundingBoxRight: 26 })).toEqual({ left: plain.left, width: plain.width + 6 });
+  expect(placeOf({ actualBoundingBoxLeft: 3 })).toEqual({ left: plain.left - 3, width: plain.width + 3 });
+  forgetTextMeasures();
 });

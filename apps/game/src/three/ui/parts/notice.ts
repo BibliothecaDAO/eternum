@@ -17,6 +17,7 @@ interface NoticeOptions {
 }
 
 const LASTS = 3;
+const RIM = 2;
 const DENSE = { gap: 10, pad: [4, 10, 4, 10] } as const;
 
 export const noticeOf =
@@ -37,11 +38,13 @@ export const noticeOf =
     const color = tintOf(look, tint);
     const boxed = face === "boxed";
     const { gap, pad } = dense ? DENSE : notice;
+    const warns = urgent || tint === "bad";
+    const ink = warns ? color : tone.ink;
     const letters = dense ? type.label : notice.type;
     const said =
       typeof line === "string"
         ? title === undefined
-          ? text(line, boxed ? letters : type.labelLight, boxed ? tone.ink : color, { shrink: true })
+          ? text(line, boxed ? letters : type.labelLight, boxed ? ink : color, { shrink: true })
           : text(line, type.label, tone.muted, { shrink: true })
         : line;
     const words =
@@ -50,7 +53,7 @@ export const noticeOf =
         : column(
             [
               eyebrow !== undefined && text(eyebrow, type.label, color),
-              text(title, type.strong, tone.ink, { shrink: true }),
+              text(title, type.strong, ink, { shrink: true }),
               said,
             ],
             { grow: 1, shrink: true },
@@ -63,7 +66,7 @@ export const noticeOf =
       row([barOf(look)({ value: 1, max: 1, tint, height: LASTS, grow: 1 })], { runsOut: lastsMs });
     return column([row(inside, { grow: 1, gap, pad, align: "center" }), left], {
       pad: insideFrame(look.frame.notice, [0, 0, 0, 0], look.ends.notice),
-      paint: (urgent || tint === "bad" ? look.surface.danger : look.surface.notice).rest,
+      paint: warns ? { ...look.surface.well.rest, border: color, borderWidth: RIM } : look.surface.notice.rest,
       element,
     });
   };

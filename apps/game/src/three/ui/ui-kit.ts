@@ -101,6 +101,7 @@ const DISABLED_STRENGTH = 0.45;
 const FLUSH_PAD: UiInsets = [4, 0, 0, 0];
 const PICTURE_ROOM = 8;
 const PICTURE_SIDE = 10;
+const BESIDE_LONG_POINTS = 24;
 const WAITING_RING = 32;
 
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
@@ -245,6 +246,8 @@ export const kitOf = (look: UiLook) => {
     const face = look.surface[kind];
     const { height, sidePad: usual, iconSize, letters } = sizes[size];
     const sidePad = picture ? PICTURE_SIDE : usual;
+    const drawnHeight = picture ? picture.size + PICTURE_ROOM : height;
+    const wordSide = drawnHeight > LARGE_CONTROL ? Math.max(usual, BESIDE_LONG_POINTS) : usual;
     const refused = disabled && busy === undefined;
     const pressable = !refused && busy === undefined;
     const strength = refused ? DISABLED_STRENGTH : 1;
@@ -260,8 +263,8 @@ export const kitOf = (look: UiLook) => {
         grow,
         sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
         gap: 8,
-        height: picture ? picture.size + PICTURE_ROOM : height,
-        pad: [0, usual, 0, sidePad],
+        height: drawnHeight,
+        pad: [0, wordSide, 0, sidePad],
         leastSidePad: 8,
         align: "center",
         justify: "center",
