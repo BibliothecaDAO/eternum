@@ -192,7 +192,7 @@ async function record(scenario: string, target: Target, setting: Setting): Promi
     for (let run = 0; run < setting.runs && !crowd.stopping.aborted; run++) {
       const stop = watchChain(shard, target.gameId, deepTick);
       const played = await scenarios[scenario]!({ crowd, target, setting }, run);
-      runs.push({ ...played, watched: await stop() });
+      runs.push({ ...played, watched: await stop(played.windows) });
       console.error(`${scenario}: run ${run + 1} of ${setting.runs} done, ${played.samples.length} plays`);
     }
   } finally {

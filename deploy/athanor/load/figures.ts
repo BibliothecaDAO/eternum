@@ -40,9 +40,12 @@ export function distribution(values: readonly number[]): Distribution | null {
 
 const present = (values: (number | undefined)[]): number[] => values.filter((value) => value !== undefined);
 
+export const isWithin = ({ from, to }: Window, at: number): boolean => at >= from && at < to;
+
 export function figuresOf(window: Window, samples: readonly Sample[], watched: Watched) {
-  const within = (at: number | undefined) => at !== undefined && at >= window.from && at < window.to;
-  const sent = samples.filter(({ at }) => within(at));
+  const within = (at: number) => isWithin(window, at);
+  const sent = samples.filter(({ at }) => within(at)).sort((left, right) => left.at - right.at);
+  const behind = heraldDelayUntil(watched.until);
   const blocks = watched.blocks.filter(({ atNode }) => within(atNode));
   return {
     ...window,
@@ -60,16 +63,16 @@ export function figuresOf(window: Window, samples: readonly Sample[], watched: W
         distribution(present(sent.filter((sample) => sample.kind === kind).map(({ shownMs }) => shownMs))),
       ]),
     ),
-    playsPerBlock: distribution(blocks.map(({ transactions }) => transactions)),
+    playsPerBlock: distribution(present(blocks.map(({ transactions }) => transactions))),
     gasPerBlock: distribution(present(blocks.map(({ l2Gas }) => l2Gas))),
-    blockGapMs: distribution(gaps(blocks).map(({ gap }) => gap)),
-    heraldDelayMs: distribution(present(blocks.map(heraldDelay))),
+    blockGapMs: distribution(gaps(window, blocks).map(({ gap }) => gap)),
+    heraldDelayMs: distribution(blocks.map(behind)),
     unreadable: tally(
       watched.unreadable.filter(({ at }) => within(at)),
       ({ source }) => source,
     ),
     deep: catchUp(watched.deep.filter(({ at }) => within(at))),
-    brokeFirst: firstBreaks(window, sent, blocks),
+    brokeFirst: firstBreaks(window, sent, blocks, behind),
   };
 }
 
@@ -81,11 +84,15 @@ function tally<Item>(items: readonly Item[], key: (item: Item) => string): Recor
   return Object.fromEntries(Object.entries(counts).sort(([, left], [, right]) => right - left));
 }
 
-const heraldDelay = ({ atNode, atHerald }: Block): number | undefined =>
-  atNode === undefined || atHerald === undefined ? undefined : Math.max(0, atHerald - atNode);
+const heraldDelayUntil =
+  (until: number) =>
+  ({ atNode, atHerald }: Block): number =>
+    Math.max(0, (atHerald ?? until) - atNode);
 
-const gaps = (blocks: readonly Block[]) =>
-  blocks.slice(1).map((block, index) => ({ at: block.atNode!, gap: block.atNode! - blocks[index]!.atNode! }));
+const gaps = ({ from, to }: Window, blocks: readonly Block[]) => {
+  const seen = [from, ...blocks.map(({ atNode }) => atNode), to];
+  return seen.slice(1).map((next, index) => ({ at: seen[index]!, gap: next - seen[index]! }));
+};
 
 export function catchUp(readings: readonly DeepReading[]) {
   const first = readings[0];
@@ -98,7 +105,12 @@ export function catchUp(readings: readonly DeepReading[]) {
   };
 }
 
-function firstBreaks(window: Window, samples: readonly Sample[], blocks: readonly Block[]) {
+function firstBreaks(
+  window: Window,
+  samples: readonly Sample[],
+  blocks: readonly Block[],
+  behind: (block: Block) => number,
+) {
   const candidates: [string, number | undefined][] = [
     [
       `an answer took over ${LIMITS.answeredMs} ms`,
@@ -113,10 +125,13 @@ function firstBreaks(window: Window, samples: readonly Sample[], blocks: readonl
       `a play had no answer in ${UNANSWERED_AFTER_MS / 1_000} s`,
       samples.find(({ outcome }) => outcome === "unanswered")?.at,
     ],
-    [`blocks came over ${LIMITS.blockGapMs} ms apart`, gaps(blocks).find(({ gap }) => gap > LIMITS.blockGapMs)?.at],
+    [
+      `blocks came over ${LIMITS.blockGapMs} ms apart`,
+      gaps(window, blocks).find(({ gap }) => gap > LIMITS.blockGapMs)?.at,
+    ],
     [
       `Herald was over ${LIMITS.heraldDelayMs} ms behind`,
-      blocks.find((block) => (heraldDelay(block) ?? 0) > LIMITS.heraldDelayMs)?.atNode,
+      blocks.find((block) => behind(block) > LIMITS.heraldDelayMs)?.atNode,
     ],
     [
       `a block was over ${LIMITS.gasShare * 100}% full`,

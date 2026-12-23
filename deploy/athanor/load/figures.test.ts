@@ -22,6 +22,7 @@ const block = (number: number, atNode: number, atHerald: number, transactions = 
   atHerald,
 });
 const watched: Watched = {
+  until: 21_000,
   blocks: [block(1, 1_000, 1_100), block(2, 2_000, 2_200, 5), block(3, 6_000, 9_000), block(4, 20_000, 20_000)],
   unreadable: [{ at: 7_000, source: "herald" }],
   deep: [],
@@ -51,9 +52,9 @@ test("a window counts only its own plays and blocks", () => {
 
 test("what broke is listed in the order it broke", () => {
   expect(figuresOf(window, samples, watched).brokeFirst).toEqual([
+    { what: "blocks came over 3000 ms apart", afterSeconds: 1 },
     { what: "an answer took over 2000 ms", afterSeconds: 3 },
     { what: "a play took over 5000 ms to show", afterSeconds: 3 },
-    { what: "blocks came over 3000 ms apart", afterSeconds: 5 },
     { what: "Herald was over 2000 ms behind", afterSeconds: 5 },
   ]);
 });
@@ -127,6 +128,28 @@ test("a full block is measured against the capacity the shard's chain file gives
   const capacity = 1e13;
   const holding = (l2Gas: number) =>
     figuresOf(window, [], { ...watched, blocks: [{ ...block(1, 2_000, 2_000), l2Gas }] }).brokeFirst;
-  expect(holding(capacity * 0.5)).toEqual([]);
-  expect(holding(capacity * 0.51)).toEqual([{ what: "a block was over 50% full", afterSeconds: 1 }]);
+  const full = { what: "a block was over 50% full", afterSeconds: 1 };
+  expect(holding(capacity * 0.5)).not.toContainEqual(full);
+  expect(holding(capacity * 0.51)).toContainEqual(full);
+});
+
+test("what broke first is the earliest, whichever thread saw it", () => {
+  const byThread = [sample(9_000, { answeredMs: 2_600 }), sample(1_500, { answeredMs: 2_500 })];
+  expect(figuresOf(window, byThread, { ...watched, blocks: [] }).brokeFirst).toContainEqual({
+    what: "an answer took over 2000 ms",
+    afterSeconds: 1,
+  });
+});
+
+test("a Herald that never caught up is behind until the watch ended", () => {
+  const { atHerald: _, ...frozen } = block(5, 10_000, 0);
+  const figures = figuresOf(window, [], { ...watched, blocks: [frozen] });
+  expect(figures.heraldDelayMs?.max).toBe(11_000);
+  expect(figures.brokeFirst).toContainEqual({ what: "Herald was over 2000 ms behind", afterSeconds: 9 });
+});
+
+test("a chain that stops shows its silence up to the window's end", () => {
+  const figures = figuresOf(window, [], { ...watched, blocks: [block(1, 2_000, 2_000)] });
+  expect(figures.blockGapMs?.max).toBe(9_000);
+  expect(figures.brokeFirst).toEqual([{ what: "blocks came over 3000 ms apart", afterSeconds: 1 }]);
 });
