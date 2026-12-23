@@ -735,7 +735,7 @@ const awayFromView = (selector) => `JSON.stringify((() => {
   if (!element) return null;
   const { top, bottom } = element.getBoundingClientRect();
   for (let holder = element.parentElement; holder; holder = holder.parentElement) {
-    if (getComputedStyle(holder).overflowY === "visible") continue;
+    if (!["clip", "hidden", "auto", "scroll"].includes(getComputedStyle(holder).overflowY)) continue;
     const room = holder.getBoundingClientRect();
     const below = Math.ceil(bottom - room.bottom);
     const above = Math.floor(top - room.top);
