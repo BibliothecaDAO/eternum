@@ -1,6 +1,6 @@
 import { type ActionHighlightDescriptor, ActionType } from "@bibliothecadao/eternum";
 import { expect, it } from "vitest";
-import { lessonHighlights } from "./lesson-highlights";
+import { lessonHighlights, needsReframing } from "./lesson-highlights";
 
 const lit = (col: number, actionType: ActionType): ActionHighlightDescriptor => ({
   hex: { col, row: 0 },
@@ -26,4 +26,14 @@ it("lights every order again from an army with no dark tile near home, or once t
     seen,
     farDark,
   ]);
+});
+
+it("asks for the army to be framed again only when every lit tile is off the open map", () => {
+  const open = { left: 0, right: 390, top: 70, bottom: 633 };
+  const behindTheArmyPanel = { x: 134, y: 643 };
+  const offTheScreen = { x: -35, y: 554 };
+  const inTheOpen = { x: 250, y: 470 };
+  expect(needsReframing([behindTheArmyPanel, offTheScreen], open)).toBe(true);
+  expect(needsReframing([behindTheArmyPanel, inTheOpen], open)).toBe(false);
+  expect(needsReframing([], open)).toBe(false);
 });

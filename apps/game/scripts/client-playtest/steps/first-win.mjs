@@ -45,6 +45,15 @@ const TILES_REVEALED = `JSON.stringify((window.__labChain?.sent ?? []).filter(({
 
 const REFUSAL_SAID = `[document.querySelector("[data-order-line]")?.dataset.orderLine, document.body.innerText].some((text) => text?.includes(${JSON.stringify(wordAt("orderRefusal.too-far"))}))`;
 
+const ABOVE_THE_ARMY_PANEL = { side: 10, top: 80, bottom: 215 };
+
+const isTappable = ([dx, dy]) =>
+  onADesktop()
+    ? onTheOpenMap([dx, dy])
+    : Math.abs(dx) <= VIEWPORT.width / 2 - ABOVE_THE_ARMY_PANEL.side &&
+      dy >= ABOVE_THE_ARMY_PANEL.top - VIEWPORT.height / 2 &&
+      dy <= VIEWPORT.height / 2 - ABOVE_THE_ARMY_PANEL.bottom;
+
 const lessonIs = (browser, moment, status = "showing") =>
   readUntil(
     () => browser.read(LESSON),
@@ -99,7 +108,7 @@ async function exploreTheLitTiles({ browser, extraScreenshot }) {
     );
     await cameraAtRest(browser);
     const lit = browser.read(LIT_TILES);
-    const target = lit.find(onTheOpenMap);
+    const target = lit.find(isTappable);
     if (tiles === 1 || !target) extraScreenshot(`lit-${tiles}`);
     if (!target) return { lesson, reveals, lit, stuck: true };
     const before = browser.read(LAB_CHAIN_LENGTH);

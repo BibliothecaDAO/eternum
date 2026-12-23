@@ -315,7 +315,8 @@ import {
 } from "@/ui/features/frontier/hud/order-tip";
 import { realmStock } from "@/ui/features/frontier/hud/army-order";
 import { realmWait, staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
-import { lessonHighlights } from "./lesson-highlights";
+import { lessonHighlights, needsReframing } from "./lesson-highlights";
+import { openMapArea } from "@/three/utils/labels/hud-clearance";
 import { lineSizeOnPage, type PlacedLine, PointerOrderTip } from "./worldmap-order-tip";
 import { getGameModeId } from "@/config/game-modes";
 import {
@@ -797,6 +798,7 @@ export default class WorldmapScene extends WarpTravel {
     const tile = hex && Position.fromContract({ x: hex.col, y: hex.row }).getNormalized();
     publishMapSelection({ hexOnScreen: tile ? projectHexToScreen({ col: tile.x, row: tile.y }, this.camera) : null });
   }
+  private litHexes: HexPosition[] = [];
   private minimapCameraMoveTarget: Position | null = null;
   private minimapCameraMoveThrottled?: ReturnType<typeof throttle>;
   private minimapCameraMoveHandler = (event: Event) => {
@@ -3628,6 +3630,18 @@ export default class WorldmapScene extends WarpTravel {
     const viewer = accountAddress();
     if (viewer === null) return;
     this.selectedArmyOrders.offer(entityId, viewer);
+    if (useMapLessonStore.getState().lesson?.kind === "explore") this.showTheNextLitTile(entityId);
+  }
+
+  private showTheNextLitTile(entityId: ID): void {
+    const area = openMapArea({ width: window.innerWidth, height: window.innerHeight });
+    const army = this.getArmyDisplayPosition(entityId);
+    if (!army || !needsReframing(this.litTilesOnScreen(), area)) return;
+    this.frameOnOpenMap([Position.fromNormalized({ x: army.col, y: army.row })], "show");
+  }
+
+  private litTilesOnScreen(): { x: number; y: number }[] {
+    return this.litHexes.map((hex) => projectHexToScreen(hex, this.camera));
   }
 
   private showMapLesson(lesson: MapLesson | null): void {
@@ -3789,7 +3803,8 @@ export default class WorldmapScene extends WarpTravel {
         ),
     );
 
-    publishMapSelection({ litTiles: () => highlightedHexes.map(({ hex }) => projectHexToScreen(hex, this.camera)) });
+    this.litHexes = highlightedHexes.map(({ hex }) => hex);
+    publishMapSelection({ litTiles: () => this.litTilesOnScreen() });
     this.updateEntityActionPaths(paths, actionPaths.getRefusals());
     this.highlightHexManager.highlightHexes(highlightedHexes, this.landEdgesOf(selectedEntityId, highlightedHexes));
     this.applyContextualHoverPalette(this.previouslyHoveredHex ?? null);
