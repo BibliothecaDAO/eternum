@@ -79,7 +79,9 @@ interface Mark {
 }
 
 type UiArea = Pick<Mark, "x" | "y" | "width" | "height">;
-type PieceMark = Pick<Mark, "fill" | "fillTo" | "border" | "kind" | "soft" | "radius" | "dash">;
+type PieceMark = Pick<Mark, "fill" | "fillTo" | "border" | "kind" | "soft" | "radius" | "dash" | "edge">;
+
+const SPRITE = { grey: 1, rim: 2 } as const;
 
 export class UiCanvas implements UiPainter {
   readonly mesh: Mesh;
@@ -166,11 +168,13 @@ export class UiCanvas implements UiPainter {
         clip,
       );
     if (paint.rendered) {
-      const { url } = paint.rendered;
-      const drawn = this.rendered({ x, y, width, height }, paint.rendered, url);
+      const { url, mask } = paint.rendered;
+      const area = { x, y, width, height };
+      const drawn = this.rendered(area, paint.rendered, url);
       if (drawn) {
         this.pieces(drawn.pieces, drawn.sprite, clip);
-        if (borderWidth > 0)
+        if (borderWidth > 0 && mask !== undefined) this.rim(area, paint.rendered, mask, border, clip);
+        else if (borderWidth > 0)
           this.write(
             {
               ...box,
@@ -312,6 +316,11 @@ export class UiCanvas implements UiPainter {
     return { sprite, placed, pieces: cutRendered(placed, plate, whole, drawn) };
   }
 
+  private rim(box: UiArea, plate: UiRendered, mask: string, color: UiColor, clip: UiClip): void {
+    const drawn = this.rendered(box, plate, mask);
+    if (drawn) this.pieces(drawn.pieces, drawn.sprite, clip, { fill: color, kind: KIND.sprite, edge: SPRITE.rim });
+  }
+
   private glint(box: UiArea, plate: UiRendered, { look, touch, veil, head }: UiMistShown, clip: UiClip): void {
     const drawn = plate.mask === undefined ? null : this.rendered(box, plate, plate.mask);
     if (!drawn) return;
@@ -435,7 +444,7 @@ export class UiCanvas implements UiPainter {
     const shown = this.stretch / this.ratio;
     const box = { x: left, y: top, width: width * shown, height: height * shown };
     this.put(
-      { ...box, source: this.atlas.sourceOf(sprite), fill: tint, kind: KIND.sprite, edge: grey ? 1 : 0 },
+      { ...box, source: this.atlas.sourceOf(sprite), fill: tint, kind: KIND.sprite, edge: grey ? SPRITE.grey : 0 },
       this.onScreen(clip),
     );
   }
@@ -571,8 +580,8 @@ export class UiCanvas implements UiPainter {
       const face = mix(fill!, fillTo!, along);
       const under = face.a.mul(border!.a.oneMinus());
       const together = border!.a.add(under);
-      const rim = border!.rgb.mul(border!.a).add(face.rgb.mul(under)).div(max(together, 0.001));
-      const edged = mix(face, vec4(rim, together), inner);
+      const line = border!.rgb.mul(border!.a).add(face.rgb.mul(under)).div(max(together, 0.001));
+      const edged = mix(face, vec4(line, together), inner);
       const plate = vec4(edged.rgb, edged.a.mul(covered));
 
       const far = length(local);
@@ -589,7 +598,9 @@ export class UiCanvas implements UiPainter {
 
       const seen = this.sheet.sample(source!.xy.add(across.mul(source!.zw)));
       const grey = seen.rgb.dot(vec3(...LUMINANCE));
-      const sprite = vec4(mix(seen.rgb, vec3(grey), step(0.5, edge)), seen.a).mul(fill!);
+      const painted = vec4(mix(seen.rgb, vec3(grey), step(SPRITE.grey, edge)), seen.a).mul(fill!);
+      const rim = vec4(fill!.rgb, fill!.a.mul(seen.r));
+      const sprite = mix(painted, rim, step(SPRITE.rim, edge));
 
       const shown = mix(mix(plate, sprite, step(0.5, kind)), ring, step(1.5, kind)).toVar();
       If(kind.greaterThan(5.5), () => {

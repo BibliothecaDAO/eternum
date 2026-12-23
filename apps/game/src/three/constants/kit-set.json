@@ -120,7 +120,7 @@
     "nine": { "tops": [60, 60], "pixels": 2.5 }
   },
   "well": {
-    "drawn": ["rest", "hover", "pressed", "chosen", "off"],
+    "drawn": ["rest", "hover", "pressed", "chosen", "off", "mask"],
     "face": { "left": 10, "top": 10, "width": 250, "height": 250 },
     "ends": [40, 40],
     "nine": { "tops": [40, 40], "pixels": 2.5 }

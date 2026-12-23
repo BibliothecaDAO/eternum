@@ -436,7 +436,7 @@ const ETHEREUM_LORDS = {
 
 const said = words.fragmentsPage.walletPay;
 
-const walletPay = (host: HTMLElement) => buttonSaying(host, words.fragmentsPage.pay(1_000)) ?? null;
+const walletPay = (host: HTMLElement, cents = 1_000) => buttonSaying(host, words.fragmentsPage.pay(cents)) ?? null;
 
 const walletRow = (host: HTMLElement, key: string) =>
   host.querySelector<HTMLButtonElement>(`[data-pay-token="${key}"]`);
@@ -509,7 +509,7 @@ describe("Pay from your wallet", () => {
       `${said.token("USDC", said.chains.BASE_MAINNET)}${said.balance("12.4")} · ${said.noFee}`,
       `${said.token("LORDS", said.chains.ETHEREUM_MAINNET)}${said.balance("40")}`,
     ]);
-    expect(chosenTokens(host)).toEqual(["evm:BASE_MAINNET:USDC"]);
+    expect(chosenTokens(host)).toEqual(["layerswap:BASE_MAINNET:USDC"]);
 
     await act(async () => walletRow(host, "evm:ETHEREUM_MAINNET:LORDS")!.click());
     expect(chosenTokens(host)).toEqual(["evm:ETHEREUM_MAINNET:LORDS"]);
@@ -773,7 +773,7 @@ describe("Pay from your wallet", () => {
       LORDS_METHODS,
       target,
     );
-    await act(async () => walletPay(host)!.click());
+    await act(async () => walletPay(host, SHOP_PACKS.FillRelics10.cents)!.click());
 
     await settled(() => expect(onPaid).toHaveBeenCalledOnce());
     expect(listed).toHaveBeenCalledWith(expect.objectContaining({ target, family: "evm", sourceAddress: EVM_PAYER }));

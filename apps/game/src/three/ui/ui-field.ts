@@ -86,7 +86,7 @@ export const fieldsOf = (look: UiLook) => {
     const { iconSize, pad } = look.field;
     const strength = disabled ? DISABLED_STRENGTH : 1;
     const { rest, hover, chosen, off } = look.surface.field;
-    const shown = (paint: UiPaint): UiPaint => (refused ? { ...paint, ...refusedEdge, hexagon: true } : paint);
+    const shown = (paint: UiPaint): UiPaint => (refused ? { ...paint, ...refusedEdge } : paint);
     const wellInput = input({
       value: options.value,
       onType: options.onType,

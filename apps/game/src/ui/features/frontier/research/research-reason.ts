@@ -2,7 +2,7 @@ import { type Reason, realmShortfall } from "@/ui/design-system/kit/reasons";
 
 import { type Need, needLine } from "./research-tree";
 
-export type PriceNeed = Extract<Need, { kind: "essence" }>;
+type PriceNeed = Extract<Need, { kind: "essence" }>;
 
 export type PerHour = (kind: PriceNeed["kind"]) => number | undefined;
 

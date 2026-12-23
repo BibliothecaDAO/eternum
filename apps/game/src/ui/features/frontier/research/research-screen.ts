@@ -21,7 +21,7 @@ import {
 
 import { isPrice, type PerHour, researchReason } from "./research-reason";
 import {
-  type Branch,
+  BRANCHES,
   doctrineEffectLine,
   doctrineMoveLine,
   firstMissing,
@@ -50,7 +50,6 @@ export interface ResearchView {
   close: () => void;
 }
 
-const BRANCHES = Object.keys(words.researchTree.branches) as Branch[];
 const FEW_LEVELS = 5;
 const SMALL_ICON = 16;
 const GAP = 10;

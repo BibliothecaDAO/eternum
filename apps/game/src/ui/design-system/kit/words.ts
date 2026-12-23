@@ -2544,7 +2544,6 @@ const RESEARCH_TREE = {
   sendFailed: "The research could not be sent.",
   /** Said while the realm's knowledge, balances, prices or board rules have not all arrived. */
   onItsWay: "Loading research…",
-  branches: { economy: "Economy", army: ARMY, castle: CASTLE },
   currentEra: "Current",
   promptPick: "Pick a research to see its price",
   states: { short: "Short", done: "Researched" },
