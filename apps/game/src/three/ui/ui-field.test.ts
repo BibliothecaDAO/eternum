@@ -313,9 +313,17 @@ it.each([
   let value = "";
   const show = () =>
     view.show(() =>
-      column([typingField({ label: "Note", labelUnseen: true, value, onType: (text) => ((value = text), show()) })], {
-        width: 160,
-      }),
+      stack(
+        [
+          column(
+            [typingField({ label: "Note", labelUnseen: true, value, onType: (text) => ((value = text), show()) })],
+            {
+              width: 160,
+            },
+          ),
+        ],
+        PAGE,
+      ),
     );
   show();
   const input = await typedInto("abcdefghijklmnopqrst", caret);
