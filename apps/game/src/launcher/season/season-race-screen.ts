@@ -32,7 +32,7 @@ const ASPECT = {
   desktop: { emblem: 38, gap: 10, underFoot: 28, inRow: 4 },
 } as const;
 const NARROW_PLATE = { under: 172, emblem: 24, gap: 6 } as const;
-const ASPECT_PLATE = { width: 190, height: 62 } as const;
+const ASPECT_PLATE = { width: 206, height: 62 } as const;
 const FOOT = { height: 56, width: 270 } as const;
 const ARROW = 16;
 const WINNER = 34;
@@ -116,7 +116,7 @@ const footPlate = (figure: string | null, word: string, width: number, press: ()
       column(
         [
           figure !== null && text(figure, TYPE.strong, TONE.gold, { lines: 1 }),
-          text(word, TYPE.label, TONE.ink, { lines: 1 }),
+          text(word, figure === null ? TYPE.strong : TYPE.plateLine, TONE.ink, { lines: 1 }),
         ],
         { align: "center" },
       ),
@@ -128,21 +128,21 @@ const finishedPlates = ({ race }: RaceAtRest, doors: RaceDoors, width: number): 
   footPlate(null, words.season.gloryLeaderboard, width, () => doors.openBoard(0)),
 ];
 
-const placePlate = ({ race, place }: RaceAtRest, doors: RaceDoors, width: number): UiBox => {
-  if (race.seeSeason) return footPlate(null, words.seasonReward.seeSeason, width, race.seeSeason);
-  const openBoard = () => doors.openBoard(0);
-  if (place === null) return footPlate(null, words.season.gloryLeaderboard, width, openBoard);
-  return footPlate(place, words.aspectPage.glory, width, openBoard);
-};
+const placePlate = ({ race, place }: RaceAtRest, doors: RaceDoors, width: number, phone: boolean): UiBox =>
+  race.seeSeason
+    ? footPlate(null, words.seasonReward.seeSeason, width, race.seeSeason)
+    : footPlate(phone ? place : null, words.season.gloryLeaderboard, width, () => doors.openBoard(0));
 
-const runningPlates = (rest: RaceAtRest, doors: RaceDoors, width: number): UiChildren => [
-  placePlate(rest, doors, width),
+const runningPlates = (rest: RaceAtRest, doors: RaceDoors, width: number, phone: boolean): UiChildren => [
+  placePlate(rest, doors, width, phone),
   rest.prize !== null && footPlate(rest.prize, words.prizes.title, width, doors.openPrizes),
 ];
 
 const footPlates = (rest: RaceAtRest, doors: RaceDoors, inside: number, phone: boolean): UiBox => {
   const width = phone ? (inside - GAP) / 2 : FOOT.width;
-  return row(rest.race.outcome ? finishedPlates(rest, doors, width) : runningPlates(rest, doors, width), { gap: GAP });
+  return row(rest.race.outcome ? finishedPlates(rest, doors, width) : runningPlates(rest, doors, width, phone), {
+    gap: GAP,
+  });
 };
 
 const aspectPlates = (
