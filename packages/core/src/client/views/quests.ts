@@ -50,7 +50,7 @@ export const questBonusPercents = (full: number): QuestBonusPercents => ({
   realm: nativeQuestConstants.REALM_BONUS_PERCENT - 100,
 });
 
-export const questBonusFrom = (percents: QuestBonusPercents, source: QuestBonusSource): number =>
+const questBonusFrom = (percents: QuestBonusPercents, source: QuestBonusSource): number =>
   source === "realm" ? percents.realm : percents.full;
 
 export const settledRealmBonus = (percents: QuestBonusPercents, realmId: number): number =>
@@ -180,7 +180,7 @@ function readReceipt(
   return absent.known ? { known: { row: undefined } } : { unknown: absent.unknown };
 }
 
-export function readQuestBonus(
+function readQuestBonus(
   store: NativeFactStore,
   home: QuestHome,
   owner: bigint,

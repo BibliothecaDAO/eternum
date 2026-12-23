@@ -13,6 +13,7 @@ import { balanceChange } from "../lab-answers.mjs";
 import { blocked, completed, failed } from "../evidence.mjs";
 import { MAP_CAMERA } from "../../proof-wait.mjs";
 import { readUntil } from "../wait.mjs";
+import { shopButton } from "../../shop-button.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
 import {
@@ -497,24 +498,24 @@ async function getThePass({ browser }) {
   if (!card) return { shop: shop.name, card };
   browser.tap(card.offset);
   const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
-  const pass = await readUntil(() => browser.read(sheetButton(pay, "[data-shop-confirm]")), Boolean, SHEET_WAIT_MS);
+  const pass = await readUntil(() => browser.read(sheetButton(pay)), Boolean, SHEET_WAIT_MS);
   if (!pass) return { shop: shop.name, card: card.name, pass };
   reportTheFirstFrame(browser, "pass-held", passHeld);
   browser.tap(pass.offset);
   return {
     shop: shop.name,
     watching: true,
-    region: browser.read(sheetRegion('[data-shop-vault] [data-shop-offer="seal"]')),
+    region: browser.read(sheetRegion("[data-shop-seal]")),
   };
 }
 
 const SEAL_CARD = `JSON.stringify((() => {
-  const card = document.querySelector('[data-shop-vault] [data-offer-buy="seal"]');
+  const card = document.querySelector(${JSON.stringify(shopButton(sharedWords.ancientSeal))});
   if (!card) return null;
   card.scrollIntoView({ block: "nearest" });
   const rect = card.getBoundingClientRect();
   return {
-    name: card.getAttribute("data-offer-buy"),
+    name: card.getAttribute("aria-label"),
     offset: [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)],
   };
 })())`;
@@ -522,7 +523,7 @@ const SEAL_CARD = `JSON.stringify((() => {
 const passHeld = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BuySeal").at(-1);
   return answer?.answered.some(({ model }) => model === "Seal") === true &&
-    document.querySelector('[data-shop-vault] [data-shop-offer="seal"]')?.hasAttribute("data-owned") === true;
+    document.querySelector("[data-shop-seal][data-owned]") !== null;
 })()`;
 
 const WELL_LORE_NODE = '[data-node="well"]';

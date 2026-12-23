@@ -11,7 +11,6 @@ import {
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
   ACTION_ANSWER_WINDOW_MS,
-  BEST_VALUE_PACK,
   deepGateRadius,
   deepSiteCount,
   ONCE_ONLY_SHOP_PACKS,
@@ -148,7 +147,6 @@ const layerswapRoutes = [...layerswapRouteGroups.entries()]
 const directEvmTokens = listOr(RAIL_PAY_TOKENS.evm.map((key) => EXTERNAL_PAY_TOKENS[key].symbol));
 const shopTabsAnd = listAnd(Object.values(words.shop.tabs));
 const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => words.shop.packs[packId]);
-const featuredOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass, words.shop.packs[BEST_VALUE_PACK]]);
 const giftOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass]);
 const hoursOf = (units: number) => (units * seasonDayUnitSeconds(frontierPreset)) / 3600;
 
@@ -1043,8 +1041,9 @@ export const FRONTIER = {
     payTokens: allPayTokens,
     tabsList: shopTabsAnd,
     tabs: words.shop.tabs,
-    featuredOffers: featuredOffersAnd,
     giftOffers: giftOffersAnd,
+    firstPurchase: words.shop.firstPurchase.line,
+    haveCode: words.sealCode.haveCode,
     cardMethod: words.fragmentsPage.methods.stripe,
     cardHeading: words.fragmentsPage.stripeHeading,
     starknetMethod: words.fragmentsPage.methods.starknet,

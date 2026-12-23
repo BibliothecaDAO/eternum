@@ -202,7 +202,6 @@
   "apps/game/src/ui/features/frontier/opening/opening-store.test.ts": 1,
   "apps/game/src/ui/features/frontier/opening/opening.test.tsx": 7,
   "apps/game/src/ui/features/frontier/research/research-tree.test.ts": 1,
-  "apps/game/src/ui/features/frontier/shop/shop-sheet.test.tsx": 17,
   "apps/game/src/ui/features/frontier/sites/combat-mark.test.tsx": 1,
   "apps/game/src/ui/features/frontier/sites/frontier-names.test.tsx": 2,
   "apps/game/src/ui/features/frontier/sites/site-card-view.test.tsx": 5,

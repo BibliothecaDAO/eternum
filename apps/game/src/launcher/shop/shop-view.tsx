@@ -1,5 +1,4 @@
-import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { prefilledCode } from "@/shell/play/seal-code";
@@ -7,7 +6,6 @@ import type { PlaceScreen } from "@/three/launcher/place";
 import { loadingRows } from "@/three/ui/ui-kit";
 import type { UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
-import { firstSealFor, type SealFor } from "@/ui/features/frontier/shop/shop-confirm";
 
 import { CodeWindow } from "../codes/code-window";
 import { useHallVisitor } from "../hall/use-hall-visitor";
@@ -15,12 +13,11 @@ import { placeFrame } from "../place-frame";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { useReportedFailure } from "../windows/service-failure";
-import { ItemWindow } from "./item-window";
 import { PayWindow } from "./pay/pay-window";
-import { SealWindow } from "./seal-window";
 import { shopPanel, shopScreen, strangerShop } from "./shop-screen";
+import { useLauncherShop } from "./use-launcher-shop";
 import { useShopOpening } from "./use-shop-opening";
-import { useShopView } from "./use-shop-view";
+import { useShopWindows } from "./use-shop-windows";
 
 export const ShopView = () => {
   const visitor = useHallVisitor();
@@ -51,18 +48,13 @@ interface PlayerShopProps {
 }
 
 const PlayerShop = ({ account, owner, askCode }: PlayerShopProps) => {
-  const { view, payment } = useShopView(account, owner);
-  const [item, askItem] = useState<ShopItemKind | null>(null);
-  const [sealFor, setSealFor] = useState<SealFor | null>(null);
-  const closeSeal = useCallback(() => setSealFor(null), []);
-  useReportedFailure("season", view.unread?.error ?? view.momentsUnread);
-  useShopFrame((size) =>
-    shopScreen(view, { askSeal: () => setSealFor(firstSealFor(view.sales)), askItem, askCode }, size),
-  );
+  const { view, payment, unreadMoments } = useLauncherShop(account, owner);
+  const { askSeal, askItem, windows } = useShopWindows(view);
+  useReportedFailure("season", view.unread?.error ?? unreadMoments);
+  useShopFrame((size) => shopScreen(view, { askSeal, askItem, askCode }, size));
   return (
     <>
-      {sealFor && <SealWindow view={view} sealFor={sealFor} choose={setSealFor} onClose={closeSeal} />}
-      {item && <ItemWindow kind={item} view={view} onClose={() => askItem(null)} />}
+      {windows}
       <PayWindow {...payment} />
     </>
   );

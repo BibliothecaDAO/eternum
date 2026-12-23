@@ -4,7 +4,6 @@
   "apps/game/src/ui/features/frontier/building/building-card.tsx": 1,
   "apps/game/src/ui/features/frontier/day/quest-dock.tsx": 1,
   "apps/game/src/ui/features/frontier/deep/deep-site-card.tsx": 1,
-  "apps/game/src/ui/features/frontier/shop/shop-sheet.tsx": 2,
   "apps/game/src/ui/features/frontier/sites/map-site-card.tsx": 1,
   "apps/game/src/ui/features/frontier/spire-card.tsx": 1,
   "apps/game/src/ui/features/world/components/bottom-right-panel/bottom-right-panel.tsx": 1
