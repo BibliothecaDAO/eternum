@@ -135,7 +135,7 @@ const wordOf = (part: ToldPart): string => {
   if (typeof part === "string") return part;
   if ("name" in part) return part.name;
   if ("rank" in part) return rankedText([part]);
-  return "outcome" in part ? part.outcome : "";
+  return "";
 };
 
 const draw = async (row: ProcessedStoryEvent) => {
@@ -206,7 +206,8 @@ it.each([
     attacker: { ...troops, player: DJIZUS, ...own },
     defender: { ...troops, player: "0x0", ...guard },
   });
-  expect((await draw(row)).words).toBe(`djizus attacked ${siteDisplayName(CAMP)} · ${outcome}`);
+  expect((await draw(row)).words).toBe(`djizus attacked ${siteDisplayName(CAMP)}`);
+  expect(told.outcome?.word).toBe(outcome);
 });
 
 it.each([
@@ -222,9 +223,7 @@ it.each([
       defender: { ...troops, player: DJIZUS, after: kept },
     }),
   );
-  expect(told.parts.flatMap((part) => (typeof part === "object" && "outcome" in part ? [part.tone] : []))).toEqual([
-    tone,
-  ]);
+  expect(told.outcome?.tone).toBe(tone);
 });
 
 it("names the army's player where a site's foe ambushed it", async () => {

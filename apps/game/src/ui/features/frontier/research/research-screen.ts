@@ -69,7 +69,7 @@ export const researchScreen = (view: ResearchView, space: FrameSpace): UiBox => 
   const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
   const choice = choiceOf(view, view.nodes, look);
-  const taken = heightWithin(researchFrame(view, space, []), width) + heightWithin(choice, inner) + GAP;
+  const taken = heightWithin(researchFrame(view, space, [column([])]), width) + heightWithin(choice, inner) + GAP;
   const tree = column([treeOf(view, view.nodes, inner, look)], {
     key: "research-tree",
     scroll: { maxHeight: Math.max(LEAST_TREE, height - taken) },

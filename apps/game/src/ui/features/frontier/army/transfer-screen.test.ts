@@ -93,7 +93,7 @@ it("names what the transfer ends, and nothing when it ends nothing", () => {
   expect(ending()).toBeNull();
   showOrder({ ends: { ...emptyTransferLoadout, staminaLevel: 3, oathSlots: 2 } });
   expect(seenText(ending()!)).toBe(
-    `${transferTroops.ends}${transferTroops.stamina(3)}${words.researchTree.oathSlots(2)}`,
+    [transferTroops.ends, transferTroops.stamina(3), words.researchTree.oathSlots(2)].join(" · "),
   );
 });
 

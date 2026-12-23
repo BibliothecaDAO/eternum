@@ -69,13 +69,17 @@ const daySummary = (view: DaySummaryView, look: HudLook, page: DayEndPage): UiBo
   const { frame, button } = kitOf(look);
   return frame({
     title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
-    iconUrl: iconUrl("calendar"),
     width: Math.min(WIDEST, page.width - CLEAR_OF_THE_PAGE),
     maxHeight: page.height - page.headInset - page.footInset - CLEAR_OF_THE_PAGE,
     body: [column([gainsOf(view.gains, look), unknownTotals(view, look), dayLines(view.told, look)], { gap: 12 })],
     actions: [
-      onShare && button(words.dayShare.share, onShare, { iconUrl: iconUrl("share") }),
-      continueButton(newDay, onContinue, look),
+      column(
+        [
+          onShare && button(words.dayShare.share, onShare, { iconUrl: iconUrl("share") }),
+          continueButton(newDay, onContinue, look),
+        ],
+        { gap: 8 },
+      ),
     ],
   });
 };
@@ -100,6 +104,6 @@ const unknownTotals = ({ history, onRetry }: DaySummaryView, look: HudLook): UiB
 const dayLines = (told: readonly ToldStory[], look: HudLook): UiBox | false =>
   told.length > 0 &&
   column(
-    told.map((line) => kitOf(look).listRow(storyFace(line, look))),
+    told.map((line) => kitOf(look).listRow({ ...storyFace(line, look), bare: true, wraps: true })),
     { gap: 4, element: { tag: "div", attributes: { "data-day-lines": "" } } },
   );

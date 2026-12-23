@@ -32,6 +32,7 @@ export interface BuildingOrders {
     busy: boolean;
     refund: number | undefined;
     ask: () => void;
+    keep: () => void;
     remove: () => void;
   };
 }
@@ -104,28 +105,24 @@ const buildingHead = ({ name, icon, standing, makes, bane }: BuildingScreen, wid
   );
 };
 
-const removalButton = ({ asking, busy, ask, remove }: BuildingOrders["removal"], look: HudLook): UiBox => {
+const removalRow = ({ asking, busy, refund, ask, keep, remove }: BuildingOrders["removal"], look: HudLook): UiBox => {
   const { button } = kitOf(look);
   const bin = iconUrl("trash");
-  return asking
-    ? button(words.ok, remove, {
-        kind: "danger",
+  return row(
+    [
+      column([asking && refund !== undefined && refundLine(refund, look)], { grow: 1 }),
+      asking && button(words.cancel, keep, { size: "small", disabled: busy }),
+      button(words.buildingPanel.delete, asking ? remove : ask, {
+        kind: asking ? "danger" : "secondary",
         size: "small",
         iconUrl: bin,
         disabled: busy,
-        spoken: words.buildingPanel.confirmDelete,
-      })
-    : button(words.buildingPanel.delete, ask, { size: "small", iconUrl: bin, disabled: busy });
-};
-
-const removalRow = (removal: BuildingOrders["removal"], look: HudLook): UiBox =>
-  row(
-    [
-      column([removal.asking && removal.refund !== undefined && refundLine(removal.refund, look)], { grow: 1 }),
-      removalButton(removal, look),
+        spoken: asking ? words.buildingPanel.confirmDelete : undefined,
+      }),
     ],
     { gap: 8, align: "center", pad: [0, 8, 0, 0] },
   );
+};
 
 const refundLine = (labor: number, { type, tone }: HudLook): UiNode =>
   text(words.buildingPanel.refund(formatAmount(labor)), type.label, tone.ink, {

@@ -5,7 +5,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
-import { aspects } from "@bibliothecadao/types";
+import { aspects, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { feedSheet, type FeedView } from "./feed-screen";
@@ -19,12 +19,12 @@ const FIGHT: ToldPart[] = [
   " attacked ",
   { picture: "beast-golem" },
   "Runegrasp",
-  { outcome: " · Army lost", tone: "bad" },
 ];
 
 const told = (id: string, given: Partial<ToldStory> = {}): ToldStory => ({
   story: { id, story: "BattleEvent", timestampMs: (NOW - 120) * 1_000 } as unknown as ProcessedStoryEvent,
   parts: FIGHT,
+  outcome: { word: sharedWords.armyLost, tone: "bad" },
   own: false,
   reward: undefined,
   open: null,
@@ -68,7 +68,8 @@ const inkOf = (node: UiNode, word: string): UiColor | undefined => {
 
 it("tells a phone what happened and how long ago, the outcome whole", () => {
   show(viewOf());
-  expect(lines()[0]!.querySelector("p")!.textContent).toBe("djizus attacked Runegrasp · Army lost");
+  expect(lines()[0]!.querySelector("p")!.textContent).toBe("djizus attacked Runegrasp");
+  expect(lines()[0]!.textContent).toContain(sharedWords.armyLost);
   expect(lines()[0]!.textContent).toContain("2m");
   expect(lines()[0]!.querySelector('[data-icon="beast-golem"]')).not.toBeNull();
 });
@@ -76,7 +77,7 @@ it("tells a phone what happened and how long ago, the outcome whole", () => {
 it("inks a player in their Aspect and the player's own name green, the outcome in its own colour either way", () => {
   const { aspect, tone } = PHONE.look;
   const other = feedSheet(viewOf(), PHONE);
-  expect([inkOf(other, "djizus"), inkOf(other, "attacked"), inkOf(other, "lost")]).toEqual([
+  expect([inkOf(other, "djizus"), inkOf(other, "attacked"), inkOf(other, sharedWords.armyLost)]).toEqual([
     aspect[1],
     tone.ink,
     tone.bad,
@@ -87,7 +88,11 @@ it("inks a player in their Aspect and the player's own name green, the outcome i
     }),
     PHONE,
   );
-  expect([inkOf(own, "djizus"), inkOf(own, "attacked"), inkOf(own, "lost")]).toEqual([tone.good, tone.ink, tone.bad]);
+  expect([inkOf(own, "djizus"), inkOf(own, "attacked"), inkOf(own, sharedWords.armyLost)]).toEqual([
+    tone.good,
+    tone.ink,
+    tone.bad,
+  ]);
 });
 
 it("opens the place of a story that has one, and offers no press on one that has none", () => {

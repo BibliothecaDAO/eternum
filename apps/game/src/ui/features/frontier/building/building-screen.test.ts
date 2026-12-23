@@ -20,7 +20,7 @@ const FOUR_FARMS = {
     fix: () => ({ icon: "realm", word: "", onFix: () => {} }),
     perHour: () => undefined,
     onResearch: () => {},
-    removal: { asking: true, busy: false, refund: 150, ask: () => {}, remove: () => {} },
+    removal: { asking: true, busy: false, refund: 150, ask: () => {}, keep: () => {}, remove: () => {} },
   },
   onClose: () => {},
 } as const satisfies Parameters<typeof buildingScreen>[0];

@@ -57,7 +57,6 @@ const PHONE_SHAPE: BuildShape = { across: 3, cards: 1, gap: 6 };
 const DESKTOP_SHAPE: BuildShape = { across: 1, cards: 3, gap: 8 };
 const PICTURE = { phone: 56, desktop: 48 } as const;
 const SMALL_ICON = 16;
-const LEAST_LINE = 12;
 const PHONE_HEAD = 32;
 
 export const buildScreen = (view: BuildScreen, { look, width, height }: FrameSpace): UiBox => {
@@ -146,14 +145,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
       [
         locked && needsRank(standing.level, look),
         !locked && makes && madeRate(makes, view.bane, look.type.label, look),
-        !locked &&
-          adds &&
-          text(adds, look.type.label, look.tone.good, {
-            align: "center",
-            shrink: true,
-            lines: 1,
-            leastSize: LEAST_LINE,
-          }),
+        !locked && adds && text(adds, look.type.label, look.tone.good, { align: "center", shrink: true }),
         cardPrice(standing, look),
       ],
       { gap: 2, align: "center" },

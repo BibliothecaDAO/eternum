@@ -51,7 +51,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
           kitOf(look).rule(),
           gainsOf(view.gains, look),
         ],
-        { gap: 12 },
+        { gap: look.phone ? 8 : 12 },
       ),
     ],
     actions: view.openRecap && [
@@ -140,6 +140,7 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
   const name = words.opening.weekDay(day, quest.name);
   const isToday = when === "today";
   const done = standing !== "running";
+  const missed = when === "past" && !done;
   return kitOf(look).mark({
     iconUrl: iconUrl(quest.icon),
     label: name,
@@ -149,7 +150,9 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
     named: isToday ? { word: words.todayWord, width: 40 } : undefined,
     badge: done
       ? { iconUrl: iconUrl("check"), tint: "good", face: "filled" }
-      : { word: String(day), tint: isToday ? "ink" : "muted", face: "outlined" },
+      : missed
+        ? { iconUrl: iconUrl("close"), tint: "bad", face: "outlined" }
+        : { word: String(day), tint: isToday ? "ink" : "muted", face: "outlined" },
   });
 };
 

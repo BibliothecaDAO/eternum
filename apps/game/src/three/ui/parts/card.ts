@@ -84,7 +84,7 @@ export const cardsOf = (look: UiLook) => {
           pad: [0, PAD, 0, PAD],
           leastSidePad: LEAST_SIDE_PAD,
         }),
-        foot && row([{ ...foot, grow: 1 }], { pad: [0, PAD, 0, PAD] }),
+        foot && row([{ ...foot, grow: 1 }], { pad: [0, PAD, 0, PAD], leastSidePad: LEAST_SIDE_PAD }),
       ],
       { gap: FOOT_GAP, justify: "between", pad: [PAD, 0, PAD, 0] },
     );
