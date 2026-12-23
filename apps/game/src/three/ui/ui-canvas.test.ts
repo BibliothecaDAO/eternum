@@ -94,21 +94,16 @@ it("holds every word of a long window on a phone beside its large frame, once th
   expect(show()).not.toContain(null);
 });
 
-const drawWithAnyPen = (measured: Partial<TextMetrics> = {}) => {
-  const pen = new Proxy(
-    {},
-    {
-      get: () => () => ({
-        width: 20,
-        fontBoundingBoxAscent: 8,
-        fontBoundingBoxDescent: 2,
-        actualBoundingBoxLeft: 0,
-        actualBoundingBoxRight: 20,
-        ...measured,
-      }),
-      set: () => true,
-    },
-  );
+const PLAIN_LETTERS = {
+  width: 20,
+  fontBoundingBoxAscent: 8,
+  fontBoundingBoxDescent: 2,
+  actualBoundingBoxLeft: 0,
+  actualBoundingBoxRight: 20,
+};
+let letters = PLAIN_LETTERS;
+const drawWithAnyPen = () => {
+  const pen = new Proxy({}, { get: () => () => letters, set: () => true });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
 };
 
@@ -247,8 +242,9 @@ it("keeps a round piece's own ring, whatever the cut of the plate drawn under it
 });
 
 it("draws a line as wide as its letters reach past their own width, at both ends", () => {
-  const placeOf = (measured: Partial<TextMetrics>) => {
-    drawWithAnyPen(measured);
+  drawWithAnyPen();
+  const placeOf = (reach: Partial<typeof PLAIN_LETTERS>) => {
+    letters = { ...PLAIN_LETTERS, ...reach };
     forgetTextMeasures();
     const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
     canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
@@ -259,5 +255,6 @@ it("draws a line as wide as its letters reach past their own width, at both ends
   const plain = placeOf({});
   expect(placeOf({ actualBoundingBoxRight: 26 })).toEqual({ left: plain.left, width: plain.width + 6 });
   expect(placeOf({ actualBoundingBoxLeft: 3 })).toEqual({ left: plain.left - 3, width: plain.width + 3 });
+  letters = PLAIN_LETTERS;
   forgetTextMeasures();
 });

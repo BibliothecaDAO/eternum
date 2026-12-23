@@ -18,6 +18,7 @@ const TOKEN_GAP = 6;
 const TOKEN_WIDTH = 60;
 const TOKEN_PORTRAIT = 40;
 const TOKEN_BAR = 48;
+const KEPT_OATH = 14;
 
 const keptOathsMark = ({ keptOaths }: OpenSlotView): Record<string, string> =>
   keptOaths === 0 ? {} : { "data-kept-oaths": String(keptOaths) };
@@ -118,6 +119,12 @@ export const armyStrip = (look: HudLook, slots: readonly SlotView[], width: numb
   });
 };
 
+const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
+  row(
+    oaths.map((oath) => oathMark(look, oath, KEPT_OATH)),
+    { gap: 2, width: TOKEN_PORTRAIT, justify: "center", offset: [0, TOKEN_PORTRAIT - KEPT_OATH] },
+  );
+
 const barIn = (width: number): number => Math.min(TOKEN_BAR, width);
 
 const tokenBox = (
@@ -168,17 +175,18 @@ const openToken = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
   return tokenBox(
     look,
     [
-      shownMark(look, {
-        size: TOKEN_PORTRAIT,
-        label: words.deployWord,
-        state: "open",
-        ...(busy ? { sign: "…", tint: "gold" } : { iconUrl: iconUrl("plus") }),
-      }),
-      slot.oaths.length > 0 &&
-        row(
-          slot.oaths.map((oath) => oathMark(look, oath, 14)),
-          { gap: 2 },
-        ),
+      stack(
+        [
+          shownMark(look, {
+            size: TOKEN_PORTRAIT,
+            label: words.deployWord,
+            state: "open",
+            ...(busy ? { sign: "…", tint: "gold" } : { iconUrl: iconUrl("plus") }),
+          }),
+          slot.oaths.length > 0 && keptOaths(look, slot.oaths),
+        ],
+        { width: TOKEN_PORTRAIT, height: TOKEN_PORTRAIT },
+      ),
       slot.stamina && !busy && row([{ ...staminaBar(slot.stamina, look), grow: 1 }], { width: barIn(width) }),
       row([], { grow: 1 }),
       text(words.deployWord, type.label, tone.ink, { lines: 1 }),

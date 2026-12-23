@@ -1,7 +1,7 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { insideFrame } from "../ui-faces";
 import { barOf } from "./bar";
-import { column, image, row, text, type UiBox, type UiNode } from "../ui-node";
+import { column, image, row, text, type UiBox, type UiNode, withAlpha } from "../ui-node";
 
 interface NoticeOptions {
   tint: UiTint;
@@ -10,7 +10,7 @@ interface NoticeOptions {
   title?: string;
   line?: string | UiNode;
   action?: UiNode;
-  face?: "plain" | "boxed";
+  face?: "plain" | "boxed" | "soft";
   urgent?: boolean;
   dense?: boolean;
   lastsMs?: number;
@@ -18,6 +18,7 @@ interface NoticeOptions {
 
 const LASTS = 3;
 const RIM = 2;
+const SOFT = { power: 0.55, reach: 8, picture: 40, gap: 10, pad: [4, 12, 4, 12] } as const;
 const DENSE = { gap: 10, pad: [4, 10, 4, 10] } as const;
 
 export const noticeOf =
@@ -36,8 +37,9 @@ export const noticeOf =
   }: NoticeOptions): UiBox => {
     const { type, tone, notice } = look;
     const color = tintOf(look, tint);
-    const boxed = face === "boxed";
-    const { gap, pad } = dense ? DENSE : notice;
+    const isSoft = face === "soft";
+    const boxed = face !== "plain";
+    const { gap, pad } = isSoft ? SOFT : dense ? DENSE : notice;
     const warns = urgent || tint === "bad";
     const ink = warns ? color : tone.ink;
     const letters = dense ? type.label : notice.type;
@@ -59,12 +61,24 @@ export const noticeOf =
             { grow: 1, shrink: true },
           );
     const element = { tag: "div", attributes: { role: urgent ? "alert" : "status" } } as const;
-    const inside = [iconUrl && image(iconUrl, boxed ? notice.iconSize : 16), row([words], { grow: 1 }), action];
+    const inside = [
+      iconUrl && image(iconUrl, isSoft ? SOFT.picture : boxed ? notice.iconSize : 16),
+      row([words], { grow: 1 }),
+      action,
+    ];
     if (!boxed) return row(inside, { gap: 6, align: "center", element });
     const left =
       lastsMs !== undefined &&
       row([barOf(look)({ value: 1, max: 1, tint, height: LASTS, grow: 1 })], { runsOut: lastsMs });
-    return column([row(inside, { grow: 1, gap, pad, align: "center" }), left], {
+    const told = [row(inside, { grow: 1, gap, pad, align: "center" }), left];
+    if (isSoft) {
+      const dark = withAlpha(look.shade.top, SOFT.power);
+      return column(told, {
+        paint: { fill: dark, radius: SOFT.reach, glow: { color: dark, radius: SOFT.reach } },
+        element,
+      });
+    }
+    return column(told, {
       pad: insideFrame(look.frame.notice, [0, 0, 0, 0], look.ends.notice),
       paint: warns ? { ...look.surface.well.rest, border: color, borderWidth: RIM } : look.surface.notice.rest,
       element,

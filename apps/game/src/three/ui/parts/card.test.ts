@@ -63,7 +63,7 @@ it("is read under the name it is given, and stands its words and presses beside 
     width: 300,
   } as const;
   const button = kitOf(APP_LOOK).button("Skip", skip);
-  show(column([card({ ...side, kicker: "Luminary", line: "A line", tint: "good", corner: button })]));
+  show(column([card({ ...side, kicker: "Luminary", line: "A line", corner: button })]));
   const coloured = surface.querySelector("article")!;
   expect(coloured.getAttribute("aria-label")).toBe("Luminary: Build");
   expect(coloured.style.width).toBe("300px");
@@ -71,10 +71,11 @@ it("is read under the name it is given, and stands its words and presses beside 
   coloured.querySelector("button")!.click();
   expect(skip).toHaveBeenCalledTimes(1);
 
-  show(column([card({ ...side, line: "A line" })]));
-  const plain = surface.querySelector("article")!;
-  expect(plain.textContent).toBe("BuildA line");
-  expect(parseFloat(plain.style.height)).toBe(80);
+  const picturesIn = (node: UiNode): UiNode[] =>
+    node.kind === "image" ? [node] : node.kind === "box" ? node.children.flatMap(picturesIn) : [];
+  expect(picturesIn(card({ ...side, line: "A line" }))).toEqual([
+    expect.objectContaining({ url: "/art.webp", fill: true, cut: 10 }),
+  ]);
 });
 
 it("hangs its corner over the picture, clear of the card's edge, and takes no height for it", () => {
