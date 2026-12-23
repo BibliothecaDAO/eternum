@@ -600,7 +600,8 @@ export class UiView {
 
   private drawSliderAt(painter: UiPainter, placed: PlacedSlider, y: number, clip: UiClip): void {
     drawSlider(painter, placed, y, clip, (track) => {
-      if (placed.id === this.focused) this.drawFocus(painter, { ...placed, ...track }, track.y, track.height / 2, clip);
+      if (placed.id === this.focused)
+        this.drawFocus(painter, { ...placed, ...track }, track.y, track.height / 2, clip, false);
     });
   }
 
