@@ -143,3 +143,28 @@ it("names a tab drawn as its icon alone", () => {
   show({ choices: [{ key: "a", label: "Knights", iconUrl: "/knight.png", wordless: true }] });
   expect(tabOf("Knights").getAttribute("aria-label")).toBe("Knights");
 });
+
+it("shares the whole width among tabs that have no picture at all, on the plates of a button", () => {
+  const line = tabs({
+    label: "Shelves",
+    face: "under",
+    phone: true,
+    chosen: "a",
+    choose: () => {},
+    choices: ["a", "b", "c"].map((key) => ({ key, label: "Radiance" })),
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(row([line], { width: 344 }), 0, 0, 344, 44);
+  const across = (344 - 2 * 4) / 3;
+  expect(placed.children[0]!.children.map(({ width, height }) => [width, height])).toEqual(
+    [across, across, across].map((width) => [width, 44]),
+  );
+  const { secondary } = APP_LOOK.surface;
+  expect(line.children.map((tab) => tab.kind === "box" && tab.paint)).toEqual([
+    secondary.chosen,
+    secondary.rest,
+    secondary.rest,
+  ]);
+});

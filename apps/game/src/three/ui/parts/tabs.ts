@@ -51,12 +51,10 @@ const UNDER = {
   wordAlone: { phone: 40, desktop: 70 },
   pad: [6, 4, 6, 4],
 } as const;
+const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 4, 0, 4] } as const;
 const BOX_PAD = 4;
 const FAINT = 0.45;
 const CORNER = 6;
-
-const widthUnder = ({ iconUrl }: Pick<TabChoice<unknown>, "iconUrl">, phone: boolean): Pick<UiBox, "width" | "grow"> =>
-  iconUrl === undefined ? { width: UNDER.wordAlone[phone ? "phone" : "desktop"] } : { grow: 1 };
 
 const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, pressed: string): Key | null => {
   const step = TAB_STEPS[pressed];
@@ -117,15 +115,26 @@ export const tabsOf = (look: UiLook) => {
       ];
     };
 
+    const pictured = choices.some(({ iconUrl }) => iconUrl !== undefined);
+
     const pictureOverWord = (choice: TabChoice<Key>, ink: UiColor, phone: boolean): UiBox => {
       const strength = choice.disabled ? FAINT : 1;
-      const size = UNDER.letters[phone ? "phone" : "desktop"];
+      const at = phone ? "phone" : "desktop";
+      const { height, letters, pad } = pictured ? UNDER : WORDS_ONLY;
+      const size = letters[at];
+      const wordAlone = pictured && choice.iconUrl === undefined;
       return column(
         [
           choice.iconUrl !== undefined && image(choice.iconUrl, UNDER.picture, { opacity: strength }),
           text(choice.label, { ...type.labelStrong, size, line: size + 3 }, fainter(ink, strength), { lines: 1 }),
         ],
-        { height: UNDER.height, pad: UNDER.pad, align: "center", justify: choice.iconUrl ? "between" : "center" },
+        {
+          height,
+          pad,
+          align: "center",
+          justify: choice.iconUrl ? "between" : "center",
+          ...(wordAlone ? { width: UNDER.wordAlone[at] } : { grow: 1 }),
+        },
       );
     };
 
@@ -169,8 +178,8 @@ export const tabsOf = (look: UiLook) => {
       if (options.face === "under") {
         const { key: named, element } = outside;
         return plateOf(look)(
-          { ...pictureOverWord(choice, ink, options.phone), key: named, element, ...widthUnder(choice, options.phone) },
-          { face: "block", chosen: lit, off: disabled },
+          { ...pictureOverWord(choice, ink, options.phone), key: named, element },
+          { face: pictured ? "block" : "button", chosen: lit, off: disabled },
         );
       }
       if (face === "boxed")

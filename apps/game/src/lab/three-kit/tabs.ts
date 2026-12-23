@@ -7,6 +7,7 @@ const FACES = ["plain", "boxed"] as const;
 
 const underSample = ({ kit, iconUrl, hold, width, phone }: GalleryStand) => {
   const [board, showBoard] = hold<string>("under-board", "first");
+  const [shelf, showShelf] = hold<string>("under-shelf", "first");
   return column(
     [
       kit.tabs({
@@ -16,15 +17,27 @@ const underSample = ({ kit, iconUrl, hold, width, phone }: GalleryStand) => {
         chosen: board,
         choose: showBoard,
         choices: [
-          { key: "first", label: "First", iconUrl },
+          { key: "first", label: words.season.allPlayers },
           { key: "second", label: "Second", iconUrl, tint: "good" },
           { key: "third", label: "Third", iconUrl },
           { key: "fourth", label: "Fourth", iconUrl },
           { key: "fifth", label: "Fifth", iconUrl, disabled: true },
         ],
       }),
+      kit.tabs({
+        face: "under",
+        phone,
+        label: "Shelves",
+        chosen: shelf,
+        choose: showShelf,
+        choices: [
+          { key: "first", label: "First" },
+          { key: "second", label: "Second" },
+          { key: "third", label: "Third" },
+        ],
+      }),
     ],
-    { width },
+    { width, gap: 12 },
   );
 };
 

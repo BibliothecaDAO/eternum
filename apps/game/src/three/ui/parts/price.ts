@@ -22,7 +22,15 @@ interface HeldOptions extends Omit<PriceAmount, "short"> {
   addIconUrl?: string;
 }
 
+interface TagOptions {
+  value: string;
+  iconUrl?: string;
+  off?: boolean;
+  tag: { width: number; height: 46 | 38 | 34 };
+}
+
 const ICON_SIZE = 20;
+const TAG = { icon: 18, gap: 5, side: 14, largeFrom: 46 } as const;
 const HELD = {
   phone: { height: 52, icon: 22, letters: 16 },
   desktop: { height: 40, icon: 27, letters: 19 },
@@ -31,7 +39,7 @@ const HELD_GAP = 5;
 const ADD = { disc: 24, plus: 14 } as const;
 
 export const priceOf = (look: UiLook) => {
-  const { type, tone, disc } = look;
+  const { type, tone, disc, surface } = look;
   const { outlined } = overSceneOf(look);
 
   const asked = ({ amounts, label, wraps = false }: PriceOptions): UiBox =>
@@ -93,5 +101,27 @@ export const priceOf = (look: UiLook) => {
     );
   };
 
-  return (options: PriceOptions | HeldOptions): UiBox => ("overScene" in options ? held(options) : asked(options));
+  const onTag = ({ value, iconUrl, off = false, tag: { width, height } }: TagOptions): UiBox => {
+    const letters = height >= TAG.largeFrom ? type.strongLarge : type.strong;
+    return row(
+      [
+        iconUrl !== undefined && image(iconUrl, TAG.icon),
+        text(value, letters, off ? tone.muted : tone.ink, { lines: 1, shrink: true }),
+      ],
+      {
+        width,
+        height,
+        gap: TAG.gap,
+        pad: [0, TAG.side, 0, TAG.side],
+        align: "center",
+        justify: "center",
+        paint: off ? undefined : { ...surface.primary.rest, pressed: undefined, mist: undefined },
+      },
+    );
+  };
+
+  return (options: PriceOptions | HeldOptions | TagOptions): UiBox => {
+    if ("tag" in options) return onTag(options);
+    return "overScene" in options ? held(options) : asked(options);
+  };
 };
