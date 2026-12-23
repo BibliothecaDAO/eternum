@@ -11,7 +11,6 @@ import {
   createAspectRaceTerrainRequests,
   frameAspectRaceCamera,
   projectRacePlateAnchors,
-  raceFogRange,
   SEASON_RACE_LOOKS,
 } from "./aspect-race-world";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
@@ -107,7 +106,7 @@ describe("the Aspect race 3D world layout", () => {
           hit.z > minZ + DRAWN_SHORT &&
           hit.z < maxZ - DRAWN_SHORT;
         const depth = hit.sub(camera.position).dot(camera.getWorldDirection(new Vector3()));
-        expect({ ndcX, ndcY, covered: onFloor || depth > raceFogRange(look, aspect).far }).toEqual({
+        expect({ ndcX, ndcY, covered: onFloor || depth > look.fog.far }).toEqual({
           ndcX,
           ndcY,
           covered: true,

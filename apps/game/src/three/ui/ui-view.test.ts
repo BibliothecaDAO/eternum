@@ -151,6 +151,12 @@ const drawn = async (node: UiNode) => {
   return { lines, pictures };
 };
 
+it("draws a title in the smaller letters its room asks for", async () => {
+  const title = text("Seven wide words here", TYPE.heading, INK, { lines: 1, shrink: true, leastSize: 6 });
+  const { lines } = await drawn(row([title], { width: 100 }));
+  expect(lines[0]!.line).toBe("Seven wide words here");
+});
+
 it("writes the main button in its own letters and draws it pressed only while it is held", async () => {
   const { rest, hover } = APP_LOOK.surface.primary;
   view.show(() => row([button("Play", () => {}, { kind: "primary" })], { align: "start" }));

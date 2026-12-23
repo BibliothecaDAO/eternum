@@ -11,7 +11,6 @@ import {
 } from "@/three/race/aspect-race-scene";
 import {
   projectRacePlateAnchors,
-  raceFogRange,
   type RaceLook,
   raceStand,
   type RaceTowerEntry,
@@ -87,7 +86,8 @@ function standSeason(world: RaceWorld, screen: () => PlaceScreen): SeasonPlace {
     },
     advance(seconds) {
       const at = screen();
-      if (world.scene.fog instanceof Fog) Object.assign(world.scene.fog, raceFogRange(lookOf(at), aspectOf(at)));
+      const { near, far } = lookOf(at).fog;
+      if (world.scene.fog instanceof Fog) Object.assign(world.scene.fog, { near, far });
       if (movesAtRest) advanceRaceWorld(world, seconds);
     },
     dispose: () => disposeRaceWorld(world),

@@ -118,6 +118,7 @@ export interface UiBox extends UiPlacement {
 }
 
 export interface UiText extends UiPlacement {
+  leastSize?: number;
   kind: "text";
   text: string;
   style: UiTextStyle;
