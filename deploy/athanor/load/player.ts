@@ -11,9 +11,9 @@ import { createMicrotaskGameSyncScheduler } from "@bibliothecadao/eternum/game-s
 import { orders, StructureType } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 import type { Order } from "./orders";
+import { UNANSWERED_AFTER_MS } from "./figures";
 import { bindings, joinPlayer, type Target } from "./target";
 
-const UNANSWERED_AFTER_MS = 60_000;
 const PLAYABLE_ORDERS = orders.filter(({ aspect }) => aspect !== null);
 
 export type Outcome = "applied" | "refused" | "unsent" | "unanswered";

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import explorer from "../../../contracts/l3/world-native/schema/fixtures/row-set.json";
-import { keepsClearOfPeople } from "./fair-play";
+import { isClearOf, isLevelFree, placesOfPeople } from "./fair-play";
 
 const [PERSON, LOAD_PLAYER, NOBODY] = [0x111n, 0x222n, 0n];
 const HOME_OF = { [`${PERSON}`]: 1, [`${LOAD_PLAYER}`]: 2, [`${NOBODY}`]: 0 };
@@ -63,9 +63,9 @@ function clearAround(held: { siteOwner?: bigint; guard?: bigint; armyOwner?: big
       getStructures: () => (held.armyOwner === undefined ? [{ entityId: SITE, hexCoords: SPOT }] : []),
       getArmies: () => (held.armyOwner === undefined ? [] : [{ entityId: ARMY, hexCoords: SPOT }]),
     },
-  } as unknown as Parameters<typeof keepsClearOfPeople>[0];
-  const isClear = keepsClearOfPeople(world, new Set([LOAD_PLAYER]), false);
-  return [0, 1, 2, 3].map((away) => isClear({ col: SPOT.col + away, row: SPOT.row }));
+  } as unknown as Parameters<typeof placesOfPeople>[0];
+  const people = placesOfPeople(world, new Set([LOAD_PLAYER]), false);
+  return [0, 1, 2, 3].map((away) => isClearOf(people, false, { col: SPOT.col + away, row: SPOT.row }));
 }
 
 const KEPT_CLEAR = [false, false, false, true];
@@ -82,4 +82,11 @@ test("a load player may act against monsters and the other load players", () => 
   expect(clearAround({ siteOwner: LOAD_PLAYER, guard: LOAD_PLAYER })).toEqual(OPEN);
   expect(clearAround({ armyOwner: LOAD_PLAYER })).toEqual(OPEN);
   expect(clearAround({ armyOwner: NOBODY })).toEqual(OPEN);
+});
+
+test("a load player goes down only to a level where no person stands", () => {
+  const rules = { spacing: 100 };
+  const people = [{ col: 50, row: 350 }];
+  expect([1, 2, 3].map((depth) => isLevelFree(people, rules, depth))).toEqual([true, true, false]);
+  expect(isLevelFree([], rules, 3)).toBe(true);
 });

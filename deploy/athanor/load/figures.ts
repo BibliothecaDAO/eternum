@@ -20,6 +20,9 @@ const chainConfig = Bun.YAML.parse(readFileSync(new URL("../chain-config.yaml", 
 };
 const BLOCK_L2_GAS = chainConfig.bouncer_config.block_max_capacity.receipt_l2_gas;
 
+export const UNANSWERED_AFTER_MS = 60_000;
+export const BLOCKS_WEIGHED = 20;
+
 const LIMITS = { answeredMs: 2_000, shownMs: 5_000, blockGapMs: 3_000, heraldDelayMs: 2_000, gasShare: 0.5 };
 
 const FAILURES_WATCHED = 20;
@@ -106,7 +109,10 @@ function firstBreaks(window: Window, samples: readonly Sample[], blocks: readonl
       samples.find(({ shownMs }) => (shownMs ?? 0) > LIMITS.shownMs)?.at,
     ],
     ["a play was not taken", samples.find(({ outcome, kind }) => outcome === "unsent" && kind !== "Plan")?.at],
-    ["a play had no answer in 60 s", samples.find(({ outcome }) => outcome === "unanswered")?.at],
+    [
+      `a play had no answer in ${UNANSWERED_AFTER_MS / 1_000} s`,
+      samples.find(({ outcome }) => outcome === "unanswered")?.at,
+    ],
     [`blocks came over ${LIMITS.blockGapMs} ms apart`, gaps(blocks).find(({ gap }) => gap > LIMITS.blockGapMs)?.at],
     [
       `Herald was over ${LIMITS.heraldDelayMs} ms behind`,

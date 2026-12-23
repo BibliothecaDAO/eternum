@@ -1,4 +1,4 @@
-import type { GameClient } from "@bibliothecadao/eternum";
+import { expeditionDepth, type ExpeditionRules, type GameClient } from "@bibliothecadao/eternum";
 import { getLayeredAttackDistance, type HexPosition } from "@bibliothecadao/types";
 
 const KEPT_CLEAR_TILES = 2;
@@ -9,11 +9,11 @@ type World = {
   setup: { store: Pick<GameClient["setup"]["store"], "inGame" | "require"> };
 };
 
-export function keepsClearOfPeople(
+export function placesOfPeople(
   { gameId, projection, setup: { store } }: World,
   loadPlayers: ReadonlySet<bigint>,
   alt: boolean,
-): (hex: HexPosition) => boolean {
+): HexPosition[] {
   const isPersons = (home: bigint) => {
     if (home === 0n) return false;
     const { owner } = store.require("Structure", { game_id: gameId, entity_id: home });
@@ -22,7 +22,7 @@ export function keepsClearOfPeople(
   const guardedByPeople = new Set(
     [...store.inGame("GarrisonSlot", gameId)].filter(({ home }) => isPersons(home)).map((slot) => slot.structure_id),
   );
-  const theirs = [
+  return [
     ...projection
       .getStructures(alt)
       .filter(({ entityId }) => isPersons(BigInt(entityId)) || guardedByPeople.has(BigInt(entityId))),
@@ -32,6 +32,13 @@ export function keepsClearOfPeople(
         isPersons(store.require("ExplorerTroops", { game_id: gameId, explorer_id: BigInt(entityId) }).owner),
       ),
   ].map(({ hexCoords }) => hexCoords);
-  return (hex) =>
-    theirs.every((held) => getLayeredAttackDistance({ ...hex, alt }, { ...held, alt }) > KEPT_CLEAR_TILES);
 }
+
+export const isClearOf = (places: readonly HexPosition[], alt: boolean, hex: HexPosition): boolean =>
+  places.every((held) => getLayeredAttackDistance({ ...hex, alt }, { ...held, alt }) > KEPT_CLEAR_TILES);
+
+export const isLevelFree = (
+  places: readonly HexPosition[],
+  rules: Pick<ExpeditionRules, "spacing">,
+  depth: number,
+): boolean => places.every(({ row }) => expeditionDepth(rules, { y: row }) !== depth);

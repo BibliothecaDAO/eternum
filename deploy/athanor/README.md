@@ -139,14 +139,14 @@ own client and act only on what a player sees. They measure load, never balance 
 chain name alone and refuses production.
 
 It also refuses a season open to players: it plays only a game created in dev mode, such as the x12 one. Its players
-fight each other and monsters alone. They never act within two tiles of an army, a Realm or a site that someone else
-owns or guards.
+fight each other and monsters alone. They never go down to a level where someone else has an army or guards a site, and
+never act within two tiles of an army, a Realm or a site that someone else owns or guards.
 
 Set `OPERATOR_TOKEN` to the dev identity service's operator token, then run one scenario:
 
 - `pnpm load play --game ID --online 20 --minutes 60 --runs 1` keeps players at ordinary play.
-- `pnpm load join --game ID --accounts 1200 --online 300` joins every account over `--minutes` in each run and gives it
-  a Realm.
+- `pnpm load join --game ID --accounts 1200 --online 300` shares the accounts between the runs. Each run joins its share
+  over `--minutes` and gives every new account a Realm.
 - `pnpm load fights --game ID` moves armies beside their targets, then everyone attacks for a minute.
 - `pnpm load deep --game ID` keeps everyone quiet, then has them all act. It shows how far behind the Deep was and when
   it caught up. The Deep has something to pay only once players hold sites there.
@@ -157,7 +157,8 @@ while the Deep catches up is no failure. A `SIGTERM` ends it the same way: the p
 kept.
 
 `--runs`, `--minutes` and `--workers` set the repeats, their length and the driver's threads. Runs are written to
-`output/load`, beside the seed of the players' keys: keep that file, or the next run joins new accounts.
+`output/load`, beside the seed of the players' keys: keep that file. The accounts are always the same, named `load-1`
+and up: without the seed the next run adds one more device to each, and an account holds 8.
 
 A report gives the middle, slowest twentieth and worst of each figure, with its spread over the runs, then what broke
 first. For the box's CPU and memory, copy `container-metrics.jsonl` from the metrics volume and run

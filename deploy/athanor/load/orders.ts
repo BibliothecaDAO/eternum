@@ -24,6 +24,7 @@ import {
   nextResearchLevel,
   oathCards,
   readDailyQuest,
+  readExpeditionRules,
   readResearchRow,
   readTroopRaiseCost,
   RESEARCH_ROWS,
@@ -60,7 +61,7 @@ import {
   TroopTier,
 } from "@bibliothecadao/types";
 import type { Account } from "starknet";
-import { keepsClearOfPeople } from "./fair-play";
+import { isClearOf, isLevelFree, placesOfPeople } from "./fair-play";
 
 export interface Order {
   kind: string;
@@ -144,12 +145,16 @@ function* questOrder({ client, account, home }: Seat): Generator<Order> {
     };
 }
 
-function* musterOrder({ client, home }: Seat): Generator<Order> {
+function* musterOrder({ client, home, loadPlayers }: Seat): Generator<Order> {
   const { store } = client.setup;
   const structure = castle(client, home);
   const at = structureEntryPosition(store, structure);
+  const people = placesOfPeople(client, loadPlayers, false);
   const spawn =
-    at && getNeighborHexes(at.x, at.y).find(({ col, row }) => !getTileAt(store, false, col, row)?.occupier_id);
+    at &&
+    getNeighborHexes(at.x, at.y).find(
+      (hex) => !getTileAt(store, false, hex.col, hex.row)?.occupier_id && isClearOf(people, false, hex),
+    );
   const largest = TROOP_TYPES.map((troopType) => {
     const resource = getTroopResourceId(troopType, TroopTier.T1);
     return { troopType, resource, held: held(client, home, resource) };
@@ -183,7 +188,8 @@ function* armyOrders(seat: Seat, army: Army, stance: Stance): Generator<Order> {
   const explorerId = Number(army.explorer_id);
   const at = entityMapPosition(store, client.gameId, explorerId);
   const map = indexMap(client, at.alt);
-  const isClear = keepsClearOfPeople(client, seat.loadPlayers, at.alt);
+  const people = placesOfPeople(client, seat.loadPlayers, at.alt);
+  const isClear = (hex: HexPosition) => isClearOf(people, at.alt, hex);
   const paths = [
     ...client.actions
       .armyPaths({ explorerId, ...map, currentDefaultTick: chainTick(), playerAddress: BigInt(account.address) })
@@ -210,7 +216,7 @@ function* armyOrders(seat: Seat, army: Army, stance: Stance): Generator<Order> {
     };
   }
   const spire = armyAtItsSpire(store, client.gameId, explorerId, chainNow());
-  if (spire && spireOpen(client, army, spire))
+  if (spire && spireOpen(client, army, spire) && isFreeOfPeople(seat, spire.targetDepth))
     yield {
       kind: "EnterDepth",
       target: `${explorerId}:${spire.targetDepth}`,
@@ -431,6 +437,11 @@ function worthFighting({ client }: Seat, explorerId: number, target: number, bes
 }
 
 type Spire = NonNullable<ReturnType<typeof armyRealmSpire>>;
+
+const isFreeOfPeople = ({ client, loadPlayers }: Seat, depth: number): boolean => {
+  const rules = readExpeditionRules(client.setup.store, client.gameId);
+  return rules !== null && isLevelFree(placesOfPeople(client, loadPlayers, false), rules, depth);
+};
 
 const spireOpen = (client: GameClient, army: Army, { targetDepth, deepest }: Spire): boolean =>
   targetDepth <= deepest &&

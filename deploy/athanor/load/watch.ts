@@ -1,10 +1,10 @@
 import { readHerald, type Shard } from "@bibliothecadao/eternum/shard";
 import { RpcProvider } from "starknet";
+import { BLOCKS_WEIGHED } from "./figures";
 
 const POLL_MS = 250;
 const DEEP_POLL_MS = 1_000;
 const READS_AT_ONCE = 8;
-const BLOCKS_WEIGHED = 20;
 
 export interface Block {
   number: number;

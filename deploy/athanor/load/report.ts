@@ -1,4 +1,4 @@
-import type { BoxLoad, Distribution, Figures } from "./figures";
+import { BLOCKS_WEIGHED, type BoxLoad, type Distribution, type Figures } from "./figures";
 
 type Measured = Figures & { inGame: { entered: number; called: number }; box?: BoxLoad };
 
@@ -28,7 +28,7 @@ function rowsOf(runs: readonly Measured[]): string[] {
     row("shown in the game", "ms", (run) => run.shownMs),
     ...namesIn(runs, "byKind").map((kind) => row(`  ${kind}`, "ms", (run) => run.byKind[kind])),
     row("plays a block", "count", (run) => run.playsPerBlock),
-    row("gas in the 20 busiest blocks", "gas", (run) => run.gasPerBlock),
+    row(`gas in the ${BLOCKS_WEIGHED} busiest blocks`, "gas", (run) => run.gasPerBlock),
     row("between blocks", "ms", (run) => run.blockGapMs),
     row("Herald behind the node", "ms", (run) => run.heraldDelayMs),
     ...containers.flatMap((name) => [
