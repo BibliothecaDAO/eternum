@@ -77,7 +77,7 @@ interface RowRoom {
 
 const ALONE: RowRoom = { gap: 12, left: 16 - EDGE, right: 16 };
 
-const widestShape = (values: readonly string[], style: UiTextStyle): number =>
+export const widestShape = (values: readonly string[], style: UiTextStyle): number =>
   Math.ceil(
     [...new Set(values.map((value) => value.replace(/\d/g, "0")))].reduce(
       (most, shape) => Math.max(most, textWidth(shape, style)),

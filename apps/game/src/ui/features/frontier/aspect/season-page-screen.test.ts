@@ -99,6 +99,15 @@ it("ranks the Aspects in rows on a phone, a tie sharing its place", () => {
   expect(rows.map((row) => row.textContent!.match(/^\d/)?.[0])).toEqual(["1", "2", "2", "4"]);
 });
 
+it.each([390, 360])("gives the four rows' bars one width at %ipx, whatever stands after them", (width) => {
+  const { surface } = draw(raceOf(), { width });
+  const bars = [...surface.querySelectorAll<HTMLElement>('[data-aspect-id] [role="meter"]')];
+  const widths = bars.map(({ style }) => parseFloat(style.width));
+  expect(widths).toHaveLength(4);
+  expect(widths[0]).toBeGreaterThan(80);
+  expect(new Set(widths).size).toBe(1);
+});
+
 it("lists each player with their Glory and visits a rival from their row, never the player themself", () => {
   const visit = vi.fn();
   const roster = raceOf().roster as Extract<Race["roster"], { state: "ready" }>;

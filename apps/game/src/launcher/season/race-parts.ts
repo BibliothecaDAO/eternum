@@ -1,5 +1,6 @@
 import { aspectName, aspects, type AspectId, formatExact } from "@bibliothecadao/types";
 
+import { widestShape } from "@/three/ui/parts/list";
 import { icon, kitOf } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
@@ -24,6 +25,12 @@ const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
 const RACE_BAR = 7;
 const CARD_EFFECT = 32;
 const ROW_EFFECT = 24;
+const ROW_EFFECT_GAP = 6;
+
+interface RowEnd {
+  effects: number;
+  height: number;
+}
 
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
 
@@ -119,16 +126,29 @@ export const racePartsOf = (look: UiLook) => {
     };
   };
 
-  const aspectRows = (cards: readonly AspectCardData[]): UiBox =>
-    panel({
+  const aspectRows = (cards: readonly AspectCardData[]): UiBox => {
+    const room = rowEndOf(cards);
+    return panel({
       label: words.aspectPage.race,
       flush: true,
       body: cards
         .toSorted((one, other) => other.height - one.height)
-        .map((card) => aspectRow(card, placeOf(card, cards))),
+        .map((card) => aspectRow(card, placeOf(card, cards), room)),
     });
+  };
 
-  const aspectRow = (card: AspectCardData, place: number): UiBox => {
+  const rowEndOf = (cards: readonly AspectCardData[]): RowEnd => {
+    const marks = Math.max(0, ...cards.map(({ effects }) => effects?.length ?? 1));
+    return {
+      effects: Math.max(0, marks * (ROW_EFFECT + ROW_EFFECT_GAP) - ROW_EFFECT_GAP),
+      height: widestShape(
+        cards.map(({ height }) => formatExact(height)),
+        TYPE.strong,
+      ),
+    };
+  };
+
+  const aspectRow = (card: AspectCardData, place: number, room: RowEnd): UiBox => {
     const { aspectId, height, finishHeight, own, effects } = card;
     const label = words.aspectPage.height(height, finishHeight);
     return listRow({
@@ -140,8 +160,13 @@ export const racePartsOf = (look: UiLook) => {
       title: text(aspectName(aspectId), TYPE.strong, aspectTone(aspectId), { lines: 1 }),
       bar: { label, value: height, max: finishHeight, tint: aspectTone(aspectId) },
       end: [
-        ...(effects === null ? [loadingMark(ROW_EFFECT)] : effects.map((effect) => effectMark(effect, ROW_EFFECT))),
-        text(formatExact(height), TYPE.strong, TONE.ink),
+        room.effects > 0 &&
+          row(effects === null ? [loadingMark(ROW_EFFECT)] : effects.map((effect) => effectMark(effect, ROW_EFFECT)), {
+            width: room.effects,
+            gap: ROW_EFFECT_GAP,
+            justify: "end",
+          }),
+        row([text(formatExact(height), TYPE.strong, TONE.ink)], { width: room.height, justify: "end" }),
       ],
     });
   };
