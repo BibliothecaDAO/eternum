@@ -92,9 +92,9 @@ const loadLand = async (set: LandSet): Promise<LandParts> => {
 async function workOutGround(set: LandSet): Promise<PreparedTerrainPage> {
   const worker = new TerrainPageWorkerClient();
   try {
-    return await worker.prepare(landTerrain(set));
+    return await worker.prepareKept(landTerrain(set));
   } finally {
-    worker.dispose();
+    worker.leaveOnceKept();
   }
 }
 
