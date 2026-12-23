@@ -219,11 +219,9 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
       place("Feed").getAttribute("aria-selected"),
     ]).toEqual([false, true, true, "false"]);
     await press("Research");
-    expect(
-      host.querySelector('[data-frontier-rail][data-wide="true"] [data-wide-page] section[aria-label="Research"]'),
-    ).not.toBeNull();
+    expect(open("Research")).toBe(true);
     await press("Research");
-    expect(host.querySelector("[data-wide-page]")).toBeNull();
+    expect(open("Research")).toBe(false);
   } finally {
     await act(async () => useUIStore.setState({ selectedBuildingHex }));
   }

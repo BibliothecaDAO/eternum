@@ -34,6 +34,7 @@ export interface TreeOptions {
   width: number;
   ranks: readonly TreeRank[];
   lanes: readonly TreeLane[];
+  lanesHead?: UiNode;
   cards: readonly TreeCard[];
   links: readonly TreeLink[];
 }
@@ -135,7 +136,7 @@ export const treeOf = ({ tone }: UiLook) => {
     return { height: Math.max(0, y - RANK_GAP), cards: places, behind };
   };
 
-  const ranksAcross = ({ width, ranks, lanes, cards }: TreeOptions): Standing => {
+  const ranksAcross = ({ width, ranks, lanes, lanesHead, cards }: TreeOptions): Standing => {
     const { between, within, edge } = SPACE.across;
     const across = (width - LANE_HEAD) / ranks.length;
     const cell = across - between;
@@ -144,6 +145,7 @@ export const treeOf = ({ tone }: UiLook) => {
     const heads: UiNode[] = ranks.map(({ head }, index) =>
       at(head, { x: LANE_HEAD + index * across + between / 2, y: 0, width: cell, height: headHeight }),
     );
+    if (lanesHead) heads.push(at(lanesHead, { x: 0, y: 0, width: LANE_HEAD, height: headHeight }));
     let y = headHeight;
     for (const { key, head } of lanes) {
       const mine = cards.filter(({ lane }) => lane === key);

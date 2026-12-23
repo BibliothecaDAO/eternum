@@ -3,15 +3,14 @@ import type { IconMeaning } from "@/ui/design-system/icon";
 import { Icon } from "@/ui/design-system/icon";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { type Price } from "@/ui/design-system/kit/price-faces";
-import { HudButton, HudPrice, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
+import { HudButton, HudCard, HudPrice, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 import type { ReactNode } from "react";
 
 import { CompareRows } from "../building/compare-rows";
 import { RefusedVerb } from "../refused-verb";
-import { NodeTile } from "../research/research-panel";
-import type { TreeNode } from "../research/research-tree";
+import type { NodeState, TreeNode } from "../research/research-tree";
 
 export type CastleSide = {
   level: number;
@@ -120,3 +119,30 @@ export const CastleResearch = ({ nodes, onOpen }: { nodes: readonly TreeNode[]; 
     ))}
   </div>
 );
+
+const STATE_MARKS: Record<NodeState, IconMeaning | undefined> = {
+  done: "check",
+  ready: "research",
+  short: undefined,
+  locked: "lock",
+};
+
+const NodeTile = ({ node, onPick }: { node: TreeNode; onPick: () => void }) => {
+  const mark = STATE_MARKS[node.state];
+  return (
+    <HudCard
+      size="sm"
+      title={node.name}
+      picture={<Icon name={node.icon} size={24} />}
+      corner={mark && <Icon name={mark} size={12} />}
+      data-node={node.key}
+      data-state={node.state}
+      data-tip={tileTip(node)}
+      data-locked={(node.state === "locked" && node.level === 0) || undefined}
+      onClick={onPick}
+    />
+  );
+};
+
+const tileTip = (node: TreeNode) =>
+  `${node.name} · ${node.state === "done" ? words.researchTree.states.done : words.researchTree.price(formatAmount(node.essence))}`;

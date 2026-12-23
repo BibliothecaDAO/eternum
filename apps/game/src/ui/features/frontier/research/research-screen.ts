@@ -67,17 +67,34 @@ export const researchScreen = (view: ResearchView, space: FrameSpace): UiBox => 
 };
 
 const researchFrame = (view: ResearchView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox => {
-  const ready = view.nodes?.filter(({ state }) => state === "ready").length ?? 0;
   return windowsOf(look).frame({
     title: words.research,
     iconUrl: iconUrl("research"),
-    cue: [ready > 0 && kitOf(look).chip(words.researchTree.readyCount(ready), { tint: "good" })],
+    cue: view.form === "desktop" && view.nodes ? legendOf(view.nodes, look) : undefined,
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
     body,
   });
+};
+
+const legendOf = (nodes: readonly TreeNode[], { type, tone }: HudLook): UiNode[] => {
+  const { readyCount, states } = words.researchTree;
+  const told = [
+    { word: readyCount(nodes.filter(({ state }) => state === "ready").length), ink: tone.good },
+    { word: states.done, ink: tone.gold },
+    { word: states.locked, ink: tone.muted },
+  ];
+  return told.map(({ word, ink }) =>
+    row(
+      [
+        column([], { width: PIP, height: PIP, paint: { fill: ink, radius: PIP / 2 } }),
+        text(word, type.label, tone.muted, { lines: 1 }),
+      ],
+      { gap: 5, align: "center" },
+    ),
+  );
 };
 
 const treeOf = (view: ResearchView, nodes: readonly TreeNode[], width: number, look: HudLook): UiBox => {
@@ -91,6 +108,7 @@ const treeOf = (view: ResearchView, nodes: readonly TreeNode[], width: number, l
       head: rankHead(era, current, look),
       ground: rankGround(era, current, look),
     })),
+    lanesHead: text(words.researchTree.branchColumn, look.type.label, look.tone.muted),
     lanes: BRANCHES.map((branch) => ({ key: branch, head: branchHead(branch, look) })),
     cards: nodes.map((node) => ({
       key: node.key,

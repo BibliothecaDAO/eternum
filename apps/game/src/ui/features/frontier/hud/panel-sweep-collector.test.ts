@@ -248,14 +248,14 @@ describe("panel sweep in-browser collector", () => {
       <div data-hud-form="tablet">
         <section class="ui-frame" aria-label="Research">
           <div class="ui-frame__body">
-            <button type="button" class="research-node">Node A</button>
+            <button type="button">Node A</button>
           </div>
         </section>
       </div>
     `;
     const research = document.querySelector("section[aria-label='Research']")!;
     const body = document.querySelector(".ui-frame__body")!;
-    const node = document.querySelector(".research-node")!;
+    const node = document.querySelector("section[aria-label='Research'] button")!;
     setRect(research, 8, 250, 804, 850);
     setRect(body, 8, 300, 804, 740);
     setMetrics(body, { clientWidth: 804, scrollWidth: 804, clientHeight: 740, scrollHeight: 740 });
@@ -322,14 +322,14 @@ describe("panel sweep in-browser collector", () => {
         <div data-map-band style="display: none;"></div>
         <section class="ui-frame" aria-label="Research">
           <div class="ui-frame__body">
-            <button type="button" class="research-node">Node A</button>
+            <button type="button">Node A</button>
           </div>
         </section>
       </div>
     `;
     const compactResearch = document.querySelector("section[aria-label='Research']")!;
     const compactBody = document.querySelector(".ui-frame__body")!;
-    const compactNode = document.querySelector(".research-node")!;
+    const compactNode = document.querySelector("section[aria-label='Research'] button")!;
     setRect(compactResearch, 8, 660, 804, 440);
     setRect(compactBody, 8, 700, 804, 380);
     setMetrics(compactBody, { clientWidth: 804, scrollWidth: 804, clientHeight: 380, scrollHeight: 380 });

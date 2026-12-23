@@ -591,7 +591,7 @@ export const STEP_SETS = {
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('${onADesktop() ? "[data-wide-page] " : ""}section[aria-label="${HUD_WORDS.research}"]')),
+                open: Boolean(document.querySelector('section[aria-label="${HUD_WORDS.research}"]')),
                 rows: document.querySelectorAll('section[aria-label="${HUD_WORDS.research}"] [data-node]').length,
               })`),
             (state) => state.open && state.rows > 0,

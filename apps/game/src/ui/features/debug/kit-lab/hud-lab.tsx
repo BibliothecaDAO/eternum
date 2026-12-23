@@ -62,7 +62,7 @@ import { buildGroupOf } from "@/ui/features/frontier/build/build-options";
 import { CastleResearch, CastleView } from "@/ui/features/frontier/upgrade/castle-view";
 import { armyPanel } from "@/ui/features/frontier/army/army-screen";
 import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
-import { framePlaces } from "@/three/game-ui/frame-places";
+import { type FramePlaceName, framePlaces } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
 import {
   COMPLETE_ROWS_REALM,
@@ -70,7 +70,7 @@ import {
   PRESET_TROOP_FIGURES,
   VETERAN_ARMY,
 } from "@/ui/features/frontier/research/progression-fixture";
-import { ResearchPanel } from "@/ui/features/frontier/research/research-panel";
+import { useResearchSheet } from "@/ui/features/frontier/research/frontier-research";
 import { BuildingCardView, type CardMakes } from "@/ui/features/frontier/building/building-card";
 import { troopForBuilding } from "@/ui/features/frontier/troops/troop-traits-card";
 import { buildingIcon, buildingName } from "@/ui/features/frontier/build/building-names";
@@ -823,6 +823,7 @@ const noop = () => undefined;
 
 const LAB_BAR = 64;
 const LAB_SHEET = 384;
+const LAB_WIDE_PAGE = 1180;
 const LAB_FLOAT = 72;
 const LabQuestCard = ({ quest }: { quest: keyof typeof QUEST_DOCK_CASES }) => {
   const card = useQuestCard(QUEST_DOCK_CASES[quest]);
@@ -882,8 +883,6 @@ export const HudLab = () => {
         page={
           chat && !desktop ? (
             chat
-          ) : lab.research ? (
-            <LabResearch realm={lab.research} />
           ) : lab.menu ? (
             <MenuPage
               onFeed={noop}
@@ -1033,6 +1032,7 @@ export const HudLab = () => {
         {lab.site && <SiteCardView {...lab.site} onRealm={noop} onClose={noop} />}
         {lab.spireTile && <SpireCard onClose={noop} />}
         {lab.feed && <LabFeed />}
+        {lab.research && <LabResearch realm={lab.research} />}
         {lab.withdraw && <LabWithdrawSheet withdraw={lab.withdraw} />}
       </LabBands>
       {/* The game's one tooltip, as world.tsx mounts it, so a hover line shows here too. */}
@@ -1109,14 +1109,10 @@ const LabDeploySheet = ({
   );
 };
 
-const useLabSheet = () =>
+const useLabSheet = (place: FramePlaceName = "sheet", widest = LAB_SHEET) =>
   useGameView("frame", "frontier", (look, { width, height }) =>
     column(
-      [
-        framePlaces
-          .partIn("sheet")
-          ?.build({ width: Math.min(width - 16, LAB_SHEET), height: height - 2 * LAB_BAR, look }),
-      ],
+      [framePlaces.partIn(place)?.build({ width: Math.min(width - 16, widest), height: height - 2 * LAB_BAR, look })],
       {
         width,
         height,
@@ -1232,18 +1228,18 @@ const LabResearch = ({ realm }: { realm: RealmResearchFacts }) => {
   const [picked, setPicked] = useState<string | null>(
     () => (nodes.find(({ state }) => state === "ready" || state === "short") ?? nodes[0])?.key ?? null,
   );
-  return (
-    <ResearchPanel
-      nodes={nodes}
-      picked={picked}
-      onPick={setPicked}
-      sending={new Set()}
-      fixFor={() => undefined}
-      onResearch={noop}
-      onClose={noop}
-      castleLevel={realm.castleLevel}
-    />
-  );
+  useResearchSheet({
+    nodes,
+    picked,
+    castleLevel: realm.castleLevel,
+    sending: () => false,
+    fixFor: () => undefined,
+    pick: setPicked,
+    research: noop,
+    close: noop,
+  });
+  useLabSheet("page", LAB_WIDE_PAGE);
+  return null;
 };
 
 const labQuestFacts = () => [labQuestRulesFact()];

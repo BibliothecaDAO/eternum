@@ -65,9 +65,6 @@ vi.mock("../ui/features/debug/kit-lab/guidance-lab", () => ({ GuidanceLab: () =>
 vi.mock("../ui/features/debug/kit-lab/blitz-build-lab", () => ({
   BlitzBuildLab: () => <Tool name="kit-blitz-build" />,
 }));
-vi.mock("../ui/features/debug/kit-lab/progression/progression-lab", () => ({
-  ProgressionLab: () => <Tool name="kit-progression" />,
-}));
 vi.mock("../ui/features/debug/kit-lab/windows-lab", () => ({ WindowsLab: () => <Tool name="kit-windows" /> }));
 vi.mock("../ui/features/debug/kit-lab/area-d-lab", () => ({ AreaDLab: () => <Tool name="kit-area-d" /> }));
 vi.mock("../ui/features/debug/kit-lab/deploy-lab", () => ({ DeployLab: () => <Tool name="kit-deploy" /> }));

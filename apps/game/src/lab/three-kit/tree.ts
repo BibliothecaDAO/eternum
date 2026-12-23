@@ -17,6 +17,7 @@ export const treeSamples: PartSamples = ({ kit, look, width }) => {
         { key: "left", head: said("Left") },
         { key: "right", head: said("Right") },
       ],
+      lanesHead: said("Lanes"),
       cards: [
         { key: "a", rank: "first", lane: "left", card: card("Done") },
         { key: "b", rank: "second", lane: "left", card: card("Ready") },
