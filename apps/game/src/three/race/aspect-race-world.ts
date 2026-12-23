@@ -28,7 +28,7 @@ export const ASPECT_HYPERSTRUCTURE_SEEDS = {
   4: 23,
 } as const satisfies Record<AspectId, number>;
 
-export const RACE_TOWER_HEXES = [
+const RACE_TOWER_HEXES = [
   { col: 19, row: 12 },
   { col: 21, row: 12 },
   { col: 23, row: 12 },
@@ -196,7 +196,7 @@ export function projectRacePlateAnchors(
   towers: readonly HexPosition[],
   entries: readonly RaceTowerEntry[],
   towerHeights: readonly number[],
-  [highest, lowest]: readonly [number, number] = [58, 90],
+  [highest, lowest]: readonly [number, number],
 ): TowerPlateAnchor[] {
   const count = Math.min(entries.length, towers.length);
   const point = new Vector3();

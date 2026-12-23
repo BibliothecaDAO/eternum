@@ -11,7 +11,6 @@ import {
   createAspectRaceTerrainRequests,
   frameAspectRaceCamera,
   projectRacePlateAnchors,
-  RACE_TOWER_HEXES,
   raceFogRange,
   SEASON_RACE_LOOKS,
 } from "./aspect-race-world";
@@ -23,6 +22,8 @@ const VIEWS = [
   { screen: "390 by 844", look: SEASON_RACE_LOOKS.phone, aspect: 390 / 844 },
   { screen: "360 by 740", look: SEASON_RACE_LOOKS.phone, aspect: 360 / 740 },
 ];
+const TOWERS = SEASON_RACE_LOOKS.desktop.towers;
+const PLATE_RANGE = [3, 97] as const;
 const DEEP = { spacing: 100, ring_spacing: 6, growth: [100, 200], edge_rings: 1 };
 
 describe("the Aspect race 3D world layout", () => {
@@ -37,12 +38,12 @@ describe("the Aspect race 3D world layout", () => {
   it("places the four towers on hexes one apart on the Deep's field, every cell the Deep's own floor", () => {
     const pages = createAspectRaceTerrainRequests(DEEP, SEASON_RACE_LOOKS.desktop);
     const cells = pages.flatMap((page) => page.cells);
-    expect(RACE_TOWER_HEXES).toHaveLength(aspects.length);
-    for (let index = 1; index < RACE_TOWER_HEXES.length; index += 1) {
-      expect(RACE_TOWER_HEXES[index]!.col - RACE_TOWER_HEXES[index - 1]!.col).toBe(2);
-      expect(RACE_TOWER_HEXES[index]!.row).toBe(RACE_TOWER_HEXES[0]!.row);
+    expect(TOWERS).toHaveLength(aspects.length);
+    for (let index = 1; index < TOWERS.length; index += 1) {
+      expect(TOWERS[index]!.col - TOWERS[index - 1]!.col).toBe(2);
+      expect(TOWERS[index]!.row).toBe(TOWERS[0]!.row);
     }
-    for (const hex of RACE_TOWER_HEXES) {
+    for (const hex of TOWERS) {
       const cell = cells.find((each) => each.col === hex.col && each.row === hex.row);
       expect(isExploredCell(cell)).toBe(true);
       expect(cell?.occupied).toBe(true);
@@ -50,7 +51,7 @@ describe("the Aspect race 3D world layout", () => {
       expect(inFront?.occupied).toBe(true);
     }
     expect(cells.every((cell) => cell.surfacePresentation === "deep" && isExploredCell(cell))).toBe(true);
-    for (const hex of RACE_TOWER_HEXES) {
+    for (const hex of TOWERS) {
       expect(cells.find((each) => each.col === hex.col && each.row === hex.row)?.deepZone).toBe("field");
     }
     expect([...new Set(cells.map((cell) => cell.deepZone))]).toEqual(expect.arrayContaining(["rim", "ring", "field"]));
@@ -60,7 +61,7 @@ describe("the Aspect race 3D world layout", () => {
     const entries = aspects.map(({ id }, index) => ({ aspectId: id, height: (4 - index) * 2_000, finished: false }));
     const camera = new PerspectiveCamera(30, aspect, 0.1, 200);
     frameAspectRaceCamera(camera, look);
-    const anchors = projectRacePlateAnchors(camera, look.towers, entries, [0.4, 0.4, 0.4, 0.4], [3, 97]);
+    const anchors = projectRacePlateAnchors(camera, look.towers, entries, [0.4, 0.4, 0.4, 0.4], PLATE_RANGE);
     expect(anchors).toHaveLength(aspects.length);
     for (let index = 1; index < anchors.length; index += 1) {
       const [before, tower] = [look.towers[index - 1]!, look.towers[index]!];
@@ -115,7 +116,7 @@ describe("the Aspect race 3D world layout", () => {
     const originCamera = new PerspectiveCamera(30, 3.6, 0.1, 200);
     frameAspectRaceCamera(originCamera, SEASON_RACE_LOOKS.desktop);
     const entries = aspects.map(({ id }, index) => ({ aspectId: id, height: (4 - index) * 2_000, finished: false }));
-    const originAnchors = projectRacePlateAnchors(originCamera, RACE_TOWER_HEXES, entries, [0.4, 0.4, 0.4, 0.4]);
+    const originAnchors = projectRacePlateAnchors(originCamera, TOWERS, entries, [0.4, 0.4, 0.4, 0.4], PLATE_RANGE);
     try {
       setWorldOrigin({ col: -1_236_511_808, row: -1_269_605_120 });
       const pages = createAspectRaceTerrainRequests(DEEP, SEASON_RACE_LOOKS.desktop);
@@ -131,7 +132,7 @@ describe("the Aspect race 3D world layout", () => {
       const shiftedCamera = new PerspectiveCamera(30, 3.6, 0.1, 200);
       frameAspectRaceCamera(shiftedCamera, SEASON_RACE_LOOKS.desktop);
       expect(shiftedCamera.position.distanceTo(originCamera.position)).toBeLessThan(1e-6);
-      expect(projectRacePlateAnchors(shiftedCamera, RACE_TOWER_HEXES, entries, [0.4, 0.4, 0.4, 0.4])).toEqual(
+      expect(projectRacePlateAnchors(shiftedCamera, TOWERS, entries, [0.4, 0.4, 0.4, 0.4], PLATE_RANGE)).toEqual(
         originAnchors,
       );
     } finally {
