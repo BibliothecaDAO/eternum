@@ -6,7 +6,7 @@ const ARROW = "polygon(0px 0px, 80px 0px, 100px 40px, 80px 80px, 0px 80px, 20px 
 
 it("reads where a plate's own outline begins and ends on a row, not its rectangle", () => {
   expect(outlineAcross(ARROW, 40)).toEqual({ left: 20, right: 100 });
-  expect(outlineAcross(ARROW, 20)).toEqual({ left: 0, right: 90 });
+  expect(outlineAcross(ARROW, 20)).toEqual({ left: 10, right: 90 });
   expect(outlineAcross(ARROW, 0)).toEqual({ left: 0, right: 80 });
 });
 
