@@ -7,7 +7,6 @@ import { type ClockPhrase, words } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip } from "@bibliothecadao/eternum";
 import { formatAmount, formatShort } from "@bibliothecadao/types";
 
-import { standingColor } from "../day/quest-standing";
 import { type DayClock, dayElapsedShare } from "../hud/day-clock";
 import type { DayGainsReading } from "./day-gains";
 import type { BoonToday } from "../day/boon-face";
@@ -46,7 +45,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
       column(
         [
           dayBar(view.clock, look),
-          look.phone && view.quest && questToday(view.quest, look),
+          look.phone && view.quest && questPill(look, view.quest, "all"),
           look.phone && boonsOf(view.boons, look),
           questsOf(view, look),
           kitOf(look).rule(),
@@ -60,24 +59,15 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
     ],
   });
 
-const questToday = (quest: QuestView, look: HudLook): UiBox =>
-  column(
-    [
-      questPill(look, quest, "name"),
-      quest.objective && text(quest.objective, look.type.label, look.tone.muted, { shrink: true }),
-    ],
-    { gap: 4 },
-  );
-
 const boonsOf = (boons: readonly BoonToday[], { type, tone }: HudLook): UiNode | null =>
   boons.length === 0
     ? null
     : column(
-        boons.map(({ kind, icon, line, effect }) =>
+        boons.map(({ kind, icon, onItsDay, effect }) =>
           row(
             [
               image(iconUrl(icon), BOON_PICTURE),
-              text(line, type.label, effect === "boon" ? tone.good : tone.bane, { grow: 1 }),
+              text(onItsDay, type.label, effect === "boon" ? tone.good : tone.bane, { grow: 1 }),
             ],
             { key: kind, gap: 8, align: "center" },
           ),
@@ -148,16 +138,18 @@ const fragmentsPaid = (fragments: QuestFragmentDrip, look: HudLook): UiBox =>
 
 const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox => {
   const name = words.opening.weekDay(day, quest.name);
-  const idle = standing === "running" && when !== "today";
+  const isToday = when === "today";
+  const done = standing !== "running";
   return kitOf(look).mark({
     iconUrl: iconUrl(quest.icon),
     label: name,
     tip: name,
-    size: 32,
-    tint: standing === "running" ? undefined : standingColor(look, standing),
-    rim: when === "today" ? "ink" : undefined,
-    state: idle ? "faint" : "lit",
-    badge: { word: String(day), tint: when === "today" ? "ink" : "muted", face: "outlined" },
+    size: isToday ? 40 : 32,
+    state: done || isToday ? "lit" : "faint",
+    named: isToday ? { word: words.todayWord, width: 40 } : undefined,
+    badge: done
+      ? { iconUrl: iconUrl("check"), tint: "good", face: "filled" }
+      : { word: String(day), tint: isToday ? "ink" : "muted", face: "outlined" },
   });
 };
 

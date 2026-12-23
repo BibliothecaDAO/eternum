@@ -49,7 +49,7 @@ it("reads the bar beside its figures, and when it is full while it fills", () =>
   ).not.toContain(words.fullIn);
 });
 
-it("shows an enemy's fight above the army's figures, so a short phone never cuts how it ends, and its portrait once", () => {
+it("heads an enemy's fight with its name and stamina, its portrait left to the fight", () => {
   const forecast = column([], { height: 160, element: { tag: "div", attributes: { "data-forecast": "" } } });
   const panel = armyPanel(
     {
@@ -65,9 +65,10 @@ it("shows an enemy's fight above the army's figures, so a short phone never cuts
   );
   const drawn = drawPart(LOOK, panel);
   clear = drawn.clear;
-  const shown = [...drawn.surface.querySelectorAll('[data-forecast], [data-army-step="stats"]')];
-  expect(shown.map((part) => part.hasAttribute("data-forecast"))).toEqual([true, false]);
-  expect([...shown[1]!.querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label"))).toEqual([]);
+  const head = drawn.surface.querySelector('[data-army-step="stats"]')!;
+  const fight = drawn.surface.querySelector("[data-forecast]")!;
+  expect(head.compareDocumentPosition(fight)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect([...head.querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label"))).toEqual([]);
 });
 
 it("wears each troop's combat mark on its portrait, and none for an army of unknown troops", () => {

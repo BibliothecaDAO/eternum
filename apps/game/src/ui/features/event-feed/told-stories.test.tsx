@@ -209,6 +209,24 @@ it.each([
   expect((await draw(row)).words).toBe(`djizus attacked ${siteDisplayName(CAMP)} · ${outcome}`);
 });
 
+it.each([
+  ["held the attack", "0", scaled(1_000), "good"],
+  ["lost the fight", scaled(6_500), "0", "bad"],
+])("colours a fight by how it went for the player attacked, who %s", async (_end, left, kept, tone) => {
+  const troops = { category: "Knight", tier: "T1", roll: 0, before: scaled(7_000) };
+  await draw(
+    story(KRUMP, "BattleEvent", {
+      attacker_id: 71,
+      defender_id: 70,
+      attacker: { ...troops, player: KRUMP, after: left },
+      defender: { ...troops, player: DJIZUS, after: kept },
+    }),
+  );
+  expect(told.parts.flatMap((part) => (typeof part === "object" && "outcome" in part ? [part.tone] : []))).toEqual([
+    tone,
+  ]);
+});
+
 it("names the army's player where a site's foe ambushed it", async () => {
   const troops = { category: "Knight", tier: "T1", roll: 0 };
   const row = story(DJIZUS, "BattleEvent", {

@@ -111,8 +111,24 @@ describe("Today", () => {
         press,
       },
       boons: [
-        { kind: "Worker", name: "Worker", mark: "▲", icon: "wheat", line: "Farms give 50% more", effect: "boon" },
-        { kind: "Hunter", name: "Hunter", mark: "▾", icon: "essence", line: "Rifts give 50% less", effect: "bane" },
+        {
+          kind: "Worker",
+          name: "Worker",
+          mark: "▲",
+          icon: "wheat",
+          line: "",
+          onItsDay: "Farms give 50% more",
+          effect: "boon",
+        },
+        {
+          kind: "Hunter",
+          name: "Hunter",
+          mark: "▾",
+          icon: "essence",
+          line: "",
+          onItsDay: "Rifts give 50% less",
+          effect: "bane",
+        },
       ],
     });
     sheet.querySelector<HTMLElement>("[data-daily-quest-chip]")!.click();

@@ -72,30 +72,28 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
   const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
-  const isOwnShown = view.side === "own" && !view.asking;
+  const combat = view.asking ? undefined : view.combat?.(space);
   return kitOf(look).frame({
-    ...(isOwnShown
-      ? { title: { spoken: view.label }, cue: [armyName(view, space)] }
-      : { title: view.label, cue: view.side === "own" ? undefined : [relation(view.side, look)] }),
+    ...(view.asking
+      ? { title: view.label }
+      : { title: { spoken: view.label }, cue: [armyName(view, space, combat === undefined)] }),
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
     attributes: { "data-army-side": view.side ?? "" },
-    body: [view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, space, inner)],
+    body: [view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, combat, space, inner)],
     note: view.asking ? undefined : view.note?.(look),
     actions: view.asking ? undefined : view.foot(look),
   });
 };
 
-const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox => {
+const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: FrameSpace, inner: number): UiBox => {
   const { look, width } = space;
   return column(
     [
-      view.owner && ownerLine(view.owner, look),
-      ...(view.combat?.(space) ?? []),
-      view.side === "own"
-        ? fillingLine(view, look)
-        : armyHead(view, look, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide),
+      view.owner ? ownerLine(view.owner, view.side, look) : relation(view.side, look),
+      ...(combat ?? []),
+      fillingLine(view, look),
       view.bane && cutLine(look, view.bane),
       view.army.drain && deepPoison(view.army.drain, look, inner),
       view.oaths &&
@@ -109,7 +107,11 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
   );
 };
 
-const ownerLine = ({ reading, nameAspect, aspect, sealed, seat }: ArmyOwner, look: HudLook): UiBox => {
+const ownerLine = (
+  { reading, nameAspect, aspect, sealed, seat }: ArmyOwner,
+  side: Side | null,
+  look: HudLook,
+): UiBox => {
   const { type, tone } = look;
   return row(
     [
@@ -121,8 +123,9 @@ const ownerLine = ({ reading, nameAspect, aspect, sealed, seat }: ArmyOwner, loo
       }),
       aspect !== null && image(iconUrl(aspectMeaning(aspect)), 18),
       aspect !== null && text(aspectName(aspect), type.label, tone.muted),
+      relation(side, look),
     ],
-    { gap: 6, align: "center", element: { tag: "div", attributes: { "data-army-owner": "" } } },
+    { gap: 6, wrap: true, align: "center", element: { tag: "div", attributes: { "data-army-owner": "" } } },
   );
 };
 
@@ -168,10 +171,10 @@ const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["ask
     busy: busy ? words.armyManagement.remove : undefined,
   });
 
-const armyName = (view: ArmyPanelView, { look, width }: FrameSpace): UiBox =>
+const armyName = (view: ArmyPanelView, { look, width }: FrameSpace, pictured: boolean): UiBox =>
   row(
     [
-      portraitOf(view, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide, look),
+      pictured && portraitOf(view, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide, look),
       column(
         [
           text(view.label, look.windowTitle(width), look.tone.ink, { element: { tag: "h2" }, lines: 1, shrink: true }),
@@ -186,15 +189,6 @@ const armyName = (view: ArmyPanelView, { look, width }: FrameSpace): UiBox =>
       align: "center",
       element: { tag: "div", attributes: { "data-army-step": "stats" } },
     },
-  );
-
-const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiBox =>
-  row(
-    [
-      !view.combat && portraitOf(view, portraitSize, look),
-      column([staminaLine(view, look), fillingLine(view, look)], { gap: 4, grow: 1 }),
-    ],
-    { gap: 12, align: "center", element: { tag: "div", attributes: { "data-army-step": "stats" } } },
   );
 
 const staminaFigure = (

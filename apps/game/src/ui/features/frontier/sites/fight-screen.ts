@@ -57,7 +57,6 @@ export const fightArena = (ours: FightSideView | undefined, theirs: FightSideVie
   row([ours && fightSide("ours", ours, look), theirs && fightSide("theirs", theirs, look)], {
     gap: 8,
     align: "center",
-    justify: look.phone ? "between" : undefined,
   });
 
 const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook): UiBox => {
@@ -92,7 +91,7 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
     text(defeated ? words.fight.defeated : figures.taken, type.label, side === "theirs" ? tone.good : tone.bad);
   return kitOf(look).panel({
     face: "bare",
-    grow: look.phone ? undefined : 1,
+    grow: 1,
     gap: 4,
     align: "center",
     pad: look.phone ? undefined : [0, 4, 0, 4],
@@ -102,8 +101,10 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
     body: look.phone
       ? [
           row([portrait, column([count, taken], { gap: 2, align: "center" })], {
-            gap: 6,
+            gap: 4,
             align: "center",
+            justify: "center",
+            wrap: true,
           }),
         ]
       : [portrait, count, taken],

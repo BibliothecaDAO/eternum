@@ -39,7 +39,6 @@ export const feedSheet = (view: FeedView, space: FrameSpace): UiBox => {
 const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox =>
   kitOf(look).frame({
     title: words.events.feed,
-    iconUrl: iconUrl("chronicles"),
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
@@ -77,6 +76,7 @@ const storiesOf = (view: FeedView, look: HudLook, room: number): UiNode => {
   const rowHeight = 2 * look.type.body.line + (desktop ? look.type.label.line : 0) + ROW_AIR;
   return kitOf(look).list({
     key: "feed",
+    bare: true,
     entries: stories,
     rowHeight,
     visibleRows: Math.max(1, Math.min(stories.length, room / rowHeight)),
@@ -89,7 +89,7 @@ const storyRow = (told: ToldStory, { now, desktop }: FeedView, look: HudLook) =>
   const at = told.story.timestampMs / 1000;
   if (desktop) return { ...face, detail: formatClockTime(at) };
   const age = text(formatShortDuration(Math.max(1, now - at)), look.type.label, look.tone.muted);
-  return { ...face, pictureUrl: undefined, end: [...face.end, age] };
+  return { ...face, end: [...face.end, age] };
 };
 
 export const storyFace = (told: ToldStory, look: HudLook) => {
@@ -115,26 +115,25 @@ const rewardOf = (
     element: { tag: "span", tip: name, attributes: { "data-feed-reward": "" } },
   });
 
-const toldLine = ({ parts, own }: ToldStory, look: HudLook): UiBox =>
+const toldLine = ({ parts }: ToldStory, look: HudLook): UiBox =>
   kitOf(look).paragraph({
     lines: 2,
-    tint: own ? "gold" : "ink",
-    parts: parts.map((part) => drawnPart(part, own, look)),
+    parts: parts.map((part) => drawnPart(part, look)),
   });
 
-const drawnPart = (part: ToldPart, own: boolean, look: HudLook): UiParagraphPart => {
+const drawnPart = (part: ToldPart, look: HudLook): UiParagraphPart => {
   if (typeof part === "string") return part;
-  if ("name" in part) return { bold: part.name, tint: nameTint(part.aspect, own, look) };
+  if ("name" in part) return { bold: part.name, tint: nameTint(part, look) };
   if ("picture" in part) return { drawn: picture(part.picture) };
   if ("seal" in part) return { drawn: sealMark() };
   if ("rank" in part)
     return part.rank === 0 ? rankedText([part]) : { drawn: rankGem(look, part.rank as Exclude<Rank, 0>, GEM) };
-  return { word: part.outcome, tint: own ? "gold" : OUTCOME_TINTS[part.tone] };
+  return { word: part.outcome, tint: OUTCOME_TINTS[part.tone] };
 };
 
-const nameTint = (aspect: Extract<ToldPart, { name: string }>["aspect"], own: boolean, look: HudLook): UiTint => {
-  if (aspect !== null) return look.aspect[aspect];
-  return own ? "gold" : "muted";
+const nameTint = ({ aspect, mine }: Extract<ToldPart, { name: string }>, look: HudLook): UiTint => {
+  if (mine) return "good";
+  return aspect === null ? "muted" : look.aspect[aspect];
 };
 
 const picture = (meaning: IconMeaning): UiNode =>

@@ -48,15 +48,16 @@ export interface BuildingScreen {
   onClose: () => void;
 }
 
-const PORTRAIT = 56;
-const MADE_ICON = 28;
+const PORTRAIT = 46;
+const MADE_ICON = 20;
 const GAP = 12;
 
 export const buildingScreen = (view: BuildingScreen, { look, width, height }: FrameSpace): UiBox => {
   const { name, makes, troop, node, bane, orders } = view;
   const next = orders && node && node.state !== "done" ? node : undefined;
   return kitOf(look).frame({
-    title: name,
+    title: { spoken: name },
+    cue: [buildingHead(view, width, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,
@@ -64,11 +65,10 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
     body: [
       column(
         [
-          buildingHead(view, look),
-          orders?.removal.asking && orders.removal.refund !== undefined && refundLine(orders.removal.refund, look),
           makes && bane && cutLine(look, bane),
           troop && troopTraitsCard(troop.category, troop.figures, look),
           node && outputTable(node, next, orders !== undefined, look),
+          orders && removalRow(orders.removal, look),
         ],
         { gap: GAP },
       ),
@@ -77,35 +77,35 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
   });
 };
 
-const buildingHead = ({ icon, standing, makes, bane, orders }: BuildingScreen, look: HudLook): UiBox => {
+const buildingHead = ({ name, icon, standing, makes, bane }: BuildingScreen, width: number, look: HudLook): UiBox => {
   const { type, tone } = look;
   return row(
     [
       image(iconUrl(icon), PORTRAIT),
       column(
         [
-          text(words.buildingFigures.standing(standing), type.strong, tone.ink),
-          makes &&
-            row(
-              [
-                image(iconUrl(makes.icon), MADE_ICON),
-                bane
-                  ? cutFigure(look, makes.rate, type.title, bane)
-                  : text(makes.rate, type.title, tone.ink, { lines: 1 }),
-              ],
-              { gap: 6, align: "center" },
-            ),
+          text(name, look.windowTitle(width), tone.ink, { element: { tag: "h2" }, lines: 1, shrink: true }),
+          row(
+            [
+              makes && image(iconUrl(makes.icon), MADE_ICON),
+              makes &&
+                (bane
+                  ? cutFigure(look, makes.rate, type.strong, bane)
+                  : text(makes.rate, type.strong, tone.good, { lines: 1 })),
+              text(words.buildingFigures.standing(standing), type.label, tone.muted, { lines: 1 }),
+            ],
+            { gap: 6, align: "center" },
+          ),
         ],
-        { grow: 1, gap: 4, align: "start" },
+        { grow: 1, gap: 2, align: "start" },
       ),
-      orders && removalButton(orders.removal, look),
     ],
-    { gap: GAP, align: "center" },
+    { gap: GAP, grow: 1, align: "center" },
   );
 };
 
 const removalButton = ({ asking, busy, ask, remove }: BuildingOrders["removal"], look: HudLook): UiBox => {
-  const { button, iconButton } = kitOf(look);
+  const { button } = kitOf(look);
   const bin = iconUrl("trash");
   return asking
     ? button(words.ok, remove, {
@@ -115,12 +115,20 @@ const removalButton = ({ asking, busy, ask, remove }: BuildingOrders["removal"],
         disabled: busy,
         spoken: words.buildingPanel.confirmDelete,
       })
-    : iconButton(words.buildingPanel.delete, bin, ask, { size: "small", disabled: busy });
+    : button(words.buildingPanel.delete, ask, { size: "small", iconUrl: bin, disabled: busy });
 };
+
+const removalRow = (removal: BuildingOrders["removal"], look: HudLook): UiBox =>
+  row(
+    [
+      column([removal.asking && removal.refund !== undefined && refundLine(removal.refund, look)], { grow: 1 }),
+      removalButton(removal, look),
+    ],
+    { gap: 8, align: "center", pad: [0, 8, 0, 0] },
+  );
 
 const refundLine = (labor: number, { type, tone }: HudLook): UiNode =>
   text(words.buildingPanel.refund(formatAmount(labor)), type.label, tone.ink, {
-    align: "end",
     element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } },
   });
 
@@ -129,9 +137,8 @@ const troopTraitsCard = (category: TroopType, figures: TroopFigures, look: HudLo
   const mark = combatMarkOf(category);
   const name = sharedWords.frontierTroopNames[category].other;
   return kitOf(look).panel({
-    face: "well",
+    face: "bare",
     gap: 4,
-    pad: [8, 10, 8, 10],
     attributes: { "data-troop-trait-card": category },
     body: [
       row([image(iconUrl(mark.icon), 16), text(`${name} · ${mark.label}`, type.strong, tone.ink, { shrink: true })], {

@@ -960,6 +960,7 @@ const QUEST_BONUS_HOLDERS = {
   realm: REALM,
 } as const satisfies Record<QuestBonusSource, string>;
 
+const boonOnItsDay = (name: string, figure: string, percent: number) => `${name}: ${figure} ${formatExact(percent)}%`;
 const DAY_BANNER_WORDS = {
   today: "Today",
   quest: "Quest",
@@ -979,8 +980,9 @@ const DAY_BANNER_WORDS = {
     Worker: "production",
     Warrior: "foe troops",
   } satisfies Record<BoonKind, string>,
+  boonOnItsDay,
   boonLine: (name: string, figure: string, percent: number, end: string) =>
-    `${name}: ${figure} ${formatExact(percent)}% until ${end}`,
+    `${boonOnItsDay(name, figure, percent)} until ${end}`,
   rewardAmount: (amount: number, resource: ResourcesIds) =>
     `${formatAmount(amount)} ${resourceName(resource, false, amount)}`,
   fragmentReward: ({ min, max }: { min: number; max: number }) =>

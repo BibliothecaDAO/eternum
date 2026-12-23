@@ -15,7 +15,7 @@ const NOW = 1_792_948_877;
 const PHONE = { width: 390, height: 440, look: hudLook("frontier", true) };
 const DESKTOP = { width: 384, height: 700, look: hudLook("frontier", false) };
 const FIGHT: ToldPart[] = [
-  { name: "djizus", aspect: 1 },
+  { name: "djizus", aspect: 1, mine: false },
   " attacked ",
   { picture: "beast-golem" },
   "Runegrasp",
@@ -73,7 +73,7 @@ it("tells a phone what happened and how long ago, the outcome whole", () => {
   expect(lines()[0]!.querySelector('[data-icon="beast-golem"]')).not.toBeNull();
 });
 
-it("inks a player in their Aspect, and the player's own line in gold", () => {
+it("inks a player in their Aspect and the player's own name green, the outcome in its own colour either way", () => {
   const { aspect, tone } = PHONE.look;
   const other = feedSheet(viewOf(), PHONE);
   expect([inkOf(other, "djizus"), inkOf(other, "attacked"), inkOf(other, "lost")]).toEqual([
@@ -81,8 +81,13 @@ it("inks a player in their Aspect, and the player's own line in gold", () => {
     tone.ink,
     tone.bad,
   ]);
-  const own = feedSheet(viewOf({ stories: [told("mine", { own: true })] }), PHONE);
-  expect([inkOf(own, "djizus"), inkOf(own, "attacked"), inkOf(own, "lost")]).toEqual([aspect[1], tone.gold, tone.gold]);
+  const own = feedSheet(
+    viewOf({
+      stories: [told("mine", { own: true, parts: [{ name: "djizus", aspect: 1, mine: true }, ...FIGHT.slice(1)] })],
+    }),
+    PHONE,
+  );
+  expect([inkOf(own, "djizus"), inkOf(own, "attacked"), inkOf(own, "lost")]).toEqual([tone.good, tone.ink, tone.bad]);
 });
 
 it("opens the place of a story that has one, and offers no press on one that has none", () => {
