@@ -49,9 +49,10 @@ export interface IslandsFacts {
 const FAR_TO_NEAR = ["eternum", "blitz", "frontier"] as const satisfies readonly Island[];
 const FOOT = 24;
 const EDGE = 8;
+const HEAD = 64;
 const GAMES_WIDTH = 368;
 
-const gamesPlate = (island: Island, games: readonly IslandGame[], width: number): UiBox => {
+const gamesPlate = (island: Island, games: readonly IslandGame[], width: number, tallest: number): UiBox => {
   const first = games.find(({ entry }) => entry !== null);
   const rowOf = ({ key, name, state, entry }: IslandGame) => {
     const word = entry?.word ?? words.app.enter;
@@ -69,12 +70,16 @@ const gamesPlate = (island: Island, games: readonly IslandGame[], width: number)
       ],
     });
   };
-  const plate = panel({
-    title: sharedWords.gameModeNames[island],
-    iconUrl: AGE_EMBLEM[island],
-    body: [column(games.map(rowOf), { gap: 8 })],
-  });
-  return column([plate], { key: island, width: Math.min(GAMES_WIDTH, width - 2 * EDGE) });
+  const plate = (rows: UiBox) =>
+    column(
+      [panel({ title: sharedWords.gameModeNames[island], iconUrl: AGE_EMBLEM[island], body: [rows], flush: true })],
+      {
+        key: island,
+        width: Math.min(GAMES_WIDTH, width - 2 * EDGE),
+      },
+    );
+  const headHeight = sizeWithin(plate(column([])), width).height;
+  return plate(column(games.map(rowOf), { gap: 8, scroll: { maxHeight: tallest - headHeight } }));
 };
 
 const plainSign = (island: Island, { line, open }: PlainSign, { chosen, choose }: IslandsFacts): UiBox => {
@@ -92,20 +97,34 @@ const plainSign = (island: Island, { line, open }: PlainSign, { chosen, choose }
   });
 };
 
+interface Standing {
+  sign: UiBox;
+  left: number;
+  right: number;
+  foot: number;
+}
+
 const islandSign = (
   island: Island,
   facts: IslandsFacts,
   screen: PlaceScreen,
   signAt: IslandsPlace["signAt"],
   lowest: number,
-): UiBox => {
-  const standing = facts.signs[island];
-  const sign =
-    "games" in standing ? gamesPlate(island, standing.games, screen.width) : plainSign(island, standing, facts);
-  const size = sizeWithin(sign, screen.width);
+  behind: readonly Standing[],
+): Standing => {
+  const shown = facts.signs[island];
   const [x, y] = signAt(island, screen);
-  const across = Math.min(Math.max(x - size.width / 2, EDGE), screen.width - size.width - EDGE);
-  return { ...sign, offset: [across, Math.min(y - size.height / 2, lowest - size.height)] };
+  const stand = (sign: UiBox): Standing => {
+    const size = sizeWithin(sign, screen.width);
+    const left = Math.min(Math.max(x - size.width / 2, EDGE), screen.width - size.width - EDGE);
+    const top = Math.min(y - size.height / 2, lowest - size.height);
+    return { sign: { ...sign, offset: [left, top] }, left, right: left + size.width, foot: top + size.height };
+  };
+  if (!("games" in shown)) return stand(plainSign(island, shown, facts));
+  const { left, right } = stand(gamesPlate(island, shown.games, screen.width, screen.height));
+  const above = behind.filter((other) => other.left < right && other.right > left).map(({ foot }) => foot);
+  const highest = Math.max(HEAD, ...above) + EDGE;
+  return stand(gamesPlate(island, shown.games, screen.width, lowest - highest));
 };
 
 export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen, signAt: IslandsPlace["signAt"]): UiBox => {
@@ -116,6 +135,10 @@ export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen, signAt: 
     align: "center",
   });
   const lowest = height - FOOT - sizeWithin(foot, width).height - EDGE;
+  const standing = FAR_TO_NEAR.reduce<readonly Standing[]>(
+    (behind, island) => [...behind, islandSign(island, facts, screen, signAt, lowest, behind)],
+    [],
+  );
   return placeFrame(
     {
       title: words.launcherHome.games,
@@ -123,7 +146,7 @@ export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen, signAt: 
       open: facts.open,
       body: stack(
         [
-          ...FAR_TO_NEAR.map((island) => islandSign(island, facts, screen, signAt, lowest)),
+          ...standing.map(({ sign }) => sign),
           stack([foot], { width, height, pad: [0, 0, FOOT, 0], align: "end", justify: "center" }),
         ],
         { width, height },

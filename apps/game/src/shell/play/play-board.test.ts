@@ -90,10 +90,10 @@ describe("a rehearsal beside the season", () => {
     expect(board.others.map((item) => [item.game.game_id, item.verb])).toEqual([[5, "play"]]);
   });
 
-  it("lists every other open season too, before the rehearsals, and none twice", () => {
+  it("lists every other open game once, those not started last", () => {
     const next = game("frontier", { game_id: 8, status: "Registration" });
     const board = playBoard(facts({ games: [rehearsal, next, frontier] }));
-    expect([board.lead, ...board.others].map((item) => item?.game.game_id)).toEqual([2, 8, 4]);
+    expect([board.lead, ...board.others].map((item) => item?.game.game_id)).toEqual([2, 4, 8]);
   });
 
   it("orders real-speed testnets ahead of newer accelerated rehearsals", () => {

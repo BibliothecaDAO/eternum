@@ -62,6 +62,7 @@ const otherItems = ({ games, signedIn }: PlayBoardFacts, lead: PlayItem | null):
     .filter((game) => isOpenFrontier(game) && gameKey(game) !== lead?.key)
     .toSorted(
       (a, b) =>
+        Number(b.status === "Live") - Number(a.status === "Live") ||
         Number(isRehearsal(a)) - Number(isRehearsal(b)) ||
         Number(isAccelerated(a)) - Number(isAccelerated(b)) ||
         b.clock.start_main_at - a.clock.start_main_at ||

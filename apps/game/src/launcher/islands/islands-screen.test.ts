@@ -2,6 +2,7 @@ import { sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { islandSignAt } from "@/three/launcher/island-ports";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { nonEmpty } from "@/testing/non-empty";
@@ -38,10 +39,10 @@ const FACTS: IslandsFacts = {
 const stand = (
   facts: Partial<IslandsFacts>,
   screen: (typeof SIZES)[number] = SIZES[1],
-  at: [number, number] = [180, 300],
+  signAt: typeof islandSignAt = () => [180, 300],
 ) => {
   Object.assign(surface.style, { width: `${screen.width}px`, height: `${screen.height}px` });
-  view.show(() => islandsScreen({ ...FACTS, ...facts }, screen, () => at));
+  view.show(() => islandsScreen({ ...FACTS, ...facts }, screen, signAt));
 };
 const buttons = () => [...surface.querySelectorAll("button")];
 const pressLabelled = (start: string) =>
@@ -67,6 +68,11 @@ it.each(SIZES)("shows every word whole at $width wide", (screen) => {
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
 });
 
+const edges = ({ style }: HTMLElement) => {
+  const [left, top, width, height] = [style.left, style.top, style.width, style.height].map(parseFloat);
+  return { left: left!, top: top!, right: left! + width!, foot: top! + height! };
+};
+
 const gameNamed = (number: number, entry: IslandGame["entry"] = { word: words.app.enter, press: enter }) => ({
   key: String(number),
   name: words.seasonNamed(number),
@@ -76,10 +82,11 @@ const gameNamed = (number: number, entry: IslandGame["entry"] = { word: words.ap
 
 it.each(SIZES)("stands five games on their island, each with its name, state and own Enter, at $width wide", (size) => {
   const games = [1, 2, 3, 4].map((number) => gameNamed(number));
-  stand({ signs: { ...FACTS.signs, frontier: { games: [...games, gameNamed(5, null)] } }, enter: null }, size, [
-    size.width - 5,
-    size.height - 40,
-  ]);
+  stand(
+    { signs: { ...FACTS.signs, frontier: { games: [...games, gameNamed(5, null)] } }, enter: null },
+    size,
+    islandSignAt,
+  );
   const rows = [...surface.querySelectorAll<HTMLElement>("[data-row]")];
   expect(rows.map(({ textContent }) => textContent)).toEqual(
     [1, 2, 3, 4, 5].map((number) => `${words.seasonNamed(number)}${words.dayOfSeason("12", "50")}`),
@@ -88,10 +95,11 @@ it.each(SIZES)("stands five games on their island, each with its name, state and
   expect(enters.map((each) => each.disabled)).toEqual([false, false, false, false, true]);
   pressLabelled(`${words.app.enter}, ${words.seasonNamed(3)}`);
   expect(enter).toHaveBeenCalledOnce();
-  for (const { style } of nonEmpty(enters)) {
-    expect(parseFloat(style.left) + parseFloat(style.width)).toBeLessThanOrEqual(size.width);
-    expect(parseFloat(style.top) + parseFloat(style.height)).toBeLessThanOrEqual(size.height);
-  }
+  const plate = edges(surface.querySelector<HTMLElement>(`section[aria-label="${frontier}"]`)!);
+  const blitzSign = edges(buttons().find((each) => each.getAttribute("aria-label")?.startsWith(blitz))!);
+  expect(plate.foot).toBeLessThanOrEqual(size.height);
+  expect(plate.right).toBeLessThanOrEqual(size.width);
+  expect(plate.top >= blitzSign.foot || plate.right <= blitzSign.left).toBe(true);
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
 });
 
