@@ -2,6 +2,7 @@ import { JSDOM } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { gameAddresses, parseArgs, proveGame, spiralPoints } from "./prove-play-game.mjs";
+import { wordAt } from "./words-table.mjs";
 
 /**
  * A browser on an ended game: every entrance shows the ended plate and its Results leads to the game's Results. Each
@@ -320,7 +321,7 @@ describe("a full modal opened from the map", () => {
     proveTask(
       liveMapBrowser({
         page: () =>
-          `<p>Right-click · Transfer troops</p><section data-popover-panel="help" data-box="${box}">Transfer Troops &amp; Relics</section>`,
+          `<p>Right-click · ${wordAt("transferTroops.title")}</p><section data-popover-panel="help" data-box="${box}">Transfer Troops &amp; Relics</section>`,
       }),
       "blitz-transfer",
     );

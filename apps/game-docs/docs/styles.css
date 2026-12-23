@@ -865,6 +865,10 @@ article.vocs_Content,
   box-decoration-break: clone;
 }
 
+.docs-cell-label {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .vocs_Content .docs-table:has(th:nth-child(3)):has(td[data-label]) {
     overflow: visible;
@@ -904,6 +908,14 @@ article.vocs_Content,
 
     & td[data-label]::before {
       content: attr(data-label);
+    }
+
+    & .docs-cell-label {
+      display: inline;
+    }
+
+    & td[data-label]::before,
+    & .docs-cell-label {
       margin-right: 0.5em;
       font-weight: 700;
       color: var(--gold);
