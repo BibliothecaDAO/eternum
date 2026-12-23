@@ -1,13 +1,21 @@
 import { FONTS, HUD_PHONE, HUD_SHEET, HUD_TYPE, type HudMode } from "@/tokens";
 
-import { ASPECT_TINTS, displayRolesOf, LIGHT, RARITY_TINTS, SKIN_LOOK, SKIN_TONES, type UiLook } from "./ui-look";
-import { colorOf, type UiColor, type UiInsets, type UiTextStyle, withAlpha } from "./ui-node";
+import {
+  ASPECT_TINTS,
+  displayRolesOf,
+  LIGHT,
+  RARITY_TINTS,
+  SKIN_LOOK,
+  overRule,
+  SKIN_TONES,
+  type UiLook,
+  underTitle,
+} from "./ui-look";
+import { colorOf, type UiColor, type UiTextStyle, withAlpha } from "./ui-node";
 
 type HudRole = keyof typeof HUD_TYPE;
 
 const TITLE_SPACING = 0.02;
-const HEAD_PAD: UiInsets = [18, 22, 10, 22];
-const BODY_PAD: UiInsets = [10, 20, 26, 20];
 
 const pixels = (value: string): number => parseFloat(value);
 
@@ -79,7 +87,8 @@ const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
     },
     control: pixels(phone ? HUD_PHONE.control : HUD_SHEET.control),
     chip: { height: 22, sidePad: 7, iconSize: 16, gap: 3 },
-    panel: { iconSize: 18, titlePad: HEAD_PAD, bodyPad: BODY_PAD },
+    panel: { iconSize: 18, titlePad: overRule([12, 16, 10, 16]), bodyPad: underTitle("card", [10, 14, 20, 14]) },
+    window: { bodyPad: underTitle("sheet", [10, 10, 16, 10]) },
     field: { type: type.strong, iconSize: 16, pad: 8 },
     notice: phone
       ? { type: type.labelLight, iconSize: 16, gap: 6, pad: [6, 10, 6, 10] }

@@ -66,7 +66,7 @@ export const researchScreen = (view: ResearchView, space: FrameSpace): UiBox => 
   const { look, width, height } = space;
   if (!view.nodes)
     return researchFrame(view, space, [text(words.researchTree.onItsWay, look.type.body, look.tone.muted)]);
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
   const choice = choiceOf(view, view.nodes, look);
   const taken = heightWithin(researchFrame(view, space, []), width) + heightWithin(choice, inner) + GAP;

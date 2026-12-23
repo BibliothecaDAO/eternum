@@ -54,7 +54,7 @@ export const oathPickScreen = (view: OathPickView, { look, width: across, height
   const { army, progress, pick, rerollsHeld } = view;
   const { replacing, asking, offersReroll } = pick;
   const width = Math.min(WIDTH[formOf(look)], across - CARD_GAP.desktop * 2);
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: replacing ? words.oathPick.replaceTitle : words.oathPick.title,
     iconUrl: iconUrl(army.art),

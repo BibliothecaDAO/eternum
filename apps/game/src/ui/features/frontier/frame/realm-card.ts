@@ -8,7 +8,7 @@ import { art, closeButton, HUD_PART, storeColor } from "./frame-marks";
 import { type Landing, withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
 
-export const CARD_PAD = 10;
+const CARD_ROOM = 4;
 const WORDS_PAD = 10;
 const ROW_CELL_HEIGHT = 40;
 const COLUMN_CELL_HEIGHT = 76;
@@ -74,8 +74,10 @@ export const storeCell = (
   attributes: { "data-store": figure.kind },
 });
 
+export const realmCardInside = (look: HudLook, width: number): number => width - (look.frame.card.edge + CARD_ROOM) * 2;
+
 export const realmCard = (look: HudLook, view: RealmCardView, width: number): UiBox => {
-  const inner = width - CARD_PAD * 2;
+  const inner = realmCardInside(look, width);
   const rows = [
     { key: "stores", cells: view.stores, across: false, label: undefined },
     { key: "troops", cells: view.troops, across: true, label: undefined },
@@ -86,7 +88,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number): Ui
     section: true,
     width,
     gap: 8,
-    pad: [16, CARD_PAD, 16, CARD_PAD],
+    pad: [10, CARD_ROOM, 10, CARD_ROOM],
     label: words.realm,
     attributes: HUD_PART,
     body: [

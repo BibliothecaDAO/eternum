@@ -1,3 +1,4 @@
+import { insideFrame } from "../ui-faces";
 import type { UiLook } from "../ui-look";
 import { column, row, text, type UiBox } from "../ui-node";
 
@@ -14,7 +15,7 @@ interface UiMenuOptions {
 }
 
 const LEAST_WIDTH = 192;
-const EDGE = 12;
+const ROOM = 6;
 const BETWEEN = 4;
 
 const menuChoiceId = (id: string, index: number): string => `${id}-${index}`;
@@ -47,7 +48,7 @@ export const menuOf =
 
     return column([column([], { width: LEAST_WIDTH, height: 0 }), ...choices.map(choiceRow)], {
       gap: BETWEEN,
-      pad: [EDGE, EDGE, EDGE, EDGE],
+      pad: insideFrame(look.frame.card, [ROOM, ROOM, ROOM, ROOM]),
       paint: look.surface.card.rest,
       element: { tag: "div", label, attributes: { id, role: "listbox" } },
     });

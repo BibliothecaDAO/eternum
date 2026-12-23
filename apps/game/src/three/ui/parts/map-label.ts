@@ -1,3 +1,4 @@
+import { insideFrame } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { blend, column, image, row, stack, text, type UiBox, type UiNode, type UiText } from "../ui-node";
 
@@ -96,7 +97,7 @@ export const mapLabelOf = (look: UiLook) => {
     });
 
   const opened = (rows: readonly UiNode[], { tint, height, selected = false }: MapPlateOptions): UiBox => {
-    const inside = column(rows, { pad: [4, 9, 4, 9], height });
+    const inside = column(rows, { pad: insideFrame(look.frame.notice, [0, 5, 0, 5]), height });
     const bar = column([], { width: SIDE_BAR, height, paint: { fill: tintOf(look, tint) } });
     const face = look.surface.notice;
     return stack([inside, bar], { height, clipped: true, paint: selected ? face.chosen : face.rest });

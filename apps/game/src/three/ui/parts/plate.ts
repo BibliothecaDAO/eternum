@@ -1,6 +1,6 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import type { UiFace } from "../ui-faces";
-import type { UiBox } from "../ui-node";
+import { insideFrame, type UiFace } from "../ui-faces";
+import type { UiBox, UiInsets } from "../ui-node";
 import type { DiscName, SurfaceName } from "../ui-skin";
 
 const OF_THE_SKIN = {
@@ -28,6 +28,9 @@ const halfAcross = ({ width = Infinity, height = Infinity }: UiBox): number => {
   if (across === Infinity) throw new Error("A round plate needs a width or a height");
   return across / 2;
 };
+
+export const roomIn = ({ frame }: UiLook, face: NonNullable<PlateOptions["face"]>, pad: UiInsets): UiInsets =>
+  face in OF_THE_SKIN ? insideFrame(frame[OF_THE_SKIN[face as keyof typeof OF_THE_SKIN]], pad) : pad;
 
 export const plateOf = (look: UiLook) => {
   const drawingOf = (face: NonNullable<PlateOptions["face"]>): UiFace => {

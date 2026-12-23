@@ -19,8 +19,8 @@ const TOKEN_GAP = 6;
 const TOKEN_WIDTH = 60;
 const TOKEN_PORTRAIT = 40;
 const TOKEN_BAR = 48;
-const CARD_SIDE = 14;
-const CARD_FOOT = 16;
+const CARD_SIDE = 8;
+const CARD_FOOT = 10;
 const SLOT_PAD: UiInsets = [6, 8, 6, 6];
 const SLOT_PORTRAIT = 36;
 const SLOT_GAP = 8;
@@ -34,11 +34,12 @@ export const slotsCard = (
   const { type, tone } = look;
   const head = column([
     row([text(words.armies, type.place, tone.gold), count !== undefined && text(count, type.strong, tone.gold)], {
-      pad: [16, 10, 8, 10],
+      pad: [10, 10, 8, 10],
       justify: "between",
       align: "center",
     }),
   ]);
+  const { edge } = look.frame.card;
   return kitOf(look).panel({
     face: "panel",
     section: true,
@@ -50,12 +51,12 @@ export const slotsCard = (
       head,
       column(
         slots.map((slot) =>
-          slot.kind === "army" ? armySlot(look, slot, width - CARD_SIDE * 2) : openSlot(look, slot),
+          slot.kind === "army" ? armySlot(look, slot, width - (edge + CARD_SIDE) * 2) : openSlot(look, slot),
         ),
         {
           key: "army-slots",
           gap: 4,
-          scroll: { maxHeight: Math.max(0, room - heightWithin(head, width) - CARD_FOOT) },
+          scroll: { maxHeight: Math.max(0, room - heightWithin(head, width) - edge * 2 - CARD_FOOT) },
           element: { tag: "div", label: words.armies, attributes: { role: "navigation" } },
         },
       ),
@@ -324,13 +325,13 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
 };
 
 const TRAY_PORTRAIT = 58;
-const TRAY_PAD = 16;
+const TRAY_PAD = 10;
 
 export const armyTray = (look: HudLook, view: PickedArmyView, width: number, maxHeight: number): UiBox => {
   const { type, tone } = look;
   const { army, oaths, verbs, details, close } = view;
   const closing = look.control - 8 + SLOT_GAP;
-  const body = width - TRAY_PAD * 2 - TRAY_PORTRAIT - 12 - closing;
+  const body = width - (look.frame.card.edge + TRAY_PAD) * 2 - TRAY_PORTRAIT - 12 - closing;
   const bar = Math.max(40, body - 100);
   const main = kitOf(look).panel({
     face: "bare",

@@ -32,7 +32,12 @@ interface Face extends Letters {
   tile: Tile;
   states?: Partial<Record<SkinState, Partial<Letters>>>;
 }
+export interface Frame {
+  edge: number;
+  corner: number;
+}
 export interface Surface extends Face {
+  frame?: Frame;
   small?: Face & { under: number };
 }
 export interface Disc extends Letters {
@@ -213,6 +218,10 @@ const fourCorners = (pen: Pen, size: number, carved: number, out: number, tones:
   }
 };
 const INSIDE = { rest: ["#3a2719", "#1d120b"], hover: ["#4a3322", "#291a10"], off: ["#332e2a", "#211d1a"] } as const;
+const framedIn = (wide: number, carved: number, out: number): Frame => ({
+  edge: wide,
+  corner: Math.max(wide, carved - out),
+});
 const woodFramed = (wide: number, carved: number, out: number) => (pen: Pen, size: number, state: SkinState) => {
   const [tones, leaf] = [BEAM, LEAF].map((wood) => byState<readonly string[]>(state, wood));
   const plain = () => box(pen, 0, 0, size, size, 3);
@@ -344,6 +353,9 @@ const cream: Letters = { ink: "#fff3da", muted: "#d9c19a", shadow: "rgba(10,4,0,
 const onGold: Letters = { ink: "#3d1a03", muted: "#6b3a0c", shadow: "rgba(255,238,180,.55)" };
 const ashen = { off: { ink: "#b5aca0", muted: "#968c80" } } as const;
 const ashenGold = { off: { ...ashen.off, shadow: cream.shadow } } as const;
+const SHEET_WOOD = [10, 38, 6] as const;
+const CARD_WOOD = [6, 24, 4] as const;
+const PLAIN_WOOD = [4, 0, 0] as const;
 export const UI_SKIN: UiSkin = {
   tone: {
     ink: "#fff3da",
@@ -364,16 +376,22 @@ export const UI_SKIN: UiSkin = {
   surface: {
     sheet: {
       ...cream,
-      tile: { size: 128, cut: 44, out: 22, draw: woodFramed(10, 38, 6) },
-      small: { ...cream, under: 96, tile: { size: 80, cut: 26, out: 22, draw: woodFramed(6, 24, 4) } },
+      frame: framedIn(...SHEET_WOOD),
+      tile: { size: 128, cut: 44, out: 22, draw: woodFramed(...SHEET_WOOD) },
+      small: { ...cream, under: 96, tile: { size: 80, cut: 26, out: 22, draw: woodFramed(...CARD_WOOD) } },
     },
     card: {
       ...cream,
-      tile: { size: 80, cut: 26, out: 22, draw: woodFramed(6, 24, 4) },
+      frame: framedIn(...CARD_WOOD),
+      tile: { size: 80, cut: 26, out: 22, draw: woodFramed(...CARD_WOOD) },
       states: ashen,
-      small: { ...cream, under: 56, tile: { size: 64, cut: 9, out: 20, draw: woodFramed(4, 0, 0) } },
+      small: { ...cream, under: 56, tile: { size: 64, cut: 9, out: 20, draw: woodFramed(...PLAIN_WOOD) } },
     },
-    notice: { ...cream, tile: { size: 64, cut: 9, out: 20, draw: woodFramed(4, 0, 0) } },
+    notice: {
+      ...cream,
+      frame: framedIn(...PLAIN_WOOD),
+      tile: { size: 64, cut: 9, out: 20, draw: woodFramed(...PLAIN_WOOD) },
+    },
     row: { ...cream, tile: { size: 64, cut: 12, out: 4, draw: recess(8, "rgba(24,13,7,.72)") }, states: ashen },
     well: { ...cream, tile: { size: 64, cut: 12, out: 4, draw: recess(8, "rgba(14,7,3,.8)") }, states: ashen },
     primary: {

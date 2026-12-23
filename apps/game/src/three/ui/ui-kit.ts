@@ -21,12 +21,12 @@ import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
 import { paragraphOf } from "./parts/paragraph";
-import { plateOf, type PlateOptions } from "./parts/plate";
+import { plateOf, type PlateOptions, roomIn } from "./parts/plate";
 import { dockedPanelOf } from "./parts/docked-panel";
 import { floatingOf } from "./parts/floating";
 import { cardsOf } from "./parts/card";
 import { confirmOf } from "./parts/confirm";
-import { APP_LOOK, tintOf, type UiButtonKind, type UiLook, type UiTint } from "./ui-look";
+import { APP_LOOK, tintOf, type UiButtonKind, type UiLook, type UiTint, underTitle } from "./ui-look";
 import { portraitOf } from "./parts/portrait";
 import {
   column,
@@ -43,9 +43,9 @@ import {
   withAlpha,
 } from "./ui-node";
 import type { UiViewStyle } from "./ui-view";
+import { insideFrame } from "./ui-faces";
 import { windowsOf } from "./ui-window";
 
-const FRAME = 6;
 const TIP_LINES_WIDTH = 264;
 const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
 const HUD_PART_MARK = { "data-hud-part": "" };
@@ -145,8 +145,10 @@ export const kitOf = (look: UiLook) => {
     layer,
     voice,
     attributes,
+    pad: room,
     ...placement
   }: UiInnerPanelOptions): UiBox => {
+    const pad = room && roomIn(look, face, room);
     const still = section ? "section" : "div";
     const tag = href !== undefined ? "a" : press || disabled ? "button" : still;
     const element: UiElement = {
@@ -159,7 +161,7 @@ export const kitOf = (look: UiLook) => {
       href: disabled ? undefined : href,
       attributes: disabled ? { ...attributes, disabled: "" } : attributes,
     };
-    return plateOf(look)(column(body, { ...placement, element }), { face, edge, edgeWidth, chosen });
+    return plateOf(look)(column(body, { ...placement, pad, element }), { face, edge, edgeWidth, chosen });
   };
 
   const standingPanel = ({
@@ -177,7 +179,7 @@ export const kitOf = (look: UiLook) => {
         title !== undefined && panelHead(title, { iconUrl, cue }),
         title !== undefined && rule(),
         column(body, {
-          pad: flush ? [4, FRAME, FRAME, FRAME] : [title === undefined ? bottom : top, right, bottom, left],
+          pad: flush ? underTitle("card", [4, 0, 0, 0]) : [title === undefined ? bottom : top, right, bottom, left],
         }),
       ],
       {
@@ -341,7 +343,7 @@ export const kitOf = (look: UiLook) => {
       {
         width: lines.length > 0 ? TIP_LINES_WIDTH : undefined,
         gap: 4,
-        pad: [14, 20, 14, 20],
+        pad: insideFrame(look.frame.card, [8, 14, 8, 14]),
         paint: look.surface.card.rest,
         element: { tag: "span", attributes: { role: "tooltip", ...attributes } },
       },

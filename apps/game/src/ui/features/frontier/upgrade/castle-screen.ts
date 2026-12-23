@@ -52,7 +52,7 @@ const LORE_MARKS: Record<NodeState, IconMeaning | undefined> = {
 
 export const castleScreen = (view: CastleScreen, { look, width, height }: FrameSpace): UiBox => {
   const { now, upgrade, lore } = view;
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: words.castle,
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },

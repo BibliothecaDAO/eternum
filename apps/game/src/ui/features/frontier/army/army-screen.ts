@@ -69,7 +69,7 @@ const PORTRAIT = { wide: 52, narrow: 44 } as const;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
   return kitOf(look).frame({
     title: view.label,

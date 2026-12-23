@@ -11,20 +11,22 @@ interface DockedPanelOptions {
   attributes?: UiElement["attributes"];
 }
 
-const PAD = 14;
+const ROOM = 8;
+const GAP = 14;
 const EDGE = { phone: 10, desktop: 40 } as const;
 
 export const dockedPanelOf =
-  ({ surface }: UiLook) =>
-  ({ label, body, width: widest, gap = PAD, at = "side", attributes }: DockedPanelOptions, page: UiPageSize): UiBox => {
+  ({ surface, frame }: UiLook) =>
+  ({ label, body, width: widest, gap = GAP, at = "side", attributes }: DockedPanelOptions, page: UiPageSize): UiBox => {
     const { width, height, phone } = page;
+    const pad = frame.card.edge + ROOM;
     const edge = phone ? EDGE.phone : EDGE.desktop;
     const atFoot = phone || at === "foot";
     const wide = phone ? width - 2 * edge : Math.min(widest, width - 2 * edge);
-    const panel = column(body(wide - 2 * PAD), {
+    const panel = column(body(wide - 2 * pad), {
       width: wide,
       gap,
-      pad: [PAD, PAD, PAD, PAD],
+      pad: [pad, pad, pad, pad],
       paint: surface.card.rest,
       element: { tag: "section", label, attributes },
     });
