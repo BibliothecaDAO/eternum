@@ -311,7 +311,7 @@ export class UiCanvas implements UiPainter {
       kind: KIND.glint,
       fill: look.glow,
       fillTo: [touch.from, touch.to, touch.at, 1],
-      border: [start, span, look.simmer, 1],
+      border: [start, span, look.simmer, look.firelit ? 1 : 0],
       soft: touch.sweptAt,
     });
   }
@@ -568,7 +568,15 @@ export class UiCanvas implements UiPainter {
 
       const shown = mix(mix(plate, sprite, step(0.5, kind)), ring, step(1.5, kind)).toVar();
       If(kind.greaterThan(4.5), () => {
-        const light = { point, mask: seen.r, light: fill!, touch: fillTo!, sweptAt: soft, across: border! };
+        const light = {
+          point,
+          metal: seen.r,
+          face: seen.g,
+          light: fill!,
+          touch: fillTo!,
+          sweptAt: soft,
+          across: border!,
+        };
         shown.assign(glintNode(light, this.clock));
       }).ElseIf(kind.greaterThan(2.5), () => {
         const [deep, light, glow, touch] = [fill!, fillTo!, border!, source!];

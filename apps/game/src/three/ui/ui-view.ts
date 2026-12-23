@@ -21,7 +21,7 @@ import {
 import { groundOf, UiMistMemory, type UiTouch } from "./ui-mist-memory";
 import type { UiMistShown } from "./ui-mist-look";
 import { drawText } from "./ui-pen";
-import { UiPressFall } from "./ui-press-fall";
+import { UiPointedRise, UiPressFall } from "./ui-press-fall";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
 import type { UiRendered } from "./ui-tile";
 import { fontOf, forgetTextMeasures, textWidth, typedPieces } from "./ui-type";
@@ -153,6 +153,7 @@ export class UiView {
   private stale = true;
   private readonly mists = new UiMistMemory(() => this.standsStill());
   private readonly falls = new UiPressFall(() => this.standsStill());
+  private readonly rises = new UiPointedRise(() => this.standsStill());
   private readonly listening = new AbortController();
 
   constructor(
@@ -225,6 +226,7 @@ export class UiView {
     this.runOut();
     if (this.mists.settle()) this.stale = true;
     if (this.falls.settle()) this.stale = true;
+    if (this.rises.settle()) this.stale = true;
   }
 
   private standsStill(): boolean {
@@ -441,7 +443,14 @@ export class UiView {
     if (node.kind === "input") return this.drawInput(painter, { ...placed, node }, y, clip);
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
     const paint = groundOf(this.paintReady(painter, placed.id, node));
-    if (paint) painter.plate(x, y, width, height, paint, clip);
+    const lit = paint?.rendered && node.hover?.rendered && placed.id !== this.held && node.paint;
+    if (lit) {
+      const opacity = this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0);
+      const pointed = { ...lit, ...node.hover };
+      if (opacity < 1 || paint.rendered !== pointed.rendered) painter.plate(x, y, width, height, lit, clip);
+      if (opacity > 0)
+        painter.moved({ x: 0, y: 0, scale: 1, opacity }, () => painter.plate(x, y, width, height, pointed, clip));
+    } else if (paint) painter.plate(x, y, width, height, paint, clip);
     const depth = paint?.sinks ? this.falls.depthOf(placed.id, placed.id === this.held) : 0;
     if (paint?.pressed && depth > 0 && depth < 1) {
       const leaving = { ...paint, ...paint.pressed };
@@ -966,6 +975,7 @@ export class UiView {
   private setHovered(placed: UiPlaced | null): void {
     const id = placed?.id ?? null;
     if (id === this.hovered) return;
+    this.rises.point(this.hovered, id);
     this.hovered = id;
     this.surface.style.cursor = placed?.node.element?.press ? "pointer" : "";
     this.setTip(placed?.tip ? placed.id : null);

@@ -19,6 +19,7 @@ export interface UiMistLook {
   glow: UiColor;
   reach: number;
   simmer: number;
+  firelit: boolean;
   veils: boolean;
 }
 
@@ -41,8 +42,8 @@ export interface UiMistShown {
 const ROLES = {
   veil: { cloud: 0.95, pool: 1, glow: 0, reach: 56, simmer: 0 },
   panel: { cloud: 0.5, pool: 0.12, glow: 0.7, reach: 0, simmer: 0 },
-  button: { cloud: 0, pool: 0, glow: 0.9, reach: 14, simmer: 0.35 },
-  main: { cloud: 0, pool: 0.6, glow: 0.9, reach: 14, simmer: 0.8 },
+  button: { cloud: 0, pool: 0, glow: 0.9, reach: 14, simmer: 1 },
+  main: { cloud: 0, pool: 0.6, glow: 0.9, reach: 14, simmer: 0 },
 } as const satisfies Record<MistRole, { cloud: number; pool: number; glow: number; reach: number; simmer: number }>;
 
 const DEEPENED = 0.3;
@@ -99,6 +100,7 @@ export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
     glow: withAlpha(glow, shine),
     reach,
     simmer,
+    firelit: on === "main",
     veils,
   };
 };

@@ -24,7 +24,9 @@ const [WARM_RED, WARM_GREEN, WARM_BLUE] = CROSSING_LIGHT;
 const CLOUD_PX = 420;
 const DRIFT = { x: 0.036, y: 0.045 };
 const SECOND = { scale: 2.1, x: -0.05, y: 0.035 };
-const GLINT = { finer: 3, pace: 0.35, touched: 0.35, band: 0.12, bright: 2.4 };
+const GLINT = { finer: 3, pace: 2.3, touched: 0.35, band: 0.1, bright: 1.5 };
+const FIRELIGHT = { every: 7, crosses: 2.4, band: 0.2, bright: 0.5 };
+const LOW_MIST = { grey: 0.6, thick: 0.4 };
 const RIM_PX = 9;
 const CLEAR_TOP = 0.2;
 const FEATHER = { reach: 1.4, ragged: 1.4 };
@@ -64,7 +66,8 @@ const cloudAt = (point: Node<"vec2">, clock: Node<"float">): Node<"float"> => {
 
 interface GlintFields {
   point: Node<"vec2">;
-  mask: Node<"float">;
+  metal: Node<"float">;
+  face: Node<"float">;
   light: Node<"vec4">;
   touch: Node<"vec4">;
   sweptAt: Node<"float">;
@@ -75,16 +78,30 @@ const levelOf = (touch: Node<"vec4">, clock: Node<"float">): Node<"float"> =>
   mix(touch.x, touch.y, smoothstep(0, 1, clamp(clock.sub(touch.z).div(MIST_SECONDS.touch), 0, 1)));
 
 export const glintNode = (fields: GlintFields, clock: Node<"float">): Node<"vec4"> => {
-  const { point, mask, light, touch, sweptAt, across } = fields;
-  const cloud = cloudAt(point.mul(GLINT.finer), clock.mul(GLINT.pace).mul(step(FROZEN_AT + 1, touch.z)));
-  const simmering = smoothstep(0.35, 0.8, cloud).mul(across.z);
-  const resting = mask.mul(simmering.add(levelOf(touch, clock).mul(GLINT.touched)));
+  const { point, metal, face, light, touch, sweptAt, across } = fields;
+  const moves = step(FROZEN_AT + 1, touch.z);
+  const cloud = cloudAt(point.mul(GLINT.finer), clock.mul(GLINT.pace).mul(moves));
+  const drifting = smoothstep(0.35, 0.7, cloud).mul(across.z).mul(LOW_MIST.thick);
+  const resting = metal.mul(levelOf(touch, clock)).mul(GLINT.touched);
   const passed = clamp(clock.sub(sweptAt).div(MIST_SECONDS.sweep), 0, 1);
   const slant = point.x.add(point.y.mul(0.5)).sub(across.x).div(across.y);
   const band = clamp(abs(slant.sub(mix(-GLINT.band, 1 + GLINT.band, passed))).div(GLINT.band), 0, 1).oneMinus();
-  const crossing = band.mul(band).mul(mask).mul(mask).mul(GLINT.bright).mul(step(passed, 0.999));
-  const colour = mix(light.rgb, vec3(WARM_RED, WARM_GREEN, WARM_BLUE), step(resting, crossing));
-  return vec4(colour, clamp(max(resting, crossing), 0, 1).mul(light.a));
+  const crossing = band.mul(band).mul(metal).mul(GLINT.bright).mul(step(passed, 0.999));
+  const walked = clamp(
+    clock
+      .div(FIRELIGHT.every)
+      .fract()
+      .mul(FIRELIGHT.every / FIRELIGHT.crosses),
+    0,
+    1,
+  );
+  const near = clamp(abs(slant.sub(mix(-FIRELIGHT.band, 1 + FIRELIGHT.band, walked))).div(FIRELIGHT.band), 0, 1);
+  const firelight = smoothstep(0, 1, near.oneMinus()).mul(FIRELIGHT.bright).mul(across.w).mul(moves);
+  const low = max(drifting, firelight).mul(face);
+  const high = max(resting, crossing);
+  const lowColour = mix(mix(light.rgb, vec3(0.82, 0.85, 0.84), LOW_MIST.grey), vec3(1, 0.82, 0.42), across.w);
+  const colour = mix(lowColour, vec3(1, 0.95, 0.8), clamp(high.div(max(high.add(low), 0.001)), 0, 1));
+  return vec4(colour, clamp(max(high, low), 0, 1).mul(light.a));
 };
 
 export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"float">): Node<"vec4"> => {
