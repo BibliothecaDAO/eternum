@@ -139,7 +139,7 @@ export function createHeraldGameSyncSession(
     transport: new HeraldGameSyncTransport({
       entry: (selection) => {
         onSnapshotProgress({ completed: 0, phase: "receiving", streaming: true, total: input.entityModels.length });
-        return readHeraldText(input.baseUrl, "entry", { id: input.gameId, ...selection }, { timeoutMs: ENTRY_PAGE_MS });
+        return readHeraldText(input.baseUrl, "entry", { id: input.gameId, ...selection }, ENTRY_PAGE_MS);
       },
       finalState: (selection) => readHerald(input.baseUrl, "review", { id: input.gameId, ...selection }),
       modelDefinition: input.modelDefinition,

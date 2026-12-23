@@ -149,7 +149,13 @@ export const heraldStreamUrl = (base: string, read: Read<typeof HERALD_STREAM>):
   return address.toString();
 };
 
-type Network = (url: string, init: RequestInit) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+interface NetworkAnswer {
+  ok: boolean;
+  status: number;
+  json(): Promise<unknown>;
+}
+
+type Network<Answered = NetworkAnswer> = (url: string, init: RequestInit) => Promise<Answered>;
 
 export interface HeraldReadOptions {
   network?: Network;
@@ -161,12 +167,15 @@ const errorCode = async (response: { json(): Promise<unknown> }): Promise<string
   return typeof body?.error === "string" ? body.error : undefined;
 };
 
-async function answerOf<Name extends HeraldRouteName>(
+const READ_MS = 10_000;
+
+async function answerOf<Name extends HeraldRouteName, Answered extends NetworkAnswer>(
+  network: Network<Answered>,
+  timeoutMs: number,
   base: string,
   name: Name,
   read: HeraldRead<Name>,
-  { network = fetch, timeoutMs = 10_000 }: HeraldReadOptions = {},
-) {
+): Promise<Answered> {
   const url = heraldUrl(base, name, read);
   const response = await network(url, { signal: AbortSignal.timeout(timeoutMs), redirect: "manual" });
   if (!response.ok)
@@ -174,19 +183,25 @@ async function answerOf<Name extends HeraldRouteName>(
   return response;
 }
 
-export const readHerald = async <Name extends HeraldRouteName>(
+export async function readHerald<Name extends HeraldRouteName>(
   base: string,
   name: Name,
   read: HeraldRead<Name>,
-  options?: HeraldReadOptions,
-): Promise<Answer<Name>> => (await answerOf(base, name, read, options)).json() as Promise<Answer<Name>>;
+  { network = fetch, timeoutMs = READ_MS }: HeraldReadOptions = {},
+): Promise<Answer<Name>> {
+  const response = await answerOf(network, timeoutMs, base, name, read);
+  return (await response.json()) as Answer<Name>;
+}
 
-export const readHeraldText = async <Name extends HeraldRouteName>(
+export async function readHeraldText<Name extends HeraldRouteName>(
   base: string,
   name: Name,
   read: HeraldRead<Name>,
-  options?: HeraldReadOptions,
-): Promise<string> => (await answerOf(base, name, read, options)).text();
+  timeoutMs: number,
+): Promise<string> {
+  const response = await answerOf(fetch, timeoutMs, base, name, read);
+  return response.text();
+}
 
 const isFinalized = (error: unknown): boolean => error instanceof HeraldHttpError && error.code === "game_finalized";
 
