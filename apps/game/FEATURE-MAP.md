@@ -1076,7 +1076,9 @@ Army skins: a Knight wears its Realm's Aspect skin once its owner holds it (the 
 the gift of the first payment, on every map and for every player's armies; at the far zoom armies are icons and at sea
 ships. `pnpm playtest --steps lab-army-skins-deep` (own armies beside three rivals' of the other Aspects), `-day` and
 `-dusk` (own armies on the Surface) reads which skin each army is drawn in, then zooms in and out, with the frame's
-draws and GPU memory at each stop; the same names ending in `-none` play the same armies with no skin held.
+draws and GPU memory at each stop; the same names ending in `-none` play the same armies with no skin held. The Skins
+page lists the five under the castle: a press names one and says which armies wear it, or how to get it. The dock, the
+army panel, Deploy, a place shared in the chat and the Deep's fights and garrisons show an army in the same skin.
 
 ## Season 1 Aspect founding
 
