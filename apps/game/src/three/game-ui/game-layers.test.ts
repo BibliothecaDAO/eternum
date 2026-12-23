@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { column, stack } from "@/three/ui/ui-node";
 import type { UiPainter } from "@/three/ui/ui-view";
+import { sheetsSteppedBack } from "@/testing/sheet-history";
 
 import { gameLayers, openGameView, openGameWindow } from "./game-layers";
 import { hudLook } from "@/three/ui/hud-look";
@@ -47,9 +48,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  await sheetsSteppedBack();
 });
 
 it("draws a popup over a panel and the panel over the frame, whichever opened first", () => {
