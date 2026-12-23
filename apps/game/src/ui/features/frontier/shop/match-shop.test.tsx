@@ -98,7 +98,7 @@ const openShop = async (
     {
       "/g/:chain/:game/:scene": (
         <GameProvider value={{ store, systemCalls } as never} account={{ address: PLAYER } as never}>
-          <DrawnSheet place="page" />
+          <DrawnSheet place="page" pageWidth={width} />
           <MatchShop onClose={() => {}} />
         </GameProvider>
       ),
@@ -129,7 +129,7 @@ afterEach(async () => {
 });
 
 it.each([words.shop.tabs.packs, words.shop.tabs.fragments, words.shop.tabs.items])(
-  "shows every price of %s whole on a 360 px phone",
+  "shows every name and price of %s whole on a 360 px phone",
   async (tab) => {
     const { page } = await openShop([held(HELD)], { width: 360 });
     await press(shelf(page), tab);
