@@ -127,7 +127,7 @@ it("adds the connected Ethereum wallet once it signed for this Realms wallet and
   expect(privy.opened).toBe(1);
   await page.press(said.use);
   expect(privy.sign).toHaveBeenCalledWith(backupProofMessage(REALMS_WALLET_ADDRESS));
-  await settled(() => expect(page.title()).toBe(said.confirmTitle(BACKUP)));
+  await settled(() => expect(page.text()).toContain(said.confirmLine(BACKUP)));
   await confirm(words.wallet.confirmPasskey);
   await settled(() => expect(page.text()).toContain(said.added));
   expect(player.identity.build.mock.lastCall![0]).toEqual([
@@ -152,7 +152,7 @@ it("offers the wallet already connected in the Shop first, and sends nothing whe
 it("removes the backup with the passkey alone", async () => {
   standAs("held");
   await openBackup();
-  await settled(() => expect(page.title()).toBe(said.removeTitle(BACKUP)));
+  await settled(() => expect(page.text()).toContain(said.removeLine(BACKUP)));
   await confirm(said.remove);
   await settled(() => expect(page.text()).toContain(said.removed(BACKUP)));
   expect(player.identity.build.mock.lastCall![0]).toEqual([
