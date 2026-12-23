@@ -50,7 +50,7 @@ interface StandingState {
   drawn: boolean;
   share: number;
   trouble: PlaceTrouble | null;
-  leftMatch: boolean;
+  opened: boolean;
 }
 
 export const useStandingPlace = create<StandingState>()(() => ({
@@ -59,7 +59,7 @@ export const useStandingPlace = create<StandingState>()(() => ({
   drawn: false,
   share: 0.2,
   trouble: null,
-  leftMatch: false,
+  opened: false,
 }));
 
 interface PlacesOfTheirOwn {
@@ -92,12 +92,7 @@ const openLauncher = (): Promise<Launcher> => {
 const isWanted = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
 
 export async function enterPlace(name: PlaceName): Promise<void> {
-  useStandingPlace.setState(({ leftMatch }) => ({
-    wanted: name,
-    trouble: null,
-    share: 0.3,
-    leftMatch: leftMatch && name === "home",
-  }));
+  useStandingPlace.setState({ wanted: name, trouble: null, share: 0.3 });
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
     if (!isWanted(name)) return;
@@ -106,7 +101,8 @@ export async function enterPlace(name: PlaceName): Promise<void> {
       loaded: () => useStandingPlace.setState({ share: 0.8 }),
       covered: () => useStandingPlace.setState({ standing: null, drawn: true }),
     });
-    if (place && isWanted(name)) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1 });
+    if (place && isWanted(name))
+      useStandingPlace.setState({ standing: { name, place }, drawn: true, opened: true, share: 1 });
   } catch (error) {
     console.error("launcher_place_failed", error);
     const trouble = error instanceof GraphicsBlockedError ? "blocked" : "failed";
@@ -140,7 +136,6 @@ export function endTravelTo(name: PlaceName): void {
 
 export async function leaveLand(): Promise<void> {
   leavePlaces();
-  useStandingPlace.setState({ leftMatch: true });
   const walker = await launcher;
   if (useStandingPlace.getState().wanted !== null) return;
   walker?.leaveLand();

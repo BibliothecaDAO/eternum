@@ -58,7 +58,7 @@ it("offers Try again beside Back once the place failed, and asks for the place a
   await act(async () => standing.useStandingPlace.setState({ trouble: "failed" }));
   expect(presses(page)).toEqual([words.tryAgain, words.back]);
   await press(page, words.tryAgain);
-  expect(standing.enterPlace).toHaveBeenCalledExactlyOnceWith("shop");
+  expect(vi.mocked(standing.enterPlace).mock.calls).toEqual([["shop"]]);
 });
 
 it("offers no Back where home itself loads and nothing was left", async () => {

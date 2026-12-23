@@ -49,19 +49,16 @@ const Opening = ({ name }: { name: PlaceName }) => {
   return null;
 };
 const open = (name: PlaceName) => show(<Opening name={name} />);
-const way = () => document.documentElement.dataset.way;
 
-it("says Going home while home opens after a match and until its picture has faded, and nowhere else", async () => {
+it("covers the first place alone: once one has opened, a place that loads or fails keeps the mist", async () => {
   await open("home");
-  expect([cover(), way()]).toEqual(["opening", undefined]);
-  await show(null);
+  expect(cover()).toBe("opening");
+  await act(async () => useStandingPlace.setState({ trouble: "failed" }));
+  expect(cover()).toBe("failed");
+  await act(async () => useStandingPlace.setState({ trouble: null, opened: true, drawn: true }));
   await leaveLand();
   await open("islands");
-  expect([cover(), way()]).toEqual(["opening", undefined]);
-  await open("home");
-  expect([cover(), way()]).toEqual(["opening", "home"]);
-  await act(async () => useStandingPlace.setState({ drawn: true }));
-  expect([cover(), way()]).toEqual([undefined, "home"]);
-  await show(null);
-  expect([cover(), way()]).toEqual([undefined, undefined]);
+  expect(cover()).toBeUndefined();
+  await act(async () => useStandingPlace.setState({ trouble: "failed" }));
+  expect(cover()).toBeUndefined();
 });

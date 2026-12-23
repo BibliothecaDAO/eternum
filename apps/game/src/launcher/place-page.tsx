@@ -52,11 +52,11 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   const shown = useStandingPlace(({ standing }) => standing?.name ?? null);
   const stands = shown === name;
   const { key } = useLocation();
-  const waits = useStandingPlace(({ wanted, drawn, standing }) => wanted === name && drawn && standing === null);
+  const waits = useStandingPlace(({ wanted, opened, standing }) => wanted === name && opened && standing === null);
   const troubled = useStandingPlace((state) => state.trouble !== null);
   const { neighbours } = PLACES[name];
   const View = shown && PLACES[shown].View;
-  useBootDocumentState(shown !== null || troubled ? "app-ready" : null);
+  useBootDocumentState(shown !== null || waits || troubled ? "app-ready" : null);
   useOpeningCover(name);
   useLayoutEffect(() => {
     return dropStandingPlace;
