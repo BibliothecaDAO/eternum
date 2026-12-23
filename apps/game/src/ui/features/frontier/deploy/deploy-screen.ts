@@ -51,7 +51,7 @@ export interface DeployScreen {
   onClose: () => void;
 }
 
-const TROOP_PORTRAIT = 46;
+const TROOP_PORTRAIT = 40;
 const TROOP_GAP = 4;
 const SLOT = { widest: 72, gap: 6, label: 40, side: 10 } as const;
 const OATH_SIZE = 24;
@@ -164,17 +164,22 @@ const troopChoice = (
     chosen,
     key: String(category),
     grow: 1,
-    gap: 2,
-    pad: [8, 4, 8, 4],
-    align: "center",
+    pad: [6, 10, 6, 10],
     label: name,
     press: () => onPick(category),
     tip: unitDetailsCard({ role: "player", name, art, category, figures }, look),
     attributes: { "data-deploy-troop": "", "aria-pressed": String(chosen) },
     body: [
-      troopPortrait(choice, look),
-      text(name, type.strong, tone.ink, { lines: 1, shrink: true }),
-      text(formatExact(atHome), type.label, tone.muted),
+      row(
+        [
+          troopPortrait(choice, look),
+          column([
+            text(name, type.strong, tone.ink, { lines: 1, shrink: true }),
+            text(formatExact(atHome), type.label, tone.muted),
+          ]),
+        ],
+        { gap: 10, align: "center" },
+      ),
     ],
   });
 };

@@ -201,7 +201,14 @@ const madeRate = (
 const chosenNote = (tile: BuildTile, { refusal, bane }: BuildScreen, look: HudLook): UiBox => {
   const { type, tone } = look;
   return column(
-    [text(tile.name, type.strong, tone.ink), whatItDoes(tile, bane, look), refusal && refusalLine(refusal, look)],
+    [
+      text(tile.name, type.strong, tone.ink),
+      whatItDoes(tile, bane, look),
+      tile.standing.kind === "price" &&
+        tile.standing.raised !== undefined &&
+        text(tile.standing.raised, type.label, tone.warn, { shrink: true }),
+      refusal && refusalLine(refusal, look),
+    ],
     { gap: 2, grow: 1, element: { tag: "div", attributes: { "data-build-chosen": "" } } },
   );
 };

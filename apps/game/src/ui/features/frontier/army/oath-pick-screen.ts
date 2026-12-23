@@ -1,11 +1,11 @@
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import { formatAmount, formatShort, frontierTroopName, orderAspect } from "@bibliothecadao/types";
+import { formatAmount, formatShort, frontierTroopName } from "@bibliothecadao/types";
 
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, image, row, text, type UiBox, type UiChildren, type UiColor } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -45,7 +45,8 @@ const EFFECT_ICON = { phone: 16, desktop: 28 };
 const CARD_SIDE = { phone: 4, desktop: 12 };
 const EFFECT_GAP = 4;
 const CARD_TOP = { phone: 14, desktop: 20 };
-const PRICE_ICON = 16;
+const PRICE_ICON = 14;
+const REROLL_HEIGHT = 34;
 const FADED = 0.45;
 
 const formOf = ({ phone }: HudLook) => (phone ? "phone" : "desktop");
@@ -69,7 +70,7 @@ export const oathPickScreen = (view: OathPickView, { look, width: across, height
     body: [
       column(
         [
-          text(slotLine(view), look.type.label, look.tone.muted, { align: "center", element: { tag: "p" } }),
+          text(slotLine(view), look.type.label, look.tone.muted, { element: { tag: "p" } }),
           row(cardsOf(view, width - left - right, look), { gap: CARD_GAP[formOf(look)], align: "stretch" }),
           asking && oathQuestion(asking, view, look),
         ],
@@ -165,7 +166,7 @@ const cardBar = ({ id, fresh, reroll }: { id: number; fresh: boolean; reroll?: C
         ? kitOf(look).badge({ word: words.oathPick.fresh, tint: "good" })
         : reroll && rerollButton(id, reroll, look),
     ],
-    { height: look.control, align: "center", justify: "center", pad: [0, 4, 8, 4] },
+    { height: REROLL_HEIGHT + 12, align: "start", justify: "center" },
   );
 
 const rerollButton = (
@@ -178,20 +179,25 @@ const rerollButton = (
   const label = byItem
     ? words.oathPick.rerollWithItem(name, rerollsHeld)
     : words.oathPick.rerollFor(name, REDRAW_PRICE);
+  const { type, tone } = look;
   const price = byItem
-    ? image(iconUrl(shopItemMeaning("OathReroll")), PRICE_ICON)
-    : row(
-        [image(iconUrl("fragment"), PRICE_ICON), text(formatShort(REDRAW_COST), look.type.labelStrong, look.tone.ink)],
-        {
-          gap: 2,
-          align: "center",
-        },
-      );
-  const button = kitOf(look).button(words.oathPick.reroll, onReroll, {
-    size: "small",
-    spoken: label,
-    end: price,
+    ? [image(iconUrl(shopItemMeaning("OathReroll")), PRICE_ICON)]
+    : [image(iconUrl("fragment"), PRICE_ICON), text(formatShort(REDRAW_COST), type.labelStrong, tone.ink)];
+  const button = kitOf(look).panel({
+    face: "quiet",
+    height: REROLL_HEIGHT,
+    pad: [0, 8, 0, 8],
+    align: "center",
+    justify: "center",
+    label,
+    press: onReroll,
     disabled,
+    body: [
+      row([text(words.oathPick.reroll, type.badge, tone.ink, { lines: 1 }), ...price], {
+        gap: 4,
+        align: "center",
+      }),
+    ],
   });
   return row([button], {
     element: {
@@ -205,16 +211,10 @@ const rerollButton = (
   });
 };
 
-const aspectOf = (id: number, look: HudLook): UiColor => {
-  const aspect = orderAspect(id);
-  return aspect === null ? look.tone.gold : look.aspect[aspect];
-};
-
 const oathCard = (card: OathCard, base: PickEffectBase, look: HudLook): UiBox => {
   const { id, width, chosen, shut, faded, cue, label, tip, attributes, press, bar, marks } = card;
   const { type, tone } = look;
   const form = formOf(look);
-  const color = aspectOf(id, look);
   const inside = width - CARD_SIDE[form] * 2;
   const pressable = kitOf(look).panel({
     face: "bare",
@@ -231,7 +231,7 @@ const oathCard = (card: OathCard, base: PickEffectBase, look: HudLook): UiBox =>
       text(
         oathName(id),
         fitting(oathName(id), [type.heading, type.strong, type.label], inside),
-        faded ? tone.muted : color,
+        faded ? tone.muted : tone.ink,
         {
           lines: 1,
           shrink: true,
