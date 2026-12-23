@@ -261,7 +261,7 @@ export const kitOf = (look: UiLook) => {
         sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
         gap: 8,
         height: picture ? picture.size + PICTURE_ROOM : height,
-        pad: [0, sidePad, 0, sidePad],
+        pad: [0, usual, 0, sidePad],
         leastSidePad: 8,
         align: "center",
         justify: "center",
@@ -407,7 +407,7 @@ export const kitOf = (look: UiLook) => {
     ...fieldsOf(look),
     ...windows,
     confirm: confirmOf(look, button, windows.frame),
-    messageCard: messageCardOf(look, button, iconButton),
+    messageCard: messageCardOf(look, button, windows.frame),
   };
 };
 

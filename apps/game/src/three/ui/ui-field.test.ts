@@ -6,7 +6,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { fieldsOf } from "./ui-field";
 import { button, confirm, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
-import { column, stack, type UiInput, type UiText } from "./ui-node";
+import { column, stack, type UiBox, type UiInput, type UiText } from "./ui-node";
 import { UiView } from "./ui-view";
 
 const { typingField, codeBoxes, sizeRow } = fieldsOf(APP_LOOK);
@@ -286,4 +286,15 @@ it("says what is wrong to a reader who cannot see it", () => {
     "true",
   ]);
   expect(input.getAttribute("aria-description")).toBe("Too short");
+});
+
+it("rims every code box: muted while it waits, the next one its own, all red when the code is refused", () => {
+  const rimsOf = (refused: boolean) => {
+    const boxes = codeBoxes({ label: "Code", value: "12", length: 4, refused, onType: () => {} }).children[0] as UiBox;
+    return boxes.children.map((box) => (box && box.kind === "box" ? box.paint?.border : undefined));
+  };
+  const { muted, bad } = APP_LOOK.tone;
+  const next = APP_LOOK.surface.well.chosen.border;
+  expect(rimsOf(false)).toEqual([muted, muted, next, muted]);
+  expect(rimsOf(true)).toEqual([bad, bad, bad, bad]);
 });

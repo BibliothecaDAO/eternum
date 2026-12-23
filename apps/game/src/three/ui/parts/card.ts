@@ -184,10 +184,9 @@ export const cardsOf = (look: UiLook) => {
   };
 
   const wordsOf = ({ title, line, foot, state }: UiCardOptions, align: "start" | "center"): UiBox => {
-    const titleLetters = line === undefined ? type.labelLight : type.labelStrong;
     return column(
       [
-        text(title, titleLetters, state === "locked" ? tone.muted : tone.ink, { align }),
+        text(title, type.labelStrong, state === "locked" ? tone.muted : tone.ink, { align }),
         line !== undefined && text(line, type.labelLight, tone.muted, { align }),
         foot && row([{ ...foot, grow: 1 }]),
       ],

@@ -5,7 +5,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { UiLayout, type UiPlaced } from "../ui-layout";
 import { APP_LOOK } from "../ui-look";
-import { column, row, type UiNode } from "../ui-node";
+import { column, row, type UiNode, type UiText } from "../ui-node";
 import { UiView } from "../ui-view";
 
 const { card } = kitOf(APP_LOOK);
@@ -120,4 +120,13 @@ it("keeps its mark out of the way of a picture shown alone, in the card's own co
   const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
   const at = everyBox(placed).find(({ node }) => node.key === "mark")!;
   expect([placed.width - at.x - at.width, at.y]).toEqual([5, 10]);
+});
+
+it("writes a card's name in one weight, with a line under it or none", () => {
+  const nameStyle = (line?: string) => {
+    const textsIn = (node: UiNode): UiText[] =>
+      node.kind === "text" ? [node] : node.kind === "box" ? node.children.flatMap(textsIn) : [];
+    return textsIn(card({ title: "Base", line, press: () => {} })).find(({ text }) => text === "Base")!.style;
+  };
+  expect(nameStyle()).toEqual(nameStyle("second row"));
 });

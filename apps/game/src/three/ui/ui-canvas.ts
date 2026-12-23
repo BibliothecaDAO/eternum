@@ -276,9 +276,9 @@ export class UiCanvas implements UiPainter {
     const picture = this.picture(node.url);
     if (!picture) return;
     const cut = cutOf(node, this.raster);
-    const { width, height, radius, covers, across, down } = cut;
+    const { width, height, radius, cut: corner, covers, across, down } = cut;
     const tint: UiColor = [1, 1, 1, node.opacity ?? 1];
-    const key = `${node.url}|${width}|${height}|${radius}|${covers}|${across}|${down}`;
+    const key = `${node.url}|${width}|${height}|${radius}|${corner}|${covers}|${across}|${down}`;
     for (const left of tileStarts(width))
       for (const top of tileStarts(height)) {
         const wide = Math.min(UI_SPRITE_MAX_PX, width - left);

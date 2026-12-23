@@ -168,10 +168,12 @@ export const PLATE_LETTERS = {
 
 const WINDOW_TITLE = { phone: 20, computer: 24, phoneTo: 400 } as const;
 
-const windowTitle = (width: number): UiTextStyle => ({
-  ...letters.title,
-  size: width > WINDOW_TITLE.phoneTo ? WINDOW_TITLE.computer : WINDOW_TITLE.phone,
-});
+const TITLE_LINE = 1.25;
+
+const windowTitle = (width: number): UiTextStyle => {
+  const size = width > WINDOW_TITLE.phoneTo ? WINDOW_TITLE.computer : WINDOW_TITLE.phone;
+  return { ...letters.title, size, line: Math.round(size * TITLE_LINE) };
+};
 
 const { tone: painted, bar, count, title: titles, shade } = UI_SKIN;
 
