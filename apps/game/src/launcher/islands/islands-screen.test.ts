@@ -4,9 +4,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import type { IslandsPlace } from "@/three/launcher/islands";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
+import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
+import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
 
+import { placePicture } from "@/three/constants/kit-pictures";
 import { type IslandGame, type IslandsFacts, islandsScreen } from "./islands-screen";
 
 const SIZES = [
@@ -32,13 +35,30 @@ const ONE = gameNamed(1);
 const NOT_BEGUN = gameNamed(5, null);
 const FIVE = [ONE, gameNamed(2), gameNamed(3), gameNamed(4), NOT_BEGUN];
 
+const doorTo = (place: "skins" | "season" | "shop" | "chat" | "settings", word: string) => ({
+  iconUrl: placePicture(place),
+  word,
+  href: `/${place}`,
+});
+const WAYS = {
+  doors: {
+    skins: doorTo("skins", words.launcherHome.skins),
+    season: { ...doorTo("season", words.desktopAppPlace.season), line: "727th" },
+    shop: doorTo("shop", words.desktopAppPlace.shop),
+    chat: { ...doorTo("chat", words.chat.chat), count: 3 },
+  },
+  settings: doorTo("settings", words.profile.settings),
+  order: 1,
+  follow: vi.fn(),
+};
+
 const FACTS: IslandsFacts = {
   games: { frontier: [ONE], blitz: [], eternum: [] },
   picked: ONE,
   pick,
   failure: null,
   purse: { lords: "99.9K", fragments: "99.9K" },
-  open: vi.fn(),
+  ways: WAYS,
 };
 
 const SIGN_SHARES = {
@@ -116,4 +136,29 @@ it("shows only that it loads while its games are read: no island, no game, no bu
   expect(rows()).toHaveLength(0);
   expect(saying(words.app.enter)).toBeUndefined();
   expect(surface.textContent).not.toContain(CLOSED);
+  expect([...surface.querySelectorAll("nav a, [role=navigation] a")].map((door) => door.getAttribute("href"))).toEqual(
+    Object.values(WAYS.doors).map(({ href }) => href),
+  );
+});
+
+it.each(SIZES)("leads back home from its own name, at $width wide", (screen) => {
+  stand({}, screen);
+  const title = surface.querySelector("h1")!;
+  expect(title.textContent).toBe(words.launcherHome.games);
+  title.closest("a")!.click();
+  expect(WAYS.follow.mock.calls).toEqual([["/"]]);
+});
+
+const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
+
+it.each(SIZES)("keeps its list of games above the bar at $width wide", (screen) => {
+  const layout = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  );
+  const drawn = islandsScreen({ ...FACTS, ...GAMES["five games"] }, screen, signsOverIslands);
+  const boxes = everyBox(layout.place(drawn, 0, 0, screen.width, screen.height));
+  const list = boxes.find(({ node }) => node.kind === "box" && node.scroll !== undefined)!;
+  const bar = boxes.find(({ node }) => node.element?.attributes?.role === "navigation")!;
+  expect(list.y + list.height).toBeLessThanOrEqual(bar.y);
 });

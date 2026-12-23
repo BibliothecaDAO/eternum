@@ -16,6 +16,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { usePlaceFailure } from "../place-failure";
 import { NEXT_SEASON_PATH } from "../places-route";
+import { usePlaceDoors } from "../use-place-doors";
 import { usePurse } from "../use-purse";
 import { type IslandEntry, type IslandGame, type IslandGames, ISLANDS, type IslandsFacts } from "./islands-screen";
 import { useBlitzIsland } from "./use-blitz-island";
@@ -83,11 +84,11 @@ const pickedFrom = (games: IslandGames, key: string | null): IslandGame | null =
 };
 
 export const useIslandsFacts = () => {
-  const navigate = useNavigate();
   const facts = usePlayFacts();
   const frontier = useFrontierGames(facts);
   const blitz = useBlitzIsland(facts.signedIn, facts.now);
   const purse = usePurse();
+  const ways = usePlaceDoors();
   const [pickedKey, pick] = useState<string | null>(null);
   const games = isStillRead(facts) ? null : { frontier, blitz: blitz.games, eternum: [] };
   const screen: IslandsFacts = {
@@ -96,7 +97,7 @@ export const useIslandsFacts = () => {
     pick,
     failure: usePlaceFailure(facts),
     purse,
-    open: (path) => navigate(path),
+    ways,
   };
   return { screen, queue: blitz.queue, leaveQueue: blitz.leave };
 };
