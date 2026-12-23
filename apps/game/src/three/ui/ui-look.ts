@@ -19,7 +19,10 @@ type UiRole =
   | "labelStrong"
   | "badge"
   | "caps"
-  | "place";
+  | "place"
+  | "placeNear"
+  | "placeFar"
+  | "plateLine";
 type UiTone =
   | "ink"
   | "muted"
@@ -100,10 +103,26 @@ export const titled = (style: UiTextStyle): UiTextStyle => ({
   weight: APP_TYPE.game.weight,
 });
 
-export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], "caps" | "place"> => ({
-  caps: { ...label, spacing: label.size * CAPS_SPACING },
-  place: { ...titled(value), spacing: value.size * DISPLAY_SPACING },
-});
+const NEAR = { size: 27, line: 32 } as const;
+const FAR = { size: 17, line: 21 } as const;
+const UNDER_NAME = { size: 13, line: 16 } as const;
+
+type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "plateLine";
+
+export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], DisplayRole> => {
+  const place = (size: Pick<UiTextStyle, "size" | "line">): UiTextStyle => ({
+    ...titled(value),
+    ...size,
+    spacing: size.size * DISPLAY_SPACING,
+  });
+  return {
+    caps: { ...label, spacing: label.size * CAPS_SPACING },
+    place: place({ size: value.size, line: value.line }),
+    placeNear: place(NEAR),
+    placeFar: place(FAR),
+    plateLine: { ...label, ...UNDER_NAME },
+  };
+};
 
 const pixels = (value: string): number => parseFloat(value);
 
