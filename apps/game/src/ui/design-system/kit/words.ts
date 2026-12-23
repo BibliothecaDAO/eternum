@@ -3156,9 +3156,9 @@ const LAUNCHER_HOME_WORDS = {
   onDay: (title: string, day: number) => `${title} · ${DAY} ${formatExact(day)}`,
 } as const;
 
-export const PLACE_BAR_SIDES = { before: ["skins", "season"], after: ["shop", "chat"] } as const;
-export const PLACE_BAR = [...PLACE_BAR_SIDES.before, "play", ...PLACE_BAR_SIDES.after] as const;
-const PLACE_BAR_WORDS: Record<(typeof PLACE_BAR)[number], string> = {
+const BAR_SIDES = { before: ["skins", "season"], after: ["shop", "chat"] } as const;
+export const PLACE_BAR = { ...BAR_SIDES, inOrder: [...BAR_SIDES.before, "play", ...BAR_SIDES.after] } as const;
+const PLACE_BAR_WORDS: Record<(typeof PLACE_BAR.inOrder)[number], string> = {
   skins: LAUNCHER_HOME_WORDS.skins,
   season: WORDS.season,
   play: WORDS.play,

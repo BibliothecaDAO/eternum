@@ -8,7 +8,7 @@ import { bigTitle, button, iconButton, name, placeBar, type PlaceDoor, price, sh
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
-import { PLACE_BAR_SIDES, words } from "@/ui/design-system/kit/words";
+import { PLACE_BAR, words } from "@/ui/design-system/kit/words";
 
 import type { Purse } from "./use-purse";
 
@@ -50,7 +50,7 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
 type Open = (path: string) => void;
 type PlayAtTheMiddle = Parameters<typeof placeBar>[0]["play"];
 
-type DoorName = (typeof PLACE_BAR_SIDES)[keyof typeof PLACE_BAR_SIDES][number];
+type DoorName = Exclude<(typeof PLACE_BAR.inOrder)[number], "play">;
 
 export interface PlaceDoors {
   doors: Record<DoorName, PlaceDoor>;
@@ -94,8 +94,8 @@ export const placeDoorsBar = (
     {
       label: words.app.play,
       play: play && { ...play, signUrl: order === null ? undefined : orderSign(orderMeaning(order)) },
-      before: doorPair(doors, PLACE_BAR_SIDES.before),
-      after: doorPair(doors, PLACE_BAR_SIDES.after),
+      before: doorPair(doors, PLACE_BAR.before),
+      after: doorPair(doors, PLACE_BAR.after),
       chosen,
       open: follow,
     },

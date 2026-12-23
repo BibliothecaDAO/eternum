@@ -696,7 +696,7 @@ export const loadBalanceSources = async () => {
         wallet: walletWords,
       },
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/kit/words.ts"));
-    const barPlaces = placeBar.map((place) => placeBarWords[place]);
+    const barPlaces = placeBar.inOrder.map((place) => placeBarWords[place]);
     const { STARKNET_WALLETS: starknetWallets } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/modules/identity/starknet-wallets.ts"),
     );
