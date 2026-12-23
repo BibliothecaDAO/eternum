@@ -81,7 +81,10 @@ it("holds a phone's match with chat open on its first picture, no drawing over a
 });
 
 const drawWithAnyPen = () => {
-  const pen = new Proxy({}, { get: () => () => {}, set: () => true });
+  const pen = new Proxy(
+    {},
+    { get: () => () => ({ width: 20, fontBoundingBoxAscent: 8, fontBoundingBoxDescent: 2 }), set: () => true },
+  );
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
 };
 

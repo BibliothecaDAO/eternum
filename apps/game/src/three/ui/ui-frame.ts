@@ -63,13 +63,19 @@ const staysInside = (seen: Area, frame: UiPlaced): boolean => {
   );
 };
 
-const nameOf = ({ node }: UiPlaced): string =>
-  node.kind === "text" ? node.text : node.kind === "image" ? node.url.split("/").at(-1)! : "";
+const fileOf = (url: string): string => url.split("/").at(-1)!;
+
+const nameOf = ({ node }: UiPlaced): string => {
+  if (node.kind === "text") return node.text;
+  if (node.kind === "image") return fileOf(node.url);
+  const drawn = node.kind === "box" ? node.paint?.rendered : undefined;
+  return drawn ? fileOf(drawn.url) : "a plain ground";
+};
 
 export const overTheirFrame = (placed: UiPlaced, frame: UiPlaced | null = null): string[] => {
   if (placed.node.silent) return [];
   const seen = frame && seenOf(placed);
-  if (seen) return staysInside(seen, frame) ? [] : [nameOf(placed)];
+  if (seen) return staysInside(seen, frame) ? [] : [`${nameOf(placed)} over ${nameOf(frame)}`];
   const around = isFrame(placed) ? placed : cutsItsContent(placed) ? null : frame;
   return placed.children.flatMap((child) => overTheirFrame(child, around));
 };

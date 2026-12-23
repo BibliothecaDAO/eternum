@@ -17,7 +17,7 @@ it("stands a rendered plate's face on its button, keeps both ends whole and stre
 
 it("keeps a rendered panel's four corners at their own size, whatever the panel's", () => {
   const picture = { width: 440, height: 440 };
-  const nine = { tops: [60, 40] as const, pixels: 2 };
+  const nine = { tops: [60, 40] as const, pixels: 2, rim: 3 };
   const face = { left: 20, top: 20, width: 400, height: 400 };
   const panel = { url: "oak", face, ends: [60, 60] as const, nine };
   const cornersAt = (width: number, height: number) => {
