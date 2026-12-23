@@ -124,9 +124,17 @@ const shelf = (view: Wardrobe, width: number, room: number, screen: PlaceScreen)
   const castles = cardLines(view.cards.map(castleFace), inside, screen);
   const rows = [
     ...castles,
-    row([text(words.armySkins.title, outlined(TYPE.placeFar), TONE.ink, { lines: 1, element: { tag: "h2" } })], {
-      key: "army",
-    }),
+    row(
+      [
+        text(words.armySkins.title, outlined(screen.phone ? TYPE.placeLeast : TYPE.placeFar), TONE.ink, {
+          lines: 1,
+          element: { tag: "h2" },
+        }),
+      ],
+      {
+        key: "army",
+      },
+    ),
     ...cardLines(view.armySkins.map(armyFace), inside, screen),
   ];
   const inSight = rows.slice(0, layoutOf(screen).linesInSight + 1);
