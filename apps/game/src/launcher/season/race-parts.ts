@@ -20,6 +20,7 @@ interface RaceActions {
 
 interface BoardRoom {
   phone: boolean;
+  pictureOverTabs?: boolean;
   height?: number;
 }
 
@@ -233,13 +234,14 @@ export const racePartsOf = (look: UiLook) => {
       tip: tip({ title: name }),
     });
 
-  const boardTabs = (race: RaceBoard, actions: RaceActions, phone: boolean): UiBox =>
+  const boardTabs = (race: RaceBoard, actions: RaceActions, { phone, pictureOverTabs = false }: BoardRoom): UiBox =>
     column(
       [
         tabs<AspectId | 0>({
           label: words.season.gloryLeaderboard,
+          ...(pictureOverTabs && { face: "under", phone }),
           choices: [
-            { key: 0, label: words.season.allPlayers },
+            { key: 0, label: words.season.allPlayers, iconUrl: pictureOverTabs ? art("crown") : undefined },
             ...aspects.map(({ id, name }) => ({
               key: id,
               label: name,
@@ -264,7 +266,7 @@ export const racePartsOf = (look: UiLook) => {
     });
 
   const boardInside = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiNode[] => [
-    ...(race.cards.length > 0 ? [boardTabs(race, actions, room.phone), rule()] : []),
+    ...(race.cards.length > 0 ? [boardTabs(race, actions, room), rule()] : []),
     ...rosterParts(race, actions, room),
   ];
 

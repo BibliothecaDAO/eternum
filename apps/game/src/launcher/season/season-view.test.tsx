@@ -671,6 +671,9 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     expect(
       [...container.querySelectorAll("[data-aspect-id][data-own]")].map((card) => card.getAttribute("data-aspect-id")),
     ).toEqual([String(ownAspect)]);
+    expect(container.querySelector("[data-aspect-id][data-own]")?.textContent).toContain(
+      `${aspectName(ownAspect)} · ${words.app.you}`,
+    );
     press(container.querySelector<HTMLElement>('[data-aspect-id="1"]')!);
     const head = () => container.querySelector('[data-aspect-head="1"]')!;
     await vi.waitFor(() => expect(head()).not.toBeNull());

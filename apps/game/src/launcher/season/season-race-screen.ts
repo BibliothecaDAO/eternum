@@ -1,9 +1,9 @@
-import { aspectName, formatExact } from "@bibliothecadao/types";
+import { aspectName } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { TowerFoot } from "@/three/launcher/season";
 import { outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status-model";
@@ -28,8 +28,8 @@ export interface RaceAtRest {
 const GAP = 6;
 const STATUS = { phone: { width: 250, height: 44 }, desktop: { width: 290, height: 44 } } as const;
 const ASPECT = {
-  phone: { height: 82, emblem: 26 },
-  desktop: { width: 190, height: 60, emblem: 34, underFoot: 62 },
+  phone: { height: 96, emblem: 26, you: { across: 30, down: 9 } },
+  desktop: { width: 190, height: 62, emblem: 38, underFoot: 62 },
 } as const;
 const FOOT = { height: 56, width: 270 } as const;
 const ARROW = 16;
@@ -60,6 +60,25 @@ const seasonStatus = (race: SeasonRace, openPast: RaceDoors["openPast"], screen:
   });
 };
 
+const phonePlateInside = (card: AspectCardData, sign: UiNode, name: UiNode, width: number): UiBox => {
+  const { height, you } = ASPECT.phone;
+  return stack(
+    [
+      column(
+        [
+          sign,
+          name,
+          text(words.seasonBoard.progress(card.height), TYPE.labelStrong, TONE.gold, { lines: 2, align: "center" }),
+        ],
+        { width, height, align: "center", justify: "center" },
+      ),
+      card.own &&
+        row([text(words.app.you, TYPE.label, TONE.good, { lines: 1 })], { offset: [width - you.across, you.down] }),
+    ],
+    { width, height },
+  );
+};
+
 const aspectPlate = (
   card: AspectCardData,
   isLit: boolean,
@@ -69,8 +88,9 @@ const aspectPlate = (
 ): UiBox => {
   const { height, emblem } = ASPECT[layoutOf(screen)];
   const sign = image(iconUrl(aspectMeaning(card.aspectId), 128), emblem);
-  const built = text(formatExact(card.height), TYPE.strong, TONE.gold, { lines: 1 });
-  const name = text(aspectName(card.aspectId), TYPE.label, TONE.ink, { lines: 1 });
+  const called = aspectName(card.aspectId);
+  const ink = card.own ? TONE.good : TONE.ink;
+  const name = text(card.own && !screen.phone ? `${called} · ${words.app.you}` : called, TYPE.label, ink, { lines: 1 });
   return panel({
     face: screen.phone ? "block" : "button",
     width,
@@ -78,7 +98,7 @@ const aspectPlate = (
     align: "center",
     justify: "center",
     chosen: isLit,
-    label: `${aspectName(card.aspectId)}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
+    label: `${called}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
     press: open,
     voice: "click",
     attributes: {
@@ -87,8 +107,13 @@ const aspectPlate = (
       ...(card.own && { "data-own": "" }),
     },
     body: screen.phone
-      ? [column([sign, built, name], { align: "center", gap: 1 })]
-      : [row([sign, column([name, built])], { gap: 10, align: "center" })],
+      ? [phonePlateInside(card, sign, name, width)]
+      : [
+          row(
+            [sign, column([name, text(words.seasonBoard.progress(card.height), TYPE.strong, TONE.gold, { lines: 1 })])],
+            { gap: 10, align: "center" },
+          ),
+        ],
   });
 };
 
@@ -154,9 +179,7 @@ export const raceAtRest = (
       ? ([under.x - width / 2, Math.min(under.y + ASPECT.desktop.underFoot, lowest)] as const)
       : ([side + index * (width + GAP), lowest] as const);
     return {
-      ...aspectPlate(card, race.outcome ? race.outcome.aspect === card.aspectId : card.own, width, screen, () =>
-        doors.openBoard(card.aspectId),
-      ),
+      ...aspectPlate(card, race.outcome?.aspect === card.aspectId, width, screen, () => doors.openBoard(card.aspectId)),
       offset,
     };
   });

@@ -29,7 +29,11 @@ const boardWindow = (race: SeasonRace, chooseBoard: (board: SeasonRace["board"])
           attributes: { "data-roster": String(race.board) },
           body: () => [
             shown && aspectHead(shown),
-            ...boardInside(race, { chooseBoard }, { phone, height: height - AROUND_THE_ROWS - (shown ? HEAD : 0) }),
+            ...boardInside(
+              race,
+              { chooseBoard },
+              { phone, pictureOverTabs: true, height: height - AROUND_THE_ROWS - (shown ? HEAD : 0) },
+            ),
           ],
         },
         {
