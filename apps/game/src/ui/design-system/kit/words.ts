@@ -1473,7 +1473,6 @@ const YOUR_FRIENDS = "Your friends";
 const REFERRALS_WORDS = {
   invite: "Invite friends",
   yourCode: "Your code",
-  friendCode: "A friend's code",
   reward: `You both get ${FRIEND_REWARD} when your friend beats their first ${VEIL_BOSS}.`,
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: "Friends who open your link pick their own Aspect.",
@@ -2273,7 +2272,6 @@ const INVITE_WORDS = {
   post: "Post on X",
   copy: "Copy link",
   copied: "Link copied",
-  making: "Creating link…",
   failed: "Could not create invite link.",
   copyFailed: "Could not copy link.",
 } as const;

@@ -2,7 +2,6 @@ import type { ComponentType, ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { CodeWindow } from "@/launcher/codes/code-window";
-import { InviteWindow } from "@/launcher/hall/invite-window";
 import { PlacePage } from "@/launcher/place-page";
 import { AppChatWindow } from "@/launcher/windows/chat-window";
 import { NewsWindow } from "@/launcher/windows/news-window";
@@ -24,7 +23,6 @@ const LAB_WINDOWS = {
   recovery: WalletRecoveryWindow,
   backup: (props) => <WalletBackupWindow privyAppId={LAB_PRIVY_APP_ID} {...props} />,
   code: (props) => <CodeWindow owner={LAB_SESSION.user.id} {...props} />,
-  invite: (props) => <InviteWindow owner={LAB_SESSION.user.id} {...props} />,
 } satisfies Record<string, ComponentType<{ onClose: () => void }>>;
 
 type LabWindowName = keyof typeof LAB_WINDOWS;

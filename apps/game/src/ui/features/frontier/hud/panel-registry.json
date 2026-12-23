@@ -840,19 +840,6 @@
       "action": "lab-only"
     }
   },
-  "window-invite": {
-    "label": "Invite friends",
-    "category": "shell-modal",
-    "viewports": ["desktop", "phone"],
-    "selector": "[role='dialog']",
-    "local": {
-      "kind": "route",
-      "path": "/lab/app/wallet-ready/window/invite"
-    },
-    "dev": {
-      "action": "lab-only"
-    }
-  },
   "sign-in-code": {
     "label": "Sign-In, emailed code",
     "category": "shell-modal",
