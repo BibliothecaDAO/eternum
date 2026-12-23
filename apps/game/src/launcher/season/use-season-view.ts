@@ -39,6 +39,7 @@ import { useWallClockMinutes } from "@/shell/use-now";
 import { gloryRowOf, mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { isSeasonOne } from "@/shell/season-tab/archive/season-one";
 import { gameOfResults, resultsHref } from "@/shell/season-tab/results-link";
+import { boardLeftOpen, leaveBoardOpen } from "./board-left-open";
 import { emptyBoardWords } from "./race-parts";
 import type { PastSeasonRow, RosterRow, RosterState, SeasonView } from "./season-screen";
 
@@ -47,7 +48,7 @@ import { faceOf } from "./player-face";
 import { outcomeOf, useBoardOnlySeason, useFinishedSeason, useRaceResult } from "./use-season-result";
 
 export const useSeasonView = (address: string | null) => {
-  const [board, setBoard] = useState<AspectId | 0>(0);
+  const [board, setBoard] = useState<AspectId | 0>(() => boardLeftOpen() ?? 0);
   const named = useMemo(() => (address === null ? null : gameOfResults(address)), [address]);
   const current = useSeason();
   const finished = useFinishedSeason(named);
@@ -140,12 +141,18 @@ const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): Roster
     empty: emptyBoardWords(board),
     rows: rows.map(({ aspect, rank, member }): RosterRow => {
       const { glory, ...row } = gloryRowOf(rank, member, member.entity_id === ownHome);
+      const openPlayer = playerLink(member.owner);
       return {
         ...row,
         aspect,
         figures: [{ icon: "victory", value: glory, label: words.aspectPage.glory }],
         face: faceOf(names, member.owner),
-        open: playerLink(member.owner),
+        open:
+          openPlayer &&
+          (() => {
+            leaveBoardOpen(board);
+            openPlayer();
+          }),
       };
     }),
   };

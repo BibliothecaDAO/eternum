@@ -7,6 +7,7 @@ import { useBuiltPlace } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
+import { boardLeftOpen } from "./board-left-open";
 import { seasonScreen } from "./season-screen";
 import { BoardWindow, PastSeasonsWindow, PrizesWindow, ResultWindow } from "./season-windows";
 import { useSeasonPrizes } from "./use-season-prizes";
@@ -14,12 +15,22 @@ import { useSeasonView } from "./use-season-view";
 
 type Opened = "board" | "past" | "prizes" | "result";
 
+interface OpenedAt {
+  season: string | null;
+  window: Opened | null;
+}
+
 export const SeasonView = () => {
   const { id = null } = useParams();
   const purse = usePurse();
   const ways = usePlaceDoors();
   const place = useBuiltPlace("season");
-  const [opened, setOpened] = useState<Opened | null>(null);
+  const [openedAt, setOpenedAt] = useState<OpenedAt>(() => ({
+    season: id,
+    window: boardLeftOpen() === null ? null : "board",
+  }));
+  const opened = openedAt.season === id ? openedAt.window : null;
+  const setOpened = (window: Opened | null) => setOpenedAt({ season: id, window });
   const { season, view, chooseBoard, towers, finishHeight } = useSeasonView(id);
   const pools = useSeasonPrizes(season?.status === "Live" ? season : null);
   const standings = JSON.stringify([towers, finishHeight]);
@@ -27,9 +38,6 @@ export const SeasonView = () => {
     const [entries, goal] = JSON.parse(standings) as [typeof towers, number];
     place?.standTowers(entries, goal);
   }, [place, standings]);
-  useEffect(() => {
-    setOpened(null);
-  }, [id]);
   const past = view.state === "race" ? view.past : [];
   usePlaceView((screen) =>
     seasonScreen(
