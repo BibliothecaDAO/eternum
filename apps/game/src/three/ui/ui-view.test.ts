@@ -7,7 +7,7 @@ import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
 import { column, image, row, stack, text, type UiColor, type UiMove, type UiNode, type UiPaint } from "./ui-node";
 import { textLines, textWidth } from "./ui-type";
-import { UiView } from "./ui-view";
+import { type UiPainter, UiView } from "./ui-view";
 
 const INK = [1, 1, 1, 1] as const;
 const VISIBLE_ROWS = 10;
