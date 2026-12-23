@@ -690,7 +690,7 @@ const SLOT_EMPTY = "Empty";
  * A site as its map hover and its card both name it: its own name, then its kind ("Brimdeep Rift"); the kind alone
  * where it has no name. A kind that is its guard (a camp's Troll) is said once, as the guard, so it is left out here.
  */
-const ownerAndAspect = (owner: string, aspect: string) => `${owner} · ${aspect}`;
+const ownerAspect = (aspect: string) => `· ${aspect}`;
 const siteTitle = (place: string | undefined, kind: string, guard: string | undefined): string =>
   [place, kind === guard ? undefined : kind].filter(Boolean).join(" ");
 const ARRIVING = "Arriving";
@@ -3279,7 +3279,7 @@ const en = {
   undefended: UNDEFENDED,
   slotAdd: SLOT_ADD,
   slotEmpty: SLOT_EMPTY,
-  ownerAndAspect: ownerAndAspect,
+  ownerAspect: ownerAspect,
   siteTitle: siteTitle,
   arriving: ARRIVING,
   chests: CHESTS,

@@ -1,5 +1,8 @@
+import type { GloryTier } from "@bibliothecadao/types";
+
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { blend, column, image, row, stack, text, type UiBox, type UiNode, type UiText } from "../ui-node";
+import { blend, column, image, row, stack, text, type UiBox, type UiNode } from "../ui-node";
+import { gloryFrameOf } from "./glory-frame";
 
 export const MAP_DISC_SIZE = 34;
 const DISC_ICON = 24;
@@ -102,8 +105,8 @@ export const mapLabelOf = (look: UiLook) => {
     return stack([inside, bar], { height, clipped: true, paint: selected ? face.chosen : face.rest });
   };
 
-  const name = (words: string, tint: UiTint): UiText =>
-    text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
+  const name = (words: string, tint: UiTint, glory?: GloryTier): UiNode =>
+    gloryFrameOf(look)(text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint)), glory);
 
   return { disc, tag, seat, opened, name };
 };

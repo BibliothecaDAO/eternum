@@ -46,7 +46,8 @@ export class UiLayout {
     private readonly tipOf: (words: string) => UiNode,
   ) {}
 
-  place(node: UiNode, x: number, y: number, width: number, height: number, id = "ui"): UiPlaced {
+  place(given: UiNode, x: number, y: number, width: number, height: number, id = "ui"): UiPlaced {
+    const node = this.asItFits(given, width);
     const inner = this.placeInside(node, x, y, width, height, id);
     const [, , bottom] = node.kind === "box" ? padOf(node) : NO_PAD;
     return {
@@ -88,6 +89,11 @@ export class UiLayout {
     const size = this.sizeOf(node, Math.min(most, node.width ?? Infinity));
     byWidth.set(most, size);
     return size;
+  }
+
+  private asItFits(node: UiNode, width: number): UiNode {
+    if (node.kind !== "box" || !node.squeezed) return node;
+    return this.measure(node, Infinity).width > width + 0.5 ? node.squeezed : node;
   }
 
   private placeTip(given: UiNode | string, id: string): UiPlaced {
