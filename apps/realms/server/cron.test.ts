@@ -67,6 +67,17 @@ it("checks wallet recoveries and clears the recovery pushes no device can take a
   expect((await DB.prepare("SELECT * FROM wallet_recovery_pushes").all()).results).toEqual([]);
 });
 
+it("deletes the addresses that asked for sign-in codes once their day has ended, and keeps today's", async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  await DB.batch(
+    ["2026-01-01", today].map((day) =>
+      DB.prepare(`INSERT INTO "sign_in_mails" ("day", "network", "asked") VALUES (?, '192.0.2.1', 1)`).bind(day),
+    ),
+  );
+  await cron();
+  expect((await DB.prepare(`SELECT "day" FROM "sign_in_mails"`).all()).results).toEqual([{ day: today }]);
+});
+
 it("runs shop settlement and every later step when an earlier step throws, then fails the cron naming it", async () => {
   ran.failing.add("notices");
   ran.failing.add("deletions");
