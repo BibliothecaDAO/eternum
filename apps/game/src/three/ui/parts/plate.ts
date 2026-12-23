@@ -11,11 +11,10 @@ const OF_THE_SKIN = {
   well: "well",
   gold: "primary",
 } as const satisfies Record<string, SurfaceName>;
-const ROUND = { round: "button", add: "add" } as const satisfies Record<string, DiscName>;
+const ROUND = { round: "button" } as const satisfies Record<string, DiscName>;
 
 export interface PlateOptions {
   face?: "bare" | keyof typeof OF_THE_SKIN | keyof typeof ROUND;
-  corner?: "panel" | "control";
   chosen?: boolean;
   off?: boolean;
   edge?: UiTint;
@@ -38,7 +37,7 @@ export const plateOf = (look: UiLook) => {
 
   return (
     box: UiBox,
-    { face = "panel", corner, chosen = false, off = false, edge, edgeWidth = 1 }: PlateOptions = {},
+    { face = "panel", chosen = false, off = false, edge, edgeWidth = 1 }: PlateOptions = {},
   ): UiBox => {
     const { rest, hover, chosen: lit, off: grey } = drawingOf(face);
     const pressed = box.element?.press ?? box.element?.href;
@@ -46,7 +45,6 @@ export const plateOf = (look: UiLook) => {
       ...box,
       paint: {
         ...(off ? grey : chosen ? lit : rest),
-        ...(corner && { radius: look.radius[corner] }),
         ...(isRound(face) && { radius: halfAcross(box) }),
         ...(edge && { border: tintOf(look, edge), borderWidth: edgeWidth }),
       },

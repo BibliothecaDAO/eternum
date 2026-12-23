@@ -95,9 +95,18 @@ export class PointerOrderTip {
 
   /** The refusal or the tile's line, placed where its tile stands now; nothing where it cannot stand. */
   private say(): void {
-    const line = this.hex && (this.refusal === null ? this.place(this.hex) : this.placeLine(this.hex, this.refusal));
+    const line = this.isDrawn() ? this.placed() : null;
     if (!line) this.gone();
-    this.draw(isCoarsePointer() && !this.held ? null : line);
+    this.draw(line);
+  }
+
+  private isDrawn(): boolean {
+    return this.held || !isCoarsePointer();
+  }
+
+  private placed(): PlacedLine | null {
+    if (this.hex === null) return null;
+    return this.refusal === null ? this.place(this.hex) : this.placeLine(this.hex, this.refusal);
   }
 
   private draw(line: PlacedLine | null): void {

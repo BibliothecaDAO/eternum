@@ -1109,20 +1109,30 @@ function labelsDrawn({ seen, played }) {
 }
 
 async function leaveByTheHud({ browser, owner }) {
-  if (onADesktop()) return leaveByBack({ browser, owner });
-  browser.click("Menu");
-  const exit = await readUntil(() => browser.read(buttonNamed("Exit")), Boolean, SHEET_WAIT_MS);
-  if (!exit) return { missing: "Menu showed no Exit" };
-  browser.click("Exit");
-  return { by: "Menu, Exit", ...(await theLauncher(browser, owner)) };
+  const [panel, way] = onADesktop() ? [HUD_WORDS.settings, wordAt("settings.leaveGame")] : ["Menu", "Exit"];
+  if (onADesktop()) await openPlace(browser, panel);
+  else browser.click(panel);
+  const offered = await readUntil(() => browser.read(buttonNamed(way)), Boolean, SHEET_WAIT_MS);
+  if (!offered) return { missing: `${panel} showed no ${way}` };
+  return leaveBy(`${panel}, ${way}`, () => browser.click(way), { browser, owner });
 }
 
 async function leaveByBack({ browser, owner }) {
-  browser.run(["back"]);
-  return { by: "Back", ...(await theLauncher(browser, owner)) };
+  return leaveBy("Back", () => browser.run(["back"]), { browser, owner });
+}
+
+async function leaveBy(by, leave, { browser, owner }) {
+  const page = browser.read(PAGE_LOADED_AT);
+  leave();
+  const reached = await theLauncher(browser, owner);
+  if (browser.read(PAGE_LOADED_AT) !== page)
+    throw new Error(`${by} loaded the page again on its way to ${reached.path}`);
+  return { by, ...reached };
 }
 
 const LAUNCHER_PLACES = ["/", "/islands"];
+
+const PAGE_LOADED_AT = "JSON.stringify(performance.timeOrigin)";
 
 async function theLauncher(browser, owner) {
   const path = await readUntil(
@@ -1302,7 +1312,8 @@ async function sweepTheBoard({ browser, extraScreenshot }) {
   const taps = [];
   for (const offset of boardPoints()) {
     browser.hover(offset);
-    const hover = await readUntil(() => browser.read(BOARD_HOVER), Boolean, HOVER_WAIT_MS, {
+    const hover = await readUntilStill(() => browser.read(BOARD_HOVER), HOVER_WAIT_MS, {
+      same: isTheSameLabel,
       everyMs: HOVER_POLL_MS,
     });
     browser.tap(offset);
@@ -1313,6 +1324,8 @@ async function sweepTheBoard({ browser, extraScreenshot }) {
   }
   return { taps, signed: browser.read(LAB_SENT) - signedBefore };
 }
+
+const isTheSameLabel = (now, last) => now !== null && now === last;
 
 const boardPoints = () => {
   const across = Math.round(VIEWPORT.height * 0.155);

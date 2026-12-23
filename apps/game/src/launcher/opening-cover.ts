@@ -32,12 +32,24 @@ export const useCover = (cover: string | null): void =>
 export const useOpeningCover = (name: PlaceName): void => {
   const cover = useStandingPlace(({ trouble, drawn }) => trouble ?? (drawn ? null : OPENING));
   const share = useStandingPlace((state) => state.share);
+  const leftMatch = useStandingPlace((state) => state.leftMatch);
   useCover(cover);
+  useWay(name === "home" && leftMatch);
   useEffect(() => {
     document.documentElement.style.setProperty(SHARE_VARIABLE, String(share));
   }, [share]);
   usePlayAtOnce(name === "home");
 };
+
+const useWay = (isGoingHome: boolean): void =>
+  useLayoutEffect(() => {
+    if (!isGoingHome) return;
+    const { dataset } = document.documentElement;
+    dataset.way = "home";
+    return () => {
+      delete dataset.way;
+    };
+  }, [isGoingHome]);
 
 const usePlayAtOnce = (offered: boolean): void => {
   const navigate = useNavigate();

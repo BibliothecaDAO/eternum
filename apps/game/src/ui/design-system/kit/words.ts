@@ -1946,6 +1946,7 @@ const DOORWAY_WORDS = {
   account: "Signing in",
   realm: "Preparing your realm",
   loadingRealm: "Loading your Realm",
+  goingHome: "Going home",
   map: "Loading the map",
   play: "Entering the world",
   tooLong: (doing: string) => `${doing} is taking too long.`,

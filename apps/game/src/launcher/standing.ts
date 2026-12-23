@@ -49,6 +49,7 @@ interface StandingState {
   drawn: boolean;
   share: number;
   trouble: PlaceTrouble | null;
+  leftMatch: boolean;
 }
 
 export const useStandingPlace = create<StandingState>()(() => ({
@@ -57,6 +58,7 @@ export const useStandingPlace = create<StandingState>()(() => ({
   drawn: false,
   share: 0.2,
   trouble: null,
+  leftMatch: false,
 }));
 
 interface PlacesOfTheirOwn {
@@ -89,7 +91,12 @@ const openLauncher = (): Promise<Launcher> => {
 const isWanted = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
 
 export async function enterPlace(name: PlaceName): Promise<void> {
-  useStandingPlace.setState({ wanted: name, trouble: null, share: 0.3 });
+  useStandingPlace.setState(({ leftMatch }) => ({
+    wanted: name,
+    trouble: null,
+    share: 0.3,
+    leftMatch: leftMatch && name === "home",
+  }));
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
     if (!isWanted(name)) return;
@@ -126,6 +133,7 @@ export async function walkIntoMatch(): Promise<void> {
 
 export async function leaveLand(): Promise<void> {
   leavePlaces();
+  useStandingPlace.setState({ leftMatch: true });
   const walker = await launcher;
   if (useStandingPlace.getState().wanted !== null) return;
   walker?.leaveLand();

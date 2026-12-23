@@ -31,7 +31,6 @@ import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
 import { treeSamples } from "./tree";
 import { paragraphSamples } from "./paragraph";
-import { plateSamples } from "./plate";
 import { floatingSamples } from "./floating";
 import { cardGridSamples, cardSamples } from "./card";
 import { portraitSamples } from "./portrait";
@@ -79,7 +78,6 @@ const GALLERY = {
   listRow: listRowSamples,
   card: cardSamples,
   cardGrid: cardGridSamples,
-  plate: plateSamples,
   floating: floatingSamples,
   paragraph: paragraphSamples,
   tree: treeSamples,
