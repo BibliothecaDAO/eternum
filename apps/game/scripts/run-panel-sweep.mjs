@@ -15,6 +15,7 @@ import {
 import { startClient } from "./client-playtest/client-server.mjs";
 import {
   buildPanelAuditExpression,
+  isDimmed,
   judgePanelGeometry,
   KEEP_PAGE_ERRORS,
   normalizeViewportKey,
@@ -25,6 +26,7 @@ import {
 import { boxOfFace, labelFace, labelFaces } from "./client-playtest/map-labels.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
+import { brightnessLeftBehind } from "./client-playtest/window-dimming.mjs";
 import { GAME_PLAYABLE, SETTLE_RESET, settledPage } from "./proof-wait.mjs";
 import { shopButton } from "./shop-button.mjs";
 
@@ -45,6 +47,7 @@ const PLAYABLE_WAIT_MS = 35_000;
 const SHEET_WAIT_MS = 6_000;
 const TAP_ANSWER_MS = 900;
 const PAGE_ANSWER_MS = 5_000;
+const WINDOW_FADE_MS = 2_000;
 const SITE_MODEL_BELOW_PLATE = 65;
 const NEIGHBOUR_RING = [
   [0, -75],
@@ -537,12 +540,32 @@ async function applyViewport(browser, devTools, viewportKey) {
   await touchAtPhoneWidth(devTools, vp.width);
 }
 
+async function readBrightnessLeft(browser, selector, { covering, panel, viewport }, openShot) {
+  const { rect } = covering.close;
+  const at = `${Math.round(rect.left + rect.width / 2)} ${Math.round(rect.top + rect.height / 2)}`;
+  browser.run(["batch", `mouse move ${at}`, "mouse down", "mouse up"]);
+  if (!(await waitForPage(browser, `document.querySelector(${JSON.stringify(selector)}) === null`, SHEET_WAIT_MS)))
+    return null;
+  const closedShot = openShot.replace(/\.jpg$/, "-closed.jpg");
+  return readUntil(
+    () => {
+      browser.screenshot(closedShot);
+      return brightnessLeftBehind(openShot, closedShot, panel.rect, viewport);
+    },
+    isDimmed,
+    WINDOW_FADE_MS,
+    { everyMs: 100 },
+  );
+}
+
 async function captureAndAudit(browser, entry, viewportKey, source, outDir) {
   const snapshot = browser.read(buildPanelAuditExpression(entry.selector));
-  const judged = judgePanelGeometry(snapshot, { category: entry.category });
   const fileName = `${entry.id}-${viewportKey}.jpg`;
   const filePath = join(outDir, fileName);
   browser.screenshot(filePath);
+  if (snapshot?.covering?.close)
+    snapshot.covering.brightnessLeft = await readBrightnessLeft(browser, entry.selector, snapshot, filePath);
+  const judged = judgePanelGeometry(snapshot, { category: entry.category });
   return {
     id: entry.id,
     label: entry.label,

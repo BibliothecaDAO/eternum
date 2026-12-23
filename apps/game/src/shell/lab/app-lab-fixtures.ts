@@ -68,6 +68,8 @@ export const LAB_WALLET_STANDINGS = {
   update: { ...NOTHING_STANDS, coSignerReplacement: { from: "0x1", to: "0x2" } },
 } as const satisfies Record<string, WalletStanding>;
 
+export const LAB_SIGN_IN_PROVIDERS: string[] = ["discord"];
+
 export const LAB_GUARDIAN = { accountClassHash: "0x3c4d", approver: "0x1a2b" };
 const REALMS_ID = "0x7";
 export const LAB_PLAYER = realmsAccountAddress(REALMS_ID, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver);

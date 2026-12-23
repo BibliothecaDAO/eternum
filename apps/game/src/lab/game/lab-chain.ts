@@ -2,7 +2,7 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { STANDING_PROMPTS, type GiftedSealCode, type HeldRealm, type JoinedShare } from "@realms-world/identity";
 import type { NotificationChoices, NotificationPreferences } from "@bibliothecadao/notifications";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
+import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION, LAB_SIGN_IN_PROVIDERS } from "@/shell/lab/app-lab-fixtures";
 import { answerTokenBalances } from "@/shell/lab/lab-pay-tokens";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
 import type { StandingPrompt } from "@/shell/standing-prompts";
@@ -16,6 +16,7 @@ import {
   equippedRealmSkin,
   fragmentsSold,
   frontierCalendarOf,
+  getOrCreateDeviceKey,
   getRealmName,
   holdsWonder,
   isRealmCategory,
@@ -52,7 +53,7 @@ import {
   type AspectId,
   type NativeWorldBindings,
 } from "@bibliothecadao/types";
-import type { AccountInterface, Call } from "starknet";
+import { type AccountInterface, type Call, hash } from "starknet";
 
 import {
   LAB_GAME,
@@ -80,6 +81,7 @@ import { lateLoads } from "@/utils/late-loads";
 /** The lab shard's node and its account class, as its manifest names them. */
 const LAB_SHARD_RPC = "https://rpc.lab.invalid";
 const LAB_ACCOUNT_CLASS = "0x2";
+const DEVICE_ADDED = hash.getSelectorFromName("DeviceAdded");
 /** The lab shard's one gas bound, as its manifest names it. */
 const LAB_L2_GAS_BOUND = "0x47868c00";
 
@@ -390,6 +392,7 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted
   const session = wallet ? { ...LAB_SESSION, user: { ...LAB_SESSION.user, address: wallet } } : LAB_SESSION;
   answerIdentityInTab({
     getSession: async () => session,
+    listSignInProviders: async () => LAB_SIGN_IN_PROVIDERS,
     readDefaultWallet: async () => null,
     joinedShare: async () => joined,
     giftedSealCodes: async () => ({ gifts: gifted }),
@@ -454,6 +457,9 @@ const answerAccountJoin = (rpcUrl: string, accountClassHash: string) =>
   Object.assign(getShardRpcProvider(rpcUrl), {
     getClassHashAt: async () => accountClassHash,
     callContract: async () => ["0x1"],
+    getEvents: async ({ address }: { address: string }) => ({
+      events: [{ from_address: address, keys: [DEVICE_ADDED, getOrCreateDeviceKey(localStorage).publicKey], data: [] }],
+    }),
   });
 
 /** Herald's 404: a day that has not closed (day_ranks_not_closed), a site it does not hold. */
