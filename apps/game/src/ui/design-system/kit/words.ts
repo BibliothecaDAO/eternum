@@ -2546,7 +2546,7 @@ const RESEARCH_TREE = {
   onItsWay: "Loading research…",
   branches: { economy: "Economy", army: ARMY, castle: CASTLE },
   currentEra: "Current",
-  promptPick: { phone: "Tap a research to see its price", desktop: "Click a research to learn it" },
+  promptPick: "Pick a research to see its price",
   states: { short: "Short", done: "Researched" },
   names: {
     fields: "Fields",

@@ -98,16 +98,10 @@ it("picks the card pressed, and closes from its head", () => {
   expect(close).toHaveBeenCalled();
 });
 
-it("says how to pick while nothing is, in the hand's own word", () => {
-  for (const [form, prompt] of [
-    ["phone", tree.promptPick.phone],
-    ["tablet", tree.promptPick.phone],
-    ["desktop", tree.promptPick.desktop],
-  ] as const) {
-    show(MID_REALM, {}, form);
-    expect(seenText(one('[data-lab="node-prompt"]')!)).toBe(prompt);
-    expect(one('[data-lab="node-choice"]')).toBeNull();
-  }
+it("says how to pick while nothing is picked", () => {
+  show(MID_REALM);
+  expect(seenText(one('[data-lab="node-prompt"]')!)).toBe(tree.promptPick);
+  expect(one('[data-lab="node-choice"]')).toBeNull();
 });
 
 it("researches the picked row from the one button at the foot, outside the tree's scroll", () => {

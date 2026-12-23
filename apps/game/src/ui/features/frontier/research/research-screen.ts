@@ -187,7 +187,7 @@ const choiceOf = (view: ResearchView, nodes: readonly TreeNode[], look: HudLook)
   const node = nodes.find(({ key }) => key === view.picked);
   const inside = node
     ? pickedNode(node, view, look)
-    : [text(words.researchTree.promptPick[look.phone ? "phone" : "desktop"], look.type.body, look.tone.muted)];
+    : [text(words.researchTree.promptPick, look.type.body, look.tone.muted)];
   return column([kitOf(look).rule(), ...inside], {
     gap: 6,
     element: { tag: "div", attributes: { "data-lab": node ? "node-choice" : "node-prompt" } },
