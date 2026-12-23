@@ -24,7 +24,6 @@ import { barSamples } from "./bar";
 import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
 import { mapMarkSamples } from "./map-mark";
-import { showcaseSamples } from "./showcase";
 import { switchSamples } from "./switch";
 import { bigButtonSamples, bigTitleSamples, shadeSamples } from "./over-scene";
 import { priceSamples } from "./price";
@@ -59,7 +58,6 @@ const GALLERY = {
   mark: markSamples,
   portrait: portraitSamples,
   figure: figureSamples,
-  showcase: showcaseSamples,
   bar: barSamples,
   hexagon: hexagonSamples,
   mapMark: mapMarkSamples,

@@ -5,6 +5,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { FigureRoll } from "../figure-roll";
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
+import type { UiBox, UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 import type { FigureOptions } from "./figure";
 
@@ -78,4 +79,16 @@ it("stands as tall still as when it can be pressed, so a row that mixes both is 
   const still = heightOf({});
   expect(parseFloat(still)).toBeGreaterThan(0);
   expect(heightOf({ press: () => {} })).toBe(still);
+});
+
+it("burns behind its picture alone, and only when asked", () => {
+  const burning = (options: FigureOptions): UiBox[] => {
+    const every = (node: UiNode | false | null | undefined): UiBox[] =>
+      node && node.kind === "box" ? [node, ...node.children.flatMap(every)] : [];
+    return every(figure(options)).filter(({ paint }) => paint?.mist?.on === "burst");
+  };
+  expect(burning({ value: "5", iconUrl: "/i.webp" })).toEqual([]);
+  const [flames, ...others] = burning({ value: "5", caption: "Paid", iconUrl: "/i.webp", burning: true });
+  expect(others).toEqual([]);
+  expect(flames!.children).toMatchObject([{ kind: "image", url: "/i.webp" }]);
 });
