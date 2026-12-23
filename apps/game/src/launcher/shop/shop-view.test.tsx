@@ -271,7 +271,7 @@ const priceOf = (page: Element, name: string) =>
 const buy = (page: Element, name: string) => act(async () => priceOf(page, name)!.click());
 
 const buyFragments = async (page: Element, fragments = 500) => {
-  await turnTo(page, words.shop.fragmentsHeading);
+  await turnTo(page, words.shop.tabs.fragments);
   await buy(page, words.fragmentsPage.pack(fragments));
 };
 
@@ -343,12 +343,12 @@ it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at
   expect(packs.map((packId) => priceOf(page, words.shop.packs[packId])?.textContent)).toEqual(
     packs.map((packId) => words.fragmentsPage.price(SHOP_PACKS[packId].cents)),
   );
-  await turnTo(page, words.shop.fragmentsHeading);
+  await turnTo(page, words.shop.tabs.fragments);
   const bundles = Object.values(STORE_PRODUCTS);
   expect(bundles.map(({ fragments }) => priceOf(page, words.fragmentsPage.pack(fragments))?.textContent)).toEqual(
     bundles.map(({ cents }) => words.fragmentsPage.price(cents)),
   );
-  await turnTo(page, words.shop.itemsHeading);
+  await turnTo(page, words.shop.tabs.items);
   const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
   expect(supplies).toEqual([...SHOP_ITEM_KINDS]);
 });
@@ -363,7 +363,7 @@ it.each([
   expect(packs).toEqual(["Welcome", ...shopPacksOffered(null, null)]);
   expect(packs).not.toContain("SwordsShields5");
   expect(page.textContent).not.toContain(sharedWords.gameModeNames.blitz);
-  await turnTo(page, words.shop.itemsHeading);
+  await turnTo(page, words.shop.tabs.items);
   const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
   expect(supplies).toEqual([...shopItemKindsFor(null, GAME.gameId)]);
   expect(supplies).not.toContain("Sword");
@@ -447,7 +447,7 @@ it("says what a first purchase gives before anything is paid, on every tab, unti
   playerWith({});
   const { page } = await openShop();
   await settled(() => expect(page.querySelector("[data-shop-gift]")).not.toBeNull());
-  await turnTo(page, words.shop.fragmentsHeading);
+  await turnTo(page, words.shop.tabs.fragments);
   expect(page.querySelector("[data-shop-gift]")!.textContent).toContain(words.shop.firstPurchase.line);
 });
 
@@ -898,7 +898,7 @@ it("holds the Seal's payments, dollars too, while one sent in the match waits fo
 const supply = SHOP_ITEM_KINDS[0]!;
 const supplyPrice = SHOP_ITEM_PRICE[supply];
 const askSupply = async (page: Element, kind = supply) => {
-  await turnTo(page, words.shop.itemsHeading);
+  await turnTo(page, words.shop.tabs.items);
   await buy(page, words.shop.items[kind].name);
 };
 

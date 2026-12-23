@@ -129,7 +129,7 @@ it("buys an item with the player's own signer, says it was bought, and counts wh
   settles({ status: "SUCCEEDED" });
   const buy_item = vi.fn().mockResolvedValue({ transaction_hash: "0x3" });
   const { page, store } = await openShop([held(HELD), itemHeld(2)], { systemCalls: { buy_item } });
-  await press(shelf(page), words.shop.itemsHeading);
+  await press(shelf(page), words.shop.tabs.items);
   expect(supply(page)).toContain(words.shop.heldCount(2));
   await press(shelf(page), words.shop.items.StaminaRefill.name);
   await press(page, words.shop.payFragments(SHOP_ITEM_PRICE.StaminaRefill));
@@ -147,7 +147,7 @@ it("says an item was not bought when the game refused it", async () => {
   settles({ status: "REJECTED", revertReason: "too few" });
   const buy_item = vi.fn().mockResolvedValue({ transaction_hash: "0x3" });
   const { page } = await openShop([held(HELD)], { systemCalls: { buy_item } });
-  await press(shelf(page), words.shop.itemsHeading);
+  await press(shelf(page), words.shop.tabs.items);
   await press(shelf(page), words.shop.items.StaminaRefill.name);
   await press(page, words.shop.payFragments(SHOP_ITEM_PRICE.StaminaRefill));
   await settled(() => expect(page.textContent).toContain(words.shop.itemFailed));
@@ -224,7 +224,7 @@ it("answers the playtest's own press on the Seal's and an item's price", async (
   const { page } = await openShop();
   await act(async () => page.querySelector<HTMLButtonElement>(shopButton(words.shop.pass))!.click());
   await settled(() => expect(windowNames(page)).toContain(words.shop.pass));
-  await press(shelf(page), words.shop.itemsHeading);
+  await press(shelf(page), words.shop.tabs.items);
   const item = words.shop.items.OathReroll.name;
   await act(async () => page.querySelector<HTMLButtonElement>(shopButton(item))!.click());
   await settled(() => expect(windowNames(page)).toContain(item));
@@ -239,6 +239,6 @@ it("sells nothing and still takes a code while the game sells no Fragments", asy
 
 it("sells for Fragments only what the game's rules allow", async () => {
   const { page } = await openShop([held(HELD)], { selling: ["BuySeal"] });
-  await press(shelf(page), words.shop.itemsHeading);
+  await press(shelf(page), words.shop.tabs.items);
   expect(buttonSaying(shelf(page), words.shop.items.StaminaRefill.name)?.disabled).toBe(true);
 });

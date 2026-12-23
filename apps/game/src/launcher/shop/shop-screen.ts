@@ -46,11 +46,7 @@ const ACROSS = 3;
 const PICTURE = { phone: 64, desktop: 84 } as const;
 const ABOVE_SHELF = 190;
 const SHEET_SIDES = 48;
-const SHOP_TABS: Record<ShopTab, string> = {
-  packs: words.shop.tabs.packs,
-  fragments: words.shop.fragmentsHeading,
-  items: words.shop.itemsHeading,
-};
+const SHOP_TABS: Record<ShopTab, string> = words.shop.tabs;
 const PRODUCTS = Object.keys(STORE_PRODUCTS) as (keyof typeof STORE_PRODUCTS)[];
 
 interface ShopLinks {

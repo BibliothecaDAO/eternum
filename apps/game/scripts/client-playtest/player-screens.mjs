@@ -305,7 +305,7 @@ export const supplyBuyStep = {
 async function buyASupply({ browser, extraScreenshot }) {
   const opened = await openTheShop(browser);
   if (!opened) return { failed: "no Shop control on the map" };
-  if (!pressMatching(browser, '[data-shop-page] [role="tab"]', `^${wordAt("shop.itemsHeading")}$`))
+  if (!pressMatching(browser, '[data-shop-page] [role="tab"]', `^${wordAt("shop.tabs.items")}$`))
     return { failed: "the shop has no Items tab" };
   const before = await until(() => browser.read(supplyCard(BOUGHT_ITEM)));
   if (!before) return { failed: `the shop shows no ${BOUGHT_ITEM} card` };

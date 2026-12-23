@@ -275,15 +275,15 @@ const FLOWS = {
   quest: [{ ...QUEST_CARD, standing: "completed" }, collect("claim", "collected")],
   shop: [
     ...OPEN_SHOP,
-    { name: "fragments", act: tab("shop.fragmentsHeading") },
-    { name: "items", act: tab("shop.itemsHeading") },
+    { name: "fragments", act: tab("shop.tabs.fragments") },
+    { name: "items", act: tab("shop.tabs.items") },
     { name: "packs", act: tab("shop.tabs.packs") },
     { name: "checkout", act: press(shopButton(wordAt("shop.packs.Welcome"))) },
     { name: "another-wallet", act: press('[data-pay-wallet="ethereum"]') },
   ],
   bag: [
     ...OPEN_SHOP,
-    { name: "items", act: tab("shop.itemsHeading") },
+    { name: "items", act: tab("shop.tabs.items") },
     { name: "packs", act: tab("shop.tabs.packs") },
     { name: "gift-seal", act: press(shopButton(sharedWords.ancientSeal)) },
   ],

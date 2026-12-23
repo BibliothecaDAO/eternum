@@ -142,7 +142,3 @@ export const packSavingsPercent = (packId: PackForSale): number | null => {
   if (retail <= price || retail === 0) return null;
   return Math.round(((retail - price) / retail) * 100);
 };
-
-export const BEST_VALUE_PACK: ShopPackId = shopPacksOffered(null, null).reduce((best, packId) =>
-  (packSavingsPercent(packId) ?? 0) > (packSavingsPercent(best) ?? 0) ? packId : best,
-);
