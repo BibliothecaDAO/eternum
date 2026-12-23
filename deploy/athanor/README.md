@@ -132,6 +132,40 @@ invalidating old signatures even if a public key is reused. Keep the key file ou
 outage queues payments and settlement; the operator cannot bypass it. The independent monitor retains its pause policy
 and needs STRK for pause transactions; the co-signer needs none.
 
+## Load test
+
+`pnpm load` plays a Frontier game with many players at once and reports how the shard holds. The players use the game's
+own client and act only on what a player sees. They measure load, never balance or win rates. The command opens the dev
+chain name alone and refuses production.
+
+It also refuses a season open to players: it plays only a game created in dev mode, such as the x12 one. Its players
+fight each other and monsters alone. They never go down to a level where someone else has an army or guards a site, and
+never act within two tiles of an army, a Realm or a site that someone else owns or guards.
+
+Set `OPERATOR_TOKEN` to the dev identity service's operator token, then run one scenario:
+
+- `pnpm load play --game ID --online 20 --minutes 60 --runs 1` keeps players at ordinary play.
+- `pnpm load join --game ID --accounts 1200 --online 300` shares the accounts between the runs. Each run joins its share
+  over `--minutes` and gives every new account a Realm.
+- `pnpm load fights --game ID` moves armies beside their targets, then everyone attacks for a minute.
+- `pnpm load deep --game ID` keeps everyone quiet, then has them all act. It shows how far behind the Deep was and when
+  it caught up. The Deep has something to pay only once players hold sites there.
+- `pnpm load day-end --game ID` plays across the end of a game day.
+
+A scenario and its later runs end early, for every player, once more than 2 of a thread's last 20 plays fail. A refusal
+while the Deep catches up is no failure, nor is a look skipped because an owner on the player's map is not known: the
+report counts those beside the plays. A `SIGTERM` ends it the same way: the plays under way finish and the report is
+kept.
+
+`--runs`, `--minutes` and `--workers` set the repeats, their length and the driver's threads. Runs are written to
+`output/load`, beside the seed of the players' keys: keep that file. The accounts are always the same, named `load-1`
+and up: without the seed the next run adds one more device to each, and an account holds 8.
+
+A report gives the middle, slowest twentieth and worst of each figure, with its spread over the runs, then what broke
+first. For the box's CPU and memory, copy `container-metrics.jsonl` from the metrics volume and run
+`pnpm load report FILE --box container-metrics.jsonl`. The dev box also builds the lanes' jobs, so agree the hour first:
+a build during a run is in its figures.
+
 ## Uptime qualification
 
 Every load qualification includes an idle leg after gameplay: observe the same chain for at least nine hours, long
