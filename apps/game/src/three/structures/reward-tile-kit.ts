@@ -24,8 +24,6 @@ export const PROCEDURAL_RIFT_PATH = "procedural:reward-tile:rift";
 export const PROCEDURAL_RIFT_TILE_PATH = "procedural:reward-tile:rift-tile";
 export const PROCEDURAL_CHEST_PATH = "procedural:reward-tile:chest";
 
-export const REWARD_CHEST_HEIGHT = 0.9;
-
 interface ColoredPart {
   readonly geometry: BufferGeometry;
   readonly color: string;
@@ -54,7 +52,7 @@ export function resolveProceduralRewardTileKit(path: string): GLTF | null {
   return null;
 }
 
-export function createArcaneChestKit(): GLTF {
+function createArcaneChestKit(): GLTF {
   const chestParts: ColoredPart[] = [];
 
   buildCofferBaseAndWalls(chestParts);

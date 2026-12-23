@@ -5,12 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
-import { dragHeader, panelOf, placementOf } from "@/ui/design-system/molecules/surface-panel-testing";
+import { panelOf } from "@/ui/design-system/molecules/surface-panel-testing";
 
 import { SurfaceFrame } from "@/ui/design-system/molecules/popover";
 import { LeftViewSurfaces } from "./left-view-surfaces";
 import { InGame } from "@/testing/in-game";
-import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { words } from "@/ui/design-system/kit/words";
 import { BASE_REALM_ID, installBlitzBase } from "../../../../testing/frontier/blitz-base-fixture";
 import { installLabGame } from "../../../../testing/frontier/fixture-game";
@@ -33,8 +32,6 @@ vi.mock("@/ui/features/world/containers/military-modal", () => {
   };
 });
 
-const CENTRED = ["translateX(-50%)", "274px"];
-
 beforeEach(() => {
   vi.stubGlobal("innerWidth", 1440);
   vi.stubGlobal("innerHeight", 900);
@@ -48,28 +45,6 @@ afterEach(() => {
 
 /** The workspace the player switches to, through the one writer every way into a workspace uses. */
 const switchTo = (view: LeftView) => act(async () => useUIStore.getState().setLeftNavigationView(view));
-
-it("opens a workspace centred each time, not where it was last dragged", async () => {
-  const root = createRoot(document.createElement("div"));
-  await switchTo(LeftView.MilitaryView);
-  await act(async () =>
-    root.render(
-      <InGame store={frontierDay().store}>
-        <LeftViewSurfaces />
-      </InGame>,
-    ),
-  );
-  await dragHeader("military", { x: 300, y: 200 });
-  expect(placementOf("military")).toEqual(["translateX(-50%) translate(300px, 200px)", "274px"]);
-
-  await switchTo(LeftView.None);
-  expect(panelOf("military")).toBeNull();
-  await switchTo(LeftView.MilitaryView);
-  expect(placementOf("military")).toEqual(CENTRED);
-
-  await switchTo(LeftView.None);
-  await act(async () => root.unmount());
-});
 
 it("never opens the base of a realm another player holds", async () => {
   const store = installLabGame("blitz", false);

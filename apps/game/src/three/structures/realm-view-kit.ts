@@ -171,11 +171,6 @@ function mergedOf(geometries: BufferGeometry[]): BufferGeometry | null {
   return merged;
 }
 
-export function realmGateJoint(path: string, radius: number): GateJoint | null {
-  const blueprint = realmKitBlueprint(path);
-  return blueprint ? gateJointOf(boardOutline(radius), wallModulesOf(blueprint).gateWidth) : null;
-}
-
 function gateJointOf(edges: readonly BoardEdge[], gateWidth: number): GateJoint {
   const gate = gateVertexOf(edges);
   const clearance = gateWidth / 2 / Math.cos(Math.PI / 6);

@@ -111,7 +111,7 @@ const CRYSTAL_CLUSTERS: readonly (readonly {
 const ROOT_SPAN = 0.3;
 const ROOT_STEPS = 7;
 
-export const FLORA_SPECIES = {
+const FLORA_SPECIES = {
   palm: {
     id: "palm",
     height: 1.6,
@@ -692,11 +692,11 @@ export const FLORA_SPECIES = {
 
 const metadataCache = new Map<ProceduralFloraId, FloraSpeciesMetadata>();
 
-export function buildFloraSpeciesMesh(id: ProceduralFloraId, seed = 0): FloraMeshData {
+function buildFloraSpeciesMesh(id: ProceduralFloraId, seed = 0): FloraMeshData {
   return FLORA_SPECIES[id].build(seed);
 }
 
-export function buildFloraSpeciesGeometry(id: ProceduralFloraId, seed = 0): BufferGeometry {
+function buildFloraSpeciesGeometry(id: ProceduralFloraId, seed = 0): BufferGeometry {
   const data = buildFloraSpeciesMesh(id, seed);
   const raw = new BufferGeometry();
   raw.name = id;

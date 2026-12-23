@@ -1,5 +1,5 @@
 import { BiomeType, GAME_MODES } from "@bibliothecadao/types";
-import { createTerrainVerificationRequest } from "@/three/terrain/verification/terrain-verification-fixtures";
+import { createAllBiomesTerrainRequest } from "@/three/terrain/verification/terrain-verification-fixtures";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 
 export const MAP_CHAPTERS = {
@@ -31,7 +31,7 @@ export function specimenHex(column: number, index: number) {
 }
 
 export function createMapSheetFixture(chapter: MapChapter): TerrainPageRequest {
-  const source = createTerrainVerificationRequest("all-biomes");
+  const source = createAllBiomesTerrainRequest();
   const rows = chapter === "hexes" ? 20 : chapter === "sites" || chapter === "strategic" ? 14 : 11;
   const biomes = [BiomeType.Grassland, BiomeType.TemperateDesert, BiomeType.Snow];
   return {

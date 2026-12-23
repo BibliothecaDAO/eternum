@@ -1,5 +1,5 @@
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
-import { rankName, type AspectId } from "@bibliothecadao/types";
+import { rankName, type AspectId, sharedWords } from "@bibliothecadao/types";
 import { BASE_REALM_ASSETS } from "./base-realm-kit";
 import { DEVCON_REALM_ASSETS, type DevconRealmVariant } from "./devcon-realm-kit";
 import { SEASON_ONE_REALM_KIT_LEVELS, aspectWonderKitPath, seasonOneRealmKitPath } from "./realm-kit";
@@ -25,12 +25,12 @@ const ASPECT_SLUGS = {
 
 const aspectTitle = (slug: string) => `${slug[0]!.toUpperCase()}${slug.slice(1)}`;
 
-export const ASPECT_WONDER_KIT_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KIT_LEVELS.flatMap((level) =>
+const ASPECT_WONDER_KIT_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KIT_LEVELS.flatMap((level) =>
   (Object.entries(ASPECT_SLUGS) as [string, string][]).map(([key, slug]) => {
     const aspect = Number(key) as AspectId;
     return {
       id: `wonder-${slug}-${level}`,
-      label: `Aspect Wonder · ${aspectTitle(slug)} · ${rankName(level)}`,
+      label: `${sharedWords.faction.one} Wonder · ${aspectTitle(slug)} · ${rankName(level)}`,
       level,
       wonder: true,
       aspect,
@@ -39,7 +39,7 @@ export const ASPECT_WONDER_KIT_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_R
   }),
 );
 
-export const SEASON_ONE_REALM_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KIT_LEVELS.flatMap((level) =>
+const SEASON_ONE_REALM_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KIT_LEVELS.flatMap((level) =>
   (Object.entries(ASPECT_SLUGS) as [string, string][]).map(([key, slug]) => {
     const aspect = Number(key) as AspectId;
     return {

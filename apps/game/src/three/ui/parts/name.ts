@@ -1,6 +1,6 @@
 import type { GloryTier } from "@bibliothecadao/types";
 
-import { tintOf, type UiLook, type UiTint } from "../ui-look";
+import { LEAST_TITLE, tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, text, type UiBox, type UiNode, unseen, withAlpha } from "../ui-node";
 import { gloryFrameOf } from "./glory-frame";
 import { namePlateOf, type NamePlateOptions } from "./name-plate";
@@ -71,7 +71,8 @@ const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions, squeeze
 const writtenName = (look: UiLook, options: NameOptions, squeezed: boolean): UiNode => {
   const { name, tint = "ink", size = "regular" } = options;
   const style = look.type[SIZES[size].name];
-  const oneLine = { lines: 1, shrink: true, writtenByPlayer: true };
+  const leastSize = size === "large" ? LEAST_TITLE : undefined;
+  const oneLine = { lines: 1, shrink: true, writtenByPlayer: true, leastSize };
   if (options.state === "waiting") {
     const height = Math.round(style.size * WAITING_EMS.down);
     return column([], {

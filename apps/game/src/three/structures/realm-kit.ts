@@ -215,11 +215,11 @@ export function aspectWonderKitPath(aspect: AspectId, level: RealmLevels): strin
   return `${ASPECT_WONDER_KIT_PREFIX}${aspect}:${level}`;
 }
 
-export function parseSeasonOneRealmKitPath(path: string): { aspect: AspectId; level: RealmLevels } | null {
+function parseSeasonOneRealmKitPath(path: string): { aspect: AspectId; level: RealmLevels } | null {
   return parseProceduralKitPath(path, SEASON_ONE_KIT_PREFIX);
 }
 
-export function parseAspectWonderKitPath(path: string): { aspect: AspectId; level: RealmLevels } | null {
+function parseAspectWonderKitPath(path: string): { aspect: AspectId; level: RealmLevels } | null {
   return parseProceduralKitPath(path, ASPECT_WONDER_KIT_PREFIX);
 }
 

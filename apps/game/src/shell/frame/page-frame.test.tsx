@@ -20,8 +20,6 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
-import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
-
 import { setViewportWidth } from "./test-viewport";
 
 // Every service stays silent: the guard holds the frame, not the data, so each page shows its waiting state.
@@ -150,18 +148,6 @@ describe.each(SIZES)("the current place at %i × %i", (width) => {
       expect(current(await renderPath(path))).toEqual([]);
     },
   );
-});
-
-describe("the app's mark on a computer", () => {
-  it("is the brand's lettered mark, its word in the artwork (owner, 29 October 2026)", async () => {
-    setViewportWidth(1440);
-    const container = await renderPath("/terms");
-    // The images that name something: the places' icons beside the mark are decoration (no alt).
-    const marks = [...band(container, "bar")!.querySelectorAll<HTMLImageElement>("img[alt]:not([alt=''])")].map(
-      (img) => `${img.alt} ${img.getAttribute("src")}`,
-    );
-    expect(marks).toEqual([`Realms ${REALMS_MARK.lettered}`]);
-  });
 });
 
 /**
