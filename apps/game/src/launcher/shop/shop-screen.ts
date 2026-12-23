@@ -72,7 +72,7 @@ export const shopScreen = (view: ShopView, links: ShopLinks, size: UiPageSize): 
         }),
       view.unread && serviceFailure("season", view.unread.retry),
       view.notice !== null && notice({ tint: "muted", line: view.notice }),
-      view.owesGift && giftBanner(),
+      view.gift !== null && giftBanner(view.gift),
       column(shelfNow(view, links, inside, layout), {
         gap: GAP,
         scroll: { maxHeight: size.height - ABOVE_SHELF },
@@ -102,7 +102,8 @@ const shelf = (view: ShopView, links: ShopLinks, width: number, layout: keyof ty
         sealRow(view, links.askSeal),
         view.sealFailure !== null && notice({ tint: "bad", line: view.sealFailure, urgent: true }),
         grid((["Welcome", ...view.packs] as const).map((packId) => packCard(view, packId, PICTURE[layout]))),
-        ...view.closedPacks.map(closedPackRow),
+        view.closedPacks.length > 0 && text(words.shop.milestonePacks, TYPE.strong, TONE.gold),
+        grid(view.closedPacks.map((packId) => closedPackCard(packId, PICTURE[layout]))),
         row([codeButton(links.askCode)], { justify: "center" }),
       ];
     case "fragments":
@@ -211,13 +212,16 @@ const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox =>
   });
 };
 
-const closedPackRow = (packId: MomentPack): UiBox =>
-  offerRow({
+const closedPackCard = (packId: MomentPack, pictureSize: number): UiBox =>
+  card({
+    inPanel: true,
+    state: "locked",
     key: packId,
-    pictureUrl: shopPackArt(packId),
-    name: words.shop.packs[packId],
+    title: words.shop.packs[packId],
     line: words.shop.packOpensWhen[packId],
-    price: priceButton({
+    pictureUrl: shopPackArt(packId),
+    pictureSize,
+    foot: priceButton({
       word: words.fragmentsPage.price(SHOP_PACKS[packId].cents),
       spoken: words.shop.packs[packId],
       buy: null,
@@ -225,12 +229,12 @@ const closedPackRow = (packId: MomentPack): UiBox =>
     attributes: { "data-shop-pack-closed": packId },
   });
 
-const giftBanner = (): UiBox =>
+const giftBanner = (gift: NonNullable<ShopView["gift"]>): UiBox =>
   listRow({
     key: "gift",
     pictureUrl: iconUrl(troopTypeMeaning(GIFT_ARCHER_SKIN.troop)),
     title: words.shop.firstPurchase.title,
-    detail: words.shop.firstPurchase.line,
+    detail: words.shop.firstPurchase[gift],
     wraps: true,
     controls: [badge({ word: words.shop.firstPurchase.free, tint: "good" })],
     attributes: { "data-shop-gift": "" },

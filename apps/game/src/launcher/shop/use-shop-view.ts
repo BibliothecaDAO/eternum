@@ -55,7 +55,7 @@ export const useShopView = (account: string, owner: string) => {
       chooseTab,
       packs: [...(moments.data?.open ?? []), ...shopPacksOffered(season, game?.gameId ?? null)],
       closedPacks: (canBuyNow && moments.data?.closed) || [],
-      owesGift: canBuyNow && moments.data?.owesGift === true,
+      gift: canBuyNow && moments.data?.owesGift ? giftLine(checkout.hasDelivered) : null,
       momentsUnread: moments.error,
       items: shopItemKindsFor(season, game?.gameId ?? null),
       owned,
@@ -78,6 +78,8 @@ export const useShopView = (account: string, owner: string) => {
     payment: { checkout, game, questBonusPercent, payer, onDone: next ? () => navigate(next) : undefined },
   };
 };
+
+const giftLine = (hasPaid: boolean) => (hasPaid ? ("onItsWay" as const) : ("line" as const));
 
 const shelfState = ({ isPending, unread }: ShopOpening, isDirectoryPending: boolean) => {
   if (unread) return "unread" as const;

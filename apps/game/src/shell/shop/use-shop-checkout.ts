@@ -36,6 +36,7 @@ export interface ShopCheckout {
   readonly methodsPending: boolean;
   readonly isOpen: boolean;
   readonly isDeclined: boolean;
+  readonly hasDelivered: boolean;
   readonly askAgain: () => void;
   readonly open: (order: ShopOrder) => void;
   readonly startPaying: (paying: Paying | null) => void;
@@ -68,6 +69,7 @@ export function useShopCheckout({
   const stored = usePaymentInFlight(account);
   const [revealing, setRevealing] = useState<PaymentInFlight | null>(null);
   const [deliveryDismissed, setDeliveryDismissed] = useState(false);
+  const [hasDelivered, setDelivered] = useState(false);
   const [isDeclined, setDeclined] = useState(false);
   const inFlight = stored ?? revealing;
   const methodsQuery = useQuery({
@@ -141,6 +143,7 @@ export function useShopCheckout({
   const settlePayment = useCallback(() => {
     const settled = paymentInFlightOf(account);
     if (settled) setRevealing(settled);
+    setDelivered(true);
     void invalidateWalletBalances(queryClient);
     void rereadMomentPacks(queryClient);
     awaitDirectoryBlock(confirmedBlock.current + 1);
@@ -158,6 +161,7 @@ export function useShopCheckout({
     methodsPending: methodsQuery.isPending,
     isOpen,
     isDeclined,
+    hasDelivered,
     askAgain: () => setDeclined(false),
     open,
     startPaying: setPaying,

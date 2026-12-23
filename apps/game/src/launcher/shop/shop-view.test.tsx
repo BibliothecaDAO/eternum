@@ -451,6 +451,21 @@ it("says what a first purchase gives before anything is paid, on every tab, unti
   expect(page.querySelector("[data-shop-gift]")!.textContent).toContain(words.shop.firstPurchase.line);
 });
 
+it("says the gift is on its way once a payment was delivered and the gift is not there yet", async () => {
+  playerWith({});
+  installWallet("argentX", { account: WALLET });
+  pricesFragments();
+  delivers({ state: "delivered", fragments: 500 });
+  const { page } = await openShop();
+  await buyFragments(page);
+  await payInLords(page);
+  await settled(() => expect(page.querySelector('[data-fragments-delivered="500"]')).not.toBeNull());
+  await press(page, words.shop.collect);
+  const gift = page.querySelector("[data-shop-gift]")!.textContent!;
+  expect(gift).toContain(words.shop.firstPurchase.onItsWay);
+  expect(gift).not.toContain(words.shop.firstPurchase.line);
+});
+
 it("no longer offers the first purchase's gift once it was received", async () => {
   playerWith({ giftReceived: true });
   const { page } = await openShop();
