@@ -25,7 +25,7 @@ const readPrizes = async (season: AspectSeasonGame, home: bigint | null): Promis
 };
 
 export const useSeasonPrizes = (season: AspectSeasonGame | null): PrizePoolStanding[] | null => {
-  const entity = seasonRealm(season)?.entity_id;
+  const entity = (season && seasonRealm(season))?.entity_id;
   const home = entity === undefined ? null : BigInt(entity);
   const ref = season && gameRefOf(season);
   const { data, error } = useQuery({

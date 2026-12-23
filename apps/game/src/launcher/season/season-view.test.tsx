@@ -162,6 +162,8 @@ const pressSaying = async (container: HTMLElement, word: string) => {
   await vi.waitFor(() => expect(buttonSaying(container, word)).toBeDefined());
   press(buttonSaying(container, word)!);
 };
+const tabSaying = (container: HTMLElement, word: string) =>
+  [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === word)!;
 const openBoard = (container: HTMLElement) => pressSaying(container, words.season.gloryLeaderboard);
 const openPast = async (container: HTMLElement) => {
   const plate = () => container.querySelector<HTMLElement>("button[data-season-race]");
@@ -685,9 +687,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
       sharedWords.boons.Worker.boon,
       sharedWords.boons.Warrior.bane,
     ]);
-    const tabSaying = (word: string) =>
-      [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === word)!;
-    press(tabSaying(words.season.allPlayers));
+    press(tabSaying(container, words.season.allPlayers));
     await vi.waitFor(() => expect(container.querySelector("[data-aspect-head]")).toBeNull());
     await vi.waitFor(() => expect(container.querySelector('[data-roster="0"]')?.textContent).toContain("Canzi"));
     expect(container.querySelector('[data-roster="0"]')?.textContent).toContain(words.season.globalRoster(35));
@@ -713,7 +713,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     expect(items[2]!.textContent).toContain("Volcanic");
     expect(items[2]!.textContent).toContain("260");
     expect(items.map((item) => item.querySelector("[data-seal-holder]") !== null)).toEqual([false, false, true]);
-    press(tabSaying(aspectName(ownAspect)));
+    press(tabSaying(container, aspectName(ownAspect)));
     await vi.waitFor(() =>
       expect(container.querySelector(`[data-roster="${ownAspect}"]`)?.textContent).toContain(
         words.season.aspectRoster(12),
@@ -830,6 +830,7 @@ it.each([
     };
     const { container, unmount } = await mount(width);
     try {
+      await openBoard(container);
       const luminaryTab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
         (tab) => tab.textContent === "Luminary",
       )!;
@@ -900,10 +901,11 @@ it("shows honest empty lines for empty global and Aspect boards", async () => {
   };
   const { container, unmount } = await mount(1440);
   try {
+    await openBoard(container);
     await vi.waitFor(() =>
       expect(container.querySelector('[data-roster="0"]')?.textContent).toContain(words.season.boardEmpty),
     );
-    press(tabSaying(aspectName(ownAspect)));
+    press(tabSaying(container, aspectName(ownAspect)));
     await vi.waitFor(() =>
       expect(container.querySelector(`[data-roster="${ownAspect}"]`)?.textContent).toContain(
         `No Realms in ${aspectName(ownAspect)} yet.`,
@@ -965,6 +967,7 @@ it("shows ServiceFailure with Try again on the Global Glory leaderboard when Her
   };
   const { container, unmount } = await mount(1440);
   try {
+    await openBoard(container);
     const section = () => container.querySelector('[data-roster="0"]')!;
     await vi.waitFor(() => expect(section().textContent).toContain(words.seasonError));
     const retry = [...section().querySelectorAll<HTMLButtonElement>("button")].find(
