@@ -5,7 +5,7 @@ import type { IslandsPlace } from "@/three/launcher/islands";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { loadingRows, outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiChildren, type UiTextStyle } from "@/three/ui/ui-node";
 import { AGE_EMBLEM } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -46,24 +46,24 @@ const ROW_GAP = 6;
 const HEADING_GAP = 8;
 const EMBLEM = 28;
 const LIST = {
-  phone: { rowHeight: 54, rowsInSight: 3, rowsInShortRoom: 2, letters: { open: 22, closed: 17, state: 12 } },
+  phone: { rowHeight: 54, rowsInSight: 3, rowsInShortRoom: 2, near: TYPE.place, far: TYPE.placeFar },
   desktop: {
     rowHeight: 60,
     width: 340,
     rowsInSight: 5,
     rowsInShortRoom: 5,
-    letters: { open: 27, closed: 21, state: 13 },
+    near: TYPE.placeNear,
+    far: TYPE.heading,
   },
 } as const;
 const SHORT_ROOM = 600;
-const STATE_LINE = 16;
 const ROW_PAD = [0, 26, 0, 28] as const;
 const BESIDE_ROWS = 12;
 
 const listAt = ({ phone }: PlaceScreen) => LIST[phone ? "phone" : "desktop"];
 
 const gameRow = ({ key, name, state }: IslandGame, { picked, pick }: IslandsFacts, screen: PlaceScreen): UiBox => {
-  const { rowHeight, letters } = listAt(screen);
+  const { rowHeight } = listAt(screen);
   const isPicked = key === picked?.key;
   return panel({
     key,
@@ -77,17 +77,16 @@ const gameRow = ({ key, name, state }: IslandGame, { picked, pick }: IslandsFact
     attributes: { "data-row": "", "aria-pressed": String(isPicked) },
     body: [
       text(name, TYPE.strong, isPicked ? TONE.gold : TONE.ink, { lines: 1 }),
-      state !== undefined &&
-        text(state, { ...TYPE.label, size: letters.state, line: STATE_LINE }, TONE.muted, { lines: 1 }),
+      state !== undefined && text(state, TYPE.plateLine, TONE.muted, { lines: 1 }),
     ],
   });
 };
 
-const heading = (island: Island, size: number): UiBox =>
+const heading = (island: Island, letters: UiTextStyle): UiBox =>
   row(
     [
       image(AGE_EMBLEM[island], EMBLEM),
-      text(sharedWords.gameModeNames[island], outlined({ ...TYPE.place, size }), TONE.ink, {
+      text(sharedWords.gameModeNames[island], outlined(letters), TONE.ink, {
         lines: 1,
         element: { tag: "h2" },
       }),
@@ -112,10 +111,10 @@ const heightOfWholeRows = (lines: readonly ListLine[], games: number, width: num
 };
 
 const gamesList = (games: IslandGames, facts: IslandsFacts, screen: PlaceScreen, room: number): UiBox => {
-  const { rowsInSight, rowsInShortRoom, letters } = listAt(screen);
+  const { rowsInSight, rowsInShortRoom, near } = listAt(screen);
   const width = screen.phone ? screen.width - 2 * EDGE : LIST.desktop.width;
   const lines: ListLine[] = ISLANDS.filter((island) => games[island].length > 0).flatMap((island) => [
-    { node: heading(island, letters.open), isGame: false },
+    { node: heading(island, near), isGame: false },
     ...games[island].map((game) => ({ node: gameRow(game, facts, screen), isGame: true })),
   ]);
   const gamesInSight = room < SHORT_ROOM ? rowsInShortRoom : rowsInSight;
@@ -130,10 +129,10 @@ const gamesList = (games: IslandGames, facts: IslandsFacts, screen: PlaceScreen,
   );
 };
 
-const closedSign = (island: Island, size: number): UiBox =>
+const closedSign = (island: Island, letters: UiTextStyle): UiBox =>
   column(
     [
-      text(sharedWords.gameModeNames[island], outlined({ ...TYPE.heading, size }), TONE.ink, { lines: 1 }),
+      text(sharedWords.gameModeNames[island], outlined(letters), TONE.ink, { lines: 1 }),
       text(words.launcherIslands.closed, outlined(TYPE.label), TONE.muted, { lines: 1 }),
     ],
     { key: island, align: "center" },
@@ -165,7 +164,7 @@ const onTheIslands = (facts: IslandsFacts, screen: PlaceScreen, signAt: SignAt, 
   const closed = ISLANDS.filter((island) => games[island].length === 0);
   const listSpot = screen.phone ? ([room.width / 2, room.foot] as const) : signAt("frontier", screen);
   return [
-    ...closed.map((island) => standAt(closedSign(island, listAt(screen).letters.closed), signAt(island, screen), room)),
+    ...closed.map((island) => standAt(closedSign(island, listAt(screen).far), signAt(island, screen), room)),
     isAnyOpen(games) && standAt(gamesList(games, facts, screen, room.foot - room.top), listSpot, room),
     failure && standAt(failurePlate(failure), [room.width / 2, room.top], room),
   ];
