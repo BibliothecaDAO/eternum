@@ -371,7 +371,6 @@ it("is no card for an army acting on a tile with none of the realm's armies on i
 it("lowers the amount when troops change while the sheet is open, and sends only what one holds", async () => {
   const store = twoArmies();
   const { swap } = render(store);
-  const [, [tapped]] = sides() as [string, string][];
   slide(599);
   expect(button(words.transferTroops.move(599))).toBeDefined();
 
