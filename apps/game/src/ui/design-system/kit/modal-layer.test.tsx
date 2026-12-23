@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 
 import { AppModalLayer } from "./app-elements";
-import { HudModalLayer } from "./hud-elements";
 
 it("keeps the shell dialog usable over a required game choice, then restores the choice", async () => {
   const host = document.createElement("div");
@@ -23,11 +22,11 @@ it("keeps the shell dialog usable over a required game choice, then restores the
           Map order
         </button>
         {oath && (
-          <HudModalLayer>
+          <AppModalLayer>
             <section role="dialog" aria-label="Oath">
               <button onClick={() => setOath(false)}>Pass</button>
             </section>
-          </HudModalLayer>
+          </AppModalLayer>
         )}
         {wallet && (
           <AppModalLayer onClose={() => setWallet(false)}>

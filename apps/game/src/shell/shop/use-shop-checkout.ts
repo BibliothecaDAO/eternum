@@ -1,7 +1,6 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ShopPaymentMethods } from "@realms-world/identity";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { create } from "zustand";
 
 import { identityClient } from "@/hooks/context/identity-session";
 
@@ -29,10 +28,10 @@ export type Paying =
   | { readonly rail: "first" | "choose" | "stripe" | "ethereum" | "solana" }
   | { readonly rail: "starknet"; readonly from: StarknetPayer };
 
-export const useDeliveries = create<Record<string, true>>(() => ({}));
+const deliveryKey = (account: string | null) => ["shell", "shop-delivered", account] as const;
 
 export const useHasDelivered = (account: string | null): boolean =>
-  useDeliveries((delivered) => account !== null && delivered[account] === true);
+  useQuery<boolean>({ queryKey: deliveryKey(account), queryFn: skipToken }).data === true;
 
 export interface ShopCheckout {
   readonly selection: ShopOrder | null;
@@ -149,7 +148,7 @@ export function useShopCheckout({
   const settlePayment = useCallback(() => {
     const settled = paymentInFlightOf(account);
     if (settled) setRevealing(settled);
-    useDeliveries.setState({ [account]: true });
+    queryClient.setQueryData(deliveryKey(account), true);
     void invalidateWalletBalances(queryClient);
     void rereadMomentPacks(queryClient);
     awaitDirectoryBlock(confirmedBlock.current + 1);

@@ -421,15 +421,26 @@ const fromMenu = async (word: string) => {
   await act(async () => menuRow(word).click());
 };
 
+it("opens a phone's Shop from the Menu as a page, which its × closes", async () => {
+  viewport.set(390);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  await renderHud();
+  await fromMenu(words.shop.title);
+  expect(surfaceNamed("Menu")).toBeNull();
+  const page = surfaceNamed(words.shop.title)!;
+  expect(page.hasAttribute("data-shop-page")).toBe(true);
+  await act(async () => page.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+  expect(surfaceNamed(words.shop.title)).toBeNull();
+});
+
 const PHONE_SURFACES = {
   chat: { label: "Chat", open: () => pressPlace("Chat") },
   season: { label: "Season", open: () => pressPlace("Season") },
   settings: { label: "Settings", open: () => fromMenu("Settings") },
-  shop: { label: "Shop", open: () => fromMenu("Shop") },
 } satisfies Record<
   Exclude<
     HudSurface,
-    "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today" | "cart" | "achievements"
+    "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today" | "cart" | "achievements" | "shop"
   >,
   { label: string; open: () => Promise<unknown> }
 >;

@@ -9,7 +9,7 @@ import { resolveMovementStamina } from "@/lib/army-stamina/movement-affordabilit
 import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-poller";
 import { takeArmySelectRequest } from "@/three/scenes/worldmap-army-select-request";
 import { LeftView } from "@/types";
-import { HudModalLayer } from "@/ui/design-system/kit/hud-elements";
+import { AppModalLayer } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { ExistingArmiesPanel } from "./existing-armies-panel";
 
@@ -124,9 +124,9 @@ describe("disbanding an army", () => {
     const root = createRoot(host);
     act(() =>
       root.render(
-        <HudModalLayer>
+        <AppModalLayer>
           <ExistingArmiesPanel structureId={7} />
-        </HudModalLayer>,
+        </AppModalLayer>,
       ),
     );
     return { host, root };

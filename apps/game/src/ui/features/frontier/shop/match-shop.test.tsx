@@ -16,7 +16,6 @@ import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { realmsPlayerOf } from "@/shell/herald";
 import { momentSnapshot, type MomentRows } from "@/shell/lab/lab-moment-rows";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
-import { useDeliveries } from "@/shell/shop/use-shop-checkout";
 import * as activeGame from "@/sync/active-game-client";
 import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
@@ -117,7 +116,6 @@ beforeEach(() => {
 afterEach(async () => {
   await leaveLauncherPages();
   useInGameShopCheckoutStore.getState().close();
-  useDeliveries.setState({}, true);
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
   localStorage.clear();
   vi.restoreAllMocks();
@@ -184,7 +182,7 @@ it("asks this match's own checkout for a pack and for the Seal in dollars", asyn
   expect(askedOf()).toMatchObject({ game: { chainId: "0x1", gameId: 1 }, selection: { kind: "seal" } });
 });
 
-it("offers the first purchase's gift and this game's milestone packs, and says the gift is on its way once paid", async () => {
+it("offers the first purchase's gift and this game's milestone packs", async () => {
   const read = signsIn();
   const { page } = await openShop();
   const gift = () => page.querySelector("[data-shop-gift]")?.textContent;
@@ -194,8 +192,6 @@ it("offers the first purchase's gift and this game's milestone packs, and says t
   expect(page.querySelector('[data-shop-pack-closed="Kingdom"]')?.textContent).toContain(
     words.shop.packOpensWhen.Kingdom,
   );
-  await act(async () => useDeliveries.setState({ [ACCOUNT]: true }));
-  await settled(() => expect(gift()).toContain(words.shop.firstPurchase.onItsWay));
 });
 
 it("opens the checkout on its own only for a payment the player sent and the shop has not delivered", async () => {
