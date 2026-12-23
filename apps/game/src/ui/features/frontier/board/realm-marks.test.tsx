@@ -20,7 +20,6 @@ vi.mock("@/hooks/use-player-profile", () => {
   };
 });
 
-import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { aspectVariables } from "@/tokens";
 import { readKnownPlayerName } from "@/services/identity/player-profiles";
 import { LordName, RealmBadge } from "./realm-marks";
@@ -71,11 +70,6 @@ describe("a lord and a realm's Order on the HUD", () => {
     const home = render(<RealmBadge level={0} depth={0} />);
     expect(home.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(rankName(0));
     expect(home.textContent).toBe("");
-  });
-
-  it("names the Order its painting shows", () => {
-    const host = render(<OrderEmblem order={1} />);
-    expect(host.querySelector("img")?.getAttribute("alt")).toBe("Order of Giants");
   });
 });
 

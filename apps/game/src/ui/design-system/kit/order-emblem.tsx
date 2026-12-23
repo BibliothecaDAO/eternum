@@ -1,18 +1,7 @@
 import { realmOrderAspect } from "@bibliothecadao/eternum";
 import { aspectName, catalogOrder, type AspectId } from "@bibliothecadao/types";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
-import { Icon } from "@/ui/design-system/icon";
 import { type IconMeaning, orderMeaning } from "@/ui/design-system/icon-meaning";
-
-export const OrderEmblem = ({
-  order,
-  size = 24,
-  decorative = false,
-}: {
-  order: number;
-  size?: number;
-  decorative?: boolean;
-}) => <Icon name={orderMeaning(order)} size={size} alt={decorative ? "" : catalogOrder(order).fullOrderName} />;
 
 type RealmAllegiance = { aspect: AspectId; order: { name: string; crest: IconMeaning } | undefined };
 

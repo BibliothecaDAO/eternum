@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 
-import { HudButton, HudChip, rankedTip } from "./hud-elements";
+import { HudButton, HudChip, HudEventRow } from "./hud-elements";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -50,9 +50,7 @@ const mount = (onClick = () => undefined) =>
         <span data-testid="store" data-tip="Wheat 1,771 of 6,000 · +302 an hour · Full in 14h">
           1,771
         </span>
-        <span data-testid="xp" {...rankedTip(["XP 8 of 100 · next ", { rank: 2 }, " point"])}>
-          8
-        </span>
+        <HudEventRow tip={["XP 8 of 100 · next ", { rank: 2 }, " point"]}>8</HudEventRow>
         <p data-testid="plain">plain</p>
       </>,
     ),
@@ -61,7 +59,7 @@ const mount = (onClick = () => undefined) =>
 describe("a name on the one tooltip", () => {
   it("draws a rank in a thing's own line as its gem, sized to the line, and keeps its words plain for matching", () => {
     mount();
-    const xp = host.querySelector('[data-testid="xp"]')!;
+    const xp = host.querySelector("[data-tip-ranks]")!;
     expect(xp.getAttribute("data-tip")).toBe("XP 8 of 100 · next II point");
     pointer("pointerover", xp, "mouse");
     const gem = document.querySelector('[role="tooltip"] .ui-tier');

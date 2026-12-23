@@ -57,6 +57,7 @@ import { type FramePlaceName, framePlaces } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
 import {
   COMPLETE_ROWS_REALM,
+  EARLY_REALM,
   MID_REALM,
   PRESET_TROOP_FIGURES,
   VETERAN_ARMY,
@@ -607,6 +608,7 @@ const STATES = {
   "shop-held": { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: LAB_FRAGMENTS, held: true } },
   research: { clock: CLOCK, stores: STORES, armies: ARMIES, research: MID_REALM },
   "research-short": { clock: CLOCK, stores: STORES, armies: ARMIES, research: { ...MID_REALM, essence: 717 } },
+  "research-early": { clock: CLOCK, stores: STORES, armies: ARMIES, research: EARLY_REALM },
   "research-levels": { clock: CLOCK, stores: STORES, armies: ARMIES, research: COMPLETE_ROWS_REALM },
   // A refused order's notice, through the game's own notice store: on a desktop it stands at the rail's top.
   notice: { clock: CLOCK, stores: STORES, armies: ARMIES, notice: staminaShortfall(10, 30) },

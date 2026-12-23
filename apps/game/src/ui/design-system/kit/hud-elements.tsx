@@ -1128,7 +1128,7 @@ export const HudRanked = ({ words, gem = "line" }: { words: RankedWords | string
  * A thing's own line with ranks in it, as its `data-tip`: the plain words it is matched and read by, and the same words
  * with their ranks (`data-tip-ranks`), which the one tooltip draws as gems.
  */
-export const rankedTip = (words: RankedWords | string) =>
+const rankedTip = (words: RankedWords | string) =>
   typeof words === "string"
     ? { "data-tip": words }
     : { "data-tip": rankedText(words), "data-tip-ranks": JSON.stringify(words) };
