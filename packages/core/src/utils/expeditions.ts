@@ -147,6 +147,9 @@ const expeditionRing = (rules: Pick<ExpeditionRules, "spacing">, tile: Expeditio
   return expeditionDepth(rules, { y: tile.row }) === 0 ? outward : DARK - outward;
 };
 
+export const isNearHome = (rules: Pick<ExpeditionRules, "spacing">, tile: ExpeditionTile): boolean =>
+  expeditionDepth(rules, { y: tile.row }) === 0 && expeditionRing(rules, tile) === 1;
+
 export const isInTheDark = (rules: Pick<ExpeditionRules, "spacing">, tile: ExpeditionTile): boolean =>
   expeditionDepth(rules, { y: tile.row }) < DEEP_DEPTH && expeditionRing(rules, tile) === nativeRingConstants.DARK;
 

@@ -35,6 +35,7 @@ import {
   expeditionLandAt,
   darkGrowthPercent,
   isInTheDark,
+  isNearHome,
   ambushingFoesAt,
   isCurrentExpeditionArmy,
 } from "./expeditions";
@@ -521,6 +522,17 @@ describe("the Dark past a map's three rings", () => {
     for (const depth of [0, 1, 2])
       expect([15, 16, 90].map((steps) => isInTheDark({ spacing }, across(depth, steps)))).toEqual([false, true, true]);
     expect(isInTheDark({ spacing }, across(3, 90))).toBe(false);
+  });
+
+  it("is near home up to the fifth step from the middle of the Surface, and nowhere below it", () => {
+    expect([0, 1, 5, 6, 90].map((steps) => isNearHome({ spacing }, across(0, steps)))).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+    for (const depth of [1, 2, 3]) expect(isNearHome({ spacing }, across(depth, 1))).toBe(false);
   });
 
   it("holds ranged foes that strike first in the third ring, every foe in the Dark, and none in the Deep", () => {

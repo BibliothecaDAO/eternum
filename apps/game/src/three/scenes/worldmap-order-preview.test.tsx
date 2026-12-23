@@ -66,6 +66,7 @@ const worldMap = (frontier: boolean) => {
   const pinned: unknown[] = [];
   /** The tiles whose facts (their order's line) a tap or a hold put up. */
   const facts: unknown[] = [];
+  const said: string[] = [];
   /** The army the map draws as selected, and the route it previews (its tiles, or null), after each change. */
   const routes: unknown[] = [];
   const scene = Object.assign(Object.create(WorldmapScene.prototype), {
@@ -74,7 +75,7 @@ const worldMap = (frontier: boolean) => {
     exploredTiles: new Map(),
     game: { store: { get: () => undefined } },
     worldSpatialProjection: { getArmy: () => ({}), getStructuresAtHex: () => [] },
-    pointerOrderTip: { take: () => {}, refresh: () => {} },
+    pointerOrderTip: { take: () => {}, refresh: () => {}, sayRefusal: (_tile: unknown, why: string) => said.push(why) },
     state: {
       updateEntityActionHoveredHex: (hex: { col: number; row: number } | null) => {
         pinned.push(hex);
@@ -101,7 +102,7 @@ const worldMap = (frontier: boolean) => {
     answerTapWithSelectedOrder: (hex: { col: number; row: number }) => boolean;
     updateEntityActionPaths: (actionPaths: Map<string, ActionPath[]>) => void;
   };
-  return { scene, sent, pinned, facts, routes };
+  return { scene, sent, pinned, facts, said, routes };
 };
 
 beforeEach(() => {
@@ -926,6 +927,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
         ...map.sent.map(() => "its order runs"),
         ...map.pinned.filter(Boolean).map(() => "order pinned"),
         ...map.facts.map(() => "its facts"),
+        ...map.said,
       ].join(", ");
     };
     return { scene, outcome };
@@ -1014,7 +1016,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
         ...selects,
         "enemy army": "attack card",
         "bare ground in reach": "order pinned",
-        "bare ground far": letsGo,
+        "bare ground far": `its facts, ${wordTable.orderRefusal["too-far"]}`,
       },
       realm: { ...selects, ...elsewhere },
     });
