@@ -439,12 +439,12 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async research(props: SystemProps.SystemSigner & { structureId: number; row: number }) {
+  public async research(props: SystemProps.SystemSigner & { structureId: number; row: number; troop: number }) {
     return this.submitCommand(
       props.signer,
       {
         kind: "Research",
-        value: { structure_id: props.structureId, row: props.row, troop: 0 },
+        value: { structure_id: props.structureId, row: props.row, troop: props.troop },
       },
       TransactionType.RESEARCH,
     );

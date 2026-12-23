@@ -1,3 +1,5 @@
+import { words } from "@/ui/design-system/kit/words";
+import { seenText } from "@/testing/frontier/drawn-sheet";
 import { drawsWhile } from "@/testing/draws";
 import { SeasonOver } from "@/launcher/season/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -139,15 +141,15 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
   await act(async () =>
     shownStore.applyFacts([{ model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) }] as never),
   );
-  const page = () => document.querySelector('[data-page] section[aria-label="Feed"]');
+  const page = () => document.querySelector('[data-kit-sheet][aria-label="Feed"]');
   expect(page()).toBeNull();
   await fromMenu("Feed");
   expect(page()).not.toBeNull();
-  const lenses = [...page()!.querySelectorAll('[aria-label="Show"] button')];
+  const lenses = [...page()!.querySelectorAll('[aria-label="Show"] [role="tab"]')];
   expect(
     lenses.map((button) => [
-      button.getAttribute("aria-label") ?? button.textContent,
-      button.getAttribute("aria-pressed"),
+      button.getAttribute("aria-label") ?? seenText(button),
+      button.getAttribute("aria-selected"),
     ]),
   ).toEqual([[wordTable.events.feedAll, "true"], ...aspects.map(({ name }) => [name, "false"])]);
   await act(async () => page()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
@@ -161,8 +163,7 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
   const { selectedBuildingHex } = useUIStore.getState();
   await renderHud();
   const panel = () => host.querySelector("[data-right-page]");
-  const railHolds = () => host.querySelector("[data-frontier-rail] [data-right-page]") !== null;
-  const open = (name: string) => Boolean(panel()?.querySelector(`section[aria-label="${name}"]`));
+  const open = (name: string) => Boolean(host.querySelector(`section[aria-label="${name}"]`));
   const place = (name: string) =>
     host.querySelector<HTMLButtonElement>(`[aria-label="Places"] button[aria-label="${name}"]`)!;
   const press = (name: string) => act(async () => place(name).click());
@@ -172,10 +173,9 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
     await press("Feed");
     expect([
       open("Feed"),
-      railHolds(),
       host.querySelector('[aria-label="Armies"]') !== null,
       place("Feed").getAttribute("aria-selected"),
-    ]).toEqual([true, true, true, "true"]);
+    ]).toEqual([true, true, "true"]);
     await press("Season");
     expect([
       open("Feed"),
@@ -201,8 +201,10 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
     await press("Feed");
     expect(open("Feed")).toBe(false);
     await press("Feed");
-    await act(async () => panel()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-    expect(panel()).toBeNull();
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('[aria-label="Feed"][data-kit-sheet] button[aria-label="Close"]')!.click(),
+    );
+    expect(open("Feed")).toBe(false);
     await press("Feed");
     await historySettles();
     window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
@@ -217,12 +219,10 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
       host.querySelector('section[aria-label="Realm"]') !== null,
       place("Feed").getAttribute("aria-selected"),
     ]).toEqual([false, true, true, "false"]);
-    await press("Research");
-    expect(
-      host.querySelector('[data-frontier-rail][data-wide="true"] [data-wide-page] section[aria-label="Research"]'),
-    ).not.toBeNull();
-    await press("Research");
-    expect(host.querySelector("[data-wide-page]")).toBeNull();
+    await press(words.research);
+    expect(open(words.research)).toBe(true);
+    await press(words.research);
+    expect(open(words.research)).toBe(false);
   } finally {
     await act(async () => useUIStore.setState({ selectedBuildingHex }));
   }
@@ -242,7 +242,7 @@ it("keeps the desktop's places where they stand whichever panel opens beside the
   for (const [name, page] of Object.entries(pages)) {
     const place = places().find((button) => button.getAttribute("aria-label") === name)!;
     await act(async () => place.click());
-    expect(host.querySelector(`[data-frontier-rail] ${page}`), name).not.toBeNull();
+    expect(host.querySelector(page), name).not.toBeNull();
     expect(standing()).toEqual(atRest);
   }
 });
@@ -258,7 +258,7 @@ it("keeps a refused order in sight on a desktop, over the feed and over a panel 
     expect(notices()?.closest("[data-frontier-rail]")).toBeNull();
     const feed = host.querySelector<HTMLButtonElement>('[aria-label="Places"] button[aria-label="Feed"]')!;
     await act(async () => feed.click());
-    expect(host.querySelector('[data-frontier-rail] [data-right-page] section[aria-label="Feed"]')).not.toBeNull();
+    expect(host.querySelector('[data-kit-sheet][aria-label="Feed"]')).not.toBeNull();
     expect(notices()?.textContent).toContain(wordTable.attackRefusal["insufficient-stamina"]);
     const season = host.querySelector<HTMLButtonElement>('[aria-label="Places"] button[aria-label="Season"]')!;
     await act(async () => season.click());
@@ -320,8 +320,6 @@ it.each([390, 1440])(
     await act(async () => day!.click());
     const sheet = host.querySelector<HTMLElement>('section[aria-label="Today"]');
     expect(sheet).not.toBeNull();
-    expect(sheet!.closest(".frontier-today-under-bar") !== null).toBe(width >= 1024);
-    expect(sheet!.closest(".frontier-phone-today") !== null).toBe(width < 1024);
     expect(host.querySelector('section[aria-label="Realm"]') !== null).toBe(width >= 1024);
     expect(host.querySelector('[aria-label="Places"]')).not.toBeNull();
     expect(host.querySelector(".ui-sheet__backdrop")).toBeNull();
@@ -452,6 +450,17 @@ const pressPlace = (word: string) =>
 const surfaceNamed = (label: string) => document.querySelector<HTMLElement>(`section[aria-label="${label}"]`);
 const menuRow = (word: string) => surfaceNamed("Menu")!.querySelector<HTMLElement>(`button[aria-label="${word}"]`)!;
 
+it("opens a phone's Research as a page, which its × closes", async () => {
+  viewport.set(390);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  await renderHud();
+  await pressPlace(words.research);
+  const page = surfaceNamed(words.research)!;
+  expect(page.hasAttribute("data-kit-sheet")).toBe(true);
+  await act(async () => page.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+  expect(surfaceNamed(words.research)).toBeNull();
+});
+
 it("opens a phone's Menu as a page in the one frame, which its ×, Escape and Menu close", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
@@ -476,15 +485,12 @@ const fromMenu = async (word: string) => {
 };
 
 const PHONE_SURFACES = {
-  research: { label: "Research", open: () => pressPlace("Research") },
-  feed: { label: "Feed", open: () => fromMenu("Feed") },
   chat: { label: "Chat", open: () => pressPlace("Chat") },
-  today: { label: "Today", open: () => fromMenu("Today") },
   season: { label: "Season", open: () => pressPlace("Season") },
   settings: { label: "Settings", open: () => fromMenu("Settings") },
   shop: { label: "Shop", open: () => fromMenu("Shop") },
 } satisfies Record<
-  Exclude<HudSurface, "army" | "army-lost" | "realm" | "menu">,
+  Exclude<HudSurface, "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today">,
   { label: string; open: () => Promise<unknown> }
 >;
 

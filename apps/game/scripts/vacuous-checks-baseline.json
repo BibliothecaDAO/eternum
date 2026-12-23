@@ -210,7 +210,6 @@
   "apps/game/src/ui/features/frontier/opening/opening.test.tsx": 7,
   "apps/game/src/ui/features/frontier/realm/realm.test.tsx": 1,
   "apps/game/src/ui/features/frontier/relics/army-relic-slots.test.tsx": 1,
-  "apps/game/src/ui/features/frontier/research/research-panel.test.tsx": 4,
   "apps/game/src/ui/features/frontier/research/research-tree.test.ts": 5,
   "apps/game/src/ui/features/frontier/shop/shop-sheet.test.tsx": 19,
   "apps/game/src/ui/features/frontier/sites/combat-mark.test.tsx": 1,

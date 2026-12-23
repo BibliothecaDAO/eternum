@@ -7,9 +7,11 @@ import {
   formatExact,
   formatFigure,
   formatPercent,
+  frontierTroopName,
   rankName,
   REALM_LEVELS,
   type RealmLevels,
+  type TroopType,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
@@ -25,7 +27,10 @@ export interface RealmResearchFacts {
     wheatPerTroop: number;
     troopsPerHour: number;
     staminaBar: number;
+    doctrineStepBps: number;
+    homecomingStepBps: number;
   };
+  raisedTroop: TroopType | null;
 }
 
 export type Branch = keyof typeof words.researchTree.branches;
@@ -66,14 +71,12 @@ export interface TreeNode {
   gives: Step & { line: string; lower?: boolean };
   figure: Step;
   shortEffect: string;
+  doctrine?: { raised: TroopType | null; now: string; next: string };
   /** The nodes this one leads to (the tree's lines). */
   leadsTo: string[];
 }
 
-type ResearchRowName = Exclude<
-  Extract<keyof typeof research, `${string}_RESEARCH`>,
-  "DOCTRINE_RESEARCH" | "HOMECOMING_RESEARCH"
->;
+type ResearchRowName = Extract<keyof typeof research, `${string}_RESEARCH`>;
 
 interface LevelledResearch {
   branch: Branch;
@@ -144,6 +147,8 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
       short: tree.shortEffects.rations,
       lower: true,
     }),
+    DOCTRINE_RESEARCH: doctrineNode(realm),
+    HOMECOMING_RESEARCH: homecomingNode(realm),
   } satisfies Record<ResearchRowName, TreeNode | TreeNode[]>;
   return Object.values(rows).flat();
 };
@@ -178,6 +183,78 @@ function levelledNode(realm: RealmResearchFacts, row: number, shown: LevelledRes
     leadsTo: [],
   };
 }
+
+const bonusAt = (stepBps: number, level: number): string =>
+  formatPercent((level * stepBps) / 10_000, { signed: level > 0 });
+
+function doctrineNode(realm: RealmResearchFacts): TreeNode {
+  const { names, lines, doctrine, step } = words.researchTree;
+  const { raisedTroop } = realm;
+  const at = (level: number) => bonusAt(realm.board.doctrineStepBps, level);
+  const node = levelledNode(realm, research.DOCTRINE_RESEARCH, {
+    branch: "army",
+    icon: "troops",
+    name: names.doctrine,
+    line: lines.doctrine(at(1)),
+    figureAt: at,
+  });
+  const choice = { raised: raisedTroop, now: at(node.level), next: at(node.level + 1) };
+  const raises = raisedTroop && doctrine.raises(choice.now, frontierTroopName(raisedTroop)!);
+  return {
+    ...node,
+    doctrine: choice,
+    gives: { line: node.gives.line, now: raises ? doctrine.anHour(raises) : doctrine.none },
+    shortEffect: raises ?? step(choice.now, choice.next),
+  };
+}
+
+const ALL_TROOPS_BPS = 10_000;
+
+function homecomingNode(realm: RealmResearchFacts): TreeNode {
+  const { names, lines, effects, shortEffects } = words.researchTree;
+  const step = realm.board.homecomingStepBps;
+  const homeAt = (level: number) => Math.min(ALL_TROOPS_BPS, level * step) / ALL_TROOPS_BPS;
+  const whenAllComeHome = Math.ceil(ALL_TROOPS_BPS / step);
+  const untilAllComeHome = {
+    ...realm,
+    rule: (row: number) => ({ ...realm.rule(row), lastLevel: whenAllComeHome }),
+  };
+  const node = levelledNode(untilAllComeHome, research.HOMECOMING_RESEARCH, {
+    branch: "army",
+    icon: "troops",
+    name: names.homecoming,
+    line: lines.homecoming(bonusAt(step, 1), formatPercent(1)),
+    figureAt: (level) => formatPercent(homeAt(level)),
+  });
+  const { now, next } = node.figure;
+  return {
+    ...node,
+    gives: {
+      line: node.gives.line,
+      now: next === undefined ? effects.homecoming(now) : now,
+      next: next && effects.homecoming(next),
+    },
+    shortEffect: shortEffects.homecoming(next === undefined ? now : formatExact(homeAt(node.level) * 100), next),
+  };
+}
+
+export const doctrineEffectLine = (
+  { raised, now, next }: NonNullable<TreeNode["doctrine"]>,
+  picked: TroopType,
+): string => {
+  const { doctrine, step } = words.researchTree;
+  const gained = doctrine.anHour(doctrine.raises(next, frontierTroopName(picked)!));
+  if (raised === null) return step(doctrine.none, gained);
+  return step(raised === picked ? now : doctrine.raises(now, frontierTroopName(raised)!), gained);
+};
+
+export const doctrineMoveLine = (
+  { raised, now, next }: NonNullable<TreeNode["doctrine"]>,
+  picked: TroopType | null,
+): string | undefined => {
+  if (raised === null || picked === null || raised === picked) return undefined;
+  return words.researchTree.doctrine.moves(frontierTroopName(raised)!, now, frontierTroopName(picked)!, next);
+};
 
 function loreNodes(realm: RealmResearchFacts): TreeNode[] {
   const wellPercent = formatExact(nativeRuleConstants.WELL_REFILL_PERCENT);

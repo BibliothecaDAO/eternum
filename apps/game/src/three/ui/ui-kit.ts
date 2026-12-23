@@ -19,6 +19,7 @@ import { nameOf } from "./parts/name";
 import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
+import { treeOf } from "./parts/tree";
 import { paragraphOf } from "./parts/paragraph";
 import { plateOf } from "./parts/plate";
 import { dockedPanelOf } from "./parts/docked-panel";
@@ -316,6 +317,7 @@ export const kitOf = (look: UiLook) => {
     plate: plateOf(look),
     floating: floatingOf(look),
     paragraph: paragraphOf(look),
+    tree: treeOf(look),
     menu: menuOf(look),
     ...fieldsOf(look),
     dockedPanel: dockedPanelOf(look),

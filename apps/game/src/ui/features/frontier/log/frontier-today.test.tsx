@@ -37,7 +37,9 @@ vi.mock("@/hooks/store/use-story-events-store", () => ({
   },
 }));
 
+const { words } = await import("@/ui/design-system/kit/words");
 const { FrontierToday } = await import("./frontier-today");
+const { DrawnSheet } = await import("@/testing/frontier/drawn-sheet");
 const { InGame } = await import("@/testing/in-game");
 const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
 
@@ -52,6 +54,7 @@ const WATCHED = { game_id: 1, entity_id: 7, owner: OWNER } as never;
 
 const inGame = (today: ReactNode) => (
   <InGame store={new NativeFactStore()}>
+    <DrawnSheet place="underBar" />
     <QueryClientProvider client={new QueryClient()}>{today}</QueryClientProvider>
   </InGame>
 );
@@ -81,7 +84,7 @@ it("shows a spectator what the watched realm's day earned, read from its owner's
   const today = draw();
   expect(BigInt(asked.owners.at(-1)!)).toBe(OWNER);
   expect(today.gains()).toEqual(["Essence +1.2K", "Labor +0", "Glory —"]);
-  expect(today.host.querySelector("[data-today-week]")).toBeNull();
+  expect(today.host.querySelector(`[aria-label="${words.opening.week}"]`)).toBeNull();
   today.unmount();
 });
 

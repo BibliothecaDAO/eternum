@@ -167,9 +167,24 @@ export interface UiInput extends UiPlacement {
   onType: (text: string, caret: number) => void;
   onCaret?: (caret: number) => void;
   onKey?: (key: string) => boolean;
+  holds?: (typed: string) => boolean;
 }
 
-export type UiNode = UiBox | UiText | UiImage | UiRing | UiRows | UiInput;
+export interface UiSlider extends UiPlacement {
+  kind: "slider";
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  disabled: boolean;
+  thumb: number;
+  fill: UiColor;
+  rest: UiColor;
+  thumbFace: UiPaint;
+  onSlide: (value: number) => void;
+}
+
+export type UiNode = UiBox | UiText | UiImage | UiRing | UiRows | UiInput | UiSlider;
 
 type BoxOptions = Omit<UiBox, "kind" | "axis" | "children">;
 export type UiChildren = readonly (UiNode | null | false | "" | undefined)[];
@@ -198,6 +213,8 @@ export const text = (
 
 export const unseen = (words: string, style: UiTextStyle): UiText =>
   text(words, style, [0, 0, 0, 0], { width: 0, lines: 1 });
+
+export const slider = (options: Omit<UiSlider, "kind">): UiSlider => ({ kind: "slider", ...options });
 
 export const image = (url: string, size: number, options: Partial<Omit<UiImage, "kind" | "url">> = {}): UiImage => ({
   kind: "image",

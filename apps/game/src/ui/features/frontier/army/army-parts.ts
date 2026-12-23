@@ -6,7 +6,7 @@ import type { PlateOptions } from "@/three/ui/parts/plate";
 import type { UiTint } from "@/three/ui/ui-look";
 import { image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
-import { layerName, tierNumeral, type TroopType } from "@bibliothecadao/types";
+import { formatExact, layerName, tierNumeral, type TroopType } from "@bibliothecadao/types";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { type Rank, words } from "@/ui/design-system/kit/words";
 
@@ -37,9 +37,9 @@ const cornerMark = (icon: IconMeaning, label: string, offset: readonly [number, 
   offset,
 });
 
-export const rankGem = (look: HudLook, tier: Exclude<Rank, 0>): UiBox =>
+export const rankGem = (look: HudLook, tier: Exclude<Rank, 0>, size: 20 | 24 = 24): UiBox =>
   kitOf(look).mark({
-    size: 24,
+    size,
     shape: "gem",
     sign: tierNumeral(tier),
     label: tierNumeral(tier),
@@ -89,6 +89,28 @@ export const armyPortrait = (
     { width: size, height: size, element: { tag: "span", label: words.troops } },
   );
 };
+
+export const iconLine = (
+  icon: IconMeaning,
+  line: string,
+  { type, tone }: HudLook,
+  attributes?: UiElement["attributes"],
+): UiBox =>
+  row([image(iconUrl(icon), 16), text(line, type.label, tone.muted, { shrink: true })], {
+    gap: 6,
+    align: "center",
+    element: { tag: "p", attributes },
+  });
+
+export const troopChange = (now: number, after: number, { type, tone }: HudLook): UiBox =>
+  row(
+    [
+      text(formatExact(now), type.body, tone.ink),
+      text("→", type.body, tone.muted),
+      text(formatExact(after), type.body, tone.good),
+    ],
+    { gap: 4, wrap: true, element: { tag: "span", attributes: { "data-troop-change": "" } } },
+  );
 
 export const oathSocket = (
   socket: { icon: IconMeaning; name: string; effect: string } | "open" | "locked",

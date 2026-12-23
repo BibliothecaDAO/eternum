@@ -454,7 +454,7 @@ export function buildPanelAuditExpression(selector) {
       if (body && bodyRect && body.scrollHeight <= body.clientHeight + ${OVERFLOW_TOLERANCE_PX}) {
         const contentItems = [
           ...body.querySelectorAll(
-            ".research-node, .research-bar, .research-bar-idle, .ui-table-row, .season-towers__lane, .season-lanes__lane, .season-altar-ring, [data-menu-tile], .today-sheet__quest, .day-gains__gain, button, p, li"
+            ".ui-table-row, .season-towers__lane, .season-lanes__lane, .season-altar-ring, [data-menu-tile], .today-sheet__quest, .day-gains__gain, button, p, li"
           ),
         ]
           .filter((el) => isShown(el) && !el.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)}))

@@ -29,7 +29,8 @@ import {
   previewDeploy,
   wheatStopsAt,
 } from "./deploy-plan";
-import { DeployView, type DeployTroopChoiceView } from "./deploy-view";
+import type { DeployTroopChoice } from "./deploy-screen";
+import { DeployView } from "./deploy-view";
 import { troopFigures } from "./troop-figures";
 import { useTroopCount } from "./troop-count";
 import { useDeployPlan } from "./use-deploy-plan";
@@ -109,7 +110,7 @@ export const DeploySheet = ({
     }
   };
 
-  const troopChoices: DeployTroopChoiceView[] =
+  const troopChoices: DeployTroopChoice[] =
     plan?.choices.map((troops) => {
       return {
         category: troops.type,

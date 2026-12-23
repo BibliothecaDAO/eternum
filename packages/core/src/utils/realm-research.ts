@@ -1,4 +1,4 @@
-import { getProducedResource } from "@bibliothecadao/types";
+import { getProducedResource, TROOP_TYPES, TroopType } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -89,6 +89,25 @@ const doctrineKinds: Readonly<Partial<Record<number, number>>> = {
   [research.RANGE]: research.DOCTRINE_ARCHERS,
   [research.SCOUTS_LODGE]: research.DOCTRINE_SCOUTS,
 };
+
+const NO_TROOP = 0;
+const doctrineTroops: Record<TroopType, number> = {
+  [TroopType.Knight]: research.DOCTRINE_KNIGHTS,
+  [TroopType.Archer]: research.DOCTRINE_ARCHERS,
+  [TroopType.Paladin]: research.DOCTRINE_SCOUTS,
+};
+
+export const doctrineTroopCode = (troop: TroopType | null): number =>
+  troop === null ? NO_TROOP : doctrineTroops[troop];
+
+export function doctrineTroopOf(
+  store: Pick<NativeFactStore, "requireOrAbsent">,
+  gameId: number,
+  structureId: number | bigint,
+): TroopType | null {
+  const raised = researchLevel(store, gameId, structureId, research.DOCTRINE_KIND);
+  return TROOP_TYPES.find((troop) => doctrineTroops[troop] === raised) ?? null;
+}
 
 export function doctrineBpsOf(
   store: Pick<NativeFactStore, "requireOrAbsent" | "require">,

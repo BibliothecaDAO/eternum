@@ -9,10 +9,7 @@ import { isExplicitSpectateSession } from "@/utils/spectator-session";
 import { useRealmVisit } from "@/sync/active-game-client";
 import { words } from "@/ui/design-system/kit/words";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
-import { HudSheet, SheetDock } from "@/ui/design-system/kit/hud-elements";
-import { useFramePart } from "@/hooks/use-frame-part";
-import type { FramePart } from "@/three/game-ui/frame-places";
-import { column } from "@/three/ui/ui-node";
+import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { configManager } from "@bibliothecadao/eternum";
 import { type ComponentType, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
@@ -132,7 +129,6 @@ function FrontierHudBodyView({
   const desktop = navForm === "desktop";
   const noticeAtFoot = navForm !== "phone";
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
-  useFramePart("underBar", surface === "today" && !desktop ? LEFT_TO_TODAY : null);
   useEffect(() => {
     onSurfaceChange(surface);
   }, [surface, onSurfaceChange]);
@@ -183,12 +179,8 @@ function FrontierHudBodyView({
     else close();
   };
   const page =
-    surface === "research" && realm ? (
-      <FrontierResearch key={researchPick} realm={realm} pick={researchPick} onClose={close} />
-    ) : surface === "season" ? (
+    surface === "season" ? (
       <FrontierSeason rules={rules} onVisited={close} onClose={close} />
-    ) : surface === "feed" ? (
-      <FrontierFeed onClose={close} />
     ) : surface === "chat" && !desktop ? (
       <ChatPage
         rooms={chat.rooms}
@@ -234,15 +226,7 @@ function FrontierHudBodyView({
     identityUsername(identity.session) !== null &&
     !isExplicitSpectateSession(),
   );
-  const phoneStrip = (
-    <div className="flex flex-col gap-2" style={{ paddingTop: frameRoom.bar + STRIP_GAP }}>
-      {todayCard && (
-        <SheetDock.Provider value={null}>
-          <div className="frontier-phone-today">{todayCard}</div>
-        </SheetDock.Provider>
-      )}
-    </div>
-  );
+  const phoneStrip = <div style={{ paddingTop: frameRoom.bar + STRIP_GAP }} />;
   const notices = (
     <>
       <SceneFailureNotice />
@@ -256,6 +240,10 @@ function FrontierHudBodyView({
       <ArmyLostSheet onClose={close} />
     ) : surface === "shop" && own && desktop ? (
       <ShopSheet realm={own} place="rail" onClose={close} />
+    ) : surface === "research" && realm ? (
+      <FrontierResearch key={researchPick} realm={realm} pick={researchPick} onClose={close} />
+    ) : surface === "feed" ? (
+      <FrontierFeed onClose={close} />
     ) : surface === "settings" ? (
       <HudSheet label={words.settingsWord} onClose={close}>
         <SettingsPanel />
@@ -295,7 +283,6 @@ function FrontierHudBodyView({
   );
   const layout = desktop ? (
     <FrontierDesktop
-      clock={todayCard ? <div className="frontier-today-under-bar">{todayCard}</div> : undefined}
       chat={<HudChatWindow open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />}
       page={page}
       widePage={widePage}
@@ -313,6 +300,7 @@ function FrontierHudBodyView({
       <ShopOpener.Provider value={own ? openShop : null}>
         {frame}
         {questDock}
+        {todayCard}
         {openingNotice}
         {layout}
       </ShopOpener.Provider>
@@ -324,5 +312,4 @@ function FrontierHudBodyView({
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "day-done";
 
 const STRIP_GAP = 8;
-const LEFT_TO_TODAY: FramePart = { build: () => column([]) };
 const RACE_MODELS = ["RaceGoal"] as const;

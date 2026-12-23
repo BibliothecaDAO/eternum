@@ -400,8 +400,3 @@
   height: 36px;
   border-radius: var(--hud-radius-round);
 }
-.frontier-today-under-bar {
-  position: absolute;
-  top: calc(100% + theme(spacing[2.5]));
-  width: 352px;
-}

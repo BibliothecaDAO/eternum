@@ -1,0 +1,147 @@
+import type { FrameSpace } from "@/three/game-ui/frame-places";
+import type { HudLook } from "@/three/ui/hud-look";
+import type { UiParagraphPart } from "@/three/ui/parts/paragraph";
+import { kitOf } from "@/three/ui/ui-kit";
+import { heightWithin } from "@/three/ui/ui-layout";
+import type { UiTint } from "@/three/ui/ui-look";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { windowsOf } from "@/three/ui/ui-window";
+import { storyMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type Rank, words } from "@/ui/design-system/kit/words";
+import { rankGem } from "@/ui/features/frontier/army/army-parts";
+import { aspects, formatClockTime, formatShortDuration, rankedText } from "@bibliothecadao/types";
+
+import type { FeedLens } from "./event-stories";
+import type { ToldPart, ToldStory } from "./told-stories";
+
+export interface FeedView {
+  stories: readonly ToldStory[];
+  failed: { retry: () => void } | null;
+  lens: { chosen: FeedLens; choose: (lens: FeedLens) => void } | null;
+  now: number;
+  desktop: boolean;
+  close: () => void;
+}
+
+const PICTURE = 16;
+const GEM = 20;
+const ROW_AIR = 12;
+const LENS_GAP = 8;
+const OUTCOME_TINTS = { good: "good", bad: "bad", neutral: "muted" } as const;
+
+export const feedSheet = (view: FeedView, space: FrameSpace): UiBox => {
+  const lenses = view.lens ? lensTabs(view.lens, space.look) : undefined;
+  const standing = feedFrame(view, space, [column([lenses, column([])], { gap: LENS_GAP })]);
+  const room = space.height - heightWithin(standing, space.width);
+  return feedFrame(view, space, [column([lenses, storiesOf(view, space.look, room)], { gap: LENS_GAP })]);
+};
+
+const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox =>
+  windowsOf(look).frame({
+    title: words.events.feed,
+    iconUrl: iconUrl("chronicles"),
+    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    width,
+    maxHeight: height,
+    attributes: { "data-kit-sheet": "" },
+    body,
+  });
+
+const lensTabs = ({ chosen, choose }: NonNullable<FeedView["lens"]>, look: HudLook): UiBox =>
+  kitOf(look).tabs<FeedLens>({
+    label: words.events.lens,
+    chosen,
+    choose,
+    choices: [
+      { key: "all", label: words.events.feedAll, tip: words.events.feedAllTip },
+      ...aspects.map(({ id, name }) => ({
+        key: id,
+        label: name,
+        wordless: true,
+        iconUrl: iconUrl(aspectMeaning(id)),
+        tip: words.events.feedAspectTip(name),
+      })),
+    ],
+  });
+
+const storiesOf = (view: FeedView, look: HudLook, room: number): UiNode => {
+  const { failed, stories, desktop } = view;
+  if (failed)
+    return kitOf(look).notice({
+      tint: "bad",
+      line: words.events.failed,
+      urgent: true,
+      action: kitOf(look).button(words.tryAgain, failed.retry),
+    });
+  if (stories.length === 0) return text(words.events.nothingYet, look.type.label, look.tone.muted);
+  const rowHeight = 2 * look.type.body.line + (desktop ? look.type.label.line : 0) + ROW_AIR;
+  return kitOf(look).list({
+    key: "feed",
+    entries: stories,
+    rowHeight,
+    visibleRows: Math.max(1, Math.min(stories.length, room / rowHeight)),
+    rowOf: (told) => storyRow(told, view, look),
+  });
+};
+
+const storyRow = (told: ToldStory, { now, desktop }: FeedView, look: HudLook) => {
+  const { story, own, reward, open } = told;
+  const at = story.timestampMs / 1000;
+  return {
+    key: story.id,
+    pictureUrl: desktop ? iconUrl(storyMeaning(story.story)) : undefined,
+    title: toldLine(told, look),
+    detail: desktop ? formatClockTime(at) : undefined,
+    end: [
+      reward && rewardOf(reward, own, look),
+      !desktop && text(formatShortDuration(Math.max(1, now - at)), look.type.label, look.tone.muted),
+    ],
+    press: open ?? undefined,
+    attributes: { "data-feed-line": "", "data-story": story.story, ...(own && { "data-own": "" }) },
+  };
+};
+
+const rewardOf = (
+  { icon, name, amountText }: NonNullable<ToldStory["reward"]>,
+  own: boolean,
+  { type, tone }: HudLook,
+): UiBox =>
+  row([image(iconUrl(icon), PICTURE), text(amountText, type.labelStrong, own ? tone.gold : tone.ink)], {
+    gap: 4,
+    align: "center",
+    element: { tag: "span", tip: name, attributes: { "data-feed-reward": "" } },
+  });
+
+const toldLine = ({ parts, own }: ToldStory, look: HudLook): UiBox =>
+  kitOf(look).paragraph({
+    lines: 2,
+    tint: own ? "gold" : "ink",
+    parts: parts.map((part) => drawnPart(part, own, look)),
+  });
+
+const drawnPart = (part: ToldPart, own: boolean, look: HudLook): UiParagraphPart => {
+  if (typeof part === "string") return part;
+  if ("name" in part) return { bold: part.name, tint: nameTint(part.aspect, own, look) };
+  if ("picture" in part) return { drawn: picture(part.picture) };
+  if ("seal" in part) return { drawn: sealMark() };
+  if ("rank" in part)
+    return part.rank === 0 ? rankedText([part]) : { drawn: rankGem(look, part.rank as Exclude<Rank, 0>, GEM) };
+  return { word: part.outcome, tint: own ? "gold" : OUTCOME_TINTS[part.tone] };
+};
+
+const nameTint = (aspect: Extract<ToldPart, { name: string }>["aspect"], own: boolean, look: HudLook): UiTint => {
+  if (aspect !== null) return look.aspect[aspect];
+  return own ? "gold" : "muted";
+};
+
+const picture = (meaning: IconMeaning): UiNode =>
+  row([image(iconUrl(meaning), PICTURE)], {
+    pad: [0, 4, 0, 0],
+    element: { tag: "span", attributes: { "data-icon": meaning } },
+  });
+
+const sealMark = (): UiNode => ({
+  ...image(iconUrl("final-seal"), PICTURE),
+  element: { tag: "span", label: words.shop.sealHolder, attributes: { role: "img", "data-seal-holder": "" } },
+});

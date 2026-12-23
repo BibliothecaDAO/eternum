@@ -13,7 +13,7 @@ import {
   tipSamples,
 } from "./basics";
 import { chipSamples } from "./chip";
-import { codeBoxesSamples, typingFieldSamples } from "./fields";
+import { codeBoxesSamples, sizeRowSamples, typingFieldSamples } from "./fields";
 import { figureSamples } from "./figure";
 import { listRowSamples, listSamples } from "./list";
 import { markSamples } from "./mark";
@@ -29,6 +29,7 @@ import { bigButtonSamples, bigTitleSamples, shadeSamples } from "./over-scene";
 import { priceSamples } from "./price";
 import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
+import { treeSamples } from "./tree";
 import { paragraphSamples } from "./paragraph";
 import { plateSamples } from "./plate";
 import { floatingSamples } from "./floating";
@@ -72,6 +73,7 @@ const GALLERY = {
   rule: ruleSamples,
   typingField: typingFieldSamples,
   codeBoxes: codeBoxesSamples,
+  sizeRow: sizeRowSamples,
   tabs: tabsSamples,
   list: listSamples,
   listRow: listRowSamples,
@@ -80,6 +82,7 @@ const GALLERY = {
   plate: plateSamples,
   floating: floatingSamples,
   paragraph: paragraphSamples,
+  tree: treeSamples,
   menu: menuSamples,
   panel: panelSamples,
   frame: frameSamples,

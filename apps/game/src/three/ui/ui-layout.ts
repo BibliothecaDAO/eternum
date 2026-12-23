@@ -105,6 +105,8 @@ export class UiLayout {
       const width = Number.isFinite(most) ? most : left + right;
       return { width: node.width ?? width, height: node.height ?? node.style.line + top + bottom };
     }
+    if (node.kind === "slider")
+      return { width: node.width ?? (Number.isFinite(most) ? most : node.thumb), height: node.height ?? node.thumb };
     if (node.kind === "rows") return { width: Number.isFinite(most) ? most : 0, height: node.count * node.rowHeight };
     const [top, right, bottom, left] = this.padWithin(node, most);
     const content = this.contentSize(node, most - left - right);

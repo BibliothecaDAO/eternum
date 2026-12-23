@@ -130,9 +130,11 @@ async function openAFeedEvent({ browser }) {
   const from = browser.read(ROUTE_HEX_EXPRESSION);
   const feed = onADesktop() ? undefined : await openTheFeed(browser);
   if (feed === false) return { feed, row: null };
-  const row = browser.read(`JSON.stringify(document.querySelector(".ui-event__open")?.textContent.trim() ?? null)`);
+  const row = browser.read(
+    `JSON.stringify(document.querySelector("button[data-feed-line]")?.textContent.trim() ?? null)`,
+  );
   if (!row) return { feed, row: null };
-  browser.run(["click", ".ui-event__open"]);
+  browser.run(["click", "button[data-feed-line]"]);
   await waitFor(browser, (seen) => seen.playable && seen.scene === "map", SCENE_WAIT_MS);
   const to = browser.read(ROUTE_HEX_EXPRESSION);
   const feedLeftOpen = feed

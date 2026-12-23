@@ -21,18 +21,20 @@ interface PortraitTip {
 type PortraitOptions = {
   border?: UiTint;
   initial?: string;
+  faded?: boolean;
   marks?: Partial<Record<Corner, MarkOptions>>;
 } & (PortraitPress | PortraitTip | { press?: never; tip?: never; label?: never; chosen?: never });
 
 const CORNERS = ["topLeft", "bottomLeft", "bottomRight"] as const satisfies readonly Corner[];
 const OVERHANG = 4;
 const RIM_SHARE = 0.075;
+const FADED = 0.5;
 
 export const portraitOf =
   (look: UiLook) =>
   (url: string | null, own: boolean, size = 28, options: PortraitOptions = {}): UiBox => {
     const { tone, type } = look;
-    const { border, initial, marks } = options;
+    const { border, initial, faded = false, marks } = options;
     const rim = Math.max(2, Math.round(size * RIM_SHARE));
     const inside = size - rim * 2;
     const edge = options.chosen ? "good" : (border ?? (own ? "accent" : undefined));
@@ -41,7 +43,7 @@ export const portraitOf =
       return mark ? [{ corner, mark }] : [];
     });
     const face: UiNode = url
-      ? image(url, inside, { radius: inside / 2 })
+      ? image(url, inside, { radius: inside / 2, ...(faded && { grey: true, opacity: FADED }) })
       : row([initial !== undefined && text(initial, type.strong, tone.muted, { lines: 1 })], {
           width: inside,
           height: inside,

@@ -1,29 +1,57 @@
-import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import {
   DAILY_QUEST_MODELS,
   readDailyQuest,
   readDailyQuestFragmentDrip,
+  type QuestFragmentDrip,
   type readExpeditionRules,
 } from "@bibliothecadao/eternum";
+import { words } from "@/ui/design-system/kit/words";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { useCallback } from "react";
 
 import { dayBounds, dayClock, seasonDay } from "../hud/day-clock";
 
 import { useDayShare } from "../rollover/day-share-sheet";
 import { usePartShown } from "../opening/opening-context";
 import { questStanding, type QuestStanding } from "../day/quest-standing";
-import { readQuestWeek } from "./quest-week";
+import { useFrameSheet } from "../use-frame-sheet";
+import { readQuestWeek, type WeekDay } from "./quest-week";
 import { useGloryHeld } from "./day-gains";
 import { usePlayerDay } from "./player-day";
-import { TodaySheet } from "./today-sheet";
+import { todaySheet, type TodayView } from "./today-screen";
 
 type ExpeditionRules = NonNullable<ReturnType<typeof readExpeditionRules>>;
+
+interface QuestFacts {
+  week: WeekDay[] | undefined;
+  questFragments: QuestFragmentDrip | undefined;
+}
+
+const NO_QUESTS: QuestFacts = { week: undefined, questFragments: undefined };
 
 const todayStanding = (store: NativeFactStore, realm: NativeRows["Structure"], now: number): QuestStanding => {
   const reading = readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known;
   return reading ? questStanding(reading) : "running";
+};
+
+const useQuestFacts = (realm: NativeRows["Structure"] | null, today: number | undefined, now: number): QuestFacts => {
+  const weekShown = usePartShown("today");
+  const select = useCallback(
+    (store: NativeFactStore): QuestFacts =>
+      realm
+        ? {
+            week:
+              today !== undefined && weekShown
+                ? readQuestWeek(store, realm.game_id, realm.entity_id, today - 1, todayStanding(store, realm, now))
+                : undefined,
+            questFragments: readDailyQuestFragmentDrip(store, realm.game_id, BigInt(realm.owner), now).known,
+          }
+        : NO_QUESTS,
+    [realm, today, weekShown, now],
+  );
+  return useNativeSelection(DAILY_QUEST_MODELS, select);
 };
 
 export const FrontierToday = ({
@@ -37,9 +65,7 @@ export const FrontierToday = ({
   own?: boolean;
   onClose: () => void;
 }) => {
-  const { setup } = useGame();
   const now = useNowSeconds();
-  useNativeRevision(DAILY_QUEST_MODELS);
   const player = realm ? `0x${BigInt(realm.owner).toString(16)}` : null;
   const clock = dayClock(rules, now);
   const season = seasonDay(rules, now);
@@ -48,33 +74,23 @@ export const FrontierToday = ({
   const played = usePlayerDay(player, today === undefined ? null : dayBounds(rules, now, today));
   const playedYesterday = usePlayerDay(player, yesterday === undefined ? null : dayBounds(rules, now, yesterday));
   const recap = useDayShare(realm, yesterday, playedYesterday);
-  const weekShown = usePartShown("today");
   const glory = useGloryHeld(realm);
-  const questFragments =
-    own && realm ? readDailyQuestFragmentDrip(setup.store, realm.game_id, BigInt(realm.owner), now).known : undefined;
-  return (
-    <>
-      <TodaySheet
-        day={today}
-        lastDay={season?.lastDay}
-        clock={clock}
-        week={
-          own && realm && today !== undefined && weekShown
-            ? readQuestWeek(
-                setup.store,
-                realm.game_id,
-                realm.entity_id,
-                today - 1,
-                todayStanding(setup.store, realm, now),
-              )
-            : undefined
-        }
-        questFragments={questFragments}
-        gains={{ essence: played.totals.essence, labor: played.totals.labor, glory }}
-        onRecap={recap.onShare}
-        onClose={onClose}
-      />
-      {recap.sheet}
-    </>
-  );
+  const { week, questFragments } = useQuestFacts(own ? realm : null, today, now);
+  const view: TodayView = {
+    day: today,
+    lastDay: season?.lastDay,
+    clock,
+    week,
+    questFragments,
+    gains: { essence: played.totals.essence, labor: played.totals.labor, glory },
+    openRecap: recap.onShare,
+    close: onClose,
+  };
+  useFrameSheet({
+    label: words.todayWord,
+    place: "underBar",
+    close: onClose,
+    build: (space) => todaySheet(view, space),
+  });
+  return recap.sheet;
 };

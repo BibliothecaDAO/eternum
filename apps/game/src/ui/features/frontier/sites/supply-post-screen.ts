@@ -5,8 +5,9 @@ import { column, image, row, text, type UiBox, type UiChildren, type UiNode } fr
 import { windowsOf } from "@/three/ui/ui-window";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { formatExact, formatShort } from "@bibliothecadao/types";
+import { formatShort } from "@bibliothecadao/types";
 
+import { troopChange } from "../army/army-parts";
 import { receiptLines, type ReceiptView } from "./site-receipt-screen";
 import { TARGET_MARKS } from "./site-marks";
 
@@ -97,21 +98,10 @@ const armyInRange = ({ id, art, name, troops, reinforce }: ArmyInRange, look: Hu
     row(
       [
         kitOf(look).portrait(iconUrl(art, 128), false, PORTRAIT),
-        column(
-          [
-            text(name, type.strong, tone.ink),
-            troops &&
-              row(
-                [
-                  text(formatExact(troops.now), type.body, tone.ink),
-                  text("→", type.body, tone.muted),
-                  text(formatExact(troops.most), type.body, tone.good),
-                ],
-                { gap: 4, wrap: true },
-              ),
-          ],
-          { gap: 2, grow: 1 },
-        ),
+        column([text(name, type.strong, tone.ink), troops && troopChange(troops.now, troops.most, look)], {
+          gap: 2,
+          grow: 1,
+        }),
         gain > 0 && kitOf(look).chip(formatShort(gain, { signed: true }), { iconUrl: iconUrl(art), tint: "good" }),
       ],
       {

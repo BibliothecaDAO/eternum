@@ -560,9 +560,9 @@ export const STEP_SETS = {
           const readDeployHud = () =>
             browser.read(`(() => ({
             troopCards: [...document.querySelectorAll('[data-kit-sheet] [aria-label="Troop type"] button')].map((b) => b.getAttribute("aria-label")),
-            hasSize: Boolean(document.querySelector('[data-kit-sheet] .size-row input[type="range"]')),
-            deployEnabled: Boolean(document.querySelector('[data-kit-sheet] .ui-window__foot button[data-kind="primary"]:not([disabled])')),
-            inRightRail: Boolean(document.querySelector('[data-rail-panel] [data-kit-sheet][aria-label=${JSON.stringify(DEPLOY)}]')),
+            hasSize: Boolean(document.querySelector('[data-kit-sheet] [data-size-row] input[type="range"]')),
+            deployEnabled: Boolean(document.querySelector('[data-kit-sheet] button[aria-label=${JSON.stringify(DEPLOY)}]:not([disabled])')),
+            inRightRail: Boolean(document.querySelector('[data-frontier-rail] [data-kit-sheet][aria-label=${JSON.stringify(DEPLOY)}]')),
           }))()`);
           const deployHud = await readUntil(
             readDeployHud,
@@ -599,7 +599,7 @@ export const STEP_SETS = {
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('${onADesktop() ? "[data-wide-page] " : ""}section[aria-label="${HUD_WORDS.research}"]')),
+                open: Boolean(document.querySelector('section[aria-label="${HUD_WORDS.research}"]')),
                 rows: document.querySelectorAll('section[aria-label="${HUD_WORDS.research}"] [data-node]').length,
               })`),
             (state) => state.open && state.rows > 0,
@@ -620,7 +620,7 @@ export const STEP_SETS = {
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('${onADesktop() ? "[data-right-page] " : ""}section[aria-label="${HUD_WORDS.feed}"]')),
+                open: Boolean(document.querySelector('[data-kit-sheet][aria-label="${HUD_WORDS.feed}"]')),
                 rows: document.querySelectorAll('section[aria-label="${HUD_WORDS.feed}"] [data-feed-line]').length,
               })`),
             (state) => state.open && state.rows > 0,

@@ -44,6 +44,8 @@ describe("the castle's tree as the contract rules it", () => {
       [`row-${research.OATH_SLOTS_RESEARCH}`, "locked"],
       [`row-${research.STAMINA_RESEARCH}`, "locked"],
       [`row-${research.RATIONS_RESEARCH}`, "locked"],
+      [`row-${research.DOCTRINE_RESEARCH}`, "locked"],
+      [`row-${research.HOMECOMING_RESEARCH}`, "locked"],
     ]);
     const { needsLevel, needsEssence, needsFirst, lore } = words.researchTree;
     expect(why(EARLY_REALM, `row-${research.FIELDS_RESEARCH}`)).toBe(needsEssence("1,000"));
@@ -61,11 +63,7 @@ describe("the castle's tree as the contract rules it", () => {
 
   it("holds every row the contract names", () => {
     const rows = new Set(readResearchTree(EARLY_REALM).map(({ row }) => row));
-    expect([...rows].sort((a, b) => a - b)).toEqual(
-      RESEARCH_ROWS.filter((row) => row !== research.DOCTRINE_RESEARCH && row !== research.HOMECOMING_RESEARCH).sort(
-        (a, b) => a - b,
-      ),
-    );
+    expect([...rows].sort((a, b) => a - b)).toEqual([...RESEARCH_ROWS].sort((a, b) => a - b));
   });
 
   it("shows Fields at level 6 with the seventh level at 37,000 Essence and nothing else to pay", () => {
@@ -146,6 +144,8 @@ it("assigns every node its castle's era and derives prerequisite link states fro
     [`row-${research.OATH_SLOTS_RESEARCH}`, 1],
     [`row-${research.STAMINA_RESEARCH}`, 3],
     [`row-${research.RATIONS_RESEARCH}`, 3],
+    [`row-${research.DOCTRINE_RESEARCH}`, 2],
+    [`row-${research.HOMECOMING_RESEARCH}`, 3],
   ]);
   const links = (realm: RealmResearchFacts) => readResearchLinks(readResearchTree(realm)).map(({ state }) => state);
   expect(readResearchLinks(readResearchTree(EARLY_REALM))).toEqual([

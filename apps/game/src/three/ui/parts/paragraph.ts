@@ -9,12 +9,13 @@ interface UiParagraphLink {
   press?: () => void;
 }
 
-type UiParagraphWords = string | { bold: string } | { word: string; tint: UiTint };
-type UiParagraphPart = UiParagraphWords | UiParagraphLink;
+type UiParagraphWords = string | { bold: string; tint?: UiTint } | { word: string; tint: UiTint } | { drawn: UiNode };
+export type UiParagraphPart = UiParagraphWords | UiParagraphLink;
 
 type UiParagraphOptions = Pick<UiBox, "key" | "width"> & {
   role?: "body" | "label";
   tint?: UiTint;
+  lines?: number;
 } & (
     | { parts: readonly UiParagraphPart[]; bullet?: boolean; press?: never }
     | { parts: readonly UiParagraphWords[]; bullet?: never; press: () => void }
@@ -24,7 +25,7 @@ const DOT = 5;
 
 export const paragraphOf =
   (look: UiLook) =>
-  ({ parts, role = "body", tint = "ink", bullet = false, press, ...placement }: UiParagraphOptions): UiBox => {
+  ({ parts, role = "body", tint = "ink", bullet = false, press, lines, ...placement }: UiParagraphOptions): UiBox => {
     const style = look.type[role];
 
     const words = (value: string, letters: UiTextStyle, color: UiTint): UiNode[] =>
@@ -41,8 +42,10 @@ export const paragraphOf =
 
     const nodesOf = (part: UiParagraphPart): UiNode[] => {
       if (typeof part === "string") return words(part, style, tint);
-      if ("bold" in part) return words(part.bold, look.type[role === "body" ? "strong" : "labelStrong"], tint);
+      if ("bold" in part)
+        return words(part.bold, look.type[role === "body" ? "strong" : "labelStrong"], part.tint ?? tint);
       if ("word" in part) return words(part.word, style, part.tint);
+      if ("drawn" in part) return [part.drawn];
       return [link(part)];
     };
 
@@ -52,6 +55,7 @@ export const paragraphOf =
         ...placement,
         wrap: true,
         align: "center",
+        ...(lines !== undefined && { maxHeight: lines * style.line, clipped: true }),
         element: press ? { tag: "button", press } : { tag: "p" },
       });
     const dot = column(

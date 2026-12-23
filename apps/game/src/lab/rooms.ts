@@ -69,12 +69,6 @@ const HUD_INSIDE = {
     "kit/blitz-build",
     lazyComponent(() => import("../ui/features/debug/kit-lab/blitz-build-lab"), "BlitzBuildLab"),
   ),
-  progression: view(
-    "Research & army",
-    "/lab/kit/progression",
-    "kit/progression",
-    lazyComponent(() => import("../ui/features/debug/kit-lab/progression/progression-lab"), "ProgressionLab"),
-  ),
   windows: view(
     "Windows",
     "/lab/kit/windows/army-transfer",

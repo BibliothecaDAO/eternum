@@ -67,6 +67,9 @@ const learnTheRow = (command: LabCommand, chain: NativeFactStore): LabFact[] => 
   const { level, essence } = nextResearch(chain, structureId, row);
   return [
     researchedFact(row, level, structureId),
+    ...(row === research.DOCTRINE_RESEARCH
+      ? [researchedFact(research.DOCTRINE_KIND, Number(command.fields.troop), structureId)]
+      : []),
     ...balancesPaid(chain, structureId, [{ resource: ResourcesIds.Essence, amount: essence }]),
   ];
 };

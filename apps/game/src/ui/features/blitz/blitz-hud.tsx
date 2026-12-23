@@ -15,6 +15,7 @@ import { useChatKey } from "@/ui/features/frontier/hud/chat-key";
 import { ChatPage } from "@/ui/features/frontier/hud/chat-page";
 import { useDockArmies } from "@/ui/features/frontier/hud/dock-armies";
 import { FrontierDesktop, FrontierPlaces } from "@/ui/features/frontier/hud/frontier-desktop";
+import { BlitzPageSlot } from "./blitz-page-slot";
 import { FrontierFeed } from "@/ui/features/frontier/hud/frontier-feed";
 import { type HudSurface, PhoneTabBar, usePhoneMenuProps } from "@/ui/features/frontier/hud/frontier-nav";
 import { storeFlyTarget } from "@/ui/features/frontier/hud/frontier-strip";
@@ -97,7 +98,10 @@ const BlitzHudBody = () => {
     surface === "season" ? (
       <BlitzStandings onClose={close} />
     ) : surface === "feed" ? (
-      <FrontierFeed onClose={close} />
+      <>
+        <BlitzPageSlot desktop={desktop} />
+        <FrontierFeed onClose={close} />
+      </>
     ) : surface === "chat" && !desktop ? (
       <ChatPage
         rooms={chat.rooms}

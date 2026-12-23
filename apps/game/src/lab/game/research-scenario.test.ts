@@ -11,6 +11,7 @@ import { researchScenario } from "./research-scenario";
 
 const whole = (amount: number) => String(BigInt(amount) * RESOURCE_PRECISION_BIGINT);
 const command = (kind: string, fields: Record<string, string>): LabCommand => ({ kind, fields, span: [] });
+const researchOrder = (fields: Record<string, string>) => command("Research", fields);
 const balance = (facts: LabFact[], resource: ResourcesIds) =>
   facts.find(
     ({ model, value }) =>
@@ -81,7 +82,7 @@ it("answers a research with the row's next level and its Essence alone paid", ()
   const game = researchScenario();
   const essence = held(game, ResourcesIds.Essence);
   const facts = game.answer(
-    command("Research", { structure_id: "7", row: String(research.FIELDS_RESEARCH) }),
+    researchOrder({ structure_id: "7", row: String(research.FIELDS_RESEARCH) }),
     chainOf(game),
     game.startsAt,
   );
@@ -157,4 +158,24 @@ it("deploys Archers through the town recipe with the Rations discount", () => {
   expect(balance(facts, ResourcesIds.Archer)?.balance).toBe(whole(200));
   expect(balance(facts, ResourcesIds.Wheat)?.balance).toBe(whole(240));
   expect(balance(facts, ResourcesIds.Knight)).toBeUndefined();
+});
+
+it("keeps the troop kind a Doctrine level was bought for", () => {
+  const game = researchScenario();
+  const facts = game.answer(
+    researchOrder({
+      structure_id: "7",
+      row: String(research.DOCTRINE_RESEARCH),
+      troop: String(research.DOCTRINE_ARCHERS),
+    }),
+    chainOf(game),
+    game.startsAt + 30,
+  );
+  const levels = facts
+    .filter(({ model }) => model === "RealmResearch")
+    .map(({ value }) => [(value as { row: number }).row, (value as { level: number }).level]);
+  expect(levels).toEqual([
+    [research.DOCTRINE_RESEARCH, 1],
+    [research.DOCTRINE_KIND, research.DOCTRINE_ARCHERS],
+  ]);
 });

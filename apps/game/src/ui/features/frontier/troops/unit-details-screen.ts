@@ -9,7 +9,7 @@ import { type UnitDetails, type UnitDetailsSubject, unitDetailsOf } from "./unit
 const CARD_WIDTH = 304;
 const PORTRAIT = 44;
 
-const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiBox => {
+export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiBox => {
   const { chip, plate, portrait } = kitOf(look);
   const { type, tone } = look;
   const { role, side, mark, callout, rule, rows } = unitDetailsOf(subject);

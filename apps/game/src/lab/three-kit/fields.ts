@@ -21,3 +21,15 @@ export const codeBoxesSamples: PartSamples = ({ kit, width, hold }) => {
     kit.codeBoxes({ ...boxes, refused: false, disabled: true }),
   ];
 };
+
+export const sizeRowSamples: PartSamples = ({ kit, width, hold }) => {
+  const [value, onSize] = hold("size", 1200);
+  const words = { fewer: "Fewer", more: "More", max: "Max" };
+  const size = { words, value, most: 5_000, onSize };
+  return [
+    column([kit.sizeRow({ ...size, label: "Mouse" })], { width }),
+    column([kit.sizeRow({ ...size, label: "Finger", touch: true })], { width }),
+    column([kit.sizeRow({ ...size, label: "In hundreds, short of the most", step: 100, max: 4_000 })], { width }),
+    column([kit.sizeRow({ ...size, label: "Out of reach", value: 0, most: 0, disabled: true })], { width }),
+  ];
+};

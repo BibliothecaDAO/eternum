@@ -8,14 +8,14 @@ import { APP_LOOK } from "./ui-look";
 import { stack, type UiText } from "./ui-node";
 import { UiView } from "./ui-view";
 
-const { typingField, codeBoxes } = fieldsOf(APP_LOOK);
+const { typingField, codeBoxes, sizeRow } = fieldsOf(APP_LOOK);
 const PAGE = { width: 600, height: 400 };
 
 let view: UiView;
 let surface: HTMLElement;
 
-const typedInto = async (value: string, caret = value.length) => {
-  const input = surface.querySelector("input")!;
+const typedInto = async (value: string, caret = value.length, field = "input") => {
+  const input = surface.querySelector<HTMLInputElement>(field)!;
   input.focus();
   input.value = value;
   input.setSelectionRange(caret, caret);
@@ -127,6 +127,75 @@ it("makes a code's boxes narrower where there is less room", () => {
     return surface.querySelector("input")!.style.width;
   };
   expect([widthOf(), widthOf(298), widthOf(500)]).toEqual(["328px", "298px", "328px"]);
+});
+
+const showSize = (options: { value: number; most: number; max?: number; step?: number; disabled?: boolean }) => {
+  const held = { size: options.value };
+  const show = () =>
+    view.show(() =>
+      stack(
+        [
+          sizeRow({
+            label: "Troops",
+            words: { fewer: "Fewer", more: "More", max: "Max" },
+            ...options,
+            value: held.size,
+            onSize: (size) => ((held.size = size), show()),
+          }),
+        ],
+        PAGE,
+      ),
+    );
+  show();
+  return held;
+};
+const typedSize = (value: string, caret?: number) => typedInto(value, caret, 'input[inputmode="numeric"]');
+const buttonOf = (name: string) =>
+  [...surface.querySelectorAll("button")].find((one) => (one.getAttribute("aria-label") ?? one.textContent) === name)!;
+const press = async (name: string) => {
+  buttonOf(name).click();
+  await Promise.resolve();
+};
+
+it("writes a size with its commas as it is typed, never over the most, the caret where the player types", async () => {
+  const held = showSize({ value: 0, most: 5_000 });
+  const input = await typedSize("12345", 1);
+  expect([held.size, input.value]).toEqual([5_000, "5,000"]);
+  await typedSize("5,1000", 3);
+  await typedSize("1250", 2);
+  expect([held.size, input.value, input.selectionStart]).toEqual([1_250, "1,250", 3]);
+});
+
+it("takes an emptied size as none at once, and stays blank until the player leaves it", async () => {
+  const held = showSize({ value: 40, most: 100 });
+  const input = await typedSize("");
+  expect([held.size, input.value]).toEqual([0, ""]);
+  input.blur();
+  expect(input.value).toBe("0");
+});
+
+it("goes up and down by its step, to its ends, and Max takes the max short of the most", async () => {
+  const held = showSize({ value: 100, most: 500, max: 400, step: 100 });
+  await press("Fewer");
+  expect([held.size, buttonOf("Fewer").disabled]).toEqual([0, true]);
+  await press("More");
+  expect(held.size).toBe(100);
+  await press("Max");
+  expect([held.size, buttonOf("Max").getAttribute("aria-pressed")]).toEqual([400, "true"]);
+  await press("More");
+  expect([held.size, buttonOf("More").disabled, buttonOf("Max").getAttribute("aria-pressed")]).toEqual([
+    500,
+    true,
+    "false",
+  ]);
+  await typedSize("250");
+  expect(held.size).toBe(200);
+});
+
+it("takes no press, no slide and no typing while it is disabled", () => {
+  showSize({ value: 40, most: 100, disabled: true });
+  expect([...surface.querySelectorAll("button")].map((one) => one.disabled)).toEqual([true, true, true]);
+  expect([...surface.querySelectorAll("input")].map((one) => one.disabled)).toEqual([true, true]);
 });
 
 it("says what is wrong to a reader who cannot see it", () => {

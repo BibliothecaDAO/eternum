@@ -58,6 +58,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
 
   const frame = ({
     title,
+    label = title,
     iconUrl,
     cue,
     closing,
@@ -70,6 +71,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     attributes,
   }: {
     title: string;
+    label?: string;
     iconUrl?: string;
     cue?: UiChildren;
     closing?: UiClosing;
@@ -124,7 +126,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
         maxHeight,
         pad: hasFoot ? undefined : [0, 0, EDGE, 0],
         paint: look.surface.sheet.rest,
-        element: { ...dialogElement(title, { ...OPEN_SHEET_MARK, ...attributes }), layer },
+        element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },
     );
   };

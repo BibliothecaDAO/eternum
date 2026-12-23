@@ -22,7 +22,7 @@ import { TransferTroopsSheet, useSelectedTransfer } from "@/ui/features/frontier
 import { useGame } from "@/hooks/context/game-context";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon } from "@/ui/design-system/home-icons";
-import { HudIconButton, HudSheet } from "@/ui/design-system/kit/hud-elements";
+import { HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
 import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
@@ -38,7 +38,7 @@ import { MenuPage } from "@/ui/features/frontier/hud/menu-page";
 import { installLabRoom } from "./chat-lab";
 import { DrawnGround } from "./drawn-ground";
 import { ChatPage } from "@/ui/features/frontier/hud/chat-page";
-import { FrontierFeedLine } from "@/ui/features/frontier/hud/frontier-feed";
+import { useFeedSheet } from "@/ui/features/frontier/hud/frontier-feed";
 import { GLOBAL_ROOM } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { DeployView } from "@/ui/features/frontier/deploy/deploy-view";
 import { troopFigures } from "@/ui/features/frontier/deploy/troop-figures";
@@ -54,7 +54,7 @@ import { buildGroupOf } from "@/ui/features/frontier/build/build-options";
 import { CastleResearch, CastleView } from "@/ui/features/frontier/upgrade/castle-view";
 import { armyPanel } from "@/ui/features/frontier/army/army-screen";
 import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
-import { framePlaces } from "@/three/game-ui/frame-places";
+import { type FramePlaceName, framePlaces } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
 import {
   COMPLETE_ROWS_REALM,
@@ -62,7 +62,7 @@ import {
   PRESET_TROOP_FIGURES,
   VETERAN_ARMY,
 } from "@/ui/features/frontier/research/progression-fixture";
-import { ResearchPanel } from "@/ui/features/frontier/research/research-panel";
+import { useResearchSheet } from "@/ui/features/frontier/research/frontier-research";
 import { BuildingCardView, type CardMakes } from "@/ui/features/frontier/building/building-card";
 import { troopForBuilding } from "@/ui/features/frontier/troops/troop-traits-card";
 import { buildingIcon, buildingName } from "@/ui/features/frontier/build/building-names";
@@ -76,7 +76,6 @@ import { FRONTIER_STORES } from "@/ui/features/frontier/stores";
 import { type StoreReading } from "@/ui/features/frontier/hud/status-strip";
 import { useParams, useSearchParams } from "react-router-dom";
 import { bestOpenSlot, type SlotStart, wheatStopsAt } from "@/ui/features/frontier/deploy/deploy-plan";
-import { TodaySheet } from "@/ui/features/frontier/log/today-sheet";
 import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "@/ui/features/frontier/board/season-list";
 import { seasonPodium } from "@/ui/features/frontier/board/season-pool";
 import { SeasonDetailSheet } from "@/ui/features/frontier/board/season-detail";
@@ -215,7 +214,6 @@ const NIGHT: DayClock = {
   shareLeft: (7 * HOUR + 10 * 60) / (8 * HOUR),
   tone: "calm",
 };
-const LAST_HOUR: DayClock = { ...CLOCK, secondsLeft: 42 * 60, shareLeft: 42 / 960, tone: "ember" };
 const DAY_DONE = {
   endedDay: 12,
   clock: { ...NIGHT, secondsLeft: 7 * HOUR + 55 * 60 },
@@ -622,9 +620,6 @@ const STATES = {
   "research-levels": { clock: CLOCK, stores: STORES, armies: ARMIES, research: COMPLETE_ROWS_REALM },
   // A refused order's notice, through the game's own notice store: on a desktop it stands at the rail's top.
   notice: { clock: CLOCK, stores: STORES, armies: ARMIES, notice: staminaShortfall(10, 30) },
-  today: { clock: CLOCK, stores: STORES, armies: ARMIES, results: "today" },
-  // Today in the day's last hour, opened from the day end's line.
-  "today-last-hour": { clock: LAST_HOUR, stores: STORES, armies: ARMIES, results: "today" },
   season: { clock: CLOCK, stores: STORES, armies: ARMIES, season: "list" },
   "season-detail": { clock: CLOCK, stores: STORES, armies: ARMIES, season: "detail" },
   "season-detail-first": { clock: CLOCK, stores: STORES, armies: ARMIES, season: "detail", seasonFirst: true },
@@ -672,7 +667,6 @@ const STATES = {
 
 type LabState = {
   merge?: boolean;
-  results?: "today";
   season?: "list" | "detail";
   /** The player first on the season's board, right under its column names. */
   seasonFirst?: boolean;
@@ -717,6 +711,7 @@ const noop = () => undefined;
 
 const LAB_BAR = 64;
 const LAB_SHEET = 384;
+const LAB_WIDE_PAGE = 1180;
 const LAB_FLOAT = 72;
 const LabQuestCard = ({ quest }: { quest: keyof typeof QUEST_DOCK_CASES }) => {
   const card = useQuestCard(QUEST_DOCK_CASES[quest]);
@@ -777,8 +772,6 @@ export const HudLab = () => {
         page={
           chat && !desktop ? (
             chat
-          ) : lab.research ? (
-            <LabResearch realm={lab.research} />
           ) : lab.menu ? (
             <MenuPage
               onFeed={noop}
@@ -842,7 +835,6 @@ export const HudLab = () => {
         }
       >
         {lab.deploy && <LabDeploySheet deploy={lab.deploy} stores={lab.stores} open={labOpenSlots(lab)} />}
-        {lab.results && <LabToday clock={lab.clock} />}
         {lab.dayDone && <LabDaySummary card={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
         {lab.army && <LabArmy army={lab.army} />}
@@ -913,6 +905,7 @@ export const HudLab = () => {
         {lab.site && <SiteCardView {...lab.site} onRealm={noop} onClose={noop} />}
         {lab.spireTile && <SpireCard onClose={noop} />}
         {lab.feed && <LabFeed />}
+        {lab.research && <LabResearch realm={lab.research} />}
         {lab.withdraw && <LabWithdrawSheet withdraw={lab.withdraw} />}
       </LabBands>
       {/* The game's one tooltip, as world.tsx mounts it, so a hover line shows here too. */}
@@ -949,6 +942,7 @@ const LabDeploySheet = ({
   const wheatMax = Math.floor(wheat / 2);
   const most = Math.min(troopsAtHome, wheatMax);
   const wheatStop = wheatStopsAt({ troopsMax: troopsAtHome, wheatMax, max: most }, count);
+  useLabSheet();
   return (
     <DeployView
       troopSelection={{
@@ -988,6 +982,20 @@ const LabDeploySheet = ({
   );
 };
 
+const useLabSheet = (place: FramePlaceName = "sheet", widest = LAB_SHEET) =>
+  useGameView("frame", "frontier", (look, { width, height }) =>
+    column(
+      [framePlaces.partIn(place)?.build({ width: Math.min(width - 16, widest), height: height - 2 * LAB_BAR, look })],
+      {
+        width,
+        height,
+        justify: "end",
+        align: "end",
+        pad: [LAB_BAR, 8, LAB_BAR, 8],
+      },
+    ),
+  );
+
 const LabArmy = ({ army }: { army: LabArmySheet }) => {
   const base = VETERAN_ARMY;
   const label = armyName(TroopType.Knight, base.troops);
@@ -1018,15 +1026,7 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
         space,
       ),
   });
-  useGameView("frame", "frontier", (look, { width, height }) =>
-    column([framePlaces.partIn("sheet")?.build({ width: Math.min(width - 16, LAB_SHEET), height, look })], {
-      width,
-      height,
-      justify: "end",
-      align: "end",
-      pad: [LAB_BAR, 8, LAB_BAR, 8],
-    }),
-  );
+  useLabSheet();
   return null;
 };
 
@@ -1100,18 +1100,18 @@ const LabResearch = ({ realm }: { realm: RealmResearchFacts }) => {
   const [picked, setPicked] = useState<string | null>(
     () => (nodes.find(({ state }) => state === "ready" || state === "short") ?? nodes[0])?.key ?? null,
   );
-  return (
-    <ResearchPanel
-      nodes={nodes}
-      picked={picked}
-      onPick={setPicked}
-      sending={new Set()}
-      fixFor={() => undefined}
-      onResearch={noop}
-      onClose={noop}
-      castleLevel={realm.castleLevel}
-    />
-  );
+  useResearchSheet({
+    nodes,
+    picked,
+    castleLevel: realm.castleLevel,
+    sending: () => false,
+    fixFor: () => undefined,
+    pick: setPicked,
+    research: noop,
+    close: noop,
+  });
+  useLabSheet("page", LAB_WIDE_PAGE);
+  return null;
 };
 
 const labQuestFacts = () => [labQuestRulesFact()];
@@ -1156,8 +1156,7 @@ const labPlaces = (lab: LabState) => ({
   chatUnread: lab.offline ? 0 : 3,
 });
 
-const labSurface = (lab: LabState): HudSurface | null =>
-  lab.season ? "season" : lab.research ? "research" : lab.results === "today" ? "today" : null;
+const labSurface = (lab: LabState): HudSurface | null => (lab.season ? "season" : lab.research ? "research" : null);
 
 const labOpenSlots = (lab: LabState): SlotStart[] =>
   Array.from({ length: (lab.slots ?? SLOTS) - lab.armies.length }, (_, index) => {
@@ -1170,17 +1169,6 @@ const labOpenSlots = (lab: LabState): SlotStart[] =>
       start: { current: inherited ? 60 : 150, max: 150, perExplore: LAB_EXPLORE },
     };
   });
-
-const LabToday = ({ clock }: { clock: DayClock }) => (
-  <TodaySheet
-    day={12}
-    lastDay={SEASON_LAST_DAY}
-    clock={clock}
-    gains={{ essence: 4_150, labor: 550, glory: 1_180 }}
-    onRecap={noop}
-    onClose={noop}
-  />
-);
 
 /** Withdraw on the fiction: the amount moves with the slider and All. */
 const LabWithdrawSheet = ({ withdraw }: { withdraw: LabWithdraw }) => {
@@ -1245,7 +1233,7 @@ const LabFeed = () => {
     attacker: { player: PLAYER, category: "Knight", tier: "T1", before: "7000000000000", after: armyAfter, roll: 0 },
     defender: { player: RIVAL, category: "Knight", tier: "T1", before: "1400000000000", after: guardAfter, roll: 0 },
   });
-  const stories = [
+  const [stories] = useState(() => [
     told("rival-well", RIVAL, 2, "SiteUsed", used({ Well: 60 })),
     told("won", PLAYER, 6, "BattleEvent", fight("6500000000000", "0")),
     told("spent", PLAYER, 11, "SkillPointSpent", {
@@ -1261,16 +1249,10 @@ const LabFeed = () => {
     ...[38, 46, 55, 63, 72, 84, 97, 110, 125, 140].map((minutesAgo, at) =>
       told(`well-${minutesAgo}`, at % 2 ? PLAYER : RIVAL, minutesAgo, "SiteUsed", used({ Well: 60 })),
     ),
-  ];
-  return (
-    <HudSheet label={words.events.feed} onClose={noop}>
-      <div className="flex flex-col">
-        {stories.map((story) => (
-          <FrontierFeedLine key={story.id} story={story} />
-        ))}
-      </div>
-    </HudSheet>
-  );
+  ]);
+  useFeedSheet(stories, { failed: null, lens: { chosen: "all", choose: noop }, close: noop });
+  useLabSheet();
+  return null;
 };
 
 /** The same transfer selection as the map, on two adjacent armies; this lab never sends a transaction. */

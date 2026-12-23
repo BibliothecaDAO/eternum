@@ -1,5 +1,5 @@
 import type { UiPlaced } from "./ui-layout";
-import { column, type UiElement, type UiInput, type UiMove, type UiNode } from "./ui-node";
+import { column, type UiElement, type UiInput, type UiMove, type UiNode, type UiSlider } from "./ui-node";
 import { ELLIPSIS, fontOf } from "./ui-type";
 
 const PLACED_STYLE = {
@@ -24,6 +24,7 @@ const PLAIN_TEXT_CSS = cssOf({ ...TEXT_STYLE, "pointer-events": "none" });
 const SCROLLER_CSS = cssOf({ ...PLACED_STYLE, overflow: "clip" });
 const CLIPPED_CSS = cssOf({ ...PLACED_STYLE, overflow: "clip", "pointer-events": "none" });
 const PINNED_CSS = cssOf({ ...PLACED_STYLE, "z-index": "1" });
+const SLIDER_CSS = cssOf({ ...PLACED_STYLE, cursor: "pointer" });
 const CONTENT_CSS = "position:absolute";
 const HIDDEN_CSS = cssOf({ display: "none" });
 const UNTOUCHED = { "pointer-events": "none" };
@@ -124,6 +125,7 @@ export class UiMirror {
     const node = element && this.placedOf.get(element)?.node;
     if (!(element instanceof HTMLInputElement)) return;
     if (node?.kind === "input") this.writeTyped(element, node);
+    if (node?.kind === "slider") writeSlid(element, node);
   }
 
   focus(id: string): void {
@@ -172,6 +174,7 @@ export class UiMirror {
     this.writeAttributes(element, attributesOf(element, placed));
     element.onclick = clickOf(placed.node.element, () => this.press(placed));
     if (placed.node.kind === "input") return this.writeTyped(element as HTMLInputElement, placed.node);
+    if (placed.node.kind === "slider") return writeSlid(element as HTMLInputElement, placed.node);
     const inside = { x: placed.x, y: placed.y, untouched: isUntouched(placed, frame.untouched) };
     if (placed.node.kind === "text") {
       return this.writeText(element, placed.node.text);
@@ -181,9 +184,10 @@ export class UiMirror {
     this.fill(element, placed.tip ? [...placed.children, onlySaid(placed, placed.tip)] : placed.children, inside);
   }
 
-  private writeTyped(element: HTMLInputElement, { value }: UiInput): void {
+  private writeTyped(element: HTMLInputElement, { value, holds }: UiInput): void {
     if (element === this.composing || element.value === value) return;
     const isFocused = document.activeElement === element;
+    if (isFocused && holds?.(element.value)) return;
     const afterCaret = element.value.length - (element.selectionEnd ?? element.value.length);
     element.value = value;
     const caret = Math.max(0, value.length - afterCaret);
@@ -276,6 +280,7 @@ const isTwin = ({ node }: UiPlaced): boolean =>
   node.element !== undefined ||
   node.kind === "text" ||
   node.kind === "input" ||
+  node.kind === "slider" ||
   (node.kind === "box" && (node.scroll !== undefined || node.clipped === true));
 
 const answersPointer = ({ tag, press, href, tip, layer, drag, dragDown, wheel }: UiElement): boolean =>
@@ -316,7 +321,7 @@ function clickOf(described: UiElement | undefined, press: () => void): ((event: 
 }
 
 const plainTagOf = (kind: UiNode["kind"]): string => {
-  if (kind === "input") return "input";
+  if (kind === "input" || kind === "slider") return "input";
   return kind === "text" ? "span" : "div";
 };
 
@@ -325,12 +330,25 @@ const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? plainTagOf(no
 const styleOf = (placed: UiPlaced): string => {
   const { node } = placed;
   if (node.kind === "input") return inputCssOf(node);
+  if (node.kind === "slider") return SLIDER_CSS;
   if (node.kind === "text") return node.element ? TEXT_CSS : PLAIN_TEXT_CSS;
   if (node.kind === "box" && node.pinned) return PINNED_CSS;
   if (node.kind === "box" && node.scroll) return SCROLLER_CSS;
   if (node.kind === "box" && node.clipped) return node.element ? SCROLLER_CSS : CLIPPED_CSS;
   return takesPointer(placed) ? PLACED_CSS : LET_THROUGH_CSS;
 };
+
+const rangeAttributes = ({ min, max, step, disabled }: UiSlider): Readonly<Record<string, string>> => ({
+  type: "range",
+  min: String(min),
+  max: String(max),
+  step: String(step),
+  ...(disabled && { disabled: "" }),
+});
+
+function writeSlid(element: HTMLInputElement, { value }: UiSlider): void {
+  if (element.valueAsNumber !== value) element.value = String(value);
+}
 
 const inputCssOf = ({ style, pad = [0, 0, 0, 0], align = "start" }: UiInput): string =>
   cssOf({
@@ -382,6 +400,7 @@ function attributesOf(element: HTMLElement, placed: UiPlaced): Readonly<Record<s
   if (isCut(placed)) wanted["data-cut-words"] = "";
   if (element.localName === "button") wanted.type = "button";
   if (node.kind === "input") wanted.type = "text";
+  if (node.kind === "slider") Object.assign(wanted, rangeAttributes(node));
   if (described?.href !== undefined) Object.assign(wanted, linkAttributes(described.href));
   return wanted;
 }
