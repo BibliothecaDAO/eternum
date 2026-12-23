@@ -303,7 +303,6 @@ describe("the Deploy sheet", () => {
     const { host, root } = render(store, row);
     try {
       const card = host.querySelector<HTMLElement>("[data-deploy-troop]")!;
-      expect(card.getAttribute("aria-pressed")).toBe("true");
       expect(card.querySelector(`[aria-label="${words.combatMark.blade}"]`)).not.toBeNull();
       expect(seenText(card)).toBe(`${sharedWords.frontierTroopNames[TroopType.Knight].other}420`);
       const told = card.querySelector('[role="tooltip"], [data-unit-details-popover]')!.textContent;

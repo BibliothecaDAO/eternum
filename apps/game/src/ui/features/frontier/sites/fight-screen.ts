@@ -1,6 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { type AspectId, aspectName, formatCharge, formatExact, type TroopType } from "@bibliothecadao/types";
@@ -24,16 +24,18 @@ interface FightSideView {
 }
 
 const PORTRAIT = 62;
+const PHONE_PORTRAIT = 40;
+const COUNT_PLATE = { height: 28, phone: [0, 4, 0, 4], desktop: [0, 8, 0, 8] } as const;
 
 export const fightPortrait = (
   { art, category, beast, aspect, details }: Pick<FightSideView, "art" | "category" | "beast" | "aspect" | "details">,
   size: number,
   look: HudLook,
-  border?: "good" | "bad",
+  side?: "own" | "foe",
 ): UiNode => {
   const mark = category && (beast ? beastMarkOf(category) : combatMarkOf(category));
   const face = {
-    border,
+    side,
     marks: {
       topLeft: aspect && { iconUrl: iconUrl(aspectMeaning(aspect)), label: aspectName(aspect), size: 20 as const },
       bottomRight: mark && { iconUrl: iconUrl(mark.icon), label: mark.label, tip: mark.tip, size: 20 as const },
@@ -51,10 +53,10 @@ export const fightArena = (ours: FightSideView | undefined, theirs: FightSideVie
   row(
     [
       ours && fightSide("ours", ours, look),
-      text(words.versus, look.type.value, look.tone.gold),
+      !look.phone && text(words.versus, look.type.value, look.tone.gold),
       theirs && fightSide("theirs", theirs, look),
     ],
-    { gap: 8, align: "center" },
+    { gap: 8, align: "center", justify: look.phone ? "between" : undefined },
   );
 
 const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook): UiBox => {
@@ -63,33 +65,46 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
   const figures = fightFigures(before, kept);
   const spoken = [`${label} ${formatExact(before)} → ${formatExact(kept)}`, figures.lost].filter(Boolean).join(", ");
   const defeated = kept === 0;
-  const edge = side === "ours" ? "good" : "bad";
+  const colour = side === "ours" ? "own" : "foe";
+  const letters = look.phone ? type.labelStrong : type.title;
+  const portrait = fightPortrait(view, look.phone ? PHONE_PORTRAIT : PORTRAIT, look, colour);
+  const count = kitOf(look).panel({
+    face: colour,
+    height: COUNT_PLATE.height,
+    pad: look.phone ? COUNT_PLATE.phone : COUNT_PLATE.desktop,
+    align: "center",
+    justify: "center",
+    body: [
+      row(
+        [
+          bane ? cutFigure(look, figures.before, letters, bane) : text(figures.before, letters, tone.ink),
+          text("→", letters, tone.ink),
+          text(figures.kept, letters, tone.ink),
+        ],
+        { gap: 4, align: "center" },
+      ),
+    ],
+  });
+  const taken =
+    figures.taken !== undefined &&
+    text(defeated ? words.fight.defeated : figures.taken, type.label, side === "theirs" ? tone.good : tone.bad);
   return kitOf(look).panel({
     face: "bare",
-    grow: 1,
+    grow: look.phone ? undefined : 1,
     gap: 4,
     align: "center",
     pad: [0, 4, 0, 4],
     label: spoken,
     tip: spoken,
     attributes: { role: "group", "data-fight-side": side },
-    body: [
-      fightPortrait(view, PORTRAIT, look, edge),
-      row(
-        [
-          bane ? cutFigure(look, figures.before, type.title, bane) : text(figures.before, type.title, tone.ink),
-          text("→", type.title, tone.muted),
-          text(figures.kept, type.title, tone.ink),
-        ],
-        { gap: 4, justify: "center", wrap: true },
-      ),
-      figures.taken !== undefined &&
-        text(
-          defeated ? words.fight.defeated : figures.taken,
-          type.label,
-          !defeated && side === "theirs" ? tone.good : tone.bad,
-        ),
-    ],
+    body: look.phone
+      ? [
+          row([portrait, column([count, taken], { gap: 2, align: "center" })], {
+            gap: 6,
+            align: "center",
+          }),
+        ]
+      : [portrait, count, taken],
   });
 };
 

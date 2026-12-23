@@ -76,7 +76,7 @@ const reinforceButton = ({ sending, onReinforce }: ReinforceView, { adding }: Re
 const armyGain = ({ army, adding }: ReinforceOrder, look: HudLook): UiBox =>
   row(
     [
-      kitOf(look).portrait(iconUrl(army.art, 128), false, PORTRAIT, { border: "good" }),
+      kitOf(look).portrait(iconUrl(army.art, 128), false, PORTRAIT, { side: "own" }),
       column([text(army.name, look.type.strong, look.tone.ink), troopChange(army.before, army.before + adding, look)], {
         gap: 2,
         grow: 1,

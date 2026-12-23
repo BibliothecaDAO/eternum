@@ -154,7 +154,7 @@ const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, l
     pad: [8, 8, 8, 8],
     attributes: { "data-transfer-side": "" },
     body: [
-      portrait(iconUrl(art, 128), false, PORTRAIT, { border: leaves ? "bad" : "good", faded: leaves }),
+      portrait(iconUrl(art, 128), false, PORTRAIT, { side: leaves ? "foe" : "own", faded: leaves }),
       text(name, type.strong, tone.ink, { align: "center" }),
       stamina && staminaLeft(stamina, look),
       row(

@@ -12,6 +12,8 @@ const OF_THE_SKIN = {
   gold: "primary",
   play: "play",
   block: "block",
+  own: "own",
+  foe: "foe",
   placeLeft: "placeLeft",
   placeRight: "placeRight",
 } as const satisfies Record<string, SurfaceName>;

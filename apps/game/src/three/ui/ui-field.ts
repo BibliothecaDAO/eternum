@@ -228,7 +228,7 @@ export const fieldsOf = (look: UiLook) => {
       pad: width === undefined ? [0, 8, 0, 8] : undefined,
       align: "center",
       justify: "center",
-      paint: press ? { ...face.rest, ...(chosen && { border: tone.gold, borderWidth: 2 }) } : face.off,
+      paint: press ? (chosen ? face.chosen : face.rest) : face.off,
       hover: press && face.hover,
       element: {
         tag: "button",

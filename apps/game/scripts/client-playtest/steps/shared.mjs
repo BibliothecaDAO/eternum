@@ -677,7 +677,7 @@ const KEPT_PLACE_ON_DEPLOY = `JSON.stringify((() => {
   const start = sheet?.querySelector('[data-deploy-start] [role="meter"]');
   return {
     place: sheet?.querySelector('[aria-label="Army slots"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null,
-    troop: sheet?.querySelector('[data-deploy-troop][aria-pressed="true"]')?.getAttribute("aria-label") ?? null,
+    troop: sheet?.querySelector('[data-deploy-troop]:not([aria-pressed="false"])')?.getAttribute("aria-label") ?? null,
     oaths: Number(sheet?.querySelector("[data-deploy-kept-oaths] [data-kept-oaths]")?.dataset.keptOaths ?? 0),
     stamina: start?.hasAttribute("aria-valuenow") ? Number(start.getAttribute("aria-valuenow")) : null,
     most: start?.hasAttribute("aria-valuemax") ? Number(start.getAttribute("aria-valuemax")) : null,

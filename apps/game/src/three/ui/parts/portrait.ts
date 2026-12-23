@@ -20,6 +20,7 @@ interface PortraitTip {
 
 type PortraitOptions = {
   border?: UiTint;
+  side?: "own" | "ally" | "foe";
   initial?: string;
   faded?: boolean;
   marks?: Partial<Record<Corner, MarkOptions>>;
@@ -34,7 +35,7 @@ export const portraitOf =
   (look: UiLook) =>
   (url: string | null, own: boolean, size = 28, options: PortraitOptions = {}): UiBox => {
     const { tone, type } = look;
-    const { border, initial, faded = false, marks } = options;
+    const { border, side, initial, faded = false, marks } = options;
     const rim = Math.max(2, Math.round(size * RIM_SHARE));
     const inside = size - rim * 2;
     const edge = options.chosen ? "good" : (border ?? (own ? "accent" : undefined));
@@ -43,7 +44,7 @@ export const portraitOf =
       return mark ? [{ corner, mark }] : [];
     });
     const face: UiNode = url
-      ? image(url, inside, { radius: inside / 2, ...(faded && { grey: true, opacity: FADED }) })
+      ? image(url, inside, { ...(!side && { radius: inside / 2 }), ...(faded && { grey: true, opacity: FADED }) })
       : row([initial !== undefined && text(initial, type.strong, tone.muted, { lines: 1 })], {
           width: inside,
           height: inside,
@@ -55,10 +56,12 @@ export const portraitOf =
         column([], {
           width: size,
           height: size,
-          paint: {
-            ...look.disc.portrait.rest,
-            ...(edge !== undefined && { border: tintOf(look, edge), borderWidth: rim }),
-          },
+          paint: side
+            ? look.disc[side].rest
+            : {
+                ...look.disc.portrait.rest,
+                ...(edge !== undefined && { border: tintOf(look, edge), borderWidth: rim }),
+              },
         }),
         column([face], { offset: [rim, rim], silent: true }),
         ...corners.map(({ corner, mark }) =>

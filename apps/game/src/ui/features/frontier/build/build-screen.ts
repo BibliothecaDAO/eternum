@@ -54,7 +54,7 @@ const GROUPS = Object.keys(GROUP_ICONS) as BuildGroup[];
 
 const PHONE_SHAPE: BuildShape = { across: 3, cards: 1, gap: 6, gainShown: false };
 const DESKTOP_SHAPE: BuildShape = { across: 1, cards: 3, gap: 8, gainShown: true };
-const PICTURE = 40;
+const PICTURE = { phone: 56, desktop: 48 } as const;
 const SMALL_ICON = 16;
 const PHONE_HEAD = 32;
 
@@ -134,7 +134,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, { gainShown }: BuildShape
     key,
     title: name,
     pictureUrl: iconUrl(icon),
-    pictureSize: PICTURE,
+    pictureSize: PICTURE[look.phone ? "phone" : "desktop"],
     corner: locked ? image(iconUrl("lock"), SMALL_ICON) : undefined,
     chosen: key === view.chosen,
     state: isOutOfReach(tile) ? "locked" : "plain",
@@ -163,7 +163,13 @@ const needsRank = (level: number, { type, tone }: HudLook): UiNode =>
 const cardPrice = (standing: BuildTile["standing"], look: HudLook): UiBox =>
   column(
     [
-      pricesOf(standing.prices, look, { wraps: true }),
+      row(
+        [
+          pricesOf(standing.prices, look, { wraps: true }),
+          standing.kind === "price" && standing.raised !== undefined && raisedMark(standing.raised, look),
+        ],
+        { gap: 4, align: "center" },
+      ),
       standing.kind === "price" && standing.short?.wait !== undefined && waitFor(standing.short.wait, look),
     ],
     { align: "center", element: { tag: "span", attributes: { "data-build-price": "" } } },
@@ -194,28 +200,11 @@ const madeRate = (
 
 const chosenNote = (tile: BuildTile, { refusal, bane }: BuildScreen, look: HudLook): UiBox => {
   const { type, tone } = look;
-  const raised = tile.standing.kind === "price" ? tile.standing.raised : undefined;
   return column(
-    [
-      text(tile.name, type.strong, tone.ink),
-      row(
-        [
-          row([pricesOf(plainPrices(tile), look), raised !== undefined && raisedMark(raised, look)], {
-            gap: 4,
-            align: "center",
-            element: { tag: "span", attributes: { "data-build-cost": "" } },
-          }),
-          whatItDoes(tile, bane, look),
-        ],
-        { gap: 8, wrap: true, align: "center" },
-      ),
-      refusal && refusalLine(refusal, look),
-    ],
+    [text(tile.name, type.strong, tone.ink), whatItDoes(tile, bane, look), refusal && refusalLine(refusal, look)],
     { gap: 2, grow: 1, element: { tag: "div", attributes: { "data-build-chosen": "" } } },
   );
 };
-
-const plainPrices = ({ standing }: BuildTile): Price[] => standing.prices.map(({ of, amount }) => ({ of, amount }));
 
 const raisedMark = (raised: string, { type, tone }: HudLook): UiNode =>
   row([text("↑", type.strong, tone.warn)], {

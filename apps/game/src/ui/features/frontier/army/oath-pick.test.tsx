@@ -286,11 +286,15 @@ it("puts Choose another alone at the foot while a held Oath is picked to lose, a
   expect(cards()).toHaveLength(3);
 });
 
-it("keeps a long arrow figure whole, and Selected on the chosen card alone", () => {
+it("keeps a long arrow figure whole, and says the chosen card alone is picked", () => {
   state.pickBase.deepLossPerTick = 2_000;
   state.progress.oath_pick = oaths.DETECTION - 1 + ((oaths.VITRIOL - 1) << 4) + ((oaths.REFLECTION - 1) << 8);
   draw();
-  expect(cards().map((card) => card.textContent?.includes(words.oathPick.selected))).toEqual([true, false, false]);
+  expect(cards().map((card) => card.querySelector("[data-oath-id]")?.getAttribute("aria-pressed"))).toEqual([
+    "true",
+    "false",
+    "false",
+  ]);
   expect(heroes()[1]).toMatch(/^2,000 → [\d,]+$/);
 });
 
