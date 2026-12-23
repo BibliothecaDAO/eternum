@@ -9,10 +9,7 @@ import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
-import { Icon } from "@/ui/design-system/icon";
-import { HudButton, HudChip, HudPrice, HudRow, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { ActionFailureNotice } from "@/ui/features/event-feed/action-failure-notice";
 import { type ActionFailure, actionFailure } from "@/ui/features/event-feed/notify";
 import {
   armyAtItsSpire,
@@ -31,10 +28,11 @@ import { aspectName, formatHeldAgainst, layerName } from "@bibliothecadao/types"
 import type { Account } from "starknet";
 
 import { readDeepOrderBlock } from "./deep/deep-order-block";
-import { reachMark } from "./depth-art";
 import { useOrderAt } from "./hud/army-order";
 import { type DockArmy, useDockArmies } from "./hud/dock-armies";
 import { useApproachTile } from "./sites/approach";
+import { type OwnSpireView, spireScreen, type SpireWay } from "./spire-screen";
+import { useFrameSheet } from "./use-frame-sheet";
 import { playOnApplied } from "@/audio/sound-cues";
 
 const SPIRE_MODELS = [
@@ -98,14 +96,15 @@ export const useArmySpire = (explorerId: number): (() => void) | null => {
 
 export const RealmSpireSheet = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => {
   const own = isViewerOwner(spire.realm.owner, useAccountAddress());
-  return (
-    <HudSheet label={words.spire.title} onClose={onClose}>
-      {own ? <OwnSpire spire={spire} /> : <p className="text-hud-body text-hud-ink">{words.spire.foreign}</p>}
-    </HudSheet>
-  );
+  return own ? <OwnSpire spire={spire} onClose={onClose} /> : <SpireSheet own={null} onClose={onClose} />;
 };
 
-const OwnSpire = ({ spire }: { spire: Spire }) => {
+const SpireSheet = ({ own, onClose }: { own: OwnSpireView | null; onClose: () => void }) => {
+  useFrameSheet({ label: words.spire.title, close: onClose, build: (space) => spireScreen(own, onClose, space) });
+  return null;
+};
+
+const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => {
   const { setup, account } = useGame();
   const { store, systemCalls } = setup;
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
@@ -141,18 +140,19 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
           (each) => each.aspect === aspect,
         )
       : undefined;
-  const choice = (depth: 1 | 2 | 3) => {
-    if (!actor || !position || !beside) return { why: null, open: false };
+  const wayDown = (depth: SpireWay["depth"]): SpireWay => {
+    if (!actor || !position || !beside) return { depth, why: null, open: false };
     if (depth === DEEP_DEPTH && sharedDeep) {
       if (!isWayDownOpen(store, gameId, spire.realm.entity_id, proven))
-        return { why: words.deep.wayDownClosed, open: false };
+        return { depth, why: words.deep.wayDownClosed, open: false };
       const block = readDeepOrderBlock(store, gameId, proven);
       return {
+        depth,
         why: block === "syncing" ? words.deep.syncing : block === "settling" ? words.deep.spireSettling : null,
         open: block !== "syncing",
       };
     }
-    return { why: null, open: true };
+    return { depth, why: null, open: true };
   };
 
   const [failed, setFailed] = useState<{ context: string; failure: ActionFailure } | null>(null);
@@ -176,78 +176,35 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
   };
 
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
-  return (
-    <div className="flex flex-col gap-2">
-      {gate && <p className="text-hud-body text-hud-ink">{words.deep.todayGate(aspectName(gate.aspect))}</p>}
-      {actor ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <HudChip icons={[actor.art]} label={words.army}>
-            {actor.label}
-          </HudChip>
-          {stamina && (
-            <HudChip icons={["stamina"]} label={words.stamina}>
-              {`${stamina.held} / ${stamina.need}`}
-            </HudChip>
-          )}
-        </div>
-      ) : (
-        <p className="text-hud-body text-hud-ink">{words.spire.pickArmy}</p>
-      )}
-      {actor && depthNow !== sourceDepth && (
-        <p className="text-hud-body text-hud-ink">{words.spire.inDepth(actor.label, layerName(depthNow))}</p>
-      )}
-      {actor && depthNow === sourceDepth && !beside && (
-        <>
-          <p className="text-hud-body text-hud-ink">{words.spire.away(actor.label)}</p>
-          {approach && (
-            <div className="flex items-center gap-2">
-              <HudButton kind="primary" icon="move" onClick={() => requestOrderAt(approach.target)}>
-                {words.move}
-              </HudButton>
-              <HudPrice
-                prices={[
-                  { of: "stamina", amount: approach.stamina.cost },
-                  { of: "wheat", amount: approach.wheat.cost },
-                ]}
-              />
-            </div>
-          )}
-        </>
-      )}
-      {depthNow === sourceDepth && (
-        <div className="flex flex-col gap-1" data-spire-depths>
-          {depths.map((depth) => {
-            const { why, open } = choice(depth);
-            return (
-              <HudRow
-                key={depth}
-                lead={<Icon name={reachMark(depth)} size={22} />}
-                title={layerName(depth)}
-                detail={why ?? undefined}
-                disabled={!open}
-                controls={
-                  <HudButton
-                    kind="secondary"
-                    size="sm"
-                    disabled={!open}
-                    busy={entering ? words.onItsWay : undefined}
-                    aria-label={`${words.spire.enter} ${layerName(depth)}`}
-                    onClick={() => actor && enter(actor, depth)}
-                  >
-                    {words.spire.enter}
-                  </HudButton>
-                }
-              />
-            );
-          })}
-        </div>
-      )}
-      {failure && <ActionFailureNotice failure={failure} />}
-      {actor && beside && (
-        <p className="text-hud-body text-hud-ink" data-spire-commitment>
-          {words.spire.commits(actor.label, words.dayLeft(expeditionDayEndsAt(rules, now) - now).reading)}
-        </p>
-      )}
-    </div>
-  );
+  const awayLine = (army: DockArmy): string | undefined => {
+    if (depthNow !== sourceDepth) return words.spire.inDepth(army.label, layerName(depthNow));
+    return beside ? undefined : words.spire.away(army.label);
+  };
+  const view: OwnSpireView = {
+    gateLine: gate && words.deep.todayGate(aspectName(gate.aspect)),
+    army: actor && {
+      art: actor.art,
+      label: actor.label,
+      stamina: stamina ? `${stamina.held} / ${stamina.need}` : undefined,
+    },
+    awayLine: actor && awayLine(actor),
+    approach: approach
+      ? {
+          prices: [
+            { of: "stamina", amount: approach.stamina.cost },
+            { of: "wheat", amount: approach.wheat.cost },
+          ],
+          go: () => requestOrderAt(approach.target),
+        }
+      : undefined,
+    ways: depthNow === sourceDepth ? depths.map(wayDown) : [],
+    entering,
+    failure,
+    commits:
+      actor && beside
+        ? words.spire.commits(actor.label, words.dayLeft(expeditionDayEndsAt(rules, now) - now).reading)
+        : undefined,
+    enter: (depth) => actor && enter(actor, depth),
+  };
+  return <SpireSheet own={view} onClose={onClose} />;
 };

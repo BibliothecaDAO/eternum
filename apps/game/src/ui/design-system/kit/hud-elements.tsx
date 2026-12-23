@@ -259,12 +259,6 @@ export const HudField = forwardRef<
 ));
 HudField.displayName = "HudField";
 
-/**
- * The one amount input every amount element types into: whole units, formatted. A decimal one keeps what is typed on
- * screen while it has focus, so a fraction can be typed one digit at a time ("0." stays "0."). A cleared field is its
- * least, `min`: it says so at once and stays blank while it has focus, so its caller never still holds the amount it
- * showed before. A `display` one is the amount a sheet is about, typed where it is shown large.
- */
 const AMOUNT_LEAST_CHARS = 3;
 
 export const AmountInput = ({
@@ -273,7 +267,6 @@ export const AmountInput = ({
   min = 0,
   max,
   decimals = false,
-  display = false,
   disabled,
   autoFocus,
   onChange,
@@ -283,7 +276,6 @@ export const AmountInput = ({
   min?: number;
   max: number;
   decimals?: boolean;
-  display?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
   onChange: (amount: number) => void;
@@ -291,7 +283,7 @@ export const AmountInput = ({
   const [draft, setDraft] = useState<string | null>(null);
   const chars = { "--amount-chars": Math.max(AMOUNT_LEAST_CHARS, formatTypedNumber(max).length) } as CSSProperties;
   return (
-    <label className="ui-field" data-amount="" data-size={display ? "display" : undefined} style={chars}>
+    <label className="ui-field" data-amount="" style={chars}>
       <span className="sr-only">{label}</span>
       <input
         aria-label={label}

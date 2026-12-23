@@ -504,7 +504,7 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
     unmount();
   });
 
-  const lossSheet = () => document.querySelector('[role="dialog"][aria-label="Your army is lost"]');
+  const lossSheet = () => document.querySelector("[data-army-lost]");
   const armyFalls = (store: ReturnType<typeof renderCard>["store"]) => {
     battleArrives([1_498, 0], [1_100, 1_028]);
     store.applyFacts(ARMY_GONE as never);
@@ -531,8 +531,6 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
       try {
         const { host, unmount } = await attackThatLands(lands, { hud });
         expect(lossSheet()?.textContent).toContain(words.fight.armyLostNext);
-        // In the kit's one frame, as every surface the HUD opens (frontier-hud.test).
-        expect(lossSheet()?.hasAttribute("data-kit-frame")).toBe(true);
         expect(siteCard(host)).toBeNull();
         expect(armyPanel(host)).toBeNull();
         act(() => vi.advanceTimersByTime(ARMY_LOST_MS));

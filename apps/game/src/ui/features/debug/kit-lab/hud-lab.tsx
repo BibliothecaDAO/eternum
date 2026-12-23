@@ -98,7 +98,6 @@ import { questDockScreen } from "@/ui/features/frontier/day/quest-dock-screen";
 import { useQuestCard } from "@/ui/features/frontier/day/quest-dock-view";
 import type { MapLayers } from "@/ui/features/frontier/hud/map-layers";
 import { PhonePlaceTabs } from "@/ui/features/frontier/hud/surface-deep-switch";
-import { WithdrawSheet } from "@/ui/features/frontier/value/withdraw-sheet";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 
 const HOUR = 3_600;
@@ -203,8 +202,6 @@ const TROLL_CARD: LabSite = {
 };
 
 const WALLET_ADDRESS = "0x04a1d2c3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f99f3c";
-type LabWithdraw = { held: number; amount: number };
-const WITHDRAW_500: LabWithdraw = { held: 1_240, amount: 500 };
 /** Day 13 at 22:30: an 8-hour day from 21:40 that ends in the night, at 05:40; tomorrow lasts 20h. */
 const NIGHT: DayClock = {
   day: 13,
@@ -655,7 +652,6 @@ const STATES = {
       fight: FIGHT(1, 98_765_432_099),
     },
   },
-  withdraw: { clock: CLOCK, stores: STORES, armies: ARMIES, withdraw: WITHDRAW_500 },
 } as const;
 
 type LabState = {
@@ -693,7 +689,6 @@ type LabState = {
   menu?: boolean;
   /** Chat open: a page on a phone, docked on desktop. Its controls are there to be measured for touch. */
   chat?: boolean;
-  withdraw?: LabWithdraw;
 };
 
 /** Every state the HUD lab draws, by the name in its address: the HUD room lists them. */
@@ -895,7 +890,6 @@ export const HudLab = () => {
         {lab.spireTile && <SpireCard onClose={noop} />}
         {lab.feed && <LabFeed />}
         {lab.research && <LabResearch realm={lab.research} />}
-        {lab.withdraw && <LabWithdrawSheet withdraw={lab.withdraw} />}
       </LabBands>
       {/* The game's one tooltip, as world.tsx mounts it, so a hover line shows here too. */}
       <Tooltip />
@@ -1156,25 +1150,6 @@ const labOpenSlots = (lab: LabState): SlotStart[] =>
       start: { current: inherited ? 60 : 150, max: 150, perExplore: LAB_EXPLORE },
     };
   });
-
-/** Withdraw on the fiction: the amount moves with the slider and All. */
-const LabWithdrawSheet = ({ withdraw }: { withdraw: LabWithdraw }) => {
-  const [amount, setAmount] = useState(withdraw.amount);
-  return (
-    <WithdrawSheet
-      held={withdraw.held}
-      wallet={WALLET_ADDRESS}
-      linkWalletLine={words.linkWalletForLords}
-      refusal={null}
-      step={{ kind: "pick" }}
-      amount={amount}
-      onAmount={setAmount}
-      onWithdraw={noop}
-      onLinkWallet={noop}
-      onClose={noop}
-    />
-  );
-};
 
 /** The day's summary where the game draws it: over the map at the day's end, in its summary phase. */
 function LabDaySummary({ ended }: { ended: DaySummaryView }) {

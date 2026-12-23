@@ -52,7 +52,7 @@ it from here.
    deploy order, opening one puts the others away (`useOnePanel`, `src/ui/features/frontier/hud/one-panel.ts:37`), and
    the playtest's `hud-layout` step fails a HUD part drawn over another. A notice over the map stands long enough to
    read, then goes by itself. An army's loss is one: its notice closes after 3 s, sooner by its × or a new pick on the
-   map (`src/ui/features/frontier/army/army-lost.tsx:12`, `:20`). Pages outside a match, such as Results, are left by
+   map (`src/ui/features/frontier/army/army-lost.ts:11`, `:20`). Pages outside a match, such as Results, are left by
    their own buttons (`placeFrame`, `src/launcher/place-frame.ts`). Not yet: Frontier's day turn. A summary that is
    shown covers the map and takes every press until Continue (`src/ui/features/frontier/rollover/day-end-screen.ts:46`,
    `src/hooks/store/use-day-end-store.ts:115`), and the day's turn then brings the camera onto the realm's new site,
@@ -450,12 +450,11 @@ dock's Deploy (Max, then Deploy); `--steps lab-actions-research`, Well lore rese
 (`scenario=research`); on `scenario=upkeep` (LORDS held, the army short of stamina), `--steps lab-actions-demolish`, a
 first-ring building's Delete then Confirm delete, `--steps lab-stores` (`scenario=stores`), a City's three troop kinds
 filling one store, the Kingdom refused, a Labor store built, the Kingdom paid and the Labor store deleted, each store's
-card read (tap a store on the Realm card), and `--steps lab-actions-withdraw`, the purse's LORDS withdrawn (Maximum,
-then Withdraw; the tab answers the L2 ledger's pause and payment reads); and `--steps lab-actions-settle`, a season
-entered by a player not yet settled (`scenario=settle`, which opens on the home page: the run's first step is home's
-Play then the islands' Enter, timed through the doorway's SettleSeason to the game on the founded realm, and the boot is
-waited for after it). Each step declares the game command it sends (`sends`) and fails in the lab when its press sent
-another; `src/lab/game/action-coverage.test.ts` fails a command of the catalog Frontier enables that no step sends and
+card read (tap a store on the Realm card); and `--steps lab-actions-settle`, a season entered by a player not yet
+settled (`scenario=settle`, which opens on the home page: the run's first step is home's Play then the islands' Enter,
+timed through the doorway's SettleSeason to the game on the founded realm, and the boot is waited for after it). Each
+step declares the game command it sends (`sends`) and fails in the lab when its press sent another;
+`src/lab/game/action-coverage.test.ts` fails a command of the catalog Frontier enables that no step sends and
 `UNMEASURED_COMMANDS` does not name with its reason. Each names its exact result: the renderer's mark once the frame
 drawing it was rendered (`presented:<result>`, `src/three/presented-results.ts`: the explored tile's ground, once half
 its fog has swept away, the army's walk, the deployed army drawn, the merged army leaving the map, that building on that

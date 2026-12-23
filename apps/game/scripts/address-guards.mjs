@@ -14,7 +14,6 @@ const WALLET_MODULES = [
   "launcher/windows/wallet-tokens-window.ts",
   "shell/value/season-reward-surfaces.tsx",
   "shell/value/use-wallet-action.ts",
-  "ui/features/frontier/value/withdraw-sheet.tsx",
 ];
 
 const ADDRESS_FORMATTER = resolve(SRC, "ui/design-system/kit/address");

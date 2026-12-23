@@ -1551,9 +1551,9 @@ export const hudWithANewPart = (browser, before) =>
 
 const SPIRE_STATE = `JSON.stringify({
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
-  depths: [...document.querySelectorAll("[data-spire-depths] .ui-row")].map((row) => ({
-    depth: row.querySelector(".ui-row__title")?.textContent ?? null,
-    line: row.querySelector(".ui-row__detail")?.textContent ?? null,
+  depths: [...document.querySelectorAll("[data-spire-depth]")].map((row) => ({
+    depth: row.dataset.spireDepth,
+    line: row.dataset.spireWhy ?? null,
     button: row.querySelector("button")?.textContent ?? null,
     enabled: row.querySelector("button")?.disabled === false,
   })),

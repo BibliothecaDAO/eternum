@@ -41,6 +41,7 @@ import {
 } from "@bibliothecadao/eternum";
 import { sharedWords, aspectName, layerName, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
+import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useArmyPanelOpens } from "./army/army-opens";
 import { useArmySpire } from "./spire-card";
@@ -78,6 +79,7 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
         value={{ store, systemCalls: { enter_depth: enter } } as never}
         account={{ address: viewer } as never}
       >
+        <DrawnSheet />
         <Hud />
       </GameProvider>,
     ),
@@ -85,9 +87,9 @@ const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111"
   const sheet = () => host.querySelector("[data-kit-sheet]");
   /** Each depth the card lists: its name, its line (the cost, or why not) and whether Enter takes it. */
   const depths = () =>
-    [...host.querySelectorAll("[data-spire-depths] .ui-row")].map((row) => ({
-      depth: row.querySelector(".ui-row__title")?.textContent,
-      line: row.querySelector(".ui-row__detail")?.textContent,
+    [...host.querySelectorAll<HTMLElement>("[data-spire-depth]")].map((row) => ({
+      depth: row.dataset.spireDepth,
+      line: row.dataset.spireWhy,
       button: row.querySelector("button")?.textContent,
       enabled: row.querySelector("button")?.disabled === false,
     }));
@@ -423,6 +425,7 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
           value={{ store, systemCalls: { enter_depth: enter } } as never}
           account={{ address: "0x111" } as never}
         >
+          <DrawnSheet />
           <Hud />
         </GameProvider>,
       ),

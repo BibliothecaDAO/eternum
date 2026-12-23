@@ -1572,16 +1572,9 @@ const FRAGMENTS_PAGE_WORDS = {
   },
 } as const;
 
-/** LORDS leaving the game for the wallet linked to the account. */
-const WITHDRAW = "Withdraw";
 const SENDING = "Sending…";
 const LINK_WALLET = "Link wallet";
-/** Where an account with no linked wallet sees LORDS it is owed: the ledger pays a linked wallet only. */
-const LINK_WALLET_FOR_LORDS = "Link a wallet to receive your LORDS";
 const TRANSACTION = "Transaction";
-const paidWhenResumed = (amount: string) => `Payouts paused: ${amount} waiting`;
-/** A withdrawal with no answer from the game: it may still apply, so it is never sent again on its own. */
-const withdrawalUnknown = (amount: string) => `No answer yet for these ${amount}`;
 
 /** The phone's own time zone: the server words a push's times by this clock. */
 export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -3241,13 +3234,9 @@ const en = {
   refillFailed: REFILL_FAILED,
   shop: SHOP_WORDS,
   fragmentsPage: FRAGMENTS_PAGE_WORDS,
-  withdraw: WITHDRAW,
   sending: SENDING,
   linkWallet: LINK_WALLET,
-  linkWalletForLords: LINK_WALLET_FOR_LORDS,
   transaction: TRANSACTION,
-  paidWhenResumed: paidWhenResumed,
-  withdrawalUnknown: withdrawalUnknown,
   addToHomeScreen: ADD_TO_HOME_SCREEN,
   alertsPopup: ALERTS_POPUP,
   attackAlertsAsk: ATTACK_ALERTS_ASK,
