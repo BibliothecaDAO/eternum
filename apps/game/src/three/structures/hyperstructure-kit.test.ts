@@ -15,6 +15,19 @@ it("grounds the shared foundation and keeps every construction course flush at i
   meshes.forEach((mesh) => mesh.geometry.dispose());
 });
 
+it("hands every tower whole parts of its own, whatever was done to the tower before", () => {
+  const verticesOf = ({ geometry }: Mesh) => Array.from(geometry.getAttribute("position").array);
+  const first = createHyperstructureKit().scene.children as Mesh[];
+  const shaped = first.map(verticesOf);
+  first.forEach(({ geometry }) => {
+    geometry.getAttribute("position").array.fill(0);
+    geometry.dispose();
+  });
+  const second = createHyperstructureKit().scene.children as Mesh[];
+  expect(second.map(verticesOf)).toEqual(shaped);
+  second.forEach(({ geometry }) => geometry.dispose());
+});
+
 describe("hyperstructure construction geometry", () => {
   it("has finite surface attributes and no collapsed faces after beveling and joining", () => {
     const kit = createHyperstructureKit();
