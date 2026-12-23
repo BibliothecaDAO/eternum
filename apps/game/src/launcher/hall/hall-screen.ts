@@ -41,7 +41,16 @@ import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
 
 const GAP = 10;
 const FOOT_WIDTH = { wide: 240, code: 200 } as const;
-const PORTRAIT = 64;
+const RING = 62;
+const HEAD = {
+  height: 104,
+  above: 22,
+  face: 122,
+  gap: 8,
+  sign: 40,
+  seal: 20,
+  letters: { phone: 20, desktop: 23 },
+} as const;
 const ROW_ICON = 28;
 const FRIEND_PORTRAIT = 36;
 const ARROW = 18;
@@ -241,46 +250,45 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
   ),
 ];
 
-const playerHead = (player: HallPlayer): UiBox => {
-  const { aspect, sealed, gloryTier } = player;
-  const tint = aspect === null ? undefined : APP_LOOK.aspect[aspect];
-  const known =
-    player.name === null
-      ? { name: "", state: "waiting" as const, stateLabel: words.nameWaiting }
-      : { name: player.name };
+const playerHead = (player: HallPlayer, { width, phone }: HeadRoom): UiBox => {
+  const { aspect, sealed, gloryRank } = player;
+  const written = width - HEAD.face - HEAD.gap - (aspect === null ? 0 : HEAD.sign + HEAD.gap);
   return row(
     [
-      portrait(player.portraitUrl, player.own, PORTRAIT, {
-        marks: {
-          bottomRight:
-            aspect === null
-              ? undefined
-              : { iconUrl: iconUrl(aspectMeaning(aspect)), label: aspectName(aspect), size: 24, tint },
-        },
+      row([portrait(player.portraitUrl, player.own, RING, { rank: gloryRank, room: HEAD.face })], {
+        width: HEAD.face,
+        justify: "center",
       }),
       column(
         [
-          row(
-            [
-              name({
-                ...known,
-                size: "large",
-                tint: player.own ? "good" : "ink",
-                seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
-                glory: gloryTier,
-              }),
-            ],
-            { shrink: true, element: { tag: "h2", attributes: { "data-player-name": "" } } },
-          ),
+          row([headName(player, written - (sealed ? HEAD.seal + HEAD.gap : 0), phone), sealed && sealMark()], {
+            gap: HEAD.gap,
+            align: "center",
+            element: { tag: "h2", attributes: { "data-player-name": "" } },
+          }),
           text(player.allegiance ?? words.season.notOnBoard, TYPE.label, TONE.muted),
           player.order && orderLine(player.order),
         ],
         { gap: 4, grow: 1 },
       ),
+      aspect !== null && icon(iconUrl(aspectMeaning(aspect)), HEAD.sign, { label: aspectName(aspect) }),
     ],
-    { gap: 14, align: "center" },
+    { minHeight: HEAD.height, gap: HEAD.gap, pad: [HEAD.above, 0, 0, 0], align: "center" },
   );
 };
+
+const headName = ({ name: called, own }: HallPlayer, room: number, phone: boolean): UiBox =>
+  called === null
+    ? name({ name: "", state: "waiting", stateLabel: words.nameWaiting, size: "large" })
+    : name({
+        name: called,
+        room,
+        most: HEAD.letters[phone ? "phone" : "desktop"],
+        tint: own ? TONE.good : TONE.ink,
+        titled: true,
+      });
+
+const sealMark = (): UiNode => icon(iconUrl("final-seal"), HEAD.seal, { label: words.shop.sealHolder });
 
 const orderLine = ({ orderId, orderName }: NonNullable<HallPlayer["order"]>): UiBox =>
   row([icon(iconUrl(orderMeaning(orderId)), ORDER_ICON), text(orderName, TYPE.label, TONE.ink, { lines: 1 })], {
