@@ -139,5 +139,5 @@ it("stands a bare row on no ground, lights it under the pointer only when it ope
   });
   const rows = board.children[0] as UiRows;
   expect(rows.pinnedRow).toBeNull();
-  expect([rows.rowAt(1).pinned, rows.rowAt(1).paint]).toEqual([false, undefined]);
+  expect(rows.rowAt(1)).toMatchObject({ pinned: false, paint: undefined });
 });
