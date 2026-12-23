@@ -1,25 +1,15 @@
 import { useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
-import { Icon } from "@/ui/design-system/icon";
-import { cn } from "@/ui/design-system/atoms/lib/utils";
-import {
-  AmountInput,
-  HudButton,
-  HudConfirm,
-  HudNotice,
-  HudSheet,
-  HudWindowFoot,
-} from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { formatAmount, getDirectionBetweenAdjacentHexes } from "@bibliothecadao/types";
-import { useCallback, useEffect, useRef } from "react";
-import { AmountRange } from "../amount-range";
+import { getDirectionBetweenAdjacentHexes } from "@bibliothecadao/types";
+import { useCallback, useRef } from "react";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import { usePickArmy } from "./army-opens";
-import { TransferLoadoutRow, useTransferVerbFocus } from "../troop-transfer-review";
+import { useFrameSheet } from "../use-frame-sheet";
+import { type TransferOrder, transferScreen, type TransferView } from "./transfer-screen";
 import { type TransferPair, useTransferOrder } from "./use-transfer-order";
 
 /**
@@ -92,14 +82,12 @@ export const TransferTroopsSheet = ({
   pair: TransferPair;
   onClose: () => void;
 }) => (
-  <HudSheet label={words.transferTroops.title} onClose={onClose}>
-    <TransferAmount
-      key={`${pair.picked.explorerId}:${pair.tapped.explorerId}`}
-      realm={realm}
-      pair={pair}
-      onClose={onClose}
-    />
-  </HudSheet>
+  <TransferAmount
+    key={`${pair.picked.explorerId}:${pair.tapped.explorerId}`}
+    realm={realm}
+    pair={pair}
+    onClose={onClose}
+  />
 );
 
 const TransferAmount = ({
@@ -111,156 +99,71 @@ const TransferAmount = ({
   pair: TransferPair;
   onClose: () => void;
 }) => {
-  const pickArmy = usePickArmy();
+  const openArmy = usePickArmy();
   const order = useTransferOrder(realm, pair, onClose);
-  const { source, target, most, cap, sent, outcome, snapshot, refusal, sending } = order;
-  const { missingBody, fullMerge, staminaAfter, waitingArmy, valid, question, verb, isConfirming } = order;
-  const { choose, press, cancel } = order;
-  const { picked, tapped } = pair;
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const verbRef = useTransferVerbFocus(isConfirming);
-  useEffect(() => {
-    bodyRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, [snapshot, isConfirming, refusal]);
-
-  if (missingBody && !sending)
-    return (
-      <>
-        <HudNotice tone="warn" line={words.transferTroops.noTroops(missingBody, refusal !== null)} />
-        <HudWindowFoot>
-          <HudButton kind="quiet" onClick={onClose}>
-            {words.close}
-          </HudButton>
-        </HudWindowFoot>
-      </>
-    );
-  const alike =
-    picked.troopsFact.category === tapped.troopsFact.category && picked.troopsFact.tier === tapped.troopsFact.tier;
-  if (!alike) return <HudNotice tone="warn" line={words.transferTroops.unalike(picked.label, tapped.label)} />;
-
-  if (isConfirming)
-    return (
-      <div ref={bodyRef}>
-        <HudConfirm
-          question={question}
-          verb={verb}
-          tone="bad"
-          busy={sending ? words.transferTroops.sending : undefined}
-          onConfirm={press}
-          onCancel={cancel}
-        >
-          <TransferLoadoutRow tone="bad" loadout={outcome.ends} />
-        </HudConfirm>
-      </div>
-    );
-
-  return (
-    <div ref={bodyRef} className="flex flex-col gap-3">
-      {refusal && <HudNotice tone="warn" line={refusal} />}
-      {(!source.known || !target.known) && <HudNotice tone="warn" line={words.transferTroops.waiting} />}
-      <div className="ui-transfer__preview">
-        <ArmySide army={picked} after={source.count - sent} leaves={fullMerge} staminaAfter={undefined} />
-        <Icon name="transfer" size={28} />
-        <ArmySide army={tapped} after={target.count + sent} leaves={false} staminaAfter={staminaAfter} />
-      </div>
-      {waitingArmy ? (
-        <HudNotice
-          tone="warn"
-          line={words.transferTroops.oathReady}
-          fix={{ label: words.oathPick.title, onClick: () => pickArmy(waitingArmy.explorerId) }}
-        />
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <AmountInput
-              label={words.transferTroops.amount(picked.label, tapped.label)}
-              value={sent}
-              max={most}
-              onChange={choose}
-            />
-            <span className="flex-1">
-              <AmountRange
-                label={words.transferTroops.amount(picked.label, tapped.label)}
-                icon={picked.art}
-                value={sent}
-                min={0}
-                max={source.count}
-                stop={most}
-                onChange={choose}
-              />
-            </span>
-          </div>
-          <TransferLoadoutRow tone="bad" loadout={outcome.ends} />
-        </>
-      )}
-      <HudWindowFoot note={most < source.count ? words.transferTroops.cap(cap) : undefined}>
-        <HudButton kind="quiet" onClick={onClose}>
-          {words.cancel}
-        </HudButton>
-        <HudButton
-          ref={verbRef}
-          kind="primary"
-          icon="transfer"
-          disabled={!valid}
-          busy={sending ? words.transferTroops.sending : undefined}
-          onClick={press}
-        >
-          {sent > 0 ? verb : words.transferTroops.pick}
-        </HudButton>
-      </HudWindowFoot>
-    </div>
-  );
+  const view: TransferView = { state: transferState(pair, order, openArmy), close: onClose };
+  useFrameSheet({
+    label: words.transferTroops.title,
+    close: onClose,
+    build: (space) => transferScreen(view, space),
+  });
+  return null;
 };
 
-/**
- * A full transfer removes the source army; the target keeps its captured training.
- */
-const ArmySide = ({
-  army,
+const transferState = (
+  { picked, tapped }: TransferPair,
+  order: ReturnType<typeof useTransferOrder>,
+  openArmy: (explorerId: number) => void,
+): TransferView["state"] => {
+  const { missingBody, refusal, sending } = order;
+  const { transferTroops } = words;
+  if (missingBody && !sending) return { kind: "gone", line: transferTroops.noTroops(missingBody, refusal !== null) };
+  if (!holdsSameTroops(picked, tapped))
+    return { kind: "unalike", line: transferTroops.unalike(picked.label, tapped.label) };
+  return { kind: "order", ...transferOrder({ picked, tapped }, order, openArmy) };
+};
+
+const holdsSameTroops = ({ troopsFact: one }: DockArmy, { troopsFact: other }: DockArmy): boolean =>
+  one.category === other.category && one.tier === other.tier;
+
+const transferOrder = (
+  { picked, tapped }: Pick<TransferPair, "picked" | "tapped">,
+  order: ReturnType<typeof useTransferOrder>,
+  openArmy: (explorerId: number) => void,
+): TransferOrder => {
+  const { source, target, most, cap, sent, refusal, waitingArmy, isConfirming } = order;
+  const isKnown = source.known && target.known;
+  return {
+    notices: [refusal, isKnown ? null : words.transferTroops.waiting].filter((line) => line !== null),
+    from: sideOf(picked, { after: source.count - sent, leaves: order.fullMerge }),
+    to: sideOf(tapped, { after: target.count + sent, leaves: false, staminaAfter: order.staminaAfter }),
+    oathReady: waitingArmy ? { open: () => openArmy(waitingArmy.explorerId) } : undefined,
+    amount: {
+      label: words.transferTroops.amount(picked.label, tapped.label),
+      sent,
+      most,
+      held: source.count,
+      choose: order.choose,
+    },
+    ends: order.outcome.ends,
+    cap: most < source.count ? cap : undefined,
+    verb: sent > 0 ? order.verb : words.transferTroops.pick,
+    valid: order.valid,
+    sending: order.sending,
+    send: () => void order.press(),
+    asking: isConfirming ? { question: order.question, keep: order.cancel } : undefined,
+    hasAsked: order.hasAsked,
+  };
+};
+
+const sideOf = (
+  { label, art, troops, stamina }: DockArmy,
+  { after, leaves, staminaAfter }: { after: number; leaves: boolean; staminaAfter?: number },
+): TransferOrder["from"] => ({
+  name: label,
+  art,
+  troops,
   after,
   leaves,
-  staminaAfter,
-}: {
-  army: DockArmy;
-  after: number;
-  leaves: boolean;
-  staminaAfter: number | undefined;
-}) => {
-  return (
-    <div className="flex flex-col items-center gap-1 rounded-lg border border-hud-line bg-hud-well p-2">
-      <span
-        className={cn(
-          "flex size-12 items-center justify-center overflow-hidden rounded-full border-2 bg-hud-surface",
-          leaves ? "border-hud-bad opacity-50 grayscale" : "border-hud-good",
-        )}
-      >
-        <Icon name={army.art} size={44} />
-      </span>
-      <span className="text-hud-body text-hud-strong">{army.label}</span>
-      {army.stamina && (
-        <span className="flex items-center gap-1 text-hud-label text-hud-muted tabular-nums">
-          <Icon name="stamina" size={16} />
-          {formatAmount(Math.floor(army.stamina.current))}/{formatAmount(army.stamina.max)}
-          {staminaAfter !== undefined && staminaAfter < Math.floor(army.stamina.current) && (
-            <>
-              <span>→</span>
-              <span className="text-hud-bad">{formatAmount(staminaAfter)}</span>
-            </>
-          )}
-        </span>
-      )}
-      <span className="flex items-center gap-1 tabular-nums">
-        <span className="text-hud-label text-hud-muted">{formatAmount(army.troops)}</span>
-        <span className="text-hud-muted">→</span>
-        <span
-          className={cn(
-            "text-hud-title",
-            after === 0 ? "text-hud-bad" : after === army.troops ? "text-hud-ink" : "text-hud-gold",
-          )}
-        >
-          {formatAmount(after)}
-        </span>
-      </span>
-    </div>
-  );
-};
+  stamina: stamina && { now: Math.floor(stamina.current), max: stamina.max, after: staminaAfter },
+});

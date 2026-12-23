@@ -351,6 +351,7 @@ it("the map's actual transfer selection shows the survivor before the player con
             realm={store.require("Structure", { game_id: 1, entity_id: 7 })}
             onResearch={() => undefined}
           />
+          <DrawnSheet />
         </GameProvider>,
       ),
     );

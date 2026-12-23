@@ -28,7 +28,7 @@ export const confirmSamples: PartSamples = ({ kit, width }) => {
   return [
     column([kit.confirm({ ...question, kind: "danger", lines: LINES.slice(0, 2) })], { width: inPanel }),
     column([kit.confirm({ ...question, kind: "primary" })], { width: inPanel }),
-    column([kit.confirm({ ...question, kind: "danger", busy: true })], { width: inPanel }),
+    column([kit.confirm({ ...question, kind: "danger", busy: "Doing it" })], { width: inPanel }),
     kit.confirm({ ...question, kind: "secondary", window: { width, maxHeight: 320 } }),
   ];
 };

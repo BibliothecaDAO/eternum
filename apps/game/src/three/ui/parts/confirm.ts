@@ -1,5 +1,5 @@
 import type { UiLook } from "../ui-look";
-import { column, row, text, type UiBox, type UiChildren, type UiPress } from "../ui-node";
+import { column, row, text, type UiBox, type UiChildren, type UiNode, type UiPress } from "../ui-node";
 import { plateOf } from "./plate";
 
 type VerbKind = "primary" | "secondary" | "danger";
@@ -19,13 +19,14 @@ type DrawWindow = (window: {
 
 export interface ConfirmOptions {
   title: string;
-  lines: readonly string[];
+  lines?: readonly string[];
+  loss?: UiNode;
   verb: string;
   keepWord: string;
   kind: VerbKind;
   keep: () => void;
   act: () => void;
-  busy?: boolean;
+  busy?: string;
   window?: { width: number; maxHeight: number };
 }
 
@@ -33,12 +34,15 @@ const ASKS = { role: "alertdialog" };
 
 export const confirmOf =
   (look: UiLook, button: DrawButton, frame: DrawWindow) =>
-  ({ title, lines, verb, keepWord, kind, keep, act, busy = false, window }: ConfirmOptions): UiBox => {
+  ({ title, lines = [], loss, verb, keepWord, kind, keep, act, busy, window }: ConfirmOptions): UiBox => {
     const { type, tone } = look;
-    const said = lines.map((line) => text(line, type.body, window ? tone.muted : tone.ink, { element: { tag: "p" } }));
+    const said = [
+      ...lines.map((line) => text(line, type.body, window ? tone.muted : tone.ink, { element: { tag: "p" } })),
+      loss,
+    ];
     const verbs = [
-      button(keepWord, keep, { kind: "quiet", disabled: busy, focusWhen: title }),
-      button(verb, act, { kind, busy: busy ? verb : undefined }),
+      button(keepWord, keep, { kind: "quiet", disabled: busy !== undefined, focusWhen: title }),
+      button(verb, act, { kind, busy }),
     ];
     if (window) return frame({ ...window, title, body: [column(said, { gap: 8 })], actions: verbs, attributes: ASKS });
     const isLoss = kind === "danger";

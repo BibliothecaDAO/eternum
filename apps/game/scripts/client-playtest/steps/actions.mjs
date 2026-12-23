@@ -258,7 +258,7 @@ export function transferActionSteps() {
 
 const TROOPS_SENT = 500;
 
-const TRANSFER_AMOUNT = '[data-kit-sheet] input[aria-label^="Troops "]';
+const TRANSFER_AMOUNT = '[data-kit-sheet] input[aria-label^="Troops "]:not([type=range])';
 
 async function sendSomeTroops({ browser }, tiles) {
   browser.run(["fill", TRANSFER_AMOUNT, String(TROOPS_SENT)]);

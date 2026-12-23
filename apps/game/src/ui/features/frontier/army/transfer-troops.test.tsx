@@ -1,3 +1,4 @@
+import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { pressFocusedEnter } from "../transfer-keyboard-fixture";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -93,7 +94,12 @@ const twoArmies = ({ tier = "T1" }: { tier?: string } = {}) => {
 /** The selection's transfer card, as the HUD draws it for the realm. */
 const Card = ({ realm, onClose }: { realm: never; onClose: () => void }) => {
   const pair = useSelectedTransfer(realm);
-  return pair && <TransferTroopsSheet realm={realm} pair={pair} onClose={onClose} />;
+  return (
+    <>
+      {pair && <TransferTroopsSheet realm={realm} pair={pair} onClose={onClose} />}
+      <DrawnSheet />
+    </>
+  );
 };
 
 /**
@@ -126,7 +132,7 @@ const button = (text: string | RegExp) =>
   );
 const slider = () => host.querySelector<HTMLInputElement>('input[type="range"]')!;
 /** The amount box: how many the picked army sends, as the player types it. */
-const typed = () => host.querySelector<HTMLInputElement>('input[aria-label^="Troops "]')!;
+const typed = () => host.querySelector<HTMLInputElement>('input[aria-label^="Troops "]:not([type=range])')!;
 /** The slider dragged to `sent`, as a player drags it. */
 const slide = (sent: number) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(slider(), String(sent));
@@ -137,12 +143,11 @@ const amount = () => {
   expect(slider().value).toBe(typed().value.replaceAll(",", ""));
   return typed().value;
 };
-/** Each army’s total XP now and after, read from its labelled group. */
 /** The two armies as the card shows them: name, then what each holds after. */
 const sides = () =>
-  [...host.querySelectorAll(".text-hud-strong")].map((name) => [
-    name.textContent,
-    name.parentElement!.querySelector(".text-hud-title")!.textContent,
+  [...host.querySelectorAll("[data-transfer-side]")].map((side) => [
+    [...side.children].map(seenText).find((said) => /[a-z]/i.test(said)),
+    seenText(side.querySelector("[data-troop-change]")!).split("→")[1],
   ]);
 
 const loss = () => host.querySelector('[data-transfer-loadout="bad"]');
@@ -527,7 +532,7 @@ it.each(["progress", "troops", "stamina", "position", "removed", "day"])(
     });
     expect(swap).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
-    expect(host.querySelector(".ui-notice")?.textContent).toBeTruthy();
+    expect(host.querySelector("[role=status], [role=alert]")?.textContent).toBeTruthy();
   },
 );
 
@@ -615,13 +620,8 @@ it("refuses facts arriving just before the final confirmation click", async () =
   expect(host.textContent).toContain(words.transferTroops.changed);
 });
 
-it("labels the amount's two ends, none and all the picked army holds, each taking it, and takes an amount typed in", async () => {
+it("takes an amount typed in, none, and all the picked army holds", async () => {
   const { swap } = render(transferArmies());
-  // Army 1 sends none at the left end, all its 600 at the right, where the control opens; only Army 2's card says 1,100.
-  const least = host.querySelector<HTMLButtonElement>('button[aria-label="Minimum 0"]')!;
-  const most = host.querySelector<HTMLButtonElement>('button[aria-label="Maximum 600"]')!;
-  expect(least.textContent).toBe("0");
-  expect(most.textContent).toBe("600");
   expect(amount()).toBe("600");
 
   act(() => {
@@ -634,10 +634,10 @@ it("labels the amount's two ends, none and all the picked army holds, each takin
     ["500 Knights", "501"],
   ]);
 
-  act(() => least.click());
+  slide(0);
   expect(amount()).toBe("0");
   expect(button(words.transferTroops.pick)!.disabled).toBe(true);
-  act(() => most.click());
+  act(() => button(words.sizeRow.max)!.click());
   expect(amount()).toBe("600");
   await act(async () => button("Merge into 500 Knights")!.click());
   await act(async () => confirmButton()!.click());

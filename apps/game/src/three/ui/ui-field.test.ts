@@ -120,7 +120,7 @@ it("takes the focus each time it is called, and not on any other change", () => 
 });
 
 it("puts the focus on a question's keep word when it opens, and only then", () => {
-  const show = (asked: boolean, busy = false) =>
+  const show = (asked: boolean, busy?: string) =>
     view.show(() =>
       stack(
         [
@@ -149,7 +149,7 @@ it("puts the focus on a question's keep word when it opens, and only then", () =
   (document.activeElement as HTMLElement).blur();
   show(true);
   expect(focused()).not.toBe("Keep");
-  show(true, true);
+  show(true, "Doing it");
   expect([...surface.querySelectorAll("button")].map((each) => each.disabled)).toEqual([false, true, true]);
 });
 

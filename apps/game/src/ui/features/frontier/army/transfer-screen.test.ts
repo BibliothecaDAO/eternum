@@ -32,13 +32,15 @@ const orderOf = (given: Partial<TransferOrder> = {}): TransferOrder => ({
   from: { name: "Army 1", art: "military", troops: 600, after: 500, leaves: false, stamina: undefined },
   to: { name: "Army 2", art: "military", troops: 900, after: 1_000, leaves: false, stamina: undefined },
   oathReady: undefined,
-  amount: { label: transferTroops.amount("Army 1", "Army 2"), sent: 100, most: 600, choose: vi.fn() },
+  amount: { label: transferTroops.amount("Army 1", "Army 2"), sent: 100, most: 600, held: 600, choose: vi.fn() },
   ends: emptyTransferLoadout,
   cap: undefined,
   verb: transferTroops.move(100, "Army 2"),
   valid: true,
   sending: false,
   send: vi.fn(),
+  asking: undefined,
+  hasAsked: false,
   ...given,
 });
 const show = (state: TransferView["state"]) => {

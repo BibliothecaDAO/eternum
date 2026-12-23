@@ -161,7 +161,7 @@ const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["ask
     kind: "danger",
     keep: cancel,
     act: remove,
-    busy,
+    busy: busy ? words.armyManagement.remove : undefined,
   });
 
 const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiBox => {

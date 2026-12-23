@@ -1259,6 +1259,7 @@ const LabFeed = () => {
 /** The same transfer selection as the map, on two adjacent armies; this lab never sends a transaction. */
 const LabMerge = () => {
   useLabPlayer();
+  useLabSheet();
   const [store] = useState(transferTrainedArmies);
   useEffect(() => {
     useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: TRANSFER_TAPPED });

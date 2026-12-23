@@ -81,6 +81,7 @@ export const useTransferOrder = (
   const { source, target, most } = state;
   const [amount, setAmount] = useState(most);
   const [confirmed, setConfirmed] = useState<TransferReview | null>(null);
+  const [hasAsked, setHasAsked] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const sent = Math.min(amount, most);
   const outcome = troopTransferOutcome(source, target, sent);
@@ -119,6 +120,7 @@ export const useTransferOrder = (
     }
     if (hasTransferLoadout(outcome.ends) && !isConfirming) {
       setConfirmed({ signature: snapshot, outcome, sent });
+      setHasAsked(true);
       return;
     }
     const { tile: from } = fresh.source;
@@ -164,7 +166,6 @@ export const useTransferOrder = (
     cap,
     sent,
     outcome,
-    snapshot,
     refusal,
     sending,
     missingBody,
@@ -175,6 +176,7 @@ export const useTransferOrder = (
     question,
     verb,
     isConfirming,
+    hasAsked,
     choose,
     press,
     cancel: () => setConfirmed(null),

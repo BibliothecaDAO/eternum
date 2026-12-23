@@ -23,13 +23,15 @@ export interface TransferOrder {
   from: TransferSide;
   to: TransferSide;
   oathReady: { open: () => void } | undefined;
-  amount: { label: string; sent: number; most: number; choose: (count: number) => void };
+  amount: { label: string; sent: number; most: number; held: number; choose: (count: number) => void };
   ends: TransferLoadout;
   cap: number | undefined;
   verb: string;
   valid: boolean;
   sending: boolean;
   send: () => void;
+  asking: { question: string; keep: () => void } | undefined;
+  hasAsked: boolean;
 }
 
 export interface TransferView {
@@ -42,6 +44,7 @@ const ARROW = 28;
 
 export const transferScreen = ({ state, close }: TransferView, space: FrameSpace): UiBox => {
   const { look } = space;
+  if (state.kind === "order" && state.asking) return mergeQuestion(state, state.asking, close, space);
   if (state.kind === "order") return orderSheet(state, close, space);
   return transferFrame(close, space, {
     body: [kitOf(look).notice({ tint: "warn", line: state.line })],
@@ -63,10 +66,31 @@ const transferFrame = (
     ...inside,
   });
 
+const mergeQuestion = (
+  { ends, verb, send, sending }: TransferOrder,
+  { question, keep }: NonNullable<TransferOrder["asking"]>,
+  close: () => void,
+  space: FrameSpace,
+): UiBox =>
+  transferFrame(close, space, {
+    body: [
+      kitOf(space.look).confirm({
+        title: question,
+        loss: transferLoadout(ends, "bad", space.look),
+        verb,
+        keepWord: words.cancel,
+        kind: "danger",
+        keep,
+        act: send,
+        busy: sending ? words.transferTroops.sending : undefined,
+      }),
+    ],
+  });
+
 const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace): UiBox => {
   const { look } = space;
   const { notice, button } = kitOf(look);
-  const { cap, verb, valid, sending, send } = order;
+  const { cap, verb, valid, sending, send, hasAsked } = order;
   return transferFrame(close, space, {
     body: [
       column(
@@ -88,6 +112,7 @@ const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace):
         kind: "primary",
         iconUrl: iconUrl("transfer"),
         disabled: !valid,
+        focusWhen: hasAsked ? "asked" : undefined,
         busy: sending ? words.transferTroops.sending : undefined,
       }),
     ],
@@ -107,6 +132,7 @@ const amountSent = ({ amount, ends, sending }: TransferOrder, look: HudLook): (U
     words: words.sizeRow,
     value: amount.sent,
     most: amount.most,
+    max: amount.held,
     disabled: amount.most === 0 || sending,
     touch: look.phone,
     onSize: amount.choose,
