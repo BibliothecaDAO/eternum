@@ -94,27 +94,26 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
   const { board } = realm;
   const tree = words.researchTree;
   const outputAt = (level: number) => formatPercent(1 + (level * board.outputStepBps) / 10_000);
-  const outputStep = formatPercent(board.outputStepBps / 10_000, { signed: true });
   const rows = {
     FIELDS_RESEARCH: levelledNode(realm, research.FIELDS_RESEARCH, {
       branch: "economy",
       icon: "fields",
       name: tree.names.fields,
-      line: tree.lines.fields(outputStep),
+      line: tree.lines.fields,
       figureAt: outputAt,
     }),
     TOOLS_RESEARCH: levelledNode(realm, research.TOOLS_RESEARCH, {
       branch: "economy",
       icon: "tools",
       name: tree.names.tools,
-      line: tree.lines.tools(outputStep),
+      line: tree.lines.tools,
       figureAt: outputAt,
     }),
     CONSCRIPTION_RESEARCH: levelledNode(realm, research.CONSCRIPTION_RESEARCH, {
       branch: "army",
       icon: "troops",
       name: tree.names.conscription,
-      line: tree.lines.conscription(outputStep),
+      line: tree.lines.conscription,
       figureAt: (level) => formatToTheTenth((board.troopsPerMinute * (10_000 + level * board.outputStepBps)) / 10_000),
       effect: tree.effects.troops,
       short: tree.shortEffects.troops,

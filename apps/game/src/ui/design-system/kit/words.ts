@@ -2580,9 +2580,9 @@ const RESEARCH_TREE = {
     homecoming: "Homecoming",
   },
   lines: {
-    fields: (step: string) => `${step} wheat from every Farm`,
-    tools: (step: string) => `${step} labor from every Workshop`,
-    conscription: (step: string) => `${step} troops a minute from every Barracks, Range and Scouts' Lodge`,
+    fields: "Wheat from every Farm",
+    tools: "Labor from every Workshop",
+    conscription: "Troops a minute from every Barracks, Range and Scouts' lodge",
     oathSlots: (slots: number) => (slots < 2 ? "A second Oath on every army" : "A third Oath on every army"),
     stamina: (step: string) => `+${step} to the stamina bar of every army`,
     rations: (step: string) => `A troop costs ${step} wheat less each level`,
