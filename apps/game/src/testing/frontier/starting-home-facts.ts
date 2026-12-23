@@ -50,7 +50,7 @@ function castleProductionRows(home: bigint, store: NativeFactStore, now: number)
   ];
 }
 
-function startingBalances(home: bigint): LabFact[] {
+export function startingBalances(home: bigint): LabFact[] {
   const starting = frontierSeasonOnePreset.balance.startingResources;
   return [...starting, { resource: ResourcesIds.Essence, amount: 0 }].map(
     ({ resource, amount }): LabFact => ({

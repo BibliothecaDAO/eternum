@@ -12,19 +12,24 @@ import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { accountAnswers } from "@/shell/standing-prompts-fixture";
 import { stateSettles } from "@/testing/settles";
 import { drawFramePlaceInTestPage } from "@/testing/game-interface";
+import { lessonShownOnMap } from "@/three/scenes/worldmap-lesson-request";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { configManager, Position, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { wire as wireFact } from "@/testing/frontier/facts";
+import { clearedCampAt, siteAt } from "@/lab/game/after-battle-scenario";
 import { raceScenario } from "@/lab/game/race-scenario";
+import { revealedTile } from "@/lab/game/spire-scenario";
+import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { LabGame } from "@/testing/frontier/lab-game";
 import { FrontierAspectPage } from "@/ui/features/frontier/aspect/aspect-page";
 import { setActiveGame } from "@/runtime/world";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
 import { STANDING_PROMPTS } from "@realms-world/identity";
-import { BuildingType, RealmLevels } from "@bibliothecadao/types";
+import { BiomeType, BuildingType, RealmLevels } from "@bibliothecadao/types";
 import {
   viewport,
   host,
@@ -394,7 +399,7 @@ it.each([
       expect(initialDock).not.toBeNull();
       expect(initialDock?.dataset.tutorialForm).toBe("reminder");
       expect(initialDock?.querySelector("[data-tutorial-action]")?.textContent).toContain(
-        wordTable.opening.actions.explore,
+        wordTable.opening.actions.explore[layout],
       );
 
       await act(async () => {
@@ -413,13 +418,12 @@ it.each([
       expect(useOpeningStore.getState().showing).toBe("explore");
       expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
 
+      const enemyTile = { col: siteHex.col + 2, row: siteHex.row };
+      const guard = { ...rowFixture.expected.value.troops, count: String(10n * RESOURCE_PRECISION_BIGINT) };
       await act(async () =>
         shownStore.applyFacts([
-          {
-            model: "TileOpt",
-            key: "0x8a08",
-            value: { game_id: 1, alt: false, col: siteHex.col + 2, row: siteHex.row, data: "0" },
-          },
+          revealedTile("0x8a08", enemyTile, BiomeType.Grassland),
+          ...siteAt(shownStore, enemyTile, guard),
         ] as never),
       );
       await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="completed"]');
@@ -433,11 +437,28 @@ it.each([
       const closeConfirmed = closeIn(confirmed!);
       expect(closeConfirmed).not.toBeNull();
       await act(async () => closeConfirmed!.click());
-      const raceNext = document.querySelector<HTMLElement>(
-        '[data-tutorial-dock="aspects"][data-tutorial-status="showing"]',
+      const fight = document.querySelector<HTMLElement>(
+        '[data-tutorial-dock="attack"][data-tutorial-status="showing"]',
       );
-      expect(raceNext?.textContent).toContain(wordTable.opening.titles.aspects());
-      await act(async () => closeIn(raceNext!)!.click());
+      expect(fight?.textContent).toContain(
+        wordTable.opening.lines.attack({ ...OPENING_RULES, firstFight: { tile: enemyTile, attacks: 1 } }),
+      );
+      expect(lessonShownOnMap()).toEqual({ kind: "attack", tile: enemyTile });
+
+      await act(async () =>
+        shownStore.applyFacts([clearedCampAt(enemyTile, { key: "0x72", entityId: SITE })] as never),
+      );
+      const won = document.querySelector<HTMLElement>(
+        '[data-tutorial-dock="attack"][data-tutorial-status="completed"]',
+      );
+      expect(won?.textContent).toContain(
+        wordTable.opening.completed.attack.line({
+          ...OPENING_RULES,
+          firstWin: { resource: ResourcesIds.Essence, amount: 4_800 },
+        }),
+      );
+      expect(lessonShownOnMap()).toBeNull();
+      await act(async () => closeIn(won!)!.click());
       expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
 
       await act(async () => {

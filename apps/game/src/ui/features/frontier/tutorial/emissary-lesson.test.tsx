@@ -85,6 +85,13 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.dataset.tutorialForm).toBe("reminder");
   });
 
+  it("says to tap a lit tile on a phone and to right-click it on a computer", () => {
+    teach({ moment: "explore", phone: true });
+    expect(asksWhatToDo()).toBe(words.opening.actions.explore.phone);
+    teach({ moment: "explore", phone: false });
+    expect(asksWhatToDo()).toBe(words.opening.actions.explore.desktop);
+  });
+
   it("says who speaks, what to know and what to do, and asks twice before it skips all", () => {
     const { dismiss, skipAll } = teach({ moment: "barracks" });
     press(words.opening.showLesson);
@@ -141,7 +148,7 @@ describe("the tutorial's lesson", () => {
       const showing = teach({ moment: "barracks" });
       act(() => vi.advanceTimersByTime(60_000));
       expect(showing.dismiss).not.toHaveBeenCalled();
-      const confirmed = teach({ moment: "aspects", status: "completed" });
+      const confirmed = teach({ moment: "explore", status: "completed" });
       act(() => vi.advanceTimersByTime(5_999));
       expect(confirmed.dismiss).not.toHaveBeenCalled();
       act(() => vi.advanceTimersByTime(1));
@@ -169,7 +176,7 @@ describe("the tutorial's lesson", () => {
       act(() => keyboardRoot.render(<Keyboard />));
       typing.focus();
       keyboardIs(336);
-      const confirmed = teach({ moment: "aspects", status: "completed", phone: true });
+      const confirmed = teach({ moment: "explore", status: "completed", phone: true });
       act(() => vi.advanceTimersByTime(60_000));
       expect(confirmed.dismiss).not.toHaveBeenCalled();
       keyboardIs(0);
@@ -228,7 +235,9 @@ describe("the tutorial's lesson", () => {
         const where = `${phone ? "phone" : "desktop"} over ${sheet ?? "no sheet"}`;
         expect(dock()!.dataset.tutorialForm, where).not.toBe("reminder");
         expect(dock()!.textContent, where).toContain(done.title);
-        expect(dock()!.textContent, where).toContain(done.line);
+        expect(dock()!.textContent, where).toContain(
+          typeof done.line === "function" ? done.line(OPENING_RULES) : done.line,
+        );
         expect(drawn!.surface.querySelector("[data-quest-check]"), where).not.toBeNull();
         expect(asksWhatToDo(), where).toBeUndefined();
         expect(button(words.opening.skipTutorial), where).toBeUndefined();

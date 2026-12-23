@@ -1,8 +1,6 @@
-import { type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { type PointerEvent, useEffect, useId, useLayoutEffect, useRef } from "react";
 
 import { closeOnSystemBack, DRAG_DOWN_CLOSES_PX, openSheetLayer } from "@/utils/page-layers";
-
-import { words } from "./words";
 
 /**
  * How a sheet closes, whatever it looks like: Escape, and the system back, which closes the sheet rather than the page
@@ -35,25 +33,6 @@ export const useDragDownCloses = (onClose: () => void) => {
     from.current = null;
   };
   return { handlers: { onPointerDown, onPointerUp }, dragged };
-};
-
-/**
- * A sheet's handle on a phone: a 48 tall strip across its top, `children` its grip. A tap closes the sheet, and so does a
- * drag down.
- */
-export const SheetHandle = ({ onClose, children }: { onClose: () => void; children: ReactNode }) => {
-  const drag = useDragDownCloses(onClose);
-  return (
-    <button
-      type="button"
-      aria-label={words.close}
-      {...drag.handlers}
-      onClick={() => !drag.dragged.current && onClose()}
-      className="flex h-12 w-full shrink-0 touch-none items-center justify-center hud-desk:hidden"
-    >
-      {children}
-    </button>
-  );
 };
 
 /** The latest value for handlers bound once, refreshed after each render rather than during it. */

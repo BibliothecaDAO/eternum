@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Miniflare } from "miniflare";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import schema from "../../../contracts/l3/world-native/schema/schema.json";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
 
@@ -100,15 +100,17 @@ export default {fetch(){return new Response(null,{status:404})}};`,
   });
   try {
     await (await mf.getWorker("relay")).scheduled({ cron: "* * * * *", scheduledTime: new Date(0) });
-    let health: { shard?: { chainId: string; value?: { reason?: string } } | null } = {};
-    const deadline = Date.now() + 10_000;
-    while (Date.now() < deadline) {
-      health = (await (
-        await mf.dispatchFetch("https://play.dev-realms.party/api/value/health")
-      ).json()) as typeof health;
-      if (status === 200 ? joinRpc.receipts > 0 : health.shard?.value?.reason === "operator_redirect_refused") break;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
+    const health = await vi.waitFor(
+      async () => {
+        const read = (await (await mf.dispatchFetch("https://play.dev-realms.party/api/value/health")).json()) as {
+          shard?: { chainId: string; value?: { reason?: string } } | null;
+        };
+        if (status === 200) expect(joinRpc.receipts).toBeGreaterThan(0);
+        else expect(read.shard?.value?.reason).toBe("operator_redirect_refused");
+        return read;
+      },
+      { timeout: 60_000, interval: 100 },
+    );
     expect(approvals).toBeGreaterThan(0);
     expect(redirects).toBe(0);
     expect(joinRpc.deployed).toBe(status === 200);

@@ -89,12 +89,8 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
   return column(
     [
       view.owner && ownerLine(view.owner, look),
-      view.combat
-        ? column(view.combat(space), {
-            gap: 8,
-            element: { tag: "div", attributes: { "data-army-step": "fight" } },
-          })
-        : armyHead(view, look, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide),
+      ...(view.combat?.(space) ?? []),
+      armyHead(view, look, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide),
       view.refill?.next &&
         text(view.refill.next.line, look.type.label, look.tone.muted, {
           element: { tag: "p", attributes: { "data-next-refill": String(view.refill.next.gain) } },

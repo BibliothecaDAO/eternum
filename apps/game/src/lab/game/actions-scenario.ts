@@ -27,6 +27,7 @@ import {
   nativeResearchConstants as research,
   safeInteger,
   type NativeFactStore,
+  type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 
 import { standTheArmyAtTheEdge } from "./explore-scenario";
@@ -201,96 +202,102 @@ export const buildingsCounted = (
  */
 const deployArmy: Answer = (command, chain, now) => {
   const structureId = BigInt(command.fields.structure_id);
-  const category = TROOP_TYPES[Number(command.fields.category)];
-  const tier = TROOP_TIERS[Number(command.fields.tier)];
-  if (!category || !tier) throw new Error("Invalid deployment troop type or tier");
-  const amount = BigInt(command.fields.amount);
   const [, first] = [...chain.entries("ExplorerTroops")].find(([, row]) => row.owner === structureId)!;
-  const [, firstAt] = [...chain.entries("TileOccupancy")].find(([, row]) => row.entity_id === first.explorer_id)!;
-  const explorerId =
-    1n +
-    [...chain.entries("ExplorerTroops")].reduce(
-      (most, [, row]) => (row.explorer_id > most ? row.explorer_id : most),
-      0n,
-    );
-  const site = expeditionRealmSite(readExpeditionRules(chain, 1)!, entityHomeNamespace(structureId), now)!;
-  const to = walk(site, [Number(command.fields.direction)]);
-  const occupier = Object.values(TileOccupier).find((value) => {
-    const troop = typeof value === "number" ? getExplorerInfoFromTileOccupier(value) : undefined;
-    return troop?.troopType === category && troop?.troopTier === tier;
-  });
-  if (typeof occupier !== "number") throw new Error(`Missing occupancy for ${category} ${tier}`);
-  const troops = getTroopResourceId(category, tier);
-  const whole = Number(amount / RESOURCE_PRECISION_BIGINT);
-  const raise = readTroopRaiseCost(chain, 1, Number(structureId), troops, whole, now);
-  if (!raise) throw new Error(`The lab's realm ${structureId} holds an unknown balance its raise needs`);
-  const slot = troopSlots(chain, { game_id: 1, entity_id: structureId }, category, now)?.find(
-    (slot) => slot.slot === Number(command.fields.slot) && slot.explorerId === 0n,
-  );
-  if (!slot) throw new Error("The lab deployment requires an open army slot");
-  const progress = deploymentProgress(chain, structureId, explorerId, slot.oaths ?? 0);
-  const staminaLevel = researched(chain, structureId, research.STAMINA_RESEARCH);
-  const rules = chain.require("SliceRules", { game_id: 1 });
-  const maximum = musterStamina(
-    { ...slot, bar: "full" },
-    { category, tier },
-    now,
-    rules.troop_stamina_config,
-    staminaLevel,
-    safeInteger(rules.tick_config.armies_tick_in_seconds),
-  ).max;
-  const used = slot.bar !== null && slot.bar !== "full" ? slot.bar : undefined;
-  const stamina = used
-    ? { ...used, amount: BigInt(Math.min(Number(used.amount), maximum)) }
-    : { amount: BigInt(maximum), settled_at: BigInt(now), remainder: 0 };
-  const { index: day } = dayOf(readExpeditionRules(chain, 1)!, now)!;
-  const place = { game_id: 1, structure_id: structureId, slot: slot.slot };
-  const refills = used ? chain.require("RealmSlot", place).refills : 0;
-  return [
-    { model: "ArmyProgress", key: `0xaf${explorerId}`, value: wire(progress) },
-    ...(staminaLevel > 0 ? [armyStaminaFact(explorerId, staminaLevel)] : []),
-    {
-      model: "ArmyCombat",
-      key: `0xac${explorerId}`,
-      value: wire({
-        game_id: 1,
-        explorer_id: explorerId,
-        last_target: 0,
-      }),
-    },
-    {
-      model: "RealmSlot",
-      key: chain.wireKeyOf("RealmSlot", place) ?? `0xae${explorerId}`,
-      value: wire({ ...place, explorer_id: explorerId, stamina, day, refills, oaths: 0 }),
-    },
-    {
-      model: "ArmyDay",
-      key: `0xad${explorerId}`,
-      value: wire({ game_id: 1, explorer_id: explorerId, day }),
-    },
-    {
-      model: "ExplorerTroops",
-      key: `0x1b0${explorerId}`,
-      value: wire({
-        ...first,
-        explorer_id: explorerId,
-        troops: {
-          ...first.troops,
-          category,
-          tier,
-          count: amount,
-          stamina: { Slot: slot.slot },
-        },
-      }),
-    },
-    {
-      model: "TileOccupancy",
-      key: `0x1b1${explorerId}`,
-      value: wire({ ...firstAt, ...to, entity_id: explorerId, category: occupier }),
-    },
-    ...balancesPaid(chain, structureId, [{ resource: troops, amount }, ...raise]),
-  ];
+  return deployLike(first)(command, chain, now);
 };
+
+export const deployLike =
+  (first: NativeRows["ExplorerTroops"]): Answer =>
+  (command, chain, now) => {
+    const structureId = BigInt(command.fields.structure_id);
+    const category = TROOP_TYPES[Number(command.fields.category)];
+    const tier = TROOP_TIERS[Number(command.fields.tier)];
+    if (!category || !tier) throw new Error("Invalid deployment troop type or tier");
+    const amount = BigInt(command.fields.amount);
+    const explorerId =
+      1n +
+      [...chain.entries("ExplorerTroops")].reduce(
+        (most, [, row]) => (row.explorer_id > most ? row.explorer_id : most),
+        first.explorer_id,
+      );
+    const site = expeditionRealmSite(readExpeditionRules(chain, 1)!, entityHomeNamespace(structureId), now)!;
+    const to = walk(site, [Number(command.fields.direction)]);
+    const occupier = Object.values(TileOccupier).find((value) => {
+      const troop = typeof value === "number" ? getExplorerInfoFromTileOccupier(value) : undefined;
+      return troop?.troopType === category && troop?.troopTier === tier;
+    });
+    if (typeof occupier !== "number") throw new Error(`Missing occupancy for ${category} ${tier}`);
+    const troops = getTroopResourceId(category, tier);
+    const whole = Number(amount / RESOURCE_PRECISION_BIGINT);
+    const raise = readTroopRaiseCost(chain, 1, Number(structureId), troops, whole, now);
+    if (!raise) throw new Error(`The lab's realm ${structureId} holds an unknown balance its raise needs`);
+    const slot = troopSlots(chain, { game_id: 1, entity_id: structureId }, category, now)?.find(
+      (slot) => slot.slot === Number(command.fields.slot) && slot.explorerId === 0n,
+    );
+    if (!slot) throw new Error("The lab deployment requires an open army slot");
+    const progress = deploymentProgress(chain, structureId, explorerId, slot.oaths ?? 0);
+    const staminaLevel = researched(chain, structureId, research.STAMINA_RESEARCH);
+    const rules = chain.require("SliceRules", { game_id: 1 });
+    const maximum = musterStamina(
+      { ...slot, bar: "full" },
+      { category, tier },
+      now,
+      rules.troop_stamina_config,
+      staminaLevel,
+      safeInteger(rules.tick_config.armies_tick_in_seconds),
+    ).max;
+    const used = slot.bar !== null && slot.bar !== "full" ? slot.bar : undefined;
+    const stamina = used
+      ? { ...used, amount: BigInt(Math.min(Number(used.amount), maximum)) }
+      : { amount: BigInt(maximum), settled_at: BigInt(now), remainder: 0 };
+    const { index: day } = dayOf(readExpeditionRules(chain, 1)!, now)!;
+    const place = { game_id: 1, structure_id: structureId, slot: slot.slot };
+    const refills = used ? chain.require("RealmSlot", place).refills : 0;
+    return [
+      { model: "ArmyProgress", key: `0xaf${explorerId}`, value: wire(progress) },
+      ...(staminaLevel > 0 ? [armyStaminaFact(explorerId, staminaLevel)] : []),
+      {
+        model: "ArmyCombat",
+        key: `0xac${explorerId}`,
+        value: wire({
+          game_id: 1,
+          explorer_id: explorerId,
+          last_target: 0,
+        }),
+      },
+      {
+        model: "RealmSlot",
+        key: chain.wireKeyOf("RealmSlot", place) ?? `0xae${explorerId}`,
+        value: wire({ ...place, explorer_id: explorerId, stamina, day, refills, oaths: 0 }),
+      },
+      {
+        model: "ArmyDay",
+        key: `0xad${explorerId}`,
+        value: wire({ game_id: 1, explorer_id: explorerId, day }),
+      },
+      {
+        model: "ExplorerTroops",
+        key: `0x1b0${explorerId}`,
+        value: wire({
+          ...first,
+          explorer_id: explorerId,
+          troops: {
+            ...first.troops,
+            category,
+            tier,
+            count: amount,
+            stamina: { Slot: slot.slot },
+          },
+        }),
+      },
+      {
+        model: "TileOccupancy",
+        key: `0x1b1${explorerId}`,
+        value: wire({ game_id: 1, alt: false, ...to, entity_id: explorerId, category: occupier, is_structure: false }),
+      },
+      ...balancesPaid(chain, structureId, [{ resource: troops, amount }, ...raise]),
+    ];
+  };
 
 const researched = (chain: NativeFactStore, home: bigint, row: number): number => {
   const level = researchLevel(chain, 1, home, row);

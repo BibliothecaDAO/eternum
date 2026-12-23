@@ -3,7 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { UiAtlas } from "./ui-atlas";
 import { UiCanvas } from "./ui-canvas";
-import { image, type UiText } from "./ui-node";
+import { spinner } from "./parts/spinner";
+import { image, type UiRing, type UiText } from "./ui-node";
 
 const PAGE = { left: 0, top: 0, right: 100, bottom: 100 };
 const NAME: UiText = {
@@ -159,4 +160,17 @@ it("shrinks a word with the window it opens in", () => {
   });
   const box = canvas.mesh.geometry.getAttribute("uiRect");
   expect([box.getZ(1) / box.getZ(0), box.getW(1) / box.getW(0)]).toEqual([0.5, 0.5]);
+});
+
+it("turns a waiting ring once a second, and never one that shows a share", () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
+  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
+  canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+  const waiting = spinner([1, 1, 1, 1], 24) as UiRing;
+  canvas.paint((painter) => {
+    painter.ring(0, 0, waiting, PAGE);
+    painter.ring(0, 0, { ...waiting, turns: undefined }, PAGE);
+  });
+  const shape = canvas.mesh.geometry.getAttribute("uiShape");
+  expect([shape.getY(0), shape.getY(1)]).toEqual([1, 0]);
 });

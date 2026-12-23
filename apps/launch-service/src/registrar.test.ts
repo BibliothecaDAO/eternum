@@ -220,7 +220,7 @@ it("waits for a running launch before the launcher applies a release", async () 
   const launching = f.registrar.alarm();
   await vi.waitFor(() => expect(mock.account).toHaveBeenCalledOnce());
   const releasing = f.registrar.applyRelease([RELEASE], SHARD);
-  await new Promise((resolve) => setTimeout(resolve, 10));
+  await new Promise((resolve) => setImmediate(resolve));
   expect(mock.shard).not.toHaveBeenCalled();
   finish("0x2");
   await launching;

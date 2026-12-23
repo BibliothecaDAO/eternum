@@ -46,6 +46,7 @@ import {
   labDayTurnSteps,
 } from "./steps/day-turn.mjs";
 import { STORES_GAME } from "./steps/stores.mjs";
+import { FIRST_WIN_SETS } from "./steps/first-win.mjs";
 import { LAB_AMBUSH_STEPS, LAB_AMBUSHED_DAY_STEPS } from "./steps/ambush.mjs";
 import {
   ASPECT_SETTLE_INVITED_STEPS,
@@ -123,7 +124,7 @@ import {
   cosmeticsEquipSteps,
   moveAcrossRelease,
 } from "./steps/play.mjs";
-import { s1RehearsalSteps, s1TestnetSteps, seatThen } from "./steps/season-one.mjs";
+import { buildQuestSteps, s1RehearsalSteps, s1TestnetSteps, seatThen } from "./steps/season-one.mjs";
 import { TRANSLATED_PAGE_STEPS } from "./steps/translated.mjs";
 import {
   BUILD_BARRACKS_STEP,
@@ -208,6 +209,7 @@ const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
 })())`;
 
 export const STEP_SETS = {
+  ...FIRST_WIN_SETS,
   "army-stock": {
     game: FRONTIER,
     steps: [
@@ -226,6 +228,11 @@ export const STEP_SETS = {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
     steps: s1TestnetSteps(),
+  },
+  "daily-quest-build": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: buildQuestSteps(),
   },
   "s1-purchases": {
     game: { ...FRONTIER, entersFromHome: true },

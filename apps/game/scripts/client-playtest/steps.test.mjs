@@ -13,7 +13,7 @@ import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
 import { STEP_SETS } from "./steps.mjs";
-import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, wheelIntoView } from "./steps/shared.mjs";
+import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, spireCardOffers, wheelIntoView } from "./steps/shared.mjs";
 import { leftForHome, openedTheFarPlace } from "./steps/lab.mjs";
 import { equipSegments, SPECTATOR_STEPS } from "./steps/play.mjs";
 
@@ -27,6 +27,21 @@ const onTheMap = {
   pressed: [],
 };
 const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).verify;
+
+describe("the Spire card's step", () => {
+  const offers = (commitment) => {
+    const depths = [{ depth: layerName(2), line: null, button: "Enter", enabled: true }];
+    const state = { sheet: "Spire", army: "1,498 Knights", depths, commitment };
+    return spireCardOffers(layerName(2))({ played: { state }, seen: { pressed: [] } }).status;
+  };
+
+  it("passes a card that names the army and the time left, and no card that misses either", () => {
+    const whole = offers(words.spire.commits("1,498 Knights", "2h 56m"));
+    expect(whole).toBe("completed");
+    for (const commitment of [words.spire.commits("", "2h 56m"), words.spire.commits("1,498 Knights", ""), "", null])
+      expect(offers(commitment)).not.toBe(whole);
+  });
+});
 
 // Playtest 29 October 2026 (B5): a realm and an army out of the player's view, opened from their messages and left.
 describe("the far place's steps", () => {

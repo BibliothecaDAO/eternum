@@ -120,10 +120,43 @@ describe("playEach", () => {
       playing -= 1;
       return 0;
     };
-    const verdicts = await playEach(runs, 4, play);
+    const verdicts = await playEach(runs, { width: 4, roomMb: Infinity }, play);
     expect(played.toSorted()).toEqual(runs.map(({ out }) => out).toSorted());
     expect(most).toBe(4);
     expect(verdicts).toEqual(runs.map((run) => ({ ...run, status: 0 })));
+  });
+
+  it("starts a run only while its weight fits in the free memory, in the runs' order, and one when nothing fits", async () => {
+    const weights = [4_000, 4_000, 1_500, 1_500, 1_500];
+    const weighed = weights.map((memoryMb, index) => ({ ...runs[index], memoryMb }));
+    const playedIn = async (roomMb) => {
+      const together = [];
+      const playing = new Set();
+      const play = async (run) => {
+        playing.add(run);
+        together.push([...playing].map(({ memoryMb }) => memoryMb));
+        await settle();
+        playing.delete(run);
+        return 0;
+      };
+      await playEach(weighed, { width: 8, roomMb }, play);
+      return together;
+    };
+    expect(await playedIn(9_500)).toContainEqual([4_000, 4_000, 1_500]);
+    for (const room of [9_500, 6_000, 4_000]) {
+      const together = await playedIn(room);
+      expect(together.map((held) => held.at(-1))).toEqual(weights);
+      const fits = (held) => held.reduce((total, mb) => total + mb, 0) <= room;
+      expect(together.map(fits)).toEqual(weights.map(() => true));
+    }
+    expect(await playedIn(0)).toEqual(weights.map((mb) => [mb]));
+  });
+
+  it("weighs a panel sweep heavier than a scene", () => {
+    const [sweep, scene] = [true, false].map((sweeps) =>
+      landingRuns(LANDING_SCENARIOS, "/run").find(({ panels }) => Boolean(panels) === sweeps),
+    );
+    expect([sweep.memoryMb, scene.memoryMb]).toEqual([4_000, 1_500]);
   });
 
   it("keeps playing past a run that fails or throws, each taking only its own verdict", async () => {
@@ -133,7 +166,7 @@ describe("playEach", () => {
       if (scenario === "lab-scouts" && viewport === "1920x1080") throw new Error("no browser");
       return 0;
     };
-    const verdicts = await playEach(runs, 3, play);
+    const verdicts = await playEach(runs, { width: 3, roomMb: Infinity }, play);
     expect(verdicts.map(({ status }) => status)).toEqual([0, 1, 1, 0, 0, 0]);
     expect(judgeLanding(verdicts).failures).toEqual([
       "lab-town at 390x844 (exit 1)",
@@ -148,7 +181,7 @@ describe("playEach", () => {
       await settle();
       return 0;
     };
-    const verdicts = await playEach(runs, 2, play, () => started >= 2);
+    const verdicts = await playEach(runs, { width: 2, roomMb: Infinity }, play, () => started >= 2);
     expect(started).toBe(2);
     expect(verdicts.map(({ out }) => out)).toEqual(["/run/lab-town/1920x1080", "/run/lab-town/390x844"]);
   });

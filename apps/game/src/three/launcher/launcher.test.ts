@@ -176,6 +176,84 @@ it.each(["low", "balanced"] as const)(
   },
 );
 
+it.each([
+  ["balanced", [1, 1, 1], [0.17, 0.33, 0.5, 0.58, 0.67, 0.75, 0.83, 0.92, 1]],
+  ["low", [1, 1, 0], [0.25, 0.5, 0.63, 0.75, 0.88, 1]],
+] as const)("has every place it can hold standing before the first one opens, on %s", async (quality, built, told) => {
+  settleQuality(quality);
+  const drawn: Scene[] = [];
+  const launcher = new Launcher(appScreen(drawn), "/emblem.png");
+  const places = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})] as const;
+  const shares: number[] = [];
+  await launcher.prepareCovered(places, (share) => shares.push(Math.round(share * 100) / 100));
+  expect([shares, drawn]).toEqual([told, []]);
+  await launcher.goTo(places[0]);
+  await launcher.goTo(places[1]);
+  expect(places.map((place) => place.built.mock.calls.length)).toEqual(built);
+  expect(places.map((place) => place.load.mock.calls.length)).toEqual(built);
+  launcher.leaveLand();
+});
+
+it("loads nothing again when the first screen comes back to places that still stand", async () => {
+  settleQuality("balanced");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const places = [placeOf(() => {}), placeOf(() => {})] as const;
+  await launcher.prepareCovered(places, () => {});
+  await launcher.goTo(places[0]);
+  launcher.pause();
+  const shares: number[] = [];
+  await launcher.prepareCovered(places, (share) => shares.push(share));
+  expect(shares).toEqual([0.5, 1]);
+  expect(places.map(({ load, built }) => [load.mock.calls.length, built.mock.calls.length])).toEqual([
+    [1, 1],
+    [1, 1],
+  ]);
+  launcher.leaveLand();
+});
+
+it("builds the places whose files are in while a slower one still loads", async () => {
+  settleQuality("balanced");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, islands, shop] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+  let arrive = () => {};
+  islands.load.mockImplementationOnce(() => new Promise<void>((done) => (arrive = done)));
+  const prepared = launcher.prepareCovered([home, islands, shop], () => {});
+  await vi.waitFor(() => expect(shop.built).toHaveBeenCalledTimes(1));
+  expect([home, islands].map(({ built }) => built.mock.calls.length)).toEqual([1, 0]);
+  arrive();
+  await prepared;
+  expect(islands.built).toHaveBeenCalledTimes(1);
+  launcher.leaveLand();
+});
+
+it("holds the one place it is told to through a match, and gives every other back", async () => {
+  settleQuality("balanced");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, gate] = [placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(home);
+  await launcher.goTo(gate);
+  launcher.leaveLand(home);
+  expect([home, gate].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 1]);
+  expect((await launcher.goTo(home))?.scene).toBe(home.scene);
+  expect(home.built).toHaveBeenCalledTimes(1);
+  launcher.leaveLand();
+  expect(home.disposed).toHaveBeenCalledTimes(1);
+});
+
+it("opens the first place when another could not be prepared", async () => {
+  settleQuality("balanced");
+  const refused = vi.spyOn(console, "error").mockImplementation(() => {});
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+  shop.load.mockRejectedValueOnce(new Error("no answer"));
+  await launcher.prepareCovered([home, shop, hall], () => {});
+  expect(refused.mock.calls.map(([name]) => name)).toEqual(["launcher_place_not_prepared"]);
+  expect((await launcher.goTo(home))?.scene).toBe(home.scene);
+  expect((await launcher.goTo(shop))?.scene).toBe(shop.scene);
+  expect(hall.built).toHaveBeenCalledTimes(1);
+  launcher.leaveLand();
+});
+
 it("loads a place once when it is pressed while it is being built ahead", async () => {
   settleQuality("balanced");
   const launcher = new Launcher(appScreen([]), "/emblem.png");

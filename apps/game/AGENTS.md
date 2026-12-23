@@ -208,6 +208,9 @@ families share (`shared.mjs`). The build needs no RPC key.
   its own browser on its own profile, its code file `ally-sign-in-code`; it waits on the home page. A step marked
   `as: "ally"` plays in that page, every other step in the player's. Only a step list with such steps takes `--ally`,
   and it refuses to run without one.
+- **A test account's daily quest.** `--steps daily-quest-build` with `--player`, `--chain-id` and `--game-id` takes the
+  player's seat in a live game (founding if they have none), builds a Barracks unless the day's quest is already done,
+  and claims it. It fits a day whose quest is Upgrade; a run on a quest already claimed sends nothing.
 - **Season 1 rehearsal.** `--steps s1-rehearsal` plays Season 1 on the dev chain, `--player` hosting and `--ally` the
   friend, in the Frontier game the dev calendar's phase made (preset 7):
   `pnpm --dir apps/game playtest --steps s1-rehearsal --player <host> --ally <friend> --chain-id <dev chain> --game-id <game> --base-url https://play.dev-realms.party --client-at-origin --iterations 1 --renderer-modes webgpu-force-webgl`.
@@ -280,9 +283,11 @@ Every landing plays the lab scenarios listed in `LANDING_SCENARIOS` (`scripts/ru
 flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once,
 checks that build's installed-app files (`scripts/verify-pwa-build.mjs`, their byte budget included), then plays the
 panel sweep first, two runs for each of its viewports, half its lab scenarios each, and each scenario at 1920x1080 and
-390x844 beside it, each in its own fresh browser by the playtest above, `--width` runs at once (default one for every
-two cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in `<run>/verdicts.json`. It
-fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
+390x844 beside it, each in its own fresh browser by the playtest above. A run starts only while its weight, a sweep's or
+a scene's in that file, fits in the memory free at the start (`scripts/client-playtest/free-memory.mjs`: the machine's,
+or what is left under its jobs' ceiling when that is less), one at least, and never more than `--width` at once (default
+one for every two cores). Each leaves its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in
+`<run>/verdicts.json`. It fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
 `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind runs on every landing, so a proof every landing needs
 only joins `LANDING_SCENARIOS`. They play on WebGL2; a scenario in `WEBGPU_SCENARIOS` plays on WebGPU too, in
 `<run>/<scenario>-webgpu/`.

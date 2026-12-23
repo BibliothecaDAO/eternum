@@ -145,6 +145,7 @@ export interface UiRing extends UiPlacement {
   height: number;
   thickness: number;
   share: number;
+  turns?: boolean;
   color: UiColor;
   track: UiColor;
 }

@@ -32,7 +32,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   if (aspect === null) return null;
   const spec = OPENING[moment];
   const asks = "asks" in spec ? spec.asks : undefined;
-  const confirmation = status === "completed" ? confirmationOf(moment) : undefined;
+  const confirmation = status === "completed" ? confirmationOf(moment, rules) : undefined;
   const completed = confirmation !== undefined;
   const asked = !completed && skipAll !== undefined && skipAskedOn === moment;
   const title = words.opening.titles[moment](rules);
@@ -50,7 +50,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     title,
     shownTitle: confirmation?.title ?? title,
     line: confirmation?.line ?? (asked ? words.opening.skipFinal : taught),
-    action: completed || asked ? null : { icon: spec.icon, label: words.opening.actions[moment] },
+    action: completed || asked ? null : { icon: spec.icon, label: actionLine(moment, phone) },
     completed,
     skipping:
       skipAll && !completed
@@ -67,10 +67,16 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   };
 };
 
-const confirmationOf = (moment: OpeningMoment) =>
-  moment in words.opening.completed
-    ? words.opening.completed[moment as keyof typeof words.opening.completed]
-    : undefined;
+const actionLine = (moment: OpeningMoment, phone: boolean): string => {
+  const line = words.opening.actions[moment];
+  return typeof line === "string" ? line : line[phone ? "phone" : "desktop"];
+};
+
+const confirmationOf = (moment: OpeningMoment, rules: OpeningRules) => {
+  if (!(moment in words.opening.completed)) return undefined;
+  const { title, line } = words.opening.completed[moment as keyof typeof words.opening.completed];
+  return { title, line: typeof line === "function" ? line(rules) : line };
+};
 
 const lessonForm = (lesson: {
   openFrames: readonly string[];

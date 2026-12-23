@@ -140,7 +140,6 @@ const FINISH_GROUPS: Record<keyof typeof HUD_FINISH, string> = {
   gradient: "Gradients: bg-<name>",
   primary: "Primary button: .frontier-primary",
   overlay: "Overlay surface: --overlay-surface-*",
-  sheet: "Sheet: .frontier-sheet, .frontier-handle",
   card: "Card: .frontier-card",
   chip: "Chip: .frontier-chip",
   plate: "Plate: .plate, .plate-title (desktop)",

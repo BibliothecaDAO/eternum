@@ -15,6 +15,7 @@ interface MapSelectionSnapshot {
   army: { id: number; hex: { col: number; row: number }; orders: number } | null;
   /** The camera target in contract hexes, used to check map links and the realm site after a day turn. */
   camera: { col: number; row: number } | null;
+  litTiles: (() => { x: number; y: number }[]) | null;
   zooming: boolean;
   /** How many of each site kind the map draws a model for (the Deep's sites by `deep:<position>`), for the sites' proof. */
   drawnSites: Record<string, number>;

@@ -55,7 +55,7 @@ export interface ChangeFacts {
   relay: () => Promise<RelayHealth>;
   listed: { chainId: string; games: { game_id: number; name: string }[] } | null;
   blitzSeason: () => Promise<number | null>;
-  hourlyCopiesExpire: () => Promise<boolean>;
+  bucketDeletions: () => Promise<string[]>;
   guardianKey: string | null;
   guardianServes: () => Promise<boolean>;
   calendarSeason: number | null;
@@ -148,11 +148,26 @@ const lifecycle = (action: "add" | "list", ...rest: string[]): Command => ({
 });
 export const listExpiries = lifecycle("list");
 
-export const expiresHourlyCopies = (listed: string) =>
-  listed.split(/\n\s*\n/).some((rule) => {
-    const says = (label: string, value: RegExp) => new RegExp(`^${label}:\\s+${value.source}$`, "m").test(rule);
-    return says("enabled", /Yes/) && says("prefix", /hourly-/) && says("action", /Expire objects after 1 days?/);
+const BUCKET_DELETES = { [HOURLY_COPIES]: "after 1 days", "nightly-": "after 7 days" };
+
+export function bucketDeletions(listed: string): string[] {
+  return listed.split(/\n\s*\n/).flatMap((rule) => {
+    const said = (label: string) => new RegExp(`^${label}:\\s+(.*?)\\s*$`, "m").exec(rule)?.[1] ?? `no ${label}`;
+    const deletes = /Expire objects ([^,\n]+)/.exec(rule);
+    return deletes && said("enabled") !== "No" ? [`${said("prefix")} ${deletes[1]!.trim()}`] : [];
   });
+}
+
+function bucketDeletesOnlyOldCopies(deletions: string[]): Observation {
+  const planned = Object.entries(BUCKET_DELETES).map(([prefix, age]) => `${prefix} ${age}`);
+  const wrong = deletions.filter((deletion) => !planned.includes(deletion));
+  if (wrong.length)
+    return waiting(
+      `STOP: ${BACKUP_BUCKET} has a rule that deletes ${wrong.join(" and ")}, and may only delete ${planned.join(" and ")}. ` +
+        "Remove that rule by hand now: it could delete other backups",
+    );
+  return look(deletions.includes(planned[0]!), `the bucket deletes only ${deletions.join(" and ")}`, "no such rule");
+}
 
 export const backupUnits = () => createHash("sha256").update(BACKUP_UNITS.map(fromRoot).join("")).digest("hex");
 
@@ -389,6 +404,10 @@ export function changeSteps(change: Change): ChangeStep[] {
           `lists ${listed?.chainId ?? "no chain"}`,
         ),
       commands: [pnpm("deploy:cloudflare", environment, directory)],
+      approve: () => ({
+        of: `opening the site on ${target.chainName} for good today, ${today} UTC: Season 1's own shard cannot be put back after it`,
+        token: `${target.chainName}-${today}`,
+      }),
     },
     {
       id: "proof",
@@ -463,6 +482,10 @@ export function changeSteps(change: Change): ChangeStep[] {
           ],
         },
       ],
+      approve: () => ({
+        of: `naming the game just opened as Blitz's season for good today, ${today} UTC`,
+        token: `${target.chainName}-blitz-${today}`,
+      }),
     },
     carry("fragments", "Fragments are carried into the game", "not needed: a second send changes nothing"),
     {
@@ -525,7 +548,7 @@ const hourlyBackups = (target: Target): ChangeStep[] => [
     id: "expiry",
     does: "The bucket deletes hourly copies after a day, before the first one is sent",
     wayBack: `wrangler r2 bucket lifecycle remove ${BACKUP_BUCKET} --name ${HOURLY_EXPIRY}`,
-    look: async ({ hourlyCopiesExpire }) => look(await hourlyCopiesExpire(), "after a day", "no such rule"),
+    look: async ({ bucketDeletions }) => bucketDeletesOnlyOldCopies(await bucketDeletions()),
     commands: [lifecycle("add", HOURLY_EXPIRY, HOURLY_COPIES, "--expire-days", "1", "--force")],
   },
   {

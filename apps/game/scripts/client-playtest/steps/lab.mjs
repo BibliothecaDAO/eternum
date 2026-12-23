@@ -70,6 +70,7 @@ import {
   buttonNamed,
   chooseAspect,
   chooseLayer,
+  claimTheDailyQuest,
   clickToResultStep,
   deployFromTheDock,
   enterLayer,
@@ -108,7 +109,6 @@ import {
   skipTheTutorial,
   spireArmyPicked,
   spireCardOffers,
-  pressPlace,
   visitFromTheBoard,
   waitFor,
   zoomCloser,
@@ -348,28 +348,12 @@ export const DAILY_QUEST_STEPS = [
   {
     name: "collect-daily-quest",
     play: async ({ browser, extraScreenshot }) => {
-      await openDailyQuestIfChip(browser);
-      const ready = await readUntil(
-        () =>
-          browser.read(`JSON.stringify((() => {
-        const panel = document.querySelector('[data-daily-quest]');
-        return { text: panel?.textContent, collect: [...(panel?.querySelectorAll('button') ?? [])].some(b => b.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))} && !b.disabled) };
-      })())`),
-        (value) => value.collect,
-        PLAYABLE_WAIT_MS,
-      );
-      const before = extraScreenshot("quest-ready");
-      if (!ready?.collect) return { ready, before };
-      browser.click(wordAt("dayBanner.claim"));
-      const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
-        Boolean,
-        PLAYABLE_WAIT_MS,
-      );
+      const claim = await claimTheDailyQuest({ browser, extraScreenshot });
+      if (!claim.ready?.collect) return claim;
       const grants = browser.read(
         `JSON.stringify((window.__labChain?.sent ?? []).filter(({command}) => command.kind === 'ClaimDailyQuest'))`,
       );
-      return { ready, before, collected, grants };
+      return { ...claim, grants };
     },
     watchMs: 0,
     verify: ({ played }) => {
@@ -1317,16 +1301,11 @@ const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui
   .map(({ name, box }) => name + " at " + [box.left, box.top, box.right, box.bottom].map(Math.round).join(",")))`;
 
 async function visitTheNeighbour({ browser }) {
-  const row = await visitFromTheBoard(browser, 0);
-  if (!row) return { row };
-  const map = await waitFor(browser, (seen) => seen.playable && onTheMap(seen), SCENE_WAIT_MS);
-  if (!map) return { row, map };
-  await pressPlace(browser, "Realm");
+  const visit = await visitFromTheBoard(browser, 0);
+  if (!visit?.map) return { row: null, ...visit };
   const realm = await waitFor(browser, (seen) => seen.playable && onTheBoard(seen), SCENE_WAIT_MS);
-  return { row, map, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
+  return { ...visit, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
 }
-
-const onTheMap = (seen) => seen.scene === "map" && seen.rendered === "map";
 
 const onTheBoard = (seen) => seen.scene === "hex" && seen.rendered === "hex";
 

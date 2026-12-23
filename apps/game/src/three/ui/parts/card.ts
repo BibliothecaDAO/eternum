@@ -168,13 +168,13 @@ export const cardsOf = (look: UiLook) => {
 
   const drawnAt = { top: underPicture, side: besidePicture, plaque: onPlaque };
 
-  const headOf = ({ corner, state }: UiCardOptions): UiBox | false =>
+  const headOf = ({ corner, state, pictureOnly }: UiCardOptions): UiBox | false =>
     (corner !== undefined || state === "own") &&
     row([corner ?? image(tickUrl(tone.ink), OWN_TICK)], {
       height: HEAD_HEIGHT,
       align: "start",
       justify: "end",
-      pad: [4, PAD, 0, 0],
+      pad: pictureOnly ? undefined : [4, PAD, 0, 0],
     });
 
   const pictureOf = ({ pictureUrl, pictureSize, state, vivid }: UiCardOptions, usual: number): UiNode | undefined => {

@@ -62,18 +62,17 @@ test("keeps its subscription across a dropped connection, receiving what was sen
       },
     },
   });
-  const pushes: unknown[] = [];
+  let heard!: (payload: unknown) => void;
+  const firstPush = new Promise<unknown>((resolve) => (heard = resolve));
   const receiver = await receivePushes(
     "BApplicationServerKey",
-    (push) => pushes.push(push.payload),
+    (push) => heard(push.payload),
     `ws://127.0.0.1:${server.port}`,
   );
   try {
     expect(receiver.subscription.endpoint).toBe("https://push.test/1");
-    const deadline = Date.now() + 5_000;
-    while (pushes.length === 0 && Date.now() < deadline) await Bun.sleep(50);
+    expect(await firstPush).toBeNull();
     expect(hellos[1]).toMatchObject({ uaid: "uaid-1", channelIDs: [expect.any(String)] });
-    expect(pushes).toEqual([null]);
   } finally {
     receiver.close();
     server.stop(true);

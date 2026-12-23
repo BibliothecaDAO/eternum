@@ -790,6 +790,26 @@ export async function openDailyQuestIfChip(browser) {
   if (ready && !ready.panel && ready.chip) browser.run(["click", "[data-daily-quest-chip]"]);
 }
 
+const DAILY_QUEST_CLAIM = `JSON.stringify((() => {
+  const panel = document.querySelector('[data-daily-quest]');
+  return {
+    text: panel?.textContent,
+    collect: [...(panel?.querySelectorAll('button') ?? [])].some((button) => button.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))} && !button.disabled),
+    collected: Boolean(panel?.querySelector('[data-quest-check]')),
+  };
+})())`;
+
+export async function claimTheDailyQuest({ browser, extraScreenshot }) {
+  await openDailyQuestIfChip(browser);
+  const readQuest = (isReady) => readUntil(() => browser.read(DAILY_QUEST_CLAIM), isReady, PLAYABLE_WAIT_MS);
+  const ready = await readQuest(({ collect, collected }) => collect || collected);
+  const before = extraScreenshot("quest-ready");
+  if (!ready?.collect) return { ready, before, collected: ready?.collected ?? false };
+  browser.click(wordAt("dayBanner.claim"));
+  const after = await readQuest(({ collected }) => collected);
+  return { ready, before, collected: after?.collected ?? false };
+}
+
 export async function openTheArmyPanel(browser) {
   const open = browser.read(ARMY_SHEET_NAME);
   if (open) {
@@ -1183,9 +1203,10 @@ export async function visitOtherRealms({ browser }) {
 async function visitRow(browser, index) {
   const before = browser.observe();
   const from = browser.read(ROUTE_HEX_EXPRESSION);
-  const row = await visitFromTheBoard(browser, index);
-  if (!row) return { row: null };
-  const realm = await arrives(browser, "Realm", "hex");
+  const visit = await visitFromTheBoard(browser, index);
+  if (!visit) return { row: null };
+  const { row } = visit;
+  const realm = visit.map && (await arrives(browser, "Realm", "hex"));
   const realmHex = browser.read(ROUTE_HEX_EXPRESSION);
   await pressPlace(browser, "Map");
   const map = await arrives(browser, "Map", "map");
@@ -1220,7 +1241,9 @@ export async function visitFromTheBoard(browser, index) {
   browser.read(
     `(() => { document.querySelectorAll(${JSON.stringify(RIVAL_ROWS)})[${index}].querySelector("button").click(); return true; })()`,
   );
-  return row;
+  const map = await arrives(browser, "Map", "map");
+  if (map) await pressPlace(browser, "Realm");
+  return { row, map };
 }
 
 export async function selectTheReadiestArmy({ browser }) {
@@ -1637,7 +1660,9 @@ export async function readTheSpireCard({ browser }) {
   return { spire: "Spire", state };
 }
 
-const SPIRE_COMMITMENT = wordTemplateAt("spire.commits", ["|", "|"]).split("|");
+const SPIRE_COMMITMENT = new RegExp(
+  `^${wordTemplateAt("spire.commits", ["|", "|"]).split("|").map(exactly).join(".+")}$`,
+);
 
 export function spireCardOffers(layer) {
   return ({ played, seen }) => {
@@ -1649,7 +1674,7 @@ export function spireCardOffers(layer) {
     const expected = [`${layer}|${line}|Enter|true`];
     if (JSON.stringify(offered) !== JSON.stringify(expected))
       return failed(`the card offers ${offered.join(", ")}`, shown);
-    if (!SPIRE_COMMITMENT.every((part) => shown.commitment?.includes(part)))
+    if (!SPIRE_COMMITMENT.test(shown.commitment ?? ""))
       return failed("the card does not say what entering commits the army to", shown);
     return completed(shown);
   };

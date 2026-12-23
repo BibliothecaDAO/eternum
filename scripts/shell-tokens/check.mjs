@@ -117,14 +117,8 @@ export const findViolations = (source, path, fonts, colors = []) =>
     ),
   );
 
-/**
- * index.css's classes the shell renders (the kit's button, sheet, card, chip and the plate family) and the base text
- * styles it inherits: they draw the token file's variables (`var(--primary-face)`), so each surface's values apply.
- */
 export const SHELL_CLASSES = [
   "frontier-primary",
-  "frontier-sheet",
-  "frontier-handle",
   "frontier-card",
   "frontier-chip",
   "frontier-chip-number",

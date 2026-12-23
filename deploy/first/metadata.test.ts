@@ -83,7 +83,7 @@ test("apply starts every presence read together", async () => {
     () => {},
     read,
   );
-  await Bun.sleep(0);
+  await new Promise((resolve) => setImmediate(resolve));
   try {
     expect(read).toHaveBeenCalledTimes(calls.length);
   } finally {

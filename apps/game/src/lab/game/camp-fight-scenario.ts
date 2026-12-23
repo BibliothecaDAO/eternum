@@ -21,7 +21,7 @@ import {
   type LabScenario,
   wire,
 } from "@/testing/frontier/facts";
-import { besideOnOpenLand, spireScenario } from "./spire-scenario";
+import { armySpent, besideOnOpenLand, spireScenario } from "./spire-scenario";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { offeredPick } from "./oath-pick-scenario";
 
@@ -95,7 +95,13 @@ const campScenario = (
     wallet: LAB_LINKED_WALLET,
     answer: (command, chain, now) =>
       command.kind === "BattleGuard" && Number(command.fields.defender_id) === SITE
-        ? clearTheSite(chain, BigInt(command.fields.attacker_id), spire.player, now, TROOPS_LOST)
+        ? clearTheSite(
+            chain,
+            BigInt(command.fields.attacker_id),
+            spire.player,
+            now,
+            TROOPS_LOST * RESOURCE_PRECISION_BIGINT,
+          )
         : spire.answer(command, chain, now),
   };
 };
@@ -122,6 +128,7 @@ export const clearTheSite = (
   player: string,
   now: number,
   troopsLost: bigint,
+  attackStamina = ATTACK_STAMINA,
 ): LabFact[] => {
   const army = chain.require("ExplorerTroops", { game_id: 1, explorer_id: explorerId });
   const guard = chain.require("Guard", { game_id: 1, structure_id: BigInt(SITE), slot: 0 });
@@ -129,9 +136,8 @@ export const clearTheSite = (
   const paid = siteReward(chain, site);
   const reward = paid ? { resource_type: paid.resourceType, amount: paid.amount } : null;
   const occupancy = chain.entityOccupancy(1, SITE)!;
-  const stamina = army.troops.stamina as { Inline: { amount: bigint } };
   const before = army.troops.count;
-  const after = before - troopsLost * RESOURCE_PRECISION_BIGINT;
+  const after = before - troopsLost;
   return [
     {
       model: "Structure",
@@ -155,18 +161,7 @@ export const clearTheSite = (
       value: wire({ ...site, clear: { explorer_id: explorerId, home_id: HOME, reward } }),
     },
     ...(paid ? [balanceWith(chain, paid)] : []),
-    {
-      model: "ExplorerTroops",
-      key: chain.wireKeyOf("ExplorerTroops", { game_id: 1, explorer_id: explorerId })!,
-      value: wire({
-        ...army,
-        troops: {
-          ...army.troops,
-          count: after,
-          stamina: { Inline: { amount: stamina.Inline.amount - ATTACK_STAMINA, settled_at: now, remainder: 0 } },
-        },
-      }),
-    },
+    ...armyFought(chain, explorerId, after, attackStamina, now),
     {
       model: "StoryEvent",
       key: "payout",
@@ -200,6 +195,29 @@ export const clearTheSite = (
       defender: labBattleSide("0x0", guard.troops, guard.troops.count, 0n),
       timestamp: now,
     }),
+  ];
+};
+
+export const armyFought = (
+  chain: NativeFactStore,
+  explorerId: bigint,
+  count: bigint,
+  stamina: bigint,
+  now: number,
+): LabFact[] => {
+  const spent = armySpent(chain, explorerId, stamina, now);
+  const key = { game_id: 1, explorer_id: explorerId };
+  const army =
+    spent.model === "ExplorerTroops"
+      ? (spent.value as { troops: object })
+      : (wire(chain.require("ExplorerTroops", key)) as { troops: object });
+  return [
+    ...(spent.model === "ExplorerTroops" ? [] : [spent]),
+    {
+      model: "ExplorerTroops",
+      key: chain.wireKeyOf("ExplorerTroops", key)!,
+      value: wire({ ...army, troops: { ...army.troops, count } }),
+    },
   ];
 };
 
