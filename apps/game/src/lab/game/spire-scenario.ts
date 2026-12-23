@@ -9,7 +9,14 @@ import {
   recordSpire,
   spireDay,
 } from "@/ui/features/frontier/spire-fixture";
-import { armyAtItsSpire, entityHomeNamespace, expeditionRealmSite, readExpeditionRules } from "@bibliothecadao/eternum";
+import {
+  armyAtItsSpire,
+  DAYS_PER_BAG,
+  entityHomeNamespace,
+  expeditionRealmSite,
+  readExpeditionRules,
+  seasonSeconds,
+} from "@bibliothecadao/eternum";
 import {
   BiomeType,
   BiomeTypeToId,
@@ -29,7 +36,7 @@ import {
 
 import { nativeTilePackingConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { frontierSeasonOnePreset as frontierPreset } from "../../../../../config/source/frontier/season-one";
-import { LAB_GAME_ENDS_AT, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { realmSlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
 
@@ -72,15 +79,19 @@ export const spireScenario = (ground: LabGround = GRASSLAND): LabScenario => {
   const site = expeditionRealmSite(rules, entityHomeNamespace(realm.entity_id), SPIRE_DAY_NOW)!;
   const tile = (key: string, col: number, row: number): LabFact =>
     revealedTile(key, { col, row }, ground({ col, row }));
+  const sliceRules = frontierRules(store.require("SliceRules", { game_id: 1 }));
+  const registry = store.require("GameRegistry", { game_id: 1 });
+  const seasonBags = frontierPreset.race.seasonDays / DAYS_PER_BAG;
+  const endsAt = Number(registry.start_main_at) + seasonSeconds(seasonBags, sliceRules.day_unit_seconds);
   store.applyFacts([
-    { model: "SliceRules", key: "0x100", value: frontierRules(store.require("SliceRules", { game_id: 1 })) },
+    { model: "SliceRules", key: "0x100", value: sliceRules },
     {
       model: "GameRegistry",
       key: "0x3",
       value: {
-        ...(wire(store.require("GameRegistry", { game_id: 1 })) as object),
-        end_at: String(LAB_GAME_ENDS_AT),
-        scheduled_end_at: String(LAB_GAME_ENDS_AT),
+        ...(wire(registry) as object),
+        end_at: String(endsAt),
+        scheduled_end_at: String(endsAt),
       },
     },
     // The camp the card fixture keeps on another region is no part of this game.
