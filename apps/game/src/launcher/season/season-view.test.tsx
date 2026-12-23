@@ -173,13 +173,18 @@ const openPast = async (container: HTMLElement) => {
 const opens = (container: HTMLElement, path: string) =>
   vi.waitFor(() => expect(container.querySelector("[data-opened]")?.textContent).toBe(path));
 
-const mount = async (width: number) => {
+const mount = async (width: number, ownHistory = false) => {
   const { page } = await openLauncherPage(
     { "/season": <SeasonView />, "/results/:id": <Opened />, "/p/:player": <Opened /> },
-    { at: "/season", width },
+    { at: "/season", width, ownHistory },
   );
   await vi.waitFor(() => expect(page.querySelector("h1")).not.toBeNull());
   return { container: page, unmount: leaveLauncherPages };
+};
+
+const mountInTheBrowsersHistory = () => {
+  window.history.replaceState(null, "", "/season");
+  return mount(1440, true);
 };
 
 it("says Season did not answer in the glossary's words, with Try again", async () => {
@@ -363,7 +368,7 @@ it("opens a player from a finished season's board on that season, and comes back
   roster.byAspect = { 1: { total: 2, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
   reads.directory = { data: { games: [] }, isError: false, isPending: false };
   reads.settled = answered([endedRace()]);
-  const { container, unmount } = await mount(1440);
+  const { container, unmount } = await mountInTheBrowsersHistory();
   try {
     await openBoard(container);
     await vi.waitFor(() => expect(tabSaying(container, aspectName(1))).toBeDefined());
@@ -399,7 +404,7 @@ it("comes back to a player far down the board, and opens it from the top when pr
   roster.byAspect = { 1: { total: 200, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
   reads.directory = { data: { games: [] }, isError: false, isPending: false };
   reads.settled = answered([endedRace()]);
-  const { container, unmount } = await mount(1440);
+  const { container, unmount } = await mountInTheBrowsersHistory();
   try {
     await openBoard(container);
     await vi.waitFor(() => expect(placesInSight(container)).toContain(1));
