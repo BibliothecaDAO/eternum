@@ -88,7 +88,7 @@ const renderHud = async () => {
   return store;
 };
 
-const panel = () => host.querySelector("[data-kit-sheet] [data-army-step='stats']");
+const panel = () => host.querySelector("[data-kit-sheet]:has([data-army-step='stats'])");
 /** The map selects the army as a click on it does; null lets go of it. */
 const select = (entityId: number | null) =>
   act(async () =>

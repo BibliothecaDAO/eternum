@@ -1,7 +1,7 @@
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
-import { column } from "@/three/ui/ui-node";
+import { column, row } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
@@ -218,7 +218,7 @@ it("keeps the stores, the day and Menu whole at the top of a phone held sideways
       menu: () => menuButton(phoneLook, { open: false, press: () => {} }),
     },
   };
-  const drawn = drawPart(phoneLook, frameScreen(phoneLook, view, width, height));
+  const drawn = drawPart(phoneLook, row([frameScreen(phoneLook, view, width, height)]));
   clear = drawn.clear;
   const plates = [...drawn.surface.querySelectorAll<HTMLElement>("button")].map(boxOf);
   expect(plates).toHaveLength(3);

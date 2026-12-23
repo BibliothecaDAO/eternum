@@ -42,8 +42,11 @@ it("reads the bar beside its figures, and when it is full while it fills", () =>
   const meter = filling.querySelector(`[role="meter"][aria-label="${words.stamina}"]`)!;
   expect([meter.getAttribute("aria-valuenow"), meter.getAttribute("aria-valuemax")]).toEqual(["169", "348"]);
   expect(filling.querySelector("[data-stamina-line]")!.textContent).toBe("169/348");
-  expect(filling.textContent).toBe(`169/348${words.fullIn} ${formatDuration(SECONDS)}`);
-  expect(stats({ stamina: { current: 348, max: 348, perExplore: 20 }, secondsToFull: 0 }).textContent).toBe("348/348");
+  expect(filling.closest("[data-kit-sheet]")!.textContent).toContain(`${words.fullIn} ${formatDuration(SECONDS)}`);
+  expect(
+    stats({ stamina: { current: 348, max: 348, perExplore: 20 }, secondsToFull: 0 }).closest("[data-kit-sheet]")!
+      .textContent,
+  ).not.toContain(words.fullIn);
 });
 
 it("shows an enemy's fight above the army's figures, so a short phone never cuts how it ends", () => {
