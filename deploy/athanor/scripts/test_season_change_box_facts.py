@@ -30,6 +30,8 @@ class BoxFactsTest(unittest.TestCase):
         self.succeeded = self.root / "succeeded"
         self.enterContext(patch.object(box_facts, "BACKUP_SUCCEEDED", str(self.succeeded)))
         self.enterContext(patch.object(box_facts, "BACKUPS", self.root))
+        self.checkout = self.root / "eternum"
+        self.enterContext(patch.object(box_facts, "CHECKOUT", self.checkout))
         self.timer_active = False
         self.enterContext(patch.object(box_facts, "volume_file", lambda *parts: str(self.root / "-".join(parts))))
         self.enterContext(patch.object(box_facts.shutil, "disk_usage", return_value=type("Usage", (), {"free": 42 * 10**9})))
@@ -76,7 +78,7 @@ class BoxFactsTest(unittest.TestCase):
         self.write(self.root / "cosigner.json", {"requestToken": "secret", "shards": [{"chainId": "0x1", "rpcUrl": "x"}]})
         self.assertEqual(self.facts(), {
             "chain": "SEASON_1", "initialized": True, "writesClosed": False, "head": 41, "osCopyHead": None, "copyTaken": False, "copyChain": None,
-            "copyRuns": False, "copyEquals": False, "removedAfter": [], "originalKept": False, "cosignerChains": ["0x1"],
+            "copyRuns": False, "copyEquals": False, "removedAfter": [], "originalKept": False, "cosignerChains": ["0x1"], "checkoutChanges": [],
             "missing": [], "backupUnits": None, "backupTimerActive": False, "backedUpSinceInstalled": False,
             "operatorTokenHash": hashlib.sha256(b"secret").hexdigest()})
 
@@ -139,6 +141,24 @@ class BoxFactsTest(unittest.TestCase):
         self.assertTrue(self.facts()["copyRuns"])
         self.makes = 0
         self.assertFalse(self.facts()["copyRuns"])
+
+    def test_a_changed_file_of_the_box_s_checkout_is_named_and_a_new_one_is_not(self):
+        def git(*arguments):
+            subprocess.run(["git", "-C", str(self.checkout), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *arguments],
+                           check=True, capture_output=True)
+        self.checkout.mkdir()
+        git("init")
+        (self.checkout / "backup.py").write_text("old\n")
+        git("add", "backup.py")
+        git("-c", "core.hooksPath=/dev/null", "commit", "-m", "first")
+        (self.checkout / "built.js").write_text("made on the box\n")
+        self.assertEqual(self.facts()["checkoutChanges"], [])
+        (self.checkout / "backup.py").write_text("newer\n")
+        self.assertEqual(self.facts()["checkoutChanges"], ["backup.py"])
+        git("add", "backup.py")
+        self.assertEqual(self.facts()["checkoutChanges"], ["backup.py"])
+        git("checkout", "HEAD", "--", "backup.py")
+        self.assertEqual(self.facts()["checkoutChanges"], [])
 
     def test_the_original_s_kept_data_is_seen(self):
         self.shard("production-kept", "SEASON_1")

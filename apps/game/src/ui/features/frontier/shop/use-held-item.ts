@@ -8,7 +8,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import type { HeldItemPress } from "./held-item-press";
-import { useShopOpener } from "./shop-sheet";
+import { useShopOpener } from "./shop-opener";
 
 type ArmyItem = Extract<ShopItemKind, "StaminaRefill" | "FillRelics">;
 

@@ -17,6 +17,7 @@ export interface MomentRows {
   boonDays?: readonly number[];
   claimed?: readonly NativeRows["PackClaimed"]["pack_id"][];
   boonsClaimed?: readonly number[];
+  giftReceived?: boolean;
 }
 
 const momentRows = ({
@@ -32,6 +33,7 @@ const momentRows = ({
   boonDays = [],
   claimed = [],
   boonsClaimed = [],
+  giftReceived = false,
 }: MomentRows): Partial<Record<NativeModelName, readonly object[]>> => ({
   Structure: [
     {
@@ -71,6 +73,7 @@ const momentRows = ({
     day: String(day),
     claimed: true,
   })),
+  AccountPackClaimed: giftReceived ? [{ account: player, pack_id: "FirstPurchaseGift", claimed: true }] : [],
   GameRegistry: [
     gameRegistryRow({
       game_id: gameId,

@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 import { holdOnce, type SealCall, useInFlight } from "./use-actions-in-flight";
 
-export interface SealPayment {
+interface SealPayment {
   readonly sending: SealCall | null;
   readonly refused: SealCall | null;
 }

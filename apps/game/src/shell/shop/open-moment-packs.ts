@@ -1,5 +1,6 @@
 import {
   BOON_PACK_MODELS,
+  isFirstPurchaseGiftReceived,
   isPackForSale,
   isShopPackId,
   NativeFactStore,
@@ -18,28 +19,44 @@ import { requireOpenShard } from "@/runtime/world/shards";
 import { useRealmsPlayer } from "../herald";
 import type { ShopGameRef } from "./fragment-payment";
 
-type MomentPack = Exclude<PackForSale, ShopPackId>;
+export type MomentPack = Exclude<PackForSale, ShopPackId>;
 
 const MOMENT_PACKS = Object.keys(SHOP_PACKS)
   .filter(isPackForSale)
   .filter((packId): packId is MomentPack => !isShopPackId(packId));
-const OWN_MODELS = ["Structure", "HomeAspect", "VeilBoss", "PackClaimed", "BoonPackClaimed"];
+const OWN_MODELS = ["Structure", "HomeAspect", "VeilBoss", "PackClaimed", "BoonPackClaimed", "AccountPackClaimed"];
 const GAME_MODELS = BOON_PACK_MODELS.filter((model) => !OWN_MODELS.includes(model));
 const QUERY_KEY = ["shell", "moment-packs"];
 const REREAD_MS = 60_000;
 
-export const useOpenMomentPacks = (game: ShopGameRef | null) => {
-  const player = useRealmsPlayer().data;
-  return useQuery({
+export interface MomentOffers {
+  readonly open: readonly MomentPack[];
+  readonly closed: readonly MomentPack[];
+  readonly owesGift: boolean;
+}
+
+export const useMomentOffers = (game: ShopGameRef | null) => {
+  const reader = useRealmsPlayer();
+  const player = reader.data;
+  const offers = useQuery({
     queryKey: [...QUERY_KEY, game?.chainId, game?.gameId, player],
-    queryFn: game && player ? () => readOpenMomentPacks(game, player, Math.floor(Date.now() / 1000)) : skipToken,
+    queryFn: game && player ? () => readMomentOffers(game, player, Math.floor(Date.now() / 1000)) : skipToken,
     refetchInterval: REREAD_MS,
   });
+  return {
+    data: offers.data,
+    error: offers.error,
+    isFirstRead: [reader, offers].some(({ isLoading, failureCount }) => isLoading && failureCount === 0),
+  };
 };
 
 export const rereadMomentPacks = (queries: QueryClient) => queries.invalidateQueries({ queryKey: QUERY_KEY });
 
-const readOpenMomentPacks = async ({ chainId, gameId }: ShopGameRef, player: string, now: number) => {
+const readMomentOffers = async (
+  { chainId, gameId }: ShopGameRef,
+  player: string,
+  now: number,
+): Promise<MomentOffers> => {
   const { url } = await requireOpenShard(chainId);
   const store = storeOf(
     await Promise.all([
@@ -55,7 +72,9 @@ const readOpenMomentPacks = async ({ chainId, gameId }: ShopGameRef, player: str
     sellsSeasonItems: false,
   };
   const claimed = packClaimsIn(store, gameId, account);
-  return MOMENT_PACKS.filter((packId) => shopOfferState(packId, standing, claimed).state === "open");
+  const packsIn = (state: "open" | "closed") =>
+    MOMENT_PACKS.filter((packId) => shopOfferState(packId, standing, claimed).state === state);
+  return { open: packsIn("open"), closed: packsIn("closed"), owesGift: !isFirstPurchaseGiftReceived(store, account) };
 };
 
 const storeOf = (

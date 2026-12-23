@@ -124,7 +124,6 @@
   "apps/game/src/ui/features/frontier/rollover/day-done.test.tsx": 13,
   "apps/game/src/ui/features/frontier/rollover/day-ranks.test.tsx": 3,
   "apps/game/src/ui/features/frontier/rollover/day-share-sheet.test.tsx": 2,
-  "apps/game/src/ui/features/frontier/shop/shop-sheet.test.tsx": 2,
   "apps/game/src/ui/features/frontier/sites/site-clear.test.ts": 3,
   "apps/game/src/ui/features/frontier/sites/tile-card.test.tsx": 1,
   "apps/game/src/ui/features/frontier/sites/use-site.test.ts": 2,

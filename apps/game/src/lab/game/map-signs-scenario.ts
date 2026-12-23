@@ -92,10 +92,10 @@ export const mapSignsDeepScenario = (ownBane = false): LabScenario => {
   return deep;
 };
 
-const hexesAround = (centre: Hex, radius: number): Hex[] =>
+export const hexesAround = (centre: Hex, radius: number): Hex[] =>
   getHexesWithinRadius(centre.col, centre.row, radius).map(({ col, row }) => ({ col, row }));
 
-const isTaken = (store: NativeFactStore, hex: Hex) =>
+export const isTaken = (store: NativeFactStore, hex: Hex) =>
   [...store.rows("TileOccupancy")].some((tile) => Number(tile.col) === hex.col && Number(tile.row) === hex.row);
 
 const landAround = (store: NativeFactStore, site: Hex, biome: BiomeType): LabFact[] =>
