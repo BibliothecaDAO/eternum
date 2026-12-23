@@ -39,7 +39,7 @@ import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import { worldOrigin } from "@/three/world-origin";
 
-import { type Pose, setCameraToPose } from "./camera-walk";
+import { type Pose, setCameraToPose } from "./camera-pose";
 import { sceneLightOf } from "@/three/scene-light";
 import { landTerrain, type LandSet, type Piece } from "./land-set";
 import { MoodSky, sunWay } from "./mood-sky";
@@ -58,9 +58,11 @@ interface LandParts {
   ground: PreparedTerrainPage;
 }
 
-type Moves = Pick<Place, "arriveFrom" | "leaveTo">;
-
-export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose, moves: Moves = {}): PlaceFiles => {
+export const landPlace = (
+  set: LandSet,
+  stand: (screen: PlaceScreen) => Pose,
+  move: Pick<Place, "opening"> = {},
+): PlaceFiles => {
   let loading: Promise<LandParts> | null = null;
   const load = () => (loading ??= loadLand(set).catch(forgetFailure));
   const forget = () => {
@@ -76,7 +78,7 @@ export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose, mo
     async build(building) {
       const parts = await load();
       forget();
-      return { ...(await buildLand(building, set, parts, stand)), ...moves };
+      return { ...(await buildLand(building, set, parts, stand)), ...move };
     },
   };
 };

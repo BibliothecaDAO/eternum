@@ -7,7 +7,7 @@ import { beamBetween, combineParts, cutStoneBlock, type KitPart, piece } from "@
 import { modelPath } from "@/three/utils/model-url";
 import { SIDE_HEX } from "@/tokens";
 
-import type { Pose } from "./camera-walk";
+import type { Pose } from "./camera-pose";
 import { castShafts, floatMotes, growMeadow, layCobbles, raiseBanner, standBrazier } from "./dressing";
 import { landPlace } from "./land";
 import { type LandSet, type Piece, reach, realmSupport, type Spot, wobble } from "./land-set";

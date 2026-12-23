@@ -5,7 +5,7 @@ import { rankName } from "@bibliothecadao/types";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { gltfLoader } from "@/three/utils/gltf-loader";
-import { setCameraToPose } from "./camera-walk";
+import { setCameraToPose } from "./camera-pose";
 import { poseAbovePanel, standWardrobe } from "./skins";
 import { words } from "@/ui/design-system/kit/words";
 

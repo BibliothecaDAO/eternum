@@ -1,4 +1,5 @@
 import { type ComponentType, useEffect, useLayoutEffect } from "react";
+import { useLocation } from "react-router-dom";
 
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
 
@@ -13,7 +14,7 @@ import { ShopView } from "./shop/shop-view";
 import { SkinsView } from "./skins/skins-view";
 import { VictoryView } from "./victory/victory-view";
 import { useOpeningCover } from "./opening-cover";
-import { enterPlace, leavePlaces, type PlaceName, prepareNeighbours, useStandingPlace } from "./standing";
+import { endTravelTo, enterPlace, leavePlaces, type PlaceName, prepareNeighbours, useStandingPlace } from "./standing";
 
 const PLACES: Record<PlaceName, { View: ComponentType; neighbours: readonly PlaceName[] }> = {
   home: { View: HomeView, neighbours: ["islands", "shop", "skins", "season", "hall"] },
@@ -39,11 +40,15 @@ const usePlaceMark = (name: PlaceName | null): void =>
   }, [name]);
 
 export const PlacePage = ({ name }: { name: PlaceName }) => {
-  const stands = useStandingPlace(({ standing }) => standing?.name === name);
+  const shown = useStandingPlace(({ standing }) => standing?.name ?? null);
+  const stands = shown === name;
+  const { key } = useLocation();
   const troubled = useStandingPlace((state) => state.trouble !== null);
-  const { View, neighbours } = PLACES[name];
-  useBootDocumentState(stands || troubled ? "app-ready" : null);
+  const { neighbours } = PLACES[name];
+  const View = shown && PLACES[shown].View;
+  useBootDocumentState(shown !== null || troubled ? "app-ready" : null);
   useOpeningCover(name);
+  useEffect(() => endTravelTo(name), [key, name]);
   useEffect(() => {
     void enterPlace(name);
     return leavePlaces;
@@ -51,6 +56,6 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   useEffect(() => {
     if (stands) prepareNeighbours(name, neighbours);
   }, [stands, name, neighbours]);
-  usePlaceMark(stands ? name : null);
-  return stands ? <View /> : null;
+  usePlaceMark(shown);
+  return View ? <View /> : null;
 };

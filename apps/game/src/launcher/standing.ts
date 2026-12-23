@@ -101,7 +101,10 @@ export async function enterPlace(name: PlaceName): Promise<void> {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
     if (!isWanted(name)) return;
     useStandingPlace.setState({ share: 0.5 });
-    const place = await walker.goTo(files, () => useStandingPlace.setState({ share: 0.8 }));
+    const place = await walker.goTo(files, {
+      loaded: () => useStandingPlace.setState({ share: 0.8 }),
+      covered: () => useStandingPlace.setState({ standing: null }),
+    });
     if (place && isWanted(name)) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1 });
   } catch (error) {
     console.error("launcher_place_failed", error);
@@ -111,7 +114,7 @@ export async function enterPlace(name: PlaceName): Promise<void> {
 }
 
 export function leavePlaces(): void {
-  useStandingPlace.setState({ wanted: null, standing: null });
+  useStandingPlace.setState({ wanted: null });
   void pauseUnlessEntered();
 }
 
@@ -120,17 +123,21 @@ async function pauseUnlessEntered(): Promise<void> {
   const walker = await launcher;
   if (useStandingPlace.getState().wanted !== null) return;
   walker?.pause();
-  useStandingPlace.setState({ drawn: false });
+  useStandingPlace.setState({ standing: null, drawn: false });
 }
 
 export async function walkIntoMatch(): Promise<void> {
   const walker = await launcher;
-  await walker?.walkOut();
+  await walker?.leavePlace();
+}
+
+export function endTravelTo(name: PlaceName): void {
+  if (isWanted(name)) void launcher?.then((walker) => walker.endTravel());
 }
 
 export async function leaveLand(): Promise<void> {
   leavePlaces();
-  useStandingPlace.setState({ leftMatch: true });
+  useStandingPlace.setState({ standing: null, leftMatch: true });
   const walker = await launcher;
   if (useStandingPlace.getState().wanted !== null) return;
   walker?.leaveLand();

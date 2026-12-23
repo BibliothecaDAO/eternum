@@ -6,7 +6,7 @@ import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { settleGraphics } from "@/three/render-profile";
 import { screen } from "@/testing/screen";
 
-import type { Pose } from "./camera-walk";
+import type { Pose } from "./camera-pose";
 import { Launcher } from "./launcher";
 import type { PlaceFiles } from "./place";
 
@@ -21,6 +21,9 @@ const appScreen = (drawn: Scene[]) =>
     interface: {
       advance: () => {},
       prepareFrame: () => {},
+      readyTravel: async () => {},
+      showTravel: () => {},
+      renderCovered: () => {},
       renderFrame: ({ mainScene }: { mainScene: Scene }) => drawn.push(mainScene),
     },
   }) as unknown as AppScreen;
@@ -43,7 +46,6 @@ const placeOf = (advance: () => void) => {
       return {
         scene,
         stand: () => REST,
-        leaveTo: () => ({ pose: { ...REST, distance: 5 }, seconds: 1 }),
         shown,
         advance,
         dispose: disposed,
@@ -120,5 +122,17 @@ it("holds two places on Low, giving back the one left longest ago before it buil
   await launcher.goTo(home);
   await launcher.goTo(hall);
   expect([home, shop, hall].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 1, 0]);
+  launcher.leaveLand();
+});
+
+it("shows only the last place asked for when several are pressed in one travel", async () => {
+  settleQuality("balanced");
+  const drawn: Scene[] = [];
+  const launcher = new Launcher(appScreen(drawn), "/emblem.png");
+  const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(home);
+  const reached = await Promise.all([launcher.goTo(shop), launcher.goTo(hall), launcher.goTo(shop)]);
+  expect(reached.map((place) => place?.scene ?? null)).toEqual([null, null, shop.scene]);
+  expect(hall.built).not.toHaveBeenCalled();
   launcher.leaveLand();
 });

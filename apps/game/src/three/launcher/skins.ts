@@ -7,7 +7,7 @@ import { SettlementModel } from "@/three/structures/settlement-model";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 
-import type { Pose } from "./camera-walk";
+import type { Pose } from "./camera-pose";
 import { homeLand } from "./home";
 import { landPlace } from "./land";
 import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";

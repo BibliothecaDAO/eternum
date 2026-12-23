@@ -75,6 +75,7 @@ interface Mark {
 
 export class UiCanvas implements UiPainter {
   readonly mesh: Mesh;
+  readonly strength = uniform(1);
   private readonly size = uniform(new Vector2(1, 1));
   private readonly origin = uniform(new Vector2(0, 0));
   private readonly ratioNode = uniform(1);
@@ -492,7 +493,7 @@ export class UiCanvas implements UiPainter {
       const clipCorner = point.sub(clip!.xy).sub(clipHalf).abs().sub(clipHalf.sub(outline!.x));
       const beyond = length(max(clipCorner, vec2(0))).sub(outline!.x);
       const inCorner = mix(1, clamp(float(0.5).sub(beyond.mul(this.ratioNode)), 0, 1), step(0.001, outline!.x));
-      return vec4(shown.rgb, shown.a.mul(inClip).mul(inCorner));
+      return vec4(shown.rgb, shown.a.mul(inClip).mul(inCorner).mul(this.strength));
     })();
     return material;
   }
