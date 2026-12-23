@@ -34,7 +34,9 @@ export const useGameView = (layer: GameLayerName, mode: HudMode, screen: GameScr
       opened.close();
     };
   }, [layer, look]);
-  useEffect(() => roll?.follow(() => open.current?.view.invalidate()), [roll]);
+  useEffect(() => {
+    return roll?.follow(() => open.current?.view.invalidate());
+  }, [roll]);
   useLayoutEffect(() => {
     open.current!.view.show((width, height, footInset, headInset) =>
       screen(look, { width, height, headInset, footInset }),

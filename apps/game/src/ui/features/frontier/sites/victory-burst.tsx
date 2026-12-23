@@ -60,7 +60,9 @@ const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
   const open = useOpenMapArea();
   const [startedAt] = useState(() => performance.now());
   const [roll] = useState(() => new FigureRoll(wantsLessMotion));
-  useEffect(() => roll.play(BURST, startedAt, VICTORY_BURST_MS), [roll, startedAt]);
+  useEffect(() => {
+    roll.play(BURST, startedAt, VICTORY_BURST_MS);
+  }, [roll, startedAt]);
   useGameView(
     "labels",
     "frontier",
@@ -76,7 +78,9 @@ const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
 
 const useOpenMapArea = (): ScreenArea | null => {
   const [open, setOpen] = useState<ScreenArea | null>(null);
-  useEffect(() => followOpenMapArea(setOpen), []);
+  useEffect(() => {
+    return followOpenMapArea(setOpen);
+  }, []);
   return open;
 };
 
