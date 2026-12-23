@@ -28,9 +28,10 @@ interface RaceAtRest {
 const GAP = 6;
 const STATUS = { phone: { width: 250, height: 44 }, desktop: { width: 290, height: 44 } } as const;
 const ASPECT = {
-  phone: { emblem: 30, underFoot: 10, inRow: 2 },
-  desktop: { emblem: 38, underFoot: 28, inRow: 4 },
+  phone: { emblem: 30, gap: 10, underFoot: 10, inRow: 2 },
+  desktop: { emblem: 38, gap: 10, underFoot: 28, inRow: 4 },
 } as const;
+const NARROW_PLATE = { under: 172, emblem: 24, gap: 6 } as const;
 const ASPECT_PLATE = { width: 190, height: 62 } as const;
 const FOOT = { height: 56, width: 270 } as const;
 const ARROW = 16;
@@ -72,7 +73,7 @@ const outcomeLine = ({ line, aspect }: NonNullable<SeasonRace["outcome"]>, width
   );
 
 const aspectPlate = (card: AspectCardData, width: number, screen: PlaceScreen, open: () => void): UiBox => {
-  const { emblem } = ASPECT[layoutOf(screen)];
+  const { emblem, gap } = width < NARROW_PLATE.under ? NARROW_PLATE : ASPECT[layoutOf(screen)];
   const sign = image(iconUrl(aspectMeaning(card.aspectId), 128), emblem);
   const called = aspectName(card.aspectId);
   const progressType = screen.phone ? TYPE.labelStrong : TYPE.strong;
@@ -95,7 +96,7 @@ const aspectPlate = (card: AspectCardData, width: number, screen: PlaceScreen, o
     body: [
       row(
         [sign, column([name, text(words.seasonBoard.progress(card.height), progressType, TONE.gold, { lines: 1 })])],
-        { gap: 10, align: "center" },
+        { gap, align: "center" },
       ),
     ],
   });

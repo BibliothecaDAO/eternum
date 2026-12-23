@@ -249,9 +249,10 @@ export const racePartsOf = (look: UiLook) => {
       chosen: race.board,
       choose: actions.chooseBoard,
     };
-    return column([tabs<AspectId | 0>(pictureOverTabs ? { ...boards, face: "under", phone } : boards)], {
-      pad: [8, phone ? 8 : 16, 8, phone ? 8 : 16],
-    });
+    if (pictureOverTabs)
+      return column([tabs<AspectId | 0>({ ...boards, face: "under", phone })], { pad: [8, 0, 8, 0] });
+    const side = phone ? 8 : 16;
+    return column([tabs<AspectId | 0>(boards)], { pad: [8, side, 8, side] });
   };
 
   const gloryBoard = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiBox =>
