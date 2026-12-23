@@ -70,6 +70,13 @@ describe("the tutorial's lesson", () => {
         expect(existsSync(resolve("public", iconUrl(portrait, pixels).slice(1)))).toBe(true);
   });
 
+  it("says to tap a lit tile on a phone and to right-click it on a computer", () => {
+    teach({ moment: "explore", phone: true });
+    expect(asksWhatToDo()).toBe(words.opening.actions.explore.phone);
+    teach({ moment: "explore", phone: false });
+    expect(asksWhatToDo()).toBe(words.opening.actions.explore.desktop);
+  });
+
   it("says who speaks, what to know and what to do, and asks twice before it skips all", () => {
     const { dismiss, skipAll } = teach({ moment: "barracks" });
     expect(dock()!.dataset.tutorialAspect).toBe("2");

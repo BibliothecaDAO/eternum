@@ -515,7 +515,7 @@ it.each([
       expect(initialDock).not.toBeNull();
       expect(initialDock?.dataset.tutorialForm).toBe("card");
       expect(initialDock?.querySelector("[data-tutorial-action]")?.textContent).toContain(
-        wordTable.opening.actions.explore,
+        wordTable.opening.actions.explore[layout],
       );
 
       await act(async () => {

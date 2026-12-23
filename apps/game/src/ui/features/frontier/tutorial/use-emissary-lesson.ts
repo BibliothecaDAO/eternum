@@ -51,7 +51,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     title,
     shownTitle: confirmation?.title ?? title,
     line: confirmation?.line ?? (asked ? words.opening.skipFinal : taught),
-    action: completed || asked ? null : { icon: spec.icon, label: words.opening.actions[moment] },
+    action: completed || asked ? null : { icon: spec.icon, label: actionLine(moment, phone) },
     completed,
     skipping:
       skipAll && !completed
@@ -66,6 +66,11 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     unfold: () => setExpandedOver(framesOpen),
     close: dismiss,
   };
+};
+
+const actionLine = (moment: OpeningMoment, phone: boolean): string => {
+  const line = words.opening.actions[moment];
+  return typeof line === "string" ? line : line[phone ? "phone" : "desktop"];
 };
 
 const confirmationOf = (moment: OpeningMoment, rules: OpeningRules) => {

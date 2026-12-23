@@ -2,7 +2,6 @@ import {
   BUILD_BARRACKS_STEP,
   LAB_CHAIN_LENGTH,
   MERGE_STATE,
-  ORDER_LINE,
   armyOnScreen,
   attackFromTheSiteCard,
   cameraAtRest,
@@ -44,6 +43,8 @@ const FIRST_SITE = `JSON.stringify((() => {
 
 const TILES_REVEALED = `JSON.stringify((window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Explore").length)`;
 
+const REFUSAL_SAID = `[document.querySelector("[data-order-line]")?.dataset.orderLine, document.body.innerText].some((text) => text?.includes(${JSON.stringify(wordAt("orderRefusal.too-far"))}))`;
+
 const lessonIs = (browser, moment, status = "showing") =>
   readUntil(
     () => browser.read(LESSON),
@@ -70,17 +71,17 @@ async function tapADarkTileTooFar({ browser, extraScreenshot }) {
   for (const [dx, dy] of TWO_TILES_AWAY) {
     const offset = [at[0] + dx, at[1] + dy];
     if (!onTheOpenMap(offset)) continue;
-    browser.tap(offset);
-    const line = await readUntil(() => browser.read(ORDER_LINE), Boolean, 1_500);
+    if (onADesktop()) browser.rightClick(offset);
+    else browser.tap(offset);
+    const line = await readUntil(() => browser.read(REFUSAL_SAID), Boolean, 1_500);
     taps.push({ offset, line, kept: selectedArmy(browser)?.id === army.id });
-    if (line === wordAt("orderRefusal.too-far")) break;
+    if (line) break;
   }
   return { army, taps, shown: extraScreenshot("too-far") };
 }
 
 const armyKeptAndToldWhy = ({ played }) =>
-  onADesktop() ||
-  (played.taps?.at(-1)?.line === wordAt("orderRefusal.too-far") && played.taps.every(({ kept }) => kept))
+  played.taps?.at(-1)?.line && played.taps.every(({ kept }) => kept)
     ? completed(played)
     : failed("a dark tile out of reach must say it is too far and keep the army picked", played);
 
