@@ -2,6 +2,8 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { sharedWords } from "@bibliothecadao/types";
+
 import panelRegistry from "../src/ui/features/frontier/hud/panel-registry.json" with { type: "json" };
 import {
   createBrowserSession,
@@ -24,6 +26,7 @@ import { boxOfFace, labelFace, labelFaces } from "./client-playtest/map-labels.m
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
 import { GAME_PLAYABLE, SETTLE_RESET, settledPage } from "./proof-wait.mjs";
+import { shopButton } from "./shop-button.mjs";
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
@@ -252,13 +255,15 @@ function openUrl(browser, url) {
   }
 }
 
+const SEAL_BUTTON = shopButton(sharedWords.ancientSeal);
+
 async function openShopConfirm(browser, viewportKey, selector) {
   if (!(await openShopSheet(browser, viewportKey, "[data-shop-page]"))) return false;
-  await waitForSelector(browser, "[data-shop-seal] button");
+  await waitForSelector(browser, SEAL_BUTTON);
   const asked = clickElementByExpression(
     browser,
     `() => {
-      const card = document.querySelector("[data-shop-seal] button");
+      const card = document.querySelector(${JSON.stringify(SEAL_BUTTON)});
       card?.scrollIntoView({ block: "center" });
       return card;
     }`,

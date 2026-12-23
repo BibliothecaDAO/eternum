@@ -13,6 +13,7 @@ import { balanceChange } from "../lab-answers.mjs";
 import { blocked, completed, failed } from "../evidence.mjs";
 import { MAP_CAMERA } from "../../proof-wait.mjs";
 import { readUntil } from "../wait.mjs";
+import { shopButton } from "../../shop-button.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
 import {
@@ -509,7 +510,7 @@ async function getThePass({ browser }) {
 }
 
 const SEAL_CARD = `JSON.stringify((() => {
-  const card = document.querySelector("[data-shop-seal] button");
+  const card = document.querySelector(${JSON.stringify(shopButton(sharedWords.ancientSeal))});
   if (!card) return null;
   card.scrollIntoView({ block: "nearest" });
   const rect = card.getBoundingClientRect();

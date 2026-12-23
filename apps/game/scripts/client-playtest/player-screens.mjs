@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { aspects, orders, sharedWords } from "@bibliothecadao/types";
 
+import { shopButton } from "../shop-button.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { PLAY_LINK } from "./player-entry.mjs";
@@ -309,7 +310,7 @@ async function buyASupply({ browser, extraScreenshot }) {
   const before = await until(() => browser.read(supplyCard(BOUGHT_ITEM)));
   if (!before) return { failed: `the shop shows no ${BOUGHT_ITEM} card` };
   extraScreenshot("supplies-before");
-  if (!clickSelector(browser, `[data-shop-supply="${BOUGHT_ITEM}"] button`))
+  if (!clickSelector(browser, shopButton(wordAt(`shop.items.${BOUGHT_ITEM}.name`))))
     return { before, blocked: `the ${BOUGHT_ITEM} card offers no buy` };
   const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
   const paid = await until(() => pressMatching(browser, "[data-kit-sheet] button", pay));

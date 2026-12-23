@@ -22,6 +22,7 @@ import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
+import { shopButton } from "../../../../../scripts/shop-button.mjs";
 import { transferArmies } from "../army/transfer-fixture";
 import { MatchShop } from "./match-shop";
 
@@ -215,6 +216,16 @@ it("opens the checkout on its own only for a payment the player sent and the sho
   );
   await openShop();
   await settled(() => expect(askedOf()).toMatchObject({ game: { chainId: "0x1", gameId: 1 }, selection: null }));
+});
+
+it("answers the playtest's own press on the Seal's and an item's price", async () => {
+  const { page } = await openShop();
+  await act(async () => page.querySelector<HTMLButtonElement>(shopButton(words.shop.pass))!.click());
+  await settled(() => expect(windowNamed(page, words.shop.pass)).not.toBeNull());
+  await press(shelf(page), words.shop.itemsHeading);
+  const item = words.shop.items.OathReroll.name;
+  await act(async () => page.querySelector<HTMLButtonElement>(shopButton(item))!.click());
+  await settled(() => expect(windowNamed(page, item)).not.toBeNull());
 });
 
 it("sells nothing and still takes a code while the game sells no Fragments", async () => {

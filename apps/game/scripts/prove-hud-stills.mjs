@@ -2,6 +2,8 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { sharedWords } from "@bibliothecadao/types";
+
 import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { startClient } from "./client-playtest/client-server.mjs";
@@ -9,6 +11,7 @@ import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { PAGE_AT_REST, settle, waitFor, GAME_PLAYABLE } from "./proof-wait.mjs";
 import { holdSize, PROOF_SIZES, shootPage } from "./proof-sizes.mjs";
 import { runProof } from "./prove-run.mjs";
+import { shopButton } from "./shop-button.mjs";
 import { wordAt } from "./words-table.mjs";
 
 const SCENARIOS = ["spire", "hud-crowded", "hud-deploy"];
@@ -275,14 +278,14 @@ const FLOWS = {
     { name: "fragments", act: tab("shop.fragmentsHeading") },
     { name: "items", act: tab("shop.itemsHeading") },
     { name: "packs", act: tab("shop.tabs.packs") },
-    { name: "checkout", act: press('[data-shop-pack="Welcome"] button') },
+    { name: "checkout", act: press(shopButton(wordAt("shop.packs.Welcome"))) },
     { name: "another-wallet", act: press('[data-pay-wallet="ethereum"]') },
   ],
   bag: [
     ...OPEN_SHOP,
     { name: "items", act: tab("shop.itemsHeading") },
     { name: "packs", act: tab("shop.tabs.packs") },
-    { name: "gift-seal", act: press("[data-shop-seal] button") },
+    { name: "gift-seal", act: press(shopButton(sharedWords.ancientSeal)) },
   ],
 };
 
