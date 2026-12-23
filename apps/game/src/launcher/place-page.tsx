@@ -56,8 +56,12 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   const View = shown && PLACES[shown].View;
   useBootDocumentState(shown !== null || troubled ? "app-ready" : null);
   useOpeningCover(name);
-  useLayoutEffect(() => dropStandingPlace, []);
-  useEffect(() => endTravelTo(name), [key, name]);
+  useLayoutEffect(() => {
+    return dropStandingPlace;
+  }, []);
+  useEffect(() => {
+    endTravelTo(name);
+  }, [key, name]);
   useEffect(() => {
     void enterPlace(name);
     return leavePlaces;

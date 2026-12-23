@@ -71,8 +71,10 @@ it("draws the next place after a place failed in one frame", async () => {
   const drawn: Scene[] = [];
   const launcher = new Launcher(appScreen(drawn), "/emblem.png");
   const failure = new Error("a shader build failed once");
+  let frames = 0;
   const failing = placeOf(() => {
-    throw failure;
+    frames += 1;
+    if (frames > 1) throw failure;
   });
   const next = placeOf(() => {});
   await launcher.goTo(failing);
