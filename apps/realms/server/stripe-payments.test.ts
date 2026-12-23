@@ -605,6 +605,10 @@ it("enforces the daily Fragment cap atomically when two Stripe intents race past
   const firstFetchGate = new Promise<void>((resolve) => {
     releaseFirstFetch = resolve;
   });
+  let secondFetchBegan!: () => void;
+  const bothPastThePreCheck = new Promise<void>((resolve) => {
+    secondFetchBegan = resolve;
+  });
   let cancelled: string[] = [];
   world.fetchImpl = vi.fn<typeof fetch>(async (input) => {
     const url = String(input);
@@ -613,6 +617,7 @@ it("enforces the daily Fragment cap atomically when two Stripe intents race past
       return Response.json({ id: "canceled" });
     }
     const num = ++nextIntent;
+    if (num === 2) secondFetchBegan();
     if (num === 1) await firstFetchGate;
     return Response.json({ id: `pi_race_${num}`, client_secret: `pi_race_${num}_secret` });
   });
@@ -629,7 +634,7 @@ it("enforces the daily Fragment cap atomically when two Stripe intents race past
 
   const p1 = makeReq();
   const p2 = makeReq();
-  await new Promise((resolve) => setTimeout(resolve, 10));
+  await bothPastThePreCheck;
   releaseFirstFetch();
   const [r1, r2] = await Promise.all([p1, p2]);
   expect([r1.status, r2.status].sort()).toEqual([200, 429]);

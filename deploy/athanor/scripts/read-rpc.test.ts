@@ -74,57 +74,70 @@ test("public RPC forwards reads but never forwards writes, declares, mixed batch
 });
 
 test("execution calls past the node's slots wait in line, and one whose caller leaves frees its place", async () => {
-  const held: (() => void)[] = [];
-  let running = 0;
+  const held = new Map<number, () => void>();
+  const awaited = new Map<number, () => void>();
+  const calls: Promise<unknown>[] = [];
   let most = 0;
   const node = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
     async fetch(request) {
       const call = await request.json();
-      most = Math.max(most, ++running);
-      await new Promise<void>((resolve) => held.push(resolve));
-      running--;
+      if (call.method === "starknet_call") {
+        await new Promise<void>((resolve) => {
+          held.set(call.id, resolve);
+          most = Math.max(most, held.size);
+          awaited.get(call.id)?.();
+        });
+        held.delete(call.id);
+      }
       return Response.json({ jsonrpc: "2.0", id: call.id, result: [`0x${call.id.toString(16)}`] });
     },
   });
   const proxy = startReadRpc(node.url.origin, 0, playIdentity, noStamp, undefined, "127.0.0.1");
-  const execute = (id: number, signal?: AbortSignal) =>
+  const ask = (id: number, method: string, params: unknown[], signal?: AbortSignal) =>
     fetch(proxy.url, {
       method: "POST",
       signal,
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id,
-        method: "starknet_call",
-        params: [{ contract_address: "0x1", entry_point_selector: "0x2", calldata: [] }, "latest"],
-      }),
+      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
     }).then((response) => response.json());
-  const settled = async (count: number) => {
-    for (let wait = 0; wait < 200 && held.length !== count; wait++) await Bun.sleep(10);
-    await Bun.sleep(50);
-    expect(held.length).toBe(count);
+  const execute = (id: number, signal?: AbortSignal) => {
+    const call = ask(
+      id,
+      "starknet_call",
+      [{ contract_address: "0x1", entry_point_selector: "0x2", calldata: [] }, "latest"],
+      signal,
+    );
+    calls.push(call);
+    return call;
   };
+  const reached = (id: number) =>
+    held.has(id) ? Promise.resolve() : new Promise<void>((resolve) => awaited.set(id, resolve));
+  const proxyHeardAllBefore = () => ask(1000, "starknet_chainId", []);
+  const firstIds = Array.from({ length: PROXY_EXECUTION_SLOTS }, (_, id) => id);
   try {
-    const first = Array.from({ length: PROXY_EXECUTION_SLOTS }, (_, id) => execute(id));
-    await settled(PROXY_EXECUTION_SLOTS);
+    const first = firstIds.map((id) => execute(id));
+    await Promise.all(firstIds.map(reached));
     const leaving = new AbortController();
     const left = execute(100, leaving.signal).catch((error: Error) => error.name);
+    await proxyHeardAllBefore();
     const waiting = execute(101);
-    await settled(PROXY_EXECUTION_SLOTS);
+    await proxyHeardAllBefore();
+    expect([...held.keys()].toSorted((a, b) => a - b)).toEqual(firstIds);
     leaving.abort();
     expect(await left).toBe("AbortError");
-    held.shift()!();
-    await settled(PROXY_EXECUTION_SLOTS);
-    while (held.length) held.shift()!();
+    await proxyHeardAllBefore();
+    held.get(0)!();
+    await reached(101);
+    expect(held.has(100)).toBe(false);
+    for (const release of held.values()) release();
     const answers = await Promise.all([...first, waiting]);
-    expect(answers.map((answer) => answer.result?.[0])).toEqual(
-      [...Array.from({ length: PROXY_EXECUTION_SLOTS }, (_, id) => id), 101].map((id) => `0x${id.toString(16)}`),
-    );
+    expect(answers.map((answer) => answer.result?.[0])).toEqual([...firstIds, 101].map((id) => `0x${id.toString(16)}`));
     expect(most).toBe(PROXY_EXECUTION_SLOTS);
   } finally {
     proxy.stop(true);
     node.stop(true);
+    await Promise.allSettled(calls);
   }
 });
 

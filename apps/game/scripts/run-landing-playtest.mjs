@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { startClient } from "./client-playtest/client-server.mjs";
+import { freeMemoryMb } from "./client-playtest/free-memory.mjs";
 import { startLabApi } from "./client-playtest/lab-api.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
@@ -71,6 +72,8 @@ const PANEL_SWEEP_PARTS = 2;
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/playtest");
 const STOP_GRACE_MS = 5_000;
 const CORES_PER_RUN = 2;
+const SWEEP_MEMORY_MB = 4_000;
+const SCENE_MEMORY_MB = 1_500;
 
 export const defaultWidth = (cores = availableParallelism()) => Math.max(1, Math.floor(cores / CORES_PER_RUN));
 
@@ -98,6 +101,7 @@ const panelSweepRuns = (runDir) =>
       scenario: `${PANEL_SWEEP} ${index + 1}/${PANEL_SWEEP_PARTS}`,
       viewport,
       panels,
+      memoryMb: SWEEP_MEMORY_MB,
       out: join(runDir, PANEL_SWEEP, viewport, String(index + 1)),
     })),
   );
@@ -115,6 +119,7 @@ const scenarioRuns = (scenario, rendererMode, out) =>
     scenario,
     viewport,
     rendererMode,
+    memoryMb: SCENE_MEMORY_MB,
     out: join(out, viewport),
   }));
 
@@ -129,17 +134,26 @@ const playOnce = (play, run) =>
       return 1;
     });
 
-export async function playEach(runs, width, play, shouldStop = () => false) {
+export async function playEach(runs, { width, roomMb }, play, shouldStop = () => false) {
   const verdicts = [];
-  let next = 0;
-  const lane = async () => {
-    while (next < runs.length && !shouldStop()) {
-      const index = next++;
-      verdicts[index] = { ...runs[index], status: await playOnce(play, runs[index]) };
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(width, runs.length) }, lane));
+  const playing = new Map();
+  for (const [index, run] of runs.entries()) {
+    while (!mayStart(run, [...playing.keys()], { width, roomMb })) await Promise.race(playing.values());
+    if (shouldStop()) break;
+    const played = playOnce(play, run).then((status) => {
+      verdicts[index] = { ...run, status };
+      playing.delete(run);
+    });
+    playing.set(run, played);
+  }
+  await Promise.all(playing.values());
   return verdicts.filter(Boolean);
+}
+
+function mayStart(run, playing, { width, roomMb }) {
+  if (playing.length === 0) return true;
+  const heldMb = playing.reduce((total, { memoryMb }) => total + memoryMb, 0);
+  return playing.length < width && heldMb + run.memoryMb <= roomMb;
 }
 
 export function judgeLanding(verdicts, unansweredReads = []) {
@@ -172,12 +186,16 @@ async function main(argv) {
   let verdicts = [];
   let stopped = null;
   let unansweredReads = [];
+  let roomMb = null;
   try {
     const api = await startLabApi(owner);
     const client = await startClient({ owner, runDir, apiOrigin: api.origin });
     await requireInstallableApp(client.distDir);
     const play = (run) => playRun({ owner, run, args: buildRunArgs(client.baseUrl, run), proxy: api.origin });
-    verdicts = await playEach(landingRuns(options.scenarios, runDir), options.width, play, () => owner.cancelledBy);
+    roomMb = freeMemoryMb();
+    console.log(`${roomMb} MB of memory free for the runs, ${options.width} at once at most`);
+    const runs = landingRuns(options.scenarios, runDir);
+    verdicts = await playEach(runs, { width: options.width, roomMb }, play, () => owner.cancelledBy);
     unansweredReads = [...api.unanswered];
     owner.throwIfCancelled();
   } catch (error) {
@@ -185,7 +203,7 @@ async function main(argv) {
   } finally {
     await owner.releaseAll();
   }
-  writeLandingVerdict({ options, runDir, stopped, verdicts, unansweredReads });
+  writeLandingVerdict({ options, roomMb, runDir, stopped, verdicts, unansweredReads });
 }
 
 async function requireInstallableApp(distDir) {
@@ -223,7 +241,7 @@ function playRun({ owner, run, args, proxy }) {
   });
 }
 
-function writeLandingVerdict({ options, runDir, stopped, verdicts, unansweredReads }) {
+function writeLandingVerdict({ options, roomMb, runDir, stopped, verdicts, unansweredReads }) {
   const judged = judgeLanding(verdicts, unansweredReads);
   const failures = stopped ? [`stopped: ${stopped}`, ...judged.failures] : judged.failures;
   const status = stopped ? 1 : judged.status;
@@ -231,6 +249,7 @@ function writeLandingVerdict({ options, runDir, stopped, verdicts, unansweredRea
     scenarios: options.scenarios,
     viewports: VIEWPORTS,
     width: options.width,
+    roomMb,
     verdicts,
     failures,
     status,

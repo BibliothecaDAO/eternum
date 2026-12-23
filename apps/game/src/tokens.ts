@@ -164,14 +164,6 @@ const finishOf = (c: Palette) => ({
     "surface-from": "rgba(38, 29, 17, 0.98)",
     "surface-to": "rgba(16, 12, 8, 0.99)",
   },
-  /** The kit's sheet (`.frontier-sheet`): a bottom sheet, or a panel docked from the desktop width up. */
-  sheet: {
-    shadow: `0 -14px 40px ${withAlpha(c.shade, 0.7)}`,
-    "shadow-docked": `0 12px 30px ${withAlpha(c.shade, 0.6)}`,
-    radius: "24px",
-    "radius-docked": "12px",
-    handle: "#5a4a30",
-  },
   /** A card on the HUD's card token (`.frontier-card`): a reason plate, a guide card. */
   card: {
     face: "linear-gradient(180deg, #2a2013, #15100a)",
