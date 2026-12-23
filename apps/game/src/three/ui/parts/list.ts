@@ -26,6 +26,7 @@ interface RowOptions {
   wraps?: boolean;
   bar?: Pick<BarOptions, "label" | "value" | "max" | "segment" | "tint">;
   end?: UiChildren;
+  amount?: { value: string; column: readonly string[] };
   controls?: UiChildren;
   chosen?: boolean;
   own?: boolean;
@@ -77,7 +78,7 @@ interface RowRoom {
 
 const ALONE: RowRoom = { gap: 12, left: 16 - EDGE, right: 16 };
 
-export const widestShape = (values: readonly string[], style: UiTextStyle): number =>
+const widestShape = (values: readonly string[], style: UiTextStyle): number =>
   Math.ceil(
     [...new Set(values.map((value) => value.replace(/\d/g, "0")))].reduce(
       (most, shape) => Math.max(most, textWidth(shape, style)),
@@ -114,9 +115,12 @@ export const listOf = (look: UiLook) => {
     },
   });
 
+  const amountCell = ({ value, column: values }: NonNullable<RowOptions["amount"]>): UiBox =>
+    row([text(value, type.strong, tone.ink)], { width: widestShape(values, type.strong), justify: "end" });
+
   const face = (options: RowOptions, room: RowRoom, figures: UiChildren = []): UiBox => {
     const { gap, left, right, height } = room;
-    const { time, pictureUrl, lead, end, controls, disabled } = options;
+    const { time, pictureUrl, lead, end, amount, controls, disabled } = options;
     const lit = options.chosen === true || options.own === true;
     const opens = !disabled && (options.press !== undefined || options.href !== undefined);
     const { rest, chosen, off, hover } = look.surface.row;
@@ -133,6 +137,7 @@ export const listOf = (look: UiLook) => {
             wordsOf(options),
             ...figures,
             end && row(end, { gap: 6, align: "center" }),
+            amount && amountCell(amount),
           ],
           { gap, pad: [height ? 0 : 8, right, height ? 0 : 8, left], align: "center", grow: 1 },
         ),

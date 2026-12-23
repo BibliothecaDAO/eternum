@@ -63,6 +63,14 @@ export const listRowSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width, h
           detail: "Two done of five",
           bar: { label: "2 of 5", value: 2.5, max: 5, segment: 1 },
         }),
+        ...["12,000", "900"].map((value, _, column) =>
+          kit.listRow({
+            key: value,
+            title: "An amount in a column",
+            bar: { label: "1 of 2", value: 1, max: 2 },
+            amount: { value, column },
+          }),
+        ),
         kit.listRow({ key: "event", time: "12:40", title: "What happened" }),
         kit.listRow({
           key: "controls",
