@@ -45,7 +45,7 @@ const ROLES = {
   veil: { cloud: 0.95, pool: 1, glow: 0, reach: 56, simmer: 0 },
   panel: { cloud: 0.5, pool: 0.6, glow: 0.7, reach: 0, simmer: 0 },
   button: { cloud: 0, pool: 0, glow: 0.9, reach: 14, simmer: 1 },
-  flare: { cloud: 0.9, pool: 1, glow: 1, reach: 0, simmer: 0 },
+  flare: { cloud: 0, pool: 1, glow: 1, reach: 0, simmer: 0 },
   main: { cloud: 0, pool: 0.6, glow: 0.9, reach: 14, simmer: 0 },
 } as const satisfies Record<MistRole, { cloud: number; pool: number; glow: number; reach: number; simmer: number }>;
 
@@ -94,7 +94,7 @@ export const CROSSING_LIGHT = colorOf(HUD_COLORS.gold);
 export const MIST_TINTS = Object.keys(TINTS).map((name) => (/^\d$/.test(name) ? Number(name) : name)) as UiMistTint[];
 
 const burning = ({ light }: MistTones) => ({
-  deep: darkened(colorOf(light), VEIL.night),
+  deep: colorOf(light),
   light: colorOf(light),
   glow: CROSSING_LIGHT,
 });

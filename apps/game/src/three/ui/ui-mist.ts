@@ -30,7 +30,7 @@ const FIRELIGHT = { every: 7, crosses: 2.4, band: 0.2, bright: 0.5 };
 const LOW_MIST = { grey: 0.6, thick: 0.4 };
 const SPARKS = { cell: 88, rises: 9, sways: 6, size: 1.6, among: 0.35, bright: 0.8 };
 export const INSIDE_FOOT_LIGHT = 0.1;
-const FLARE = { across: 2, along: 0.18, rises: 0.09, finer: 5, near: 0.7, far: 1.35 };
+const FLARE = { across: 2, along: 0.18, rises: 0.09, finer: 5, near: 0.6, far: 1 };
 const RIM_PX = 9;
 const CLEAR_TOP = 0.2;
 const FEATHER = { reach: 1.4, ragged: 1.4 };
@@ -158,14 +158,13 @@ interface FlareFields {
   local: Node<"vec2">;
   half: Node<"vec2">;
   point: Node<"vec2">;
-  ground: Node<"vec4">;
   light: Node<"vec4">;
   heat: Node<"vec4">;
   touch: Node<"vec4">;
 }
 
 export const flareNode = (fields: FlareFields, clock: Node<"float">): Node<"vec4"> => {
-  const { local, half, point, ground, light, heat, touch } = fields;
+  const { local, half, point, light, heat, touch } = fields;
   const time = clock.mul(step(FROZEN_AT + 1, touch.z));
   const around = local.y.atan(local.x).div(Math.PI * 2);
   const out = length(local).div(min(half.x, half.y));
@@ -177,8 +176,8 @@ export const flareNode = (fields: FlareFields, clock: Node<"float">): Node<"vec4
   const burns = clamp(out.div(reach), 0, 1).oneMinus().toVar();
   const colour = mix(light.rgb, heat.rgb, smoothstep(0.12, 0.45, burns));
   const white = mix(colour, vec3(1, 0.96, 0.84), smoothstep(0.45, 0.85, burns));
-  const lit = max(smoothstep(0, 0.3, burns), sparksAt(point, time.mul(2)));
-  return vec4(mix(ground.rgb, white, lit), max(ground.a, lit));
+  const sparks = sparksAt(point, time.mul(2)).mul(smoothstep(0.75, 1, out).oneMinus());
+  return vec4(white, max(smoothstep(0, 0.3, burns), sparks));
 };
 
 export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"float">): Node<"vec4"> => {

@@ -1,8 +1,7 @@
 import type { UiMistTint } from "../ui-mist-look";
 import { image, stack, type UiBox } from "../ui-node";
 
-const ROOM = 1.5;
-const CORNER = 8;
+const ROOM = 1.7;
 
 export interface ShowcaseOptions extends Pick<UiBox, "key"> {
   iconUrl: string;
@@ -18,6 +17,6 @@ export const showcase = ({ key, iconUrl, size, tint }: ShowcaseOptions): UiBox =
     height: side,
     align: "center",
     justify: "center",
-    paint: { radius: CORNER, mist: { tint, on: "flare" } },
+    paint: { mist: { tint, on: "flare" } },
   });
 };

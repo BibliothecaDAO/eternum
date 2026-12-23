@@ -577,9 +577,9 @@ export class UiCanvas implements UiPainter {
 
       const shown = mix(mix(plate, sprite, step(0.5, kind)), ring, step(1.5, kind)).toVar();
       If(kind.greaterThan(6.5), () => {
-        const [ground, light, heat, touch] = [fill!, fillTo!, border!, source!];
-        const burning = flareNode({ local, half, point, ground, light, heat, touch }, this.clock);
-        shown.assign(vec4(burning.rgb, burning.a.mul(crisp)));
+        const [light, heat, touch] = [fillTo!, border!, source!];
+        const flare = flareNode({ local, half, point, light, heat, touch }, this.clock);
+        shown.assign(flare);
       })
         .ElseIf(kind.greaterThan(5.5), () => {
           const mist = { point, face: seen.g, light: fill!, glow: fillTo!, within: border!, veil: soft };
