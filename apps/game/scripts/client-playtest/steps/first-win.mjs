@@ -15,14 +15,15 @@ import {
 } from "./shared.mjs";
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
-import { readUntil, watchFor } from "../wait.mjs";
+import { readUntil } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 
 const MOST_TILES = 8;
 const MOST_ATTACKS = 6;
 const LESSON_WAIT_MS = 12_000;
-const NEXT_LESSON_MS = 2_000;
 const ANSWER_WAIT_MS = 15_000;
+const QUIET_MS = 3_000;
+const FIRST_LESSONS = ["barracks", "deploy", "explore", "attack"];
 const TWO_TILES_AWAY = [
   [270, 0],
   [-270, 0],
@@ -36,6 +37,7 @@ const LESSON = `JSON.stringify((() => {
   const dock = document.querySelector("[data-tutorial-dock]");
   return dock && { moment: dock.dataset.tutorialDock, status: dock.dataset.tutorialStatus, form: dock.dataset.tutorialForm, text: dock.textContent };
 })())`;
+const LESSONS_SEEN = `JSON.stringify(Object.keys(localStorage).filter((key) => key.startsWith("eternum:opening:")).flatMap((key) => JSON.parse(localStorage.getItem(key)).seen))`;
 const LIT_TILES = `JSON.stringify((window.__eternumMapSelection?.litTiles?.() ?? []).map(({ x, y }) => [Math.round(x - innerWidth / 2), Math.round(y - innerHeight / 2)]))`;
 const FIRST_SITE = `JSON.stringify((() => {
   const rows = (window.__labChain?.sent ?? []).flatMap(({ answered }) => answered).filter(({ model, value }) => model === "ExpeditionSite" && value);
@@ -176,22 +178,28 @@ const wonWithItsReward = ({ played }) =>
     ? completed(played)
     : failed("the first enemy must fall and its reward be told", played);
 
-async function lessonAfterTheWin({ browser, extraScreenshot }) {
-  const left = await readUntil(
+async function whatComesNext({ browser, extraScreenshot }) {
+  const next = await readUntil(
     () => browser.read(LESSON),
     (lesson) => lesson === null,
     LESSON_WAIT_MS,
   );
-  await watchFor(NEXT_LESSON_MS);
-  const next = browser.read(LESSON);
+  const later = await readUntil(() => browser.read(LESSON), Boolean, QUIET_MS);
   extraScreenshot("next-lesson");
-  return { left, next, viewport: VIEWPORT };
+  return { next, later, seen: browser.read(LESSONS_SEEN), army: selectedArmy(browser), viewport: VIEWPORT };
 }
 
-const winLeavesAndNoLessonReturns = ({ played }) =>
-  played.left === null && played.next === null
+const tutorialRestsAfterTheWin = ({ played }) =>
+  played.next === null &&
+  played.later === null &&
+  FIRST_LESSONS.every((moment) => played.seen.includes(moment)) &&
+  !played.seen.includes("tutorial-skipped") &&
+  played.army?.orders > 0
     ? completed(played)
-    : failed("First victory must leave, and with no Essence and no quest no other lesson may stand", played);
+    : failed(
+        "after the win the first lessons must be recorded, none left on screen, and the army free to go on",
+        played,
+      );
 
 const FIRST_WIN_STEPS = [
   { name: "to-the-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
@@ -220,7 +228,7 @@ const FIRST_WIN_STEPS = [
   { name: "too-far", play: tapADarkTileTooFar, watchMs: 0, verify: armyKeptAndToldWhy },
   { name: "explore", play: exploreTheLitTiles, watchMs: 0, verify: enemyFoundNearHome },
   { name: "attack", play: attackUntilWon, watchMs: 0, verify: wonWithItsReward },
-  { name: "next", play: lessonAfterTheWin, watchMs: 0, verify: winLeavesAndNoLessonReturns },
+  { name: "next", play: whatComesNext, watchMs: 0, verify: tutorialRestsAfterTheWin },
 ];
 
 const NEW_REALMS = [1, 2, 3, 4, 5];
