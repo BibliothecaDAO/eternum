@@ -3,10 +3,11 @@ import { expect, it, vi } from "vitest";
 import { drawPart } from "@/testing/drawn-part";
 import { nonEmpty } from "@/testing/non-empty";
 
+import { hudLook } from "../hud-look";
 import { kitOf } from "../ui-kit";
-import { APP_LOOK } from "../ui-look";
 
-const { placeBar } = kitOf(APP_LOOK);
+const LOOK = hudLook("frontier", true);
+const { placeBar } = kitOf(LOOK);
 const doorTo = (word: string) => ({ word, iconUrl: `/${word}.webp`, href: `/${word}` });
 const BEFORE = [doorTo("near"), { ...doorTo("far"), line: "4th" }] as const;
 const AFTER = [doorTo("up"), { ...doorTo("down"), count: 7 }] as const;
@@ -21,7 +22,7 @@ const drawBar = (screen: (typeof SCREENS)[number], chosen: string | null = null)
   const [open, press] = [vi.fn(), vi.fn()];
   const play = { word: "Begin the season", press };
   const bar = placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, chosen, open }, screen);
-  const { surface, clear } = drawPart(APP_LOOK, bar);
+  const { surface, clear } = drawPart(LOOK, bar);
   const links = [...surface.querySelectorAll<HTMLElement>("a")];
   return { bar, open, press, surface, clear, links };
 };
@@ -42,6 +43,28 @@ it("opens each place by its own chevron, in the order they stand, and says how m
   surface.querySelector("button")!.click();
   expect(press).toHaveBeenCalledOnce();
   clear();
+});
+
+it("greys a middle button that cannot be pressed, and keeps the four doors where they stand without one", () => {
+  const press = vi.fn();
+  const doors = { label: "Ways", before: BEFORE, after: AFTER, chosen: null, open: vi.fn() };
+  const drawn = (play: Parameters<typeof placeBar>[0]["play"]) => {
+    const { surface, clear } = drawPart(LOOK, placeBar({ ...doors, play }, SCREENS[1]!));
+    const middle = surface.querySelector("button");
+    middle?.click();
+    const lefts = [...surface.querySelectorAll<HTMLElement>("a")].map(({ style }) => style.cssText);
+    clear();
+    return { middle: middle && [middle.getAttribute("aria-label"), middle.disabled], lefts };
+  };
+  const [open, shut, none] = [
+    drawn({ word: "Begin", press }),
+    drawn({ word: "Begin", press, disabled: true }),
+    drawn(null),
+  ];
+  expect([open.middle, shut.middle, none.middle]).toEqual([["Begin", false], ["Begin", true], null]);
+  expect(press).toHaveBeenCalledOnce();
+  expect([shut.lefts, none.lefts]).toEqual([open.lefts, open.lefts]);
+  expect(nonEmpty(open.lefts)).toHaveLength(4);
 });
 
 it("marks the place the player stands in, and none at Home", () => {

@@ -13,9 +13,18 @@ export interface PlaceDoor {
   count?: number;
 }
 
+interface PlacePlay {
+  word: string;
+  spoken?: string;
+  href?: string;
+  press: () => void;
+  signUrl?: string;
+  disabled?: boolean;
+}
+
 interface PlaceBarOptions {
   label: string;
-  play: { word: string; spoken?: string; href?: string; press: () => void; signUrl?: string };
+  play: PlacePlay | null;
   before: readonly [PlaceDoor, PlaceDoor];
   after: readonly [PlaceDoor, PlaceDoor];
   chosen: string | null;
@@ -141,7 +150,7 @@ export const placeBarOf = (look: UiLook) => {
       [
         ...before.map((door, index) => chevron(door, "placeLeft", index * step)),
         ...after.map((door, index) => chevron(door, "placeRight", width - (2 - index) * step + gap - depth)),
-        playPlate(play, measures, (width - measures.play.width) / 2),
+        play && playPlate(play, measures, (width - measures.play.width) / 2),
       ],
       {
         width,
@@ -152,7 +161,7 @@ export const placeBarOf = (look: UiLook) => {
   };
 
   const playPlate = (
-    { word, spoken = word, href, press, signUrl }: PlaceBarOptions["play"],
+    { word, spoken = word, href, press, signUrl, disabled = false }: PlacePlay,
     { play, sign }: ReturnType<typeof measuresAt>,
     x: number,
   ): UiBox => {
@@ -173,7 +182,7 @@ export const placeBarOf = (look: UiLook) => {
     return plate(
       stack(
         [
-          row([text(word, { ...usual, size }, tone.ink, { lines: 1 })], {
+          row([text(word, { ...usual, size }, disabled ? tone.muted : tone.ink, { lines: 1 })], {
             width,
             height,
             align: "center",
@@ -186,10 +195,12 @@ export const placeBarOf = (look: UiLook) => {
           width,
           height,
           offset: [x, 0],
-          element: { tag: href === undefined ? "button" : "a", href, label: spoken, voice: "click", press },
+          element: disabled
+            ? { tag: "button", label: spoken, attributes: { disabled: "" } }
+            : { tag: href === undefined ? "button" : "a", href, label: spoken, voice: "click", press },
         },
       ),
-      { face: "play" },
+      { face: "play", off: disabled },
     );
   };
 

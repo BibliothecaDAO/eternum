@@ -33,5 +33,15 @@ export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
       }),
     ),
   ),
+  ...[true, false].map((phone) =>
+    kit.name({
+      name: "Harbour",
+      spoken: "Leave",
+      arrowUrl: iconUrl,
+      plate: { width: phone ? 164 : 250, phone },
+      href: "/",
+      press,
+    }),
+  ),
   kit.name({ name: "?", portraitUrl: null, state: "unavailable", stateLabel: "Missing" }),
 ];
