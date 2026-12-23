@@ -140,6 +140,21 @@ it("stands a picture over each word on one line of equal tabs beside a narrow on
   ]);
 });
 
+it("gives a longer word the room it needs from its neighbours, all on one line", () => {
+  const words = ["Prowess", "Luminary", "Havoc", "Insight"];
+  const line = tabs({
+    label: "Boards",
+    face: "under",
+    phone: true,
+    chosen: "All",
+    choose: () => {},
+    choices: ["All", ...words].map((key) => ({ key, label: key, narrow: key === "All", iconUrl: "/i.png" })),
+  });
+  view.show(() => row([line], { width: 276 }));
+  expect(words.map((word) => tabOf(word) !== undefined)).toEqual([true, true, true, true]);
+  expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+});
+
 it("names a tab drawn as its icon alone", () => {
   show({ choices: [{ key: "a", label: "Knights", iconUrl: "/knight.png", wordless: true }] });
   expect(tabOf("Knights").getAttribute("aria-label")).toBe("Knights");

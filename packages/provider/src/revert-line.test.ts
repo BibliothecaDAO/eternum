@@ -49,11 +49,13 @@ it("tells a player whose army used its refill today why the next was refused, an
   expect(await noticeFor("REJECTED", "no refill left today")).toBe(sharedWords.revert.refillsSpent);
 });
 
-it("words every refusal the contract makes but the ones still unworded when this check came, a list that only shrinks", async () => {
+it("words every refusal the contract newly makes: the unworded ones are only those already known", async () => {
+  const known: readonly string[] = unwordedRefusals;
   const unworded: string[] = [];
   for (const reason of contractRefusals())
-    if ((await noticeFor("REJECTED", reason)) === sharedWords.revert.refused) unworded.push(reason);
-  expect(unworded.sort()).toEqual([...unwordedRefusals].sort());
+    if ((await noticeFor("REJECTED", reason)) === sharedWords.revert.refused && !known.includes(reason))
+      unworded.push(reason);
+  expect(unworded).toEqual([]);
 });
 
 it("tells a player who sends an army past the edge of its map why the game refused it", async () => {

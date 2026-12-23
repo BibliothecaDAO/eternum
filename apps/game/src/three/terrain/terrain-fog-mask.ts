@@ -1,6 +1,6 @@
 import type { TerrainShroudInstance } from "./terrain-types";
 
-export const TERRAIN_FOG_MASK_TEXELS_PER_HEX_WIDTH = 4;
+const TERRAIN_FOG_MASK_TEXELS_PER_HEX_WIDTH = 4;
 
 export interface TerrainFogMaskBounds {
   maxX: number;

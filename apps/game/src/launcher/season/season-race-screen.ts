@@ -27,7 +27,7 @@ interface RaceAtRest {
 }
 
 const GAP = 6;
-const STATUS = { phone: { width: 250, height: 44 }, desktop: { width: 290, height: 44 } } as const;
+const STATUS = { width: 250, height: 44 } as const;
 const ASPECT = {
   phone: { emblem: 30, gap: 10, underFoot: 10, inRow: 2, height: 54 },
   desktop: { emblem: 38, gap: 10, underFoot: 28, inRow: 4, height: 62 },
@@ -59,7 +59,7 @@ const seasonStatus = (race: SeasonRace, openPast: RaceDoors["openPast"], screen:
       { align: openPast === null ? "start" : "center" },
     );
   if (openPast === null) return row([lines(outlined)], { element: { tag: "div", attributes: facts } });
-  const { width, height } = STATUS[layoutOf(screen)];
+  const { width, height } = STATUS;
   return panel({
     width,
     height: winner ? STATUS_WITH_WINNER : height,
@@ -92,7 +92,7 @@ const winnerLine = (
   outcome: NonNullable<SeasonRace["outcome"]>,
   { side, inside, top }: { side: number; inside: number; top: number },
 ): UiBox => {
-  const { width, height } = STATUS.desktop;
+  const { width, height } = STATUS;
   const beside = width + BESIDE_STATUS;
   return { ...outcomeLine(outcome, inside - beside), height, offset: [side + beside, top] };
 };

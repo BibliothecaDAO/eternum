@@ -32,7 +32,7 @@ impl View<'_> {
         if preconfirmed { &self.head.preconfirmed } else { &self.head.world }
     }
 
-    fn scope(&self, game: u32, actor: Option<&str>, visit: Option<&str>) -> Result<Scope, String> {
+    pub fn scope(&self, game: u32, actor: Option<&str>, visit: Option<&str>) -> Result<Scope, String> {
         self.head.preconfirmed.stream_scope(self.registry, game, actor, visit)
     }
 

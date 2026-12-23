@@ -3,7 +3,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 
-const KIT_WORDS = resolve(dirname(fileURLToPath(import.meta.url)), "../src/ui/design-system/kit/words.ts");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const KIT_WORDS = resolve(HERE, "../src/ui/design-system/kit/words.ts");
+const SHARED_WORDS = ["table.ts", "faction.ts"].map((file) => resolve(HERE, "../../../packages/types/src/words", file));
 
 const bare = (node) =>
   node?.type === "TSAsExpression" || node?.type === "TSSatisfiesExpression" ? bare(node.expression) : node;
@@ -38,16 +40,23 @@ const propertyOf = (object, key) =>
       )
     : undefined;
 
-const textOf = (node, constants) =>
-  node?.type === "Literal" && typeof node.value === "string"
-    ? node.value
-    : node?.type === "TemplateLiteral"
-      ? templateTextOf(node, constants)
-      : node?.type === "Identifier"
-        ? textOf(constants.get(node.name), constants)
-        : node?.type === "MemberExpression" && !node.computed && node.object.type === "Identifier"
-          ? textOf(propertyOf(constants.get(node.object.name), node.property.name), constants)
-          : undefined;
+const sharedConstants = () => constantsOf(SHARED_WORDS.map((path) => readFileSync(path, "utf8")).join("\n"));
+
+const followed = (node, constants) => {
+  if (node?.type === "Identifier") {
+    if (constants.has(node.name)) return followed(constants.get(node.name), constants);
+    return node.name === "sharedWords" ? followed(sharedConstants().get("en"), sharedConstants()) : { constants };
+  }
+  if (node?.type !== "MemberExpression" || node.computed) return { node, constants };
+  const owner = followed(node.object, constants);
+  return followed(propertyOf(owner.node, node.property.name), owner.constants);
+};
+
+const textOf = (written, writtenBeside) => {
+  const { node, constants } = followed(written, writtenBeside);
+  if (node?.type === "TemplateLiteral") return templateTextOf(node, constants);
+  return node?.type === "Literal" && typeof node.value === "string" ? node.value : undefined;
+};
 
 const templateTextOf = (template, constants) => {
   const parts = template.expressions.map((expression) => textOf(bare(expression), constants));

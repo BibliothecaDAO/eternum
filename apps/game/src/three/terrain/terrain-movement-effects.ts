@@ -155,7 +155,7 @@ function canonicalMovementInteractions(
   return interactions;
 }
 
-export function resolveTerrainDustSurface(biome: BiomeType | null): TerrainDustSurface | null {
+function resolveTerrainDustSurface(biome: BiomeType | null): TerrainDustSurface | null {
   if (
     biome === BiomeType.Beach ||
     biome === BiomeType.Scorched ||

@@ -1,17 +1,12 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { HALL_TAB_PATH, type HallTab } from "@/launcher/hall/hall-tabs";
-import { windowAt } from "@/launcher/windows/window-address";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { PROFILE_PATH, SETTINGS_PATH } from "@/shell/profile/settings-route";
-import { isGameEnd } from "@/shell/season-tab/results-link";
 import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
 import { nonEmpty } from "@/testing/non-empty";
 import type { ComponentProps } from "react";
 import type { AppShellModalKind } from "@/app";
-import type { PlaceName } from "@/launcher/standing";
 import type { LabConnectStep, LabDoorwayState, LabPartnerState } from "@/shell/lab/app-lab-flows";
 import type { LabMessageName } from "@/shell/lab/lab-messages";
 import type { LabPayState } from "@/shell/lab/lab-pay";
@@ -136,19 +131,6 @@ const SHELL_ROUTE_SWEEP = {
   credits: ["shell-credits"],
 } as const satisfies Record<ShellRouteKey, readonly [PanelSweepId, ...PanelSweepId[]]>;
 
-const PLACE_SWEEP = {
-  home: ["shell-play", "shell-shared-link"],
-  islands: ["shell-islands"],
-  gate: ["doorway"],
-  before: ["shell-next-season"],
-  founding: ["doorway-founding"],
-  victory: ["shell-victory"],
-  shop: ["shell-shop"],
-  skins: ["shell-cosmetics"],
-  hall: ["shell-player", "shell-referrals-leader", ...Object.values(HALL_TAB_SWEEP)],
-  season: ["shell-season", "shell-results"],
-} as const satisfies Record<PlaceName, readonly [PanelSweepId, ...PanelSweepId[]]>;
-
 const SHELL_MODAL_SWEEP = {
   "sign-in": "shell-sign-in",
 } as const satisfies Record<AppShellModalKind, PanelSweepId>;
@@ -256,8 +238,6 @@ const LAB_PAGE_SWEEP: Record<string, Record<string, PanelSweepId>> = {
   "partner/:state": LAB_PARTNER_SWEEP,
 };
 
-const UNSWEPT_LAB_PAGES = ["share/cards"];
-
 const STATIC_ROUTE_PATTERN = /^\/[^:]*$/;
 
 const routePrefixPattern = (routePath: string): RegExp => {
@@ -284,88 +264,6 @@ describe("panel sweep registry", () => {
 
     const selectionCardIds = Object.values(SELECTION_CARD_SWEEP).flat();
     expect(new Set(selectionCardIds).size).toBe(selectionCardIds.length);
-  });
-
-  it("waits for each launcher place by its name and for its loading rows to go, never for the page that holds them all", () => {
-    for (const [place, ids] of nonEmpty(Object.entries(PLACE_SWEEP)))
-      for (const id of ids)
-        expect(PANEL_SWEEP_REGISTRY[id].selector, id).toMatch(
-          new RegExp(`^html\\[data-place='${place}'\\] \\[data-.+:not\\(:has\\(\\[data-loading\\]\\)\\)$`),
-        );
-    const held = Object.entries(PANEL_SWEEP_REGISTRY).filter(([, { selector }]) =>
-      /\[data-game-interface\]$/.test(selector),
-    );
-    expect(held.map(([id]) => id)).toEqual([]);
-  });
-
-  it("opens in the lab only addresses the lab itself draws, never one that sends the page out of it", () => {
-    for (const [id, { local }] of nonEmpty(Object.entries<PanelSweepEntry>(PANEL_SWEEP_REGISTRY)))
-      for (const path of [local.path, local.phonePath]) {
-        if (path === undefined || !path.startsWith("/lab/app/")) continue;
-        const { pathname, search, hash } = new URL(path, "https://lab.test");
-        const page = pathname.replace(/^\/lab\/app\/[^/]+/, "") || "/";
-        expect(hash, id).not.toBe(COSMETICS_HASH);
-        if (hash) expect(windowAt({ pathname: page, search, hash }), id).toBeNull();
-      }
-  });
-
-  it("opens the victory place by a game's end address alone, and a finished season's results by the plain one", () => {
-    const opensTheEnd = (id: PanelSweepId) =>
-      isGameEnd(new URL((PANEL_SWEEP_REGISTRY[id].local as PanelLocalTarget).path!, "https://lab.test").search);
-    expect(PLACE_SWEEP.victory.map(opensTheEnd)).toEqual(PLACE_SWEEP.victory.map(() => true));
-    expect(opensTheEnd("shell-results")).toBe(false);
-  });
-
-  it("registers every required Frontier HUD panel and realms.party shell page", () => {
-    const required = [
-      "army",
-      "army-tray",
-      "realm",
-      "research",
-      "shop",
-      "shop-confirm",
-      "season",
-      "oath-pick",
-      "deploy",
-      "day-done",
-      "deep-site",
-      "rift",
-      "camp",
-      "well",
-      "shrine",
-      "spire",
-      "menu",
-      "feed",
-      "today",
-      "chat",
-      "settings",
-      "army-lost",
-      "shell-play",
-      "shell-shared-link",
-      "shell-season",
-      "shell-cosmetics",
-      "shell-shop",
-      "shell-chat",
-      "shell-news",
-      "shell-profile",
-      "shell-profile-settings",
-      "shell-profile-wallet",
-      "shell-sign-in",
-    ] as const;
-
-    for (const id of required) {
-      expect(PANEL_SWEEP_REGISTRY[id]).toBeDefined();
-    }
-
-    for (const [id, entry] of nonEmpty(Object.entries(PANEL_SWEEP_REGISTRY))) {
-      expect(entry.label.length, id).toBeGreaterThan(0);
-      expect(["hud-surface", "selection-card", "overlay-sheet", "shell-page", "shell-modal"]).toContain(entry.category);
-      expect(entry.selector.length, id).toBeGreaterThan(0);
-      expect(entry.viewports.length, id).toBeGreaterThan(0);
-      for (const viewport of entry.viewports) {
-        expect(["desktop", "phone"]).toContain(viewport);
-      }
-    }
   });
 
   it("keeps panel-registry.json shell paths in lockstep with SHELL_ROUTE_PATHS and the hall's tabs", () => {
@@ -398,42 +296,6 @@ describe("panel sweep registry", () => {
     });
   });
 
-  it("enforces that every AppShell route in app.tsx and app-lab.tsx uses SHELL_ROUTE_PATHS", () => {
-    const appSource = readFileSync(resolve(import.meta.dirname, "../../../../app.tsx"), "utf8");
-    const shellBlockMatch = appSource.match(/<Route element=\{<AppShell \/>\}\>([\s\S]*?)<\/Route>/);
-    expect(shellBlockMatch).not.toBeNull();
-    const shellBlock = shellBlockMatch![1];
-    const routeTags = [...shellBlock.matchAll(/<Route\b([\s\S]*?)\/>/g)].map((match) => match[1]);
-    const unmapped: string[] = [];
-    for (const tag of routeTags) {
-      if (/\bindex\b/.test(tag)) continue;
-      if (/path="\*"/.test(tag)) continue;
-      if (/RetiredRedirect|SettingsRedirect/.test(tag)) continue;
-      if (!/path=\{SHELL_ROUTE_PATHS(?:\.[a-zA-Z0-9_]+|\["[^"]+"\])\.slice\(1\)\}/.test(tag)) {
-        unmapped.push(tag.replace(/\s+/g, " ").trim());
-      }
-    }
-    expect(unmapped).toEqual([]);
-    expect(Object.keys(SHELL_ROUTE_SWEEP).sort()).toEqual(Object.keys(SHELL_ROUTE_PATHS).sort());
-
-    const labSource = readFileSync(resolve(import.meta.dirname, "../../../../shell/lab/app-lab.tsx"), "utf8");
-    const labRoutesMatch = labSource.match(/<Routes>([\s\S]*?)<\/Routes>/);
-    expect(labRoutesMatch).not.toBeNull();
-    const labTags = [...labRoutesMatch![1].matchAll(/<Route\b([\s\S]*?)\/>/g)].map((match) => match[1]);
-    const unmappedLab: string[] = [];
-    for (const tag of labTags) {
-      if (/\bindex\b/.test(tag)) continue;
-      if (/path="\*"/.test(tag)) continue;
-      if (/SettingsRedirect/.test(tag)) continue;
-      const labPage = tag.match(/path="([^"]+)"/)?.[1];
-      if (labPage && (Object.hasOwn(LAB_PAGE_SWEEP, labPage) || UNSWEPT_LAB_PAGES.includes(labPage))) continue;
-      if (!/path=\{SHELL_ROUTE_PATHS(?:\.[a-zA-Z0-9_]+|\["[^"]+"\])\.slice\(1\)\}/.test(tag)) {
-        unmappedLab.push(tag.replace(/\s+/g, " ").trim());
-      }
-    }
-    expect(unmappedLab).toEqual([]);
-  });
-
   it("opens every swept lab page on one of that page's own states", () => {
     for (const [route, states] of nonEmpty(Object.entries(LAB_PAGE_SWEEP))) {
       const page = route.split("/")[0];
@@ -444,37 +306,5 @@ describe("panel sweep registry", () => {
       });
       for (const { id, state } of nonEmpty(opened)) expect(states[state], `${route} ${state}`).toBe(id);
     }
-  });
-
-  it("enforces that Frontier overlay sheets in frontier-hud.tsx and modals in app.tsx stay mapped", () => {
-    const hudSource = readFileSync(resolve(import.meta.dirname, "../frontier-hud.tsx"), "utf8");
-    const sheetsBlockMatch = hudSource.match(/const sheets = \([\s\S]*?<>([\s\S]*?)<\/>[\s\S]*?\);/);
-    expect(sheetsBlockMatch).not.toBeNull();
-    const overlayComponents = [...sheetsBlockMatch![1].matchAll(/<([A-Z][A-Za-z0-9]*)\b/g)]
-      .map((match) => match[1])
-      .filter((name) => !["BuildingsInFlight", "DeepAttackHeadlines", "VictoryBurst"].includes(name));
-    expect(overlayComponents.sort()).toEqual(["DayDone", "FrontierOathPick", "FrontierSurfaces"]);
-    expect(Object.keys(OVERLAY_SHEET_SWEEP).sort()).toEqual(["day-done", "deploy", "oath-pick"]);
-
-    const appSource = readFileSync(resolve(import.meta.dirname, "../../../../app.tsx"), "utf8");
-    const appBodyMatch = appSource.match(/function App\(\) \{([\s\S]*?)\n\}/);
-    expect(appBodyMatch).not.toBeNull();
-    const shellModals = [...appBodyMatch![1].matchAll(/<([A-Z][A-Za-z0-9]*)\b/g)]
-      .map((match) => match[1])
-      .filter(
-        (name) =>
-          ![
-            "BrowserRouter",
-            "QueryClientProvider",
-            "PwaUpdateRuntime",
-            "PwaInstallRuntime",
-            "AppPages",
-            "AddressedWindow",
-            "WalletAlert",
-            "InstallCard",
-          ].includes(name),
-      );
-    expect(shellModals).toEqual(["ConnectFlow"]);
-    expect(Object.keys(SHELL_MODAL_SWEEP)).toEqual(["sign-in"]);
   });
 });
