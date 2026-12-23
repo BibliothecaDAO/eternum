@@ -13,7 +13,9 @@ export interface JobFailure {
   cause: string;
 }
 
-type ShardJob = () => Promise<readonly GameFailure[]>;
+export type ShardJob = () => Promise<readonly GameFailure[]>;
+
+export type ShardJobName = "settle ended games" | "pay race rewards" | "keep the Deep paid";
 
 export async function forEachGame<Game extends { game_id: number }>(
   games: readonly Game[],
