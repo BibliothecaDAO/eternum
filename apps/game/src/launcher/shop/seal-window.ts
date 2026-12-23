@@ -55,6 +55,7 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
           sales.gift &&
           tabs({
             label: words.shop.pass,
+            face: "boxed",
             chosen: sealFor,
             choose,
             choices: [
