@@ -148,7 +148,12 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
       const block = readDeepOrderBlock(store, gameId, proven);
       return {
         depth,
-        why: block === "syncing" ? words.deep.syncing : block === "settling" ? words.deep.spireSettling : null,
+        why:
+          block === "syncing"
+            ? words.deep.syncing
+            : block === "settling"
+              ? words.deep.spireSettling
+              : words.deep.wayDownOpen,
         open: block !== "syncing",
       };
     }

@@ -381,7 +381,7 @@ const pastSeasons = (past: readonly PastSeasonRow[]): UiBox[] =>
               press: open,
               end: winner
                 ? [
-                    winner.medal && rankMark(1, 20),
+                    winner.medal && rankMark(1, { size: 20 }),
                     !winner.medal && winner.aspect !== null && aspectIcon(winner.aspect, 20),
                     text(winner.name, TYPE.strong, winner.aspect === null ? TONE.muted : aspectTone(winner.aspect)),
                   ]

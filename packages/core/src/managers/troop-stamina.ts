@@ -394,11 +394,14 @@ const homeStructure = (store: NativeFactStore, home: Home) =>
 
 const castleCap = (store: NativeFactStore, home: Home): number | undefined => {
   const structure = homeStructure(store, home);
-  const rules = store.get("SliceRules", { game_id: home.game_id });
-  if (!structure || !rules) return undefined;
+  if (!structure) return undefined;
   if (structure.base.category !== StructureType.Realm) return 0;
-  const limits = rules.troop_limit_config;
-  const level = structure.base.level;
+  return castleArmies(store, home.game_id, structure.base.level);
+};
+
+export const castleArmies = (store: NativeFactStore, gameId: number, level: number): number | undefined => {
+  const limits = store.get("SliceRules", { game_id: gameId })?.troop_limit_config;
+  if (!limits) return undefined;
   const armies = [limits.settlement_armies, limits.city_armies, limits.kingdom_armies, limits.empire_armies][level];
   if (armies === undefined) throw new Error(`No army cap for castle level ${level}`);
   return Number(armies);

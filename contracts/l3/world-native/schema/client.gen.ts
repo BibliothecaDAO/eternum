@@ -3281,11 +3281,7 @@ export const nativeSyncScopes = {
       "account"
     ]
   },
-  "AccountGlory": {
-    "owners": [
-      "account"
-    ]
-  },
+  "AccountGlory": "shared",
   "AccountSkin": "shared",
   "PackClaimed": {
     "owners": [

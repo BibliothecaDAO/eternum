@@ -65,7 +65,7 @@ const draw = (
                 fix: () => ({ icon: "realm", word: "Upgrade the Castle", onFix }),
                 perHour: () => undefined,
                 onResearch,
-                removal: { asking: false, busy: false, ask: onAsk, remove: vi.fn() },
+                removal: { asking: false, busy: false, refund: 150, ask: onAsk, remove: vi.fn() },
               }
         }
         onClose={() => undefined}
@@ -134,7 +134,7 @@ it("says the Essence the Workshops need against what is held and when the realm 
             fix: () => undefined,
             perHour: () => perHour,
             onResearch: vi.fn(),
-            removal: { asking: false, busy: false, ask: vi.fn(), remove: vi.fn() },
+            removal: { asking: false, busy: false, refund: 150, ask: vi.fn(), remove: vi.fn() },
           }}
           onClose={() => undefined}
         />,
@@ -143,6 +143,7 @@ it("says the Essence the Workshops need against what is held and when the realm 
 
   drawWorkshop(250);
   expect(buttonSeen(host, words.researchTree.upgrade)!.disabled).toBe(true);
+  expect(host.querySelector("[data-removal-refund]")).toBeNull();
   expect(card().textContent).toMatch(/Needs [\d,.K]+ Essence, have 500 · in \d+[dhms]/);
   expect([...host.querySelectorAll("button")].map(seenText)).toEqual(["", "", words.researchTree.upgrade]);
 
@@ -168,12 +169,13 @@ it("asks before it deletes, then deletes on OK", () => {
           fix: () => undefined,
           perHour: () => undefined,
           onResearch: vi.fn(),
-          removal: { asking: true, busy: false, ask: vi.fn(), remove },
+          removal: { asking: true, busy: false, refund: 1_500, ask: vi.fn(), remove },
         }}
         onClose={() => undefined}
       />,
     ),
   );
+  expect(seenText(host.querySelector("[data-removal-refund]")!)).toBe(words.buildingPanel.refund("1,500"));
   act(() =>
     host.querySelector<HTMLButtonElement>(`button[aria-label="${words.buildingPanel.confirmDelete}"]`)!.click(),
   );

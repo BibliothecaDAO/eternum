@@ -233,13 +233,13 @@ describe("prepareTerrainPage", () => {
     }
   });
 
-  it("reuses authoritative explored samples across duplicated terrain vertices", () => {
+  it("keeps one vertex for each point of the ground that neighbouring tiles share", () => {
     const page = prepareTerrainPage(
       createRequest([cell(0, 0, BiomeType.TemperateRainForest), cell(1, 0, BiomeType.TemperateRainForest)]),
     );
 
     expect(page.diagnostics.exploredSurfaceSamples).toBeGreaterThan(0);
-    expect(page.diagnostics.exploredSurfaceSamples).toBeLessThan(page.diagnostics.vertices);
+    expect(page.diagnostics.vertices).toBe(page.diagnostics.exploredSurfaceSamples);
   });
 
   it("warps absolute ground coordinates continuously to break visible material repetition", () => {
