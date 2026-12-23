@@ -210,5 +210,8 @@ it("says a tab's count beside its word on a plate with no picture", () => {
     phone: true,
     choices: [{ key: "a", label: "Friends", badge: { word: "3", label: "3 online" } }],
   });
-  expect(surface.querySelector('[role="tab"] [aria-label="3 online"]')).not.toBeNull();
+  const named = [...surface.querySelectorAll('[role="tab"] [aria-label]')].map((part) =>
+    part.getAttribute("aria-label"),
+  );
+  expect(named).toEqual(["3 online"]);
 });
