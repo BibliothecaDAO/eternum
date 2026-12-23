@@ -1049,6 +1049,7 @@ export class StructureManager {
         model.setWorldBounds(this.currentChunkBounds);
       }
     });
+    this.updateShadowFlags();
   }
 
   private async loadCosmeticStructureModels(cosmeticId: string, assetPaths: string[]): Promise<StructureModel[]> {

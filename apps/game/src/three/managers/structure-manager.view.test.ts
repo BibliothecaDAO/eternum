@@ -56,6 +56,20 @@ const keyOf = (keys: (number | boolean)[]) => hash.computePoseidonHashOnElements
 
 const placeOf = ({ x, z }: { x: number; z: number }) => `${x.toFixed(1)},${z.toFixed(1)}`;
 
+function placesOf(scene: Scene, isCounted: (mesh: InstancedMesh) => boolean) {
+  const places: string[] = [];
+  const matrix = new Matrix4();
+  scene.updateMatrixWorld(true);
+  scene.traverseVisible((object) => {
+    if (!(object instanceof InstancedMesh) || !isCounted(object)) return;
+    for (let index = 0; index < object.count; index++) {
+      object.getMatrixAt(index, matrix);
+      places.push(placeOf(new Vector3().setFromMatrixPosition(matrix)));
+    }
+  });
+  return places.toSorted();
+}
+
 function openMap() {
   const { store, row: home } = frontierDay();
   const projection = new WorldSpatialProjection({ store });
@@ -121,20 +135,8 @@ function openMap() {
       projection.flush();
     },
     labels: () => [...labels],
-    buildings: () => {
-      const places: string[] = [];
-      const matrix = new Matrix4();
-      scene.updateMatrixWorld(true);
-      scene.traverseVisible((object) => {
-        const isBuilding = object instanceof InstancedMesh && object.castShadow;
-        if (!isBuilding) return;
-        for (let index = 0; index < object.count; index++) {
-          object.getMatrixAt(index, matrix);
-          places.push(placeOf(new Vector3().setFromMatrixPosition(matrix)));
-        }
-      });
-      return places.toSorted();
-    },
+    buildings: () => placesOf(scene, (mesh) => mesh.castShadow),
+    flatShadows: () => placesOf(scene, (mesh) => !mesh.castShadow),
   };
 }
 
@@ -158,4 +160,15 @@ it("draws the mines where the player looks, each once: far across the map, and h
   await map.look(HOME_VIEW);
   expect(map.labels()).toEqual([[101, placeAt(near)]]);
   expect(map.buildings()).toEqual([placeAt(near)]);
+});
+
+it("draws no flat shadow under a mine that already casts a real one", async () => {
+  const map = openMap();
+  const near = { col: 2, row: 3 };
+  map.found(101, near);
+
+  await map.look(HOME_VIEW);
+
+  expect(map.buildings()).toEqual([placeAt(near)]);
+  expect(map.flatShadows()).toEqual([]);
 });
