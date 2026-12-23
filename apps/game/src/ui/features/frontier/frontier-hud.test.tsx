@@ -218,10 +218,10 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
       host.querySelector('section[aria-label="Realm"]') !== null,
       place("Feed").getAttribute("aria-selected"),
     ]).toEqual([false, true, true, "false"]);
-    await press("Research");
-    expect(open("Research")).toBe(true);
-    await press("Research");
-    expect(open("Research")).toBe(false);
+    await press(words.research);
+    expect(open(words.research)).toBe(true);
+    await press(words.research);
+    expect(open(words.research)).toBe(false);
   } finally {
     await act(async () => useUIStore.setState({ selectedBuildingHex }));
   }
@@ -453,11 +453,11 @@ it("opens a phone's Research as a page, which its × closes", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  await pressPlace("Research");
-  const page = surfaceNamed("Research")!;
+  await pressPlace(words.research);
+  const page = surfaceNamed(words.research)!;
   expect(page.hasAttribute("data-kit-sheet")).toBe(true);
   await act(async () => page.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-  expect(surfaceNamed("Research")).toBeNull();
+  expect(surfaceNamed(words.research)).toBeNull();
 });
 
 it("opens a phone's Menu as a page in the one frame, which its ×, Escape and Menu close", async () => {

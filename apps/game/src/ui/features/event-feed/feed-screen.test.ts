@@ -129,7 +129,7 @@ it("keeps its title and close whole at every width, the filters on one row under
     const placed = everyPlaced(
       new UiLayout(
         () => ({ first: 0, held: null }),
-        () => sheet,
+        () => column([]),
       ).place(sheet, 0, 0, space.width, space.height),
     );
     const title = placed.find(({ node }) => node.kind === "text" && node.text === words.events.feed)!;
