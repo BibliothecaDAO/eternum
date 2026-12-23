@@ -29,8 +29,8 @@ afterEach(() => {
 
 const orderOf = (given: Partial<TransferOrder> = {}): TransferOrder => ({
   notices: [],
-  from: { name: "Army 1", art: "knight", troops: 600, after: 500, leaves: false, stamina: undefined },
-  to: { name: "Army 2", art: "knight", troops: 900, after: 1_000, leaves: false, stamina: undefined },
+  from: { name: "Army 1", art: "military", troops: 600, after: 500, leaves: false, stamina: undefined },
+  to: { name: "Army 2", art: "military", troops: 900, after: 1_000, leaves: false, stamina: undefined },
   oathReady: undefined,
   amount: { label: transferTroops.amount("Army 1", "Army 2"), sent: 100, most: 600, choose: vi.fn() },
   ends: emptyTransferLoadout,
@@ -72,7 +72,9 @@ it("sends from its one gold button, and leaves by Cancel", () => {
 
 it("holds the button while the amount is not one to send", () => {
   const { order } = showOrder({ valid: false, verb: transferTroops.pick });
-  buttonSeen(surface, transferTroops.pick)!.click();
+  const held = buttonSeen(surface, transferTroops.pick)!;
+  expect(held.disabled).toBe(true);
+  held.click();
   expect(order.send).not.toHaveBeenCalled();
 });
 

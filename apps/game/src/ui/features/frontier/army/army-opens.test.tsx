@@ -218,7 +218,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
       host.querySelector<HTMLButtonElement>(`section[aria-label="Menu"] button[aria-label="${word}"]`)!.click(),
     );
   };
-  const openPage = () => host.querySelector("[data-page]");
+  const openPage = () => host.querySelector("[data-page], [data-kit-sheet]");
   const openSheet = () => host.querySelector("[data-kit-sheet]");
 
   it.each(["Research", "Feed", "Chat"])(
