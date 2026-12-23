@@ -29,7 +29,7 @@ import {
   SEAL_ART_URL,
   shopItemMeaning,
   shopPackArt,
-  troopTypeMeaning,
+  troopSkinMeaning,
 } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -251,7 +251,7 @@ const closedPackCard = (packId: MomentPack, pictureSize: number): UiBox =>
 const giftBanner = ({ isPaid }: NonNullable<ShopView["gift"]>): UiBox =>
   listRow({
     key: "gift",
-    pictureUrl: iconUrl(troopTypeMeaning(GIFT_ARCHER_SKIN.troop)),
+    pictureUrl: iconUrl(troopSkinMeaning(GIFT_ARCHER_SKIN)),
     title: words.shop.firstPurchase.title,
     detail: isPaid ? words.shop.firstPurchase.onItsWay : words.shop.firstPurchase.line,
     wraps: true,

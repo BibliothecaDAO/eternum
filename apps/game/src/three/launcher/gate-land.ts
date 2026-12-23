@@ -174,8 +174,9 @@ export const gateLand = (sealed: boolean): LandSet => ({
   towers: [],
   spires: [{ hex: [0, 0], nudge: SPIRE, layer: "veil", scale: 2.7 }],
   light: { at: [0, 2.6, -2.6], tint: "#a86bff", power: sealed ? 16 : 34, reach: 14 },
-  async dress({ add, each, heightAt }) {
+  async dress({ add, each, heightAt, breathe }) {
     add(finishedMesh(combineParts(standPosts(heightAt)), createProcgenMasonryMaterial(), "Causeway stone"));
+    await breathe();
     const stones: [number, number, number][] = [];
     for (let row = 0; row < 104; row++)
       for (let col = -8; col <= 8; col++) {
@@ -184,6 +185,7 @@ export const gateLand = (sealed: boolean): LandSet => ({
         if (Math.abs(x) + Math.sin(x * 23 + z * 17) * 0.12 < WAY.half) stones.push([x, z, 0.21]);
       }
     add(layCobbles(stones, heightAt, ["#a39a94", "#8d8583", "#b5aca2", "#7b7478"]));
+    await breathe();
     for (const z of [-2, 2, 6])
       for (const side of SIDES) {
         const at = side * (WAY.half + 0.2);

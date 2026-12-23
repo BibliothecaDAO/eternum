@@ -4,7 +4,7 @@ import { Vector3 } from "three";
 import { SIDE_HEX } from "@/tokens";
 
 import { floatMotes, growMeadow, layCobbles, raiseBanner, standBrazier } from "./dressing";
-import type { Pose } from "./camera-walk";
+import type { Pose } from "./camera-pose";
 import { modelPath } from "@/three/utils/model-url";
 
 import { landPlace } from "./land";
@@ -114,7 +114,7 @@ export const homeLand = (
   troops: guarded ? GUARDS : [],
   towers: [{ hex: [6, -14], progress: 100, scale: 1.5 }],
   spires: [],
-  async dress({ add, heightAt, toSun, emblemUrl, phone }) {
+  async dress({ add, heightAt, toSun, emblemUrl, phone, breathe }) {
     const built = [[0, 0, 2], ...TOWN.map(({ nudge }) => [nudge![0], nudge![1], 1.1])] as [number, number, number][];
     const stones: [number, number, number][] = [];
     for (let row = -6; row < 90; row++)
@@ -126,6 +126,7 @@ export const homeLand = (
         if (nearRoad(x, z) + jag * 0.6 < 0.42 || court < 1.75) stones.push([x, z, 0.19]);
       }
     add(layCobbles(stones, heightAt, ["#b9ab94", "#a3957f", "#c9bda6", "#8f8676"]));
+    await breathe();
     for (const x of [-1.72, 1.6]) {
       const brazier = standBrazier(0.5);
       brazier.position.set(x, heightAt(x, 2.95), 2.95);
@@ -174,19 +175,7 @@ const COVER_POSES: Record<"phone" | "desktop", Pose> = {
   phone: { target: [-0.6, 3.4, -2], distance: 26, tilt: 82, turn: 20, fov: 54 },
   desktop: { target: [-1, 3, -2], distance: 24, tilt: 82, turn: 24, fov: 46 },
 };
-const RETURN_POSE: Pose = { target: [-2, 3.4, -4], distance: 30, tilt: 82, turn: 26, fov: 48 };
-
-let coverShown = true;
-const arrivalPose = ({ phone }: PlaceScreen): Pose => {
-  if (!coverShown) return RETURN_POSE;
-  coverShown = false;
-  return COVER_POSES[phone ? "phone" : "desktop"];
-};
 
 export const homePlace = landPlace(homeLand(), restingPose, {
-  arriveFrom: (screen) => ({ pose: arrivalPose(screen), seconds: 2 }),
-  leaveTo: (screen) => ({
-    pose: { ...restingPose(screen), target: [0.1, 0.75, 2.6], distance: 4.6 },
-    seconds: 0.9,
-  }),
+  opening: ({ phone }) => ({ pose: COVER_POSES[phone ? "phone" : "desktop"], seconds: 2 }),
 });

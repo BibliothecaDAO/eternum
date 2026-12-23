@@ -476,7 +476,7 @@ const staminaRefilled = (promised) => `(() => {
   return minuteRegained >= 0 && minuteRegained <= 1 && Number(meter.getAttribute("aria-valuenow")) >= Number(bought);
 })()`;
 
-async function getThePass({ browser }) {
+async function getThePass({ browser, extraScreenshot }) {
   while (browser.read(SHEET_NAME) !== null) {
     browser.press("Escape");
     await readUntil(
@@ -496,10 +496,12 @@ async function getThePass({ browser }) {
   }
   const card = await readUntil(() => browser.read(SEAL_CARD), Boolean, SHEET_WAIT_MS);
   if (!card) return { shop: shop.name, card };
+  extraScreenshot("seal-card");
   browser.tap(card.offset);
   const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
   const pass = await readUntil(() => browser.read(sheetButton(pay)), Boolean, SHEET_WAIT_MS);
   if (!pass) return { shop: shop.name, card: card.name, pass };
+  extraScreenshot("seal-window");
   reportTheFirstFrame(browser, "pass-held", passHeld);
   browser.tap(pass.offset);
   return {

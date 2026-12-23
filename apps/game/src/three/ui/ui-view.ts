@@ -61,6 +61,7 @@ interface Scroller {
   placed: UiPlaced;
   offset: number;
   target: number;
+  atLatest: boolean;
 }
 
 interface PlacedInput extends UiPlaced {
@@ -117,6 +118,20 @@ const SELECTION_STRENGTH = 0.35;
 const SCROLLBAR_WIDTH_PX = 4;
 const SCROLLBAR_MIN_PX = 28;
 
+const UNMOVED: UiMove = { x: 0, y: 0, scale: 1 };
+const WINDOW_STARTS_AT = 0.96;
+
+const fromFoot = (page: UiPlaced, dialog: UiPlaced, share: number): UiMove => ({
+  ...UNMOVED,
+  y: (1 - share) * (page.y + page.height - dialog.y),
+  strength: 1,
+});
+
+const fromMiddle = ({ x, y, width, height }: UiPlaced, share: number): UiMove => {
+  const scale = WINDOW_STARTS_AT + (1 - WINDOW_STARTS_AT) * share;
+  return { x: (x + width / 2) * (1 - scale), y: (y + height / 2) * (1 - scale), scale, strength: share };
+};
+
 let layersOpened = 0;
 
 export class UiView {
@@ -135,6 +150,7 @@ export class UiView {
   private readonly fonts = new Map<string, boolean>();
   private readonly layers = new Map<string, OpenLayer>();
   private readonly focusedWhen = new Map<string, string | undefined>();
+  private readonly shownWhen = new Map<string, string | undefined>();
   private readonly runningOut = new Map<string, RunningOut>();
   private runAt = 0;
   private modal: string | null = null;
@@ -156,6 +172,7 @@ export class UiView {
   private readonly mists = new UiMistMemory(() => this.standsStill());
   private readonly falls = new UiPressFall(() => this.standsStill());
   private readonly rises = new UiPointedRise(() => this.standsStill());
+  private windowShare = 1;
   private readonly listening = new AbortController();
 
   constructor(
@@ -199,6 +216,11 @@ export class UiView {
     const { top, bottom } = this.surface.getBoundingClientRect();
     const covered = (inset: string, away: number) => Math.max(0, (parseFloat(inset) || 0) - Math.max(0, away));
     return { head: covered(paddingTop, top), foot: covered(paddingBottom, window.innerHeight - bottom) };
+  }
+
+  openWindowBy(share: number): void {
+    this.windowShare = share;
+    this.stale = true;
   }
 
   invalidate(): void {
@@ -258,10 +280,13 @@ export class UiView {
     return this.mists.closing.length > 0;
   }
 
-  dispose(): void {
+  vanish(): void {
     this.mists.follow(null);
     this.root = null;
     this.stale = true;
+  }
+
+  dispose(): void {
     this.listening.abort();
     clearInterval(this.caretBlink);
     this.mirror.clear();
@@ -298,15 +323,23 @@ export class UiView {
     const standing = new Set<string>();
     this.eachScroller(this.root, (placed) => {
       standing.add(placed.id);
-      const { offset, target } = standOf(placed, this.scrollers.get(placed.id));
+      const before = this.scrollers.get(placed.id);
+      const { offset, target } = standOf(placed, before);
       const most = scrollRoom(placed);
-      this.scrollers.set(placed.id, { placed, offset: clamp(offset, 0, most), target: clamp(target, 0, most) });
+      const atLatest = before?.atLatest ?? true;
+      this.scrollers.set(placed.id, {
+        placed,
+        offset: clamp(offset, 0, most),
+        target: clamp(target, 0, most),
+        atLatest,
+      });
       this.moveTo(placed.id, offset);
     });
     for (const id of this.scrollers.keys()) if (!standing.has(id)) this.scrollers.delete(id);
     this.startRunningOut(this.root);
     this.showLayers();
     this.focusCalled();
+    this.showCalled();
     this.stale = true;
     for (const id of standing) this.askOlder(id);
   }
@@ -363,19 +396,15 @@ export class UiView {
   }
 
   private focusCalled(): void {
-    const callable = callableIn(this.root!);
-    const kept = new Set(callable.map(({ id }) => id));
-    for (const id of this.focusedWhen.keys()) if (!kept.has(id)) this.focusedWhen.delete(id);
-    const called = callable.filter(({ id, node }) => {
-      const when = node.element?.focusWhen;
-      const isCalled = when !== this.focusedWhen.get(id);
-      this.focusedWhen.set(id, when);
-      return isCalled;
-    });
-    const last = called.at(-1);
-    if (!last) return;
-    this.mirror.focus(last.id);
-    this.reveal(last.id);
+    const called = lastCalled(this.root!, "focusWhen", this.focusedWhen);
+    if (!called) return;
+    this.mirror.focus(called.id);
+    this.reveal(called.id);
+  }
+
+  private showCalled(): void {
+    const called = lastCalled(this.root!, "showWhen", this.shownWhen);
+    if (called) this.reveal(called.id);
   }
 
   private eachScroller(placed: UiPlaced, visit: (placed: UiPlaced) => void): void {
@@ -393,7 +422,16 @@ export class UiView {
     scroller.offset = clamp(offset, 0, scrollRoom(scroller.placed));
     for (const rows of scroller.placed.children) if (isRows(rows)) this.showRows(rows, scroller);
     this.placeTwin(id);
+    this.tellLatest(scroller);
     this.stale = true;
+  }
+
+  private tellLatest(scroller: Scroller): void {
+    const latest = latestOf(scroller.placed);
+    const atLatest = scrollRoom(scroller.placed) - scroller.offset < AT_LATEST_PX;
+    if (!latest || atLatest === scroller.atLatest) return;
+    scroller.atLatest = atLatest;
+    latest.moved?.(atLatest);
   }
 
   private askOlder(id: string): void {
@@ -446,6 +484,8 @@ export class UiView {
     }
     if (node.kind === "input") return this.drawInput(painter, { ...placed, node }, y, clip);
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
+    if (node.element?.layer?.modal && this.windowShare < 1)
+      return this.drawMovingWindow(painter, placed, node, y, clip);
     const paint = this.paintReady(painter, placed.id, node);
     const lit = paint?.rendered && node.hover?.rendered && placed.id !== this.held && node.paint;
     if (lit) {
@@ -454,12 +494,14 @@ export class UiView {
       const pointed = { ...lit, ...node.hover };
       if (opacity < 1) painter.plate(x, y, width, height, lit, clip);
       if (opacity > 0)
-        painter.moved({ x: 0, y: 0, scale: 1, opacity }, () => painter.plate(x, y, width, height, pointed, clip));
+        painter.moved({ x: 0, y: 0, scale: 1, strength: opacity }, () =>
+          painter.plate(x, y, width, height, pointed, clip),
+        );
     } else if (paint) painter.plate(x, y, width, height, paint, clip);
     const depth = paint?.sinks ? this.falls.depthOf(placed.id, placed.id === this.held) : 0;
     if (paint?.pressed && depth > 0 && depth < 1) {
       const leaving = { ...paint, ...paint.pressed };
-      painter.moved({ x: 0, y: 0, scale: 1, opacity: depth }, () => painter.plate(x, y, width, height, leaving, clip));
+      painter.moved({ x: 0, y: 0, scale: 1, strength: depth }, () => painter.plate(x, y, width, height, leaving, clip));
     }
     const mist = paint?.mist && this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node));
     if (mist) painter.mist(x, y, width, height, mist.behind, clip);
@@ -497,6 +539,17 @@ export class UiView {
     return { ...asked, rendered: id === this.hovered && held.includes(pointed) ? pointed : rest };
   }
 
+  private drawMovingWindow(painter: UiPainter, placed: UiPlaced, ground: UiBox, y: number, clip: UiClip): void {
+    const { x, width, height } = placed;
+    const { paint } = ground;
+    const strength = this.windowShare;
+    if (paint) painter.moved({ ...UNMOVED, strength }, () => painter.plate(x, y, width, height, paint, clip));
+    for (const dialog of placed.children) {
+      const by = ground.align === "end" ? fromFoot(placed, dialog, strength) : fromMiddle(dialog, strength);
+      painter.moved(by, () => this.drawPlaced(painter, dialog, y - placed.y, seenFrom(by, clip)));
+    }
+  }
+
   private paintOf(id: string, { paint, hover, element }: UiBox): UiPaint | undefined {
     if (id === this.held && element?.press && paint?.pressed) return { ...paint, ...paint.pressed };
     return id === this.hovered && hover ? { ...paint, ...hover } : paint;
@@ -520,12 +573,12 @@ export class UiView {
     const view = placed.node.view();
     this.mirror.move(placed.id, view);
     if (!view) return;
-    const { scale, opacity } = view;
+    const { scale, strength } = view;
     const by = {
       x: placed.x * (1 - scale) + view.x,
       y: (placed.y + shift) * (1 - scale) + view.y,
       scale,
-      opacity,
+      strength,
     };
     painter.moved(by, () => drawIn(seenFrom(by, clip)));
   }
@@ -1040,10 +1093,25 @@ const runningOutIn = ({ id, node, children }: UiPlaced): { id: string; lastsMs: 
   ...children.flatMap(runningOutIn),
 ];
 
-const callableIn = (placed: UiPlaced): UiPlaced[] => [
-  ...(placed.node.element?.focusWhen === undefined ? [] : [placed]),
-  ...placed.children.flatMap(callableIn),
+type Call = "focusWhen" | "showWhen";
+
+const callableIn = (placed: UiPlaced, call: Call): UiPlaced[] => [
+  ...(placed.node.element?.[call] === undefined ? [] : [placed]),
+  ...placed.children.flatMap((child) => callableIn(child, call)),
 ];
+
+const lastCalled = (root: UiPlaced, call: Call, answered: Map<string, string | undefined>): UiPlaced | undefined => {
+  const callable = callableIn(root, call);
+  const kept = new Set(callable.map(({ id }) => id));
+  for (const id of answered.keys()) if (!kept.has(id)) answered.delete(id);
+  const called = callable.filter(({ id, node }) => {
+    const when = node.element?.[call];
+    const isCalled = when !== answered.get(id);
+    answered.set(id, when);
+    return isCalled;
+  });
+  return called.at(-1);
+};
 
 function piecesAt(value: string, style: UiInput["style"]): { text: string; x: number; width: number }[] {
   let x = 0;

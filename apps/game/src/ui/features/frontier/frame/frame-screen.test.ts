@@ -325,7 +325,14 @@ describe("a group's one line in the table of seats", () => {
   const everythingOn = (form: keyof typeof PAGES): FrameView => {
     const mark = (label: string) => column([], { width: 40, height: 30, element: { tag: "section", label } });
     const groups = Object.fromEntries(Object.keys(EMPTY).map((name) => [name, () => mark(name)]));
-    const parts = { lesson: "lesson", notice: "notice", quest: "questCard", minimap: "minimap" } as const;
+    const parts = {
+      lesson: "lesson",
+      notice: "notice",
+      quest: "questCard",
+      minimap: "minimap",
+      chat: "chat",
+      chatStrip: "chatStrip",
+    } as const;
     return {
       ...desktop,
       form,
@@ -410,3 +417,47 @@ describe("a group's one line in the table of seats", () => {
     expect(placeOf(view, "stock")).not.toBeNull();
   });
 });
+
+it.each([
+  [900, 420],
+  [900, 700],
+  [720, 700],
+])(
+  "keeps chat clear under the open card, down to the foot of the page (%i high, a card asking %i)",
+  (height, asked) => {
+    const drawn = drawPart(
+      look,
+      frameScreen(
+        look,
+        {
+          ...desktop,
+          partIn: (name) => {
+            if (name === "sheet") return { build: (space) => standing("card", Math.min(asked, space.height)) };
+            if (name === "chat")
+              return { build: (space) => ({ ...standing("chat", Math.min(300, space.height)), width: space.width }) };
+            return null;
+          },
+        },
+        1440,
+        height,
+      ),
+    );
+    clear = drawn.clear;
+    const edges = (label: string) => {
+      const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
+      const top = pageTop(part);
+      return {
+        top,
+        foot: top + parseFloat(part.style.height),
+        left: pageLeft(part),
+        width: parseFloat(part.style.width),
+      };
+    };
+    const [card, chat] = ["card", "chat"].map(edges);
+    expect(card!.foot - card!.top).toBe(Math.min(asked, height - 64 - 12 - 260 - 12));
+    expect(chat!.top).toBeGreaterThan(card!.foot);
+    expect(chat!.foot - chat!.top).toBeGreaterThanOrEqual(260);
+    expect(chat!.foot).toBe(height - 12);
+    expect([chat!.left, chat!.width]).toEqual([1044, 384]);
+  },
+);

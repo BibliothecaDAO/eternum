@@ -107,6 +107,7 @@ const SWEEP_NEEDS: Record<string, (entry: SweepEntry) => Need[]> = {
     ...(entry.label ? [siteInTheRing(entry.label)] : []),
   ],
   "open-structure": (entry) => [entityOnMap(entry.entityId!)],
+  "open-enemy-army": (entry) => [pickedArmyOnMap, entityOnMap(entry.entityId!)],
   "open-spire": () => [pickedArmyAtItsSpire],
   "pick-army": () => [pickedArmyOnMap],
   "open-army": () => [pickedArmyOnMap],

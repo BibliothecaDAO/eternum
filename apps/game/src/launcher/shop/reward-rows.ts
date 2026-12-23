@@ -7,5 +7,5 @@ const ROW_ICON = 28;
 
 export const rewardRows = (rewards: readonly OfferItem[]): UiBox[] =>
   rewards.map(({ label, icon: meaning, figure }) =>
-    listRow({ key: label, lead: [icon(iconUrl(meaning), ROW_ICON)], title: figure, detail: label }),
+    listRow({ key: label, lead: [icon(iconUrl(meaning), ROW_ICON)], title: figure, detail: label, wraps: true }),
   );

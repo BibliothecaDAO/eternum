@@ -23,7 +23,7 @@ import { textWidth } from "./ui-type";
 
 interface UiSizeRowOptions {
   label: string;
-  words: { fewer: string; more: string; max: string };
+  words: { fewer: string; more: string; max: string } | null;
   value: number;
   most: number;
   max?: number;
@@ -249,6 +249,7 @@ export const fieldsOf = (look: UiLook) => {
     const set = { ...options, onSize };
     const by = (change: number, reached: boolean) => (disabled || reached ? undefined : () => onSize(value + change));
     const width = SIZE_STEP_WIDTH;
+    if (!words) return row([slide(set)], { align: "center", grow: 1 });
     return row(
       [
         sizeButton("−", words.fewer, by(-step, value <= 0), { width }),

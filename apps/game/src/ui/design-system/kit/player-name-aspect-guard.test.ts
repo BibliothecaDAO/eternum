@@ -8,7 +8,8 @@ import { ASPECT_HEX } from "@/tokens";
 const SRC = join(__dirname, "../../..");
 
 const SURFACE_ROOTS = [
-  "ui/features/social/realtime-chat/ui",
+  "launcher/match-chat",
+  "launcher/windows",
   "ui/features/event-feed",
   "ui/features/news-headlines",
   "ui/features/frontier",

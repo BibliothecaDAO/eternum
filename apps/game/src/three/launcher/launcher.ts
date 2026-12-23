@@ -8,7 +8,7 @@ import { runRaceLoop } from "@/three/race/race-backend";
 import { settledRenderProfile } from "@/three/render-profile";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 
-import { CameraWalk } from "./camera-walk";
+import { type Pose, setCameraToPose } from "./camera-pose";
 import type { Place, PlaceFiles, PlaceScreen } from "./place";
 
 interface Standing {
@@ -16,7 +16,11 @@ interface Standing {
   phone: boolean;
   place: Place;
   camera: PerspectiveCamera;
-  walk: CameraWalk;
+}
+
+interface Told {
+  loaded?(): void;
+  covered?(): void;
 }
 
 const PIECE_MS = 4;
@@ -40,62 +44,95 @@ const placeScreen = (): PlaceScreen => ({
   phone: !window.matchMedia(HUD_QUERIES.desktop).matches,
 });
 
-const movesAreCut = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const isOnControl = ({ target }: Event): boolean =>
+  target instanceof Element && target.closest("a, button, input, textarea, select, [role]") !== null;
 
 export class Launcher {
   private standing: Standing | null = null;
-  private readonly ahead = new Set<PlaceFiles>();
-  private readonly kept = new Set<Standing>();
+  private goal: PlaceFiles | null = null;
+  private readonly ahead = new Map<PlaceFiles, Promise<Standing | null>>();
+  private readonly loads = new Map<PlaceFiles, Promise<void>>();
+  private kept: readonly Standing[] = [];
   private stopLoop: (() => void) | null = null;
   private turn = 0;
+  private hasOpened = false;
+  private readonly travel: AppScreen["travel"];
 
   constructor(
     private readonly screen: AppScreen,
     private readonly emblemUrl: string,
   ) {
-    const cut = () => this.standing?.walk.cut();
+    this.travel = screen.travel;
+    void screen.interface.readyTravel();
+    const cut = (event: Event) => {
+      if (!isOnControl(event)) this.travel.cut();
+    };
     window.addEventListener("pointerdown", cut, { capture: true });
     window.addEventListener("keydown", cut, { capture: true });
     window.addEventListener("resize", () => this.fitCamera());
   }
 
-  async goTo<Built extends Place>(files: PlaceFiles<Built>, onLoaded = () => {}): Promise<Built | null> {
+  async goTo<Built extends Place>(files: PlaceFiles<Built>, told: Told = {}): Promise<Built | null> {
     const turn = ++this.turn;
+    const isWanted = () => this.turn === turn;
+    this.goal = files;
     const kept = this.keptPlaceOf(files);
-    if (kept) return this.returnTo(kept) as Built;
-    await files.load();
-    if (this.turn !== turn) return null;
-    onLoaded();
-    const left = this.walkOut();
-    this.keepOnly(settledRenderProfile().standingPlaces - 1);
-    const next = await this.build(files, () => this.turn === turn);
-    await left;
-    if (this.turn !== turn) {
-      next.place.dispose();
-      return null;
+    if (kept) {
+      await this.closeMist();
+      return isWanted() ? (this.arriveAt(kept) as Built) : null;
     }
-    this.arriveAt(next);
-    return next.place as Built;
+    await Promise.all([
+      this.load(files).then(() => isWanted() && told.loaded?.()),
+      this.closeMist().then(() => isWanted() && this.stopLoop && told.covered?.()),
+    ]);
+    if (!isWanted()) return null;
+    const next = (await this.builtAhead(files)) ?? (await this.build(files, isWanted));
+    return next && isWanted() ? (this.arriveAt(next) as Built) : null;
   }
 
-  async loadAhead(neighbours: readonly (() => Promise<PlaceFiles>)[], isNear: () => boolean): Promise<void> {
+  async leavePlace(): Promise<void> {
+    if (this.stopLoop) await this.travel.leave();
+  }
+
+  private async closeMist(): Promise<void> {
+    if (!this.stopLoop) {
+      this.travel.cover();
+      if (this.hasOpened) this.show();
+    }
+    await this.travel.leave();
+  }
+
+  endTravel(): void {
+    this.travel.cut();
+  }
+
+  async buildAhead(neighbours: readonly (() => Promise<PlaceFiles>)[], isNear: () => boolean): Promise<void> {
     for (const filesOf of neighbours.slice(0, settledRenderProfile().standingPlaces - 1)) {
+      await this.untilQuiet();
       if (!isNear()) return;
       const files = await filesOf();
-      if (this.keptPlaceOf(files)) continue;
-      this.ahead.add(files);
-      await files.load();
+      if (this.keptPlaceOf(files) || this.ahead.has(files)) continue;
+      const building = this.buildOneAhead(files, () => isNear() || this.goal === files);
+      this.ahead.set(files, building);
+      await building.finally(() => this.ahead.delete(files));
     }
   }
 
-  async walkOut(): Promise<void> {
-    if (!this.standing || !this.stopLoop) return;
-    const move = this.standing.place.leaveTo?.(placeScreen());
-    if (move) await this.standing.walk.leave(move);
+  private async buildOneAhead(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
+    await this.load(files);
+    await this.untilQuiet(() => this.goal === files);
+    const hasRoom = this.goal === files || this.kept.length < settledRenderProfile().standingPlaces;
+    return isWanted() && hasRoom ? this.build(files, isWanted) : null;
+  }
+
+  private async builtAhead(files: PlaceFiles): Promise<Standing | null> {
+    return this.keptPlaceOf(files) ?? (await this.ahead.get(files)?.catch(() => null)) ?? null;
   }
 
   pause(): void {
     this.turn += 1;
+    this.goal = null;
+    if (this.stopLoop) this.travel.cut();
     this.stopDrawing();
     this.screen.standPlace(false);
   }
@@ -104,40 +141,61 @@ export class Launcher {
     this.pause();
     this.standing = null;
     this.keepOnly(0);
-    this.ahead.forEach((files) => files.forget());
-    this.ahead.clear();
+    this.loads.forEach((_loading, files) => files.forget());
+    this.loads.clear();
+  }
+
+  private async load(files: PlaceFiles): Promise<void> {
+    const loading = this.loads.get(files) ?? files.load();
+    this.loads.set(files, loading);
+    try {
+      await loading;
+    } catch (error) {
+      this.loads.delete(files);
+      throw error;
+    }
+  }
+
+  private async untilQuiet(isUrgent = () => false): Promise<void> {
+    while (this.stopLoop && !isUrgent() && !this.travel.rests) await nextFrame();
   }
 
   private keptPlaceOf(files: PlaceFiles): Standing | undefined {
     const { phone } = placeScreen();
-    return [...this.kept].find((kept) => kept.files === files && kept.phone === phone);
+    return this.kept.find((kept) => kept.files === files && kept.phone === phone);
   }
 
   private keepOnly(count: number): void {
-    const oldestFirst = [...this.kept].filter((kept) => kept !== this.standing);
-    for (const kept of oldestFirst.slice(0, Math.max(0, this.kept.size - count))) {
-      this.kept.delete(kept);
-      kept.place.dispose();
-    }
+    const leftLongestFirst = this.kept.filter((kept) => kept !== this.standing);
+    const givenBack = leftLongestFirst.slice(0, Math.max(0, this.kept.length - count));
+    this.kept = this.kept.filter((kept) => !givenBack.includes(kept));
+    givenBack.forEach(({ place }) => place.dispose());
+  }
+
+  private keepUnseen(standing: Standing): Standing {
+    this.kept = [standing, ...this.kept];
+    return standing;
+  }
+
+  private keepSeen(standing: Standing): Standing {
+    this.kept = [...this.kept.filter((kept) => kept !== standing), standing];
+    return standing;
   }
 
   private stand(standing: Standing): void {
-    this.standing?.walk.cut();
-    this.standing = standing;
-    this.kept.delete(standing);
-    this.kept.add(standing);
+    this.standing = this.keepSeen(standing);
     standing.place.shown();
   }
 
-  private returnTo(standing: Standing): Place {
-    this.stand(standing);
-    const { place, walk } = standing;
-    walk.standAt(() => place.stand(placeScreen()));
-    this.show();
-    return place;
+  private async build(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
+    try {
+      return await this.buildLoaded(files, isWanted);
+    } finally {
+      this.loads.delete(files);
+    }
   }
 
-  private async build(files: PlaceFiles, isWanted: () => boolean): Promise<Standing> {
+  private async buildLoaded(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
     const breathe = inPieces();
     const { phone } = placeScreen();
     const camera = new PerspectiveCamera(
@@ -146,13 +204,17 @@ export class Launcher {
       CAMERA_REACH.near,
       CAMERA_REACH.far,
     );
+    this.keepOnly(settledRenderProfile().standingPlaces - 1);
     const compile = createPipelineCompiler({ getRenderer: () => this.screen.compiler, getCamera: () => camera });
     const place = await files.build({ compile, screen: placeScreen, emblemUrl: this.emblemUrl, breathe, isWanted });
-    const walk = new CameraWalk(camera, movesAreCut, () => place.stand(placeScreen()));
-    walk.advance(0);
-    place.advance(0, walk.pose);
+    const pose = place.stand(placeScreen());
+    setCameraToPose(camera, pose);
+    place.advance(0, pose);
     if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
-    return { files, phone, place, camera, walk };
+    const standing = { files, phone, place, camera };
+    if (isWanted()) return this.keepUnseen(standing);
+    place.dispose();
+    return null;
   }
 
   private async drawFirstTime(place: Place, camera: PerspectiveCamera, isWanted: () => boolean): Promise<void> {
@@ -164,11 +226,15 @@ export class Launcher {
     });
   }
 
-  private arriveAt(next: Standing): void {
+  private arriveAt(next: Standing): Place {
     this.stand(next);
-    const move = next.place.arriveFrom?.(placeScreen());
-    if (move) void next.walk.arrive(move);
+    const { place } = next;
+    const opening = this.hasOpened ? undefined : place.opening?.(placeScreen());
+    this.hasOpened = true;
+    if (opening) this.travel.open(opening);
+    else this.travel.arrive(place.arrivesFrom);
     this.show();
+    return place;
   }
 
   private show(): void {
@@ -184,22 +250,34 @@ export class Launcher {
   private stopDrawing(): void {
     this.stopLoop?.();
     this.stopLoop = null;
-    this.standing?.walk.cut();
   }
 
   private stopAfter(error: unknown): void {
     this.stopDrawing();
+    this.travel.cover();
     console.error("launcher_place_failed", error);
   }
 
   private draw(seconds: number): void {
-    const { standing, screen } = this;
-    if (!standing || screen.isLost) return;
-    const { place, walk, camera } = standing;
-    walk.advance(seconds);
-    place.advance(seconds, walk.pose);
-    screen.setLens(place.lens?.(walk.pose) ?? null);
+    const { standing, screen, travel } = this;
+    if (screen.isLost) return;
+    travel.advance(seconds);
+    screen.interface.showTravel(travel.look);
     screen.interface.advance(seconds);
+    if (travel.isCovered || !standing) this.drawCovered();
+    else this.drawPlace(standing, travel.poseFrom(standing.place.stand(placeScreen())), seconds);
+  }
+
+  private drawCovered(): void {
+    this.screen.setLens(null);
+    this.screen.interface.renderCovered(SCENE_NAME);
+  }
+
+  private drawPlace({ place, camera }: Standing, pose: Pose, seconds: number): void {
+    const { screen } = this;
+    setCameraToPose(camera, pose);
+    place.advance(seconds, pose);
+    screen.setLens(place.lens?.(pose) ?? null);
     screen.interface.renderFrame({ mainScene: place.scene, mainCamera: camera, sceneName: SCENE_NAME });
   }
 

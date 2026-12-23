@@ -4,6 +4,7 @@ import { HUD_QUERIES } from "@/tokens";
 import type { UiVoice } from "@/three/ui/ui-node";
 import type { UiLayer } from "@/three/ui/ui-stage";
 import { UiView, type UiViewStyle } from "@/three/ui/ui-view";
+import { WindowMove } from "@/three/ui/window-move";
 
 import { hudScaleFor } from "./hud-scale";
 import { scaledPainter } from "./scaled-painter";
@@ -148,27 +149,93 @@ export const forwardLayers = {
   },
 };
 
-export function openGameView(name: GameLayerName, style: UiViewStyle, layers: GameLayers = gameLayers): GameView {
+const standView = (name: GameLayerName, style: UiViewStyle, layers: GameLayers) => {
   const surface = layers.surfaceFor(name);
   const view = new UiView(surface, { ...style, onVoice: (voice) => playSound(VOICES[voice]) });
-  let closed = false;
-  const close = layers.add(name, {
+  let isGone = false;
+  const undraw = layers.add(name, {
     draw: (painter) => view.draw(scaledPainter(painter, layers.scale)),
     takeStale: () => view.takeStale(),
     advance: (seconds) => {
       view.advance(seconds);
-      if (closed && !view.isLeaving) close();
+      if (isGone && !view.isLeaving) undraw();
     },
     fit: () => layers.fitSurface(surface),
   });
+  const letGo = () => {
+    view.dispose();
+    surface.remove();
+  };
+  const leave = () => {
+    isGone = true;
+    view.vanish();
+    if (!view.isLeaving) undraw();
+  };
+  return { view, surface, letGo, leave };
+};
+
+export function openGameView(name: GameLayerName, style: UiViewStyle, layers: GameLayers = gameLayers): GameView {
+  const { view, surface, letGo, leave } = standView(name, style, layers);
   return {
     view,
     surface,
     close: () => {
-      closed = true;
-      view.dispose();
-      if (!view.isLeaving) close();
-      surface.remove();
+      letGo();
+      leave();
+    },
+  };
+}
+
+interface LeavingWindow {
+  layers: GameLayers;
+  move: WindowMove;
+  forget(): void;
+}
+
+const leavingWindows = new Set<LeavingWindow>();
+
+const replacesAWindow = (layers: GameLayers): boolean => {
+  const replaced = [...leavingWindows].filter((leaving) => leaving.layers === layers && leaving.move.leftJustNow);
+  replaced.forEach((leaving) => leaving.forget());
+  return replaced.length > 0;
+};
+
+export function openGameWindow(style: UiViewStyle, layers: GameLayers): GameView {
+  const isStill = style.isStill?.() ?? false;
+  const move = new WindowMove({ startsOpen: isStill || replacesAWindow(layers) });
+  const { view, surface, letGo, leave } = standView("popup", style, layers);
+  const showMove = () => view.openWindowBy(move.share);
+  const stopMoving = layers.add("popup", {
+    draw: () => {},
+    takeStale: () => false,
+    advance: (seconds) => {
+      if (move.advance(seconds)) showMove();
+      if (move.isGone) leaving.forget();
+    },
+  });
+  const leaving: LeavingWindow = {
+    layers,
+    move,
+    forget: () => {
+      leavingWindows.delete(leaving);
+      stopMoving();
+      leave();
+    },
+  };
+  const finish = () => {
+    move.finish();
+    showMove();
+  };
+  surface.addEventListener("pointerdown", finish, { capture: true });
+  showMove();
+  return {
+    view,
+    surface,
+    close: () => {
+      letGo();
+      move.leave();
+      leavingWindows.add(leaving);
+      if (isStill) leaving.forget();
     },
   };
 }

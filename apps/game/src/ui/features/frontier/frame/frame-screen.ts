@@ -29,6 +29,7 @@ const BAR_SHADE = 0.86;
 const RAIL = 384;
 const WIDE_RAIL = 440;
 const RAIL_FOOT = 72;
+const CHAT_LEAST = 260;
 const COLUMN_GAP = 12;
 const TABLET_RAIL = 380;
 const SIDE_COLUMN = 320;
@@ -70,6 +71,8 @@ const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
   questCard: 620,
   lesson: 620,
   notice: RAIL,
+  chat: RAIL,
+  chatStrip: RAIL,
   today: 352,
 };
 
@@ -97,6 +100,8 @@ const STOOD = {
   questCard: "quest",
   minimap: "minimap",
   today: "underBar",
+  chat: "chat",
+  chatStrip: "chatStrip",
 } as const satisfies Partial<Record<HudGroup, FramePlaceName>>;
 
 type StoodGroup = keyof typeof STOOD;
@@ -416,10 +421,22 @@ const desktopFrame = (
   const inner = width - EDGE * 2;
   const top = EDGE * 2 + BAR;
   const railWidth = view.partIn("page")?.size === "wide" ? WIDE_RAIL : RAIL;
-  const railHeight = height - top - RAIL_FOOT;
-  const spaceOf = ({ group }: Standing, brief: Brief): GroupSpace => ({
+  const stands = (group: HudGroup) => standing.some((each) => each.group === group);
+  const railHeight = height - top - (stands("chat") && !stands("chatStrip") ? EDGE : RAIL_FOOT);
+  const openedRoom = railHeight - (stands("chat") ? CHAT_LEAST + COLUMN_GAP : 0);
+  const openedTaken = (): number =>
+    standing
+      .filter(({ group, seat }) => OPENED.has(group) && sideOf(seat) === "right")
+      .flatMap((each) => nodesOf(each, spaceOf(each)))
+      .reduce((sum, node) => sum + heightWithin(node, railWidth) + COLUMN_GAP, 0);
+  const roomOf = (group: HudGroup): number => {
+    if (group === "chat") return railHeight - openedTaken();
+    if (group === "chatStrip") return RAIL_FOOT - EDGE;
+    return OPENED.has(group) ? openedRoom : railHeight;
+  };
+  const spaceOf = ({ group }: Standing, brief: Brief = BRIEFS[0]): GroupSpace => ({
     width: ON_A_COMPUTER[group] ?? railWidth,
-    room: railHeight,
+    room: roomOf(group),
     brief,
     upright: true,
   });

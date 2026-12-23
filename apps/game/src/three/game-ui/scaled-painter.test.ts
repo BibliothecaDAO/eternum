@@ -72,8 +72,8 @@ it("moves a view by the scaled distance, its lines as thin as the map's own", ()
   };
   const painter = scaledPainter(page, 2);
   const line = { border: [1, 1, 1, 1], borderWidth: 0.4 } as const;
-  painter.moved({ x: 10, y: 20, scale: 3, opacity: 0.5 }, () => painter.plate(0, 0, 7, 7, line, PAGE));
+  painter.moved({ x: 10, y: 20, scale: 3, strength: 0.5 }, () => painter.plate(0, 0, 7, 7, line, PAGE));
   painter.plate(0, 0, 7, 7, line, PAGE);
-  expect(moves).toEqual([{ x: 20, y: 40, scale: 3, opacity: 0.5 }]);
+  expect(moves).toEqual([{ x: 20, y: 40, scale: 3, strength: 0.5 }]);
   expect(borders).toEqual([0.8, 1]);
 });

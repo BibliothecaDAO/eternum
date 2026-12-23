@@ -138,3 +138,10 @@ it("shows a locked picture in full colour only when asked", () => {
       .length - 1;
   expect([drawnPictures(), drawnPictures(true)]).toEqual([2, 1]);
 });
+
+it("shows its picture alone when asked, and is still told by its name", () => {
+  show(card({ title: "Base", pictureUrl: "/base.png", pictureOnly: true, press: () => {} }));
+  const button = surface.querySelector("button")!;
+  expect(button.textContent).toBe("");
+  expect(button.getAttribute("aria-label")).toBe("Base");
+});

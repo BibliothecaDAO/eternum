@@ -39,10 +39,10 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
   });
   return {
     holds: (rendered) => painter.holds(rendered),
-    moved: ({ x, y, scale: zoom, opacity }, draw) => {
+    moved: ({ x, y, scale: zoom, strength }, draw) => {
       const within = moving;
       moving = true;
-      painter.moved({ x: by(x), y: by(y), scale: zoom, opacity }, draw);
+      painter.moved({ x: by(x), y: by(y), scale: zoom, strength }, draw);
       moving = within;
     },
     plate: (x, y, width, height, paint, clip) => {

@@ -20,7 +20,7 @@ import {
 import { SEASON_DEEP } from "@/shell/season";
 import { settledGraphics, settledRenderProfile } from "@/three/render-profile";
 
-import { setCameraToPose } from "./camera-walk";
+import { setCameraToPose } from "./camera-pose";
 import { type Place, type PlaceBuilding, type PlaceFiles, type PlaceScreen, wholeScreenOf } from "./place";
 
 export interface TowerFoot {
@@ -62,6 +62,7 @@ function standSeason(world: RaceWorld, screen: () => PlaceScreen): SeasonPlace {
   if (!movesAtRest) settleRaceWorld(world);
   return {
     scene: world.scene,
+    arrivesFrom: { distance: 1.04, turn: -0.5, tilt: -0.25 },
     shown: () => world.terrain.tintWhatStandsOnIt(),
     stand: (at) => raceStand(lookOf(at), aspectOf(at)),
     standTowers(entries, goal) {

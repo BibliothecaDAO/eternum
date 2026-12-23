@@ -81,16 +81,16 @@ const movesAt = (passed: number, isStill = false) =>
 
 it("opens a bursting title's ring as its word drops in, then fades the whole", () => {
   const [whole, ring, word] = movesAt(0);
-  expect(whole).toMatchObject({ opacity: 1 });
-  expect(ring).toMatchObject({ scale: 0.15, opacity: 1 });
-  expect(word).toMatchObject({ y: -40, opacity: 0 });
+  expect(whole).toMatchObject({ strength: 1 });
+  expect(ring).toMatchObject({ scale: 0.15, strength: 1 });
+  expect(word).toMatchObject({ y: -40, strength: 0 });
   expect(movesAt(700).slice(1)).toMatchObject([
-    { scale: 1, opacity: 0 },
-    { y: 0, opacity: 1 },
+    { scale: 1, strength: 0 },
+    { y: 0, strength: 1 },
   ]);
-  expect(movesAt(1_500)[0]).toMatchObject({ opacity: 0 });
+  expect(movesAt(1_500)[0]).toMatchObject({ strength: 0 });
 });
 
 it("stands a bursting title still, with no ring, for a player who wants less motion", () => {
-  expect(movesAt(0, true)).toEqual([{ x: 0, y: 0, scale: 1, opacity: 1 }, null, { x: 0, y: 0, scale: 1 }]);
+  expect(movesAt(0, true)).toEqual([{ x: 0, y: 0, scale: 1, strength: 1 }, null, { x: 0, y: 0, scale: 1 }]);
 });

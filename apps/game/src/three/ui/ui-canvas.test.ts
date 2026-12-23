@@ -62,6 +62,24 @@ it("keeps a drawing that runs past its box off the drawing beside it", () => {
   ]);
 });
 
+it("holds a phone's match with chat open on its first picture, no drawing over another", () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
+  const atlas = new UiAtlas({ initTexture: () => {}, copyTextureToTexture: () => {} });
+  const squares = [484, 349, 293, 270, 259, 259, 248, 242, 242, 237, 236, 236, 214, 214, 214, 203, 203, 203, 203, 158];
+  const words = Array.from({ length: 120 }, (_, index) => [40 + ((index * 37) % 180), 56 + ((index * 8) % 64)]);
+  const placed = [...squares.map((side) => [side, side]), ...words].map(([width, height], index) =>
+    atlas.sprite(String(index), width!, height!, () => {}),
+  );
+  const overlaps = placed.flatMap((one, index) =>
+    placed.slice(index + 1).filter((other) => {
+      if (!one || !other) return true;
+      const apart = one.left + one.width <= other.left || other.left + other.width <= one.left;
+      return !apart && one.top < other.top + other.height && other.top < one.top + one.height;
+    }),
+  );
+  expect(overlaps).toEqual([]);
+});
+
 const drawWithAnyPen = () => {
   const pen = new Proxy({}, { get: () => () => {}, set: () => true });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
@@ -106,16 +124,16 @@ it("says so when even its largest picture cannot hold what a view shows", () => 
   expect(paintDrawings(40)).toEqual({ drawn: 32, sheets: [2048, 4096], complaints: 1 });
 });
 
-it("thins everything a view draws by the view's own opacity, a view within a view by both", () => {
+it("thins everything a view draws by the view's own strength, a view within a view by both", () => {
   drawWithAnyPen();
   const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
   canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
   const paint = { fill: [1, 0, 0, 1], border: [0, 0, 1, 0.5], borderWidth: 2 } as const;
   const at = { x: 0, y: 0, scale: 1 };
   canvas.paint((painter) => {
-    painter.moved({ ...at, opacity: 0.5 }, () => {
+    painter.moved({ ...at, strength: 0.5 }, () => {
       painter.plate(0, 0, 10, 10, paint, PAGE);
-      painter.moved({ ...at, opacity: 0.5 }, () => painter.plate(0, 0, 10, 10, paint, PAGE));
+      painter.moved({ ...at, strength: 0.5 }, () => painter.plate(0, 0, 10, 10, paint, PAGE));
     });
     painter.moved(at, () => painter.plate(0, 0, 10, 10, paint, PAGE));
   });

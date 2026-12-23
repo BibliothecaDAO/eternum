@@ -2048,5 +2048,30 @@
     "art": "pasture",
     "label": "Pasture",
     "family": "Structures"
+  },
+  "troop-skin-sunforged-brass": {
+    "art": "troop-skin-sunforged-brass",
+    "label": "Sunforged Brass",
+    "family": "Troops"
+  },
+  "troop-skin-alabaster-choir": {
+    "art": "troop-skin-alabaster-choir",
+    "label": "Alabaster Choir",
+    "family": "Troops"
+  },
+  "troop-skin-vitriol-scorch": {
+    "art": "troop-skin-vitriol-scorch",
+    "label": "Vitriol Scorch",
+    "family": "Troops"
+  },
+  "troop-skin-astral-compass": {
+    "art": "troop-skin-astral-compass",
+    "label": "Astral Compass",
+    "family": "Troops"
+  },
+  "troop-skin-gilded-bone": {
+    "art": "troop-skin-gilded-bone",
+    "label": "Gilded Bone",
+    "family": "Troops"
   }
 }

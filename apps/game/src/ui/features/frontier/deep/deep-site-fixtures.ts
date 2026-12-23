@@ -1,3 +1,4 @@
+import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { DEEP_RULES, deepRingRates } from "../../../../../../../packages/core/src/test-support/deep-rules";
 import { deepLossForArmy, emptyTransferLoadout, oathBit } from "@bibliothecadao/eternum";
@@ -31,6 +32,7 @@ const slot = (
     aspectId,
     side,
     troops: { category, tier: "T1" },
+    art: troopMeaning({ category, tier: "T1" }),
     oaths: oathMask,
     relics,
     count,
@@ -268,6 +270,7 @@ export const DEEP_SITE_CASES = {
       army: 12_400,
       defender: 15_000,
       attackerTroops: { category: "Knight", tier: "T1" },
+      attackerArt: troopMeaning({ category: "Knight", tier: "T1" }),
       defenderTroops: { category: "Knight", tier: "T1" },
       result: { troopsLost: 4_580, guardLeft: 0 },
     },
@@ -291,6 +294,7 @@ export const DEEP_SITE_CASES = {
       army: 12_400,
       defender: 1_200,
       attackerTroops: { category: "Archer", tier: "T1" },
+      attackerArt: troopMeaning({ category: "Archer", tier: "T1" }),
       defenderTroops: { category: "Paladin", tier: "T1" },
       result: { troopsLost: 550, guardLeft: 0 },
     },

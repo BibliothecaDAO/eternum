@@ -18,7 +18,7 @@ import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { useSeasonEnd } from "@/shell/value/season-reward";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
-import { useRealtimeChatSelector } from "@/ui/features/social";
+import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
 import { inviteFactsOf } from "../invite/invite-facts";

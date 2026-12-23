@@ -94,6 +94,13 @@ it.each<[string, SealCode, string]>([
   expect(page.text()).toContain(line);
 });
 
+it("says whose invite a friend's code joined", async () => {
+  await openWith({ held: false });
+  await send("WXYZ2345", { held: false, invite: { name: "Emberhand" } });
+  expect(redeem.mock.calls).toEqual([["WXYZ2345"]]);
+  await settled(() => expect(page.text()).toContain(sealCode.joinedInvite("Emberhand")));
+});
+
 it("tells a Seal holder a second Seal code gives nothing, and keeps the code typed", async () => {
   await openWith({ held: true });
   redeem.mockRejectedValue(new IdentityRequestError(409, "seal_already_held"));

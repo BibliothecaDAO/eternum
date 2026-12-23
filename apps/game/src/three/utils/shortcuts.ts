@@ -1,23 +1,8 @@
 import { KeyModifiers } from "@/hooks/store/use-shortcut-store";
-import { CentralizedShortcutManager, getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
+import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 import { SceneName } from "@/three/types/common";
 import type { SceneManager } from "@/three/scene-manager";
 import { skipGameEnd } from "../effects/endgame/sequence";
-
-/**
- * Register a shortcut from a Three.js scene or other non-React context
- */
-const registerShortcut = (config: {
-  id: string;
-  key: string;
-  modifiers?: KeyModifiers;
-  description: string;
-  action: () => void;
-  condition?: () => boolean;
-}): void => {
-  const shortcut = CentralizedShortcutManager.createShortcut(config);
-  getShortcutManager().registerShortcut(shortcut);
-};
 
 /**
  * Unregister a shortcut by ID
@@ -44,14 +29,13 @@ export class SceneShortcutManager {
   /**
    * Check if the current scene matches the allowed scenes for a shortcut
    */
-  private isCurrentSceneAllowed(allowedScenes: SceneName | SceneName[]): boolean {
+  private isCurrentSceneAllowed(allowedScene: SceneName): boolean {
     if (!this.sceneManager) return true; // Allow if no scene manager
 
     const currentScene = this.sceneManager.getCurrentScene();
     if (!currentScene) return true; // Allow if no current scene
 
-    const scenesToCheck = Array.isArray(allowedScenes) ? allowedScenes : [allowedScenes];
-    return scenesToCheck.includes(currentScene);
+    return currentScene === allowedScene;
   }
 
   /**
@@ -67,7 +51,7 @@ export class SceneShortcutManager {
     modifiers?: KeyModifiers;
     description: string;
     action: () => void;
-    sceneRestriction?: SceneName | SceneName[];
+    sceneRestriction?: SceneName;
     condition?: () => boolean;
   }): void {
     const fullId = `${this.scenePrefix}.${config.id}`;
@@ -92,11 +76,12 @@ export class SceneShortcutManager {
       return true;
     };
 
-    registerShortcut({
+    getShortcutManager().registerShortcut({
       id: fullId,
       key: config.key,
       modifiers: config.modifiers,
       description: config.description,
+      scene: config.sceneRestriction,
       action: () => {
         if (config.key.toLowerCase() === "escape" && skipGameEnd()) return;
         config.action();

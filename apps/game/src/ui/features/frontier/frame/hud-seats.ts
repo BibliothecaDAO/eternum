@@ -43,6 +43,8 @@ export const HUD_SEATS = {
   questCard: { phone: seat("top", 5), computer: seat("bottom", 2) },
   lesson: { phone: seat("topLeft", 3), tablet: seat("bottomLeft", 6), computer: seat("bottom", 3) },
   notice: { phone: seat("bottom", 5), tablet: seat("bottomLeft", 5), computer: seat("bottom", 4) },
+  chatStrip: { phone: null, computer: seat("bottomRight", 0) },
+  chat: { phone: null, computer: seat("bottomRight", 1) },
   sheet: { phone: seat("bottom", 4), computer: seat("topRight", 9) },
   realmCard: { phone: seat("top", 9), tablet: seat("topLeft", 9), computer: seat("topRight", 9) },
   today: { phone: seat("top", 9), computer: seat("top", 9) },

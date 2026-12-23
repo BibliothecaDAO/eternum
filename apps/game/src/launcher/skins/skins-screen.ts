@@ -6,13 +6,14 @@ import { APP_LOOK } from "@/three/ui/ui-look";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import type { SkinAction, SkinCard, SkinsView } from "./use-skins-view";
+import type { ArmySkinChoice, SkinAction, SkinCard, SkinsView } from "./use-skins-view";
 
 const { type: TYPE, tone: TONE } = APP_LOOK;
 const PANEL_WIDTH = 860;
 const CARD_GAP = 8;
 const CARDS_ACROSS = { phone: 3, desktop: 6 } as const;
 const PICTURE = { phone: 64, desktop: 84 } as const;
+const ARMY_PICTURE = { phone: 52, desktop: 60 } as const;
 
 interface SkinsLinks {
   linkWallet: () => void;
@@ -49,6 +50,11 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, size: UiPageSize
           view.cards.map((shown) => skinCard(shown, PICTURE[layout])),
           { width: inside, across: CARDS_ACROSS[layout], gap: CARD_GAP },
         ),
+        text(words.armySkins.title, TYPE.label, TONE.gold, { element: { tag: "p" } }),
+        cardGrid(
+          view.armySkins.map((shown) => armySkinCard(shown, ARMY_PICTURE[layout], size.phone)),
+          { width: inside, across: view.armySkins.length, gap: CARD_GAP },
+        ),
         tabs({
           label: words.rank,
           face: "boxed",
@@ -61,6 +67,25 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, size: UiPageSize
     size,
   );
 }
+
+const armySkinCard = (
+  { id, name, icon, held, worn, picked, pick }: ArmySkinChoice,
+  picture: number,
+  pictureOnly: boolean,
+): UiBox =>
+  card({
+    inPanel: true,
+    key: id,
+    title: name,
+    pictureUrl: iconUrl(icon, 128),
+    pictureSize: picture,
+    pictureOnly,
+    state: worn ? "own" : held ? "plain" : "locked",
+    vivid: true,
+    chosen: picked,
+    press: pick,
+    attributes: { "data-army-skin": id, "data-held": String(held), ...(worn && { "data-worn": "" }) },
+  });
 
 const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, picture: number): UiBox =>
   card({
@@ -87,6 +112,7 @@ function actionNode(action: SkinAction, { linkWallet, open }: SkinsLinks): UiBox
       return loadingRows(words.homeStep.loading, 1);
     case "note":
     case "locked":
+    case "army":
       return null;
     case "wallet":
       return button(words.cosmetics.connectWallet, linkWallet, { ...ACTION_SIZE, iconUrl: iconUrl("backpack") });

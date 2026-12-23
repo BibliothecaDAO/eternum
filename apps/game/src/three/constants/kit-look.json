@@ -114,7 +114,7 @@
       "piece": "pill",
       "tall": { "over": 64, "piece": "block" }
     },
-    "own": { "letters": "light", "fill": "#2fa98c", "states": { "off": { "letters": "off" } }, "piece": "pill-own" },
+    "own": { "letters": "light", "fill": "#1f7a54", "states": { "off": { "letters": "off" } }, "piece": "pill-own" },
     "ally": { "letters": "light", "fill": "#4a8bd2", "states": { "off": { "letters": "off" } }, "piece": "pill-ally" },
     "foe": { "letters": "light", "fill": "#c84a38", "states": { "off": { "letters": "off" } }, "piece": "pill-foe" },
     "tab": {
@@ -148,7 +148,7 @@
       "piece": "medalglass"
     },
     "portrait": { "letters": "light", "fill": "#3a354d", "states": { "off": { "letters": "off" } }, "piece": "medal" },
-    "own": { "letters": "light", "fill": "#2fa98c", "states": { "off": { "letters": "off" } }, "piece": "seal-own" },
+    "own": { "letters": "light", "fill": "#1f7a54", "states": { "off": { "letters": "off" } }, "piece": "seal-own" },
     "ally": { "letters": "light", "fill": "#4a8bd2", "states": { "off": { "letters": "off" } }, "piece": "seal-ally" },
     "foe": { "letters": "light", "fill": "#c84a38", "states": { "off": { "letters": "off" } }, "piece": "seal-foe" }
   },

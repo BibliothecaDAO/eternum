@@ -1,5 +1,7 @@
 import { balanceChange, troopChange } from "../lab-answers.mjs";
 import {
+  ASPECT_KNIGHT_SKINS,
+  GIFT_ARCHER_SKIN,
   sharedWords,
   aspects,
   BEASTS,
@@ -287,11 +289,7 @@ export const ASPECT_SETTLE_STEPS = [
       const choosing = extraScreenshot("aspect-choice");
       if (sent !== 0 || !askedForAnAspect(choices)) return { choices, sent, choosing };
       const order = await chooseAspect(browser, "Havoc");
-      const opensOnRealm = await waitFor(
-        browser,
-        (seen) => seen.playable && isIn(seen, "Realm", "hex"),
-        PLAYABLE_WAIT_MS,
-      );
+      const opensOnRealm = await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), PLAYABLE_WAIT_MS);
       const founded = browser.read(`JSON.stringify(
         (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason")
       )`);
@@ -1024,6 +1022,7 @@ export function labCosmeticsSteps() {
       watchMs: 0,
       verify: wornInTheSkins,
     },
+    { name: "army-skins", play: readTheArmySkins, watchMs: 0, verify: eachArmySkinSaysHowItIsWorn },
     { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
       name: "use-auto",
@@ -1092,6 +1091,47 @@ const equipFromHome =
     await follow(browser, HOME_LINK);
     return { left, pressed: word, wornCards, worn };
   };
+
+const LAB_SEAL_HOLDERS_ASPECT = 3;
+const KNIGHTS = sharedWords.frontierTroopNames.Knight.other;
+const ARMY_SKIN_LINES = [
+  ...aspects.map(({ id, name }) => ({
+    paint: ASPECT_KNIGHT_SKINS[id].paint,
+    line:
+      id === LAB_SEAL_HOLDERS_ASPECT
+        ? wordTemplateAt("armySkins.wornBy", [KNIGHTS])
+        : wordTemplateAt("armySkins.wornWhenPlaying", [name]),
+  })),
+  { paint: GIFT_ARCHER_SKIN.paint, line: wordAt("armySkins.withFirstPurchase") },
+];
+
+async function readTheArmySkins({ browser, extraScreenshot }) {
+  if (!(await openTheSkins(browser))) return { missing: "home shows no way to the skins" };
+  const read = [];
+  for (const { paint, line } of ARMY_SKIN_LINES) {
+    const card = `[data-army-skin="${paint}"]`;
+    const shown = `JSON.stringify(document.querySelector(${JSON.stringify(card)}) !== null)`;
+    if (!(await readUntil(() => browser.read(shown), Boolean, SKIN_WAIT_MS))) return { missing: `no ${paint} card` };
+    browser.run(["click", card]);
+    const header = await readUntil(
+      () => browser.read('JSON.stringify(document.querySelector("[data-skins]")?.textContent ?? "")'),
+      (text) => text.includes(line),
+      SHEET_WAIT_MS,
+    );
+    extraScreenshot(paint);
+    read.push({ paint, line, said: header.includes(line) });
+  }
+  await follow(browser, HOME_LINK);
+  return { read };
+}
+
+function eachArmySkinSaysHowItIsWorn({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  const silent = played.read.filter(({ said }) => !said);
+  return silent.length === 0 && played.read.length === ARMY_SKIN_LINES.length
+    ? completed(played)
+    : failed("an army skin does not say how it is worn", { silent });
+}
 
 function wornInTheSkins({ played }) {
   if (played.missing) return failed(played.missing, played);
@@ -1636,7 +1676,7 @@ export const WHATS_NEW_STEPS = [
   {
     name: "note-on-entry",
     play: async ({ browser }) => {
-      await waitFor(browser, (seen) => seen.playable && isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
+      await waitFor(browser, (seen) => isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
       const overTheLesson = await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS);
       await skipTheTutorial(browser);
       return { overTheLesson, lines: await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS) };
@@ -2497,8 +2537,7 @@ export const everyStock = (tiles) => tiles.includes("fragments") && tiles.includ
 
 const FAR_PLACES = { structure: 8, army: 211 };
 
-const farPlaceChip = (kind) =>
-  `section[aria-label="${HUD_WORDS.chat}"] [data-place-key$="/${kind}:${FAR_PLACES[kind]}"] button`;
+const farPlaceChip = (kind) => `[data-chat-pane] [data-place-key$="/${kind}:${FAR_PLACES[kind]}"]`;
 
 const FAR_PLACE_WAIT_MS = 20_000;
 

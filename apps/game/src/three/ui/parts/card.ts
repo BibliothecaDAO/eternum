@@ -22,6 +22,7 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   pictureAt?: "top" | "side" | "plaque";
   pictureSize?: number;
   pictureMark?: UiNode;
+  pictureOnly?: boolean;
   kicker?: string;
   label?: string;
   foot?: UiNode;
@@ -78,7 +79,7 @@ export const cardsOf = (look: UiLook) => {
     const { foot, ...told } = options;
     return column(
       [
-        column([cornered(options), wordsOf(told, "center")], {
+        column([cornered(options), !options.pictureOnly && wordsOf(told, "center")], {
           gap: 4,
           pad: [0, PAD, 0, PAD],
           leastSidePad: LEAST_SIDE_PAD,
@@ -217,7 +218,12 @@ const overPictureFoot = (mark: UiNode, pictureSize: number): UiBox =>
     align: "end",
   });
 
-const elementOf = ({ press, chosen = false, title, label, attributes }: UiCardOptions): UiElement => {
+const elementOf = ({ press, chosen = false, title, pictureOnly, label, attributes }: UiCardOptions): UiElement => {
   if (!press) return { tag: "article", label: label ?? title, attributes };
-  return { tag: "button", label, press, attributes: { "aria-pressed": String(chosen), ...attributes } };
+  return {
+    tag: "button",
+    label: label ?? (pictureOnly ? title : undefined),
+    press,
+    attributes: { "aria-pressed": String(chosen), ...attributes },
+  };
 };

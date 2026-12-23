@@ -34,7 +34,7 @@ import {
   type SiteVerb,
   siteVerbFoot,
 } from "../sites/site-card-screen";
-import { attackerSummaryOf, sendAttackOrder, siteVerb, useSiteAttack } from "../sites/tile-card";
+import { useAttackerSummary, sendAttackOrder, siteVerb, useSiteAttack } from "../sites/tile-card";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import type { ArmyPanelView } from "./army-screen";
 import { useOathsView } from "./use-oaths-view";
@@ -77,9 +77,9 @@ const useEnemyFight = (inspected: InspectedOtherArmy): EnemyFight | undefined =>
   const stamina = useArmyStamina(armyId, plan?.attackStamina ?? 0);
   const inFlight = useInFlight("army", armyId)?.order;
   const refused = useFightRefusal(armyId, inspected.army.explorerId);
-  if (!canFight || !plan || !actor) return undefined;
+  const army: AttackingArmy | null = useAttackerSummary(actor);
+  if (!canFight || !plan || !army) return undefined;
 
-  const army: AttackingArmy = attackerSummaryOf(setup.store, actor.army);
   const guard = plan.guard === undefined ? undefined : (plan.guard?.count ?? null);
   const facing = facingOf(army, guard, plan.fight);
 
