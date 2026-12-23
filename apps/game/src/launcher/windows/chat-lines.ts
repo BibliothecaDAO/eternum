@@ -121,7 +121,7 @@ const quoteLine = ({ name, aspect, excerpt }: NonNullable<ChatLine["quote"]>, pr
       lines: 1,
       writtenByPlayer: true,
     }),
-    detail: excerpt,
+    detail: text(excerpt, TYPE.label, TONE.muted, { lines: 1, writtenByPlayer: true }),
     press,
   });
 

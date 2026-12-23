@@ -314,7 +314,7 @@ const playFlow = async (b, devTools, out, record, size) => {
   }
 };
 
-const focusOn = (field) => `document.querySelector(${JSON.stringify(field)})?.focus()`;
+const focusOn = (field) => `document.querySelector(${JSON.stringify(field)})?.focus() ?? null`;
 
 const keyboardUp = (height, field) => `(() => {
   ${focusOn(field)};

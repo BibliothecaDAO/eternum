@@ -60,6 +60,15 @@ it("keeps the names put away while the same one is typed, and offers them for a 
   expect(page.text()).toContain("Aldric");
 });
 
+it("keeps the field a phone types into while the names open above it and close", async () => {
+  const typedInto = page.field(FIELD)!;
+  typedInto.focus();
+  await page.type(FIELD, "@Al");
+  expect([page.text().includes("Aldric"), document.activeElement === typedInto]).toEqual([true, true]);
+  await page.type(FIELD, "@Al ");
+  expect([page.text().includes("Aldric"), document.activeElement === typedInto]).toEqual([false, true]);
+});
+
 it("takes exactly as many letters as the chat keeps", () => {
   const most = Number(page.field(FIELD)!.getAttribute("maxlength"));
   const isKept = Schema.is(messageContentSchema);

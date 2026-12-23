@@ -191,7 +191,13 @@ export type UiNode = UiBox | UiText | UiImage | UiRing | UiRows | UiInput | UiSl
 type BoxOptions = Omit<UiBox, "kind" | "axis" | "children">;
 export type UiChildren = readonly (UiNode | null | false | "" | undefined)[];
 
-const present = (children: UiChildren): UiNode[] => children.filter((child): child is UiNode => Boolean(child));
+const present = (children: UiChildren): UiNode[] =>
+  children.flatMap((child, place) => (child ? [placeKept(child, place, children)] : []));
+
+const placeKept = (child: UiNode, place: number, children: UiChildren): UiNode =>
+  child.key === undefined && children.slice(0, place).some((before) => !before)
+    ? { ...child, key: String(place) }
+    : child;
 
 const boxOf =
   (axis: UiBox["axis"]) =>
