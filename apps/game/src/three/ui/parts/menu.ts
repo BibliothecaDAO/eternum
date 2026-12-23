@@ -34,10 +34,10 @@ export const menuOf =
         align: "center",
         paint: index === active ? chosen : rest,
         hover,
-        showWhen: index === active ? choice.label : undefined,
         element: {
           tag: "button",
           press: choice.press,
+          showWhen: index === active ? choice.label : undefined,
           attributes: {
             id: menuChoiceId(id, index),
             role: "option",
