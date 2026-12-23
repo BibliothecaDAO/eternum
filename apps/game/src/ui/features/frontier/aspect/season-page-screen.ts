@@ -91,6 +91,7 @@ const resultLine = ({ winner }: { winner: string | null }, { look }: FrameSpace)
 const newsButton = ({ news }: SeasonPageActions, { look }: FrameSpace): UiBox => {
   const { badge, button } = kitOf(look);
   return button(words.app.whatsNew, news.show, {
+    spoken: words.app.whatsNew,
     iconUrl: iconUrl("book"),
     end: news.unread ? badge({}) : undefined,
   });

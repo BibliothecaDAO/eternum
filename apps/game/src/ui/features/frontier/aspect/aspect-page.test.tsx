@@ -155,7 +155,6 @@ it("reads an expired race from its final snapshot without inventing a finisher",
 describe("the Season page", () => {
   const shown = (store: NativeFactStore) => {
     giveTestPageAnInterfaceSurface();
-    configManager.setActiveGame(1);
     setActiveGame({ chainId: "SHARD", gameId: 1, name: "SHARD" });
     const root = createRoot(document.createElement("div"));
     act(() =>

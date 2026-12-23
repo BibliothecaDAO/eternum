@@ -604,6 +604,26 @@ export function raceBoardSteps() {
       },
     },
     {
+      name: "read-whats-new",
+      play: async ({ browser, extraScreenshot }) => {
+        await wheelIntoView(browser, WHATS_NEW_BUTTON);
+        browser.click(wordAt("app.whatsNew"));
+        const opened = await readUntil(() => browser.read(WHATS_NEW_NOTE), Boolean, SHEET_WAIT_MS);
+        extraScreenshot("whats-new");
+        browser.press("Escape");
+        const closed = await readUntil(
+          () => browser.read(WHATS_NEW_NOTE),
+          (note) => note === null,
+          SHEET_WAIT_MS,
+        );
+        return { opened, closed: closed === null, race: browser.read(RACE_BOARD_STATE).race };
+      },
+      verify: ({ played }) =>
+        played.opened && played.closed && played.race.text
+          ? completed(played)
+          : failed("What's new must open over the Season page and close back to it", played),
+    },
+    {
       name: "no-site-rank-requests",
       watchMs: 0,
       play: async ({ browser }) => ({ requests: browser.read(RANK_REQUESTS) }),
@@ -614,6 +634,12 @@ export function raceBoardSteps() {
     },
   ];
 }
+
+const WHATS_NEW_BUTTON = `[data-season-board] button[aria-label=${JSON.stringify(wordAt("app.whatsNew"))}]`;
+
+const WHATS_NEW_ARTICLE = `[role="dialog"][aria-label=${JSON.stringify(wordAt("app.whatsNew"))}] article`;
+
+const WHATS_NEW_NOTE = `JSON.stringify(document.querySelector(${JSON.stringify(WHATS_NEW_ARTICLE)})?.getAttribute("aria-label") ?? null)`;
 
 const DEEP_DRAIN_STATE = `JSON.stringify({
   all: [...document.querySelectorAll("[data-deep-drain]")].map((node) => ({
