@@ -5,10 +5,12 @@ import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
+import { dayClock } from "../hud/day-clock";
 import { armyTray, tokenRow } from "./army-slots";
 import type { ArmyView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
+import { dayPlate, menuButton, phoneStock } from "./top-bar";
 import { HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
 const look = hudLook("frontier", false);
@@ -187,6 +189,41 @@ describe("a notice over a phone's map", () => {
   it("moves the lesson below it, and gives the lesson its place back once it goes", () => {
     expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([60, 138, 60]);
   });
+});
+
+it("keeps the stores, the day and Menu whole at the top of a phone held sideways", () => {
+  const [width, height] = [844, 390];
+  const phoneLook = hudLook("frontier", true);
+  const clock = dayClock(
+    { dayUnitSeconds: 14_400, seed: 1n, startMainAt: 0, scheduledEndAt: 6_048_000, endAt: 6_048_000 },
+    3_600,
+  );
+  const stores = (["essence", "labor", "wheat"] as const).map((kind) => ({
+    kind,
+    icon: kind,
+    value: "143K",
+    line: kind,
+    tone: "calm" as const,
+    flyTarget: kind,
+  }));
+  const bar = { sealed: false, realmOpen: false, realmName: "Temtinos", openRealm: () => {}, stores };
+  const view: FrameView = {
+    ...desktop,
+    form: "sideways",
+    partIn: () => null,
+    groups: {
+      ...EMPTY,
+      stock: (space) => phoneStock(phoneLook, bar, space.width),
+      clock: () => dayPlate(phoneLook, { clock, open: false, press: () => {} }, null),
+      menu: () => menuButton(phoneLook, { open: false, press: () => {} }),
+    },
+  };
+  const drawn = drawPart(phoneLook, frameScreen(phoneLook, view, width, height));
+  clear = drawn.clear;
+  const plates = [...drawn.surface.querySelectorAll<HTMLElement>("button")].map(boxOf);
+  expect(plates).toHaveLength(3);
+  expect(Math.min(...plates.map(({ left }) => left))).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...plates.map(({ right }) => right))).toBeLessThanOrEqual(width);
 });
 
 describe("the phone's armies", () => {

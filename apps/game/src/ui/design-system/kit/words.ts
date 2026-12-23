@@ -361,6 +361,7 @@ const FULL = "Full";
  * for it, on every card that says it.
  */
 const STORAGE = "Storage";
+const storeAdds = (amount: number) => `${formatShort(amount, { signed: true })} ${STORAGE.toLowerCase()}`;
 /** On a payout's Full mark: the storage took what it had room for. */
 const REST_DID_NOT_FIT = "Full: extra waits on cart";
 /** The most troops one army takes, as a castle level sets it (owner, 26 October: "max army size you mean"). */
@@ -1351,7 +1352,7 @@ const UNLOCKED = "Unlocked";
 const BUILD_GROUPS = {
   economy: "Economy",
   army: "Army",
-  places: "Stores and places",
+  places: "Support",
 } as const;
 const requiresRank = (rank: string) => `Unlocks at ${rank}`;
 const plotsUsed = (used: number, total: number) => `${used} / ${total} plots`;
@@ -2718,7 +2719,6 @@ const RELIC_WORDS = {
   activeCount: (active: number, max: number) => `${formatExact(active)}/${formatExact(max)} active`,
   timeLeft: (left: string) => `${left} left`,
   unused: "unused",
-  lasts: (duration: string) => `Lasts ${duration}`,
   mergeHint: "Matching finds merge carried relics or extend active ones.",
   tierLadderTitle: (kind: string) => `${kind} tiers`,
   tierInfoLabel: (kind: string) => `${kind} tier ladder`,
@@ -3300,6 +3300,7 @@ const en = {
   priceRaised: priceRaised,
   makes: makes,
   makesNothingYet: MAKES_NOTHING_YET,
+  storeAdds,
   productionBuilding: PRODUCTION_BUILDING,
   raisesBeside: raisesBeside,
   undefended: UNDEFENDED,

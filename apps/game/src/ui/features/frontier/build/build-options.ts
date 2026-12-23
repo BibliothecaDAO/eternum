@@ -1,10 +1,17 @@
-import { buildingCostRise, getBuildingCosts, buildingTypeTier, ResourceManager } from "@bibliothecadao/eternum";
+import {
+  buildingCostRise,
+  getBuildingCosts,
+  buildingTypeTier,
+  isStoreBuilding,
+  ResourceManager,
+} from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   type BuildingType,
   buildingOpensAtLevel,
   FRONTIER_BUILDING_TYPES,
   getProducedResource,
+  RESOURCE_PRECISION,
   ResourcesIds,
 } from "@bibliothecadao/types";
 
@@ -20,6 +27,7 @@ const isProduct = (resource: ResourcesIds | undefined): resource is Product => m
 export type BuildEffect =
   | { kind: "produces"; resource: Product; perHour: number | undefined }
   | { kind: "raises"; line: string }
+  | { kind: "stores"; adds: number | undefined }
   | { kind: "none" };
 
 export type BuildGroup = "economy" | "army" | "places";
@@ -76,12 +84,22 @@ const buildingStanding = (realm: NativeRows["Structure"], category: BuildingType
   return realm.base.level < minimum ? { level: minimum } : "open";
 };
 
+const storageAdded = (
+  store: NativeFactStore,
+  realm: NativeRows["Structure"],
+  category: BuildingType,
+): number | undefined => {
+  const added = new ResourceManager(store, safeInteger(realm.entity_id)).storageOfOneMore(category, realm.base.level);
+  return added === undefined ? undefined : Number(added) / RESOURCE_PRECISION;
+};
+
 const readBuildingEffect = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
   category: BuildingType,
   tick: number,
 ): BuildEffect => {
+  if (isStoreBuilding(category)) return { kind: "stores", adds: storageAdded(store, realm, category) };
   if (storeMadeBy(category) === undefined) {
     const line = placeGainLine(store.require("NatureRules", { game_id: realm.game_id }).gains, category);
     return line === undefined ? { kind: "none" } : { kind: "raises", line };

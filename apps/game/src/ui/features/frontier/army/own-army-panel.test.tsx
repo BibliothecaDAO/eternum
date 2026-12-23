@@ -250,9 +250,6 @@ describe("the panel's relics", () => {
     expect(find("[data-relic-slot=Blade]")?.textContent).toContain(
       formatShortDuration(relicSeconds({ kind: "Blade", rank: 2 }, rules)),
     );
-    expect(find("[data-relic-tray=Blade]")?.textContent).toContain(
-      words.relic.lasts(relicDuration({ kind: "Blade", rank: 2 }, rules)),
-    );
   });
 
   it("activates the relic picked and tells every tier of it", async () => {

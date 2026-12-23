@@ -22,6 +22,7 @@ export interface BuildTile {
   name: string;
   does: RankedWords;
   makes?: { icon: IconMeaning; rate: string };
+  adds?: string;
   standing:
     | {
         kind: "price";
@@ -128,7 +129,7 @@ const groupHead = (group: BuildGroup, { type, tone, phone }: HudLook): UiBox => 
 };
 
 const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => {
-  const { key, name, icon, standing, does, makes } = tile;
+  const { key, name, icon, standing, does, makes, adds } = tile;
   const locked = standing.kind === "level";
   const card = kitOf(look).card({
     key,
@@ -144,6 +145,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
       [
         locked && needsRank(standing.level, look),
         !locked && makes && madeRate(makes, view.bane, look.type.label, look),
+        !locked && adds && text(adds, look.type.label, look.tone.good, { align: "center", shrink: true }),
         cardPrice(standing, look),
       ],
       { gap: 2, align: "center" },
