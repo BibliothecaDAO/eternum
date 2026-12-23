@@ -55,6 +55,20 @@ it("calls its follower while a figure rolls, and rests after", () => {
   expect(changed.mock.calls.length).toBe(calls);
 });
 
+it("finishes a roll whose follower is replaced halfway, as a redraw of the HUD replaces it", () => {
+  const roll = new FigureRoll(() => false);
+  const leave = roll.follow(() => {});
+  roll.aim("wheat", 100);
+  roll.aim("wheat", 200, 1_000);
+  vi.advanceTimersByTime(300);
+  leave();
+  const drawn: (number | undefined)[] = [];
+  roll.follow(() => drawn.push(roll.shown("wheat")));
+  vi.advanceTimersByTime(1_000);
+  expect(drawn.length).toBeGreaterThan(3);
+  expect(drawn.at(-1)).toBe(200);
+});
+
 it("plays a landing once, however often it is told of it", () => {
   const roll = new FigureRoll(() => false);
   roll.play("landed", performance.now(), 1_000);

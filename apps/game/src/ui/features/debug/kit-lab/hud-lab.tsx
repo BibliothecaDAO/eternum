@@ -1,4 +1,3 @@
-import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { buildStoryEventPresentation } from "@bibliothecadao/eternum";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
@@ -161,7 +160,7 @@ const STORES = [
 /** The realm's Essence short of its Workshops' next tier (8,000), as the top bar and the Workshop's card both read it. */
 const SHORT_ESSENCE = 6_800;
 const SHORT_ESSENCE_STORES = [store("essence", SHORT_ESSENCE), ...STORES.slice(1)];
-type LabArmy = { troops?: number; stamina?: number; ethereal?: EtherealLayer };
+type LabArmy = { troops?: number; stamina?: number };
 const ARMIES: LabArmy[] = [
   { troops: 5_000, stamina: 90 },
   { troops: 1, stamina: 150 },
@@ -357,7 +356,6 @@ const CASTLE_SIDE = (level: number) => ({
 type LabArmySheet = {
   fragments?: number;
   stamina?: number;
-  ethereal?: EtherealLayer;
 };
 
 const SEASON_NAMES = [
@@ -507,14 +505,6 @@ const STATES = {
   "offline-tutorial": { clock: CLOCK, stores: STORES, armies: ARMIES, offline: true, tutorial: OPENING_MOMENTS[0] },
   "quest-open": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Claim waits" },
   "quest-sealed": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Seal bonus" },
-  "quest-tutorial": {
-    clock: CLOCK,
-    stores: STORES,
-    armies: ARMIES,
-    offline: true,
-    tutorial: OPENING_MOMENTS[0],
-    quest: "Quest done, Claim waits",
-  },
   menu: { clock: CLOCK, stores: STORES, armies: ARMIES, menu: true },
   chat: { clock: CLOCK, stores: STORES, armies: ARMIES, chat: true },
   deploy: { clock: CLOCK, stores: STORES, armies: ARMIES, deploy: DEPLOY },
@@ -755,7 +745,8 @@ const LabLesson = ({ moment }: { moment: OpeningMoment }) => {
 
 export const HudLab = () => {
   const { state = "idle" } = useParams();
-  const lab: LabState = STATES[state as keyof typeof STATES] ?? STATES.idle;
+  const lab: LabState | undefined = STATES[state as keyof typeof STATES];
+  if (!lab) throw new Error(`The HUD lab has no state named ${state}`);
   const desktop = useHudLayout() === "desktop";
   // The game wears Frontier's age (world.tsx's useHudMode); the lab draws it the same.
   useHudMode("frontier");
@@ -1011,7 +1002,7 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
       armyPanel(
         {
           label,
-          army: { ...base, stamina, ethereal: army.ethereal },
+          army: { ...base, stamina },
           oaths: null,
           refill:
             held === undefined

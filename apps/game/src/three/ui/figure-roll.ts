@@ -53,6 +53,7 @@ export class FigureRoll {
 
   follow(changed: () => void): () => void {
     this.followers.add(changed);
+    if (this.isRolling()) this.frame ??= requestAnimationFrame(this.step);
     return () => {
       this.followers.delete(changed);
       if (this.followers.size > 0 || this.frame === null) return;
@@ -66,10 +67,13 @@ export class FigureRoll {
     this.frame ??= requestAnimationFrame(this.step);
   }
 
-  private readonly step = (): void => {
+  private isRolling(): boolean {
     const now = performance.now();
-    const rolling = [...this.figures.values()].some(({ startedAt, lastsMs }) => now < startedAt + lastsMs);
-    this.frame = rolling && this.followers.size > 0 ? requestAnimationFrame(this.step) : null;
+    return [...this.figures.values()].some(({ startedAt, lastsMs }) => now < startedAt + lastsMs);
+  }
+
+  private readonly step = (): void => {
+    this.frame = this.isRolling() && this.followers.size > 0 ? requestAnimationFrame(this.step) : null;
     for (const changed of this.followers) changed();
   };
 }
