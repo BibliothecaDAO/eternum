@@ -162,7 +162,8 @@ const hallPlates = (chosen: HallTab, { shown, choose, online, prizeWaits }: Hall
 });
 
 const tabBadge = (tab: HallTab, online: number, prizeWaits: boolean) => {
-  if (tab === "friends" && online > 0) return { word: String(online), label: `${online} ${words.chat.online}` };
+  if (tab === "friends" && online > 0)
+    return { word: String(online), label: `${online} ${words.chat.online}`, tint: "good" as const };
   if (tab === "wallet" && prizeWaits) return { label: words.seasonReward.waitingBadge, tint: "gold" as const };
   return undefined;
 };

@@ -19,7 +19,12 @@ interface RosterRead {
 
 const reads = vi.hoisted(() => ({
   games: [] as Record<string, unknown>[],
-  results: { isError: false, isPending: false, error: null as Error | null, data: { games: [] as unknown[] } },
+  results: {
+    isError: false,
+    isPending: false,
+    error: null as Error | null,
+    data: { games: [] as unknown[], failures: [] as unknown[] },
+  },
   guardian: null as Error | null,
   rosters: [] as RosterRead[],
   rosterOf: null as ((game: { gameId: number }) => RosterRead[]) | null,
@@ -123,7 +128,7 @@ afterEach(async () => {
   useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
   useConnectStore.setState({ request: null, nameDismissed: false });
   reads.games = [];
-  reads.results = { isError: false, isPending: false, error: null, data: { games: [] } };
+  reads.results = { isError: false, isPending: false, error: null, data: { games: [], failures: [] } };
   reads.guardian = null;
   reads.rosters = [];
   reads.rosterOf = null;
@@ -386,7 +391,7 @@ it("keeps a past Blitz game among the wins with the place its board gives, and o
         typeof blitzStandings.useBlitzStandingsOf
       >,
   );
-  reads.results = { ...reads.results, data: { games: [PAST_BLITZ] } };
+  reads.results = { ...reads.results, data: { games: [PAST_BLITZ], failures: [] } };
   const { page } = await openHall(`${PROFILE_PATH}#wins`);
   const row = buttonSaying(page, sharedWords.gameModeNames.blitz)!;
   expect(row.textContent).toContain(formatOrdinal(2));
@@ -397,7 +402,7 @@ it("keeps a past Blitz game among the wins with the place its board gives, and o
 it("gives no podium to a Blitz match its player ended first without a point", async () => {
   const board = vi.spyOn(blitzStandings, "useBlitzStandingsOf");
   const drawn = vi.spyOn(hallScreens, "hallScreen");
-  reads.results = { ...reads.results, data: { games: [PAST_BLITZ] } };
+  reads.results = { ...reads.results, data: { games: [PAST_BLITZ], failures: [] } };
   for (const [points, isPodium] of [
     [40, true],
     [0, false],
@@ -626,7 +631,7 @@ it("shows another player's Order and Seal from the season they were opened from,
   };
   const { order } = canonicalRealm(1);
   reads.games = [LIVE_SEASON];
-  reads.results = { ...reads.results, data: { games: [finished] } };
+  reads.results = { ...reads.results, data: { games: [finished], failures: [] } };
   reads.rosterOf = ({ gameId }) =>
     gameId === finished.game_id
       ? [{ data: { members: [{ owner: "0x111", realm_id: 1, glory: "0", ancient_seal: true }] } }]

@@ -323,6 +323,8 @@ describe("the skins at the castle", () => {
     const sealed = season([realm({ entity_id: 7, aspect: 2 })], []);
     directory.games = [{ ...sealed, player_state: { ...sealed.player_state, ancient_seal: true } }];
     const container = await open();
+    const waysToTheShop = () => container.querySelectorAll(`a[href="${FRAGMENTS_PATH}"]`).length;
+    const onTheBar = waysToTheShop();
     await pick(container, "devcon-golden");
     expect(container.textContent).toContain(words.cosmetics.eventExclusive);
     expect(buttonNamed(container, words.cosmetics.equip)).toBeUndefined();
@@ -330,7 +332,7 @@ describe("the skins at the castle", () => {
     expect(standings(container)["season-1"]).toBe("season");
     await pick(container, "season-1");
     expect(container.textContent).toContain(words.cosmetics.seasonOneHolders);
-    expect(container.querySelector(`a[href="${FRAGMENTS_PATH}"]`)).toBeNull();
+    expect(waysToTheShop()).toBe(onTheBar);
     expect(buttonNamed(container, words.cosmetics.equip)).toBeUndefined();
   });
 
