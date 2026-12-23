@@ -81,7 +81,7 @@ import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "@/ui/fea
 import { seasonPodium } from "@/ui/features/frontier/board/season-pool";
 import { SeasonDetailSheet } from "@/ui/features/frontier/board/season-detail";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useReducer, useRef, useState } from "react";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { NewsBand } from "@/ui/features/news-headlines/news-band";
 import { OPENING_MOMENTS, type OpeningMoment } from "@/ui/features/frontier/opening/opening";
@@ -744,11 +744,11 @@ export const HudLab = () => {
   const places = labPlaces(lab);
   if (lab.merge)
     return (
-      <div data-lab="frontier-merge" className="ui min-h-screen bg-hud-surface flex items-center justify-center p-3">
-        <div className="w-full max-w-md">
-          <LabMerge />
-        </div>
-      </div>
+      <>
+        <DrawnGround lab="frontier-merge" />
+        <LabStage />
+        <LabMerge />
+      </>
     );
   return (
     <>
@@ -927,7 +927,6 @@ const LabDeploySheet = ({
   const wheatMax = Math.floor(wheat / 2);
   const most = Math.min(troopsAtHome, wheatMax);
   const wheatStop = wheatStopsAt({ troopsMax: troopsAtHome, wheatMax, max: most }, count);
-  useLabSheet();
   return (
     <DeployView
       troopSelection={{
@@ -967,19 +966,40 @@ const LabDeploySheet = ({
   );
 };
 
-const useLabSheet = (place: FramePlaceName = "sheet", widest = LAB_SHEET) =>
+const LAB_STAGE_ORDER = [
+  "underBar",
+  "notice",
+  "quest",
+  "lesson",
+  "page",
+  "sheet",
+] as const satisfies readonly FramePlaceName[];
+
+/** Every place of the frame a state's parts stand in, drawn as they come: a state never asks for its own stage. */
+const LabStage = () => {
+  const [, placesChanged] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    return framePlaces.follow(placesChanged);
+  }, []);
   useGameView("frame", "frontier", (look, { width, height }) =>
     column(
-      [framePlaces.partIn(place)?.build({ width: Math.min(width - 16, widest), height: height - 2 * LAB_BAR, look })],
+      LAB_STAGE_ORDER.map((place) => {
+        const part = framePlaces.partIn(place);
+        const widest = part?.size === "wide" ? LAB_WIDE_PAGE : LAB_SHEET;
+        return part?.build({ width: Math.min(width - 16, widest), height: height - 2 * LAB_BAR, look });
+      }),
       {
         width,
         height,
+        gap: 8,
         justify: "end",
         align: "end",
         pad: [LAB_BAR, 8, LAB_BAR, 8],
       },
     ),
   );
+  return null;
+};
 
 const LabArmy = ({ army }: { army: LabArmySheet }) => {
   const base = VETERAN_ARMY;
@@ -1012,7 +1032,6 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
         space,
       ),
   });
-  useLabSheet();
   return null;
 };
 
@@ -1093,7 +1112,6 @@ const LabResearch = ({ realm }: { realm: RealmResearchFacts }) => {
     research: noop,
     close: noop,
   });
-  useLabSheet("page", LAB_WIDE_PAGE);
   return null;
 };
 
@@ -1107,6 +1125,7 @@ const LabBands = ({
   <LabGame mode="frontier" facts={labQuestFacts}>
     {() => (
       <>
+        <LabStage />
         {lab.offline && <LabConnectionLost />}
         {desktop ? (
           <FrontierDesktop page={slots.page} widePage={Boolean(lab.research)}>
@@ -1215,14 +1234,12 @@ const LabFeed = () => {
     ),
   ]);
   useFeedSheet(stories, { failed: null, lens: { chosen: "all", choose: noop }, close: noop });
-  useLabSheet();
   return null;
 };
 
 /** The same transfer selection as the map, on two adjacent armies; this lab never sends a transaction. */
 const LabMerge = () => {
   useLabPlayer();
-  useLabSheet();
   const [store] = useState(transferTrainedArmies);
   useEffect(() => {
     useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: TRANSFER_TAPPED });

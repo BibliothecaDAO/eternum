@@ -56,6 +56,7 @@ const PHONE_SHAPE: BuildShape = { across: 3, cards: 1, gap: 6, gainShown: false 
 const DESKTOP_SHAPE: BuildShape = { across: 1, cards: 3, gap: 8, gainShown: true };
 const PICTURE = 40;
 const SMALL_ICON = 16;
+const PHONE_HEAD = 32;
 
 export const buildScreen = (view: BuildScreen, { look, width, height }: FrameSpace): UiBox => {
   const chosen = view.tiles.find(({ key }) => key === view.chosen);
@@ -103,11 +104,7 @@ const buildGroup = (
   const word = words.buildGroups[group];
   return column(
     [
-      row([image(iconUrl(GROUP_ICONS[group]), SMALL_ICON), text(word, look.type.caps, look.tone.gold, { lines: 1 })], {
-        gap: 6,
-        align: "center",
-        justify: look.phone ? "center" : "start",
-      }),
+      groupHead(group, look),
       kitOf(look).cardGrid(
         tiles.map((tile) => buildCard(tile, view, shape, look)),
         { width, across: shape.cards, gap: shape.gap },
@@ -115,6 +112,19 @@ const buildGroup = (
     ],
     { gap: 4, element: { tag: "section", label: word, attributes: { "data-build-group": group } } },
   );
+};
+
+const groupHead = (group: BuildGroup, { type, tone, phone }: HudLook): UiBox => {
+  const word = text(words.buildGroups[group], type.caps, tone.gold, {
+    align: phone ? "center" : "start",
+    shrink: true,
+  });
+  return row([image(iconUrl(GROUP_ICONS[group]), SMALL_ICON), word], {
+    gap: 6,
+    align: "center",
+    justify: phone ? "center" : "start",
+    height: phone ? PHONE_HEAD : undefined,
+  });
 };
 
 const buildCard = (tile: BuildTile, view: BuildScreen, { gainShown }: BuildShape, look: HudLook): UiBox => {
@@ -125,6 +135,7 @@ const buildCard = (tile: BuildTile, view: BuildScreen, { gainShown }: BuildShape
     title: name,
     pictureUrl: iconUrl(icon),
     pictureSize: PICTURE,
+    inPanel: true,
     corner: locked ? image(iconUrl("lock"), SMALL_ICON) : undefined,
     chosen: key === view.chosen,
     state: isOutOfReach(tile) ? "locked" : "plain",

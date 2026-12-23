@@ -93,7 +93,7 @@ export const cardsOf = (look: UiLook) => {
         column([cornered(options), wordsOf(told, "center")], {
           gap: 4,
           pad: [0, PAD, 0, PAD],
-          leastSidePad: options.line === undefined ? LEAST_SIDE_PAD : undefined,
+          leastSidePad: options.line === undefined || options.inPanel ? LEAST_SIDE_PAD : undefined,
         }),
         foot && row([{ ...foot, grow: 1 }], { pad: [0, PAD, 0, PAD] }),
       ],

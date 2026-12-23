@@ -166,6 +166,7 @@ const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
     title: node.name,
     pictureUrl: iconUrl(node.icon),
     chosen: node.key === view.picked,
+    inPanel: true,
     press: () => view.pick(node.key),
     attributes: { "data-node": node.key, "data-state": node.state },
     ...(small
