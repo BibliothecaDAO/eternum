@@ -89,3 +89,10 @@ it("fades the old picture with a still camera and no mist when motion is reduced
   play(travel, 0.3);
   expect(travel.rests).toBe(true);
 });
+
+it("never leaves an open match covered, whoever closed the mist over it", () => {
+  const travel = new Travel(() => false);
+  travel.cover();
+  for (let frame = 0; frame < 60; frame += 1) travel.advanceOver(1 / 60);
+  expect([travel.rests, travel.look.mist, travel.look.words]).toEqual([true, 0, 1]);
+});

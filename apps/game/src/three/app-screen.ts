@@ -93,8 +93,8 @@ export class AppScreen {
 
   private advanceMatch(seconds: number): void {
     gameLayers.advance(seconds);
-    if (this.holder !== "match" || this.travel.rests) return;
-    this.travel.advance(seconds);
+    if (this.holder !== "match") return;
+    this.travel.advanceOver(seconds);
     this.interface.showTravel(this.travel.look);
   }
 

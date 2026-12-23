@@ -137,6 +137,8 @@ async function buildLand(
   const { shadows, landShadowMapSize } = settledRenderProfile().visuals;
   const scene = new Scene();
   const terrain = new ProceduralTerrain({
+    compilePipelines: compile,
+    scene,
     look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null },
   });
   const lights = {

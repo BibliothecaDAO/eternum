@@ -112,6 +112,11 @@ export class Travel {
     } else if (this.stage === "arrives" || this.stage === "opens") this.settle();
   }
 
+  advanceOver(seconds: number): void {
+    if (this.isCovered) this.arrive();
+    this.advance(seconds);
+  }
+
   advance(seconds: number): void {
     const step = Math.min(seconds, LONGEST_FRAME);
     this.seconds += step;

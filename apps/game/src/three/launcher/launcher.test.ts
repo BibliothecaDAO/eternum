@@ -188,3 +188,15 @@ it("never gives back a place already seen to build one ahead", async () => {
   expect([hall.built, shop.disposed, shop.built].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 1]);
   launcher.leaveLand();
 });
+
+it("leaves the mist open when no place is drawn, as when a match was opened by its link", async () => {
+  settleQuality("balanced");
+  const screen = appScreen([]);
+  const launcher = new Launcher(screen, "/emblem.png");
+  await launcher.leavePlace();
+  expect([screen.travel.rests, screen.travel.look.mist]).toEqual([true, 0]);
+  await launcher.goTo(placeOf(() => {}));
+  await launcher.leavePlace();
+  expect([screen.travel.isCovered, screen.travel.look.mist]).toEqual([true, 1]);
+  launcher.leaveLand();
+});
