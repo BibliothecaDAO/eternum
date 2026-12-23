@@ -89,6 +89,7 @@ export const fieldsOf = (look: UiLook) => {
       onCaret: options.onCaret,
       onKey: options.onKey,
       focusWhen: options.focusWhen,
+      holds: options.holds,
       align: options.align,
       width: options.width,
       height: look.control,
