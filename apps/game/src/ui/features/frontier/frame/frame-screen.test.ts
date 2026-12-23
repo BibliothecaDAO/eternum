@@ -1,12 +1,14 @@
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
+import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
 import { dayClock } from "../hud/day-clock";
-import { armyTray, tokenRow } from "./army-slots";
+import { armyStrip, armyTray, tokenRow } from "./army-slots";
 import type { ArmyView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
@@ -127,6 +129,21 @@ it.each([
   expect(foot.left).toBeGreaterThanOrEqual(0);
   expect(boxOf(armies).foot).toBeLessThanOrEqual(height);
   expect(boxOf(minimap).foot).toBeLessThanOrEqual(height);
+});
+
+it.each([344, 374])("stands six armies in the middle of a phone's strip, each stamina bar inside it (%i)", (width) => {
+  const strip = armyStrip(look, [1, 2, 3, 4, 5, 6].map(army), width);
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(strip, 0, 0, width, 200);
+  const flat = (box: UiPlaced): UiPlaced[] => [box, ...box.children.flatMap(flat)];
+  const tokens = flat(placed).find(({ children }) => children.length === 6)!.children;
+  const [first, last] = [tokens[0]!, tokens[5]!];
+  expect(first.x).toBeCloseTo(width - last.x - last.width);
+  for (const token of nonEmpty(tokens))
+    for (const part of nonEmpty(flat(token)))
+      expect(part.x + part.width).toBeLessThanOrEqual(token.x + token.width + 0.5);
 });
 
 describe("the top row of a computer", () => {

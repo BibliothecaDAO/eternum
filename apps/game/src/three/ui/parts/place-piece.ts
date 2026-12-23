@@ -10,7 +10,7 @@ const WORD = { size: 12, line: 15 } as const;
 
 export type PlaceWay = keyof typeof PIECES;
 
-export interface PlacePieceSize {
+interface PlacePieceSize {
   width: number;
   height: number;
   icon: number;

@@ -46,7 +46,7 @@
       "fill": "#0c0e16",
       "states": { "off": { "letters": "off" } },
       "edge": 14,
-      "small": { "under": 190, "piece": "tray" }
+      "small": { "under": 120, "piece": "tray" }
     },
     "card": {
       "piece": "card",

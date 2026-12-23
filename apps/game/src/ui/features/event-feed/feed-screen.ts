@@ -3,7 +3,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import type { UiParagraphPart } from "@/three/ui/parts/paragraph";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
-import type { UiTint } from "@/three/ui/ui-look";
+import { tintOf, type UiTint } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { storyMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -128,12 +128,26 @@ const rewardOf = (
 const toldLine = ({ parts }: ToldStory, look: HudLook): UiBox =>
   kitOf(look).paragraph({
     lines: 2,
-    parts: parts.map((part) => drawnPart(part, look)),
+    parts: parts.flatMap((part, index) => {
+      if (isPicture(part) && isName(parts[index + 1])) return [];
+      const before = parts[index - 1];
+      if (isName(part) && isPicture(before)) return [{ drawn: row([picture(before.picture), nameOf(part, look)]) }];
+      return [drawnPart(part, look)];
+    }),
   });
+
+const isName = (part: ToldPart | undefined): part is Extract<ToldPart, { name: string }> =>
+  typeof part === "object" && "name" in part;
+
+const isPicture = (part: ToldPart | undefined): part is Extract<ToldPart, { picture: IconMeaning }> =>
+  typeof part === "object" && "picture" in part;
+
+const nameOf = (part: Extract<ToldPart, { name: string }>, look: HudLook): UiNode =>
+  text(part.name, look.type.strong, tintOf(look, nameTint(part, look)), { lines: 1 });
 
 const drawnPart = (part: ToldPart, look: HudLook): UiParagraphPart => {
   if (typeof part === "string") return part;
-  if ("name" in part) return { bold: part.name, tint: nameTint(part, look) };
+  if ("name" in part) return { drawn: nameOf(part, look) };
   if ("picture" in part) return { drawn: picture(part.picture) };
   if ("seal" in part) return { drawn: sealMark() };
   return part.rank === 0 ? rankedText([part]) : { drawn: rankGem(look, part.rank as Exclude<Rank, 0>, GEM) };

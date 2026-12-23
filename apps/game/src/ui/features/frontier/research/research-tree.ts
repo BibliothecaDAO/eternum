@@ -86,7 +86,7 @@ interface LevelledResearch {
   line: string;
   figureAt: (level: number) => string;
   effect?: (figure: string) => string;
-  short?: (now: string, next?: string) => string;
+  short?: (figure: string) => string;
   lower?: boolean;
 }
 
@@ -160,8 +160,7 @@ function levelledNode(realm: RealmResearchFacts, row: number, shown: LevelledRes
   const effect = shown.effect ?? String;
   const now = shown.figureAt(level);
   const next = nextLevel === undefined ? undefined : shown.figureAt(nextLevel);
-  const short =
-    shown.short ?? ((from: string, to?: string) => (to === undefined ? from : words.researchTree.step(from, to)));
+  const short = shown.short ?? String;
   return {
     key: `row-${row}`,
     row,
@@ -179,7 +178,7 @@ function levelledNode(realm: RealmResearchFacts, row: number, shown: LevelledRes
       lower: shown.lower,
     },
     figure: { now, next },
-    shortEffect: short(now, next),
+    shortEffect: short(next ?? now),
     leadsTo: [],
   };
 }
@@ -188,7 +187,7 @@ const bonusAt = (stepBps: number, level: number): string =>
   formatPercent((level * stepBps) / 10_000, { signed: level > 0 });
 
 function doctrineNode(realm: RealmResearchFacts): TreeNode {
-  const { names, lines, doctrine, step } = words.researchTree;
+  const { names, lines, doctrine } = words.researchTree;
   const { raisedTroop } = realm;
   const at = (level: number) => bonusAt(realm.board.doctrineStepBps, level);
   const node = levelledNode(realm, research.DOCTRINE_RESEARCH, {
@@ -204,7 +203,7 @@ function doctrineNode(realm: RealmResearchFacts): TreeNode {
     ...node,
     doctrine: choice,
     gives: { line: node.gives.line, now: raises ?? doctrine.none },
-    shortEffect: raises ?? step(choice.now, choice.next),
+    shortEffect: raises ?? choice.next,
   };
 }
 
@@ -234,7 +233,7 @@ function homecomingNode(realm: RealmResearchFacts): TreeNode {
       now: next === undefined ? effects.homecoming(now) : now,
       next: next && effects.homecoming(next),
     },
-    shortEffect: shortEffects.homecoming(next === undefined ? now : formatExact(homeAt(node.level) * 100), next),
+    shortEffect: shortEffects.homecoming(next ?? now),
   };
 }
 

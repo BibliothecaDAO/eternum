@@ -32,7 +32,7 @@ interface PlaceBarOptions {
   open: (href: string) => void;
 }
 
-export interface PlaceBarScreen {
+interface PlaceBarScreen {
   width: number;
   phone: boolean;
 }

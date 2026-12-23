@@ -151,7 +151,7 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
     badge: done
       ? { iconUrl: iconUrl("check"), tint: "good", face: "filled" }
       : missed
-        ? { iconUrl: iconUrl("close"), tint: "bad", face: "outlined" }
+        ? { iconUrl: iconUrl("close"), tint: "muted", face: "outlined" }
         : { word: String(day), tint: isToday ? "ink" : "muted", face: "outlined" },
   });
 };

@@ -2538,7 +2538,6 @@ const figureStepPieces = (from: string, to: string): [string, string] => [from, 
  * what each side and node gives, and each thing a node's next tier needs, in the order a player meets them.
  */
 const LESS_WORD = "less";
-const STAMINA_RESEARCH = "Stamina";
 const RESEARCH_STATES = {
   ready: "Ready",
   short: "Short",
@@ -2550,16 +2549,8 @@ const RESEARCH_TREE = {
   sendFailed: "The research could not be sent.",
   /** Said while the realm's knowledge, balances, prices or board rules have not all arrived. */
   onItsWay: "Loading research…",
-  branchColumn: "Branch",
   branches: { economy: "Economy", army: ARMY, castle: CASTLE },
-  branchSubtitles: {
-    economy: "Output & Caps",
-    army: `Oaths & ${STAMINA_RESEARCH}`,
-    castle: `The ${DEEP} Path`,
-  },
   currentEra: "Current",
-  readyCount: (count: number) => `${RESEARCH_STATES.ready} (${formatExact(count)})`,
-  eraBadge: (numeral: string) => `Era ${numeral}`,
   promptPick: { phone: "Tap a node to see its price", desktop: "Click a node to learn it" },
   states: RESEARCH_STATES,
   names: {
@@ -2567,7 +2558,7 @@ const RESEARCH_TREE = {
     tools: "Tools",
     conscription: "Conscription",
     oathSlots: "Oath slots",
-    stamina: STAMINA_RESEARCH,
+    stamina: "Stamina",
     rations: "Rations",
     doctrine: "Doctrine",
     homecoming: "Homecoming",
@@ -2603,13 +2594,11 @@ const RESEARCH_TREE = {
     homecoming: (percent: string) => `${percent} of troops return home`,
   },
   shortEffects: {
-    homecoming: (now: string, next?: string) => `${next === undefined ? now : figureStep(now, next)} home`,
-    oaths: (now: string, next?: string) => `${next !== undefined ? figureStep(now, next) : now} Oaths`,
-    troops: (now: string, next?: string) =>
-      sharedWords.amount.perMinute(next === undefined ? now : figureStep(now, next)),
-    rations: (now: string, next?: string) =>
-      next !== undefined ? `${figureStep(now, next)} ${WHEAT.toLowerCase()}` : `${now} ${WHEAT.toLowerCase()}`,
-    stamina: (now: string, next?: string) => (next !== undefined ? `${figureStep(now, next)} ⚡` : `${now} ⚡`),
+    homecoming: (percent: string) => `${percent} home`,
+    oaths: (slots: string) => `${slots} Oaths`,
+    troops: (value: string) => sharedWords.amount.perMinute(value),
+    rations: (value: string) => `${value} ${WHEAT.toLowerCase()}`,
+    stamina: (value: string) => `${value} ⚡`,
     well: (percent: string) => `+${percent}% ⚡`,
     shrine: "Unlocks Oaths",
     spire: `Opens the ${DEEP}`,

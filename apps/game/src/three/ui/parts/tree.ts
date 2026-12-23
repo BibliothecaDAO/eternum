@@ -11,11 +11,6 @@ interface TreeRank {
   state?: "own" | "locked";
 }
 
-interface TreeLane {
-  key: string;
-  head: UiNode;
-}
-
 interface TreeCard {
   key: string;
   rank: string;
@@ -30,11 +25,9 @@ export interface TreeLink {
 }
 
 export interface TreeOptions {
-  direction: "down" | "across";
   width: number;
   ranks: readonly TreeRank[];
-  lanes: readonly TreeLane[];
-  lanesHead?: UiNode;
+  lanes: readonly string[];
   cards: readonly TreeCard[];
   links: readonly TreeLink[];
 }
@@ -52,11 +45,7 @@ interface Standing {
   behind: readonly UiNode[];
 }
 
-const SPACE = {
-  down: { between: 6, beside: 6, within: 10, edge: 6 },
-  across: { between: 32, beside: 0, within: 10, edge: 10 },
-} as const;
-const LANE_HEAD = 148;
+const SPACE = { between: 6, beside: 6, within: 10, edge: 6 } as const;
 const RANK_GAP = 8;
 const LINK_ROOM = 6;
 const DOT = 4;
@@ -118,8 +107,8 @@ export const treeOf = ({ tone, radius }: UiLook) => {
     });
   };
 
-  const ranksDown = ({ width, ranks, lanes, cards }: TreeOptions): Standing => {
-    const { between, beside, within, edge } = SPACE.down;
+  const standingOf = ({ width, ranks, lanes, cards }: TreeOptions): Standing => {
+    const { between, beside, within, edge } = SPACE;
     const cell = (width - 2 * edge - beside * (lanes.length - 1)) / lanes.length;
     const places = new Map<string, Place>();
     const behind: UiNode[] = [];
@@ -127,7 +116,7 @@ export const treeOf = ({ tone, radius }: UiLook) => {
     for (const { key, head, state } of ranks) {
       const mine = cards.filter(({ rank }) => rank === key);
       if (mine.length === 0) continue;
-      const inLane = lanes.map((lane) => mine.filter((card) => card.lane === lane.key));
+      const inLane = lanes.map((lane) => mine.filter((card) => card.lane === lane));
       const headHeight = heightWithin(head, width - 2 * edge);
       const top = y + edge + headHeight + between;
       const tallest = Math.max(...inLane.map((held) => cellHeight(held, cell, within)));
@@ -143,45 +132,8 @@ export const treeOf = ({ tone, radius }: UiLook) => {
     return { height: Math.max(0, y - RANK_GAP), cards: places, behind };
   };
 
-  const ranksAcross = ({ width, ranks, lanes, lanesHead, cards }: TreeOptions): Standing => {
-    const { between, within, edge } = SPACE.across;
-    const across = (width - LANE_HEAD) / ranks.length;
-    const cell = across - between;
-    const headHeight = Math.max(...ranks.map(({ head }) => heightWithin(head, cell)));
-    const places = new Map<string, Place>();
-    const heads: UiNode[] = ranks.map(({ head }, index) =>
-      at(head, { x: LANE_HEAD + index * across + between / 2, y: 0, width: cell, height: headHeight }),
-    );
-    if (lanesHead) heads.push(at(lanesHead, { x: 0, y: 0, width: LANE_HEAD, height: headHeight }));
-    let y = headHeight;
-    for (const { key, head } of lanes) {
-      const mine = cards.filter(({ lane }) => lane === key);
-      if (mine.length === 0) continue;
-      const inRank = ranks.map((rank) => mine.filter((card) => card.rank === rank.key));
-      const headTall = heightWithin(head, LANE_HEAD);
-      const tallest = Math.max(headTall, ...inRank.map((held) => cellHeight(held, cell, within)));
-      const height = tallest + 2 * edge;
-      heads.push(at(head, { x: 0, y: y + (height - headTall) / 2, width: LANE_HEAD, height: headTall }));
-      inRank.forEach((held, index) => {
-        const x = LANE_HEAD + index * across + between / 2;
-        const top = y + (height - cellHeight(held, cell, within)) / 2;
-        for (const [card, place] of cardsFrom(held, { x, y: top, width: cell }, within)) places.set(card, place);
-      });
-      y += height;
-    }
-    const grounds = ranks.map(({ state }, index) =>
-      at(column([], { grow: 1, paint: groundOf(state) }), {
-        x: LANE_HEAD + index * across,
-        y: 0,
-        width: across,
-        height: y,
-      }),
-    );
-    return { height: y, cards: places, behind: [...grounds, ...heads] };
-  };
-
   return (options: TreeOptions): UiBox => {
-    const { height, cards, behind } = options.direction === "down" ? ranksDown(options) : ranksAcross(options);
+    const { height, cards, behind } = standingOf(options);
     const placeOf = (key: string): Place => {
       const place = cards.get(key);
       if (!place) throw new Error(`The tree has no card ${key}`);

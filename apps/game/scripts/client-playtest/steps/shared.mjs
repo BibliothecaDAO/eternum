@@ -780,7 +780,7 @@ export const buttonNamed = (name) => `JSON.stringify((() => {
 
 const QUEST_CHIP = "[data-daily-quest-chip]";
 
-export async function showDailyQuestChip(browser) {
+async function showDailyQuestChip(browser) {
   if (!onADesktop() && !browser.read(`Boolean(document.querySelector('${QUEST_CHIP}, [data-daily-quest]'))`))
     browser.click(HUD_WORDS.today);
 }

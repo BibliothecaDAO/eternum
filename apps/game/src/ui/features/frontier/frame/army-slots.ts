@@ -106,7 +106,7 @@ const drainLine = (look: HudLook, { line, share }: DrainView, reading: string, w
 export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox => {
   const width = Math.min(TOKEN_WIDTH, (room - TOKEN_GAP * (slots.length - 1)) / slots.length);
   return row(
-    slots.map((slot) => ({ ...(slot.kind === "army" ? armyToken(look, slot) : openToken(look, slot)), width })),
+    slots.map((slot) => (slot.kind === "army" ? armyToken(look, slot, width) : openToken(look, slot, width))),
     {
       gap: TOKEN_GAP,
       align: "stretch",
@@ -115,37 +115,46 @@ export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number
   );
 };
 
-export const armyStrip = (look: HudLook, slots: readonly SlotView[], width: number): UiBox =>
-  kitOf(look).panel({
+export const armyStrip = (look: HudLook, slots: readonly SlotView[], width: number): UiBox => {
+  const side = look.frame.notice + look.ends.notice + STRIP_PAD;
+  return kitOf(look).panel({
     face: "strip",
     width,
-    pad: [6, STRIP_SIDE, 6, STRIP_SIDE],
+    pad: [STRIP_PAD, STRIP_PAD, STRIP_PAD, STRIP_PAD],
     align: "center",
-    body: [tokenRow(look, slots, width - STRIP_SIDE * 2)],
+    body: [tokenRow(look, slots, width - side * 2)],
   });
+};
 
-const tokenBox = (look: HudLook, inside: readonly (UiNode | false | undefined)[], slot: SlotFrame): UiBox =>
+const barIn = (width: number): number => Math.min(TOKEN_BAR, width);
+
+const tokenBox = (
+  look: HudLook,
+  inside: readonly (UiNode | false | undefined)[],
+  slot: SlotFrame,
+  width: number,
+): UiBox =>
   kitOf(look).panel({
     ...framedSlot(slot),
     face: slot.chosen ? "quiet" : "cell",
-    width: TOKEN_WIDTH,
+    width,
     gap: slot.chosen ? 2 : 4,
     pad: slot.chosen ? [4, 0, 10, 0] : [4, 0, 4, 0],
     align: "center",
     body: inside,
   });
 
-const armyToken = (look: HudLook, army: ArmyView): UiBox => {
+const armyToken = (look: HudLook, army: ArmyView, width: number): UiBox => {
   const { type, tone } = look;
   return tokenBox(
     look,
     [
       markedPortrait(look, army, TOKEN_PORTRAIT, { mine: army.pick !== undefined, layerAt: "topLeft" }),
-      row([{ ...staminaBar(army.stamina, look), grow: 1 }], { width: TOKEN_BAR }),
+      row([{ ...staminaBar(army.stamina, look), grow: 1 }], { width: barIn(width) }),
       text(army.troops, type.strong, tone.ink, {
         element: { tag: "span", label: `${words.troops} ${army.troops}`, attributes: { role: "img" } },
       }),
-      army.drain && drainLine(look, army.drain, army.drain.figure, TOKEN_BAR, true),
+      army.drain && drainLine(look, army.drain, army.drain.figure, barIn(width), true),
     ],
     {
       key: `army-${army.id}`,
@@ -157,10 +166,11 @@ const armyToken = (look: HudLook, army: ArmyView): UiBox => {
         ? { "aria-pressed": String(army.selected), ...(army.oathWaiting && { "data-oath-waiting": "" }) }
         : { role: "group", ...(army.selected && { "data-selected": "" }) },
     },
+    width,
   );
 };
 
-const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
+const openToken = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
   const { type, tone } = look;
   const busy = slot.filling !== undefined;
   return tokenBox(
@@ -177,7 +187,7 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
           slot.oaths.map((oath) => oathMark(look, oath, 14)),
           { gap: 2 },
         ),
-      slot.stamina && !busy && row([{ ...staminaBar(slot.stamina, look), grow: 1 }], { width: TOKEN_BAR }),
+      slot.stamina && !busy && row([{ ...staminaBar(slot.stamina, look), grow: 1 }], { width: barIn(width) }),
       row([], { grow: 1 }),
       text(words.deployWord, type.label, tone.ink, { lines: 1 }),
     ],
@@ -191,10 +201,11 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
       tip: busy ? undefined : slot.tip,
       attributes: { "aria-busy": String(busy), ...keptOathsMark(slot) },
     },
+    width,
   );
 };
 
-const STRIP_SIDE = 14;
+const STRIP_PAD = 6;
 const TRAY_PORTRAIT = 58;
 const TRAY_PAD = 10;
 

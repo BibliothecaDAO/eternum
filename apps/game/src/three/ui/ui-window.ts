@@ -125,7 +125,7 @@ export const windowsOf = (look: UiLook) => {
     return column(
       [
         head,
-        isGiven(body) && column(body, { pad: [top, INSIDE, hasFoot ? 8 : bottom, INSIDE], scroll: {} }),
+        isGiven(body) && column(body, { pad: [top, INSIDE, hasFoot ? 8 : RIM, INSIDE], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
           row([note && column([note], { grow: 1 }), isGiven(actions) && actionRow(actions, !note)], {
@@ -137,7 +137,7 @@ export const windowsOf = (look: UiLook) => {
       {
         width,
         maxHeight,
-        pad: hasFoot ? undefined : [0, 0, isGiven(body) ? RIM : RIM + 8, 0],
+        pad: hasFoot ? undefined : [0, 0, isGiven(body) ? bottom : RIM + 8, 0],
         paint: {
           ...look.surface.sheet.rest,
           mist: { tint: mist, on: "panel" },

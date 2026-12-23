@@ -32,9 +32,10 @@ it("draws a line of words on the hexagon plate and anything taller on the block,
   expect([pictureAt("secondary", 90), pictureAt("secondary", 90, "hover")]).toEqual([block.rest.url, block.hover!.url]);
 });
 
-it("draws a small window on the tray and a large one on the stone panel", () => {
-  expect([pictureAt("sheet", 120), pictureAt("sheet", 400)]).toEqual([
+it("draws a line of a window on the tray and a short window on the bolted panel, as a tall one", () => {
+  expect([pictureAt("sheet", 100), pictureAt("sheet", 140), pictureAt("sheet", 400)]).toEqual([
     kitPiece("tray").rest.url,
+    kitPiece("panel").rest.url,
     kitPiece("panel").rest.url,
   ]);
 });

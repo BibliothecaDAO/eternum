@@ -79,11 +79,14 @@ const inputAttributes = ({
 
 export const fieldsOf = (look: UiLook) => {
   const { type, tone } = look;
+  const refusedEdge = { border: tone.bad, borderWidth: 2 } as const;
 
   const typingWell = (options: UiTypingOptions & { refused?: boolean }): UiBox => {
     const { label, iconUrl, placeholder, disabled, refused = false, grow } = options;
     const { iconSize, pad } = look.field;
     const strength = disabled ? DISABLED_STRENGTH : 1;
+    const { rest, hover, chosen, off } = look.surface.field;
+    const shown = (paint: UiPaint): UiPaint => (refused ? { ...paint, ...refusedEdge, hexagon: true } : paint);
     const wellInput = input({
       value: options.value,
       onType: options.onType,
@@ -97,9 +100,9 @@ export const fieldsOf = (look: UiLook) => {
       style: look.field.type,
       color: withAlpha(tone.ink, strength),
       placeholder: placeholder ? { text: placeholder, color: withAlpha(tone.muted, strength) } : undefined,
-      paint: disabled ? look.surface.field.off : look.surface.field.rest,
-      hover: disabled ? undefined : look.surface.field.hover,
-      focus: look.surface.field.chosen,
+      paint: disabled ? off : shown(rest),
+      hover: disabled ? undefined : shown(hover),
+      focus: shown(chosen),
       element: {
         tag: "input",
         label,
@@ -147,7 +150,7 @@ export const fieldsOf = (look: UiLook) => {
     const { rest, chosen, off } = look.surface.well;
     const paintOf = (index: number): UiPaint => {
       if (disabled) return off;
-      if (refused) return { ...rest, border: tone.bad, borderWidth: 2 };
+      if (refused) return { ...rest, ...refusedEdge };
       return index === code.length ? chosen : rest;
     };
     const box = (_: unknown, index: number): UiBox =>

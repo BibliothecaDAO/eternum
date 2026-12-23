@@ -171,7 +171,18 @@ export class UiCanvas implements UiPainter {
       if (drawn) {
         this.pieces(drawn.pieces, drawn.sprite, clip);
         if (borderWidth > 0)
-          this.write({ ...box, fill: CLEAR, border, radius: round, edge: borderWidth, kind: KIND.plate }, clip);
+          this.write(
+            {
+              ...box,
+              fill: CLEAR,
+              border,
+              radius: round,
+              edge: borderWidth,
+              hexagon: paint.hexagon,
+              kind: KIND.plate,
+            },
+            clip,
+          );
         return;
       }
     }
