@@ -258,6 +258,20 @@ const liveTestnet = game({
   player_state: null,
 });
 
+const rehearsal = (game_id: number, clock_scale: number, startsIn = -3600): DirectoryGame => ({
+  ...liveTestnet,
+  game_id,
+  name: `testnet-${game_id}`,
+  clock_scale,
+  status: startsIn > 0 ? "Registration" : "Live",
+  clock: {
+    start_settling_at: NOW + startsIn,
+    start_main_at: NOW + startsIn,
+    scheduled_end_at: NOW + 7 * DAY,
+    end_at: NOW + 7 * DAY,
+  },
+});
+
 const liveBlitz = (member: boolean) =>
   game({
     game_id: 7,
@@ -337,6 +351,11 @@ export const LAB_SCREENS = {
   "quest-ready": { signedIn: true, games: [questDone(), liveBlitz(false), eternum] },
   "blitz-open": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "guard-attacked": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "two-games": { signedIn: true, games: [frontier(true), rehearsal(5, 12)] },
+  "five-games": {
+    signedIn: true,
+    games: [frontier(true), liveTestnet, rehearsal(5, 12), rehearsal(6, 4), rehearsal(8, 12, 7_200)],
+  },
   "first-visit": { signedIn: false, games: [frontier(false), liveBlitz(false), eternum] },
   preseason: { signedIn: false, games: [] },
   "preseason-member": { signedIn: true, games: [] },

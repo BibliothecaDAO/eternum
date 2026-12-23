@@ -28,7 +28,7 @@ const standInLauncherLayers = (page: HTMLElement, width: number): (() => void) =
 const leavings: (() => Promise<void>)[] = [];
 
 export const standWithNoLand = () => {
-  vi.spyOn(launcherStanding, "preparePlace").mockReturnValue();
+  vi.spyOn(launcherStanding, "prepareNeighbours").mockReturnValue();
   vi.spyOn(launcherStanding, "enterPlace").mockImplementation(async (name) => {
     const place = { signAt: () => [180, 300] } as unknown as launcherStanding.StandingPlace["place"];
     launcherStanding.useStandingPlace.setState({ wanted: name, standing: { name, place }, drawn: true });

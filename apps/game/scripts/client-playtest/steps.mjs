@@ -5,6 +5,7 @@ import { holdingsStep, labPayPickerStep, purchasesStep } from "./pay-proof.mjs";
 import { phoneWalletsStep } from "./phone-wallets.mjs";
 import {
   aspectPreselectedStep,
+  islandGamesStep,
   cosmeticsLoadStep,
   invitePopupStep,
   realmCardStep,
@@ -189,6 +190,7 @@ import {
   reloadsInARow,
   resumeSteps,
 } from "./steps/watching.mjs";
+import { LAUNCHER_SWITCH_STEPS } from "./steps/launcher.mjs";
 import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
 const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
@@ -250,7 +252,9 @@ export const STEP_SETS = {
   "s1-supply-buy": { game: FRONTIER, steps: [supplyBuyStep] },
   "s1-realm-card": { game: FRONTIER, steps: [realmCardStep] },
   "s1-invite-popup": { game: FRONTIER, steps: [invitePopupStep] },
+  "islands-games": { game: { home: true }, steps: [islandGamesStep] },
   "s1-aspect-step": { game: { home: true }, steps: [aspectPreselectedStep] },
+  "launcher-switches": { game: { home: true }, steps: LAUNCHER_SWITCH_STEPS },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
   "map-frames": { game: FRONTIER, steps: MAP_FRAME_STEPS },
   player: { game: FRONTIER, steps: PLAYER_STEPS },

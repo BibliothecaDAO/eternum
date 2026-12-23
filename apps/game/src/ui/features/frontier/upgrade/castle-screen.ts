@@ -18,6 +18,7 @@ export interface CastleSide {
   plots: number;
   wheatStore: number | undefined;
   laborStore: number | undefined;
+  slots: number | undefined;
   maxArmySize: number;
 }
 
@@ -114,6 +115,7 @@ const castleRows = (now: CastleSide, next: CastleSide | undefined) => {
     gives("hexagon", words.castleGives.plots, (side) => side.plots),
     gives(resourceMeaning(ResourcesIds.Wheat), words.castleGives.wheatStorage, (side) => side.wheatStore),
     gives(resourceMeaning(ResourcesIds.Labor), words.castleGives.laborStorage, (side) => side.laborStore),
+    gives("army", words.castleGives.slots, (side) => side.slots),
     gives("troops", words.castleGives.maxArmySize, (side) => side.maxArmySize),
   ];
 };

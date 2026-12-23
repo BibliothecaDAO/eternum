@@ -87,13 +87,12 @@ export async function enterAsPlayer(browser, owner, timeoutMs, game) {
 }
 
 export async function findGameEntry(browser, owner, timeoutMs, game) {
-  let looked = 0;
   const readEntry = async () => {
     await continueWithoutWallet(browser, owner);
     const entry = browser.read(markGameEntryExpression(game));
     if (entry) return entry;
     if (browser.read(isShown(PLAY_LINK))) browser.run(["click", PLAY_LINK]);
-    else if (!browser.read(showNextGame(looked++))) browser.press("Escape");
+    else browser.press("Escape");
     return null;
   };
   const entry = await readUntil(readEntry, Boolean, timeoutMs, { everyMs: POLL_MS, pause: owner.sleep });
@@ -157,12 +156,6 @@ const CLEAR_STORED_ZOOM_EXPRESSION = `JSON.stringify((() => {
 export const inThePlace = (link) => `html[data-screen-holder="place"] ${link}`;
 
 export const PLAY_LINK = inThePlace('a[href="/islands"]');
-
-const showNextGame = (looked) => `JSON.stringify((() => {
-  const games = [...document.querySelectorAll('[role="tablist"] [role="tab"]')];
-  games[${looked} % games.length]?.click();
-  return games.length > 0;
-})())`;
 
 export const markGameEntryExpression = (game) => `JSON.stringify((() => {
   const namesGame = (link) => {

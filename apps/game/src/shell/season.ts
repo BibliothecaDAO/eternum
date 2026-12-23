@@ -77,10 +77,11 @@ export const seasonTitle = (
 /** An ended season and the day it ended, "Playtest · Ended 31 Oct". */
 export const seasonEnded = (season: DirectoryGame): string => {
   const title = seasonTitle(season);
-  return validUnixSeconds(season.clock.end_at) === null
-    ? title
-    : `${title} · ${words.play.ended} ${formatDate(season.clock.end_at)}`;
+  return validUnixSeconds(season.clock.end_at) === null ? title : `${title} · ${endedOn(season)}`;
 };
+
+export const endedOn = ({ clock }: Pick<DirectoryGame, "clock">): string =>
+  `${words.play.ended} ${formatDate(clock.end_at)}`;
 
 export const SEASON_SPENDS_FRAGMENTS =
   IS_DEV_ENVIRONMENT || spendsFragments({ command_mask: BigInt(release.definition.rules.command_mask) });

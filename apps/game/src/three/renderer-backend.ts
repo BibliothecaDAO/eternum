@@ -43,6 +43,7 @@ export interface RendererBackend {
   renderFrame(pipeline: RendererFramePipeline): void;
   resize(width: number, height: number): void;
   setLens?(lens: Lens | null): void;
+  dropLens?(): void;
 }
 
 export interface RendererView {

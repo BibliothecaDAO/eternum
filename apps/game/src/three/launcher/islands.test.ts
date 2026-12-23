@@ -10,10 +10,12 @@ const DESKTOP = { width: 1440, height: 900, phone: false };
 
 const landFor = (size: "phone" | "desktop"): PlaceFiles => ({
   load: async () => {},
+  forget: () => {},
   build: async () => ({
     scene: new Scene(),
     stand: () => ISLAND_POSES[size],
     advance: () => {},
+    shown: () => {},
     dispose: () => {},
   }),
 });

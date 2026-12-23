@@ -6,15 +6,15 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { requireActiveGameClient } from "@/sync/active-game-client";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
-import { outputResearchOf } from "@bibliothecadao/eternum";
-import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { outputResearchOf, ResourceManager } from "@bibliothecadao/eternum";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 
 import { buildingIcon, buildingName } from "../build/building-names";
 import { buildingsMake, standingBuildings } from "../production/store-makers";
 import { FRONTIER_STORES, madeStore } from "../stores";
 import { useBaneCut } from "../day/bane-mark";
-import { formatRate } from "@bibliothecadao/types";
+import { formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { troopFigures } from "../deploy/troop-figures";
 import { useResearchActions } from "../research/research-actions";
 import { useResearchTree } from "../research/research-facts";
@@ -42,7 +42,7 @@ export const BuildingCard = ({
   const ordersAllowed = useUIStore(canIssueOrders);
   const tree = useResearchTree(realm);
   const actions = useResearchActions(realm, onResearchPage);
-  const removal = useRemoval(realm, building);
+  const removal = { ...useRemoval(realm, building), refund: removalRefund(setup.store, realm, building, tick) };
   const row = outputResearchOf(building.category);
   const node = tree?.nodes.find((each) => each.row === row);
   const orders: BuildingOrders = {
@@ -76,7 +76,21 @@ export const BuildingCardView = (view: Omit<BuildingScreen, "bane">) => {
   return null;
 };
 
-const useRemoval = (realm: NativeRows["Structure"], building: TappedBuilding): BuildingOrders["removal"] => {
+const removalRefund = (
+  store: NativeFactStore,
+  { game_id, entity_id }: NativeRows["Structure"],
+  { innerCol, innerRow }: TappedBuilding,
+  tick: number,
+): number | undefined => {
+  const placed = store.get("Building", { game_id, structure_id: entity_id, inner_col: innerCol, inner_row: innerRow });
+  const refund = placed && new ResourceManager(store, safeInteger(entity_id), game_id).demolitionRefund(placed, tick);
+  return refund === undefined ? undefined : Number(refund / RESOURCE_PRECISION_BIGINT);
+};
+
+const useRemoval = (
+  realm: NativeRows["Structure"],
+  building: TappedBuilding,
+): Omit<BuildingOrders["removal"], "refund"> => {
   const plot = `${building.innerCol}:${building.innerRow}`;
   const [asked, setAsked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

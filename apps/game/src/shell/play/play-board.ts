@@ -2,7 +2,7 @@ import { isGameOver } from "@/runtime/world/directory";
 
 import type { DirectoryGame } from "../herald";
 import { isAccelerated } from "../season";
-import { chooseSeason, hasSeasonRealm, isRehearsal } from "../season-pick";
+import { chooseSeason, hasSeasonRealm, isOpenFrontier, isRehearsal } from "../season-pick";
 
 type PlayVerb = "resume" | "play" | "results";
 
@@ -14,7 +14,7 @@ export type PlayItem = {
 
 type PlayBoard = {
   lead: PlayItem | null;
-  rehearsals: PlayItem[];
+  others: PlayItem[];
 };
 
 export type PlayBoardFacts = {
@@ -37,7 +37,7 @@ export const playBoard = (facts: PlayBoardFacts): PlayBoard => {
   const items = [...frontierItems(facts), ...resultItems(facts)];
   const lead =
     LEAD_ORDER.map((matches) => items.find(matches)).find((item) => item !== undefined) ?? lastSeasonItem(facts);
-  return { lead, rehearsals: rehearsalItems(facts) };
+  return { lead, others: otherItems(facts, lead) };
 };
 
 const gameItem = (game: DirectoryGame, verb: PlayVerb | null): PlayItem => ({
@@ -57,11 +57,13 @@ const frontierItems = ({ games, signedIn }: PlayBoardFacts): PlayItem[] => {
 const lastSeasonItem = ({ lastSeason }: PlayBoardFacts): PlayItem | null =>
   lastSeason && gameItem(lastSeason, "results");
 
-const rehearsalItems = ({ games, signedIn }: PlayBoardFacts): PlayItem[] =>
+const otherItems = ({ games, signedIn }: PlayBoardFacts, lead: PlayItem | null): PlayItem[] =>
   games
-    .filter((game) => game.mode === "frontier" && isRehearsal(game) && !isGameOver(game))
+    .filter((game) => isOpenFrontier(game) && gameKey(game) !== lead?.key)
     .toSorted(
       (a, b) =>
+        Number(b.status === "Live") - Number(a.status === "Live") ||
+        Number(isRehearsal(a)) - Number(isRehearsal(b)) ||
         Number(isAccelerated(a)) - Number(isAccelerated(b)) ||
         b.clock.start_main_at - a.clock.start_main_at ||
         a.game_id - b.game_id,
