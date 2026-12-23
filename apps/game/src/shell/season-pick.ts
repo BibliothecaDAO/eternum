@@ -1,6 +1,6 @@
 import { isRealmCategory } from "@bibliothecadao/eternum/expeditions";
 import type { HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
-import { isSeasonGame } from "@bibliothecadao/types";
+import { type GloryTier, gloryTierOf, isSeasonGame } from "@bibliothecadao/types";
 
 import { isGameOver } from "@/runtime/world/directory";
 
@@ -15,6 +15,9 @@ export const seasonRealm = (season: Pick<DirectoryGame, "player_state">): Herald
   season.player_state?.structures.find(isEnteredRealm) ?? null;
 
 export const hasSeasonRealm = (season: Pick<DirectoryGame, "player_state">): boolean => seasonRealm(season) !== null;
+
+export const ownGloryTier = (games: readonly Pick<DirectoryGame, "player_state">[]): GloryTier | undefined =>
+  gloryTierOf(games.find(({ player_state }) => player_state?.eternal_glory)?.player_state?.eternal_glory);
 
 export const isOpenFrontier = (game: DirectoryGame) => game.mode === "frontier" && !isGameOver(game);
 

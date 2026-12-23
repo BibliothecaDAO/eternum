@@ -9,7 +9,8 @@ import { usePlayFacts } from "@/shell/play/play-facts";
 import { entryHref } from "@/shell/game-links";
 import { PROFILE_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { seasonTitle } from "@/shell/season";
-import { chooseSeason } from "@/shell/season-pick";
+import type { DirectoryGame } from "@/shell/herald";
+import { chooseSeason, ownGloryTier } from "@/shell/season-pick";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { useSeasonEnd } from "@/shell/value/season-reward";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
@@ -27,7 +28,7 @@ import { preregistrationPlay } from "./home-play";
 import type { HomeFacts } from "./home-screen";
 import { useTodayQuest } from "./today-quest";
 
-const usePlayer = (): HomeFacts["player"] => {
+const usePlayer = (games: readonly DirectoryGame[]): HomeFacts["player"] => {
   const identity = useIdentitySession();
   const account = useAccountStore((state) => state.account?.address);
   const name = useOwnName();
@@ -36,6 +37,7 @@ const usePlayer = (): HomeFacts["player"] => {
   return {
     name,
     portraitUrl: playerPortraitUrl(account, user.image) ?? null,
+    tier: ownGloryTier(games),
   };
 };
 
@@ -51,7 +53,7 @@ export const useHomeFacts = (): HomeFacts => {
   const quest = useTodayQuest(own, now);
   const attack = useGuardAttack(own, now);
   const end = useSeasonEnd();
-  const player = usePlayer();
+  const player = usePlayer(games);
   const purse = usePurse();
   const failure = usePlaceFailure(facts);
   const link = useOpenedLink();

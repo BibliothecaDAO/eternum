@@ -1,6 +1,7 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 import { markOf, type MarkOptions } from "./mark";
+import { rankedFace, type RankedRing } from "./ranked-face";
 
 type Corner = "topLeft" | "bottomLeft" | "bottomRight";
 
@@ -18,7 +19,7 @@ interface PortraitTip {
   chosen?: never;
 }
 
-type PortraitOptions = {
+type PortraitOptions = Partial<RankedRing> & {
   border?: UiTint;
   side?: "own" | "ally" | "foe";
   initial?: string;
@@ -35,7 +36,7 @@ export const portraitOf =
   (look: UiLook) =>
   (url: string | null, own: boolean, size = 28, options: PortraitOptions = {}): UiBox => {
     const { tone, type } = look;
-    const { border, side, initial, faded = false, marks } = options;
+    const { border, side, initial, faded = false, marks, rank, ...asked } = options;
     const rim = Math.max(2, Math.round(size * RIM_SHARE));
     const inside = size - rim * 2;
     const edge = options.chosen ? "good" : (border ?? (own ? "accent" : undefined));
@@ -51,6 +52,8 @@ export const portraitOf =
           align: "center",
           justify: "center",
         });
+    const pressed = options.press || options.tip ? pressedBy(options) : undefined;
+    if (rank) return rankedFace(url, size, { ...asked, rank }, pressed);
     return stack(
       [
         column([], {
@@ -68,8 +71,8 @@ export const portraitOf =
           column([markOf(look)(mark)], { key: corner, offset: placeOf(corner, size - mark.size) }),
         ),
       ],
-      options.press || options.tip
-        ? { width: size, height: size, element: pressedBy(options) }
+      pressed
+        ? { width: size, height: size, element: pressed }
         : { width: size, height: size, silent: corners.length === 0 },
     );
   };

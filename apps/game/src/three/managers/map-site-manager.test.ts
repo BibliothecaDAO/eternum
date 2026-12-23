@@ -508,10 +508,6 @@ describe("the Deep's sites on the map", () => {
         { game_id: gameId, entity_id: 11n, owner: 0x333n, metadata: { order: 0 } },
         { game_id: gameId, entity_id: 12n, owner: 0x111n, metadata: { order: 0 } },
       ],
-      AccountGlory: [
-        { account: 0x222n, won: 5_000n * RESOURCE_PRECISION_BIGINT },
-        { account: 0x333n, won: 999n * RESOURCE_PRECISION_BIGINT },
-      ],
     };
     const matchKey = (row: Record<string, unknown>, key: Record<string, unknown>) =>
       Object.entries(key).every(([field, value]) => String(row[field]) === String(value));
@@ -549,7 +545,7 @@ describe("the Deep's sites on the map", () => {
       plates.setLabel.mock.calls.findLast(([plate]) => plate.entityId === entityId)![0].plate;
     const claimed = (entityId: number) => {
       const plate = plateOf(entityId);
-      return [plate.relation, plate.named, plate.owner, plate.ownerAspect, plate.gloryTier, plate.name, plate.guards];
+      return [plate.relation, plate.named, plate.owner, plate.ownerAspect, plate.name, plate.guards];
     };
     const knights = (count: number) => ({ type: "knight", tier: null, count });
     expect(claimed(10)).toEqual([
@@ -557,20 +553,11 @@ describe("the Deep's sites on the map", () => {
       true,
       getPlayerDisplayName(0x222n),
       2,
-      "silver",
       ringKinds[0]!.name,
       [knights(1_000), knights(500)],
     ]);
-    expect(claimed(11)).toEqual([
-      "enemy",
-      true,
-      getPlayerDisplayName(0x333n),
-      3,
-      undefined,
-      ringKinds[1]!.name,
-      [knights(500)],
-    ]);
-    expect(claimed(12)).toEqual(["own", true, getPlayerDisplayName(0x111n), 2, undefined, ringKinds[2]!.name, []]);
+    expect(claimed(11)).toEqual(["enemy", true, getPlayerDisplayName(0x333n), 3, ringKinds[1]!.name, [knights(500)]]);
+    expect(claimed(12)).toEqual(["own", true, getPlayerDisplayName(0x111n), 2, ringKinds[2]!.name, []]);
     const altar = plateOf(altarSite);
     const lich = beastModel(DEEP_BEASTS.altar);
     expect([altar.relation, altar.named, altar.beast, altar.place, altar.icon, altar.reward, altar.guards]).toEqual([

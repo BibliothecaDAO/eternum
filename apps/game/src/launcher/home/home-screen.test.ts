@@ -46,7 +46,7 @@ const DOORS = {
 };
 const inRace = (rank: number) => ({ ...DOORS, season: { ...DOORS.season, line: formatOrdinal(rank) } });
 const FACTS: HomeFacts = {
-  player: { name: "Maelis", portraitUrl: "/maelis.png" },
+  player: { name: "Maelis", portraitUrl: "/maelis.png", tier: undefined },
   order: null,
   purse: { lords: "320", fragments: "1.2k" },
   signIn: null,

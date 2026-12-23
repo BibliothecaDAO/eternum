@@ -1,3 +1,5 @@
+import type { GloryTier } from "@bibliothecadao/types";
+
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { bigButton, button, name, notice, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
@@ -22,7 +24,7 @@ import type { Purse } from "../use-purse";
 import type { HomeNews } from "./home-news";
 
 export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
-  player: { name: string; portraitUrl: string | null } | null;
+  player: { name: string; portraitUrl: string | null; tier: GloryTier | undefined } | null;
   purse: Purse | null;
   signIn: (() => void) | null;
   news: HomeNews | null;
@@ -45,6 +47,7 @@ const whoStands = (facts: HomeFacts, width: number, phone: boolean): UiBox | nul
     return name({
       name: player.name,
       portraitUrl: player.portraitUrl,
+      tier: player.tier,
       line: words.hall.title,
       plate: { width, phone },
       href: profileHref,

@@ -1,4 +1,4 @@
-import type { GloryTier, RankedWords } from "@bibliothecadao/types";
+import type { RankedWords } from "@bibliothecadao/types";
 import { aspectName, formatDuration } from "@bibliothecadao/types";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
@@ -11,7 +11,7 @@ import { attackOrder, type ArmyPlate, type MapPlate, type PlateTroops, type Stru
  * cue, a troop stack as its painting, tier chip and count, an army's stamina as its bar and "x/y".
  */
 export type PlateSegment =
-  | { kind: "owner"; text: string; gloryTier?: GloryTier }
+  | { kind: "owner"; text: string }
   | { kind: "team"; text: string }
   | { kind: "title"; text: string }
   | { kind: "word"; text: string }
@@ -81,10 +81,10 @@ const whose = (plate: MapPlate, realm: string): PlateRow => [
   ...(realm ? [{ kind: "title", text: realm } as const] : []),
 ];
 
-const ownerSegments = ({ owner, ownerAspect, gloryTier }: MapPlate): PlateSegment[] => {
+const ownerSegments = ({ owner, ownerAspect }: MapPlate): PlateSegment[] => {
   if (!owner) return [];
   return [
-    { kind: "owner", text: owner, ...(gloryTier && { gloryTier }) },
+    { kind: "owner", text: owner },
     ...(ownerAspect === undefined ? [] : [{ kind: "team", text: words.ownerAspect(aspectName(ownerAspect)) } as const]),
   ];
 };

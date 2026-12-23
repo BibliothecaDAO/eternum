@@ -57,7 +57,7 @@ import { settleScenario } from "./settle-scenario";
 import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "./spire-scenario";
 import { storesScenario } from "./stores-scenario";
 import { upkeepScenario } from "./upkeep-scenario";
-import { gloryFramesScenario, visitScenario, watchingScenario } from "./visit-scenario";
+import { visitScenario, watchingScenario } from "./visit-scenario";
 import { wonderSkinScenario } from "./wonder-skin-scenario";
 import {
   devconSkinScenario,
@@ -219,7 +219,6 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "nature-places": naturePlacesScenario,
   visit: visitScenario,
   watching: watchingScenario,
-  "glory-frames": gloryFramesScenario,
   "far-place": farPlaceScenario,
   "busy-chat": busyChatScenario,
   "match-chat": matchChatScenario,

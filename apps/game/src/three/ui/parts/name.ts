@@ -34,7 +34,7 @@ const WAITING_EMS = { across: 3.5, down: 0.75 } as const;
 export const nameOf =
   (look: UiLook, portrait: Portrait) =>
   (options: NameOptions | NamePlateOptions): UiBox => {
-    if ("plate" in options) return namePlateOf(look, portrait)(options);
+    if ("plate" in options) return namePlateOf(look)(options);
     const full = nameRow(look, portrait, options, false);
     const canSqueeze = options.glory !== undefined && options.portraitUrl !== undefined;
     return canSqueeze ? { ...full, squeezed: nameRow(look, portrait, options, true) } : full;
