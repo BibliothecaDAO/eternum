@@ -30,10 +30,12 @@ const placeOf = (advance: () => void) => {
   const load = vi.fn(async () => {});
   const built = vi.fn();
   const disposed = vi.fn();
+  const shown = vi.fn();
   return {
     scene,
     built,
     disposed,
+    shown,
     load,
     build: async () => {
       built();
@@ -41,6 +43,7 @@ const placeOf = (advance: () => void) => {
         scene,
         stand: () => REST,
         leaveTo: () => ({ pose: { ...REST, distance: 5 }, seconds: 1 }),
+        shown,
         advance,
         dispose: disposed,
       };
@@ -96,6 +99,7 @@ it("goes back to a place already seen at once, never loading or building it agai
   await launcher.loadAhead(shop);
   expect([home, shop].map(({ load }) => load.mock.calls.length)).toEqual([1, 1]);
   expect(home.built).toHaveBeenCalledTimes(1);
+  expect([home, shop].map(({ shown }) => shown.mock.calls.length)).toEqual([2, 1]);
   expect(home.disposed).not.toHaveBeenCalled();
   launcher.leaveLand();
   expect([home, shop].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 1]);

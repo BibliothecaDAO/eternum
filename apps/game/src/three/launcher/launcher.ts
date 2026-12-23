@@ -116,6 +116,7 @@ export class Launcher {
     this.standing = standing;
     this.kept.delete(standing);
     this.kept.add(standing);
+    standing.place.shown?.();
   }
 
   private returnTo(standing: Standing): Place {
