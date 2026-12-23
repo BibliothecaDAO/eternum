@@ -39,6 +39,7 @@ export const feedSheet = (view: FeedView, space: FrameSpace): UiBox => {
 const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox =>
   kitOf(look).frame({
     title: words.events.feed,
+    iconUrl: iconUrl("chronicles"),
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
@@ -76,7 +77,6 @@ const storiesOf = (view: FeedView, look: HudLook, room: number): UiNode => {
   const rowHeight = 2 * look.type.body.line + (desktop ? look.type.label.line : 0) + ROW_AIR;
   return kitOf(look).list({
     key: "feed",
-    bare: true,
     entries: stories,
     rowHeight,
     visibleRows: Math.max(1, Math.min(stories.length, room / rowHeight)),

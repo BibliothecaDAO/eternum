@@ -9,7 +9,6 @@ export interface ChipOptions {
   tint?: UiTint;
   edge?: UiTint;
   pill?: boolean;
-  height?: number;
   joined?: boolean;
   press?: () => void;
   expanded?: boolean;
@@ -41,7 +40,7 @@ export const chipOf = (look: UiLook) => {
     const { iconUrl, start, edge, tint, pill = false, joined = false, press, bar: foot, end } = options;
     const { expanded = false, chosen = expanded, disabled = false } = options;
     const { sidePad, iconSize, gap } = pill ? PILL : look.chip;
-    const height = options.height ?? (pill ? look.control : look.chip.height);
+    const height = pill ? look.control : look.chip.height;
     const color: UiColor | undefined = tint === undefined ? undefined : tintOf(look, tint);
     const pressable = press !== undefined || disabled;
     const face = joined ? look.bare : pressable ? look.surface.secondary : pill ? look.surface.tag : look.bare;
