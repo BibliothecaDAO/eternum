@@ -4,14 +4,11 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { GameChatConnection } from "@/ui/features/world/containers/hud-chat-window";
 import { setActiveGame } from "@/runtime/world/store";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { openShard } from "@bibliothecadao/eternum/shard";
 import { type ReactNode, useEffect, useState } from "react";
 
-import { installLabGame, LAB_CHAIN, labGameProfile, PLAYER } from "./fixture-game";
+import { installLabGame, labGameProfile, PLAYER } from "./fixture-game";
+import { openLabShard } from "./lab-shard";
 import type { GameType } from "../../../../../config/source/common/types";
-import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
-
-const LAB_SCHEMA = "0xlab";
 
 export const LabGame = ({
   mode,
@@ -66,18 +63,6 @@ export const useLabPlayer = () =>
     hold();
     return useAccountStore.subscribe(hold);
   }, []);
-
-export const openLabShard = () =>
-  openShard("https://127.0.0.1:1", LAB_SCHEMA, undefined, {
-    version: 1,
-    chainId: LAB_CHAIN,
-    releases: releaseLine(LAB_SCHEMA, [1]),
-    rpcUrl: "https://127.0.0.1:1/rpc",
-    accountClassHash: "0x1",
-    contracts: { games: "0x1" },
-    guardianPublicKey: "0x1",
-    l2GasBound: "0x1",
-  });
 
 const useLabShard = () => {
   const [open, setOpen] = useState(false);
