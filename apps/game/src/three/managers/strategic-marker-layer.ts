@@ -56,7 +56,7 @@ const STRUCTURE_MARKERS = {
   village: iconUrl(structureMeaning(StructureType.Village)),
 };
 const ARMY_MARKER_TEXTURE_PATH = iconUrl("army");
-export const STRATEGIC_MARKER_HEIGHT = 0.6;
+const STRATEGIC_MARKER_HEIGHT = 0.6;
 /** World units; at the far band (distance 80, 38° fov) a 2.6-unit quad is ~35 px tall — readable like a minimap icon. */
 const STRUCTURE_MARKER_SIZE = 2.6;
 const ARMY_MARKER_SIZE = 2.0;
