@@ -64,14 +64,13 @@ const standIn = (state: "loading" | "failed" | "none", { look }: FrameSpace): Ui
 };
 
 const raceBody = (view: SeasonRacePage, actions: SeasonPageActions, wide: boolean, space: FrameSpace): UiNode[] => {
-  const { aspectCard, gloryBoard } = racePartsOf(space.look);
+  const { aspectCard, aspectRows, gloryBoard } = racePartsOf(space.look);
   const race = column(
     [
       view.result && resultLine(view.result, space),
-      column(view.cards.map(aspectCard), {
-        gap: 8,
-        element: { tag: "section", label: words.aspectPage.race },
-      }),
+      wide
+        ? column(view.cards.map(aspectCard), { gap: 8, element: { tag: "section", label: words.aspectPage.race } })
+        : aspectRows(view.cards),
       newsButton(actions, space),
     ],
     { gap: 12, grow: wide ? 1 : undefined },

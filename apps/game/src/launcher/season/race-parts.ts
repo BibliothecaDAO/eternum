@@ -22,6 +22,8 @@ const RANK_WIDTH = 36;
 const isMedal = (rank: number): rank is 1 | 2 | 3 => rank >= 1 && rank <= 3;
 const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
 const RACE_BAR = 7;
+const CARD_EFFECT = 32;
+const ROW_EFFECT = 24;
 
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
 
@@ -34,10 +36,34 @@ export const boardWords = (board: AspectId | 0, total: number, ownAspect: Aspect
   };
 };
 
+const placeOf = ({ height }: AspectCardData, cards: readonly AspectCardData[]): number =>
+  1 + cards.filter((other) => other.height > height).length;
+
+const aspectFacts = ({ aspectId, height, own }: AspectCardData): Record<string, string> => ({
+  "data-aspect-id": String(aspectId),
+  "data-height": String(height),
+  ...(own && { "data-own": "" }),
+});
+
 export const racePartsOf = (look: UiLook) => {
   const { type: TYPE, tone: TONE } = look;
-  const { badge, bar, button, emptyState, list, loadingRows, mark, name, notice, panel, read, rule, tabs, tip } =
-    kitOf(look);
+  const {
+    badge,
+    bar,
+    button,
+    emptyState,
+    list,
+    listRow,
+    loadingRows,
+    mark,
+    name,
+    notice,
+    panel,
+    read,
+    rule,
+    tabs,
+    tip,
+  } = kitOf(look);
   const aspectTone = (aspect: AspectId): UiColor => look.aspect[aspect];
   const aspectIcon = (aspect: AspectId, size: number): UiNode => icon(art(aspectMeaning(aspect)), size);
 
@@ -50,11 +76,7 @@ export const racePartsOf = (look: UiLook) => {
       ...panel({
         label: `${aspectName(card.aspectId)}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
         chosen: card.own,
-        attributes: {
-          "data-aspect-id": String(card.aspectId),
-          "data-height": String(card.height),
-          ...(card.own && { "data-own": "" }),
-        },
+        attributes: aspectFacts(card),
         body: [
           column(
             [
@@ -78,7 +100,12 @@ export const racePartsOf = (look: UiLook) => {
               row(
                 [
                   row(membersOf(card), { gap: 6, align: "center" }),
-                  row(card.effects === null ? [loadingMark()] : card.effects.map(effectMark), { gap: 6 }),
+                  row(
+                    card.effects === null
+                      ? [loadingMark(CARD_EFFECT)]
+                      : card.effects.map((effect) => effectMark(effect, CARD_EFFECT)),
+                    { gap: 6 },
+                  ),
                 ],
                 { justify: "between", align: "center", height: 32 },
               ),
@@ -90,6 +117,31 @@ export const racePartsOf = (look: UiLook) => {
       key: `aspect-${card.aspectId}`,
       grow: 1,
     };
+  };
+
+  const aspectRows = (cards: readonly AspectCardData[]): UiBox =>
+    panel({
+      label: words.aspectPage.race,
+      flush: true,
+      body: cards.map((card) => aspectRow(card, placeOf(card, cards))),
+    });
+
+  const aspectRow = (card: AspectCardData, place: number): UiBox => {
+    const { aspectId, height, finishHeight, own, effects } = card;
+    const label = words.aspectPage.height(height, finishHeight);
+    return listRow({
+      key: `aspect-${aspectId}`,
+      own,
+      label: `${aspectName(aspectId)}, ${label}`,
+      attributes: aspectFacts(card),
+      lead: [rankMark(place), altarMark(card)],
+      title: text(aspectName(aspectId), TYPE.strong, aspectTone(aspectId), { lines: 1 }),
+      bar: { label, value: height, max: finishHeight, tint: aspectTone(aspectId) },
+      end: [
+        ...(effects === null ? [loadingMark(ROW_EFFECT)] : effects.map((effect) => effectMark(effect, ROW_EFFECT))),
+        text(formatExact(height), TYPE.strong, TONE.ink),
+      ],
+    });
   };
 
   const membersOf = ({ members }: AspectCardData): UiNode[] =>
@@ -108,8 +160,8 @@ export const racePartsOf = (look: UiLook) => {
     });
   };
 
-  const loadingMark = (): UiBox =>
-    row([mark({ size: 32, iconUrl: art("hourglass"), label: words.seasonBoard.effectsLoading, state: "faint" })], {
+  const loadingMark = (size: 24 | 32): UiBox =>
+    row([mark({ size, iconUrl: art("hourglass"), label: words.seasonBoard.effectsLoading, state: "faint" })], {
       element: {
         tag: "span",
         label: words.seasonBoard.effectsLoading,
@@ -117,9 +169,9 @@ export const racePartsOf = (look: UiLook) => {
       },
     });
 
-  const effectMark = ({ effect, name, icon: meaning }: BoonFace): UiBox =>
+  const effectMark = ({ effect, name, icon: meaning }: BoonFace, size: 24 | 32): UiBox =>
     mark({
-      size: 32,
+      size,
       iconUrl: art(meaning),
       label: name,
       tint: effect === "bane" ? "bad" : "gold",
@@ -213,5 +265,5 @@ export const racePartsOf = (look: UiLook) => {
       ...(own ? { name: words.you } : writtenPlayerName({ state: face.state, text: face.name })),
     });
 
-  return { aspectTone, aspectIcon, failed, aspectCard, gloryBoard, rankMark };
+  return { aspectTone, aspectIcon, failed, aspectCard, aspectRows, gloryBoard, rankMark };
 };

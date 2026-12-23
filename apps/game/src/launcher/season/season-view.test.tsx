@@ -747,7 +747,9 @@ it.each([1440, 390])(
       expect(
         [...container.querySelectorAll("button")].filter(({ textContent }) => textContent === words.app.whatsNew),
       ).toHaveLength(1);
-      ["40", "38", "34", "30"].forEach((members, index) => expect(cards[index]!.textContent).toContain(members));
+      const facts = cards.map((card) => card.textContent!);
+      if (width === 390) expect(facts.map((fact) => fact[0])).toEqual(["1", "2", "3", "3"]);
+      else ["40", "38", "34", "30"].forEach((members, at) => expect(facts[at]!.endsWith(members)).toBe(true));
       expect(container.textContent).toContain("Day 4 of 30");
       expect(container.textContent).not.toContain("LORDS");
     } finally {

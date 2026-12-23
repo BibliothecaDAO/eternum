@@ -128,7 +128,7 @@ const HEAD_ROOM = 72;
 const SECTION_GAP = { phone: 16, desktop: 24 } as const;
 
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
-const { aspectTone, aspectIcon, failed, aspectCard, gloryBoard, rankMark } = racePartsOf(APP_LOOK);
+const { aspectTone, aspectIcon, failed, aspectCard, aspectRows, gloryBoard, rankMark } = racePartsOf(APP_LOOK);
 
 export function seasonScreen(
   view: SeasonView,
@@ -198,7 +198,7 @@ function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): 
     ...(!towers
       ? []
       : size.phone
-        ? [column(race.cards.map(aspectCard), { gap: 8 })]
+        ? [aspectRows(race.cards)]
         : [row(race.cards.map(aspectCard), { gap: 12, align: "stretch" })]),
     ...(size.phone
       ? finished

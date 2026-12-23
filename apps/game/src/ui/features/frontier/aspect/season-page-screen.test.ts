@@ -92,6 +92,13 @@ it.each([390, 1_100])("draws every Aspect's height, altar and effects in the rac
   });
 });
 
+it("ranks the Aspects in rows on a phone, a tie sharing its place", () => {
+  const level = CARDS.map((card) => (card.aspectId === 3 ? { ...card, height: CARDS[1]!.height } : card));
+  const { surface } = draw(raceOf({ cards: level }), { width: 360 });
+  const rows = [...surface.querySelectorAll<HTMLElement>("[data-aspect-id]")];
+  expect(rows.map((row) => row.textContent!.match(/^\d/)?.[0])).toEqual(["1", "2", "2", "4"]);
+});
+
 it("lists each player with their Glory and visits a rival from their row, never the player themself", () => {
   const visit = vi.fn();
   const roster = raceOf().roster as Extract<Race["roster"], { state: "ready" }>;
