@@ -286,11 +286,7 @@ export const ASPECT_SETTLE_STEPS = [
       const choosing = extraScreenshot("aspect-choice");
       if (sent !== 0 || !askedForAnAspect(choices)) return { choices, sent, choosing };
       const order = await chooseAspect(browser, "Havoc");
-      const opensOnRealm = await waitFor(
-        browser,
-        (seen) => seen.playable && isIn(seen, "Realm", "hex"),
-        PLAYABLE_WAIT_MS,
-      );
+      const opensOnRealm = await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), PLAYABLE_WAIT_MS);
       const founded = browser.read(`JSON.stringify(
         (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason")
       )`);
@@ -1623,7 +1619,7 @@ export const WHATS_NEW_STEPS = [
   {
     name: "note-on-entry",
     play: async ({ browser }) => {
-      await waitFor(browser, (seen) => seen.playable && isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
+      await waitFor(browser, (seen) => isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
       const overTheLesson = await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS);
       await skipTheTutorial(browser);
       return { overTheLesson, lines: await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS) };

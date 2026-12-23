@@ -903,7 +903,7 @@ export function enterOnMap(place, reach = null) {
     name: "enter-on-map",
     play: async (context) => {
       const reached = (await reach?.(context)) ?? {};
-      const shown = (seen) => seen.playable && isIn(seen, place, "map");
+      const shown = (seen) => isIn(seen, place, "map");
       return { ...reached, settled: await settlesOn(context.browser, shown, SCENE_WAIT_MS) };
     },
     watchMs: 3_000,
@@ -921,7 +921,7 @@ async function settlesOn(browser, shown, timeoutMs) {
 }
 
 export async function arrives(browser, place, scene) {
-  const shown = (seen) => seen.playable && isIn(seen, place, scene);
+  const shown = (seen) => isIn(seen, place, scene);
   if (!(await waitFor(browser, shown, SCENE_WAIT_MS))) return false;
   await watchFor(SCENE_HOLD_MS);
   return shown(browser.observe());
@@ -930,7 +930,7 @@ export async function arrives(browser, place, scene) {
 async function enterAsTheRuleOpens({ browser }) {
   const opensRealm = browser.read("window.__eternumEntryOpensRealm?.() ?? null");
   if (opensRealm !== true) return { opensRealm };
-  const onTheRealm = await waitFor(browser, (seen) => seen.playable && isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
+  const onTheRealm = await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
   return { opensRealm, enteredOn: onTheRealm ? "hex" : null, ...(await goTo("Map", "map")({ browser })) };
 }
 
@@ -946,7 +946,8 @@ export function inScene(scene, place = scene === "map" ? "Map" : "Realm") {
       ? completed({ scene })
       : failed(
           `expected the ${scene} scene drawn with ${place} lit, saw the route on ${seen.scene ?? "no scene"}, ` +
-            `${seen.rendered ?? "no scene"} drawn ${describeLastDraw(seen.drawnMsAgo)}, ${seen.place ?? "nothing"} lit`,
+            `${seen.rendered ?? "no scene"} drawn ${describeLastDraw(seen.drawnMsAgo)}, ${seen.place ?? "nothing"} lit, ` +
+            (seen.playable ? "the gate gone" : "the gate still over it"),
         );
 }
 
@@ -957,6 +958,7 @@ const isDrawing = (seen) => seen.drawnMsAgo !== null && seen.drawnMsAgo <= SCENE
 const describeLastDraw = (drawnMsAgo) => (drawnMsAgo === null ? "never" : `${drawnMsAgo} ms ago`);
 
 export const isIn = (seen, place, scene) =>
+  seen.playable &&
   seen.scene === scene &&
   seen.rendered === scene &&
   isDrawing(seen) &&
@@ -1927,7 +1929,7 @@ export function reloadOn(place, scene, labScenario = null) {
     browser.run(["eval", reload]);
     const back = await waitFor(
       browser,
-      (seen) => seen.timeOrigin !== before.timeOrigin && seen.playable && isIn(seen, place, scene),
+      (seen) => seen.timeOrigin !== before.timeOrigin && isIn(seen, place, scene),
       PLAYABLE_WAIT_MS,
     );
     if (back) await watchFor(SCENE_HOLD_MS);
