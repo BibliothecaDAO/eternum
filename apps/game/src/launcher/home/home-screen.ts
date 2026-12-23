@@ -36,7 +36,7 @@ export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
 
 const NOTE_ABOVE = 6;
 const PLATE = { phone: 176, desktop: 250 } as const;
-const NEWS = { least: 250, most: 340 } as const;
+const NEWS = { least: 250, most: 340, press: { phone: 96, desktop: 80 } } as const;
 const INVITE_WIDTH = 380;
 const FOOT_ALONE = 24;
 
@@ -54,7 +54,7 @@ const whoStands = (facts: HomeFacts, width: number, phone: boolean): UiBox | nul
   return signIn && button(words.app.signIn, signIn, { iconUrl: iconUrl("person") });
 };
 
-const newsPlate = ({ iconUrl: pictureUrl, title, line, danger, action }: HomeNews): UiBox =>
+const newsPlate = ({ iconUrl: pictureUrl, title, line, danger, action }: HomeNews, pressWidth: number): UiBox =>
   notice({
     tint: danger ? "bad" : "gold",
     urgent: danger,
@@ -62,17 +62,18 @@ const newsPlate = ({ iconUrl: pictureUrl, title, line, danger, action }: HomeNew
     iconUrl: pictureUrl,
     title,
     line: line ?? undefined,
-    action:
-      action &&
-      button(action.word, action.press, {
+    action: action && {
+      ...button(action.word, action.press, {
         kind: "primary",
         size: "small",
         busy: action.busy ? action.word : undefined,
       }),
+      width: pressWidth,
+    },
   });
 
 const desktopNews = (news: HomeNews): UiBox => {
-  const plate = newsPlate(news);
+  const plate = newsPlate(news, NEWS.press.desktop);
   const wanted = Math.ceil(sizeWithin(plate, Infinity).width);
   return { ...plate, width: Math.min(NEWS.most, Math.max(NEWS.least, wanted)) };
 };
@@ -88,7 +89,7 @@ const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
   const held = facts.purse && heldFragments(facts.purse, facts.follow, true);
   const atRight = row([held, settingsDoor(facts, true)], { gap: HEAD_GAP, align: "center" });
   const room = inside - sizeWithin(atRight, inside).width - HEAD_GAP;
-  const waits = facts.news?.action ? { ...newsPlate(facts.news), width: inside } : null;
+  const waits = facts.news?.action ? { ...newsPlate(facts.news, NEWS.press.phone), width: inside } : null;
   return column(
     [
       row([whoStands(facts, Math.min(PLATE.phone, room), true) ?? row([]), atRight], {

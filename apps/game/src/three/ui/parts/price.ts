@@ -81,7 +81,7 @@ export const priceOf = (look: UiLook) => {
         height: ADD.disc,
         align: "center",
         justify: "center",
-        paint: disc.add.rest,
+        paint: disc.button.rest,
       });
     return plateOf(look)(
       row([image(iconUrl, icon), text(value, figures, tone.ink, { lines: 1 }), add], {
