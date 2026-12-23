@@ -40,7 +40,7 @@ const LIST_ROW = 42;
 const OWN_ROW = 50;
 const BOARD_GAP = 12;
 const LIST_SIDES: UiInsets = [0, 16, 0, 5];
-const OWN_ROW_SIDES: UiInsets = [4, 14, 4, 0];
+const OWN_ROW_SIDES: UiInsets = [0, 22, 0, 8];
 const FEWEST_ROWS = 3;
 const isMedal = (rank: number): rank is 1 | 2 | 3 => rank >= 1 && rank <= 3;
 const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
@@ -309,21 +309,19 @@ export const racePartsOf = (look: UiLook) => {
       face: "button",
       height: OWN_ROW,
       pad: OWN_ROW_SIDES,
+      press: entry.open,
       attributes: { "data-own-row": "" },
       body: [
-        {
-          ...listRow({
-            key: "own-row",
-            bare: true,
-            lead: [rankCell(entry.rank, rankRoom)],
-            title: playerName(entry),
-            end: entry.figures.map(({ value, label }) =>
+        row(
+          [
+            rankCell(entry.rank, rankRoom),
+            playerName(entry),
+            ...entry.figures.map(({ value, label }) =>
               row([text(value, TYPE.strong, TONE.gold), unseen(label, TYPE.label)]),
             ),
-            press: entry.open,
-          }),
-          height: LIST_ROW,
-        },
+          ],
+          { height: OWN_ROW, gap: 8, align: "center" },
+        ),
       ],
     });
 
