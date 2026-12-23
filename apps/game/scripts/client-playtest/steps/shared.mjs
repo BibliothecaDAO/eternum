@@ -731,6 +731,34 @@ export const deployOnTheKeptPlaceStep = {
         ),
 };
 
+const awayFromView = (selector) => `JSON.stringify((() => {
+  const element = document.querySelector(${JSON.stringify(selector)});
+  if (!element) return null;
+  const { top, bottom } = element.getBoundingClientRect();
+  for (let holder = element.parentElement; holder; holder = holder.parentElement) {
+    if (getComputedStyle(holder).overflowY === "visible") continue;
+    const room = holder.getBoundingClientRect();
+    const below = Math.ceil(bottom - room.bottom);
+    const above = Math.floor(top - room.top);
+    const distance = below > 1 ? below : above < -1 ? above : 0;
+    if (distance === 0) continue;
+    const middle = [room.left + room.width / 2 - innerWidth / 2, room.top + room.height / 2 - innerHeight / 2];
+    return { distance, from: middle.map(Math.round) };
+  }
+  return { distance: 0 };
+})())`;
+
+export async function wheelIntoView(browser, selector) {
+  const readAway = () => browser.read(awayFromView(selector));
+  const away = await readUntil(readAway, Boolean, SHEET_WAIT_MS);
+  if (!away) return null;
+  if (away.distance !== 0) {
+    browser.wheel(away.from, away.distance);
+    await readUntil(readAway, (now) => now?.distance === 0, SHEET_WAIT_MS);
+  }
+  return browser.read(elementAt(selector));
+}
+
 export const elementAt = (selector) => `JSON.stringify((() => {
   const element = document.querySelector(${JSON.stringify(selector)});
   if (!element) return null;
@@ -827,7 +855,7 @@ export async function buildOnAnOpenPlot({ browser }, building, candidates) {
   const { tapped, plot } = await openTheBuildSheet(browser, candidates);
   if (!plot) return { tapped };
   const offers = browser.read(SHEET_BUTTONS);
-  const choice = browser.read(sheetButton(building ? `^${building}` : ".", "[data-build-group]"));
+  const choice = await wheelIntoView(browser, building ? `[data-build-card="${building}"]` : "[data-build-card]");
   if (!choice) throw new Error(`No ${building ?? "building"} in the Build sheet`);
   browser.tap(choice.offset);
   browser.click("Build");

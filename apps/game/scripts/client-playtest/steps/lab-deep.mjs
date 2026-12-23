@@ -61,6 +61,7 @@ import {
   selectTheReadiestArmy,
   skipTheTutorial,
   spireArmyPicked,
+  wheelIntoView,
   zoomAllTheWayIn,
   zoomAllTheWayOut,
   zoomCloser,
@@ -237,11 +238,7 @@ export const OATH_SLOTS_STEPS = [
     "Research",
     async ({ browser }) => {
       await openPlace(browser, HUD_WORDS.research);
-      await readUntil(() => browser.read(elementAt(OATH_SLOTS_NODE)), Boolean, SHEET_WAIT_MS);
-      browser.read(
-        `(() => { document.querySelector('${OATH_SLOTS_NODE}')?.scrollIntoView({ block: "nearest" }); return true; })()`,
-      );
-      const node = browser.read(elementAt(OATH_SLOTS_NODE));
+      const node = await wheelIntoView(browser, OATH_SLOTS_NODE);
       if (!node || node.state !== "ready") return { node };
       browser.tap(node.offset);
       const action = await readUntil(

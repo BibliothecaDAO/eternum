@@ -64,6 +64,7 @@ import {
   selectTheArmyByTab,
   selectTheReadiestArmy,
   sheetButton,
+  wheelIntoView,
   sheetRegion,
   spireArmyPicked,
   spireCardOffers,
@@ -299,10 +300,9 @@ const researchNode = (row) => `[data-node="row-${row}"]`;
 
 async function readResearchRow(browser, row) {
   await openPlace(browser, HUD_WORDS.research);
-  const node = await readUntil(() => browser.read(elementAt(researchNode(row))), Boolean, SHEET_WAIT_MS);
+  const node = await wheelIntoView(browser, researchNode(row));
   if (!node) return { node };
-  browser.read(`Boolean(document.querySelector('${researchNode(row)}').scrollIntoView({ block: "nearest" }) ?? true)`);
-  browser.tap(browser.read(elementAt(researchNode(row))).offset);
+  browser.tap(node.offset);
   await readUntil(
     () => browser.read(`Boolean(document.querySelector("[data-research-footer] [data-lock-reason]"))`),
     Boolean,

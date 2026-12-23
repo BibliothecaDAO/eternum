@@ -115,6 +115,8 @@ export function createBrowserSession(
       run(["find", "role", "button", "click", "--name", word, "--exact"]);
     },
     viewChoices: () => read(VIEW_CHOICES_EXPRESSION),
+    wheel: (offset, distance) =>
+      run(["batch", `mouse move ${screenPoint(offset).join(" ")}`, `mouse wheel ${distance}`]),
     hover: (offset) => run(["mouse", "move", ...screenPoint(offset).map(String)]),
     rightClick: (offset) => run(["batch", ...rightClickCommands(offset)]),
     doubleClick: (offset) => {

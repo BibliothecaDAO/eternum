@@ -31,7 +31,7 @@ export const settle = (b, shows = "true", timeoutMs = 5_000) => {
 
 export const PAGE_AT_REST = `document.querySelector('.ui-loading, [role="status"] .animate-spin') === null && ${stillAround(null)}`;
 
-export const GAME_PLAYABLE = `(document.documentElement.dataset.place !== "gate" && (window.__eternumGameEntryTimeline ?? []).some((milestone) => milestone.name === "world-interactive"))`;
+export const GAME_PLAYABLE = `(document.documentElement?.dataset.place !== "gate" && (window.__eternumGameEntryTimeline ?? []).some((milestone) => milestone.name === "world-interactive"))`;
 
 export const MAP_CAMERA = `JSON.stringify(window.__eternumMapSelection?.camera ?? null)`;
 

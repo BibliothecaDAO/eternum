@@ -13,7 +13,7 @@ import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
 import { STEP_SETS } from "./steps.mjs";
-import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE } from "./steps/shared.mjs";
+import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, wheelIntoView } from "./steps/shared.mjs";
 import { leftForHome, openedTheFarPlace } from "./steps/lab.mjs";
 import { equipSegments, SPECTATOR_STEPS } from "./steps/play.mjs";
 
@@ -1576,5 +1576,40 @@ describe("the frame census", () => {
     expect(lost.unweighed).toMatchObject([
       { label: "tone map and sRGB output pass", on: { draws: 100 }, off: { draws: 2 } },
     ]);
+  });
+});
+
+describe("a card below the fold of a drawn sheet", () => {
+  const pageWithCardAt = (top) => {
+    const dom = new JSDOM('<div id="room" style="overflow-y: clip"><button id="card"></button></div>', {
+      runScripts: "outside-only",
+    });
+    let scrolled = 0;
+    const boxOf = (left, from, width, height) => () => ({
+      left,
+      top: from(),
+      width,
+      height,
+      right: left + width,
+      bottom: from() + height,
+    });
+    const find = (id) => dom.window.document.getElementById(id);
+    find("room").getBoundingClientRect = boxOf(100, () => 100, 200, 400);
+    find("card").getBoundingClientRect = boxOf(120, () => top - scrolled, 80, 90);
+    const wheel = vi.fn((_from, distance) => (scrolled += distance));
+    return { wheel, read: (expression) => JSON.parse(dom.window.eval(expression)) };
+  };
+
+  it("is wheeled into view from inside its sheet, and read where it then stands", async () => {
+    const browser = pageWithCardAt(700);
+    const card = await wheelIntoView(browser, "#card");
+    expect(browser.wheel.mock.calls).toEqual([[[200 - 512, 300 - 384], 290]]);
+    expect(card.region).toEqual({ left: 120, top: 410, width: 80, height: 90 });
+  });
+
+  it("is left alone when it already shows whole", async () => {
+    const browser = pageWithCardAt(200);
+    expect((await wheelIntoView(browser, "#card")).region.top).toBe(200);
+    expect(browser.wheel).not.toHaveBeenCalled();
   });
 });

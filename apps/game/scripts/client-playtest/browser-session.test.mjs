@@ -208,6 +208,21 @@ it.each([
   }
 });
 
+it("reads a page whose document has not begun as not yet playable", () => {
+  const dom = new JSDOM("", { url: "https://play.test/game/map", runScripts: "outside-only" });
+  dom.window.document.documentElement.remove();
+  spawnSync.mockImplementationOnce((_command, args) => ({
+    status: 0,
+    stdout: JSON.stringify(dom.window.eval(args[args.indexOf("eval") + 1])),
+    stderr: "",
+  }));
+  try {
+    expect(createBrowserSession("bare-page", { profile: "/tmp/bare-page" }).observe().playable).toBe(false);
+  } finally {
+    dom.window.close();
+  }
+});
+
 it("reads unlocked inline depth tabs from viewChoices with exact catalog labels", () => {
   const dom = new JSDOM(
     `<div data-surface-deep-switch><button role="tab" aria-label="Realm" aria-selected="false">Realm</button><button role="tab" aria-label="Surface" aria-selected="false">Surface</button><button role="tab" data-depth="1" aria-label="Veil" aria-selected="true">Veil</button><button role="tab" data-depth="2" aria-label="Hollow" aria-selected="false">Hollow</button><button role="tab" data-depth="3" aria-label="Deep" aria-selected="false" disabled>Deep</button></div>`,
