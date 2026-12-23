@@ -56,20 +56,23 @@ describe("the Aspect race 3D world layout", () => {
     expect([...new Set(cells.map((cell) => cell.deepZone))]).toEqual(expect.arrayContaining(["rim", "ring", "field"]));
   });
 
-  it.each(VIEWS)("projects four ordered plate anchors below the four towers at $screen", ({ look, aspect }) => {
+  it.each(VIEWS)("stands each plate anchor in its tower's own row and column at $screen", ({ look, aspect }) => {
     const entries = aspects.map(({ id }, index) => ({ aspectId: id, height: (4 - index) * 2_000, finished: false }));
     const camera = new PerspectiveCamera(30, aspect, 0.1, 200);
     frameAspectRaceCamera(camera, look);
-    const anchors = projectRacePlateAnchors(camera, entries, [0.4, 0.4, 0.4, 0.4]);
+    const anchors = projectRacePlateAnchors(camera, look.towers, entries, [0.4, 0.4, 0.4, 0.4], [3, 97]);
     expect(anchors).toHaveLength(aspects.length);
     for (let index = 1; index < anchors.length; index += 1) {
-      expect(anchors[index]!.leftPercent).toBeGreaterThan(anchors[index - 1]!.leftPercent);
+      const [before, tower] = [look.towers[index - 1]!, look.towers[index]!];
+      if (tower.row === before.row)
+        expect(anchors[index]!.leftPercent).toBeGreaterThan(anchors[index - 1]!.leftPercent);
+      else expect(anchors[index]!.topPercent).toBeGreaterThan(anchors[index - 1]!.topPercent + 10);
     }
     for (const anchor of anchors) {
       expect(anchor.leftPercent).toBeGreaterThan(5);
       expect(anchor.leftPercent).toBeLessThan(95);
-      expect(anchor.topPercent).toBeGreaterThanOrEqual(58);
-      expect(anchor.topPercent).toBeLessThanOrEqual(90);
+      expect(anchor.topPercent).toBeGreaterThan(30);
+      expect(anchor.topPercent).toBeLessThan(85);
     }
   });
 
@@ -107,12 +110,24 @@ describe("the Aspect race 3D world layout", () => {
     },
   );
 
+  it("stands a phone's towers two by two, each on its own open cell of the Deep's field", () => {
+    const { towers } = SEASON_RACE_LOOKS.phone;
+    expect(new Set(towers.map(({ col }) => col)).size).toBe(2);
+    expect(new Set(towers.map(({ row }) => row)).size).toBe(2);
+    const cells = createAspectRaceTerrainRequests(DEEP, SEASON_RACE_LOOKS.phone).flatMap((page) => page.cells);
+    for (const { col, row } of towers)
+      expect(cells.find((cell) => cell.col === col && cell.row === row)).toMatchObject({
+        occupied: true,
+        deepZone: "field",
+      });
+  });
+
   it("anchors terrain geometry, camera, and plate projections near the floating world origin when playing deep in Frontier", () => {
     const previous = worldOrigin();
     const originCamera = new PerspectiveCamera(30, 3.6, 0.1, 200);
     frameAspectRaceCamera(originCamera, SEASON_RACE_LOOKS.desktop);
     const entries = aspects.map(({ id }, index) => ({ aspectId: id, height: (4 - index) * 2_000, finished: false }));
-    const originAnchors = projectRacePlateAnchors(originCamera, entries, [0.4, 0.4, 0.4, 0.4]);
+    const originAnchors = projectRacePlateAnchors(originCamera, RACE_TOWER_HEXES, entries, [0.4, 0.4, 0.4, 0.4]);
     try {
       setWorldOrigin({ col: -1_236_511_808, row: -1_269_605_120 });
       const pages = createAspectRaceTerrainRequests(DEEP, SEASON_RACE_LOOKS.desktop);
@@ -128,7 +143,9 @@ describe("the Aspect race 3D world layout", () => {
       const shiftedCamera = new PerspectiveCamera(30, 3.6, 0.1, 200);
       frameAspectRaceCamera(shiftedCamera, SEASON_RACE_LOOKS.desktop);
       expect(shiftedCamera.position.distanceTo(originCamera.position)).toBeLessThan(1e-6);
-      expect(projectRacePlateAnchors(shiftedCamera, entries, [0.4, 0.4, 0.4, 0.4])).toEqual(originAnchors);
+      expect(projectRacePlateAnchors(shiftedCamera, RACE_TOWER_HEXES, entries, [0.4, 0.4, 0.4, 0.4])).toEqual(
+        originAnchors,
+      );
     } finally {
       setWorldOrigin(previous);
     }

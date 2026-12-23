@@ -3,7 +3,7 @@ import { aspectName } from "@bibliothecadao/types";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { TowerFoot } from "@/three/launcher/season";
 import { outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status-model";
@@ -28,9 +28,10 @@ interface RaceAtRest {
 const GAP = 6;
 const STATUS = { phone: { width: 250, height: 44 }, desktop: { width: 290, height: 44 } } as const;
 const ASPECT = {
-  phone: { height: 96, emblem: 26, you: { across: 30, down: 9 } },
-  desktop: { width: 190, height: 62, emblem: 38, underFoot: 62 },
+  phone: { emblem: 30, underFoot: 10, inRow: 2 },
+  desktop: { emblem: 38, underFoot: 62, inRow: 4 },
 } as const;
+const ASPECT_PLATE = { width: 190, height: 62 } as const;
 const FOOT = { height: 56, width: 270 } as const;
 const ARROW = 16;
 const WINNER = 34;
@@ -70,35 +71,17 @@ const outcomeLine = ({ line, aspect }: NonNullable<SeasonRace["outcome"]>, width
     { width, gap: 8, align: "center", element: { tag: "div", attributes: { "data-outcome": "" } } },
   );
 
-const phonePlateInside = (card: AspectCardData, sign: UiNode, name: UiNode, width: number): UiBox => {
-  const { height, you } = ASPECT.phone;
-  return stack(
-    [
-      column(
-        [
-          sign,
-          name,
-          text(words.seasonBoard.progress(card.height), TYPE.labelStrong, TONE.gold, { lines: 2, align: "center" }),
-        ],
-        { width, height, align: "center", justify: "center" },
-      ),
-      card.own &&
-        row([text(words.app.you, TYPE.label, TONE.good, { lines: 1 })], { offset: [width - you.across, you.down] }),
-    ],
-    { width, height },
-  );
-};
-
 const aspectPlate = (card: AspectCardData, width: number, screen: PlaceScreen, open: () => void): UiBox => {
-  const { height, emblem } = ASPECT[layoutOf(screen)];
+  const { emblem } = ASPECT[layoutOf(screen)];
   const sign = image(iconUrl(aspectMeaning(card.aspectId), 128), emblem);
   const called = aspectName(card.aspectId);
+  const progressType = screen.phone ? TYPE.labelStrong : TYPE.strong;
   const ink = card.own ? TONE.good : TONE.ink;
-  const name = text(card.own && !screen.phone ? `${called} · ${words.app.you}` : called, TYPE.label, ink, { lines: 1 });
+  const name = text(card.own ? `${called} · ${words.app.you}` : called, TYPE.label, ink, { lines: 1 });
   return panel({
-    face: screen.phone ? "block" : "button",
+    face: "button",
     width,
-    height,
+    height: ASPECT_PLATE.height,
     align: "center",
     justify: "center",
     label: `${called}, ${words.aspectPage.height(card.height, card.finishHeight)}`,
@@ -109,14 +92,12 @@ const aspectPlate = (card: AspectCardData, width: number, screen: PlaceScreen, o
       "data-height": String(card.height),
       ...(card.own && { "data-own": "" }),
     },
-    body: screen.phone
-      ? [phonePlateInside(card, sign, name, width)]
-      : [
-          row(
-            [sign, column([name, text(words.seasonBoard.progress(card.height), TYPE.strong, TONE.gold, { lines: 1 })])],
-            { gap: 10, align: "center" },
-          ),
-        ],
+    body: [
+      row(
+        [sign, column([name, text(words.seasonBoard.progress(card.height), progressType, TONE.gold, { lines: 1 })])],
+        { gap: 10, align: "center" },
+      ),
+    ],
   });
 };
 
@@ -163,34 +144,47 @@ const footPlates = (rest: RaceAtRest, doors: RaceDoors, inside: number, phone: b
   return row(rest.race.outcome ? finishedPlates(rest, doors, width) : runningPlates(rest, doors, width), { gap: GAP });
 };
 
+const aspectPlates = (
+  { race, feet }: RaceAtRest,
+  doors: RaceDoors,
+  screen: PlaceScreen,
+  { side, inside, lowest }: { side: number; inside: number; lowest: number },
+): UiBox[] => {
+  const { underFoot, inRow } = ASPECT[layoutOf(screen)];
+  const isUnderTowers = feet.length === race.cards.length;
+  const share = (inside - GAP * (inRow - 1)) / inRow;
+  const width = isUnderTowers && !screen.phone ? ASPECT_PLATE.width : share;
+  const lastRow = Math.ceil(race.cards.length / inRow) - 1;
+  const inColumn = (column: number) => side + column * (width + GAP);
+  const underTower = ({ x, y }: TowerFoot) =>
+    [screen.phone ? inColumn(x < screen.width / 2 ? 0 : 1) : x - width / 2, Math.min(y + underFoot, lowest)] as const;
+  const atTheFoot = (index: number) =>
+    [inColumn(index % inRow), lowest - (lastRow - Math.floor(index / inRow)) * (ASPECT_PLATE.height + GAP)] as const;
+  return race.cards.map((card, index) => {
+    const foot = isUnderTowers && feet.find(({ aspectId }) => aspectId === card.aspectId);
+    return {
+      ...aspectPlate(card, width, screen, () => doors.openBoard(card.aspectId)),
+      offset: foot ? underTower(foot) : atTheFoot(index),
+    };
+  });
+};
+
 export const raceAtRest = (
   rest: RaceAtRest,
   doors: RaceDoors,
   screen: PlaceScreen,
   { top, foot }: PlaceRoom,
 ): UiChildren => {
-  const { race, feet } = rest;
+  const { race } = rest;
   const { side } = placeMeasures(screen.phone);
   const inside = screen.width - side * 2;
   const footTop = foot - FOOT.height;
-  const lowest = footTop - GAP - ASPECT[layoutOf(screen)].height;
-  const isUnderTowers = !screen.phone && feet.length === race.cards.length;
-  const width = isUnderTowers ? ASPECT.desktop.width : (inside - GAP * (race.cards.length - 1)) / race.cards.length;
-  const plates = race.cards.map((card, index) => {
-    const under = isUnderTowers ? feet.find(({ aspectId }) => aspectId === card.aspectId) : undefined;
-    const offset = under
-      ? ([under.x - width / 2, Math.min(under.y + ASPECT.desktop.underFoot, lowest)] as const)
-      : ([side + index * (width + GAP), lowest] as const);
-    return {
-      ...aspectPlate(card, width, screen, () => doors.openBoard(card.aspectId)),
-      offset,
-    };
-  });
+  const lowest = footTop - GAP - ASPECT_PLATE.height;
   const atFoot = footPlates(rest, doors, inside, screen.phone);
   return [
     { ...seasonStatus(race, doors.openPast, screen), offset: [side, top] },
     race.outcome && { ...outcomeLine(race.outcome, inside), offset: [side, top + STATUS.phone.height + GAP] as const },
-    ...plates,
+    ...aspectPlates(rest, doors, screen, { side, inside, lowest }),
     row([atFoot], { width: screen.width, justify: "center", offset: [0, footTop] }),
   ];
 };

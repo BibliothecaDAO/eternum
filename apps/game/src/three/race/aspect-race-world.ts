@@ -50,7 +50,16 @@ const PLATE_Z_OFFSET = 1.05;
 const RACE_CLIMATE = { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 };
 const RACE_CENTER = { col: (TOWER_MIN_COL + TOWER_MAX_COL) / 2, row: TOWER_ROW };
 
+const TWO_BY_TWO_HEXES = [
+  { col: 21, row: 12 },
+  { col: 23, row: 12 },
+  { col: 21, row: 16 },
+  { col: 23, row: 16 },
+] as const;
+
 export interface RaceLook {
+  towers: readonly HexPosition[];
+  skyTop?: ColorRepresentation;
   pitchDegrees: number;
   towersShare: number;
   liftShare: number;
@@ -61,7 +70,7 @@ export interface RaceLook {
 
 const DEEP_FOG = { color: TERRAIN_DEEP_FOG_COLOR, near: 36, far: 90 };
 
-const WHOLE_FLOOR = { rows: 20, columns: [0, COLUMNS], fog: DEEP_FOG } as const;
+const WHOLE_FLOOR = { towers: RACE_TOWER_HEXES, rows: 20, columns: [0, COLUMNS], fog: DEEP_FOG } as const;
 
 export const SEASON_RACE_LOOKS = {
   desktop: {
@@ -72,12 +81,14 @@ export const SEASON_RACE_LOOKS = {
   },
   phone: {
     ...WHOLE_FLOOR,
-    pitchDegrees: 36,
-    towersShare: 0.76,
-    liftShare: 0.02,
+    towers: TWO_BY_TWO_HEXES,
+    skyTop: 0x1a1236,
+    pitchDegrees: 40,
+    towersShare: 0.48,
+    liftShare: 0.12,
     rows: 30,
     columns: [PAGE_COLUMNS, PAGE_COLUMNS * 2],
-    fog: { color: 0x1b1430, near: 54, far: 66, measuredAtAspect: 390 / 844 },
+    fog: { color: 0x4a3585, near: 33, far: 46, measuredAtAspect: 390 / 844 },
   },
 } as const satisfies Record<string, RaceLook>;
 
@@ -106,8 +117,8 @@ export function createAspectRaceTerrainRequests(
   look: RaceLook,
   origin: HexPosition = worldOrigin(),
 ): TerrainPageRequest[] {
-  const towerCells = new Set(RACE_TOWER_HEXES.map(({ col, row }) => `${col}:${row}`));
-  const sightlineCells = new Set(RACE_TOWER_HEXES.map(({ col, row }) => `${col}:${row + 1}`));
+  const towerCells = new Set(look.towers.map(({ col, row }) => `${col}:${row}`));
+  const sightlineCells = new Set(look.towers.map(({ col, row }) => `${col}:${row + 1}`));
   const [firstColumn, endColumn] = look.columns;
   const cells = Array.from({ length: COLUMNS * look.rows }, (_, index) => {
     const col = index % COLUMNS;
@@ -137,11 +148,10 @@ export function createAspectRaceTerrainRequests(
 }
 
 export function frameAspectRaceCamera(camera: PerspectiveCamera, look: RaceLook): Vector3 {
-  const first = latticeToWorld(RACE_TOWER_HEXES[0].col, RACE_TOWER_HEXES[0].row);
-  const last = latticeToWorld(
-    RACE_TOWER_HEXES[RACE_TOWER_HEXES.length - 1].col,
-    RACE_TOWER_HEXES[RACE_TOWER_HEXES.length - 1].row,
-  );
+  const firstTower = look.towers[0]!;
+  const lastTower = look.towers[look.towers.length - 1]!;
+  const first = latticeToWorld(firstTower.col, firstTower.row);
+  const last = latticeToWorld(lastTower.col, lastTower.row);
   const center = new Vector3((first.x + last.x) / 2, TOWER_TARGET_Y, (first.z + last.z) / 2);
   if (camera.fov !== CAMERA_FOV) {
     camera.fov = CAMERA_FOV;
@@ -183,16 +193,17 @@ export function raceFogRange({ fog }: RaceLook, aspect: number): { near: number;
 
 export function projectRacePlateAnchors(
   camera: PerspectiveCamera,
+  towers: readonly HexPosition[],
   entries: readonly RaceTowerEntry[],
   towerHeights: readonly number[],
   [highest, lowest]: readonly [number, number] = [58, 90],
 ): TowerPlateAnchor[] {
-  const count = Math.min(entries.length, RACE_TOWER_HEXES.length);
+  const count = Math.min(entries.length, towers.length);
   const point = new Vector3();
   const anchors: TowerPlateAnchor[] = [];
   for (let index = 0; index < count; index += 1) {
     const entry = entries[index]!;
-    const hex = RACE_TOWER_HEXES[index]!;
+    const hex = towers[index]!;
     const { x, z } = latticeToWorld(hex.col, hex.row);
     const y = towerHeights[index] ?? 0;
     point.set(x, y, z + PLATE_Z_OFFSET).project(camera);
