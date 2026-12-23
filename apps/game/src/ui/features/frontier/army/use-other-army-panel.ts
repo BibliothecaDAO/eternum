@@ -143,8 +143,7 @@ export const useOtherArmyPanel = (
   const { army, side } = inspected;
   const fight = useEnemyFight(inspected);
   useEnterConfirms(fight && confirmedByEnter(fight.verb, fight.armyLost));
-  const footOf = (look: HudLook) =>
-    siteVerbFoot(fight?.verb ?? null, { site: army.label, armyLost: fight?.armyLost ?? false, look });
+  const footOf = (look: HudLook) => siteVerbFoot(fight?.verb ?? null, { site: army.label, look });
   const besideAttack = fight?.verb?.kind === "attack";
   const resultOf = (look: HudLook) => fightResult(fight?.forecast.facing, false, null, look);
   return {

@@ -44,11 +44,11 @@ interface StripView {
 
 const chatStrip = ({ line: { from, said }, unread, press }: StripView, width: number): UiBox =>
   panel({
-    face: "panel",
+    face: "button",
     label: words.chatWord,
     width,
     height: HEIGHT,
-    pad: [0, 14, 0, 14],
+    pad: [0, 20, 0, 20],
     press,
     disabled: press === undefined,
     attributes: { "data-chat-strip": "" },

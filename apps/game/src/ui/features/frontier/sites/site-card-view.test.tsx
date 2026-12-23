@@ -242,14 +242,10 @@ describe("a guarded site's card", () => {
     expect(card.textContent).toContain("2,300");
     const attack = buttons().find((button) => button.textContent?.startsWith("Attack"))!;
     expect(attack.disabled).toBe(false);
-    const attackPaint = (armyLost: boolean) => {
-      const verb: SiteVerb = { kind: "attack", stamina: 30, onAttack: () => {} };
-      const [, button] = siteVerbFoot(verb, { site: "Ruin", armyLost, look: LOOK }).actions!;
-      return (button as UiBox).paint;
-    };
+    const verb: SiteVerb = { kind: "attack", stamina: 30, onAttack: () => {} };
+    const [, drawn] = siteVerbFoot(verb, { site: "Ruin", look: LOOK }).actions!;
     const { button } = kitOf(LOOK);
-    expect(attackPaint(true)).toEqual(button(wordTable.attack, () => {}, { kind: "danger" }).paint);
-    expect(attackPaint(false)).toEqual(button(wordTable.attack, () => {}, { kind: "primary" }).paint);
+    expect((drawn as UiBox).paint).toEqual(button(wordTable.attack, () => {}, { kind: "danger" }).paint);
     expect(document.querySelector('[role="status"]')).toBeNull();
   });
 

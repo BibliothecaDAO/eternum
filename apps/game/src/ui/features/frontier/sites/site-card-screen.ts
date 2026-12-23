@@ -114,7 +114,6 @@ export const siteCard = (
   const guarded = bane !== null && typeof card.guard === "number" ? bane : undefined;
   const foot = siteVerbFoot(card.verb, {
     site: siteWord(card),
-    armyLost: isArmyLost(facing),
     onRealm: card.pay && isCutShort(card.pay) ? card.onRealm : undefined,
     look,
   });
@@ -387,7 +386,7 @@ export const confirmedByEnter = (verb: SiteVerb | null, armyLost: boolean): (() 
 
 export const siteVerbFoot = (
   verb: SiteVerb | null,
-  { site, armyLost, onRealm, look }: { site: string; armyLost: boolean; onRealm?: () => void; look: HudLook },
+  { site, onRealm, look }: { site: string; onRealm?: () => void; look: HudLook },
 ): VerbFoot => {
   if (!verb) return {};
   return {
@@ -397,15 +396,15 @@ export const siteVerbFoot = (
       onRealm && kitOf(look).button(words.realm, onRealm, { iconUrl: iconUrl("realm") }),
       verb.kind === "move"
         ? kitOf(look).button(words.move, verb.onMove, { kind: "primary", iconUrl: iconUrl("move") })
-        : attackButton(verb, armyLost, look),
+        : attackButton(verb, look),
     ],
   };
 };
 
-const attackButton = (verb: Exclude<SiteVerb, { kind: "move" }>, armyLost: boolean, look: HudLook): UiBox => {
+const attackButton = (verb: Exclude<SiteVerb, { kind: "move" }>, look: HudLook): UiBox => {
   const attacks = verb.kind === "attack";
   return kitOf(look).button(words.attack, attacks ? verb.onAttack : () => {}, {
-    kind: attacks && armyLost ? "danger" : "primary",
+    kind: "danger",
     iconUrl: iconUrl("attack"),
     busy: attacks ? inFlightWord(verb.inFlight, "attack", words.attacking) : undefined,
     disabled: !attacks,
