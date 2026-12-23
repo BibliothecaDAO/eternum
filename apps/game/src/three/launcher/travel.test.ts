@@ -12,7 +12,6 @@ const play = (travel: Travel, seconds: number): void => {
 
 const standing = (motionIsReduced = false): Travel => {
   const travel = new Travel(() => motionIsReduced);
-  travel.arrive();
   play(travel, 1);
   return travel;
 };

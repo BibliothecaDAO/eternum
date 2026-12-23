@@ -9,12 +9,14 @@ import { screen } from "@/testing/screen";
 import type { Pose } from "./camera-pose";
 import { Launcher } from "./launcher";
 import type { PlaceFiles } from "./place";
+import { Travel } from "./travel";
 
 const REST: Pose = { target: [0, 0, 0], distance: 10, tilt: 60, turn: 0, fov: 40 };
 
 const appScreen = (drawn: Scene[]) =>
   ({
     compiler: {},
+    travel: new Travel(() => false),
     isLost: false,
     standPlace: () => {},
     setLens: () => {},

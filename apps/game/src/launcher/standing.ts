@@ -103,7 +103,7 @@ export async function enterPlace(name: PlaceName): Promise<void> {
     useStandingPlace.setState({ share: 0.5 });
     const place = await walker.goTo(files, {
       loaded: () => useStandingPlace.setState({ share: 0.8 }),
-      covered: () => useStandingPlace.setState({ standing: null }),
+      covered: () => useStandingPlace.setState({ standing: null, drawn: true }),
     });
     if (place && isWanted(name)) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1 });
   } catch (error) {

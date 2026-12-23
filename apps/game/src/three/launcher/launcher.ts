@@ -17,7 +17,6 @@ import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { type Pose, setCameraToPose } from "./camera-pose";
 import { FramePace } from "./fair-quality";
 import type { Place, PlaceFiles, PlaceScreen } from "./place";
-import { NO_TRAVEL, Travel } from "./travel";
 
 interface Standing {
   files: PlaceFiles;
@@ -55,8 +54,6 @@ const placeScreen = (): PlaceScreen => ({
 const isOnControl = ({ target }: Event): boolean =>
   target instanceof Element && target.closest("a, button, input, textarea, select, [role]") !== null;
 
-const motionIsReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 export class Launcher {
   private standing: Standing | null = null;
   private readonly ahead = new Set<PlaceFiles>();
@@ -66,12 +63,13 @@ export class Launcher {
   private pace: FramePace | null = null;
   private building = 0;
   private hasOpened = false;
-  private readonly travel = new Travel(motionIsReduced);
+  private readonly travel: AppScreen["travel"];
 
   constructor(
     private readonly screen: AppScreen,
     private readonly emblemUrl: string,
   ) {
+    this.travel = screen.travel;
     void screen.interface.readyTravel();
     const cut = (event: Event) => {
       if (!isOnControl(event)) this.travel.cut();
@@ -91,7 +89,7 @@ export class Launcher {
     }
     await Promise.all([
       files.load().then(() => isWanted() && told.loaded?.()),
-      this.leavePlace().then(() => isWanted() && told.covered?.()),
+      this.leavePlace().then(() => isWanted() && this.stopLoop && told.covered?.()),
     ]);
     if (!isWanted()) return null;
     this.keepOnly(settledRenderProfile().standingPlaces - 1);
@@ -102,7 +100,10 @@ export class Launcher {
   }
 
   async leavePlace(): Promise<void> {
-    if (!this.stopLoop) this.travel.cover();
+    if (!this.stopLoop) {
+      this.travel.cover();
+      if (this.hasOpened) this.show();
+    }
     await this.travel.leave();
   }
 
@@ -124,8 +125,7 @@ export class Launcher {
   pause(): void {
     this.turn += 1;
     this.stopDrawing();
-    this.travel.cover();
-    this.screen.interface.showTravel(NO_TRAVEL);
+    this.travel.cut();
     this.screen.standPlace(false);
   }
 
@@ -228,11 +228,11 @@ export class Launcher {
 
   private draw(seconds: number): void {
     const { standing, screen, travel } = this;
-    if (!standing || screen.isLost) return;
+    if (screen.isLost) return;
     travel.advance(seconds);
     screen.interface.showTravel(travel.look);
     screen.interface.advance(seconds);
-    if (travel.isCovered) this.drawCovered();
+    if (travel.isCovered || !standing) this.drawCovered();
     else this.drawPlace(standing, travel.poseFrom(standing.place.stand(placeScreen())), seconds);
     if (travel.rests && this.building === 0) this.watchPace(seconds);
     else this.pace?.restart();

@@ -29,8 +29,6 @@ const NO_OFFSET: Offset = { distance: 1, turn: 0, tilt: 0 };
 const FROM_AFAR: Offset = { distance: 1.3, turn: -4, tilt: -2 };
 const GOING_IN: Offset = { distance: 0.72, turn: 2, tilt: 0 };
 
-export const NO_TRAVEL: TravelLook = { mist: 0, still: 0, darkness: 0, words: 1, wordsStay: false, drift: 0 };
-
 const clamped = (share: number): number => Math.min(1, Math.max(0, share));
 const smooth = (share: number): number => share * share * (3 - 2 * share);
 const between = (from: number, to: number, share: number): number => from + (to - from) * share;
@@ -38,11 +36,11 @@ const shareOf = ({ from, to }: { from: number; to: number }, seconds: number): n
   clamped((seconds - from) / (to - from));
 
 export class Travel {
-  private stage: Stage = "covered";
+  private stage: Stage = "rests";
   private seconds = 0;
   private drift = 0;
-  private closed = 1;
-  private words = 0;
+  private closed = 0;
+  private words = 1;
   private leftFrom: { offset: Offset; words: number } = { offset: NO_OFFSET, words: 0 };
   private arrivesFrom = NO_OFFSET;
   private opening: Opening | null = null;
