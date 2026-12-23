@@ -12,7 +12,7 @@ use crate::values::felt;
 pub const OWNER: &str = "owner";
 pub const ASPECT_MEMBERS: &str = "aspect_members";
 
-const HELD_SHARED_MODELS: [&str; 6] = ["HomeAspect", "RaceMember", "GlorySpent", "DeepArmy", "Seal", "AccountSkin"];
+const HELD_SHARED_MODELS: [&str; 7] = ["HomeAspect", "RaceMember", "GlorySpent", "DeepArmy", "Seal", "AccountGlory", "AccountSkin"];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Holder {

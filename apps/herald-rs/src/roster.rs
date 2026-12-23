@@ -3,6 +3,7 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 use crate::decode::row_key;
+use crate::eternal_glory::eternal_glory;
 use crate::felt::Felt;
 use crate::fold::Fold;
 use crate::race::race_goal;
@@ -17,6 +18,7 @@ pub struct RosterMember {
     pub owner: String,
     glory: String,
     ancient_seal: bool,
+    eternal_glory: String,
 }
 
 fn game_facts(fold: &Fold, registry: &Registry, model: &str, game: u32) -> Vec<Fact> {
@@ -84,6 +86,7 @@ pub fn build_aspect_roster(
                 owner: owner.hex(),
                 glory: points.decimal(),
                 ancient_seal: seals.contains(&owner),
+                eternal_glory: eternal_glory(fold, registry, owner)?,
             })
         })
         .collect::<Result<Vec<_>, String>>()

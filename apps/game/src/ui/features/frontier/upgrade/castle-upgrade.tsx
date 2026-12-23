@@ -11,6 +11,7 @@ import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { buildablePlotCount, configManager, ResourceManager } from "@bibliothecadao/eternum";
+import { castleArmies } from "@bibliothecadao/eternum/troop-stamina";
 import { BUILDINGS_CENTER, ResourcesIds, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { realmShortfall } from "@/ui/design-system/kit/reasons";
@@ -107,6 +108,7 @@ const castleSide = (store: NativeFactStore, realm: NativeRows["Structure"], leve
     plots: buildablePlotCount(level),
     wheatStore: wholeOrUnknown(manager.storeLimitAt(level, ResourcesIds.Wheat)),
     laborStore: wholeOrUnknown(manager.storeLimitAt(level, ResourcesIds.Labor)),
+    slots: castleArmies(store, realm.game_id, level),
     maxArmySize: configManager.getMaxArmySize(level, FRONTIER_TROOP_TIER),
   };
 };

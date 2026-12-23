@@ -1,12 +1,12 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { realmShortfall } from "@/ui/design-system/kit/reasons";
 import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
-import { sharedWords, type TroopType } from "@bibliothecadao/types";
+import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
 
 import { compareTable } from "../compare-table";
 import { troopTraits } from "../deploy/troop-figures";
@@ -27,7 +27,13 @@ export interface BuildingOrders {
   fix: (need: Need) => Fix | undefined;
   perHour: (kind: PriceNeed["kind"]) => number | undefined;
   onResearch: () => void;
-  removal: { asking: boolean; busy: boolean; ask: () => void; remove: () => void };
+  removal: {
+    asking: boolean;
+    busy: boolean;
+    refund: number | undefined;
+    ask: () => void;
+    remove: () => void;
+  };
 }
 
 export interface BuildingScreen {
@@ -59,6 +65,7 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
       column(
         [
           buildingHead(view, look),
+          orders?.removal.asking && orders.removal.refund !== undefined && refundLine(orders.removal.refund, look),
           makes && bane && cutLine(look, bane),
           troop && troopTraitsCard(troop.category, troop.figures, look),
           node && outputTable(node, next, orders !== undefined, look),
@@ -103,6 +110,12 @@ const removalButton = ({ asking, busy, ask, remove }: BuildingOrders["removal"],
       })
     : iconButton(words.buildingPanel.delete, bin, ask, { size: "small", disabled: busy });
 };
+
+const refundLine = (labor: number, { type, tone }: HudLook): UiNode =>
+  text(words.buildingPanel.refund(formatAmount(labor)), type.label, tone.ink, {
+    align: "end",
+    element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } },
+  });
 
 const troopTraitsCard = (category: TroopType, figures: TroopFigures, look: HudLook): UiBox => {
   const { type, tone } = look;

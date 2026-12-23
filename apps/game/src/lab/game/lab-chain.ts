@@ -241,6 +241,7 @@ const playerState = (chain: NativeFactStore, player: string) => {
     fragments: visibleFragmentsBalance(Number(fragmentsHeldBy(chain, player)), fragmentsSold(chain, LAB_GAME.gameId)),
     skins: accountSkins(chain, BigInt(player)),
     ancient_seal: chain.get("Seal", { game_id: LAB_GAME.gameId, account: BigInt(player) }) !== undefined,
+    eternal_glory: String(chain.get("AccountGlory", { account: BigInt(player) })?.won ?? 0n),
   };
 };
 

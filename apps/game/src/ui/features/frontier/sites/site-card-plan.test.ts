@@ -2,6 +2,8 @@ import { guardSiteWith } from "@/testing/frontier/site-guards";
 import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { deepArmyBattleScenario, deepBattleTargetScenario, RIVAL_DEEP_ARMY } from "@/lab/game/battle-target-scenario";
 import { HELD_SITE } from "@/lab/game/deep-scenario";
+import { layerSitesScenario } from "@/lab/game/layer-sites-scenario";
+import { chainOf } from "@/testing/frontier/facts";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { realmSlotKey, resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
 import { afterEach, describe, expect, it } from "vitest";
@@ -199,6 +201,24 @@ it("forecasts the deep-army-battle lab scenario through both Battle exchanges wi
   );
   const second = readArmyCard(store, rival(), { army: own(), timestamp: startsAt });
   expect(second).toMatchObject({ inReach: true, blocked: undefined, fight: { troopsLost: 177, guardLeft: 531 } });
+});
+
+it("says a straggler takes half of its own first troops off the standing Deep Shadow, and nothing once that is beaten", () => {
+  const chain = chainOf(layerSitesScenario(0.5));
+  const worthOf = (entity_id: bigint, atDawn?: bigint) => {
+    const site = chain.require("ExpeditionSite", { game_id: 1, entity_id });
+    const structure = chain.require("Structure", { game_id: 1, entity_id });
+    return readSiteCard(chain, atDawn === undefined ? site : { ...site, initial_guard_count: atDawn }, structure, null)
+      .straggler;
+  };
+  expect(worthOf(970n, 1_001n * RESOURCE_PRECISION_BIGINT)).toEqual({ shadowCut: 500, sitesPerRelic: 20 });
+  expect(worthOf(960n)).toBeUndefined();
+
+  const [standing] = chain.inGame("DeepShadow", 1);
+  chain.applyFacts([
+    { model: "DeepShadow", key: chain.wireKeyOf("DeepShadow", standing)!, value: { ...standing, beaten: true } },
+  ]);
+  expect(worthOf(970n)).toEqual({ shadowCut: undefined, sitesPerRelic: 20 });
 });
 
 it("says a band holds an Oath, as the contract offers a pick on its clear, and a herd of the same size none", () => {

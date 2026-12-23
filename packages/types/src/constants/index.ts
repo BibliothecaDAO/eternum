@@ -5,6 +5,7 @@ export * from "./aspects";
 export * from "./buildings";
 export * from "./contract-constants";
 export * from "./deep-sites";
+export * from "./glory-tiers";
 export * from "./hex";
 export * from "./market";
 export * from "./orders";

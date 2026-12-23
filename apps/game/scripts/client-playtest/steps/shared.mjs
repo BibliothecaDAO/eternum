@@ -1627,7 +1627,8 @@ export function spireCardOffers(layer) {
     if (shown.sheet !== "Spire") return failed(`Spire opened ${shown.sheet ?? "no card"}, not the spire's`, shown);
     if (!shown.army) return failed("Spire dropped the army", shown);
     const offered = shown.depths.map(({ depth, line, button, enabled }) => `${depth}|${line}|${button}|${enabled}`);
-    const expected = [`${layer}|null|Enter|true`];
+    const line = layer === layerName(3) ? wordAt("deep.wayDownOpen") : null;
+    const expected = [`${layer}|${line}|Enter|true`];
     if (JSON.stringify(offered) !== JSON.stringify(expected))
       return failed(`the card offers ${offered.join(", ")}`, shown);
     if (!/^.+ stays until the day ends \(.+\)$/.test(shown.commitment ?? ""))
