@@ -1,3 +1,4 @@
+import { overTheirFrame } from "./ui-frame";
 import type { UiPlaced } from "./ui-layout";
 import { column, type UiElement, type UiInput, type UiMove, type UiNode, type UiSlider } from "./ui-node";
 import { ELLIPSIS, fontOf } from "./ui-type";
@@ -77,6 +78,12 @@ export class UiMirror {
     this.moving.clear();
     this.byId.clear();
     this.fill(this.host, [root], { x: 0, y: 0 });
+    this.markOver(overTheirFrame(root));
+  }
+
+  private markOver(over: readonly string[]): void {
+    if (over.length === 0) delete this.host.dataset.overFrame;
+    else this.host.dataset.overFrame = over.join(" | ");
   }
 
   showInside(placed: UiPlaced): void {

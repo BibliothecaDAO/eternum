@@ -99,6 +99,7 @@ it.each(SIZES.flatMap((screen) => Object.entries(NEWS).map(([name, news]) => ({ 
     expect(surface.textContent).toContain("99.9K");
     expect(surface.textContent).toContain(player.name);
     expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+    expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();
   },
 );
 

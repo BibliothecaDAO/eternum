@@ -3,7 +3,7 @@ export interface UiRendered {
   face: { left: number; top: number; width: number; height: number };
   ends: readonly [left: number, right: number];
   mask?: string;
-  nine?: { tops: readonly [top: number, foot: number]; pixels: number };
+  nine?: { tops: readonly [top: number, foot: number]; pixels: number; rim: number };
   tall?: { over: number; as: UiRendered };
   small?: { under: number; as: UiRendered };
 }

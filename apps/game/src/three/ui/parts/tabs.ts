@@ -46,7 +46,7 @@ const ICON = { beside: 18, alone: 22, above: 26 } as const;
 const BOX_PAD = 4;
 const FAINT = 0.45;
 const CORNER = 6;
-const DOOR = { height: 54, gap: 1, badge: [ICON.above - 8, -4] } as const;
+const DOOR = { height: 54, gap: 1, badge: [ICON.above - 8, -4], rim: 8 } as const;
 
 const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, pressed: string): Key | null => {
   const step = TAB_STEPS[pressed];
@@ -186,6 +186,7 @@ export const tabsOf = (look: UiLook) => {
     const element: UiElement = { tag: "div", label, attributes: { role: "tablist" } };
     if (face === "doors")
       return row(choices.map(tab), {
+        pad: [DOOR.rim, DOOR.rim, DOOR.rim, DOOR.rim],
         paint: look.surface.card.rest,
         element: { tag: "div", label, attributes: { role: "navigation" } },
       });

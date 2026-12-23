@@ -40,7 +40,7 @@ it("keeps a rendered panel's four corners at their own size, whatever the panel'
 it("draws a panel too small for its corners smaller as a whole, never with crushed corners", () => {
   const picture = { width: 440, height: 440 };
   const face = { left: 20, top: 20, width: 400, height: 400 };
-  const panel = { url: "oak", face, ends: [60, 60] as const, nine: { tops: [60, 60] as const, pixels: 2 } };
+  const panel = { url: "oak", face, ends: [60, 60] as const, nine: { tops: [60, 60] as const, pixels: 2, rim: 3 } };
   const box = renderedBox({ x: 0, y: 0, width: 200, height: 30 }, panel, picture);
   expect(box).toEqual({ x: -5, y: -5, width: 210, height: 40 });
   const pieces = cutRendered(box, panel, picture, { width: 110, height: 110 });

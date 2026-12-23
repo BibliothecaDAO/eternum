@@ -10,9 +10,16 @@ interface Measures {
 }
 export type KitPiece = Partial<Record<SkinState, UiRendered>> & { rest: UiRendered };
 
+const RIMS: Readonly<Record<string, number>> = { panel: 14, card: 14, tray: 8, block: 3, well: 2 };
 const SET: Readonly<Record<string, Measures>> = set;
 const picture = (name: string): string => `/images/kit/${name}.webp`;
 const bothOf = ([first, last]: readonly number[]): readonly [number, number] => [first!, last!];
+
+const rimOf = (name: string): number => {
+  const rim = RIMS[name];
+  if (rim === undefined) throw new Error(`The kit's piece ${name} has no width for its rim`);
+  return rim;
+};
 
 export const kitPiece = (name: string): KitPiece => {
   const measures = SET[name];
@@ -23,7 +30,7 @@ export const kitPiece = (name: string): KitPiece => {
     mask: drawn.includes("mask") ? picture(`${name}-mask`) : undefined,
     face,
     ends: bothOf(ends),
-    nine: nine && { tops: bothOf(nine.tops), pixels: nine.pixels },
+    nine: nine && { tops: bothOf(nine.tops), pixels: nine.pixels, rim: rimOf(name) },
   });
   const states = drawn.filter((state) => state !== "mask").map((state) => [state, drawnIn(state)]);
   return { rest: drawnIn("rest"), ...Object.fromEntries(states) };
