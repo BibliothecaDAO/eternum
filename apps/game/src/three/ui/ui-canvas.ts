@@ -320,6 +320,7 @@ export class UiCanvas implements UiPainter {
     const whole = { width: picture.naturalWidth, height: picture.naturalHeight };
     const { x, y, width, height } = renderedBox(box, plate, whole);
     const tall = Math.round(whole.height * shownScale(box, plate) * this.raster);
+    if (tall < 1) return null;
     const drawn = { width: Math.round((whole.width * tall) / whole.height), height: tall };
     const sprite = this.atlas.sprite(`rendered|${url}|${tall}`, drawn.width, drawn.height, (pen) => {
       pen.imageSmoothingQuality = "high";
