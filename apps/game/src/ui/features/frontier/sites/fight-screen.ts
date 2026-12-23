@@ -50,14 +50,11 @@ export const fightPortrait = (
 };
 
 export const fightArena = (ours: FightSideView | undefined, theirs: FightSideView | undefined, look: HudLook): UiBox =>
-  row(
-    [
-      ours && fightSide("ours", ours, look),
-      !look.phone && text(words.versus, look.type.value, look.tone.gold),
-      theirs && fightSide("theirs", theirs, look),
-    ],
-    { gap: 8, align: "center", justify: look.phone ? "between" : undefined },
-  );
+  row([ours && fightSide("ours", ours, look), theirs && fightSide("theirs", theirs, look)], {
+    gap: 8,
+    align: "center",
+    justify: look.phone ? "between" : undefined,
+  });
 
 const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook): UiBox => {
   const { type, tone } = look;

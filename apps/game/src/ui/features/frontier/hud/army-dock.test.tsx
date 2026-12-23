@@ -149,6 +149,7 @@ const ARMIES_OUT = [
   ...army,
   troopsFact: {} as never,
   label: `Army ${army.number}`,
+  kind: "Knights",
   art: "knight-t1" as const,
   stamina: { current: 60, max: 120, perExplore: 20 },
   secondsToFull: undefined,

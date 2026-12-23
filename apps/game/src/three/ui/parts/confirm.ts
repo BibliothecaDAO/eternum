@@ -46,7 +46,7 @@ export const confirmOf =
     ];
     if (window) return frame({ ...window, title, body: [column(said, { gap: 8 })], actions: verbs, attributes: ASKS });
     const isLoss = kind === "danger";
-    const edge = look.frame.card;
+    const edge = look.frame.sheet;
     return plateOf(look)(
       column(
         [

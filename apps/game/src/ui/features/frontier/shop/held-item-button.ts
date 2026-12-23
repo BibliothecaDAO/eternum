@@ -21,6 +21,7 @@ export const heldItemButton = (
   const told = { "data-held-item": item, "data-held-item-press": uses ? "use" : "shop" };
   return {
     ...button,
+    pad: [0, 12, 0, 10],
     element: button.element && { ...button.element, attributes: { ...button.element.attributes, ...told } },
   };
 };

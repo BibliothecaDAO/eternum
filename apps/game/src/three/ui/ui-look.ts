@@ -163,15 +163,11 @@ export const PLATE_LETTERS = {
   desktop: { name: onPlate(17), line: onPlate(13), state: onPlate(15) },
 } as const satisfies Record<"phone" | "desktop", Record<"name" | "line" | "state", UiTextStyle>>;
 
-const WINDOW_TITLES = [
-  { from: 400, size: 28 },
-  { from: 350, size: 25 },
-  { from: -Infinity, size: 22 },
-] as const;
+const WINDOW_TITLE = { phone: 20, computer: 24, phoneTo: 400 } as const;
 
 const windowTitle = (width: number): UiTextStyle => ({
   ...letters.title,
-  size: WINDOW_TITLES.find(({ from }) => width > from)!.size,
+  size: width > WINDOW_TITLE.phoneTo ? WINDOW_TITLE.computer : WINDOW_TITLE.phone,
 });
 
 const { tone: painted, bar, count, title: titles, shade } = UI_SKIN;

@@ -3324,7 +3324,6 @@ const en = {
   nextOrder: NEXT_ORDER,
   afterThisOne: AFTER_THIS_ONE,
   tooFarFrom: tooFarFrom,
-  versus: VERSUS,
   fight: FIGHT_WORDS,
   fightResult: FIGHT_RESULT,
   fightLost: fightLost,

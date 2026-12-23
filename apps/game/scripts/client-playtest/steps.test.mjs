@@ -30,7 +30,7 @@ const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).ve
 
 describe("the Spire card's step", () => {
   const offers = (commitment) => {
-    const depths = [{ depth: layerName(2), line: null, button: "Enter", enabled: true }];
+    const depths = [{ depth: layerName(2), line: null, enabled: true }];
     const state = { sheet: "Spire", army: "1,498 Knights", depths, commitment };
     return spireCardOffers(layerName(2))({ played: { state }, seen: { pressed: [] } }).status;
   };
