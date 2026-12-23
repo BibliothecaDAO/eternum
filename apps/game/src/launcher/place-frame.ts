@@ -8,7 +8,7 @@ import { bigTitle, button, iconButton, name, placeBar, type PlaceDoor, price, sh
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
-import { PLACE_BAR, words } from "@/ui/design-system/kit/words";
+import { PLACE_BAR_SIDES, words } from "@/ui/design-system/kit/words";
 
 import type { Purse } from "./use-purse";
 
@@ -50,7 +50,7 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
 type Open = (path: string) => void;
 type PlayAtTheMiddle = Parameters<typeof placeBar>[0]["play"];
 
-type DoorName = Exclude<(typeof PLACE_BAR)[number], "play">;
+type DoorName = (typeof PLACE_BAR_SIDES)[keyof typeof PLACE_BAR_SIDES][number];
 
 export interface PlaceDoors {
   doors: Record<DoorName, PlaceDoor>;
@@ -82,8 +82,8 @@ export const settingsDoor = ({ settings, follow }: Pick<PlaceDoors, "settings" |
   return { ...gear, width: SETTINGS.width, height: SETTINGS.height };
 };
 
-const PLAY_AT = PLACE_BAR.indexOf("play");
-const isDoor = (name: (typeof PLACE_BAR)[number]): name is DoorName => name !== "play";
+const doorPair = (doors: PlaceDoors["doors"], [first, second]: readonly [DoorName, DoorName]) =>
+  [doors[first], doors[second]] as const;
 
 export const placeDoorsBar = (
   { doors, order, follow }: PlaceDoors,
@@ -94,12 +94,8 @@ export const placeDoorsBar = (
     {
       label: words.app.play,
       play: play && { ...play, signUrl: order === null ? undefined : orderSign(orderMeaning(order)) },
-      before: PLACE_BAR.slice(0, PLAY_AT)
-        .filter(isDoor)
-        .map((name) => doors[name]),
-      after: PLACE_BAR.slice(PLAY_AT)
-        .filter(isDoor)
-        .map((name) => doors[name]),
+      before: doorPair(doors, PLACE_BAR_SIDES.before),
+      after: doorPair(doors, PLACE_BAR_SIDES.after),
       chosen,
       open: follow,
     },
