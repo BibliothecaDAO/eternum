@@ -84,3 +84,9 @@ it("cuts a long name inside its frame", () => {
   view.show(() => column([row([long], { width: 120 })]));
   expect(parseFloat(surface.querySelector<HTMLElement>("[data-glory-tier]")!.style.width)).toBe(120);
 });
+
+it("stands higher round a large name", () => {
+  show({ name: "Aldric", size: "large", glory: "gold" });
+  const frame = surface.querySelector<HTMLElement>("[data-glory-tier]")!;
+  expect(parseFloat(frame.style.height)).toBe(APP_LOOK.type.title.size + 6);
+});

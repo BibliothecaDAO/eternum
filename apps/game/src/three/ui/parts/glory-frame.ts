@@ -23,7 +23,7 @@ interface FrameArt {
 }
 
 const LEAST_HEIGHT = 22;
-const ROUND_A_LINE = 2;
+const AROUND_LETTERS = 6;
 const SIDE_PAD = 7;
 const BESIDE_AN_END = 2;
 const END_OVERLAP = 4;
@@ -94,7 +94,7 @@ export const gloryFrameOf =
   (name: UiText, tier: GloryTier | undefined): UiNode => {
     if (tier === undefined) return name;
     const art: FrameArt = ART[tier];
-    const height = Math.max(LEAST_HEIGHT, name.style.line + ROUND_A_LINE);
+    const height = Math.max(LEAST_HEIGHT, name.style.size + AROUND_LETTERS);
     const outside = art.end ? art.end.width - END_OVERLAP : 0;
     const framed = row([name, unseen(gloryTierName(tier), type.label)], {
       height,
