@@ -123,9 +123,10 @@ export const frontierPhrases = (
     appWords,
     buildGroups,
     chatWords,
-    cosmeticsWords,
-    desktopAppPlaces,
-    desktopAppPlaceWords,
+    appPlaceWords,
+    hallWords,
+    homeWords,
+    profileWords,
     fragmentsPageWords,
     relicWords,
     settingsWords,
@@ -216,7 +217,13 @@ export const frontierPhrases = (
   );
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
-  const desktopAppPlacesAnd = listAnd(desktopAppPlaces.map((place) => desktopAppPlaceWords[place]));
+  const appPlacesAnd = listAnd([
+    homeWords.skins,
+    appPlaceWords.season,
+    appWords.play,
+    appPlaceWords.shop,
+    chatWords.chat,
+  ]);
   const staminaRule = `Refills 100% of one army's bar. Each next Stamina Refill on that army today gives ${n(nativeFragments.STAMINA_REFILL_DECAY_PERCENT)}% less, resetting each game day. Above the ${sharedWords.layerNames[3]} only.`;
   const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
   const allPayTokens = listOr(Object.values(mainnetTokens).map((token) => token.symbol));
@@ -285,7 +292,7 @@ export const frontierPhrases = (
         `switch between ${allLayersAnd}`,
         `graphics quality (${settingsQualitiesOr})`,
         `If an order gets no answer within ${n(ACTION_ANSWER_WINDOW_MS / 1000)} seconds, the pending marker clears and a notice tells you on both desktop and phone ("${new TransactionNoAnswerError("").message}")`,
-        `app top bar on desktop holds ${desktopAppPlacesAnd}, with ${chatWords.chat} docked at the bottom right. On a phone, ${cosmeticsWords.title} lives under ${appWords.you} → ${cosmeticsWords.title}.`,
+        `Outside a match, on a phone and on a computer, one bar at the bottom holds ${appPlacesAnd}. Your name at the top left opens the ${hallWords.title}, and ${profileWords.settings} is at the top right.`,
       ],
     },
     {
@@ -688,8 +695,10 @@ export const loadBalanceSources = async () => {
       words: {
         buildGroups,
         chat: chatWords,
-        cosmetics: cosmeticsWords,
-        desktopAppPlace: desktopAppPlaceWords,
+        desktopAppPlace: appPlaceWords,
+        hall: hallWords,
+        launcherHome: homeWords,
+        profile: profileWords,
         fragmentsPage: fragmentsPageWords,
         relic: relicWords,
         settings: settingsWords,
@@ -697,7 +706,6 @@ export const loadBalanceSources = async () => {
         wallet: walletWords,
         app: appWords,
       },
-      DESKTOP_APP_PLACES: desktopAppPlaces,
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/kit/words.ts"));
     const { STARKNET_WALLETS: starknetWallets } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/modules/identity/starknet-wallets.ts"),
@@ -785,9 +793,10 @@ export const loadBalanceSources = async () => {
       appWords,
       buildGroups,
       chatWords,
-      cosmeticsWords,
-      desktopAppPlaces,
-      desktopAppPlaceWords,
+      appPlaceWords,
+      hallWords,
+      homeWords,
+      profileWords,
       fragmentsPageWords,
       relicWords,
       settingsWords,
