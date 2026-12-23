@@ -16,11 +16,6 @@ const NEIGHBOUR_BUILDINGS = [
   ...FRONTIER_BUILDING_TYPES.slice(0, TURNED_BY),
 ];
 
-/**
- * The painted Kingdom's game with a neighbour's Kingdom on the season board (/lab/game?scenario=visit): a press on
- * its row opens it, the player's own realm one press away. Their plots are built in another order and the outer ring
- * stands open on both, so the visit shows whether its cards, plots, strip and panel read the realm on the board.
- */
 export const visitScenario = (): LabScenario => {
   const game = paintedBuildingsScenario();
   const realm = game.store.require("Structure", { game_id: 1, entity_id: 7 });

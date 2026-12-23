@@ -17,10 +17,6 @@ import { wordAt } from "./words-table.mjs";
 const READY_MS = 60_000;
 const PRESS_WAIT_MS = 10_000;
 
-/**
- * Frontier's windows of the same area (its castle and research), as the Frontier HUD's lab
- * draws them at /lab/kit/hud/<state>.
- */
 const FRONTIER_STATES = ["castle", "castle-short", "research"];
 
 /** The surfaces the lab lists, by the name in their address; none when the lab never drew its list. */
