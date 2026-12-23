@@ -458,7 +458,8 @@ describe("the shop", () => {
   it("words the Seal's and the Welcome Pack's daily quest benefits by one template, the season or the pack's own days", () => {
     const lines = (purchase: Parameters<typeof purchaseItems>[0]) =>
       purchaseItems(purchase, 50).map(({ line }) => line);
-    expect(lines({ kind: "seal" }).slice(0, 2)).toEqual([
+    expect(lines({ kind: "seal" })).toEqual([
+      wordTable.shop.benefit(wordTable.armySkins.sealSkins(4), wordTable.armySkins.sealSkinsLine),
       wordTable.shop.benefit("+50%", wordTable.shop.questBonus(null)),
       wordTable.shop.benefit(
         `+${nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS}`,

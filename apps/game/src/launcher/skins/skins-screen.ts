@@ -50,7 +50,7 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, size: UiPageSize
           view.cards.map((shown) => skinCard(shown, PICTURE[layout])),
           { width: inside, across: CARDS_ACROSS[layout], gap: CARD_GAP },
         ),
-        text(words.armySkins.title, TYPE.label, TONE.gold, { element: { tag: "h3" } }),
+        text(words.armySkins.title, TYPE.label, TONE.gold, { element: { tag: "p" } }),
         cardGrid(
           view.armySkins.map((shown) => armySkinCard(shown, ARMY_PICTURE[layout])),
           { width: inside, across: view.armySkins.length, gap: CARD_GAP },
