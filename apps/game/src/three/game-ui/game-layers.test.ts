@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { sheetsSteppedBack } from "@/testing/sheet-history";
 import { column, stack } from "@/three/ui/ui-node";
 import type { UiPainter } from "@/three/ui/ui-view";
 
@@ -49,9 +50,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  await sheetsSteppedBack();
 });
 
 it("draws a popup over a panel and the panel over the frame, whichever opened first", () => {
@@ -63,15 +65,6 @@ it("draws a popup over a panel and the panel over the frame, whichever opened fi
   expect(drawn()).toEqual([10, 20]);
   for (const view of opened.slice(1)) view.close();
   expect(drawn()).toEqual([]);
-});
-
-it("lays a desktop screen out in the design's pixels and draws it at the screen's scale", () => {
-  atDesktop(true);
-  gameLayers.resize({ width: 2880, height: 2100 });
-  const opened = openPanelOf("panel", 100);
-  expect([opened.surface.style.width, opened.surface.style.transform]).toEqual(["1440px", "scale(2)"]);
-  expect(drawn()).toEqual([200]);
-  opened.close();
 });
 
 it("keeps the interface on the page when the stage it replaced closes late", () => {

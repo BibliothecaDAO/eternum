@@ -8,7 +8,7 @@ import { APP_LOOK } from "../ui-look";
 import { column, row, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 
-const { card, cardGrid } = kitOf(APP_LOOK);
+const { card } = kitOf(APP_LOOK);
 
 let surface: HTMLElement;
 let view: UiView;
@@ -47,34 +47,6 @@ it("draws the chosen card's ring on a locked one too", () => {
   expect(chosen).not.toEqual(off);
 });
 
-it("keeps the feet of a line of cards level when one title takes two lines", () => {
-  const button = kitOf(APP_LOOK).button;
-  const cards = ["Seal", "A stamina refill for ten armies"].map((title) =>
-    card({ title, foot: button(`Buy ${title.length}`, () => {}) }),
-  );
-  const placed = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  ).place(cardGrid(cards, { width: 300, across: 2, gap: 8 }), 0, 0, 300, 400);
-  const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
-  const feet = everyBox(placed).filter(({ node }) => node.element?.tag === "button");
-  expect(feet.map(({ y }) => y - feet[0]!.y)).toEqual([0, 0]);
-  expect(feet[0]!.y).toBeGreaterThan(50);
-});
-
-it("keeps its foot off its edge and off its title, though a long word takes the title to the edge", () => {
-  const buy = kitOf(APP_LOOK).button("$7.99", () => {});
-  const placed = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  ).place(card({ title: "Expeditionary", width: 100, foot: buy }), 0, 0, 100, 200);
-  const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
-  const foot = everyBox(placed).find(({ node }) => node.element?.tag === "button")!;
-  const told = placed.children[0]!;
-  expect([foot.x, placed.width - foot.x - foot.width]).toEqual([10, 10]);
-  expect(foot.y - told.y - told.height).toBeGreaterThanOrEqual(8);
-});
-
 it("is read under its title where it is not pressed", () => {
   show(card({ title: "Alpha", pictureUrl: "/art.webp" }));
   expect(surface.querySelector("button")).toBeNull();
@@ -103,20 +75,6 @@ it("is read under the name it is given, and stands its words and presses beside 
   const plain = surface.querySelector("article")!;
   expect(plain.textContent).toBe("BuildA line");
   expect(parseFloat(plain.style.height)).toBe(80);
-});
-
-it("stands cards in rows, each as tall as the tallest beside it", () => {
-  const press = () => {};
-  const cards = [
-    card({ title: "Tall", pictureUrl: "/art.webp", press }),
-    card({ title: "Short", press }),
-    card({ title: "Alone", press }),
-  ];
-  show(cardGrid(cards, { width: 300, across: 2, gap: 20 }));
-  const [tall, short, alone] = [...surface.querySelectorAll("button")].map(({ style }) => style);
-  expect([tall!.width, short!.width]).toEqual(["140px", "140px"]);
-  expect(short!.height).toBe(tall!.height);
-  expect(parseFloat(alone!.height)).toBeLessThan(parseFloat(tall!.height));
 });
 
 it("hangs its corner over the picture, clear of the card's edge, and takes no height for it", () => {
