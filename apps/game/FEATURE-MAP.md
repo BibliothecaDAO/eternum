@@ -1072,6 +1072,12 @@ day's start and last hour, `-deep` in the Deep beside a baned rival, `-deep-bane
 under a Bane too) enters the map, zooms all the way in, then all the way out, with a screenshot each;
 `lab-map-signs-new` and `lab-map-signs-deep-new` play the same steps for a new player, with no relic and no Bane.
 
+Army skins: a Knight wears its Realm's Aspect skin once its owner holds it (the Ancient Seal gives the four), an Archer
+the gift of the first payment, on every map and for every player's armies; at the far zoom armies are icons and at sea
+ships. `pnpm playtest --steps lab-army-skins-deep` (own armies beside three rivals' of the other Aspects), `-day` and
+`-dusk` (own armies on the Surface) reads which skin each army is drawn in, then zooms in and out, with the frame's
+draws and GPU memory at each stop; the same names ending in `-none` play the same armies with no skin held.
+
 ## Season 1 Aspect founding
 
 A Season 1 free home chooses one of four Aspects on the game entry screen, one preselected with its Orders shown: the

@@ -1,4 +1,4 @@
-import { TroopTier, TroopType } from "@bibliothecadao/types";
+import { ASPECT_KNIGHT_SKINS, TroopTier, TroopType } from "@bibliothecadao/types";
 import { AnimationClip, type Color, Euler, Mesh, NumberKeyframeTrack, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -431,5 +431,66 @@ describe("a set cleared for a retake", () => {
     layer.sync([army(1)]);
     expect(drawnClip(scene, 1)).toBeDefined();
     expect(drawnClip(scene, 1)).not.toBe(first);
+  });
+});
+
+describe("an army in its skin", () => {
+  const skin = ASPECT_KNIGHT_SKINS[1];
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+  function layerWith(dressTemplate: () => Promise<ReturnType<typeof fakeClipTroopTemplate>>) {
+    const scene = new Scene();
+    const dress = vi.fn(dressTemplate);
+    const loadTemplate = vi.fn(async () => fakeClipTroopTemplate(["idle", "run", "attack"]));
+    return {
+      scene,
+      dress,
+      loadTemplate,
+      layer: new ClipTroopArmyLayer(scene, undefined, { loadTemplate, dressTemplate: dress }),
+    };
+  }
+  const dressed = async () => ({ ...fakeClipTroopTemplate(["idle", "run", "attack"]), paint: skin.paint });
+
+  it("stands as the plain troop until its paint is in, then wears it, with one actor drawn all along", async () => {
+    const { scene, layer, dress, loadTemplate } = layerWith(dressed);
+    await layer.prewarmTemplates();
+    const armies = [{ ...army(1), skin }, { ...army(2), skin }, army(3)];
+    layer.sync(armies);
+    expect(layer.drawnPaints()).toEqual({ 1: null, 2: null, 3: null });
+    await settle();
+    layer.sync(armies);
+    expect(layer.drawnPaints()).toEqual({ 1: skin.paint, 2: skin.paint, 3: null });
+    expect(scene.children.filter(({ name }) => name.startsWith("clip-troop-army:"))).toHaveLength(3);
+    expect(dress).toHaveBeenCalledTimes(1);
+    expect(loadTemplate).toHaveBeenCalledTimes(Object.values(TroopType).length);
+    layer.dispose();
+  });
+
+  it("keeps its clothes through a fight and changes them on its next march", async () => {
+    const { layer } = layerWith(dressed);
+    await layer.prewarmTemplates();
+    layer.sync([army(1)]);
+    layer.fighter(1, new Vector3(1, 0, 0), false);
+    layer.sync([{ ...army(1), skin }]);
+    await settle();
+    layer.sync([{ ...army(1), skin }]);
+    expect(layer.drawnPaints()).toEqual({ 1: null });
+    layer.sync([{ ...army(1, "run"), skin }]);
+    layer.sync([{ ...army(1, "run"), skin }]);
+    expect(layer.drawnPaints()).toEqual({ 1: skin.paint });
+    layer.dispose();
+  });
+
+  it("stays the plain troop when its paint cannot be loaded", async () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { layer } = layerWith(() => Promise.reject(new Error("no paint")));
+    await layer.prewarmTemplates();
+    layer.sync([{ ...army(1), skin }]);
+    await settle();
+    layer.sync([{ ...army(1), skin }]);
+    expect(layer.drawnPaints()).toEqual({ 1: null });
+    expect(reported).toHaveBeenCalledOnce();
+    reported.mockRestore();
+    layer.dispose();
   });
 });

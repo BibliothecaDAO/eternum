@@ -1,4 +1,4 @@
-import { type TroopTier, TroopType } from "@bibliothecadao/types";
+import { type TroopSkin, type TroopTier, TroopType } from "@bibliothecadao/types";
 import type { Euler, Scene, Vector3 } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
 import { armyGroundSpeed } from "../../constants/army-constants";
@@ -7,6 +7,7 @@ import { clipTroopFighter } from "../../combat/fighters";
 import { worldYawBetween } from "../../utils/unit-facing";
 import { ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
 import { CLIP_TROOP_MODELS, TROOP_ARMOUR_TINTS, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
+import { dressTroopInSkin } from "./clip-troop-skin";
 import { loadTroopShieldEmblem, troopShieldEmblemKey, type TroopShieldEmblem } from "./troop-heraldry";
 
 export type ClipTroopMotion = (typeof TROOP_CLIPS)["rest" | "run"];
@@ -15,6 +16,7 @@ export interface ClipTroopArmyPresentation {
   entityId: number;
   category: TroopType;
   tier: TroopTier;
+  skin?: TroopSkin;
   motion: ClipTroopMotion;
   groundSpeed: number;
   position: Vector3;
@@ -26,11 +28,11 @@ export interface ClipTroopArmyPresentation {
 interface TemplateNeed {
   template?: ClipTroopTemplate;
   loading?: Promise<void>;
-  failed: boolean;
 }
 
 interface ArmyActorRecord {
   actor: ClipTroopActor;
+  template: ClipTroopTemplate;
   category: TroopType;
   color?: string;
   shieldEmblemKey: string;
@@ -50,6 +52,7 @@ interface FallenTroop {
 
 type LoadEmblem = (emblem: TroopShieldEmblem) => Promise<CanvasImageSource | undefined>;
 type LoadTemplate = (model: ClipTroopModel) => Promise<ClipTroopTemplate>;
+type DressTemplate = (troop: ClipTroopTemplate, skin: TroopSkin) => Promise<ClipTroopTemplate>;
 
 const FALLEN_LINGER_SECONDS = 1.5;
 
@@ -63,6 +66,7 @@ export const armyGroundSpeedOf = (category: TroopType, isNaval: boolean): number
 
 export interface ClipTroopArmyLayerOptions {
   loadTemplate?: LoadTemplate;
+  dressTemplate?: DressTemplate;
   loadEmblem?: LoadEmblem;
 }
 
@@ -70,9 +74,10 @@ export class ClipTroopArmyLayer {
   private readonly actors = new Map<number, ArmyActorRecord>();
   private readonly fallen = new Set<FallenTroop>();
   private readonly awaitingFall = new Map<number, AwaitedFall>();
-  private readonly templates = new Map<TroopType, TemplateNeed>();
+  private readonly templates = new Map<string, TemplateNeed>();
   private readonly desiredEntityIds = new Set<number>();
   private readonly loadTemplate: LoadTemplate;
+  private readonly dressTemplate: DressTemplate;
   private readonly loadEmblem: LoadEmblem;
   private shadowsEnabled = false;
   private disposed = false;
@@ -83,6 +88,7 @@ export class ClipTroopArmyLayer {
     options?: ClipTroopArmyLayerOptions,
   ) {
     this.loadTemplate = options?.loadTemplate ?? loadClipTroopTemplate;
+    this.dressTemplate = options?.dressTemplate ?? dressTroopInSkin;
     this.loadEmblem = options?.loadEmblem ?? loadTroopShieldEmblem;
   }
 
@@ -90,10 +96,7 @@ export class ClipTroopArmyLayer {
     if (this.disposed) return;
     for (const category of categories) {
       if (this.disposed) return;
-      const need = this.ensureTemplateNeed(category);
-      if (need.template || need.failed) continue;
-      need.loading ??= this.loadTemplateInto(need, category);
-      await need.loading;
+      await this.templateNeed(category).loading;
     }
   }
 
@@ -103,9 +106,11 @@ export class ClipTroopArmyLayer {
     let remainingCreations = MAX_ACTOR_CREATIONS_PER_SYNC;
     presentations.forEach((presentation) => {
       let record = this.actors.get(presentation.entityId);
-      if (!record && remainingCreations > 0) {
-        record = this.createActor(presentation);
-        if (record) remainingCreations -= 1;
+      const template = remainingCreations > 0 ? this.templateToWear(presentation, record) : undefined;
+      if (template) {
+        record?.actor.dispose();
+        record = this.createActor(presentation, template);
+        remainingCreations -= 1;
       }
       if (!record || record.fate === "falling") return;
       applyPresentation(record, presentation);
@@ -172,6 +177,10 @@ export class ClipTroopArmyLayer {
     return this.actors.has(entityId);
   }
 
+  drawnPaints(): Record<number, string | null> {
+    return Object.fromEntries([...this.actors].map(([entityId, { template }]) => [entityId, template.paint ?? null]));
+  }
+
   get actorCount(): number {
     return this.actors.size;
   }
@@ -207,9 +216,16 @@ export class ClipTroopArmyLayer {
     });
   }
 
-  private createActor(presentation: ClipTroopArmyPresentation): ArmyActorRecord | undefined {
-    const template = this.readyTemplate(presentation.category);
-    if (!template) return undefined;
+  private templateToWear(
+    { category, skin }: ClipTroopArmyPresentation,
+    record: ArmyActorRecord | undefined,
+  ): ClipTroopTemplate | undefined {
+    const ready = (skin && this.templateNeed(category, skin).template) ?? this.templateNeed(category).template;
+    if (!record) return ready;
+    return ready !== record.template && canChangeClothes(record) ? ready : undefined;
+  }
+
+  private createActor(presentation: ClipTroopArmyPresentation, template: ClipTroopTemplate): ArmyActorRecord {
     const actor = new ClipTroopActor(template);
     actor.object.name = `clip-troop-army:${presentation.entityId}`;
     actor.setCastShadow(this.shadowsEnabled);
@@ -217,6 +233,7 @@ export class ClipTroopArmyLayer {
     this.scene.add(actor.object);
     const record: ArmyActorRecord = {
       actor,
+      template,
       category: presentation.category,
       shieldEmblemKey: "",
       fate: "standing",
@@ -261,23 +278,26 @@ export class ClipTroopArmyLayer {
       });
   }
 
-  private ensureTemplateNeed(category: TroopType): TemplateNeed {
-    let need = this.templates.get(category);
-    if (!need) {
-      need = { failed: false };
-      this.templates.set(category, need);
-    }
+  private templateNeed(category: TroopType, skin?: TroopSkin): TemplateNeed {
+    const look = skin?.paint ?? category;
+    const known = this.templates.get(look);
+    if (known) return known;
+    const need: TemplateNeed = {};
+    this.templates.set(look, need);
+    const loading = skin ? this.loadDressed(category, skin) : this.loadTemplate(CLIP_TROOP_MODELS[category]);
+    need.loading = this.loadTemplateInto(need, look, loading);
     return need;
   }
 
-  private readyTemplate(category: TroopType): ClipTroopTemplate | undefined {
-    const need = this.ensureTemplateNeed(category);
-    if (!need.template && !need.loading && !need.failed) need.loading = this.loadTemplateInto(need, category);
-    return need.template;
+  private async loadDressed(category: TroopType, skin: TroopSkin): Promise<ClipTroopTemplate> {
+    const plain = this.templateNeed(category);
+    await plain.loading;
+    if (!plain.template) throw new Error(`The ${category} has no model to wear ${skin.paint}`);
+    return this.dressTemplate(plain.template, skin);
   }
 
-  private loadTemplateInto(need: TemplateNeed, category: TroopType): Promise<void> {
-    return this.loadTemplate(CLIP_TROOP_MODELS[category])
+  private loadTemplateInto(need: TemplateNeed, look: string, loading: Promise<ClipTroopTemplate>): Promise<void> {
+    return loading
       .then(async (template) => {
         if (this.disposed) {
           template.dispose();
@@ -288,14 +308,16 @@ export class ClipTroopArmyLayer {
         else need.template = template;
       })
       .catch((error: unknown) => {
-        need.failed = true;
-        console.error(`[ClipTroopArmyLayer] Failed to load the ${category} troop model`, error);
+        console.error(`[ClipTroopArmyLayer] Failed to load the ${look} troop model`, error);
       })
       .finally(() => {
         need.loading = undefined;
       });
   }
 }
+
+const canChangeClothes = ({ actor, combatYaw, fate }: ArmyActorRecord): boolean =>
+  fate === "standing" && combatYaw === undefined && actor.isLocomoting;
 
 function applyPresentation(record: ArmyActorRecord, presentation: ClipTroopArmyPresentation): void {
   const { actor } = record;

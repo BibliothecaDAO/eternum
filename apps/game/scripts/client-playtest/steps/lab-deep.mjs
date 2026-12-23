@@ -79,6 +79,55 @@ export const mapSignsSteps = (place) => [
   { name: "map-zoom", play: zoomAllTheWayOut, watchMs: 2_000, verify: zoomedAllTheWayOut(inScene("map", place)) },
 ];
 
+const DRAWN_ARMY_SKINS = `(() => {
+  const drawn = window.__eternumMapSelection?.drawnArmySkins;
+  const info = window.__gameRenderer?.renderer.info;
+  if (!drawn || !info) return null;
+  return JSON.stringify({
+    skins: drawn(),
+    draws: info.render.drawCalls,
+    triangles: info.render.triangles,
+    textureBytes: info.memory.texturesSize,
+    gpuBytes: info.memory.total,
+  });
+})()`;
+
+const wearsWhatItHolds = (worn, onScene) => (context) => {
+  const scene = onScene(context);
+  if (scene.status !== "completed") return scene;
+  const { drawn } = context.played;
+  const skins = Object.values(drawn?.skins ?? {});
+  if (skins.length === 0) return failed("the page names no army it draws", { drawn });
+  const wearing = skins.filter(Boolean).length;
+  return (worn ? wearing > 0 : wearing === 0)
+    ? completed(drawn)
+    : failed(`${wearing} of ${skins.length} armies wear a skin`, { drawn });
+};
+
+const readTheSkins =
+  (worn) =>
+  async ({ browser }) => ({
+    drawn: await readUntil(
+      () => browser.read(DRAWN_ARMY_SKINS),
+      (state) => !worn || Object.values(state?.skins ?? {}).some(Boolean),
+      SHEET_WAIT_MS,
+    ),
+  });
+
+export const armySkinSteps = (place, worn) => {
+  const verify = wearsWhatItHolds(worn, inScene("map", place));
+  const zoomThenRead = (zoom) => async (context) => {
+    await zoom(context);
+    return readTheSkins(worn)(context);
+  };
+  return [
+    enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
+    { name: "in-their-skins", play: readTheSkins(worn), watchMs: 2_000, verify },
+    { name: "near", play: zoomThenRead(zoomAllTheWayIn), watchMs: 2_000, verify },
+    { name: "far", play: zoomThenRead(zoomAllTheWayOut), watchMs: 2_000, verify },
+  ];
+};
+
 function diveToOwnArmy(place) {
   return async (context) => {
     const dive = await chooseLayerUnlessShown(place)(context);

@@ -40,14 +40,15 @@ const LUMA_WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 const RIM_COLOR = color(new Color(spec.rim.color));
 export const OWNER_CLOTH_COLOR = "ownerClothColor";
 export const ARMOUR_TINT = "armourTint";
+const KEEPS_PAINT = "keepsPaint";
 
 class TripoStandardNodeMaterial extends MeshStandardNodeMaterial {
-  constructor(private readonly ownershipCloth: boolean) {
-    super();
+  override customProgramCacheKey(): string {
+    return `${super.customProgramCacheKey()}|${this.userData[KEEPS_PAINT] ? "paint" : "dye"}`;
   }
 
   override setupDiffuseColor(builder: NodeBuilder): void {
-    if (!this.ownershipCloth) {
+    if (!isTripoTroopMaterial(this)) {
       super.setupDiffuseColor(builder);
       return;
     }
@@ -55,7 +56,11 @@ class TripoStandardNodeMaterial extends MeshStandardNodeMaterial {
     const calibrated = buildCalibratedColorNode(baseRgb, true);
     const mesh = builder.object as Mesh;
     const armoured = mesh.userData[ARMOUR_TINT] instanceof Color ? tintArmour(baseRgb, calibrated) : calibrated;
-    const painted = applyTroopOwnershipCloth(baseRgb, armoured, resolveOwnerColorNode(mesh));
+    const painted = applyTroopOwnershipCloth(
+      baseRgb,
+      armoured,
+      this.userData[KEEPS_PAINT] ? null : resolveOwnerColorNode(mesh),
+    );
     diffuseColor.assign(vec4(painted, float(this.opacity)));
   }
 }
@@ -68,6 +73,32 @@ export function isTripoTroopMaterial(material: Material | null | undefined): boo
   return Boolean(material?.userData?.ownershipCloth);
 }
 
+export const isTripoTroopNodeMaterial = (material: unknown): material is MeshStandardNodeMaterial =>
+  material instanceof TripoStandardNodeMaterial && isTripoTroopMaterial(material);
+
+export function repaintTroopMaterial(
+  worn: MeshStandardNodeMaterial,
+  paint: Texture,
+  { dyed }: { dyed: boolean },
+): MeshStandardNodeMaterial {
+  const repainted = worn.clone();
+  layPaintAs(worn.map, paint);
+  repainted.map = paint;
+  repainted.userData[KEEPS_PAINT] = !dyed;
+  return repainted;
+}
+
+function layPaintAs(replaced: Texture | null, paint: Texture): void {
+  if (!replaced) throw new Error("A troop's painted part has no colour texture to replace");
+  paint.colorSpace = replaced.colorSpace;
+  paint.flipY = replaced.flipY;
+  paint.wrapS = replaced.wrapS;
+  paint.wrapT = replaced.wrapT;
+  paint.channel = replaced.channel;
+  paint.anisotropy = replaced.anisotropy;
+  paint.needsUpdate = true;
+}
+
 export function isTripoModelMesh(mesh: Mesh): boolean {
   if (typeof mesh.userData?.assetKind === "string") return true;
   const material = mesh.material;
@@ -76,7 +107,7 @@ export function isTripoModelMesh(mesh: Mesh): boolean {
 
 export function createTripoModelMaterial(source: MeshStandardMaterial): MeshStandardNodeMaterial {
   const ownershipCloth = isTripoTroopMaterial(source);
-  const material = new TripoStandardNodeMaterial(ownershipCloth);
+  const material = new TripoStandardNodeMaterial();
   copySurfaceProperties(source, material);
   enforceTextureColorSpaces(material);
   applyPbrRanges(source, material);

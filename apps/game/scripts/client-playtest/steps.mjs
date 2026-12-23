@@ -104,6 +104,7 @@ import {
   deepSiteKindsVisible,
   deepSitesSteps,
   grownGatesMatch,
+  armySkinSteps,
   mapSignsSteps,
   oathDiscardSteps,
   raceBoardSteps,
@@ -345,6 +346,22 @@ export const STEP_SETS = {
   ...DAILY_QUEST_SETS,
   "lab-far-place": { game: labSpireGame("far-place"), steps: FAR_PLACE_STEPS, devOverlays: true },
   "lab-relic-forecasts": { game: labSpireGame("relics"), steps: RELIC_FORECAST_STEPS },
+  ...Object.fromEntries(
+    [
+      ["deep", "Deep"],
+      ["day", "Map"],
+      ["dusk", "Map"],
+    ].flatMap(([scene, place]) => [
+      [
+        `lab-army-skins-${scene}`,
+        { game: labSpireGame(`army-skins-${scene}`), steps: armySkinSteps(place, true), devOverlays: true },
+      ],
+      [
+        `lab-army-skins-${scene}-none`,
+        { game: labSpireGame(`army-skins-${scene}-none`), steps: armySkinSteps(place, false), devOverlays: true },
+      ],
+    ]),
+  ),
   "lab-map-signs": { game: labSpireGame("map-signs"), steps: mapSignsSteps("Map") },
   "lab-map-signs-snow": { game: labSpireGame("map-signs-snow"), steps: mapSignsSteps("Map") },
   "lab-map-signs-deep": { game: labSpireGame("map-signs-deep"), steps: mapSignsSteps("Deep") },
