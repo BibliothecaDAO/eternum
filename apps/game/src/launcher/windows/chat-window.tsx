@@ -38,7 +38,8 @@ const PlayerChat = ({ rooms, onClose }: ChatWindowProps) => {
     if (strayRoom && rooms[0]) showRoom(rooms[0].zoneId);
   }, [showRoom, rooms, strayRoom]);
 
-  if (conversation) return <ConversationWindow key={conversation} threadId={conversation} onClose={showMessages} />;
+  if (conversation)
+    return <ConversationWindow key={conversation} threadId={conversation} rooms={rooms} onClose={showMessages} />;
   const room = view.kind === "room" && rooms.find((each) => each.zoneId === zoneId);
   if (room) return <RoomWindow key={room.zoneId} room={room} rooms={rooms} onClose={onClose} />;
   return <MessagesWindow rooms={rooms} onClose={onClose} />;
