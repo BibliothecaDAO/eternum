@@ -421,6 +421,7 @@ export const {
   switch: switchNode,
   typingField,
   codeBoxes,
+  sizeRow,
   menu,
   paragraph,
   bigButton,

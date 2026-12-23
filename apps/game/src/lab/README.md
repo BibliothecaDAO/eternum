@@ -29,7 +29,7 @@ restore their network and identity overrides when you leave them.
 | Kit    | App sheet                                              | Sheet `/lab/kit/app`, Shell kit `/lab/kit/shell`, Paintings `/lab/kit/app-art`                            | Owner                                                    |
 | Kit    | Icons                                                  | Catalog `/lab/kit/icons`, Resources `/lab/kit/resource-icons`, Chest tiers `/lab/kit/reward-chests`       | Owner; `icons:prove`                                     |
 | Kit    | Words                                                  | `/lab/kit/words`                                                                                          | Owner                                                    |
-| HUD    | In game                                                | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                                 | Owner; `capture:hud-lab`, `prove:windows`, `prove:chat`  |
+| HUD    | In game                                                | `/lab/hud` (`show`, `device`, `mode`): see HUD room below                                                 | Owner; `capture:hud-lab`, `prove:windows`                |
 | HUD    | App pages                                              | `/lab/app/:screen/*`                                                                                      | Owner; `playtest:panels`                                 |
 | Game   | Spire, Realm upgrade, Painted buildings, Nature places | `/lab/game?scenario=spire`, `realm`, `painted-buildings`, `nature-places`: the game itself on a lab chain | Owner; `playtest --steps lab-spire`, `lab-nature-places` |
 | Game   | Day end                                                | `/lab/day-end`                                                                                            | Owner; `prove:day-end`                                   |
@@ -56,8 +56,8 @@ suppression; its same forecast tests retain the attacker through every guard slo
 HUD → In game lists every state and part the lab draws for the game switched to: Frontier's HUD as the game mounts it
 (`/lab/kit/unified/frontier`, `frontier-army`), the Frontier HUD lab's states by moment (`/lab/kit/hud/<state>`), then
 its parts; Blitz's HUD as mounted (`/lab/kit/unified/<view>`) and its parts (guidance, build order, building on a plot,
-construction cards, deploy, panels, area D, windows, chat). The picked one (`show`) is drawn in a desktop frame (1440
-× 900) and a phone frame (390 × 844) side by side, or one of them (`device`). Each frame is the state's own address with
+construction cards, deploy, panels, area D, windows). The picked one (`show`) is drawn in a desktop frame (1440 × 900)
+and a phone frame (390 × 844) side by side, or one of them (`device`). Each frame is the state's own address with
 `capture=1` at that size, so the phone's layout and CSS are the game's own; "open alone" opens it in the lab.
 
 ## Run and verify

@@ -119,7 +119,7 @@ const verbAloneAtRight = (within, verb) => `(() => {
  */
 const chatPlaceReading = (token) => `(() => {
   const map = window.__eternumMapSelection ?? {};
-  const pane = document.querySelector('section[aria-label="Chat"]');
+  const pane = document.querySelector("[data-chat-pane]");
   const sent = [...(pane?.querySelectorAll("li[data-message-id]") ?? [])].findLast((row) =>
     row.innerText.includes(${JSON.stringify(token)}),
   );
@@ -131,7 +131,7 @@ const chatPlaceReading = (token) => `(() => {
       ? {
           key: chip.getAttribute("data-place-key"),
           here: !chip.hasAttribute("data-elsewhere"),
-          opens: !(chip.querySelector("button")?.disabled ?? true),
+          opens: !chip.disabled,
         }
       : null,
     structure: map.structure ?? null,
@@ -193,8 +193,8 @@ export const GAME_TASKS = {
     layouts: PHONE_AND_DESKTOP,
     view: "map",
     // The desktop's Chat strip, or a phone's Chat tab.
-    presses: [{ name: "Chat", text: "^Chat( strip)?$" }],
-    done: `document.querySelector('section[aria-label="Chat"]') !== null`,
+    presses: [{ name: "Chat", text: "^Chat$" }],
+    done: `document.querySelector("[data-chat-pane]") !== null`,
   },
   // Sharing a place in chat, as a player does it: the realm selected on the map, Chat opened (on a phone its tab puts
   // the realm's card away), the place button, words this run alone writes, Send. Then the map is moved off the realm
@@ -205,20 +205,20 @@ export const GAME_TASKS = {
     view: "map",
     presses: [
       { name: "the next structure", key: "Shift+Tab" },
-      { name: "Chat", text: "^Chat( strip)?$" },
-      { name: "the place button", within: 'section[aria-label="Chat"]', text: "^Share selected place$" },
+      { name: "Chat", text: "^Chat$" },
+      { name: "the place button", within: "[data-chat-pane]", text: "^Share selected place$" },
       {
         name: "words",
-        fill: 'section[aria-label="Chat"] input[aria-label="Message"]',
+        fill: 'input[aria-label^="Message"]',
         value: (token) => `hold here ${token}`,
       },
-      { name: "Send", within: 'section[aria-label="Chat"] form', text: "^Send$" },
+      { name: "Send", within: "[data-chat-pane]", text: "^Send$" },
       { name: "Chat, put away", layout: "phone", within: '[aria-label="Places"]', text: "^Chat" },
       { name: "the map, dragged away", drag: [-260, -180] },
       { name: "Chat, again", layout: "phone", within: '[aria-label="Places"]', text: "^Chat" },
       {
         name: "the place in the message sent",
-        within: 'section[aria-label="Chat"] li[data-message-id]',
+        within: "[data-chat-pane] li[data-message-id]",
         having: (token) => token,
         inside: "[data-place-key]",
         text: ".",

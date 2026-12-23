@@ -621,9 +621,9 @@ const EVENTS_WORDS = {
   vs: "vs",
 } as const;
 const SETTINGS_WORDS = {
-  app: "App",
+  sound: "Sound",
+  graphics: "Graphics",
   shortcuts: "Keyboard shortcuts",
-  show: "Show",
   master: "Master",
   music: "Music",
   effects: "Effects",
@@ -1727,7 +1727,6 @@ const ATTACK_ALERTS_ASK = {
 } as const;
 const ALERT_SETTINGS = {
   line: "Choose which alerts reach this device.",
-  fold: "Choose alerts",
   reminder: "Turn on alerts so you never miss an attack.",
 } as const;
 const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
@@ -2025,8 +2024,6 @@ const PROFILE_WORDS = {
   guide: "Guide",
   notifications: "Notifications",
   devices: "Devices",
-  /** Music outside a match, on this device. */
-  music: "Music",
   recentGames: "Recent games",
   /** Recent games with none finished yet: the player's own, and another player's. */
   noGamesOwn: "Your finished games will show here.",
@@ -2049,11 +2046,7 @@ const PROFILE_WORDS = {
   deviceRemovedLine: "This device was removed.",
   signingOut: "Signing out…",
   signInAgain: "Sign in again",
-  chooseUsername: "Choose a username",
-  changeUsername: "Change username",
-  username: "Username",
   save: "Save",
-  renameFailed: "Could not change the username",
   blocked: "Blocked",
   blockedLine: "Notifications are off in your device settings. Turn them on to get alerts.",
   bravePushOff:

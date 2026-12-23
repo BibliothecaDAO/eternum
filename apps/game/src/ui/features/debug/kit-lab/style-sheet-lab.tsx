@@ -43,7 +43,6 @@ import {
   HudRow,
   HudSelect,
   HudSlider,
-  HudSetting,
   HudSkeleton,
   HudSwitch,
   HudTableHead,
@@ -147,7 +146,7 @@ export const StyleSheetLab = () => {
               <TransferSection />
               <FieldSection />
               <MenuSection />
-              <SettingsSection />
+              <SwitchSection />
               <TooltipSection />
               <PanelSection />
               <TabsSection />
@@ -602,28 +601,32 @@ const MenuSection = () => (
   />
 );
 
-const SettingsSection = () => {
+const SwitchSection = () => {
   const [tips, setTips] = useState(true);
   const [music, setMusic] = useState(false);
   const [checked, setChecked] = useState(true);
   return (
     <Element
-      name="Switch, checkbox and settings"
-      rule="On or off at once (a switch), one of several chosen together (a checkbox); a setting row names what it sets."
+      name="Switch and checkbox"
+      rule="On or off at once (a switch), one of several chosen together (a checkbox)."
       sheet={
         <div className="flex max-w-md flex-col">
-          <HudSetting name="Next up tips">
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span>Next up tips</span>
             <HudSwitch on={tips} label="Next up tips" onChange={setTips} />
-          </HudSetting>
-          <HudSetting name="Music">
+          </div>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span>Music</span>
             <HudSwitch on={music} label="Music" onChange={setMusic} state="focus" />
-          </HudSetting>
-          <HudSetting name="Show armies">
+          </div>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span>Show armies</span>
             <HudCheck checked={checked} label="Show armies" onChange={setChecked} />
-          </HudSetting>
-          <HudSetting name="Sound">
+          </div>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span>Sound</span>
             <HudSwitch on={false} label="Sound" disabled onChange={() => undefined} />
-          </HudSetting>
+          </div>
         </div>
       }
     />

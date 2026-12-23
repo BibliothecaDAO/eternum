@@ -188,7 +188,7 @@ it("lights a plot on the player's own board for its first build, the Barracks, a
 it("keeps Chat reachable from its strip at the bottom right while visiting another realm", async () => {
   viewport.set(1440);
   await renderVisit();
-  const chat = host.querySelector<HTMLButtonElement>('button[aria-label="Chat strip"]');
+  const chat = host.querySelector<HTMLButtonElement>("[data-chat-strip]");
   expect(chat).not.toBeNull();
   expect(host.querySelector('[aria-label="Places"] button[aria-label="Research"]')).toBeNull();
   await act(async () => chat!.click());

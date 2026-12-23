@@ -1,7 +1,7 @@
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { GameChatConnection } from "@/ui/features/world/containers/hud-chat-window";
+import { GameChatConnection } from "@/ui/features/social/realtime-chat/game-chat";
 import { setActiveGame } from "@/runtime/world/store";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { type ReactNode, useEffect, useState } from "react";

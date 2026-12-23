@@ -1137,7 +1137,7 @@ describe("lab-hud-devices", () => {
 
   it("opens a desktop's Chat by its strip and its Settings by the toolbar, a phone's Chat and Menu by the place bar", async () => {
     expect(await pressesOf({ width: 1920, height: 1080 })).toEqual([
-      ["click", '[aria-label="Chat strip"]'],
+      ["click", "[data-chat-strip]"],
       ["tab", words.settingsWord],
     ]);
     expect(await pressesOf({ width: 390, height: 844 })).toEqual([

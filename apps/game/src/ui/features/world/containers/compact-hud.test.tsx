@@ -17,8 +17,6 @@ vi.mock("@/ui/features/event-feed/quick-feed", () => ({
   useUnreadImportantCount: () => 0,
 }));
 vi.mock("@/ui/features/event-feed/event-log-panel", () => ({ EventLogPanel: () => null }));
-vi.mock("@/ui/features/social", () => ({ useRealtimeChatSelector: () => 0 }));
-vi.mock("./hud-chat-window", () => ({ HudChatWindow: () => null }));
 vi.mock("./left-facets/empire-cockpit", () => ({ EmpireCockpit: () => null }));
 vi.mock("./left-facets/structure-list-column", () => ({ StructureListColumn: () => null }));
 vi.mock("./left-facets/use-structure-actions", () => ({ useStructureActions: () => null }));

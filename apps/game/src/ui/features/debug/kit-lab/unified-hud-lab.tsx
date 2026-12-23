@@ -89,7 +89,7 @@ const ViewLab = ({ view }: { view: View }) => {
   }, []);
   return (
     <>
-      {frontier ? <DrawnGround lab="unified" /> : <PlainGround />}
+      <DrawnGround lab="unified" />
       <LabGame
         mode={mode}
         spectating={spectating}
@@ -125,14 +125,6 @@ const ViewLab = ({ view }: { view: View }) => {
     </>
   );
 };
-
-const PlainGround = () => (
-  <div
-    aria-hidden
-    data-lab="unified"
-    className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,theme(colors.kit.line),theme(colors.kit.ground))]"
-  />
-);
 
 /** The news that the game has begun, as the game shows it over the HUD. */
 const GameStartNews = ({ mode }: { mode: HudMode }) => <NewsBand headline={gameStartHeadline(0)} mode={mode} />;

@@ -13,7 +13,6 @@ import { EARLY_REALM, MID_REALM } from "../research/progression-fixture";
 import { canResearchNow, readResearchTree } from "../research/research-tree";
 import { ArmyCard, OpenSlotCard } from "./army-row";
 import { ArmyToken, OpenSlot } from "./army-token";
-import { useChatKey } from "./chat-key";
 import { dayClock, dayBounds, endedDay, seasonDay } from "./day-clock";
 import { armyName } from "./dock-armies";
 import { useOnePanel } from "./one-panel";
@@ -393,36 +392,6 @@ describe("the wait for a cost", () => {
     expect(realmWait(stock(undefined, 900), 100)).toBeUndefined();
     expect(realmWait(stock(40, 0), 100)).toBe("never");
     expect(realmWait(stock(40, undefined), 100)).toBe("never");
-  });
-});
-
-describe("the chat key", () => {
-  const Chat = ({ onOpen }: { onOpen: () => void }) => {
-    const pane = useChatKey(onOpen);
-    return (
-      <section ref={pane}>
-        <input aria-label="message" />
-      </section>
-    );
-  };
-  const enter = () => new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
-
-  it("opens chat on Enter and puts the cursor in its field", () => {
-    const onOpen = vi.fn();
-    act(() => root.render(<Chat onOpen={onOpen} />));
-    act(() => void document.body.dispatchEvent(enter()));
-    expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(document.activeElement).toBe(host.querySelector("input"));
-  });
-
-  it("leaves an Enter that a preview's verb took, and one typed in a field", () => {
-    const onOpen = vi.fn();
-    act(() => root.render(<Chat onOpen={onOpen} />));
-    const taken = enter();
-    taken.preventDefault();
-    act(() => void document.body.dispatchEvent(taken));
-    act(() => void host.querySelector("input")!.dispatchEvent(enter()));
-    expect(onOpen).not.toHaveBeenCalled();
   });
 });
 

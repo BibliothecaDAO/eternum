@@ -15,32 +15,38 @@ export interface SmallWindow {
   close?: () => void;
 }
 
-interface SmallWindowOptions {
+export interface SmallWindowOptions {
   title: string;
+  cue?: UiChildren;
   close?: () => void;
   body: (width: number, height: number) => UiChildren;
   gap?: number;
   actions?: UiChildren;
+  attributes?: Readonly<Record<string, string>>;
 }
 
 const widthIn = ({ width, phone }: UiPageSize): number =>
   phone ? width - PAGE_MARGIN : Math.min(WINDOW_WIDTH, width - PAGE_MARGIN);
 
-export const smallWindow = ({ title, close, body, gap = 12, actions }: SmallWindowOptions): SmallWindow => ({
-  close,
-  dialog: (size) => {
-    const width = widthIn(size);
-    const maxHeight = size.height - PAGE_HEIGHT_MARGIN;
-    return frame({
-      title,
-      closing: close && { label: words.close, iconUrl: iconUrl("close"), close },
-      body: [column(body(width - WINDOW_SIDES, maxHeight - WINDOW_HEAD_AND_FOOT), { gap })],
-      actions,
-      width,
-      maxHeight,
-    });
-  },
+export const smallWindow = (options: SmallWindowOptions): SmallWindow => ({
+  close: options.close,
+  dialog: (size) => windowWithin(options, { width: widthIn(size), maxHeight: size.height - PAGE_HEIGHT_MARGIN }),
 });
+
+export const windowWithin = (
+  { title, cue, close, body, gap = 12, actions, attributes }: SmallWindowOptions,
+  { width, maxHeight }: { width: number; maxHeight: number },
+): UiBox =>
+  frame({
+    title,
+    cue,
+    closing: close && { label: words.close, iconUrl: iconUrl("close"), close },
+    body: [column(body(width - WINDOW_SIDES, maxHeight - WINDOW_HEAD_AND_FOOT), { gap })],
+    actions,
+    width,
+    maxHeight,
+    attributes,
+  });
 
 interface Question {
   title: string;

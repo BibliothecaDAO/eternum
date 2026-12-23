@@ -1,5 +1,5 @@
 import { words, DESKTOP_APP_PLACES, type DesktopAppPlace } from "@/ui/design-system/kit/words";
-import { useRealtimeChatSelector } from "@/ui/features/social";
+import { useRealtimeChatSelector } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { type IconMeaning } from "@/ui/design-system/icon";

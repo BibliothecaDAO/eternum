@@ -1929,19 +1929,6 @@ button.ui-relic:focus-visible {
   cursor: not-allowed;
   opacity: 0.45;
 }
-.ui-setting {
-  display: flex;
-  min-height: var(--hud-control);
-  align-items: center;
-  gap: theme(spacing.3);
-  border-bottom: 1px solid var(--hud-divider);
-  padding: theme(spacing.2) 0;
-}
-.ui-setting__name {
-  flex: 1;
-  color: rgb(var(--hud-ink));
-  font-weight: var(--hud-weight-title);
-}
 
 /* ── Confirm: a question that stops the task, what it costs, the way back and the verb. ── */
 .ui-confirm {

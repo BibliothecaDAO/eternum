@@ -125,7 +125,7 @@ const PHONE_PLACE_PRESSES = {
   },
 };
 
-const DESKTOP_CHAT_STRIP = '[aria-label="Chat strip"]';
+const DESKTOP_CHAT_STRIP = "[data-chat-strip]";
 
 export async function openPlace(browser, word) {
   if (onADesktop() && word === HUD_WORDS.chat) browser.run(["click", DESKTOP_CHAT_STRIP]);

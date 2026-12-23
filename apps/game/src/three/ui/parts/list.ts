@@ -22,7 +22,7 @@ interface RowOptions {
   pictureUrl?: string;
   lead?: UiChildren;
   title: string | UiNode;
-  detail?: string;
+  detail?: string | UiNode;
   wraps?: boolean;
   bar?: Pick<BarOptions, "label" | "value" | "max" | "segment" | "tint">;
   end?: UiChildren;
@@ -94,7 +94,9 @@ export const listOf = (look: UiLook) => {
     return column(
       [
         typeof title === "string" ? text(title, type.strong, fainter(tone.ink, strength), { lines: 1 }) : title,
-        detail !== undefined && text(detail, type.label, fainter(tone.muted, strength), wraps ? {} : { lines: 1 }),
+        typeof detail === "string"
+          ? text(detail, type.label, fainter(tone.muted, strength), wraps ? {} : { lines: 1 })
+          : detail,
         bar && row([barOf(look)({ ...bar, grow: 1 })], { pad: [4, 0, 0, 0] }),
       ],
       { grow: 1 },

@@ -68,7 +68,6 @@ vi.mock("../ui/features/debug/kit-lab/blitz-build-lab", () => ({
 vi.mock("../ui/features/debug/kit-lab/windows-lab", () => ({ WindowsLab: () => <Tool name="kit-windows" /> }));
 vi.mock("../ui/features/debug/kit-lab/area-d-lab", () => ({ AreaDLab: () => <Tool name="kit-area-d" /> }));
 vi.mock("../ui/features/debug/kit-lab/deploy-lab", () => ({ DeployLab: () => <Tool name="kit-deploy" /> }));
-vi.mock("../ui/features/debug/kit-lab/chat-lab", () => ({ ChatLab: () => <Tool name="kit-chat" /> }));
 
 let root: Root;
 let container: HTMLDivElement;

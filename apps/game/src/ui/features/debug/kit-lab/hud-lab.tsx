@@ -34,11 +34,8 @@ import { LabGame, useLabPlayer } from "../../../../testing/frontier/lab-game";
 import { useHudMode } from "@/hooks/use-hud-mode";
 import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { MenuPage } from "@/ui/features/frontier/hud/menu-page";
-import { installLabRoom } from "./chat-lab";
 import { DrawnGround } from "./drawn-ground";
-import { ChatPage } from "@/ui/features/frontier/hud/chat-page";
 import { useFeedSheet } from "@/ui/features/frontier/hud/frontier-feed";
-import { GLOBAL_ROOM } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { DeployView } from "@/ui/features/frontier/deploy/deploy-view";
 import { troopFigures } from "@/ui/features/frontier/deploy/troop-figures";
 import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
@@ -71,13 +68,13 @@ import { nativeResearchConstants as research } from "@bibliothecadao/eternum/gam
 import { type RealmResearchFacts, readResearchTree } from "@/ui/features/frontier/research/research-tree";
 import { FRONTIER_STORES } from "@/ui/features/frontier/stores";
 import { type StoreReading } from "@/ui/features/frontier/hud/status-strip";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { bestOpenSlot, type SlotStart, wheatStopsAt } from "@/ui/features/frontier/deploy/deploy-plan";
 import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "@/ui/features/frontier/board/season-list";
 import { seasonPodium } from "@/ui/features/frontier/board/season-pool";
 import { SeasonDetailSheet } from "@/ui/features/frontier/board/season-detail";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
-import { type ComponentProps, useEffect, useReducer, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useReducer, useState } from "react";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { NewsBand } from "@/ui/features/news-headlines/news-band";
 import { OPENING_MOMENTS, type OpeningMoment } from "@/ui/features/frontier/opening/opening";
@@ -488,7 +485,6 @@ const STATES = {
   "quest-open": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Claim waits" },
   "quest-sealed": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Seal bonus" },
   menu: { clock: CLOCK, stores: STORES, armies: ARMIES, menu: true },
-  chat: { clock: CLOCK, stores: STORES, armies: ARMIES, chat: true },
   deploy: { clock: CLOCK, stores: STORES, armies: ARMIES, deploy: DEPLOY },
   "site-camp": { clock: CLOCK, stores: STORES, armies: ARMIES, site: CAMP_CARD },
   "spire-tile": { clock: CLOCK, stores: STORES, armies: ARMIES, spireTile: true },
@@ -680,8 +676,6 @@ type LabState = {
   tutorial?: OpeningMoment;
   quest?: keyof typeof QUEST_DOCK_CASES;
   menu?: boolean;
-  /** Chat open: a page on a phone, docked on desktop. Its controls are there to be measured for touch. */
-  chat?: boolean;
 };
 
 /** Every state the HUD lab draws, by the name in its address: the HUD room lists them. */
@@ -725,13 +719,8 @@ export const HudLab = () => {
   // The game wears Frontier's age (world.tsx's useHudMode); the lab draws it the same.
   useHudMode("frontier");
   useLabNotice(lab.notice);
-  // The phone's chat page reads the chat lab's room (`?view=messages`, `?view=conversation`), as /lab/kit/chat does.
-  const [view] = useSearchParams();
-  useState(() => lab.chat && installLabRoom(view.get("view")));
   // The season's detail closes back to its list, and a row opens it again, as FrontierSeason plays it.
   const [detailShut, setDetailShut] = useState(false);
-  const chatPane = useRef<HTMLElement>(null);
-  const chat = lab.chat && <ChatPage rooms={[GLOBAL_ROOM]} signedIn onSignIn={noop} pane={chatPane} onClose={noop} />;
   const places = labPlaces(lab);
   if (lab.merge)
     return (
@@ -751,9 +740,7 @@ export const HudLab = () => {
         lab={lab}
         strip={null}
         page={
-          chat && !desktop ? (
-            chat
-          ) : lab.menu ? (
+          lab.menu ? (
             <MenuPage
               onFeed={noop}
               onShop={noop}
@@ -1124,7 +1111,7 @@ const LAB_MAP_LAYERS: MapLayers = { layers: [0, 1], shown: 0, go: noop };
 
 /** The place a lab state has open, as the desktop's round places light it. */
 const labPlaces = (lab: LabState) => ({
-  surface: lab.chat ? ("chat" as const) : lab.menu ? ("menu" as const) : labSurface(lab),
+  surface: lab.menu ? ("menu" as const) : labSurface(lab),
   onSurface: noop,
   researchReady: !lab.offline,
   feedUnread: lab.offline ? 0 : 2,

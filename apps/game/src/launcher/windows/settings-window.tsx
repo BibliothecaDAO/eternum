@@ -1,34 +1,49 @@
 import type { Session } from "@realms-world/identity";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { DOCS_ADDRESS } from "@/config/app-address";
 import { signOutIdentitySession, useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
-import { setAppMusic, useAppMusic } from "@/shell/app-music";
+import { useInstall } from "@/pwa/install-state";
 import { useRealmsPlayer } from "@/shell/herald";
 import { useNewestNoteRead } from "@/shell/news/newest-note";
 import { useOwnName } from "@/shell/own-name";
 import { type AlertSettings, useAlertSettings } from "@/shell/profile/alert-settings";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
+import { isCoarsePointer } from "@/utils/pointer";
+import { lazyComponent } from "@/utils/lazy-component";
 import { words } from "@/ui/design-system/kit/words";
 
 import { AlertsWindow } from "./alerts-window";
 import { DeletionWindow } from "./deletion-window";
 import { DevicesWindow } from "./devices-window";
+import { GraphicsWindow } from "./graphics-window";
 import { NewsWindow } from "./news-window";
 import { ProfileWindow } from "./profile-window";
 import { settingsMenu, type SettingsPart, type SettingsPlayer } from "./settings-menu";
+import { ShortcutsWindow } from "./shortcuts-window";
 import { SignInMethodsWindow } from "./sign-in-methods-window";
 import { questionWindow } from "./small-window";
 import { type DevicesView, useDevices } from "./use-devices";
 import { type SignInMethod, useSignInMethods } from "./use-sign-in-methods";
 import { useSmallWindow } from "./window-slot";
 
+const SoundWindow = lazyComponent(() => import("./sound-window"), "SoundWindow");
+
+interface SettingsMatch {
+  guide: string;
+  leave: () => void;
+}
+
+type PartForAnyone = "sound" | "graphics" | "shortcuts" | "news";
+
 export const SettingsWindow = ({
   opensAt = "menu",
+  match,
   onClose,
 }: {
   opensAt?: SettingsPart | "menu";
+  match?: SettingsMatch;
   onClose: () => void;
 }) => {
   const [part, setPart] = useState(opensAt);
@@ -39,22 +54,33 @@ export const SettingsWindow = ({
     setOpenedFor(player);
     if (openedFor !== null) setPart("menu");
   }
-  if (part === "news") return <NewsWindow onClose={() => setPart("menu")} />;
+  const back = () => setPart("menu");
+  if (part === "sound")
+    return (
+      <Suspense fallback={null}>
+        <SoundWindow inMatch={match !== undefined} onClose={back} />
+      </Suspense>
+    );
+  if (part === "graphics") return <GraphicsWindow onClose={back} />;
+  if (part === "shortcuts") return <ShortcutsWindow onClose={back} />;
+  if (part === "news") return <NewsWindow onClose={back} />;
   if (identity.status !== "signed-in") {
     const reader = identity.status === "loading" ? "unread" : null;
-    return <SettingsMenu player={reader} open={setPart} onClose={onClose} />;
+    return <SettingsMenu player={reader} match={match} open={setPart} onClose={onClose} />;
   }
-  return <PlayerSettings session={identity.session} part={part} open={setPart} onClose={onClose} />;
+  return <PlayerSettings session={identity.session} part={part} match={match} open={setPart} onClose={onClose} />;
 };
 
 const PlayerSettings = ({
   session,
   part,
+  match,
   open,
   onClose,
 }: {
   session: Session;
-  part: Exclude<SettingsPart, "news"> | "menu";
+  part: Exclude<SettingsPart, PartForAnyone> | "menu";
+  match: SettingsMatch | undefined;
   open: (part: SettingsPart | "menu") => void;
   onClose: () => void;
 }) => {
@@ -68,7 +94,7 @@ const PlayerSettings = ({
   switch (part) {
     case "menu": {
       const player = playerOf(session, name, account ?? null, { methods, devices, alerts });
-      return <SettingsMenu player={player} open={open} onClose={onClose} />;
+      return <SettingsMenu player={player} match={match} open={open} onClose={onClose} />;
     }
     case "name":
       return (
@@ -110,26 +136,29 @@ const playerOf = (
 
 const SettingsMenu = ({
   player,
+  match,
   open,
   onClose,
 }: {
   player: SettingsPlayer | "unread" | null;
+  match: SettingsMatch | undefined;
   open: (part: SettingsPart) => void;
   onClose: () => void;
 }) => {
   const signIn = useRequestSignIn();
-  const music = useAppMusic();
+  const { offered, install } = useInstall();
   const newsRead = useNewestNoteRead();
   useSmallWindow(
     settingsMenu({
       player,
-      music,
-      setMusic: setAppMusic,
+      hasShortcuts: match !== undefined && !isCoarsePointer(),
       newsUnread: !newsRead,
       signIn: () => signIn(),
       open,
-      openGuide: () => openInNewTab(DOCS_ADDRESS),
+      openGuide: () => openInNewTab(match?.guide ?? DOCS_ADDRESS),
       openText: openInNewTab,
+      install: offered ? () => void install() : null,
+      leaveGame: match?.leave,
       close: onClose,
     }),
   );

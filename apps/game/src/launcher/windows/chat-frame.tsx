@@ -1,0 +1,145 @@
+import { createContext, useContext, useEffect, useState } from "react";
+
+import { useFramePart } from "@/hooks/use-frame-part";
+import { heightWithin } from "@/three/ui/ui-layout";
+import { button, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
+import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
+import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
+import { words } from "@/ui/design-system/kit/words";
+import {
+  useRealtimeChatActions,
+  useRealtimeChatSelector,
+} from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
+import { MESSAGES_TAB } from "@/ui/features/social/realtime-chat/hooks/use-shown-place";
+import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
+import { directUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
+
+import type { MessageCall } from "./chat-lines";
+import { type SmallWindow, smallWindow, type SmallWindowOptions, windowWithin } from "./small-window";
+import { useSmallWindow } from "./window-slot";
+
+const MOST_HEIGHT = 580;
+const LIT_MS = 1_500;
+const GAP = 12;
+const SCROLLBAR_ROOM = 12;
+
+export const ChatStand = createContext({ docked: false, called: 0 });
+
+interface ChatContent {
+  title: string;
+  name?: string;
+  close: () => void;
+  cue?: UiChildren;
+  head?: () => UiNode;
+  list: UiChildren;
+  latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };
+  foot: () => UiChildren;
+}
+
+export const ChatPlace = ({ content, asked = null }: { content: ChatContent; asked?: SmallWindow | null }) => {
+  const { docked } = useContext(ChatStand);
+  if (!docked) return <StandingWindow window={asked ?? smallWindow(windowOf(content))} />;
+  return (
+    <>
+      <DockedChat content={content} />
+      {asked && <StandingWindow window={asked} />}
+    </>
+  );
+};
+
+const StandingWindow = ({ window }: { window: SmallWindow }) => {
+  useSmallWindow(window);
+  return null;
+};
+
+const DockedChat = ({ content }: { content: ChatContent }) => {
+  useFramePart("chat", {
+    build: ({ width, height }) => windowWithin(windowOf(content), { width, maxHeight: height }),
+  });
+  useMarkFrameOpen(content.title);
+  useSheetCloses(content.close);
+  return null;
+};
+
+const windowOf = ({ title, name = title, close, cue, head, list, latest, foot }: ChatContent): SmallWindowOptions => ({
+  title,
+  close,
+  cue,
+  attributes: { "data-chat-pane": "" },
+  body: (width, height) => {
+    const most = Math.min(MOST_HEIGHT, height);
+    const tabsRow = head?.();
+    const footMost = most - GAP - (tabsRow ? heightWithin(tabsRow, width) + GAP : 0);
+    const lines = column(list, {
+      gap: GAP,
+      height: most,
+      pad: [0, SCROLLBAR_ROOM, 0, 0],
+      scroll: { latest },
+      element: { tag: "ul", label: name },
+    });
+    const below = column(foot(), { gap: GAP, maxHeight: footMost });
+    return [column([tabsRow, lines, below], { gap: GAP, maxHeight: most })];
+  },
+});
+
+export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (() => UiBox) => {
+  const actions = useRealtimeChatActions();
+  const zones = useRealtimeChatSelector((state) => state.worldZones);
+  const unread = useRealtimeChatSelector(directUnread);
+  const tab = (key: string, label: string, count: number) => ({
+    key,
+    label,
+    badge: count > 0 ? { word: String(count), label: `${count} ${words.chat.unread}` } : undefined,
+  });
+  return () =>
+    tabs({
+      label: words.chat.chat,
+      face: "boxed",
+      choices: [
+        ...rooms.map((room) => tab(room.zoneId, room.label, zones[room.zoneId]?.unreadCount ?? 0)),
+        tab(MESSAGES_TAB, words.chat.messages, unread),
+      ],
+      chosen: shown,
+      choose: (key) => (key === MESSAGES_TAB ? actions.showMessages() : actions.showRoom(key)),
+    });
+};
+
+export const useOnlineCue = (): UiChildren => {
+  const online = useRealtimeChatSelector((state) => Object.keys(state.onlinePlayers).length);
+  return online > 0 ? [text(`${online} ${words.chat.online}`, TYPE.label, TONE.muted, { lines: 1 })] : [];
+};
+
+export const useMessageCalls = (newestId: string | undefined) => {
+  const [call, setCall] = useState<MessageCall | null>(null);
+  const [leftAt, setLeftAt] = useState<string | null>(null);
+  const [litId, setLitId] = useState<string | null>(null);
+  useEffect(() => {
+    if (litId === null) return;
+    const timer = setTimeout(() => setLitId(null), LIT_MS);
+    return () => clearTimeout(timer);
+  }, [litId, call]);
+  const show = (id: string) => setCall((last) => ({ id, times: (last?.times ?? 0) + 1 }));
+  const hasNewer = leftAt !== null && newestId !== undefined && leftAt !== newestId;
+  return {
+    call,
+    litId,
+    showQuoted: (id: string) => {
+      show(id);
+      setLitId(id);
+    },
+    moved: (atLatest: boolean) => setLeftAt(atLatest ? null : (newestId ?? "")),
+    jump:
+      hasNewer &&
+      row([button(words.chat.newMessages, () => show(newestId), { size: "small", iconUrl: iconUrl("arrow-down") })], {
+        justify: "center",
+      }),
+  };
+};
+
+export const chatLine = (line: string): UiNode =>
+  text(line, TYPE.body, TONE.muted, { element: { tag: "p", attributes: { role: "status" } } });
+
+export const historyFailure = (line: string, retry: () => void): UiBox =>
+  notice({ tint: "bad", line, action: button(words.tryAgain, retry) });

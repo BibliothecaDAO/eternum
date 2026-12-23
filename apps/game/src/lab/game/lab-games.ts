@@ -39,6 +39,7 @@ import { discoveryScenario } from "./discovery-scenario";
 import { busyChatScenario } from "./busy-chat-scenario";
 import { deepArmySkinsScenario, surfaceArmySkinsScenario } from "./army-skins-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
+import { matchChatScenario } from "./match-chat-scenario";
 import { LAB_LINKED_WALLET, type LabScenario, wire } from "@/testing/frontier/facts";
 import { mergeScenario } from "./merge-scenario";
 import { naturePlacesScenario } from "./nature-places-scenario";
@@ -219,6 +220,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "glory-frames": gloryFramesScenario,
   "far-place": farPlaceScenario,
   "busy-chat": busyChatScenario,
+  "match-chat": matchChatScenario,
   "day-turn": dayTurnScenario("live"),
   "day-later": dayTurnScenario("later"),
   "day-turn-slow": dayTurnScenario("live", "late"),

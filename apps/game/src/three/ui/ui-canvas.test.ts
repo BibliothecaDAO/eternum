@@ -59,6 +59,24 @@ it("keeps a drawing that runs past its box off the drawing beside it", () => {
   ]);
 });
 
+it("holds a phone's match with chat open on its first picture, no drawing over another", () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
+  const atlas = new UiAtlas({ initTexture: () => {}, copyTextureToTexture: () => {} });
+  const squares = [484, 349, 293, 270, 259, 259, 248, 242, 242, 237, 236, 236, 214, 214, 214, 203, 203, 203, 203, 158];
+  const words = Array.from({ length: 120 }, (_, index) => [40 + ((index * 37) % 180), 56 + ((index * 8) % 64)]);
+  const placed = [...squares.map((side) => [side, side]), ...words].map(([width, height], index) =>
+    atlas.sprite(String(index), width!, height!, () => {}),
+  );
+  const overlaps = placed.flatMap((one, index) =>
+    placed.slice(index + 1).filter((other) => {
+      if (!one || !other) return true;
+      const apart = one.left + one.width <= other.left || other.left + other.width <= one.left;
+      return !apart && one.top < other.top + other.height && other.top < one.top + one.height;
+    }),
+  );
+  expect(overlaps).toEqual([]);
+});
+
 const paintDrawings = (count: number) => {
   const pen = new Proxy({}, { get: () => () => {}, set: () => true });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);

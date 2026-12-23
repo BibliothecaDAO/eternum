@@ -1,5 +1,6 @@
-import { badge, button, loadingRows, portrait, switchNode } from "@/three/ui/ui-kit";
+import { badge, button, loadingRows, portrait } from "@/three/ui/ui-kit";
 import { row, type UiBox } from "@/three/ui/ui-node";
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
@@ -11,7 +12,17 @@ import type { SignInMethod } from "./use-sign-in-methods";
 
 const FACE = 38;
 
-export type SettingsPart = "name" | "sign-in" | "alerts" | "devices" | "news" | "sign-out" | "deletion";
+export type SettingsPart =
+  | "sound"
+  | "graphics"
+  | "shortcuts"
+  | "name"
+  | "sign-in"
+  | "alerts"
+  | "devices"
+  | "news"
+  | "sign-out"
+  | "deletion";
 
 export interface SettingsPlayer {
   name: string;
@@ -23,29 +34,31 @@ export interface SettingsPlayer {
 
 interface SettingsMenu {
   player: SettingsPlayer | "unread" | null;
-  music: boolean;
-  setMusic: (on: boolean) => void;
+  hasShortcuts: boolean;
   newsUnread: boolean;
   signIn: () => void;
   open: (part: SettingsPart) => void;
   openGuide: () => void;
   openText: (path: string) => void;
+  install: (() => void) | null;
+  leaveGame?: () => void;
   close: () => void;
 }
 
 export const settingsMenu = (view: SettingsMenu): SmallWindow => {
   const player = view.player === "unread" ? null : view.player;
+  const opensPart = (lead: IconMeaning, title: string, part: SettingsPart) =>
+    settingRow({ lead, title, press: () => view.open(part), opens: true });
   return smallWindow({
     title: words.profile.settings,
     close: view.close,
     gap: 6,
+    actions: view.leaveGame && [button(words.settings.leaveGame, view.leaveGame, { kind: "secondary" })],
     body: () => [
+      opensPart("volume", words.settings.sound, "sound"),
+      opensPart("eye", words.settings.graphics, "graphics"),
+      view.hasShortcuts && opensPart("info", words.settings.shortcuts, "shortcuts"),
       ...personRows(view),
-      settingRow({
-        lead: "music",
-        title: words.profile.music,
-        controls: [switchNode({ label: words.profile.music, on: view.music, change: view.setMusic })],
-      }),
       player &&
         settingRow({
           lead: "lock",
@@ -62,6 +75,7 @@ export const settingsMenu = (view: SettingsMenu): SmallWindow => {
         press: () => view.open("news"),
         opens: true,
       }),
+      view.install && settingRow({ lead: "download", title: words.profile.install, press: view.install }),
       player && settingRow({ lead: "exit", title: words.profile.signOut, press: () => view.open("sign-out") }),
       player &&
         settingRow({
@@ -97,6 +111,12 @@ const legalTexts = (open: (path: string) => void): UiBox =>
 
 const accountRows = ({ name, portraitUrl, methods, alerts }: SettingsPlayer, open: SettingsMenu["open"]) => [
   settingRow({
+    lead: "notifications",
+    title: words.profile.notifications,
+    controls: [deviceSwitch(alerts.device, words.profile.notifications)],
+    press: () => open("alerts"),
+  }),
+  settingRow({
     lead: portrait(portraitUrl, false, FACE),
     title: words.profile.name,
     value: name,
@@ -109,11 +129,5 @@ const accountRows = ({ name, portraitUrl, methods, alerts }: SettingsPlayer, ope
     value: methods.map((method) => method.name).join(", ") || undefined,
     press: () => open("sign-in"),
     opens: true,
-  }),
-  settingRow({
-    lead: "notifications",
-    title: words.profile.notifications,
-    controls: [deviceSwitch(alerts.device, words.profile.notifications)],
-    press: () => open("alerts"),
   }),
 ];

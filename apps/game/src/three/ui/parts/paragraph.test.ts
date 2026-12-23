@@ -85,3 +85,11 @@ it("sets a drawn picture between its words, on their line", () => {
   expect(said().textContent).toBe("Krump attacked Runegrasp");
   expect(parseFloat(said().style.height)).toBe(APP_LOOK.type.body.line);
 });
+
+it("shows that it can be pressed under the mouse, and which one is lit", () => {
+  const { row } = APP_LOOK.surface;
+  const pressed = paragraph({ parts: ["hold"], press: vi.fn() });
+  expect(pressed.hover).toEqual({ fill: APP_LOOK.hover });
+  expect(paragraph({ parts: ["hold"] }).hover).toBeUndefined();
+  expect(paragraph({ parts: ["hold"], press: vi.fn(), lit: true }).paint).toEqual(row.chosen);
+});
