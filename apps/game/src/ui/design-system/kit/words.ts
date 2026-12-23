@@ -1057,7 +1057,7 @@ const OPENING_WORDS = {
   },
   lines: {
     "season0-welcome": (rules: OpeningRules) =>
-      `Welcome back. Four ${FACTION.other} race in the ${DEEP}, and the ${sharedWords.aspectOf(ownAspectLabel(rules.ownAspect))} leads you.`,
+      `Welcome back. Four ${FACTION.other} race in the ${DEEP}. The ${sharedWords.aspectOf(ownAspectLabel(rules.ownAspect))} leads you.`,
     oath: () => "Swear an Oath found at shrines or Oathsworn. It lasts until the day ends.",
     "day-end": () => "Today's map, armies, and cart go when the day ends.",
     deep: () => `${DEEP} poison keeps killing troops, faster near the Heart. Hold sites to earn.`,
