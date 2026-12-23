@@ -255,8 +255,12 @@ const inFlight = (payment: { quoteId: string; hash: string | null; fragments: nu
 const KEPT = `${PAYMENT_IN_FLIGHT_KEY}:${player.account}`;
 const LORDS_ROW = '[data-pay-token="lords"]';
 
-const openShop = (at = "/shop", width = 1440): Promise<LauncherPage> =>
-  openLauncherPage({ "/shop": <ShopView /> }, { at, width });
+const openShop = async (at = "/shop", width = 1440): Promise<LauncherPage> => {
+  const opened = await openLauncherPage({ "/shop": <ShopView /> }, { at, width });
+  if (directoryGames.isKnown)
+    await settled(() => expect(opened.page.querySelectorAll("[data-loading]")).toHaveLength(0));
+  return opened;
+};
 
 const turnTo = (page: Element, label: string) =>
   act(async () => {
