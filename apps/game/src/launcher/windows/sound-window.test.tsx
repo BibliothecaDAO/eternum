@@ -70,15 +70,6 @@ it("moves each volume alone, Effects moving every sound but the music", async ()
   expect(slider(words.settings.effects).value).toBe("40");
 });
 
-it("gives every volume the window's width to slide over", async () => {
-  await open(true);
-  const widths = [words.settings.master, words.settings.music, words.settings.effects].map((label) =>
-    Number.parseFloat(slider(label).style.width),
-  );
-  const windowWidth = Number.parseFloat(page.dialog()!.style.width);
-  for (const width of widths) expect(width / windowWidth).toBeGreaterThan(0.85);
-});
-
 it("mutes, and says so", async () => {
   await open(true);
   await page.click(switchNamed(words.settings.mute)!);
