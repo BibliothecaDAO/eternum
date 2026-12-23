@@ -56,10 +56,10 @@ use the matching codec.
 
 ## Season rewards runbook
 
-Season 1 rewards leave through the RaceRewards class alone. Each minute the relay runs two shard jobs, one after the
-other and each on its own: it settles a game that has ended, and it posts a finished race's total and pays its homes. A
-job that fails does not stop the other. `GET /api/value/health` lists every failure under `shard.job_failures` with its
-job, game, code and cause.
+Season 1 rewards leave through the RaceRewards class alone. Each minute the relay settles a game that has ended, then
+posts a finished race's total and pays its homes. These are two of its shard jobs, listed in `deploy/first/ON-CALL.md`
+under relay: they run one after the other, and a job that fails does not stop the next. `GET /api/value/health` lists
+every failure under `shard.job_failures` with its job, game, code and cause.
 
 ## Independent payout co-signer
 

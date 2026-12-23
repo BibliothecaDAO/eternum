@@ -1,5 +1,16 @@
 const settleEnded = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
 vi.mock("./game-end", () => ({ settleEndedGames: settleEnded }));
+const jobsRun = vi.hoisted(() => vi.fn());
+vi.mock("./shard-jobs", async (original) => {
+  const real = await original<typeof import("./shard-jobs")>();
+  return {
+    ...real,
+    runShardJobs: (...args: Parameters<typeof real.runShardJobs>) => {
+      jobsRun(...args);
+      return real.runShardJobs(...args);
+    },
+  };
+});
 const deep = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
 vi.mock("./deep-upkeep", () => ({ keepDeepPaid: deep }));
 const races = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
@@ -24,6 +35,8 @@ vi.mock("./environment", async (original) => ({
   ledgerAddress: address,
   ledgerContractOf: () => ({ contractAddress: address(), deploymentBlock: 1 }),
 }));
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { Effect } from "effect";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ValuePlaneAddressMissingError } from "@realms-world/chain";
@@ -402,6 +415,14 @@ it("settles games and pays races before the Deep, and reports their failures bes
       { job: "keep the Deep paid", game: null },
     ],
   });
+});
+
+it("runs exactly the shard jobs the on-call page explains, in its order", async () => {
+  await shardRelay().tick("0x1");
+  const onCall = readFileSync(resolve(import.meta.dirname, "../../../deploy/first/ON-CALL.md"), "utf8");
+  const relay = onCall.split(/^## /m).find((section) => section.startsWith("relay "))!;
+  const explained = [...relay.matchAll(/^- `([^`]+)`:/gm)].map(([, job]) => job);
+  expect(jobsRun.mock.calls.map(([jobs]) => Object.keys(jobs))).toEqual([explained]);
 });
 
 it("asks again after an hourly reconciliation whose recovery read failed", async () => {
