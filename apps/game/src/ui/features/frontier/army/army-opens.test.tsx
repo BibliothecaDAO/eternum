@@ -117,11 +117,11 @@ const refillNamed = (label: string) =>
 const staminaMeter = () =>
   details()!.parentElement!.querySelector<HTMLElement>('[role="meter"][aria-label="Stamina"]')!;
 const leaveStamina = (store: Awaited<ReturnType<typeof renderHud>>, amount: number) => {
-  const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: ARMY });
-  const stamina = { Inline: { amount: String(amount), settled_at: "350000", remainder: "0" } };
+  const slot = store.require("RealmSlot", { game_id: 1, structure_id: 7, slot: 0 });
+  const stamina = { ...slot.stamina, amount: String(amount) };
   return act(async () =>
     store.applyFacts([
-      { model: "ExplorerTroops", key: "0x9a0", value: { ...army, troops: { ...army.troops, stamina } } },
+      { model: "RealmSlot", key: store.wireKeyOf("RealmSlot", slot), value: { ...slot, stamina } },
     ] as never),
   );
 };
