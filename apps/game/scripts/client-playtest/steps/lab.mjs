@@ -1303,13 +1303,13 @@ function boardAndHudOf(realm, { board, offScreen }) {
   return null;
 }
 
-async function sweepTheBoard({ browser, owner, extraScreenshot }) {
+async function sweepTheBoard({ browser, extraScreenshot }) {
   const signedBefore = browser.read(LAB_SENT);
   const taps = [];
   for (const offset of boardPoints()) {
     browser.hover(offset);
-    await owner.sleep(HOVER_POLL_MS);
-    const hover = await readUntil(() => browser.read(BOARD_HOVER), Boolean, HOVER_WAIT_MS, {
+    const hover = await readUntilStill(() => browser.read(BOARD_HOVER), HOVER_WAIT_MS, {
+      same: isTheSameLabel,
       everyMs: HOVER_POLL_MS,
     });
     browser.tap(offset);
@@ -1320,6 +1320,8 @@ async function sweepTheBoard({ browser, owner, extraScreenshot }) {
   }
   return { taps, signed: browser.read(LAB_SENT) - signedBefore };
 }
+
+const isTheSameLabel = (now, last) => now !== null && now === last;
 
 const boardPoints = () => {
   const across = Math.round(VIEWPORT.height * 0.155);
