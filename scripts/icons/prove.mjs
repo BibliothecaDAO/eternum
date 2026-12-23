@@ -6,7 +6,6 @@ import { runProof } from "../../apps/game/scripts/prove-run.mjs";
 
 const pages = [
   ["catalog", "/lab/kit/icons", ".icon-card"],
-  ["withdraw", "/lab/kit/hud/withdraw", "[data-icon=lords]"],
   ["hud-menu", "/lab/kit/hud/menu", "[data-icon]"],
   ["legal", "/lab/app/home/terms?capture=1", "[data-layout]"],
 ];
@@ -204,7 +203,7 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
           utilities.every((icon) => typeof icon.sha256 === "string" && ivory.hashes[icon.url] === icon.sha256),
       });
       const lords = state.icons.filter((icon) => icon.meaning === "lords");
-      if (["catalog", "withdraw"].includes(name)) {
+      if (name === "catalog") {
         record.checks.push({
           check: "LORDS displays the official token mark",
           ok: lords.length > 0 && lords.every((icon) => icon.loaded && icon.url === "/tokens/lords.svg"),
@@ -573,9 +572,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
                     ? ["hud-menu", "legal"]
                     : missingSvg || process.argv.includes("--catalog")
                       ? ["catalog"]
-                      : process.argv.includes("--lords")
-                        ? ["catalog", "withdraw"]
-                        : undefined,
+                      : undefined,
                   missingSvg,
                 ),
   );

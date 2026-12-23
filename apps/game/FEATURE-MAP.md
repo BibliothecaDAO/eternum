@@ -703,8 +703,8 @@ mapping. The SVG keeps the account portal's original paths and viewBox, with whi
 Its source commit is pinned in the SVG. The former 44 px PNG is deleted.
 
 In `/lab/kit/icons`, search **lords** to inspect the mark at 24/32/64 px.
-`pnpm icons:prove <new-evidence-dir> https://127.0.0.1:4193 --lords` checks the catalog, requiring every LORDS image to
-decode from the official token path.
+`pnpm icons:prove <new-evidence-dir> https://127.0.0.1:4193 --catalog` checks the catalog, requiring every LORDS image
+to decode from the official token path.
 
 ### Resource icon comparison
 
