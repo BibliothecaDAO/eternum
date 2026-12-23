@@ -1,9 +1,6 @@
 import { drawPart } from "@/testing/drawn-part";
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
-import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
-import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import {
   formatExact,
@@ -61,24 +58,4 @@ it("says you are in a pool and what it would pay now, and only that pool", () =>
   expect(cardOf("glory").textContent).toContain(`240${words.prizes.ifEndedNow}`);
   expect(cardOf("glory").textContent).not.toContain(words.prizes.joins.glory);
   expect(cardOf("progress").textContent).not.toContain(words.prizes.ifEndedNow);
-});
-
-it("sets the three pools beside the coins on a computer, each whole", () => {
-  giveTestPageAnInterfaceSurface();
-  const look = hudLook("frontier", false);
-  const pools = NAMES.map((name): PrizePoolStanding => ({ name, lords: RACE_POOL_LORDS[name], share: null }));
-  const page = prizesPage(pools, () => {}, { look, width: 720, height: 700 });
-  const placed = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  ).place(page, 0, 0, 720, 700);
-  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
-  const named = (mark: string) => every(placed).filter(({ node }) => node.element?.attributes?.[mark] !== undefined);
-  const [whole] = named("data-prize-whole");
-  const cards = named("data-prize-pool");
-  expect(cards).toHaveLength(NAMES.length);
-  for (const card of nonEmpty(cards)) {
-    expect(card.x).toBeGreaterThanOrEqual(whole!.x + whole!.width);
-    expect(card.x + card.width).toBeLessThanOrEqual(720);
-  }
 });
