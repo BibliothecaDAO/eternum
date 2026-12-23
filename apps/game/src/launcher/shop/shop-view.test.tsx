@@ -1128,10 +1128,19 @@ it.each([
   const shop = await openShop();
   if (tab) await turnTo(shop.page, tab);
   await buy(shop.page, ware);
+  expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(title);
   await signIn(shop);
   await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(title));
   await press(dialogIn(shop.page)!, words.close);
   expect(dialogIn(shop.page)).toBeNull();
+});
+
+it("names what a visitor pressed in the match while it asks them to sign in", async () => {
+  asVisitor();
+  const { page } = await openInGame();
+  await askInGame(GAME, { kind: "pack", packId: "Welcome" }, null);
+  expect(dialogIn(page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome);
+  expect(buttonSaying(dialogIn(page)!, words.app.signIn)).toBeDefined();
 });
 
 it("forgets what a visitor pressed once they close the ask", async () => {

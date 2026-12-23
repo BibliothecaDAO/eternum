@@ -59,7 +59,9 @@ const VisitorShop = ({ visitor, wanted, want, forget }: VisitorShopProps) => {
     setBringsCode(false);
     if (wanted) forget();
   };
-  return (wanted || bringsCode) && <StrangerWindow visitor={visitor} onClose={close} />;
+  return (
+    (wanted || bringsCode) && <StrangerWindow visitor={visitor} wanted={wanted ?? { kind: "code" }} onClose={close} />
+  );
 };
 
 interface PlayerShopProps {

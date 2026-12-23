@@ -7,6 +7,7 @@ import { useShopCheckout } from "@/shell/shop/use-shop-checkout";
 import { usePayer } from "@/shell/value/use-payer";
 
 import { StrangerWindow } from "../stranger-window";
+import { wantedOrder } from "../wanted-purchase";
 import { PayWindow } from "./pay-window";
 
 export const InGameShopCheckoutHost = () => {
@@ -26,7 +27,11 @@ interface CheckoutProps {
 
 const VisitorCheckout = ({ request, onClose }: CheckoutProps) => {
   const visitor = useHallVisitor();
-  if (visitor.state !== "player") return <StrangerWindow visitor={visitor} onClose={onClose} />;
+  const { selection } = request;
+  if (visitor.state !== "player")
+    return (
+      <StrangerWindow visitor={visitor} wanted={selection === null ? null : wantedOrder(selection)} onClose={onClose} />
+    );
   return <PlayerCheckout account={visitor.account} request={request} onClose={onClose} />;
 };
 

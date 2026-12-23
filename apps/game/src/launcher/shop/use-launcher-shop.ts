@@ -7,7 +7,7 @@ import { useAwaitDirectoryBlock, useCurrentSeason, useDirectory } from "@/shell/
 import { nextOf } from "@/shell/return-path";
 import { questBonusOf } from "@/shell/season";
 import { useShopGameEntry } from "@/shell/shop/fragment-payment";
-import { namedShopGameOf, sellsNothingIn, shopGameOf, type ShopOrder } from "@/shell/shop/fragments-route";
+import { namedShopGameOf, sellsNothingIn, shopGameOf } from "@/shell/shop/fragments-route";
 import { NEWCOMER_OFFERS, useMomentOffers } from "@/shell/shop/open-moment-packs";
 import type { SendShopOrder } from "@/shell/shop/shop-orders";
 import { useShopCheckout } from "@/shell/shop/use-shop-checkout";
@@ -16,7 +16,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { type ShopOpening, useShopOpening } from "./use-shop-opening";
 import { type ShopView, useShopView } from "./use-shop-view";
-import type { WantedPurchase } from "./wanted-purchase";
+import { type WantedPurchase, wantedOrder } from "./wanted-purchase";
 
 const useShopDay = () => {
   const { search } = useLocation();
@@ -116,9 +116,6 @@ export const useLauncherShop = (account: string, owner: string) => {
 const VISITOR_MAY_ASK = ["BuySeal", "BuyGiftSeal", "BuyItem"] as const satisfies readonly FragmentSpendCommand[];
 
 const refuseVisitor: SendShopOrder = () => Promise.reject(new Error("A visitor signs in before an order"));
-
-const wantedOrder = (order: ShopOrder): WantedPurchase =>
-  typeof order === "number" ? { kind: "fragments", fragments: order } : order;
 
 const shelfState = ({ isPending, unread }: ShopOpening, isDirectoryPending: boolean) => {
   if (unread) return "unread" as const;

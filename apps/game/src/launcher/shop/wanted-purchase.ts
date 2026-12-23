@@ -9,11 +9,16 @@ import { STORE_PRODUCTS } from "@bibliothecadao/types";
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import type { ShopOrder } from "@/shell/shop/fragments-route";
+
 export type WantedPurchase =
   | { readonly kind: "seal" | "code" }
   | { readonly kind: "pack"; readonly packId: PackForSale }
   | { readonly kind: "fragments"; readonly fragments: number }
   | { readonly kind: "item"; readonly item: ShopItemKind };
+
+export const wantedOrder = (order: ShopOrder): WantedPurchase =>
+  typeof order === "number" ? { kind: "fragments", fragments: order } : order;
 
 const PARAM = "buy";
 
