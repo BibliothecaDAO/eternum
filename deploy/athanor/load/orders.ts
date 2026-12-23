@@ -49,6 +49,7 @@ import {
   BUILDINGS_CENTER,
   buildingOpensAtLevel,
   BuildingType,
+  getHexesWithinRadius,
   getLayeredAttackDistance,
   getLayerNeighborHexes,
   getNeighborHexes,
@@ -352,7 +353,9 @@ function* buildingOrders({ client, home }: Seat): Generator<Order> {
     (building) => building.structure_id === BigInt(home) && PRODUCERS.includes(building.category),
   );
   if (standing.length >= BUILDINGS_A_CASTLE_LEVEL * (level + 1)) return;
-  const spot = plotsWithin(buildableRadius(level)).find((plot) => !board.isHexOccupied(plot));
+  const spot = getHexesWithinRadius(BUILDINGS_CENTER[0]!, BUILDINGS_CENTER[1]!, buildableRadius(level)).find(
+    (plot) => !board.isHexOccupied(plot),
+  );
   const copies = (category: BuildingType) => standing.filter((building) => building.category === category).length;
   const [buildingType] = PRODUCERS.filter((category) => buildingOpensAtLevel(category) <= level).sort(
     (left, right) => copies(left) - copies(right),
@@ -380,19 +383,6 @@ const held = (client: GameClient, home: number, resource: ResourcesIds): number 
 
 const holds = (client: GameClient, home: number, resource: ResourcesIds, amount: bigint): boolean =>
   held(client, home, resource) >= Number(amount) / RESOURCE_PRECISION;
-
-function plotsWithin(radius: number): HexPosition[] {
-  const [col, row] = BUILDINGS_CENTER as [number, number];
-  const plots = new Map([[`${col},${row}`, { col, row }]]);
-  for (let ring = 0; ring < radius; ring++)
-    for (const plot of [...plots.values()])
-      for (const next of getNeighborHexes(plot.col, plot.row)) {
-        const key = `${next.col},${next.row}`;
-        if (!plots.has(key)) plots.set(key, { col: next.col, row: next.row });
-      }
-  plots.delete(`${col},${row}`);
-  return [...plots.values()];
-}
 
 type HexIndex<Value> = Map<number, Map<number, Value>>;
 
