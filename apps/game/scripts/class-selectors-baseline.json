@@ -58,7 +58,6 @@
   "apps/game/src/ui/features/frontier/hud/panel-sweep-collector.test.ts": 20,
   "apps/game/src/ui/features/frontier/log/today-share.test.tsx": 1,
   "apps/game/src/ui/features/frontier/rollover/day-done.test.tsx": 9,
-  "apps/game/src/ui/features/frontier/shop/shop-sheet.test.tsx": 4,
   "apps/game/src/ui/features/frontier/sites/fight-side.test.tsx": 4,
   "apps/game/src/ui/features/frontier/sites/victory-burst.test.tsx": 4,
   "apps/game/src/ui/features/game-entry/aspect-picker.test.tsx": 9,

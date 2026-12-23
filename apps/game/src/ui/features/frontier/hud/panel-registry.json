@@ -75,7 +75,7 @@
     "label": "Shop Confirm",
     "category": "overlay-sheet",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-shop-confirm] [role='alertdialog']",
+    "selector": "[data-kit-sheet][aria-label='Ancient Seal']",
     "local": {
       "kind": "lab-game",
       "scenario": "shop",

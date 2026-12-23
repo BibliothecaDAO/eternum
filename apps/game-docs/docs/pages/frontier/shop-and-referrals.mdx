@@ -18,12 +18,17 @@ import { GameIcon } from "@/components/GameIcon";
   **Fragments**; the Shop opens as a full page.
 - **Outside a match:** open **Shop** in the app top bar on desktop or the bottom bar on a phone.
 
-Inside a match, the Shop has three tabs ({FRONTIER.shop.tabsList}; any empty tab is hidden):
+The Shop is the same in a match and outside it. It has three tabs ({FRONTIER.shop.tabsList}):
 
-- **{FRONTIER.shop.tabs.featured}:** offers you can still get for yourself ({FRONTIER.shop.featuredOffers}).
-- **{FRONTIER.shop.tabs.packs}:** single consumable items (Fragments only), value packs, and Fragment bundles.
-- **{FRONTIER.shop.tabs.gifts}:** offers you already own that you can buy as gift codes ({FRONTIER.shop.giftOffers}),
-  any gift codes you bought (copy code, share link, Ready or Used), and the code field to redeem a code.
+- **{FRONTIER.shop.tabs.packs}:** the Ancient Seal and every pack. A milestone pack that is not open yet says when it
+  opens.
+- **{FRONTIER.shop.tabs.fragments}:** Fragment bundles.
+- **{FRONTIER.shop.tabs.items}:** single consumable items (Fragments only).
+
+{FRONTIER.shop.firstPurchase}, once per account.
+
+Once you own one of these, buying it again gives you a gift code: {FRONTIER.shop.giftOffers}.
+**{FRONTIER.shop.haveCode}** in the Shop redeems a code and lists the gift codes you bought.
 
 ## Fragments and how to pay
 
@@ -60,7 +65,7 @@ Checkout offers three ways to pay:
 ### Packs
 
 All five packs are bought directly on the web, priced in dollars (by card, Starknet wallet, or another wallet). Once you
-claim the **Welcome Pack**, you can buy it again as a gift code from the **{FRONTIER.shop.tabs.gifts}** tab.
+claim the **Welcome Pack**, you can buy it again as a gift code from the **{FRONTIER.shop.tabs.packs}** tab.
 
 | Pack                                                                                     | Cost                                  | Contents                                            |
 | ---------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------- |
