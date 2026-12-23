@@ -73,12 +73,12 @@ it("waits for both codes when a second gift is bought before the first one's cod
   const list = vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
   const client = new QueryClient();
   const { container, close } = await openList(client);
-  for (const _ of [1, 2]) {
-    const purchase = giftedSealPurchase(client, "0xa1", 7);
+  const buyGift = async () => {
+    void giftedSealPurchase(client, "0xa1", 7).awaitCode();
     await wait(1);
-    void purchase.awaitCode();
-    await wait(1);
-  }
+  };
+  await buyGift();
+  await buyGift();
   list.mockResolvedValue({ gifts: [GIFT] });
   await wait(3_000);
   list.mockResolvedValue({ gifts: [GIFT, code(fragmentGiftEventId("0x1", 7, "2"), "NEXT2345")] });

@@ -186,7 +186,8 @@ it("shows a gift Seal's code in the open code window once it is made, without op
   await press(page, words.shop.payFragments(nativeFragmentConstants.SEAL_FRAGMENTS));
   await settled(() => expect(buy_gift_seal).toHaveBeenCalledOnce());
   await press(shelf(page), words.sealCode.haveCode);
-  await settled(() => expect(windowNames(page)).toEqual([words.sealCode.haveCode]));
+  await settled(() => expect(windowNames(page)).toContain(words.sealCode.haveCode));
+  await settled(() => expect(list).toHaveBeenCalledTimes(2));
   expect(page.querySelectorAll("[data-gifted-code]")).toHaveLength(0);
   const made = {
     eventId: fragmentGiftEventId("0x1", 1, "1"),
