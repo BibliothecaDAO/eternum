@@ -2,7 +2,17 @@ import { aspectName, aspects, type AspectId, formatCount, formatExact } from "@b
 
 import { icon, kitOf } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
-import { column, row, text, type UiBox, type UiColor, type UiInsets, type UiNode, unseen } from "@/three/ui/ui-node";
+import {
+  column,
+  row,
+  text,
+  type UiBox,
+  type UiChildren,
+  type UiColor,
+  type UiInsets,
+  type UiNode,
+  unseen,
+} from "@/three/ui/ui-node";
 import { aspectMeaning, type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
@@ -245,7 +255,7 @@ export const racePartsOf = (look: UiLook) => {
       body: [column(boardInside(race, actions, room), { gap: BOARD_GAP, pad: CARD_SIDES })],
     });
 
-  const boardInside = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiNode[] => {
+  const boardInside = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiChildren => {
     const { roster, note, cards } = race;
     return [
       room.head ??
@@ -254,7 +264,7 @@ export const racePartsOf = (look: UiLook) => {
       note !== null && read(note),
       cards.length > 0 && boardTabs(race, actions, room.phone),
       ...rosterParts(race, actions, room),
-    ].filter((part): part is UiBox => Boolean(part));
+    ];
   };
 
   function rosterParts({ board, roster }: RaceBoard, actions: RaceActions, { phone, height }: BoardRoom): UiNode[] {
