@@ -3,7 +3,7 @@ import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision, useNativeSelection, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -239,12 +239,12 @@ const sitePay = (plan: SiteCardPlan) => {
 
 export const useAttackerSummary = (actor: ReturnType<typeof useSelectedOwnArmy>) => {
   const { setup } = useGame();
-  useNativeRevision(TROOP_MEANING_MODELS);
-  return actor && attackerSummaryOf(setup.store, actor.army);
+  const readArt = useCallback((store: NativeFactStore) => actor && readArmyMeaning(store, actor.army), [actor]);
+  const art = useNativeSelection(TROOP_MEANING_MODELS, readArt);
+  return actor && art && { art, ...attackerFigures(setup.store, actor.army) };
 };
 
-const attackerSummaryOf = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
-  art: readArmyMeaning(store, army),
+const attackerFigures = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
   troops: Number(army.troops.count / RESOURCE_PRECISION_BIGINT),
   category: army.troops.category,
   staminaCosts: armyStaminaCosts(store, army),
