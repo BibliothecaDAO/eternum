@@ -46,32 +46,31 @@ const attributesOf = (building: HoveredBuilding): Record<string, string> => ({
 export const hoveredBuildingFace =
   (building: HoveredBuilding): WordsFace =>
   (look) =>
-    kitOf(look).plate(
-      row(
-        [
-          building.kind === "resource" && image(iconUrl(resourceMeaning(building.resourceId)), ICON),
-          column(
-            [
-              text(building.buildingName, look.type.strong, look.tone.ink),
-              building.kind === "resource" && productionRow(look, building),
-            ],
-            { gap: 2 },
-          ),
-        ],
-        {
-          gap: 8,
-          pad: [6, 10, 6, 10],
-          align: "center",
-          element: { tag: "div", attributes: attributesOf(building) },
-        },
-      ),
-    );
+    kitOf(look).panel({
+      face: "panel",
+      pad: [6, 10, 6, 10],
+      attributes: attributesOf(building),
+      body: [
+        row(
+          [
+            building.kind === "resource" && image(iconUrl(resourceMeaning(building.resourceId)), ICON),
+            column(
+              [
+                text(building.buildingName, look.type.strong, look.tone.ink),
+                building.kind === "resource" && productionRow(look, building),
+              ],
+              { gap: 2 },
+            ),
+          ],
+          { gap: 8, align: "center" },
+        ),
+      ],
+    });
 
 export const pausedFace: WordsFace = (look) =>
-  kitOf(look).plate(
-    row([text("Production paused", look.type.label, look.tone.warn)], {
-      pad: [4, 8, 4, 8],
-      element: { tag: "div", attributes: { "data-label-type": "paused" } },
-    }),
-    { face: "quiet" },
-  );
+  kitOf(look).panel({
+    face: "quiet",
+    pad: [4, 8, 4, 8],
+    attributes: { "data-label-type": "paused" },
+    body: [text("Production paused", look.type.label, look.tone.warn)],
+  });

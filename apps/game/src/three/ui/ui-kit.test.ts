@@ -41,11 +41,11 @@ it("is a named section, a link or a button turned off, as it is told", () => {
   const close = () => {};
   const drawn = [
     panel({ face: "quiet", section: true, label: "Orders", layer: { modal: false, close }, body: [] }),
-    panel({ face: "quiet", href: "/wiki", body: [] }),
+    panel({ face: "button", href: "/wiki", voice: "click", body: [] }),
   ];
   expect(drawn.map(({ element }) => element)).toEqual([
     { tag: "section", label: "Orders", layer: { modal: false, close } },
-    { tag: "a", href: "/wiki" },
+    { tag: "a", href: "/wiki", voice: "click" },
   ]);
   const off = panel({ face: "quiet", press, disabled: true, body: [] });
   expect([off.element, off.hover]).toEqual([{ tag: "button", attributes: { disabled: "" } }, undefined]);

@@ -83,8 +83,8 @@ interface UiPanelOptions {
 interface UiInnerPanelOptions
   extends
     Pick<UiBox, "key" | "width" | "height" | "grow" | "gap" | "pad" | "align" | "justify" | "scroll">,
-    Pick<UiElement, "label" | "tip" | "press" | "href" | "layer" | "attributes"> {
-  face: "panel" | "strip" | "well" | "quiet" | "bare";
+    Pick<UiElement, "label" | "tip" | "press" | "href" | "layer" | "voice" | "attributes"> {
+  face: "panel" | "strip" | "well" | "quiet" | "button" | "bare";
   edge?: UiTint;
   edgeWidth?: PlateOptions["edgeWidth"];
   chosen?: boolean;
@@ -143,6 +143,7 @@ export const kitOf = (look: UiLook) => {
     press,
     href,
     layer,
+    voice,
     attributes,
     ...placement
   }: UiInnerPanelOptions): UiBox => {
@@ -153,6 +154,7 @@ export const kitOf = (look: UiLook) => {
       label,
       tip,
       layer,
+      voice,
       press: disabled ? undefined : press,
       href: disabled ? undefined : href,
       attributes: disabled ? { ...attributes, disabled: "" } : attributes,
