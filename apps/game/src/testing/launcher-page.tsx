@@ -103,7 +103,8 @@ export const press = (page: Element, said: string): Promise<void> =>
     button.click();
   });
 
-export const dialogIn = (page: Element): HTMLElement | null => page.querySelector<HTMLElement>('[role="dialog"]');
+export const dialogIn = (page: Element): HTMLElement | null =>
+  page.querySelector<HTMLElement>('[role="dialog"], [role="alertdialog"]');
 
 export const waitingOn = (page: Element): (string | null)[] =>
   [...page.querySelectorAll('[role="status"]')].map((waiting) => waiting.getAttribute("aria-label"));

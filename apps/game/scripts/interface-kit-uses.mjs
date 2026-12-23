@@ -11,7 +11,7 @@ export const SINGLE_USES = {
     comparedWith: "frame",
     reason: "Every message goes through one caller, launcher/windows/message-card",
   },
-  list: { comparedWith: "listRow", reason: "The Season board alone is long enough to build only the rows in view" },
+  tree: { comparedWith: "list", reason: "Research alone draws lines from a card to the cards it opens" },
   menu: { comparedWith: "list", reason: "The names a chat line suggests, steered by the keys of its field" },
 };
 

@@ -6,7 +6,8 @@ import { buttonSaying, leaveLauncherPages, openLauncherPage, press } from "./lau
 export const openWindowInTestPage = async (window: ReactElement, at = "/") => {
   standGameInterfaceInTestPage();
   const { leave } = await openLauncherPage({ "*": window }, { at, width: 390, land: false });
-  const dialog = () => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')].at(-1) ?? null;
+  const dialog = () =>
+    [...document.body.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]')].at(-1) ?? null;
   const field = (label: string) => dialog()?.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
   return {
     dialog,

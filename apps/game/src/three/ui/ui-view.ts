@@ -919,8 +919,6 @@ const callableIn = (placed: UiPlaced): UiPlaced[] => [
   ...placed.children.flatMap(callableIn),
 ];
 
-const inputsIn = (placed: UiPlaced): PlacedInput[] => (isInput(placed) ? [placed] : placed.children.flatMap(inputsIn));
-
 function piecesAt(value: string, style: UiInput["style"]): { text: string; x: number; width: number }[] {
   let x = 0;
   return typedPieces(value).map((text) => {
