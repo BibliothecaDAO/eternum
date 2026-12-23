@@ -180,7 +180,7 @@ export function buildQuestSteps() {
   ];
 }
 
-const QUEST_STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null`;
+const QUEST_STANDING = `JSON.stringify(document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null)`;
 
 async function buildForTheQuest(context) {
   const standing = await readUntil(() => context.browser.read(QUEST_STANDING), Boolean, PLAYABLE_WAIT_MS);
