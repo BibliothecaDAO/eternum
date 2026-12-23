@@ -1,6 +1,5 @@
 import type { UiLook } from "../ui-look";
 import { column, row, text, type UiBox, type UiChildren, type UiNode, type UiPress } from "../ui-node";
-import { plateOf } from "./plate";
 
 type VerbKind = "primary" | "secondary" | "danger";
 type DrawButton = (
@@ -46,22 +45,12 @@ export const confirmOf =
     ];
     if (window) return frame({ ...window, title, body: [column(said, { gap: 8 })], actions: verbs, attributes: ASKS });
     const isLoss = kind === "danger";
-    const edge = look.frame.sheet;
-    return plateOf(look)(
-      column(
-        [
-          column(
-            [text(title, look.windowTitle(0), isLoss ? tone.bad : tone.gold, { element: { tag: "h2" } }), ...said],
-            {
-              gap: 8,
-              pad: [edge + 10, edge + 10, 16, edge + 10],
-            },
-          ),
-          column([], { height: 1, paint: { fill: tone.divider } }),
-          row(verbs, { gap: 8, justify: "end", wrap: true, pad: [12, edge + 6, edge + 6, edge + 6] }),
-        ],
-        { element: { tag: "section", label: title, attributes: ASKS } },
-      ),
-      { edge: isLoss ? "bad" : "gold" },
+    return column(
+      [
+        text(title, look.windowTitle(0), isLoss ? tone.bad : tone.gold, { element: { tag: "h2" } }),
+        ...said,
+        row(verbs, { gap: 8, justify: "end", wrap: true, pad: [4, 0, 0, 0] }),
+      ],
+      { gap: 8, element: { tag: "section", label: title, attributes: ASKS } },
     );
   };

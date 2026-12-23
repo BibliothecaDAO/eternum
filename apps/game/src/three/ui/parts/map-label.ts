@@ -9,7 +9,9 @@ const DISC_ICON = 24;
 const RING = 2;
 const DASH = [4, 3] as const;
 const SIDE_BAR = 3;
-const PLATE_ROOM: UiInsets = [8, 8, 8, 6];
+const BAR_GAP = 5;
+const BAR_AT = 10;
+const PLATE_ROOM: UiInsets = [8, BAR_AT + SIDE_BAR + BAR_GAP, 8, BAR_AT];
 const WASH = { top: 0.42, foot: 0.32 } as const;
 
 type MapSide = "own" | "ally" | "foe";
@@ -103,7 +105,7 @@ export const mapLabelOf = (look: UiLook) => {
     const bar = column([], { width: SIDE_BAR, height, paint: { fill: tintOf(look, tint) } });
     const face = look.surface.block;
     return row([bar, column(rows, { height })], {
-      gap: 5,
+      gap: BAR_GAP,
       pad: insideFrame(look.frame.block, PLATE_ROOM, look.ends.block),
       paint: selected ? face.chosen : face.rest,
     });

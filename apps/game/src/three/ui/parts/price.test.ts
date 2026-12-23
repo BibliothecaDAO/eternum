@@ -75,3 +75,12 @@ it("sets a price on the violet plate of its size, one owned on plain stone, and 
   expect(off.paint).toBeUndefined();
   expect(wordOf(off)).toMatchObject({ style: APP_LOOK.type.strong, color: APP_LOOK.tone.muted });
 });
+
+it.each(["$4.99", "$49.99", "1,500"])("widens a tag too narrow for %s, and never cuts the price", (value) => {
+  for (const height of [34, 38, 46] as const) {
+    const tag = price({ value, iconUrl: "/fragment.png", tag: { width: 30, height } });
+    show(tag);
+    expect(surface.textContent).toBe(value);
+    expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+  }
+});
