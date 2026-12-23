@@ -37,6 +37,7 @@ import {
   type UiBox,
   type UiChildren,
   type UiElement,
+  type UiInsets,
   type UiNode,
   type UiPress,
   type UiText,
@@ -95,6 +96,7 @@ interface UiInnerPanelOptions
 }
 
 const DISABLED_STRENGTH = 0.45;
+const FLUSH_PAD: UiInsets = [4, 0, 0, 0];
 const PICTURE_ROOM = 8;
 const PICTURE_SIDE = 10;
 const WAITING_RING = 32;
@@ -181,7 +183,7 @@ export const kitOf = (look: UiLook) => {
       [
         title !== undefined && panelHead(title, { iconUrl, cue }),
         column(body, {
-          pad: flush ? underTitle("card", [4, 0, 0, 0]) : [title === undefined ? bottom : top, right, bottom, left],
+          pad: flush ? flushPad(title) : [title === undefined ? bottom : top, right, bottom, left],
         }),
       ],
       {
@@ -193,6 +195,9 @@ export const kitOf = (look: UiLook) => {
     );
 
   const [top, right, bottom, left] = look.panel.bodyPad;
+
+  const flushPad = (title: string | undefined): UiInsets =>
+    title === undefined ? insideFrame(look.frame.card, FLUSH_PAD) : underTitle("card", FLUSH_PAD);
 
   const panelHead = (title: string, { iconUrl, cue }: { iconUrl?: string; cue?: UiNode }): UiBox => {
     const name = row(
