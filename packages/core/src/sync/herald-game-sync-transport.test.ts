@@ -6,12 +6,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   GameFinalizedError,
   HeraldGameSyncTransport,
-  type HeraldMessage,
   type HeraldGameSyncTransportOptions,
   type HeraldSocket,
   type ScopeSelection,
 } from "./herald-game-sync-transport";
-import { HERALD_GAME_FINALIZED_CLOSE, HeraldHttpError, type HeraldGameSnapshot } from "./herald-http-types";
+import {
+  HERALD_GAME_FINALIZED_CLOSE,
+  HeraldHttpError,
+  type HeraldGameSnapshot,
+  type HeraldMessage,
+} from "./herald-http-types";
 import type {
   GameSyncEvent,
   GameSyncFact,

@@ -6,9 +6,9 @@ import type {
   HeraldGameSnapshot,
   HeraldGameStats,
   HeraldHistoryPage,
+  HeraldMessage,
   ShardManifest,
 } from "./herald-http-types";
-import type { HeraldMessage } from "./herald-game-sync-transport";
 import { HeraldHttpError } from "./herald-http-types";
 import type { HeraldStoryHistoryPage } from "./story-history-cursor";
 
