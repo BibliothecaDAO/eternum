@@ -28,7 +28,6 @@ const SIDE_PAD = 7;
 const BESIDE_AN_END = 2;
 const END_OVERLAP = 4;
 const LINE = 1;
-const GAP_BESIDE_A_NAME = 8;
 
 const ART = {
   bronze: { light: colorOf("#c98a58"), dark: colorOf("#7a4a2a"), edge: 1.5, radius: 5 },
@@ -92,11 +91,12 @@ const ART = {
 
 export const gloryFrameOf =
   ({ type }: UiLook) =>
-  (name: UiText, tier: GloryTier | undefined, endsInTheGaps = false): UiNode => {
+  (name: UiText, tier: GloryTier | undefined, gapBeside?: number): UiNode => {
     if (tier === undefined) return name;
     const art: FrameArt = ART[tier];
     const height = Math.max(LEAST_HEIGHT, name.style.size + AROUND_LETTERS);
-    const end = art.end && (endsInTheGaps ? narrowed(art.end, GAP_BESIDE_A_NAME + END_OVERLAP) : art.end);
+    const endsInTheGaps = gapBeside !== undefined;
+    const end = art.end && (endsInTheGaps ? narrowed(art.end, gapBeside + END_OVERLAP) : art.end);
     const beyond = end ? end.width - END_OVERLAP : 0;
     const outside = endsInTheGaps ? 0 : beyond;
     const side = SIDE_PAD + (end && !endsInTheGaps ? BESIDE_AN_END : 0);

@@ -448,7 +448,6 @@ const playerName = ({ face, own, aspect, sealed, gloryTier, order }: RosterRow, 
     portraitUrl: face.portraitUrl,
     seal: sealed ? { iconUrl: art("final-seal"), label: words.shop.sealHolder } : undefined,
     glory: gloryTier,
-    tight: phone,
     crest: order
       ? { iconUrl: iconUrl(orderMeaning(order.orderId)), name: order.orderName, wordless: phone }
       : undefined,

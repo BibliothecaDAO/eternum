@@ -88,16 +88,19 @@ it("cuts a long name inside its frame", () => {
   expect(parseFloat(surface.querySelector<HTMLElement>("[data-glory-tier]")!.style.width)).toBe(120);
 });
 
-it.each(gloryTiers.map(({ id }) => id))("leaves a tight name's letters the room its %s ends took", (glory) => {
-  const lettersOf = (tight: boolean) => {
-    view.show(() => column([row([name({ name: LONG, glory, tight })], { width: 129 })]));
-    const frame = surface.querySelector<HTMLElement>("[data-glory-tier]")!;
-    const letters = [...frame.querySelectorAll<HTMLElement>("*")].find((each) => each.textContent === LONG)!;
-    return [frame, letters].map(({ style }) => parseFloat(style.width));
-  };
-  const [frame, letters] = lettersOf(true);
-  expect([frame, letters]).toEqual([129, 115]);
-  expect(lettersOf(false)[1]).toBeLessThanOrEqual(115);
+const framedIn = (width: number, given: string, glory: NameOptions["glory"]) => {
+  view.show(() => column([row([name({ name: given, portraitUrl: null, glory })], { width })]));
+  const frame = surface.querySelector<HTMLElement>("[data-glory-tier]")!;
+  const letters = [...frame.querySelectorAll<HTMLElement>("*")].find((each) => each.textContent === given)!;
+  return [frame, letters].map(({ style }) => parseFloat(style.width));
+};
+
+it.each(gloryTiers.map(({ id }) => id))("gives a name it would cut the room its %s ends took", (glory) => {
+  expect(framedIn(165, LONG, glory)).toEqual([129, 115]);
+});
+
+it.each(gloryTiers.map(({ id }) => id))("keeps the whole %s frame round a name that fits", (glory) => {
+  expect(framedIn(165, "Canzi", glory)).toEqual(framedIn(400, "Canzi", glory));
 });
 
 it("stands higher round a large name", () => {

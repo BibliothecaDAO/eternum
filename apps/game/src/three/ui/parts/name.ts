@@ -17,7 +17,6 @@ export type NameOptions = Pick<UiBox, "key" | "grow"> &
     size?: "small" | "regular" | "place" | "large";
     line?: string;
     glory?: GloryTier;
-    tight?: boolean;
     asButton?: boolean;
     href?: string;
     press?: () => void;
@@ -37,41 +36,47 @@ const WAITING_EMS = { across: 3.5, down: 0.75 } as const;
 export const nameOf =
   (look: UiLook, portrait: Portrait) =>
   (options: NameOptions): UiBox => {
-    const { key, grow, own = false, portraitUrl, seal, crest, size = "regular", press, href, line, asButton } = options;
-    const { portrait: face, icon, gap } = SIZES[size];
-    const isKnown = options.state === undefined || options.state === "known";
-    return row(
-      [
-        portraitUrl !== undefined && portrait(isKnown ? portraitUrl : null, own, face),
-        line === undefined
-          ? writtenName(look, options)
-          : column([writtenName(look, options), text(line, look.type.label, look.tone.gold, { lines: 1 })], {
-              shrink: true,
-            }),
-        isKnown &&
-          seal && {
-            ...image(seal.iconUrl, icon),
-            element: { tag: "span", label: seal.label, attributes: { role: "img", "data-seal-holder": "" } },
-          },
-        crest && crestOf(look, crest, icon),
-      ],
-      {
-        key,
-        grow,
-        gap,
-        align: "center",
-        shrink: true,
-        ...(asButton && { height: AS_BUTTON.height, pad: AS_BUTTON.pad }),
-        paint: asButton
-          ? look.surface.secondary.rest
-          : press && { fill: withAlpha(look.hover, 0), radius: look.radius.control },
-        hover: press && (asButton ? look.surface.secondary.hover : { fill: look.hover }),
-        element: press && { tag: href === undefined ? "button" : "a", href, press },
-      },
-    );
+    const full = nameRow(look, portrait, options, false);
+    const canSqueeze = options.glory !== undefined && options.portraitUrl !== undefined;
+    return canSqueeze ? { ...full, squeezed: nameRow(look, portrait, options, true) } : full;
   };
 
-const writtenName = (look: UiLook, options: NameOptions): UiNode => {
+const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions, squeezed: boolean): UiBox => {
+  const { key, grow, own = false, portraitUrl, seal, crest, size = "regular", press, href, line, asButton } = options;
+  const { portrait: face, icon, gap } = SIZES[size];
+  const isKnown = options.state === undefined || options.state === "known";
+  return row(
+    [
+      portraitUrl !== undefined && portrait(isKnown ? portraitUrl : null, own, face),
+      line === undefined
+        ? writtenName(look, options, squeezed)
+        : column([writtenName(look, options, squeezed), text(line, look.type.label, look.tone.gold, { lines: 1 })], {
+            shrink: true,
+          }),
+      isKnown &&
+        seal && {
+          ...image(seal.iconUrl, icon),
+          element: { tag: "span", label: seal.label, attributes: { role: "img", "data-seal-holder": "" } },
+        },
+      crest && crestOf(look, crest, icon),
+    ],
+    {
+      key,
+      grow,
+      gap,
+      align: "center",
+      shrink: true,
+      ...(asButton && { height: AS_BUTTON.height, pad: AS_BUTTON.pad }),
+      paint: asButton
+        ? look.surface.secondary.rest
+        : press && { fill: withAlpha(look.hover, 0), radius: look.radius.control },
+      hover: press && (asButton ? look.surface.secondary.hover : { fill: look.hover }),
+      element: press && { tag: href === undefined ? "button" : "a", href, press },
+    },
+  );
+};
+
+const writtenName = (look: UiLook, options: NameOptions, squeezed: boolean): UiNode => {
   const { name, tint = "ink", size = "regular" } = options;
   const style = look.type[options.line === undefined ? SIZES[size].name : SIZES.regular.name];
   const oneLine = { lines: 1, shrink: true, writtenByPlayer: true };
@@ -89,7 +94,8 @@ const writtenName = (look: UiLook, options: NameOptions): UiNode => {
       ...oneLine,
       element: { tag: "span", attributes: { title: options.stateLabel } },
     });
-  return gloryFrameOf(look)(text(name, style, tintOf(look, tint), oneLine), options.glory, options.tight);
+  const endsWithin = squeezed ? SIZES[size].gap : undefined;
+  return gloryFrameOf(look)(text(name, style, tintOf(look, tint), oneLine), options.glory, endsWithin);
 };
 
 const crestOf = ({ type, tone }: UiLook, crest: NonNullable<NameOptions["crest"]>, size: number): UiBox =>
