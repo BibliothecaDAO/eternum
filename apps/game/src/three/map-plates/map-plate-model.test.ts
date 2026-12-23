@@ -149,7 +149,12 @@ describe("a map plate's facts", () => {
       20,
     );
     expect(plate.crest).toBe(3);
-    expect(plate.owner).toBe(words.ownerAndAspect("Astavn", aspectName(3)));
+    expect(plateRows(plate)[0]).toEqual([
+      { kind: "owner", text: "Astavn" },
+      { kind: "team", text: words.ownerAspect(aspectName(3)) },
+      { kind: "divider" },
+      { kind: "title", text: "Niziz" },
+    ]);
   });
 
   it("tells a Frontier army and guard by count alone: Frontier has no tiers", () => {
@@ -302,5 +307,28 @@ describe("a watched plate (side-colours-4: a watching viewer sees each player's 
     expect(buildStructurePlate(structure({ frontier: true, hasWonder: true, realmOrder: 0 })).icon).toBe(
       homeIcon("realm", 0),
     );
+  });
+});
+
+describe("the tier of the owner's eternal Glory on an opened plate", () => {
+  it("goes with the player's name alone, never their Aspect or their Realm", () => {
+    const plate = buildStructurePlate(structure({ frontier: true, gloryTier: "gold" }));
+    expect(plateRows(plate)[0]).toEqual([
+      { kind: "owner", text: "Tamsin", gloryTier: "gold" },
+      { kind: "divider" },
+      { kind: "title", text: "Epakehamamut" },
+    ]);
+  });
+
+  it("never goes with a beast's title", () => {
+    const plate = buildStructurePlate(
+      structure({
+        structureType: StructureType.Ruin,
+        structureName: siteName(29),
+        frontierBeast: frontierBeast(0),
+        gloryTier: "legend",
+      }),
+    );
+    expect(plateRows(plate)[0]).toEqual([{ kind: "owner", text: `${siteName(29)} Ruin` }]);
   });
 });

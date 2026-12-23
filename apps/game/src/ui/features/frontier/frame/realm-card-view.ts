@@ -9,7 +9,7 @@ import { realmAllegiance } from "@/ui/design-system/kit/order-emblem";
 import { PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
 import { words } from "@/ui/design-system/kit/words";
 import type { FigureRoll } from "@/three/ui/figure-roll";
-import { type AspectId, aspectName, formatShort, rankName, sharedWords } from "@bibliothecadao/types";
+import { type AspectId, aspectName, formatShort, type GloryTier, rankName, sharedWords } from "@bibliothecadao/types";
 
 import type { StoreReading } from "../hud/status-strip";
 import { FRONTIER_STORES, isMadeStore, isTroopStore, type StoreKind } from "../stores";
@@ -28,6 +28,7 @@ export interface RealmRankUp {
 export interface RealmCardFacts {
   name: string;
   sealed: boolean;
+  gloryTier?: GloryTier;
   kind: HomeKind;
   painting?: HomePaintingKind;
   level: number;
@@ -57,6 +58,7 @@ export const realmCardView = (
   return {
     name: facts.name,
     sealed: facts.sealed,
+    gloryTier: facts.gloryTier,
     crest,
     aspect,
     rank: rankName(facts.level),

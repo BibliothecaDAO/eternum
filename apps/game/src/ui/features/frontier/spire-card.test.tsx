@@ -330,7 +330,7 @@ it.each(["grown", "unopened", "settling"] as const)("sends Enter to the Deep whe
     expect(hud.depths()).toEqual([
       {
         depth,
-        line: variant === "grown" ? undefined : words.deep.spireSettling,
+        line: variant === "grown" ? words.deep.wayDownOpen : words.deep.spireSettling,
         button: words.spire.enter,
         enabled: true,
       },
@@ -364,7 +364,9 @@ it("keeps the way down closed until the Aspect's Deep Shadow of the day is beate
     act(() => store.applyFacts([{ model: "DeepShadow", key, value: null }]));
     expect(hud.depths()).toEqual(closed);
     act(() => store.applyFacts([{ model: "DeepShadow", key, value: wire(beaten) }]));
-    expect(hud.depths()).toEqual([{ depth: layerName(3), line: undefined, button: words.spire.enter, enabled: true }]);
+    expect(hud.depths()).toEqual([
+      { depth: layerName(3), line: words.deep.wayDownOpen, button: words.spire.enter, enabled: true },
+    ]);
   } finally {
     hud.unmount();
   }

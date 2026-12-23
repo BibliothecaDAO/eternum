@@ -469,7 +469,8 @@ export class UiCanvas implements UiPainter {
       const outside = mix(boxed, hexed, outline!.y);
       const crisp = clamp(float(0.5).sub(outside.mul(this.ratioNode)), 0, 1);
       const shade = clamp(outside.negate().div(max(soft, 0.001)), 0, 1);
-      const covered = mix(crisp, shade.mul(shade), step(0.001, soft).mul(step(kind, 0.5)));
+      const besideItsBox = clamp(outside.add(soft).add(1).mul(this.ratioNode).add(0.5), 0, 1);
+      const covered = mix(crisp, shade.mul(shade).mul(besideItsBox), step(0.001, soft).mul(step(kind, 0.5)));
       const inner = clamp(outside.add(edge).mul(this.ratioNode).add(0.5), 0, 1)
         .mul(step(0.001, edge))
         .mul(this.dashed(local, half, outline!));

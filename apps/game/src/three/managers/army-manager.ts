@@ -9,6 +9,7 @@ import { activeMapLayer } from "@/three/map-layer";
 import { onSidesChanged, watchedSide } from "@/utils/entity-ownership";
 import { accountAddress, useAccountStore } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
+import { readGloryTier, watchGloryTiers } from "@/utils/glory-tier";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { gameWorkerManager } from "@/managers/game-worker-manager";
@@ -70,7 +71,16 @@ import type {
   ArmySpatialRenderable,
   WorldSpatialProjection,
 } from "@bibliothecadao/eternum/game-sync";
-import { AspectId, BiomeType, ID, TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
+import {
+  AspectId,
+  BiomeType,
+  type GloryTier,
+  ID,
+  TROOP_TIERS,
+  TROOP_TYPES,
+  TroopTier,
+  TroopType,
+} from "@bibliothecadao/types";
 import { BOON_MODELS, getEntityName, underBane } from "@bibliothecadao/eternum";
 import { Color, Euler, Scene, Vector3 } from "three";
 import { resolveArmyCosmetic } from "../cosmetics";
@@ -219,6 +229,7 @@ export class ArmyManager {
   private unsubscribeArmySigns?: () => void;
   private unsubscribeStructureOwnership?: () => void;
   private unsubscribeSides?: () => void;
+  private unsubscribeGlory?: () => void;
   private readonly armyProjectionSyncs = new Map<ID, Promise<void>>();
   private readonly activeClipTroopEntityIds = new Set<number>();
   private readonly desiredClipTroopEntityIds = new Set<number>();
@@ -286,9 +297,9 @@ export class ArmyManager {
     this.subscribeToArmySigns();
     this.subscribeToStructureOwnership();
     // Whose an army is may read otherwise (the seats arrive, the viewer starts watching): every plate says it again.
-    this.unsubscribeSides = onSidesChanged(() =>
-      this.armyPresentations.forEach((army) => this.refreshArmyCompactLabel(army)),
-    );
+    const refreshLabels = () => this.armyPresentations.forEach((army) => this.refreshArmyCompactLabel(army));
+    this.unsubscribeSides = onSidesChanged(refreshLabels);
+    this.unsubscribeGlory = this.store && watchGloryTiers(this.store, refreshLabels);
 
     // Subscribe to camera view changes if scene is provided
     if (hexagonScene) {
@@ -1281,6 +1292,7 @@ export class ArmyManager {
           watched: watchedSide(army.owner.address),
           frontier: configManager.isFrontier(),
           aspect: this.resolveHomeRealmHeraldry(army).realmAspect,
+          gloryTier: this.ownerGloryTier(army),
         },
         this.resolveHomeRealmName(army),
         configManager.getExploreStaminaCost(
@@ -1289,6 +1301,10 @@ export class ArmyManager {
         ),
       ),
     });
+  }
+
+  private ownerGloryTier(army: ArmyData): GloryTier | undefined {
+    return this.store && configManager.isFrontier() ? readGloryTier(this.store, army.owner.address) : undefined;
   }
 
   /** A marching army's label follows it each frame, saying what its facts last made it say. */
@@ -2916,6 +2932,8 @@ ${
     this.unsubscribeArmySigns = undefined;
     this.unsubscribeSides?.();
     this.unsubscribeSides = undefined;
+    this.unsubscribeGlory?.();
+    this.unsubscribeGlory = undefined;
     this.unsubscribeStructureOwnership?.();
     this.unsubscribeStructureOwnership = undefined;
     this.armyProjectionSyncs.clear();

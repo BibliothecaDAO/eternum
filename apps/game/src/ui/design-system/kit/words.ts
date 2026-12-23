@@ -352,6 +352,7 @@ const CASTLE_GIVES = {
   plots: "Plots",
   wheatStorage: `${WHEAT} ${STORAGE.toLowerCase()}`,
   laborStorage: `${LABOR} ${STORAGE.toLowerCase()}`,
+  slots: ARMY_SLOTS,
   maxArmySize: MAX_ARMY_SIZE,
 } as const;
 const SEASON = "Season";
@@ -456,6 +457,11 @@ const OATH_PICK = {
   notRedrawn: "Could not reroll Oath.",
 } as const;
 const SITE_OATH = { label: "Oath", rule: "Clearing it opens an Oath pick" } as const;
+const STRAGGLER_WORDS = {
+  shadowCut: (troops: string) =>
+    `Clearing it takes ${troops} troops off the ${structureName(StructureType.DeepShadow)}.`,
+  relicOdds: (sites: number) => `1 in ${formatExact(sites)} drops a relic.`,
+} as const;
 const SUPPLY_POST = {
   title: "Outpost",
   chip: "Outpost",
@@ -684,7 +690,7 @@ const SLOT_EMPTY = "Empty";
  * A site as its map hover and its card both name it: its own name, then its kind ("Brimdeep Rift"); the kind alone
  * where it has no name. A kind that is its guard (a camp's Troll) is said once, as the guard, so it is left out here.
  */
-const ownerAndAspect = (owner: string, aspect: string) => `${owner} · ${aspect}`;
+const ownerAspect = (aspect: string) => `· ${aspect}`;
 const siteTitle = (place: string | undefined, kind: string, guard: string | undefined): string =>
   [place, kind === guard ? undefined : kind].filter(Boolean).join(" ");
 const ARRIVING = "Arriving";
@@ -738,6 +744,7 @@ const tooFarFrom = (site: string) => `Too far from the ${site}`;
 const VERSUS = "VS";
 const FIGHT_WORDS = {
   armyLost: "Your army is lost",
+  slotRestarts: "Slot drops to 0 stamina. Oaths stay until day end.",
   /** Under the loss, in the panel's place, before it closes: what to do next. */
   armyLostNext: "Your troops died in battle. Deploy a new army from your Realm.",
   holds: "The guard survives",
@@ -830,7 +837,8 @@ const DEEP_WORDS = {
   fromGate: (hexes: number) => `${formatExact(hexes)} hexes from your gate`,
   todayGate: (aspect: string) => `Gates move each day. Today’s ${aspect} gate is marked on the ${DEEP}’s map.`,
   settling: `The ${DEEP} is settling for today. Orders open when it is ready`,
-  wayDownClosed: `Beat the ${structureName(StructureType.DeepShadow)} to enter`,
+  wayDownClosed: `Beat the ${structureName(StructureType.DeepShadow)} to open the ${DEEP} for your Aspect until day end.`,
+  wayDownOpen: "Open for your Aspect until day end.",
   spireSettling: `The ${DEEP} is settling for today. Each try to enter helps it open.`,
   siteSettling: "Settling",
   syncing: `Loading the ${DEEP}…`,
@@ -839,7 +847,7 @@ const DEEP_WORDS = {
     foundation: "Raises Aspect height while guarded.",
     core: "Pays Essence by guards.",
     mine: "Pays Labor by guards.",
-    altar: "Fills Aspect Boon bar while guarded.",
+    altar: `Fills your ${BOON_BAR}. A full bar gives your Aspect a next-day Boon and the leading rival a Bane.`,
   },
   tag: {
     heart: "Heart",
@@ -2921,6 +2929,7 @@ const BUILDING_PANEL_WORDS = {
   produces: "Produces",
   confirmDelete: "Confirm delete",
   delete: "Delete",
+  refund: (labor: string) => `You get ${labor} ${LABOR} back.`,
 } as const;
 
 const TILE_PANEL_WORDS = {
@@ -3229,6 +3238,7 @@ const en = {
   oathWaiting: OATH_WAITING,
   oathPick: OATH_PICK,
   siteOath: SITE_OATH,
+  straggler: STRAGGLER_WORDS,
   supplyPost: SUPPLY_POST,
   veilBoss: VEIL_BOSS_WORDS,
   cart: CART,
@@ -3269,7 +3279,7 @@ const en = {
   undefended: UNDEFENDED,
   slotAdd: SLOT_ADD,
   slotEmpty: SLOT_EMPTY,
-  ownerAndAspect: ownerAndAspect,
+  ownerAspect: ownerAspect,
   siteTitle: siteTitle,
   arriving: ARRIVING,
   chests: CHESTS,

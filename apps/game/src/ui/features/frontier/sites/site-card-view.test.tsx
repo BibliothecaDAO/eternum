@@ -19,6 +19,7 @@ import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
 import {
   BEASTS,
+  STRAGGLERS,
   formatExact,
   formatShort,
   frontierSiteName,
@@ -235,6 +236,7 @@ describe("a guarded site's card", () => {
     const card = document.querySelector("section[aria-label='Ruin']")!;
     expect(pictures().filter((url) => url === iconUrl("beast-ammit", 128))).toHaveLength(1);
     expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.armyLost);
+    expect(card.textContent).toContain(wordTable.fight.slotRestarts);
     expect(card.querySelector("[data-fight-reward]")).toBeNull();
     expect(pictures()).not.toContain(iconUrl("troops", 128));
     expect(card.textContent).toContain("2,300");
@@ -697,6 +699,31 @@ it("heads the card with the site's kind, and offers the supply post its clear op
   );
   expect(seenText(document.querySelector('[data-fight-side="ours"]')!)).toBe("2,005→1,680−325");
   expect(seenText(document.querySelector('[data-fight-side="theirs"]')!)).toBe(`1,000→0${wordTable.fight.defeated}`);
+});
+
+it("says what a straggler's site takes off the Deep Shadow, and only its relic odds once the Deep Shadow is beaten", () => {
+  const draw = (shadowCut: number | undefined) => {
+    act(() =>
+      root.render(
+        <SiteCardView
+          site="Beasts"
+          beast={{ name: STRAGGLERS.Knight.name, beast: "knight", combatClass: "Knight" }}
+          army={{ art: "knight-t1", troops: 2_005 }}
+          guard={1_000}
+          fight={{ troopsLost: 325, guardLeft: 0 }}
+          pay={null}
+          straggler={{ shadowCut, sitesPerRelic: 20 }}
+          verb={{ kind: "attack", stamina: 10, onAttack: () => {} }}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    return document.querySelector("section[data-kit-sheet]")!;
+  };
+  expect(draw(1_250).textContent).toContain(wordTable.straggler.shadowCut("1,250"));
+  expect(draw(1_250).textContent).not.toContain(wordTable.fight.slotRestarts);
+  expect(draw(undefined).textContent).not.toContain(wordTable.straggler.shadowCut("1,250"));
+  expect(draw(undefined).textContent).toContain(wordTable.straggler.relicOdds(20));
 });
 
 describe("one fight panel for every state of every target (owner, 10-27: 'this panel doesnt match at all')", () => {

@@ -253,12 +253,31 @@ export class ResourceManager {
     return this.storeLimitAt(structure.base.level, resourceId);
   }
 
-  public storeLimitAt(level: number, resourceId: ResourcesIds): bigint | undefined {
+  public demolitionRefund(
+    building: Pick<NativeRows["Building"], "category" | "labor_paid">,
+    currentTick: number,
+  ): bigint | undefined {
+    const board = this.store.get("BoardRules", { game_id: this.gameId });
+    const structure = this.store.get("Structure", { game_id: this.gameId, entity_id: this.entityId });
+    const held = this.balanceWithProduction(currentTick, ResourcesIds.Labor);
+    if (!board || !structure || !held) return undefined;
+    const storesLost = building.category === storeRowOf(ResourcesIds.Labor)?.building ? 1 : 0;
+    const limit = this.storeLimitAt(structure.base.level, ResourcesIds.Labor, storesLost);
+    if (limit === undefined) return undefined;
+    const labor = (building.labor_paid * BigInt(board.demolition_refund_bps)) / 10_000n;
+    const room = limit - BigInt(held.balance);
+    if (room <= 0n) return 0n;
+    return room < labor ? room : labor;
+  }
+
+  public storeLimitAt(level: number, resourceId: ResourcesIds, storesLost = 0): bigint | undefined {
     const row = storeRowOf(resourceId);
     const board = this.store.get("BoardRules", { game_id: this.gameId });
     if (!row || !board) return undefined;
     return (
-      (castleStore(board, level) * BigInt(10_000 + this.buildingCount(row.building) * board.storage_step_bps)) / 10_000n
+      (castleStore(board, level) *
+        BigInt(10_000 + (this.buildingCount(row.building) - storesLost) * board.storage_step_bps)) /
+      10_000n
     );
   }
 

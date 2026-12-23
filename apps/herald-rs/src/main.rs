@@ -5,6 +5,7 @@ mod decode;
 mod deployment;
 mod directory;
 mod directory_index;
+mod eternal_glory;
 mod facts;
 mod felt;
 mod fold;

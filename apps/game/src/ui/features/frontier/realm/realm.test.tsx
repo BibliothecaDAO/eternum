@@ -70,6 +70,7 @@ describe("the castle", () => {
       ["Plots", "18", "36"],
       ["Wheat storage", formatAmount(side(1).wheatStore), formatAmount(side(2).wheatStore)],
       ["Labor storage", formatAmount(side(1).laborStore), formatAmount(side(2).laborStore)],
+      [words.castleGives.slots, "4", "5"],
       [words.maxArmySize, "9,000", "25K"],
     ]);
     expect(sheet.textContent).toContain("15K");

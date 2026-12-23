@@ -98,6 +98,7 @@ export interface UiBox extends UiPlacement {
   gap?: number;
   pad?: UiInsets;
   leastSidePad?: number;
+  squeezed?: UiBox;
   align?: "start" | "center" | "end" | "stretch";
   justify?: "start" | "center" | "end" | "between";
   wrap?: boolean;

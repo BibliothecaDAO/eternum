@@ -40,6 +40,7 @@ const SITE_MODELS = [
   ...ATTACK_FORECAST_MODELS,
   ...DEEP_PAYOUT_MODELS,
   "ExpeditionSite",
+  "DeepShadow",
   "GameRelease",
   "Structure",
   "TileOccupancy",
@@ -141,6 +142,7 @@ export const TileCard = ({
       pay={sitePay(plan)}
       holdsOath={plan.holdsOath}
       opensPost={plan.opensPost}
+      straggler={plan.straggler}
       boss={boss?.siteId === selected.site.entity_id ? boss : undefined}
       verb={verb}
       onRealm={() => {

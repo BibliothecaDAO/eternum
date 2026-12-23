@@ -1,7 +1,13 @@
-import type { HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
-import { BUILDINGS_CENTER, BuildingType, FRONTIER_BUILDING_TYPES, getHexesWithinRadius } from "@bibliothecadao/types";
+import type { GameSyncFact, HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
+import {
+  BUILDINGS_CENTER,
+  BuildingType,
+  FRONTIER_BUILDING_TYPES,
+  getHexesWithinRadius,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 
-import type { LabFact, LabScenario } from "@/testing/frontier/facts";
+import { type LabFact, type LabScenario, wire, wireKey } from "@/testing/frontier/facts";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { castlePriced, laterBuildingCounts, packedCounts } from "./realm-scenario";
 import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
@@ -24,8 +30,6 @@ const NEIGHBOUR_BUILDINGS = [
 export const visitScenario = (): LabScenario => {
   const game = paintedBuildingsScenario();
   const realm = game.store.require("Structure", { game_id: 1, entity_id: 7 });
-  const wire = (value: unknown) =>
-    JSON.parse(JSON.stringify(value, (_, field) => (typeof field === "bigint" ? String(field) : field)));
   const plots = getHexesWithinRadius(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1], 2).filter(
     ({ col, row }) => col !== BUILDINGS_CENTER[0] || row !== BUILDINGS_CENTER[1],
   );
@@ -117,4 +121,16 @@ const boardEntry = (address: string, structureId: number, rank: number): HeraldF
   deepest_depth: 0,
   level: 2,
   order: 1,
+});
+
+export const gloryFramesScenario = (): LabScenario => {
+  const scenario = visitScenario();
+  scenario.store.applyFacts([eternalGlory(BigInt(scenario.player), 4_990n), eternalGlory(BigInt(NEIGHBOUR), 182_400n)]);
+  return scenario;
+};
+
+const eternalGlory = (account: bigint, glory: bigint): GameSyncFact => ({
+  model: "AccountGlory",
+  key: wireKey("AccountGlory", String(account)),
+  value: wire({ account, won: glory * RESOURCE_PRECISION_BIGINT }),
 });
