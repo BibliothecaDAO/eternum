@@ -58,6 +58,7 @@ export const useKeptOrder = (signIn: (() => void) | null, linked: AspectOffer | 
   };
   const window: OrderWindowFacts | null = asked && {
     ...asked,
+    bindsForTheSeason: false,
     members,
     pick: (order) => setAsked({ ...asked, picked: order }),
     confirm: { sending: keep.isPending, retry: keep.isError ? send : null, press: send },

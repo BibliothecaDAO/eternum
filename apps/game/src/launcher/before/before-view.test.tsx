@@ -155,6 +155,7 @@ it("keeps the Order chosen, and names it", async () => {
   const { page, openAspect } = await stand();
   await openAspect(aspectName(2));
   expect(dialogIn(page)!.textContent).toContain(first!.fullOrderName);
+  expect(dialogIn(page)!.textContent).not.toContain(words.aspectStep.line);
   await press(dialogIn(page)!, second!.fullOrderName);
   await press(dialogIn(page)!, words.preseason.playAs(second!.orderName));
   await settled(() => expect(buttonSaying(page, second!.fullOrderName)).toBeDefined());
