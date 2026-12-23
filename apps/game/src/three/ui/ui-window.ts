@@ -19,6 +19,7 @@ import {
   type UiElement,
   type UiInsets,
   type UiNode,
+  withAlpha,
 } from "./ui-node";
 
 interface UiPage {
