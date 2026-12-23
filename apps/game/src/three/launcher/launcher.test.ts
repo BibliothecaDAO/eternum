@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { AppScreen } from "@/three/app-screen";
 import { BACKEND_LOOKS } from "@/three/backend-looks";
-import { writeGraphicsPreferences } from "@/three/graphics-preferences";
 import { settleGraphics } from "@/three/render-profile";
 import { screen } from "@/testing/screen";
 
@@ -88,7 +87,6 @@ it("draws the next place after a place failed in one frame", async () => {
 
 const settleQuality = (quality: "low" | "balanced") => {
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
-  writeGraphicsPreferences(localStorage, { quality, shadows: true });
   settleGraphics({
     look: { ...BACKEND_LOOKS["webgl2-fallback"], startingQuality: quality },
     compilesShadersSynchronously: false,
@@ -198,5 +196,27 @@ it("leaves the mist open when no place is drawn, as when a match was opened by i
   await launcher.goTo(placeOf(() => {}));
   await launcher.leavePlace();
   expect([screen.travel.isCovered, screen.travel.look.mist]).toEqual([true, 1]);
+  launcher.leaveLand();
+});
+
+it("lets the match open when it is ready before the gate stands", async () => {
+  settleQuality("balanced");
+  screen(true);
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [islands, gate] = [placeOf(() => {}), placeOf(() => {})];
+  let gateIsBuilt = () => {};
+  const built = new Promise<void>((resolve) => (gateIsBuilt = resolve));
+  const build = async () => {
+    await built;
+    return gate.build();
+  };
+  await launcher.goTo(islands);
+  const arrived = launcher.goTo({ ...gate, build });
+  await vi.waitFor(() => expect(gate.load).toHaveBeenCalledTimes(1));
+  const opened = vi.fn();
+  void launcher.leavePlace().then(opened);
+  gateIsBuilt();
+  await arrived;
+  await vi.waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
   launcher.leaveLand();
 });

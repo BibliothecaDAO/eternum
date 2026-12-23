@@ -1,7 +1,5 @@
 import {
-  hasGraphicsQuality,
   readGraphicsPreferences,
-  writeGraphicsPreferences,
   type GraphicsDevice,
   type GraphicsPreferences,
   type GraphicsQuality,
@@ -62,19 +60,6 @@ export function settleGraphics(device: GraphicsDevice): SettledGraphics {
   const preferences = readGraphicsPreferences(browserStorage, device);
   settled = { device, preferences, profile: createRenderProfile(preferences.quality, preferences.shadows) };
   return settled;
-}
-
-export const isQualityOpen = (): boolean => browserStorage !== null && !hasGraphicsQuality(browserStorage);
-
-export function drawAtQuality(quality: GraphicsQuality): RenderProfile {
-  if (!settled) throw new Error("The quality is set before the renderer chose its backend");
-  const preferences = { ...settled.preferences, quality };
-  settled = { ...settled, preferences, profile: createRenderProfile(quality, preferences.shadows) };
-  return settled.profile;
-}
-
-export function keepQuality(): void {
-  if (settled && browserStorage) writeGraphicsPreferences(browserStorage, settled.preferences);
 }
 
 export const settledGraphics = (): SettledGraphics | null => settled;

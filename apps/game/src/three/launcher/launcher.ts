@@ -5,17 +5,10 @@ import type { AppScreen } from "@/three/app-screen";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import { runRaceLoop } from "@/three/race/race-backend";
-import {
-  drawAtQuality,
-  isQualityOpen,
-  keepQuality,
-  settledGraphics,
-  settledRenderProfile,
-} from "@/three/render-profile";
+import { settledRenderProfile } from "@/three/render-profile";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 
 import { type Pose, setCameraToPose } from "./camera-pose";
-import { FramePace } from "./fair-quality";
 import type { Place, PlaceFiles, PlaceScreen } from "./place";
 
 interface Standing {
@@ -61,8 +54,6 @@ export class Launcher {
   private readonly kept = new Set<Standing>();
   private stopLoop: (() => void) | null = null;
   private turn = 0;
-  private pace: FramePace | null = null;
-  private building = 0;
   private hasOpened = false;
   private readonly travel: AppScreen["travel"];
 
@@ -153,7 +144,7 @@ export class Launcher {
   }
 
   private async untilQuiet(isUrgent = () => false): Promise<void> {
-    while (this.stopLoop && !isUrgent() && (!this.travel.rests || this.pace)) await nextFrame();
+    while (this.stopLoop && !isUrgent() && !this.travel.rests) await nextFrame();
   }
 
   private keptPlaceOf(files: PlaceFiles): Standing | undefined {
@@ -191,20 +182,15 @@ export class Launcher {
     );
     this.keepOnly(settledRenderProfile().standingPlaces - 1);
     const compile = createPipelineCompiler({ getRenderer: () => this.screen.compiler, getCamera: () => camera });
-    this.building += 1;
-    try {
-      const place = await files.build({ compile, screen: placeScreen, emblemUrl: this.emblemUrl, breathe, isWanted });
-      const pose = place.stand(placeScreen());
-      setCameraToPose(camera, pose);
-      place.advance(0, pose);
-      if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
-      const standing = { files, phone, place, camera };
-      if (isWanted()) return this.keep(standing);
-      place.dispose();
-      return null;
-    } finally {
-      this.building -= 1;
-    }
+    const place = await files.build({ compile, screen: placeScreen, emblemUrl: this.emblemUrl, breathe, isWanted });
+    const pose = place.stand(placeScreen());
+    setCameraToPose(camera, pose);
+    place.advance(0, pose);
+    if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
+    const standing = { files, phone, place, camera };
+    if (isWanted()) return this.keep(standing);
+    place.dispose();
+    return null;
   }
 
   private async drawFirstTime(place: Place, camera: PerspectiveCamera, isWanted: () => boolean): Promise<void> {
@@ -229,7 +215,6 @@ export class Launcher {
 
   private show(): void {
     this.fitCamera();
-    this.pace = isQualityOpen() ? new FramePace() : null;
     this.screen.standPlace(true);
     this.stopLoop ??= runRaceLoop(
       settledRenderProfile().maxFps,
@@ -257,8 +242,6 @@ export class Launcher {
     screen.interface.advance(seconds);
     if (travel.isCovered || !standing) this.drawCovered();
     else this.drawPlace(standing, travel.poseFrom(standing.place.stand(placeScreen())), seconds);
-    if (travel.rests && this.building === 0) this.watchPace(seconds);
-    else this.pace?.restart();
   }
 
   private drawCovered(): void {
@@ -272,19 +255,6 @@ export class Launcher {
     place.advance(seconds, pose);
     screen.setLens(place.lens?.(pose) ?? null);
     screen.interface.renderFrame({ mainScene: place.scene, mainCamera: camera, sceneName: SCENE_NAME });
-  }
-
-  private watchPace(seconds: number): void {
-    const graphics = settledGraphics();
-    const fair = graphics && this.pace?.watch(seconds, graphics.preferences.quality);
-    if (!fair) return;
-    if ("next" in fair) {
-      this.screen.drawAt(drawAtQuality(fair.next).visuals);
-      this.stopDrawing();
-      return this.show();
-    }
-    this.pace = null;
-    keepQuality();
   }
 
   private fitCamera(): void {

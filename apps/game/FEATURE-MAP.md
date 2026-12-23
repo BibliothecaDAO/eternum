@@ -323,6 +323,10 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   top right on a phone, last in the bar on a desktop.
 - The islands hold Frontier and Blitz. Frontier's button is **Enter**, or **Results** once your season has ended; signed
   out, it asks for sign-in and then enters. Blitz is its match queue. A sign says when an island is not open yet.
+- With two or more Frontier games, the island's sign lists them all: each its name, its state (open now and its day,
+  when it starts, when it ended) and its own **Enter**, or **Results**; one that has not started cannot be entered yet,
+  except the next season, whose **Enter** opens the sealed gate. One game keeps the plain sign and the one gold button.
+  Lab: `/lab/app/two-games/islands`, `/lab/app/five-games/islands`.
 - A read that fails (the season's calendar, your games) says so with **Try again**.
 - Before the season (`/next-season`, from home's gold button and the islands' **Enter**, while the calendar's Frontier
   phase has not started): the sealed gate, with the opening date, a live countdown, the players pre-registered, the four
@@ -330,7 +334,7 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   code?**. Pre-register or an Aspect asks a signed-out visitor to sign in, else opens **Choose your Order**; the pick
   can change until the season opens (`/api/order-intent`). Once kept, the gate says **You are pre-registered** and its
   gold button is **Invite friends**. A listed rehearsal has its own button. On the islands the next season comes first
-  for everyone; a Season 1 player's unopened results stand beside it as **Season 1 · Results**
+  for everyone; a Season 1 player's unopened results stand under it, with **Results**
   (`/lab/app/preseason-returning/islands`). **Have a code?** opens the code window here, in the Shop and in the Great
   Hall's Friends; a Seal or pack it gives shows its gift card until **Collect**. Operator codes: `apps/realms` README,
   Free Ancient Seal codes. Lab: `/lab/app/preseason/next-season` (signed out), `/lab/app/preseason-member` (signed in,

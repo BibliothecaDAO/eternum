@@ -5,7 +5,7 @@ import { forwardLayers, gameLayers, launcherLayers } from "./game-ui/game-layers
 import { Travel } from "./launcher/travel";
 import type { Lens } from "./map-finish";
 import type { PipelineCompilingRenderer } from "./pipeline-compiler";
-import { type RenderVisualProfile, settledRenderProfile, settleGraphics } from "./render-profile";
+import { settledRenderProfile, settleGraphics } from "./render-profile";
 import type { RendererBackend, RendererDeviceLostEvent, RendererSurfaceLike } from "./renderer-backend";
 import { initializeRendererBackendRuntime } from "./renderer-backend-runtime";
 import { rebootAfterDeviceLoss } from "./renderer-device-loss-recovery";
@@ -59,15 +59,6 @@ export class AppScreen {
   standMatch(stands: boolean): void {
     this.matchStands = stands;
     this.showHolder();
-  }
-
-  drawAt({ pixelRatio, shadows }: RenderVisualProfile): void {
-    this.interface.applyRenderVisuals({
-      pixelRatio: resolveRendererTargetPixelRatio({ devicePixelRatio: window.devicePixelRatio, cap: pixelRatio }),
-      shadows,
-      width: window.innerWidth,
-      height: window.innerHeight,
-    });
   }
 
   setLens(lens: Lens | null): void {
