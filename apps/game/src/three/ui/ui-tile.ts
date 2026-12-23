@@ -13,6 +13,12 @@ export interface UiTile {
   small?: { under: number; tile: UiTile };
 }
 
+export interface UiRendered {
+  url: string;
+  face: { left: number; top: number; width: number; height: number };
+  ends: readonly [left: number, right: number];
+}
+
 export interface TilePiece {
   x: number;
   y: number;
@@ -27,6 +33,8 @@ interface Box {
   width: number;
   height: number;
 }
+
+type Size = Pick<Box, "width" | "height">;
 
 interface Run {
   at: number;
@@ -53,12 +61,13 @@ export const tileFor = (tile: UiTile, height: number): UiTile =>
 
 export const tileSidePx = ({ size, out }: UiTile, ratio: number): number => Math.round((size + out * 2) * ratio);
 
-const cutRuns = (at: number, length: number, side: number, corner: number): Run[] => {
-  const kept = Math.min(corner, Math.floor(length / 2));
+const cutRuns = (at: number, length: number, side: number, first: number, last = first): Run[] => {
+  const kept = (end: number) => Math.min(end, Math.floor((length * end) / (first + last)));
+  const [head, foot] = [kept(first), kept(last)];
   return [
-    { at, length: kept, from: 0, taken: corner },
-    { at: at + kept, length: length - kept * 2, from: corner, taken: side - corner * 2 },
-    { at: at + length - kept, length: kept, from: side - corner, taken: corner },
+    { at, length: head, from: 0, taken: first },
+    { at: at + head, length: length - head - foot, from: first, taken: side - first - last },
+    { at: at + length - foot, length: foot, from: side - last, taken: last },
   ];
 };
 
@@ -66,4 +75,22 @@ export const cutInNine = ({ x, y, width, height }: Box, tile: UiTile, ratio: num
   const side = tileSidePx(tile, ratio);
   const corner = Math.round((tile.cut + tile.out) * ratio);
   return piecesOf(cutRuns(x, width, side, corner), cutRuns(y, height, side, corner));
+};
+
+export const renderedBox = ({ x, y, width, height }: Box, { face }: UiRendered, picture: Size): Box => {
+  const scale = height / face.height;
+  return {
+    x: x - face.left * scale,
+    y: y - face.top * scale,
+    width: width + (picture.width - face.width) * scale,
+    height: picture.height * scale,
+  };
+};
+
+export const cutInThree = ({ x, y, width, height }: Box, { face, ends }: UiRendered, picture: Size, drawn: Size) => {
+  const scale = drawn.height / picture.height;
+  const left = Math.round((face.left + ends[0]) * scale);
+  const right = Math.round((picture.width - face.left - face.width + ends[1]) * scale);
+  const whole = { at: y, length: height, from: 0, taken: drawn.height };
+  return piecesOf(cutRuns(x, width, drawn.width, left, right), [whole]);
 };

@@ -33,7 +33,17 @@ import { fainter, type UiColor, type UiImage, type UiMove, type UiPaint, type Ui
 import { mistClock, mistNode } from "./ui-mist";
 import type { UiMistShown } from "./ui-mist-look";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
-import { cutInNine, tileFor, type TilePiece, tileSidePx, type UiDisc, type UiTile } from "./ui-tile";
+import {
+  cutInNine,
+  cutInThree,
+  renderedBox,
+  tileFor,
+  type TilePiece,
+  tileSidePx,
+  type UiDisc,
+  type UiRendered,
+  type UiTile,
+} from "./ui-tile";
 import { textWidth, typeKeyOf } from "./ui-type";
 import type { UiClip, UiPainter } from "./ui-view";
 
@@ -151,6 +161,7 @@ export class UiCanvas implements UiPainter {
         },
         clip,
       );
+    if (paint.rendered && this.rendered(x, y, width, height, paint.rendered, clip)) return;
     if (paint.tile) this.tile(x, y, width, height, tileFor(paint.tile, height), clip);
     if (paint.disc) this.disc(x, y, Math.min(width, height), paint.disc, clip);
     if ((paint.tile || paint.disc) && borderWidth === 0) return;
@@ -257,6 +268,25 @@ export class UiCanvas implements UiPainter {
       tile.draw(pen);
     });
     if (drawn) this.pieces(cutInNine(this.inPixels(x, y, width, height, tile.out), tile, raster), drawn, clip);
+  }
+
+  private rendered(x: number, y: number, width: number, height: number, plate: UiRendered, clip: UiClip): boolean {
+    const picture = this.picture(plate.url);
+    if (!picture) return false;
+    const whole = { width: picture.naturalWidth, height: picture.naturalHeight };
+    const box = renderedBox({ x, y, width, height }, plate, whole);
+    const tall = Math.round(box.height * this.raster);
+    const drawn = { width: Math.round((whole.width * tall) / whole.height), height: tall };
+    const sprite = this.atlas.sprite(`rendered|${plate.url}|${tall}`, drawn.width, drawn.height, (pen) => {
+      pen.imageSmoothingQuality = "high";
+      pen.drawImage(picture, 0, 0, drawn.width, drawn.height);
+    });
+    if (!sprite) this.full = true;
+    else {
+      const placed = this.inPixels(box.x, box.y, box.width, box.height, 0);
+      this.pieces(cutInThree(placed, plate, whole, drawn), sprite, clip);
+    }
+    return true;
   }
 
   private disc(x: number, y: number, size: number, { key, out, draw }: UiDisc, clip: UiClip): void {

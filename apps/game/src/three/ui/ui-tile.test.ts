@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { cutInNine, type TilePiece, tileFor, type UiTile } from "./ui-tile";
+import { cutInNine, cutInThree, renderedBox, type TilePiece, tileFor, type UiTile } from "./ui-tile";
 
 const tile = (given: Partial<UiTile> = {}): UiTile => ({
   key: "oak",
@@ -39,4 +39,17 @@ it("takes the small tile only under the height that asks for it", () => {
   const thin = tile({ key: "thin" });
   const carved = tile({ small: { under: 56, tile: thin } });
   expect([tileFor(carved, 55).key, tileFor(carved, 56).key]).toEqual(["thin", "oak"]);
+});
+
+it("stands a rendered plate's face on its button, keeps both ends whole and stretches only the middle", () => {
+  const picture = { width: 1000, height: 380 };
+  const plate = { url: "stone", face: { left: 50, top: 90, width: 900, height: 200 }, ends: [100, 60] as const };
+  const box = renderedBox({ x: 20, y: 10, width: 600, height: 100 }, plate, picture);
+  expect(box).toEqual({ x: -5, y: -35, width: 650, height: 190 });
+  const pieces = cutInThree(box, plate, picture, { width: 500, height: 190 });
+  expect(pieces.map(({ x, width, height, source }) => [x, width, height, source.left, source.width])).toEqual([
+    [-5, 75, 190, 0, 75],
+    [70, 520, 190, 75, 370],
+    [590, 55, 190, 445, 55],
+  ]);
 });

@@ -1,5 +1,3 @@
-import { settledGraphics } from "@/three/render-profile";
-
 import type { UiPlaced } from "./ui-layout";
 import { mistLookOf, type UiMist, type UiMistShown, type UiMistTouch } from "./ui-mist-look";
 import type { UiPaint } from "./ui-node";
@@ -47,7 +45,7 @@ export class UiMistMemory {
   constructor(private readonly wantsStill: () => boolean) {}
 
   private get isStill(): boolean {
-    return this.wantsStill() || settledGraphics()?.profile.interfaceMoves === false;
+    return this.wantsStill();
   }
 
   get closing(): readonly ClosingBox[] {

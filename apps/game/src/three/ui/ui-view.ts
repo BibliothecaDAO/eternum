@@ -1,3 +1,4 @@
+import { settledGraphics } from "@/three/render-profile";
 import { DRAG_DOWN_CLOSES_PX, openModalLayer, openSheetLayer, refreshInertOutside } from "@/utils/page-layers";
 
 import { type RowsInView, type UiPlaced, type UiPlacedRows, UiLayout, withSent } from "./ui-layout";
@@ -20,6 +21,7 @@ import {
 import { groundOf, UiMistMemory, type UiTouch } from "./ui-mist-memory";
 import type { UiMistShown } from "./ui-mist-look";
 import { drawText } from "./ui-pen";
+import { UiPressFall } from "./ui-press-fall";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
 import { fontOf, forgetTextMeasures, textWidth, typedPieces } from "./ui-type";
 
@@ -136,6 +138,7 @@ export class UiView {
   private focused: string | null = null;
   private ink: UiInk | null = null;
   private held: string | null = null;
+  private heldPlaced: UiPlaced | null = null;
   private tipped: string | null = null;
   private tipOwner: HTMLElement | null = null;
   private drag: Drag | null = null;
@@ -146,7 +149,8 @@ export class UiView {
   private caretShown = false;
   private caretBlink: ReturnType<typeof setInterval> | undefined;
   private stale = true;
-  private readonly mists = new UiMistMemory(() => this.style.isStill?.() ?? false);
+  private readonly mists = new UiMistMemory(() => this.standsStill());
+  private readonly falls = new UiPressFall(() => this.standsStill());
   private readonly listening = new AbortController();
 
   constructor(
@@ -218,6 +222,11 @@ export class UiView {
     }
     this.runOut();
     if (this.mists.settle()) this.stale = true;
+    if (this.falls.settle()) this.stale = true;
+  }
+
+  private standsStill(): boolean {
+    return this.style.isStill?.() === true || settledGraphics()?.profile.interfaceMoves === false;
   }
 
   private runOut(): void {
@@ -431,6 +440,11 @@ export class UiView {
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
     const paint = groundOf(this.paintOf(placed.id, node));
     if (paint) painter.plate(x, y, width, height, paint, clip);
+    const depth = paint?.sinks ? this.falls.depthOf(placed.id, placed.id === this.held) : 0;
+    if (paint?.pressed && depth > 0 && depth < 1) {
+      const leaving = { ...paint, ...paint.pressed };
+      painter.moved({ x: 0, y: 0, scale: 1, opacity: depth }, () => painter.plate(x, y, width, height, leaving, clip));
+    }
     const mist = paint?.mist && this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node));
     if (mist) painter.mist(x, y, width, height, mist.behind, clip);
     const { ink } = this;
@@ -439,7 +453,12 @@ export class UiView {
     else {
       const inside = node.clipped ? overlap(clip, edgesOf(placed, y, paint)) : clip;
       const left = { left: x, right: x + width * this.leftOf(placed.id), top: y, bottom: y + height };
-      this.drawChildren(painter, placed, shift, node.runsOut === undefined ? inside : overlap(inside, left));
+      this.drawChildren(
+        painter,
+        placed,
+        shift + (paint?.sinks ?? 0) * depth,
+        node.runsOut === undefined ? inside : overlap(inside, left),
+      );
     }
     this.ink = ink;
     if (mist?.over) painter.mist(x, y, width, height, mist.over, clip);
@@ -944,7 +963,9 @@ export class UiView {
   private setHeld(placed: UiPlaced | null): void {
     const id = placed?.id ?? null;
     if (id === this.held) return;
+    if (this.held !== null && isSinking(this.heldPlaced)) this.falls.letGo(this.held);
     this.held = id;
+    this.heldPlaced = placed;
     this.stale = true;
   }
 
@@ -960,6 +981,9 @@ export class UiView {
     this.stale = true;
   }
 }
+
+const isSinking = (placed: UiPlaced | null): boolean =>
+  placed?.node.kind === "box" && placed.node.paint?.sinks !== undefined && Boolean(placed.node.element?.press);
 
 const clamp = (value: number, least: number, most: number): number =>
   Math.max(least, Math.min(value, Math.max(least, most)));
