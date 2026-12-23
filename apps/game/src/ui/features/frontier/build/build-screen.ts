@@ -115,7 +115,7 @@ const buildGroup = (
 };
 
 const groupHead = (group: BuildGroup, { type, tone, phone }: HudLook): UiBox => {
-  const word = text(words.buildGroups[group], type.caps, tone.gold, {
+  const word = text(words.buildGroups[group], phone ? type.labelStrong : type.caps, tone.gold, {
     align: phone ? "center" : "start",
     shrink: true,
   });
