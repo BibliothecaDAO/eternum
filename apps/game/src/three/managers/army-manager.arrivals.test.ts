@@ -31,7 +31,7 @@ const at = (army: number, { x, z }: { x: number; z: number }) => ({
 });
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   figures = [];
   useUIStore.setState({ showBlankOverlay: false });
   vi.spyOn(ClipTroopArmyLayer.prototype, "update").mockImplementation(() => {});
