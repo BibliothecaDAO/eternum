@@ -1,6 +1,7 @@
 import type { PlaceScreen } from "@/three/launcher/place";
 import { button, loadingRows, outlined, panel, read, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
+import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -43,16 +44,16 @@ const DESKTOP_WIDTH = 430;
 const LAYOUT = {
   phone: {
     across: 4,
-    card: { height: 76, picture: 34, gap: 1, pad: [2, 7, 2, 7], letters: TYPE.plateLine },
+    card: { height: 76, picture: 34, gap: 1, pad: [2, 7, 2, 7], letters: PLATE_LETTERS.phone.line },
     lock: { size: 15, right: 23, top: 7 },
-    name: { height: 46, title: TYPE.strong, line: TYPE.plateLine },
+    name: { height: 46, title: TYPE.strong, line: PLATE_LETTERS.phone.line },
     linesInSight: 3,
   },
   desktop: {
     across: 3,
-    card: { height: 136, picture: 72, gap: 3, pad: [0, 9, 0, 9], letters: TYPE.plateLine },
+    card: { height: 136, picture: 72, gap: 3, pad: [0, 9, 0, 9], letters: PLATE_LETTERS.desktop.line },
     lock: { size: 18, right: 28, top: 10 },
-    name: { height: 60, title: TYPE.strong, line: TYPE.plateLine },
+    name: { height: 60, title: TYPE.strong, line: PLATE_LETTERS.desktop.line },
     linesInSight: Infinity,
   },
 } as const;
