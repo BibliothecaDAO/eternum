@@ -9,6 +9,7 @@ import { usePlayRouteReadinessStore } from "./game-entry/play-route-readiness-st
 import { markSceneRequested } from "./game-entry/scene-request";
 import { GameplayAccountSync } from "./hooks/context/gameplay-account-sync";
 import { useUIStore } from "./hooks/store/use-ui-store";
+import { BootAddress } from "./play/navigation/boot-address";
 import { normalizePlayBootLocation } from "./play/navigation/play-route-boot-normalization";
 import { LocalNotificationLifecycle } from "./pwa/local-notification-lifecycle";
 import { InGameShopCheckoutHost } from "./launcher/shop/pay/in-game-checkout";
@@ -65,7 +66,7 @@ const GameRouteShell = () => {
 
   const normalizedBootHref = showBlankOverlay ? normalizePlayBootLocation(location, { worldmapReady }) : null;
   if (normalizedBootHref) {
-    return <Navigate to={normalizedBootHref} replace />;
+    return <BootAddress to={normalizedBootHref} />;
   }
 
   return (

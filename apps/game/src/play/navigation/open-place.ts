@@ -2,16 +2,11 @@ import type { MapSelectionIntent } from "@/hooks/store/map-selection";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { traceFlightMark } from "@/three/flight-trace";
 import { getActiveGameStore } from "@/sync/active-game-client";
-import { pushPage } from "@/utils/page-layers";
+import { changeAddress } from "@/utils/page-layers";
 import { configManager, getBlockTimestamp, readExpeditionRules, mapDay, type Position } from "@bibliothecadao/eternum";
 
 import { buildPlayHref, mapRouteHex, parsePlayRoute, type PlayScene } from "./play-route";
 
-/**
- * The one way the match's links move the view: the match's route on `scene` at a map position, pushed in the page for
- * the renderer to follow (urlChanged), never loaded again. The position states the space it was read in and the URL
- * carries it normalized (mapRouteHex), so every link names a place the same way. A building being placed is dropped.
- */
 export function openPlace(scene: PlayScene, position: Position, opened: () => void = () => {}): void {
   const route = parsePlayRoute(window.location);
   if (!route) throw new Error(`Cannot open a place outside a game route: ${window.location.pathname}`);
@@ -20,7 +15,7 @@ export function openPlace(scene: PlayScene, position: Position, opened: () => vo
   ui.setPreviewBuilding(null);
   const href = buildPlayHref({ ...route, scene, ...mapRouteHex(position) });
   traceFlightMark(`navigate ${href}`);
-  pushPage(href, () => {
+  changeAddress(href, () => {
     window.dispatchEvent(new Event("urlChanged"));
     traceFlightMark("urlChanged listeners done");
     opened();
