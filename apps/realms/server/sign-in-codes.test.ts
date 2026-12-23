@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { resendSignInCodes } from "./sign-in-codes";
+import { resendSignInCodes, sendIdentityEmail } from "./sign-in-codes";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -76,6 +76,19 @@ it("does not wait for a month's mails that are used up", async () => {
   vi.stubGlobal("fetch", send);
   await expect(
     resendSignInCodes("test-key", "https://play.realms.test")("player@realms.test", "123456"),
+  ).rejects.toThrow("Identity email delivery refused: 429");
+  expect(send).toHaveBeenCalledOnce();
+});
+
+it("does not hold a wallet notice for the provider's next second: its queue sends it again later", async () => {
+  const { send } = mailServiceTaking(0);
+  await expect(
+    sendIdentityEmail("test-key", {
+      sender: "Realms",
+      to: "player@realms.test",
+      subject: "Wallet changed",
+      text: "Your wallet changed.",
+    }),
   ).rejects.toThrow("Identity email delivery refused: 429");
   expect(send).toHaveBeenCalledOnce();
 });

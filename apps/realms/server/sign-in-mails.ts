@@ -8,18 +8,19 @@ const ALARMING_MAILS_A_DAY = Math.floor(PLAN_MAILS_A_MONTH / 31 / 100) * 100;
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const takeSignInMail = async (db: D1Database, network: string): Promise<boolean> => {
-  const day = today();
-  const [, taken] = await db.batch<{ asked: number }>([
-    db.prepare(`DELETE FROM "sign_in_mails" WHERE "day" < ?1`).bind(day),
-    db
-      .prepare(
-        `INSERT INTO "sign_in_mails" ("day", "network", "asked") VALUES (?1, ?2, 1)
-         ON CONFLICT ("day", "network") DO UPDATE SET "asked" = "asked" + 1 WHERE "asked" - "returned" < ?3
-         RETURNING "asked"`,
-      )
-      .bind(day, network, UNUSED_CODES_A_DAY),
-  ]);
-  return taken?.results.length === 1;
+  const taken = await db
+    .prepare(
+      `INSERT INTO "sign_in_mails" ("day", "network", "asked") VALUES (?1, ?2, 1)
+       ON CONFLICT ("day", "network") DO UPDATE SET "asked" = "asked" + 1 WHERE "asked" - "returned" < ?3
+       RETURNING "asked"`,
+    )
+    .bind(today(), network, UNUSED_CODES_A_DAY)
+    .first();
+  return taken !== null;
+};
+
+export const forgetPastSignInMails = async (db: D1Database): Promise<void> => {
+  await db.prepare(`DELETE FROM "sign_in_mails" WHERE "day" < ?1`).bind(today()).run();
 };
 
 export const giveSignInMailBack = async (db: D1Database, network: string): Promise<void> => {
