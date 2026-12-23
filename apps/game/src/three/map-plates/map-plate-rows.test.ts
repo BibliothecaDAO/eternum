@@ -1,4 +1,4 @@
-import { deepSites, rankedText } from "@bibliothecadao/types";
+import { aspectName, deepSites, rankedText, type RankedWords } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { describe, expect, it } from "vitest";
 
@@ -74,6 +74,12 @@ const camp: StructurePlate = {
 };
 
 describe("what a map plate says opened (three rows at most, never an id; at rest a thing is its token)", () => {
+  it("never opens a place's first row on an empty half: an unknown owner leaves the name alone", () => {
+    expect(read({ ...realm, owner: "", guards: null })).toEqual(["Xeswet"]);
+    expect(read({ ...realm, name: "", guards: null })).toEqual(["Moonhand"]);
+    expect(read({ ...realm, owner: words.deep.gate, name: aspectName(3), guards: null })).toEqual(["Gate | Havoc"]);
+  });
+
   it("opens an army with its player and home, then its troops, then its exact stamina on its own row", () => {
     expect(read(army)).toEqual(["djizus | Sangsang", "T3 300", "84/150"]);
     expect(read({ ...army, stamina: undefined })).toEqual(["djizus | Sangsang", "T3 300"]);
@@ -109,6 +115,13 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
       { current: 12, max: 120, perExplore: 20 },
       { current: 84, max: 120, perExplore: 20 },
     ]);
+  });
+
+  it("shows a ranked reward as its gem, without a guard or leading divider", () => {
+    const ranked: RankedWords = [{ rank: 3 }, " +1"];
+    const shrine = { ...rift, owner: "", place: undefined, name: "Shrine", guards: null, reward: ranked };
+    expect(read(shrine)).toEqual(["Shrine", "III +1"]);
+    expect(plateRows(shrine).at(-1)).toEqual([{ kind: "ranked", words: [{ rank: 3 }, " +1"] }]);
   });
 
   it("says a site whose place is its kind once, its guard beside what it pays, with no beast name", () => {

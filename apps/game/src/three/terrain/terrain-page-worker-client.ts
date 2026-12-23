@@ -1,6 +1,6 @@
 import { worldOrigin } from "../world-origin";
 import type { TerrainFogMask } from "./terrain-fog-mask";
-import type { TerrainPageWorkerResponse } from "./terrain-page-worker";
+import type { TerrainPageWorkerMessage, TerrainPageWorkerResponse } from "./terrain-page-worker";
 import type {
   PreparedTerrainPage,
   TerrainPageRequest,
@@ -36,13 +36,21 @@ export class TerrainPageWorkerClient {
   }
 
   prepare(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
+    return this.askForPage(request, false);
+  }
+
+  prepareKept(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
+    return this.askForPage(request, true);
+  }
+
+  private askForPage(request: TerrainPageRequest, isKept: boolean): Promise<PreparedTerrainPage> {
     if (this.disposed) return Promise.reject(new Error("Terrain page worker has been disposed"));
     const id = this.nextId;
     this.nextId += 1;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { props: [], reject, resolve });
       // The worker's module has its own origin; a page is built around the caller's.
-      this.worker.postMessage({ id, kind: "terrain-page", origin: worldOrigin(), request });
+      this.tell({ id, isKept, kind: "terrain-page", origin: worldOrigin(), request });
     });
   }
 
@@ -52,16 +60,30 @@ export class TerrainPageWorkerClient {
     this.nextId += 1;
     return new Promise((resolve, reject) => {
       this.pendingFogMasks.set(id, { reject, resolve });
-      this.worker.postMessage({ id, instances, kind: "fog-mask" });
+      this.tell({ id, instances: [...instances], kind: "fog-mask" });
     });
   }
 
   dispose(): void {
     if (this.disposed) return;
+    this.stopListening();
+    this.worker.terminate();
+  }
+
+  leaveOnceKept(): void {
+    if (this.disposed) return;
+    this.stopListening();
+    this.tell({ kind: "leave" });
+  }
+
+  private tell(message: TerrainPageWorkerMessage): void {
+    this.worker.postMessage(message);
+  }
+
+  private stopListening(): void {
     this.disposed = true;
     this.worker.removeEventListener("message", this.handleMessage);
     this.worker.removeEventListener("error", this.handleWorkerError);
-    this.worker.terminate();
     this.rejectAll(new Error("Terrain page worker was disposed before completing pending work"));
   }
 

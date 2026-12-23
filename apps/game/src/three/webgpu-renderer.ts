@@ -34,9 +34,20 @@ function lightTheSkyWithoutShine(): void {
   HemisphereLight.registerNode(DiffuseHemisphereLightNode);
 }
 
+type FramedRenderer = { _nodes: { nodeFrame: { renderId: number } } };
+
 export class WebGPURenderer extends ThreeRenderer {
+  private preparations = 0;
+
   constructor(parameters?: ConstructorParameters<typeof ThreeRenderer>[0]) {
     super(parameters);
     lightTheSkyWithoutShine();
+  }
+
+  override async compileAsync(...asked: Parameters<ThreeRenderer["compileAsync"]>): Promise<void> {
+    if (!this.initialized) await this.init();
+    this.preparations += 1;
+    (this as unknown as FramedRenderer)._nodes.nodeFrame.renderId = -2 * this.preparations;
+    await super.compileAsync(...asked);
   }
 }

@@ -2,11 +2,13 @@ import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-stor
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, StructureType } from "@bibliothecadao/types";
 import {
+  BoxGeometry,
   EventDispatcher,
   Group,
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   PerspectiveCamera,
   Scene,
   type WebGLRenderer,
@@ -197,6 +199,23 @@ describe("ProceduralTerrain", () => {
     terrain.dispose();
     expect(dispose).toHaveBeenCalledOnce();
     expect(basaltGeometryDispose).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["world", "procedural-terrain-land"],
+    ["ethereal", "procedural-terrain-basalt"],
+  ] as const)("draws the %s ground after a building that stands on it", async (surfacePresentation, ground) => {
+    const { default: InstancedModel } = await import("@/three/managers/instanced-model");
+    const scene = new Group();
+    scene.add(new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial()));
+    const building = new InstancedModel({ scene, animations: [] }, 1, false, "castle");
+    const terrain = new ProceduralTerrain();
+    terrain.setSurfacePresentation(surfacePresentation);
+    terrain.present([prepareTerrainPage({ ...forestRequest(), surfacePresentation })]);
+    const drawnAt = terrain.object3d.getObjectByName(ground)!.renderOrder;
+    expect(drawnAt).toBeGreaterThan(Math.max(...building.instancedMeshes.map((mesh) => mesh.renderOrder)));
+    building.dispose();
+    terrain.dispose();
   });
 
   it("atomically presents, reuses, replaces, and disposes page geometry", () => {

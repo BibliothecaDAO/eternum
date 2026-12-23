@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use parking_lot::Mutex;
 use serde_json::{Value, json};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 use crate::decode::{Decoded, Decoder, row_key};
 use crate::felt::Felt;
@@ -41,29 +41,48 @@ pub type RingRequests = mpsc::UnboundedReceiver<(RingDay, i64)>;
 pub struct HomeRing {
     rings: Mutex<Rings>,
     requests: mpsc::UnboundedSender<(RingDay, i64)>,
+    answered: watch::Sender<()>,
+}
+
+fn ring_days(game: u32, scope: &Scope) -> Result<Vec<(RingDay, i64)>, String> {
+    let Some(expedition) = scope.expedition.as_ref().filter(|expedition| expedition.day >= 0) else {
+        return Ok(Vec::new());
+    };
+    let ring_day = |home: &String| {
+        let region = entity_home_namespace(&Value::String(home.clone()))?;
+        Ok((RingDay { game, region, day: expedition.day }, expedition.day_start))
+    };
+    expedition.realms.iter().map(ring_day).collect()
 }
 
 impl HomeRing {
     pub fn new() -> (HomeRing, RingRequests) {
         let (requests, received) = mpsc::unbounded_channel();
-        (HomeRing { rings: Mutex::default(), requests }, received)
+        (HomeRing { rings: Mutex::default(), requests, answered: watch::Sender::default() }, received)
     }
 
     pub fn rows(&self, game: u32, scope: &Scope) -> Result<Vec<SetRow>, String> {
-        let Some(expedition) = scope.expedition.as_ref().filter(|expedition| expedition.day >= 0) else {
-            return Ok(Vec::new());
-        };
         let mut rows = Vec::new();
+        let days = ring_days(game, scope)?;
         let mut rings = self.rings.lock();
-        for home in &expedition.realms {
-            let region = entity_home_namespace(&Value::String(home.clone()))?;
-            let day = RingDay { game, region, day: expedition.day };
+        for (day, day_start) in days {
             match rings.rings.get(&day) {
                 Some(cached) => rows.extend(cached.rows.iter().cloned()),
-                None => self.fetch(&mut rings, day, expedition.day_start),
+                None => self.fetch(&mut rings, day, day_start),
             }
         }
         Ok(rows)
+    }
+
+    pub async fn until_read(&self, game: u32, scope: &Scope) -> Result<(), String> {
+        self.rows(game, scope)?;
+        let days = ring_days(game, scope)?;
+        let mut answered = self.answered.subscribe();
+        let read = answered.wait_for(|()| {
+            let rings = self.rings.lock();
+            days.iter().all(|(day, _)| !rings.fetching.contains(day))
+        });
+        read.await.map(|_| ()).map_err(|error| error.to_string())
     }
 
     pub fn row(&self, key: &str) -> Option<SetRow> {
@@ -126,12 +145,16 @@ impl HomeRing {
             rings.by_key.insert(row.row.key.clone(), row.clone());
         }
         rings.rings.insert(day, Ring { felts, rows });
+        drop(rings);
+        self.answered.send_replace(());
     }
 
     pub fn fail(&self, day: RingDay, timestamp: i64, error: &str) {
         let mut rings = self.rings.lock();
         rings.fetching.remove(&day);
         rings.failed.insert(day, timestamp);
+        drop(rings);
+        self.answered.send_replace(());
         eprintln!(
             "{}",
             json!({ "event": "herald_home_ring_failed", "gameId": day.game.to_string(), "regionId": day.region, "error": error })

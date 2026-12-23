@@ -199,6 +199,7 @@ describe("the quest's reward and orb", () => {
       `${words.dayBanner.quest}: ${reading.quest.name}`,
     );
     expect(drawsAspect(aspect)).toBe(true);
+    expect(frame!.surface.textContent).toContain(words.dayBanner.questFrom(aspect).toUpperCase());
   });
 
   it("falls back to orderAspect when HomeAspect is absent", () => {

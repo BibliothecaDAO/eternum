@@ -9,8 +9,8 @@ import { Shot } from "@/components/Media";
 
 # Boons and Banes
 
-Altars in [the Deep](/frontier/deep) fill your Aspect's **Boon bar**. A full bar gives your Aspect a **Boon** and sends
-a **Bane** to a rival, both for the whole next game day.
+Altars in [the Deep](/frontier/deep) fill your Faction's **Boon bar**. A full bar gives your Faction a **Boon** and
+sends a **Bane** to a rival, both for the whole next game day.
 
 <Shot
   name="frontier/bane"
@@ -19,24 +19,24 @@ a **Bane** to a rival, both for the whole next game day.
 
 ## The Boon bar
 
-- Each Altar your Aspect holds adds 1 minute to the bar for every minute held (2 Altars fill it twice as fast). The bar
+- Each Altar your Faction holds adds 1 minute to the bar for every minute held (2 Altars fill it twice as fast). The bar
   is full at {FRONTIER.deep.altarThreshold} minutes.
 - There are four kinds of Altar: Traveller, Hunter, Worker, and Warrior. The kind that gave the most minutes decides the
   Boon. On a tie, the first in that order wins.
 - When the bar is full, all four counts go back to 0. Minutes past full are lost.
-- An Aspect gets at most one Boon a day. A second bar filled on the same day stays full and gives its Boon for the day
+- A Faction gets at most one Boon a day. A second bar filled on the same day stays full and gives its Boon for the day
   after.
 
 ## The four Boons and Banes
 
-<PipeTable headers={["Altar", "Boon for your Aspect", "Bane for the rival"]}>{FRONTIER.boons.table}</PipeTable>
+<PipeTable headers={["Altar", "Boon for your Faction", "Bane for the rival"]}>{FRONTIER.boons.table}</PipeTable>
 
-- The Bane is the same kind as the Boon. It goes to the rival Aspect with the highest hyperstructure, even if that
-  Aspect already has a Bane.
+- The Bane is the same kind as the Boon. It goes to the rival Faction with the highest hyperstructure, even if that
+  Faction already has a Bane.
 - Two Banes of the same kind count once. A Boon and a Bane of the same kind cancel each other.
 - Boons and Banes run for one full game day, from day start to day end. They do not change fights, troop loss, or pay in
   the Deep.
 - The Worker Boon or Bane percent and your Doctrine percent add together. Your castle's own labor does not change.
 
-While a Bane is active, every army and realm of that Aspect shows a crimson barbed ring on the ground. For players in
-that Aspect, the map light and mist turn red.
+While a Bane is active, every army and realm of that Faction shows a crimson barbed ring on the ground. For players in
+that Faction, the map light and mist turn red.

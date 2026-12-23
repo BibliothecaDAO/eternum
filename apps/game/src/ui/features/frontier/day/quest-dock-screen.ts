@@ -1,4 +1,4 @@
-import { type AspectId, aspectName, questLine as questWordsOf } from "@bibliothecadao/types";
+import { type AspectId, aspectName, questLine as questWordsOf, sharedWords } from "@bibliothecadao/types";
 
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
@@ -50,8 +50,8 @@ export const questDockScreen = (card: QuestCard, look: HudLook, width: number): 
     {
       tint: tone,
       pictureUrl: iconUrl(ASPECT_EMISSARY_PORTRAITS[speaker], 256),
-      mark: { url: iconUrl(aspectMeaning(speaker)), label: aspectName(speaker) },
-      kicker,
+      mark: { url: iconUrl(aspectMeaning(speaker)), label: sharedWords.aspectOf(aspectName(speaker)) },
+      kicker: words.dayBanner.questFrom(speaker),
       title: name,
       label: `${kicker}: ${name}`,
       controls: [questClose(card.close, look)],

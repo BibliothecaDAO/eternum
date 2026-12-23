@@ -1,6 +1,7 @@
 import type { Plugin } from "vite";
 import { linkPreviewUrl } from "./link-preview";
 import { APP_ADDRESS } from "../src/config/app-address";
+import { GRAPHICS_POWER } from "../src/three/graphics-chip";
 import { REALMS_MARK } from "../src/ui/design-system/icon-meaning";
 
 export const appIdentity = (devEnvironment: boolean) => {
@@ -25,6 +26,7 @@ export const appIdentityHtml = (identity: ReturnType<typeof appIdentity>) =>
           .replaceAll("/images/game-", identity.icon(""))
           .replaceAll("%LINK_PREVIEW%", identity.linkPreview)
           .replaceAll("%APP_ADDRESS%", APP_ADDRESS)
-          .replaceAll("%BOOT_LOCKUP_SRC%", REALMS_MARK.lettered),
+          .replaceAll("%BOOT_LOCKUP_SRC%", REALMS_MARK.lettered)
+          .replaceAll("%GRAPHICS_POWER%", GRAPHICS_POWER),
     },
   }) satisfies Plugin;
