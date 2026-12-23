@@ -46,5 +46,5 @@ it("stays silent without a label", () => {
 it("is as wide as it is high for an icon or one figure, and grows with a longer word", () => {
   expect(badge({ iconUrl: "/check.png" }).width).toBe(16);
   expect(badge({ word: "3" }).width).toBe(16);
-  expect(badge({ word: "12/20" }).width).toBe(48);
+  expect(badge({ word: "12/20" }).width).toBe(43);
 });

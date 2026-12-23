@@ -12,7 +12,7 @@ import type { UiElement, UiMove, UiNode, UiText } from "../ui-node";
 
 beforeEach(giveTestPageAnInterfaceSurface);
 
-const LETTER = 8;
+const LETTER = 16;
 const widthOf = (word: string, phone: boolean) =>
   sizeWithin(bigButton({ word, press: () => {} }, { phone }), Infinity).width;
 

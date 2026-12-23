@@ -437,10 +437,10 @@ it.each([
       const closeConfirmed = closeIn(confirmed!);
       expect(closeConfirmed).not.toBeNull();
       await act(async () => closeConfirmed!.click());
+      await openWhy("attack");
       const fight = document.querySelector<HTMLElement>(
         '[data-tutorial-dock="attack"][data-tutorial-status="showing"]',
       );
-      await openWhy("attack");
       expect(fight?.textContent).toContain(
         wordTable.opening.lines.attack({ ...OPENING_RULES, firstFight: { tile: enemyTile, attacks: 1 } }),
       );

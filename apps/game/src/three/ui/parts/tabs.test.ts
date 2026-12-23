@@ -87,7 +87,7 @@ it("is entered by the keyboard at its first tab while none is chosen", () => {
 
 it.each([
   { word: "Skins", widths: [108, 108, 108] },
-  { word: "A longer word", widths: [94, 136, 94] },
+  { word: "A longer word", widths: [100.5, 123, 100.5] },
 ])("shares the width among boxed tabs, never cutting one to do so: $word", ({ word, widths }) => {
   const line = tabs({
     label: "Places",

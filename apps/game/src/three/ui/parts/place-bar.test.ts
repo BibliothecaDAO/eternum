@@ -1,6 +1,7 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { drawPart } from "@/testing/drawn-part";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 
 import { hudLook } from "../hud-look";
@@ -8,6 +9,8 @@ import { kitOf } from "../ui-kit";
 
 const LOOK = hudLook("frontier", true);
 const { placeBar } = kitOf(LOOK);
+beforeEach(giveTestPageAnInterfaceSurface);
+
 const doorTo = (word: string) => ({ word, iconUrl: `/${word}.webp`, href: `/${word}` });
 const BEFORE = [doorTo("near"), { ...doorTo("far"), line: "4th" }] as const;
 const AFTER = [doorTo("up"), { ...doorTo("down"), count: 7 }] as const;
