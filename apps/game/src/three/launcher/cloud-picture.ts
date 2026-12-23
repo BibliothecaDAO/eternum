@@ -28,7 +28,7 @@ class PictureNode extends TempNode<"vec4"> {
     super("vec4");
     this.updateBeforeType = NodeUpdateType.FRAME;
     this.paint.name = "Clouds";
-    this.paint.fragmentNode = vec4(draw(uv()), 0, 1);
+    this.paint.outputNode = vec4(draw(uv()), 0, 1);
   }
 
   override setup() {
