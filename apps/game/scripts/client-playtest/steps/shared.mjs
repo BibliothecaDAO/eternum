@@ -1620,7 +1620,7 @@ export async function readTheSpireCard({ browser }) {
 }
 
 const SPIRE_COMMITMENT = new RegExp(
-  `^${wordTemplateAt("spire.commits", ["|", "|"]).split("|").map(RegExp.escape).join(".+")}$`,
+  `^${wordTemplateAt("spire.commits", ["|", "|"]).split("|").map(exactly).join(".+")}$`,
 );
 
 export function spireCardOffers(layer) {
