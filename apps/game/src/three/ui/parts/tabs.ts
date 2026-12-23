@@ -52,6 +52,7 @@ const UNDER = {
   pad: [6, 4, 6, 4],
 } as const;
 const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 4, 0, 4] } as const;
+const CROWDED = { from: 4, phone: 12 } as const;
 const BOX_PAD = 4;
 const FAINT = 0.45;
 const CORNER = 6;
@@ -121,7 +122,8 @@ export const tabsOf = (look: UiLook) => {
       const strength = choice.disabled ? FAINT : 1;
       const at = phone ? "phone" : "desktop";
       const { height, letters, pad } = pictured ? UNDER : WORDS_ONLY;
-      const size = letters[at];
+      const crowded = phone && !pictured && choices.length >= CROWDED.from;
+      const size = crowded ? CROWDED.phone : letters[at];
       const wordAlone = pictured && choice.iconUrl === undefined;
       return column(
         [

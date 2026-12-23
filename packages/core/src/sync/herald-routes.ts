@@ -6,6 +6,7 @@ import type {
   HeraldGameSnapshot,
   HeraldGameStats,
   HeraldHistoryPage,
+  HeraldMessage,
   ShardManifest,
 } from "./herald-http-types";
 import { HeraldHttpError } from "./herald-http-types";
@@ -28,6 +29,7 @@ export const HERALD_ROUTES = {
     path: "/games/:id/snapshot",
     reads: { models: "list", actor: "one", owner: "one", aspect_members: "flag" },
   },
+  entry: { path: "/games/:id/entry", reads: { actor: "one", visit: "one", models: "optional list" } },
   query: { path: "/games/:id/query", reads: "a model's fields" },
   aspectMembers: { path: "/games/:id/aspects/:aspect_id/members", reads: { limit: "one", offset: "one" } },
   site: { path: "/games/:id/sites/:entity_id", reads: {} },
@@ -62,6 +64,7 @@ interface HeraldAnswers {
   manifest: ShardManifest;
   directory: HeraldGameDirectory;
   snapshot: HeraldGameSnapshot;
+  entry: readonly HeraldMessage[];
   site: Record<string, unknown>;
   aspectMembers: HeraldAspectRoster;
   history: HeraldHistoryPage;
@@ -146,7 +149,13 @@ export const heraldStreamUrl = (base: string, read: Read<typeof HERALD_STREAM>):
   return address.toString();
 };
 
-type Network = (url: string, init: RequestInit) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+interface NetworkAnswer {
+  ok: boolean;
+  status: number;
+  json(): Promise<unknown>;
+}
+
+type Network<Answered = NetworkAnswer> = (url: string, init: RequestInit) => Promise<Answered>;
 
 export interface HeraldReadOptions {
   network?: Network;
@@ -158,17 +167,40 @@ const errorCode = async (response: { json(): Promise<unknown> }): Promise<string
   return typeof body?.error === "string" ? body.error : undefined;
 };
 
-export async function readHerald<Name extends HeraldRouteName>(
+const READ_MS = 10_000;
+
+async function answerOf<Name extends HeraldRouteName, Answered extends NetworkAnswer>(
+  network: Network<Answered>,
+  timeoutMs: number,
   base: string,
   name: Name,
   read: HeraldRead<Name>,
-  { network = fetch, timeoutMs = 10_000 }: HeraldReadOptions = {},
-): Promise<Answer<Name>> {
+): Promise<Answered> {
   const url = heraldUrl(base, name, read);
   const response = await network(url, { signal: AbortSignal.timeout(timeoutMs), redirect: "manual" });
   if (!response.ok)
     throw new HeraldHttpError(`${url} answered ${response.status}`, response.status, await errorCode(response));
+  return response;
+}
+
+export async function readHerald<Name extends HeraldRouteName>(
+  base: string,
+  name: Name,
+  read: HeraldRead<Name>,
+  { network = fetch, timeoutMs = READ_MS }: HeraldReadOptions = {},
+): Promise<Answer<Name>> {
+  const response = await answerOf(network, timeoutMs, base, name, read);
   return (await response.json()) as Answer<Name>;
+}
+
+export async function readHeraldText<Name extends HeraldRouteName>(
+  base: string,
+  name: Name,
+  read: HeraldRead<Name>,
+  timeoutMs: number,
+): Promise<string> {
+  const response = await answerOf(fetch, timeoutMs, base, name, read);
+  return response.text();
 }
 
 const isFinalized = (error: unknown): boolean => error instanceof HeraldHttpError && error.code === "game_finalized";

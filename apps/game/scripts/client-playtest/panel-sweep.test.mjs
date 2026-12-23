@@ -457,6 +457,28 @@ describe("judgePanelGeometry", () => {
     expect(modal).toEqual({ ok: true, failures: [] });
   });
 
+  it("lets a window cover the bottom tab bar only while no press passes it, the page is dimmed and its close is whole", () => {
+    const close = { rect: box(320, 40, 44, 44), takesItsPress: true };
+    const modal = { takersBehind: [], brightnessLeft: 0.4, close };
+    const failuresOf = (covering) =>
+      judgePanelGeometry({
+        found: true,
+        viewport: { width: 390, height: 844, scrollWidth: 390 },
+        panel: { tag: "section", label: "Letters", rect: box(10, 20, 370, 810) },
+        tabBar: { label: "Ways", rect: box(8, 776, 374, 60) },
+        controls: [{ id: 0, tag: "button", label: "Post", rect: box(24, 780, 120, 40), ancestorIds: [] }],
+        overflows: [],
+        covering: { ...modal, ...covering },
+      }).failures.map(({ kind }) => kind);
+    expect(failuresOf({})).toEqual([]);
+    expect(failuresOf({ takersBehind: ["Research"] })).toEqual(["press-behind-window"]);
+    expect(failuresOf({ brightnessLeft: 1 })).toEqual(["page-not-dimmed"]);
+    expect(failuresOf({ brightnessLeft: null })).toEqual(["page-not-dimmed"]);
+    expect(failuresOf({ close: null })).toEqual(["close-out-of-reach"]);
+    expect(failuresOf({ close: { ...close, takesItsPress: false } })).toEqual(["close-out-of-reach"]);
+    expect(failuresOf({ close: { ...close, rect: box(350, 40, 44, 44) } })).toEqual(["close-out-of-reach"]);
+  });
+
   it("fails when the panel never opens or renders the NotFound fallback", () => {
     const missing = judgePanelGeometry({ found: false, viewport: DESKTOP_VIEWPORT });
     expect(missing.ok).toBe(false);

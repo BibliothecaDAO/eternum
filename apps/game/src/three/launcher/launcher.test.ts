@@ -1,34 +1,16 @@
 import { Scene } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { AppScreen } from "@/three/app-screen";
 import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { settleGraphics } from "@/three/render-profile";
+import { appScreen } from "@/testing/app-screen";
 import { screen } from "@/testing/screen";
 
 import type { Pose } from "./camera-pose";
 import { Launcher } from "./launcher";
 import type { PlaceFiles } from "./place";
-import { Travel } from "./travel";
 
 const REST: Pose = { target: [0, 0, 0], distance: 10, tilt: 60, turn: 0, fov: 40 };
-
-const appScreen = (drawn: Scene[]) =>
-  ({
-    compiler: {},
-    travel: new Travel(() => false),
-    isLost: false,
-    standPlace: () => {},
-    setLens: () => {},
-    interface: {
-      advance: () => {},
-      prepareFrame: () => {},
-      readyTravel: async () => {},
-      showTravel: () => {},
-      renderCovered: () => {},
-      renderFrame: ({ mainScene }: { mainScene: Scene }) => drawn.push(mainScene),
-    },
-  }) as unknown as AppScreen;
 
 const placeOf = (advance: () => void) => {
   const scene = new Scene();

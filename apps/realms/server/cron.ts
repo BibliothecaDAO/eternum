@@ -16,6 +16,7 @@ import {
   sealCodeWorldOf,
 } from "./seal-codes";
 import { settleShareInvites, shareWorldOf } from "./shares";
+import { forgetPastSignInMails } from "./sign-in-mails";
 import { grantStarknetWallets, starknetWalletGrantWorldOf } from "./starknet-wallet-grants";
 import { convertShopPayments, shopConversionWorldOf } from "./shop-conversion";
 import { tellBackupStarts } from "./wallet-backup-watch";
@@ -35,6 +36,7 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "deliver wallet notices": () => Effect.runPromise(deliverWalletNotices(env.DB, resendWalletNotices(env))),
   "deliver recovery pushes": () => deliverRecoveryPushes(env),
   "check wallet recoveries": () => checkRecoveriesWhenDue(recoveryCheckWorldOf(env)),
+  "forget past sign-in mails": () => forgetPastSignInMails(env.DB),
   "finish account deletions": () => finishAccountDeletions(env),
   "mint bought gift Seals": () => mintBoughtGiftSeals(giftSealWorldOf(env, fetch)),
   "deliver redeemed Seals": () => deliverSeals(sealCodeWorldOf(env, fetch)),

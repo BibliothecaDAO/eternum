@@ -87,7 +87,9 @@ const startLauncher = async (): Promise<Launcher> => {
     lateLoads.load(() => import("@/three/launcher/launcher")),
     lateLoads.load(() => import("@/three/app-screen")),
   ]);
-  return new Launcher(await openAppScreen(IS_MOBILE, wantsLessMotion), iconUrl("order-brilliance"));
+  const walker = new Launcher(await openAppScreen(IS_MOBILE, wantsLessMotion), iconUrl("order-brilliance"));
+  if (useStandingPlace.getState().opened) walker.skipFirstScreen();
+  return walker;
 };
 
 const openLauncher = (): Promise<Launcher> => {
@@ -98,10 +100,8 @@ const openLauncher = (): Promise<Launcher> => {
   return launcher;
 };
 
-let cameThroughMatch = false;
-
 const opensTheLauncher = (name: PlaceName): boolean =>
-  !useStandingPlace.getState().opened && !cameThroughMatch && OPENING_PLACES.includes(name);
+  !useStandingPlace.getState().opened && OPENING_PLACES.includes(name);
 
 const othersOf = (name: PlaceName): PlaceName[] => OPENING_PLACES.filter((place) => place !== name);
 
@@ -185,11 +185,15 @@ export function endTravelTo(name: PlaceName): void {
 
 export async function leaveLand(): Promise<void> {
   leavePlaces();
-  cameThroughMatch = true;
-  const [walker, home] = await Promise.all([launcher, IS_MOBILE ? null : PLACE_FILES.home().catch(() => null)]);
-  if (useStandingPlace.getState().wanted !== null) return;
-  walker?.leaveLand(home);
-  useStandingPlace.setState({ drawn: false });
+  useStandingPlace.setState({ opened: true });
+  if (launcher) await takeLauncherOff(launcher);
+  if (useStandingPlace.getState().wanted === null) useStandingPlace.setState({ drawn: false });
+}
+
+async function takeLauncherOff(opened: Promise<Launcher>): Promise<void> {
+  void opened.then((walker) => walker.skipFirstScreen()).catch(() => undefined);
+  const [walker, home] = await Promise.all([opened, IS_MOBILE ? null : PLACE_FILES.home().catch(() => null)]);
+  if (useStandingPlace.getState().wanted === null) walker.leaveLand(home);
 }
 
 export const prepareNeighbours = (name: PlaceName): void => {

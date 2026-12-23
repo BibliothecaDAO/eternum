@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { TYPE, VIEW_STYLE } from "@/three/ui/ui-kit";
@@ -48,8 +48,19 @@ const collect = (selector: string) => {
   return JSON.parse(run() as string);
 };
 
+const frontmostAt = (x: number, y: number): Element | null =>
+  [...document.body.querySelectorAll("*")].findLast((element) => {
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+    return !element.closest("[inert]") && x >= left && x < right && y >= top && y < bottom;
+  }) ?? null;
+
+beforeEach(() => {
+  Object.defineProperty(document, "elementFromPoint", { configurable: true, value: frontmostAt });
+});
+
 afterEach(() => {
   document.body.innerHTML = "";
+  Reflect.deleteProperty(document, "elementFromPoint");
 });
 
 describe("panel sweep in-browser collector", () => {
@@ -426,6 +437,30 @@ describe("panel sweep in-browser collector", () => {
     setRect(sheet, 0, 0, 390, 844);
     const overlayVerdict = judgePanelGeometry(collect("[data-kit-sheet]"), { category: "overlay-sheet" });
     expect(overlayVerdict).toEqual({ ok: true, failures: [] });
+  });
+
+  it("reads what still takes a press behind a window over the tab bar, and whether its close does", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
+    document.body.innerHTML = `
+      <main><button type="button">Behind</button><nav aria-label="Places">Places</nav></main>
+      <div id="layer"><section aria-label="Letters"><button type="button" aria-label="Close"></button></section></div>
+      <aside></aside>
+    `;
+    const [behind, close] = [...document.querySelectorAll("button")];
+    setRect(behind!, 0, 0, 390, 20);
+    setRect(document.querySelector("nav")!, 8, 776, 374, 60);
+    setRect(document.querySelector("section")!, 10, 20, 370, 810);
+    setRect(close!, 320, 40, 44, 44);
+    const covering = () => collect("section").covering;
+    expect(covering()).toMatchObject({ takersBehind: ["Behind", "Places"], close: { takesItsPress: true } });
+
+    document.querySelector("main")!.setAttribute("inert", "");
+    setRect(document.querySelector("#layer")!, 0, 0, 390, 844);
+    expect(covering()).toMatchObject({ takersBehind: [], close: { takesItsPress: true } });
+
+    setRect(document.querySelector("aside")!, 330, 30, 30, 30);
+    expect(covering()).toMatchObject({ takersBehind: ["aside"], close: { takesItsPress: false } });
   });
 
   it("measures RealmCard cells even alongside an absolute LandingDelta and catches a 2.3px mismatch", () => {

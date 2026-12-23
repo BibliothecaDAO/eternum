@@ -16,7 +16,8 @@ export const priceSamples: PartSamples = ({ kit, iconUrl }) => {
     kit.price({ value: "$4.99", tag: { width: 150, height: 46 } }),
     kit.price({ value: "1,500", iconUrl, tag: { width: 104, height: 38 } }),
     kit.price({ value: "$4.99", tag: { width: 130, height: 34 } }),
-    kit.price({ value: "Owned", off: true, tag: { width: 104, height: 38 } }),
+    kit.price({ value: "Kept", state: "owned", tag: { width: 104, height: 38 } }),
+    kit.price({ value: "$4.99", state: "off", tag: { width: 104, height: 38 } }),
     ...[true, false].flatMap((phone) => [
       kit.price({ ...held, opens, overScene: { phone } }),
       kit.price({ ...held, opens, overScene: { phone }, addIconUrl: iconUrl }),

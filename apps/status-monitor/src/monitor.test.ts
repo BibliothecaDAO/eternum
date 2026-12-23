@@ -50,6 +50,7 @@ const network =
     if (url.endsWith("/api/factory/health"))
       return response({ service: "launch", dependencies, failedRuns: [], joinFailure: null, strandedRuns: [] });
     if (url.endsWith("/api/guardian")) return response({ publicKey: "0x1", accountClassHash: "0x2" });
+    if (url.endsWith("/api/health/sign-in-mails")) return response({ success: true });
     if (url.endsWith("/api/health/accounts") || url.endsWith("/api/chat/health")) return response({ success: true });
     if (url.endsWith("/api/health/layerswap"))
       return response({
@@ -83,6 +84,7 @@ it("probes every public path and world, not merely a directory200", async () => 
   expect(result.probes.map((p) => [p.id, p.status])).toEqual([
     ["play", "up"],
     ["accounts", "up"],
+    ["sign-in-mails", "up"],
     ["directory", "up"],
     ["blitz", "up"],
     ["launch", "up"],
@@ -526,6 +528,15 @@ const observe = (
   return { state, alerts };
 };
 const MINUTES = SUSTAINED_SECONDS / 60;
+
+it("emails once when the day's sign-in mails pass their number", async () => {
+  const spent = network({
+    [`${valueTargets.playUrl}/api/health/sign-in-mails`]: Response.json({ success: false }, { status: 503 }),
+  });
+  const { probes } = await probeServices(spent, now, [], valueTargets);
+  const run = observe({ state: null, alerts: NO_ALERTS }, now, MINUTES + 5, probes as ReturnType<typeof probe>[]);
+  expect(run.alerts.outbox.map(({ subject }) => subject)).toEqual(["[staging] Sign-in mail allowance: unavailable"]);
+});
 
 it("emails an outage of something players use once it lasts ten minutes, once, and again when it resolves", () => {
   expect(SUSTAINED_SECONDS).toBe(600);

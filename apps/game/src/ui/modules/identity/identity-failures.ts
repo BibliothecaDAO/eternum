@@ -1,4 +1,4 @@
-import { IdentityRequestError } from "@realms-world/identity";
+import { IdentityRequestError, type SocialProvider } from "@realms-world/identity";
 import { L2_CHAIN } from "@/runtime/l2-rpc";
 import { words } from "@/ui/design-system/kit/words";
 import { PasskeyUnavailableError } from "./passkey";
@@ -29,7 +29,10 @@ const NAMED_REFUSALS: Record<string, string> = {
   INVALID_OTP: "Wrong code. Check it and try again.",
   OTP_EXPIRED: "Code expired. Request a new one.",
   TOO_MANY_ATTEMPTS: "Too many tries. Request a new code.",
-  too_many_codes: "Too many codes. Wait a minute.",
+  too_many_codes: words.signIn.tooManyCodes,
+  code_not_sent: words.signIn.codeNotSent([]),
+  no_codes_today: words.signIn.noCodesToday([]),
+  too_many_sign_ins: words.signIn.networkBusy,
   WALLET_NOT_DEPLOYED: `Deploy this wallet on ${L2_CHAIN.label} first.`,
   WALLET_LINKED_ELSEWHERE: "Wallet is linked to another account. Use another.",
   email_not_verified: "Verify that account's email first, or sign in with an email code.",
@@ -97,6 +100,13 @@ export const failureSentence = (action: IdentityAction, cause: unknown): string 
   // The browser's own refusal: the player closed the passkey sheet, or it timed out.
   if ((cause as { name?: unknown } | null)?.name === "NotAllowedError") return "Passkey cancelled. Try again.";
   return FALLBACK[action];
+};
+
+export const sendCodeFailure = (providers: readonly SocialProvider[], cause: unknown): string => {
+  const sentence = failureSentence("send-code", cause);
+  const code = cause instanceof IdentityRequestError ? cause.code : undefined;
+  if (code === "code_not_sent") return words.signIn.codeNotSent(providers);
+  return code === "no_codes_today" ? words.signIn.noCodesToday(providers) : sentence;
 };
 
 /** The server names why a name was refused (NAME_TAKEN, NAME_INVALID:<rule>); the player reads one sentence. */

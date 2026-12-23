@@ -86,6 +86,25 @@ describe("createHeraldGameSyncSession", () => {
     ]);
   });
 
+  it("counts the receiving of an entry page from the moment it is asked for", async () => {
+    const fetchMock = vi.fn(async () => new Response("[]", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const onSnapshotPhaseStarted = vi.fn();
+    const session = createSession({ observer: { onSnapshotPhaseStarted } });
+    const { entry } = (
+      session.transport as unknown as {
+        options: { entry: (selection: { actor: string | null; visit: string | null }) => Promise<string> };
+      }
+    ).options;
+    const page = entry({ actor: "0x111", visit: null });
+    expect(onSnapshotPhaseStarted.mock.calls).toEqual([["receiving"]]);
+    await expect(page).resolves.toBe("[]");
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      "https://herald.realms.test/games/54/entry?actor=0x111",
+    ]);
+    vi.unstubAllGlobals();
+  });
+
   it("resets story events when the session is created and forwards stream facts to the observer", () => {
     const observer = {
       onDiffReceived: vi.fn(),

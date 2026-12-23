@@ -25,7 +25,7 @@ interface HeldOptions extends Omit<PriceAmount, "short"> {
 interface TagOptions {
   value: string;
   iconUrl?: string;
-  off?: boolean;
+  state?: "owned" | "off";
   tag: { width: number; height: 46 | 38 | 34 };
 }
 
@@ -101,12 +101,13 @@ export const priceOf = (look: UiLook) => {
     );
   };
 
-  const onTag = ({ value, iconUrl, off = false, tag: { width, height } }: TagOptions): UiBox => {
+  const onTag = ({ value, iconUrl, state, tag: { width, height } }: TagOptions): UiBox => {
+    const plate = state === "owned" ? surface.secondary.rest : surface.primary.rest;
     const letters = height >= TAG.largeFrom ? type.strongLarge : type.strong;
     return row(
       [
         iconUrl !== undefined && image(iconUrl, TAG.icon),
-        text(value, letters, off ? tone.muted : tone.ink, { lines: 1, shrink: true }),
+        text(value, letters, state === "off" ? tone.muted : tone.ink, { lines: 1, shrink: true }),
       ],
       {
         width,
@@ -115,7 +116,7 @@ export const priceOf = (look: UiLook) => {
         pad: [0, TAG.side, 0, TAG.side],
         align: "center",
         justify: "center",
-        paint: off ? undefined : { ...surface.primary.rest, pressed: undefined, mist: undefined },
+        paint: state === "off" ? undefined : { ...plate, pressed: undefined, mist: undefined },
       },
     );
   };
