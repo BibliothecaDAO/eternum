@@ -126,10 +126,13 @@ export const purseLine = (purse: Purse, open: Open, phone: boolean): UiBox =>
     { gap: phone ? 10 : 16, align: "center" },
   );
 
-interface PlaceRoom {
+export interface PlaceRoom {
   top: number;
   foot: number;
 }
+
+export const inTheMiddle = (node: UiBox, { width }: PlaceScreen, { top, foot }: PlaceRoom): UiBox =>
+  column([node], { width, height: foot - top, offset: [0, top], align: "center", justify: "center" });
 
 interface PlaceOnBar {
   title: string;

@@ -75,10 +75,13 @@ const raceBody = (view: SeasonRacePage, actions: SeasonPageActions, wide: boolea
     ],
     { gap: 12, grow: wide ? 1 : undefined },
   );
-  const board = column([gloryBoard(crestsWithin(view, space), actions, !wide), ...unnamedRows(view, space)], {
-    gap: 8,
-    grow: wide ? 1.4 : undefined,
-  });
+  const board = column(
+    [gloryBoard(crestsWithin(view, space), actions, { phone: !wide }), ...unnamedRows(view, space)],
+    {
+      gap: 8,
+      grow: wide ? 1.4 : undefined,
+    },
+  );
   return [wide ? row([race, board], { gap: 16, align: "start" }) : column([race, board], { gap: 12 })];
 };
 

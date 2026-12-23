@@ -179,9 +179,9 @@ const frontier = (withRealm: boolean) =>
     player_count: 1240,
     aspect_members: { 1: 389, 2: 412, 3: 314, 4: 298 },
     aspect_race: {
-      finish_height: 10_000,
+      finish_height: 100_000,
       season_days: 50,
-      heights: { 1: 6_400, 2: 7_850, 3: 4_100, 4: 2_900 },
+      heights: { 1: 64_000, 2: 78_500, 3: 41_000, 4: 29_000 },
       altar_threshold: 3_000,
       altars: {
         1: { Traveller: 400, Hunter: 1_240, Worker: 400, Warrior: 0 },

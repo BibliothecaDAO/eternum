@@ -71,13 +71,13 @@ function standSeason(world: RaceWorld, screen: () => PlaceScreen): SeasonPlace {
     },
     feet(clear) {
       const at = wholeScreenOf(clear);
-      const { camera, entries, towerHeights } = world;
+      const { camera, towers, entries, towerHeights } = world;
       camera.clearViewOffset();
       camera.aspect = aspectOf(at);
       setCameraToPose(camera, raceStand(lookOf(at), aspectOf(at)));
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      return projectRacePlateAnchors(camera, entries, towerHeights, FOOT_RANGE).map(
+      return projectRacePlateAnchors(camera, towers, entries, towerHeights, FOOT_RANGE).map(
         ({ aspectId, leftPercent, topPercent }) => ({
           aspectId,
           x: (leftPercent / 100) * at.width,
