@@ -59,6 +59,8 @@ const DESKTOP = {
 const NARROW_UNDER = 370;
 const WIDTH = { phoneMargin: 4, share: 0.75, least: 920, most: 1080 } as const;
 const STACKED = { iconTop: 9, iconRise: 10, wordFoot: 26, wordRise: 17 } as const;
+const LEAST_LETTERS = 12;
+const BREAKS = /(?<=[-\s])/;
 const BESIDE = { rise: 0.14, gap: 10, letters: 18, spacing: 0.5 } as const;
 
 const measuresAt = ({ width, phone }: PlaceBarScreen) => {
@@ -169,7 +171,10 @@ export const placeBarOf = (look: UiLook) => {
     const { width, height, letters, besideWord } = play;
     const usual = { ...titled(type.title), size: letters, line: Math.round(letters * 1.2) };
     const room = width - besideWord * 2;
-    const size = Math.min(letters, Math.floor((letters * room) / textWidth(word, usual)));
+    const fitting = (part: string) => Math.min(letters, Math.floor((letters * room) / textWidth(part, usual)));
+    const lines = fitting(word) < LEAST_LETTERS ? word.split(BREAKS) : [word];
+    const size = Math.min(...lines.map(fitting));
+    const style = { ...usual, size, line: Math.round(size * 1.2) };
     const orderSign = signUrl !== undefined && {
       ...stack([image(SIGN_PICTURE, sign.width, { height: sign.height }), image(signUrl, sign.across)], {
         width: sign.width,
@@ -183,12 +188,10 @@ export const placeBarOf = (look: UiLook) => {
     return plate(
       stack(
         [
-          row([text(word, { ...usual, size }, disabled ? tone.muted : tone.ink, { lines: 1 })], {
-            width,
-            height,
-            align: "center",
-            justify: "center",
-          }),
+          column(
+            lines.map((part) => text(part.trim(), style, disabled ? tone.muted : tone.ink, { lines: 1 })),
+            { width, height, align: "center", justify: "center" },
+          ),
           orderSign,
         ],
         {

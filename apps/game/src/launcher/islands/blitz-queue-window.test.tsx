@@ -9,7 +9,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { BlitzQueueWindow } from "./blitz-queue-window";
 
 const JOINED = "2027-01-01T19:01:00.000Z";
-const QUEUE: BlitzQueue = { window: { open: true, opensAt: null, closesAt: null }, place: null, match: null };
+const QUEUE: BlitzQueue = { window: { open: true, closesAt: null }, place: null, match: null };
 
 afterEach(async () => {
   await leaveLauncherPages();

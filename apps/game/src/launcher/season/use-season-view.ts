@@ -78,7 +78,7 @@ export const useSeasonView = (address: string | null) => {
         over,
         seeSeason:
           address === null && over && ownAspect !== null ? () => navigate(resultsHref(gameRefOf(season))) : null,
-        outcome: address === null ? null : outcomeOf(race.winner),
+        outcome: over ? outcomeOf(race.winner) : null,
         note: isSeasonOne(gameRefOf(season)) ? words.recap.seasonOneScale : null,
         result: address === null ? null : result,
         cards: aspectCardsOf({
