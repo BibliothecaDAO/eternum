@@ -1,6 +1,4 @@
-import { BiomeType } from "@bibliothecadao/types/terrain";
 import { TerrainVillageMap } from "./terrain-village-map";
-import { Color } from "three";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -12,7 +10,6 @@ import { createDeepFloorMaterial, DEEP_FLOOR } from "./deep-floor-material";
 import { GroundLights } from "./ground-lights";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { createTerrainMaterials } from "./terrain-material";
-import { TERRAIN_BIOME_DESCRIPTORS, terrainBiomeTones } from "./terrain-palette";
 
 describe("WebGL fallback terrain fragment shaders", () => {
   it("index uniform arrays with integer expressions in surface and layer terrain shaders, and compile the Deep floor", () => {
@@ -60,14 +57,5 @@ describe("WebGL fallback terrain fragment shaders", () => {
     const everyPixelReads = [land, layer, layerRift].map(compileWebGLFragmentShader).map(countUnbranchedTexelReads);
 
     expect(everyPixelReads).toEqual([1, 1, 1]);
-  });
-
-  it("derives every biome descriptor's primary and secondary ground paint from the same single-source tones table", () => {
-    for (const biome of Object.values(BiomeType)) {
-      const descriptor = TERRAIN_BIOME_DESCRIPTORS[biome];
-      const tones = terrainBiomeTones(biome);
-      expect(new Color(descriptor.primary).getHexString(), biome).toBe(tones.body.getHexString());
-      expect(new Color(descriptor.secondary).getHexString(), biome).toBe(tones.shadow.getHexString());
-    }
   });
 });

@@ -13,7 +13,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { weldVertices } from "./procgen-geometry";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 
-export const RUIN_VARIANT_COUNT = 4;
+const RUIN_VARIANT_COUNT = 4;
 export type RuinVariant = 0 | 1 | 2 | 3;
 export const RUIN_VARIANTS: readonly RuinVariant[] = [0, 1, 2, 3];
 
@@ -25,7 +25,7 @@ export function ruinKitPath(variant: RuinVariant): string {
 
 export const RUIN_KIT_PATHS: readonly string[] = RUIN_VARIANTS.map(ruinKitPath);
 
-export function parseRuinKitPath(path: string): RuinVariant | null {
+function parseRuinKitPath(path: string): RuinVariant | null {
   if (!path.startsWith(RUIN_KIT_PREFIX)) return null;
   const suffix = path.slice(RUIN_KIT_PREFIX.length);
   if (!/^[0-9]+$/.test(suffix)) return null;

@@ -30,7 +30,7 @@ import { seededRandom } from "../utils/seeded-random";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { VILLAGE_PATH_REACH } from "../terrain/village-lanes";
 
-export const REALM_BUILDING_FAMILIES = ["farm", "workshop", "barracks"] as const;
+const REALM_BUILDING_FAMILIES = ["farm", "workshop", "barracks"] as const;
 export type RealmBuildingFamily = (typeof REALM_BUILDING_FAMILIES)[number];
 
 export const REALM_BUILDING_TIERS = [1, 2, 3, 4, 5] as const;
@@ -102,7 +102,7 @@ export function realmBuildingKitPath(family: RealmBuildingFamily, tier: number):
   return `${REALM_BUILDING_KIT_PREFIX}${family}:${clamped}`;
 }
 
-export function parseRealmBuildingKitPath(
+function parseRealmBuildingKitPath(
   path: string,
 ): { readonly family: RealmBuildingFamily; readonly tier: RealmBuildingTier } | null {
   if (!path.startsWith(REALM_BUILDING_KIT_PREFIX)) return null;
@@ -118,7 +118,7 @@ export function isRealmBuildingKitPath(path: string): boolean {
   return parseRealmBuildingKitPath(path) !== null;
 }
 
-export function createRealmBuildingKit(family: RealmBuildingFamily, tier: RealmBuildingTier): GLTF {
+function createRealmBuildingKit(family: RealmBuildingFamily, tier: RealmBuildingTier): GLTF {
   const parts: AnimatedKitParts = { masonry: [], glow: [] };
   BUILDING_BUILDERS[family][tier](parts, tier);
   return assembleAnimatedHearthBuildingGltf(`realm-building-${family}-${tier}`, parts, Math.PI);
