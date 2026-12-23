@@ -191,6 +191,6 @@ export const raceAtRest = (
     { ...seasonStatus(race, doors.openPast, screen), offset: [side, top] },
     race.outcome && { ...outcomeLine(race.outcome, inside), offset: [side, top + STATUS.phone.height + GAP] as const },
     ...plates,
-    row([atFoot], { width: screen.width, justify: "center", offset: [0, footTop], silent: true }),
+    row([atFoot], { width: screen.width, justify: "center", offset: [0, footTop] }),
   ];
 };
