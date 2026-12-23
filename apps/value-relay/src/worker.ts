@@ -41,6 +41,7 @@ import { beginCause, causeDue, completeCause, raiseCause, retryCause } from "./l
 import { onIdentityChain } from "./ledger-chain";
 import { refundSlotOnLedger } from "./blitz-launch";
 import { ShardReader, shardConnection } from "./shard-rpc";
+import { keepDeepPaid } from "./deep-upkeep";
 import { settleEndedGames } from "./game-end";
 import { runShardJobs, type JobFailure } from "./shard-jobs";
 import { raceReceiptKey, settleFinishedRaces, settleRace, type RaceReceipt, type RaceSettlement } from "./race-rewards";
@@ -256,6 +257,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
         "settle ended games": () => settleEndedGames(target, shard.url),
         "pay race rewards": () =>
           settleFinishedRaces(target, shard.url, finals, (settlement) => ledgerOf(this.env).settleRace(settlement)),
+        "keep the Deep paid": () => keepDeepPaid(target, shard.url),
       },
       secretsOf(this.env),
     );

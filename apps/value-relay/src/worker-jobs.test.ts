@@ -1,5 +1,7 @@
 const settleEnded = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
 vi.mock("./game-end", () => ({ settleEndedGames: settleEnded }));
+const deep = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
+vi.mock("./deep-upkeep", () => ({ keepDeepPaid: deep }));
 const races = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
 vi.mock("./race-rewards", async (original) => ({
   ...(await original<typeof import("./race-rewards")>()),
@@ -375,6 +377,32 @@ it.each([
     expect(data.get("reconcile:due")).toBeUndefined();
   },
 );
+
+it("settles games and pays races before the Deep, and reports their failures beside the Deep's own", async () => {
+  const ran: string[] = [];
+  settleEnded.mockImplementationOnce(async () => {
+    ran.push("settle");
+    return [{ game: 7, error: new Error("shard_receipt_unavailable") }];
+  });
+  races.mockImplementationOnce(async () => {
+    ran.push("races");
+    throw new Error("herald unavailable");
+  });
+  deep.mockImplementationOnce(async () => {
+    ran.push("deep");
+    throw new Error("snapshot_row_missing");
+  });
+  const data = new Map<string, unknown>();
+  await shardRelay(data).tick("0x1");
+  expect(ran).toEqual(["settle", "races", "deep"]);
+  expect(data.get("shardTick")).toMatchObject({
+    job_failures: [
+      { job: "settle ended games", game: 7 },
+      { job: "pay race rewards", game: null },
+      { job: "keep the Deep paid", game: null },
+    ],
+  });
+});
 
 it("asks again after an hourly reconciliation whose recovery read failed", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
