@@ -189,6 +189,8 @@ AREAS = {
         "contracts/l2/ledger/src/contract.cairo",
         "deploy/athanor/**",
         "deploy/first/**",
+        "apps/herald-rs/check/load-proof.ts",
+        "apps/herald-rs/check/recording-directory.ts",
         "apps/game/package.json",
         "apps/game/src/shell/frame/environment.ts",
         "contracts/l2/ledger/scripts/commands/deployment/**",

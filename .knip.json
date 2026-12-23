@@ -31,6 +31,7 @@
         "deploy/athanor/scripts/unapproved-devices.ts!",
         "docs/taskmarket/*/check.mjs",
         "apps/herald-rs/check/check.ts",
+        "apps/herald-rs/check/check-load.ts",
         "apps/herald-rs/check/readers.ts",
         "apps/herald-rs/check/record.ts",
         "apps/herald-rs/check/record-preconfirmed.ts",

@@ -3,9 +3,10 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { recordingDirectory } from "./recording-directory";
 
 export const root = resolve(import.meta.dir, "../../..");
-export const data = process.env.HERALD_RS_DATA!;
+export const data = recordingDirectory;
 export const out = join(process.env.FLOW_TMP ?? mkdtempSync(join(tmpdir(), "herald-rs-")), "herald-rs");
 mkdirSync(out, { recursive: true });
 const binary = join(root, "apps/herald-rs/target/release/herald-rs");
@@ -58,6 +59,7 @@ function freePort(): string {
   return String(port);
 }
 
+const POSTGRES_IMAGE = "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9";
 const SETUP_SERVER_PORT = 5432;
 const POSTGRES_PORT = SETUP_SERVER_PORT + 1;
 
@@ -67,7 +69,7 @@ export async function startPostgres() {
   own(() => rmSync(directory, { recursive: true, force: true }));
   const container = ["docker", "run", "--rm", "--detach", "--network", "none", "--env", "POSTGRES_PASSWORD=herald"];
   const settings = ["-c", "unix_socket_directories=/var/run/postgresql,/sockets", "-c", `port=${POSTGRES_PORT}`];
-  const id = command([...container, "--volume", `${directory}:/sockets`, "postgres:17", ...settings]);
+  const id = command([...container, "--volume", `${directory}:/sockets`, POSTGRES_IMAGE, ...settings]);
   own(() => Bun.spawnSync(["docker", "rm", "--force", id], { stdout: "ignore", stderr: "ignore" }));
   const url = (database: string) =>
     `postgres://postgres:herald@${encodeURIComponent(directory)}:${POSTGRES_PORT}/${database}`;

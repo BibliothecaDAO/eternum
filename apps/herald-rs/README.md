@@ -89,14 +89,19 @@ marker persisted across restarts.
 
 ## Checks
 
-`check/run.sh` runs the built binary on a recording of production (kept outside the repository, pinned by
-`check/data.sha256`): a restore and 3,000 replayed blocks, live heads, an overlay of real pre-confirmed receipts, ten
-handovers under live clients, a finished Frontier game, every release's rules, a cut database, a block it must refuse
-and 10,000 stream clients. The answers are hashed by route, table and stream into `check/golden.json`; a change that
-means to alter an answer, and a new release, whose rules the file does not hold yet, rewrite it with
+`check/run.sh answers` (`build.sh herald-rs`) runs the built binary on a recording of production (kept outside the
+repository, pinned by `check/data.sha256`): a restore and 3,000 replayed blocks, live heads, an overlay of real
+pre-confirmed receipts, ten handovers under live clients, a finished Frontier game, every release's rules, a cut
+database and a block it must refuse. The answers are hashed by route, table and stream into `check/golden.json`; a
+change that means to alter an answer, and a new release, whose rules the file does not hold yet, rewrite it with
 `build.sh herald-rs-write`, so the review shows which answers moved. Each run leaves the digest and first thousand
 characters of every answer in `$FLOW_TMP/herald-rs/answers`: two runs' files name the path and the block that moved.
 `check.ts --whole '<group>'` keeps that group's answers whole, to find the row.
+
+`check/run.sh load` (`build.sh herald-rs-load`) judges its speed, memory and processor time under up to 10,000 stream
+clients on the same recording, so it runs alone on its machine. A landing runs it when Herald, this check with its
+recording, budgets and database image, or the contracts' schema or codec changes. A run that passes leaves a record of
+its commit's files beside the recording (`check/load-proof.ts`), and a production deploy refuses a commit without one.
 
 `check/readers.ts` needs no recording: it runs the value relay's shard jobs, the Deep alerts and the deployer's identity
 wait against the binary, checks that the public documentation names every public route Herald serves and no other, and
