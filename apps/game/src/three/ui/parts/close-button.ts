@@ -9,7 +9,7 @@ export const closeButton = (label: string, close: () => void): UiBox => {
     width: Math.round(HEIGHT * CLOSE_PLATE.wideness),
     height: HEIGHT,
     paint: { rendered: CLOSE_PLATE.rest, pressed: { rendered: CLOSE_PLATE.pressed }, mist },
-    hover: { rendered: CLOSE_PLATE.hover, mist },
+    hover: { rendered: CLOSE_PLATE.pointed, mist },
     element: { tag: "button", label, press: close },
   });
 };

@@ -1,4 +1,5 @@
 import { drawPart } from "@/testing/drawn-part";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
 import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
@@ -63,6 +64,7 @@ it("says you are in a pool and what it would pay now, and only that pool", () =>
 });
 
 it("sets the three pools beside the coins on a computer, each whole", () => {
+  giveTestPageAnInterfaceSurface();
   const look = hudLook("frontier", false);
   const pools = NAMES.map((name): PrizePoolStanding => ({ name, lords: RACE_POOL_LORDS[name], share: null }));
   const page = prizesPage(pools, () => {}, { look, width: 720, height: 700 });
@@ -75,7 +77,7 @@ it("sets the three pools beside the coins on a computer, each whole", () => {
   const [whole] = named("data-prize-whole");
   const cards = named("data-prize-pool");
   expect(cards).toHaveLength(NAMES.length);
-  for (const card of cards) {
+  for (const card of nonEmpty(cards)) {
     expect(card.x).toBeGreaterThanOrEqual(whole!.x + whole!.width);
     expect(card.x + card.width).toBeLessThanOrEqual(720);
   }

@@ -87,7 +87,7 @@ interface Mark {
 }
 
 type UiArea = Pick<Mark, "x" | "y" | "width" | "height">;
-type PieceMark = Pick<Mark, "fill" | "fillTo" | "border" | "kind" | "soft">;
+type PieceMark = Pick<Mark, "fill" | "fillTo" | "border" | "kind" | "soft" | "radius" | "dash">;
 
 export class UiCanvas implements UiPainter {
   readonly mesh: Mesh;

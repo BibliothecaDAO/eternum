@@ -22,7 +22,7 @@ const closeIn = (state: "rest" | "hover" | "pressed"): UiRendered => ({
 
 export const CLOSE_PLATE = {
   rest: closeIn("rest"),
-  hover: closeIn("hover"),
+  pointed: closeIn("hover"),
   pressed: closeIn("pressed"),
   wideness: set.close.face.width / set.close.face.height,
 };

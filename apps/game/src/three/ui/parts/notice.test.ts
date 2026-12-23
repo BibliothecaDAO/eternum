@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { VIEW_STYLE } from "../ui-kit";
@@ -52,13 +53,9 @@ const barWidths = (isStill: boolean, moments: readonly number[]) => {
       shown.advance(0.016);
       const bars: number[] = [];
       shown.draw({
-        mist: () => {},
+        ...NOTHING_DRAWN,
         plate: (x, _y, width, height, _paint, clip) =>
           void (height === 3 && bars.push(Math.min(x + width, clip.right) - x)),
-        ring: () => {},
-        moved: (_by, draw) => draw(),
-        image: () => {},
-        line: () => {},
       });
       return { left: Math.max(0, ...bars), redraws: shown.takeStale() };
     });

@@ -1,5 +1,5 @@
 import type { UiPlaced } from "./ui-layout";
-import { mistLookOf, type UiMist, type UiMistShown, type UiMistTouch } from "./ui-mist-look";
+import { mistLookOf, type UiMist, type UiMistHead, type UiMistShown, type UiMistTouch } from "./ui-mist-look";
 import type { UiPaint } from "./ui-node";
 
 export type UiTouch = "rest" | "pointed" | "pressed";
@@ -83,8 +83,9 @@ export class UiMistMemory {
 
   shownOn(id: string, paint: UiPaint, state: UiTouch): { behind: UiMistShown; over: UiMistShown | null } | null {
     if (!paint.mist || areEffectsOff) return null;
-    const openedAt = this.panels.get(id)?.openedAt ?? LONG_AGO;
-    const behind = shownOf(paint, paint.mist, this.touchOf(id, state, openedAt), 0);
+    const { openedAt, placed } = this.panels.get(id) ?? { openedAt: LONG_AGO, placed: null };
+    const head = placed ? headOf(placed) : undefined;
+    const behind = shownOf(paint, paint.mist, this.touchOf(id, state, openedAt), 0, head);
     const opens = !this.isStill && mistSeconds() < openedAt + MIST_SECONDS.opens;
     return { behind, over: opens ? { ...behind, touch: UNTOUCHED, veil: openedAt } : null };
   }
@@ -109,22 +110,32 @@ export class UiMistMemory {
 
 const eased = (share: number): number => share * share * (3 - 2 * share);
 
-const shownOf = (paint: UiPaint, mist: UiMist, touch: UiMistTouch, veil: number): UiMistShown => ({
+const shownOf = (paint: UiPaint, mist: UiMist, touch: UiMistTouch, veil: number, head?: UiMistHead): UiMistShown => ({
   look: mistLookOf(mist),
   radius: paint.radius ?? 0,
   hexagon: paint.hexagon,
   rendered: paint.rendered,
   touch,
   veil,
-  head: mist.head,
+  head,
 });
 
-const leave = ({ x, y, width, height }: UiPlaced, paint: MistedBox["paint"], now: number): ClosingBox => ({
-  x,
-  y,
-  width,
-  height,
-  shown: shownOf(paint, paint.mist, UNTOUCHED, -now),
+export const HEAD_KEY = "head";
+
+const headOf = ({ x, y, children }: UiPlaced): UiMistHead | undefined => {
+  const head = children.find(({ node }) => node.key === HEAD_KEY);
+  const named = head?.children[0];
+  if (!head || !named) return undefined;
+  const wordsEnd = Math.max(named.x, ...named.children.map((word) => word.x + word.width));
+  return { foot: head.y + head.height - y, words: [named.x - x, wordsEnd - x] };
+};
+
+const leave = (placed: UiPlaced, paint: MistedBox["paint"], now: number): ClosingBox => ({
+  x: placed.x,
+  y: placed.y,
+  width: placed.width,
+  height: placed.height,
+  shown: shownOf(paint, paint.mist, UNTOUCHED, -now, headOf(placed)),
   goneAt: now + MIST_SECONDS.closes,
 });
 

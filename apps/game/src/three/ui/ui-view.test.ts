@@ -1,25 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
 import { column, image, row, stack, text, type UiColor, type UiMove, type UiNode, type UiPaint } from "./ui-node";
 import { textLines, textWidth } from "./ui-type";
-import { type UiPainter, UiView } from "./ui-view";
+import { UiView } from "./ui-view";
 
 const INK = [1, 1, 1, 1] as const;
 const VISIBLE_ROWS = 10;
-
-const NOTHING_DRAWN: UiPainter = {
-  holds: () => true,
-  plate: () => {},
-  mist: () => {},
-  line: () => {},
-  ring: () => {},
-  image: () => {},
-  moved: (_by, inside) => inside(),
-};
 
 let view: UiView;
 let surface: HTMLElement;
@@ -163,16 +154,12 @@ it("writes a gold button in dark letters and draws it pressed only while it is h
   view.show(() => row([button("Play", () => {}, { kind: "primary" })], { align: "start" }));
   const inks: UiColor[] = [];
   const plates: (UiPaint["tile"] | undefined)[] = [];
-  const ignore = () => {};
   const draw = () => {
     inks.length = plates.length = 0;
     view.draw({
+      ...NOTHING_DRAWN,
       plate: (_x, _y, _width, _height, { tile }) => void plates.push(tile),
-      mist: () => {},
       line: (_x, _y, _line, { color }) => void inks.push(color),
-      moved: (_by, inside) => inside(),
-      ring: ignore,
-      image: ignore,
     });
   };
   await vi.waitFor(() => {

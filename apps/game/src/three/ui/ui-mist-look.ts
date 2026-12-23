@@ -16,7 +16,6 @@ export interface UiMistHead {
 export interface UiMist {
   tint: UiMistTint;
   on: MistRole;
-  head?: UiMistHead;
 }
 
 export interface UiMistLook {

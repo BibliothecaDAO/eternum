@@ -3,7 +3,7 @@ import { MIST_HEX } from "@/tokens";
 import { WINDOW_CLEAR, WINDOW_PANEL } from "../constants/kit-pictures";
 import { closeButton } from "./parts/close-button";
 import type { UiLook } from "./ui-look";
-import { sizeWithin } from "./ui-layout";
+import { HEAD_KEY } from "./ui-mist-memory";
 import type { UiMistTint } from "./ui-mist-look";
 import {
   colorOf,
@@ -94,12 +94,11 @@ export const windowsOf = (look: UiLook) => {
   }): UiBox => {
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
-    const across = width ?? Infinity;
     const shut = closing && closeButton(closing.label, closing.close);
     const named = row(
       [
         iconUrl && image(iconUrl, TITLE_ICON),
-        text(title, look.windowTitle(across), tone.ink, {
+        text(title, look.windowTitle(width ?? Infinity), tone.ink, {
           align: "start",
           element: { tag: "h2" },
           lines: 2,
@@ -110,13 +109,12 @@ export const windowsOf = (look: UiLook) => {
       { gap: HEAD_GAP, align: "center" },
     );
     const head = row([{ ...named, grow: 1 }, shut], {
+      key: HEAD_KEY,
       gap: HEAD_GAP,
       pad: [RIM + 4, INSIDE, 4, CORNER],
       align: "center",
       element: { tag: "div", dragDown: closing?.close },
     });
-    const room = across - CORNER - INSIDE - (shut ? shut.width! + HEAD_GAP : 0);
-    const wordsEnd = CORNER + sizeWithin(named, room).width;
     return column(
       [
         head,
@@ -137,7 +135,7 @@ export const windowsOf = (look: UiLook) => {
           letters: look.surface.sheet.rest.letters,
           fill: STONE,
           rendered: WINDOW_PANEL,
-          mist: { tint: mist, on: "panel", head: { foot: sizeWithin(head, across).height, words: [CORNER, wordsEnd] } },
+          mist: { tint: mist, on: "panel" },
         },
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },

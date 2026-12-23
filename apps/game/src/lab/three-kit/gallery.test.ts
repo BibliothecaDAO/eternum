@@ -51,7 +51,8 @@ const shapeOf = (node: UiNode | false | null | undefined): string => {
   if (!("children" in node)) return node.kind;
   const { tag, attributes } = node.element ?? {};
   const inside = node.children.map(shapeOf).filter(Boolean);
-  return `${node.kind}<${tag ?? ""} ${attributes?.role ?? ""}>(${[...new Set(inside)].join(" ")})`;
+  const burns = node.paint?.mist?.on === "burst" ? " burning" : "";
+  return `${node.kind}<${tag ?? ""} ${attributes?.role ?? ""}${burns}>(${[...new Set(inside)].join(" ")})`;
 };
 
 it("has no element that is another one in other sizes, colours or gaps", () => {

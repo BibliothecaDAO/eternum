@@ -445,9 +445,10 @@ export class UiView {
     const paint = this.paintReady(painter, placed.id, node);
     const lit = paint?.rendered && node.hover?.rendered && placed.id !== this.held && node.paint;
     if (lit) {
-      const opacity = this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0);
+      const isReady = painter.holds(node.hover!.rendered!);
+      const opacity = isReady ? this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0) : 0;
       const pointed = { ...lit, ...node.hover };
-      if (opacity < 1 || paint.rendered !== pointed.rendered) painter.plate(x, y, width, height, lit, clip);
+      if (opacity < 1) painter.plate(x, y, width, height, lit, clip);
       if (opacity > 0)
         painter.moved({ x: 0, y: 0, scale: 1, opacity }, () => painter.plate(x, y, width, height, pointed, clip));
     } else if (paint) painter.plate(x, y, width, height, paint, clip);

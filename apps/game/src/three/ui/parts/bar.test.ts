@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
 
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { VIEW_STYLE } from "../ui-kit";
@@ -29,16 +30,11 @@ afterEach(() => {
 const widthsDrawnIn = (options: BarOptions, color: UiColor): number[] => {
   view.show(() => column([bar({ width: WIDTH, ...options })], { align: "start" }));
   const widths: number[] = [];
-  const ignore = () => {};
   view.draw({
-    mist: () => {},
+    ...NOTHING_DRAWN,
     plate: (_x, _y, width, _height, paint) => {
       if (String(paint.fill) === String(color)) widths.push(width);
     },
-    moved: (_by, draw) => draw(),
-    ring: ignore,
-    line: ignore,
-    image: ignore,
   });
   return widths;
 };
