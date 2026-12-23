@@ -116,7 +116,7 @@ const shownOf = (paint: UiPaint, mist: UiMist, touch: UiMistTouch, veil: number)
   rendered: paint.rendered,
   touch,
   veil,
-  until: mist.until,
+  head: mist.head,
 });
 
 const leave = ({ x, y, width, height }: UiPlaced, paint: MistedBox["paint"], now: number): ClosingBox => ({

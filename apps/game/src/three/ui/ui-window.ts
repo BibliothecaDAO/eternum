@@ -3,7 +3,8 @@ import { MIST_HEX } from "@/tokens";
 import { WINDOW_CLEAR, WINDOW_PANEL } from "../constants/kit-pictures";
 import { closeButton } from "./parts/close-button";
 import type { UiLook } from "./ui-look";
-import type { UiMist, UiMistTint } from "./ui-mist-look";
+import { sizeWithin } from "./ui-layout";
+import type { UiMistTint } from "./ui-mist-look";
 import {
   colorOf,
   column,
@@ -36,6 +37,7 @@ const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
 
 const TITLE_ICON = 28;
+const HEAD_GAP = 8;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
 
@@ -74,7 +76,6 @@ export const windowsOf = (look: UiLook) => {
     maxHeight,
     layer,
     mist = "surface",
-    mistUntil,
     attributes,
   }: {
     title: string;
@@ -89,37 +90,36 @@ export const windowsOf = (look: UiLook) => {
     maxHeight: number;
     layer?: UiElement["layer"];
     mist?: UiMistTint;
-    mistUntil?: UiMist["until"];
     attributes?: UiElement["attributes"];
   }): UiBox => {
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
+    const across = width ?? Infinity;
+    const shut = closing && closeButton(closing.label, closing.close);
+    const named = row(
+      [
+        iconUrl && image(iconUrl, TITLE_ICON),
+        text(title, look.windowTitle(across), tone.ink, {
+          align: "start",
+          element: { tag: "h2" },
+          lines: 2,
+          shrink: true,
+        }),
+        ...(cue ?? []),
+      ],
+      { gap: HEAD_GAP, align: "center" },
+    );
+    const head = row([{ ...named, grow: 1 }, shut], {
+      gap: HEAD_GAP,
+      pad: [RIM + 4, INSIDE, 4, CORNER],
+      align: "center",
+      element: { tag: "div", dragDown: closing?.close },
+    });
+    const room = across - CORNER - INSIDE - (shut ? shut.width! + HEAD_GAP : 0);
+    const wordsEnd = CORNER + sizeWithin(named, room).width;
     return column(
       [
-        row(
-          [
-            row(
-              [
-                iconUrl && image(iconUrl, TITLE_ICON),
-                text(title, look.windowTitle(width ?? Infinity), tone.ink, {
-                  align: "start",
-                  element: { tag: "h2" },
-                  lines: 2,
-                  shrink: true,
-                }),
-                ...(cue ?? []),
-              ],
-              { grow: 1, gap: 8, align: "center" },
-            ),
-            closing && closeButton(closing.label, closing.close),
-          ],
-          {
-            gap: 8,
-            pad: [RIM + 4, INSIDE, 4, CORNER],
-            align: "center",
-            element: { tag: "div", dragDown: closing?.close },
-          },
-        ),
+        head,
         column(body, { pad: [top, INSIDE, bottom, INSIDE], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
@@ -137,7 +137,7 @@ export const windowsOf = (look: UiLook) => {
           letters: look.surface.sheet.rest.letters,
           fill: STONE,
           rendered: WINDOW_PANEL,
-          mist: { tint: mist, on: "panel", until: mistUntil },
+          mist: { tint: mist, on: "panel", head: { foot: sizeWithin(head, across).height, words: [CORNER, wordsEnd] } },
         },
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },

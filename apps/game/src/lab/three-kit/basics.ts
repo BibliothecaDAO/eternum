@@ -55,9 +55,9 @@ export const panelSamples: PartSamples = ({ kit, iconUrl, width, hold }) => [
           mist,
           kind: index % 2 ? "secondary" : "primary",
         }),
-        open && kit.panel({ title: `In mist: ${mist}`, mist, body: [kit.read(LINE)] }),
+        open && kit.frame({ title: `In mist: ${mist}`, mist, width, maxHeight: 180, body: [kit.read(LINE)] }),
       ],
-      { width, height: 180, gap: 12 },
+      { width, height: 240, gap: 12 },
     );
   }),
   column([kit.panel({ body: [kit.read(LINE)] })], { width }),

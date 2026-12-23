@@ -1,7 +1,6 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { groundOf, insideFrame, type UiFace } from "../ui-faces";
 import type { UiBox, UiInsets } from "../ui-node";
-import type { UiMistTint } from "../ui-mist-look";
 import type { DiscName, SurfaceName } from "../ui-skin";
 
 const OF_THE_SKIN = {
@@ -20,7 +19,6 @@ export interface PlateOptions {
   off?: boolean;
   edge?: UiTint;
   edgeWidth?: 1 | 2;
-  mist?: UiMistTint;
 }
 
 const isRound = (face: string): face is keyof typeof ROUND => face in ROUND;
@@ -43,7 +41,7 @@ export const plateOf = (look: UiLook) => {
 
   return (
     box: UiBox,
-    { face = "panel", chosen = false, off = false, edge, edgeWidth = 1, mist }: PlateOptions = {},
+    { face = "panel", chosen = false, off = false, edge, edgeWidth = 1 }: PlateOptions = {},
   ): UiBox => {
     const pressed = box.element?.press ?? box.element?.href;
     const pressable = pressed !== undefined || box.element?.tag === "button";
@@ -54,7 +52,6 @@ export const plateOf = (look: UiLook) => {
         ...(off ? grey : chosen ? lit : rest),
         ...(isRound(face) && { radius: halfAcross(box) }),
         ...(edge && { border: tintOf(look, edge), borderWidth: edgeWidth }),
-        ...(mist && !off && { mist: { tint: mist, on: pressed === undefined ? "panel" : "button" } as const }),
       },
       hover: pressed === undefined || chosen || off ? undefined : hover,
     };

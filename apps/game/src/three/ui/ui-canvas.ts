@@ -64,7 +64,6 @@ const WHOLE: UiColor = [1, 1, 1, 1];
 const TALLEST_LETTERS = 1.5;
 const STILL: Required<UiMove> = { x: 0, y: 0, scale: 1, opacity: 1 };
 const RASTER_STEPS = 16;
-const NOWHERE = 1e6;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
 const KIND = { plate: 0, sprite: 1, ring: 2, mist: 3, glint: 4, inside: 5, burst: 6 } as const;
@@ -187,19 +186,18 @@ export class UiCanvas implements UiPainter {
   }
 
   mist(x: number, y: number, width: number, height: number, shown: UiMistShown, clip: UiClip): void {
-    const { look, radius, hexagon, touch, veil, rendered } = shown;
+    const { look, radius, hexagon, touch, rendered } = shown;
     if (rendered) return this.glint({ x, y, width, height }, rendered, shown, clip);
     this.write(
       {
         ...grown(this.snapped(x, y, width, height), look.reach),
         source: [touch.from, touch.to, touch.at, touch.sweptAt],
-        fill: look.deep,
+        fill: CLEAR,
         fillTo: look.light,
         border: look.glow,
         kind: look.bursts ? KIND.burst : KIND.mist,
         radius: Math.min(radius, width / 2, height / 2),
         edge: look.reach,
-        soft: veil,
         hexagon,
       },
       clip,
@@ -303,31 +301,31 @@ export class UiCanvas implements UiPainter {
     return { sprite, placed, pieces: cutRendered(placed, plate, whole, drawn) };
   }
 
-  private glint(box: UiArea, plate: UiRendered, { look, touch, veil, until }: UiMistShown, clip: UiClip): void {
+  private glint(box: UiArea, plate: UiRendered, { look, touch, veil, head }: UiMistShown, clip: UiClip): void {
     const drawn = plate.mask === undefined ? null : this.rendered(box, plate, plate.mask);
     if (!drawn) return;
     const { x, y, width, height } = drawn.placed;
-    const { scale } = this.move;
-    const [stillFrom, stillBelow] = [until?.across, until?.down].map((far, axis) =>
-      far === undefined ? NOWHERE : [this.move.x + box.x * scale, this.move.y + box.y * scale][axis]! + far * scale,
-    );
-    if (look.sparks > 0)
+    if (look.inside && head) {
+      const { x: movedX, y: movedY, scale } = this.move;
+      const [left, top] = [movedX + box.x * scale, movedY + box.y * scale];
+      const [from, to] = head.words;
       this.pieces(drawn.pieces, drawn.sprite, clip, {
         kind: KIND.inside,
         fill: look.light,
         fillTo: look.glow,
-        border: [y / this.ratio, height / this.ratio, look.sparks, touch.at],
-        radius: stillFrom,
-        edge: stillBelow,
+        border: [top, left, left + box.width * scale, touch.at],
+        radius: top + head.foot * scale,
+        dash: [left + from * scale, left + to * scale],
         soft: veil,
       });
+    }
     if (veil !== 0) return;
     const [start, span] = [(x + y / 2) / this.ratio, (width + height / 2) / this.ratio];
     this.pieces(drawn.pieces, drawn.sprite, clip, {
       kind: KIND.glint,
       fill: look.glow,
       fillTo: [touch.from, touch.to, touch.at, 1],
-      border: [start, span, look.simmer, look.firelit ? 1 : 0],
+      border: [start, span, 0, look.firelit ? 1 : 0],
       soft: touch.sweptAt,
     });
   }
@@ -594,7 +592,8 @@ export class UiCanvas implements UiPainter {
             glow: fillTo!,
             within: border!,
             veil: soft,
-            still: shape!.yz,
+            headFoot: radius,
+            words: outline!.zw,
           };
           shown.assign(insideNode(mist, this.clock));
         })
@@ -611,11 +610,9 @@ export class UiCanvas implements UiPainter {
           shown.assign(glintNode(light, this.clock));
         })
         .ElseIf(kind.greaterThan(2.5), () => {
-          const [deep, light, glow, touch] = [fill!, fillTo!, border!, source!];
-          const shape = { radius, reach: edge, veil: soft, hexagon: outline!.y };
-          shown.assign(
-            mistNode({ local, half, point, deep, light, glow, touch, ...shape }, this.ratioNode, this.clock),
-          );
+          const [light, glow, touch] = [fillTo!, border!, source!];
+          const shape = { radius, reach: edge, hexagon: outline!.y };
+          shown.assign(mistNode({ local, half, point, light, glow, touch, ...shape }, this.ratioNode, this.clock));
         });
       const inClip = step(clip!.x, point.x)
         .mul(step(clip!.y, point.y))

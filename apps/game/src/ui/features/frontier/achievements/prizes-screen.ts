@@ -2,7 +2,6 @@ import { COINS_PICTURE } from "@/three/constants/kit-pictures";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -18,8 +17,6 @@ const LORDS = 10n ** 18n;
 const SIGN = 48;
 const HOARD = { stacked: 132, beside: 196 } as const;
 const BESIDE_FROM = 600;
-const EDGE = 32;
-const HEAD = 72;
 
 const SIGNS = {
   glory: "crown",
@@ -43,13 +40,11 @@ export const prizesPage = (
 ): UiBox => {
   const beside = width >= BESIDE_FROM;
   const whole = pools && wholePrize(pools, beside, look);
-  const { width: wholeWidth, height: wholeHeight } = whole ? sizeWithin(whole, width) : { width, height };
   return kitOf(look).frame({
     title: words.prizes.title,
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
     maxHeight: height,
-    mistUntil: beside ? { across: wholeWidth + EDGE } : { down: wholeHeight + HEAD },
     attributes: { "data-kit-sheet": "" },
     body: [
       pools && whole

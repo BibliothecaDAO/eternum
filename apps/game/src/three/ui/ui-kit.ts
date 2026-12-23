@@ -80,7 +80,6 @@ interface UiPanelOptions {
   cue?: UiNode;
   body: UiChildren;
   flush?: boolean;
-  mist?: UiMistTint;
   attributes?: UiElement["attributes"];
 }
 
@@ -91,7 +90,6 @@ interface UiInnerPanelOptions
   face: "panel" | "strip" | "well" | "quiet" | "button" | "bare";
   edge?: UiTint;
   edgeWidth?: PlateOptions["edgeWidth"];
-  mist?: UiMistTint;
   chosen?: boolean;
   disabled?: boolean;
   section?: boolean;
@@ -139,7 +137,6 @@ export const kitOf = (look: UiLook) => {
     face,
     edge,
     edgeWidth,
-    mist,
     chosen,
     disabled = false,
     section = false,
@@ -167,7 +164,7 @@ export const kitOf = (look: UiLook) => {
       href: disabled ? undefined : href,
       attributes: disabled ? { ...attributes, disabled: "" } : attributes,
     };
-    return plateOf(look)(column(body, { ...placement, pad, element }), { face, edge, edgeWidth, mist, chosen });
+    return plateOf(look)(column(body, { ...placement, pad, element }), { face, edge, edgeWidth, chosen });
   };
 
   const standingPanel = ({
@@ -178,7 +175,6 @@ export const kitOf = (look: UiLook) => {
     cue,
     body,
     flush = false,
-    mist,
     attributes,
   }: UiPanelOptions): UiBox =>
     column(
@@ -191,7 +187,6 @@ export const kitOf = (look: UiLook) => {
       {
         paint: {
           ...look.surface.card[chosen ? "chosen" : "rest"],
-          ...(mist && { mist: { tint: mist, on: "panel" } as const }),
         },
         element: { tag: "section", label, attributes: { ...HUD_PART_MARK, ...attributes } },
       },

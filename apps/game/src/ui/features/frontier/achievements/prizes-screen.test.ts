@@ -62,7 +62,7 @@ it("says you are in a pool and what it would pay now, and only that pool", () =>
   expect(cardOf("progress").textContent).not.toContain(words.prizes.ifEndedNow);
 });
 
-it("sets the three pools beside the coins on a computer, each whole, with the mist stopped before them", () => {
+it("sets the three pools beside the coins on a computer, each whole", () => {
   const look = hudLook("frontier", false);
   const pools = NAMES.map((name): PrizePoolStanding => ({ name, lords: RACE_POOL_LORDS[name], share: null }));
   const page = prizesPage(pools, () => {}, { look, width: 720, height: 700 });
@@ -77,7 +77,6 @@ it("sets the three pools beside the coins on a computer, each whole, with the mi
   expect(cards).toHaveLength(NAMES.length);
   for (const card of cards) {
     expect(card.x).toBeGreaterThanOrEqual(whole!.x + whole!.width);
-    expect(card.x).toBeGreaterThanOrEqual(page.paint!.mist!.until!.across!);
     expect(card.x + card.width).toBeLessThanOrEqual(720);
   }
 });
