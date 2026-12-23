@@ -141,7 +141,7 @@ const portraitOf = (
 ): UiNode => {
   const combat = category && combatMarkOf(category);
   return kitOf(look).portrait(iconUrl(art, 128), false, size, {
-    ...(unit && unitDetailsTip(unit, look)),
+    ...(unit ? unitDetailsTip(unit, look) : {}),
     marks: {
       bottomRight: combat && { iconUrl: iconUrl(combat.icon), label: combat.label, size: 20 },
       bottomLeft:

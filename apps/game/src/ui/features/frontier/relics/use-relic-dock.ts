@@ -63,7 +63,7 @@ const tierLadder = (kind: RelicKind, rules: RelicRules): SelectedRelic["ladder"]
     lasts: rules && relicDuration({ kind, rank: tier }, rules),
   }));
 
-export const useRelicDock = (explorerId: number): RelicDockView | undefined => {
+export const useRelicDock = (explorerId: number, readOnly = false): RelicDockView | undefined => {
   const { setup, account } = useGame();
   const now = useCurrentBlockTimestamp();
   const pickBase = usePickEffectBase(explorerId)();
@@ -77,6 +77,7 @@ export const useRelicDock = (explorerId: number): RelicDockView | undefined => {
   );
   if (!relics) return undefined;
   const holdsAny = hasArmyRelics(relics);
+  if (readOnly && !holdsAny) return undefined;
 
   const activate = (kind: RelicKind, rank: number) => {
     setPressing(kind);
@@ -96,15 +97,16 @@ export const useRelicDock = (explorerId: number): RelicDockView | undefined => {
     const { kind, carriedRank } = slot;
     const tier = tierOf(slot);
     const name = tier === null ? words.relic.kinds[kind] : relicName({ kind, rank: tier });
+    const hint = readOnly ? words.relic.empty : words.relic.mergeHint;
     return {
       kind,
       title: name,
       tier,
-      effect: tier === null ? words.relic.mergeHint : relicEffect({ kind, rank: tier }, pickBase),
+      effect: tier === null ? hint : relicEffect({ kind, rank: tier }, pickBase),
       meta: relicMeta(slot, rules),
       ladder: tierLadder(kind, rules),
       activate:
-        carriedRank === 0
+        readOnly || carriedRank === 0
           ? undefined
           : {
               label: `${words.relic.switchOn} ${name}`,

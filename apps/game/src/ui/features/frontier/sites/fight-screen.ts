@@ -1,6 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatCharge, formatExact, type TroopType } from "@bibliothecadao/types";
@@ -33,7 +33,7 @@ export const fightPortrait = (
   const mark = category && (beast ? beastMarkOf(category) : combatMarkOf(category));
   return kitOf(look).portrait(iconUrl(art, 128), false, size, {
     border,
-    ...(details && unitDetailsTip(details, look)),
+    ...(details ? unitDetailsTip(details, look) : {}),
     marks: mark && { bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, tip: mark.tip, size: 20 } },
   });
 };

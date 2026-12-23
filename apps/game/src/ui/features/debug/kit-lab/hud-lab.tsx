@@ -1000,6 +1000,7 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
       armyPanel(
         {
           label,
+          side: "own",
           army: { ...base, stamina },
           oaths: null,
           refill:
