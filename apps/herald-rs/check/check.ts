@@ -43,6 +43,7 @@ import {
   type World,
 } from "./processes";
 import { CHECKPOINT_BLOCK, manifestPath, PRECONFIRMED_RECORDING, readRecordings, type OverlaySet } from "./recordings";
+import { SOURCE_GAME } from "./load";
 import { streamRefusals, watchDashboards } from "./dashboards";
 import { activeSenders, homeRingAnswer, streamSubjects, untilSettled, watchStreams } from "./streams";
 import { readFacts, recordRoutes, routePaths, sharedHealth, watchDirectory, type Facts } from "./routes";
