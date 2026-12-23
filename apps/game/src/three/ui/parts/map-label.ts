@@ -1,7 +1,7 @@
 import type { GloryTier } from "@bibliothecadao/types";
 import { insideFrame } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { blend, column, image, row, stack, text, type UiBox, type UiNode } from "../ui-node";
+import { blend, column, image, row, stack, text, type UiBox, type UiInsets, type UiNode } from "../ui-node";
 import { gloryFrameOf } from "./glory-frame";
 
 export const MAP_DISC_SIZE = 34;
@@ -9,6 +9,7 @@ const DISC_ICON = 24;
 const RING = 2;
 const DASH = [4, 3] as const;
 const SIDE_BAR = 3;
+const PLATE_ROOM: UiInsets = [8, 4, 8, 2];
 const WASH = { top: 0.42, foot: 0.32 } as const;
 
 type MapSide = "own" | "ally" | "foe";
@@ -99,10 +100,13 @@ export const mapLabelOf = (look: UiLook) => {
     });
 
   const opened = (rows: readonly UiNode[], { tint, height, selected = false }: MapPlateOptions): UiBox => {
-    const inside = column(rows, { pad: insideFrame(look.frame.notice, [0, 5, 0, 5]), height });
     const bar = column([], { width: SIDE_BAR, height, paint: { fill: tintOf(look, tint) } });
     const face = look.surface.notice;
-    return stack([inside, bar], { height, clipped: true, paint: selected ? face.chosen : face.rest });
+    return row([bar, column(rows, { height })], {
+      gap: 5,
+      pad: insideFrame(look.frame.notice, PLATE_ROOM, look.ends.notice),
+      paint: selected ? face.chosen : face.rest,
+    });
   };
 
   const name = (words: string, tint: UiTint, glory?: GloryTier): UiNode =>
