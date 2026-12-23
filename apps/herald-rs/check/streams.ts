@@ -233,6 +233,10 @@ export class StreamClient {
     );
   }
 
+  changesBetween(after: number, upTo = Infinity) {
+    return this.messages.filter(({ type, seq }) => type === "diff" && seq! > after && seq! <= upTo).length;
+  }
+
   snapshotEnded() {
     return this.messages.some((message) => message.type === "snapshot_end");
   }
@@ -392,9 +396,12 @@ export function watchStreams(subjects: Subject[], base: string, order: Order) {
     openWatched: () => watched.forEach((client) => client.open()),
     openResumers: () => resumers.forEach(({ plan, client }) => plan.byPage || client.open()),
     async step(index: number) {
-      for (const { subject, plan, client } of resumers) {
+      for (const { subject, plan, client, unbroken } of resumers) {
         if (plan.killAfter === index) await (plan.byPage ? client.enter(pageUrl(base, subject)) : client.kill());
-        if (plan.resumeAfter === index) client.resume(plan.request(client));
+        const due = plan.byPage
+          ? index >= plan.resumeAfter && client.opened === 0 && unbroken.changesBetween(client.seq) > 0
+          : plan.resumeAfter === index;
+        if (due) client.resume(plan.request(client));
       }
     },
     watchedSnapshotted: () => until(watched, (client) => client.snapshotEnded()),
@@ -425,10 +432,12 @@ export function watchStreams(subjects: Subject[], base: string, order: Order) {
         differences.push(...client.closes.map((close) => `stream ${label(subject)} closed ${close}`));
       }
       for (const resumer of resumers) differences.push(...(await resumeDifferences(base, resumer)));
+      const afterPages = resumers.filter(({ plan }) => plan.byPage).map(changesAfterPage);
       const messages = watched.flatMap((client) => client.messages);
       return {
         subjects: subjects.length,
         resumed: resumers.length,
+        afterPages,
         messages: messages.length,
         kinds: counts(messages),
         clockHeads: messages.filter(isClockHead).length,
@@ -473,8 +482,16 @@ interface Resumer {
   unbroken: StreamClient;
 }
 
-async function resumeDifferences(base: string, { subject, plan, client, unbroken }: Resumer): Promise<string[]> {
+function changesAfterPage({ client, unbroken }: Resumer): number {
+  const hello = client.afterResume().find((message) => message.type === "hello");
+  return client.opened > 0 && hello ? unbroken.changesBetween(client.resumedAt, hello.seq) : 0;
+}
+
+async function resumeDifferences(base: string, resumer: Resumer): Promise<string[]> {
+  const { subject, plan, client, unbroken } = resumer;
   const differences: string[] = [];
+  if (plan.byPage && changesAfterPage(resumer) === 0)
+    differences.push("no change fell between its page and its stream");
   const snapshotted = client.afterResume().some((message) => message.type === "snapshot");
   if (snapshotted !== plan.snapshot) differences.push(`${snapshotted ? "sent" : "did not send"} a snapshot`);
   const [continuous, rejoined] = [unbroken.state(), client.state()];

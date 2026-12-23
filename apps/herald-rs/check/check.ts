@@ -315,7 +315,7 @@ async function openStreams(games: Streams, fake: Node): Promise<string[]> {
 }
 
 const streamLine = (streams: Awaited<ReturnType<Streams["check"]>>) =>
-  `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), ${streams.messages} messages (${streams.kinds}; ${streams.clockHeads} clock heads set aside: they race the head notification)`;
+  `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), ${streams.messages} messages (${streams.kinds}; ${streams.clockHeads} clock heads set aside: they race the head notification); changes between each page and its stream ${streams.afterPages.join(", ")}`;
 
 async function withDatabaseCut(databaseUrl: string, herald: Herald, advance: () => void): Promise<string[]> {
   const database = new URL(databaseUrl).pathname.slice(1);
