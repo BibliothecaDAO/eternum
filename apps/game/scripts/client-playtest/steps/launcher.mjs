@@ -55,7 +55,7 @@ const pressAndArrive =
     return {};
   };
 
-export function measureSwitch({ probe, window: { from, to }, place }) {
+function measureSwitch({ probe, window: { from, to }, place }) {
   const pressedAt = probe.inputs.find(({ t, type }) => t >= from && type === "pointerdown")?.t;
   const arrivedAt = probe.marks.find(({ name, t }) => t >= (pressedAt ?? from) && name === `place:${place}`)?.t;
   if (pressedAt === undefined || arrivedAt === undefined) return null;
