@@ -107,6 +107,7 @@ describe("the Veil boss of the day", () => {
       most: { points: 30, troops: 30_000, fragments: 30, power: 30 },
       troopsToNextPoint: 600,
       leavesAt: today.end,
+      tickSeconds: release.definition.rules.tick_config.armies_tick_in_seconds,
     });
   });
 

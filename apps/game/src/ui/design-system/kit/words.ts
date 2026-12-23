@@ -548,6 +548,7 @@ const CART = {
   moves: "Moves in when there is room",
   lost: (left: string) => `Lost when the day ends (${left})`,
 } as const;
+const SECONDS_A_MINUTE = 60;
 const VEIL_BOSS_WORDS = {
   now: "Now",
   most: "At most",
@@ -561,13 +562,15 @@ const VEIL_BOSS_WORDS = {
     Basilisk: (n) => `Execution ${ofAHundred(n)}`,
   } satisfies Record<VeilBossKind, (strength: number) => string>,
   wins: {
-    Hydra: (n) => `Beat it: until the day ends, foes you hit lose ${formatExact(n)} troops a minute.`,
-    Wyvern: (n) => `Beat it: until the day ends, hits in a row on one foe add ${ofAHundred(n)} damage (up to 3).`,
+    Hydra: (n, tickSeconds) =>
+      `Beat it: until the day ends, foes you hit lose ${formatExact((n * SECONDS_A_MINUTE) / tickSeconds)} troops a minute.`,
+    Wyvern: (n) =>
+      `Beat it: until the day ends, hits in a row on one foe add ${ofAHundred(n)} damage (up to ${formatExact(nativeRingConstants.INFERNO_STEPS)}).`,
     Ammit: (n) => `Beat it: until the day ends, a shield of ${ofAHundred(n)} of your troops takes losses first.`,
     Kappa: (n) => `Beat it: until the day ends, each hit takes ${formatExact(n)} stamina from a rival army.`,
     Kitsune: (n) => `Beat it: until the day ends, foes you hit deal ${ofAHundred(n)} less damage.`,
     Basilisk: (n) => `Beat it: until the day ends, a hit that kills ${ofAHundred(n)} of a foe kills it all.`,
-  } satisfies Record<VeilBossKind, (strength: number) => string>,
+  } satisfies Record<VeilBossKind, (strength: number, tickSeconds: number) => string>,
   against: "The boss uses this power against you while it lives.",
   grows: (troops: number, inTheFirstRing: number) =>
     `Beating ${layerName(1)} beasts adds 1 point per ${formatExact(troops)} troops (${formatExact(inTheFirstRing)} in ring 1).`,
@@ -1014,7 +1017,7 @@ const OPENING_WORDS = {
       `Welcome back. Four Aspects race in the ${DEEP}, and ${ownAspectLabel(rules.ownAspect)} leads you.`,
     oath: () => "Swear an Oath found at shrines or Oathsworn. It lasts until the day ends.",
     "day-end": () => "Today's map, armies, and cart go when the day ends.",
-    deep: () => `${DEEP} poison kills troops every minute, faster near the Heart. Hold sites to earn.`,
+    deep: () => `${DEEP} poison keeps killing troops, faster near the Heart. Hold sites to earn.`,
     aspects: (rules: OpeningRules) =>
       `${ownAspectLabel(rules.ownAspect)} races to finish its hyperstructure first. Standings update live.`,
     spire: (rules: OpeningRules) =>

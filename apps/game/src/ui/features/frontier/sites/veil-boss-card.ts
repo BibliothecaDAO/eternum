@@ -9,7 +9,7 @@ import { formatExact, sharedWords, VEIL_BOSSES } from "@bibliothecadao/types";
 
 import { TARGET_MARKS } from "./site-marks";
 
-export type VeilBossWorths = Pick<VeilBossStanding, "kind" | "now" | "most">;
+export type VeilBossWorths = Pick<VeilBossStanding, "kind" | "now" | "most" | "tickSeconds">;
 
 const SIGN = 24;
 
@@ -57,10 +57,12 @@ export const bossWorths = (
   });
 };
 
-export const bossWins = ({ kind, now }: VeilBossWorths, openHelp: () => void, look: HudLook): UiBox =>
+export const bossWins = ({ kind, now, tickSeconds }: VeilBossWorths, openHelp: () => void, look: HudLook): UiBox =>
   row(
     [
-      column([kitOf(look).paragraph({ parts: [{ bold: words.veilBoss.wins[kind](now.power) }] })], { grow: 1 }),
+      column([kitOf(look).paragraph({ parts: [{ bold: words.veilBoss.wins[kind](now.power, tickSeconds) }] })], {
+        grow: 1,
+      }),
       kitOf(look).iconButton(TARGET_MARKS.VeilBoss.word, iconUrl("help"), openHelp, { size: "small" }),
     ],
     { gap: 12, align: "center" },

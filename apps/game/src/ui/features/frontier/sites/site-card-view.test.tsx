@@ -19,6 +19,7 @@ import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
 import {
   BEASTS,
+  formatExact,
   formatShort,
   frontierSiteName,
   StructureType,
@@ -58,7 +59,7 @@ const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("section[
 
 describe("the Veil boss's card", () => {
   const worth = (points: number, power: number) => ({ points, troops: points * 1_000, fragments: points, power });
-  const boss = { kind: "Hydra" as const, now: worth(18, 18), most: worth(30, 30) };
+  const boss = { kind: "Hydra" as const, now: worth(18, 18), most: worth(30, 30), tickSeconds: 15 };
   const show = (card: Partial<SiteCard>) =>
     act(() =>
       root.render(
@@ -79,7 +80,11 @@ describe("the Veil boss's card", () => {
   const dialog = () => document.querySelector("section[role=dialog]")!;
   const rows = () => [...dialog().querySelectorAll("li")].map((row) => row.textContent);
   const { veilBoss } = wordTable;
-  const wins = veilBoss.wins.Hydra(18);
+  const wins = veilBoss.wins.Hydra(18, 15);
+
+  it("tells the venom's loss for a whole minute when the game's tick is shorter", () => {
+    expect(wins).toContain(formatExact(72));
+  });
 
   it("shows today's worth beside the most when no army is selected, its troops as they stand", () => {
     show({ name: "Stormfall", guard: 5_000 });
