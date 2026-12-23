@@ -68,6 +68,8 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, size: UiPageSize
   );
 }
 
+const lockBadge = () => badge({ iconUrl: iconUrl("lock"), tint: "line", face: "outlined", size: "large" });
+
 const armySkinCard = (
   { id, name, icon, held, worn, picked, pick }: ArmySkinChoice,
   picture: number,
@@ -83,6 +85,7 @@ const armySkinCard = (
     state: worn ? "own" : held ? "plain" : "locked",
     vivid: true,
     chosen: picked,
+    corner: held ? undefined : lockBadge(),
     press: pick,
     attributes: { "data-army-skin": id, "data-held": String(held), ...(worn && { "data-worn": "" }) },
   });
@@ -97,10 +100,7 @@ const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, pi
     state: worn ? "own" : standing === "owned" ? "plain" : "locked",
     vivid: true,
     chosen: picked,
-    corner:
-      standing === "owned"
-        ? undefined
-        : badge({ iconUrl: iconUrl("lock"), tint: "line", face: "outlined", size: "large" }),
+    corner: standing === "owned" ? undefined : lockBadge(),
     press: pick,
     attributes: { "data-skin": id, "data-standing": standing, ...(worn && { "data-equipped": "" }) },
   });

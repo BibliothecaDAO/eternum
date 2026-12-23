@@ -89,6 +89,7 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
   return column(
     [
       view.owner && ownerLine(view.owner, look),
+      ...(view.combat?.(space) ?? []),
       armyHead(view, look, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide),
       view.refill?.next &&
         text(view.refill.next.line, look.type.label, look.tone.muted, {
@@ -100,7 +101,6 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
       view.oaths && view.oaths.held.length > 0 && oathEffects(view.oaths.held, look),
       view.relics && relicDock(view.relics, look, inner),
       view.receipt?.(look),
-      ...(view.combat?.(space) ?? []),
     ],
     { gap: 8 },
   );

@@ -5,6 +5,7 @@ import { formatDuration, TroopType } from "@bibliothecadao/types";
 import { nonEmpty } from "@/testing/non-empty";
 import { drawPart } from "@/testing/drawn-part";
 import { hudLook } from "@/three/ui/hud-look";
+import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { VETERAN_ARMY } from "../research/progression-fixture";
@@ -43,6 +44,26 @@ it("reads the bar beside its figures, and when it is full while it fills", () =>
   expect(filling.querySelector("[data-stamina-line]")!.textContent).toBe("169/348");
   expect(filling.textContent).toBe(`169/348${words.fullIn} ${formatDuration(SECONDS)}`);
   expect(stats({ stamina: { current: 348, max: 348, perExplore: 20 }, secondsToFull: 0 }).textContent).toBe("348/348");
+});
+
+it("shows an enemy's fight above the army's figures, so a short phone never cuts how it ends", () => {
+  const forecast = column([], { height: 160, element: { tag: "div", attributes: { "data-forecast": "" } } });
+  const panel = armyPanel(
+    {
+      label: "Army",
+      side: "enemy",
+      army: VETERAN_ARMY,
+      oaths: null,
+      combat: () => [forecast],
+      foot: () => [],
+      close: () => {},
+    },
+    { look: LOOK, width: 380, height: 700 },
+  );
+  const drawn = drawPart(LOOK, panel);
+  clear = drawn.clear;
+  const shown = [...drawn.surface.querySelectorAll('[data-forecast], [data-army-step="stats"]')];
+  expect(shown.map((part) => part.hasAttribute("data-forecast"))).toEqual([true, false]);
 });
 
 it("wears each troop's combat mark on its portrait, and none for an army of unknown troops", () => {
