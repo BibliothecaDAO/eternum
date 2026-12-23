@@ -235,7 +235,10 @@ impl Shared {
 
     pub async fn hello(&self, selection: &Selection) -> Result<String, String> {
         let hub = self.streaming_hub().await?;
-        let world = &self.head().world;
+        self.greeting(&hub, &self.head().world, selection)
+    }
+
+    fn greeting(&self, hub: &Hub, world: &World, selection: &Selection) -> Result<String, String> {
         world.refuse_finalized(&self.registry, selection.game)?;
         let (epoch, seq) = hub.position(selection);
         Ok(json!({
@@ -259,6 +262,18 @@ impl Shared {
         let mut hub = self.streaming_hub().await?;
         let head = self.head();
         hub.attach(capturing.ticket, selection, captured, sender, &self.view(&head))
+    }
+
+    pub async fn entry(self: &Arc<Self>, selection: &Selection, place: &Arc<Place>) -> Result<Vec<Arc<str>>, String> {
+        self.head().world.refuse_finalized(&self.registry, selection.game)?;
+        let turn = place.snapshot_turn().await?;
+        let (capturing, captured) = self.capture(selection.clone(), turn).await?;
+        let mut hub = self.streaming_hub().await?;
+        let head = self.head();
+        let page = hub.page(capturing.ticket, selection, captured, &self.view(&head))?;
+        let mut entry = vec![Arc::from(self.greeting(&hub, &head.world, selection)?)];
+        entry.extend(page);
+        Ok(entry)
     }
 
     async fn capture(self: &Arc<Self>, selection: Selection, turn: Turn) -> Result<(Capturing, Captured), String> {

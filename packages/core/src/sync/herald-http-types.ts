@@ -275,3 +275,49 @@ export class HeraldHttpError extends Error {
     return this.status >= 400 && this.status < 500 && this.status !== 408 && this.status !== 429;
   }
 }
+
+interface HeraldRow {
+  key: string;
+  value: Record<string, unknown>;
+}
+
+export interface HeraldSet extends HeraldRow {
+  model: string;
+}
+
+export interface HeraldDelete {
+  key: string;
+  model: string;
+}
+
+interface HeraldMessageBase {
+  epoch: string;
+  seq: number;
+}
+
+export type HeraldMessage =
+  | (HeraldMessageBase & {
+      type: "hello";
+      confirmed_block: number;
+      confirmed_timestamp?: number | null;
+      preconfirmed_block: number | null;
+    })
+  | (HeraldMessageBase & { type: "snapshot"; model: string; rows: HeraldRow[] })
+  | (HeraldMessageBase & { type: "snapshot_end" })
+  | (HeraldMessageBase & { type: "scope"; actor?: string; visit?: string; expedition: boolean; set: HeraldSet[] })
+  | (HeraldMessageBase & {
+      type: "diff";
+      block: number | null;
+      preconfirmed: boolean;
+      transaction_hash?: string;
+      set: HeraldSet[];
+      del: HeraldDelete[];
+    })
+  | (HeraldMessageBase & {
+      type: "tx";
+      hash: string;
+      status: string;
+      block: number | null;
+      revert_reason?: string;
+    })
+  | (HeraldMessageBase & { type: "head"; block: number; timestamp: number; preconfirmed?: boolean });

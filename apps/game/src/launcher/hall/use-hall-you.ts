@@ -67,18 +67,21 @@ const useSeasonHome = (
   own: boolean,
   { season, standing }: SeasonStanding,
 ): Pick<HallPlayer, "glory" | "realm" | "sealed" | "gloryTier"> => {
-  const directoryRead = useDirectory().data !== undefined;
+  const games = useDirectory().data?.games;
   const { member, everyRosterRead } = useSeasonMember(account, season);
   const settled = own && season ? seasonRealm(season) : null;
   const name = settled?.name ?? (member && canonicalRealm(member.realm_id).name);
   const level = settled?.level ?? standing?.level;
   const held = own ? season?.player_state : member;
-  const hasNoRealm = directoryRead && (own || (everyRosterRead && !standing));
+  const gloryHolder = own
+    ? (held ?? games?.find(({ player_state }) => player_state?.eternal_glory)?.player_state)
+    : member;
+  const hasNoRealm = games !== undefined && (own || (everyRosterRead && !standing));
   return {
     glory: member ? formatAmount(gloryAmount(member.glory)) : null,
     realm: name ? { name, rank: level === undefined ? null : rankName(level) } : hasNoRealm ? "none" : null,
     sealed: held?.ancient_seal ?? false,
-    gloryTier: gloryTierOf(held?.eternal_glory),
+    gloryTier: gloryTierOf(gloryHolder?.eternal_glory),
   };
 };
 
