@@ -44,20 +44,19 @@ const DESKTOP_WIDTH = 430;
 const LAYOUT = {
   phone: {
     across: 4,
-    card: { height: 76, picture: 34, gap: 1, pad: [2, 7, 2, 7], letters: PLATE_LETTERS.phone.line },
+    card: { height: 76, picture: 34, gap: 1, pad: [2, 6, 2, 6], letters: PLATE_LETTERS.phone.line },
     lock: { size: 15, right: 23, top: 7 },
     name: { height: 46, title: TYPE.strong, line: PLATE_LETTERS.phone.line },
     linesInSight: 3,
   },
   desktop: {
     across: 3,
-    card: { height: 136, picture: 72, gap: 3, pad: [0, 9, 0, 9], letters: PLATE_LETTERS.desktop.line },
+    card: { height: 136, picture: 72, gap: 4, pad: [0, 8, 0, 8], letters: PLATE_LETTERS.desktop.line },
     lock: { size: 18, right: 28, top: 10 },
     name: { height: 60, title: TYPE.strong, line: PLATE_LETTERS.desktop.line },
     linesInSight: Infinity,
   },
 } as const;
-const NAME_GROUND = [0.05, 0.02, 0.09, 0.62] as const;
 
 const layoutOf = ({ phone }: PlaceScreen) => LAYOUT[phone ? "phone" : "desktop"];
 
@@ -151,7 +150,7 @@ const ranks = (view: Wardrobe, phone: boolean): UiBox =>
 const nameLine = (view: Wardrobe, links: SkinsLinks, width: number, screen: PlaceScreen): UiBox => {
   const { height, title, line } = layoutOf(screen).name;
   const said = view.action.kind === "note" ? view.action.line : view.line;
-  return row(
+  const named = row(
     [
       column(
         [
@@ -162,8 +161,9 @@ const nameLine = (view: Wardrobe, links: SkinsLinks, width: number, screen: Plac
       ),
       actionButton(view.action, links),
     ],
-    { width, height, gap: 10, align: "center", pad: [0, 14, 0, 16], paint: { fill: NAME_GROUND } },
+    { width, height, gap: 10, align: "center", pad: [0, 14, 0, 16] },
   );
+  return panel({ face: "quiet", width, height, body: [named] });
 };
 
 function actionButton(action: SkinAction, { linkWallet }: SkinsLinks): UiBox | null {
