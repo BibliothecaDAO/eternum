@@ -602,6 +602,23 @@ it("names another player's Realm from its Aspect's roster, and says they have no
   await settled(() => expect(none.page.textContent).toContain(words.hall.noRealm));
 });
 
+it("gives a player their place among every Faction's players, once each Faction's roster is read", async () => {
+  reads.games = [LIVE_SEASON];
+  const member = (entity_id: string, owner: string, glory: string) => ({ entity_id, owner, realm_id: 1, glory });
+  const first = { data: { total: 2, members: [member("1", "0x9", "900"), member("2", "0x111", "300")] } };
+  const second = { data: { total: 1, members: [member("3", "0x8", "600")] } };
+  const placeOn = (page: Element) => page.textContent?.includes(words.hall.inTheRace);
+  reads.rosters = [first, {}];
+  const reading = await openHall("/p/qc7af5");
+  await settled(() => expect(reading.page.textContent).toContain(canonicalRealm(1).name));
+  expect(placeOn(reading.page)).toBe(false);
+  await reading.leave();
+  reads.rosters = [first, second];
+  const read = await openHall("/p/qc7af5");
+  await settled(() => expect(placeOn(read.page)).toBe(true));
+  expect(read.page.textContent).toContain(formatOrdinal(3));
+});
+
 it("marks an Ancient Seal's holder with no game open, the player's own and another's", async () => {
   const marked = (page: Element) => page.querySelector("[data-seal-holder]") !== null;
   const realm = { structures: [HAVOC_REALM] };

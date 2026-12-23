@@ -1,5 +1,5 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import { button, loadingRows, outlined, panel, read, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
+import { button, loadingRows, panel, read, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -48,6 +48,7 @@ const LAYOUT = {
     card: { height: 76, picture: 34, gap: 1, pad: [2, 6, 2, 6], letters: PLATE_LETTERS.phone.line },
     lock: { size: 15, right: 23, top: 7 },
     name: { height: 46, title: TYPE.strong, line: PLATE_LETTERS.phone.line },
+    army: { height: 28, side: 16 },
     linesInSight: 3,
   },
   desktop: {
@@ -55,6 +56,7 @@ const LAYOUT = {
     card: { height: 136, picture: 72, gap: 4, pad: [0, 8, 0, 8], letters: PLATE_LETTERS.desktop.line },
     lock: { size: 18, right: 28, top: 10 },
     name: { height: 60, title: TYPE.strong, line: PLATE_LETTERS.desktop.line },
+    army: { height: 34, side: 16 },
     linesInSight: Infinity,
   },
 } as const;
@@ -90,11 +92,14 @@ const skinCard = (skin: SkinFace, width: number, screen: PlaceScreen): UiBox => 
   const inside = column(
     [
       image(pictureUrl, picture, { opacity: isHeld ? 1 : UNHELD }),
-      text(name, letters, worn ? TONE.gold : TONE.ink, { lines: 2, align: "center" }),
+      text(name, letters, picked ? TONE.gold : TONE.ink, { lines: 2, align: "center" }),
     ],
     { width, height, align: "center", justify: "center", gap, pad },
   );
-  const shut = { ...column([image(iconUrl("lock"), lock.size)]), offset: [width - lock.right, lock.top] as const };
+  const inTheCorner = (sign: "lock" | "check") => ({
+    ...column([image(iconUrl(sign), lock.size)]),
+    offset: [width - lock.right, lock.top] as const,
+  });
   return panel({
     key,
     face: "block",
@@ -104,7 +109,7 @@ const skinCard = (skin: SkinFace, width: number, screen: PlaceScreen): UiBox => 
     press: pick,
     voice: "click",
     attributes: { ...attributes, "aria-pressed": String(picked) },
-    body: [stack([inside, !isHeld && shut], { width, height })],
+    body: [stack([inside, !isHeld && inTheCorner("lock"), worn && inTheCorner("check")], { width, height })],
   });
 };
 
@@ -119,24 +124,23 @@ const cardLines = (skins: readonly SkinFace[], width: number, screen: PlaceScree
   );
 };
 
+const armyHead = (width: number, screen: PlaceScreen): UiBox => {
+  const { height, side } = layoutOf(screen).army;
+  const letters = screen.phone ? TYPE.placeLeast : TYPE.placeFar;
+  const said = text(words.armySkins.title, letters, TONE.ink, { lines: 1, element: { tag: "h2" } });
+  return panel({
+    key: "army",
+    face: "well",
+    width,
+    height,
+    body: [row([said], { width, height, pad: [0, side, 0, side], align: "center" })],
+  });
+};
+
 const shelf = (view: Wardrobe, width: number, room: number, screen: PlaceScreen): UiBox => {
   const inside = width - RIM_AIR - BESIDE_SHELF;
   const castles = cardLines(view.cards.map(castleFace), inside, screen);
-  const rows = [
-    ...castles,
-    row(
-      [
-        text(words.armySkins.title, outlined(screen.phone ? TYPE.placeLeast : TYPE.placeFar), TONE.ink, {
-          lines: 1,
-          element: { tag: "h2" },
-        }),
-      ],
-      {
-        key: "army",
-      },
-    ),
-    ...cardLines(view.armySkins.map(armyFace), inside, screen),
-  ];
+  const rows = [...castles, armyHead(inside, screen), ...cardLines(view.armySkins.map(armyFace), inside, screen)];
   const inSight = rows.slice(0, layoutOf(screen).linesInSight + 1);
   return column(rows, {
     width,

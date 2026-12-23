@@ -215,7 +215,6 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
         lead: [icon(iconUrl("realm"), ROW_ICON)],
         title: player.realm.name,
         detail: player.endedSeason === null ? seasonsRealm(player) : undefined,
-        end: player.realm.rank === null ? undefined : [text(player.realm.rank, TYPE.strong, TONE.ink)],
       }),
   realms && realmsRow(realms, links),
   player.own &&
@@ -263,7 +262,7 @@ const playerHead = (player: HallPlayer): UiBox => {
               name({
                 ...known,
                 size: "large",
-                tint,
+                tint: player.own ? "good" : "ink",
                 seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
                 glory: gloryTier,
               }),
