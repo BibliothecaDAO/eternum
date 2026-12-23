@@ -54,7 +54,7 @@ const tileSize = (width: number, tablet: boolean) => {
 
 const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number): UiNode => {
   const { badge, panel } = kitOf(look);
-  const face = column([image(iconUrl(tile.icon), ICON_SIZE), text(tile.label, look.type.caps, look.tone.ink)], {
+  const face = column([image(iconUrl(tile.icon), ICON_SIZE), text(tile.label, look.type.label, look.tone.ink)], {
     gap: 8,
     align: "center",
   });
