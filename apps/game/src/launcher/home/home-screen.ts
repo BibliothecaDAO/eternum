@@ -117,7 +117,7 @@ const desktopHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
     ],
     { gap: STACK_GAP, align: "start" },
   );
-  const atRight = row([facts.purse && purseLine(facts.purse, facts.follow, false), settingsDoor(facts, false)], {
+  const atRight = row([facts.purse && purseLine(facts.purse, facts.follow), settingsDoor(facts, false)], {
     gap: HEAD_GAP * 2,
     align: "center",
   });

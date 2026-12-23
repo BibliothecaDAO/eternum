@@ -15,32 +15,29 @@ import type { Purse } from "./use-purse";
 export const EDGE = { phone: 12, desktop: 16 } as const;
 const HEAD_HEIGHT = 44;
 const SIDE_SHARE = 0.36;
+const HOME_PATH = "/";
 
 interface PlaceFrame {
   title: string;
   purse: Purse | null;
   open: (path: string) => void;
-  back?: () => void;
   body: UiNode;
 }
 
-export function placeFrame(
-  { title, purse, open, back = () => open("/"), body }: PlaceFrame,
-  screen: PlaceScreen,
-): UiBox {
+export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: PlaceScreen): UiBox {
   const { width, height, phone } = screen;
   const edge = EDGE[phone ? "phone" : "desktop"];
   const inside = width - edge * 2;
   const side = phone ? undefined : inside * SIDE_SHARE;
   const head = row(
     [
-      row([button(words.back, back, { href: "/" })], { width: side }),
+      row([button(words.back, () => open(HOME_PATH), { href: HOME_PATH })], { width: side }),
       row([bigTitle(title, { barWidth: width })], {
         grow: 1,
         shrink: true,
         justify: phone ? "start" : "center",
       }),
-      row([!phone && purse && purseLine(purse, open, phone)], { width: side, justify: "end" }),
+      row([!phone && purse && purseLine(purse, open)], { width: side, justify: "end" }),
     ],
     { width: inside, height: HEAD_HEIGHT, gap: 10, align: "center" },
   );
@@ -123,8 +120,8 @@ export const heldLords = ({ lords }: Purse, open: Open, phone: boolean): UiBox |
         opens: { href: WALLET_PATH, press: () => open(WALLET_PATH) },
       });
 
-export const purseLine = (purse: Purse, open: Open, phone: boolean): UiBox =>
-  row([heldLords(purse, open, phone), heldFragments(purse, open, phone)], { gap: phone ? 10 : 16, align: "center" });
+export const purseLine = (purse: Purse, open: Open): UiBox =>
+  row([heldLords(purse, open, false), heldFragments(purse, open, false)], { gap: 16, align: "center" });
 
 export interface PlaceRoom {
   top: number;
@@ -147,15 +144,13 @@ interface PlaceOnBar extends Omit<PlaceUnderHead, "back"> {
   play: PlayAtTheMiddle;
 }
 
-const HOME_PATH = "/";
-
 const placeHead = (
   { title, ways, purse, back = () => ways.follow(HOME_PATH) }: Omit<PlaceUnderHead, "body">,
   { width, phone }: PlaceScreen,
 ): UiBox => {
   const { side, top, headHeight, plateWidth } = placeMeasures(phone);
   const inside = width - side * 2;
-  const held = purse && (phone ? heldFragments(purse, ways.follow, true) : purseLine(purse, ways.follow, false));
+  const held = purse && (phone ? heldFragments(purse, ways.follow, true) : purseLine(purse, ways.follow));
   const atRight = row([held, settingsDoor(ways, phone)], { gap: phone ? HEAD_GAP : HEAD_GAP * 2, align: "center" });
   const room = inside - sizeWithin(atRight, inside).width - HEAD_GAP;
   const plate = name({
