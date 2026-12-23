@@ -125,6 +125,7 @@ interface PlainWord {
 export const PLAIN_WORDS: readonly PlainWord[] = [
   { concept: "Create a Realm or Tribe", word: "Create" },
   { concept: "Your base", word: "Realm" },
+  { concept: "The team you play for all season", word: "Faction" },
   { concept: "Join a Faction or Tribe", word: "Join" },
   { concept: "Use an invite or gift code", word: "Apply / Use code" },
   { concept: "The pass bought for a season", word: "Ancient Seal" },

@@ -59,6 +59,7 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
     ["Far-Eye in JSX", `export const A = () => <span>Far-Eye</span>;`, PLAIN_WORDS_STRICT_RULE],
     ["far-eye lowercase in string", `export const label = "Use far-eye relic";`, PLAIN_WORDS_STRICT_RULE],
     ["far-eye standalone label", `export const item = { label: "far-eye" };`, PLAIN_WORDS_STRICT_RULE],
+    ["Aspect for the team", `export const cta = "Pick your Aspect";`, PLAIN_WORDS_STRICT_RULE],
     ["Battle Pass in a shop line", `export const line = "Buy the Battle Pass";`, PLAIN_WORDS_STRICT_RULE],
     ["Pledge in string", `export const cta = "Pledge to Luminary";`, PLAIN_WORDS_RULE],
     ["Redeem in JSX", `export const A = () => <button>Redeem</button>;`, PLAIN_WORDS_RULE],
@@ -95,6 +96,7 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
 
   it.each([
     ["a plain title", `export const TITLE = "Create your Realm";`],
+    ["the character of a Faction", `export const SPEAKER = "Aspect of Havoc";`],
     ["Not found error screen", `export const A = () => <p>Not found</p>;`],
     ["Sites are found while exploring", `export const A = () => <p>Sites are found at 100%</p>;`],
     ["property key named founding", `export const WORDS = { founding: "Creating your Realm…" };`],
