@@ -229,12 +229,12 @@ const closedPackCard = (packId: MomentPack, pictureSize: number): UiBox =>
     attributes: { "data-shop-pack-closed": packId },
   });
 
-const giftBanner = (gift: NonNullable<ShopView["gift"]>): UiBox =>
+const giftBanner = ({ isPaid }: NonNullable<ShopView["gift"]>): UiBox =>
   listRow({
     key: "gift",
     pictureUrl: iconUrl(troopTypeMeaning(GIFT_ARCHER_SKIN.troop)),
     title: words.shop.firstPurchase.title,
-    detail: words.shop.firstPurchase[gift],
+    detail: isPaid ? words.shop.firstPurchase.onItsWay : words.shop.firstPurchase.line,
     wraps: true,
     controls: [badge({ word: words.shop.firstPurchase.free, tint: "good" })],
     attributes: { "data-shop-gift": "" },
