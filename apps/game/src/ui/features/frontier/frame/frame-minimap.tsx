@@ -27,7 +27,7 @@ import {
 
 import { minimapCard, minimapInside, minimapOpener } from "./minimap";
 
-const CARD_WIDTH = 304;
+const CARD_WIDTH = 220;
 const INSIDE = minimapInside(CARD_WIDTH);
 const VIEWPORT = { width: INSIDE, height: INSIDE };
 

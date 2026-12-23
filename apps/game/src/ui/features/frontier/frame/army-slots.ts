@@ -2,155 +2,26 @@ import type { HudLook } from "@/three/ui/hud-look";
 import type { MarkOptions } from "@/three/ui/parts/mark";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { UiTint } from "@/three/ui/ui-look";
-import { heightWithin } from "@/three/ui/ui-layout";
-import { column, row, stack, text, type UiBox, type UiElement, type UiInsets, type UiNode } from "@/three/ui/ui-node";
+import { column, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { layerName } from "@bibliothecadao/types";
 
-import { rankGem, staminaBar } from "../army/army-parts";
+import { staminaBar } from "../army/army-parts";
 import { reachMark } from "../depth-art";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, PickedArmyView, SlotView } from "./army-view";
 import { cutFigure } from "./bane-cut";
 import { art, closeButton, HUD_PART, part, shownMark } from "./frame-marks";
 
+const SLOT_GAP = 8;
 const TOKEN_GAP = 6;
 const TOKEN_WIDTH = 60;
 const TOKEN_PORTRAIT = 40;
 const TOKEN_BAR = 48;
-const CARD_SIDE = 8;
-const CARD_FOOT = 10;
-const SLOT_PAD: UiInsets = [6, 8, 6, 6];
-const SLOT_PORTRAIT = 36;
-const SLOT_GAP = 8;
-
-export const slotsCard = (
-  look: HudLook,
-  { slots, count }: { slots: readonly SlotView[]; count?: string },
-  width: number,
-  room: number,
-): UiBox => {
-  const { type, tone } = look;
-  const head = column([
-    row([text(words.armies, type.place, tone.gold), count !== undefined && text(count, type.strong, tone.gold)], {
-      pad: [10, 10, 8, 10],
-      justify: "between",
-      align: "center",
-    }),
-  ]);
-  const { edge } = look.frame.card;
-  return kitOf(look).panel({
-    face: "panel",
-    section: true,
-    width,
-    pad: [0, CARD_SIDE, CARD_FOOT, CARD_SIDE],
-    label: words.armySlot.title,
-    attributes: HUD_PART,
-    body: [
-      head,
-      column(
-        slots.map((slot) =>
-          slot.kind === "army" ? armySlot(look, slot, width - (edge + CARD_SIDE) * 2) : openSlot(look, slot),
-        ),
-        {
-          key: "army-slots",
-          gap: 4,
-          scroll: { maxHeight: Math.max(0, room - heightWithin(head, width) - edge * 2 - CARD_FOOT) },
-          element: { tag: "div", label: words.armies, attributes: { role: "navigation" } },
-        },
-      ),
-    ],
-  });
-};
-
-const armySlot = (look: HudLook, army: ArmyView, width: number): UiBox => {
-  const { type, tone } = look;
-  const body = width - SLOT_PAD[1] - SLOT_PAD[3] - SLOT_PORTRAIT - SLOT_GAP;
-  return slotRow(
-    look,
-    [
-      markedPortrait(look, army, SLOT_PORTRAIT),
-      column(
-        [
-          row(
-            [
-              row(
-                [
-                  text(army.label, type.strong, tone.ink, { lines: 1, shrink: true }),
-                  army.tier !== undefined && army.tier !== 0 && army.tier !== 1 && rankGem(look, army.tier),
-                ],
-                { gap: 4, align: "center", grow: 1 },
-              ),
-              army.staminaCut
-                ? cutFigure(look, army.staminaText, type.labelStrong, army.staminaCut)
-                : text(army.staminaText, type.labelStrong, tone.good),
-              art("stamina", 14),
-            ],
-            { gap: 4, align: "center" },
-          ),
-          staminaBar(army.stamina, look),
-          army.drain && drainLine(look, army.drain, army.drain.short, body),
-        ],
-        { gap: 4, width: body },
-      ),
-    ],
-    {
-      key: `army-${army.id}`,
-      chosen: army.selected,
-      waiting: army.oathWaiting,
-      label: army.label,
-      press: army.pick,
-      disabled: army.pick === undefined,
-      attributes: {
-        "data-slot-state": "army",
-        "aria-pressed": String(army.selected),
-        ...(army.oathWaiting && { "data-oath-waiting": "" }),
-      },
-    },
-  );
-};
-
-const openSlot = (look: HudLook, slot: OpenSlotView): UiBox => {
-  const { type, tone } = look;
-  return slotRow(
-    look,
-    [
-      column(
-        [
-          row(
-            [
-              text(
-                slot.number === undefined ? words.deployWord : words.armySlot.open(slot.number),
-                type.strong,
-                tone.ink,
-                { lines: 1, shrink: true },
-              ),
-              ...slot.oaths.map((oath) => oathMark(look, oath, 16)),
-            ],
-            { gap: 4, align: "center" },
-          ),
-          slot.stamina && staminaBar(slot.stamina, look),
-        ],
-        { gap: 4, grow: 1 },
-      ),
-      deployButton(look, slot),
-    ],
-    {
-      key: slot.key,
-      chosen: false,
-      waiting: false,
-      tip: slot.tip,
-      attributes: { "data-slot-state": "open", ...keptOathsMark(slot) },
-    },
-  );
-};
 
 const keptOathsMark = ({ keptOaths }: OpenSlotView): Record<string, string> =>
   keptOaths === 0 ? {} : { "data-kept-oaths": String(keptOaths) };
-
-const deployButton = (look: HudLook, { filling, deploy }: OpenSlotView): UiBox =>
-  kitOf(look).button(words.deployWord, () => deploy?.(), { size: "small", iconUrl: iconUrl("plus"), busy: filling });
 
 interface SlotFrame {
   key: string;
@@ -168,14 +39,6 @@ const framedSlot = ({ waiting, ...slot }: SlotFrame) => ({
   edge: waiting ? ("gold" as const) : undefined,
   edgeWidth: 2 as const,
 });
-
-const slotRow = (look: HudLook, inside: readonly UiNode[], slot: SlotFrame): UiBox =>
-  kitOf(look).panel({
-    ...framedSlot(slot),
-    face: slot.press ? "quiet" : "bare",
-    pad: SLOT_PAD,
-    body: [row(inside, { gap: SLOT_GAP, align: "center" })],
-  });
 
 const oathMark = (look: HudLook, { icon, label, tip }: NamedMark, size: number): UiBox =>
   row([art(icon, size)], {

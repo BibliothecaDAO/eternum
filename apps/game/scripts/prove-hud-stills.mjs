@@ -79,7 +79,7 @@ const tab = (name) => pressNamed('[role="tab"]', name);
 const OPEN_SHOP = [
   {
     name: "store",
-    act: press('section[aria-label="Realm"] [data-store="fragments"]'),
+    act: pressNamed("[data-place-key]", SHOP),
     or: [press("[data-hud-menu]"), pressNamed('section[aria-label="Menu"] button', SHOP)],
   },
 ];

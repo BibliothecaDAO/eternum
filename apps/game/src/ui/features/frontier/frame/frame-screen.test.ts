@@ -5,7 +5,7 @@ import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
-import { armyTray, slotsCard, tokenRow } from "./army-slots";
+import { armyTray, tokenRow } from "./army-slots";
 import type { ArmyView } from "./army-view";
 import { frameScreen, type FrameView } from "./frame-screen";
 
@@ -38,10 +38,12 @@ const desktop: FrameView = {
   coveredByWeb: false,
   bar: () => null,
   float: [],
-  realmCard: () => standing(words.realm, REALM_HEIGHT),
+  realmCard: null,
+  stock: null,
+  realm: standing(words.realm, REALM_HEIGHT),
   boss: null,
   power: null,
-  armies: (width, room) => slotsCard(look, { slots: [1, 2, 3, 4, 5, 6].map(army) }, width, room),
+  armies: (width) => tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
   tray: null,
   tabs: null,
   crown: null,
@@ -64,23 +66,26 @@ const pageTop = (element: HTMLElement | null): number =>
 const pageLeft = (element: HTMLElement | null): number =>
   element?.style.position === "absolute" ? parseFloat(element.style.left || "0") + pageLeft(element.parentElement) : 0;
 
-const armiesAndMinimapAt = (height: number) => {
-  const drawn = drawPart(look, frameScreen(look, desktop, 1600, height));
-  clear = drawn.clear;
-  const named = (name: string) => drawn.surface.querySelector<HTMLElement>(`section[aria-label="${name}"]`)!;
-  const armies = named(words.armySlot.title);
-  return {
-    armiesFoot: pageTop(armies) + parseFloat(armies.style.height),
-    minimapTop: pageTop(named(words.hud.minimap)),
-    armies: armies.querySelectorAll("button").length,
-  };
+const boxOf = (part: HTMLElement) => {
+  const [left, top] = [pageLeft(part), pageTop(part)];
+  return { left, top, right: left + parseFloat(part.style.width), foot: top + parseFloat(part.style.height) };
 };
 
-it.each([900, 1080])("keeps the armies above the minimap on a page %i high, each still in the list", (height) => {
-  const { armiesFoot, minimapTop, armies } = armiesAndMinimapAt(height);
-  expect(minimapTop).toBeGreaterThan(0);
-  expect(armiesFoot).toBeLessThan(minimapTop);
-  expect(armies).toBe(6);
+it.each([
+  [1280, 720],
+  [1440, 900],
+  [1920, 1080],
+])("stands six armies in one row at the foot of a computer, clear of the minimap (%ix%i)", (width, height) => {
+  const drawn = drawPart(look, frameScreen(look, desktop, width, height));
+  clear = drawn.clear;
+  const armies = drawn.surface.querySelector<HTMLElement>(`[aria-label="${words.armies}"]`)!;
+  const minimap = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.minimap}"]`)!;
+  const buttons = [...armies.querySelectorAll("button")].map((button) => pageTop(button));
+  expect(buttons).toHaveLength(6);
+  expect(new Set(buttons).size).toBe(1);
+  expect(boxOf(armies).left).toBeGreaterThanOrEqual(boxOf(minimap).left + 220);
+  expect(boxOf(armies).foot).toBeLessThanOrEqual(height);
+  expect(boxOf(minimap).foot).toBeLessThanOrEqual(height);
 });
 
 it.each([
@@ -279,11 +284,10 @@ describe("the Veil boss on the frame", () => {
     expect(powerFoot).toBeLessThanOrEqual(pageTop(named(words.armySlot.title)));
   });
 
-  it("keeps the power between the armies and the minimap on a computer, clear of both", () => {
+  it("puts the beaten boss's power under the Realm on a computer, clear of the minimap", () => {
     const named = drawnAt({ ...desktop, power: standing("power", 46) }, 1_440, 900);
-    const armies = named(words.armySlot.title);
     const top = pageTop(named("power"));
-    expect(top).toBeGreaterThanOrEqual(pageTop(armies) + parseFloat(armies.style.height));
+    expect(top).toBeGreaterThanOrEqual(pageTop(named(words.realm)) + REALM_HEIGHT);
     expect(top + 46).toBeLessThanOrEqual(pageTop(named(words.hud.minimap)));
   });
 });

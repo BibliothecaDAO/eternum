@@ -43,7 +43,7 @@ export interface RealmCardFacts {
   onStore?: (kind: StoreKind) => void;
   onShop?: () => void;
   onHome?: () => void;
-  onClose?: () => void;
+  ownCard?: RealmCardView["ownCard"];
 }
 
 export const realmCardView = (
@@ -70,7 +70,7 @@ export const realmCardView = (
     storeCard: facts.storeCard,
     rankUp: rankUp && rankUpView(rankUp),
     home: facts.onHome,
-    close: facts.onClose,
+    ownCard: facts.ownCard,
   };
 };
 

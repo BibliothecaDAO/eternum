@@ -205,11 +205,8 @@ async function openArmySheet(browser, viewportKey) {
   return waitForSelector(browser, "[data-kit-sheet]", SHEET_WAIT_MS);
 }
 
-async function openRealmSurface(browser, viewportKey) {
+async function openRealmSurface(browser) {
   await closeOpenSurfaces(browser);
-  if (viewportForm(viewportKey) === "desktop") {
-    return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
-  }
   clickElementByExpression(browser, `() => document.querySelector('[data-frame-realm]')`);
   return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
 }
@@ -286,7 +283,7 @@ async function openShopSheet(browser, viewportKey, selector) {
   if (viewportForm(viewportKey) === "desktop") {
     const opened = clickElementByExpression(
       browser,
-      `() => document.querySelector('section[aria-label="Realm"] [data-store="fragments"]') ?? [...document.querySelectorAll('section[aria-label="Realm"] button, button')].find((b) => {
+      `() => [...document.querySelectorAll("button")].find((b) => {
         const text = (b.textContent || "").trim();
         const aria = (b.getAttribute("aria-label") || "").trim();
         return b.getBoundingClientRect().width > 0 && (text.includes("Shop") || /^Shop$/i.test(aria));
@@ -502,7 +499,7 @@ async function triggerArmyLostSheet(browser, selector) {
 async function performAction(browser, devTools, actionSpec, viewportKey, selector) {
   const { action } = actionSpec;
   if (action === "open-army") return openArmySheet(browser, viewportKey);
-  if (action === "open-realm") return openRealmSurface(browser, viewportKey);
+  if (action === "open-realm") return openRealmSurface(browser);
   if (action === "open-place") return openPlaceSurface(browser, actionSpec.target, viewportKey, selector);
   if (action === "open-shop") return openShopSheet(browser, viewportKey, selector);
   if (action === "open-shop-confirm") return openShopConfirm(browser, viewportKey, selector);

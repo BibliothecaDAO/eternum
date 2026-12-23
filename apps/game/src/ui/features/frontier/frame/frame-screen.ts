@@ -1,5 +1,6 @@
 import type { FramePart, FramePlaceName } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
@@ -7,10 +8,12 @@ import { words } from "@/ui/design-system/kit/words";
 
 const GAP = 6;
 const UNDER_BAR_GAP = 8;
-const EDGE = 16;
+const EDGE = 12;
 const BAR = 40;
-const LEFT_COLUMN = 304;
+const BAR_SHADE = 0.86;
+const MINIMAP_WIDTH = 220;
 const RAIL = 384;
+const WIDE_RAIL = 440;
 const RAIL_FOOT = 72;
 const COLUMN_GAP = 12;
 const TABLET_RAIL = 380;
@@ -54,6 +57,8 @@ export interface FrameView {
   bar: Placed;
   float: readonly UiNode[];
   realmCard: Placed | null;
+  stock: UiNode | null;
+  realm: UiNode | null;
   boss: ((room: number) => UiNode) | null;
   power: UiNode | null;
   armies: Placed | null;
@@ -244,78 +249,75 @@ const lessonOverMap = (look: HudLook, view: FrameView, open: number, room: numbe
   });
 };
 
-const holdings = (look: HudLook, view: FrameView, height: number): UiBox => {
-  const realm = view.realmCard?.(LEFT_COLUMN, height);
-  const minimap = drawn(look, view.partIn("minimap"), LEFT_COLUMN, height);
-  const taken = [realm, view.power, minimap].reduce(
-    (sum, node) => sum + (node ? heightWithin(node, LEFT_COLUMN) + COLUMN_GAP : 0),
-    0,
-  );
-  return atBothEnds(
-    column([realm, view.armies?.(LEFT_COLUMN, height - taken), view.power], { gap: COLUMN_GAP }),
-    row([minimap]),
-    LEFT_COLUMN,
-    height,
-  );
-};
-
 const crownWithin = (crown: FrameView["crown"], room: number): UiBox => {
   const drawn = (form: CrownForm) => row(crown?.(form) ?? [], { grow: 1, gap: 10, justify: "center", align: "center" });
   const fitting = CROWN_FORMS.find((form) => sizeWithin(drawn(form), Infinity).width <= room);
   return drawn(fitting ?? CROWN_FORMS[CROWN_FORMS.length - 1]!);
 };
 
+const widthOf = (node: UiNode | null): number => (node ? sizeWithin(node, Infinity).width : 0);
+
 const desktopFrame = (look: HudLook, view: FrameView, width: number, height: number): UiBox => {
-  const crownLeft = LEFT_COLUMN + EDGE * 2;
-  const placesWidth = view.places ? sizeWithin(view.places, Infinity).width : 0;
-  const crownWidth = width - crownLeft - EDGE - placesWidth - COLUMN_GAP;
-  const chipsWidth = view.chips.reduce((sum, chip) => sum + sizeWithin(chip, Infinity).width + COLUMN_GAP, 0);
+  const inner = width - EDGE * 2;
+  const stockWidth = widthOf(view.stock);
+  const placesWidth = widthOf(view.places);
+  const chipsWidth = view.chips.reduce((sum, chip) => sum + widthOf(chip) + COLUMN_GAP, 0);
+  const crownWidth = inner - stockWidth - placesWidth - chipsWidth - COLUMN_GAP * 2;
+  const crownLeft = EDGE + stockWidth + COLUMN_GAP;
   const top = EDGE * 2 + BAR;
-  const wide = view.partIn("page")?.size === "wide";
-  const railWidth = wide ? width - crownLeft - EDGE : RAIL;
+  const railWidth = view.partIn("page")?.size === "wide" ? WIDE_RAIL : RAIL;
   const railHeight = height - top - RAIL_FOOT;
-  const page = drawn(look, view.partIn("page") ?? view.partIn("sheet"), railWidth, railHeight);
+  const page = pageOf(look, view, railWidth, railHeight) ?? view.realmCard?.(railWidth, railHeight);
   const today = drawn(look, view.partIn("underBar"), TODAY_WIDTH, railHeight);
-  const notice = drawn(look, view.partIn("notice"), RAIL, height);
-  const lesson = drawn(look, view.partIn("lesson"), FOOT_WIDTH, height);
-  const quest = drawn(look, view.partIn("quest"), FOOT_WIDTH, railHeight);
+  const underCrown = (node: UiNode, nodeWidth: number): UiBox =>
+    row([node], { offset: [Math.max(EDGE, crownLeft + (crownWidth - nodeWidth) / 2), top - 4] });
+  const boss = !today && view.boss?.(crownWidth);
   return stack(
     [
-      row([crownWithin(view.crown, crownWidth - chipsWidth), ...view.chips, view.places], {
-        width: width - crownLeft - EDGE,
+      kitOf(look).shade(width, EDGE + BAR + EDGE, "top", BAR_SHADE),
+      row([view.stock, crownWithin(view.crown, crownWidth), ...view.chips, view.places], {
+        width: inner,
         height: BAR,
         gap: COLUMN_GAP,
         align: "center",
-        offset: [crownLeft, EDGE],
+        offset: [EDGE, EDGE],
       }),
-      {
-        ...holdings(look, view, height - EDGE * 2),
-        offset: [EDGE, EDGE] as const,
+      column([view.realm, view.power], {
+        gap: COLUMN_GAP,
+        offset: [EDGE, top],
         element: { tag: "div", label: words.realm, attributes: { ...HUD_COLUMN_MARK, role: "complementary" } },
-      },
+      }),
       column([page], {
         width: railWidth,
         height: railHeight,
         offset: [width - railWidth - EDGE, top],
         element: { tag: "div", attributes: { ...HUD_COLUMN_MARK, "data-frontier-rail": "" } },
       }),
-      view.layers && {
-        ...layerMenuAt(view.layers, LAYER_MENU.desktop, 0, width),
-        offset: [0, EDGE + BAR + 8] as const,
-      },
-      !today &&
-        view.boss &&
-        row([view.boss(crownWidth)], { width: crownWidth, justify: "center", offset: [crownLeft, top - 6] }),
-      today && row([today], { width: TODAY_WIDTH, offset: [crownLeft + (crownWidth - TODAY_WIDTH) / 2, top - 6] }),
+      view.layers && { ...layerMenuAt(view.layers, LAYER_MENU.desktop, 0, width), offset: [0, top - 4] as const },
+      boss && underCrown(boss, widthOf(boss)),
+      today && underCrown(row([today], { width: TODAY_WIDTH }), TODAY_WIDTH),
       view.watchingPanel &&
-        row([view.watchingPanel], { width, justify: "end", offset: [-(placesWidth + EDGE), top - 6] }),
-      stack([column([notice, lesson, quest, view.visit], { gap: COLUMN_GAP, align: "center" })], {
+        row([view.watchingPanel], { width, justify: "end", offset: [-(placesWidth + EDGE), top - 4] }),
+      stack([drawn(look, view.partIn("minimap"), MINIMAP_WIDTH, height)], {
         width,
-        height: height - 20,
-        justify: "center",
+        height: height - EDGE,
         align: "end",
+        pad: [0, 0, 0, EDGE],
       }),
+      stack([atTheFoot(look, view, railHeight)], { width, height: height - EDGE, justify: "center", align: "end" }),
     ],
     { width, height },
   );
 };
+
+const atTheFoot = (look: HudLook, view: FrameView, room: number): UiBox =>
+  column(
+    [
+      drawn(look, view.partIn("notice"), RAIL, room),
+      drawn(look, view.partIn("lesson"), FOOT_WIDTH, room),
+      drawn(look, view.partIn("quest"), FOOT_WIDTH, room),
+      view.visit,
+      view.armies?.(FOOT_WIDTH, room),
+    ],
+    { gap: UNDER_BAR_GAP, align: "center", element: { tag: "div", attributes: HUD_FOOT_MARK } },
+  );

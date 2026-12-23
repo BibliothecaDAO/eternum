@@ -32,13 +32,13 @@ import type { HudNavForm } from "../hud/hud-places";
 import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
-import { slotsCard, tokenRow } from "./army-slots";
+import { tokenRow } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
 import { useLandings } from "./landings";
 import { layerMenu, placeButtons, placeSwitch, tabBar } from "./places";
 import { realmCardView } from "./realm-card-view";
-import { realmCard, realmCardInside } from "./realm-card";
+import { realmCard, realmCardInside, realmStrip, stockBlock, stockCells } from "./realm-card";
 import { storeCard } from "./store-card";
 import { dayMedallion, dayPill, phoneBar, questOrb, questPill } from "./top-bar";
 import { FrameMinimap } from "./frame-minimap";
@@ -134,6 +134,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     realm &&
     (desktop || surface === "realm") && {
       ...realm,
+      ownCard: desktop ? { open: surface === "realm", press: toggle("realm") } : undefined,
       sealed,
       stores,
       fragments: own ? fragments : null,
@@ -144,7 +145,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           }
         : undefined,
       onShop: shop,
-      onClose: desktop ? undefined : close,
     };
 
   const armies = useDockArmies(shown);
@@ -191,9 +191,12 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     (rolling) => {
       const kit = kitOf(look);
       const boonMarks = boons.map((boon) => kit.mark(boon));
+      const realmView = realmFacts && realmCardView(realmFacts, look, rolling, storeMarks);
       return {
         form,
         coveredByWeb,
+        stock: desktop && realmView ? stockBlock(look, stockCells(realmView), realmView.ownCard!) : null,
+        realm: desktop && realmView ? realmStrip(look, realmView, boonMarks) : null,
         bar: (width) =>
           phoneBar(
             look,
@@ -210,34 +213,25 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
             width,
           ),
         float: [...boonMarks, ...(quest ? [questOrb(look, quest)] : [])],
-        realmCard: realmFacts
-          ? (width) =>
-              realmCard(
-                look,
-                realmCardView(
+        realmCard:
+          realmView && surface === "realm"
+            ? (width) =>
+                realmCard(
+                  look,
                   {
-                    ...realmFacts,
+                    ...realmView,
+                    ownCard: undefined,
+                    close,
                     storeCard: storeFacts
                       ? storeCard(look, { ...storeFacts, cut: storeMarks.cut }, realmCardInside(look, width))
                       : undefined,
                   },
-                  look,
-                  rolling,
-                  storeMarks,
-                ),
-                width,
-              )
-          : null,
+                  width,
+                )
+            : null,
         boss: bossStands && ((room) => bossBar(bossStands, look, room)),
         power: power && powerBadge(power, day.clock, look),
-        armies: slots
-          ? (width, room) => {
-              const drawn = slots.slots(rolling);
-              return desktop
-                ? slotsCard(look, { slots: drawn, count: slots.count || undefined }, width, room)
-                : tokenRow(look, drawn, width);
-            }
-          : null,
+        armies: slots ? (width) => tokenRow(look, slots.slots(rolling), width) : null,
         tray: tray ? (width, room) => tray(look, rolling, width, room) : null,
         tabs: desktop
           ? null
@@ -247,7 +241,6 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
               placeSwitch(look, switchViews.switcher, form.named),
               finished ? finishedPill(look, finished) : dayPill(look, day, form.dayRing),
               ...(quest ? [questPill(look, quest, form.quest)] : []),
-              ...boonMarks,
             ]
           : null,
         places: desktop ? placeButtons(look, places, gloryView(glory)) : null,

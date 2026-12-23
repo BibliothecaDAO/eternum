@@ -23,7 +23,6 @@ import {
   goTo,
   inScene,
   labSpireGame,
-  onADesktop,
   sheetButton,
 } from "./shared.mjs";
 
@@ -36,7 +35,7 @@ const TROOP_KINDS = ["troops", "archers", "scouts"];
 const HOURS_TO_FILL = 200;
 
 const REALM_CARD = `section[data-hud-part][aria-label="${wordAt("realm")}"]`;
-const PHONE_STOCKS = 'button[aria-expanded]:has([data-store="labor"])';
+const STOCKS = '[data-frame-realm]:has([data-store="labor"])';
 const CARD_CLOSE = `${REALM_CARD} button[aria-label="${HUD_WORDS.close}"]`;
 const CARD_CLOSE_SHOWN = `Boolean(document.querySelector(${JSON.stringify(CARD_CLOSE)}))`;
 const cardText = (kind) =>
@@ -44,7 +43,7 @@ const cardText = (kind) =>
 const SHEET_TEXT = `JSON.stringify(document.querySelector("[data-kit-sheet]")?.textContent ?? null)`;
 
 async function closeEverything(browser) {
-  if (!onADesktop() && browser.read(CARD_CLOSE_SHOWN)) browser.run(["click", CARD_CLOSE]);
+  if (browser.read(CARD_CLOSE_SHOWN)) browser.run(["click", CARD_CLOSE]);
   for (let presses = 0; presses < 3; presses += 1) browser.press("Escape");
   await readUntil(
     () => browser.read(SHEET_NAME),
@@ -56,8 +55,7 @@ async function closeEverything(browser) {
 
 async function openTheStore(browser, kind, says = "") {
   const cell = `${REALM_CARD} button[data-store="${kind}"]`;
-  if (!browser.read(`Boolean(document.querySelector(${JSON.stringify(REALM_CARD)}))`))
-    browser.run(["click", PHONE_STOCKS]);
+  if (!browser.read(`Boolean(document.querySelector(${JSON.stringify(REALM_CARD)}))`)) browser.run(["click", STOCKS]);
   await readUntil(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(cell)}))`),
     Boolean,

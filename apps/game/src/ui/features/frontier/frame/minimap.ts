@@ -11,7 +11,7 @@ import { type DrawnTile, HEX_SIZE, LOOKS } from "@/ui/features/world/components/
 
 import { HUD_PART } from "./frame-marks";
 
-const ROOM = 6;
+const ROOM = 0;
 const GROUND_LINE_WIDTH = 0.6;
 
 interface MinimapView {

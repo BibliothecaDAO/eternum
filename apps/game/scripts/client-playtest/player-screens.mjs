@@ -145,6 +145,8 @@ export const realmCardStep = {
 };
 
 async function readTheRealmCard({ browser, extraScreenshot }) {
+  if (!(await until(() => clickSelector(browser, "[data-frame-realm]"))))
+    return { failed: "the HUD offers no way to the realm card" };
   const card = await until(() => browser.read(REALM_CARD_LINE));
   extraScreenshot("card");
   if (!card) return { failed: "no realm card on the HUD" };
