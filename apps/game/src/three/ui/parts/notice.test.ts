@@ -115,3 +115,20 @@ it("stands on a soft ground whose two ends fade out, with no edge of its own", (
   expect([left.to, right.from]).toEqual([middle.from, middle.from]);
   expect([left.end, middle.end]).toEqual([middle.x, right.x]);
 });
+
+it("stands its picture on the foot of a soft ground, without the empty strip under it", () => {
+  view.show(() =>
+    column(
+      [notice({ tint: "muted", face: "soft", iconUrl: "/archer.webp", title: "Gift", line: "Two hundred Fragments" })],
+      { width: 300 },
+    ),
+  );
+  let foot = 0;
+  let picture = { drawnTo: 0, cutAt: 0 };
+  view.draw({
+    ...NOTHING_DRAWN,
+    plate: (_x, y, _width, height) => void (foot = Math.max(foot, y + height)),
+    image: (_x, y, { height }, clip) => void (picture = { drawnTo: y + height, cutAt: clip.bottom }),
+  });
+  expect(picture).toEqual({ drawnTo: foot + 3, cutAt: foot });
+});

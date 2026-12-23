@@ -18,8 +18,19 @@ interface NoticeOptions {
 
 const LASTS = 3;
 const RIM = 2;
-const SOFT = { power: 0.55, fades: 12, picture: 40, gap: 10, pad: [4, 0, 4, 0] } as const;
+const SOFT = {
+  power: 0.55,
+  fades: 12,
+  picture: 40,
+  stands: 37,
+  gap: 10,
+  pad: [0, 0, 0, 0],
+  words: [4, 0, 4, 0],
+} as const;
 const DENSE = { gap: 10, pad: [4, 10, 4, 10] } as const;
+
+const standing = (iconUrl: string): UiBox =>
+  column([image(iconUrl, SOFT.picture)], { width: SOFT.picture, height: SOFT.stands, clipped: true });
 
 export const noticeOf =
   (look: UiLook) =>
@@ -62,15 +73,15 @@ export const noticeOf =
           );
     const element = { tag: "div", attributes: { role: urgent ? "alert" : "status" } } as const;
     const inside = [
-      iconUrl && image(iconUrl, isSoft ? SOFT.picture : boxed ? notice.iconSize : 16),
-      row([words], { grow: 1 }),
+      iconUrl && (isSoft ? standing(iconUrl) : image(iconUrl, boxed ? notice.iconSize : 16)),
+      row([words], { grow: 1, pad: isSoft ? SOFT.words : undefined }),
       action,
     ];
     if (!boxed) return row(inside, { gap: 6, align: "center", element });
     const left =
       lastsMs !== undefined &&
       row([barOf(look)({ value: 1, max: 1, tint, height: LASTS, grow: 1 })], { runsOut: lastsMs });
-    const told = [row(inside, { grow: 1, gap, pad, align: "center" }), left];
+    const told = [row(inside, { grow: 1, gap, pad, align: isSoft ? "end" : "center" }), left];
     if (isSoft) {
       const dark = withAlpha(look.shade.top, SOFT.power);
       const clear = withAlpha(dark, 0);
