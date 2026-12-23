@@ -1,4 +1,5 @@
 import { kitPiece } from "../constants/kit-pictures";
+import { MIST_TINTS, type UiMist } from "./ui-mist-look";
 import { colorOf, type UiInk, type UiInsets, type UiPaint } from "./ui-node";
 import { type DiscName, type SkinFace, type SkinState, type SurfaceName, UI_SKIN } from "./ui-skin";
 
@@ -51,11 +52,19 @@ const paintIn = (state: SkinState, face: SkinFace, radius: number): UiPaint => {
   };
 };
 
+const lightOf = (name: string | undefined): UiMist | undefined => {
+  if (name === undefined) return undefined;
+  const tint = MIST_TINTS.find((each) => String(each) === name);
+  if (tint === undefined) throw new Error(`The kit has no light called ${name}`);
+  return { tint, on: "main" };
+};
+
 const faceOf = (face: SkinFace, radius: number): UiFace => {
+  const mist = lightOf(face.light);
   const pressed = face.sinks === undefined ? undefined : paintIn("pressed", face, radius);
   return {
-    rest: { ...paintIn("rest", face, radius), pressed },
-    hover: { ...paintIn("hover", face, radius), pressed },
+    rest: { ...paintIn("rest", face, radius), pressed, mist },
+    hover: { ...paintIn("hover", face, radius), pressed, mist },
     chosen: { ...paintIn("chosen", face, radius), pressed: undefined },
     off: { ...paintIn("off", face, radius), pressed: undefined },
   };

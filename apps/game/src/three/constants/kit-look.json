@@ -62,6 +62,7 @@
       }
     },
     "primary": {
+      "light": "hollow",
       "piece": "glass",
       "letters": "onMain",
       "fill": "#135aa6",

@@ -28,7 +28,7 @@ const SECOND = { scale: 2.1, x: -0.05, y: 0.035 };
 const GLINT = { touched: 0.35, band: 0.1, bright: 1.5 };
 const FIRELIGHT = { every: 7, crosses: 2.4, band: 0.2, bright: 0.5 };
 const EMBERS = { finer: 4.5, pace: 5, bright: 0.85 };
-const BURST = { spread: 0.42, climbs: 0.11, turns: 0.02, inner: 0.44, licks: 0.8 };
+const BURST = { spread: 0.34, climbs: 0.17, turns: 0.02, inner: 0.44, licks: 0.8 };
 const SPARKS = { cell: 88, rises: 9, sways: 6, size: 1.6, among: 0.35, bright: 0.8 };
 const RIM_PX = 9;
 const HEAD = { besideWords: 40, corner: 220, between: 0.6 };
@@ -96,7 +96,11 @@ export const glintNode = (fields: GlintFields, clock: Node<"float">): Node<"vec4
   const embers = molten.mul(face).mul(EMBERS.bright).mul(across.w);
   const low = max(embers, firelight.mul(max(face, metal.mul(0.7))));
   const high = max(resting, crossing);
-  const colour = mix(vec3(1, 0.86, 0.4), vec3(1, 0.95, 0.8), clamp(high.div(max(high.add(low), 0.001)), 0, 1));
+  const colour = mix(
+    mix(light.rgb, vec3(1, 1, 1), 0.3),
+    vec3(1, 0.95, 0.8),
+    clamp(high.div(max(high.add(low), 0.001)), 0, 1),
+  );
   return vec4(colour, clamp(max(high, low), 0, 1).mul(light.a));
 };
 
@@ -210,14 +214,14 @@ export const burstNode = (fields: BurstFields, clock: Node<"float">): Node<"vec4
       mistPicture(),
       way.mul(scale).add(vec2(time.mul(BURST.turns).fract(), far.mul(pull).sub(time.mul(pace)).fract())),
     ).level(float(0)).r;
-  const broad = smoothstep(0.34, 0.66, noise(BURST.spread, 0.1, BURST.climbs));
+  const broad = smoothstep(0.3, 0.7, noise(BURST.spread, 0.22, BURST.climbs));
   const thin = smoothstep(0.36, 0.64, noise(BURST.spread * 2.7, 0.16, BURST.climbs * 1.7));
-  const reach = broad.mul(0.6).add(thin.mul(0.4)).mul(BURST.licks).mul(0.85).add(BURST.inner);
-  const flame = smoothstep(0, 0.5, reach.sub(far)).toVar();
+  const reach = broad.mul(0.78).add(thin.mul(0.22)).mul(BURST.licks).mul(0.85).add(BURST.inner);
+  const flame = smoothstep(0, 0.72, reach.sub(far)).toVar();
   const heat = clamp(flame.mul(1.25).sub(far.mul(0.55)).add(thin.mul(0.15)), 0, 1).toVar();
   const outer = light.rgb.mul(vec3(0.62, 0.42, 0.9));
   const warm = mix(outer, light.rgb, smoothstep(0.05, 0.4, heat));
-  const colour = mix(warm, vec3(1, 0.93, 0.78), smoothstep(0.5, 0.95, heat));
+  const colour = mix(warm, vec3(0.95, 0.8, 1), smoothstep(0.62, 1.05, heat));
   const haze = smoothstep(0, 1, far.oneMinus()).mul(0.6);
   const sparks = sparksAt(point.mul(1.3), time.mul(2.5)).mul(smoothstep(0, 0.3, far.oneMinus()));
   const covered = max(max(flame, haze), sparks);

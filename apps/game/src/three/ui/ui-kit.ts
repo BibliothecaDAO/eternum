@@ -44,7 +44,6 @@ import {
 } from "./ui-node";
 import type { UiViewStyle } from "./ui-view";
 import { insideFrame } from "./ui-faces";
-import type { UiMistTint } from "./ui-mist-look";
 import { windowsOf } from "./ui-window";
 
 const TIP_LINES_WIDTH = 264;
@@ -67,7 +66,6 @@ interface UiButtonOptions {
   spoken?: string;
   focusWhen?: string;
   grow?: number;
-  mist?: UiMistTint;
 }
 
 interface UiPanelOptions {
@@ -229,7 +227,7 @@ export const kitOf = (look: UiLook) => {
 
   const button = (label: string, press: UiPress, options: UiButtonOptions = {}): UiBox => {
     const { kind = "secondary", size = "regular", iconUrl, picture, tint = "ink", end, endWords } = options;
-    const { disabled = false, href, spoken, grow, mist } = options;
+    const { disabled = false, href, spoken, grow } = options;
     const waits = press === null && href === undefined && !disabled;
     const busy = options.busy ?? (waits ? label : undefined);
     const type = look.button.type[kind];
@@ -256,12 +254,7 @@ export const kitOf = (look: UiLook) => {
         leastSidePad: 8,
         align: "center",
         justify: "center",
-        paint: refused
-          ? face.off
-          : {
-              ...face.rest,
-              ...(mist && { mist: { tint: mist, on: kind === "primary" ? "main" : "button" } as const }),
-            },
+        paint: refused ? face.off : face.rest,
         hover: pressable ? face.hover : undefined,
         element: {
           tag: href !== undefined && pressable ? "a" : "button",
