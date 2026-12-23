@@ -1,4 +1,4 @@
-import { formatOrdinal, sharedWords } from "@bibliothecadao/types";
+import { formatOrdinal, layerName, sharedWords } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { useLocation } from "react-router-dom";
@@ -166,6 +166,7 @@ it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds,
     ["340", words.result.sitesCleared],
     ["598", words.recap.battles],
     ["3,286", words.recap.tiles],
+    [layerName(3), words.result.deepest],
   ])
     expect(resultIn(page)).toContain(`${value}${caption}`);
   await press(page, words.share.share);

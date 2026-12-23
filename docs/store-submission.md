@@ -23,17 +23,17 @@ Each item makes a form below untrue or gets the app rejected. Items 1 to 6 block
    #5214, #5216, #5213, #5215 and #5217. Deploy order:
    - D1 migrations `0033_apns_devices.sql`, `0035_account_deletions.sql` and `0036_push_revocations.sql`;
    - the identity Worker, with the APNs key (#5215's `inputs.json` fields). `pnpm run deploy:cloudflare` applies the
-     migrations before it publishes the Worker (`deploy/first/publish.ts:35`);
+     migrations before it publishes the Worker (`deploy/first/publish.ts`);
    - the client.
 
-   The deploy also gives chat stored before #5216 its 30 days (`deploy/first/publish.ts:53`, `keepChatRetention`). Until
+   The deploy also gives chat stored before #5216 its 30 days (`deploy/first/publish.ts`, `keepChatRetention`). Until
    then:
-   - `https://play.realms.party/account/delete` (`apps/game/src/app.tsx:94`) does not exist;
-   - Settings has no Delete account (`apps/game/src/shell/profile/profile-pages.tsx:89`).
+   - `https://play.realms.party/account/delete` (`apps/game/src/app.tsx`) does not exist;
+   - Settings has no Delete account (`apps/game/src/launcher/windows/settings-menu.ts`).
 
-2. **The privacy policy is out of date.** `apps/game/src/shell/legal.tsx:368` names only email and Discord sign-in. It
-   does not mention:
-   - the Google, Apple and X sign-in the server offers (`SOCIAL_PROVIDERS`, `apps/realms/server/env.ts:144`);
+2. **The privacy policy is out of date.** `apps/game/src/shell/legal.tsx` names only email and Discord sign-in. It does
+   not mention:
+   - the Google, Apple and X sign-in the server offers (`SOCIAL_PROVIDERS`, `apps/realms/server/env.ts`);
    - push alerts, including Apple Push Notification service in the iOS app (section 2.1);
    - the Realms wallet and its recovery records;
    - the browser id;
@@ -43,20 +43,21 @@ Each item makes a form below untrue or gets the app rejected. Items 1 to 6 block
    Both stores compare the forms with the policy. Update it to match section 2 before submitting.
 
 3. **Chat has no way to report a message.** Players can mute (block) another player
-   (`apps/game/src/ui/features/social/realtime-chat/ui/shared/player-card.tsx:14`, `useMute`), but nothing in the chat
+   (`apps/game/src/ui/features/social/realtime-chat/ui/shared/player-card.tsx`, `useMute`), but nothing in the chat
    client or `apps/realms/server/chat/` takes a report, and nothing filters chat. Apple guideline 1.2 and Play's
    user-generated content policy both require a way to report objectionable content and a way to act on reports.
 4. **Apple: the agreed rule that LORDS are claimed on the web only is not built.** No pull request implements it. The
    iOS app shows the site's financial features as they are. The answers in sections 2 and 3 describe that current code,
    not the restricted Apple build:
-   - Create my wallet (a passkey wallet) still shows (`apps/game/src/shell/profile/payout-wallet-panel.tsx:158`);
-   - a season prize is still claimed in the app (`apps/game/src/shell/season-tab/season-prize.tsx:87`, `:105`);
+   - Create my wallet (a passkey wallet) still shows (`apps/game/src/launcher/windows/prize-wallet-window.tsx`);
+   - a season prize in LORDS is still shown in the app, with the wallet to link for it
+     (`apps/game/src/launcher/windows/season-end-card.tsx`);
    - Blitz entries are still paid in LORDS.
 
    #5214 changes only two things in the iOS app:
-   - social sign-in is hidden (`apps/game/src/runtime/distribution-channel.ts:85`, used at
-     `apps/game/src/shell/sign-in/connect-flow.tsx:242`);
-   - linking an outside wallet is hidden (`payout-wallet-panel.tsx:162`).
+   - social sign-in is hidden (`apps/game/src/runtime/distribution-channel.ts`, used at
+     `apps/game/src/shell/sign-in/connect-flow.tsx`);
+   - linking an outside wallet is hidden (`prize-wallet-window.tsx`).
 
    When the restriction is built:
    - audit its screens;
@@ -69,20 +70,20 @@ Each item makes a form below untrue or gets the app rejected. Items 1 to 6 block
      `apps/game/public/.well-known/apple-app-site-association:5` (`appIDs`) and `:11` (`webcredentials.apps`) stay empty
      until the owner adds `<owner fills: Apple Team ID>`.
    - **Push** is wired:
-     - the iOS client registers the phone (`apps/game/src/pwa/ios-app-push.ts:89`), revokes it on sign-out, an account
-       switch or alerts turned off in iOS Settings (`:114`), and opens tapped alerts (`:128`);
+     - the iOS client registers the phone (`apps/game/src/pwa/ios-app-push.ts`), revokes it on sign-out, an account
+       switch or alerts turned off in iOS Settings, and opens tapped alerts;
      - the server makes a revocation final, so a registration still on its way is refused
-       (`apps/realms/server/push-subscription-store.ts:83`);
-     - the server sends through APNs (`apps/realms/server/apns-push.ts:61`).
+       (`apps/realms/server/push-subscription-store.ts`);
+     - the server sends through APNs (`apps/realms/server/apns-push.ts`).
 
      No TestFlight build has shown an alert yet.
 
    - **Haptics and the native share sheet** are wired:
-     - the shell installs `@capacitor/haptics` (`apps/ios/package.json:11`), and the client taps once, lightly, when
-       Herald confirms an action the player sent (`apps/game/src/hooks/use-transaction-listener.ts:117`,
-       `apps/game/src/ui/motion/motion-settings.ts:33`);
+     - the shell installs `@capacitor/haptics` (`apps/ios/package.json`), and the client taps once, lightly, when Herald
+       confirms an action the player sent (`apps/game/src/hooks/use-transaction-listener.ts`,
+       `apps/game/src/ui/motion/motion-settings.ts`);
      - a Frontier day shares its card through iOS's share sheet, which the web view's `navigator.share` opens
-       (`apps/game/src/shell/share/system-share.ts:45`).
+       (`apps/game/src/shell/share/system-share.ts`).
 
      No TestFlight build has shown either yet.
 
@@ -111,28 +112,28 @@ Each item makes a form below untrue or gets the app rejected. Items 1 to 6 block
 
 ### 2.1 What the app collects, from the code
 
-| Data                                                                                                              | Where it is kept (file)                                                                                                                                                                                                                                                                                                                                                                        | When                                                                                            | Required    |
-| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------- |
-| Email address                                                                                                     | `user.email`, `apps/realms/migrations/0001_identity.sql`; `sign_in_budget` (0008), `wallet_change_notices` (0009), `campaign_referrals.mailbox` (0027)                                                                                                                                                                                                                                         | Every account: sign-in codes (`apps/realms/server/auth.ts`), wallet notices, news emails (0025) | Yes         |
-| Player name and portrait                                                                                          | `user.name`, `user.image` (0001), unique and public on leaderboards (`auth.ts`)                                                                                                                                                                                                                                                                                                                | The player chooses them after the first sign-in                                                 | Yes         |
-| Name suggested by a sign-in provider (it can be a real name)                                                      | `user.suggestedName` (0006), from the provider's name (`assignRealmsIdentity` in `auth.ts`, `suggestedNameOf` in `packages/identity/src/account-rules.ts`)                                                                                                                                                                                                                                     | Sign-in with Discord, Google, Apple or X                                                        | No          |
-| Account ids                                                                                                       | `user.id`, `user.realmsId` (0001); the provider's account id and its OAuth tokens in `account` (0001)                                                                                                                                                                                                                                                                                          | Every account; provider ids only with that provider                                             | Yes         |
-| IP address and user agent                                                                                         | `session.ipAddress`, `session.userAgent` (0001, written by better-auth)                                                                                                                                                                                                                                                                                                                        | Every sign-in session                                                                           | Yes         |
-| Browser id (a random UUID cookie)                                                                                 | `account_browsers` (0029), set by `apps/realms/server/browsers.ts`                                                                                                                                                                                                                                                                                                                             | Every session read; used to count one person once in referrals                                  | Yes         |
-| Device key (public half)                                                                                          | `device_sessions` (0007), `revoked_devices` (0004); the private half never leaves the device (`legal.tsx`, Cookies section)                                                                                                                                                                                                                                                                    | Every device that plays                                                                         | Yes         |
-| Push registration: a browser's push endpoint and keys, or the iOS app's APNs device token; the device's time zone | `notification_push_subscriptions` (0001, 0022; `apnsToken`, `apps/realms/migrations/0033_apns_devices.sql:10`), `apps/realms/server/push-subscription-store.ts`; level in `notification_preferences`                                                                                                                                                                                           | Only when the player turns alerts on                                                            | No          |
-| Chat messages: rooms and direct messages                                                                          | Durable Object SQL in `apps/realms/server/chat/chat-room.ts` and `chat-inbox.ts`. Each message is deleted at 30 days (`CHAT_RETENTION_MS`, `apps/realms/server/chat/retention.ts:14`; `chat-room.ts:182`, `chat-inbox.ts:343`), by an alarm when nobody opens the room or inbox again. A message's `location` is a map tile, not where the player is (`packages/types/src/chat/world-chat.ts`) | Only when the player chats                                                                      | No          |
-| Gameplay                                                                                                          | Every game action is signed by the device key and sent to Realms' own Starknet appchain (`README.md`, "How it works"), from the account's game address (`realms_accounts`, 0003)                                                                                                                                                                                                               | Playing                                                                                         | Yes to play |
-| Linked wallet addresses                                                                                           | `user.address`, `wallet_link_history` (0012)                                                                                                                                                                                                                                                                                                                                                   | Only when the player links a payout wallet or creates a Realms wallet                           | No          |
-| Realms wallet (passkey-owned) and its recovery                                                                    | `default_wallets`, `sponsored_executions`, `wallet_recoveries` (0028): the address and the passkey's public key and credential id. Biometrics stay on the device. Deleting the account keeps `default_wallets` alone, under an anonymous id.                                                                                                                                                   | Only when the player creates a Realms wallet                                                    | No          |
-| Payout and payment records                                                                                        | `pay_decisions` (0014): payouts by wallet, season and amount. Blitz entries are paid on Starknet into the ledger (`README.md`; `apps/game-docs/docs/pages/blitz/entry.mdx`)                                                                                                                                                                                                                    | Only for players who pay entries or receive payouts                                             | No          |
-| Seal codes and invites                                                                                            | `seal_codes` (0051), `share_links`, `share_joins` (0052), `share_payouts` (0056)                                                                                                                                                                                                                                                                                                               | Only when the player redeems a code or shares an invite link                                    | No          |
+| Data                                                                                                              | Where it is kept (file)                                                                                                                                                                                                                                                                                                                                                             | When                                                                                            | Required    |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------- |
+| Email address                                                                                                     | `user.email`, `apps/realms/migrations/0001_identity.sql`; `sign_in_budget` (0008), `wallet_change_notices` (0009), `campaign_referrals.mailbox` (0027)                                                                                                                                                                                                                              | Every account: sign-in codes (`apps/realms/server/auth.ts`), wallet notices, news emails (0025) | Yes         |
+| Player name and portrait                                                                                          | `user.name`, `user.image` (0001), unique and public on leaderboards (`auth.ts`)                                                                                                                                                                                                                                                                                                     | The player chooses them after the first sign-in                                                 | Yes         |
+| Name suggested by a sign-in provider (it can be a real name)                                                      | `user.suggestedName` (0006), from the provider's name (`assignRealmsIdentity` in `auth.ts`, `suggestedNameOf` in `packages/identity/src/account-rules.ts`)                                                                                                                                                                                                                          | Sign-in with Discord, Google, Apple or X                                                        | No          |
+| Account ids                                                                                                       | `user.id`, `user.realmsId` (0001); the provider's account id and its OAuth tokens in `account` (0001)                                                                                                                                                                                                                                                                               | Every account; provider ids only with that provider                                             | Yes         |
+| IP address and user agent                                                                                         | `session.ipAddress`, `session.userAgent` (0001, written by better-auth)                                                                                                                                                                                                                                                                                                             | Every sign-in session                                                                           | Yes         |
+| Browser id (a random UUID cookie)                                                                                 | `account_browsers` (0029), set by `apps/realms/server/browsers.ts`                                                                                                                                                                                                                                                                                                                  | Every session read; used to count one person once in referrals                                  | Yes         |
+| Device key (public half)                                                                                          | `device_sessions` (0007), `revoked_devices` (0004); the private half never leaves the device (`legal.tsx`, Cookies section)                                                                                                                                                                                                                                                         | Every device that plays                                                                         | Yes         |
+| Push registration: a browser's push endpoint and keys, or the iOS app's APNs device token; the device's time zone | `notification_push_subscriptions` (0001, 0022; `apnsToken`, `apps/realms/migrations/0033_apns_devices.sql`), `apps/realms/server/push-subscription-store.ts`; level in `notification_preferences`                                                                                                                                                                                   | Only when the player turns alerts on                                                            | No          |
+| Chat messages: rooms and direct messages                                                                          | Durable Object SQL in `apps/realms/server/chat/chat-room.ts` and `chat-inbox.ts`. Each message is deleted at 30 days (`CHAT_RETENTION_MS`, `apps/realms/server/chat/retention.ts`; `chat-room.ts`, `chat-inbox.ts`), by an alarm when nobody opens the room or inbox again. A message's `location` is a map tile, not where the player is (`packages/types/src/chat/world-chat.ts`) | Only when the player chats                                                                      | No          |
+| Gameplay                                                                                                          | Every game action is signed by the device key and sent to Realms' own Starknet appchain (`README.md`, "How it works"), from the account's game address (`realms_accounts`, 0003)                                                                                                                                                                                                    | Playing                                                                                         | Yes to play |
+| Linked wallet addresses                                                                                           | `user.address`, `wallet_link_history` (0012)                                                                                                                                                                                                                                                                                                                                        | Only when the player links a payout wallet or creates a Realms wallet                           | No          |
+| Realms wallet (passkey-owned) and its recovery                                                                    | `default_wallets`, `sponsored_executions`, `wallet_recoveries` (0028): the address and the passkey's public key and credential id. Biometrics stay on the device. Deleting the account keeps `default_wallets` alone, under an anonymous id.                                                                                                                                        | Only when the player creates a Realms wallet                                                    | No          |
+| Payout and payment records                                                                                        | `pay_decisions` (0014): payouts by wallet, season and amount. Blitz entries are paid on Starknet into the ledger (`README.md`; `apps/game-docs/docs/pages/blitz/entry.mdx`)                                                                                                                                                                                                         | Only for players who pay entries or receive payouts                                             | No          |
+| Seal codes and invites                                                                                            | `seal_codes` (0051), `share_links`, `share_joins` (0052), `share_payouts` (0056)                                                                                                                                                                                                                                                                                                    | Only when the player redeems a code or shares an invite link                                    | No          |
 
 A push registration is deleted when its device revokes it (turning alerts off, signing out or switching accounts) and
-with the account (`apps/realms/server/account-deletion.ts:116`). A revocation leaves only the registration's random id
-and its time in `notification_push_revocations` (`apps/realms/migrations/0036_push_revocations.sql:4`), with no token
-and no account, so a registration still on its way is refused. It goes at the first revocation a day later
-(`apps/realms/server/push-subscription-store.ts:7`, `:98`).
+with the account (`apps/realms/server/account-deletion.ts`). A revocation leaves only the registration's random id and
+its time in `notification_push_revocations` (`apps/realms/migrations/0036_push_revocations.sql`), with no token and no
+account, so a registration still on its way is refused. It goes at the first revocation a day later
+(`apps/realms/server/push-subscription-store.ts`).
 
 Not collected: phone number, postal address, contacts, photos, files, precise or approximate location, health, browsing
 or search history, advertising ids, and installed apps. There are no ads, no analytics SDK and no error-reporting SDK
@@ -141,7 +142,7 @@ or search history, advertising ids, and installed apps. There are no ads, no ana
 Others that receive data to run the service, and are therefore service providers, not sharing: Cloudflare (hosting and
 the database, `apps/realms/wrangler.jsonc`), Resend (email, `apps/realms/server/sign-in-codes.ts`), the browser's push
 service (`apps/realms/server/web-push.ts`), Apple Push Notification service for the iOS app
-(`apps/realms/server/apns-push.ts:61`: the alert's title and body and its envelope, holding the account id, device id,
+(`apps/realms/server/apns-push.ts`: the alert's title and body and its envelope, holding the account id, device id,
 target, tag and times, which Apple reads over TLS where Web Push encrypts its payload for the device), the chosen
 sign-in provider, and the Starknet RPC provider and paymaster (`apps/realms/README.md`,
 `apps/realms/server/paymaster.ts`). Player names, chat messages and onchain actions are visible to other players because
@@ -155,8 +156,8 @@ Opening questions:
 - Is all of the user data collected by your app encrypted in transit? **Yes.** The site and every API are served over
   HTTPS only; cookies are `Secure` (`apps/realms/server/browsers.ts`).
 - Do you provide a way for users to request that their data is deleted? **Yes:** in the app, Settings, Delete account
-  (`apps/game/src/shell/profile/profile-pages.tsx:89`), and on the web at `https://play.realms.party/account/delete`
-  (`apps/game/src/app.tsx:94`). What deletion removes and keeps is implemented by `DELETED_BY_REALMS_ID` and
+  (`apps/game/src/launcher/windows/settings-menu.ts`), and on the web at `https://play.realms.party/account/delete`
+  (`apps/game/src/app.tsx`). What deletion removes and keeps is implemented by `DELETED_BY_REALMS_ID` and
   `accountDeletion` in `apps/realms/server/account-deletion.ts` (#5216; item 1 of section 1).
 
 For every type below: **Shared: No** (section 2.1 lists the service providers and the data players publish themselves)
@@ -199,8 +200,8 @@ performance (item 6 of section 1), Emails, SMS, and the remaining Personal info 
 Not collected: Health and Fitness, Location, Sensitive Info, Contacts, Photos or Videos, Audio, Customer Support,
 Browsing History, Search History, Advertising Data, Diagnostics (item 6 of section 1), Surroundings and Body. Apple's
 App Functionality purpose covers fraud prevention and security, so the referral and device checks need no other purpose.
-On iOS, sign-in is by email code only (`apps/game/src/runtime/distribution-channel.ts:85`, #5214), so no provider name
-is collected there. The label keeps Name anyway: the account is the same one the web and Android apps write to, and
+On iOS, sign-in is by email code only (`apps/game/src/runtime/distribution-channel.ts`, #5214), so no provider name is
+collected there. The label keeps Name anyway: the account is the same one the web and Android apps write to, and
 declaring too much is safe where declaring too little is not.
 
 Export compliance (#5206): the app uses encryption only through the system's HTTPS and passkey APIs, which is exempt.
@@ -258,7 +259,7 @@ require players to be 18 (`apps/game/src/shell/legal.tsx`, Eligibility).
 | Chance-Based Activities | Loot Boxes                                       | No       | No chest is sold: Frontier chests are found or won by a clear, and Blitz chests come with a finished game.         |
 
 Made for Kids: **No**. For the current code the calculated rating is **18+**, set by Gambling. Submit **18+** in any
-case: the Terms require players to be 18 (`apps/game/src/shell/legal.tsx:141`), and Apple asks for an app whose terms
+case: the Terms require players to be 18 (`apps/game/src/shell/legal.tsx`), and Apple asks for an app whose terms
 require a higher age than the questionnaire gives to set that higher rating
 ([Set an app age rating](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/)).
 Keep the two apart: the calculated rating is what the content answers give; the submitted rating is the contractual
@@ -285,7 +286,7 @@ it will hide. Once it is, audit the restricted iOS app's screens and answer agai
 | Ads                         | **No, my app does not contain ads.** There is no ad SDK (`apps/game/package.json`).                                                                                 |
 | App access                  | **All or some functionality is restricted.** Instructions in section 5.                                                                                             |
 | Target audience and content | **18 and over** only. The Terms require it (`legal.tsx`, Eligibility). The app is not designed for children.                                                        |
-| Account deletion            | Accounts are created in the app: **Yes**. URL: `https://play.realms.party/account/delete` (`apps/game/src/app.tsx:94`, #5216).                                      |
+| Account deletion            | Accounts are created in the app: **Yes**. URL: `https://play.realms.party/account/delete` (`apps/game/src/app.tsx`, #5216).                                         |
 | Data safety                 | Section 2.2.                                                                                                                                                        |
 | Content rating              | Section 3.1.                                                                                                                                                        |
 | Government, news, health    | **No** to each.                                                                                                                                                     |
@@ -302,9 +303,8 @@ Why those two financial features:
   chests pay LORDS too (`account/lords.mdx`). A Realm NFT the player's wallet holds can found their Frontier home
   (`frontier/index.mdx`).
 - **Not an exchange.** The app buys, sells and swaps no tokens. Its one swap is a link out to AVNU
-  (`apps/game/src/shell/value/no-strk-line.tsx`). The marketplace is realms.world, which opens in a new tab
-  (`apps/game/src/shell/profile/profile-pages.tsx`). The in-game bank (`apps/game/src/ui/features/economy/banking`)
-  trades game resources.
+  (`apps/game/src/launcher/shop/pay/owner-window.tsx`). The marketplace is realms.market, which opens in a new tab
+  (`apps/game/src/launcher/hall/realms-window.ts`).
 - **No NFT sales in the app.** The app sells no NFT and no randomised item.
 
 If the form asks about the Blockchain-based Content policy, the answers follow from the above. The app lets users earn
@@ -440,14 +440,13 @@ Realms is open source, made by BibliothecaDAO and its community. Guides for ever
 
 [1,816]
 
-Sources for the copy: Blitz's length and size from `README.md` and `apps/game-docs/docs/utils/blitz.ts`; muting from
-`player-card.tsx:14`; the age from `legal.tsx:141`. On iOS, sign-in is by email only
-(`apps/game/src/runtime/distribution-channel.ts:85`), which the copy already says. Android also offers Discord, Google,
-Apple and X; the copy does not list them, so it is true on both.
+Sources for the copy: Blitz's length and size from `README.md`; muting from `player-card.tsx`; the age from `legal.tsx`.
+On iOS, sign-in is by email only (`apps/game/src/runtime/distribution-channel.ts`), which the copy already says. Android
+also offers Discord, Google, Apple and X; the copy does not list them, so it is true on both.
 
 The copy names no alerts: the iOS app's push is not proven on a signed build (item 5 of section 1). Play's description
 may add "Turn on alerts to know when a new day opens and when someone mentions you in chat." The Android app delivers
-them as Chrome notifications (`apps/android/README.md:120`; kinds in `packages/notifications/src/notification-kinds.ts`,
+them as Chrome notifications (`apps/android/README.md`; kinds in `packages/notifications/src/notification-kinds.ts`,
 mentions in `apps/realms/server/chat/mention-push.ts`). Re-check the Apple description after the restriction in item 4
 of section 1, since its Blitz line names a paid entry.
 
@@ -456,6 +455,6 @@ of section 1, since its Blitz line names a paid entry.
 - Privacy policy: `https://play.realms.party/privacy`
 - Terms: `https://play.realms.party/terms`
 - Support and marketing URL: `https://docs.realms.party`
-- Account deletion: `https://play.realms.party/account/delete` (`apps/game/src/app.tsx:94`, #5216)
+- Account deletion: `https://play.realms.party/account/delete` (`apps/game/src/app.tsx`, #5216)
 - Play contact email: `<owner fills: store contact email>`, an address the owner reads. The code's only address is
   `ops@realms.party`, the push contact in `apps/realms/server/env.ts` (`vapidKeysOf`).

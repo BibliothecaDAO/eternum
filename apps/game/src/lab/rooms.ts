@@ -41,7 +41,7 @@ const FRONTIER: readonly GameModeName[] = ["frontier"];
 const HUD_INSIDE = {
   state: view(
     "Frontier states",
-    "/lab/kit/hud/idle",
+    "/lab/kit/hud/selected",
     "kit/hud/:state",
     lazyComponent(() => import("../ui/features/debug/kit-lab/hud-lab"), "HudLab"),
   ),

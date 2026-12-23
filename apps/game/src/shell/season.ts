@@ -13,7 +13,6 @@ import { words } from "@/ui/design-system/kit/words";
 import type { RaceDeep } from "@/three/race/aspect-race-world";
 import { type DayClock, dayTone } from "@/ui/features/frontier/hud/day-clock";
 
-import { FRONTIER_SEASON } from "../../../../config/source/frontier/season";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { IS_DEV_ENVIRONMENT } from "./frame/environment";
 import type { SeasonPhase } from "./season-calendar";
@@ -86,7 +85,6 @@ export const seasonEnded = (season: DirectoryGame): string => {
 export const SEASON_SPENDS_FRAGMENTS =
   IS_DEV_ENVIRONMENT || spendsFragments({ command_mask: BigInt(release.definition.rules.command_mask) });
 
-const SEASON_DAYS = Number(release.definition.economy.race_goal.season_days);
 export const SEASON_DEEP: RaceDeep = {
   spacing: release.definition.settlement.spacing,
   ...release.definition.economy.deep.Some,
@@ -165,16 +163,12 @@ export const seasonPlayerHome = (season: Pick<DirectoryGame, "player_state"> | n
 export const seasonPlayerAspect = (season: Pick<DirectoryGame, "player_state"> | null | undefined): AspectId | null =>
   seasonPlayerHome(season).aspect;
 
-type SeasonOpening = { season: number; startsAt: number; seasonDays: number | null };
+type SeasonOpening = { season: number; startsAt: number };
 
 export const seasonOpening = (phases: readonly SeasonPhase[], now: number): SeasonOpening | null => {
   const frontier = phases.find((phase) => phase.phase === "frontier");
   if (frontier?.phase !== "frontier") return null;
   const startsAt = Date.parse(frontier.startsAt) / 1000;
   if (!(startsAt > now)) return null;
-  return {
-    season: frontier.season,
-    startsAt,
-    seasonDays: frontier.season === FRONTIER_SEASON ? SEASON_DAYS : null,
-  };
+  return { season: frontier.season, startsAt };
 };

@@ -105,8 +105,8 @@ it("draws a state the owner picks, and keeps it in the address", async () => {
 });
 
 it("draws one device when the Device switch asks for one", async () => {
-  await open("/lab/hud?mode=frontier&device=phone&show=state:idle");
-  expect(frames()).toEqual([{ src: "/lab/kit/hud/idle?capture=1", width: "390px" }]);
+  await open("/lab/hud?mode=frontier&device=phone&show=state:selected");
+  expect(frames()).toEqual([{ src: "/lab/kit/hud/selected?capture=1", width: "390px" }]);
 });
 
 it("lists Blitz's HUD and its parts for Blitz, and none of Frontier's states", async () => {

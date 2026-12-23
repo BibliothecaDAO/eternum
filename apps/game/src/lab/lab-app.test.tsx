@@ -128,7 +128,7 @@ it.each([
   ["/lab/kit/reward-chests", "kit-reward-chests", "Kit", "Icons"],
   ["/lab/kit/beast-icons", "kit-beast-icons", "Kit", "Icons"],
   ["/lab/hud?mode=blitz&show=view:blitz", "hud", "HUD", "In game"],
-  ["/lab/kit/hud/idle", "kit-hud", "HUD", "In game"],
+  ["/lab/kit/hud/selected", "kit-hud", "HUD", "In game"],
   ["/lab/kit/unified/blitz-attack", "kit-unified-hud", "HUD", "In game"],
   ["/lab/kit/windows/settings", "kit-windows", "HUD", "In game"],
   ["/lab/app/home/profile", "app", "HUD", "App pages"],

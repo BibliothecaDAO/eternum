@@ -9,7 +9,7 @@ import {
   type HeraldGameSnapshot,
   type HeraldHistoryEvent,
 } from "@bibliothecadao/eternum/game-sync";
-import { formatExact, rankName, type AspectId } from "@bibliothecadao/types";
+import { formatExact, layerName, rankName, type AspectId } from "@bibliothecadao/types";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -179,6 +179,12 @@ export const deedsOf = (home: RaceHome): Deed[] =>
     { icon: "hyperstructure", value: formatExact(home.height), label: words.recap.heightAdded, done: home.height > 0 },
     { icon: "attack", value: tallyText(home.battles), label: words.recap.battles, done: home.battles.count > 0 },
     { icon: "explore", value: tallyText(home.tiles), label: words.recap.tiles, done: home.tiles.count > 0 },
+    {
+      icon: "portal",
+      value: layerName(home.deepest),
+      label: words.result.deepest,
+      done: home.deepest > 0,
+    },
     { icon: "quest-pathfinders", value: formatExact(home.quests), label: words.recap.quests, done: home.quests > 0 },
     { icon: realmMeaning(home.level), value: rankName(home.level), label: words.recap.realm, done: true },
   ].flatMap(({ done, ...deed }) => (done ? [deed as Deed] : []));

@@ -226,10 +226,11 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   marked), what the operators credited to their game account (what, which game, when and why, such as an S1 playtest
   airdrop) with the codes they redeemed, and their gift codes, used or not, with Copy code and Share link. Lab:
   `/lab/app/season-running/profile#purchases`. Sending a player to link a wallet (`/profile?next=…#wallet`) opens Wallet
-  directly and returns them there once it is linked. Its groups are the app sheet's panels and each setting one of their
-  rows (`AppPanel`, `AppSetting`, `ui/design-system/kit/app-elements.tsx`); the name is edited in its row, Portrait
-  opens in the app's sheet, and a destructive step (sign out, remove a device) asks first in the sheet's dialog over the
-  page (`AppDialog`), Keep or Escape its way out.
+  directly and returns them there once it is linked. Settings is one launcher window
+  (`launcher/windows/settings-window.tsx`, its rows in `settings-menu.ts`) and each row opens its own: name and portrait
+  (`profile-window.ts`), devices (`devices-window.ts`), alerts (`alerts-window.ts`), sign-in
+  (`sign-in-methods-window.ts`), delete account (`deletion-window.ts`). Sign out asks first (`questionWindow`,
+  `small-window.ts`), and Escape keeps the player signed in.
 - **Where prizes go** (`launcher/windows/prize-wallet-window.tsx`): with no wallet, one question and two answers.
   **Create Realms wallet** makes a passkey (face, fingerprint or screen lock) that owns the account's Realms wallet, a
   Ready 0.5 account with the Realms guardian; a sign-in older than ten minutes is asked for the emailed code first.
@@ -1022,9 +1023,9 @@ same home badge.
 
 Frontier: select an army beside a Spire → **Spire** → **Enter** the layer below: the Surface's Spire leads to the
 realm's own Veil, the Veil's to the Hollow its Aspect shares, and the Hollow's centre to the Deep. The army and camera
-move into that layer, and the tabs show the realm's own map of each. `src/three/terrain/ethereal-depths.json` owns
-Violet descent’s material and mineral values; the renderer selects them from each tile’s contract depth. Eternum’s
-alternate layer retains its original basalt.
+move into that layer, and the tabs show the realm's own map of each. `src/three/terrain/ethereal-depths.ts` owns Violet
+descent’s material and mineral values; the renderer selects them from each tile’s contract depth. Eternum’s alternate
+layer retains its original basalt.
 
 Art → Terrain → Ethereal depths (`/lab/ethereal-depths`) previews the approved depths and the original material through
 the same terrain renderer. `/lab/game?scenario=ethereal-depths` opens the real Frontier client with fixture facts: Spire

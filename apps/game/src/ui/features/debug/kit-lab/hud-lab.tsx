@@ -98,7 +98,6 @@ import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures
 import { questDockScreen } from "@/ui/features/frontier/day/quest-dock-screen";
 import { useQuestCard } from "@/ui/features/frontier/day/quest-dock-view";
 import type { MapLayers } from "@/ui/features/frontier/hud/map-layers";
-import { placeLines } from "@/ui/features/frontier/frame/use-switch-view";
 import { PhonePlaceTabs } from "@/ui/features/frontier/hud/surface-deep-switch";
 import { WithdrawSheet } from "@/ui/features/frontier/value/withdraw-sheet";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
@@ -496,7 +495,6 @@ const LAB_FRAGMENTS = 340;
 const STATES = {
   ...FIGHT_STATES,
   merge: { clock: CLOCK, stores: STORES, armies: ARMIES, merge: true },
-  idle: { clock: CLOCK, stores: STORES, armies: ARMIES },
   "alerts-reminder-menu": { clock: CLOCK, stores: STORES, armies: ARMIES, remind: true, menu: true },
   "deploy-slots": { clock: CLOCK, stores: STORES, armies: [], slots: 3, deploy: DEPLOY },
   "deploy-slots-inherited": { clock: CLOCK, stores: STORES, armies: [], slots: 3, slotLeftToday: true, deploy: DEPLOY },
@@ -744,7 +742,7 @@ const LabLesson = ({ moment }: { moment: OpeningMoment }) => {
 };
 
 export const HudLab = () => {
-  const { state = "idle" } = useParams();
+  const { state = "selected" } = useParams();
   const lab: LabState | undefined = STATES[state as keyof typeof STATES];
   if (!lab) throw new Error(`The HUD lab has no state named ${state}`);
   const desktop = useHudLayout() === "desktop";
@@ -836,7 +834,7 @@ export const HudLab = () => {
                 onGoRealm={noop}
                 onGoSurface={noop}
                 realm={{ mark: homeIcon("realm", 1) }}
-                lines={placeLines(lab.armies)}
+                lines={{ surface: words.armiesHere(lab.armies.length) }}
                 surfaceOpen={places.surface !== null}
               />
             }
@@ -1128,16 +1126,7 @@ const LabBands = ({
       <>
         {lab.offline && <LabConnectionLost />}
         {desktop ? (
-          <FrontierDesktop
-            page={slots.page}
-            widePage={Boolean(lab.research)}
-            foot={
-              <>
-                {slots.notices}
-                {slots.action}
-              </>
-            }
-          >
+          <FrontierDesktop page={slots.page} widePage={Boolean(lab.research)}>
             {slots.children}
           </FrontierDesktop>
         ) : (
