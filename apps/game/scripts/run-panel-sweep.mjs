@@ -25,6 +25,7 @@ import {
 } from "./client-playtest/panel-sweep-audit.mjs";
 import { boxOfFace, labelFace, labelFaces } from "./client-playtest/map-labels.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
+import { OPEN_PLACE } from "./client-playtest/player-entry.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
 import { brightnessLeftBehind } from "./client-playtest/window-dimming.mjs";
 import { GAME_PLAYABLE, SETTLE_RESET, settledPage } from "./proof-wait.mjs";
@@ -703,7 +704,7 @@ async function enterDevGameIfNeeded(browser, devUrl) {
   openUrl(browser, devUrl);
   await waitForPage(
     browser,
-    `document.querySelector("[data-surface='shell'], html[data-screen-holder='place']") !== null || ${HUD_DRAWN}`,
+    `document.querySelector(${JSON.stringify(`[data-surface='shell'], ${OPEN_PLACE}`)}) !== null || ${HUD_DRAWN}`,
     ROUTE_WAIT_MS,
   );
   const onMap = await readUntil(

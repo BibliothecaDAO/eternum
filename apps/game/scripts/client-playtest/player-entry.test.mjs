@@ -67,6 +67,21 @@ describe("the runner's entry", () => {
     expect(run.mock.calls).toEqual([[["click", PLAY_LINK]]]);
   });
 
+  it("presses Play only once the first screen has lifted off it", async () => {
+    const dom = page(PLAY);
+    const { dataset } = dom.window.document.documentElement;
+    dataset.bootCover = "opening";
+    const covered = [];
+    const press = playsOn(dom, { "/islands": ENTER });
+    const run = (command) => {
+      covered.push(dataset.bootCover);
+      press(command);
+    };
+    const sleep = vi.fn(() => sleep.mock.calls.length === 3 && delete dataset.bootCover);
+    await findGameEntry({ read: readsLikeTheBrowser(dom), run, press: vi.fn() }, { sleep }, 1_000, FRONTIER_GAME);
+    expect(covered).toEqual([undefined]);
+  });
+
   it("leaves a place that is still loading alone until its way in stands, for Escape is Back there", async () => {
     const dom = page(PLAY);
     const run = playsOn(dom, { "/islands": `<div role="status">Games</div><button>Back</button>` });
