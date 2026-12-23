@@ -19,6 +19,7 @@ import {
   positionGeometry,
   step,
   texture,
+  time,
   uniform,
   varying,
   vec2,
@@ -51,6 +52,7 @@ const WHOLE: UiColor = [1, 1, 1, 1];
 const TALLEST_LETTERS = 1.5;
 const STILL: UiMove = { x: 0, y: 0, scale: 1 };
 const RASTER_STEPS = 16;
+const TURNS_A_SECOND = 1;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
 const KIND = { plate: 0, sprite: 1, ring: 2 } as const;
@@ -170,7 +172,15 @@ export class UiCanvas implements UiPainter {
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void {
     const box = this.snapped(x, y, ring.width, ring.height);
     this.write(
-      { ...box, fill: ring.color, fillTo: ring.track, kind: KIND.ring, edge: ring.thickness, soft: ring.share },
+      {
+        ...box,
+        fill: ring.color,
+        fillTo: ring.track,
+        kind: KIND.ring,
+        radius: ring.turns ? TURNS_A_SECOND : 0,
+        edge: ring.thickness,
+        soft: ring.share,
+      },
       clip,
     );
   }
@@ -458,6 +468,7 @@ export class UiCanvas implements UiPainter {
     material.colorNode = Fn(() => {
       const kind = shape!.x;
       const radius = shape!.y;
+      const turnsASecond = shape!.y;
       const edge = shape!.z;
       const soft = shape!.w;
       const corners = local.abs().sub(half.sub(radius));
@@ -488,6 +499,7 @@ export class UiCanvas implements UiPainter {
       const turn = local.x
         .atan(local.y.negate())
         .div(Math.PI * 2)
+        .sub(time.mul(turnsASecond))
         .fract();
       const arc = mix(fillTo!, fill!, step(turn, soft).mul(step(0.0001, soft)));
       const ring = vec4(arc.rgb, arc.a.mul(band));
