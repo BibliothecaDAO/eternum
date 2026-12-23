@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { configManager, NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType } from "@bibliothecadao/types/terrain";
 import { PerspectiveCamera, Vector3 } from "three";

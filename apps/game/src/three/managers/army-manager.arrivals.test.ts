@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { WorldSpatialProjection, type GameSyncFact } from "@bibliothecadao/eternum/game-sync";
 import { Scene } from "three";

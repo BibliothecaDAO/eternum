@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { FRAGMENT_MINE_KIND, StructureType, TileOccupier } from "@bibliothecadao/types";
