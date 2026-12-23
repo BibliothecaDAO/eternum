@@ -34,7 +34,7 @@ const RIVAL_ARMIES: readonly StandingArmy[] = [
   { id: 430, home: RIVALS[0].home, slot: 1, category: TroopType.Archer },
 ];
 
-export const LAB_OWN_ARCHER = 440;
+const OWN_ARCHER = 440;
 
 export const deepArmySkinsScenario = (worn: boolean): LabScenario => {
   const deep = deepScenario("grown");
@@ -42,7 +42,7 @@ export const deepArmySkinsScenario = (worn: boolean): LabScenario => {
   const own = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   const home = store.require("Structure", { game_id: 1, entity_id: own.owner });
   const armies: readonly StandingArmy[] = [
-    { id: LAB_OWN_ARCHER, home: own.owner, slot: 1, category: TroopType.Archer },
+    { id: OWN_ARCHER, home: own.owner, slot: 1, category: TroopType.Archer },
     ...RIVAL_ARMIES,
   ];
   const at = store.entityOccupancy(1, SPIRE_ARMY)!;
