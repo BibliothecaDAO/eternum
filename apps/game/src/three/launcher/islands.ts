@@ -215,6 +215,7 @@ export interface IslandsPlace extends Place {
 
 export const withSigns = (land: PlaceFiles): PlaceFiles<IslandsPlace> => ({
   load: land.load,
+  forget: land.forget,
   build: async (building) => {
     const { phone } = building.screen();
     const built = await land.build(building);

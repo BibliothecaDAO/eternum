@@ -90,6 +90,7 @@ export const skinsPlace: PlaceFiles<SkinsPlace> = (() => {
   );
   return {
     load: files.load,
+    forget: files.forget,
     build: async (building) => standWardrobe(await files.build(building), building, () => groundHeight),
   };
 })();
