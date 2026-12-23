@@ -1,11 +1,34 @@
 import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
-import type { PartSamples } from "./gallery";
+import type { GalleryStand, PartSamples } from "./gallery";
 
 const FACES = ["plain", "boxed"] as const;
 
-export const tabsSamples: PartSamples = ({ kit, iconUrl, hold, width }) =>
+const underSample = ({ kit, iconUrl, hold, width, phone }: GalleryStand) => {
+  const [board, showBoard] = hold<string>("under-board", "first");
+  return column(
+    [
+      kit.tabs({
+        face: "under",
+        phone,
+        label: "Boards",
+        chosen: board,
+        choose: showBoard,
+        choices: [
+          { key: "first", label: "First", iconUrl },
+          { key: "second", label: "Second", iconUrl, tint: "good" },
+          { key: "third", label: "Third", iconUrl },
+          { key: "fourth", label: "Fourth", iconUrl },
+          { key: "fifth", label: "Fifth", iconUrl, disabled: true },
+        ],
+      }),
+    ],
+    { width },
+  );
+};
+
+const besideSamples: PartSamples = ({ kit, iconUrl, hold, width }) =>
   FACES.map((face) => {
     const [view, showView] = hold<string>(`${face}-view`, "first");
     const [kind, chooseKind] = hold<string>(`${face}-kind`, "second");
@@ -48,3 +71,5 @@ export const tabsSamples: PartSamples = ({ kit, iconUrl, hold, width }) =>
       { width, gap: 12, align: "start" },
     );
   });
+
+export const tabsSamples: PartSamples = (stand) => [...besideSamples(stand), underSample(stand)];

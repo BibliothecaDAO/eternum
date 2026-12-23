@@ -7,14 +7,14 @@ import { UiLayout } from "../ui-layout";
 import { APP_LOOK } from "../ui-look";
 import { column, row } from "../ui-node";
 import { UiView } from "../ui-view";
-import type { TabsOptions } from "./tabs";
+import type { TabsFace, TabsOptions } from "./tabs";
 
 const { tabs } = kitOf(APP_LOOK);
 
 let view: UiView;
 let surface: HTMLElement;
 
-const show = (options: Partial<TabsOptions<string>>) =>
+const show = (options: Partial<Pick<TabsOptions<string>, "choices" | "chosen" | "choose">> & TabsFace) =>
   view.show(() =>
     tabs({
       label: "Depths",
@@ -49,14 +49,17 @@ afterEach(() => {
   surface.remove();
 });
 
-it.each(["plain", "boxed"] as const)("chooses the tab pressed, and says which one stands: %s", (face) => {
-  const choose = vi.fn();
-  show({ choose, face });
-  expect(tabOf("Surface").getAttribute("aria-selected")).toBe("true");
-  expect(tabOf("Deep").getAttribute("aria-selected")).toBe("false");
-  tabOf("Deep").click();
-  expect(choose.mock.calls).toEqual([["c"]]);
-});
+it.each([{ face: "plain" }, { face: "boxed" }, { face: "under", phone: true }] as const)(
+  "chooses the tab pressed, and says which one stands: $face",
+  (face) => {
+    const choose = vi.fn();
+    show({ choose, ...face });
+    expect(tabOf("Surface").getAttribute("aria-selected")).toBe("true");
+    expect(tabOf("Deep").getAttribute("aria-selected")).toBe("false");
+    tabOf("Deep").click();
+    expect(choose.mock.calls).toEqual([["c"]]);
+  },
+);
 
 it("steps past a tab out of reach with the arrow keys, round the ends", () => {
   const choose = vi.fn();
@@ -102,6 +105,37 @@ it.each([
     () => column([]),
   ).place(row([line], { width: 340 }), 0, 0, 340, 60);
   expect(placed.children[0]!.children.map(({ width }) => width)).toEqual(widths);
+});
+
+it("stands a picture over each word on one line of equal tabs, the chosen one in its lit piece", () => {
+  const line = tabs({
+    label: "Boards",
+    face: "under",
+    phone: true,
+    chosen: "b",
+    choose: () => {},
+    choices: ["a", "b", "c", "d", "e"].map((key) => ({
+      key,
+      label: key === "a" ? "All" : "Radiance",
+      iconUrl: "/i.png",
+    })),
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(row([line], { width: 344 }), 0, 0, 344, 54);
+  const { block } = APP_LOOK.surface;
+  const across = (344 - 4 * 4) / 5;
+  expect(placed.children[0]!.children.map(({ y, width, height }) => [y, width, height])).toEqual(
+    [0, 1, 2, 3, 4].map(() => [0, across, 54]),
+  );
+  expect(line.children.map((tab) => tab.kind === "box" && tab.paint)).toEqual([
+    block.rest,
+    block.chosen,
+    block.rest,
+    block.rest,
+    block.rest,
+  ]);
 });
 
 it("names a tab drawn as its icon alone", () => {
