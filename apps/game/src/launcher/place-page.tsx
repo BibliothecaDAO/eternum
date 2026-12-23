@@ -14,7 +14,15 @@ import { ShopView } from "./shop/shop-view";
 import { SkinsView } from "./skins/skins-view";
 import { VictoryView } from "./victory/victory-view";
 import { useOpeningCover } from "./opening-cover";
-import { endTravelTo, enterPlace, leavePlaces, type PlaceName, prepareNeighbours, useStandingPlace } from "./standing";
+import {
+  dropStandingPlace,
+  endTravelTo,
+  enterPlace,
+  leavePlaces,
+  type PlaceName,
+  prepareNeighbours,
+  useStandingPlace,
+} from "./standing";
 
 const PLACES: Record<PlaceName, { View: ComponentType; neighbours: readonly PlaceName[] }> = {
   home: { View: HomeView, neighbours: ["islands", "shop", "skins", "season", "hall"] },
@@ -48,6 +56,7 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   const View = shown && PLACES[shown].View;
   useBootDocumentState(shown !== null || troubled ? "app-ready" : null);
   useOpeningCover(name);
+  useLayoutEffect(() => dropStandingPlace, []);
   useEffect(() => endTravelTo(name), [key, name]);
   useEffect(() => {
     void enterPlace(name);

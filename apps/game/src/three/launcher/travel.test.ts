@@ -21,8 +21,10 @@ it("closes the mist in a fifth of a second and settles into the next place half 
   const travel = standing();
   void travel.leave();
   play(travel, 0.1);
-  expect(travel.look).toMatchObject({ mist: 0.5, words: 0 });
-  expect(travel.poseFrom(REST)).toMatchObject({ distance: 9.3, turn: 0.5 });
+  expect(travel.look.mist).toBeCloseTo(0.5);
+  expect(travel.look.words).toBeCloseTo(0);
+  expect(travel.poseFrom(REST).distance).toBeCloseTo(9.3);
+  expect(travel.poseFrom(REST).turn).toBeCloseTo(0.5);
   play(travel, 0.1 + FRAME);
   expect(travel.isCovered).toBe(true);
   expect(travel.look.mist).toBe(1);

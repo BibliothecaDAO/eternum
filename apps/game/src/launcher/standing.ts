@@ -113,6 +113,8 @@ export async function enterPlace(name: PlaceName): Promise<void> {
   }
 }
 
+export const dropStandingPlace = (): void => useStandingPlace.setState({ standing: null });
+
 export function leavePlaces(): void {
   useStandingPlace.setState({ wanted: null });
   void pauseUnlessEntered();
@@ -123,7 +125,7 @@ async function pauseUnlessEntered(): Promise<void> {
   const walker = await launcher;
   if (useStandingPlace.getState().wanted !== null) return;
   walker?.pause();
-  useStandingPlace.setState({ standing: null, drawn: false });
+  useStandingPlace.setState({ drawn: false });
 }
 
 export async function walkIntoMatch(): Promise<void> {
@@ -137,7 +139,7 @@ export function endTravelTo(name: PlaceName): void {
 
 export async function leaveLand(): Promise<void> {
   leavePlaces();
-  useStandingPlace.setState({ standing: null, leftMatch: true });
+  useStandingPlace.setState({ leftMatch: true });
   const walker = await launcher;
   if (useStandingPlace.getState().wanted !== null) return;
   walker?.leaveLand();
