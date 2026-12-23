@@ -13,7 +13,10 @@ export interface JobFailure {
   cause: string;
 }
 
-type ShardJob = () => Promise<readonly GameFailure[]>;
+export type ShardJob = () => Promise<readonly GameFailure[]>;
+
+export const SHARD_JOBS = ["settle ended games", "pay race rewards", "keep the Deep paid"] as const;
+export type ShardJobName = (typeof SHARD_JOBS)[number];
 
 export async function forEachGame<Game extends { game_id: number }>(
   games: readonly Game[],

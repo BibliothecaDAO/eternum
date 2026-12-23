@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
-import { forEachGame, runShardJobs } from "./shard-jobs";
+import { forEachGame, runShardJobs, SHARD_JOBS } from "./shard-jobs";
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -79,4 +81,10 @@ it("reports nothing when every job succeeds for every game", async () => {
       [],
     ),
   ).toEqual([]);
+});
+
+it("has each of the relay's shard jobs explained on the on-call page, in the order they run", () => {
+  const onCall = readFileSync(resolve(import.meta.dirname, "../../../deploy/first/ON-CALL.md"), "utf8");
+  const relay = onCall.split(/^## /m).find((section) => section.startsWith("relay "))!;
+  expect([...relay.matchAll(/^- `([^`]+)`:/gm)].map(([, job]) => job)).toEqual([...SHARD_JOBS]);
 });
