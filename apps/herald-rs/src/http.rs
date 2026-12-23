@@ -281,7 +281,7 @@ fn subscriber(shared: &Shared, selection: Selection, query: &HashMap<String, Str
     Ok(Subscriber { selection, watched, place })
 }
 
-async fn entry(shared: Arc<Shared>, game: &str, query: &HashMap<String, String>, caller: IpAddr) -> Response {
+async fn entry_page(shared: Arc<Shared>, game: &str, query: &HashMap<String, String>, caller: IpAddr) -> Response {
     let asked = streamed_scope(&shared, game, query).and_then(|selection| subscriber(&shared, selection, query, caller));
     let Subscriber { selection, watched, place } = match asked {
         Ok(asked) => asked,
@@ -346,7 +346,7 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
         Route::DirectoryUpdates => return directory_updates(shared),
         Route::Entry(game) => {
             let caller = shared.queries.caller(peer.ip(), request.headers());
-            return entry(shared, &game, &query, caller).await;
+            return entry_page(shared, &game, &query, caller).await;
         }
         Route::History(route) => return history_routes::answer(&shared, route, &(query, pairs)).await,
         Route::Query(game) => {
