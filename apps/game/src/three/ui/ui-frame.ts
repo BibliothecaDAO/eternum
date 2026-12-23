@@ -77,6 +77,6 @@ export const overTheirFrame = (placed: UiPlaced, frame: UiPlaced | null = null):
   if (placed.node.silent) return [];
   const seen = frame && seenOf(placed);
   if (seen) return staysInside(seen, frame) ? [] : [`${nameOf(placed)} over ${nameOf(frame)}`];
-  const around = isFrame(placed) ? placed : cutsItsContent(placed) ? null : frame;
+  const around = cutsItsContent(placed) ? null : isFrame(placed) ? placed : frame;
   return placed.children.flatMap((child) => overTheirFrame(child, around));
 };

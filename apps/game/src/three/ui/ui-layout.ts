@@ -65,7 +65,7 @@ export class UiLayout {
   ) {}
 
   place(given: UiNode, x: number, y: number, width: number, height: number, id = "ui"): UiPlaced {
-    const node = drawnFor(this.asItFits(given, width), height);
+    const node = drawnFor(this.asItFits(given, width), width, height);
     const inner = this.placeInside(node, x, y, width, height, id);
     const [, , bottom] = node.kind === "box" ? padOf(node) : NO_PAD;
     return {

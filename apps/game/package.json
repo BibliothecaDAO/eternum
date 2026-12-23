@@ -18,6 +18,7 @@
     "format:check": "npx prettier --check . --root=..",
     "lint": "eslint .",
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
+    "kit:take": "node scripts/take-kit-set.mjs",
     "lint:guards": "node ./scripts/lint-guards.mjs",
     "test:emptied-subjects": "node ./scripts/emptied-subjects.mjs",
     "test:import-cost": "node ./scripts/vitest-import-cost.mjs",

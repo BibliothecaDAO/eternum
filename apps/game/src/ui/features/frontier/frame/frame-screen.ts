@@ -92,7 +92,7 @@ interface GroupSpace {
   upright: boolean;
 }
 
-export type DrawGroup = (space: GroupSpace) => UiNode | readonly UiNode[];
+type DrawGroup = (space: GroupSpace) => UiNode | readonly UiNode[];
 
 const STOOD = {
   lesson: "lesson",

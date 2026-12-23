@@ -9,7 +9,7 @@ interface Measures {
   tips?: readonly number[];
   nine?: { tops: readonly number[]; pixels: number };
 }
-export type KitPiece = Partial<Record<SkinState, UiRendered>> & { rest: UiRendered };
+type KitPiece = Partial<Record<SkinState, UiRendered>> & { rest: UiRendered };
 
 const RIMS: Readonly<Record<string, number>> = { panel: 14, card: 14, tray: 8, block: 3, well: 2 };
 const SET: Readonly<Record<string, Measures>> = set;
@@ -42,8 +42,8 @@ export const kitPiece = (name: string): KitPiece => {
   return { rest: drawnIn("rest"), ...Object.fromEntries(states) };
 };
 
-export const PLACE_PICTURES = ["back", "chat", "quest", "season", "settings", "shop", "skins"] as const;
-export const placePicture = (place: (typeof PLACE_PICTURES)[number]): string => picture(`place-${place}`);
+type PlacePicture = "back" | "chat" | "quest" | "season" | "settings" | "shop" | "skins";
+export const placePicture = (place: PlacePicture): string => picture(`place-${place}`);
 export const COINS_PICTURE = picture("coins");
 export const SIGN_PICTURE = picture("sign-rest");
 export const orderSign = picture;
