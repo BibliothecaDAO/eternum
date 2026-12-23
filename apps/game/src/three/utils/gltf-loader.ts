@@ -5,7 +5,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { LoadingManager, type Texture } from "three";
 import { beginModelPreparation } from "../model-preparation";
 import type { RendererSurfaceLike } from "../renderer-backend";
-import { currentModelUrls, modelUrl, readDeployedModelUrls } from "./model-url";
+import { currentModelUrls, modelPath, modelUrl, readDeployedModelUrls } from "./model-url";
 import { lateLoads } from "@/utils/late-loads";
 
 async function loadProceduralGltf(path: string): Promise<GLTF | null> {
@@ -143,4 +143,16 @@ export function configureGltfTextureSupport(renderer: RendererSurfaceLike): void
 
 export function loadKtx2Texture(path: string): Promise<Texture> {
   return ktx2Loader.loadAsync(path);
+}
+
+export async function loadModelTexture(file: string): Promise<Texture> {
+  const path = modelPath(file);
+  const asked = currentModelUrls();
+  try {
+    return await loadKtx2Texture(modelUrl(path));
+  } catch (error) {
+    await readDeployedModelUrls();
+    if (currentModelUrls() === asked) throw error;
+    return loadKtx2Texture(modelUrl(path));
+  }
 }

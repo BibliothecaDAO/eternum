@@ -12,7 +12,8 @@ import {
   setTexturePixels,
 } from "../lib/troop-paint.mjs";
 import { paintSurface } from "./skin-paint.mjs";
-import { LEAST_DYED_SHARE, meshNamed, TROOP_SKINS } from "./troop-skin-list.mjs";
+import { TROOP_SKINS } from "@bibliothecadao/types";
+import { LEAST_DYED_SHARE, meshNamed } from "./troop-skin-list.mjs";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const modelsRoot = resolve(appRoot, "public/models");

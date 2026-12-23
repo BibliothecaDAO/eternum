@@ -1,6 +1,14 @@
 import { deepGateTiles, deepLayout, deepSiteCount } from "@bibliothecadao/eternum/game-client";
 import { balanceChange } from "../lab-answers.mjs";
-import { sharedWords, formatExact, formatShort, ResourcesIds, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import {
+  ASPECT_KNIGHT_SKINS,
+  GIFT_ARCHER_SKIN,
+  sharedWords,
+  formatExact,
+  formatShort,
+  ResourcesIds,
+  RESOURCE_PRECISION,
+} from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
@@ -78,6 +86,72 @@ export const mapSignsSteps = (place) => [
   { name: "zoom-in", play: zoomAllTheWayIn, watchMs: 2_000, verify: zoomedAllTheWayIn(inScene("map", place)) },
   { name: "map-zoom", play: zoomAllTheWayOut, watchMs: 2_000, verify: zoomedAllTheWayOut(inScene("map", place)) },
 ];
+
+const DRAWN_ARMY_SKINS = `(() => {
+  const drawn = window.__eternumMapSelection?.drawnArmySkins;
+  const info = window.__gameRenderer?.renderer.info;
+  if (!drawn || !info) return null;
+  return JSON.stringify({
+    skins: drawn(),
+    draws: info.render.drawCalls,
+    triangles: info.render.triangles,
+    textureBytes: info.memory.texturesSize,
+    gpuBytes: info.memory.total,
+  });
+})()`;
+
+const [PROWESS, LUMINARY, HAVOC, INSIGHT] = [1, 2, 3, 4].map((aspect) => ASPECT_KNIGHT_SKINS[aspect].paint);
+const GIFT = GIFT_ARCHER_SKIN.paint;
+const LAB_ARMY_PAINTS = {
+  Deep: { 201: PROWESS, 420: LUMINARY, 421: HAVOC, 422: INSIGHT, 430: GIFT, 440: GIFT },
+  Map: { 201: LUMINARY, 202: GIFT, 203: LUMINARY, 204: GIFT, 205: LUMINARY },
+};
+
+const wrongPaints = (skins, paints, worn) =>
+  Object.entries(skins)
+    .map(([army, drawn]) => ({ army, drawn, held: (worn && paints[army]) || null }))
+    .filter(({ drawn, held }) => drawn !== held);
+
+const wearsWhatItHolds =
+  ({ paints, worn, armies, onStop }) =>
+  (context) => {
+    const stop = onStop(context);
+    if (stop.status !== "completed") return stop;
+    const { drawn } = context.played;
+    const skins = drawn?.skins ?? {};
+    const wrong = wrongPaints(skins, paints, worn);
+    if (wrong.length > 0) return failed("an army is not drawn in the skin its owner holds", { wrong, drawn });
+    const missing = armies.filter((army) => !(army in skins));
+    if (missing.length > 0) return failed(`armies ${missing.join(", ")} are not drawn`, { drawn });
+    return Object.keys(skins).some((army) => army in paints)
+      ? completed({ ...drawn, distance: context.played.distance })
+      : failed("none of the scene's armies is drawn", { drawn });
+  };
+
+export const armySkinSteps = (place, worn) => {
+  const paints = LAB_ARMY_PAINTS[place];
+  const onMap = inScene("map", place);
+  const readTheSkins = async ({ browser }) => ({
+    drawn: await readUntil(
+      () => browser.read(DRAWN_ARMY_SKINS),
+      (state) => state !== null && wrongPaints(state.skins, paints, worn).length === 0,
+      SHEET_WAIT_MS,
+    ),
+  });
+  const zoomThenRead = (zoom) => async (context) => ({ ...(await zoom(context)), ...(await readTheSkins(context)) });
+  const stop = (name, play, onStop, armies = []) => ({
+    name,
+    play,
+    watchMs: 2_000,
+    verify: wearsWhatItHolds({ paints, worn, armies, onStop }),
+  });
+  return [
+    enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
+    stop("in-their-skins", readTheSkins, onMap),
+    stop("near", zoomThenRead(zoomAllTheWayIn), zoomedAllTheWayIn(onMap)),
+    stop("far", zoomThenRead(zoomAllTheWayOut), zoomedAllTheWayOut(onMap), Object.keys(paints)),
+  ];
+};
 
 function diveToOwnArmy(place) {
   return async (context) => {

@@ -19,6 +19,7 @@ interface MapSelectionSnapshot {
   /** How many of each site kind the map draws a model for (the Deep's sites by `deep:<position>`), for the sites' proof. */
   drawnSites: Record<string, number>;
   drawnRealmSkin: ((entityId: number) => "base" | "wonder" | null) | null;
+  drawnArmySkins: (() => Record<number, string | null>) | null;
   /** The contract hex each drawn Deep site model stands on, by the same keys (the proof walks the camera to each). */
   deepGates: Partial<Record<number, { col: number; row: number }>>;
   deepGateOccupants: Partial<Record<number, number>>;

@@ -37,6 +37,7 @@ import { exploreScenario } from "./explore-scenario";
 import { mapRingsScenario } from "./map-rings-scenario";
 import { discoveryScenario } from "./discovery-scenario";
 import { busyChatScenario } from "./busy-chat-scenario";
+import { deepArmySkinsScenario, surfaceArmySkinsScenario } from "./army-skins-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
 import { LAB_LINKED_WALLET, type LabScenario, wire } from "@/testing/frontier/facts";
 import { mergeScenario } from "./merge-scenario";
@@ -136,6 +137,12 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "devcon-golden-skin": goldenDevconSkinScenario,
   "starknet-skin": starknetSkinScenario,
   "neighbour-skin": neighbourSkinScenario,
+  "army-skins-deep": () => deepArmySkinsScenario(true),
+  "army-skins-deep-none": () => deepArmySkinsScenario(false),
+  "army-skins-day": () => surfaceArmySkinsScenario(true, 0.5),
+  "army-skins-day-none": () => surfaceArmySkinsScenario(false, 0.5),
+  "army-skins-dusk": () => surfaceArmySkinsScenario(true, 0.95),
+  "army-skins-dusk-none": () => surfaceArmySkinsScenario(false, 0.95),
   "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"] }),
   "alert-settings": () => withBarracks(spireScenario()),
   actions: actionsScenario,
