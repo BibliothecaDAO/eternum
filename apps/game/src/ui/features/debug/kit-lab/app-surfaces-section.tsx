@@ -1,6 +1,5 @@
 import Button from "@/ui/design-system/atoms/button";
 import { SurfaceFrame } from "@/ui/design-system/molecules/popover";
-import { NewsHeadlineBanner } from "@/ui/features/news-headlines/news-headline-banner";
 
 import { Element } from "./sheet-element";
 
@@ -14,22 +13,9 @@ export const AppSurfacesSection = () => {
     <Element
       name="App surfaces"
       wide
-      rule="The real components the whole app shares, rendered as the game renders them: the news banner and a framed window."
+      rule="The real components the whole app shares, rendered as the game renders them: a framed window."
       sheet={
         <div data-app-surfaces className="grid grid-cols-2 gap-4">
-          <figure className="relative h-96 overflow-hidden rounded-lg [transform:translateZ(0)]">
-            <NewsHeadlineBanner
-              headline={{
-                id: "lab",
-                type: "realm-fall",
-                icon: "realm-fall",
-                title: "Xeswet has fallen",
-                description: ["Moonhand took it from Kestrel."],
-                location: { x: 0, y: 0, entityId: 1 },
-                timestamp: 0,
-              }}
-            />
-          </figure>
           <figure className="h-80">
             <SurfaceFrame
               title="Transfer"

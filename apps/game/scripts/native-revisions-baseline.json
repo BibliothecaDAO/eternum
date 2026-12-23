@@ -9,7 +9,6 @@
   "apps/game/src/ui/features/frontier/frontier-hud.tsx": 1,
   "apps/game/src/ui/features/frontier/log/frontier-today.tsx": 1,
   "apps/game/src/ui/features/frontier/relics/army-fill-relics.tsx": 1,
-  "apps/game/src/ui/features/frontier/relics/army-relic-slots.tsx": 1,
   "apps/game/src/ui/features/frontier/shop/shop-sheet.tsx": 2,
   "apps/game/src/ui/features/frontier/sites/map-site-card.tsx": 1,
   "apps/game/src/ui/features/frontier/sites/supply-post-sheet.tsx": 1,

@@ -44,6 +44,7 @@ export interface UiViewStyle {
   scrollbar: UiColor;
   tip: (words: string) => UiNode;
   onVoice?: (voice: UiVoice) => void;
+  isStill?: () => boolean;
 }
 
 const AT_LATEST_PX = 40;
@@ -62,6 +63,11 @@ interface PlacedInput extends UiPlaced {
 interface OpenLayer {
   placed: UiPlaced;
   stop: () => void;
+}
+
+interface RunningOut {
+  since: number;
+  lastsMs: number;
 }
 
 interface Haul {
@@ -119,6 +125,8 @@ export class UiView {
   private readonly fonts = new Map<string, boolean>();
   private readonly layers = new Map<string, OpenLayer>();
   private readonly focusedWhen = new Map<string, string | undefined>();
+  private readonly runningOut = new Map<string, RunningOut>();
+  private runAt = 0;
   private modal: string | null = null;
   private hovered: string | null = null;
   private focused: string | null = null;
@@ -202,6 +210,19 @@ export class UiView {
       this.moveTo(id, scroller.offset + step);
       this.askOlder(id);
     }
+    this.runOut();
+  }
+
+  private runOut(): void {
+    if (this.style.isStill?.()) return;
+    if ([...this.runningOut.values()].some(({ since, lastsMs }) => this.runAt < since + lastsMs)) this.stale = true;
+    this.runAt = performance.now();
+  }
+
+  private leftOf(id: string): number {
+    const running = this.runningOut.get(id);
+    if (!running || this.style.isStill?.()) return 1;
+    return clamp(1 - (performance.now() - running.since) / running.lastsMs, 0, 1);
   }
 
   draw(painter: UiPainter): void {
@@ -251,10 +272,19 @@ export class UiView {
       this.moveTo(placed.id, offset);
     });
     for (const id of this.scrollers.keys()) if (!standing.has(id)) this.scrollers.delete(id);
+    this.startRunningOut(this.root);
     this.showLayers();
     this.focusCalled();
     this.stale = true;
     for (const id of standing) this.askOlder(id);
+  }
+
+  private startRunningOut(root: UiPlaced): void {
+    const running = runningOutIn(root);
+    const kept = new Set(running.map(({ id }) => id));
+    for (const id of this.runningOut.keys()) if (!kept.has(id)) this.runningOut.delete(id);
+    for (const { id, lastsMs } of running)
+      if (!this.runningOut.has(id)) this.runningOut.set(id, { since: performance.now(), lastsMs });
   }
 
   private press({ id, node }: UiPlaced): void {
@@ -310,7 +340,10 @@ export class UiView {
       this.focusedWhen.set(id, when);
       return isCalled;
     });
-    if (called.length > 0) this.mirror.focus(called.at(-1)!.id);
+    const last = called.at(-1);
+    if (!last) return;
+    this.mirror.focus(last.id);
+    this.reveal(last.id);
   }
 
   private eachScroller(placed: UiPlaced, visit: (placed: UiPlaced) => void): void {
@@ -386,7 +419,11 @@ export class UiView {
     const { ink } = this;
     this.ink = paint?.letters ?? ink;
     if (node.scroll) this.drawScroller(painter, placed, shift, clip);
-    else this.drawChildren(painter, placed, shift, node.clipped ? overlap(clip, edgesOf(placed, y, paint)) : clip);
+    else {
+      const inside = node.clipped ? overlap(clip, edgesOf(placed, y, paint)) : clip;
+      const left = { left: x, right: x + width * this.leftOf(placed.id), top: y, bottom: y + height };
+      this.drawChildren(painter, placed, shift, node.runsOut === undefined ? inside : overlap(inside, left));
+    }
     this.ink = ink;
     if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint?.radius ?? 0, clip);
   }
@@ -913,6 +950,11 @@ const lineReadMoved = ({ placed: before, offset }: Scroller, now: UiPlaced): num
 };
 
 const isInput = (placed: UiPlaced): placed is PlacedInput => placed.node.kind === "input";
+
+const runningOutIn = ({ id, node, children }: UiPlaced): { id: string; lastsMs: number }[] => [
+  ...(node.kind === "box" && node.runsOut !== undefined ? [{ id, lastsMs: node.runsOut }] : []),
+  ...children.flatMap(runningOutIn),
+];
 
 const callableIn = (placed: UiPlaced): UiPlaced[] => [
   ...(placed.node.element?.focusWhen === undefined ? [] : [placed]),

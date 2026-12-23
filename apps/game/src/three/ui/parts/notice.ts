@@ -1,23 +1,38 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
+import { barOf } from "./bar";
 import { column, image, row, text, type UiBox, type UiNode } from "../ui-node";
 
 interface NoticeOptions {
   tint: UiTint;
   iconUrl?: string;
+  eyebrow?: string;
   title?: string;
   line?: string | UiNode;
   action?: UiNode;
   face?: "plain" | "boxed";
   urgent?: boolean;
   dense?: boolean;
+  lastsMs?: number;
 }
 
 const FRAME = 4;
+const LASTS = 3;
 const DENSE = { gap: 10, pad: [4, 10, 4, 10] } as const;
 
 export const noticeOf =
   (look: UiLook) =>
-  ({ tint, iconUrl, title, line, action, face = "boxed", urgent = false, dense = false }: NoticeOptions): UiBox => {
+  ({
+    tint,
+    iconUrl,
+    eyebrow,
+    title,
+    line,
+    action,
+    face = "boxed",
+    urgent = false,
+    dense = false,
+    lastsMs,
+  }: NoticeOptions): UiBox => {
     const { type, tone, notice } = look;
     const color = tintOf(look, tint);
     const boxed = face === "boxed";
@@ -32,11 +47,21 @@ export const noticeOf =
     const words =
       title === undefined
         ? said
-        : column([text(title, type.strong, tone.ink, { shrink: true }), said], { grow: 1, shrink: true });
+        : column(
+            [
+              eyebrow !== undefined && text(eyebrow, type.label, color),
+              text(title, type.strong, tone.ink, { shrink: true }),
+              said,
+            ],
+            { grow: 1, shrink: true },
+          );
     const element = { tag: "div", attributes: { role: urgent ? "alert" : "status" } } as const;
     const inside = [iconUrl && image(iconUrl, boxed ? notice.iconSize : 16), row([words], { grow: 1 }), action];
     if (!boxed) return row(inside, { gap: 6, align: "center", element });
-    return row([row(inside, { grow: 1, gap, pad, align: "center" })], {
+    const left =
+      lastsMs !== undefined &&
+      row([barOf(look)({ value: 1, max: 1, tint, height: LASTS, grow: 1 })], { runsOut: lastsMs });
+    return column([row(inside, { grow: 1, gap, pad, align: "center" }), left], {
       pad: [FRAME, FRAME, FRAME, FRAME],
       paint: (urgent || tint === "bad" ? look.surface.danger : look.surface.notice).rest,
       element,

@@ -3,12 +3,13 @@ import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerLabChat } from "@/shell/lab/lab-chat";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useHudMode } from "@/hooks/use-hud-mode";
+import type { HudMode } from "@/tokens";
 import { SurfaceHost } from "@/ui/design-system/molecules/popover";
 import { QuickAttackPreview } from "@/ui/features/military/battle/quick-attack-preview";
 import { GameHud } from "@/ui/layouts/game-hud";
 import { hudFor } from "@/ui/layouts/hud-for";
 import { gameStartHeadline } from "@/ui/features/news-headlines/game-start-headline";
-import { NewsHeadlineBanner } from "@/ui/features/news-headlines/news-headline-banner";
+import { NewsBand } from "@/ui/features/news-headlines/news-band";
 import { readExpeditionRules, structureMapPosition } from "@bibliothecadao/eternum";
 import { nativeResearchConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
@@ -113,7 +114,7 @@ const ViewLab = ({ view }: { view: View }) => {
             <>
               <GameHud hud={hudFor(mode, rules !== null)} rules={rules} />
               {attack && <AttackForecast store={store} />}
-              {start && <GameStartNews />}
+              {start && <GameStartNews mode={mode} />}
               {ending && <MatchEnds store={store} />}
               {/* The surfaces a HUD control opens, drawn where the game's world layout draws them. */}
               <SurfaceHost />
@@ -134,7 +135,7 @@ const PlainGround = () => (
 );
 
 /** The news that the game has begun, as the game shows it over the HUD. */
-const GameStartNews = () => <NewsHeadlineBanner headline={gameStartHeadline(0)} />;
+const GameStartNews = ({ mode }: { mode: HudMode }) => <NewsBand headline={gameStartHeadline(0)} mode={mode} />;
 
 const MatchEnds = ({ store }: { store: NativeFactStore }) => {
   useEffect(() => {

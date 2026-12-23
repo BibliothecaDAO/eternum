@@ -108,6 +108,7 @@ export interface UiBox extends UiPlacement {
   view?: () => UiMove | null;
   clipped?: boolean;
   untouched?: boolean;
+  runsOut?: number;
   sent?: UiBox;
 }
 

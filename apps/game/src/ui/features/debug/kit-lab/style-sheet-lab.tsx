@@ -60,15 +60,6 @@ import { LoadingAnimation } from "@/ui/design-system/molecules/loading-animation
 import { playerReadings } from "@/ui/features/world/containers/top-header/identity-chip";
 import { HUD_DERIVED, HUD_MODES, HUD_SHEET, HUD_TYPE, type HudMode } from "@/tokens";
 import { FeedRowLine } from "@/ui/features/event-feed/feed-row-line";
-import { NoticeCardView } from "@/ui/features/event-feed/quick-feed";
-import { DEEP_SITE_FACES } from "@/ui/features/frontier/deep/deep-site-faces";
-import {
-  buildDeepAttackHeadline,
-  buildDeepCaptureHeadline,
-  type DeepAttackKind,
-} from "@/ui/features/news-headlines/capture-headline";
-import { HeadlineCard } from "@/ui/features/news-headlines/news-headline-banner";
-import { gameStartHeadline } from "@/ui/features/news-headlines/game-start-headline";
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
 import { Medallion } from "@/ui/features/world/hud/medallion";
 import { ProductionStatusBadge } from "@/ui/shared";
@@ -81,7 +72,7 @@ import { GlyphsSection } from "./glyphs-section";
 import { MapContextSection } from "./map-context-section";
 import { DeviceContext, Element, type Device } from "./sheet-element";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { buildingName, BuildingType, DEEP_BEASTS, deepSites, ResourcesIds } from "@bibliothecadao/types";
+import { buildingName, BuildingType, ResourcesIds } from "@bibliothecadao/types";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { relicCompactStat, relicName } from "@/ui/features/frontier/relics/relic-catalog";
@@ -91,53 +82,6 @@ import { useSearchParams } from "react-router-dom";
 
 import { eventStories, installFixtureGame, PLAYER } from "../../../../testing/frontier/fixture-game";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
-
-const LAB_DEEP_SITE = deepSites.find(({ key }) => key === "altar")!.name;
-const LAB_DEEP_ARCHIVE = deepSites.find(({ key }) => key === "foundation")!.name;
-const LAB_TAKER = 0x111n;
-const labAttack = (target: DeepAttackKind) =>
-  buildDeepAttackHeadline({
-    structureId: 1,
-    site: { name: LAB_DEEP_SITE, icon: DEEP_SITE_FACES.altar.icon, at: null },
-    target,
-    aspect: 2,
-    at: 0,
-  });
-const LAB_HEADLINES = [
-  labAttack("guard-attacked"),
-  labAttack("aspect-site-attacked"),
-  labAttack("guard-fell"),
-  buildDeepCaptureHeadline({
-    structureId: 2,
-    site: { name: LAB_DEEP_SITE, icon: DEEP_SITE_FACES.altar.icon, beast: DEEP_BEASTS.altar.name, at: null },
-    newOwner: LAB_TAKER,
-    takerAspect: 2,
-    holderAspect: undefined,
-    viewerAspects: new Set([2]),
-    at: 0,
-  }),
-  buildDeepCaptureHeadline({
-    structureId: 3,
-    site: {
-      name: LAB_DEEP_ARCHIVE,
-      icon: DEEP_SITE_FACES.foundation.icon,
-      beast: DEEP_BEASTS.foundation.name,
-      at: null,
-    },
-    newOwner: LAB_TAKER,
-    takerAspect: 3,
-    holderAspect: 2,
-    viewerAspects: new Set([2]),
-    at: 0,
-  }),
-  gameStartHeadline(0),
-];
-const LAB_NOTICES = [
-  { kind: "error", title: staminaShortfall(10, 30, 24), ttlMs: 6_000 },
-  { kind: "success", title: "Transfer sent", description: "Arrives in 4m", ttlMs: 6_000 },
-  { kind: "warning", title: "Wheat storage full", ttlMs: 6_000 },
-  { kind: "info", title: "Day 2 opens in 1h", ttlMs: 6_000 },
-] as const;
 
 const MapContextWorld = lazyComponent(() => import("@/lab/sheet-map/view"), "MapContextWorld");
 
@@ -1375,14 +1319,6 @@ const EventsSection = ({ store }: { store: NativeFactStore }) => (
           <HudNotice tone="warn" line="Wheat storage full" />
           <HudNotice tone="bad" line={staminaShortfall(10, 30, 24)} />
           <HudNotice tone="bad" line={failureLine("notifications")} retry={() => undefined} />
-        </div>
-        <div className="mt-4 flex flex-col gap-2" data-announcement-cards>
-          {LAB_HEADLINES.map((headline) => (
-            <HeadlineCard key={headline.id} headline={headline} />
-          ))}
-          {LAB_NOTICES.map((notice) => (
-            <NoticeCardView key={notice.kind} notice={notice} />
-          ))}
         </div>
       </div>
     }

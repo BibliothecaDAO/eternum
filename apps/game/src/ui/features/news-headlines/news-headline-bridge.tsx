@@ -20,7 +20,7 @@ import { useGame } from "@/hooks/context/game-context";
 
 import { gameStartHeadline } from "./game-start-headline";
 import { type Headline, HEADLINE_DISPLAY_MS, type ThemedHeadline } from "./headline-types";
-import { NewsHeadlineBanner } from "./news-headline-banner";
+import { NewsBand } from "./news-band";
 import { buildCaptureHeadline, buildDeepCaptureHeadline, NEWSWORTHY_CAPTURES } from "./capture-headline";
 import { announceHeadline, clearHeadlines, finishHeadline, useHeadlineQueue } from "./headline-queue";
 import { useAnnouncedBanner } from "@/shell/standing-prompts";
@@ -132,7 +132,9 @@ export function NewsHeadlineBridge() {
     });
   }, [setup.store, entityReader, enqueue]);
 
-  return <NewsHeadlineBanner headline={shown ? currentHeadline : null} />;
+  return (
+    <NewsBand headline={shown ? currentHeadline : null} mode={getGameModeId() === "frontier" ? "frontier" : "blitz"} />
+  );
 }
 
 const deepCapture = (

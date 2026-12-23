@@ -1,4 +1,4 @@
-import { HudBanner, HudChip } from "@/ui/design-system/kit/hud-elements";
+import { HudChip } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useNowMs } from "@/hooks/helpers/use-block-timestamp";
 import { useAccountStore } from "@/hooks/store/use-account-store";
@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { standingMilestones, useHeadlineFeedStore } from "../news-headlines/headline-feed-store";
 import { HeadlineLine } from "../news-headlines/headline-line";
 import type { ThemedHeadlineType } from "../news-headlines/headline-types";
+import type { News } from "../news-headlines/news-band-screen";
 import { useEventFeedStore } from "./event-feed-store";
 import {
   type EventsFilter,
@@ -118,25 +119,20 @@ export const FeedToasts = () => {
   );
 };
 
-export const NoticeCard = () => {
+export const useNoticeNews = (): News | null => {
   const notice = useLiveNotices()[0];
-  return notice ? <NoticeCardView key={notice.id} notice={notice} /> : null;
+  if (!notice) return null;
+  const { id, kind, title, description, ttlMs } = notice;
+  return {
+    id,
+    icon: noticeIcon(kind),
+    tone: NOTICE_TONES[kind],
+    eyebrow: sharedWords.alerts.cards.notice[NOTICE_KICKERS[kind]],
+    title,
+    line: description === undefined ? [] : [description],
+    lastsMs: ttlMs,
+  };
 };
-
-export const NoticeCardView = ({
-  notice,
-}: {
-  notice: { kind: NoticeKind; title: string; description?: string; ttlMs: number };
-}) => (
-  <HudBanner
-    tone={NOTICE_TONES[notice.kind]}
-    icon={noticeIcon(notice.kind)}
-    eyebrow={sharedWords.alerts.cards.notice[NOTICE_KICKERS[notice.kind]]}
-    title={notice.title}
-    line={notice.description}
-    ceremony={{ lastsMs: notice.ttlMs }}
-  />
-);
 
 const NOTICE_KICKERS = {
   info: "news",

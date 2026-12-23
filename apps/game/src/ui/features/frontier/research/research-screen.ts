@@ -38,6 +38,7 @@ import {
 export interface ResearchView {
   nodes: readonly TreeNode[] | null;
   picked: string | null;
+  openedOn?: string;
   castleLevel: number;
   form: "phone" | "tablet" | "desktop";
   sending: (node: TreeNode) => boolean;
@@ -181,7 +182,8 @@ const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
           state: node.state === "locked" && node.level === 0 ? ("locked" as const) : ("plain" as const),
         }),
   });
-  return { ...card, element: { ...card.element!, tip: node.gives.line } };
+  const focusWhen = node.key === view.openedOn ? "opened" : undefined;
+  return { ...card, element: { ...card.element!, tip: node.gives.line, focusWhen } };
 };
 
 const markOf = ({ state, level }: TreeNode): IconMeaning | undefined => {

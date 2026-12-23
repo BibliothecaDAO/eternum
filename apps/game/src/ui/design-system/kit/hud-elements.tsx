@@ -1629,47 +1629,6 @@ export const HudLine = ({ icon, line }: { icon: IconMeaning; line: string }) => 
 );
 
 /**
- * News across the top of the map: what kind it is (its painting and a word over the headline), the headline and a
- * line; its side in the news' tone (bad for a war report, warn for a timer). It is read, never pressed: it takes no
- * click, so the map and HUD under it stay playable while it shows.
- */
-export const HudBanner = ({
-  tone,
-  icon,
-  eyebrow,
-  title,
-  line,
-  ceremony,
-}: {
-  tone?: Tone;
-  icon: IconMeaning;
-  eyebrow: string;
-  title: string;
-  line?: ReactNode;
-  ceremony?: { pip?: ReactNode; lastsMs: number };
-}) => (
-  <section
-    className="ui ui-banner"
-    data-tone={tone}
-    data-size={ceremony ? "ceremony" : undefined}
-    role="status"
-    aria-label={title}
-    style={ceremony ? ({ "--banner-lasts": `${ceremony.lastsMs}ms` } as React.CSSProperties) : undefined}
-  >
-    <span className="ui-banner__mark" aria-hidden="true">
-      <Icon name={icon} size={ceremony ? 30 : 20} />
-      {ceremony?.pip && <span className="ui-banner__pip">{ceremony.pip}</span>}
-    </span>
-    <span className="ui-banner__words">
-      <span className="ui-banner__eyebrow">{eyebrow}</span>
-      <span className="ui-banner__title">{title}</span>
-      {line && <span className="ui-banner__line">{line}</span>}
-    </span>
-    {ceremony && <span className="ui-banner__timer" aria-hidden="true" />}
-  </section>
-);
-
-/**
  * How big a window is, by what it holds: one task (a name, a relic, a confirmation), a page to read (a Wonder's
  * faith), or a workspace (Build, Production, Transfer, the market) that fills the desk on desktop and the sheet on a
  * phone.

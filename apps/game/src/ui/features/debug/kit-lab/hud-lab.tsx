@@ -82,7 +82,7 @@ import { SeasonDetailSheet } from "@/ui/features/frontier/board/season-detail";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
-import { NewsHeadlineBanner } from "@/ui/features/news-headlines/news-headline-banner";
+import { NewsBand } from "@/ui/features/news-headlines/news-band";
 import { OPENING_MOMENTS, type OpeningMoment } from "@/ui/features/frontier/opening/opening";
 import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { emissaryScreen } from "@/ui/features/frontier/tutorial/emissary-screen";
@@ -1143,7 +1143,7 @@ const LabConnectionLost = () => {
     useConnectionStore.getState().setGlobalStatus("failed");
     return () => useConnectionStore.getState().setGlobalStatus("connected");
   }, []);
-  return <NewsHeadlineBanner headline={null} />;
+  return <NewsBand headline={null} mode="frontier" />;
 };
 
 const LAB_MAP_LAYERS: MapLayers = { layers: [0, 1], shown: 0, go: noop };

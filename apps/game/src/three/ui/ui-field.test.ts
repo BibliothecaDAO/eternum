@@ -119,6 +119,35 @@ it("takes the focus each time it is called, and not on any other change", () => 
   expect(document.activeElement).toBe(input);
 });
 
+it("scrolls to the part it calls the focus to", () => {
+  const rows = Array.from({ length: 30 }, (_, index) => button(`Row ${index}`, () => {}));
+  const show = (called: number) =>
+    view.show(() =>
+      stack(
+        [
+          column(
+            rows.map((row, index) => ({
+              ...row,
+              element: { ...row.element!, focusWhen: index === called ? "opened" : undefined },
+            })),
+            { scroll: { maxHeight: 100 } },
+          ),
+        ],
+        PAGE,
+      ),
+    );
+  const topOf = (label: string) => {
+    let top = 0;
+    const note = (_x: number, y: number, text: string) => void (text === label && (top = y));
+    view.draw({ plate: () => {}, ring: () => {}, moved: (_by, draw) => draw(), image: () => {}, line: note });
+    return top;
+  };
+  show(29);
+  view.advance(10);
+  const top = topOf("Row 29");
+  expect([top > 0, top < 100]).toEqual([true, true]);
+});
+
 it("puts the focus on a question's keep word when it opens, and only then", () => {
   const show = (asked: boolean, busy?: string) =>
     view.show(() =>

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
@@ -39,4 +39,47 @@ it("is read out at once when it is urgent, and politely otherwise", () => {
   show(notice({ tint: "good", line: "Copied", face: "plain" }));
   expect(surface.querySelector(`[role="alert"]`)).toBeNull();
   expect(surface.querySelector(`[role="status"]`)!.textContent).toBe("Copied");
+});
+
+const barWidths = (isStill: boolean, moments: readonly number[]) => {
+  const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+  const shown = new UiView(surface, { ...VIEW_STYLE, isStill: () => isStill });
+  try {
+    shown.show(() => column([notice({ tint: "good", title: "Sent", lastsMs: 8000 })], { width: 400 }));
+    return moments.map((moment) => {
+      now.mockReturnValue(1000 + moment);
+      shown.takeStale();
+      shown.advance(0.016);
+      const bars: number[] = [];
+      shown.draw({
+        plate: (x, _y, width, height, _paint, clip) =>
+          void (height === 3 && bars.push(Math.min(x + width, clip.right) - x)),
+        ring: () => {},
+        moved: (_by, draw) => draw(),
+        image: () => {},
+        line: () => {},
+      });
+      return { left: Math.max(0, ...bars), redraws: shown.takeStale() };
+    });
+  } finally {
+    shown.dispose();
+    now.mockRestore();
+  }
+};
+
+it("runs its bar out over the time it stands, then draws no more", () => {
+  const [start, half, end, after] = barWidths(false, [0, 4000, 8000, 9000]);
+  expect(start).toMatchObject({ redraws: true });
+  expect(start!.left).toBeGreaterThan(300);
+  expect(half).toEqual({ left: start!.left / 2, redraws: true });
+  expect([end, after]).toEqual([
+    { left: 0, redraws: true },
+    { left: 0, redraws: false },
+  ]);
+});
+
+it("keeps its bar whole for a player who wants less motion", () => {
+  const [start, late] = barWidths(true, [0, 6000]);
+  expect(late).toEqual(start);
+  expect(late!.redraws).toBe(false);
 });

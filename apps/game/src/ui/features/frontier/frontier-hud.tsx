@@ -38,7 +38,6 @@ import { useOnePanel, useOrderSettledReturnsToTheArmy, usePlaceChangeClosesSurfa
 import { useFirstBuild, useMarkFirstBuild } from "./build/first-build";
 import { HudBands } from "./hud/hud-bands";
 import { ShopOpener, ShopSheet } from "./shop/shop-sheet";
-import { AnnouncementLane } from "./hud/announcement-lane";
 import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
 import { ReopenedNotice } from "./hud/reopened-notice";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
@@ -258,7 +257,6 @@ function FrontierHudBodyView({
       <BuildingsInFlight />
       <FrontierOathPick realm={realm} />
       <VictoryBurst />
-      <AnnouncementLane />
       <DeepAttackHeadlines />
     </>
   );

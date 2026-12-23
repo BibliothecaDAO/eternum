@@ -25,6 +25,7 @@ export const FrontierResearch = ({
   useResearchSheet({
     nodes,
     picked,
+    openedOn: pick,
     castleLevel: realm.base.level,
     sending: actions.sending,
     fixFor: (need, node) => actions.fixFor(need, node, nodes ?? []),

@@ -8,6 +8,7 @@ import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store"
 import { disposeGameSyncSession } from "@/sync/active-game-client";
 import { readFactView, seasonClockView } from "@/sync/fact-views";
 import { installLabGame } from "@/testing/frontier/fixture-game";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 
 import { HEADLINE_DISPLAY_MS } from "./headline-types";
 import { NewsHeadlineBridge } from "./news-headline-bridge";
@@ -27,7 +28,11 @@ it("announces the game's start as it begins, with nothing to press, and lets it 
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
-  const news = () => host.querySelector(`[role="status"][aria-label="${words.headline.gameBegun}"]`);
+  standGameInterfaceInTestPage();
+  const news = () =>
+    [...document.querySelectorAll('[role="status"]')].find((card) =>
+      card.textContent?.includes(words.headline.gameBegun),
+    ) ?? null;
   try {
     await act(async () =>
       root.render(
@@ -41,7 +46,7 @@ it("announces the game's start as it begins, with nothing to press, and lets it 
     clockAt(startAt + 1);
     expect(news()).not.toBeNull();
     // News is read, never pressed: no close, no link, nothing the player must dismiss to play on.
-    expect(host.querySelector("button, a[href]")).toBeNull();
+    expect(news()?.querySelector("button, a[href]")).toBeNull();
 
     await act(async () => vi.advanceTimersByTime(HEADLINE_DISPLAY_MS));
     vi.useRealTimers();

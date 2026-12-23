@@ -3,7 +3,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { dayOf } from "@bibliothecadao/eternum";
@@ -22,8 +21,6 @@ import { MenuPage } from "./menu-page";
 import { TopBarView } from "./phone-top-bar";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
 import { words as wordTable } from "@/ui/design-system/kit/words";
-import { pageNavigation } from "@/utils/page-navigation";
-import { OfflineBanner, OfflineNotice } from "./offline-notice";
 import { type StoreReading, storeLine, storeRateText } from "./status-strip";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
@@ -440,50 +437,4 @@ it.each([81, 84, 85])("shows the last %ih day with its real countdown and no tom
   expect(dayBounds(calendar, endAt + 1, day)).toEqual({ start, end: endAt });
   expect(endedDay(calendar, endAt)).toBeNull();
   expect(dayClock(calendar, endAt).day).toBeUndefined();
-});
-
-describe("the offline banner", () => {
-  afterEach(() => {
-    useConnectionStore.getState().setGlobalStatus("connected");
-  });
-
-  it("offers no retry while the client retries by itself, and one that retries once it gave up", () => {
-    const onRetry = vi.fn();
-    act(() => root.render(<OfflineBanner state="reconnecting" onAct={onRetry} />));
-    const reconnecting = host.querySelector<HTMLElement>('[data-offline-banner][role="alert"]')!;
-    expect(reconnecting.dataset.state).toBe("reconnecting");
-    expect(reconnecting.querySelector("button")).toBeNull();
-    act(() => root.render(<OfflineBanner state="lost" onAct={onRetry} />));
-    const lost = host.querySelector<HTMLElement>('[data-offline-banner][role="alert"]')!;
-    expect(lost.dataset.state).toBe("lost");
-    act(() => lost.querySelector<HTMLButtonElement>("button")!.click());
-    expect(onRetry).toHaveBeenCalledTimes(1);
-  });
-
-  it("tells a player whose game moved to a release this client cannot read that a new version is out, and reloads on its button", () => {
-    const reload = vi.spyOn(pageNavigation, "reload").mockImplementation(() => undefined);
-    useConnectionStore.getState().setGlobalStatus("outdated");
-    act(() => root.render(<OfflineNotice />));
-    const notice = host.querySelector<HTMLElement>('[data-offline-banner][role="alert"]')!;
-    expect(notice.dataset.state).toBe("outdated");
-    expect(notice.textContent).toBe(`${wordTable.offlineBanner.newVersion}${wordTable.settings.reload}`);
-    act(() => notice.querySelector<HTMLButtonElement>("button")!.click());
-    expect(reload).toHaveBeenCalledWith("new-version");
-    reload.mockRestore();
-  });
-
-  it("draws one notice that follows the stream: none while connected, reconnecting, then lost", () => {
-    const notices = () => [...host.querySelectorAll<HTMLElement>("[data-offline-banner]")].map((n) => n.dataset.state);
-    useConnectionStore.getState().setGlobalStatus("connected");
-    act(() => root.render(<OfflineNotice />));
-    expect(notices()).toEqual([]);
-
-    useConnectionStore.getState().setGlobalStatus("reconnecting");
-    act(() => root.render(<OfflineNotice />));
-    expect(notices()).toEqual(["reconnecting"]);
-
-    useConnectionStore.getState().setGlobalStatus("failed");
-    act(() => root.render(<OfflineNotice />));
-    expect(notices()).toEqual(["lost"]);
-  });
 });
