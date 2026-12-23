@@ -378,10 +378,12 @@ async function tapPlateUntilSheet(browser, plateSelector, sheetSelector, fallbac
     if (!offset) continue;
     browser.tap(offset);
     if (await waitForSelector(browser, sheetSelector, TAP_ANSWER_MS)) return true;
+    await closeOpenSurfaces(browser);
   }
   for (const offset of fallbackOffsets) {
     browser.tap(offset);
     if (await waitForSelector(browser, sheetSelector, TAP_ANSWER_MS)) return true;
+    await closeOpenSurfaces(browser);
   }
   return false;
 }
