@@ -105,8 +105,8 @@ is deliberate until someone lifts it.
 ## sign-in-mails — the day's sign-in mails
 
 Players asked for `ALARMING_MAILS_A_DAY` sign-in codes or more since midnight UTC
-(`apps/realms/server/sign-in-mails.ts`, set from the Resend plan). Mail may still leave; past the plan's limit it does
-not, and players are sent to Discord or Google. It clears at midnight UTC.
+(`apps/realms/server/sign-in-mails.ts`, a 31st of the Resend plan's month). Mail may still leave; past the plan's limit
+it does not, and players are sent to Discord or Google. It clears at midnight UTC.
 
 1. In the identity D1, `SELECT network, asked, returned FROM sign_in_mails ORDER BY asked - returned DESC LIMIT 20`: a
    network with hundreds of codes asked and few used is a script (it stops at 600 unused); codes used are players.

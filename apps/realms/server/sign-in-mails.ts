@@ -2,7 +2,8 @@ import type { IdentityEnv } from "./env";
 import { json } from "./http";
 
 export const UNUSED_CODES_A_DAY = 600;
-export const ALARMING_MAILS_A_DAY = 80;
+const PLAN_MAILS_A_MONTH = 50_000;
+export const ALARMING_MAILS_A_DAY = Math.floor(PLAN_MAILS_A_MONTH / 31 / 100) * 100;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
