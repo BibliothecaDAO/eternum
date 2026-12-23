@@ -343,7 +343,7 @@ it("shares day 2 as its card and a post: its best moment, the numbers it moved, 
   await act(async () => share!.click());
   const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
   // A phone draws the tall cut.
-  const shown = sheet.querySelector<HTMLElement>(".day-share__frame .day-card")!;
+  const shown = document.querySelector<HTMLElement>("[data-card-to-image='tall'] .day-card")!;
   expect(shown.dataset.cut).toBe("tall");
   expect(shown.querySelector(".day-card__day")?.textContent).toBe("Day 2");
   expect(shown.querySelector(".day-card__realm")?.textContent).toBe("Temtinos");
@@ -363,12 +363,12 @@ it("shares day 2 as its card and a post: its best moment, the numbers it moved, 
   await vi.waitFor(() => expect(sheet.textContent).toContain(words.dayShare.brought("12", "3")));
   // The link unfurls as the wide cut, which a phone's sheet draws out of sight and makes into its image at once, on the
   // device: nothing is published before a way to post is pressed.
-  const wide = sheet.querySelector<HTMLElement>(".day-share__out-of-sight .day-card")!;
+  const wide = document.querySelector<HTMLElement>("[data-card-to-image='wide'] .day-card")!;
   expect(wide.dataset.cut).toBe("wide");
   expect(cardJpeg).toHaveBeenCalledWith(wide, { width: 1200, height: 675 });
   expect(shares.uploadShareCard).not.toHaveBeenCalled();
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
-  const post = [...sheet.querySelectorAll("button")].find((button) => button.textContent?.endsWith("Post on X"));
+  const post = buttonSeen(sheet, words.share.post);
   await act(async () => post!.click());
   const intent = new URL(String(open.mock.calls[0]![0]));
   expect(intent.searchParams.get("url")).toBe(`${window.location.origin}/s/DAY2LINK?via=x`);
@@ -387,13 +387,9 @@ it("shares a phone's day through its own share sheet: the card, the post's line 
     const open = buttonSeen(document, words.dayShare.share);
     await act(async () => open!.click());
     const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-    const buttons = () => [...sheet.querySelectorAll<HTMLButtonElement>("button")];
     // The image is made before the press, while the button says so.
-    await vi.waitFor(() => expect(buttons().map((button) => button.textContent)).toContain("Share"));
-    const system = buttons().find((button) => button.textContent === "Share")!;
-    // Share is the sheet's one verb; Post on X stands under it.
-    expect(system.dataset.kind).toBe("primary");
-    expect(buttons().find((button) => button.textContent?.endsWith("Post on X"))?.dataset.kind).toBe("secondary");
+    await vi.waitFor(() => expect(buttonSeen(sheet, words.share.share)?.disabled).toBe(false));
+    const system = buttonSeen(sheet, words.share.share)!;
 
     // The press publishes the card; closing the phone's sheet then records no post.
     expect(shares.uploadShareCard).not.toHaveBeenCalled();
@@ -421,8 +417,7 @@ it("draws a desktop's day card in the wide cut, the one its link unfurls as, and
     await openTheGame();
     const share = buttonSeen(document, words.dayShare.share);
     await act(async () => share!.click());
-    const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-    const cards = [...sheet.querySelectorAll<HTMLElement>(".day-card")];
+    const cards = [...document.querySelectorAll<HTMLElement>("[data-card-to-image] .day-card")];
     expect(cards.map((card) => card.dataset.cut)).toEqual(["wide"]);
     await vi.waitFor(() => expect(cardJpeg).toHaveBeenLastCalledWith(cards[0], { width: 1200, height: 675 }));
     expect(shares.uploadShareCard).not.toHaveBeenCalled();
@@ -953,7 +948,7 @@ describe("a device arriving in a new day", () => {
       const share = buttonSeen(card, words.dayShare.share)!;
       await act(async () => share.click());
       const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-      expect(sheet.querySelector(".day-share__frame .day-card__day")?.textContent).toBe("Day 1");
+      expect(document.querySelector("[data-card-to-image] .day-card__day")?.textContent).toBe("Day 1");
       expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 1 });
       act(() => sheet.querySelector<HTMLButtonElement>("button[aria-label='Close']")!.click());
 

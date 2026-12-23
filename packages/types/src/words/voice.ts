@@ -43,7 +43,7 @@ export const VOICE_RULES: readonly VoiceRule[] = [
     instead: "always a minute's (formatRate), never a second's or an hour's",
     bad: "+1.1/s · 2 points/s · FP/sec · then per second",
     good: "+66/min · points +120/min · FP rate · then per minute",
-    forbidden: /\/\s?hr?\b|\/\s?s(?:ec)?\b|\bper (?:hour|second)\b|\d an hour\b/,
+    forbidden: /\/\s?hr?\b|\/\s?s(?:ec)?\b|\bper (?:hour|second)\b|(?<!\bin )\b(?:an|each|every) hour\b/,
   },
   {
     rule: "A rank by its name",

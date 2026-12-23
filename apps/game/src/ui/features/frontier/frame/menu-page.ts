@@ -1,5 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { kitOf } from "@/three/ui/ui-kit";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -53,30 +53,35 @@ const tileSize = (width: number, tablet: boolean) => {
 };
 
 const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number): UiNode => {
-  const { badge, plate } = kitOf(look);
+  const { badge, panel } = kitOf(look);
   const face = column([image(iconUrl(tile.icon), ICON_SIZE), text(tile.label, look.type.caps, look.tone.ink)], {
     gap: 8,
     align: "center",
   });
-  return plate(
-    stack(
-      [
-        stack([face], { width, height, align: "center", justify: "center" }),
-        tile.dot && { ...badge({ label: tile.dot }), offset: [width - 20, 12] as const },
-        tile.badge &&
-          row([badge({ word: tile.badge.count, label: tile.badge.label, size: "large" })], {
-            width,
-            pad: [8, 8, 0, 0],
-            justify: "end",
-          }),
-      ],
-      { key: tile.label, width, height, element: tileElement(tile) },
-    ),
-    { face: "quiet" },
-  );
+  return panel({
+    face: "quiet",
+    key: tile.label,
+    label: tile.label,
+    ...opened(tile),
+    body: [
+      stack(
+        [
+          stack([face], { width, height, align: "center", justify: "center" }),
+          tile.dot && { ...badge({ label: tile.dot }), offset: [width - 20, 12] as const },
+          tile.badge &&
+            row([badge({ word: tile.badge.count, label: tile.badge.label, size: "large" })], {
+              width,
+              pad: [8, 8, 0, 0],
+              justify: "end",
+            }),
+        ],
+        { width, height },
+      ),
+    ],
+  });
 };
 
-const tileElement = ({ label, open }: MenuTile): UiElement =>
+const opened = ({ open }: MenuTile) =>
   "href" in open
-    ? { tag: "a", label, href: open.href, attributes: { ...MENU_TILE, target: "_blank", rel: "noopener noreferrer" } }
-    : { tag: "button", label, press: open.press, attributes: MENU_TILE };
+    ? { href: open.href, attributes: { ...MENU_TILE, target: "_blank", rel: "noopener noreferrer" } }
+    : { press: open.press, attributes: MENU_TILE };

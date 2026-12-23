@@ -6,6 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { SharedDay } from "@/shell/share/day-card";
 import { words as wordTable } from "@/ui/design-system/kit/words";
+import { buttonSeen, seenText } from "@/testing/frontier/drawn-sheet";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { readsSettled, stateSettles } from "@/testing/settles";
 
 /** The signed-in Realms account as the app holds it, and identity answering as the Worker does for that account. */
@@ -74,6 +76,7 @@ let host: HTMLDivElement;
 let root: Root;
 let client: QueryClient;
 beforeEach(() => {
+  standGameInterfaceInTestPage();
   notifyManager.setNotifyFunction((notify) => act(notify));
   for (const call of Object.values(identity.client)) call.mockClear();
   identity.state.session = null;
@@ -95,16 +98,16 @@ const asked = (): Asked[] => [...Object.values(identity.client), cardJpeg, cardF
 const callsMade = () => asked().reduce((sum, call) => sum + call.mock.calls.length, 0);
 const unanswered = () =>
   callsMade() - asked().reduce((sum, call) => sum + call.mock.settledResults.filter(Boolean).length, 0);
-const settle = async (held = 0) => {
+const settle = async (held = 0, heldReads = 0) => {
   let made: number;
   do {
     made = callsMade();
     await stateSettles(() => expect(unanswered(), "calls not yet answered").toBe(held));
-    await readsSettled(client);
+    await readsSettled(client, heldReads);
   } while (callsMade() !== made);
 };
 const signIn = (realmsId: string | null) => (identity.state.session = realmsId ? { user: { realmsId } } : null);
-const openSheet = async (shared: SharedDay, held = 0) => {
+const openSheet = async (shared: SharedDay, held = 0, heldReads = 0) => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
@@ -112,12 +115,12 @@ const openSheet = async (shared: SharedDay, held = 0) => {
       </QueryClientProvider>,
     ),
   );
-  await settle(held);
+  await settle(held, heldReads);
 };
 const closeSheet = () =>
   act(async () => root.render(<QueryClientProvider client={client}>{null}</QueryClientProvider>));
 const button = (word: string) =>
-  [...host.querySelectorAll<HTMLButtonElement>("button")].find((each) => each.textContent?.endsWith(word))!;
+  buttonSeen(document.querySelector(`[aria-label="${wordTable.dayShare.share}"]`)!, word)!;
 /** Presses Post on X and reads the link the post carries. */
 const postOnX = async () => {
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
@@ -255,8 +258,12 @@ it("keeps Post on X waiting while the rank loads, publishes nothing then, and th
   signIn("0xa");
   await openSheet({ ...sharedDay("0x1"), rank: undefined });
   expect(button(wordTable.share.making)?.disabled).toBe(true);
-  const post = [...host.querySelectorAll<HTMLButtonElement>("button")].at(-1)!;
-  expect([post.disabled, post.textContent]).toEqual([true, wordTable.share.making]);
+  const waiting = [...document.querySelectorAll<HTMLButtonElement>("button[aria-busy='true']")];
+  expect(waiting.map((each) => [each.disabled, seenText(each)])).toEqual([
+    [true, wordTable.share.making],
+    [true, wordTable.share.making],
+  ]);
+  const post = waiting.at(-1)!;
   await act(async () => post.click());
   await settle();
   expect(identity.client.uploadShareCard).not.toHaveBeenCalled();
@@ -302,4 +309,47 @@ it("publishes a card once however often it is shared, and again on the next pres
   }
   // The first upload failed; the second press tried again; the third found it published.
   expect(identity.client.uploadShareCard).toHaveBeenCalledTimes(2);
+});
+
+it("keeps Share waiting for the player's own link, so an early press never sends the bare game address", async () => {
+  const share = phoneSheet();
+  signIn("0xa");
+  let answerLink = (_code: "AAAA2222") => {};
+  identity.client.createShare.mockImplementationOnce(
+    () => new Promise<"AAAA2222">((resolve) => (answerLink = resolve)),
+  );
+  await openSheet(sharedDay("0x1"), 1, 1);
+  expect(button(wordTable.share.making)?.disabled).toBe(true);
+  expect(button(wordTable.share.save)?.disabled).toBe(false);
+  await act(async () => answerLink("AAAA2222"));
+  await settle();
+  await act(async () => button("Share").click());
+  expect(share.mock.lastCall![0].url).toBe(`${window.location.origin}/s/AAAA2222?via=system`);
+});
+
+it("makes a picture that failed again on the next press, and shares it then", async () => {
+  const share = phoneSheet();
+  signIn("0xa");
+  cardFile.mockRejectedValueOnce(new Error("offline"));
+  await openSheet(sharedDay("0x1"));
+  const sheet = () => document.querySelector(`[aria-label="${wordTable.dayShare.share}"]`)!;
+  expect(seenText(sheet())).toContain(wordTable.share.failed);
+  expect(seenText(sheet())).not.toContain(wordTable.share.making);
+  await act(async () => button(wordTable.share.save).click());
+  await settle();
+  expect(seenText(sheet())).not.toContain(wordTable.share.failed);
+  await act(async () => button("Share").click());
+  expect(await share.mock.lastCall![0].files![0]!.text()).toContain("Ashwalker");
+});
+
+it("publishes the link's card on the next press after making it failed", async () => {
+  setViewportWidth(1440);
+  signIn("0xa");
+  cardJpeg.mockRejectedValueOnce(new Error("offline"));
+  await openSheet(sharedDay("0x1"));
+  await postOnX();
+  await settle();
+  const [code, unfurl] = identity.client.uploadShareCard.mock.lastCall! as unknown as [string, Blob];
+  expect(code).toBe("AAAA2222");
+  expect(await unfurl.text()).toContain("Ashwalker");
 });

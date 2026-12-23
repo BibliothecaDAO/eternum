@@ -20,6 +20,7 @@ import {
   formatPopulation,
   formatPopulationInWords,
   formatRate,
+  formatToTheTenth,
   formatShort,
   formatTokenBalance,
   formatTokenShort,
@@ -166,6 +167,10 @@ describe("numbers", () => {
       "+0.05/min",
     ]);
     expect(formatRate(-0.25)).toBe("-15/min");
+  });
+
+  it("writes a figure to the tenth at any size, without a stored rate's rounding", () => {
+    expect([1.99999998, 2.5, 10.5, 1_000.5].map(formatToTheTenth)).toEqual(["2", "2.5", "10.5", "1,000.5"]);
   });
 
   it("writes every rate a minute's, never a second's or an hour's", () => {
@@ -421,9 +426,19 @@ describe("the voice rules", () => {
       "+302/hr",
       "per hour",
       "+302 an hour",
+      "7 troops an hour",
+      "7 more each hour",
     ])
       expect(refused(words)).toEqual({ words, refused: true });
-    for (const words of ["+66/min", "points +120/min", "FP rate", "then per minute", "a second press", "3/4 · 13m"])
+    for (const words of [
+      "+66/min",
+      "points +120/min",
+      "FP rate",
+      "then per minute",
+      "a second press",
+      "3/4 · 13m",
+      "ends in an hour",
+    ])
       expect(refused(words)).toEqual({ words, refused: false });
   });
 

@@ -153,7 +153,11 @@ export const LAB_AMBUSH_STEPS = [
   { name: "feed", play: readTheAmbushesInTheFeed, watchMs: 0, verify: everyAmbushIsTold },
 ];
 
-const SHARE_CARD = `JSON.stringify(document.querySelector('[role="dialog"][aria-label="${wordAt("dayShare.share")}"]')?.innerText.replace(/\\s+/g, " ").trim() ?? null)`;
+const SHARE_SHEET = `[role="dialog"][aria-label="${wordAt("dayShare.share")}"]`;
+const SHARE_CARD = `JSON.stringify(
+  document.querySelector('${SHARE_SHEET} [data-shared-card]') &&
+    document.querySelector("[data-card-to-image]").innerText.replace(/\\s+/g, " ").trim(),
+)`;
 
 async function shareTheDay({ browser }) {
   browser.click(wordAt("dayShare.share"));

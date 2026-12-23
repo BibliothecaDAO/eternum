@@ -8,7 +8,7 @@ import { markerEmblem, markerShape, markerSide } from "@/ui/design-system/marker
 import type { MinimapMarker } from "@/ui/features/world/components/bottom-right-panel/minimap-markers";
 import { type DrawnTile, HEX_SIZE, LOOKS } from "@/ui/features/world/components/bottom-right-panel/minimap-plan";
 
-import { part } from "./frame-marks";
+import { HUD_PART } from "./frame-marks";
 
 const PAD = 12;
 const GROUND_LINE_WIDTH = 0.6;
@@ -25,7 +25,7 @@ interface MinimapView {
 export const minimapInside = (width: number): number => width - PAD * 2;
 
 export const minimapCard = (look: HudLook, view: MinimapView, width: number): UiBox => {
-  const { plate, iconButton } = kitOf(look);
+  const { panel, iconButton } = kitOf(look);
   const inside = minimapInside(width);
   const map = stack(mapNodes(look, view), {
     width: inside,
@@ -35,14 +35,18 @@ export const minimapCard = (look: HudLook, view: MinimapView, width: number): Ui
     element: { tag: "div", drag: view.drag, wheel: view.wheel },
   });
   const hide = iconButton(words.minimap.hide, iconUrl("close"), view.hide, { size: "small" });
-  return plate(
-    stack([plate(map, { face: "well" }), row([hide], { width: inside, justify: "end", pad: [6, 6, 0, 0] })], {
-      width,
-      height: width,
-      pad: [PAD, PAD, PAD, PAD],
-      element: part({ tag: "section", label: words.hud.minimap }),
-    }),
-  );
+  return panel({
+    face: "panel",
+    section: true,
+    width,
+    height: width,
+    pad: [PAD, PAD, PAD, PAD],
+    label: words.hud.minimap,
+    attributes: HUD_PART,
+    body: [
+      stack([panel({ face: "well", body: [map] }), row([hide], { width: inside, justify: "end", pad: [6, 6, 0, 0] })]),
+    ],
+  });
 };
 
 const mapNodes = (look: HudLook, { tiles, markerOf }: MinimapView): UiBox[] => {

@@ -1,11 +1,11 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { UiTint } from "@/three/ui/ui-look";
-import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { art, closeButton, part } from "./frame-marks";
+import { art, closeButton, HUD_PART } from "./frame-marks";
 
 export interface OrderCostView {
   icon: IconMeaning;
@@ -30,37 +30,35 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
   const send =
     go &&
     kitOf(look).button(words[kind], go, { kind: "primary", iconUrl: iconUrl(kind), grow: warning ? 1 : undefined });
-  return kitOf(look).plate(
-    column(
-      [
-        row(
-          [
-            row(
-              [
-                ...costs.flatMap((cost) => costLine(look, cost)),
-                risk && text(risk, look.type.strong, look.tone.bad),
-                refill,
-              ],
-              { grow: 1, gap: 10, align: "center", wrap: true },
-            ),
-            !warning && send,
-            closeButton(look, cancel, words.cancel),
-          ],
-          { gap: 10, align: "center" },
-        ),
-        warning && kitOf(look).notice({ tint: "bad", iconUrl: iconUrl("raid"), line: warning }),
-        warning && send && row([send]),
-      ],
-      {
-        key: "order-tray",
-        width,
-        gap: 10,
-        pad: [10, 12, 10, 12],
-        element: part({ tag: "section", label: words[kind] }),
-      },
-    ),
-    { face: "strip" },
-  );
+  return kitOf(look).panel({
+    face: "strip",
+    section: true,
+    key: "order-tray",
+    width,
+    gap: 10,
+    pad: [10, 12, 10, 12],
+    label: words[kind],
+    attributes: HUD_PART,
+    body: [
+      row(
+        [
+          row(
+            [
+              ...costs.flatMap((cost) => costLine(look, cost)),
+              risk && text(risk, look.type.strong, look.tone.bad),
+              refill,
+            ],
+            { grow: 1, gap: 10, align: "center", wrap: true },
+          ),
+          !warning && send,
+          closeButton(look, cancel, words.cancel),
+        ],
+        { gap: 10, align: "center" },
+      ),
+      warning && kitOf(look).notice({ tint: "bad", iconUrl: iconUrl("raid"), line: warning }),
+      warning && send && row([send]),
+    ],
+  });
 };
 
 const costLine = (look: HudLook, { icon, label, covered, value, wait }: OrderCostView): UiNode[] => {
@@ -84,15 +82,19 @@ const trayChip = (look: HudLook, icon: IconMeaning, label: string, value: string
 export const nextOrderTray = (look: HudLook, cancel: () => void, width: number): UiBox =>
   row(
     [
-      kitOf(look).plate(
-        row([trayChip(look, "hourglass", words.nextOrder, words.afterThisOne)], {
-          grow: 2,
-          height: 56,
-          align: "center",
-          justify: "center",
-          element: part({ tag: "section" }),
-        }),
-      ),
+      kitOf(look).panel({
+        face: "panel",
+        section: true,
+        grow: 2,
+        attributes: HUD_PART,
+        body: [
+          row([trayChip(look, "hourglass", words.nextOrder, words.afterThisOne)], {
+            height: 56,
+            align: "center",
+            justify: "center",
+          }),
+        ],
+      }),
       row([kitOf(look).button(words.cancel, cancel, { kind: "quiet", grow: 1 })], {
         grow: 1,
         align: "center",

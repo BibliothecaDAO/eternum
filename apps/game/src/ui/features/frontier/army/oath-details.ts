@@ -11,6 +11,7 @@ import { nativeOathConstants as oaths, nativeRuleConstants as rules } from "@bib
 import {
   catalogOrder,
   formatExact,
+  formatFigure,
   formatGain,
   formatPercent,
   formatRate,
@@ -199,7 +200,7 @@ const OATH_RULES: Record<number, () => string> = {
   [oaths.TITANS]: () => words.oathRule.titans(formatExact(oaths.TITANS_STAMINA)),
   [oaths.VITRIOL]: () => words.oathRule.vitriol(formatExact(oaths.VITRIOL_TROOPS_PER_TICK)),
   [oaths.ANGER]: () => words.oathRule.anger(formatExact(oaths.ANGER_ATTACK_STAMINA)),
-  [oaths.ENLIGHTENMENT]: () => words.oathRule.enlightenment(formatExact(oaths.ENLIGHTENMENT_REGEN_STAMINA)),
+  [oaths.ENLIGHTENMENT]: () => words.oathRule.enlightenment(formatFigure(oaths.ENLIGHTENMENT_REGEN_STAMINA / 60)),
 };
 
 export function oathRule(id: number): string {

@@ -1,15 +1,19 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import type { PlateOptions } from "@/three/ui/parts/plate";
+import type { MarkOptions } from "@/three/ui/parts/mark";
 import { kitOf } from "@/three/ui/ui-kit";
+import type { UiTint } from "@/three/ui/ui-look";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { column, row, stack, text, type UiBox, type UiInsets, type UiNode } from "@/three/ui/ui-node";
+import { column, row, stack, text, type UiBox, type UiElement, type UiInsets, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
+import type { EtherealLayer } from "@bibliothecadao/eternum";
+import { layerName } from "@bibliothecadao/types";
 
-import { armyPortrait, rankGem, staminaBar } from "../army/army-parts";
+import { rankGem, staminaBar } from "../army/army-parts";
+import { reachMark } from "../depth-art";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, PickedArmyView, SlotView } from "./army-view";
 import { cutFigure } from "./bane-cut";
-import { art, closeButton, part } from "./frame-marks";
+import { art, closeButton, HUD_PART, part, shownMark } from "./frame-marks";
 
 const TOKEN_GAP = 6;
 const TOKEN_WIDTH = 60;
@@ -35,29 +39,28 @@ export const slotsCard = (
       align: "center",
     }),
   ]);
-  return kitOf(look).plate(
-    column(
-      [
-        head,
-        column(
-          slots.map((slot) =>
-            slot.kind === "army" ? armySlot(look, slot, width - CARD_SIDE * 2) : openSlot(look, slot),
-          ),
-          {
-            key: "army-slots",
-            gap: 4,
-            scroll: { maxHeight: Math.max(0, room - heightWithin(head, width) - CARD_FOOT) },
-            element: { tag: "div", label: words.armies, attributes: { role: "navigation" } },
-          },
+  return kitOf(look).panel({
+    face: "panel",
+    section: true,
+    width,
+    pad: [0, CARD_SIDE, CARD_FOOT, CARD_SIDE],
+    label: words.armySlot.title,
+    attributes: HUD_PART,
+    body: [
+      head,
+      column(
+        slots.map((slot) =>
+          slot.kind === "army" ? armySlot(look, slot, width - CARD_SIDE * 2) : openSlot(look, slot),
         ),
-      ],
-      {
-        width,
-        pad: [0, CARD_SIDE, CARD_FOOT, CARD_SIDE],
-        element: part({ tag: "section", label: words.armySlot.title }),
-      },
-    ),
-  );
+        {
+          key: "army-slots",
+          gap: 4,
+          scroll: { maxHeight: Math.max(0, room - heightWithin(head, width) - CARD_FOOT) },
+          element: { tag: "div", label: words.armies, attributes: { role: "navigation" } },
+        },
+      ),
+    ],
+  });
 };
 
 const armySlot = (look: HudLook, army: ArmyView, width: number): UiBox => {
@@ -95,16 +98,13 @@ const armySlot = (look: HudLook, army: ArmyView, width: number): UiBox => {
       key: `army-${army.id}`,
       chosen: army.selected,
       waiting: army.oathWaiting,
-      element: {
-        tag: "button",
-        label: army.label,
-        press: army.pick,
-        attributes: {
-          "data-slot-state": "army",
-          "aria-pressed": String(army.selected),
-          ...(army.oathWaiting && { "data-oath-waiting": "" }),
-          ...(army.pick === undefined && { disabled: "" }),
-        },
+      label: army.label,
+      press: army.pick,
+      disabled: army.pick === undefined,
+      attributes: {
+        "data-slot-state": "army",
+        "aria-pressed": String(army.selected),
+        ...(army.oathWaiting && { "data-oath-waiting": "" }),
       },
     },
   );
@@ -139,11 +139,8 @@ const openSlot = (look: HudLook, slot: OpenSlotView): UiBox => {
       key: slot.key,
       chosen: false,
       waiting: false,
-      element: {
-        tag: "div",
-        tip: slot.tip,
-        attributes: { "data-slot-state": "open", ...keptOathsMark(slot) },
-      },
+      tip: slot.tip,
+      attributes: { "data-slot-state": "open", ...keptOathsMark(slot) },
     },
   );
 };
@@ -154,16 +151,29 @@ const keptOathsMark = ({ keptOaths }: OpenSlotView): Record<string, string> =>
 const deployButton = (look: HudLook, { filling, deploy }: OpenSlotView): UiBox =>
   kitOf(look).button(words.deployWord, () => deploy?.(), { size: "small", iconUrl: iconUrl("plus"), busy: filling });
 
-const slotRow = (
-  look: HudLook,
-  inside: readonly UiNode[],
-  { key, chosen, waiting, element }: { key: string; chosen: boolean; waiting: boolean; element: UiBox["element"] },
-): UiBox =>
-  kitOf(look).plate(row(inside, { key, gap: SLOT_GAP, pad: SLOT_PAD, align: "center", element }), {
-    face: element?.press ? "quiet" : "bare",
-    chosen,
-    edge: waiting ? "gold" : undefined,
-    edgeWidth: 2,
+interface SlotFrame {
+  key: string;
+  chosen: boolean;
+  waiting: boolean;
+  label?: string;
+  press?: () => void;
+  disabled?: boolean;
+  tip?: UiElement["tip"];
+  attributes: Readonly<Record<string, string>>;
+}
+
+const framedSlot = ({ waiting, ...slot }: SlotFrame) => ({
+  ...slot,
+  edge: waiting ? ("gold" as const) : undefined,
+  edgeWidth: 2 as const,
+});
+
+const slotRow = (look: HudLook, inside: readonly UiNode[], slot: SlotFrame): UiBox =>
+  kitOf(look).panel({
+    ...framedSlot(slot),
+    face: slot.press ? "quiet" : "bare",
+    pad: SLOT_PAD,
+    body: [row(inside, { gap: SLOT_GAP, align: "center" })],
   });
 
 const oathMark = (look: HudLook, { icon, label, tip }: NamedMark, size: number): UiBox =>
@@ -175,15 +185,26 @@ const markedPortrait = (
   look: HudLook,
   { icon, number, ethereal, oathWaiting }: ArmyView,
   size: number,
-  { frame, layerAt }: { frame?: Pick<PlateOptions, "edge" | "edgeWidth">; layerAt?: "corner" | "side" } = {},
+  { border = "lineStrong", layerAt = "bottomLeft" }: { border?: UiTint; layerAt?: "bottomLeft" | "topLeft" } = {},
 ): UiBox =>
   stack(
     [
-      armyPortrait({ art: icon, initial: String(number ?? ""), ethereal, layerAt }, size, look, frame),
+      kitOf(look).portrait(icon ? iconUrl(icon, 128) : null, false, size, {
+        border,
+        initial: String(number ?? ""),
+        marks: ethereal === undefined ? undefined : { [layerAt]: layerCorner(ethereal) },
+      }),
       oathWaiting && oathWaitingMark(look, (size - 24) / 2),
     ],
     { width: size, height: size },
   );
+
+const layerCorner = (layer: EtherealLayer): MarkOptions => ({
+  size: 20,
+  iconUrl: iconUrl(reachMark(layer)),
+  label: layerName(layer),
+  state: "open",
+});
 
 const oathWaitingMark = (look: HudLook, left: number): UiBox => ({
   ...kitOf(look).mark({ size: 24, iconUrl: iconUrl("shrine"), label: words.oathWaiting, tint: "gold" }),
@@ -232,16 +253,15 @@ export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number
   );
 };
 
-const tokenBox = (
-  look: HudLook,
-  inside: readonly (UiNode | false | undefined)[],
-  { chosen, waiting, ...rest }: { chosen: boolean; waiting: boolean; key: string; element: UiBox["element"] },
-): UiBox =>
-  kitOf(look).plate(column(inside, { ...rest, width: TOKEN_WIDTH, gap: 4, pad: [4, 0, 4, 0], align: "center" }), {
+const tokenBox = (look: HudLook, inside: readonly (UiNode | false | undefined)[], slot: SlotFrame): UiBox =>
+  kitOf(look).panel({
+    ...framedSlot(slot),
     face: "quiet",
-    chosen,
-    edge: waiting ? "gold" : undefined,
-    edgeWidth: 2,
+    width: TOKEN_WIDTH,
+    gap: 4,
+    pad: [4, 0, 4, 0],
+    align: "center",
+    body: inside,
   });
 
 const armyToken = (look: HudLook, army: ArmyView): UiBox => {
@@ -249,7 +269,7 @@ const armyToken = (look: HudLook, army: ArmyView): UiBox => {
   return tokenBox(
     look,
     [
-      markedPortrait(look, army, TOKEN_PORTRAIT, { frame: { edgeWidth: 2 }, layerAt: "side" }),
+      markedPortrait(look, army, TOKEN_PORTRAIT, { layerAt: "topLeft" }),
       row([{ ...staminaBar(army.stamina, look), grow: 1 }], { width: TOKEN_BAR }),
       text(army.troops, type.strong, tone.ink, {
         element: { tag: "span", label: `${words.troops} ${army.troops}`, attributes: { role: "img" } },
@@ -260,21 +280,11 @@ const armyToken = (look: HudLook, army: ArmyView): UiBox => {
       key: `army-${army.id}`,
       chosen: army.selected,
       waiting: army.oathWaiting,
-      element: army.pick
-        ? {
-            tag: "button",
-            label: army.label,
-            press: army.pick,
-            attributes: {
-              "aria-pressed": String(army.selected),
-              ...(army.oathWaiting && { "data-oath-waiting": "" }),
-            },
-          }
-        : {
-            tag: "div",
-            label: army.label,
-            attributes: { role: "group", ...(army.selected && { "data-selected": "" }) },
-          },
+      label: army.label,
+      press: army.pick,
+      attributes: army.pick
+        ? { "aria-pressed": String(army.selected), ...(army.oathWaiting && { "data-oath-waiting": "" }) }
+        : { role: "group", ...(army.selected && { "data-selected": "" }) },
     },
   );
 };
@@ -285,15 +295,12 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
   return tokenBox(
     look,
     [
-      kitOf(look).plate(
-        row([busy ? text("…", type.title, tone.gold) : art("plus", 22)], {
-          width: TOKEN_PORTRAIT,
-          height: TOKEN_PORTRAIT,
-          align: "center",
-          justify: "center",
-        }),
-        { face: "round" },
-      ),
+      shownMark(look, {
+        size: TOKEN_PORTRAIT,
+        label: words.deployWord,
+        state: "open",
+        ...(busy ? { sign: "…", tint: "gold" } : { iconUrl: iconUrl("plus") }),
+      }),
       slot.oaths.length > 0 &&
         row(
           slot.oaths.map((oath) => oathMark(look, oath, 14)),
@@ -307,13 +314,11 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
       key: slot.key,
       chosen: false,
       waiting: false,
-      element: {
-        tag: "button",
-        label: slot.filling ?? words.deployWord,
-        press: busy ? undefined : slot.deploy,
-        tip: busy ? undefined : slot.tip,
-        attributes: { "aria-busy": String(busy), ...(busy && { disabled: "" }), ...keptOathsMark(slot) },
-      },
+      label: slot.filling ?? words.deployWord,
+      press: slot.deploy,
+      disabled: busy,
+      tip: busy ? undefined : slot.tip,
+      attributes: { "aria-busy": String(busy), ...keptOathsMark(slot) },
     },
   );
 };
@@ -327,62 +332,60 @@ export const armyTray = (look: HudLook, view: PickedArmyView, width: number, max
   const closing = look.control - 8 + SLOT_GAP;
   const body = width - TRAY_PAD * 2 - TRAY_PORTRAIT - 12 - closing;
   const bar = Math.max(40, body - 100);
-  const main = row(
-    [
-      markedPortrait(look, army, TRAY_PORTRAIT, { frame: { edge: "gold", edgeWidth: 2 } }),
-      column(
+  const main = kitOf(look).panel({
+    face: "bare",
+    grow: 1,
+    label: words.pickedArmy.details(army.label),
+    press: details,
+    body: [
+      row(
         [
-          text(army.label, type.place, tone.ink, {
-            lines: 1,
-            shrink: true,
-          }),
-          army.stamina &&
-            row(
-              [
-                art("stamina", 18),
-                row([{ ...staminaBar(army.stamina, look, "good", 9), grow: 1 }], { width: bar }),
-                army.staminaCut
-                  ? cutFigure(look, army.staminaText, type.strong, army.staminaCut)
-                  : text(army.staminaText, type.strong, tone.ink, {
-                      element: {
-                        tag: "span",
-                        label: words.staminaLabel(army.stamina.current, army.stamina.max),
-                      },
-                    }),
-              ],
-              { gap: 6, align: "center" },
-            ),
-          army.drain && drainLine(look, army.drain, army.drain.short, body),
+          markedPortrait(look, army, TRAY_PORTRAIT, { border: "gold" }),
+          column(
+            [
+              text(army.label, type.place, tone.ink, {
+                lines: 1,
+                shrink: true,
+              }),
+              army.stamina &&
+                row(
+                  [
+                    art("stamina", 18),
+                    row([{ ...staminaBar(army.stamina, look, "good", 9), grow: 1 }], { width: bar }),
+                    army.staminaCut
+                      ? cutFigure(look, army.staminaText, type.strong, army.staminaCut)
+                      : text(army.staminaText, type.strong, tone.ink, {
+                          element: {
+                            tag: "span",
+                            label: words.staminaLabel(army.stamina.current, army.stamina.max),
+                          },
+                        }),
+                  ],
+                  { gap: 6, align: "center" },
+                ),
+              army.drain && drainLine(look, army.drain, army.drain.short, body),
+            ],
+            { gap: 4, width: body },
+          ),
         ],
-        { gap: 4, width: body },
+        { gap: 12, align: "center" },
       ),
     ],
-    {
-      grow: 1,
-      gap: 12,
-      align: "center",
-      element: {
-        tag: "button",
-        label: words.pickedArmy.details(army.label),
-        press: details,
-      },
-    },
-  );
-  return kitOf(look).plate(
-    column(
-      [
-        row([main, closeButton(look, close, words.close)], { gap: SLOT_GAP, align: "start" }),
-        oaths,
-        verbs.length > 0 && row(verbs, { gap: 6, wrap: true, align: "center" }),
-      ],
-      {
-        key: "army-tray",
-        width,
-        gap: 10,
-        pad: [TRAY_PAD, TRAY_PAD, TRAY_PAD, TRAY_PAD],
-        scroll: { maxHeight },
-        element: part({ tag: "section", label: army.label, attributes: { "data-picked-army": army.label } }),
-      },
-    ),
-  );
+  });
+  return kitOf(look).panel({
+    face: "panel",
+    section: true,
+    key: "army-tray",
+    width,
+    gap: 10,
+    pad: [TRAY_PAD, TRAY_PAD, TRAY_PAD, TRAY_PAD],
+    scroll: { maxHeight },
+    label: army.label,
+    attributes: { ...HUD_PART, "data-picked-army": army.label },
+    body: [
+      row([main, closeButton(look, close, words.close)], { gap: SLOT_GAP, align: "start" }),
+      oaths,
+      verbs.length > 0 && row(verbs, { gap: 6, wrap: true, align: "center" }),
+    ],
+  });
 };

@@ -7,7 +7,7 @@ import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/ico
 import { words } from "@/ui/design-system/kit/words";
 
 import { questClose, questDone, questLine, questPanel } from "../day/quest-panel-screen";
-import { part } from "../frame/frame-marks";
+import { HUD_PART } from "../frame/frame-marks";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
 
 export type EmissaryForm = "card" | "strip" | "reminder";
@@ -77,20 +77,16 @@ const lessonAction = ({ icon, label }: NonNullable<EmissaryLesson["action"]>, { 
   });
 
 const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiBox[], width: number): UiBox =>
-  kitOf(look).plate(
-    row(parts, {
-      width,
-      gap: 8,
-      align: "center",
-      pad: [4, 6, 4, 6],
-      element: part({
-        tag: "section",
-        label: `${lesson.speaker}: ${lesson.title}`,
-        attributes: lesson.attributes,
-      }),
-    }),
-    { face: "strip", edge: lesson.completed ? "good" : undefined },
-  );
+  kitOf(look).panel({
+    face: "strip",
+    section: true,
+    edge: lesson.completed ? "good" : undefined,
+    width,
+    pad: [4, 6, 4, 6],
+    label: `${lesson.speaker}: ${lesson.title}`,
+    attributes: { ...HUD_PART, ...lesson.attributes },
+    body: [row(parts, { gap: 8, align: "center" })],
+  });
 
 const reminderParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => [
   foldPortrait(lesson, look, FOLD_PORTRAIT.reminder),
@@ -118,15 +114,18 @@ const stripParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => {
 };
 
 const foldPortrait = ({ aspect }: EmissaryLesson, look: HudLook, size: number): UiBox =>
-  kitOf(look).plate(
-    row([image(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64), size - 4)], {
-      width: size,
-      height: size,
-      align: "center",
-      justify: "center",
-    }),
-    { face: "well", edge: look.aspect[aspect] },
-  );
+  kitOf(look).panel({
+    face: "well",
+    edge: look.aspect[aspect],
+    body: [
+      row([image(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64), size - 4)], {
+        width: size,
+        height: size,
+        align: "center",
+        justify: "center",
+      }),
+    ],
+  });
 
 const skipControls = ({ skipping }: EmissaryLesson, look: HudLook): UiBox[] => {
   if (!skipping) return [];

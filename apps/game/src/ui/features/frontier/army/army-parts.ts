@@ -2,12 +2,10 @@ import { STAMINA_SEGMENT } from "@/tokens";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import type { PlateOptions } from "@/three/ui/parts/plate";
 import type { UiTint } from "@/three/ui/ui-look";
 import {
   image,
   row,
-  stack,
   text,
   type UiBox,
   type UiColor,
@@ -15,16 +13,11 @@ import {
   type UiNode,
   type UiTextStyle,
 } from "@/three/ui/ui-node";
-import type { EtherealLayer } from "@bibliothecadao/eternum";
-import { formatExact, layerName, type RankedWords, tierNumeral, type TroopType } from "@bibliothecadao/types";
+import { formatExact, type RankedWords, tierNumeral } from "@bibliothecadao/types";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { type Rank, words } from "@/ui/design-system/kit/words";
 
-import { reachMark } from "../depth-art";
-import { combatMarkOf } from "../sites/combat-mark";
-
 const BAR_HEIGHT = 4;
-const MARK_SIZE = 20;
 const OATH_SOCKET = 32;
 
 export const staminaBar = (
@@ -41,11 +34,6 @@ export const staminaBar = (
     tint,
     height,
   });
-
-const cornerMark = (icon: IconMeaning, label: string, offset: readonly [number, number], look: HudLook): UiNode => ({
-  ...kitOf(look).mark({ size: MARK_SIZE, iconUrl: iconUrl(icon), label, state: "open" }),
-  offset,
-});
 
 export const rankGem = (look: HudLook, tier: Exclude<Rank, 0>, size: 20 | 24 = 24): UiBox =>
   kitOf(look).mark({
@@ -65,50 +53,6 @@ export const rankedLine = (look: HudLook, line: RankedWords | string, style: UiT
         ),
         { gap: 4, align: "center" },
       );
-
-const portraitFace = (art: IconMeaning | undefined, initial: string | undefined, size: number, look: HudLook) =>
-  art
-    ? image(iconUrl(art, 128), size, { radius: size / 2 })
-    : initial !== undefined && text(initial, look.type.strong, look.tone.ink);
-
-interface PortraitView {
-  art: IconMeaning | undefined;
-  initial?: string;
-  category?: TroopType;
-  ethereal?: EtherealLayer;
-  layerAt?: "corner" | "side";
-}
-
-export const armyPortrait = (
-  { art, initial, category, ethereal, layerAt = "corner" }: PortraitView,
-  size: number,
-  look: HudLook,
-  { edge = "lineStrong", edgeWidth }: Pick<PlateOptions, "edge" | "edgeWidth"> = {},
-): UiBox => {
-  const mark = category && combatMarkOf(category);
-  return stack(
-    [
-      kitOf(look).plate(
-        row([portraitFace(art, initial, size - 4, look)], {
-          width: size,
-          height: size,
-          align: "center",
-          justify: "center",
-        }),
-        { face: "round", edge, edgeWidth },
-      ),
-      mark && cornerMark(mark.icon, mark.label, [size - MARK_SIZE + 4, size - MARK_SIZE + 4], look),
-      ethereal !== undefined &&
-        cornerMark(
-          reachMark(ethereal),
-          layerName(ethereal),
-          layerAt === "side" ? [-8, -6] : [-6, size - MARK_SIZE + 6],
-          look,
-        ),
-    ],
-    { width: size, height: size, element: { tag: "span", label: words.troops } },
-  );
-};
 
 export const iconLine = (
   icon: IconMeaning,

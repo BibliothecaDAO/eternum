@@ -11,6 +11,8 @@ export interface ChipOptions {
   pill?: boolean;
   press?: () => void;
   expanded?: boolean;
+  chosen?: boolean;
+  disabled?: boolean;
   tip?: UiElement["tip"];
   bar?: Pick<BarOptions, "value" | "max" | "tint">;
   end?: UiNode;
@@ -19,35 +21,38 @@ export interface ChipOptions {
 
 const PILL = { sidePad: 12, iconSize: 20, gap: 8 } as const;
 const BAR_HEIGHT = 3;
+const FAINT = 0.6;
 
 export const chipOf = (look: UiLook) => {
   const { tone, type, radius } = look;
   const bar = barOf(look);
 
-  const elementOf = ({ label, tip, press, expanded, attributes }: ChipOptions): UiElement | undefined => {
+  const elementOf = ({ label, tip, press, expanded, disabled, attributes }: ChipOptions): UiElement | undefined => {
     const opens = expanded === undefined ? undefined : { "aria-expanded": String(expanded) };
+    if (disabled) return { tag: "button", label, tip, attributes: { ...opens, ...attributes, disabled: "" } };
     if (press) return { tag: "button", label, press, tip, attributes: { ...opens, ...attributes } };
     if (label === undefined && tip === undefined) return undefined;
     return { tag: "span", label, tip, attributes: { ...(label !== undefined && { role: "img" }), ...attributes } };
   };
 
   return (word: string, options: ChipOptions = {}): UiBox => {
-    const { iconUrl, start, edge, tint, pill = false, press, expanded = false, bar: foot, end } = options;
+    const { iconUrl, start, edge, tint, pill = false, press, bar: foot, end } = options;
+    const { expanded = false, chosen = expanded, disabled = false } = options;
     const { sidePad, iconSize, gap } = pill ? PILL : look.chip;
     const height = pill ? look.control : look.chip.height;
     const color: UiColor | undefined = tint === undefined ? undefined : tintOf(look, tint);
     const face = pill ? look.surface.secondary : look.surface.tag;
     const inside = row(
       [
-        start ?? (iconUrl && image(iconUrl, iconSize)),
+        start ?? (iconUrl && image(iconUrl, iconSize, { opacity: disabled ? FAINT : 1 })),
         word !== "" && text(word, pill ? type.strong : type.label, color ?? tone.ink, { shrink: true, lines: 1 }),
         end,
       ],
       { gap, height, pad: [0, sidePad, 0, sidePad], align: "center" },
     );
     const outside = {
-      paint: { ...(expanded ? face.chosen : face.rest), ...(edge && { border: tintOf(look, edge), borderWidth: 1 }) },
-      hover: press && !expanded ? face.hover : undefined,
+      paint: { ...(chosen ? face.chosen : face.rest), ...(edge && { border: tintOf(look, edge), borderWidth: 1 }) },
+      hover: press && !chosen && !disabled ? face.hover : undefined,
       element: elementOf(options),
     };
     if (!foot) return { ...inside, ...outside };

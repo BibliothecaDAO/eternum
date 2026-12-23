@@ -1,9 +1,9 @@
 import { validateInputs } from "./dates";
-import { RpcProvider } from "starknet";
 import { PrivateStore } from "./private-store";
 import { environments, root, type Inputs } from "./settings";
 import { deploymentEnvironment, reportFailure } from "./deploy";
 import { seasonSteps, type Season } from "./season-steps";
+import { mainnetReader } from "./mainnet";
 import { runSteps } from "./run";
 import { PublicError } from "./errors";
 import type { Keys } from "./chain";
@@ -31,7 +31,7 @@ export async function main() {
     keys: store.read<Keys>("keys.json"),
     secrets: store.read<Secrets>("secrets.json"),
     assets,
-    provider: new RpcProvider({ nodeUrl: inputs.rpc, blockIdentifier: "latest" }),
+    provider: mainnetReader(inputs.rpc),
     output: console.log,
   };
   const unlock = store.lock();

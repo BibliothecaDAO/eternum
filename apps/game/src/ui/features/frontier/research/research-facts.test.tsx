@@ -108,7 +108,7 @@ it("opens on the tree alone, to browse, and brings a node's choice only when its
   expect(host.querySelector("[data-lab='node-choice']")!.textContent).toContain("Shrine");
 });
 
-it("reads Conscription's troops an hour from the Barracks' own rule in the game's facts", () => {
+it("reads Conscription's troops a minute from the Barracks' own rule in the game's facts", () => {
   const { store, realm } = realmBoard();
   const knight = store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Knight });
   store.applyFacts([
@@ -133,5 +133,5 @@ it("reads Conscription's troops an hour from the Barracks' own rule in the game'
     ),
   );
   const conscription = tree!.nodes.find(({ row }) => row === research.CONSCRIPTION_RESEARCH)!;
-  expect(conscription.figure.now).toBe("180");
+  expect(conscription.figure.now).toBe("3");
 });

@@ -42,6 +42,7 @@ import {
   type AdminAccess,
 } from "./admin-access";
 import { command } from "./process";
+import { mainnetReader } from "./mainnet";
 import { runSteps, type Step } from "./run";
 import { addressBookStep } from "./address-book";
 import { payoutAlertSteps } from "./payout-alerts";
@@ -76,7 +77,7 @@ function reload(context: Deployment) {
   if (context.inputs) {
     validateInputs(context.inputs, context.target);
     context.secrets = currentSecrets(context.store, context.inputs);
-    context.provider = new RpcProvider({ nodeUrl: context.inputs.rpc, blockIdentifier: "latest" });
+    context.provider = mainnetReader(context.inputs.rpc);
     context.platform = new Platform(context.target, context.inputs, context.store, context.apply);
   }
 }

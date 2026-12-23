@@ -11,7 +11,9 @@ pnpm run setup dev "$HOME/.realms-dev" --apply
 Use `production` and a different private directory for production. **Without `--apply`, the command only reads.** It
 creates no directory, key, contract, secret, release, calendar or transaction. It reports missing prerequisites rather
 than guessing their values. A fresh dry run cannot inspect Alchemy or Cloudflare until their credentials have been
-entered; it reports those steps as unavailable. Later dry runs use the saved credentials and inspect remote results.
+entered: it lists those steps as waiting and goes on. Later dry runs use the saved credentials and inspect remote
+results. A step whose read fails stops the command, with or without `--apply`: it says why, and is never taken for one
+whose result is missing. Mainnet is read one request at a time, and a read refused with 429 is tried four times.
 
 The first apply asks for the Cloudflare token, one Alchemy mainnet URL, one Alchemy Ethereum URL, the Resend key, the
 Discord application's client ID and secret (every environment offers Discord sign-in), and two UTC dates: Frontier start
@@ -77,8 +79,8 @@ compressed by a zone Compression Rule that setup keeps). Turn on Cloudflare Zero
 plan; any team name): the admin page sits behind Access. Enable R2 on the account once. Prerequisites read D1, Pages,
 R2, the zone, Workers scripts and the zone’s rulesets list before any STRK is spent; these reads cannot verify write
 permissions. Refusals name the resource family, HTTP status and numeric Cloudflare codes, never the response text. The
-Resend key needs the environment's verified email sending domain. The Alchemy mainnet URL is also used in the browser
-build and is therefore public to players.
+Resend key needs the environment's verified email sending domain. The Alchemy mainnet URL stays in the Workers that sign
+and audit, and in setup: browsers read Starknet through the public endpoint of `packages/chain/src/endpoints.ts`.
 
 Before setup, install the [independent payout co-signer](../athanor/README.md#independent-payout-co-signer) on the box.
 Setup asks for `cosignerPublicKey`, `cosignerUrl` and `cosignerToken`. Generate and retain its private key only on that
@@ -118,8 +120,8 @@ lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or 
    (`contracts/l2/ledger/scripts/chest-preset.js`). Publish only public contract addresses to the environment book,
    retaining the Realms collection and unrelated fields.
 6. Read roles and metadata events, and prepare only missing setup calls; setup registers no ledger preset. Metadata
-   scans begin at each collection’s deployment block, found from historical class reads once per collection per run.
-   Presence reads run in parallel during both inspection and apply.
+   scans begin at each collection’s deployment block, found from historical class reads once per collection per run. One
+   scan of a collection serves all its items, during both inspection and apply.
 7. Reuse the saved service credentials, or generate them once for a new environment. An existing box token requires the
    original private directory; comparison runs on the box and returns only a match result. If the guardian Worker
    already holds `GUARDIAN_PRIVATE_KEY`, keep it even if this directory has no copy. It stays installed: it is part of

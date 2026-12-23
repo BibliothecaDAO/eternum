@@ -56,6 +56,10 @@ export const panelSamples: PartSamples = ({ kit, iconUrl, width }) => [
   column([kit.panel({ face: "well", chosen: true, press, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ face: "quiet", press, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ face: "bare", press, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
+  column([kit.panel({ face: "quiet", press, disabled: true, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
+  column([kit.panel({ face: "quiet", edge: "gold", edgeWidth: 2, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], {
+    width,
+  }),
 ];
 
 export const tipSamples: PartSamples = ({ kit }) => [

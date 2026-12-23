@@ -2530,11 +2530,11 @@ const RESEARCH_TREE = {
   lines: {
     fields: (step: string) => `${step} wheat from every Farm`,
     tools: (step: string) => `${step} labor from every Workshop`,
-    conscription: (step: string) => `${step} troops an hour from every Barracks, Range and Scouts' Lodge`,
+    conscription: (step: string) => `${step} troops a minute from every Barracks, Range and Scouts' Lodge`,
     oathSlots: (slots: number) => (slots < 2 ? "A second Oath on every army" : "A third Oath on every army"),
     stamina: (step: string) => `+${step} to the stamina bar of every army`,
     rations: (step: string) => `A troop costs ${step} wheat less each level`,
-    doctrine: (step: string) => `${step} troops an hour for one troop kind. Switch kind at any level.`,
+    doctrine: (step: string) => `${step} troops a minute for one troop kind. Switch kind at any level.`,
     homecoming: (step: string, cap: string) =>
       `${step} of surviving troops return home when the day ends, up to ${cap} (never ${DEEP} guards, never past troop storage)`,
   },
@@ -2554,13 +2554,14 @@ const RESEARCH_TREE = {
   effects: {
     stamina: (value: string) => `${value} max stamina`,
     rations: (value: string) => `${value} wheat per troop`,
-    troops: (value: string) => `${value} troops an hour`,
+    troops: (value: string) => `${value} troops a minute`,
     homecoming: (percent: string) => `${percent} of troops return home`,
   },
   shortEffects: {
     homecoming: (now: string, next?: string) => `${next === undefined ? now : figureStep(now, next)} home`,
     oaths: (now: string, next?: string) => `${next !== undefined ? figureStep(now, next) : now} Oaths`,
-    troops: (now: string, next?: string) => (next !== undefined ? `${figureStep(now, next)}/hr` : `${now}/hr`),
+    troops: (now: string, next?: string) =>
+      sharedWords.amount.perMinute(next === undefined ? now : figureStep(now, next)),
     rations: (now: string, next?: string) =>
       next !== undefined ? `${figureStep(now, next)} ${WHEAT.toLowerCase()}` : `${now} ${WHEAT.toLowerCase()}`,
     stamina: (now: string, next?: string) => (next !== undefined ? `${figureStep(now, next)} ⚡` : `${now} ⚡`),
@@ -2743,7 +2744,8 @@ const OATH_RULE_WORDS = {
   vitriol: (troops: string) =>
     `In the ${DEEP}, this army loses ${troops} fewer troops each tick, in the field or as a garrison.`,
   anger: (cost: string) => `This army's attacks cost at most ${cost} ${STAMINA}.`,
-  enlightenment: (perHour: string) => `This army's ${STAMINA} refills ${perHour} more each hour, up to its maximum.`,
+  enlightenment: (perMinute: string) =>
+    `This army's ${STAMINA} refills ${perMinute} more each minute, up to its maximum.`,
 } as const;
 
 const REALM_SIDE_WORDS = {

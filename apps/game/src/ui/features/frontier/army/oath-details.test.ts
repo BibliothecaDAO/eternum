@@ -130,7 +130,7 @@ const RULE_FIGURES: Record<number, readonly string[]> = {
   [oaths.TITANS]: [String(oaths.TITANS_STAMINA), String(oaths.TITANS_STAMINA)],
   [oaths.VITRIOL]: [String(oaths.VITRIOL_TROOPS_PER_TICK)],
   [oaths.ANGER]: [String(oaths.ANGER_ATTACK_STAMINA)],
-  [oaths.ENLIGHTENMENT]: [String(oaths.ENLIGHTENMENT_REGEN_STAMINA)],
+  [oaths.ENLIGHTENMENT]: [String(oaths.ENLIGHTENMENT_REGEN_STAMINA / 60)],
 };
 
 describe("how an Oath works", () => {

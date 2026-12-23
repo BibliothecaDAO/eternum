@@ -197,6 +197,10 @@ export const formatFigure = (value: number | undefined, { signed = false } = {})
   return signed ? SIGN(digits).format(value) : new Intl.NumberFormat(NUMBER_LOCALE, digits).format(value);
 };
 
+const tenths = new Intl.NumberFormat(NUMBER_LOCALE, ONE_PLACE);
+
+export const formatToTheTenth = (value: number): string => tenths.format(value);
+
 /**
  * A share as a percent, from its fraction: whole from ten percent up, one place below ("45%", "2.5%"), signed when it is
  * a bonus or a malus ("+10%", "-5%").

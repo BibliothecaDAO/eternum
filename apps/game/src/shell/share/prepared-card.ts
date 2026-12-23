@@ -21,6 +21,7 @@ export const usePreparedCard = <Image>(
     makeImage.current = make;
   });
   const [made, setMade] = useState<{ snapshot: Snapshot; image?: Image } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const node = snapshot.card;
     // A node already taken off the page (the render that swaps a card for a new one) is no card the player sees.
@@ -33,9 +34,13 @@ export const usePreparedCard = <Image>(
     return () => {
       current = false;
     };
-  }, [snapshot, ready]);
+  }, [snapshot, ready, attempt]);
+  const makeAgain = () => {
+    setMade(null);
+    setAttempt((last) => last + 1);
+  };
   const now = ready && made?.snapshot === snapshot ? made : null;
-  return { snapshot, image: now?.image, failed: now !== null && now.image === undefined };
+  return { snapshot, image: now?.image, failed: now !== null && now.image === undefined, makeAgain };
 };
 
 /** One drawing of the card: its node and the values it is drawn from. */

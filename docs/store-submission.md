@@ -83,7 +83,7 @@ Each item makes a form below untrue or gets the app rejected. Items 1 to 6 block
        confirms an action the player sent (`apps/game/src/hooks/use-transaction-listener.ts`,
        `apps/game/src/ui/motion/motion-settings.ts`);
      - a Frontier day shares its card through iOS's share sheet, which the web view's `navigator.share` opens
-       (`apps/game/src/shell/share/system-share.ts`).
+       (`apps/game/src/shell/share/card-ways.ts`).
 
      No TestFlight build has shown either yet.
 

@@ -26,6 +26,8 @@ const SIZES = {
   20: { icon: 14, badgeOut: [4, 2] },
   24: { icon: 16, badgeOut: [4, 2] },
   32: { icon: 22, badgeOut: [6, 3] },
+  36: { icon: 20, badgeOut: [6, 3] },
+  40: { icon: 22, badgeOut: [6, 3] },
   46: { icon: 30, badgeOut: [5, 3] },
   62: { icon: 38, badgeOut: [5, 3] },
   76: { icon: 47, badgeOut: [5, 3] },
@@ -46,6 +48,7 @@ export type MarkOptions = {
   rim?: UiTint;
   medal?: MedalPlace;
   state?: MarkState;
+  ground?: "button" | "add";
   badge?: BadgeOptions;
   crownUrl?: string;
   press?: () => void;
@@ -123,6 +126,7 @@ export const markOf = (look: UiLook) => {
     tint = medal ? medalTint(MEDAL_COLORS.faces, medal) : "lineStrong",
     rim = medal && medalTint(MEDAL_COLORS.rims, medal),
     state = "lit",
+    ground: disc = "button",
     ring,
     shape = "round",
     badge,
@@ -147,7 +151,7 @@ export const markOf = (look: UiLook) => {
     const edgeStrength = state === "faint" ? 0.5 : ring && !expanded ? 0.6 : 1;
 
     const roundPaint = (): UiPaint => {
-      const { rest, chosen: lit, off } = look.disc.button;
+      const { rest, chosen: lit, off } = look.disc[disc];
       const ground = isFilled ? { fill: color, radius: size / 2 } : isLit ? lit : isDimmed(state) ? off : rest;
       const edge = rim ? tintOf(look, rim) : isFilled ? blend(color, WHITE, 0.5) : fainter(color, edgeStrength);
       return {
@@ -178,7 +182,7 @@ export const markOf = (look: UiLook) => {
     };
     const own = named ? { width, height } : { width: width + right, height: height + bottom, element };
 
-    const disc = stack(
+    const drawn = stack(
       [
         stack(
           [
@@ -214,6 +218,8 @@ export const markOf = (look: UiLook) => {
       ],
       own,
     );
-    return named ? column([disc, ...underDisc(named)], { width: named.width, gap: 4, align: "center", element }) : disc;
+    return named
+      ? column([drawn, ...underDisc(named)], { width: named.width, gap: 4, align: "center", element })
+      : drawn;
   };
 };

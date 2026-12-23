@@ -1,11 +1,10 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox } from "@/three/ui/ui-node";
+import { column, text, type UiBox } from "@/three/ui/ui-node";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { art, part } from "./frame-marks";
-
-const PILL_HEIGHT = 32;
+import { HUD_PART, part } from "./frame-marks";
 
 export interface FinishedView {
   open: boolean;
@@ -13,21 +12,14 @@ export interface FinishedView {
 }
 
 export const finishedPill = (look: HudLook, { open, press }: FinishedView): UiBox =>
-  kitOf(look).plate(
-    row([art("victory", 14), text(words.topBar.gameFinished, look.type.strong, look.tone.ink, { lines: 1 })], {
-      height: PILL_HEIGHT,
-      gap: 6,
-      pad: [0, 12, 0, 12],
-      align: "center",
-      element: part({
-        tag: "button",
-        label: words.topBar.gameFinished,
-        press,
-        attributes: { "aria-expanded": String(open) },
-      }),
-    }),
-    { corner: "control", chosen: open },
-  );
+  kitOf(look).chip(words.topBar.gameFinished, {
+    pill: true,
+    iconUrl: iconUrl("victory"),
+    label: words.topBar.gameFinished,
+    press,
+    expanded: open,
+    attributes: HUD_PART,
+  });
 
 export const finishedCard = (
   look: HudLook,
