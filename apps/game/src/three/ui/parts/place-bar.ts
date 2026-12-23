@@ -44,7 +44,7 @@ const PHONE = {
   play: { width: 116, height: 84, letters: 22, besideWord: 14 },
   gap: 4,
   icon: 28,
-  sign: { width: 38, height: 34, across: 25, above: 21 },
+  sign: { width: 49, height: 44, across: 31, above: 26 },
   badge: [13, 2],
 } as const;
 const NARROW_PHONE = { ...PHONE, play: { ...PHONE.play, width: 108, letters: 20 } } as const;
@@ -53,7 +53,7 @@ const DESKTOP = {
   play: { width: 300, height: 118, letters: 37, besideWord: 40 },
   gap: 7,
   icon: 44,
-  sign: { width: 46, height: 41, across: 30, above: 18 },
+  sign: { width: 60, height: 53, across: 38, above: 25 },
   badge: [35, -3],
 } as const;
 const NARROW_UNDER = 370;

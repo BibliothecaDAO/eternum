@@ -34,7 +34,7 @@ export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
   profileHref: string;
 }
 
-const NOTE_ABOVE = { phone: 28, desktop: 26 } as const;
+const NOTE_ABOVE = { phone: 32, desktop: 30 } as const;
 const PLATE = { phone: 176, desktop: 250 } as const;
 const NEWS = { least: 250, most: 340 } as const;
 const INVITE_WIDTH = 380;
