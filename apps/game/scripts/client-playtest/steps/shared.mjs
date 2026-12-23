@@ -1327,6 +1327,7 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
       offered.push(offer);
       const selection = browser.observe().selection;
       taps.push({ at, offer, camera: selection?.camera ?? null, armySelected: Boolean(selection?.army) });
+      if (offer !== verb) await closeTheCardItOpened(browser);
       if (offer !== verb && !selection?.army) await focusTheArmyFromItsDock(browser);
       if (offer === verb) {
         const order = browser.read(ORDER_WORDS);
@@ -1353,6 +1354,17 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
   }
   browser.press("Escape");
   return { army: armyName, armyId, armyAt, offered, offMap, taps };
+}
+
+const OPEN_CARD_CLOSE = `document.querySelector('[data-kit-sheet] button[aria-label="${HUD_WORDS.close}"]')`;
+
+async function closeTheCardItOpened(browser) {
+  if (!browser.read(`(() => { const close = ${OPEN_CARD_CLOSE}; close?.click(); return Boolean(close); })()`)) return;
+  await readUntil(
+    () => browser.read(`Boolean(${OPEN_CARD_CLOSE})`),
+    (open) => !open,
+    SHEET_WAIT_MS,
+  );
 }
 
 const OPEN_MAP_MARGINS = { side: 30, top: 140, bottom: 260 };
