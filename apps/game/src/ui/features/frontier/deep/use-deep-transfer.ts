@@ -70,17 +70,10 @@ export const useDeepTransfer = (
   const transfer = picking && !paused ? (orders?.[picking.want] ?? picking.transfer) : undefined;
   const plan = picking && transfer ? planOf(picking, transfer, choice) : undefined;
 
-  const review = plan?.review;
+  const outdated = plan && outdatedBy(plan, choice);
   useEffect(() => {
-    if (!plan) return;
-    const { confirmation, amount, sending } = choice;
-    if (amount > plan.most) change({ amount: plan.most });
-    if (confirmation !== null && confirmation.signature !== plan.review && !sending)
-      change({
-        confirmation: null,
-        refusal: transferChange(confirmation.outcome, plan.state, confirmation.sent, plan.isWithdrawing),
-      });
-  }, [choice, review]);
+    if (outdated) change(outdated);
+  });
 
   const pick = (want: DeepWant) => {
     const chosen = orders?.[want] ? want : want === "guard" ? "withdraw" : "guard";
@@ -116,6 +109,19 @@ const planOf = ({ want, slot }: Picking, transfer: DeepTransfer, { amount, confi
 };
 
 type Plan = ReturnType<typeof planOf>;
+
+const outdatedBy = (
+  { most, state, review, isWithdrawing }: Plan,
+  { amount, confirmation, sending }: Choice,
+): Partial<Choice> | undefined => {
+  if (amount > most) return { amount: most };
+  if (confirmation === null || confirmation.signature === review || sending) return undefined;
+  return {
+    confirmation: null,
+    refusal: transferChange(confirmation.outcome, state, confirmation.sent, isWithdrawing),
+  };
+};
+
 interface Transferring {
   picking: Picking;
   transfer: DeepTransfer;

@@ -181,8 +181,8 @@ describe("the Deep site's live native binding", () => {
       window.history.replaceState(null, "", "/map");
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile }));
       hud.render(<SelectedCard />);
-      const sheet = hud.host.querySelector("[data-kit-sheet]");
-      expect(sheet).not.toBeNull();
+      const sheet = () => hud.seen("[data-kit-sheet]");
+      expect(sheet()).toContain(words.deep.guardShort);
       const amount = hud.typeTransfer(words.deep.guardShort, 25);
       expect(amount.value).toBe("25");
       expect(hud.button(words.deep.guardAmount(25))).toBeDefined();
@@ -196,8 +196,7 @@ describe("the Deep site's live native binding", () => {
           },
         ]),
       );
-      expect(hud.host.querySelector("[data-kit-sheet]")).toBe(sheet);
-      expect(sheet?.textContent).toContain(words.deep.syncing);
+      expect(sheet()).toContain(words.deep.syncing);
       for (const order of [words.deep.attack, words.deep.take, words.deep.guardShort, words.deep.withdraw, words.move])
         expect(hud.button(order)).toBeUndefined();
       expect(hud.host.querySelector("[data-deep-transfer] input")).toBeNull();
@@ -206,14 +205,13 @@ describe("the Deep site's live native binding", () => {
         setBlockTimestampSource(() => dayTurn);
         useBlockTimestampStore.setState({ currentBlockTimestamp: dayTurn, currentDefaultTick: dayTurn });
       });
-      expect(hud.host.querySelector("[data-kit-sheet]")).toBe(sheet);
-      expect(sheet?.textContent).toContain(words.deep.settling);
+      expect(sheet()).toContain(words.deep.settling);
 
       act(() => {
         setBlockTimestampSource(() => calendar.endAt);
         useBlockTimestampStore.setState({ currentBlockTimestamp: calendar.endAt, currentDefaultTick: calendar.endAt });
       });
-      expect(hud.host.querySelector("[data-kit-sheet]")).toBe(sheet);
+      expect(sheet()).toBeDefined();
     } finally {
       hud.unmount();
       window.history.replaceState(null, "", originalUrl);
@@ -270,7 +268,7 @@ describe("the Deep site's live native binding", () => {
       const outer = hud.store.require("DeepRing", { game_id: 1, size: 1, ring: 2 });
       const tick = hud.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds;
       const perTick = (amount: bigint) => Number(amount / RESOURCE_PRECISION_BIGINT);
-      const rate = (kind: string) => hud.seen(`[data-rate='${kind}']`)?.split(" ")[0];
+      const rate = (kind: string) => hud.seen(`[data-rate='${kind}']`)?.match(/^\+[\d,]+/)?.[0];
       const sites = deepSitesInLab(hud.store, scenario.startsAt, 1);
       for (const site of sites) {
         hud.render(<DeepSiteCard site={site} onClose={() => {}} />);

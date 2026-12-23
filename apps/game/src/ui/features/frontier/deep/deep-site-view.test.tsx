@@ -104,9 +104,8 @@ describe("a Deep site's card", () => {
 
   it("shows the site's ring, and its holder by side, name and Aspect", () => {
     const fixture = DEEP_SITE_CASES["Altar of banes held by a rival Aspect, attack ready"];
-    const sides: DeepSide[] = ["own", "ally", "rival", "held"];
     const { ownerName, aspectId } = fixture.guard;
-    for (const side of sides) {
+    for (const side of ["own", "ally", "rival", "held"] satisfies DeepSide[]) {
       draw({ ...fixture, guard: { ...fixture.guard, side } });
       const holder = document.querySelector("[data-deep-holder]")!;
       expect([holder.getAttribute("data-side"), seenText(holder)]).toEqual([
