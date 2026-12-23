@@ -1,0 +1,21 @@
+import type { Scene } from "three";
+
+import type { AppScreen } from "@/three/app-screen";
+import { Travel } from "@/three/launcher/travel";
+
+export const appScreen = (drawn: Scene[]) =>
+  ({
+    compiler: {},
+    travel: new Travel(() => false),
+    isLost: false,
+    standPlace: () => {},
+    setLens: () => {},
+    interface: {
+      advance: () => {},
+      prepareFrame: () => {},
+      readyTravel: async () => {},
+      showTravel: () => {},
+      renderCovered: () => {},
+      renderFrame: ({ mainScene }: { mainScene: Scene }) => drawn.push(mainScene),
+    },
+  }) as unknown as AppScreen;

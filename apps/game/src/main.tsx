@@ -6,6 +6,8 @@ import ReactDOM from "react-dom/client";
 import { installTranslationResilience } from "translation-resilience";
 
 import App from "./app";
+import { loadGameRouteForPlayEntry } from "./game-entry-preload";
+import { loadMatchBehindFirstScreen } from "./launcher/standing";
 import { recoverChunkLoad } from "./utils/chunk-load-recovery";
 import { pageOpenedAfter } from "./utils/page-navigation";
 import { selectHasPendingTransactions, useTransactionStore } from "./hooks/store/use-transaction-store";
@@ -32,6 +34,7 @@ window.addEventListener("vite:preloadError", (event) => {
 
 pageOpenedAfter();
 reportSlowTaps();
+loadMatchBehindFirstScreen(loadGameRouteForPlayEntry);
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

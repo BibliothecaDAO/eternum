@@ -37,6 +37,7 @@ const building: PlaceBuilding = {
   emblemUrl: "",
   breathe: async () => {},
   isWanted: () => true,
+  built: () => {},
 };
 
 const onWebGL2 = (chosen: GraphicsPreferences | null = null) => {

@@ -25,17 +25,17 @@ import {
   useStandingPlace,
 } from "./standing";
 
-const PLACES: Record<PlaceName, { View: ComponentType; neighbours: readonly PlaceName[] }> = {
-  home: { View: HomeView, neighbours: ["islands", "shop", "skins", "season", "hall"] },
-  islands: { View: IslandsView, neighbours: ["gate"] },
-  gate: { View: GateView, neighbours: [] },
-  before: { View: BeforeView, neighbours: [] },
-  founding: { View: FoundingView, neighbours: ["gate"] },
-  victory: { View: VictoryView, neighbours: [] },
-  shop: { View: ShopView, neighbours: [] },
-  skins: { View: SkinsView, neighbours: [] },
-  hall: { View: HallView, neighbours: [] },
-  season: { View: SeasonView, neighbours: [] },
+const VIEWS: Record<PlaceName, ComponentType> = {
+  home: HomeView,
+  islands: IslandsView,
+  gate: GateView,
+  before: BeforeView,
+  founding: FoundingView,
+  victory: VictoryView,
+  shop: ShopView,
+  skins: SkinsView,
+  hall: HallView,
+  season: SeasonView,
 };
 
 const usePlaceMark = (name: PlaceName | null): void =>
@@ -54,8 +54,7 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   const { key } = useLocation();
   const waits = useStandingPlace(({ wanted, opened, standing }) => wanted === name && opened && standing === null);
   const troubled = useStandingPlace((state) => state.trouble !== null);
-  const { neighbours } = PLACES[name];
-  const View = shown && PLACES[shown].View;
+  const View = shown && VIEWS[shown];
   useBootDocumentState(shown !== null || waits || troubled ? "app-ready" : null);
   useOpeningCover();
   useLayoutEffect(() => {
@@ -69,8 +68,8 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     return leavePlaces;
   }, [name]);
   useEffect(() => {
-    if (stands) prepareNeighbours(name, neighbours);
-  }, [stands, name, neighbours]);
+    if (stands) prepareNeighbours(name);
+  }, [stands, name]);
   usePlaceMark(shown);
   if (View) return <View />;
   return waits ? <PlaceWait name={name} /> : null;

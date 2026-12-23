@@ -18,23 +18,26 @@ interface Standing {
   camera: PerspectiveCamera;
 }
 
+type Built = (share: number) => void;
+
 interface Told {
   loaded?(): void;
   covered?(): void;
 }
 
-const PIECE_MS = 4;
+const PIECE_MS = { seen: 4, covered: 40 } as const;
+const BUILT_BEFORE_DRAWN = 0.5;
 const SCENE_NAME = "launcher";
 const CAMERA_REACH = { near: 0.1, far: 600 } as const;
 
 const nextFrame = () => new Promise<void>((resolve) => void requestFrameOrTimeout(() => resolve()));
 
-const inPieces = (): (() => Promise<void>) => {
-  let until = performance.now() + PIECE_MS;
+const inPieces = (pieceMs: () => number): (() => Promise<void>) => {
+  let until = performance.now() + pieceMs();
   return async () => {
     if (performance.now() < until) return;
     await nextFrame();
-    until = performance.now() + PIECE_MS;
+    until = performance.now() + pieceMs();
   };
 };
 
@@ -72,14 +75,37 @@ export class Launcher {
     window.addEventListener("resize", () => this.fitCamera());
   }
 
-  async goTo<Built extends Place>(files: PlaceFiles<Built>, told: Told = {}): Promise<Built | null> {
+  async prepareCovered(places: readonly PlaceFiles[], told: (share: number) => void): Promise<void> {
+    const turn = ++this.turn;
+    const isWanted = () => this.turn === turn;
+    const held = places.slice(0, settledRenderProfile().standingPlaces);
+    const done = held.map(() => ({ loaded: 0, built: 0 }));
+    const tell = (index: number, part: Partial<{ loaded: number; built: number }>) => {
+      Object.assign(done[index]!, part);
+      if (isWanted()) told(done.reduce((sum, { loaded, built }) => sum + (loaded + built) / 2, 0) / held.length);
+    };
+    const prepareOne = async (files: PlaceFiles, index: number) => {
+      if (this.keptPlaceOf(files)) return tell(index, { loaded: 1, built: 1 });
+      try {
+        await this.load(files);
+        tell(index, { loaded: 1 });
+        if (isWanted() && !this.keptPlaceOf(files))
+          await this.build(files, isWanted, (built) => tell(index, { built }));
+      } catch (error) {
+        console.error("launcher_place_not_prepared", error);
+      }
+    };
+    await Promise.all(held.map(prepareOne));
+  }
+
+  async goTo<Wanted extends Place>(files: PlaceFiles<Wanted>, told: Told = {}): Promise<Wanted | null> {
     const turn = ++this.turn;
     const isWanted = () => this.turn === turn;
     this.goal = files;
     const kept = this.keptPlaceOf(files);
     if (kept) {
       await this.closeMist();
-      return isWanted() ? (this.arriveAt(kept) as Built) : null;
+      return isWanted() ? (this.arriveAt(kept) as Wanted) : null;
     }
     await Promise.all([
       this.load(files).then(() => isWanted() && told.loaded?.()),
@@ -87,7 +113,11 @@ export class Launcher {
     ]);
     if (!isWanted()) return null;
     const next = (await this.builtAhead(files)) ?? (await this.build(files, isWanted));
-    return next && isWanted() ? (this.arriveAt(next) as Built) : null;
+    return next && isWanted() ? (this.arriveAt(next) as Wanted) : null;
+  }
+
+  skipFirstScreen(): void {
+    this.hasOpened = true;
   }
 
   async leavePlace(): Promise<void> {
@@ -137,10 +167,10 @@ export class Launcher {
     this.screen.standPlace(false);
   }
 
-  leaveLand(): void {
+  leaveLand(held: PlaceFiles | null = null): void {
     this.pause();
-    this.standing = null;
-    this.keepOnly(0);
+    this.standing = (held && this.keptPlaceOf(held)) ?? null;
+    this.keepOnly(this.standing ? 1 : 0);
     this.loads.forEach((_loading, files) => files.forget());
     this.loads.clear();
   }
@@ -187,16 +217,20 @@ export class Launcher {
     standing.place.shown();
   }
 
-  private async build(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
+  private async build(files: PlaceFiles, isWanted: () => boolean, built?: Built): Promise<Standing | null> {
     try {
-      return await this.buildLoaded(files, isWanted);
+      return await this.buildLoaded(files, isWanted, built);
     } finally {
       this.loads.delete(files);
     }
   }
 
-  private async buildLoaded(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
-    const breathe = inPieces();
+  private async buildLoaded(
+    files: PlaceFiles,
+    isWanted: () => boolean,
+    built: Built = () => {},
+  ): Promise<Standing | null> {
+    const breathe = inPieces(() => (this.stopLoop ? PIECE_MS.seen : PIECE_MS.covered));
     const { phone } = placeScreen();
     const camera = new PerspectiveCamera(
       40,
@@ -206,22 +240,37 @@ export class Launcher {
     );
     this.keepOnly(settledRenderProfile().standingPlaces - 1);
     const compile = createPipelineCompiler({ getRenderer: () => this.screen.compiler, getCamera: () => camera });
-    const place = await files.build({ compile, screen: placeScreen, emblemUrl: this.emblemUrl, breathe, isWanted });
+    const place = await files.build({
+      compile,
+      screen: placeScreen,
+      emblemUrl: this.emblemUrl,
+      breathe,
+      isWanted,
+      built: (share) => built(BUILT_BEFORE_DRAWN * share),
+    });
     const pose = place.stand(placeScreen());
     setCameraToPose(camera, pose);
     place.advance(0, pose);
-    if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
+    built(BUILT_BEFORE_DRAWN);
+    if (isWanted()) await this.drawFirstTime(place, camera, isWanted, built, this.stopLoop ? nextFrame : breathe);
     const standing = { files, phone, place, camera };
     if (isWanted()) return this.keepUnseen(standing);
     place.dispose();
     return null;
   }
 
-  private async drawFirstTime(place: Place, camera: PerspectiveCamera, isWanted: () => boolean): Promise<void> {
-    await drawFirstTimeInSteps(place.scene, async () => {
+  private async drawFirstTime(
+    place: Place,
+    camera: PerspectiveCamera,
+    isWanted: () => boolean,
+    built: Built,
+    rest: () => Promise<void>,
+  ): Promise<void> {
+    await drawFirstTimeInSteps(place.scene, async (share) => {
       if (!isWanted()) return false;
       this.screen.interface.prepareFrame({ mainScene: place.scene, mainCamera: camera });
-      await nextFrame();
+      await rest();
+      built(BUILT_BEFORE_DRAWN + (1 - BUILT_BEFORE_DRAWN) * share);
       return true;
     });
   }
