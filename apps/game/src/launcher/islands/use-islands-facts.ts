@@ -1,4 +1,3 @@
-import { sharedWords } from "@bibliothecadao/types";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -8,32 +7,22 @@ import { entryHref } from "@/shell/game-links";
 import { type DirectoryGame, gameRefOf } from "@/shell/herald";
 import type { PlayItem } from "@/shell/play/play-board";
 import { type PlayFacts, usePlayFacts } from "@/shell/play/play-facts";
-import { directoryDay, endedOn, seasonDayLabel, seasonDaysOf, seasonEnded, seasonTitle } from "@/shell/season";
+import { directoryDay, endedOn, seasonDayLabel, seasonDaysOf, seasonTitle } from "@/shell/season";
 import { isRehearsal } from "@/shell/season-pick";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import type { Island } from "@/three/launcher/island-ports";
 import { countdownLine } from "@/ui/design-system/kit/clock-chip";
 import { words } from "@/ui/design-system/kit/words";
 
 import { usePlaceFailure } from "../place-failure";
 import { NEXT_SEASON_PATH } from "../places-route";
-import { useRaceRank } from "../race-rank";
 import { usePurse } from "../use-purse";
-import { CLOSED, type IslandEntry, type IslandGame, type IslandsFacts, type IslandSign } from "./islands-screen";
+import { type IslandEntry, type IslandGame, type IslandGames, ISLANDS, type IslandsFacts } from "./islands-screen";
 import { useBlitzIsland } from "./use-blitz-island";
-
-const { frontier: FRONTIER, blitz: BLITZ } = sharedWords.gameModeNames;
 
 const NEXT_SEASON = "next-season";
 
 const dayOf = (game: DirectoryGame, now: number) => seasonDayLabel(directoryDay(game, now).day, seasonDaysOf(game));
-
-const signLine = ({ game, verb }: PlayItem, now: number): string => {
-  if (verb === "results") return seasonEnded(game);
-  if (!isGameLive(game)) return countdownLine("starts", game.clock.start_main_at, now);
-  return dayOf(game, now) ?? seasonTitle(game);
-};
 
 const stateOf = ({ game, verb }: PlayItem, now: number): string => {
   if (verb === "results") return endedOn(game);
@@ -48,7 +37,7 @@ const useGameDoor = ({ signedIn, opening }: PlayFacts) => {
   const navigate = useNavigate();
   const requestSignIn = useRequestSignIn();
   const toGate = { word: words.app.enter, press: () => navigate(NEXT_SEASON_PATH) };
-  const doorOf = ({ game, verb }: PlayItem): Omit<IslandEntry, "note"> | null => {
+  const doorOf = ({ game, verb }: PlayItem): IslandEntry | null => {
     if (verb === "results") return { word: words.app.results, press: () => navigate(resultsHref(gameRefOf(game))) };
     if (!isGameLive(game)) return opening && !isRehearsal(game) ? toGate : null;
     return {
@@ -66,18 +55,16 @@ const useGameDoor = ({ signedIn, opening }: PlayFacts) => {
 
 const upcomingSeason = ({ opening, board, now }: PlayFacts) =>
   opening && board && (!board.lead || board.lead.verb === "results")
-    ? { name: words.seasonNamed(opening.season), line: countdownLine("starts", opening.startsAt, now) }
+    ? { name: words.seasonNamed(opening.season), state: countdownLine("starts", opening.startsAt, now) }
     : null;
 
-const useFrontierIsland = (facts: PlayFacts): { sign: IslandSign; enter: IslandEntry | null } => {
-  const { board, signedIn, now } = facts;
+const useFrontierGames = (facts: PlayFacts): readonly IslandGame[] => {
+  const { board, now } = facts;
   const { toGate, doorOf } = useGameDoor(facts);
   const upcoming = upcomingSeason(facts);
   const items = board ? [board.lead, ...board.others].filter((each) => each !== null) : [];
-  const [only] = items;
-  const rank = useRaceRank(signedIn && items.length === 1 && only?.verb !== "results" ? only!.game : null);
-  const games: IslandGame[] = [
-    ...(upcoming ? [{ key: NEXT_SEASON, name: upcoming.name, state: upcoming.line, entry: toGate }] : []),
+  return [
+    ...(upcoming ? [{ key: NEXT_SEASON, ...upcoming, entry: toGate }] : []),
     ...items.map((item) => ({
       key: item.key,
       name: nameOf(item.game),
@@ -85,38 +72,28 @@ const useFrontierIsland = (facts: PlayFacts): { sign: IslandSign; enter: IslandE
       entry: doorOf(item),
     })),
   ];
-  if (games.length > 1) return { sign: { games }, enter: null };
-  if (upcoming)
-    return { sign: { line: upcoming.line, open: true }, enter: { ...toGate, note: `${FRONTIER} · ${upcoming.line}` } };
-  if (!only) return { sign: CLOSED, enter: null };
-  const door = doorOf(only);
-  const title = seasonTitle(only.game);
-  const note =
-    only.verb === "results"
-      ? title
-      : rank === null
-        ? `${FRONTIER} · ${title}`
-        : words.launcherIslands.youAre(FRONTIER, rank);
-  return { sign: { line: signLine(only, now), open: true }, enter: door && { ...door, note } };
+};
+
+const isStillRead = ({ board, gaps }: PlayFacts): boolean =>
+  board === undefined || gaps.some(({ service, kind }) => service === "season" && kind === "pending");
+
+const pickedFrom = (games: IslandGames, key: string | null): IslandGame | null => {
+  const all = ISLANDS.flatMap((island) => games[island]);
+  return all.find((game) => game.key === key) ?? all.find(({ entry }) => entry !== null) ?? all[0] ?? null;
 };
 
 export const useIslandsFacts = () => {
   const navigate = useNavigate();
   const facts = usePlayFacts();
-  const { signedIn, now } = facts;
-  const frontier = useFrontierIsland(facts);
-  const blitz = useBlitzIsland(signedIn, now);
+  const frontier = useFrontierGames(facts);
+  const blitz = useBlitzIsland(facts.signedIn, facts.now);
   const purse = usePurse();
-  const [picked, choose] = useState<Island | null>(null);
-  const chosen = picked ?? (frontier.sign === CLOSED && blitz.sign.open ? "blitz" : "frontier");
+  const [pickedKey, pick] = useState<string | null>(null);
+  const games = isStillRead(facts) ? null : { frontier, blitz: blitz.games, eternum: [] };
   const screen: IslandsFacts = {
-    signs: { frontier: frontier.sign, blitz: blitz.sign, eternum: CLOSED },
-    chosen,
-    choose,
-    enter:
-      chosen === "frontier"
-        ? frontier.enter
-        : blitz.join && { word: words.app.enter, note: `${BLITZ} · ${blitz.sign.line}`, press: blitz.join },
+    games,
+    picked: games && pickedFrom(games, pickedKey),
+    pick,
     failure: usePlaceFailure(facts),
     purse,
     open: (path) => navigate(path),
