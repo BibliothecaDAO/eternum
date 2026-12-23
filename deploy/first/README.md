@@ -11,8 +11,8 @@ pnpm run setup dev "$HOME/.realms-dev" --apply
 Use `production` and a different private directory for production. **Without `--apply`, the command only reads.** It
 creates no directory, key, contract, secret, release, calendar or transaction. It reports missing prerequisites rather
 than guessing their values. A fresh dry run cannot inspect Alchemy or Cloudflare until their credentials have been
-entered: it stops at the first step it cannot read and says why. Later dry runs use the saved credentials and inspect
-remote results. A step that cannot be read stops the command, with or without `--apply`, and is never taken for one
+entered: it lists those steps as waiting and goes on. Later dry runs use the saved credentials and inspect remote
+results. A step whose read fails stops the command, with or without `--apply`: it says why, and is never taken for one
 whose result is missing. Mainnet is read one request at a time, and a read refused with 429 is tried four times.
 
 The first apply asks for the Cloudflare token, one Alchemy mainnet URL, one Alchemy Ethereum URL, the Resend key, the
@@ -120,8 +120,8 @@ lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or 
    (`contracts/l2/ledger/scripts/chest-preset.js`). Publish only public contract addresses to the environment book,
    retaining the Realms collection and unrelated fields.
 6. Read roles and metadata events, and prepare only missing setup calls; setup registers no ledger preset. Metadata
-   scans begin at each collection’s deployment block, found from historical class reads once per collection per run.
-   Presence reads run in parallel during both inspection and apply.
+   scans begin at each collection’s deployment block, found from historical class reads once per collection per run. One
+   scan of a collection serves all its items, during both inspection and apply.
 7. Reuse the saved service credentials, or generate them once for a new environment. An existing box token requires the
    original private directory; comparison runs on the box and returns only a match result. If the guardian Worker
    already holds `GUARDIAN_PRIVATE_KEY`, keep it even if this directory has no copy. It stays installed: it is part of
