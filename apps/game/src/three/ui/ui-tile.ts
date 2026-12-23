@@ -4,7 +4,16 @@ export interface UiRendered {
   ends: readonly [left: number, right: number];
   mask?: string;
   nine?: { tops: readonly [top: number, foot: number]; pixels: number };
+  tall?: { over: number; as: UiRendered };
+  small?: { under: number; as: UiRendered };
 }
+
+export const renderedAt = (picture: UiRendered, height: number): UiRendered => {
+  const { tall, small } = picture;
+  if (tall && height > tall.over) return tall.as;
+  if (small && height < small.under) return small.as;
+  return picture;
+};
 
 export interface TilePiece {
   x: number;

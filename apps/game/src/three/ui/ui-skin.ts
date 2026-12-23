@@ -16,6 +16,8 @@ export interface SkinFace extends Worn {
   edge?: number;
   light?: string;
   sinks?: number;
+  tall?: { over: number; piece: string };
+  small?: { under: number; piece: string };
   states?: Partial<Record<SkinState, Worn>>;
 }
 export interface SkinLetters {

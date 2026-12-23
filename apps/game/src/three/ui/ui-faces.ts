@@ -2,6 +2,7 @@ import { kitPiece } from "../constants/kit-pictures";
 import { MIST_TINTS, type UiMist } from "./ui-mist-look";
 import { colorOf, type UiInk, type UiInsets, type UiPaint } from "./ui-node";
 import { type DiscName, type SkinFace, type SkinState, type SurfaceName, UI_SKIN } from "./ui-skin";
+import type { UiRendered } from "./ui-tile";
 
 export type UiFace = Readonly<Record<Exclude<SkinState, "pressed">, UiPaint>>;
 
@@ -37,11 +38,21 @@ const inkOf = (name: string): UiInk => {
 
 const colourOf = (given: string | undefined) => (given === undefined ? undefined : colorOf(given));
 
+const pictureOf = (piece: string, state: SkinState): UiRendered => {
+  const drawn = kitPiece(piece);
+  return drawn[state] ?? drawn.rest;
+};
+
+const renderedIn = (state: SkinState, piece: string, { tall, small }: SkinFace): UiRendered => ({
+  ...pictureOf(piece, state),
+  tall: tall && { over: tall.over, as: pictureOf(tall.piece, state) },
+  small: small && { under: small.under, as: pictureOf(small.piece, state) },
+});
+
 const paintIn = (state: SkinState, face: SkinFace, radius: number): UiPaint => {
   const { piece, letters, fill, fillTo, line, lineWidth } = { ...face, ...face.states?.[state] };
-  const drawn = piece === undefined ? undefined : kitPiece(piece);
   return {
-    rendered: drawn && (drawn[state] ?? drawn.rest),
+    rendered: piece === undefined ? undefined : renderedIn(state, piece, face),
     fill: colourOf(fill),
     fillTo: colourOf(fillTo),
     border: colourOf(line),
