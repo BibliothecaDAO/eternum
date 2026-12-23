@@ -47,8 +47,11 @@ const FRIEND_PORTRAIT = 36;
 const ARROW = 18;
 const ORDER_ICON = 20;
 
-const hallRow = (options: Omit<Parameters<typeof listRow>[0], "bare" | "wraps">): UiBox =>
-  listRow({ ...options, bare: true, wraps: true });
+const wholeTitle = (title: string | UiNode): UiNode =>
+  typeof title === "string" ? text(title, TYPE.strong, TONE.ink, { lines: 2 }) : title;
+
+const hallRow = ({ title, ...options }: Omit<Parameters<typeof listRow>[0], "bare" | "wraps">): UiBox =>
+  listRow({ ...options, title: wholeTitle(title), bare: true, wraps: true });
 
 const arrow = (): UiNode => icon(iconUrl("arrow-right"), ARROW);
 
@@ -473,7 +476,7 @@ const friendRow = ({ key, name: called, portraitUrl, isOnline, state, chat }: Ha
   hallRow({
     key,
     lead: [portrait(portraitUrl, false, FRIEND_PORTRAIT)],
-    title: text(called, TYPE.strong, TONE.ink, { lines: 2 }),
+    title: called,
     detail: isOnline
       ? text(`${words.hall.online} · ${words.referrals.states[state]}`, TYPE.label, TONE.good, { lines: 1 })
       : words.referrals.states[state],
