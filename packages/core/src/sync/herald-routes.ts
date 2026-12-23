@@ -28,6 +28,7 @@ export const HERALD_ROUTES = {
     path: "/games/:id/snapshot",
     reads: { models: "list", actor: "one", owner: "one", aspect_members: "flag" },
   },
+  entry: { path: "/games/:id/entry", reads: { actor: "one", visit: "one", models: "optional list" } },
   query: { path: "/games/:id/query", reads: "a model's fields" },
   aspectMembers: { path: "/games/:id/aspects/:aspect_id/members", reads: { limit: "one", offset: "one" } },
   site: { path: "/games/:id/sites/:entity_id", reads: {} },
