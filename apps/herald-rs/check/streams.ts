@@ -151,15 +151,16 @@ const RESUME_PLANS: Plan[] = [
     request: (client) => ({ epoch: `${client.epoch}-restarted`, seq: client.seq }),
     snapshot: true,
   },
-  {
-    name: "entered by its page",
-    killAfter: 1,
-    resumeAfter: 3,
-    request: (client) => ({ epoch: client.epoch, seq: client.seq }),
-    snapshot: false,
-    byPage: true,
-  },
 ];
+
+const PAGE_PLAN: Plan = {
+  name: "entered by its page",
+  killAfter: 1,
+  resumeAfter: 3,
+  request: (client) => ({ epoch: client.epoch, seq: client.seq }),
+  snapshot: false,
+  byPage: true,
+};
 
 export class StreamClient {
   messages: Message[] = [];
@@ -379,9 +380,12 @@ export function watchStreams(subjects: Subject[], base: string, order: Order) {
   const watched = subjects.map((subject) => new StreamClient(streamUrl(base, subject)));
   const resumers = subjects.flatMap((subject, index) => {
     if (!subject.actor) return [];
-    const plan = RESUME_PLANS[index % RESUME_PLANS.length]!;
-    const client = new StreamClient(streamUrl(base, subject), plan.killAfter === "snapshot");
-    return [{ subject, plan, client, unbroken: watched[index]! }];
+    return [RESUME_PLANS[index % RESUME_PLANS.length]!, PAGE_PLAN].map((plan) => ({
+      subject,
+      plan,
+      client: new StreamClient(streamUrl(base, subject), plan.killAfter === "snapshot"),
+      unbroken: watched[index]!,
+    }));
   });
   const every = [...watched, ...resumers.map(({ client }) => client)];
   return {
