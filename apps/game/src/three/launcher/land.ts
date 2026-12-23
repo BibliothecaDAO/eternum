@@ -277,12 +277,13 @@ async function buildLand(
   try {
     if (set.beasts?.length) sceneLightOf(scene);
     lightHeart();
+    configureWorldSunShadows(lights.sun, shadows, landShadowMapSize);
+    scene.add(lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     terrain.setQuality("high");
     terrain.setGridAtRest(0);
     await terrain.loadProps();
     await layGround(terrain, set, ground);
-    configureWorldSunShadows(lights.sun, shadows, landShadowMapSize);
-    scene.add(terrain.object3d, lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
+    scene.add(terrain.object3d);
     if ("peaks" in mood) scene.add(raisePeaks(mood.peaks, set.heart ?? [0, 0], set.open ?? (() => 1)));
     const readyInTurn = async (objects: readonly Object3D[]) => {
       for (const object of objects) {
