@@ -49,13 +49,13 @@ it("reads the bar beside its figures, and when it is full while it fills", () =>
   ).not.toContain(words.fullIn);
 });
 
-it("shows an enemy's fight above the army's figures, so a short phone never cuts how it ends", () => {
+it("shows an enemy's fight above the army's figures, so a short phone never cuts how it ends, and its portrait once", () => {
   const forecast = column([], { height: 160, element: { tag: "div", attributes: { "data-forecast": "" } } });
   const panel = armyPanel(
     {
       label: "Army",
       side: "enemy",
-      army: VETERAN_ARMY,
+      army: { ...VETERAN_ARMY, category: TroopType.Knight },
       oaths: null,
       combat: () => [forecast],
       foot: () => [],
@@ -67,6 +67,7 @@ it("shows an enemy's fight above the army's figures, so a short phone never cuts
   clear = drawn.clear;
   const shown = [...drawn.surface.querySelectorAll('[data-forecast], [data-army-step="stats"]')];
   expect(shown.map((part) => part.hasAttribute("data-forecast"))).toEqual([true, false]);
+  expect([...shown[1]!.querySelectorAll('[role="img"]')].map((mark) => mark.getAttribute("aria-label"))).toEqual([]);
 });
 
 it("wears each troop's combat mark on its portrait, and none for an army of unknown troops", () => {

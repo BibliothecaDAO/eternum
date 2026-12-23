@@ -81,7 +81,6 @@ const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiB
   kitOf(look).panel({
     face: "strip",
     section: true,
-    edge: lesson.completed ? "good" : undefined,
     width,
     pad: isOneLine(lesson, look) ? [8, 12, 8, 12] : look.phone ? [12, 12, 12, 12] : [8, 24, 8, 24],
     label: `${lesson.speaker}: ${lesson.title}`,

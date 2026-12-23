@@ -170,7 +170,7 @@ const troopChoice = (
     chosen,
     key: String(category),
     grow: 1,
-    pad: [4, 8, 4, 8],
+    pad: [4, 8, 6, 8],
     label: name,
     press: () => onPick(category),
     tip: unitDetailsCard({ role: "player", name, art, category, figures }, look),

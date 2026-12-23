@@ -191,7 +191,7 @@ const armyName = (view: ArmyPanelView, { look, width }: FrameSpace): UiBox =>
 const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiBox =>
   row(
     [
-      portraitOf(view, portraitSize, look),
+      !view.combat && portraitOf(view, portraitSize, look),
       column([staminaLine(view, look), fillingLine(view, look)], { gap: 4, grow: 1 }),
     ],
     { gap: 12, align: "center", element: { tag: "div", attributes: { "data-army-step": "stats" } } },
@@ -205,6 +205,11 @@ const staminaFigure = (
   color: UiColor,
 ): UiNode => (bane ? cutFigure(look, line, style, bane) : text(line, style, color));
 
+const barTint = ({ side, owner }: ArmyPanelView): UiColor | undefined => {
+  const holder = side ?? owner?.seat;
+  return holder && holder !== "own" ? ownerTint(holder) : undefined;
+};
+
 const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
   const { stamina } = view.army;
   if (!stamina) return undefined;
@@ -217,6 +222,7 @@ const staminaLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
         value: stamina.current,
         max: stamina.max,
         segment: STAMINA_SEGMENT,
+        tint: barTint(view),
         grow: 1,
       }),
       stamina.current < stamina.max
