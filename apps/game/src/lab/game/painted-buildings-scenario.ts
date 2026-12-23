@@ -87,7 +87,7 @@ export const paintedBuildingsScenario = (): LabScenario => {
         inner_row: plots[index].row,
         category,
         paused: false,
-        labor_paid: "0",
+        labor_paid: String(2_000n * RESOURCE_PRECISION_BIGINT),
       },
     })),
     {

@@ -445,6 +445,12 @@ it.each([
       );
       expect(lessonShownOnMap()).toEqual({ kind: "attack", tile: enemyTile });
 
+      await act(async () => useUIStore.setState({ isSpectating: true }));
+      expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
+      expect(lessonShownOnMap()).toBeNull();
+      await act(async () => useUIStore.setState({ isSpectating: false }));
+      expect(lessonShownOnMap()).toEqual({ kind: "attack", tile: enemyTile });
+
       await act(async () =>
         shownStore.applyFacts([clearedCampAt(enemyTile, { key: "0x72", entityId: SITE })] as never),
       );

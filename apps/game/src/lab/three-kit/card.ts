@@ -11,9 +11,8 @@ export const cardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width }) =>
     kit.card({ title: "chosen", line: state, pictureUrl: iconUrl, state, chosen: true, press, width: 160 }),
   ),
   kit.card({
-    title: "A colour and a corner",
+    title: "A corner",
     pictureUrl: iconUrl,
-    tint: "good",
     corner: kit.badge({ iconUrl, size: "large" }),
     press,
     width: 160,
@@ -34,16 +33,14 @@ export const cardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width }) =>
     kit.card({ title: "A plaque", line: state, pictureUrl: iconUrl, pictureAt: "plaque", state }),
   ),
   kit.card({ title: "Its pick", line: "chosen", pictureUrl: iconUrl, pictureAt: "plaque", chosen: true, press }),
-  kit.card({ title: "Beside its picture", line: "Its detail", pictureUrl, pictureAt: "side", width }),
   ...(["gold", "good", "bad"] as const).map((tint) =>
     kit.card({
       kicker: "Who says it",
-      title: "In a colour",
+      title: "Beside its picture",
       line: "What it asks",
       pictureUrl,
       pictureAt: "side",
       pictureMark: kit.mark({ iconUrl, label: "On its picture", size: 24, tint }),
-      tint,
       corner: kit.button("Skip", press, { href: "#gallery", kind: "quiet", size: "small" }),
       foot: kit.button("Claim", press, { kind: "primary", size: "small" }),
       width,

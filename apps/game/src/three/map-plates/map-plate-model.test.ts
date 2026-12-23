@@ -309,26 +309,3 @@ describe("a watched plate (side-colours-4: a watching viewer sees each player's 
     );
   });
 });
-
-describe("the tier of the owner's eternal Glory on an opened plate", () => {
-  it("goes with the player's name alone, never their Aspect or their Realm", () => {
-    const plate = buildStructurePlate(structure({ frontier: true, gloryTier: "gold" }));
-    expect(plateRows(plate)[0]).toEqual([
-      { kind: "owner", text: "Tamsin", gloryTier: "gold" },
-      { kind: "divider" },
-      { kind: "title", text: "Epakehamamut" },
-    ]);
-  });
-
-  it("never goes with a beast's title", () => {
-    const plate = buildStructurePlate(
-      structure({
-        structureType: StructureType.Ruin,
-        structureName: siteName(29),
-        frontierBeast: frontierBeast(0),
-        gloryTier: "legend",
-      }),
-    );
-    expect(plateRows(plate)[0]).toEqual([{ kind: "owner", text: `${siteName(29)} Ruin` }]);
-  });
-});

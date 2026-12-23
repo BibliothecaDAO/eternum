@@ -5,7 +5,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import { column, type UiNode } from "../ui-node";
+import { column, type UiBox, type UiNode, type UiText } from "../ui-node";
 import { UiView } from "../ui-view";
 import { noticeOf } from "./notice";
 
@@ -13,6 +13,8 @@ const notice = noticeOf(APP_LOOK);
 let view: UiView;
 let surface: HTMLElement;
 
+const textsOf = (node: UiNode): UiText[] =>
+  node.kind === "text" ? [node] : node.kind === "box" ? node.children.flatMap(textsOf) : [];
 const show = (node: UiNode) => view.show(() => column([node], { align: "start" }));
 
 beforeEach(() => {
@@ -80,4 +82,18 @@ it("keeps its bar whole for a player who wants less motion", () => {
   const [start, late] = barWidths(true, [0, 6000]);
   expect(late).toEqual(start);
   expect(late!.redraws).toBe(false);
+});
+
+it("warns on a dark plate with its own colour on rim and letters, never on a button's red plate", () => {
+  const { surface: plates, tone } = APP_LOOK;
+  const drawnOf = (box: UiBox) => ({
+    plate: box.paint?.rendered?.url,
+    rim: box.paint?.border,
+    letters: textsOf(box).map(({ color }) => color),
+  });
+  const warning = notice({ tint: "bad", line: "The order was refused" });
+  expect(drawnOf(warning)).toEqual({ plate: plates.well.rest.rendered!.url, rim: tone.bad, letters: [tone.bad] });
+  const said = notice({ tint: "good", line: "Copied" });
+  expect(drawnOf(said).letters).toEqual([tone.ink]);
+  expect(drawnOf(said).plate).toBe(plates.notice.rest.rendered!.url);
 });

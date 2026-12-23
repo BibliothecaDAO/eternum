@@ -1,13 +1,6 @@
-import type { GameSyncFact } from "@bibliothecadao/eternum/game-sync";
-import {
-  BUILDINGS_CENTER,
-  BuildingType,
-  FRONTIER_BUILDING_TYPES,
-  getHexesWithinRadius,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, BuildingType, FRONTIER_BUILDING_TYPES, getHexesWithinRadius } from "@bibliothecadao/types";
 
-import { type LabFact, type LabScenario, wire, wireKey } from "@/testing/frontier/facts";
+import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { raceBetween } from "./race-scenario";
 import { castlePriced, laterBuildingCounts, packedCounts } from "./realm-scenario";
@@ -111,15 +104,3 @@ const ownRealmRows = (store: LabScenario["store"], model: (typeof RESOURCE_MODEL
 
 const ownResearch = (store: LabScenario["store"]) =>
   [...store.rows("RealmResearch")].filter(({ structure_id }) => structure_id === 7n);
-
-export const gloryFramesScenario = (): LabScenario => {
-  const scenario = visitScenario();
-  scenario.store.applyFacts([eternalGlory(BigInt(scenario.player), 4_990n), eternalGlory(BigInt(NEIGHBOUR), 182_400n)]);
-  return scenario;
-};
-
-const eternalGlory = (account: bigint, glory: bigint): GameSyncFact => ({
-  model: "AccountGlory",
-  key: wireKey("AccountGlory", String(account)),
-  value: wire({ account, won: glory * RESOURCE_PRECISION_BIGINT }),
-});

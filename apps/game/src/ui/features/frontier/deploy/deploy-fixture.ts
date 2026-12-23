@@ -136,7 +136,7 @@ export const frontierDay = (level = RealmLevels.Settlement, armies: readonly Tro
     set("0xa", "BoardRules", {
       game_id: 1,
       demolition_refund_bps: 5000,
-      workshop_rate: "0",
+      workshop_rate: String((2n * RESOURCE_PRECISION_BIGINT) / 60n),
       output_step_bps: 2500,
       storage_step_bps: STORES.storage_step_bps,
       ration_step: "0",

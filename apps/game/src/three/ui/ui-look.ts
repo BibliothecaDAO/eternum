@@ -19,6 +19,7 @@ type UiRole =
   | "labelStrong"
   | "badge"
   | "caps"
+  | "tile"
   | "place"
   | "placeNear"
   | "placeFar"
@@ -110,8 +111,9 @@ const NEAR = { size: 27, line: 32 } as const;
 const FAR = { size: 17, line: 21 } as const;
 const LEAST = { size: LEAST_TITLE, line: 18 } as const;
 const LARGE = { size: 20, line: 24 } as const;
+const TILE_LETTERS = 12;
 
-type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "placeLeast" | "strongLarge";
+type DisplayRole = "caps" | "tile" | "place" | "placeNear" | "placeFar" | "placeLeast" | "strongLarge";
 
 export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], DisplayRole> => {
   const place = (size: Pick<UiTextStyle, "size" | "line">): UiTextStyle => ({
@@ -121,6 +123,7 @@ export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], 
   });
   return {
     caps: { ...label, spacing: label.size * CAPS_SPACING },
+    tile: { ...label, size: Math.min(label.size, TILE_LETTERS) },
     place: place({ size: value.size, line: value.line }),
     placeNear: place(NEAR),
     placeFar: place(FAR),
@@ -168,10 +171,12 @@ export const PLATE_LETTERS = {
 
 const WINDOW_TITLE = { phone: 20, computer: 24, phoneTo: 400 } as const;
 
-const windowTitle = (width: number): UiTextStyle => ({
-  ...letters.title,
-  size: width > WINDOW_TITLE.phoneTo ? WINDOW_TITLE.computer : WINDOW_TITLE.phone,
-});
+const TITLE_LINE = 1.25;
+
+const windowTitle = (width: number): UiTextStyle => {
+  const size = width > WINDOW_TITLE.phoneTo ? WINDOW_TITLE.computer : WINDOW_TITLE.phone;
+  return { ...letters.title, size, line: Math.round(size * TITLE_LINE) };
+};
 
 const { tone: painted, bar, count, title: titles, shade } = UI_SKIN;
 

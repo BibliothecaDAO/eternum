@@ -66,7 +66,14 @@ const CARD = {
 } as const;
 const CARD_PAD = [12, 10, 12, 10] as const;
 const ROW = {
-  phone: { height: 68, sealHeight: 88, picture: 48, name: TYPE.strong, line: PLATE_LETTERS.phone.line, tag: 92 },
+  phone: {
+    height: 68,
+    sealHeight: 88,
+    picture: 48,
+    name: PLATE_LETTERS.phone.name,
+    line: PLATE_LETTERS.phone.line,
+    tag: 92,
+  },
   desktop: { height: 84, sealHeight: 84, picture: 62, name: TYPE.strongLarge, line: TYPE.label, tag: 104 },
 } as const;
 const POINTED_ROW_PAD = [6, 24, 6, 24] as const;
@@ -74,7 +81,6 @@ const SNUG_ROW_PAD = [10, 10, 10, 10] as const;
 const TAG_WIDTH = 150;
 const TAG_SIDES = 20;
 const NOT_FOR_SALE = 0.6;
-const GIFT_PICTURE = 40;
 const PRODUCTS = Object.keys(STORE_PRODUCTS) as (keyof typeof STORE_PRODUCTS)[];
 
 const layoutOf = ({ phone }: ShelfRoom) => (phone ? "phone" : "desktop");
@@ -259,21 +265,14 @@ const itemRow = (view: ShopView, kind: ShopItemKind, ask: ShopLinks["askItem"], 
 
 const giftLine = ({ isPaid }: NonNullable<ShopView["gift"]>, room: ShelfRoom): UiBox => {
   const { title, onItsWay, line } = words.shop.firstPurchase;
-  return row(
-    [
-      image(iconUrl(troopSkinMeaning(GIFT_ARCHER_SKIN), 128), GIFT_PICTURE),
-      column([text(title, TYPE.strong, TONE.ink), text(isPaid ? onItsWay : line, ROW[layoutOf(room)].line, TONE.ink)], {
-        grow: 1,
-      }),
-    ],
-    {
-      key: "gift",
-      gap: 10,
-      align: "center",
-      pad: [0, 12, 0, 12],
-      element: { tag: "div", attributes: { "data-shop-gift": "" } },
-    },
-  );
+  const told = notice({
+    face: "soft",
+    tint: "muted",
+    iconUrl: iconUrl(troopSkinMeaning(GIFT_ARCHER_SKIN), 128),
+    title,
+    line: text(isPaid ? onItsWay : line, ROW[layoutOf(room)].line, TONE.ink),
+  });
+  return { ...told, key: "gift", element: { tag: "div", attributes: { "data-shop-gift": "" } } };
 };
 
 const packsShelf = (view: ShopView, room: ShelfRoom): UiBox[] => [

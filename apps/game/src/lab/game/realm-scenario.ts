@@ -115,7 +115,7 @@ const firstRingBuilt = (): LabFact[] => [
       inner_row: row,
       category: FIRST_RING[index],
       paused: false,
-      labor_paid: "0",
+      labor_paid: String(2_000n * RESOURCE_PRECISION_BIGINT),
     },
   })),
 ];

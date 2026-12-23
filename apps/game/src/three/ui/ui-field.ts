@@ -147,7 +147,8 @@ export const fieldsOf = (look: UiLook) => {
     const gaps = (length - 1) * FIELD_GAP;
     const width = Math.min(most, length * CODE_BOX.width + gaps);
     const digit: UiTextStyle = { ...type.strong, size: type.title.size, line: type.title.line };
-    const { rest, chosen, off } = look.surface.well;
+    const { rest: well, chosen, off } = look.surface.well;
+    const rest = { ...well, border: tone.muted, borderWidth: 2 };
     const paintOf = (index: number): UiPaint => {
       if (disabled) return off;
       if (refused) return { ...rest, ...refusedEdge };

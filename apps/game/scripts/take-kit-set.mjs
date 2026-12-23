@@ -46,6 +46,8 @@ const orderSigns = Object.entries(read(iconsFile)).flatMap(([name, { orderId }])
 );
 const signs = [SIGN, ...orderSigns];
 
+const ranks = readdirSync(from).flatMap((file) => file.match(/^rank[a-z]+-rest(?=\.webp$)/)?.[0] ?? []);
+
 const missing = [
   ...worn.filter((piece) => !drawn[piece] || !isDrawn(`${piece}-rest`)),
   ...[...signs, ...PICTURES].filter((name) => !isDrawn(name)),
@@ -62,6 +64,7 @@ const files = [
   ...Object.entries(taken).flatMap(([piece, { drawn: states }]) => states.map((state) => `${piece}-${state}`)),
   ...signs,
   ...PICTURES,
+  ...ranks,
 ];
 const kept = new Set(files.map((name) => `${name}.webp`));
 

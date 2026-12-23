@@ -35,7 +35,7 @@ import { burstNode, glintNode, insideNode, mistClock, mistNode } from "./ui-mist
 import type { UiMistShown } from "./ui-mist-look";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
 import { cutRendered, renderedBox, shownScale, type TilePiece, type UiRendered } from "./ui-tile";
-import { textWidth, typeKeyOf } from "./ui-type";
+import { textOverhang, textWidth, typeKeyOf } from "./ui-type";
 import type { UiClip, UiPainter } from "./ui-view";
 
 export interface UiStageSize {
@@ -244,7 +244,9 @@ export class UiCanvas implements UiPainter {
   line(x: number, y: number, line: string, node: UiText, clip: UiClip): void {
     const { style } = node;
     const { raster } = this;
-    const width = Math.ceil(textWidth(line, style) * raster) + 4;
+    const overhang = textOverhang(line, style);
+    const before = 2 + Math.ceil(overhang.left * raster);
+    const width = before + Math.ceil((textWidth(line, style) + overhang.right) * raster) + 2;
     const height = Math.ceil(style.line * raster);
     const beyond = Math.ceil((Math.max(0, style.size * TALLEST_LETTERS - style.line) / 2) * raster);
     const write = (pen: CanvasRenderingContext2D, left: number, top: number) => {
@@ -255,7 +257,7 @@ export class UiCanvas implements UiPainter {
     for (const { color, radius, x: right = 0, y: down = 0 } of style.glow ?? []) {
       const blur = Math.ceil(radius * raster);
       const reach = blur + beyond;
-      const [left, top] = [x + right - (2 + reach) / raster, y + down - reach / raster];
+      const [left, top] = [x + right - (before + reach) / raster, y + down - reach / raster];
       const [wide, tall] = [width + reach * 2, height + reach * 2];
       const tint: UiColor = [color[0], color[1], color[2], color[3] * node.color[3]];
       this.sprite(`${key}|${radius}`, left, top, wide, tall, tint, clip, (pen) => {
@@ -265,20 +267,20 @@ export class UiCanvas implements UiPainter {
         pen.shadowColor = "#ffffff";
         pen.shadowBlur = blur;
         pen.shadowOffsetX = wide;
-        write(pen, 2 + reach - wide, reach);
+        write(pen, before + reach - wide, reach);
       });
     }
-    const [left, top] = [x - 2 / raster, y - beyond / raster];
-    this.sprite(key, left, top, width, height + beyond * 2, node.color, clip, (pen) => write(pen, 2, beyond));
+    const [left, top] = [x - before / raster, y - beyond / raster];
+    this.sprite(key, left, top, width, height + beyond * 2, node.color, clip, (pen) => write(pen, before, beyond));
   }
 
   image(x: number, y: number, node: UiImage, clip: UiClip): void {
     const picture = this.picture(node.url);
     if (!picture) return;
     const cut = cutOf(node, this.raster);
-    const { width, height, radius, covers, across, down } = cut;
+    const { width, height, radius, cut: corner, covers, across, down } = cut;
     const tint: UiColor = [1, 1, 1, node.opacity ?? 1];
-    const key = `${node.url}|${width}|${height}|${radius}|${covers}|${across}|${down}`;
+    const key = `${node.url}|${width}|${height}|${radius}|${corner}|${covers}|${across}|${down}`;
     for (const left of tileStarts(width))
       for (const top of tileStarts(height)) {
         const wide = Math.min(UI_SPRITE_MAX_PX, width - left);

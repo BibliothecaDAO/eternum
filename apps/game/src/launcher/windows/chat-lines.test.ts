@@ -28,7 +28,7 @@ const drawn = (litId: string | null, lines = LINES, me = "Maelis") =>
     litId,
     showQuoted: vi.fn(),
   }) as UiBox[];
-const LIT = JSON.stringify(APP_LOOK.surface.row.chosen);
+const LIT = JSON.stringify({ width: 3, paint: { fill: APP_LOOK.tone.gold } }).slice(1, -1);
 const litWords = (litId: string | null) => drawn(litId).map((box) => JSON.stringify(box).includes(LIT));
 
 it("lights the words that name the player, and those a quote just showed", () => {

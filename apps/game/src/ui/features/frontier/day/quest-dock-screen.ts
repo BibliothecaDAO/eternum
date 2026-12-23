@@ -126,7 +126,7 @@ const rewardsRow = (card: QuestCard, tone: UiColor, look: HudLook, width: number
       ),
       ...claimEnd(card, tone, look),
     ],
-    { gap: 8, align: "center", height: 26 },
+    { gap: 8, align: "center" },
   );
 };
 

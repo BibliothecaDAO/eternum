@@ -3,6 +3,11 @@ import type { UiTextStyle } from "./ui-node";
 export const ELLIPSIS = "…";
 const CACHE_LIMIT = 4000;
 
+interface TextOverhang {
+  left: number;
+  right: number;
+}
+
 export const fontOf = ({ family, size, weight }: UiTextStyle, scale = 1): string =>
   `${weight} ${size * scale}px ${family}`;
 
@@ -10,6 +15,7 @@ export const typeKeyOf = (style: UiTextStyle, scale = 1): string => `${fontOf(st
 
 let pen: CanvasRenderingContext2D | null = null;
 const widths = new Map<string, number>();
+const overhangs = new Map<string, TextOverhang>();
 const wrapped = new Map<string, string[]>();
 
 function measuringPen(): CanvasRenderingContext2D {
@@ -20,6 +26,7 @@ function measuringPen(): CanvasRenderingContext2D {
 
 export function forgetTextMeasures(): void {
   widths.clear();
+  overhangs.clear();
   wrapped.clear();
 }
 
@@ -37,6 +44,15 @@ export function textWidth(value: string, style: UiTextStyle): number {
     const context = measuringPen();
     context.font = fontOf(style);
     return context.measureText(value).width + (style.spacing ? style.spacing * lettersOf(value).length : 0);
+  });
+}
+
+export function textOverhang(value: string, style: UiTextStyle): TextOverhang {
+  return remembered(overhangs, `${typeKeyOf(style)}|${value}`, () => {
+    const context = measuringPen();
+    context.font = fontOf(style);
+    const { width, actualBoundingBoxLeft, actualBoundingBoxRight } = context.measureText(value);
+    return { left: Math.max(0, actualBoundingBoxLeft), right: Math.max(0, actualBoundingBoxRight - width) };
   });
 }
 
@@ -81,9 +97,10 @@ export function textLines(value: string, style: UiTextStyle, width: number, most
 function breakLines(value: string, style: UiTextStyle, width: number, most: number): string[] {
   const lines: string[] = [];
   let line = "";
-  const words = flowingWords(value).flatMap((word) =>
-    textWidth(word.trimEnd(), style) > width ? partsOf(wordBreaks, word) : [word],
-  );
+  const isTooWide = (piece: string) => textWidth(piece.trimEnd(), style) > width;
+  const words = flowingWords(value)
+    .flatMap((word) => (isTooWide(word) ? partsOf(wordBreaks, word) : [word]))
+    .flatMap((part) => (isTooWide(part) ? lettersOf(part) : [part]));
   for (let index = 0; index < words.length; index += 1) {
     const longer = line + words[index]!;
     if (line.trim() === "" || textWidth(longer.trimEnd(), style) <= width) {

@@ -12,6 +12,8 @@ import {
   type UiNode,
 } from "../ui-node";
 import type { UiPageSize } from "./page";
+import { UI_SKIN } from "../ui-skin";
+import type { windowsOf } from "../ui-window";
 import { plateOf } from "./plate";
 
 type DrawButton = (
@@ -20,7 +22,7 @@ type DrawButton = (
   options: { kind: "primary"; busy?: string; grow: number },
 ) => UiBox;
 
-type DrawIconButton = (label: string, iconUrl: string, press: () => void) => UiBox;
+type DrawFrame = ReturnType<typeof windowsOf>["frame"];
 
 interface MessageLine {
   text: string;
@@ -42,16 +44,14 @@ const WIDTH = 420;
 const PAGE_EDGE = 10;
 const PAGE_HEIGHT_EDGE = 32;
 const PICTURE_HEIGHT = 132;
+const PICTURE_CUT = 10;
 const SIGN = { disc: 76, picture: 48 };
-const CLEAR = 4;
-const ROOM = 10;
 
-export const messageCardOf = (look: UiLook, button: DrawButton, iconButton: DrawIconButton) => {
+export const messageCardOf = (look: UiLook, button: DrawButton, frame: DrawFrame) => {
   const { type, tone } = look;
   const plate = plateOf(look);
-  const framed = look.frame.sheet + CLEAR;
 
-  const headOf = ({ pictureUrl, focus, signUrl, closing }: MessageCardOptions, width: number): UiBox => {
+  const pictureOf = ({ pictureUrl, focus, signUrl }: MessageCardOptions, width: number): UiBox => {
     const sign = row([image(signUrl, SIGN.picture)], {
       width: SIGN.disc,
       height: SIGN.disc,
@@ -61,22 +61,16 @@ export const messageCardOf = (look: UiLook, button: DrawButton, iconButton: Draw
     });
     return stack(
       [
-        image(pictureUrl, width, { height: PICTURE_HEIGHT, focus, fill: true, radius: look.radius.control }),
+        image(pictureUrl, width, { height: PICTURE_HEIGHT, focus, fill: true, cut: PICTURE_CUT }),
         plate(sign, { face: "round" }),
-        row([iconButton(closing.label, closing.iconUrl, closing.close)], { width, justify: "end", pad: [4, 4, 0, 0] }),
       ],
-      {
-        width,
-        height: PICTURE_HEIGHT + SIGN.disc / 2,
-        element: { tag: "div", dragDown: closing.close },
-      },
+      { width, height: PICTURE_HEIGHT + SIGN.disc / 2 },
     );
   };
 
-  const saidIn = ({ title, lines, rows = [] }: MessageCardOptions): UiBox =>
+  const saidIn = ({ lines, rows = [] }: MessageCardOptions): UiBox =>
     column(
       [
-        text(title, type.title, tone.gold, { align: "center", element: { tag: "h2" } }),
         ...lines.map((line) =>
           text(line.text, line.strong ? type.strong : type.body, tone.ink, {
             align: "center",
@@ -85,31 +79,21 @@ export const messageCardOf = (look: UiLook, button: DrawButton, iconButton: Draw
         ),
         ...rows,
       ],
-      { gap: 8, pad: [8, ROOM, 16, ROOM] },
+      { gap: 8 },
     );
 
   return (options: MessageCardOptions, page: UiPageSize): UiBox => {
-    const { title, action, attributes } = options;
+    const { title, action, closing, attributes } = options;
     const width = Math.min(WIDTH, page.width - 2 * PAGE_EDGE);
     const { label, press, busy } = action;
-    return column(
-      [
-        column([headOf(options, width - 2 * framed), saidIn(options)], { scroll: {} }),
-        row([button(label, press, { kind: "primary", busy, grow: 1 })], {
-          pad: [0, ROOM, ROOM, ROOM],
-        }),
-      ],
-      {
-        width,
-        maxHeight: page.height - PAGE_HEIGHT_EDGE,
-        pad: [framed, framed, framed, framed],
-        paint: look.surface.sheet.rest,
-        element: {
-          tag: "section",
-          label: title,
-          attributes: { role: "dialog", "aria-modal": "true", tabindex: "-1", ...attributes },
-        },
-      },
-    );
+    return frame({
+      title,
+      closing,
+      width,
+      maxHeight: page.height - PAGE_HEIGHT_EDGE,
+      attributes: { "aria-modal": "true", ...attributes },
+      body: [column([pictureOf(options, width - 2 * UI_SKIN.window.inside), saidIn(options)], { gap: 10 })],
+      actions: [button(label, press, { kind: "primary", busy, grow: 1 })],
+    });
   };
 };

@@ -27,6 +27,7 @@ export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
         name,
         line: "Hall",
         portraitUrl: pictureUrl,
+        tier: "legend",
         plate: { width: phone ? 164 : 250, phone },
         href: "/",
         press,

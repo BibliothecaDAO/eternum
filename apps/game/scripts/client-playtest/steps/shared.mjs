@@ -106,6 +106,7 @@ export const HUD_WORDS = {
   research: wordAt("research"),
   close: wordAt("close"),
   chat: wordAt("chatWord"),
+  shop: wordAt("shop.title"),
   settings: wordAt("settingsWord"),
   today: wordAt("todayWord"),
   skipTutorial: wordAt("opening.skipTutorial"),

@@ -261,7 +261,7 @@ export class ResourceManager {
   public demolitionRefund(
     building: Pick<NativeRows["Building"], "category" | "labor_paid">,
     currentTick: number,
-  ): bigint | undefined {
+  ): { back: bigint; storageFull: boolean } | undefined {
     const board = this.store.get("BoardRules", { game_id: this.gameId });
     const structure = this.store.get("Structure", { game_id: this.gameId, entity_id: this.entityId });
     const held = this.balanceWithProduction(currentTick, ResourcesIds.Labor);
@@ -270,9 +270,10 @@ export class ResourceManager {
     const limit = this.storeLimitAt(structure.base.level, ResourcesIds.Labor, storesLost);
     if (limit === undefined) return undefined;
     const labor = (building.labor_paid * BigInt(board.demolition_refund_bps)) / 10_000n;
-    const room = limit - BigInt(held.balance);
-    if (room <= 0n) return 0n;
-    return room < labor ? room : labor;
+    const left = limit - BigInt(held.balance);
+    const room = left > 0n ? left : 0n;
+    const storageFull = room < labor;
+    return { back: storageFull ? room : labor, storageFull };
   }
 
   public storeLimitAt(level: number, resourceId: ResourcesIds, storesLost = 0): bigint | undefined {

@@ -1,6 +1,6 @@
 import { tickUrl } from "./switch";
 import { FACE_RADIUS, groundOf } from "../ui-faces";
-import { tintOf, type UiLook, type UiTint } from "../ui-look";
+import type { UiLook } from "../ui-look";
 import {
   column,
   image,
@@ -8,7 +8,6 @@ import {
   stack,
   text,
   type UiBox,
-  type UiColor,
   type UiElement,
   type UiNode,
   type UiPaint,
@@ -26,7 +25,6 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   kicker?: string;
   label?: string;
   foot?: UiNode;
-  tint?: UiTint;
   state?: "plain" | "own" | "locked";
   vivid?: boolean;
   chosen?: boolean;
@@ -45,6 +43,7 @@ const PICTURE_SIZE = { top: 56, side: 60, plaque: 46 } as const;
 const PLAQUE_HEIGHT = 60;
 const OWN_TICK = 18;
 const PAD = 10;
+const PICTURE_CUT = 10;
 const LEAST_SIDE_PAD = 4;
 const FOOT_GAP = 8;
 const HEAD_HEIGHT = 28;
@@ -58,7 +57,7 @@ const lockedPicture = (url: string, size: number, { colour, light } = LOCKED): U
   ]);
 
 export const cardsOf = (look: UiLook) => {
-  const { type, tone, radius } = look;
+  const { type, tone } = look;
 
   const card = (options: UiCardOptions): UiBox => {
     const { key, width, press, chosen } = options;
@@ -98,18 +97,6 @@ export const cardsOf = (look: UiLook) => {
     return column([row([picture], { justify: "center" }), over]);
   };
 
-  const besidePicture = (options: UiCardOptions): UiBox => {
-    if (options.tint) return besideColouredPicture(options, tintOf(look, options.tint));
-    const { pictureUrl, pictureSize = PICTURE_SIZE.side } = options;
-    return row(
-      [
-        pictureUrl !== undefined && image(pictureUrl, pictureSize, { radius: radius.control }),
-        { ...wordsOf(options, "start"), grow: 1 },
-      ],
-      { gap: PAD, align: "start", pad: [PAD, PAD, PAD, PAD] },
-    );
-  };
-
   const onPlaque = (options: UiCardOptions): UiBox => {
     const { title, line, state } = options;
     const isShut = state === "locked";
@@ -125,7 +112,7 @@ export const cardsOf = (look: UiLook) => {
     );
   };
 
-  const besideColouredPicture = (options: UiCardOptions, color: UiColor): UiBox => {
+  const besidePicture = (options: UiCardOptions): UiBox => {
     const { title, kicker, line, foot, corner, pictureUrl, pictureSize = PICTURE_SIZE.side, pictureMark } = options;
     const head = row(
       [
@@ -144,14 +131,11 @@ export const cardsOf = (look: UiLook) => {
         pad: [3, PAD, 3, PAD],
       },
     );
-    const picture = pictureUrl !== undefined && image(pictureUrl, pictureSize, { height: 0, fill: true });
+    const picture =
+      pictureUrl !== undefined && image(pictureUrl, pictureSize, { height: 0, fill: true, cut: PICTURE_CUT });
     const inside = row(
       [
-        row([picture], {
-          width: pictureSize,
-          align: "stretch",
-          paint: { fill: withAlpha(color, 0.16) },
-        }),
+        row([picture], { width: pictureSize, align: "stretch" }),
         pictureMark && overPictureFoot(pictureMark, pictureSize),
         column(
           [
@@ -184,10 +168,9 @@ export const cardsOf = (look: UiLook) => {
   };
 
   const wordsOf = ({ title, line, foot, state }: UiCardOptions, align: "start" | "center"): UiBox => {
-    const titleLetters = line === undefined ? type.labelLight : type.labelStrong;
     return column(
       [
-        text(title, titleLetters, state === "locked" ? tone.muted : tone.ink, { align }),
+        text(title, type.labelStrong, state === "locked" ? tone.muted : tone.ink, { align }),
         line !== undefined && text(line, type.labelLight, tone.muted, { align }),
         foot && row([{ ...foot, grow: 1 }]),
       ],

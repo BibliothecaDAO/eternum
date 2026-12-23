@@ -67,10 +67,11 @@ type FrontierHudProps = {
 export const FrontierHud = (props: FrontierHudProps) => {
   const realm = useFrontierRealm();
   const visit = useRealmVisit();
+  const watching = useUIStore(isWatching);
   const [openedSurface, setOpenedSurface] = useState<HudSurface | null>(null);
   const { opened, line, dismiss, skipAll, offerDue, lessonOwed } = useOpening(
     props.rules,
-    visit ? null : realm,
+    visit || watching ? null : realm,
     openedSurface,
   );
   useMarkMapLesson(line);

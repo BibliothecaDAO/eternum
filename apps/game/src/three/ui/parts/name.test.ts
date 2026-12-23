@@ -1,4 +1,4 @@
-import { gloryTiers } from "@bibliothecadao/types";
+import { gloryTierName, gloryTiers } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -9,6 +9,7 @@ import { APP_LOOK, LEAST_TITLE } from "../ui-look";
 import { UiView } from "../ui-view";
 import { column, row } from "../ui-node";
 import type { NameOptions } from "./name";
+import type { NamePlateOptions } from "./name-plate";
 
 const LONG = "Aldric of the northern shore and its islands";
 
@@ -17,7 +18,7 @@ const { name } = kitOf(APP_LOOK);
 let view: UiView;
 let surface: HTMLElement;
 
-const show = (options: NameOptions) => view.show(() => column([name(options)]));
+const show = (options: NameOptions | NamePlateOptions) => view.show(() => column([name(options)]));
 
 beforeEach(() => {
   giveTestPageAnInterfaceSurface();
@@ -114,4 +115,20 @@ it("sets a large name smaller before it cuts it, inside its frame too", () => {
   expect([roomy.lines, narrow.lines]).toEqual([["YSABEAU"], ["YSABEAU"]]);
   expect(narrow.size).toBeLessThan(roomy.size);
   expect(narrow.size).toBeGreaterThanOrEqual(LEAST_TITLE);
+});
+
+it("names a player on their plate whole, with the rank their ring shows", () => {
+  const plate = { width: 164, phone: true };
+  show({
+    name: "Aldric_of_the_Shore",
+    line: "Hall",
+    portraitUrl: null,
+    tier: "gold",
+    plate,
+    href: "/",
+    press: vi.fn(),
+  });
+  const door = surface.querySelector("a")!;
+  expect(door.getAttribute("aria-label")).toBe(`Aldric_of_the_Shore, ${gloryTierName("gold")}, Hall`);
+  expect(door.textContent).toContain("Aldric_of_the_Shore");
 });

@@ -68,10 +68,8 @@ const VITRIOL_LOSS = LOSS - Math.min(LOSS, oaths.VITRIOL_TROOPS_PER_TICK);
 const vitriolDrain = words.deep.slotDrain(VITRIOL_LOSS, "2m");
 
 describe("a Deep site's card", () => {
-  it("names an unclaimed site and its ring, pays per army tick, and puts its beast first in the guard row", () => {
-    const onAct = vi.fn();
-    const props = DEEP_SITE_CASES["Hyperstructure archive, open, its beast, army in reach"];
-    draw({ ...props, order: { kind: "attack", verb: "attack", stamina: 30, onAct } });
+  it("names an unclaimed site and its ring, pays per army tick, and shows its beast with no empty places", () => {
+    draw({ ...DEEP_SITE_CASES["Hyperstructure archive, open, its beast, army in reach"], order: "pickArmy" });
     expect(document.querySelector("[role=dialog]")?.getAttribute("aria-label")).toBe("Hyperstructure archive");
     expect(text()).toContain(words.deep.tag.heart);
     expect(document.querySelector("[data-deep-holder]")).toBeNull();
@@ -79,25 +77,21 @@ describe("a Deep site's card", () => {
       "height",
     ]);
     expect(text()).toContain(words.deep.purpose.foundation);
-    expect(tiles()).toEqual([
-      {
-        kind: "beast",
-        first: true,
-        count: formatExact(15_000),
-        owner: DEEP_BEASTS.foundation.name,
-        drain: undefined,
-        button: false,
-      },
-      ...Array.from({ length: 3 }, () => ({
-        kind: "empty",
-        first: false,
-        count: undefined,
-        owner: undefined,
-        drain: undefined,
-        button: false,
-      })),
-    ]);
+    expect(document.querySelector("[data-deep-beast]")?.getAttribute("aria-label")).toBe(
+      `${DEEP_BEASTS.foundation.name} ${formatExact(15_000)}`,
+    );
+    expect(text()).toContain(words.deep.guardCount(1, 4));
+    expect(tiles()).toEqual([]);
     expect(document.querySelector("[data-deep-day-end]")).toBeNull();
+  });
+
+  it("orders the attack on a beast under its own name, the guards counted beside it", () => {
+    const onAct = vi.fn();
+    draw({
+      ...DEEP_SITE_CASES["Hyperstructure archive, the beast's fight forecast"],
+      order: { kind: "attack", verb: "attack", stamina: 30, onAct },
+    });
+    expect(seenIn(document, "[data-deep-guards-head]")).toBe(words.deep.guardCount(1, 4));
     act(() => labels([words.deep.attack])[0]!.click());
     expect(onAct).toHaveBeenCalledTimes(1);
   });
@@ -106,7 +100,7 @@ describe("a Deep site's card", () => {
     const fixture = DEEP_SITE_CASES["Altar of banes held by a rival Aspect, attack ready"];
     const { ownerName, aspectId } = fixture.guard;
     for (const side of ["own", "ally", "rival", "held"] satisfies DeepSide[]) {
-      draw({ ...fixture, guard: { ...fixture.guard, side } });
+      draw({ ...fixture, guard: { ...fixture.guard, side }, order: "pickArmy" });
       const holder = document.querySelector("[data-deep-holder]")!;
       expect([holder.getAttribute("data-side"), seenText(holder)]).toEqual([
         side,
@@ -115,7 +109,7 @@ describe("a Deep site's card", () => {
       expect(text()).toContain(words.deep.tag.ring(fixture.ring));
     }
     expect(tiles().flatMap(({ owner }) => owner ?? [])).toEqual(
-      [...fixture.guard.slots].sort((left, right) => right.slot - left.slot).map((slot) => slot.ownerName),
+      fixture.guard.slots.toSorted((left, right) => right.slot - left.slot).map((slot) => slot.ownerName),
     );
   });
 
@@ -133,26 +127,8 @@ describe("a Deep site's card", () => {
     });
     expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(words.deep.side.own);
     expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(`Kael· ${aspectName(2)}`);
-    expect(document.querySelector("[data-deep-day-end]")?.textContent).toBe(
-      `${words.deep.dayEndPoison} · ${words.deep.dayEndLost}`,
-    );
+    expect(document.querySelector("[data-deep-day-end]")?.textContent).toBe(words.deep.dayEndLost);
     expect(tiles()).toEqual([
-      {
-        kind: "disabled",
-        first: false,
-        count: undefined,
-        owner: undefined,
-        drain: undefined,
-        button: false,
-      },
-      {
-        kind: "disabled",
-        first: false,
-        count: undefined,
-        owner: undefined,
-        drain: undefined,
-        button: false,
-      },
       {
         kind: "ally",
         first: true,
@@ -169,13 +145,31 @@ describe("a Deep site's card", () => {
         drain: vitriolDrain,
         button: false,
       },
+      {
+        kind: "disabled",
+        first: false,
+        count: undefined,
+        owner: undefined,
+        drain: undefined,
+        button: false,
+      },
+      {
+        kind: "disabled",
+        first: false,
+        count: undefined,
+        owner: undefined,
+        drain: undefined,
+        button: false,
+      },
     ]);
     expect(
       [...document.querySelectorAll('[data-empty="disabled"]')].map((node) => [
         seenText(node),
         node.getAttribute("aria-label"),
       ]),
-    ).toEqual(Array.from({ length: 2 }, () => [words.slotAdd, `${words.slotAdd} · ${words.deep.oneSlotPerPlayer}`]));
+    ).toEqual(
+      Array.from({ length: 2 }, () => [words.slotEmpty, `${words.slotEmpty} · ${words.deep.oneSlotPerPlayer}`]),
+    );
 
     const expectedTime = formatDuration(Math.ceil(1_498 / VITRIOL_LOSS) * 120, { days: false });
     expect(labels([words.deep.reinforceShort, words.deep.withdraw]).map(seenText)).toEqual([
@@ -243,10 +237,10 @@ describe("a Deep site's card", () => {
     expect(text()).toContain(words.deep.alreadyGuarding);
     expect(labels([words.deep.reinforceShort, words.deep.guardShort, words.deep.withdraw])).toHaveLength(0);
     expect(tiles().map((tile) => [tile.kind, tile.button])).toEqual([
-      ["disabled", false],
-      ["disabled", false],
       ["ally", false],
       ["own", false],
+      ["disabled", false],
+      ["disabled", false],
     ]);
 
     const onNewSlot = vi.fn();
@@ -265,9 +259,9 @@ describe("a Deep site's card", () => {
       },
     });
     expect(tiles().map((tile) => [tile.kind, tile.button])).toEqual([
+      ["ally", false],
       ["add", true],
       ["empty", false],
-      ["ally", false],
       ["empty", false],
     ]);
     act(() => document.querySelector<HTMLButtonElement>('[data-empty="add"]')!.click());
@@ -590,10 +584,10 @@ describe("a Deep site's card", () => {
   it("shows a rival's guards with muted empty tiles and Attack on the first guard", () => {
     draw(DEEP_SITE_CASES["Altar of banes held by a rival Aspect, attack ready"]);
     expect(tiles().map((tile) => [tile.kind, tile.first, tile.button])).toEqual([
-      ["empty", false, false],
-      ["empty", false, false],
       ["rival", true, false],
       ["rival", false, false],
+      ["empty", false, false],
+      ["empty", false, false],
     ]);
     expect(seenIn(document, "[data-empty]")).toBe(words.slotEmpty);
     expect(seenIn(document, "[data-deep-guards-head]")).toBe(words.deep.guardCount(2, 4) + words.deep.slotOrder.seize);
@@ -601,7 +595,7 @@ describe("a Deep site's card", () => {
     expect(document.querySelector("[data-attack-stamina='30']")).not.toBeNull();
   });
 
-  it("keeps each guard's tile where it is fought when later guards enter, and marks the one fought first", () => {
+  it("stands guards in the order they are fought, before the free places, and marks the first once there are two", () => {
     const full = DEEP_SITE_CASES["Hyperstructure archive, every guard slot full"];
     if (full.guard.kind !== "taken") throw new Error("Every slot of this archive is held");
     const alone = {
@@ -611,9 +605,9 @@ describe("a Deep site's card", () => {
     const row = () => tiles().map((tile) => [tile.owner, tile.first]);
     draw(alone);
     expect(row()).toEqual([
+      ["Mira", false],
       [undefined, false],
       [undefined, false],
-      ["Mira", true],
       [undefined, false],
     ]);
     draw(full);
@@ -686,14 +680,14 @@ describe("a Deep site's card", () => {
     expect(sides[1]!.querySelector(`[aria-label="${aspectName(1)}"]`)).not.toBeNull();
   });
 
-  it("shows the beast's fight above the guard row, with Melee or Ranged marks on both portraits", () => {
+  it("shows the beast in its fight alone, with Melee or Ranged marks on both portraits", () => {
     draw(DEEP_SITE_CASES["Hyperstructure archive, the beast's fight forecast"]);
     const ours = document.querySelector("[data-fight-side='ours']")!;
     const theirs = document.querySelector("[data-fight-side='theirs']")!;
     expect(ours.querySelector(`[aria-label="${words.combatMark.blade}"]`)).not.toBeNull();
     expect(theirs.querySelector(`[aria-label="${words.combatMark.blade}"]`)).not.toBeNull();
     expect(theirs.textContent).toContain("Defeated");
-    expect(document.querySelector("[data-deep-beast]")).not.toBeNull();
+    expect(document.querySelector("[data-deep-beast]")).toBeNull();
   });
 
   it("tells each guard's Oaths and active relics in its tile's details", () => {

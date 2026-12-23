@@ -6,7 +6,8 @@ const penOfTheTestPage = () => ({
   letterSpacing: "",
   measureText(line: string) {
     const size = Number(/([\d.]+)px/.exec(this.font)?.[1] ?? USUAL_SIZE);
-    return { width: line.length * size * LETTER_SHARE };
+    const width = line.length * size * LETTER_SHARE;
+    return { width, actualBoundingBoxLeft: 0, actualBoundingBoxRight: width };
   },
 });
 

@@ -488,27 +488,18 @@ async function getThePass({ browser, extraScreenshot }) {
       SHEET_WAIT_MS,
     );
   }
-  let shop = null;
-  if (onADesktop()) {
-    shop = await readUntil(() => browser.read(buttonLabelled("^Fragments [0-9,]+$")), Boolean, SHEET_WAIT_MS);
-    if (!shop) return { shop };
-    browser.tap(shop.offset);
-  } else {
-    browser.tapPlace("Shop");
-    shop = { name: "Shop" };
-  }
+  browser.tapPlace(HUD_WORDS.shop);
   const card = await readUntil(() => browser.read(SEAL_CARD), Boolean, SHEET_WAIT_MS);
-  if (!card) return { shop: shop.name, card };
+  if (!card) return { card };
   extraScreenshot("seal-card");
   browser.tap(card.offset);
   const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
   const pass = await readUntil(() => browser.read(sheetButton(pay)), Boolean, SHEET_WAIT_MS);
-  if (!pass) return { shop: shop.name, card: card.name, pass };
+  if (!pass) return { card: card.name, pass };
   extraScreenshot("seal-window");
   reportTheFirstFrame(browser, "pass-held", passHeld);
   browser.tap(pass.offset);
   return {
-    shop: shop.name,
     watching: true,
     region: browser.read(sheetRegion("[data-shop-seal]")),
   };

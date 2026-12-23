@@ -47,7 +47,6 @@ import {
 } from "../map-plates/map-plate-model";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
-import { readGloryTier, watchGloryTiers } from "@/utils/glory-tier";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { PLATE_CLEARANCE } from "./structure-visible-presentation";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
@@ -99,7 +98,6 @@ export class MapSiteManager {
   private readonly unsubscribeChainTime: () => void;
   private readonly unsubscribeSides: () => void;
   private readonly unsubscribeNames: () => void;
-  private readonly unsubscribeGlory: () => void;
   private drawnGates: ReturnType<typeof deepGateTiles> = [];
   private drawnSites = new Map<number, DeepSiteView>();
   private drawnDay: number | undefined;
@@ -176,7 +174,6 @@ export class MapSiteManager {
     });
     this.unsubscribeSides = onSidesChanged(() => this.refresh());
     this.unsubscribeNames = watchPlayerNames(() => this.refresh());
-    this.unsubscribeGlory = watchGloryTiers(store, () => this.refresh());
     try {
       this.refresh();
     } catch (error) {
@@ -222,7 +219,6 @@ export class MapSiteManager {
     this.unsubscribeChainTime();
     this.unsubscribeSides();
     this.unsubscribeNames();
-    this.unsubscribeGlory();
     this.plates.dispose();
     this.gates.dispose();
     this.models.forEach((model) => model.dispose());
@@ -394,7 +390,6 @@ export class MapSiteManager {
       named: true,
       owner: name,
       ownerAspect: site.aspect ? catalogAspectId(site.aspect) : undefined,
-      gloryTier: readGloryTier(this.store, owner),
       icon: DEEP_SITE_FACES[kind.family].icon,
       crest: site.aspect ? catalogAspectId(site.aspect) : undefined,
       guards: site.garrisons

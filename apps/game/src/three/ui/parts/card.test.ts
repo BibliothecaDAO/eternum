@@ -5,7 +5,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { UiLayout, type UiPlaced } from "../ui-layout";
 import { APP_LOOK } from "../ui-look";
-import { column, row, type UiNode } from "../ui-node";
+import { column, row, type UiNode, type UiText } from "../ui-node";
 import { UiView } from "../ui-view";
 
 const { card } = kitOf(APP_LOOK);
@@ -63,7 +63,7 @@ it("is read under the name it is given, and stands its words and presses beside 
     width: 300,
   } as const;
   const button = kitOf(APP_LOOK).button("Skip", skip);
-  show(column([card({ ...side, kicker: "Luminary", line: "A line", tint: "good", corner: button })]));
+  show(column([card({ ...side, kicker: "Luminary", line: "A line", corner: button })]));
   const coloured = surface.querySelector("article")!;
   expect(coloured.getAttribute("aria-label")).toBe("Luminary: Build");
   expect(coloured.style.width).toBe("300px");
@@ -71,10 +71,11 @@ it("is read under the name it is given, and stands its words and presses beside 
   coloured.querySelector("button")!.click();
   expect(skip).toHaveBeenCalledTimes(1);
 
-  show(column([card({ ...side, line: "A line" })]));
-  const plain = surface.querySelector("article")!;
-  expect(plain.textContent).toBe("BuildA line");
-  expect(parseFloat(plain.style.height)).toBe(80);
+  const picturesIn = (node: UiNode): UiNode[] =>
+    node.kind === "image" ? [node] : node.kind === "box" ? node.children.flatMap(picturesIn) : [];
+  expect(picturesIn(card({ ...side, line: "A line" }))).toEqual([
+    expect.objectContaining({ url: "/art.webp", fill: true, cut: 10 }),
+  ]);
 });
 
 it("hangs its corner over the picture, clear of the card's edge, and takes no height for it", () => {
@@ -120,4 +121,13 @@ it("keeps its mark out of the way of a picture shown alone, in the card's own co
   const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
   const at = everyBox(placed).find(({ node }) => node.key === "mark")!;
   expect([placed.width - at.x - at.width, at.y]).toEqual([5, 10]);
+});
+
+it("writes a card's name in one weight, with a line under it or none", () => {
+  const nameStyle = (line?: string) => {
+    const textsIn = (node: UiNode): UiText[] =>
+      node.kind === "text" ? [node] : node.kind === "box" ? node.children.flatMap(textsIn) : [];
+    return textsIn(card({ title: "Base", line, press: () => {} })).find(({ text }) => text === "Base")!.style;
+  };
+  expect(nameStyle()).toEqual(nameStyle("second row"));
 });

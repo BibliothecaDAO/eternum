@@ -236,8 +236,8 @@ const titleStyleIn = (look: UiLook, width: number) => {
 it("draws a window's title in its look's own title letters, which fit the line laid out for them", () => {
   const match = hudLook("frontier", true);
   expect(titleStyleIn(match, 390)).toEqual(match.type.heading);
-  expect(titleStyleIn(APP_LOOK, 430)).toEqual({ ...APP_LOOK.type.title, size: 24 });
-  expect(titleStyleIn(APP_LOOK, 340)).toEqual({ ...APP_LOOK.type.title, size: 20 });
+  expect(titleStyleIn(APP_LOOK, 430)).toEqual({ ...APP_LOOK.type.title, size: 24, line: 30 });
+  expect(titleStyleIn(APP_LOOK, 340)).toEqual({ ...APP_LOOK.type.title, size: 20, line: 25 });
   for (const style of [titleStyleIn(match, 390), titleStyleIn(APP_LOOK, 430)])
     expect(style.size).toBeLessThan(style.line);
 });
@@ -291,6 +291,20 @@ it("wraps a foot's note beside its button, never under it", () => {
     (one) => one.children.length === 0 && one.textContent === line,
   )!;
   expect(parseFloat(note.style.height)).toBe(TYPE.body.line * 2);
+});
+
+it("gives a note taller than its button room of its own, and leaves a short note's foot as it is", () => {
+  const build = button("Build", () => {});
+  const heightWith = (note?: UiNode) => {
+    view.show(() =>
+      overPage(PAGE, frame({ title: "Order", width: 330, maxHeight: 500, body: [], note, actions: [build] })),
+    );
+    return parseFloat(dialog("Order")!.style.height);
+  };
+  const bare = heightWith();
+  const buttonHeight = parseFloat(surface.querySelector("button")!.style.height);
+  expect(heightWith(text("Short", TYPE.body, INK))).toBe(bare);
+  expect(heightWith(column([], { height: buttonHeight + 30 }))).toBe(bare + 30 + 8);
 });
 
 it.each([330, 720])("keeps the mist in the head of a window %i wide, clear of its title and of all below", (width) => {

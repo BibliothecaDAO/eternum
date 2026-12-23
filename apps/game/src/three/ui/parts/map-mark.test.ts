@@ -7,7 +7,14 @@ import { mapMarkOf } from "./map-mark";
 const WIDEST_LETTER = 0.6;
 
 beforeAll(() => {
-  const pen = { font: "", measureText: (line: string) => ({ width: line.length * sizeIn(pen.font) * WIDEST_LETTER }) };
+  const pen = {
+    font: "",
+    measureText: (line: string) => ({
+      width: line.length * sizeIn(pen.font) * WIDEST_LETTER,
+      actualBoundingBoxLeft: 0,
+      actualBoundingBoxRight: 0,
+    }),
+  };
   HTMLCanvasElement.prototype.getContext = (() => pen) as never;
 });
 
