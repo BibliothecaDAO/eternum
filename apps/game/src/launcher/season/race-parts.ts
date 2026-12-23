@@ -18,7 +18,8 @@ interface RaceActions {
   whenEmpty?: UiBox;
 }
 
-const RANK_WIDTH = 36;
+const RANK_WIDTH = { phone: 28, desktop: 36 } as const;
+const FOUR_DIGITS = 1_000;
 const isMedal = (rank: number): rank is 1 | 2 | 3 => rank >= 1 && rank <= 3;
 const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
 const RACE_BAR = 7;
@@ -239,7 +240,15 @@ export const racePartsOf = (look: UiLook) => {
         figuresOf: ({ figures }) => figures.map(({ icon: meaning, ...rest }) => ({ iconUrl: art(meaning), ...rest })),
         rowOf: (entry) => ({
           key: entry.key,
-          lead: [rankMark(entry.rank), entry.aspect !== null && aspectIcon(entry.aspect, 20)],
+          lead: [
+            row(
+              [
+                rankMark(entry.rank, { phone }),
+                entry.aspect !== null && row([aspectIcon(entry.aspect, 20)], { offset: [phone ? 4 : 0, 0] }),
+              ],
+              { gap: phone ? 4 : 8, align: "center" },
+            ),
+          ],
           title: playerName(entry, phone),
           press: entry.open,
         }),
@@ -249,7 +258,7 @@ export const racePartsOf = (look: UiLook) => {
     ];
   }
 
-  const rankMark = (rank: number, size: 20 | 24 = 24): UiBox => {
+  const rankMark = (rank: number, { phone = false, size = 24 }: { phone?: boolean; size?: 20 | 24 } = {}): UiBox => {
     const shown = isMedal(rank)
       ? mark({
           size,
@@ -258,17 +267,18 @@ export const racePartsOf = (look: UiLook) => {
           medal: rank,
           crownUrl: rank === 1 ? art("crown") : undefined,
         })
-      : text(String(rank), TYPE.strong, TONE.muted);
-    return row([shown], { width: RANK_WIDTH, justify: "center" });
+      : text(String(rank), phone && rank >= FOUR_DIGITS ? TYPE.labelStrong : TYPE.strong, TONE.muted);
+    return row([shown], { width: RANK_WIDTH[phone ? "phone" : "desktop"], justify: "center" });
   };
 
-  const playerName = ({ face, own, aspect, sealed, order }: RosterRow, phone: boolean): UiBox =>
+  const playerName = ({ face, own, aspect, sealed, gloryTier, order }: RosterRow, phone: boolean): UiBox =>
     name({
       grow: 1,
       own,
       tint: aspect === null ? TONE.ink : aspectTone(aspect),
       portraitUrl: face.portraitUrl,
       seal: sealed ? { iconUrl: art("final-seal"), label: words.shop.sealHolder } : undefined,
+      glory: gloryTier,
       crest: order
         ? { iconUrl: iconUrl(orderMeaning(order.orderId)), name: order.orderName, wordless: phone }
         : undefined,

@@ -1,6 +1,7 @@
 import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { useQuery } from "@/hooks/helpers/use-query";
+import { useGloryTier } from "@/hooks/use-glory-tier";
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useSealHolder } from "@/hooks/use-seal-holder";
@@ -115,6 +116,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const quest = useQuestView(own, look);
   const boons = useBoonMarks(useBoonsToday(own), rules, look, desktop ? 32 : 46);
   const sealed = useSealHolder(shown?.owner);
+  const gloryTier = useGloryTier(shown?.owner);
   const achievements = useGloryStanding(own) !== null;
   const cart = useRealmCart(own);
   const boss = useVeilBoss(own);
@@ -136,6 +138,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       ...realm,
       ownCard: desktop ? { open: surface === "realm", press: toggle("realm") } : undefined,
       sealed,
+      gloryTier,
       stores,
       fragments: own ? fragments : null,
       openStore: openStore ?? undefined,

@@ -40,6 +40,7 @@ const ROSTER_MEMBER_FIELDS = {
   owner: "owner",
   glory: `glory as ${gloryUnitNote}`,
   ancient_seal: "ancient_seal (whether the owner holds the Ancient Seal in that game)",
+  eternal_glory: `eternal_glory as the owner's Glory across all seasons, a decimal string scaled by ${precisionText}`,
 } satisfies Record<keyof HeraldAspectRosterMember, string>;
 
 export const SNAPSHOT_MODELS = [

@@ -821,6 +821,7 @@ export default class WorldmapScene extends WarpTravel {
   /** Shown, the map takes the army selection asked while another view was showing, and an open deploy order. */
   public override activateInputSurface(): void {
     super.activateInputSurface();
+    this.tellCameraView();
     this.selectAwaitedArmy();
     if (this.isFrontierHud()) this.showAwaitedDeployOrder();
   }
@@ -855,12 +856,17 @@ export default class WorldmapScene extends WarpTravel {
     if (!detail) return;
     this.applyDirectionalZoomIntent(detail.zoomOut);
   };
+  private tellCameraView(): void {
+    if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap || this.cameraOwnedByFlight) return;
+    publishCameraView(this.controls.target, this.getCurrentCameraDistance());
+  }
+
   private handleWorldmapControlsChange = () => {
     if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap) return;
     // The flight tween is leaving this scene: no target-hex, terrain-window or chunk-refresh churn on its way out.
     if (this.cameraOwnedByFlight) return;
     // The minimap follows the camera in this same frame.
-    publishCameraView(this.controls.target, this.getCurrentCameraDistance());
+    this.tellCameraView();
     // The line follows its tile across the screen.
     this.pointerOrderTip.refresh();
     this.updateCameraTargetHexThrottled?.();
@@ -1677,7 +1683,6 @@ export default class WorldmapScene extends WarpTravel {
     this.keyboardOpenedOff = onKeyboardOpened(() => this.frameDeployOverKeyboard());
     this.controls.addEventListener("change", this.handleWorldmapControlsChange);
     window.addEventListener("resize", this.handleTerrainViewportResize);
-    publishCameraView(this.controls.target, this.getCurrentCameraDistance());
     this.updateCameraTargetHexThrottled();
     this.refreshVisualTerrainWindowThrottled();
   }
@@ -4220,6 +4225,7 @@ export default class WorldmapScene extends WarpTravel {
   /** A flight holds the camera: no chunk work (terrain pages, composites, refreshes) draws on its way. */
   protected override onCameraHeld(held: boolean): void {
     this.chunkWorkQueue.setHeld(held);
+    if (!held) this.tellCameraView();
   }
 
   private reportAmbientConvergenceError(error: unknown): void {

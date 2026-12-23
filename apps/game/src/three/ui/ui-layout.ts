@@ -58,10 +58,12 @@ export class UiLayout {
   constructor(
     private readonly rowsInView: (id: string) => RowsInView,
     private readonly tipOf: (words: string) => UiNode,
+    private readonly widestTip = Infinity,
   ) {}
 
   place(given: UiNode, x: number, y: number, width: number, height: number, id = "ui"): UiPlaced {
     const node = drawnFor(given, height);
+    const node = this.asItFits(given, width);
     const inner = this.placeInside(node, x, y, width, height, id);
     const [, , bottom] = node.kind === "box" ? padOf(node) : NO_PAD;
     return {
@@ -105,10 +107,18 @@ export class UiLayout {
     return size;
   }
 
+  private asItFits(node: UiNode, width: number): UiNode {
+    if (node.kind !== "box" || !node.squeezed) return node;
+    return this.measure(node, Infinity).width > width + 0.5 ? node.squeezed : node;
+  }
+
   private placeTip(given: UiNode | string, id: string): UiPlaced {
     const isWords = typeof given === "string";
     const tip = isWords ? this.tipOf(given) : given;
-    const { width, height } = this.measure(tip, tip.width ?? TIP_MAX_WIDTH[isWords ? "words" : "card"]);
+    const { width, height } = this.measure(
+      tip,
+      Math.min(this.widestTip, tip.width ?? TIP_MAX_WIDTH[isWords ? "words" : "card"]),
+    );
     return this.place(tip, 0, 0, width, height, id);
   }
 

@@ -56,7 +56,7 @@ const nameplate = (
     name: player.name,
     portraitUrl: player.portraitUrl,
     size: "large",
-    framed: true,
+    asButton: true,
     line: player.rank !== null && placeOf ? placeOf(player.rank) : undefined,
     href: profileHref,
     press: () => follow(profileHref),

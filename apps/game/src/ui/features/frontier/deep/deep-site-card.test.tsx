@@ -695,6 +695,27 @@ it("previews the Deep garrison's opening and repeated exchange before sending ea
   }
 });
 
+it("says what a lost army leaves in its slot only when the Deep fight loses the army", () => {
+  const hud = draw(undefined, deepBattleTargetScenario());
+  try {
+    expect(hud.host.textContent).not.toContain(words.fight.slotRestarts);
+    const army = hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "ExplorerTroops",
+          key: hud.store.wireKeyOf("ExplorerTroops", army)!,
+          value: wire({ ...army, troops: { ...army.troops, count: 20n * RESOURCE_PRECISION_BIGINT } }),
+        },
+      ]),
+    );
+    hud.render();
+    expect(hud.host.textContent).toContain(words.fight.slotRestarts);
+  } finally {
+    hud.unmount();
+  }
+});
+
 it("shows each garrison's share of the next tick from the troops it keeps after the tick's loss", () => {
   const scenario = deepScenario();
   const { store } = scenario;

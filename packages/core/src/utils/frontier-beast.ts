@@ -2,6 +2,7 @@ import {
   beastModel,
   beastOf,
   DEEP_SHADOW,
+  RESOURCE_PRECISION_BIGINT,
   siteBeastOf,
   STRAGGLERS,
   VEIL_BOSSES,
@@ -12,6 +13,7 @@ import {
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { nativeRingConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import {
   expeditionDepth,
   hasSharedDeep,
@@ -112,6 +114,33 @@ export function siteFrontierBeast(
     }),
   );
 }
+
+export interface StragglerWorth {
+  shadowCut: number | undefined;
+  sitesPerRelic: number;
+}
+
+export function readStragglerWorth(
+  store: Pick<NativeFactStore, "get">,
+  site: NativeRows["ExpeditionSite"],
+): StragglerWorth | undefined {
+  const rules = readExpeditionRules(store, site.game_id);
+  if (!rules || !holdsStragglers(siteKindOf(site.category), expeditionDepth(rules, { y: site.row }))) return undefined;
+  const shadow = store.get("DeepShadow", {
+    game_id: site.game_id,
+    aspect: Math.floor(site.col / rules.spacing) + 1,
+    day: BigInt(mapDayIndexOf(rules, site.row)),
+  });
+  return {
+    shadowCut: shadow && !shadow.beaten ? shadowCutOf(site) : undefined,
+    sitesPerRelic: nativeRingConstants.STRAGGLERS_PER_RELIC,
+  };
+}
+
+const shadowCutOf = ({ initial_guard_count }: Pick<NativeRows["ExpeditionSite"], "initial_guard_count">): number =>
+  Math.floor(
+    (Number(initial_guard_count / RESOURCE_PRECISION_BIGINT) * nativeRingConstants.DEEP_SHADOW_STRAGGLER_PERCENT) / 100,
+  );
 
 const veilBossAt = (rules: ExpeditionRules, site: { col: number; row: number }) =>
   veilBossOfDay(rules.seed, Math.floor(site.col / rules.spacing) + 1, mapDayIndexOf(rules, site.row));

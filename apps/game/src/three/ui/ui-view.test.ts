@@ -4,6 +4,7 @@ import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
+import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import { column, image, row, stack, text, type UiColor, type UiMove, type UiNode, type UiPaint } from "./ui-node";
 import { textLines, textWidth } from "./ui-type";
@@ -514,4 +515,14 @@ it("asks for every picture of a rendered button at rest, and keeps the one it sh
   expect(shown()).toBe("/pointed.webp");
   ready.add("/pressed.webp");
   expect(shown()).toBe("/pressed.webp");
+});
+
+it("keeps a long tip inside a page narrower than the tip's widest", () => {
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    (words) => column([text(words, TYPE.label, INK)]),
+    344,
+  ).place(column([], { element: { tag: "span", tip: "Open slot ".repeat(20) } }), 0, 0, 40, 40);
+  expect(placed.tip!.width).toBeLessThanOrEqual(344);
+  expect(placed.tip!.children[0]!.lines.length).toBeGreaterThan(1);
 });

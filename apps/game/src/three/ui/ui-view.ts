@@ -129,7 +129,8 @@ export class UiView {
   private readonly mirror: UiMirror;
   private readonly scrollers = new Map<string, Scroller>();
   private readonly rowsInView = new Map<string, RowsInView>();
-  private readonly layout = () => new UiLayout((id) => this.rowsInView.get(id) ?? TOP_ROWS, this.style.tip);
+  private readonly layout = () =>
+    new UiLayout((id) => this.rowsInView.get(id) ?? TOP_ROWS, this.style.tip, this.width - TIP_EDGE_PX * 2);
   private readonly sending = new Set<string>();
   private readonly fonts = new Map<string, boolean>();
   private readonly layers = new Map<string, OpenLayer>();

@@ -59,7 +59,10 @@ const roster = vi.hoisted(() => ({
   failingAspect: null as number | null,
   byAspect: {} as Record<
     number,
-    { total: number; members: { rank: number; owner: string; realm: number; home?: number; glory: number }[] }
+    {
+      total: number;
+      members: { rank: number; owner: string; realm: number; home?: number; glory: number; eternal?: bigint }[];
+    }
   >,
 }));
 const SEALED_OWNER = "0x4c21";
@@ -67,13 +70,21 @@ const NO_MEMBERS = { total: 0, members: [] };
 const rosterAnswer = (url: URL) => {
   roster.asked.push(`${url.pathname}${url.search}`);
   const aspect = Number(url.pathname.match(/\/aspects\/(\d+)\/members/)?.[1] ?? 1);
-  const member = (rank: number, owner: string, realm: number, glory: number, home = realm + 1000) => ({
+  const member = (
+    rank: number,
+    owner: string,
+    realm: number,
+    glory: number,
+    home = realm + 1000,
+    eternal?: bigint,
+  ) => ({
     rank,
     entity_id: String(home),
     realm_id: realm,
     owner,
     glory: String(BigInt(glory) * RESOURCE_PRECISION_BIGINT),
     ancient_seal: owner === SEALED_OWNER,
+    ...(eternal !== undefined && { eternal_glory: String(eternal * RESOURCE_PRECISION_BIGINT) }),
   });
   const custom = roster.byAspect[aspect];
   const offset = Number(url.searchParams.get("offset") ?? 0);
@@ -90,7 +101,7 @@ const rosterAnswer = (url: URL) => {
     limit,
     members: entries
       .slice(offset, offset + limit)
-      .map(({ rank, owner, realm, home, glory }) => member(rank, owner, realm, glory, home)),
+      .map(({ rank, owner, realm, home, glory, eternal }) => member(rank, owner, realm, glory, home, eternal)),
   };
 };
 
@@ -362,6 +373,30 @@ it("with no season live, keeps Season 1's standings and the seasons before it", 
     await vi.waitFor(() =>
       expect(pastRows(container)).toEqual(["Season 0Ended 6 Nov1Kestrel", "PlaytestEnded 31 Oct1Volcanic"]),
     );
+  } finally {
+    await unmount();
+  }
+});
+
+it("frames the names on a Glory board by eternal Glory, whatever the season's, and none below the first tier", async () => {
+  openShard();
+  const members = [
+    { rank: 1, owner: "0x510f", realm: 1, glory: 32_000, eternal: 999n },
+    { rank: 2, owner: SEALED_OWNER, realm: 7, glory: 260, eternal: 5_000n },
+    { rank: 3, owner: "0x4c22", realm: 9, glory: 120 },
+  ];
+  roster.byAspect = { 1: { total: 3, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
+  reads.directory = { data: { games: [] }, isError: false, isPending: false };
+  reads.settled = answered([endedRace()]);
+  const { container, unmount } = await mount(1440);
+  try {
+    const rows = () => [...container.querySelectorAll('[data-roster="0"] ol > li')];
+    await vi.waitFor(() => expect(rows()).toHaveLength(3));
+    expect(rows().map((row) => row.querySelector("[data-glory-tier]")?.getAttribute("data-glory-tier"))).toEqual([
+      undefined,
+      "silver",
+      undefined,
+    ]);
   } finally {
     await unmount();
   }

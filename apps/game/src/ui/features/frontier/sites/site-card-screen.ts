@@ -9,7 +9,7 @@ import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { type Price, PRICE_FACES } from "@/ui/design-system/kit/price-faces";
 import { type Reason, reasonLine } from "@/ui/design-system/kit/reasons";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
-import type { SiteKind } from "@bibliothecadao/eternum";
+import type { SiteKind, StragglerWorth } from "@bibliothecadao/eternum";
 import {
   formatAmount,
   formatCharge,
@@ -62,6 +62,7 @@ export interface SiteCard {
   pay: { icon: IconMeaning; amount: number; fits?: number } | null;
   holdsOath?: boolean;
   opensPost?: boolean;
+  straggler?: StragglerWorth;
   boss?: VeilBossWorths;
   verb: SiteVerb | null;
   receipt?: (look: HudLook) => UiNode;
@@ -135,6 +136,7 @@ export const siteCard = (
             ? forecastOf(card, card.army, facing, guarded, look, besideAttack ? null : result)
             : standingHead(card, guarded, look),
           card.boss && bossWins(card.boss, openHelp, look),
+          card.straggler && ruleLine(stragglerLine(card.straggler), look),
           guarded && cutLine(look, guarded),
           card.receipt?.(look),
           foot.line,
@@ -146,6 +148,16 @@ export const siteCard = (
     actions: foot.actions,
   });
 };
+
+const stragglerLine = ({ shadowCut, sitesPerRelic }: StragglerWorth): string => {
+  const relic = words.straggler.relicOdds(sitesPerRelic);
+  return shadowCut === undefined ? relic : `${words.straggler.shadowCut(formatAmount(shadowCut))} ${relic}`;
+};
+
+const ruleLine = (line: string, { type, tone }: HudLook): UiNode =>
+  text(line, type.label, tone.ink, { element: { tag: "p" } });
+
+export const slotRestartLine = (look: HudLook): UiNode => ruleLine(words.fight.slotRestarts, look);
 
 const guardIconOf = ({ beast, defenderCategory }: SiteCard): IconMeaning => {
   if (beast) return beastMeaning(beast.beast);
@@ -222,6 +234,7 @@ export const fightForecast = (forecast: FightForecast, look: HudLook, result: Ui
         look,
       ),
       result,
+      isArmyLost(facing) && slotRestartLine(look),
     ],
     { gap: 12 },
   );

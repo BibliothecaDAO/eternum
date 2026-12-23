@@ -137,8 +137,13 @@ export async function leaveLand(): Promise<void> {
   useStandingPlace.setState({ drawn: false });
 }
 
-export const preparePlace = (name: PlaceName): void => {
-  void Promise.all([openLauncher(), PLACE_FILES[name]()])
-    .then(([walker, files]) => walker.loadAhead(files))
+export const prepareNeighbours = (name: PlaceName, neighbours: readonly PlaceName[]): void => {
+  void openLauncher()
+    .then((walker) =>
+      walker.loadAhead(
+        neighbours.map((neighbour) => PLACE_FILES[neighbour]),
+        () => isWanted(name),
+      ),
+    )
     .catch(() => undefined);
 };

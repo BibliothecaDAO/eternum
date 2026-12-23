@@ -1,3 +1,4 @@
+import { gloryTiers } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -5,8 +6,10 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { UiView } from "../ui-view";
-import { column } from "../ui-node";
+import { column, row } from "../ui-node";
 import type { NameOptions } from "./name";
+
+const LONG = "Aldric of the northern shore and its islands";
 
 const { name } = kitOf(APP_LOOK);
 
@@ -68,3 +71,40 @@ it("answers a press where it leads somewhere", () => {
 });
 
 const crestOf = (wordless: boolean) => ({ iconUrl: "/crest.png", name: "Power", wordless });
+
+it("frames a name in its Glory's tier, spoken after it, and leaves the seal and the row's height outside", () => {
+  show({ name: "Aldric", seal: { iconUrl: "/seal.png", label: "Seal" }, glory: "legend" });
+  const frame = surface.querySelector<HTMLElement>('[data-glory-tier="legend"]')!;
+  expect(frame.textContent).toBe("AldricLegend");
+  expect(frame.style.height).toBe("22px");
+  expect(frame.querySelector("[data-seal-holder]")).toBeNull();
+  show({ name: "Aldric" });
+  expect([surface.querySelector("[data-glory-tier]"), surface.textContent]).toEqual([null, "Aldric"]);
+});
+
+it("cuts a long name inside its frame", () => {
+  const long = name({ name: LONG, glory: "legend" });
+  view.show(() => column([row([long], { width: 120 })]));
+  expect(parseFloat(surface.querySelector<HTMLElement>("[data-glory-tier]")!.style.width)).toBe(120);
+});
+
+const framedIn = (width: number, given: string, glory: NameOptions["glory"]) => {
+  view.show(() => column([row([name({ name: given, portraitUrl: null, glory })], { width })]));
+  const frame = surface.querySelector<HTMLElement>("[data-glory-tier]")!;
+  const letters = [...frame.querySelectorAll<HTMLElement>("*")].find((each) => each.textContent === given)!;
+  return [frame, letters].map(({ style }) => parseFloat(style.width));
+};
+
+it.each(gloryTiers.map(({ id }) => id))("gives a name it would cut the room its %s ends took", (glory) => {
+  expect(framedIn(165, LONG, glory)).toEqual([129, 115]);
+});
+
+it.each(gloryTiers.map(({ id }) => id))("keeps the whole %s frame round a name that fits", (glory) => {
+  expect(framedIn(165, "Canzi", glory)).toEqual(framedIn(400, "Canzi", glory));
+});
+
+it("stands higher round a large name", () => {
+  show({ name: "Aldric", size: "large", glory: "gold" });
+  const frame = surface.querySelector<HTMLElement>("[data-glory-tier]")!;
+  expect(parseFloat(frame.style.height)).toBe(APP_LOOK.type.title.size + 6);
+});
