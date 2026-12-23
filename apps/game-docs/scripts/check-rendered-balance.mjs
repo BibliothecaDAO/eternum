@@ -243,7 +243,7 @@ export const frontierPhrases = (
   const shopTabsAnd = listAnd(Object.values(shopWords.tabs));
   const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => shopWords.packs[packId]);
   const giftOffersAnd = listAnd([...onceOnlyOfferNames, shopWords.pass]);
-  const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
+  const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath on the ${personalLayersAnd}. Each offered Oath can be rerolled once.`;
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
   const precision = BigInt(RESOURCE_PRECISION);

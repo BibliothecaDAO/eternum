@@ -18,6 +18,7 @@ import type { TroopResource, TroopTier, TroopType } from "../types/common";
 import type { PluralForms } from "./count";
 import { LANGUAGE, type Language, type Translation } from "./language";
 import { ALERT_WORDS } from "./alerts";
+import { FACTION } from "./faction";
 
 const UNKNOWN = "—";
 const BRAND = "Realms";
@@ -26,7 +27,6 @@ const WORD_GAP = " ";
 const LORDS = "LORDS";
 const FRAGMENTS = { one: "Fragment", other: "Fragments" } as const satisfies PluralForms;
 const ANCIENT_SEAL = "Ancient Seal";
-const FACTION = { one: "Faction", other: "Factions" } as const satisfies PluralForms;
 const TIER_WORDS = ["Common", "Uncommon", "Rare", "Epic", "Legendary"] as const;
 const SHRINE_USED_LINE = "Shrine used: Oath offered";
 const SHRINE_USED = "Shrine used";

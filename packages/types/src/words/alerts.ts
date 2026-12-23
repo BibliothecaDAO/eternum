@@ -1,6 +1,4 @@
-import { sharedWords } from "./table";
-
-const FACTION = sharedWords.faction;
+import { FACTION } from "./faction";
 
 const ALERT_GROUPS = {
   attacks: "Attacks",
