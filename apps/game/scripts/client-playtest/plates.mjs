@@ -1,5 +1,5 @@
 import { blocked, completed, failed } from "./evidence.mjs";
-import { LABELS_LAYER } from "./map-labels.mjs";
+import { LABEL_PARTS_TAKING_A_PRESS, LABELS_LAYER } from "./map-labels.mjs";
 
 /**
  * The map's labels as a player sees them, measured on the page (map labels, owner 2026-10-19: "the label placement on
@@ -118,7 +118,6 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
     }
   // What takes a pointer in the label layer: any element not set to let it through, and each label (the order line
   // too) that a click at its middle would land on.
-  const layer = document.querySelector('${LABELS_LAYER}');
   // The page's three side colours (HUD_SHEET own, ally, enemy), and nobody's to a watching viewer, resolved as a drawn
   // colour is.
   const drawnColour = (written) => {
@@ -133,7 +132,7 @@ export const PLATES_EXPRESSION = `JSON.stringify((() => {
   const sides = Object.fromEntries(
     ["own", "ally", "enemy", "neutral"].map((side) => [side, drawnColour(\`var(--hud-\${side})\`)]),
   );
-  const takers = layer ? [layer, ...layer.querySelectorAll("*")].filter((element) => getComputedStyle(element).pointerEvents !== "none").length : 0;
+  const takers = ${LABEL_PARTS_TAKING_A_PRESS}.length;
   const caught = things.flatMap((thing) => {
     const hit = document.elementFromPoint(thing.x + thing.w / 2, thing.y + thing.h / 2);
     return hit && hit.closest(thing.kind === "order line" ? '[data-order-line]' : '${LABELS_LAYER}') ? [thing.text || thing.kind] : [];

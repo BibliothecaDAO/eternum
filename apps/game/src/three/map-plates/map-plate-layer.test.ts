@@ -259,27 +259,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(isShown("army:2")).toBe(true);
   });
 
-  it("leaves every press to the map, whichever the label: an army's or a structure's, at rest, opened or selected", () => {
-    const armies = layer.createScope("army");
-    const structures = layer.createScope("structure");
-    armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: army });
-    structures.setLabel({ entityId: 3, position: new Vector3(4, 0, 0), plate: realm });
-    const pressed = () =>
-      labels().flatMap((each) =>
-        [each, ...each.querySelectorAll<HTMLElement>("*")].map((part) => part.style.pointerEvents),
-      );
-    frame();
-    expect(labels().length).toBe(2);
-    expect(pressed()).not.toContain("auto");
-    armies.setHover(2);
-    frame();
-    expect(viewOf("army:2")).toBe("open");
-    expect(pressed()).not.toContain("auto");
-    layer.setSelected(3);
-    frame();
-    expect(pressed()).not.toContain("auto");
-  });
-
   it("opens the hovered thing's plate in its token's place; a selected one rests as its token, ringed", () => {
     const structures = layer.createScope("structure");
     structures.setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });

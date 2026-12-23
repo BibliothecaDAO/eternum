@@ -1,3 +1,5 @@
+import { LABEL_PARTS_TAKING_A_PRESS } from "./map-labels.mjs";
+
 const OVERLAP_TOLERANCE_PX = 2;
 const OVERFLOW_TOLERANCE_PX = 2;
 const BUTTON_CLIP_TOLERANCE_PX = 1;
@@ -561,6 +563,7 @@ export function buildPanelAuditExpression(selector) {
       clippedControls,
       floating,
       tileParts,
+      labelsTakingAPress: ${LABEL_PARTS_TAKING_A_PRESS}.map(describeElement),
     };
   })())`;
 }
@@ -925,6 +928,12 @@ function findTileContentFailures(tileParts) {
   return failures;
 }
 
+function findLabelPressFailures(parts) {
+  if (parts.length === 0) return [];
+  const named = [...new Set(parts)].slice(0, 3).join(", ");
+  return [{ kind: "label-takes-press", message: `A press meant for the map lands on its labels: ${named}` }];
+}
+
 export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) {
   if (!snapshot || !snapshot.found) {
     return {
@@ -950,6 +959,7 @@ export function judgePanelGeometry(snapshot, { category = "hud-surface" } = {}) 
     ...findClippedControlFailures(snapshot.clippedControls ?? []),
     ...findFloatingOverflowFailures(snapshot.floating ?? [], snapshot.viewport),
     ...findTileContentFailures(snapshot.tileParts ?? []),
+    ...findLabelPressFailures(snapshot.labelsTakingAPress ?? []),
   ];
   return { ok: failures.length === 0, failures };
 }
