@@ -46,9 +46,16 @@ const ROW_GAP = 6;
 const HEADING_GAP = 8;
 const EMBLEM = 28;
 const LIST = {
-  phone: { rowHeight: 54, rowsInSight: 2.5, letters: { open: 22, closed: 17, state: 12 } },
-  desktop: { rowHeight: 60, width: 340, letters: { open: 27, closed: 21, state: 13 } },
+  phone: { rowHeight: 54, rowsInSight: 3, rowsInShortRoom: 2, letters: { open: 22, closed: 17, state: 12 } },
+  desktop: {
+    rowHeight: 60,
+    width: 340,
+    rowsInSight: 5,
+    rowsInShortRoom: 5,
+    letters: { open: 27, closed: 21, state: 13 },
+  },
 } as const;
+const SHORT_ROOM = 600;
 const STATE_LINE = 16;
 const ROW_PAD = [0, 26, 0, 28] as const;
 const BESIDE_ROWS = 12;
@@ -88,21 +95,39 @@ const heading = (island: Island, size: number): UiBox =>
     { key: `${island}-heading`, gap: HEADING_GAP, align: "center", pad: [0, 0, 0, EDGE] },
   );
 
+interface ListLine {
+  node: UiBox;
+  isGame: boolean;
+}
+
+const heightOfWholeRows = (lines: readonly ListLine[], games: number, width: number, room: number): number => {
+  let [height, rows] = [0, 0];
+  for (const { node, isGame } of lines) {
+    const next = height + (height > 0 ? ROW_GAP : 0) + sizeWithin(node, width).height;
+    if (next > room || rows === games) break;
+    height = next;
+    if (isGame) rows += 1;
+  }
+  return height;
+};
+
 const gamesList = (games: IslandGames, facts: IslandsFacts, screen: PlaceScreen, room: number): UiBox => {
-  const { rowHeight, letters } = listAt(screen);
-  const inSight = screen.phone
-    ? LIST.phone.rowsInSight * rowHeight + Math.floor(LIST.phone.rowsInSight) * ROW_GAP + EMBLEM + HEADING_GAP
-    : room;
-  const lines = ISLANDS.filter((island) => games[island].length > 0).flatMap((island) => [
-    heading(island, letters.open),
-    ...games[island].map((game) => gameRow(game, facts, screen)),
+  const { rowsInSight, rowsInShortRoom, letters } = listAt(screen);
+  const width = screen.phone ? screen.width - 2 * EDGE : LIST.desktop.width;
+  const lines: ListLine[] = ISLANDS.filter((island) => games[island].length > 0).flatMap((island) => [
+    { node: heading(island, letters.open), isGame: false },
+    ...games[island].map((game) => ({ node: gameRow(game, facts, screen), isGame: true })),
   ]);
-  return column(lines, {
-    width: screen.phone ? screen.width - 2 * EDGE : LIST.desktop.width,
-    gap: ROW_GAP,
-    pad: [0, BESIDE_ROWS, 0, 0],
-    scroll: { maxHeight: Math.min(inSight, room) },
-  });
+  const gamesInSight = room < SHORT_ROOM ? rowsInShortRoom : rowsInSight;
+  return column(
+    lines.map(({ node }) => node),
+    {
+      width,
+      gap: ROW_GAP,
+      pad: [0, BESIDE_ROWS, 0, 0],
+      scroll: { maxHeight: heightOfWholeRows(lines, gamesInSight, width - BESIDE_ROWS, room) },
+    },
+  );
 };
 
 const closedSign = (island: Island, size: number): UiBox =>
