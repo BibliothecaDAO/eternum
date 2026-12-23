@@ -2,6 +2,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import type { GloryTier } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 import { art, closeButton, HUD_PART, storeColor } from "./frame-marks";
@@ -38,6 +39,7 @@ export interface RankUpView {
 export interface RealmCardView {
   name: string;
   sealed: boolean;
+  gloryTier?: GloryTier;
   crest: { icon: IconMeaning; color: UiColor };
   aspect?: { icon: IconMeaning; name: string; tip?: string };
   rank: string;

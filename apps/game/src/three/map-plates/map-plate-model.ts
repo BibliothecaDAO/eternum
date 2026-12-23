@@ -1,4 +1,4 @@
-import { aspectName, type AspectId, type RankedWords } from "@bibliothecadao/types";
+import { type AspectId, type GloryTier, type RankedWords } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { realmPaintingKind } from "@/ui/design-system/home-icons";
@@ -54,6 +54,8 @@ export interface ArmyPlate {
   kind: "army";
   relation: Side;
   owner: string;
+  ownerAspect?: AspectId;
+  gloryTier?: GloryTier;
   homeName: string;
   troops: PlateTroops;
   /** Its stamina; absent when it is not known. */
@@ -74,6 +76,8 @@ export interface StructurePlate {
   relation: Side;
   /** Whose it is; empty while its owner's name is unknown. */
   owner: string;
+  ownerAspect?: AspectId;
+  gloryTier?: GloryTier;
   /** The standing guard species, shown as the title above its strength. */
   beast?: string;
   /** A realm's or a hyperstructure's own name; else its kind's ("Camp", "Rift"). */
@@ -201,7 +205,7 @@ export const buildStructurePlate = (
     | "realmAspect"
     | "realmSkin"
     | "battleTimerLeft"
-  > & { watched?: SeatSide | null; frontier: boolean },
+  > & { watched?: SeatSide | null; frontier: boolean; gloryTier?: GloryTier },
   nowSeconds = 0,
   reward?: PlateReward,
 ): StructurePlate => {
@@ -222,6 +226,7 @@ export const buildStructurePlate = (
     kind: "structure",
     relation: sideOf(structure),
     owner: ownerOf(structure.owner),
+    ...(structure.gloryTier && { gloryTier: structure.gloryTier }),
     beast: structure.frontierBeast?.name,
     name: named
       ? structure.structureName.trim()
@@ -274,14 +279,21 @@ export const buildArmyPlate = (
     | "currentStamina"
     | "maxStamina"
     | "battleTimerLeft"
-  > & { isAlly?: boolean; watched?: SeatSide | null; frontier: boolean; aspect: AspectId | null },
+  > & {
+    isAlly?: boolean;
+    watched?: SeatSide | null;
+    frontier: boolean;
+    aspect: AspectId | null;
+    gloryTier?: GloryTier;
+  },
   homeName: string,
   /** The stamina one explore costs: a segment of its bar. */
   perExplore: number,
 ): ArmyPlate => ({
   kind: "army",
   relation: sideOf(army),
-  owner: ownerOfTeam(ownerOf(army.owner), army.aspect),
+  owner: ownerOf(army.owner),
+  ...(army.gloryTier && { gloryTier: army.gloryTier }),
   homeName,
   troops: { type: plateTroopType(army.category), tier: tierOf(army.tier, army.frontier), count: army.troopCount },
   stamina:
@@ -294,11 +306,8 @@ export const buildArmyPlate = (
         },
   ...(inBattle(army.battleTimerLeft) ? { inBattle: true } : {}),
   ...plateWatched(army.watched, ownerOf(army.owner)),
-  ...(army.aspect !== null ? { crest: army.aspect } : {}),
+  ...(army.aspect !== null ? { crest: army.aspect, ownerAspect: army.aspect } : {}),
 });
-
-const ownerOfTeam = (owner: string, aspect: AspectId | null): string =>
-  owner && aspect !== null ? words.ownerAndAspect(owner, aspectName(aspect)) : owner;
 
 /**
  * Its troops fought and are still on their battle cooldown (the time its manager keeps left on it): it is under attack,

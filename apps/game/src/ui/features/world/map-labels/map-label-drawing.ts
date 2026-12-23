@@ -184,6 +184,8 @@ const segmentNode = (look: HudLook, segment: PlateSegment, tint: UiColor): UiNod
   switch (segment.kind) {
     case "owner":
       return mapLabel.name(segment.text, tint);
+    case "team":
+      return mapLabel.name(segment.text, tint);
     case "title":
       return mapLabel.name(segment.text, "accent");
     case "word":

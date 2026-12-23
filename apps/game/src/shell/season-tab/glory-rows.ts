@@ -1,6 +1,6 @@
 import { compareAspectMembers, gloryAmount, type RaceMemberRow } from "@bibliothecadao/eternum/game-client";
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
-import { formatAmount, type AspectId } from "@bibliothecadao/types";
+import { formatAmount, type AspectId, type GloryTier, gloryTierOf } from "@bibliothecadao/types";
 
 import { realmHomeOf } from "../season";
 
@@ -21,6 +21,7 @@ export interface GloryRow {
   aspect?: AspectId;
   owner: string;
   sealed: boolean;
+  gloryTier: GloryTier | undefined;
   own: boolean;
   order: { orderId: number; orderName: string } | null;
   glory: string;
@@ -89,6 +90,7 @@ export const gloryRowOf = (
     aspect,
     owner: member.owner,
     sealed: member.ancient_seal,
+    gloryTier: gloryTierOf(member.eternal_glory),
     own,
     order: order && { orderId: order.orderId, orderName: order.orderName },
     glory: formatAmount(gloryAmount(member.glory)),

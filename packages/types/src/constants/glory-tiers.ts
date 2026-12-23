@@ -14,5 +14,8 @@ export const gloryTiers = Object.entries(GLORY_TIERS).map(([id, tier]) => ({ id:
 
 export const gloryTierName = (tier: GloryTier): string => GLORY_TIERS[tier].name;
 
-export const gloryTierOf = (eternalGlory: bigint): GloryTier | undefined =>
-  gloryTiers.findLast(({ glory }) => eternalGlory >= glory * RESOURCE_PRECISION_BIGINT)?.id;
+export const gloryTierOf = (eternalGlory: bigint | string | undefined): GloryTier | undefined => {
+  if (eternalGlory === undefined) return undefined;
+  const won = BigInt(eternalGlory);
+  return gloryTiers.findLast(({ glory }) => won >= glory * RESOURCE_PRECISION_BIGINT)?.id;
+};

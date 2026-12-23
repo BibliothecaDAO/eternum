@@ -6,6 +6,8 @@ import {
   catalogOrder,
   formatAmount,
   formatOrdinal,
+  type GloryTier,
+  gloryTierOf,
   type IOrder,
   rankName,
 } from "@bibliothecadao/types";
@@ -14,7 +16,6 @@ import { type AccountPartner, profileOfIdentityUser } from "@realms-world/identi
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useHeldRealms } from "@/hooks/use-holdings";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
-import { useSealHolder } from "@/hooks/use-seal-holder";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { readKnownPlayerName } from "@/services/identity/player-profiles";
 import { normalizeLeaderboardAddress } from "@/services/leaderboard/landing-leaderboard-service";
@@ -32,6 +33,7 @@ export interface HallPlayer {
   aspect: AspectId | null;
   allegiance: string | null;
   sealed: boolean;
+  gloryTier: GloryTier | undefined;
   partners: readonly AccountPartner[];
   place: string | null;
   glory: string | null;
@@ -64,16 +66,19 @@ const useSeasonHome = (
   account: string,
   own: boolean,
   { season, standing }: SeasonStanding,
-): Pick<HallPlayer, "glory" | "realm"> => {
+): Pick<HallPlayer, "glory" | "realm" | "sealed" | "gloryTier"> => {
   const directoryRead = useDirectory().data !== undefined;
   const { member, everyRosterRead } = useSeasonMember(account, season);
   const settled = own && season ? seasonRealm(season) : null;
   const name = settled?.name ?? (member && canonicalRealm(member.realm_id).name);
   const level = settled?.level ?? standing?.level;
+  const held = own ? season?.player_state : member;
   const hasNoRealm = directoryRead && (own || (everyRosterRead && !standing));
   return {
     glory: member ? formatAmount(gloryAmount(member.glory)) : null,
     realm: name ? { name, rank: level === undefined ? null : rankName(level) } : hasNoRealm ? "none" : null,
+    sealed: held?.ancient_seal ?? false,
+    gloryTier: gloryTierOf(held?.eternal_glory),
   };
 };
 
@@ -83,8 +88,7 @@ export const useHallPlayer = (account: string, own: boolean, seasonStanding: Sea
   const looked = usePlayerProfile(user ? null : account);
   const profile = user ? { ...profileOfIdentityUser(user), known: true } : looked;
   const partners = usePartners(user?.realmsId ?? null).partners;
-  const sealed = useSealHolder(account);
-  const { glory, realm } = useSeasonHome(account, own, seasonStanding);
+  const { glory, realm, sealed, gloryTier } = useSeasonHome(account, own, seasonStanding);
   const { standing, aspect } = seasonStanding;
   const rank = realm === null || realm === "none" ? null : realm.rank;
   return {
@@ -94,6 +98,7 @@ export const useHallPlayer = (account: string, own: boolean, seasonStanding: Sea
     aspect,
     allegiance: [aspect === null ? null : aspectName(aspect), rank].filter(Boolean).join(" · ") || null,
     sealed,
+    gloryTier,
     partners,
     place: standing ? formatOrdinal(standing.rank) : null,
     glory,

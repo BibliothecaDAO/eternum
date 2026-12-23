@@ -24,6 +24,11 @@ describe("the name frame's tiers", () => {
     expect(gloryTierOf(1_000n * RESOURCE_PRECISION_BIGINT - 1n)).toBeUndefined();
   });
 
+  it("reads the decimal string Herald serves, and gives no tier while the Glory is not known", () => {
+    expect(gloryTierOf("5000000000000")).toBe("silver");
+    expect(gloryTierOf(undefined)).toBeUndefined();
+  });
+
   it("names a tier for a screen reader", () => {
     expect(gloryTierName("legend")).toBe("Legend");
   });
