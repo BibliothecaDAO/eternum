@@ -23,6 +23,7 @@ type Built = (share: number) => void;
 interface Told {
   loaded?(): void;
   covered?(): void;
+  stands?(place: Place): void;
 }
 
 const PIECE_MS = { seen: 4, covered: 40 } as const;
@@ -113,7 +114,7 @@ export class Launcher {
     const kept = this.keptPlaceOf(files);
     if (kept) {
       await this.closeMist();
-      return isWanted() ? (this.arriveAt(kept) as Wanted) : null;
+      return isWanted() ? ((await this.arriveAt(kept, told)) as Wanted | null) : null;
     }
     await Promise.all([
       this.load(files).then(() => isWanted() && told.loaded?.()),
@@ -121,7 +122,7 @@ export class Launcher {
     ]);
     if (!isWanted()) return null;
     const next = (await this.builtAhead(files)) ?? (await this.build(files, isWanted));
-    return next && isWanted() ? (this.arriveAt(next) as Wanted) : null;
+    return next && isWanted() ? ((await this.arriveAt(next, told)) as Wanted | null) : null;
   }
 
   skipFirstScreen(): void {
@@ -283,15 +284,26 @@ export class Launcher {
     });
   }
 
-  private arriveAt(next: Standing): Place {
+  private async arriveAt(next: Standing, told: Told): Promise<Place | null> {
     this.stand(next);
     const { place } = next;
-    const opening = this.hasOpened ? undefined : place.opening?.(placeScreen());
+    if (this.hasOpened) this.travel.arrive(place.arrivesFrom);
+    this.show();
+    told.stands?.(place);
+    if (this.hasOpened) return place;
+    const turn = this.turn;
+    await this.screen.interface.drawnWhole();
+    if (this.turn !== turn) return null;
+    await this.openOn(place);
+    return place;
+  }
+
+  private async openOn(place: Place): Promise<void> {
     this.hasOpened = true;
+    const opening = place.opening?.(placeScreen());
     if (opening) this.travel.open(opening);
     else this.travel.arrive(place.arrivesFrom);
-    this.show();
-    return place;
+    await this.screen.interface.nextPaint();
   }
 
   private show(): void {

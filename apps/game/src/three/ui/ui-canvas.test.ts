@@ -258,3 +258,26 @@ it("draws a line as wide as its letters reach past their own width, at both ends
   letters = PLAIN_LETTERS;
   forgetTextMeasures();
 });
+
+it("waits for every picture asked for, one that cannot be loaded included, and asks for each once", async () => {
+  drawWithAnyPen();
+  const asked: ComingPicture[] = [];
+  class ComingPicture extends EventTarget {
+    src = "";
+    constructor() {
+      super();
+      asked.push(this);
+    }
+  }
+  vi.stubGlobal("Image", ComingPicture);
+  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
+  ["/plate.webp", "/play.webp", "/plate.webp"].forEach((url) => canvas.askFor(url));
+  expect(asked.map(({ src }) => src)).toEqual(["/plate.webp", "/play.webp"]);
+  const arrived = canvas.picturesArrived();
+  asked[0]!.dispatchEvent(new Event("load"));
+  await Promise.resolve();
+  expect(canvas.awaitsPictures).toBe(true);
+  asked[1]!.dispatchEvent(new Event("error"));
+  await arrived;
+  expect(canvas.awaitsPictures).toBe(false);
+});

@@ -1198,6 +1198,22 @@ function onTheAppPage({ played }) {
   return completed({ by: played.by, path: played.path });
 }
 
+const KIT_PICTURES_LOADED = `JSON.stringify(JSON.parse(window.__playtest.read(performance.now())).resources
+  .filter(({ url }) => url.startsWith("/images/kit/"))
+  .map(({ url, start, end }) => ({ url, start, end })))`;
+
+const FIRST_SCREEN_LIFTED = `JSON.stringify(performance.getEntriesByType("mark")
+  .find(({ name }) => name.startsWith("place:opened-with:"))?.startTime ?? null)`;
+
+export function faultAsTheScreenLifted(liftedAt, pictures) {
+  if (liftedAt === null) return "the client did not report when the first screen lifted";
+  if (!pictures.length) return "the page loaded no picture of the kit";
+  const late = pictures.filter(({ url, start, end }) => start < liftedAt && end > liftedAt && !url.includes("/order-"));
+  return late.length
+    ? `the first screen lifted before ${late.length} of the pictures it asked for were there: ${late[0].url}`
+    : null;
+}
+
 const PLACES_ENTERED = `JSON.stringify(performance.getEntriesByType("mark")
   .map(({ name }) => name)
   .filter((name) => name.startsWith("place:")))`;
@@ -1259,7 +1275,10 @@ async function resumeFromHome(context) {
     LABELS_WAIT_MS,
   );
   const atTheLift = browser.read(HELD_AS_THE_SCREEN_LIFTED);
-  const fault = faultOnTheWayIn(browser.read(PLACES_ENTERED), atTheLift.isPhone) ?? faultInWhatAPhoneHolds(atTheLift);
+  const fault =
+    faultOnTheWayIn(browser.read(PLACES_ENTERED), atTheLift.isPhone) ??
+    faultInWhatAPhoneHolds(atTheLift) ??
+    faultAsTheScreenLifted(browser.read(FIRST_SCREEN_LIFTED), browser.read(KIT_PICTURES_LOADED));
   if (fault) throw new Error(fault);
   return { entry: entry.entry, onMap, labels };
 }

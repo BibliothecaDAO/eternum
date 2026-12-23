@@ -159,9 +159,12 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
         performance.mark(`place:waited:${name}`);
         useStandingPlace.setState({ standing: null, drawn: true });
       },
+      stands: (place) => {
+        if (isWanted()) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1 });
+      },
     });
     if (!place || !isWanted()) return;
-    useStandingPlace.setState({ standing: { name, place }, drawn: true, opened: true, share: 1 });
+    useStandingPlace.setState({ opened: true });
     if (others) await reportOpenedWith(walker);
   } catch (error) {
     console.error("launcher_place_failed", error);

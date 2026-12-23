@@ -80,6 +80,14 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
     return this.stage.readyTravel();
   }
 
+  drawnWhole(): Promise<void> {
+    return this.stage.drawnWhole();
+  }
+
+  nextPaint(): Promise<void> {
+    return this.stage.nextPaint();
+  }
+
   renderCovered(sceneName: string): void {
     if (this.layers.takeChanged()) this.stage.invalidate();
     this.stage.present(sceneName);

@@ -49,6 +49,7 @@ export class UiStage {
   private stale = true;
   private width = 1;
   private wordsStay = false;
+  private readonly awaitingPaint = new Set<() => void>();
 
   constructor({ backend, layers, size, sceneSamples }: UiStageInput) {
     this.backend = backend;
@@ -102,6 +103,18 @@ export class UiStage {
     mist.visible = false;
   }
 
+  async drawnWhole(): Promise<void> {
+    await this.nextPaint();
+    while (this.canvas.awaitsPictures) {
+      await this.canvas.picturesArrived();
+      await this.nextPaint();
+    }
+  }
+
+  nextPaint(): Promise<void> {
+    return new Promise((painted) => void this.awaitingPaint.add(painted));
+  }
+
   invalidate(): void {
     this.stale = true;
   }
@@ -147,6 +160,12 @@ export class UiStage {
 
   private paint(): void {
     if (this.wordsStay) return;
+    this.paintStale();
+    this.awaitingPaint.forEach((painted) => painted());
+    this.awaitingPaint.clear();
+  }
+
+  private paintStale(): void {
     const layers = this.layers();
     const stale = layers.map((layer) => layer.takeStale());
     if (!this.stale && !stale.includes(true)) return;

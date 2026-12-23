@@ -15,6 +15,7 @@ import { words } from "../../src/ui/design-system/kit/words";
 import { STEP_SETS } from "./steps.mjs";
 import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, spireCardOffers, wheelIntoView } from "./steps/shared.mjs";
 import {
+  faultAsTheScreenLifted,
   faultInWhatAPhoneHolds,
   faultOnTheWayIn,
   leftForHome,
@@ -1718,6 +1719,27 @@ describe("what a phone holds as the first screen lifts", () => {
 
   it("is not asked of a computer", () => {
     expect(held(900, ["home", "islands", "shop"], false)).toBeNull();
+  });
+});
+
+describe("the kit's pictures behind the first screen", () => {
+  const play = { url: "/images/kit/play-rest.webp", start: 300, end: 900 };
+
+  it("finds no fault when those asked for were there before it lifted, a player's own Order aside", () => {
+    const order = { url: "/images/kit/order-fox.webp", start: 950, end: 1200 };
+    const askedLater = { url: "/images/kit/coins.webp", start: 1100, end: 1300 };
+    expect(faultAsTheScreenLifted(1000, [play, order, askedLater])).toBeNull();
+  });
+
+  it("names a picture that came after the first screen lifted", () => {
+    expect(faultAsTheScreenLifted(800, [play])).toBe(
+      "the first screen lifted before 1 of the pictures it asked for were there: /images/kit/play-rest.webp",
+    );
+  });
+
+  it("finds a fault when nothing was reported or loaded", () => {
+    expect(faultAsTheScreenLifted(null, [play])).toBe("the client did not report when the first screen lifted");
+    expect(faultAsTheScreenLifted(1000, [])).toBe("the page loaded no picture of the kit");
   });
 });
 

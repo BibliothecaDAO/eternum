@@ -106,6 +106,7 @@ export class UiCanvas implements UiPainter {
   private readonly atlas: UiAtlas;
   private readonly sheet: TextureNode;
   private readonly pictures = new Map<string, HTMLImageElement>();
+  private readonly arriving = new Set<Promise<void>>();
   private data = new Float32Array(FIRST_CAPACITY * STRIDE);
   private geometry = instancesOf(this.data);
   private count = 0;
@@ -431,12 +432,32 @@ export class UiCanvas implements UiPainter {
   private picture(url: string): HTMLImageElement | null {
     const known = this.pictures.get(url);
     if (known) return known.complete && known.naturalWidth > 0 ? known : null;
+    this.askFor(url);
+    return null;
+  }
+
+  askFor(url: string): void {
+    if (this.pictures.has(url)) return;
     const picture = new Image();
     picture.decoding = "async";
-    picture.addEventListener("load", this.onPicture, { once: true });
+    const arrived = new Promise<void>((settle) => {
+      picture.addEventListener("load", () => settle(), { once: true });
+      picture.addEventListener("error", () => settle(), { once: true });
+    }).then(() => {
+      this.arriving.delete(arrived);
+      this.onPicture();
+    });
+    this.arriving.add(arrived);
     picture.src = url;
     this.pictures.set(url, picture);
-    return null;
+  }
+
+  get awaitsPictures(): boolean {
+    return this.arriving.size > 0;
+  }
+
+  async picturesArrived(): Promise<void> {
+    await Promise.all(this.arriving);
   }
 
   private sprite(
