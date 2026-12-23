@@ -138,19 +138,23 @@ and needs STRK for pause transactions; the co-signer needs none.
 own client and act only on what a player sees. They measure load, never balance or win rates. The command opens the dev
 chain name alone and refuses production.
 
-It also refuses a season open to players: it plays only a game created in dev mode, such as the x12 one.
+It also refuses a season open to players: it plays only a game created in dev mode, such as the x12 one. Its players
+fight each other and monsters alone. They never act within two tiles of an army, a Realm or a site that someone else
+owns or guards.
 
 Set `OPERATOR_TOKEN` to the dev identity service's operator token, then run one scenario:
 
-- `pnpm load play --game ID --online 20 --minutes 60 --runs 1` keeps players at ordinary play. It ends early, for every
-  player, once more than 2 of a thread's last 20 plays fail. A `SIGTERM` ends any scenario and its later runs after the
-  plays under way, and keeps the report.
+- `pnpm load play --game ID --online 20 --minutes 60 --runs 1` keeps players at ordinary play.
 - `pnpm load join --game ID --accounts 1200 --online 300` joins every account over `--minutes` in each run and gives it
   a Realm.
 - `pnpm load fights --game ID` moves armies beside their targets, then everyone attacks for a minute.
 - `pnpm load deep --game ID` keeps everyone quiet, then has them all act. It shows how far behind the Deep was and when
   it caught up. The Deep has something to pay only once players hold sites there.
 - `pnpm load day-end --game ID` plays across the end of a game day.
+
+A scenario and its later runs end early, for every player, once more than 2 of a thread's last 20 plays fail. A refusal
+while the Deep catches up is no failure. A `SIGTERM` ends it the same way: the plays under way finish and the report is
+kept.
 
 `--runs`, `--minutes` and `--workers` set the repeats, their length and the driver's threads. Runs are written to
 `output/load`, beside the seed of the players' keys: keep that file, or the next run joins new accounts.

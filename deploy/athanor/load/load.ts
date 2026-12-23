@@ -63,7 +63,7 @@ async function steadyPlay({ crowd, setting }: Stage) {
   const from = Date.now();
   const until = from + minutes(setting.minutes);
   console.error(`the first of ${setting.online} players plays at ${new Date(from).toISOString()}`);
-  const { samples } = await crowd.play("play", until, { endsOnFailures: true });
+  const { samples } = await crowd.play("play", until);
   const to = Date.now();
   console.error(`the last play ended at ${new Date(to).toISOString()}${to < until ? ", before its time" : ""}`);
   return { windows: [{ label: "steady play", from, to }], ...seats, samples };
@@ -148,7 +148,7 @@ async function nextDayEnd(
   }
 }
 
-async function openCrowd(target: Target, size: number) {
+async function openCrowd(target: Target, { workers: size, accounts, online }: Setting) {
   const workers = numbers(0, size).map(() => new Worker(new URL("./crowd.ts", import.meta.url)));
   const tell = (worker: Worker, request: Request) => worker.postMessage(request);
   const stop = new AbortController();
@@ -171,14 +171,14 @@ async function openCrowd(target: Target, size: number) {
       entered: reports.reduce((total, { entered }) => total + entered, 0),
     };
   };
-  await askAll(() => ({ do: "open", target }));
+  await askAll(() => ({ do: "open", target, accounts: Math.max(accounts, online) }));
   return {
     stopping: stop.signal,
     pause: pauseIn(stop.signal),
     enter: (arrivals: Arrival[]) =>
       askAll((index) => ({ do: "enter", arrivals: arrivals.filter(({ player }) => player % size === index) })),
-    play: (stance: Extract<Job, { do: "play" }>["stance"], until: number, { endsOnFailures = false } = {}) =>
-      askAll(() => ({ do: "play", stance, until, endsOnFailures })),
+    play: (stance: Extract<Job, { do: "play" }>["stance"], until: number) =>
+      askAll(() => ({ do: "play", stance, until })),
     close: () => workers.forEach((worker) => worker.terminate()),
   };
 }
@@ -186,7 +186,7 @@ async function openCrowd(target: Target, size: number) {
 async function record(scenario: string, target: Target, setting: Setting): Promise<Recorded> {
   const shard = await openTarget(target.heraldUrl);
   const deepTick = scenario === "deep" ? await deepTickSeconds(shard, target.gameId) : undefined;
-  const crowd = await openCrowd(target, setting.workers);
+  const crowd = await openCrowd(target, setting);
   const runs: Run[] = [];
   try {
     for (let run = 0; run < setting.runs && !crowd.stopping.aborted; run++) {

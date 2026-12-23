@@ -60,6 +60,7 @@ import {
   TroopTier,
 } from "@bibliothecadao/types";
 import type { Account } from "starknet";
+import { keepsClearOfPeople } from "./fair-play";
 
 export interface Order {
   kind: string;
@@ -73,6 +74,7 @@ export interface Seat {
   client: GameClient;
   account: Account;
   home: number;
+  loadPlayers: ReadonlySet<bigint>;
   refused: ReadonlySet<string>;
 }
 
@@ -181,11 +183,12 @@ function* armyOrders(seat: Seat, army: Army, stance: Stance): Generator<Order> {
   const explorerId = Number(army.explorer_id);
   const at = entityMapPosition(store, client.gameId, explorerId);
   const map = indexMap(client, at.alt);
+  const isClear = keepsClearOfPeople(client, seat.loadPlayers, at.alt);
   const paths = [
     ...client.actions
       .armyPaths({ explorerId, ...map, currentDefaultTick: chainTick(), playerAddress: BigInt(account.address) })
       .values(),
-  ];
+  ].filter((path) => isClear(endOf(path)));
   const endingIn = (type: ActionType) => paths.filter((path) => ActionPaths.getActionType(path) === type);
 
   if (stance !== "gather")
@@ -196,7 +199,7 @@ function* armyOrders(seat: Seat, army: Army, stance: Stance): Generator<Order> {
     }
   if (stance === "fight") return;
 
-  yield* garrisonOrders(seat, army, at);
+  yield* garrisonOrders(seat, army, at, isClear);
   for (const path of endingIn(ActionType.UseSite)) {
     const { col, row } = endOf(path);
     yield {
@@ -214,7 +217,7 @@ function* armyOrders(seat: Seat, army: Army, stance: Stance): Generator<Order> {
       send: () => systemCalls.enter_depth({ signer: account, explorerId, depth: spire.targetDepth }),
     };
 
-  const approach = nearestTo(endingIn(ActionType.Move), goalsOf(seat, army, at.alt), at.alt);
+  const approach = nearestTo(endingIn(ActionType.Move), goalsOf(seat, army, at.alt).filter(isClear), at.alt);
   if (approach && isBeside(endOf(approach.path), approach.goal, at.alt))
     yield moveOrder(client, explorerId, approach.path);
   const reveal = endingIn(ActionType.Explore)[explorerId % Math.max(1, endingIn(ActionType.Explore).length)];
@@ -257,6 +260,7 @@ function* garrisonOrders(
   { client, account }: Seat,
   army: Army,
   at: { x: number; y: number; alt: boolean },
+  isClear: (hex: HexPosition) => boolean,
 ): Generator<Order> {
   const { store, systemCalls } = client.setup;
   const deep = readDeepMap(store, chainNow(), client.gameId);
@@ -264,6 +268,7 @@ function* garrisonOrders(
   const aspect = homeAspect(store, client.gameId, army.owner);
   for (const site of deep.sites) {
     if (!isBesideDeepSite({ col: at.x, row: at.y, alt: at.alt }, site) || site.aspect !== aspect) continue;
+    if (!isClear({ col: site.position.x, row: site.position.y })) continue;
     const taken = new Set(site.garrisons.map(({ slot }) => slot));
     const slot = Array.from({ length: nativeRuleConstants.DEEP_GUARD_SLOTS }, (_, index) => index).find(
       (index) => !taken.has(index),

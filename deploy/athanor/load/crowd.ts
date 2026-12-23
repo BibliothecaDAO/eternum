@@ -4,7 +4,7 @@ import { failsTooOften } from "./figures";
 import { pauseIn } from "./pause";
 import { nextOrder, orderKey, type Stance } from "./orders";
 import { enterGame, reasonOf, sendOrder, type Player, type Sample } from "./player";
-import { openTarget, type Target } from "./target";
+import { loadPlayersOn, openTarget, type Target } from "./target";
 
 export interface Arrival {
   player: number;
@@ -14,9 +14,9 @@ export interface Arrival {
 }
 
 export type Job =
-  | { do: "open"; target: Target }
+  | { do: "open"; target: Target; accounts: number }
   | { do: "enter"; arrivals: Arrival[] }
-  | { do: "play"; stance: Stance; until: number; endsOnFailures: boolean };
+  | { do: "play"; stance: Stance; until: number };
 
 export type Request = Job | { do: "stop" };
 
@@ -26,9 +26,10 @@ const REFUSED_FOR_MS = 60_000;
 const IDLE_MS = 3_000;
 const CATCHING_UP_RETRY_MS = 1_000;
 
-const seated = new Map<number, Player & { refused: Set<string> }>();
+const seated = new Map<number, Player & { loadPlayers: ReadonlySet<bigint>; refused: Set<string> }>();
 let target: Target;
 let shard: Shard;
+let loadPlayers: ReadonlySet<bigint>;
 const stopping = new AbortController();
 const pause = pauseIn(stopping.signal);
 
@@ -46,17 +47,18 @@ async function run(job: Job, record: (sample: Sample) => void): Promise<number> 
   if (job.do === "open") {
     target = job.target;
     shard = await openTarget(target.heraldUrl);
-  } else if (job.do === "enter") {
-    return (await Promise.all(job.arrivals.map((arrival) => arrive(arrival, record)))).filter(Boolean).length;
-  } else {
-    const latest: Sample[] = [];
-    const keep = (sample: Sample) => {
-      record(sample);
-      latest.push(sample);
-      if (job.endsOnFailures && failsTooOften(latest)) self.postMessage({ failing: true } satisfies Report);
-    };
-    await Promise.all([...seated.keys()].map((player) => playUntil(player, job.stance, job.until, keep)));
+    loadPlayers = loadPlayersOn(shard, job.accounts);
+    return 0;
   }
+  const latest: Sample[] = [];
+  const keep = (sample: Sample) => {
+    record(sample);
+    if (!isCatchingUp(sample)) latest.push(sample);
+    if (failsTooOften(latest)) self.postMessage({ failing: true } satisfies Report);
+  };
+  if (job.do === "enter")
+    return (await Promise.all(job.arrivals.map((arrival) => arrive(arrival, keep)))).filter(Boolean).length;
+  await Promise.all([...seated.keys()].map((player) => playUntil(player, job.stance, job.until, keep)));
   return seated.size;
 }
 
@@ -66,7 +68,7 @@ async function arrive({ player, at, firstOrders, stays }: Arrival, record: (samp
   if (stopping.signal.aborted) return false;
   const entered = await enterGame(shard, target, player, record).catch(() => undefined);
   if (!entered) return false;
-  seated.set(player, { ...entered, refused: new Set() });
+  seated.set(player, { ...entered, loadPlayers, refused: new Set() });
   for (let order = 0; order < firstOrders && !stopping.signal.aborted; order++) await playOnce(player, "play", record);
   if (stays) return true;
   entered.client.dispose();

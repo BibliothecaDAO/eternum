@@ -3,7 +3,7 @@ import { openShard, readHerald, type Shard } from "@bibliothecadao/eternum/shard
 import { approveBotDevice, deviceKeyOf, joinRealmsAccount } from "@bibliothecadao/eternum/realms-account";
 import type { HeraldGameDirectoryEntry } from "@bibliothecadao/eternum/game-sync";
 import type { NativeWorldBindings } from "@bibliothecadao/types";
-import { botRealmsId } from "../../../packages/identity/src/account";
+import { botRealmsId, playerAccountOn } from "../../../packages/identity/src/account";
 import { ec, hash, RpcProvider, shortString, type Account } from "starknet";
 import environments from "../../first/environments.json";
 import bindingsFile from "../../../contracts/l3/world-native/schema/bindings.json";
@@ -59,6 +59,9 @@ const labelOf = (player: number): string => shortString.encodeShortString(`load-
 
 export const deviceOf = (seed: string, player: number) =>
   deviceKeyOf(`0x${ec.starkCurve.grindKey(hash.computePoseidonHash(seed, labelOf(player)))}`);
+
+export const loadPlayersOn = (shard: Shard, count: number): Set<bigint> =>
+  new Set(Array.from({ length: count }, (_, player) => BigInt(playerAccountOn(shard, botRealmsId(labelOf(player))))));
 
 export function joinPlayer(shard: Shard, target: Target, player: number): Promise<Account> {
   const label = labelOf(player);
