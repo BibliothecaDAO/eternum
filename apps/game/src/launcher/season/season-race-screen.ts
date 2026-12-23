@@ -29,7 +29,7 @@ const GAP = 6;
 const STATUS = { phone: { width: 250, height: 44 }, desktop: { width: 290, height: 44 } } as const;
 const ASPECT = {
   phone: { emblem: 30, underFoot: 10, inRow: 2 },
-  desktop: { emblem: 38, underFoot: 62, inRow: 4 },
+  desktop: { emblem: 38, underFoot: 28, inRow: 4 },
 } as const;
 const ASPECT_PLATE = { width: 190, height: 62 } as const;
 const FOOT = { height: 56, width: 270 } as const;
