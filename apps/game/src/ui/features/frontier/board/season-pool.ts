@@ -21,7 +21,7 @@ type PodiumPlace = { place: number; lords: number; holder: PodiumHolder };
  * (frontierPrizeHolders, the rule the relay posts by) or open. Once posted, the `count` places the ledger fixed, each
  * named by its award receipt: the fixed list is the ledger's, never the board's again.
  */
-export const seasonPodium = (board: {
+const seasonPodium = (board: {
   prize: HeraldFrontierPrize | null;
   entries: readonly Pick<HeraldFrontierLeaderboardEntry, "address" | "sites_cleared">[];
 }): PodiumPlace[] | null => {

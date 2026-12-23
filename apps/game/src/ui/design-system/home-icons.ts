@@ -1,10 +1,4 @@
-import {
-  realmAspect,
-  realmOrderAspect,
-  REALM_SKIN_FAMILIES,
-  realmWornSkinFamily,
-  wornRealmSkinFamily,
-} from "@bibliothecadao/eternum";
+import { realmAspect, REALM_SKIN_FAMILIES, realmWornSkinFamily } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { aspectName, type AspectId, type RealmLevels } from "@bibliothecadao/types";
 import { iconDefinition, type IconMeaning } from "./icon-meaning";
@@ -73,32 +67,6 @@ export const realmSkinPainting = (
 ): HomePaintingKind => {
   const aspect = realmAspect(store, structure);
   return realmPaintingKind(realmWornSkinFamily(store, structure, aspect), aspect);
-};
-
-export const entryRealmPainting = (
-  entry: {
-    readonly order: number;
-    readonly has_wonder?: boolean;
-    readonly skins?: readonly number[];
-    readonly realm_skin?: number;
-  },
-  devUnlocked = false,
-): { readonly hasWonder: boolean; readonly painting: HomePaintingKind } => {
-  const aspect = realmOrderAspect(entry.order);
-  const family = wornRealmSkinFamily(
-    {
-      hasWonder: entry.has_wonder === true,
-      skins: entry.skins ?? [],
-      aspect,
-      devUnlocked,
-    },
-    entry.realm_skin ?? REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN,
-  );
-  const painting = realmPaintingKind(family, aspect);
-  return {
-    hasWonder: isWonderPainting(painting),
-    painting,
-  };
 };
 
 export function homeIcon(kind: HomePaintingKind, level: number): IconMeaning {
