@@ -18,8 +18,16 @@ interface RaceActions {
   whenEmpty?: UiBox;
 }
 
+interface BoardRoom {
+  phone: boolean;
+  height?: number;
+}
+
 const RANK_WIDTH = { phone: 28, desktop: 36 } as const;
 const FOUR_DIGITS = 1_000;
+const LIST_ROW = 56;
+const rowsWithin = (most: number, height = Infinity): number =>
+  Math.max(3, Math.min(most, Math.floor(height / LIST_ROW)));
 const isMedal = (rank: number): rank is 1 | 2 | 3 => rank >= 1 && rank <= 3;
 const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
 const RACE_BAR = 7;
@@ -121,6 +129,40 @@ export const racePartsOf = (look: UiLook) => {
     };
   };
 
+  const aspectHead = (card: AspectCardData): UiBox => {
+    const { aspectId, height, finishHeight, altar, effects } = card;
+    const label = words.aspectPage.height(height, finishHeight);
+    return column(
+      [
+        row(
+          [
+            altarMark(card),
+            text(aspectName(aspectId), TYPE.heading, aspectTone(aspectId), { grow: 1, lines: 1 }),
+            text(label, TYPE.strong, TONE.ink),
+          ],
+          { gap: 8, align: "center" },
+        ),
+        bar({ label, value: height, max: finishHeight, tint: aspectTone(aspectId), height: RACE_BAR }),
+        row(
+          [
+            ...membersOf(card),
+            altar &&
+              text(words.seasonBoard.altarLine(altar.charge, altar.threshold), TYPE.label, TONE.ink, {
+                grow: 1,
+                lines: 1,
+              }),
+            ...(effects === null ? [loadingMark(ROW_EFFECT)] : effects.map((effect) => effectMark(effect, ROW_EFFECT))),
+          ],
+          { gap: 8, align: "center" },
+        ),
+      ],
+      {
+        gap: 8,
+        element: { tag: "section", label: aspectName(aspectId), attributes: { "data-aspect-head": String(aspectId) } },
+      },
+    );
+  };
+
   const aspectRows = (cards: readonly AspectCardData[]): UiBox => {
     const ranked = cards.toSorted((one, other) => other.height - one.height);
     const heights = ranked.map(({ height }) => formatExact(height));
@@ -212,19 +254,25 @@ export const racePartsOf = (look: UiLook) => {
       { pad: [8, phone ? 8 : 16, 8, phone ? 8 : 16] },
     );
 
-  const gloryBoard = (race: RaceBoard, actions: RaceActions, phone: boolean): UiBox =>
+  const gloryBoard = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiBox =>
     panel({
       title: race.cards.length > 0 ? words.season.gloryLeaderboard : words.standings,
       iconUrl: art("leaderboard"),
       flush: true,
       attributes: { "data-roster": String(race.board) },
-      body: [
-        ...(race.cards.length > 0 ? [boardTabs(race, actions, phone), rule()] : []),
-        ...rosterParts(race, actions, phone),
-      ],
+      body: [...boardInside(race, actions, room)],
     });
 
-  function rosterParts({ board, roster, note }: RaceBoard, actions: RaceActions, phone: boolean): UiNode[] {
+  const boardInside = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiNode[] => [
+    ...(race.cards.length > 0 ? [boardTabs(race, actions, room.phone), rule()] : []),
+    ...rosterParts(race, actions, room),
+  ];
+
+  function rosterParts(
+    { board, roster, note }: RaceBoard,
+    actions: RaceActions,
+    { phone, height }: BoardRoom,
+  ): UiNode[] {
     if (roster.state === "failed") return [failed(words.seasonError, roster.retry)];
     if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
     if (roster.rows.length === 0) return [emptyState(art("leaderboard"), roster.empty, actions.whenEmpty)];
@@ -252,7 +300,7 @@ export const racePartsOf = (look: UiLook) => {
           title: playerName(entry, phone),
           press: entry.open,
         }),
-        visibleRows: BOARD_ROWS[phone ? "phone" : "desktop"],
+        visibleRows: rowsWithin(BOARD_ROWS[phone ? "phone" : "desktop"], height),
         boxed: !phone,
       }),
     ];
@@ -285,5 +333,15 @@ export const racePartsOf = (look: UiLook) => {
       ...(own ? { name: words.you } : writtenPlayerName({ state: face.state, text: face.name })),
     });
 
-  return { aspectTone, aspectIcon, failed, aspectCard, aspectRows, gloryBoard, rankMark };
+  return {
+    aspectTone,
+    aspectIcon,
+    failed,
+    aspectCard,
+    aspectHead,
+    aspectRows,
+    gloryBoard,
+    boardInside,
+    rankMark,
+  };
 };

@@ -1,7 +1,7 @@
 import { COINS_PICTURE } from "@/three/constants/kit-pictures";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
-import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
+import type { UiLook } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -37,32 +37,34 @@ export const prizesPage = (
   close: () => void,
   { look, width, height }: FrameSpace,
 ): UiBox => {
-  const beside = width >= BESIDE_FROM;
-  const whole = pools && wholePrize(pools, look);
   return kitOf(look).frame({
     title: words.prizes.title,
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
-    body: [
-      pools && whole
-        ? (beside ? row : column)(
-            [
-              whole,
-              column(
-                pools.map((pool) => poolRow(pool, look)),
-                { grow: beside ? 1 : undefined, gap: 12 },
-              ),
-            ],
-            { gap: beside ? 20 : 8, align: beside ? "center" : undefined },
-          )
-        : text(words.chat.loading, look.type.body, look.tone.muted),
-    ],
+    body: [pools ? prizesInside(pools, look, width) : text(words.chat.loading, look.type.body, look.tone.muted)],
   });
 };
 
-const wholePrize = (pools: readonly PrizePoolStanding[], look: HudLook): UiBox =>
+export const prizesInside = (pools: readonly PrizePoolStanding[], look: UiLook, width: number): UiBox => {
+  const beside = width >= BESIDE_FROM;
+  return (beside ? row : column)(
+    [
+      wholePrize(pools, look),
+      column(
+        pools.map((pool) => poolRow(pool, look)),
+        { grow: beside ? 1 : undefined, gap: 12 },
+      ),
+    ],
+    { gap: beside ? 20 : 8, align: beside ? "center" : undefined },
+  );
+};
+
+export const wholePrizeOf = (pools: readonly PrizePoolStanding[]): string =>
+  wholeLords(pools.reduce((sum, { lords }) => sum + lords, 0n));
+
+const wholePrize = (pools: readonly PrizePoolStanding[], look: UiLook): UiBox =>
   kitOf(look).figure({
     key: "whole",
     size: "huge",
@@ -75,7 +77,7 @@ const wholePrize = (pools: readonly PrizePoolStanding[], look: HudLook): UiBox =
     attributes: { "data-prize-whole": "" },
   });
 
-const poolRow = ({ name, lords, share }: PrizePoolStanding, look: HudLook): UiBox => {
+const poolRow = ({ name, lords, share }: PrizePoolStanding, look: UiLook): UiBox => {
   const { type, tone } = look;
   return row(
     [
@@ -105,13 +107,13 @@ const poolRow = ({ name, lords, share }: PrizePoolStanding, look: HudLook): UiBo
   );
 };
 
-const wayIn = (name: PrizePoolName, { type, tone }: HudLook): UiBox =>
+const wayIn = (name: PrizePoolName, { type, tone }: UiLook): UiBox =>
   row([image(iconUrl(WAITS[name]), 16), text(words.prizes.joins[name], type.label, tone.ink, { shrink: true })], {
     gap: 6,
     align: "center",
   });
 
-const ownShare = (share: bigint, { type, tone }: HudLook): UiBox =>
+const ownShare = (share: bigint, { type, tone }: UiLook): UiBox =>
   row(
     [
       image(iconUrl(resourceMeaning(ResourcesIds.Lords)), 20),

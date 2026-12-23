@@ -2020,7 +2020,6 @@ const SEASON_WORDS = {
   allPlayers: "All",
   gloryLeaderboard: "Glory leaderboard",
   globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
-  yourStanding: "Your standing",
   noRealmYet: "Create a Realm to join an Aspect.",
 } as const;
 
