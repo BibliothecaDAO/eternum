@@ -26,6 +26,7 @@ const SKIP_TUTORIAL = wordAt("opening.skipTutorial");
 const DEPLOY_BUTTON = `button[aria-label=${JSON.stringify(wordAt("deployWord"))}]`;
 const AMOUNT_FIELD = "[data-kit-sheet] [data-size-row] input:not([type=range])";
 const KEYBOARD_PX = 336;
+const DAY_CLOCK = `[aria-label=${JSON.stringify(wordAt("todayWord"))}]`;
 const KEYBOARD_MIN_MAP = Number(
   readFileSync(new URL("../src/tokens.ts", import.meta.url), "utf8").match(/"keyboard-min-map": "(\d+)px"/)[1],
 );
@@ -39,7 +40,7 @@ const pressSkipTutorial = `(() => {
 
 const TOP_BAR = `(() => {
   const box = (node) => node?.getBoundingClientRect();
-  const day = box(document.querySelector("[data-hud-hung]"));
+  const day = box(document.querySelector(${JSON.stringify(DAY_CLOCK)}));
   return [...document.querySelectorAll("[data-frame-realm] [data-store]")].map((chip) => ({
     store: chip.dataset.store,
     text: chip.getAttribute("aria-label"),
@@ -93,7 +94,7 @@ const OPEN_SHOP = [
   },
 ];
 
-const OPEN_TODAY = press("button[data-hud-hung]");
+const OPEN_TODAY = press(`button${DAY_CLOCK}`);
 const CHAT_PANE = "[data-chat-pane]";
 const CHAT_FIELD = `${CHAT_PANE} input:not([type=range])`;
 const LONG_MESSAGE = `${CHAT_PANE} [data-message-id="match-chat-long"]`;
