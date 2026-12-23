@@ -5,7 +5,7 @@ import { ASPECT_HEX, HUD_COLORS, MIST_HEX } from "@/tokens";
 import { colorOf, type UiColor, withAlpha } from "./ui-node";
 
 export type UiMistTint = "surface" | LayerPlace | AspectId | "gold";
-type MistRole = "panel" | "button";
+type MistRole = "panel" | "button" | "main";
 
 export interface UiMist {
   tint: UiMistTint;
@@ -35,9 +35,10 @@ export interface UiMistShown {
 }
 
 const ROLES = {
-  panel: { cloud: 0.6, glow: 0.7, reach: 0 },
-  button: { cloud: 0.45, glow: 0.9, reach: 14 },
-} as const satisfies Record<MistRole, { cloud: number; glow: number; reach: number }>;
+  panel: { cloud: 0.5, pool: 0.12, glow: 0.7, reach: 0 },
+  button: { cloud: 0, pool: 0, glow: 0.9, reach: 14 },
+  main: { cloud: 0.35, pool: 0.6, glow: 0.9, reach: 14 },
+} as const satisfies Record<MistRole, { cloud: number; pool: number; glow: number; reach: number }>;
 
 const DEEPENED = 0.3;
 
@@ -64,7 +65,7 @@ const TINTS: Readonly<Record<UiMistTint, { deep: UiColor; light: UiColor }>> = {
 export const MIST_TINTS = Object.keys(TINTS).map((name) => (/^\d$/.test(name) ? Number(name) : name)) as UiMistTint[];
 
 export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
-  const { cloud, glow, reach } = ROLES[on];
+  const { cloud, pool, glow, reach } = ROLES[on];
   const { deep, light } = TINTS[tint];
-  return { deep: withAlpha(deep, cloud), light: withAlpha(light, cloud), glow: withAlpha(light, glow), reach };
+  return { deep: withAlpha(deep, cloud), light: withAlpha(light, pool), glow: withAlpha(light, glow), reach };
 };

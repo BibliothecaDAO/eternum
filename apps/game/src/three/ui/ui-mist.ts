@@ -8,6 +8,7 @@ const CLOUD_PX = 420;
 const DRIFT = { x: 0.012, y: 0.02 };
 const SECOND = { scale: 2.1, x: -0.017, y: 0.013 };
 const RIM_PX = 9;
+const CLEAR_TOP = 0.2;
 const SWEEP = { from: -1.4, across: 2.8, band: 0.32, inside: 0.16 };
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 
@@ -51,9 +52,19 @@ export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"
   const within = clamp(float(0.5).sub(outside.mul(ratio)), 0, 1);
 
   const cloud = cloudAt(point, clock.mul(step(FROZEN_AT + 1, touch.z))).toVar();
-  const down = local.y.div(half.y).mul(0.5).add(0.5);
-  const density = smoothstep(0.25, 0.85, cloud).mul(mix(0.45, 1, clamp(down, 0, 1)));
-  const mist = vec4(mix(deep.rgb, light.rgb, cloud.mul(cloud).mul(0.7)), density.mul(deep.a).mul(within));
+  const down = clamp(local.y.div(half.y).mul(0.5).add(0.5), 0, 1);
+  const drifting = smoothstep(0.25, 0.85, cloud)
+    .mul(mix(CLEAR_TOP, 1, down.mul(down)))
+    .mul(deep.a);
+  const pooled = down
+    .mul(down)
+    .mul(down)
+    .mul(mix(0.75, 1.25, cloud))
+    .mul(light.a);
+  const mist = vec4(
+    mix(mix(deep.rgb, light.rgb, cloud.mul(cloud).mul(0.7)), light.rgb, pooled),
+    drifting.oneMinus().mul(pooled.oneMinus()).oneMinus().mul(within),
+  );
 
   const eased = smoothstep(0, 1, clamp(clock.sub(touch.z).div(MIST_SECONDS.touch), 0, 1));
   const level = mix(touch.x, touch.y, eased);

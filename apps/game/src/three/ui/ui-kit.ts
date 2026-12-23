@@ -261,7 +261,12 @@ export const kitOf = (look: UiLook) => {
         leastSidePad: 8,
         align: "center",
         justify: "center",
-        paint: refused ? face.off : { ...face.rest, ...(mist && { mist: { tint: mist, on: "button" } as const }) },
+        paint: refused
+          ? face.off
+          : {
+              ...face.rest,
+              ...(mist && { mist: { tint: mist, on: kind === "primary" ? "main" : "button" } as const }),
+            },
         hover: pressable ? face.hover : undefined,
         element: {
           tag: href !== undefined && pressable ? "a" : "button",

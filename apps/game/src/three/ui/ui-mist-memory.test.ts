@@ -77,6 +77,15 @@ it("stands still where the player asked for less motion: no opening, no closing,
   expect(mists.closing).toEqual([]);
 });
 
+it("lights only the main button at rest, and leaves the others dark until they are touched", () => {
+  const atRest = (on: "button" | "main") => {
+    const { deep, light } = mistLookOf({ tint: "gold", on });
+    return [deep[3] > 0, light[3] > 0];
+  };
+  expect(atRest("main")).toEqual([true, true]);
+  expect(atRest("button")).toEqual([false, false]);
+});
+
 it("spreads a button's light past its edge, and keeps a panel's inside", () => {
   expect(mistLookOf({ tint: 1, on: "button" }).reach).toBeGreaterThan(0);
   expect(mistLookOf({ tint: 1, on: "panel" }).reach).toBe(0);
