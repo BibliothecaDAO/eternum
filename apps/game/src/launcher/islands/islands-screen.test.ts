@@ -88,7 +88,7 @@ it.each(SIZES)("stands five games on their island, each with its name, state and
   expect(enters.map((each) => each.disabled)).toEqual([false, false, false, false, true]);
   pressLabelled(`${words.app.enter}, ${words.seasonNamed(3)}`);
   expect(enter).toHaveBeenCalledOnce();
-  for (const { style } of enters) {
+  for (const { style } of nonEmpty(enters)) {
     expect(parseFloat(style.left) + parseFloat(style.width)).toBeLessThanOrEqual(size.width);
     expect(parseFloat(style.top) + parseFloat(style.height)).toBeLessThanOrEqual(size.height);
   }

@@ -162,8 +162,8 @@ it.each([
 
 it("stands one game on its island as its sign, with one Enter and no list", async () => {
   served.games = LAB_SCREENS["two-games"].games.slice(0, 1);
-  const { page, says } = await stand(390);
-  await says(words.app.enter);
+  const { page } = await stand(390);
+  await settled(() => expect(entriesOn(page)).toEqual([buildEntryHref({ chainId: CHAIN, gameId: 1 })]));
   expect(page.querySelectorAll("[data-row]")).toHaveLength(0);
   expect(buttonSaying(page, frontier)).toBeDefined();
 });
