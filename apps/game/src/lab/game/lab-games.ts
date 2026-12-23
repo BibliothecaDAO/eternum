@@ -146,7 +146,6 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "army-skins-dusk": () => surfaceArmySkinsScenario(true, 0.95),
   "army-skins-dusk-none": () => surfaceArmySkinsScenario(false, 0.95),
   "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"] }),
-  "alert-settings": () => withBarracks(spireScenario()),
   actions: actionsScenario,
   "actions-empire": () => asEmpire(actionsScenario()),
   scouts: scoutsScenario,

@@ -15,12 +15,13 @@ import {
 } from "./shared.mjs";
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
-import { readUntil } from "../wait.mjs";
+import { readUntil, watchFor } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 
 const MOST_TILES = 8;
 const MOST_ATTACKS = 6;
 const LESSON_WAIT_MS = 12_000;
+const NEXT_LESSON_MS = 2_000;
 const ANSWER_WAIT_MS = 15_000;
 const TWO_TILES_AWAY = [
   [270, 0],
@@ -175,15 +176,22 @@ const wonWithItsReward = ({ played }) =>
     ? completed(played)
     : failed("the first enemy must fall and its reward be told", played);
 
-async function whatComesNext({ browser, extraScreenshot }) {
-  const next = await readUntil(
+async function lessonAfterTheWin({ browser, extraScreenshot }) {
+  const left = await readUntil(
     () => browser.read(LESSON),
-    (lesson) => lesson?.status !== "completed",
+    (lesson) => lesson === null,
     LESSON_WAIT_MS,
   );
+  await watchFor(NEXT_LESSON_MS);
+  const next = browser.read(LESSON);
   extraScreenshot("next-lesson");
-  return { next, viewport: VIEWPORT };
+  return { left, next, viewport: VIEWPORT };
 }
+
+const winLeavesAndNoLessonReturns = ({ played }) =>
+  played.left === null && played.next === null
+    ? completed(played)
+    : failed("First victory must leave, and with no Essence and no quest no other lesson may stand", played);
 
 const FIRST_WIN_STEPS = [
   { name: "to-the-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
@@ -212,7 +220,7 @@ const FIRST_WIN_STEPS = [
   { name: "too-far", play: tapADarkTileTooFar, watchMs: 0, verify: armyKeptAndToldWhy },
   { name: "explore", play: exploreTheLitTiles, watchMs: 0, verify: enemyFoundNearHome },
   { name: "attack", play: attackUntilWon, watchMs: 0, verify: wonWithItsReward },
-  { name: "next", play: whatComesNext, watchMs: 0, verify: ({ played }) => completed(played) },
+  { name: "next", play: lessonAfterTheWin, watchMs: 0, verify: winLeavesAndNoLessonReturns },
 ];
 
 const NEW_REALMS = [1, 2, 3, 4, 5];

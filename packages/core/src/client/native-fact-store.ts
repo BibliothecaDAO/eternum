@@ -272,16 +272,6 @@ export class NativeFactStore implements GameSyncStore {
       yield this.models.get("ExplorerTroops")!.get(key)!.row as NativeRows["ExplorerTroops"];
   }
 
-  revealedInRegion(
-    gameId: number,
-    spacing: number,
-    region: { col: number; row: number },
-  ): IterableIterator<NativeRows["TileOpt"]> {
-    return this.rowsInGroup("TileOpt", gameId, `region:${spacing}`, `${region.col}:${region.row}`, (tile) => [
-      `${Math.floor(tile.col / spacing)}:${Math.floor(tile.row / spacing)}`,
-    ]);
-  }
-
   sitesInRegion(
     gameId: number,
     spacing: number,
