@@ -2001,22 +2001,6 @@ export const firstEntrySteps = () => {
   ];
 };
 
-export const UNMEASURED_COMMANDS = {
-  Battle:
-    "lab-deep-army-battle checks army-vs-army attacks in the Deep on desktop and phone; no lab-actions step times it",
-  InteractSite: "lab-map-sites checks a Well and a Shrine on desktop and phone; no lab-actions step times it",
-  ClaimDailyQuest: "lab-daily-quest checks collection on desktop and phone; no lab-actions step times it",
-  ApplyRelic: "army relic activation has a control, but no lab-actions step times it",
-  BuyItem: "shop item purchase is covered by match-shop.test.tsx and shop-scenario.ts; no lab-actions step times it",
-  BuyGiftSeal:
-    "gift Seal purchase is covered by match-shop.test.tsx and shop-scenario.ts; no lab-actions step times it",
-  MarkGameSettled:
-    "sent by the value relay's operator once a season's game has ended (apps/value-relay), never by a player",
-  SetEntityName: "no control in the game sends it",
-  SetRealmSkin:
-    "sent from the app's Cosmetics page outside a match (shell/cosmetics/realm-skin-equip.ts); the lab-actions lists time presses on the lab game's map, and no list drives an app page yet",
-};
-
 export const BARRACKS = "Barracks";
 
 export const BUILD_BARRACKS_STEP = {

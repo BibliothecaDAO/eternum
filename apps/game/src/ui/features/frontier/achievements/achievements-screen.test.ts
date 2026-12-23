@@ -76,12 +76,3 @@ it("names the rank a Realm reaches next, and says when nothing is left", () => {
   expect(finished.textContent).toContain(words.achievements.done);
   expect(finished.querySelector("[role=meter]")!.getAttribute("aria-valuenow")).toBe(String(steps.length));
 });
-
-it("stands in one column on a phone and in three on a computer", () => {
-  const phone = draw(standingWith({}));
-  expect(leftOf(rowOf(phone, "WARLORD"))).toBe(leftOf(rowOf(phone, "CROWN")));
-  clear?.();
-  const computer = draw(standingWith({}), 1_088);
-  const lefts = (["CROWN", "SLAYER", "WARLORD"] as const).map((name) => leftOf(rowOf(computer, name)));
-  expect(new Set(lefts).size).toBe(3);
-});

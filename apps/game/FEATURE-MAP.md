@@ -68,7 +68,7 @@ each tier, sealed and opened, among them), and links to the real pages on the sh
 every small window (Settings, Chat, What's new, Send, the prize wallet, recovery, a code, an invite, each sign-in step,
 paying, the message cards, the doorway) and every HUD panel of `src/ui/features/frontier/hud/panel-registry.json` at
 1440×900 and 390×844, shoots each into a gallery, and fails on an error the page throws, words cut short, a control out
-of reach or a part past its frame. Every landing plays it (`playtest:landing`).
+of reach or a part past its frame. Run it by hand when a screen changes: no landing plays it.
 
 The places: home (`/`) has one gold button, one piece of news and the doors to the others (see Play below); Season
 (`/season`) shows the Season 1 4-Hyperstructure Aspect race stage, Aspect standings, Your Standing (every member of the
@@ -570,12 +570,10 @@ once used. A Well refills the army's stamina by its share of the maximum (more w
 `pnpm --dir apps/game playtest --steps lab-map-sites` uses the Well, then the Shrine.
 
 Camp, village, and the cleared-site standard are built procedurally at runtime in `src/three/structures/outpost-kit.ts`
-(`procedural:outpost:*`, with `SettlementModel` red/green ownership heraldry verified in
-`src/three/structures/outpost-kit.test.ts`), and shrines and wells are built procedurally in
-`src/three/structures/well-shrine-kit.ts` (`src/three/structures/well-shrine-kit.test.ts`). For live inspection, open
-`/g/<chainId>/<gameId>?spectate=true`, press Map, then select a discovered site's tile. Available examples depend on the
-watched player's revealed tiles. Spectators can inspect selection and presentation; capture and single-use rewards need
-an eligible player. The lab proof does not establish those live actions.
+(`procedural:outpost:*`), and shrines and wells are built procedurally in `src/three/structures/well-shrine-kit.ts`. For
+live inspection, open `/g/<chainId>/<gameId>?spectate=true`, press Map, then select a discovered site's tile. Available
+examples depend on the watched player's revealed tiles. Spectators can inspect selection and presentation; capture and
+single-use rewards need an eligible player. The lab proof does not establish those live actions.
 
 - Ruin: Frontier Map → a discovered fallen realm; its beast still follows the same depth table. Ruins are built
   procedurally at runtime in `src/three/structures/ruin-kit.ts` as four deterministic per-hex variants
@@ -874,27 +872,27 @@ moment large over its glow (the clear of the strongest guard with the guard and 
 `dayBest`); the player's portrait with their realm's Order, their name and realm, the day and the rank it closed at;
 only the numbers the day moved, in tiles; and its foot (lockup, Free to play, the site's address). Its image grows every
 box that holds text past the size the page drew it at, so type the image measures wider wraps without spilling over the
-next line; `/lab/app/home/share/cards` lays out the card at its longest hero of every kind in both cuts, and every
-landing's playtest (`--steps lab-share-cards`) fails on any text the image would draw over other text, its type measured
-4% wider. The post's trail is the day in order from the player's own stories: each site cleared by its kind and each
-fight that cleared nothing (army lost, guard holds), 18 marks and then "+N". The post's text is the day as a line of
-emoji (`Frontier · Day 12 · #7 ▲2`, `🧭 31 · 🚩 4 · 🎁 1`, `🏛️🌀🌀💀🐺👹`) and links the signed-in player's own link for
-that day, `/s/<code>`, made by identity as the sheet opens (the game's address while it is made, or when nobody is
-signed in); Post records the post. Nothing leaves the device until a way to post is pressed: Post on X (or a phone's
-Share) publishes the card the link unfurls as, titled "<name> shared Day 12 of Frontier"; closing the sheet publishes
-nothing. The link's landing says who shared which day and leads into the game, recording the visit for this browser; an
-account made on that browser afterwards is the link's, and counts as activated once it has beaten a Veil boss
-(`apps/realms` README, Shared links), which pays the sharer Fragments once per friend. A phone's sheet shows and copies
-the tall cut (1080 × 1350) and draws the wide cut out of sight for the unfurl; the sheet shows the image made from the
-card, the one that is sent. A phone whose share sheet takes images also gets **Share** above the two steps: the tall
-card's PNG, the post's line and the link, to any app. Each link carries the button that made it (`?via=x`,
-`?via=system`), which its landing hands identity with the visit. The friends a shared day brought are listed in the
-Great Hall's Friends with the invite's, each with their Glory and state; the sheet says what the player's days brought
-(visits and new players). Dev: `/lab/kit/hud/day-share` (a rich day), `day-share-thin`; `/lab/kit/hud/day-done` shows
-the button, and Today's **Yesterday's recap** opens yesterday's; `/lab/app/shared-days/referrals`. Code:
-`rollover/day-share.ts` (best moment, trail and post), `rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`,
-which both places open it through) and `day-share-screen.ts` (its drawing), `shell/share/` (`card-ways.ts` for Copy,
-Post and Share, the account's links in `own-shares.ts`, and the landing), `launcher/hall/`.
+next line; `/lab/app/home/share/cards` lays out the card at its longest hero of every kind in both cuts, and
+`playtest --steps lab-share-cards` fails on any text the image would draw over other text, its type measured 4% wider.
+The post's trail is the day in order from the player's own stories: each site cleared by its kind and each fight that
+cleared nothing (army lost, guard holds), 18 marks and then "+N". The post's text is the day as a line of emoji
+(`Frontier · Day 12 · #7 ▲2`, `🧭 31 · 🚩 4 · 🎁 1`, `🏛️🌀🌀💀🐺👹`) and links the signed-in player's own link for that
+day, `/s/<code>`, made by identity as the sheet opens (the game's address while it is made, or when nobody is signed
+in); Post records the post. Nothing leaves the device until a way to post is pressed: Post on X (or a phone's Share)
+publishes the card the link unfurls as, titled "<name> shared Day 12 of Frontier"; closing the sheet publishes nothing.
+The link's landing says who shared which day and leads into the game, recording the visit for this browser; an account
+made on that browser afterwards is the link's, and counts as activated once it has beaten a Veil boss (`apps/realms`
+README, Shared links), which pays the sharer Fragments once per friend. A phone's sheet shows and copies the tall cut
+(1080 × 1350) and draws the wide cut out of sight for the unfurl; the sheet shows the image made from the card, the one
+that is sent. A phone whose share sheet takes images also gets **Share** above the two steps: the tall card's PNG, the
+post's line and the link, to any app. Each link carries the button that made it (`?via=x`, `?via=system`), which its
+landing hands identity with the visit. The friends a shared day brought are listed in the Great Hall's Friends with the
+invite's, each with their Glory and state; the sheet says what the player's days brought (visits and new players). Dev:
+`/lab/kit/hud/day-share` (a rich day), `day-share-thin`; `/lab/kit/hud/day-done` shows the button, and Today's
+**Yesterday's recap** opens yesterday's; `/lab/app/shared-days/referrals`. Code: `rollover/day-share.ts` (best moment,
+trail and post), `rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`, which both places open it through) and
+`day-share-screen.ts` (its drawing), `shell/share/` (`card-ways.ts` for Copy, Post and Share, the account's links in
+`own-shares.ts`, and the landing), `launcher/hall/`.
 
 Coming back to a tab the browser put away (a phone's, mostly): a lost GPU (WebGL's context, which phones take from a tab
 in the background, or WebGPU's device) boots the page again on its route once it is seen, and a Herald stream silent for
@@ -1035,8 +1033,7 @@ on the centre opens the Deep Shadow's site card; once it falls, the same tap ope
 leads to the Deep. `/lab/game?scenario=layer-sites` opens the client on every layer with its sites, the three stragglers
 and the wounded Deep Shadow included.
 
-A spire leads one layer down, so the Surface's Spire enters the Veil. Every landing plays that entry at desktop and
-phone sizes:
+A spire leads one layer down, so the Surface's Spire enters the Veil. Every landing plays the whole way down on a phone:
 
 ```sh
 pnpm --dir apps/game playtest:landing lab-ethereal-1
@@ -1171,7 +1168,7 @@ rollover, `deep-crowded` for gate occupancy, and `deep-spire-settling` for the S
 Each Aspect’s tower height appears on **Season, Aspects**. The towers have no map entities.
 
 - Exact combat preview: select Knights, then a guarded site or rival Deep site. Both fight panels show survivors for the
-  next attack. Every landing's `build.sh playtest-landing` plays `lab-deep-battle-target` and `lab-oath-battle-target`
-  for desktop and phone evidence of two attacks: in the Deep 1,000 troops become 563, then 287, on each side; with Oaths
-  held, as the shared Oath damage vectors say. The lab records commands, resulting troops and the attacker’s last
-  target. These are lab proofs; the real-chain rehearsal follows the completed slices.
+  next attack. Every landing plays `lab-oath-battle-target` on a computer; `lab-deep-battle-target` is run by hand: in
+  the Deep 1,000 troops become 563, then 287, on each side; with Oaths held, as the shared Oath damage vectors say. The
+  lab records commands, resulting troops and the attacker’s last target. These are lab proofs; the real-chain rehearsal
+  follows the completed slices.

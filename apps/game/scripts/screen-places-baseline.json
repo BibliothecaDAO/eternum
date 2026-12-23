@@ -1,0 +1,13 @@
+{
+  "apps/game/src/launcher/islands/islands-screen.test.ts": 2,
+  "apps/game/src/launcher/place-frame.test.ts": 2,
+  "apps/game/src/three/game-ui/game-layers.test.ts": 1,
+  "apps/game/src/ui/features/event-feed/feed-screen.test.ts": 1,
+  "apps/game/src/ui/features/frontier/aspect/aspect-page.test.tsx": 2,
+  "apps/game/src/ui/features/frontier/deploy/deploy-sheet.test.tsx": 2,
+  "apps/game/src/ui/features/frontier/frame/frame-screen.test.ts": 6,
+  "apps/game/src/ui/features/frontier/frame/order-tray.test.tsx": 1,
+  "apps/game/src/ui/features/frontier/sites/victory-burst.test.tsx": 1,
+  "apps/game/src/ui/features/world/components/bottom-right-panel/hex-minimap-camera.test.tsx": 4,
+  "apps/game/src/ui/features/world/components/context-menu/context-menu.test.tsx": 1
+}
