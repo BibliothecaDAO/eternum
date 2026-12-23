@@ -354,80 +354,80 @@ signed commands are recorded in `window.__labChain` and answered as the contract
 from the dock, which must show its own panel, not the spire's card, and offer **Spire**; Spire pressed for the spire's
 card, which offers the Veil alone (a spire leads one layer down), and its commitment read, then Enter on the Veil: the
 EnterDepth command signed for that army, and the army on its realm's Veil, shown there; play it at `--viewport 390x844`
-too; every landing plays it), `--steps lab-layers` (`/lab/game?scenario=ethereal-depths`: the depth tab's menu lists
-each unlocked Ethereal depth while Surface is the tab beside it; the Hollow and Surface each at the realm's own map,
-then the realm from the Hollow and back), `--steps lab-way-down` (the same game: Surface Spire, Veil, Hollow, its
-centre, the Deep, and the tabs between), `--steps lab-layer-looks` (the same game with land explored at every depth:
-each layer's ground and mist at the play camera and four notches closer, entered through the list of views; the evidence
-for a layer's look), `--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends
-and its mist goes on, and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and
-`--steps lab-after-battle` (the same game with two of the realm's armies merged through **Transfer troops**, under with
-and without a lost Stamina level (the target always survives; a lost Stamina level must be confirmed once more), or with
-the owner's army after its fight standing on the camp it cleared: each army's tile, found under its token, hovered with
-nothing selected must open that army's plate, and an emptied tile none), `--steps lab-reinforce`
-(`/lab/game?scenario=reinforce`, the army beside home: the realm selected from its tile, the army right-clicked for
-**Reinforce** (at a phone's width a finger taps the realm and holds the army, through DevTools' touch input), Max and
-Reinforce sent; the chain's answer must move at least 404 troops, pay one knight and 2 wheat for each, and leave at
-least 192 wheat at home: Max keeps the wheat its 5 reveals burn, and the realm's production only adds to what Max may
-move), `--steps lab-visit` (`/lab/game?scenario=visit`, the painted Kingdom's game with a neighbour's Kingdom on the
-Season board, built in another order: Visit from the board, Leave, and Visit and Leave again, each arrival failing on
-another realm drawn, a building laid out without its model attached, shown and loaded, or a HUD panel past the screen's
-edge; each board swept point by point, each hovered then tapped, a visit failing on a building's card that names another
-building than its hover or offers more than its close, an open plot's card, or any command signed, and home failing on
-such a card or on no open plot opening Build), `--steps lab-reenter` (`/lab/game?scenario=from-home`, the spire's game
-opened on the home page: entered by Play then Enter, left by Back and then by the HUD's way out (a phone's Menu, Exit; a
-desktop's Settings, Leave game), and entered again each time: each leave failing short of the launcher (home or the
-islands), on a page loaded again or with the game's label layer still mounted, each return on the map's labels or plates
-read on entry missing; play it at `--viewport 390x844` too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`,
-a Wonder realm entered from home: leave the map, equip the base skin from home's Skins, enter again and see the base
-realm model and mark, then press Auto to clear the pin back to automatic selection and enter again to see the Wonder
-model and mark again; `build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-hud-devices`
-(`/lab/game?scenario=map-sites`, the map's share of the page on a device: at rest, the army picked, its panel, a site's
-card, Chat and the Menu (a desktop's Settings), each read by hit-testing a grid 8 px apart for where the map's canvas is
-the first thing a press reaches and which HUD part takes each other point, with the share above a phone's keyboard; run
-it at each device's size with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=camp-fight`, the owner's army
-beside the camp before its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the
-camp first panned under where its card opens, the camp's card opened from the map (a right-click, a tap) and **Attack**
-pressed must leave the camera where it was, the chain's BattleGuard answered, the camp gone, the army at 4,011; then the
-Feed, opened from its place, must tell the attack and the clear it won as one row, the clear's; play it at
-`--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its fight, with nothing selected and the dev
-overlays on, at each wheel step from the closest zoom to the farthest: each army's token must stand over its own model,
-and the pointer on its model at its feet, middle and top must open its plate; `--steps lab-hover-zoom-pair` the same
-with the realm's two armies side by side, the merge game's), `--steps lab-high-ground`
-(`/lab/game?scenario=high-ground`, the spire's game on snow, bare rock and tundra, its army at the edge of the revealed
-land, with the dev overlays on: the army picked, every tile it is lit on, the ones it may explore on the fog's floor
-among them, must lie on its ground, never under it nor 0.06 over it, and the army must stand on its own ground, never
-under it nor 0.06 over it), `--steps lab-day-turn`, `--steps lab-day-later`, `--steps lab-day-turn-slow` and
-`--steps lab-day-later-short` (the same game on Frontier's day 2 ending, `/lab/game?scenario=day-turn` in the session or
-`scenario=day-later` before it opened, over prod's recorded history of that day, the map opened where the realm stood on
-day 2: the summary's totals must be the recorded player's own day 2 (slow: history answers only after the moment went
-on, and the summary opens then; short: a page of stories late in day 2 leaves its start unread, and the card shows
-dashes and says why), and Continue must bring the camera onto the realm's day-3 site), `--steps lab-day-later-quiet` and
-`--steps lab-day-later-played-on` (day 2 not played, or the player already played on in day 3 on another device: no
-summary, and the day's end still brings the camera onto the day-3 site), `--steps lab-season-opens` (a player in the
-season 30 s before its first day, their realm founded but on no site yet: the map must draw with no error, then day 1's
-turn must play, with no summary, and leave the camera on the realm's first site), `--steps lab-day-turn-asleep` (the
-owner's phone, at `--viewport 390x844`: a minute before day 2 ends the tab's window is minimized and the page frozen,
-its WebGL context lost and Herald's stream silent with its socket open, then brought back past the end; on WebGL the
-page must boot again and the map draw, its middle band no more than half black past what it was, the loss's two error
-lines its outcome; on WebGPU, whose device this machine keeps, the silent stream must be dropped and resumed; then the
-summary and Continue as above), `--steps lab-realm-load` (the lab's built Kingdom,
-`/lab/game?scenario=painted-buildings`, its realm view as first met: the map held still, the first press of Realm, the
-realm held still, back to the map, Realm again, and the realm reopened with `&scene=hex`; each step reports its
-downloads by kind with their bytes on the wire, the GPU work its frames asked for (pipelines and shaders compiled, bytes
-uploaded), long frames, the frames where the drawn scene changed and the scene marks `scene:<name>:requested` and
-`scene:<name>:presentable`; the boot reports the same as `bootWindow`), `--steps blitz-realm-load` (the same on the
-newest live Blitz game, the realm's address loaded again), `--steps entry` (the game entered from a fresh profile, then
-the same address loaded again from the HTTP cache, each followed by 10 s still on the map read for what keeps running:
-frame callbacks, repeating timers and timers of 100 ms or more by the code that scheduled them, elements restyled by
-script, running CSS animations, canvases, full-screen layers a player cannot see, the boot shell and the GPU memory
-held, and the first seconds of play from one continuous frame record from the drop of the doorway (frames over 33 ms and
-the worst frame in the 5 s after it, the time to the first second of frames at or under 20 ms, each counting the frame
-that crosses its end; a record whose frames do not reach from the drop through the window is refused as incomplete, and
-the record is kept in the transcript beside its judgment, `doorwayFrames`); the reload's entry milestones are kept),
-`--steps lab-entry` (the same on the lab's built Kingdom, needing no live game), `--steps map-frames` (the spectator's
-map only: entered, idle, pan, zoom), `--model-override <dir>` (the models under `<dir>`, at their path below
-`public/models`, served in place of the deployed ones whatever their content hash, a spectator's or a lab game's only;
+too), `--steps lab-layers` (`/lab/game?scenario=ethereal-depths`: the depth tab's menu lists each unlocked Ethereal
+depth while Surface is the tab beside it; the Hollow and Surface each at the realm's own map, then the realm from the
+Hollow and back), `--steps lab-way-down` (the same game: Surface Spire, Veil, Hollow, its centre, the Deep, and the tabs
+between), `--steps lab-layer-looks` (the same game with land explored at every depth: each layer's ground and mist at
+the play camera and four notches closer, entered through the list of views; the evidence for a layer's look),
+`--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends and its mist goes on,
+and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and `--steps lab-after-battle` (the
+same game with two of the realm's armies merged through **Transfer troops**, under with and without a lost Stamina level
+(the target always survives; a lost Stamina level must be confirmed once more), or with the owner's army after its fight
+standing on the camp it cleared: each army's tile, found under its token, hovered with nothing selected must open that
+army's plate, and an emptied tile none), `--steps lab-reinforce` (`/lab/game?scenario=reinforce`, the army beside home:
+the realm selected from its tile, the army right-clicked for **Reinforce** (at a phone's width a finger taps the realm
+and holds the army, through DevTools' touch input), Max and Reinforce sent; the chain's answer must move at least 404
+troops, pay one knight and 2 wheat for each, and leave at least 192 wheat at home: Max keeps the wheat its 5 reveals
+burn, and the realm's production only adds to what Max may move), `--steps lab-visit` (`/lab/game?scenario=visit`, the
+painted Kingdom's game with a neighbour's Kingdom on the Season board, built in another order: Visit from the board,
+Leave, and Visit and Leave again, each arrival failing on another realm drawn, a building laid out without its model
+attached, shown and loaded, or a HUD panel past the screen's edge; each board swept point by point, each hovered then
+tapped, a visit failing on a building's card that names another building than its hover or offers more than its close,
+an open plot's card, or any command signed, and home failing on such a card or on no open plot opening Build),
+`--steps lab-reenter` (`/lab/game?scenario=from-home`, the spire's game opened on the home page: entered by Play then
+Enter, left by Back and then by the HUD's way out (a phone's Menu, Exit; a desktop's Settings, Leave game), and entered
+again each time: each leave failing short of the launcher (home or the islands), on a page loaded again or with the
+game's label layer still mounted, each return on the map's labels or plates read on entry missing; play it at
+`--viewport 390x844` too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder realm entered from home:
+leave the map, equip the base skin from home's Skins, enter again and see the base realm model and mark, then press Auto
+to clear the pin back to automatic selection and enter again to see the Wonder model and mark again;
+`build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-hud-devices` (`/lab/game?scenario=map-sites`,
+the map's share of the page on a device: at rest, the army picked, its panel, a site's card, Chat and the Menu (a
+desktop's Settings), each read by hit-testing a grid 8 px apart for where the map's canvas is the first thing a press
+reaches and which HUD part takes each other point, with the share above a phone's keyboard; run it at each device's size
+with `--viewport`), `--steps lab-camp-fight` (`/lab/game?scenario=camp-fight`, the owner's army beside the camp before
+its fight: the army picked from the HUD must bring the camera onto it; then, on a phone with the camp first panned under
+where its card opens, the camp's card opened from the map (a right-click, a tap) and **Attack** pressed must leave the
+camera where it was, the chain's BattleGuard answered, the camp gone, the army at 4,011; then the Feed, opened from its
+place, must tell the attack and the clear it won as one row, the clear's; play it at `--viewport 390x844` too),
+`--steps lab-hover-zoom` (the army after its fight, with nothing selected and the dev overlays on, at each wheel step
+from the closest zoom to the farthest: each army's token must stand over its own model, and the pointer on its model at
+its feet, middle and top must open its plate; `--steps lab-hover-zoom-pair` the same with the realm's two armies side by
+side, the merge game's), `--steps lab-high-ground` (`/lab/game?scenario=high-ground`, the spire's game on snow, bare
+rock and tundra, its army at the edge of the revealed land, with the dev overlays on: the army picked, every tile it is
+lit on, the ones it may explore on the fog's floor among them, must lie on its ground, never under it nor 0.06 over it,
+and the army must stand on its own ground, never under it nor 0.06 over it), `--steps lab-day-turn`,
+`--steps lab-day-later`, `--steps lab-day-turn-slow` and `--steps lab-day-later-short` (the same game on Frontier's day
+2 ending, `/lab/game?scenario=day-turn` in the session or `scenario=day-later` before it opened, over prod's recorded
+history of that day, the map opened where the realm stood on day 2: the summary's totals must be the recorded player's
+own day 2 (slow: history answers only after the moment went on, and the summary opens then; short: a page of stories
+late in day 2 leaves its start unread, and the card shows dashes and says why), and Continue must bring the camera onto
+the realm's day-3 site), `--steps lab-day-later-quiet` and `--steps lab-day-later-played-on` (day 2 not played, or the
+player already played on in day 3 on another device: no summary, and the day's end still brings the camera onto the
+day-3 site), `--steps lab-season-opens` (a player in the season 30 s before its first day, their realm founded but on no
+site yet: the map must draw with no error, then day 1's turn must play, with no summary, and leave the camera on the
+realm's first site), `--steps lab-day-turn-asleep` (the owner's phone, at `--viewport 390x844`: a minute before day 2
+ends the tab's window is minimized and the page frozen, its WebGL context lost and Herald's stream silent with its
+socket open, then brought back past the end; on WebGL the page must boot again and the map draw, its middle band no more
+than half black past what it was, the loss's two error lines its outcome; on WebGPU, whose device this machine keeps,
+the silent stream must be dropped and resumed; then the summary and Continue as above), `--steps lab-realm-load` (the
+lab's built Kingdom, `/lab/game?scenario=painted-buildings`, its realm view as first met: the map held still, the first
+press of Realm, the realm held still, back to the map, Realm again, and the realm reopened with `&scene=hex`; each step
+reports its downloads by kind with their bytes on the wire, the GPU work its frames asked for (pipelines and shaders
+compiled, bytes uploaded), long frames, the frames where the drawn scene changed and the scene marks
+`scene:<name>:requested` and `scene:<name>:presentable`; the boot reports the same as `bootWindow`),
+`--steps blitz-realm-load` (the same on the newest live Blitz game, the realm's address loaded again), `--steps entry`
+(the game entered from a fresh profile, then the same address loaded again from the HTTP cache, each followed by 10 s
+still on the map read for what keeps running: frame callbacks, repeating timers and timers of 100 ms or more by the code
+that scheduled them, elements restyled by script, running CSS animations, canvases, full-screen layers a player cannot
+see, the boot shell and the GPU memory held, and the first seconds of play from one continuous frame record from the
+drop of the doorway (frames over 33 ms and the worst frame in the 5 s after it, the time to the first second of frames
+at or under 20 ms, each counting the frame that crosses its end; a record whose frames do not reach from the drop
+through the window is refused as incomplete, and the record is kept in the transcript beside its judgment,
+`doorwayFrames`); the reload's entry milestones are kept), `--steps lab-entry` (the same on the lab's built Kingdom,
+needing no live game), `--steps map-frames` (the spectator's map only: entered, idle, pan, zoom),
+`--model-override <dir>` (the models under `<dir>`, at their path below `public/models`, served in place of the deployed
+ones whatever their content hash, a spectator's or a lab game's only;
 `node scripts/client-playtest/heavier-models.mjs --triangles 4|16 --textures 2 --out <dir> <model>…` writes such copies
 with each triangle split into four and each KTX2 texture at twice its size), `--profile-steps <step,…>` (a `.cpuprofile`
 of each named step, and of the boot for `boot`; profiled steps' timings are not comparable with unprofiled ones),
@@ -692,15 +692,15 @@ the doorway with Try again, which loads the page again (`src/ui/features/game-en
 
 The Veil's boss: `/lab/game?scenario=veil-boss` stands the day's boss, worn down by earlier fights, beside the realm's
 army in the Veil. `lab-veil-boss` opens it, checks its name and troops, attacks it from its card, checks the army's
-troops against the forecast and opens the Outpost it leaves, on desktop and phone. Native lifecycle tests prove its
-points, its payout and nightfall.
+troops against the forecast and opens the Outpost it leaves. Native lifecycle tests prove its points, its payout and
+nightfall.
 
 Outposts: `/lab/game?scenario=supply-post`, select the Outpost beside the realm's first army in the Veil, with nothing
 or that army selected (the player's own Outpost takes the click from a selected army): the map lights the armies beside
 it as it does for the realm, and its panel names the realm stock it draws from, when it ends and those armies;
 right-click (a phone holds) that army or tap its row for the realm's Reinforce sheet, Max, then Reinforce.
-`lab-supply-post` checks the signed Outpost ID and resulting army and home balances on desktop and phone, retaining the
-Outpost, reinforcement sheet and response evidence.
+`lab-supply-post` checks the signed Outpost ID and resulting army and home balances, retaining the Outpost,
+reinforcement sheet and response evidence.
 
 Scouts are raised in Deploy by selecting Scouts from the troop choices, then a count and an open army slot. The Scouts'
 Lodge opens at City and produces the separate Scout stock; it has no Scouting research. `--steps lab-scouts` uses
@@ -716,8 +716,8 @@ Oath slots are one research row at the castle, for every army: one slot is free,
 third at a Kingdom. An army deploys with the Oaths its place kept from an army lost that day, shown in Deploy; the next
 day every place holds none. An army's panel shows the slots it keeps from creation. `/lab/game?scenario=oath-slots` and
 `lab-oath-slots` buy the second slot through Research, check that its exact price is paid in Essence alone, and deploy
-an army with two slots beside the older one with one, on desktop and phone. These are lab proofs; native tests cover
-that an army keeps the slots it was created with.
+an army with two slots beside the older one with one. These are lab proofs; native tests cover that an army keeps the
+slots it was created with.
 
 An earned Oath offers three cards, drawn at random from the Oaths no army, kept place or Deep guard of the Realm holds
 that day, and blocks that army's commands until answered. It waits as a shrine on the army's token (after the clear's
@@ -731,12 +731,11 @@ Cancel, or its verb's answer is applied. An offer rerolled under Release 33 read
 playtest rerolls the first card before it chooses.
 `pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick, a reroll and a
 replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and `lab-actions-oath-replace` play
-`/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the signed choice and resulting held
-Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army, then confirms and checks the
-army and Oath record disappear. The freed slot drops to 0 stamina and keeps the army's Oaths: the step opens Deploy on
-it and picks another troop. Native tests cover Shrine uses, persistence, deletion and the next army on that slot; these
-browser proofs use recorded offers. `lab-oath-decline` checks discarding an offer retains held Oaths and grants no
-stamina.
+`/lab/game?scenario=oath-pick` and `oath-replace`, recording the signed choice and resulting held Oath. Each path opens
+Delete, checks the Oath loss warning, cancels to retain the army, then confirms and checks the army and Oath record
+disappear. The freed slot drops to 0 stamina and keeps the army's Oaths: the step opens Deploy on it and picks another
+troop. Native tests cover Shrine uses, persistence, deletion and the next army on that slot; these browser proofs use
+recorded offers. `lab-oath-decline` checks discarding an offer retains held Oaths and grants no stamina.
 
 Vitriol changes the Deep's field army loss to its generated rule value. `/lab/game?scenario=oath-vitriol` and
 `lab-oath-vitriol` choose it through the Oath panel, read the reduced field drain, and visit one Deep site on desktop

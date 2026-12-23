@@ -804,10 +804,10 @@ Open `/lab/game?scenario=nature-places` and press Realm: a lone Pond, three Gard
 nature place, on an Empire's realm board. The Pond, Garden, Meadow, Orchard, Grove and Pasture are on the Build sheet;
 one built beside another of its kind joins it, and demolishing one parts them. Two different kinds never join, and no
 village lane or paving runs between two of them. `pnpm --dir apps/game playtest:landing lab-nature-places` builds a Pond
-beside the lone one and demolishes it, on desktop and phone, and fails unless the lone Pond is drawn again each time. It
-also reads the Farm's card there: a second Pond beside the Farm changes nothing, and an Orchard on that plot raises its
-wheat by the release's own share. The contract's outputs are proven by `tests/resources/src/tests/nature_places.cairo`,
-on the vectors the client's test reads.
+beside the lone one and demolishes it, and fails unless the lone Pond is drawn again each time. It also reads the Farm's
+card there: a second Pond beside the Farm changes nothing, and an Orchard on that plot raises its wheat by the release's
+own share. The contract's outputs are proven by `tests/resources/src/tests/nature_places.cairo`, on the vectors the
+client's test reads.
 
 ## Frontier day end
 
@@ -1026,14 +1026,14 @@ Art → Terrain → Ethereal depths (`/lab/ethereal-depths`) previews the approv
 the same terrain renderer. `/lab/game?scenario=ethereal-depths` opens the real Frontier client with fixture facts: Spire
 lore learned, the Hollow's landing and centre explored, every layer at the place the contract gives it. No live game is
 used. `pnpm --dir apps/game playtest:landing lab-way-down` walks one army from the Surface to the Deep and takes every
-tab between, on desktop and phone.
+tab between.
 
 The Hollow holds stragglers, and the Deep Shadow stands on its centre until the Aspect beats it. While it stands, a tap
 on the centre opens the Deep Shadow's site card; once it falls, the same tap opens the Spire's card, whose **Enter**
 leads to the Deep. `/lab/game?scenario=layer-sites` opens the client on every layer with its sites, the three stragglers
 and the wounded Deep Shadow included.
 
-A spire leads one layer down, so the Surface's Spire enters the Veil. Every landing plays the whole way down on a phone:
+A spire leads one layer down, so the Surface's Spire enters the Veil. `lab-ethereal-1` plays that first step:
 
 ```sh
 pnpm --dir apps/game playtest:landing lab-ethereal-1
@@ -1168,7 +1168,6 @@ rollover, `deep-crowded` for gate occupancy, and `deep-spire-settling` for the S
 Each Aspect’s tower height appears on **Season, Aspects**. The towers have no map entities.
 
 - Exact combat preview: select Knights, then a guarded site or rival Deep site. Both fight panels show survivors for the
-  next attack. Every landing plays `lab-oath-battle-target` on a computer; `lab-deep-battle-target` is run by hand: in
-  the Deep 1,000 troops become 563, then 287, on each side; with Oaths held, as the shared Oath damage vectors say. The
-  lab records commands, resulting troops and the attacker’s last target. These are lab proofs; the real-chain rehearsal
-  follows the completed slices.
+  next attack. `lab-oath-battle-target` and `lab-deep-battle-target` play it: in the Deep 1,000 troops become 563, then
+  287, on each side; with Oaths held, as the shared Oath damage vectors say. The lab records commands, resulting troops
+  and the attacker’s last target. These are lab proofs; the real-chain rehearsal follows the completed slices.

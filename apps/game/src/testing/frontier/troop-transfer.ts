@@ -16,9 +16,7 @@ import { readArmyTransferLoadout, readGuardTransferLoadout } from "@/ui/features
 import { type AbiItem, decodeCommandValue } from "./command-abi";
 import { keyedAsHeldOnChain, type LabCommand, type LabFact, wire } from "./facts";
 
-export type TroopEnd =
-  | { kind: "Explorer"; value: bigint }
-  | { kind: "Guard"; value: { structure_id: bigint; slot: bigint } };
+type TroopEnd = { kind: "Explorer"; value: bigint } | { kind: "Guard"; value: { structure_id: bigint; slot: bigint } };
 
 type Transfer = {
   source: TroopEnd;
@@ -50,13 +48,8 @@ export const answerTroopTransfer = (command: LabCommand, chain: NativeFactStore,
   ].map(keyedAsHeldOnChain);
 };
 
-export const transferOutcome = (
-  chain: NativeFactStore,
-  source: TroopEnd,
-  target: TroopEnd,
-  amount: bigint,
-  now: number,
-) => troopTransferOutcome(bodyAt(chain, source, now), bodyAt(chain, target, now), Number(amount) / RESOURCE_PRECISION);
+const transferOutcome = (chain: NativeFactStore, source: TroopEnd, target: TroopEnd, amount: bigint, now: number) =>
+  troopTransferOutcome(bodyAt(chain, source, now), bodyAt(chain, target, now), Number(amount) / RESOURCE_PRECISION);
 
 const expectationHolds = (transfer: Transfer, expected: ReturnType<typeof transferOutcome>["expectation"]) =>
   (transfer.expected_source_ends.kind === "True") === expected.expected_source_ends &&

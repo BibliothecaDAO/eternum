@@ -80,7 +80,7 @@ export const SHARED_PROP_PALETTE = {
   smokeShade: "#bab5ac",
 } as const;
 
-export const CLOTH_SWAY = { x: 0.35, y: 0.16, z: 1 } as const;
+const CLOTH_SWAY = { x: 0.35, y: 0.16, z: 1 } as const;
 
 export function windmillMotion(pivotX: number, pivotY: number, speed = 1.35): MotionTag {
   return [pivotX, pivotY, speed, 1];

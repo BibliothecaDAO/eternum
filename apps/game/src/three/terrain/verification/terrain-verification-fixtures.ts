@@ -10,13 +10,13 @@ import type {
   TerrainSettlementAnchor,
 } from "../terrain-types";
 
-export const ALL_BIOMES_FIXTURE_ID = "all-biomes-game-scale-v2";
-export const ALL_BIOMES_COLUMNS = 20;
-export const ALL_BIOMES_ROWS = 16;
-export const TERRAIN_ANCHOR_COLUMNS = 18;
-export const TERRAIN_ANCHOR_ROWS = 12;
+const ALL_BIOMES_FIXTURE_ID = "all-biomes-game-scale-v2";
+const ALL_BIOMES_COLUMNS = 20;
+const ALL_BIOMES_ROWS = 16;
+const TERRAIN_ANCHOR_COLUMNS = 18;
+const TERRAIN_ANCHOR_ROWS = 12;
 
-export const TERRAIN_VERIFICATION_SCENE_IDS = Object.freeze([
+const TERRAIN_VERIFICATION_SCENE_IDS = Object.freeze([
   "all-biomes",
   "temperate-grove",
   "owned-roads",

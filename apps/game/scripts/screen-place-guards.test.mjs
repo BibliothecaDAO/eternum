@@ -13,14 +13,19 @@ const rulesHit = async (source, path) => {
   return result.messages.map((message) => message.ruleId ?? message.message);
 };
 
-const PLACED = "expect(bar.getBoundingClientRect().top).toBe(12); expect(boxOf(tab).width).toBeLessThan(40);";
+const PLACED =
+  "expect(bar.getBoundingClientRect().top).toBe(12); expect(parseFloat(tab.style.width)).toBeLessThan(40);";
 
 it("refuses a screen's test that compares where a part stands or how large it is", async () => {
   expect(await rulesHit(PLACED, "apps/game/src/shell/zz.test.tsx")).toEqual([SCREEN_PLACE_RULE, SCREEN_PLACE_RULE]);
 });
 
-it("lets a screen's test read words and presses, and the interface kit measure its own parts", async () => {
-  const pressed = `expect(button.textContent).toBe(words.play); expect(play).toHaveBeenCalledWith({ width: 3 });`;
+it("lets a screen's test read words, presses and the game's own figures, a race's height and a word named left included", async () => {
+  const pressed = `expect(button.textContent).toBe(words.play); expect(play).toHaveBeenCalledWith({ width: 3 });
+    expect(standings.map((row) => row.height)).toEqual([64_000]); expect(tray.named(words.left)?.textContent).toBe("4m");`;
   expect(await rulesHit(pressed, "apps/game/src/shell/zz.test.tsx")).toEqual([]);
-  expect(await rulesHit(PLACED, "apps/game/src/three/ui/parts/zz.test.ts")).toEqual([]);
+});
+
+it("leaves the interface kit free to measure its own parts", async () => {
+  expect(await guard.calculateConfigForFile(resolve(REPO, "apps/game/src/three/ui/parts/zz.test.ts"))).toBeUndefined();
 });

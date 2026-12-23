@@ -2,13 +2,19 @@ import tseslint from "typescript-eslint";
 
 export const SCREEN_PLACE_RULE = "screens/no-place-check";
 
-const PLACES = new Set(["left", "top", "right", "bottom", "width", "height", "getBoundingClientRect"]);
+const STYLED_PLACES = new Set(["left", "top", "right", "bottom", "width", "height"]);
 
 const message =
   "This check pins where a screen puts something or how large it is, so every redesign breaks it: check what a player reads or can press there. A word or a sign that runs over its frame is caught once, in the interface kit.";
 
+const isNamed = (node, name) => node.type === "MemberExpression" && !node.computed && node.property.name === name;
+
+const isMeasured = (node) =>
+  isNamed(node, "getBoundingClientRect") ||
+  (node.type === "MemberExpression" && STYLED_PLACES.has(node.property.name) && isNamed(node.object, "style"));
+
 const readsAPlace = (node, keys) =>
-  (node.type === "MemberExpression" && !node.computed && PLACES.has(node.property.name)) ||
+  isMeasured(node) ||
   (keys[node.type] ?? []).some((key) => [node[key]].flat().some((child) => child && readsAPlace(child, keys)));
 
 const noPlaceCheck = {

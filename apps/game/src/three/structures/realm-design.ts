@@ -25,7 +25,7 @@ const ASPECT_SLUGS = {
 
 const aspectTitle = (slug: string) => `${slug[0]!.toUpperCase()}${slug.slice(1)}`;
 
-export const ASPECT_WONDER_KIT_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KIT_LEVELS.flatMap((level) =>
+const ASPECT_WONDER_KIT_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KIT_LEVELS.flatMap((level) =>
   (Object.entries(ASPECT_SLUGS) as [string, string][]).map(([key, slug]) => {
     const aspect = Number(key) as AspectId;
     return {
@@ -39,7 +39,7 @@ export const ASPECT_WONDER_KIT_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_R
   }),
 );
 
-export const SEASON_ONE_REALM_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KIT_LEVELS.flatMap((level) =>
+const SEASON_ONE_REALM_ASSETS: readonly RealmAssetEntry[] = SEASON_ONE_REALM_KIT_LEVELS.flatMap((level) =>
   (Object.entries(ASPECT_SLUGS) as [string, string][]).map(([key, slug]) => {
     const aspect = Number(key) as AspectId;
     return {

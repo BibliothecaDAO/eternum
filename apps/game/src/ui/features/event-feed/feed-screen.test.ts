@@ -3,7 +3,6 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiColor, type UiNode } from "@/three/ui/ui-node";
-import { type UiPlaced } from "@/three/ui/ui-layout";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
 import { aspects } from "@bibliothecadao/types";
@@ -55,8 +54,6 @@ afterEach(() => {
 });
 const show = (feed: FeedView, space = PHONE) => view.show(() => column([feedSheet(feed, space)], space));
 const lines = () => [...surface.querySelectorAll<HTMLElement>("[data-feed-line]")];
-
-const everyPlaced = (placed: UiPlaced): UiPlaced[] => [placed, ...placed.children.flatMap(everyPlaced)];
 
 const inkOf = (node: UiNode, word: string): UiColor | undefined => {
   if (node.kind === "text") return node.text.trim() === word ? node.color : undefined;

@@ -46,8 +46,6 @@ const draw = (standing: GloryStanding, width = 390) => {
 };
 const rowOf = (surface: HTMLElement, name: AchievementName) =>
   surface.querySelector<HTMLElement>(`[data-achievement="${name}"]`)!;
-const leftOf = (element: HTMLElement | null): number =>
-  element?.style.position === "absolute" ? parseFloat(element.style.left || "0") + leftOf(element.parentElement) : 0;
 
 it("lists every achievement the game holds, with the Glory and Renown they give", () => {
   const surface = draw(standingWith({}));
