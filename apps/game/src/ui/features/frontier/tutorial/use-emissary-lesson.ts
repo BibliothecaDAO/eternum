@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { aspectName } from "@bibliothecadao/types";
+import { aspectName, sharedWords } from "@bibliothecadao/types";
 
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
@@ -47,7 +47,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   return {
     form,
     aspect,
-    speaker: aspectName(aspect),
+    speaker: sharedWords.aspectOf(aspectName(aspect)),
     title,
     shownTitle: confirmation?.title ?? title,
     line: confirmation?.line ?? (asked ? words.opening.skipFinal : taught),

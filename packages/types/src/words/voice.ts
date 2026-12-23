@@ -125,7 +125,7 @@ interface PlainWord {
 export const PLAIN_WORDS: readonly PlainWord[] = [
   { concept: "Create a Realm or Tribe", word: "Create" },
   { concept: "Your base", word: "Realm" },
-  { concept: "Join an Aspect or Tribe", word: "Join" },
+  { concept: "Join a Faction or Tribe", word: "Join" },
   { concept: "Use an invite or gift code", word: "Apply / Use code" },
   { concept: "The pass bought for a season", word: "Ancient Seal" },
   { concept: "Train troops at a building", word: "Train" },
@@ -143,7 +143,7 @@ export const PLAIN_WORDS: readonly PlainWord[] = [
   { concept: "Save a player name", word: "Save" },
   { concept: "Resource storage", word: "Storage / Resources" },
   { concept: "Site or castle defenders", word: "Guard" },
-  { concept: "Players in your Aspect", word: "Teammates" },
+  { concept: "Players in your Faction", word: "Teammates" },
   { concept: "Battle or quest payouts", word: "Gives / Earns" },
   { concept: "Battle and site rewards", word: "Rewards" },
   { concept: "Battle outcome", word: "Defeated / Died in battle / Tied" },
@@ -337,8 +337,8 @@ export const BANNED_WORDS: readonly BannedWord[] = [
     banned: "wiped out",
     use: "defeated",
     pattern: /\bwiped (?:each other )?out\b/i,
-    bad: "Aspect wiped out",
-    good: "Aspect defeated",
+    bad: "Faction wiped out",
+    good: "Faction defeated",
   },
   {
     banned: "fought to a stand",
@@ -409,5 +409,13 @@ export const BANNED_WORDS: readonly BannedWord[] = [
     pattern: /\bL2\b/,
     bad: "100 LORDS to L2",
     good: "100 LORDS to wallet",
+  },
+  {
+    banned: "Aspect (the team)",
+    use: "Faction",
+    pattern: /\bAspects?\b(?! of\b)/,
+    bad: "Choose your Aspect",
+    good: "Choose your Faction",
+    zeroTolerance: true,
   },
 ];

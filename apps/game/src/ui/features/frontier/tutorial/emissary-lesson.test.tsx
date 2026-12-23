@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aspectName, aspects } from "@bibliothecadao/types";
+import { aspectName, aspects, sharedWords } from "@bibliothecadao/types";
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -80,7 +80,9 @@ describe("the tutorial's lesson", () => {
   it("says who speaks, what to know and what to do, and asks twice before it skips all", () => {
     const { dismiss, skipAll } = teach({ moment: "barracks" });
     expect(dock()!.dataset.tutorialAspect).toBe("2");
-    expect(dock()!.getAttribute("aria-label")).toBe(`${aspectName(2)}: ${words.opening.titles.barracks()}`);
+    expect(dock()!.getAttribute("aria-label")).toBe(
+      `${sharedWords.aspectOf(aspectName(2))}: ${words.opening.titles.barracks()}`,
+    );
     expect(dock()!.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
     expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
     press(words.close);
@@ -104,7 +106,7 @@ describe("the tutorial's lesson", () => {
     teach({ moment });
     expect(dock()!.dataset.tutorialAspect).toBe(String(aspect));
     expect(dock()!.getAttribute("aria-label")).toBe(
-      `${aspectName(aspect)}: ${words.opening.titles[moment](OPENING_RULES)}`,
+      `${sharedWords.aspectOf(aspectName(aspect))}: ${words.opening.titles[moment](OPENING_RULES)}`,
     );
     expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256));
   });
