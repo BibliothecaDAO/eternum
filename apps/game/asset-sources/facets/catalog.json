@@ -153,7 +153,7 @@
           "apps/game/src/three/structures/outpost-kit.ts": "b8f8da587128cd39a05d59ccce356b3952aa87a9c13f78902ee9b30496a7ad7c",
           "apps/game/src/three/structures/outpost-kit-geometry.ts": "7673b6efb509d9542aa0c08c09c204ff523b742fbb7030f68c3503241ade4bf5",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "f25b6ec6dbe2bc876c4ccfdeb080bc24e8ebffd04780b525ff72f9e0ff5a1feb"
       }
@@ -168,7 +168,7 @@
         "inputs": {
           "apps/game/src/three/structures/hyperstructure-kit.ts": "aacad622f0e0122d2e49269d7d9cdfeb356e38db6ca52442c3fbab26edf34309",
           "apps/game/src/three/structures/hyperstructure-design.ts": "38e9ae3b979ab15786e464e4860d76129c538f6ca456f5884eaba583f7ead369",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7",
           "apps/game/src/three/structures/hyperstructure-model.ts": "b397ffaa5a4d30fe0f33602ed74e3659941ce2fe58e7c280b417270f8a794b9a",
           "apps/game/src/three/structures/hyperstructure-power.ts": "746833fb8cf54252aa7333ce993a9c2ff8641c477336fcc5f189a2cbec18ca0e",
           "apps/game/src/three/structures/procgen-geometry.ts": "3052b45402ad0ace1056472ffb7b2d9867d11743171fbdc725ac00c4b3889c51",
@@ -188,7 +188,7 @@
         "inputs": {
           "apps/game/src/three/structures/reward-tile-kit.ts": "dbaf19a08379c5e64af4d70a4548c58402e239069c092a9cd372da8d3d78504a",
           "apps/game/src/three/rewards/chest-presentation.ts": "f7e1d906e0c5cec59769c95e565f9ff3c2e09bd9994e1e21223c7aca5da084f9",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93"
         },
         "sha256": "16e852712c331ff278558e84c1d89aa684493b387518f30ca6b991d9fe4a850b"
@@ -2584,7 +2584,7 @@
         "inputs": {
           "apps/game/src/three/structures/spire-kit.ts": "196864ad4c89711c87847de932c392077d49b1c664c4a6ce816eb770bea0dfe9",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "c2bd95775b30c449439a70704fead007a6b7fa55e5136d7bcdd9b1f8ff47c629"
       }
@@ -2616,7 +2616,7 @@
         "model": "/models/new-buildings-opt/farm.glb",
         "inputs": {
           "apps/game/public/models/new-buildings-opt/farm.glb": "074cf27667933b5dc12923660e1bda6cf616140ef3083c26f52e7113e20ea4e3",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "7411c5dc8fe38efbd9813d6e4365c342a4c9e88d88cb3b20e4e0a0354bcc790b"
       }
@@ -2629,7 +2629,7 @@
         "model": "/models/new-buildings-opt/workshop.glb",
         "inputs": {
           "apps/game/public/models/new-buildings-opt/workshop.glb": "dcb3e1896eb4f075a9147f0e34cc46d8590a1ff4f1547d673053f8f8f5bd6d23",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "fa2b5988234d7dc1607aac251c756b9492d93861d8a2cbe7250a09169534d082"
       }
@@ -2649,7 +2649,7 @@
         "model": "/models/new-buildings-opt/workers_hut.glb",
         "inputs": {
           "apps/game/public/models/new-buildings-opt/workers_hut.glb": "bb85dd53824d2ac14d8a51364bd3d441eda2027a05f14d61d64907aaff90dde5",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "3adee6b66ad7c3bdf754628525f6252b4955c777afb3bffa03eedc3b8fb6fdf2"
       }
@@ -3083,7 +3083,7 @@
           "apps/game/src/three/structures/devcon-realm-kit.ts": "54295a5a62b00e1fdf97d3ed2f4a4611f4f8cba627070c76f390a6e39a88546b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "1799340b1d738a72ef1aa39753d2ee06ce6a76dff98907e5da42082b91a0dbc0"
       }
@@ -3099,7 +3099,7 @@
           "apps/game/src/three/structures/devcon-realm-kit.ts": "54295a5a62b00e1fdf97d3ed2f4a4611f4f8cba627070c76f390a6e39a88546b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "cea68cf0877af10d4dbb9d9af6ca582eb8790a76b50d37294db19159f0d368a6"
       }
@@ -3115,7 +3115,7 @@
           "apps/game/src/three/structures/devcon-realm-kit.ts": "54295a5a62b00e1fdf97d3ed2f4a4611f4f8cba627070c76f390a6e39a88546b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "dd1cfaa7309195b887b7c2fc3ad49bbd13b1c02baf8f74765dceeeeea6b9eb0c"
       }
@@ -3131,7 +3131,7 @@
           "apps/game/src/three/structures/devcon-realm-kit.ts": "54295a5a62b00e1fdf97d3ed2f4a4611f4f8cba627070c76f390a6e39a88546b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "43cddc75414195cfa16882c40f16aed863b18273870305cb243699647cf9d793"
       }
@@ -3147,7 +3147,7 @@
           "apps/game/src/three/structures/devcon-realm-kit.ts": "54295a5a62b00e1fdf97d3ed2f4a4611f4f8cba627070c76f390a6e39a88546b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "69e8ebf867fef127666dadcf222ef44319075b11e83d55b8cf1b2bd7b46f707c"
       }
@@ -3163,7 +3163,7 @@
           "apps/game/src/three/structures/devcon-realm-kit.ts": "54295a5a62b00e1fdf97d3ed2f4a4611f4f8cba627070c76f390a6e39a88546b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "a1107444da93ec63ab24b91d36c45d2bdb975b5a06310a8b8a9761f2b03e5ad7"
       }
@@ -3179,7 +3179,7 @@
           "apps/game/src/three/structures/devcon-realm-kit.ts": "54295a5a62b00e1fdf97d3ed2f4a4611f4f8cba627070c76f390a6e39a88546b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "529dcdeb88dd6e9a66ae8c1908f846db1017cf8d261c9fee9ff0cd7b148927e1"
       }
@@ -3195,7 +3195,7 @@
           "apps/game/src/three/structures/devcon-realm-kit.ts": "54295a5a62b00e1fdf97d3ed2f4a4611f4f8cba627070c76f390a6e39a88546b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "347af92ad2a22e9e5b8023fa1e0e922282b75a56b80a2c0be44d26deef25f48e"
       }
@@ -3211,7 +3211,7 @@
           "apps/game/src/three/structures/starknet-realm-kit.ts": "5b6bb678e4b5b9320e9b900e80273d9f5c0cc58a082eec166083e771947c7aa5",
           "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "3d902c5017967f7d5deb3cd5be4037b76a16d7cf5e30024444194f34fc9eea13"
       }
@@ -3227,7 +3227,7 @@
           "apps/game/src/three/structures/starknet-realm-kit.ts": "5b6bb678e4b5b9320e9b900e80273d9f5c0cc58a082eec166083e771947c7aa5",
           "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "28ae5f87ea90400a656c4e8e9326b25653d451165539d168c34dabcf63cd108b"
       }
@@ -3243,7 +3243,7 @@
           "apps/game/src/three/structures/starknet-realm-kit.ts": "5b6bb678e4b5b9320e9b900e80273d9f5c0cc58a082eec166083e771947c7aa5",
           "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "373500e048c84e207d04046c180e367cf45a51c5a178c845604352314e40ff8f"
       }
@@ -3259,7 +3259,7 @@
           "apps/game/src/three/structures/starknet-realm-kit.ts": "5b6bb678e4b5b9320e9b900e80273d9f5c0cc58a082eec166083e771947c7aa5",
           "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         },
         "sha256": "486ec2a8e25006de0a4a8edea9ddfdac90dda0b8b3dcd661c3b5e1d34a3a102e"
       }
@@ -3454,7 +3454,7 @@
         "sha256": "7be92b9c3145ac9394f735b30b798e45fe02d29f1e9c8df3d7a49840ec64112b",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-balrog.glb": "97d25f362e28676590fb173100dc2752c04d4a723079125f4b72b00ed6adedb3",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -3468,7 +3468,7 @@
         "sha256": "c6ccef19c72ed05edc0425409ec684b336fb4855e08ad67d0bc84db56ea7a8f2",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-colossus.glb": "ec4dd491f96b6016db14e7a87b091442df029644332c6ed13857738a138dd4a8",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -3482,7 +3482,7 @@
         "sha256": "e82fcafd2b93e371d2fec8011c6da793e6b78001680e682efd13a50b632ad0e4",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-warlock.glb": "42774778a617de5d69fff0b8fa25a5726bc84e6e3775162593ee29d9f1f5b6b1",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -3496,7 +3496,7 @@
         "sha256": "be028a16ccaf90b2ab5a3b2447cc287a2ea0793a5beffa5d44588e85060caa87",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-banshee.glb": "47558316b0911f79f61c64fe8cd20cb30bb9554f76c687b7cf57e4c30b71b5ea",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -3510,7 +3510,7 @@
         "sha256": "6d374e2f1aa203240c5973f88d48ffb8b5181358c60f228e6da84f2fe879792c",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-golem.glb": "3ed8086e2c6206f3e8e5d02d220f199a6cd19c5c7decf5fbaea92d493cdc58d3",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -3524,7 +3524,7 @@
         "sha256": "5297b9be8f5acb79f5755b5131c67dd7577561e0e7b21ff2c3d71c81f4255445",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-kappa.glb": "c04e02f30bdb19a93131df022823944d320b6b298afc9f178081fbd220309224",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -3538,7 +3538,7 @@
         "sha256": "f46470068449416428c352cac67eb96c5c05f55f5735e404ab87fc7aa9f1afd9",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-tarrasque.glb": "181043c8a24bccc0a26668acbc486dfb12680b76e026e8a443e4865e659d7a69",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -3552,7 +3552,7 @@
         "sha256": "598500b2d6ad5365b03ab9105664e446cef6619c2033d84afc86ab56b2586ee3",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-lich.glb": "1e08afc0b73be535ac570e949e86e4880caab8e63791a11667e0388729381cd8",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -3566,7 +3566,7 @@
         "sha256": "be41c5d121e962a2f0cbbeebc8b597c565bbe7232958e6ca61e3d84edf5aaca8",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-ettin.glb": "f3b471bf15b477db29d117a4ad3b89bdbdadc42cb0810d9f20f4cd8a3b328f0f",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -3580,7 +3580,7 @@
         "sha256": "27a93394761bed57571233d941367fe2164907b2e0e5af3777e95e7af440919a",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-kitsune.glb": "213244c211a55c21ad3b601f151bb4d42dcc922dcc1e026b1770b031af38db33",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -3594,7 +3594,7 @@
         "sha256": "22b109217393b82cf4aecd5a2a986a1bbeebf7e3ae2880b07d0079b825b28948",
         "inputs": {
           "apps/game/public/models/frontier/rigged/beast-minotaur.glb": "70e7e8b15baacc02705ee4ff2196739532eb1cf73fc1b95e2e0f0861edd873a0",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -4195,7 +4195,7 @@
           "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -4211,7 +4211,7 @@
           "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -4227,7 +4227,7 @@
           "apps/game/src/three/structures/realm-support-kit.ts": "3c982d66f7b11b37686cbf84c116cd759b41f64d27fc4835ba5f9f11821900c2",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -4244,7 +4244,7 @@
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -4261,7 +4261,7 @@
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -4278,7 +4278,7 @@
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -4295,7 +4295,7 @@
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -4312,7 +4312,7 @@
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
       }
     },
@@ -4329,8 +4329,103 @@
           "apps/game/src/three/structures/realm-kit-primitives.ts": "807bf3b68d7d895c8c105a6ca4ea66f5bddc77088fec7df9849cd5b04bbeef2b",
           "apps/game/src/three/structures/building-motion-material.ts": "e99aefeeb9e82cf5d4bd901f7de7ad94b28293e10ccd98744759635f5d94b2ec",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
         }
+      }
+    },
+    {
+      "id": "troop-skin-sunforged-brass",
+      "label": "Sunforged Brass",
+      "family": "Troops",
+      "source": {
+        "kind": "model-render",
+        "model": "troop-skin:sunforged-brass",
+        "inputs": {
+          "apps/game/public/models/troops/knight-t1.glb": "34a7d8c31888720687cdd1d3c637817b3e045e999e7812ecbadbdde63382b80a",
+          "apps/game/public/models/troops/skins/sunforged-brass/body.ktx2": "2378fb78ef949276838df60bbddc06548771846138d41c25aeb9fd25728d3b30",
+          "apps/game/public/models/troops/skins/sunforged-brass/hood.ktx2": "ca141c511fa696a6d7ebabe87c77eb35b0e6afc14d88ff25f5f6b19405230035",
+          "apps/game/public/models/troops/skins/sunforged-brass/shield.ktx2": "de48a7097596f39d438f6ed7439836e235490e85354f34a41a5438542b8dbd08",
+          "apps/game/public/models/troops/skins/sunforged-brass/sword.ktx2": "4ff54ef15c1a0cb91b57f1cb2bd5c0e85ee1127add1cc62a0ec3357453735233",
+          "apps/game/src/three/characters/clip-troops/clip-troop-skin.ts": "f16c5a7a52b7bd8fa7d3d92625cb2d70a471fb08fbc648d7215a90b263b51781",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
+        },
+        "sha256": "f307adf116b2c871a6f88f6793b5a4a30072bf9fea4fcbe8a0e2be1dc4be2cdb"
+      }
+    },
+    {
+      "id": "troop-skin-alabaster-choir",
+      "label": "Alabaster Choir",
+      "family": "Troops",
+      "source": {
+        "kind": "model-render",
+        "model": "troop-skin:alabaster-choir",
+        "inputs": {
+          "apps/game/public/models/troops/knight-t1.glb": "34a7d8c31888720687cdd1d3c637817b3e045e999e7812ecbadbdde63382b80a",
+          "apps/game/public/models/troops/skins/alabaster-choir/body.ktx2": "b3c3f092256978dd532d771bb4954cad8d036d39e64d07ac04561c0111cc469e",
+          "apps/game/public/models/troops/skins/alabaster-choir/hood.ktx2": "4bd494c3dea21eec5165b2fadb9d4f8b9a78e1377c4ae4f0854c13a68528b599",
+          "apps/game/public/models/troops/skins/alabaster-choir/shield.ktx2": "9f1a64c8d8b68d0bd36ae44084dda7574fd04b535d94fb31fd7fa2498fee3142",
+          "apps/game/public/models/troops/skins/alabaster-choir/sword.ktx2": "ed83b45340d0d591d3bec077cb31058fa07885e421dd3bf9e81d66f68069ee3b",
+          "apps/game/src/three/characters/clip-troops/clip-troop-skin.ts": "f16c5a7a52b7bd8fa7d3d92625cb2d70a471fb08fbc648d7215a90b263b51781",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
+        },
+        "sha256": "ee48c64dda7ef3471711f84c5cc5d8de10e3a4d066e4cfe143609e1b9488af27"
+      }
+    },
+    {
+      "id": "troop-skin-vitriol-scorch",
+      "label": "Vitriol Scorch",
+      "family": "Troops",
+      "source": {
+        "kind": "model-render",
+        "model": "troop-skin:vitriol-scorch",
+        "inputs": {
+          "apps/game/public/models/troops/knight-t1.glb": "34a7d8c31888720687cdd1d3c637817b3e045e999e7812ecbadbdde63382b80a",
+          "apps/game/public/models/troops/skins/vitriol-scorch/body.ktx2": "44ad80b3b6d3956e07fc02844bce39b081dfa191cf44fc31fbfa0b6fcd59459b",
+          "apps/game/public/models/troops/skins/vitriol-scorch/hood.ktx2": "f533c42f7c291e255c2e27da7f9a0791c3138623c35caad7858f4ca867aff6c2",
+          "apps/game/public/models/troops/skins/vitriol-scorch/shield.ktx2": "b5c3c4a05847afb226912ca6dda191a90f376c807e9339cfa1c23d848a1684b0",
+          "apps/game/public/models/troops/skins/vitriol-scorch/sword.ktx2": "0910a329d89eb61eae5c9ae887622e347081accc14bb8b8258dd141dd7b62da3",
+          "apps/game/src/three/characters/clip-troops/clip-troop-skin.ts": "f16c5a7a52b7bd8fa7d3d92625cb2d70a471fb08fbc648d7215a90b263b51781",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
+        },
+        "sha256": "646297d3267fcd9fd515703d14cb5abc630dda8b2b655193cf0b59eae5634037"
+      }
+    },
+    {
+      "id": "troop-skin-astral-compass",
+      "label": "Astral Compass",
+      "family": "Troops",
+      "source": {
+        "kind": "model-render",
+        "model": "troop-skin:astral-compass",
+        "inputs": {
+          "apps/game/public/models/troops/knight-t1.glb": "34a7d8c31888720687cdd1d3c637817b3e045e999e7812ecbadbdde63382b80a",
+          "apps/game/public/models/troops/skins/astral-compass/body.ktx2": "91ee79202604e17a704a58301f56b11aece30dbc923c3b00bc8e730f465c978e",
+          "apps/game/public/models/troops/skins/astral-compass/hood.ktx2": "3b7d4024bcbe537ca3bc19f220fb731d614f2aa0eefc1ec30573ce2f3f6f71ab",
+          "apps/game/public/models/troops/skins/astral-compass/shield.ktx2": "c0536625a376f952619709e265cff0315409abc20a556bfb003afc3f4ce8a708",
+          "apps/game/public/models/troops/skins/astral-compass/sword.ktx2": "153ef802cf62bae4867955f23f64a6b205a733fe6a6b951c2d5e8f0d434824b6",
+          "apps/game/src/three/characters/clip-troops/clip-troop-skin.ts": "f16c5a7a52b7bd8fa7d3d92625cb2d70a471fb08fbc648d7215a90b263b51781",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
+        },
+        "sha256": "3acee245b606d90c7a087bbd2f2b2c4a87fcc3589241886386861f5ee9b0d405"
+      }
+    },
+    {
+      "id": "troop-skin-gilded-bone",
+      "label": "Gilded Bone",
+      "family": "Troops",
+      "source": {
+        "kind": "model-render",
+        "model": "troop-skin:gilded-bone",
+        "inputs": {
+          "apps/game/public/models/troops/archer-t1.glb": "9b426c6b6cfbd7521673c0a484cbe1a9234dc888429f8f387818417d22d2410f",
+          "apps/game/public/models/troops/skins/gilded-bone/body.ktx2": "c5f26f239bd44ab0bb219a2e867f3bd51c85a99f4e63774197da74c35103f5c8",
+          "apps/game/public/models/troops/skins/gilded-bone/bow.ktx2": "56c2cd3ff36be000c70a48569106c9d76733bf4b4af5fd3dd619bc76426b9450",
+          "apps/game/public/models/troops/skins/gilded-bone/hood.ktx2": "0ed1190f72ecb4637735689e3cb1f99d9f7cee55337195331d4a8bbc42af708e",
+          "apps/game/public/models/troops/skins/gilded-bone/quiver.ktx2": "225ba149bd318d53e212177333daeb40caa910e3a9627736c3e4242a05c5c103",
+          "apps/game/src/three/characters/clip-troops/clip-troop-skin.ts": "f16c5a7a52b7bd8fa7d3d92625cb2d70a471fb08fbc648d7215a90b263b51781",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "58639aa7bc847f361d461037f29e42c249057ef98f33ff2524e0d2f465ab6bc7"
+        },
+        "sha256": "6eb0aa5f63f2ee391c013aeb7d3d5a2069a3f7b442c34646e1b06c35f4c420ec"
       }
     }
   ]
