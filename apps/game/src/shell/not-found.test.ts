@@ -28,7 +28,8 @@ it("keeps public/404.html and index.html in step with their words, the brand mar
   expect(transformed).toContain(`<img src="${REALMS_MARK.lettered}" alt="Realms" class="boot-shell__mark"`);
   expect(transformed).toContain(`media="${HUD_QUERIES.desktop}"`);
   expect(transformed).toContain(`href="${ISLANDS_PATH}" data-opening hidden>${words.app.play}</a>`);
-  expect(transformed).toContain(`<p data-opening>${words.doorway.loadingRealm}</p>`);
+  expect(transformed).toContain(`data-way="in">${words.doorway.loadingRealm}</p>`);
+  expect(transformed).toContain(`data-way="home">${words.doorway.goingHome}</p>`);
   expect(transformed.replace(/\s+/g, " ")).toContain(`data-when="blocked"> ${words.doorway.graphicsBlocked} </p>`);
   expect(transformed).toContain(`data-when="failed">${words.launcherHome.tryAgain}</a>`);
 });
