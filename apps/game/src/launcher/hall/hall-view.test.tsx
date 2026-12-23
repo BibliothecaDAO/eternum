@@ -11,6 +11,7 @@ import {
 } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
+import { Link } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 interface RosterRead {
@@ -19,7 +20,12 @@ interface RosterRead {
 
 const reads = vi.hoisted(() => ({
   games: [] as Record<string, unknown>[],
-  results: { isError: false, isPending: false, error: null as Error | null, data: { games: [] as unknown[] } },
+  results: {
+    isError: false,
+    isPending: false,
+    error: null as Error | null,
+    data: { games: [] as unknown[], failures: [] as unknown[] },
+  },
   guardian: null as Error | null,
   rosters: [] as RosterRead[],
   rosterOf: null as ((game: { gameId: number }) => RosterRead[]) | null,
@@ -48,6 +54,7 @@ import { answerWalletReads } from "@/shell/lab/lab-wallet";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { gameRefOf } from "@/shell/herald";
 import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
+import { SeasonRewardContext } from "@/shell/value/season-reward-context";
 import { gameKeyOf, resultsHref } from "@/shell/season-tab/results-link";
 import { linkWalletHref, PROFILE_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
@@ -123,7 +130,7 @@ afterEach(async () => {
   useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
   useConnectStore.setState({ request: null, nameDismissed: false });
   reads.games = [];
-  reads.results = { isError: false, isPending: false, error: null, data: { games: [] } };
+  reads.results = { isError: false, isPending: false, error: null, data: { games: [], failures: [] } };
   reads.guardian = null;
   reads.rosters = [];
   reads.rosterOf = null;
@@ -211,7 +218,7 @@ it("offers to link a wallet where the player's Realms would stand, and asks for 
   const asked = relayAnswers(() => holding());
   const { page } = await openHall();
   expect(asked.join(" ")).not.toContain(HELD_REALMS);
-  await press(page, words.linkWallet);
+  await press(page, words.yourRealms);
   expect(dialogIn(page)).not.toBeNull();
 });
 
@@ -386,7 +393,7 @@ it("keeps a past Blitz game among the wins with the place its board gives, and o
         typeof blitzStandings.useBlitzStandingsOf
       >,
   );
-  reads.results = { ...reads.results, data: { games: [PAST_BLITZ] } };
+  reads.results = { ...reads.results, data: { games: [PAST_BLITZ], failures: [] } };
   const { page } = await openHall(`${PROFILE_PATH}#wins`);
   const row = buttonSaying(page, sharedWords.gameModeNames.blitz)!;
   expect(row.textContent).toContain(formatOrdinal(2));
@@ -397,7 +404,7 @@ it("keeps a past Blitz game among the wins with the place its board gives, and o
 it("gives no podium to a Blitz match its player ended first without a point", async () => {
   const board = vi.spyOn(blitzStandings, "useBlitzStandingsOf");
   const drawn = vi.spyOn(hallScreens, "hallScreen");
-  reads.results = { ...reads.results, data: { games: [PAST_BLITZ] } };
+  reads.results = { ...reads.results, data: { games: [PAST_BLITZ], failures: [] } };
   for (const [points, isPodium] of [
     [40, true],
     [0, false],
@@ -536,6 +543,37 @@ it("shows another player's hall with their face and name, and no tab of theirs",
   expect(whereIs(page)).toBe(CHAT_PATH);
 });
 
+it("goes back from another player's page to where it was opened, and home when it was opened by its address", async () => {
+  const board = <Link to="/p/qc7af5">Rowan on the board</Link>;
+  const { page } = await openLauncherPage({ "/season": board, "/p/:player": <HallView /> }, { at: "/season" });
+  await press(page, "Rowan on the board");
+  expect(page.querySelector("[data-hall]")).not.toBeNull();
+  await press(page, `${words.back}, ${words.hall.title}`);
+  expect(buttonSaying(page, "Rowan on the board")).toBeDefined();
+  const { page: byAddress } = await openHall("/p/qc7af5");
+  await press(byAddress, `${words.back}, ${words.hall.title}`);
+  expect(whereIs(byAddress)).toBe("/");
+});
+
+it("opens the wallet of a player owed a prize on the prize, with its Link alone", async () => {
+  const prize = { seasonTitle: "Season 1", status: "waiting", deadline: 9, secondsLeft: 9, urgent: false } as const;
+  const { page } = await openLauncherPage(
+    {
+      [PROFILE_PATH]: (
+        <SeasonRewardContext.Provider value={prize}>
+          <HallView />
+        </SeasonRewardContext.Provider>
+      ),
+    },
+    { at: WALLET_PATH },
+  );
+  const wallet = page.querySelector('[data-hall="wallet"]')!;
+  expect(buttonSaying(wallet, words.seasonReward.linkAction)).toBeDefined();
+  expect(buttonSaying(wallet, words.fragmentsPage.linkWallet)).toBeUndefined();
+  const said = wallet.textContent!;
+  expect(said.indexOf(words.seasonReward.linkAction)).toBeLessThan(said.indexOf(sharedWords.fragments.other));
+});
+
 it("offers a visitor who is not signed in no message to another player", async () => {
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
   const { page } = await openHall("/p/qc7af5");
@@ -597,6 +635,23 @@ it("names another player's Realm from its Aspect's roster, and says they have no
   await settled(() => expect(none.page.textContent).toContain(words.hall.noRealm));
 });
 
+it("gives a player their place among every Faction's players, once each Faction's roster is read", async () => {
+  reads.games = [LIVE_SEASON];
+  const member = (entity_id: string, owner: string, glory: string) => ({ entity_id, owner, realm_id: 1, glory });
+  const first = { data: { total: 2, members: [member("1", "0x9", "900"), member("2", "0x111", "300")] } };
+  const second = { data: { total: 1, members: [member("3", "0x8", "600")] } };
+  const placeOn = (page: Element) => page.textContent?.includes(words.hall.inTheRace);
+  reads.rosters = [first, {}];
+  const reading = await openHall("/p/qc7af5");
+  await settled(() => expect(reading.page.textContent).toContain(canonicalRealm(1).name));
+  expect(placeOn(reading.page)).toBe(false);
+  await reading.leave();
+  reads.rosters = [first, second];
+  const read = await openHall("/p/qc7af5");
+  await settled(() => expect(placeOn(read.page)).toBe(true));
+  expect(read.page.textContent).toContain(formatOrdinal(3));
+});
+
 it("marks an Ancient Seal's holder with no game open, the player's own and another's", async () => {
   const marked = (page: Element) => page.querySelector("[data-seal-holder]") !== null;
   const realm = { structures: [HAVOC_REALM] };
@@ -626,7 +681,7 @@ it("shows another player's Order and Seal from the season they were opened from,
   };
   const { order } = canonicalRealm(1);
   reads.games = [LIVE_SEASON];
-  reads.results = { ...reads.results, data: { games: [finished] } };
+  reads.results = { ...reads.results, data: { games: [finished], failures: [] } };
   reads.rosterOf = ({ gameId }) =>
     gameId === finished.game_id
       ? [{ data: { members: [{ owner: "0x111", realm_id: 1, glory: "0", ancient_seal: true }] } }]

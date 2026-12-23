@@ -47,12 +47,7 @@ interface CastleSize {
   width: number;
 }
 
-export function poseAbovePanel(
-  { height, width }: CastleSize,
-  ground: number,
-  panelHeight: number,
-  screen: PlaceScreen,
-): Pose {
+function poseAbovePanel({ height, width }: CastleSize, ground: number, panelHeight: number, screen: PlaceScreen): Pose {
   const size = screen.phone ? "phone" : "desktop";
   const pose = SKINS_POSES[size];
   const seen = 2 * Math.tan((pose.fov * Math.PI) / 360);

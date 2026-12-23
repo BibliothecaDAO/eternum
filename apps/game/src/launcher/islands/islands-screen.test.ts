@@ -2,6 +2,7 @@ import { sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { WAYS } from "@/testing/place-ways";
 import type { IslandsPlace } from "@/three/launcher/islands";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
@@ -9,7 +10,6 @@ import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
 
-import { placePicture } from "@/three/constants/kit-pictures";
 import { type IslandGame, type IslandsFacts, islandsScreen } from "./islands-screen";
 
 const SIZES = [
@@ -34,23 +34,6 @@ const gameNamed = (number: number, entry: IslandGame["entry"] = { word: words.ap
 const ONE = gameNamed(1);
 const NOT_BEGUN = gameNamed(5, null);
 const FIVE = [ONE, gameNamed(2), gameNamed(3), gameNamed(4), NOT_BEGUN];
-
-const doorTo = (place: "skins" | "season" | "shop" | "chat" | "settings", word: string) => ({
-  iconUrl: placePicture(place),
-  word,
-  href: `/${place}`,
-});
-const WAYS = {
-  doors: {
-    skins: doorTo("skins", words.launcherHome.skins),
-    season: { ...doorTo("season", words.desktopAppPlace.season), line: "727th" },
-    shop: doorTo("shop", words.desktopAppPlace.shop),
-    chat: { ...doorTo("chat", words.chat.chat), count: 3 },
-  },
-  settings: doorTo("settings", words.profile.settings),
-  order: 1,
-  follow: vi.fn(),
-};
 
 const FACTS: IslandsFacts = {
   games: { frontier: [ONE], blitz: [], eternum: [] },

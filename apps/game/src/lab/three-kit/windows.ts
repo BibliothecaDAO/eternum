@@ -58,11 +58,3 @@ export const messageCardSamples: PartSamples = ({ kit, iconUrl, pictureUrl, widt
     ),
   ];
 };
-
-export const dockedPanelSamples: PartSamples = ({ kit, width, phone }) =>
-  (["side", "foot"] as const).map((at) =>
-    kit.dockedPanel(
-      { label: "A docked panel", at, width: 320, body: () => [kit.read(LINES[0]!), kit.button("Act", press)] },
-      { width, height: 200, phone },
-    ),
-  );

@@ -3,8 +3,8 @@ import { CODE_PURCHASES } from "@realms-world/identity";
 import type { useCopy } from "@/hooks/use-copy";
 import { type GiftedSealCode, giftSealShareUrl } from "@/shell/play/gifted-seal-codes";
 import { purchaseSummary } from "@/shell/shop/fragment-payment";
-import { button, chip, icon, listRow } from "@/three/ui/ui-kit";
-import type { UiBox } from "@/three/ui/ui-node";
+import { button, chip, icon, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
+import { text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -21,7 +21,12 @@ export const giftRow = (
   return listRow({
     key: eventId,
     lead: [icon(iconUrl(meaning), ROW_ICON)],
-    title: code ?? (redeemed ? words.shop.giftCodeUsed : words.shop.gifting),
+    title:
+      code === null
+        ? redeemed
+          ? words.shop.giftCodeUsed
+          : words.shop.gifting
+        : text(code, TYPE.strong, TONE.ink, { lines: 1, leastSize: TYPE.label.size }),
     detail: words.shop.giftCodeOf(label),
     wraps: true,
     end: redeemed ? [chip(words.shop.giftCodeUsed, { tint: "good" })] : undefined,
