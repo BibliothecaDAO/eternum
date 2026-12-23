@@ -29,6 +29,7 @@ export interface Place {
   arriveFrom?(screen: PlaceScreen): PlaceMove;
   leaveTo?(screen: PlaceScreen): PlaceMove;
   lens?(pose: Pose): Lens;
+  shown(): void;
   advance(seconds: number, pose: Pose): void;
   dispose(): void;
 }

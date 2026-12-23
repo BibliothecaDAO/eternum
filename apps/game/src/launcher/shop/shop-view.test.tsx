@@ -255,8 +255,12 @@ const inFlight = (payment: { quoteId: string; hash: string | null; fragments: nu
 const KEPT = `${PAYMENT_IN_FLIGHT_KEY}:${player.account}`;
 const LORDS_ROW = '[data-pay-token="lords"]';
 
-const openShop = (at = "/shop", width = 1440): Promise<LauncherPage> =>
-  openLauncherPage({ "/shop": <ShopView /> }, { at, width });
+const openShop = async (at = "/shop", width = 1440): Promise<LauncherPage> => {
+  const opened = await openLauncherPage({ "/shop": <ShopView /> }, { at, width });
+  if (directoryGames.isKnown)
+    await settled(() => expect(opened.page.querySelectorAll("[data-loading]")).toHaveLength(0));
+  return opened;
+};
 
 const turnTo = (page: Element, label: string) =>
   act(async () => {
@@ -271,7 +275,7 @@ const priceOf = (page: Element, name: string) =>
 const buy = (page: Element, name: string) => act(async () => priceOf(page, name)!.click());
 
 const buyFragments = async (page: Element, fragments = 500) => {
-  await turnTo(page, words.shop.fragmentsHeading);
+  await turnTo(page, words.shop.tabs.fragments);
   await buy(page, words.fragmentsPage.pack(fragments));
 };
 
@@ -343,12 +347,12 @@ it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at
   expect(packs.map((packId) => priceOf(page, words.shop.packs[packId])?.textContent)).toEqual(
     packs.map((packId) => words.fragmentsPage.price(SHOP_PACKS[packId].cents)),
   );
-  await turnTo(page, words.shop.fragmentsHeading);
+  await turnTo(page, words.shop.tabs.fragments);
   const bundles = Object.values(STORE_PRODUCTS);
   expect(bundles.map(({ fragments }) => priceOf(page, words.fragmentsPage.pack(fragments))?.textContent)).toEqual(
     bundles.map(({ cents }) => words.fragmentsPage.price(cents)),
   );
-  await turnTo(page, words.shop.itemsHeading);
+  await turnTo(page, words.shop.tabs.items);
   const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
   expect(supplies).toEqual([...SHOP_ITEM_KINDS]);
 });
@@ -363,7 +367,7 @@ it.each([
   expect(packs).toEqual(["Welcome", ...shopPacksOffered(null, null)]);
   expect(packs).not.toContain("SwordsShields5");
   expect(page.textContent).not.toContain(sharedWords.gameModeNames.blitz);
-  await turnTo(page, words.shop.itemsHeading);
+  await turnTo(page, words.shop.tabs.items);
   const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
   expect(supplies).toEqual([...shopItemKindsFor(null, GAME.gameId)]);
   expect(supplies).not.toContain("Sword");
@@ -412,7 +416,8 @@ it.each<[string, Partial<MomentRows>, string[]]>([
   playerWith(moments);
   const { page } = await openShop();
   await settled(() => expect(packsOn(page)).toEqual(["Welcome", ...opened, ...ALWAYS.slice(1)]));
-  expect(page.textContent?.includes(words.shop.closesWithBoon)).toBe(opened.includes("Boon"));
+  const boon = page.querySelector('[data-shop-pack="Boon"]');
+  expect(boon?.textContent?.includes(words.shop.closesWithBoon) ?? false).toBe(opened.includes("Boon"));
 });
 
 it.each<[string, Partial<MomentRows>]>([
@@ -423,6 +428,53 @@ it.each<[string, Partial<MomentRows>]>([
   const { page } = await openShop();
   await settled(() => expect(answered).toEqual(expect.arrayContaining(["BoonPackClaimed", "BoonDay"])));
   await settled(() => expect(packsOn(page)).toEqual(ALWAYS));
+});
+
+const closedPacksOn = (page: Element) =>
+  [...page.querySelectorAll("[data-shop-pack-closed]")].map((row) => row.getAttribute("data-shop-pack-closed"));
+
+it("says when each pack not open yet opens, and sells none of them", async () => {
+  playerWith({ castle: RealmLevels.City, claimed: ["City"] });
+  const { page } = await openShop();
+  await settled(() => expect(closedPacksOn(page)).toEqual(["Kingdom", "Empire", "Boss", "Boon"]));
+  for (const pack of ["Kingdom", "Empire", "Boss", "Boon"] as const) {
+    expect(page.querySelector(`[data-shop-pack-closed="${pack}"]`)!.textContent).toContain(
+      words.shop.packOpensWhen[pack],
+    );
+    const price = priceOf(page, words.shop.packs[pack])!;
+    expect(price.textContent).toBe(words.fragmentsPage.price(SHOP_PACKS[pack].cents));
+    expect(price.disabled).toBe(true);
+  }
+});
+
+it("says what a first purchase gives before anything is paid, on every tab, until the gift was received", async () => {
+  playerWith({});
+  const { page } = await openShop();
+  await settled(() => expect(page.querySelector("[data-shop-gift]")).not.toBeNull());
+  await turnTo(page, words.shop.tabs.fragments);
+  expect(page.querySelector("[data-shop-gift]")!.textContent).toContain(words.shop.firstPurchase.line);
+});
+
+it("says the gift is on its way once a payment was delivered and the gift is not there yet", async () => {
+  playerWith({});
+  installWallet("argentX", { account: WALLET });
+  pricesFragments();
+  delivers({ state: "delivered", fragments: 500 });
+  const { page } = await openShop();
+  await buyFragments(page);
+  await payInLords(page);
+  await settled(() => expect(page.querySelector('[data-fragments-delivered="500"]')).not.toBeNull());
+  await press(page, words.shop.collect);
+  const gift = page.querySelector("[data-shop-gift]")!.textContent!;
+  expect(gift).toContain(words.shop.firstPurchase.onItsWay);
+  expect(gift).not.toContain(words.shop.firstPurchase.line);
+});
+
+it("no longer offers the first purchase's gift once it was received", async () => {
+  playerWith({ giftReceived: true });
+  const { page } = await openShop();
+  await settled(() => expect(closedPacksOn(page)).not.toEqual([]));
+  expect(page.querySelector("[data-shop-gift]")).toBeNull();
 });
 
 it("opens a moment's pack on what it holds and its price", async () => {
@@ -850,7 +902,7 @@ it("holds the Seal's payments, dollars too, while one sent in the match waits fo
 const supply = SHOP_ITEM_KINDS[0]!;
 const supplyPrice = SHOP_ITEM_PRICE[supply];
 const askSupply = async (page: Element, kind = supply) => {
-  await turnTo(page, words.shop.itemsHeading);
+  await turnTo(page, words.shop.tabs.items);
   await buy(page, words.shop.items[kind].name);
 };
 

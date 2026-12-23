@@ -77,7 +77,6 @@ export {
   type RaceMemberRow,
 } from "./views/race";
 export {
-  questBonusFrom,
   questBonusPercent,
   questBonusPercents,
   settledRealmBonus,
@@ -128,10 +127,10 @@ export { BOON_PACK_MODELS, readBoonPackDay } from "./views/boon-pack";
 export { CURRENT_SEASON_MODELS, currentSeasonIn } from "./views/current-season";
 export { readSiteReward } from "./views/site-effects";
 export {
-  BEST_VALUE_PACK,
   boonPackClaim,
   directShopTargetCents,
   isOnceOnlyShopPack,
+  FIRST_PURCHASE_FRAGMENTS,
   isPackForSale,
   isShopPackId,
   needsBlitzSeason,
@@ -142,7 +141,6 @@ export {
   shopItemKindsFor,
   shopPacksOffered,
   ONCE_ONLY_SHOP_PACKS,
-  packRetailCents,
   packSavingsPercent,
   REPEATABLE_SHOP_PACKS,
   SEAL_PRICE_CENTS,
@@ -156,5 +154,5 @@ export {
   type ShopPackId,
   type ShopStanding,
 } from "./views/shop";
-export { packClaimsIn, realmStandingIn } from "./views/shop-standing";
+export { isFirstPurchaseGiftReceived, packClaimsIn, realmStandingIn } from "./views/shop-standing";
 export { GUARD_MODELS } from "../utils/army";

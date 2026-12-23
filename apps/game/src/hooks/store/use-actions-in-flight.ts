@@ -1,4 +1,4 @@
-import { type SentCommand, untilApplied, untilSettled } from "@/sync/action-outcome";
+import { type SentCommand, untilApplied } from "@/sync/action-outcome";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import type { BuildingType } from "@bibliothecadao/types";
 import { useMemo } from "react";
@@ -104,13 +104,6 @@ export const sendOnce = async <S extends Subject>(
     free(hold, applied);
   }
 };
-
-export const payOnce = <S extends Subject>(
-  subject: S,
-  key: Key,
-  what: InFlight[S],
-  send: () => Promise<SentCommand>,
-): Promise<string | null> => holdOnce(subject, key, what, () => untilSettled(send()));
 
 export const holdOnce = async <S extends Subject, T>(
   subject: S,

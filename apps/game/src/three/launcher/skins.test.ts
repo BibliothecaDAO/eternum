@@ -87,7 +87,13 @@ it.each(SCREENS.flatMap((screen) => CASTLES.map((castle) => ({ screen, castle })
 it("asks again for a castle whose model did not load the first time", async () => {
   const lost = new Error("the connection dropped");
   const asked = vi.spyOn(gltfLoader, "loadAsync").mockRejectedValue(lost);
-  const land = { scene: new Scene(), stand: () => ({}) as never, advance: () => {}, dispose: () => {} };
+  const land = {
+    scene: new Scene(),
+    stand: () => ({}) as never,
+    advance: () => {},
+    shown: () => {},
+    dispose: () => {},
+  };
   const wardrobe = standWardrobe(land, { compile: async () => {} }, () => GROUND);
   const castle = { code: 0, aspect: null, rank: 0 } as const;
   await expect(wardrobe.wear(castle)).rejects.toBe(lost);

@@ -18,7 +18,7 @@ import { shopItemMeaning, troopSkinMeaning } from "@/ui/design-system/domain-ico
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
-export const shopItemKindsIn = (store: Pick<NativeFactStore, "get">, gameId: number): readonly ShopItemKind[] =>
+const shopItemKindsIn = (store: Pick<NativeFactStore, "get">, gameId: number): readonly ShopItemKind[] =>
   shopItemKindsFor(currentSeasonIn(store), gameId);
 
 export const ACCOUNT_ITEM_MODELS = ["AccountItem", "CurrentSeason", "GameRelease"] as const;
@@ -88,12 +88,6 @@ export const fragmentsItem = (fragments: number): OfferItem => ({
 export const purchaseItems = (purchase: ShopPurchase, questBonusPercent: number | null): readonly OfferItem[] =>
   purchase.kind === "seal" ? sealItems(questBonusPercent) : packItems(purchase.packId, questBonusPercent);
 
-export const packHoldsSeveralKinds = (packId: PackForSale): boolean =>
-  SHOP_PACKS[packId].items.length + (SHOP_PACKS[packId].fragments > 0 ? 1 : 0) > 1;
-
-export const packContents = (packId: PackForSale): readonly { kind: ShopItemKind; count: number }[] =>
-  SHOP_PACKS[packId].items;
-
 const readAccountItemCount = (
   store: Pick<NativeFactStore, "get">,
   gameId: number,
@@ -132,18 +126,6 @@ export const readPackClaimed = (
   account: bigint,
   packId: PackForSale,
 ): boolean => store.get("PackClaimed", { game_id: gameId, account, pack_id: packId })?.claimed === true;
-
-export const readGiftSealPurchaseCount = (
-  store: Pick<NativeFactStore, "rows">,
-  gameId: number,
-  buyer: bigint,
-): number => {
-  let count = 0;
-  for (const row of store.rows("GiftSealPurchase")) {
-    if (row.game_id === gameId && row.buyer === buyer) count += 1;
-  }
-  return count;
-};
 
 export const useAccountItemCount = (kind: ShopItemKind): number | undefined => {
   const address = useGame().account?.account?.address;

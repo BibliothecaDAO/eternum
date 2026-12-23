@@ -421,15 +421,26 @@ const fromMenu = async (word: string) => {
   await act(async () => menuRow(word).click());
 };
 
+it("opens a phone's Shop from the Menu as a page, which its × closes", async () => {
+  viewport.set(390);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  await renderHud();
+  await fromMenu(words.shop.title);
+  expect(surfaceNamed("Menu")).toBeNull();
+  const page = surfaceNamed(words.shop.title)!;
+  expect(page.hasAttribute("data-shop-page")).toBe(true);
+  await act(async () => page.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+  expect(surfaceNamed(words.shop.title)).toBeNull();
+});
+
 const PHONE_SURFACES = {
   chat: { label: "Chat", open: () => pressPlace("Chat") },
   season: { label: "Season", open: () => pressPlace("Season") },
   settings: { label: "Settings", open: () => fromMenu("Settings") },
-  shop: { label: "Shop", open: () => fromMenu("Shop") },
 } satisfies Record<
   Exclude<
     HudSurface,
-    "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today" | "cart" | "achievements"
+    "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today" | "cart" | "achievements" | "shop"
   >,
   { label: string; open: () => Promise<unknown> }
 >;
@@ -705,8 +716,8 @@ it("displays held Fragments on the HUD realm card, not in the closed shop's head
   expect(fragmentsButton?.textContent).toContain("15");
 
   await act(async () => fragmentsButton!.click());
-  expect(host.querySelector("[data-kit-sheet] [data-shop=closed]")).not.toBeNull();
-  expect(document.querySelector(`[aria-label="${wordTable.shop.title}"] .ui-frame__head .ui-chip`)).toBeNull();
-  expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
-  expect(document.querySelector("[data-offer-buy]")).toBeNull();
+  const shop = document.querySelector("[data-kit-sheet][data-shop-page]")!;
+  expect(shop.textContent).toContain(wordTable.fragmentsPage.closedLine);
+  expect(shop.textContent).not.toContain(wordTable.shop.fragments(15));
+  expect(shop.querySelector("[data-shop-seal], [data-shop-pack], [data-shop-supply]")).toBeNull();
 });
