@@ -2,6 +2,7 @@ import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import type { DirectoryGame } from "@/shell/herald";
+import { appQueryClient } from "@/runtime/query-client";
 import { launcherLayers } from "@/three/game-ui/game-layers";
 import { gameKeyOf } from "@/shell/season-tab/results-link";
 
@@ -125,6 +126,7 @@ vi.mock("@/shell/herald", async (importOriginal) => {
 });
 afterEach(() => {
   window.history.replaceState(null, "", "/");
+  appQueryClient.clear();
   reads.directory = DIRECTORY_DOWN;
   reads.board = BOARD_WAITING;
   reads.settled = NO_HISTORY;
