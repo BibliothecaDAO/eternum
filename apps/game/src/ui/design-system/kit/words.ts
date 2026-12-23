@@ -2944,6 +2944,7 @@ const BUILDING_PANEL_WORDS = {
   confirmDelete: "Confirm delete",
   delete: "Delete",
   refund: (labor: string) => `You get ${labor} ${LABOR} back.`,
+  refundStorageFull: "Storage full",
 } as const;
 
 const TILE_PANEL_WORDS = {

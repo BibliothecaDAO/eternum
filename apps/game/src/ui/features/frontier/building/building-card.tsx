@@ -80,10 +80,10 @@ const removalRefund = (
   { game_id, entity_id }: NativeRows["Structure"],
   { innerCol, innerRow }: TappedBuilding,
   tick: number,
-): number | undefined => {
+): BuildingOrders["removal"]["refund"] => {
   const placed = store.get("Building", { game_id, structure_id: entity_id, inner_col: innerCol, inner_row: innerRow });
   const refund = placed && new ResourceManager(store, safeInteger(entity_id), game_id).demolitionRefund(placed, tick);
-  return refund === undefined ? undefined : Number(refund / RESOURCE_PRECISION_BIGINT);
+  return refund && { ...refund, back: Number(refund.back / RESOURCE_PRECISION_BIGINT) };
 };
 
 const useRemoval = (
