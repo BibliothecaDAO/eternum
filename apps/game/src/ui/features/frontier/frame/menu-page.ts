@@ -1,5 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { kitOf } from "@/three/ui/ui-kit";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -54,30 +54,31 @@ const tileSize = (width: number, tablet: boolean) => {
 
 const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number): UiNode => {
   const { badge, panel } = kitOf(look);
-  return stack(
-    [
-      panel({
-        face: "quiet",
-        width,
-        height,
-        gap: 8,
-        align: "center",
-        justify: "center",
-        label: tile.label,
-        ...opened(tile),
-        body: [image(iconUrl(tile.icon), ICON_SIZE), text(tile.label, look.type.caps, look.tone.ink)],
-      }),
-      tile.dot && { ...badge({ label: tile.dot }), offset: [width - 20, 12] as const },
-      tile.badge &&
-        row([badge({ word: tile.badge.count, label: tile.badge.label, size: "large" })], {
-          width,
-          pad: [8, 8, 0, 0],
-          justify: "end",
-          untouched: true,
-        }),
+  const face = column([image(iconUrl(tile.icon), ICON_SIZE), text(tile.label, look.type.caps, look.tone.ink)], {
+    gap: 8,
+    align: "center",
+  });
+  return panel({
+    face: "quiet",
+    key: tile.label,
+    label: tile.label,
+    ...opened(tile),
+    body: [
+      stack(
+        [
+          stack([face], { width, height, align: "center", justify: "center" }),
+          tile.dot && { ...badge({ label: tile.dot }), offset: [width - 20, 12] as const },
+          tile.badge &&
+            row([badge({ word: tile.badge.count, label: tile.badge.label, size: "large" })], {
+              width,
+              pad: [8, 8, 0, 0],
+              justify: "end",
+            }),
+        ],
+        { width, height },
+      ),
     ],
-    { key: tile.label, width, height },
-  );
+  });
 };
 
 const opened = ({ open }: MenuTile) =>

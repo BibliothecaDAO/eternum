@@ -123,27 +123,30 @@ const tab = (look: HudLook, width: number, view: TabView): UiBox => {
     [text(label, type.tab, current ? tone.ink : tone.muted, { lines: 1, shrink: true }), chevron && art(chevron, 11)],
     { gap: 2, align: "center" },
   );
-  return stack(
-    [
-      kitOf(look).panel({
-        face: "bare",
-        chosen: current,
-        width,
-        height: TAB_HEIGHT,
-        gap: 4,
-        pad: [6, 2, 4, 2],
-        align: "center",
-        justify: "center",
-        label: spoken,
-        press,
-        disabled: !press,
-        attributes: { ...attributes, ...(current && { "aria-current": "page" }) },
-        body: [art(icon, 24, press ? 1 : FAINT), name],
-      }),
-      count && tabCount(look, count, width),
+  return kitOf(look).panel({
+    face: "bare",
+    chosen: current,
+    label: spoken,
+    press,
+    disabled: !press,
+    attributes: { ...attributes, ...(current && { "aria-current": "page" }) },
+    body: [
+      stack(
+        [
+          column([art(icon, 24, press ? 1 : FAINT), name], {
+            width,
+            height: TAB_HEIGHT,
+            gap: 4,
+            pad: [6, 2, 4, 2],
+            align: "center",
+            justify: "center",
+          }),
+          count && tabCount(look, count, width),
+        ],
+        { width, height: TAB_HEIGHT },
+      ),
     ],
-    { width, height: TAB_HEIGHT },
-  );
+  });
 };
 
 const countTint = ({ good }: NonNullable<PlaceView["count"]>) => (good ? "good" : undefined);
@@ -155,7 +158,6 @@ const tabCount = (look: HudLook, count: NonNullable<PlaceView["count"]>, width: 
     tint: countTint(count),
   }),
   offset: [width / 2 + 5, 1],
-  untouched: true,
 });
 
 export const placeButtons = (look: HudLook, places: readonly PlaceView[], glory: GloryView | null): UiBox =>
