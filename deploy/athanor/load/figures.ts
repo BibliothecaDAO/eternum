@@ -73,7 +73,6 @@ export function figuresOf(window: Window, samples: readonly Sample[], watched: W
   return {
     ...window,
     outcomes: tally(sent, ({ outcome }) => outcome),
-    kinds: tally(sent, ({ kind }) => kind),
     refusals: tally(
       sent.filter(({ outcome }) => outcome !== "applied"),
       ({ kind, reason }) => `${kind}: ${reason ?? "no answer"}`,
@@ -162,8 +161,9 @@ function firstBreaks(
     ],
   ];
   return candidates
-    .flatMap(([what, at]) => (at === undefined ? [] : [{ what, afterSeconds: Math.round((at - window.from) / 1_000) }]))
-    .sort((left, right) => left.afterSeconds - right.afterSeconds);
+    .flatMap(([what, at]) => (at === undefined ? [] : [{ what, at }]))
+    .sort((left, right) => left.at - right.at)
+    .map(({ what, at }) => ({ what, afterSeconds: Math.round((at - window.from) / 1_000) }));
 }
 
 export type BoxLoad = Record<string, { cpuPercent: Distribution | null; memoryBytes: Distribution | null }>;

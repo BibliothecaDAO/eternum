@@ -5,7 +5,7 @@ import { readHerald } from "@bibliothecadao/eternum/shard";
 import environments from "../../first/environments.json";
 import { boxLoad, readLines } from "./box";
 import type { Arrival, Job, Report, Request } from "./crowd";
-import { figuresOf, type Played, playedOrFailed, windowsUntil } from "./figures";
+import { figuresOf, type Played, playedOrFailed, type Window, windowsUntil } from "./figures";
 import { pauseIn } from "./pause";
 import type { Sample } from "./player";
 import { reportOf } from "./report";
@@ -51,15 +51,13 @@ const scenarios: Record<string, (stage: Stage, run: number) => Promise<Played>> 
 
 async function steadyPlay({ crowd, setting }: Stage) {
   const seats = await seatOnline(crowd, setting);
-  const refused = seats.samples.find(({ outcome }) => outcome !== "applied");
-  if (refused) throw new Error(`Player ${refused.player} did not enter, ${refused.kind}: ${refused.reason}`);
   const from = Date.now();
   const until = from + minutes(setting.minutes);
   console.error(`the first of ${setting.online} players plays at ${new Date(from).toISOString()}`);
   const { samples } = await crowd.play("play", until);
   const to = Date.now();
   console.error(`the last play ended at ${new Date(to).toISOString()}${to < until ? ", before its time" : ""}`);
-  return { windows: [{ label: "steady play", from, to }], ...seats, samples };
+  return thenPlayed(seats, [{ label: "steady play", from, to }], samples);
 }
 
 async function joinRush({ crowd, setting }: Stage, run: number) {
@@ -84,14 +82,11 @@ async function dayEnd({ crowd, target, setting }: Stage) {
   const endsAt = await nextDayEnd(target, day, crowd);
   await crowd.pause(endsAt - day - Date.now());
   const { samples } = await crowd.play("play", endsAt + day);
-  return {
-    windows: [
-      { label: "before the day ends", from: endsAt - day, to: endsAt },
-      { label: "after the day ends", from: endsAt, to: endsAt + day },
-    ],
-    ...seats,
-    samples,
-  };
+  const windows = [
+    { label: "before the day ends", from: endsAt - day, to: endsAt },
+    { label: "after the day ends", from: endsAt, to: endsAt + day },
+  ];
+  return thenPlayed(seats, windows, samples);
 }
 
 async function deepCatchUp({ crowd, setting }: Stage) {
@@ -99,22 +94,23 @@ async function deepCatchUp({ crowd, setting }: Stage) {
   await crowd.pause(minutes(setting.minutes));
   const from = Date.now();
   const { samples } = await crowd.play("play", from + minutes(setting.minutes));
-  return { windows: [{ label: "all act after a quiet spell", from, to: Date.now() }], ...seats, samples };
+  return thenPlayed(seats, [{ label: "all act after a quiet spell", from, to: Date.now() }], samples);
 }
 
 async function busyFights({ crowd, setting }: Stage) {
   const seats = await seatOnline(crowd, setting);
-  const gathering = await crowd.play("gather", Date.now() + minutes(setting.minutes));
+  const gatherFrom = Date.now();
+  const gathering = await crowd.play("gather", gatherFrom + minutes(setting.minutes));
   const from = Date.now();
   const fighting = await crowd.play("fight", from + minutes(1));
-  return {
-    windows: [{ label: "all fight at once", from, to: Date.now() }],
-    ...seats,
-    samples: [...gathering.samples, ...fighting.samples],
-  };
+  const windows = [
+    { label: "armies gather", from: gatherFrom, to: from },
+    { label: "all fight at once", from, to: Date.now() },
+  ];
+  return thenPlayed(seats, windows, [...gathering.samples, ...fighting.samples]);
 }
 
-async function seatOnline(crowd: Crowd, { online }: Setting) {
+async function seatOnline(crowd: Crowd, { online }: Setting): Promise<Played> {
   const from = Date.now();
   const seats = await crowd.enter(
     numbers(0, online).map((player) => ({
@@ -124,8 +120,14 @@ async function seatOnline(crowd: Crowd, { online }: Setting) {
       stays: true,
     })),
   );
-  return { ...seats, called: online };
+  return { windows: [{ label: "players enter", from, to: Date.now() }], ...seats, called: online };
 }
+
+const thenPlayed = (seats: Played, windows: Window[], samples: Sample[]): Played => ({
+  ...seats,
+  windows: [...seats.windows, ...windows],
+  samples: [...seats.samples, ...samples],
+});
 
 async function nextDayEnd(
   { heraldUrl, gameId }: Target,

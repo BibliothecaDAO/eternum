@@ -181,3 +181,12 @@ test("a run that fails is named in the report beside the runs that finished", as
   expect(text).toContain("## all fight at once (1 runs)");
   expect(text).toContain("## a run that failed: Herald answered 502 (1 runs)");
 });
+
+test("two breaks in the same second keep the order they came in", () => {
+  const slow = sample(4_400, { answeredMs: 2_500 });
+  const silent = [block(1, 2_000, 2_000), block(2, 3_600, 3_600), block(3, 7_000, 7_000), block(4, 9_900, 9_900)];
+  expect(figuresOf(window, [slow], { ...watched, blocks: silent }).brokeFirst).toEqual([
+    { what: "blocks came over 3000 ms apart", afterSeconds: 3 },
+    { what: "an answer took over 2000 ms", afterSeconds: 3 },
+  ]);
+});
