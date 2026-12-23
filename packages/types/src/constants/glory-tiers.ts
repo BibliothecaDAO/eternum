@@ -17,5 +17,5 @@ export const gloryTierName = (tier: GloryTier): string => GLORY_TIERS[tier].name
 export const gloryTierOf = (eternalGlory: bigint | string | undefined): GloryTier | undefined => {
   if (eternalGlory === undefined) return undefined;
   const won = BigInt(eternalGlory);
-  return gloryTiers.findLast(({ glory }) => won >= glory * RESOURCE_PRECISION_BIGINT)?.id;
+  return gloryTiers.filter(({ glory }) => won >= glory * RESOURCE_PRECISION_BIGINT).at(-1)?.id;
 };
