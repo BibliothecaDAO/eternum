@@ -51,6 +51,7 @@ const FOOT = 24;
 const EDGE = 8;
 const HEAD = 64;
 const GAMES_WIDTH = 368;
+const ROWS_PAD = [0, 10, 14, 10] as const;
 
 const gamesPlate = (island: Island, games: readonly IslandGame[], width: number, tallest: number): UiBox => {
   const first = games.find(({ entry }) => entry !== null);
@@ -72,7 +73,14 @@ const gamesPlate = (island: Island, games: readonly IslandGame[], width: number,
   };
   const plate = (rows: UiBox) =>
     column(
-      [panel({ title: sharedWords.gameModeNames[island], iconUrl: AGE_EMBLEM[island], body: [rows], flush: true })],
+      [
+        panel({
+          title: sharedWords.gameModeNames[island],
+          iconUrl: AGE_EMBLEM[island],
+          body: [column([rows], { pad: ROWS_PAD })],
+          flush: true,
+        }),
+      ],
       {
         key: island,
         width: Math.min(GAMES_WIDTH, width - 2 * EDGE),
