@@ -24,15 +24,24 @@ export interface DayView {
   press: () => void;
 }
 
-interface PhoneBarView {
+interface PhoneStockView {
   realmName: string | null;
   sealed: boolean;
   realmOpen: boolean;
   openRealm?: () => void;
   stores: readonly StoreFigure[];
-  fragments?: { held: number | null; open: boolean; press: () => void };
-  day: UiNode;
-  menu: { open: boolean; dot?: string; press: () => void };
+}
+
+interface FragmentsView {
+  held: number | null;
+  open: boolean;
+  press: () => void;
+}
+
+interface MenuButtonView {
+  open: boolean;
+  dot?: string;
+  press: () => void;
 }
 
 const barSizes = (width: number) =>
@@ -44,34 +53,32 @@ const barSizes = (width: number) =>
 
 type BarSizes = ReturnType<typeof barSizes>;
 
-export const phoneBar = (look: HudLook, view: PhoneBarView, width: number): UiBox => {
-  const sizes = barSizes(width);
+interface BarSides {
+  left: readonly UiNode[];
+  middle: readonly UiNode[];
+  right: readonly UiNode[];
+}
+
+export const barAcross = (look: HudLook, { left, middle, right }: BarSides, width: number): UiBox => {
+  const { gap, side } = barSizes(width);
   return stack(
     [
       kitOf(look).shade(width, BAR_SHADE.height, "top", BAR_SHADE.power),
-      row(
-        [
-          stockChips(look, view, sizes),
-          row([], { grow: 1 }),
-          view.fragments && fragmentsChip(look, view.fragments, sizes),
-          view.day,
-          menuButton(look, view.menu),
-        ],
-        {
-          width,
-          height: BAR_HEIGHT,
-          align: "center",
-          gap: sizes.gap,
-          pad: [0, sizes.side, 0, sizes.side],
-        },
-      ),
+      row([...left, row(middle, { grow: 1, gap, justify: "center", align: "center" }), ...right], {
+        width,
+        height: BAR_HEIGHT,
+        align: "center",
+        gap,
+        pad: [0, side, 0, side],
+      }),
     ],
     { width, height: BAR_HEIGHT, element: { tag: "div", attributes: FRAME_BAR_MARK } },
   );
 };
 
-const stockChips = (look: HudLook, view: PhoneBarView, sizes: BarSizes): UiBox => {
+export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): UiBox => {
   const { realmName, sealed, realmOpen, openRealm, stores } = view;
+  const sizes = barSizes(width);
   const press = realmName === null ? undefined : openRealm;
   const style = sizes.label ? look.type.labelStrong : look.type.strong;
   return kitOf(look).panel({
@@ -107,12 +114,9 @@ const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes:
     store.landing,
   );
 
-const fragmentsChip = (
-  look: HudLook,
-  { held, open, press }: NonNullable<PhoneBarView["fragments"]>,
-  sizes: BarSizes,
-): UiBox => {
+export const fragmentsChip = (look: HudLook, { held, open, press }: FragmentsView, width: number): UiBox => {
   const { tone, type } = look;
+  const sizes = barSizes(width);
   const line = held === null ? sharedWords.fragments.other : words.shop.fragments(held);
   return kitOf(look).panel({
     face: "bare",
@@ -134,7 +138,7 @@ const fragmentsChip = (
   });
 };
 
-const menuButton = (look: HudLook, { open, dot, press }: PhoneBarView["menu"]): UiBox => {
+export const menuButton = (look: HudLook, { open, dot, press }: MenuButtonView): UiBox => {
   const { badge, mark } = kitOf(look);
   const disc = mark({ size: MENU_DISC, iconUrl: iconUrl("menu"), label: words.menu, press, expanded: open });
   const attributes = { ...HUD_PART, "data-hud-menu": "", ...(open && { "aria-current": "page" }) };

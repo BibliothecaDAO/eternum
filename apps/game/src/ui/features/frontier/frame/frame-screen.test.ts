@@ -7,7 +7,8 @@ import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
 import { armyTray, tokenRow } from "./army-slots";
 import type { ArmyView } from "./army-view";
-import { frameScreen, type FrameView } from "./frame-screen";
+import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
+import { HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
 const look = hudLook("frontier", false);
 const REALM_HEIGHT = 230;
@@ -29,6 +30,25 @@ const army = (id: number): ArmyView => ({
 
 const standing = (label: string, height: number) => column([], { height, element: { tag: "section", label } });
 
+const EMPTY: FrameGroups = {
+  stock: null,
+  fragments: null,
+  clock: null,
+  menu: null,
+  realm: null,
+  boons: null,
+  quest: null,
+  visitors: null,
+  places: null,
+  boss: null,
+  watching: null,
+  armies: null,
+  tray: null,
+  power: null,
+  visit: null,
+  realmCard: null,
+};
+
 const desktop: FrameView = {
   form: "desktop",
   safe: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -36,22 +56,13 @@ const desktop: FrameView = {
   noticeFoot: 0,
   partIn: (name) => (name === "minimap" ? { build: () => standing(words.hud.minimap, MINIMAP_HEIGHT) } : null),
   coveredByWeb: false,
-  bar: () => null,
-  float: [],
-  realmCard: null,
-  stock: null,
-  realm: standing(words.realm, REALM_HEIGHT),
-  boss: null,
-  power: null,
-  armies: (width) => tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
-  tray: null,
-  tabs: null,
-  crown: null,
-  places: null,
-  menu: null,
-  chips: [],
-  watchingPanel: null,
-  visit: null,
+  picked: "nothing",
+  groups: {
+    ...EMPTY,
+    realm: () => standing(words.realm, REALM_HEIGHT),
+    armies: ({ width }) => tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
+  },
+  menuPage: null,
   layers: null,
 };
 
@@ -100,10 +111,13 @@ it.each([
       {
         ...desktop,
         form: "sideways",
-        realmCard: null,
+        groups: {
+          ...desktop.groups,
+          realm: null,
+          places: ({ width: rail }) => ({ ...standing("tabs", height), width: rail }),
+        },
         partIn: (name) =>
           name === "lesson" ? { build: (space) => ({ ...standing("lesson", 200), width: space.width }) } : null,
-        tabs: (rail) => ({ ...standing("tabs", height), width: rail }),
       },
       width,
       height,
@@ -128,13 +142,16 @@ describe("the top row of a computer", () => {
     const wide = { all: 300, name: 200, none: 100 };
     const view: FrameView = {
       ...desktop,
-      crown: ({ quest }) => [
-        column([], { width: wide[quest], height: 40, element: { tag: "section", label: quest } }),
-        ...Array.from({ length: marks }, () =>
-          column([], { width: 32, height: 32, element: { tag: "section", attributes: { "data-mark": "" } } }),
-        ),
-      ],
-      places: column([], { width: 400, height: 40, element: { tag: "section", label: words.hud.places } }),
+      groups: {
+        ...desktop.groups,
+        quest: ({ brief: { quest } }) =>
+          column([], { width: wide[quest], height: 40, element: { tag: "section", label: quest } }),
+        visitors: () =>
+          Array.from({ length: marks }, () =>
+            column([], { width: 32, height: 32, element: { tag: "section", attributes: { "data-mark": "" } } }),
+          ),
+        places: () => column([], { width: 400, height: 40, element: { tag: "section", label: words.hud.places } }),
+      },
     };
     const drawn = drawPart(look, frameScreen(look, view, width, 900));
     clear = drawn.clear;
@@ -170,10 +187,13 @@ describe("the day's marks beside a phone's lesson", () => {
               },
             }
           : null,
-      realmCard: null,
-      float: Array.from({ length: 5 }, () =>
-        column([], { width: 46, height: 46, element: { tag: "section", attributes: { "data-mark": "" } } }),
-      ),
+      groups: {
+        ...EMPTY,
+        boons: () =>
+          Array.from({ length: 5 }, () =>
+            column([], { width: 46, height: 46, element: { tag: "section", attributes: { "data-mark": "" } } }),
+          ),
+      },
     };
     const drawn = drawPart(look, frameScreen(look, view, 360, 800));
     clear = drawn.clear;
@@ -197,9 +217,7 @@ describe("a notice over a phone's map", () => {
           ...desktop,
           form: "phone",
           noticeFoot,
-          realmCard: null,
-          armies: null,
-          bar: () => standing("bar", 48),
+          groups: { ...EMPTY, clock: () => standing("bar", 28) },
           partIn: (name) => (name === "lesson" ? { build: () => standing("lesson", 120) } : null),
         },
         390,
@@ -212,7 +230,7 @@ describe("a notice over a phone's map", () => {
   };
 
   it("moves the lesson below it, and gives the lesson its place back once it goes", () => {
-    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([64, 138, 64]);
+    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([60, 138, 60]);
   });
 });
 
@@ -232,8 +250,7 @@ describe("the phone's armies", () => {
       ...desktop,
       form: "phone",
       partIn: () => null,
-      realmCard: null,
-      armies: (width) => tokenRow(phoneLook, [poisoned], width),
+      groups: { ...EMPTY, armies: ({ width }) => tokenRow(phoneLook, [poisoned], width) },
       layers: {
         middle: 120,
         draw: (width) => column([], { width, height: 200, element: { tag: "div", label: words.mapView } }),
@@ -266,10 +283,13 @@ describe("the Veil boss on the frame", () => {
   const phoneView: FrameView = {
     ...desktop,
     form: "phone",
-    realmCard: null,
     partIn: () => null,
-    boss: (room) => ({ ...standing("boss", 56), width: room }),
-    power: standing("power", 46),
+    groups: {
+      ...desktop.groups,
+      realm: null,
+      boss: ({ width }) => ({ ...standing("boss", 56), width }),
+      power: () => standing("power", 46),
+    },
   };
   const drawnAt = (view: FrameView, width: number, height: number) => {
     const drawn = drawPart(look, frameScreen(look, view, width, height));
@@ -285,9 +305,93 @@ describe("the Veil boss on the frame", () => {
   });
 
   it("puts the beaten boss's power under the Realm on a computer, clear of the minimap", () => {
-    const named = drawnAt({ ...desktop, power: standing("power", 46) }, 1_440, 900);
+    const named = drawnAt(
+      { ...desktop, groups: { ...desktop.groups, power: () => standing("power", 46) } },
+      1_440,
+      900,
+    );
     const top = pageTop(named("power"));
     expect(top).toBeGreaterThanOrEqual(pageTop(named(words.realm)) + REALM_HEIGHT);
     expect(top + 46).toBeLessThanOrEqual(pageTop(named(words.hud.minimap)));
+  });
+});
+
+describe("a group's one line in the table of seats", () => {
+  const CORNERS = ["topLeft", "top", "topRight", "bottomLeft", "bottom", "bottomRight"] as const;
+  const GROUPS = Object.keys(HUD_SEATS) as HudGroup[];
+  const PAGES = { phone: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } } as const;
+  const SIDE = { phone: "phone", desktop: "computer" } as const;
+
+  const everythingOn = (form: keyof typeof PAGES): FrameView => {
+    const mark = (label: string) => column([], { width: 40, height: 30, element: { tag: "section", label } });
+    const groups = Object.fromEntries(Object.keys(EMPTY).map((name) => [name, () => mark(name)]));
+    const parts = { lesson: "lesson", notice: "notice", quest: "questCard", minimap: "minimap" } as const;
+    return {
+      ...desktop,
+      form,
+      partIn: (name) => (name in parts ? { build: () => mark(parts[name as keyof typeof parts]) } : null),
+      groups: { ...(groups as unknown as FrameGroups), realmCard: null },
+    };
+  };
+
+  const seatedAs = (form: keyof typeof PAGES, group: HudGroup, seat: HudSeat): HudSeats => ({
+    ...HUD_SEATS,
+    [group]: { ...HUD_SEATS[group], [SIDE[form]]: seat },
+  });
+
+  const placeOf = (view: FrameView, group: HudGroup, seats?: HudSeats) => {
+    const { width, height } = PAGES[view.form as keyof typeof PAGES];
+    const drawn = drawPart(look, frameScreen(look, view, width, height, seats));
+    const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${group}"]`);
+    const box = part && boxOf(part);
+    drawn.clear();
+    if (!box) return null;
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(width);
+    expect(box.foot).toBeLessThanOrEqual(height);
+    return { across: (box.left + box.right) / 2 / width, down: (box.top + box.foot) / 2 / height };
+  };
+
+  const standsAt = (at: HudCorner, { across, down }: { across: number; down: number }): boolean => {
+    const rightEdge = at.startsWith("top") ? down < 0.5 : down > 0.5;
+    if (at.endsWith("Left")) return rightEdge && across < 0.5;
+    return rightEdge && (at.endsWith("Right") ? across > 0.5 : true);
+  };
+
+  describe.each(["phone", "desktop"] as const)("on a %s", (form) => {
+    const movable = GROUPS.filter((group) => !["sheet", "realmCard", "today"].includes(group));
+
+    it.each(movable.flatMap((group) => CORNERS.map((at) => [group, at] as const)))("moves %s to %s", (group, at) => {
+      const place = placeOf(everythingOn(form), group, seatedAs(form, group, { at, line: 1, when: "always" }));
+      expect(place && standsAt(at, place)).toBe(true);
+    });
+
+    it("shows it only while something is picked, or an army, when its line says so", () => {
+      const shown = (when: HudSeat["when"]) =>
+        (["nothing", "place", "army"] as const).filter(
+          (picked) =>
+            placeOf(
+              { ...everythingOn(form), picked },
+              "stock",
+              seatedAs(form, "stock", { at: "topLeft", line: 0, when }),
+            ) !== null,
+        );
+      expect(shown("always")).toEqual(["nothing", "place", "army"]);
+      expect(shown("picked")).toEqual(["place", "army"]);
+      expect(shown("nothingPicked")).toEqual(["nothing"]);
+      expect(shown("armyPicked")).toEqual(["army"]);
+      expect(shown("noArmyPicked")).toEqual(["nothing", "place"]);
+    });
+  });
+
+  it("hides what stands between an open sheet and the edge, and keeps the bar at the edge and the notice", () => {
+    const view: FrameView = { ...everythingOn("phone"), menuPage: () => standing("sheet", 300) };
+    expect(placeOf(view, "sheet")).not.toBeNull();
+    expect(placeOf(view, "armies")).toBeNull();
+    expect(placeOf(view, "visit")).toBeNull();
+    expect(placeOf(view, "places")).not.toBeNull();
+    expect(placeOf(view, "notice")).not.toBeNull();
+    expect(placeOf(view, "stock")).not.toBeNull();
   });
 });

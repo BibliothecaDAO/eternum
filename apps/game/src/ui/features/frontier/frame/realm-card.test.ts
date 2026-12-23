@@ -193,7 +193,7 @@ it("opens the Realm card from the Realm's name on a computer, on the map too", (
     cut: undefined,
     landingOn: () => undefined,
   });
-  const drawn = drawPart(look, realmStrip(look, view, []));
+  const drawn = drawPart(look, realmStrip(look, view));
   clear = drawn.clear;
   drawn.surface.querySelector<HTMLElement>(`button[aria-label="${FACTS.name}"]`)!.click();
   expect(press).toHaveBeenCalledTimes(1);

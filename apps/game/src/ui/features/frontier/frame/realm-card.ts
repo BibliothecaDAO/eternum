@@ -164,7 +164,7 @@ const cardHead = (look: HudLook, view: RealmCardView): UiBox => {
   });
 };
 
-export const realmStrip = (look: HudLook, view: RealmCardView, marks: readonly UiNode[]): UiBox => {
+export const realmStrip = (look: HudLook, view: RealmCardView): UiBox => {
   const { rankUp } = view;
   return kitOf(look).panel({
     face: "strip",
@@ -178,7 +178,6 @@ export const realmStrip = (look: HudLook, view: RealmCardView, marks: readonly U
           cardHead(look, view),
           rankUp && text(rankUp.name, look.type.strong, look.tone.ink, { lines: 1 }),
           rankUp && raiseTheRealm(look, rankUp),
-          ...marks,
         ],
         { gap: 8, align: "center" },
       ),
