@@ -42,7 +42,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
   let page: HTMLDivElement;
   let layer: MapPlateLayer;
   let leave: () => void;
-  const drawn: string[] = [];
   const camera = new PerspectiveCamera(50, 800 / 600, 0.1, 100);
   camera.position.set(0, 10, 10);
   camera.lookAt(0, 0, 0);
@@ -78,14 +77,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     document.body.append(page);
     leave = gameLayers.standIn(page);
     gameLayers.resize({ width: 800, height: 600 });
-    const drawing = mapLabelDrawing("frontier");
-    layer = new MapPlateLayer({
-      ...drawing,
-      faceOf: (plate, view, selected) => {
-        drawn.push(`${view} ${plate.owner}`);
-        return drawing.faceOf(plate, view, selected);
-      },
-    });
+    layer = new MapPlateLayer(mapLabelDrawing("frontier"));
   });
 
   afterEach(() => {

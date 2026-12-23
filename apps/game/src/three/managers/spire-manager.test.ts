@@ -6,6 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { MapPlateInput, MapPlateScope } from "../map-plates/map-plate-layer";
 import { tokenReading } from "@/ui/features/world/map-labels/token-reading";
 import { plateRows } from "../map-plates/map-plate-rows";
+import { getWorldPositionForHex } from "../utils";
 
 const { placed, placedByLayer, createSpireKit } = vi.hoisted(() => ({
   placed: [] as boolean[],
@@ -127,6 +128,48 @@ describe("spires on the map", () => {
     manager.advanceGameEnd(endgameFrame(9), 0, new PerspectiveCamera(), null);
     await manager.prepare();
     expect(createSpireKit).toHaveBeenCalledTimes(2);
+    manager.destroy();
+  });
+
+  it("routes Surface, Veil, and Hollow spires to their layer variants without duplicating endgame or creating Deep", async () => {
+    createSpireKit.mockReset();
+    createSpireKit.mockImplementation((layer = "surface") => ({ layer }));
+    placedByLayer.length = 0;
+    const projection = {
+      getTiles: () => [
+        { hexCoords: { col: 1, row: 0 }, occupierId: 901, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 2, row: 10 }, occupierId: 902, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 3, row: 20 }, occupierId: 903, occupierType: TileOccupier.Spire },
+        { hexCoords: { col: 4, row: 30 }, occupierId: 904, occupierType: TileOccupier.Spire },
+      ],
+      subscribeTiles: () => () => {},
+    };
+    const scene = new Scene();
+    const plates = createPlateScope();
+    const manager = new SpireManager(scene, projection as never, plates, undefined, undefined, ({ row }) =>
+      Math.floor(row / 10),
+    );
+    await manager.prepare();
+    const requestedLayers = createSpireKit.mock.calls.map(([layer]) => layer);
+    expect([...requestedLayers].sort()).toEqual(["hollow", "surface", "surface", "veil"]);
+
+    const expectPlacedAt = (hex: { col: number; row: number }, expectedLayer: string) => {
+      const world = getWorldPositionForHex(hex);
+      const matches = placedByLayer.filter(
+        (entry) => Math.abs(entry.x - world.x) < 1e-4 && Math.abs(entry.z - world.z) < 1e-4,
+      );
+      expect(matches.length).toBeGreaterThanOrEqual(1);
+      expect(matches.every((entry) => entry.layer === expectedLayer)).toBe(true);
+    };
+    expectPlacedAt({ col: 1, row: 0 }, "surface");
+    expectPlacedAt({ col: 2, row: 10 }, "veil");
+    expectPlacedAt({ col: 3, row: 20 }, "hollow");
+
+    const deepWorld = getWorldPositionForHex({ col: 4, row: 30 });
+    expect(
+      placedByLayer.some((entry) => Math.abs(entry.x - deepWorld.x) < 1e-4 && Math.abs(entry.z - deepWorld.z) < 1e-4),
+    ).toBe(false);
+    expect([...plates.entries.keys()].sort()).toEqual([901, 902, 903]);
     manager.destroy();
   });
 });

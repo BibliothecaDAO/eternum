@@ -46,6 +46,33 @@ it("uses camera flights only between world and realm, respecting reduced motion"
   expect(canFlyBetweenScenes(SceneName.WorldMap, SceneName.Hexception, true)).toBe(false);
   expect(canFlyBetweenScenes(undefined, SceneName.WorldMap, false)).toBe(false);
 });
+it("holds the outgoing frame through setup, then crossfades as the incoming camera settles", async () => {
+  const outgoing = scene();
+  const incoming = scene();
+  const flight = new SceneFlight(outgoing as unknown as HexagonScene, SceneName.Hexception);
+  const completion = flight.flyOut();
+  expect(outgoing.cameraAnimate).toHaveBeenCalledWith(expect.any(Vector3), new Vector3(10, 0, 20), 0.45);
+  // The flight owns the outgoing camera from flyOut until it hands the original camera back.
+  expect(outgoing.holdCamera).toHaveBeenCalledOnce();
+  expect(outgoing.handBack).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(500);
+  const source = document.querySelector("canvas")!;
+  expect(document.querySelector('[data-scene-transition="frame"]')).toBeNull();
+  flight.onFrameRendered(source, SceneName.WorldMap);
+  await expect(completion).resolves.toBe(true);
+  expect(document.querySelector('[data-scene-transition="frame"]')).not.toBeNull();
+  expect(outgoing.cancel).toHaveBeenCalledOnce();
+  expect(outgoing.handBack).toHaveBeenCalledOnce();
+  flight.reveal(incoming as unknown as HexagonScene);
+  await vi.advanceTimersByTimeAsync(500);
+  expect(incoming.cameraAnimate).toHaveBeenCalledWith(new Vector3(0, 20, 20), new Vector3(), 0.3);
+  expect(document.querySelector('[data-scene-transition="frame"]')).not.toBeNull();
+  flight.onFrameRendered(source, SceneName.WorldMap);
+  expect(document.querySelector('[data-scene-transition="frame"]')).not.toBeNull();
+  flight.onFrameRendered(source, SceneName.Hexception);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(document.querySelector('[data-scene-transition="frame"]')).toBeNull();
+});
 it("cancels an interrupted flight and removes its timer without touching a destroyed scene", async () => {
   const outgoing = scene();
   const flight = new SceneFlight(outgoing as unknown as HexagonScene, SceneName.Hexception);

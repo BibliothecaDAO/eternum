@@ -156,5 +156,6 @@
   "apps/game/src/ui/features/settlement/construction/building-thumbnail.test.tsx": 2,
   "apps/game/src/ui/features/world/components/bottom-right-panel/hex-minimap-camera.test.tsx": 2,
   "apps/game/src/ui/features/world/components/bottom-right-panel/hex-minimap-markers.test.tsx": 1,
-  "apps/game/src/ui/features/world/components/bottom-right-panel/minimap-markers.test.ts": 2
+  "apps/game/src/ui/features/world/components/bottom-right-panel/minimap-markers.test.ts": 2,
+  "apps/game/src/three/managers/spire-manager.test.ts": 2
 }
