@@ -65,8 +65,8 @@ export const surfaceArmySkinsScenario = (worn: boolean, daySpent: number): LabSc
   const { owner } = store.require("Structure", { game_id: 1, entity_id: OWN_REALM });
   const inTheField = [...store.rows("ExplorerTroops")].filter((army) => army.owner === OWN_REALM);
   store.applyFacts([
-    ...inTheField.map(({ explorer_id }, index) =>
-      dressedAs(store, Number(explorer_id), index % 2 === 0 ? TroopType.Knight : TroopType.Archer),
+    ...inTheField.map(({ explorer_id }) =>
+      dressedAs(store, Number(explorer_id), explorer_id % 2n === 1n ? TroopType.Knight : TroopType.Archer),
     ),
     ...(worn ? everyArmySkinOf([BigInt(owner)]) : []),
   ] as never);
