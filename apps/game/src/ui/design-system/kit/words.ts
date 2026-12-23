@@ -768,7 +768,7 @@ const FIGHT_WORDS = {
   armyLost: "Your army is lost",
   slotRestarts: "Slot drops to 0 stamina. Oaths stay until day end.",
   /** Under the loss, in the panel's place, before it closes: what to do next. */
-  armyLostNext: "Your troops died in battle. Deploy a new army from your Realm.",
+  armyLostNext: "Deploy a new army from your Realm.",
   holds: "The guard survives",
   armyHolds: "Their army survives",
   defeated: "Defeated",
