@@ -28,7 +28,7 @@ export const useCover = (cover: string | null): void =>
   }, [cover]);
 
 export const useOpeningCover = (name: PlaceName): void => {
-  const cover = useStandingPlace(({ trouble, drawn }) => trouble ?? (drawn ? null : OPENING));
+  const cover = useStandingPlace(({ trouble, drawn }) => (drawn ? null : (trouble ?? OPENING)));
   const share = useStandingPlace((state) => state.share);
   const leftMatch = useStandingPlace((state) => state.leftMatch);
   useCover(cover);

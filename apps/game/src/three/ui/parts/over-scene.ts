@@ -25,10 +25,11 @@ interface BigButtonOptions {
 }
 
 type TitleTint = keyof UiLook["title"];
-type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint };
+type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint; waits?: boolean };
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
 const BUSY_MARK = 24;
+const WAIT_MARK = 32;
 const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };
 const NARROW = { width: 380, less: 6 };
@@ -106,12 +107,20 @@ export const overSceneOf = (look: UiLook) => {
     return text(line, outlined(style), tone.gold, { lines: 1, shrink: true, element: { tag: "h1" } });
   };
 
-  const bigTitle = (line: string, place: BigTitlePlace): UiText => {
+  const bigTitle = (line: string, place: BigTitlePlace): UiText | UiBox => {
     if ("barWidth" in place) return titleInBar(line, place.barWidth);
-    const { phone, tint } = place;
+    const { phone, tint, waits } = place;
     const size = phone ? TITLE.phone : TITLE.desktop;
     const style = { ...type.place, size, line: Math.round(size * 1.1), spacing: 2 };
-    return text(line.toUpperCase(), outlined(style, tint), titles[tint].ink, { lines: 1, element: { tag: "h1" } });
+    const title = text(line.toUpperCase(), outlined(style, tint), titles[tint].ink, {
+      lines: 1,
+      element: { tag: "h1" },
+    });
+    if (waits === undefined) return title;
+    return column([title, column([waits && spinner(titles[tint].ink, WAIT_MARK)], { height: WAIT_MARK })], {
+      gap: 16,
+      align: "center",
+    });
   };
 
   return { bigButton, shade, outlined, bigTitle };
