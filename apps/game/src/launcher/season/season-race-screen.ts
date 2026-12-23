@@ -18,7 +18,7 @@ export interface RaceDoors {
   openResult: () => void;
 }
 
-export interface RaceAtRest {
+interface RaceAtRest {
   race: SeasonRace;
   feet: readonly TowerFoot[];
   place: string | null;

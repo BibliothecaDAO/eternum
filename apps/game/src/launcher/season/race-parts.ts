@@ -239,7 +239,7 @@ export const racePartsOf = (look: UiLook) => {
       [
         tabs<AspectId | 0>({
           label: words.season.gloryLeaderboard,
-          ...(pictureOverTabs && { face: "under", phone }),
+          ...(pictureOverTabs ? { face: "under" as const, phone } : {}),
           choices: [
             { key: 0, label: words.season.allPlayers, iconUrl: pictureOverTabs ? art("crown") : undefined },
             ...aspects.map(({ id, name }) => ({

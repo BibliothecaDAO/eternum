@@ -72,7 +72,6 @@ import {
   asRanked,
   type RankedWords,
   type QuestUnit,
-  formatOrdinal,
   validUnixSeconds,
   DATE_LOCALE,
   type Language,
@@ -1158,13 +1157,11 @@ const SEASON_BOARD_WORDS = {
   title: `${sharedWords.seasonName(FRONTIER_SEASON)} Leaderboard`,
   phoneTitle: sharedWords.seasonName(FRONTIER_SEASON),
   noRace: "No Season race in this world.",
-  place: (rank: number) => formatOrdinal(rank),
   altar: BOON_BAR,
   altarCharge,
   altarLine: (charge: number, threshold: number) => `${BOON_BAR}: ${altarCharge(charge, threshold)}`,
   effectsLoading: "Loading status…",
   progress: raceProgress,
-  goal: (height: number) => `Goal: ${raceProgress(height)}`,
   player: PLAYER,
 } as const;
 const RESEARCHING = "Researching…";
@@ -1816,7 +1813,6 @@ const WORDS = {
   connect: "Connect",
   signIn: SIGN_IN,
   dev: "Dev",
-  enterRealm: "Enter Realm",
   /** Go into a Blitz game the player is on. */
   enter: "Enter",
   /** Look at a Blitz game the player is not on. */
