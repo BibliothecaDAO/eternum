@@ -7,8 +7,8 @@ import {
   mountProceduralTerrainDebugRenderer,
   type ProceduralTerrainDebugRendererHandle,
 } from "@/three/debug/procedural-terrain-debug-renderer";
-import { DayDoneCard } from "@/ui/features/frontier/rollover/day-done-card";
-import { DayEndScreen } from "@/ui/features/frontier/rollover/day-end-screen";
+import { gameLayers } from "@/three/game-ui/game-layers";
+import { DayEnd } from "@/ui/features/frontier/rollover/day-end";
 
 import { dayEndSummary } from "./fixture";
 import { DayEndStage, type DayEndCase } from "./stage";
@@ -37,6 +37,7 @@ export function DayEndLabView() {
   const forceWebGL = params.get("rendererMode") === "webgpu-force-webgl";
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<DayEndStage | null>(null);
+  const screen = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { phase, continueDay, showSummary } = useDayEndStore();
@@ -77,6 +78,17 @@ export function DayEndLabView() {
     };
   }, [forceWebGL]);
 
+  useEffect(() => {
+    const page = screen.current!;
+    const leave = gameLayers.standIn(page);
+    const sizes = new ResizeObserver(() => gameLayers.resize({ width: page.clientWidth, height: page.clientHeight }));
+    sizes.observe(page);
+    return () => {
+      sizes.disconnect();
+      leave();
+    };
+  }, []);
+
   // The lab's ended day always has a summary to read.
   useEffect(() => {
     showSummary("shown");
@@ -88,9 +100,9 @@ export function DayEndLabView() {
 
   return (
     <main className="day-end-lab" data-day-end-lab data-ready={ready} data-phase={phase}>
-      <div className="day-end-screen">
+      <div ref={screen} className="day-end-screen">
         <canvas ref={canvas} aria-label="The map at the day's end" />
-        <DayEndScreen summary={<DayDoneCard {...dayEndSummary(continueDay)} />} />
+        <DayEnd summary={dayEndSummary(continueDay)} />
       </div>
       {panel && (
         <aside className="day-end-panel" aria-label="Day end controls">
@@ -107,10 +119,10 @@ export function DayEndLabView() {
           <section className="day-end-row">
             <button
               className="primary"
-              disabled={!ready || phase !== "day"}
-              onClick={() => stage.current?.endTheDay(how)}
+              disabled={!ready || (phase !== "day" && phase !== "summary")}
+              onClick={() => (phase === "summary" ? continueDay() : stage.current?.endTheDay(how))}
             >
-              End the day
+              {phase === "summary" ? "Continue" : "End the day"}
             </button>
             <button disabled={!ready} onClick={() => stage.current?.rest(isPhone())}>
               Reset

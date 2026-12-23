@@ -868,8 +868,8 @@ bar: icon, Aspect mark where it has one, kicker, title, line): news under the to
 its kicker by its kind (Blocked, Done, Warning, Notice; older notices stay in the Feed). In Frontier a fight at a Deep
 site of yours is a card: your guard under attack or fallen, your Aspect's site under attack, one per site per 30 min
 (`news-headlines/deep-attack-headlines.ts`). A line the map draws at a tile (an order, why none) stands under every HUD
-part (`HUD_LAYERS.map`). Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx` and
-`day-end-screen.tsx`.
+part (`HUD_LAYERS.map`). Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx`,
+`day-end.tsx` and `day-end-screen.ts`.
 
 **Share your day**, on the day-done card, and on Today's page of an earlier day the player played (the dial opens Today,
 ← steps back; a day missed at its end is shared from there), once the day's totals are whole: the day's card in the
@@ -921,8 +921,9 @@ the map draws before day 1 and its turn brings the camera onto the realm's first
 game's route (`/g/0x1ab9/...`) plays the same lab game again, its clock going on.
 
 `/lab/day-end` turns the day with the same rollover (`watchDayTurn`) on a lab clock over the game's Frontier day facts,
-and plays the same moment, screen and card on lab land (`case=ordinary|together|late-block|later`; a narrow window plays
-the phone); `pnpm --dir apps/game prove:day-end --out <fresh-dir>` proves every case on the GPU.
+and plays the same moment on lab land, its summary standing in the page undrawn (the card is seen in
+`/lab/game?scenario=day-turn`; the panel’s **Continue** goes on) (`case=ordinary|together|late-block|later`; a narrow
+window plays the phone); `pnpm --dir apps/game prove:day-end --out <fresh-dir>` proves every case on the GPU.
 
 ## Cleared Frontier sites
 

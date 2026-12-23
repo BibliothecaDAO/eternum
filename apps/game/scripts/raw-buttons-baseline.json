@@ -24,7 +24,6 @@
   "apps/game/src/ui/features/debug/kit-lab/realm-level-icons.tsx": 3,
   "apps/game/src/ui/features/debug/kit-lab/resource-icons-lab.tsx": 1,
   "apps/game/src/ui/features/debug/kit-lab/style-sheet-lab.tsx": 1,
-  "apps/game/src/ui/features/event-feed/feed-line.tsx": 1,
   "apps/game/src/ui/features/frontier/army/oath-pick.tsx": 3,
   "apps/game/src/ui/features/frontier/board/season-list.tsx": 1,
   "apps/game/src/ui/features/frontier/deep/deep-site-view.tsx": 2,

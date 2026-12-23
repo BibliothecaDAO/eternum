@@ -38,7 +38,7 @@ const DAY_END_STATE = `JSON.stringify({
   phase: document.querySelector("[data-day-end]")?.dataset.dayEnd ?? "day",
   card: document.querySelector("section[aria-label$=' complete']")?.getAttribute("aria-label") ?? null,
   totals: [...document.querySelectorAll("section[aria-label$=' complete'] [data-total]")].map((cell) => cell.textContent),
-  notice: document.querySelector("section[aria-label$=' complete'] .ui-notice")?.textContent ?? null,
+  notice: document.querySelector("section[aria-label$=' complete'] :is([role='status'], [role='alert'])")?.textContent ?? null,
   camera: window.__eternumMapSelection?.camera ?? null,
 })`;
 

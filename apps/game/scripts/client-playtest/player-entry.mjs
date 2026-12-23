@@ -5,7 +5,7 @@ import { readUntil } from "./wait.mjs";
 const POLL_MS = 500;
 const PAGE_WAIT_MS = 30_000;
 const DAY_SUMMARY = "[data-day-end]";
-export const DAY_SUMMARY_GO_ON = `${DAY_SUMMARY} button[data-kind="primary"]`;
+export const DAY_SUMMARY_GO_ON = "[data-day-continue]";
 export const ENTRY_DAY_SUMMARY_WAIT_MS = 3_000;
 // A sign-in code stops working ten minutes after it is sent.
 const SIGN_IN_CODE_WAIT_MS = 10 * 60_000;

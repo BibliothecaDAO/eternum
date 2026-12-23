@@ -207,7 +207,7 @@ const chosenNote = (tile: BuildTile, { refusal, bane }: BuildScreen, look: HudLo
 const plainPrices = ({ standing }: BuildTile): Price[] => standing.prices.map(({ of, amount }) => ({ of, amount }));
 
 const raisedMark = (raised: string, { type, tone }: HudLook): UiNode =>
-  text("↑", type.strong, tone.warn, {
+  row([text("↑", type.strong, tone.warn)], {
     element: { tag: "span", label: raised, tip: raised, attributes: { role: "img", "data-price-raised": "" } },
   });
 

@@ -345,47 +345,6 @@
   left: calc(theme(spacing.4) * 2 + theme(spacing.hud-frontier-left));
   width: auto;
 }
-[data-right-page] [data-feed-list] {
-  --feed-row: 29px;
-  --feed-rows: 16;
-  max-height: calc(var(--feed-row) * var(--feed-rows));
-  flex: none;
-  overflow-y: auto;
-  scroll-snap-type: y mandatory;
-}
-@media (pointer: coarse) {
-  [data-right-page] [data-feed-list] {
-    --feed-row: var(--hud-control);
-    --feed-rows: 12;
-  }
-}
-[data-right-page] [data-feed-list] [data-feed-line] {
-  height: var(--feed-row);
-  min-height: var(--feed-row);
-  scroll-snap-align: start;
-}
-[data-right-page] [data-feed-line] {
-  padding-block: 0;
-}
-[data-right-page] .ui-feed-line__tile {
-  width: auto;
-  height: auto;
-  border: 0;
-  background: transparent;
-}
-[data-right-page] .ui-feed-line__tile .ui-event__icon {
-  width: 18px;
-  height: 18px;
-}
-[data-right-page] .ui-feed-line__told {
-  flex-direction: row;
-  align-items: baseline;
-  gap: theme(spacing.2);
-}
-[data-right-page] .ui-feed-line__told .ui-event__time {
-  order: -1;
-}
-
 [data-rail-panel] .oath-sockets {
   gap: theme(spacing[1.5]);
 }

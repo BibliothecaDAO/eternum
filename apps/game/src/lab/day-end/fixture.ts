@@ -1,15 +1,15 @@
 import { BiomeType } from "@bibliothecadao/types";
 
-import type { DayDoneCard } from "@/ui/features/frontier/rollover/day-done-card";
+import type { EndedDay } from "@/ui/features/frontier/rollover/day-end";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 
 import { createEndgameFixture } from "../endgame-mist/fixture";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
-export const dayEndSummary = (onContinue: () => void): Parameters<typeof DayDoneCard>[0] => ({
+export const dayEndSummary = (onContinue: () => void): EndedDay => ({
   endedDay: 1,
-  clock: { day: 2 },
+  newDay: 2,
   gains: { essence: 969, labor: 2_027, glory: 0 },
   history: "whole",
   stories: [],

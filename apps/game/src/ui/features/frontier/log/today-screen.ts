@@ -123,7 +123,7 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
   });
 };
 
-const gainsOf = ({ essence, labor, glory }: DayGainsReading, look: HudLook): UiBox =>
+export const gainsOf = ({ essence, labor, glory }: DayGainsReading, look: HudLook): UiBox =>
   row(
     [
       gain("essence", "essence", formatShort(essence, { signed: true }), words.essence, look),

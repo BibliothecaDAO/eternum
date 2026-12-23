@@ -179,7 +179,7 @@
   "apps/game/src/ui/features/debug/kit-lab/resource-icons-lab.test.tsx": 1,
   "apps/game/src/ui/features/debug/kit-lab/tokens-lab.test.tsx": 9,
   "apps/game/src/ui/features/event-feed/event-stories.test.ts": 3,
-  "apps/game/src/ui/features/event-feed/feed-line.test.tsx": 3,
+  "apps/game/src/ui/features/event-feed/told-stories.test.tsx": 3,
   "apps/game/src/ui/features/frontier/army/army-inspect.test.tsx": 3,
   "apps/game/src/ui/features/frontier/army/army-opens.test.tsx": 1,
   "apps/game/src/ui/features/frontier/army/frontier-army.test.tsx": 2,

@@ -156,7 +156,7 @@ describe("the optional wallet invitation", () => {
 describe("a turned day's summary over the map", () => {
   it("is continued and reported as shown", async () => {
     const dom = page(
-      '<div data-day-end="summary"><button data-kind="secondary">Share your day</button><button data-kind="primary">Go on</button></div>',
+      '<div data-day-end="summary"><button>Share your day</button><button data-day-continue>Go on</button></div>',
     );
     const run = vi.fn(([action, selector]) => {
       expect([action, dom.window.document.querySelector(selector).textContent]).toEqual(["click", "Go on"]);
@@ -174,14 +174,13 @@ describe("a turned day's summary over the map", () => {
   it("is waited for at entry, where it rises once the player's history answers", async () => {
     const dom = page("<main></main>");
     const historyAnswers = vi.fn(() => {
-      dom.window.document.body.innerHTML =
-        '<div data-day-end="summary"><button data-kind="primary">Go on</button></div>';
+      dom.window.document.body.innerHTML = '<div data-day-end="summary"><button data-day-continue>Go on</button></div>';
     });
     const run = vi.fn(() => dom.window.document.querySelector("[data-day-end]").remove());
     const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn(), click: vi.fn() };
     expect(await continuePastTheDaySummary(browser, { sleep: historyAnswers }, ENTRY_DAY_SUMMARY_WAIT_MS)).toBe(true);
     expect(historyAnswers).toHaveBeenCalledOnce();
-    expect(run).toHaveBeenCalledWith(["click", '[data-day-end] button[data-kind="primary"]']);
+    expect(run).toHaveBeenCalledWith(["click", "[data-day-continue]"]);
   });
 
   it("is not waited for before a step, where the page shows none", async () => {

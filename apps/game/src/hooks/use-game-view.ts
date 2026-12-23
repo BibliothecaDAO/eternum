@@ -11,7 +11,14 @@ import { useHudLayout } from "./helpers/use-compact-hud";
 
 type GameLayerName = Parameters<typeof openGameView>[0];
 
-type GameScreen = (look: HudLook, page: { width: number; height: number }) => ReturnType<UiScreen>;
+interface GamePage {
+  width: number;
+  height: number;
+  headInset: number;
+  footInset: number;
+}
+
+type GameScreen = (look: HudLook, page: GamePage) => ReturnType<UiScreen>;
 
 const wantsLessMotion = (): boolean => useWorldAppearanceStore.getState().reducedMotion;
 
@@ -27,6 +34,8 @@ export const useGameView = (layer: GameLayerName, mode: HudMode, screen: GameScr
     };
   }, [layer, look]);
   useLayoutEffect(() => {
-    open.current!.view.show((width, height) => screen(look, { width, height }));
+    open.current!.view.show((width, height, footInset, headInset) =>
+      screen(look, { width, height, headInset, footInset }),
+    );
   });
 };

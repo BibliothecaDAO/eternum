@@ -215,7 +215,7 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
     );
     expect([
       open("Feed"),
-      host.querySelector('[data-rail-panel] section[aria-label="Build"]') !== null,
+      open("Build"),
       host.querySelector('section[aria-label="Realm"]') !== null,
       place("Feed").getAttribute("aria-selected"),
     ]).toEqual([false, true, true, "false"]);

@@ -1,0 +1,105 @@
+import type { DayEndPhase } from "@/hooks/store/use-day-end-store";
+import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
+import { overPage } from "@/three/ui/ui-window";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
+
+import { storyFace } from "../../event-feed/feed-screen";
+import type { ToldStory } from "../../event-feed/told-stories";
+import type { DayGainsReading } from "../log/day-gains";
+import { gainsOf } from "../log/today-screen";
+import type { DayHistory } from "../log/player-day";
+
+export interface DaySummaryView {
+  endedDay: number;
+  newDay: number | undefined;
+  gains: DayGainsReading;
+  history: Exclude<DayHistory, "waiting">;
+  told: readonly ToldStory[];
+  onRetry: () => void;
+  onShare?: () => void;
+  onContinue: () => void;
+}
+
+export interface DayEndPage {
+  width: number;
+  height: number;
+  headInset: number;
+  footInset: number;
+}
+
+const WIDEST = 384;
+const CLEAR_OF_THE_PAGE = 32;
+const SKIP_EDGE = 16;
+
+export const dayEndScreen = (
+  phase: DayEndPhase,
+  summary: DaySummaryView | null,
+  skip: () => void,
+  look: HudLook,
+  page: DayEndPage,
+): UiBox | null => {
+  if (phase === "day") return null;
+  const marks = { "data-day-end": phase };
+  if (phase === "summary" && summary) {
+    const over = overPage({ ...page, phone: look.phone }, daySummary(summary, look, page));
+    return { ...over, element: { ...over.element!, attributes: marks } };
+  }
+  return stack([phase === "veil" && skipButton(skip, look, page)], {
+    width: page.width,
+    height: page.height,
+    element: { tag: "div", layer: { modal: true }, attributes: marks },
+  });
+};
+
+const skipButton = (skip: () => void, look: HudLook, { width, height, headInset, footInset }: DayEndPage): UiBox => {
+  const { phone } = look;
+  return column([row([kitOf(look).button(words.skip, skip, {})], { justify: "end" })], {
+    width,
+    height,
+    justify: phone ? "start" : "end",
+    pad: [headInset + SKIP_EDGE, SKIP_EDGE, footInset + SKIP_EDGE, SKIP_EDGE],
+  });
+};
+
+const daySummary = (view: DaySummaryView, look: HudLook, page: DayEndPage): UiBox => {
+  const { endedDay, newDay, onShare, onContinue } = view;
+  const { frame, button } = kitOf(look);
+  return frame({
+    title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
+    iconUrl: iconUrl("calendar"),
+    width: Math.min(WIDEST, page.width - CLEAR_OF_THE_PAGE),
+    maxHeight: page.height - page.headInset - page.footInset - CLEAR_OF_THE_PAGE,
+    body: [column([gainsOf(view.gains, look), unknownTotals(view, look), dayLines(view.told, look)], { gap: 12 })],
+    actions: [
+      onShare && button(words.dayShare.share, onShare, { iconUrl: iconUrl("share") }),
+      continueButton(newDay, onContinue, look),
+    ],
+  });
+};
+
+const continueButton = (newDay: number | undefined, press: () => void, look: HudLook): UiBox => {
+  const word = newDay === undefined ? words.continue : words.dayDone.beginDay(newDay);
+  const go = kitOf(look).button(word, press, { kind: "primary", iconUrl: iconUrl("play") });
+  return { ...go, element: { ...go.element!, attributes: { ...go.element!.attributes, "data-day-continue": "" } } };
+};
+
+const unknownTotals = ({ history, onRetry }: DaySummaryView, look: HudLook): UiBox | false => {
+  if (history === "whole") return false;
+  const failed = history === "failed";
+  return kitOf(look).notice({
+    tint: failed ? "bad" : "muted",
+    line: words.dayTotalsUnknown,
+    urgent: failed,
+    action: failed ? kitOf(look).button(words.tryAgain, onRetry, { size: "small" }) : undefined,
+  });
+};
+
+const dayLines = (told: readonly ToldStory[], look: HudLook): UiBox | false =>
+  told.length > 0 &&
+  column(
+    told.map((line) => kitOf(look).listRow(storyFace(line, look))),
+    { gap: 4, element: { tag: "div", attributes: { "data-day-lines": "" } } },
+  );

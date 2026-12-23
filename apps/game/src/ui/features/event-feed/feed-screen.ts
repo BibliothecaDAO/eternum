@@ -85,17 +85,20 @@ const storiesOf = (view: FeedView, look: HudLook, room: number): UiNode => {
 };
 
 const storyRow = (told: ToldStory, { now, desktop }: FeedView, look: HudLook) => {
+  const face = storyFace(told, look);
+  const at = told.story.timestampMs / 1000;
+  if (desktop) return { ...face, detail: formatClockTime(at) };
+  const age = text(formatShortDuration(Math.max(1, now - at)), look.type.label, look.tone.muted);
+  return { ...face, pictureUrl: undefined, end: [...face.end, age] };
+};
+
+export const storyFace = (told: ToldStory, look: HudLook) => {
   const { story, own, reward, open } = told;
-  const at = story.timestampMs / 1000;
   return {
     key: story.id,
-    pictureUrl: desktop ? iconUrl(storyMeaning(story.story)) : undefined,
+    pictureUrl: iconUrl(storyMeaning(story.story)),
     title: toldLine(told, look),
-    detail: desktop ? formatClockTime(at) : undefined,
-    end: [
-      reward && rewardOf(reward, own, look),
-      !desktop && text(formatShortDuration(Math.max(1, now - at)), look.type.label, look.tone.muted),
-    ],
+    end: [reward && rewardOf(reward, own, look)],
     press: open ?? undefined,
     attributes: { "data-feed-line": "", "data-story": story.story, ...(own && { "data-own": "" }) },
   };

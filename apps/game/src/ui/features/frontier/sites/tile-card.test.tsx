@@ -343,7 +343,7 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
   const ON_THE_SITE = { kind: "army", entityId: 201, tile: SITE_TILE } as const;
   const selection = () => useUIStore.getState().mapSelection;
   const selectedArmy = () => useUIStore.getState().entityActions.selectedEntityId;
-  /** No card of how the fight went: the Feed tells it (feed-line.test.tsx). */
+  /** No card of how the fight went: the Feed tells it (told-stories.test.tsx). */
   const noResult = (host: HTMLElement) => expect(host.textContent).not.toMatch(/Victory|Army lost/);
   const armyPanel = (host: HTMLElement) => host.querySelector('[aria-label="Army details"]');
   const siteCard = (host: HTMLElement) => host.querySelector(`section[aria-label="${siteName(SITE)}"]`);

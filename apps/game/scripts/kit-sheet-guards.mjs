@@ -9,9 +9,6 @@ const PREEXISTING_UNOWNED = {
   "hud-sheet.css": new Set([
     "ui-seat",
     "ui-board-own",
-    "ui-feed-line",
-    "ui-feed-line__glyph",
-    "ui-feed-line__reward",
     "ui-popover",
     "ui-workspace",
     "ui-coin",

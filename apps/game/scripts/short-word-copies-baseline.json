@@ -54,7 +54,7 @@
   "apps/game/src/ui/design-system/kit/kit.test.tsx": 2,
   "apps/game/src/ui/design-system/molecules/popover.test.tsx": 13,
   "apps/game/src/ui/features/event-feed/events-filter-switch.test.tsx": 5,
-  "apps/game/src/ui/features/event-feed/feed-line.test.tsx": 1,
+  "apps/game/src/ui/features/event-feed/told-stories.test.tsx": 1,
   "apps/game/src/ui/features/frontier/army/army-opens.test.tsx": 3,
   "apps/game/src/ui/features/frontier/army/reinforce.test.tsx": 14,
   "apps/game/src/ui/features/frontier/aspect/season-leaderboard.test.tsx": 1,

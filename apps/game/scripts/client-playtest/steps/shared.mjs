@@ -441,7 +441,7 @@ export async function offeredDeploy(browser) {
   const button =
     sheet === DEPLOY && (await readUntil(() => browser.read(sheetButton(`^${DEPLOY}$`)), Boolean, SHEET_WAIT_MS));
   const notice = browser.read(
-    `JSON.stringify(document.querySelector("[data-kit-sheet] .ui-notice")?.textContent ?? null)`,
+    `JSON.stringify(document.querySelector("[data-kit-sheet] :is([role=status], [role=alert])")?.textContent ?? null)`,
   );
   return { sheet, offered: Boolean(button), notice };
 }

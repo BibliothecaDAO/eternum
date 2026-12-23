@@ -17,9 +17,8 @@ import { endedHomeArmies } from "../frontier-home";
 import { dayClock, dayToRecap, endedDay, nextDayOf } from "../hud/day-clock";
 import { useGloryHeld } from "../log/day-gains";
 import { useOwnActs, usePlayerDay } from "../log/player-day";
-import { DayDoneCard } from "./day-done-card";
 import { useDayShare } from "./day-share-sheet";
-import { DayEndScreen } from "./day-end-screen";
+import { DayEnd, type EndedDay } from "./day-end";
 
 type ExpeditionRules = NonNullable<ReturnType<typeof readExpeditionRules>>;
 
@@ -59,23 +58,21 @@ export const DayDone = ({
     ),
   );
 
-  const summary = (() => {
+  const summary = ((): EndedDay | null => {
     if (!recapOwed || !ended || played.history === "waiting" || played.playedOn) return null;
     const { totals } = played;
     // Only a whole history says the day was not played; one that failed or stops short shows the card with dashes.
     if (played.history === "whole" && armiesEnded === 0 && played.stories.length === 0) return null;
-    return (
-      <DayDoneCard
-        endedDay={recap.day}
-        clock={dayClock(rules, now)}
-        gains={{ essence: totals.essence, labor: totals.labor, glory }}
-        history={played.history}
-        stories={played.stories}
-        onRetry={played.retry}
-        onShare={onShare}
-        onContinue={continueDay}
-      />
-    );
+    return {
+      endedDay: recap.day,
+      newDay: dayClock(rules, now).day,
+      gains: { essence: totals.essence, labor: totals.labor, glory },
+      history: played.history,
+      stories: played.stories,
+      onRetry: played.retry,
+      onShare,
+      onContinue: continueDay,
+    };
   })();
 
   const state: DaySummary = summary ? "shown" : unseen && played.history === "waiting" ? "waiting" : "none";
@@ -109,7 +106,7 @@ export const DayDone = ({
   const clear = isInFront && !visiting && phase === "day" && !unseen && nextDayOf(rules, now) !== null;
   return (
     <>
-      <DayEndScreen summary={summary} />
+      <DayEnd summary={summary} />
       {summary && sheet}
       <NewsPrompt player={player} clear={clear} />
       <AlertsPopup clear={clear} />

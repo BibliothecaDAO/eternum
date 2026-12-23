@@ -133,7 +133,7 @@
     "label": "Day Done",
     "category": "overlay-sheet",
     "viewports": ["desktop", "phone"],
-    "selector": ".day-done",
+    "selector": "[data-day-end]",
     "local": {
       "kind": "route",
       "path": "/lab/kit/hud/day-done"

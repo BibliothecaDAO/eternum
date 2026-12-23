@@ -119,7 +119,7 @@ it("takes the focus each time it is called, and not on any other change", () => 
   expect(document.activeElement).toBe(input);
 });
 
-it("scrolls to the part it calls the focus to", () => {
+it("scrolls to the part it calls the focus to", async () => {
   const rows = Array.from({ length: 30 }, (_, index) => button(`Row ${index}`, () => {}));
   const show = (called: number) =>
     view.show(() =>
@@ -143,9 +143,11 @@ it("scrolls to the part it calls the focus to", () => {
     return top;
   };
   show(29);
-  view.advance(10);
-  const top = topOf("Row 29");
-  expect([top > 0, top < 100]).toEqual([true, true]);
+  await vi.waitFor(() => {
+    view.advance(10);
+    const top = topOf("Row 29");
+    expect([top > 0, top < 100]).toEqual([true, true]);
+  });
 });
 
 it("puts the focus on a question's keep word when it opens, and only then", () => {

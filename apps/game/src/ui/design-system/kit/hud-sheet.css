@@ -1157,34 +1157,6 @@ span.ui-row__choose {
 .ui-event__text strong.ui-aspect-name[data-aspect] {
   color: rgb(var(--hud-aspect));
 }
-/* A Feed line (Frontier's Feed, option A): who, what and to what on one line and one baseline, what it paid at its end,
-   every line one height. A painting inside the words sits on the text, never on the line's box, so it moves no word. */
-.ui-feed-line .ui-event__text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ui-feed-line__glyph {
-  display: inline-block;
-  width: 1.15em;
-  height: 1.15em;
-  margin-right: 0.2em;
-  vertical-align: var(--hud-icon-baseline);
-}
-.ui-feed-line__reward {
-  flex: none;
-  white-space: nowrap;
-  color: rgb(var(--hud-ink));
-  font-weight: var(--hud-weight-strong);
-  font-variant-numeric: tabular-nums;
-}
-/* The player's own row, in every lens: its words, its names and what it paid in gold, as the Feed drew it before
-   option A (owner, 27 October: "when a row is mine should put the row in yellow like it did before"). */
-.ui-feed-line[data-own] .ui-event__text,
-.ui-feed-line[data-own] .ui-event__text .ui-aspect-name:not([data-aspect]),
-.ui-feed-line[data-own] .ui-feed-line__reward {
-  color: rgb(var(--hud-gold));
-}
 
 /* ── Window: a panel the size of a task (Military, Transfer), its title bar and a way out. ── */
 /* ── Sheet: a panel over the stage; on a phone it rises from the place bar, as tall as what it holds and at most the
@@ -1915,18 +1887,9 @@ button.ui-relic:focus-visible {
     min-width: var(--hud-control);
   }
   .ui-event__open,
-  .ui-feed-line,
   .ui-menu__item {
     min-height: var(--hud-control);
     align-items: center;
-  }
-  /* A Feed line is the finger's target whole: no padding over its height, its open button as tall as it, so a line
-     that opens its story is the height of one that does not. */
-  .ui-feed-line {
-    padding-block: 0;
-  }
-  .ui-feed-line .ui-event__open {
-    align-self: stretch;
   }
   /* A column: its own rule centres its lines up and down, and they stay at the row's start, as on a desktop. */
   .ui-row__choose {

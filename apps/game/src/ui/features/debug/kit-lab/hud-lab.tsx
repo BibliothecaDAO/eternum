@@ -44,10 +44,9 @@ import { DeployView } from "@/ui/features/frontier/deploy/deploy-view";
 import { troopFigures } from "@/ui/features/frontier/deploy/troop-figures";
 import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
 import { SpireCard } from "@/ui/features/frontier/sites/tile-object-cards";
-import { DayDoneCard } from "@/ui/features/frontier/rollover/day-done-card";
 import type { SharedDay } from "@/shell/share/day-card";
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
-import { DayEndScreen } from "@/ui/features/frontier/rollover/day-end-screen";
+import { DayEnd, type EndedDay } from "@/ui/features/frontier/rollover/day-end";
 import { RESTING, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { BuildView } from "@/ui/features/frontier/build/build-view";
 import { buildGroupOf } from "@/ui/features/frontier/build/build-options";
@@ -216,7 +215,7 @@ const NIGHT: DayClock = {
 };
 const DAY_DONE = {
   endedDay: 12,
-  clock: { ...NIGHT, secondsLeft: 7 * HOUR + 55 * 60 },
+  newDay: 13,
   gains: { essence: 6_400, labor: 1_150, glory: 1_180 },
   history: "whole" as const,
   stories: [],
@@ -672,7 +671,7 @@ type LabState = {
   realmView?: "build" | "build-early" | "build-short" | "castle" | "castle-short";
   /** A building tapped on the realm's board: its own card. */
   building?: keyof typeof LAB_BUILDINGS;
-  dayDone?: Parameters<typeof DayDoneCard>[0];
+  dayDone?: EndedDay;
   /** The day's card to share, as Share your day opens it. */
   dayShare?: SharedDay;
   remind?: boolean;
@@ -828,7 +827,7 @@ export const HudLab = () => {
         }
       >
         {lab.deploy && <LabDeploySheet deploy={lab.deploy} stores={lab.stores} open={labOpenSlots(lab)} />}
-        {lab.dayDone && <LabDaySummary card={lab.dayDone} />}
+        {lab.dayDone && <LabDaySummary ended={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
         {lab.army && <LabArmy army={lab.army} />}
         {lab.shop && (
@@ -1179,12 +1178,12 @@ const LabWithdrawSheet = ({ withdraw }: { withdraw: LabWithdraw }) => {
 };
 
 /** The day's summary where the game draws it: over the map at the day's end, in its summary phase. */
-function LabDaySummary({ card }: { card: Parameters<typeof DayDoneCard>[0] }) {
+function LabDaySummary({ ended }: { ended: EndedDay }) {
   useEffect(() => {
     useDayEndStore.setState({ phase: "summary", arrival: "live", summary: "shown" });
     return () => useDayEndStore.setState(RESTING);
   }, []);
-  return <DayEndScreen summary={<DayDoneCard {...card} />} />;
+  return <DayEnd summary={ended} />;
 }
 
 const RIVAL = "0x222";

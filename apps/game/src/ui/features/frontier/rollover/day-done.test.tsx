@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DAY_END_TIMING, RESTING, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
+import { buttonSeen } from "@/testing/frontier/drawn-sheet";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
 import { readsSettled, stateSettles } from "@/testing/settles";
@@ -276,20 +277,17 @@ const draw = (visiting = false) =>
     </QueryClientProvider>,
   );
 const totalsShown = () =>
-  [...(host.querySelector(SUMMARY)?.querySelectorAll("[data-total]") ?? [])].map((cell) => cell.textContent);
+  [...(document.querySelector(SUMMARY)?.querySelectorAll("[data-total]") ?? [])].map((cell) => cell.textContent);
 const phase = () => useDayEndStore.getState().phase;
 /** The summary's way into the new day, under Share your day. */
-const continueButton = () =>
-  [...(host.querySelector(SUMMARY)?.querySelectorAll("button") ?? [])].find(
-    (button) => button.textContent === "Begin Day 3",
-  )!;
+const continueButton = () => buttonSeen(document.querySelector(SUMMARY)!, words.dayDone.beginDay(3))!;
 
 /** Opens the game with day 2 ended overnight, before the player played on, and reads the summary's totals. */
 const openTheGame = async () => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => draw());
   // History answers, then the summary opens over the new day.
-  await vi.waitFor(() => expect(host.querySelector(SUMMARY)).not.toBeNull());
+  await vi.waitFor(() => expect(document.querySelector(SUMMARY)).not.toBeNull());
   return totalsShown();
 };
 
@@ -322,8 +320,8 @@ const seconds = (count: number) => act(() => vi.advanceTimersByTimeAsync(count *
 it("sums the player's own day 2 as prod's history holds it, not the tail of the game's newest stories", async () => {
   const cells = await openTheGame();
   expect(cells).toEqual(PROD_DAY_2);
-  const kinds = [...host.querySelectorAll(`${SUMMARY} [data-day-lines] .ui-event__icon`)].map((icon) =>
-    icon.getAttribute("data-icon"),
+  const kinds = [...document.querySelectorAll<HTMLElement>(`${SUMMARY} [data-day-lines] [data-story]`)].map(
+    (line) => line.dataset.story,
   );
   expect(kinds.length).toBeGreaterThan(0);
   expect(new Set(kinds).size).toBe(kinds.length);
@@ -331,7 +329,7 @@ it("sums the player's own day 2 as prod's history holds it, not the tail of the 
 
 it("shares day 2 as its card and a post: its best moment, the numbers it moved, and the player's own link", async () => {
   await openTheGame();
-  const share = [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share);
+  const share = buttonSeen(document, words.dayShare.share);
   await act(async () => share!.click());
   const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
   // A phone draws the tall cut.
@@ -376,7 +374,7 @@ it("shares a phone's day through its own share sheet: the card, the post's line 
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { canShare: () => true, share }));
   try {
     await openTheGame();
-    const open = [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share);
+    const open = buttonSeen(document, words.dayShare.share);
     await act(async () => open!.click());
     const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
     const buttons = () => [...sheet.querySelectorAll<HTMLButtonElement>("button")];
@@ -411,7 +409,7 @@ it("draws a desktop's day card in the wide cut, the one its link unfurls as, and
   setViewportWidth(1440);
   try {
     await openTheGame();
-    const share = [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share);
+    const share = buttonSeen(document, words.dayShare.share);
     await act(async () => share!.click());
     const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
     const cards = [...sheet.querySelectorAll<HTMLElement>(".day-card")];
@@ -443,14 +441,14 @@ it("shows a dash for each total, and says why, when the player's history no long
   }));
   herald.history = [...later, ...BEFORE_PLAYING_ON.history];
   expect(await openTheGame()).toEqual(["—Essence", "—Labor", "0Glory"]);
-  expect(host.querySelector(`${SUMMARY} [role="status"]`)?.textContent).toBe(words.dayTotalsUnknown);
+  expect(document.querySelector(`${SUMMARY} [role="status"]`)?.textContent).toBe(words.dayTotalsUnknown);
 });
 
 it("shows a dash for each total, and says history did not answer, with Try again, when the read fails", async () => {
   herald.withheld = Promise.reject(new Error("Herald is down"));
   herald.withheld.catch(() => undefined);
   expect(await openTheGame()).toEqual(["—Essence", "—Labor", "0Glory"]);
-  expect(host.querySelector(`${SUMMARY} [role="alert"]`)?.textContent).toBe("Day totals unavailableTry again");
+  expect(document.querySelector(`${SUMMARY} [role="alert"]`)?.textContent).toBe("Day totals unavailableTry again");
 });
 
 describe("the alerts popup, which waits for the day's end", () => {
@@ -476,7 +474,7 @@ describe("the alerts popup, which waits for the day's end", () => {
   it("opens nothing while the day's summary is up, and spends nothing", async () => {
     alerts.owner = "0x7";
     await openTheGame();
-    expect(host.querySelector(SUMMARY)).not.toBeNull();
+    expect(document.querySelector(SUMMARY)).not.toBeNull();
     expect(popup()).toBeNull();
     expect(answers.seen.size).toBe(0);
   });
@@ -487,7 +485,7 @@ describe("the alerts popup, which waits for the day's end", () => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => draw());
     await settle();
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(popup()?.textContent).toContain(words.alertsPopup.brings(alertGroups({}).map((group) => group.label)));
     expect([...answers.seen]).toEqual([NEWEST_NOTE_LINE, "alerts-popup"]);
   });
@@ -744,7 +742,7 @@ describe("history answering late as the day ends in the game", () => {
   it("waits in the summary for an answer that comes within its time, then shows the day", async () => {
     const answer = await endDay2WithHistoryWithheld();
     expect(phase()).toBe("summary");
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     await seconds(DAY_END_TIMING.summaryWait / 2);
     expect(phase()).toBe("summary");
     await answer();
@@ -761,7 +759,7 @@ describe("history answering late as the day ends in the game", () => {
     await seconds(DAY_END_TIMING.black);
     await seconds(DAY_END_TIMING.dawn);
     expect(phase()).toBe("day");
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     await answer();
     expect(useDayEndStore.getState()).toMatchObject({ phase: "summary", arrival: "later" });
     expect(totalsShown()).toEqual(PROD_DAY_2);
@@ -838,7 +836,7 @@ describe("a device arriving in a new day", () => {
     // Day 2 not played: nothing in the player's history, no army ended with it.
     herald.history = [];
     await openTheGameHere();
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(useDayEndStore.getState()).toMatchObject({ phase: "nightfall", arrival: "later", summary: "none" });
     await throughTheBlack();
     expect(phase()).toBe("day");
@@ -888,7 +886,7 @@ describe("a device arriving in a new day", () => {
     herald.history = RECORDED_DAY.history;
     herald.now = RECORDED_DAY.openedAt;
     await openTheGameHere();
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(useDayEndStore.getState()).toMatchObject({ phase: "nightfall", arrival: "later", summary: "none" });
     await throughTheBlack();
     expect(phase()).toBe("day");
@@ -911,21 +909,17 @@ describe("a device arriving in a new day", () => {
     it("offers the day they played, its totals and its share, then goes on into day 3 with the camera on the realm", async () => {
       herald.history = skippingDay2(BEFORE_PLAYING_ON.history);
       await openTheGameHere();
-      const card = host.querySelector(DAY_1)!;
+      const card = document.querySelector(DAY_1)!;
       expect([...card.querySelectorAll("[data-total]")].map((cell) => cell.textContent)).toEqual(PROD_DAY_1);
 
-      const share = [...card.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share)!;
+      const share = buttonSeen(card, words.dayShare.share)!;
       await act(async () => share.click());
       const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
       expect(sheet.querySelector(".day-share__frame .day-card__day")?.textContent).toBe("Day 1");
       expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 1 });
       act(() => sheet.querySelector<HTMLButtonElement>("button[aria-label='Close']")!.click());
 
-      act(() =>
-        [...card.querySelectorAll<HTMLButtonElement>("button")]
-          .find((button) => button.textContent === "Begin Day 3")!
-          .click(),
-      );
+      act(() => buttonSeen(card, words.dayDone.beginDay(3))!.click());
       await throughTheBlack();
       expect(phase()).toBe("day");
       expect(navigate.mock.calls).toEqual([[NEW_SITE]]);
@@ -936,7 +930,7 @@ describe("a device arriving in a new day", () => {
       herald.history = skippingDay2(BEFORE_PLAYING_ON.history);
       window.localStorage.setItem(MARK, "1");
       await openTheGameHere();
-      expect(host.querySelector(SUMMARY_SHOWN)).toBeNull();
+      expect(document.querySelector(SUMMARY_SHOWN)).toBeNull();
       expect(useDayEndStore.getState()).toMatchObject({ phase: "nightfall", arrival: "later", summary: "none" });
       await throughTheBlack();
       expect(navigate.mock.calls).toEqual([[NEW_SITE]]);
@@ -946,7 +940,7 @@ describe("a device arriving in a new day", () => {
       herald.history = skippingDay2(RECORDED_DAY.history);
       herald.now = RECORDED_DAY.openedAt;
       await openTheGameHere();
-      expect(host.querySelector(SUMMARY_SHOWN)).toBeNull();
+      expect(document.querySelector(SUMMARY_SHOWN)).toBeNull();
       expect(useDayEndStore.getState()).toMatchObject({ summary: "none" });
     });
   });
@@ -954,7 +948,7 @@ describe("a device arriving in a new day", () => {
   it("does not play a day's end again on a device that went through it, summary or none", async () => {
     window.localStorage.setItem(MARK, "2");
     await openTheGameHere();
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(phase()).toBe("day");
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -973,14 +967,14 @@ describe("a device arriving in a new day", () => {
       } as never,
     });
     await seconds(DAY_END_TIMING.nightfall + DAY_END_TIMING.black + DAY_END_TIMING.dawn);
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(phase()).toBe("day");
     expect(navigate).not.toHaveBeenCalled();
   });
 
   it("plays and marks nothing while visiting another realm", async () => {
     await openTheGameHere({ visiting: true });
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(phase()).toBe("day");
     expect(window.localStorage.getItem(MARK)).toBeNull();
   });
@@ -1001,7 +995,7 @@ describe("a device arriving in a new day", () => {
     herald.game = { end_at: String(endedDay(RULES, BEFORE_PLAYING_ON.now)!.end) };
     await openTheGameHere();
     await seconds(DAY_END_TIMING.summaryWait);
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     expect(phase()).toBe("day");
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -1038,7 +1032,7 @@ describe("the chain clock turning in the game", () => {
     await act(async () => draw());
     await seconds(1);
     expect(phase()).toBe(after);
-    expect(host.querySelector(SUMMARY)).toBeNull();
+    expect(document.querySelector(SUMMARY)).toBeNull();
     stop();
   });
 });
