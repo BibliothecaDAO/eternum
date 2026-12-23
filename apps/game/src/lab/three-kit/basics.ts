@@ -52,7 +52,6 @@ export const panelSamples: PartSamples = ({ kit, iconUrl, width, hold }) => [
     return column(
       [
         kit.button(open ? "Close it" : "Open it", () => setOpen(!open), {
-          mist,
           kind: index % 2 ? "secondary" : "primary",
         }),
         open && kit.frame({ title: `In mist: ${mist}`, mist, width, maxHeight: 180, body: [kit.read(LINE)] }),

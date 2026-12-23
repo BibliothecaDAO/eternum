@@ -13,7 +13,10 @@ const NAME: UiText = {
   color: [1, 1, 1, 1],
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 it("writes the words of a view drawn twice as large at twice their size", () => {
   const written: string[] = [];
@@ -64,6 +67,13 @@ const drawWithAnyPen = () => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
 };
 
+class LoadedPicture {
+  complete = true;
+  naturalWidth = 510;
+  naturalHeight = 510;
+  addEventListener() {}
+}
+
 const paintDrawings = (count: number) => {
   drawWithAnyPen();
   const complaints = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -76,9 +86,7 @@ const paintDrawings = (count: number) => {
     () => {},
   );
   canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
-  vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
-  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(510);
-  vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(510);
+  vi.stubGlobal("Image", LoadedPicture);
   const drawAll = () =>
     canvas.paint((painter) => {
       for (let index = 0; index < count; index += 1) painter.image(0, 0, image(`/${index}.webp`, 510), PAGE);
