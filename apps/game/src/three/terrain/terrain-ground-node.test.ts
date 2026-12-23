@@ -1,8 +1,11 @@
 import { BiomeType } from "@bibliothecadao/types/terrain";
 import { TerrainVillageMap } from "./terrain-village-map";
 import { Color } from "three";
+import { vec2 } from "three/tsl";
 import { describe, expect, it } from "vitest";
 
+import { nonEmpty } from "@/testing/non-empty";
+import { evaluateTsl } from "@/testing/terrain/tsl-evaluate";
 import {
   compileWebGLFragmentShader,
   countUnbranchedTexelReads,
@@ -10,6 +13,8 @@ import {
 } from "../test-utils/compile-webgl-shader";
 import { createDeepFloorMaterial, DEEP_FLOOR } from "./deep-floor-material";
 import { GroundLights } from "./ground-lights";
+import { groundNoise } from "./ground-noise";
+import { tufts } from "./ground-tufts";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { createTerrainMaterials } from "./terrain-material";
 import { TERRAIN_BIOME_DESCRIPTORS, terrainBiomeTones } from "./terrain-palette";
@@ -60,6 +65,42 @@ describe("WebGL fallback terrain fragment shaders", () => {
     const everyPixelReads = [land, layer, layerRift].map(compileWebGLFragmentShader).map(countUnbranchedTexelReads);
 
     expect(everyPixelReads).toEqual([1, 1, 1]);
+  });
+
+  it("keeps every patch of the ground where three's own noise puts it", () => {
+    const THREES_NOISE = [
+      [0.3, 0.7, 0.040744],
+      [-12.4, 5.6, -0.128615],
+      [101.25, -77.5, 0.008561],
+      [-200.1, -31.9, -0.185034],
+      [250.3, -250.6, 0.115626],
+      [373.7, 0.7, 0.22849],
+      [-1210.4, 805.2, -0.520674],
+    ] as const;
+    for (const [x, z, height] of nonEmpty(THREES_NOISE))
+      expect(evaluateTsl(groundNoise(vec2(x, z)))[0]).toBeCloseTo(height, 5);
+  });
+
+  it("leans the grass exactly the way its height rises, everywhere on the ground", () => {
+    const REACH = 1e-5;
+    const heightAt = (x: number, z: number) => evaluateTsl(tufts(vec2(x, z)).height)[0]!;
+    const heights = Array.from({ length: 60 }, (_, index) => {
+      const [x, z] = [Math.sin((index + 1) * 12.9) * 60, Math.cos((index + 1) * 7.3) * 60];
+      const [east, north] = evaluateTsl(tufts(vec2(x, z)).slope);
+      expect(east).toBeCloseTo((heightAt(x + REACH, z) - heightAt(x - REACH, z)) / (2 * REACH), 3);
+      expect(north).toBeCloseTo((heightAt(x, z + REACH) - heightAt(x, z - REACH)) / (2 * REACH), 3);
+      return heightAt(x, z);
+    });
+    expect(Math.min(...heights)).toBeLessThan(0.2);
+    expect(Math.max(...heights)).toBeGreaterThan(0.8);
+  });
+
+  it("reads each noise of the grass once, not three times", () => {
+    const { land } = createTerrainMaterials(new TerrainBiomeMap().texture, new TerrainVillageMap(), new GroundLights());
+
+    const fineTuftReadings = compileWebGLFragmentShader(land).match(/groundNoiseWithLean\([^;]*?\b7\.4\b/g);
+
+    expect(fineTuftReadings).toHaveLength(1);
   });
 
   it("derives every biome descriptor's primary and secondary ground paint from the same single-source tones table", () => {
