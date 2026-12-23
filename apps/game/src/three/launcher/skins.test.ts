@@ -40,6 +40,15 @@ const WARDROBE: SkinsView = {
     picked: id === "a",
     pick: () => {},
   })),
+  armySkins: [...Object.values(words.armySkins.knights), words.armySkins.archer].map((name) => ({
+    id: name,
+    name,
+    icon: "knight-t1",
+    held: true,
+    worn: false,
+    picked: false,
+    pick: () => {},
+  })),
   shown: { id: "a", code: 0, aspect: 1, rank: 0 },
   ranks: ([0, 1, 2, 3] as const).map((rank) => ({
     key: rank,

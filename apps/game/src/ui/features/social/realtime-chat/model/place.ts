@@ -1,5 +1,5 @@
 import type { MapSelectionIntent } from "@/hooks/store/map-selection";
-import { readStructureMeaning, troopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { readStructureMeaning, readTroopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type IconMeaning, iconMeanings } from "@/ui/design-system/icon-meaning";
 import { getEntityName, isExpeditionRealm, isRealmCategory, structureMapPosition } from "@bibliothecadao/eternum";
 import type { GameRef, NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -153,7 +153,7 @@ export const placeOnMap = (
       ...(owner && { owner }),
       game,
       name,
-      icon: troopMeaning(army.troops),
+      icon: readTroopMeaning(store, { game_id: gameId, home: army.owner, troops: army.troops }),
       at,
     };
   }

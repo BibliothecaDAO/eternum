@@ -1,3 +1,4 @@
+import { TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import { createContext, useCallback, useContext } from "react";
 
 import { useGame } from "@/hooks/context/game-context";
@@ -65,7 +66,7 @@ export const useGamePlayerAspect = (): ((playerId: string) => AspectId | null) =
   );
 };
 
-const PLACE_MODELS = ["Structure", "ExplorerTroops", "TileOccupancy"] as const;
+const PLACE_MODELS = [...TROOP_MEANING_MODELS, "ExplorerTroops", "TileOccupancy"] as const;
 
 /**
  * How this game reads a place a message carries, the one reading the chip and the chat strip share. A place in another

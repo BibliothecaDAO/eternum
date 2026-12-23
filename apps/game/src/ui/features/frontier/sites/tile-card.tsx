@@ -1,3 +1,4 @@
+import { TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { useGame } from "@/hooks/context/game-context";
@@ -28,7 +29,7 @@ import { useFrontierRealm, useGoToFrontierPlace } from "../frontier-home";
 import { useVeilBoss } from "../use-veil-boss";
 import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import { type ArmyOrder, type Cost, isCovered, useArmyStamina, useOrderAt } from "../hud/army-order";
-import { armyArt } from "../hud/dock-armies";
+import { readArmyMeaning } from "../hud/dock-armies";
 import { useApproachTile } from "./approach";
 import { fightIsSent, fightWasNotSent, useFightRefusal } from "./fight-refusal";
 import { useSelectedOwnArmy } from "./selected-army";
@@ -105,6 +106,7 @@ export const TileCard = ({
   const realm = useFrontierRealm();
   const boss = useVeilBoss(realm);
   const goToPlace = useGoToFrontierPlace(realm);
+  const army = useAttackerSummary(actor);
   const armyId = actor ? safeInteger(actor.army.explorer_id) : null;
   const inFlight = useInFlight("army", armyId)?.order;
   const refused = useFightRefusal(armyId, targetId(selected));
@@ -134,7 +136,7 @@ export const TileCard = ({
       site={plan.kind}
       name={getStructureName(selected.structure, setup.store).name}
       beast={plan.beast && plan.guard ? { ...plan.beast, combatClass: plan.guard.type } : undefined}
-      army={actor && attackerSummaryOf(setup.store, actor.army)}
+      army={army}
       guard={plan.guard === undefined ? undefined : (plan.guard?.count ?? null)}
       defenderCategory={plan.guard?.type}
       figures={troopFigures(setup.store, configManager.getActiveGameId())}
@@ -237,8 +239,14 @@ const sitePay = (plan: SiteCardPlan) => {
     : null;
 };
 
-export const attackerSummaryOf = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
-  art: armyArt(army.troops),
+export const useAttackerSummary = (actor: ReturnType<typeof useSelectedOwnArmy>) => {
+  const { setup } = useGame();
+  const readArt = useCallback((store: NativeFactStore) => actor && readArmyMeaning(store, actor.army), [actor]);
+  const art = useNativeSelection(TROOP_MEANING_MODELS, readArt);
+  return actor && art && { art, ...attackerFigures(setup.store, actor.army) };
+};
+
+const attackerFigures = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
   troops: Number(army.troops.count / RESOURCE_PRECISION_BIGINT),
   category: army.troops.category,
   staminaCosts: armyStaminaCosts(store, army),

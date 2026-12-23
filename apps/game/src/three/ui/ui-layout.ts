@@ -255,8 +255,9 @@ export class UiLayout {
     }
     const overflow = this.contentSize(box, area.width).height - area.height;
     const beyond = box.maxHeight === undefined ? 0 : Math.max(0, overflow);
-    const apart = box.justify === "between" ? Math.max(0, -overflow) / Math.max(1, box.children.length - 1) : 0;
-    let childY = area.y;
+    const free = Math.max(0, -overflow);
+    const apart = box.justify === "between" ? free / Math.max(1, box.children.length - 1) : 0;
+    let childY = area.y + (box.justify === "between" ? 0 : slack(box.justify, free));
     return box.children.map((child, index) => {
       const measured = this.measure(child, area.width);
       const gives = child.kind === "box" && child.scroll !== undefined;

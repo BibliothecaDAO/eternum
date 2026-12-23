@@ -44,14 +44,17 @@ vi.mock("@/ui/features/world/containers/hud-chat-window", async (original) => ({
 // These read places, with no one to mention.
 vi.mock("../hooks/use-chat-mentions", () => ({ useChatMentions: () => ({ me: null, choices: [], names: [] }) }));
 
-const { GLOBAL_CHAT_CHANNEL_ID, StructureType, TileOccupier } = await import("@bibliothecadao/types");
+const { ASPECT_KNIGHT_SKINS, GLOBAL_CHAT_CHANNEL_ID, StructureType, TileOccupier, TroopType } =
+  await import("@bibliothecadao/types");
 const { default: rowFixture } =
   await import("../../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json");
 const { getBlockTimestamp, getEntityName } = await import("@bibliothecadao/eternum");
 const { layOutChatLists } = await import("@/hooks/use-stick-to-latest.test-support");
 const { LabGame } = await import("@/testing/frontier/lab-game");
+const { wire } = await import("@/testing/frontier/facts");
+const { heldSkin } = await import("@/lab/game/held-skin-scenario");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
-const { readStructureMeaning } = await import("@/ui/design-system/domain-icon-meaning");
+const { readStructureMeaning, troopSkinMeaning } = await import("@/ui/design-system/domain-icon-meaning");
 const { useGameChat } = await import("@/ui/features/world/containers/hud-chat-window");
 const { GLOBAL_ROOM } = await import("../model/chat-rooms");
 const { useRealtimeChatStore } = await import("../model/store");
@@ -232,7 +235,7 @@ const mount = async (mode: "frontier" | "blitz", body: () => ReactNode = chatPla
                     game_id: 1,
                     explorer_id: FELLOW_ARMY,
                     owner: FELLOW_REALM,
-                    troops: rowFixture.expected.value.troops,
+                    troops: { ...rowFixture.expected.value.troops, category: TroopType.Knight },
                   },
                 },
                 fellowArmyStands(FELLOW_ARMY_TILE),
@@ -488,7 +491,7 @@ describe("places in chat, in a Frontier game", () => {
 });
 
 describe("another player's army shared in chat, in a Frontier game", () => {
-  const read = { open: null as (() => void) | null, draws: 0 };
+  const read = { open: null as (() => void) | null, icon: "", draws: 0 };
   const shared = { place: null as unknown };
   const FellowArmyChip = () => {
     shared.place ??= {
@@ -499,7 +502,8 @@ describe("another player's army shared in chat, in a Frontier game", () => {
       icon: "knight-t1",
       at: getBlockTimestamp().currentBlockTimestamp,
     };
-    read.open = usePlaceReader(shared.place as never).open;
+    const { open, icon } = usePlaceReader(shared.place as never);
+    Object.assign(read, { open, icon });
     read.draws += 1;
     return null;
   };
@@ -512,6 +516,17 @@ describe("another player's army shared in chat, in a Frontier game", () => {
   const chip = <FellowArmyChip />;
 
   beforeEach(() => mount("frontier", () => chip));
+
+  it("draws the army in its Aspect's skin as soon as its owner holds it", () => {
+    act(() =>
+      game.store.applyFacts([
+        { model: "HomeAspect", key: "0x5c11", value: wire({ game_id: 1, home: FELLOW_REALM, aspect: 2 }) },
+      ]),
+    );
+    expect(read.icon).not.toBe(troopSkinMeaning(ASPECT_KNIGHT_SKINS[2]));
+    act(() => game.store.applyFacts([heldSkin(BigInt(FELLOW_OWNER.player), ASPECT_KNIGHT_SKINS[2].skin)]));
+    expect(read.icon).toBe(troopSkinMeaning(ASPECT_KNIGHT_SKINS[2]));
+  });
 
   it("opens by visiting its owner where the army stands now, after each move, and draws not again for a far tile", () => {
     act(() => read.open!());

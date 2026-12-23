@@ -396,6 +396,11 @@ async function openStructureByPlate(browser, entityId, selector) {
   ]);
 }
 
+async function openEnemyArmy(browser, entityId, selector) {
+  await pickFirstArmy(browser, "[data-picked-army], [data-kit-sheet]");
+  return tapPlateUntilSheet(browser, labelFace(`army:${entityId}`), selector);
+}
+
 async function openDeepSite(browser, selector) {
   await closeOpenSurfaces(browser);
   return tapPlateUntilSheet(browser, labelFaces("deep-site"), selector, [
@@ -512,6 +517,7 @@ async function performAction(browser, devTools, actionSpec, viewportKey, selecto
   if (action === "open-spire") return openSpireSheet(browser, viewportKey, selector);
   if (action === "pick-army") return pickFirstArmy(browser, selector);
   if (action === "open-structure") return openStructureByPlate(browser, actionSpec.entityId, selector);
+  if (action === "open-enemy-army") return openEnemyArmy(browser, actionSpec.entityId, selector);
   if (action === "open-deep-site") return openDeepSite(browser, selector);
   if (action === "open-neighbor-sheet") return openNeighborSheet(browser, actionSpec);
   if (action === "open-reinforce") return openReinforceSheet(browser, devTools, viewportKey, selector);
