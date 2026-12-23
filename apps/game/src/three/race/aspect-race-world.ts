@@ -63,14 +63,14 @@ export interface RaceLook {
   pitchDegrees: number;
   towersShare: number;
   liftShare: number;
-  rows: number;
+  rows: readonly [from: number, to: number];
   columns: readonly [from: number, to: number];
   fog: { color: ColorRepresentation; near: number; far: number; measuredAtAspect?: number };
 }
 
 const DEEP_FOG = { color: TERRAIN_DEEP_FOG_COLOR, near: 36, far: 90 };
 
-const WHOLE_FLOOR = { towers: RACE_TOWER_HEXES, rows: 20, columns: [0, COLUMNS], fog: DEEP_FOG } as const;
+const WHOLE_FLOOR = { towers: RACE_TOWER_HEXES, rows: [-4, 20], columns: [0, COLUMNS], fog: DEEP_FOG } as const;
 
 export const SEASON_RACE_LOOKS = {
   desktop: {
@@ -86,7 +86,7 @@ export const SEASON_RACE_LOOKS = {
     pitchDegrees: 56,
     towersShare: 0.48,
     liftShare: 0.11,
-    rows: 30,
+    rows: [0, 30],
     columns: [PAGE_COLUMNS, PAGE_COLUMNS * 2],
     fog: { color: 0x4a3585, near: 33, far: 46, measuredAtAspect: 390 / 844 },
   },
@@ -120,9 +120,10 @@ export function createAspectRaceTerrainRequests(
   const towerCells = new Set(look.towers.map(({ col, row }) => `${col}:${row}`));
   const sightlineCells = new Set(look.towers.map(({ col, row }) => `${col}:${row + 1}`));
   const [firstColumn, endColumn] = look.columns;
-  const cells = Array.from({ length: COLUMNS * look.rows }, (_, index) => {
+  const [firstRow, endRow] = look.rows;
+  const cells = Array.from({ length: COLUMNS * (endRow - firstRow) }, (_, index) => {
     const col = index % COLUMNS;
-    const row = Math.floor(index / COLUMNS);
+    const row = firstRow + Math.floor(index / COLUMNS);
     const key = `${col}:${row}`;
     const hex = deepHexAt(deep, col, row);
     const deepZone = deepZoneAt(deep.spacing, deep, 1, hex);
