@@ -1,6 +1,6 @@
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useGameView } from "@/hooks/use-game-view";
 import { gameLayers } from "@/three/game-ui/game-layers";
 import { FigureRoll } from "@/three/ui/figure-roll";
@@ -52,8 +52,6 @@ export const VictoryBurst = () => {
 };
 
 const BURST = "victory-burst";
-
-const wantsLessMotion = (): boolean => useWorldAppearanceStore.getState().reducedMotion;
 
 const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
   const opensPost = useClearOpenedPost(clear.siteId);

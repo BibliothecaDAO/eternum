@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
@@ -86,13 +87,9 @@ it("opens its own tip on a press, whatever lines the tip holds", () => {
   expect(button.querySelector('[role="tooltip"]')!.textContent).toBe("Every tierOne lineAnother");
   const platesDrawn = () => {
     let plates = 0;
-    const nothing = () => {};
     view.draw({
-      moved: (_by, draw) => draw(),
+      ...NOTHING_DRAWN,
       plate: () => (plates += 1),
-      ring: nothing,
-      line: nothing,
-      image: nothing,
     });
     return plates;
   };

@@ -31,7 +31,7 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
     go &&
     kitOf(look).button(words[kind], go, { kind: "primary", iconUrl: iconUrl(kind), grow: warning ? 1 : undefined });
   return kitOf(look).panel({
-    face: "strip",
+    face: "panel",
     section: true,
     key: "order-tray",
     width,

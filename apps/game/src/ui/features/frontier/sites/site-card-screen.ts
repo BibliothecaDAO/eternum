@@ -114,10 +114,11 @@ export const siteCard = (
   const guarded = bane !== null && typeof card.guard === "number" ? bane : undefined;
   const foot = siteVerbFoot(card.verb, {
     site: siteWord(card),
-    armyLost: isArmyLost(facing),
     onRealm: card.pay && isCutShort(card.pay) ? card.onRealm : undefined,
     look,
   });
+  const result = card.army ? fightResult(facing, true, rewardOf(card, isShortOfClearing(facing), look), look) : null;
+  const besideAttack = card.verb?.kind === "attack";
   const mark = TARGET_MARKS[card.site];
   return kitOf(look).frame({
     title: siteTitle(card),
@@ -130,7 +131,9 @@ export const siteCard = (
       column(
         [
           card.boss && card.army && bossPowerLine(card.boss, look),
-          card.army ? forecastOf(card, card.army, facing, guarded, look) : standingHead(card, guarded, look),
+          card.army
+            ? forecastOf(card, card.army, facing, guarded, look, besideAttack ? null : result)
+            : standingHead(card, guarded, look),
           card.boss && bossWins(card.boss, openHelp, look),
           card.straggler && ruleLine(stragglerLine(card.straggler), look),
           guarded && cutLine(look, guarded),
@@ -140,7 +143,7 @@ export const siteCard = (
         { gap: 12 },
       ),
     ],
-    note: foot.note,
+    note: (besideAttack && result) || foot.note,
     actions: foot.actions,
   });
 };
@@ -168,6 +171,7 @@ const forecastOf = (
   facing: Facing | undefined,
   bane: BaneCut | undefined,
   look: HudLook,
+  result: UiNode | null,
 ): UiBox =>
   fightForecast(
     {
@@ -182,12 +186,27 @@ const forecastOf = (
       bane,
     },
     look,
-    rewardOf(card, facing !== undefined && !clears(facing), look),
+    result,
   );
 
-export const fightForecast = (forecast: FightForecast, look: HudLook, reward: UiNode | null = null): UiBox => {
+const isShortOfClearing = (facing: Facing | undefined): boolean => facing !== undefined && !clears(facing);
+
+export const fightResult = (
+  facing: Facing | undefined,
+  siteGuard: boolean,
+  reward: UiNode | null,
+  look: HudLook,
+): UiBox | null =>
+  facing || reward
+    ? spoilsRow([
+        facing && outcomeLine(facing, siteGuard, look),
+        facing?.fight.assumesRefill && text(words.fight.withRefill, look.type.label, look.tone.muted),
+        reward,
+      ])
+    : null;
+
+export const fightForecast = (forecast: FightForecast, look: HudLook, result: UiNode | null): UiBox => {
   const { army, guard, facing, siteGuard, bane } = forecast;
-  const { type, tone } = look;
   return column(
     [
       fightArena(
@@ -213,12 +232,7 @@ export const fightForecast = (forecast: FightForecast, look: HudLook, reward: Ui
             },
         look,
       ),
-      (facing || reward) &&
-        spoilsRow([
-          facing && outcomeLine(facing, siteGuard, look),
-          facing?.fight.assumesRefill && text(words.fight.withRefill, type.label, tone.muted),
-          reward,
-        ]),
+      result,
       isArmyLost(facing) && slotRestartLine(look),
     ],
     { gap: 12 },
@@ -259,7 +273,7 @@ const enemyDetails = (
 const outcomeLine = (facing: Facing, siteGuard: boolean, { type, tone }: HudLook): UiNode =>
   text(
     outcomeWord(facing, siteGuard),
-    type.strong,
+    type.value,
     isArmyLost(facing) ? tone.bad : clears(facing) ? tone.good : tone.muted,
     { element: { tag: "span", attributes: { "data-fight-outcome": "" } } },
   );
@@ -372,7 +386,7 @@ export const confirmedByEnter = (verb: SiteVerb | null, armyLost: boolean): (() 
 
 export const siteVerbFoot = (
   verb: SiteVerb | null,
-  { site, armyLost, onRealm, look }: { site: string; armyLost: boolean; onRealm?: () => void; look: HudLook },
+  { site, onRealm, look }: { site: string; onRealm?: () => void; look: HudLook },
 ): VerbFoot => {
   if (!verb) return {};
   return {
@@ -382,15 +396,15 @@ export const siteVerbFoot = (
       onRealm && kitOf(look).button(words.realm, onRealm, { iconUrl: iconUrl("realm") }),
       verb.kind === "move"
         ? kitOf(look).button(words.move, verb.onMove, { kind: "primary", iconUrl: iconUrl("move") })
-        : attackButton(verb, armyLost, look),
+        : attackButton(verb, look),
     ],
   };
 };
 
-const attackButton = (verb: Exclude<SiteVerb, { kind: "move" }>, armyLost: boolean, look: HudLook): UiBox => {
+const attackButton = (verb: Exclude<SiteVerb, { kind: "move" }>, look: HudLook): UiBox => {
   const attacks = verb.kind === "attack";
   return kitOf(look).button(words.attack, attacks ? verb.onAttack : () => {}, {
-    kind: attacks && armyLost ? "danger" : "primary",
+    kind: "danger",
     iconUrl: iconUrl("attack"),
     busy: attacks ? inFlightWord(verb.inFlight, "attack", words.attacking) : undefined,
     disabled: !attacks,

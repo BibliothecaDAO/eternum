@@ -1,3 +1,4 @@
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useEffect, useMemo, useRef } from "react";
 
 import { useHudLayout, useHudSideways, useHudTablet } from "@/hooks/helpers/use-compact-hud";
@@ -36,7 +37,7 @@ type FrameDrawing = (roll: FigureRoll) => FrameContent;
 
 export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): void => {
   const opened = useRef<OpenedFrame | null>(null);
-  const style = useMemo(() => kitOf(look).viewStyle, [look]);
+  const style = useMemo(() => ({ ...kitOf(look).viewStyle, isStill: wantsLessMotion }), [look]);
   const keyboard = useKeyboardHeight();
   const noticeFoot = useNoticeBandStore((state) => state.foot);
 

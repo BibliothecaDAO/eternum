@@ -1,3 +1,4 @@
+import { settledGraphics } from "@/three/render-profile";
 import { DRAG_DOWN_CLOSES_PX, openModalLayer, openSheetLayer, refreshInertOutside } from "@/utils/page-layers";
 
 import { type RowsInView, type UiPlaced, type UiPlacedRows, UiLayout, withSent } from "./ui-layout";
@@ -14,11 +15,16 @@ import {
   type UiPaint,
   type UiRing,
   type UiText,
+  type UiTextStyle,
   type UiVoice,
   withAlpha,
 } from "./ui-node";
+import { UiMistMemory, type UiTouch } from "./ui-mist-memory";
+import type { UiMistShown } from "./ui-mist-look";
 import { drawText } from "./ui-pen";
+import { UiPointedRise, UiPressFall } from "./ui-press-fall";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
+import type { UiRendered } from "./ui-tile";
 import { fontOf, forgetTextMeasures, textWidth, typedPieces } from "./ui-type";
 
 export interface UiClip {
@@ -32,9 +38,11 @@ export interface UiClip {
 export interface UiPainter {
   moved(by: UiMove, draw: () => void): void;
   plate(x: number, y: number, width: number, height: number, paint: UiPaint, clip: UiClip): void;
+  mist(x: number, y: number, width: number, height: number, shown: UiMistShown, clip: UiClip): void;
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void;
   line(x: number, y: number, line: string, node: UiText, clip: UiClip): void;
   image(x: number, y: number, node: UiImage, clip: UiClip): void;
+  holds(rendered: UiRendered): boolean;
 }
 
 export type UiScreen = (width: number, height: number, footInset: number, headInset: number) => UiNode;
@@ -104,6 +112,7 @@ const TIP_GAP_PX = 8;
 const TIP_SHOWN = "data-tip-shown";
 const TIP_EDGE_PX = 8;
 const FOCUS_WIDTH_PX = 2;
+const EVERY_FACE = "Aa0";
 const CARET_WIDTH_PX = 1;
 const CARET_BLINK_MS = 530;
 const SELECTION_STRENGTH = 0.35;
@@ -150,6 +159,7 @@ export class UiView {
   private focused: string | null = null;
   private ink: UiInk | null = null;
   private held: string | null = null;
+  private heldPlaced: UiPlaced | null = null;
   private tipped: string | null = null;
   private tipOwner: HTMLElement | null = null;
   private drag: Drag | null = null;
@@ -160,6 +170,9 @@ export class UiView {
   private caretShown = false;
   private caretBlink: ReturnType<typeof setInterval> | undefined;
   private stale = true;
+  private readonly mists = new UiMistMemory(() => this.standsStill());
+  private readonly falls = new UiPressFall(() => this.standsStill());
+  private readonly rises = new UiPointedRise(() => this.standsStill());
   private windowShare = 1;
   private readonly listening = new AbortController();
 
@@ -232,10 +245,16 @@ export class UiView {
       const left = scroller.target - scroller.offset;
       if (left === 0) continue;
       const step = Math.abs(left) < 0.5 ? left : left * (1 - Math.exp(-seconds * FOLLOW_RATE));
-      this.moveTo(id, scroller.offset + step);
-      this.askOlder(id);
+      this.scrollTo(id, scroller.offset + step);
     }
     this.runOut();
+    if (this.mists.settle()) this.stale = true;
+    if (this.falls.settle()) this.stale = true;
+    if (this.rises.settle()) this.stale = true;
+  }
+
+  private standsStill(): boolean {
+    return this.style.isStill?.() === true || settledGraphics()?.profile.interfaceMoves === false;
   }
 
   private runOut(): void {
@@ -251,10 +270,20 @@ export class UiView {
   }
 
   draw(painter: UiPainter): void {
-    if (!this.root) return;
     const page: UiClip = { left: 0, top: 0, right: this.width, bottom: this.height };
-    this.drawPlaced(painter, this.root, 0, page);
+    if (this.root) this.drawPlaced(painter, this.root, 0, page);
+    for (const { x, y, width, height, shown } of this.mists.closing) painter.mist(x, y, width, height, shown, page);
     this.drawTip(painter, page);
+  }
+
+  get isLeaving(): boolean {
+    return this.mists.closing.length > 0;
+  }
+
+  vanish(): void {
+    this.mists.follow(null);
+    this.root = null;
+    this.stale = true;
   }
 
   dispose(): void {
@@ -273,7 +302,9 @@ export class UiView {
     if (missing.length === 0) return;
     for (const font of missing) this.fonts.set(font, false);
     const loads = missing.map((font) =>
-      document.fonts.load(font).catch((cause: unknown) => console.error("interface_font_failed", { font, cause })),
+      document.fonts
+        .load(font, EVERY_FACE)
+        .catch((cause: unknown) => console.error("interface_font_failed", { font, cause })),
     );
     void Promise.all(loads).then(() => {
       for (const font of missing) this.fonts.set(font, true);
@@ -288,6 +319,7 @@ export class UiView {
     this.loadFonts(node);
     this.root = this.layout().place(node, 0, 0, this.width, this.height);
     this.mirror.show(this.root);
+    this.mists.follow(this.root);
     const standing = new Set<string>();
     this.eachScroller(this.root, (placed) => {
       standing.add(placed.id);
@@ -385,6 +417,13 @@ export class UiView {
     this.mirror.scroll(id, offset, pinShift(placed, offset));
   }
 
+  private scrollTo(id: string, offset: number): void {
+    this.moveTo(id, offset);
+    const { placed, offset: stands } = this.scrollers.get(id)!;
+    standingOf(placed)?.moved(stands);
+    this.askOlder(id);
+  }
+
   private moveTo(id: string, offset: number): void {
     const scroller = this.scrollers.get(id)!;
     scroller.offset = clamp(offset, 0, scrollRoom(scroller.placed));
@@ -427,8 +466,7 @@ export class UiView {
       if (target === scroller.target) continue;
       scroller.target = target;
       if (!glide) {
-        this.moveTo(id, target);
-        this.askOlder(id);
+        this.scrollTo(id, target);
       }
       this.setTip(null);
       return true;
@@ -441,7 +479,7 @@ export class UiView {
     const y = placed.y + shift;
     if (isOutside(x, y, width, Math.max(height, placed.contentHeight), clip)) return;
     if (node.kind === "text") {
-      if (!this.fonts.get(fontOf(node.style))) return;
+      if (!this.fonts.get(faceOfLetters(node.style))) return;
       return drawText(painter, { ...placed, node: this.lettered(node) }, y, clip);
     }
     if (node.kind === "image") return painter.image(x, y, node.fill ? { ...node, width, height } : node, clip);
@@ -454,18 +492,57 @@ export class UiView {
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
     if (node.element?.layer?.modal && this.windowShare < 1)
       return this.drawMovingWindow(painter, placed, node, y, clip);
-    const paint = this.paintOf(placed.id, node);
-    if (paint) painter.plate(x, y, width, height, paint, clip);
+    const paint = this.paintReady(painter, placed.id, node);
+    const lit = paint?.rendered && node.hover?.rendered && placed.id !== this.held && node.paint;
+    if (lit) {
+      const isReady = painter.holds(node.hover!.rendered!);
+      const opacity = isReady ? this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0) : 0;
+      const pointed = { ...lit, ...node.hover };
+      if (opacity < 1) painter.plate(x, y, width, height, lit, clip);
+      if (opacity > 0)
+        painter.moved({ x: 0, y: 0, scale: 1, strength: opacity }, () =>
+          painter.plate(x, y, width, height, pointed, clip),
+        );
+    } else if (paint) painter.plate(x, y, width, height, paint, clip);
+    const depth = paint?.sinks ? this.falls.depthOf(placed.id, placed.id === this.held) : 0;
+    if (paint?.pressed && depth > 0 && depth < 1) {
+      const leaving = { ...paint, ...paint.pressed };
+      painter.moved({ x: 0, y: 0, scale: 1, strength: depth }, () => painter.plate(x, y, width, height, leaving, clip));
+    }
+    const mist = paint?.mist && this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node));
+    if (mist) painter.mist(x, y, width, height, mist.behind, clip);
     const { ink } = this;
     this.ink = paint?.letters ?? ink;
     if (node.scroll) this.drawScroller(painter, placed, shift, clip);
     else {
       const inside = node.clipped ? overlap(clip, edgesOf(placed, y, paint)) : clip;
       const left = { left: x, right: x + width * this.leftOf(placed.id), top: y, bottom: y + height };
-      this.drawChildren(painter, placed, shift, node.runsOut === undefined ? inside : overlap(inside, left));
+      this.drawChildren(
+        painter,
+        placed,
+        shift + (paint?.sinks ?? 0) * depth,
+        node.runsOut === undefined ? inside : overlap(inside, left),
+      );
     }
     this.ink = ink;
+    if (mist?.over) painter.mist(x, y, width, height, mist.over, clip);
     if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint?.radius ?? 0, clip);
+  }
+
+  private touchOf(id: string, { element }: UiBox): UiTouch {
+    if (!element?.press && element?.href === undefined) return "rest";
+    if (id === this.held) return "pressed";
+    return id === this.hovered ? "pointed" : "rest";
+  }
+
+  private paintReady(painter: UiPainter, id: string, node: UiBox): UiPaint | undefined {
+    const asked = this.paintOf(id, node);
+    const rest = node.paint?.rendered;
+    if (!rest) return asked;
+    const pointed = node.hover?.rendered;
+    const held = [rest, pointed, node.paint?.pressed?.rendered].filter((state) => state && painter.holds(state));
+    if (held.includes(asked?.rendered)) return asked;
+    return { ...asked, rendered: id === this.hovered && held.includes(pointed) ? pointed : rest };
   }
 
   private drawMovingWindow(painter: UiPainter, placed: UiPlaced, ground: UiBox, y: number, clip: UiClip): void {
@@ -490,7 +567,7 @@ export class UiView {
     return {
       ...node,
       color: inkedOn(node.color, this.ink),
-      style: style.glow ? style : { ...style, glow: [this.ink.shadow] },
+      style: style.glow ? style : { ...style, glow: this.ink.edges },
     };
   }
 
@@ -518,9 +595,8 @@ export class UiView {
     const focused = id === this.focused;
     const paint = { ...node.paint, ...(id === this.hovered && node.hover), ...(focused && node.focus) };
     painter.plate(x, y, width, height, paint, clip);
-    if (focused) this.drawFocus(painter, placed, y, paint.radius ?? 0, clip);
     const typed = this.mirror.typedIn(id);
-    if (typed && this.fonts.get(fontOf(node.style))) this.drawTyped(painter, placed, typed, y, clip);
+    if (typed && this.fonts.get(faceOfLetters(node.style))) this.drawTyped(painter, placed, typed, y, clip);
   }
 
   private drawSliderAt(painter: UiPainter, placed: PlacedSlider, y: number, clip: UiClip): void {
@@ -962,6 +1038,7 @@ export class UiView {
   private setHovered(placed: UiPlaced | null): void {
     const id = placed?.id ?? null;
     if (id === this.hovered) return;
+    this.rises.point(this.hovered, id);
     this.hovered = id;
     this.surface.style.cursor = placed?.node.element?.press ? "pointer" : "";
     this.setTip(placed?.tip ? placed.id : null);
@@ -971,7 +1048,9 @@ export class UiView {
   private setHeld(placed: UiPlaced | null): void {
     const id = placed?.id ?? null;
     if (id === this.held) return;
+    if (this.held !== null && isSinking(this.heldPlaced)) this.falls.letGo(this.held);
     this.held = id;
+    this.heldPlaced = placed;
     this.stale = true;
   }
 
@@ -988,6 +1067,9 @@ export class UiView {
   }
 }
 
+const isSinking = (placed: UiPlaced | null): boolean =>
+  placed?.node.kind === "box" && placed.node.paint?.sinks !== undefined && Boolean(placed.node.element?.press);
+
 const clamp = (value: number, least: number, most: number): number =>
   Math.max(least, Math.min(value, Math.max(least, most)));
 
@@ -995,8 +1077,13 @@ const scrollRoom = (placed: UiPlaced): number => Math.max(0, placed.contentHeigh
 
 const latestOf = ({ node }: UiPlaced) => (node.kind === "box" ? node.scroll?.latest : undefined);
 
+const standingOf = ({ node }: UiPlaced) => (node.kind === "box" ? node.scroll?.stands : undefined);
+
 const standOf = (placed: UiPlaced, before: Scroller | undefined): Pick<Scroller, "offset" | "target"> => {
-  if (!latestOf(placed)) return before ?? { offset: 0, target: 0 };
+  if (!latestOf(placed)) {
+    const at = standingOf(placed)?.at ?? 0;
+    return before ?? { offset: at, target: at };
+  }
   const latest = scrollRoom(placed);
   if (!before || scrollRoom(before.placed) - before.target < AT_LATEST_PX) return { offset: latest, target: latest };
   const moved = lineReadMoved(before, placed);
@@ -1123,8 +1210,11 @@ function pageKeyDistance(key: string, page: number): number | null {
   return key === "Home" ? -Infinity : null;
 }
 
+const FACE_LOADED_AT = 16;
+const faceOfLetters = (style: UiTextStyle): string => fontOf({ ...style, size: FACE_LOADED_AT });
+
 function collectFonts(node: UiNode, fonts: Set<string>, tipOf: (words: string) => UiNode): void {
-  if (node.kind === "text" || node.kind === "input") fonts.add(fontOf(node.style));
+  if (node.kind === "text" || node.kind === "input") fonts.add(faceOfLetters(node.style));
   if (node.kind === "box") for (const child of node.children) collectFonts(child, fonts, tipOf);
   if (node.kind === "rows" && node.count > 0) collectFonts(node.rowAt(0), fonts, tipOf);
   const tip = node.element?.tip;

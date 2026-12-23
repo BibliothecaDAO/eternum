@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { fieldsOf } from "./ui-field";
@@ -28,10 +29,8 @@ const drawn = () => {
   const words: { text: string; x: number }[] = [];
   const carets: number[] = [];
   view.draw({
+    ...NOTHING_DRAWN,
     plate: (x, _y, width) => void (width === 1 && carets.push(x)),
-    ring: () => {},
-    moved: (_by, draw) => draw(),
-    image: () => {},
     line: (x: number, _y: number, text: string, _node: UiText) => void words.push({ text, x }),
   });
   return { words, carets };
@@ -139,7 +138,10 @@ it("scrolls to the part it calls the focus to", async () => {
   const topOf = (label: string) => {
     let top = 0;
     const note = (_x: number, y: number, text: string) => void (text === label && (top = y));
-    view.draw({ plate: () => {}, ring: () => {}, moved: (_by, draw) => draw(), image: () => {}, line: note });
+    view.draw({
+      ...NOTHING_DRAWN,
+      line: note,
+    });
     return top;
   };
   show(29);

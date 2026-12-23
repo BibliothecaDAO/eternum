@@ -50,7 +50,7 @@ const stand = async () => {
 it("leads to Season by Results, with no season or date named, once a season is over and none is planned", async () => {
   served.games = LAB_SCREENS["preseason-returning"].games;
   const { page, says, address } = await stand();
-  await says(words.app.results.toUpperCase());
+  await says(words.app.results);
   expect(page.textContent).not.toMatch(/Season \d|Opens in/);
   await press(page, words.app.results);
   expect(address()).toBe("/season");
@@ -61,7 +61,7 @@ it("names the next season and when it opens once the calendar holds it", async (
   served.phases = [{ phase: "frontier", season: 3, startsAt: inDays(12.5), endsAt: inDays(60) }];
   const { page, says, address } = await stand();
   await says(words.seasonNamed(3));
-  expect(page.textContent).not.toContain(words.app.results.toUpperCase());
+  expect(page.textContent).not.toContain(words.app.results);
   await press(page, words.preseason.register);
   expect(address()).toBe(NEXT_SEASON_PATH);
 });
@@ -72,8 +72,8 @@ it("reads the season and its opening to a player already registered for it", asy
   served.order = 1;
   const { page, says, address } = await stand();
   await says(words.preseason.opensIn(12.4 * 86_400));
-  expect(page.textContent).not.toContain(words.preseason.register.toUpperCase());
-  expect(page.textContent).not.toContain(words.app.results.toUpperCase());
+  expect(page.textContent).not.toContain(words.preseason.register);
+  expect(page.textContent).not.toContain(words.app.results);
   await press(page, words.seasonNamed(3));
   expect(address()).toBe(NEXT_SEASON_PATH);
 });
@@ -81,8 +81,8 @@ it("reads the season and its opening to a player already registered for it", asy
 it("leads to the islands by Play while a season runs", async () => {
   served.games = LAB_SCREENS["season-running"].games;
   const { page, address } = await stand();
-  await settled(() => expect(page.textContent).toMatch(/Day \d/));
-  expect(page.textContent).not.toContain(words.app.results.toUpperCase());
+  await settled(() => expect(page.querySelector(`a[href="${ISLANDS_PATH}"]`)?.textContent).toBe(words.app.play));
+  expect(page.textContent).not.toContain(words.app.results);
   await press(page, words.app.play);
   expect(address()).toBe(ISLANDS_PATH);
 });
@@ -106,7 +106,7 @@ it("names them plainly while their game account is not known", async () => {
 it("is found by the panel sweep as Home once drawn, never as another place, and not after it is left", async () => {
   served.games = LAB_SCREENS["preseason-returning"].games;
   const { says } = await stand();
-  await says(words.app.results.toUpperCase());
+  await says(words.app.results);
   expect(document.querySelector(sweptPanels["shell-play"].selector)).not.toBeNull();
   expect(document.querySelector(sweptPanels["shell-islands"].selector)).toBeNull();
   await leaveLauncherPages();

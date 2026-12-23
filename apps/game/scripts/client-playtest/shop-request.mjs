@@ -14,7 +14,7 @@ const DEV_ADDRESSES = resolve(
 const DEV = JSON.parse(readFileSync(DEV_ADDRESSES, "utf8"));
 const DEV_ORIGINS = ["https://play.dev-realms.party", "https://127.0.0.1", "https://localhost"];
 const PACK = "Rerolls10";
-const PACK_BUTTON = `[data-shop-pack="${PACK}"] button`;
+const PACK_BUTTON = `[data-shop-pack="${PACK}"]`;
 const PAY_FOR_THE_PACK = wordTemplateAt("fragmentsPage.pay", [""]);
 const DECLINED = wordAt("fragmentsPage.walletPay.declined");
 const KEPT_PAYMENT = `${PAYMENT_IN_FLIGHT_KEY}:`;

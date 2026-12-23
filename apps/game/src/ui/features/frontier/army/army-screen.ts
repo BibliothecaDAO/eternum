@@ -97,7 +97,9 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
         }),
       view.bane && cutLine(look, view.bane),
       view.army.drain && deepPoison(view.army.drain, look, inner),
-      view.oaths && oathsHeld(view.oaths, view.side === "own", look),
+      view.oaths &&
+        (view.side === "own" || view.oaths.held.length > 0) &&
+        oathsHeld(view.oaths, view.side === "own", look),
       view.oaths && view.oaths.held.length > 0 && oathEffects(view.oaths.held, look),
       view.relics && relicDock(view.relics, look, inner),
       view.receipt?.(look),

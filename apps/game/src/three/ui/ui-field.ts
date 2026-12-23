@@ -97,9 +97,9 @@ export const fieldsOf = (look: UiLook) => {
       style: look.field.type,
       color: withAlpha(tone.ink, strength),
       placeholder: placeholder ? { text: placeholder, color: withAlpha(tone.muted, strength) } : undefined,
-      paint: { ...look.surface.well.rest, ...(refused && { border: tone.bad, borderWidth: 2 }) },
-      hover: refused ? undefined : look.surface.well.hover,
-      focus: refused ? undefined : look.surface.well.chosen,
+      paint: disabled ? look.surface.field.off : look.surface.field.rest,
+      hover: disabled ? undefined : look.surface.field.hover,
+      focus: look.surface.field.chosen,
       element: {
         tag: "input",
         label,

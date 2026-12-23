@@ -1,6 +1,6 @@
 import { aspects, type AspectId, formatDate, orderAspect, validUnixSeconds } from "@bibliothecadao/types";
 import { isSameStarknetAddress } from "@realms-world/identity";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { usePlayerNames } from "@/hooks/use-player-profile";
@@ -11,7 +11,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { seasonWinner } from "@/ui/features/frontier/board/season-pool";
 
 import { aspectCardsOf, raceTowersOf } from "@/shell/aspect-cards";
-import { entryHref } from "@/shell/game-links";
 import {
   type AspectSeasonGame,
   type DirectoryGame,
@@ -33,7 +32,6 @@ import {
   seasonDaysOf,
   seasonEnded,
   seasonPlayerAspect,
-  seasonPlayerHome,
   seasonTitle,
 } from "@/shell/season";
 import { chooseSeason, seasonRealm } from "@/shell/season-pick";
@@ -41,22 +39,22 @@ import { useWallClockMinutes } from "@/shell/use-now";
 import { gloryRowOf, mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { isSeasonOne } from "@/shell/season-tab/archive/season-one";
 import { gameOfResults, resultsHref } from "@/shell/season-tab/results-link";
-import { boardWords } from "./race-parts";
-import type { PastSeasonRow, RosterRow, RosterState, SeasonView, StandingState } from "./season-screen";
+import { boardLeftOpen, leaveBoardOpen } from "./board-left-open";
+import { emptyBoardWords } from "./race-parts";
+import type { PastSeasonRow, RosterRow, RosterState, SeasonView } from "./season-screen";
 
 import { useReportedFailure } from "../windows/service-failure";
 import { faceOf } from "./player-face";
 import { outcomeOf, useBoardOnlySeason, useFinishedSeason, useRaceResult } from "./use-season-result";
 
-export const useSeasonView = (newsUnread: boolean, address: string | null) => {
-  const [board, setBoard] = useState<AspectId | 0>(0);
+export const useSeasonView = (address: string | null) => {
+  const { board, stands, chooseBoard } = useBoard();
   const named = useMemo(() => (address === null ? null : gameOfResults(address)), [address]);
   const current = useSeason();
   const finished = useFinishedSeason(named);
   const { season, past, failure, pending } = address === null ? current : finished;
   const roster = useRoster(season, board);
   const pastRows = usePastSeasons(past);
-  const standing = useStanding(season);
   const now = useWallClockMinutes();
   const navigate = useNavigate();
   useReportedFailure("season", failure?.error);
@@ -66,7 +64,12 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
 
   const view = ((): SeasonView => {
     if (failure) return { state: "failed", line: failureLine("season"), retry: () => void failure.refetch() };
-    if (boardOnly) return { state: "race", past: [], race: boardOnly };
+    if (boardOnly)
+      return {
+        state: "race",
+        past: [],
+        race: { ...boardOnly, stands, roster: leftOpen(boardOnly.roster, stands.left) },
+      };
     if (pending || !season || !race) return { state: "loading" };
     const over = isGameOver(season);
     const day = directoryDay(season, now);
@@ -75,19 +78,15 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
       state: "race",
       past: pastRows,
       race: {
-        gameName: ageOf("frontier").name,
         status: over
           ? seasonEnded(season)
           : [seasonTitle(season), seasonDayLabel(day.day, seasonDaysOf(season))].filter(Boolean).join(" · "),
         over,
         seeSeason:
           address === null && over && ownAspect !== null ? () => navigate(resultsHref(gameRefOf(season))) : null,
-        players: season.player_count,
-        newsUnread,
-        outcome: address === null ? null : outcomeOf(race.winner),
+        outcome: over ? outcomeOf(race.winner) : null,
         note: isSeasonOne(gameRefOf(season)) ? words.recap.seasonOneScale : null,
         result: address === null ? null : result,
-        goal: race.finishHeight,
         cards: aspectCardsOf({
           byAspect: race.byAspect,
           finishHeight: race.finishHeight,
@@ -96,18 +95,52 @@ export const useSeasonView = (newsUnread: boolean, address: string | null) => {
           dayTurning: isDayTurning(season, now),
         }),
         board,
-        roster,
-        standing,
+        roster: leftOpen(roster, stands.left),
+        stands,
       },
     };
   })();
   return {
+    season,
     view,
-    chooseBoard: setBoard,
+    chooseBoard,
     towers: race ? raceTowersOf(race.byAspect) : [],
     finishHeight: race?.finishHeight ?? 0,
   };
 };
+
+const useBoard = () => {
+  const [{ board, at }, setStanding] = useState(() => boardLeftOpen() ?? { board: 0 as AspectId | 0, at: 0 });
+  const offset = useRef(at);
+  const chooseBoard = (chosen: AspectId | 0) => {
+    offset.current = 0;
+    setStanding({ board: chosen, at: 0 });
+  };
+  const stands = {
+    at,
+    moved: (to: number) => {
+      offset.current = to;
+    },
+    left: () => leaveBoardOpen({ board, at: offset.current }),
+  };
+  return { board, stands, chooseBoard };
+};
+
+const leftOpen = (roster: RosterState, leave: () => void): RosterState =>
+  roster.state !== "ready"
+    ? roster
+    : {
+        ...roster,
+        rows: roster.rows.map(({ open, ...row }) => ({
+          ...row,
+          open:
+            open &&
+            (() => {
+              leave();
+              open();
+            }),
+        })),
+      };
 
 const isUnread = ({ isError, data }: { isError: boolean; data: unknown }): boolean => isError && data === undefined;
 
@@ -130,7 +163,7 @@ const useSeason = () => {
 const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): RosterState => {
   const rosters = useAllAspectRosters(season && gameRefOf(season));
   const names = usePlayerNames();
-  const playerLink = usePlayerLink();
+  const playerLink = usePlayerLink(season && gameRefOf(season));
   const shown = aspects
     .map(({ id }, index) => ({ aspect: id, roster: rosters[index] }))
     .filter(({ aspect }) => board === 0 || aspect === board);
@@ -143,33 +176,19 @@ const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): Roster
   const { total, rows } = mergeAspectRosters(served);
   return {
     state: "ready",
-    ...boardWords(board, total, seasonPlayerAspect(season)),
+    players: total,
+    empty: emptyBoardWords(board),
     rows: rows.map(({ aspect, rank, member }): RosterRow => {
       const { glory, ...row } = gloryRowOf(rank, member, member.entity_id === ownHome);
+      const openPlayer = playerLink(member.owner);
       return {
         ...row,
         aspect,
         figures: [{ icon: "victory", value: glory, label: words.aspectPage.glory }],
         face: faceOf(names, member.owner),
-        open: playerLink(member.owner),
+        open: openPlayer,
       };
     }),
-  };
-};
-
-const useStanding = (season: AspectSeasonGame | null): StandingState | null => {
-  const navigate = useNavigate();
-  const { name, order, aspect } = seasonPlayerHome(season);
-  if (!season || !name || aspect === null) return null;
-  const { finishHeight, byAspect } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
-  const { height } = byAspect[aspect];
-  return {
-    name,
-    aspect,
-    order: order && { orderId: order.orderId, orderName: order.orderName },
-    height,
-    finishHeight,
-    enter: season.status === "Live" ? () => navigate(entryHref(season)) : null,
   };
 };
 

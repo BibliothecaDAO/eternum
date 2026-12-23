@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { UiAtlas } from "./ui-atlas";
 import { UiCanvas } from "./ui-canvas";
 import { spinner } from "./parts/spinner";
-import type { UiRing, UiText } from "./ui-node";
+import { image, type UiRing, type UiText } from "./ui-node";
 
 const PAGE = { left: 0, top: 0, right: 100, bottom: 100 };
 const NAME: UiText = {
@@ -14,29 +14,9 @@ const NAME: UiText = {
   color: [1, 1, 1, 1],
 };
 
-afterEach(() => vi.restoreAllMocks());
-
-it("writes the words of a view drawn twice as large at twice their size", () => {
-  const written: string[] = [];
-  const pen = {
-    font: "",
-    save: () => {},
-    restore: () => {},
-    translate: () => {},
-    beginPath: () => {},
-    rect: () => {},
-    clip: () => {},
-    measureText: () => ({ width: 20, fontBoundingBoxAscent: 8, fontBoundingBoxDescent: 2 }),
-    fillText: () => void written.push(pen.font),
-  };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
-  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
-  canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
-  canvas.paint((painter) => {
-    painter.line(0, 0, NAME.text, NAME, PAGE);
-    painter.moved({ x: 0, y: 0, scale: 2 }, () => painter.line(0, 0, NAME.text, NAME, PAGE));
-  });
-  expect(written).toEqual(["600 10px Exo 2", "600 20px Exo 2"]);
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 it("keeps a drawing that runs past its box off the drawing beside it", () => {
@@ -60,28 +40,73 @@ it("keeps a drawing that runs past its box off the drawing beside it", () => {
   ]);
 });
 
-it("holds a phone's match with chat open on its first picture, no drawing over another", () => {
+const SQUARES = [484, 349, 293, 270, 259, 259, 248, 242, 242, 237, 236, 236, 214, 214, 214, 203, 203, 203, 203, 158];
+const squaresAndWords = (squares: readonly number[], words: number, widest: number) => [
+  ...squares.map((side) => [side, side] as const),
+  ...Array.from({ length: words }, (_, index) => [40 + ((index * 37) % widest), 56 + ((index * 8) % 64)] as const),
+];
+
+interface Area {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const covers = (one: Area, other: Area): boolean =>
+  one.left < other.left + other.width &&
+  other.left < one.left + one.width &&
+  one.top < other.top + other.height &&
+  other.top < one.top + one.height;
+
+it("wipes no drawing with a later one, and draws none over another", () => {
+  drawWithAnyPen();
+  const written: Area[] = [];
+  const atlas = new UiAtlas({
+    initTexture: () => {},
+    copyTextureToTexture: (_from, _to, region, at) =>
+      void written.push({ left: at!.x, top: at!.y, width: region!.max.x, height: region!.max.y }),
+  });
+  const placed: Area[] = [];
+  const wiped: Area[] = [];
+  squaresAndWords(SQUARES, 120, 180).forEach(([width, height], index) => {
+    const sprite = atlas.sprite(String(index), width, height, () => {})!;
+    const before = placed.slice(0, index - (index % 7));
+    placed.push(sprite);
+    if (index % 7 < 6) return;
+    written.length = 0;
+    atlas.flush();
+    wiped.push(...before.filter((drawing) => written.some((strip) => covers(strip, drawing))));
+  });
+  const over = placed.flatMap((one, index) => placed.slice(index + 1).filter((other) => covers(one, other)));
+  expect({ drawn: placed.length, wiped, over }).toEqual({ drawn: SQUARES.length + 120, wiped: [], over: [] });
+});
+
+it("holds every word of a long window on a phone beside its large frame, once the tallest are placed first", () => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
   const atlas = new UiAtlas({ initTexture: () => {}, copyTextureToTexture: () => {} });
-  const squares = [484, 349, 293, 270, 259, 259, 248, 242, 242, 237, 236, 236, 214, 214, 214, 203, 203, 203, 203, 158];
-  const words = Array.from({ length: 120 }, (_, index) => [40 + ((index * 37) % 180), 56 + ((index * 8) % 64)]);
-  const placed = [...squares.map((side) => [side, side]), ...words].map(([width, height], index) =>
-    atlas.sprite(String(index), width!, height!, () => {}),
-  );
-  const overlaps = placed.flatMap((one, index) =>
-    placed.slice(index + 1).filter((other) => {
-      if (!one || !other) return true;
-      const apart = one.left + one.width <= other.left || other.left + other.width <= one.left;
-      return !apart && one.top < other.top + other.height && other.top < one.top + one.height;
-    }),
-  );
-  expect(overlaps).toEqual([]);
+  atlas.grow();
+  const sizes = squaresAndWords([1092, 1092, 640, 515, 515], 220, 380).toReversed();
+  const show = () => sizes.map(([width, height], index) => atlas.sprite(String(index), width, height, () => {}));
+  show();
+  atlas.placeTallestFirst();
+  expect(show()).not.toContain(null);
 });
 
 const drawWithAnyPen = () => {
-  const pen = new Proxy({}, { get: () => () => {}, set: () => true });
+  const pen = new Proxy(
+    {},
+    { get: () => () => ({ width: 20, fontBoundingBoxAscent: 8, fontBoundingBoxDescent: 2 }), set: () => true },
+  );
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
 };
+
+class LoadedPicture {
+  complete = true;
+  naturalWidth = 510;
+  naturalHeight = 510;
+  addEventListener() {}
+}
 
 const paintDrawings = (count: number) => {
   drawWithAnyPen();
@@ -95,12 +120,13 @@ const paintDrawings = (count: number) => {
     () => {},
   );
   canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
-  canvas.paint((painter) => {
-    for (let index = 0; index < count; index += 1) {
-      const disc = { key: `disc ${index}`, out: 0, draw: () => {} };
-      painter.plate(0, 0, 510, 510, { disc }, PAGE);
-    }
-  });
+  vi.stubGlobal("Image", LoadedPicture);
+  const drawAll = () =>
+    canvas.paint((painter) => {
+      for (let index = 0; index < count; index += 1) painter.image(0, 0, image(`/${index}.webp`, 510), PAGE);
+    });
+  drawAll();
+  drawAll();
   const drawn = (canvas.mesh.geometry as InstancedBufferGeometry).instanceCount;
   return { drawn, sheets, complaints: complaints.mock.calls.length };
 };
@@ -134,6 +160,18 @@ it("thins everything a view draws by the view's own strength, a view within a vi
     [0.5, 0.25, 1],
     [0.25, 0.125, 0.5],
   ]);
+});
+
+it("shrinks a word with the window it opens in", () => {
+  drawWithAnyPen();
+  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
+  canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+  canvas.paint((painter) => {
+    painter.line(0, 0, NAME.text, NAME, PAGE);
+    painter.moved({ x: 0, y: 0, scale: 0.5, strength: 1 }, () => painter.line(0, 0, NAME.text, NAME, PAGE));
+  });
+  const box = canvas.mesh.geometry.getAttribute("uiRect");
+  expect([box.getZ(1) / box.getZ(0), box.getW(1) / box.getW(0)]).toEqual([0.5, 0.5]);
 });
 
 it("turns a waiting ring once a second, and never one that shows a share", () => {

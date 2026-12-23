@@ -133,7 +133,6 @@ const loreCard = (node: TreeNode, open: (node: string) => void, look: HudLook): 
     title: node.name,
     pictureUrl: iconUrl(node.icon),
     pictureSize: LORE_ART,
-    inPanel: true,
     corner: mark && image(iconUrl(mark), LORE_MARK),
     state: node.state === "locked" && node.level === 0 ? "locked" : "plain",
     press: () => open(node.key),

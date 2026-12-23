@@ -29,6 +29,7 @@ import {
   facingOf,
   type FightForecast,
   fightForecast,
+  fightResult,
   isArmyLost,
   type SiteVerb,
   siteVerbFoot,
@@ -142,8 +143,9 @@ export const useOtherArmyPanel = (
   const { army, side } = inspected;
   const fight = useEnemyFight(inspected);
   useEnterConfirms(fight && confirmedByEnter(fight.verb, fight.armyLost));
-  const footOf = (look: HudLook) =>
-    siteVerbFoot(fight?.verb ?? null, { site: army.label, armyLost: fight?.armyLost ?? false, look });
+  const footOf = (look: HudLook) => siteVerbFoot(fight?.verb ?? null, { site: army.label, look });
+  const besideAttack = fight?.verb?.kind === "attack";
+  const resultOf = (look: HudLook) => fightResult(fight?.forecast.facing, false, null, look);
   return {
     label: army.label,
     side,
@@ -154,8 +156,10 @@ export const useOtherArmyPanel = (
     oaths: useOathsView(army.explorerId),
     relics: useRelicDock(army.explorerId, true),
     receipt,
-    combat: fight && (({ look }) => [fightForecast(fight.forecast, look), footOf(look).line]),
-    note: (look) => footOf(look).note,
+    combat:
+      fight &&
+      (({ look }) => [fightForecast(fight.forecast, look, besideAttack ? null : resultOf(look)), footOf(look).line]),
+    note: (look) => (besideAttack && resultOf(look)) || footOf(look).note,
     foot: (look) => footOf(look).actions ?? [],
     close,
   };

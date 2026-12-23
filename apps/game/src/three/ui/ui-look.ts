@@ -1,7 +1,7 @@
-import { APP_SHEET, APP_TYPE, ASPECT_HEX, FONTS, HUD_SHEET } from "@/tokens";
+import { APP_SHEET, APP_TYPE, ASPECT_HEX, FONTS, HUD_SHEET, TITLE_FACE } from "@/tokens";
 import type { AspectId } from "@bibliothecadao/types";
 
-import { FACE_RADIUS, insideFrame, type UiFace, type UiFaces, skinFacesOf } from "./ui-faces";
+import { FACE_RADIUS, insideFrame, KIT_FACES, type UiFace, type UiFaces } from "./ui-faces";
 import { colorOf, type UiColor, type UiInsets, type UiTextStyle, withAlpha } from "./ui-node";
 import { UI_SKIN } from "./ui-skin";
 
@@ -19,8 +19,11 @@ type UiRole =
   | "labelStrong"
   | "badge"
   | "caps"
-  | "tab"
-  | "place";
+  | "place"
+  | "placeNear"
+  | "placeFar"
+  | "placeLeast"
+  | "strongLarge";
 type UiTone =
   | "ink"
   | "muted"
@@ -67,7 +70,6 @@ export interface UiLook extends UiFaces {
   window: { bodyPad: UiInsets };
   field: { type: UiTextStyle; iconSize: number; pad: number };
   notice: { type: UiTextStyle; iconSize: number; gap: number; pad: UiInsets };
-  switch: { width: number; height: number; thumb: number };
   button: { iconSize: number; type: Readonly<Record<UiButtonKind, UiTextStyle>> };
 }
 
@@ -92,14 +94,40 @@ export const ASPECT_TINTS: UiLook["aspect"] = {
 
 const CAPS_SPACING = 0.08;
 const DISPLAY_SPACING = 0.02;
+const PLATE_SPACING = 0.03;
+const PLATE_LINE = 1.22;
 
-type Letters = Record<"label" | "badge" | "value", UiTextStyle>;
+type Letters = Record<"label" | "value", UiTextStyle>;
 
-export const displayRolesOf = ({ label, badge, value }: Letters): Pick<UiLook["type"], "caps" | "tab" | "place"> => ({
-  caps: { ...label, family: FONTS.display, spacing: label.size * CAPS_SPACING },
-  tab: { ...badge, family: FONTS.display },
-  place: { ...value, family: FONTS.display, spacing: value.size * DISPLAY_SPACING },
+export const titled = (style: UiTextStyle): UiTextStyle => ({
+  ...style,
+  family: TITLE_FACE,
+  weight: APP_TYPE.game.weight,
 });
+
+export const LEAST_TITLE = 14;
+const NEAR = { size: 27, line: 32 } as const;
+const FAR = { size: 17, line: 21 } as const;
+const LEAST = { size: LEAST_TITLE, line: 18 } as const;
+const LARGE = { size: 20, line: 24 } as const;
+
+type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "placeLeast" | "strongLarge";
+
+export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], DisplayRole> => {
+  const place = (size: Pick<UiTextStyle, "size" | "line">): UiTextStyle => ({
+    ...titled(value),
+    ...size,
+    spacing: size.size * DISPLAY_SPACING,
+  });
+  return {
+    caps: { ...label, spacing: label.size * CAPS_SPACING },
+    place: place({ size: value.size, line: value.line }),
+    placeNear: place(NEAR),
+    placeFar: place(FAR),
+    placeLeast: place(LEAST),
+    strongLarge: { ...value, ...LARGE },
+  };
+};
 
 const pixels = (value: string): number => parseFloat(value);
 
@@ -111,11 +139,11 @@ const styleOf = ({ size, line, weight, face }: (typeof APP_TYPE)[keyof typeof AP
 });
 
 const letters = {
-  display: styleOf(APP_TYPE.display),
+  display: titled(styleOf(APP_TYPE.display)),
   figure: styleOf(APP_TYPE.figure),
-  title: styleOf(APP_TYPE.title),
+  title: titled(styleOf(APP_TYPE.title)),
   value: { ...styleOf(APP_TYPE.strong), size: 22, line: 26 },
-  heading: styleOf(APP_TYPE.heading),
+  heading: titled(styleOf(APP_TYPE.heading)),
   body: styleOf(APP_TYPE.body),
   strong: styleOf(APP_TYPE.strong),
   control: { ...styleOf(APP_TYPE.control), family: FONTS.body, weight: APP_TYPE.strong.weight },
@@ -126,18 +154,26 @@ const letters = {
 };
 const type: UiLook["type"] = { ...letters, ...displayRolesOf(letters) };
 
-const WINDOW_TITLES = [
-  { from: 400, size: 28 },
-  { from: 350, size: 25 },
-  { from: -Infinity, size: 22 },
-] as const;
+const onPlate = (size: number): UiTextStyle => ({
+  ...type.strong,
+  size,
+  line: Math.round(size * PLATE_LINE),
+  spacing: size * PLATE_SPACING,
+});
+
+export const PLATE_LETTERS = {
+  phone: { name: onPlate(15), line: onPlate(12), state: onPlate(13) },
+  desktop: { name: onPlate(17), line: onPlate(13), state: onPlate(15) },
+} as const satisfies Record<"phone" | "desktop", Record<"name" | "line" | "state", UiTextStyle>>;
+
+const WINDOW_TITLE = { phone: 20, computer: 24, phoneTo: 400 } as const;
 
 const windowTitle = (width: number): UiTextStyle => ({
   ...letters.title,
-  size: WINDOW_TITLES.find(({ from }) => width > from)!.size,
+  size: width > WINDOW_TITLE.phoneTo ? WINDOW_TITLE.computer : WINDOW_TITLE.phone,
 });
 
-const { tone: painted, bar, ring, count, title: titles, shade } = UI_SKIN;
+const { tone: painted, bar, count, title: titles, shade } = UI_SKIN;
 
 export const SKIN_TONES = {
   ink: colorOf(painted.ink),
@@ -158,17 +194,15 @@ export const SKIN_TONES = {
   well: colorOf(painted.well),
 } satisfies UiLook["tone"];
 
-const filled = ([top, foot]: readonly [string, string]) => [colorOf(top), colorOf(foot)] as const;
-
-const FACES = skinFacesOf(UI_SKIN);
+const filled = ([top, foot]: readonly string[]) => [colorOf(top!), colorOf(foot!)] as const;
 
 export const underTitle = (surface: "card" | "sheet", [top, right, bottom, left]: UiInsets): UiInsets => {
-  const [, ...clear] = insideFrame(FACES.frame[surface], [top, right, bottom, left]);
+  const [, ...clear] = insideFrame(KIT_FACES.frame[surface], [top, right, bottom, left]);
   return [top, ...clear];
 };
 
 export const overRule = ([top, right, bottom, left]: UiInsets): UiInsets => {
-  const [head, across, , back] = insideFrame(FACES.frame.card, [top, right, bottom, left]);
+  const [head, across, , back] = insideFrame(KIT_FACES.frame.card, [top, right, bottom, left]);
   return [head, across, bottom, back];
 };
 
@@ -176,13 +210,13 @@ const HOVER = withAlpha(SKIN_TONES.accent, 0.1);
 const UNDRAWN = { radius: FACE_RADIUS };
 
 export const SKIN_LOOK = {
-  ...FACES,
-  bare: { rest: UNDRAWN, hover: { ...UNDRAWN, fill: HOVER }, chosen: FACES.surface.tab.rest, off: UNDRAWN },
+  ...KIT_FACES,
+  bare: { rest: UNDRAWN, hover: { ...UNDRAWN, fill: HOVER }, chosen: KIT_FACES.surface.tab.rest, off: UNDRAWN },
   hover: HOVER,
-  focus: colorOf(UI_SKIN.focus.color),
+  focus: colorOf(UI_SKIN.focus),
   count: {
-    fill: colorOf(count.fill[0]),
-    fillTo: colorOf(count.fill[1]),
+    fill: colorOf(count.fill[0]!),
+    fillTo: colorOf(count.fill[1]!),
     rim: colorOf(count.rim),
     ink: colorOf(count.ink),
   },
@@ -194,7 +228,7 @@ export const SKIN_LOOK = {
   bar: {
     track: colorOf(bar.track),
     edge: colorOf(bar.edge),
-    ringTrack: colorOf(ring.track),
+    ringTrack: colorOf(bar.ringTrack),
     fill: {
       good: filled(bar.fill.good),
       gold: filled(bar.fill.gold),
@@ -220,11 +254,10 @@ export const APP_LOOK: UiLook = {
   radius,
   control: pixels(APP_SHEET.control),
   chip: { height: 28, sidePad: 10, iconSize: 18, gap: 6 },
-  panel: { iconSize: 26, titlePad: overRule([14, 18, 14, 18]), bodyPad: underTitle("card", [20, 18, 22, 18]) },
-  window: { bodyPad: underTitle("sheet", [20, 14, 18, 14]) },
+  panel: { iconSize: 26, titlePad: overRule([10, 14, 8, 14]), bodyPad: underTitle("card", [10, 14, 14, 14]) },
+  window: { bodyPad: underTitle("sheet", [10, 14, 14, 14]) },
   field: { type: type.body, iconSize: 20, pad: 16 },
   notice: { type: type.body, iconSize: 22, gap: 16, pad: [12, 16, 12, 16] },
-  switch: { width: 48, height: 28, thumb: 22 },
   button: {
     iconSize: 22,
     type: { primary: type.control, secondary: type.control, quiet: type.control, danger: type.control },

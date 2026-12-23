@@ -7,12 +7,13 @@ import { LEGAL_PAGES } from "./legal-pages";
 
 type FooterLink = { word: string; to: string; icon?: IconMeaning };
 
-const REALMS_WORLD = "https://realms.world";
+export const COMMUNITY_LINKS = COMMUNITY.map(({ name, href, icon }) => ({ word: name, to: href, icon }));
+export const REALMS_WORLD_LINK = { word: "realms.world", to: "https://realms.world" } as const satisfies FooterLink;
 
 export const FOOTER_COLUMNS: readonly { title: string; links: readonly FooterLink[] }[] = [
   {
     title: words.footer.community,
-    links: COMMUNITY.map((place) => ({ word: place.name, to: place.href, icon: place.icon })),
+    links: COMMUNITY_LINKS,
   },
   {
     title: words.footer.realms,
@@ -20,7 +21,7 @@ export const FOOTER_COLUMNS: readonly { title: string; links: readonly FooterLin
       { word: words.app.whatsNew, to: WHATS_NEW_PATH },
       { word: words.profile.guide, to: HOW_TO_PLAY },
       { word: words.app.market, to: MARKET },
-      { word: "realms.world", to: REALMS_WORLD },
+      REALMS_WORLD_LINK,
     ],
   },
   {

@@ -523,12 +523,20 @@ export function raceBoardSteps() {
           PLAYABLE_WAIT_MS,
         );
         extraScreenshot("opening-line");
-        return { state };
+        browser.click(wordAt("opening.showLesson"));
+        const opened = await readUntil(
+          () => browser.read(OPENING_STATE),
+          ({ lines }) => lines[0]?.includes("Hold sites to earn"),
+          SHEET_WAIT_MS,
+        );
+        extraScreenshot("opening-why");
+        return { state, opened };
       },
       verify: ({ played }) =>
         played.state.moment === "deep" &&
         played.state.lines.length > 0 &&
-        played.state.lines[0].includes("Hold sites to earn") &&
+        !played.state.lines[0].includes("Hold sites to earn") &&
+        played.opened?.lines[0]?.includes("Hold sites to earn") &&
         !played.state.places.includes(HUD_WORDS.research)
           ? completed(played)
           : failed(

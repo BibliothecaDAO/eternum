@@ -19,7 +19,7 @@
  * - /lab/kit/tokens draws every value from this file; /lab/app and /lab/kit show it in place.
  */
 
-import type { ArmyRelicKind, AspectId } from "@bibliothecadao/types";
+import type { ArmyRelicKind, AspectId, LayerPlace } from "@bibliothecadao/types";
 import KIT from "./brand/palette.json";
 
 /** The brand kit's colours (Realms Brand Kit v3 `03-Colors/palette.json`), lower-cased as the rest of this file. */
@@ -235,7 +235,6 @@ export const surfaceVariables = (colors: Palette, finish: Finish): Record<string
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 export const FONTS = {
-  /** A game's own title, at 32px and above: Frontier, Blitz 16:00. Its capitals only; others fall back to headings. */
   game: '"Realms Titling", "Realms Letterpress SC", serif',
   /** Headings: a page's or a panel's title, the one display line of a page. */
   display: '"Realms Letterpress SC", serif',
@@ -244,6 +243,8 @@ export const FONTS = {
   /** Everything read: text, rows, chips, figures. */
   body: '"Exo 2", system-ui, sans-serif',
 } as const;
+
+export const TITLE_FACE = `"Exo 2 Figures", ${FONTS.game}`;
 
 /**
  * Each face as the brand kit ships it, with its licence beside it (public/fonts/SOURCE.md). A face's files claim every
@@ -267,6 +268,13 @@ export const FONT_FACES = [
     src: 'url("/fonts/exo-2.woff2") format("woff2")',
     fontWeight: "100 900",
     fontDisplay: "swap",
+  },
+  {
+    fontFamily: '"Exo 2 Figures"',
+    src: 'url("/fonts/exo-2.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+    unicodeRange: "U+25, U+2B-2E, U+30-39",
   },
   {
     fontFamily: '"Cinzel"',
@@ -784,7 +792,7 @@ export const seatSide = (seat: number | null): SeatSide => {
 };
 
 /** A #rrggbb colour's relative luminance (WCAG 2). */
-const luminance = (colour: string): number => {
+export const luminance = (colour: string): number => {
   const [r, g, b] = [1, 3, 5].map((at) => {
     const channel = parseInt(colour.slice(at, at + 2), 16) / 255;
     return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
@@ -989,6 +997,13 @@ export const RELIC_HEX = {
 } as const satisfies Record<ArmyRelicKind, string>;
 
 export const BANE_HEX = "#ff2e5c";
+
+export const MIST_HEX = {
+  surface: { deep: "#222232", top: "#554b72", light: "#c47cff" },
+  veil: { deep: "#322216", top: "#6c5138", light: "#ffc25d" },
+  hollow: { deep: "#0d1c35", top: "#384f69", light: "#8bf8f6" },
+  deep: { deep: "#1c162e", top: "#403556", light: "#d15388" },
+} as const satisfies Record<"surface" | LayerPlace, Readonly<Record<"deep" | "top" | "light", string>>>;
 
 export const ASPECT_HEX = {
   1: KIT.aspects.prowess.gem.toLowerCase(),

@@ -1,4 +1,4 @@
-import type { UiLook } from "../ui-look";
+import { LEAST_TITLE, titled, type UiLook } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import {
   column,
@@ -71,11 +71,13 @@ export const overSceneOf = (look: UiLook) => {
   const bigButton = (options: BigButtonOptions, { phone }: { phone: boolean }): UiBox => {
     const { note, wide, press, disabled = false } = options;
     const ink = disabled ? tone.muted : tone.ink;
-    const word = options.word.toUpperCase();
+    const { word } = options;
+    const usualLetters = titled(type.title);
+    const letters = note ? { ...usualLetters, line: usualLetters.size } : usualLetters;
     const usual = wide ? BIG_BUTTON.wide : phone ? BIG_BUTTON.phone : BIG_BUTTON.desktop;
     const said = column(
       [
-        row([press === null && !disabled && spinner(ink, BUSY_MARK), text(word, type.title, ink, { lines: 1 })], {
+        row([press === null && !disabled && spinner(ink, BUSY_MARK), text(word, letters, ink, { lines: 1 })], {
           gap: 10,
           align: "center",
         }),
@@ -84,14 +86,14 @@ export const overSceneOf = (look: UiLook) => {
       { align: "center" },
     );
     return plate(
-      stack([said], {
-        width: Math.max(usual, Math.ceil(textWidth(word, type.title)) + BIG_BUTTON.beside * 2),
+      row([said], {
+        width: Math.max(usual, Math.ceil(textWidth(word, letters)) + BIG_BUTTON.beside * 2),
         height: BIG_BUTTON.height,
         align: "center",
         justify: "center",
         element: bigButtonElement(options),
       }),
-      { face: "gold", off: disabled },
+      { face: "play", off: disabled },
     );
   };
 
@@ -126,7 +128,12 @@ export const overSceneOf = (look: UiLook) => {
   const titleInBar = (line: string, width: number): UiText => {
     const style: UiTextStyle =
       width < NARROW.width ? { ...type.title, size: type.title.size - NARROW.less } : type.title;
-    return text(line, outlined(style), tone.gold, { lines: 1, shrink: true, element: { tag: "h1" } });
+    return text(line, outlined(style), tone.gold, {
+      lines: 1,
+      shrink: true,
+      leastSize: LEAST_TITLE,
+      element: { tag: "h1" },
+    });
   };
 
   function bigTitle(line: string, place: BurstPlace): UiBox;

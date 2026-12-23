@@ -8,6 +8,7 @@ import {
   SKIN_LOOK,
   overRule,
   SKIN_TONES,
+  titled,
   type UiLook,
   underTitle,
 } from "./ui-look";
@@ -27,9 +28,9 @@ const phoneSizeOf = (role: HudRole): string | undefined => {
 const spaced = (style: UiTextStyle, share: number): UiTextStyle => ({ ...style, spacing: style.size * share });
 
 const typeOf = (phone: boolean) => {
-  const style = (role: HudRole, family: string = FONTS.body): UiTextStyle => {
+  const style = (role: HudRole): UiTextStyle => {
     const { size, line, weight } = HUD_TYPE[role];
-    return { family, size: pixels((phone && phoneSizeOf(role)) || size), line: pixels(line), weight };
+    return { family: FONTS.body, size: pixels((phone && phoneSizeOf(role)) || size), line: pixels(line), weight };
   };
   const letters = {
     hero: style("hero"),
@@ -37,7 +38,7 @@ const typeOf = (phone: boolean) => {
     figure: style("hero"),
     title: style("title"),
     value: style("display"),
-    heading: spaced(style("title", FONTS.display), TITLE_SPACING),
+    heading: spaced(titled(style("title")), TITLE_SPACING),
     body: style("body"),
     strong: style("strong"),
     control: { ...style("title"), weight: HUD_TYPE.strong.weight },
@@ -87,13 +88,12 @@ const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
     },
     control: pixels(phone ? HUD_PHONE.control : HUD_SHEET.control),
     chip: { height: 22, sidePad: 7, iconSize: 16, gap: 3 },
-    panel: { iconSize: 18, titlePad: overRule([12, 16, 10, 16]), bodyPad: underTitle("card", [10, 14, 20, 14]) },
-    window: { bodyPad: underTitle("sheet", [10, 10, 16, 10]) },
+    panel: { iconSize: 18, titlePad: overRule([8, 12, 6, 12]), bodyPad: underTitle("card", [8, 12, 12, 12]) },
+    window: { bodyPad: underTitle("sheet", [8, 12, 12, 12]) },
     field: { type: type.strong, iconSize: 16, pad: 8 },
     notice: phone
       ? { type: type.labelLight, iconSize: 16, gap: 6, pad: [6, 10, 6, 10] }
       : { type: type.body, iconSize: 20, gap: 8, pad: [8, 12, 8, 12] },
-    switch: { width: 40, height: 24, thumb: 18 },
     button: {
       iconSize: 20,
       type: { primary: type.control, secondary: type.control, quiet: type.strong, danger: type.strong },

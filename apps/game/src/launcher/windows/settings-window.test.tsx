@@ -14,6 +14,7 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   l2Provider: () => chain,
 }));
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { COMMUNITY } from "@/shell/community";
 import { LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { patchNotes } from "@/shell/generated/patch-notes";
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
@@ -71,12 +72,21 @@ it("offers no sign-in while the session is still being read, then opens the part
   expect(page.title()).toBe(words.accountDeletion.title);
 });
 
-it("opens the terms, the privacy policy and the credits beside the game, signed in or not", async () => {
+it("opens every link of the footer that no row above holds beside the game, signed in or not", async () => {
   visitor();
   const opened = vi.spyOn(window, "open").mockReturnValue(null);
   await openSettings();
-  for (const word of ["terms", "privacy", "credits"] as const) await page.press(words.footer.short[word]);
-  expect(opened.mock.calls.map(([address]) => address)).toEqual(["/terms", "/privacy", "/credits"]);
+  const { terms, privacy, credits } = words.footer.short;
+  expect(document.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+  for (const word of [...COMMUNITY.map(({ name }) => name), terms, privacy, credits, "realms.world"])
+    await page.press(word);
+  expect(opened.mock.calls.map(([address]) => address)).toEqual([
+    ...COMMUNITY.map(({ href }) => href),
+    "/terms",
+    "/privacy",
+    "/credits",
+    "https://realms.world",
+  ]);
   opened.mockRestore();
 });
 

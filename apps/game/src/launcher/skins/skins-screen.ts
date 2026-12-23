@@ -77,7 +77,6 @@ const armySkinCard = (
   pictureOnly: boolean,
 ): UiBox =>
   card({
-    inPanel: true,
     key: id,
     title: name,
     pictureUrl: iconUrl(icon, 128),
@@ -93,7 +92,6 @@ const armySkinCard = (
 
 const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, picture: number): UiBox =>
   card({
-    inPanel: true,
     key: id,
     title: name,
     pictureUrl: iconUrl(icon, 128),

@@ -135,7 +135,6 @@ const buildCard = (tile: BuildTile, view: BuildScreen, { gainShown }: BuildShape
     title: name,
     pictureUrl: iconUrl(icon),
     pictureSize: PICTURE,
-    inPanel: true,
     corner: locked ? image(iconUrl("lock"), SMALL_ICON) : undefined,
     chosen: key === view.chosen,
     state: isOutOfReach(tile) ? "locked" : "plain",

@@ -1,20 +1,18 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 import { prefilledCode } from "@/shell/play/seal-code";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { loadingRows } from "@/three/ui/ui-kit";
-import type { UiNode } from "@/three/ui/ui-node";
-import { words } from "@/ui/design-system/kit/words";
+import type { UiBox } from "@/three/ui/ui-node";
 
 import { CodeWindow } from "../codes/code-window";
 import { useHallVisitor } from "../hall/use-hall-visitor";
-import { placeFrame } from "../place-frame";
+import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { useReportedFailure } from "../windows/service-failure";
 import { PayWindow } from "./pay/pay-window";
-import { shopPanel, shopScreen, strangerShop } from "./shop-screen";
+import { loadingShop, type ShopFrame, shopScreen, strangerShop } from "./shop-screen";
 import { useLauncherShop } from "./use-launcher-shop";
 import { useShopOpening } from "./use-shop-opening";
 import { useShopWindows } from "./use-shop-windows";
@@ -33,10 +31,10 @@ export const ShopView = () => {
 
 const WaitingShop = ({ visitor }: { visitor: Exclude<ReturnType<typeof useHallVisitor>, { state: "player" }> }) => {
   const { closedLine } = useShopOpening();
-  useShopFrame((size) =>
+  useShopFrame((facts, screen) =>
     visitor.state === "loading"
-      ? shopPanel(() => [loadingRows(words.homeStep.loading)], size)
-      : strangerShop(closedLine ?? visitor.line, visitor.verb, visitor.signIn, size),
+      ? loadingShop(facts, screen)
+      : strangerShop({ line: closedLine ?? visitor.line, verb: visitor.verb, signIn: visitor.signIn }, facts, screen),
   );
   return null;
 };
@@ -51,7 +49,7 @@ const PlayerShop = ({ account, owner, askCode }: PlayerShopProps) => {
   const { view, payment, unreadMoments } = useLauncherShop(account, owner);
   const { askSeal, askItem, windows } = useShopWindows(view);
   useReportedFailure("season", view.unread?.error ?? unreadMoments);
-  useShopFrame((size) => shopScreen(view, { askSeal, askItem, askCode }, size));
+  useShopFrame((facts, screen) => shopScreen(view, { askSeal, askItem, askCode }, facts, screen));
   return (
     <>
       {windows}
@@ -60,13 +58,7 @@ const PlayerShop = ({ account, owner, askCode }: PlayerShopProps) => {
   );
 };
 
-const useShopFrame = (body: (screen: PlaceScreen) => UiNode): void => {
-  const navigate = useNavigate();
-  const purse = usePurse();
-  usePlaceView((screen) =>
-    placeFrame(
-      { title: words.app.shop, purse, buysHere: true, open: (path) => navigate(path), body: body(screen) },
-      screen,
-    ),
-  );
+const useShopFrame = (draw: (facts: ShopFrame, screen: PlaceScreen) => UiBox): void => {
+  const facts = { purse: usePurse(), ways: usePlaceDoors() };
+  usePlaceView((screen) => draw(facts, screen));
 };

@@ -16,5 +16,6 @@ export const chipSamples: PartSamples = ({ kit, iconUrl }) => [
   kit.chip("It opens", { pill: true, press }),
   kit.chip("Opened", { pill: true, press, expanded: true }),
   kit.chip("Chosen", { pill: true, press, chosen: true }),
+  kit.chip("In a strip", { pill: true, joined: true, press }),
   kit.chip("Off", { pill: true, iconUrl, press, disabled: true }),
 ];

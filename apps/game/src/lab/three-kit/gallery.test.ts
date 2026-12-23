@@ -44,6 +44,7 @@ it.each([
   view.show(() => galleryScreen(stand, { width: phone ? 390 : 1280, height: 800 }));
   const shown = [...surface.querySelectorAll<HTMLElement>("[data-part]")].map(({ dataset }) => dataset.part);
   expect(shown.toSorted()).toEqual(Object.keys(parts).toSorted());
+  expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();
 });
 
 const shapeOf = (node: UiNode | false | null | undefined): string => {

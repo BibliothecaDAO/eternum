@@ -1,11 +1,24 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
-import { column, image, row, stack, text, type UiColor, type UiMove, type UiNode, type UiPaint } from "./ui-node";
+import {
+  column,
+  image,
+  row,
+  stack,
+  text,
+  type UiColor,
+  type UiMove,
+  type UiNode,
+  type UiStanding,
+  type UiPaint,
+} from "./ui-node";
+import type { UiRendered } from "./ui-tile";
 import { textLines, textWidth } from "./ui-type";
 import { type UiPainter, UiView } from "./ui-view";
 
@@ -23,7 +36,7 @@ const wheel = (deltaY: number) => {
 };
 const rowHeight = () => parseFloat(twins()[0]!.style.height);
 const pinnedBy = () => surface.querySelector<HTMLElement>("[data-own]")!.style.transform;
-const showPlayers = (count: number, own: number | null) =>
+const showPlayers = (count: number, own: number | null, stands?: UiStanding) =>
   view.show(() =>
     column([
       list({
@@ -37,6 +50,7 @@ const showPlayers = (count: number, own: number | null) =>
           press: () => {},
         }),
         visibleRows: VISIBLE_ROWS,
+        stands,
       }),
     ]),
   );
@@ -74,6 +88,18 @@ it("brings the last row into place when the list is scrolled to its end, and the
   wheel(-1_000_000);
   expect(twins()[0]!.textContent).toContain("Player 0");
   expect(places()).not.toContain(1_000);
+});
+
+it("tells where a list stands as the player scrolls it, and opens it there again", () => {
+  let left = 0;
+  const kept = () => ({ at: left, moved: (offset: number) => (left = offset) });
+  showPlayers(1_000, null, kept());
+  wheel(500 * rowHeight());
+  expect(left).toBe(500 * rowHeight());
+  view.show(() => column([]));
+  showPlayers(1_000, null, kept());
+  expect(places()).toContain(501);
+  expect(places()).not.toContain(1);
 });
 
 it("holds the player's own row at the list's edge until its place is in view", () => {
@@ -133,7 +159,9 @@ const drawn = async (node: UiNode) => {
   const lines: { line: string; x: number }[] = [];
   const pictures: { width: number; height: number }[] = [];
   const painter: UiPainter = {
+    holds: () => true,
     plate: () => {},
+    mist: () => {},
     ring: () => {},
     moved: (_by, draw) => draw(),
     line: (x, _y, line) => lines.push({ line, x }),
@@ -147,20 +175,23 @@ const drawn = async (node: UiNode) => {
   return { lines, pictures };
 };
 
-it("writes a gold button in dark letters and draws it pressed only while it is held", async () => {
+it("draws a title in the smaller letters its room asks for", async () => {
+  const title = text("Seven wide words here", TYPE.heading, INK, { lines: 1, shrink: true, leastSize: 6 });
+  const { lines } = await drawn(row([title], { width: 100 }));
+  expect(lines[0]!.line).toBe("Seven wide words here");
+});
+
+it("writes the main button in its own letters and draws it pressed only while it is held", async () => {
   const { rest, hover } = APP_LOOK.surface.primary;
   view.show(() => row([button("Play", () => {}, { kind: "primary" })], { align: "start" }));
   const inks: UiColor[] = [];
-  const plates: (UiPaint["tile"] | undefined)[] = [];
-  const ignore = () => {};
+  const plates: (string | undefined)[] = [];
   const draw = () => {
     inks.length = plates.length = 0;
     view.draw({
-      plate: (_x, _y, _width, _height, { tile }) => void plates.push(tile),
+      ...NOTHING_DRAWN,
+      plate: (_x, _y, _width, _height, { rendered }) => void plates.push(rendered?.url),
       line: (_x, _y, _line, { color }) => void inks.push(color),
-      moved: (_by, inside) => inside(),
-      ring: ignore,
-      image: ignore,
     });
   };
   await vi.waitFor(() => {
@@ -173,14 +204,12 @@ it("writes a gold button in dark letters and draws it pressed only while it is h
   const drawnAfter = (type: string) => {
     point(type);
     draw();
-    return plates[0]?.key;
+    return [...plates];
   };
-  expect(plates[0]?.key).toBe(rest.tile!.key);
-  expect(["pointermove", "pointerdown", "pointerup"].map(drawnAfter)).toEqual([
-    hover.tile!.key,
-    rest.pressed!.tile!.key,
-    hover.tile!.key,
-  ]);
+  expect(plates[0]).toBe(rest.rendered!.url);
+  expect(drawnAfter("pointermove")).toContain(hover.rendered!.url);
+  expect(drawnAfter("pointerdown")).toContain(rest.pressed!.rendered!.url);
+  expect(drawnAfter("pointerup")).toContain(hover.rendered!.url);
 });
 
 it("centres each line of a text in its own width", async () => {
@@ -271,8 +300,10 @@ it("makes a tip card no taller than its words need at the card's own width", () 
   const words = "Its troops leave with the army at nightfall";
   const heights: number[] = [];
   const painter: UiPainter = {
+    holds: () => true,
     moved: (_by, draw) => draw(),
     plate: (_x, _y, _width, height) => heights.push(height),
+    mist: () => {},
     ring: () => {},
     line: () => {},
     image: () => {},
@@ -287,8 +318,10 @@ it("makes a tip card no taller than its words need at the card's own width", () 
 it("opens a tip on a press of what only tells, and never on a press of what acts", () => {
   let drawn = 0;
   const painter: UiPainter = {
+    holds: () => true,
     moved: (_by, draw) => draw(),
     plate: () => (drawn += 1),
+    mist: () => {},
     ring: () => {},
     line: () => {},
     image: () => {},
@@ -322,8 +355,10 @@ it("draws what a view holds where the view stands, its named parts with it, and 
   const moves: unknown[] = [];
   const lines: string[] = [];
   const painter: UiPainter = {
+    holds: () => true,
     moved: (by, draw) => (moves.push(by), draw()),
     plate: () => {},
+    mist: () => {},
     ring: () => {},
     line: (_x, _y, line) => lines.push(line),
     image: () => {},
@@ -446,6 +481,86 @@ it("lets a press through a part that draws nothing and does nothing, and keeps o
   expect(surface.querySelector("button")!.style.pointerEvents).toBe("auto");
 });
 
+it("takes presses on a rendered button's hexagon, so tiles that lock together do not cover each other", () => {
+  const face = { left: 0, top: 0, width: 364, height: 305 };
+  const paint: UiPaint = { rendered: { url: "/tile.webp", face, ends: [133, 133] } };
+  const press = { tag: "button", label: "Shop", press: () => {} } as const;
+  view.show(() => row([column([], { width: 120, height: 104, paint, element: press })], { align: "start" }));
+  const { clipPath } = surface.querySelector("button")!.style;
+  const corners = "30px 0px,90px 0px,120px 52px,90px 104px,30px 104px,0px 52px";
+  expect(clipPath.replaceAll(", ", ",")).toBe(`polygon(${corners})`);
+});
+
+it("takes presses on a chevron's point and not in its notch, and on the whole of a piece with straight sides", () => {
+  const drawn = { url: "/piece.webp", face: { left: 0, top: 0, width: 475, height: 210 }, ends: [95, 95] } as const;
+  const pressed = (rendered: UiRendered) => {
+    const element = { tag: "button", label: "Shop", press: () => {} } as const;
+    view.show(() => row([column([], { width: 120, height: 60, paint: { rendered }, element })], { align: "start" }));
+    return surface.querySelector("button")!.style.clipPath.replaceAll(", ", ",");
+  };
+  expect(pressed({ ...drawn, tips: [70, -70] })).toBe(
+    "polygon(20px 0px,120px 0px,100px 30px,120px 60px,20px 60px,0px 30px)",
+  );
+  expect(pressed({ ...drawn, nine: { tops: [50, 50], pixels: 2.5, rim: 3 } })).toBe("");
+});
+
+it("lets a sinking button fall with its word at once and rise again", async () => {
+  const paint: UiPaint = { sinks: 4, pressed: {} };
+  const element = { tag: "button", label: "Play", press: () => {} } as const;
+  const word = text("Play", TYPE.label, INK);
+  view.show(() => row([column([word], { width: 120, height: 40, paint, element })], { align: "start" }));
+  const wordTop = () => {
+    let top: number | undefined;
+    view.draw({ ...NOTHING_DRAWN, line: (_x, y) => void (top = y) });
+    return top;
+  };
+  await vi.waitFor(() => expect(wordTop()).toBeDefined());
+  const rest = wordTop()!;
+  const point = (type: string) =>
+    surface
+      .querySelector("button")!
+      .dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId: 1, pointerType: "mouse" }));
+  point("pointerdown");
+  expect(wordTop()).toBe(rest + 4);
+  point("pointerup");
+  await vi.waitFor(() => expect(wordTop()).toBe(rest));
+});
+
+it("asks for every picture of a rendered button at rest, and keeps the one it shows until the next is ready", async () => {
+  const face = { left: 0, top: 0, width: 120, height: 40 };
+  const picture = (url: string) => ({ rendered: { url, face, ends: [20, 20] as [number, number] } });
+  const paint: UiPaint = { ...picture("/rest.webp"), pressed: picture("/pressed.webp") };
+  const element = { tag: "button", label: "Play", press: () => {} } as const;
+  view.show(() =>
+    row([column([], { width: 120, height: 40, paint, hover: picture("/pointed.webp"), element })], { align: "start" }),
+  );
+  const ready = new Set(["/rest.webp"]);
+  const asked = new Set<string>();
+  const shown = () => {
+    let url: string | undefined;
+    view.draw({
+      ...NOTHING_DRAWN,
+      holds: (state) => (asked.add(state.url), ready.has(state.url)),
+      plate: (_x, _y, _width, _height, { rendered }) => void (url = rendered?.url ?? url),
+    });
+    return url;
+  };
+  const point = (type: string) =>
+    surface
+      .querySelector("button")!
+      .dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId: 1, pointerType: "mouse" }));
+  expect(shown()).toBe("/rest.webp");
+  expect([...asked].sort()).toEqual(["/pointed.webp", "/pressed.webp", "/rest.webp"]);
+  point("pointermove");
+  expect(shown()).toBe("/rest.webp");
+  ready.add("/pointed.webp");
+  expect(shown()).toBe("/pointed.webp");
+  point("pointerdown");
+  expect(shown()).toBe("/pointed.webp");
+  ready.add("/pressed.webp");
+  expect(shown()).toBe("/pressed.webp");
+});
+
 it("keeps a long tip inside a page narrower than the tip's widest", () => {
   const placed = new UiLayout(
     () => ({ first: 0, held: null }),
@@ -477,7 +592,15 @@ it("keeps a chat on its newest line, says when the reader leaves it or comes bac
   const topOf = (line: number) => {
     let top = Number.NaN;
     const note = (_x: number, y: number, said: string) => void (said === `Line ${line}` && (top = y));
-    view.draw({ plate: () => {}, ring: () => {}, moved: (_by, draw) => draw(), image: () => {}, line: note });
+    view.draw({
+      plate: () => {},
+      ring: () => {},
+      mist: () => {},
+      holds: () => true,
+      moved: (_by, draw) => draw(),
+      image: () => {},
+      line: note,
+    });
     return top;
   };
   const isSeen = (line: number) => topOf(line) >= 0 && topOf(line) < 100;

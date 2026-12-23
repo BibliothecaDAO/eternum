@@ -49,7 +49,7 @@ const ROOM = 10;
 export const messageCardOf = (look: UiLook, button: DrawButton, iconButton: DrawIconButton) => {
   const { type, tone } = look;
   const plate = plateOf(look);
-  const framed = look.frame.sheet.edge + CLEAR;
+  const framed = look.frame.sheet + CLEAR;
 
   const headOf = ({ pictureUrl, focus, signUrl, closing }: MessageCardOptions, width: number): UiBox => {
     const sign = row([image(signUrl, SIGN.picture)], {

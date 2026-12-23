@@ -11,7 +11,7 @@ import { type DrawnTile, HEX_SIZE, LOOKS } from "@/ui/features/world/components/
 
 import { HUD_PART } from "./frame-marks";
 
-const ROOM = 6;
+const ROOM = 0;
 const GROUND_LINE_WIDTH = 0.6;
 
 interface MinimapView {
@@ -23,7 +23,7 @@ interface MinimapView {
   hide: () => void;
 }
 
-export const minimapInside = (width: number): number => width - (APP_LOOK.frame.card.edge + ROOM) * 2;
+export const minimapInside = (width: number): number => width - (APP_LOOK.frame.card + ROOM) * 2;
 
 export const minimapCard = (look: HudLook, view: MinimapView, width: number): UiBox => {
   const { panel, iconButton } = kitOf(look);

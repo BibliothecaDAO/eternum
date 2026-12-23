@@ -195,6 +195,9 @@ import {
 import { LAUNCHER_SWITCH_STEPS } from "./steps/launcher.mjs";
 import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
+const pressTheStock = (browser) =>
+  browser.read(`(() => { document.querySelector("[data-frame-realm]")?.click(); return true; })()`);
+
 const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
   const inTray = document.querySelector("[data-picked-army]");
   const docked = document.querySelector('[aria-label="Armies"] button[aria-pressed="true"]');
@@ -407,8 +410,7 @@ export const STEP_SETS = {
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
             realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed])')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
             armies: document.querySelectorAll('[aria-label="Armies"] button').length,
-            desktopStores: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
-            realmCard: Boolean(document.querySelector('section[aria-label="Realm"]')),
+            stocks: [...document.querySelectorAll('[data-frame-realm] [data-store]')].map((tile) => tile.dataset.store),
             placePill: Boolean(document.querySelector('[data-place-pill]')),
           }))()`);
           if (menuOpened) browser.press("Escape");
@@ -422,15 +424,14 @@ export const STEP_SETS = {
           const mapView = wordAt("mapView");
           const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
           const ok = onADesktop()
-            ? h.realmCard &&
-              h.places.includes(HUD_WORDS.research) &&
+            ? h.places.includes(HUD_WORDS.research) &&
               h.places.includes(HUD_WORDS.season) &&
               h.places.includes(HUD_WORDS.feed) &&
               h.places.includes(HUD_WORDS.settings) &&
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
               h.questChip &&
-              everyStock(h.desktopStores) &&
+              h.stocks.includes("labor") &&
               h.depthSwitch &&
               h.realmWorld.includes(realm) &&
               hasAllLayers &&
@@ -480,15 +481,9 @@ export const STEP_SETS = {
         play: async ({ browser, extraScreenshot }) => {
           await pressPlace(browser, "Realm");
           await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
-          const idleUnobstructed = onADesktop()
-            ? true
-            : browser.read(`!document.querySelector('section[aria-label="Realm"]')`);
+          const idleUnobstructed = browser.read(`!document.querySelector('section[aria-label="Realm"]')`);
           const shot = extraScreenshot("realm");
-          if (!onADesktop()) {
-            browser.read(
-              `(() => { const chip = document.querySelector('[data-frame-realm]'); if (!chip) return false; chip.click(); return true; })()`,
-            );
-          }
+          pressTheStock(browser);
           await readUntil(
             () => browser.read(`Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]'))`),
             Boolean,
@@ -501,16 +496,12 @@ export const STEP_SETS = {
             hasDeploy: [...document.querySelectorAll('[aria-label="Armies"] button')].some((button) => (button.getAttribute("aria-label") ?? button.textContent.trim()) === ${JSON.stringify(DEPLOY)}),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
-          if (!onADesktop()) {
-            browser.read(
-              `(() => { const chip = document.querySelector('[data-frame-realm]'); if (!chip) return false; chip.click(); return true; })()`,
-            );
-            await readUntil(
-              () => browser.read(`!document.querySelector('section[aria-label="Realm"]')`),
-              Boolean,
-              SHEET_WAIT_MS,
-            );
-          }
+          pressTheStock(browser);
+          await readUntil(
+            () => browser.read(`!document.querySelector('section[aria-label="Realm"]')`),
+            Boolean,
+            SHEET_WAIT_MS,
+          );
           return {
             idleUnobstructed,
             realmHud,
@@ -560,18 +551,15 @@ export const STEP_SETS = {
               inRightRail: !onADesktop() || browser.read(sheetStandsRight("Build")),
               realmPanelShown: browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`),
             }),
-            (shown) => shown.inRightRail && shown.realmPanelShown === onADesktop(),
+            (shown) => shown.inRightRail && !shown.realmPanelShown,
             SHEET_WAIT_MS,
           );
           return { sheet, ...placed, shot: extraScreenshot("realm-build") };
         },
         verify: ({ played }) =>
-          played.sheet === "Build" && played.inRightRail && played.realmPanelShown === onADesktop()
+          played.sheet === "Build" && played.inRightRail && !played.realmPanelShown
             ? completed(played)
-            : failed(
-                "Pressing an empty plot must open Build in the right rail while Realm stays visible on desktop",
-                played,
-              ),
+            : failed("Pressing an empty plot must open Build alone, in the right rail on a desktop", played),
       },
       {
         name: "deploy-sheet",

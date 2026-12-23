@@ -16,15 +16,17 @@ import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
 
+const PLACE_STYLE = { ...VIEW_STYLE, isStill: wantsLessMotion };
+
 type PlaceDrawing = (screen: PlaceScreen) => UiBox;
 type PageDrawing = (page: Required<PlaceScreen>) => UiBox;
 
 type OpenView = (layers: GameLayers) => ReturnType<typeof openGameView>;
 
 const OPENS = {
-  frame: (layers) => openGameView("frame", VIEW_STYLE, layers),
-  panel: (layers) => openGameView("panel", VIEW_STYLE, layers),
-  window: (layers) => openGameWindow({ ...VIEW_STYLE, isStill: wantsLessMotion }, layers),
+  frame: (layers) => openGameView("frame", PLACE_STYLE, layers),
+  panel: (layers) => openGameView("panel", PLACE_STYLE, layers),
+  window: (layers) => openGameWindow(PLACE_STYLE, layers),
 } as const satisfies Record<string, OpenView>;
 
 const useDrawnOver = (open: OpenView, layers: GameLayers, draw: PageDrawing): void => {

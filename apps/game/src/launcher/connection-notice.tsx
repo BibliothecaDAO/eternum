@@ -8,16 +8,12 @@ import { column, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { HOME_EDGE, HOME_GAP, SETTINGS_WIDTH } from "./home/home-screen";
-import { EDGE, HEAD_HEIGHT } from "./place-frame";
+import { EDGE, HEAD_HEIGHT, underHomeHead } from "./place-frame";
 import { type PlaceName, useStandingPlace } from "./standing";
 import { usePlaceNotice } from "./use-place-view";
 
 const NOTICE = { width: 340, height: 56 };
-const UNDER_HEAD = {
-  home: { edge: HOME_EDGE, gap: HOME_GAP },
-  place: { edge: EDGE, gap: 8 },
-} as const;
+const PLACE_GAP = 8;
 
 const LOST_ICON = iconUrl("network-off");
 let keptIcon: HTMLImageElement | null = null;
@@ -45,16 +41,22 @@ const readAgainOnceBack = () => {
   if (navigator.onLine) void appQueryClient.refetchQueries({ type: "active" });
 };
 
+const underPlaceHead = (phone: boolean): { side: number; top: number } => {
+  const side = EDGE[phone ? "phone" : "desktop"];
+  return { side, top: side + HEAD_HEIGHT + PLACE_GAP };
+};
+
 const noticeUnderHead = (isHome: boolean, { width, height, phone }: PlaceScreen): UiBox => {
-  const { edge, gap } = UNDER_HEAD[isHome ? "home" : "place"];
-  const side = edge[phone ? "phone" : "desktop"];
-  const room = width - side * 2 - (isHome ? SETTINGS_WIDTH : 0);
-  return column([{ ...reconnecting(), width: phone ? room : NOTICE.width, height: NOTICE.height, align: "center" }], {
-    width,
-    height,
-    align: "start",
-    pad: [side + HEAD_HEIGHT + gap, side, 0, side],
-  });
+  const { side, top } = isHome ? underHomeHead(phone) : underPlaceHead(phone);
+  return column(
+    [{ ...reconnecting(), width: phone ? width - side * 2 : NOTICE.width, height: NOTICE.height, align: "center" }],
+    {
+      width,
+      height,
+      align: "start",
+      pad: [top, side, 0, side],
+    },
+  );
 };
 
 const reconnecting = (): UiBox =>

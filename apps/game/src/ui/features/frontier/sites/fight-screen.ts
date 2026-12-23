@@ -23,7 +23,7 @@ interface FightSideView {
   details?: UnitDetailsSubject;
 }
 
-const PORTRAIT = 50;
+const PORTRAIT = 62;
 
 export const fightPortrait = (
   { art, category, beast, aspect, details }: Pick<FightSideView, "art" | "category" | "beast" | "aspect" | "details">,
@@ -65,12 +65,11 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
   const defeated = kept === 0;
   const edge = side === "ours" ? "good" : "bad";
   return kitOf(look).panel({
-    face: "well",
-    edge,
+    face: "bare",
     grow: 1,
     gap: 4,
     align: "center",
-    pad: [10, 4, 8, 4],
+    pad: [0, 4, 0, 4],
     label: spoken,
     tip: spoken,
     attributes: { role: "group", "data-fight-side": side },

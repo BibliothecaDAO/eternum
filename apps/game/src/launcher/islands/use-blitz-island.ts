@@ -2,19 +2,17 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { buildEntryHref } from "@/play/navigation/play-route";
-import { type BlitzQueue, secondsOf, useBlitzQueue, useBlitzQueueAction } from "@/shell/blitz-queue/blitz-queue";
-import { countdownLine } from "@/ui/design-system/kit/clock-chip";
+import { type BlitzQueue, useBlitzQueue, useBlitzQueueAction } from "@/shell/blitz-queue/blitz-queue";
 import { words } from "@/ui/design-system/kit/words";
 
-import { CLOSED, type PlainSign } from "./islands-screen";
+import type { IslandGame } from "./islands-screen";
 
-const signOf = ({ open, opensAt }: BlitzQueue["window"], now: number): PlainSign => {
-  if (open) return { line: words.blitzQueue.openNow, open: true };
-  if (opensAt === null) return CLOSED;
-  return { line: countdownLine("starts", secondsOf(opensAt), now), open: true };
-};
+const BLITZ_GAME = "blitz";
 
-export const useBlitzIsland = (signedIn: boolean, now: number) => {
+const gamesOf = ({ open }: BlitzQueue["window"], join: () => void): readonly IslandGame[] =>
+  open ? [{ key: BLITZ_GAME, name: words.blitzQueue.openNow, entry: { word: words.app.enter, press: join } }] : [];
+
+export const useBlitzIsland = (signedIn: boolean) => {
   const { data: queue } = useBlitzQueue(signedIn);
   const { mutate } = useBlitzQueueAction();
   const navigate = useNavigate();
@@ -24,9 +22,8 @@ export const useBlitzIsland = (signedIn: boolean, now: number) => {
     if (chainId !== undefined && gameId !== null) navigate(buildEntryHref({ chainId, gameId }));
   }, [chainId, gameId, navigate]);
   return {
-    sign: signedIn && queue ? signOf(queue.window, now) : CLOSED,
+    games: signedIn && queue ? gamesOf(queue.window, () => mutate("join")) : [],
     queue: signedIn ? (queue ?? null) : null,
-    join: signedIn && queue?.window.open ? () => mutate("join") : null,
     leave: () => mutate("leave"),
   };
 };

@@ -1,4 +1,4 @@
-import { insideFrame } from "../ui-faces";
+import { groundOf, insideFrame } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, row, text, type UiBox } from "../ui-node";
 
@@ -25,7 +25,7 @@ export const menuOf =
   (look: UiLook) =>
   ({ id, label, choices, active }: UiMenuOptions): UiBox => {
     const { type } = look;
-    const { rest, chosen, hover } = look.surface.row;
+    const { rest, chosen, hover } = groundOf(look, true);
 
     const choiceRow = (choice: UiMenuChoice, index: number): UiBox =>
       row([text(choice.label, type.body, tintOf(look, choice.tint ?? "ink"), { lines: 1, shrink: true })], {

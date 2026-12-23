@@ -3,20 +3,14 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { words, type Rank } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import type { FigureRoll } from "@/three/ui/figure-roll";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { configManager, heldOaths } from "@bibliothecadao/eternum";
 import { type DeepArmyLife, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
-import {
-  formatAmount,
-  formatDuration,
-  formatShortDuration,
-  RESOURCE_PRECISION,
-  TroopTier,
-} from "@bibliothecadao/types";
+import { formatAmount, formatDuration, formatShortDuration, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { useEffect } from "react";
 
 import { oathName, oathRule } from "../army/oath-details";
@@ -27,11 +21,6 @@ import type { DockArmy } from "../hud/dock-armies";
 import { REFILL_BEAT_MS, takeWellRefill } from "../sites/well-refill";
 import type { BaneCut } from "./bane-cut";
 import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./army-view";
-
-const RANK_OF_TIER = { [TroopTier.T1]: 1, [TroopTier.T2]: 2, [TroopTier.T3]: 3 } as const satisfies Record<
-  TroopTier,
-  Rank
->;
 
 const staminaKey = (explorerId: number): string => `stamina-${explorerId}`;
 
@@ -83,7 +72,6 @@ export const armyView = (
     label: army.label,
     number: army.number,
     icon: army.art,
-    tier: RANK_OF_TIER[army.troopsFact.tier as TroopTier],
     stamina,
     staminaText: words.staminaReading(stamina && Math.round(stamina.current), stamina?.max),
     staminaCut: army.stamina && army.stamina.current < army.stamina.max ? staminaCut : undefined,
@@ -131,7 +119,6 @@ export const useArmySlots = (
     return {
       kind: "open",
       key: `slot-${slot.slot}`,
-      number: slot.number,
       filling: deploying === slot.slot ? words.deploying : undefined,
       tip: start?.words,
       stamina: start?.bar,
@@ -141,7 +128,6 @@ export const useArmySlots = (
     };
   };
   return {
-    count: openSlots && words.armySlot.count(armies.length, armies.length + openSlots.length),
     slots: (roll) => [
       ...armies
         .toSorted((left, right) => left.number - right.number)

@@ -46,14 +46,17 @@ export const confirmOf =
     ];
     if (window) return frame({ ...window, title, body: [column(said, { gap: 8 })], actions: verbs, attributes: ASKS });
     const isLoss = kind === "danger";
-    const { edge } = look.frame.card;
+    const edge = look.frame.sheet;
     return plateOf(look)(
       column(
         [
-          column([text(title, type.title, isLoss ? tone.bad : tone.gold, { element: { tag: "h2" } }), ...said], {
-            gap: 8,
-            pad: [edge + 10, edge + 10, 16, edge + 10],
-          }),
+          column(
+            [text(title, look.windowTitle(0), isLoss ? tone.bad : tone.gold, { element: { tag: "h2" } }), ...said],
+            {
+              gap: 8,
+              pad: [edge + 10, edge + 10, 16, edge + 10],
+            },
+          ),
           column([], { height: 1, paint: { fill: tone.divider } }),
           row(verbs, { gap: 8, justify: "end", wrap: true, pad: [12, edge + 6, edge + 6, edge + 6] }),
         ],

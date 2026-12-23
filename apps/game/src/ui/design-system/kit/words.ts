@@ -72,7 +72,6 @@ import {
   asRanked,
   type RankedWords,
   type QuestUnit,
-  formatOrdinal,
   validUnixSeconds,
   DATE_LOCALE,
   type Language,
@@ -572,8 +571,8 @@ const PRIZES = {
     progress: `Guard an Archive in the ${layerName(3)} to join`,
     winnersBonus: `For the winning ${FACTION.one}, shared by Progress.`,
   } satisfies Record<PrizePoolName, string>,
-  joined: "You are in",
-  estimate: (lords: string) => `About ${lords} ${sharedWords.lords} if the season ended now`,
+  pool: "Pool",
+  ifEndedNow: "if the season ended now",
   paid: "Paid when the season ends",
 } as const;
 const CART = {
@@ -1124,7 +1123,6 @@ const OPENING_WORDS = {
     barracks: (rules: OpeningRules) => `Pick Barracks below · ${formatRate(rules.knightsPerSecond)} Knights`,
     deploy: () => `Pick the Knights, then press ${DEPLOY}`,
   },
-  tutorial: "Tutorial",
   showLesson: "Show the lesson",
   completedLabel: "Completed",
   skipTutorial: "Skip tutorial",
@@ -1162,13 +1160,11 @@ const SEASON_BOARD_WORDS = {
   title: `${sharedWords.seasonName(FRONTIER_SEASON)} Leaderboard`,
   phoneTitle: sharedWords.seasonName(FRONTIER_SEASON),
   noRace: "No Season race in this world.",
-  place: (rank: number) => formatOrdinal(rank),
   altar: BOON_BAR,
   altarCharge,
   altarLine: (charge: number, threshold: number) => `${BOON_BAR}: ${altarCharge(charge, threshold)}`,
   effectsLoading: "Loading status…",
   progress: raceProgress,
-  goal: (height: number) => `Goal: ${raceProgress(height)}`,
   player: PLAYER,
 } as const;
 const RESEARCHING = "Researching…";
@@ -1819,7 +1815,6 @@ const WORDS = {
   connect: "Connect",
   signIn: SIGN_IN,
   dev: "Dev",
-  enterRealm: "Enter Realm",
   /** Go into a Blitz game the player is on. */
   enter: "Enter",
   /** Look at a Blitz game the player is not on. */
@@ -2038,7 +2033,6 @@ const SEASON_WORDS = {
   allPlayers: "All",
   gloryLeaderboard: "Glory leaderboard",
   globalRoster: (members: number) => `All ${FACTION.other} · ${formatCount(members, COUNT_WORDS.player)}`,
-  yourStanding: "Your standing",
   noRealmYet: `Create a Realm to join a ${FACTION.one}.`,
 } as const;
 
@@ -3168,7 +3162,6 @@ const LAUNCHER_HOME_WORDS = {
   tryAgain: TRY_AGAIN,
   games: "Games",
   skins: "Skins",
-  place: (rank: number) => `${formatOrdinal(rank)} in the race`,
   questDone: (objective: string, done: number, asked: number) =>
     `${objective} · ${formatExact(done)} of ${formatExact(asked)}`,
   questReward: `${LABOR} and ${ESSENCE}`,
@@ -3177,11 +3170,10 @@ const LAUNCHER_HOME_WORDS = {
   prize: (lords: string) => `Your prize: ${lords} ${sharedWords.lords}`,
   prizeReady: "Your prize is ready",
   prizeOnTheWay: "Your prize is on the way",
-  gameDay: (mode: string, day: number) => `${mode} · ${DAY} ${formatExact(day)}`,
+  onDay: (title: string, day: number) => `${title} · ${DAY} ${formatExact(day)}`,
 } as const;
 const LAUNCHER_ISLANDS_WORDS = {
   closed: "Closed",
-  youAre: (mode: string, rank: number) => `${mode} · you are ${formatOrdinal(rank)}`,
 } as const;
 
 const LAUNCHER_FOUNDING_WORDS = {

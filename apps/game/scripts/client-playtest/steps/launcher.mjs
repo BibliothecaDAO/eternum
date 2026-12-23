@@ -11,7 +11,7 @@ const HOME = "home";
 const BACK = wordAt("back");
 
 const DOORS = {
-  islands: wordAt("launcherHome.games"),
+  islands: wordAt("app.play"),
   season: wordAt("app.season"),
   skins: wordAt("launcherHome.skins"),
   shop: wordAt("app.shop"),

@@ -66,6 +66,12 @@ const onceNoStepBackIsUnderWay = (run: () => void) => {
   else window.addEventListener("popstate", () => setTimeout(() => onceNoStepBackIsUnderWay(run)), { once: true });
 };
 
+export const noteOnThisStep = (name: string, value: number): void =>
+  window.history.replaceState({ ...window.history.state, [name]: value }, "");
+
+export const noteOfThisStep = (name: string): unknown =>
+  (window.history.state as Record<string, unknown> | null)?.[name];
+
 export const pushPage = (href: string, pushed: () => void) =>
   onceNoStepBackIsUnderWay(() => {
     if (topSheetLeft()) window.history.replaceState({}, "", href);

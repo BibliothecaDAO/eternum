@@ -30,6 +30,9 @@ const renderMoment = (moment: OpeningMoment) => {
       <OpeningNotice lesson={{ moment, rules: OPENING_RULES, status: "showing", phone: false, dismiss: () => {} }} />,
     ),
   );
+  act(() =>
+    lesson.surface.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.opening.showLesson}"]`)!.click(),
+  );
   return lesson.surface.textContent ?? "";
 };
 

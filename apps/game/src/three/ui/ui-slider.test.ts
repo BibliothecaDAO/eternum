@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { VIEW_STYLE } from "./ui-kit";
@@ -115,13 +116,9 @@ it("keeps the thumb on its track when the amount is more than it can show", () =
   value = 900;
   show();
   const right: number[] = [];
-  const ignore = () => {};
   view.draw({
+    ...NOTHING_DRAWN,
     plate: (x, _y, width) => void right.push(x + width),
-    moved: (_by, draw) => draw(),
-    ring: ignore,
-    line: ignore,
-    image: ignore,
   });
   const pageScrollbar = 398;
   expect(right.toSorted((one, other) => other - one).slice(0, 2)).toEqual([pageScrollbar, WIDTH]);

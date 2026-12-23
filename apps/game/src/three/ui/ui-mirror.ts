@@ -1,5 +1,7 @@
+import { overTheirFrame } from "./ui-frame";
 import type { UiPlaced } from "./ui-layout";
 import { column, type UiElement, type UiInput, type UiMove, type UiNode, type UiSlider } from "./ui-node";
+import { tipsOf } from "./ui-tile";
 import { ELLIPSIS, fontOf } from "./ui-type";
 
 const PLACED_STYLE = {
@@ -77,6 +79,12 @@ export class UiMirror {
     this.moving.clear();
     this.byId.clear();
     this.fill(this.host, [root], { x: 0, y: 0 });
+    this.markOver(overTheirFrame(root));
+  }
+
+  private markOver(over: readonly string[]): void {
+    if (over.length === 0) delete this.host.dataset.overFrame;
+    else this.host.dataset.overFrame = over.join(" | ");
   }
 
   showInside(placed: UiPlaced): void {
@@ -169,7 +177,7 @@ export class UiMirror {
     this.byId.set(placed.id, element);
     this.writeStyle(
       element,
-      `${styleOf(placed)};left:${placed.x - frame.x}px;top:${placed.y - frame.y}px;width:${placed.width}px;height:${placed.height}px;${cssOf(frame.untouched ? UNTOUCHED : {})}`,
+      `${styleOf(placed)};left:${placed.x - frame.x}px;top:${placed.y - frame.y}px;width:${placed.width}px;height:${placed.height}px;${pressAreaOf(placed)}${cssOf(frame.untouched ? UNTOUCHED : {})}`,
     );
     this.writeAttributes(element, attributesOf(element, placed));
     element.onclick = clickOf(placed.node.element, () => this.press(placed));
@@ -326,6 +334,22 @@ const plainTagOf = (kind: UiNode["kind"]): string => {
 };
 
 const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? plainTagOf(node.kind);
+
+const pressAreaOf = ({ node, width, height }: UiPlaced): string => {
+  if (node.kind !== "box" || !node.paint?.rendered) return "";
+  if (node.paint.rendered.nine) return "";
+  const [left, right] = tipsOf(node.paint.rendered, { width, height }).map(Math.round) as [number, number];
+  const [point, notch] = [(tip: number) => Math.max(0, tip), (tip: number) => Math.max(0, -tip)];
+  const corners = [
+    [point(left), 0],
+    [width - point(right), 0],
+    [width - notch(right), height / 2],
+    [width - point(right), height],
+    [point(left), height],
+    [notch(left), height / 2],
+  ];
+  return `clip-path:polygon(${corners.map(([x, y]) => `${x}px ${y}px`).join(",")});`;
+};
 
 const styleOf = (placed: UiPlaced): string => {
   const { node } = placed;

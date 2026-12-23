@@ -33,12 +33,15 @@ afterEach(() => {
   page.remove();
 });
 
-const teach = (shown: Partial<LessonShown> & Pick<LessonShown, "moment">, sheet: string | null = null) => {
+const teach = (
+  { phone = false, ...shown }: Partial<LessonShown> & Pick<LessonShown, "moment">,
+  sheet: string | null = null,
+) => {
   const dismiss = vi.fn();
   const skipAll = vi.fn();
-  const lesson: LessonShown = { rules: OPENING_RULES, status: "showing", phone: false, dismiss, skipAll, ...shown };
+  const lesson: LessonShown = { rules: OPENING_RULES, status: "showing", phone, dismiss, skipAll, ...shown };
   drawn?.close();
-  drawn = drawFramePlaceInTestPage("lesson", { phone: lesson.phone });
+  drawn = drawFramePlaceInTestPage("lesson", { phone });
   act(() =>
     root.render(
       <>
@@ -70,6 +73,18 @@ describe("the tutorial's lesson", () => {
         expect(existsSync(resolve("public", iconUrl(portrait, pixels).slice(1)))).toBe(true);
   });
 
+  it.each([true, false])("says its title and what to press, and why once its arrow opens it (phone %s)", (phone) => {
+    teach({ moment: "barracks", phone });
+    expect(dock()!.dataset.tutorialForm).toBe("reminder");
+    expect(dock()!.textContent).toContain(words.opening.titles.barracks());
+    expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
+    expect(dock()!.textContent).not.toContain(words.opening.lines.barracks(OPENING_RULES));
+    press(words.opening.showLesson);
+    expect(dock()!.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
+    teach({ moment: "deep", phone });
+    expect(dock()!.dataset.tutorialForm).toBe("reminder");
+  });
+
   it("says to tap a lit tile on a phone and to right-click it on a computer", () => {
     teach({ moment: "explore", phone: true });
     expect(asksWhatToDo()).toBe(words.opening.actions.explore.phone);
@@ -79,6 +94,7 @@ describe("the tutorial's lesson", () => {
 
   it("says who speaks, what to know and what to do, and asks twice before it skips all", () => {
     const { dismiss, skipAll } = teach({ moment: "barracks" });
+    press(words.opening.showLesson);
     expect(dock()!.dataset.tutorialAspect).toBe("2");
     expect(dock()!.getAttribute("aria-label")).toBe(
       `${sharedWords.aspectOf(aspectName(2))}: ${words.opening.titles.barracks()}`,
@@ -108,13 +124,13 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.getAttribute("aria-label")).toBe(
       `${sharedWords.aspectOf(aspectName(aspect))}: ${words.opening.titles[moment](OPENING_RULES)}`,
     );
-    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256));
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64));
   });
 
   it.each(aspects)("has $name teach its own player", ({ id }) => {
     teach({ moment: "deep", rules: { ...OPENING_RULES, ownAspect: id } });
     expect(dock()!.dataset.tutorialAspect).toBe(String(id));
-    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[id], 256));
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[id], 64));
   });
 
   it("draws nothing for a player's own Aspect while it is unknown", () => {
@@ -203,13 +219,6 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.dataset.tutorialForm).toBe("card");
     teach({ moment: "barracks", phone: true }, words.menu);
     expect(dock()!.dataset.tutorialForm).toBe("reminder");
-    teach({ moment: "barracks", phone: true });
-    expect(dock()!.dataset.tutorialForm).toBe("card");
-  });
-
-  it("keeps the full card on a desktop, where sheets stand in the rail", () => {
-    teach({ moment: "barracks" }, words.settingsWord);
-    expect(dock()!.dataset.tutorialForm).toBe("card");
   });
 
   const COMPLETING = OPENING_MOMENTS.filter(

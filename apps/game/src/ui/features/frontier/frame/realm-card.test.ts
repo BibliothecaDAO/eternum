@@ -12,7 +12,7 @@ import { type StoreReading, storeLine } from "../hud/status-strip";
 import { isTroopStore, STORE_KINDS } from "../stores";
 import { readRealmBag } from "../value/shop-items";
 import type { BaneCut } from "./bane-cut";
-import { realmCard } from "./realm-card";
+import { realmCard, realmStrip, stockBlock, stockCells } from "./realm-card";
 import { type RealmCardFacts, realmCardView } from "./realm-card-view";
 
 const look = hudLook("frontier", false);
@@ -175,4 +175,36 @@ it("leaves the labor the castle alone makes uncut on a bane day", () => {
   expect(cell.textContent).toContain("+10/min");
   expect(cell.textContent).not.toContain(cut.mark);
   expect(cell.getAttribute("aria-label")).toBe(storeLine(labor));
+});
+
+it("shows a computer's stock as one press onto the Realm card, a troop kind only once some are held", () => {
+  const press = vi.fn();
+  const view = realmCardView(
+    { ...FACTS, stores: [...FACTS.stores, store("troops", 0), store("archers", 40)] },
+    look,
+    new FigureRoll(() => true),
+    { cut: undefined, landingOn: () => undefined },
+  );
+  const drawn = drawPart(look, stockBlock(look, stockCells(view), { open: false, press }));
+  clear = drawn.clear;
+  const shown = [...drawn.surface.querySelectorAll("[data-store]")].map((figure) => figure.getAttribute("data-store"));
+  expect(shown).toEqual(["essence", "labor", "fragments", "lords", "archers"]);
+  const block = drawn.surface.querySelector<HTMLElement>("[data-frame-realm]")!;
+  expect(block.getAttribute("aria-expanded")).toBe("false");
+  block.click();
+  expect(press).toHaveBeenCalledTimes(1);
+});
+
+it("opens the Realm card from the Realm's name on a computer, on the map too", () => {
+  const press = vi.fn();
+  const onHome = vi.fn();
+  const view = realmCardView({ ...FACTS, onHome, ownCard: { open: false, press } }, look, new FigureRoll(() => true), {
+    cut: undefined,
+    landingOn: () => undefined,
+  });
+  const drawn = drawPart(look, realmStrip(look, view));
+  clear = drawn.clear;
+  drawn.surface.querySelector<HTMLElement>(`button[aria-label="${FACTS.name}"]`)!.click();
+  expect(press).toHaveBeenCalledTimes(1);
+  expect(onHome).not.toHaveBeenCalled();
 });

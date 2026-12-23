@@ -147,6 +147,8 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
   expect(page()).toBeNull();
 });
 
+const openRealmCard = () => act(async () => host.querySelector<HTMLButtonElement>("[data-frame-realm]")!.click());
+
 it("treats the desktop's Feed as any other panel: closed at start, opened from its place, replaced and closed as the others", async () => {
   // Owner, 30 October 2026: "the feed is opened by default … whereas it should be replaced by season, it works like that
   // for season and research already", "no special rules for feed please".
@@ -168,14 +170,14 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
       place("Feed").getAttribute("aria-selected"),
     ]).toEqual([true, true, "true"]);
     await press("Season");
-    expect([open("Feed"), open(words.seasonBoard.title), place("Feed").getAttribute("aria-selected")]).toEqual([
-      false,
-      true,
-      "false",
-    ]);
+    expect([
+      open("Feed"),
+      host.querySelector(SEASON_PAGE) !== null,
+      place("Feed").getAttribute("aria-selected"),
+    ]).toEqual([false, true, "false"]);
     expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
     await press("Season");
-    expect(open(words.seasonBoard.title)).toBe(false);
+    expect(host.querySelector(SEASON_PAGE)).toBeNull();
     await press("Feed");
     await press("Feed");
     expect(open("Feed")).toBe(false);
@@ -195,7 +197,7 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
     expect([
       open("Feed"),
       open("Build"),
-      host.querySelector('section[aria-label="Realm"]') !== null,
+      host.querySelector("[data-frame-realm]") !== null,
       place("Feed").getAttribute("aria-selected"),
     ]).toEqual([false, true, true, "false"]);
     await press(words.research);
@@ -236,7 +238,7 @@ it.each([390, 1440])(
     await act(async () => day!.click());
     const sheet = host.querySelector<HTMLElement>('section[aria-label="Today"]');
     expect(sheet).not.toBeNull();
-    expect(host.querySelector('section[aria-label="Realm"]') !== null).toBe(width >= 1024);
+    expect(host.querySelector("[data-frame-realm]")).not.toBeNull();
     expect(host.querySelector('[aria-label="Places"]')).not.toBeNull();
     expect(host.querySelector(".ui-sheet__backdrop")).toBeNull();
     await act(async () => sheet!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
@@ -247,8 +249,8 @@ it.each([390, 1440])(
 it.each([390, 1440])("opens and closes the Wheat store from its control at %i px", async (width) => {
   viewport.set(width);
   await renderHud();
-  if (width < 1024) await act(async () => host.querySelector<HTMLButtonElement>("[data-frame-realm]")!.click());
-  const scope = width < 1024 ? host.querySelector('section[aria-label="Realm"]')! : host;
+  await openRealmCard();
+  const scope = host.querySelector('section[aria-label="Realm"]')!;
   const control = scope.querySelector('[aria-label^="Wheat "]')?.closest("button");
   expect(control).toBeTruthy();
   expect(host.querySelector('section[aria-label="Wheat"]')).toBeNull();
@@ -296,28 +298,17 @@ it("gives a phone Realm beside one layer menu under its pill, whose presses swit
   expect(surfaceNamed("Feed")).toBeNull();
 });
 
-it("lays a phone's 5 tabs (Realm, Surface, Research, Season, Chat) at the bottom and places Menu separately top-right", async () => {
+it("opens and closes a place from a phone's bar, and marks the one shown there and on the Menu", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  const tabs = () =>
-    [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button')].map((button) => [
-      button.getAttribute("aria-label"),
-      button.getAttribute("aria-current"),
-    ]);
+  const shown = () => host.querySelector('[aria-label="Places"] [aria-current="page"]')?.getAttribute("aria-label");
   const menuButton = () => host.querySelector<HTMLButtonElement>("button[data-hud-menu]")!;
-  expect(tabs()).toEqual([
-    ["Realm", null],
-    ["Map view, Surface", "page"],
-    ["Research", null],
-    ["Season", null],
-    ["Chat", null],
-  ]);
-  expect(menuButton().getAttribute("aria-label")).toBe("Menu");
+  expect(shown()).toBe("Map view, Surface");
   expect(menuButton().getAttribute("aria-current")).toBeNull();
   await pressPlace("Research");
   expect(surfaceNamed("Research")).not.toBeNull();
-  expect(tabs()[2]).toEqual(["Research", "page"]);
+  expect(shown()).toBe("Research");
   await pressPlace("Research");
   expect(surfaceNamed("Research")).toBeNull();
   await fromMenu("Today");
@@ -586,26 +577,15 @@ it.each([1440, 390])("keeps the armies dock visible in both map and Realm views 
 
 const realmCrest = () => host.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.showMyRealm}"]`)!;
 
-it("orders the desktop places as Research, Feed, Season, Achievements, Shop, Settings, sets Realm beside the four layers' menu, and returns to Realm on the crest", async () => {
+it("offers the Realm and the four layers from a computer's map menu", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  const labels = [...host.querySelectorAll('[aria-label="Places"] button')].map((button) =>
-    button.getAttribute("aria-label"),
-  );
-  expect(labels).toEqual(["Research", "Feed", "Season", wordTable.achievements.title, "Shop", "Settings"]);
-  expect(host.querySelector('button[aria-label="Relics"]')).toBeNull();
   await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
-  const placeTabs = [...document.querySelectorAll('[aria-label="Map view"] :is([role="tab"], [aria-pressed])')].map(
-    (tab) => tab.getAttribute("aria-label"),
+  const views = [...document.querySelectorAll('[aria-label="Map view"] :is([role="tab"], [aria-pressed])')].map(
+    (view) => view.getAttribute("aria-label"),
   );
-  expect(placeTabs).toEqual(["Realm", "Surface", "Veil", "Hollow", "Deep"]);
-  await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
-  await historySettles();
-  const crest = realmCrest();
-  expect(crest.querySelector('img[src*="portraits"]')).toBeNull();
-  await act(async () => crest.click());
-  expect(window.location.pathname).toMatch(/\/hex$/);
+  expect(views).toEqual(["Realm", "Surface", "Veil", "Hollow", "Deep"]);
 });
 
 it("opens nothing in the desktop rail as the player enters the Realm: Build waits for a plot pressed", async () => {
@@ -615,6 +595,7 @@ it("opens nothing in the desktop rail as the player enters the Realm: Build wait
   try {
     await renderHud();
     expect(buildSheet()).toBeNull();
+    await openRealmCard();
     await act(async () => realmCrest().click());
     expect(window.location.pathname).toMatch(/\/hex$/);
     expect(buildSheet()).toBeNull();
@@ -624,7 +605,7 @@ it("opens nothing in the desktop rail as the player enters the Realm: Build wait
   }
 });
 
-it("opens Shop from the 1440 px top bar Fragments socket once Fragments are held", async () => {
+it("opens Shop from the Realm card's Fragments at 1440 px once Fragments are held", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
@@ -638,6 +619,7 @@ it("opens Shop from the 1440 px top bar Fragments socket once Fragments are held
       },
     ] as never),
   );
+  await openRealmCard();
   const fragmentsButton = host.querySelector<HTMLButtonElement>('button[aria-label="Fragments 250"]');
   expect(fragmentsButton).not.toBeNull();
   await act(async () => fragmentsButton!.click());
@@ -675,6 +657,7 @@ it("displays held Fragments on the HUD realm card, not in the closed shop's head
     ),
   );
 
+  await openRealmCard();
   const fragmentsButton = host.querySelector<HTMLButtonElement>('button[data-store="fragments"]');
   expect(fragmentsButton).not.toBeNull();
   expect(fragmentsButton?.getAttribute("aria-label")).toBe(wordTable.shop.fragments(15));

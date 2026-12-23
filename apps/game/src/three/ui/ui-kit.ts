@@ -16,6 +16,7 @@ import { priceOf } from "./parts/price";
 import { noticeOf } from "./parts/notice";
 import { messageCardOf } from "./parts/message-card";
 import { nameOf } from "./parts/name";
+import { placeBarOf } from "./parts/place-bar";
 import { spinner } from "./parts/spinner";
 import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
@@ -36,6 +37,7 @@ import {
   type UiBox,
   type UiChildren,
   type UiElement,
+  type UiInsets,
   type UiNode,
   type UiPress,
   type UiText,
@@ -47,6 +49,7 @@ import { insideFrame } from "./ui-faces";
 import { windowsOf } from "./ui-window";
 
 const TIP_LINES_WIDTH = 264;
+const TIP_PAD: UiInsets = [8, 14, 8, 14];
 const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
 const HUD_PART_MARK = { "data-hud-part": "" };
 
@@ -84,9 +87,10 @@ interface UiInnerPanelOptions
   extends
     Pick<UiBox, "key" | "width" | "height" | "grow" | "gap" | "pad" | "align" | "justify" | "scroll">,
     Pick<UiElement, "label" | "tip" | "press" | "href" | "layer" | "voice" | "attributes"> {
-  face: "panel" | "strip" | "well" | "quiet" | "button" | "bare";
+  face: "panel" | "strip" | "well" | "quiet" | "button" | "block" | "bare";
   edge?: UiTint;
   edgeWidth?: PlateOptions["edgeWidth"];
+  pointed?: boolean;
   chosen?: boolean;
   disabled?: boolean;
   section?: boolean;
@@ -94,8 +98,11 @@ interface UiInnerPanelOptions
 }
 
 const DISABLED_STRENGTH = 0.45;
+const FLUSH_PAD: UiInsets = [4, 0, 0, 0];
 const PICTURE_ROOM = 8;
 const PICTURE_SIDE = 10;
+const WAITING_RING = 32;
+const WORDED = { width: 70, height: 52, icon: 24, pad: [7, 0, 7, 0], letters: 12 } as const;
 
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
 
@@ -119,7 +126,7 @@ export const kitOf = (look: UiLook) => {
     scrollbar: withAlpha(TONE.muted, 0.45),
     tip: (words) =>
       column([text(words, TYPE.body, TONE.ink, { align: "center" })], {
-        pad: [9, 14, 9, 14],
+        pad: insideFrame(look.frame.card, TIP_PAD),
         paint: look.surface.card.rest,
         element: { tag: "span", attributes: { role: "tooltip" } },
       }),
@@ -134,6 +141,7 @@ export const kitOf = (look: UiLook) => {
     face,
     edge,
     edgeWidth,
+    pointed,
     chosen,
     disabled = false,
     section = false,
@@ -161,7 +169,7 @@ export const kitOf = (look: UiLook) => {
       href: disabled ? undefined : href,
       attributes: disabled ? { ...attributes, disabled: "" } : attributes,
     };
-    return plateOf(look)(column(body, { ...placement, pad, element }), { face, edge, edgeWidth, chosen });
+    return plateOf(look)(column(body, { ...placement, pad, element }), { face, edge, edgeWidth, pointed, chosen });
   };
 
   const standingPanel = ({
@@ -177,24 +185,28 @@ export const kitOf = (look: UiLook) => {
     column(
       [
         title !== undefined && panelHead(title, { iconUrl, cue }),
-        title !== undefined && rule(),
         column(body, {
-          pad: flush ? underTitle("card", [4, 0, 0, 0]) : [title === undefined ? bottom : top, right, bottom, left],
+          pad: flush ? flushPad(title) : [title === undefined ? bottom : top, right, bottom, left],
         }),
       ],
       {
-        paint: look.surface.card[chosen ? "chosen" : "rest"],
+        paint: {
+          ...look.surface.card[chosen ? "chosen" : "rest"],
+        },
         element: { tag: "section", label, attributes: { ...HUD_PART_MARK, ...attributes } },
       },
     );
 
   const [top, right, bottom, left] = look.panel.bodyPad;
 
+  const flushPad = (title: string | undefined): UiInsets =>
+    title === undefined ? insideFrame(look.frame.card, FLUSH_PAD) : underTitle("card", FLUSH_PAD);
+
   const panelHead = (title: string, { iconUrl, cue }: { iconUrl?: string; cue?: UiNode }): UiBox => {
     const name = row(
       [
         iconUrl && icon(iconUrl, look.panel.iconSize),
-        text(title, TYPE.heading, TONE.gold, { element: { tag: "h2" }, lines: 2, shrink: true }),
+        text(title, TYPE.heading, TONE.ink, { element: { tag: "h2" }, lines: 2, shrink: true }),
       ],
       { gap: 10, align: "center", shrink: true },
     );
@@ -286,13 +298,36 @@ export const kitOf = (look: UiLook) => {
       size = "regular",
       kind = "secondary",
       disabled = false,
+      withWord = false,
+      href,
     }: {
       lit?: boolean;
       size?: "small" | "regular";
       kind?: "primary" | "secondary" | "quiet";
       disabled?: boolean;
+      withWord?: boolean;
+      href?: string;
     } = {},
   ): UiBox => {
+    const tag = href === undefined ? "button" : "a";
+    if (withWord)
+      return plateOf(look)(
+        column(
+          [
+            icon(iconUrl, WORDED.icon),
+            text(label, { ...TYPE.labelStrong, size: WORDED.letters, line: 15 }, TONE.ink, { lines: 1 }),
+          ],
+          {
+            width: WORDED.width,
+            height: WORDED.height,
+            pad: WORDED.pad,
+            align: "center",
+            justify: "between",
+            element: { tag, label, href, press, voice: "click" },
+          },
+        ),
+        { face: "block" },
+      );
     const disc = look.disc[kind === "primary" ? "add" : "button"];
     return row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24, disabled ? DISABLED_STRENGTH : 1)], {
       width: sizes[size].height,
@@ -310,9 +345,11 @@ export const kitOf = (look: UiLook) => {
   const emptyState = (iconUrl: string, line: string, action?: UiNode): UiBox =>
     column([icon(iconUrl, 56), read(line), action], { gap: 16, align: "center", pad: [24, 24, 24, 24] });
 
-  const loadingRows = (label: string, rows = 3): UiBox =>
+  const loadingRows = (label: string, rows: number | "ring" = 3): UiBox =>
     column(
-      Array.from({ length: rows }, () => column([], { height: 40, paint: look.surface.well.rest })),
+      rows === "ring"
+        ? [spinner(TONE.ink, WAITING_RING)]
+        : Array.from({ length: rows }, () => column([], { height: 40, paint: look.surface.well.rest })),
       {
         gap: 12,
         pad: [16, 16, 16, 16],
@@ -343,13 +380,13 @@ export const kitOf = (look: UiLook) => {
       {
         width: lines.length > 0 ? TIP_LINES_WIDTH : undefined,
         gap: 4,
-        pad: insideFrame(look.frame.card, [8, 14, 8, 14]),
+        pad: insideFrame(look.frame.card, TIP_PAD),
         paint: look.surface.card.rest,
         element: { tag: "span", attributes: { role: "tooltip", ...attributes } },
       },
     );
 
-  const windows = windowsOf(look, iconButton);
+  const windows = windowsOf(look);
   return {
     viewStyle,
     read,
@@ -374,6 +411,7 @@ export const kitOf = (look: UiLook) => {
     mapLabel: mapLabelOf(look),
     switch: switchOf(look),
     price: priceOf(look),
+    placeBar: placeBarOf(look),
     ...overSceneOf(look),
     notice: noticeOf(look),
     ...cardsOf(look),
@@ -390,6 +428,7 @@ export const kitOf = (look: UiLook) => {
 };
 
 export { cssOf } from "./parts/drawn";
+export type { PlaceDoor } from "./parts/place-bar";
 export { MAP_DISC_SIZE } from "./parts/map-label";
 export const { type: TYPE, tone: TONE } = APP_LOOK;
 export const {
@@ -415,6 +454,7 @@ export const {
   loadingRows,
   notice,
   price,
+  placeBar,
   tip,
   frame,
   dockedPanel,

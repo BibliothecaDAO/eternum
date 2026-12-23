@@ -1,4 +1,5 @@
-import type { UiBox, UiInsets, UiNode, UiRows, UiText } from "./ui-node";
+import type { UiBox, UiInsets, UiNode, UiPaint, UiRows, UiText } from "./ui-node";
+import { renderedAt } from "./ui-tile";
 import { textLines, textWidth } from "./ui-type";
 
 export interface UiPlaced {
@@ -24,6 +25,22 @@ export interface RowsInView {
   held: number | null;
 }
 
+const paintAt = <Paint extends UiPaint>(paint: Paint, width: number, height: number): Paint =>
+  paint.rendered ? { ...paint, rendered: renderedAt(paint.rendered, width, height) } : paint;
+
+const drawnFor = (node: UiNode, width: number, height: number): UiNode => {
+  if (node.kind !== "box" || !node.paint?.rendered) return node;
+  const { paint, hover } = node;
+  return {
+    ...node,
+    paint: { ...paintAt(paint, width, height), pressed: paint.pressed && paintAt(paint.pressed, width, height) },
+    hover: hover && {
+      ...paintAt(hover, width, height),
+      pressed: hover.pressed && paintAt(hover.pressed, width, height),
+    },
+  };
+};
+
 interface Size {
   width: number;
   height: number;
@@ -48,7 +65,7 @@ export class UiLayout {
   ) {}
 
   place(given: UiNode, x: number, y: number, width: number, height: number, id = "ui"): UiPlaced {
-    const node = this.asItFits(given, width);
+    const node = drawnFor(this.asItFits(given, width), width, height);
     const inner = this.placeInside(node, x, y, width, height, id);
     const [, , bottom] = node.kind === "box" ? padOf(node) : NO_PAD;
     return {
@@ -93,6 +110,7 @@ export class UiLayout {
   }
 
   private asItFits(node: UiNode, width: number): UiNode {
+    if (node.kind === "text") return lettersThatFit(node, width);
     if (node.kind !== "box" || !node.squeezed) return node;
     return this.measure(node, Infinity).width > width + 0.5 ? node.squeezed : node;
   }
@@ -109,7 +127,7 @@ export class UiLayout {
 
   private sizeOf(node: UiNode, most: number): Size {
     if (node.kind === "image" || node.kind === "ring") return { width: node.width, height: node.height };
-    if (node.kind === "text") return sizeOfText(node, most);
+    if (node.kind === "text") return sizeOfText(lettersThatFit(node, most), most);
     if (node.kind === "input") {
       const [top, right, bottom, left] = node.pad ?? NO_PAD;
       const width = Number.isFinite(most) ? most : left + right;
@@ -312,6 +330,18 @@ export function slack(align: UiBox["align"], free: number): number {
 }
 
 const linesOf = ({ text, style, lines }: UiText, width: number): string[] => textLines(text, style, width + 0.5, lines);
+
+function lettersThatFit(node: UiText, width: number): UiText {
+  const { text, style, lines, leastSize } = node;
+  if (leastSize === undefined) return node;
+  const sizeFor = (part: string) =>
+    Math.min(style.size, Math.floor((style.size * (width + 0.5)) / textWidth(part, style)));
+  const onOneLine = sizeFor(text);
+  const longestWord = Math.min(...text.split(" ").map(sizeFor));
+  const size = Math.max(leastSize, lines === 1 || onOneLine >= leastSize ? onOneLine : longestWord);
+  if (size === style.size) return node;
+  return { ...node, style: { ...style, size, spacing: style.spacing && (style.spacing * size) / style.size } };
+}
 
 function sizeOfText(node: UiText, most: number): Size {
   const lines = linesOf(node, most);

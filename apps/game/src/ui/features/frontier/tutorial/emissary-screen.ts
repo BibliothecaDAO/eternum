@@ -28,7 +28,7 @@ export interface EmissaryLesson {
 }
 
 const ACTION_ICON_SIZE = 16;
-const FOLD_PORTRAIT = { strip: 34, reminder: 24 } as const;
+const FOLD_PORTRAIT = 34;
 
 export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: number): UiBox =>
   lesson.form === "card"
@@ -82,20 +82,20 @@ const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiB
     section: true,
     edge: lesson.completed ? "good" : undefined,
     width,
-    pad: [0, 2, 0, 2],
+    pad: [6, 2, 6, 2],
     label: `${lesson.speaker}: ${lesson.title}`,
     attributes: { ...HUD_PART, ...lesson.attributes },
     body: [row(parts, { gap: 8, align: "center" })],
   });
 
 const reminderParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => [
-  foldPortrait(lesson, look, FOLD_PORTRAIT.reminder),
-  row(
+  foldPortrait(lesson, look),
+  column(
     [
-      text(words.opening.tutorial, look.type.badge, look.tone.gold),
-      text(lesson.shownTitle, look.type.labelStrong, look.tone.ink, { shrink: true }),
+      text(lesson.shownTitle, look.type.labelStrong, look.tone.gold, { shrink: true }),
+      lesson.action && lessonAction(lesson.action, look),
     ],
-    { gap: 8, align: "center", grow: 1 },
+    { grow: 1 },
   ),
   kitOf(look).iconButton(words.opening.showLesson, iconUrl("chevron-down"), lesson.unfold, { size: "small" }),
   questClose(lesson.close, look),
@@ -105,7 +105,7 @@ const stripParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => {
   const { completed, shownTitle, line, close } = lesson;
   const { type, tone } = look;
   return [
-    foldPortrait(lesson, look, FOLD_PORTRAIT.strip),
+    foldPortrait(lesson, look),
     column([text(shownTitle, type.labelStrong, tone.gold), line && text(line, type.badge, tone.ink)], { grow: 1 }),
     ...(completed ? [questDone(words.opening.completedLabel, look)] : []),
     ...skipControls(lesson, look),
@@ -113,14 +113,14 @@ const stripParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => {
   ];
 };
 
-const foldPortrait = ({ aspect }: EmissaryLesson, look: HudLook, size: number): UiBox =>
+const foldPortrait = ({ aspect }: EmissaryLesson, look: HudLook): UiBox =>
   kitOf(look).panel({
     face: "well",
     edge: look.aspect[aspect],
     body: [
-      row([image(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64), size - 4)], {
-        width: size,
-        height: size,
+      row([image(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64), FOLD_PORTRAIT - 4)], {
+        width: FOLD_PORTRAIT,
+        height: FOLD_PORTRAIT,
         align: "center",
         justify: "center",
       }),

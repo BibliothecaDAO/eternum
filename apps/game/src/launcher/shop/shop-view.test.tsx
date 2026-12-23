@@ -129,6 +129,7 @@ vi.mock("@/shell/herald", async (original) => ({
   useAwaitDirectoryBlock: () => gameCommands.awaitBlock,
   useCurrentSeason: () => currentSeason.game,
   useRealmsPlayer: () => ({ data: player.account }),
+  useRecentResults: () => ({ isSuccess: true, isError: false, data: { games: [], failures: [] } }),
   useDirectory: () => ({
     data: directoryGames.isKnown ? { games: directoryGames.games } : undefined,
     isPending: !directoryGames.isKnown && !directoryGames.isError,
@@ -272,6 +273,9 @@ const priceOf = (page: Element, name: string) =>
     button.getAttribute("aria-label")?.startsWith(`${name}, `),
   );
 
+const isPricedAt = (page: Element, name: string, price: string) =>
+  priceOf(page, name)?.textContent?.endsWith(price) ?? false;
+
 const buy = (page: Element, name: string) => act(async () => priceOf(page, name)!.click());
 
 const buyFragments = async (page: Element, fragments = 500) => {
@@ -342,16 +346,21 @@ afterEach(async () => {
 
 it.each([1440, 390])("shelves every pack, bundle and supply the season sells, at %ipx", async (width) => {
   const { page } = await openShop("/shop", width);
-  expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS));
+  expect(isPricedAt(page, words.shop.pass, words.fragmentsPage.price(SEAL_PRICE_CENTS))).toBe(true);
   const packs = ["Welcome", ...REPEATABLE_SHOP_PACKS] as const;
-  expect(packs.map((packId) => priceOf(page, words.shop.packs[packId])?.textContent)).toEqual(
-    packs.map((packId) => words.fragmentsPage.price(SHOP_PACKS[packId].cents)),
-  );
+  expect(
+    nonEmpty(packs).filter(
+      (packId) => !isPricedAt(page, words.shop.packs[packId], words.fragmentsPage.price(SHOP_PACKS[packId].cents)),
+    ),
+  ).toEqual([]);
   await turnTo(page, words.shop.tabs.fragments);
   const bundles = Object.values(STORE_PRODUCTS);
-  expect(bundles.map(({ fragments }) => priceOf(page, words.fragmentsPage.pack(fragments))?.textContent)).toEqual(
-    bundles.map(({ cents }) => words.fragmentsPage.price(cents)),
-  );
+  expect(
+    nonEmpty(bundles).filter(
+      ({ fragments, cents }) =>
+        !isPricedAt(page, words.fragmentsPage.pack(fragments), words.fragmentsPage.price(cents)),
+    ),
+  ).toEqual([]);
   await turnTo(page, words.shop.tabs.items);
   const supplies = [...page.querySelectorAll("[data-shop-supply]")].map((row) => row.getAttribute("data-shop-supply"));
   expect(supplies).toEqual([...SHOP_ITEM_KINDS]);
@@ -442,7 +451,7 @@ it("says when each pack not open yet opens, and sells none of them", async () =>
       words.shop.packOpensWhen[pack],
     );
     const price = priceOf(page, words.shop.packs[pack])!;
-    expect(price.textContent).toBe(words.fragmentsPage.price(SHOP_PACKS[pack].cents));
+    expect(price.textContent?.endsWith(words.fragmentsPage.price(SHOP_PACKS[pack].cents))).toBe(true);
     expect(price.disabled).toBe(true);
   }
 });
@@ -755,7 +764,7 @@ it("marks what the player holds as owned, and buys the Seal they hold as a gift 
   delivers({ state: "delivered", target: gift, giftEventId: "bought:new" });
   const { page } = await openShop();
   for (const name of [words.shop.pass, words.shop.packs.Welcome])
-    expect(priceOf(page, name)?.textContent).toBe(words.shop.owned);
+    expect(isPricedAt(page, name, words.shop.owned)).toBe(true);
   await buy(page, words.shop.pass);
   expect(dialogIn(page)?.textContent).toContain(words.shop.giftNote);
   await press(page, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
@@ -879,7 +888,7 @@ it("closes the Seal's window, opened again while the payment waits, once the Sea
   directoryGames.games = [gameBeforeItsStart(true, 0)];
   await act(async () => give());
   await settled(() => expect(dialogIn(page)).toBeNull());
-  expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.shop.owned);
+  expect(isPricedAt(page, words.shop.pass, words.shop.owned)).toBe(true);
 });
 
 it("holds the Seal's payments, dollars too, while one sent in the match waits for its answer", async () => {
@@ -1060,7 +1069,7 @@ it("opens on production once no opening is ahead", async () => {
   calendarAnswers(null);
   const { page } = await openShop();
   await settled(() =>
-    expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS)),
+    expect(isPricedAt(page, words.shop.pass, words.fragmentsPage.price(SEAL_PRICE_CENTS))).toBe(true),
   );
 });
 
@@ -1073,7 +1082,7 @@ it("sells nothing while the opening cannot be read, and reads it again", async (
   calendarAnswers(null);
   await press(page, words.tryAgain);
   await settled(() =>
-    expect(priceOf(page, words.shop.pass)?.textContent).toBe(words.fragmentsPage.price(SEAL_PRICE_CENTS)),
+    expect(isPricedAt(page, words.shop.pass, words.fragmentsPage.price(SEAL_PRICE_CENTS))).toBe(true),
   );
 });
 
