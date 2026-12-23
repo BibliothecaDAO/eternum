@@ -25,7 +25,7 @@ interface FightSideView {
 
 const PORTRAIT = 62;
 const PHONE_PORTRAIT = 40;
-const COUNT_PLATE = { height: 28, phone: [0, 4, 0, 4], desktop: [0, 8, 0, 8] } as const;
+const COUNT_PLATE = { height: 28, phone: [0, 10, 0, 10], desktop: [0, 14, 0, 14] } as const;
 
 export const fightPortrait = (
   { art, category, beast, aspect, details }: Pick<FightSideView, "art" | "category" | "beast" | "aspect" | "details">,
