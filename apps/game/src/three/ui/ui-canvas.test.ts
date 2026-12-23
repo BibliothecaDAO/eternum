@@ -40,22 +40,55 @@ it("keeps a drawing that runs past its box off the drawing beside it", () => {
   ]);
 });
 
-it("holds a phone's match with chat open on its first picture, no drawing over another", () => {
+const SQUARES = [484, 349, 293, 270, 259, 259, 248, 242, 242, 237, 236, 236, 214, 214, 214, 203, 203, 203, 203, 158];
+const squaresAndWords = (squares: readonly number[], words: number, widest: number) => [
+  ...squares.map((side) => [side, side] as const),
+  ...Array.from({ length: words }, (_, index) => [40 + ((index * 37) % widest), 56 + ((index * 8) % 64)] as const),
+];
+
+interface Area {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const covers = (one: Area, other: Area): boolean =>
+  one.left < other.left + other.width &&
+  other.left < one.left + one.width &&
+  one.top < other.top + other.height &&
+  other.top < one.top + one.height;
+
+it("wipes no drawing with a later one, and draws none over another", () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
+  const written: Area[] = [];
+  const atlas = new UiAtlas({
+    initTexture: () => {},
+    copyTextureToTexture: (_from, _to, region, at) =>
+      void written.push({ left: at!.x, top: at!.y, width: region!.max.x, height: region!.max.y }),
+  });
+  const placed: Area[] = [];
+  squaresAndWords(SQUARES, 120, 180).forEach(([width, height], index) => {
+    const sprite = atlas.sprite(String(index), width, height, () => {})!;
+    const before = placed.slice(0, index - (index % 7));
+    placed.push(sprite);
+    if (index % 7 < 6) return;
+    written.length = 0;
+    atlas.flush();
+    expect(before.filter((drawing) => written.some((strip) => covers(strip, drawing)))).toEqual([]);
+  });
+  expect(placed.flatMap((one, index) => placed.slice(index + 1).filter((other) => covers(one, other)))).toEqual([]);
+});
+
+it("holds every word of a long window on a phone beside its large frame, once the tallest are placed first", () => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
   const atlas = new UiAtlas({ initTexture: () => {}, copyTextureToTexture: () => {} });
-  const squares = [484, 349, 293, 270, 259, 259, 248, 242, 242, 237, 236, 236, 214, 214, 214, 203, 203, 203, 203, 158];
-  const words = Array.from({ length: 120 }, (_, index) => [40 + ((index * 37) % 180), 56 + ((index * 8) % 64)]);
-  const placed = [...squares.map((side) => [side, side]), ...words].map(([width, height], index) =>
-    atlas.sprite(String(index), width!, height!, () => {}),
-  );
-  const overlaps = placed.flatMap((one, index) =>
-    placed.slice(index + 1).filter((other) => {
-      if (!one || !other) return true;
-      const apart = one.left + one.width <= other.left || other.left + other.width <= one.left;
-      return !apart && one.top < other.top + other.height && other.top < one.top + one.height;
-    }),
-  );
-  expect(overlaps).toEqual([]);
+  atlas.grow();
+  const sizes = squaresAndWords([1092, 1092, 640, 515, 515], 220, 380).toReversed();
+  const show = () => sizes.map(([width, height], index) => atlas.sprite(String(index), width, height, () => {}));
+  show();
+  atlas.placeTallestFirst();
+  expect(show()).not.toContain(null);
 });
 
 const drawWithAnyPen = () => {
