@@ -7,6 +7,8 @@ import LAUNCH_ARGS from "./browser-launch-args.json" with { type: "json" };
 
 const require = createRequire(import.meta.url);
 
+export const SESSION_ARGS = [...LAUNCH_ARGS.gpu, ...LAUNCH_ARGS.every];
+
 function installedAgentBrowser() {
   const manifest = require.resolve("agent-browser/package.json");
   return [process.execPath, join(dirname(manifest), "bin", "agent-browser.js")];
@@ -25,7 +27,7 @@ export function spawnAgentBrowser(args, options = {}) {
 }
 
 export function runAgentBrowser(session, commandArgs, { headed = false } = {}) {
-  const sessionArgs = ["--session", session, "--args", LAUNCH_ARGS.every.join(","), ...(headed ? ["--headed"] : [])];
+  const sessionArgs = ["--session", session, "--args", SESSION_ARGS.join(","), ...(headed ? ["--headed"] : [])];
   const result = spawnAgentBrowser([...sessionArgs, ...commandArgs], {
     maxBuffer: 8 * 1024 * 1024,
     timeout: 30_000,
