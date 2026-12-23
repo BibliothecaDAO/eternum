@@ -108,6 +108,8 @@ const openShop = async (
 const shelf = (page: Element) => page.querySelector("[data-shop-page]")!;
 const askedOf = () => useInGameShopCheckoutStore.getState().request;
 const windowNamed = (page: Element, name: string) => page.querySelector(`[role="dialog"][aria-label="${name}"]`);
+const windowNames = (page: Element) =>
+  [...page.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.getAttribute("aria-label"));
 const supply = (page: Element) => page.querySelector('[data-shop-supply="StaminaRefill"]')!.textContent!;
 
 beforeEach(() => {
@@ -221,11 +223,11 @@ it("opens the checkout on its own only for a payment the player sent and the sho
 it("answers the playtest's own press on the Seal's and an item's price", async () => {
   const { page } = await openShop();
   await act(async () => page.querySelector<HTMLButtonElement>(shopButton(words.shop.pass))!.click());
-  await settled(() => expect(windowNamed(page, words.shop.pass)).not.toBeNull());
+  await settled(() => expect(windowNames(page)).toContain(words.shop.pass));
   await press(shelf(page), words.shop.itemsHeading);
   const item = words.shop.items.OathReroll.name;
   await act(async () => page.querySelector<HTMLButtonElement>(shopButton(item))!.click());
-  await settled(() => expect(windowNamed(page, item)).not.toBeNull());
+  await settled(() => expect(windowNames(page)).toContain(item));
 });
 
 it("sells nothing and still takes a code while the game sells no Fragments", async () => {
