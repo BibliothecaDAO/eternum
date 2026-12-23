@@ -31,8 +31,8 @@ it("starts a column at its top when its children are taller than it is", () => {
 });
 
 it.each([
-  ["a one-line title", "Create your Realm", 1, 100],
-  ["a title's longest word", "Hyperstructure archive", 2, 90],
+  ["a one-line title", "Seven wide words here", 1, 100],
+  ["a title's longest word", "Extraordinarily wide", 2, 90],
 ])("draws %s whole in smaller letters where the usual ones would be cut", (_, words, lines, width) => {
   const { heading } = APP_LOOK.type;
   const title = text(words, heading, APP_LOOK.tone.ink, { lines, leastSize: 6 });
