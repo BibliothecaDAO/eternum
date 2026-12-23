@@ -33,7 +33,7 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl }) => {
     }),
     kit.mapLabel.tag([count], { tint: "good", height: 18, washed: true, sidePad: 4 }),
     kit.mapLabel.tag([count], { tint: "bad", height: 18, washed: true, sidePad: 4 }),
-    kit.mapLabel.opened([plateRow], { tint: "good", height: ROW + 8 }),
+    kit.mapLabel.opened([plateRow], { tint: "good", height: ROW }),
     ...gloryTiers.map(({ id }) =>
       kit.mapLabel.opened(
         [
@@ -43,9 +43,9 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl }) => {
             align: "center",
           }),
         ],
-        { tint: "good", height: ROW + 8 },
+        { tint: "good", height: ROW },
       ),
     ),
-    kit.mapLabel.opened([plateRow], { tint: "good", height: ROW + 8, selected: true }),
+    kit.mapLabel.opened([plateRow], { tint: "good", height: ROW, selected: true }),
   ];
 };

@@ -22,7 +22,6 @@ type UiRole =
   | "place"
   | "placeNear"
   | "placeFar"
-  | "plateLine"
   | "strongLarge";
 type UiTone =
   | "ink"
@@ -94,6 +93,8 @@ export const ASPECT_TINTS: UiLook["aspect"] = {
 
 const CAPS_SPACING = 0.08;
 const DISPLAY_SPACING = 0.02;
+const PLATE_SPACING = 0.03;
+const PLATE_LINE = 1.22;
 
 type Letters = Record<"label" | "value", UiTextStyle>;
 
@@ -103,12 +104,12 @@ export const titled = (style: UiTextStyle): UiTextStyle => ({
   weight: APP_TYPE.game.weight,
 });
 
+export const LEAST_TITLE = 14;
 const NEAR = { size: 27, line: 32 } as const;
 const FAR = { size: 17, line: 21 } as const;
 const LARGE = { size: 20, line: 24 } as const;
-const UNDER_NAME = { size: 13, line: 16 } as const;
 
-type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "plateLine" | "strongLarge";
+type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "strongLarge";
 
 export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], DisplayRole> => {
   const place = (size: Pick<UiTextStyle, "size" | "line">): UiTextStyle => ({
@@ -121,7 +122,6 @@ export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], 
     place: place({ size: value.size, line: value.line }),
     placeNear: place(NEAR),
     placeFar: place(FAR),
-    plateLine: { ...label, ...UNDER_NAME },
     strongLarge: { ...value, ...LARGE },
   };
 };
@@ -150,6 +150,18 @@ const letters = {
   badge: { ...styleOf(APP_TYPE.label), weight: APP_TYPE.strong.weight },
 };
 const type: UiLook["type"] = { ...letters, ...displayRolesOf(letters) };
+
+const onPlate = (size: number): UiTextStyle => ({
+  ...type.strong,
+  size,
+  line: Math.round(size * PLATE_LINE),
+  spacing: size * PLATE_SPACING,
+});
+
+export const PLATE_LETTERS = {
+  phone: { name: onPlate(15), line: onPlate(12), state: onPlate(13) },
+  desktop: { name: onPlate(17), line: onPlate(13), state: onPlate(15) },
+} as const satisfies Record<"phone" | "desktop", Record<"name" | "line" | "state", UiTextStyle>>;
 
 const WINDOW_TITLES = [
   { from: 400, size: 28 },

@@ -37,6 +37,7 @@ import {
   type UiBox,
   type UiChildren,
   type UiElement,
+  type UiInsets,
   type UiNode,
   type UiPress,
   type UiText,
@@ -48,6 +49,7 @@ import { insideFrame } from "./ui-faces";
 import { windowsOf } from "./ui-window";
 
 const TIP_LINES_WIDTH = 264;
+const TIP_PAD: UiInsets = [8, 14, 8, 14];
 const LARGE_CONTROL = parseFloat(APP_SHEET["control-lg"]);
 const HUD_PART_MARK = { "data-hud-part": "" };
 
@@ -95,6 +97,7 @@ interface UiInnerPanelOptions
 }
 
 const DISABLED_STRENGTH = 0.45;
+const FLUSH_PAD: UiInsets = [4, 0, 0, 0];
 const PICTURE_ROOM = 8;
 const PICTURE_SIDE = 10;
 const WAITING_RING = 32;
@@ -122,7 +125,7 @@ export const kitOf = (look: UiLook) => {
     scrollbar: withAlpha(TONE.muted, 0.45),
     tip: (words) =>
       column([text(words, TYPE.body, TONE.ink, { align: "center" })], {
-        pad: [9, 14, 9, 14],
+        pad: insideFrame(look.frame.card, TIP_PAD),
         paint: look.surface.card.rest,
         element: { tag: "span", attributes: { role: "tooltip" } },
       }),
@@ -181,7 +184,7 @@ export const kitOf = (look: UiLook) => {
       [
         title !== undefined && panelHead(title, { iconUrl, cue }),
         column(body, {
-          pad: flush ? underTitle("card", [4, 0, 0, 0]) : [title === undefined ? bottom : top, right, bottom, left],
+          pad: flush ? flushPad(title) : [title === undefined ? bottom : top, right, bottom, left],
         }),
       ],
       {
@@ -193,6 +196,9 @@ export const kitOf = (look: UiLook) => {
     );
 
   const [top, right, bottom, left] = look.panel.bodyPad;
+
+  const flushPad = (title: string | undefined): UiInsets =>
+    title === undefined ? insideFrame(look.frame.card, FLUSH_PAD) : underTitle("card", FLUSH_PAD);
 
   const panelHead = (title: string, { iconUrl, cue }: { iconUrl?: string; cue?: UiNode }): UiBox => {
     const name = row(
@@ -372,7 +378,7 @@ export const kitOf = (look: UiLook) => {
       {
         width: lines.length > 0 ? TIP_LINES_WIDTH : undefined,
         gap: 4,
-        pad: insideFrame(look.frame.card, [8, 14, 8, 14]),
+        pad: insideFrame(look.frame.card, TIP_PAD),
         paint: look.surface.card.rest,
         element: { tag: "span", attributes: { role: "tooltip", ...attributes } },
       },

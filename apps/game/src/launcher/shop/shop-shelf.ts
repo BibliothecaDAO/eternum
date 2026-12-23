@@ -11,6 +11,7 @@ import {
 import type { MomentPack } from "@/shell/shop/open-moment-packs";
 import { notice, panel, price, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
+import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import {
   fragmentBundleArt,
@@ -58,14 +59,14 @@ const CARD = {
     picture: 74,
     ownedPicture: 48,
     name: TYPE.labelStrong,
-    under: TYPE.plateLine,
+    under: PLATE_LETTERS.phone.line,
     tagHeight: 34,
   },
   desktop: { height: 286, picture: 164, ownedPicture: 164, name: TYPE.strong, under: TYPE.label, tagHeight: 46 },
 } as const;
 const CARD_PAD = [12, 10, 12, 10] as const;
 const ROW = {
-  phone: { height: 68, sealHeight: 88, picture: 48, name: TYPE.strong, line: TYPE.plateLine, tag: 92 },
+  phone: { height: 68, sealHeight: 88, picture: 48, name: TYPE.strong, line: PLATE_LETTERS.phone.line, tag: 92 },
   desktop: { height: 84, sealHeight: 84, picture: 62, name: TYPE.strongLarge, line: TYPE.label, tag: 104 },
 } as const;
 const ROW_PAD = [6, 24, 6, 24] as const;
@@ -252,12 +253,12 @@ const itemRow = (view: ShopView, kind: ShopItemKind, ask: ShopLinks["askItem"], 
   return wareRow(item, room, ROW[layoutOf(room)].height);
 };
 
-const giftLine = ({ isPaid }: NonNullable<ShopView["gift"]>): UiBox => {
+const giftLine = ({ isPaid }: NonNullable<ShopView["gift"]>, room: ShelfRoom): UiBox => {
   const { title, onItsWay, line } = words.shop.firstPurchase;
   return row(
     [
       image(iconUrl(troopSkinMeaning(GIFT_ARCHER_SKIN), 128), GIFT_PICTURE),
-      column([text(title, TYPE.strong, TONE.ink), text(isPaid ? onItsWay : line, TYPE.plateLine, TONE.ink)], {
+      column([text(title, TYPE.strong, TONE.ink), text(isPaid ? onItsWay : line, ROW[layoutOf(room)].line, TONE.ink)], {
         grow: 1,
       }),
     ],
@@ -290,7 +291,7 @@ export const shelfRows = (view: ShopView, links: ShopLinks, room: ShelfRoom): Ui
     sealRow(view, links.askSeal, room),
     ...(view.sealFailure === null ? [] : [notice({ tint: "bad", line: view.sealFailure, urgent: true })]),
   ];
-  const gift = view.gift ? [giftLine(view.gift)] : [];
+  const gift = view.gift ? [giftLine(view.gift, room)] : [];
   if (!view.sellsInDollars) return [...seal(), ...items()];
   switch (view.tab) {
     case "packs":

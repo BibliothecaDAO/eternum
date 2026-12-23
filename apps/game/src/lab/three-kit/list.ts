@@ -8,6 +8,7 @@ export const listSamples: PartSamples = ({ kit, iconUrl, width }) =>
   [
     { key: "boxed", boxed: true },
     { key: "plain" },
+    { key: "bare", bare: true, rowHeight: 42 },
     { key: "headed", rowHeight: 40, heads: { title: "Who", figures: ["Held", "Won"] } },
   ].map((shape) =>
     column(
@@ -53,6 +54,14 @@ export const listRowSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width, h
           detail: "Its detail",
           chosen,
           press: () => choose(!chosen),
+        }),
+        kit.listRow({
+          key: "bare",
+          bare: true,
+          pictureUrl,
+          title: "A row without ground",
+          detail: "Its detail",
+          press,
         }),
         kit.listRow({ key: "own", title: "Your own row", own: true }),
         kit.listRow({ key: "refused", pictureUrl, title: "Out of reach", detail: "Why", disabled: true, press }),

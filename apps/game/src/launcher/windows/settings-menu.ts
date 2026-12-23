@@ -107,8 +107,8 @@ const QUIET_LINKS = [
 
 const communityLine = (open: (path: string) => void): UiBox =>
   row(
-    COMMUNITY_LINKS.map(({ word, to, icon }) =>
-      panel({
+    COMMUNITY_LINKS.map(({ word, to, icon }) => ({
+      ...panel({
         key: word,
         face: "quiet",
         height: NETWORK.height,
@@ -121,15 +121,17 @@ const communityLine = (open: (path: string) => void): UiBox =>
         voice: "click",
         body: [image(iconUrl(icon), NETWORK.icon), text(word, TYPE.label, TONE.muted, { lines: 1 })],
       }),
-    ),
+      growsFromItself: true,
+    })),
     { element: { tag: "section", label: words.footer.community } },
   );
 
 const quietLine = (open: (path: string) => void): UiBox =>
   row(
-    QUIET_LINKS.map(({ word, to }) =>
-      button(word, () => open(to), { kind: "quiet", size: "small", href: to, grow: 1 }),
-    ),
+    QUIET_LINKS.map(({ word, to }) => ({
+      ...button(word, () => open(to), { kind: "quiet", size: "small", href: to, grow: 1 }),
+      growsFromItself: true,
+    })),
     { gap: 8 },
   );
 

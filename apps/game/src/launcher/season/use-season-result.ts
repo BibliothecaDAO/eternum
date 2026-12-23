@@ -3,7 +3,6 @@ import {
   aspectName,
   catalogOrder,
   formatAmount,
-  formatCount,
   formatExact,
   formatOrdinal,
   formatShort,
@@ -145,7 +144,7 @@ const boardRoster = (
   if (!board.data) return { state: "loading" };
   return {
     state: "ready",
-    heading: formatCount(board.data.entries.length, words.count.player),
+    players: board.data.entries.length,
     empty: words.season.boardEmpty,
     rows: board.data.entries.map(rowOf(board.data)),
   };

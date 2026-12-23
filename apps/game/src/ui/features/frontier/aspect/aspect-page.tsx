@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { faceOf } from "@/launcher/season/player-face";
-import { boardWords } from "@/launcher/season/race-parts";
+import { emptyBoardWords } from "@/launcher/season/race-parts";
 import type { RosterRow } from "@/launcher/season/season-screen";
 import { useNewsWindow } from "@/launcher/windows/news-card";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
@@ -97,7 +97,8 @@ function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: Gam
         note: null,
         roster: {
           state: "ready",
-          ...rosterWords(shownBoard, rosters, race.cards.find(({ own }) => own)?.aspectId ?? null),
+          players: rosters.reduce((sum, { roster }) => sum + roster.total, 0),
+          empty: emptyBoardWords(shownBoard),
           rows: boardRows(rosters, race.ownHome).map((row) => rosterRow(row, names, onClose)),
         },
         unnamed: unnamedPlayers(unnamedMembers(rosters), served),
@@ -139,13 +140,6 @@ const rosterRow = (row: GloryRow, names: ReturnType<typeof usePlayerNames>, onCl
     open: row.own ? undefined : () => visitPlayer(row, onClose),
   };
 };
-
-const rosterWords = (board: AspectId | 0, rosters: readonly { roster: { total: number } }[], own: AspectId | null) =>
-  boardWords(
-    board,
-    rosters.reduce((sum, { roster }) => sum + roster.total, 0),
-    own,
-  );
 
 const SEASON_BOARD_MODELS = ["DeepRules", "RealmResearch", "SettlementRules", "Seal", ...ASPECT_EFFECT_MODELS] as const;
 

@@ -39,7 +39,7 @@ import { useWallClockMinutes } from "@/shell/use-now";
 import { gloryRowOf, mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { isSeasonOne } from "@/shell/season-tab/archive/season-one";
 import { gameOfResults, resultsHref } from "@/shell/season-tab/results-link";
-import { boardWords } from "./race-parts";
+import { emptyBoardWords } from "./race-parts";
 import type { PastSeasonRow, RosterRow, RosterState, SeasonView } from "./season-screen";
 
 import { useReportedFailure } from "../windows/service-failure";
@@ -136,7 +136,8 @@ const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): Roster
   const { total, rows } = mergeAspectRosters(served);
   return {
     state: "ready",
-    ...boardWords(board, total, seasonPlayerAspect(season)),
+    players: total,
+    empty: emptyBoardWords(board),
     rows: rows.map(({ aspect, rank, member }): RosterRow => {
       const { glory, ...row } = gloryRowOf(rank, member, member.entity_id === ownHome);
       return {

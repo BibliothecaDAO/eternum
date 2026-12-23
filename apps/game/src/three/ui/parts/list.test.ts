@@ -122,3 +122,22 @@ it("draws a row's bar under its words, inside the row", () => {
   expect(meter.getAttribute("aria-valuenow")).toBe("2");
   expect(meter.getAttribute("aria-valuemax")).toBe("5");
 });
+
+it("stands a bare row on no ground, lights it under the pointer only when it opens something, and pins none", () => {
+  const opens = listRow({ key: "opens", title: "Opens", bare: true, press: () => {} });
+  const reads = listRow({ key: "reads", title: "Reads", bare: true });
+  expect([opens.height, opens.paint, opens.hover]).toEqual([56, APP_LOOK.bare.rest, APP_LOOK.bare.hover]);
+  expect([reads.paint, reads.hover]).toEqual([APP_LOOK.bare.rest, undefined]);
+  const board = list({
+    key: "board",
+    bare: true,
+    rowHeight: 42,
+    visibleRows: 2,
+    entries: ["Ann", "Me"],
+    isOwn: (name) => name === "Me",
+    rowOf: (name) => ({ key: name, title: name }),
+  });
+  const rows = board.children[0] as UiRows;
+  expect(rows.pinnedRow).toBeNull();
+  expect(rows.rowAt(1)).toMatchObject({ pinned: false, paint: undefined });
+});

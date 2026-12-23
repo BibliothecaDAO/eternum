@@ -1,7 +1,7 @@
 import { MIST_HEX } from "@/tokens";
 
 import { closeButton } from "./parts/close-button";
-import type { UiLook } from "./ui-look";
+import { LEAST_TITLE, type UiLook } from "./ui-look";
 import { HEAD_KEY } from "./ui-mist-memory";
 import { UI_SKIN } from "./ui-skin";
 import type { UiMistTint } from "./ui-mist-look";
@@ -102,6 +102,7 @@ export const windowsOf = (look: UiLook) => {
           element: { tag: "h2" },
           lines: 2,
           shrink: true,
+          leastSize: LEAST_TITLE,
         }),
         ...(cue ?? []),
       ],
