@@ -205,6 +205,10 @@ it.each([
 });
 
 it("says a tab's count beside its word on a plate with no picture", () => {
-  show({ face: "under", phone: true, choices: [{ key: "a", label: "Friends", badge: { word: "3" } }] });
-  expect(surface.querySelector('[role="tab"]')!.textContent).toBe("Friends3");
+  show({
+    face: "under",
+    phone: true,
+    choices: [{ key: "a", label: "Friends", badge: { word: "3", label: "3 online" } }],
+  });
+  expect(surface.querySelector('[role="tab"] [aria-label="3 online"]')).not.toBeNull();
 });
