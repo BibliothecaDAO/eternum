@@ -13,7 +13,7 @@ import type {
   GameSyncTransaction,
 } from "../sync/game-sync-types";
 import { HeraldGameSyncTransport, type HeraldSocket } from "../sync/herald-game-sync-transport";
-import { heraldStreamUrl, readHerald } from "../sync/herald-routes";
+import { heraldStreamUrl, readHerald, readHeraldText } from "../sync/herald-routes";
 import type { GameSyncScheduler } from "../sync/scheduler";
 import type { StoryEventScope } from "../sync/story-event-identity";
 
@@ -116,6 +116,7 @@ export function createHeraldGameSyncSession(
 ): GameSyncSessionStart & { transport: HeraldGameSyncTransport } {
   const observer = input.observer ?? {};
   const scope: StoryEventScope = { chainId: input.chainId, worldAddress: input.worldAddress, gameId: input.gameId };
+  const onSnapshotProgress = createSnapshotProgressObserver(observer);
   observer.onStoryEventsReset?.();
   return {
     onLiveUpdate: observer.onLiveUpdate,
@@ -125,7 +126,7 @@ export function createHeraldGameSyncSession(
     },
     onEvent: (event, confirmation) => observer.onStoryEvent?.(event, scope, confirmation),
     onMetrics: observer.onMetrics,
-    onSnapshotProgress: createSnapshotProgressObserver(observer),
+    onSnapshotProgress,
     onTransactionEntitiesApplied: observer.onEntitiesApplied,
     onTransactionEntitiesReceived: observer.onDiffReceived,
     onSubscriptionActive: observer.onSubscriptionActive,
@@ -136,8 +137,10 @@ export function createHeraldGameSyncSession(
     snapshotModels: input.entityModels,
     store: input.store,
     transport: new HeraldGameSyncTransport({
-      entry: (selection) =>
-        readHerald(input.baseUrl, "entry", { id: input.gameId, ...selection }, { timeoutMs: ENTRY_PAGE_MS }),
+      entry: (selection) => {
+        onSnapshotProgress({ completed: 0, phase: "receiving", streaming: true, total: input.entityModels.length });
+        return readHeraldText(input.baseUrl, "entry", { id: input.gameId, ...selection }, { timeoutMs: ENTRY_PAGE_MS });
+      },
       finalState: (selection) => readHerald(input.baseUrl, "review", { id: input.gameId, ...selection }),
       modelDefinition: input.modelDefinition,
       onConnection: observer.onConnection,

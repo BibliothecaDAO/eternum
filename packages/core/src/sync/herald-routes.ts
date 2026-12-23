@@ -161,18 +161,32 @@ const errorCode = async (response: { json(): Promise<unknown> }): Promise<string
   return typeof body?.error === "string" ? body.error : undefined;
 };
 
-export async function readHerald<Name extends HeraldRouteName>(
+async function answerOf<Name extends HeraldRouteName>(
   base: string,
   name: Name,
   read: HeraldRead<Name>,
   { network = fetch, timeoutMs = 10_000 }: HeraldReadOptions = {},
-): Promise<Answer<Name>> {
+) {
   const url = heraldUrl(base, name, read);
   const response = await network(url, { signal: AbortSignal.timeout(timeoutMs), redirect: "manual" });
   if (!response.ok)
     throw new HeraldHttpError(`${url} answered ${response.status}`, response.status, await errorCode(response));
-  return (await response.json()) as Answer<Name>;
+  return response;
 }
+
+export const readHerald = async <Name extends HeraldRouteName>(
+  base: string,
+  name: Name,
+  read: HeraldRead<Name>,
+  options?: HeraldReadOptions,
+): Promise<Answer<Name>> => (await answerOf(base, name, read, options)).json() as Promise<Answer<Name>>;
+
+export const readHeraldText = async <Name extends HeraldRouteName>(
+  base: string,
+  name: Name,
+  read: HeraldRead<Name>,
+  options?: HeraldReadOptions,
+): Promise<string> => (await answerOf(base, name, read, options)).text();
 
 const isFinalized = (error: unknown): boolean => error instanceof HeraldHttpError && error.code === "game_finalized";
 

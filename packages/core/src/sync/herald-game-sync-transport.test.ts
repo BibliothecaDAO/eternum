@@ -10,12 +10,7 @@ import {
   type HeraldSocket,
   type ScopeSelection,
 } from "./herald-game-sync-transport";
-import {
-  HERALD_GAME_FINALIZED_CLOSE,
-  HeraldHttpError,
-  type HeraldGameSnapshot,
-  type HeraldMessage,
-} from "./herald-http-types";
+import { HERALD_GAME_FINALIZED_CLOSE, HeraldHttpError, type HeraldGameSnapshot } from "./herald-http-types";
 import type {
   GameSyncEvent,
   GameSyncFact,
@@ -158,7 +153,7 @@ afterEach(() => {
 });
 
 const enteredByPage = () => {
-  const page = Promise.withResolvers<readonly HeraldMessage[]>();
+  const page = Promise.withResolvers<string>();
   const asked: ScopeSelection[] = [];
   const harness = streamHarness({
     url: "wss://herald.test/games/54?actor=0x7",
@@ -170,7 +165,7 @@ const enteredByPage = () => {
   void harness.transport.subscribe(harness.handlers);
   const rows = harness.deliveries;
   const answer = (epoch: string, seq: number, value: number) =>
-    page.resolve([hello(epoch, seq), ...snapshot(epoch, seq, "0x1", value)] as HeraldMessage[]);
+    page.resolve(JSON.stringify([hello(epoch, seq), ...snapshot(epoch, seq, "0x1", value)]));
   return { ...harness, page, asked, rows, answer };
 };
 
@@ -182,6 +177,8 @@ describe("a game entered by its page", () => {
     entry.answer("epoch-a", 4, 1);
     await vi.waitFor(() => expect(entry.rows).toHaveLength(3));
     expect(entry.rows[1]).toEqual({ kind: "snapshot-model", model: "ExplorerTroops", facts: [troops("0x1", 1)] });
+    const page = await entry.page.promise;
+    expect(entry.snapshotProgress.map(({ bytesReceived }) => bytesReceived)).toEqual([page.length]);
 
     const stream = entry.sockets[0]!;
     stream.receive(hello("epoch-a", 5));
@@ -202,13 +199,13 @@ describe("a game entered by its page", () => {
 
   it.each([
     ["not answered", () => Promise.reject(new Error("no page"))],
-    ["not a page", () => Promise.resolve({ version: 1 })],
+    ["not a page", () => Promise.resolve(JSON.stringify({ version: 1 }))],
   ])("takes the stream's own rows when the page is %s", async (_, answered) => {
     const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
     const entry = enteredByPage();
     const stream = entry.sockets[0]!;
     stream.receive(hello("epoch-a", 4));
-    entry.page.resolve(answered() as Promise<HeraldMessage[]>);
+    entry.page.resolve(answered());
     await vi.waitFor(() => expect(stream.sent).toEqual([{ type: "resume", epoch: "", seq: 0 }]));
     for (const message of snapshot("epoch-a", 4, "0x1", 1)) stream.receive(message);
     expect(entry.rows.map(({ kind }) => kind)).toEqual(["snapshot-start", "snapshot-model", "snapshot-end"]);
