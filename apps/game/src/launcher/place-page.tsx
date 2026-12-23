@@ -13,19 +13,19 @@ import { ShopView } from "./shop/shop-view";
 import { SkinsView } from "./skins/skins-view";
 import { VictoryView } from "./victory/victory-view";
 import { useOpeningCover } from "./opening-cover";
-import { enterPlace, leavePlaces, type PlaceName, preparePlace, useStandingPlace } from "./standing";
+import { enterPlace, leavePlaces, type PlaceName, prepareNeighbours, useStandingPlace } from "./standing";
 
-const PLACES: Record<PlaceName, { View: ComponentType; next: PlaceName | null }> = {
-  home: { View: HomeView, next: "islands" },
-  islands: { View: IslandsView, next: "gate" },
-  gate: { View: GateView, next: null },
-  before: { View: BeforeView, next: null },
-  founding: { View: FoundingView, next: "gate" },
-  victory: { View: VictoryView, next: null },
-  shop: { View: ShopView, next: null },
-  skins: { View: SkinsView, next: null },
-  hall: { View: HallView, next: null },
-  season: { View: SeasonView, next: null },
+const PLACES: Record<PlaceName, { View: ComponentType; neighbours: readonly PlaceName[] }> = {
+  home: { View: HomeView, neighbours: ["islands", "shop", "skins", "season", "hall"] },
+  islands: { View: IslandsView, neighbours: ["gate"] },
+  gate: { View: GateView, neighbours: [] },
+  before: { View: BeforeView, neighbours: [] },
+  founding: { View: FoundingView, neighbours: ["gate"] },
+  victory: { View: VictoryView, neighbours: [] },
+  shop: { View: ShopView, neighbours: [] },
+  skins: { View: SkinsView, neighbours: [] },
+  hall: { View: HallView, neighbours: [] },
+  season: { View: SeasonView, neighbours: [] },
 };
 
 const usePlaceMark = (name: PlaceName | null): void =>
@@ -41,7 +41,7 @@ const usePlaceMark = (name: PlaceName | null): void =>
 export const PlacePage = ({ name }: { name: PlaceName }) => {
   const stands = useStandingPlace(({ standing }) => standing?.name === name);
   const troubled = useStandingPlace((state) => state.trouble !== null);
-  const { View, next } = PLACES[name];
+  const { View, neighbours } = PLACES[name];
   useBootDocumentState(stands || troubled ? "app-ready" : null);
   useOpeningCover(name);
   useEffect(() => {
@@ -49,8 +49,8 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     return leavePlaces;
   }, [name]);
   useEffect(() => {
-    if (stands && next) preparePlace(next);
-  }, [stands, next]);
+    if (stands) prepareNeighbours(name, neighbours);
+  }, [stands, name, neighbours]);
   usePlaceMark(stands ? name : null);
   return stands ? <View /> : null;
 };

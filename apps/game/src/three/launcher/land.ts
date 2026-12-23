@@ -1,4 +1,4 @@
-import { beastOfModel, TroopTier } from "@bibliothecadao/types";
+import { beastOfModel, type HexPosition, TroopTier } from "@bibliothecadao/types";
 import {
   AmbientLight,
   Color,
@@ -30,6 +30,8 @@ import { createSpireKit } from "@/three/structures/spire-kit";
 import { SpireModel } from "@/three/structures/spire-model";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
+import { TerrainPageWorkerClient } from "@/three/terrain/terrain-page-worker-client";
+import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
@@ -49,24 +51,47 @@ const TUFT_RELIEF = 0.007;
 
 type LandModels = ReadonlyMap<string, GLTF>;
 
+interface LandParts {
+  models: LandModels;
+  ground: PreparedTerrainPage;
+}
+
 type Moves = Pick<Place, "arriveFrom" | "leaveTo">;
 
 export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose, moves: Moves = {}): PlaceFiles => {
-  let loading: Promise<LandModels> | null = null;
-  const load = () => (loading ??= loadModels(set).catch(forgetFailure));
-  const forgetFailure = (error: unknown): never => {
+  let loading: Promise<LandParts> | null = null;
+  const load = () => (loading ??= loadLand(set).catch(forgetFailure));
+  const forget = () => {
     loading = null;
+  };
+  const forgetFailure = (error: unknown): never => {
+    forget();
     throw error;
   };
   return {
     load: async () => void (await load()),
+    forget,
     async build(building) {
-      const models = await load();
-      loading = null;
-      return { ...(await buildLand(building, set, models, stand)), ...moves };
+      const parts = await load();
+      forget();
+      return { ...(await buildLand(building, set, parts, stand)), ...moves };
     },
   };
 };
+
+const loadLand = async (set: LandSet): Promise<LandParts> => {
+  const [models, ground] = await Promise.all([loadModels(set), workOutGround(set)]);
+  return { models, ground };
+};
+
+async function workOutGround(set: LandSet): Promise<PreparedTerrainPage> {
+  const worker = new TerrainPageWorkerClient();
+  try {
+    return await worker.prepare(landTerrain(set));
+  } finally {
+    worker.dispose();
+  }
+}
 
 const loadModels = async ({ pieces }: LandSet): Promise<LandModels> => {
   const paths = [...new Set(pieces.filter(({ building }) => !building).map(({ path }) => path))];
@@ -84,7 +109,7 @@ type StandingModel = {
 async function buildLand(
   { compile, screen, emblemUrl, breathe, isWanted }: PlaceBuilding,
   set: LandSet,
-  models: LandModels,
+  { models, ground }: LandParts,
   stand: (screen: PlaceScreen) => Pose,
 ): Promise<Place> {
   const mood = MOODS[set.mood];
@@ -231,7 +256,7 @@ async function buildLand(
     terrain.setQuality("high");
     terrain.setGridAtRest(0);
     await terrain.loadProps();
-    await layGround(terrain, set);
+    await layGround(terrain, set, ground);
     configureWorldSunShadows(lights.sun, shadows, landShadowMapSize);
     scene.add(terrain.object3d, lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     if ("peaks" in mood) scene.add(raisePeaks(mood.peaks, set.heart ?? [0, 0], set.open ?? (() => 1)));
@@ -279,12 +304,13 @@ async function buildLand(
   };
 }
 
-async function layGround(terrain: ProceduralTerrain, set: LandSet): Promise<void> {
-  const origin = worldOrigin();
-  const page = await terrain.preparePageAsync(landTerrain(set));
-  const fog = await terrain.prepareFogMaskAsync([page]);
-  if (worldOrigin() !== origin) return layGround(terrain, set);
-  terrain.present([page], fog);
+const isDrawnAround = ({ col, row }: HexPosition, { origin }: PreparedTerrainPage): boolean =>
+  origin.col === col && origin.row === row;
+
+async function layGround(terrain: ProceduralTerrain, set: LandSet, ground: PreparedTerrainPage): Promise<void> {
+  const fog = await terrain.prepareFogMaskAsync([ground]);
+  if (!isDrawnAround(worldOrigin(), ground)) return layGround(terrain, set, await workOutGround(set));
+  terrain.present([ground], fog);
 }
 
 function spreadShadow({ shadow }: DirectionalLight, distance: number): void {

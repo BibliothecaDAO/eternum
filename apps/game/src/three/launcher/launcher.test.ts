@@ -37,6 +37,7 @@ const placeOf = (advance: () => void) => {
     disposed,
     shown,
     load,
+    forget: vi.fn(),
     build: async () => {
       built();
       return {
@@ -90,19 +91,24 @@ it("goes back to a place already seen at once, never loading or building it agai
   settleQuality("balanced");
   const drawn: Scene[] = [];
   const launcher = new Launcher(appScreen(drawn), "/emblem.png");
-  const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
+  const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
   await launcher.goTo(home);
   await launcher.goTo(shop);
   await launcher.goTo(home);
   drawn.length = 0;
   await vi.waitFor(() => expect(drawn).toContain(home.scene));
-  await launcher.loadAhead(shop);
+  const near = [shop, hall].map((files) => async () => files);
+  await launcher.loadAhead(near, () => false);
+  expect(hall.load).not.toHaveBeenCalled();
+  await launcher.loadAhead(near, () => true);
+  expect(hall.load).toHaveBeenCalledTimes(1);
   expect([home, shop].map(({ load }) => load.mock.calls.length)).toEqual([1, 1]);
   expect(home.built).toHaveBeenCalledTimes(1);
   expect([home, shop].map(({ shown }) => shown.mock.calls.length)).toEqual([2, 1]);
   expect(home.disposed).not.toHaveBeenCalled();
   launcher.leaveLand();
   expect([home, shop].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 1]);
+  expect(hall.forget).toHaveBeenCalledTimes(1);
 });
 
 it("holds two places on Low, giving back the one left longest ago before it builds the next", async () => {

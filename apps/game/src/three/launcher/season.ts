@@ -41,6 +41,7 @@ const aspectOf = ({ width, height }: PlaceScreen): number => width / height;
 
 export const seasonPlace: PlaceFiles<SeasonPlace> = {
   load: async () => {},
+  forget: () => {},
   async build({ compile, screen }: PlaceBuilding) {
     const eye = new PerspectiveCamera();
     const world = await createRaceWorld({

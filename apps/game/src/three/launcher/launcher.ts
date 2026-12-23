@@ -44,6 +44,7 @@ const movesAreCut = () => window.matchMedia("(prefers-reduced-motion: reduce)").
 
 export class Launcher {
   private standing: Standing | null = null;
+  private readonly ahead = new Set<PlaceFiles>();
   private readonly kept = new Set<Standing>();
   private stopLoop: (() => void) | null = null;
   private turn = 0;
@@ -77,8 +78,14 @@ export class Launcher {
     return next.place as Built;
   }
 
-  async loadAhead(files: PlaceFiles): Promise<void> {
-    if (!this.keptPlaceOf(files)) await files.load();
+  async loadAhead(neighbours: readonly (() => Promise<PlaceFiles>)[], isNear: () => boolean): Promise<void> {
+    for (const filesOf of neighbours.slice(0, settledRenderProfile().standingPlaces - 1)) {
+      if (!isNear()) return;
+      const files = await filesOf();
+      if (this.keptPlaceOf(files)) continue;
+      this.ahead.add(files);
+      await files.load();
+    }
   }
 
   async walkOut(): Promise<void> {
@@ -97,6 +104,8 @@ export class Launcher {
     this.pause();
     this.standing = null;
     this.keepOnly(0);
+    this.ahead.forEach((files) => files.forget());
+    this.ahead.clear();
   }
 
   private keptPlaceOf(files: PlaceFiles): Standing | undefined {
