@@ -5,7 +5,8 @@ import { format } from "prettier";
 
 const STATES = ["rest", "hover", "pressed", "chosen", "off", "mask"];
 const ALWAYS_WORN = ["close"];
-const OTHER_PICTURES = ["coins"];
+const OPTIONAL_PICTURES = ["coins"];
+const SIGN = "sign-rest";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pictures = join(app, "public/images/kit");
@@ -16,6 +17,8 @@ const [given] = process.argv.slice(2);
 if (!given)
   throw new Error("Usage: node scripts/take-kit-set.mjs <folder with set.json, its pictures and its look.json>");
 const from = resolve(given);
+
+const iconsFile = join(app, "asset-sources/facets/semantic-map.json");
 
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const write = async (file, value) =>
@@ -31,7 +34,15 @@ const wornBy = ({ piece, states = {} }) => [piece, ...Object.values(states).map(
 const faces = [...Object.values(look.surface), ...Object.values(look.disc)];
 const worn = [...new Set([...ALWAYS_WORN, ...faces.flatMap(wornBy).filter(Boolean)])].toSorted();
 
-const missing = worn.filter((piece) => !drawn[piece] || !isDrawn(`${piece}-rest`));
+const orderSigns = Object.entries(read(iconsFile)).flatMap(([name, { orderId }]) =>
+  orderId === undefined ? [] : [name],
+);
+const signs = [SIGN, ...orderSigns];
+
+const missing = [
+  ...worn.filter((piece) => !drawn[piece] || !isDrawn(`${piece}-rest`)),
+  ...signs.filter((sign) => !isDrawn(sign)),
+];
 if (missing.length > 0) throw new Error(`The set lacks ${missing.join(", ")}`);
 
 const taken = Object.fromEntries(
@@ -42,9 +53,10 @@ const taken = Object.fromEntries(
 );
 const files = [
   ...Object.entries(taken).flatMap(([piece, { drawn: states }]) => states.map((state) => `${piece}-${state}`)),
-  ...OTHER_PICTURES.filter(isDrawn),
+  ...signs,
+  ...OPTIONAL_PICTURES.filter(isDrawn),
 ];
-const kept = new Set([...files, ...OTHER_PICTURES].map((name) => `${name}.webp`));
+const kept = new Set([...files, ...OPTIONAL_PICTURES].map((name) => `${name}.webp`));
 
 for (const name of files) copyFileSync(join(from, `${name}.webp`), join(pictures, `${name}.webp`));
 for (const file of readdirSync(pictures)) if (!kept.has(file)) rmSync(join(pictures, file));

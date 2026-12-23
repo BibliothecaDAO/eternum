@@ -1,7 +1,9 @@
+import { SIGN_PICTURE } from "../../constants/kit-pictures";
 import { titled, type UiLook } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import {
   column,
+  image,
   row,
   stack,
   text,
@@ -25,12 +27,14 @@ interface BigButtonOptions {
   disabled?: boolean;
   href?: string;
   wide?: boolean;
+  signUrl?: string;
 }
 
 type TitleTint = keyof UiLook["title"];
 type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint };
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
+const SIGN = { width: 38, height: 34, across: 24 };
 const BUSY_MARK = 24;
 const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };
@@ -63,6 +67,16 @@ const bigButtonElement = ({ word, note, press, href, disabled }: BigButtonOption
   ...(press && !disabled ? { press } : { attributes: { disabled: "", ...(!disabled && { "aria-busy": "true" }) } }),
 });
 
+const signOver = (url: string): UiBox =>
+  stack([image(SIGN_PICTURE, SIGN.width, { height: SIGN.height }), image(url, SIGN.across)], {
+    width: SIGN.width,
+    height: SIGN.height,
+    align: "center",
+    justify: "center",
+    offset: [0, -BIG_BUTTON.height / 2],
+    silent: true,
+  });
+
 export const overSceneOf = (look: UiLook) => {
   const { type, tone, title: titles } = look;
   const plate = plateOf(look);
@@ -84,7 +98,7 @@ export const overSceneOf = (look: UiLook) => {
       { align: "center" },
     );
     return plate(
-      stack([said], {
+      stack([said, options.signUrl && signOver(options.signUrl)], {
         width: Math.max(usual, Math.ceil(textWidth(word, letters)) + BIG_BUTTON.beside * 2),
         height: BIG_BUTTON.height,
         align: "center",

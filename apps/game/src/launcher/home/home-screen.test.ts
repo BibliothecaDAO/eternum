@@ -1,9 +1,14 @@
-import { sharedWords } from "@bibliothecadao/types";
+import { existsSync } from "node:fs";
+
+import { orders, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { orderSign, SIGN_PICTURE } from "@/three/constants/kit-pictures";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
+import type { UiNode } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
+import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
@@ -28,6 +33,7 @@ const QUIET: HomeHappenings = { attack: null, prize: null, quest: null };
 const QUEST = { objective: "Clear sites", progress: 3, target: 3, standing: "ready", claim } as const;
 const FACTS: HomeFacts = {
   player: { name: "Maelis", portraitUrl: "/maelis.png", rank: 12 },
+  order: null,
   purse: { lords: "320", fragments: "1.2k" },
   signIn: null,
   news: null,
@@ -174,4 +180,19 @@ it("sends a player to pre-register before the season, then to the season they ar
     word: words.seasonNamed(2),
     href: NEXT_SEASON_PATH,
   });
+});
+
+const picturesIn = (node: UiNode): string[] =>
+  node.kind === "image" ? [node.url] : node.kind === "box" ? node.children.flatMap(picturesIn) : [];
+const signsFor = (order: number | null) =>
+  picturesIn(homeScreen({ ...FACTS, order }, SIZES[1])).filter((url) => url.startsWith("/images/kit/"));
+
+it("sets the player's own Order on Play, whichever it is, and nothing for a player without one", () => {
+  expect(signsFor(null)).toEqual([]);
+  expect(orders.length).toBeGreaterThan(0);
+  for (const { orderId } of orders) {
+    const signs = [SIGN_PICTURE, orderSign(orderMeaning(orderId))];
+    expect(signsFor(orderId)).toEqual(signs);
+    expect(signs.filter((url) => !existsSync(`public${url}`))).toEqual([]);
+  }
 });

@@ -1,10 +1,11 @@
 import { formatOrdinal } from "@bibliothecadao/types";
 
+import { orderSign } from "@/three/constants/kit-pictures";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { bigButton, button, name, notice, shade, tabs } from "@/three/ui/ui-kit";
 import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
@@ -23,6 +24,7 @@ export interface Door {
 
 export interface HomeFacts {
   player: { name: string; portraitUrl: string | null; rank: number | null } | null;
+  order: number | null;
   purse: Purse | null;
   signIn: (() => void) | null;
   news: HomeNews | null;
@@ -122,7 +124,8 @@ const headRow = (facts: HomeFacts, inside: number): UiBox => {
 
 export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
-  const { play } = facts;
+  const { play, order } = facts;
+  const signUrl = order === null ? undefined : orderSign(orderMeaning(order));
   const edge = HOME_EDGE[phone ? "phone" : "desktop"];
   const inside = width - edge * 2;
   const head = headRow(facts, inside);
@@ -146,7 +149,7 @@ export const homeScreen = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
       }),
       stack(
         [
-          column([bigButton(play, screen), facts.doors.length > 0 && doorBar(facts, screen)], {
+          column([bigButton({ ...play, signUrl }, screen), facts.doors.length > 0 && doorBar(facts, screen)], {
             gap: 16,
             align: "center",
           }),

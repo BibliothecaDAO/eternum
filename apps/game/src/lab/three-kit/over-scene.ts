@@ -1,4 +1,8 @@
+import { orders } from "@bibliothecadao/types";
+
+import { orderSign } from "@/three/constants/kit-pictures";
 import { column } from "@/three/ui/ui-node";
+import { orderMeaning } from "@/ui/design-system/icon-meaning";
 
 import type { PartSamples } from "./gallery";
 
@@ -9,6 +13,7 @@ export const bigButtonSamples: PartSamples = ({ kit, phone }) => [
   kit.bigButton({ word: "Begin", press }, { phone }),
   kit.bigButton({ word: "Begin", note: "What it opens", press }, { phone }),
   kit.bigButton({ word: "Begin", press: null }, { phone }),
+  kit.bigButton({ word: "Begin", press, signUrl: orderSign(orderMeaning(orders[0]!.orderId)) }, { phone }),
 ];
 
 export const shadeSamples: PartSamples = ({ kit, width }) => [

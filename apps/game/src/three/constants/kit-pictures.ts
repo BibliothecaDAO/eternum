@@ -30,3 +30,5 @@ export const kitPiece = (name: string): KitPiece => {
 };
 
 export const COINS_PICTURE = picture("coins");
+export const SIGN_PICTURE = picture("sign-rest");
+export const orderSign = picture;

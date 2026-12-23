@@ -80,7 +80,8 @@ export const useHomeFacts = (): HomeFacts => {
   const link = useOpenedLink();
   const follow = (href: string) => navigate(href);
   const isInvited = sessionStatus === "anonymous" && (link.status === "loading" || link.status === "open");
-  const isRegistered = useOrderIntent().intent.data?.order != null;
+  const order = useOrderIntent().intent.data?.order ?? null;
+  const isRegistered = order !== null;
   const ahead =
     opening && season?.status !== "Live"
       ? preregistrationPlay({ season: opening.season, secondsLeft: opening.startsAt - now, isRegistered })
@@ -89,6 +90,7 @@ export const useHomeFacts = (): HomeFacts => {
   const joinSeason = () => requestSignIn(season ? entryHref(season) : ISLANDS_PATH);
   return {
     player,
+    order,
     purse,
     signIn: sessionStatus === "anonymous" ? () => requestSignIn() : null,
     news: homeNewsOf({
