@@ -1,34 +1,28 @@
-import { formatOrdinal } from "@bibliothecadao/types";
-
-import { orderSign } from "@/three/constants/kit-pictures";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import {
-  bigButton,
-  button,
-  iconButton,
-  name,
-  notice,
-  outlined,
-  placeBar,
-  type PlaceDoor,
-  TONE,
-  TYPE,
-} from "@/three/ui/ui-kit";
+import { bigButton, button, name, notice, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox } from "@/three/ui/ui-node";
-import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { inviteCard, unknownLinkNotice } from "../invite/invite-card";
 import type { InviteFacts } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
-import { heldFragments, purseLine } from "../place-frame";
+import {
+  HEAD_GAP,
+  heldFragments,
+  type PlaceDoors,
+  placeDoorsBar,
+  placeMeasures,
+  purseLine,
+  settingsDoor,
+  STACK_GAP,
+} from "../place-frame";
 import type { Purse } from "../use-purse";
 import type { HomeNews } from "./home-news";
 
-export interface HomeFacts {
-  player: { name: string; portraitUrl: string | null; rank: number | null } | null;
-  order: number | null;
+export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
+  player: { name: string; portraitUrl: string | null } | null;
   purse: Purse | null;
   signIn: (() => void) | null;
   news: HomeNews | null;
@@ -36,28 +30,15 @@ export interface HomeFacts {
   isLinkUnknown: boolean;
   failure: PlaceFailure | null;
   play: { word: string; note: string | null; href?: string; press: () => void };
-  doors: Record<"skins" | "season" | "shop" | "chat", PlaceDoor> | null;
-  settings: PlaceDoor;
+  doors: PlaceDoors["doors"] | null;
   profileHref: string;
-  follow: (href: string) => void;
 }
 
-const PHONE = { side: 8, top: 10, headHeight: 52, foot: 10, noteAbove: 28 } as const;
-const DESKTOP = { side: 22, top: 16, headHeight: 64, foot: 18, noteAbove: 26 } as const;
-const STACK_GAP = 8;
-const HEAD_GAP = 12;
+const NOTE_ABOVE = { phone: 28, desktop: 26 } as const;
 const PLATE = { phone: 176, desktop: 250 } as const;
-const SETTINGS = { width: 130, height: 40, gear: 26 } as const;
 const NEWS = { least: 250, most: 340 } as const;
 const INVITE_WIDTH = 380;
 const FOOT_ALONE = 24;
-
-const measuresOf = (phone: boolean) => (phone ? PHONE : DESKTOP);
-
-export const underHomeHead = (phone: boolean): { side: number; top: number } => {
-  const { side, top, headHeight } = measuresOf(phone);
-  return { side, top: top + headHeight + STACK_GAP };
-};
 
 const whoStands = (facts: HomeFacts, width: number, phone: boolean): UiBox | null => {
   const { player, signIn, profileHref, follow } = facts;
@@ -101,20 +82,18 @@ const linkCard = ({ isLinkUnknown, invite }: HomeFacts, width: number): UiBox | 
   return invite && row([inviteCard(invite, width)]);
 };
 
-const settingsBlock = ({ settings, follow }: HomeFacts): UiBox =>
-  iconButton(settings.word, settings.iconUrl, () => follow(settings.href), { withWord: true, href: settings.href });
-
 const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
-  const inside = width - PHONE.side * 2;
+  const { side, top, headHeight } = placeMeasures(true);
+  const inside = width - side * 2;
   const held = facts.purse && heldFragments(facts.purse, facts.follow, true);
-  const atRight = row([held, settingsBlock(facts)], { gap: HEAD_GAP, align: "center" });
+  const atRight = row([held, settingsDoor(facts, true)], { gap: HEAD_GAP, align: "center" });
   const room = inside - sizeWithin(atRight, inside).width - HEAD_GAP;
   const waits = facts.news?.action ? { ...newsPlate(facts.news), width: inside } : null;
   return column(
     [
       row([whoStands(facts, Math.min(PLATE.phone, room), true) ?? row([]), atRight], {
         width: inside,
-        height: PHONE.headHeight,
+        height: headHeight,
         align: "center",
         justify: "between",
       }),
@@ -122,12 +101,12 @@ const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
       linkCard(facts, inside),
       facts.failure && failurePlate(facts.failure),
     ],
-    { gap: STACK_GAP, offset: [PHONE.side, PHONE.top] },
+    { gap: STACK_GAP, offset: [side, top] },
   );
 };
 
 const desktopHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
-  const { settings, follow, purse } = facts;
+  const { side, top } = placeMeasures(false);
   const atLeft = column(
     [
       whoStands(facts, PLATE.desktop, false),
@@ -137,48 +116,34 @@ const desktopHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
     ],
     { gap: STACK_GAP, align: "start" },
   );
-  const gear = button(settings.word, () => follow(settings.href), {
-    href: settings.href,
-    picture: { url: settings.iconUrl, size: SETTINGS.gear },
+  const atRight = row([facts.purse && purseLine(facts.purse, facts.follow, false), settingsDoor(facts, false)], {
+    gap: HEAD_GAP * 2,
+    align: "center",
   });
-  const atRight = row(
-    [purse && purseLine(purse, follow, false), { ...gear, width: SETTINGS.width, height: SETTINGS.height }],
-    { gap: HEAD_GAP * 2, align: "center" },
-  );
   return row([atLeft, atRight], {
-    width: width - DESKTOP.side * 2,
-    offset: [DESKTOP.side, DESKTOP.top],
+    width: width - side * 2,
+    offset: [side, top],
     align: "start",
     justify: "between",
   });
 };
 
-const homeBar = (
-  { doors, play, order, player, follow }: HomeFacts & { doors: NonNullable<HomeFacts["doors"]> },
-  screen: PlaceScreen,
-): UiBox =>
-  placeBar(
-    {
-      label: words.app.play,
-      play: {
-        ...play,
-        spoken: [play.word, play.note].filter(Boolean).join(", "),
-        signUrl: order === null ? undefined : orderSign(orderMeaning(order)),
-      },
-      before: [doors.skins, { ...doors.season, line: player?.rank ? formatOrdinal(player.rank) : undefined }],
-      after: [doors.shop, doors.chat],
-      chosen: null,
-      open: follow,
-    },
-    screen,
-  );
-
 const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
   const { doors, play } = facts;
-  const { foot, noteAbove } = measuresOf(screen.phone);
+  const { foot } = placeMeasures(screen.phone);
   const note = play.note !== null && text(play.note, outlined(TYPE.strong), TONE.ink, { lines: 1, align: "center" });
   const shown = doors
-    ? column([note, homeBar({ ...facts, doors }, screen)], { gap: noteAbove, align: "center" })
+    ? column(
+        [
+          note,
+          placeDoorsBar(
+            { ...facts, doors },
+            { play: { ...play, spoken: [play.word, play.note].filter(Boolean).join(", ") } },
+            screen,
+          ),
+        ],
+        { gap: NOTE_ABOVE[screen.phone ? "phone" : "desktop"], align: "center" },
+      )
     : bigButton(play, screen);
   return stack([shown], {
     width: screen.width,

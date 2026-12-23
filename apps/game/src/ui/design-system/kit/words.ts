@@ -3162,7 +3162,6 @@ const LAUNCHER_HOME_WORDS = {
 } as const;
 const LAUNCHER_ISLANDS_WORDS = {
   closed: "Closed",
-  youAre: (mode: string, rank: number) => `${mode} · you are ${formatOrdinal(rank)}`,
 } as const;
 
 const LAUNCHER_FOUNDING_WORDS = {

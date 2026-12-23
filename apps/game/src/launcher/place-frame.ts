@@ -3,9 +3,11 @@ import { sharedWords } from "@bibliothecadao/types";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigTitle, button, price, shade } from "@/three/ui/ui-kit";
-import { column, row, stack, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { orderSign, placePicture } from "@/three/constants/kit-pictures";
+import { bigTitle, button, iconButton, name, placeBar, type PlaceDoor, price, shade } from "@/three/ui/ui-kit";
+import { sizeWithin } from "@/three/ui/ui-layout";
+import { column, row, stack, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { Purse } from "./use-purse";
@@ -47,6 +49,54 @@ export function placeFrame({ title, purse, buysHere = false, open, body }: Place
 }
 
 type Open = (path: string) => void;
+type PlayAtTheMiddle = Parameters<typeof placeBar>[0]["play"];
+
+export interface PlaceDoors {
+  doors: Record<"skins" | "season" | "shop" | "chat", PlaceDoor>;
+  settings: PlaceDoor;
+  order: number | null;
+  follow: Open;
+}
+
+const MEASURES = {
+  phone: { side: 8, top: 10, headHeight: 52, plateWidth: 176, foot: 10 },
+  desktop: { side: 22, top: 16, headHeight: 64, plateWidth: 250, foot: 18 },
+} as const;
+const SETTINGS = { width: 130, height: 40, gear: 26 } as const;
+export const STACK_GAP = 8;
+export const HEAD_GAP = 12;
+
+export const placeMeasures = (phone: boolean) => MEASURES[phone ? "phone" : "desktop"];
+
+export const underHomeHead = (phone: boolean): { side: number; top: number } => {
+  const { side, top, headHeight } = placeMeasures(phone);
+  return { side, top: top + headHeight + STACK_GAP };
+};
+
+export const settingsDoor = ({ settings, follow }: Pick<PlaceDoors, "settings" | "follow">, phone: boolean): UiBox => {
+  const { word, iconUrl: gearUrl, href } = settings;
+  const press = () => follow(href);
+  if (phone) return iconButton(word, gearUrl, press, { withWord: true, href });
+  const gear = button(word, press, { href, picture: { url: gearUrl, size: SETTINGS.gear } });
+  return { ...gear, width: SETTINGS.width, height: SETTINGS.height };
+};
+
+export const placeDoorsBar = (
+  { doors, order, follow }: PlaceDoors,
+  { play, chosen = null }: { play: PlayAtTheMiddle; chosen?: string | null },
+  screen: PlaceScreen,
+): UiBox =>
+  placeBar(
+    {
+      label: words.app.play,
+      play: play && { ...play, signUrl: order === null ? undefined : orderSign(orderMeaning(order)) },
+      before: [doors.skins, doors.season],
+      after: [doors.shop, doors.chat],
+      chosen,
+      open: follow,
+    },
+    screen,
+  );
 
 export const heldFragments = ({ fragments }: Purse, open: Open, phone: boolean): UiBox | null =>
   fragments === null
@@ -75,3 +125,53 @@ export const purseLine = (purse: Purse, open: Open, phone: boolean): UiBox =>
     ],
     { gap: phone ? 10 : 16, align: "center" },
   );
+
+interface PlaceOnBar {
+  title: string;
+  ways: PlaceDoors;
+  purse: Purse | null;
+  chosen?: string;
+  play: PlayAtTheMiddle;
+  body: (room: { top: number; foot: number }) => UiChildren;
+}
+
+const HOME_PATH = "/";
+
+const placeHead = ({ title, ways, purse }: PlaceOnBar, { width, phone }: PlaceScreen): UiBox => {
+  const { side, top, headHeight, plateWidth } = placeMeasures(phone);
+  const inside = width - side * 2;
+  const held = purse && (phone ? heldFragments(purse, ways.follow, true) : purseLine(purse, ways.follow, false));
+  const atRight = row([held, settingsDoor(ways, phone)], { gap: phone ? HEAD_GAP : HEAD_GAP * 2, align: "center" });
+  const room = inside - sizeWithin(atRight, inside).width - HEAD_GAP;
+  const back = name({
+    name: title,
+    spoken: `${words.back}, ${title}`,
+    arrowUrl: placePicture("back"),
+    plate: { width: Math.min(plateWidth, room), phone },
+    href: HOME_PATH,
+    press: () => ways.follow(HOME_PATH),
+  });
+  return row([back, atRight], {
+    width: inside,
+    height: headHeight,
+    offset: [side, top],
+    align: "center",
+    justify: "between",
+  });
+};
+
+export const placeOnBar = (place: PlaceOnBar, screen: PlaceScreen): UiBox => {
+  const { width, height, phone } = screen;
+  const { top, headHeight, foot } = placeMeasures(phone);
+  const bar = placeDoorsBar(place.ways, { play: place.play, chosen: place.chosen }, screen);
+  const barSize = sizeWithin(bar, width);
+  const barTop = height - foot - barSize.height;
+  return stack(
+    [
+      ...place.body({ top: top + headHeight + STACK_GAP, foot: barTop - STACK_GAP }),
+      placeHead(place, screen),
+      { ...bar, offset: [(width - barSize.width) / 2, barTop] },
+    ],
+    { width, height },
+  );
+};

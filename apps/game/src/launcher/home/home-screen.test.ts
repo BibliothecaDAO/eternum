@@ -4,6 +4,7 @@ import { formatOrdinal, orders, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { LAB_SCREENS } from "@/shell/lab/app-lab-fixtures";
+import { orderShown } from "@/shell/play/order-intent";
 import { seasonPlayerHome } from "@/shell/season";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -17,7 +18,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { NEXT_SEASON_PATH } from "../places-route";
 import { type HomeHappenings, homeNewsOf, prizeLineOf } from "./home-news";
-import { orderShown, preregistrationPlay } from "./home-play";
+import { preregistrationPlay } from "./home-play";
 import { type HomeFacts, homeScreen } from "./home-screen";
 
 const SIZES = [
@@ -43,8 +44,9 @@ const DOORS = {
   shop: { iconUrl: placePicture("shop"), word: words.desktopAppPlace.shop, href: "/shop" },
   chat: { iconUrl: placePicture("chat"), word: words.chat.chat, href: "/chat", count: 3 },
 };
+const inRace = (rank: number) => ({ ...DOORS, season: { ...DOORS.season, line: formatOrdinal(rank) } });
 const FACTS: HomeFacts = {
-  player: { name: "Maelis", portraitUrl: "/maelis.png", rank: 12 },
+  player: { name: "Maelis", portraitUrl: "/maelis.png" },
   order: null,
   purse: { lords: "320", fragments: "1.2k" },
   signIn: null,
@@ -97,8 +99,11 @@ const NEWS: Record<string, HomeHappenings> = {
 it.each(SIZES.flatMap((screen) => Object.entries(NEWS).map(([name, news]) => ({ ...screen, screen, name, news }))))(
   "shows every word whole at $width wide with $name",
   ({ screen, news }) => {
-    const player = { ...FACTS.player!, rank: 1_240 };
-    stand({ player, order: 1, purse: { lords: "99.9K", fragments: "99.9K" }, news: homeNewsOf(news) }, screen);
+    const player = FACTS.player!;
+    stand(
+      { doors: inRace(1_240), order: 1, purse: { lords: "99.9K", fragments: "99.9K" }, news: homeNewsOf(news) },
+      screen,
+    );
     expect(surface.textContent).toContain("99.9K");
     expect(surface.textContent).toContain(player.name);
     expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
@@ -107,11 +112,11 @@ it.each(SIZES.flatMap((screen) => Object.entries(NEWS).map(([name, news]) => ({ 
 );
 
 it("says the player's place in the race under Season on a computer, and leaves it out on a phone", () => {
-  const player = { ...FACTS.player!, rank: 1_240 };
+  const doors = inRace(1_240);
   const place = formatOrdinal(1_240).toUpperCase();
-  stand({ player }, DESKTOP);
+  stand({ doors }, DESKTOP);
   expect(surface.textContent).toContain(place);
-  stand({ player }, PHONE);
+  stand({ doors }, PHONE);
   expect(surface.textContent).not.toContain(place);
 });
 

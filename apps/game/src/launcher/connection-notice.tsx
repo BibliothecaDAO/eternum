@@ -8,8 +8,7 @@ import { column, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { underHomeHead } from "./home/home-screen";
-import { EDGE, HEAD_HEIGHT } from "./place-frame";
+import { EDGE, HEAD_HEIGHT, underHomeHead } from "./place-frame";
 import { type PlaceName, useStandingPlace } from "./standing";
 import { usePlaceNotice } from "./use-place-view";
 
