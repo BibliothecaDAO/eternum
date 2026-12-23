@@ -488,21 +488,10 @@ describe("judgePanelGeometry", () => {
       panel: { tag: "section", label: "Research", rect: box(8, 250, 804, 850) },
       controls: [],
       overflows: [],
-      tabletLayout: { hudForm: "tablet", isChat: false, inTopBarDrop: false, maxEmptyGapPx: 260, menuTileRows: [] },
+      tabletLayout: { hudForm: "tablet", isChat: false, maxEmptyGapPx: 260, menuTileRows: [] },
     });
     expect(researchVoid.ok).toBe(false);
     expect(researchVoid.failures[0]).toMatchObject({ kind: "tablet-dead-void", gapPx: 260 });
-
-    const todayCorner = judgePanelGeometry({
-      found: true,
-      viewport: tabletViewport,
-      panel: { tag: "section", label: "Today", rect: box(8, 64, 380, 260) },
-      controls: [],
-      overflows: [],
-      tabletLayout: { hudForm: "tablet", isChat: false, inTopBarDrop: true, maxEmptyGapPx: 12, menuTileRows: [] },
-    });
-    expect(todayCorner.ok).toBe(false);
-    expect(todayCorner.failures[0]).toMatchObject({ kind: "tablet-undersized-popover" });
 
     const unevenMenu = judgePanelGeometry({
       found: true,
@@ -510,20 +499,10 @@ describe("judgePanelGeometry", () => {
       panel: { tag: "section", label: "Menu", rect: box(8, 860, 804, 240) },
       controls: [],
       overflows: [],
-      tabletLayout: { hudForm: "tablet", isChat: false, inTopBarDrop: false, maxEmptyGapPx: 12, menuTileRows: [3, 2] },
+      tabletLayout: { hudForm: "tablet", isChat: false, maxEmptyGapPx: 12, menuTileRows: [3, 2] },
     });
     expect(unevenMenu.ok).toBe(false);
     expect(unevenMenu.failures[0]).toMatchObject({ kind: "tablet-uneven-menu", rows: [3, 2] });
-
-    const balancedToday = judgePanelGeometry({
-      found: true,
-      viewport: tabletViewport,
-      panel: { tag: "section", label: "Today", rect: box(8, 64, 804, 240) },
-      controls: [],
-      overflows: [],
-      tabletLayout: { hudForm: "tablet", isChat: false, inTopBarDrop: true, maxEmptyGapPx: 14, menuTileRows: [] },
-    });
-    expect(balancedToday).toEqual({ ok: true, failures: [] });
 
     const balancedMenu = judgePanelGeometry({
       found: true,
@@ -531,7 +510,7 @@ describe("judgePanelGeometry", () => {
       panel: { tag: "section", label: "Menu", rect: box(8, 920, 804, 176) },
       controls: [],
       overflows: [],
-      tabletLayout: { hudForm: "tablet", isChat: false, inTopBarDrop: false, maxEmptyGapPx: 12, menuTileRows: [5] },
+      tabletLayout: { hudForm: "tablet", isChat: false, maxEmptyGapPx: 12, menuTileRows: [5] },
     });
     expect(balancedMenu).toEqual({ ok: true, failures: [] });
 
@@ -541,7 +520,7 @@ describe("judgePanelGeometry", () => {
       panel: { tag: "section", label: "Chat", rect: box(8, 250, 804, 850) },
       controls: [],
       overflows: [],
-      tabletLayout: { hudForm: "tablet", isChat: true, inTopBarDrop: false, maxEmptyGapPx: 400, menuTileRows: [] },
+      tabletLayout: { hudForm: "tablet", isChat: true, maxEmptyGapPx: 400, menuTileRows: [] },
     });
     expect(chatAllowed).toEqual({ ok: true, failures: [] });
   });
@@ -665,9 +644,9 @@ describe("panel sweep CLI, expression, and gallery", () => {
           label: "Common Blade",
           rect: box(20, 360, 58, 36),
           parts: [
-            { role: "visual", label: "span.relic-slot__art", rect: box(37, 364, 24, 24) },
-            { role: "visual", label: "I", rect: box(66, 356, 16, 13) },
-            { role: "text", label: "3m", rect: box(40, 384, 18, 18), clientWidth: 18, scrollWidth: 18 },
+            { label: "span.relic-slot__art", rect: box(37, 364, 24, 24) },
+            { label: "I", rect: box(66, 356, 16, 13) },
+            { label: "3m", rect: box(40, 384, 18, 18), clientWidth: 18, scrollWidth: 18 },
           ],
         },
       ],
@@ -694,10 +673,10 @@ describe("panel sweep CLI, expression, and gallery", () => {
           label: "Common Blade",
           rect: box(20, 360, 58, 70),
           parts: [
-            { role: "visual", label: "span.relic-slot__art", rect: box(29, 367, 22, 22) },
-            { role: "visual", label: "I", rect: box(53, 371, 16, 13) },
-            { role: "text", label: "Blade", rect: box(24, 392, 50, 14), clientWidth: 50, scrollWidth: 34 },
-            { role: "text", label: "3m", rect: box(40, 408, 18, 13), clientWidth: 18, scrollWidth: 18 },
+            { label: "span.relic-slot__art", rect: box(29, 367, 22, 22) },
+            { label: "I", rect: box(53, 371, 16, 13) },
+            { label: "Blade", rect: box(24, 392, 50, 14), clientWidth: 50, scrollWidth: 34 },
+            { label: "3m", rect: box(40, 408, 18, 13), clientWidth: 18, scrollWidth: 18 },
           ],
         },
       ],

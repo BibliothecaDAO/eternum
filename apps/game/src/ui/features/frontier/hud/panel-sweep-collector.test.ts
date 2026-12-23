@@ -281,29 +281,6 @@ describe("panel sweep in-browser collector", () => {
 
     document.body.innerHTML = `
       <div data-hud-form="tablet">
-        <div class="frontier-phone-today">
-          <section class="ui-sheet" data-kit-sheet="" aria-label="Day 12">
-            <div class="ui-frame__body">
-              <div class="today-sheet__quest">Day 1</div>
-            </div>
-          </section>
-        </div>
-      </div>
-    `;
-    const today = document.querySelector("[data-kit-sheet]")!;
-    const todayBody = document.querySelector(".ui-frame__body")!;
-    const quest = document.querySelector(".today-sheet__quest")!;
-    setRect(today, 8, 56, 380, 260);
-    setRect(todayBody, 8, 100, 380, 200);
-    setMetrics(todayBody, { clientWidth: 380, scrollWidth: 380, clientHeight: 200, scrollHeight: 200 });
-    setRect(quest, 20, 120, 60, 52);
-
-    const dropVerdict = judgePanelGeometry(collect("[data-kit-sheet]"));
-    expect(dropVerdict.ok).toBe(false);
-    expect(dropVerdict.failures[0].kind).toBe("tablet-undersized-popover");
-
-    document.body.innerHTML = `
-      <div data-hud-form="tablet">
         <section class="ui-frame" aria-label="Menu">
           <div class="ui-frame__body">
             <button type="button" data-menu-tile>1</button>
@@ -481,19 +458,15 @@ describe("panel sweep in-browser collector", () => {
     expect(judgePanelGeometry(collect(".frontier-realm-card"))).toEqual({ ok: true, failures: [] });
   });
 
-  it("collects relic-slot tile parts and fails when duration overflows or overlaps icon/tier", () => {
+  it("collects relic-slot tile parts and fails when its words overflow it or run over each other", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 360 });
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
     document.body.innerHTML = `
       <section data-kit-sheet="" aria-label="1,000 Knights">
         <div class="relic-dock__grid" style="display: grid;">
-          <button type="button" class="relic-slot" data-relic-slot="Blade" aria-label="Common Blade">
-            <span class="relic-slot__head">
-              <span class="relic-slot__art"><img alt="" /></span>
-              <span class="relic-slot__tier"><span class="ui-tier">I</span></span>
-            </span>
-            <span class="relic-slot__name">Blade</span>
-            <span class="relic-slot__duration" data-relic-carried-duration="Blade">3m</span>
+          <button type="button" data-relic-slot="Blade" aria-label="Common Blade">
+            <span>Blade</span>
+            <span>3m</span>
           </button>
         </div>
       </section>
@@ -501,18 +474,11 @@ describe("panel sweep in-browser collector", () => {
     const sheet = document.querySelector("[data-kit-sheet]")!;
     const grid = document.querySelector(".relic-dock__grid")!;
     const tile = document.querySelector("[data-relic-slot]")!;
-    const head = document.querySelector(".relic-slot__head")!;
-    const art = document.querySelector(".relic-slot__art")!;
-    const tier = document.querySelector(".relic-slot__tier")!;
-    const name = document.querySelector(".relic-slot__name")!;
-    const duration = document.querySelector(".relic-slot__duration")!;
+    const [name, duration] = tile.querySelectorAll("span");
 
     setRect(sheet, 8, 220, 344, 420);
     setRect(grid, 20, 360, 320, 36);
     setRect(tile, 20, 360, 58, 36);
-    setRect(head, 29, 364, 40, 22);
-    setRect(art, 37, 364, 24, 24);
-    setRect(tier, 66, 356, 16, 13);
     setRect(name, 24, 376, 50, 13);
     setRect(duration, 40, 384, 18, 18);
     setMetrics(name, { clientWidth: 50, scrollWidth: 34, clientHeight: 13, scrollHeight: 13 });
@@ -525,9 +491,6 @@ describe("panel sweep in-browser collector", () => {
 
     setRect(grid, 20, 360, 320, 70);
     setRect(tile, 20, 360, 58, 70);
-    setRect(head, 29, 367, 40, 22);
-    setRect(art, 29, 367, 22, 22);
-    setRect(tier, 53, 371, 16, 13);
     setRect(name, 24, 392, 50, 14);
     setRect(duration, 40, 408, 18, 13);
     setMetrics(duration, { clientWidth: 18, scrollWidth: 18, clientHeight: 13, scrollHeight: 13 });

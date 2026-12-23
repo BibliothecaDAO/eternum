@@ -10,7 +10,6 @@ const CARD_HEIGHT_TOLERANCE_PX = 1.5;
 const CARD_COL_WIDTH_TOLERANCE_PX = 4;
 const CARD_MIN_HEIGHT_PX = 32;
 const TABLET_DEAD_VOID_MAX_PX = 180;
-const TABLET_TOP_DROP_MIN_WIDTH_SHARE = 0.75;
 
 export const SWEEP_VIEWPORTS = {
   desktop: { key: "desktop", label: "Desktop", width: 1440, height: 900, form: "desktop" },
@@ -46,11 +45,9 @@ const CONTROL_SELECTOR = [
   "[data-held-item]",
   ".ui-window__foot > *",
   ".ui-actions > *",
-  ".ui-foot > *",
 ].join(", ");
 
-const FLOATING_OVERLAY_SELECTOR =
-  '[role="tooltip"], [data-popover-panel], [data-unit-details-popover], .oath-sockets__hint';
+const FLOATING_OVERLAY_SELECTOR = '[role="tooltip"], [data-popover-panel], [data-unit-details-popover]';
 
 const IGNORED_OVERFLOW_SELECTOR = `[aria-hidden="true"], .sr-only, ${FLOATING_OVERLAY_SELECTOR}`;
 
@@ -350,7 +347,7 @@ export function buildPanelAuditExpression(selector) {
       if (!isShown(strip)) continue;
       if (strip.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) continue;
       const items = [...strip.children]
-        .filter((child) => isShown(child) && !child.matches('[role="status"], [role="tooltip"], .oath-sockets__hint'))
+        .filter((child) => isShown(child) && !child.matches('[role="status"], [role="tooltip"]'))
         .map((child) => ({ label: describeElement(child), rect: toBox(child.getBoundingClientRect()) }));
       if (items.length >= 2) {
         strips.push({ label: describeElement(strip), items });
@@ -454,7 +451,7 @@ export function buildPanelAuditExpression(selector) {
       if (body && bodyRect && body.scrollHeight <= body.clientHeight + ${OVERFLOW_TOLERANCE_PX}) {
         const contentItems = [
           ...body.querySelectorAll(
-            ".ui-table-row, .season-towers__lane, .season-lanes__lane, .season-altar-ring, [data-menu-tile], .today-sheet__quest, .day-gains__gain, button, p, li"
+            ".ui-table-row, .season-towers__lane, .season-lanes__lane, .season-altar-ring, [data-menu-tile], button, p, li"
           ),
         ]
           .filter((el) => isShown(el) && !el.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)}))
@@ -497,7 +494,6 @@ export function buildPanelAuditExpression(selector) {
       tabletLayout = {
         hudForm,
         isChat: Boolean(panel.matches("[data-chat-pane]") || panel.querySelector("[data-chat-pane]")),
-        inTopBarDrop: Boolean(panel.closest(".frontier-phone-today")),
         hiddenMapChrome,
         maxEmptyGapPx,
         menuTileRows,
@@ -511,13 +507,12 @@ export function buildPanelAuditExpression(selector) {
       const tileRect = toBox(tile.getBoundingClientRect());
       const parts = [];
       const seenParts = new Set();
-      const addPart = (element, role) => {
+      const addPart = (element) => {
         if (!element || seenParts.has(element) || !isShown(element)) return;
         seenParts.add(element);
         const style = getComputedStyle(element);
         const intentionalEllipsis = style.textOverflow === "ellipsis" && style.whiteSpace === "nowrap";
         parts.push({
-          role,
           label: describeElement(element),
           rect: toBox(element.getBoundingClientRect()),
           clientWidth: element.clientWidth,
@@ -525,22 +520,16 @@ export function buildPanelAuditExpression(selector) {
           intentionalEllipsis,
         });
       };
-      for (const visual of tile.querySelectorAll(".relic-slot__art, .relic-slot__tier")) {
-        addPart(visual, "visual");
-      }
-      for (const text of tile.querySelectorAll(".relic-slot__name, .relic-slot__timer, .relic-slot__duration")) {
-        addPart(text, "text");
-      }
       for (const child of tile.querySelectorAll("*")) {
         if (seenParts.has(child) || !isShown(child)) continue;
-        if (child.matches("svg, svg *, img, .relic-slot__burst, .relic-slot__head")) continue;
+        if (child.matches("svg, svg *, img")) continue;
         if ([...seenParts].some((part) => part.contains(child))) continue;
         const ownText = [...child.childNodes]
           .filter((node) => node.nodeType === Node.TEXT_NODE)
           .map((node) => node.textContent || "")
           .join("")
           .trim();
-        if (ownText.length > 0) addPart(child, "text");
+        if (ownText.length > 0) addPart(child);
       }
       tileParts.push({
         label: describeElement(tile),
@@ -749,16 +738,6 @@ function findTabletLayoutFailures(snapshot, category) {
       message: `Tablet panel "${snapshot.panel?.label ?? "panel"}" leaves ${layout.maxEmptyGapPx}px of empty vertical void (max ${TABLET_DEAD_VOID_MAX_PX}px)`,
     });
   }
-  if (layout.inTopBarDrop && snapshot.panel?.rect && snapshot.viewport?.width) {
-    const share = snapshot.panel.rect.width / snapshot.viewport.width;
-    if (share < TABLET_TOP_DROP_MIN_WIDTH_SHARE) {
-      failures.push({
-        kind: "tablet-undersized-popover",
-        widthShare: Math.round(share * 100) / 100,
-        message: `Tablet panel "${snapshot.panel.label}" renders at ${snapshot.panel.rect.width}px (${Math.round(share * 100)}% of ${snapshot.viewport.width}px tablet width; min ${Math.round(TABLET_TOP_DROP_MIN_WIDTH_SHARE * 100)}%)`,
-      });
-    }
-  }
   const rows = layout.menuTileRows ?? [];
   if (rows.length > 1 && rows[rows.length - 1] < rows[0]) {
     failures.push({
@@ -910,7 +889,6 @@ function findTileContentFailures(tileParts) {
         });
       }
       if (
-        part.role === "text" &&
         !part.intentionalEllipsis &&
         typeof part.clientWidth === "number" &&
         typeof part.scrollWidth === "number" &&

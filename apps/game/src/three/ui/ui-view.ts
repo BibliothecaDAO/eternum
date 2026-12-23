@@ -100,6 +100,7 @@ const DELTA_LINE = 1;
 const DELTA_PAGE = 2;
 const CULL_MARGIN_PX = 48;
 const TIP_GAP_PX = 8;
+const TIP_SHOWN = "data-tip-shown";
 const TIP_EDGE_PX = 8;
 const FOCUS_WIDTH_PX = 2;
 const CARET_WIDTH_PX = 1;
@@ -133,6 +134,7 @@ export class UiView {
   private ink: UiInk | null = null;
   private held: string | null = null;
   private tipped: string | null = null;
+  private tipOwner: HTMLElement | null = null;
   private drag: Drag | null = null;
   private sliding: { pointer: number; id: string } | null = null;
   private haul: Haul | null = null;
@@ -552,6 +554,7 @@ export class UiView {
 
   private drawTip(painter: UiPainter, page: UiClip): void {
     const owner = this.tipped ? this.find(this.tipped) : null;
+    this.markTipOwner(owner?.placed.tip ? this.mirror.elementOf(owner.placed.id) : null);
     if (!owner?.placed.tip) return;
     const { placed, shift } = owner;
     const tip = placed.tip!;
@@ -559,6 +562,13 @@ export class UiView {
     const above = placed.y + shift - tip.height - TIP_GAP_PX;
     const y = above >= 0 ? above : placed.y + shift + placed.height + TIP_GAP_PX;
     this.drawPlaced(painter, moved(tip, Math.round(x), Math.round(y)), 0, page);
+  }
+
+  private markTipOwner(owner: HTMLElement | null): void {
+    if (owner === this.tipOwner) return;
+    this.tipOwner?.removeAttribute(TIP_SHOWN);
+    owner?.setAttribute(TIP_SHOWN, "");
+    this.tipOwner = owner;
   }
 
   private find(id: string): { placed: UiPlaced; shift: number; scrollers: string[] } | null {

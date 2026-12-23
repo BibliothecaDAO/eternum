@@ -299,9 +299,15 @@ it("opens a tip on a press of what only tells, and never on a press of what acts
   surface.querySelector("button")!.click();
   view.draw(painter);
   expect(drawn).toBe(0);
+  const shownOn = () => [...surface.querySelectorAll("[data-tip-shown]")].map(({ tagName }) => tagName);
+  expect(shownOn()).toEqual([]);
   surface.querySelector("span")!.click();
   view.draw(painter);
   expect(drawn).toBe(1);
+  expect(shownOn()).toEqual(["SPAN"]);
+  surface.querySelector("span")!.click();
+  view.draw(painter);
+  expect(shownOn()).toEqual([]);
 });
 
 it("keeps a mark and its number on one line, and breaks a word longer than the line", () => {
