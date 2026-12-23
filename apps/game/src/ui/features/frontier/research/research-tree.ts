@@ -203,7 +203,7 @@ function doctrineNode(realm: RealmResearchFacts): TreeNode {
   return {
     ...node,
     doctrine: choice,
-    gives: { line: node.gives.line, now: raises ? doctrine.anHour(raises) : doctrine.none },
+    gives: { line: node.gives.line, now: raises ?? doctrine.none },
     shortEffect: raises ?? step(choice.now, choice.next),
   };
 }
@@ -243,7 +243,7 @@ export const doctrineEffectLine = (
   picked: TroopType,
 ): string => {
   const { doctrine, step } = words.researchTree;
-  const gained = doctrine.anHour(doctrine.raises(next, frontierTroopName(picked)!));
+  const gained = doctrine.raises(next, frontierTroopName(picked)!);
   if (raised === null) return step(doctrine.none, gained);
   return step(raised === picked ? now : doctrine.raises(now, frontierTroopName(raised)!), gained);
 };

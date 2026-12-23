@@ -2422,7 +2422,6 @@ const RESEARCH_TREE = {
     pick: "Pick a troop kind",
     none: "No bonus yet",
     raises: (percent: string, troops: string) => `${percent} ${troops}`,
-    anHour: (raised: string) => `${raised} an hour`,
     moves: (from: string, lost: string, to: string, gained: string) =>
       `${from} lose their ${lost}. ${to} get the full ${gained}.`,
   },

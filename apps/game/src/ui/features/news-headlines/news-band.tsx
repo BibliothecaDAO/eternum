@@ -38,7 +38,9 @@ export const NewsBand = ({ headline, mode }: { headline: Headline | null; mode: 
     publishFoot(foot, top);
     return node;
   });
-  useEffect(() => () => publishFoot(0, 0), []);
+  useEffect(() => {
+    return () => publishFoot(0, 0);
+  }, []);
   return null;
 };
 

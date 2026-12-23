@@ -32,7 +32,9 @@ const useSlot = () => {
 export const BlitzPageSlot = ({ desktop }: { desktop: boolean }) => {
   const { ref, slot } = useSlot();
   const [, partChanged] = useReducer((count: number) => count + 1, 0);
-  useEffect(() => framePlaces.follow(partChanged), []);
+  useEffect(() => {
+    return framePlaces.follow(partChanged);
+  }, []);
   useGameView("panel", "blitz", (look, page) =>
     column(
       [

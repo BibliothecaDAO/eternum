@@ -224,8 +224,7 @@ const doctrineRealm = (level: number, raisedTroop: TroopType | null): RealmResea
   level: (row) => (row === research.DOCTRINE_RESEARCH ? level : COMPLETE_ROWS_REALM.level(row)),
   raisedTroop,
 });
-const raises = (percent: string, troop: TroopType) =>
-  tree.doctrine.anHour(tree.doctrine.raises(percent, frontierTroopName(troop)!));
+const raises = (percent: string, troop: TroopType) => tree.doctrine.raises(percent, frontierTroopName(troop)!);
 const summary = () => seenText(one("[data-choice-summary]")!);
 
 it("holds the Doctrine until a troop kind is picked, each of the three offered", () => {
