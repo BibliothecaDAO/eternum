@@ -319,7 +319,7 @@ const main = async () => {
         run("screenshot", join(values.out, `${shot}.png`));
         if (name === "frontier-merge") {
           const confirmLabel = wordTemplateAt("transferTroops.mergeQuestion", ["500", "Army 3"]);
-          const merge = wordTemplateAt("transferTroops.merge", ["Army 3"]);
+          const merge = wordAt("transferTroops.merge");
           run("find", "role", "button", "click", "--name", merge, "--exact");
           run("wait", "--text", confirmLabel);
 
@@ -362,7 +362,7 @@ const main = async () => {
           }
           run("focus", 'input[type="range"]');
           run("press", "ArrowLeft");
-          run("wait", "--text", wordTemplateAt("transferTroops.move", ["499", "Army 3"]));
+          run("wait", "--text", wordTemplateAt("transferTroops.move", ["499"]));
           const partial = readSheet();
           if (partial.question !== null || partial.ends !== null) {
             throw new Error(`${shot}: sending part of the army must clear the merge's losses`);

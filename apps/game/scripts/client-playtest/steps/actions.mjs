@@ -241,7 +241,7 @@ async function mergeTheArmies({ browser }, tiles) {
   return { merge, confirm, tiles: tiles.byArmy };
 }
 
-const MERGE_BUTTON = sheetButton(wordTemplateAt("transferTroops.merge", [""]));
+const MERGE_BUTTON = sheetButton(wordAt("transferTroops.merge"));
 
 export function transferActionSteps() {
   const tiles = { byArmy: null };
@@ -259,7 +259,7 @@ export function transferActionSteps() {
 }
 
 const TROOPS_SENT = 500;
-const PART_SENT = wordTemplateAt("transferTroops.move", [String(TROOPS_SENT), ""]);
+const PART_SENT = wordTemplateAt("transferTroops.move", [String(TROOPS_SENT)]);
 
 const TRANSFER_AMOUNT = '[data-kit-sheet] input[aria-label^="Troops "]:not([type=range])';
 

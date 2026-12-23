@@ -589,10 +589,11 @@ single-use rewards need an eligible player. The lab proof does not establish tho
 - **Merging armies.** Select an army, then an adjacent army or realm of yours: the transfer panel moves troops between
   them, across realms too. Both sides must hold the same troop type and tier. Frontier opens its **Send troops** sheet
   as a merge into the army tapped: the map chose which army goes into which. Its two cards show each army's troops and
-  stamina before and after. The emptied army leaves; the target keeps its training and the lower stamina. **Send all to
-  …** names the survivor. Type or slide the troop count; it stops at the target’s capacity. Pick the other army to
-  reverse direction. A whole merge lists the losses, then **Send all … to …?** asks again. Changes that affect the
-  transfer clear confirmation. Dev: `/lab/kit/hud/merge`; tests drive the map’s actual selection card. Browser proof:
+  stamina before and after. The emptied army leaves; the target keeps its training and the lower stamina. **Send all**
+  empties the first card into the second, as the arrow between them shows. Type or slide the troop count; it stops at
+  the target’s capacity. Pick the other army to reverse direction. A whole merge lists the losses, then **Send all … to
+  …?** asks again. Changes that affect the transfer clear confirmation. Dev: `/lab/kit/hud/merge`; tests drive the map’s
+  actual selection card. Browser proof:
   `pnpm --dir apps/game capture:hud-lab --base-url https://127.0.0.1:<port> --out <new-directory> --only frontier-merge`.
   It takes the loss step and a partial move by the slider, the box and slider holding what is sent, at desktop and phone
   sizes, preserving screenshots and a transcript without sending.

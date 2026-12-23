@@ -363,7 +363,7 @@ export const sheetButton = (pattern, within = "[data-kit-sheet]") => `JSON.strin
 })())`;
 
 export const MERGE_CONFIRM_BUTTON = sheetButton(
-  wordTemplateAt("transferTroops.merge", [""]),
+  wordAt("transferTroops.merge"),
   '[data-kit-sheet] [role="alertdialog"]',
 );
 
@@ -1921,7 +1921,7 @@ export function mergeCardOpen({ played }) {
   if (Object.keys(played.tiles ?? {}).length !== 2)
     return failed("the map does not draw the realm's two armies", played);
   if (!played.state?.sheet) return failed("the right-click on the other army opened no card", played);
-  const merge = played.state.buttons.find((text) => text.startsWith(wordTemplateAt("transferTroops.merge", [""])));
+  const merge = played.state.buttons.find((text) => text.startsWith(wordAt("transferTroops.merge")));
   return merge ? completed({ ...played, merge }) : failed("the card offers no Merge", played);
 }
 

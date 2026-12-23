@@ -1376,7 +1376,7 @@ const PICKED_ARMY = {
 const TRANSFER_TROOPS = {
   title: "Send troops",
   waiting: "Loading army details…",
-  merge: (army: string) => `Send all to ${army}`,
+  merge: "Send all",
   mergeQuestion: (count: number, army: string) => `Send all ${formatExact(count)} to ${army}?`,
   ends: "Not passed on",
   oaths: (names: string) => `Oaths: ${names}`,
@@ -1394,7 +1394,7 @@ const TRANSFER_TROOPS = {
     refused ? `Not sent: ${body} has no troops left.` : `${body[0]?.toUpperCase()}${body.slice(1)} has no troops left.`,
   amount: (from: string, to: string) => `Troops ${from} sends to ${to}`,
   pick: "Pick how many to send",
-  move: (count: number, to: string) => `Send ${formatAmount(count)} to ${to}`,
+  move: (count: number) => `Send ${formatAmount(count)}`,
   sending: "Sending…",
   cap: (cap: number) => `An army holds at most ${formatAmount(cap)}.`,
   unalike: (picked: string, tapped: string) => `${picked} and ${tapped} hold different troops`,
