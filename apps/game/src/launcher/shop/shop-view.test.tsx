@@ -1114,6 +1114,7 @@ it(
     const lordsWei = String(300n * WEI);
     const { lords: token, treasury } = dev;
     const quote = { ...QUOTE, token, treasury, lordsWei, treasuryWei: lordsWei, veLords: treasury, veLordsWei: "0" };
+    vi.stubGlobal("starknet_argentX", undefined);
     vi.stubGlobal("fetch", async () => Response.json({ fragments: 0, cents: SHOP_PACKS.Rerolls10.cents, quote }));
     const priced = createIdentityClient({
       apiUrl: "https://identity.test",
@@ -1121,6 +1122,10 @@ it(
     });
     vi.spyOn(identityClient, "priceFragments").mockImplementation(priced.priceFragments);
     vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
+    const provoked = [
+      '[error] wallet_payment_failed {error: "User abort"}',
+      "[error] ERROR: Insufficient transaction data: found 7 V3 transactions",
+    ];
     const evaluated = (expression: string) => {
       let answer: unknown;
       act(() => void (answer = window.eval(expression)));
@@ -1131,8 +1136,7 @@ it(
         expression === "JSON.stringify(location.origin)"
           ? "https://play.dev-realms.party"
           : JSON.parse(String(evaluated(expression))),
-      eval: evaluated,
-      run: () => {},
+      run: ([command]: string[]) => (command === "console" ? [...provoked, "[error] another failure"].join("\n") : ""),
     };
     const devTools = {
       send: async (_method: string, params?: { source: string }) => {
@@ -1141,7 +1145,9 @@ it(
     };
     await openShop("/shop", 390);
     const played = await shopRequestStep.play({ browser, devTools, extraScreenshot: () => {} } as never);
-    expect(shopRequestStep.verify({ played } as never)).toMatchObject({ status: "completed" });
-    delete (window as { starknet_argentX?: unknown }).starknet_argentX;
+    expect(shopRequestStep.verify({ played } as never)).toMatchObject({
+      status: "completed",
+      provokedErrors: provoked,
+    });
   },
 );
