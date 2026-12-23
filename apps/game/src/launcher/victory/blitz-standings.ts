@@ -6,6 +6,11 @@ import { queryOptions, skipToken, useQueries, useQuery } from "@tanstack/react-q
 import { requireOpenShard } from "@/runtime/world/shards";
 import { type DirectoryGame, gameRefOf } from "@/shell/herald";
 
+export const PODIUM = 3;
+
+export const onPodium = ({ place, points }: Pick<BlitzPlace, "place" | "points">): boolean =>
+  place <= PODIUM && points > 0;
+
 const standingsOf = (ref: GameRef | null) =>
   queryOptions({
     queryKey: ["shell", "blitz-standings", ref?.chainId, ref?.gameId],

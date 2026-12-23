@@ -56,6 +56,7 @@ import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { CHAT_PATH } from "@bibliothecadao/notifications";
 import * as blitzStandings from "../victory/blitz-standings";
+import * as hallScreens from "./hall-screen";
 import { HallView } from "./hall-view";
 
 const REALMS_ID = "0x7";
@@ -373,6 +374,27 @@ it("keeps a past Blitz game among the wins with the place its board gives, and o
   expect(row.textContent).toContain(formatOrdinal(2));
   await act(async () => row.click());
   expect(whereIs(page)).toBe(resultsHref({ chainId: PAST_BLITZ.chainId, gameId: PAST_BLITZ.game_id }));
+});
+
+it("gives no podium to a Blitz match its player ended first without a point", async () => {
+  const board = vi.spyOn(blitzStandings, "useBlitzStandingsOf");
+  const drawn = vi.spyOn(hallScreens, "hallScreen");
+  reads.results = { ...reads.results, data: { games: [PAST_BLITZ] } };
+  for (const [points, isPodium] of [
+    [40, true],
+    [0, false],
+  ] as const) {
+    board.mockImplementation(
+      (games) =>
+        games.map(() => ({ data: [{ player: OWN_PLAYER, points, place: 1 }] })) as unknown as ReturnType<
+          typeof blitzStandings.useBlitzStandingsOf
+        >,
+    );
+    await openHall(`${PROFILE_PATH}#wins`);
+    expect(drawn.mock.lastCall![0]).toMatchObject({
+      wins: { state: "played", wins: [{ place: formatOrdinal(1), isPodium }] },
+    });
+  }
 });
 
 const FRIENDS: InvitedFriends["friends"] = [

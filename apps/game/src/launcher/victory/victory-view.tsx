@@ -14,13 +14,13 @@ import { useSeasonVictory } from "../season/use-season-victory";
 import { ISLANDS_PATH } from "../places-route";
 import { shareResults } from "../share-results";
 import { usePlaceView } from "../use-place-view";
-import { useBlitzStandings } from "./blitz-standings";
+import { onPodium, useBlitzStandings } from "./blitz-standings";
 import { StandingsWindow } from "./standings-window";
 import { type VictoryFacts, victoryScreen } from "./victory-screen";
 
 const BLITZ = sharedWords.gameModeNames.blitz;
 
-const isWon = ({ place, points }: BlitzPlace): boolean => place === 1 && points > 0;
+const isWon = (place: BlitzPlace): boolean => place.place === 1 && onPodium(place);
 
 const shareResult = (game: DirectoryGame, { place, points }: BlitzPlace): void => {
   const line = `${BLITZ} · ${formatOrdinal(place)} · ${formatExact(points)} ${words.result.points}`;

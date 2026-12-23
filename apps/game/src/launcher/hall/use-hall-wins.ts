@@ -11,11 +11,11 @@ import { useWallClockSeconds } from "@/shell/use-now";
 import { clockLine } from "@/ui/design-system/kit/clock-chip";
 import { findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
 
-import { useBlitzStandingsOf } from "../victory/blitz-standings";
+import { onPodium, PODIUM, useBlitzStandingsOf } from "../victory/blitz-standings";
 import { useReportedFailure } from "../windows/service-failure";
 
 const SHOWN = 8;
-const PODIUM = 3;
+const isTopRank = (rank: number): boolean => rank <= PODIUM;
 
 export interface HallWin {
   key: string;
@@ -46,7 +46,7 @@ const savedResultOf = (game: DirectoryGame) => {
   const aspect = home && seasonPlayerAspect(game);
   if (!home || !aspect) return undefined;
   const member = seasonOneRoster(aspect).find(({ entity_id }) => entity_id === String(home.entity_id));
-  return member && { rank: member.rank, lords: seasonOneLords(home.entity_id) };
+  return member && { rank: member.rank, lords: seasonOneLords(home.entity_id), isPodium: isTopRank(member.rank) };
 };
 
 export const useHallWins = (account: string, own: boolean): HallWinsView => {
@@ -67,15 +67,15 @@ export const useHallWins = (account: string, own: boolean): HallWinsView => {
     const blitz = blitzBoards[index]?.data?.find(({ player }) => player === BigInt(account));
     const result =
       savedResultOf(game) ??
-      (entry && { rank: entry.rank, lords: wholeLords(entry.rewards.lords) }) ??
-      (blitz && { rank: blitz.place, lords: 0 });
+      (entry && { rank: entry.rank, lords: wholeLords(entry.rewards.lords), isPodium: isTopRank(entry.rank) }) ??
+      (blitz && { rank: blitz.place, lords: 0, isPodium: onPodium(blitz) });
     return {
       key: `${game.chainId}:${game.game_id}`,
       title: gameTitle(game),
       ended: clockLine(null, game.clock.end_at, now),
       painting: ageOf(ageOfGame(game)).painting,
       place: result ? formatOrdinal(result.rank) : sharedWords.unknown,
-      isPodium: result !== undefined && result.rank <= PODIUM,
+      isPodium: result?.isPodium ?? false,
       lords: result && result.lords > 0 ? formatAmount(result.lords) : null,
       href: resultsHref(gameRefOf(game)),
     };
