@@ -388,8 +388,7 @@ const refusedByAuthBudgets = async (env: IdentityEnv, request: Request, pathname
   const withinBudget = step
     ? await withinClientBudget(env.SIGN_IN_RATE_LIMIT, `sign-in-${step}`, request)
     : await withinClientBudget(env.DIRECTORY_RATE_LIMIT, pathname, request);
-  if (!withinBudget) return json({ error: step ? "too_many_sign_ins" : "too_many_requests" }, 429);
-  return step === "ask" ? refusedByMailBudgets(env, request) : null;
+  return withinBudget ? null : json({ error: step ? "too_many_sign_ins" : "too_many_requests" }, 429);
 };
 
 const refusedByMailBudgets = async (env: IdentityEnv, request: Request): Promise<Response | null> => {
@@ -478,6 +477,8 @@ const requiresSameOrigin = (request: Request, pathname: string): boolean => {
 };
 
 const sendCode = async (request: Request, auth: IdentityAuth, env: IdentityEnv): Promise<Response> => {
+  const refusal = await refusedByMailBudgets(env, request);
+  if (refusal) return refusal;
   const sent = await sendCodeWithExpiry(request, auth);
   if (!sent.ok) await uncountSignInMail(env.DB, clientNetworkOf(request));
   return sent;

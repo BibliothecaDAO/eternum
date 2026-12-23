@@ -221,6 +221,28 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
     ).toEqual({ asked: 0, returned: 0 });
   });
 
+  it.each([
+    ["PUT", ASK],
+    ["GET", ASK],
+    ["POST", `${ASK}/`],
+    ["POST", ASK.replace("/email-otp", "//email-otp")],
+  ])("mails no code and counts none for a %s to %s", async (method, path) => {
+    const body = method === "GET" ? undefined : JSON.stringify({ email: "a1@realms.test", type: "sign-in" });
+    const answer = await routeIdentityRequest(
+      new Request(ORIGIN + path, {
+        method,
+        headers: { origin: ORIGIN, "content-type": "application/json", "cf-connecting-ip": SHARED_ADDRESS },
+        body,
+      }),
+      env,
+      auth,
+      {} as Parameters<typeof routeIdentityRequest>[3],
+    );
+    expect([404, 405]).toContain(answer.status);
+    expect(mail).not.toHaveBeenCalled();
+    expect((await env.DB.prepare(`SELECT * FROM "sign_in_mails"`).all()).results).toEqual([]);
+  });
+
   it("raises the monitor's alarm once the day's codes reach the plan's number", async () => {
     const health = async () =>
       (
