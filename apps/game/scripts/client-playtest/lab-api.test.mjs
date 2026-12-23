@@ -19,6 +19,7 @@ it("answers a lab page's identity reads as a signed-out player's, and names a re
 
   expect(await read("/api/auth/get-session")).toEqual([200, null]);
   expect(await read("/api/profiles?accounts=0x1,0x2")).toEqual([200, { profiles: {} }]);
+  expect(await read("/api/seasons/1/players")).toEqual([200, { profiles: {}, own: null }]);
   expect([...api.unanswered]).toEqual([]);
 
   expect(await read("/api/directory?shard=1")).toEqual([404, { error: "not_answered_in_the_lab" }]);

@@ -6,6 +6,7 @@ import { HALL_TAB_PATH, type HallTab } from "@/launcher/hall/hall-tabs";
 import { windowAt } from "@/launcher/windows/window-address";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { PROFILE_PATH, SETTINGS_PATH } from "@/shell/profile/settings-route";
+import { isGameEnd } from "@/shell/season-tab/results-link";
 import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
 import { nonEmpty } from "@/testing/non-empty";
 import type { ComponentProps } from "react";
@@ -118,7 +119,7 @@ const SHELL_ROUTE_SWEEP = {
   "next-season": ["shell-next-season"],
   "shared-link": ["shell-shared-link"],
   season: ["shell-season"],
-  results: ["shell-results"],
+  results: ["shell-results", "shell-victory"],
   profile: ["shell-profile"],
   cosmetics: ["shell-cosmetics"],
   referrals: ["shell-referrals", "shell-referrals-leader"],
@@ -139,11 +140,11 @@ const PLACE_SWEEP = {
   gate: ["doorway"],
   before: ["shell-next-season"],
   founding: ["doorway-founding"],
-  victory: ["shell-results"],
+  victory: ["shell-victory"],
   shop: ["shell-shop"],
   skins: ["shell-cosmetics"],
   hall: ["shell-player", "shell-referrals-leader", ...Object.values(HALL_TAB_SWEEP)],
-  season: ["shell-season"],
+  season: ["shell-season", "shell-results"],
 } as const satisfies Record<PlaceName, readonly [PanelSweepId, ...PanelSweepId[]]>;
 
 const SHELL_MODAL_SWEEP = {
@@ -300,6 +301,13 @@ describe("panel sweep registry", () => {
         expect(hash, id).not.toBe(COSMETICS_HASH);
         if (hash) expect(windowAt({ pathname: page, search, hash }), id).toBeNull();
       }
+  });
+
+  it("opens the victory place by a game's end address alone, and a finished season's results by the plain one", () => {
+    const opensTheEnd = (id: PanelSweepId) =>
+      isGameEnd(new URL((PANEL_SWEEP_REGISTRY[id].local as PanelLocalTarget).path!, "https://lab.test").search);
+    expect(PLACE_SWEEP.victory.map(opensTheEnd)).toEqual(PLACE_SWEEP.victory.map(() => true));
+    expect(opensTheEnd("shell-results")).toBe(false);
   });
 
   it("registers every required Frontier HUD panel and realms.party shell page", () => {

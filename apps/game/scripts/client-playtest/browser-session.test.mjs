@@ -187,6 +187,27 @@ it.each(["Deep", "Hollow"])(
   },
 );
 
+it.each([
+  ["while the gate still stands over the world", ' data-place="gate"', ["world-interactive"], false],
+  ["before the world is interactive", "", ["overlay-ready"], false],
+  ["once the gate has left", "", ["overlay-ready", "world-interactive"], true],
+])("calls the game playable only when a press reaches it: %s", (_when, place, reached, playable) => {
+  const dom = new JSDOM(`<html${place}><body></body></html>`, {
+    url: "https://play.test/game/map",
+    runScripts: "outside-only",
+  });
+  dom.window.__eternumGameEntryTimeline = reached.map((name) => ({ name }));
+  spawnSync.mockImplementationOnce((_command, args) => {
+    const expression = args[args.indexOf("eval") + 1];
+    return { status: 0, stdout: JSON.stringify(dom.window.eval(expression)), stderr: "" };
+  });
+  try {
+    expect(createBrowserSession("gate-proof", { profile: "/tmp/gate-proof" }).observe().playable).toBe(playable);
+  } finally {
+    dom.window.close();
+  }
+});
+
 it("reads unlocked inline depth tabs from viewChoices with exact catalog labels", () => {
   const dom = new JSDOM(
     `<div data-surface-deep-switch><button role="tab" aria-label="Realm" aria-selected="false">Realm</button><button role="tab" aria-label="Surface" aria-selected="false">Surface</button><button role="tab" data-depth="1" aria-label="Veil" aria-selected="true">Veil</button><button role="tab" data-depth="2" aria-label="Hollow" aria-selected="false">Hollow</button><button role="tab" data-depth="3" aria-label="Deep" aria-selected="false" disabled>Deep</button></div>`,
