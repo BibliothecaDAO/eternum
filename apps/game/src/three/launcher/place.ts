@@ -44,5 +44,6 @@ export interface PlaceBuilding {
 
 export interface PlaceFiles<Built extends Place = Place> {
   load(): Promise<void>;
+  forget(): void;
   build(building: PlaceBuilding): Promise<Built>;
 }
