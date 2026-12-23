@@ -10,11 +10,12 @@ import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { createIdentityAuth, type IdentityAuth } from "./auth";
 import type { IdentityEnv } from "./env";
 import { routeIdentityRequest } from "./routes";
-import { ALARMING_MAILS_A_DAY, UNUSED_CODES_A_DAY } from "./sign-in-mails";
 
 const ORIGIN = "https://play.realms.test";
 const SHARED_ADDRESS = "192.0.2.60";
 const CLASS_SIZE = 60;
+const UNUSED_CODES_A_DAY = 600;
+const ALARMING_CODES_A_DAY = 1_600;
 const MIGRATIONS = new URL("../migrations/", import.meta.url);
 
 const ASK = "/api/auth/email-otp/send-verification-otp";
@@ -28,7 +29,7 @@ const deployedLimits = (environment: string) => {
     env: environment,
   });
   return Object.fromEntries(
-    ratelimits.map(({ name, simple }) => {
+    ratelimits.map(({ name, simple }: { name: string; simple: { limit: number } }) => {
       const counts = new Map<string, number>();
       const limit = async ({ key }: { key: string }) => {
         counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -78,6 +79,7 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
       ENVIRONMENT: environment,
       BASE_URL: ORIGIN,
       BETTER_AUTH_SECRET: "sign-in-rush-secret-sign-in-rush-secret",
+      L2_RPC_URL: "https://starknet-mainnet.g.alchemy.com/v2/test",
       DISCORD_CLIENT_ID: "discord-client",
       DISCORD_CLIENT_SECRET: "discord-secret",
       DB: await migratedDatabase(),
@@ -115,9 +117,13 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
   const allIn = everyone.map(() => 200);
 
   it("lets 60 players in within a minute, by email or by Discord", async () => {
-    expect(await statusesOf(everyone.map((email) => ask(email)))).toEqual(allIn);
-    expect(await statusesOf(everyone.map((email) => enter(email, sentCodes.get(email)!)))).toEqual(allIn);
-    expect(await statusesOf(everyone.map(start))).toEqual(allIn);
+    const statuses = { asked: [] as number[], entered: [] as number[], started: [] as number[] };
+    for (const email of everyone) {
+      statuses.asked.push((await ask(email)).status);
+      statuses.entered.push((await enter(email, sentCodes.get(email) ?? "")).status);
+      statuses.started.push((await start()).status);
+    }
+    expect(statuses).toEqual({ asked: allIn, entered: allIn, started: allIn });
     const accounts = await env.DB.prepare(`SELECT count(*) AS "count" FROM "user"`).first<{ count: number }>();
     expect(accounts?.count).toBe(CLASS_SIZE);
   });
@@ -153,11 +159,13 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
   });
 
   const minutePasses = () => Object.assign(env, deployedLimits(environment));
-  const askInTurns = async (codes: number) => {
+  const askInTurns = async (codes: number, address?: string) => {
     const statuses = [];
     for (let asked = 0; asked < codes; asked += CLASS_SIZE) {
       minutePasses();
-      const turn = Array.from({ length: CLASS_SIZE }, (_, index) => ask(`stranger-${asked + index}@realms.test`));
+      const turn = Array.from({ length: Math.min(CLASS_SIZE, codes - asked) }, (_, index) =>
+        ask(`stranger-${asked + index}@realms.test`, address),
+      );
       statuses.push(...(await statusesOf(turn)));
     }
     minutePasses();
@@ -208,7 +216,11 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
         )
       ).status;
     expect(await health()).toBe(200);
-    await askInTurns(ALARMING_MAILS_A_DAY);
+    await askInTurns(UNUSED_CODES_A_DAY, "192.0.2.1");
+    await askInTurns(UNUSED_CODES_A_DAY, "192.0.2.2");
+    await askInTurns(ALARMING_CODES_A_DAY - 2 * UNUSED_CODES_A_DAY - 1, "192.0.2.3");
+    expect(await health()).toBe(200);
+    await ask("last@realms.test", "192.0.2.3");
     expect(await health()).toBe(503);
   });
 
