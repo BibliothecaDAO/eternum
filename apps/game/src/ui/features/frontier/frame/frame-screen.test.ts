@@ -8,10 +8,12 @@ import { describe, afterEach, beforeAll, expect, it } from "vitest";
 import { armyTray, tokenRow } from "./army-slots";
 import type { ArmyView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
+import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
 import { HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
 const look = hudLook("frontier", false);
-const REALM_HEIGHT = 230;
+const BOONS = "boons";
+const BOONS_HEIGHT = 32;
 const MINIMAP_HEIGHT = 304;
 
 const army = (id: number): ArmyView => ({
@@ -30,12 +32,25 @@ const army = (id: number): ArmyView => ({
 
 const standing = (label: string, height: number) => column([], { height, element: { tag: "section", label } });
 
+const SWITCHER: PlaceSwitchView = {
+  realm: { icon: "realm", current: false, open: () => {} },
+  layer: { icon: "map", label: words.world, current: true, open: false, single: true, press: () => {} },
+};
+const PLACES = (["research", "season", "shop", "chat"] as const).map(
+  (key): PlaceView => ({
+    key,
+    label: key,
+    spoken: key,
+    icon: key === "season" ? "crown" : key,
+    current: false,
+    press: () => {},
+  }),
+);
+
 const EMPTY: FrameGroups = {
   stock: null,
-  fragments: null,
   clock: null,
   menu: null,
-  realm: null,
   boons: null,
   quest: null,
   visitors: null,
@@ -59,8 +74,17 @@ const desktop: FrameView = {
   picked: "nothing",
   groups: {
     ...EMPTY,
-    realm: () => standing(words.realm, REALM_HEIGHT),
-    armies: ({ width }) => tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
+    boons: () => standing(BOONS, BOONS_HEIGHT),
+    armies: ({ width }) =>
+      footBar(
+        look,
+        {
+          places: PLACES,
+          switcher: SWITCHER,
+          armies: tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
+        },
+        width,
+      ),
   },
   menuPage: null,
   layers: null,
@@ -83,6 +107,7 @@ const boxOf = (part: HTMLElement) => {
 };
 
 it.each([
+  [1024, 768],
   [1280, 720],
   [1440, 900],
   [1920, 1080],
@@ -94,14 +119,17 @@ it.each([
   const buttons = [...armies.querySelectorAll("button")].map((button) => pageTop(button));
   expect(buttons).toHaveLength(6);
   expect(new Set(buttons).size).toBe(1);
-  expect(boxOf(armies).left).toBeGreaterThanOrEqual(boxOf(minimap).left + 220);
+  const foot = boxOf(drawn.surface.querySelector<HTMLElement>(`[aria-label="${words.hud.places}"]`)!);
+  const map = boxOf(minimap);
+  expect(foot.left >= map.right || foot.top >= map.foot).toBe(true);
+  expect(foot.left).toBeGreaterThanOrEqual(0);
   expect(boxOf(armies).foot).toBeLessThanOrEqual(height);
   expect(boxOf(minimap).foot).toBeLessThanOrEqual(height);
 });
 
 describe("the top row of a computer", () => {
   const crownAt = (width: number, marks: number) => {
-    const wide = { all: 300, name: 200, none: 100 };
+    const wide = { name: 200, none: 100 };
     const view: FrameView = {
       ...desktop,
       groups: {
@@ -121,50 +149,15 @@ describe("the top row of a computer", () => {
       ...[...drawn.surface.querySelectorAll<HTMLElement>("[data-mark]")].map((mark) => pageLeft(mark) + 32),
     );
     const placesLeft = pageLeft(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.hud.places}"]`));
-    const quest = (["all", "name", "none"] as const).find((form) =>
+    const quest = (["name", "none"] as const).find((form) =>
       drawn.surface.querySelector(`section[aria-label="${form}"]`),
     );
     return { quest, clearOfThePlaces: right <= placesLeft };
   };
 
   it("shortens the quest's words before a mark of the day slides under the places", () => {
-    expect(crownAt(900, 1)).toEqual({ quest: "all", clearOfThePlaces: true });
     expect(crownAt(900, 4)).toEqual({ quest: "name", clearOfThePlaces: true });
     expect(crownAt(780, 4)).toEqual({ quest: "none", clearOfThePlaces: true });
-  });
-});
-
-describe("the day's marks beside a phone's lesson", () => {
-  it("stand two to a row, so five of them leave the lesson its width", () => {
-    let lessonWidth = 0;
-    const view: FrameView = {
-      ...desktop,
-      form: "phone",
-      partIn: (name) =>
-        name === "lesson"
-          ? {
-              build: ({ width }) => {
-                lessonWidth = width;
-                return column([], { width, height: 100 });
-              },
-            }
-          : null,
-      groups: {
-        ...EMPTY,
-        boons: () =>
-          Array.from({ length: 5 }, () =>
-            column([], { width: 46, height: 46, element: { tag: "section", attributes: { "data-mark": "" } } }),
-          ),
-      },
-    };
-    const drawn = drawPart(look, frameScreen(look, view, 360, 800));
-    clear = drawn.clear;
-    const marks = [...drawn.surface.querySelectorAll<HTMLElement>("[data-mark]")];
-    const perRow = Map.groupBy(marks, pageTop);
-    expect([...perRow.entries()].toSorted(([one], [other]) => one - other).map(([, row]) => row.length)).toEqual([
-      2, 2, 1,
-    ]);
-    expect(lessonWidth).toBeGreaterThan(220);
   });
 });
 
@@ -192,7 +185,7 @@ describe("a notice over a phone's map", () => {
   };
 
   it("moves the lesson below it, and gives the lesson its place back once it goes", () => {
-    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([52, 138, 52]);
+    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([60, 138, 60]);
   });
 });
 
@@ -248,7 +241,8 @@ describe("the Veil boss on the frame", () => {
     partIn: () => null,
     groups: {
       ...desktop.groups,
-      realm: null,
+      boons: null,
+      armies: ({ width }) => tokenRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
       boss: ({ width }) => ({ ...standing("boss", 56), width }),
       power: () => standing("power", 46),
     },
@@ -266,14 +260,14 @@ describe("the Veil boss on the frame", () => {
     expect(powerFoot).toBeLessThanOrEqual(pageTop(named(words.armies)));
   });
 
-  it("puts the beaten boss's power under the Realm on a computer, clear of the minimap", () => {
+  it("puts the beaten boss's power under the day's boons on a computer, clear of the minimap", () => {
     const named = drawnAt(
       { ...desktop, groups: { ...desktop.groups, power: () => standing("power", 46) } },
       1_440,
       900,
     );
     const top = pageTop(named("power"));
-    expect(top).toBeGreaterThanOrEqual(pageTop(named(words.realm)) + REALM_HEIGHT);
+    expect(top).toBeGreaterThanOrEqual(pageTop(named(BOONS)) + BOONS_HEIGHT);
     expect(top + 46).toBeLessThanOrEqual(pageTop(named(words.hud.minimap)));
   });
 });
@@ -293,7 +287,6 @@ describe("a group's one line in the table of seats", () => {
       quest: "questCard",
       minimap: "minimap",
       chat: "chat",
-      chatStrip: "chatStrip",
     } as const;
     return {
       ...desktop,
@@ -416,7 +409,7 @@ it.each([
       };
     };
     const [card, chat] = ["card", "chat"].map(edges);
-    expect(card!.foot - card!.top).toBe(Math.min(asked, height - 64 - 12 - 260 - 12));
+    expect(card!.foot - card!.top).toBe(Math.min(asked, height - 84 - 12 - 260 - 12));
     expect(chat!.top).toBeGreaterThan(card!.foot);
     expect(chat!.foot - chat!.top).toBeGreaterThanOrEqual(260);
     expect(chat!.foot).toBe(height - 12);

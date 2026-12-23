@@ -44,9 +44,7 @@ export const minimapCard = (look: HudLook, view: MinimapView, width: number): Ui
     pad: [ROOM, ROOM, ROOM, ROOM],
     label: words.hud.minimap,
     attributes: HUD_PART,
-    body: [
-      stack([panel({ face: "well", body: [map] }), row([hide], { width: inside, justify: "end", pad: [6, 6, 0, 0] })]),
-    ],
+    body: [stack([map, row([hide], { width: inside, justify: "end", pad: [6, 6, 0, 0] })])],
   });
 };
 

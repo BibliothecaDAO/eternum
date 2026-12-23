@@ -13,6 +13,7 @@ const CARD_ROOM = 4;
 const WORDS_PAD = 10;
 const ROW_CELL_HEIGHT = 40;
 const COLUMN_CELL_HEIGHT = 76;
+const BLOCK_HEIGHT = 60;
 
 export interface CardCell {
   key: string;
@@ -49,7 +50,6 @@ export interface RealmCardView {
   storeCard?: UiNode;
   rankUp?: RankUpView;
   home?: () => void;
-  ownCard?: { open: boolean; press: () => void };
   close?: () => void;
 }
 
@@ -106,39 +106,47 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number): Ui
   });
 };
 
+const crestMark = (
+  look: HudLook,
+  { crest, aspect, name }: Pick<RealmCardView, "crest" | "aspect" | "name">,
+  size: 40 | 46,
+): UiBox =>
+  kitOf(look).mark({
+    shape: "shield",
+    size,
+    iconUrl: iconUrl(crest.icon),
+    tint: crest.color,
+    label: aspect?.name ?? name,
+  });
+
+const realmName = (
+  look: HudLook,
+  { name, gloryTier, sealed }: Pick<RealmCardView, "name" | "gloryTier" | "sealed">,
+): UiBox =>
+  row([kitOf(look).name({ name, size: "place", tint: "gold", glory: gloryTier }), sealed && art("final-seal", 20)], {
+    gap: 4,
+    align: "center",
+  });
+
 const cardHead = (look: HudLook, view: RealmCardView): UiBox => {
-  const { name, sealed, gloryTier, crest, aspect, rank, home, ownCard, close } = view;
+  const { name, aspect, rank, home, close } = view;
   const { type, tone } = look;
-  const press = ownCard?.press ?? home;
+  const press = home;
   const identity = kitOf(look).panel({
     face: press ? "quiet" : "bare",
     grow: 1,
     pad: [8, WORDS_PAD, 8, 12],
-    label: !ownCard && home ? words.showMyRealm : name,
+    label: home ? words.showMyRealm : name,
     tip: aspect?.tip,
     press,
     disabled: !press,
-    chosen: ownCard?.open,
-    attributes: ownCard ? { "aria-expanded": String(ownCard.open) } : undefined,
     body: [
       row(
         [
-          kitOf(look).mark({
-            shape: "shield",
-            size: 40,
-            iconUrl: iconUrl(crest.icon),
-            tint: crest.color,
-            label: aspect?.name ?? name,
-          }),
+          crestMark(look, view, 40),
           column(
             [
-              row(
-                [
-                  kitOf(look).name({ name, size: "place", tint: "gold", glory: gloryTier }),
-                  sealed && art("final-seal", 20),
-                ],
-                { gap: 4, align: "center" },
-              ),
+              realmName(look, view),
               row(
                 [
                   aspect && art(aspect.icon, 16),
@@ -163,51 +171,42 @@ const cardHead = (look: HudLook, view: RealmCardView): UiBox => {
   });
 };
 
-export const realmStrip = (look: HudLook, view: RealmCardView): UiBox => {
-  const { rankUp } = view;
-  return kitOf(look).panel({
-    face: "strip",
-    section: true,
-    pad: [6, WORDS_PAD, 6, 6],
-    label: view.name,
-    attributes: HUD_PART,
-    body: [
-      row(
-        [
-          cardHead(look, view),
-          rankUp && text(rankUp.name, look.type.strong, look.tone.ink, { lines: 1 }),
-          rankUp && raiseTheRealm(look, rankUp),
-        ],
-        { gap: 8, align: "center" },
-      ),
-    ],
-  });
-};
-
-export const stockCells = ({ stores, troops }: RealmCardView): readonly CardCell[] => [
+const stockCells = ({ stores, troops }: Pick<RealmCardView, "stores" | "troops">): readonly CardCell[] => [
   ...stores,
   ...troops.filter(({ value }) => value !== "0"),
 ];
 
 export const stockBlock = (
   look: HudLook,
-  cells: readonly CardCell[],
-  { open, press }: NonNullable<RealmCardView["ownCard"]>,
+  { crest, name, sealed, gloryTier, aspect, rank, ...view }: RealmCardView,
+  { open, press }: { open: boolean; press: () => void },
 ): UiBox =>
   kitOf(look).panel({
-    face: "quiet",
+    face: "button",
+    pointed: true,
     chosen: open,
     press,
-    label: words.realmCard.stores,
-    height: look.control,
-    pad: [0, 12, 0, 12],
+    label: name,
+    height: BLOCK_HEIGHT,
+    pad: [0, 24, 0, 16],
     align: "center",
     justify: "center",
     attributes: { ...HUD_PART, "aria-expanded": String(open), "data-frame-realm": "" },
     body: [
       row(
-        cells.map((cell) => stockFigure(look, cell)),
-        { gap: 14, align: "center" },
+        [
+          crestMark(look, { crest, name, aspect }, 46),
+          column(
+            [
+              realmName(look, { name, gloryTier, sealed }),
+              text(aspect ? `${aspect.name} · ${rank}` : rank, look.type.label, look.tone.muted, { lines: 1 }),
+            ],
+            { gap: 1 },
+          ),
+          kitOf(look).rule({ height: 32, tint: "lineStrong" }),
+          ...stockCells(view).map((cell) => stockFigure(look, cell)),
+        ],
+        { gap: 12, align: "center" },
       ),
     ],
   });

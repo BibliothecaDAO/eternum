@@ -599,7 +599,7 @@ export const HUD_SHEET_STEPS = [
     play: async ({ browser, extraScreenshot }) => {
       browser.press("Escape");
       const before = await hudPartsAtRest(browser);
-      open(browser);
+      await open(browser);
       return { before, layout: await hudWithANewPart(browser, before), shot: extraScreenshot(name) };
     },
     verify: ({ played }) =>

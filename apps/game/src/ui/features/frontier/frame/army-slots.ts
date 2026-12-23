@@ -120,10 +120,10 @@ export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number
 const tokenBox = (look: HudLook, inside: readonly (UiNode | false | undefined)[], slot: SlotFrame): UiBox =>
   kitOf(look).panel({
     ...framedSlot(slot),
-    face: "quiet",
+    face: slot.chosen ? "quiet" : "cell",
     width: TOKEN_WIDTH,
-    gap: 4,
-    pad: [4, 0, 4, 0],
+    gap: slot.chosen ? 2 : 4,
+    pad: slot.chosen ? [4, 0, 10, 0] : [4, 0, 4, 0],
     align: "center",
     body: inside,
   });

@@ -225,7 +225,7 @@ const pressAt = (selector) => `(() => {
 
 const REALM = wordAt("realm");
 const CHAT = wordAt("chatWord");
-const OPEN_CHAT = `(document.querySelector('[data-chat-strip]') ?? document.querySelector('[aria-label="Places"] button[aria-label="${CHAT}"]'))`;
+const OPEN_CHAT = `document.querySelector('[aria-label="Places"] button[aria-label="${CHAT}"]')`;
 const CLOSE_CHAT = `document.querySelector('[data-chat-pane] button[aria-label="${wordAt("close")}"]')?.click()`;
 const [SURFACE, ...LOWER_LAYERS] = sharedWords.layerNames;
 const REALM_BUTTON = `[data-place-switch] button[aria-label="${REALM}"]`;

@@ -68,11 +68,7 @@
       "letters": "light",
       "fill": "#0c0913",
       "piece": "plate",
-      "states": {
-        "rest": { "shown": "pressed" },
-        "hover": { "shown": "pressed" },
-        "off": { "letters": "off" }
-      }
+      "states": { "rest": { "shown": "pressed" }, "hover": { "shown": "pressed" }, "off": { "letters": "off" } }
     },
     "primary": {
       "light": "surface",
@@ -157,6 +153,13 @@
       "fill": "#33363f",
       "sinks": 2,
       "states": { "chosen": { "letters": "chosen" }, "off": { "letters": "off" } }
+    },
+    "placeMiddle": {
+      "piece": "centre",
+      "letters": "light",
+      "fill": "#42454f",
+      "states": { "chosen": { "letters": "chosen" }, "off": { "letters": "off" } },
+      "sinks": 2
     }
   },
   "disc": {

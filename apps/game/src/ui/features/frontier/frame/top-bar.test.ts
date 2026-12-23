@@ -4,7 +4,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { type DayClock, dayClock } from "../hud/day-clock";
-import { dayMedallion, dayPill } from "./top-bar";
+import { dayPill, dayPlate, type QuestView } from "./top-bar";
 
 const look = hudLook("frontier", false);
 const HOUR = 3_600;
@@ -64,9 +64,36 @@ it.each([81, 84, 85])("counts the last %ih day down in its last hour and names n
   expect(tip.split(" · ")).toHaveLength(2);
 });
 
-it("wears the time left on a phone's sun", () => {
-  const drawn = drawPart(look, dayMedallion(look, { clock: MORNING, open: false, press: () => {} }));
-  clear = drawn.clear;
-  const sun = drawn.surface.querySelector(`button[aria-label="${words.todayWord}"]`)!;
-  expect(sun.textContent).toContain(words.dayLeftCompact(MORNING.secondsLeft));
+const QUEST: QuestView = {
+  icon: "hourglass",
+  label: "Build 1 / 1",
+  open: false,
+  standing: "completed",
+  color: look.tone.good,
+  running: false,
+  waits: true,
+  ringShare: 1,
+  barShare: 1,
+  badge: null,
+  press: () => {},
+};
+
+it("names the day on a phone, opens Today, and counts a quest only while its reward waits", () => {
+  const press = vi.fn();
+  const drawPlate = (quest: QuestView | null) => {
+    clear?.();
+    const drawn = drawPart(look, dayPlate(look, { clock: MORNING, open: false, press }, quest));
+    clear = drawn.clear;
+    const button = drawn.surface.querySelector<HTMLElement>(`button[aria-label="${words.todayWord}"]`)!;
+    return { button, waits: drawn.surface.querySelector(`[aria-label="${QUEST.label}"]`) !== null };
+  };
+  const { button } = drawPlate(null);
+  expect(button.textContent).toContain(`${words.day} ${MORNING.day}`);
+  button.click();
+  expect(press).toHaveBeenCalledOnce();
+  expect([null, { ...QUEST, waits: false }, QUEST].map((quest) => drawPlate(quest).waits)).toEqual([
+    false,
+    false,
+    true,
+  ]);
 });

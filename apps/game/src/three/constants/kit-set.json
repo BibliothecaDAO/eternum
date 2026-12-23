@@ -16,6 +16,18 @@
     "face": { "left": 5, "top": 5, "width": 325, "height": 155 },
     "ends": [125, 125]
   },
+  "centre": {
+    "drawn": ["rest", "hover", "pressed", "chosen", "mask"],
+    "face": { "left": 20, "top": 20, "width": 575, "height": 240 },
+    "ends": [105, 105],
+    "tips": [77, 77]
+  },
+  "centrenarrow": {
+    "drawn": ["rest", "hover", "pressed", "chosen", "mask"],
+    "face": { "left": 20, "top": 20, "width": 355, "height": 240 },
+    "ends": [105, 105],
+    "tips": [77, 77]
+  },
   "chevronleft": {
     "drawn": ["rest", "hover", "pressed", "chosen", "mask"],
     "face": { "left": 20, "top": 20, "width": 475, "height": 210 },

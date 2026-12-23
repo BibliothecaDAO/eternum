@@ -106,17 +106,20 @@ const present = (selector) => `document.querySelector(${JSON.stringify(selector)
 const CLOSE_WINDOW = inWindow(wordAt("close"));
 const SOUND = wordAt("settings.sound");
 const GRAPHICS = wordAt("settings.graphics");
+const QUEST_CHIP = "[data-daily-quest-chip]";
+const QUEST_CARD = { name: "quest-card", act: press(QUEST_CHIP), or: [OPEN_TODAY, press(QUEST_CHIP)] };
+
 const PANELS = [
   { name: "today", act: OPEN_TODAY },
   { name: "today-closed", act: OPEN_TODAY },
   {
     name: "shop",
-    act: press('[data-frame-bar] button[data-store="fragments"]'),
-    or: [pressNamed("[data-place-key]", SHOP)],
+    act: pressNamed("[data-place-key]", SHOP),
+    or: [press("[data-hud-menu]"), pressNamed('section[aria-label="Menu"] button', SHOP)],
   },
   { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed("[data-place-key]", SETTINGS)] },
   { name: "menu-closed", act: press("[data-hud-menu]"), or: [pressNamed("[data-place-key]", SETTINGS)] },
-  { name: "quest-card", act: press("[data-daily-quest-chip]") },
+  QUEST_CARD,
   {
     name: "army",
     act: press('[aria-label="Armies"] button'),
@@ -124,30 +127,18 @@ const PANELS = [
 ].map((step) => ({ ...step, laidOut: true }));
 
 const SHOP_ENTRY = `(() => {
-  const fragments = document.querySelector('[data-frame-bar] button[data-store="fragments"]') !== null;
+  const menu = document.querySelector("[data-hud-menu]") !== null;
   const place = [...document.querySelectorAll("[data-place-key]")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
-  const tab = [...document.querySelectorAll('[aria-label="Places"] button:not([data-place-key])')].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
-  return { fragments, place, tab };
+  return { menu, place };
 })()`;
 
-const SIGNS = `({
-  tones: [...document.querySelectorAll("[data-medallion]")].map((medallion) => medallion.dataset.tone),
-})`;
-
 const shopEntryCheck = (entry, phone) => ({
-  check: phone ? "the top bar opens the shop from Fragments, and no tab is the shop" : "the shop is a place",
-  ok: phone ? entry.fragments && !entry.tab : entry.place && !entry.fragments,
+  check: phone ? "the Menu leads to the shop, and no place is the shop" : "the shop is a place",
+  ok: phone ? entry.menu && !entry.place : entry.place,
   entry,
 });
 
-const signsCheck = (signs) => ({
-  check: "the day's Boon and Bane each stand as a medallion",
-  ok: signs.tones.includes("good") && signs.tones.includes("ember"),
-  signs,
-});
-
-const STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null`;
-const QUEST_CARD = { name: "quest-card", act: press("[data-daily-quest-chip]") };
+const STANDING = `document.querySelector("[data-quest-standing]")?.dataset.questStanding ?? null`;
 const collect = (word, standing) => ({
   name: "collected",
   act: pressNamed("[data-quest-layout] button", wordAt(`dayBanner.${word}`)),
@@ -201,7 +192,7 @@ const MATCH_WINDOWS = [
   },
   { name: "graphics-closed", act: CLOSE_WINDOW, shows: windowNamed(SETTINGS) },
   { name: "settings-closed", act: CLOSE_WINDOW, shows: `!(${present('[role="dialog"]')})` },
-  { name: "chat", act: press("[data-chat-strip]"), or: [pressPlace(wordAt("chatWord"))], shows: present(LONG_MESSAGE) },
+  { name: "chat", act: pressPlace(wordAt("chatWord")), shows: present(LONG_MESSAGE) },
   {
     name: "message-pressed",
     act: press(`${LONG_MESSAGE} button`),
@@ -382,7 +373,6 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
   record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
-  if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(SIGNS)));
   if (FLOWS[scenario]) await playFlow(b, devTools, out, record, size);
   if (size.phone && scenario === KEYBOARD_SCENARIO) await proveDeployOnKeyboard(b, devTools, out, record, size);
   return record;

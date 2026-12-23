@@ -125,11 +125,8 @@ const PHONE_PLACE_PRESSES = {
   },
 };
 
-const DESKTOP_CHAT_STRIP = "[data-chat-strip]";
-
 export async function openPlace(browser, word) {
-  if (onADesktop() && word === HUD_WORDS.chat) browser.run(["click", DESKTOP_CHAT_STRIP]);
-  else if (onADesktop()) browser.clickTab(word);
+  if (onADesktop()) browser.tapPlace(word);
   else await PHONE_PLACE_PRESSES[word](browser);
 }
 
@@ -778,7 +775,15 @@ export const buttonNamed = (name) => `JSON.stringify((() => {
   return { offset: [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)] };
 })())`;
 
+const QUEST_CHIP = "[data-daily-quest-chip]";
+
+export async function showDailyQuestChip(browser) {
+  if (!onADesktop() && !browser.read(`Boolean(document.querySelector('${QUEST_CHIP}, [data-daily-quest]'))`))
+    browser.click(HUD_WORDS.today);
+}
+
 export async function openDailyQuestIfChip(browser) {
+  await showDailyQuestChip(browser);
   const ready = await readUntil(
     () =>
       browser.read(
@@ -1604,7 +1609,10 @@ export const HUD_SHEETS = [
   ["today", (browser) => browser.click(HUD_WORDS.today)],
   [
     "quest",
-    (browser) => browser.read(`(() => { document.querySelector("[data-daily-quest-chip]")?.click(); return true; })()`),
+    async (browser) => {
+      await showDailyQuestChip(browser);
+      browser.read(`(() => { document.querySelector("[data-daily-quest-chip]")?.click(); return true; })()`);
+    },
   ],
 ];
 

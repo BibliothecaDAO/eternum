@@ -3,7 +3,7 @@ import { image, row, stack, text, type UiBox, type UiElement, type UiNode, type 
 import { type BadgeOptions, badgeOf } from "./badge";
 import { plateOf } from "./plate";
 
-const PIECES = { left: "placeLeft", right: "placeRight" } as const;
+const PIECES = { left: "placeLeft", middle: "placeMiddle", right: "placeRight" } as const;
 const SLOPE = 34 / 52;
 const FAINT = 0.6;
 const WORD = { size: 12, line: 15 } as const;
@@ -36,8 +36,10 @@ interface PlacePieceOptions {
 
 export const slopeAcross = (height: number): number => (height / 2) * SLOPE;
 
-export const leanOf = (way: PlaceWay, height: number, rise: number): number =>
-  way === "left" ? rise * SLOPE : slopeAcross(height) - rise * SLOPE;
+export const leanOf = (way: PlaceWay, height: number, rise: number): number => {
+  const depth = slopeAcross(height);
+  return { left: rise * SLOPE, middle: depth / 2, right: depth - rise * SLOPE }[way];
+};
 
 export const placePieceOf = (look: UiLook) => {
   const { type, tone } = look;
@@ -66,7 +68,15 @@ export const placePieceOf = (look: UiLook) => {
 
   const piece = (
     inside: readonly UiNode[],
-    { way, chosen, key, offset, element }: Pick<PlacePieceOptions, "way" | "chosen" | "key" | "offset" | "element">,
+    {
+      way,
+      chosen,
+      key,
+      offset,
+      element,
+    }: Pick<PlacePieceOptions, "way" | "chosen" | "key" | "offset"> & {
+      element?: UiElement;
+    },
     { width, height }: Pick<PlacePieceSize, "width" | "height">,
   ): UiBox => plate(stack(inside, { key, width, height, offset, element }), { face: PIECES[way], chosen });
 

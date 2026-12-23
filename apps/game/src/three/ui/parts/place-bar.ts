@@ -2,6 +2,7 @@ import { SIGN_PICTURE } from "../../constants/kit-pictures";
 import { titled, type UiLook } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiTextStyle } from "../ui-node";
 import { textWidth } from "../ui-type";
+import { placeFootOf, type PlaceFootOptions } from "./place-foot";
 import { leanOf, placePieceOf, type PlaceWay, slopeAcross } from "./place-piece";
 import { plateOf } from "./plate";
 
@@ -31,7 +32,7 @@ interface PlaceBarOptions {
   open: (href: string) => void;
 }
 
-interface PlaceBarScreen {
+export interface PlaceBarScreen {
   width: number;
   phone: boolean;
 }
@@ -83,7 +84,17 @@ export const placeBarOf = (look: UiLook) => {
   const { placePiece, piece, picture } = placePieceOf(look);
   const large: UiTextStyle = { ...type.labelStrong, size: BESIDE.letters, line: 22, spacing: BESIDE.spacing };
 
-  const placeBar = (options: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
+  const placeFoot = placeFootOf(look);
+
+  function placeBar(options: PlaceFootOptions, screen: PlaceBarScreen): UiBox;
+  function placeBar(options: PlaceBarOptions, screen: PlaceBarScreen): UiBox;
+  function placeBar(options: PlaceBarOptions | PlaceFootOptions, screen: PlaceBarScreen): UiBox {
+    return "switching" in options
+      ? placeFoot(options, screen.phone ? screen.width : undefined)
+      : homeBar(options, screen);
+  }
+
+  const homeBar = (options: PlaceBarOptions, screen: PlaceBarScreen): UiBox => {
     const { label, play, before, after, chosen, open } = options;
     const { phone } = screen;
     const measures = measuresAt(screen);

@@ -82,7 +82,7 @@ const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiB
     section: true,
     edge: lesson.completed ? "good" : undefined,
     width,
-    pad: [6, 2, 6, 2],
+    pad: look.phone ? [12, 12, 12, 12] : [8, 24, 8, 24],
     label: `${lesson.speaker}: ${lesson.title}`,
     attributes: { ...HUD_PART, ...lesson.attributes },
     body: [row(parts, { gap: 8, align: "center" })],

@@ -7,15 +7,10 @@ import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import type { BoonToday } from "../day/boon-face";
 import { dayClock } from "../hud/day-clock";
 
-export const useBoonMarks = (
-  boons: readonly BoonToday[],
-  rules: ExpeditionRules,
-  look: HudLook,
-  size: MarkOptions["size"],
-): MarkOptions[] => {
+export const useBoonMarks = (boons: readonly BoonToday[], rules: ExpeditionRules, look: HudLook): MarkOptions[] => {
   const share = dayClock(rules, useNowSeconds()).shareLeft ?? 0;
   return boons.map(({ effect, icon, line }) => {
     const tint = effect === "boon" ? look.tone.good : look.tone.bane;
-    return { iconUrl: iconUrl(icon), label: line, tint, ring: { share, tint }, size };
+    return { iconUrl: iconUrl(icon), label: line, tint, ring: { share, tint }, size: 32 };
   });
 };

@@ -1,9 +1,8 @@
 import { words } from "@/ui/design-system/kit/words";
-import { formatShort } from "@bibliothecadao/types";
 
 import type { HudSurface } from "../hud/frontier-nav";
 import { feedInBar, type HudNavForm, useHudPlaces } from "../hud/hud-places";
-import type { GloryView, PlaceView } from "./places";
+import type { PlaceView } from "./places";
 
 const DESKTOP_ORDER = [
   "research",
@@ -11,6 +10,7 @@ const DESKTOP_ORDER = [
   "season",
   "achievements",
   "shop",
+  "chat",
   "settings",
 ] as const satisfies readonly HudSurface[];
 
@@ -63,6 +63,3 @@ export const usePlaceViews = (input: PlacesInput): PlaceView[] => {
   });
   return DESKTOP_ORDER.flatMap((key) => desktop.get(key) ?? []);
 };
-
-export const gloryView = (glory: number | undefined): GloryView | null =>
-  glory ? { value: formatShort(glory), tip: words.deep.glory(glory) } : null;
