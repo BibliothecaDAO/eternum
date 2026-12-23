@@ -271,7 +271,7 @@ it("writes a name too long for one line on two, never cut", () => {
 });
 
 it("wraps a foot's note beside its button, never under it", () => {
-  const line = "Needs 25K Labor, storage holds 20K";
+  const line = "A note as long as two lines beside it";
   view.show(() =>
     overPage(
       PAGE,
