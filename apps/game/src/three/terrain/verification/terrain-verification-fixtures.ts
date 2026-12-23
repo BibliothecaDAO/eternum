@@ -16,22 +16,19 @@ const ALL_BIOMES_ROWS = 16;
 const TERRAIN_ANCHOR_COLUMNS = 18;
 const TERRAIN_ANCHOR_ROWS = 12;
 
-const TERRAIN_VERIFICATION_SCENE_IDS = Object.freeze([
-  "all-biomes",
-  "temperate-grove",
-  "owned-roads",
-  "settlement-regrowth",
-  "tropical-coast",
-  "arid-basin",
-  "cold-front",
-  "scorched-ridge",
-  "fog-island",
-  "fog-coast",
-  "fog-frontier",
-  "fog-reveal",
-] as const);
-
-type TerrainVerificationSceneId = (typeof TERRAIN_VERIFICATION_SCENE_IDS)[number];
+type TerrainVerificationSceneId =
+  | "all-biomes"
+  | "temperate-grove"
+  | "owned-roads"
+  | "settlement-regrowth"
+  | "tropical-coast"
+  | "arid-basin"
+  | "cold-front"
+  | "scorched-ridge"
+  | "fog-island"
+  | "fog-coast"
+  | "fog-frontier"
+  | "fog-reveal";
 type TerrainBiomeAnchorSceneId = Exclude<TerrainVerificationSceneId, "all-biomes" | `fog-${string}`>;
 const TERRAIN_REVEAL_TARGET = Object.freeze({ col: 2, row: 4 });
 const ROAD_VERIFICATION_ANCHORS: readonly TerrainRoadAnchor[] = Object.freeze([
