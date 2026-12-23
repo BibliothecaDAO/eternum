@@ -17,10 +17,10 @@ import type { PlaceDoors } from "./place-frame";
 import { useRaceRank } from "./race-rank";
 
 const DOORS = {
-  skins: { iconUrl: placePicture("skins"), word: words.launcherHome.skins, href: COSMETICS_PATH },
-  season: { iconUrl: placePicture("season"), word: words.desktopAppPlace.season, href: "/season" },
-  shop: { iconUrl: placePicture("shop"), word: words.desktopAppPlace.shop, href: FRAGMENTS_PATH },
-  chat: { iconUrl: placePicture("chat"), word: words.chat.chat, href: "/chat" },
+  skins: { iconUrl: placePicture("skins"), word: words.placeBar.skins, href: COSMETICS_PATH },
+  season: { iconUrl: placePicture("season"), word: words.placeBar.season, href: "/season" },
+  shop: { iconUrl: placePicture("shop"), word: words.placeBar.shop, href: FRAGMENTS_PATH },
+  chat: { iconUrl: placePicture("chat"), word: words.placeBar.chat, href: "/chat" },
 } as const satisfies PlaceDoors["doors"];
 const SETTINGS: PlaceDoor = {
   iconUrl: placePicture("settings"),

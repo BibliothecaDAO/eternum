@@ -8,7 +8,7 @@ import { bigTitle, button, iconButton, name, placeBar, type PlaceDoor, price, sh
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
-import { words } from "@/ui/design-system/kit/words";
+import { PLACE_BAR, words } from "@/ui/design-system/kit/words";
 
 import type { Purse } from "./use-purse";
 
@@ -50,8 +50,10 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
 type Open = (path: string) => void;
 type PlayAtTheMiddle = Parameters<typeof placeBar>[0]["play"];
 
+type DoorName = Exclude<(typeof PLACE_BAR)[number], "play">;
+
 export interface PlaceDoors {
-  doors: Record<"skins" | "season" | "shop" | "chat", PlaceDoor>;
+  doors: Record<DoorName, PlaceDoor>;
   settings: PlaceDoor;
   order: number | null;
   follow: Open;
@@ -80,6 +82,9 @@ export const settingsDoor = ({ settings, follow }: Pick<PlaceDoors, "settings" |
   return { ...gear, width: SETTINGS.width, height: SETTINGS.height };
 };
 
+const PLAY_AT = PLACE_BAR.indexOf("play");
+const isDoor = (name: (typeof PLACE_BAR)[number]): name is DoorName => name !== "play";
+
 export const placeDoorsBar = (
   { doors, order, follow }: PlaceDoors,
   { play, chosen = null }: { play: PlayAtTheMiddle; chosen?: string | null },
@@ -89,8 +94,12 @@ export const placeDoorsBar = (
     {
       label: words.app.play,
       play: play && { ...play, signUrl: order === null ? undefined : orderSign(orderMeaning(order)) },
-      before: [doors.skins, doors.season],
-      after: [doors.shop, doors.chat],
+      before: PLACE_BAR.slice(0, PLAY_AT)
+        .filter(isDoor)
+        .map((name) => doors[name]),
+      after: PLACE_BAR.slice(PLAY_AT)
+        .filter(isDoor)
+        .map((name) => doors[name]),
       chosen,
       open: follow,
     },

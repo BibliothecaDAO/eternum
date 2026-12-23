@@ -120,12 +120,9 @@ export const frontierPhrases = (
   nativeFragments,
   nativeOaths,
   {
-    appWords,
+    barPlaces,
     buildGroups,
-    chatWords,
-    appPlaceWords,
     hallWords,
-    homeWords,
     profileWords,
     fragmentsPageWords,
     relicWords,
@@ -217,13 +214,7 @@ export const frontierPhrases = (
   );
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
-  const appPlacesAnd = listAnd([
-    homeWords.skins,
-    appPlaceWords.season,
-    appWords.play,
-    appPlaceWords.shop,
-    chatWords.chat,
-  ]);
+  const appPlacesAnd = listAnd(barPlaces);
   const staminaRule = `Refills 100% of one army's bar. Each next Stamina Refill on that army today gives ${n(nativeFragments.STAMINA_REFILL_DECAY_PERCENT)}% less, resetting each game day. Above the ${sharedWords.layerNames[3]} only.`;
   const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
   const allPayTokens = listOr(Object.values(mainnetTokens).map((token) => token.symbol));
@@ -692,21 +683,20 @@ export const loadBalanceSources = async () => {
       join(here, "../../../contracts/l3/world-native/schema/commands.gen.ts"),
     );
     const {
+      PLACE_BAR: placeBar,
       words: {
         buildGroups,
-        chat: chatWords,
-        desktopAppPlace: appPlaceWords,
+        placeBar: placeBarWords,
         hall: hallWords,
-        launcherHome: homeWords,
         profile: profileWords,
         fragmentsPage: fragmentsPageWords,
         relic: relicWords,
         settings: settingsWords,
         shop: shopWords,
         wallet: walletWords,
-        app: appWords,
       },
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/kit/words.ts"));
+    const barPlaces = placeBar.map((place) => placeBarWords[place]);
     const { STARKNET_WALLETS: starknetWallets } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/modules/identity/starknet-wallets.ts"),
     );
@@ -790,12 +780,9 @@ export const loadBalanceSources = async () => {
       nativeQuest,
       nativeResearch,
       nativeRules,
-      appWords,
+      barPlaces,
       buildGroups,
-      chatWords,
-      appPlaceWords,
       hallWords,
-      homeWords,
       profileWords,
       fragmentsPageWords,
       relicWords,

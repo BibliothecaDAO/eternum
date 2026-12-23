@@ -35,7 +35,6 @@ export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
 }
 
 const NOTE_ABOVE = 6;
-const PLATE = { phone: 176, desktop: 250 } as const;
 const NEWS = { least: 250, most: 340, press: { phone: 96, desktop: 80 } } as const;
 const INVITE_WIDTH = 380;
 const FOOT_ALONE = 24;
@@ -84,7 +83,7 @@ const linkCard = ({ isLinkUnknown, invite }: HomeFacts, width: number): UiBox | 
 };
 
 const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
-  const { side, top, headHeight } = placeMeasures(true);
+  const { side, top, headHeight, plateWidth } = placeMeasures(true);
   const inside = width - side * 2;
   const held = facts.purse && heldFragments(facts.purse, facts.follow, true);
   const atRight = row([held, settingsDoor(facts, true)], { gap: HEAD_GAP, align: "center" });
@@ -92,7 +91,7 @@ const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
   const waits = facts.news?.action ? { ...newsPlate(facts.news, NEWS.press.phone), width: inside } : null;
   return column(
     [
-      row([whoStands(facts, Math.min(PLATE.phone, room), true) ?? row([]), atRight], {
+      row([whoStands(facts, Math.min(plateWidth, room), true) ?? row([]), atRight], {
         width: inside,
         height: headHeight,
         align: "center",
@@ -107,10 +106,10 @@ const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
 };
 
 const desktopHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
-  const { side, top } = placeMeasures(false);
+  const { side, top, plateWidth } = placeMeasures(false);
   const atLeft = column(
     [
-      whoStands(facts, PLATE.desktop, false),
+      whoStands(facts, plateWidth, false),
       facts.news && desktopNews(facts.news),
       linkCard(facts, facts.isLinkUnknown ? NEWS.most : INVITE_WIDTH),
       facts.failure && failurePlate(facts.failure),

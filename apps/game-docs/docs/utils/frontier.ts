@@ -41,7 +41,7 @@ import {
   RELIC_KINDS,
   relicMeaning,
 } from "../../../game/src/ui/design-system/domain-icon-meaning";
-import { words } from "../../../game/src/ui/design-system/kit/words";
+import { PLACE_BAR, words } from "../../../game/src/ui/design-system/kit/words";
 import { oathEffectDescription, oathName, oathRule } from "../../../game/src/ui/features/frontier/army/oath-details";
 import { placeGainLine } from "../../../game/src/ui/features/frontier/build/place-gain";
 import { boonTable } from "./boon-table";
@@ -125,13 +125,7 @@ const allLayersAnd = listAnd(
 );
 const buildGroupsList = listAnd(Object.values(words.buildGroups));
 const settingsQualitiesOr = listOr(Object.values(words.settings.qualities));
-const appPlacesAnd = listAnd([
-  words.launcherHome.skins,
-  words.desktopAppPlace.season,
-  words.app.play,
-  words.desktopAppPlace.shop,
-  words.chat.chat,
-]);
+const appPlacesAnd = listAnd(PLACE_BAR.map((place) => words.placeBar[place]));
 const allPayTokens = listOr(Object.values(MAINNET_TOKENS).map((token) => token.symbol));
 const LAYERSWAP_NETWORK_NAMES = {
   BASE_MAINNET: "Base",

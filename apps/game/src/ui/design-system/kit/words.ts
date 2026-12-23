@@ -3162,6 +3162,15 @@ const LAUNCHER_HOME_WORDS = {
   prizeOnTheWay: "Your prize is on the way",
   onDay: (title: string, day: number) => `${title} · ${DAY} ${formatExact(day)}`,
 } as const;
+
+export const PLACE_BAR = ["skins", "season", "play", "shop", "chat"] as const;
+const PLACE_BAR_WORDS: Record<(typeof PLACE_BAR)[number], string> = {
+  skins: LAUNCHER_HOME_WORDS.skins,
+  season: WORDS.season,
+  play: WORDS.play,
+  shop: WORDS.shop,
+  chat: CHAT_WORDS.chat,
+};
 const LAUNCHER_ISLANDS_WORDS = {
   closed: "Closed",
 } as const;
@@ -3417,6 +3426,7 @@ const en = {
   invalidRealmNumber: INVALID_REALM_NUMBER,
   homeStep: HOME_STEP_WORDS,
   launcherHome: LAUNCHER_HOME_WORDS,
+  placeBar: PLACE_BAR_WORDS,
   launcherIslands: LAUNCHER_ISLANDS_WORDS,
   launcherFounding: LAUNCHER_FOUNDING_WORDS,
   launcherVictory: LAUNCHER_VICTORY_WORDS,
