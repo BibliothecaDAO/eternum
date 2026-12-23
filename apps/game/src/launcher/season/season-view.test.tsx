@@ -123,6 +123,7 @@ vi.mock("@/shell/herald", async (importOriginal) => {
   };
 });
 afterEach(() => {
+  window.history.replaceState(null, "", "/");
   reads.directory = DIRECTORY_DOWN;
   reads.board = BOARD_WAITING;
   reads.settled = NO_HISTORY;

@@ -76,7 +76,6 @@ export const openLauncherPage = async (
     isLeft = true;
     await act(async () => root.unmount());
     leaveLayers();
-    window.history.replaceState(null, "");
     page.remove();
   };
   leavings.push(leave);
