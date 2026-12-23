@@ -8,7 +8,6 @@ import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { SurfaceFrame, SurfaceHost } from "@/ui/design-system/molecules/popover";
 
 import { HudSelect, HudSheet } from "./hud-elements";
-import { Sheet } from "./sheet";
 
 const ARCHER_T1 = troopName(TroopType.Archer, "T1", false);
 
@@ -90,22 +89,6 @@ const SURFACES: {
     isOpen: () => document.querySelector(".ui-sheet") !== null,
     // A HUD sheet leaves the stage playable: no press outside closes it, its own cross does.
     pressOutside: () => document.querySelector<HTMLButtonElement>('.ui-sheet button[aria-label="Close"]')!.click(),
-  },
-  {
-    name: "the kit sheet",
-    open: (select, onClose) =>
-      render(
-        <OpenWhile
-          onClose={onClose}
-          sheet={(close) => (
-            <Sheet label="Build" onClose={close}>
-              {select}
-            </Sheet>
-          )}
-        />,
-      ),
-    isOpen: () => document.querySelector(".frontier-sheet") !== null,
-    pressOutside: () => document.querySelector<HTMLButtonElement>("button[aria-hidden]")!.click(),
   },
 ];
 

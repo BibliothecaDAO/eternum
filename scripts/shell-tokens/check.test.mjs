@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { configColorsOf, findStylesheetViolations, findViolations, fontsOf, unlisted } from "./check.mjs";
+import {
+  configColorsOf,
+  findStylesheetViolations,
+  findViolations,
+  fontsOf,
+  SHELL_CLASSES,
+  unlisted,
+} from "./check.mjs";
 
 const FONTS = ["game", "display", "ui", "body"];
 const COLORS = ["gold", "danger", "light-red", "order"];
@@ -129,6 +136,5 @@ html, body { text-shadow: 2px 2px 4px hsl(60 100% 50% / 0.1); }`,
 
 test("the real stylesheet's shell classes are scanned: each one appears in a rule", () => {
   const css = readFileSync(new URL("../../apps/game/src/index.css", import.meta.url), "utf8");
-  for (const name of ["frontier-primary", "frontier-sheet", "plate", "plate-title", "painted", "leather"])
-    assert.match(css, new RegExp(`\\.${name}\\b[^{]*\\{`));
+  for (const name of SHELL_CLASSES) assert.match(css, new RegExp(`\\.${name}(?![\\w-])[^{]*\\{`));
 });

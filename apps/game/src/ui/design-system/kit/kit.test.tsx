@@ -1,8 +1,7 @@
-import { act, StrictMode } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sheetsInHistory, sheetsSteppedBack } from "@/testing/sheet-history";
 
 import { ClockLine } from "./clock-line";
 import { DayDial } from "./day-dial";
@@ -10,8 +9,6 @@ import { ListRow } from "./list-row";
 import { Pill } from "./pill";
 import { Portrait } from "./portrait";
 import { shortfallLine, staminaShortfall } from "./reasons";
-import { Sheet } from "./sheet";
-import { pushPage } from "@/utils/page-layers";
 import { StoreBar } from "./store-bar";
 import { words } from "./words";
 
@@ -26,10 +23,9 @@ beforeEach(() => {
   root = createRoot(host);
 });
 
-afterEach(async () => {
+afterEach(() => {
   act(() => root.unmount());
   host.remove();
-  await sheetsSteppedBack();
 });
 
 describe("the clock", () => {
@@ -148,205 +144,6 @@ describe("ListRow", () => {
     expect(link).toContain('target="_blank"');
     expect(link).toContain('rel="noopener noreferrer"');
     expect(link).toContain('aria-current="true"');
-  });
-});
-
-describe("Sheet", () => {
-  const renderSheet = (onClose: () => void) =>
-    act(() =>
-      root.render(
-        <Sheet label="Deploy" onClose={onClose}>
-          <p>rows</p>
-        </Sheet>,
-      ),
-    );
-
-  it("closes from its handle, a tap on the stage and Escape", () => {
-    const onClose = vi.fn();
-    renderSheet(onClose);
-    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-    act(() => host.querySelector<HTMLButtonElement>("button[aria-hidden]")!.click());
-    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
-    expect(onClose).toHaveBeenCalledTimes(3);
-  });
-
-  it("takes the Escape that closes it, so the same press backs out of nothing else", () => {
-    const onClose = vi.fn();
-    renderSheet(onClose);
-    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    act(() => void document.body.dispatchEvent(escape));
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(escape.defaultPrevented).toBe(true);
-  });
-
-  it("closes only the topmost stacked sheet on Escape", async () => {
-    const closeLower = vi.fn();
-    const closeUpper = vi.fn();
-    act(() =>
-      root.render(
-        <>
-          <Sheet label="Lower" onClose={closeLower}>
-            <p>lower</p>
-          </Sheet>
-          <Sheet label="Upper" onClose={closeUpper}>
-            <p>upper</p>
-          </Sheet>
-        </>,
-      ),
-    );
-    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
-    expect(closeUpper).toHaveBeenCalledTimes(1);
-    expect(closeLower).not.toHaveBeenCalled();
-
-    act(() =>
-      root.render(
-        <Sheet label="Lower" onClose={closeLower}>
-          <p>lower</p>
-        </Sheet>,
-      ),
-    );
-    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
-    expect(closeLower).toHaveBeenCalledTimes(1);
-    await vi.waitFor(() => expect(sheetsInHistory()).toHaveLength(1));
-  });
-
-  const stacked = (withUpper: boolean) => (
-    <>
-      <Sheet label="Lower" onClose={() => {}}>
-        <p>lower</p>
-      </Sheet>
-      {withUpper && (
-        <Sheet label="Upper" onClose={() => {}}>
-          <p>upper</p>
-        </Sheet>
-      )}
-    </>
-  );
-
-  it("leaves no entry of its own when two stacked sheets close back to back, so one system back leaves the page", async () => {
-    const page = { page: "under the sheets" };
-    window.history.pushState(page, "");
-    act(() => root.render(stacked(true)));
-    expect(sheetsInHistory()).toHaveLength(2);
-    act(() => root.render(stacked(false)));
-    act(() => root.render(null));
-    await vi.waitFor(() => expect(window.history.state).toEqual(page));
-  });
-
-  it("opens a sheet on the page's own entry when it mounts while two closed sheets still step back", async () => {
-    const page = { page: "under the sheets" };
-    window.history.pushState(page, "");
-    const closeLater = vi.fn();
-    const browserBack = window.history.back.bind(window.history);
-    const back = vi.spyOn(window.history, "back").mockImplementationOnce(() => {
-      browserBack();
-      act(() =>
-        root.render(
-          <Sheet label="Later" onClose={closeLater}>
-            <p>later</p>
-          </Sheet>,
-        ),
-      );
-    });
-    act(() => root.render(stacked(true)));
-    act(() => root.render(null));
-    await vi.waitFor(() => expect(window.history.state).toMatchObject({ ...page, kitSheets: [expect.anything()] }));
-    expect(closeLater).not.toHaveBeenCalled();
-    back.mockRestore();
-
-    act(() => window.history.back());
-    await vi.waitFor(() => expect(closeLater).toHaveBeenCalledTimes(1));
-    expect(window.history.state).toEqual(page);
-  });
-
-  it("lets a page pushed in the press that closes a sheet take over the sheet's entry, so one back returns under it", async () => {
-    const page = { page: "under the sheet" };
-    window.history.pushState(page, "");
-    const pageUrl = window.location.pathname;
-    const pushed = vi.fn();
-    act(() => root.render(stacked(false)));
-    act(() => root.render(null));
-    pushPage("/the-next-place", pushed);
-    expect([window.location.pathname, window.history.state, pushed.mock.calls.length]).toEqual([
-      "/the-next-place",
-      {},
-      1,
-    ]);
-
-    act(() => window.history.back());
-    await vi.waitFor(() => expect(window.location.pathname).toBe(pageUrl));
-    expect(window.history.state).toEqual(page);
-  });
-
-  it("holds a page pushed while a closed sheet still steps back until the step has landed, so the push is not lost", async () => {
-    const page = { page: "under the sheet" };
-    window.history.pushState(page, "");
-    const pageUrl = window.location.pathname;
-    const entriesUpToThePage = window.history.length;
-    const pushed = vi.fn();
-    const browserBack = window.history.back.bind(window.history);
-    const back = vi.spyOn(window.history, "back").mockImplementationOnce(() => {
-      browserBack();
-      pushPage("/the-next-place", pushed);
-    });
-    act(() => root.render(stacked(false)));
-    act(() => root.render(null));
-    await vi.waitFor(() => expect(pushed).toHaveBeenCalledTimes(1));
-    expect([window.location.pathname, window.history.state, window.history.length]).toEqual([
-      "/the-next-place",
-      {},
-      entriesUpToThePage + 1,
-    ]);
-    back.mockRestore();
-
-    act(() => window.history.back());
-    await vi.waitFor(() => expect(window.location.pathname).toBe(pageUrl));
-    expect(window.history.state).toEqual(page);
-  });
-
-  it("on a desktop closes from its own cross, never a back arrow", () => {
-    const onClose = vi.fn();
-    renderSheet(onClose);
-    const closes = host.querySelectorAll<HTMLButtonElement>('button[aria-label="Close"]');
-    expect(closes).toHaveLength(2);
-    expect(host.querySelector('button[aria-label="Back"]')).toBeNull();
-    act(() => closes[1]!.click());
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("closes on the system back, which leaves the page under it where it was", () => {
-    const onClose = vi.fn();
-    renderSheet(onClose);
-    // Its own entry, on top of the page's: the system back leaves that one where it was.
-    expect(sheetsInHistory()).toHaveLength(1);
-    act(() => {
-      window.history.replaceState(null, "");
-      window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
-    });
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("a Sheet closed in the tick it opened", () => {
-  it("steps back off its history entry once, even under React's double mount", () => {
-    vi.useFakeTimers();
-    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
-    act(() =>
-      root.render(
-        <StrictMode>
-          <Sheet label="Deploy" onClose={() => {}}>
-            <p>rows</p>
-          </Sheet>
-        </StrictMode>,
-      ),
-    );
-    act(() => root.render(<StrictMode>{null}</StrictMode>));
-    vi.runAllTimers();
-    expect(back).toHaveBeenCalledTimes(1);
-    back.mockRestore();
-    vi.useRealTimers();
-    window.history.replaceState(null, "");
-    window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
   });
 });
 

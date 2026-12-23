@@ -71,14 +71,13 @@ test("a control the sheet replaced stays retired however it draws now: every kit
     [
       "ui/design-system/atoms/number-input.tsx",
       "ui/design-system/atoms/tab/tab-list.tsx",
-      "ui/design-system/kit/sheet.tsx",
       "ui/design-system/kit/tier-chip.tsx",
       "ui/design-system/kit/season-row.tsx",
       "ui/design-system/kit/pill.tsx",
       "ui/design-system/kit/reason-plate.tsx",
       "ui/features/world/components/entities/collapsible-bubble.tsx",
     ].map(isRetired),
-    [true, true, true, true, true, true, true, true],
+    [true, true, true, true, true, true, true],
   ));
 
 test("only what the sheet is made of passes in the kit: its elements, the sheet's close behaviour, the tip line, helpers", () =>

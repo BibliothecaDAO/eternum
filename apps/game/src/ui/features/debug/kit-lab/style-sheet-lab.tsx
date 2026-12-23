@@ -9,7 +9,6 @@ import AtomButton from "@/ui/design-system/atoms/button";
 import { OVERLAY_SURFACE_BASE } from "@/ui/design-system/atoms/overlay-surface";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { TipLine } from "@/ui/design-system/kit/named-tips";
-import { Sheet as KitSheet } from "@/ui/design-system/kit/sheet";
 import { costLine } from "@/ui/design-system/kit/price-faces";
 import { SurfaceFrame } from "@/ui/design-system/molecules/popover";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
@@ -1402,14 +1401,6 @@ const SheetSection = () => (
           </HudChip>
           <HudButton kind="primary">Refill</HudButton>
         </HudSheet>
-      </div>
-    }
-    today={
-      <div className={SHEET_FRAME}>
-        <KitSheet label="Refill" onClose={() => undefined}>
-          <h2 className="frontier-title">Refill</h2>
-          <HudButton kind="primary">Refill</HudButton>
-        </KitSheet>
       </div>
     }
   />
