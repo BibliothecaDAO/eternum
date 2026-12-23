@@ -68,6 +68,7 @@ import {
   buttonNamed,
   chooseAspect,
   chooseLayer,
+  claimTheDailyQuest,
   clickToResultStep,
   deployFromTheDock,
   enterLayer,
@@ -349,28 +350,12 @@ export const DAILY_QUEST_STEPS = [
   {
     name: "collect-daily-quest",
     play: async ({ browser, extraScreenshot }) => {
-      await openDailyQuestIfChip(browser);
-      const ready = await readUntil(
-        () =>
-          browser.read(`JSON.stringify((() => {
-        const panel = document.querySelector('[data-daily-quest]');
-        return { text: panel?.textContent, collect: [...(panel?.querySelectorAll('button') ?? [])].some(b => b.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))} && !b.disabled) };
-      })())`),
-        (value) => value.collect,
-        PLAYABLE_WAIT_MS,
-      );
-      const before = extraScreenshot("quest-ready");
-      if (!ready?.collect) return { ready, before };
-      browser.click(wordAt("dayBanner.claim"));
-      const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
-        Boolean,
-        PLAYABLE_WAIT_MS,
-      );
+      const claim = await claimTheDailyQuest({ browser, extraScreenshot });
+      if (!claim.ready?.collect) return claim;
       const grants = browser.read(
         `JSON.stringify((window.__labChain?.sent ?? []).filter(({command}) => command.kind === 'ClaimDailyQuest'))`,
       );
-      return { ready, before, collected, grants };
+      return { ...claim, grants };
     },
     watchMs: 0,
     verify: ({ played }) => {

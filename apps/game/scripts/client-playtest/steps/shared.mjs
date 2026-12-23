@@ -790,6 +790,26 @@ export async function openDailyQuestIfChip(browser) {
   if (ready && !ready.panel && ready.chip) browser.run(["click", "[data-daily-quest-chip]"]);
 }
 
+const DAILY_QUEST_CLAIM = `JSON.stringify((() => {
+  const panel = document.querySelector('[data-daily-quest]');
+  return {
+    text: panel?.textContent,
+    collect: [...(panel?.querySelectorAll('button') ?? [])].some((button) => button.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))} && !button.disabled),
+    collected: Boolean(panel?.querySelector('[data-quest-check]')),
+  };
+})())`;
+
+export async function claimTheDailyQuest({ browser, extraScreenshot }) {
+  await openDailyQuestIfChip(browser);
+  const readQuest = (isReady) => readUntil(() => browser.read(DAILY_QUEST_CLAIM), isReady, PLAYABLE_WAIT_MS);
+  const ready = await readQuest(({ collect, collected }) => collect || collected);
+  const before = extraScreenshot("quest-ready");
+  if (!ready?.collect) return { ready, before, collected: ready?.collected ?? false };
+  browser.click(wordAt("dayBanner.claim"));
+  const after = await readQuest(({ collected }) => collected);
+  return { ready, before, collected: after?.collected ?? false };
+}
+
 export async function openTheArmyPanel(browser) {
   const open = browser.read(ARMY_SHEET_NAME);
   if (open) {

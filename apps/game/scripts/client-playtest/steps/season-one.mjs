@@ -26,6 +26,7 @@ import {
   armyOnScreen,
   buttonLabelled,
   chooseAspect,
+  claimTheDailyQuest,
   deployAnArmy,
   elementAt,
   findTheAttack,
@@ -169,6 +170,20 @@ export function s1TestnetSteps() {
 export function seatThen(step) {
   const shared = { game: null, aspect: null };
   return [rehearsalStep({ name: "seat-in-the-game", play: (context) => takeASeat(context, shared) }), step];
+}
+
+export function buildQuestSteps() {
+  return [
+    ...seatThen({ name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") }),
+    rehearsalStep({ name: "build-barracks", play: buildABarracksOnce }),
+    rehearsalStep({ name: "claim-the-daily-quest", play: claimTheQuestOnce }),
+  ];
+}
+
+async function claimTheQuestOnce(context) {
+  const claim = await claimTheDailyQuest(context);
+  if (!claim.collected) return { ...claim, failed: "the day's quest was not claimed" };
+  return claim.ready.collect ? claim : { ...claim, already: "the day's quest was claimed earlier" };
 }
 
 async function openTheSeason(browser) {
