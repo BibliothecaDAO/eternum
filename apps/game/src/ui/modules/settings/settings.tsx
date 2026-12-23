@@ -1,6 +1,5 @@
 import "./settings.css";
 
-import { pageNavigation } from "@/utils/page-navigation";
 import { words } from "@/ui/design-system/kit/words";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { AudioCategory, useAudio } from "@/audio";
@@ -29,6 +28,7 @@ import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { ContractAddress } from "@bibliothecadao/types";
 
 import { useCallback, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { LeaveGameRows, useHowToPlay } from "../leave-game-links";
 import { AppSettings } from "./app-settings";
 import { SettingsSection } from "./settings-section";
@@ -40,6 +40,7 @@ export const SETTINGS_POPOVER_ID = "settings";
 const effectsCategories = Object.values(AudioCategory).filter((category) => category !== AudioCategory.MUSIC);
 
 export const SettingsPanel = () => {
+  const navigate = useNavigate();
   const [keys, setKeys] = useState(false);
   const guide = useHowToPlay();
   if (keys) return <KeyboardShortcuts />;
@@ -57,7 +58,7 @@ export const SettingsPanel = () => {
         <LeaveGameRows guide={guide} />
       </div>
       <footer className="ui-settings__foot">
-        <HudButton kind="secondary" size="sm" onClick={() => pageNavigation.open("/")}>
+        <HudButton kind="secondary" size="sm" onClick={() => navigate("/")}>
           {words.settings.leaveGame}
         </HudButton>
         <SignOut />
