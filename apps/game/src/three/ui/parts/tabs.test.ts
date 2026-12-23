@@ -203,3 +203,8 @@ it.each([
   );
   expect(sizes).toEqual(Array.from({ length: count }, () => [size]));
 });
+
+it("says a tab's count beside its word on a plate with no picture", () => {
+  show({ face: "under", phone: true, choices: [{ key: "a", label: "Friends", badge: { word: "3" } }] });
+  expect(surface.querySelector('[role="tab"]')!.textContent).toBe("Friends3");
+});

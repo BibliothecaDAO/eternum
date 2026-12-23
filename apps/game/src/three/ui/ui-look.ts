@@ -22,6 +22,7 @@ type UiRole =
   | "place"
   | "placeNear"
   | "placeFar"
+  | "placeLeast"
   | "strongLarge";
 type UiTone =
   | "ink"
@@ -107,9 +108,10 @@ export const titled = (style: UiTextStyle): UiTextStyle => ({
 export const LEAST_TITLE = 14;
 const NEAR = { size: 27, line: 32 } as const;
 const FAR = { size: 17, line: 21 } as const;
+const LEAST = { size: LEAST_TITLE, line: 18 } as const;
 const LARGE = { size: 20, line: 24 } as const;
 
-type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "strongLarge";
+type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "placeLeast" | "strongLarge";
 
 export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], DisplayRole> => {
   const place = (size: Pick<UiTextStyle, "size" | "line">): UiTextStyle => ({
@@ -122,6 +124,7 @@ export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], 
     place: place({ size: value.size, line: value.line }),
     placeNear: place(NEAR),
     placeFar: place(FAR),
+    placeLeast: place(LEAST),
     strongLarge: { ...value, ...LARGE },
   };
 };

@@ -236,8 +236,8 @@ const titleStyleIn = (look: UiLook, width: number) => {
 it("draws a window's title in its look's own title letters, which fit the line laid out for them", () => {
   const match = hudLook("frontier", true);
   expect(titleStyleIn(match, 390)).toEqual(match.type.heading);
-  expect(titleStyleIn(APP_LOOK, 430)).toEqual({ ...APP_LOOK.type.title, size: 28 });
-  expect(titleStyleIn(APP_LOOK, 340)).toEqual({ ...APP_LOOK.type.title, size: 22 });
+  expect(titleStyleIn(APP_LOOK, 430)).toEqual({ ...APP_LOOK.type.title, size: 24 });
+  expect(titleStyleIn(APP_LOOK, 340)).toEqual({ ...APP_LOOK.type.title, size: 20 });
   for (const style of [titleStyleIn(match, 390), titleStyleIn(APP_LOOK, 430)])
     expect(style.size).toBeLessThan(style.line);
 });
