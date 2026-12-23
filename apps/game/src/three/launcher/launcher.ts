@@ -86,12 +86,12 @@ export class Launcher {
     this.goal = files;
     const kept = this.keptPlaceOf(files);
     if (kept) {
-      await this.leavePlace();
+      await this.closeMist();
       return isWanted() ? (this.arriveAt(kept) as Built) : null;
     }
     await Promise.all([
       files.load().then(() => isWanted() && told.loaded?.()),
-      this.leavePlace().then(() => isWanted() && this.stopLoop && told.covered?.()),
+      this.closeMist().then(() => isWanted() && this.stopLoop && told.covered?.()),
     ]);
     if (!isWanted()) return null;
     const next = (await this.builtAhead(files)) ?? (await this.build(files, isWanted));
@@ -99,6 +99,10 @@ export class Launcher {
   }
 
   async leavePlace(): Promise<void> {
+    if (this.stopLoop) await this.travel.leave();
+  }
+
+  private async closeMist(): Promise<void> {
     if (!this.stopLoop) {
       this.travel.cover();
       if (this.hasOpened) this.show();
@@ -136,8 +140,8 @@ export class Launcher {
   pause(): void {
     this.turn += 1;
     this.goal = null;
+    if (this.stopLoop) this.travel.cut();
     this.stopDrawing();
-    this.travel.cut();
     this.screen.standPlace(false);
   }
 
