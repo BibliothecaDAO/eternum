@@ -1270,16 +1270,17 @@ const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui
   .filter(({ box }) => box.width > 0 && (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1))
   .map(({ name, box }) => name + " at " + [box.left, box.top, box.right, box.bottom].map(Math.round).join(",")))`;
 
-const SEASON_CLOSED = `JSON.stringify(document.querySelector("[data-season-board]") === null)`;
-
 async function visitTheNeighbour({ browser }) {
   const row = await visitFromTheBoard(browser, 0);
   if (!row) return { row };
-  await readUntil(() => browser.read(SEASON_CLOSED), Boolean, SHEET_WAIT_MS);
+  const map = await waitFor(browser, (seen) => seen.playable && onTheMap(seen), SCENE_WAIT_MS);
+  if (!map) return { row, map };
   await pressPlace(browser, "Realm");
   const realm = await waitFor(browser, (seen) => seen.playable && onTheBoard(seen), SCENE_WAIT_MS);
-  return { row, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
+  return { row, map, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
 }
+
+const onTheMap = (seen) => seen.scene === "map" && seen.rendered === "map";
 
 const onTheBoard = (seen) => seen.scene === "hex" && seen.rendered === "hex";
 
@@ -1294,6 +1295,7 @@ async function theBoardDrawn(browser) {
 
 function visitingTheirRealm({ played, seen }) {
   if (!played.row) return blocked("the Season's board listed no other realm to visit", played);
+  if (!played.map) return failed("the visit never opened the map", played);
   if (!played.realm || !onTheBoard(seen)) return failed("the visited realm never opened", played);
   if (!played.foot) return failed("the visit's foot with Leave is not shown", played);
   return (
