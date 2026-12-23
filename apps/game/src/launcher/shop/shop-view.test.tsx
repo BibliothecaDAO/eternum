@@ -180,6 +180,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
+import { useDeliveries } from "@/shell/shop/use-shop-checkout";
 import { type MomentRows, momentSnapshot } from "@/shell/lab/lab-moment-rows";
 import { PAYMENT_IN_FLIGHT_KEY } from "@/shell/shop/payment-in-flight-key";
 import { useConnectStore } from "@/shell/sign-in/connect";
@@ -313,6 +314,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   useInGameShopCheckoutStore.getState().close();
+  useDeliveries.setState({}, true);
   await leaveLauncherPages();
   sounds.play.mockClear();
   appChannel.current = "web";

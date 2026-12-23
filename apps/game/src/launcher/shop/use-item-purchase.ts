@@ -15,7 +15,10 @@ export const useItemPurchase = (kind: ShopItemKind, send: SendShopOrder | null) 
     setOutcome(null);
     try {
       const sent = await holdOnce("shopItem", SHOP_ITEM_FLIGHT, kind, async () => {
-        await send((calls, signer) => calls.buy_item({ signer, itemKind: kind, quantity: 1 }), outcome === "failed");
+        await send(
+          (systemCalls, signer) => systemCalls.buy_item({ signer, itemKind: kind, quantity: 1 }),
+          outcome === "failed",
+        );
         return kind;
       });
       if (sent === null) return;

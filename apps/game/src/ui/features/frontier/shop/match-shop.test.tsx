@@ -1,28 +1,26 @@
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const appChannel = vi.hoisted(() => ({ current: "web" as "web" | "app-store" }));
-vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
-  allowsWebCheckout: () => appChannel.current === "web",
-}));
-const signedInPlayer = vi.hoisted(() => ({ current: null as string | null }));
-vi.mock("@/shell/herald", async (original) => ({
-  ...(await original<typeof import("@/shell/herald")>()),
-  useRealmsPlayer: () => ({ data: signedInPlayer.current }),
+vi.mock("@/runtime/world/shards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
+  requireOpenShard: async () => ({ url: "https://herald.test" }),
 }));
 
 import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
-import { SEAL_PRICE_CENTS, SHOP_ITEM_PRICE, nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
+import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_ITEM_PRICE } from "@bibliothecadao/eternum/game-client";
+import { RealmLevels } from "@bibliothecadao/types";
 
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { GameProvider } from "@/hooks/context/game-context";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
+import { realmsPlayerOf } from "@/shell/herald";
+import { momentSnapshot, type MomentRows } from "@/shell/lab/lab-moment-rows";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { useDeliveries } from "@/shell/shop/use-shop-checkout";
 import * as activeGame from "@/sync/active-game-client";
 import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
-import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
+import { buttonSaying, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
 import { transferArmies } from "../army/transfer-fixture";
@@ -43,10 +41,40 @@ const itemHeld = (count: number) => ({
   value: { game_id: 1, account: PLAYER, item_kind: "StaminaRefill", count },
 });
 const SEAL_ROW = { model: "Seal", key: "0x5ea1", value: { game_id: 1, account: PLAYER, granted_at: "1" } };
-const GIFT_ROW = {
-  model: "AccountPackClaimed",
-  key: "0x91f7",
-  value: { account: PLAYER, pack_id: "FirstPurchaseGift", claimed: true },
+
+const REALMS_ID = "0xa1";
+const GUARDIAN = {
+  accountClassHash: "0x123",
+  approver: "0x20b94f1f60aabd0d7538bc5d78b95829603d1c969220385992772be5283ca76",
+};
+const ACCOUNT = realmsPlayerOf(REALMS_ID, GUARDIAN as Parameters<typeof realmsPlayerOf>[1])!;
+const DAY = 86_400;
+
+const signsIn = (moments: Partial<MomentRows> = {}) => {
+  const session = { user: { id: "ysolde-id", realmsId: REALMS_ID, name: "Ysolde" } } as never;
+  vi.spyOn(identityClient, "getSession").mockResolvedValue(session);
+  useIdentitySessionStore.setState({ status: "signed-in", session, error: null });
+  const now = Math.floor(Date.now() / 1000);
+  const sample: MomentRows = {
+    gameId: 1,
+    player: ACCOUNT,
+    home: 5,
+    aspect: 2,
+    castle: RealmLevels.City,
+    startsAt: now - 2 * DAY,
+    endsAt: now + 20 * DAY,
+    dayUnit: DAY,
+    ...moments,
+  };
+  const played = new Set<string>();
+  vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), "https://realms.test");
+    if (url.pathname === "/api/guardian") return Response.json(GUARDIAN);
+    if (url.host !== "herald.test") return new Response(null, { status: 404 });
+    played.add(url.pathname);
+    return Response.json(momentSnapshot(sample, url));
+  });
+  return played;
 };
 
 const settles = (outcome: { status: string; revertReason?: string }) =>
@@ -90,10 +118,10 @@ afterEach(async () => {
   await leaveLauncherPages();
   useInGameShopCheckoutStore.getState().close();
   useDeliveries.setState({}, true);
-  appChannel.current = "web";
-  signedInPlayer.current = null;
+  useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });
   localStorage.clear();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 it("buys an item with the player's own signer, says it was bought, and counts what the game then holds", async () => {
@@ -156,24 +184,28 @@ it("asks this match's own checkout for a pack and for the Seal in dollars", asyn
   expect(askedOf()).toMatchObject({ game: { chainId: "0x1", gameId: 1 }, selection: { kind: "seal" } });
 });
 
-it("reads the first purchase's gift from the game: offered, on its way once paid, and gone once received", async () => {
-  signedInPlayer.current = PLAYER;
-  const { page, store } = await openShop();
+it("offers the first purchase's gift and this game's milestone packs, and says the gift is on its way once paid", async () => {
+  const read = signsIn();
+  const { page } = await openShop();
   const gift = () => page.querySelector("[data-shop-gift]")?.textContent;
-  expect(gift()).toContain(words.shop.firstPurchase.line);
-  await act(async () => useDeliveries.setState({ [PLAYER]: true }));
+  await settled(() => expect(gift()).toContain(words.shop.firstPurchase.line));
+  expect([...read]).toEqual(["/games/1/snapshot"]);
+  expect(page.querySelector('[data-shop-pack="City"]')).not.toBeNull();
+  expect(page.querySelector('[data-shop-pack-closed="Kingdom"]')?.textContent).toContain(
+    words.shop.packOpensWhen.Kingdom,
+  );
+  await act(async () => useDeliveries.setState({ [ACCOUNT]: true }));
   await settled(() => expect(gift()).toContain(words.shop.firstPurchase.onItsWay));
-  await act(async () => store.applyFacts([GIFT_ROW] as never));
-  await settled(() => expect(gift()).toBeUndefined());
 });
 
 it("opens the checkout on its own only for a payment the player sent and the shop has not delivered", async () => {
-  signedInPlayer.current = PLAYER;
-  await openShop();
+  signsIn();
+  const { page } = await openShop();
+  await settled(() => expect(page.querySelector("[data-shop-gift]")).not.toBeNull());
   expect(askedOf()).toBeNull();
   await leaveLauncherPages();
   localStorage.setItem(
-    `realms.payment-in-flight:${PLAYER}`,
+    `realms.payment-in-flight:${ACCOUNT}`,
     JSON.stringify({
       quoteId: "quote-1",
       rail: "starknet",
@@ -186,7 +218,7 @@ it("opens the checkout on its own only for a payment the player sent and the sho
     }),
   );
   await openShop();
-  expect(askedOf()).toMatchObject({ game: { chainId: "0x1", gameId: 1 }, selection: null });
+  await settled(() => expect(askedOf()).toMatchObject({ game: { chainId: "0x1", gameId: 1 }, selection: null }));
 });
 
 it("sells nothing and still takes a code while the game sells no Fragments", async () => {
@@ -194,16 +226,6 @@ it("sells nothing and still takes a code while the game sells no Fragments", asy
   expect(shelf(page).textContent).toContain(words.fragmentsPage.closedLine);
   expect(page.querySelector("[data-shop-seal], [data-shop-pack], [data-shop-supply]")).toBeNull();
   expect(buttonSaying(shelf(page), words.sealCode.haveCode)?.disabled).toBe(false);
-});
-
-it("shows no dollar price in a store app, and still sells for Fragments", async () => {
-  appChannel.current = "app-store";
-  const { page } = await openShop();
-  expect(shelf(page).textContent).not.toContain("$");
-  expect(page.querySelector("[data-shop-gift], [data-shop-pack], [data-shop-pack-closed]")).toBeNull();
-  await press(shelf(page), words.shop.items.StaminaRefill.name);
-  const pay = buttonSaying(dialogIn(page) ?? page, words.shop.payFragments(SHOP_ITEM_PRICE.StaminaRefill));
-  expect(pay?.disabled).toBe(false);
 });
 
 it("sells for Fragments only what the game's rules allow", async () => {

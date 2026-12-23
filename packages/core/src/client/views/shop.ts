@@ -127,7 +127,7 @@ export const shopPacksOffered = (
 ): readonly Exclude<ShopPackId, "Welcome">[] =>
   REPEATABLE_SHOP_PACKS.filter((packId) => !needsBlitzSeason(packId) || sellsSeasonItems(season, gameId));
 
-export const packRetailCents = (packId: PackForSale): number => {
+const packRetailCents = (packId: PackForSale): number => {
   const content = SHOP_PACKS[packId];
   const items = content.items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0);
   return (

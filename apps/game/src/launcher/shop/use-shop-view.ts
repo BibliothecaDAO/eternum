@@ -15,7 +15,7 @@ export type ShopTab = "packs" | "fragments" | "items";
 export type PackId = keyof typeof SHOP_PACKS;
 export type ShopView = ReturnType<typeof useShopView>;
 
-export interface ShopFacts extends FragmentTill {
+interface ShopFacts extends FragmentTill {
   readonly state: "loading" | "unread" | "ready";
   readonly closedLine: string | null;
   readonly notice: string | null;

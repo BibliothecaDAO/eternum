@@ -5,15 +5,15 @@ import { useLocation } from "react-router-dom";
 
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
-import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useShopView } from "@/launcher/shop/use-shop-view";
+import { useReportedFailure } from "@/launcher/windows/service-failure";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { useRealmsPlayer } from "@/shell/herald";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
-import { MOMENT_MODELS, momentOffersIn } from "@/shell/shop/open-moment-packs";
+import { useMomentOffers } from "@/shell/shop/open-moment-packs";
 import { paymentInFlightOf } from "@/shell/shop/payment-in-flight";
 import type { SendShopOrder } from "@/shell/shop/shop-orders";
 import { useHasDelivered } from "@/shell/shop/use-shop-checkout";
@@ -24,20 +24,20 @@ import { useFragmentCommandEnabled, useFragmentsHeld, useFragmentsSold } from ".
 import { readAccountItems, readPackClaimed } from "../value/shop-items";
 import { useQuestBonusPercents } from "../value/use-quest-bonus-percents";
 
-const MATCH_MODELS = [...MOMENT_MODELS, "Seal", "AccountItem", "CurrentSeason"] as const;
+const MATCH_MODELS = ["Seal", "PackClaimed", "AccountItem", "CurrentSeason"] as const;
 
 export const useMatchShop = () => {
   const { setup, account } = useGame();
   const identity = useIdentitySession();
   const player = useRealmsPlayer().data ?? null;
-  const now = useCurrentBlockTimestamp();
   const game = parsePlayRoute(useLocation());
+  const moments = useMomentOffers(game);
   const fragments = useFragmentsHeld();
   const isSelling = useFragmentsSold();
   const sold = useSoldForFragments();
   const hasPaid = useHasDelivered(player);
   const questBonusPercent = useQuestBonusPercents()?.full ?? null;
-  const owned = useOwnedInMatch(account.account.address, now);
+  const owned = useOwnedInMatch(account.account.address);
 
   const buy = (order: ShopOrder | null) => {
     if (allowsWebCheckout() && game) useInGameShopCheckoutStore.getState().open(game, order, questBonusPercent);
@@ -47,6 +47,8 @@ export const useMatchShop = () => {
   const send: SendShopOrder = async (order) => {
     await untilSettled(order(setup.systemCalls, account.account as Parameters<typeof order>[1]) as Promise<object>);
   };
+
+  useReportedFailure("season", moments.error);
 
   return useShopView({
     game,
@@ -64,7 +66,7 @@ export const useMatchShop = () => {
     notice: allowsWebCheckout() ? null : words.fragmentsPage.webCheckoutOnly,
     unread: null,
     season: owned.season,
-    moments: owned.moments,
+    moments: moments.data,
     questBonusPercent,
     sellsNow: isSelling,
     hasPaid,
@@ -72,7 +74,7 @@ export const useMatchShop = () => {
   });
 };
 
-const useOwnedInMatch = (address: string, now: number) =>
+const useOwnedInMatch = (address: string) =>
   useNativeSelection(
     MATCH_MODELS,
     useCallback(
@@ -84,10 +86,9 @@ const useOwnedInMatch = (address: string, now: number) =>
           welcome: readPackClaimed(store, gameId, account, "Welcome"),
           items: readAccountItems(store, gameId, account),
           season: currentSeasonIn(store),
-          moments: momentOffersIn(store, gameId, account, now),
         };
       },
-      [address, now],
+      [address],
     ),
   );
 
