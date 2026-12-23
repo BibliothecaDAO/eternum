@@ -85,7 +85,7 @@ export class AppScreen {
     forwardLayers.bring(layers);
     gameLayers.setShown(holder === "match");
     launcherLayers.setShown(holder === "place");
-    if (holder !== "place") this.setLens(null);
+    if (holder === "match") this.backend.dropLens?.();
   }
 
   private displayForMatch(): MatchDisplay {

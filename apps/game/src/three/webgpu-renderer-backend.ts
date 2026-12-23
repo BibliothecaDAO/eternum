@@ -77,7 +77,8 @@ interface WebGPURendererBackendDependencies {
   canDraw3d(): boolean;
 }
 
-type SceneFinish = Pick<MapFinish, "compileObjectAsync" | "render" | "dispose"> & Partial<Pick<MapFinish, "setLens">>;
+type SceneFinish = Pick<MapFinish, "compileObjectAsync" | "render" | "dispose"> &
+  Partial<Pick<MapFinish, "setLens" | "dropLens">>;
 
 interface WebGpuRendererModules {
   rendererModule: typeof import("./webgpu-renderer");
@@ -629,6 +630,9 @@ export function createWebGPURendererBackend(
     },
     setLens(lens) {
       finish?.setLens?.(lens);
+    },
+    dropLens() {
+      finish?.dropLens?.();
     },
   };
 }
