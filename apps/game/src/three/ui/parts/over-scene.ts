@@ -163,7 +163,7 @@ export const overSceneOf = (look: UiLook) => {
 
   const dropping = (passedMs: number): UiMove => {
     const share = slowing(shareOf(passedMs, DROP.lastsMs));
-    return { x: 0, y: -DROP.height * (1 - share), scale: 1, opacity: share };
+    return { x: 0, y: DROP.height * (share - 1), scale: 1, opacity: share };
   };
 
   const burstTitle = (word: string, options: BurstPlace): UiBox => {

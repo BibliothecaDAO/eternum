@@ -20,7 +20,7 @@ const Moving = ({ roll }: { roll: FigureRoll }) => {
 };
 
 it("draws again each frame while its roll runs, and not once it has ended", () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame", "cancelAnimationFrame"] });
   standGameInterfaceInTestPage();
   const redraws = vi.spyOn(UiView.prototype, "invalidate");
   const roll = new FigureRoll(() => false);

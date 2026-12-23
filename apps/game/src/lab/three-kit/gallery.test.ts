@@ -46,10 +46,6 @@ it.each([
   expect(shown.toSorted()).toEqual(Object.keys(parts).toSorted());
 });
 
-const NOT_DOUBLES = {
-  "bigTitle is read": "A big title sizes itself to its place and is traced over the scene",
-};
-
 const shapeOf = (node: UiNode | false | null | undefined): string => {
   if (!node) return "";
   if (!("children" in node)) return node.kind;
@@ -70,5 +66,5 @@ it("has no element that is another one in other sizes, colours or gaps", () => {
       .filter((other) => other.name !== name && [...shapes].every((shape) => other.shapes.has(shape)))
       .map((other) => `${name} is ${other.name}`),
   );
-  expect(doubles).toEqual(Object.keys(NOT_DOUBLES));
+  expect(doubles).toEqual([]);
 });
