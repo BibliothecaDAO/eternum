@@ -16,6 +16,7 @@ import { PlacePage } from "../place-page";
 const CLOSED = words.launcherIslands.closed;
 const { blitz, frontier } = sharedWords.gameModeNames;
 const OPEN: BlitzQueue = { window: { open: true, opensAt: null, closesAt: null }, place: null, match: null };
+const CLOSED_QUEUE: BlitzQueue = { ...OPEN, window: { ...OPEN.window, open: false } };
 const CHAIN = "0x5245414c4d53";
 const JOINED = "2027-01-01T19:00:00.000Z";
 const served = { queue: OPEN as BlitzQueue | null, phases: [] as object[], games: [] as readonly object[] };
@@ -98,7 +99,7 @@ it("says no match was found when the window closed, and Close leaves the queue",
 });
 
 it.each([
-  ["a player while the server has no window", true, { ...OPEN, window: { ...OPEN.window, open: false } }],
+  ["a player while the server has no window", true, CLOSED_QUEUE],
   ["a player the server does not answer", true, null],
   ["a visitor", false, null],
 ])("offers no Blitz to %s", async (_who, signedIn, queue) => {
@@ -148,6 +149,7 @@ const entriesOn = (page: Element) =>
 const entryOf = (gameId: number) => buildEntryHref({ chainId: CHAIN, gameId });
 
 it("opens on the first game one can enter, and picking another turns the one Enter to it", async () => {
+  served.queue = CLOSED_QUEUE;
   served.games = LAB_SCREENS["five-games"].games;
   const { page, says } = await stand(390);
   await says(words.play.rehearsal);
@@ -158,6 +160,7 @@ it("opens on the first game one can enter, and picking another turns the one Ent
 });
 
 it("stands one game as one picked row, with one Enter", async () => {
+  served.queue = CLOSED_QUEUE;
   served.games = LAB_SCREENS["two-games"].games.slice(0, 1);
   const { page } = await stand(390);
   await settled(() => expect(entriesOn(page)).toEqual([entryOf(1)]));
