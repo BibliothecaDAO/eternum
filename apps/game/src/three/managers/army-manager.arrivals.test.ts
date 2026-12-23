@@ -19,6 +19,7 @@ type Hex = { col: number; row: number };
 
 const GAME = 1;
 const VIEW = "0,0";
+const FAR_VIEW = "120,120";
 const HOME = 7;
 
 let close: (() => void) | undefined;
@@ -117,7 +118,7 @@ function openMap() {
     }
   };
   return {
-    look: () => manager.updateChunk(VIEW),
+    look: (view = VIEW) => manager.updateChunk(view),
     arrive: (id: number, hex: Hex) => {
       const { value } = explorerFixture.expected;
       hear([
@@ -204,4 +205,23 @@ it("draws each of a hundred armies once as they come and move, and none that lef
   left.forEach((id) => map.go(id));
   await map.settle();
   expect(map.drawn()).toEqual([]);
+});
+
+it("draws the armies where the player looks: far across the map, and home again", async () => {
+  const map = openMap();
+  const near = { col: 2, row: 3 };
+  const far = { col: 122, row: 123 };
+  map.arrive(101, near);
+  map.arrive(102, far);
+  await map.look();
+  await map.settle();
+  expect(map.drawn()).toEqual([standing(101, near)]);
+
+  await map.look(FAR_VIEW);
+  await map.settle();
+  expect(map.drawn()).toEqual([standing(102, far)]);
+
+  await map.look();
+  await map.settle();
+  expect(map.drawn()).toEqual([standing(101, near)]);
 });
