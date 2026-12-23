@@ -2182,7 +2182,7 @@ const WALLET_WORDS = {
   sendAmount: "Amount",
   inWallet: (amount: string, symbol: string) => `${amount} ${symbol} in your wallet`,
   review: "Review",
-  sendLine: (amount: string, symbol: string, to: string) => `Send ${amount} ${symbol} to ${to}`,
+  sendLine: (amount: string, symbol: string) => `Send ${amount} ${symbol} to`,
   sent: "Sent",
   notAnAddress: "Not a Starknet address",
   ownAddress: "This is your Realms wallet's own address. Send to another wallet.",
