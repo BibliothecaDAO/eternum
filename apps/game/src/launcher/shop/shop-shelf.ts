@@ -69,8 +69,8 @@ const ROW = {
   phone: { height: 68, sealHeight: 88, picture: 48, name: TYPE.strong, line: PLATE_LETTERS.phone.line, tag: 92 },
   desktop: { height: 84, sealHeight: 84, picture: 62, name: TYPE.strongLarge, line: TYPE.label, tag: 104 },
 } as const;
-const ROW_PAD = [6, 24, 6, 24] as const;
-const SNUG_ROW_PAD = [6, 10, 6, 10] as const;
+const POINTED_ROW_PAD = [6, 24, 6, 24] as const;
+const SNUG_ROW_PAD = [10, 10, 10, 10] as const;
 const TAG_WIDTH = 150;
 const TAG_SIDES = 20;
 const NOT_FOR_SALE = 0.6;
@@ -153,14 +153,14 @@ const wareRow = (ware: Ware, room: ShelfRoom, least: number, pointed = false): U
       width: room.width,
       height,
       justify: "center",
-      pad: pointed && !isPointed ? SNUG_ROW_PAD : ROW_PAD,
+      pad: isPointed ? POINTED_ROW_PAD : SNUG_ROW_PAD,
       body: [
         row(
           [
             image(ware.pictureUrl, picture, { opacity: ware.buy ? 1 : NOT_FOR_SALE }),
             column(
               [
-                text(ware.name, name, TONE.ink, { lines: 1 }),
+                text(ware.name, name, TONE.ink, { lines: 2 }),
                 ware.line !== undefined && text(ware.line, line, TONE.muted),
               ],
               { grow: 1 },
