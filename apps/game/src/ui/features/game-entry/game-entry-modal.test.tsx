@@ -430,7 +430,6 @@ describe("a friend's Aspect invite at a season home's founding", () => {
     await press(dialogIn(page)!, fullOrderName);
     expect(settlement.calls).toEqual([]);
     await press(dialogIn(page)!, words.preseason.playAs(orderName));
-    await press(page, create);
     await settled(() =>
       expect(settlement.calls).toEqual([expect.objectContaining({ order: firstOrder(aspect).orderId })]),
     );

@@ -192,7 +192,7 @@ it("opens a returning player's session on the map", async () => {
   }
 });
 
-it("asks a Season 1 free home for its Aspect, then its Order, and confirms with Create your Realm onto the map", async () => {
+it("asks a Season 1 free home for its Aspect, then its Order, and founds into the map as that Order is confirmed", async () => {
   state.settled = false;
   state.founded = [];
   const joined = vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
@@ -213,9 +213,6 @@ it("asks a Season 1 free home for its Aspect, then its Order, and confirms with 
     await press(dialogIn(host)!, words.preseason.playAs(havoc[2]!.orderName));
     await settle();
     expect(dialogIn(host)).toBeNull();
-    expect(state.founded).toEqual([]);
-    await press(host, words.launcherFounding.create);
-    await settle();
     expect(state.founded).toEqual([{ order: havoc[2]!.orderId, selectedRealm: undefined }]);
     expect(state.navigate).toHaveBeenCalledTimes(1);
     expect(enteredAt()).toBe("/g/0xa1/8/map");
