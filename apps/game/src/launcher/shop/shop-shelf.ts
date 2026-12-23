@@ -58,7 +58,7 @@ const CARD = {
     height: 186,
     picture: 74,
     ownedPicture: 48,
-    name: TYPE.labelStrong,
+    name: PLATE_LETTERS.phone.state,
     under: PLATE_LETTERS.phone.line,
     tagHeight: 34,
   },

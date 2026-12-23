@@ -104,10 +104,12 @@ const aspectPlate = (card: AspectCardData, width: number, screen: PlaceScreen, o
   const { emblem, gap } = width < NARROW_PLATE.under ? narrow : layout;
   const sign = image(iconUrl(aspectMeaning(card.aspectId), 128), emblem);
   const called = aspectName(card.aspectId);
-  const phoneProgress = isLong ? PLATE_LETTERS.phone.line : TYPE.labelStrong;
+  const phoneProgress = isLong ? PLATE_LETTERS.phone.line : PLATE_LETTERS.phone.state;
   const progressType = screen.phone ? phoneProgress : TYPE.strong;
   const ink = card.own ? TONE.good : TONE.ink;
-  const name = text(card.own ? `${called} · ${words.app.you}` : called, TYPE.label, ink, { lines: 1 });
+  const name = text(card.own ? `${called} · ${words.app.you}` : called, PLATE_LETTERS[layoutOf(screen)].state, ink, {
+    lines: 1,
+  });
   return panel({
     face: "button",
     width,
@@ -149,7 +151,7 @@ const footPlate = (figure: string | null, word: string, { width, phone }: FootRo
     body: [
       column(
         [
-          figure !== null && text(figure, TYPE.strong, TONE.gold, { lines: 1 }),
+          figure !== null && text(figure, PLATE_LETTERS.desktop.name, TONE.gold, { lines: 1 }),
           text(word, figure === null ? TYPE.strong : PLATE_LETTERS[phone ? "phone" : "desktop"].line, TONE.ink, {
             lines: 1,
           }),

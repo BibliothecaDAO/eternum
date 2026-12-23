@@ -25,7 +25,7 @@ import type { ShopTab, ShopView } from "./use-shop-view";
 const SHELF_WIDTH = 700;
 const TALLEST_ON_PHONE = 490;
 const BESIDE_SHELF = 12;
-const NEXT_ROW_RIM = 18;
+const NEXT_ROW_SHOWN = 60;
 const CODE = { phone: { width: 140, lift: 0 }, desktop: { width: 150, lift: 12 } } as const;
 const CODE_HEIGHT = 44;
 const SHEET_SIDES = 48;
@@ -82,7 +82,7 @@ const underSettings = ({ purse, ways }: ShopFrame, ask: () => void, { width, pho
 const shelfHeightIn = (rows: readonly UiBox[], width: number, room: number): number => {
   const whole = heightOfWholeRows(rows, { width, gap: SHELF_GAP, room });
   const isAllShown = whole === heightOfWholeRows(rows, { width, gap: SHELF_GAP, room: Infinity });
-  return isAllShown ? whole : Math.min(room, whole + NEXT_ROW_RIM);
+  return isAllShown ? whole : Math.min(room, whole + NEXT_ROW_SHOWN);
 };
 
 const shelfPlace = (view: ShopView, links: ShopLinks, { width, phone }: PlaceScreen, room: PlaceRoom): UiBox => {
