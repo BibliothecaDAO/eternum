@@ -16,10 +16,18 @@ describe("readLandingOptions", () => {
   it("plays the landing's list unless scenes are named, each a step list the playtest has", () => {
     expect(readLandingOptions([]).plays).toBe(LANDING_PLAYS);
     expect(LANDING_PLAYS.filter(({ scenario }) => !STEP_SETS[scenario])).toEqual([]);
-    expect(readLandingOptions(["lab-oath-slots", "lab-race"]).plays).toEqual([
-      { scenario: "lab-oath-slots", viewport: "390x844" },
+  });
+
+  it("plays a scene named by hand on a computer and a phone, the landing's own size and renderer among them", () => {
+    expect(readLandingOptions(["lab-race", "lab-cosmetics"]).plays).toEqual([
       { scenario: "lab-race", viewport: "1920x1080" },
       { scenario: "lab-race", viewport: "390x844" },
+      { scenario: "lab-cosmetics", viewport: "390x844" },
+      { scenario: "lab-cosmetics", viewport: "1920x1080" },
+    ]);
+    expect(readLandingOptions(["lab-rings-surface"]).plays).toEqual([
+      { scenario: "lab-rings-surface", viewport: "384x832" },
+      { scenario: "lab-rings-surface", viewport: "1440x900", rendererMode: "webgpu-auto" },
     ]);
   });
 

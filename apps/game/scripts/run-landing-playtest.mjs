@@ -66,9 +66,13 @@ export function readLandingOptions(argv, callerDir = process.cwd()) {
   return { plays: named.length > 0 ? named.flatMap(playsOf) : LANDING_PLAYS, outRoot, width };
 }
 
+const isOnAPhone = ({ viewport }) => viewport === PHONE || viewport === NARROW_PHONE;
+
 const playsOf = (scenario) => {
   const inTheLanding = LANDING_PLAYS.filter((play) => play.scenario === scenario);
-  return inTheLanding.length > 0 ? inTheLanding : [DESKTOP, PHONE].map((viewport) => ({ scenario, viewport }));
+  const onBoth = [DESKTOP, PHONE].map((viewport) => ({ scenario, viewport }));
+  const missing = onBoth.filter((play) => !inTheLanding.some((listed) => isOnAPhone(listed) === isOnAPhone(play)));
+  return [...inTheLanding, ...missing];
 };
 
 export const landingRuns = (plays, runDir) =>
