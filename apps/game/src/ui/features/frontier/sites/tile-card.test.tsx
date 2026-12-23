@@ -32,6 +32,9 @@ import { useArmyPanelOpens } from "../army/army-opens";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "../hud/one-panel";
 import { campBeside, placeSite, relicEffectFact, SITE, SITE_TILE } from "./site-fixture";
 import { TileCard } from "./tile-card";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { picturesInFramePlace } from "@/testing/game-interface";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
@@ -144,6 +147,7 @@ const renderCard = (army: "beside" | "far", hud?: "desktop" | "phone") => {
         value={{ store, systemCalls: { attack_explorer_vs_guard: attack } } as unknown as GameClientSetup}
         account={{ address: "0x111" } as never}
       >
+        <DrawnSheet />
         {hud ? (
           <MemoryRouter>
             <InTheHud
@@ -159,14 +163,13 @@ const renderCard = (army: "beside" | "far", hud?: "desktop" | "phone") => {
       </GameProvider>,
     ),
   );
-  const button = (word: string) =>
-    [...host.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes(word));
+  const button = (word: string) => buttonSeen(host, word);
   return { host, store, attack, button, unmount };
 };
 
 /** Each side of the fight as the card reads it aloud: its troops now, and what this attack leaves it. */
 const fightSides = (host: HTMLElement) =>
-  [...host.querySelectorAll('[role="img"]')]
+  [...host.querySelectorAll("[data-fight-side]")]
     .map((side) => side.getAttribute("aria-label"))
     .filter((l) => l?.includes("→"));
 /** The fixture army's attack on the camp from beside it: what the card shows near or far. */
@@ -178,12 +181,14 @@ describe("the tile card", () => {
     try {
       const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
       expect(card).not.toBeNull();
-      expect(card!.querySelector(".ui-frame__body header")?.textContent).toBe(`1,100${BEASTS.troll.name}+825`);
-      expect(host.querySelector(`header [aria-label="${BEASTS.troll.name} 1,100"]`)).not.toBeNull();
+      expect(seenText(card!.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.troll.name}+825`);
+      expect(host.querySelector(`[data-site-head] [aria-label="${BEASTS.troll.name} 1,100"]`)).not.toBeNull();
       expect(button("Attack")).toBeUndefined();
 
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
-      expect(card!.querySelectorAll('[data-fight-side="theirs"] [data-icon="beast-troll"]')).toHaveLength(1);
+      expect(
+        picturesInFramePlace("sheet", { phone: true }).filter((url) => url === iconUrl("beast-troll", 128)),
+      ).toHaveLength(1);
       expect(button("Attack")?.disabled).toBe(false);
       await act(async () => button("Attack")!.click());
       expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));
@@ -198,10 +203,10 @@ describe("the tile card", () => {
     try {
       const card = host.querySelector('section[aria-label="North Watch"]')!;
       expect(card).not.toBeNull();
-      expect(card.textContent?.match(/North Watch/g)).toHaveLength(1);
-      expect(card.querySelector(".ui-frame__body header")?.textContent).toBe(`1,100${BEASTS.troll.name}+825`);
-      expect(card.textContent?.match(new RegExp(BEASTS.troll.name, "g"))).toHaveLength(1);
-      expect(card.textContent).not.toMatch(/\bcamp\b/i);
+      expect(seenText(card).match(/North Watch/g)).toHaveLength(1);
+      expect(seenText(card.querySelector("[data-site-head]")!)).toBe(`1,100${BEASTS.troll.name}+825`);
+      expect(seenText(card).match(new RegExp(BEASTS.troll.name, "g"))).toHaveLength(1);
+      expect(seenText(card)).not.toMatch(/\bcamp\b/i);
     } finally {
       unmount();
       localStorage.removeItem(`entity-name-${SITE}`);

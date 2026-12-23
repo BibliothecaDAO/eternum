@@ -137,7 +137,7 @@ const ReinforceSource = ({ icon, stock, post }: { icon: DockArmy["art"]; stock: 
   </div>
 );
 
-export const SupplyPostEnds = () => {
+const SupplyPostEnds = () => {
   const { setup } = useGame();
   const rules = readExpeditionRules(setup.store, configManager.getActiveGameId());
   const now = useCurrentDefaultTick();

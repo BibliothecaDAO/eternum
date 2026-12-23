@@ -5,18 +5,6 @@ import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
-import {
-  HudButton,
-  HudChip,
-  HudPrice,
-  HudSheet,
-  HudStamina,
-  HudWindowFoot,
-  type StaminaBar,
-} from "@/ui/design-system/kit/hud-elements";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import { Icon as SemanticIcon } from "@/ui/design-system/icon";
-import type { Price } from "@/ui/design-system/kit/price-faces";
 import { words } from "@/ui/design-system/kit/words";
 import {
   ActionPaths,
@@ -26,18 +14,19 @@ import {
   journeyDistance,
   oathWellStamina,
 } from "@bibliothecadao/eternum";
-import { type NativeFactStore, nativeRuleConstants, safeInteger } from "@bibliothecadao/eternum/game-client";
+import { type NativeFactStore, safeInteger } from "@bibliothecadao/eternum/game-client";
 import { gameSyncRegion, type TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { formatGain, formatShort, formatShortChange } from "@bibliothecadao/types";
-import { type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
 
 import { useFrontierRealm } from "../frontier-home";
 import { useOrderAt } from "../hud/army-order";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
+import { useFrameSheet } from "../use-frame-sheet";
 import { useApproachTile } from "./approach";
-import { type MapSiteKind, mapSite, mapSiteKind, wellRefillLands } from "./map-site-plan";
+import { type MapSiteKind, mapSite, mapSiteKind } from "./map-site-plan";
+import { type MapSiteCardFacts, mapSiteCard, type SiteAction, type SiteTaker } from "./map-site-screen";
 import { useSelectedOwnArmy } from "./selected-army";
-import { inFlightWord } from "./site-card-view";
+import { inFlightWord } from "./site-card-screen";
 import { sendSiteUse } from "./use-site";
 
 const MAP_SITE_MODELS = ["ExplorerTroops", "TileOccupancy", "ArmyProgress"] as const;
@@ -50,13 +39,6 @@ export const useSelectedMapSite = (): { kind: MapSiteKind; tile: TileSpatialRend
   const kind = mapSiteKind(tile?.occupierType);
   return isMapView && tile && kind ? { kind, tile } : null;
 };
-
-type SiteTaker = { art: IconMeaning; label: string; tiles: number; nearest: boolean };
-
-type SiteAction =
-  | { kind: "refused"; line: string }
-  | { kind: "use"; busy: string | undefined; onUse: () => void }
-  | { kind: "move"; prices: readonly Price[]; onMove: () => void };
 
 export const MapSiteCard = ({
   selected,
@@ -119,95 +101,14 @@ export const MapSiteCard = ({
   );
 };
 
-export const MapSiteCardView = ({
-  kind,
-  gain,
-  army,
-  taker,
-  action,
-  onClose,
-}: {
-  kind: MapSiteKind;
-  gain: number | undefined;
-  army: DockArmy | undefined;
-  taker: SiteTaker | undefined;
-  action: SiteAction | null;
-  onClose: () => void;
-}) => {
-  const { name: word, icon } = mapSite(kind);
-  return (
-    <HudSheet label={word} onClose={onClose}>
-      {kind === "Shrine" ? <ShrineBody taker={taker} /> : <WellBody army={army} gain={gain} />}
-      {action?.kind === "refused" && (
-        <p data-site-refused className="text-hud-label text-hud-warn">
-          {action.line}
-        </p>
-      )}
-      <HudWindowFoot
-        note={
-          <SiteGain icon={icon}>
-            <GainOf kind={kind} gain={gain} stamina={army?.stamina} />
-            {action?.kind === "move" && <HudPrice prices={action.prices} />}
-          </SiteGain>
-        }
-      >
-        {action?.kind === "use" && (
-          <HudButton kind="primary" busy={action.busy} onClick={action.onUse}>
-            {words.use}
-          </HudButton>
-        )}
-        {action?.kind === "move" && (
-          <HudButton kind="primary" icon="move" onClick={action.onMove}>
-            {words.move}
-          </HudButton>
-        )}
-      </HudWindowFoot>
-    </HudSheet>
-  );
+export const MapSiteCardView = (card: MapSiteCardFacts) => {
+  useFrameSheet({
+    label: mapSite(card.kind).name,
+    close: card.onClose,
+    build: (space) => mapSiteCard(card, space),
+  });
+  return null;
 };
-
-const GainOf = ({
-  kind,
-  gain,
-  stamina,
-}: {
-  kind: MapSiteKind;
-  gain: number | undefined;
-  stamina: StaminaBar | undefined;
-}) =>
-  kind === "Shrine" ? (
-    <HudChip icons={["shrine"]}>{words.siteOath.label}</HudChip>
-  ) : (
-    <HudChip icons={["stamina"]} label={words.stamina}>
-      {gain === undefined || !stamina
-        ? words.wellRefillShare(nativeRuleConstants.WELL_REFILL_PERCENT)
-        : formatShort(wellRefillLands(gain, stamina), { signed: true })}
-    </HudChip>
-  );
-
-const SiteGain = ({ icon, children }: { icon: IconMeaning; children: ReactNode }) => (
-  <span className="flex items-center gap-2">
-    <SemanticIcon name={icon} size={32} />
-    {children}
-  </span>
-);
-
-const ShrineBody = ({ taker }: { taker: SiteTaker | undefined }) => (
-  <div className="flex flex-col gap-1.5">
-    {taker && (
-      <div data-site-user className="flex items-center gap-2">
-        <SemanticIcon name={taker.art} size={32} />
-        <span className="min-w-0 flex-1 truncate">
-          <span className="text-hud-strong text-hud-ink">{taker.label}</span>
-          <span className="text-hud-label text-hud-muted"> · {words.siteUse.armyAt(taker.tiles, taker.nearest)}</span>
-        </span>
-      </div>
-    )}
-    <span data-site-rule className="text-hud-label text-hud-muted">
-      {words.siteUse.shrineRule}
-    </span>
-  </div>
-);
 
 const siteTaker = (
   store: NativeFactStore,
@@ -232,42 +133,4 @@ const siteTaker = (
 const useArmyOffersUse = (siteTile: { col: number; row: number }): boolean => {
   const path = useUIStore((state) => state.entityActions.actionPaths.get(ActionPaths.posKey(siteTile)));
   return path !== undefined && ActionPaths.getActionType(path) === ActionType.UseSite;
-};
-
-const WellBody = ({ army, gain }: { army: DockArmy | undefined; gain: number | undefined }) => (
-  <div className="flex flex-col gap-1.5">
-    {army && <WellUser army={army} gain={gain} />}
-    <span data-site-rule className="text-hud-label text-hud-muted">
-      {wellRule(army?.stamina, gain)}
-    </span>
-  </div>
-);
-
-const wellRule = (stamina: StaminaBar | undefined, gain: number | undefined): string => {
-  if (!stamina || gain === undefined)
-    return words.siteUse.wellShareRule(words.wellRefillShare(nativeRuleConstants.WELL_REFILL_PERCENT));
-  const lands = wellRefillLands(gain, stamina);
-  return lands === 0 ? words.siteUse.wellFull : words.siteUse.wellRule(formatGain(lands));
-};
-
-const WellUser = ({ army, gain }: { army: DockArmy; gain: number | undefined }) => (
-  <div data-site-user className="flex items-center gap-3">
-    <SemanticIcon name={army.art} size={40} />
-    <span className="text-hud-strong text-hud-ink">{army.label}</span>
-    <WellAfter stamina={army.stamina} gain={gain} />
-  </div>
-);
-
-const WellAfter = ({ stamina, gain }: { stamina: StaminaBar | undefined; gain: number | undefined }) => {
-  const lands = stamina && gain !== undefined ? wellRefillLands(gain, stamina) : undefined;
-  return (
-    <span className="flex min-w-0 flex-1 items-center gap-2 tabular-nums text-hud-ink">
-      <span className="min-w-8 flex-1">
-        <HudStamina stamina={stamina} gain={lands} />
-      </span>
-      <span className="whitespace-nowrap">
-        {formatShortChange(stamina?.current, stamina && lands !== undefined ? stamina.current + lands : undefined)}
-      </span>
-    </span>
-  );
 };

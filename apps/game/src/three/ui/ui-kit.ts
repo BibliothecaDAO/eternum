@@ -57,6 +57,7 @@ interface UiButtonOptions {
   picture?: { url: string; size: number };
   tint?: UiTint;
   end?: UiNode;
+  endWords?: string;
   busy?: string;
   disabled?: boolean;
   href?: string;
@@ -168,7 +169,7 @@ export const kitOf = (look: UiLook) => {
   };
 
   const button = (label: string, press: UiPress, options: UiButtonOptions = {}): UiBox => {
-    const { kind = "secondary", size = "regular", iconUrl, picture, tint = "ink", end } = options;
+    const { kind = "secondary", size = "regular", iconUrl, picture, tint = "ink", end, endWords } = options;
     const { disabled = false, href, spoken, grow } = options;
     const waits = press === null && href === undefined && !disabled;
     const busy = options.busy ?? (waits ? label : undefined);
@@ -200,11 +201,15 @@ export const kitOf = (look: UiLook) => {
         hover: pressable ? face.hover : undefined,
         element: {
           tag: href !== undefined && pressable ? "a" : "button",
-          label: spoken,
+          label: spoken ?? (end && busy === undefined ? label : undefined),
           href: pressable ? href : undefined,
           press: pressable ? (press ?? undefined) : undefined,
           voice: "click",
-          attributes: { ...(!pressable && { disabled: "" }), ...(busy !== undefined && { "aria-busy": "true" }) },
+          attributes: {
+            ...(!pressable && { disabled: "" }),
+            ...(busy !== undefined && { "aria-busy": "true" }),
+            ...(busy === undefined && endWords !== undefined && { "aria-description": endWords }),
+          },
         },
       },
     );

@@ -1,14 +1,15 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { words } from "@/ui/design-system/kit/words";
 
 import { type UnitDetails, type UnitDetailsSubject, unitDetailsOf } from "./unit-details";
 
 const CARD_WIDTH = 304;
 const PORTRAIT = 44;
 
-export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiBox => {
+const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiBox => {
   const { chip, plate, portrait } = kitOf(look);
   const { type, tone } = look;
   const { role, side, mark, callout, rule, rows } = unitDetailsOf(subject);
@@ -51,6 +52,16 @@ export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiB
     ),
   );
 };
+
+export const unitDetailsTrigger = (unit: UnitDetailsSubject, portrait: UiNode, look: HudLook): UiBox =>
+  row([portrait], {
+    element: {
+      tag: "button",
+      label: words.unitDetails.inspectLabel(unit.name),
+      tip: unitDetailsCard(unit, look),
+      attributes: { "data-unit-details-trigger": unit.name },
+    },
+  });
 
 const VALUE_TONE = { good: "good", warn: "gold", bad: "bad" } as const;
 

@@ -1,18 +1,33 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
+import { ownerTint } from "@/three/ui/map-tints";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { STAMINA_SEGMENT } from "@/tokens";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import {
+  column,
+  image,
+  row,
+  text,
+  type UiBox,
+  type UiChildren,
+  type UiColor,
+  type UiNode,
+  type UiTextStyle,
+} from "@/three/ui/ui-node";
+import { windowsOf } from "@/three/ui/ui-window";
+import type { PlayerNameReading } from "@/hooks/use-player-profile";
+import { type SeatSide, STAMINA_SEGMENT } from "@/tokens";
+import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { formatDuration, layerName } from "@bibliothecadao/types";
+import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
+import { aspectName, type AspectId, formatDuration, layerName } from "@bibliothecadao/types";
 
 import type { ArmyView } from "./army-detail";
 import { oathSocket } from "./army-parts";
 import { reachMark } from "../depth-art";
+import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import { relicDock, type RelicDockView } from "../relics/relic-dock-screen";
 import { combatMarkOf } from "../sites/combat-mark";
-import { unitDetailsCard } from "../troops/unit-details-screen";
+import { unitDetailsTrigger } from "../troops/unit-details-screen";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { deepPoison } from "./deep-poison-screen";
 
@@ -24,15 +39,25 @@ interface HeldOath {
   unit: string;
 }
 
+interface ArmyOwner {
+  reading: PlayerNameReading;
+  nameAspect: AspectId | null;
+  aspect: AspectId | null;
+  sealed: boolean;
+  seat: SeatSide | null;
+}
+
 export interface ArmyPanelView {
   label: string;
   army: ArmyView;
   unit?: UnitDetailsSubject;
-  bane?: { line: string; icon: IconMeaning; mark: string };
+  owner?: ArmyOwner;
+  bane?: BaneCut;
   oaths: { held: readonly HeldOath[]; slots: number; most: number; hint: boolean; toggleHint: () => void } | null;
   refill?: { control: (look: HudLook) => UiNode; next?: { gain: number; line: string } };
   relics?: RelicDockView;
   asking?: { busy: boolean; remove: () => void; cancel: () => void };
+  note?: (look: HudLook) => UiNode | undefined;
   foot: (look: HudLook) => UiChildren;
   close: () => void;
 }
@@ -50,6 +75,7 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
     width,
     maxHeight: height,
     body: [view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, space, inner)],
+    note: view.asking ? undefined : view.note?.(look),
     actions: view.asking ? undefined : view.foot(look),
   });
 };
@@ -63,7 +89,7 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
         text(view.refill.next.line, look.type.label, look.tone.muted, {
           element: { tag: "p", attributes: { "data-next-refill": String(view.refill.next.gain) } },
         }),
-      view.bane && baneLine(view.bane, look),
+      view.bane && cutLine(look, view.bane),
       view.army.drain && deepPoison(view.army.drain, look, inner),
       view.oaths && oathsHeld(view.oaths, look),
       view.oaths && view.oaths.held.length > 0 && oathEffects(view.oaths.held, look),
@@ -73,10 +99,29 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
   );
 };
 
-const baneLine = ({ line, icon }: NonNullable<ArmyPanelView["bane"]>, look: HudLook): UiBox =>
-  row([kitOf(look).chip(line, { iconUrl: iconUrl(icon), tint: look.tone.bane, tip: line })], {
-    element: { tag: "p", attributes: { "data-bane-line": "stamina" } },
-  });
+const ownerLine = ({ reading, nameAspect, aspect, sealed, seat }: ArmyOwner, look: HudLook): UiBox => {
+  const { type, tone } = look;
+  return row(
+    [
+      seat && seatMark(seat, reading.text, look),
+      kitOf(look).name({
+        ...writtenPlayerName(reading),
+        tint: nameAspect === null ? tone.ink : look.aspect[nameAspect],
+        seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
+      }),
+      aspect !== null && image(iconUrl(aspectMeaning(aspect)), 18),
+      aspect !== null && text(aspectName(aspect), type.label, tone.muted),
+    ],
+    { gap: 6, align: "center", element: { tag: "div", attributes: { "data-army-owner": "" } } },
+  );
+};
+
+const seatMark = (seat: SeatSide, name: string, look: HudLook): UiNode | null => {
+  const letter = name.trim().charAt(0).toUpperCase();
+  return seat.seat === null || !letter
+    ? null
+    : kitOf(look).mark({ sign: letter, label: name, size: 20, tint: ownerTint(seat) });
+};
 
 const portraitOf = ({ art, category, ethereal }: ArmyView, size: number, look: HudLook): UiNode => {
   const combat = category && combatMarkOf(category);
@@ -121,24 +166,18 @@ const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["ask
   );
 };
 
-const inspectedPortrait = ({ army, unit }: ArmyPanelView, size: number, look: HudLook): UiNode =>
-  unit
-    ? row([portraitOf(army, size, look)], {
-        element: {
-          tag: "button",
-          label: words.unitDetails.inspectLabel(unit.name),
-          tip: unitDetailsCard(unit, look),
-          attributes: { "data-unit-details-trigger": unit.name },
-        },
-      })
-    : portraitOf(army, size, look);
+const inspectedPortrait = ({ army, unit }: ArmyPanelView, size: number, look: HudLook): UiNode => {
+  const portrait = portraitOf(army, size, look);
+  return unit ? unitDetailsTrigger(unit, portrait, look) : portrait;
+};
 
 const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiBox => {
   const { type, tone } = look;
   const { army, refill, bane } = view;
   const { stamina, secondsToFull } = army;
   const fullIn = secondsToFull !== undefined && secondsToFull > 0;
-  const cut = (line: string): string => (bane ? `${line} ${bane.mark}` : line);
+  const cut = (line: string, style: UiTextStyle, color: UiColor): UiNode =>
+    bane ? cutFigure(look, line, style, bane) : text(line, style, color);
   const filling = stamina !== undefined && stamina.current < stamina.max;
   return row(
     [
@@ -156,13 +195,9 @@ const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiB
                   segment: STAMINA_SEGMENT,
                   grow: 1,
                 }),
-                text(
-                  filling
-                    ? cut(words.staminaReading(stamina.current, stamina.max))
-                    : words.staminaReading(stamina.current, stamina.max),
-                  type.strong,
-                  bane && filling ? tone.bane : tone.ink,
-                ),
+                filling
+                  ? cut(words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink)
+                  : text(words.staminaReading(stamina.current, stamina.max), type.strong, tone.ink),
               ],
               {
                 gap: 8,
@@ -175,12 +210,7 @@ const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiB
               [
                 refill?.control(look),
                 column([], { grow: 1 }),
-                fullIn &&
-                  text(
-                    cut(`${words.fullIn} ${formatDuration(secondsToFull)}`),
-                    type.label,
-                    bane ? tone.bane : tone.muted,
-                  ),
+                fullIn && cut(`${words.fullIn} ${formatDuration(secondsToFull)}`, type.label, tone.muted),
               ],
               { gap: 8, align: "center" },
             ),

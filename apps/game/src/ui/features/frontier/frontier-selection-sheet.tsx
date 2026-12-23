@@ -1,5 +1,7 @@
 import { DeepSiteCard, useSelectedDeepSite } from "./deep/deep-site-card";
-import { ClearedSiteSheet, SiteReceipt, useSelectedClearedSite } from "./sites/site-receipt";
+import { ClearedSiteSheet, receiptOf, useSelectedClearedSite } from "./sites/site-receipt";
+import { receiptSection } from "./sites/site-receipt-screen";
+import type { HudLook } from "@/three/ui/hud-look";
 import { RealmSpireSheet, useSelectedSpire } from "./spire-card";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { ReactNode } from "react";
@@ -63,6 +65,7 @@ export const useSelectionCard = ({
     closeSelectedTile();
     setSelectedBuildingHex(null);
   };
+  const receipt = cleared ? (look: HudLook) => receiptSection(receiptOf(cleared), look) : undefined;
   const at = `${selectedHex?.col},${selectedHex?.row}:${selectedBuildingHex?.innerCol},${selectedBuildingHex?.innerRow}`;
   const card = (kind: SelectionCardKind, sheet: ReactNode) => ({ key: `${kind}@${at}`, sheet });
   if (realm && transfer) return card("transfer", <TransferTroopsSheet realm={realm} pair={transfer} onClose={close} />);
@@ -74,19 +77,8 @@ export const useSelectionCard = ({
   if (realm && openPlot) return card("plot", <BuildSheet realm={realm} plot={openPlot} onClose={close} />);
   if (deepSite) return card("deep-site", <DeepSiteCard site={deepSite} onClose={close} />);
   if (otherArmy)
-    return card(
-      "other-army",
-      <InspectedArmyCard
-        inspected={otherArmy}
-        receipt={cleared ? <SiteReceipt selected={cleared} /> : undefined}
-        onClose={close}
-      />,
-    );
-  if (target)
-    return card(
-      "target",
-      <TileCard selected={target} onClose={close} receipt={cleared ? <SiteReceipt selected={cleared} /> : undefined} />,
-    );
+    return card("other-army", <InspectedArmyCard inspected={otherArmy} receipt={receipt} onClose={close} />);
+  if (target) return card("target", <TileCard selected={target} onClose={close} receipt={receipt} />);
   if (cleared && !armyWhereItStands) return card("cleared", <ClearedSiteSheet selected={cleared} onClose={close} />);
   if (mapSite) return card("site", <MapSiteCard selected={mapSite} onClose={close} />);
   if (spire && !armyWhereItStands) return card("realm-spire", <RealmSpireSheet spire={spire} onClose={close} />);

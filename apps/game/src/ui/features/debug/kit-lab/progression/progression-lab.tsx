@@ -1,9 +1,6 @@
 import { useHudMode } from "@/hooks/use-hud-mode";
-import { HudPanel, HudTabs } from "@/ui/design-system/kit/hud-elements";
-
-import { words } from "@/ui/design-system/kit/words";
-import { ArmyDetail } from "@/ui/features/frontier/army/army-panel";
-import { EARLY_ARMY, EARLY_REALM, MID_REALM, VETERAN_ARMY } from "@/ui/features/frontier/research/progression-fixture";
+import { HudTabs } from "@/ui/design-system/kit/hud-elements";
+import { EARLY_REALM, MID_REALM } from "@/ui/features/frontier/research/progression-fixture";
 import { ResearchPanel } from "@/ui/features/frontier/research/research-panel";
 import { readResearchTree, type RealmResearchFacts } from "@/ui/features/frontier/research/research-tree";
 import { type ReactNode, useState } from "react";
@@ -16,20 +13,14 @@ export const ProgressionLab = () => {
   const [params, setParams] = useSearchParams();
   const mid = params.get("realm") === "mid";
   const realm = mid ? MID_REALM : EARLY_REALM;
-  const army = mid ? VETERAN_ARMY : EARLY_ARMY;
   const part = params.get("part");
   const research = <LabResearch key={String(mid)} realm={realm} />;
-  const armyPanel = () => (
-    <HudPanel title={`${words.army} ${mid ? 2 : 1}`} icon="troops" collapsible={false} bodyClassName="px-3 pb-3">
-      <ArmyDetail army={army} />
-    </HudPanel>
-  );
 
-  if (part === "research" || part === "army")
+  if (part === "research")
     return (
       <Ground>
         <div data-lab={part} className="mx-auto flex w-full max-w-[440px] flex-col gap-3 p-2">
-          {part === "research" ? research : armyPanel()}
+          {research}
         </div>
       </Ground>
     );
@@ -50,7 +41,6 @@ export const ProgressionLab = () => {
         </header>
         <div className="flex items-start gap-6">
           <Column name="Research · Branches">{research}</Column>
-          <Column name="Army · Stats">{armyPanel()}</Column>
         </div>
       </div>
     </Ground>

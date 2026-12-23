@@ -21,7 +21,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { useCallback, useEffect, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { reachMoments } from "../opening/opening-store";
 
 import { useFrontierRealm, useGoToFrontierPlace } from "../frontier-home";
@@ -32,7 +32,8 @@ import { useApproachTile } from "./approach";
 import { fightIsSent, fightWasNotSent, useFightRefusal } from "./fight-refusal";
 import { useSelectedOwnArmy } from "./selected-army";
 import { readSiteCard, type SiteAttack, type SiteCardPlan } from "./site-card-plan";
-import { SiteCardView, type SiteVerb } from "./site-card-view";
+import type { SiteCard, SiteVerb } from "./site-card-screen";
+import { SiteCardView } from "./site-card-view";
 
 const SITE_MODELS = [
   ...ATTACK_FORECAST_MODELS,
@@ -81,7 +82,7 @@ export const TileCard = ({
 }: {
   selected: AttackTarget;
   onClose: () => void;
-  receipt?: ReactNode;
+  receipt?: SiteCard["receipt"];
 }) => {
   const { setup, account } = useGame();
   const actor = useSelectedOwnArmy();

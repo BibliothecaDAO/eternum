@@ -1,13 +1,24 @@
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { beastOf, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { guardSiteWith } from "@/testing/frontier/site-guards";
 import { campBeside, reloadSiteFacts, SITE, SITE_TILE } from "./site-fixture";
-import { readClearedSite, SiteReceipt } from "./site-receipt";
+import { drawPart } from "@/testing/drawn-part";
+import { hudLook } from "@/three/ui/hud-look";
+import { readClearedSite, receiptOf } from "./site-receipt";
+import { receiptLines } from "./site-receipt-screen";
 import { attackTargetName } from "./site-marks";
 import { words } from "@/ui/design-system/kit/words";
+
+const LOOK = hudLook("frontier", true);
+
+const receiptText = (selected: Parameters<typeof receiptOf>[0]): string => {
+  const { surface, clear: put } = drawPart(LOOK, receiptLines(receiptOf(selected), LOOK));
+  const text = surface.textContent!;
+  put();
+  return text;
+};
 
 const clear = (store: NativeFactStore, amount: bigint | null, resourceType = 23) => {
   const site = store.require("ExpeditionSite", { game_id: 1, entity_id: SITE });
@@ -36,9 +47,8 @@ it.each([0n, 1n, 10_000_000_000n, 550_000_000_000n])(
     const { store } = campBeside();
     clear(store, amount);
     const receipt = readClearedSite(store, 1, SITE_TILE)!;
-    const markup = renderToStaticMarkup(<SiteReceipt selected={receipt} />);
-    expect(markup).toContain(`<strong>${amount === 1n ? "&lt;1" : amount / RESOURCE_PRECISION_BIGINT}</strong>`);
-    expect(markup).toContain("Labor");
+    const markup = receiptText(receipt);
+    expect(markup).toContain(`${amount === 1n ? "<1" : amount / RESOURCE_PRECISION_BIGINT}Labor`);
     expect(receipt.site.clear?.reward?.amount).toBe(amount);
   },
 );
@@ -47,7 +57,7 @@ it("shows a cleared receipt when a beast has no credited resource, and no receip
   const { store } = campBeside("Beasts");
   expect(readClearedSite(store, 1, SITE_TILE)).toBeNull();
   clear(store, null);
-  const markup = renderToStaticMarkup(<SiteReceipt selected={readClearedSite(store, 1, SITE_TILE)!} />);
+  const markup = receiptText(readClearedSite(store, 1, SITE_TILE)!);
   expect(markup).toContain("Cleared");
   expect(markup).not.toContain("Labor");
 });
@@ -64,21 +74,19 @@ it.each([
     home_id: 7n,
     reward: { resource_type: resourceType, amount: 750_000_000n },
   });
-  const markup = renderToStaticMarkup(<SiteReceipt selected={selected} />);
-  expect(markup).toContain("<strong>&lt;1</strong>");
-  expect(markup).toContain(name);
+  const markup = receiptText(selected);
+  expect(markup).toContain(`<1${name}`);
 });
 
 it("names a cleared herd and band by their beaten guard, and by the kind of site alone without its row", () => {
-  const receiptOf = (store: NativeFactStore) =>
-    renderToStaticMarkup(<SiteReceipt selected={readClearedSite(store, 1, SITE_TILE)!} />);
+  const said = (store: NativeFactStore) => receiptText(readClearedSite(store, 1, SITE_TILE)!);
   const { store } = campBeside("Beasts");
   clear(store, null);
-  expect(receiptOf(store)).toContain(words.siteCleared.cleared(beastOf("herd", 0).name));
+  expect(said(store)).toContain(words.siteCleared.cleared(beastOf("herd", 0).name));
   guardSiteWith(store, { category: "Archer" });
-  expect(receiptOf(store)).toContain(words.siteCleared.cleared(beastOf("band", 0).name));
+  expect(said(store)).toContain(words.siteCleared.cleared(beastOf("band", 0).name));
   store.applyFacts([{ model: "Guard", key: "0x73", value: null }]);
-  expect(receiptOf(store)).toContain(words.siteCleared.cleared(attackTargetName("Beasts")));
+  expect(said(store)).toContain(words.siteCleared.cleared(attackTargetName("Beasts")));
 });
 
 describe("the marker and receipt survive occupancy and snapshots", () => {

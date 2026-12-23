@@ -47,12 +47,17 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { configManager, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
 import { BEASTS, BuildingType, siteName, TileOccupier } from "@bibliothecadao/types";
 import { transferArmies, TRANSFER_TAPPED } from "./army/transfer-fixture";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { words } from "@/ui/design-system/kit/words";
 
 /** The selection's card as the HUD draws it. */
-const FrontierSelectionSheet = (props: Parameters<typeof useSelectionCard>[0]) =>
-  useSelectionCard(props)?.sheet ?? null;
+const FrontierSelectionSheet = (props: Parameters<typeof useSelectionCard>[0]) => (
+  <>
+    <DrawnSheet />
+    {useSelectionCard(props)?.sheet}
+  </>
+);
 
 afterEach(() => setBlockTimestampSource(null));
 
@@ -149,7 +154,7 @@ describe("Frontier's selection sheet", () => {
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
         expect(sheet.getAttribute("aria-label")).toBe(words.supplyPost.title);
-        expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(siteName(SITE));
+        expect(seenText(sheet).startsWith(`${words.supplyPost.title}${siteName(SITE)}`)).toBe(true);
         expect(sheet.textContent!.split(siteName(SITE)).length - 1).toBe(1);
         expect(sheet.textContent).toContain(words.supplyPost.drawsFrom);
         expect(sheet.textContent).toContain(words.supplyPost.beside(1));
@@ -212,7 +217,7 @@ describe("Frontier's selection sheet", () => {
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
         expect(sheet.getAttribute("aria-label")).toBe(foreign ? "1,498 Knights" : words.supplyPost.title);
-        if (!foreign) expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(expectedName);
+        if (!foreign) expect(seenText(sheet).startsWith(`${words.supplyPost.title}${expectedName}`)).toBe(true);
         expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
         expect(host.textContent!.includes(words.siteCleared.cleared(BEASTS.troll.name))).toBe(foreign);
         expect(host.textContent!.includes(words.supplyPost.drawsFrom)).toBe(!foreign);
@@ -225,7 +230,7 @@ describe("Frontier's selection sheet", () => {
           foreign ? "1,498 Knights" : words.supplyPost.title,
         );
         expect(host.querySelector("[data-kit-sheet]")!.textContent).toContain(expectedName);
-        if (foreign) expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550 Labor");
+        if (foreign) expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550Labor");
       } finally {
         act(() => root.unmount());
         useUIStore.getState().selectOnMap(null);
@@ -271,7 +276,7 @@ describe("Frontier's selection sheet", () => {
       // The clear's row in the Feed selects the tile itself, as every match link does (openOnMap's "tile").
       await act(async () => useUIStore.getState().selectOnMap({ kind: "hex", hex: SITE_TILE }));
       expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(siteName(SITE));
-      expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550 Labor");
+      expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550Labor");
       expect(host.textContent).not.toContain(words.supplyPost.drawsFrom);
     } finally {
       act(() => root.unmount());
@@ -313,7 +318,7 @@ describe("Frontier's selection sheet", () => {
       );
       const sheet = host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null;
       const hasOwner = host.querySelector("[data-army-owner]") !== null;
-      const hasAttack = [...host.querySelectorAll("button")].some((b) => b.textContent?.includes("Attack"));
+      const hasAttack = buttonSeen(host, words.attack) !== undefined;
       act(() => root.unmount());
       spy.mockRestore();
       useUIStore.getState().selectOnMap(null);

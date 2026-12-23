@@ -239,3 +239,14 @@ it("draws a window's title in its look's own title letters, which fit the line l
   for (const style of [titleStyleIn(match, 390), titleStyleIn(APP_LOOK, 430)])
     expect(style.size).toBeLessThan(style.line);
 });
+
+it("a button is named by its word alone, and what it shows after it is its description", () => {
+  view.show(() =>
+    stack([button("Attack", () => {}, { end: text("30", TYPE.label, INK), endWords: "Costs thirty" })], PAGE),
+  );
+  const drawn = surface.querySelector("button")!;
+  expect([drawn.getAttribute("aria-label"), drawn.getAttribute("aria-description")]).toEqual([
+    "Attack",
+    "Costs thirty",
+  ]);
+});

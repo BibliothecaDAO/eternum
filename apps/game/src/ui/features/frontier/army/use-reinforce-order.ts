@@ -5,7 +5,7 @@ import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { multiplyByPrecision } from "@bibliothecadao/eternum";
-import { type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
+import { type NativeFactStore, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
 import { ResourcesIds } from "@bibliothecadao/types";
 import { marchOn, wheatStopsAt } from "../deploy/deploy-plan";
 import { useTroopCount } from "../deploy/troop-count";
@@ -24,11 +24,13 @@ export const REINFORCE_MODELS = [
   "ExpeditionSite",
 ] as const;
 
-export const useReinforceRange = (realm: NativeRows["Structure"], army: DockArmy) => {
-  const defaultTick = useCurrentDefaultTick();
-  const plan = useNativeSelection(REINFORCE_MODELS, (store) =>
-    readReinforcePlan(store, realm, army.explorerId, defaultTick),
-  );
+export const readReinforceRange = (
+  store: NativeFactStore,
+  realm: NativeRows["Structure"],
+  army: DockArmy,
+  defaultTick: number,
+) => {
+  const plan = readReinforcePlan(store, realm, army.explorerId, defaultTick);
   const march = plan && army.stamina && marchOn(army.stamina, plan.current);
   const range = plan && march ? reinforceRange(plan, march) : { troopsMax: 0, wheatMax: 0, max: 0 };
   return { plan, march, range };
@@ -37,7 +39,9 @@ export const useReinforceRange = (realm: NativeRows["Structure"], army: DockArmy
 export const useReinforceOrder = (realm: NativeRows["Structure"], army: DockArmy, supplyPost: number | undefined) => {
   const { setup, account } = useGame();
   const defaultTick = useCurrentDefaultTick();
-  const { plan, march, range } = useReinforceRange(realm, army);
+  const { plan, march, range } = useNativeSelection(REINFORCE_MODELS, (store) =>
+    readReinforceRange(store, realm, army, defaultTick),
+  );
   const { count: shown, choose } = useTroopCount(range);
   const wheatStop = wheatStopsAt(range, shown);
   const wheat = useNativeSelection(REINFORCE_MODELS, (store) =>

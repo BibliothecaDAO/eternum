@@ -16,7 +16,7 @@ import { words as wordTable, type Rank } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { nativeOathConstants, type DeepArmyLife } from "@bibliothecadao/eternum/game-client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import { KeptOaths } from "../army/kept-oaths";
 import { reachMark } from "../depth-art";
@@ -28,40 +28,6 @@ const Portrait = ({ art }: { art: IconMeaning | undefined }) => (
   <span className="block size-full overflow-hidden rounded-full border-2 border-hud-line-strong bg-hud-surface">
     {art && <SemanticIcon name={art} alt="" className="size-full object-cover" />}
   </span>
-);
-
-/**
- * A site's guard drawn as an army's token is (owner, 28 October 2026: "the 386 number for the troll should maybe be
- * shown like for the army"): its portrait, and its strength under it, where the card does not say it already.
- */
-export const GuardToken = ({
-  label,
-  art,
-  troops,
-  tip,
-  mark,
-}: {
-  label: string;
-  art: IconMeaning;
-  mark?: ReactNode;
-  /** Its strength; none where the card says it elsewhere (beside the army's, in the fight). */
-  troops?: number;
-  tip?: string;
-}) => (
-  <div
-    role="img"
-    aria-label={troops === undefined ? label : `${label} ${formatAmount(troops)}`}
-    data-tip={tip}
-    className={cn(TOKEN_FRAME, "border border-hud-line bg-hud-surface")}
-  >
-    <span className="relative size-10 shrink-0">
-      <Portrait art={art} />
-      {mark}
-    </span>
-    {troops !== undefined && (
-      <span className="text-hud-body leading-none text-hud-ink tabular-nums">{formatAmount(troops)}</span>
-    )}
-  </div>
 );
 
 export const EtherealMark = ({ layer, at = "corner" }: { layer: EtherealLayer | undefined; at?: "corner" | "side" }) =>

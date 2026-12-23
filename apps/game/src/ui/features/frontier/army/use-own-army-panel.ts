@@ -25,8 +25,7 @@ import { useArmySpire } from "../spire-card";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { useArmyRefill } from "./army-refill";
 import type { ArmyPanelView } from "./army-screen";
-import { heroText } from "./oath-details";
-import { useHeldOaths } from "./oath-slots";
+import { useOathsView } from "./use-oaths-view";
 
 const useOwnUnit = ({ explorerId, art, troops, troopsFact }: DockArmy): UnitDetailsSubject => {
   const { setup } = useGame();
@@ -40,25 +39,6 @@ const useOwnUnit = ({ explorerId, art, troops, troopsFact }: DockArmy): UnitDeta
     strength: troops,
     figures: troopFigures(setup.store, gameId),
     staminaCosts: row && armyStaminaCosts(setup.store, row),
-  };
-};
-
-const useOathsView = (explorerId: number): ArmyPanelView["oaths"] => {
-  const held = useHeldOaths(explorerId);
-  const [hint, setHint] = useState(false);
-  if (!held) return null;
-  return {
-    held: held.oaths.map(({ icon, name, effect, badge }) => ({
-      icon,
-      name,
-      effect,
-      figure: heroText(badge.hero),
-      unit: badge.unit,
-    })),
-    slots: held.slots,
-    most: held.most,
-    hint,
-    toggleHint: () => setHint((shown) => !shown),
   };
 };
 

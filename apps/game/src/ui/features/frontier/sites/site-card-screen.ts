@@ -1,0 +1,426 @@
+import type { FrameSpace } from "@/three/game-ui/frame-places";
+import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { windowsOf } from "@/three/ui/ui-window";
+import type { FrontierBeast } from "@/three/structures/frontier-beast";
+import type { OrderInFlight } from "@/hooks/store/use-actions-in-flight";
+import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { type Price, PRICE_FACES } from "@/ui/design-system/kit/price-faces";
+import { type Reason, reasonLine } from "@/ui/design-system/kit/reasons";
+import { type TroopFigures, words } from "@/ui/design-system/kit/words";
+import type { SiteKind } from "@bibliothecadao/eternum";
+import {
+  formatAmount,
+  formatCharge,
+  formatShort,
+  sharedWords,
+  type Troops,
+  type TroopType,
+} from "@bibliothecadao/types";
+
+import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
+import type { ArmyStaminaCosts } from "../deploy/troop-figures";
+import type { Cost } from "../hud/army-order";
+import type { UnitDetailsSubject } from "../troops/unit-details";
+import { attackStamina, fightArena, fightPortrait, spoilsRow } from "./fight-screen";
+import type { SiteFight } from "./site-card-plan";
+import { attackTargetName, TARGET_MARKS } from "./site-marks";
+
+export type SiteVerb =
+  | {
+      kind: "attack";
+      stamina: number;
+      inFlight?: OrderInFlight;
+      refused?: string;
+      onAttack: () => void;
+    }
+  | { kind: "move"; prices: readonly Price[]; onMove: () => void }
+  | { kind: "short"; stamina: Cost }
+  | { kind: "far" }
+  | { kind: "blocked"; reason: string };
+
+export interface AttackingArmy {
+  art: IconMeaning;
+  troops: number;
+  category?: TroopType;
+  staminaCosts?: ArmyStaminaCosts;
+}
+
+type SiteBeast = Pick<FrontierBeast, "beast" | "name"> & { combatClass: Troops["category"] };
+
+export interface SiteCard {
+  site: SiteKind;
+  name?: string;
+  beast: SiteBeast | undefined;
+  army: AttackingArmy | null;
+  guard: number | null | undefined;
+  defenderCategory?: TroopType;
+  figures?: TroopFigures;
+  fight: SiteFight | undefined;
+  pay: { icon: IconMeaning; amount: number; fits?: number } | null;
+  holdsOath?: boolean;
+  opensPost?: boolean;
+  verb: SiteVerb | null;
+  receipt?: (look: HudLook) => UiNode;
+  onRealm?: () => void;
+  onClose: () => void;
+}
+
+export interface FightForecast {
+  army: AttackingArmy;
+  guard: number | null | undefined;
+  facing: Facing | undefined;
+  beast: SiteBeast | undefined;
+  enemyCategory: TroopType | undefined;
+  figures: TroopFigures | undefined;
+  guardIcon: IconMeaning;
+  siteGuard: boolean;
+  bane?: BaneCut;
+}
+
+type KnownFight = Exclude<SiteFight, { refused: true }>;
+type Facing = { army: { art: IconMeaning; troops: number }; guard: number; fight: KnownFight };
+
+const GUARD_PORTRAIT = 44;
+const SITE_MARK = 64;
+
+export const facingOf = (
+  army: Facing["army"] | null,
+  guard: number | null | undefined,
+  fight: SiteFight | undefined,
+): Facing | undefined =>
+  army && typeof guard === "number" && fight && !("refused" in fight) ? { army, guard, fight } : undefined;
+
+const armyLeft = ({ army, fight }: Facing) => Math.max(0, army.troops - fight.troopsLost);
+export const isArmyLost = (facing: Facing | undefined): boolean => facing !== undefined && armyLeft(facing) === 0;
+const clears = (facing: Facing) => !isArmyLost(facing) && facing.fight.guardLeft === 0;
+
+const siteWord = ({ site, beast }: SiteCard): string => attackTargetName(site, beast);
+
+export const siteTitle = (card: SiteCard): string =>
+  card.name ? words.siteTitle(card.name, siteWord(card), card.beast?.name) : siteWord(card);
+
+export const siteCard = (card: SiteCard, bane: BaneCut | null, { look, width, height }: FrameSpace): UiBox => {
+  const facing = facingOf(card.army, card.guard, card.fight);
+  const guarded = bane !== null && typeof card.guard === "number" ? bane : undefined;
+  const foot = siteVerbFoot(card.verb, {
+    site: siteWord(card),
+    armyLost: isArmyLost(facing),
+    onRealm: card.pay && isCutShort(card.pay) ? card.onRealm : undefined,
+    look,
+  });
+  const mark = TARGET_MARKS[card.site];
+  return windowsOf(look).frame({
+    title: siteTitle(card),
+    cue: [kitOf(look).chip(mark.word, { iconUrl: iconUrl(mark.icon) })],
+    closing: { label: words.close, iconUrl: iconUrl("close"), close: card.onClose },
+    width,
+    maxHeight: height,
+    attributes: { "data-kit-sheet": "" },
+    body: [
+      column(
+        [
+          card.army ? forecastOf(card, card.army, facing, guarded, look) : guardHead(card, guarded, look),
+          guarded && cutLine(look, guarded),
+          card.receipt?.(look),
+          foot.line,
+        ],
+        { gap: 12 },
+      ),
+    ],
+    note: foot.note,
+    actions: foot.actions,
+  });
+};
+
+const guardIconOf = ({ beast, defenderCategory }: SiteCard): IconMeaning => {
+  if (beast) return beastMeaning(beast.beast);
+  return defenderCategory ? troopTypeMeaning(defenderCategory) : "troops";
+};
+
+const enemyOf = (card: SiteCard): TroopType | undefined => card.beast?.combatClass ?? card.defenderCategory;
+
+const forecastOf = (
+  card: SiteCard,
+  army: AttackingArmy,
+  facing: Facing | undefined,
+  bane: BaneCut | undefined,
+  look: HudLook,
+): UiBox =>
+  fightForecast(
+    {
+      army,
+      guard: card.guard,
+      facing,
+      beast: card.beast,
+      enemyCategory: enemyOf(card),
+      figures: card.figures,
+      guardIcon: guardIconOf(card),
+      siteGuard: true,
+      bane,
+    },
+    look,
+    rewardOf(card, facing !== undefined && !clears(facing), look),
+  );
+
+export const fightForecast = (forecast: FightForecast, look: HudLook, reward: UiNode | null = null): UiBox => {
+  const { army, guard, facing, siteGuard, bane } = forecast;
+  const { type, tone } = look;
+  return column(
+    [
+      fightArena(
+        {
+          label: words.army,
+          art: army.art,
+          before: army.troops,
+          kept: facing && armyLeft(facing),
+          category: army.category,
+          details: attackerDetails(forecast),
+        },
+        guard === null
+          ? undefined
+          : {
+              label: forecast.beast?.name ?? words.troops,
+              art: forecast.guardIcon,
+              before: guard,
+              kept: facing?.fight.guardLeft,
+              bane: siteGuard ? bane : undefined,
+              category: forecast.enemyCategory,
+              beast: forecast.beast !== undefined,
+              details: enemyDetails(forecast, army.category),
+            },
+        look,
+      ),
+      (facing || reward) &&
+        spoilsRow([
+          facing && outcomeLine(facing, siteGuard, look),
+          facing?.fight.assumesRefill && text(words.fight.withRefill, type.label, tone.muted),
+          reward,
+        ]),
+    ],
+    { gap: 12 },
+  );
+};
+
+const attackerDetails = ({ army, figures }: FightForecast): UnitDetailsSubject | undefined =>
+  army.category && {
+    role: "player",
+    name: sharedWords.frontierTroopNames[army.category].other,
+    art: army.art,
+    category: army.category,
+    strength: army.troops,
+    figures,
+    staminaCosts: army.staminaCosts,
+  };
+
+const enemyDetails = (
+  {
+    beast,
+    enemyCategory,
+    guard,
+    guardIcon,
+    figures,
+  }: Pick<FightForecast, "beast" | "enemyCategory" | "guard" | "guardIcon" | "figures">,
+  vsCategory?: TroopType,
+): UnitDetailsSubject | undefined =>
+  enemyCategory && {
+    role: beast ? "beast" : "enemyArmy",
+    name: beast?.name ?? sharedWords.frontierTroopNames[enemyCategory].other,
+    art: guardIcon,
+    category: enemyCategory,
+    strength: guard ?? undefined,
+    figures,
+    vsCategory,
+  };
+
+const outcomeLine = (facing: Facing, siteGuard: boolean, { type, tone }: HudLook): UiNode =>
+  text(
+    outcomeWord(facing, siteGuard),
+    type.strong,
+    isArmyLost(facing) ? tone.bad : clears(facing) ? tone.good : tone.muted,
+    { element: { tag: "span", attributes: { "data-fight-outcome": "" } } },
+  );
+
+const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
+  if (isArmyLost(facing)) return words.fight.armyLost;
+  if (!clears(facing)) return siteGuard ? words.fight.holds : words.fight.armyHolds;
+  return words.fightResult.victory;
+};
+
+const isCutShort = ({ amount, fits }: NonNullable<SiteCard["pay"]>): boolean => fits !== undefined && fits < amount;
+
+const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, dimmed: boolean, look: HudLook): UiBox | null => {
+  if (!pay && !holdsOath && !opensPost) return null;
+  const { chip } = kitOf(look);
+  const tint = dimmed ? "muted" : undefined;
+  return row(
+    [
+      pay &&
+        chip(formatShort(isCutShort(pay) ? pay.fits : pay.amount, { signed: true }), {
+          iconUrl: iconUrl(pay.icon),
+          tint: tint ?? "good",
+        }),
+      pay && isCutShort(pay) && chip(words.restDidNotFit, { label: words.storage, tint: "bad" }),
+      holdsOath && chip(words.siteOath.label, { iconUrl: iconUrl("shrine"), tip: words.siteOath.rule, tint }),
+      opensPost && chip(words.supplyPost.chip, { iconUrl: iconUrl("flag"), tip: words.supplyPost.rule, tint }),
+    ],
+    {
+      gap: 8,
+      align: "center",
+      wrap: true,
+      element: {
+        tag: "span",
+        attributes: { "data-fight-reward": "", ...(dimmed && { "data-dimmed": "" }) },
+      },
+    },
+  );
+};
+
+const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): UiBox => {
+  const { type, tone } = look;
+  const species = card.beast?.name === siteTitle(card) ? undefined : card.beast?.name;
+  return row(
+    [
+      typeof card.guard === "number" ? guardToken(card, card.guard, bane, look) : siteMark(card, look),
+      column([species !== undefined && text(species, type.label, tone.muted), rewardOf(card, false, look)], {
+        gap: 6,
+        grow: 1,
+      }),
+    ],
+    { gap: 12, align: "center", element: { tag: "div", attributes: { "data-site-head": "" } } },
+  );
+};
+
+const guardToken = (card: SiteCard, guard: number, bane: BaneCut | undefined, look: HudLook): UiBox => {
+  const { type, tone } = look;
+  const strength = formatAmount(guard);
+  const category = enemyOf(card);
+  return kitOf(look).plate(
+    column(
+      [
+        fightPortrait(
+          {
+            art: guardIconOf(card),
+            category,
+            beast: card.beast !== undefined,
+            details: enemyDetails({
+              ...card,
+              enemyCategory: category,
+              guardIcon: guardIconOf(card),
+              figures: card.figures,
+            }),
+          },
+          GUARD_PORTRAIT,
+          look,
+        ),
+        bane ? cutFigure(look, strength, type.strong, bane) : text(strength, type.strong, tone.ink),
+      ],
+      {
+        gap: 4,
+        align: "center",
+        pad: [8, 12, 8, 12],
+        element: {
+          tag: "span",
+          label: `${card.beast?.name ?? words.troops} ${strength}`,
+          attributes: { role: "group", "data-guard-token": "" },
+        },
+      },
+    ),
+    { face: "well" },
+  );
+};
+
+const siteMark = (card: SiteCard, look: HudLook): UiBox =>
+  kitOf(look).plate(
+    row([image(iconUrl(card.beast ? guardIconOf(card) : TARGET_MARKS[card.site].icon), 36)], {
+      width: SITE_MARK,
+      height: SITE_MARK,
+      align: "center",
+      justify: "center",
+    }),
+    { face: "well" },
+  );
+
+interface VerbFoot {
+  line?: UiNode;
+  note?: UiNode;
+  actions?: UiChildren;
+}
+
+export const confirmedByEnter = (verb: SiteVerb | null, armyLost: boolean): (() => void) | undefined =>
+  verb?.kind === "attack" && !verb.inFlight && !armyLost ? verb.onAttack : undefined;
+
+export const siteVerbFoot = (
+  verb: SiteVerb | null,
+  { site, armyLost, onRealm, look }: { site: string; armyLost: boolean; onRealm?: () => void; look: HudLook },
+): VerbFoot => {
+  if (!verb) return {};
+  return {
+    line: verbLine(verb, site, look),
+    note: footNote(verb, site, look),
+    actions: [
+      onRealm && kitOf(look).button(words.realm, onRealm, { iconUrl: iconUrl("realm") }),
+      verb.kind === "move"
+        ? kitOf(look).button(words.move, verb.onMove, { kind: "primary", iconUrl: iconUrl("move") })
+        : attackButton(verb, armyLost, look),
+    ],
+  };
+};
+
+const attackButton = (verb: Exclude<SiteVerb, { kind: "move" }>, armyLost: boolean, look: HudLook): UiBox => {
+  const attacks = verb.kind === "attack";
+  return kitOf(look).button(words.attack, attacks ? verb.onAttack : () => {}, {
+    kind: attacks && armyLost ? "danger" : "primary",
+    iconUrl: iconUrl("attack"),
+    busy: attacks ? inFlightWord(verb.inFlight, "attack", words.attacking) : undefined,
+    disabled: !attacks,
+    end: attacks ? attackStamina(verb.stamina, look) : undefined,
+    endWords: attacks ? words.unitDetails.staminaCost(verb.stamina) : undefined,
+  });
+};
+
+export const inFlightWord = (
+  inFlight: OrderInFlight | undefined,
+  own: OrderInFlight,
+  word: string,
+): string | undefined => inFlight && (inFlight === own ? word : words.onItsWay);
+
+const verbLine = (verb: SiteVerb, site: string, { type, tone }: HudLook): UiNode | undefined => {
+  const refusal = verb.kind === "blocked" ? verb.reason : verb.kind === "attack" && !verb.inFlight && verb.refused;
+  const line = refusal || (verb.kind === "move" ? words.tooFarFrom(site) : undefined);
+  return line === undefined
+    ? undefined
+    : text(line, type.body, refusal ? tone.bad : tone.ink, {
+        align: "center",
+        element: { tag: "p", attributes: { role: "status" } },
+      });
+};
+
+const footNote = (verb: SiteVerb, site: string, look: HudLook): UiNode | undefined => {
+  if (verb.kind === "attack" || verb.kind === "blocked") return undefined;
+  if (verb.kind === "move") return pricesOf(verb.prices, look);
+  const short = verb.kind === "short";
+  return kitOf(look).notice({
+    face: "plain",
+    tint: short ? "bad" : "warn",
+    urgent: short,
+    line: reasonLine(heldBack(verb, site)),
+  });
+};
+
+export const pricesOf = (prices: readonly Price[], look: HudLook): UiBox =>
+  kitOf(look).price({
+    amounts: prices.map(({ of, amount }) => {
+      const { word, icon } = PRICE_FACES[of];
+      if (!icon) throw new Error(`A price in ${of} has no icon`);
+      return { iconUrl: iconUrl(icon), value: formatCharge(amount), label: word };
+    }),
+  });
+
+const heldBack = (verb: Extract<SiteVerb, { kind: "short" | "far" }>, site: string): Reason => {
+  if (verb.kind === "far") return { kind: "failed", line: words.tooFarFrom(site) };
+  const { cost, held, wait } = verb.stamina;
+  return { kind: "short", of: "stamina", held, need: cost, wait };
+};
