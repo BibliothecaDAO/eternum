@@ -361,7 +361,7 @@ between), `--steps lab-layer-looks` (the same game with land explored at every d
 the play camera and four notches closer, entered through the list of views; the evidence for a layer's look),
 `--steps lab-deep-looks` (the shared Deep at the play camera, pulled back to where its ground ends and its mist goes on,
 and close), `--steps lab-merge-loses-training`, `--steps lab-merge-keeps-tapped` and `--steps lab-after-battle` (the
-same game with two of the realm's armies merged through **Transfer troops**, under with and without a lost Stamina level
+same game with two of the realm's armies merged through **Send troops**, under with and without a lost Stamina level
 (the target always survives; a lost Stamina level must be confirmed once more), or with the owner's army after its fight
 standing on the camp it cleared: each army's tile, found under its token, hovered with nothing selected must open that
 army's plate, and an emptied tile none), `--steps lab-reinforce` (`/lab/game?scenario=reinforce`, the army beside home:

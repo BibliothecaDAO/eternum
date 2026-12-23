@@ -241,7 +241,7 @@ async function mergeTheArmies({ browser }, tiles) {
   return { merge, confirm, tiles: tiles.byArmy };
 }
 
-const MERGE_BUTTON = sheetButton("merge into");
+const MERGE_BUTTON = sheetButton(wordTemplateAt("transferTroops.merge", [""]));
 
 export function transferActionSteps() {
   const tiles = { byArmy: null };
@@ -259,12 +259,13 @@ export function transferActionSteps() {
 }
 
 const TROOPS_SENT = 500;
+const PART_SENT = wordTemplateAt("transferTroops.move", [String(TROOPS_SENT), ""]);
 
 const TRANSFER_AMOUNT = '[data-kit-sheet] input[aria-label^="Troops "]:not([type=range])';
 
 async function sendSomeTroops({ browser }, tiles) {
   browser.run(["fill", TRANSFER_AMOUNT, String(TROOPS_SENT)]);
-  const move = await readUntil(() => browser.read(sheetButton("^Move ")), Boolean, SHEET_WAIT_MS);
+  const move = await readUntil(() => browser.read(sheetButton(PART_SENT)), Boolean, SHEET_WAIT_MS);
   if (!move) return { move };
   const tokens = Object.keys(tiles.byArmy ?? {}).map((army) => browser.read(armyToken(army))?.region);
   if (tokens.length !== 2 || !tokens.every(Boolean)) return { move: move.name, tokens };

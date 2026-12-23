@@ -128,7 +128,6 @@ export const SURFACES = [
   { name: "blitz-realm-castle", path: "/lab/kit/panels?tile=castle", mark: "tile" },
   { name: "blitz-realm-building", path: "/lab/kit/panels?tile=building", mark: "tile" },
   { name: "blitz-realm-production", path: "/lab/kit/panels?tile=production", mark: "tile" },
-  // Transfer troops: 500 into 1,500, both total XP values, loss confirmation and a partial transfer.
   { name: "frontier-merge", path: "/lab/kit/hud/merge", mark: "frontier-merge", sizes: [VIEWPORT, [390, 844]] },
   { name: "frontier-selected", path: "/lab/kit/hud/selected", mark: "frontier" },
   { name: "frontier-menu", path: "/lab/kit/hud/menu", mark: "frontier" },
@@ -282,7 +281,7 @@ const main = async () => {
         run("open", `${values["base-url"]}${path}`, "--ignore-https-errors");
         settleTheLab(run, `document.querySelector('[data-lab="${mark}"]') !== null`);
         if (waitFor) run("wait", waitFor);
-        if (name === "frontier-merge") run("wait", '[role="dialog"][aria-label="Transfer troops"]');
+        if (name === "frontier-merge") run("wait", `[role="dialog"][aria-label="${wordAt("transferTroops.title")}"]`);
         if (name === "home-icons") {
           const cells = JSON.parse(
             run(
