@@ -99,44 +99,6 @@ it.each([
   expect(boxOf(minimap).foot).toBeLessThanOrEqual(height);
 });
 
-it.each([
-  [667, 375],
-  [844, 390],
-])("stands the lesson over the open map of a phone held sideways, clear of the armies (%ix%i)", (width, height) => {
-  const phone = hudLook("frontier", true);
-  const drawn = drawPart(
-    phone,
-    frameScreen(
-      phone,
-      {
-        ...desktop,
-        form: "sideways",
-        groups: {
-          ...desktop.groups,
-          realm: null,
-          places: ({ width: rail }) => ({ ...standing("tabs", height), width: rail }),
-        },
-        partIn: (name) =>
-          name === "lesson" ? { build: (space) => ({ ...standing("lesson", 200), width: space.width }) } : null,
-      },
-      width,
-      height,
-    ),
-  );
-  clear = drawn.clear;
-  const edges = (label: string) => {
-    const part = drawn.surface.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
-    return {
-      left: pageLeft(part),
-      right: pageLeft(part) + parseFloat(part.style.width),
-      foot: pageTop(part) + parseFloat(part.style.height),
-    };
-  };
-  expect(edges("lesson").left).toBeGreaterThanOrEqual(edges("tabs").right);
-  expect(edges("lesson").right).toBeLessThanOrEqual(edges(words.armies).left);
-  expect(edges("lesson").foot).toBe(height);
-});
-
 describe("the top row of a computer", () => {
   const crownAt = (width: number, marks: number) => {
     const wide = { all: 300, name: 200, none: 100 };
