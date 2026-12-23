@@ -35,6 +35,7 @@ const { rim: RIM, corner: CORNER, inside: INSIDE } = UI_SKIN.window;
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
 
+const NOTE_ROOM = 4;
 const TITLE_ICON = 28;
 const HEAD_GAP = 8;
 
@@ -128,11 +129,17 @@ export const windowsOf = (look: UiLook) => {
         isGiven(body) && column(body, { pad: [top, INSIDE, hasFoot ? 8 : RIM, INSIDE], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
-          row([note && column([note], { grow: 1 }), isGiven(actions) && actionRow(actions, !note)], {
-            gap: 8,
-            align: "center",
-            pad: [8, CORNER, RIM + 12, CORNER],
-          }),
+          row(
+            [
+              note && column([note], { grow: 1, pad: [NOTE_ROOM, 0, NOTE_ROOM, 0] }),
+              isGiven(actions) && actionRow(actions, !note),
+            ],
+            {
+              gap: 8,
+              align: "center",
+              pad: [8, CORNER, RIM + 12, CORNER],
+            },
+          ),
       ],
       {
         width,

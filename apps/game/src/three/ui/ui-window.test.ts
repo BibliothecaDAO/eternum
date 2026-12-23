@@ -293,6 +293,20 @@ it("wraps a foot's note beside its button, never under it", () => {
   expect(parseFloat(note.style.height)).toBe(TYPE.body.line * 2);
 });
 
+it("gives a note taller than its button room of its own, and leaves a short note's foot as it is", () => {
+  const build = button("Build", () => {});
+  const heightWith = (note?: UiNode) => {
+    view.show(() =>
+      overPage(PAGE, frame({ title: "Order", width: 330, maxHeight: 500, body: [], note, actions: [build] })),
+    );
+    return parseFloat(dialog("Order")!.style.height);
+  };
+  const bare = heightWith();
+  const buttonHeight = parseFloat(surface.querySelector("button")!.style.height);
+  expect(heightWith(text("Short", TYPE.body, INK))).toBe(bare);
+  expect(heightWith(column([], { height: buttonHeight + 30 }))).toBe(bare + 30 + 8);
+});
+
 it.each([330, 720])("keeps the mist in the head of a window %i wide, clear of its title and of all below", (width) => {
   const drawn = frame({
     title: "The rules of the Season",
