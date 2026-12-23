@@ -28,6 +28,7 @@ const SIDE_PAD = 7;
 const BESIDE_AN_END = 2;
 const END_OVERLAP = 4;
 const LINE = 1;
+const GAP_BESIDE_A_NAME = 8;
 
 const ART = {
   bronze: { light: colorOf("#c98a58"), dark: colorOf("#7a4a2a"), edge: 1.5, radius: 5 },
@@ -91,16 +92,19 @@ const ART = {
 
 export const gloryFrameOf =
   ({ type }: UiLook) =>
-  (name: UiText, tier: GloryTier | undefined): UiNode => {
+  (name: UiText, tier: GloryTier | undefined, endsInTheGaps = false): UiNode => {
     if (tier === undefined) return name;
     const art: FrameArt = ART[tier];
     const height = Math.max(LEAST_HEIGHT, name.style.size + AROUND_LETTERS);
-    const outside = art.end ? art.end.width - END_OVERLAP : 0;
+    const end = art.end && (endsInTheGaps ? narrowed(art.end, GAP_BESIDE_A_NAME + END_OVERLAP) : art.end);
+    const beyond = end ? end.width - END_OVERLAP : 0;
+    const outside = endsInTheGaps ? 0 : beyond;
+    const side = SIDE_PAD + (end && !endsInTheGaps ? BESIDE_AN_END : 0);
     const framed = row([name, unseen(gloryTierName(tier), type.label)], {
       height,
       align: "center",
       shrink: true,
-      pad: [0, SIDE_PAD + (art.end ? BESIDE_AN_END : 0), 0, SIDE_PAD + (art.end ? BESIDE_AN_END : 0)],
+      pad: [0, side, 0, side],
       paint: {
         fill: art.fill,
         fillTo: art.fillTo,
@@ -114,12 +118,19 @@ export const gloryFrameOf =
       [
         row([framed], { grow: 1, pad: [0, outside, 0, outside] }),
         art.lined && innerLine(art, outside, height),
-        art.end && frameEnd(art, art.end, "start", height),
-        art.end && frameEnd(art, art.end, "end", height),
+        end && frameEnd(art, end, "start", height, outside - beyond),
+        end && frameEnd(art, end, "end", height, beyond - outside),
       ],
       { height, shrink: true, element: { tag: "span", attributes: { "data-glory-tier": tier } } },
     );
   };
+
+const narrowed = (end: FrameEnd, most: number): FrameEnd => {
+  if (end.width <= most) return end;
+  const draw: FrameEnd["draw"] = (light, dark) =>
+    `<g transform='scale(${most / end.width} 1)'>${end.draw(light, dark)}</g>`;
+  return { ...end, width: most, draw };
+};
 
 const innerLine = ({ dark, edge, radius }: FrameArt, outside: number, height: number): UiBox =>
   row(
@@ -133,14 +144,20 @@ const innerLine = ({ dark, edge, radius }: FrameArt, outside: number, height: nu
     { grow: 1, pad: [edge, outside + edge, edge, outside + edge], untouched: true },
   );
 
-const frameEnd = ({ light, dark }: FrameArt, end: FrameEnd, side: "start" | "end", frameHeight: number): UiBox => {
+const frameEnd = (
+  { light, dark }: FrameArt,
+  end: FrameEnd,
+  side: "start" | "end",
+  frameHeight: number,
+  across: number,
+): UiBox => {
   const { width, height } = end;
   const shape = end.draw(cssOf(light), cssOf(dark));
   const facing = side === "start" ? shape : `<g transform='translate(${width} 0) scale(-1 1)'>${shape}</g>`;
   return row([image(drawnUrl(width, height, facing), width, { height })], {
     grow: 1,
     justify: side,
-    offset: [0, (frameHeight - height) / 2],
+    offset: [across, (frameHeight - height) / 2],
     untouched: true,
   });
 };

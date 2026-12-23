@@ -1,3 +1,4 @@
+import { gloryTiers } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -7,6 +8,8 @@ import { APP_LOOK } from "../ui-look";
 import { UiView } from "../ui-view";
 import { column, row } from "../ui-node";
 import type { NameOptions } from "./name";
+
+const LONG = "Aldric of the northern shore and its islands";
 
 const { name } = kitOf(APP_LOOK);
 
@@ -80,9 +83,21 @@ it("frames a name in its Glory's tier, spoken after it, and leaves the seal and 
 });
 
 it("cuts a long name inside its frame", () => {
-  const long = name({ name: "Aldric of the northern shore and its islands", glory: "legend" });
+  const long = name({ name: LONG, glory: "legend" });
   view.show(() => column([row([long], { width: 120 })]));
   expect(parseFloat(surface.querySelector<HTMLElement>("[data-glory-tier]")!.style.width)).toBe(120);
+});
+
+it.each(gloryTiers.map(({ id }) => id))("leaves a tight name's letters the room its %s ends took", (glory) => {
+  const lettersOf = (tight: boolean) => {
+    view.show(() => column([row([name({ name: LONG, glory, tight })], { width: 129 })]));
+    const frame = surface.querySelector<HTMLElement>("[data-glory-tier]")!;
+    const letters = [...frame.querySelectorAll<HTMLElement>("*")].find((each) => each.textContent === LONG)!;
+    return [frame, letters].map(({ style }) => parseFloat(style.width));
+  };
+  const [frame, letters] = lettersOf(true);
+  expect([frame, letters]).toEqual([129, 115]);
+  expect(lettersOf(false)[1]).toBeLessThanOrEqual(115);
 });
 
 it("stands higher round a large name", () => {

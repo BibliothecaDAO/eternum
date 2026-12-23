@@ -17,6 +17,7 @@ export type NameOptions = Pick<UiBox, "key" | "grow"> &
     size?: "small" | "regular" | "place" | "large";
     line?: string;
     glory?: GloryTier;
+    tight?: boolean;
     asButton?: boolean;
     href?: string;
     press?: () => void;
@@ -88,7 +89,7 @@ const writtenName = (look: UiLook, options: NameOptions): UiNode => {
       ...oneLine,
       element: { tag: "span", attributes: { title: options.stateLabel } },
     });
-  return gloryFrameOf(look)(text(name, style, tintOf(look, tint), oneLine), options.glory);
+  return gloryFrameOf(look)(text(name, style, tintOf(look, tint), oneLine), options.glory, options.tight);
 };
 
 const crestOf = ({ type, tone }: UiLook, crest: NonNullable<NameOptions["crest"]>, size: number): UiBox =>
