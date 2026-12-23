@@ -5,7 +5,7 @@ import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
 
-import { part } from "./frame-marks";
+import { HUD_PART, part } from "./frame-marks";
 
 export interface NamedPlayer {
   name: string;
@@ -112,25 +112,22 @@ export const visitFoot = (look: HudLook, { player, crest, arriving, leave }: Vis
     lines: 1,
     writtenByPlayer: true,
   });
-  return kit.plate(
-    row(
-      [
-        kit.mark({ size: 24, iconUrl: iconUrl("explore"), label: words.visit }),
-        crest && kit.mark({ size: 24, iconUrl: iconUrl(crest.icon), label: crest.label, tip: crest.tip }),
-        name,
-        leave && kit.button(words.leave, leave, { kind: "primary", iconUrl: iconUrl("exit") }),
-      ],
-      {
-        gap: 8,
-        align: "center",
-        pad: FOOT_PAD,
-        element: part({
-          tag: "section",
-          label: `${words.visit} ${player.name}`,
-          attributes: { role: "status", ...(arriving && { "aria-busy": "true" }) },
-        }),
-      },
-    ),
-    { face: "strip" },
-  );
+  return kit.panel({
+    face: "strip",
+    section: true,
+    pad: FOOT_PAD,
+    label: `${words.visit} ${player.name}`,
+    attributes: { ...HUD_PART, role: "status", ...(arriving && { "aria-busy": "true" }) },
+    body: [
+      row(
+        [
+          kit.mark({ size: 24, iconUrl: iconUrl("explore"), label: words.visit }),
+          crest && kit.mark({ size: 24, iconUrl: iconUrl(crest.icon), label: crest.label, tip: crest.tip }),
+          name,
+          leave && kit.button(words.leave, leave, { kind: "primary", iconUrl: iconUrl("exit") }),
+        ],
+        { gap: 8, align: "center" },
+      ),
+    ],
+  });
 };

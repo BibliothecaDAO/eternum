@@ -1,7 +1,7 @@
 import type { MarkOptions } from "@/three/ui/parts/mark";
 import type { PartSamples } from "./gallery";
 
-const SIZES = [20, 24, 32, 46] as const;
+const SIZES = [20, 24, 32, 36, 40, 46] as const;
 const STATES = ["lit", "faint", "locked", "open", "waiting"] as const;
 const press = () => {};
 
@@ -24,6 +24,7 @@ const samples = (iconUrl: string): readonly MarkOptions[] => [
   ),
   { size: 32, iconUrl, tint: "gold", ring: { share: 0.4, tint: "good" }, label: "Ring" },
   { size: 46, iconUrl, tint: "gold", ring: { share: 0.7, tint: "gold" }, badge: { word: "2/3" }, label: "Badge" },
+  { size: 24, iconUrl, ground: "add", label: "It adds" },
   { size: 20, sign: "i", state: "open", tint: "muted", opensTip: true, tip: "What it says", label: "It opens its tip" },
   { size: 46, iconUrl, tint: "gold", press, expanded: false, label: "It opens" },
   { size: 46, iconUrl, tint: "gold", press, expanded: true, label: "Opened" },

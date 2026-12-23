@@ -7,7 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { formatShort, sharedWords } from "@bibliothecadao/types";
 
 import { type DayClock, dayElapsedShare } from "../hud/day-clock";
-import { art, HUD_PART, part, shownMark, storeColor, toneColor } from "./frame-marks";
+import { art, HUD_PART, shownMark, storeColor, toneColor, withAttributes } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
 import { withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
@@ -36,55 +36,55 @@ interface PhoneBarView {
 
 const barSizes = (width: number) =>
   width <= SMALLEST_PHONE
-    ? { icon: 15, plus: 24, pad: 2, side: 8, gap: 4, label: true }
+    ? { icon: 15, pad: 2, side: 8, gap: 4, label: true }
     : width <= SMALL_PHONE
-      ? { icon: 18, plus: 26, pad: 2, side: 10, gap: 4, label: false }
-      : { icon: 20, plus: 26, pad: 8, side: 14, gap: 8, label: false };
+      ? { icon: 18, pad: 2, side: 10, gap: 4, label: false }
+      : { icon: 20, pad: 8, side: 14, gap: 8, label: false };
 
 type BarSizes = ReturnType<typeof barSizes>;
 
 export const phoneBar = (look: HudLook, view: PhoneBarView, width: number): UiBox => {
   const sizes = barSizes(width);
-  return kitOf(look).plate(
-    row(
-      [
-        stockChips(look, view, sizes),
-        row([], { grow: 1 }),
-        view.fragments && fragmentsChip(look, view.fragments, sizes),
-        view.day,
-        menuButton(look, view.menu),
-      ],
-      {
-        height: BAR_HEIGHT,
-        align: "center",
-        gap: sizes.gap,
-        pad: [0, sizes.side, 0, sizes.side],
-        element: { tag: "div", attributes: FRAME_BAR_MARK },
-      },
-    ),
-    { face: "strip" },
-  );
+  return kitOf(look).panel({
+    face: "strip",
+    attributes: FRAME_BAR_MARK,
+    body: [
+      row(
+        [
+          stockChips(look, view, sizes),
+          row([], { grow: 1 }),
+          view.fragments && fragmentsChip(look, view.fragments, sizes),
+          view.day,
+          menuButton(look, view.menu),
+        ],
+        {
+          height: BAR_HEIGHT,
+          align: "center",
+          gap: sizes.gap,
+          pad: [0, sizes.side, 0, sizes.side],
+        },
+      ),
+    ],
+  });
 };
 
 const stockChips = (look: HudLook, view: PhoneBarView, sizes: BarSizes): UiBox => {
   const { realmName, sealed, realmOpen, openRealm, stores } = view;
   const press = realmName === null ? undefined : openRealm;
   const style = sizes.label ? look.type.labelStrong : look.type.strong;
-  return kitOf(look).plate(
-    row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store, style, sizes))], {
-      height: 28,
-      align: "center",
-      element: press
-        ? {
-            tag: "button",
-            label: realmName ?? undefined,
-            press,
-            attributes: { "aria-expanded": String(realmOpen), "data-frame-realm": "" },
-          }
-        : { tag: "div", label: words.realmCard.stores, attributes: { role: "group" } },
-    }),
-    { face: realmOpen ? "quiet" : "bare", chosen: realmOpen },
-  );
+  return kitOf(look).panel({
+    face: realmOpen ? "quiet" : "bare",
+    chosen: realmOpen,
+    press,
+    label: press ? (realmName ?? undefined) : words.realmCard.stores,
+    attributes: press ? { "aria-expanded": String(realmOpen), "data-frame-realm": "" } : { role: "group" },
+    body: [
+      row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store, style, sizes))], {
+        height: 28,
+        align: "center",
+      }),
+    ],
+  });
 };
 
 const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes: BarSizes): UiBox =>
@@ -112,58 +112,34 @@ const fragmentsChip = (
 ): UiBox => {
   const { tone, type } = look;
   const line = held === null ? sharedWords.fragments.other : words.shop.fragments(held);
-  return row(
-    [
-      art("fragment", sizes.icon),
-      text(held === null ? sharedWords.unknown : formatShort(held), type.strong, tone.ink),
-      kitOf(look).plate(
-        stack([art("plus", 16)], {
-          width: sizes.plus,
-          height: sizes.plus,
-          align: "center",
-          justify: "center",
-          silent: true,
-        }),
-        { face: "add", chosen: open },
+  return kitOf(look).panel({
+    face: "bare",
+    pad: [0, sizes.gap, 0, 4],
+    label: line,
+    tip: line,
+    press,
+    attributes: { ...HUD_PART, "aria-expanded": String(open), "data-store": "fragments" },
+    body: [
+      row(
+        [
+          art("fragment", sizes.icon),
+          text(held === null ? sharedWords.unknown : formatShort(held), type.strong, tone.ink),
+          shownMark(look, { size: 24, iconUrl: iconUrl("plus"), label: line, ground: "add", expanded: open }),
+        ],
+        { gap: sizes.gap, height: 36, align: "center" },
       ),
     ],
-    {
-      gap: sizes.gap,
-      height: 36,
-      align: "center",
-      pad: [0, sizes.gap, 0, 4],
-      element: part({
-        tag: "button",
-        label: line,
-        press,
-        tip: line,
-        attributes: { "aria-expanded": String(open), "data-store": "fragments" },
-      }),
-    },
-  );
+  });
 };
 
 const menuButton = (look: HudLook, { open, dot, press }: PhoneBarView["menu"]): UiBox => {
-  const { badge, plate } = kitOf(look);
-  return plate(
-    stack(
-      [
-        row([art("menu", 20)], { width: MENU_DISC, height: MENU_DISC, align: "center", justify: "center" }),
-        dot && { ...badge({ label: dot }), offset: [MENU_DISC - 10, -2] as const },
-      ],
-      {
-        width: MENU_DISC,
-        height: MENU_DISC,
-        element: part({
-          tag: "button",
-          label: words.menu,
-          press,
-          attributes: { "aria-expanded": String(open), "data-hud-menu": "", ...(open && { "aria-current": "page" }) },
-        }),
-      },
-    ),
-    { face: "round", chosen: open },
-  );
+  const { badge, mark } = kitOf(look);
+  const disc = mark({ size: MENU_DISC, iconUrl: iconUrl("menu"), label: words.menu, press, expanded: open });
+  const attributes = { ...HUD_PART, "data-hud-menu": "", ...(open && { "aria-current": "page" }) };
+  return stack([
+    withAttributes(disc, attributes),
+    dot && { ...badge({ label: dot }), offset: [MENU_DISC - 10, -2] as const },
+  ]);
 };
 
 const dayTip = (clock: DayClock): string =>
@@ -254,7 +230,7 @@ const questAttributes = (view: QuestView): Record<string, string> => ({
 export const questOrb = (look: HudLook, view: QuestView): UiBox => {
   const { icon, open, color, running, ringShare, badge } = view;
   const settled = badge?.icon !== undefined && badge.value === undefined;
-  const box = kitOf(look).mark({
+  const disc = kitOf(look).mark({
     iconUrl: iconUrl(icon),
     label: view.label,
     ring: { share: ringShare ?? 0, tint: running ? "gold" : color },
@@ -269,16 +245,9 @@ export const questOrb = (look: HudLook, view: QuestView): UiBox => {
       : undefined,
     size: 46,
     expanded: open,
+    press: view.press,
   });
-  return {
-    ...box,
-    element: {
-      tag: "button",
-      label: view.label,
-      press: view.press,
-      attributes: { "aria-expanded": String(view.open), ...questAttributes(view) },
-    },
-  };
+  return withAttributes(disc, questAttributes(view));
 };
 
 export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name" | "none"): UiBox => {

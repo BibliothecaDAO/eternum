@@ -1,16 +1,4 @@
 {
   "apps/game/src/launcher/place-frame.ts": 2,
-  "apps/game/src/three/utils/labels/hex-hover-label.ts": 2,
-  "apps/game/src/ui/features/frontier/army/army-parts.ts": 1,
-  "apps/game/src/ui/features/frontier/frame/army-slots.ts": 9,
-  "apps/game/src/ui/features/frontier/frame/game-finished.ts": 2,
-  "apps/game/src/ui/features/frontier/frame/menu-page.ts": 3,
-  "apps/game/src/ui/features/frontier/frame/minimap.ts": 2,
-  "apps/game/src/ui/features/frontier/frame/order-tray.ts": 2,
-  "apps/game/src/ui/features/frontier/frame/places.ts": 12,
-  "apps/game/src/ui/features/frontier/frame/realm-card.ts": 2,
-  "apps/game/src/ui/features/frontier/frame/top-bar.ts": 8,
-  "apps/game/src/ui/features/frontier/frame/watching.ts": 1,
-  "apps/game/src/ui/features/frontier/relics/relic-dock-screen.ts": 3,
-  "apps/game/src/ui/features/frontier/tutorial/emissary-screen.ts": 2
+  "apps/game/src/three/utils/labels/hex-hover-label.ts": 2
 }

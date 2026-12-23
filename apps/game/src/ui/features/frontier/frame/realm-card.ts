@@ -4,7 +4,7 @@ import { column, row, text, type UiBox, type UiColor, type UiNode } from "@/thre
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { art, closeButton, part, storeColor } from "./frame-marks";
+import { art, closeButton, HUD_PART, storeColor } from "./frame-marks";
 import { type Landing, withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
 
@@ -81,79 +81,77 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number): Ui
     { key: "troops", cells: view.troops, across: true, label: undefined },
     { key: "bag", cells: view.bag, across: true, label: words.realmCard.bag },
   ].filter(({ cells }) => cells.length > 0);
-  return kitOf(look).plate(
-    column(
-      [
-        cardHead(look, view),
-        column(
-          rows.flatMap(({ key, cells, across, label }) => [
-            kitOf(look).rule(),
-            cellRow(look, { key, cells, across, label }, inner),
-          ]),
-          { element: { tag: "div", label: words.realmCard.stores, attributes: { role: "group" } } },
-        ),
-        view.storeCard,
-        view.rankUp && nextRank(look, view.rankUp),
-      ],
-      {
-        width,
-        gap: 8,
-        pad: [16, CARD_PAD, 16, CARD_PAD],
-        element: part({ tag: "section", label: words.realm }),
-      },
-    ),
-  );
+  return kitOf(look).panel({
+    face: "panel",
+    section: true,
+    width,
+    gap: 8,
+    pad: [16, CARD_PAD, 16, CARD_PAD],
+    label: words.realm,
+    attributes: HUD_PART,
+    body: [
+      cardHead(look, view),
+      column(
+        rows.flatMap(({ key, cells, across, label }) => [
+          kitOf(look).rule(),
+          cellRow(look, { key, cells, across, label }, inner),
+        ]),
+        { element: { tag: "div", label: words.realmCard.stores, attributes: { role: "group" } } },
+      ),
+      view.storeCard,
+      view.rankUp && nextRank(look, view.rankUp),
+    ],
+  });
 };
 
 const cardHead = (look: HudLook, { name, sealed, crest, aspect, rank, home, close }: RealmCardView): UiBox => {
   const { type, tone } = look;
-  const identity = row(
-    [
-      kitOf(look).mark({
-        shape: "shield",
-        size: 46,
-        iconUrl: iconUrl(crest.icon),
-        tint: crest.color,
-        label: aspect?.name ?? name,
-      }),
-      column(
+  const identity = kitOf(look).panel({
+    face: "bare",
+    grow: 1,
+    label: home ? words.showMyRealm : name,
+    tip: aspect?.tip,
+    press: home,
+    disabled: !home,
+    body: [
+      row(
         [
-          row(
+          kitOf(look).mark({
+            shape: "shield",
+            size: 46,
+            iconUrl: iconUrl(crest.icon),
+            tint: crest.color,
+            label: aspect?.name ?? name,
+          }),
+          column(
             [
-              text(name, type.place, tone.gold, {
-                lines: 1,
-                shrink: true,
-              }),
-              sealed && art("final-seal", 20),
+              row(
+                [
+                  text(name, type.place, tone.gold, {
+                    lines: 1,
+                    shrink: true,
+                  }),
+                  sealed && art("final-seal", 20),
+                ],
+                { gap: 4, align: "center" },
+              ),
+              row(
+                [
+                  aspect && art(aspect.icon, 16),
+                  aspect && text(aspect.name, type.labelLight, tone.muted, { lines: 1, shrink: true }),
+                  aspect && text("·", type.labelLight, tone.muted),
+                  text(rank, type.labelLight, tone.muted),
+                ],
+                { gap: 4, align: "center" },
+              ),
             ],
-            { gap: 4, align: "center" },
-          ),
-          row(
-            [
-              aspect && art(aspect.icon, 16),
-              aspect && text(aspect.name, type.labelLight, tone.muted, { lines: 1, shrink: true }),
-              aspect && text("·", type.labelLight, tone.muted),
-              text(rank, type.labelLight, tone.muted),
-            ],
-            { gap: 4, align: "center" },
+            { gap: 4, grow: 1 },
           ),
         ],
-        { gap: 4, grow: 1 },
+        { gap: 12, align: "center" },
       ),
     ],
-    {
-      grow: 1,
-      gap: 12,
-      align: "center",
-      element: {
-        tag: "button",
-        label: home ? words.showMyRealm : name,
-        press: home,
-        tip: aspect?.tip === undefined ? undefined : aspect.tip,
-        attributes: home ? {} : { disabled: "" },
-      },
-    },
-  );
+  });
   return row([identity, close && closeButton(look, close, words.close)], {
     gap: 8,
     align: "center",

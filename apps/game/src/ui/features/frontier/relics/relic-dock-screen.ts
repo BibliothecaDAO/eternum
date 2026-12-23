@@ -68,8 +68,25 @@ const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook, width:
   const { kind, label, tier, standing, pick } = slot;
   const empty = standing.is === "empty";
   const active = standing.is === "active";
-  const told = column(
-    [
+  return kitOf(look).panel({
+    face: empty ? "quiet" : "well",
+    chosen: selected,
+    edge: active && !selected ? "good" : undefined,
+    key: kind,
+    width,
+    gap: 2,
+    pad: [6, 2, 6, 2],
+    align: "center",
+    label,
+    press: pick,
+    attributes: {
+      role: "tab",
+      "aria-selected": String(selected),
+      "data-relic-slot": kind,
+      ...(empty && { "data-empty": "true" }),
+      ...(active && { "data-active": "true" }),
+    },
+    body: [
       row([image(iconUrl(relicMeaning(kind)), 22, { opacity: empty ? 0.4 : 1 }), tier && rankGem(look, tier)], {
         gap: 2,
         height: 22,
@@ -78,38 +95,18 @@ const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook, width:
       text(words.relic.kinds[kind], type.badge, empty ? tone.muted : tone.ink, { align: "center" }),
       text(standing.line, type.badge, active ? tone.good : tone.muted),
     ],
-    {
-      key: kind,
-      width,
-      gap: 2,
-      pad: [6, 2, 6, 2],
-      align: "center",
-      element: {
-        tag: "button",
-        label,
-        press: pick,
-        attributes: {
-          role: "tab",
-          "aria-selected": String(selected),
-          "data-relic-slot": kind,
-          ...(empty && { "data-empty": "true" }),
-          ...(active && { "data-active": "true" }),
-        },
-      },
-    },
-  );
-  return kitOf(look).plate(told, {
-    face: empty ? "quiet" : "well",
-    chosen: selected,
-    edge: active && !selected ? "good" : undefined,
   });
 };
 
 const relicTray = (selected: NonNullable<RelicDockView["selected"]>, look: HudLook): UiBox => {
   const { type, tone } = look;
   const { kind, title, tier, effect, meta, activate } = selected;
-  const tray = column(
-    [
+  return kitOf(look).panel({
+    face: "well",
+    gap: 4,
+    pad: [8, 8, 8, 8],
+    attributes: { "data-relic-tray": kind },
+    body: [
       row(
         [
           image(iconUrl(relicMeaning(kind)), 20),
@@ -133,13 +130,7 @@ const relicTray = (selected: NonNullable<RelicDockView["selected"]>, look: HudLo
         { gap: 8, justify: "between", wrap: true },
       ),
     ],
-    {
-      gap: 4,
-      pad: [8, 8, 8, 8],
-      element: { tag: "div", attributes: { "data-relic-tray": kind } },
-    },
-  );
-  return kitOf(look).plate(tray, { face: "well" });
+  });
 };
 
 const activateButton = (

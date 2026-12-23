@@ -21,7 +21,7 @@ import { tabsOf } from "./parts/tabs";
 import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
 import { paragraphOf } from "./parts/paragraph";
-import { plateOf } from "./parts/plate";
+import { plateOf, type PlateOptions } from "./parts/plate";
 import { dockedPanelOf } from "./parts/docked-panel";
 import { floatingOf } from "./parts/floating";
 import { cardsOf } from "./parts/card";
@@ -82,11 +82,14 @@ interface UiPanelOptions {
 
 interface UiInnerPanelOptions
   extends
-    Pick<UiBox, "key" | "width" | "height" | "grow" | "gap" | "pad" | "align" | "justify">,
-    Pick<UiElement, "label" | "tip" | "press" | "attributes"> {
+    Pick<UiBox, "key" | "width" | "height" | "grow" | "gap" | "pad" | "align" | "justify" | "scroll">,
+    Pick<UiElement, "label" | "tip" | "press" | "href" | "layer" | "attributes"> {
   face: "panel" | "strip" | "well" | "quiet" | "bare";
   edge?: UiTint;
+  edgeWidth?: PlateOptions["edgeWidth"];
   chosen?: boolean;
+  disabled?: boolean;
+  section?: boolean;
   body: UiChildren;
 }
 
@@ -130,18 +133,32 @@ export const kitOf = (look: UiLook) => {
   const innerPanel = ({
     face,
     edge,
+    edgeWidth,
     chosen,
+    disabled = false,
+    section = false,
     body,
     label,
     tip,
     press,
+    href,
+    layer,
     attributes,
     ...placement
-  }: UiInnerPanelOptions): UiBox =>
-    plateOf(look)(
-      column(body, { ...placement, element: { tag: press ? "button" : "div", label, tip, press, attributes } }),
-      { face, edge, chosen },
-    );
+  }: UiInnerPanelOptions): UiBox => {
+    const still = section ? "section" : "div";
+    const tag = href !== undefined ? "a" : press || disabled ? "button" : still;
+    const element: UiElement = {
+      tag,
+      label,
+      tip,
+      layer,
+      press: disabled ? undefined : press,
+      href: disabled ? undefined : href,
+      attributes: disabled ? { ...attributes, disabled: "" } : attributes,
+    };
+    return plateOf(look)(column(body, { ...placement, element }), { face, edge, edgeWidth, chosen });
+  };
 
   const standingPanel = ({
     title,

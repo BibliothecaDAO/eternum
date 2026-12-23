@@ -36,6 +36,23 @@ it("sets a panel inside another on its own face, its edge tinted, and lights it 
   ]);
 });
 
+it("is a named section, a link or a button turned off, as it is told", () => {
+  const press = () => {};
+  const close = () => {};
+  const drawn = [
+    panel({ face: "quiet", section: true, label: "Orders", layer: { modal: false, close }, body: [] }),
+    panel({ face: "quiet", href: "/wiki", body: [] }),
+  ];
+  expect(drawn.map(({ element }) => element)).toEqual([
+    { tag: "section", label: "Orders", layer: { modal: false, close } },
+    { tag: "a", href: "/wiki" },
+  ]);
+  const off = panel({ face: "quiet", press, disabled: true, body: [] });
+  expect([off.element, off.hover]).toEqual([{ tag: "button", attributes: { disabled: "" } }, undefined]);
+  const waiting = panel({ face: "quiet", edge: "gold", edgeWidth: 2, body: [] });
+  expect(waiting.paint!.borderWidth).toBe(2);
+});
+
 it("takes no press on a round button turned off, and shows it off", () => {
   const { element, hover, children } = iconButton("Reroll", "/refresh.png", () => {}, { disabled: true });
   expect([element, hover]).toEqual([{ tag: "button", label: "Reroll", attributes: { disabled: "" } }, undefined]);

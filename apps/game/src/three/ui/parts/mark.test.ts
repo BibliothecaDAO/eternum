@@ -4,7 +4,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import type { UiNode } from "../ui-node";
+import type { UiBox, UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 import type { MarkOptions } from "./mark";
 
@@ -101,4 +101,16 @@ it("opens its own tip on a press, whatever lines the tip holds", () => {
   expect(platesDrawn()).toBe(shut + 1);
   button.click();
   expect(platesDrawn()).toBe(shut);
+});
+
+it("stands on the gold ground when it adds something, lit once opened", () => {
+  const groundOf = (options: Partial<MarkOptions>) => {
+    const { paint } = (
+      mark({ size: 24, iconUrl: "/plus.png", label: "Add", ground: "add", ...options } as MarkOptions)
+        .children[0] as UiBox
+    ).children[0] as UiBox;
+    return paint;
+  };
+  expect(groundOf({})).toEqual(APP_LOOK.disc.add.rest);
+  expect(groundOf({ expanded: true })).toEqual(APP_LOOK.disc.add.chosen);
 });

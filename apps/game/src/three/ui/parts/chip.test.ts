@@ -64,3 +64,18 @@ it("stands a picture before its word and a figure after it, and carries what it 
   expect(button.textContent).toBe("Day 123h");
   expect(chip("450", { edge: "good" }).paint?.border).toEqual(APP_LOOK.tone.good);
 });
+
+it("is lit as the chosen one without saying it opens anything", () => {
+  const chosen = chip("Season", { pill: true, press: vi.fn(), chosen: true });
+  expect([chosen.paint, chosen.hover]).toEqual([APP_LOOK.surface.secondary.chosen, undefined]);
+  expect(chosen.element!.attributes).not.toHaveProperty("aria-expanded");
+});
+
+it("stays a button while it is off, and takes no press", () => {
+  const press = vi.fn();
+  show("Realm", { pill: true, iconUrl: "/realm.png", press, disabled: true });
+  const button = surface.querySelector("button")!;
+  expect(button.disabled).toBe(true);
+  button.click();
+  expect(press).not.toHaveBeenCalled();
+});
