@@ -206,7 +206,7 @@ export class ProceduralTerrain {
     this.object3d.add(this.fogField.object3d);
     this.object3d.add(this.movementEffects.object3d);
     this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights, look);
-    setActiveTerrainBiomeMap(this.biomeMap.texture);
+    this.tintWhatStandsOnIt();
     this.fogField.applyRevealToMaterial(this.materials.land);
     this.fogField.applyRevealToMaterial(this.materials.layer);
     this.fogField.applyRevealToMaterial(this.materials.layerRift);
@@ -215,6 +215,10 @@ export class ProceduralTerrain {
     this.fogField.applyRevealToMaterial(this.etherealBorders.material);
     this.setQuality(this.quality);
     this.releaseAppearance = useWorldAppearanceStore.subscribe(() => this.applyAppearance());
+  }
+
+  tintWhatStandsOnIt(): void {
+    setActiveTerrainBiomeMap(this.biomeMap.texture);
   }
 
   preparePageAsync(request: TerrainPageRequest): Promise<PreparedTerrainPage> {

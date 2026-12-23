@@ -5,7 +5,8 @@ import { CLIP_TROOP_MODELS } from "../../src/three/characters/clip-troops/clip-t
 import { nonEmpty } from "../../src/testing/non-empty";
 import { createModelIO } from "../lib/model-io.mjs";
 import { countOwnerCloth, readKtx2Pixels } from "../lib/troop-paint.mjs";
-import { LEAST_DYED_SHARE, meshNamed, TROOP_SKINS } from "./troop-skin-list.mjs";
+import { TROOP_SKINS } from "@bibliothecadao/types";
+import { LEAST_DYED_SHARE, meshNamed } from "./troop-skin-list.mjs";
 
 const SKINS_FOLDER = "troops/skins";
 const SKIN_BUDGET_BYTES = 320_000;

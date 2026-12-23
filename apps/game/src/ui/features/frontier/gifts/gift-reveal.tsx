@@ -13,7 +13,7 @@ import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact } from "@bibliothecadao/types";
 
-import { useQuestBonusPercents } from "../shop/shop-sheet";
+import { useQuestBonusPercents } from "../value/use-quest-bonus-percents";
 import { fragmentsItem, purchaseItems, type OfferItem } from "../value/shop-items";
 import { GIFT_MODELS, readAccountGifts, type AccountGift, type GiftAccount } from "./account-gifts";
 

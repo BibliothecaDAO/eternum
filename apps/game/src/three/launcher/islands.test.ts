@@ -14,6 +14,7 @@ const landFor = (size: "phone" | "desktop"): PlaceFiles => ({
     scene: new Scene(),
     stand: () => ISLAND_POSES[size],
     advance: () => {},
+    shown: () => {},
     dispose: () => {},
   }),
 });

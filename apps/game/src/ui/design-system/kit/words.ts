@@ -31,6 +31,8 @@ import {
   type QuestBonusSource,
   type ShopItemKind,
   type PackForSale,
+  type ShopPackId,
+  FIRST_PURCHASE_FRAGMENTS,
 } from "@bibliothecadao/eternum/game-client";
 import {
   ARMY_RELIC_KINDS,
@@ -42,6 +44,9 @@ import {
   formatExact,
   formatFigure,
   frontierTroopName,
+  GIFT_ARCHER_SKIN,
+  RealmLevels,
+  STORE_PRODUCTS,
   type TroopType,
   type VeilBossKind,
   type PrizePoolName,
@@ -1508,15 +1513,14 @@ const REFILL_FAILED = "Could not use stamina refill.";
 const benefitDuration = (days: number | null): string =>
   days === null ? "all season" : formatCount(days, { one: "day", other: "days" });
 
-const SHOP_PACKS = "Packs";
-const SHOP_GIFTS = "Gifts";
-
+const GIFT_ARCHER_NAME = "Gilded Bone";
+const FIRST_PURCHASE_LEAST = Math.min(...Object.values(STORE_PRODUCTS).map(({ cents }) => cents));
+const opensAt = (level: RealmLevels) => `Opens at ${sharedWords.realmLevelNames[level]}`;
 const SHOP_WORDS = {
   title: "Shop",
   fragments: (held: number) => `${sharedWords.fragments.other} ${formatExact(held)}`,
   packCount: (count: number) => `×${formatExact(count)}`,
   heldCount,
-  oncePerSeason: "Once per season",
   opened: (name: string) => `${name} opened`,
   sealYours: `The ${sharedWords.ancientSeal} is yours`,
   sealHolder: `${sharedWords.ancientSeal} holder`,
@@ -1528,33 +1532,40 @@ const SHOP_WORDS = {
   giftCodeOf: (name: string) => `${name} code`,
   done: "Done",
   owned: "Owned",
-  bestValue: "Best value",
   itemCount: (kind: ShopItemKind, count: number) => `${formatExact(count)} ${SHOP_ITEM_WORDS[kind].name}`,
   questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
   questFragments: (days: number | null) => `${sharedWords.fragments.other}/quest · ${benefitDuration(days)}`,
   benefit: (figure: string, label: string) => `${figure} ${label}`,
-  packsHeading: SHOP_PACKS,
-  giftsHeading: SHOP_GIFTS,
-  valuePacks: "Value packs",
-  tabs: { featured: "Featured", packs: SHOP_PACKS, gifts: SHOP_GIFTS },
-  fragmentsHeading: sharedWords.fragments.other,
+  tabs: { packs: "Packs", fragments: sharedWords.fragments.other, items: "Items" },
+  giftsHeading: "Gifts",
   opensOn: (startsAt: number) => `The Shop opens on ${formatDate(startsAt)}.`,
-  itemsHeading: "Items",
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
   packs: SHOP_PACK_WORDS,
   closesWithBoon: "Closes when the Boon ends.",
+  milestonePacks: "Milestone packs",
+  packOpensWhen: {
+    City: opensAt(RealmLevels.City),
+    Kingdom: opensAt(RealmLevels.Kingdom),
+    Empire: opensAt(RealmLevels.Empire),
+    Boss: `Beat a ${VEIL_BOSS}`,
+    Boon: "Opens with a Boon",
+  } satisfies Record<Exclude<PackForSale, ShopPackId>, string>,
+  firstPurchase: {
+    title: "First purchase gift",
+    free: "Free",
+    onItsWay: "Your gift is on its way.",
+    line: `First purchase ($${formatExact(FIRST_PURCHASE_LEAST / 100)}+): ${GIFT_ARCHER_NAME} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
+  },
   itemFailed: "Could not buy item.",
   itemBought: (kind: ShopItemKind) => `${SHOP_ITEM_WORDS[kind].name} bought`,
   giftPass: `Gift ${sharedWords.ancientSeal}`,
-  giftShort: "Gift",
   forMe: "For me",
   asGift: "As a gift",
   payFragments: (fragments: number) => `Pay ${formatCount(fragments, sharedWords.fragments)}`,
   gifting: "Creating…",
   giftFailed: `Could not buy gift ${sharedWords.ancientSeal}.`,
   giftedCodesTitle: `Your ${sharedWords.ancientSeal} gifts`,
-  giftCodeReady: "Ready",
   giftCodeUsed: "Used",
   copyCode: "Copy code",
   copyLink: "Share link",
@@ -1565,17 +1576,13 @@ const SHOP_WORDS = {
   itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
   pass: sharedWords.ancientSeal,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,
-  fragmentsOnly: `${sharedWords.fragments.other} only`,
   bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
-  bonusRaised: (holder: string, from: number, to: number) =>
-    `Your ${holder} gives +${formatExact(from)}% daily quest rewards. This raises it to +${formatExact(to)}%.`,
   getting: "Getting…",
   passFailed: `Could not buy ${sharedWords.ancientSeal}.`,
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
   getFragments: (fragments: number, dollars: string) =>
     `+${formatCount(fragments, sharedWords.fragments)} · ${dollars}`,
-  gameSupplies: "Game supplies",
   refused: {
     seal_already_held: `You already hold the ${sharedWords.ancientSeal} for this season.`,
     pack_already_claimed: "You already bought this once-only pack.",
@@ -1659,7 +1666,6 @@ const FRAGMENTS_PAGE_WORDS = {
   cancelCheckout: "Choose another amount",
   goBack: "Go back",
   sealCardTitle: `The ${sharedWords.ancientSeal}`,
-  closedTitle: `${sharedWords.fragments.other} shop closed`,
   closedLine: `${sharedWords.fragments.other} purchases and spends are closed right now. You can still use an ${sharedWords.ancientSeal} code below.`,
   noLiveSeason: "No live Frontier season right now. Check back when the season opens.",
   pack: (fragments: number) => formatCount(fragments, sharedWords.fragments),
@@ -3296,7 +3302,6 @@ const en = {
   spire: SPIRE_WORDS,
   attackRefusal: ATTACK_REFUSAL_WORDS,
   deep: DEEP_WORDS,
-  questBonusHolders: QUEST_BONUS_HOLDERS,
   dayBanner: DAY_BANNER_WORDS,
   opening: OPENING_WORDS,
   aspectPage: ASPECT_PAGE_WORDS,

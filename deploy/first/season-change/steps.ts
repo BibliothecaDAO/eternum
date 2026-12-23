@@ -29,6 +29,7 @@ export interface BoxFacts {
   removedAfter: string[];
   originalKept: boolean;
   cosignerChains: string[];
+  checkoutChanges: string[];
   missing: string[];
   backupUnits: string | null;
   backupTimerActive: boolean;
@@ -401,12 +402,15 @@ export function changeSteps(change: Change): ChangeStep[] {
       id: "co-signer",
       does: `Payouts are signed from ${target.chainName}`,
       wayBack: "its earlier settings, by hand",
-      look: ({ box }) =>
-        look(
-          box.cosignerChains.length === 1 && BigInt(box.cosignerChains[0]!) === BigInt(nextChain),
-          `signs for ${target.chainName}`,
-          `signs for ${box.cosignerChains.join(", ") || "no chain"}`,
-        ),
+      look: ({ box }) => {
+        if (box.cosignerChains.length === 1 && BigInt(box.cosignerChains[0]!) === BigInt(nextChain))
+          return done(`signs for ${target.chainName}`);
+        if (box.checkoutChanges.length)
+          return waiting(
+            `the box's /opt/eternum has changed files, so it cannot move to this commit: ${box.checkoutChanges.join(", ")}; put each back with git checkout HEAD -- FILE`,
+          );
+        return needed(`signs for ${box.cosignerChains.join(", ") || "no chain"}`);
+      },
       commands: [cosignerCommand(target, "prepare", revision), cosignerCommand(target, "chain", target.chainName)],
     },
     ...(environment === "production" ? [osCopy(target), ...hourlyBackups(target)] : []),

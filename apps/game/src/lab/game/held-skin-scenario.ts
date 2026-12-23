@@ -31,7 +31,7 @@ const kingdomHoldingAndWearing = (family: DrawnRealmSkin): LabScenario => {
   return scenario;
 };
 
-const heldSkin = (account: bigint, skin: number): GameSyncFact => ({
+export const heldSkin = (account: bigint, skin: number): GameSyncFact => ({
   model: "AccountSkin",
   key: wireKey("AccountSkin", `${account}:${skin}`),
   value: wire({ account, skin, held: true }),

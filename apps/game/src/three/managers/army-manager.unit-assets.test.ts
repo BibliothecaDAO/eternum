@@ -2,7 +2,15 @@
 import { Euler, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { ASPECT_HEX } from "@/tokens";
-import { aspects, catalogOrder, StructureType, TroopTier, TroopType } from "@bibliothecadao/types";
+import {
+  ASPECT_KNIGHT_SKINS,
+  aspects,
+  catalogOrder,
+  StructureType,
+  type TroopSkin,
+  TroopTier,
+  TroopType,
+} from "@bibliothecadao/types";
 import { configManager } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -57,7 +65,13 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   const position = new Vector3();
   let model = ModelType.ShipArcher2;
   let inFrustum = true;
-  const clipPresented: { entityId: number; motion: string; color: string; shieldEmblem?: TroopShieldEmblem }[][] = [];
+  const clipPresented: {
+    entityId: number;
+    motion: string;
+    color: string;
+    shieldEmblem?: TroopShieldEmblem;
+    skin?: TroopSkin;
+  }[][] = [];
   let moving = false;
   const prewarmTemplates = vi.fn(async () => {});
   const contentLadder = { armyModels: true, clipTroops: true };
@@ -66,12 +80,14 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
     category: TroopType;
     tier: TroopTier;
     color: string;
+    owner: { address: bigint };
     owningStructureId: number;
   } = {
     entityId: 42,
     category: TroopType.Knight,
     tier: TroopTier.T1,
     color: "#ffffff",
+    owner: { address: 0x99n },
     owningStructureId: 7,
   };
   const manager = Object.assign(Object.create(ArmyManager.prototype), {
@@ -172,6 +188,17 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
       entityId: 42,
       color: ASPECT_HEX[insight.id],
       shieldEmblem: { kind: "order", orderId: reflection.orderId },
+    }),
+  ]);
+
+  const held = { account: 0x99n, skin: ASPECT_KNIGHT_SKINS[insight.id].skin };
+  store.applyFacts([{ model: "AccountSkin", key: "0x5c1", value: { ...held, account: "0x99", held: true } }]);
+  tick(0.05, false);
+  expect(clipPresented.at(-1)).toEqual([
+    expect.objectContaining({
+      entityId: 42,
+      color: ASPECT_HEX[insight.id],
+      skin: ASPECT_KNIGHT_SKINS[insight.id],
     }),
   ]);
 

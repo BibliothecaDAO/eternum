@@ -3,29 +3,25 @@ import { useState } from "react";
 
 import { playSound } from "@/audio/sound-cues";
 import { holdOnce, SHOP_ITEM_FLIGHT, useInFlight } from "@/hooks/store/use-actions-in-flight";
-import { sendGameOrder } from "@/shell/game-order";
-import { useAwaitDirectoryBlock, useDirectory } from "@/shell/herald";
-import type { ShopGameRef } from "@/shell/shop/fragment-payment";
+import type { SendShopOrder } from "@/shell/shop/shop-orders";
 import { actionFailure } from "@/ui/features/event-feed/notify";
 
-export const useItemPurchase = (kind: ShopItemKind, seller: { game: ShopGameRef; owner: string } | null) => {
+export const useItemPurchase = (kind: ShopItemKind, send: SendShopOrder | null) => {
   const [outcome, setOutcome] = useState<"bought" | "failed" | null>(null);
-  const directory = useDirectory();
-  const awaitDirectoryBlock = useAwaitDirectoryBlock();
   const isSending = useInFlight("shopItem", SHOP_ITEM_FLIGHT) !== undefined;
 
   const buy = async () => {
-    if (!seller || isSending) return;
+    if (!send || isSending) return;
     setOutcome(null);
     try {
-      const sent = await holdOnce("shopItem", SHOP_ITEM_FLIGHT, kind, async () => ({
-        block: await sendGameOrder(seller.game, seller.owner, outcome === "failed", (client, signer) =>
-          client.setup.systemCalls.buy_item({ signer, itemKind: kind, quantity: 1 }),
-        ),
-      }));
+      const sent = await holdOnce("shopItem", SHOP_ITEM_FLIGHT, kind, async () => {
+        await send(
+          (systemCalls, signer) => systemCalls.buy_item({ signer, itemKind: kind, quantity: 1 }),
+          outcome === "failed",
+        );
+        return kind;
+      });
       if (sent === null) return;
-      if (sent.block === null) void directory.refetch();
-      else awaitDirectoryBlock(sent.block);
       playSound("shop.buy");
       setOutcome("bought");
     } catch (error) {

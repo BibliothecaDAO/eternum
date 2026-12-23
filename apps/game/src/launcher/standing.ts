@@ -101,10 +101,7 @@ export async function enterPlace(name: PlaceName): Promise<void> {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
     if (!isWanted(name)) return;
     useStandingPlace.setState({ share: 0.5 });
-    await files.load();
-    if (!isWanted(name)) return;
-    useStandingPlace.setState({ share: 0.8 });
-    const place = await walker.goTo(files);
+    const place = await walker.goTo(files, () => useStandingPlace.setState({ share: 0.8 }));
     if (place && isWanted(name)) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1 });
   } catch (error) {
     console.error("launcher_place_failed", error);
@@ -141,7 +138,7 @@ export async function leaveLand(): Promise<void> {
 }
 
 export const preparePlace = (name: PlaceName): void => {
-  void PLACE_FILES[name]()
-    .then((files) => files.load())
+  void Promise.all([openLauncher(), PLACE_FILES[name]()])
+    .then(([walker, files]) => walker.loadAhead(files))
     .catch(() => undefined);
 };

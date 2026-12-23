@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ShopPaymentMethods } from "@realms-world/identity";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -28,6 +28,11 @@ export type Paying =
   | { readonly rail: "first" | "choose" | "stripe" | "ethereum" | "solana" }
   | { readonly rail: "starknet"; readonly from: StarknetPayer };
 
+const deliveryKey = (account: string | null) => ["shell", "shop-delivered", account] as const;
+
+export const useHasDelivered = (account: string | null): boolean =>
+  useQuery<boolean>({ queryKey: deliveryKey(account), queryFn: skipToken }).data === true;
+
 export interface ShopCheckout {
   readonly selection: ShopOrder | null;
   readonly paying: Paying | null;
@@ -36,6 +41,7 @@ export interface ShopCheckout {
   readonly methodsPending: boolean;
   readonly isOpen: boolean;
   readonly isDeclined: boolean;
+  readonly hasDelivered: boolean;
   readonly askAgain: () => void;
   readonly open: (order: ShopOrder) => void;
   readonly startPaying: (paying: Paying | null) => void;
@@ -68,6 +74,7 @@ export function useShopCheckout({
   const stored = usePaymentInFlight(account);
   const [revealing, setRevealing] = useState<PaymentInFlight | null>(null);
   const [deliveryDismissed, setDeliveryDismissed] = useState(false);
+  const hasDelivered = useHasDelivered(account);
   const [isDeclined, setDeclined] = useState(false);
   const inFlight = stored ?? revealing;
   const methodsQuery = useQuery({
@@ -141,6 +148,7 @@ export function useShopCheckout({
   const settlePayment = useCallback(() => {
     const settled = paymentInFlightOf(account);
     if (settled) setRevealing(settled);
+    queryClient.setQueryData(deliveryKey(account), true);
     void invalidateWalletBalances(queryClient);
     void rereadMomentPacks(queryClient);
     awaitDirectoryBlock(confirmedBlock.current + 1);
@@ -158,6 +166,7 @@ export function useShopCheckout({
     methodsPending: methodsQuery.isPending,
     isOpen,
     isDeclined,
+    hasDelivered,
     askAgain: () => setDeclined(false),
     open,
     startPaying: setPaying,

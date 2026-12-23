@@ -37,6 +37,7 @@ export interface ClipTroopTemplate {
   scene: Group;
   clips: readonly AnimationClip[];
   model: ClipTroopModel;
+  paint?: string;
   dispose(): void;
 }
 
@@ -46,11 +47,18 @@ export async function loadClipTroopTemplate(model: ClipTroopModel): Promise<Clip
     if (!(object instanceof Mesh)) return;
     object.frustumCulled = false;
     object.material = dressAsMapModel(object.material);
-    object.userData[OWNER_CLOTH_COLOR] = new Color(0xffffff);
-    object.userData[ARMOUR_TINT] = new Color(0xffffff);
   });
   const scene = gltf.scene;
+  carryTroopColors(scene);
   return { scene, clips: gltf.animations, model, dispose: () => disposeSkinnedSceneTemplates([scene]) };
+}
+
+export function carryTroopColors(troop: Object3D, cloth = new Color(0xffffff), armour = new Color(0xffffff)): void {
+  troop.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    object.userData[OWNER_CLOTH_COLOR] = cloth;
+    object.userData[ARMOUR_TINT] = armour;
+  });
 }
 
 function dressAsMapModel(source: Material): Material {
@@ -81,11 +89,7 @@ export class ClipTroopActor {
   ) {
     this.object = cloneSkinnedScene(template.scene) as Group;
     this.object.scale.setScalar(template.model.worldScale);
-    this.object.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      object.userData[OWNER_CLOTH_COLOR] = this.clothColor;
-      object.userData[ARMOUR_TINT] = this.armourTint;
-    });
+    carryTroopColors(this.object, this.clothColor, this.armourTint);
     this.mixer = new AnimationMixer(this.object);
     this.actions = new Map(template.clips.map((clip) => [clip.name, createClipAction(this.mixer, clip)]));
     this.strikeLandsAt = template.model.strikeLandsAt;

@@ -22,7 +22,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { readPickEffectBase } from "../pick-effect-text";
 import { relicDuration, relicName, relicSeconds } from "../relics/relic-catalog";
-import { ShopOpener } from "../shop/shop-sheet";
+import { ShopOpener } from "../shop/shop-opener";
 import { FrontierArmy } from "./frontier-army";
 import { oathName, oathStatBadge } from "./oath-details";
 import { transferArmies } from "./transfer-fixture";

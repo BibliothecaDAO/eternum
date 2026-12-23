@@ -40,7 +40,8 @@ import { CartSheet } from "./cart/cart-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy, usePlaceChangeClosesSurface } from "./hud/one-panel";
 import { useFirstBuild, useMarkFirstBuild } from "./build/first-build";
 import { HudBands } from "./hud/hud-bands";
-import { ShopOpener, ShopSheet } from "./shop/shop-sheet";
+import { MatchShop } from "./shop/match-shop";
+import { ShopOpener } from "./shop/shop-opener";
 import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
 import { OpeningProvider } from "./opening/opening-context";
 import { OpeningNotice } from "./opening/opening-notice";
@@ -196,8 +197,6 @@ function FrontierHudBodyView({
         pane={chatPane}
         onClose={close}
       />
-    ) : surface === "shop" && own && !desktop ? (
-      <ShopSheet realm={own} place="page" onClose={close} />
     ) : undefined;
   const widePage =
     surface === "research" ||
@@ -244,8 +243,8 @@ function FrontierHudBodyView({
       <CartSheet realm={own} onClose={close} />
     ) : surface === "army-lost" ? (
       <ArmyLostSheet onClose={close} />
-    ) : surface === "shop" && own && desktop ? (
-      <ShopSheet realm={own} place="rail" onClose={close} />
+    ) : surface === "shop" && own ? (
+      <MatchShop onClose={close} />
     ) : surface === "research" && realm ? (
       <FrontierResearch key={researchPick} realm={realm} pick={researchPick} onClose={close} />
     ) : surface === "feed" ? (

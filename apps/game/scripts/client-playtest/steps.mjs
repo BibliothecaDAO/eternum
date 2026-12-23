@@ -104,6 +104,7 @@ import {
   deepSiteKindsVisible,
   deepSitesSteps,
   grownGatesMatch,
+  armySkinSteps,
   mapSignsSteps,
   oathDiscardSteps,
   raceBoardSteps,
@@ -188,6 +189,7 @@ import {
   reloadsInARow,
   resumeSteps,
 } from "./steps/watching.mjs";
+import { LAUNCHER_SWITCH_STEPS } from "./steps/launcher.mjs";
 import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
 const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
@@ -250,6 +252,7 @@ export const STEP_SETS = {
   "s1-realm-card": { game: FRONTIER, steps: [realmCardStep] },
   "s1-invite-popup": { game: FRONTIER, steps: [invitePopupStep] },
   "s1-aspect-step": { game: { home: true }, steps: [aspectPreselectedStep] },
+  "launcher-switches": { game: { home: true }, steps: LAUNCHER_SWITCH_STEPS },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
   "map-frames": { game: FRONTIER, steps: MAP_FRAME_STEPS },
   player: { game: FRONTIER, steps: PLAYER_STEPS },
@@ -345,6 +348,22 @@ export const STEP_SETS = {
   ...DAILY_QUEST_SETS,
   "lab-far-place": { game: labSpireGame("far-place"), steps: FAR_PLACE_STEPS, devOverlays: true },
   "lab-relic-forecasts": { game: labSpireGame("relics"), steps: RELIC_FORECAST_STEPS },
+  ...Object.fromEntries(
+    [
+      ["deep", "Deep"],
+      ["day", "Map"],
+      ["dusk", "Map"],
+    ].flatMap(([scene, place]) => [
+      [
+        `lab-army-skins-${scene}`,
+        { game: labSpireGame(`army-skins-${scene}`), steps: armySkinSteps(place, true), devOverlays: true },
+      ],
+      [
+        `lab-army-skins-${scene}-none`,
+        { game: labSpireGame(`army-skins-${scene}-none`), steps: armySkinSteps(place, false), devOverlays: true },
+      ],
+    ]),
+  ),
   "lab-map-signs": { game: labSpireGame("map-signs"), steps: mapSignsSteps("Map") },
   "lab-map-signs-snow": { game: labSpireGame("map-signs-snow"), steps: mapSignsSteps("Map") },
   "lab-map-signs-deep": { game: labSpireGame("map-signs-deep"), steps: mapSignsSteps("Deep") },

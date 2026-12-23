@@ -22,6 +22,7 @@ const PROVIDER_PATH = join(REPO_ROOT, "packages/provider/src/index.ts");
 const FRONTIER_CLIENT_DIRS = [
   join(REPO_ROOT, "apps/game/src/ui/features/frontier"),
   join(REPO_ROOT, "apps/game/src/shell"),
+  join(REPO_ROOT, "apps/game/src/launcher/shop"),
 ];
 
 const isCommandName = (name: string): name is CommandName => Object.hasOwn(nativeCommandBits, name);

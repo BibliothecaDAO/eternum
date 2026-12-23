@@ -8,7 +8,6 @@
  */
 import {
   ACTION_ANSWER_WINDOW_MS,
-  BEST_VALUE_PACK,
   deepGateRadius,
   deepSiteCount,
   ONCE_ONLY_SHOP_PACKS,
@@ -243,7 +242,6 @@ export const frontierPhrases = (
   const starknetWalletsOr = listOr([...new Set(starknetWallets.map(({ name }) => name))]);
   const shopTabsAnd = listAnd(Object.values(shopWords.tabs));
   const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => shopWords.packs[packId]);
-  const featuredOffersAnd = listAnd([...onceOnlyOfferNames, shopWords.pass, shopWords.packs[BEST_VALUE_PACK]]);
   const giftOffersAnd = listAnd([...onceOnlyOfferNames, shopWords.pass]);
   const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
@@ -522,9 +520,9 @@ export const frontierPhrases = (
       page: "frontier/shop-and-referrals",
       phrases: [
         anySpendEnabled ? `Spending Fragments is on.` : `Spending Fragments is turned off.`,
-        `three tabs (${shopTabsAnd}; any empty tab is hidden)`,
-        `${shopWords.tabs.featured}: offers you can still get for yourself (${featuredOffersAnd}).`,
-        `${shopWords.tabs.gifts}: offers you already own that you can buy as gift codes (${giftOffersAnd})`,
+        `three tabs (${shopTabsAnd})`,
+        `Once you own one of these, buying it again gives you a gift code: ${giftOffersAnd}.`,
+        `${shopWords.firstPurchase.line}, once per account.`,
         `Fragment bundles cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, up to ${n(FRAGMENTS_A_DAY)} Fragments per day`,
         `${fragmentsPageWords.methods.stripe}: ${fragmentsPageWords.stripeHeading}.`,
         `${fragmentsPageWords.methods.starknet}: lists your ${walletWords.realmsWallet} first`,

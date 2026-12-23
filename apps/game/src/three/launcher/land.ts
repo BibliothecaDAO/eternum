@@ -264,6 +264,7 @@ async function buildLand(
   return {
     scene,
     stand,
+    shown: () => terrain.tintWhatStandsOnIt(),
     advance(delta, pose) {
       const { target, distance } = pose;
       setCameraToPose(eye, pose);

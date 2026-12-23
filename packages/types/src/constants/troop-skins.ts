@@ -11,7 +11,7 @@ const {
 
 type ArmySkinNumber = (typeof nativeIdentifiers.armySkin)[keyof typeof nativeIdentifiers.armySkin];
 
-interface TroopSkin<Surface extends string = string> {
+export interface TroopSkin<Surface extends string = string> {
   readonly skin: ArmySkinNumber;
   readonly troop: TroopType;
   readonly paint: string;
@@ -40,6 +40,13 @@ export const GIFT_ARCHER_SKIN: ArcherSkin = {
   meshes: ARCHER_MESHES,
   textures: texturesOf("gilded-bone", ARCHER_MESHES),
   dyed: "hood",
+};
+
+export const TROOP_SKINS: readonly TroopSkin[] = [...Object.values(ASPECT_KNIGHT_SKINS), GIFT_ARCHER_SKIN];
+
+export const troopSkinFor = (troop: TroopType, aspect: AspectId | null): TroopSkin | undefined => {
+  if (troop === GIFT_ARCHER_SKIN.troop) return GIFT_ARCHER_SKIN;
+  return aspect === null ? undefined : [ASPECT_KNIGHT_SKINS[aspect]].find((skin) => skin.troop === troop);
 };
 
 function knightSkin(skin: ArmySkinNumber, paint: string): KnightSkin {

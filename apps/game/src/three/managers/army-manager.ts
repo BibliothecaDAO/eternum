@@ -19,6 +19,7 @@ import {
 } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import type { Fighter } from "@/three/combat/fight-choreography";
 import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
+import { publishMapSelection } from "@/observability/map-selection";
 import { resolveTroopHeraldry } from "@/three/characters/clip-troops/troop-heraldry";
 import { resolveArmyOwnerState } from "@/three/managers/army-owner-resolution";
 import { ArmyModel, armyGroundBiome } from "@/three/managers/army-model";
@@ -59,6 +60,7 @@ import {
   Position,
   readExpeditionRules,
   realmAspect,
+  wornTroopSkin,
   ResourceManager,
   StaminaManager,
   storedBiomeAt,
@@ -269,6 +271,7 @@ export class ArmyManager {
     this.armyModel = new ArmyModel(scene, (col, row) => this.groundBiomeOrLand(col, row), compilePipelines);
     this.armyModel.setModelsVisible(this.contentLadder.armyModels);
     this.clipTroopArmyLayer = new ClipTroopArmyLayer(scene, compilePipelines);
+    publishMapSelection({ drawnArmySkins: () => this.clipTroopArmyLayer.drawnPaints() });
     this.scale = new Vector3().setScalar(ARMY_MODEL_SCALE);
     this.renderChunkSize = renderChunkSize;
     // Keep chunk stride aligned with world chunk size so visibility/fetch math matches.
@@ -1302,10 +1305,13 @@ export class ArmyManager {
   }
 
   private resolveArmyHeraldry(army: ArmyData) {
-    return resolveTroopHeraldry({
-      ...this.resolveHomeRealmHeraldry(army),
-      fallbackColor: army.color,
-    });
+    const home = this.resolveHomeRealmHeraldry(army);
+    return {
+      ...resolveTroopHeraldry({ ...home, fallbackColor: army.color }),
+      skin: this.store
+        ? wornTroopSkin(this.store, { owner: army.owner.address, troop: army.category, aspect: home.realmAspect })
+        : undefined,
+    };
   }
 
   private resolveHomeRealmHeraldry(army: ArmyData): { realmOrder?: number; realmAspect: AspectId | null } {
@@ -2236,6 +2242,7 @@ export class ArmyManager {
       presentation = {
         category: army.category,
         tier: army.tier,
+        skin: heraldry.skin,
         color: heraldry.clothColor,
         entityId,
         motion: "idle",
@@ -2247,6 +2254,7 @@ export class ArmyManager {
     }
     presentation.category = army.category;
     presentation.tier = army.tier;
+    presentation.skin = heraldry.skin;
     presentation.color = heraldry.clothColor;
     presentation.shieldEmblem = heraldry.shieldEmblem;
     presentation.motion = this.armyModel.getEntityMotion(entityId);
@@ -2947,6 +2955,7 @@ ${
 
     this.clipTroopPresentationBuffer.length = 0;
     this.syncClipTroopRepresentationVisibility();
+    publishMapSelection({ drawnArmySkins: null });
     this.clipTroopArmyLayer.dispose();
     this.clipTroopPresentations.clear();
 

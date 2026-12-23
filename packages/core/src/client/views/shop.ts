@@ -53,6 +53,8 @@ interface ShopPack {
 
 export const SHOP_PACKS: Readonly<Record<PackForSale, ShopPack>> = nativeOffers;
 
+export const FIRST_PURCHASE_FRAGMENTS = nativeOffers.FirstPurchaseGift.fragments;
+
 export const directShopTargetCents = (
   target: { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: PackForSale },
 ): number => (target.kind === "seal" ? SEAL_PRICE_CENTS : SHOP_PACKS[target.packId].cents);
@@ -125,7 +127,7 @@ export const shopPacksOffered = (
 ): readonly Exclude<ShopPackId, "Welcome">[] =>
   REPEATABLE_SHOP_PACKS.filter((packId) => !needsBlitzSeason(packId) || sellsSeasonItems(season, gameId));
 
-export const packRetailCents = (packId: PackForSale): number => {
+const packRetailCents = (packId: PackForSale): number => {
   const content = SHOP_PACKS[packId];
   const items = content.items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0);
   return (
@@ -140,7 +142,3 @@ export const packSavingsPercent = (packId: PackForSale): number | null => {
   if (retail <= price || retail === 0) return null;
   return Math.round(((retail - price) / retail) * 100);
 };
-
-export const BEST_VALUE_PACK: ShopPackId = shopPacksOffered(null, null).reduce((best, packId) =>
-  (packSavingsPercent(packId) ?? 0) > (packSavingsPercent(best) ?? 0) ? packId : best,
-);

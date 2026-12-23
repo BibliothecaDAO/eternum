@@ -153,7 +153,7 @@ const CLEAR_STORED_ZOOM_EXPRESSION = `JSON.stringify((() => {
   return stored;
 })())`;
 
-export const inThePlace = (link) => `html[data-screen-holder="place"] ${link}:not([data-opening])`;
+export const inThePlace = (link) => `html[data-screen-holder="place"] ${link}`;
 
 export const PLAY_LINK = inThePlace('a[href="/islands"]');
 
