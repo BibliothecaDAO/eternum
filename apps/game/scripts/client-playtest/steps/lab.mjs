@@ -118,6 +118,7 @@ import {
   exploreBesideArmy,
   meanViewChange,
   tileRegion,
+  wheelIntoView,
 } from "./shared.mjs";
 
 const HOLLOW = layerName(2);
@@ -1096,6 +1097,7 @@ async function readTheArmySkins({ browser, extraScreenshot }) {
     const card = `[data-army-skin="${paint}"]`;
     const shown = `JSON.stringify(document.querySelector(${JSON.stringify(card)}) !== null)`;
     if (!(await readUntil(() => browser.read(shown), Boolean, SKIN_WAIT_MS))) return { missing: `no ${paint} card` };
+    await wheelIntoView(browser, card);
     browser.run(["click", card]);
     const header = await readUntil(
       () => browser.read('JSON.stringify(document.querySelector("[data-skins]")?.textContent ?? "")'),
