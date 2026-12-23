@@ -1762,8 +1762,8 @@ const ALERT_SETTINGS = {
   line: "Choose which alerts reach this device.",
   reminder: "Turn on alerts so you never miss an attack.",
 } as const;
-const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
-const NOTIFICATION_ATTENTION = "Background notifications need attention.";
+const NOTIFICATION_SAVE_FAILED = "Could not save your alert settings.";
+const NOTIFICATION_ATTENTION = "Alerts on this device need attention.";
 const INVITE_POPUP_TITLE = `Earn ${sharedWords.fragments.other} with friends`;
 const REALM_NUMBER = "Realm number";
 const YOUR_REALMS = "Your Realms";
@@ -1993,7 +1993,7 @@ const CHAT_WORDS = {
   unavailable: "Chat unavailable",
   unavailableLine: "Chat unavailable.",
   loadingChat: "Loading chat…",
-  loadingOlder: "Loading older messages...",
+  loadingOlder: "Loading older messages…",
   typing: (count: number) => (count === 1 ? "Someone is typing" : `${count} people are typing`),
   send: "Send",
   mention: "Mention a player",
@@ -2070,7 +2070,7 @@ const PROFILE_WORDS = {
   settings: "Settings",
   walletTab: "Wallet",
   guide: "Guide",
-  notifications: "Notifications",
+  notifications: "Alerts",
   devices: "Devices",
   recentGames: "Recent games",
   /** Recent games with none finished yet: the player's own, and another player's. */
@@ -2096,7 +2096,7 @@ const PROFILE_WORDS = {
   signInAgain: "Sign in again",
   save: "Save",
   blocked: "Blocked",
-  blockedLine: "Notifications are off in your device settings. Turn them on to get alerts.",
+  blockedLine: "Alerts are off in your device settings. Allow notifications there to get them.",
   bravePushOff:
     'Brave blocks alerts by default. Turn on "Use Google services for push messaging" in Brave Privacy settings, then try again.',
   install: "Install",
@@ -2129,7 +2129,7 @@ const ACCOUNT_DELETION_WORDS = {
   goes: [
     "Your sign-in: your email, every linked login and every signed-in device",
     "Your name, portrait and wallet link",
-    "Your notification settings and push alerts on every device",
+    "Your alert settings and the alerts on every device",
     "Your direct messages and block list",
     "Your build plans, referral link and news emails",
   ],
@@ -2828,7 +2828,7 @@ const TROOP_TRANSFER_WORDS = {
   troops: "Transfer Troops",
   relics: "Transfer Relics",
   failed: "The transfer failed.",
-  processing: "Processing...",
+  processing: "Processing…",
   direction: "Transfer direction",
   swap: "Swap",
   explorerToStructure: "Explorer → Structure",
@@ -2972,7 +2972,7 @@ const BUILDING_PANEL_WORDS = {
 } as const;
 
 const TILE_PANEL_WORDS = {
-  loadingStructure: "Loading structure...",
+  loadingStructure: "Loading structure…",
   lookAt: (map: string) => `Look at the ${map}`,
   simulateTip: "Simulate a battle in this biome",
   simulate: "Simulate battle",
