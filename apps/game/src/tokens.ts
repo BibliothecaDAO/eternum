@@ -243,7 +243,6 @@ export const surfaceVariables = (colors: Palette, finish: Finish): Record<string
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 export const FONTS = {
-  /** A game's own title, at 32px and above: Frontier, Blitz 16:00. Its capitals only; others fall back to headings. */
   game: '"Realms Titling", "Realms Letterpress SC", serif',
   /** Headings: a page's or a panel's title, the one display line of a page. */
   display: '"Realms Letterpress SC", serif',
