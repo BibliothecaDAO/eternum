@@ -21,6 +21,7 @@ const tile = { ...NOTHING };
 let page: ReturnType<typeof openMatchPage>;
 let pointer: PointerOrderTip;
 let touch = false;
+let room: { x: number; y: number } | null = null;
 
 beforeEach(() => {
   window.matchMedia = ((query: string) => ({
@@ -43,18 +44,28 @@ beforeEach(() => {
         short: { held: 9, wait: undefined },
         byRealm: false,
       });
+      room = tip ? tile.at : room;
       return tip && tile.at && { face: drawing.orderLine(tip), at: tile.at };
     },
-    () => {},
-    (_, line) => tile.at && { face: drawing.orderLine({ line, cost: null }), at: tile.at },
+    () => {
+      room = null;
+    },
+    (_, line) => {
+      room = tile.at;
+      return tile.at && { face: drawing.orderLine({ line, cost: null }), at: tile.at };
+    },
   );
 });
 
 afterEach(() => {
+  const kept = room;
+  const drawn = shownAt();
   pointer.dispose();
   page.close();
   Object.assign(tile, NOTHING);
   touch = false;
+  room = null;
+  expect(kept).toEqual(drawn);
 });
 
 const shown = () => page.page.querySelector<HTMLElement>("[data-order-line]");
@@ -197,5 +208,17 @@ describe("the line under a still pointer", () => {
     expect(shownLine()).toBeNull();
     pointer.hold({ col: 1, row: 0 });
     expect(shownLine()).toBe("Move / 2 stamina");
+  });
+
+  it("keeps no room on a touch screen for a line it does not draw, and gives a held line's room back", () => {
+    touch = true;
+    tile.path = move(2);
+    pointer.point({ col: 1, row: 0 });
+    pointer.refresh();
+    expect(room).toBeNull();
+    pointer.hold({ col: 1, row: 0 });
+    expect(room).toEqual({ x: 200, y: 200 });
+    pointer.point({ col: 2, row: 0 });
+    expect(room).toBeNull();
   });
 });
