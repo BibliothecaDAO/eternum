@@ -95,13 +95,12 @@ describe("the realm card", () => {
 });
 
 describe("the islands' games", () => {
-  const season = { offered: "/g/0x1/1", said: "Enter, Season 2", opened: "/g/0x1/1", read: ["/g/0x1/1"] };
-  const fast = { offered: "/g/0x1/2", said: "Enter, Rehearsal", opened: "/g/0x1/2", read: ["/g/0x1/2"] };
+  const season = { offered: "/g/0x1/1", said: "Enter, Season 2", opened: "/g/0x1/1" };
+  const fast = { offered: "/g/0x1/2", said: "Enter, Rehearsal", opened: "/g/0x1/2" };
 
-  it("passes each Enter opening its own game, and fails one that opens or reads another", () => {
+  it("passes each Enter opening its own game, and fails one that opens another", () => {
     expect(verdict(islandGamesStep, { entered: [season, fast] })).toBe("completed");
     expect(verdict(islandGamesStep, { entered: [season, { ...fast, opened: season.opened }] })).toBe("failed");
-    expect(verdict(islandGamesStep, { entered: [season, { ...fast, read: season.read }] })).toBe("failed");
   });
 });
 

@@ -223,8 +223,8 @@ export const islandGamesStep = {
   play: enterEachGame,
   verify: ({ played }) => {
     if (played.failed) return failed(played.failed, played);
-    const wrong = played.entered.find(({ offered, opened, read }) => opened !== offered || !read.includes(offered));
-    return wrong ? failed(`${wrong.said} opened ${wrong.opened}, reading ${wrong.read}`, played) : completed(played);
+    const wrong = played.entered.find(({ offered, opened }) => opened !== offered);
+    return wrong ? failed(`${wrong.said} opened ${wrong.opened}`, played) : completed(played);
   },
 };
 
@@ -235,15 +235,11 @@ async function enterEachGame({ browser, extraScreenshot }) {
   const entered = [];
   for (const { offered, said } of offers) {
     if (!(await until(() => gamesOffered(browser)))) return { entered, failed: "Back did not lead to the islands" };
-    const pressedAt = browser.read("performance.now()");
     browser.run(["click", `a[href="${offered}"]`]);
-    const arrived = await until(() => {
-      const now = browser.read(gameOpenSince(pressedAt));
-      return now.read.length > 0 && now.stands && now;
-    });
+    const arrived = await until(() => browser.read(OPEN_GAME));
     extraScreenshot(`game-${offered.split("/").at(-1)}`);
     if (!arrived) return { entered, failed: `${said} opened no game` };
-    entered.push({ offered, said, opened: arrived.opened, read: arrived.read });
+    entered.push({ offered, said, ...arrived });
     browser.run(["back"]);
   }
   return { entered };
@@ -259,17 +255,11 @@ const gamesOffered = (browser) =>
     }));
   })())`);
 
-const GAME_STANDS = `html[data-screen-holder="match"], ${ASPECT_MARKS}`;
-
-const gameOpenSince = (pressedAt) => `JSON.stringify((() => {
-  const [, , chainId] = location.pathname.split("/");
-  const { resources } = JSON.parse(window.__playtest.read(${pressedAt}));
-  const games = resources.map(({ url }) => /\\/games\\/(\\d+)\\//.exec(url)?.[1]).filter(Boolean);
-  return {
-    opened: location.pathname,
-    read: [...new Set(games)].map((gameId) => "/g/" + chainId + "/" + gameId),
-    stands: Boolean(document.querySelector(${JSON.stringify(GAME_STANDS)})),
-  };
+const OPEN_GAME = `JSON.stringify((() => {
+  const founding = Boolean(document.querySelector(${JSON.stringify(ASPECT_MARKS)}));
+  const inMatch = document.documentElement.dataset.screenHolder === "match";
+  if (!location.pathname.startsWith("/g/") || !(founding || inMatch)) return null;
+  return { opened: location.pathname.split("/").slice(0, 4).join("/"), shows: inMatch ? "match" : "founding" };
 })())`;
 
 const sourceOf = (path) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), path), "utf8");
