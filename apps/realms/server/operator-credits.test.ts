@@ -219,3 +219,22 @@ it("sends an account's skin to the relay as given and keeps no credit record of 
   expect(relay.grantSkin).toHaveBeenCalledWith(grant);
   expect((await history()).credits).toEqual([]);
 });
+
+it("answers that an account is deleted for every carry, and sends nothing to the relay", async () => {
+  const { relay, db, env } = await setup({ seal: false, welcome: false });
+  await db.prepare(`INSERT INTO "account_deletions" ("realms_id", "deleted_at") VALUES (?, ?)`).bind(PLAYER, NOW).run();
+  const post = (body: object) =>
+    new Request("https://realms.test/api/operator", { method: "POST", body: JSON.stringify(body) });
+  const identity = env as unknown as IdentityEnv;
+  const credit = { ...GAME, realmsId: PLAYER, id: "carry:1", amount: 5, label: "Carry" };
+  const answers = [
+    await handleGloryCarry(post({ chainId: "0x1", realmsId: PLAYER, glory: "1" }), identity),
+    await handleSkinGrant(post({ chainId: "0x1", realmsId: PLAYER, skin: 4 }), identity),
+    await handleOperatorCredit(post(credit), identity, "fragments", () => NOW),
+  ];
+  for (const answer of answers)
+    expect([answer.status, await answer.json()]).toEqual([410, { error: "account_deleted" }]);
+  expect(relay.carryGlory).not.toHaveBeenCalled();
+  expect(relay.grantSkin).not.toHaveBeenCalled();
+  expect(relay.creditFragments).not.toHaveBeenCalled();
+});

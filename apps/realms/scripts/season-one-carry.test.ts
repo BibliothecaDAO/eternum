@@ -453,6 +453,39 @@ describe("the check of a plan against the archive", () => {
     expect(JSON.parse(readFileSync(`${planFile}.failed`, "utf8"))).toEqual({ failed: [] });
   });
 
+  it("sets a deleted account apart with its amounts and goes on, and stops on any other refusal", async () => {
+    const planFile = join(directory, "plan.json");
+    const plan = planOf("eternal", ACCOUNTS);
+    writeFileSync(planFile, JSON.stringify(plan));
+    const [gone] = plan.requests;
+    const ofGone = plan.requests.filter(({ body }) => body.realmsId === gone!.body.realmsId);
+    const refuseGoneWith = (status: number, error: string) =>
+      vi.stubGlobal("fetch", async (_url: string, init: RequestInit) =>
+        JSON.parse(init.body as string).realmsId === gone!.body.realmsId
+          ? Response.json({ error }, { status })
+          : new Response(null, { status: 200 }),
+      );
+    const lastLine = () => JSON.parse(vi.mocked(console.log).mock.calls.at(-1)![0] as string);
+
+    refuseGoneWith(410, "account_deleted");
+    expect(await sendPlan(files(), planFile, "token")).toBe(true);
+    expect(JSON.parse(readFileSync(`${planFile}.deleted`, "utf8"))).toEqual({ deleted: ofGone });
+    expect(lastLine()).toMatchObject({
+      sent: plan.requests.length - ofGone.length,
+      deletedAccounts: { requests: ofGone.length, gloryCarries: 1, gloryRaw: gone!.body.glory },
+      failed: 0,
+      refusals: {},
+    });
+
+    refuseGoneWith(404, "account_unavailable");
+    expect(await sendPlan(files(), planFile, "token")).toBe(false);
+    expect(JSON.parse(readFileSync(`${planFile}.deleted`, "utf8"))).toEqual({ deleted: [] });
+    expect(lastLine()).toMatchObject({
+      failed: ofGone.length,
+      refusals: { "404 account_unavailable": ofGone.length },
+    });
+  });
+
   describe("the read-back of a sent plan", () => {
     const GAMES = "0x5";
     const REALMS_IDS = { first: "0xAB", second: "0x0cd" };
@@ -523,6 +556,17 @@ describe("the check of a plan against the archive", () => {
       await serve([glory(REALMS_IDS.first, 5000), glory(REALMS_IDS.second, 300), ...others]);
       expect(await readPlanBack("eternal")).toBe(false);
       expect(reported()).toEqual(["not on the chain: plan request 2", "not on the chain: plan request 3"]);
+    });
+
+    it("does not call a deleted account's request missing, and still names every other one", async () => {
+      const planFile = join(directory, "plan.json");
+      const [first] = sentPlan("eternal").requests;
+      writeFileSync(`${planFile}.deleted`, JSON.stringify({ deleted: [first] }));
+      await serve([glory(REALMS_IDS.second, 3000), ...sentSkins()]);
+      expect(await readPlanBack("eternal")).toBe(true);
+      await serve(sentSkins());
+      expect(await readPlanBack("eternal")).toBe(false);
+      expect(reported()).toEqual(["not on the chain: plan request 2"]);
     });
 
     it("reads Fragments by their credit in the season's game, to the account and the amount", async () => {
