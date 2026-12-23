@@ -180,32 +180,6 @@ export const AppTopBar = ({
   </header>
 );
 
-/** A player's portrait in its ring; the player's own ring in the accent. An initial where there is no portrait. */
-const AppPortrait = ({
-  src,
-  name,
-  size = "md",
-  own = false,
-  sealed = false,
-}: {
-  src?: string;
-  name: string;
-  /** fill: as wide as its cell (a picker's square). */
-  size?: "sm" | "md" | "lg" | "fill";
-  own?: boolean;
-  sealed?: boolean;
-}) => (
-  <span
-    className="app-portrait"
-    data-size={size}
-    data-own={own || undefined}
-    data-sealed={sealed || undefined}
-    title={name}
-  >
-    {src ? <img src={src} alt="" /> : <span>{name.slice(0, 1).toUpperCase()}</span>}
-  </span>
-);
-
 const AppBarLink = ({ place }: { place: AppBarPlace }) =>
   place.pending ? (
     <span data-role="tab" data-state="unknown" aria-busy="true" className="app-bar__place">
@@ -354,6 +328,32 @@ export const AppNotice = ({
     {"line" in words && <span className="app-notice__words">{words.line}</span>}
     {actions}
   </div>
+);
+
+/** A player's portrait in its ring; the player's own ring in the accent. An initial where there is no portrait. */
+const AppPortrait = ({
+  src,
+  name,
+  size = "md",
+  own = false,
+  sealed = false,
+}: {
+  src?: string;
+  name: string;
+  /** fill: as wide as its cell (a picker's square). */
+  size?: "sm" | "md" | "lg" | "fill";
+  own?: boolean;
+  sealed?: boolean;
+}) => (
+  <span
+    className="app-portrait"
+    data-size={size}
+    data-own={own || undefined}
+    data-sealed={sealed || undefined}
+    title={name}
+  >
+    {src ? <img src={src} alt="" /> : <span>{name.slice(0, 1).toUpperCase()}</span>}
+  </span>
 );
 
 export const AppPageHead = ({ title }: { title: ReactNode }) => (

@@ -118,6 +118,8 @@ describe("a playtest step's word", () => {
     expect(wordTemplateAt("sharedLink.invitedTo", ["Linden", "Luminary"])).toBe(
       words.sharedLink.invitedTo("Linden", "Luminary"),
     );
-    expect(wordTemplateAt("sharedLink.invitedTo", ["Luminary"])).toBe(words.sharedLink.invitedTo(null, "Luminary"));
+    const eitherWay = "const LINES = { side: (name, side) => (name ? `${name} joined ${side}` : `Joined ${side}`) };";
+    expect(wordTemplateAt("LINES.side", ["Linden", "Luminary"], eitherWay)).toBe("Linden joined Luminary");
+    expect(wordTemplateAt("LINES.side", ["Luminary"], eitherWay)).toBe("Joined Luminary");
   });
 });
