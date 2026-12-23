@@ -13,7 +13,7 @@ import { withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
 
 const BAR_HEIGHT = 44;
-const BAR_SHADE = { height: 64, power: 0.86 };
+const BAR_SHADE = { height: 64, power: 0.86, beyond: 24 } as const;
 const SMALLEST_PHONE = 370;
 const SMALL_PHONE = 440;
 const MENU_DISC = 36;
@@ -63,7 +63,10 @@ export const barAcross = (look: HudLook, { left, middle, right }: BarSides, widt
   const { gap, side } = barSizes(width);
   return stack(
     [
-      kitOf(look).shade(width, BAR_SHADE.height, "top", BAR_SHADE.power),
+      {
+        ...kitOf(look).shade(width + BAR_SHADE.beyond * 2, BAR_SHADE.height, "top", BAR_SHADE.power),
+        offset: [-BAR_SHADE.beyond, 0],
+      },
       row([...left, row(middle, { grow: 1, gap, justify: "center", align: "center" }), ...right], {
         width,
         height: BAR_HEIGHT,

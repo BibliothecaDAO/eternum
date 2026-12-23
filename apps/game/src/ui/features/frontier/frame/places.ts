@@ -1,4 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
+import { insideFrame } from "@/three/ui/ui-faces";
 import { column, row, stack, text, type UiBox } from "@/three/ui/ui-node";
 import { kitOf } from "@/three/ui/ui-kit";
 import { textWidth } from "@/three/ui/ui-type";
@@ -64,7 +65,9 @@ export const tabBar = (
 ): UiBox => {
   const { realm, layer } = switcher;
   const across = places.length + 2;
-  const tabWidth = upright ? width / across : width;
+  const [, right, , left] = insideFrame(look.frame.card, BAR_PAD, look.ends.card);
+  const inside = width - right - left;
+  const tabWidth = upright ? inside / across : inside;
   const placeTabs = [
     tab(look, tabWidth, {
       icon: realm.icon,
