@@ -182,9 +182,7 @@ function FrontierHudBodyView({
     else close();
   };
   const page =
-    surface === "research" && realm ? (
-      <FrontierResearch key={researchPick} realm={realm} pick={researchPick} onClose={close} />
-    ) : surface === "season" ? (
+    surface === "season" ? (
       <FrontierSeason rules={rules} onVisited={close} onClose={close} />
     ) : surface === "chat" && !desktop ? (
       <ChatPage
@@ -245,6 +243,8 @@ function FrontierHudBodyView({
       <ArmyLostSheet onClose={close} />
     ) : surface === "shop" && own && desktop ? (
       <ShopSheet realm={own} place="rail" onClose={close} />
+    ) : surface === "research" && realm ? (
+      <FrontierResearch key={researchPick} realm={realm} pick={researchPick} onClose={close} />
     ) : surface === "feed" ? (
       <FrontierFeed onClose={close} />
     ) : surface === "settings" ? (
