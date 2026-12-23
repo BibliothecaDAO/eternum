@@ -66,17 +66,6 @@ describe("the runner's entry", () => {
     expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
     expect(run.mock.calls).toEqual([[["click", PLAY_LINK]]]);
   });
-
-  it("looks for the game among the island's games", async () => {
-    const dom = page(`<div role="tablist"><button role="tab">Season</button><button role="tab">Rehearsal</button></div>
-      <a href="/g/0x1ab9/2">Enter</a>`);
-    dom.window.document.querySelectorAll("[role=tab]")[1].addEventListener("click", () => {
-      dom.window.document.body.innerHTML = ENTER;
-    });
-    const browser = { read: readsLikeTheBrowser(dom), run: vi.fn(), press: vi.fn() };
-    const entry = await findGameEntry(browser, { sleep: vi.fn() }, 5_000, FRONTIER_GAME);
-    expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
-  });
 });
 
 describe("the home page's answer to who is signed in", () => {

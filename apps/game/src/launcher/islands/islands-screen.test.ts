@@ -7,7 +7,7 @@ import { UiView } from "@/three/ui/ui-view";
 import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
-import { type IslandsFacts, islandsScreen } from "./islands-screen";
+import { type IslandGame, type IslandsFacts, islandsScreen } from "./islands-screen";
 
 const SIZES = [
   { width: 360, height: 740, phone: true },
@@ -30,9 +30,7 @@ const FACTS: IslandsFacts = {
   },
   chosen: "frontier",
   choose,
-  games: null,
   enter: { word: words.app.enter, note: islands.youAre(frontier, 12), press: enter },
-  results: null,
   failure: null,
   purse: { lords: "320", fragments: "1.2K" },
   open: vi.fn(),
@@ -69,22 +67,32 @@ it.each(SIZES)("shows every word whole at $width wide", (screen) => {
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
 });
 
-it("keeps an island's sign above the seasons to choose from, and whole on the page", () => {
-  const seasons = [
-    { key: "1", label: words.seasonNamed(1) },
-    { key: "2", label: words.seasonNamed(2) },
-  ];
-  const at: [number, number] = [385, SIZES[0].height - 90];
-  stand({ games: { choices: seasons, chosen: "1", choose: vi.fn() } }, SIZES[0], at);
-  const edges = ({ style }: HTMLElement) => ({
-    foot: parseFloat(style.top) + parseFloat(style.height),
-    right: parseFloat(style.left) + parseFloat(style.width),
-  });
-  const sign = edges(buttons().find((each) => each.getAttribute("aria-label")?.startsWith(frontier))!);
-  const tabs = surface.querySelector<HTMLElement>("[role=tablist]")!;
-  expect(tabs.textContent).toContain(seasons[0]!.label);
-  expect(sign.foot).toBeLessThanOrEqual(parseFloat(tabs.style.top));
-  expect(sign.right).toBeLessThanOrEqual(SIZES[0].width);
+const gameNamed = (number: number, entry: IslandGame["entry"] = { word: words.app.enter, press: enter }) => ({
+  key: String(number),
+  name: words.seasonNamed(number),
+  state: words.dayOfSeason("12", "50"),
+  entry,
+});
+
+it.each(SIZES)("stands five games on their island, each with its name, state and own Enter, at $width wide", (size) => {
+  const games = [1, 2, 3, 4].map((number) => gameNamed(number));
+  stand({ signs: { ...FACTS.signs, frontier: { games: [...games, gameNamed(5, null)] } }, enter: null }, size, [
+    size.width - 5,
+    size.height - 40,
+  ]);
+  const rows = [...surface.querySelectorAll<HTMLElement>("[data-row]")];
+  expect(rows.map(({ textContent }) => textContent)).toEqual(
+    [1, 2, 3, 4, 5].map((number) => `${words.seasonNamed(number)}${words.dayOfSeason("12", "50")}`),
+  );
+  const enters = buttons().filter((each) => each.getAttribute("aria-label")?.startsWith(`${words.app.enter}, `));
+  expect(enters.map((each) => each.disabled)).toEqual([false, false, false, false, true]);
+  pressLabelled(`${words.app.enter}, ${words.seasonNamed(3)}`);
+  expect(enter).toHaveBeenCalledOnce();
+  for (const { style } of enters) {
+    expect(parseFloat(style.left) + parseFloat(style.width)).toBeLessThanOrEqual(size.width);
+    expect(parseFloat(style.top) + parseFloat(style.height)).toBeLessThanOrEqual(size.height);
+  }
+  expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
 });
 
 it("chooses an open island by its sign, and offers no press on one that is not open", () => {

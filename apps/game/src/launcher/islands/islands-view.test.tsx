@@ -118,7 +118,8 @@ it("leads who played last season and never opened its Results to the next one, w
   served.phases = [{ phase: "frontier", season: 2, startsAt: inDays(3), endsAt: inDays(53) }];
   served.games = LAB_SCREENS["preseason-returning"].games;
   const { page, says, address } = await stand(390);
-  await says(`${words.seasonNamed(1)} · ${words.app.results}`);
+  await says(words.seasonNamed(1));
+  expect(buttonSaying(page, `${words.app.results}, ${words.seasonNamed(1)}`)).toBeDefined();
   expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
   await press(page, words.app.enter);
   expect(address()).toBe(NEXT_SEASON_PATH);
@@ -139,4 +140,30 @@ it("leads Frontier to the sealed gate while its season has not begun", async () 
   await settled(() => expect(page.textContent).toMatch(new RegExp(`${frontier}.*Starts`)));
   await press(page, words.app.enter);
   expect(address()).toBe(NEXT_SEASON_PATH);
+});
+
+const entriesOn = (page: Element) =>
+  [...page.querySelectorAll('a[href^="/g/"]')].map((link) => link.getAttribute("href"));
+
+it.each([
+  ["two-games", [1, 5]],
+  ["five-games", [1, 4, 5, 6]],
+] as const)(
+  "stands every open game of %s on Frontier's island, each Enter leading to its own",
+  async (screen, open) => {
+    served.games = LAB_SCREENS[screen].games;
+    const { page, says } = await stand(390);
+    await says(words.play.rehearsal);
+    expect(page.querySelectorAll("[data-row]")).toHaveLength(served.games.length);
+    expect(entriesOn(page)).toEqual(open.map((gameId) => buildEntryHref({ chainId: CHAIN, gameId })));
+    expect(page.querySelector("[role=tab]")).toBeNull();
+  },
+);
+
+it("stands one game on its island as its sign, with one Enter and no list", async () => {
+  served.games = LAB_SCREENS["two-games"].games.slice(0, 1);
+  const { page, says } = await stand(390);
+  await says(words.app.enter);
+  expect(page.querySelectorAll("[data-row]")).toHaveLength(0);
+  expect(buttonSaying(page, frontier)).toBeDefined();
 });
