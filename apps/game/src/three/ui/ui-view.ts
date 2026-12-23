@@ -17,7 +17,7 @@ import {
   type UiVoice,
   withAlpha,
 } from "./ui-node";
-import { UiMistMemory, type UiTouch } from "./ui-mist-memory";
+import { groundOf, UiMistMemory, type UiTouch } from "./ui-mist-memory";
 import type { UiMistShown } from "./ui-mist-look";
 import { drawText } from "./ui-pen";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
@@ -429,7 +429,7 @@ export class UiView {
     }
     if (node.kind === "input") return this.drawInput(painter, { ...placed, node }, y, clip);
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
-    const paint = this.paintOf(placed.id, node);
+    const paint = groundOf(this.paintOf(placed.id, node));
     if (paint) painter.plate(x, y, width, height, paint, clip);
     const mist = paint?.mist && this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node));
     if (mist) painter.mist(x, y, width, height, mist.behind, clip);

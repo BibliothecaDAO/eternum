@@ -56,7 +56,7 @@ const STILL: Required<UiMove> = { x: 0, y: 0, scale: 1, opacity: 1 };
 const RASTER_STEPS = 16;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
-const KIND = { plate: 0, sprite: 1, ring: 2, mist: 3 } as const;
+const KIND = { plate: 0, sprite: 1, ring: 2, mist: 3, veil: 4 } as const;
 
 interface Mark {
   x: number;
@@ -176,7 +176,7 @@ export class UiCanvas implements UiPainter {
         fill: look.deep,
         fillTo: look.light,
         border: look.glow,
-        kind: KIND.mist,
+        kind: look.veils ? KIND.veil : KIND.mist,
         radius: Math.min(radius, width / 2, height / 2),
         edge: look.reach,
         soft: veil,
@@ -399,7 +399,7 @@ export class UiCanvas implements UiPainter {
       height: mark.height * scale,
       radius: radius * scale,
       edge: edge * scale,
-      soft: mark.kind === KIND.ring || mark.kind === KIND.mist ? soft : soft * scale,
+      soft: mark.kind === KIND.plate ? soft * scale : soft,
       dash: dash && ([dash[0] * scale, dash[1] * scale] as const),
     };
     this.put(moved, this.onScreen(clip));
@@ -508,7 +508,7 @@ export class UiCanvas implements UiPainter {
       const shown = mix(mix(plate, sprite, step(0.5, kind)), ring, step(1.5, kind)).toVar();
       If(kind.greaterThan(2.5), () => {
         const [deep, light, glow, touch] = [fill!, fillTo!, border!, source!];
-        const shape = { radius, reach: edge, veil: soft, hexagon: outline!.y };
+        const shape = { radius, reach: edge, veil: soft, hexagon: outline!.y, veils: step(3.5, kind) };
         shown.assign(mistNode({ local, half, point, deep, light, glow, touch, ...shape }, this.ratioNode, this.clock));
       });
       const inClip = step(clip!.x, point.x)

@@ -1,8 +1,10 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UiLayout } from "./ui-layout";
+import { APP_LOOK } from "./ui-look";
 import { MIST_SECONDS, UiMistMemory } from "./ui-mist-memory";
-import { mistLookOf } from "./ui-mist-look";
+import { VEIL_LIGHTENS } from "./ui-mist";
+import { MIST_TINTS, mistLookOf } from "./ui-mist-look";
 import { column, type UiPaint } from "./ui-node";
 
 const PANEL: UiPaint = { radius: 6, mist: { tint: "hollow", on: "panel" } };
@@ -82,11 +84,27 @@ it("lights only the main button at rest, and leaves the others dark until they a
     const { deep, light } = mistLookOf({ tint: "gold", on });
     return [deep[3] > 0, light[3] > 0];
   };
-  expect(atRest("main")).toEqual([true, true]);
+  expect(atRest("main")).toEqual([false, true]);
   expect(atRest("button")).toEqual([false, false]);
 });
 
 it("spreads a button's light past its edge, and keeps a panel's inside", () => {
   expect(mistLookOf({ tint: 1, on: "button" }).reach).toBeGreaterThan(0);
   expect(mistLookOf({ tint: 1, on: "panel" }).reach).toBe(0);
+});
+
+describe("a window's veil", () => {
+  const WHITE = [1, 1, 1] as const;
+  const channel = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  const lightOf = ([red, green, blue]: readonly number[]) =>
+    0.2126 * channel(red!) + 0.7152 * channel(green!) + 0.0722 * channel(blue!);
+  const over = (top: readonly number[], share: number, under: readonly number[]) =>
+    [0, 1, 2].map((at) => top[at]! * share + under[at]! * (1 - share));
+
+  it.each(MIST_TINTS)("keeps words readable over a white ground in %s, at its lightest cloud", (tint) => {
+    const { deep, light } = mistLookOf({ tint, on: "veil" });
+    const lightest = over(over(light, VEIL_LIGHTENS, deep), deep[3], WHITE);
+    for (const words of [APP_LOOK.tone.ink, APP_LOOK.tone.muted])
+      expect((lightOf(words) + 0.05) / (lightOf(lightest) + 0.05)).toBeGreaterThan(4.5);
+  });
 });

@@ -1,5 +1,9 @@
+import { MIST_HEX } from "@/tokens";
+
 import type { UiLook } from "./ui-look";
+import type { UiMistTint } from "./ui-mist-look";
 import {
+  colorOf,
   column,
   image,
   row,
@@ -12,6 +16,7 @@ import {
   type UiElement,
   type UiInsets,
   type UiNode,
+  withAlpha,
 } from "./ui-node";
 
 interface UiPage {
@@ -22,7 +27,8 @@ interface UiPage {
   footInset: number;
 }
 
-const DIM: UiColor = [0, 0, 0, 0.6];
+const DIM: UiColor = withAlpha(colorOf(MIST_HEX.surface.deep), 0.6);
+const VEIL_RADIUS = 24;
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
 
@@ -70,6 +76,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     width,
     maxHeight,
     layer,
+    mist = "surface",
     attributes,
   }: {
     title: string;
@@ -83,6 +90,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     width?: number;
     maxHeight: number;
     layer?: UiElement["layer"];
+    mist?: UiMistTint;
     attributes?: UiElement["attributes"];
   }): UiBox => {
     const hasFoot = note !== undefined || isGiven(actions);
@@ -126,7 +134,11 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
         width,
         maxHeight,
         pad: hasFoot ? undefined : [0, 0, edge, 0],
-        paint: look.surface.sheet.rest,
+        paint: {
+          letters: look.surface.sheet.rest.letters,
+          radius: VEIL_RADIUS,
+          mist: { tint: mist, on: "veil" },
+        },
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },
     );
