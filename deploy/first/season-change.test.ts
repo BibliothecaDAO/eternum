@@ -20,7 +20,7 @@ import {
   backupUnits,
   chainIdOf,
   changeSteps,
-  expiresHourlyCopies,
+  bucketDeletions,
   nodeFaults,
   planFile,
   type Change,
@@ -53,11 +53,12 @@ class Season {
   cut = false;
   boardShown = true;
   blitzSeason: number | null = null;
-  hourlyCopiesExpire = false;
+  bucketRules = ["nightly- after 7 days"];
+  hourlyRule = "hourly- after 1 days";
   missing: string[] = [];
   facts: Omit<
     ChangeFacts,
-    "missing" | "relay" | "guardianServes" | "carried" | "boardShown" | "blitzSeason" | "hourlyCopiesExpire"
+    "missing" | "relay" | "guardianServes" | "carried" | "boardShown" | "blitzSeason" | "bucketDeletions"
   > = {
     box: {
       chain: "SEASON_1",
@@ -144,7 +145,10 @@ class Season {
     [/carry\.ts send .*fragments\.json/, () => this.carried.add("fragments")],
     [/run season production/, () => (this.facts.calendarSeason = 2)],
     [/blitz-season\.ts production 7$/, () => (this.blitzSeason = 7)],
-    [/lifecycle add eternum-backups hourly-expire hourly- --expire-days 1 /, () => (this.hourlyCopiesExpire = true)],
+    [
+      /lifecycle add eternum-backups hourly-expire hourly- --expire-days 1 /,
+      () => this.bucketRules.push(this.hourlyRule),
+    ],
     [/bash -s$/, () => (this.facts.box.backupUnits = backupUnits())],
   ];
 
@@ -171,7 +175,7 @@ class Season {
       guardianServes: async () => this.guardian,
       boardShown: async () => this.boardShown,
       blitzSeason: async () => this.blitzSeason,
-      hourlyCopiesExpire: async () => this.hourlyCopiesExpire,
+      bucketDeletions: async () => this.bucketRules,
       carried: async (part) => this.carried.has(part),
     }),
     start: (step: string) => void (this.facts.started = step),
@@ -377,23 +381,58 @@ test("Blitz's season is named after the opening, or left closed when it is plann
   await expect(undecided.run("blitz")).rejects.toThrow("does not say whether Blitz opens this season");
 });
 
-test("the bucket's hourly rule is recognised only when it is on, for hourly copies, and deletes after one day", () => {
+test("what the bucket deletes is read from every rule that is on, whatever its name", () => {
   const rule = (name: string, enabled: string, prefix: string, action: string) =>
     `name:     ${name}\nenabled:  ${enabled}\nprefix:   ${prefix}\naction:   ${action}`;
-  const nightly = rule("nightly-expire", "Yes", "nightly-", "Expire objects after 7 days");
   const listed = (...rules: string[]) =>
-    ["Listing lifecycle rules for bucket 'eternum-backups'...", [nightly, ...rules].join("\n\n")].join("\n");
-  expect(expiresHourlyCopies(listed(rule("hourly-expire", "Yes", "hourly-", "Expire objects after 1 days")))).toBe(
-    true,
-  );
-  expect(expiresHourlyCopies(listed())).toBe(false);
-  expect(expiresHourlyCopies(listed(rule("hourly-expire", "No", "hourly-", "Expire objects after 1 days")))).toBe(
-    false,
-  );
-  expect(expiresHourlyCopies(listed(rule("hourly-expire", "Yes", "hourly-", "Expire objects after 10 days")))).toBe(
-    false,
-  );
+    ["Listing lifecycle rules for bucket 'eternum-backups'...", rules.join("\n\n")].join("\n");
+  expect(
+    bucketDeletions(
+      listed(
+        rule("nightly-expire", "Yes", "nightly-", "Expire objects after 7 days"),
+        rule("hourly-expire", "Yes", "hourly-", "Expire objects after 10 days"),
+        rule(
+          "another",
+          "Yes",
+          "(all prefixes)",
+          "Expire objects after 1 days, Abort incomplete multipart uploads after 2 days",
+        ),
+        rule("dated", "Yes", "s1-", "Expire objects on 2027-01-01"),
+        rule("off", "No", "season-", "Expire objects after 1 days"),
+        rule(
+          "Default Multipart Abort Rule",
+          "Yes",
+          "(all prefixes)",
+          "Abort incomplete multipart uploads after 7 days",
+        ),
+      ),
+    ),
+  ).toEqual(["nightly- after 7 days", "hourly- after 10 days", "(all prefixes) after 1 days", "s1- on 2027-01-01"]);
+  expect(bucketDeletions(listed())).toEqual([]);
 });
+
+for (const wrong of [
+  "h after 1 days",
+  "(all prefixes) after 1 days",
+  "hourly- after 10 days",
+  "season- after 1 days",
+]) {
+  test(`the change stops when the rule read back deletes ${wrong}`, async () => {
+    const season = new Season();
+    await season.runUntil("expiry");
+    season.hourlyRule = wrong;
+    await expect(season.run("expiry")).rejects.toThrow("expiry ran but its check does not pass");
+    expect(season.said.at(-1)).toContain(`STOP: eternum-backups has a rule that deletes ${wrong}`);
+    season.bucketRules.push("hourly- after 1 days");
+    const ran = season.ran.length;
+    await expect(season.run("backups")).rejects.toThrow();
+    await expect(season.run("expiry")).rejects.toThrow();
+    expect(season.ran).toHaveLength(ran);
+    season.bucketRules = ["nightly- after 7 days"];
+    season.hourlyRule = "hourly- after 1 days";
+    expect(await season.run("expiry")).toBe(true);
+  });
+}
 
 test("the hourly backup is set up on production alone, its bucket rule before its timer", async () => {
   const season = new Season();
