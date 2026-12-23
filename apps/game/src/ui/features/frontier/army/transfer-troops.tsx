@@ -104,6 +104,7 @@ const TransferAmount = ({
   const view: TransferView = { state: transferState(pair, order, openArmy), close: onClose };
   useFrameSheet({
     label: words.transferTroops.title,
+    size: "tall",
     close: onClose,
     build: (space) => transferScreen(view, space),
   });

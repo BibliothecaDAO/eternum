@@ -528,7 +528,11 @@ describe("the Deep site's live native binding", () => {
       );
       hud.render();
       expect(hud.button(words.deep.attack)?.disabled).toBe(false);
+      let answer = (_sent: { transaction_hash: string }) => {};
+      hud.attack.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
       await act(async () => hud.button(words.deep.attack)!.click());
+      expect(hud.lastButton().textContent).toBe(words.attacking);
+      await act(async () => answer({ transaction_hash: "0x1" }));
       const mine = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((site) => site.kind === HELD)!;
       expect(hud.attack).toHaveBeenCalledTimes(1);
       expect(hud.attack).toHaveBeenCalledWith(

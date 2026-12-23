@@ -40,7 +40,7 @@ type TakenSite = Extract<DeepGuard, { kind: "taken" }>;
 const SLOTS = nativeRuleConstants.DEEP_GUARD_SLOTS;
 const FIGHT_SLOTS = Array.from({ length: SLOTS }, (_, index) => SLOTS - 1 - index);
 const TILE_GAP = 6;
-const TILE_HEIGHT = 104;
+const TILE_HEIGHT = 116;
 const TILE_PORTRAIT = 32;
 const PLUS = 14;
 
@@ -416,7 +416,7 @@ const takeGuardRow = (
 };
 
 const dayEndLine = (look: HudLook): UiBox =>
-  row(
+  column(
     [
       kitOf(look).paragraph({
         role: "label",
@@ -424,7 +424,7 @@ const dayEndLine = (look: HudLook): UiBox =>
         parts: [`${words.deep.dayEndPoison} · `, { bold: words.deep.dayEndLost, tint: "warn" }],
       }),
     ],
-    { justify: "center", element: { tag: "div", attributes: { "data-deep-day-end": "" } } },
+    { element: { tag: "div", attributes: { "data-deep-day-end": "" } } },
   );
 
 const toldLine = ({ line, warns, fix }: OpenTransfer["told"][number], look: HudLook): UiBox =>

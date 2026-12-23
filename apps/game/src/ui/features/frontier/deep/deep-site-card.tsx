@@ -55,6 +55,7 @@ import {
 import { isCovered, useArmyStamina, useOrderAt } from "../hud/army-order";
 import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import { useApproachTile } from "../sites/approach";
+import { inFlightWord } from "../sites/site-card-screen";
 import { readDeepSiteFight } from "../sites/site-card-plan";
 import { STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { usePickArmy } from "../army/army-opens";
@@ -136,7 +137,8 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
   const viewer: Viewer = { address, aspects: viewerAspects(setup.store, game_id, address) };
   const guard = guardView(setup.store, game_id, site, viewer, names.text, now);
   const userId = selected ? safeInteger(selected.army.explorer_id) : null;
-  const busy = useInFlight("army", userId)?.order;
+  const inFlight = useInFlight("army", userId)?.order;
+  const attacking = inFlightWord(inFlight, "attack", words.attacking);
   const tile = { col: site.position.x, row: site.position.y, alt: site.position.alt };
   const adjacent = selected !== null && isBesideDeepSite(selected.armyTile, site);
   const guards = guard.kind === "taken" && (guard.side === "own" || guard.side === "ally");
@@ -213,12 +215,12 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       }
     : undefined;
   const attackOrder = (): DeepOrder | DeepBlock => {
-    if (busy === "attack")
+    if (inFlight === "attack")
       return {
         kind: "attack",
         verb: defended(site) ? "attack" : "take",
         stamina: need || undefined,
-        busy,
+        busy: attacking,
         onAct: act,
       };
     return (
@@ -230,7 +232,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
               verb: defended(site) ? "attack" : "take",
               stamina: need || undefined,
               guard: guardsAfterTake,
-              busy,
+              busy: attacking,
               onAct: act,
             }
           : { kind: "short", line: staminaShortfall(stamina?.held, need, stamina?.wait) }
@@ -290,7 +292,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       kind: "guard",
       reinforce: plan.own,
       troops: { category: selected.army.troops.category, tier: selected.army.troops.tier },
-      busy,
+      busy: inFlightWord(inFlight, "move", words.transferTroops.sending),
       guard:
         plan.guard > 0
           ? {

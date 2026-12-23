@@ -24,6 +24,7 @@ export const DeepSiteView = (props: DeepSiteProps) => {
   const oathBase = useOptionalNativeSelection(OATH_MODELS, readOathBase, undefined);
   useFrameSheet({
     label: deepSiteName(site),
+    size: "tall",
     close: onClose,
     build: (space) =>
       deepSiteScreen({ ...props, picked, pick, oathBase, guarding: { on: isGuarding, change: setGuarding } }, space),

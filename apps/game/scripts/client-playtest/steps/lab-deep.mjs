@@ -95,7 +95,7 @@ const TAKE = wordAt("deep.take");
 const DEEP_TAKE_STATE = `JSON.stringify({
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   take: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].some((button) => (button.getAttribute("aria-label") || button.textContent.trim()) === ${JSON.stringify(TAKE)}),
-  survivors: document.querySelector("[data-kit-sheet] [data-guard-survivors-count]")?.textContent ?? null,
+  survivors: document.querySelector("[data-kit-sheet] [data-guard-survivors]")?.textContent.match(/[\\d,]+$/)?.[0] ?? null,
   ticked: document.querySelector('[data-kit-sheet] [data-guard-survivors] [role="checkbox"]')?.getAttribute("aria-checked") ?? null,
   tick: (() => {
     const box = document.querySelector('[data-kit-sheet] [data-guard-survivors] [role="checkbox"]')?.getBoundingClientRect();

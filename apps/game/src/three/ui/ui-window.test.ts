@@ -269,3 +269,24 @@ it("writes a name too long for one line on two, never cut", () => {
   expect(title.textContent).toBe("Hyperstructure archive of the Deep");
   expect(surface.querySelector("[data-cut-words]")).toBeNull();
 });
+
+it("wraps a foot's note beside its button, never under it", () => {
+  const line = "Needs 25K Labor, storage holds 20K";
+  view.show(() =>
+    overPage(
+      PAGE,
+      frame({
+        title: "Castle",
+        width: 330,
+        maxHeight: 500,
+        body: [],
+        note: text(line, TYPE.body, INK),
+        actions: [button("Upgrade", () => {})],
+      }),
+    ),
+  );
+  const note = [...surface.querySelectorAll<HTMLElement>("*")].find(
+    (one) => one.children.length === 0 && one.textContent === line,
+  )!;
+  expect(parseFloat(note.style.height)).toBe(TYPE.body.line * 2);
+});

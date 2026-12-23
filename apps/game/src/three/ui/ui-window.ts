@@ -116,7 +116,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
         column(body, { pad: [top, right, hasFoot ? bottom : bottom - EDGE, left], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
-          row([note && row([note], { grow: 1, align: "center" }), isGiven(actions) && actionRow(actions, !note)], {
+          row([note && column([note], { grow: 1 }), isGiven(actions) && actionRow(actions, !note)], {
             gap: 8,
             align: "center",
             pad: [12, CARVED, 24, CARVED],
