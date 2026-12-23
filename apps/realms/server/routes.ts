@@ -18,7 +18,7 @@ import { clientNetworkOf } from "./client-network";
 import { clientReportAt, logClientReport } from "./client-reports";
 import { handleBotDeviceApproval, handleDeviceChange } from "./devices";
 import { handleUnapprovedDeviceRemoval, handleUnapprovedDevices } from "./unapproved-devices";
-import { handleSignInMailsHealth, giveSignInMailBack, takeSignInMail } from "./sign-in-mails";
+import { giveSignInMailBack, handleSignInMailsHealth, takeSignInMail, uncountSignInMail } from "./sign-in-mails";
 import { claimSocialHandoff, returnFromProvider, startSocialSignIn } from "./social-handoff";
 import {
   directoryShard,
@@ -398,7 +398,6 @@ const refusedByMailBudgets = async (env: IdentityEnv, request: Request): Promise
     .json()
     .catch(() => ({}))) as { email?: unknown };
   const address = typeof email === "string" ? email.trim().toLowerCase() : "";
-  if (!address) return null;
   if (!(await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${address}` })).success)
     return json({ error: "too_many_codes" }, 429);
   return (await takeSignInMail(env.DB, clientNetworkOf(request))) ? null : json({ error: "no_codes_today" }, 429);
@@ -480,7 +479,7 @@ const requiresSameOrigin = (request: Request, pathname: string): boolean => {
 
 const sendCode = async (request: Request, auth: IdentityAuth, env: IdentityEnv): Promise<Response> => {
   const sent = await sendCodeWithExpiry(request, auth);
-  if (!sent.ok) await giveSignInMailBack(env.DB, clientNetworkOf(request));
+  if (!sent.ok) await uncountSignInMail(env.DB, clientNetworkOf(request));
   return sent;
 };
 

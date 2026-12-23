@@ -19,6 +19,15 @@ export const takeSignInMail = async (db: D1Database, network: string): Promise<b
   return taken !== null;
 };
 
+export const uncountSignInMail = async (db: D1Database, network: string): Promise<void> => {
+  await db
+    .prepare(
+      `UPDATE "sign_in_mails" SET "asked" = "asked" - 1 WHERE "day" = ?1 AND "network" = ?2 AND "returned" < "asked"`,
+    )
+    .bind(today(), network)
+    .run();
+};
+
 export const forgetPastSignInMails = async (db: D1Database): Promise<void> => {
   await db.prepare(`DELETE FROM "sign_in_mails" WHERE "day" < ?1`).bind(today()).run();
 };

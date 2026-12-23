@@ -205,6 +205,22 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
     expect((await ask("unlucky@realms.test")).status).toBe(200);
   });
 
+  it("frees no place for a request that names no email", async () => {
+    await askInTurns(UNUSED_CODES_A_DAY);
+    expect((await post(ASK, { type: "sign-in" })).status).toBe(429);
+    expect((await ask("late@realms.test")).status).toBe(429);
+  });
+
+  it("counts no mail for a request that sent none, so junk addresses never raise the alarm", async () => {
+    const junk = await Promise.all(Array.from({ length: CLASS_SIZE }, (_, index) => ask(`junk${index}`)));
+    expect(junk.map(({ status }) => status)).toEqual(Array(CLASS_SIZE).fill(400));
+    expect(
+      await env.DB.prepare(
+        `SELECT sum("asked") AS "asked", sum("returned") AS "returned" FROM "sign_in_mails"`,
+      ).first(),
+    ).toEqual({ asked: 0, returned: 0 });
+  });
+
   it("raises the monitor's alarm once the day's codes reach the plan's number", async () => {
     const health = async () =>
       (
