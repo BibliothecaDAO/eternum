@@ -31,6 +31,7 @@ interface RowOptions {
   controls?: UiChildren;
   chosen?: boolean;
   own?: boolean;
+  bare?: boolean;
   disabled?: boolean;
   press?: () => void;
   href?: string;
@@ -50,13 +51,14 @@ interface RowFigure {
 interface ListOptions<Entry> {
   key: string;
   entries: readonly Entry[];
-  rowOf: (entry: Entry) => Omit<RowOptions, "own" | "wraps" | "bar">;
+  rowOf: (entry: Entry) => Omit<RowOptions, "own" | "wraps" | "bar" | "bare">;
   isOwn?: (entry: Entry) => boolean;
   figuresOf?: (entry: Entry) => readonly RowFigure[];
   heads?: { title: string; figures: readonly string[] };
   visibleRows: number;
   rowHeight?: number;
   boxed?: boolean;
+  bare?: boolean;
 }
 
 const EDGE = 3;
@@ -78,6 +80,8 @@ interface RowRoom {
 }
 
 const ALONE: RowRoom = { gap: 12, left: 16 - EDGE, right: 16 };
+const BARE: RowRoom = { ...ALONE, height: 56 };
+const CLEAR_OF_SCROLLBAR = 14;
 
 const widestShape = (values: readonly string[], style: UiTextStyle): number =>
   Math.ceil(
@@ -126,7 +130,9 @@ export const listOf = (look: UiLook) => {
     const { time, pictureUrl, lead, end, amount, controls, disabled } = options;
     const lit = options.chosen === true || options.own === true;
     const opens = !disabled && (options.press !== undefined || options.href !== undefined);
-    const { rest, chosen, off, hover } = groundOf(look, options.press !== undefined || options.href !== undefined);
+    const { rest, chosen, off, hover } = options.bare
+      ? look.bare
+      : groundOf(look, options.press !== undefined || options.href !== undefined);
     const ground = lit ? chosen : disabled ? off : rest;
     const pressed = row(
       [
@@ -184,15 +190,18 @@ export const listOf = (look: UiLook) => {
     );
 
   const listRow = (options: RowOptions): UiBox => ({
-    ...face({ ...options, attributes: { "data-row": "", ...options.attributes } }, ALONE),
+    ...face(
+      { ...options, attributes: { "data-row": "", ...options.attributes } },
+      options.bare && !options.wraps ? BARE : ALONE,
+    ),
     key: options.key,
   });
 
   const list = <Entry>(options: ListOptions<Entry>): UiBox => {
-    const { key, entries, rowOf, isOwn, figuresOf, heads, visibleRows, boxed = false } = options;
+    const { key, entries, rowOf, isOwn, figuresOf, heads, visibleRows, boxed = false, bare = false } = options;
     const { rowHeight = look.control + ROOMY } = options;
     const gap = boxed ? 12 : 8;
-    const room: RowRoom = { gap, left: gap, right: gap + 4, height: rowHeight - RULE };
+    const room: RowRoom = { gap, left: gap, right: bare ? CLEAR_OF_SCROLLBAR : gap + 4, height: rowHeight - RULE };
     const table = figuresOf ? entries.map(figuresOf) : [];
     const columns = (table[0] ?? []).map(({ iconUrl, strong }, at) => {
       const beside = (iconUrl === undefined ? 0 : FIGURE_ICON + FIGURE_GAP) + (boxed ? 2 * BOX_PAD : 0);
@@ -209,10 +218,10 @@ export const listOf = (look: UiLook) => {
       const mine = index === own;
       const shown = rowOf(entries[index]!);
       const figures = (table[index] ?? []).map((figure, at) => figureCell(figure, columns[at]!.value, boxed));
-      return column([rule(), face({ ...shown, own: mine }, room, figures)], {
+      return column([rule(), face({ ...shown, bare, own: mine && !bare }, room, figures)], {
         key: shown.key,
-        pinned: mine,
-        paint: mine ? { fill: tone.raised } : undefined,
+        pinned: mine && !bare,
+        paint: mine && !bare ? { fill: tone.raised } : undefined,
         element: {
           tag: "li",
           attributes: {
@@ -230,7 +239,7 @@ export const listOf = (look: UiLook) => {
           count: entries.length,
           rowHeight,
           inView: visibleRows,
-          pinnedRow: own < 0 ? null : own,
+          pinnedRow: own < 0 || bare ? null : own,
           rowAt: placed,
           element: { tag: "ol" },
         }),
