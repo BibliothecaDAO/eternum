@@ -20,6 +20,7 @@ const SIZES = [PROOF_SIZES.s22, PROOF_SIZES.s22Chrome, PROOF_SIZES.narrow, PROOF
 const FLOW_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
 const SHOP = wordAt("shop.title");
 const ENTRY_MS = 90_000;
+const PRESS_WAIT_MS = 10_000;
 const SKIP_PRESSES = 2;
 const SKIP_TUTORIAL = wordAt("opening.skipTutorial");
 const DEPLOY_BUTTON = `button[aria-label=${JSON.stringify(wordAt("deployWord"))}]`;
@@ -76,6 +77,12 @@ const pressNamed = (selector, name) => `(() => {
   return Boolean(target);
 })()`;
 
+const pressable = (selector, name) => `[...document.querySelectorAll(${JSON.stringify(selector)})]
+  .some((node) => !node.disabled && (node.textContent.trim() === ${JSON.stringify(name)} || node.getAttribute("aria-label") === ${JSON.stringify(name)}))`;
+
+const fieldHolds = (selector, words) =>
+  `document.querySelector(${JSON.stringify(selector)})?.value === ${JSON.stringify(words)}`;
+
 const tab = (name) => pressNamed('[role="tab"]', name);
 
 const OPEN_SHOP = [
@@ -87,6 +94,16 @@ const OPEN_SHOP = [
 ];
 
 const OPEN_TODAY = press("button[data-hud-hung]");
+const CHAT_PANE = "[data-chat-pane]";
+const CHAT_FIELD = `${CHAT_PANE} input:not([type=range])`;
+const LONG_MESSAGE = `${CHAT_PANE} [data-message-id="match-chat-long"]`;
+const inWindow = (name) => pressNamed('[role="dialog"] button', name);
+const windowNamed = (name) =>
+  `[...document.querySelectorAll('[role="dialog"]')].at(-1)?.getAttribute("aria-label") === ${JSON.stringify(name)}`;
+const present = (selector) => `document.querySelector(${JSON.stringify(selector)}) !== null`;
+const CLOSE_WINDOW = inWindow(wordAt("close"));
+const SOUND = wordAt("settings.sound");
+const GRAPHICS = wordAt("settings.graphics");
 const PANELS = [
   { name: "today", act: OPEN_TODAY },
   { name: "today-closed", act: OPEN_TODAY },
@@ -166,7 +183,36 @@ const NEWS = {
 };
 const OLDER_UPDATE = { name: "older-update", act: press(`[aria-label="${wordAt("news.olderUpdate")}"]`) };
 
+const MATCH_WINDOWS = [
+  {
+    name: "settings",
+    act: pressNamed("[data-place-key]", SETTINGS),
+    or: [press("[data-hud-menu]"), pressNamed('section[aria-label="Menu"] button', SETTINGS)],
+    shows: windowNamed(SETTINGS),
+  },
+  { name: "sound", act: inWindow(SOUND), shows: windowNamed(SOUND) },
+  { name: "sound-closed", act: CLOSE_WINDOW, shows: windowNamed(SETTINGS) },
+  { name: "graphics", act: inWindow(GRAPHICS), shows: windowNamed(GRAPHICS) },
+  {
+    name: "graphics-changed",
+    act: press('[role="dialog"] [role="tab"][aria-selected="false"]'),
+    shows: pressable('[role="dialog"] button', wordAt("settings.reload")),
+  },
+  { name: "graphics-closed", act: CLOSE_WINDOW, shows: windowNamed(SETTINGS) },
+  { name: "settings-closed", act: CLOSE_WINDOW, shows: `!(${present('[role="dialog"]')})` },
+  { name: "chat", act: press("[data-chat-strip]"), or: [pressPlace(wordAt("chatWord"))], shows: present(LONG_MESSAGE) },
+  {
+    name: "message-pressed",
+    act: press(`${LONG_MESSAGE} button`),
+    shows: pressable(`${LONG_MESSAGE} button`, wordAt("chat.reply")),
+  },
+  { name: "mention", types: "@", field: CHAT_FIELD, shows: present(`${CHAT_PANE} [role="option"]`) },
+  { name: "typing", types: "Dagny on my way", field: CHAT_FIELD, shows: fieldHolds(CHAT_FIELD, "@Dagny on my way") },
+  { name: "messages", act: tab(wordAt("chat.messages")), shows: present(CHAT_PANE) },
+].map((step) => ({ ...step, whole: true }));
+
 const FLOWS = {
+  "match-chat": MATCH_WINDOWS,
   "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"] button') }, CONFIRM_OATH],
   "oath-replace-rerolls": [
     OPEN_OATH,
@@ -204,13 +250,44 @@ const layoutCheck = (b, check) => {
   return { check, ok: status === "completed", reason };
 };
 
-const playFlow = async (b, devTools, out, record) => {
+const MATCH_HOLDS_THE_SCREEN = `document.documentElement.dataset.screenHolder === "match"`;
+const CUT_WORDS = `[...document.querySelectorAll("[data-cut-words]")].map((node) => node.textContent.trim())`;
+
+const typeInto = async (b, devTools, { field, types }, size) => {
+  b.evaluate(size.phone ? keyboardUp(size.height - KEYBOARD_PX, field) : focusOn(field));
+  await devTools.send("Input.insertText", { text: types });
+  return b.evaluate(`document.activeElement === document.querySelector(${JSON.stringify(field)})`);
+};
+
+const typingChecks = (b, { field }, size) => {
+  if (!size.phone) return [];
+  const foot = b.evaluate(`document.querySelector(${JSON.stringify(field)}).getBoundingClientRect().bottom`);
+  return [{ check: "the field stands above the keyboard", ok: foot <= size.height - KEYBOARD_PX, foot }];
+};
+
+const wholeChecks = (b, step, shown) => {
+  const cut = b.evaluate(CUT_WORDS);
+  return [
+    { check: `${step.name} shows what it opens`, ok: shown },
+    { check: `no word is cut short at ${step.name}`, ok: cut.length === 0, cut },
+    { check: `the match holds the screen at ${step.name}`, ok: b.evaluate(MATCH_HOLDS_THE_SCREEN) },
+  ];
+};
+
+const actOn = async (b, devTools, step, size) => {
+  if (step.until) return waitFor(b, step.until, DAY_END_MS);
+  if (step.types) return typeInto(b, devTools, step, size);
+  return b.evaluate(step.act);
+};
+
+const playFlow = async (b, devTools, out, record, size) => {
   for (const [index, step] of FLOWS[record.scenario].entries()) {
-    let pressed = step.until ? await waitFor(b, step.until, DAY_END_MS) : b.evaluate(step.act);
+    let pressed = await actOn(b, devTools, step, size);
     for (const fallback of pressed ? [] : (step.or ?? [])) {
       pressed = b.evaluate(fallback);
       await settle(b, PAGE_AT_REST, 10_000);
     }
+    const shown = !step.shows || (await waitFor(b, step.shows, PRESS_WAIT_MS));
     await settle(b, PAGE_AT_REST, 10_000);
     const name = `${record.scenario}-${record.size}-${String(index + 1).padStart(2, "0")}-${step.name}`;
     record.checks.push({
@@ -227,6 +304,8 @@ const playFlow = async (b, devTools, out, record) => {
         words,
       });
     }
+    if (step.whole) record.checks.push(...wholeChecks(b, step, shown));
+    if (step.types) record.checks.push(...typingChecks(b, step, size));
     if (step.laidOut) record.checks.push(layoutCheck(b, `the HUD's layout holds after ${step.name}`));
     if (step.standing) {
       const standing = b.evaluate(STANDING);
@@ -235,8 +314,10 @@ const playFlow = async (b, devTools, out, record) => {
   }
 };
 
-const keyboardUp = (height) => `(() => {
-  document.querySelector(${JSON.stringify(AMOUNT_FIELD)})?.focus();
+const focusOn = (field) => `document.querySelector(${JSON.stringify(field)})?.focus()`;
+
+const keyboardUp = (height, field) => `(() => {
+  ${focusOn(field)};
   Object.defineProperty(visualViewport, "height", { configurable: true, get: () => ${height} });
   visualViewport.dispatchEvent(new Event("resize"));
   return document.documentElement.dataset.keyboard ?? null;
@@ -272,7 +353,7 @@ const proveDeployOnKeyboard = async (b, devTools, out, record, size) => {
   const name = `${record.scenario}-${record.size}`;
   b.evaluate(press(DEPLOY_BUTTON));
   await settle(b, PAGE_AT_REST, 10_000);
-  const opened = b.evaluate(keyboardUp(size.height - KEYBOARD_PX)) === "open";
+  const opened = b.evaluate(keyboardUp(size.height - KEYBOARD_PX, AMOUNT_FIELD)) === "open";
   await settle(b, PAGE_AT_REST, 10_000);
   const still = await shootPage(devTools, out, `${name}-keyboard`);
   record.checks.push({ check: "the keyboard opens on the amount", ok: opened, still });
@@ -300,7 +381,7 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
   record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
   if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(SIGNS)));
-  if (FLOWS[scenario]) await playFlow(b, devTools, out, record);
+  if (FLOWS[scenario]) await playFlow(b, devTools, out, record, size);
   if (size.phone && scenario === KEYBOARD_SCENARIO) await proveDeployOnKeyboard(b, devTools, out, record, size);
   return record;
 };
