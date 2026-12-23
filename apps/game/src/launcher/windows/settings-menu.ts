@@ -1,5 +1,5 @@
 import { button, loadingRows, panel, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiChildren, type UiInsets } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -15,7 +15,10 @@ import type { SignInMethod } from "./use-sign-in-methods";
 const FACE = 32;
 const GROUP_GAP = 14;
 const QUIET_HEIGHT = 44;
-const NETWORK = { least: 44, height: 52, icon: 26 } as const;
+const LEAST_PRESS = 44;
+const ROW_ROOM = 16;
+const LINK_ROOM = 2;
+const NETWORK = { height: 52, icon: 26 } as const;
 
 export type SettingsPart =
   | "sound"
@@ -111,13 +114,24 @@ const QUIET_LINKS = [
   REALMS_WORLD_LINK,
 ];
 
+const withinRows = (at: number, links: readonly unknown[]): UiInsets => [
+  0,
+  at === links.length - 1 ? ROW_ROOM : LINK_ROOM,
+  0,
+  at === 0 ? ROW_ROOM : LINK_ROOM,
+];
+
+const networkWidth = (word: string, [, right, , left]: UiInsets): number =>
+  Math.max(LEAST_PRESS, left + Math.max(NETWORK.icon, Math.ceil(textWidth(word, TYPE.label))) + right);
+
 const communityLine = (open: (path: string) => void): UiBox =>
   row(
-    COMMUNITY_LINKS.map(({ word, to, icon }) =>
+    COMMUNITY_LINKS.map(({ word, to, icon }, at) =>
       panel({
         key: word,
         face: "bare",
-        width: Math.max(NETWORK.least, Math.ceil(textWidth(word, TYPE.label))),
+        width: networkWidth(word, withinRows(at, COMMUNITY_LINKS)),
+        pad: withinRows(at, COMMUNITY_LINKS),
         height: NETWORK.height,
         gap: 4,
         align: "center",
@@ -133,12 +147,12 @@ const communityLine = (open: (path: string) => void): UiBox =>
 
 const quietLine = (open: (path: string) => void): UiBox =>
   row(
-    QUIET_LINKS.map(({ word, to }) =>
+    QUIET_LINKS.map(({ word, to }, at) =>
       panel({
         key: word,
         face: "bare",
         height: QUIET_HEIGHT,
-        pad: [0, 6, 0, 6],
+        pad: withinRows(at, QUIET_LINKS),
         align: "center",
         justify: "center",
         href: to,

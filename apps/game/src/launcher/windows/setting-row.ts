@@ -37,7 +37,10 @@ export const settingRow = ({
     wraps: bare,
     key,
     lead: [
-      row([typeof lead === "string" ? icon(iconUrl(lead), LEAD_ICON) : lead], { width: LEAD_WIDTH, justify: "center" }),
+      row([typeof lead === "string" ? icon(iconUrl(lead), LEAD_ICON) : lead], {
+        width: bare ? LEAD_ICON : LEAD_WIDTH,
+        justify: "center",
+      }),
     ],
     title: text(title, TYPE.strong, danger ? TONE.bad : TONE.ink, { lines: 2 }),
     end: [
