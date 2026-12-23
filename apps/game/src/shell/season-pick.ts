@@ -16,7 +16,7 @@ export const seasonRealm = (season: Pick<DirectoryGame, "player_state">): Herald
 
 export const hasSeasonRealm = (season: Pick<DirectoryGame, "player_state">): boolean => seasonRealm(season) !== null;
 
-const isOpenFrontier = (game: DirectoryGame) => game.mode === "frontier" && !isGameOver(game);
+export const isOpenFrontier = (game: DirectoryGame) => game.mode === "frontier" && !isGameOver(game);
 
 export const isOpenSeason = (game: DirectoryGame): boolean => isOpenFrontier(game) && !isRehearsal(game);
 

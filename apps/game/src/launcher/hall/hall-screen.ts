@@ -232,7 +232,7 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
 ];
 
 const playerHead = (player: HallPlayer): UiBox => {
-  const { aspect, sealed } = player;
+  const { aspect, sealed, gloryTier } = player;
   const tint = aspect === null ? undefined : APP_LOOK.aspect[aspect];
   const known =
     player.name === null
@@ -257,6 +257,7 @@ const playerHead = (player: HallPlayer): UiBox => {
                 size: "large",
                 tint,
                 seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
+                glory: gloryTier,
               }),
             ],
             { shrink: true, element: { tag: "h2", attributes: { "data-player-name": "" } } },

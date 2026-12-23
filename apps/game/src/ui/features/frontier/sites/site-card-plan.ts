@@ -17,6 +17,8 @@ import {
   siteKindOf,
   type AttackForecast,
   readStandingFrontierBeast,
+  readStragglerWorth,
+  type StragglerWorth,
   type AttackRefusal,
   type FrontierBeast,
   type SiteKind,
@@ -68,6 +70,7 @@ export interface SiteCardPlan {
   blocked: AttackRefusal | undefined;
   holdsOath: boolean;
   opensPost: boolean;
+  straggler: StragglerWorth | undefined;
 }
 
 export type SiteFight = { refused: true } | { troopsLost: number; guardLeft: number; assumesRefill?: boolean };
@@ -98,6 +101,7 @@ export const readSiteCard = (
     payout: reward && fittingPayout(store, site.game_id, reward, attack),
     holdsOath: siteHoldsOath(store, site),
     opensPost: attack !== null && clearOpensPost(store, site, attack),
+    straggler: readStragglerWorth(store, site),
     attackStamina: attackStaminaOf(store, attack),
     ...planAttack(planned),
   };

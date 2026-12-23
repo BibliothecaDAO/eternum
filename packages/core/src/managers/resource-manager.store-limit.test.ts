@@ -142,3 +142,29 @@ describe("a board realm's store limits", () => {
     expect(manager.storeLimit(Wheat)).toBeUndefined();
   });
 });
+
+describe("the Labor a removed building gives back", () => {
+  const paid = 1_001n * RESOURCE_PRECISION_BIGINT;
+  const half = paid / 2n;
+  const refund = (manager: ResourceManager, category: number = research.WHEAT_STORE) =>
+    manager.demolitionRefund({ category, labor_paid: paid }, 100);
+
+  it("is half of what was paid, or what the store still has room for", () => {
+    const { store, manager } = boardRealm();
+    const cap = BASE_STORES[0]!;
+    hold(store, Labor, 0n);
+    expect(refund(manager)).toBe(half);
+    hold(store, Labor, cap - 10n * RESOURCE_PRECISION_BIGINT);
+    expect(refund(manager)).toBe(10n * RESOURCE_PRECISION_BIGINT);
+    hold(store, Labor, cap);
+    expect(refund(manager)).toBe(0n);
+  });
+
+  it("counts the room left once a removed Labor store no longer holds any", () => {
+    const { store, manager } = boardRealm();
+    store.applyFacts(upsert("0x6", standing({ [research.LABOR_STORE]: 1 })));
+    hold(store, Labor, BASE_STORES[0]!);
+    expect(refund(manager)).toBe(half);
+    expect(refund(manager, research.LABOR_STORE)).toBe(0n);
+  });
+});

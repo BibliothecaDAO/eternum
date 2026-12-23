@@ -8,6 +8,7 @@ import { usePlayFacts } from "@/shell/play/play-facts";
 import { PREREGISTRATION } from "@/shell/play/preregistration-prizes";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { seasonTitle } from "@/shell/season";
+import { isRehearsal } from "@/shell/season-pick";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { countdownLine } from "@/ui/design-system/kit/clock-chip";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
@@ -60,11 +61,13 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
       ? { word: words.referrals.invite, href: REFERRALS_PATH, press: () => navigate(REFERRALS_PATH) }
       : { word: words.preseason.register, note: words.countdown.free, press: ask },
     prizes: hasPrizes ? askPrizes : null,
-    rehearsals: (board?.rehearsals ?? []).map((item) => ({
-      key: item.key,
-      word: seasonTitle(item.game),
-      press: isGameLive(item.game) ? () => enter(item) : null,
-    })),
+    rehearsals: (board?.others ?? [])
+      .filter(({ game }) => isRehearsal(game))
+      .map((item) => ({
+        key: item.key,
+        word: seasonTitle(item.game),
+        press: isGameLive(item.game) ? () => enter(item) : null,
+      })),
     askCode: signIn ?? askCode,
     back,
   };

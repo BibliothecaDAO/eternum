@@ -19,7 +19,7 @@ import {
 import { transferLoadout } from "../army/transfer-loadout";
 import type { PickEffectBase } from "../pick-effect-format";
 import { attackStamina, fightArena, fightPortrait } from "../sites/fight-screen";
-import { pricesOf } from "../sites/site-card-screen";
+import { pricesOf, slotRestartLine } from "../sites/site-card-screen";
 import type { TakeGuard } from "../troop-transfer-review";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { unitDetailsTip } from "../troops/unit-details-screen";
@@ -94,6 +94,7 @@ const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren
     text(faceOf(site).purpose, look.type.label, look.tone.ink, { element: { tag: "p" } }),
     kitOf(look).rule(),
     fightPreview(view, look),
+    losesArmy(view) && slotRestartLine(look),
     guardTiles(view, inner, look),
     takes && takeGuardRow(takes, guarding, look),
     picked && transferPart(picked, look),
@@ -151,6 +152,9 @@ const rateStrip = (rates: DeepRates, look: HudLook): UiBox =>
     }),
     { gap: 12, wrap: true, align: "center", element: { tag: "div", attributes: { "data-deep-pay": "" } } },
   );
+
+const losesArmy = ({ fight }: DeepSiteView): boolean =>
+  fight?.result !== undefined && !("refused" in fight.result) && fight.result.troopsLost >= fight.army;
 
 const fightPreview = (
   { site, fight, guard, figures, attackerStamina }: DeepSiteView,

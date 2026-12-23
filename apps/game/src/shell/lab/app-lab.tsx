@@ -62,6 +62,7 @@ import {
   LAB_SESSION,
   LAB_GLOBAL_CHAT,
   LAB_EMAIL_CODE,
+  LAB_ETERNAL_GLORY,
   LAB_NAMES,
   LAB_PAYOUT_WALLETS,
   labCalendar,
@@ -195,6 +196,8 @@ const labField = (): number | null => {
  * The lab's own query client: the app's /api answered from the fixtures, the shard boards seeded by game (Frontier's
  * read from Herald's route instead when the lab holds a field).
  */
+const ETERNAL_GLORIES = Object.values(LAB_ETERNAL_GLORY);
+
 const LAB_ASPECT_LEAD_GLORY: Record<AspectId, number> = { 1: 5_120, 2: 5_480, 3: 4_850, 4: 4_460 };
 
 const labRealmsForAspect = (aspectId: AspectId, count: number, excludeRealmId: number | null): number[] => {
@@ -221,6 +224,8 @@ const labAspectRoster = (
   const realmIds = labRealmsForAspect(aspectId, total, own?.realm_id ?? null);
   const start = ((aspectId - 1) * 5) % Math.max(1, rivals.length);
   const pick = (offset: number) => rivals[(start + offset) % rivals.length]!;
+  const eternalGloryOf = (owner: string) =>
+    owner === LAB_PLAYER ? LAB_ETERNAL_GLORY.gold : ETERNAL_GLORIES[rivals.indexOf(owner) % ETERNAL_GLORIES.length]!;
   const ownSlot = Math.floor(total / 2);
   const entries = realmIds.map((realmId, index) => {
     const held = aspectId === ownAspect && index === ownSlot ? own : null;
@@ -244,6 +249,7 @@ const labAspectRoster = (
       owner,
       glory: String(BigInt(glory) * RESOURCE_PRECISION_BIGINT),
       ancient_seal: index === 0,
+      eternal_glory: eternalGloryOf(owner),
     })),
   };
 };

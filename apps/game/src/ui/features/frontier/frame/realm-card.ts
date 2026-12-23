@@ -2,6 +2,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
+import type { GloryTier } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 import { art, closeButton, HUD_PART, storeColor } from "./frame-marks";
@@ -38,6 +39,7 @@ export interface RankUpView {
 export interface RealmCardView {
   name: string;
   sealed: boolean;
+  gloryTier?: GloryTier;
   crest: { icon: IconMeaning; color: UiColor };
   aspect?: { icon: IconMeaning; name: string; tip?: string };
   rank: string;
@@ -104,7 +106,10 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number): Ui
   });
 };
 
-const cardHead = (look: HudLook, { name, sealed, crest, aspect, rank, home, close }: RealmCardView): UiBox => {
+const cardHead = (
+  look: HudLook,
+  { name, sealed, gloryTier, crest, aspect, rank, home, close }: RealmCardView,
+): UiBox => {
   const { type, tone } = look;
   const identity = kitOf(look).panel({
     face: "bare",
@@ -127,10 +132,7 @@ const cardHead = (look: HudLook, { name, sealed, crest, aspect, rank, home, clos
             [
               row(
                 [
-                  text(name, type.place, tone.gold, {
-                    lines: 1,
-                    shrink: true,
-                  }),
+                  kitOf(look).name({ name, size: "place", tint: "gold", glory: gloryTier }),
                   sealed && art("final-seal", 20),
                 ],
                 { gap: 4, align: "center" },

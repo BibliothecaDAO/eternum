@@ -4,7 +4,7 @@ import { FigureRoll } from "@/three/ui/figure-roll";
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
-import { aspectName, rankName, sharedWords } from "@bibliothecadao/types";
+import { aspectName, gloryTierName, rankName, sharedWords } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
@@ -61,6 +61,15 @@ it("shows every store in order with its spoken amount, LORDS and Fragments among
   for (const kind of nonEmpty(STORE_KINDS))
     expect(card.cell(kind).getAttribute("aria-label")).toBe(storeLine(store(kind, 100, 6_000, 600)));
   expect(card.cell("labor").textContent).toContain("+10/min");
+});
+
+it("frames the Realm's name by its owner's Glory tier, and leaves the card's Seal outside", () => {
+  const framed = draw({ sealed: true, gloryTier: "violet" }).surface.querySelector("[data-glory-tier]")!;
+  expect([framed.getAttribute("data-glory-tier"), framed.textContent]).toEqual([
+    "violet",
+    `${FACTS.name}${gloryTierName("violet")}`,
+  ]);
+  expect(draw({}).surface.querySelectorAll("[data-glory-tier]")).toHaveLength(0);
 });
 
 it("opens the shop from Fragments, known or not", () => {

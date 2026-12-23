@@ -14,7 +14,7 @@ it("names each of the castle's lore cards on the card itself, and opens the one 
   document.body.append(host);
   const root = createRoot(host);
   const onLore = vi.fn();
-  const side = { level: 1, art: "realm-1", plots: 18, wheatStore: 1, laborStore: 1, maxArmySize: 1 } as const;
+  const side = { level: 1, art: "realm-1", plots: 18, wheatStore: 1, laborStore: 1, slots: 4, maxArmySize: 1 } as const;
   act(() =>
     root.render(
       <>

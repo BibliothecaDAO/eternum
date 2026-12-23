@@ -9,7 +9,9 @@ import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-syn
 import {
   deepSites,
   FRAGMENT_SPEND_COMMANDS,
+  type GloryTier,
   realmName,
+  RESOURCE_PRECISION_BIGINT,
   STORE_PRODUCTS,
   StructureType,
   VICTORY_POINTS_MULTIPLIER,
@@ -130,6 +132,15 @@ const game = (over: Partial<DirectoryGame>): DirectoryGame => ({
   ...over,
 });
 
+export const LAB_ETERNAL_GLORY = {
+  legend: String(182_400n * RESOURCE_PRECISION_BIGINT),
+  violet: String(61_300n * RESOURCE_PRECISION_BIGINT),
+  gold: String(24_900n * RESOURCE_PRECISION_BIGINT),
+  silver: String(7_250n * RESOURCE_PRECISION_BIGINT),
+  bronze: String(1_480n * RESOURCE_PRECISION_BIGINT),
+  none: String(620n * RESOURCE_PRECISION_BIGINT),
+} satisfies Record<GloryTier | "none", string>;
+
 const owned = {
   registered: true,
   settled: true,
@@ -138,6 +149,7 @@ const owned = {
   taken_realm_ids: [],
   fragments: null,
   ancient_seal: false,
+  eternal_glory: LAB_ETERNAL_GLORY.gold,
   structures: [REALM],
   today_quest: { quest_id: 2, progress: 0, target: 1, labor: 1_500 },
   fragment_spends: [...FRAGMENT_SPEND_COMMANDS],
@@ -246,6 +258,20 @@ const liveTestnet = game({
   player_state: null,
 });
 
+const rehearsal = (game_id: number, clock_scale: number, startsIn = -3600): DirectoryGame => ({
+  ...liveTestnet,
+  game_id,
+  name: `testnet-${game_id}`,
+  clock_scale,
+  status: startsIn > 0 ? "Registration" : "Live",
+  clock: {
+    start_settling_at: NOW + startsIn,
+    start_main_at: NOW + startsIn,
+    scheduled_end_at: NOW + 7 * DAY,
+    end_at: NOW + 7 * DAY,
+  },
+});
+
 const liveBlitz = (member: boolean) =>
   game({
     game_id: 7,
@@ -325,6 +351,11 @@ export const LAB_SCREENS = {
   "quest-ready": { signedIn: true, games: [questDone(), liveBlitz(false), eternum] },
   "blitz-open": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "guard-attacked": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "two-games": { signedIn: true, games: [frontier(true), rehearsal(5, 12)] },
+  "five-games": {
+    signedIn: true,
+    games: [frontier(true), liveTestnet, rehearsal(5, 12), rehearsal(6, 4), rehearsal(8, 12, 7_200)],
+  },
   "first-visit": { signedIn: false, games: [frontier(false), liveBlitz(false), eternum] },
   preseason: { signedIn: false, games: [] },
   "preseason-member": { signedIn: true, games: [] },

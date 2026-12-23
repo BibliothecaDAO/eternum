@@ -78,6 +78,7 @@ export interface HeraldPlayerGameState {
   fragments: number | null;
   fragment_spends?: FragmentSpendCommand[];
   ancient_seal: boolean;
+  eternal_glory?: string;
   skins?: readonly number[];
   welcome_pack?: boolean;
 }
@@ -244,6 +245,7 @@ export interface HeraldAspectRosterMember {
   owner: string;
   glory: string;
   ancient_seal: boolean;
+  eternal_glory?: string;
 }
 
 /** Immutable ranks at a seeded day's end; confirmed_block is the last block strictly before that instant. */

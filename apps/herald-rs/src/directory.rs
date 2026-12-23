@@ -6,6 +6,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::decode::row_key;
 use crate::days::{Calendar, SeasonDay, day_of, total_season_days};
+use crate::eternal_glory::eternal_glory;
 use crate::facts::{FactStore, Miss};
 use crate::felt::Felt;
 use crate::fold::Fold;
@@ -343,6 +344,7 @@ impl<'a> Game<'a> {
             "fragments": fragments,
             "fragment_spends": sold,
             "ancient_seal": self.rows("Seal").iter().any(|row| same(field(row, "account"), player)),
+            "eternal_glory": eternal_glory(self.input.fold, self.input.registry, player)?,
             "skins": account_skins(self.input.fold, self.input.registry, player)?,
             "welcome_pack": self.rows("PackClaimed").iter().any(|row| same(field(row, "account"), player) && row.get("pack_id") == Some(&json!("Welcome")) && row.get("claimed") == Some(&Value::Bool(true))),
         }))

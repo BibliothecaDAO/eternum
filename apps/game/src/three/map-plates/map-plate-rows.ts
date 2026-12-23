@@ -1,5 +1,5 @@
-import type { RankedWords } from "@bibliothecadao/types";
-import { formatDuration } from "@bibliothecadao/types";
+import type { GloryTier, RankedWords } from "@bibliothecadao/types";
+import { aspectName, formatDuration } from "@bibliothecadao/types";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -11,7 +11,8 @@ import { attackOrder, type ArmyPlate, type MapPlate, type PlateTroops, type Stru
  * cue, a troop stack as its painting, tier chip and count, an army's stamina as its bar and "x/y".
  */
 export type PlateSegment =
-  | { kind: "owner"; text: string }
+  | { kind: "owner"; text: string; gloryTier?: GloryTier }
+  | { kind: "team"; text: string }
   | { kind: "title"; text: string }
   | { kind: "word"; text: string }
   | { kind: "label"; text: string }
@@ -33,13 +34,13 @@ export const plateRows = (plate: MapPlate): PlateRow[] => {
 };
 
 const armyRows = (plate: ArmyPlate): PlateRow[] => [
-  whose(plate.owner, plate.homeName),
+  whose(plate, plate.homeName),
   [{ kind: "troops", troops: plate.troops }],
   ...(plate.stamina ? [[{ kind: "stamina", ...plate.stamina } as const]] : []),
 ];
 
 const placeRows = (plate: StructurePlate): PlateRow[] => {
-  const rows: PlateRow[] = [whose(plate.owner, plate.name)];
+  const rows: PlateRow[] = [whose(plate, plate.name)];
   if (plate.guards) rows.push(guard(plate.guards));
   if (plate.arrivals.length > 0) rows.push(arrivals(plate));
   return rows;
@@ -57,9 +58,9 @@ const siteRows = (plate: StructurePlate): PlateRow[] => {
     ? [...(plate.guards ? [{ kind: "divider" } as const] : []), rewardSegment(plate.reward)]
     : [];
   const arriving = plate.arrivals.length > 0 ? [{ kind: "divider" } as const, ...arrivals(plate)] : [];
-  const owner = plate.beast ? words.siteTitle(plate.place, plate.name, plate.beast) : plate.owner;
+  const title = plate.beast && words.siteTitle(plate.place, plate.name, plate.beast);
   const rows: PlateRow[] = [
-    owner ? [{ kind: "owner", text: owner }] : [],
+    title ? [{ kind: "owner", text: title }] : plate.beast ? [] : ownerSegments(plate),
     !plate.beast && plate.place && plate.place !== plate.name ? [name, { kind: "word", text: plate.name }] : [name],
     [...(plate.guards ? guard(plate.guards) : []), ...holds, ...arriving],
   ];
@@ -74,11 +75,19 @@ const rewardSegment = (reward: RankedWords | string): PlateSegment =>
  * A player and their realm, the same on a realm's plate and on an army's from it: "clientlane | Stolsli". A realm not
  * known leaves the player alone, never an empty name.
  */
-const whose = (owner: string, realm: string): PlateRow => [
-  ...(owner ? [{ kind: "owner", text: owner } as const] : []),
-  ...(owner && realm ? [{ kind: "divider" } as const] : []),
+const whose = (plate: MapPlate, realm: string): PlateRow => [
+  ...ownerSegments(plate),
+  ...(plate.owner && realm ? [{ kind: "divider" } as const] : []),
   ...(realm ? [{ kind: "title", text: realm } as const] : []),
 ];
+
+const ownerSegments = ({ owner, ownerAspect, gloryTier }: MapPlate): PlateSegment[] => {
+  if (!owner) return [];
+  return [
+    { kind: "owner", text: owner, ...(gloryTier && { gloryTier }) },
+    ...(ownerAspect === undefined ? [] : [{ kind: "team", text: words.ownerAspect(aspectName(ownerAspect)) } as const]),
+  ];
+};
 
 /**
  * A guard: none, "Undefended"; else every slot in the order an attacker meets them, each with its stamina under it
