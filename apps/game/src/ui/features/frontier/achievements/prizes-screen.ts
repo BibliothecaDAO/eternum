@@ -13,8 +13,7 @@ import {
 } from "@bibliothecadao/types";
 
 const LORDS = 10n ** 18n;
-const GAP = 10;
-const LEAST_CARD = 300;
+const SIGN = 48;
 
 const SIGNS = {
   glory: "crown",
@@ -35,9 +34,6 @@ export const prizesPage = (
   close: () => void,
   { look, width, height }: FrameSpace,
 ): UiBox => {
-  const [, right, , left] = look.window.bodyPad;
-  const inner = width - left - right;
-  const cards = (pools ?? []).map((pool) => poolCard(pool, look));
   return kitOf(look).frame({
     title: words.prizes.title,
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
@@ -48,11 +44,7 @@ export const prizesPage = (
       column(
         [
           pools
-            ? kitOf(look).cardGrid(cards, {
-                width: inner,
-                across: inner >= (LEAST_CARD + GAP) * cards.length ? cards.length : 1,
-                gap: GAP,
-              })
+            ? column(pools.map((pool) => poolRow(pool, look)))
             : text(words.chat.loading, look.type.body, look.tone.muted),
           text(words.prizes.paid, look.type.label, look.tone.muted, { align: "center" }),
         ],
@@ -62,39 +54,50 @@ export const prizesPage = (
   });
 };
 
-const poolCard = ({ name, lords, share }: PrizePoolStanding, look: HudLook): UiBox => {
+const poolRow = ({ name, lords, share }: PrizePoolStanding, look: HudLook): UiBox => {
   const { type, tone } = look;
-  const joined = share !== null;
-  return kitOf(look).card({
-    key: name,
-    title: words.prizes.pools[name],
-    pictureUrl: iconUrl(SIGNS[name], 128),
-    pictureAt: "side",
-    tint: joined ? "good" : "muted",
-    corner: kitOf(look).price({
-      amounts: [
-        {
-          iconUrl: iconUrl(resourceMeaning(ResourcesIds.Lords)),
-          value: wholeLords(lords),
-          label: sharedWords.lords,
-        },
-      ],
-    }),
-    foot: column(
-      [
-        row(
-          [
-            image(iconUrl(joined ? "check" : WAITS[name]), 20),
-            text(joined ? words.prizes.joined : words.prizes.joins[name], type.strong, joined ? tone.good : tone.ink, {
-              shrink: true,
-            }),
-          ],
-          { gap: 8, align: "center" },
-        ),
-        joined && text(words.prizes.estimate(wholeLords(share)), type.label, tone.ink),
-      ],
-      { gap: 4 },
-    ),
-    attributes: { "data-prize-pool": name, "data-joined": String(joined) },
-  });
+  return row(
+    [
+      image(iconUrl(SIGNS[name], 128), SIGN),
+      column(
+        [
+          text(words.prizes.pools[name], type.strong, tone.ink),
+          share === null ? wayIn(name, look) : ownShare(share, look),
+        ],
+        { gap: 4, grow: 1 },
+      ),
+      column([text(words.prizes.pool, type.label, tone.muted), text(wholeLords(lords), type.strong, tone.ink)], {
+        align: "end",
+      }),
+    ],
+    {
+      key: name,
+      gap: 12,
+      align: "center",
+      pad: [8, 4, 8, 4],
+      element: {
+        tag: "article",
+        label: words.prizes.pools[name],
+        attributes: { "data-prize-pool": name, "data-joined": String(share !== null) },
+      },
+    },
+  );
 };
+
+const wayIn = (name: PrizePoolName, { type, tone }: HudLook): UiBox =>
+  row([image(iconUrl(WAITS[name]), 16), text(words.prizes.joins[name], type.label, tone.ink, { shrink: true })], {
+    gap: 6,
+    align: "center",
+  });
+
+const ownShare = (share: bigint, { type, tone }: HudLook): UiBox =>
+  row(
+    [
+      image(iconUrl(resourceMeaning(ResourcesIds.Lords)), 20),
+      text(wholeLords(share), type.value, tone.gold, {
+        element: { tag: "span", label: `${wholeLords(share)} ${sharedWords.lords}`, attributes: { role: "img" } },
+      }),
+      text(words.prizes.ifEndedNow, type.label, tone.muted, { shrink: true }),
+    ],
+    { gap: 6, align: "center", wrap: true },
+  );

@@ -544,8 +544,8 @@ const PRIZES = {
     progress: `Guard an Archive in the ${layerName(3)} to join`,
     winnersBonus: "For the winning Aspect, shared by Progress.",
   } satisfies Record<PrizePoolName, string>,
-  joined: "You are in",
-  estimate: (lords: string) => `About ${lords} ${sharedWords.lords} if the season ended now`,
+  pool: "Pool",
+  ifEndedNow: "if the season ended now",
   paid: "Paid when the season ends",
 } as const;
 const CART = {
@@ -1081,7 +1081,6 @@ const OPENING_WORDS = {
     barracks: (rules: OpeningRules) => `Pick Barracks below · ${formatRate(rules.knightsPerSecond)} Knights`,
     deploy: () => `Pick the Knights, then press ${DEPLOY}`,
   },
-  tutorial: "Tutorial",
   showLesson: "Show the lesson",
   completedLabel: "Completed",
   skipTutorial: "Skip tutorial",

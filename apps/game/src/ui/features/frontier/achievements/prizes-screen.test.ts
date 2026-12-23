@@ -42,7 +42,7 @@ it("names every pool with the LORDS it holds and how to join it", () => {
 
 it("says you are in a pool and what it would pay now, and only that pool", () => {
   const cardOf = draw({ glory: 240n * LORDS + LORDS / 2n });
-  expect(cardOf("glory").textContent).toContain(words.prizes.joined);
-  expect(cardOf("glory").textContent).toContain(words.prizes.estimate("240"));
-  expect(cardOf("progress").textContent).not.toContain(words.prizes.joined);
+  expect(cardOf("glory").textContent).toContain(`240${words.prizes.ifEndedNow}`);
+  expect(cardOf("glory").textContent).not.toContain(words.prizes.joins.glory);
+  expect(cardOf("progress").textContent).not.toContain(words.prizes.ifEndedNow);
 });
