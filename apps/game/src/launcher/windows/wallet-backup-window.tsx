@@ -87,8 +87,8 @@ const RemoveBackup = ({
   onClose: () => void;
 }) => (
   <PasskeyWindow
-    title={said.removeTitle(shortAddress(backup))}
-    body={[read(said.removeLine)]}
+    title={said.removeNow}
+    body={[read(said.removeLine(shortAddress(backup)))]}
     calls={[callOf(backupRemoveCall(wallet.address, backup))]}
     change={{}}
     verb={said.remove}

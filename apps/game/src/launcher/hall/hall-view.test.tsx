@@ -744,7 +744,11 @@ it("puts the Shop before sending LORDS out, and names the backup wallet with the
   const said = page.textContent!;
   expect(said.indexOf(words.wallet.spendLords)).toBeLessThan(said.indexOf(words.hall.sendLords));
   await press(page, words.wallet.backup.remove);
-  await settled(() => expect(document.body.textContent).toContain(words.wallet.backup.removeLine));
+  await settled(() =>
+    expect(document.body.textContent).toContain(
+      words.wallet.backup.removeLine(shortAddress(LAB_WALLET_STANDINGS.held.backup)),
+    ),
+  );
 });
 
 it("shows no way to a backup in the Wallet while no backup page is published", async () => {

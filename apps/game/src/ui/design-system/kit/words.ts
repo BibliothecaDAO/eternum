@@ -2144,6 +2144,7 @@ const ACCOUNT_DELETION_WORDS = {
   cannotSignIn: "Cannot sign in to your account? Ask us on Discord to delete it.",
 } as const;
 
+const CONFIRM_ONCE = "Confirm once with your passkey. This moves no money.";
 const WALLET_WORDS = {
   holdings: "Holdings",
   convert: "Convert",
@@ -2213,10 +2214,9 @@ const WALLET_WORDS = {
     chooseAnother: "Choose another wallet",
     connected: (wallet: string) => `Connected: ${wallet}`,
     use: "Use as backup wallet",
-    confirmTitle: (wallet: string) => `Add backup wallet ${wallet}`,
+    confirmLine: (wallet: string) => `This adds ${wallet}. ${CONFIRM_ONCE}`,
     added: "Backup wallet added. We emailed you the link to the backup page. Keep that email.",
-    removeTitle: (wallet: string) => `Remove ${wallet}?`,
-    removeLine: "After this, it cannot open your Realms wallet.",
+    removeLine: (wallet: string) => `After this, ${wallet} cannot open your Realms wallet.`,
     removed: (wallet: string) => `${wallet} is no longer your backup wallet.`,
     takingOver: (date: string) =>
       `Your backup wallet takes control of your Realms wallet on ${date}. Not you? Remove it.`,
@@ -2229,7 +2229,7 @@ const WALLET_WORDS = {
     offerYes: "Add as backup",
     offerNo: "No thanks",
   },
-  update: { title: "Update your wallet", line: "Confirm once with your passkey. This moves no money." },
+  update: { title: "Update your wallet", line: CONFIRM_ONCE },
   codeSentTo: "Code sent to",
   sending: "Sending…",
   newCode: "New code",
