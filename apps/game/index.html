@@ -176,7 +176,6 @@
 
       html:not([data-way="home"]) #boot-shell [data-way="home"],
       html[data-way="home"] #boot-shell [data-way="in"],
-      #boot-shell [hidden],
       #boot-shell [data-when],
       html[data-boot-cover="blocked"] #boot-shell [data-opening],
       html[data-boot-cover="failed"] #boot-shell [data-opening] {
@@ -219,7 +218,6 @@
       <div class="boot-shell__scrim"></div>
       <img src="%BOOT_LOCKUP_SRC%" alt="Realms" class="boot-shell__mark" />
       <footer>
-        <a id="boot-play" href="/islands" data-opening hidden>Play</a>
         <p data-opening data-way="in">Loading your Realm</p>
         <p data-opening data-way="home">Going home</p>
         <i data-opening></i>
@@ -229,9 +227,6 @@
         <a href="" data-when="failed">Try again</a>
       </footer>
     </div>
-    <script>
-      document.getElementById("boot-play").hidden = location.pathname !== "/";
-    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

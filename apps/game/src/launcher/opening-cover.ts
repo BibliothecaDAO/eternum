@@ -1,7 +1,5 @@
 import { useEffect, useLayoutEffect } from "react";
-import { useNavigate } from "react-router-dom";
 
-import { ISLANDS_PATH } from "./places-route";
 import { type PlaceName, useStandingPlace } from "./standing";
 
 const COVER_MARK = "bootCover";
@@ -38,7 +36,6 @@ export const useOpeningCover = (name: PlaceName): void => {
   useEffect(() => {
     document.documentElement.style.setProperty(SHARE_VARIABLE, String(share));
   }, [share]);
-  usePlayAtOnce(name === "home");
 };
 
 const useWay = (isGoingHome: boolean): void =>
@@ -50,20 +47,3 @@ const useWay = (isGoingHome: boolean): void =>
       delete dataset.way;
     };
   }, [isGoingHome]);
-
-const usePlayAtOnce = (offered: boolean): void => {
-  const navigate = useNavigate();
-  useLayoutEffect(() => {
-    const play = document.getElementById("boot-play");
-    if (!play) return;
-    const go = (event: MouseEvent) => {
-      event.preventDefault();
-      navigate(ISLANDS_PATH);
-    };
-    play.hidden = !offered;
-    play.addEventListener("click", go);
-    return () => {
-      play.removeEventListener("click", go);
-    };
-  }, [offered, navigate]);
-};
