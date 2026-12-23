@@ -22,6 +22,7 @@ type UiRole =
   | "place"
   | "placeNear"
   | "placeFar"
+  | "placeLeast"
   | "strongLarge";
 type UiTone =
   | "ink"
@@ -107,9 +108,10 @@ export const titled = (style: UiTextStyle): UiTextStyle => ({
 export const LEAST_TITLE = 14;
 const NEAR = { size: 27, line: 32 } as const;
 const FAR = { size: 17, line: 21 } as const;
+const LEAST = { size: LEAST_TITLE, line: 18 } as const;
 const LARGE = { size: 20, line: 24 } as const;
 
-type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "strongLarge";
+type DisplayRole = "caps" | "place" | "placeNear" | "placeFar" | "placeLeast" | "strongLarge";
 
 export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], DisplayRole> => {
   const place = (size: Pick<UiTextStyle, "size" | "line">): UiTextStyle => ({
@@ -122,6 +124,7 @@ export const displayRolesOf = ({ label, value }: Letters): Pick<UiLook["type"], 
     place: place({ size: value.size, line: value.line }),
     placeNear: place(NEAR),
     placeFar: place(FAR),
+    placeLeast: place(LEAST),
     strongLarge: { ...value, ...LARGE },
   };
 };
@@ -163,15 +166,11 @@ export const PLATE_LETTERS = {
   desktop: { name: onPlate(17), line: onPlate(13), state: onPlate(15) },
 } as const satisfies Record<"phone" | "desktop", Record<"name" | "line" | "state", UiTextStyle>>;
 
-const WINDOW_TITLES = [
-  { from: 400, size: 28 },
-  { from: 350, size: 25 },
-  { from: -Infinity, size: 22 },
-] as const;
+const WINDOW_TITLE = { phone: 20, computer: 24, phoneTo: 400 } as const;
 
 const windowTitle = (width: number): UiTextStyle => ({
   ...letters.title,
-  size: WINDOW_TITLES.find(({ from }) => width > from)!.size,
+  size: width > WINDOW_TITLE.phoneTo ? WINDOW_TITLE.computer : WINDOW_TITLE.phone,
 });
 
 const { tone: painted, bar, count, title: titles, shade } = UI_SKIN;
