@@ -142,7 +142,7 @@ export const windowsOf = (look: UiLook) => {
             {
               gap: 8,
               align: "center",
-              pad: [8, CORNER, RIM + 12, CORNER],
+              pad: [8, isGiven(actions) ? CORNER : INSIDE, RIM + 12, note ? INSIDE : CORNER],
             },
           ),
       ],

@@ -344,6 +344,21 @@ it("says its line right under its title, from the same left edge", () => {
   expect([line!.x, line!.y]).toEqual([title!.x, title!.y + title!.height]);
 });
 
+it.each([{ actions: [] }, { actions: [button("Upgrade", () => {})] }])(
+  "starts a foot's note at the left edge of the rows above it, with $actions.length buttons",
+  ({ actions }) => {
+    const [row, note] = ["A row", "A note"].map((said) => text(said, TYPE.body, INK));
+    const drawn = frame({ title: "Castle", width: 340, maxHeight: 300, body: [row], note, actions });
+    const placed = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => column([]),
+    ).place(drawn, 0, 0, 340, 300);
+    const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+    const leftOf = (node: UiNode) => every(placed).find((at) => at.node === node)!.x;
+    expect(leftOf(note!)).toBe(leftOf(row!));
+  },
+);
+
 it.each([
   { pointer: "finger", coarse: true, reached: 44 },
   { pointer: "mouse", coarse: false, reached: 0 },

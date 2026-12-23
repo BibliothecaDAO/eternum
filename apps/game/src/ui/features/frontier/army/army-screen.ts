@@ -235,7 +235,7 @@ const fillingLine = (view: ArmyPanelView, look: HudLook): UiBox | undefined => {
   return row(
     [
       refill?.control(look),
-      column([], { grow: 1 }),
+      refill && column([], { grow: 1 }),
       fullIn &&
         staminaFigure(view, look, `${words.fullIn} ${formatDuration(secondsToFull)}`, look.type.label, look.tone.muted),
     ],
