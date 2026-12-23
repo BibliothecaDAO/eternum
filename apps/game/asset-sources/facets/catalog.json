@@ -166,16 +166,16 @@
       "source": {
         "model": "procedural:hyperstructure",
         "inputs": {
-          "apps/game/src/three/structures/hyperstructure-kit.ts": "aacad622f0e0122d2e49269d7d9cdfeb356e38db6ca52442c3fbab26edf34309",
+          "apps/game/src/three/structures/hyperstructure-kit.ts": "d013efd3e7d1e494f3d46ef20a912d06a375cda74a77dda0556e1c9684dcc002",
           "apps/game/src/three/structures/hyperstructure-design.ts": "38e9ae3b979ab15786e464e4860d76129c538f6ca456f5884eaba583f7ead369",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "24bf2456b3298f912b19cd32cf4634d60f7ec58f8bbfc2f5ac35d7f024e70c0a",
-          "apps/game/src/three/structures/hyperstructure-model.ts": "b397ffaa5a4d30fe0f33602ed74e3659941ce2fe58e7c280b417270f8a794b9a",
+          "apps/game/src/three/structures/hyperstructure-model.ts": "f2b08638a323560c67f4e41356f9c9c423998bb16c6a93de40dbfddf537969ee",
           "apps/game/src/three/structures/hyperstructure-power.ts": "746833fb8cf54252aa7333ce993a9c2ff8641c477336fcc5f189a2cbec18ca0e",
           "apps/game/src/three/structures/procgen-geometry.ts": "3052b45402ad0ace1056472ffb7b2d9867d11743171fbdc725ac00c4b3889c51",
           "apps/game/src/three/structures/procgen-glow-material.ts": "66c52809f359a6afa5f4f189fc8cc13d272a90a6aadc153b2781f105c4297665",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93"
         },
-        "sha256": "b6c93e7d3545af5ee4dc42dfb68dd2e826ec29cbaa1120d6df14ba14a8aa028d"
+        "sha256": "a0d641aea6ff6cc92c269506afff5961d2e3995173e1b7da5a22a81dc020cb26"
       }
     },
     {
