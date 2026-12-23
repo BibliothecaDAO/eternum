@@ -147,9 +147,9 @@ export const armySkinSteps = (place, worn) => {
   });
   return [
     enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
-    stop("in-their-skins", readTheSkins, onMap, Object.keys(paints)),
+    stop("in-their-skins", readTheSkins, onMap),
     stop("near", zoomThenRead(zoomAllTheWayIn), zoomedAllTheWayIn(onMap)),
-    stop("far", zoomThenRead(zoomAllTheWayOut), zoomedAllTheWayOut(onMap)),
+    stop("far", zoomThenRead(zoomAllTheWayOut), zoomedAllTheWayOut(onMap), Object.keys(paints)),
   ];
 };
 
