@@ -18,8 +18,8 @@ export const transferLoadout = (loadout: TransferLoadout, way: "enters" | "ends"
   return column(
     [
       way === "enters"
-        ? text(words.deep.enters, look.type.strong, look.tone.good)
-        : text(words.transferTroops.ends, look.type.strong, look.tone.muted),
+        ? text(words.deep.enters, look.type.labelStrong, look.tone.good)
+        : text(words.transferTroops.ends, look.type.labelStrong, look.tone.muted),
       ...heldLines(loadout, look).map((parts) => paragraph({ parts })),
     ],
     { gap: 4, element: { tag: "div", attributes: { "data-transfer-loadout": way } } },

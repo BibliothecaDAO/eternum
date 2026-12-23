@@ -64,7 +64,7 @@ export const windowsOf = (look: UiLook) => {
 
   const frame = ({
     title,
-    label = title,
+    label = typeof title === "string" ? title : title.spoken,
     line: under,
     iconUrl,
     cue,
@@ -78,7 +78,7 @@ export const windowsOf = (look: UiLook) => {
     mist = "surface",
     attributes,
   }: {
-    title: string;
+    title: string | { spoken: string };
     label?: string;
     line?: string;
     iconUrl?: string;
@@ -96,13 +96,15 @@ export const windowsOf = (look: UiLook) => {
     const hasFoot = note !== undefined || isGiven(actions);
     const [top, , bottom] = look.window.bodyPad;
     const shut = closing && closeButton(closing.label, closing.close);
-    const heading = text(title, look.windowTitle(width ?? Infinity), tone.ink, {
-      align: "start",
-      element: { tag: "h2" },
-      lines: 2,
-      shrink: true,
-      leastSize: LEAST_TITLE,
-    });
+    const heading =
+      typeof title === "string" &&
+      text(title, look.windowTitle(width ?? Infinity), tone.ink, {
+        align: "start",
+        element: { tag: "h2" },
+        lines: 2,
+        shrink: true,
+        leastSize: LEAST_TITLE,
+      });
     const named = row(
       [
         iconUrl && image(iconUrl, TITLE_ICON),
@@ -123,7 +125,7 @@ export const windowsOf = (look: UiLook) => {
     return column(
       [
         head,
-        column(body, { pad: [top, INSIDE, bottom, INSIDE], scroll: {} }),
+        column(body, { pad: [top, INSIDE, hasFoot ? 8 : bottom, INSIDE], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
           row([note && column([note], { grow: 1 }), isGiven(actions) && actionRow(actions, !note)], {

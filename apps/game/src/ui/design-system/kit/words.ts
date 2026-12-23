@@ -329,8 +329,6 @@ const ARMY_SKIN_WORDS = {
 } as const;
 const MAP_VIEW = "Map view";
 const WORLD = "World";
-/** The realm's way home from its card's header: the map centred on it. */
-const SHOW_MY_REALM = "Show my realm";
 const REALM_CARD_WORDS = {
   nextRank: "Next rank",
   needs: "Needs",
@@ -1568,6 +1566,7 @@ const SHOP_WORDS = {
   giftCodeOf: (name: string) => `${name} code`,
   done: "Done",
   owned: "Owned",
+  itemName: (kind: ShopItemKind) => SHOP_ITEM_WORDS[kind].name,
   itemCount: (kind: ShopItemKind, count: number) => `${formatExact(count)} ${SHOP_ITEM_WORDS[kind].name}`,
   questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
   questFragments: (days: number | null) => `${sharedWords.fragments.other}/quest · ${benefitDuration(days)}`,
@@ -3238,7 +3237,6 @@ const en = {
   armySkins: ARMY_SKIN_WORDS,
   mapView: MAP_VIEW,
   world: WORLD,
-  showMyRealm: SHOW_MY_REALM,
   realmCard: REALM_CARD_WORDS,
   research: RESEARCH,
   chatWord: CHAT,

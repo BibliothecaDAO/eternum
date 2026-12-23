@@ -377,42 +377,41 @@ it.each([
   [900, 420],
   [900, 700],
   [720, 700],
-])(
-  "keeps chat clear under the open card, down to the foot of the page (%i high, a card asking %i)",
-  (height, asked) => {
-    const drawn = drawPart(
+])("keeps chat clear under the open card, down to the foot bar (%i high, a card asking %i)", (height, asked) => {
+  const drawn = drawPart(
+    look,
+    frameScreen(
       look,
-      frameScreen(
-        look,
-        {
-          ...desktop,
-          partIn: (name) => {
-            if (name === "sheet") return { build: (space) => standing("card", Math.min(asked, space.height)) };
-            if (name === "chat")
-              return { build: (space) => ({ ...standing("chat", Math.min(300, space.height)), width: space.width }) };
-            return null;
-          },
+      {
+        ...desktop,
+        partIn: (name) => {
+          if (name === "sheet") return { build: (space) => standing("card", Math.min(asked, space.height)) };
+          if (name === "chat")
+            return { build: (space) => ({ ...standing("chat", Math.min(300, space.height)), width: space.width }) };
+          return null;
         },
-        1440,
-        height,
-      ),
-    );
-    clear = drawn.clear;
-    const edges = (label: string) => {
-      const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
-      const top = pageTop(part);
-      return {
-        top,
-        foot: top + parseFloat(part.style.height),
-        left: pageLeft(part),
-        width: parseFloat(part.style.width),
-      };
+      },
+      1440,
+      height,
+    ),
+  );
+  clear = drawn.clear;
+  const edges = (label: string) => {
+    const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
+    const top = pageTop(part);
+    return {
+      top,
+      foot: top + parseFloat(part.style.height),
+      left: pageLeft(part),
+      width: parseFloat(part.style.width),
     };
-    const [card, chat] = ["card", "chat"].map(edges);
-    expect(card!.foot - card!.top).toBe(Math.min(asked, height - 84 - 12 - 260 - 12));
-    expect(chat!.top).toBeGreaterThan(card!.foot);
-    expect(chat!.foot - chat!.top).toBeGreaterThanOrEqual(260);
-    expect(chat!.foot).toBe(height - 12);
-    expect([chat!.left, chat!.width]).toEqual([1044, 384]);
-  },
-);
+  };
+  const [card, chat] = ["card", "chat"].map(edges);
+  const foot = drawn.surface.querySelector<HTMLElement>("[data-hud-foot]")!;
+  const floor = pageTop(foot) - 12;
+  expect(card!.foot - card!.top).toBe(Math.min(asked, floor - 84 - 260 - 12));
+  expect(chat!.top).toBeGreaterThan(card!.foot);
+  expect(chat!.foot - chat!.top).toBeGreaterThanOrEqual(260);
+  expect(chat!.foot).toBe(floor);
+  expect([chat!.left, chat!.width]).toEqual([1044, 384]);
+});

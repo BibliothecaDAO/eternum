@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
-import { APP_LOOK } from "../ui-look";
+import { UiLayout, type UiPlaced } from "../ui-layout";
+import { APP_LOOK, LEAST_TITLE } from "../ui-look";
 import { UiView } from "../ui-view";
 import { column, row } from "../ui-node";
 import type { NameOptions } from "./name";
@@ -94,11 +95,23 @@ it.each(gloryTiers.map(({ id }) => id))("keeps the whole %s frame round a name t
   expect(framedIn(165, "Canzi", glory)).toEqual(framedIn(400, "Canzi", glory));
 });
 
+const placedText = (placed: UiPlaced, words: string): UiPlaced | undefined =>
+  placed.node.kind === "text" && placed.node.text === words
+    ? placed
+    : placed.children.map((each) => placedText(each, words)).find((each) => each !== undefined);
+
 it("sets a large name smaller before it cuts it, inside its frame too", () => {
-  const cutIn = (size: "regular" | "large", width: number) => {
-    const given = size === "large" ? "YSABEAU" : "YSABEAU OF THE HALL";
-    view.show(() => column([row([name({ name: given, size, glory: "legend" })], { width })]));
-    return surface.querySelectorAll("[data-cut-words]").length;
+  const lettersIn = (width: number) => {
+    const drawn = row([name({ name: "YSABEAU", size: "large", glory: "legend" })], { width });
+    const layout = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => drawn,
+    );
+    const { lines, node } = placedText(layout.place(drawn, 0, 0, width, 40), "YSABEAU")!;
+    return { lines, size: node.kind === "text" ? node.style.size : 0 };
   };
-  expect([cutIn("large", 110), cutIn("regular", 110)]).toEqual([0, 1]);
+  const [roomy, narrow] = [lettersIn(400), lettersIn(110)];
+  expect([roomy.lines, narrow.lines]).toEqual([["YSABEAU"], ["YSABEAU"]]);
+  expect(narrow.size).toBeLessThan(roomy.size);
+  expect(narrow.size).toBeGreaterThanOrEqual(LEAST_TITLE);
 });

@@ -53,6 +53,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     line: confirmation?.line ?? (asked ? words.opening.skipFinal : taught),
     action: completed || asked ? null : { icon: spec.icon, label: actionLine(moment, phone) },
     completed,
+    sheetOpen: openFrames.length > 0,
     skipping:
       skipAll && !completed
         ? { asked, ask: () => setSkipAskedOn(moment), keep: () => setSkipAskedOn(null), skip: skipAll }

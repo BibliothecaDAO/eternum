@@ -125,7 +125,7 @@ const oathFirst = (open: () => void, look: HudLook): UiBox =>
     action: kitOf(look).button(words.oathPick.title, open),
   });
 
-const amountSent = ({ amount, ends, sending }: TransferOrder, look: HudLook): (UiBox | undefined)[] => [
+const amountSent = ({ amount, sending }: TransferOrder, look: HudLook): (UiBox | undefined)[] => [
   kitOf(look).sizeRow({
     label: amount.label,
     words: words.sizeRow,
@@ -136,13 +136,19 @@ const amountSent = ({ amount, ends, sending }: TransferOrder, look: HudLook): (U
     touch: look.phone,
     onSize: amount.choose,
   }),
-  transferLoadout(ends, "ends", look),
 ];
 
-const bothArmies = ({ from, to }: TransferOrder, look: HudLook): UiBox =>
-  row([armySide(from, look), image(iconUrl("transfer"), ARROW), armySide(to, look)], { gap: 8, align: "center" });
+const bothArmies = ({ from, to, ends, oathReady }: TransferOrder, look: HudLook): UiBox =>
+  row(
+    [
+      armySide(from, look, oathReady ? undefined : transferLoadout(ends, "ends", look)),
+      row([image(iconUrl("arrow-right"), ARROW)], { height: PORTRAIT + 16, align: "center" }),
+      armySide(to, look),
+    ],
+    { gap: 8, align: "start" },
+  );
 
-const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, look: HudLook): UiBox => {
+const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, look: HudLook, lost?: UiBox): UiBox => {
   const { type, tone } = look;
   const { panel, portrait } = kitOf(look);
   return panel({
@@ -153,7 +159,7 @@ const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, l
     pad: [8, 8, 8, 8],
     attributes: { "data-transfer-side": "" },
     body: [
-      portrait(iconUrl(art, 128), false, PORTRAIT, { side: leaves ? "foe" : "own", faded: leaves }),
+      portrait(iconUrl(art, 128), false, PORTRAIT, { side: "own", faded: leaves }),
       text(name, type.strong, tone.ink, { align: "center" }),
       stamina && staminaLeft(stamina, look),
       row(
@@ -164,6 +170,7 @@ const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, l
         ],
         { gap: 4, align: "center", element: { tag: "span", attributes: { "data-troop-change": "" } } },
       ),
+      lost,
     ],
   });
 };

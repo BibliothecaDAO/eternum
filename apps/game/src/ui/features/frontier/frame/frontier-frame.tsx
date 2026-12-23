@@ -32,7 +32,7 @@ import type { HudNavForm } from "../hud/hud-places";
 import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
-import { tokenRow } from "./army-slots";
+import { armyStrip, tokenRow } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
 import { useLandings } from "./landings";
@@ -95,7 +95,7 @@ const WatchedFrame = (props: FrontierFrameProps) => {
 const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) => {
   const { rules, shown, own, surface, openSurface, layers, chatUnread, viewer } = props;
   const { isMapView } = useQuery();
-  const realm = useRealmCardFacts(shown, own, isMapView);
+  const realm = useRealmCardFacts(shown, own);
   const fragments = useFragmentsHeld();
   const researchReady = useResearchReady(own);
   const feedUnread = useUnreadImportantCount(surface === "feed");
@@ -250,7 +250,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                   },
                   width,
                 )
-            : slots && (({ width }) => tokenRow(look, slots.slots(rolling), width)),
+            : slots && (({ width }) => armyStrip(look, slots.slots(rolling), width)),
           tray: tray ? ({ width, room }) => tray(look, rolling, width, room) : null,
           power: power ? () => powerBadge(power, day.clock, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,

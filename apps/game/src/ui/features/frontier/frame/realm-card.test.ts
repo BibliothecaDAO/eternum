@@ -4,12 +4,12 @@ import { FigureRoll } from "@/three/ui/figure-roll";
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
-import { aspectName, gloryTierName, rankName, sharedWords } from "@bibliothecadao/types";
+import { aspectName, rankName, sharedWords } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import { type StoreReading, storeLine } from "../hud/status-strip";
-import { isTroopStore, STORE_KINDS } from "../stores";
+import { FRONTIER_STORES, isTroopStore, STORE_KINDS } from "../stores";
 import { readRealmBag } from "../value/shop-items";
 import type { BaneCut } from "./bane-cut";
 import { realmCard, stockBlock } from "./realm-card";
@@ -63,15 +63,6 @@ it("shows every store in order with its spoken amount, LORDS and Fragments among
   expect(card.cell("labor").textContent).toContain("+10/min");
 });
 
-it("frames the Realm's name by its owner's Glory tier, and leaves the card's Seal outside", () => {
-  const framed = draw({ sealed: true, gloryTier: "violet" }).surface.querySelector("[data-glory-tier]")!;
-  expect([framed.getAttribute("data-glory-tier"), framed.textContent]).toEqual([
-    "violet",
-    `${FACTS.name}${gloryTierName("violet")}`,
-  ]);
-  expect(draw({}).surface.querySelectorAll("[data-glory-tier]")).toHaveLength(0);
-});
-
 it("opens the shop from Fragments, known or not", () => {
   const onShop = vi.fn();
   const known = draw({ onShop }).cell("fragments");
@@ -84,14 +75,17 @@ it("opens the shop from Fragments, known or not", () => {
   expect(onShop).toHaveBeenCalledTimes(2);
 });
 
-it("names the realm, its Aspect and its rank, and goes home when it is pressed", () => {
-  const onHome = vi.fn();
-  const { surface } = draw({ aspect: 1, orderId: 1, level: 0, onHome });
-  expect(surface.textContent).toContain("Duskbite");
-  expect(surface.textContent).toContain(aspectName(1));
-  expect(surface.textContent).toContain(rankName(0));
-  surface.querySelector<HTMLElement>(`button[aria-label="${words.showMyRealm}"]`)!.click();
-  expect(onHome).toHaveBeenCalledTimes(1);
+it("names the realm, its Aspect and its rank, and a word under every troop", () => {
+  const { surface, cell } = draw({
+    aspect: 1,
+    orderId: 1,
+    level: 0,
+    stores: STORE_KINDS.map((kind) => store(kind, 100, 6_000)),
+  });
+  expect(surface.querySelector("h2")!.textContent).toBe("Duskbite");
+  expect(surface.textContent).toContain(`${aspectName(1)} · ${rankName(0)}`);
+  for (const kind of nonEmpty(STORE_KINDS.filter(isTroopStore)))
+    expect(cell(kind).textContent).toContain(FRONTIER_STORES[kind].word);
 });
 
 it("raises the realm while it can pay, says why it cannot, and takes no press while the rank is sent", () => {

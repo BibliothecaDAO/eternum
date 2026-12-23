@@ -38,6 +38,7 @@ export const spireScreen = (own: OwnSpireView | null, close: () => void, space: 
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
     body: [own ? ownSpire(own, look) : said(words.spire.foreign, look)],
+    actions: own ? own.ways.filter(({ open }) => open).map((way) => enterButton(way, own, look)) : undefined,
   });
 };
 
@@ -75,19 +76,14 @@ const approachRow = ({ prices, go }: NonNullable<OwnSpireView["approach"]>, look
     align: "center",
   });
 
-const waysDown = ({ ways, entering, enter }: OwnSpireView, look: HudLook): UiBox =>
+const waysDown = ({ ways }: OwnSpireView, look: HudLook): UiBox =>
   column(
-    ways.map((way) => wayDown(way, entering, enter, look)),
+    ways.map((way) => wayDown(way, look)),
     { gap: 4, element: { tag: "div", attributes: { "data-spire-depths": "" } } },
   );
 
-const wayDown = (
-  { depth, why, open }: SpireWay,
-  entering: boolean,
-  enter: OwnSpireView["enter"],
-  look: HudLook,
-): UiBox => {
-  const { listRow, button } = kitOf(look);
+const wayDown = ({ depth, why, open }: SpireWay, look: HudLook): UiBox => {
+  const { listRow } = kitOf(look);
   const name = layerName(depth);
   return column(
     [
@@ -98,15 +94,6 @@ const wayDown = (
         detail: why ?? undefined,
         wraps: true,
         disabled: !open,
-        controls: [
-          button(words.spire.enter, () => enter(depth), {
-            kind: "primary",
-            size: "small",
-            disabled: !open,
-            busy: entering ? words.onItsWay : undefined,
-            spoken: `${words.spire.enter} ${name}`,
-          }),
-        ],
       }),
     ],
     {
@@ -114,6 +101,14 @@ const wayDown = (
     },
   );
 };
+
+const enterButton = ({ depth }: SpireWay, { entering, enter }: OwnSpireView, look: HudLook): UiBox =>
+  kitOf(look).button(words.spire.enter, () => enter(depth), {
+    kind: "primary",
+    iconUrl: iconUrl(reachMark(depth)),
+    busy: entering ? words.onItsWay : undefined,
+    spoken: `${words.spire.enter} ${layerName(depth)}`,
+  });
 
 const failureNotice = ({ reason, refused }: ActionFailure, look: HudLook): UiBox =>
   kitOf(look).notice({ tint: refused ? "muted" : "bad", line: reason, urgent: !refused });

@@ -746,11 +746,11 @@ it.each([1920, 390])(
       expect(deepDock).not.toBeNull();
       await openWhy("deep");
       expect(document.querySelector('[data-tutorial-dock="deep"]')?.textContent).toContain("Hold sites to earn");
-      const places = [...(host.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map(
+      const places = [...host.querySelectorAll('[aria-label="Places"] button')].map(
         (node) => node.getAttribute("aria-label") ?? node.textContent ?? "",
       );
       expect(places).toContain("Season");
-      expect(places).not.toContain("Research");
+      expect(places).toContain("Research");
 
       const told: string[] = [];
       for (let attempt = 0; attempt < 16; attempt += 1) {

@@ -117,6 +117,15 @@ export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number
   );
 };
 
+export const armyStrip = (look: HudLook, slots: readonly SlotView[], width: number): UiBox =>
+  kitOf(look).panel({
+    face: "strip",
+    width,
+    pad: [6, STRIP_SIDE, 6, STRIP_SIDE],
+    align: "center",
+    body: [tokenRow(look, slots, width - STRIP_SIDE * 2)],
+  });
+
 const tokenBox = (look: HudLook, inside: readonly (UiNode | false | undefined)[], slot: SlotFrame): UiBox =>
   kitOf(look).panel({
     ...framedSlot(slot),
@@ -187,6 +196,7 @@ const openToken = (look: HudLook, slot: OpenSlotView): UiBox => {
   );
 };
 
+const STRIP_SIDE = 14;
 const TRAY_PORTRAIT = 58;
 const TRAY_PAD = 10;
 

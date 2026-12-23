@@ -51,7 +51,8 @@ export interface DeployScreen {
   onClose: () => void;
 }
 
-const TROOP_PORTRAIT = 40;
+const TROOP_PORTRAIT = 28;
+const MOST_IN_HEAD = 2;
 const TROOP_GAP = 4;
 const SLOT = { widest: 72, gap: 6, label: 40, side: 10 } as const;
 const OATH_SIZE = 24;
@@ -59,8 +60,11 @@ const OATH_SIZE = 24;
 export const deployScreen = (view: DeployScreen, { look, width, height }: FrameSpace): UiBox => {
   const { start, slots, onClose } = view;
   const [, right, , left] = look.window.bodyPad;
+  const troops = view.troopSelection && view.troopSelection.choices.length > 0 ? view.troopSelection : undefined;
+  const inHead = troops && troops.choices.length <= MOST_IN_HEAD ? troops : undefined;
   return kitOf(look).frame({
-    title: words.deployWord,
+    title: inHead ? { spoken: words.deployWord } : words.deployWord,
+    cue: inHead && [troopsInHead(inHead, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: onClose },
     width,
     maxHeight: height,
@@ -69,7 +73,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
     body: [
       column(
         [
-          view.troopSelection && view.troopSelection.choices.length > 0 && troopChoices(view.troopSelection, look),
+          troops && !inHead && troopChoices(troops, look),
           view.amount.most > 0 && deploySize(view, look),
           slots.open &&
             slots.open.length > 0 &&
@@ -81,7 +85,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
             : [view.tile === "none" && kitOf(look).notice({ tint: "warn", line: words.noOpenTile })]),
           view.wheatLimit?.troops === 0 && wheatShort(view.wheatLimit, view.onGoToRealm, look),
         ],
-        { gap: 12 },
+        { gap: 8 },
       ),
     ],
   });
@@ -109,17 +113,19 @@ const startBar = (stamina: StaminaBar, chosen: boolean, width: number, look: Hud
     element: { tag: "span", attributes: chosen ? { "data-deploy-start": "" } : {} },
   });
 
+const troopsInHead = (troops: NonNullable<DeployScreen["troopSelection"]>, look: HudLook): UiBox => {
+  const [only, ...others] = troops.choices;
+  return only && others.length === 0 ? onlyTroop(only, troops.figures, look) : troopChoices(troops, look);
+};
+
 const troopChoices = (
   { choices, selected, onPick, figures }: NonNullable<DeployScreen["troopSelection"]>,
   look: HudLook,
-): UiBox => {
-  const [only, ...others] = choices;
-  if (only && others.length === 0) return onlyTroop(only, figures, look);
-  return row(
+): UiBox =>
+  row(
     choices.map((choice) => troopChoice(choice, choice.category === selected, onPick, figures, look)),
-    { gap: TROOP_GAP, element: { tag: "div", label: words.deploy.troopType, attributes: { role: "group" } } },
+    { gap: TROOP_GAP, grow: 1, element: { tag: "div", label: words.deploy.troopType, attributes: { role: "group" } } },
   );
-};
 
 const troopPortrait = ({ category, art }: DeployTroopChoice, look: HudLook): UiBox => {
   const mark = combatMarkOf(category);
@@ -134,11 +140,11 @@ const onlyTroop = (choice: DeployTroopChoice, figures: TroopFigures, look: HudLo
   return row(
     [
       troopPortrait(choice, look),
-      text(name, type.strong, tone.ink, { lines: 1, shrink: true }),
-      row([text(formatExact(atHome), type.strong, tone.ink)], { grow: 1, justify: "end" }),
+      text(name, type.label, tone.muted, { lines: 1 }),
+      text(formatExact(atHome), type.strong, tone.ink),
     ],
     {
-      gap: 12,
+      gap: 6,
       align: "center",
       element: {
         tag: "div",
@@ -164,7 +170,7 @@ const troopChoice = (
     chosen,
     key: String(category),
     grow: 1,
-    pad: [6, 10, 6, 10],
+    pad: [4, 8, 4, 8],
     label: name,
     press: () => onPick(category),
     tip: unitDetailsCard({ role: "player", name, art, category, figures }, look),
@@ -174,11 +180,11 @@ const troopChoice = (
         [
           troopPortrait(choice, look),
           column([
-            text(name, type.strong, tone.ink, { lines: 1, shrink: true }),
+            text(name, look.phone ? type.labelStrong : type.strong, tone.ink, { lines: 1, shrink: true }),
             text(formatExact(atHome), type.label, tone.muted),
           ]),
         ],
-        { gap: 10, align: "center" },
+        { gap: 6, align: "center" },
       ),
     ],
   });
