@@ -1603,8 +1603,6 @@ const SHOP_WORDS = {
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
-  nextRefill: (gain: number, max: number) =>
-    `Next ${SHOP_ITEM_WORDS.StaminaRefill.name}: +${formatExact(gain)} ${STAMINA} (${formatPercent(Math.round((gain * 100) / max) / 100)} of bar)`,
   refillGives: (gain: number) => `+${formatExact(gain)}`,
   itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
   pass: sharedWords.ancientSeal,

@@ -12,7 +12,6 @@ export const heldItemButton = (
   gain?: string,
 ): UiNode => {
   const button = kitOf(look).button(uses && gain ? `${label} ${gain}` : label, press, {
-    kind: uses ? "primary" : "secondary",
     size: "small",
     iconUrl: iconUrl(shopItemMeaning(item)),
     end: uses ? undefined : image(iconUrl("shop"), 14),

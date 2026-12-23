@@ -169,15 +169,14 @@ describe("the player's own army panel", () => {
 });
 
 describe("the panel's stamina", () => {
-  it("uses one held Refill in a tap and says what the next one adds", async () => {
+  it("uses one held Refill in a tap and says on it what it adds", async () => {
     const store = transferArmies();
     holding(store, "StaminaRefill", 3);
     const { use_item } = open(store);
     const refill = item("StaminaRefill", "use");
-    expect(refill?.textContent).toBe(words.shop.itemShort("StaminaRefill", 3));
-    const next = find("[data-next-refill]")!;
-    const most = Number(find("[role=meter]")!.getAttribute("aria-valuemax"));
-    expect(next.textContent).toBe(words.shop.nextRefill(Number(next.dataset.nextRefill), most));
+    const meter = find("[role=meter]")!;
+    const room = Number(meter.getAttribute("aria-valuemax")) - Number(meter.getAttribute("aria-valuenow"));
+    expect(refill?.textContent).toBe(`${words.shop.itemShort("StaminaRefill", 3)} ${words.shop.refillGives(room)}`);
     await press(refill);
     expect(use_item).toHaveBeenCalledOnce();
     expect(use_item.mock.calls[0]![0]).toMatchObject({ itemKind: "StaminaRefill", explorerId: ARMY });

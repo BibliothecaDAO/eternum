@@ -420,13 +420,18 @@ async function spendTheRefilledBar(browser) {
   );
 }
 
-const REFILL_ON_THE_TRAY = `${REFILL_HELD} ${exactly(wordTemplateAt("shop.refillGives", ["GAIN"])).replace("GAIN", "([0-9,]+)")}$`;
+const REFILL_AND_GAIN = `${REFILL_HELD} ${exactly(wordTemplateAt("shop.refillGives", ["GAIN"])).replace("GAIN", "([0-9,]+)")}$`;
+
+const offeredRefill = (browser) =>
+  readUntil(() => browser.read(buttonLabelled(REFILL_AND_GAIN)), Boolean, SHEET_WAIT_MS);
+
+const gainSaidBy = (refill) => Number(refill.name.match(REFILL_AND_GAIN).at(-1).replaceAll(",", ""));
 
 async function gainOnThePhoneTray(browser, extraScreenshot) {
   await focusTheArmyFromItsDock(browser);
-  const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_ON_THE_TRAY)), Boolean, SHEET_WAIT_MS);
+  const refill = await offeredRefill(browser);
   extraScreenshot("refill-on-the-tray");
-  return Number(refill?.name.match(REFILL_ON_THE_TRAY).at(-1).replaceAll(",", "") ?? 0);
+  return refill ? gainSaidBy(refill) : 0;
 }
 
 const refillTheArmy =
@@ -437,14 +442,11 @@ const refillTheArmy =
       !onADesktop() && browser.read(SHEET_NAME) === null ? await gainOnThePhoneTray(browser, extraScreenshot) : null;
     const panel = await openTheArmyPanel(browser);
     if (!panel.region) return { panel };
-    const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_HELD)), Boolean, SHEET_WAIT_MS);
+    const refill = await offeredRefill(browser);
     if (!refill) return { panel, refill };
     extraScreenshot("refill-offered");
-    const shown = browser.read(`JSON.stringify({
-    gives: Number(document.querySelector("[data-next-refill]")?.dataset.nextRefill),
-    says: document.querySelector("[data-next-refill]")?.innerText,
-    held: Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow")),
-  })`);
+    const held = browser.read(`Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow"))`);
+    const shown = { gives: gainSaidBy(refill), held };
     if (!(shown.gives > 0) || (onTheTray !== null && onTheTray !== shown.gives))
       return { panel, refill, shown, onTheTray };
     reportTheFirstFrame(browser, "refilled", staminaRefilled(shown.held + shown.gives));

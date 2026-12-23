@@ -113,7 +113,7 @@ const cardHead = (look: HudLook, view: RealmCardView): UiBox => {
   const identity = kitOf(look).panel({
     face: press ? "quiet" : "bare",
     grow: 1,
-    pad: [2, WORDS_PAD, 2, 4],
+    pad: [8, WORDS_PAD, 8, 12],
     label: !ownCard && home ? words.showMyRealm : name,
     tip: aspect?.tip,
     press,
@@ -125,7 +125,7 @@ const cardHead = (look: HudLook, view: RealmCardView): UiBox => {
         [
           kitOf(look).mark({
             shape: "shield",
-            size: 46,
+            size: 40,
             iconUrl: iconUrl(crest.icon),
             tint: crest.color,
             label: aspect?.name ?? name,

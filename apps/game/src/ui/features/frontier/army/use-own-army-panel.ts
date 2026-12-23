@@ -64,8 +64,6 @@ const useArmyDelete = (explorerId: number, deleted: () => void) => {
     askButton: (look: HudLook): UiNode | null =>
       allowed
         ? kitOf(look).button(words.armyManagement.remove, () => setAsked(true), {
-            kind: "danger",
-            size: "small",
             iconUrl: iconUrl("trash"),
             disabled: busy,
           })
@@ -74,7 +72,7 @@ const useArmyDelete = (explorerId: number, deleted: () => void) => {
 };
 
 export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelView => {
-  const { explorerId, ethereal, stamina, nextRefill } = army;
+  const { explorerId, ethereal, nextRefill } = army;
   const refill = useArmyRefill(army);
   const fill = useHeldItemOnArmy("FillRelics", explorerId, useArmyFillPress(explorerId, ethereal));
   const openSpire = useArmySpire(explorerId);
@@ -87,16 +85,14 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
     bane: useBaneCut("Traveller") ?? undefined,
     oaths: useOathsView(explorerId),
     relics: useRelicDock(explorerId),
+    fillRelics: fill && ((look) => heldItemButton(fill, look)),
     refill: refill && {
-      control: (look) => heldItemButton(refill, look),
-      next:
-        stamina && nextRefill ? { gain: nextRefill, line: words.shop.nextRefill(nextRefill, stamina.max) } : undefined,
+      control: (look) => heldItemButton(refill, look, nextRefill ? words.shop.refillGives(nextRefill) : undefined),
     },
     asking: deletion.asking,
     foot: (look) => [
-      fill && heldItemButton(fill, look),
-      openSpire && kitOf(look).button(words.spire.title, openSpire, { kind: "primary", iconUrl: iconUrl("spire") }),
       deletion.askButton(look),
+      openSpire && kitOf(look).button(words.spire.title, openSpire, { kind: "primary", iconUrl: iconUrl("spire") }),
     ],
     close,
   };

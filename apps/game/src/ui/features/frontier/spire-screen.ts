@@ -100,6 +100,7 @@ const wayDown = (
         disabled: !open,
         controls: [
           button(words.spire.enter, () => enter(depth), {
+            kind: "primary",
             size: "small",
             disabled: !open,
             busy: entering ? words.onItsWay : undefined,

@@ -54,8 +54,9 @@ export interface ArmyPanelView {
   owner?: ArmyOwner;
   bane?: BaneCut;
   oaths: { held: readonly HeldOath[]; slots: number; most: number; hint: boolean; toggleHint: () => void } | null;
-  refill?: { control: (look: HudLook) => UiNode; next?: { gain: number; line: string } };
+  refill?: { control: (look: HudLook) => UiNode };
   relics?: RelicDockView;
+  fillRelics?: (look: HudLook) => UiNode;
   receipt?: (look: HudLook) => UiNode;
   combat?: (space: FrameSpace) => UiChildren;
   asking?: { busy: boolean; remove: () => void; cancel: () => void };
@@ -91,17 +92,13 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
       view.owner && ownerLine(view.owner, look),
       ...(view.combat?.(space) ?? []),
       armyHead(view, look, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide),
-      view.refill?.next &&
-        text(view.refill.next.line, look.type.label, look.tone.muted, {
-          element: { tag: "p", attributes: { "data-next-refill": String(view.refill.next.gain) } },
-        }),
       view.bane && cutLine(look, view.bane),
       view.army.drain && deepPoison(view.army.drain, look, inner),
       view.oaths &&
         (view.side === "own" || view.oaths.held.length > 0) &&
         oathsHeld(view.oaths, view.side === "own", look),
       view.oaths && view.oaths.held.length > 0 && oathEffects(view.oaths.held, look),
-      view.relics && relicDock(view.relics, look, inner),
+      view.relics && relicDock(view.relics, look, inner, view.fillRelics?.(look)),
       view.receipt?.(look),
     ],
     { gap: 8 },

@@ -107,7 +107,6 @@ const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace):
         ? undefined
         : text(words.transferTroops.cap(cap), look.type.label, look.tone.muted, { shrink: true }),
     actions: [
-      button(words.cancel, close),
       button(verb, send, {
         kind: "primary",
         iconUrl: iconUrl("transfer"),
@@ -147,7 +146,7 @@ const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, l
   const { type, tone } = look;
   const { panel, portrait } = kitOf(look);
   return panel({
-    face: "well",
+    face: "bare",
     grow: 1,
     gap: 4,
     align: "center",
