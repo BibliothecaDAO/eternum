@@ -474,7 +474,7 @@ const friendRow = ({ key, name: called, portraitUrl, isOnline, state, chat }: Ha
   hallRow({
     key,
     lead: [portrait(portraitUrl, false, FRIEND_PORTRAIT)],
-    title: called,
+    title: text(called, TYPE.strong, TONE.ink, { lines: 2 }),
     detail: isOnline
       ? text(`${words.hall.online} · ${words.referrals.states[state]}`, TYPE.label, TONE.good, { lines: 1 })
       : words.referrals.states[state],
