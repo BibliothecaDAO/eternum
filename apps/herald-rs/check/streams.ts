@@ -19,7 +19,7 @@ export interface Subject {
 export const streamUrl = (base: string, { game, actor, models }: Subject) =>
   heraldStreamUrl(base, { id: game, actor, models });
 
-const pageUrl = (base: string, { game, actor, models }: Subject) =>
+export const pageUrl = (base: string, { game, actor, models }: Subject) =>
   heraldUrl(base, "entry", { id: game, actor, models });
 
 const SUBJECTS_PER_GAME = 3;
@@ -250,9 +250,7 @@ export class StreamClient {
   }
 
   state(): Map<string, string> {
-    let rows = new Map<string, string>();
-    for (const state of this.statesAtHeads()) rows = state.rows;
-    return rows;
+    return stateAfter(this.messages);
   }
 
   statesAtHeads(): Generator<HeadState> {
@@ -282,6 +280,12 @@ function* headStates(messages: Message[]): Generator<HeadState> {
     previous = message;
   }
   yield { block: "end", rows };
+}
+
+export function stateAfter(messages: Message[]): Map<string, string> {
+  let rows = new Map<string, string>();
+  for (const state of headStates(messages)) rows = state.rows;
+  return rows;
 }
 
 export async function routeSnapshot(base: string, subject: Subject): Promise<Map<string, string>> {

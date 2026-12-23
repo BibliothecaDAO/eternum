@@ -36,6 +36,7 @@ use crate::world::{Halt, World};
 
 const CHECKPOINT_EVERY_BLOCKS: u64 = 100;
 const SNAPSHOT_WORKERS: usize = 4;
+const HOME_RING_WAIT: Duration = Duration::from_secs(2);
 const RECONNECT: Duration = Duration::from_millis(200);
 const DATABASE_RETRY: Duration = Duration::from_secs(1);
 const CHAIN_CLOCK: Duration = Duration::from_millis(500);
@@ -276,7 +277,15 @@ impl Shared {
         Ok(entry)
     }
 
+    async fn home_ring_read(&self, selection: &Selection) -> Result<(), String> {
+        let head = self.head();
+        let scope = self.view(&head).scope(selection.game, selection.actor.as_deref(), selection.visit.as_deref())?;
+        let read = self.ring.until_read(selection.game, &scope);
+        tokio::time::timeout(HOME_RING_WAIT, read).await.unwrap_or(Ok(()))
+    }
+
     async fn capture(self: &Arc<Self>, selection: Selection, turn: Turn) -> Result<(Capturing, Captured), String> {
+        self.home_ring_read(&selection).await?;
         let worker = self.snapshot_workers.clone().acquire_owned().await.map_err(|error| error.to_string())?;
         let shared = self.clone();
         tokio::task::spawn_blocking(move || {
