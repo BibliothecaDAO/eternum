@@ -71,6 +71,7 @@ export const windowsOf = (look: UiLook) => {
     iconUrl,
     cue,
     closing,
+    over,
     body,
     note,
     actions,
@@ -86,6 +87,7 @@ export const windowsOf = (look: UiLook) => {
     iconUrl?: string;
     cue?: UiChildren;
     closing?: UiClosing;
+    over?: UiChildren;
     body: UiChildren;
     note?: UiNode;
     actions?: UiChildren;
@@ -127,7 +129,9 @@ export const windowsOf = (look: UiLook) => {
     return column(
       [
         head,
-        isGiven(body) && column(body, { pad: [top, INSIDE, hasFoot ? 8 : RIM, INSIDE], scroll: {} }),
+        isGiven(over) && column(over, { gap: 8, pad: [top, INSIDE, 0, INSIDE] }),
+        isGiven(body) &&
+          column(body, { pad: [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : RIM, INSIDE], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
           row(

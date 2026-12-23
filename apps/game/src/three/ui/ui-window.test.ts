@@ -384,3 +384,23 @@ it.each([true, false])("keeps a two-line title clear of the top rim (phone %s)",
   expect(title.height).toBeGreaterThanOrEqual(lineHeight * 2);
   expect(title.y).toBeGreaterThanOrEqual(UI_SKIN.window.rim + 10);
 });
+
+it("holds what stands over its body still, right above the list that scrolls", () => {
+  const node = frame({
+    title: "Shop",
+    width: 340,
+    maxHeight: 300,
+    over: [column([], { key: "tabs", height: 40 })],
+    body: [column([], { key: "list", height: 900 })],
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(node, 0, 0, 340, 300);
+  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+  const scroller = every(placed).find(({ node }) => node.kind === "box" && node.scroll)!;
+  const tabs = every(placed).find(({ node }) => node.key === "tabs")!;
+  expect(scroller.children.map(({ node }) => node.key)).toEqual(["list"]);
+  expect(tabs.y + tabs.height).toBe(scroller.y);
+  expect(scroller.y + scroller.height).toBeLessThanOrEqual(300);
+});
