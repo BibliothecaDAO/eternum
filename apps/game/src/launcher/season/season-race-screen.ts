@@ -36,6 +36,7 @@ const ASPECT_PLATE = { width: 226, height: 62 } as const;
 const FOOT = { height: 56, width: 270 } as const;
 const ARROW = 16;
 const WINNER = 34;
+const BESIDE_STATUS = 16;
 
 const layoutOf = ({ phone }: PlaceScreen) => (phone ? "phone" : "desktop");
 
@@ -71,6 +72,17 @@ const outcomeLine = ({ line, aspect }: NonNullable<SeasonRace["outcome"]>, width
     ],
     { width, gap: 8, align: "center", element: { tag: "div", attributes: { "data-outcome": "" } } },
   );
+
+const winnerLine = (
+  outcome: NonNullable<SeasonRace["outcome"]>,
+  { phone }: PlaceScreen,
+  { side, inside, top }: { side: number; inside: number; top: number },
+): UiBox => {
+  const { width, height } = STATUS[phone ? "phone" : "desktop"];
+  if (phone) return { ...outcomeLine(outcome, inside), offset: [side, top + height + GAP] };
+  const beside = width + BESIDE_STATUS;
+  return { ...outcomeLine(outcome, inside - beside), height, offset: [side + beside, top] };
+};
 
 const aspectPlate = (card: AspectCardData, width: number, screen: PlaceScreen, open: () => void): UiBox => {
   const { emblem, gap } = width < NARROW_PLATE.under ? NARROW_PLATE : ASPECT[layoutOf(screen)];
@@ -184,7 +196,7 @@ export const raceAtRest = (
   const atFoot = footPlates(rest, doors, inside, screen.phone);
   return [
     { ...seasonStatus(race, doors.openPast, screen), offset: [side, top] },
-    race.outcome && { ...outcomeLine(race.outcome, inside), offset: [side, top + STATUS.phone.height + GAP] as const },
+    race.outcome && winnerLine(race.outcome, screen, { side, inside, top }),
     ...aspectPlates(rest, doors, screen, { side, inside, lowest }),
     row([atFoot], { width: screen.width, justify: "center", offset: [0, footTop] }),
   ];
