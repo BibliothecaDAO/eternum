@@ -1,4 +1,4 @@
-import { formatExact, GIFT_ARCHER_SKIN, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { formatExact, GIFT_ARCHER_SKIN, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   packSavingsPercent,
@@ -209,7 +209,7 @@ const packLine = ({ owned }: ShopView, packId: PackId): string | undefined => {
   if (packId === "Boon") return words.shop.closesWithBoon;
   if (packId !== "Welcome") return undefined;
   if (owned.welcome) return words.shop.giftNote;
-  return owned.seal ? words.shop.bonusHeld(sharedWords.ancientSeal) : undefined;
+  return owned.seal ? words.shop.bonusHeld : undefined;
 };
 
 const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox => {

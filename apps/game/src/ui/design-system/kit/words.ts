@@ -1617,7 +1617,7 @@ const SHOP_WORDS = {
   itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
   pass: sharedWords.ancientSeal,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,
-  bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
+  bonusHeld: "You already have this quest bonus",
   getting: "Getting…",
   passFailed: `Could not buy ${sharedWords.ancientSeal}.`,
   short: (held: number, more: number, cents: number) =>
