@@ -49,7 +49,7 @@ const FIRST_CAPACITY = 1024;
 const CLEAR: UiColor = [0, 0, 0, 0];
 const WHOLE: UiColor = [1, 1, 1, 1];
 const TALLEST_LETTERS = 1.5;
-const STILL: Required<UiMove> = { x: 0, y: 0, scale: 1, opacity: 1 };
+const STILL: UiMove = { x: 0, y: 0, scale: 1 };
 const RASTER_STEPS = 16;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
@@ -124,7 +124,6 @@ export class UiCanvas implements UiPainter {
   moved(by: UiMove, draw: () => void): void {
     const { move, raster, drawnStrength } = this;
     const scale = move.scale * by.scale;
-    const opacity = move.opacity * (by.opacity ?? 1);
     const [x, y] = [move.x + by.x * move.scale, move.y + by.y * move.scale];
     this.move = scale === 1 ? { x: this.snap(x), y: this.snap(y), scale } : { x, y, scale };
     this.drawnStrength *= by.strength ?? 1;
