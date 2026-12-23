@@ -23,7 +23,7 @@ interface MinimapView {
   hide: () => void;
 }
 
-export const minimapInside = (width: number): number => width - (APP_LOOK.frame.card.edge + ROOM) * 2;
+export const minimapInside = (width: number): number => width - (APP_LOOK.frame.card + ROOM) * 2;
 
 export const minimapCard = (look: HudLook, view: MinimapView, width: number): UiBox => {
   const { panel, iconButton } = kitOf(look);

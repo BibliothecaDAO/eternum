@@ -75,7 +75,7 @@ export const storeCell = (
   attributes: { "data-store": figure.kind },
 });
 
-export const realmCardInside = (look: HudLook, width: number): number => width - (look.frame.card.edge + CARD_ROOM) * 2;
+export const realmCardInside = (look: HudLook, width: number): number => width - (look.frame.card + CARD_ROOM) * 2;
 
 export const realmCard = (look: HudLook, view: RealmCardView, width: number): UiBox => {
   const inner = realmCardInside(look, width);

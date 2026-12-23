@@ -33,17 +33,7 @@ import { fainter, type UiColor, type UiImage, type UiMove, type UiPaint, type Ui
 import { burstNode, glintNode, insideNode, mistClock, mistNode } from "./ui-mist";
 import type { UiMistShown } from "./ui-mist-look";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
-import {
-  cutInNine,
-  cutRendered,
-  renderedBox,
-  tileFor,
-  type TilePiece,
-  tileSidePx,
-  type UiDisc,
-  type UiRendered,
-  type UiTile,
-} from "./ui-tile";
+import { cutRendered, renderedBox, shownScale, type TilePiece, type UiRendered } from "./ui-tile";
 import { textWidth, typeKeyOf } from "./ui-type";
 import type { UiClip, UiPainter } from "./ui-view";
 
@@ -167,11 +157,13 @@ export class UiCanvas implements UiPainter {
     if (paint.rendered) {
       const { url } = paint.rendered;
       const drawn = this.rendered({ x, y, width, height }, paint.rendered, url);
-      if (drawn) return this.pieces(drawn.pieces, drawn.sprite, clip);
+      if (drawn) {
+        this.pieces(drawn.pieces, drawn.sprite, clip);
+        if (borderWidth > 0)
+          this.write({ ...box, fill: CLEAR, border, radius: round, edge: borderWidth, kind: KIND.plate }, clip);
+        return;
+      }
     }
-    if (paint.tile) this.tile(x, y, width, height, tileFor(paint.tile, height), clip);
-    if (paint.disc) this.disc(x, y, Math.min(width, height), paint.disc, clip);
-    if ((paint.tile || paint.disc) && borderWidth === 0) return;
     const face = {
       fill,
       fillTo,
@@ -271,23 +263,12 @@ export class UiCanvas implements UiPainter {
     return this.picture(url) !== null;
   }
 
-  private tile(x: number, y: number, width: number, height: number, tile: UiTile, clip: UiClip): void {
-    const { raster } = this;
-    const side = tileSidePx(tile, raster);
-    const drawn = this.painted(`tile|${tile.key}|${raster}`, side, (pen) => {
-      pen.scale(raster, raster);
-      pen.translate(tile.out, tile.out);
-      tile.draw(pen);
-    });
-    if (drawn) this.pieces(cutInNine(this.inPixels(x, y, width, height, tile.out), tile, raster), drawn, clip);
-  }
-
   private rendered(box: UiArea, plate: UiRendered, url: string) {
     const picture = this.picture(url);
     if (!picture) return null;
     const whole = { width: picture.naturalWidth, height: picture.naturalHeight };
     const { x, y, width, height } = renderedBox(box, plate, whole);
-    const tall = Math.round((plate.nine ? whole.height / plate.nine.pixels : height) * this.raster);
+    const tall = Math.round(whole.height * shownScale(box, plate) * this.raster);
     const drawn = { width: Math.round((whole.width * tall) / whole.height), height: tall };
     const sprite = this.atlas.sprite(`rendered|${url}|${tall}`, drawn.width, drawn.height, (pen) => {
       pen.imageSmoothingQuality = "high";
@@ -328,23 +309,6 @@ export class UiCanvas implements UiPainter {
       border: [start, span, 0, look.firelit ? 1 : 0],
       soft: touch.sweptAt,
     });
-  }
-
-  private disc(x: number, y: number, size: number, { key, out, draw }: UiDisc, clip: UiClip): void {
-    const { raster } = this;
-    const side = Math.ceil((size + out * 2) * raster);
-    const middle = size / 2 + out;
-    this.sprite(`disc|${key}|${size}|${raster}`, x - out, y - out, side, side, WHOLE, clip, (pen) => {
-      pen.scale(raster, raster);
-      pen.translate(middle, middle);
-      draw(pen, size);
-    });
-  }
-
-  private painted(key: string, side: number, draw: (pen: CanvasRenderingContext2D) => void): UiSprite | null {
-    const sprite = this.atlas.sprite(key, side, side, draw);
-    if (!sprite) this.full = true;
-    return sprite;
   }
 
   private inPixels(x: number, y: number, width: number, height: number, out: number) {

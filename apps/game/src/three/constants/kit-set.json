@@ -1,17 +1,25 @@
 {
-  "panel": {
-    "files": ["panel-rest", "panel-mask"],
-    "clear": { "rim": 16, "corner": 30, "inside": 24 },
-    "size": [744, 737],
-    "face": { "left": 12, "top": 7, "width": 720, "height": 712 },
-    "ends": [140, 140],
-    "nine": { "tops": [176, 176], "pixels": 2 }
-  },
   "close": {
-    "files": ["close-rest", "close-hover", "close-pressed", "close-mask"],
-    "size": [200, 170],
-    "face": { "left": 10, "top": 2, "width": 182, "height": 152 },
-    "ends": [66, 66]
+    "drawn": ["rest", "hover", "pressed", "mask"],
+    "face": { "left": 12, "top": 12, "width": 130, "height": 115 },
+    "ends": [60, 60]
   },
-  "coins": { "files": ["coins"], "size": [384, 384] }
+  "glass": {
+    "drawn": ["rest", "hover", "pressed", "mask"],
+    "face": { "left": 20, "top": 20, "width": 550, "height": 120 },
+    "ends": [85, 85],
+    "nine": { "tops": [50, 50], "pixels": 2.5 }
+  },
+  "panel": {
+    "drawn": ["rest", "mask"],
+    "face": { "left": 30, "top": 30, "width": 850, "height": 850 },
+    "ends": [220, 220],
+    "nine": { "tops": [220, 220], "pixels": 2.5 }
+  },
+  "plate": {
+    "drawn": ["rest", "hover", "pressed", "mask"],
+    "face": { "left": 20, "top": 20, "width": 550, "height": 120 },
+    "ends": [85, 85],
+    "nine": { "tops": [50, 50], "pixels": 2.5 }
+  }
 }

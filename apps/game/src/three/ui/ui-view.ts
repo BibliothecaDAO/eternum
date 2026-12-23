@@ -504,7 +504,7 @@ export class UiView {
     return {
       ...node,
       color: inkedOn(node.color, this.ink),
-      style: style.glow ? style : { ...style, glow: [this.ink.shadow] },
+      style: style.glow ? style : { ...style, glow: this.ink.edges },
     };
   }
 

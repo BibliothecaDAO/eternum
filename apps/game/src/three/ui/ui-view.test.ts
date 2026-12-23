@@ -153,12 +153,12 @@ it("writes a gold button in dark letters and draws it pressed only while it is h
   const { rest, hover } = APP_LOOK.surface.primary;
   view.show(() => row([button("Play", () => {}, { kind: "primary" })], { align: "start" }));
   const inks: UiColor[] = [];
-  const plates: (UiPaint["tile"] | undefined)[] = [];
+  const plates: (string | undefined)[] = [];
   const draw = () => {
     inks.length = plates.length = 0;
     view.draw({
       ...NOTHING_DRAWN,
-      plate: (_x, _y, _width, _height, { tile }) => void plates.push(tile),
+      plate: (_x, _y, _width, _height, { rendered }) => void plates.push(rendered?.url),
       line: (_x, _y, _line, { color }) => void inks.push(color),
     });
   };
@@ -172,13 +172,13 @@ it("writes a gold button in dark letters and draws it pressed only while it is h
   const drawnAfter = (type: string) => {
     point(type);
     draw();
-    return plates[0]?.key;
+    return plates.at(-1);
   };
-  expect(plates[0]?.key).toBe(rest.tile!.key);
+  expect(plates[0]).toBe(rest.rendered!.url);
   expect(["pointermove", "pointerdown", "pointerup"].map(drawnAfter)).toEqual([
-    hover.tile!.key,
-    rest.pressed!.tile!.key,
-    hover.tile!.key,
+    hover.rendered!.url,
+    rest.pressed!.rendered!.url,
+    hover.rendered!.url,
   ]);
 });
 

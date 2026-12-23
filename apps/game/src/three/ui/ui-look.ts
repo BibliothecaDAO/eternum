@@ -1,7 +1,7 @@
 import { APP_SHEET, APP_TYPE, ASPECT_HEX, FONTS, HUD_SHEET } from "@/tokens";
 import type { AspectId } from "@bibliothecadao/types";
 
-import { FACE_RADIUS, insideFrame, type UiFace, type UiFaces, skinFacesOf } from "./ui-faces";
+import { FACE_RADIUS, insideFrame, KIT_FACES, type UiFace, type UiFaces } from "./ui-faces";
 import { colorOf, type UiColor, type UiInsets, type UiTextStyle, withAlpha } from "./ui-node";
 import { UI_SKIN } from "./ui-skin";
 
@@ -137,7 +137,7 @@ const windowTitle = (width: number): UiTextStyle => ({
   size: WINDOW_TITLES.find(({ from }) => width > from)!.size,
 });
 
-const { tone: painted, bar, ring, count, title: titles, shade } = UI_SKIN;
+const { tone: painted, bar, count, title: titles, shade } = UI_SKIN;
 
 export const SKIN_TONES = {
   ink: colorOf(painted.ink),
@@ -158,17 +158,15 @@ export const SKIN_TONES = {
   well: colorOf(painted.well),
 } satisfies UiLook["tone"];
 
-const filled = ([top, foot]: readonly [string, string]) => [colorOf(top), colorOf(foot)] as const;
-
-const FACES = skinFacesOf(UI_SKIN);
+const filled = ([top, foot]: readonly string[]) => [colorOf(top!), colorOf(foot!)] as const;
 
 export const underTitle = (surface: "card" | "sheet", [top, right, bottom, left]: UiInsets): UiInsets => {
-  const [, ...clear] = insideFrame(FACES.frame[surface], [top, right, bottom, left]);
+  const [, ...clear] = insideFrame(KIT_FACES.frame[surface], [top, right, bottom, left]);
   return [top, ...clear];
 };
 
 export const overRule = ([top, right, bottom, left]: UiInsets): UiInsets => {
-  const [head, across, , back] = insideFrame(FACES.frame.card, [top, right, bottom, left]);
+  const [head, across, , back] = insideFrame(KIT_FACES.frame.card, [top, right, bottom, left]);
   return [head, across, bottom, back];
 };
 
@@ -176,13 +174,13 @@ const HOVER = withAlpha(SKIN_TONES.accent, 0.1);
 const UNDRAWN = { radius: FACE_RADIUS };
 
 export const SKIN_LOOK = {
-  ...FACES,
-  bare: { rest: UNDRAWN, hover: { ...UNDRAWN, fill: HOVER }, chosen: FACES.surface.tab.rest, off: UNDRAWN },
+  ...KIT_FACES,
+  bare: { rest: UNDRAWN, hover: { ...UNDRAWN, fill: HOVER }, chosen: KIT_FACES.surface.tab.rest, off: UNDRAWN },
   hover: HOVER,
-  focus: colorOf(UI_SKIN.focus.color),
+  focus: colorOf(UI_SKIN.focus),
   count: {
-    fill: colorOf(count.fill[0]),
-    fillTo: colorOf(count.fill[1]),
+    fill: colorOf(count.fill[0]!),
+    fillTo: colorOf(count.fill[1]!),
     rim: colorOf(count.rim),
     ink: colorOf(count.ink),
   },
@@ -194,7 +192,7 @@ export const SKIN_LOOK = {
   bar: {
     track: colorOf(bar.track),
     edge: colorOf(bar.edge),
-    ringTrack: colorOf(ring.track),
+    ringTrack: colorOf(bar.ringTrack),
     fill: {
       good: filled(bar.fill.good),
       gold: filled(bar.fill.gold),

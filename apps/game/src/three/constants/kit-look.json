@@ -1,0 +1,227 @@
+{
+  "tone": {
+    "ink": "#ffe9c4",
+    "muted": "#f0b878",
+    "dark": "#2b1700",
+    "gold": "#ffcf6b",
+    "good": "#7deebd",
+    "bad": "#ff9a86",
+    "warn": "#ffc25a",
+    "accent": "#ffcf6b",
+    "line": "#b27a22",
+    "divider": "rgba(227,176,69,.28)",
+    "ground": "#0b0612",
+    "surface": "#160d1c",
+    "raised": "#3b2110",
+    "well": "#0e0709"
+  },
+  "letters": {
+    "light": {
+      "ink": "#ffe9c4",
+      "muted": "#f0b878",
+      "edges": [{ "color": "rgba(26,10,3,.95)", "radius": 1.5, "y": 1 }]
+    },
+    "onMain": {
+      "ink": "#e6f8ff",
+      "muted": "#b9e4f7",
+      "edges": [{ "color": "rgba(8,18,77,.95)", "radius": 1.5, "y": 1 }]
+    },
+    "chosen": {
+      "ink": "#ffcf6b",
+      "muted": "#f0c890",
+      "edges": [{ "color": "rgba(26,10,3,.95)", "radius": 1.5, "y": 1 }]
+    },
+    "off": { "ink": "#a08c78", "muted": "#8a7866", "edges": [{ "color": "rgba(26,10,3,.95)", "radius": 1.5, "y": 1 }] }
+  },
+  "window": { "rim": 10, "corner": 30, "inside": 24 },
+  "surface": {
+    "sheet": { "piece": "panel", "letters": "light", "fill": "#120a18", "edge": 10 },
+    "card": {
+      "piece": "panel",
+      "letters": "light",
+      "fill": "#120a18",
+      "edge": 10,
+      "states": { "chosen": { "line": "#ffcf6b", "lineWidth": 2 }, "off": { "letters": "off" } }
+    },
+    "row": {
+      "letters": "light",
+      "states": {
+        "chosen": { "fill": "rgba(255,207,107,.17)", "line": "#ffcf6b", "lineWidth": 2 },
+        "off": { "letters": "off" }
+      }
+    },
+    "well": {
+      "letters": "light",
+      "fill": "rgba(8,4,8,.72)",
+      "line": "rgba(178,122,34,.35)",
+      "lineWidth": 1,
+      "states": {
+        "hover": { "fill": "rgba(44,26,20,.8)" },
+        "chosen": { "line": "#ffcf6b", "lineWidth": 2 },
+        "off": { "fill": "rgba(8,4,8,.4)", "letters": "off" }
+      }
+    },
+    "primary": {
+      "piece": "glass",
+      "letters": "onMain",
+      "fill": "#135aa6",
+      "sinks": 2,
+      "states": {
+        "chosen": { "line": "#ffcf6b", "lineWidth": 2 },
+        "off": { "piece": "plate", "fill": "#1d0f07", "letters": "off" }
+      }
+    },
+    "secondary": {
+      "piece": "plate",
+      "letters": "light",
+      "fill": "#2a1608",
+      "sinks": 2,
+      "states": { "chosen": { "letters": "chosen", "line": "#ffcf6b", "lineWidth": 2 }, "off": { "letters": "off" } }
+    },
+    "quiet": {
+      "letters": "light",
+      "fill": "rgba(120,72,34,.3)",
+      "line": "rgba(178,122,34,.35)",
+      "lineWidth": 1,
+      "sinks": 1,
+      "states": {
+        "hover": { "fill": "rgba(150,92,44,.45)" },
+        "pressed": { "fill": "rgba(60,34,16,.6)" },
+        "chosen": { "fill": "rgba(255,207,107,.17)", "line": "#ffcf6b", "lineWidth": 2 },
+        "off": { "fill": "rgba(60,40,28,.3)", "letters": "off" }
+      }
+    },
+    "danger": {
+      "letters": "light",
+      "fill": "#a83a28",
+      "fillTo": "#64190f",
+      "line": "#e3b045",
+      "lineWidth": 2,
+      "sinks": 2,
+      "states": {
+        "hover": { "fill": "#c44a35", "fillTo": "#7a2115" },
+        "pressed": { "fill": "#7a2115", "fillTo": "#4d120a" },
+        "chosen": { "line": "#ffe48c", "lineWidth": 3 },
+        "off": { "fill": "#3a1a14", "fillTo": "#28110d", "letters": "off" }
+      }
+    },
+    "notice": {
+      "piece": "plate",
+      "letters": "light",
+      "fill": "#2a1608",
+      "states": { "chosen": { "line": "#ffcf6b", "lineWidth": 2 }, "off": { "letters": "off" } }
+    },
+    "tag": {
+      "letters": "light",
+      "fill": "rgba(8,4,8,.72)",
+      "states": { "chosen": { "line": "#ffcf6b", "lineWidth": 2 }, "off": { "letters": "off" } }
+    },
+    "own": {
+      "letters": "light",
+      "fill": "#2fa98c",
+      "fillTo": "#0f6a5c",
+      "line": "#1a0a03",
+      "lineWidth": 1,
+      "states": { "chosen": { "line": "#ffcf6b", "lineWidth": 2 }, "off": { "letters": "off" } }
+    },
+    "ally": {
+      "letters": "light",
+      "fill": "#4a8bd2",
+      "fillTo": "#24559a",
+      "line": "#1a0a03",
+      "lineWidth": 1,
+      "states": { "chosen": { "line": "#ffcf6b", "lineWidth": 2 }, "off": { "letters": "off" } }
+    },
+    "foe": {
+      "letters": "light",
+      "fill": "#c84a38",
+      "fillTo": "#7c2016",
+      "line": "#1a0a03",
+      "lineWidth": 1,
+      "states": { "chosen": { "line": "#ffcf6b", "lineWidth": 2 }, "off": { "letters": "off" } }
+    },
+    "tab": {
+      "letters": "chosen",
+      "fill": "rgba(255,207,107,.08)",
+      "fillTo": "rgba(255,207,107,.34)",
+      "states": { "chosen": { "line": "#ffcf6b", "lineWidth": 2 }, "off": { "letters": "off" } }
+    }
+  },
+  "disc": {
+    "button": {
+      "letters": "light",
+      "fill": "#4a2a14",
+      "fillTo": "#1d0f07",
+      "line": "#e3b045",
+      "lineWidth": 2,
+      "sinks": 1,
+      "states": {
+        "hover": { "fill": "#6d3d14", "fillTo": "#2a1608" },
+        "pressed": { "fill": "#1d0f07", "fillTo": "#120904" },
+        "chosen": { "line": "#ffe48c", "lineWidth": 3 },
+        "off": { "line": "#6b3d10", "letters": "off" }
+      }
+    },
+    "add": {
+      "letters": "onMain",
+      "fill": "#1a62b0",
+      "fillTo": "#1887c0",
+      "line": "#e3b045",
+      "lineWidth": 2,
+      "sinks": 1,
+      "states": {
+        "hover": { "fill": "#2f82d6", "fillTo": "#24c4d4" },
+        "pressed": { "fill": "#0d3c72", "fillTo": "#115f8a" },
+        "chosen": { "line": "#ffe48c", "lineWidth": 3 },
+        "off": { "fill": "#33261c", "fillTo": "#1d0f07", "line": "#6b3d10", "letters": "off" }
+      }
+    },
+    "portrait": {
+      "letters": "light",
+      "fill": "#3b2110",
+      "fillTo": "#1d0f07",
+      "line": "#b27a22",
+      "lineWidth": 2,
+      "states": { "chosen": { "line": "#ffe48c", "lineWidth": 3 }, "off": { "letters": "off" } }
+    },
+    "own": {
+      "letters": "light",
+      "fill": "#2fa98c",
+      "fillTo": "#0f6a5c",
+      "line": "#a5f3dc",
+      "lineWidth": 2,
+      "states": { "chosen": { "line": "#ffe48c", "lineWidth": 3 }, "off": { "letters": "off" } }
+    },
+    "ally": {
+      "letters": "light",
+      "fill": "#4a8bd2",
+      "fillTo": "#24559a",
+      "line": "#b9d9ff",
+      "lineWidth": 2,
+      "states": { "chosen": { "line": "#ffe48c", "lineWidth": 3 }, "off": { "letters": "off" } }
+    },
+    "foe": {
+      "letters": "light",
+      "fill": "#c84a38",
+      "fillTo": "#7c2016",
+      "line": "#ffb9a6",
+      "lineWidth": 2,
+      "states": { "chosen": { "line": "#ffe48c", "lineWidth": 3 }, "off": { "letters": "off" } }
+    }
+  },
+  "bar": {
+    "track": "#0b0612",
+    "edge": "rgba(227,176,69,.4)",
+    "ringTrack": "rgba(11,6,18,.8)",
+    "fill": {
+      "good": ["#7deebd", "#27a37c"],
+      "gold": ["#ffe08a", "#eda32c"],
+      "bad": ["#ff8f78", "#c0392b"],
+      "warn": ["#ffc870", "#c9701a"]
+    }
+  },
+  "count": { "fill": ["#ff5b45", "#d62020"], "rim": "#ffffff", "ink": "#ffffff" },
+  "focus": "#fff6cf",
+  "title": { "gold": { "ink": "#ffcf6b", "edge": "#1a0a03" }, "lilac": { "ink": "#cdb4ff", "edge": "#1d0f3d" } },
+  "shade": { "top": "#0b0612", "foot": "#0b0612" }
+}

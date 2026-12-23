@@ -1,30 +1,32 @@
+import type { SkinState } from "../ui/ui-skin";
 import type { UiRendered } from "../ui/ui-tile";
 import set from "./kit-set.json";
 
+interface Measures {
+  drawn: readonly string[];
+  face: UiRendered["face"];
+  ends: readonly number[];
+  nine?: { tops: readonly number[]; pixels: number };
+}
+export type KitPiece = Partial<Record<SkinState, UiRendered>> & { rest: UiRendered };
+
+const SET: Readonly<Record<string, Measures>> = set;
 const picture = (name: string): string => `/images/kit/${name}.webp`;
 const bothOf = ([first, last]: readonly number[]): readonly [number, number] => [first!, last!];
 
-export const WINDOW_PANEL: UiRendered = {
-  url: picture("panel-rest"),
-  mask: picture("panel-mask"),
-  face: set.panel.face,
-  ends: bothOf(set.panel.ends),
-  nine: { tops: bothOf(set.panel.nine.tops), pixels: set.panel.nine.pixels },
-};
-export const WINDOW_CLEAR = set.panel.clear;
-
-const closeIn = (state: "rest" | "hover" | "pressed"): UiRendered => ({
-  url: picture(`close-${state}`),
-  mask: picture("close-mask"),
-  face: set.close.face,
-  ends: bothOf(set.close.ends),
-});
-
-export const CLOSE_PLATE = {
-  rest: closeIn("rest"),
-  pointed: closeIn("hover"),
-  pressed: closeIn("pressed"),
-  wideness: set.close.face.width / set.close.face.height,
+export const kitPiece = (name: string): KitPiece => {
+  const measures = SET[name];
+  if (!measures) throw new Error(`The kit's set has no piece called ${name}`);
+  const { drawn, face, ends, nine } = measures;
+  const drawnIn = (state: string): UiRendered => ({
+    url: picture(`${name}-${state}`),
+    mask: drawn.includes("mask") ? picture(`${name}-mask`) : undefined,
+    face,
+    ends: bothOf(ends),
+    nine: nine && { tops: bothOf(nine.tops), pixels: nine.pixels },
+  });
+  const states = drawn.filter((state) => state !== "mask").map((state) => [state, drawnIn(state)]);
+  return { rest: drawnIn("rest"), ...Object.fromEntries(states) };
 };
 
 export const COINS_PICTURE = picture("coins");

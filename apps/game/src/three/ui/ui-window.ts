@@ -1,9 +1,9 @@
 import { MIST_HEX } from "@/tokens";
 
-import { WINDOW_CLEAR, WINDOW_PANEL } from "../constants/kit-pictures";
 import { closeButton } from "./parts/close-button";
 import type { UiLook } from "./ui-look";
 import { HEAD_KEY } from "./ui-mist-memory";
+import { UI_SKIN } from "./ui-skin";
 import type { UiMistTint } from "./ui-mist-look";
 import {
   colorOf,
@@ -31,8 +31,7 @@ interface UiPage {
 }
 
 const DIM: UiColor = withAlpha(colorOf(MIST_HEX.surface.deep), 0.6);
-const STONE: UiColor = colorOf(MIST_HEX.surface.deep);
-const { rim: RIM, corner: CORNER, inside: INSIDE } = WINDOW_CLEAR;
+const { rim: RIM, corner: CORNER, inside: INSIDE } = UI_SKIN.window;
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
 
@@ -132,9 +131,7 @@ export const windowsOf = (look: UiLook) => {
         maxHeight,
         pad: hasFoot ? undefined : [0, 0, RIM, 0],
         paint: {
-          letters: look.surface.sheet.rest.letters,
-          fill: STONE,
-          rendered: WINDOW_PANEL,
+          ...look.surface.sheet.rest,
           mist: { tint: mist, on: "panel" },
         },
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },

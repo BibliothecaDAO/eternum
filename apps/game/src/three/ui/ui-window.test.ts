@@ -11,7 +11,7 @@ import { column, stack, text, type UiNode } from "./ui-node";
 import { UiMistMemory } from "./ui-mist-memory";
 import { UiView } from "./ui-view";
 import { overPage } from "./ui-window";
-import { WINDOW_CLEAR } from "../constants/kit-pictures";
+import { UI_SKIN } from "./ui-skin";
 
 const PAGE = { width: 1000, height: 600, phone: false, headInset: 0, footInset: 0 };
 const INK = [1, 1, 1, 1] as const;
@@ -171,7 +171,7 @@ it("cuts a long text above its bottom frame where no button stands at its foot",
     () => column([]),
   ).place(long, 0, 0, 330, 500);
   const scroller = placed.children.find(({ node }) => node.kind === "box" && node.scroll)!;
-  expect([placed.height, scroller.y + scroller.height]).toEqual([500, 500 - WINDOW_CLEAR.rim]);
+  expect([placed.height, scroller.y + scroller.height]).toEqual([500, 500 - UI_SKIN.window.rim]);
 });
 
 it("gives a lone button the whole foot, and two buttons, or one beside a note, their own width", () => {
@@ -183,7 +183,7 @@ it("gives a lone button the whole foot, and two buttons, or one beside a note, t
   const own = widthOfAct({ actions: [button("Back", () => {}), act] });
   expect(own).toBeLessThan(150);
   expect(widthOfAct({ actions: [act], note: text("Free", TYPE.body, INK) })).toBe(own);
-  expect(widthOfAct({ actions: [act] })).toBe(330 - WINDOW_CLEAR.corner * 2);
+  expect(widthOfAct({ actions: [act] })).toBe(330 - UI_SKIN.window.corner * 2);
 });
 
 it("closes a list that asks for it on a press outside it, and leaves its opener's press to its opener", () => {

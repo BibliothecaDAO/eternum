@@ -1,18 +1,3 @@
-export interface UiDisc {
-  key: string;
-  out: number;
-  draw(pen: CanvasRenderingContext2D, size: number): void;
-}
-
-export interface UiTile {
-  key: string;
-  size: number;
-  cut: number;
-  out: number;
-  draw(pen: CanvasRenderingContext2D): void;
-  small?: { under: number; tile: UiTile };
-}
-
 export interface UiRendered {
   url: string;
   face: { left: number; top: number; width: number; height: number };
@@ -58,11 +43,6 @@ const piecesOf = (across: readonly Run[], down: readonly Run[]): TilePiece[] =>
     })),
   );
 
-export const tileFor = (tile: UiTile, height: number): UiTile =>
-  tile.small && height < tile.small.under ? tileFor(tile.small.tile, height) : tile;
-
-export const tileSidePx = ({ size, out }: UiTile, ratio: number): number => Math.round((size + out * 2) * ratio);
-
 const cutRuns = (at: number, length: number, side: number, first: number, last = first): Run[] => {
   const kept = (end: number) => Math.min(end, Math.floor((length * end) / (first + last)));
   const [head, foot] = [kept(first), kept(last)];
@@ -73,14 +53,14 @@ const cutRuns = (at: number, length: number, side: number, first: number, last =
   ];
 };
 
-export const cutInNine = ({ x, y, width, height }: Box, tile: UiTile, ratio: number): TilePiece[] => {
-  const side = tileSidePx(tile, ratio);
-  const corner = Math.round((tile.cut + tile.out) * ratio);
-  return piecesOf(cutRuns(x, width, side, corner), cutRuns(y, height, side, corner));
+export const shownScale = ({ width, height }: Size, { face, ends, nine }: UiRendered): number => {
+  if (!nine) return height / face.height;
+  return Math.min(1 / nine.pixels, width / (ends[0] + ends[1]), height / (nine.tops[0] + nine.tops[1]));
 };
 
-export const renderedBox = ({ x, y, width, height }: Box, { face, nine }: UiRendered, picture: Size): Box => {
-  const scale = nine ? 1 / nine.pixels : height / face.height;
+export const renderedBox = ({ x, y, width, height }: Box, plate: UiRendered, picture: Size): Box => {
+  const { face } = plate;
+  const scale = shownScale({ width, height }, plate);
   return {
     x: x - face.left * scale,
     y: y - face.top * scale,

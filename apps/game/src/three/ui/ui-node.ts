@@ -1,5 +1,5 @@
 import type { UiMist } from "./ui-mist-look";
-import type { UiDisc, UiRendered, UiTile } from "./ui-tile";
+import type { UiRendered } from "./ui-tile";
 
 export type UiColor = readonly [red: number, green: number, blue: number, alpha: number];
 export type UiInsets = readonly [top: number, right: number, bottom: number, left: number];
@@ -22,7 +22,7 @@ export interface UiGlow {
 
 export interface UiInk {
   swaps: readonly (readonly [written: UiColor, shown: UiColor])[];
-  shadow: UiGlow;
+  edges: readonly UiGlow[];
 }
 
 export interface UiPaint {
@@ -34,12 +34,10 @@ export interface UiPaint {
   borderDash?: readonly [drawn: number, gap: number];
   radius?: number;
   hexagon?: boolean;
-  tile?: UiTile;
-  disc?: UiDisc;
   rendered?: UiRendered;
   sinks?: number;
   letters?: UiInk;
-  pressed?: Pick<UiPaint, "tile" | "disc" | "rendered" | "letters">;
+  pressed?: Omit<UiPaint, "pressed">;
   glow?: { color: UiColor; radius: number };
   mist?: UiMist;
 }

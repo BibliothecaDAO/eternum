@@ -1,5 +1,5 @@
 import { tickUrl } from "./switch";
-import { groundOf, insideFrame } from "../ui-faces";
+import { FACE_RADIUS, groundOf } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import {
   column,
@@ -60,7 +60,7 @@ const lockedPicture = (url: string, size: number, { colour, light } = LOCKED): U
 
 export const cardsOf = (look: UiLook) => {
   const { type, tone, radius, frame } = look;
-  const { edge, corner: carved } = frame.card;
+  const edge = frame.quiet;
   const padIn = (inPanel = false): number => (inPanel ? PAD : edge + ROOM);
 
   const card = (options: UiCardOptions): UiBox => {
@@ -166,9 +166,9 @@ export const cardsOf = (look: UiLook) => {
           { grow: 1 },
         ),
       ],
-      { align: "stretch", grow: 1, clipped: true, paint: { radius: carved - edge } },
+      { align: "stretch", grow: 1, clipped: true, paint: { radius: FACE_RADIUS } },
     );
-    return row([inside], { align: "stretch", pad: insideFrame(frame.card, [0, 0, 0, 0]) });
+    return row([inside], { align: "stretch" });
   };
 
   const drawnAt = { top: underPicture, side: besidePicture, plaque: onPlaque };
@@ -179,7 +179,7 @@ export const cardsOf = (look: UiLook) => {
       height: HEAD_HEIGHT,
       align: "start",
       justify: "end",
-      pad: [4, Math.max(PAD, carved - PAD), 0, 0],
+      pad: [4, PAD, 0, 0],
     });
 
   const pictureOf = ({ pictureUrl, pictureSize, state, vivid }: UiCardOptions, usual: number): UiNode | undefined => {

@@ -19,7 +19,7 @@ export const dockedPanelOf =
   ({ surface, frame }: UiLook) =>
   ({ label, body, width: widest, gap = GAP, at = "side", attributes }: DockedPanelOptions, page: UiPageSize): UiBox => {
     const { width, height, phone } = page;
-    const pad = frame.card.edge + ROOM;
+    const pad = frame.card + ROOM;
     const edge = phone ? EDGE.phone : EDGE.desktop;
     const atFoot = phone || at === "foot";
     const wide = phone ? width - 2 * edge : Math.min(widest, width - 2 * edge);

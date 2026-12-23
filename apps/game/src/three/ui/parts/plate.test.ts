@@ -20,8 +20,8 @@ it("lights under the pointer only when it can be pressed and is not already chos
 });
 
 it("takes its face's chosen drawing, with the edge it is given", () => {
-  const { tile, border, borderWidth } = plate(pressed, { chosen: true, edge: "gold", edgeWidth: 2 }).paint!;
-  expect([tile, border, borderWidth]).toEqual([look.surface.card.chosen.tile, look.tone.gold, 2]);
+  const { rendered, border, borderWidth } = plate(pressed, { chosen: true, edge: "gold", edgeWidth: 2 }).paint!;
+  expect([rendered, border, borderWidth]).toEqual([look.surface.card.chosen.rendered, look.tone.gold, 2]);
 });
 
 it("is round by its shorter side, and refuses to guess one", () => {
@@ -30,14 +30,14 @@ it("is round by its shorter side, and refuses to guess one", () => {
 });
 
 it("draws nothing at rest when it is bare, and gold once chosen", () => {
-  const { tile, disc, fill } = plate(pressed, { face: "bare" }).paint!;
-  expect([tile, disc, fill]).toEqual([undefined, undefined, undefined]);
+  const { rendered, border, fill } = plate(pressed, { face: "bare" }).paint!;
+  expect([rendered, border, fill]).toEqual([undefined, undefined, undefined]);
   expect(plate(pressed, { face: "bare" }).hover!.fill).toEqual(look.hover);
-  expect(plate(pressed, { face: "bare", chosen: true }).paint!.tile).toEqual(look.surface.tab.rest.tile);
+  expect(plate(pressed, { face: "bare", chosen: true }).paint!.fill).toEqual(look.surface.tab.rest.fill);
 });
 
 it("stands grey and takes no light while it is off", () => {
   const off = plate(pressed, { off: true });
-  expect(off.paint!.tile).toBe(look.surface.card.off.tile);
+  expect(off.paint!.letters).toBe(look.surface.card.off.letters);
   expect(off.hover).toBeUndefined();
 });

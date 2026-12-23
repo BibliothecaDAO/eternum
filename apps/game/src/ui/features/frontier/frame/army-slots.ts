@@ -194,7 +194,7 @@ export const armyTray = (look: HudLook, view: PickedArmyView, width: number, max
   const { type, tone } = look;
   const { army, oaths, verbs, details, close } = view;
   const closing = look.control - 8 + SLOT_GAP;
-  const body = width - (look.frame.card.edge + TRAY_PAD) * 2 - TRAY_PORTRAIT - 12 - closing;
+  const body = width - (look.frame.card + TRAY_PAD) * 2 - TRAY_PORTRAIT - 12 - closing;
   const bar = Math.max(40, body - 100);
   const main = kitOf(look).panel({
     face: "bare",
