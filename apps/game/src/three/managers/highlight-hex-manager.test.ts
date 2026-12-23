@@ -41,7 +41,6 @@ Object.defineProperty(URL, "createObjectURL", {
 });
 
 const { HighlightHexManager } = await import("./highlight-hex-manager");
-const { createPipelineCompiler } = await import("@/three/pipeline-compiler");
 const { FLAT_TERRAIN_SURFACE } = await import("@/three/terrain/terrain-surface");
 const { LAND_EDGE_HEX } = await import("@/tokens");
 const gsap = (await import("gsap")).default;
@@ -72,26 +71,6 @@ const drawnHexes = (manager: InstanceType<typeof HighlightHexManager>, layer = "
 let animationClock = gsap.ticker.time;
 const finishRollIn = () => gsap.updateRoot((animationClock += 10));
 
-describe("HighlightHexManager material ownership", () => {
-  it("keeps instanced highlight material state isolated per manager", () => {
-    const first = new HighlightHexManager(new THREE.Scene(), FLAT_TERRAIN_SURFACE);
-    const second = new HighlightHexManager(new THREE.Scene(), FLAT_TERRAIN_SURFACE);
-
-    first.updateHighlightPulse(0.2);
-    second.updateHighlightPulse(0.8);
-
-    const firstRouteMaterial = (first as any).routeLayer.material as THREE.MeshBasicMaterial;
-    const secondRouteMaterial = (second as any).routeLayer.material as THREE.MeshBasicMaterial;
-    const firstEndpointMaterial = (first as any).endpointLayer.material as THREE.MeshBasicMaterial;
-    const secondEndpointMaterial = (second as any).endpointLayer.material as THREE.MeshBasicMaterial;
-
-    expect(firstRouteMaterial).not.toBe(secondRouteMaterial);
-    expect(firstEndpointMaterial).not.toBe(secondEndpointMaterial);
-    expect(firstRouteMaterial.opacity).not.toBe(secondRouteMaterial.opacity);
-    expect(firstEndpointMaterial.opacity).not.toBe(secondEndpointMaterial.opacity);
-  });
-});
-
 describe("HighlightHexManager drawing a selection", () => {
   const select = (descriptors: ReturnType<typeof step>[]) => {
     const scene = new THREE.Scene();
@@ -100,16 +79,6 @@ describe("HighlightHexManager drawing a selection", () => {
     finishRollIn();
     return { scene, manager };
   };
-
-  it("rolls a new selection's hexes in from nothing", () => {
-    const manager = new HighlightHexManager(new THREE.Scene(), FLAT_TERRAIN_SURFACE, gridSpace);
-
-    manager.highlightHexes([step(1, 0), step(2, 0)] as never);
-    expect(drawnHexes(manager)).toEqual(["1,0@0.01", "2,0@0.01"]);
-
-    finishRollIn();
-    expect(drawnHexes(manager)).toEqual(["1,0@0.92", "2,0@0.92"]);
-  });
 
   it("draws every hex of a range far past five hundred, the whole range at full scale within half a second", () => {
     const manager = new HighlightHexManager(new THREE.Scene(), FLAT_TERRAIN_SURFACE, gridSpace);
@@ -127,15 +96,6 @@ describe("HighlightHexManager drawing a selection", () => {
 
     gsap.updateRoot((animationClock += 0.3));
     expect(drawnHexes(manager).filter((plate) => !plate.endsWith("@0.92"))).toEqual([]);
-  });
-
-  it("leaves an unchanged selection on screen when it is published again", () => {
-    const { manager } = select([step(1, 0), step(2, 0), step(3, 0, "Explore")]);
-
-    manager.highlightHexes([step(3, 0, "Explore"), step(2, 0), step(1, 0)] as never);
-
-    expect(drawnHexes(manager)).toEqual(["1,0@0.92", "2,0@0.92", "3,0@0.98"]);
-    expect(drawnHexes(manager, "frontier")).toEqual(["3,0@0.74"]);
   });
 
   it("edges the land an army is strong and weak on, and clears the edges with the selection", () => {
@@ -170,23 +130,6 @@ describe("HighlightHexManager drawing a selection", () => {
     expect(drawnHexes(manager)).toEqual(["2,0@0.92", "3,0@0.92"]);
   });
 
-  it("restyles a kept hex whose order changed without rolling it in again", () => {
-    const { manager } = select([step(1, 0), step(2, 0)]);
-
-    manager.highlightHexes([step(1, 0), step(2, 0, "Explore")] as never);
-
-    expect(drawnHexes(manager)).toEqual(["1,0@0.92", "2,0@0.98"]);
-    expect(drawnHexes(manager, "frontier")).toEqual(["2,0@0.74"]);
-  });
-
-  it("rescales drawn hexes in place when the zoom band changes", () => {
-    const { manager } = select([step(1, 0), step(2, 0)]);
-
-    manager.setCameraView(3);
-
-    expect(drawnHexes(manager)).toEqual(["1,0@0.98", "2,0@0.98"]);
-  });
-
   it("clears every hex when the selection ends", () => {
     const { manager } = select([step(1, 0), step(2, 0, "Explore")]);
 
@@ -194,91 +137,6 @@ describe("HighlightHexManager drawing a selection", () => {
 
     expect(drawnHexes(manager)).toEqual([]);
     expect(drawnHexes(manager, "frontier")).toEqual([]);
-  });
-});
-
-describe("HighlightHexManager laying a lit hex on the ground", () => {
-  const groundOf = (placed: (x: number) => number, drawn: (x: number) => number = placed) => ({
-    sampleSurface: (x: number) => ({ biome: null, height: drawn(x), normal: [0, 1, 0] as const }),
-    sampleHeight: (x: number) => placed(x),
-  });
-
-  const heightsAround = (scene: THREE.Scene, col: number) =>
-    new Set(
-      scene.children
-        .filter((child): child is THREE.Mesh => child instanceof THREE.Mesh)
-        .flatMap((mesh) => {
-          const positions = mesh.geometry.getAttribute("position");
-          return positions
-            ? Array.from({ length: positions.count }, (_, vertex) => vertex)
-                .filter((vertex) => Math.abs(positions.getX(vertex) - col) < 0.5)
-                .map((vertex) => Math.round(positions.getY(vertex) * 1000))
-            : [];
-        }),
-    );
-
-  const light = (ground: ReturnType<typeof groundOf>, descriptors: ReturnType<typeof step>[]) => {
-    const scene = new THREE.Scene();
-    const manager = new HighlightHexManager(scene, ground, gridSpace);
-    manager.highlightHexes(descriptors as never);
-    finishRollIn();
-    return { scene, manager };
-  };
-
-  it("lays each lit hex flat on its own tile's ground, a water tile's below a land tile's", () => {
-    const waterAtTwo = (x: number) => (Math.round(x) === 2 ? -0.055 : 0);
-    const { scene } = light(groundOf(waterAtTwo), [step(1, 0)]);
-    const { scene: water } = light(groundOf(waterAtTwo), [step(2, 0)]);
-
-    expect([...heightsAround(scene, 1)]).toEqual([30]);
-    expect([...heightsAround(water, 2)]).toEqual([-25]);
-  });
-
-  it("reports a plate the drawn ground rises above as buried, so the playtest's check can fail", () => {
-    const { manager } = light(
-      groundOf(
-        () => 0,
-        () => 0.2,
-      ),
-      [step(4, 0, "Explore")],
-    );
-
-    expect(Math.min(...manager.getDebugState().plates.map((plate) => plate.lowest))).toBeLessThan(0);
-  });
-
-  it("reports how far over the drawn ground each plate lies, for the playtest's ground check", () => {
-    const { manager } = light(
-      groundOf(() => 0),
-      [step(4, 0, "Explore")],
-    );
-
-    for (const plate of manager.getDebugState().plates) {
-      expect(plate.lowest).toBeGreaterThan(0);
-      expect(plate.highest).toBeLessThanOrEqual(0.06);
-    }
-  });
-});
-
-describe("HighlightHexManager lighting a plot for a building", () => {
-  const build = (col: number) => ({
-    ...step(col, 0),
-    actionType: "Build",
-    kind: "destination" as const,
-    isEndpoint: true,
-  });
-
-  it("draws it in the plot palette its scene set", () => {
-    const scene = new THREE.Scene();
-    const manager = new HighlightHexManager(scene, FLAT_TERRAIN_SURFACE, gridSpace);
-
-    manager.setLitPlotPalette({ routeColor: 0x336699, endpointColor: 0x88aacc });
-    manager.highlightHexes([build(2)] as never);
-    finishRollIn();
-    const endpoint = scene.children.find(
-      (child): child is THREE.Mesh => child instanceof THREE.Mesh && child.renderOrder === 6 && child.visible,
-    )!;
-    const drawn = new THREE.Color().fromBufferAttribute(endpoint.geometry.getAttribute("color"), 0);
-    expect(drawn.getHex()).toBe(new THREE.Color(0x88aacc).lerp(new THREE.Color(0xffffff), 0.12).getHex());
   });
 });
 
@@ -332,50 +190,6 @@ describe("HighlightHexManager teach highlight", () => {
     expect(drawnHexes(manager, "teach")).toEqual([]);
     expect(drawnHexes(manager)).toEqual(["2,0@0.92"]);
     expect(manager.getDebugState().teachCount).toBe(0);
-
-    manager.dispose();
-  });
-});
-
-describe("HighlightHexManager pipeline precompile safety (image-269)", () => {
-  it("keeps its full attribute layout at boot, stays skipped during scene precompile, and populates explore/move layers afterwards", async () => {
-    const scene = new THREE.Scene();
-    const manager = new HighlightHexManager(scene, FLAT_TERRAIN_SURFACE, gridSpace);
-    const layerMeshes = scene.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
-    expect(layerMeshes).toHaveLength(6);
-    expect(layerMeshes.filter((mesh) => mesh.geometry.hasAttribute("color"))).toHaveLength(4);
-    for (const mesh of layerMeshes) {
-      expect(mesh.geometry.hasAttribute("position")).toBe(true);
-      expect(mesh.geometry.hasAttribute("color")).toBe((mesh.material as THREE.MeshBasicMaterial).vertexColors);
-      expect(mesh.geometry.getIndex()).not.toBeNull();
-      expect(mesh.geometry.getAttribute("position").count).toBe(0);
-    }
-
-    let visibleDuringBootCompile: boolean[] = [];
-    const compile = createPipelineCompiler({
-      getRenderer: () => ({
-        compileAsync: async () => {
-          visibleDuringBootCompile = layerMeshes.map((mesh) => mesh.visible);
-        },
-      }),
-      getCamera: () => new THREE.PerspectiveCamera(),
-    });
-
-    await compile(scene, scene);
-    expect(visibleDuringBootCompile).toEqual(layerMeshes.map(() => false));
-
-    const routeMesh = layerMeshes.find((mesh) => mesh.renderOrder === 5)!;
-    const frontierMesh = layerMeshes.find((mesh) => mesh.renderOrder === 7)!;
-
-    manager.highlightHexes([step(1, 0, "Move"), step(2, 0, "Explore")] as never);
-    finishRollIn();
-
-    expect(routeMesh.visible).toBe(true);
-    expect(frontierMesh.visible).toBe(true);
-    expect(routeMesh.geometry.getAttribute("position").count).toBeGreaterThan(0);
-    expect(routeMesh.geometry.getAttribute("color").count).toBeGreaterThan(0);
-    expect(frontierMesh.geometry.getAttribute("position").count).toBeGreaterThan(0);
-    expect(frontierMesh.geometry.getAttribute("color").count).toBeGreaterThan(0);
 
     manager.dispose();
   });

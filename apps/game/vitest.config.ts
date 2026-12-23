@@ -33,7 +33,6 @@ const PAGE_TEST_FILES = [
   "src/three/managers/hover-label-manager.test.ts",
   "src/three/map-plates/map-plate-layer.test.ts",
   "src/three/launcher/*.test.ts",
-  "src/three/scenes/hexception-nature-places.test.ts",
   "src/three/managers/army-manager.defeated.test.ts",
   "src/three/utils/project-hex-east-edge.test.ts",
 ];

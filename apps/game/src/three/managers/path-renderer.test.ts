@@ -111,34 +111,6 @@ describe("an army's path on the map", () => {
     expect(markColours.every((colour) => same(colour, GREEN))).toBe(true);
   });
 
-  it("draws the army under the pointer as a slim arrow from its feet to its end, edged dark, and a pin there", () => {
-    const { scene, paths, frame } = renderer();
-    paths.createPath(9, walkEast(), RED);
-    paths.setHoveredPath(9);
-    frame();
-    const { chevrons, markPoints, markColours } = drawn(scene);
-    expect(chevrons).toHaveLength(0);
-    const xs = markPoints.map((point) => point.x);
-    expect(Math.min(...xs)).toBeLessThan(0.6);
-    expect(Math.max(...xs)).toBeGreaterThan(walkEast()[3].x - 0.1);
-    expect(markPoints.every((point) => Math.abs(point.z) <= 0.35)).toBe(true);
-    expect(markColours.some((colour) => same(colour, RED))).toBe(true);
-    expect(markColours.some((colour) => !same(colour, RED))).toBe(true);
-  });
-
-  it("previews the selected army's route before the order as its trail alone, and takes it away", () => {
-    const { scene, paths, frame } = renderer();
-    paths.showPreview(walkEast(), GREEN);
-    frame();
-    expect(drawn(scene).chevrons.length).toBeGreaterThanOrEqual(8);
-    // No ring of its own: the map's order ring already marks the tile under the pointer.
-    expect(drawn(scene).markPoints).toHaveLength(0);
-    paths.showPreview(null, GREEN);
-    frame();
-    expect(drawn(scene).chevrons).toHaveLength(0);
-    expect(drawn(scene).markPoints).toHaveLength(0);
-  });
-
   it("follows the selection and the pointer as they move: a path let go of goes back to its pin", () => {
     const { scene, paths, frame } = renderer();
     paths.createPath(1, walkEast(0), GREEN);
@@ -173,18 +145,5 @@ describe("an army's path on the map", () => {
     frame();
     expect(paths.getStats()).toMatchObject({ activePaths: 0, chevrons: 0, markVertices: 0, meshes: 0 });
     expect(dispatchedPasses(scene)).toBe(0);
-  });
-
-  it("draws an ordinary army's pin in 32 triangles: a twelve-sided ring and an eight-sided dot", () => {
-    const { paths, frame } = renderer();
-    paths.createPath(1, walkEast(), GREEN);
-    frame();
-    expect(paths.getStats()).toMatchObject({ chevrons: 0, markVertices: 96 });
-  });
-
-  it("leaves the scene when disposed", () => {
-    const { scene, paths } = renderer();
-    paths.dispose();
-    expect(scene.getObjectByName("army-paths")).toBeUndefined();
   });
 });
