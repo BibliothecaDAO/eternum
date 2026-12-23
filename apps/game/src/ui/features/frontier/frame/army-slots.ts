@@ -1,7 +1,6 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { MarkOptions } from "@/three/ui/parts/mark";
 import { kitOf } from "@/three/ui/ui-kit";
-import type { UiTint } from "@/three/ui/ui-look";
 import { column, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -49,12 +48,12 @@ const markedPortrait = (
   look: HudLook,
   { icon, number, ethereal, oathWaiting }: ArmyView,
   size: number,
-  { border = "lineStrong", layerAt = "bottomLeft" }: { border?: UiTint; layerAt?: "bottomLeft" | "topLeft" } = {},
+  { mine, layerAt = "bottomLeft" }: { mine: boolean; layerAt?: "bottomLeft" | "topLeft" },
 ): UiBox =>
   stack(
     [
       kitOf(look).portrait(icon ? iconUrl(icon, 128) : null, false, size, {
-        border,
+        ...(mine ? { side: "own" } : { border: "lineStrong" }),
         initial: String(number ?? ""),
         marks: ethereal === undefined ? undefined : { [layerAt]: layerCorner(ethereal) },
       }),
@@ -142,7 +141,7 @@ const armyToken = (look: HudLook, army: ArmyView): UiBox => {
   return tokenBox(
     look,
     [
-      markedPortrait(look, army, TOKEN_PORTRAIT, { layerAt: "topLeft" }),
+      markedPortrait(look, army, TOKEN_PORTRAIT, { mine: army.pick !== undefined, layerAt: "topLeft" }),
       row([{ ...staminaBar(army.stamina, look), grow: 1 }], { width: TOKEN_BAR }),
       text(army.troops, type.strong, tone.ink, {
         element: { tag: "span", label: `${words.troops} ${army.troops}`, attributes: { role: "img" } },
@@ -214,7 +213,7 @@ export const armyTray = (look: HudLook, view: PickedArmyView, width: number, max
     body: [
       row(
         [
-          markedPortrait(look, army, TRAY_PORTRAIT, { border: "gold" }),
+          markedPortrait(look, army, TRAY_PORTRAIT, { mine: true }),
           column(
             [
               text(army.label, type.place, tone.ink, {

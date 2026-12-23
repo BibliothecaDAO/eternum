@@ -7,7 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { TransferLoadout } from "@bibliothecadao/eternum";
 import { formatAmount } from "@bibliothecadao/types";
 
-import { transferLoadout } from "./transfer-loadout";
+import { lossLine, transferLoadout } from "./transfer-loadout";
 
 interface TransferSide {
   name: string;
@@ -97,6 +97,7 @@ const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace):
         [
           ...order.notices.map((line) => notice({ tint: "warn", line })),
           bothArmies(order, look),
+          !order.oathReady && lossLine(order.ends, look),
           ...(order.oathReady ? [oathFirst(order.oathReady.open, look)] : amountSent(order, look)),
         ],
         { gap: 12 },
@@ -138,17 +139,17 @@ const amountSent = ({ amount, sending }: TransferOrder, look: HudLook): (UiBox |
   }),
 ];
 
-const bothArmies = ({ from, to, ends, oathReady }: TransferOrder, look: HudLook): UiBox =>
+const bothArmies = ({ from, to }: TransferOrder, look: HudLook): UiBox =>
   row(
     [
-      armySide(from, look, oathReady ? undefined : transferLoadout(ends, "ends", look)),
+      armySide(from, look),
       row([image(iconUrl("arrow-right"), ARROW)], { height: PORTRAIT + 16, align: "center" }),
       armySide(to, look),
     ],
     { gap: 8, align: "start" },
   );
 
-const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, look: HudLook, lost?: UiBox): UiBox => {
+const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, look: HudLook): UiBox => {
   const { type, tone } = look;
   const { panel, portrait } = kitOf(look);
   return panel({
@@ -170,7 +171,6 @@ const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, l
         ],
         { gap: 4, align: "center", element: { tag: "span", attributes: { "data-troop-change": "" } } },
       ),
-      lost,
     ],
   });
 };

@@ -189,7 +189,7 @@ export const fieldsOf = (look: UiLook) => {
     return typingWell({
       label,
       disabled,
-      align: "end",
+      align: "center",
       value: formatTypedNumber(value),
       keyboard: "numeric",
       width: Math.ceil(textWidth("0", look.field.type) * digits) + look.field.pad * 2 + 2,

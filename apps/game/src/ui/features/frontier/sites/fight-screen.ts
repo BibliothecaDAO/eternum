@@ -25,7 +25,11 @@ interface FightSideView {
 
 const PORTRAIT = 62;
 const PHONE_PORTRAIT = 40;
-const COUNT_PLATE = { height: 28, phone: [0, 10, 0, 10], desktop: [0, 14, 0, 14] } as const;
+const COUNT_PLATE = {
+  height: 28,
+  phone: { pad: [0, 8, 0, 8], gap: 2 },
+  desktop: { pad: [0, 14, 0, 14], gap: 4 },
+} as const;
 
 export const fightPortrait = (
   { art, category, beast, aspect, details }: Pick<FightSideView, "art" | "category" | "beast" | "aspect" | "details">,
@@ -65,10 +69,11 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
   const colour = side === "ours" ? "own" : "foe";
   const letters = look.phone ? type.labelStrong : type.title;
   const portrait = fightPortrait(view, look.phone ? PHONE_PORTRAIT : PORTRAIT, look, colour);
+  const { pad, gap } = COUNT_PLATE[look.phone ? "phone" : "desktop"];
   const count = kitOf(look).panel({
     face: colour,
     height: COUNT_PLATE.height,
-    pad: look.phone ? COUNT_PLATE.phone : COUNT_PLATE.desktop,
+    pad,
     align: "center",
     justify: "center",
     body: [
@@ -78,7 +83,7 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
           text("→", letters, tone.ink),
           text(figures.kept, letters, tone.ink),
         ],
-        { gap: 4, align: "center" },
+        { gap, align: "center" },
       ),
     ],
   });
@@ -90,7 +95,7 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
     grow: look.phone ? undefined : 1,
     gap: 4,
     align: "center",
-    pad: [0, 4, 0, 4],
+    pad: look.phone ? undefined : [0, 4, 0, 4],
     label: spoken,
     tip: spoken,
     attributes: { role: "group", "data-fight-side": side },
