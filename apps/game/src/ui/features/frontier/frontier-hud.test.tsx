@@ -177,26 +177,14 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
       place("Feed").getAttribute("aria-selected"),
     ]).toEqual([true, true, "true"]);
     await press("Season");
-    expect([
-      open("Feed"),
-      open("Season"),
-      host.querySelector("[data-wide-page]") === null,
-      place("Feed").getAttribute("aria-selected"),
-    ]).toEqual([false, true, true, "false"]);
-    await press("Season");
-    expect(panel()).toBeNull();
-    await act(async () =>
-      shownStore.applyFacts([
-        { model: "RaceGoal", key: "0xa500", value: wireFact(raceGoal()) },
-        { model: "HomeAspect", key: "0xa501", value: { game_id: 1, home: "7", aspect: 1 } },
-      ] as never),
-    );
-    await press("Season");
-    expect(host.querySelector(`[data-frontier-rail][data-wide="true"] [data-wide-page] ${SEASON_PAGE}`)).not.toBeNull();
+    expect([open("Feed"), open(words.seasonBoard.title), place("Feed").getAttribute("aria-selected")]).toEqual([
+      false,
+      true,
+      "false",
+    ]);
     expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
     await press("Season");
-    expect(panel()).toBeNull();
-    expect(host.querySelector("[data-wide-page]")).toBeNull();
+    expect(open(words.seasonBoard.title)).toBe(false);
     await press("Feed");
     await press("Feed");
     expect(open("Feed")).toBe(false);
@@ -354,14 +342,14 @@ it("closes a popover first and the page under it next, one Escape each", async (
   await renderHud();
   const popovers = () => document.querySelectorAll("[data-surface-deep-switch]").length;
   await pressPlace("Season");
-  expect(surfaceNamed("Season")).not.toBeNull();
+  expect(surfaceNamed(words.seasonBoard.title)).not.toBeNull();
   await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
-  expect([popovers(), surfaceNamed("Season") !== null]).toEqual([1, true]);
+  expect([popovers(), surfaceNamed(words.seasonBoard.title) !== null]).toEqual([1, true]);
   const layer = document.querySelector<HTMLElement>("[data-surface-deep-switch]")!;
   await act(async () => layer.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-  expect([popovers(), surfaceNamed("Season") !== null]).toEqual([0, true]);
+  expect([popovers(), surfaceNamed(words.seasonBoard.title) !== null]).toEqual([0, true]);
   await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-  expect(surfaceNamed("Season")).toBeNull();
+  expect(surfaceNamed(words.seasonBoard.title)).toBeNull();
 });
 
 it("closes the open popover when the player goes from the map to the Realm", async () => {
@@ -387,15 +375,18 @@ const pressPlace = (word: string) =>
 const surfaceNamed = (label: string) => document.querySelector<HTMLElement>(`section[aria-label="${label}"]`);
 const menuRow = (word: string) => surfaceNamed("Menu")!.querySelector<HTMLElement>(`button[aria-label="${word}"]`)!;
 
-it("opens a phone's Research as a page, which its × closes", async () => {
+it.each([
+  [words.research, words.research],
+  [words.seasonWord, words.seasonBoard.title],
+])("opens a phone's %s as a page, which its × closes", async (place, title) => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
-  await pressPlace(words.research);
-  const page = surfaceNamed(words.research)!;
+  await pressPlace(place);
+  const page = surfaceNamed(title)!;
   expect(page.hasAttribute("data-kit-sheet")).toBe(true);
   await act(async () => page.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-  expect(surfaceNamed(words.research)).toBeNull();
+  expect(surfaceNamed(title)).toBeNull();
 });
 
 it("opens a phone's Menu as a page in the one frame, which its ×, Escape and Menu close", async () => {
@@ -423,13 +414,12 @@ const fromMenu = async (word: string) => {
 
 const PHONE_SURFACES = {
   chat: { label: "Chat", open: () => pressPlace("Chat") },
-  season: { label: "Season", open: () => pressPlace("Season") },
   settings: { label: "Settings", open: () => fromMenu("Settings") },
   shop: { label: "Shop", open: () => fromMenu("Shop") },
 } satisfies Record<
   Exclude<
     HudSurface,
-    "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today" | "cart" | "achievements"
+    "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today" | "cart" | "achievements" | "season"
   >,
   { label: string; open: () => Promise<unknown> }
 >;

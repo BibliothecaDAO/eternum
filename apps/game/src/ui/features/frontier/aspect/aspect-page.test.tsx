@@ -6,6 +6,8 @@ import { MemoryRouter } from "react-router-dom";
 import { NEIGHBOUR_REALM, visitScenario } from "@/lab/game/visit-scenario";
 import { drawPart } from "@/testing/drawn-part";
 import { InGame } from "@/testing/in-game";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { setActiveGame } from "@/runtime/world";
 import { framePlaces } from "@/three/game-ui/frame-places";
 import { hudLook } from "@/three/ui/hud-look";
 import { expiredRaceScenario, raceScenario } from "@/lab/game/race-scenario";
@@ -152,7 +154,9 @@ it("reads an expired race from its final snapshot without inventing a finisher",
 
 describe("the Season page", () => {
   const shown = (store: NativeFactStore) => {
+    giveTestPageAnInterfaceSurface();
     configManager.setActiveGame(1);
+    setActiveGame({ chainId: "SHARD", gameId: 1, name: "SHARD" });
     const root = createRoot(document.createElement("div"));
     act(() =>
       root.render(

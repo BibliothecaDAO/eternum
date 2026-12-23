@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import type { RosterRow } from "@/launcher/season/season-screen";
 import { drawPart } from "@/testing/drawn-part";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
@@ -60,6 +61,7 @@ let clear: (() => void) | undefined;
 afterEach(() => clear?.());
 
 const draw = (view: SeasonPageView, { width = 390, unread = false } = {}) => {
+  giveTestPageAnInterfaceSurface();
   const look = hudLook("frontier", width < 600);
   const pressed = { close: vi.fn(), chooseBoard: vi.fn(), show: vi.fn() };
   const { close, chooseBoard, show } = pressed;

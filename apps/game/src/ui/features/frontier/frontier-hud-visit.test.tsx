@@ -24,6 +24,7 @@ import {
   shownIn,
   wireRow,
   standing,
+  SEASON_PAGE,
   playFrontierHud,
 } from "@/testing/frontier/frontier-hud-page";
 
@@ -109,7 +110,7 @@ it("shows the spectated player's name in the top-bar chip rather than the signed
     expect(host.textContent).not.toContain("uxplay");
 
     await act(async () => chip.click());
-    expect(host.querySelector('[data-frontier-rail] [data-right-page] section[aria-label="Season"]')).not.toBeNull();
+    expect(host.querySelector(SEASON_PAGE)).not.toBeNull();
   } finally {
     await act(async () => useUIStore.setState({ isSpectating }));
   }
