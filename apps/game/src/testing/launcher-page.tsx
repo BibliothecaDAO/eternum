@@ -82,8 +82,13 @@ export const openLauncherPage = async (
   return { page, leave, draw };
 };
 
+const overTheirFrames = (): string[] =>
+  [...document.querySelectorAll<HTMLElement>("[data-over-frame]")].map(({ dataset }) => dataset.overFrame!);
+
 export const leaveLauncherPages = async (): Promise<void> => {
+  const over = overTheirFrames();
   for (const leave of leavings.splice(0)) await leave();
+  if (over.length > 0) throw new Error(`words or signs stand over their frame: ${over.join(" | ")}`);
 };
 
 const spokenBy = (button: Element): string => button.getAttribute("aria-label") ?? button.textContent ?? "";
