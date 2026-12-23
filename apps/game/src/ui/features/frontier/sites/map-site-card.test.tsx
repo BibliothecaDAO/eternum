@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { formatShortChange } from "@bibliothecadao/types";
+import { formatGain, formatShortChange } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 
 import { DrawnSheet } from "@/testing/frontier/drawn-sheet";
@@ -45,7 +45,7 @@ const wellCard = (current: number, gain: number) => {
   const read = {
     held: Number(meter.getAttribute("aria-valuenow")),
     change: user.querySelector("[data-stamina-change]")!.textContent,
-    lands: host.querySelector(`[role="img"][aria-label^="${words.stamina}"]`)!.textContent,
+    rule: host.querySelector("[data-site-rule]")!.textContent,
   };
   act(() => root.unmount());
   host.remove();
@@ -53,10 +53,22 @@ const wellCard = (current: number, gain: number) => {
 };
 
 it("shows the army's stamina as it is, what the Well adds and what it comes to", () => {
-  expect(wellCard(102, 72)).toEqual({ held: 102, change: formatShortChange(102, 174), lands: "+72" });
+  expect(wellCard(102, 72)).toEqual({
+    held: 102,
+    change: formatShortChange(102, 174),
+    rule: words.siteUse.wellRule(formatGain(72)),
+  });
 });
 
 it("adds only the refill that fits under the bar's maximum", () => {
-  expect(wellCard(150, 72)).toEqual({ held: 150, change: formatShortChange(150, 180), lands: "+30" });
-  expect(wellCard(180, 72).change).toBe(formatShortChange(180, 180));
+  expect(wellCard(150, 72)).toEqual({
+    held: 150,
+    change: formatShortChange(150, 180),
+    rule: words.siteUse.wellRule(formatGain(30)),
+  });
+  expect(wellCard(180, 72)).toEqual({
+    held: 180,
+    change: formatShortChange(180, 180),
+    rule: words.siteUse.wellFull,
+  });
 });

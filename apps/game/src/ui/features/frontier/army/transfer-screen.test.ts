@@ -64,11 +64,11 @@ it("shows each army's troops now and after, and the stamina a merge takes", () =
   expect(sides()).toEqual(["Army 140/120600→0", "Army 290/120→40900→1,500"]);
 });
 
-it("sends from its one gold button, and leaves by Cancel", () => {
+it("sends from its one button, and leaves by its Close", () => {
   const { order, close } = showOrder();
   buttonSeen(surface, order.verb)!.click();
   expect(order.send).toHaveBeenCalledOnce();
-  buttonSeen(surface, words.cancel)!.click();
+  surface.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)!.click();
   expect(close).toHaveBeenCalledOnce();
 });
 

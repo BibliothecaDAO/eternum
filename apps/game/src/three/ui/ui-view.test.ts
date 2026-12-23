@@ -637,6 +637,7 @@ it("lights a glow around a cut piece it holds the keys on, and a line around a p
   const plain = row([], { width: 60, height: 40, element: { tag: "button", label: "Plain", press: () => {} } });
   view.show(() => column([button("Cut", () => {}), plain]));
   for (const pressable of surface.querySelectorAll("button")) {
+    vi.spyOn(pressable, "matches").mockReturnValue(true);
     pressable.focus();
     view.draw(painter);
   }

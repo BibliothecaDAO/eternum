@@ -10,6 +10,7 @@ import { UiView } from "./ui-view";
 
 const { tone, bar, disc } = APP_LOOK;
 const WIDTH = 218;
+const SLIDER_FOOT = 18;
 
 let view: UiView;
 let surface: HTMLElement;
@@ -118,7 +119,7 @@ it("keeps the thumb on its track when the amount is more than it can show", () =
   const right: number[] = [];
   view.draw({
     ...NOTHING_DRAWN,
-    plate: (x, _y, width) => void right.push(x + width),
+    plate: (x, y, width) => void (y < SLIDER_FOOT && right.push(x + width)),
   });
   const pageScrollbar = 398;
   expect(right.toSorted((one, other) => other - one).slice(0, 2)).toEqual([pageScrollbar, WIDTH]);
