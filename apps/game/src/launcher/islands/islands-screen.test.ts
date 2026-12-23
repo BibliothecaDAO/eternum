@@ -2,7 +2,7 @@ import { sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { islandSignAt } from "@/three/launcher/island-ports";
+import type { IslandsPlace } from "@/three/launcher/islands";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiView } from "@/three/ui/ui-view";
 import { nonEmpty } from "@/testing/non-empty";
@@ -39,7 +39,7 @@ const FACTS: IslandsFacts = {
 const stand = (
   facts: Partial<IslandsFacts>,
   screen: (typeof SIZES)[number] = SIZES[1],
-  signAt: typeof islandSignAt = () => [180, 300],
+  signAt: IslandsPlace["signAt"] = () => [180, 300],
 ) => {
   Object.assign(surface.style, { width: `${screen.width}px`, height: `${screen.height}px` });
   view.show(() => islandsScreen({ ...FACTS, ...facts }, screen, signAt));
@@ -68,6 +68,15 @@ it.each(SIZES)("shows every word whole at $width wide", (screen) => {
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
 });
 
+const SIGN_SHARES = {
+  phone: { eternum: [0.26, 0.24], blitz: [0.75, 0.4], frontier: [0.5, 0.85] },
+  desktop: { eternum: [0.5, 0.38], blitz: [0.82, 0.65], frontier: [0.17, 0.66] },
+} as const;
+const signsOverIslands: IslandsPlace["signAt"] = (island, { width, height, phone }) => {
+  const [across, down] = SIGN_SHARES[phone ? "phone" : "desktop"][island];
+  return [across * width, down * height];
+};
+
 const edges = ({ style }: HTMLElement) => {
   const [left, top, width, height] = [style.left, style.top, style.width, style.height].map(parseFloat);
   return { left: left!, top: top!, right: left! + width!, foot: top! + height! };
@@ -85,7 +94,7 @@ it.each(SIZES)("stands five games on their island, each with its name, state and
   stand(
     { signs: { ...FACTS.signs, frontier: { games: [...games, gameNamed(5, null)] } }, enter: null },
     size,
-    islandSignAt,
+    signsOverIslands,
   );
   const rows = [...surface.querySelectorAll<HTMLElement>("[data-row]")];
   expect(rows.map(({ textContent }) => textContent)).toEqual(
