@@ -24,6 +24,7 @@ const VIEWS = [
 ];
 const TOWERS = SEASON_RACE_LOOKS.desktop.towers;
 const PLATE_RANGE = [3, 97] as const;
+const DRAWN_SHORT = 2;
 const DEEP = { spacing: 100, ring_spacing: 6, growth: [100, 200], edge_rings: 1 };
 
 describe("the Aspect race 3D world layout", () => {
@@ -100,7 +101,11 @@ describe("the Aspect race 3D world layout", () => {
         const direction = new Vector3(ndcX, ndcY, 0.5).unproject(camera).sub(camera.position).normalize();
         expect(direction.y).toBeLessThan(0);
         const hit = camera.position.clone().addScaledVector(direction, -camera.position.y / direction.y);
-        const onFloor = hit.x > minX && hit.x < maxX && hit.z > minZ && hit.z < maxZ;
+        const onFloor =
+          hit.x > minX + DRAWN_SHORT &&
+          hit.x < maxX - DRAWN_SHORT &&
+          hit.z > minZ + DRAWN_SHORT &&
+          hit.z < maxZ - DRAWN_SHORT;
         const depth = hit.sub(camera.position).dot(camera.getWorldDirection(new Vector3()));
         expect({ ndcX, ndcY, covered: onFloor || depth > raceFogRange(look, aspect).far }).toEqual({
           ndcX,

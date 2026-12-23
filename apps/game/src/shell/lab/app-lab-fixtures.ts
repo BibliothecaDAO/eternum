@@ -231,9 +231,9 @@ const endedFrontier = game({
   player_count: 1240,
   aspect_members: { 1: 389, 2: 412, 3: 314, 4: 298 },
   aspect_race: {
-    finish_height: 10_000,
+    finish_height: 100_000,
     season_days: 50,
-    heights: { 1: 10_000, 2: 8_420, 3: 6_180, 4: 4_910 },
+    heights: { 1: 100_000, 2: 84_200, 3: 61_800, 4: 49_100 },
     winner: 1,
   },
   quest_bonus_percent: LAB_QUEST_BONUS_PERCENT,
