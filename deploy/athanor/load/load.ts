@@ -120,7 +120,8 @@ async function seatOnline(crowd: Crowd, { online }: Setting): Promise<Played> {
       stays: true,
     })),
   );
-  return { windows: [{ label: "players enter", from, to: Date.now() }], ...seats, called: online };
+  const entering = { label: "players enter", from, to: Date.now() };
+  return { windows: seats.samples.length > 0 ? [entering] : [], ...seats, called: online };
 }
 
 const thenPlayed = (seats: Played, windows: Window[], samples: Sample[]): Played => ({
