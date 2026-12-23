@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import { MIST_SECONDS, UiMistMemory } from "./ui-mist-memory";
-import { VEIL_FOOT_LIGHT, VEIL_LIGHTENS } from "./ui-mist";
+import { INSIDE_FOOT_LIGHT, VEIL_FOOT_LIGHT, VEIL_LIGHTENS } from "./ui-mist";
 import { MIST_TINTS, mistLookOf } from "./ui-mist-look";
-import { column, type UiPaint } from "./ui-node";
+import { colorOf, column, type UiPaint } from "./ui-node";
+import { MIST_HEX } from "@/tokens";
 
 const PANEL: UiPaint = { radius: 6, mist: { tint: "hollow", on: "panel" } };
 const BUTTON: UiPaint = { radius: 6, mist: { tint: "gold", on: "button" } };
@@ -93,7 +94,7 @@ it("spreads a button's light past its edge, and keeps a panel's inside", () => {
   expect(mistLookOf({ tint: 1, on: "panel" }).reach).toBe(0);
 });
 
-describe("a window's veil", () => {
+describe("the mist behind a window's words", () => {
   const WHITE = [1, 1, 1] as const;
   const channel = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
   const lightOf = ([red, green, blue]: readonly number[]) =>
@@ -105,6 +106,14 @@ describe("a window's veil", () => {
     const { deep, light, glow } = mistLookOf({ tint, on: "veil" });
     const atItsFoot = over(glow, VEIL_FOOT_LIGHT, over(light, VEIL_LIGHTENS, deep));
     const lightest = over(atItsFoot, deep[3], WHITE);
+    for (const words of [APP_LOOK.tone.ink, APP_LOOK.tone.muted])
+      expect((lightOf(words) + 0.05) / (lightOf(lightest) + 0.05)).toBeGreaterThan(4.5);
+  });
+
+  it.each(MIST_TINTS)("keeps words readable inside a dark panel in %s, at its lightest cloud and foot", (tint) => {
+    const { light, glow } = mistLookOf({ tint, on: "panel" });
+    const misted = over(light, light[3], colorOf(MIST_HEX.surface.deep));
+    const lightest = over(glow, INSIDE_FOOT_LIGHT, misted);
     for (const words of [APP_LOOK.tone.ink, APP_LOOK.tone.muted])
       expect((lightOf(words) + 0.05) / (lightOf(lightest) + 0.05)).toBeGreaterThan(4.5);
   });

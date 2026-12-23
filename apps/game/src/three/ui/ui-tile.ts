@@ -18,6 +18,7 @@ export interface UiRendered {
   face: { left: number; top: number; width: number; height: number };
   ends: readonly [left: number, right: number];
   mask?: string;
+  nine?: { tops: readonly [top: number, foot: number]; pixels: number };
 }
 
 export interface TilePiece {
@@ -78,20 +79,28 @@ export const cutInNine = ({ x, y, width, height }: Box, tile: UiTile, ratio: num
   return piecesOf(cutRuns(x, width, side, corner), cutRuns(y, height, side, corner));
 };
 
-export const renderedBox = ({ x, y, width, height }: Box, { face }: UiRendered, picture: Size): Box => {
-  const scale = height / face.height;
+export const renderedBox = ({ x, y, width, height }: Box, { face, nine }: UiRendered, picture: Size): Box => {
+  const scale = nine ? 1 / nine.pixels : height / face.height;
   return {
     x: x - face.left * scale,
     y: y - face.top * scale,
     width: width + (picture.width - face.width) * scale,
-    height: picture.height * scale,
+    height: height + (picture.height - face.height) * scale,
   };
 };
 
-export const cutInThree = ({ x, y, width, height }: Box, { face, ends }: UiRendered, picture: Size, drawn: Size) => {
+export const cutRendered = (
+  { x, y, width, height }: Box,
+  { face, ends, nine }: UiRendered,
+  picture: Size,
+  drawn: Size,
+) => {
   const scale = drawn.height / picture.height;
   const left = Math.round((face.left + ends[0]) * scale);
   const right = Math.round((picture.width - face.left - face.width + ends[1]) * scale);
-  const whole = { at: y, length: height, from: 0, taken: drawn.height };
-  return piecesOf(cutRuns(x, width, drawn.width, left, right), [whole]);
+  const across = cutRuns(x, width, drawn.width, left, right);
+  if (!nine) return piecesOf(across, [{ at: y, length: height, from: 0, taken: drawn.height }]);
+  const top = Math.round((face.top + nine.tops[0]) * scale);
+  const foot = Math.round((picture.height - face.top - face.height + nine.tops[1]) * scale);
+  return piecesOf(across, cutRuns(y, height, drawn.height, top, foot));
 };

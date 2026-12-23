@@ -20,6 +20,7 @@ export interface UiMistLook {
   reach: number;
   simmer: number;
   firelit: boolean;
+  sparks: number;
   veils: boolean;
 }
 
@@ -41,7 +42,7 @@ export interface UiMistShown {
 
 const ROLES = {
   veil: { cloud: 0.95, pool: 1, glow: 0, reach: 56, simmer: 0 },
-  panel: { cloud: 0.5, pool: 0.12, glow: 0.7, reach: 0, simmer: 0 },
+  panel: { cloud: 0.5, pool: 0.6, glow: 0.7, reach: 0, simmer: 0 },
   button: { cloud: 0, pool: 0, glow: 0.9, reach: 14, simmer: 1 },
   main: { cloud: 0, pool: 0.6, glow: 0.9, reach: 14, simmer: 0 },
 } as const satisfies Record<MistRole, { cloud: number; pool: number; glow: number; reach: number; simmer: number }>;
@@ -93,7 +94,8 @@ export const MIST_TINTS = Object.keys(TINTS).map((name) => (/^\d$/.test(name) ? 
 export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
   const { cloud, pool, glow: shine, reach, simmer } = ROLES[on];
   const veils = on === "veil";
-  const { deep, light, glow } = veils ? veiled(TINTS[tint]) : plain(TINTS[tint]);
+  const inside = on === "panel";
+  const { deep, light, glow } = veils || inside ? veiled(TINTS[tint]) : plain(TINTS[tint]);
   return {
     deep: withAlpha(deep, cloud),
     light: withAlpha(light, pool),
@@ -101,6 +103,7 @@ export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
     reach,
     simmer,
     firelit: on === "main",
+    sparks: inside ? 1 : 0,
     veils,
   };
 };

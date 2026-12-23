@@ -7,6 +7,7 @@ import {
   max,
   min,
   mix,
+  sin,
   smoothstep,
   step,
   texture,
@@ -27,6 +28,8 @@ const SECOND = { scale: 2.1, x: -0.05, y: 0.035 };
 const GLINT = { finer: 3, pace: 2.3, touched: 0.35, band: 0.1, bright: 1.5 };
 const FIRELIGHT = { every: 7, crosses: 2.4, band: 0.2, bright: 0.5 };
 const LOW_MIST = { grey: 0.6, thick: 0.4 };
+const SPARKS = { cell: 88, rises: 9, sways: 6, size: 1.6, among: 0.35, bright: 0.8 };
+export const INSIDE_FOOT_LIGHT = 0.1;
 const RIM_PX = 9;
 const CLEAR_TOP = 0.2;
 const FEATHER = { reach: 1.4, ragged: 1.4 };
@@ -102,6 +105,52 @@ export const glintNode = (fields: GlintFields, clock: Node<"float">): Node<"vec4
   const lowColour = mix(mix(light.rgb, vec3(0.82, 0.85, 0.84), LOW_MIST.grey), vec3(1, 0.82, 0.42), across.w);
   const colour = mix(lowColour, vec3(1, 0.95, 0.8), clamp(high.div(max(high.add(low), 0.001)), 0, 1));
   return vec4(colour, clamp(max(high, low), 0, 1).mul(light.a));
+};
+
+interface InsideFields {
+  point: Node<"vec2">;
+  face: Node<"float">;
+  light: Node<"vec4">;
+  glow: Node<"vec4">;
+  within: Node<"vec4">;
+  veil: Node<"float">;
+}
+
+const sparksAt = (point: Node<"vec2">, clock: Node<"float">): Node<"float"> => {
+  const risen = vec2(point.x, point.y.add(clock.mul(SPARKS.rises))).div(SPARKS.cell);
+  const cell = risen.floor();
+  const chance = (across: number, down: number) =>
+    sin(cell.dot(vec2(across, down)))
+      .mul(43758.5)
+      .fract();
+  const [aside, along, chosen] = [chance(12.99, 78.23), chance(39.35, 11.14), chance(73.16, 52.24)];
+  const swayed = sin(clock.mul(0.6).add(chosen.mul(40))).mul(SPARKS.sways / SPARKS.cell);
+  const at = vec2(aside.mul(0.7).add(0.15).add(swayed), along.mul(0.7).add(0.15));
+  const far = length(risen.fract().sub(at)).mul(SPARKS.cell);
+  const breath = sin(clock.mul(0.9).add(aside.mul(40)))
+    .mul(0.35)
+    .add(0.65);
+  return smoothstep(0, SPARKS.size, far).oneMinus().mul(step(chosen, SPARKS.among)).mul(breath);
+};
+
+export const insideNode = (fields: InsideFields, clock: Node<"float">): Node<"vec4"> => {
+  const { point, face, light, glow, within, veil } = fields;
+  const time = clock.mul(step(FROZEN_AT + 1, within.w));
+  const cloud = cloudAt(point, time).toVar();
+  const billow = smoothstep(0.38, 0.62, cloud).toVar();
+  const down = clamp(point.y.sub(within.x).div(within.y), 0, 1);
+  const drifting = billow.mul(mix(CLEAR_TOP, 1, down)).mul(light.a);
+  const foot = smoothstep(0.6, 1, down)
+    .mul(mix(0.5, 1, billow))
+    .mul(INSIDE_FOOT_LIGHT);
+  const sparks = sparksAt(point, time).mul(SPARKS.bright).mul(within.z);
+  const bright = max(foot, sparks);
+  const together = bright.add(drifting.mul(bright.oneMinus()));
+  const colour = mix(light.rgb, glow.rgb, bright.div(max(together, 0.001)));
+  const opens = step(0, veil);
+  const age = clock.sub(abs(veil)).div(mix(MIST_SECONDS.closes, MIST_SECONDS.opens, opens));
+  const covered = smoothstep(0, 1, clamp(clamp(age, 0, 1).oneMinus().mul(1.9).sub(cloud.mul(0.9)), 0, 1));
+  return mix(vec4(colour, together), vec4(light.rgb, covered), step(0.001, abs(veil))).mul(vec4(1, 1, 1, face));
 };
 
 export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"float">): Node<"vec4"> => {
