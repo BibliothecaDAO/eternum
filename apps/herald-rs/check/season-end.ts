@@ -13,11 +13,12 @@ import {
 import setFixture from "../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { aspects } from "../../../packages/types/src/constants/aspects";
 import { StructureType } from "../../../packages/types/src/constants/structures";
+import { stranger } from "./callers";
 import { startFakeMadara } from "./fake-madara";
 import { canonical } from "./golden";
 import { out, own, seedCheckpoint, startHerald, type Postgres } from "./processes";
 import { CHAIN_ID, CHAIN_WORLD, chainBlock, chainDocument } from "./release-rules";
-import { homeRingAnswer, StreamClient, streamUrl } from "./streams";
+import { homeRingAnswer, pageUrl, stateAfter, StreamClient, streamUrl } from "./streams";
 
 const GAME = "1";
 const START = 1_800_000_000;
@@ -26,11 +27,18 @@ const SCHEDULED_END = START + 80 * DAY_UNIT;
 const WON_AT = START + 600;
 const PLAYER = "0x111";
 const RIVAL = "0x222";
+const COLD_PAGE = "0x333";
+const COLD_STREAM = "0x444";
+const SLOW_CHAIN = "0x555";
+const SLOW_NEIGHBOUR = "0x666";
 const SPACING = 100;
 const CHECKPOINT = manifest.native.deploymentBlock + 10;
 
 const WON = CHECKPOINT + 2;
 const STREAM_WAIT_MS = 10_000;
+const RING_READ_MS = 200;
+const SLOW_RING_READ_MS = 4_000;
+const LONGEST_ENTRY_MS = 3_000;
 
 const registry = (endAt: number) =>
   gameRegistryEvent({
@@ -108,6 +116,10 @@ const checkpoint = () =>
     }),
     ...realm(1, PLAYER),
     ...realm(2, RIVAL),
+    ...realm(3, COLD_PAGE),
+    ...realm(4, COLD_STREAM),
+    ...realm(5, SLOW_CHAIN),
+    ...realm(6, SLOW_NEIGHBOUR),
   ]);
 
 const finish = [
@@ -144,8 +156,10 @@ const ringRules = new Map([
 
 type MapRows = Record<string, string[]>;
 
-const mapOf = (client: StreamClient): MapRows => {
-  const rows = [...client.state()];
+const mapOf = (client: StreamClient): MapRows => mapRows(client.state());
+
+const mapRows = (state: Map<string, string>): MapRows => {
+  const rows = [...state];
   return Object.fromEntries(
     ON_THE_MAP.map((name) => [
       name,
@@ -175,16 +189,73 @@ async function firstOpened(base: string, player: string): Promise<MapRows> {
   return mapOf(client);
 }
 
+const firstSnapshot = (client: StreamClient): MapRows => {
+  const ended = client.messages.findIndex((message) => message.type === "snapshot_end");
+  return mapRows(stateAfter(client.messages.slice(0, ended + 1)));
+};
+
+async function enteredByPage(
+  base: string,
+  player: string,
+  address?: string,
+): Promise<{ client: StreamClient; ms: number }> {
+  const client = new StreamClient(streamUrl(base, { game: GAME, actor: player }), false, address);
+  own(() => client.kill());
+  const asked = performance.now();
+  await client.enter(pageUrl(base, { game: GAME, actor: player }), address);
+  return { client, ms: performance.now() - asked };
+}
+
+async function coldEntryDifferences(base: string, slowChain: () => void): Promise<string[]> {
+  const page = await enteredByPage(base, COLD_PAGE);
+  const paged = firstSnapshot(page.client);
+  const beside = await firstOpened(base, COLD_PAGE);
+  const stream = openMap(base, COLD_STREAM);
+  await until(() => stream.snapshotEnded());
+  const streamed = firstSnapshot(stream);
+  slowChain();
+  const household = stranger();
+  const [slow, neighbour] = await Promise.all([
+    enteredByPage(base, SLOW_CHAIN, household),
+    enteredByPage(base, SLOW_NEIGHBOUR, household),
+  ]);
+  const slowest = Math.max(slow.ms, neighbour.ms);
+  const early = firstSnapshot(slow.client);
+  slow.client.resume({ epoch: slow.client.epoch, seq: slow.client.seq });
+  await until(() => hasItsHomeRing(slow.client));
+  const followed = hasItsHomeRing(slow.client);
+  [stream, slow.client].forEach((client) => client.kill());
+  console.log(
+    `cold entry: a page in ${page.ms.toFixed(0)} ms with the chain answering in ${RING_READ_MS} ms, ${slowest.toFixed(0)} ms for two behind one address with it answering in ${SLOW_RING_READ_MS} ms`,
+  );
+  return [
+    ...(canonical(paged) === canonical(beside)
+      ? []
+      : [`cold entry: the first page holds ${countsOf(paged)}, the stream ${countsOf(beside)}`]),
+    ...(countsOf(streamed) === countsOf(beside)
+      ? []
+      : [`cold entry: the first stream's snapshot holds ${countsOf(streamed)}, not ${countsOf(beside)}`]),
+    ...(slowest < LONGEST_ENTRY_MS ? [] : [`cold entry: a slow chain held a page ${slowest.toFixed(0)} ms`]),
+    ...(early.TileOpt!.length < HOME_RING_TILES && followed
+      ? []
+      : [`cold entry: past a slow chain the page held ${countsOf(early)}, then ${countsOf(mapOf(slow.client))}`]),
+  ];
+}
+
 const countsOf = (map: MapRows) => canonical(Object.fromEntries(ON_THE_MAP.map((name) => [name, map[name]!.length])));
 
 export async function seasonEndDifferences(postgres: Postgres): Promise<string[]> {
   const manifestPath = join(out, "season-end-world.json");
   writeFileSync(manifestPath, JSON.stringify(chainDocument()));
+  let ringReadMs = RING_READ_MS;
   const fake = startFakeMadara({
     blocks,
     chainId: CHAIN_ID,
     head: CHECKPOINT + 1,
-    call: (calldata) => homeRingAnswer(ringRules, calldata),
+    call: async (calldata) => {
+      await Bun.sleep(ringReadMs);
+      return homeRingAnswer(ringRules, calldata);
+    },
   });
   const stopFake = own(() => fake.stop());
   const databaseUrl = await postgres.database("herald_season_end");
@@ -192,6 +263,8 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
   const herald = startHerald("season-end", { rpcUrl: fake.url, manifestPath, databaseUrl });
   try {
     await herald.untilConfirmed(CHECKPOINT + 1);
+    const cold = await coldEntryDifferences(herald.base, () => (ringReadMs = SLOW_RING_READ_MS));
+    ringReadMs = RING_READ_MS;
     const player = openMap(herald.base, PLAYER);
     await until(() => player.snapshotEnded() && hasItsHomeRing(player));
     const played = mapOf(player);
@@ -203,6 +276,7 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
     const reopened = await firstOpened(herald.base, PLAYER);
     const rival = await firstOpened(herald.base, RIVAL);
     const differences = [
+      ...cold,
       ...(played.TileOpt!.length >= HOME_RING_TILES
         ? []
         : [`season end: the player's map holds ${countsOf(played)}, without its home ring`]),
