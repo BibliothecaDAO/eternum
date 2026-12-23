@@ -142,6 +142,45 @@ it("rejects a successful invoke carrying the generated GameplayRejected event", 
   await expect(operator.seatBlitzRoster(7)).rejects.toThrow("gameplay_refused:game not ended");
 });
 
+it.each([
+  ["game has not ended", "resolves"],
+  ["game not found", "gameplay_refused:game not found"],
+])("pays the Deep of a running game with one play, and answers a refusal '%s' with %s", async (reason, outcome) => {
+  rpc.receipt.mockResolvedValue({
+    block_number: 11,
+    finality_status: "ACCEPTED_ON_L2",
+    isReverted: () => false,
+    events: [
+      {
+        from_address: "0x10",
+        ...gamesEvent("GameplayRejected", {
+          version: 1,
+          game_id: 7,
+          actor: "0x20",
+          tx_hash: "0xabc",
+          status_class: shortString.encodeShortString("GAMEPLAY_REJECTED"),
+          reason,
+        }),
+      },
+    ],
+  });
+  const operator = new ShardOperator({
+    chainId: "0x1",
+    rpcUrl: "https://shard.test",
+    gamesAddress: "0x10",
+    accountAddress: "0x20",
+    privateKey: "0x1",
+  });
+  const answer = await operator.payDeep(7).then(
+    () => "resolves",
+    (error: Error) => error.message,
+  );
+  expect(answer).toBe(outcome);
+  expect(rpc.execute.mock.calls.map(([call]) => call.calldata.slice(3))).toEqual([
+    encodeNativeCommand(bindings.commandAbi, { kind: "MarkGameSettled", value: undefined }),
+  ]);
+});
+
 it("waits past a pre-confirmed receipt for the closed block", async () => {
   const preConfirmed = { finality_status: "PRE_CONFIRMED", isReverted: () => false, events: [] };
   const accepted = {

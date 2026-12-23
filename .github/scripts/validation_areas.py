@@ -152,6 +152,7 @@ AREAS = {
         "contracts/l2/ledger/schema/**",
         "contracts/l2/ledger/src/contract.cairo",
         "contracts/l2/ledger/src/race.cairo",
+        "deploy/first/ON-CALL.md",
         "contracts/l3/world-native/src/**",
         *NATIVE_FACT_SCHEMA,
         "contracts/l3/world-native/tests/fixtures/**",

@@ -35,7 +35,7 @@ const orderOf = (given: Partial<TransferOrder> = {}): TransferOrder => ({
   amount: { label: transferTroops.amount("Army 1", "Army 2"), sent: 100, most: 600, held: 600, choose: vi.fn() },
   ends: emptyTransferLoadout,
   cap: undefined,
-  verb: transferTroops.move(100, "Army 2"),
+  verb: transferTroops.move(100),
   valid: true,
   sending: false,
   send: vi.fn(),

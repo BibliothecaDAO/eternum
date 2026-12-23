@@ -33,13 +33,13 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
   },
   balanced: {
     maxFps: 60,
-    standingPlaces: 6,
+    standingPlaces: 7,
     interfaceMoves: true,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 2048 },
   },
   high: {
     maxFps: 60,
-    standingPlaces: 6,
+    standingPlaces: 7,
     interfaceMoves: true,
     visuals: { ...ANIMATION, pixelRatio: 1.25, shadowMapSize: 1024, landShadowMapSize: 2048 },
   },

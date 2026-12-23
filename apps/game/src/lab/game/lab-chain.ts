@@ -203,7 +203,9 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   answerLedgerReads(now);
   answerTokenBalances();
   answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
-  signInLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
+  const signIn = answerLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
+  if (scenario.entersFromHome) setTimeout(signIn, ACCOUNT_KNOWN_AFTER_MS);
+  else signIn();
   void labOpeningProgress({ reached: [], seen: labLinesSeen(scenario) }, null);
   seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
   return scenario;
@@ -385,13 +387,19 @@ const answerDirectory = (
   };
 };
 
+const ACCOUNT_KNOWN_AFTER_MS = 600;
+
 /**
  * The lab's player is signed in as the app lab's (its session and guardian), so the game's HUD reads as a signed-in
  * player's. The identity client holds its own fetch, so its session read is answered on the client itself, and so are
  * its default wallet's (the lab's player has none; a payout wallet it links is another wallet) and the link the account
  * came by.
  */
-const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted: readonly GiftedSealCode[]) => {
+const answerLabPlayer = (
+  wallet: string | undefined,
+  joined: JoinedShare,
+  gifted: readonly GiftedSealCode[],
+): (() => void) => {
   const session = wallet ? { ...LAB_SESSION, user: { ...LAB_SESSION.user, address: wallet } } : LAB_SESSION;
   answerIdentityInTab({
     getSession: async () => session,
@@ -410,7 +418,7 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted
     saveNotificationPreferences: async ({ choices }) => keepLabNotificationPreferences(choices),
     getPushConfiguration: async () => ({ enabled: false }),
   });
-  useIdentitySessionStore.getState().applySession(session);
+  return () => useIdentitySessionStore.getState().applySession(session);
 };
 
 const answeredLine = (prompt: StandingPrompt): string => (prompt === "whats-new" ? NEWEST_NOTE_LINE : prompt);

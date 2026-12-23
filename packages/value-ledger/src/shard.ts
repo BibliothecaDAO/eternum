@@ -126,6 +126,11 @@ export class ShardOperator {
         throw new Error("point_settlement_not_complete");
     }
   }
+  async payDeep(gameId: number) {
+    await this.play(await this.pins(gameId), "MarkGameSettled").catch((error: unknown) => {
+      if (!(error instanceof Error) || error.message !== STILL_RUNNING) throw error;
+    });
+  }
   private async playBatch(pins: PlayPins, name: OperatorCommand) {
     const { events, transactionHash } = await this.play(pins, name);
     return batchRemaining(events, this.target.gamesAddress, transactionHash, {
@@ -178,6 +183,8 @@ export class ShardOperator {
     });
   }
 }
+
+const STILL_RUNNING = "gameplay_refused:game has not ended";
 
 type OperatorCommand = "MarkGameSettled" | "SeatBlitzRoster";
 

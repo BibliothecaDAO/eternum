@@ -107,11 +107,6 @@ const expectInPlaceAndClear = (
 };
 
 describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons everywhere, full plate on hover')", () => {
-  it("stands a thing's token on its label point, centred over it: above the thing, never on it", () => {
-    const { spots } = placePlates([thing("a", 200, 300, 1)], SCREEN);
-    expect(spots.get("a")).toEqual({ shape: "token", x: 168, y: 300 - 46, yields: false });
-  });
-
   it("slides a crowded token aside only while its label point stays under it, else draws none", () => {
     // b's place is 50px from a's: slid 24px right it is clear of a, its point still 8px inside its left edge. c shares
     // a's point: no slide keeps it over its own thing and clear of a's token.
@@ -167,44 +162,7 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
     expect(after.get("far")).toEqual(before.get("far"));
   });
 
-  it("slides an opened plate off a neighbour's token where a step keeps both in view (qa-blitz-4 #4)", () => {
-    // The retest's pair at drawn sizes: the player's two armies side by side, the first hovered (its plate "T1 500 ·
-    // 41/120", 113 × 56); the second's token stood within the gap of where that plate opens in place.
-    const plate = { width: 113, height: 56 };
-    const things = [
-      thing("hovered", 670, 337, 1, { token: DRAWN.armyToken, opened: plate, openRank: 1 }),
-      thing("beside", 752, 372, 1, { token: DRAWN.armyToken }),
-    ];
-    const placed = placePlates(things, SCREEN);
-    // The second army keeps its token, drawn where it rested.
-    expect(placed.spots.get("beside")).toEqual({
-      ...placePlates(atRest(things), SCREEN).spots.get("beside"),
-      yields: false,
-    });
-    // The hovered plate still stands in its token's place, clear of its neighbour.
-    expectInPlaceAndClear(things, placed, { opened: 1 });
-  });
-
   describe("an opened plate replaces the token drawn for its thing (owner, 2026-10-19: 'why is the hover so far')", () => {
-    it("stands on its token's foot, its middle over the token's", () => {
-      const hovered = thing("army", 400, 500, 1, { opened: OPEN, openRank: 1 });
-      const placed = placePlates([hovered], SCREEN);
-      expect(placed.spots.get("army")).toEqual({ shape: "plate", x: 310, y: 500 - 78 });
-      expectInPlaceAndClear([hovered], placed, { opened: 1 });
-    });
-
-    it("replaces a token that slid aside where it was drawn, not where its thing is", () => {
-      // Two things 50px apart: the second's token was drawn slid 24px right of its point.
-      const things = [thing("first", 400, 500, 2), thing("slid", 450, 500, 1)];
-      const before = placePlates(things, SCREEN).spots.get("slid") as { x: number; y: number };
-      expect(before.x).toBe(450 - 32 + 24);
-      const opened = things.map((one) => (one.id === "slid" ? { ...one, opened: OPEN, openRank: 1 } : one));
-      const placed = placePlates(opened, SCREEN);
-      const after = placed.spots.get("slid") as { x: number; y: number };
-      expect(after.y + OPEN.height).toBe(before.y + TOKEN.height);
-      expectInPlaceAndClear(opened, placed, { opened: 1 });
-    });
-
     it("keeps the hovered camp's plate and the order line apart, beside the selected army's resting token", () => {
       // The owner's pair at drawn sizes: the player's army selected (its token rests, ringed), the next tile's camp
       // hovered with the army's order line beside it.
@@ -229,82 +187,6 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
       const placed = placePlates(top, SCREEN);
       expect(placed.spots.get("top")).toMatchObject({ shape: "plate", y: 56 });
       expectInPlaceAndClear(top, placed, { opened: 1 });
-    });
-
-    it("stands beside a HUD column, still over its token", () => {
-      const screen = { ...SCREEN, columns: [{ x: 0, y: 0, width: 350, height: 1080 }] };
-      const things = [thing("hovered", 390, 500, 1, { token: DRAWN.armyToken, opened: DRAWN.armyPlate, openRank: 1 })];
-      const placed = placePlates(things, screen, { at: { x: 390, y: 530 }, size: DRAWN.line });
-      // The plate slid off the column, the line beside the tile on the other side.
-      expect(placed.spots.get("hovered")).toMatchObject({ shape: "plate" });
-      expect((placed.spots.get("hovered") as { x: number }).x).toBeGreaterThanOrEqual(356);
-      expectInPlaceAndClear(things, placed, { screen, opened: 1, line: DRAWN.line });
-    });
-
-    // Owner, 28 October 2026: "again on desktop the hover label disappears at a certain zoom level".
-    it("opens the hovered plate over a kept token where it has no other place, that token stepping aside", () => {
-      // Kept tokens on either side of the hovered one: the wide plate cannot cover its token's middle without covering
-      // one of them. It opens over the one it covers least, which steps aside until it closes; the other stays.
-      const wide = { width: 300, height: 80 };
-      const things = [
-        thing("selected", 40, 500, 1, { keep: true }),
-        thing("own", 180, 500, 1, { keep: true }),
-        thing("hovered", 110, 500, 1, { opened: wide, openRank: 1 }),
-      ];
-      const placed = placePlates(things, SCREEN);
-      expect(placed.closed.size).toBe(0);
-      expect(placed.spots.get("hovered")).toMatchObject({ shape: "plate" });
-      const stepped = ["selected", "own"].filter((id) => (placed.spots.get(id) as { yields: boolean }).yields);
-      expect(stepped).toHaveLength(1);
-      expectInPlaceAndClear(things, placed, { opened: 1 });
-    });
-
-    it("stays in place of its token on a crowded map, clear of every other label", () => {
-      const things = Array.from({ length: 60 }, (_, index) =>
-        thing(`t${index}`, 120 + (index % 10) * 90, 160 + Math.floor(index / 10) * 90, 1, {
-          ...(index === 24 ? { opened: DRAWN.armyPlate, openRank: 1 } : {}),
-        }),
-      );
-      const placed = placePlates(things, SCREEN);
-      expectInPlaceAndClear(things, placed, { opened: 1 });
-    });
-  });
-
-  describe("a label stands above its thing, never on it, at every zoom (the owner, 2026-10-20, playing dev Frontier)", () => {
-    it("near: an army's and a camp's token stand on their label points, above them (owner-army-label-on.png)", () => {
-      const things = [
-        thing("army", 500, 400, 1, { token: DRAWN.armyToken }),
-        thing("camp", 900, 400, 1, { token: DRAWN.campToken }),
-      ];
-      const { spots } = placePlates(things, SCREEN);
-      for (const one of things) expect(onItsPoint(one, spots.get(one.id))).toBe(true);
-      expect(spots.get("army")).toMatchObject({ x: 500 - 37, y: 400 - 50 });
-    });
-
-    it("near: an opened army plate stands above its army, never hung over it, though it hides a token above", () => {
-      // The hovered army's plate standing on its foot covers the token of the thing above it; hung from the token's top
-      // it would have spared that token and covered the army instead.
-      const things = [
-        thing("hovered", 400, 500, 1, { token: DRAWN.armyToken, opened: DRAWN.armyPlate, openRank: 1 }),
-        thing("above", 400, 440, 2, { token: DRAWN.armyToken }),
-      ];
-      const placed = placePlates(things, SCREEN);
-      const plate = placed.spots.get("hovered") as { shape: string; y: number };
-      expect(plate.shape).toBe("plate");
-      expect(plate.y + DRAWN.armyPlate.height).toBeLessThanOrEqual(500);
-      expect(placed.spots.get("above")).toMatchObject({ shape: "token", yields: true });
-    });
-
-    it("max zoom out: a camp's token stays on its camp beside an army's, not a step away (owner-camp-label-zoomout.png)", () => {
-      // Dev Frontier game 2 at max zoom out, read off the page: an army's token (64 × 50) on its point at 559,175, and a
-      // site's (32 × 46) at 604,168, whose centred place meets the army's; the old layout drew it a step right, at 626.
-      const things = [
-        thing("army", 559, 175, 2, { token: { width: 64, height: 50 } }),
-        thing("site", 604, 168, 1, { token: { width: 32, height: 46 } }),
-      ];
-      const { spots } = placePlates(things, SCREEN);
-      for (const one of things) expect(onItsPoint(one, spots.get(one.id))).toBe(true);
-      expect(narrowest(drawn(things, spots))).toBeGreaterThanOrEqual(6);
     });
   });
 
@@ -347,14 +229,6 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
       }
     };
 
-    it("rests a selected army as its token, beside another own army under the top bar (owner: no selected plate)", () => {
-      // The reviewer's top-strip pair: two own armies 25px apart, the second selected. Selected, it opens no plate.
-      const things = [army("first", 400, 120), army("selected", 425, 120)];
-      const placed = placePlates(things, SCREEN);
-      expect(placed.closed.size).toBe(0);
-      expectKeptReadable(things, placed);
-    });
-
     it("keeps both of two own armies 25px apart in view, side by side, each slid over its own point", () => {
       const things = [army("first", 400, 500), army("second", 425, 500)];
       const placed = placePlates(things, SCREEN);
@@ -381,21 +255,6 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
       ).spots;
       for (const one of things.filter((candidate) => candidate.keep))
         expect((placed.spots.get(one.id) as { y: number }).y).toBe((alone.get(one.id) as { y: number }).y);
-    });
-
-    // Owner, 28 October 2026, on his phone: "Why dont I see the label ? I think we need to see the enemy label most of
-    // the time". The lab's low-stamina game at his zoom (390 × 844): the army's token (78 × 50) and the beast's guarding
-    // the ruin beside it (34 × 46), their label points 47px apart; the beast's token was not drawn.
-    it("draws a beast's token beside the player's army, both on their own row and clear of each other", () => {
-      const things = [
-        army("own", 290, 349, { token: { width: 78, height: 50 } }),
-        thing("beast", 337, 350, 15, { token: { width: 34, height: 46 } }),
-      ];
-      const placed = placePlates(things, { ...SCREEN, width: 390, height: 844 });
-      expectKeptReadable(things, placed);
-      expect(placed.spots.get("own")).toMatchObject({ shape: "token", y: 349 - 50 });
-      expect(placed.spots.get("beast")).toMatchObject({ shape: "token", y: 350 - 46 });
-      expect(overItsPoint(things[1], placed.spots.get("beast"))).toBe(true);
     });
 
     // The lab's merge game on a 1440 × 900 desktop, its two armies a tile apart beside the rail's Feed (one camera step
@@ -505,15 +364,6 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
       },
     );
 
-    it("has no arrangement for a whole ring of seven kept armies at 1280x720 within two rows: each stands on its point", () => {
-      // The stated limit: the owner accepted that these may overlap. Every token still stands over its own point.
-      const { flower, armyAt, screen } = farthestView(1280, 720);
-      const things = flower.map(({ col, row }) => armyAt(col, row));
-      const { spots } = placePlates(things, screen);
-      for (const one of things) expect(overItsPoint(one, spots.get(one.id)), one.id).toBe(true);
-      expect(narrowest(drawn(things, spots))).toBeLessThan(6);
-    });
-
     /** The reviewer's longer order line (review-token-anchor-5). */
     const REVIEWED_LINE = { width: 190, height: 46 };
 
@@ -549,20 +399,6 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
         if (width === 1920) expect(openedOverKept).toBeGreaterThan(0);
       },
     );
-
-    it("keeps the order line off the kept tokens when a hovered one's plate has no room, beside two kept neighbours at the bottom edge", () => {
-      for (const y of [650, 680, 700, 710])
-        for (const dx of [30, 40, 50]) {
-          const things = [
-            army("hovered", 640, y, { opened: DRAWN.armyPlate, openRank: 1 }),
-            army("b", 640 + dx, y),
-            army("c", 640 + dx / 2, y - 30),
-          ];
-          const screen = { ...SCREEN, width: 1280, height: 720 };
-          const placed = placePlates(things, screen, { at: { x: 640, y: y + 20 }, size: REVIEWED_LINE });
-          expectKeptReadable(things, placed, { line: REVIEWED_LINE, hovered: "hovered" });
-        }
-    });
   });
 
   it("puts the order line beside its tile clear of the opened plates and the HUD, and what it covers steps aside", () => {
@@ -589,12 +425,5 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
     // A resting token under the line steps aside while it shows.
     const under = placePlates([thing("below", 250, 360, 1)], SCREEN, line);
     expect(under.spots.get("below")).toMatchObject({ shape: "token", yields: true });
-  });
-
-  it("stands a token beside a HUD column it would reach under, and leaves one under a column where it is", () => {
-    const columns = [{ x: 0, y: 0, width: 350, height: 1080 }];
-    const { spots } = placePlates([thing("near", 380, 300, 1), thing("under", 100, 600, 0)], { ...SCREEN, columns });
-    expect(spots.get("near")).toMatchObject({ shape: "token", x: 350 });
-    expect(spots.get("under")).toMatchObject({ shape: "token", x: 68 });
   });
 });

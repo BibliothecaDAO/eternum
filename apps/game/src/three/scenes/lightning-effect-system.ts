@@ -1,7 +1,7 @@
 import { AmbientLight, DirectionalLight, Scene } from "three";
 import type { ThunderBoltManager } from "@/three/managers/thunderbolt-manager";
 
-export interface LightningEffectDeps {
+interface LightningEffectDeps {
   scene: Scene;
   mainDirectionalLight: DirectionalLight;
   thunderBoltManager: ThunderBoltManager;
