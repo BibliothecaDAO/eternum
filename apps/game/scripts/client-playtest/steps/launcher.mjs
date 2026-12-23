@@ -1,6 +1,6 @@
 import { wordAt } from "../../words-table.mjs";
 import { completed, failed, round } from "../evidence.mjs";
-import { readUntil, watchFor } from "../wait.mjs";
+import { readUntil } from "../wait.mjs";
 
 const ROUNDS = 5;
 const REST_MS = 4_000;
@@ -52,7 +52,6 @@ const pressAndArrive =
     if (!at) throw new Error(`No ${label} drawn to press`);
     browser.run(["batch", `mouse move ${at.x} ${at.y}`, "mouse down", "mouse up"]);
     await standsAt(browser, place);
-    await watchFor(REST_MS);
     return {};
   };
 
@@ -84,7 +83,7 @@ const arrivedIn =
 const switchTo = (name, label, place) => ({
   name,
   play: pressAndArrive(label, place),
-  watchMs: 0,
+  watchMs: REST_MS,
   verify: arrivedIn(place),
 });
 
@@ -92,10 +91,9 @@ const restAtHome = {
   name: "home-still",
   async play({ browser }) {
     if ((await standsAt(browser, HOME)) !== HOME) throw new Error("Home was never drawn");
-    await watchFor(REST_MS);
     return {};
   },
-  watchMs: 0,
+  watchMs: REST_MS,
   verify: () => completed({}),
 };
 
