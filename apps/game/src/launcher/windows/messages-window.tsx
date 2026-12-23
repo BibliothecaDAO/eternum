@@ -36,7 +36,7 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
       ...conversations.map(({ other, last, unreadCount }) =>
         listRow({
           ...personOf(other),
-          detail: last.content,
+          detail: text(last.content, TYPE.label, TONE.muted, { lines: 1, writtenByPlayer: true }),
           end: [
             unreadCount > 0
               ? badge({ word: String(unreadCount), label: `${unreadCount} ${words.chat.unread}` })
