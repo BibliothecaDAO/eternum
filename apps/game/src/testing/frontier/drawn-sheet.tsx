@@ -5,7 +5,7 @@ import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
-import { LEAST_MARGIN } from "@/ui/features/frontier/frame/safe-area";
+import { readSafeArea } from "@/ui/features/frontier/frame/safe-area";
 
 import { giveTestPageAnInterfaceSurface } from "../interface-surface";
 
@@ -38,7 +38,8 @@ export const DrawnSheet = ({
   const surface = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     giveTestPageAnInterfaceSurface();
-    const size = { width: pageWidth - 2 * LEAST_MARGIN, height: PHONE.height };
+    const { left, right } = readSafeArea(surface.current!)(pageWidth, PHONE.height);
+    const size = { width: pageWidth - left - right, height: PHONE.height };
     const view = new UiView(surface.current!, kitOf(LOOK).viewStyle);
     const show = () => view.show(() => column([framePlaces.partIn(place)?.build({ ...size, look: LOOK })], size));
     show();
