@@ -2796,6 +2796,8 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private isDarkBeyondReach(hexCoords: HexPosition): boolean {
+    const { army, structure } = this.getHexagonEntity(hexCoords);
+    if (army || structure) return false;
     const isExplored = this.exploredTiles.get(hexCoords.col)?.has(hexCoords.row) === true;
     return !isExplored && this.refusalOf(hexCoords) === BEYOND_REACH;
   }
