@@ -68,7 +68,8 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, size: UiPageSize
   );
 }
 
-const lockBadge = () => badge({ iconUrl: iconUrl("lock"), tint: "line", face: "outlined", size: "large" });
+const lockBadge = (size: "regular" | "large" = "large") =>
+  badge({ iconUrl: iconUrl("lock"), tint: "line", face: "outlined", size });
 
 const armySkinCard = (
   { id, name, icon, held, worn, picked, pick }: ArmySkinChoice,
@@ -85,7 +86,7 @@ const armySkinCard = (
     state: worn ? "own" : held ? "plain" : "locked",
     vivid: true,
     chosen: picked,
-    corner: held ? undefined : lockBadge(),
+    corner: held ? undefined : lockBadge(pictureOnly ? "regular" : "large"),
     press: pick,
     attributes: { "data-army-skin": id, "data-held": String(held), ...(worn && { "data-worn": "" }) },
   });
