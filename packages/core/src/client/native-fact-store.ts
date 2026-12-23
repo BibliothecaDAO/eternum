@@ -282,6 +282,16 @@ export class NativeFactStore implements GameSyncStore {
     ]);
   }
 
+  sitesInRegion(
+    gameId: number,
+    spacing: number,
+    region: { col: number; row: number },
+  ): IterableIterator<NativeRows["ExpeditionSite"]> {
+    return this.rowsInGroup("ExpeditionSite", gameId, `region:${spacing}`, `${region.col}:${region.row}`, (site) => [
+      `${Math.floor(site.col / spacing)}:${Math.floor(site.row / spacing)}`,
+    ]);
+  }
+
   spiresAt(gameId: number, col: number, row: number): IterableIterator<NativeRows["ExpeditionSpire"]> {
     return this.rowsInGroup("ExpeditionSpire", gameId, "tile", `${col}:${row}`, (spire) =>
       spire.location ? [`${spire.location.x}:${spire.location.y}`] : [],

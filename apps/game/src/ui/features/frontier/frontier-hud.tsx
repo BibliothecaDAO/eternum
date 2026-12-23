@@ -44,6 +44,7 @@ import { MatchShop } from "./shop/match-shop";
 import { ShopOpener } from "./shop/shop-opener";
 import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
 import { OpeningProvider } from "./opening/opening-context";
+import { useMarkMapLesson } from "./opening/map-lesson";
 import { OpeningNotice } from "./opening/opening-notice";
 import { useOpening } from "./opening/use-opening";
 import { useSiteAlertOffer } from "./opening/use-site-alert-offer";
@@ -76,6 +77,7 @@ export const FrontierHud = (props: FrontierHudProps) => {
     visit ? null : realm,
     openedSurface,
   );
+  useMarkMapLesson(line);
   const offer = useSiteAlertOffer(offerDue);
   const opening = useMemo(
     () => ({ line, offer, dismiss, skipAll, lessonOwed }),

@@ -42,6 +42,7 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { accountAddress, useAccountStore } from "@/hooks/store/use-account-store";
 import { resolveMovementStamina, type MovementStaminaResolution } from "@/lib/army-stamina/movement-affordability";
 import { resolveStoredWorldmapCameraDistance, useCameraZoomStore } from "@/hooks/store/use-camera-zoom-store";
+import { type MapLesson, useMapLessonStore } from "@/hooks/store/use-map-lesson-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import {
   getCurrentPlayRouteBootToken,
@@ -89,7 +90,7 @@ import {
 import { LAYER_VIEW_REQUEST_EVENT, type LayerViewRequest } from "@/three/scenes/worldmap-layer-request";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { LeftView } from "@/types";
-import { ambushingFoesAt, darkGrowthPercent } from "@bibliothecadao/eternum/expeditions";
+import { ambushingFoesAt, darkGrowthPercent, isNearHome } from "@bibliothecadao/eternum/expeditions";
 import {
   armyOaths,
   armyRealmSpire,
@@ -314,6 +315,7 @@ import {
 } from "@/ui/features/frontier/hud/order-tip";
 import { realmStock } from "@/ui/features/frontier/hud/army-order";
 import { realmWait, staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
+import { lessonHighlights } from "./lesson-highlights";
 import { lineSizeOnPage, type PlacedLine, PointerOrderTip } from "./worldmap-order-tip";
 import { getGameModeId } from "@/config/game-modes";
 import {
@@ -2731,7 +2733,7 @@ export default class WorldmapScene extends WarpTravel {
       hud: this.hudCarriesOrderVerb()
         ? {
             pinned: pinned?.col === hexCoords.col && pinned.row === hexCoords.row,
-            refused: this.orderRefusals.has(key),
+            refused: this.orderRefusals.has(key) || this.isDarkBeyondReach(hexCoords),
           }
         : undefined,
     });
@@ -2739,6 +2741,8 @@ export default class WorldmapScene extends WarpTravel {
       this.actAtHex(hexCoords);
     } else if (order === "why") {
       this.showTileFacts(hexCoords);
+      if (this.isDarkBeyondReach(hexCoords))
+        this.pointerOrderTip.sayRefusal(hexCoords, words.orderRefusal[BEYOND_REACH.reason]);
       return true;
     } else if (order === "pin" && !this.hudCarriesOrderVerb()) {
       this.openOrderPreview(hexCoords);
@@ -2787,6 +2791,11 @@ export default class WorldmapScene extends WarpTravel {
     if (planned) return planned;
     if (this.selectedArmyId() === null || getLiveWorldmapEntityActions().actionPaths.has(key)) return undefined;
     return BEYOND_REACH;
+  }
+
+  private isDarkBeyondReach(hexCoords: HexPosition): boolean {
+    const isExplored = this.exploredTiles.get(hexCoords.col)?.has(hexCoords.row) === true;
+    return !isExplored && this.refusalOf(hexCoords) === BEYOND_REACH;
   }
 
   /** The attack the rules refused for stamina, as they would have drawn it: from the army's tile to the target's. */
@@ -3621,6 +3630,17 @@ export default class WorldmapScene extends WarpTravel {
     this.selectedArmyOrders.offer(entityId, viewer);
   }
 
+  private showMapLesson(lesson: MapLesson | null): void {
+    this.lightLessonTarget(lesson);
+    this.refreshSelectedArmyOrders();
+    if (lesson?.kind === "attack" && this.selectedOrderableArmyId() !== null)
+      this.openTargetCardForSelectedArmy(lesson.tile);
+  }
+
+  private lightLessonTarget(lesson: MapLesson | null): void {
+    this.highlightHexManager.setTeachHex(lesson?.kind === "attack" ? sceneHexOf(lesson.tile) : null);
+  }
+
   /** The selected army, while this scene shows it orders: none when switched off, mid chunk switch or spectating. */
   private selectedOrderableArmyId(): ID | null {
     if (this.isSwitchedOff || this.isChunkTransitioning || useUIStore.getState().isSpectating) return null;
@@ -3759,7 +3779,15 @@ export default class WorldmapScene extends WarpTravel {
     });
 
     const paths = actionPaths.getPaths();
-    const highlightedHexes = actionPaths.getHighlightDescriptors();
+    const highlightedHexes = lessonHighlights(
+      actionPaths.getHighlightDescriptors(),
+      useMapLessonStore.getState().lesson,
+      (hex) =>
+        isNearHome(
+          this.game.store.require("SettlementRules", { game_id: configManager.getActiveGameId() }),
+          contractHexOf(hex),
+        ),
+    );
 
     this.updateEntityActionPaths(paths, actionPaths.getRefusals());
     this.highlightHexManager.highlightHexes(highlightedHexes, this.landEdgesOf(selectedEntityId, highlightedHexes));
@@ -7967,6 +7995,8 @@ export default class WorldmapScene extends WarpTravel {
     this.refreshTerrainPropOccupancy();
     this.updateEntityActionPaths(new Map());
     this.highlightHexManager.highlightHexes([]);
+    this.highlightHexManager.setTeachHex(null);
+    this.lightLessonTarget(useMapLessonStore.getState().lesson);
     this.hoverLabelManager.onHexLeave();
     this.hoverMapSite(null);
     this.clearTileEntityCache();
@@ -8063,6 +8093,8 @@ export default class WorldmapScene extends WarpTravel {
         () => this.syncMapLayer(),
       ),
     );
+    this.storeSubscriptions.push(useMapLessonStore.subscribe(({ lesson }) => this.showMapLesson(lesson)));
+    this.showMapLesson(useMapLessonStore.getState().lesson);
     this.storeSubscriptions.push(offerSelectedArmyOrdersAtOutcome((entityId) => this.offerOrdersAtOutcome(entityId)));
     this.storeSubscriptions.push(onPlayRouteBootStarted(() => this.announceEntryReadinessWhileShown()));
     this.syncMapLayer();

@@ -8,7 +8,9 @@ export interface OpeningContext {
   readonly hasBarracks: boolean;
   readonly troopsAtHome: number;
   readonly deployedArmies: number;
-  readonly hasExplored: boolean;
+  readonly hasFoundEnemy: boolean;
+  readonly enemyStands: boolean;
+  readonly hasWonFight: boolean;
   readonly hasOpenOathPick: boolean;
   readonly hasSwornOath: boolean;
   readonly hasEssence: boolean;
@@ -25,7 +27,6 @@ export interface OpeningContext {
   readonly inEthereal: boolean;
   readonly inDeep: boolean;
   readonly dayEndingSoon: boolean;
-  readonly hasAspectRace: boolean;
   readonly fragmentsSold: boolean;
   readonly outOfStamina: boolean;
   readonly hasRelic: boolean;
@@ -89,9 +90,19 @@ export const OPENING = {
     teacher: 4,
     parts: [],
     skipForVeteran: true,
-    reachedWhen: (ctx) => ctx.hasExplored,
-    showsWhen: (ctx) => ctx.deployedArmies > 0 && !ctx.hasExplored,
-    completesWhen: (ctx) => ctx.hasExplored,
+    reachedWhen: (ctx) => ctx.hasFoundEnemy,
+    showsWhen: (ctx) => ctx.deployedArmies > 0 && !ctx.hasFoundEnemy,
+    completesWhen: (ctx) => ctx.hasFoundEnemy,
+  },
+  attack: {
+    icon: "attack",
+    teacher: 1,
+    parts: [],
+    skipForVeteran: true,
+    reachedWhen: (ctx) => ctx.hasWonFight,
+    showsWhen: (ctx) => ctx.deployedArmies > 0 && ctx.enemyStands && !ctx.hasWonFight,
+    completesWhen: (ctx) => ctx.hasWonFight,
+    readyWhen: (rules) => rules.firstFight !== undefined,
   },
   oath: {
     icon: "shrine",
@@ -142,17 +153,8 @@ export const OPENING = {
     teacher: 1,
     parts: [],
     reachedWhen: (ctx) => ctx.questRunning,
-    showsWhen: (ctx) => ctx.hasExplored && ctx.questRunning && !ctx.questProgressed,
+    showsWhen: (ctx) => ctx.hasFoundEnemy && ctx.questRunning && !ctx.questProgressed,
     completesWhen: (ctx) => ctx.questProgressed || ctx.dailyQuestClaimable || ctx.dailyQuestClaimed,
-  },
-  aspects: {
-    icon: "hyperstructure",
-    teacher: "own",
-    parts: [],
-    reachedWhen: (ctx) => (ctx.hasExplored && ctx.hasAspectRace) || ctx.inDeep,
-    showsWhen: (ctx) => ctx.hasExplored && ctx.hasAspectRace,
-    completesWhileShowing: (ctx) => ctx.openedSeason,
-    readyWhen: (rules) => rules.ownAspect !== undefined,
   },
   spire: {
     icon: "spire",
