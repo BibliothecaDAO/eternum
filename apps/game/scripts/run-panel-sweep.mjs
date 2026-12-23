@@ -23,7 +23,7 @@ import {
 import { boxOfFace, labelFace, labelFaces } from "./client-playtest/map-labels.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
-import { SETTLE_RESET, settledPage } from "./proof-wait.mjs";
+import { GAME_PLAYABLE, SETTLE_RESET, settledPage } from "./proof-wait.mjs";
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
@@ -137,7 +137,7 @@ async function waitForPlayableMap(browser) {
   const ready = await readUntil(
     () =>
       browser.read(`JSON.stringify({
-        playable: (window.__eternumGameEntryTimeline ?? []).some((m) => m.name === "world-interactive"),
+        playable: ${GAME_PLAYABLE},
         hasHud: ${HUD_DRAWN},
       })`),
     (state) => Boolean(state?.playable && state?.hasHud),

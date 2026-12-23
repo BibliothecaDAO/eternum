@@ -8,7 +8,6 @@ import {
   contextLossErrors,
   deriveBootMetrics,
   evaluatePlaytestSummary,
-  hasEntryFinished,
   selectPlaytestGame,
   summarizePlaytestResults,
   summarizeRpcSends,
@@ -105,13 +104,6 @@ describe("deriveBootMetrics for a player", () => {
     });
     expect(metrics.enterClickToPlayableMs).toBe(2100);
     expect(metrics.firstByteToPlayableMs).toBeNull();
-  });
-});
-
-describe("hasEntryFinished", () => {
-  it("waits for world-interactive, not for entry-ready", () => {
-    expect(hasEntryFinished({ milestones: [{ name: "entry-ready", elapsedMs: 2500 }] })).toBe(false);
-    expect(hasEntryFinished({ milestones: [{ name: "world-interactive", elapsedMs: 9500 }] })).toBe(true);
   });
 });
 

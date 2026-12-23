@@ -4,6 +4,7 @@ import { join, relative } from "node:path";
 import LAUNCH_ARGS from "../lib/browser-launch-args.json" with { type: "json" };
 import { spawnAgentBrowser } from "../lib/agent-browser.mjs";
 import { holdPageTouch } from "../lib/page-touch.mjs";
+import { GAME_PLAYABLE } from "../proof-wait.mjs";
 import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION, MAP_SHARE_EXPRESSION } from "./hud-layout.mjs";
 import { backOffSync, watchFor } from "./wait.mjs";
 
@@ -197,9 +198,7 @@ const OBSERVE_EXPRESSION = `JSON.stringify({
     .map((panel) => panel.getAttribute("aria-label")),
   pressed: [...document.querySelectorAll('button[aria-pressed="true"], [aria-label="Places"] [role="tab"][aria-selected="true"]')].map((button) => button.getAttribute("aria-label")),
   worldmapDistance: JSON.parse(localStorage.getItem("eternum-camera-zoom") ?? "null")?.state?.worldmapDistance ?? null,
-  playable:
-    document.documentElement.dataset.place !== "gate" &&
-    (window.__eternumGameEntryTimeline ?? []).some((milestone) => milestone.name === "world-interactive"),
+  playable: ${GAME_PLAYABLE},
   timeOrigin: performance.timeOrigin,
   now: performance.now(),
 })`;

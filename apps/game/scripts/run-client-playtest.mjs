@@ -36,7 +36,6 @@ import {
   deriveBootMetrics,
   evaluatePlaytestSummary,
   failed,
-  hasEntryFinished,
   hasLabPageFinished,
   LAB_PAGE_READY_WATCH,
   RENDERER_MODES,
@@ -64,6 +63,7 @@ import { holdProfiles } from "./client-playtest/profile-lock.mjs";
 import { Cancelled, createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import { readUntil, watchFor } from "./client-playtest/wait.mjs";
+import { GAME_PLAYABLE } from "./proof-wait.mjs";
 import { STAGING_ORIGIN } from "../src/config/app-address.ts";
 
 /**
@@ -827,7 +827,7 @@ function waitForEntrySnapshot(browser, owner, timeoutMs, game) {
 }
 
 const hasBootFinished = (snapshot, game) =>
-  game.home || (game.page ? hasLabPageFinished(snapshot) : hasEntryFinished(snapshot));
+  game.home || (game.page ? hasLabPageFinished(snapshot) : snapshot.playable === true);
 
 const lastProbe = (record) => record.steps.findLast(({ probe }) => probe)?.probe ?? record.bootProbe;
 
@@ -898,6 +898,7 @@ const ENTRY_SNAPSHOT_EXPRESSION = `JSON.stringify((() => {
       ? null
       : Math.round(performance.now() - window.__eternumGameEntryStartMs),
     milestones: window.__eternumGameEntryTimeline ?? [],
+    playable: ${GAME_PLAYABLE},
     navigationTiming: navigation
       ? {
           domComplete: Math.round(navigation.domComplete),

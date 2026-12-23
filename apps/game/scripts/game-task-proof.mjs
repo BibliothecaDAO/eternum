@@ -1,5 +1,5 @@
 import { GAME_TASKS } from "./game-tasks.mjs";
-import { MAP_CAMERA, PAGE_AT_REST, sameCameraHex, waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { MAP_CAMERA, PAGE_AT_REST, sameCameraHex, waitFor, GAME_PLAYABLE } from "./proof-wait.mjs";
 import { readUntil, readUntilStill } from "./client-playtest/wait.mjs";
 
 /** The sizes a task runs at: a desktop, a phone upright, and the same phone on its side (the compact HUD's two lanes). */
@@ -151,7 +151,7 @@ export const proveTask = async (b, base, addresses, name, layout, out) => {
       screenshots: [await shot(b, out, `task-${name}-${layout}-not-ready.png`)],
       problem: "map not ready",
     };
-  await waitFor(b, WORLD_INTERACTIVE, READY_TIMEOUT_MS);
+  await waitFor(b, GAME_PLAYABLE, READY_TIMEOUT_MS);
   const presses = task.presses.filter((each) => !each.layout || each.layout === layout);
   // A token this run alone writes (a message's words), which its reading finds again.
   const token = `${name}-${Date.now().toString(36)}`;

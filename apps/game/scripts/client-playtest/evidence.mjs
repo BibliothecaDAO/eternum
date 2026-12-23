@@ -119,10 +119,6 @@ export const LAB_PAGE_READY_WATCH = `(() => {
 })()`;
 export const LAB_PAGE_READY_SEEN = `JSON.stringify({ timeOrigin: performance.timeOrigin, readyMs: window.__playtest?.seenAt("lab-page-ready") ?? null })`;
 
-export function hasEntryFinished(snapshot) {
-  return Boolean(snapshot.milestones?.some((milestone) => milestone.name === "world-interactive"));
-}
-
 /**
  * One step's numbers, from the probe read when the step ended: frame intervals, draws, long animation frames, inputs,
  * heap, the map labels' element count, and Herald messages to the frame after them. A step whose page reloaded is measured on the new page, with what
