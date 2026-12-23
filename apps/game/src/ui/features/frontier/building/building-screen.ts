@@ -3,7 +3,6 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
-import { realmShortfall } from "@/ui/design-system/kit/reasons";
 import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
 import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
@@ -11,7 +10,8 @@ import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types
 import { compareTable } from "../compare-table";
 import { troopTraits } from "../deploy/troop-figures";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
-import { firstMissing, type Need, needLine, type TreeNode } from "../research/research-tree";
+import { isPrice, type PerHour, researchReason } from "../research/research-reason";
+import { firstMissing, type Need, type TreeNode } from "../research/research-tree";
 import { combatMarkOf } from "../sites/combat-mark";
 import { verbFoot } from "../verb-foot";
 
@@ -20,12 +20,10 @@ export interface CardMakes {
   rate: string;
 }
 
-type PriceNeed = Extract<Need, { kind: "essence" }>;
-
 export interface BuildingOrders {
   sending: boolean;
   fix: (need: Need) => Fix | undefined;
-  perHour: (kind: PriceNeed["kind"]) => number | undefined;
+  perHour: PerHour;
   onResearch: () => void;
   removal: {
     asking: boolean;
@@ -182,15 +180,7 @@ const researchFoot = (node: TreeNode, orders: BuildingOrders, look: HudLook) => 
   );
 };
 
-const isPrice = (need: Need): need is PriceNeed => need.kind === "essence";
-
 const refusalOf = (need: Need, { fix, perHour }: BuildingOrders): Refusal => ({
-  reason: isPrice(need)
-    ? realmShortfall(
-        need.kind,
-        { held: Math.floor(need.have), perHour: perHour(need.kind), limit: undefined },
-        need.need,
-      )
-    : { kind: "failed", line: needLine(need) },
+  reason: researchReason(need, perHour),
   fix: fix(need),
 });

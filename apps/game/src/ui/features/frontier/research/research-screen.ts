@@ -6,6 +6,7 @@ import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { PRICE_FACES } from "@/ui/design-system/kit/price-faces";
+import { reasonLine } from "@/ui/design-system/kit/reasons";
 import type { Fix } from "@/ui/design-system/kit/refusal";
 import { type Rank, words } from "@/ui/design-system/kit/words";
 import { rankGem } from "@/ui/features/frontier/army/army-parts";
@@ -18,6 +19,7 @@ import {
   type TroopType,
 } from "@bibliothecadao/types";
 
+import { isPrice, type PerHour, researchReason } from "./research-reason";
 import {
   type Branch,
   doctrineEffectLine,
@@ -40,6 +42,7 @@ export interface ResearchView {
   castleLevel: number;
   sending: (node: TreeNode) => boolean;
   fixFor: (need: Need, node: TreeNode) => Fix | undefined;
+  perHour: PerHour;
   pick: (key: string) => void;
   troop: TroopType | null;
   pickTroop: (troop: TroopType) => void;
@@ -171,22 +174,14 @@ const priceLine = (node: TreeNode, look: HudLook): UiNode | undefined => {
 
 const NEED_ICONS = { essence: "essence", castle: "realm" } as const satisfies Record<string, IconMeaning>;
 
-const needText = (need: Need, tint: "muted" | "bad", { type, tone }: HudLook): UiBox =>
+const openNeed = (need: Need, reason: string, { type, tone }: HudLook): UiBox =>
   row(
     [
       image(iconUrl(need.kind === "node" ? need.icon : NEED_ICONS[need.kind]), SMALL_ICON),
-      text(needLine(need), type.label, tone[tint], { shrink: true }),
+      text(reason, type.label, tone.bad, { shrink: true }),
     ],
     { gap: 4, align: "center", shrink: true, element: { tag: "span", attributes: { "data-lock-reason": "" } } },
   );
-
-const metNeed = (need: Need, { type, tone }: HudLook): UiBox =>
-  row([image(iconUrl("check"), SMALL_ICON), text(needLine(need), type.label, tone.muted, { shrink: true })], {
-    gap: 4,
-    align: "center",
-    shrink: true,
-    element: { tag: "span", attributes: { "data-met-requirement": "" } },
-  });
 
 const choiceOf = (view: ResearchView, nodes: readonly TreeNode[], look: HudLook): UiBox => {
   const node = nodes.find(({ key }) => key === view.picked);
@@ -214,22 +209,15 @@ const pickedNode = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[]
     }),
     ...(doctrine ? [troopPick(view, look)] : []),
     ...(moves ? [kitOf(look).notice({ tint: "warn", line: moves })] : []),
-    row(
-      [
-        row(
-          done
-            ? [text(states.done, type.strong, tone.good)]
-            : [priceLine(node, look), ...needsOf(node, look), waitsForTroop(node, view) && pickFirst(look)],
-          {
-            grow: 1,
-            gap: 8,
-            wrap: true,
-            align: "center",
-          },
-        ),
-        !done && row(verbsOf(node, view, look), { gap: 8, align: "center" }),
-      ],
-      { gap: 8, align: "center", element: { tag: "div", attributes: { "data-research-footer": "" } } },
+    column(
+      done
+        ? [text(states.done, type.strong, tone.good)]
+        : [
+            ...reasonsOf(node, view, look),
+            waitsForTroop(node, view) && pickFirst(look),
+            row(verbsOf(node, view, look), { gap: 8, align: "center" }),
+          ],
+      { gap: 6, element: { tag: "div", attributes: { "data-research-footer": "" } } },
     ),
   ];
 };
@@ -254,27 +242,37 @@ const troopPick = ({ troop, pickTroop }: ResearchView, look: HudLook): UiBox =>
     })),
   });
 
-const needsOf = (node: TreeNode, look: HudLook): UiNode[] =>
-  node.needs.flatMap((need) => {
-    if (need.kind === "essence") return [];
-    if (!need.met) return [needText(need, "bad", look)];
-    return node.branch === "castle" && need.kind === "castle" ? [metNeed(need, look)] : [];
+const reasonsOf = (node: TreeNode, { perHour }: ResearchView, look: HudLook): UiNode[] => {
+  const missing = node.needs.filter((need) => !need.met && (node.state === "short" || !isPrice(need)));
+  const met = node.needs.filter((need) => need.met && need.kind === "castle" && node.branch === "castle");
+  return [
+    ...missing.map((need) => openNeed(need, reasonLine(researchReason(need, perHour)), look)),
+    ...met.map((need) => metNeed(need, look)),
+  ];
+};
+
+const metNeed = (need: Need, { type, tone }: HudLook): UiBox =>
+  row([image(iconUrl("check"), SMALL_ICON), text(needLine(need), type.label, tone.muted, { shrink: true })], {
+    gap: 4,
+    align: "center",
+    shrink: true,
+    element: { tag: "span", attributes: { "data-met-requirement": "" } },
   });
 
-const verbsOf = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[] => {
+const verbsOf = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[] => [
+  row([priceLine(node, look)], { grow: 1 }),
+  wayOn(node, view, look),
+];
+
+const wayOn = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
+  const { button } = kitOf(look);
   const missing = firstMissing(node);
-  const fix = node.state === "ready" || !missing ? undefined : view.fixFor(missing, node);
-  const upgrade = kitOf(look).button(
-    words.researchTree.upgrade,
-    () => view.research(node, node.doctrine ? view.troop : null),
-    {
-      kind: "primary",
-      disabled: node.state !== "ready" || waitsForTroop(node, view),
-      busy: view.sending(node) ? words.researching : undefined,
-    },
-  );
-  return [
-    ...(fix ? [kitOf(look).button(fix.word, fix.onFix, { iconUrl: fix.icon && iconUrl(fix.icon) })] : []),
-    { ...upgrade, element: { ...upgrade.element!, label: researchActionName(node) } },
-  ];
+  const fix = missing && view.fixFor(missing, node);
+  if (fix) return button(fix.word, fix.onFix, { iconUrl: fix.icon && iconUrl(fix.icon) });
+  const upgrade = button(words.researchTree.upgrade, () => view.research(node, node.doctrine ? view.troop : null), {
+    kind: "primary",
+    disabled: node.state !== "ready" || waitsForTroop(node, view),
+    busy: view.sending(node) ? words.researching : undefined,
+  });
+  return { ...upgrade, element: { ...upgrade.element!, label: researchActionName(node) } };
 };

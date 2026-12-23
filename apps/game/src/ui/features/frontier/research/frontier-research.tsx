@@ -29,6 +29,7 @@ export const FrontierResearch = ({
     castleLevel: realm.base.level,
     sending: actions.sending,
     fixFor: (need, node) => actions.fixFor(need, node, nodes ?? []),
+    perHour: actions.perHour,
     pick: setPicked,
     research: actions.research,
     close: onClose,

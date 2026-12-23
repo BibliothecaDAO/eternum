@@ -508,6 +508,7 @@ describe("the build sheet", () => {
     const shortLine = refusalIn(short.host);
     expect(shortLine).toMatch(/^Needs [\d,]+ Labor, have 0 · /);
     expect(shortLine?.endsWith(words.noProduction)).toBe(true);
+    expect(short.card("Farm").textContent).not.toContain(words.noProduction);
     expect(short.build()?.disabled).toBe(true);
     expect(short.host.textContent).not.toContain("Explore");
     short.close();

@@ -1668,7 +1668,6 @@ const WALLET_PAY_WORDS = {
   token: (token: string, chain: string) => `${token} on ${chain}`,
   balance: (held: string) => `Holds ${held}`,
   noFee: "No network fee",
-  pay: (cents: number, token: string, chain: string) => `Pay ${formatDollars(cents)} with ${token} on ${chain}`,
   back: "Back to Shop",
   nothingPayable: (cents: number) =>
     `This wallet does not have ${formatDollars(cents)} in a supported token. Add funds or switch wallet.`,

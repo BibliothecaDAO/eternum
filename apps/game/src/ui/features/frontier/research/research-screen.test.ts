@@ -11,9 +11,11 @@ import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
+import { reasonLine } from "@/ui/design-system/kit/reasons";
 import { words } from "@/ui/design-system/kit/words";
 
 import { COMPLETE_ROWS_REALM, EARLY_REALM, MID_REALM } from "./progression-fixture";
+import { researchReason } from "./research-reason";
 import { researchScreen, type ResearchView } from "./research-screen";
 import {
   type Need,
@@ -55,6 +57,7 @@ const show = (realm: RealmResearchFacts, given: Partial<ResearchView> = {}, on: 
     castleLevel: realm.castleLevel,
     sending: () => false,
     fixFor: () => undefined,
+    perHour: () => undefined,
     pick: vi.fn(),
     troop: null,
     pickTroop: vi.fn(),
@@ -119,30 +122,37 @@ it("researches the picked row from the one button at the foot, outside the tree'
   expect(seenText(one("[data-choice-description]")!)).toBe(fields.gives.line);
 });
 
-it("holds a locked row's button, says why, and offers the step that opens it", () => {
+it("says why a locked row is held and offers the step that opens it in place of Upgrade", () => {
   const onFix = vi.fn();
   const fixFor = (need: Need) => (need.kind === "castle" ? { word: tree.levelUpCastle, onFix } : undefined);
-  const { research: order } = show(MID_REALM, { picked: STAMINA, fixFor });
+  show(MID_REALM, { picked: STAMINA, fixFor });
   expect(said([...footer().querySelectorAll("[data-lock-reason]")])).toContain(
     tree.needsLevel(rankName(RealmLevels.Empire)),
   );
-  const held = verb(nodeOf(MID_REALM, STAMINA))!;
-  held.click();
-  expect(order).not.toHaveBeenCalled();
+  expect(verb(nodeOf(MID_REALM, STAMINA))).toBeNull();
   buttonSeen(footer(), tree.levelUpCastle)!.click();
   expect(onFix).toHaveBeenCalledOnce();
 });
 
-it("marks a price the realm cannot pay, on the card and at the foot, and holds the button", () => {
+it("holds a locked row's Upgrade when no step opens it", () => {
+  const { research: order } = show(MID_REALM, { picked: STAMINA });
+  const upgrade = verb(nodeOf(MID_REALM, STAMINA))!;
+  upgrade.click();
+  expect([upgrade.disabled, vi.mocked(order).mock.calls]).toEqual([true, []]);
+});
+
+it("marks a price the realm cannot pay beside Upgrade, says why, and holds the button", () => {
   const broke = { ...MID_REALM, essence: 0 };
   const short = readResearchTree(broke).find(({ state }) => state === "short")!;
   const { research: order } = show(broke, { picked: short.key });
-  for (const place of [card(short.key), footer()]) {
-    expect(pricesIn(place)).toHaveLength(1);
-    expect(pricesIn(place)[0]!.endsWith(tree.states.short)).toBe(true);
-  }
+  const price = pricesIn(footer()).filter((label) => label.endsWith(tree.states.short));
+  expect(price).toHaveLength(1);
   verb(short)!.click();
   expect(order).not.toHaveBeenCalled();
+  const need = short.needs.find(({ kind, met }) => kind === "essence" && !met)!;
+  expect(said([...footer().querySelectorAll("[data-lock-reason]")])).toEqual([
+    reasonLine(researchReason(need, () => undefined)),
+  ]);
 });
 
 it("keeps what a finished row gives, with no button left", () => {

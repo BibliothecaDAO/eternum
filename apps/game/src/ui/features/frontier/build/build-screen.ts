@@ -172,19 +172,16 @@ const cardPrice = (standing: BuildTile["standing"], look: HudLook): UiBox =>
         ],
         { gap: 4, align: "center" },
       ),
-      standing.kind === "price" && standing.short?.wait !== undefined && waitFor(standing.short.wait, look),
+      standing.kind === "price" && typeof standing.short?.wait === "number" && waitFor(standing.short.wait, look),
     ],
     { align: "center", element: { tag: "span", attributes: { "data-build-price": "" } } },
   );
 
-const waitFor = (wait: Wait, { type, tone }: HudLook): UiBox =>
-  row(
-    [
-      image(iconUrl("hourglass"), 12),
-      text(wait === "never" ? words.noProduction : formatShortDuration(wait), type.badge, tone.muted, { shrink: true }),
-    ],
-    { gap: 2, align: "center" },
-  );
+const waitFor = (seconds: number, { type, tone }: HudLook): UiBox =>
+  row([image(iconUrl("hourglass"), 12), text(formatShortDuration(seconds), type.badge, tone.muted, { shrink: true })], {
+    gap: 2,
+    align: "center",
+  });
 
 const madeRate = (
   { icon, rate }: NonNullable<BuildTile["makes"]>,

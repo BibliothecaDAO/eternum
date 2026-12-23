@@ -926,6 +926,7 @@ const LabResearch = ({ realm }: { realm: RealmResearchFacts }) => {
     castleLevel: realm.castleLevel,
     sending: () => false,
     fixFor: () => undefined,
+    perHour: () => undefined,
     pick: setPicked,
     research: noop,
     close: noop,

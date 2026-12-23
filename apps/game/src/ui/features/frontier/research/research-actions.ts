@@ -1,12 +1,16 @@
 import { useGame } from "@/hooks/context/game-context";
+import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useAllInFlight } from "@/hooks/store/use-actions-in-flight";
 import type { Fix } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
-import type { NativeRows } from "@bibliothecadao/eternum/game-client";
+import { type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { TroopType } from "@bibliothecadao/types";
 
 import { useGoToFrontierPlace } from "../frontier-home";
+import { realmPerHour } from "../hud/army-order";
+import { FRONTIER_STORES } from "../stores";
+import type { PerHour } from "./research-reason";
 import type { Need, TreeNode } from "./research-tree";
 import { researchKey, sendResearch } from "./send-research";
 
@@ -14,6 +18,10 @@ export const useResearchActions = (realm: NativeRows["Structure"], openNode: (ke
   const { setup, account } = useGame();
   const goToPlace = useGoToFrontierPlace(realm);
   const researching = useAllInFlight("research");
+  const tick = useCurrentDefaultTick();
+
+  const perHour: PerHour = (kind) =>
+    realmPerHour(setup.store, safeInteger(realm.entity_id), FRONTIER_STORES[kind].resource, tick);
 
   const sending = (node: TreeNode) => researching.has(researchKey(realm, node.row));
 
@@ -38,5 +46,5 @@ export const useResearchActions = (realm: NativeRows["Structure"], openNode: (ke
     }
   };
 
-  return { sending, research, fixFor };
+  return { sending, research, fixFor, perHour };
 };
