@@ -1183,9 +1183,10 @@ export async function visitOtherRealms({ browser }) {
 async function visitRow(browser, index) {
   const before = browser.observe();
   const from = browser.read(ROUTE_HEX_EXPRESSION);
-  const row = await visitFromTheBoard(browser, index);
-  if (!row) return { row: null };
-  const realm = await arrives(browser, "Realm", "hex");
+  const visit = await visitFromTheBoard(browser, index);
+  if (!visit) return { row: null };
+  const { row } = visit;
+  const realm = visit.map && (await arrives(browser, "Realm", "hex"));
   const realmHex = browser.read(ROUTE_HEX_EXPRESSION);
   await pressPlace(browser, "Map");
   const map = await arrives(browser, "Map", "map");
@@ -1220,7 +1221,9 @@ export async function visitFromTheBoard(browser, index) {
   browser.read(
     `(() => { document.querySelectorAll(${JSON.stringify(RIVAL_ROWS)})[${index}].querySelector("button").click(); return true; })()`,
   );
-  return row;
+  const map = await arrives(browser, "Map", "map");
+  if (map) await pressPlace(browser, "Realm");
+  return { row, map };
 }
 
 export async function selectTheReadiestArmy({ browser }) {

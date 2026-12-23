@@ -108,7 +108,6 @@ import {
   skipTheTutorial,
   spireArmyPicked,
   spireCardOffers,
-  pressPlace,
   visitFromTheBoard,
   waitFor,
   zoomCloser,
@@ -1317,16 +1316,11 @@ const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui
   .map(({ name, box }) => name + " at " + [box.left, box.top, box.right, box.bottom].map(Math.round).join(",")))`;
 
 async function visitTheNeighbour({ browser }) {
-  const row = await visitFromTheBoard(browser, 0);
-  if (!row) return { row };
-  const map = await waitFor(browser, (seen) => seen.playable && onTheMap(seen), SCENE_WAIT_MS);
-  if (!map) return { row, map };
-  await pressPlace(browser, "Realm");
+  const visit = await visitFromTheBoard(browser, 0);
+  if (!visit?.map) return { row: null, ...visit };
   const realm = await waitFor(browser, (seen) => seen.playable && onTheBoard(seen), SCENE_WAIT_MS);
-  return { row, map, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
+  return { ...visit, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
 }
-
-const onTheMap = (seen) => seen.scene === "map" && seen.rendered === "map";
 
 const onTheBoard = (seen) => seen.scene === "hex" && seen.rendered === "hex";
 
