@@ -1,6 +1,5 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it } from "vitest";
 
 import { useCover, useOpeningCover } from "./opening-cover";
@@ -49,12 +48,7 @@ const Opening = ({ name }: { name: PlaceName }) => {
   useOpeningCover(name);
   return null;
 };
-const open = (name: PlaceName) =>
-  show(
-    <MemoryRouter>
-      <Opening name={name} />
-    </MemoryRouter>,
-  );
+const open = (name: PlaceName) => show(<Opening name={name} />);
 const way = () => document.documentElement.dataset.way;
 
 it("says Going home while home opens after a match and until its picture has faded, and nowhere else", async () => {
