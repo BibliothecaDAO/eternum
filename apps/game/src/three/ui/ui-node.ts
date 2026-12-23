@@ -76,6 +76,7 @@ export interface UiMove {
   x: number;
   y: number;
   scale: number;
+  opacity?: number;
 }
 
 interface UiPlacement {

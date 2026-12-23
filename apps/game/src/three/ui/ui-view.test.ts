@@ -4,7 +4,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
-import { column, image, row, stack, text, type UiColor, type UiNode, type UiPaint } from "./ui-node";
+import { column, image, row, stack, text, type UiColor, type UiMove, type UiNode, type UiPaint } from "./ui-node";
 import { textLines, textWidth } from "./ui-type";
 import { type UiPainter, UiView } from "./ui-view";
 
@@ -317,7 +317,7 @@ it("keeps a mark and its number on one line, and breaks a word longer than the l
 });
 
 it("draws what a view holds where the view stands, its named parts with it, and nothing while it answers none", () => {
-  let at: { x: number; y: number; scale: number } | null = { x: 30, y: 20, scale: 2 };
+  let at: UiMove | null = { x: 30, y: 20, scale: 2, opacity: 0.5 };
   const moves: unknown[] = [];
   const lines: string[] = [];
   const painter: UiPainter = {
@@ -340,7 +340,7 @@ it("draws what a view holds where the view stands, its named parts with it, and 
     view.draw(painter);
     const label = surface.querySelector<HTMLElement>('[aria-label="Label"]')!;
     const content = label.parentElement!;
-    expect(moves).toEqual([{ x: 20, y: 20, scale: 2 }]);
+    expect(moves).toEqual([{ x: 20, y: 20, scale: 2, opacity: 0.5 }]);
     expect(content.style.transform).toBe("translate(30px,20px) scale(2)");
     expect(label.style.pointerEvents).toBe("none");
     at = null;

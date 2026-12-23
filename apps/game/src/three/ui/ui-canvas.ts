@@ -28,7 +28,7 @@ import {
 import { MeshBasicNodeMaterial, type Node, type TextureNode } from "three/webgpu";
 
 import { UI_SPRITE_MAX_PX, UiAtlas, type UiAtlasRenderer, type UiSprite } from "./ui-atlas";
-import type { UiColor, UiImage, UiMove, UiPaint, UiRing, UiText } from "./ui-node";
+import { fainter, type UiColor, type UiImage, type UiMove, type UiPaint, type UiRing, type UiText } from "./ui-node";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
 import { cutInNine, tileFor, type TilePiece, tileSidePx, type UiDisc, type UiTile } from "./ui-tile";
 import { textWidth, typeKeyOf } from "./ui-type";
@@ -49,7 +49,7 @@ const FIRST_CAPACITY = 1024;
 const CLEAR: UiColor = [0, 0, 0, 0];
 const WHOLE: UiColor = [1, 1, 1, 1];
 const TALLEST_LETTERS = 1.5;
-const STILL: UiMove = { x: 0, y: 0, scale: 1 };
+const STILL: Required<UiMove> = { x: 0, y: 0, scale: 1, opacity: 1 };
 const RASTER_STEPS = 16;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
@@ -122,8 +122,9 @@ export class UiCanvas implements UiPainter {
   moved(by: UiMove, draw: () => void): void {
     const { move, raster } = this;
     const scale = move.scale * by.scale;
+    const opacity = move.opacity * (by.opacity ?? 1);
     const [x, y] = [move.x + by.x * move.scale, move.y + by.y * move.scale];
-    this.move = scale === 1 ? { x: this.snap(x), y: this.snap(y), scale } : { x, y, scale };
+    this.move = scale === 1 ? { x: this.snap(x), y: this.snap(y), scale, opacity } : { x, y, scale, opacity };
     this.raster = this.ratio * Math.max(1 / RASTER_STEPS, Math.round(scale * RASTER_STEPS) / RASTER_STEPS);
     draw();
     this.move = move;
@@ -389,9 +390,7 @@ export class UiCanvas implements UiPainter {
     const fields = [
       [x, y, width, height],
       source,
-      fill,
-      fillTo,
-      border,
+      ...[fill, fillTo, border].map((color) => fainter(color, this.move.opacity)),
       shape,
       [clip.left, clip.top, clip.right, clip.bottom],
       [clip.radius, mark.hexagon ? 1 : 0, ...(mark.dash ?? [0, 0])],

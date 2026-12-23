@@ -90,3 +90,24 @@ it("draws everything a view shows on a larger picture when its first one is too 
 it("says so when even its largest picture cannot hold what a view shows", () => {
   expect(paintDrawings(40)).toEqual({ drawn: 32, sheets: [2048, 4096], complaints: 1 });
 });
+
+it("thins everything a view draws by the view's own opacity, a view within a view by both", () => {
+  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
+  canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+  const paint = { fill: [1, 0, 0, 1], border: [0, 0, 1, 0.5], borderWidth: 2 } as const;
+  const at = { x: 0, y: 0, scale: 1 };
+  canvas.paint((painter) => {
+    painter.moved({ ...at, opacity: 0.5 }, () => {
+      painter.plate(0, 0, 10, 10, paint, PAGE);
+      painter.moved({ ...at, opacity: 0.5 }, () => painter.plate(0, 0, 10, 10, paint, PAGE));
+    });
+    painter.moved(at, () => painter.plate(0, 0, 10, 10, paint, PAGE));
+  });
+  const strengths = (field: string) =>
+    [0, 1, 2].map((index) => (canvas.mesh.geometry as InstancedBufferGeometry).getAttribute(field).getW(index));
+  expect([strengths("uiFill"), strengths("uiFillTo"), strengths("uiBorder")]).toEqual([
+    [0.5, 0.25, 1],
+    [0.5, 0.25, 1],
+    [0.25, 0.125, 0.5],
+  ]);
+});

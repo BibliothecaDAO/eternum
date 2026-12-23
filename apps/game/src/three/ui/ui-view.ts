@@ -453,11 +453,12 @@ export class UiView {
     const view = placed.node.view();
     this.mirror.move(placed.id, view);
     if (!view) return;
-    const { scale } = view;
+    const { scale, opacity } = view;
     const by = {
       x: placed.x * (1 - scale) + view.x,
       y: (placed.y + shift) * (1 - scale) + view.y,
       scale,
+      opacity,
     };
     painter.moved(by, () => drawIn(seenFrom(by, clip)));
   }
