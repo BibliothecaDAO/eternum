@@ -1,4 +1,4 @@
-import { aspectName, formatExact } from "@bibliothecadao/types";
+import { aspectName, formatExact, orders } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { RosterRow } from "@/launcher/season/season-screen";
@@ -107,6 +107,18 @@ it("lists each player with their Glory and visits a rival from their row, never 
   expect(rows).toHaveLength(1);
   rows[0]!.click();
   expect(visit).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  [360, false],
+  [375, true],
+])("keeps the names whole at %i wide, the Order's crest beside them only where both fit", (width, crested) => {
+  const order = orders.find(({ orderId }) => orderId === 1)!;
+  const roster = raceOf().roster as Extract<Race["roster"], { state: "ready" }>;
+  const { surface } = draw(raceOf({ roster: { ...roster, rows: [rosterRow(1, "3,750", { order })] } }), { width });
+  const row = surface.querySelector<HTMLElement>("[data-roster] ol > li")!;
+  expect(row.textContent).toContain("Lord1");
+  expect(row.textContent!.includes(order.orderName)).toBe(crested);
 });
 
 it("opens What's new from its button, and Go to Deep from the foot", () => {
