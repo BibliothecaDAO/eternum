@@ -110,6 +110,7 @@ export class UiLayout {
   }
 
   private asItFits(node: UiNode, width: number): UiNode {
+    if (node.kind === "text") return lettersThatFit(node, width);
     if (node.kind !== "box" || !node.squeezed) return node;
     return this.measure(node, Infinity).width > width + 0.5 ? node.squeezed : node;
   }
@@ -126,7 +127,7 @@ export class UiLayout {
 
   private sizeOf(node: UiNode, most: number): Size {
     if (node.kind === "image" || node.kind === "ring") return { width: node.width, height: node.height };
-    if (node.kind === "text") return sizeOfText(node, most);
+    if (node.kind === "text") return sizeOfText(lettersThatFit(node, most), most);
     if (node.kind === "input") {
       const [top, right, bottom, left] = node.pad ?? NO_PAD;
       const width = Number.isFinite(most) ? most : left + right;
@@ -329,6 +330,15 @@ export function slack(align: UiBox["align"], free: number): number {
 }
 
 const linesOf = ({ text, style, lines }: UiText, width: number): string[] => textLines(text, style, width + 0.5, lines);
+
+function lettersThatFit(node: UiText, width: number): UiText {
+  const { text, style, lines, leastSize } = node;
+  if (leastSize === undefined) return node;
+  const widest = largest((lines === 1 ? [text] : text.split(" ")).map((part) => textWidth(part, style)));
+  if (widest <= width + 0.5) return node;
+  const size = Math.max(leastSize, Math.floor((style.size * width) / widest));
+  return { ...node, style: { ...style, size, spacing: style.spacing && (style.spacing * size) / style.size } };
+}
 
 function sizeOfText(node: UiText, most: number): Size {
   const lines = linesOf(node, most);

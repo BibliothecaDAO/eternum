@@ -31,7 +31,6 @@ const STAMINA_INSET = 4;
 const STAMINA_LEAST = 36;
 const ROW_HEIGHT = 24;
 const ROW_GAP = 6;
-const PLATE_PAD = 8;
 const PAINTING = 20;
 
 const plateSide = ({ relation, watched }: MapPlate): "own" | "ally" | "foe" | undefined => {
@@ -175,7 +174,7 @@ const openedFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox =>
       },
     ),
   );
-  return kitOf(look).mapLabel.opened(rows, { tint, height: rows.length * ROW_HEIGHT + PLATE_PAD, selected });
+  return kitOf(look).mapLabel.opened(rows, { tint, height: rows.length * ROW_HEIGHT, selected });
 };
 
 const segmentNode = (look: HudLook, segment: PlateSegment, tint: UiColor): UiNode => {

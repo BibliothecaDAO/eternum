@@ -103,6 +103,7 @@ export const titled = (style: UiTextStyle): UiTextStyle => ({
   weight: APP_TYPE.game.weight,
 });
 
+export const LEAST_TITLE = 14;
 const NEAR = { size: 27, line: 32 } as const;
 const FAR = { size: 17, line: 21 } as const;
 const LARGE = { size: 20, line: 24 } as const;
