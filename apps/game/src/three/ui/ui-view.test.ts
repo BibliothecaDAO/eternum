@@ -350,6 +350,12 @@ it("keeps a mark and its number on one line, and breaks a word longer than the l
   expect(textLines("one/two", TYPE.label, textWidth("one/t", TYPE.label))).toEqual(["one/", "two"]);
 });
 
+it("breaks a word wider than its line between letters, and loses none of them", () => {
+  const address = `0x${"4a7c".repeat(16)}`;
+  const lines = textLines(address, TYPE.label, textWidth(address.slice(0, 20), TYPE.label));
+  expect([lines.length > 1, lines.join("")]).toEqual([true, address]);
+});
+
 it("draws what a view holds where the view stands, its named parts with it, and nothing while it answers none", () => {
   let at: UiMove | null = { x: 30, y: 20, scale: 2, strength: 0.5 };
   const moves: unknown[] = [];
