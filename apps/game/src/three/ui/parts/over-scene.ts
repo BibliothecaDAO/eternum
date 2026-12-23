@@ -34,7 +34,7 @@ type TitleTint = keyof UiLook["title"];
 type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint; waits?: boolean };
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
-const SIGN = { width: 38, height: 34, across: 24 };
+const SIGN = { width: 46, height: 41, across: 30, playHeight: 84, aboveWord: 14 };
 const BUSY_MARK = 24;
 const WAIT_MARK = 32;
 const BEYOND_EDGE = 64;
@@ -74,7 +74,7 @@ const signOver = (url: string): UiBox =>
     height: SIGN.height,
     align: "center",
     justify: "center",
-    offset: [0, -BIG_BUTTON.height / 2],
+    offset: [0, -SIGN.playHeight / 2],
     silent: true,
   });
 
@@ -96,12 +96,12 @@ export const overSceneOf = (look: UiLook) => {
         }),
         note && text(note, type.label, ink, { lines: 1 }),
       ],
-      { align: "center" },
+      { align: "center", pad: [options.signUrl ? SIGN.aboveWord : 0, 0, 0, 0] },
     );
     return plate(
       stack([said, options.signUrl && signOver(options.signUrl)], {
         width: Math.max(usual, Math.ceil(textWidth(word, letters)) + BIG_BUTTON.beside * 2),
-        height: BIG_BUTTON.height,
+        height: options.signUrl ? SIGN.playHeight : BIG_BUTTON.height,
         align: "center",
         justify: "center",
         element: bigButtonElement(options),

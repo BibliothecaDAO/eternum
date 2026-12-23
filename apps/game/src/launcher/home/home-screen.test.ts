@@ -4,6 +4,7 @@ import { orders, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { nonEmpty } from "@/testing/non-empty";
 import { orderSign, SIGN_PICTURE } from "@/three/constants/kit-pictures";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import type { UiNode } from "@/three/ui/ui-node";
@@ -189,10 +190,9 @@ const signsFor = (order: number | null) =>
 
 it("sets the player's own Order on Play, whichever it is, and nothing for a player without one", () => {
   expect(signsFor(null)).toEqual([]);
-  expect(orders.length).toBeGreaterThan(0);
-  for (const { orderId } of orders) {
+  for (const { orderId } of nonEmpty(orders)) {
     const signs = [SIGN_PICTURE, orderSign(orderMeaning(orderId))];
     expect(signsFor(orderId)).toEqual(signs);
-    expect(signs.filter((url) => !existsSync(`public${url}`))).toEqual([]);
+    expect(signs.map((url) => existsSync(`public${url}`))).toEqual([true, true]);
   }
 });
