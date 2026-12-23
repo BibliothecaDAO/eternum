@@ -143,8 +143,6 @@ vi.spyOn(console, "error").mockImplementation(() => undefined);
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { buttonSaying } from "@/testing/launcher-page";
 
-import { FOOTER_COLUMNS } from "@/shell/frame/footer-links";
-import { LEGAL_PAGES } from "@/shell/frame/legal-pages";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { archivedSeason } from "@/shell/season-tab/archive/archive";
 import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
@@ -180,9 +178,6 @@ const mount = async (width: number) => {
             <Route path="/season" element={<SeasonView />} />
             <Route path="/results/:id" element={<Opened />} />
             <Route path="/p/:player" element={<Opened />} />
-            {LEGAL_PAGES.map(({ to }) => (
-              <Route key={to} path={to} element={<Opened />} />
-            ))}
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -316,39 +311,6 @@ const endedRace = () => ({
 });
 const pastRows = (container: HTMLElement) =>
   [...container.querySelectorAll("[data-past-seasons] button[data-row]")].map((row) => row.textContent);
-
-it.each(LEGAL_PAGES)("opens $to from its own link at the end of the page, for a visitor too", async ({ word, to }) => {
-  reads.directory = answered({ games: [] });
-  const { container, unmount } = await mount(390);
-  try {
-    const link = [...container.querySelectorAll<HTMLAnchorElement>("[data-game-interface] a[href]")].find(
-      (twin) => twin.textContent === word,
-    );
-    press(link!);
-    await opens(container, to);
-  } finally {
-    await unmount();
-  }
-});
-
-it("holds every link of the other pages' footer, another site's in a new tab", async () => {
-  reads.directory = answered({ games: [] });
-  const { container, unmount } = await mount(390);
-  try {
-    const shown = [...container.querySelectorAll<HTMLAnchorElement>("[data-game-interface] a[href]")].filter(
-      ({ textContent }) => textContent !== words.back,
-    );
-    expect(shown.map((link) => [link.textContent, link.getAttribute("href"), link.target])).toEqual(
-      FOOTER_COLUMNS.flatMap(({ links }) => links).map(({ word, to }) => [
-        word,
-        to,
-        to.startsWith("/") ? "" : "_blank",
-      ]),
-    );
-  } finally {
-    await unmount();
-  }
-});
 
 it.each([
   ["a season is live", [FRONTIER]],

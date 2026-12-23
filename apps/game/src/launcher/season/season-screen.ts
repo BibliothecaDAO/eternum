@@ -26,7 +26,6 @@ import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status
 import { placeFrame } from "../place-frame";
 import { racePartsOf } from "./race-parts";
 import type { Purse } from "../use-purse";
-import { FOOTER_COLUMNS } from "@/shell/frame/footer-links";
 import type { GloryRow } from "@/shell/season-tab/glory-rows";
 
 export interface PlayerFace {
@@ -138,7 +137,7 @@ export function seasonScreen(
   size: ScreenSize,
 ): UiBox {
   const side = Math.max(size.phone ? 16 : 24, (size.width - PAGE_MAX_WIDTH) / 2);
-  const page = column([...pageParts(view, actions, size), footerLinks(actions)], {
+  const page = column(pageParts(view, actions, size), {
     key: "page",
     width: size.width,
     height: size.height - HEAD_ROOM,
@@ -209,17 +208,6 @@ function pageParts(view: SeasonView, actions: SeasonActions, size: ScreenSize): 
         : [row([{ ...board, grow: 1.65 }, column(aside, { gap: 24, grow: 1 })], { gap: 24, align: "start" })]),
   ];
 }
-
-const footerLinks = ({ open }: SeasonActions): UiBox =>
-  column(
-    FOOTER_COLUMNS.map(({ title, links }) =>
-      row(
-        links.map(({ word, to }) => button(word, () => open(to), { kind: "quiet", size: "small", href: to })),
-        { key: title, gap: 8, wrap: true, justify: "center", element: { tag: "section", label: title } },
-      ),
-    ),
-    { key: "footer" },
-  );
 
 const playButton = ({ play }: SeasonActions): UiBox =>
   button(words.app.play, play, { kind: "primary", iconUrl: art("play") });

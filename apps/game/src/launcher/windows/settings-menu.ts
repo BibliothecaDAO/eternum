@@ -1,8 +1,9 @@
-import { badge, button, loadingRows, portrait } from "@/three/ui/ui-kit";
-import { row, type UiBox } from "@/three/ui/ui-node";
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { badge, button, loadingRows, panel, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
+import { image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { COMMUNITY_LINKS, REALMS_WORLD_LINK } from "@/shell/frame/footer-links";
 import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
 import { deviceSwitch } from "./alerts-window";
@@ -11,6 +12,7 @@ import { smallWindow, type SmallWindow } from "./small-window";
 import type { SignInMethod } from "./use-sign-in-methods";
 
 const FACE = 38;
+const NETWORK = { height: 52, icon: 24 } as const;
 
 export type SettingsPart =
   | "sound"
@@ -84,7 +86,8 @@ export const settingsMenu = (view: SettingsMenu): SmallWindow => {
           danger: true,
           press: () => view.open("deletion"),
         }),
-      legalTexts(view.openText),
+      communityLine(view.openText),
+      quietLine(view.openText),
     ],
   });
 };
@@ -95,16 +98,37 @@ const personRows = ({ player, open, signIn }: SettingsMenu): UiBox[] => {
   return accountRows(player, open);
 };
 
-const LEGAL_TEXTS = [
-  { word: words.footer.short.terms, path: SHELL_ROUTE_PATHS.terms },
-  { word: words.footer.short.privacy, path: SHELL_ROUTE_PATHS.privacy },
-  { word: words.footer.short.credits, path: SHELL_ROUTE_PATHS.credits },
+const QUIET_LINKS = [
+  { word: words.footer.short.terms, to: SHELL_ROUTE_PATHS.terms },
+  { word: words.footer.short.privacy, to: SHELL_ROUTE_PATHS.privacy },
+  { word: words.footer.short.credits, to: SHELL_ROUTE_PATHS.credits },
+  REALMS_WORLD_LINK,
 ];
 
-const legalTexts = (open: (path: string) => void): UiBox =>
+const communityLine = (open: (path: string) => void): UiBox =>
   row(
-    LEGAL_TEXTS.map(({ word, path }) =>
-      button(word, () => open(path), { kind: "quiet", size: "small", href: path, grow: 1 }),
+    COMMUNITY_LINKS.map(({ word, to, icon }) =>
+      panel({
+        key: word,
+        face: "quiet",
+        height: NETWORK.height,
+        grow: 1,
+        gap: 4,
+        align: "center",
+        justify: "center",
+        href: to,
+        press: () => open(to),
+        voice: "click",
+        body: [image(iconUrl(icon), NETWORK.icon), text(word, TYPE.label, TONE.muted, { lines: 1 })],
+      }),
+    ),
+    { element: { tag: "section", label: words.footer.community } },
+  );
+
+const quietLine = (open: (path: string) => void): UiBox =>
+  row(
+    QUIET_LINKS.map(({ word, to }) =>
+      button(word, () => open(to), { kind: "quiet", size: "small", href: to, grow: 1 }),
     ),
     { gap: 8 },
   );
