@@ -641,7 +641,7 @@ it("fades a list's own marks at each end that hides something, and at no other",
   let ends: string[] = [];
   const painter: UiPainter = {
     ...NOTHING_DRAWN,
-    line: (_x, _y, _line, _node, { fade }) => {
+    image: (_x, _y, _node, { fade }) => {
       if (fade) ends.push(`${fade.above > 0 ? "top" : ""}${fade.below > 0 ? "foot" : ""}`);
     },
   };

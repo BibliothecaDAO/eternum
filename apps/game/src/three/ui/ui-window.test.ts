@@ -365,7 +365,7 @@ it.each([
   vi.unstubAllGlobals();
   const small = button("Reply", () => {}, { size: "small" });
   const chip = kitOf(APP_LOOK).chip("Mute", { press: () => {} });
-  pointed.show(() => stack([small, chip], { width: 300, height: 200, align: "center" }));
+  pointed.show(() => column([stack([small, chip], { width: 300, height: 200, align: "center" })]));
   for (const [name, drawn] of [
     ["Reply", small.height!],
     ["Mute", chip.height!],
