@@ -10,7 +10,7 @@ import {
   VEIL_DEPTH,
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { rankedText, ResourcesIds, StructureType } from "@bibliothecadao/types";
+import { rankedText, ResourcesIds, sharedWords, StructureType } from "@bibliothecadao/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -349,7 +349,8 @@ it("draws the guard of a fight far from the player's armies from Herald's row of
       clear: null,
     });
     const read = await draw(fightAt(far));
-    expect(read.words).toBe(`Krump attacked ${siteDisplayName(far)} · Army lost`);
+    expect(read.words).toBe(`Krump attacked ${siteDisplayName(far)}`);
+    expect(told.outcome).toEqual({ word: sharedWords.armyLost, tone: "neutral" });
     expect(paintings()).toEqual([painting]);
   }
 });
