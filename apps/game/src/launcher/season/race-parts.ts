@@ -234,27 +234,25 @@ export const racePartsOf = (look: UiLook) => {
       tip: tip({ title: name }),
     });
 
-  const boardTabs = (race: RaceBoard, actions: RaceActions, { phone, pictureOverTabs = false }: BoardRoom): UiBox =>
-    column(
-      [
-        tabs<AspectId | 0>({
-          label: words.season.gloryLeaderboard,
-          ...(pictureOverTabs ? { face: "under" as const, phone } : {}),
-          choices: [
-            { key: 0, label: words.season.allPlayers, iconUrl: pictureOverTabs ? art("crown") : undefined },
-            ...aspects.map(({ id, name }) => ({
-              key: id,
-              label: name,
-              iconUrl: art(aspectMeaning(id)),
-              tint: aspectTone(id),
-            })),
-          ],
-          chosen: race.board,
-          choose: actions.chooseBoard,
-        }),
+  const boardTabs = (race: RaceBoard, actions: RaceActions, { phone, pictureOverTabs = false }: BoardRoom): UiBox => {
+    const boards = {
+      label: words.season.gloryLeaderboard,
+      choices: [
+        { key: 0 as const, label: words.season.allPlayers, iconUrl: pictureOverTabs ? art("crown") : undefined },
+        ...aspects.map(({ id, name }) => ({
+          key: id,
+          label: name,
+          iconUrl: art(aspectMeaning(id)),
+          tint: aspectTone(id),
+        })),
       ],
-      { pad: [8, phone ? 8 : 16, 8, phone ? 8 : 16] },
-    );
+      chosen: race.board,
+      choose: actions.chooseBoard,
+    };
+    return column([tabs<AspectId | 0>(pictureOverTabs ? { ...boards, face: "under", phone } : boards)], {
+      pad: [8, phone ? 8 : 16, 8, phone ? 8 : 16],
+    });
+  };
 
   const gloryBoard = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiBox =>
     panel({
