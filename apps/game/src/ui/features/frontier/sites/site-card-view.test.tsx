@@ -615,7 +615,7 @@ it("titles a single roaming Wraith by its species", () => {
     root.render(
       <SiteCardView
         site="Beasts"
-        beast={{ name: "Wraith", beast: "wraith", combatClass: "Archer" }}
+        beast={{ name: BEASTS.wraith.name, beast: "wraith", combatClass: "Archer" }}
         army={null}
         guard={314}
         fight={undefined}
@@ -625,8 +625,8 @@ it("titles a single roaming Wraith by its species", () => {
       />,
     ),
   );
-  expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("Wraith");
-  const token = host.querySelector('[data-guard-token][aria-label="Wraith 314"]');
+  expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(BEASTS.wraith.name);
+  const token = host.querySelector(`[data-guard-token][aria-label="${BEASTS.wraith.name} 314"]`);
   expect(markOf(token, wordTable.combatMark.bow)).toBeTruthy();
 });
 

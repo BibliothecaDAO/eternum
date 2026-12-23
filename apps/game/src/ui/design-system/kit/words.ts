@@ -541,7 +541,7 @@ const ACHIEVEMENTS = {
     SCHOLAR: "Learn research levels",
     GARDENER: "3 nature kinds beside one building",
     FIGHTER: `Beat guards on the ${layerName(0)}`,
-    OATHKEEPER: "Swear Oaths at shrines or Oathsworn",
+    OATHKEEPER: `Swear Oaths at shrines or ${sharedWords.beastNames.wraith}`,
     WELL_FINDER: "Use wells on the map",
     TACTICIAN: "Beat foes half your size, low losses",
     EXPLORER: "Reveal tiles in the Dark",
@@ -1058,7 +1058,7 @@ const OPENING_WORDS = {
   lines: {
     "season0-welcome": (rules: OpeningRules) =>
       `Welcome back. Four ${FACTION.other} race in the ${DEEP}. The ${sharedWords.aspectOf(ownAspectLabel(rules.ownAspect))} leads you.`,
-    oath: () => "Swear an Oath found at shrines or Oathsworn. It lasts until the day ends.",
+    oath: () => `Swear an Oath found at shrines or ${sharedWords.beastNames.wraith}. It lasts until the day ends.`,
     "day-end": () => "Today's map, armies, and cart go when the day ends.",
     deep: () => `${DEEP} poison keeps killing troops, faster near the Heart. Hold sites to earn.`,
     spire: (rules: OpeningRules) =>

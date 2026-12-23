@@ -90,7 +90,7 @@ const BEAST_NAMES = {
   cyclops: "Grain Raiders",
   hydra: "Hydra",
   tarrasque: "Tarrasque",
-  wraith: "Wraith",
+  wraith: "Oathsworn",
   banshee: "Banshee",
   basilisk: "Basilisk",
   lich: "Lich",

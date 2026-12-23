@@ -656,7 +656,7 @@ const beastFamilies = [
     veil: beastOf("herd", 1).name,
   },
   {
-    name: "Oathsworn",
+    name: beastOf("band", 0).name,
     icon: beastMeaning(beastOf("band", 0).model),
     ...guardMark(true),
     pays: `Oath pick (${n(CONTRACT.oathDrawCount)} Oaths)`,

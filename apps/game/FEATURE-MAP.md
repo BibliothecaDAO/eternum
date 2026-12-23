@@ -33,7 +33,7 @@ reserve troops.
 Frontier fight cards and Events share **Victory**, **Army lost** and **Guard holds**. Events, the Log and Today name a
 site by its one name, the map label's (and a rename): "clientlane2 vs Ashford · Victory", "Ashford: Victory, lost 84,
 guard 154 to 0", "Ashford cleared", "Ashford found"; its guard's species is the fight's forces ("507 T1 Knight vs 154
-Wraith") and a find's kind. A roaming beast's card is titled by its species; the fight result retains that species'
+Oathsworn") and a find's kind. A roaming beast's card is titled by its species; the fight result retains that species'
 portrait after the guard clears. The Log shows recorded resource rewards and troop losses, even after the army is gone;
 a Log click returns to the recorded tile. Historical events remain readable. A Frontier founding line names the settler
 without its off-map settlement coordinate.
@@ -935,15 +935,15 @@ with the new day. Lab: `/lab/game?scenario=camp-fight`.
 
 Standing sites share one species identity between model, plate, selected card and a fight's forces in history. Each
 site's beast is read from one table by family and layer (`BEASTS` in `packages/types/src/words/nouns.ts`): on the
-Surface, roaming Beasts show Grain Raiders for a herd and Wraith for a band (its guard's troops tell them apart: Archers
-are a band), a camp shows Forge Brutes, a rift Essence Weavers hovering above it and a ruin Wyvern in its masonry; in
-the Surface's Dark a herd, a camp and a rift each show a stronger one (`SURFACE_DARK_BEASTS`). Each layer below has its
-own beast of the same family and mark; a beast without its own model stands as its fallback's model at its own size. A
-game without a Deep (the base, Devcon and playground presets) has a fourth personal layer, whose beasts are the ones
-Season 0 showed there (`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth layer is the Deep. Explore on each army tracks
-its own empty-reveal streak across the personal layers. Detection changes the limit for the army that holds it. Spire
-rolls still belong to the Realm and layer. Every beast has its own subtle GPU idle, one line of its row (`idle`):
-planted breathing, a lifting shroud (the Wraith and its band) or the fey's hover and wings; a beast standing on
+Surface, roaming Beasts show Grain Raiders for a herd and Oathsworn for a band (its guard's troops tell them apart:
+Archers are a band), a camp shows Forge Brutes, a rift Essence Weavers hovering above it and a ruin Wyvern in its
+masonry; in the Surface's Dark a herd, a camp and a rift each show a stronger one (`SURFACE_DARK_BEASTS`). Each layer
+below has its own beast of the same family and mark; a beast without its own model stands as its fallback's model at its
+own size. A game without a Deep (the base, Devcon and playground presets) has a fourth personal layer, whose beasts are
+the ones Season 0 showed there (`DEEPLESS_FOURTH_LAYER_BEASTS`); Season 1's fourth layer is the Deep. Explore on each
+army tracks its own empty-reveal streak across the personal layers. Detection changes the limit for the army that holds
+it. Spire rolls still belong to the Realm and layer. Every beast has its own subtle GPU idle, one line of its row
+(`idle`): planted breathing, a lifting shroud (the Oathsworn) or the fey's hover and wings; a beast standing on
 another's model keeps its own motion (the rift's deeper beasts breathe on the fey's). Instance phases differ; clearing a
 site removes its guard and standing effects. All standing beasts and their landmarks share the settlements' south-facing
 orientation, toward the fixed map camera at every hex and zoom. The idle motion remains in model-local coordinates.

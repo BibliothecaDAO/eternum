@@ -135,7 +135,7 @@ describe("Frontier guard identity", () => {
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Beasts, TroopType.Archer), 1, 9)).toEqual({
       beast: "wraith",
-      name: "Wraith",
+      name: BEASTS.wraith.name,
       scale: 1,
     });
     expect(() => readStandingFrontierBeast(withDeep(fourth(StructureType.Ruin)), 1, 9)).toThrow(
@@ -167,7 +167,7 @@ describe("Frontier guard identity", () => {
   it("names each family's beast by layer, a stronger Loot Survivor tier deeper", () => {
     const named = (family: Parameters<typeof beastsOfFamily>[0]) => beastsOfFamily(family).map(({ name }) => name);
     expect(named("herd")).toEqual([BEASTS.cyclops.name, "Hydra", "Tarrasque"]);
-    expect(named("band")).toEqual(["Wraith", "Banshee", "Lich"]);
+    expect(named("band")).toEqual([BEASTS.wraith.name, "Banshee", "Lich"]);
     expect(named("camp")).toEqual([BEASTS.troll.name, "Golem", "Ettin"]);
     expect(named("rift")).toEqual([BEASTS.fairy.name, "Kappa", "Kitsune"]);
     expect(named("ruin")).toEqual(["Wyvern", "Ammit", "Minotaur"]);
