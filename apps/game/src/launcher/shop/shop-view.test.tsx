@@ -412,7 +412,8 @@ it.each<[string, Partial<MomentRows>, string[]]>([
   playerWith(moments);
   const { page } = await openShop();
   await settled(() => expect(packsOn(page)).toEqual(["Welcome", ...opened, ...ALWAYS.slice(1)]));
-  expect(page.textContent?.includes(words.shop.closesWithBoon)).toBe(opened.includes("Boon"));
+  const boon = page.querySelector('[data-shop-pack="Boon"]');
+  expect(boon?.textContent?.includes(words.shop.closesWithBoon) ?? false).toBe(opened.includes("Boon"));
 });
 
 it.each<[string, Partial<MomentRows>]>([
@@ -426,22 +427,19 @@ it.each<[string, Partial<MomentRows>]>([
 });
 
 const closedPacksOn = (page: Element) =>
-  [...page.querySelectorAll<HTMLElement>("[data-shop-pack-closed]")].map((row) => ({
-    pack: row.getAttribute("data-shop-pack-closed"),
-    said: row.textContent,
-    sells: row.querySelector("button:not(:disabled)") !== null,
-  }));
+  [...page.querySelectorAll("[data-shop-pack-closed]")].map((row) => row.getAttribute("data-shop-pack-closed"));
 
 it("says when each pack not open yet opens, and sells none of them", async () => {
   playerWith({ castle: RealmLevels.City, claimed: ["City"] });
   const { page } = await openShop();
-  const waiting = ["Kingdom", "Empire", "Boss", "Boon"] as const;
-  await settled(() => expect(closedPacksOn(page).map(({ pack }) => pack)).toEqual(waiting));
-  for (const [at, pack] of waiting.entries()) {
-    const row = closedPacksOn(page)[at]!;
-    expect(row.said).toContain(words.shop.packOpensWhen[pack]);
-    expect(row.said).toContain(words.fragmentsPage.price(SHOP_PACKS[pack].cents));
-    expect(row.sells).toBe(false);
+  await settled(() => expect(closedPacksOn(page)).toEqual(["Kingdom", "Empire", "Boss", "Boon"]));
+  for (const pack of ["Kingdom", "Empire", "Boss", "Boon"] as const) {
+    expect(page.querySelector(`[data-shop-pack-closed="${pack}"]`)!.textContent).toContain(
+      words.shop.packOpensWhen[pack],
+    );
+    const price = priceOf(page, words.shop.packs[pack])!;
+    expect(price.textContent).toBe(words.fragmentsPage.price(SHOP_PACKS[pack].cents));
+    expect(price.disabled).toBe(true);
   }
 });
 
