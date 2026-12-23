@@ -76,13 +76,16 @@ const GIFT_PICTURE = 40;
 const PRODUCTS = Object.keys(STORE_PRODUCTS) as (keyof typeof STORE_PRODUCTS)[];
 
 const layoutOf = ({ phone }: ShelfRoom) => (phone ? "phone" : "desktop");
-const isViolet = ({ buy, owned = false }: Ware): boolean => buy !== null && !owned;
+const tagState = ({ buy, owned = false }: Ware): "owned" | "off" | undefined => {
+  if (buy === null) return "off";
+  return owned ? "owned" : undefined;
+};
 
 const tagOf = (ware: Ware, tag: { width: number; height: 46 | 38 | 34 }): UiBox =>
   price({
     value: ware.owned ? words.shop.owned : ware.price,
     iconUrl: ware.inFragments && !ware.owned ? iconUrl("fragment") : undefined,
-    off: !isViolet(ware),
+    state: tagState(ware),
     tag,
   });
 

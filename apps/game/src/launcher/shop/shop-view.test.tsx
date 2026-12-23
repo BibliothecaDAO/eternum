@@ -129,6 +129,7 @@ vi.mock("@/shell/herald", async (original) => ({
   useAwaitDirectoryBlock: () => gameCommands.awaitBlock,
   useCurrentSeason: () => currentSeason.game,
   useRealmsPlayer: () => ({ data: player.account }),
+  useRecentResults: () => ({ isSuccess: true, isError: false, data: { games: [], failures: [] } }),
   useDirectory: () => ({
     data: directoryGames.isKnown ? { games: directoryGames.games } : undefined,
     isPending: !directoryGames.isKnown && !directoryGames.isError,

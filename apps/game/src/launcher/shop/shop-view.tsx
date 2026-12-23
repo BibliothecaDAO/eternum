@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 
 import { prefilledCode } from "@/shell/play/seal-code";
 import type { PlaceScreen } from "@/three/launcher/place";
-import type { UiNode } from "@/three/ui/ui-node";
+import type { UiBox } from "@/three/ui/ui-node";
 
 import { CodeWindow } from "../codes/code-window";
 import { useHallVisitor } from "../hall/use-hall-visitor";
@@ -58,7 +58,7 @@ const PlayerShop = ({ account, owner, askCode }: PlayerShopProps) => {
   );
 };
 
-const useShopFrame = (draw: (facts: ShopFrame, screen: PlaceScreen) => UiNode): void => {
+const useShopFrame = (draw: (facts: ShopFrame, screen: PlaceScreen) => UiBox): void => {
   const facts = { purse: usePurse(), ways: usePlaceDoors() };
   usePlaceView((screen) => draw(facts, screen));
 };

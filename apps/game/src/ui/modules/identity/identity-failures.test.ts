@@ -1,6 +1,7 @@
 import { IdentityRequestError } from "@realms-world/identity";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { words } from "@/ui/design-system/kit/words";
 import { failureSentence, nameRefusal, type IdentityAction, WrongNetworkError } from "./identity-failures";
 
 afterEach(() => vi.restoreAllMocks());
@@ -13,7 +14,13 @@ it.each([
   ["code", "INVALID_OTP", "Wrong code. Check it and try again."],
   ["code", "OTP_EXPIRED", "Code expired. Request a new one."],
   ["code", "TOO_MANY_ATTEMPTS", "Too many tries. Request a new code."],
-  ["send-code", "too_many_codes", "Too many codes. Wait a minute."],
+  ["send-code", "too_many_codes", words.signIn.tooManyCodes],
+  ["send-code", "code_not_sent", words.signIn.codeNotSent([])],
+  ["send-code", "no_codes_today", words.signIn.noCodesToday([])],
+  ["send-code", "too_many_sign_ins", words.signIn.networkBusy],
+  ["code", "too_many_sign_ins", words.signIn.networkBusy],
+  ["handoff", "too_many_sign_ins", words.signIn.networkBusy],
+  ["social", "too_many_sign_ins", words.signIn.networkBusy],
   ["link", "WALLET_NOT_DEPLOYED", "Deploy this wallet on Starknet mainnet first."],
   ["link", "WALLET_LINKED_ELSEWHERE", "Wallet is linked to another account. Use another."],
   ["social", "email_not_verified", "Verify that account's email first, or sign in with an email code."],

@@ -24,7 +24,7 @@ const boardWindow = (race: SeasonRace, chooseBoard: (board: SeasonRace["board"])
     dialog: ({ width, height, phone }) =>
       windowWithin(
         {
-          title: words.aspectPage.glory,
+          title: words.season.gloryLeaderboard,
           close,
           attributes: { "data-roster": String(race.board) },
           body: () => [
