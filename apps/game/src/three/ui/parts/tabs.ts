@@ -135,7 +135,7 @@ export const tabsOf = (look: UiLook) => {
           pad,
           align: "center",
           justify: choice.iconUrl ? "between" : "center",
-          ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: 1 }),
+          ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: 1, growsFromItself: true }),
         },
       );
     };

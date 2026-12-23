@@ -108,3 +108,12 @@ it("stands higher round a large name", () => {
   const frame = surface.querySelector<HTMLElement>("[data-glory-tier]")!;
   expect(parseFloat(frame.style.height)).toBe(APP_LOOK.type.title.size + 6);
 });
+
+it("sets a large name smaller before it cuts it, inside its frame too", () => {
+  const cutIn = (size: "regular" | "large", width: number) => {
+    const given = size === "large" ? "YSABEAU" : "YSABEAU OF THE HALL";
+    view.show(() => column([row([name({ name: given, size, glory: "legend" })], { width })]));
+    return surface.querySelectorAll("[data-cut-words]").length;
+  };
+  expect([cutIn("large", 110), cutIn("regular", 110)]).toEqual([0, 1]);
+});
