@@ -9,7 +9,7 @@ import { nextOf } from "@/shell/return-path";
 import { questBonusOf } from "@/shell/season";
 import { useShopGameEntry } from "@/shell/shop/fragment-payment";
 import { namedShopGameOf, sellsNothingIn, type ShopOrder, shopGameOf } from "@/shell/shop/fragments-route";
-import { useOpenMomentPacks } from "@/shell/shop/open-moment-packs";
+import { useMomentOffers } from "@/shell/shop/open-moment-packs";
 import { type SealFragments, useSealFragments } from "@/shell/shop/seal-fragments";
 import { useShopCheckout } from "@/shell/shop/use-shop-checkout";
 import { usePayer } from "@/shell/value/use-payer";
@@ -33,7 +33,7 @@ export const useShopView = (account: string, owner: string) => {
   const game = shopGameOf(search, games);
   const entry = useShopGameEntry(game);
   const season = useCurrentSeason(game);
-  const momentPacks = useOpenMomentPacks(game);
+  const moments = useMomentOffers(game);
   const spend = useSealFragments(game, owner);
   const payer = usePayer();
   const webCheckout = allowsWebCheckout();
@@ -46,19 +46,22 @@ export const useShopView = (account: string, owner: string) => {
   const sellsNothing = game !== null && sellsNothingIn(game, games);
   const isUnread = !isNamed && directory.isError;
   const next = nextOf(search);
+  const canBuyNow = webCheckout && game !== null && !sellsNothing;
   return {
     view: {
       state: shelfState(opening, !isNamed && directory.isPending),
       closedLine: opening.closedLine,
       tab,
       chooseTab,
-      packs: [...(momentPacks.data ?? []), ...shopPacksOffered(season, game?.gameId ?? null)],
-      momentsUnread: momentPacks.error,
+      packs: [...(moments.data?.open ?? []), ...shopPacksOffered(season, game?.gameId ?? null)],
+      closedPacks: (canBuyNow && moments.data?.closed) || [],
+      owesGift: canBuyNow && moments.data?.owesGift === true,
+      momentsUnread: moments.error,
       items: shopItemKindsFor(season, game?.gameId ?? null),
       owned,
       questBonusPercent,
       sellsInDollars: webCheckout,
-      canBuyNow: webCheckout && game !== null && !sellsNothing,
+      canBuyNow,
       buy: (order: ShopOrder) => checkout.open(order),
       sales: sealSales({
         held: owned.seal,

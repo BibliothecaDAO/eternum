@@ -53,6 +53,8 @@ interface ShopPack {
 
 export const SHOP_PACKS: Readonly<Record<PackForSale, ShopPack>> = nativeOffers;
 
+export const FIRST_PURCHASE_FRAGMENTS = nativeOffers.FirstPurchaseGift.fragments;
+
 export const directShopTargetCents = (
   target: { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: PackForSale },
 ): number => (target.kind === "seal" ? SEAL_PRICE_CENTS : SHOP_PACKS[target.packId].cents);

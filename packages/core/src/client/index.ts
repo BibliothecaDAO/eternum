@@ -132,6 +132,7 @@ export {
   boonPackClaim,
   directShopTargetCents,
   isOnceOnlyShopPack,
+  FIRST_PURCHASE_FRAGMENTS,
   isPackForSale,
   isShopPackId,
   needsBlitzSeason,
@@ -156,5 +157,5 @@ export {
   type ShopPackId,
   type ShopStanding,
 } from "./views/shop";
-export { packClaimsIn, realmStandingIn } from "./views/shop-standing";
+export { isFirstPurchaseGiftReceived, packClaimsIn, realmStandingIn } from "./views/shop-standing";
 export { GUARD_MODELS } from "../utils/army";

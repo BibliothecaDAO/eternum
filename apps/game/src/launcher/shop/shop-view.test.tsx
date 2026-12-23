@@ -425,6 +425,41 @@ it.each<[string, Partial<MomentRows>]>([
   await settled(() => expect(packsOn(page)).toEqual(ALWAYS));
 });
 
+const closedPacksOn = (page: Element) =>
+  [...page.querySelectorAll<HTMLElement>("[data-shop-pack-closed]")].map((row) => ({
+    pack: row.getAttribute("data-shop-pack-closed"),
+    said: row.textContent,
+    sells: row.querySelector("button:not(:disabled)") !== null,
+  }));
+
+it("says when each pack not open yet opens, and sells none of them", async () => {
+  playerWith({ castle: RealmLevels.City, claimed: ["City"] });
+  const { page } = await openShop();
+  const waiting = ["Kingdom", "Empire", "Boss", "Boon"] as const;
+  await settled(() => expect(closedPacksOn(page).map(({ pack }) => pack)).toEqual(waiting));
+  for (const [at, pack] of waiting.entries()) {
+    const row = closedPacksOn(page)[at]!;
+    expect(row.said).toContain(words.shop.packOpensWhen[pack]);
+    expect(row.said).toContain(words.fragmentsPage.price(SHOP_PACKS[pack].cents));
+    expect(row.sells).toBe(false);
+  }
+});
+
+it("says what a first purchase gives before anything is paid, on every tab, until the gift was received", async () => {
+  playerWith({});
+  const { page } = await openShop();
+  await settled(() => expect(page.querySelector("[data-shop-gift]")).not.toBeNull());
+  await turnTo(page, words.shop.fragmentsHeading);
+  expect(page.querySelector("[data-shop-gift]")!.textContent).toContain(words.shop.firstPurchase.line);
+});
+
+it("no longer offers the first purchase's gift once it was received", async () => {
+  playerWith({ giftReceived: true });
+  const { page } = await openShop();
+  await settled(() => expect(closedPacksOn(page)).not.toEqual([]));
+  expect(page.querySelector("[data-shop-gift]")).toBeNull();
+});
+
 it("opens a moment's pack on what it holds and its price", async () => {
   playerWith({ castle: RealmLevels.City });
   const { page } = await openShop();

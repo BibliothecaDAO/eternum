@@ -31,6 +31,8 @@ import {
   type QuestBonusSource,
   type ShopItemKind,
   type PackForSale,
+  type ShopPackId,
+  FIRST_PURCHASE_FRAGMENTS,
 } from "@bibliothecadao/eternum/game-client";
 import {
   ARMY_RELIC_KINDS,
@@ -42,6 +44,10 @@ import {
   formatExact,
   formatFigure,
   frontierTroopName,
+  type ArmySkinNumber,
+  GIFT_ARCHER_SKIN,
+  RealmLevels,
+  STORE_PRODUCTS,
   type TroopType,
   type VeilBossKind,
   type PrizePoolName,
@@ -1511,6 +1517,16 @@ const benefitDuration = (days: number | null): string =>
 const SHOP_PACKS = "Packs";
 const SHOP_GIFTS = "Gifts";
 
+const ARMY_SKIN_WORDS = {
+  7: "Sunforged Brass",
+  8: "Alabaster Choir",
+  9: "Vitriol Scorch",
+  10: "Astral Compass",
+  11: "Gilded Bone",
+} as const satisfies Record<ArmySkinNumber, string>;
+const FIRST_PURCHASE_LEAST = Math.min(...Object.values(STORE_PRODUCTS).map(({ cents }) => cents));
+const castleReaches = (level: RealmLevels) => `Your castle reaches ${sharedWords.realmLevelNames[level]}.`;
+const CLOSES_WITH_BOON = "Closes when the Boon ends.";
 const SHOP_WORDS = {
   title: "Shop",
   fragments: (held: number) => `${sharedWords.fragments.other} ${formatExact(held)}`,
@@ -1543,7 +1559,19 @@ const SHOP_WORDS = {
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
   packs: SHOP_PACK_WORDS,
-  closesWithBoon: "Closes when the Boon ends.",
+  closesWithBoon: CLOSES_WITH_BOON,
+  packOpensWhen: {
+    City: castleReaches(RealmLevels.City),
+    Kingdom: castleReaches(RealmLevels.Kingdom),
+    Empire: castleReaches(RealmLevels.Empire),
+    Boss: `You beat your first ${VEIL_BOSS}.`,
+    Boon: `Your Aspect wins a Boon. ${CLOSES_WITH_BOON}`,
+  } satisfies Record<Exclude<PackForSale, ShopPackId>, string>,
+  firstPurchase: {
+    title: "First purchase gift",
+    free: "Free",
+    line: `First purchase ($${formatExact(FIRST_PURCHASE_LEAST / 100)}+): ${ARMY_SKIN_WORDS[GIFT_ARCHER_SKIN.skin]} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
+  },
   itemFailed: "Could not buy item.",
   itemBought: (kind: ShopItemKind) => `${SHOP_ITEM_WORDS[kind].name} bought`,
   giftPass: `Gift ${sharedWords.ancientSeal}`,
@@ -3362,6 +3390,7 @@ const en = {
   refilling: REFILLING,
   refillFailed: REFILL_FAILED,
   shop: SHOP_WORDS,
+  armySkins: ARMY_SKIN_WORDS,
   fragmentsPage: FRAGMENTS_PAGE_WORDS,
   sending: SENDING,
   linkWallet: LINK_WALLET,

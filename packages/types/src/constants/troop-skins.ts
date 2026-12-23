@@ -9,7 +9,7 @@ const {
   GIFT_ARCHER_SKIN: GIFT_ARCHER_SKIN_NUMBER,
 } = nativeIdentifiers.armySkin;
 
-type ArmySkinNumber = (typeof nativeIdentifiers.armySkin)[keyof typeof nativeIdentifiers.armySkin];
+export type ArmySkinNumber = (typeof nativeIdentifiers.armySkin)[keyof typeof nativeIdentifiers.armySkin];
 
 interface TroopSkin<Surface extends string = string> {
   readonly skin: ArmySkinNumber;

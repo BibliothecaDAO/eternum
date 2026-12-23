@@ -1,4 +1,4 @@
-import { formatExact, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { formatExact, GIFT_ARCHER_SKIN, sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   packSavingsPercent,
@@ -23,13 +23,20 @@ import {
   TYPE,
 } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiChildren, type UiElement } from "@/three/ui/ui-node";
-import { fragmentBundleArt, SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
+import {
+  fragmentBundleArt,
+  SEAL_ART_URL,
+  shopItemMeaning,
+  shopPackArt,
+  troopTypeMeaning,
+} from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
 import { serviceFailure } from "../windows/service-failure";
+import type { MomentPack } from "@/shell/shop/open-moment-packs";
 import type { PackId, ShopTab, ShopView } from "./use-shop-view";
 
 const PANEL_WIDTH = 660;
@@ -65,6 +72,7 @@ export const shopScreen = (view: ShopView, links: ShopLinks, size: UiPageSize): 
         }),
       view.unread && serviceFailure("season", view.unread.retry),
       view.notice !== null && notice({ tint: "muted", line: view.notice }),
+      view.owesGift && giftBanner(),
       column(shelfNow(view, links, inside, layout), {
         gap: GAP,
         scroll: { maxHeight: size.height - ABOVE_SHELF },
@@ -94,6 +102,7 @@ const shelf = (view: ShopView, links: ShopLinks, width: number, layout: keyof ty
         sealRow(view, links.askSeal),
         view.sealFailure !== null && notice({ tint: "bad", line: view.sealFailure, urgent: true }),
         grid((["Welcome", ...view.packs] as const).map((packId) => packCard(view, packId, PICTURE[layout]))),
+        ...view.closedPacks.map(closedPackRow),
         row([codeButton(links.askCode)], { justify: "center" }),
       ];
     case "fragments":
@@ -201,6 +210,31 @@ const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox =>
     attributes: { "data-shop-pack": packId, ...(owned && { "data-owned": "" }) },
   });
 };
+
+const closedPackRow = (packId: MomentPack): UiBox =>
+  offerRow({
+    key: packId,
+    pictureUrl: shopPackArt(packId),
+    name: words.shop.packs[packId],
+    line: words.shop.packOpensWhen[packId],
+    price: priceButton({
+      word: words.fragmentsPage.price(SHOP_PACKS[packId].cents),
+      spoken: words.shop.packs[packId],
+      buy: null,
+    }),
+    attributes: { "data-shop-pack-closed": packId },
+  });
+
+const giftBanner = (): UiBox =>
+  listRow({
+    key: "gift",
+    pictureUrl: iconUrl(troopTypeMeaning(GIFT_ARCHER_SKIN.troop)),
+    title: words.shop.firstPurchase.title,
+    detail: words.shop.firstPurchase.line,
+    wraps: true,
+    controls: [badge({ word: words.shop.firstPurchase.free, tint: "good" })],
+    attributes: { "data-shop-gift": "" },
+  });
 
 const fragmentsCard = (view: ShopView, product: keyof typeof STORE_PRODUCTS, pictureSize: number): UiBox => {
   const { fragments, cents } = STORE_PRODUCTS[product];
