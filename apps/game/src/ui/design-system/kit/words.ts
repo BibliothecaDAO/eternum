@@ -352,7 +352,7 @@ const CASTLE_GIVES = {
   plots: "Plots",
   wheatStorage: `${WHEAT} ${STORAGE.toLowerCase()}`,
   laborStorage: `${LABOR} ${STORAGE.toLowerCase()}`,
-  slots: "Army slots",
+  slots: ARMY_SLOTS,
   maxArmySize: MAX_ARMY_SIZE,
 } as const;
 const SEASON = "Season";
