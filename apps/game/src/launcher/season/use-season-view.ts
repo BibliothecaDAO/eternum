@@ -1,6 +1,6 @@
 import { aspects, type AspectId, formatDate, orderAspect, validUnixSeconds } from "@bibliothecadao/types";
 import { isSameStarknetAddress } from "@realms-world/identity";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { usePlayerNames } from "@/hooks/use-player-profile";
@@ -48,7 +48,7 @@ import { faceOf } from "./player-face";
 import { outcomeOf, useBoardOnlySeason, useFinishedSeason, useRaceResult } from "./use-season-result";
 
 export const useSeasonView = (address: string | null) => {
-  const [board, setBoard] = useState<AspectId | 0>(() => boardLeftOpen() ?? 0);
+  const { board, stands, chooseBoard } = useBoard();
   const named = useMemo(() => (address === null ? null : gameOfResults(address)), [address]);
   const current = useSeason();
   const finished = useFinishedSeason(named);
@@ -64,7 +64,12 @@ export const useSeasonView = (address: string | null) => {
 
   const view = ((): SeasonView => {
     if (failure) return { state: "failed", line: failureLine("season"), retry: () => void failure.refetch() };
-    if (boardOnly) return { state: "race", past: [], race: boardOnly };
+    if (boardOnly)
+      return {
+        state: "race",
+        past: [],
+        race: { ...boardOnly, stands, roster: leftOpen(boardOnly.roster, stands.left) },
+      };
     if (pending || !season || !race) return { state: "loading" };
     const over = isGameOver(season);
     const day = directoryDay(season, now);
@@ -90,18 +95,52 @@ export const useSeasonView = (address: string | null) => {
           dayTurning: isDayTurning(season, now),
         }),
         board,
-        roster,
+        roster: leftOpen(roster, stands.left),
+        stands,
       },
     };
   })();
   return {
     season,
     view,
-    chooseBoard: setBoard,
+    chooseBoard,
     towers: race ? raceTowersOf(race.byAspect) : [],
     finishHeight: race?.finishHeight ?? 0,
   };
 };
+
+const useBoard = () => {
+  const [{ board, at }, setStanding] = useState(() => boardLeftOpen() ?? { board: 0 as AspectId | 0, at: 0 });
+  const offset = useRef(at);
+  const chooseBoard = (chosen: AspectId | 0) => {
+    offset.current = 0;
+    setStanding({ board: chosen, at: 0 });
+  };
+  const stands = {
+    at,
+    moved: (to: number) => {
+      offset.current = to;
+    },
+    left: () => leaveBoardOpen({ board, at: offset.current }),
+  };
+  return { board, stands, chooseBoard };
+};
+
+const leftOpen = (roster: RosterState, leave: () => void): RosterState =>
+  roster.state !== "ready"
+    ? roster
+    : {
+        ...roster,
+        rows: roster.rows.map(({ open, ...row }) => ({
+          ...row,
+          open:
+            open &&
+            (() => {
+              leave();
+              open();
+            }),
+        })),
+      };
 
 const isUnread = ({ isError, data }: { isError: boolean; data: unknown }): boolean => isError && data === undefined;
 
@@ -147,12 +186,7 @@ const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): Roster
         aspect,
         figures: [{ icon: "victory", value: glory, label: words.aspectPage.glory }],
         face: faceOf(names, member.owner),
-        open:
-          openPlayer &&
-          (() => {
-            leaveBoardOpen(board);
-            openPlayer();
-          }),
+        open: openPlayer,
       };
     }),
   };

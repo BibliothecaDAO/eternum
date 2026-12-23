@@ -2,6 +2,7 @@ import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import type { DirectoryGame } from "@/shell/herald";
+import { launcherLayers } from "@/three/game-ui/game-layers";
 import { gameKeyOf } from "@/shell/season-tab/results-link";
 
 const DIRECTORY_DOWN = { data: undefined, isError: true, isPending: false, error: new Error("502"), refetch: vi.fn() };
@@ -373,6 +374,45 @@ it("opens a player from a finished season's board on that season, and comes back
     await opens(container, `/p/qc7af5?season=${gameKeyOf({ chainId: FRONTIER.chainId, gameId: endedRace().game_id })}`);
     press(container.querySelector<HTMLElement>("[data-opened]")!);
     await vi.waitFor(() => expect(board()?.textContent).toContain("Canzi"));
+  } finally {
+    await unmount();
+  }
+});
+
+const placesInSight = (container: HTMLElement) =>
+  [...container.querySelectorAll('[data-roster="0"] ol > li')].map((row) => Number(row.getAttribute("aria-posinset")));
+
+const scrollBoard = (container: HTMLElement, deltaY: number) => {
+  const row = container.querySelector('[data-roster="0"] ol > li')!;
+  row.dispatchEvent(new WheelEvent("wheel", { deltaY, clientX: 720, clientY: 450, bubbles: true, cancelable: true }));
+  launcherLayers.advance(10);
+};
+
+it("comes back to a player far down the board, and opens it from the top when pressed anew", async () => {
+  openShard();
+  const members = Array.from({ length: 200 }, (_, index) => ({
+    rank: index + 1,
+    owner: `0x${(0x6481 + index).toString(16)}`,
+    realm: index + 1,
+    glory: 2_000 - index,
+  }));
+  roster.byAspect = { 1: { total: 200, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
+  reads.directory = { data: { games: [] }, isError: false, isPending: false };
+  reads.settled = answered([endedRace()]);
+  const { container, unmount } = await mount(1440);
+  try {
+    await openBoard(container);
+    await vi.waitFor(() => expect(placesInSight(container)).toContain(1));
+    scrollBoard(container, 5_000);
+    const left = placesInSight(container);
+    expect(left).not.toContain(1);
+    press(container.querySelectorAll<HTMLButtonElement>('[data-roster="0"] ol > li button')[4]!);
+    await vi.waitFor(() => expect(container.querySelector("[data-opened]")).not.toBeNull());
+    press(container.querySelector<HTMLElement>("[data-opened]")!);
+    await vi.waitFor(() => expect(placesInSight(container)).toEqual(left));
+    await pressSaying(container, words.close);
+    await openBoard(container);
+    await vi.waitFor(() => expect(placesInSight(container)).toContain(1));
   } finally {
     await unmount();
   }

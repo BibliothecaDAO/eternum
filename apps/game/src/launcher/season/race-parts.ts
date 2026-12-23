@@ -21,7 +21,7 @@ import type { BoonFace } from "@/ui/features/frontier/day/boon-face";
 
 import type { RosterRow, SeasonRace } from "./season-screen";
 
-export type RaceBoard = Pick<SeasonRace, "cards" | "board" | "roster" | "note">;
+export type RaceBoard = Pick<SeasonRace, "cards" | "board" | "roster" | "note" | "stands">;
 
 interface RaceActions {
   chooseBoard: (aspect: AspectId | 0) => void;
@@ -271,7 +271,11 @@ export const racePartsOf = (look: UiLook) => {
     ];
   };
 
-  function rosterParts({ board, roster }: RaceBoard, actions: RaceActions, { phone, height }: BoardRoom): UiNode[] {
+  function rosterParts(
+    { board, roster, stands }: RaceBoard,
+    actions: RaceActions,
+    { phone, height }: BoardRoom,
+  ): UiNode[] {
     if (roster.state === "failed") return [failed(words.seasonError, roster.retry)];
     if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
     if (roster.rows.length === 0) return [emptyState(art("leaderboard"), roster.empty, actions.whenEmpty)];
@@ -283,6 +287,7 @@ export const racePartsOf = (look: UiLook) => {
         [
           list({
             key: `board-${board}`,
+            stands,
             bare: true,
             rowHeight: LIST_ROW,
             entries: roster.rows,

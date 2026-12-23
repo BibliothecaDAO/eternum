@@ -56,7 +56,8 @@ export const SeasonView = () => {
   );
   const close = () => setOpened(null);
   if (view.state !== "race") return null;
-  if (opened === "board") return <BoardWindow race={view.race} chooseBoard={chooseBoard} close={close} />;
+  if (opened === "board" && view.race.cards.length > 0)
+    return <BoardWindow race={view.race} chooseBoard={chooseBoard} close={close} />;
   if (opened === "past") return <PastSeasonsWindow past={past} close={close} />;
   if (opened === "prizes" && pools) return <PrizesWindow pools={pools} close={close} />;
   if (opened === "result" && view.race.result) return <ResultWindow result={view.race.result} close={close} />;

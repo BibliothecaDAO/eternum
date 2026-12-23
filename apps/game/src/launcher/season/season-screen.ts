@@ -3,7 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { TowerFoot } from "@/three/launcher/season";
 import { loadingRows } from "@/three/ui/ui-kit";
-import type { UiBox, UiChildren } from "@/three/ui/ui-node";
+import type { UiBox, UiChildren, UiStanding } from "@/three/ui/ui-node";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectCardData } from "@/ui/features/frontier/aspect/aspect-status-model";
@@ -70,6 +70,7 @@ export interface SeasonRace {
   note: string | null;
   cards: readonly AspectCardData[];
   board: AspectId | 0;
+  stands?: UiStanding;
   roster: RosterState;
   result: ResultState | null;
 }
