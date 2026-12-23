@@ -3,6 +3,7 @@ import { column, text, type UiBox, type UiColor, type UiElement, type UiTextStyl
 import { textWidth } from "../ui-type";
 
 export interface WholeNameOptions {
+  name: string;
   room: number;
   most: number;
   tint: UiColor;
@@ -15,7 +16,7 @@ const LINE_SHARE = 1.3;
 
 export const wholeNameOf =
   ({ type }: UiLook) =>
-  (name: string, { room, most, tint, titled: isTitled = false, element }: WholeNameOptions): UiBox => {
+  ({ name, room, most, tint, titled: isTitled = false, element }: WholeNameOptions): UiBox => {
     const sized = (style: UiTextStyle, size: number) => ({ ...style, size, line: Math.round(size * LINE_SHARE) });
     const downFrom = (style: UiTextStyle) =>
       Array.from({ length: most - LEAST + 1 }, (_, less) => sized(style, most - less));

@@ -4,6 +4,7 @@ import { LEAST_TITLE, tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, text, type UiBox, type UiNode, unseen, withAlpha } from "../ui-node";
 import { gloryFrameOf } from "./glory-frame";
 import { namePlateOf, type NamePlateOptions } from "./name-plate";
+import { wholeNameOf, type WholeNameOptions } from "./whole-name";
 
 type NameState = { state?: "known" } | { state: "waiting" | "unavailable"; stateLabel: string };
 
@@ -33,8 +34,9 @@ const WAITING_EMS = { across: 3.5, down: 0.75 } as const;
 
 export const nameOf =
   (look: UiLook, portrait: Portrait) =>
-  (options: NameOptions | NamePlateOptions): UiBox => {
+  (options: NameOptions | NamePlateOptions | WholeNameOptions): UiBox => {
     if ("plate" in options) return namePlateOf(look)(options);
+    if ("room" in options) return wholeNameOf(look)(options);
     const full = nameRow(look, portrait, options, false);
     const canSqueeze = options.glory !== undefined && options.portraitUrl !== undefined;
     return canSqueeze ? { ...full, squeezed: nameRow(look, portrait, options, true) } : full;

@@ -46,7 +46,8 @@ export const namePlateOf =
           [
             drawn.sign,
             column([
-              wholeName(name, {
+              wholeName({
+                name,
                 room: width - pad[1] - pad[3] - room - gap,
                 most: letters,
                 tint: tone.ink,

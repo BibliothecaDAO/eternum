@@ -637,21 +637,30 @@ it("keeps a chat on its newest line, says when the reader leaves it or comes bac
   expect(isSeen(2)).toBe(true);
 });
 
-it("fades a list into its panel while something is left below, and ends the fade at its foot", () => {
+it("fades a list into its panel at each end that hides something, and at no other", () => {
   const { under } = VIEW_STYLE;
-  const fades: number[] = [];
+  let fades: [number, number][] = [];
   const painter: UiPainter = {
     ...NOTHING_DRAWN,
-    plate: (_x, _y, _width, _height, { fillTo }) => {
-      if (fillTo && fillTo.slice(0, 3).join() === under.slice(0, 3).join()) fades.push(fillTo[3]);
+    plate: (_x, _y, _width, _height, { fill, fillTo }) => {
+      if (fill && fillTo && fillTo.slice(0, 3).join() === under.slice(0, 3).join()) fades.push([fill[3], fillTo[3]]);
     },
   };
+  const fadesDrawn = () => {
+    fades = [];
+    view.draw(painter);
+    return fades;
+  };
+  const [above, below] = [
+    [1, 0],
+    [0, 1],
+  ];
   showPlayers(30, null);
-  view.draw(painter);
-  expect(fades).toEqual([1]);
+  expect(fadesDrawn()).toEqual([below]);
+  wheel(100);
+  expect(fadesDrawn()).toEqual([above, below]);
   wheel(100_000);
-  view.draw(painter);
-  expect(fades).toEqual([1]);
+  expect(fadesDrawn()).toEqual([above]);
 });
 
 it("lights a glow around a cut piece it holds the keys on, and a line around a plain field", () => {

@@ -118,7 +118,7 @@ const EVERY_FACE = "Aa0";
 const CARET_WIDTH_PX = 1;
 const CARET_BLINK_MS = 530;
 const SELECTION_STRENGTH = 0.35;
-const FADE_PX = 36;
+const FADE_PX = { top: 20, foot: 36 };
 const SCROLLBAR_WIDTH_PX = 4;
 const SCROLLBAR_MIN_PX = 28;
 
@@ -661,7 +661,7 @@ export class UiView {
     }
     const room = scrollRoom(placed);
     if (room <= 0) return;
-    this.fadeIntoPanel(painter, placed, y, room - offset, inside);
+    this.fadeIntoPanel(painter, placed, y, { above: offset, below: room - offset }, inside);
     const thumb = Math.max(SCROLLBAR_MIN_PX, (placed.height * placed.height) / placed.contentHeight);
     painter.plate(
       placed.x + placed.width - SCROLLBAR_WIDTH_PX - 2,
@@ -673,18 +673,28 @@ export class UiView {
     );
   }
 
-  private fadeIntoPanel(painter: UiPainter, placed: UiPlaced, y: number, below: number, inside: UiClip): void {
-    if (below <= 0 || placed.node.kind !== "box") return;
+  private fadeIntoPanel(
+    painter: UiPainter,
+    placed: UiPlaced,
+    y: number,
+    hidden: { above: number; below: number },
+    inside: UiClip,
+  ): void {
+    if (placed.node.kind !== "box") return;
     const { under } = this.style;
     const [, right, , left] = placed.node.pad ?? [0, 0, 0, 0];
-    painter.plate(
-      placed.x + left,
-      y + placed.height - FADE_PX,
-      placed.width - left - right,
-      FADE_PX,
-      { fill: withAlpha(under, 0), fillTo: withAlpha(under, Math.min(1, below / FADE_PX)) },
-      inside,
-    );
+    const fade = (top: number, height: number, fill: number, fillTo: number) =>
+      painter.plate(
+        placed.x + left,
+        top,
+        placed.width - left - right,
+        height,
+        { fill: withAlpha(under, fill), fillTo: withAlpha(under, fillTo) },
+        inside,
+      );
+    const { top, foot } = FADE_PX;
+    if (hidden.above > 0) fade(y, top, Math.min(1, hidden.above / top), 0);
+    if (hidden.below > 0) fade(y + placed.height - foot, foot, 0, Math.min(1, hidden.below / foot));
   }
 
   private drawFocus(painter: UiPainter, placed: UiPlaced, y: number, radius: number, clip: UiClip, cut: boolean): void {
