@@ -1,7 +1,7 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { fainter, row, stack, text, type UiBox } from "../ui-node";
 
-type FloatingPlace = { strength: number; over?: undefined } | { over: UiBox; share: number };
+type FloatingPlace = { strength: number; over?: undefined } | { over: UiBox; share: number; still: boolean };
 
 const EDGE = 6;
 const ABOVE = 20;
@@ -18,12 +18,12 @@ export const floatingOf = (look: UiLook) => {
     return row([text(words, letters, fainter(tintOf(look, tint), strength))]);
   };
 
-  const climbing = (words: string, tint: UiTint, figure: UiBox, share: number): UiBox =>
+  const climbing = (words: string, tint: UiTint, figure: UiBox, share: number, still: boolean): UiBox =>
     stack(
       [
         figure,
         text(words, look.type.strong, fainter(tintOf(look, tint), strengthAt(share)), {
-          offset: [0, -ABOVE - RISE * share],
+          offset: [0, -ABOVE - (still ? 0 : RISE * share)],
           element: { tag: "span", attributes: { "aria-live": "polite" } },
         }),
       ],
@@ -31,5 +31,5 @@ export const floatingOf = (look: UiLook) => {
     );
 
   return (words: string, tint: UiTint, place: FloatingPlace): UiBox =>
-    place.over ? climbing(words, tint, place.over, place.share) : alone(words, tint, place.strength);
+    place.over ? climbing(words, tint, place.over, place.share, place.still) : alone(words, tint, place.strength);
 };

@@ -1,23 +1,10 @@
-import type { AspectId } from "@bibliothecadao/types";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import {
-  type AnchorHTMLAttributes,
-  type ButtonHTMLAttributes,
-  type CSSProperties,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-  useId,
-  useLayoutEffect,
-  useRef,
-} from "react";
+import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode, useRef } from "react";
 import { Link, type To, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 
 import { paintingSources, type Painting } from "./paintings";
-import { HudPlaceMedal } from "./hud-elements";
-import { revealOwnPlace } from "./own-place";
 import { useModalLayer } from "./modal-layer";
 import { words as wordTable } from "./words";
 import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
@@ -137,73 +124,6 @@ export const AppIconButton = ({
   </button>
 );
 
-/** A field: its label above, its value, a line under it that helps or, in the bad tone, says what is wrong. */
-export const AppField = ({
-  label,
-  hint,
-  error,
-  icon,
-  ...rest
-}: {
-  label: string;
-  hint?: string;
-  error?: string;
-  icon?: IconMeaning;
-} & React.InputHTMLAttributes<HTMLInputElement>) => {
-  const id = useId();
-  return (
-    <label className="app-field" htmlFor={id} data-invalid={error !== undefined || undefined}>
-      <span className="app-field__label">{label}</span>
-      <span className="app-field__box">
-        {icon && <Icon name={icon} size={20} />}
-        <input id={id} {...rest} aria-invalid={error !== undefined || undefined} />
-      </span>
-      {(error ?? hint) && <span className="app-field__line">{error ?? hint}</span>}
-    </label>
-  );
-};
-
-/**
- * A code sent by email: its boxes over one real one-time-code input, so a pasted or autofilled code, a phone's code
- * suggestion and backspace all behave as in any code field. The box to type in next is lit; a refused code turns the
- * boxes bad until the player types again.
- */
-export const AppCode = ({
-  label,
-  code,
-  length,
-  refused,
-  disabled,
-  onType,
-}: {
-  label: string;
-  code: string;
-  length: number;
-  refused: boolean;
-  disabled: boolean;
-  onType: (value: string) => void;
-}) => (
-  <label className="app-code" data-refused={refused || undefined}>
-    <span className="sr-only">{label}</span>
-    <input
-      type="text"
-      inputMode="numeric"
-      autoComplete="one-time-code"
-      autoFocus
-      maxLength={length}
-      value={code}
-      disabled={disabled}
-      aria-invalid={refused}
-      onChange={(event) => onType(event.target.value)}
-    />
-    {Array.from({ length }, (_, index) => (
-      <span key={index} aria-hidden className="app-code__box" data-at={index === code.length || undefined}>
-        {code[index] ?? ""}
-      </span>
-    ))}
-  </label>
-);
-
 /** A link from the app: the app's own pages (a path) open in place, another site (its address) in a new tab. */
 export const AppLink = ({ to, ...rest }: { to: string } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href">) =>
   to.startsWith("/") ? <Link to={to} {...rest} /> : <a href={to} target="_blank" rel="noopener noreferrer" {...rest} />;
@@ -260,6 +180,32 @@ export const AppTopBar = ({
   </header>
 );
 
+/** A player's portrait in its ring; the player's own ring in the accent. An initial where there is no portrait. */
+const AppPortrait = ({
+  src,
+  name,
+  size = "md",
+  own = false,
+  sealed = false,
+}: {
+  src?: string;
+  name: string;
+  /** fill: as wide as its cell (a picker's square). */
+  size?: "sm" | "md" | "lg" | "fill";
+  own?: boolean;
+  sealed?: boolean;
+}) => (
+  <span
+    className="app-portrait"
+    data-size={size}
+    data-own={own || undefined}
+    data-sealed={sealed || undefined}
+    title={name}
+  >
+    {src ? <img src={src} alt="" /> : <span>{name.slice(0, 1).toUpperCase()}</span>}
+  </span>
+);
+
 const AppBarLink = ({ place }: { place: AppBarPlace }) =>
   place.pending ? (
     <span data-role="tab" data-state="unknown" aria-busy="true" className="app-bar__place">
@@ -312,91 +258,6 @@ const AppBarLink = ({ place }: { place: AppBarPlace }) =>
     </AppLink>
   );
 
-/** The keys that move between tabs, by where each sends the choice from the chosen tab's index. */
-const TAB_KEYS: Record<string, (index: number, count: number) => number> = {
-  ArrowRight: (index, count) => (index + 1) % count,
-  ArrowLeft: (index, count) => (index - 1 + count) % count,
-  Home: () => 0,
-  End: (_index, count) => count - 1,
-};
-
-const showChosenTab = (row: HTMLElement | null) => {
-  const chosen = row?.querySelector<HTMLElement>('[aria-selected="true"]');
-  if (!row || !chosen) return;
-  const start =
-    chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - row.clientLeft + row.scrollLeft;
-  const end = start + chosen.offsetWidth;
-  if (start < row.scrollLeft) row.scrollLeft = start;
-  else if (end > row.scrollLeft + row.clientWidth) row.scrollLeft = end - row.clientWidth;
-};
-
-/**
- * A switch between views of one thing (Blitz | Eternum, Off | Important | All); the chosen one raised, and the chosen
- * view below it as its panel. One tab stop: the arrows, Home and End move the choice, as tabs do.
- */
-export const AppTabs = <K extends string | number>({
-  tabs,
-  value,
-  onChange,
-  label,
-  disabled = false,
-  children,
-}: {
-  tabs: readonly { key: K; label: string; dot?: boolean; lead?: ReactNode; aspectId?: AspectId }[];
-  value: K | null;
-  onChange?: (key: K) => void;
-  label: string;
-  disabled?: boolean;
-  /** The chosen view. */
-  children?: ReactNode;
-}) => {
-  const id = useId();
-  const tabId = (key: K) => `${id}-tab-${key}`;
-  const row = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    showChosenTab(row.current);
-  }, [value]);
-  const choose = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const move = TAB_KEYS[event.key];
-    if (disabled || !move || !onChange) return;
-    event.preventDefault();
-    const next = move(index, tabs.length);
-    onChange(tabs[next].key);
-    (event.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
-  };
-  return (
-    <>
-      <div ref={row} className="app-tabs" role="tablist" aria-label={label}>
-        {tabs.map((tab, index) => (
-          <button
-            key={tab.key}
-            id={tabId(tab.key)}
-            type="button"
-            role="tab"
-            disabled={disabled}
-            data-aspect-id={tab.aspectId}
-            aria-selected={tab.key === value}
-            aria-controls={children === undefined ? undefined : `${id}-panel`}
-            tabIndex={value === null ? (index === 0 ? 0 : -1) : tab.key === value ? 0 : -1}
-            className="app-tabs__tab"
-            onClick={() => !disabled && onChange?.(tab.key)}
-            onKeyDown={(event) => choose(event, index)}
-          >
-            {tab.lead}
-            {tab.label}
-            {tab.dot && <i className="app-tabs__dot" aria-label={wordTable.appState.somethingOfYours} />}
-          </button>
-        ))}
-      </div>
-      {children !== undefined && (
-        <div role="tabpanel" id={`${id}-panel`} aria-labelledby={value === null ? undefined : tabId(value)}>
-          {children}
-        </div>
-      )}
-    </>
-  );
-};
-
 /**
  * The app's one panel: its name (its icon before it, a cue at its end) over a rule, then its body. A panel about one
  * game or mode carries that mode's painting in its head. `flush` lets a list run to its edges; `fill` gives its body the
@@ -439,170 +300,6 @@ export const AppPanel = ({
     )}
     <div className="app-panel__body">{children}</div>
   </section>
-);
-
-/**
- * One thing of a list: what leads it (a rank, a portrait, an icon), what it is and what it says, then what follows
- * (figures, its own button). The player's own row is lit. With `onClick` the whole row is the button that opens it;
- * with `href`, the link to another site, in a new tab. A row that opens is one target, its value and arrow included,
- * so what follows it holds no button of its own. A board of players is an AppBoard, never rows of these.
- */
-export const AppRow = ({
-  lead,
-  title,
-  detail,
-  trail,
-  own = false,
-  onClick,
-  href,
-}: {
-  lead?: ReactNode;
-  title: ReactNode;
-  detail?: ReactNode;
-  trail?: ReactNode;
-  own?: boolean;
-  onClick?: () => void;
-  href?: string;
-}) => {
-  const shape = { "data-own": own || undefined };
-  const parts = (
-    <>
-      {lead !== undefined && <span className="app-row__lead">{lead}</span>}
-      <span className="app-row__words">
-        <span className="app-row__title">{title}</span>
-        {detail !== undefined && <span className="app-row__detail">{detail}</span>}
-      </span>
-      {trail !== undefined && <span className="app-row__trail">{trail}</span>}
-    </>
-  );
-  if (href)
-    return (
-      <a className="app-row" {...shape} href={href} target="_blank" rel="noopener noreferrer">
-        {parts}
-      </a>
-    );
-  if (onClick)
-    return (
-      <button type="button" className="app-row" {...shape} onClick={onClick}>
-        {parts}
-      </button>
-    );
-  return (
-    <div className="app-row" {...shape}>
-      {parts}
-    </div>
-  );
-};
-
-/** A figure in a board's column: its icon, its value, and what a bare value means where the icon alone says it. */
-export type AppBoardFigure = { icon: IconMeaning; value: string; tone?: "gold"; label?: string };
-
-/** One player on a board: their rank (and Order), their name, a figure per column (none: the cell left empty). */
-export type AppBoardEntry = {
-  key: string;
-  lead: ReactNode;
-  name: ReactNode;
-  figures: readonly (AppBoardFigure | undefined)[];
-  own?: boolean;
-  onClick?: () => void;
-};
-
-/**
- * A board of players: every row on one grid, so the lead, the name and each figure stand in one column down the board,
- * each column as wide as its widest value and each value right-aligned on one line, at any width (the owner, 2 November
- * 2026: "we must align vertically the column please no accordions"). A long name gives way with an ellipsis. A row with
- * `onClick` is the one button that opens it.
- *
- * Every place stands on it, in a scroll area `rows` rows tall, and the player's own row is lit and waits at the area's
- * foot while its place is below the view; pressed there, it brings its place into view (revealOwnPlace).
- */
-export const AppBoard = ({ entries, rows }: { entries: readonly AppBoardEntry[]; rows: number }) => {
-  const columns = Math.max(0, ...entries.map((entry) => entry.figures.length));
-  return (
-    <div className="app-board-scroll" style={{ "--app-board-rows": rows } as CSSProperties}>
-      <ol className="app-board" style={{ "--app-board-figures": columns } as CSSProperties}>
-        {entries.map((entry) => (
-          <li key={entry.key} className="app-board__item" data-own={entry.own || undefined}>
-            <BoardRow entry={entry} columns={columns} />
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-};
-
-const BoardRow = ({ entry, columns }: { entry: AppBoardEntry; columns: number }) => {
-  const cells = (
-    <>
-      <span className="app-board__lead">{entry.lead}</span>
-      <span className="app-board__name">{entry.name}</span>
-      {Array.from({ length: columns }, (_, index) => (
-        <BoardFigure key={index} figure={entry.figures[index]} />
-      ))}
-    </>
-  );
-  const own = entry.own || undefined;
-  // The player's own row is always a button: waiting at the foot, its press finds its place.
-  const press = own
-    ? (event: MouseEvent<HTMLButtonElement>) => {
-        if (!revealOwnPlace(event.currentTarget.parentElement!)) entry.onClick?.();
-      }
-    : entry.onClick;
-  return press ? (
-    <button type="button" className="app-board__row" data-board-row data-own={own} onClick={press}>
-      {cells}
-    </button>
-  ) : (
-    <div className="app-board__row" data-board-row data-own={own}>
-      {cells}
-    </div>
-  );
-};
-
-/** A figure's cell: its icon at the left, its value at the right; an empty cell keeps the column. */
-const BoardFigure = ({ figure }: { figure: AppBoardFigure | undefined }) =>
-  figure ? (
-    <span className="app-board__figure" data-tone={figure.tone} title={figure.label}>
-      <Icon name={figure.icon} size={18} />
-      <span className="app-board__value">{figure.value}</span>
-      {figure.label && <span className="sr-only">{` ${figure.label}`}</span>}
-    </span>
-  ) : (
-    <span className="app-board__figure" data-empty />
-  );
-
-/** A rank at the head of a board's row; the top three in gold, or with `medal` as their place's medal. */
-export const AppRank = ({ rank, medal = false }: { rank: number; medal?: boolean }) => (
-  <span className="app-rank" data-top={rank <= 3 || undefined}>
-    {medal ? <HudPlaceMedal place={rank} size={26} below={rank} /> : rank}
-  </span>
-);
-
-/** A small tag: a state (Live, Joined) in its tone, a count, an amount with its icon. */
-export const AppChip = ({
-  tone,
-  icon,
-  live = false,
-  label,
-  children,
-}: {
-  tone?: Tone | "gold";
-  icon?: IconMeaning;
-  /** A game under way: a dot that breathes before the word. */
-  live?: boolean;
-  /**
-   * What a bare count means ("sites cleared"), where the icon alone says it: shown on hover, and read after the count,
-   * so a column of numbers is never read as "0 0" (qa-app-1 P3-7).
-   */
-  label?: string;
-  children: ReactNode;
-}) => (
-  <span className="app-chip" data-tone={tone} title={label}>
-    {live && <i className="app-chip__live" aria-hidden />}
-    {icon && <Icon name={icon} size={18} />}
-    {children}
-    {label && <span className="sr-only">{` ${label}`}</span>}
-  </span>
 );
 
 /**
@@ -659,170 +356,11 @@ export const AppNotice = ({
   </div>
 );
 
-/** On or off, named. */
-export const AppSwitch = ({
-  label,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange?: (checked: boolean) => void;
-}) => (
-  <button
-    type="button"
-    role="switch"
-    aria-checked={checked}
-    aria-label={label}
-    disabled={disabled}
-    className="app-switch"
-    onClick={() => onChange?.(!checked)}
-  >
-    <i />
-  </button>
-);
-
-/**
- * A setting: its icon, its name and what it holds now, then its control (a switch, a button). With `onClick` or `href`
- * the whole row is the press that opens it (another site with `href`), lit on hover; it carries no arrow.
- */
-export const AppSetting = ({
-  icon,
-  name,
-  value,
-  control,
-  onClick,
-  href,
-}: {
-  icon: IconMeaning;
-  name: string;
-  value?: ReactNode;
-  control?: ReactNode;
-  onClick?: () => void;
-  href?: string;
-}) => (
-  <AppRow
-    lead={<Icon name={icon} size={26} />}
-    title={name}
-    trail={
-      <>
-        {value !== undefined && <span className="app-setting__value">{value}</span>}
-        {control}
-      </>
-    }
-    onClick={onClick}
-    href={href}
-  />
-);
-
-/** A choice among a few, drawn as tiles (the entry's seat, sword and shield): its icon, name, what it does, price. */
-export const AppChoice = ({
-  icon,
-  title,
-  detail,
-  price,
-  selected = false,
-  disabled,
-  onClick,
-}: {
-  icon: IconMeaning;
-  title: string;
-  detail?: ReactNode;
-  price?: ReactNode;
-  selected?: boolean;
-  disabled?: boolean;
-  onClick?: () => void;
-}) => (
-  <button type="button" className="app-choice" aria-pressed={selected} disabled={disabled} onClick={onClick}>
-    {selected && <Icon name="check" size={20} className="app-choice__tick" />}
-    <Icon name={icon} size={44} />
-    <span className="app-choice__title">{title}</span>
-    {detail !== undefined && (
-      <span data-choice-detail className="app-choice__detail">
-        {detail}
-      </span>
-    )}
-    {price !== undefined && <span className="app-choice__price">{price}</span>}
-  </button>
-);
-
-/** A player's portrait in its ring; the player's own ring in the accent. An initial where there is no portrait. */
-export const AppPortrait = ({
-  src,
-  name,
-  size = "md",
-  own = false,
-  sealed = false,
-}: {
-  src?: string;
-  name: string;
-  /** fill: as wide as its cell (a picker's square). */
-  size?: "sm" | "md" | "lg" | "fill";
-  own?: boolean;
-  sealed?: boolean;
-}) => (
-  <span
-    className="app-portrait"
-    data-size={size}
-    data-own={own || undefined}
-    data-sealed={sealed || undefined}
-    title={name}
-  >
-    {src ? <img src={src} alt="" /> : <span>{name.slice(0, 1).toUpperCase()}</span>}
-  </span>
-);
-
 export const AppPageHead = ({ title }: { title: ReactNode }) => (
   <header className="app-page-head">
     <h1>{title}</h1>
   </header>
 );
-
-/** Nothing here yet, said once, with the one step that would fill it. */
-export const AppEmpty = ({ icon, line, action }: { icon: IconMeaning; line: string; action?: ReactNode }) => (
-  <div className="app-empty">
-    <Icon name={icon} size={56} />
-    <span>{line}</span>
-    {action}
-  </div>
-);
-
-/** Rows standing in for a list that is coming. */
-export const AppSkeleton = ({ rows = 3 }: { rows?: number }) => (
-  <span className="app-skeleton" data-state="unknown" aria-busy="true">
-    {Array.from({ length: rows }, (_, index) => (
-      <i key={index} aria-hidden="true" style={{ width: `${92 - index * 14}%` }} />
-    ))}
-  </span>
-);
-
-/**
- * A question before something that cannot be undone: its title, what it costs, and its way out and its verb. Given
- * `onClose` it asks over the page, which it dims, and closes as a sheet does: a press beside it, Escape, or the system
- * back, which closes the question rather than the page under it.
- */
-export const AppDialog = ({
-  title,
-  children,
-  actions,
-  onClose,
-}: {
-  title: string;
-  children?: ReactNode;
-  actions: ReactNode;
-  onClose?: () => void;
-}) => {
-  const dialog = (
-    <section role="dialog" aria-label={title} aria-modal={onClose ? true : undefined} className="app-dialog">
-      <h2>{title}</h2>
-      {children && <div className="app-dialog__body">{children}</div>}
-      <footer className="app-dialog__foot">{actions}</footer>
-    </section>
-  );
-  return onClose ? <AppModalLayer onClose={onClose}>{dialog}</AppModalLayer> : dialog;
-};
 
 /**
  * The one layer that opens over the page (a dialog, Connect, a holding's sheet): the page dimmed behind it and inert

@@ -114,11 +114,10 @@ describe("a playtest step's word", () => {
     expect(wordAt("fight.armyLost")).toBe(words.fight.armyLost);
     expect(wordAt("noTroopsAtHome")).toBe(words.noTroopsAtHome);
     expect(wordAt("homeStep.found")).toBe(words.homeStep.found);
-    expect(wordAt("cosmetics.yours")).toBe(words.cosmetics.yours);
     expect(() => wordAt("fight.noSuchWord")).toThrow("No written phrase at fight.noSuchWord");
-    expect(wordTemplateAt("aspectStep.invitedTo", ["Linden", "Luminary"])).toBe(
-      words.aspectStep.invitedTo("Linden", "Luminary"),
+    expect(wordTemplateAt("sharedLink.invitedTo", ["Linden", "Luminary"])).toBe(
+      words.sharedLink.invitedTo("Linden", "Luminary"),
     );
-    expect(wordTemplateAt("aspectStep.invitedTo", ["Luminary"])).toBe(words.aspectStep.invitedTo(null, "Luminary"));
+    expect(wordTemplateAt("sharedLink.invitedTo", ["Luminary"])).toBe(words.sharedLink.invitedTo(null, "Luminary"));
   });
 });

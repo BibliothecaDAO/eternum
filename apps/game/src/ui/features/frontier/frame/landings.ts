@@ -9,6 +9,7 @@ import { useEffect } from "react";
 export interface Landing {
   amount: string;
   share: number;
+  still: boolean;
 }
 
 const LANDING_MS = 1_400;
@@ -25,9 +26,11 @@ export const useLandings = (roll: FigureRoll): ((target: string) => Landing | un
     const delta = deltas[target];
     if (!delta) return undefined;
     const share = (performance.now() - delta.at) / LANDING_MS;
-    return share < 1 ? { amount: formatGain(delta.amount), share } : undefined;
+    return share < 1 ? { amount: formatGain(delta.amount), share, still: roll.isStill() } : undefined;
   };
 };
 
 export const withLanding = (look: HudLook, figure: UiBox, landing: Landing | undefined): UiBox =>
-  landing ? kitOf(look).floating(landing.amount, "ink", { over: figure, share: landing.share }) : figure;
+  landing
+    ? kitOf(look).floating(landing.amount, "ink", { over: figure, share: landing.share, still: landing.still })
+    : figure;

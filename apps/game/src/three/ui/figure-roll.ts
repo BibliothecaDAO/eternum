@@ -25,7 +25,7 @@ export class FigureRoll {
   private readonly followers = new Set<() => void>();
   private frame: number | null = null;
 
-  constructor(private readonly isStill: () => boolean) {}
+  constructor(readonly isStill: () => boolean) {}
 
   aim(key: string, value: number, lastsMs?: number): void {
     const known = this.figures.get(key);

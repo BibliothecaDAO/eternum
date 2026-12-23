@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { DockArmy } from "../hud/dock-armies";
-import { staminaRefillPress } from "./army-refill";
+import { staminaRefillPress } from "./held-item-press";
 
 const army = (over: Partial<Pick<DockArmy, "stamina" | "nextRefill" | "ethereal">> = {}) => ({
   stamina: { current: 20, max: 150, perExplore: 20 },

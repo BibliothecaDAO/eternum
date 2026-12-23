@@ -1,4 +1,4 @@
-import { AppChip, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { AppPanel } from "@/ui/design-system/kit/app-elements";
 
 import { PRINCIPLES, REFERENCES, type Reference, SOURCES, TAKEN } from "./app-research";
 
@@ -43,8 +43,14 @@ export const ResearchBoard = () => (
     </div>
     <p className="flex flex-wrap gap-2">
       {SOURCES.map((source) => (
-        <a key={source.url} href={source.url} target="_blank" rel="noreferrer">
-          <AppChip>{source.label}</AppChip>
+        <a
+          key={source.url}
+          href={source.url}
+          target="_blank"
+          rel="noreferrer"
+          className="text-app-label text-app-ink underline"
+        >
+          {source.label}
         </a>
       ))}
     </p>

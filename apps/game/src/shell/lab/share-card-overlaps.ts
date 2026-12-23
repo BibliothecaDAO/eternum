@@ -1,4 +1,4 @@
-import { cardCapture, heldStill, holdsText, type CardSize } from "@/utils/card-image";
+import { cardCapture, holdsText, type CardSize } from "@/utils/card-image";
 import { lateLoads } from "@/utils/late-loads";
 
 export interface TextFault {
@@ -30,7 +30,7 @@ const drifted = (size: CardSize) => {
 
 export async function cardTextFaults(card: HTMLElement, size: CardSize): Promise<TextFault[]> {
   const { domToForeignObjectSvg } = await lateLoads.load(() => import("modern-screenshot"));
-  const drawing = await heldStill(card, () => domToForeignObjectSvg(card, drifted(size)));
+  const drawing = await domToForeignObjectSvg(card, drifted(size));
   const stage = document.body.appendChild(document.createElement("div"));
   stage.style.cssText = "position: fixed; inset: 0 auto auto 0; opacity: 0; pointer-events: none";
   stage.appendChild(drawing);

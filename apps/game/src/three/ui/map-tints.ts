@@ -1,5 +1,5 @@
 import { groundColor } from "@/three/managers/biome-colors";
-import { seatSide, SIDE_HEX, type Side } from "@/tokens";
+import { MAP_GROUND_LINE, seatSide, SIDE_HEX, type Side } from "@/tokens";
 
 import { colorOf, type UiColor } from "./ui-node";
 
@@ -9,4 +9,4 @@ export const ownerTint = (owner: Side | { seat: number | null }): UiColor =>
 export const groundTint = (biomeId: number | undefined, strength: number): UiColor =>
   colorOf(groundColor(biomeId), strength);
 
-export const GROUND_LINE = colorOf("#1f130a");
+export const GROUND_LINE = colorOf(MAP_GROUND_LINE);

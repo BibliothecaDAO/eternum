@@ -206,12 +206,11 @@ describe("the skins at the castle", () => {
     });
   });
 
-  it("shows the loading state, never a skin as locked, until the directory has answered", async () => {
+  it("shows the loading state and no skin until the directory has answered", async () => {
     directory.games = null;
     const container = await open();
     expect(waitingOn(container)).toContain(words.homeStep.loading);
     expect(container.querySelector("[data-skin]")).toBeNull();
-    expect(container.textContent).not.toContain(words.cosmetics.locked);
     directory.games = [season([realm({ aspect: 3 })], [SEASON_ONE_REALM_SKIN])];
     await drawAgain();
     expect(standings(container)["season-1"]).toBe("owned");

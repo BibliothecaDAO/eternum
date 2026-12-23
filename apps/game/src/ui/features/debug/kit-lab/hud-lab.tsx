@@ -679,12 +679,6 @@ const STATES = {
       fight: FIGHT(1, 98_765_432_099),
     },
   },
-  "value-menu": {
-    clock: CLOCK,
-    stores: STORES,
-    armies: ARMIES,
-    menu: true,
-  },
   withdraw: { clock: CLOCK, stores: STORES, armies: ARMIES, withdraw: WITHDRAW_500 },
 } as const;
 

@@ -19,13 +19,22 @@ it("fades the letters and their dark edge together", () => {
 });
 
 const figure = row([], { key: "wheat", width: 80, height: 28 });
-const over = (share: number) => kitOf(look).floating("+240", "ink", { over: figure, share });
+const over = (share: number, still = false) => kitOf(look).floating("+240", "ink", { over: figure, share, still });
 const amountAt = (share: number) => over(share).children[1] as UiText;
 
 it("climbs over the figure it stands on, whole in the middle and gone at the end", () => {
   expect(amountAt(0.5)).toMatchObject({ text: "+240", offset: [0, -27] });
   expect(amountAt(0.5).color[3]).toBe(1);
   expect(amountAt(1).color[3]).toBe(0);
+});
+
+it("stands where it appeared for a player who wants less motion", () => {
+  const offsets = [0.2, 0.5, 0.9].map((share) => (over(share, true).children[1] as UiText).offset);
+  expect(offsets).toEqual([
+    [0, -20],
+    [0, -20],
+    [0, -20],
+  ]);
 });
 
 it("takes no more room than the figure it stands on", () => {

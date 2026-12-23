@@ -106,6 +106,8 @@ export const SHELL_COLORS: Palette = {
 
 export const STAMINA_SEGMENT = 30;
 
+export const MAP_GROUND_LINE = "#1f130a";
+
 export const MARKER_SHAPES = {
   circle: ["circle", { r: 2.3 }],
   square: ["rect", { x: -2.2, y: -2.2, width: 4.4, height: 4.4 }],

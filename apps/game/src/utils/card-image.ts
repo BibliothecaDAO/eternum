@@ -24,7 +24,7 @@ const cardImage = async (
   type: "image/png" | "image/jpeg" = "image/png",
 ): Promise<Blob> => {
   const { domToBlob } = await lateLoads.load(() => import("modern-screenshot"));
-  return heldStill(card, () => domToBlob(card, { ...cardCapture(size), type, quality: 0.9 }));
+  return domToBlob(card, { ...cardCapture(size), type, quality: 0.9 });
 };
 
 const GROWN_SIZES = [
@@ -57,15 +57,6 @@ export const cardCapture = ({ width, height }: CardSize) => ({
   scale: 1,
   onCloneNode: growAroundText,
 });
-
-export const heldStill = async <T>(card: HTMLElement, draw: () => Promise<T>): Promise<T> => {
-  card.toggleAttribute("data-still", true);
-  try {
-    return await draw();
-  } finally {
-    card.toggleAttribute("data-still", false);
-  }
-};
 
 /** The card as a JPEG, the image a shared link unfurls as. */
 export const cardJpeg = (card: HTMLElement, size: CardSize): Promise<Blob> => cardImage(card, size, "image/jpeg");

@@ -261,7 +261,6 @@ const staminaLabel = (current: number, max: number) => `${STAMINA_TITLE} ${stami
 const EMPIRE = "Empire";
 /** The places: the nav's words. */
 const REALM = "Realm";
-const COSMETICS_YOURS = "Yours";
 const STARKNET_BUNKER = "Starknet Bunker";
 
 const COSMETICS_WORDS = {
@@ -277,11 +276,9 @@ const COSMETICS_WORDS = {
       `Connect a Starknet wallet to get this ${REALM} skin and ${formatCount(fragments, sharedWords.fragments)}.`,
   },
   courtyardKeep: "Courtyard Keep",
-  locked: "Locked",
   matchesYourAspect: "Matches your Aspect",
   anyRealm: "Any Realm",
   classicLook: "Classic look",
-  yours: COSMETICS_YOURS,
   equip: "Equip",
   equipping: "Equipping…",
   equipped: "Equipped",
@@ -1338,8 +1335,6 @@ const DAY_SHARE_WORDS = {
   brought: (visits: string, joined: string) => `Your days brought ${visits} visits · ${joined} new players`,
 } as const;
 
-const REFERRAL_PROGRAM = "Referral program";
-
 const YOUR_FRIENDS = "Your friends";
 
 const REFERRALS_WORDS = {
@@ -1493,7 +1488,6 @@ const WALLET_PAY_CHAIN_NAMES = {
 } as const satisfies Record<WalletPayNetwork, string>;
 
 const WALLET_PAY_WORDS = {
-  title: "Pay from your wallet",
   switchWallet: "Switch wallet",
   pick: "Choose a token",
   chains: WALLET_PAY_CHAIN_NAMES,
@@ -1511,7 +1505,6 @@ const WALLET_PAY_WORDS = {
 } as const;
 
 const FRAGMENTS_PAGE_WORDS = {
-  title: `Get ${sharedWords.fragments.other}`,
   walletPending: "Checking your wallet…",
   walletPay: WALLET_PAY_WORDS,
   webCheckoutOnly: `${sharedWords.fragments.other} purchases are available on the web.`,
@@ -1673,11 +1666,7 @@ const WORDS = {
   enter: "Enter",
   /** Look at a Blitz game the player is not on. */
   watch: "Watch",
-  /** Take a Blitz seat. */
-  joined: "Joined",
   results: "Results",
-  /** A game under way. */
-  live: "Live",
   /** Play's lead when no mode has a game live or scheduled. */
 } as const;
 
@@ -1882,7 +1871,6 @@ const SEASON_WORDS = {
 
 const PURCHASES_WORDS = {
   bought: "What you bought",
-  credited: "Credited to your account",
   nothingBought: "Nothing bought yet.",
   refunded: "Refunded",
   codeRedeemed: "Code redeemed",
@@ -1906,16 +1894,8 @@ const HALL_WORDS = {
 
 const PROFILE_WORDS = {
   settings: "Settings",
-  overviewTab: "Profile",
-  overviewShort: "Profile",
-  referralsTab: REFERRAL_PROGRAM,
-  referralsShort: "Referrals",
   walletTab: "Wallet",
-  walletShort: "Wallet",
-  settingsShort: "Settings",
-  tabsLabel: "Account sections",
   guide: "Guide",
-  account: "Account",
   notifications: "Notifications",
   devices: "Devices",
   /** Music outside a match, on this device. */
@@ -1925,9 +1905,7 @@ const PROFILE_WORDS = {
   noGamesOwn: "Your finished games will show here.",
   noGames: "No finished games yet.",
   name: "Name",
-  portrait: "Portrait",
   signInMethods: "Sign-in",
-  email: "email",
   noWallet: "No wallet set",
   signOut: "Sign out",
   signOutAsk: "Sign out?",
@@ -2123,8 +2101,6 @@ const VALUE_WORDS = {
   refused: "Transfer rejected.",
   noStrk: "No STRK for the fee",
   swapOnAvnu: "Swap on AVNU",
-  /** The purse's deposit, paid over the game from the payout wallet. */
-  depositTitle: (amount: string) => `Deposit ${amount} LORDS`,
 } as const;
 
 const BLITZ_QUEUE_WORDS = {
@@ -2140,23 +2116,11 @@ const BLITZ_QUEUE_WORDS = {
 } as const;
 
 const REWARD_WORDS = {
-  unreadable: "Could not load this game's reward.",
-  rating: "Blitz rating",
-  chest: "Chest",
-  arrives: "Arrives with the results",
-  open: OPEN,
-  inCollection: "In your collection",
-  traded: "In another collection",
-  cosmetic: "Cosmetic",
   /**
    * A chest's rank band (0 best .. 4), the one fact it shows sealed: the ledger's five equal fifths of the game's
    * finishing order (contracts/l2/ledger/src/chests.cairo `rank_band`).
    */
   band: ["Top 20%", "Top 40%", "Top 60%", "Top 80%", "Bottom 20%"],
-  opening: "Opening…",
-  /** A requested chest's draw, waiting for new Starknet blocks before it can be finished. */
-  draw: "Draw",
-  blocksLeft: (blocks: number) => (blocks === 1 ? "1 block to go" : `${blocks} blocks to go`),
 } as const;
 
 const SEASON_REWARD_WORDS = {
@@ -2212,7 +2176,6 @@ const NEWS_WORDS = {
 /** The app's own states: install, update, offline, a page that does not exist. */
 const APP_STATE_WORDS = {
   tabs: "Tabs",
-  somethingOfYours: "Something of yours",
   install: "Install",
   updateReady: "Update ready",
   update: "Update",
@@ -2671,9 +2634,6 @@ const ASPECT_STEP_WORDS = {
   members: (count: number) => formatCount(count, { one: "member", other: "members" }),
   join: (aspect: string) => `Join ${aspect}`,
   keptUnread: "Could not load your Season Aspect. Try again.",
-  /** The step's line for a friend's invite, and the invited card's tag; a sender with no name yet is not named. */
-  invitedTo: (sender: string | null, aspect: string) =>
-    sender === null ? `You were invited to ${aspect}` : `${sender} invited you to ${aspect}`,
   invitedBy: (sender: string | null) => (sender === null ? INVITED : `${sender} invited you`),
   /** The step when the link the account came by could not be read: the Aspects stay open, and it can ask again. */
   inviteUnread: "Could not load your friend's invite. Choose an Aspect, or try again.",

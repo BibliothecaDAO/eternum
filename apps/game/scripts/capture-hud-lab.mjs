@@ -45,9 +45,11 @@ const CARDS = [[1440, 900], ...PHONES];
 const READ_SHEET_FIT = `(() => {
   const sheet = document.querySelector("[data-kit-sheet]");
   if (!sheet) return { sheet: false };
-  const body = sheet.querySelector(".ui-frame__body");
+  const hidden = [...sheet.querySelectorAll("*")]
+    .filter((part) => part.firstElementChild && getComputedStyle(part).overflowY !== "visible")
+    .map((part) => part.scrollHeight - part.clientHeight);
   const verb = sheet.querySelector(".ui-window__foot > button:last-of-type")?.getBoundingClientRect();
-  return { sheet: true, scrolls: body.scrollHeight - body.clientHeight, verb: verb && { top: verb.top, bottom: verb.bottom }, height: innerHeight };
+  return { sheet: true, scrolls: Math.max(0, ...hidden), verb: verb && { top: verb.top, bottom: verb.bottom }, height: innerHeight };
 })()`;
 
 /** A card fits the screen whole (owner, 27 October: "it doesnt fit on my s22+ screen"): no scroll, its verb in view. */

@@ -81,8 +81,8 @@ Each item makes a form below untrue or gets the app rejected. Items 1 to 6 block
      - the shell installs `@capacitor/haptics` (`apps/ios/package.json:11`), and the client taps once, lightly, when
        Herald confirms an action the player sent (`apps/game/src/hooks/use-transaction-listener.ts:117`,
        `apps/game/src/ui/motion/motion-settings.ts:33`);
-     - the season's recap shares its card through iOS's share sheet, which the web view's `navigator.share` opens
-       (`apps/game/src/shell/season-tab/season-recap.tsx:561`).
+     - a Frontier day shares its card through iOS's share sheet, which the web view's `navigator.share` opens
+       (`apps/game/src/shell/share/system-share.ts:45`).
 
      No TestFlight build has shown either yet.
 

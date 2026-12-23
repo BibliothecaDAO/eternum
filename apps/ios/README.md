@@ -29,9 +29,9 @@ to the `play.realms.party` hostname. The client knows it runs here from the `Rea
     stays silent there.
 
   A plugin is installed only with the site's call to it: none sits here unused. Sharing needs none: the web view's
-  `navigator.share` opens iOS's own share sheet, and the season's recap shares its card through it in the app
-  (`apps/game/src/shell/season-tab/season-recap.tsx`). `@capacitor/share` would add nothing but a sheet without the
-  card's image, as it shares only files already saved on the phone.
+  `navigator.share` opens iOS's own share sheet, and a Frontier day shares its card through it in the app
+  (`apps/game/src/shell/share/system-share.ts`). `@capacitor/share` would add nothing but a sheet without the card's
+  image, as it shares only files already saved on the phone.
 
 Not yet: the app icon and launch image are still Capacitor's own. The icon is 1024 px with no transparency, drawn from
 the Realms Brand Kit as `apps/game/scripts/build-brand.sh` draws the install icons.

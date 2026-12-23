@@ -1,3 +1,4 @@
+import { MAP_GROUND_LINE } from "@/tokens";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { HexMarker } from "@/ui/design-system/hex-marker";
 import { minimapMarkersView } from "./minimap-markers";
@@ -157,7 +158,13 @@ export const HexMinimap = ({ tiles, selectedHex, cameraTargetHex, look = "classi
       const fill = groundColor(tile.biome);
       terrain.push(
         <g key={key}>
-          <polygon points={points} fill={fill} stroke="#1f130a" strokeWidth={0.6} fillOpacity={terrainOpacity} />
+          <polygon
+            points={points}
+            fill={fill}
+            stroke={MAP_GROUND_LINE}
+            strokeWidth={0.6}
+            fillOpacity={terrainOpacity}
+          />
         </g>,
       );
       const marker = getTileMarker(tile);

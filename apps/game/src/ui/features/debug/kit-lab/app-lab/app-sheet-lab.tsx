@@ -1,40 +1,16 @@
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import "@/ui/design-system/kit/app-sheet.css";
 
-import {
-  AppBoard,
-  type AppBoardEntry,
-  AppButton,
-  AppChip,
-  AppChoice,
-  AppCode,
-  AppDialog,
-  AppEmpty,
-  AppField,
-  AppFigure,
-  AppNotice,
-  AppPageHead,
-  AppPanel,
-  AppPortrait,
-  AppRank,
-  AppRow,
-  AppSetting,
-  AppSkeleton,
-  AppSwitch,
-  AppTabs,
-  AppTopBar,
-} from "@/ui/design-system/kit/app-elements";
-import { Portrait } from "@/ui/design-system/kit/portrait";
+import { AppButton, AppFigure, AppNotice, AppPageHead, AppPanel, AppTopBar } from "@/ui/design-system/kit/app-elements";
 import { APP_SHEET, APP_TYPE, HUD_MODES, TYPE } from "@/tokens";
-import { type ReactNode, useState } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { words } from "@/ui/design-system/kit/words";
 
 import { Element } from "../sheet-element";
 import { Icon } from "@/ui/design-system/icon";
-import { rewardChestMeaning, shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { SHOP_ITEM_PRICE } from "@bibliothecadao/eternum/game-client";
+import { rewardChestMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { ageOf } from "@/shell/play/ages";
 import { ResearchBoard } from "./app-research-board";
 import { APP_SPEC } from "./app-spec";
@@ -65,21 +41,11 @@ export const AppSheetLab = () => (
       <TypeSection />
       <ColourSection />
       <ButtonSection />
-      <FieldSection />
-      <CodeSection />
       <TopBarSection />
-      <TabsSection />
       <PanelSection />
-      <RowSection />
-      <BoardSection />
-      <ChipFigureSection />
+      <FigureSection />
       <NoticeSection />
-      <SettingSection />
-      <ChoiceSection />
-      <PortraitSection />
       <PageHeadSection />
-      <EmptySection />
-      <DialogSection />
       <ChestSection />
       <PagesSection />
     </main>
@@ -142,11 +108,7 @@ const SpecSection = () => (
               <td className="border-b border-app-line px-3 py-2 text-app-label text-app-muted">{page.route}</td>
               <td className="border-b border-app-line px-3 py-2">{page.job}</td>
               <td className="border-b border-app-line px-3 py-2">{page.primary}</td>
-              <td className="border-b border-app-line px-3 py-2">
-                <AppChip tone={page.verdict === "keep" ? "good" : page.verdict === "merge" ? "warn" : "bad"}>
-                  {page.verdict}
-                </AppChip>
-              </td>
+              <td className="border-b border-app-line px-3 py-2">{page.verdict}</td>
               <td className="border-b border-app-line px-3 py-2 text-app-label text-app-muted">{page.why}</td>
             </tr>
           ))}
@@ -329,35 +291,6 @@ const ButtonSection = () => (
   />
 );
 
-const CodeSection = () => (
-  <Element
-    name="Code"
-    rule="A code sent by email: six boxes over one real input, the next box lit; a refused code in the bad tone until the player types again."
-    sheet={
-      <div className="flex flex-col items-start gap-4">
-        <AppCode label="Sign-in code" code="48" length={6} refused={false} disabled={false} onType={() => undefined} />
-        <AppCode label="Sign-in code" code="" length={6} refused disabled={false} onType={() => undefined} />
-        <AppCode label="Sign-in code" code="481927" length={6} refused={false} disabled onType={() => undefined} />
-      </div>
-    }
-  />
-);
-
-const FieldSection = () => (
-  <Element
-    name="Field"
-    rule="Its label above, its value in the well, one line under it: a hint, or what is wrong in the bad tone."
-    sheet={
-      <div className="grid grid-cols-2 gap-4">
-        <AppField label="Email" icon="mail" placeholder="you@mail.com" hint="We send a six-digit code." />
-        <AppField label="Email" icon="mail" defaultValue="maelis@" error="That is not an email address." />
-        <AppField label="Name" defaultValue="Maelis" />
-        <AppField label="Name" defaultValue="Maelis" disabled />
-      </div>
-    }
-  />
-);
-
 const TopBarSection = () => (
   <Element
     name="Top bar"
@@ -389,39 +322,6 @@ const TopBarSection = () => (
   />
 );
 
-const TabsSection = () => {
-  const [mode, setMode] = useState<"blitz" | "frontier" | "eternum">("blitz");
-  return (
-    <Element
-      name="Tabs"
-      rule="Views of one thing, the chosen one raised; a dot where something of the player's waits."
-      sheet={
-        <div className="flex flex-col items-start gap-3">
-          <AppTabs
-            label="Ages"
-            value={mode}
-            onChange={setMode}
-            tabs={[
-              { key: "blitz", label: "Blitz", dot: true },
-              { key: "frontier", label: "Frontier" },
-              { key: "eternum", label: "Eternum" },
-            ]}
-          />
-          <AppTabs
-            label="Notifications"
-            value="important"
-            tabs={[
-              { key: "off", label: "Off" },
-              { key: "important", label: "Important" },
-              { key: "all", label: "All" },
-            ]}
-          />
-        </div>
-      }
-    />
-  );
-};
-
 const PanelSection = () => (
   <Element
     name="Panel"
@@ -439,97 +339,12 @@ const PanelSection = () => (
   />
 );
 
-const RowSection = () => (
+const FigureSection = () => (
   <Element
-    name="Row"
-    rule="One thing of a list: its lead (a picture), its words, then its figures or its own button. A row that opens something lights on hover. Players ranked are a board."
-    sheet={
-      <div className="overflow-hidden rounded-[var(--app-radius-panel)] border border-app-line bg-app-surface">
-        <AppRow
-          title="Blitz 16:30"
-          detail="Entry closes 16:30 · 2h 4m left · 31 registered"
-          trail={
-            <>
-              <AppChip tone="warn">Entry open</AppChip>
-              <AppButton kind="secondary" icon="plus">
-                Join
-              </AppButton>
-            </>
-          }
-        />
-      </div>
-    }
-  />
-);
-
-/** The board's named players, as uneven as a live board's figures, so its columns are seen to align. */
-const BOARD_NAMED = [
-  { name: "Ysabeau", portrait: "/images/avatars/02.png", sites: "148", lords: "650" },
-  { name: "Aldric", portrait: "/images/avatars/03.png", sites: "132", lords: "2,900" },
-  { name: "Tybalt", portrait: "/images/avatars/04.png", sites: "121", lords: "0" },
-];
-
-/** How many players the lab's board holds, the player twelfth: more than its scroll area shows. */
-const BOARD_PLAYERS = 40;
-const BOARD_OWN_RANK = 12;
-
-/** A board of many players: the named three, the player, and the rest as the field. */
-const BOARD_ENTRIES: AppBoardEntry[] = Array.from({ length: BOARD_PLAYERS }, (_, index) => {
-  const rank = index + 1;
-  const own = rank === BOARD_OWN_RANK;
-  const named = BOARD_NAMED[index];
-  const name = own ? PLAYER.name : (named?.name ?? `Lord ${rank}`);
-  return {
-    key: name,
-    own,
-    onClick: () => undefined,
-    lead: (
-      <>
-        <AppRank rank={rank} />
-        <AppPortrait name={name} size="sm" src={own ? PLAYER.portrait : named?.portrait} own={own} />
-      </>
-    ),
-    name: own ? `${name} · You` : name,
-    figures: [
-      { icon: "explore", value: named?.sites ?? String(120 - rank * 2) },
-      { icon: "lords", value: named?.lords ?? "0", tone: "gold" },
-    ],
-  };
-});
-
-const BoardSection = () => (
-  <Element
-    name="Board"
-    rule="Players in columns: rank, name, then each figure in a column as wide as its widest value, icon at its left and value right-aligned, one line down the board at any width. A long name gives way. Every place stands on it, in a scroll area of the caller's rows; the player's own row lit, waiting at the foot while its place is below, and pressed there it brings its place into view."
-    sheet={
-      <div className="overflow-hidden rounded-[var(--app-radius-panel)] border border-app-line bg-app-surface">
-        <AppBoard entries={BOARD_ENTRIES} rows={6} />
-      </div>
-    }
-  />
-);
-
-const ChipFigureSection = () => (
-  <Element
-    name="Chip and figure"
-    rule="A chip is a state in its tone, a count, or an amount with its icon; a figure is the point of its panel with what it counts under it. Whatever names a resource, a troop or a rank takes its icon: never a bare number."
+    name="Figure"
+    rule="A figure is the point of its panel with what it counts under it. Whatever names a resource, a troop or a rank takes its icon: never a bare number."
     sheet={
       <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap gap-2">
-          <AppChip tone="good" live>
-            Live
-          </AppChip>
-          <AppChip tone="warn">Entry closes in 2h 4m</AppChip>
-          <AppChip tone="bad">Entry closed</AppChip>
-          <AppChip tone="gold" icon="lords">
-            2,900
-          </AppChip>
-          <AppChip icon="people">24/24</AppChip>
-          <AppChip icon="wood">1,200</AppChip>
-          <AppChip icon="knight-t1">300</AppChip>
-          <AppChip icon="victory">1,744</AppChip>
-          <AppChip>Ended</AppChip>
-        </div>
         <div className="flex flex-wrap gap-10">
           <AppFigure icon="hourglass" value="2:03:57" label="Entry closes in" />
           <AppFigure icon="leaderboard" value="#12" label="of 1,240" tone="gold" />
@@ -569,133 +384,11 @@ const NoticeSection = () => (
   />
 );
 
-const SettingSection = () => {
-  const [music, setMusic] = useState(false);
-  return (
-    <Element
-      name="Setting and switch"
-      rule="A setting: its icon, its name, what it holds, then its control: a switch; a row that opens is pressed anywhere along it, with no arrow."
-      sheet={
-        <div className="overflow-hidden rounded-[var(--app-radius-panel)] border border-app-line bg-app-surface">
-          <AppSetting icon="person" name="Name" value="Maelis" onClick={() => undefined} />
-          <AppSetting icon="lords" name="Payout wallet" value="Link a wallet" onClick={() => undefined} />
-          <AppSetting
-            icon="music"
-            name="Music"
-            control={<AppSwitch label="Music" checked={music} onChange={setMusic} />}
-          />
-          <AppSetting icon="monitor" name="This device" control={<AppSwitch label="This device" checked disabled />} />
-        </div>
-      }
-    />
-  );
-};
-
-const ChoiceSection = () => (
-  <Element
-    name="Choice"
-    todayLabel={TODAY}
-    rule="A choice among a few, as tiles: its icon, name, what it does and its price; the chosen one ringed in the gold, ticked."
-    sheet={
-      <div className="flex gap-3">
-        {(["StaminaRefill", "Sword", "Shield"] as const).map((item, index) => (
-          <AppChoice
-            key={item}
-            icon={shopItemMeaning(item)}
-            title={words.shop.items[item].name}
-            detail={words.shop.items[item].short}
-            price={words.fragmentsPage.pack(SHOP_ITEM_PRICE[item])}
-            selected={index === 0}
-            disabled={index === 2}
-          />
-        ))}
-      </div>
-    }
-    today={
-      <p className="text-sm text-white/70">
-        The Tile: rounded-well border-2, gold when on, a check badge, drawn in payout-wallet-panel.tsx.
-      </p>
-    }
-  />
-);
-
-const PortraitSection = () => (
-  <Element
-    name="Portrait"
-    todayLabel={TODAY}
-    rule="A player in a ring; the player's own ring in the accent; an initial where there is no portrait."
-    sheet={
-      <div className="flex items-center gap-4">
-        <AppPortrait name={PLAYER.name} src={PLAYER.portrait} size="lg" own />
-        <AppPortrait name="Ysabeau" src="/images/avatars/02.png" />
-        <AppPortrait name="Corwin" size="sm" />
-      </div>
-    }
-    today={
-      <>
-        <Portrait portrait="07" size={96} weight={3} ring="lit" />
-        <Portrait portrait="02" size={44} weight={2} />
-      </>
-    }
-  />
-);
-
 const PageHeadSection = () => (
   <Element
     name="Page head"
     rule="The page's title. No Back: the places in the bar are the way out."
     sheet={<AppPageHead title="Settings" />}
-  />
-);
-
-const EmptySection = () => (
-  <Element
-    name="Empty and loading"
-    todayLabel={TODAY}
-    rule="Nothing here, said once with the one step that would fill it; rows standing in for a list that is coming."
-    sheet={
-      <div className="grid grid-cols-2 gap-4">
-        <AppPanel title="Recent games" icon="victory">
-          <AppEmpty
-            icon="victory"
-            line="No finished games yet."
-            action={<AppButton kind="secondary">Play</AppButton>}
-          />
-        </AppPanel>
-        <AppPanel title="Season" icon="leaderboard">
-          <AppSkeleton rows={4} />
-        </AppPanel>
-      </div>
-    }
-    today={
-      <p className="text-sm text-white/70">StateCard on a painting, FailureCard, and Loading lines, page by page.</p>
-    }
-  />
-);
-
-const LAB_DEVICE = "Chrome on Windows";
-
-const DialogSection = () => (
-  <Element
-    name="Dialog"
-    todayLabel={TODAY}
-    rule="A question before what cannot be undone: its title, what it costs, the way out and the verb, the verb last."
-    sheet={
-      <AppDialog
-        title={words.profile.removeAsk(LAB_DEVICE)}
-        actions={
-          <>
-            <AppButton kind="quiet">{words.keep}</AppButton>
-            <AppButton kind="danger">{words.profile.remove}</AppButton>
-          </>
-        }
-      >
-        {words.profile.removeCost}
-      </AppDialog>
-    }
-    today={
-      <p className="text-sm text-white/70">Confirm in a kit Sheet: the question, the cost, Keep as the gold button.</p>
-    }
   />
 );
 
@@ -713,7 +406,7 @@ const ChestSection = () => (
               <Icon name={rewardChestMeaning(index)} size={128} />
               <Icon name={rewardChestMeaning(index, true)} size={128} />
             </div>
-            <AppChip icon="victory">{band}</AppChip>
+            <span className="text-app-label text-app-ink">{band}</span>
           </div>
         ))}
       </div>

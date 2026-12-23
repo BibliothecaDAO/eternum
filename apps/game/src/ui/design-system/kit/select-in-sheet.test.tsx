@@ -7,7 +7,6 @@ import { COMPACT_HUD_MEDIA_QUERY } from "@/hooks/helpers/use-compact-hud";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { SurfaceFrame, SurfaceHost } from "@/ui/design-system/molecules/popover";
 
-import { AppDialog } from "./app-elements";
 import { HudSelect, HudSheet } from "./hud-elements";
 import { Sheet } from "./sheet";
 
@@ -107,22 +106,6 @@ const SURFACES: {
       ),
     isOpen: () => document.querySelector(".frontier-sheet") !== null,
     pressOutside: () => document.querySelector<HTMLButtonElement>("button[aria-hidden]")!.click(),
-  },
-  {
-    name: "an app dialog over the page",
-    open: (select, onClose) =>
-      render(
-        <OpenWhile
-          onClose={onClose}
-          sheet={(close) => (
-            <AppDialog title="Remove?" actions={null} onClose={close}>
-              {select}
-            </AppDialog>
-          )}
-        />,
-      ),
-    isOpen: () => document.querySelector(".app-scrim") !== null,
-    pressOutside: () => document.querySelector<HTMLElement>(".app-scrim")!.click(),
   },
 ];
 
