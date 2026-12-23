@@ -85,25 +85,24 @@ const splitAt = (groups: readonly Group[], foots: readonly number[]): (readonly 
 
 const gloryHead = ({ glory, renownPercent, renownLimitPercent }: GloryStanding, look: HudLook): UiBox => {
   const { type, tone } = look;
-  return kitOf(look).plate(
-    column(
-      [
-        row(
-          [
-            image(iconUrl("crown"), SIGN),
-            text(words.deep.glory(Math.floor(glory)), type.heading, tone.gold, { grow: 1 }),
-            text(words.achievements.renown(renownPercent), type.heading, tone.ink),
-          ],
-          { gap: 8, align: "center" },
-        ),
-        text(words.achievements.renownRule(rules.QUEST_RENOWN_PERCENT, renownLimitPercent), type.label, tone.muted, {
-          align: "end",
-        }),
-      ],
-      { gap: 4, pad: [10, 14, 10, 14] },
-    ),
-    { face: "well" },
-  );
+  return kitOf(look).panel({
+    face: "well",
+    gap: 4,
+    pad: [10, 14, 10, 14],
+    body: [
+      row(
+        [
+          image(iconUrl("crown"), SIGN),
+          text(words.deep.glory(Math.floor(glory)), type.heading, tone.gold, { grow: 1 }),
+          text(words.achievements.renown(renownPercent), type.heading, tone.ink),
+        ],
+        { gap: 8, align: "center" },
+      ),
+      text(words.achievements.renownRule(rules.QUEST_RENOWN_PERCENT, renownLimitPercent), type.label, tone.muted, {
+        align: "end",
+      }),
+    ],
+  });
 };
 
 const groupRows = ({ place, achievements }: Group, look: HudLook): UiBox => {
