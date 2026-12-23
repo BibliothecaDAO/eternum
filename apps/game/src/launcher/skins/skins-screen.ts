@@ -163,7 +163,7 @@ const nameLine = (view: Wardrobe, links: SkinsLinks, width: number, screen: Plac
     ],
     { width, height, gap: 10, align: "center", pad: [0, 14, 0, 16] },
   );
-  return panel({ face: "quiet", width, height, body: [named] });
+  return panel({ face: "well", width, height, body: [named] });
 };
 
 function actionButton(action: SkinAction, { linkWallet }: SkinsLinks): UiBox | null {
