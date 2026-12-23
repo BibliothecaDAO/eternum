@@ -16,7 +16,8 @@ class PictureNode extends TempNode<"vec4"> {
     magFilter: LinearFilter,
     depthBuffer: false,
   });
-  private readonly quad = new QuadMesh(new NodeMaterial());
+  private readonly paint = new NodeMaterial();
+  private readonly quad = new QuadMesh(this.paint);
   private state: object | undefined;
   private drawnTo: number | null = null;
 
@@ -26,8 +27,8 @@ class PictureNode extends TempNode<"vec4"> {
   ) {
     super("vec4");
     this.updateBeforeType = NodeUpdateType.FRAME;
-    this.quad.material.name = "Clouds";
-    (this.quad.material as NodeMaterial).fragmentNode = vec4(draw(uv()), 0, 1);
+    this.paint.name = "Clouds";
+    this.paint.fragmentNode = vec4(draw(uv()), 0, 1);
   }
 
   override setup() {
@@ -51,7 +52,7 @@ class PictureNode extends TempNode<"vec4"> {
 
   override dispose(): void {
     this.target.dispose();
-    (this.quad.material as NodeMaterial).dispose();
+    this.paint.dispose();
     super.dispose();
   }
 }
