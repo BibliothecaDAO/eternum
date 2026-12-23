@@ -39,7 +39,7 @@ function getTerrainWorldPosition(col: number, row: number): Vector3 {
  * HEX_SIZE is 1, so each hex extends ~1 unit beyond its center. The total
  * expansion on each side is therefore: 1 (hex footprint) + hexPadding.
  */
-export function resolveTerrainPresentationBounds(input: TerrainPresentationBoundsInput): TerrainPresentationBounds {
+function resolveTerrainPresentationBounds(input: TerrainPresentationBoundsInput): TerrainPresentationBounds {
   const hexPadding = input.hexPadding ?? DEFAULT_HEX_PADDING;
   const heightRange = input.heightRange ?? DEFAULT_HEIGHT_RANGE;
 

@@ -8,6 +8,7 @@ export const listSamples: PartSamples = ({ kit, iconUrl, width }) =>
   [
     { key: "boxed", boxed: true },
     { key: "plain" },
+    { key: "bare", bare: true, rowHeight: 42 },
     { key: "headed", rowHeight: 40, heads: { title: "Who", figures: ["Held", "Won"] } },
   ].map((shape) =>
     column(
@@ -54,6 +55,14 @@ export const listRowSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width, h
           chosen,
           press: () => choose(!chosen),
         }),
+        kit.listRow({
+          key: "bare",
+          bare: true,
+          pictureUrl,
+          title: "A row without ground",
+          detail: "Its detail",
+          press,
+        }),
         kit.listRow({ key: "own", title: "Your own row", own: true }),
         kit.listRow({ key: "refused", pictureUrl, title: "Out of reach", detail: "Why", disabled: true, press }),
         kit.listRow({ key: "address", title: "An address", href: "#gallery" }),
@@ -63,6 +72,14 @@ export const listRowSamples: PartSamples = ({ kit, iconUrl, pictureUrl, width, h
           detail: "Two done of five",
           bar: { label: "2 of 5", value: 2.5, max: 5, segment: 1 },
         }),
+        ...["12,000", "900"].map((value, _, column) =>
+          kit.listRow({
+            key: value,
+            title: "An amount in a column",
+            bar: { label: "1 of 2", value: 1, max: 2 },
+            amount: { value, column },
+          }),
+        ),
         kit.listRow({ key: "event", time: "12:40", title: "What happened" }),
         kit.listRow({
           key: "controls",

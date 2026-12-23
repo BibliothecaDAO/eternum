@@ -1,7 +1,7 @@
 import { tickUrl } from "./switch";
+import { FACE_RADIUS, groundOf } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import {
-  blend,
   column,
   image,
   row,
@@ -22,6 +22,7 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   pictureAt?: "top" | "side" | "plaque";
   pictureSize?: number;
   pictureMark?: UiNode;
+  pictureOnly?: boolean;
   kicker?: string;
   label?: string;
   foot?: UiNode;
@@ -29,7 +30,6 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   state?: "plain" | "own" | "locked";
   vivid?: boolean;
   chosen?: boolean;
-  inPanel?: boolean;
   corner?: UiNode | null;
   press?: () => void;
   attributes?: UiElement["attributes"];
@@ -43,17 +43,12 @@ interface UiCardGridOptions {
 
 const PICTURE_SIZE = { top: 56, side: 60, plaque: 46 } as const;
 const PLAQUE_HEIGHT = 60;
-const FRAME = 6;
 const OWN_TICK = 18;
-const CLEAR_OF_CARVING = [4, 10, 0, 0] as const;
-const CARVED_ROUND = 14;
 const PAD = 10;
 const LEAST_SIDE_PAD = 4;
 const FOOT_GAP = 8;
 const HEAD_HEIGHT = 28;
-const EDGE = 1.5;
 const MARK_INSET = 4;
-const NIGHT: UiColor = [0, 0, 0, 1];
 const LOCKED = { colour: 0.45, light: 0.5 };
 
 const lockedPicture = (url: string, size: number, { colour, light } = LOCKED): UiBox =>
@@ -66,21 +61,15 @@ export const cardsOf = (look: UiLook) => {
   const { type, tone, radius } = look;
 
   const card = (options: UiCardOptions): UiBox => {
-    const { key, width, press, chosen, inPanel } = options;
+    const { key, width, press, chosen } = options;
     const paint = faceOf(options);
     const inside = drawnAt[options.pictureAt ?? "top"](options);
-    const hover = press && !chosen ? look.surface[inPanel ? "quiet" : "card"].hover : undefined;
+    const hover = press && !chosen ? groundOf(look, true).hover : undefined;
     return { ...inside, key, width, paint, hover, element: elementOf(options) };
   };
 
-  const faceOf = ({ state, chosen, tint, pictureAt, inPanel }: UiCardOptions): UiPaint => {
-    const color = tint && tintOf(look, tint);
-    if (color && pictureAt === "side")
-      return {
-        ...look.surface.card.rest,
-        glow: { color: withAlpha(color, 0.38), radius: 22 },
-      };
-    const face = look.surface[inPanel ? "quiet" : "card"];
+  const faceOf = ({ state, chosen, press }: UiCardOptions): UiPaint => {
+    const face = groundOf(look, press !== undefined);
     if (chosen) return face.chosen;
     if (state === "locked") return face.off;
     return face.rest;
@@ -90,12 +79,12 @@ export const cardsOf = (look: UiLook) => {
     const { foot, ...told } = options;
     return column(
       [
-        column([cornered(options), wordsOf(told, "center")], {
+        column([cornered(options), !options.pictureOnly && wordsOf(told, "center")], {
           gap: 4,
           pad: [0, PAD, 0, PAD],
-          leastSidePad: options.line === undefined || options.inPanel ? LEAST_SIDE_PAD : undefined,
+          leastSidePad: LEAST_SIDE_PAD,
         }),
-        foot && row([{ ...foot, grow: 1 }], { pad: [0, PAD, 0, PAD] }),
+        foot && row([{ ...foot, grow: 1 }], { pad: [0, PAD, 0, PAD], leastSidePad: LEAST_SIDE_PAD }),
       ],
       { gap: FOOT_GAP, justify: "between", pad: [PAD, 0, PAD, 0] },
     );
@@ -132,7 +121,7 @@ export const cardsOf = (look: UiLook) => {
           line !== undefined && text(line, type.label, isShut ? tone.muted : tone.ink, { lines: 1 }),
         ]),
       ],
-      { height: PLAQUE_HEIGHT, gap: 8, pad: [0, 16, 0, 12], align: "center" },
+      { height: PLAQUE_HEIGHT, gap: 8, pad: [0, PAD, 0, 6], align: "center" },
     );
   };
 
@@ -153,7 +142,6 @@ export const cardsOf = (look: UiLook) => {
         gap: 6,
         align: "center",
         pad: [3, PAD, 3, PAD],
-        paint: { fill: blend(NIGHT, color, 0.6), fillTo: withAlpha(blend(NIGHT, color, 0.3), 0.65), fillAcross: true },
       },
     );
     const picture = pictureUrl !== undefined && image(pictureUrl, pictureSize, { height: 0, fill: true });
@@ -162,10 +150,9 @@ export const cardsOf = (look: UiLook) => {
         row([picture], {
           width: pictureSize,
           align: "stretch",
-          paint: { fill: blend(tone.surface, color, 0.55), fillTo: blend(tone.raised, color, 0.2) },
+          paint: { fill: withAlpha(color, 0.16) },
         }),
         pictureMark && overPictureFoot(pictureMark, pictureSize),
-        column([], { width: EDGE, paint: { fill: color } }),
         column(
           [
             head,
@@ -174,20 +161,20 @@ export const cardsOf = (look: UiLook) => {
           { grow: 1 },
         ),
       ],
-      { align: "stretch", grow: 1, clipped: true, paint: { radius: CARVED_ROUND } },
+      { align: "stretch", grow: 1, clipped: true, paint: { radius: FACE_RADIUS } },
     );
-    return row([inside], { align: "stretch", pad: [FRAME, FRAME, FRAME, FRAME] });
+    return row([inside], { align: "stretch" });
   };
 
   const drawnAt = { top: underPicture, side: besidePicture, plaque: onPlaque };
 
-  const headOf = ({ corner, state }: UiCardOptions): UiBox | false =>
+  const headOf = ({ corner, state, pictureOnly }: UiCardOptions): UiBox | false =>
     (corner !== undefined || state === "own") &&
     row([corner ?? image(tickUrl(tone.ink), OWN_TICK)], {
       height: HEAD_HEIGHT,
       align: "start",
       justify: "end",
-      pad: CLEAR_OF_CARVING,
+      pad: pictureOnly ? undefined : [4, PAD, 0, 0],
     });
 
   const pictureOf = ({ pictureUrl, pictureSize, state, vivid }: UiCardOptions, usual: number): UiNode | undefined => {
@@ -231,7 +218,12 @@ const overPictureFoot = (mark: UiNode, pictureSize: number): UiBox =>
     align: "end",
   });
 
-const elementOf = ({ press, chosen = false, title, label, attributes }: UiCardOptions): UiElement => {
+const elementOf = ({ press, chosen = false, title, pictureOnly, label, attributes }: UiCardOptions): UiElement => {
   if (!press) return { tag: "article", label: label ?? title, attributes };
-  return { tag: "button", label, press, attributes: { "aria-pressed": String(chosen), ...attributes } };
+  return {
+    tag: "button",
+    label: label ?? (pictureOnly ? title : undefined),
+    press,
+    attributes: { "aria-pressed": String(chosen), ...attributes },
+  };
 };

@@ -22,6 +22,7 @@ vi.setConfig({ testTimeout: 30_000 });
 class PageBuilderOnThisThread extends EventTarget {
   postMessage(asked: { id: number; kind: string; request: never; instances: never }) {
     const { id, kind, request, instances } = asked;
+    if (kind === "leave") return;
     const data =
       kind === "fog-mask"
         ? { id, kind, fogMask: buildTerrainFogMask(instances) }
@@ -37,6 +38,7 @@ const building: PlaceBuilding = {
   emblemUrl: "",
   breathe: async () => {},
   isWanted: () => true,
+  built: () => {},
 };
 
 const onWebGL2 = (chosen: GraphicsPreferences | null = null) => {

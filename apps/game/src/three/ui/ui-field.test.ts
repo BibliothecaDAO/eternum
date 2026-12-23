@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { fieldsOf } from "./ui-field";
 import { button, confirm, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
-import { column, stack, type UiText } from "./ui-node";
+import { column, stack, type UiInput, type UiText } from "./ui-node";
 import { UiView } from "./ui-view";
 
 const { typingField, codeBoxes, sizeRow } = fieldsOf(APP_LOOK);
@@ -28,10 +29,8 @@ const drawn = () => {
   const words: { text: string; x: number }[] = [];
   const carets: number[] = [];
   view.draw({
+    ...NOTHING_DRAWN,
     plate: (x, _y, width) => void (width === 1 && carets.push(x)),
-    ring: () => {},
-    moved: (_by, draw) => draw(),
-    image: () => {},
     line: (x: number, _y: number, text: string, _node: UiText) => void words.push({ text, x }),
   });
   return { words, carets };
@@ -139,7 +138,10 @@ it("scrolls to the part it calls the focus to", async () => {
   const topOf = (label: string) => {
     let top = 0;
     const note = (_x: number, y: number, text: string) => void (text === label && (top = y));
-    view.draw({ plate: () => {}, ring: () => {}, moved: (_by, draw) => draw(), image: () => {}, line: note });
+    view.draw({
+      ...NOTHING_DRAWN,
+      line: note,
+    });
     return top;
   };
   show(29);
@@ -261,6 +263,19 @@ it("takes no press, no slide and no typing while it is disabled", () => {
   showSize({ value: 40, most: 100, disabled: true });
   expect([...surface.querySelectorAll("button")].map((one) => one.disabled)).toEqual([true, true, true]);
   expect([...surface.querySelectorAll("input")].map((one) => one.disabled)).toEqual([true, true]);
+});
+
+it("frames a refused field in red at rest, pointed at and typed in, and no other", () => {
+  const edges = (error?: string) => {
+    const well = typingField({ label: "Name", value: "x", error, onType: () => {} }).children.flatMap((child) =>
+      child && child.kind === "box" ? child.children : [],
+    );
+    const typed = well.find((child) => child && child.kind === "input") as UiInput;
+    return [typed.paint, typed.hover, typed.focus].map((paint) => paint?.border);
+  };
+  const { bad } = APP_LOOK.tone;
+  expect(edges("Too short")).toEqual([bad, bad, bad]);
+  expect(edges()).not.toContain(bad);
 });
 
 it("says what is wrong to a reader who cannot see it", () => {

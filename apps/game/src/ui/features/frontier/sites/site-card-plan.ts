@@ -1,3 +1,5 @@
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { readArmyMeaning } from "../hud/dock-armies";
 import {
   armyOaths,
   configManager,
@@ -146,6 +148,7 @@ export interface DeepSiteFight {
   army: number;
   defender: number;
   attackerTroops: Pick<Troops, "category" | "tier">;
+  attackerArt: IconMeaning;
   defenderTroops: Pick<Troops, "category" | "tier">;
   result: SiteFight | undefined;
 }
@@ -164,6 +167,7 @@ export function readDeepSiteFight(
     army: Number(sides.attacker.troops.count / RESOURCE_PRECISION_BIGINT),
     defender: Number(sides.defender.troops.count / RESOURCE_PRECISION_BIGINT),
     attackerTroops: { category: sides.attacker.troops.category, tier: sides.attacker.troops.tier },
+    attackerArt: readArmyMeaning(store, attack.army),
     defenderTroops: { category: sides.defender.troops.category, tier: sides.defender.troops.tier },
     result: siteFight(forecast),
   };

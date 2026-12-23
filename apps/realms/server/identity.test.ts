@@ -329,6 +329,7 @@ beforeAll(async () => {
     DIRECTORY_RATE_LIMIT: { limit: async () => ({ success: true }) },
     PUBLIC_RATE_LIMIT: { limit: async () => ({ success: true }) },
     CODE_RATE_LIMIT: { limit: async ({ key }) => ({ success: countCodeTry(key) <= 3 }) },
+    SIGN_IN_RATE_LIMIT: { limit: async () => ({ success: true }) },
     VERSION: { id: "test", tag: "", timestamp: "" },
     SHARE_CARDS: shareCards as unknown as IdentityEnv["SHARE_CARDS"],
   };

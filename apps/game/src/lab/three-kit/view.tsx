@@ -2,6 +2,7 @@ import { GAME_MODES, type GameModeName } from "@bibliothecadao/types";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { APP_LOOK, type UiLook } from "@/three/ui/ui-look";
@@ -29,6 +30,7 @@ export function MatchKitView() {
 
 const KitGallery = ({ look, phone }: { look: UiLook; phone: boolean }) => {
   const kit = useMemo(() => kitOf(look), [look]);
+  const style = useMemo(() => ({ ...kit.viewStyle, isStill: wantsLessMotion }), [kit]);
   const [held, setHeld] = useState<Readonly<Record<string, unknown>>>({});
   const hold: GalleryStand["hold"] = (key, first) => [
     (held[key] ?? first) as typeof first,
@@ -40,7 +42,7 @@ const KitGallery = ({ look, phone }: { look: UiLook; phone: boolean }) => {
     (width, height) =>
       galleryScreen({ kit, look, phone, hold, iconUrl: iconUrl("crown"), pictureUrl: LINK_PREVIEW }, { width, height }),
     mount,
-    kit.viewStyle,
+    style,
   );
   return (
     <div className="kit-gallery" data-phone={phone || undefined}>

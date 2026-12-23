@@ -2,10 +2,12 @@ import { sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { WAYS } from "@/testing/place-ways";
 import type { IslandsPlace } from "@/three/launcher/islands";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
+import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
+import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
-import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type IslandGame, type IslandsFacts, islandsScreen } from "./islands-screen";
@@ -16,39 +18,48 @@ const SIZES = [
   { width: 1440, height: 900, phone: false },
 ] as const;
 const { frontier, blitz, eternum } = sharedWords.gameModeNames;
-const islands = words.launcherIslands;
+const CLOSED = words.launcherIslands.closed;
 
 let view: UiView;
 let surface: HTMLElement;
-const choose = vi.fn();
+const pick = vi.fn();
 const enter = vi.fn();
 
+const gameNamed = (number: number, entry: IslandGame["entry"] = { word: words.app.enter, press: enter }) => ({
+  key: String(number),
+  name: words.seasonNamed(number),
+  state: words.dayOfSeason("12", "50"),
+  entry,
+});
+const ONE = gameNamed(1);
+const NOT_BEGUN = gameNamed(5, null);
+const FIVE = [ONE, gameNamed(2), gameNamed(3), gameNamed(4), NOT_BEGUN];
+
 const FACTS: IslandsFacts = {
-  signs: {
-    frontier: { line: words.dayOfSeason("12", "50"), open: true },
-    blitz: { line: words.blitzQueue.openNow, open: true },
-    eternum: { line: islands.closed, open: false },
-  },
-  chosen: "frontier",
-  choose,
-  enter: { word: words.app.enter, note: islands.youAre(frontier, 12), press: enter },
+  games: { frontier: [ONE], blitz: [], eternum: [] },
+  picked: ONE,
+  pick,
   failure: null,
-  purse: { lords: "320", fragments: "1.2K" },
-  open: vi.fn(),
+  purse: { lords: "99.9K", fragments: "99.9K" },
+  ways: WAYS,
 };
-const stand = (
-  facts: Partial<IslandsFacts>,
-  screen: (typeof SIZES)[number] = SIZES[1],
-  signAt: IslandsPlace["signAt"] = () => [180, 300],
-) => {
+
+const SIGN_SHARES = {
+  phone: { eternum: [0.26, 0.24], blitz: [0.75, 0.4], frontier: [0.5, 0.85] },
+  desktop: { eternum: [0.5, 0.38], blitz: [0.82, 0.65], frontier: [0.17, 0.66] },
+} as const;
+const signsOverIslands: IslandsPlace["signAt"] = (island, { width, height, phone }) => {
+  const [across, down] = SIGN_SHARES[phone ? "phone" : "desktop"][island];
+  return [across * width, down * height];
+};
+
+const stand = (facts: Partial<IslandsFacts>, screen: (typeof SIZES)[number] = SIZES[1]) => {
   Object.assign(surface.style, { width: `${screen.width}px`, height: `${screen.height}px` });
-  view.show(() => islandsScreen({ ...FACTS, ...facts }, screen, signAt));
+  view.show(() => islandsScreen({ ...FACTS, ...facts }, screen, signsOverIslands));
 };
-const buttons = () => [...surface.querySelectorAll("button")];
-const pressLabelled = (start: string) =>
-  buttons()
-    .find((each) => each.getAttribute("aria-label")?.startsWith(start))!
-    .click();
+const rows = () => [...surface.querySelectorAll<HTMLButtonElement>("[data-row]")];
+const saying = (word: string) =>
+  [...surface.querySelectorAll<HTMLButtonElement>("button")].find(({ textContent }) => textContent === word);
 
 beforeEach(() => {
   giveTestPageAnInterfaceSurface();
@@ -62,67 +73,75 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it.each(SIZES)("shows every word whole at $width wide", (screen) => {
+const GAMES = {
+  "one game": { games: FACTS.games, picked: ONE },
+  "five games": { games: { ...FACTS.games!, frontier: FIVE }, picked: FIVE[2]! },
+  "Blitz open too": { games: { ...FACTS.games!, blitz: [gameNamed(9)] }, picked: ONE },
+};
+it.each(SIZES.flatMap((screen) => Object.entries(GAMES).map(([name, facts]) => ({ ...screen, screen, name, facts }))))(
+  "keeps every word whole and inside its frame at $width wide with $name",
+  ({ screen, facts }) => {
+    stand(facts, screen);
+    expect(surface.textContent).toContain(frontier);
+    expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+    expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();
+  },
+);
+
+it("lists every game with its state, the picked one lit, and a press picks another without entering", () => {
+  stand(GAMES["five games"]);
+  expect(rows().map(({ textContent }) => textContent)).toEqual(FIVE.map(({ name, state }) => `${name}${state}`));
+  expect(rows().map((row) => row.getAttribute("aria-pressed"))).toEqual(["false", "false", "true", "false", "false"]);
+  rows()[3]!.click();
+  expect(pick.mock.calls).toEqual([["4"]]);
+  expect(enter).not.toHaveBeenCalled();
+});
+
+it("enters the picked game with its one button, which takes no press before that game begins", () => {
+  stand({});
+  saying(words.app.enter)!.click();
+  expect(enter).toHaveBeenCalledOnce();
+  stand({ ...GAMES["five games"], picked: NOT_BEGUN });
+  expect(saying(words.app.enter)!.disabled).toBe(true);
+});
+
+it("says an island without a game is closed, and gives it nothing to press", () => {
+  stand({});
+  expect(surface.textContent).toContain(`${blitz}${CLOSED}`);
+  expect(surface.textContent).toContain(`${eternum}${CLOSED}`);
+  expect(surface.textContent).not.toContain(`${frontier}${CLOSED}`);
+  expect(rows()).toHaveLength(1);
+});
+
+it("shows only that it loads while its games are read: no island, no game, no button to enter", () => {
+  stand({ games: null, picked: null });
+  expect(surface.querySelectorAll('[role="status"]')).toHaveLength(1);
+  expect(rows()).toHaveLength(0);
+  expect(saying(words.app.enter)).toBeUndefined();
+  expect(surface.textContent).not.toContain(CLOSED);
+  expect([...surface.querySelectorAll("nav a, [role=navigation] a")].map((door) => door.getAttribute("href"))).toEqual(
+    Object.values(WAYS.doors).map(({ href }) => href),
+  );
+});
+
+it.each(SIZES)("leads back home from its own name, at $width wide", (screen) => {
   stand({}, screen);
-  expect(buttons().some((each) => each.getAttribute("aria-label")?.startsWith(frontier))).toBe(true);
-  expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+  const title = surface.querySelector("h1")!;
+  expect(title.textContent).toBe(words.launcherHome.games);
+  title.closest("a")!.click();
+  expect(WAYS.follow.mock.calls).toEqual([["/"]]);
 });
 
-const SIGN_SHARES = {
-  phone: { eternum: [0.26, 0.24], blitz: [0.75, 0.4], frontier: [0.5, 0.85] },
-  desktop: { eternum: [0.5, 0.38], blitz: [0.82, 0.65], frontier: [0.17, 0.66] },
-} as const;
-const signsOverIslands: IslandsPlace["signAt"] = (island, { width, height, phone }) => {
-  const [across, down] = SIGN_SHARES[phone ? "phone" : "desktop"][island];
-  return [across * width, down * height];
-};
+const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
 
-const edges = ({ style }: HTMLElement) => {
-  const [left, top, width, height] = [style.left, style.top, style.width, style.height].map(parseFloat);
-  return { left: left!, top: top!, right: left! + width!, foot: top! + height! };
-};
-
-const gameNamed = (number: number, entry: IslandGame["entry"] = { word: words.app.enter, press: enter }) => ({
-  key: String(number),
-  name: words.seasonNamed(number),
-  state: words.dayOfSeason("12", "50"),
-  entry,
-});
-
-it.each(SIZES)("stands five games on their island, each with its name, state and own Enter, at $width wide", (size) => {
-  const games = [1, 2, 3, 4].map((number) => gameNamed(number));
-  stand(
-    { signs: { ...FACTS.signs, frontier: { games: [...games, gameNamed(5, null)] } }, enter: null },
-    size,
-    signsOverIslands,
+it.each(SIZES)("keeps its list of games above the bar at $width wide", (screen) => {
+  const layout = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
   );
-  const rows = [...surface.querySelectorAll<HTMLElement>("[data-row]")];
-  expect(rows.map(({ textContent }) => textContent)).toEqual(
-    [1, 2, 3, 4, 5].map((number) => `${words.seasonNamed(number)}${words.dayOfSeason("12", "50")}`),
-  );
-  const enters = buttons().filter((each) => each.getAttribute("aria-label")?.startsWith(`${words.app.enter}, `));
-  expect(enters.map((each) => each.disabled)).toEqual([false, false, false, false, true]);
-  pressLabelled(`${words.app.enter}, ${words.seasonNamed(3)}`);
-  expect(enter).toHaveBeenCalledOnce();
-  const plate = edges(surface.querySelector<HTMLElement>(`section[aria-label="${frontier}"]`)!);
-  const blitzSign = edges(buttons().find((each) => each.getAttribute("aria-label")?.startsWith(blitz))!);
-  expect(plate.foot).toBeLessThanOrEqual(size.height);
-  expect(plate.right).toBeLessThanOrEqual(size.width);
-  expect(plate.top >= blitzSign.foot || plate.right <= blitzSign.left).toBe(true);
-  expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
-});
-
-it("chooses an open island by its sign, and offers no press on one that is not open", () => {
-  stand({});
-  pressLabelled(blitz);
-  expect(choose.mock.calls).toEqual([["blitz"]]);
-  expect(nonEmpty(buttons()).some((each) => each.getAttribute("aria-label")?.startsWith(eternum))).toBe(false);
-});
-
-it("enters the chosen game, and has no button to press when it cannot be entered yet", () => {
-  stand({});
-  pressLabelled(words.app.enter);
-  expect(enter).toHaveBeenCalledOnce();
-  stand({ enter: null });
-  expect(nonEmpty(buttons()).some((each) => each.getAttribute("aria-label")?.startsWith(words.app.enter))).toBe(false);
+  const drawn = islandsScreen({ ...FACTS, ...GAMES["five games"] }, screen, signsOverIslands);
+  const boxes = everyBox(layout.place(drawn, 0, 0, screen.width, screen.height));
+  const list = boxes.find(({ node }) => node.kind === "box" && node.scroll !== undefined)!;
+  const bar = boxes.find(({ node }) => node.element?.attributes?.role === "navigation")!;
+  expect(list.y + list.height).toBeLessThanOrEqual(bar.y);
 });

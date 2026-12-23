@@ -2,13 +2,13 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
-import type { UiTint } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { PRICE_FACES } from "@/ui/design-system/kit/price-faces";
+import { reasonLine } from "@/ui/design-system/kit/reasons";
 import type { Fix } from "@/ui/design-system/kit/refusal";
-import { type Rank, tierNumeral, words } from "@/ui/design-system/kit/words";
+import { type Rank, words } from "@/ui/design-system/kit/words";
 import { rankGem } from "@/ui/features/frontier/army/army-parts";
 import {
   formatCharge,
@@ -19,14 +19,14 @@ import {
   type TroopType,
 } from "@bibliothecadao/types";
 
+import { isPrice, type PerHour, researchReason } from "./research-reason";
 import {
-  type Branch,
+  BRANCHES,
   doctrineEffectLine,
   doctrineMoveLine,
   firstMissing,
   type Need,
   needLine,
-  type NodeState,
   readResearchLinks,
   RESEARCH_ERAS,
   researchActionName,
@@ -40,9 +40,9 @@ export interface ResearchView {
   picked: string | null;
   openedOn?: string;
   castleLevel: number;
-  form: "phone" | "tablet" | "desktop";
   sending: (node: TreeNode) => boolean;
   fixFor: (need: Need, node: TreeNode) => Fix | undefined;
+  perHour: PerHour;
   pick: (key: string) => void;
   troop: TroopType | null;
   pickTroop: (troop: TroopType) => void;
@@ -50,14 +50,7 @@ export interface ResearchView {
   close: () => void;
 }
 
-const BRANCH_ICONS: Record<Branch, IconMeaning> = { economy: "farm", army: "barracks", castle: "spire" };
-const BRANCHES = Object.keys(words.researchTree.branches) as Branch[];
-const EFFECT_TINTS = { ready: "good", done: "gold", short: "muted", locked: "muted" } as const satisfies Record<
-  NodeState,
-  UiTint
->;
-const MOST_PIPS = 5;
-const PIP = 16;
+const FEW_LEVELS = 5;
 const SMALL_ICON = 16;
 const GAP = 10;
 const LEAST_TREE = 120;
@@ -66,10 +59,10 @@ export const researchScreen = (view: ResearchView, space: FrameSpace): UiBox => 
   const { look, width, height } = space;
   if (!view.nodes)
     return researchFrame(view, space, [text(words.researchTree.onItsWay, look.type.body, look.tone.muted)]);
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
   const choice = choiceOf(view, view.nodes, look);
-  const taken = heightWithin(researchFrame(view, space, []), width) + heightWithin(choice, inner) + GAP;
+  const taken = heightWithin(researchFrame(view, space, [column([])]), width) + heightWithin(choice, inner) + GAP;
   const tree = column([treeOf(view, view.nodes, inner, look)], {
     key: "research-tree",
     scroll: { maxHeight: Math.max(LEAST_TREE, height - taken) },
@@ -81,8 +74,6 @@ export const researchScreen = (view: ResearchView, space: FrameSpace): UiBox => 
 const researchFrame = (view: ResearchView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox => {
   return kitOf(look).frame({
     title: words.research,
-    iconUrl: iconUrl("research"),
-    cue: view.form === "desktop" && view.nodes ? legendOf(view.nodes, look) : undefined,
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
@@ -91,29 +82,16 @@ const researchFrame = (view: ResearchView, { look, width, height }: FrameSpace, 
   });
 };
 
-const legendOf = (nodes: readonly TreeNode[], look: HudLook): UiNode[] => {
-  const { readyCount, states } = words.researchTree;
-  const { chip } = kitOf(look);
-  return [
-    chip(readyCount(nodes.filter(({ state }) => state === "ready").length), { tint: "good" }),
-    chip(states.done, { tint: "gold" }),
-    chip(states.locked, { tint: "muted" }),
-  ];
-};
-
 const treeOf = (view: ResearchView, nodes: readonly TreeNode[], width: number, look: HudLook): UiBox => {
   const current = researchEraForLevel(view.castleLevel);
-  const desktop = view.form === "desktop";
   return kitOf(look).tree({
-    direction: desktop ? "across" : "down",
     width,
     ranks: RESEARCH_ERAS.map((era) => ({
       key: String(era),
       head: rankHead(era, current, look),
       state: era === current ? "own" : era > current ? "locked" : undefined,
     })),
-    lanesHead: text(words.researchTree.branchColumn, look.type.label, look.tone.muted),
-    lanes: BRANCHES.map((branch) => ({ key: branch, head: branchHead(branch, look) })),
+    lanes: BRANCHES,
     cards: nodes.map((node) => ({
       key: node.key,
       rank: String(node.era),
@@ -144,47 +122,29 @@ const rankMarks = (era: number, current: number): Record<string, string> => ({
   ...(era > current && { "data-era-locked": "" }),
 });
 
-const branchHead = (branch: Branch, { type, tone }: HudLook): UiBox =>
-  row(
-    [
-      image(iconUrl(BRANCH_ICONS[branch]), 20),
-      column(
-        [
-          text(words.researchTree.branches[branch], type.strong, tone.gold),
-          text(words.researchTree.branchSubtitles[branch], type.label, tone.muted),
-        ],
-        { grow: 1 },
-      ),
-    ],
-    { gap: 8, align: "center", element: { tag: "div", attributes: { "data-branch-head": branch } } },
-  );
-
 const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
   const mark = markOf(node);
-  const small = view.form === "phone";
   const card = kitOf(look).card({
     title: node.name,
     pictureUrl: iconUrl(node.icon),
     chosen: node.key === view.picked,
-    inPanel: true,
     press: () => view.pick(node.key),
     attributes: { "data-node": node.key, "data-state": node.state },
-    ...(small
-      ? {
-          line: node.shortEffect,
-          pictureSize: 24,
-          corner: mark && image(iconUrl(mark), SMALL_ICON),
-          state: node.state === "short" || node.state === "locked" ? ("locked" as const) : ("plain" as const),
-        }
-      : {
-          pictureAt: "side" as const,
-          pictureSize: 32,
-          foot: cardFoot(node, look),
-          state: node.state === "locked" && node.level === 0 ? ("locked" as const) : ("plain" as const),
-        }),
+    line: node.shortEffect,
+    pictureSize: 24,
+    corner: mark && image(iconUrl(mark), SMALL_ICON),
+    state: node.state === "short" || node.state === "locked" ? "locked" : "plain",
   });
   const focusWhen = node.key === view.openedOn ? "opened" : undefined;
-  return { ...card, element: { ...card.element!, tip: node.gives.line, focusWhen } };
+  return {
+    ...card,
+    element: {
+      ...card.element!,
+      tip: node.gives.line,
+      focusWhen,
+      showWhen: node.key === view.picked ? node.key : undefined,
+    },
+  };
 };
 
 const markOf = ({ state, level }: TreeNode): IconMeaning | undefined => {
@@ -192,58 +152,7 @@ const markOf = ({ state, level }: TreeNode): IconMeaning | undefined => {
   return state === "locked" && level === 0 ? "lock" : undefined;
 };
 
-const cardFoot = (node: TreeNode, look: HudLook): UiBox =>
-  column(
-    [
-      text(researchEffectLine(node), look.type.label, look.tone[EFFECT_TINTS[node.state]], {
-        element: { tag: "span", attributes: { "data-research-effect": "" } },
-      }),
-      levelOf(node, look),
-      row([row([cardNeed(node, look)], { grow: 1 }), stateChip(node, look)], { gap: 6, align: "center" }),
-    ],
-    { gap: 4 },
-  );
-
-const cardNeed = (node: TreeNode, look: HudLook): UiNode | undefined => {
-  if (node.state === "done") return undefined;
-  if (node.state !== "locked") return priceLine(node, look);
-  const missing = firstMissing(node);
-  return missing && needText(missing, "muted", look);
-};
-
-const stateChip = (node: TreeNode, look: HudLook): UiBox => {
-  const { states, level, eraBadge } = words.researchTree;
-  const chip = kitOf(look).chip;
-  if (node.state === "done") return chip(states.done, { tint: "good", iconUrl: iconUrl("check") });
-  if (node.state === "ready") return chip(states.ready, { tint: "good" });
-  if (node.level > 0) return chip(level(node.level));
-  if (firstMissing(node)?.kind === "castle") return chip(eraBadge(tierNumeral((node.era + 1) as Rank)));
-  return chip(states[node.state]);
-};
-
-const hasPips = ({ lastLevel }: TreeNode): boolean => lastLevel !== undefined && lastLevel <= MOST_PIPS;
-
-const levelOf = (node: TreeNode, look: HudLook): UiNode => {
-  const { type, tone } = look;
-  const level = words.researchTree.level(node.level);
-  if (!hasPips(node)) return text(level, type.label, tone.muted);
-  const { bar } = kitOf(look);
-  return row(
-    [
-      bar({
-        label: level,
-        value: node.level,
-        max: node.lastLevel!,
-        segment: 1,
-        tint: "gold",
-        width: PIP * node.lastLevel!,
-      }),
-    ],
-    {
-      element: { tag: "span", attributes: { "data-pips": String(node.lastLevel) } },
-    },
-  );
-};
+const hasFewLevels = ({ lastLevel }: TreeNode): boolean => lastLevel !== undefined && lastLevel <= FEW_LEVELS;
 
 const priceLine = (node: TreeNode, look: HudLook): UiNode | undefined => {
   const { icon, word } = PRICE_FACES.essence;
@@ -264,34 +173,20 @@ const priceLine = (node: TreeNode, look: HudLook): UiNode | undefined => {
 
 const NEED_ICONS = { essence: "essence", castle: "realm" } as const satisfies Record<string, IconMeaning>;
 
-const needText = (need: Need, tint: "muted" | "bad", { type, tone }: HudLook): UiBox =>
+const openNeed = (need: Need, reason: string, { type, tone }: HudLook): UiBox =>
   row(
     [
       image(iconUrl(need.kind === "node" ? need.icon : NEED_ICONS[need.kind]), SMALL_ICON),
-      text(needLine(need), type.label, tone[tint], { shrink: true }),
+      text(reason, type.label, tone.bad, { shrink: true }),
     ],
     { gap: 4, align: "center", shrink: true, element: { tag: "span", attributes: { "data-lock-reason": "" } } },
   );
-
-const metNeed = (need: Need, { type, tone }: HudLook): UiBox =>
-  row([image(iconUrl("check"), SMALL_ICON), text(needLine(need), type.label, tone.muted, { shrink: true })], {
-    gap: 4,
-    align: "center",
-    shrink: true,
-    element: { tag: "span", attributes: { "data-met-requirement": "" } },
-  });
 
 const choiceOf = (view: ResearchView, nodes: readonly TreeNode[], look: HudLook): UiBox => {
   const node = nodes.find(({ key }) => key === view.picked);
   const inside = node
     ? pickedNode(node, view, look)
-    : [
-        text(
-          words.researchTree.promptPick[view.form === "desktop" ? "desktop" : "phone"],
-          look.type.body,
-          look.tone.muted,
-        ),
-      ];
+    : [text(words.researchTree.promptPick, look.type.body, look.tone.muted)];
   return column([kitOf(look).rule(), ...inside], {
     gap: 6,
     element: { tag: "div", attributes: { "data-lab": node ? "node-choice" : "node-prompt" } },
@@ -304,7 +199,7 @@ const pickedNode = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[]
   const { doctrine } = node;
   const effect = doctrine && view.troop ? doctrineEffectLine(doctrine, view.troop) : researchEffectLine(node);
   const moves = doctrine && doctrineMoveLine(doctrine, view.troop);
-  const summary = [node.name, !hasPips(node) && level(node.level), effect].filter(Boolean).join(" · ");
+  const summary = [node.name, !hasFewLevels(node) && level(node.level), effect].filter(Boolean).join(" · ");
   const done = node.state === "done";
   return [
     text(summary, type.strong, tone.ink, { element: { tag: "span", attributes: { "data-choice-summary": "" } } }),
@@ -313,22 +208,15 @@ const pickedNode = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[]
     }),
     ...(doctrine ? [troopPick(view, look)] : []),
     ...(moves ? [kitOf(look).notice({ tint: "warn", line: moves })] : []),
-    row(
-      [
-        row(
-          done
-            ? [text(states.done, type.strong, tone.good)]
-            : [priceLine(node, look), ...needsOf(node, look), waitsForTroop(node, view) && pickFirst(look)],
-          {
-            grow: 1,
-            gap: 8,
-            wrap: true,
-            align: "center",
-          },
-        ),
-        !done && row(verbsOf(node, view, look), { gap: 8, align: "center" }),
-      ],
-      { gap: 8, align: "center", element: { tag: "div", attributes: { "data-research-footer": "" } } },
+    column(
+      done
+        ? [text(states.done, type.strong, tone.good)]
+        : [
+            ...reasonsOf(node, view, look),
+            waitsForTroop(node, view) && pickFirst(look),
+            row(verbsOf(node, view, look), { gap: 8, align: "center" }),
+          ],
+      { gap: 6, element: { tag: "div", attributes: { "data-research-footer": "" } } },
     ),
   ];
 };
@@ -353,27 +241,37 @@ const troopPick = ({ troop, pickTroop }: ResearchView, look: HudLook): UiBox =>
     })),
   });
 
-const needsOf = (node: TreeNode, look: HudLook): UiNode[] =>
-  node.needs.flatMap((need) => {
-    if (need.kind === "essence") return [];
-    if (!need.met) return [needText(need, "bad", look)];
-    return node.branch === "castle" && need.kind === "castle" ? [metNeed(need, look)] : [];
+const reasonsOf = (node: TreeNode, { perHour }: ResearchView, look: HudLook): UiNode[] => {
+  const missing = node.needs.filter((need) => !need.met && (node.state === "short" || !isPrice(need)));
+  const met = node.needs.filter((need) => need.met && need.kind === "castle" && node.branch === "castle");
+  return [
+    ...missing.map((need) => openNeed(need, reasonLine(researchReason(need, perHour)), look)),
+    ...met.map((need) => metNeed(need, look)),
+  ];
+};
+
+const metNeed = (need: Need, { type, tone }: HudLook): UiBox =>
+  row([image(iconUrl("check"), SMALL_ICON), text(needLine(need), type.label, tone.muted, { shrink: true })], {
+    gap: 4,
+    align: "center",
+    shrink: true,
+    element: { tag: "span", attributes: { "data-met-requirement": "" } },
   });
 
-const verbsOf = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[] => {
+const verbsOf = (node: TreeNode, view: ResearchView, look: HudLook): UiNode[] => [
+  row([priceLine(node, look)], { grow: 1 }),
+  wayOn(node, view, look),
+];
+
+const wayOn = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
+  const { button } = kitOf(look);
   const missing = firstMissing(node);
-  const fix = node.state === "ready" || !missing ? undefined : view.fixFor(missing, node);
-  const upgrade = kitOf(look).button(
-    words.researchTree.upgrade,
-    () => view.research(node, node.doctrine ? view.troop : null),
-    {
-      kind: "primary",
-      disabled: node.state !== "ready" || waitsForTroop(node, view),
-      busy: view.sending(node) ? words.researching : undefined,
-    },
-  );
-  return [
-    ...(fix ? [kitOf(look).button(fix.word, fix.onFix, { iconUrl: fix.icon && iconUrl(fix.icon) })] : []),
-    { ...upgrade, element: { ...upgrade.element!, label: researchActionName(node) } },
-  ];
+  const fix = missing && view.fixFor(missing, node);
+  if (fix) return button(fix.word, fix.onFix, { iconUrl: fix.icon && iconUrl(fix.icon) });
+  const upgrade = button(words.researchTree.upgrade, () => view.research(node, node.doctrine ? view.troop : null), {
+    kind: "primary",
+    disabled: node.state !== "ready" || waitsForTroop(node, view),
+    busy: view.sending(node) ? words.researching : undefined,
+  });
+  return { ...upgrade, element: { ...upgrade.element!, label: researchActionName(node) } };
 };

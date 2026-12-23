@@ -1,9 +1,9 @@
-import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { HUD_COLUMN_MARK } from "@/three/utils/labels/hud-clearance";
 import { SelectedWorldmapEntity } from "@/ui/features/world/components/actions/selected-worldmap-entity";
 import { useSelectedTileDetails } from "@/ui/features/world/components/bottom-right-panel";
-import { HudChatWindow } from "@/ui/features/world/containers/hud-chat-window";
+import { ChatCorner } from "@/launcher/match-chat/chat-corner";
+import { MatchChat } from "@/launcher/match-chat/match-chat";
 import { type ReactNode, useCallback, useState } from "react";
 import { EventsCard } from "./events-card";
 import { words } from "@/ui/design-system/kit/words";
@@ -16,7 +16,9 @@ export const GuidedRail = ({ lead, picked = true }: { lead?: ReactNode; picked?:
   const setChatOpen = useCallback((open: boolean) => setFocus(open ? "chat" : "none"), []);
   const { isMapView } = useQuery();
   return (
-    <RailFrame chat={<HudChatWindow open={focus === "chat"} onOpenChange={setChatOpen} />} chatOpen={focus === "chat"}>
+    <RailFrame>
+      <ChatCorner open={focus === "chat"} />
+      <MatchChat open={focus === "chat"} onOpenChange={setChatOpen} />
       {lead}
       <EventsCard logOpen={focus === "log"} onLogToggle={toggleLog} />
       {picked && (isMapView ? <PickedMapTile /> : <PickedBuilding />)}
@@ -24,35 +26,16 @@ export const GuidedRail = ({ lead, picked = true }: { lead?: ReactNode; picked?:
   );
 };
 
-/**
- * The rail's frame: the right column, from under the top bar down to the base band, in two parts. Its panels stack at
- * the top; chat stands at its foot, outside their scroll, so its strip and an open chat's composer are always inside
- * the column, whatever its height and however it changes. Chat takes the room left under the panels, its strip at the
- * bottom. When there is not room for both, the panels (the picked tile's details first, down to `details-least`) and
- * the open chat give up room in proportion to their height, the chat never below `chat-least`; past that, the panels
- * scroll inside their own box. The scroller reaches past the column's sides so the panels' shadows show; the column's
- * own box, which the map's labels keep clear of, stays the column.
- */
-export const RailFrame = ({
-  children,
-  chat,
-  chatOpen,
-}: {
-  children: ReactNode;
-  chat: ReactNode;
-  chatOpen: boolean;
-}) => (
+const RailFrame = ({ children }: { children: ReactNode }) => (
   <aside
     {...HUD_COLUMN_MARK}
     aria-label={words.hud.guidedRail}
     data-hud-rail
-    className="pointer-events-none fixed bottom-hud-base right-3 top-hud-header z-hud-rail flex w-hud-column flex-col gap-2"
+    className="pointer-events-none fixed bottom-hud-above-chat right-3 top-hud-header z-hud-rail flex w-hud-column flex-col gap-2"
   >
     <div className="no-scrollbar -mx-6 flex min-h-0 flex-col gap-2 overflow-y-auto overflow-x-hidden px-6">
       {children}
     </div>
-    {/* Open, the chat's least height is its floor here, not the pane's own height, so the two can share. */}
-    <div className={cn("flex grow flex-col justify-end", chatOpen && "min-h-hud-chat-least")}>{chat}</div>
   </aside>
 );
 
@@ -61,7 +44,7 @@ export const RailFrame = ({
  * less. They keep at least `details-least` (as tall as their `height`, or what they hold when that is less: flexbox's
  * own least size for an item that does not scroll), so a header and a body always show.
  */
-export const TileDetails = ({ children }: { children: ReactNode }) => (
+const TileDetails = ({ children }: { children: ReactNode }) => (
   <div aria-label={words.hud.tileDetails} className="flex h-hud-details-least basis-content flex-col">
     <div className="pointer-events-auto flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden scrollbar-thin">
       {children}

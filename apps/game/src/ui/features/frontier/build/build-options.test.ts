@@ -38,6 +38,9 @@ describe("Frontier's build options", () => {
         ),
       ),
     });
+    const half = Number(store.require("BoardRules", { game_id: 1 }).settlement_resource_cap) / 2;
+    for (const category of [research.LABOR_STORE, research.WHEAT_STORE, research.TROOP_STORE])
+      expect(options.get(category)?.effect).toEqual({ kind: "stores", adds: half });
     expect(options.has(BuildingType.Storehouse)).toBe(false);
     expect(options.has(BuildingType.WorkersHut)).toBe(false);
     expect(options.get(BuildingType.ResourceWheat)?.cost.length).toBeGreaterThan(0);

@@ -1,6 +1,7 @@
 import type { FigureRoll } from "../figure-roll";
+import { groundOf } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, image, row, text, type UiBox, type UiElement } from "../ui-node";
+import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 
 interface FigureRolling {
   by: FigureRoll;
@@ -17,8 +18,9 @@ export interface FigureOptions extends Pick<UiBox, "key" | "width" | "height" | 
   captionTint?: UiTint;
   layout?: "stacked" | "beside" | "inline";
   align?: "start" | "center";
-  size?: "small" | "regular" | "large";
+  size?: "small" | "regular" | "large" | "huge";
   well?: boolean;
+  burning?: boolean;
   roll?: FigureRolling;
   label?: string;
   tip?: UiElement["tip"];
@@ -55,7 +57,29 @@ const SIZES = {
     pad: [12, 12, 12, 12],
     stillPad: undefined,
   },
+  huge: {
+    valueRole: "figure",
+    captionRole: "label",
+    icon: { stacked: 160, beside: 160, inline: 160 },
+    iconGap: { stacked: 4, beside: 12, inline: 8 },
+    captionGap: 4,
+    pad: [12, 12, 12, 12],
+    stillPad: undefined,
+  },
 } as const;
+
+const FLAMES_ROOM = 1.7;
+
+const inFlames = (picture: UiNode, size: number): UiBox => {
+  const side = Math.round(size * FLAMES_ROOM);
+  return stack([picture], {
+    width: side,
+    height: side,
+    align: "center",
+    justify: "center",
+    paint: { mist: { tint: "surface", on: "burst" } },
+  });
+};
 
 const rolled = ({ by, key, amount, write }: FigureRolling): string => {
   by.aim(key, amount);
@@ -74,6 +98,7 @@ export const figureOf =
     align = "center",
     size = "regular",
     well = false,
+    burning = false,
     roll,
     label,
     tip,
@@ -84,10 +109,18 @@ export const figureOf =
   }: FigureOptions): UiBox => {
     const { type } = look;
     const sizes = SIZES[size];
-    const picture = iconUrl !== undefined && image(iconUrl, sizes.icon[layout]);
+    const still = iconUrl !== undefined && image(iconUrl, sizes.icon[layout]);
+    const picture = still && burning ? inFlames(still, sizes.icon[layout]) : still;
     const iconGap = sizes.iconGap[layout];
     const shown = roll ? rolled(roll) : value;
-    const number = shown !== undefined && text(shown, type[sizes.valueRole], tintOf(look, tint));
+    const number =
+      shown !== undefined &&
+      text(shown, type[sizes.valueRole], tintOf(look, tint), {
+        align: layout === "beside" ? "start" : align,
+        lines: 1,
+        shrink: true,
+        leastSize: type.label.size,
+      });
     const words = column(
       [
         layout === "inline" ? row([picture, number], { gap: iconGap, align: "center" }) : number,
@@ -99,8 +132,7 @@ export const figureOf =
       ],
       { gap: sizes.captionGap, align: layout === "beside" ? "start" : align, shrink: true },
     );
-    const face = well ? look.surface.well : look.bare;
-    const opened = well ? face.chosen : look.surface.quiet.chosen;
+    const face = press ? groundOf(look, true) : look.surface.well;
     const framed = well || press !== undefined;
     return (layout === "beside" ? row : column)([layout !== "inline" && picture, words], {
       ...placement,
@@ -108,8 +140,8 @@ export const figureOf =
       pad: framed ? sizes.pad : sizes.stillPad,
       align: layout === "beside" ? "center" : align,
       justify: layout === "beside" ? align : well ? "start" : "center",
-      paint: framed ? (expanded ? opened : face.rest) : undefined,
-      hover: press && !expanded ? face.hover : undefined,
+      paint: framed ? (expanded ? face.chosen : (press ? look.bare : face).rest) : undefined,
+      hover: press && !expanded ? look.bare.hover : undefined,
       element: elementOf({ label, tip, press, expanded, attributes }),
     });
   };

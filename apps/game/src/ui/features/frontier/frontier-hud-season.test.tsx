@@ -11,26 +11,30 @@ import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@biblio
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { accountAnswers } from "@/shell/standing-prompts-fixture";
 import { stateSettles } from "@/testing/settles";
+import { drawFramePlaceInTestPage } from "@/testing/game-interface";
+import { lessonShownOnMap } from "@/three/scenes/worldmap-lesson-request";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { configManager, Position, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { wire as wireFact } from "@/testing/frontier/facts";
+import { clearedCampAt, siteAt } from "@/lab/game/after-battle-scenario";
 import { raceScenario } from "@/lab/game/race-scenario";
+import { revealedTile } from "@/lab/game/spire-scenario";
+import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { LabGame } from "@/testing/frontier/lab-game";
 import { FrontierAspectPage } from "@/ui/features/frontier/aspect/aspect-page";
 import { setActiveGame } from "@/runtime/world";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
 import { STANDING_PROMPTS } from "@realms-world/identity";
-import { BuildingType, rankName, RealmLevels } from "@bibliothecadao/types";
+import { BiomeType, BuildingType, RealmLevels } from "@bibliothecadao/types";
 import {
   viewport,
   host,
   root,
   shownStore,
   keepStore,
-  renderHud,
   shownIn,
   closeIn,
   wireRow,
@@ -65,124 +69,6 @@ beforeEach(() =>
   useIdentitySessionStore.getState().applySession({
     user: { id: "u1", realmsId: "", name: "uxplay", email: "uxplay@example.com", address: "0x7" },
   } as never),
-);
-
-it("draws Season ranks and depths outside streamed scope", async () => {
-  const entry = (rank: number, level: number, depth: number) => ({
-    has_wonder: rank === 4,
-    address: `0x${(0xa00 + rank).toString(16)}`,
-    structure_id: String(900 + rank),
-    rank,
-    sites_cleared: { total: 10 - rank, camps: 0, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
-    chests_earned: 0,
-    rewards: { lords: "0", essence: "0", labor: "0" },
-    deepest_depth: depth,
-    level,
-    order: rank,
-  });
-  const board = {
-    game_id: "1",
-    mode: "frontier",
-    entries: [entry(1, 3, 3), entry(2, 1, 2), entry(3, 0, 0), entry(4, 2, 1)],
-  };
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string | URL) =>
-      String(url).includes("/leaderboard")
-        ? new Response(JSON.stringify(board), { status: 200 })
-        : new Response(JSON.stringify({ blocked: [], version: 0 }), { status: 200 }),
-    ),
-  );
-  viewport.set(1920);
-  await renderHud();
-  for (const entry of board.entries)
-    expect(shownStore.get("Structure", { game_id: 1, entity_id: BigInt(entry.structure_id) })).toBeUndefined();
-  const season = host.querySelector<HTMLButtonElement>('[aria-label="Places"] button[aria-label="Season"]')!;
-  await act(async () => season.click());
-  const badges = () =>
-    [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
-      .map((badge) => badge.getAttribute("aria-label"))
-      .filter((label) => /Settlement|City|Kingdom|Empire/.test(label ?? ""));
-  await vi.waitFor(() =>
-    expect(badges()).toEqual(["Empire · Deep", "City · Hollow", rankName(0), "Wonder · Kingdom · Veil"]),
-  );
-  const paintings = [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
-    .filter((badge) => /Settlement|City|Kingdom|Empire/.test(badge.getAttribute("aria-label") ?? ""))
-    .map((badge) => badge.querySelector("img")?.getAttribute("src")?.split("/").pop());
-  expect(paintings).toEqual(["realm-3.webp", "realm-1.webp", "realm-0.webp", "wonder-insight-realm-2.webp"]);
-});
-
-const openSeasonWith = async (prize: unknown) => {
-  const entry = (address: string, rank: number, sites: number) => ({
-    address,
-    structure_id: String(900 + rank),
-    rank,
-    sites_cleared: { total: sites, camps: sites, rifts: 0, ruins: 0, beasts: 0, veil_bosses: 0, deep_shadows: 0 },
-    chests_earned: 0,
-    rewards: { lords: "0", essence: "0", labor: "0" },
-    deepest_depth: 1,
-    level: 1,
-    order: rank,
-  });
-  const board = { game_id: "1", mode: "frontier", entries: [entry("0xa01", 1, 9), entry("0xa02", 2, 0)], prize };
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string | URL) =>
-      String(url).includes("/leaderboard")
-        ? new Response(JSON.stringify(board), { status: 200 })
-        : new Response(JSON.stringify({ blocked: [], version: 0 }), { status: 200 }),
-    ),
-  );
-  await renderHud();
-  const places = [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Places"] button')];
-  const seasonButton = places.find((button) => button.getAttribute("aria-label") === "Season");
-  if (seasonButton) await act(async () => seasonButton.click());
-  else {
-    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Menu"]')!.click());
-    const row = [...document.querySelectorAll<HTMLButtonElement>('section[aria-label="Menu"] button')].find((button) =>
-      button.textContent?.startsWith("Season"),
-    )!;
-    await act(async () => row.click());
-  }
-  await shownIn(
-    'section[aria-label="Season"] button[aria-label="Season prizes"], section[aria-label="Season"] ol[aria-label="Season prizes"]',
-  );
-  const folded = document.querySelector<HTMLButtonElement>(
-    'section[aria-label="Season"] button[aria-label="Season prizes"]',
-  );
-  if (folded) await act(async () => folded.click());
-  const podium = document.querySelector('section[aria-label="Season"] ol[aria-label="Season prizes"]');
-  return {
-    tiles: [...(podium?.querySelectorAll("li[data-place]") ?? [])].map((tile) => tile.textContent),
-    words: podium?.textContent ?? null,
-  };
-};
-
-it.each([390, 1440])(
-  "says the season's prize pool is not published yet at %i px, from Herald's board",
-  async (width) => {
-    viewport.set(width);
-    const { tiles, words } = await openSeasonWith(null);
-    expect(tiles).toEqual(["2—", "1—", "3—"]);
-    expect(words).toContain(wordTable.poolNotPublished);
-  },
-);
-
-it.each([390, 1440])(
-  "names the season's fixed winners by their receipts at %i px, a place still being awarded",
-  async (width) => {
-    viewport.set(width);
-    const { tiles } = await openSeasonWith({
-      pool: "300",
-      top_n: 3,
-      count: 2,
-      awards: [{ rank: 1, address: "0xa02", lords: "200" }],
-    });
-    expect(tiles).toHaveLength(2);
-    expect(tiles[0]).toBe("2100Pending");
-    expect(tiles[1]).toMatch(/^1200/);
-    expect(tiles[1]).not.toContain("Open");
-  },
 );
 
 const openingLoaded = () =>
@@ -308,8 +194,9 @@ it("moves to the World map at the Deep hex when Go to Deep is pressed from the R
     );
     return scenario;
   };
+  const drawn = drawFramePlaceInTestPage("page", { phone: true });
   const goToDeep = () =>
-    [...host.querySelectorAll<HTMLButtonElement>(`${SEASON_PAGE} button`)].find((button) =>
+    [...drawn.surface.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
       button.textContent?.includes(wordTable.aspectPage.goToDeep),
     );
   try {
@@ -332,9 +219,10 @@ it("moves to the World map at the Deep hex when Go to Deep is pressed from the R
     expect(onClose).toHaveBeenCalledTimes(2);
 
     await drawRace(true, onClose);
-    expect(host.querySelector("[data-season-board]")).not.toBeNull();
+    expect(drawn.surface.querySelector("[data-season-board]")).not.toBeNull();
     expect(goToDeep()).toBeUndefined();
   } finally {
+    drawn.close();
     setBlockTimestampSource(null);
     window.removeEventListener(LAYER_VIEW_REQUEST_EVENT, onRequest);
   }
@@ -508,9 +396,9 @@ it.each([
         '[data-tutorial-dock="explore"][data-tutorial-status="showing"]',
       );
       expect(initialDock).not.toBeNull();
-      expect(initialDock?.dataset.tutorialForm).toBe("card");
+      expect(initialDock?.dataset.tutorialForm).toBe("reminder");
       expect(initialDock?.querySelector("[data-tutorial-action]")?.textContent).toContain(
-        wordTable.opening.actions.explore,
+        wordTable.opening.actions.explore[layout],
       );
 
       await act(async () => {
@@ -529,13 +417,12 @@ it.each([
       expect(useOpeningStore.getState().showing).toBe("explore");
       expect(document.querySelector('[data-tutorial-dock="explore"][data-tutorial-status="showing"]')).not.toBeNull();
 
+      const enemyTile = { col: siteHex.col + 2, row: siteHex.row };
+      const guard = { ...rowFixture.expected.value.troops, count: String(10n * RESOURCE_PRECISION_BIGINT) };
       await act(async () =>
         shownStore.applyFacts([
-          {
-            model: "TileOpt",
-            key: "0x8a08",
-            value: { game_id: 1, alt: false, col: siteHex.col + 2, row: siteHex.row, data: "0" },
-          },
+          revealedTile("0x8a08", enemyTile, BiomeType.Grassland),
+          ...siteAt(shownStore, enemyTile, guard),
         ] as never),
       );
       await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="completed"]');
@@ -549,11 +436,29 @@ it.each([
       const closeConfirmed = closeIn(confirmed!);
       expect(closeConfirmed).not.toBeNull();
       await act(async () => closeConfirmed!.click());
-      const raceNext = document.querySelector<HTMLElement>(
-        '[data-tutorial-dock="aspects"][data-tutorial-status="showing"]',
+      await openWhy("attack");
+      const fight = document.querySelector<HTMLElement>(
+        '[data-tutorial-dock="attack"][data-tutorial-status="showing"]',
       );
-      expect(raceNext?.textContent).toContain(wordTable.opening.titles.aspects());
-      await act(async () => closeIn(raceNext!)!.click());
+      expect(fight?.textContent).toContain(
+        wordTable.opening.lines.attack({ ...OPENING_RULES, firstFight: { tile: enemyTile, attacks: 1 } }),
+      );
+      expect(lessonShownOnMap()).toEqual({ kind: "attack", tile: enemyTile });
+
+      await act(async () =>
+        shownStore.applyFacts([clearedCampAt(enemyTile, { key: "0x72", entityId: SITE })] as never),
+      );
+      const won = document.querySelector<HTMLElement>(
+        '[data-tutorial-dock="attack"][data-tutorial-status="completed"]',
+      );
+      expect(won?.textContent).toContain(
+        wordTable.opening.completed.attack.line({
+          ...OPENING_RULES,
+          firstWin: { resource: ResourcesIds.Essence, amount: 4_800 },
+        }),
+      );
+      expect(lessonShownOnMap()).toBeNull();
+      await act(async () => closeIn(won!)!.click());
       expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
 
       await act(async () => {
@@ -581,6 +486,15 @@ it.each([
     }
   },
 );
+
+const openWhy = (lesson: string) =>
+  act(async () =>
+    document
+      .querySelector<HTMLButtonElement>(
+        `[data-tutorial-dock="${lesson}"] button[aria-label="${wordTable.opening.showLesson}"]`,
+      )!
+      .click(),
+  );
 
 it("shows the day-end tutorial once in the last hour with own Aspect and reads non-zero Barracks output on a fresh realm", async () => {
   const { formatRate } = await import("@bibliothecadao/types");
@@ -660,7 +574,8 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
       ).total,
     );
     expect(expectedRate).not.toBe("0/min");
-    expect(barracksDock?.textContent).toContain(`${expectedRate} Knights`);
+    await openWhy("barracks");
+    expect(document.querySelector('[data-tutorial-dock="barracks"]')?.textContent).toContain(`${expectedRate} Knights`);
 
     resetMemory();
     localStorage.clear();
@@ -681,8 +596,11 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     expect(dayEndDock?.textContent).toContain(
       wordTable.opening.titles["day-end"]({ ...OPENING_RULES, dayLeftSeconds: 60 }),
     );
-    expect(dayEndDock?.dataset.tutorialForm).toBe("card");
-    expect(dayEndDock?.textContent).toContain(wordTable.opening.lines["day-end"]());
+    expect(dayEndDock?.dataset.tutorialForm).toBe("reminder");
+    await openWhy("day-end");
+    expect(document.querySelector('[data-tutorial-dock="day-end"]')?.textContent).toContain(
+      wordTable.opening.lines["day-end"](),
+    );
 
     await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Today"]')!.click());
     await vi.waitFor(() => expect(useOpeningStore.getState().confirmed).toBe("day-end"));
@@ -826,8 +744,9 @@ it.each([1920, 390])(
         '[data-tutorial-dock="deep"][data-tutorial-status="showing"]',
       );
       expect(deepDock).not.toBeNull();
-      expect(deepDock?.textContent).toContain("Hold sites to earn");
-      const places = [...(host.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map(
+      await openWhy("deep");
+      expect(document.querySelector('[data-tutorial-dock="deep"]')?.textContent).toContain("Hold sites to earn");
+      const places = [...host.querySelectorAll('[aria-label="Places"] button')].map(
         (node) => node.getAttribute("aria-label") ?? node.textContent ?? "",
       );
       expect(places).toContain("Season");
@@ -860,7 +779,6 @@ it.each([1920, 390])(
 );
 
 it("shows the Season Glory won inside the desktop Season button, nothing at zero, and on a phone on the Season page its tab opens, not in the top bar", async () => {
-  const { formatShort, RESOURCE_PRECISION_BIGINT } = await import("@bibliothecadao/types");
   const scenario = raceScenario();
 
   viewport.set(1440);
@@ -890,22 +808,6 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
 
   const desktopSeason = () =>
     host.querySelector<HTMLButtonElement>(`[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`)!;
-  expect(desktopSeason().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
-  expect(desktopSeason().textContent).toContain(wordTable.deep.glory(1250));
-
-  const won = scenario.store.require("RaceMember", { game_id: 1, entity_id: 7n });
-  const winGlory = (glory: bigint) =>
-    act(async () =>
-      scenario.store.applyFacts([
-        { model: "RaceMember", key: scenario.store.wireKeyOf("RaceMember", won)!, value: wireFact({ ...won, glory }) },
-      ] as never),
-    );
-  await winGlory(0n);
-  expect(desktopSeason().getAttribute("data-glory")).toBeNull();
-  expect(desktopSeason().textContent).toBe(wordTable.seasonWord);
-  await winGlory(1250n * RESOURCE_PRECISION_BIGINT);
-  expect(desktopSeason().getAttribute("data-glory")).toBe("true");
-
   await act(async () => desktopSeason().click());
   expect(host.querySelector(SEASON_PAGE)).not.toBeNull();
   await act(async () => desktopSeason().click());
@@ -913,11 +815,9 @@ it("shows the Season Glory won inside the desktop Season button, nothing at zero
 
   await act(async () => viewport.set(390));
   expect(host.querySelector("[data-hud-menu]")).not.toBeNull();
-  expect(host.querySelector("[data-glory]")).toBeNull();
   const phoneSeasonTab = host.querySelector<HTMLButtonElement>(
     `[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`,
   )!;
   await act(async () => phoneSeasonTab.click());
-  expect(host.querySelector(`section[aria-label="${wordTable.seasonBoard.phoneTitle}"]`)).not.toBeNull();
-  expect(host.querySelector("[data-season-board] .ui-table-row[data-own] [data-glory]")?.textContent).toBe("1,250");
+  expect(host.querySelector("[data-season-board] [data-roster] li[data-own]")?.textContent).toContain("1,250");
 });

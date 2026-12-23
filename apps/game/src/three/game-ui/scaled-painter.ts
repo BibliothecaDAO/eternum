@@ -38,10 +38,11 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
     glow: style.glow?.map(glowBy),
   });
   return {
-    moved: ({ x, y, scale: zoom }, draw) => {
+    holds: (rendered) => painter.holds(rendered),
+    moved: ({ x, y, scale: zoom, strength }, draw) => {
       const within = moving;
       moving = true;
-      painter.moved({ x: by(x), y: by(y), scale: zoom }, draw);
+      painter.moved({ x: by(x), y: by(y), scale: zoom, strength }, draw);
       moving = within;
     },
     plate: (x, y, width, height, paint, clip) => {
@@ -51,6 +52,10 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
       const [left, wide] = thinEdge(by(x) - out, by(width) + out * 2);
       const [top, tall] = thinEdge(by(y) - out, by(height) + out * 2);
       painter.plate(left, top, wide, tall, scaled, clipBy(clip));
+    },
+    mist: (x, y, width, height, shown, clip) => {
+      const look = { ...shown.look, reach: by(shown.look.reach) };
+      painter.mist(by(x), by(y), by(width), by(height), { ...shown, look, radius: by(shown.radius) }, clipBy(clip));
     },
     ring: (x, y, ring, clip) =>
       painter.ring(

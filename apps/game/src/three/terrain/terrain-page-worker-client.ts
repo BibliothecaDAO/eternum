@@ -1,8 +1,15 @@
 import { worldOrigin } from "../world-origin";
 import type { TerrainFogMask } from "./terrain-fog-mask";
-import type { PreparedTerrainPage, TerrainPageRequest, TerrainShroudInstance } from "./terrain-types";
+import type { TerrainPageWorkerMessage, TerrainPageWorkerResponse } from "./terrain-page-worker";
+import type {
+  PreparedTerrainPage,
+  TerrainPageRequest,
+  TerrainPropInstance,
+  TerrainShroudInstance,
+} from "./terrain-types";
 
 interface PendingTerrainPage {
+  props: TerrainPropInstance[];
   reject(error: Error): void;
   resolve(page: PreparedTerrainPage): void;
 }
@@ -10,14 +17,6 @@ interface PendingTerrainPage {
 interface PendingTerrainFogMask {
   reject(error: Error): void;
   resolve(mask: TerrainFogMask | null): void;
-}
-
-interface TerrainPageWorkerResponse {
-  error?: string;
-  fogMask?: TerrainFogMask | null;
-  id: number;
-  kind: "fog-mask" | "terrain-page";
-  page?: PreparedTerrainPage;
 }
 
 export class TerrainPageWorkerClient {
@@ -37,13 +36,21 @@ export class TerrainPageWorkerClient {
   }
 
   prepare(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
+    return this.askForPage(request, false);
+  }
+
+  prepareKept(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
+    return this.askForPage(request, true);
+  }
+
+  private askForPage(request: TerrainPageRequest, isKept: boolean): Promise<PreparedTerrainPage> {
     if (this.disposed) return Promise.reject(new Error("Terrain page worker has been disposed"));
     const id = this.nextId;
     this.nextId += 1;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { reject, resolve });
+      this.pending.set(id, { props: [], reject, resolve });
       // The worker's module has its own origin; a page is built around the caller's.
-      this.worker.postMessage({ id, kind: "terrain-page", origin: worldOrigin(), request });
+      this.tell({ id, isKept, kind: "terrain-page", origin: worldOrigin(), request });
     });
   }
 
@@ -53,16 +60,30 @@ export class TerrainPageWorkerClient {
     this.nextId += 1;
     return new Promise((resolve, reject) => {
       this.pendingFogMasks.set(id, { reject, resolve });
-      this.worker.postMessage({ id, instances, kind: "fog-mask" });
+      this.tell({ id, instances: [...instances], kind: "fog-mask" });
     });
   }
 
   dispose(): void {
     if (this.disposed) return;
+    this.stopListening();
+    this.worker.terminate();
+  }
+
+  leaveOnceKept(): void {
+    if (this.disposed) return;
+    this.stopListening();
+    this.tell({ kind: "leave" });
+  }
+
+  private tell(message: TerrainPageWorkerMessage): void {
+    this.worker.postMessage(message);
+  }
+
+  private stopListening(): void {
     this.disposed = true;
     this.worker.removeEventListener("message", this.handleMessage);
     this.worker.removeEventListener("error", this.handleWorkerError);
-    this.worker.terminate();
     this.rejectAll(new Error("Terrain page worker was disposed before completing pending work"));
   }
 
@@ -73,6 +94,10 @@ export class TerrainPageWorkerClient {
     }
     const pending = this.pending.get(event.data.id);
     if (!pending) return;
+    if (event.data.kind === "terrain-props") {
+      pending.props.push(...(event.data.props ?? []));
+      return;
+    }
     this.pending.delete(event.data.id);
     if (event.data.error) {
       pending.reject(new Error(event.data.error));
@@ -82,7 +107,7 @@ export class TerrainPageWorkerClient {
       pending.reject(new Error("Terrain page worker returned no page"));
       return;
     }
-    pending.resolve(event.data.page);
+    pending.resolve({ ...event.data.page, propInstances: pending.props });
   };
 
   private resolveFogMaskResponse(response: TerrainPageWorkerResponse): void {

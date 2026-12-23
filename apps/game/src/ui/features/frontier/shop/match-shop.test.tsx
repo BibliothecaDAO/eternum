@@ -89,7 +89,8 @@ const openShop = async (
   {
     selling = true,
     systemCalls = {},
-  }: { selling?: boolean | readonly FragmentSpendCommand[]; systemCalls?: object } = {},
+    width = 390,
+  }: { selling?: boolean | readonly FragmentSpendCommand[]; systemCalls?: object; width?: number } = {},
 ) => {
   const store = transferArmies();
   store.applyFacts([labQuestRulesFact(), ...facts, ...sellingFragments(store, selling)] as never);
@@ -97,12 +98,12 @@ const openShop = async (
     {
       "/g/:chain/:game/:scene": (
         <GameProvider value={{ store, systemCalls } as never} account={{ address: PLAYER } as never}>
-          <DrawnSheet place="page" />
+          <DrawnSheet place="page" pageWidth={width} />
           <MatchShop onClose={() => {}} />
         </GameProvider>
       ),
     },
-    { at: PLACE, width: 390 },
+    { at: PLACE, width },
   );
   return { page, store };
 };
@@ -126,6 +127,16 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+it.each([words.shop.tabs.packs, words.shop.tabs.fragments, words.shop.tabs.items])(
+  "shows every name and price of %s whole on a 360 px phone",
+  async (tab) => {
+    const { page } = await openShop([held(HELD)], { width: 360 });
+    await press(shelf(page), tab);
+    expect(shelf(page).textContent).toMatch(/\d/);
+    expect([...shelf(page).querySelectorAll("[data-cut-words]")].map((cut) => cut.textContent)).toEqual([]);
+  },
+);
 
 it("buys an item with the player's own signer, says it was bought, and counts what the game then holds", async () => {
   settles({ status: "SUCCEEDED" });

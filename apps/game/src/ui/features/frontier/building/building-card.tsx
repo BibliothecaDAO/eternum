@@ -22,7 +22,6 @@ import type { TappedBuilding } from "../research/selected-building";
 import { troopForBuilding } from "../troops/troop-buildings";
 import { useFrameSheet } from "../use-frame-sheet";
 import { type BuildingOrders, type BuildingScreen, buildingScreen, type CardMakes } from "./building-screen";
-import { realmPerHour } from "../hud/army-order";
 import { playSound } from "@/audio/sound-cues";
 
 export const BuildingCard = ({
@@ -48,7 +47,7 @@ export const BuildingCard = ({
   const orders: BuildingOrders = {
     sending: node !== undefined && actions.sending(node),
     fix: (need) => (node && tree ? actions.fixFor(need, node, tree.nodes) : undefined),
-    perHour: (kind) => realmPerHour(setup.store, safeInteger(realm.entity_id), FRONTIER_STORES[kind].resource, tick),
+    perHour: actions.perHour,
     onResearch: () => node && actions.research(node, null),
     removal,
   };
@@ -109,7 +108,13 @@ const useRemoval = (
       setBusy(false);
     }
   };
-  return { asking: asked === plot, busy, ask: () => setAsked(plot), remove: () => void remove() };
+  return {
+    asking: asked === plot,
+    busy,
+    ask: () => setAsked(plot),
+    keep: () => setAsked(null),
+    remove: () => void remove(),
+  };
 };
 
 /** What all of the type make, as the card says it: one rate. */

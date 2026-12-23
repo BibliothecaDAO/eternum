@@ -10,6 +10,7 @@ import { HUD_PART } from "../frame/frame-marks";
 const WIDEST = 620;
 const PICTURE = { phone: 56, desktop: 88 } as const;
 const BODY_SIDES = 36;
+const ROOM = 10;
 
 interface QuestPanel {
   tint: UiTint;
@@ -24,26 +25,35 @@ interface QuestPanel {
 }
 
 export const questBodyWidth = (look: HudLook, width: number): number =>
-  Math.min(WIDEST, width) - pictureSize(look) - BODY_SIDES;
+  cardWidth(look, width) - pictureSize(look) - BODY_SIDES;
+
+const cardWidth = (look: HudLook, width: number): number => Math.min(WIDEST, width) - (look.frame.sheet + ROOM) * 2;
 
 const pictureSize = (look: HudLook): number => PICTURE[look.phone ? "phone" : "desktop"];
 
 export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiBox => {
   const { tint, pictureUrl, mark, kicker, title, label, controls, attributes, body } = panel;
   const kit = kitOf(look);
-  return kit.card({
-    width: Math.min(WIDEST, width),
+  const card = kit.card({
+    width: cardWidth(look, width),
     pictureAt: "side",
     pictureSize: pictureSize(look),
     pictureUrl,
     pictureMark: mark && kit.mark({ iconUrl: mark.url, label: mark.label, size: 24, state: "open", tint }),
     kicker: look.phone ? undefined : kicker,
     title,
-    label,
     tint,
     corner: row(controls, { gap: 4, align: "center" }),
     foot: column(body, { gap: look.phone ? 4 : 2 }),
+  });
+  return kit.panel({
+    face: "panel",
+    width: Math.min(WIDEST, width),
+    pad: [ROOM, ROOM, ROOM, ROOM],
+    section: true,
+    label,
     attributes: { ...HUD_PART, ...attributes },
+    body: [card],
   });
 };
 

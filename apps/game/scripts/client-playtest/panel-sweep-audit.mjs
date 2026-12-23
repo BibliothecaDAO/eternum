@@ -1,3 +1,4 @@
+import { wordAt } from "../words-table.mjs";
 import { LABEL_PARTS_TAKING_A_PRESS } from "./map-labels.mjs";
 
 const OVERLAP_TOLERANCE_PX = 2;
@@ -12,6 +13,10 @@ const CARD_HEIGHT_TOLERANCE_PX = 1.5;
 const CARD_COL_WIDTH_TOLERANCE_PX = 4;
 const CARD_MIN_HEIGHT_PX = 32;
 const TABLET_DEAD_VOID_MAX_PX = 180;
+const PRESS_GRID_PX = 16;
+const DIMMED_AT_MOST = 0.7;
+
+export const isDimmed = (brightnessLeft) => typeof brightnessLeft === "number" && brightnessLeft <= DIMMED_AT_MOST;
 
 export const SWEEP_VIEWPORTS = {
   desktop: { key: "desktop", label: "Desktop", width: 1440, height: 900, form: "desktop" },
@@ -361,6 +366,35 @@ export function buildPanelAuditExpression(selector) {
     );
     const tabBar = tabBarEl ? { label: describeElement(tabBarEl), rect: toBox(tabBarEl.getBoundingClientRect()) } : null;
 
+    const coversTheBar = (bar) => {
+      const shared = intersect(panelRect, bar);
+      return shared.width > ${OVERLAP_TOLERANCE_PX} && shared.height > ${OVERLAP_TOLERANCE_PX};
+    };
+    const takersBehind = () => {
+      const takers = new Set();
+      for (let y = ${PRESS_GRID_PX / 2}; y < window.innerHeight; y += ${PRESS_GRID_PX}) {
+        for (let x = ${PRESS_GRID_PX / 2}; x < window.innerWidth; x += ${PRESS_GRID_PX}) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && !hit.contains(panel) && !panel.contains(hit)) takers.add(describeElement(hit));
+        }
+      }
+      return [...takers];
+    };
+    const takesItsPress = (button) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      return [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].every(([across, down]) => {
+        const hit = document.elementFromPoint(left + width * across, top + height * down);
+        return hit !== null && button.contains(hit);
+      });
+    };
+    const closeOf = () => {
+      const button = [...panel.querySelectorAll("button")].find(
+        (each) => isShown(each) && each.getAttribute("aria-label") === ${JSON.stringify(wordAt("close"))},
+      );
+      return button ? { rect: toBox(button.getBoundingClientRect()), takesItsPress: takesItsPress(button) } : null;
+    };
+    const covering = tabBar && coversTheBar(tabBar.rect) ? { takersBehind: takersBehind(), close: closeOf() } : null;
+
     const floating = [];
     const seenFloating = new Set();
     for (const overlay of document.querySelectorAll(${JSON.stringify(FLOATING_OVERLAY_SELECTOR)})) {
@@ -453,7 +487,7 @@ export function buildPanelAuditExpression(selector) {
       if (body && bodyRect && body.scrollHeight <= body.clientHeight + ${OVERFLOW_TOLERANCE_PX}) {
         const contentItems = [
           ...body.querySelectorAll(
-            ".ui-table-row, .season-towers__lane, .season-lanes__lane, .season-altar-ring, [data-menu-tile], button, p, li"
+            ".ui-table-row, [data-menu-tile], button, p, li"
           ),
         ]
           .filter((el) => isShown(el) && !el.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)}))
@@ -560,6 +594,7 @@ export function buildPanelAuditExpression(selector) {
       tabletLayout,
       strips,
       tabBar,
+      covering,
       clippedControls,
       floating,
       tileParts,
@@ -782,6 +817,7 @@ function findStripWrapFailures(strips) {
 
 function findTabBarOverlapFailures(snapshot, category) {
   if (isShellCategory(category) || category === "overlay-sheet" || !snapshot?.tabBar?.rect) return [];
+  if (snapshot.covering) return findCoveringWindowFailures(snapshot);
   const bar = snapshot.tabBar;
   const failures = [];
   if (snapshot.panel?.rect) {
@@ -831,6 +867,32 @@ function findTabBarOverlapFailures(snapshot, category) {
   }
   return failures;
 }
+
+function findCoveringWindowFailures({ covering, panel, viewport }) {
+  const failures = [];
+  const { takersBehind, close, brightnessLeft } = covering;
+  if (takersBehind.length > 0)
+    failures.push({
+      kind: "press-behind-window",
+      message: `Behind "${panel.label}", which covers the bottom tab bar, a press still lands on ${takersBehind.slice(0, 3).join(", ")}`,
+    });
+  if (!isDimmed(brightnessLeft))
+    failures.push({
+      kind: "page-not-dimmed",
+      message: `The page behind "${panel.label}" keeps ${brightnessLeft ?? "an unread share"} of its brightness, more than the ${DIMMED_AT_MOST} allowed behind a window over the bottom tab bar`,
+    });
+  if (!close || !close.takesItsPress || !isInside(close.rect, panel.rect) || !isInside(close.rect, pageBox(viewport)))
+    failures.push({
+      kind: "close-out-of-reach",
+      message: `The close button of "${panel.label}", which covers the bottom tab bar, is ${close ? "not whole and reachable" : "missing"}`,
+    });
+  return failures;
+}
+
+const pageBox = ({ width, height }) => ({ left: 0, top: 0, right: width, bottom: height });
+
+const isInside = (inner, outer) =>
+  inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right && inner.bottom <= outer.bottom;
 
 function findClippedControlFailures(clippedControls) {
   return (clippedControls ?? []).map((entry) => ({

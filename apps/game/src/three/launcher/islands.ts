@@ -202,11 +202,7 @@ const islandsLand = (phone: boolean): LandSet => {
 
 const islandsAt = (phone: boolean): PlaceFiles => {
   const rest = ISLAND_POSES[phone ? "phone" : "desktop"];
-  const [x, z] = ISLAND_PORTS[phone ? "phone" : "desktop"].frontier.at;
-  return landPlace(islandsLand(phone), () => rest, {
-    arriveFrom: () => ({ pose: { ...rest, distance: rest.distance * 1.7, tilt: 66 }, seconds: 1.8 }),
-    leaveTo: () => ({ pose: { ...rest, target: [x + 0.9, 1, z + 0.4], distance: rest.distance * 0.45 }, seconds: 1 }),
-  });
+  return landPlace(islandsLand(phone), () => rest);
 };
 
 export interface IslandsPlace extends Place {

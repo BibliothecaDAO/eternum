@@ -2,6 +2,7 @@ import { env } from "../../env";
 
 import { GameInterface } from "./game-ui/game-interface";
 import { forwardLayers, gameLayers, launcherLayers } from "./game-ui/game-layers";
+import { Travel } from "./launcher/travel";
 import type { Lens } from "./map-finish";
 import type { PipelineCompilingRenderer } from "./pipeline-compiler";
 import { settledRenderProfile, settleGraphics } from "./render-profile";
@@ -22,11 +23,16 @@ export class AppScreen {
   readonly compiler: PipelineCompilingRenderer;
   readonly interface: GameInterface;
   readonly matchDisplay: MatchDisplay;
+  readonly travel: Travel;
   private placeStands = false;
   private matchStands = false;
   private lost = false;
 
-  constructor(private readonly backend: RendererBackend & { renderer: RendererSurfaceLike }) {
+  constructor(
+    private readonly backend: RendererBackend & { renderer: RendererSurfaceLike },
+    wantsLessMotion: () => boolean,
+  ) {
+    this.travel = new Travel(wantsLessMotion);
     this.renderer = backend.renderer;
     this.interface = new GameInterface({
       backend,
@@ -70,6 +76,19 @@ export class AppScreen {
     }
   }
 
+  private openMatch(): void {
+    if (this.travel.isCovered) this.travel.arrive();
+    else this.travel.cut();
+    this.interface.showTravel(this.travel.look);
+  }
+
+  private advanceMatch(seconds: number): void {
+    gameLayers.advance(seconds);
+    if (this.holder !== "match") return;
+    this.travel.advanceOver(seconds);
+    this.interface.showTravel(this.travel.look);
+  }
+
   private get holder(): ScreenHolder | null {
     if (this.placeStands) return "place";
     return this.matchStands ? "match" : null;
@@ -77,6 +96,7 @@ export class AppScreen {
 
   private showHolder(): void {
     const { holder } = this;
+    const before = document.documentElement.dataset[SCREEN_HOLDER_MARK];
     if (holder) document.documentElement.dataset[SCREEN_HOLDER_MARK] = holder;
     else delete document.documentElement.dataset[SCREEN_HOLDER_MARK];
     this.renderer.domElement.style.display = holder ? "" : "none";
@@ -85,14 +105,16 @@ export class AppScreen {
     forwardLayers.bring(layers);
     gameLayers.setShown(holder === "match");
     launcherLayers.setShown(holder === "place");
-    if (holder === "match") this.backend.dropLens?.();
+    if (holder !== "match") return;
+    this.backend.dropLens?.();
+    if (before !== "match") this.openMatch();
   }
 
   private displayForMatch(): MatchDisplay {
     return {
       applyRenderVisuals: (visuals) => this.interface.applyRenderVisuals(visuals),
       resize: (width, height) => this.interface.resize(width, height),
-      advance: (seconds) => gameLayers.advance(seconds),
+      advance: (seconds) => this.advanceMatch(seconds),
       renderFrame: (pipeline) =>
         this.holder === "match" ? this.interface.renderFrame(pipeline) : this.interface.prepareFrame(pipeline),
     };
@@ -112,15 +134,15 @@ export class AppScreen {
 
 let opened: Promise<AppScreen> | null = null;
 
-export function openAppScreen(isMobileDevice: boolean): Promise<AppScreen> {
-  opened ??= startAppScreen(isMobileDevice).catch((error: unknown) => {
+export function openAppScreen(isMobileDevice: boolean, wantsLessMotion: () => boolean): Promise<AppScreen> {
+  opened ??= startAppScreen(isMobileDevice, wantsLessMotion).catch((error: unknown) => {
     opened = null;
     throw error;
   });
   return opened;
 }
 
-async function startAppScreen(isMobileDevice: boolean): Promise<AppScreen> {
+async function startAppScreen(isMobileDevice: boolean, wantsLessMotion: () => boolean): Promise<AppScreen> {
   let screen: AppScreen | null = null;
   const { backend, renderer } = await initializeRendererBackendRuntime({
     envBuildMode: env.VITE_PUBLIC_RENDERER_BUILD_MODE,
@@ -131,6 +153,6 @@ async function startAppScreen(isMobileDevice: boolean): Promise<AppScreen> {
     search: window.location.search,
   });
   configureGltfTextureSupport(renderer);
-  screen = new AppScreen(backend);
+  screen = new AppScreen(backend, wantsLessMotion);
   return screen;
 }

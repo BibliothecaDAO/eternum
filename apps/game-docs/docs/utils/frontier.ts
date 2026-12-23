@@ -41,7 +41,7 @@ import {
   RELIC_KINDS,
   relicMeaning,
 } from "../../../game/src/ui/design-system/domain-icon-meaning";
-import { words, DESKTOP_APP_PLACES } from "../../../game/src/ui/design-system/kit/words";
+import { PLACE_BAR, words } from "../../../game/src/ui/design-system/kit/words";
 import { oathEffectDescription, oathName, oathRule } from "../../../game/src/ui/features/frontier/army/oath-details";
 import { placeGainLine } from "../../../game/src/ui/features/frontier/build/place-gain";
 import { boonTable } from "./boon-table";
@@ -125,7 +125,7 @@ const allLayersAnd = listAnd(
 );
 const buildGroupsList = listAnd(Object.values(words.buildGroups));
 const settingsQualitiesOr = listOr(Object.values(words.settings.qualities));
-const desktopAppPlacesAnd = listAnd(DESKTOP_APP_PLACES.map((place) => words.desktopAppPlace[place]));
+const appPlacesAnd = listAnd(PLACE_BAR.inOrder.map((place) => words.placeBar[place]));
 const allPayTokens = listOr(Object.values(MAINNET_TOKENS).map((token) => token.symbol));
 const LAYERSWAP_NETWORK_NAMES = {
   BASE_MAINNET: "Base",
@@ -656,7 +656,7 @@ const beastFamilies = [
     veil: beastOf("herd", 1).name,
   },
   {
-    name: "Oathsworn",
+    name: beastOf("band", 0).name,
     icon: beastMeaning(beastOf("band", 0).model),
     ...guardMark(true),
     pays: `Oath pick (${n(CONTRACT.oathDrawCount)} Oaths)`,
@@ -760,7 +760,7 @@ export const FRONTIER = {
     formula: combatFormula,
     bladeDeepBeasts,
     bowDeepBeasts,
-    exampleLabel: `${sharedWords.layerNames[0]} ${beastOf("camp", 0).name} camp`,
+    exampleLabel: `${beastOf("camp", 0).name} on the ${sharedWords.layerNames[0]}`,
     exampleRatio: `${exampleMultiplier}x`,
     exampleGuard: n(campMid),
     exampleSent: n(campAttacker),
@@ -806,10 +806,11 @@ export const FRONTIER = {
     qualitiesOr: settingsQualitiesOr,
   },
   app: {
-    desktopPlacesAnd: desktopAppPlacesAnd,
-    chat: words.chat.chat,
-    cosmetics: words.cosmetics.title,
-    you: words.app.you,
+    placesAnd: appPlacesAnd,
+    skins: words.launcherHome.skins,
+    greatHall: words.hall.title,
+    friends: words.hall.tabs.friends,
+    settings: words.profile.settings,
   },
   orderAnswerSeconds: n(ACTION_ANSWER_WINDOW_MS / 1000),
   orderNoAnswer: new TransactionNoAnswerError("").message,
@@ -965,7 +966,7 @@ export const FRONTIER = {
     extraSlots: n(oathSlotResearch.length),
     maxSlots: n(oathSlotsAt(oathSlotResearch.length)),
     rerollFragments: n(fragments.ITEM_PRICE_OATH_REROLL),
-    rerollNote: `Spend a held Oath Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`,
+    rerollNote: `Spend a held Oath Reroll item or ${n(fragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath on the ${personalLayersAnd}. Each offered Oath can be rerolled once.`,
     vitriolReduction: n(oaths.VITRIOL_TROOPS_PER_TICK),
     antidoteReductionPerTier: n(rule.RELIC_ANTIDOTE_TROOPS_PER_RANK),
     reflectionWell: `${n(oaths.REFLECTION_WELL_PERCENT)}%`,

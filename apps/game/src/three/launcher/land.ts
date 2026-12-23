@@ -23,6 +23,7 @@ import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { settledRenderProfile } from "@/three/render-profile";
 import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
+import { createHyperstructureKitInPieces } from "@/three/structures/hyperstructure-kit";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 import { RiggedBeastEffects } from "@/three/structures/rigged-beast-effects";
 import { RiggedBeastActor } from "@/three/structures/rigged-beasts";
@@ -39,7 +40,7 @@ import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import { worldOrigin } from "@/three/world-origin";
 
-import { type Pose, setCameraToPose } from "./camera-walk";
+import { type Pose, setCameraToPose } from "./camera-pose";
 import { sceneLightOf } from "@/three/scene-light";
 import { landTerrain, type LandSet, type Piece } from "./land-set";
 import { MoodSky, sunWay } from "./mood-sky";
@@ -58,9 +59,11 @@ interface LandParts {
   ground: PreparedTerrainPage;
 }
 
-type Moves = Pick<Place, "arriveFrom" | "leaveTo">;
-
-export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose, moves: Moves = {}): PlaceFiles => {
+export const landPlace = (
+  set: LandSet,
+  stand: (screen: PlaceScreen) => Pose,
+  move: Pick<Place, "opening"> = {},
+): PlaceFiles => {
   let loading: Promise<LandParts> | null = null;
   const load = () => (loading ??= loadLand(set).catch(forgetFailure));
   const forget = () => {
@@ -76,7 +79,7 @@ export const landPlace = (set: LandSet, stand: (screen: PlaceScreen) => Pose, mo
     async build(building) {
       const parts = await load();
       forget();
-      return { ...(await buildLand(building, set, parts, stand)), ...moves };
+      return { ...(await buildLand(building, set, parts, stand)), ...move };
     },
   };
 };
@@ -89,9 +92,9 @@ const loadLand = async (set: LandSet): Promise<LandParts> => {
 async function workOutGround(set: LandSet): Promise<PreparedTerrainPage> {
   const worker = new TerrainPageWorkerClient();
   try {
-    return await worker.prepare(landTerrain(set));
+    return await worker.prepareKept(landTerrain(set));
   } finally {
-    worker.dispose();
+    worker.leaveOnceKept();
   }
 }
 
@@ -125,7 +128,7 @@ type StandingModel = {
 };
 
 async function buildLand(
-  { compile, screen, emblemUrl, breathe, isWanted }: PlaceBuilding,
+  { compile, screen, emblemUrl, breathe, isWanted, built }: PlaceBuilding,
   set: LandSet,
   { models, ground }: LandParts,
   stand: (screen: PlaceScreen) => Pose,
@@ -134,6 +137,8 @@ async function buildLand(
   const { shadows, landShadowMapSize } = settledRenderProfile().visuals;
   const scene = new Scene();
   const terrain = new ProceduralTerrain({
+    compilePipelines: compile,
+    scene,
     look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null },
   });
   const lights = {
@@ -198,8 +203,8 @@ async function buildLand(
     }
     await standModel(model, piece);
   };
-  const standTower = ({ progress, ...at }: LandSet["towers"][number]) => {
-    const model = new HyperstructureModel(1);
+  const standTower = async ({ progress, ...at }: LandSet["towers"][number]) => {
+    const model = new HyperstructureModel(1, await createHyperstructureKitInPieces(breathe));
     return standModel(model, at, () =>
       model.setConstructionAt(0, { entityId: 17, progress, completed: progress === 100 }),
     );
@@ -270,13 +275,15 @@ async function buildLand(
   };
 
   try {
+    if (set.beasts?.length) sceneLightOf(scene);
     lightHeart();
+    configureWorldSunShadows(lights.sun, shadows, landShadowMapSize);
+    scene.add(lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     terrain.setQuality("high");
     terrain.setGridAtRest(0);
     await terrain.loadProps();
     await layGround(terrain, set, ground);
-    configureWorldSunShadows(lights.sun, shadows, landShadowMapSize);
-    scene.add(terrain.object3d, lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
+    scene.add(terrain.object3d);
     if ("peaks" in mood) scene.add(raisePeaks(mood.peaks, set.heart ?? [0, 0], set.open ?? (() => 1)));
     const readyInTurn = async (objects: readonly Object3D[]) => {
       for (const object of objects) {
@@ -294,6 +301,7 @@ async function buildLand(
         toSun: sunWay(mood),
         emblemUrl,
         phone: screen().phone,
+        breathe,
       });
       await readyInTurn(scene.children.filter((object) => !before.has(object)));
     };
@@ -309,9 +317,10 @@ async function buildLand(
       standBeasts,
       standDressing,
     ];
-    for (const standOne of pieces) {
+    for (const [index, standOne] of pieces.entries()) {
       if (!isWanted()) break;
       await standOne();
+      built((index + 1) / pieces.length);
       await breathe();
     }
   } catch (error) {

@@ -9,6 +9,8 @@ export interface ChipOptions {
   tint?: UiTint;
   edge?: UiTint;
   pill?: boolean;
+  height?: number;
+  joined?: boolean;
   press?: () => void;
   expanded?: boolean;
   chosen?: boolean;
@@ -36,12 +38,13 @@ export const chipOf = (look: UiLook) => {
   };
 
   return (word: string, options: ChipOptions = {}): UiBox => {
-    const { iconUrl, start, edge, tint, pill = false, press, bar: foot, end } = options;
+    const { iconUrl, start, edge, tint, pill = false, joined = false, press, bar: foot, end } = options;
     const { expanded = false, chosen = expanded, disabled = false } = options;
     const { sidePad, iconSize, gap } = pill ? PILL : look.chip;
-    const height = pill ? look.control : look.chip.height;
+    const height = options.height ?? (pill ? look.control : look.chip.height);
     const color: UiColor | undefined = tint === undefined ? undefined : tintOf(look, tint);
-    const face = pill ? look.surface.secondary : look.surface.tag;
+    const pressable = press !== undefined || disabled;
+    const face = joined ? look.bare : pressable ? look.surface.secondary : pill ? look.surface.tag : look.bare;
     const inside = row(
       [
         start ?? (iconUrl && image(iconUrl, iconSize, { opacity: disabled ? FAINT : 1 })),
@@ -51,7 +54,10 @@ export const chipOf = (look: UiLook) => {
       { gap, height, pad: [0, sidePad, 0, sidePad], align: "center" },
     );
     const outside = {
-      paint: { ...(chosen ? face.chosen : face.rest), ...(edge && { border: tintOf(look, edge), borderWidth: 1 }) },
+      paint: {
+        ...(disabled ? face.off : chosen ? face.chosen : face.rest),
+        ...(edge && { border: tintOf(look, edge), borderWidth: 1 }),
+      },
       hover: press && !chosen && !disabled ? face.hover : undefined,
       element: elementOf(options),
     };

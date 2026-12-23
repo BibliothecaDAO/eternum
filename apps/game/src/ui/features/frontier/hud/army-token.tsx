@@ -188,7 +188,7 @@ export const DeepDrain = ({
   const loss = Number(drain.lossPerTick) / RESOURCE_PRECISION;
   const cadence = formatShortDuration(drain.tickSeconds);
   const time = formatDuration(drain.secondsLeft);
-  const line = wordTable.deep.poisonPanel(loss, cadence, drain.ticksLeft, time);
+  const line = wordTable.deep.poisonPanel(loss, cadence, time);
   const shown = compact
     ? wordTable.deep.poisonCompact(loss, cadence, time)
     : words

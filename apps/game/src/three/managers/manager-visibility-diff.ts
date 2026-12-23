@@ -31,7 +31,6 @@ interface CommitManagerVisibilityDiffSlicedInput<TEntity, TEntityId> extends Com
   owner: string;
   sliceBudgetMs: number;
   now?: () => number;
-  beginSlice?: () => void;
   endSlice?: (sliceMs: number) => void;
 }
 
@@ -142,7 +141,6 @@ function runVisibilityDiffSlice<TEntity, TEntityId>(
 
   const now = input.now ?? defaultNow;
   const sliceStartedAt = now();
-  input.beginSlice?.();
   try {
     while (applyNextVisibilityDiffUnit(input, plan, cursor)) {
       if (hasVisibilityDiffWork(plan, cursor) && now() - sliceStartedAt >= input.sliceBudgetMs) {

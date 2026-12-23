@@ -2,6 +2,7 @@ import { JSDOM } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { gameAddresses, parseArgs, proveGame, spiralPoints } from "./prove-play-game.mjs";
+import { wordAt } from "./words-table.mjs";
 
 /**
  * A browser on an ended game: every entrance shows the ended plate and its Results leads to the game's Results. Each
@@ -285,7 +286,7 @@ describe("the boot smoke", () => {
     let open = false;
     const records = await proveTask(
       liveMapBrowser({
-        page: () => `${CHAT_TRIGGER}${open ? '<section aria-label="Chat">Global</section>' : ""}`,
+        page: () => `${CHAT_TRIGGER}${open ? "<section data-chat-pane>Global</section>" : ""}`,
         onPress: () => (open = true),
       }),
       "boot",
@@ -300,7 +301,7 @@ describe("the boot smoke", () => {
     let open = false;
     const records = await proveTask(
       liveMapBrowser({
-        page: () => `${CHAT_TRIGGER}${open ? '<section aria-label="Chat">Global</section>' : ""}`,
+        page: () => `${CHAT_TRIGGER}${open ? "<section data-chat-pane>Global</section>" : ""}`,
         onPress: () => (open = true),
         consoleErrors: ["BootCrashBoundary caught an error: TypeError: Cannot convert undefined or null to object"],
       }),
@@ -320,7 +321,7 @@ describe("a full modal opened from the map", () => {
     proveTask(
       liveMapBrowser({
         page: () =>
-          `<p>Right-click · Transfer troops</p><section data-popover-panel="help" data-box="${box}">Transfer Troops &amp; Relics</section>`,
+          `<p>Right-click · ${wordAt("transferTroops.title")}</p><section data-popover-panel="help" data-box="${box}">Transfer Troops &amp; Relics</section>`,
       }),
       "blitz-transfer",
     );

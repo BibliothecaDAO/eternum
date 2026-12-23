@@ -22,6 +22,7 @@ export interface BuildTile {
   name: string;
   does: RankedWords;
   makes?: { icon: IconMeaning; rate: string };
+  adds?: string;
   standing:
     | {
         kind: "price";
@@ -44,7 +45,7 @@ export interface BuildScreen {
   onClose: () => void;
 }
 
-type BuildShape = { across: number; cards: number; gap: number; gainShown: boolean };
+type BuildShape = { across: number; cards: number; gap: number };
 
 const GROUP_ICONS = { economy: "wheat", army: "barracks", places: "storehouse" } as const satisfies Record<
   BuildGroup,
@@ -52,15 +53,15 @@ const GROUP_ICONS = { economy: "wheat", army: "barracks", places: "storehouse" }
 >;
 const GROUPS = Object.keys(GROUP_ICONS) as BuildGroup[];
 
-const PHONE_SHAPE: BuildShape = { across: 3, cards: 1, gap: 6, gainShown: false };
-const DESKTOP_SHAPE: BuildShape = { across: 1, cards: 3, gap: 8, gainShown: true };
-const PICTURE = 40;
+const PHONE_SHAPE: BuildShape = { across: 3, cards: 1, gap: 6 };
+const DESKTOP_SHAPE: BuildShape = { across: 1, cards: 3, gap: 8 };
+const PICTURE = { phone: 56, desktop: 48 } as const;
 const SMALL_ICON = 16;
 const PHONE_HEAD = 32;
 
 export const buildScreen = (view: BuildScreen, { look, width, height }: FrameSpace): UiBox => {
   const chosen = view.tiles.find(({ key }) => key === view.chosen);
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: words.build,
     cue: view.plots && [plotsHeld(view.plots, look)],
@@ -106,7 +107,7 @@ const buildGroup = (
     [
       groupHead(group, look),
       kitOf(look).cardGrid(
-        tiles.map((tile) => buildCard(tile, view, shape, look)),
+        tiles.map((tile) => buildCard(tile, view, look)),
         { width, across: shape.cards, gap: shape.gap },
       ),
     ],
@@ -115,7 +116,7 @@ const buildGroup = (
 };
 
 const groupHead = (group: BuildGroup, { type, tone, phone }: HudLook): UiBox => {
-  const word = text(words.buildGroups[group], type.caps, tone.gold, {
+  const word = text(words.buildGroups[group], phone ? type.labelStrong : type.caps, tone.gold, {
     align: phone ? "center" : "start",
     shrink: true,
   });
@@ -127,15 +128,14 @@ const groupHead = (group: BuildGroup, { type, tone, phone }: HudLook): UiBox => 
   });
 };
 
-const buildCard = (tile: BuildTile, view: BuildScreen, { gainShown }: BuildShape, look: HudLook): UiBox => {
-  const { key, name, icon, standing, does, makes } = tile;
+const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => {
+  const { key, name, icon, standing, does, makes, adds } = tile;
   const locked = standing.kind === "level";
   const card = kitOf(look).card({
     key,
     title: name,
     pictureUrl: iconUrl(icon),
-    pictureSize: PICTURE,
-    inPanel: true,
+    pictureSize: PICTURE[look.phone ? "phone" : "desktop"],
     corner: locked ? image(iconUrl("lock"), SMALL_ICON) : undefined,
     chosen: key === view.chosen,
     state: isOutOfReach(tile) ? "locked" : "plain",
@@ -144,7 +144,8 @@ const buildCard = (tile: BuildTile, view: BuildScreen, { gainShown }: BuildShape
     foot: column(
       [
         locked && needsRank(standing.level, look),
-        gainShown && !locked && makes && madeRate(makes, view.bane, look.type.label, look),
+        !locked && makes && madeRate(makes, view.bane, look.type.label, look),
+        !locked && adds && text(adds, look.type.label, look.tone.good, { align: "center", shrink: true }),
         cardPrice(standing, look),
       ],
       { gap: 2, align: "center" },
@@ -164,20 +165,23 @@ const needsRank = (level: number, { type, tone }: HudLook): UiNode =>
 const cardPrice = (standing: BuildTile["standing"], look: HudLook): UiBox =>
   column(
     [
-      pricesOf(standing.prices, look, { wraps: true }),
-      standing.kind === "price" && standing.short?.wait !== undefined && waitFor(standing.short.wait, look),
+      row(
+        [
+          pricesOf(standing.prices, look, { wraps: true }),
+          standing.kind === "price" && standing.raised !== undefined && raisedMark(standing.raised, look),
+        ],
+        { gap: 4, align: "center" },
+      ),
+      standing.kind === "price" && typeof standing.short?.wait === "number" && waitFor(standing.short.wait, look),
     ],
     { align: "center", element: { tag: "span", attributes: { "data-build-price": "" } } },
   );
 
-const waitFor = (wait: Wait, { type, tone }: HudLook): UiBox =>
-  row(
-    [
-      image(iconUrl("hourglass"), 12),
-      text(wait === "never" ? words.noProduction : formatShortDuration(wait), type.badge, tone.muted, { shrink: true }),
-    ],
-    { gap: 2, align: "center" },
-  );
+const waitFor = (seconds: number, { type, tone }: HudLook): UiBox =>
+  row([image(iconUrl("hourglass"), 12), text(formatShortDuration(seconds), type.badge, tone.muted, { shrink: true })], {
+    gap: 2,
+    align: "center",
+  });
 
 const madeRate = (
   { icon, rate }: NonNullable<BuildTile["makes"]>,
@@ -195,28 +199,18 @@ const madeRate = (
 
 const chosenNote = (tile: BuildTile, { refusal, bane }: BuildScreen, look: HudLook): UiBox => {
   const { type, tone } = look;
-  const raised = tile.standing.kind === "price" ? tile.standing.raised : undefined;
   return column(
     [
       text(tile.name, type.strong, tone.ink),
-      row(
-        [
-          row([pricesOf(plainPrices(tile), look), raised !== undefined && raisedMark(raised, look)], {
-            gap: 4,
-            align: "center",
-            element: { tag: "span", attributes: { "data-build-cost": "" } },
-          }),
-          whatItDoes(tile, bane, look),
-        ],
-        { gap: 8, wrap: true, align: "center" },
-      ),
+      whatItDoes(tile, bane, look),
+      tile.standing.kind === "price" &&
+        tile.standing.raised !== undefined &&
+        text(tile.standing.raised, type.label, tone.warn, { shrink: true }),
       refusal && refusalLine(refusal, look),
     ],
     { gap: 2, grow: 1, element: { tag: "div", attributes: { "data-build-chosen": "" } } },
   );
 };
-
-const plainPrices = ({ standing }: BuildTile): Price[] => standing.prices.map(({ of, amount }) => ({ of, amount }));
 
 const raisedMark = (raised: string, { type, tone }: HudLook): UiNode =>
   row([text("↑", type.strong, tone.warn)], {

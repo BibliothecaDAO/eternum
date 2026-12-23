@@ -35,7 +35,7 @@ const orderOf = (given: Partial<TransferOrder> = {}): TransferOrder => ({
   amount: { label: transferTroops.amount("Army 1", "Army 2"), sent: 100, most: 600, held: 600, choose: vi.fn() },
   ends: emptyTransferLoadout,
   cap: undefined,
-  verb: transferTroops.move(100, "Army 2"),
+  verb: transferTroops.move(100),
   valid: true,
   sending: false,
   send: vi.fn(),
@@ -64,11 +64,11 @@ it("shows each army's troops now and after, and the stamina a merge takes", () =
   expect(sides()).toEqual(["Army 140/120600→0", "Army 290/120→40900→1,500"]);
 });
 
-it("sends from its one gold button, and leaves by Cancel", () => {
+it("sends from its one button, and leaves by its Close", () => {
   const { order, close } = showOrder();
   buttonSeen(surface, order.verb)!.click();
   expect(order.send).toHaveBeenCalledOnce();
-  buttonSeen(surface, words.cancel)!.click();
+  surface.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)!.click();
   expect(close).toHaveBeenCalledOnce();
 });
 
@@ -88,12 +88,12 @@ it("takes an amount typed in, and everything it may send from Max", () => {
 });
 
 it("names what the transfer ends, and nothing when it ends nothing", () => {
-  const ending = () => surface.querySelector('[data-transfer-loadout="bad"]');
+  const ending = () => surface.querySelector('[data-transfer-loadout="ends"]');
   showOrder();
   expect(ending()).toBeNull();
   showOrder({ ends: { ...emptyTransferLoadout, staminaLevel: 3, oathSlots: 2 } });
   expect(seenText(ending()!)).toBe(
-    `${transferTroops.ends}${transferTroops.stamina(3)}${words.researchTree.oathSlots(2)}`,
+    [transferTroops.ends, transferTroops.stamina(3), words.researchTree.oathSlots(2)].join(" · "),
   );
 });
 

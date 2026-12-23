@@ -1,4 +1,5 @@
-import type { UiDisc, UiTile } from "./ui-tile";
+import type { UiMist } from "./ui-mist-look";
+import type { UiRendered } from "./ui-tile";
 
 export type UiColor = readonly [red: number, green: number, blue: number, alpha: number];
 export type UiInsets = readonly [top: number, right: number, bottom: number, left: number];
@@ -21,7 +22,7 @@ export interface UiGlow {
 
 export interface UiInk {
   swaps: readonly (readonly [written: UiColor, shown: UiColor])[];
-  shadow: UiGlow;
+  edges: readonly UiGlow[];
 }
 
 export interface UiPaint {
@@ -33,11 +34,12 @@ export interface UiPaint {
   borderDash?: readonly [drawn: number, gap: number];
   radius?: number;
   hexagon?: boolean;
-  tile?: UiTile;
-  disc?: UiDisc;
+  rendered?: UiRendered;
+  sinks?: number;
   letters?: UiInk;
-  pressed?: Pick<UiPaint, "tile" | "disc" | "letters">;
+  pressed?: Omit<UiPaint, "pressed">;
   glow?: { color: UiColor; radius: number };
+  mist?: UiMist;
 }
 
 interface UiLayer {
@@ -60,6 +62,7 @@ export interface UiElement {
   steer?: (key: string) => string | null;
   tip?: UiNode | string;
   focusWhen?: string;
+  showWhen?: string;
   layer?: UiLayer;
   dragDown?: () => void;
   drag?: () => (across: number, down: number) => void;
@@ -76,6 +79,7 @@ export interface UiMove {
   x: number;
   y: number;
   scale: number;
+  strength?: number;
 }
 
 interface UiPlacement {
@@ -104,7 +108,11 @@ export interface UiBox extends UiPlacement {
   paint?: UiPaint;
   hover?: UiPaint;
   maxHeight?: number;
-  scroll?: { maxHeight?: number; latest?: { nearOldest?: () => void } };
+  scroll?: {
+    maxHeight?: number;
+    stands?: UiStanding;
+    latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };
+  };
   pinned?: boolean;
   view?: () => UiMove | null;
   clipped?: boolean;
@@ -114,6 +122,7 @@ export interface UiBox extends UiPlacement {
 }
 
 export interface UiText extends UiPlacement {
+  leastSize?: number;
   kind: "text";
   text: string;
   style: UiTextStyle;
@@ -141,6 +150,7 @@ export interface UiRing extends UiPlacement {
   height: number;
   thickness: number;
   share: number;
+  turns?: boolean;
   color: UiColor;
   track: UiColor;
 }
@@ -191,7 +201,13 @@ export type UiNode = UiBox | UiText | UiImage | UiRing | UiRows | UiInput | UiSl
 type BoxOptions = Omit<UiBox, "kind" | "axis" | "children">;
 export type UiChildren = readonly (UiNode | null | false | "" | undefined)[];
 
-const present = (children: UiChildren): UiNode[] => children.filter((child): child is UiNode => Boolean(child));
+const present = (children: UiChildren): UiNode[] =>
+  children.flatMap((child, place) => (child ? [placeKept(child, place, children)] : []));
+
+const placeKept = (child: UiNode, place: number, children: UiChildren): UiNode =>
+  child.key === undefined && children.slice(0, place).some((before) => !before)
+    ? { ...child, key: String(place) }
+    : child;
 
 const boxOf =
   (axis: UiBox["axis"]) =>
@@ -227,6 +243,11 @@ export const image = (url: string, size: number, options: Partial<Omit<UiImage, 
 });
 
 export const input = (options: Omit<UiInput, "kind">): UiInput => ({ kind: "input", ...options });
+
+export interface UiStanding {
+  at: number;
+  moved: (offset: number) => void;
+}
 
 export const rowsOf = (options: Omit<UiRows, "kind">): UiRows => ({ kind: "rows", ...options });
 

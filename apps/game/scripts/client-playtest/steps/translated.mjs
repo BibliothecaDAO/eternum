@@ -28,7 +28,7 @@ const SHOWN_TIP = `JSON.stringify((() => {
   const owner = document.querySelector("[data-tip-shown]");
   return {
     card: owner?.dataset.buildCard ?? null,
-    line: owner?.querySelector('[role="tooltip"]')?.textContent ?? null,
+    line: owner?.querySelector(':scope > :last-child > [role="tooltip"]')?.textContent ?? null,
   };
 })())`;
 

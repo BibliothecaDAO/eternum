@@ -1,8 +1,6 @@
 /**
  * The HUD's windows and modals as the lab draws them (/lab/kit/windows/<surface>, the real components on the lab's
  * fixture game), one screenshot each at the requested size, then one per tab, pressed as a player presses it.
- * Run before and after a window moves onto the HUD sheet: the two runs show each window the same way. Settings is also
- * measured (one short page) and its keys opened with Show, with no Back among them (closing Settings closes them).
  *
  *   pnpm --dir apps/game prove:windows <base-url> <out-dir> [surface,surface] [widthxheight]
  * Use frontier/<state> for a Frontier window; the default size is 1920x1080.
@@ -17,11 +15,7 @@ import { wordAt } from "./words-table.mjs";
 const READY_MS = 60_000;
 const PRESS_WAIT_MS = 10_000;
 
-/**
- * Frontier's windows of the same area (its castle and research, the season board), as the Frontier HUD's lab
- * draws them at /lab/kit/hud/<state>.
- */
-const FRONTIER_STATES = ["castle", "castle-short", "research", "season", "season-detail"];
+const FRONTIER_STATES = ["castle", "castle-short", "research"];
 
 /** The surfaces the lab lists, by the name in their address; none when the lab never drew its list. */
 const listedSurfaces = async (b, baseUrl) => {
@@ -68,53 +62,6 @@ const windowChecks = (b) => [
   { check: "every tab strip fits its panel", ok: b.evaluate(TABS_FIT) },
 ];
 
-/**
- * Settings, the header's popover: it stays one short page, its keys one press away. Measured as the lab draws it at the
- * popover's width; Show opens the keys in its place and Back returns.
- */
-const SETTINGS_HEIGHT_MAX = 1080 - 64 - 32;
-const settingsMeasure = (b) =>
-  b.evaluate(`(() => {
-    const panel = document.querySelector("[data-lab-settings]");
-    return {
-      height: Math.round(panel?.getBoundingClientRect().height ?? 0),
-      keysListed: panel?.querySelectorAll("dl dt").length ?? 0,
-      shortcutsRow: [...(panel?.querySelectorAll(".ui-setting__name") ?? [])].some((name) => name.textContent === "Keyboard shortcuts"),
-    };
-  })()`);
-const KEYS_LISTED = `document.querySelectorAll("[data-lab-settings] dl dt").length > 0`;
-const pressButton = (words) => `(() => {
-  const button = [...document.querySelectorAll("[data-lab-settings] button")]
-    .find((candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent.trim()) === ${JSON.stringify(words)});
-  button?.click();
-  return button !== undefined;
-})()`;
-
-const proveSettings = async (b, out, record) => {
-  const settings = settingsMeasure(b);
-  record.checks.push(
-    { check: "Settings fits a 1080 px screen under the header", ok: settings.height <= SETTINGS_HEIGHT_MAX, settings },
-    {
-      check: "Settings lists no key, only the row that opens them",
-      ok: settings.keysListed === 0 && settings.shortcutsRow,
-    },
-  );
-  const shown = b.evaluate(pressButton("Show"));
-  if (shown) await waitFor(b, `${KEYS_LISTED} && ${PAGE_AT_REST}`, PRESS_WAIT_MS);
-  b.run("screenshot", join(out, fileName("settings", "keyboard shortcuts")));
-  const keys = settingsMeasure(b);
-  record.presses.push({ press: "Show", status: shown ? "led" : "unavailable" });
-  record.checks.push({
-    check: "Show lists the keys in Settings' place",
-    ok: shown && keys.keysListed > 0 && !keys.shortcutsRow,
-    keys,
-  });
-  record.checks.push({
-    check: "The keys carry no Back",
-    ok: b.evaluate(`document.querySelector('button[aria-label="Back"], [data-role="back"]') === null`),
-  });
-};
-
 /** The first tab on screen not yet pressed, if any is left. */
 const nextTab = (b, shown) => b.evaluate(TABS).find((tab) => !shown.has(tab));
 
@@ -138,7 +85,6 @@ const proveSurface = async (b, baseUrl, out, surface) => {
   await waitFor(b, PAGE_AT_REST, READY_MS);
   b.run("screenshot", join(out, fileName(surface)));
   record.checks.push(...windowChecks(b));
-  if (surface === "settings") await proveSettings(b, out, record);
   // A tab can change the tabs beside it (a market's view): the list is read again after each press.
   const shown = new Set();
   for (let tab = nextTab(b, shown); tab !== undefined; tab = nextTab(b, shown)) {

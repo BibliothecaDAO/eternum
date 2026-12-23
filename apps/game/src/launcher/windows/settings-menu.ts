@@ -1,7 +1,9 @@
-import { badge, button, loadingRows, portrait, switchNode } from "@/three/ui/ui-kit";
-import { row, type UiBox } from "@/three/ui/ui-node";
+import { badge, button, loadingRows, panel, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
+import { image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
+import { COMMUNITY_LINKS, REALMS_WORLD_LINK } from "@/shell/frame/footer-links";
 import { SHELL_ROUTE_PATHS } from "@/shell/shell-routes";
 import type { AlertSettings } from "@/shell/profile/alert-settings";
 import { deviceSwitch } from "./alerts-window";
@@ -10,8 +12,19 @@ import { smallWindow, type SmallWindow } from "./small-window";
 import type { SignInMethod } from "./use-sign-in-methods";
 
 const FACE = 38;
+const NETWORK = { height: 52, icon: 24 } as const;
 
-export type SettingsPart = "name" | "sign-in" | "alerts" | "devices" | "news" | "sign-out" | "deletion";
+export type SettingsPart =
+  | "sound"
+  | "graphics"
+  | "shortcuts"
+  | "name"
+  | "sign-in"
+  | "alerts"
+  | "devices"
+  | "news"
+  | "sign-out"
+  | "deletion";
 
 export interface SettingsPlayer {
   name: string;
@@ -23,29 +36,31 @@ export interface SettingsPlayer {
 
 interface SettingsMenu {
   player: SettingsPlayer | "unread" | null;
-  music: boolean;
-  setMusic: (on: boolean) => void;
+  hasShortcuts: boolean;
   newsUnread: boolean;
   signIn: () => void;
   open: (part: SettingsPart) => void;
   openGuide: () => void;
   openText: (path: string) => void;
+  install: (() => void) | null;
+  leaveGame?: () => void;
   close: () => void;
 }
 
 export const settingsMenu = (view: SettingsMenu): SmallWindow => {
   const player = view.player === "unread" ? null : view.player;
+  const opensPart = (lead: IconMeaning, title: string, part: SettingsPart) =>
+    settingRow({ lead, title, press: () => view.open(part), opens: true });
   return smallWindow({
     title: words.profile.settings,
     close: view.close,
     gap: 6,
+    actions: view.leaveGame && [button(words.settings.leaveGame, view.leaveGame, { kind: "secondary" })],
     body: () => [
+      opensPart("volume", words.settings.sound, "sound"),
+      opensPart("eye", words.settings.graphics, "graphics"),
+      view.hasShortcuts && opensPart("info", words.settings.shortcuts, "shortcuts"),
       ...personRows(view),
-      settingRow({
-        lead: "music",
-        title: words.profile.music,
-        controls: [switchNode({ label: words.profile.music, on: view.music, change: view.setMusic })],
-      }),
       player &&
         settingRow({
           lead: "lock",
@@ -62,6 +77,7 @@ export const settingsMenu = (view: SettingsMenu): SmallWindow => {
         press: () => view.open("news"),
         opens: true,
       }),
+      view.install && settingRow({ lead: "download", title: words.profile.install, press: view.install }),
       player && settingRow({ lead: "exit", title: words.profile.signOut, press: () => view.open("sign-out") }),
       player &&
         settingRow({
@@ -70,7 +86,8 @@ export const settingsMenu = (view: SettingsMenu): SmallWindow => {
           danger: true,
           press: () => view.open("deletion"),
         }),
-      legalTexts(view.openText),
+      communityLine(view.openText),
+      quietLine(view.openText),
     ],
   });
 };
@@ -81,21 +98,50 @@ const personRows = ({ player, open, signIn }: SettingsMenu): UiBox[] => {
   return accountRows(player, open);
 };
 
-const LEGAL_TEXTS = [
-  { word: words.footer.short.terms, path: SHELL_ROUTE_PATHS.terms },
-  { word: words.footer.short.privacy, path: SHELL_ROUTE_PATHS.privacy },
-  { word: words.footer.short.credits, path: SHELL_ROUTE_PATHS.credits },
+const QUIET_LINKS = [
+  { word: words.footer.short.terms, to: SHELL_ROUTE_PATHS.terms },
+  { word: words.footer.short.privacy, to: SHELL_ROUTE_PATHS.privacy },
+  { word: words.footer.short.credits, to: SHELL_ROUTE_PATHS.credits },
+  REALMS_WORLD_LINK,
 ];
 
-const legalTexts = (open: (path: string) => void): UiBox =>
+const communityLine = (open: (path: string) => void): UiBox =>
   row(
-    LEGAL_TEXTS.map(({ word, path }) =>
-      button(word, () => open(path), { kind: "quiet", size: "small", href: path, grow: 1 }),
-    ),
+    COMMUNITY_LINKS.map(({ word, to, icon }) => ({
+      ...panel({
+        key: word,
+        face: "quiet",
+        height: NETWORK.height,
+        grow: 1,
+        gap: 4,
+        align: "center",
+        justify: "center",
+        href: to,
+        press: () => open(to),
+        voice: "click",
+        body: [image(iconUrl(icon), NETWORK.icon), text(word, TYPE.label, TONE.muted, { lines: 1 })],
+      }),
+      growsFromItself: true,
+    })),
+    { element: { tag: "section", label: words.footer.community } },
+  );
+
+const quietLine = (open: (path: string) => void): UiBox =>
+  row(
+    QUIET_LINKS.map(({ word, to }) => ({
+      ...button(word, () => open(to), { kind: "quiet", size: "small", href: to, grow: 1 }),
+      growsFromItself: true,
+    })),
     { gap: 8 },
   );
 
 const accountRows = ({ name, portraitUrl, methods, alerts }: SettingsPlayer, open: SettingsMenu["open"]) => [
+  settingRow({
+    lead: "notifications",
+    title: words.profile.notifications,
+    controls: [deviceSwitch(alerts.device, words.profile.notifications)],
+    press: () => open("alerts"),
+  }),
   settingRow({
     lead: portrait(portraitUrl, false, FACE),
     title: words.profile.name,
@@ -109,11 +155,5 @@ const accountRows = ({ name, portraitUrl, methods, alerts }: SettingsPlayer, ope
     value: methods.map((method) => method.name).join(", ") || undefined,
     press: () => open("sign-in"),
     opens: true,
-  }),
-  settingRow({
-    lead: "notifications",
-    title: words.profile.notifications,
-    controls: [deviceSwitch(alerts.device, words.profile.notifications)],
-    press: () => open("alerts"),
   }),
 ];

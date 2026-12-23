@@ -24,7 +24,7 @@ const ICON_SIZE = 40;
 const MENU_TILE = { "data-menu-tile": "" } as const;
 
 export const menuPage = (tiles: readonly MenuTile[], close: () => void, look: HudLook, area: MenuArea): UiBox => {
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   const { gap, height, width } = tileSize(area.width - left - right, area.tablet);
   const frame = kitOf(look).frame({
     title: words.menu,
@@ -54,7 +54,7 @@ const tileSize = (width: number, tablet: boolean) => {
 
 const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number): UiNode => {
   const { badge, panel } = kitOf(look);
-  const face = column([image(iconUrl(tile.icon), ICON_SIZE), text(tile.label, look.type.caps, look.tone.ink)], {
+  const face = column([image(iconUrl(tile.icon), ICON_SIZE), text(tile.label, look.type.label, look.tone.ink)], {
     gap: 8,
     align: "center",
   });

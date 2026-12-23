@@ -499,9 +499,13 @@ def capture_files(project, data, dest):
 
 
 def service_images(project):
-    containers = docker_output(["ps", "-a", "--filter", f"label=com.docker.compose.project={project}",
-                                "--format", '{{.Label "com.docker.compose.service"}} {{.Image}}']).splitlines()
-    return dict(line.split(" ", 1) for line in containers if line)
+    """Each service's image under the name it was started from: `docker ps` cuts it to an id only this machine knows."""
+    containers = docker_output(["ps", "-aq", "--filter", f"label=com.docker.compose.project={project}"]).split()
+    if not containers:
+        return {}
+    named = docker_output(["inspect", "--format", '{{index .Config.Labels "com.docker.compose.service"}} {{.Config.Image}}',
+                           *containers])
+    return dict(line.split(" ", 1) for line in named.splitlines() if line)
 
 
 # Restore test

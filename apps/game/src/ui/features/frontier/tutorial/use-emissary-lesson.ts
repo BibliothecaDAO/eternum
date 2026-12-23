@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { aspectName } from "@bibliothecadao/types";
+import { aspectName, sharedWords } from "@bibliothecadao/types";
 
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
@@ -24,35 +24,36 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const [skipAskedOn, setSkipAskedOn] = useState<OpeningMoment | null>(null);
   const openFrames = useOpenFrames();
   const framesOpen = openFrames.map((frame) => frame.opening).join();
-  const [expandedOver, setExpandedOver] = useState<string | null>(null);
+  const [expandedAt, setExpandedAt] = useState<string | null>(null);
   useRetireConfirmed(shown);
   if (!shown) return null;
   const { moment, rules, status, phone, dismiss, skipAll } = shown;
+  const foldedAt = `${moment}:${framesOpen}`;
   const aspect = teacherAspectOf(moment, rules.ownAspect);
   if (aspect === null) return null;
   const spec = OPENING[moment];
   const asks = "asks" in spec ? spec.asks : undefined;
-  const confirmation = status === "completed" ? confirmationOf(moment) : undefined;
+  const confirmation = status === "completed" ? confirmationOf(moment, rules) : undefined;
   const completed = confirmation !== undefined;
   const asked = !completed && skipAll !== undefined && skipAskedOn === moment;
   const title = words.opening.titles[moment](rules);
   const form = lessonForm({
-    phone,
     openFrames: openFrames.map((frame) => frame.label),
     asks: asks?.sheet,
     confirming: status === "completed",
-    expanded: expandedOver === framesOpen,
+    expanded: expandedAt === foldedAt,
   });
   const taught = form === "strip" ? asks?.line(rules) : words.opening.lines[moment](rules);
   return {
     form,
     aspect,
-    speaker: aspectName(aspect),
+    speaker: sharedWords.aspectOf(aspectName(aspect)),
     title,
     shownTitle: confirmation?.title ?? title,
     line: confirmation?.line ?? (asked ? words.opening.skipFinal : taught),
-    action: completed || asked ? null : { icon: spec.icon, label: words.opening.actions[moment] },
+    action: completed || asked ? null : { icon: spec.icon, label: actionLine(moment, phone) },
     completed,
+    sheetOpen: openFrames.length > 0,
     skipping:
       skipAll && !completed
         ? { asked, ask: () => setSkipAskedOn(moment), keep: () => setSkipAskedOn(null), skip: skipAll }
@@ -63,24 +64,28 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
       "data-tutorial-status": status,
       "data-tutorial-form": form,
     },
-    unfold: () => setExpandedOver(framesOpen),
+    unfold: () => setExpandedAt(foldedAt),
     close: dismiss,
   };
 };
 
-const confirmationOf = (moment: OpeningMoment) =>
-  moment in words.opening.completed
-    ? words.opening.completed[moment as keyof typeof words.opening.completed]
-    : undefined;
+const actionLine = (moment: OpeningMoment, phone: boolean): string => {
+  const line = words.opening.actions[moment];
+  return typeof line === "string" ? line : line[phone ? "phone" : "desktop"];
+};
+
+const confirmationOf = (moment: OpeningMoment, rules: OpeningRules) => {
+  if (!(moment in words.opening.completed)) return undefined;
+  const { title, line } = words.opening.completed[moment as keyof typeof words.opening.completed];
+  return { title, line: typeof line === "function" ? line(rules) : line };
+};
 
 const lessonForm = (lesson: {
-  phone: boolean;
   openFrames: readonly string[];
   asks: string | undefined;
   confirming: boolean;
   expanded: boolean;
 }): EmissaryForm => {
-  if (!lesson.phone || lesson.openFrames.length === 0) return "card";
   if (lesson.confirming || (lesson.asks !== undefined && lesson.openFrames.includes(lesson.asks))) return "strip";
   return lesson.expanded ? "card" : "reminder";
 };

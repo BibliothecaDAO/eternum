@@ -4,7 +4,7 @@ import { openedFrom, stranger } from "./callers";
 import type { RecordedBlock } from "./fake-madara";
 import { canonical, type Answers } from "./golden";
 import type { Facts } from "./routes";
-import { heraldStreamUrl } from "../../../packages/core/src/sync/herald-routes";
+import { heraldStreamUrl, heraldUrl } from "../../../packages/core/src/sync/herald-routes";
 import { quantiles } from "./load";
 import { felt } from "./preconfirmed";
 
@@ -13,11 +13,15 @@ export type Message = Record<string, unknown> & { type: string; seq?: number; ep
 export interface Subject {
   game: string;
   actor?: string;
+  visit?: string;
   models?: string[];
 }
 
-export const streamUrl = (base: string, { game, actor, models }: Subject) =>
-  heraldStreamUrl(base, { id: game, actor, models });
+export const streamUrl = (base: string, { game, actor, visit, models }: Subject) =>
+  heraldStreamUrl(base, { id: game, actor, visit, models });
+
+export const pageUrl = (base: string, { game, actor, models }: Subject) =>
+  heraldUrl(base, "entry", { id: game, actor, models });
 
 const SUBJECTS_PER_GAME = 3;
 const HEAD_WAIT_MS = 10_000;
@@ -123,6 +127,7 @@ interface Plan {
   resumeAfter: number;
   request: (client: StreamClient) => ResumeRequest;
   snapshot: boolean;
+  byPage?: boolean;
 }
 
 const RESUME_PLANS: Plan[] = [
@@ -149,6 +154,15 @@ const RESUME_PLANS: Plan[] = [
   },
 ];
 
+const PAGE_PLAN: Plan = {
+  name: "entered by its page",
+  killAfter: 1,
+  resumeAfter: 3,
+  request: (client) => ({ epoch: client.epoch, seq: client.seq }),
+  snapshot: false,
+  byPage: true,
+};
+
 export class StreamClient {
   messages: Message[] = [];
   arrivals: number[] = [];
@@ -173,11 +187,7 @@ export class StreamClient {
     socket.onmessage = (event) => {
       if (this.socket !== socket) return;
       const message = JSON.parse(String(event.data)) as Message;
-      this.messages.push(message);
-      this.arrivals.push(performance.now());
-      this.sizes.push(Buffer.byteLength(String(event.data)));
-      if (typeof message.epoch === "string") this.epoch = message.epoch;
-      if (typeof message.seq === "number" && message.type !== "hello") this.seq = message.seq;
+      this.take(message, Buffer.byteLength(String(event.data)));
       if (message.type === "hello") socket.send(JSON.stringify({ type: "resume", ...request }));
       if (killOnSnapshot && message.type === "snapshot") this.kill();
     };
@@ -185,6 +195,20 @@ export class StreamClient {
       if (this.socket === socket) this.lost(`${event.code} ${event.reason}`);
     };
     this.socket = socket;
+  }
+
+  private take(message: Message, size: number) {
+    this.messages.push(message);
+    this.arrivals.push(performance.now());
+    this.sizes.push(size);
+    if (typeof message.epoch === "string") this.epoch = message.epoch;
+    if (typeof message.seq === "number" && message.type !== "hello") this.seq = message.seq;
+  }
+
+  async enter(page: string, address = stranger()) {
+    const response = await fetch(page, { headers: { "x-forwarded-for": address } });
+    if (!response.ok) return this.lost(`page ${response.status}`);
+    for (const message of (await response.json()) as Message[]) this.take(message, JSON.stringify(message).length);
   }
 
   protected lost(close: string) {
@@ -195,6 +219,10 @@ export class StreamClient {
     this.resumedFrom = this.messages.length;
     this.resumedAt = request.seq;
     this.open(request, false);
+  }
+
+  select(actor: string | null, visit: string | null = null) {
+    this.socket!.send(JSON.stringify({ type: "select_actor", actor, visit }));
   }
 
   kill() {
@@ -210,6 +238,10 @@ export class StreamClient {
     );
   }
 
+  changesBetween(after: number, upTo = Infinity) {
+    return this.messages.filter(({ type, seq }) => type === "diff" && seq! > after && seq! <= upTo).length;
+  }
+
   snapshotEnded() {
     return this.messages.some((message) => message.type === "snapshot_end");
   }
@@ -223,9 +255,7 @@ export class StreamClient {
   }
 
   state(): Map<string, string> {
-    let rows = new Map<string, string>();
-    for (const state of this.statesAtHeads()) rows = state.rows;
-    return rows;
+    return stateAfter(this.messages);
   }
 
   statesAtHeads(): Generator<HeadState> {
@@ -255,6 +285,12 @@ function* headStates(messages: Message[]): Generator<HeadState> {
     previous = message;
   }
   yield { block: "end", rows };
+}
+
+export function stateAfter(messages: Message[]): Map<string, string> {
+  let rows = new Map<string, string>();
+  for (const state of headStates(messages)) rows = state.rows;
+  return rows;
 }
 
 export async function routeSnapshot(base: string, subject: Subject): Promise<Map<string, string>> {
@@ -357,24 +393,30 @@ export function watchStreams(subjects: Subject[], base: string, order: Order) {
   const watched = subjects.map((subject) => new StreamClient(streamUrl(base, subject)));
   const resumers = subjects.flatMap((subject, index) => {
     if (!subject.actor) return [];
-    const plan = RESUME_PLANS[index % RESUME_PLANS.length]!;
-    const client = new StreamClient(streamUrl(base, subject), plan.killAfter === "snapshot");
-    return [{ subject, plan, client, unbroken: watched[index]! }];
+    return [RESUME_PLANS[index % RESUME_PLANS.length]!, PAGE_PLAN].map((plan) => ({
+      subject,
+      plan,
+      client: new StreamClient(streamUrl(base, subject), plan.killAfter === "snapshot"),
+      unbroken: watched[index]!,
+    }));
   });
   const every = [...watched, ...resumers.map(({ client }) => client)];
   return {
     openWatched: () => watched.forEach((client) => client.open()),
-    openResumers: () => resumers.forEach(({ client }) => client.open()),
-    step(index: number) {
-      for (const { plan, client } of resumers) {
-        if (plan.killAfter === index) client.kill();
-        if (plan.resumeAfter === index) client.resume(plan.request(client));
+    openResumers: () => resumers.forEach(({ plan, client }) => plan.byPage || client.open()),
+    async step(index: number) {
+      for (const { subject, plan, client, unbroken } of resumers) {
+        if (plan.killAfter === index) await (plan.byPage ? client.enter(pageUrl(base, subject)) : client.kill());
+        const due = plan.byPage
+          ? index >= plan.resumeAfter && client.opened === 0 && unbroken.changesBetween(client.seq) > 0
+          : plan.resumeAfter === index;
+        if (due) client.resume(plan.request(client));
       }
     },
     watchedSnapshotted: () => until(watched, (client) => client.snapshotEnded()),
     resumersSnapshotted: () =>
       until(
-        resumers.filter(({ plan }) => plan.killAfter !== "snapshot").map(({ client }) => client),
+        resumers.filter(({ plan }) => plan.killAfter !== "snapshot" && !plan.byPage).map(({ client }) => client),
         (client) => client.snapshotEnded(),
       ),
     received: () => every.reduce((sum, client) => sum + client.messages.length, 0),
@@ -399,10 +441,12 @@ export function watchStreams(subjects: Subject[], base: string, order: Order) {
         differences.push(...client.closes.map((close) => `stream ${label(subject)} closed ${close}`));
       }
       for (const resumer of resumers) differences.push(...(await resumeDifferences(base, resumer)));
+      const afterPages = resumers.filter(({ plan }) => plan.byPage).map(changesAfterPage);
       const messages = watched.flatMap((client) => client.messages);
       return {
         subjects: subjects.length,
         resumed: resumers.length,
+        afterPages,
         messages: messages.length,
         kinds: counts(messages),
         clockHeads: messages.filter(isClockHead).length,
@@ -447,8 +491,16 @@ interface Resumer {
   unbroken: StreamClient;
 }
 
-async function resumeDifferences(base: string, { subject, plan, client, unbroken }: Resumer): Promise<string[]> {
+function changesAfterPage({ client, unbroken }: Resumer): number {
+  const hello = client.afterResume().find((message) => message.type === "hello");
+  return client.opened > 0 && hello ? unbroken.changesBetween(client.resumedAt, hello.seq) : 0;
+}
+
+async function resumeDifferences(base: string, resumer: Resumer): Promise<string[]> {
+  const { subject, plan, client, unbroken } = resumer;
   const differences: string[] = [];
+  if (plan.byPage && changesAfterPage(resumer) === 0)
+    differences.push("no change fell between its page and its stream");
   const snapshotted = client.afterResume().some((message) => message.type === "snapshot");
   if (snapshotted !== plan.snapshot) differences.push(`${snapshotted ? "sent" : "did not send"} a snapshot`);
   const [continuous, rejoined] = [unbroken.state(), client.state()];

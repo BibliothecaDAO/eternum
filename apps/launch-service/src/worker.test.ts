@@ -5,8 +5,9 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Miniflare } from "miniflare";
-import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { unstable_readConfig } from "wrangler";
+import type { Registrar } from "./registrar";
 import { hash } from "starknet";
 import { launcherAccountAddress } from "@realms-world/value-ledger";
 import { gamesAbi, response } from "../../../packages/value-ledger/test-support/abi";
@@ -210,6 +211,17 @@ afterAll(async () => {
   }
 });
 
+const eventually = (assertion: () => Promise<void>) => vi.waitFor(assertion, { timeout: 60_000, interval: 100 });
+
+const registrarSleepsUntil = async (due: number) => {
+  const registrars = await mf.getDurableObjectNamespace("REGISTRAR");
+  const registrar = registrars.get(registrars.idFromName("registrar")) as unknown as Pick<Registrar, "wakeAt">;
+  await eventually(async () => expect(await registrar.wakeAt()).toBe(due));
+};
+
+const joinFailure = async () =>
+  ((await (await mf.dispatchFetch(`${ORIGIN}/api/factory/health`)).json()) as { joinFailure?: unknown }).joinFailure;
+
 const setWorkerClock = (now: string | null) => {
   workerNow = now === null ? null : Date.parse(now);
   return mf.dispatchFetch(`${ORIGIN}/__clock`, { method: "POST", body: JSON.stringify(workerNow) });
@@ -298,7 +310,7 @@ it("launches a game that is ready now while another waits an hour for its start"
     )
     .run();
   await tick();
-  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  await registrarSleepsUntil(now + 3_600_000);
 
   await db
     .prepare(
@@ -309,11 +321,9 @@ it("launches a game that is ready now while another waits an hour for its start"
     .run();
   await tick();
 
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline && !(await runOf("bltz-ready"))?.error_message) {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  expect(await runOf("bltz-ready")).toMatchObject({ attempts: 1 });
+  await eventually(async () =>
+    expect(await runOf("bltz-ready")).toMatchObject({ attempts: 1, error_message: expect.anything() }),
+  );
   expect(await runOf("bltz-later")).toMatchObject({ attempts: 0 });
 });
 
@@ -339,7 +349,7 @@ it("runs a continued launch at once, even while the registrar sleeps until a lat
     gameStartTime: new Date(now + 600_000).toISOString(),
   });
   await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
-  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  await registrarSleepsUntil(now + 3_600_000);
 
   const continued = await mf.dispatchFetch(`${ORIGIN}/api/factory/runs/madara.blitz/bltz-failed/actions/continue`, {
     method: "POST",
@@ -348,13 +358,11 @@ it("runs a continued launch at once, even while the registrar sleeps until a lat
   expect(continued.status).toBe(202);
 
   // No cron tick: the continue itself armed the registrar.
-  const deadline = Date.now() + 10_000;
-  let run: { attempts: number; error_message: string | null } | null = null;
-  while (Date.now() < deadline && !run?.error_message) {
-    run = await db.prepare("SELECT attempts, error_message FROM launch_runs WHERE name = 'bltz-failed'").first();
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  expect(run).toMatchObject({ attempts: 1 });
+  await eventually(async () =>
+    expect(
+      await db.prepare("SELECT attempts, error_message FROM launch_runs WHERE name = 'bltz-failed'").first(),
+    ).toMatchObject({ attempts: 1, error_message: expect.anything() }),
+  );
 });
 
 it.each([
@@ -367,15 +375,10 @@ it.each([
   redirectRequests = 0;
   try {
     await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
-    const deadline = Date.now() + 10000;
-    let health: { joinFailure?: { chainId: string; code: string } | null } = {};
-    while (Date.now() < deadline) {
-      health = (await (await mf.dispatchFetch(`${ORIGIN}/api/factory/health`)).json()) as typeof health;
-      if (approvalRequests > 0 && health.joinFailure?.code === code) break;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    expect(health.joinFailure).toMatchObject({ chainId: SHARD_CHAIN, code });
-    expect(approvalRequests).toBeGreaterThan(0);
+    await eventually(async () => {
+      expect(await joinFailure()).toMatchObject({ chainId: SHARD_CHAIN, code });
+      expect(approvalRequests).toBeGreaterThan(0);
+    });
     expect(redirectRequests).toBe(0);
     expect(joinRpc.deployed).toBe(false);
   } finally {
@@ -388,15 +391,10 @@ it("joins a fresh account through identity approval and account deployment in wo
   approvalStatus = 200;
   try {
     await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
-    const deadline = Date.now() + 10000;
-    let health: { joinFailure?: unknown } = {};
-    while (Date.now() < deadline) {
-      health = (await (await mf.dispatchFetch(`${ORIGIN}/api/factory/health`)).json()) as typeof health;
-      if (joinRpc.deployed && health.joinFailure === null) break;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    expect(joinRpc.deployed).toBe(true);
-    expect(health.joinFailure).toBeNull();
+    await eventually(async () => {
+      expect(joinRpc.deployed).toBe(true);
+      expect(await joinFailure()).toBeNull();
+    });
   } finally {
     freshAccount = false;
   }

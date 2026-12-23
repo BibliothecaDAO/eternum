@@ -1,116 +1,211 @@
-import type { UiPageSize } from "@/three/ui/parts/page";
-import { badge, button, card, cardGrid, loadingRows, dockedPanel, panel, read, tabs } from "@/three/ui/ui-kit";
+import type { PlaceScreen } from "@/three/launcher/place";
+import { button, loadingRows, panel, read, tabs, TONE, TYPE } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
-import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { APP_LOOK } from "@/three/ui/ui-look";
+import { PLATE_LETTERS } from "@/three/ui/ui-look";
+import { column, image, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import type { SkinAction, SkinCard, SkinsView } from "./use-skins-view";
+import { inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, type PlaceRoom } from "../place-frame";
+import { ISLANDS_PATH } from "../places-route";
+import type { Purse } from "../use-purse";
+import { heightOfWholeRows } from "../whole-rows";
+import type { ArmySkinChoice, SkinAction, SkinCard, SkinsView } from "./use-skins-view";
 
-const { type: TYPE, tone: TONE } = APP_LOOK;
-const PANEL_WIDTH = 860;
-const CARD_GAP = 8;
-const CARDS_ACROSS = { phone: 3, desktop: 6 } as const;
-const PICTURE = { phone: 64, desktop: 84 } as const;
+type Wardrobe = Extract<SkinsView, { state: "ready" }>;
+
+interface SkinsFacts {
+  view: SkinsView;
+  purse: Purse | null;
+  ways: PlaceDoors;
+}
 
 interface SkinsLinks {
   linkWallet: () => void;
   open: (path: string) => void;
+  keepClear: (height: number) => void;
 }
 
-export function skinsScreen(view: SkinsView, links: SkinsLinks, size: UiPageSize): UiBox {
-  const layout = size.phone ? "phone" : "desktop";
-  const frame = { label: words.launcherHome.skins, width: PANEL_WIDTH, gap: CARD_GAP, at: "foot" as const };
-  if (view.state === "loading")
-    return dockedPanel({ ...frame, body: () => [loadingRows(words.homeStep.loading, 2)] }, size);
-  return dockedPanel(
-    {
-      ...frame,
-      attributes: { "data-skins": view.shown.id },
-      body: (inside) => [
-        row(
-          [
-            column(
-              [
-                text(view.name, TYPE.heading, TONE.gold, { lines: 2, element: { tag: "h2" } }),
-                !(size.phone && view.action.kind === "wallet") &&
-                  text(view.action.kind === "note" ? view.action.line : view.line, TYPE.label, TONE.muted, {
-                    lines: 2,
-                  }),
-              ],
-              { grow: 1, shrink: true },
-            ),
-            actionNode(view.action, links),
-          ],
-          { gap: 10, align: "center" },
-        ),
-        cardGrid(
-          view.cards.map((shown) => skinCard(shown, PICTURE[layout])),
-          { width: inside, across: CARDS_ACROSS[layout], gap: CARD_GAP },
-        ),
-        tabs({
-          label: words.rank,
-          face: "boxed",
-          choices: view.ranks.map(({ key, name }) => ({ key, label: name })),
-          chosen: view.ranks.find(({ picked }) => picked)?.key ?? null,
-          choose: (chosen) => view.ranks.find(({ key }) => key === chosen)?.pick(),
-        }),
-      ],
-    },
-    size,
+interface SkinFace {
+  key: string;
+  name: string;
+  pictureUrl: string;
+  isHeld: boolean;
+  worn: boolean;
+  picked: boolean;
+  pick: () => void;
+  attributes: Record<string, string>;
+}
+
+const GAP = 6;
+const BESIDE_SHELF = 12;
+const RIM_AIR = 3;
+const UNHELD = 0.8;
+const DESKTOP_WIDTH = 430;
+const LAYOUT = {
+  phone: {
+    across: 4,
+    card: { height: 76, picture: 34, gap: 1, pad: [2, 6, 2, 6], letters: PLATE_LETTERS.phone.line },
+    lock: { size: 15, right: 23, top: 7 },
+    name: { height: 46, title: TYPE.strong, line: PLATE_LETTERS.phone.line },
+    army: { height: 28, side: 16 },
+    linesInSight: 3,
+  },
+  desktop: {
+    across: 3,
+    card: { height: 136, picture: 72, gap: 4, pad: [0, 8, 0, 8], letters: PLATE_LETTERS.desktop.line },
+    lock: { size: 18, right: 28, top: 10 },
+    name: { height: 60, title: TYPE.strong, line: PLATE_LETTERS.desktop.line },
+    army: { height: 34, side: 16 },
+    linesInSight: Infinity,
+  },
+} as const;
+
+const layoutOf = ({ phone }: PlaceScreen) => LAYOUT[phone ? "phone" : "desktop"];
+
+const castleFace = ({ id, name, icon, standing, worn, picked, pick }: SkinCard): SkinFace => ({
+  key: id,
+  name,
+  pictureUrl: iconUrl(icon, 128),
+  isHeld: standing === "owned",
+  worn,
+  picked,
+  pick,
+  attributes: { "data-skin": id, "data-standing": standing, ...(worn && { "data-equipped": "" }) },
+});
+
+const armyFace = ({ id, name, icon, held, worn, picked, pick }: ArmySkinChoice): SkinFace => ({
+  key: id,
+  name,
+  pictureUrl: iconUrl(icon, 128),
+  isHeld: held,
+  worn,
+  picked,
+  pick,
+  attributes: { "data-army-skin": id, "data-held": String(held), ...(worn && { "data-worn": "" }) },
+});
+
+const skinCard = (skin: SkinFace, width: number, screen: PlaceScreen): UiBox => {
+  const { key, name, pictureUrl, isHeld, worn, picked, pick, attributes } = skin;
+  const { card, lock } = layoutOf(screen);
+  const { height, picture, gap, pad, letters } = card;
+  const inside = column(
+    [
+      image(pictureUrl, picture, { opacity: isHeld ? 1 : UNHELD }),
+      text(name, letters, picked ? TONE.gold : TONE.ink, { lines: 2, align: "center" }),
+    ],
+    { width, height, align: "center", justify: "center", gap, pad },
   );
-}
-
-const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, picture: number): UiBox =>
-  card({
-    inPanel: true,
-    key: id,
-    title: name,
-    pictureUrl: iconUrl(icon, 128),
-    pictureSize: picture,
-    state: worn ? "own" : standing === "owned" ? "plain" : "locked",
-    vivid: true,
+  const inTheCorner = (sign: "lock" | "check") => ({
+    ...column([image(iconUrl(sign), lock.size)]),
+    offset: [width - lock.right, lock.top] as const,
+  });
+  return panel({
+    key,
+    face: "block",
+    width,
+    height,
     chosen: picked,
-    corner:
-      standing === "owned"
-        ? undefined
-        : badge({ iconUrl: iconUrl("lock"), tint: "line", face: "outlined", size: "large" }),
     press: pick,
-    attributes: { "data-skin": id, "data-standing": standing, ...(worn && { "data-equipped": "" }) },
+    voice: "click",
+    attributes: { ...attributes, "aria-pressed": String(picked) },
+    body: [stack([inside, !isHeld && inTheCorner("lock"), worn && inTheCorner("check")], { width, height })],
+  });
+};
+
+const cardLines = (skins: readonly SkinFace[], width: number, screen: PlaceScreen): UiBox[] => {
+  const { across } = layoutOf(screen);
+  const cardWidth = (width - GAP * (across - 1)) / across;
+  return Array.from({ length: Math.ceil(skins.length / across) }, (_, line) =>
+    row(
+      skins.slice(line * across, (line + 1) * across).map((skin) => skinCard(skin, cardWidth, screen)),
+      { gap: GAP },
+    ),
+  );
+};
+
+const armyHead = (width: number, screen: PlaceScreen): UiBox => {
+  const { height, side } = layoutOf(screen).army;
+  const letters = screen.phone ? TYPE.placeLeast : TYPE.placeFar;
+  const said = text(words.armySkins.title, letters, TONE.ink, { lines: 1, element: { tag: "h2" } });
+  return panel({
+    key: "army",
+    face: "well",
+    width,
+    height,
+    body: [row([said], { width, height, pad: [0, side, 0, side], align: "center" })],
+  });
+};
+
+const shelf = (view: Wardrobe, width: number, room: number, screen: PlaceScreen): UiBox => {
+  const inside = width - RIM_AIR - BESIDE_SHELF;
+  const castles = cardLines(view.cards.map(castleFace), inside, screen);
+  const rows = [...castles, armyHead(inside, screen), ...cardLines(view.armySkins.map(armyFace), inside, screen)];
+  const inSight = rows.slice(0, layoutOf(screen).linesInSight + 1);
+  return column(rows, {
+    width,
+    gap: GAP,
+    pad: [RIM_AIR, BESIDE_SHELF, RIM_AIR, RIM_AIR],
+    scroll: {
+      maxHeight: RIM_AIR * 2 + heightOfWholeRows(inSight, { width: inside, gap: GAP, room: room - RIM_AIR * 2 }),
+    },
+  });
+};
+
+const ranks = (view: Wardrobe, phone: boolean): UiBox =>
+  tabs({
+    label: words.rank,
+    face: "under",
+    phone,
+    choices: view.ranks.map(({ key, name }) => ({ key, label: name })),
+    chosen: view.ranks.find(({ picked }) => picked)?.key ?? null,
+    choose: (chosen) => view.ranks.find(({ key }) => key === chosen)?.pick(),
   });
 
-const ACTION_SIZE = { size: "regular" } as const;
+const nameLine = (view: Wardrobe, links: SkinsLinks, width: number, screen: PlaceScreen): UiBox => {
+  const { height, title, line } = layoutOf(screen).name;
+  const said = view.action.kind === "note" ? view.action.line : view.line;
+  const named = row(
+    [
+      column(
+        [
+          text(view.name, title, TONE.ink, { lines: 1, shrink: true, element: { tag: "h2" } }),
+          text(said, line, TONE.muted, { lines: 2, shrink: true }),
+        ],
+        { grow: 1, shrink: true },
+      ),
+      actionButton(view.action, links),
+    ],
+    { width, height, gap: 10, align: "center", pad: [0, 14, 0, 16] },
+  );
+  return panel({ face: "well", width, height, body: [named] });
+};
 
-function actionNode(action: SkinAction, { linkWallet, open }: SkinsLinks): UiBox | null {
+function actionButton(action: SkinAction, { linkWallet }: SkinsLinks): UiBox | null {
   switch (action.kind) {
-    case "loading":
-      return loadingRows(words.homeStep.loading, 1);
-    case "note":
-    case "locked":
-      return null;
     case "wallet":
-      return button(words.cosmetics.connectWallet, linkWallet, { ...ACTION_SIZE, iconUrl: iconUrl("backpack") });
+      return button(words.cosmetics.connectWallet, linkWallet);
     case "sign-in":
-      return button(words.cosmetics.connectToEquip, action.press, { ...ACTION_SIZE, kind: "primary" });
-    case "account":
-      return accountPrompt(action.prompt, open);
+      return button(words.cosmetics.connectToEquip, action.press, { kind: "primary" });
     case "equip": {
       const { label, press, ...state } = action.button;
-      return button(label, press, { ...ACTION_SIZE, kind: "primary", ...state });
+      return button(label, press, { kind: "primary", ...state });
     }
-    case "worn":
-      return wornAction(action.reset);
+    case "worn": {
+      if (!action.reset) return null;
+      const { label, press, ...state } = action.reset;
+      return button(label, press, state);
+    }
+    case "loading":
+    case "note":
+    case "locked":
+    case "army":
+    case "account":
+      return null;
   }
 }
 
-const wornAction = (reset: Extract<SkinAction, { kind: "worn" }>["reset"]): UiBox => {
-  if (!reset) return button(words.cosmetics.equipped, null, { ...ACTION_SIZE, disabled: true });
-  const { label, press, ...state } = reset;
-  return button(label, press, { ...ACTION_SIZE, ...state });
-};
-
-const accountPrompt = (
+const accountNotice = (
   { line, pending, error, actions }: Extract<SkinAction, { kind: "account" }>["prompt"],
   open: SkinsLinks["open"],
 ): UiBox =>
@@ -132,5 +227,43 @@ const accountPrompt = (
     ],
   });
 
-export const panelHeightOf = (docked: UiBox, width: number): number =>
-  heightWithin({ ...docked, height: undefined }, width);
+const wardrobe = (view: Wardrobe, links: SkinsLinks, screen: PlaceScreen, room: PlaceRoom): UiBox => {
+  const { side } = placeMeasures(screen.phone);
+  const width = screen.phone ? screen.width - side * 2 : DESKTOP_WIDTH;
+  const { action } = view;
+  const above = column(
+    [
+      ranks(view, screen.phone),
+      nameLine(view, links, width, screen),
+      action.kind === "account" && accountNotice(action.prompt, links.open),
+    ],
+    { width, gap: GAP },
+  );
+  const forShelf = room.foot - room.top - heightWithin(above, width) - GAP;
+  const whole = column([above, shelf(view, width, forShelf, screen)], {
+    width,
+    gap: GAP,
+    element: { tag: "section", label: words.launcherHome.skins, attributes: { "data-skins": view.shown.id } },
+  });
+  const top = screen.phone ? room.foot - heightWithin(whole, width) : room.top;
+  links.keepClear(screen.height - (screen.phone ? top : room.foot));
+  return { ...whole, offset: [side, top] };
+};
+
+const atTheCastle = (view: SkinsView, links: SkinsLinks, screen: PlaceScreen, room: PlaceRoom): UiChildren =>
+  view.state === "loading"
+    ? [inTheMiddle(loadingRows(words.homeStep.loading, "ring"), screen, room)]
+    : [wardrobe(view, links, screen, room)];
+
+export const skinsScreen = ({ view, purse, ways }: SkinsFacts, links: SkinsLinks, screen: PlaceScreen): UiBox =>
+  placeOnBar(
+    {
+      title: words.launcherHome.skins,
+      ways,
+      purse,
+      chosen: ways.doors.skins.href,
+      play: { word: words.app.play, href: ISLANDS_PATH, press: () => ways.follow(ISLANDS_PATH) },
+      body: (room) => atTheCastle(view, links, screen, room),
+    },
+    screen,
+  );

@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { decimalsOf, type Holding, symbolOf } from "@/shell/profile/wallet-holdings";
 import { tokenTextOf, tokenUnitsOf, transferCall } from "@/shell/value/ledger";
-import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 
 const FIRST_TOKEN: MainnetToken = "lords";
@@ -45,7 +44,8 @@ export type SendReview = ReturnType<typeof sendReviewOf>;
 
 const sendReviewOf = (holding: Holding, to: string, amount: string, units: bigint) => ({
   title: words.wallet.sendTitle(symbolOf(holding)),
-  line: words.wallet.sendLine(amount, symbolOf(holding), shortAddress(to)),
+  line: words.wallet.sendLine(amount, symbolOf(holding)),
+  to,
   calls: [transferCall(holding.address, to, units)],
 });
 

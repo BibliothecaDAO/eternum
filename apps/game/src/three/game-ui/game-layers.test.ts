@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { column } from "@/three/ui/ui-node";
+import { sheetsSteppedBack } from "@/testing/sheet-history";
+import { column, stack } from "@/three/ui/ui-node";
 import type { UiPainter } from "@/three/ui/ui-view";
 
-import { gameLayers, openGameView } from "./game-layers";
+import { gameLayers, openGameView, openGameWindow } from "./game-layers";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 
@@ -11,7 +12,9 @@ const VIEW_STYLE = kitOf(hudLook("frontier", false)).viewStyle;
 
 const plates: number[][] = [];
 const painter: UiPainter = {
+  holds: () => true,
   plate: (x, y, width, height) => void plates.push([x, y, width, height]),
+  mist: () => {},
   moved: (_by, draw) => draw(),
   ring: () => {},
   line: () => {},
@@ -47,9 +50,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  await sheetsSteppedBack();
 });
 
 it("draws a popup over a panel and the panel over the frame, whichever opened first", () => {
@@ -63,15 +67,6 @@ it("draws a popup over a panel and the panel over the frame, whichever opened fi
   expect(drawn()).toEqual([]);
 });
 
-it("lays a desktop screen out in the design's pixels and draws it at the screen's scale", () => {
-  atDesktop(true);
-  gameLayers.resize({ width: 2880, height: 2100 });
-  const opened = openPanelOf("panel", 100);
-  expect([opened.surface.style.width, opened.surface.style.transform]).toEqual(["1440px", "scale(2)"]);
-  expect(drawn()).toEqual([200]);
-  opened.close();
-});
-
 it("keeps the interface on the page when the stage it replaced closes late", () => {
   const leaveFirst = gameLayers.standIn(document.body);
   const leaveSecond = gameLayers.standIn(document.body);
@@ -79,4 +74,42 @@ it("keeps the interface on the page when the stage it replaced closes late", () 
   expect(document.querySelectorAll("[data-game-interface]")).toHaveLength(1);
   leaveSecond();
   expect(document.querySelectorAll("[data-game-interface]")).toHaveLength(0);
+});
+
+const openWindowOf = (width: number) => {
+  const opened = openGameWindow(VIEW_STYLE, gameLayers);
+  opened.view.show(() =>
+    stack([column([], { width, height: 10, paint: { fill: [1, 1, 1, 1] } })], {
+      key: "over",
+      width: 390,
+      height: 844,
+      paint: { fill: [0, 0, 0, 1] },
+      element: { tag: "div", layer: { modal: true } },
+    }),
+  );
+  return opened;
+};
+
+it("keeps a closed window drawn while it leaves, and lets go of the page at once", () => {
+  gameLayers.resize({ width: 390, height: 844 });
+  atDesktop(false);
+  gameLayers.standIn(document.body);
+  const opened = openWindowOf(200);
+  gameLayers.advance(0.05);
+  opened.close();
+  expect(opened.surface.isConnected).toBe(false);
+  expect(drawn()).toContain(200);
+  for (let frame = 0; frame < 8; frame += 1) gameLayers.advance(1 / 60);
+  expect(drawn()).toEqual([]);
+});
+
+it("gives a window's place to the one that replaces it, with no second ground behind", () => {
+  gameLayers.resize({ width: 390, height: 844 });
+  atDesktop(false);
+  gameLayers.standIn(document.body);
+  openWindowOf(200).close();
+  const next = openWindowOf(300);
+  expect(drawn()).toEqual([390, 300]);
+  next.close();
+  for (let frame = 0; frame < 8; frame += 1) gameLayers.advance(1 / 60);
 });

@@ -14,7 +14,7 @@ import { oathName, oathRule } from "../army/oath-details";
 import { combatMarkOf } from "../sites/combat-mark";
 import { pricesOf } from "../sites/site-card-screen";
 import { unitDetailsCard } from "../troops/unit-details-screen";
-import { openSlotsByStamina, type SlotStart, wheatStopLine, type wheatStopsAt } from "./deploy-plan";
+import { type SlotStart, wheatStopLine, type wheatStopsAt } from "./deploy-plan";
 
 export interface DeployTroopChoice {
   category: TroopType;
@@ -51,28 +51,33 @@ export interface DeployScreen {
   onClose: () => void;
 }
 
-const TROOP_PORTRAIT = 46;
+const TROOP_PORTRAIT = 28;
+const MOST_IN_HEAD = 2;
 const TROOP_GAP = 4;
-const START_BAR_WIDTH = 96;
+const SLOT = { widest: 72, gap: 6, label: 40, side: 10 } as const;
 const OATH_SIZE = 24;
 
 export const deployScreen = (view: DeployScreen, { look, width, height }: FrameSpace): UiBox => {
   const { start, slots, onClose } = view;
+  const [, right, , left] = look.window.bodyPad;
+  const troops = view.troopSelection && view.troopSelection.choices.length > 0 ? view.troopSelection : undefined;
+  const inHead = troops && troops.choices.length <= MOST_IN_HEAD ? troops : undefined;
   return kitOf(look).frame({
-    title: words.deployWord,
-    cue: [start?.start && startBar(start.start, look)],
+    title: inHead ? { spoken: words.deployWord } : words.deployWord,
+    cue: inHead && [troopsInHead(inHead, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: onClose },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
-    note: offersDeploy(view) ? pricesOf([{ of: "wheat", amount: view.wheatCost }], look) : undefined,
     actions: offersDeploy(view) ? [deployButton(view, look)] : undefined,
     body: [
       column(
         [
-          view.troopSelection && view.troopSelection.choices.length > 0 && troopChoices(view.troopSelection, look),
+          troops && !inHead && troopChoices(troops, look),
           view.amount.most > 0 && deploySize(view, look),
-          slots.open && slots.open.length > 0 && openSlots(slots.open, start?.slot, slots.onPick, look),
+          slots.open &&
+            slots.open.length > 0 &&
+            openSlots(slots.open, start?.slot, slots.onPick, width - left - right, look),
           start !== undefined && start.oaths !== 0 && keptOaths(start.oaths, look),
           view.atCap && kitOf(look).notice({ tint: "bad", line: sharedWords.revert.armyLimit }),
           ...(view.troopsAtHome === 0
@@ -80,7 +85,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
             : [view.tile === "none" && kitOf(look).notice({ tint: "warn", line: words.noOpenTile })]),
           view.wheatLimit?.troops === 0 && wheatShort(view.wheatLimit, view.onGoToRealm, look),
         ],
-        { gap: 12 },
+        { gap: 8 },
       ),
     ],
   });
@@ -89,21 +94,29 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
 const offersDeploy = (view: DeployScreen): view is DeployScreen & { wheatCost: number } =>
   view.canDeploy && view.wheatCost !== undefined;
 
-const deployButton = ({ count = 0, art, sending, onDeploy }: DeployScreen, look: HudLook): UiBox =>
+const deployButton = (
+  { count = 0, art, sending, onDeploy, wheatCost }: DeployScreen & { wheatCost: number },
+  look: HudLook,
+): UiBox =>
   kitOf(look).button(words.deployWord, onDeploy, {
     kind: "primary",
-    end: text(formatExact(count), look.type.control, look.tone.ink),
+    end: pricesOf([{ of: "wheat", amount: wheatCost }], look),
     endWords: words.deploy.deployCount(count),
     iconUrl: art && iconUrl(art),
     disabled: count === 0,
     busy: sending ? words.deploying : undefined,
   });
 
-const startBar = (stamina: StaminaBar, look: HudLook): UiBox =>
+const startBar = (stamina: StaminaBar, chosen: boolean, width: number, look: HudLook): UiBox =>
   row([{ ...staminaBar(stamina, look), grow: 1 }], {
-    width: START_BAR_WIDTH,
-    element: { tag: "span", attributes: { "data-deploy-start": "" } },
+    width,
+    element: { tag: "span", attributes: chosen ? { "data-deploy-start": "" } : {} },
   });
+
+const troopsInHead = (troops: NonNullable<DeployScreen["troopSelection"]>, look: HudLook): UiBox => {
+  const [only, ...others] = troops.choices;
+  return only && others.length === 0 ? onlyTroop(only, troops.figures, look) : troopChoices(troops, look);
+};
 
 const troopChoices = (
   { choices, selected, onPick, figures }: NonNullable<DeployScreen["troopSelection"]>,
@@ -111,37 +124,68 @@ const troopChoices = (
 ): UiBox =>
   row(
     choices.map((choice) => troopChoice(choice, choice.category === selected, onPick, figures, look)),
-    { gap: TROOP_GAP, element: { tag: "div", label: words.deploy.troopType, attributes: { role: "group" } } },
+    { gap: TROOP_GAP, grow: 1, element: { tag: "div", label: words.deploy.troopType, attributes: { role: "group" } } },
   );
 
+const troopPortrait = ({ category, art }: DeployTroopChoice, look: HudLook): UiBox => {
+  const mark = combatMarkOf(category);
+  return kitOf(look).portrait(iconUrl(art, 128), false, TROOP_PORTRAIT, {
+    marks: { bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, size: 20 } },
+  });
+};
+
+const onlyTroop = (choice: DeployTroopChoice, figures: TroopFigures, look: HudLook): UiBox => {
+  const { type, tone } = look;
+  const { category, name, art, atHome } = choice;
+  return row(
+    [
+      troopPortrait(choice, look),
+      text(name, type.label, tone.muted, { lines: 1 }),
+      text(formatExact(atHome), type.strong, tone.ink),
+    ],
+    {
+      gap: 6,
+      align: "center",
+      element: {
+        tag: "div",
+        label: name,
+        tip: unitDetailsCard({ role: "player", name, art, category, figures }, look),
+        attributes: { "data-deploy-troop": "" },
+      },
+    },
+  );
+};
+
 const troopChoice = (
-  { category, name, art, atHome }: DeployTroopChoice,
+  choice: DeployTroopChoice,
   chosen: boolean,
   onPick: (category: TroopType) => void,
   figures: TroopFigures,
   look: HudLook,
 ): UiBox => {
-  const kit = kitOf(look);
+  const { category, name, art, atHome } = choice;
   const { type, tone } = look;
-  const mark = combatMarkOf(category);
-  return kit.panel({
-    face: "well",
+  return kitOf(look).panel({
+    face: "quiet",
     chosen,
     key: String(category),
     grow: 1,
-    gap: 2,
-    pad: [8, 4, 8, 4],
-    align: "center",
+    pad: [4, 8, 6, 8],
     label: name,
     press: () => onPick(category),
     tip: unitDetailsCard({ role: "player", name, art, category, figures }, look),
     attributes: { "data-deploy-troop": "", "aria-pressed": String(chosen) },
     body: [
-      kit.portrait(iconUrl(art, 128), false, TROOP_PORTRAIT, {
-        marks: { bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, size: 20 } },
-      }),
-      text(name, type.strong, tone.ink, { lines: 1, shrink: true }),
-      text(formatExact(atHome), type.label, tone.muted),
+      row(
+        [
+          troopPortrait(choice, look),
+          column([
+            text(name, look.phone ? type.labelStrong : type.strong, tone.ink, { lines: 1, shrink: true }),
+            text(formatExact(atHome), type.label, tone.muted),
+          ]),
+        ],
+        { gap: 6, align: "center" },
+      ),
     ],
   });
 };
@@ -171,30 +215,47 @@ const openSlots = (
   open: SlotStart[],
   picked: number | undefined,
   onPick: (slot: number) => void,
+  inner: number,
   look: HudLook,
-): UiBox =>
-  row(
+): UiBox => {
+  const room = (inner - SLOT.label - SLOT.gap * open.length) / open.length;
+  const wide = Math.min(SLOT.widest, Math.floor(room));
+  return row(
     [
-      text(words.deploy.slot, look.type.caps, look.tone.muted),
+      row([text(words.deploy.slot, look.type.caps, look.tone.muted, { lines: 1 })], { width: SLOT.label }),
       row(
-        openSlotsByStamina(open).map(({ slot, number }) =>
-          slotNumber(number, slot === picked, () => onPick(slot), look),
-        ),
-        { gap: 6, element: { tag: "div", label: words.armySlots, attributes: { role: "group" } } },
+        open
+          .toSorted((one, other) => one.number - other.number)
+          .map((each) => slotPlate(each, wide, each.slot === picked, () => onPick(each.slot), look)),
+        { gap: SLOT.gap, element: { tag: "div", label: words.armySlots, attributes: { role: "group" } } },
       ),
     ],
-    { gap: 8, align: "center" },
+    { gap: SLOT.gap, align: "center" },
   );
+};
 
-const slotNumber = (number: number, chosen: boolean, press: () => void, look: HudLook): UiBox =>
-  kitOf(look).mark({
-    sign: formatExact(number),
-    label: `${words.army} ${number}`,
-    size: 32,
-    state: "open",
-    tint: chosen ? "gold" : "muted",
+const slotPlate = (
+  { number, start }: SlotStart,
+  width: number,
+  chosen: boolean,
+  press: () => void,
+  look: HudLook,
+): UiBox =>
+  kitOf(look).panel({
+    face: "quiet",
     chosen,
+    width,
+    height: look.control,
+    gap: 2,
+    align: "center",
+    justify: "center",
+    label: `${words.army} ${number}`,
     press,
+    attributes: { "aria-pressed": String(chosen) },
+    body: [
+      text(formatExact(number), look.type.strong, chosen ? look.tone.gold : look.tone.ink),
+      start && startBar(start, chosen, width - SLOT.side * 2, look),
+    ],
   });
 
 const keptOaths = (oaths: number, look: HudLook): UiBox => {

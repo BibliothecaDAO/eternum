@@ -100,7 +100,7 @@ export const useTransferOrder = (
   const waitingArmy = source.waiting ? picked : target.waiting ? tapped : null;
   const valid = source.known && target.known && !waitingArmy && sent > 0 && (!fullMerge || staminaAfter !== undefined);
   const question = words.transferTroops.mergeQuestion(sent, tapped.label);
-  const verb = fullMerge ? words.transferTroops.merge(tapped.label) : words.transferTroops.move(sent, tapped.label);
+  const verb = fullMerge ? words.transferTroops.merge : words.transferTroops.move(sent);
   const isConfirming = confirmed !== null && (confirmed.signature === snapshot || sending);
   useEffect(() => {
     if (amount > most) setAmount(most);

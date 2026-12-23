@@ -43,8 +43,6 @@ export interface RealmCardFacts {
   storeCard?: UiNode;
   onStore?: (kind: StoreKind) => void;
   onShop?: () => void;
-  onHome?: () => void;
-  onClose?: () => void;
 }
 
 export const realmCardView = (
@@ -68,11 +66,9 @@ export const realmCardView = (
       lordsCell(facts.lords, look),
     ],
     troops: stores.filter(({ kind }) => isTroopStore(kind)).map((store) => cellOf(store, facts, look, roll, marks)),
-    bag: bag ? bagCells(bag, onShop) : [],
+    bag: bag ? bagCells(bag, onShop, look) : [],
     storeCard: facts.storeCard,
     rankUp: rankUp && rankUpView(rankUp),
-    home: facts.onHome,
-    close: facts.onClose,
   };
 };
 
@@ -105,7 +101,7 @@ const cellOf = (
 ): CardCell => {
   const { kind } = store;
   return storeCell(look, storeFigure(store, roll, marks), {
-    fallback: isTroopStore(kind) ? undefined : FRONTIER_STORES[kind].word,
+    fallback: FRONTIER_STORES[kind].word,
     open: openStore === kind,
     press: onStore && isMadeStore(kind) ? () => onStore(kind) : undefined,
   });
@@ -141,12 +137,13 @@ const lordsCell = (lords: LordsReading | null, { tone }: HudLook): CardCell => {
   };
 };
 
-const bagCells = ({ items, sealed }: RealmBag, onShop: (() => void) | undefined): CardCell[] => [
+const bagCells = ({ items, sealed }: RealmBag, onShop: (() => void) | undefined, { tone }: HudLook): CardCell[] => [
   ...items.map(
     ({ kind, count }): CardCell => ({
       key: `bag-${kind}`,
       icon: shopItemMeaning(kind),
       value: formatShort(count),
+      caption: { text: words.shop.itemName(kind), color: tone.muted },
       label: words.shop.itemCount(kind, count),
       press: onShop,
       attributes: { "data-bag-item": kind },

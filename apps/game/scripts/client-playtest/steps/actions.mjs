@@ -241,7 +241,7 @@ async function mergeTheArmies({ browser }, tiles) {
   return { merge, confirm, tiles: tiles.byArmy };
 }
 
-const MERGE_BUTTON = sheetButton("merge into");
+const MERGE_BUTTON = sheetButton(wordAt("transferTroops.merge"));
 
 export function transferActionSteps() {
   const tiles = { byArmy: null };
@@ -259,12 +259,13 @@ export function transferActionSteps() {
 }
 
 const TROOPS_SENT = 500;
+const PART_SENT = wordTemplateAt("transferTroops.move", [String(TROOPS_SENT)]);
 
 const TRANSFER_AMOUNT = '[data-kit-sheet] input[aria-label^="Troops "]:not([type=range])';
 
 async function sendSomeTroops({ browser }, tiles) {
   browser.run(["fill", TRANSFER_AMOUNT, String(TROOPS_SENT)]);
-  const move = await readUntil(() => browser.read(sheetButton("^Move ")), Boolean, SHEET_WAIT_MS);
+  const move = await readUntil(() => browser.read(sheetButton(PART_SENT)), Boolean, SHEET_WAIT_MS);
   if (!move) return { move };
   const tokens = Object.keys(tiles.byArmy ?? {}).map((army) => browser.read(armyToken(army))?.region);
   if (tokens.length !== 2 || !tokens.every(Boolean)) return { move: move.name, tokens };
@@ -420,13 +421,18 @@ async function spendTheRefilledBar(browser) {
   );
 }
 
-const REFILL_ON_THE_TRAY = `${REFILL_HELD} ${exactly(wordTemplateAt("shop.refillGives", ["GAIN"])).replace("GAIN", "([0-9,]+)")}$`;
+const REFILL_AND_GAIN = `${REFILL_HELD} ${exactly(wordTemplateAt("shop.refillGives", ["GAIN"])).replace("GAIN", "([0-9,]+)")}$`;
+
+const offeredRefill = (browser) =>
+  readUntil(() => browser.read(buttonLabelled(REFILL_AND_GAIN)), Boolean, SHEET_WAIT_MS);
+
+const gainSaidBy = (refill) => Number(refill.name.match(REFILL_AND_GAIN).at(-1).replaceAll(",", ""));
 
 async function gainOnThePhoneTray(browser, extraScreenshot) {
   await focusTheArmyFromItsDock(browser);
-  const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_ON_THE_TRAY)), Boolean, SHEET_WAIT_MS);
+  const refill = await offeredRefill(browser);
   extraScreenshot("refill-on-the-tray");
-  return Number(refill?.name.match(REFILL_ON_THE_TRAY).at(-1).replaceAll(",", "") ?? 0);
+  return refill ? gainSaidBy(refill) : 0;
 }
 
 const refillTheArmy =
@@ -437,14 +443,11 @@ const refillTheArmy =
       !onADesktop() && browser.read(SHEET_NAME) === null ? await gainOnThePhoneTray(browser, extraScreenshot) : null;
     const panel = await openTheArmyPanel(browser);
     if (!panel.region) return { panel };
-    const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_HELD)), Boolean, SHEET_WAIT_MS);
+    const refill = await offeredRefill(browser);
     if (!refill) return { panel, refill };
     extraScreenshot("refill-offered");
-    const shown = browser.read(`JSON.stringify({
-    gives: Number(document.querySelector("[data-next-refill]")?.dataset.nextRefill),
-    says: document.querySelector("[data-next-refill]")?.innerText,
-    held: Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow")),
-  })`);
+    const held = browser.read(`Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow"))`);
+    const shown = { gives: gainSaidBy(refill), held };
     if (!(shown.gives > 0) || (onTheTray !== null && onTheTray !== shown.gives))
       return { panel, refill, shown, onTheTray };
     reportTheFirstFrame(browser, "refilled", staminaRefilled(shown.held + shown.gives));
@@ -476,7 +479,7 @@ const staminaRefilled = (promised) => `(() => {
   return minuteRegained >= 0 && minuteRegained <= 1 && Number(meter.getAttribute("aria-valuenow")) >= Number(bought);
 })()`;
 
-async function getThePass({ browser }) {
+async function getThePass({ browser, extraScreenshot }) {
   while (browser.read(SHEET_NAME) !== null) {
     browser.press("Escape");
     await readUntil(
@@ -496,10 +499,12 @@ async function getThePass({ browser }) {
   }
   const card = await readUntil(() => browser.read(SEAL_CARD), Boolean, SHEET_WAIT_MS);
   if (!card) return { shop: shop.name, card };
+  extraScreenshot("seal-card");
   browser.tap(card.offset);
   const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
   const pass = await readUntil(() => browser.read(sheetButton(pay)), Boolean, SHEET_WAIT_MS);
   if (!pass) return { shop: shop.name, card: card.name, pass };
+  extraScreenshot("seal-window");
   reportTheFirstFrame(browser, "pass-held", passHeld);
   browser.tap(pass.offset);
   return {

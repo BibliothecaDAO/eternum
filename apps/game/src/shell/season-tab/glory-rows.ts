@@ -2,15 +2,13 @@ import { compareAspectMembers, gloryAmount, type RaceMemberRow } from "@biblioth
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import { formatAmount, type AspectId, type GloryTier, gloryTierOf } from "@bibliothecadao/types";
 
-import { realmHomeOf } from "../season";
-
 type RosterMember = Omit<HeraldAspectRosterMember, "owner" | "realm_id"> & {
   owner: string | null;
   realm_id: number | null;
   place?: number;
 };
 
-export interface GloryRoster {
+interface GloryRoster {
   total: number;
   members: RosterMember[];
 }
@@ -20,10 +18,8 @@ export interface GloryRow {
   rank: number;
   aspect?: AspectId;
   owner: string;
-  sealed: boolean;
   gloryTier: GloryTier | undefined;
   own: boolean;
-  order: { orderId: number; orderName: string } | null;
   glory: string;
 }
 
@@ -83,16 +79,13 @@ export const gloryRowOf = (
   own: boolean,
   aspect?: AspectId,
 ): GloryRow => {
-  const { order } = realmHomeOf(member.realm_id);
   return {
     key: member.entity_id,
     rank,
     aspect,
     owner: member.owner,
-    sealed: member.ancient_seal,
     gloryTier: gloryTierOf(member.eternal_glory),
     own,
-    order: order && { orderId: order.orderId, orderName: order.orderName },
     glory: formatAmount(gloryAmount(member.glory)),
   };
 };

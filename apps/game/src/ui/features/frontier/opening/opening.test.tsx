@@ -30,6 +30,9 @@ const renderMoment = (moment: OpeningMoment) => {
       <OpeningNotice lesson={{ moment, rules: OPENING_RULES, status: "showing", phone: false, dismiss: () => {} }} />,
     ),
   );
+  act(() =>
+    lesson.surface.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.opening.showLesson}"]`)!.click(),
+  );
   return lesson.surface.textContent ?? "";
 };
 
@@ -57,7 +60,12 @@ describe("the interface that opens as you play", () => {
   });
 
   it("keeps every contextual line within the word budget and free of banned or numeric depth jargon", () => {
-    const ruleVariants = [OPENING_RULES, { ...OPENING_RULES, dayLeftSeconds: undefined }];
+    const ruleVariants = [
+      OPENING_RULES,
+      { ...OPENING_RULES, dayLeftSeconds: undefined },
+      { ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: 1 } },
+      { ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: null } },
+    ];
     const completableMoments = OPENING_MOMENTS.filter(
       (moment) => "completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment],
     );
@@ -69,7 +77,7 @@ describe("the interface that opens as you play", () => {
       ]);
       if (moment in wordTable.opening.completed) {
         const { title, line } = wordTable.opening.completed[moment as keyof typeof wordTable.opening.completed];
-        texts.push(title, line);
+        texts.push(title, typeof line === "function" ? line(OPENING_RULES) : line);
       }
       for (const text of texts) {
         const words = text.trim().split(/\s+/).filter(Boolean);
@@ -89,6 +97,7 @@ describe("the interface that opens as you play", () => {
       "barracks",
       "deploy",
       "explore",
+      "attack",
       "oath",
       "shop",
       "relic",
@@ -96,7 +105,6 @@ describe("the interface that opens as you play", () => {
       "spire",
       "deep",
       "day-end",
-      "aspects",
       "daily-quest",
       "essence",
     ] as const;

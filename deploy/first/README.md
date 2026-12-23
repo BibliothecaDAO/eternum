@@ -437,11 +437,12 @@ so it takes no more space. It waits until the copy beside makes blocks and equal
 holds for the UTC day it was printed. Until step `chain`, `pnpm run final-copy put-back production` starts it again;
 step `remove-copy` deletes the kept data with the running copy.
 
-Four steps need the owner's go: stopping the season's own shard, Glory and skins, Fragments, and deleting the running
-copy with the kept data. Without `--go` such a step does its dry run and prints the approval to give. A carry's approval
-names the exact plan that was checked, so a plan made again after the owner read it is not sent. An account its player
-deleted since is set apart with its amounts, in the plan's file ending in `.deleted`, and the rest is sent; any other
-refusal stops the step and is counted by its reason.
+Six steps need the owner's go: stopping the season's own shard, opening the site on the new chain, Glory and skins,
+naming Blitz's season, Fragments, and deleting the running copy with the kept data. Every step with no way back is among
+them. The go for the shard, the site and Blitz holds for the UTC day it was printed. Without `--go` such a step does its
+dry run and prints the approval to give. A carry's approval names the exact plan that was checked, so a plan made again
+after the owner read it is not sent. An account its player deleted since is set apart with its amounts, in the plan's
+file ending in `.deleted`, and the rest is sent; any other refusal stops the step and is counted by its reason.
 
 `season-change.json` in the private directory names what the change uses:
 

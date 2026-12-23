@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 
-import type { HexPosition } from "@bibliothecadao/types";
 import { setWorldOrigin } from "../world-origin";
+import { GroundKeeper, type GroundAsked } from "./kept-ground";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import { buildTerrainFogMask, type TerrainFogMask } from "./terrain-fog-mask";
 import {
@@ -9,23 +9,40 @@ import {
   getTerrainGeometryBufferViews,
   type PreparedTerrainPage,
   type TerrainGeometryBuffers,
-  type TerrainPageRequest,
+  type TerrainPropInstance,
   type TerrainShroudInstance,
 } from "./terrain-types";
 
 type TerrainPageWorkerRequest =
   | { id: number; kind: "fog-mask"; instances: TerrainShroudInstance[] }
-  | { id: number; kind: "terrain-page"; origin: HexPosition; request: TerrainPageRequest };
+  | ({ id: number; kind: "terrain-page"; isKept: boolean } & GroundAsked);
 
-interface TerrainPageWorkerResponse {
+export type TerrainPageWorkerMessage = TerrainPageWorkerRequest | { kind: "leave" };
+
+export interface TerrainPageWorkerResponse {
   error?: string;
   fogMask?: TerrainFogMask | null;
   id: number;
-  kind: TerrainPageWorkerRequest["kind"];
+  kind: TerrainPageWorkerRequest["kind"] | "terrain-props";
   page?: PreparedTerrainPage;
+  props?: readonly TerrainPropInstance[];
 }
 
-self.onmessage = (event: MessageEvent<TerrainPageWorkerRequest>) => {
+const PROPS_PER_MESSAGE = 250;
+
+const ground = new GroundKeeper(import.meta.env.DEV ? null : self.location.pathname);
+
+self.onmessage = (event: MessageEvent<TerrainPageWorkerMessage>) => {
+  if (event.data.kind === "leave") return void ground.settled().then(() => self.close());
+  const { id, kind } = event.data;
+  const refuse = (error: unknown) => {
+    const response: TerrainPageWorkerResponse = {
+      error: error instanceof Error ? error.message : String(error),
+      id,
+      kind,
+    };
+    self.postMessage(response);
+  };
   try {
     if (event.data.kind === "fog-mask") {
       const fogMask = buildTerrainFogMask(event.data.instances);
@@ -33,19 +50,31 @@ self.onmessage = (event: MessageEvent<TerrainPageWorkerRequest>) => {
       self.postMessage(response, fogMask ? [fogMask.data.buffer as ArrayBuffer] : []);
       return;
     }
-    setWorldOrigin(event.data.origin);
-    const page = prepareTerrainPage(event.data.request);
-    const response: TerrainPageWorkerResponse = { id: event.data.id, kind: "terrain-page", page };
-    self.postMessage(response, collectTransferables(page));
+    const asked = event.data;
+    if (!asked.isKept) return postPage(id, workOutPage(asked));
+    ground
+      .keptOrWorkedOut(asked, () => workOutPage(asked))
+      .then((page) => postPage(id, page))
+      .catch(refuse);
   } catch (error) {
-    const response: TerrainPageWorkerResponse = {
-      error: error instanceof Error ? error.message : String(error),
-      id: event.data.id,
-      kind: event.data.kind,
-    };
-    self.postMessage(response);
+    refuse(error);
   }
 };
+
+function workOutPage({ origin, request }: GroundAsked): PreparedTerrainPage {
+  setWorldOrigin(origin);
+  return prepareTerrainPage(request);
+}
+
+function postPage(id: number, page: PreparedTerrainPage): void {
+  const { propInstances } = page;
+  for (let from = 0; from < propInstances.length; from += PROPS_PER_MESSAGE) {
+    const props = propInstances.slice(from, from + PROPS_PER_MESSAGE);
+    self.postMessage({ id, kind: "terrain-props", props } satisfies TerrainPageWorkerResponse);
+  }
+  const response: TerrainPageWorkerResponse = { id, kind: "terrain-page", page: { ...page, propInstances: [] } };
+  self.postMessage(response, collectTransferables(page));
+}
 
 function collectTransferables(page: PreparedTerrainPage): Transferable[] {
   return [

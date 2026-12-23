@@ -1,14 +1,7 @@
 import { gameLayers } from "@/three/game-ui/game-layers";
-import type { UiPainter } from "@/three/ui/ui-view";
 
-const PAINTER: UiPainter = {
-  moved: (_by, draw) => draw(),
-  plate: () => {},
-  ring: () => {},
-  line: () => {},
-  image: () => {},
-};
+import { NOTHING_DRAWN } from "./nothing-drawn";
 
 export const drawInterfaceFrame = (): void => {
-  for (const shown of gameLayers.shown) shown.draw(PAINTER);
+  for (const shown of gameLayers.shown) shown.draw(NOTHING_DRAWN);
 };

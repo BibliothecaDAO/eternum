@@ -5,8 +5,8 @@ import { useState } from "react";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { symbolOf, useHoldings } from "@/shell/profile/wallet-holdings";
 import { invalidateWalletBalances } from "@/shell/value/token-balance";
-import { button, loadingRows, read, notice, typingField } from "@/three/ui/ui-kit";
-import { row, type UiChildren } from "@/three/ui/ui-node";
+import { button, loadingRows, paragraph, read, notice, typingField } from "@/three/ui/ui-kit";
+import { row, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -82,7 +82,7 @@ const SendStages = ({ wallet, onClose }: { wallet: DefaultWallet; onClose: () =>
       return (
         <PasskeyWindow
           title={stage.review.title}
-          body={[read(stage.review.line)]}
+          body={[read(stage.review.line), wholeAddress(stage.review.to)]}
           calls={stage.review.calls}
           onLanded={landed}
           onCancel={toForm}
@@ -114,6 +114,10 @@ const SendStages = ({ wallet, onClose }: { wallet: DefaultWallet; onClose: () =>
       );
   }
 };
+
+const ADDRESS_PIECE = /.{1,2}/g;
+
+const wholeAddress = (address: string): UiBox => paragraph({ parts: address.match(ADDRESS_PIECE) ?? [] });
 
 const SentWindow = ({ onClose }: { onClose: () => void }) => {
   useSmallWindow(

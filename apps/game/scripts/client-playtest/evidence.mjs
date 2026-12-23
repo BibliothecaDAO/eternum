@@ -557,8 +557,8 @@ export function judgeNextOrder({ expected, played, orders }) {
 
 /** The game a route is in, from `/g/<chain>/<game>/…`; null outside a game. */
 export function gameOfPath(path) {
-  const match = /^\/g\/(0x[0-9a-fA-F]+)\/(\d+)(?:\/|$)/.exec(path ?? "");
-  return match ? { chainId: match[1], gameId: Number(match[2]) } : null;
+  const match = /^\/(?:g\/(0x[0-9a-f]+)\/|results\/(0x[0-9a-f]+)-)(\d+)(?:[/?]|$)/i.exec(path ?? "");
+  return match ? { chainId: match[1] ?? match[2], gameId: Number(match[3]) } : null;
 }
 
 /** Orders may only be sent in the game the run was asked to play. */

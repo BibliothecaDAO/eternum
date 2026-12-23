@@ -5,14 +5,14 @@ import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { GloryTier } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
-import { art, closeButton, HUD_PART, storeColor } from "./frame-marks";
+import { art, HUD_PART, storeColor } from "./frame-marks";
 import { type Landing, withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
 
-export const CARD_PAD = 10;
+const CARD_TALLEST = 640;
 const WORDS_PAD = 10;
-const ROW_CELL_HEIGHT = 40;
 const COLUMN_CELL_HEIGHT = 76;
+const BLOCK_HEIGHT = 60;
 
 export interface CardCell {
   key: string;
@@ -48,7 +48,6 @@ export interface RealmCardView {
   bag: readonly CardCell[];
   storeCard?: UiNode;
   rankUp?: RankUpView;
-  home?: () => void;
   close?: () => void;
 }
 
@@ -76,28 +75,30 @@ export const storeCell = (
   attributes: { "data-store": figure.kind },
 });
 
+export const realmCardInside = (look: HudLook, width: number): number => {
+  const [, right, , left] = look.window.bodyPad;
+  return width - left - right;
+};
+
 export const realmCard = (look: HudLook, view: RealmCardView, width: number): UiBox => {
-  const inner = width - CARD_PAD * 2;
+  const inner = realmCardInside(look, width);
   const rows = [
-    { key: "stores", cells: view.stores, across: false, label: undefined },
-    { key: "troops", cells: view.troops, across: true, label: undefined },
-    { key: "bag", cells: view.bag, across: true, label: words.realmCard.bag },
+    { key: "stores", cells: view.stores, label: undefined },
+    { key: "troops", cells: view.troops, label: undefined },
+    { key: "bag", cells: view.bag, label: words.realmCard.bag },
   ].filter(({ cells }) => cells.length > 0);
-  return kitOf(look).panel({
-    face: "panel",
-    section: true,
-    width,
-    gap: 8,
-    pad: [16, CARD_PAD, 16, CARD_PAD],
+  return kitOf(look).frame({
+    title: view.name,
     label: words.realm,
+    cue: view.sealed ? [art("final-seal", 20)] : undefined,
+    closing: view.close && { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    width,
+    maxHeight: CARD_TALLEST,
     attributes: HUD_PART,
     body: [
-      cardHead(look, view),
+      standingLine(look, view),
       column(
-        rows.flatMap(({ key, cells, across, label }) => [
-          kitOf(look).rule(),
-          cellRow(look, { key, cells, across, label }, inner),
-        ]),
+        rows.map((cells) => cellRow(look, cells, inner)),
         { element: { tag: "div", label: words.realmCard.stores, attributes: { role: "group" } } },
       ),
       view.storeCard,
@@ -106,68 +107,105 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number): Ui
   });
 };
 
-const cardHead = (
+const crestMark = (
   look: HudLook,
-  { name, sealed, gloryTier, crest, aspect, rank, home, close }: RealmCardView,
-): UiBox => {
-  const { type, tone } = look;
-  const identity = kitOf(look).panel({
-    face: "bare",
-    grow: 1,
-    label: home ? words.showMyRealm : name,
+  { crest, aspect, name }: Pick<RealmCardView, "crest" | "aspect" | "name">,
+  size: 32 | 46,
+): UiBox =>
+  kitOf(look).mark({
+    shape: "shield",
+    size,
+    iconUrl: iconUrl(crest.icon),
+    tint: crest.color,
+    label: aspect?.name ?? name,
     tip: aspect?.tip,
-    press: home,
-    disabled: !home,
+  });
+
+const standingOf = ({ aspect, rank }: Pick<RealmCardView, "aspect" | "rank">): string =>
+  aspect ? `${aspect.name} · ${rank}` : rank;
+
+const standingLine = (look: HudLook, view: RealmCardView): UiBox =>
+  row([crestMark(look, view, 32), text(standingOf(view), look.type.strong, look.tone.ink, { lines: 1 })], {
+    gap: 10,
+    align: "center",
+  });
+
+const realmName = (
+  look: HudLook,
+  { name, gloryTier, sealed }: Pick<RealmCardView, "name" | "gloryTier" | "sealed">,
+): UiBox =>
+  row([kitOf(look).name({ name, size: "place", tint: "gold", glory: gloryTier }), sealed && art("final-seal", 20)], {
+    gap: 4,
+    align: "center",
+  });
+
+const stockCells = ({ stores, troops }: Pick<RealmCardView, "stores" | "troops">): readonly CardCell[] => [
+  ...stores,
+  ...troops.filter(({ value }) => value !== "0"),
+];
+
+export const stockBlock = (
+  look: HudLook,
+  { crest, name, sealed, gloryTier, aspect, rank, ...view }: RealmCardView,
+  { open, press }: { open: boolean; press: () => void },
+): UiBox =>
+  kitOf(look).panel({
+    face: "button",
+    pointed: true,
+    chosen: open,
+    press,
+    label: name,
+    height: BLOCK_HEIGHT,
+    pad: [0, 24, 0, 16],
+    align: "center",
+    justify: "center",
+    attributes: { ...HUD_PART, "aria-expanded": String(open), "data-frame-realm": "" },
     body: [
       row(
         [
-          kitOf(look).mark({
-            shape: "shield",
-            size: 46,
-            iconUrl: iconUrl(crest.icon),
-            tint: crest.color,
-            label: aspect?.name ?? name,
-          }),
+          crestMark(look, { crest, name, aspect }, 46),
           column(
             [
-              row(
-                [
-                  kitOf(look).name({ name, size: "place", tint: "gold", glory: gloryTier }),
-                  sealed && art("final-seal", 20),
-                ],
-                { gap: 4, align: "center" },
-              ),
-              row(
-                [
-                  aspect && art(aspect.icon, 16),
-                  aspect && text(aspect.name, type.labelLight, tone.muted, { lines: 1, shrink: true }),
-                  aspect && text("·", type.labelLight, tone.muted),
-                  text(rank, type.labelLight, tone.muted),
-                ],
-                { gap: 4, align: "center" },
-              ),
+              realmName(look, { name, gloryTier, sealed }),
+              text(standingOf({ aspect, rank }), look.type.label, look.tone.muted, { lines: 1 }),
             ],
-            { gap: 4, grow: 1 },
+            { gap: 1 },
           ),
+          kitOf(look).rule({ height: 32, tint: "lineStrong" }),
+          ...stockCells(view).map((cell) => stockFigure(look, cell)),
         ],
         { gap: 12, align: "center" },
       ),
     ],
   });
-  return row([identity, close && closeButton(look, close, words.close)], {
-    gap: 8,
-    align: "center",
-    pad: [0, WORDS_PAD, 0, WORDS_PAD],
-  });
-};
+
+const stockFigure = (
+  look: HudLook,
+  { key, icon, value, valueColor, label, landing, flyTarget, attributes }: CardCell,
+) =>
+  withLanding(
+    look,
+    row([art(icon, 22), text(value ?? "", look.type.strong, valueColor ?? look.tone.ink, { lines: 1 })], {
+      key,
+      gap: 4,
+      align: "center",
+      element: {
+        tag: "span",
+        label,
+        tip: label,
+        attributes: { role: "img", ...attributes, ...(flyTarget !== undefined && { "data-fly-target": flyTarget }) },
+      },
+    }),
+    landing,
+  );
 
 const cellRow = (
   look: HudLook,
-  { key, cells, across, label }: { key: string; cells: readonly CardCell[]; across: boolean; label?: string },
+  { key, cells, label }: { key: string; cells: readonly CardCell[]; label?: string },
   width: number,
 ): UiBox => {
   return row(
-    cells.map((cell) => cardCell(look, cell, width / cells.length, across)),
+    cells.map((cell) => cardCell(look, cell, width / cells.length)),
     {
       key,
       pad: [6, 0, 6, 0],
@@ -181,7 +219,7 @@ const cellRow = (
   );
 };
 
-const cardCell = (look: HudLook, cell: CardCell, width: number, across: boolean): UiBox => {
+const cardCell = (look: HudLook, cell: CardCell, width: number): UiBox => {
   const { key, icon, value, valueColor, caption, label, open, press, flyTarget, attributes } = cell;
   const figure = kitOf(look).figure({
     key,
@@ -191,9 +229,9 @@ const cardCell = (look: HudLook, cell: CardCell, width: number, across: boolean)
     caption: caption?.text,
     captionTint: caption?.color,
     size: "small",
-    layout: across ? "beside" : "stacked",
+    layout: "stacked",
     width,
-    height: across ? ROW_CELL_HEIGHT : COLUMN_CELL_HEIGHT,
+    height: COLUMN_CELL_HEIGHT,
     label,
     tip: label,
     press,
@@ -206,7 +244,6 @@ const cardCell = (look: HudLook, cell: CardCell, width: number, across: boolean)
 const nextRank = (look: HudLook, rankUp: RankUpView): UiBox => {
   const { type, tone } = look;
   return column([
-    kitOf(look).rule(),
     row(
       [
         column(
@@ -216,12 +253,15 @@ const nextRank = (look: HudLook, rankUp: RankUpView): UiBox => {
           ],
           { grow: 1 },
         ),
-        rankUp.upgrade ? upgradeButton(look, rankUp.upgrade, rankUp.busy) : lockedRank(look, rankUp),
+        raiseTheRealm(look, rankUp),
       ],
       { gap: 8, align: "center", pad: [8, WORDS_PAD, 0, WORDS_PAD] },
     ),
   ]);
 };
+
+const raiseTheRealm = (look: HudLook, rankUp: RankUpView): UiBox =>
+  rankUp.upgrade ? upgradeButton(look, rankUp.upgrade, rankUp.busy) : lockedRank(look, rankUp);
 
 const lockedRank = (look: HudLook, { need, lockedLine }: RankUpView): UiBox => {
   const locked = kitOf(look).chip(need ? `${words.realmCard.needs} ${need.amount}` : words.upgrade, {

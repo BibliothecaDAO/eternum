@@ -21,7 +21,6 @@ vi.mock("@realms-world/chain", async (actual) => ({
   ekuboExactIn: quoting,
 }));
 import { WALLET_TOKENS } from "@/shell/value/token-balance";
-import { shortAddress } from "@/ui/design-system/kit/address";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { openLauncherPage, settled } from "@/testing/launcher-page";
 import { button } from "@/three/ui/ui-kit";
@@ -81,7 +80,9 @@ it("sends LORDS to another wallet once its fee is shown and the passkey signs", 
   await page.type(words.wallet.sendTo, FRIEND);
   await page.type(words.wallet.sendAmount, "5");
   await page.press(words.wallet.review);
-  expect(page.text()).toContain(words.wallet.sendLine("5", "LORDS", shortAddress(FRIEND)));
+  expect(page.text()).toContain(words.wallet.sendLine("5", "LORDS"));
+  expect(page.text()).toContain(FRIEND);
+  expect(document.querySelectorAll("[data-cut-words]")).toHaveLength(0);
   expect(asked()).toEqual([
     {
       contractAddress: lords.address,
@@ -149,7 +150,7 @@ it("keeps the token an amount was typed for when LORDS are read late, in the for
   await settled(() => expect(page.text()).not.toContain(words.wallet.walletUnread));
   expect(page.title()).toBe(words.wallet.sendTitle("USDC"));
   await page.press(words.wallet.review);
-  expect(page.text()).toContain(words.wallet.sendLine("20", "USDC", shortAddress(FRIEND)));
+  expect(page.text()).toContain(words.wallet.sendLine("20", "USDC"));
   expect(asked()).toMatchObject([{ contractAddress: usdc.address, calldata: [expect.anything(), "0x1312d00", "0x0"] }]);
 });
 
@@ -305,5 +306,5 @@ it("lets the playtest choose a token, fill the send and reach the passkey", { ti
   const { holdings } = await openTheHoldings(pageBrowser, untilRead);
   expect(holdings).toContainEqual({ token: "usdc", shown: "USDC25" });
   expect(await fillTheSend(pageBrowser, { token: "USDC", amount: "2", to: FRIEND })).toEqual({});
-  expect(windowLines(pageBrowser)).toContain(words.wallet.sendLine("2", "USDC", shortAddress(FRIEND)));
+  expect(windowLines(pageBrowser)).toContain(words.wallet.sendLine("2", "USDC"));
 });

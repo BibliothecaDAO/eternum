@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
-import { APP_LOOK } from "../ui-look";
+import { UiLayout, type UiPlaced } from "../ui-layout";
+import { APP_LOOK, LEAST_TITLE } from "../ui-look";
 import { UiView } from "../ui-view";
 import { column, row } from "../ui-node";
 import type { NameOptions } from "./name";
@@ -34,15 +35,6 @@ it("reads the name, its seal and its crest, a crest drawn without its word too",
   show({ name: "Aldric", seal: { iconUrl: "/seal.png", label: "Holds a seal" }, crest: crestOf(true) });
   expect(surface.textContent).toBe("AldricPower");
   expect(surface.querySelector("[data-seal-holder]")!.getAttribute("aria-label")).toBe("Holds a seal");
-});
-
-it("stands as high whether its unseen crest has one word or several", () => {
-  const heightOf = (word: string) => {
-    show({ name: "Aldric", press: () => {}, crest: { iconUrl: "/crest.png", name: word, wordless: true } });
-    return surface.querySelector("button")!.style.height;
-  };
-  expect(heightOf("Power")).toBe("24px");
-  expect(heightOf("Order of the Titans")).toBe("24px");
 });
 
 it("says a name is on its way, and gives none", () => {
@@ -103,8 +95,23 @@ it.each(gloryTiers.map(({ id }) => id))("keeps the whole %s frame round a name t
   expect(framedIn(165, "Canzi", glory)).toEqual(framedIn(400, "Canzi", glory));
 });
 
-it("stands higher round a large name", () => {
-  show({ name: "Aldric", size: "large", glory: "gold" });
-  const frame = surface.querySelector<HTMLElement>("[data-glory-tier]")!;
-  expect(parseFloat(frame.style.height)).toBe(APP_LOOK.type.title.size + 6);
+const placedText = (placed: UiPlaced, words: string): UiPlaced | undefined =>
+  placed.node.kind === "text" && placed.node.text === words
+    ? placed
+    : placed.children.map((each) => placedText(each, words)).find((each) => each !== undefined);
+
+it("sets a large name smaller before it cuts it, inside its frame too", () => {
+  const lettersIn = (width: number) => {
+    const drawn = row([name({ name: "YSABEAU", size: "large", glory: "legend" })], { width });
+    const layout = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => drawn,
+    );
+    const { lines, node } = placedText(layout.place(drawn, 0, 0, width, 40), "YSABEAU")!;
+    return { lines, size: node.kind === "text" ? node.style.size : 0 };
+  };
+  const [roomy, narrow] = [lettersIn(400), lettersIn(110)];
+  expect([roomy.lines, narrow.lines]).toEqual([["YSABEAU"], ["YSABEAU"]]);
+  expect(narrow.size).toBeLessThan(roomy.size);
+  expect(narrow.size).toBeGreaterThanOrEqual(LEAST_TITLE);
 });

@@ -80,12 +80,13 @@ const useMadeLink = <Made extends { code: string }>(
   key: readonly unknown[],
   make: () => Promise<Made>,
   staleTime: number,
+  isWanted = true,
 ) => {
   const owner = useShareOwner();
   const made = useQuery({
     queryKey: [OWN_SHARES, owner, ...key],
     queryFn: make,
-    enabled: owner !== null,
+    enabled: owner !== null && isWanted,
     staleTime,
     retry: 1,
   });
@@ -110,7 +111,7 @@ export const useShareLink = (moment: DayShareMoment) =>
     Number.POSITIVE_INFINITY,
   );
 
-export const useOwnInvite = () => {
+export const useOwnInvite = (isWanted: boolean) => {
   const pledged = useOrderIntent().intent.data?.order ?? null;
   const invite = useMadeLink(
     ["invite", pledged],
@@ -119,6 +120,7 @@ export const useOwnInvite = () => {
       return { ...made, aspect: made.aspect == null ? made.aspect : catalogAspectId(made.aspect) };
     },
     0,
+    isWanted,
   );
   return { ...invite, aspect: invite.link?.aspect };
 };
@@ -173,12 +175,12 @@ export const useJoinedShare = (): JoinedShareReading => {
 
 export const invalidateOwnShares = (client: QueryClient) => client.invalidateQueries({ queryKey: [OWN_SHARES] });
 
-export const useInviteClaimOpen = (): boolean | null | undefined => {
+export const useInviteClaimOpen = (isWanted: boolean): boolean | null | undefined => {
   const owner = useShareOwner();
   const open = useQuery({
     queryKey: [OWN_SHARES, owner, "joinable"],
     queryFn: () => identityClient.inviteClaimOpen(),
-    enabled: owner !== null,
+    enabled: owner !== null && isWanted,
     retry: 1,
   });
   if (owner === null) return false;

@@ -36,6 +36,7 @@ export interface BoonFace {
 
 export interface BoonToday extends BoonFace {
   line: string;
+  onItsDay: string;
   mark: "▾" | "▲";
 }
 
@@ -72,7 +73,9 @@ function readBoonsToday(store: NativeFactStore, realm: NativeRows["Structure"], 
     const percent = readBoonPercentAt(store, realm.game_id, realm.entity_id, now, kind) ?? 100;
     if (percent === 100) return [];
     const face = boonFace(kind, isBanePercent(kind, percent) ? "bane" : "boon");
-    const line = words.dayBanner.boonLine(face.name, words.dayBanner.boonFigures[kind], percent, end);
-    return [{ ...face, line, mark: percent > 100 ? "▲" : "▾" }];
+    const figure = words.dayBanner.boonFigures[kind];
+    const line = words.dayBanner.boonLine(face.name, figure, percent, end);
+    const onItsDay = words.dayBanner.boonOnItsDay(face.name, figure, percent);
+    return [{ ...face, line, onItsDay, mark: percent > 100 ? "▲" : "▾" }];
   });
 }

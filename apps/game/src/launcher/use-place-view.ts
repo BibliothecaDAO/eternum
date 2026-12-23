@@ -1,26 +1,44 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
 import { HUD_QUERIES } from "@/tokens";
-import { forwardLayers, type GameLayers, gameLayers, launcherLayers, openGameView } from "@/three/game-ui/game-layers";
+import {
+  forwardLayers,
+  type GameLayers,
+  gameLayers,
+  launcherLayers,
+  openGameView,
+  openGameWindow,
+} from "@/three/game-ui/game-layers";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
 
+const PLACE_STYLE = { ...VIEW_STYLE, isStill: wantsLessMotion };
+
 type PlaceDrawing = (screen: PlaceScreen) => UiBox;
 type PageDrawing = (page: Required<PlaceScreen>) => UiBox;
 
-const useDrawnOver = (layer: "frame" | "panel" | "popup", layers: GameLayers, draw: PageDrawing): void => {
+type OpenView = (layers: GameLayers) => ReturnType<typeof openGameView>;
+
+const OPENS = {
+  frame: (layers) => openGameView("frame", PLACE_STYLE, layers),
+  panel: (layers) => openGameView("panel", PLACE_STYLE, layers),
+  window: (layers) => openGameWindow(PLACE_STYLE, layers),
+} as const satisfies Record<string, OpenView>;
+
+const useDrawnOver = (open: OpenView, layers: GameLayers, draw: PageDrawing): void => {
   const opened = useRef<ReturnType<typeof openGameView> | null>(null);
   useEffect(() => {
-    const view = openGameView(layer, VIEW_STYLE, layers);
+    const view = open(layers);
     opened.current = view;
     return () => {
       view.close();
       opened.current = null;
     };
-  }, [layer, layers]);
+  }, [open, layers]);
   useEffect(() => {
     opened.current!.view.show((width, height, footInset, headInset) =>
       draw({ width, height, phone: !window.matchMedia(HUD_QUERIES.desktop).matches, headInset, footInset }),
@@ -35,7 +53,7 @@ const clearPartOf = (page: Required<PlaceScreen>): PlaceScreen => ({
 
 const useDrawnClearOfEdges = (layer: "frame" | "panel", draw: PlaceDrawing): void =>
   useDrawnOver(
-    layer,
+    OPENS[layer],
     launcherLayers,
     useCallback(
       (page) =>
@@ -69,5 +87,5 @@ export const usePlaceWindow = (dialog: PlaceDrawing, close?: () => void): void =
     },
     [dialog, close, keyboard],
   );
-  useDrawnOver("popup", layers, drawn);
+  useDrawnOver(OPENS.window, layers, drawn);
 };

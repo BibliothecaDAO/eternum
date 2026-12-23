@@ -516,16 +516,16 @@ describe("native deployment planning", () => {
   test("a release on a grown schema is registered, and the chain's earlier releases keep theirs", async () => {
     const { local, rpc, state } = fixture();
     const { native } = local.previous!;
-    const [grown] = grownFrom;
-    native.activeSchema = grown!;
-    native.schemas = { [grown!]: { ...local.schema, identity: grown! } };
-    native.releases["1"]!.schema = grown!;
+    const grown = grownFrom.find((schema) => schema !== local.schema.identity)!;
+    native.activeSchema = grown;
+    native.schemas = { [grown]: { ...local.schema, identity: grown } };
+    native.releases["1"]!.schema = grown;
     local.release = { ...structuredClone(local.release), releaseId: 2 };
     const { before, after } = await deployNativeWorld(local, rpc as unknown as Account, () => {}, neverApprove);
     expect(state.releases.has(2)).toBe(true);
     const next = buildNativeManifest(local, { before, after }, local.previous!.shard).native;
     expect(next.activeSchema).toBe(local.schema.identity);
-    expect(Object.keys(next.schemas).sort()).toEqual([grown!, local.schema.identity].sort());
+    expect(Object.keys(next.schemas).sort()).toEqual([grown, local.schema.identity].sort());
     expect([next.releases["1"]!.schema, next.releases["2"]!.schema]).toEqual([grown, local.schema.identity]);
   });
 

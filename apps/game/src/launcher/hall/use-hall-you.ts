@@ -3,6 +3,7 @@ import { gloryAmount, settledRealmBonus } from "@bibliothecadao/eternum/game-cli
 import {
   type AspectId,
   aspectName,
+  aspects,
   catalogOrder,
   formatAmount,
   formatOrdinal,
@@ -19,11 +20,13 @@ import { usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { readKnownPlayerName } from "@/services/identity/player-profiles";
 import { normalizeLeaderboardAddress } from "@/services/leaderboard/landing-leaderboard-service";
+import { isGameOver } from "@/runtime/world/directory";
 import { usePartners } from "@/shell/partners/partner-check";
 import { gameRefOf, useAllAspectRosters, useDirectory } from "@/shell/herald";
 import type { SeasonStanding } from "@/shell/profile/season-standing";
-import { questBonusOf } from "@/shell/season";
+import { questBonusOf, realmHomeOf, seasonTitle } from "@/shell/season";
 import { chooseSeason, seasonRealm } from "@/shell/season-pick";
+import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { words } from "@/ui/design-system/kit/words";
 
 export interface HallPlayer {
@@ -32,6 +35,8 @@ export interface HallPlayer {
   portraitUrl: string | null;
   aspect: AspectId | null;
   allegiance: string | null;
+  order: IOrder | null;
+  endedSeason: string | null;
   sealed: boolean;
   gloryTier: GloryTier | undefined;
   partners: readonly AccountPartner[];
@@ -56,29 +61,37 @@ export type HeldRealmsView =
 const useSeasonMember = (account: string, season: SeasonStanding["season"]) => {
   const rosters = useAllAspectRosters(season ? gameRefOf(season) : null);
   const player = normalizeLeaderboardAddress(account);
-  const member = rosters
-    .flatMap(({ data }) => data?.members ?? [])
-    .find(({ owner }) => normalizeLeaderboardAddress(owner) === player);
-  return { member, everyRosterRead: rosters.every(({ data }) => data !== undefined) };
+  const served = rosters.flatMap(({ data }, index) => (data ? [{ aspect: aspects[index]!.id, roster: data }] : []));
+  const everyRosterRead = served.length === rosters.length;
+  const row = mergeAspectRosters(served).rows.find(
+    ({ member }) => normalizeLeaderboardAddress(member.owner) === player,
+  );
+  return { member: row?.member, rank: everyRosterRead ? row?.rank : undefined, everyRosterRead };
 };
 
 const useSeasonHome = (
   account: string,
   own: boolean,
-  { season, standing }: SeasonStanding,
-): Pick<HallPlayer, "glory" | "realm" | "sealed" | "gloryTier"> => {
-  const directoryRead = useDirectory().data !== undefined;
-  const { member, everyRosterRead } = useSeasonMember(account, season);
+  { season, standing, order }: SeasonStanding,
+): Pick<HallPlayer, "place" | "glory" | "realm" | "sealed" | "gloryTier" | "order"> => {
+  const games = useDirectory().data?.games;
+  const { member, rank, everyRosterRead } = useSeasonMember(account, season);
+  const place = standing?.rank ?? rank;
   const settled = own && season ? seasonRealm(season) : null;
   const name = settled?.name ?? (member && canonicalRealm(member.realm_id).name);
   const level = settled?.level ?? standing?.level;
   const held = own ? season?.player_state : member;
-  const hasNoRealm = directoryRead && (own || (everyRosterRead && !standing));
+  const gloryHolder = own
+    ? (held ?? games?.find(({ player_state }) => player_state?.eternal_glory)?.player_state)
+    : member;
+  const hasNoRealm = games !== undefined && (own || (everyRosterRead && !standing));
   return {
+    place: place === undefined ? null : formatOrdinal(place),
     glory: member ? formatAmount(gloryAmount(member.glory)) : null,
     realm: name ? { name, rank: level === undefined ? null : rankName(level) } : hasNoRealm ? "none" : null,
+    order: order ?? (member ? realmHomeOf(member.realm_id).order : null),
     sealed: held?.ancient_seal ?? false,
-    gloryTier: gloryTierOf(held?.eternal_glory),
+    gloryTier: gloryTierOf(gloryHolder?.eternal_glory),
   };
 };
 
@@ -88,8 +101,9 @@ export const useHallPlayer = (account: string, own: boolean, seasonStanding: Sea
   const looked = usePlayerProfile(user ? null : account);
   const profile = user ? { ...profileOfIdentityUser(user), known: true } : looked;
   const partners = usePartners(user?.realmsId ?? null).partners;
-  const { glory, realm, sealed, gloryTier } = useSeasonHome(account, own, seasonStanding);
-  const { standing, aspect } = seasonStanding;
+  const { place, glory, realm, order, sealed, gloryTier } = useSeasonHome(account, own, seasonStanding);
+  const { season } = seasonStanding;
+  const aspect = seasonStanding.aspect ?? order?.aspect ?? null;
   const rank = realm === null || realm === "none" ? null : realm.rank;
   return {
     own,
@@ -97,10 +111,12 @@ export const useHallPlayer = (account: string, own: boolean, seasonStanding: Sea
     portraitUrl: profile.known ? playerPortraitUrl(account, profile.portrait) : null,
     aspect,
     allegiance: [aspect === null ? null : aspectName(aspect), rank].filter(Boolean).join(" · ") || null,
+    order,
+    endedSeason: season && isGameOver(season) ? seasonTitle(season) : null,
     sealed,
     gloryTier,
     partners,
-    place: standing ? formatOrdinal(standing.rank) : null,
+    place,
     glory,
     realm,
   };

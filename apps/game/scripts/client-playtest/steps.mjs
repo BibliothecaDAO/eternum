@@ -46,6 +46,7 @@ import {
   labDayTurnSteps,
 } from "./steps/day-turn.mjs";
 import { STORES_GAME } from "./steps/stores.mjs";
+import { FIRST_WIN_SETS } from "./steps/first-win.mjs";
 import { LAB_AMBUSH_STEPS, LAB_AMBUSHED_DAY_STEPS } from "./steps/ambush.mjs";
 import {
   ASPECT_SETTLE_INVITED_STEPS,
@@ -123,7 +124,7 @@ import {
   cosmeticsEquipSteps,
   moveAcrossRelease,
 } from "./steps/play.mjs";
-import { s1RehearsalSteps, s1TestnetSteps, seatThen } from "./steps/season-one.mjs";
+import { buildQuestSteps, s1RehearsalSteps, s1TestnetSteps, seatThen } from "./steps/season-one.mjs";
 import { TRANSLATED_PAGE_STEPS } from "./steps/translated.mjs";
 import {
   BUILD_BARRACKS_STEP,
@@ -175,6 +176,7 @@ import {
   stillMapSteps,
   waitFor,
 } from "./steps/shared.mjs";
+import { untilClicked } from "./wallet-sheet.mjs";
 import {
   GAME_SESSION_MOVES,
   IDLE_AWAYS,
@@ -193,6 +195,9 @@ import {
 import { LAUNCHER_SWITCH_STEPS } from "./steps/launcher.mjs";
 import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
+const pressTheStock = (browser) =>
+  browser.read(`(() => { document.querySelector("[data-frame-realm]")?.click(); return true; })()`);
+
 const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
   const inTray = document.querySelector("[data-picked-army]");
   const docked = document.querySelector('[aria-label="Armies"] button[aria-pressed="true"]');
@@ -205,6 +210,7 @@ const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
 })())`;
 
 export const STEP_SETS = {
+  ...FIRST_WIN_SETS,
   "army-stock": {
     game: FRONTIER,
     steps: [
@@ -223,6 +229,11 @@ export const STEP_SETS = {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
     steps: s1TestnetSteps(),
+  },
+  "daily-quest-build": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: buildQuestSteps(),
   },
   "s1-purchases": {
     game: { ...FRONTIER, entersFromHome: true },
@@ -399,8 +410,7 @@ export const STEP_SETS = {
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
             realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed])')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
             armies: document.querySelectorAll('[aria-label="Armies"] button').length,
-            desktopStores: [...document.querySelectorAll('section[aria-label="Realm"] [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
-            realmCard: Boolean(document.querySelector('section[aria-label="Realm"]')),
+            stocks: [...document.querySelectorAll('[data-frame-realm] [data-store]')].map((tile) => tile.dataset.store),
             placePill: Boolean(document.querySelector('[data-place-pill]')),
           }))()`);
           if (menuOpened) browser.press("Escape");
@@ -414,15 +424,14 @@ export const STEP_SETS = {
           const mapView = wordAt("mapView");
           const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
           const ok = onADesktop()
-            ? h.realmCard &&
-              h.places.includes(HUD_WORDS.research) &&
+            ? h.places.includes(HUD_WORDS.research) &&
               h.places.includes(HUD_WORDS.season) &&
               h.places.includes(HUD_WORDS.feed) &&
               h.places.includes(HUD_WORDS.settings) &&
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
               h.questChip &&
-              everyStock(h.desktopStores) &&
+              h.stocks.includes("labor") &&
               h.depthSwitch &&
               h.realmWorld.includes(realm) &&
               hasAllLayers &&
@@ -472,15 +481,9 @@ export const STEP_SETS = {
         play: async ({ browser, extraScreenshot }) => {
           await pressPlace(browser, "Realm");
           await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
-          const idleUnobstructed = onADesktop()
-            ? true
-            : browser.read(`!document.querySelector('section[aria-label="Realm"]')`);
+          const idleUnobstructed = browser.read(`!document.querySelector('section[aria-label="Realm"]')`);
           const shot = extraScreenshot("realm");
-          if (!onADesktop()) {
-            browser.read(
-              `(() => { const chip = document.querySelector('[data-frame-realm]'); if (!chip) return false; chip.click(); return true; })()`,
-            );
-          }
+          pressTheStock(browser);
           await readUntil(
             () => browser.read(`Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]'))`),
             Boolean,
@@ -493,16 +496,12 @@ export const STEP_SETS = {
             hasDeploy: [...document.querySelectorAll('[aria-label="Armies"] button')].some((button) => (button.getAttribute("aria-label") ?? button.textContent.trim()) === ${JSON.stringify(DEPLOY)}),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
-          if (!onADesktop()) {
-            browser.read(
-              `(() => { const chip = document.querySelector('[data-frame-realm]'); if (!chip) return false; chip.click(); return true; })()`,
-            );
-            await readUntil(
-              () => browser.read(`!document.querySelector('section[aria-label="Realm"]')`),
-              Boolean,
-              SHEET_WAIT_MS,
-            );
-          }
+          pressTheStock(browser);
+          await readUntil(
+            () => browser.read(`!document.querySelector('section[aria-label="Realm"]')`),
+            Boolean,
+            SHEET_WAIT_MS,
+          );
           return {
             idleUnobstructed,
             realmHud,
@@ -552,18 +551,15 @@ export const STEP_SETS = {
               inRightRail: !onADesktop() || browser.read(sheetStandsRight("Build")),
               realmPanelShown: browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`),
             }),
-            (shown) => shown.inRightRail && shown.realmPanelShown === onADesktop(),
+            (shown) => shown.inRightRail && !shown.realmPanelShown,
             SHEET_WAIT_MS,
           );
           return { sheet, ...placed, shot: extraScreenshot("realm-build") };
         },
         verify: ({ played }) =>
-          played.sheet === "Build" && played.inRightRail && played.realmPanelShown === onADesktop()
+          played.sheet === "Build" && played.inRightRail && !played.realmPanelShown
             ? completed(played)
-            : failed(
-                "Pressing an empty plot must open Build in the right rail while Realm stays visible on desktop",
-                played,
-              ),
+            : failed("Pressing an empty plot must open Build alone, in the right rail on a desktop", played),
       },
       {
         name: "deploy-sheet",
@@ -665,15 +661,24 @@ export const STEP_SETS = {
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('${onADesktop() ? "[data-chat-pane] " : ""}section[aria-label="${HUD_WORDS.chat}"]')),
+                open: Boolean(document.querySelector('[data-chat-pane]')),
               })`),
             (state) => state.open,
             SHEET_WAIT_MS,
           );
-          return { ...ready, shot: extraScreenshot("chat") };
+          const shot = extraScreenshot("chat");
+          await untilClicked(browser, `[data-chat-pane] button[aria-label="${HUD_WORDS.close}"]`);
+          const closed = await readUntil(
+            () => browser.read(`document.querySelector('[data-chat-pane]') === null`),
+            Boolean,
+            SHEET_WAIT_MS,
+          );
+          return { ...ready, closed, shot };
         },
         verify: ({ played }) =>
-          played.open ? completed(played) : failed("Chat drawer must open from its place", played),
+          played.open && played.closed
+            ? completed(played)
+            : failed("Chat must open from its place and close by its own button", played),
       },
       {
         name: "panel-menu",
@@ -708,25 +713,30 @@ export const STEP_SETS = {
         name: "panel-settings",
         watchMs: 0,
         play: async ({ browser, extraScreenshot }) => {
-          if (!browser.read(`Boolean(document.querySelector('.ui-settings'))`))
-            await openPlace(browser, HUD_WORDS.settings);
+          const isOpen = (label) =>
+            browser.read(`Boolean(document.querySelector('[role="dialog"][aria-label="${label}"]'))`);
+          if (!isOpen(HUD_WORDS.settings)) await openPlace(browser, HUD_WORDS.settings);
+          await readUntil(() => isOpen(HUD_WORDS.settings), Boolean, SHEET_WAIT_MS);
+          browser.click(wordAt("settings.graphics"));
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                rows: [...document.querySelectorAll('.ui-settings .ui-setting__name')].map((name) => name.textContent),
-                qualities: [...document.querySelectorAll('.ui-settings .ui-setting')]
-                  .filter((row) => row.querySelector('.ui-setting__name')?.textContent === 'Quality')
-                  .flatMap((row) => [...row.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)),
+                qualities: [...document.querySelectorAll('[role="tablist"][aria-label="${wordAt("settings.quality")}"] [role="tab"]')]
+                  .map((tab) => tab.textContent),
               })`),
             (state) => state.qualities.length > 0,
             SHEET_WAIT_MS,
           );
           const shot = extraScreenshot("settings");
           browser.run(["press", "Escape"]);
+          await readUntil(() => isOpen(HUD_WORDS.settings), Boolean, SHEET_WAIT_MS);
+          browser.run(["press", "Escape"]);
           return { ...ready, shot };
         },
         verify: ({ played }) =>
-          played.qualities.length > 0 ? completed(played) : failed("Settings must open with its Quality row", played),
+          played.qualities.length > 0
+            ? completed(played)
+            : failed("Settings must open Graphics with its Quality choices", played),
       },
     ],
   },

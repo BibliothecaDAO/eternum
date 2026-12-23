@@ -5,11 +5,12 @@ import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
+import { readSafeArea } from "@/ui/features/frontier/frame/safe-area";
 
 import { giveTestPageAnInterfaceSurface } from "../interface-surface";
 
 const LOOK = hudLook("frontier", true);
-const SIZE = { width: 390, height: 844 };
+const PHONE = { width: 390, height: 844 };
 const ONLY_SAID = '[role="tooltip"], [data-unit-details-popover]';
 
 const tellAtOnce = (show: () => void): (() => void) => {
@@ -27,19 +28,27 @@ const tellAtOnce = (show: () => void): (() => void) => {
   };
 };
 
-export const DrawnSheet = ({ place = "sheet" }: { place?: FramePlaceName }) => {
+export const DrawnSheet = ({
+  place = "sheet",
+  pageWidth = PHONE.width,
+}: {
+  place?: FramePlaceName;
+  pageWidth?: number;
+}) => {
   const surface = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     giveTestPageAnInterfaceSurface();
+    const { left, right } = readSafeArea(surface.current!)(pageWidth, PHONE.height);
+    const size = { width: pageWidth - left - right, height: PHONE.height };
     const view = new UiView(surface.current!, kitOf(LOOK).viewStyle);
-    const show = () => view.show(() => column([framePlaces.partIn(place)?.build({ ...SIZE, look: LOOK })], SIZE));
+    const show = () => view.show(() => column([framePlaces.partIn(place)?.build({ ...size, look: LOOK })], size));
     show();
     const stop = tellAtOnce(show);
     return () => {
       stop();
       view.dispose();
     };
-  }, [place]);
+  }, [place, pageWidth]);
   return <div ref={surface} />;
 };
 

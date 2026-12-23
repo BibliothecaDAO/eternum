@@ -29,11 +29,12 @@ import {
   facingOf,
   type FightForecast,
   fightForecast,
+  fightResult,
   isArmyLost,
   type SiteVerb,
   siteVerbFoot,
 } from "../sites/site-card-screen";
-import { attackerSummaryOf, sendAttackOrder, siteVerb, useSiteAttack } from "../sites/tile-card";
+import { useAttackerSummary, sendAttackOrder, siteVerb, useSiteAttack } from "../sites/tile-card";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import type { ArmyPanelView } from "./army-screen";
 import { useOathsView } from "./use-oaths-view";
@@ -76,9 +77,9 @@ const useEnemyFight = (inspected: InspectedOtherArmy): EnemyFight | undefined =>
   const stamina = useArmyStamina(armyId, plan?.attackStamina ?? 0);
   const inFlight = useInFlight("army", armyId)?.order;
   const refused = useFightRefusal(armyId, inspected.army.explorerId);
-  if (!canFight || !plan || !actor) return undefined;
+  const army: AttackingArmy | null = useAttackerSummary(actor);
+  if (!canFight || !plan || !army) return undefined;
 
-  const army: AttackingArmy = attackerSummaryOf(setup.store, actor.army);
   const guard = plan.guard === undefined ? undefined : (plan.guard?.count ?? null);
   const facing = facingOf(army, guard, plan.fight);
 
@@ -142,8 +143,9 @@ export const useOtherArmyPanel = (
   const { army, side } = inspected;
   const fight = useEnemyFight(inspected);
   useEnterConfirms(fight && confirmedByEnter(fight.verb, fight.armyLost));
-  const footOf = (look: HudLook) =>
-    siteVerbFoot(fight?.verb ?? null, { site: army.label, armyLost: fight?.armyLost ?? false, look });
+  const footOf = (look: HudLook) => siteVerbFoot(fight?.verb ?? null, { site: army.label, look });
+  const besideAttack = fight?.verb?.kind === "attack";
+  const resultOf = (look: HudLook) => fightResult(fight?.forecast.facing, false, null, look);
   return {
     label: army.label,
     side,
@@ -154,8 +156,10 @@ export const useOtherArmyPanel = (
     oaths: useOathsView(army.explorerId),
     relics: useRelicDock(army.explorerId, true),
     receipt,
-    combat: fight && (({ look }) => [fightForecast(fight.forecast, look), footOf(look).line]),
-    note: (look) => footOf(look).note,
+    combat:
+      fight &&
+      (({ look }) => [fightForecast(fight.forecast, look, besideAttack ? null : resultOf(look)), footOf(look).line]),
+    note: (look) => (besideAttack && resultOf(look)) || footOf(look).note,
     foot: (look) => footOf(look).actions ?? [],
     close,
   };

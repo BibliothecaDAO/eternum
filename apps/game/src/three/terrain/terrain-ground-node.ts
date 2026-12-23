@@ -18,8 +18,6 @@ import {
   ivec2,
   max,
   mix,
-  mx_fractal_noise_float_2d,
-  mx_noise_float,
   mx_worley_noise_vec2,
   select,
   smoothstep,
@@ -32,6 +30,8 @@ import {
   vec3,
 } from "three/tsl";
 
+import { groundFractalNoise, groundNoise } from "./ground-noise";
+import { tufts, type Relief } from "./ground-tufts";
 import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, type LayerBiome } from "./layer-biomes";
 import { BIOMES_BY_ID, BIOME_MAP_SIZE, groundNumber } from "./terrain-biome-map";
 import { TERRAIN_WATER_LEVEL } from "./terrain-water";
@@ -171,7 +171,7 @@ const biomeTexelOf = (biomeMap: Texture, cell: HexCell) => textureLoad(biomeMap,
 export function groundSurface(input: GroundSurfaceInput) {
   const { at, biomeMap, time } = input;
   return Fn(() => {
-    const drift = mx_fractal_noise_float_2d(at.mul(0.45), 3).toVar();
+    const drift = groundFractalNoise(at.mul(0.45), 3).toVar();
     const dry = smoothstep(TERRAIN_WATER_LEVEL - 0.004, TERRAIN_WATER_LEVEL + 0.012, input.world.y);
     const ground = chooseGround({ biomeMap, at, dry });
     const biome = ground.get("biome") as Node<"float">;
@@ -236,7 +236,7 @@ const VILLAGE = {
 
 function stones(at: Node<"vec2">, scale: number, dark: Node<"vec3">, light: Node<"vec3">): Node<"vec3"> {
   const cell = mx_worley_noise_vec2(at.mul(scale), 1).toVar();
-  const face = mix(dark, light, mx_noise_float(at.mul(scale).floor().add(0.5)).mul(0.5).add(0.5));
+  const face = mix(dark, light, groundNoise(at.mul(scale).floor().add(0.5)).mul(0.5).add(0.5));
   return mix(VILLAGE.joint, face, smoothstep(0, 0.09, cell.y.sub(cell.x)));
 }
 
@@ -244,10 +244,10 @@ function paving(at: Node<"vec2">, tier: Node<"float">): Node<"vec3"> {
   return Fn(() => {
     const surface = vec3(0).toVar();
     If(tier.lessThan(0.5), () => {
-      surface.assign(mix(VILLAGE.earth[0], VILLAGE.earth[1], mx_noise_float(at.mul(6)).mul(0.5).add(0.5)));
+      surface.assign(mix(VILLAGE.earth[0], VILLAGE.earth[1], groundNoise(at.mul(6)).mul(0.5).add(0.5)));
     })
       .ElseIf(tier.lessThan(1.5), () => {
-        surface.assign(mix(VILLAGE.gravel[0], VILLAGE.gravel[1], step(0.1, mx_noise_float(at.mul(48)))));
+        surface.assign(mix(VILLAGE.gravel[0], VILLAGE.gravel[1], step(0.1, groundNoise(at.mul(48)))));
       })
       .ElseIf(tier.lessThan(2.5), () => {
         surface.assign(stones(at, 14, VILLAGE.cobble[0], VILLAGE.cobble[1]));
@@ -277,7 +277,7 @@ function villageGround(village: TerrainVillageMap, at: Node<"vec2">, albedo: Nod
     .and(flagged(VILLAGE_CELL));
   const outward = village.gate.sub(village.centre).normalize();
   const fromRoad = distanceToSegment(at, village.gate, village.gate.add(outward.mul(VILLAGE_GATE_ROAD.length)));
-  const sway = mx_noise_float(at.mul(3.1)).mul(VILLAGE_PATH.swing);
+  const sway = groundNoise(at.mul(3.1)).mul(VILLAGE_PATH.swing);
   const tier = village.paving;
   const surface = paving(at, tier).toVar();
   const lane = roadSurface(
@@ -347,11 +347,6 @@ interface Brush {
   glow: Node<"vec3">;
 }
 
-interface Relief {
-  height: Node<"float">;
-  slope: Node<"vec2">;
-}
-
 function biomeTones(biome: Node<"int">, tint: Node<"vec3">): Tones {
   return {
     shadow: (SHADOW_PAINT.element(biome) as unknown as Node<"vec3">).mul(tint).toVar(),
@@ -370,35 +365,27 @@ function relief(at: Node<"vec2">, heightAt: (point: Node<"vec2">) => Node<"float
   return { height, slope: vec2(east.sub(height), north.sub(height)).div(RELIEF_STEP) };
 }
 
-const tufts = (point: Node<"vec2">): Node<"float"> =>
-  mx_noise_float(point.mul(3.2))
-    .abs()
-    .add(mx_noise_float(point.mul(7.4).add(3.7)).abs().mul(0.45))
-    .mul(1.5)
-    .oneMinus()
-    .clamp(0, 1);
-
 const dunes = (point: Node<"vec2">): Node<"float"> => {
-  const sway = mx_noise_float(point.mul(0.7)).mul(2.2);
+  const sway = groundNoise(point.mul(0.7)).mul(2.2);
   const wave = dot(point, DUNE_ACROSS).mul(3.2).add(sway).sin().mul(0.5).add(0.5);
   const ripple = dot(point, WIND).mul(34).add(sway.mul(5)).sin().mul(0.5).add(0.5);
   return smoothstep(0, 1, wave).mul(0.86).add(ripple.mul(0.14));
 };
 
 export const plates = (point: Node<"vec2">): Node<"float"> => {
-  const cell = mx_worley_noise_vec2(point.mul(2.2).add(mx_noise_float(point.mul(1.3)).mul(0.25)), 1).toVar();
-  const rough = mx_noise_float(point.mul(11)).mul(0.1);
+  const cell = mx_worley_noise_vec2(point.mul(2.2).add(groundNoise(point.mul(1.3)).mul(0.25)), 1).toVar();
+  const rough = groundNoise(point.mul(11)).mul(0.1);
   return smoothstep(0, 0.14, cell.y.sub(cell.x)).mul(0.75).add(cell.x.oneMinus().mul(0.25)).add(rough).clamp(0, 1);
 };
 
 const drifts = (point: Node<"vec2">): Node<"float"> =>
-  mx_fractal_noise_float_2d(point.mul(0.9).add(dot(point, WIND).mul(0.6).sin().mul(0.2)), 3)
+  groundFractalNoise(point.mul(0.9).add(dot(point, WIND).mul(0.6).sin().mul(0.2)), 3)
     .mul(0.5)
     .add(0.5);
 
 function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuftRelief: number): void {
   const { at, drift, seen, tones, albedo } = brush;
-  const shape = relief(at, tufts);
+  const shape = tufts(at);
   const height = mix(0.6, shape.height, seen).mul(0.5).add(drift.mul(0.2)).add(0.22);
   albedo.assign(ramp(tones, height));
   const parched = biome.equal(B(BiomeType.Shrubland)).select(0.4, kind.equal(G("grass")).select(0.2, 0));
@@ -408,13 +395,13 @@ function paintTufts(brush: Brush, biome: Node<"float">, kind: Node<"float">, tuf
     .or(biome.equal(B(BiomeType.TropicalSeasonalForest)))
     .select(0.45, 0);
   If(leafy.greaterThan(0), () => {
-    const fallen = smoothstep(0.3, 0.42, mx_noise_float(at.mul(7).add(9.3))).mul(seen);
+    const fallen = smoothstep(0.3, 0.42, groundNoise(at.mul(7).add(9.3))).mul(seen);
     albedo.assign(mix(albedo, LITTER.mul(shape.height.mul(0.6).add(0.7)), fallen.mul(leafy)));
   });
   const snowy = kind.equal(G("tundra")).select(0.85, biome.equal(B(BiomeType.Taiga)).select(0.6, 0));
   const lies = float(0).toVar();
   If(snowy.greaterThan(0), () => {
-    const patches = mx_fractal_noise_float_2d(at.mul(0.8).add(5.5), 3).add(shape.height.mul(0.25));
+    const patches = groundFractalNoise(at.mul(0.8).add(5.5), 3).add(shape.height.mul(0.25));
     lies.assign(smoothstep(0.12, 0.4, patches).mul(snowy));
     albedo.assign(mix(albedo, SNOW.mul(shape.height.mul(0.12).add(0.9)), lies));
   });
@@ -486,7 +473,7 @@ function chooseGround(input: { biomeMap: Texture; at: Node<"vec2">; dry: Node<"f
     const reachFrom = ownWater.select(0, REACHED_BY_NO_NEIGHBOUR).toVar();
     const wobble = float(0).toVar();
     If(ownWater.not().and(hexReach(fromMiddle).greaterThan(REACHED_BY_NO_NEIGHBOUR)), () => {
-      wobble.assign(mx_fractal_noise_float_2d(at.mul(1.6).add(4.1), WOBBLE.octaves).mul(WOBBLE.strength));
+      wobble.assign(groundFractalNoise(at.mul(1.6).add(4.1), WOBBLE.octaves).mul(WOBBLE.strength));
     });
     const outside = smoothstep(INNER_DISC, INNER_DISC + 0.3, fromMiddle.length().div(HEX_INRADIUS));
     STEPS_FROM_EVEN_ROW.forEach((_, side) => {

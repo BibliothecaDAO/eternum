@@ -34,11 +34,12 @@ export interface RealmResearchFacts {
   raisedTroop: TroopType | null;
 }
 
-export type Branch = keyof typeof words.researchTree.branches;
+export const BRANCHES = ["economy", "army", "castle"] as const;
+export type Branch = (typeof BRANCHES)[number];
 export const RESEARCH_ERAS: readonly RealmLevels[] = REALM_LEVELS.map((_, level) => level);
 export const researchEraForLevel = (level: number): RealmLevels =>
   RESEARCH_ERAS[Math.min(RESEARCH_ERAS.length - 1, Math.max(0, level))]!;
-export type NodeState = keyof typeof words.researchTree.states;
+export type NodeState = "ready" | "short" | "done" | "locked";
 
 type ResearchLinkState = "done" | "ready" | "locked";
 
@@ -86,7 +87,7 @@ interface LevelledResearch {
   line: string;
   figureAt: (level: number) => string;
   effect?: (figure: string) => string;
-  short?: (now: string, next?: string) => string;
+  short?: (figure: string) => string;
   lower?: boolean;
 }
 
@@ -94,27 +95,26 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
   const { board } = realm;
   const tree = words.researchTree;
   const outputAt = (level: number) => formatPercent(1 + (level * board.outputStepBps) / 10_000);
-  const outputStep = formatPercent(board.outputStepBps / 10_000, { signed: true });
   const rows = {
     FIELDS_RESEARCH: levelledNode(realm, research.FIELDS_RESEARCH, {
       branch: "economy",
       icon: "fields",
       name: tree.names.fields,
-      line: tree.lines.fields(outputStep),
+      line: tree.lines.fields,
       figureAt: outputAt,
     }),
     TOOLS_RESEARCH: levelledNode(realm, research.TOOLS_RESEARCH, {
       branch: "economy",
       icon: "tools",
       name: tree.names.tools,
-      line: tree.lines.tools(outputStep),
+      line: tree.lines.tools,
       figureAt: outputAt,
     }),
     CONSCRIPTION_RESEARCH: levelledNode(realm, research.CONSCRIPTION_RESEARCH, {
       branch: "army",
       icon: "troops",
       name: tree.names.conscription,
-      line: tree.lines.conscription(outputStep),
+      line: tree.lines.conscription,
       figureAt: (level) => formatToTheTenth((board.troopsPerMinute * (10_000 + level * board.outputStepBps)) / 10_000),
       effect: tree.effects.troops,
       short: tree.shortEffects.troops,
@@ -161,8 +161,7 @@ function levelledNode(realm: RealmResearchFacts, row: number, shown: LevelledRes
   const effect = shown.effect ?? String;
   const now = shown.figureAt(level);
   const next = nextLevel === undefined ? undefined : shown.figureAt(nextLevel);
-  const short =
-    shown.short ?? ((from: string, to?: string) => (to === undefined ? from : words.researchTree.step(from, to)));
+  const short = shown.short ?? String;
   return {
     key: `row-${row}`,
     row,
@@ -180,16 +179,19 @@ function levelledNode(realm: RealmResearchFacts, row: number, shown: LevelledRes
       lower: shown.lower,
     },
     figure: { now, next },
-    shortEffect: short(now, next),
+    shortEffect: short(reachedFigure(now, next)),
     leadsTo: [],
   };
 }
+
+const reachedFigure = (now: string, next: string | undefined): string =>
+  next === undefined ? now : words.researchTree.reaches(next);
 
 const bonusAt = (stepBps: number, level: number): string =>
   formatPercent((level * stepBps) / 10_000, { signed: level > 0 });
 
 function doctrineNode(realm: RealmResearchFacts): TreeNode {
-  const { names, lines, doctrine, step } = words.researchTree;
+  const { names, lines, doctrine } = words.researchTree;
   const { raisedTroop } = realm;
   const at = (level: number) => bonusAt(realm.board.doctrineStepBps, level);
   const node = levelledNode(realm, research.DOCTRINE_RESEARCH, {
@@ -205,7 +207,7 @@ function doctrineNode(realm: RealmResearchFacts): TreeNode {
     ...node,
     doctrine: choice,
     gives: { line: node.gives.line, now: raises ?? doctrine.none },
-    shortEffect: raises ?? step(choice.now, choice.next),
+    shortEffect: raises ?? words.researchTree.reaches(choice.next),
   };
 }
 
@@ -235,7 +237,7 @@ function homecomingNode(realm: RealmResearchFacts): TreeNode {
       now: next === undefined ? effects.homecoming(now) : now,
       next: next && effects.homecoming(next),
     },
-    shortEffect: shortEffects.homecoming(next === undefined ? now : formatExact(homeAt(node.level) * 100), next),
+    shortEffect: shortEffects.homecoming(reachedFigure(now, next)),
   };
 }
 

@@ -357,7 +357,7 @@ it("the map's actual transfer selection shows the survivor before the player con
     );
     expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(words.transferTroops.title);
     const expectMergePreview = () => {
-      expect(host.querySelector('[data-transfer-loadout="bad"]')?.textContent).toContain(
+      expect(host.querySelector('[data-transfer-loadout="ends"]')?.textContent).toContain(
         words.transferTroops.stamina(2),
       );
       expect(host.querySelector("s")).toBeNull();
@@ -367,7 +367,7 @@ it("the map's actual transfer selection shows the survivor before the player con
     expectMergePreview();
     expect(swap).not.toHaveBeenCalled();
     const confirm = [...host.querySelectorAll("button")].find(
-      (button) => button.textContent === "Merge into 500 Knights",
+      (button) => button.textContent === words.transferTroops.merge,
     )!;
     await act(async () => confirm.click());
     expect(swap).not.toHaveBeenCalled();

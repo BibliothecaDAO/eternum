@@ -1,5 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { kitOf } from "@/three/ui/ui-kit";
 import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -26,7 +26,6 @@ export interface RelicDockView {
     title: string;
     tier: RelicTier | null;
     effect: string;
-    meta?: { line: string; active: boolean };
     ladder: readonly { tier: RelicTier; stat: string; lasts?: string }[];
     activate?: { label: string; busy?: string; disabled: boolean; press: () => void };
   } | null;
@@ -34,21 +33,22 @@ export interface RelicDockView {
 
 const NARROW_PHONE = 400;
 
-export const relicDock = (view: RelicDockView, look: HudLook, width: number): UiBox => {
+export const relicDock = (view: RelicDockView, look: HudLook, width: number, fill?: UiNode): UiBox => {
   const { type, tone } = look;
   const gap = width <= NARROW_PHONE ? 4 : 6;
   const slotWidth = Math.floor((width - gap * (view.slots.length - 1)) / view.slots.length);
   return column(
     [
-      kitOf(look).rule(),
       row(
         [
           text(words.relic.title, type.labelStrong, tone.ink),
           text(words.relic.activeCount(view.active, RELIC_KINDS.length), type.badge, tone.muted, {
             element: { tag: "span", attributes: { "data-relics-summary": "" } },
           }),
+          column([], { grow: 1 }),
+          fill,
         ],
-        { justify: "between", align: "center" },
+        { gap: 8, align: "center" },
       ),
       row(
         view.slots.map((slot) => relicSlot(slot, slot.kind === view.selected?.kind, look, slotWidth)),
@@ -57,7 +57,7 @@ export const relicDock = (view: RelicDockView, look: HudLook, width: number): Ui
       view.selected && relicTray(view.selected, look),
     ],
     {
-      gap: 8,
+      gap: width <= NARROW_PHONE ? 4 : 8,
       element: { tag: "section", label: words.relic.title, attributes: { "data-army-relics": "" } },
     },
   );
@@ -69,13 +69,12 @@ const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook, width:
   const empty = standing.is === "empty";
   const active = standing.is === "active";
   return kitOf(look).panel({
-    face: empty ? "quiet" : "well",
+    face: "quiet",
     chosen: selected,
-    edge: active && !selected ? "good" : undefined,
     key: kind,
     width,
     gap: 2,
-    pad: [6, 2, 6, 2],
+    pad: [6, 2, 10, 2],
     align: "center",
     label,
     press: pick,
@@ -100,19 +99,15 @@ const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook, width:
 
 const relicTray = (selected: NonNullable<RelicDockView["selected"]>, look: HudLook): UiBox => {
   const { type, tone } = look;
-  const { kind, title, tier, effect, meta, activate } = selected;
+  const { kind, effect, activate } = selected;
   return kitOf(look).panel({
-    face: "well",
-    gap: 4,
-    pad: [8, 8, 8, 8],
+    face: "bare",
+    label: selected.title,
     attributes: { "data-relic-tray": kind },
     body: [
       row(
         [
-          image(iconUrl(relicMeaning(kind)), 20),
-          text(title, type.strong, tone.ink, { shrink: true }),
-          tier && rankGem(look, tier),
-          column([], { grow: 1 }),
+          text(effect, type.label, tone.ink, { grow: 1, shrink: true }),
           kitOf(look).mark({
             ...INFO_MARK,
             label: words.relic.tierInfoLabel(words.relic.kinds[kind]),
@@ -120,14 +115,7 @@ const relicTray = (selected: NonNullable<RelicDockView["selected"]>, look: HudLo
           }),
           activate && activateButton(activate, look),
         ],
-        { gap: 6, align: "center" },
-      ),
-      row(
-        [
-          text(effect, type.label, tone.muted, { shrink: true }),
-          meta && text(meta.line, meta.active ? type.labelStrong : type.label, meta.active ? tone.good : tone.cue),
-        ],
-        { gap: 8, justify: "between", wrap: true },
+        { gap: 8, align: "center" },
       ),
     ],
   });
@@ -137,7 +125,7 @@ const activateButton = (
   { label, busy, disabled, press }: NonNullable<NonNullable<RelicDockView["selected"]>["activate"]>,
   look: HudLook,
 ): UiBox => {
-  const button = kitOf(look).button(busy ?? words.relic.switchOn, press, { kind: "primary", size: "small", disabled });
+  const button = kitOf(look).button(busy ?? words.relic.switchOn, press, { size: "small", disabled });
   return { ...button, element: button.element && { ...button.element, label } };
 };
 

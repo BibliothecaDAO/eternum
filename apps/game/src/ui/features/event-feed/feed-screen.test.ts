@@ -3,10 +3,9 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiColor, type UiNode } from "@/three/ui/ui-node";
-import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
-import { aspects } from "@bibliothecadao/types";
+import { aspects, sharedWords } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { feedSheet, type FeedView } from "./feed-screen";
@@ -16,16 +15,16 @@ const NOW = 1_792_948_877;
 const PHONE = { width: 390, height: 440, look: hudLook("frontier", true) };
 const DESKTOP = { width: 384, height: 700, look: hudLook("frontier", false) };
 const FIGHT: ToldPart[] = [
-  { name: "djizus", aspect: 1 },
+  { name: "djizus", aspect: 1, mine: false },
   " attacked ",
   { picture: "beast-golem" },
   "Runegrasp",
-  { outcome: " · Army lost", tone: "bad" },
 ];
 
 const told = (id: string, given: Partial<ToldStory> = {}): ToldStory => ({
   story: { id, story: "BattleEvent", timestampMs: (NOW - 120) * 1_000 } as unknown as ProcessedStoryEvent,
   parts: FIGHT,
+  outcome: { word: sharedWords.armyLost, tone: "bad" },
   own: false,
   reward: undefined,
   open: null,
@@ -56,8 +55,6 @@ afterEach(() => {
 const show = (feed: FeedView, space = PHONE) => view.show(() => column([feedSheet(feed, space)], space));
 const lines = () => [...surface.querySelectorAll<HTMLElement>("[data-feed-line]")];
 
-const everyPlaced = (placed: UiPlaced): UiPlaced[] => [placed, ...placed.children.flatMap(everyPlaced)];
-
 const inkOf = (node: UiNode, word: string): UiColor | undefined => {
   if (node.kind === "text") return node.text.trim() === word ? node.color : undefined;
   if (node.kind === "rows") return inkOf(node.rowAt(0), word);
@@ -71,21 +68,31 @@ const inkOf = (node: UiNode, word: string): UiColor | undefined => {
 
 it("tells a phone what happened and how long ago, the outcome whole", () => {
   show(viewOf());
-  expect(lines()[0]!.querySelector("p")!.textContent).toBe("djizus attacked Runegrasp · Army lost");
+  expect(lines()[0]!.querySelector("p")!.textContent).toBe("djizus attacked Runegrasp");
+  expect(lines()[0]!.textContent).toContain(sharedWords.armyLost);
   expect(lines()[0]!.textContent).toContain("2m");
   expect(lines()[0]!.querySelector('[data-icon="beast-golem"]')).not.toBeNull();
 });
 
-it("inks a player in their Aspect, and the player's own line in gold", () => {
+it("inks a player in their Aspect and the player's own name green, the outcome in its own colour either way", () => {
   const { aspect, tone } = PHONE.look;
   const other = feedSheet(viewOf(), PHONE);
-  expect([inkOf(other, "djizus"), inkOf(other, "attacked"), inkOf(other, "lost")]).toEqual([
+  expect([inkOf(other, "djizus"), inkOf(other, "attacked"), inkOf(other, sharedWords.armyLost)]).toEqual([
     aspect[1],
     tone.ink,
     tone.bad,
   ]);
-  const own = feedSheet(viewOf({ stories: [told("mine", { own: true })] }), PHONE);
-  expect([inkOf(own, "djizus"), inkOf(own, "attacked"), inkOf(own, "lost")]).toEqual([aspect[1], tone.gold, tone.gold]);
+  const own = feedSheet(
+    viewOf({
+      stories: [told("mine", { own: true, parts: [{ name: "djizus", aspect: 1, mine: true }, ...FIGHT.slice(1)] })],
+    }),
+    PHONE,
+  );
+  expect([inkOf(own, "djizus"), inkOf(own, "attacked"), inkOf(own, sharedWords.armyLost)]).toEqual([
+    tone.good,
+    tone.ink,
+    tone.bad,
+  ]);
 });
 
 it("opens the place of a story that has one, and offers no press on one that has none", () => {
@@ -120,28 +127,6 @@ it("offers every Aspect's stories beside all of them, and tells which was asked 
   expect(lenses.map((lens) => lens.getAttribute("aria-selected"))).toEqual(["true", ...aspects.map(() => "false")]);
   lenses.at(-1)!.click();
   expect(choose).toHaveBeenCalledWith(aspects.at(-1)!.id);
-});
-
-it("keeps its title and close whole at every width, the filters on one row under them", () => {
-  const lens = { chosen: "all" as const, choose: vi.fn() };
-  for (const space of [{ ...PHONE, width: 344 }, PHONE, DESKTOP]) {
-    const sheet = feedSheet(viewOf({ lens, desktop: space === DESKTOP }), space);
-    const placed = everyPlaced(
-      new UiLayout(
-        () => ({ first: 0, held: null }),
-        () => column([]),
-      ).place(sheet, 0, 0, space.width, space.height),
-    );
-    const title = placed.find(({ node }) => node.kind === "text" && node.text === words.events.feed)!;
-    expect(title.lines).toEqual([words.events.feed]);
-    const close = placed.find(({ node }) => node.element?.label === words.close)!;
-    expect(close.x + close.width).toBeLessThanOrEqual(space.width);
-    const tabs = placed.filter(({ node }) => node.element?.attributes?.role === "tab");
-    expect(tabs).toHaveLength(aspects.length + 1);
-    expect(new Set(tabs.map(({ y }) => y)).size).toBe(1);
-    expect(tabs[0]!.y).toBeGreaterThanOrEqual(close.y + close.height);
-    expect(tabs.at(-1)!.x + tabs.at(-1)!.width).toBeLessThanOrEqual(space.width);
-  }
 });
 
 it("says so when nothing happened yet, and offers another try when the stories could not be read", () => {

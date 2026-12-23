@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cloneElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -31,9 +31,16 @@ export const standWithNoLand = () => {
   vi.spyOn(launcherStanding, "prepareNeighbours").mockReturnValue();
   vi.spyOn(launcherStanding, "enterPlace").mockImplementation(async (name) => {
     const place = { signAt: () => [180, 300] } as unknown as launcherStanding.StandingPlace["place"];
-    launcherStanding.useStandingPlace.setState({ wanted: name, standing: { name, place }, drawn: true });
+    launcherStanding.useStandingPlace.setState({ wanted: name, standing: { name, place }, drawn: true, opened: true });
   });
 };
+
+interface LauncherPageOptions {
+  at: string;
+  width?: number;
+  land?: boolean;
+  ownHistory?: boolean;
+}
 
 export interface LauncherPage {
   page: HTMLElement;
@@ -43,7 +50,7 @@ export interface LauncherPage {
 
 export const openLauncherPage = async (
   places: Readonly<Record<string, ReactElement>>,
-  { at, width = 1440, land = true }: { at: string; width?: number; land?: boolean },
+  { at, width = 1440, land = true, ownHistory = false }: LauncherPageOptions,
 ): Promise<LauncherPage> => {
   setViewportWidth(width);
   if (!land) standWithNoLand();
@@ -54,18 +61,23 @@ export const openLauncherPage = async (
   const leaveLayers = standInLauncherLayers(page, width);
   const root = createRoot(react);
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const routes = () => (
+    <Routes>
+      {Object.entries(places).map(([path, place]) => (
+        <Route key={path} path={path} element={cloneElement(place)} />
+      ))}
+      <Route path="*" element={<Where />} />
+    </Routes>
+  );
   const draw = () =>
     act(async () =>
       root.render(
         <QueryClientProvider client={queries}>
-          <MemoryRouter initialEntries={[at]}>
-            <Routes>
-              {Object.entries(places).map(([path, place]) => (
-                <Route key={path} path={path} element={cloneElement(place)} />
-              ))}
-              <Route path="*" element={<Where />} />
-            </Routes>
-          </MemoryRouter>
+          {ownHistory ? (
+            <BrowserRouter>{routes()}</BrowserRouter>
+          ) : (
+            <MemoryRouter initialEntries={[at]}>{routes()}</MemoryRouter>
+          )}
         </QueryClientProvider>,
       ),
     );
@@ -82,8 +94,13 @@ export const openLauncherPage = async (
   return { page, leave, draw };
 };
 
+const overTheirFrames = (): string[] =>
+  [...document.querySelectorAll<HTMLElement>("[data-over-frame]")].map(({ dataset }) => dataset.overFrame!);
+
 export const leaveLauncherPages = async (): Promise<void> => {
+  const over = overTheirFrames();
   for (const leave of leavings.splice(0)) await leave();
+  if (over.length > 0) throw new Error(`words or signs stand over their frame: ${over.join(" | ")}`);
 };
 
 const spokenBy = (button: Element): string => button.getAttribute("aria-label") ?? button.textContent ?? "";

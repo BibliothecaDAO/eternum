@@ -73,10 +73,6 @@ interface OutpostParts {
   readonly cloth: BufferGeometry[];
 }
 
-export function parseOutpostKitPath(path: string): OutpostKind | null {
-  return OUTPOST_KIT.parse(path);
-}
-
 export function isProceduralOutpostKitPath(path: string): boolean {
   return OUTPOST_KIT.isPath(path);
 }

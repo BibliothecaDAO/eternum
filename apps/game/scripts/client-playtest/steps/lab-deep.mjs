@@ -176,7 +176,7 @@ const DEEP_TAKE_STATE = `JSON.stringify({
     const box = document.querySelector('[data-kit-sheet] [data-guard-survivors] [role="checkbox"]')?.getBoundingClientRect();
     return box ? [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.top + box.height / 2 - innerHeight / 2)] : null;
   })(),
-  entering: document.querySelector('[data-kit-sheet] [data-take-guard-loadout] [data-transfer-loadout="good"]')?.textContent ?? null,
+  entering: document.querySelector('[data-kit-sheet] [data-take-guard-loadout] [data-transfer-loadout="enters"]')?.textContent ?? null,
   guards: [...document.querySelectorAll("[data-kit-sheet] [data-guard-slot] [data-slot-count]")].map((tile) => tile.textContent),
   sent: (window.__labChain?.sent ?? []).filter(({ answered }) => answered.length > 0).map(({ command }) => command.kind),
   seatedOaths: (window.__labChain?.sent ?? []).flatMap(({ answered }) => answered).filter(({ model, value }) => model === "Guard" && value).map(({ value }) => Number(value.oaths)).pop() ?? null,
@@ -347,57 +347,6 @@ export const OATH_SLOTS_STEPS = [
       return played.watching && { watch: "oath-researched" };
     },
   ),
-  {
-    name: "read-oath-refusal",
-    play: async ({ browser }) => {
-      await readUntil(() => browser.read(elementAt("[data-research-footer]")), Boolean, SHEET_WAIT_MS);
-      return browser.read(`(() => {
-        const footer = document.querySelector("[data-research-footer]");
-        if (!footer) return { footer: false };
-        const box = (element) => {
-          const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
-          return { left, top, right, bottom, width, height };
-        };
-        const parts = [...footer.querySelectorAll('button, [role="img"][aria-label]')].map((element) => ({
-          text: element.getAttribute("aria-label") ?? element.textContent.trim(),
-          button: element.tagName === "BUTTON",
-          disabled: element.disabled === true,
-          clipped: element.scrollWidth > element.clientWidth + 1,
-          ...box(element),
-        }));
-        const overlaps = [];
-        parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
-          if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) overlaps.push([a.text, b.text]);
-        }));
-        return {
-          footer: true,
-          viewport: { width: innerWidth, height: innerHeight },
-          prices: parts.filter((part) => !part.button).map((part) => part.text),
-          actions: parts.filter((part) => part.button).map((part) => part.text),
-          blocked: parts.filter((part) => part.button && part.disabled).map((part) => part.text),
-          overlaps,
-          clipped: parts.filter((part) => part.clipped).map((part) => part.text),
-          outside: parts.filter((part) => part.left < 0 || part.right > innerWidth || part.top < 0 || part.bottom > innerHeight).map((part) => part.text),
-          smallTargets: parts.filter((part) => part.button && (part.height < 32 || part.width < 32)).map((part) => part.text),
-        };
-      })()`);
-    },
-    verify: ({ played }) =>
-      played.footer &&
-      played.prices.length === 1 &&
-      played.actions.length === 1 &&
-      played.blocked.length === 1 &&
-      played.blocked[0] === played.actions[0] &&
-      played.overlaps.length === 0 &&
-      played.clipped.length === 0 &&
-      played.outside.length === 0 &&
-      played.smallTargets.length === 0
-        ? completed(played)
-        : failed(
-            "The refused next Oath purchase's footer collides, is clipped, leaves the screen or has a small target",
-            played,
-          ),
-  },
   {
     name: "back-to-map",
     play: async ({ browser }) => {
@@ -574,12 +523,20 @@ export function raceBoardSteps() {
           PLAYABLE_WAIT_MS,
         );
         extraScreenshot("opening-line");
-        return { state };
+        browser.click(wordAt("opening.showLesson"));
+        const opened = await readUntil(
+          () => browser.read(OPENING_STATE),
+          ({ lines }) => lines[0]?.includes("Hold sites to earn"),
+          SHEET_WAIT_MS,
+        );
+        extraScreenshot("opening-why");
+        return { state, opened };
       },
       verify: ({ played }) =>
         played.state.moment === "deep" &&
         played.state.lines.length > 0 &&
-        played.state.lines[0].includes("Hold sites to earn") &&
+        !played.state.lines[0].includes("Hold sites to earn") &&
+        played.opened?.lines[0]?.includes("Hold sites to earn") &&
         !played.state.places.includes(HUD_WORDS.research)
           ? completed(played)
           : failed(
@@ -654,31 +611,21 @@ export function raceBoardSteps() {
           PLAYABLE_WAIT_MS,
         );
         extraScreenshot("aspect-standings");
-        browser.read(
-          `(() => { document.querySelector('[data-season-board] .season-board__rows')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
-        );
-        const members = await readUntil(
-          () => browser.read(RACE_BOARD_STATE),
-          (state) => state.members.visible,
-          PLAYABLE_WAIT_MS,
-        );
+        const ownRow = await wheelIntoView(browser, "[data-season-board] [data-roster] li[data-own]");
         extraScreenshot("aspect-members");
-        browser.read(
-          `(() => { document.querySelector('[data-season-board]')?.scrollIntoView({ block: 'start' }); return true; })()`,
-        );
-        return { race, members };
+        return { race, ownRow };
       },
       verify: ({ played }) => {
         const race = played.race?.race;
-        const members = played.members?.members;
+        const members = played.race?.members;
         const scoped = played.race?.scopes?.at(-1)?.structures ?? [];
         return race?.visible &&
-          members?.visible &&
+          played.ownRow &&
           race.text.includes("Luminary") &&
           race.text.includes("Prowess") &&
           race.text.includes("Havoc") &&
           race.text.includes("Insight") &&
-          race.text.includes(boardFigure(played.race.layout, LEADING_HEIGHT)) &&
+          race.text.includes(formatExact(LEADING_HEIGHT)) &&
           members.text.includes(formatExact(1_250)) &&
           members.text.includes(formatExact(3_750)) &&
           scoped.includes(7) &&
@@ -686,6 +633,26 @@ export function raceBoardSteps() {
           ? completed(played)
           : failed("The scoped native race must show four heights, and both members' Glory", played);
       },
+    },
+    {
+      name: "read-whats-new",
+      play: async ({ browser, extraScreenshot }) => {
+        await wheelIntoView(browser, WHATS_NEW_BUTTON);
+        browser.click(wordAt("app.whatsNew"));
+        const opened = await readUntil(() => browser.read(WHATS_NEW_NOTE), Boolean, SHEET_WAIT_MS);
+        extraScreenshot("whats-new");
+        browser.press("Escape");
+        const closed = await readUntil(
+          () => browser.read(WHATS_NEW_NOTE),
+          (note) => note === null,
+          SHEET_WAIT_MS,
+        );
+        return { opened, closed: closed === null, race: browser.read(RACE_BOARD_STATE).race };
+      },
+      verify: ({ played }) =>
+        played.opened && played.closed && played.race.text
+          ? completed(played)
+          : failed("What's new must open over the Season page and close back to it", played),
     },
     {
       name: "no-site-rank-requests",
@@ -698,6 +665,12 @@ export function raceBoardSteps() {
     },
   ];
 }
+
+const WHATS_NEW_BUTTON = `[data-season-board] button[aria-label=${JSON.stringify(wordAt("app.whatsNew"))}]`;
+
+const WHATS_NEW_ARTICLE = `[role="dialog"][aria-label=${JSON.stringify(wordAt("app.whatsNew"))}] article`;
+
+const WHATS_NEW_NOTE = `JSON.stringify(document.querySelector(${JSON.stringify(WHATS_NEW_ARTICLE)})?.getAttribute("aria-label") ?? null)`;
 
 const DEEP_DRAIN_STATE = `JSON.stringify({
   all: [...document.querySelectorAll("[data-deep-drain]")].map((node) => ({
@@ -990,10 +963,4 @@ async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   throw new Error(
     `The camera did not come within ${tolerance} of hex ${target.col},${target.row} in ${PAN_BURSTS} bursts: it stands at ${at.col},${at.row}`,
   );
-}
-
-const BOARD_FIGURES = { lanes: formatExact, towers: formatShort };
-
-function boardFigure(layout, figure) {
-  return BOARD_FIGURES[layout]?.(figure) ?? null;
 }

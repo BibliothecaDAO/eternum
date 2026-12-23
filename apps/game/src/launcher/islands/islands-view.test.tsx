@@ -12,10 +12,11 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { ISLANDS_PATH, NEXT_SEASON_PATH } from "../places-route";
 import { PlacePage } from "../place-page";
-import { CLOSED } from "./islands-screen";
 
+const CLOSED = words.launcherIslands.closed;
 const { blitz, frontier } = sharedWords.gameModeNames;
-const OPEN: BlitzQueue = { window: { open: true, opensAt: null, closesAt: null }, place: null, match: null };
+const OPEN: BlitzQueue = { window: { open: true, closesAt: null }, place: null, match: null };
+const CLOSED_QUEUE: BlitzQueue = { ...OPEN, window: { ...OPEN.window, open: false } };
 const CHAIN = "0x5245414c4d53";
 const JOINED = "2027-01-01T19:00:00.000Z";
 const served = { queue: OPEN as BlitzQueue | null, phases: [] as object[], games: [] as readonly object[] };
@@ -69,7 +70,8 @@ it.each([1440, 390])(
   async (width) => {
     const { page, says } = await stand(width);
     await says(words.blitzQueue.openNow);
-    await press(page, blitz);
+    expect(page.textContent).toContain(blitz);
+    await press(page, words.blitzQueue.openNow);
     served.queue = { ...OPEN, place: { joinedAt: JOINED, found: 2, noMatch: false } };
     await press(page, words.app.enter);
     await says(words.blitzQueue.finding(2, BLITZ_SEATS));
@@ -97,7 +99,7 @@ it("says no match was found when the window closed, and Close leaves the queue",
 });
 
 it.each([
-  ["a player while the server has no window", true, { ...OPEN, window: { ...OPEN.window, open: false } }],
+  ["a player while the server has no window", true, CLOSED_QUEUE],
   ["a player the server does not answer", true, null],
   ["a visitor", false, null],
 ])("offers no Blitz to %s", async (_who, signedIn, queue) => {
@@ -106,7 +108,7 @@ it.each([
   const { page, says } = await stand(390);
   await says(blitz);
   if (signedIn) await settled(() => expect(sent).toContain("GET"));
-  await settled(() => expect(page.textContent).toContain(`${blitz}${CLOSED.line}`));
+  await settled(() => expect(page.textContent).toContain(`${blitz}${CLOSED}`));
   expect(buttonSaying(page, blitz)).toBeUndefined();
   expect(buttonSaying(page, words.app.enter)).toBeUndefined();
   expect(page.textContent).not.toContain(words.blitzQueue.openNow);
@@ -119,7 +121,6 @@ it("leads who played last season and never opened its Results to the next one, w
   served.games = LAB_SCREENS["preseason-returning"].games;
   const { page, says, address } = await stand(390);
   await says(words.seasonNamed(1));
-  expect(buttonSaying(page, `${words.app.results}, ${words.seasonNamed(1)}`)).toBeDefined();
   expect(page.querySelectorAll("[data-cut-words]")).toHaveLength(0);
   await press(page, words.app.enter);
   expect(address()).toBe(NEXT_SEASON_PATH);
@@ -129,7 +130,8 @@ it("opens last season's Results from beside the next season", async () => {
   served.phases = [{ phase: "frontier", season: 2, startsAt: inDays(3), endsAt: inDays(53) }];
   served.games = LAB_SCREENS["preseason-returning"].games;
   const { page, says, address } = await stand();
-  await says(words.app.results);
+  await says(words.seasonNamed(1));
+  await press(page, words.seasonNamed(1));
   await press(page, words.app.results);
   expect(address()).toBe(resultsHref({ chainId: CHAIN, gameId: 3 }));
 });
@@ -137,33 +139,30 @@ it("opens last season's Results from beside the next season", async () => {
 it("leads Frontier to the sealed gate while its season has not begun", async () => {
   served.phases = [{ phase: "frontier", season: 2, startsAt: inDays(3), endsAt: inDays(53) }];
   const { page, address } = await stand();
-  await settled(() => expect(page.textContent).toMatch(new RegExp(`${frontier}.*Starts`)));
+  await settled(() => expect(page.textContent).toMatch(new RegExp(`${frontier}.*${words.seasonNamed(2)}.*Starts`)));
   await press(page, words.app.enter);
   expect(address()).toBe(NEXT_SEASON_PATH);
 });
 
 const entriesOn = (page: Element) =>
   [...page.querySelectorAll('a[href^="/g/"]')].map((link) => link.getAttribute("href"));
+const entryOf = (gameId: number) => buildEntryHref({ chainId: CHAIN, gameId });
 
-it.each([
-  ["two-games", [1, 5]],
-  ["five-games", [1, 4, 5, 6]],
-] as const)(
-  "stands every open game of %s on Frontier's island, each Enter leading to its own",
-  async (screen, open) => {
-    served.games = LAB_SCREENS[screen].games;
-    const { page, says } = await stand(390);
-    await says(words.play.rehearsal);
-    expect(page.querySelectorAll("[data-row]")).toHaveLength(served.games.length);
-    expect(entriesOn(page)).toEqual(open.map((gameId) => buildEntryHref({ chainId: CHAIN, gameId })));
-    expect(page.querySelector("[role=tab]")).toBeNull();
-  },
-);
+it("opens on the first game one can enter, and picking another turns the one Enter to it", async () => {
+  served.queue = CLOSED_QUEUE;
+  served.games = LAB_SCREENS["five-games"].games;
+  const { page, says } = await stand(390);
+  await says(words.play.rehearsal);
+  expect(page.querySelectorAll("[data-row]")).toHaveLength(served.games.length);
+  expect(entriesOn(page)).toEqual([entryOf(1)]);
+  await press(page, words.gameSpeed(4)!);
+  expect(entriesOn(page)).toEqual([entryOf(6)]);
+});
 
-it("stands one game on its island as its sign, with one Enter and no list", async () => {
+it("stands one game as one picked row, with one Enter", async () => {
+  served.queue = CLOSED_QUEUE;
   served.games = LAB_SCREENS["two-games"].games.slice(0, 1);
   const { page } = await stand(390);
-  await settled(() => expect(entriesOn(page)).toEqual([buildEntryHref({ chainId: CHAIN, gameId: 1 })]));
-  expect(page.querySelectorAll("[data-row]")).toHaveLength(0);
-  expect(buttonSaying(page, frontier)).toBeDefined();
+  await settled(() => expect(entriesOn(page)).toEqual([entryOf(1)]));
+  expect([...page.querySelectorAll("[data-row]")].map((row) => row.getAttribute("aria-pressed"))).toEqual(["true"]);
 });

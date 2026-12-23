@@ -1,0 +1,138 @@
+import { sizeWithin } from "../ui-layout";
+import type { UiLook } from "../ui-look";
+import { image, row, stack, type UiBox, type UiElement } from "../ui-node";
+import type { BadgeOptions } from "./badge";
+import { type PlaceWay, placePieceOf, slopeAcross } from "./place-piece";
+
+const GAP = 5;
+const PHONE = { height: 62, icon: 22, iconTop: 9, iconRise: 11, wordFoot: 25, wordRise: 13.5 } as const;
+const COMPUTER = { height: 84, icon: 30, iconTop: 13, iconRise: 14, wordFoot: 30, wordRise: 19.5 } as const;
+const COMPUTER_PIECE = 100;
+const HELD = { height: 96, room: 8 } as const;
+const ARROW = 11;
+
+export interface FootPlace {
+  key: string;
+  word: string;
+  iconUrl: string;
+  count?: BadgeOptions;
+  arrowUrl?: string;
+  chosen: boolean;
+  spoken: string;
+  press?: () => void;
+  attributes: Readonly<Record<string, string>>;
+}
+
+export interface PlaceFootOptions {
+  switching: { places: readonly FootPlace[]; element: UiElement };
+  before: readonly FootPlace[];
+  after: readonly FootPlace[];
+  held?: UiBox | null;
+  element: UiElement;
+}
+
+type Sized = UiBox & { width: number; height: number };
+
+interface Stone {
+  way: PlaceWay;
+  box: Sized;
+}
+
+const footButton = ({ spoken, press, chosen, attributes }: FootPlace): UiElement => ({
+  tag: "button",
+  label: spoken,
+  press,
+  voice: "tab",
+  attributes: {
+    ...attributes,
+    ...(chosen && { "aria-current": "page" }),
+    ...(press === undefined && { disabled: "" }),
+  },
+});
+
+const turnsAway = (one: PlaceWay, next: PlaceWay): boolean => one === "left" && next === "right";
+
+const waysOf = (count: number): PlaceWay[] => {
+  const middle = (count - 1) / 2;
+  return Array.from({ length: count }, (_, index) => (index < middle ? "left" : index > middle ? "right" : "middle"));
+};
+
+const widthOfEach = (ways: readonly PlaceWay[], room: number, height: number): number => {
+  const pairs = ways.slice(1).map((way, index) => turnsAway(ways[index]!, way));
+  const nested = pairs.filter((apart) => !apart).length;
+  return (room - GAP * pairs.length + slopeAcross(height) * nested) / ways.length;
+};
+
+const joined = (stones: readonly Stone[], element: UiElement): Sized => {
+  const height = Math.max(...stones.map(({ box }) => box.height));
+  let width = 0;
+  const placed = stones.map(({ way, box }, index) => {
+    const before = stones[index - 1];
+    if (before) width += GAP - (turnsAway(before.way, way) ? 0 : slopeAcross(Math.min(before.box.height, box.height)));
+    const offset = [width, (height - box.height) / 2] as const;
+    width += box.width;
+    return { ...box, offset };
+  });
+  return { ...stack(placed, { width, height, element }), width, height };
+};
+
+export const placeFootOf = (look: UiLook) => {
+  const { placePiece, piece } = placePieceOf(look);
+
+  const stoneOf = (
+    place: FootPlace,
+    way: PlaceWay,
+    size: (typeof PHONE | typeof COMPUTER) & { width: number },
+  ): Stone => {
+    const { width, height, icon } = size;
+    const { arrowUrl, press } = place;
+    const arrow = arrowUrl === undefined ? undefined : image(arrowUrl, ARROW);
+    return {
+      way,
+      box: {
+        ...placePiece(
+          {
+            ...place,
+            way,
+            countAt: [icon - 6, -3],
+            beside: arrow,
+            faint: press === undefined,
+            element: footButton(place),
+          },
+          size,
+        ),
+        width,
+        height,
+      },
+    };
+  };
+
+  const heldStone = (held: UiBox): Stone => {
+    const inside = sizeWithin(held, Infinity);
+    const height = Math.max(HELD.height, inside.height + HELD.room);
+    const width = inside.width + slopeAcross(height) * 2;
+    const centred = row([held], { width, height, align: "center", justify: "center" });
+    return { way: "middle", box: { ...piece([centred], { way: "middle" }, { width, height }), width, height } };
+  };
+
+  return ({ switching, before, after, held, element }: PlaceFootOptions, across?: number): UiBox => {
+    const [first, last] = [switching.places.length, switching.places.length + before.length];
+    const places = [...switching.places, ...before, ...after];
+    const ways: PlaceWay[] =
+      across === undefined ? places.map((_, index) => (index < last ? "left" : "right")) : waysOf(places.length);
+    const size =
+      across === undefined
+        ? { ...COMPUTER, width: COMPUTER_PIECE }
+        : { ...PHONE, width: widthOfEach(ways, across, PHONE.height) };
+    const stones = places.map((place, index) => stoneOf(place, ways[index]!, size));
+    return joined(
+      [
+        { way: "left", box: joined(stones.slice(0, first), switching.element) },
+        ...stones.slice(first, last),
+        ...(held ? [heldStone(held)] : []),
+        ...stones.slice(last),
+      ],
+      element,
+    );
+  };
+};

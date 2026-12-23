@@ -53,7 +53,7 @@ const LORE_MARKS: Record<NodeState, IconMeaning | undefined> = {
 
 export const castleScreen = (view: CastleScreen, { look, width, height }: FrameSpace): UiBox => {
   const { now, upgrade, lore } = view;
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: words.castle,
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
@@ -133,7 +133,6 @@ const loreCard = (node: TreeNode, open: (node: string) => void, look: HudLook): 
     title: node.name,
     pictureUrl: iconUrl(node.icon),
     pictureSize: LORE_ART,
-    inPanel: true,
     corner: mark && image(iconUrl(mark), LORE_MARK),
     state: node.state === "locked" && node.level === 0 ? "locked" : "plain",
     press: () => open(node.key),

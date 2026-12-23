@@ -1,6 +1,6 @@
 import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import type { HeraldFrontierLeaderboardEntry, HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
+import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import type { WorldChatMessage } from "@bibliothecadao/types";
 import {
   nativeFactModels,
@@ -16,7 +16,6 @@ export const LAB_GAME = {
   family: nativeIdentifiers.family.FRONTIER,
   url: "https://herald.lab.invalid",
 } as const;
-export const LAB_GAME_ENDS_AT = 30 * 86_400;
 export const LAB_LINKED_WALLET = "0x456";
 
 export type LabFact = { model: string; key: string; value: unknown };
@@ -47,7 +46,6 @@ export interface LabScenario {
   history?: HeraldHistoryEvent[];
   farSites?: Record<string, unknown>[];
   historyAnswersAt?: number;
-  board?: HeraldFrontierLeaderboardEntry[];
   startDevice?: () => void;
   wallet?: string;
   asks?: readonly StandingPrompt[];

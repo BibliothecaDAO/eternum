@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { useHudLayout, useHudTablet } from "@/hooks/helpers/use-compact-hud";
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { words } from "@/ui/design-system/kit/words";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { TroopType } from "@bibliothecadao/types";
@@ -29,6 +29,7 @@ export const FrontierResearch = ({
     castleLevel: realm.base.level,
     sending: actions.sending,
     fixFor: (need, node) => actions.fixFor(need, node, nodes ?? []),
+    perHour: actions.perHour,
     pick: setPicked,
     research: actions.research,
     close: onClose,
@@ -36,15 +37,14 @@ export const FrontierResearch = ({
   return null;
 };
 
-export const useResearchSheet = (given: Omit<ResearchView, "form" | "troop" | "pickTroop">): void => {
+export const useResearchSheet = (given: Omit<ResearchView, "troop" | "pickTroop">): void => {
   const desktop = useHudLayout() === "desktop";
-  const tablet = useHudTablet();
   const level = given.nodes?.find(({ key }) => key === given.picked)?.level;
   const choosing = `${given.picked}:${level}`;
   const [choice, setChoice] = useState<{ choosing: string; troop: TroopType } | null>(null);
   const troop = choice?.choosing === choosing ? choice.troop : null;
   const pickTroop = (picked: TroopType) => setChoice({ choosing, troop: picked });
-  const view: ResearchView = { ...given, troop, pickTroop, form: desktop ? "desktop" : tablet ? "tablet" : "phone" };
+  const view: ResearchView = { ...given, troop, pickTroop };
   useFrameSheet({
     label: words.research,
     place: "page",

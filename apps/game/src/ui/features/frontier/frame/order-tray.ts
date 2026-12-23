@@ -36,7 +36,7 @@ export const orderTray = (look: HudLook, view: OrderTrayView, width: number): Ui
     key: "order-tray",
     width,
     gap: 10,
-    pad: [10, 12, 10, 12],
+    pad: [6, 8, 6, 8],
     label: words[kind],
     attributes: HUD_PART,
     body: [
@@ -83,7 +83,7 @@ export const nextOrderTray = (look: HudLook, cancel: () => void, width: number):
   row(
     [
       kitOf(look).panel({
-        face: "panel",
+        face: "strip",
         section: true,
         grow: 2,
         attributes: HUD_PART,

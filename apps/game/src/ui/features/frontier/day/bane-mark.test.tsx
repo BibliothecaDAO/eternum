@@ -35,6 +35,7 @@ afterEach(() => {
 const lineOf = (kind: BoonKind, effect: "boon" | "bane", percent: number) =>
   words.dayBanner.boonLine(sharedWords.boons[kind][effect], words.dayBanner.boonFigures[kind], percent, "02:13");
 
+const onItsDay = "";
 const LINES: Record<BoonKind, { mark: "▾" | "▲"; line: string }> = {
   Worker: { mark: "▾", line: lineOf("Worker", "bane", 75) },
   Traveller: { mark: "▾", line: lineOf("Traveller", "bane", 75) },
@@ -44,7 +45,7 @@ const LINES: Record<BoonKind, { mark: "▾" | "▲"; line: string }> = {
 
 const onBaneDay = (kind: BoonKind | null) => {
   day.today = kind
-    ? [{ effect: "bane", kind, ...LINES[kind], icon: "bane-ash-fall", name: sharedWords.boons[kind].bane }]
+    ? [{ effect: "bane", kind, ...LINES[kind], onItsDay, icon: "bane-ash-fall", name: sharedWords.boons[kind].bane }]
     : [];
 };
 
@@ -177,6 +178,7 @@ describe("a bane day on the figures it cuts", () => {
         icon: "wheat",
         name: sharedWords.boons.Worker.boon,
         line: lineOf("Worker", "boon", 125),
+        onItsDay,
         mark: "▲",
       },
     ];
@@ -228,6 +230,7 @@ describe("a bane day on the figures it cuts", () => {
           bane: day.today[0],
         },
         look,
+        null,
       ),
     );
     expect(surface.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);

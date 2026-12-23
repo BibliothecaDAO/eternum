@@ -1,10 +1,9 @@
-import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppLabView } from "./app-lab";
-import { LAB_SHARE_CODE, LAB_SIGN_IN_EMAIL } from "./app-lab-fixtures";
+import { LAB_SIGN_IN_EMAIL } from "./app-lab-fixtures";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { leaveLauncherPages, standWithNoLand } from "@/testing/launcher-page";
 import { words as wordTable } from "@/ui/design-system/kit/words";
@@ -111,9 +110,14 @@ const renderLab = async (path: string) => {
 it.each([
   ["connect/start", wordTable.signIn.sendCode],
   ["connect/start-refused", "has an account"],
+  ["connect/start-busy", wordTable.signIn.networkBusy],
+  ["connect/start-no-mail", wordTable.signIn.codeNotSent(["discord", "google"])],
+  ["connect/start-no-codes", wordTable.signIn.noCodesToday(["discord", "google"])],
   ["connect/opening", "Opening Discord…"],
   ["connect/code", LAB_SIGN_IN_EMAIL],
   ["connect/code-refused", "Too many tries. Request a new code."],
+  ["connect/code-busy", wordTable.signIn.networkBusy],
+  ["connect/handoff-busy", wordTable.signIn.networkBusy],
   ["connect/handoff", wordTable.signIn.handoff("google")],
   ["connect/name", wordTable.profile.save],
   ["connect/name-email", wordTable.signIn.pickName],
@@ -131,54 +135,4 @@ it.each([
   );
   const lab = await renderLab(`/lab/app/first-visit/${page}`);
   expect(lab.textContent).toContain(words);
-});
-
-it("draws a new account's refused name as refused", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => new Response("{}")),
-  );
-  const lab = await renderLab("/lab/app/first-visit/connect/name-refused");
-  expect(lab.querySelector('input[aria-invalid="true"]')).not.toBeNull();
-});
-
-it.each([
-  ["pre-registration", []],
-  ["terms", []],
-])("lights the place of the page it draws at %s, as the app does", async (page, lit) => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => new Response("{}")),
-  );
-  const lab = await renderLab(`/lab/app/first-visit/${page}`);
-  const places = [...lab.querySelectorAll('[data-role="tab"]')];
-  expect(places).toHaveLength(5);
-  const current = places.filter((place) => place.getAttribute("aria-current") === "page");
-  expect(current.map((place) => place.textContent)).toEqual(lit);
-});
-
-it("derives createInvite aspect from the active Season player Aspect on home and from chosen order on pre-season screens", async () => {
-  await renderLab("/lab/app/home");
-  const homeInvite = await identity.client.createInvite();
-  expect(homeInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 3 });
-  expect(aspectName(homeInvite.aspect)).toBe("Havoc");
-  await act(async () => root?.unmount());
-  root = undefined;
-  container.remove();
-
-  await renderLab("/lab/app/preseason-chosen");
-  const chosenInvite = await identity.client.createInvite();
-  expect(chosenInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 1 });
-  expect(aspectName(chosenInvite.aspect)).toBe("Prowess");
-  await identity.client.chooseOrder(ordersOfAspect(2)[0]!.orderId);
-  const switchedInvite = await identity.client.createInvite();
-  expect(switchedInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 2 });
-  expect(aspectName(switchedInvite.aspect)).toBe("Luminary");
-  await act(async () => root?.unmount());
-  root = undefined;
-  container.remove();
-
-  await renderLab("/lab/app/realm-vault");
-  const vaultInvite = await identity.client.createInvite();
-  expect(vaultInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 1 });
 });

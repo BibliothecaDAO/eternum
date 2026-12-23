@@ -15,7 +15,7 @@ test("reads asked together are sent one after the other", async () => {
     send: async (_url, init) => {
       sent++;
       mostOpen = Math.max(mostOpen, ++open);
-      await Bun.sleep(1);
+      await new Promise((resolve) => setImmediate(resolve));
       open--;
       return blockAnswer(init);
     },

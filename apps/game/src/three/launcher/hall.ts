@@ -29,7 +29,7 @@ import { combineParts, cutStoneBlock, piece, type KitPart } from "@/three/struct
 import { gltfLoader } from "@/three/utils/gltf-loader";
 
 import { castShafts, floatMotes, lightFire, raiseBanner, rollMist, standBrazier } from "./dressing";
-import type { Pose } from "./camera-walk";
+import type { Pose } from "./camera-pose";
 import { castGlow } from "./glow";
 import { landPlace } from "./land";
 import type { LandSet } from "./land-set";

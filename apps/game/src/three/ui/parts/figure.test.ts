@@ -5,6 +5,8 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { FigureRoll } from "../figure-roll";
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
+import { sizeWithin } from "../ui-layout";
+import type { UiBox, UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 import type { FigureOptions } from "./figure";
 
@@ -51,9 +53,10 @@ it("answers a press and tells whether what it opens is open", () => {
 
 it("stands without a box until it is pointed at or opened", () => {
   const still = figure({ value: "120", press: () => {} });
-  expect([still.paint!.tile, still.paint!.fill, still.hover!.fill]).toEqual([undefined, undefined, APP_LOOK.hover]);
-  const { tile } = figure({ value: "120", press: () => {}, expanded: true }).paint!;
-  expect(tile).toEqual(APP_LOOK.surface.quiet.chosen.tile);
+  expect([still.paint!.rendered, still.paint!.fill, still.hover!.fill]).toEqual([undefined, undefined, APP_LOOK.hover]);
+  const { fill, border } = figure({ value: "120", press: () => {}, expanded: true }).paint!;
+  const { chosen } = APP_LOOK.surface.quiet;
+  expect([fill, border]).toEqual([chosen.fill, chosen.border]);
 });
 
 it("runs to its new value from the one it showed", () => {
@@ -78,4 +81,21 @@ it("stands as tall still as when it can be pressed, so a row that mixes both is 
   const still = heightOf({});
   expect(parseFloat(still)).toBeGreaterThan(0);
   expect(heightOf({ press: () => {} })).toBe(still);
+});
+
+it("burns behind its picture alone, and only when asked", () => {
+  const burning = (options: FigureOptions): UiBox[] => {
+    const every = (node: UiNode | false | null | undefined): UiBox[] =>
+      node && node.kind === "box" ? [node, ...node.children.flatMap(every)] : [];
+    return every(figure(options)).filter(({ paint }) => paint?.mist?.on === "burst");
+  };
+  expect(burning({ value: "5", iconUrl: "/i.webp" })).toEqual([]);
+  const [flames, ...others] = burning({ value: "5", caption: "Paid", iconUrl: "/i.webp", burning: true });
+  expect(others).toEqual([]);
+  expect(flames!.children).toMatchObject([{ kind: "image", url: "/i.webp" }]);
+});
+
+it("keeps a long value on one line in a narrow place", () => {
+  const long = figure({ value: "250,000 wheat to share", size: "huge" });
+  expect(sizeWithin(long, 160).height).toBeLessThanOrEqual(sizeWithin(long, 1_000).height);
 });

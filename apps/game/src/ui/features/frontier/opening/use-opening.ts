@@ -2,6 +2,8 @@ import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-fac
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
 import {
+  attacksToWin,
+  ATTACK_FORECAST_MODELS,
   type ExpeditionRules,
   DAILY_QUEST_MODELS,
   entityHomeNamespace,
@@ -23,7 +25,7 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { catalogAspectId, getNeighborHexes, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
+import { catalogAspectId, RealmLevels, RESOURCE_PRECISION_BIGINT, ResourcesIds } from "@bibliothecadao/types";
 import { useCallback, useEffect } from "react";
 import { sameValue, useKept } from "@/hooks/use-kept";
 
@@ -34,7 +36,6 @@ import { useQuestDockOpen } from "../day/quest-dock";
 import { dayClock } from "../hud/day-clock";
 import { ARMY_MODELS, type DockArmy, readDockArmies } from "../hud/dock-armies";
 import type { HudSurface } from "../hud/frontier-nav";
-import { useAspectBoard } from "../aspect/aspect-page";
 import { useRacesAspects } from "../aspect/races-aspects";
 import { readPickEffectBase } from "../pick-effect-text";
 import { buildingRate } from "../production/store-makers";
@@ -80,6 +81,7 @@ const OPENING_MODELS = [
   ...ARMY_MODELS,
   ...REALM_STORE_MODELS,
   ...RESEARCH_MODELS,
+  ...ATTACK_FORECAST_MODELS,
   "ResourceRule",
   "RingRules",
   "SliceRules",
@@ -215,7 +217,7 @@ type OpeningInputs = {
   reached: ReadonlySet<string>;
   openedSurface: HudSurface | null;
   now: number;
-  raceBoard: ReturnType<typeof useAspectBoard>;
+  sites: RealmSites;
   armies: DockArmy[];
   stores: RealmStores;
   researchTree: ReturnType<typeof readRealmResearchTree>;
@@ -243,7 +245,6 @@ function useOpeningReading(
   openedSurface: HudSurface | null,
   progress: OpeningProgress,
 ): OpeningReading {
-  const raceBoard = useAspectBoard();
   const playerAddress = useAccountStore((state) => state.account?.address ?? null);
   const questOpen = useQuestDockOpen();
   const { reached, seen, showing, confirmed, canEvaluate } = progress;
@@ -251,23 +252,29 @@ function useOpeningReading(
     (store: NativeFactStore, { defaultTick, blockTimestamp: now }: ChainTick): OpeningReading => {
       if (!realm) return readOpeningStep(null, null, { seen, showing, confirmed, canEvaluate });
       const stores = readRealmStores(store, realm, rules, defaultTick);
+      const armies = readDockArmies(store, safeInteger(realm.entity_id), defaultTick);
+      const sites = readRealmSites(store, realm, rules, now);
       const ctx = readOpeningContext(store, {
         rules,
         realm,
         reached,
         openedSurface,
         now,
-        raceBoard,
-        armies: readDockArmies(store, safeInteger(realm.entity_id), defaultTick),
+        sites,
+        armies,
         stores,
         researchTree: readRealmResearchTree(store, realm, defaultTick),
         playerAddress,
         questOpen,
       });
       const lineRules = readOpeningRules(store, rules, realm, stores, now);
-      return readOpeningStep(ctx, lineRules, { seen, showing, confirmed, canEvaluate });
+      const fight = {
+        firstFight: ctx.hasWonFight ? undefined : readFirstFight(store, armies, sites.standing, now),
+        firstWin: sites.won,
+      };
+      return readOpeningStep(ctx, lineRules && { ...lineRules, ...fight }, { seen, showing, confirmed, canEvaluate });
     },
-    [rules, realm, reached, openedSurface, raceBoard, playerAddress, questOpen, seen, showing, confirmed, canEvaluate],
+    [rules, realm, reached, openedSurface, playerAddress, questOpen, seen, showing, confirmed, canEvaluate],
   );
   return useTickSelection(OPENING_MODELS, select);
 }
@@ -297,7 +304,7 @@ function readOpeningContext(
     reached,
     openedSurface,
     now,
-    raceBoard,
+    sites,
     armies,
     stores,
     researchTree,
@@ -343,10 +350,8 @@ function readOpeningContext(
   const questReading = readDailyQuest(store, realm.game_id, home, now)?.reading.known;
   const dailyQuestClaimable = questReading?.state === "done";
   const dailyQuestClaimed = questReading?.state === "collected";
-  const race = raceBoard.known?.race;
   const hasEssence = (stores?.essence.amount ?? 0) > 0;
   const canResearch = canResearchNow(researchTree?.nodes);
-  const hasExplored = reached.has("explore") || hasExploredBeyondHomeRing(store, realm, rules, now);
   const clock = dayClock(rules, now);
   const dayEndingSoon = clock.tone === "ember" && clock.secondsLeft !== undefined;
 
@@ -355,7 +360,9 @@ function readOpeningContext(
     hasBarracks: getBuildingQuantity(home, FIRST_BUILD, store) > 0,
     troopsAtHome: stores?.troops.amount ?? 0,
     deployedArmies: armies.length,
-    hasExplored,
+    hasFoundEnemy: reached.has("explore") || sites.standing.length > 0 || sites.won !== undefined,
+    enemyStands: sites.standing.length > 0,
+    hasWonFight: reached.has("attack") || sites.won !== undefined,
     hasOpenOathPick,
     hasSwornOath,
     hasEssence,
@@ -372,7 +379,6 @@ function readOpeningContext(
     inEthereal,
     inDeep,
     dayEndingSoon,
-    hasAspectRace: race !== undefined,
     fragmentsSold: fragmentsSold(store, realm.game_id),
     outOfStamina,
     hasRelic,
@@ -387,26 +393,41 @@ function readOpeningContext(
   };
 }
 
-function hasExploredBeyondHomeRing(
+interface RealmSites {
+  standing: NativeRows["ExpeditionSite"][];
+  won: OpeningRules["firstWin"];
+}
+
+function readRealmSites(
   store: NativeFactStore,
   realm: NativeRows["Structure"],
   rules: ExpeditionRules,
   now: number,
-): boolean {
-  const spacing = rules.spacing;
-  const dailySite = expeditionRealmSite(rules, entityHomeNamespace(realm.entity_id), now);
-  const homeTile = dailySite ?? store.entityOccupancy(realm.game_id, realm.entity_id);
-  if (!homeTile) return false;
-  const homeRegionCol = Math.floor(homeTile.col / spacing);
-  const homeRegionRow = Math.floor(homeTile.row / spacing);
-  const ring = new Set<string>([
-    `${homeTile.col},${homeTile.row}`,
-    ...getNeighborHexes(homeTile.col, homeTile.row).map((hex) => `${hex.col},${hex.row}`),
-  ]);
-  const deep = store.get("DeepRules", { game_id: realm.game_id });
-  for (const tile of store.revealedInRegion(realm.game_id, spacing, { col: homeRegionCol, row: homeRegionRow })) {
-    if (tile.alt || (deep && isDeepTile(spacing, deep, tile))) continue;
-    if (!ring.has(`${tile.col},${tile.row}`)) return true;
-  }
-  return false;
+): RealmSites {
+  const home = expeditionRealmSite(rules, entityHomeNamespace(realm.entity_id), now);
+  if (!home) return { standing: [], won: undefined };
+  const region = { col: Math.floor(home.col / rules.spacing), row: Math.floor(home.row / rules.spacing) };
+  const sites = [...store.sitesInRegion(realm.game_id, rules.spacing, region)];
+  const reward = sites.find(({ clear }) => clear?.home_id === realm.entity_id && clear.reward)?.clear?.reward;
+  return {
+    standing: sites.filter(({ clear }) => clear === null),
+    won: reward
+      ? { resource: reward.resource_type, amount: Number(reward.amount) / Number(RESOURCE_PRECISION_BIGINT) }
+      : undefined,
+  };
+}
+
+function readFirstFight(
+  store: NativeFactStore,
+  armies: readonly DockArmy[],
+  standing: RealmSites["standing"],
+  now: number,
+): OpeningRules["firstFight"] {
+  const fights = standing.flatMap(({ game_id, entity_id, col, row }) =>
+    armies.flatMap(({ explorerId }) => {
+      const attacks = attacksToWin(store, { game_id, entity_id: explorerId }, { game_id, entity_id }, now);
+      return attacks === undefined ? [] : [{ tile: { col, row }, attacks }];
+    }),
+  );
+  return fights.toSorted((a, b) => (a.attacks ?? Infinity) - (b.attacks ?? Infinity))[0];
 }

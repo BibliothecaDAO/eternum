@@ -100,6 +100,11 @@ const HERALD_WORDS: Record<HeraldRouteName, Pick<PublicRouteSpec, "params" | "re
     params: `?model=Name, optional key fields or one indexed field of that model (&entity_id=...), &limit=1..${QUERY_PAGE_LIMIT} (default ${QUERY_PAGE_DEFAULT}), &after=<next>`,
     returns: "block, rows[] with hex-encoded values, and next (null on the last page)",
   },
+  entry: {
+    params: "?models=Name1,Name2 (every model when absent), optional ?actor=0x... and &visit=0x...",
+    returns:
+      'array of initial stream messages (hello, one snapshot per model, snapshot_end, then any newer changes); to continue live, open the stream with the same models and player and, after its hello, send {"type":"resume"} with the last message\'s epoch and seq',
+  },
   aspectMembers: {
     params: `?limit=1..${ROSTER_PAGE_LIMIT} (default ${ROSTER_PAGE_DEFAULT})&offset=0`,
     returns: `total, limit, offset, and members[] (${Object.values(ROSTER_MEMBER_FIELDS).join(", ")})`,
@@ -186,7 +191,7 @@ export const buildAgentPrompt = (routes: readonly PublicRouteSpec[]) => {
     `- Call GET ${heraldUrl}/games first.`,
     "- Pick the game whose name matches /^frontier-\\d+$/ for the season game.",
     "",
-    `Aspect IDs: ${aspectListLine}.`,
+    `Faction IDs (the data calls a Faction an aspect): ${aspectListLine}.`,
     "",
     "Units and encoding:",
     `- Snapshot row numbers are hex strings ("0x..."). Parse with BigInt(value) and divide raw resource, troop, or Glory amounts by ${precisionText} (10^9).`,
@@ -206,12 +211,12 @@ export const buildAgentPrompt = (routes: readonly PublicRouteSpec[]) => {
     `- ${LEADERBOARD_RULE}`,
     "",
     "Example questions you can answer for me:",
-    "1. Show the top Glory earners per Aspect this season.",
-    "2. Show my Aspect's standing (hyperstructure height, member count, top 10 Glory).",
-    "3. Export all Aspect rosters as a CSV.",
+    "1. Show the top Glory earners per Faction this season.",
+    "2. Show my Faction's standing (hyperstructure height, member count, top 10 Glory).",
+    "3. Export all Faction rosters as a CSV.",
     "4. Count realms created per UTC day.",
     "",
-    "My question: Show the top Glory earners per Aspect this season.",
+    "My question: Show the top Glory earners per Faction this season.",
   ].join("\n");
 };
 

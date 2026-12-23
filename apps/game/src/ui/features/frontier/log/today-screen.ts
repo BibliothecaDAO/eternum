@@ -1,21 +1,24 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type ClockPhrase, words } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip } from "@bibliothecadao/eternum";
 import { formatAmount, formatShort } from "@bibliothecadao/types";
 
-import { standingColor } from "../day/quest-standing";
 import { type DayClock, dayElapsedShare } from "../hud/day-clock";
 import type { DayGainsReading } from "./day-gains";
+import type { BoonToday } from "../day/boon-face";
+import { questPill, type QuestView } from "../frame/top-bar";
 import type { WeekDay } from "./quest-week";
 
 export interface TodayView {
   day: number | undefined;
   lastDay?: number;
   clock: DayClock;
+  quest: QuestView | null;
+  boons: readonly BoonToday[];
   week?: readonly WeekDay[];
   questFragments?: QuestFragmentDrip;
   gains: DayGainsReading;
@@ -23,6 +26,7 @@ export interface TodayView {
   close: () => void;
 }
 
+const BOON_PICTURE = 28;
 const CLOCK_TINTS = { calm: undefined, amber: "warn", ember: "bad" } as const satisfies Record<
   DayClock["tone"],
   "warn" | "bad" | undefined
@@ -38,14 +42,38 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
     maxHeight: height,
     attributes: { "data-kit-sheet": "", "data-today": "" },
     body: [
-      column([dayBar(view.clock, look), questsOf(view, look), kitOf(look).rule(), gainsOf(view.gains, look)], {
-        gap: 12,
-      }),
+      column(
+        [
+          dayBar(view.clock, look),
+          look.phone && view.quest && questPill(look, view.quest, "all"),
+          look.phone && boonsOf(view.boons, look),
+          questsOf(view, look),
+          kitOf(look).rule(),
+          gainsOf(view.gains, look),
+        ],
+        { gap: look.phone ? 8 : 12 },
+      ),
     ],
     actions: view.openRecap && [
       kitOf(look).button(words.today.yesterdaysRecap, view.openRecap, { iconUrl: iconUrl("arrow-right") }),
     ],
   });
+
+const boonsOf = (boons: readonly BoonToday[], { type, tone }: HudLook): UiNode | null =>
+  boons.length === 0
+    ? null
+    : column(
+        boons.map(({ kind, icon, onItsDay, effect }) =>
+          row(
+            [
+              image(iconUrl(icon), BOON_PICTURE),
+              text(onItsDay, type.label, effect === "boon" ? tone.good : tone.bane, { grow: 1 }),
+            ],
+            { key: kind, gap: 8, align: "center" },
+          ),
+        ),
+        { gap: 6 },
+      );
 
 const titleOf = ({ day, lastDay }: TodayView): string =>
   day !== undefined && lastDay !== undefined
@@ -110,16 +138,21 @@ const fragmentsPaid = (fragments: QuestFragmentDrip, look: HudLook): UiBox =>
 
 const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox => {
   const name = words.opening.weekDay(day, quest.name);
-  const idle = standing === "running" && when !== "today";
+  const isToday = when === "today";
+  const done = standing !== "running";
+  const missed = when === "past" && !done;
   return kitOf(look).mark({
     iconUrl: iconUrl(quest.icon),
     label: name,
     tip: name,
-    size: 32,
-    tint: standing === "running" ? undefined : standingColor(look, standing),
-    rim: when === "today" ? "ink" : undefined,
-    state: idle ? "faint" : "lit",
-    badge: { word: String(day), tint: when === "today" ? "ink" : "muted", face: "outlined" },
+    size: isToday ? 40 : 32,
+    state: done || isToday ? "lit" : "faint",
+    named: isToday ? { word: words.todayWord, width: 40 } : undefined,
+    badge: done
+      ? { iconUrl: iconUrl("check"), tint: "good", face: "filled" }
+      : missed
+        ? { iconUrl: iconUrl("close"), tint: "muted", face: "outlined" }
+        : { word: String(day), tint: isToday ? "ink" : "muted", face: "outlined" },
   });
 };
 

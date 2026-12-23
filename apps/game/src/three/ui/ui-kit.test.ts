@@ -7,7 +7,7 @@ it("names a panel by its title, or by a label it does not draw, and lights the c
   const drawn = [panel({ title: "Race", body: [] }), panel({ label: "Bane", chosen: true, body: [] })];
   expect(drawn.map(({ element, paint, children }) => [element!.label, paint, children.filter(Boolean).length])).toEqual(
     [
-      ["Race", APP_LOOK.surface.card.rest, 3],
+      ["Race", APP_LOOK.surface.card.rest, 2],
       ["Bane", APP_LOOK.surface.card.chosen, 1],
     ],
   );

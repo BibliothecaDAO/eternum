@@ -4,12 +4,14 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
 
 import { kitOf, button, TYPE, VIEW_STYLE } from "./ui-kit";
-import { UiLayout } from "./ui-layout";
+import { sizeWithin, UiLayout, type UiPlaced } from "./ui-layout";
 import { hudLook } from "./hud-look";
 import { APP_LOOK, type UiLook } from "./ui-look";
 import { column, stack, text, type UiNode } from "./ui-node";
+import { UiMistMemory } from "./ui-mist-memory";
 import { UiView } from "./ui-view";
 import { overPage } from "./ui-window";
+import { UI_SKIN } from "./ui-skin";
 
 const PAGE = { width: 1000, height: 600, phone: false, headInset: 0, footInset: 0 };
 const INK = [1, 1, 1, 1] as const;
@@ -169,7 +171,7 @@ it("cuts a long text above its bottom frame where no button stands at its foot",
     () => column([]),
   ).place(long, 0, 0, 330, 500);
   const scroller = placed.children.find(({ node }) => node.kind === "box" && node.scroll)!;
-  expect([placed.height, scroller.y + scroller.height]).toEqual([500, 486]);
+  expect([placed.height, scroller.y + scroller.height]).toEqual([500, 500 - APP_LOOK.window.bodyPad[2]]);
 });
 
 it("gives a lone button the whole foot, and two buttons, or one beside a note, their own width", () => {
@@ -181,7 +183,7 @@ it("gives a lone button the whole foot, and two buttons, or one beside a note, t
   const own = widthOfAct({ actions: [button("Back", () => {}), act] });
   expect(own).toBeLessThan(150);
   expect(widthOfAct({ actions: [act], note: text("Free", TYPE.body, INK) })).toBe(own);
-  expect(widthOfAct({ actions: [act] })).toBe(258);
+  expect(widthOfAct({ actions: [act] })).toBe(330 - UI_SKIN.window.corner * 2);
 });
 
 it("closes a list that asks for it on a press outside it, and leaves its opener's press to its opener", () => {
@@ -234,8 +236,8 @@ const titleStyleIn = (look: UiLook, width: number) => {
 it("draws a window's title in its look's own title letters, which fit the line laid out for them", () => {
   const match = hudLook("frontier", true);
   expect(titleStyleIn(match, 390)).toEqual(match.type.heading);
-  expect(titleStyleIn(APP_LOOK, 430)).toEqual({ ...APP_LOOK.type.title, size: 28 });
-  expect(titleStyleIn(APP_LOOK, 340)).toEqual({ ...APP_LOOK.type.title, size: 22 });
+  expect(titleStyleIn(APP_LOOK, 430)).toEqual({ ...APP_LOOK.type.title, size: 24 });
+  expect(titleStyleIn(APP_LOOK, 340)).toEqual({ ...APP_LOOK.type.title, size: 20 });
   for (const style of [titleStyleIn(match, 390), titleStyleIn(APP_LOOK, 430)])
     expect(style.size).toBeLessThan(style.line);
 });
@@ -289,4 +291,41 @@ it("wraps a foot's note beside its button, never under it", () => {
     (one) => one.children.length === 0 && one.textContent === line,
   )!;
   expect(parseFloat(note.style.height)).toBe(TYPE.body.line * 2);
+});
+
+it.each([330, 720])("keeps the mist in the head of a window %i wide, clear of its title and of all below", (width) => {
+  const drawn = frame({
+    title: "The rules of the Season",
+    closing: { label: "Close", iconUrl: "/close.png", close: () => {} },
+    width,
+    maxHeight: 500,
+    body: [column([], { height: 100 })],
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(drawn, 0, 0, width, 500);
+  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+  const title = every(placed).find(({ node }) => node.element?.tag === "h2")!;
+  const body = every(placed).find(({ node }) => node.kind === "box" && node.scroll)!;
+  const root = { ...placed, id: "page", children: [placed] };
+  const mists = new UiMistMemory(() => true);
+  mists.follow(root);
+  const { foot, words } = mists.shownOn(placed.id, drawn.paint!, "rest")!.behind.head!;
+  expect(foot).toBe(body.y);
+  expect(words[0]).toBeLessThanOrEqual(title.x);
+  expect(words[1]).toBeGreaterThanOrEqual(title.x + sizeWithin(title.node, title.width).width);
+});
+
+it("says its line right under its title, from the same left edge", () => {
+  const drawn = frame({ title: "Boards", line: "Seven of them", width: 340, maxHeight: 300, body: [] });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(drawn, 0, 0, 340, 300);
+  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+  const [title, line] = ["Boards", "Seven of them"].map(
+    (said) => every(placed).find(({ node }) => node.kind === "text" && node.text === said)!,
+  );
+  expect([line!.x, line!.y]).toEqual([title!.x, title!.y + title!.height]);
 });

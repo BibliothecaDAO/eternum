@@ -435,7 +435,25 @@ impl Hub {
         Some(session)
     }
 
-    pub fn attach(&mut self, ticket: u64, selection: &Selection, mut captured: Captured, sender: mpsc::Sender<Outgoing>, view: &View) -> Result<u64, String> {
+    pub fn attach(&mut self, ticket: u64, selection: &Selection, captured: Captured, sender: mpsc::Sender<Outgoing>, view: &View) -> Result<u64, String> {
+        let (state, entry) = self.enter(ticket, selection, captured, view)?;
+        let session = self.join(state, sender);
+        for text in entry {
+            self.transmit(session, text);
+        }
+        Ok(session)
+    }
+
+    pub fn page(&mut self, ticket: u64, selection: &Selection, captured: Captured, view: &View) -> Result<Vec<Arc<str>>, String> {
+        let (state, entry) = self.enter(ticket, selection, captured, view)?;
+        let state = self.states.get_mut(&state).expect("state");
+        if state.subscribers.is_empty() {
+            state.idle_since = Some(Instant::now());
+        }
+        Ok(entry)
+    }
+
+    fn enter(&mut self, ticket: u64, selection: &Selection, mut captured: Captured, view: &View) -> Result<(u64, Vec<Arc<str>>), String> {
         let streams = self.games.get(&selection.game).expect("capturing game");
         let start = streams.capturing[&ticket];
         let missed: Vec<Body> = streams.missed.iter().filter(|(seq, _)| *seq > start.published).map(|(_, body)| body.clone()).collect();
@@ -457,24 +475,26 @@ impl Hub {
                 (state, self.states[&state].seq)
             }
         };
-        let session = self.join(state, sender);
-        self.send_snapshot(session, boundary, &captured.snapshot, &captured.after);
-        self.replay_after(session, boundary);
-        Ok(session)
+        let mut entry = self.snapshot_texts(state, boundary, &captured.snapshot, &captured.after);
+        entry.extend(self.held_after(state, boundary));
+        Ok((state, entry))
+    }
+
+    fn held_after(&self, state: u64, seq: u64) -> Vec<Arc<str>> {
+        self.states[&state].ring.range(seq + 1..).map(|(_, (text, _))| text.clone()).collect()
     }
 
     fn replay_after(&mut self, session: u64, seq: u64) {
         let Some(current) = self.sessions.get(&session) else { return };
-        let held: Vec<Arc<str>> = self.states[&current.state].ring.range(seq + 1..).map(|(_, (text, _))| text.clone()).collect();
-        for text in held {
+        for text in self.held_after(current.state, seq) {
             self.transmit(session, text);
         }
     }
 
-    pub fn select_actor(&mut self, session: u64, actor: String, visit: Option<String>, view: &View) -> Result<(), String> {
+    pub fn select_actor(&mut self, session: u64, actor: Option<String>, visit: Option<String>, view: &View) -> Result<(), String> {
         let Some(current) = self.sessions.get(&session) else { return Ok(()) };
         let game = self.states[&current.state].game;
-        let mut subscription = Subscription::new(Selection { game, actor: Some(actor.clone()), visit: visit.clone() });
+        let mut subscription = Subscription::new(Selection { game, actor: actor.clone(), visit: visit.clone() });
         let expedition = subscription.expedition(view)?;
         let snapshot = subscription.snapshot(view)?;
         let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
@@ -489,7 +509,10 @@ impl Hub {
                 set.extend(rows.iter().cloned());
             }
         }
-        let mut out = format!("{{\"type\":\"scope\",\"epoch\":{},\"seq\":{seq},\"actor\":{}", quoted(&self.states[&state].epoch), quoted(&actor));
+        let mut out = format!("{{\"type\":\"scope\",\"epoch\":{},\"seq\":{seq}", quoted(&self.states[&state].epoch));
+        if let Some(actor) = &actor {
+            out.push_str(&format!(",\"actor\":{}", quoted(actor)));
+        }
         if let Some(visit) = &visit {
             out.push_str(&format!(",\"visit\":{}", quoted(visit)));
         }
@@ -803,16 +826,13 @@ impl Hub {
         seq + 1 >= oldest
     }
 
-    fn send_snapshot(&mut self, session: u64, boundary: u64, snapshot: &Rendered, after: &[Body]) {
-        let epoch = self.states[&self.sessions[&session].state].epoch.clone();
-        for (model, rows) in snapshot {
-            let out = format!("{{\"type\":\"snapshot\",\"epoch\":{},\"model\":{},\"rows\":{rows},\"seq\":{boundary}}}", quoted(&epoch), quoted(model));
-            self.transmit(session, Arc::from(out));
-        }
-        self.transmit(session, Arc::from(format!("{{\"type\":\"snapshot_end\",\"epoch\":{},\"seq\":{boundary}}}", quoted(&epoch))));
-        for body in after {
-            self.transmit(session, Arc::from(wire(body, &epoch, boundary)));
-        }
+    fn snapshot_texts(&self, state: u64, boundary: u64, snapshot: &Rendered, after: &[Body]) -> Vec<Arc<str>> {
+        let epoch = &self.states[&state].epoch;
+        let models = snapshot
+            .iter()
+            .map(|(model, rows)| format!("{{\"type\":\"snapshot\",\"epoch\":{},\"model\":{},\"rows\":{rows},\"seq\":{boundary}}}", quoted(epoch), quoted(model)));
+        let end = format!("{{\"type\":\"snapshot_end\",\"epoch\":{},\"seq\":{boundary}}}", quoted(epoch));
+        models.chain([end]).chain(after.iter().map(|body| wire(body, epoch, boundary))).map(Arc::from).collect()
     }
 
     pub fn hand_over(&self, view: &View) -> (Vec<HandedStream>, Vec<HandedMessage>) {

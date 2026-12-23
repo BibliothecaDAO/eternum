@@ -125,11 +125,8 @@ const PHONE_PLACE_PRESSES = {
   },
 };
 
-const DESKTOP_CHAT_STRIP = '[aria-label="Chat strip"]';
-
 export async function openPlace(browser, word) {
-  if (onADesktop() && word === HUD_WORDS.chat) browser.run(["click", DESKTOP_CHAT_STRIP]);
-  else if (onADesktop()) browser.clickTab(word);
+  if (onADesktop()) browser.tapPlace(word);
   else await PHONE_PLACE_PRESSES[word](browser);
 }
 
@@ -362,7 +359,10 @@ export const sheetButton = (pattern, within = "[data-kit-sheet]") => `JSON.strin
   };
 })())`;
 
-export const MERGE_CONFIRM_BUTTON = sheetButton("merge into", '[data-kit-sheet] [role="alertdialog"]');
+export const MERGE_CONFIRM_BUTTON = sheetButton(
+  wordAt("transferTroops.merge"),
+  '[data-kit-sheet] [role="alertdialog"]',
+);
 
 const DEPLOY_COUNT = "[data-kit-sheet] [data-size-row] input:not([type=range])";
 
@@ -677,7 +677,7 @@ const KEPT_PLACE_ON_DEPLOY = `JSON.stringify((() => {
   const start = sheet?.querySelector('[data-deploy-start] [role="meter"]');
   return {
     place: sheet?.querySelector('[aria-label="Army slots"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null,
-    troop: sheet?.querySelector('[data-deploy-troop][aria-pressed="true"]')?.getAttribute("aria-label") ?? null,
+    troop: sheet?.querySelector('[data-deploy-troop]:not([aria-pressed="false"])')?.getAttribute("aria-label") ?? null,
     oaths: Number(sheet?.querySelector("[data-deploy-kept-oaths] [data-kept-oaths]")?.dataset.keptOaths ?? 0),
     stamina: start?.hasAttribute("aria-valuenow") ? Number(start.getAttribute("aria-valuenow")) : null,
     most: start?.hasAttribute("aria-valuemax") ? Number(start.getAttribute("aria-valuemax")) : null,
@@ -778,7 +778,15 @@ export const buttonNamed = (name) => `JSON.stringify((() => {
   return { offset: [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)] };
 })())`;
 
+const QUEST_CHIP = "[data-daily-quest-chip]";
+
+async function showDailyQuestChip(browser) {
+  if (!onADesktop() && !browser.read(`Boolean(document.querySelector('${QUEST_CHIP}, [data-daily-quest]'))`))
+    browser.click(HUD_WORDS.today);
+}
+
 export async function openDailyQuestIfChip(browser) {
+  await showDailyQuestChip(browser);
   const ready = await readUntil(
     () =>
       browser.read(
@@ -788,6 +796,26 @@ export async function openDailyQuestIfChip(browser) {
     PLAYABLE_WAIT_MS,
   );
   if (ready && !ready.panel && ready.chip) browser.run(["click", "[data-daily-quest-chip]"]);
+}
+
+const DAILY_QUEST_CLAIM = `JSON.stringify((() => {
+  const panel = document.querySelector('[data-daily-quest]');
+  return {
+    text: panel?.textContent,
+    collect: [...(panel?.querySelectorAll('button') ?? [])].some((button) => button.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))} && !button.disabled),
+    collected: Boolean(panel?.querySelector('[data-quest-check]')),
+  };
+})())`;
+
+export async function claimTheDailyQuest({ browser, extraScreenshot }) {
+  await openDailyQuestIfChip(browser);
+  const readQuest = (isReady) => readUntil(() => browser.read(DAILY_QUEST_CLAIM), isReady, PLAYABLE_WAIT_MS);
+  const ready = await readQuest(({ collect, collected }) => collect || collected);
+  const before = extraScreenshot("quest-ready");
+  if (!ready?.collect) return { ready, before, collected: ready?.collected ?? false };
+  browser.click(wordAt("dayBanner.claim"));
+  const after = await readQuest(({ collected }) => collected);
+  return { ready, before, collected: after?.collected ?? false };
 }
 
 export async function openTheArmyPanel(browser) {
@@ -903,7 +931,7 @@ export function enterOnMap(place, reach = null) {
     name: "enter-on-map",
     play: async (context) => {
       const reached = (await reach?.(context)) ?? {};
-      const shown = (seen) => seen.playable && isIn(seen, place, "map");
+      const shown = (seen) => isIn(seen, place, "map");
       return { ...reached, settled: await settlesOn(context.browser, shown, SCENE_WAIT_MS) };
     },
     watchMs: 3_000,
@@ -921,7 +949,7 @@ async function settlesOn(browser, shown, timeoutMs) {
 }
 
 export async function arrives(browser, place, scene) {
-  const shown = (seen) => seen.playable && isIn(seen, place, scene);
+  const shown = (seen) => isIn(seen, place, scene);
   if (!(await waitFor(browser, shown, SCENE_WAIT_MS))) return false;
   await watchFor(SCENE_HOLD_MS);
   return shown(browser.observe());
@@ -930,7 +958,7 @@ export async function arrives(browser, place, scene) {
 async function enterAsTheRuleOpens({ browser }) {
   const opensRealm = browser.read("window.__eternumEntryOpensRealm?.() ?? null");
   if (opensRealm !== true) return { opensRealm };
-  const onTheRealm = await waitFor(browser, (seen) => seen.playable && isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
+  const onTheRealm = await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
   return { opensRealm, enteredOn: onTheRealm ? "hex" : null, ...(await goTo("Map", "map")({ browser })) };
 }
 
@@ -946,7 +974,8 @@ export function inScene(scene, place = scene === "map" ? "Map" : "Realm") {
       ? completed({ scene })
       : failed(
           `expected the ${scene} scene drawn with ${place} lit, saw the route on ${seen.scene ?? "no scene"}, ` +
-            `${seen.rendered ?? "no scene"} drawn ${describeLastDraw(seen.drawnMsAgo)}, ${seen.place ?? "nothing"} lit`,
+            `${seen.rendered ?? "no scene"} drawn ${describeLastDraw(seen.drawnMsAgo)}, ${seen.place ?? "nothing"} lit, ` +
+            (seen.playable ? "the gate gone" : "the gate still over it"),
         );
 }
 
@@ -957,6 +986,7 @@ const isDrawing = (seen) => seen.drawnMsAgo !== null && seen.drawnMsAgo <= SCENE
 const describeLastDraw = (drawnMsAgo) => (drawnMsAgo === null ? "never" : `${drawnMsAgo} ms ago`);
 
 export const isIn = (seen, place, scene) =>
+  seen.playable &&
   seen.scene === scene &&
   seen.rendered === scene &&
   isDrawing(seen) &&
@@ -1181,9 +1211,10 @@ export async function visitOtherRealms({ browser }) {
 async function visitRow(browser, index) {
   const before = browser.observe();
   const from = browser.read(ROUTE_HEX_EXPRESSION);
-  const row = await visitFromTheBoard(browser, index);
-  if (!row) return { row: null };
-  const realm = await arrives(browser, "Realm", "hex");
+  const visit = await visitFromTheBoard(browser, index);
+  if (!visit) return { row: null };
+  const { row } = visit;
+  const realm = visit.map && (await arrives(browser, "Realm", "hex"));
   const realmHex = browser.read(ROUTE_HEX_EXPRESSION);
   await pressPlace(browser, "Map");
   const map = await arrives(browser, "Map", "map");
@@ -1201,20 +1232,26 @@ async function visitRow(browser, index) {
   };
 }
 
+const RIVAL_ROWS = "[data-season-board] [data-roster] ol > li:has(button)";
+
 export async function visitFromTheBoard(browser, index) {
   await openPlace(browser, HUD_WORDS.season);
-  const rows = `[...document.querySelectorAll('button[aria-label^="#"]')].map((row) => row.getAttribute("aria-label"))`;
   const listed = await readUntil(
-    () => browser.read(`JSON.stringify(${rows})`),
+    () =>
+      browser.read(
+        `JSON.stringify([...document.querySelectorAll(${JSON.stringify(RIVAL_ROWS)})].map((row) => row.textContent))`,
+      ),
     (shown) => shown.length > index,
     SHEET_WAIT_MS,
   );
   const row = listed[index] ?? null;
   if (!row) return null;
-  browser.click(row);
-  await readUntil(() => browser.read(buttonNamed("Visit")), Boolean, SHEET_WAIT_MS);
-  browser.click("Visit");
-  return row;
+  browser.read(
+    `(() => { document.querySelectorAll(${JSON.stringify(RIVAL_ROWS)})[${index}].querySelector("button").click(); return true; })()`,
+  );
+  const map = await arrives(browser, "Map", "map");
+  if (map) await pressPlace(browser, "Realm");
+  return { row, map };
 }
 
 export async function selectTheReadiestArmy({ browser }) {
@@ -1323,6 +1360,7 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
       offered.push(offer);
       const selection = browser.observe().selection;
       taps.push({ at, offer, camera: selection?.camera ?? null, armySelected: Boolean(selection?.army) });
+      if (offer !== verb) await closeTheCardItOpened(browser);
       if (offer !== verb && !selection?.army) await focusTheArmyFromItsDock(browser);
       if (offer === verb) {
         const order = browser.read(ORDER_WORDS);
@@ -1349,6 +1387,17 @@ export async function orderBesideArmy({ browser, extraScreenshot }, verb) {
   }
   browser.press("Escape");
   return { army: armyName, armyId, armyAt, offered, offMap, taps };
+}
+
+const OPEN_CARD_CLOSE = `document.querySelector('[data-kit-sheet] button[aria-label="${HUD_WORDS.close}"]')`;
+
+async function closeTheCardItOpened(browser) {
+  if (!browser.read(`(() => { const close = ${OPEN_CARD_CLOSE}; close?.click(); return Boolean(close); })()`)) return;
+  await readUntil(
+    () => browser.read(`Boolean(${OPEN_CARD_CLOSE})`),
+    (open) => !open,
+    SHEET_WAIT_MS,
+  );
 }
 
 const OPEN_MAP_MARGINS = { side: 30, top: 140, bottom: 260 };
@@ -1563,7 +1612,10 @@ export const HUD_SHEETS = [
   ["today", (browser) => browser.click(HUD_WORDS.today)],
   [
     "quest",
-    (browser) => browser.read(`(() => { document.querySelector("[data-daily-quest-chip]")?.click(); return true; })()`),
+    async (browser) => {
+      await showDailyQuestChip(browser);
+      browser.read(`(() => { document.querySelector("[data-daily-quest-chip]")?.click(); return true; })()`);
+    },
   ],
 ];
 
@@ -1581,8 +1633,7 @@ const SPIRE_STATE = `JSON.stringify({
   depths: [...document.querySelectorAll("[data-spire-depth]")].map((row) => ({
     depth: row.dataset.spireDepth,
     line: row.dataset.spireWhy ?? null,
-    button: row.querySelector("button")?.textContent ?? null,
-    enabled: row.querySelector("button")?.disabled === false,
+    enabled: [...document.querySelectorAll("[data-kit-sheet] button")].some((button) => !button.disabled && button.getAttribute("aria-label") === ${JSON.stringify(`${wordAt("spire.enter")} `)} + row.dataset.spireDepth),
   })),
   commitment: document.querySelector("[data-spire-commitment]")?.textContent ?? null,
   text: document.querySelector("[data-kit-sheet]")?.innerText.replace(/\\s+/g, " ").trim() ?? null,
@@ -1619,17 +1670,21 @@ export async function readTheSpireCard({ browser }) {
   return { spire: "Spire", state };
 }
 
+const SPIRE_COMMITMENT = new RegExp(
+  `^${wordTemplateAt("spire.commits", ["|", "|"]).split("|").map(exactly).join(".+")}$`,
+);
+
 export function spireCardOffers(layer) {
   return ({ played, seen }) => {
     const shown = { ...played.state, pressed: seen.pressed };
     if (shown.sheet !== "Spire") return failed(`Spire opened ${shown.sheet ?? "no card"}, not the spire's`, shown);
     if (!shown.army) return failed("Spire dropped the army", shown);
-    const offered = shown.depths.map(({ depth, line, button, enabled }) => `${depth}|${line}|${button}|${enabled}`);
+    const offered = shown.depths.map(({ depth, line, enabled }) => `${depth}|${line}|${enabled}`);
     const line = layer === layerName(3) ? wordAt("deep.wayDownOpen") : null;
-    const expected = [`${layer}|${line}|Enter|true`];
+    const expected = [`${layer}|${line}|true`];
     if (JSON.stringify(offered) !== JSON.stringify(expected))
       return failed(`the card offers ${offered.join(", ")}`, shown);
-    if (!/^.+ stays until the day ends \(.+\)$/.test(shown.commitment ?? ""))
+    if (!SPIRE_COMMITMENT.test(shown.commitment ?? ""))
       return failed("the card does not say what entering commits the army to", shown);
     return completed(shown);
   };
@@ -1756,12 +1811,11 @@ export const RACE_BOARD_STATE = `JSON.stringify((() => {
     const node = document.querySelector(selector);
     const rect = node?.getBoundingClientRect();
     const pictures = [...(node?.querySelectorAll('[role="img"][aria-label]') ?? [])].map((picture) => picture.getAttribute("aria-label"));
-    return { text: [node?.textContent ?? "", ...pictures].join(" "), visible: Boolean(rect && rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight) };
+    return { text: [node?.textContent ?? "", ...pictures].join(" "), visible: Boolean(rect && rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.top < innerHeight) };
   };
-  return { race: read('[data-season-board] .season-board__aspects'), members: read('[data-season-board] .season-board__rows'),
+  return { race: read('[data-season-board] section[aria-label=${JSON.stringify(wordAt("aspectPage.race"))}]'), members: read('[data-season-board] [data-roster]'),
     banner: read('[data-daily-quest]'),
-    scopes: window.__labChain?.scopes ?? [],
-    layout: document.querySelector('[data-season-board]')?.dataset.seasonBoard ?? null };
+    scopes: window.__labChain?.scopes ?? [] };
 })())`;
 
 const UNFOLD_TUTORIAL = `JSON.stringify((() => { const fold = document.querySelector('[data-tutorial-form="reminder"] button[aria-label=${JSON.stringify(HUD_WORDS.showLesson)}]'); fold?.click(); return Boolean(fold); })())`;
@@ -1874,7 +1928,7 @@ export function mergeCardOpen({ played }) {
   if (Object.keys(played.tiles ?? {}).length !== 2)
     return failed("the map does not draw the realm's two armies", played);
   if (!played.state?.sheet) return failed("the right-click on the other army opened no card", played);
-  const merge = played.state.buttons.find((text) => text.startsWith("Merge into"));
+  const merge = played.state.buttons.find((text) => text.startsWith(wordAt("transferTroops.merge")));
   return merge ? completed({ ...played, merge }) : failed("the card offers no Merge", played);
 }
 
@@ -1928,7 +1982,7 @@ export function reloadOn(place, scene, labScenario = null) {
     browser.run(["eval", reload]);
     const back = await waitFor(
       browser,
-      (seen) => seen.timeOrigin !== before.timeOrigin && seen.playable && isIn(seen, place, scene),
+      (seen) => seen.timeOrigin !== before.timeOrigin && isIn(seen, place, scene),
       PLAYABLE_WAIT_MS,
     );
     if (back) await watchFor(SCENE_HOLD_MS);
@@ -1955,22 +2009,6 @@ export const firstEntrySteps = () => {
       sends: 0,
     }),
   ];
-};
-
-export const UNMEASURED_COMMANDS = {
-  Battle:
-    "lab-deep-army-battle checks army-vs-army attacks in the Deep on desktop and phone; no lab-actions step times it",
-  InteractSite: "lab-map-sites checks a Well and a Shrine on desktop and phone; no lab-actions step times it",
-  ClaimDailyQuest: "lab-daily-quest checks collection on desktop and phone; no lab-actions step times it",
-  ApplyRelic: "army relic activation has a control, but no lab-actions step times it",
-  BuyItem: "shop item purchase is covered by match-shop.test.tsx and shop-scenario.ts; no lab-actions step times it",
-  BuyGiftSeal:
-    "gift Seal purchase is covered by match-shop.test.tsx and shop-scenario.ts; no lab-actions step times it",
-  MarkGameSettled:
-    "sent by the value relay's operator once a season's game has ended (apps/value-relay), never by a player",
-  SetEntityName: "no control in the game sends it",
-  SetRealmSkin:
-    "sent from the app's Cosmetics page outside a match (shell/cosmetics/realm-skin-equip.ts); the lab-actions lists time presses on the lab game's map, and no list drives an app page yet",
 };
 
 export const BARRACKS = "Barracks";

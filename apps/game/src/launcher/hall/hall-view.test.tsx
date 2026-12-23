@@ -1,16 +1,34 @@
 import type { AccountHistory, AccountPartner, InvitedFriends, Session } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { SEAL_PRICE_CENTS, SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
-import { formatDollars, formatOrdinal, rankName, sharedWords, StructureType } from "@bibliothecadao/types";
+import {
+  catalogOrder,
+  formatDollars,
+  formatOrdinal,
+  rankName,
+  sharedWords,
+  StructureType,
+} from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
+import { Link } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+interface RosterRead {
+  data?: { members: Record<string, unknown>[] };
+}
 
 const reads = vi.hoisted(() => ({
   games: [] as Record<string, unknown>[],
-  results: { isError: false, isPending: false, error: null as Error | null, data: { games: [] as unknown[] } },
+  results: {
+    isError: false,
+    isPending: false,
+    error: null as Error | null,
+    data: { games: [] as unknown[], failures: [] as unknown[] },
+  },
   guardian: null as Error | null,
-  rosters: [] as { data?: { members: Record<string, unknown>[] } }[],
+  rosters: [] as RosterRead[],
+  rosterOf: null as ((game: { gameId: number }) => RosterRead[]) | null,
   refetch: vi.fn(),
 }));
 vi.mock("@/shell/herald", async (importOriginal) => ({
@@ -25,7 +43,7 @@ vi.mock("@/shell/herald", async (importOriginal) => ({
   useDirectory: () => ({ isError: false, isPending: false, data: { games: reads.games } }),
   useRecentResults: () => ({ ...reads.results, refetch: reads.refetch }),
   useLeaderboard: () => ({ data: undefined }),
-  useAllAspectRosters: () => reads.rosters,
+  useAllAspectRosters: (game: { gameId: number } | null) => (game && reads.rosterOf?.(game)) ?? reads.rosters,
 }));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
@@ -36,7 +54,8 @@ import { answerWalletReads } from "@/shell/lab/lab-wallet";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { gameRefOf } from "@/shell/herald";
 import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
-import { resultsHref } from "@/shell/season-tab/results-link";
+import { SeasonRewardContext } from "@/shell/value/season-reward-context";
+import { gameKeyOf, resultsHref } from "@/shell/season-tab/results-link";
 import { linkWalletHref, PROFILE_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { purchaseSummary } from "@/shell/shop/fragment-payment";
@@ -96,6 +115,11 @@ beforeEach(() => {
   vi.spyOn(identityClient, "accountHistory").mockResolvedValue({ purchases: [], credits: [], gifts: [], redeemed: [] });
   vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
   vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: [], leader: null });
+  vi.spyOn(identityClient, "getOrderIntent").mockResolvedValue({ order: null, members: {} });
+  vi.spyOn(identityClient, "createInvite").mockResolvedValue({ code: "PRE12345", aspect: null });
+  vi.spyOn(identityClient, "inviteClaimOpen").mockResolvedValue(true);
+  vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
+  vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
   useIdentitySessionStore.setState({ status: "signed-in", session: playerNamed("Maelis"), error: null });
 });
 
@@ -106,9 +130,10 @@ afterEach(async () => {
   useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
   useConnectStore.setState({ request: null, nameDismissed: false });
   reads.games = [];
-  reads.results = { isError: false, isPending: false, error: null, data: { games: [] } };
+  reads.results = { isError: false, isPending: false, error: null, data: { games: [], failures: [] } };
   reads.guardian = null;
   reads.rosters = [];
+  reads.rosterOf = null;
   reads.refetch.mockReset();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -193,7 +218,7 @@ it("offers to link a wallet where the player's Realms would stand, and asks for 
   const asked = relayAnswers(() => holding());
   const { page } = await openHall();
   expect(asked.join(" ")).not.toContain(HELD_REALMS);
-  await press(page, words.linkWallet);
+  await press(page, words.yourRealms);
   expect(dialogIn(page)).not.toBeNull();
 });
 
@@ -368,7 +393,7 @@ it("keeps a past Blitz game among the wins with the place its board gives, and o
         typeof blitzStandings.useBlitzStandingsOf
       >,
   );
-  reads.results = { ...reads.results, data: { games: [PAST_BLITZ] } };
+  reads.results = { ...reads.results, data: { games: [PAST_BLITZ], failures: [] } };
   const { page } = await openHall(`${PROFILE_PATH}#wins`);
   const row = buttonSaying(page, sharedWords.gameModeNames.blitz)!;
   expect(row.textContent).toContain(formatOrdinal(2));
@@ -379,7 +404,7 @@ it("keeps a past Blitz game among the wins with the place its board gives, and o
 it("gives no podium to a Blitz match its player ended first without a point", async () => {
   const board = vi.spyOn(blitzStandings, "useBlitzStandingsOf");
   const drawn = vi.spyOn(hallScreens, "hallScreen");
-  reads.results = { ...reads.results, data: { games: [PAST_BLITZ] } };
+  reads.results = { ...reads.results, data: { games: [PAST_BLITZ], failures: [] } };
   for (const [points, isPodium] of [
     [40, true],
     [0, false],
@@ -454,17 +479,59 @@ it("says when the friends cannot be read and asks again, never showing none", as
   await settled(() => expect(page.querySelectorAll("[data-friend-state]")).toHaveLength(3));
 });
 
-it("gives a player with no friends yet their invite link, and says what an invited friend starts with", async () => {
-  vi.spyOn(identityClient, "getOrderIntent").mockResolvedValue({ order: null, members: {} });
-  vi.spyOn(identityClient, "createInvite").mockResolvedValue({ code: "PRE12345", aspect: null });
-  const { page } = await openHall(REFERRALS_PATH, 390);
-  await settled(() => expect(page.textContent).toContain(words.referrals.noFriends));
-  await press(page, words.referrals.invite);
-  await settled(() => expect(dialogIn(page)?.querySelector('[data-invite-code="PRE12345"]')).not.toBeNull());
-  const invite = dialogIn(page)!;
-  expect(buttonSaying(invite, words.invite.copy)?.disabled).toBe(false);
-  expect(buttonSaying(invite, words.invite.post)?.disabled).toBe(false);
-  expect(invite.textContent).toContain(words.referrals.picksAspect);
+const ownCode = (page: Element) => page.querySelector("[data-invite-code]")?.textContent;
+
+it("gives a player their invite link on the Friends page itself, on a phone and a computer", async () => {
+  for (const width of [390, 1440]) {
+    const { page } = await openHall(REFERRALS_PATH, width);
+    await settled(() => expect(ownCode(page)).toContain("PRE12345"));
+    expect(dialogIn(page)).toBeNull();
+    expect(buttonSaying(page, words.invite.copy)?.disabled).toBe(false);
+    expect(buttonSaying(page, words.invite.post)?.disabled).toBe(false);
+    expect(page.textContent).toContain(words.referrals.reward);
+    expect(page.textContent).toContain(words.referrals.picksAspect);
+    expect(page.textContent).toContain(words.referrals.noFriends);
+    await leaveLauncherPages();
+  }
+});
+
+it("makes no invite link until the Friends page is opened", async () => {
+  const { page } = await openHall();
+  await settled(() => expect(page.querySelector("[data-player-name]")).not.toBeNull());
+  expect(identityClient.createInvite).not.toHaveBeenCalled();
+  await press(page, words.hall.tabs.friends);
+  await settled(() => expect(ownCode(page)).toContain("PRE12345"));
+});
+
+it("offers no copy or post while the link is made, says when it cannot be, and makes it on Try again", async () => {
+  let refuse = (_: Error) => {};
+  const made = vi
+    .mocked(identityClient.createInvite)
+    .mockImplementationOnce(() => new Promise((_, reject) => (refuse = reject)))
+    .mockRejectedValueOnce(new Error("down"));
+  const { page } = await openHall(REFERRALS_PATH);
+  await settled(() => expect(made).toHaveBeenCalled());
+  expect(buttonSaying(page, words.invite.copy)).toBeUndefined();
+  expect(page.textContent).not.toContain(words.invite.failed);
+  await act(async () => refuse(new Error("down")));
+  await vi.waitFor(() => expect(page.textContent).toContain(words.invite.failed), { timeout: 4_000 });
+  expect(page.textContent).toContain(words.referrals.noFriends);
+  await press(page, words.tryAgain);
+  await settled(() => expect(buttonSaying(page, words.invite.copy)?.disabled).toBe(false));
+});
+
+it("says whose invite a player joined once they can join no other", async () => {
+  const friend = { kind: "aspect", chainId: null, gameId: null, moment: 1, name: "Emberhand" } as const;
+  vi.mocked(identityClient.joinedShare).mockResolvedValue(friend);
+  const { page: open } = await openHall(REFERRALS_PATH);
+  await settled(() => expect(ownCode(open)).toContain("PRE12345"));
+  expect(open.textContent).not.toContain(words.sealCode.joinedInvite(friend.name));
+  await leaveLauncherPages();
+  appQueryClient.clear();
+
+  vi.mocked(identityClient.inviteClaimOpen).mockResolvedValue(false);
+  const { page: closed } = await openHall(REFERRALS_PATH);
+  await settled(() => expect(closed.textContent).toContain(words.sealCode.joinedInvite(friend.name)));
 });
 
 it("shows another player's hall with their face and name, and no tab of theirs", async () => {
@@ -474,6 +541,37 @@ it("shows another player's hall with their face and name, and no tab of theirs",
   expect(page.textContent).toContain(words.profile.noGames);
   await press(page, words.chat.message);
   expect(whereIs(page)).toBe(CHAT_PATH);
+});
+
+it("goes back from another player's page to where it was opened, and home when it was opened by its address", async () => {
+  const board = <Link to="/p/qc7af5">Rowan on the board</Link>;
+  const { page } = await openLauncherPage({ "/season": board, "/p/:player": <HallView /> }, { at: "/season" });
+  await press(page, "Rowan on the board");
+  expect(page.querySelector("[data-hall]")).not.toBeNull();
+  await press(page, `${words.back}, ${words.hall.title}`);
+  expect(buttonSaying(page, "Rowan on the board")).toBeDefined();
+  const { page: byAddress } = await openHall("/p/qc7af5");
+  await press(byAddress, `${words.back}, ${words.hall.title}`);
+  expect(whereIs(byAddress)).toBe("/");
+});
+
+it("opens the wallet of a player owed a prize on the prize, with its Link alone", async () => {
+  const prize = { seasonTitle: "Season 1", status: "waiting", deadline: 9, secondsLeft: 9, urgent: false } as const;
+  const { page } = await openLauncherPage(
+    {
+      [PROFILE_PATH]: (
+        <SeasonRewardContext.Provider value={prize}>
+          <HallView />
+        </SeasonRewardContext.Provider>
+      ),
+    },
+    { at: WALLET_PATH },
+  );
+  const wallet = page.querySelector('[data-hall="wallet"]')!;
+  expect(buttonSaying(wallet, words.seasonReward.linkAction)).toBeDefined();
+  expect(buttonSaying(wallet, words.fragmentsPage.linkWallet)).toBeUndefined();
+  const said = wallet.textContent!;
+  expect(said.indexOf(words.seasonReward.linkAction)).toBeLessThan(said.indexOf(sharedWords.fragments.other));
 });
 
 it("offers a visitor who is not signed in no message to another player", async () => {
@@ -537,6 +635,23 @@ it("names another player's Realm from its Aspect's roster, and says they have no
   await settled(() => expect(none.page.textContent).toContain(words.hall.noRealm));
 });
 
+it("gives a player their place among every Faction's players, once each Faction's roster is read", async () => {
+  reads.games = [LIVE_SEASON];
+  const member = (entity_id: string, owner: string, glory: string) => ({ entity_id, owner, realm_id: 1, glory });
+  const first = { data: { total: 2, members: [member("1", "0x9", "900"), member("2", "0x111", "300")] } };
+  const second = { data: { total: 1, members: [member("3", "0x8", "600")] } };
+  const placeOn = (page: Element) => page.textContent?.includes(words.hall.inTheRace);
+  reads.rosters = [first, {}];
+  const reading = await openHall("/p/qc7af5");
+  await settled(() => expect(reading.page.textContent).toContain(canonicalRealm(1).name));
+  expect(placeOn(reading.page)).toBe(false);
+  await reading.leave();
+  reads.rosters = [first, second];
+  const read = await openHall("/p/qc7af5");
+  await settled(() => expect(placeOn(read.page)).toBe(true));
+  expect(read.page.textContent).toContain(formatOrdinal(3));
+});
+
 it("marks an Ancient Seal's holder with no game open, the player's own and another's", async () => {
   const marked = (page: Element) => page.querySelector("[data-seal-holder]") !== null;
   const realm = { structures: [HAVOC_REALM] };
@@ -554,6 +669,43 @@ it("marks an Ancient Seal's holder with no game open, the player's own and anoth
   const without = await openHall("/p/qc7af5");
   await settled(() => expect(without.page.textContent).toContain(canonicalRealm(1).name));
   expect(marked(without.page)).toBe(false);
+});
+
+it("shows another player's Order and Seal from the season they were opened from, a finished one named by its title", async () => {
+  const finished = {
+    ...LIVE_SEASON,
+    game_id: 9,
+    season_number: 1,
+    status: "Settled",
+    clock: { start_main_at: 1, end_at: 2 },
+  };
+  const { order } = canonicalRealm(1);
+  reads.games = [LIVE_SEASON];
+  reads.results = { ...reads.results, data: { games: [finished], failures: [] } };
+  reads.rosterOf = ({ gameId }) =>
+    gameId === finished.game_id
+      ? [{ data: { members: [{ owner: "0x111", realm_id: 1, glory: "0", ancient_seal: true }] } }]
+      : [{ data: { members: [] } }];
+  const { page } = await openHall(
+    `/p/qc7af5?season=${gameKeyOf({ chainId: finished.chainId, gameId: finished.game_id })}`,
+  );
+  await settled(() =>
+    expect(page.querySelector("[data-player-order]")?.textContent).toBe(catalogOrder(order).orderName),
+  );
+  expect(page.querySelector("[data-seal-holder]")).not.toBeNull();
+  expect(page.textContent).toContain(words.seasonNamed(1));
+  expect(page.textContent).not.toContain(words.hall.theirSeason);
+});
+
+it("shows another player's Order from the running season", async () => {
+  reads.games = [LIVE_SEASON];
+  reads.rosters = [{ data: { members: [{ owner: "0x111", realm_id: 1, glory: "0" }] } }];
+  const { page } = await openHall("/p/qc7af5");
+  const { order } = canonicalRealm(1);
+  await settled(() =>
+    expect(page.querySelector("[data-player-order]")?.textContent).toBe(catalogOrder(order).orderName),
+  );
+  expect(page.textContent).toContain(words.hall.theirSeason);
 });
 
 it("frames the player's name by their eternal Glory, their own and another's, and never one that is not known", async () => {
@@ -577,6 +729,10 @@ it("frames the player's name by their eternal Glory, their own and another's, an
   const unknown = await openHall("/p/qc7af5");
   await settled(() => expect(unknown.page.textContent).toContain(canonicalRealm(1).name));
   expect(unknown.page.querySelectorAll("[data-glory-tier]")).toHaveLength(0);
+  await unknown.leave();
+  reads.games = reads.games.map((game) => ({ ...game, status: "Settled" }));
+  const betweenSeasons = await openHall();
+  await settled(() => expect(tierOf(betweenSeasons.page)).toBe("gold"));
 });
 
 it("puts the Shop before sending LORDS out, and names the backup wallet with the way to remove it", async () => {
@@ -588,7 +744,11 @@ it("puts the Shop before sending LORDS out, and names the backup wallet with the
   const said = page.textContent!;
   expect(said.indexOf(words.wallet.spendLords)).toBeLessThan(said.indexOf(words.hall.sendLords));
   await press(page, words.wallet.backup.remove);
-  await settled(() => expect(document.body.textContent).toContain(words.wallet.backup.removeLine));
+  await settled(() =>
+    expect(document.body.textContent).toContain(
+      words.wallet.backup.removeLine(shortAddress(LAB_WALLET_STANDINGS.held.backup)),
+    ),
+  );
 });
 
 it("shows no way to a backup in the Wallet while no backup page is published", async () => {

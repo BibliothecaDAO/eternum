@@ -1,7 +1,6 @@
 import { homeIcon, homeKind, realmSkinPainting, type HomePaintingKind } from "./home-icons";
 import {
   ARMY_RELIC_KINDS,
-  aspectName,
   BuildingType,
   type DeepSiteFamily,
   deepSites,
@@ -14,9 +13,13 @@ import {
   type AspectId,
   type GameModeName,
   type StragglerModel,
+  type Troops,
+  type TroopSkin,
 } from "@bibliothecadao/types";
 import {
   frontierBeast,
+  homeTroopSkin,
+  type HomeTroops,
   isGuardedSite,
   nativeGameModeOfFamily,
   readFrontierBeast,
@@ -239,15 +242,27 @@ export function troopMeaning(troops: { category: string; tier: string }): IconMe
   return name;
 }
 
+export function troopSkinMeaning({ paint }: Pick<TroopSkin, "paint">): IconMeaning {
+  const meaning = `troop-skin-${paint}` as IconMeaning;
+  iconDefinition(meaning);
+  return meaning;
+}
+
+export const TROOP_MEANING_MODELS = ["Structure", "HomeAspect", "AccountSkin"] as const;
+
+export function readTroopMeaning(
+  store: Pick<NativeFactStore, "get">,
+  { game_id, home, troops }: Pick<HomeTroops, "game_id" | "home"> & { troops: Pick<Troops, "category" | "tier"> },
+): IconMeaning {
+  const skin = homeTroopSkin(store, { game_id, home, troop: troops.category });
+  return skin ? troopSkinMeaning(skin) : troopMeaning(troops);
+}
+
 /** Reward rank bands use the approved sealed/opened chest family, never the world's crate. */
 export function rewardChestMeaning(band?: number, opened = false): IconMeaning {
   if (band === undefined) return "reward-chest";
   if (!Number.isInteger(band) || band < 0 || band > 4) throw new Error(`Unknown reward chest band: ${band}`);
   return `reward-chest-${band}${opened ? "-opened" : ""}` as IconMeaning;
-}
-
-export function aspectCardUrl(aspect: AspectId): string {
-  return `/images/aspects/${aspectName(aspect).toLowerCase()}-card.webp`;
 }
 
 const SHOP_ITEM_MEANINGS = {

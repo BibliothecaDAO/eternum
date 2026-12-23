@@ -15,6 +15,7 @@ import {
 import { startClient } from "./client-playtest/client-server.mjs";
 import {
   buildPanelAuditExpression,
+  isDimmed,
   judgePanelGeometry,
   KEEP_PAGE_ERRORS,
   normalizeViewportKey,
@@ -25,19 +26,13 @@ import {
 import { boxOfFace, labelFace, labelFaces } from "./client-playtest/map-labels.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
+import { brightnessLeftBehind } from "./client-playtest/window-dimming.mjs";
 import { GAME_PLAYABLE, SETTLE_RESET, settledPage } from "./proof-wait.mjs";
 import { shopButton } from "./shop-button.mjs";
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
-export const PANEL_SWEEP_VIEWPORTS = ["desktop", "phone"];
-
-export function panelSweepParts(count) {
-  const groups = groupLocalEntries(Object.entries(panelRegistry).map(([id, entry]) => ({ id, ...entry })));
-  return Array.from({ length: count }, (_, part) =>
-    groups.filter((_, index) => index % count === part).flatMap((group) => group.map(({ id }) => id)),
-  );
-}
+const PANEL_SWEEP_VIEWPORTS = ["desktop", "phone"];
 
 const RENDERER_MODE = "webgpu-force-webgl";
 const ROUTE_WAIT_MS = 20_000;
@@ -45,6 +40,7 @@ const PLAYABLE_WAIT_MS = 35_000;
 const SHEET_WAIT_MS = 6_000;
 const TAP_ANSWER_MS = 900;
 const PAGE_ANSWER_MS = 5_000;
+const WINDOW_FADE_MS = 2_000;
 const SITE_MODEL_BELOW_PLATE = 65;
 const NEIGHBOUR_RING = [
   [0, -75],
@@ -205,11 +201,8 @@ async function openArmySheet(browser, viewportKey) {
   return waitForSelector(browser, "[data-kit-sheet]", SHEET_WAIT_MS);
 }
 
-async function openRealmSurface(browser, viewportKey) {
+async function openRealmSurface(browser) {
   await closeOpenSurfaces(browser);
-  if (viewportForm(viewportKey) === "desktop") {
-    return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
-  }
   clickElementByExpression(browser, `() => document.querySelector('[data-frame-realm]')`);
   return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
 }
@@ -217,10 +210,6 @@ async function openRealmSurface(browser, viewportKey) {
 async function openPlaceSurface(browser, target, viewportKey, selector) {
   await closeOpenSurfaces(browser);
   if (viewportForm(viewportKey) === "desktop") {
-    if (target === "Chat") {
-      clickElementByExpression(browser, `() => document.querySelector('button[aria-label="Chat strip"]')`);
-      return waitForSelector(browser, selector, SHEET_WAIT_MS);
-    }
     const clicked = clickElementByExpression(
       browser,
       `() => [...document.querySelectorAll('[role="tab"], button')].find((b) => {
@@ -286,7 +275,7 @@ async function openShopSheet(browser, viewportKey, selector) {
   if (viewportForm(viewportKey) === "desktop") {
     const opened = clickElementByExpression(
       browser,
-      `() => document.querySelector('section[aria-label="Realm"] [data-store="fragments"]') ?? [...document.querySelectorAll('section[aria-label="Realm"] button, button')].find((b) => {
+      `() => [...document.querySelectorAll("button")].find((b) => {
         const text = (b.textContent || "").trim();
         const aria = (b.getAttribute("aria-label") || "").trim();
         return b.getBoundingClientRect().width > 0 && (text.includes("Shop") || /^Shop$/i.test(aria));
@@ -396,6 +385,11 @@ async function openStructureByPlate(browser, entityId, selector) {
   ]);
 }
 
+async function openEnemyArmy(browser, entityId, selector) {
+  await pickFirstArmy(browser, "[data-picked-army], [data-kit-sheet]");
+  return tapPlateUntilSheet(browser, labelFace(`army:${entityId}`), selector);
+}
+
 async function openDeepSite(browser, selector) {
   await closeOpenSurfaces(browser);
   return tapPlateUntilSheet(browser, labelFaces("deep-site"), selector, [
@@ -502,7 +496,7 @@ async function triggerArmyLostSheet(browser, selector) {
 async function performAction(browser, devTools, actionSpec, viewportKey, selector) {
   const { action } = actionSpec;
   if (action === "open-army") return openArmySheet(browser, viewportKey);
-  if (action === "open-realm") return openRealmSurface(browser, viewportKey);
+  if (action === "open-realm") return openRealmSurface(browser);
   if (action === "open-place") return openPlaceSurface(browser, actionSpec.target, viewportKey, selector);
   if (action === "open-shop") return openShopSheet(browser, viewportKey, selector);
   if (action === "open-shop-confirm") return openShopConfirm(browser, viewportKey, selector);
@@ -512,6 +506,7 @@ async function performAction(browser, devTools, actionSpec, viewportKey, selecto
   if (action === "open-spire") return openSpireSheet(browser, viewportKey, selector);
   if (action === "pick-army") return pickFirstArmy(browser, selector);
   if (action === "open-structure") return openStructureByPlate(browser, actionSpec.entityId, selector);
+  if (action === "open-enemy-army") return openEnemyArmy(browser, actionSpec.entityId, selector);
   if (action === "open-deep-site") return openDeepSite(browser, selector);
   if (action === "open-neighbor-sheet") return openNeighborSheet(browser, actionSpec);
   if (action === "open-reinforce") return openReinforceSheet(browser, devTools, viewportKey, selector);
@@ -531,12 +526,32 @@ async function applyViewport(browser, devTools, viewportKey) {
   await touchAtPhoneWidth(devTools, vp.width);
 }
 
+async function readBrightnessLeft(browser, selector, { covering, panel, viewport }, openShot) {
+  const { rect } = covering.close;
+  const at = `${Math.round(rect.left + rect.width / 2)} ${Math.round(rect.top + rect.height / 2)}`;
+  browser.run(["batch", `mouse move ${at}`, "mouse down", "mouse up"]);
+  if (!(await waitForPage(browser, `document.querySelector(${JSON.stringify(selector)}) === null`, SHEET_WAIT_MS)))
+    return null;
+  const closedShot = openShot.replace(/\.jpg$/, "-closed.jpg");
+  return readUntil(
+    () => {
+      browser.screenshot(closedShot);
+      return brightnessLeftBehind(openShot, closedShot, panel.rect, viewport);
+    },
+    isDimmed,
+    WINDOW_FADE_MS,
+    { everyMs: 100 },
+  );
+}
+
 async function captureAndAudit(browser, entry, viewportKey, source, outDir) {
   const snapshot = browser.read(buildPanelAuditExpression(entry.selector));
-  const judged = judgePanelGeometry(snapshot, { category: entry.category });
   const fileName = `${entry.id}-${viewportKey}.jpg`;
   const filePath = join(outDir, fileName);
   browser.screenshot(filePath);
+  if (snapshot?.covering?.close)
+    snapshot.covering.brightnessLeft = await readBrightnessLeft(browser, entry.selector, snapshot, filePath);
+  const judged = judgePanelGeometry(snapshot, { category: entry.category });
   return {
     id: entry.id,
     label: entry.label,

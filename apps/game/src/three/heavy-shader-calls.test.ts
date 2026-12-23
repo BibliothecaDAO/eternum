@@ -70,15 +70,16 @@ const ruinMist = (): Mesh[] => {
   return [ruin.group.getObjectByName("Ruin ground mist") as Mesh];
 };
 
-const launcherGate = (sealed: boolean): Mesh[] => {
+const launcherGate = async (sealed: boolean): Promise<Mesh[]> => {
   const land = new Group();
-  void gateLand(sealed).dress({
+  await gateLand(sealed).dress({
     add: (object) => land.add(object),
     each: () => {},
     heightAt: () => 0,
     toSun: new Vector3(0, 1, 0),
     emblemUrl: "",
     phone: false,
+    breathe: async () => {},
   });
   return meshesOf(land).filter(({ material }) => material instanceof NodeMaterial);
 };
@@ -134,11 +135,11 @@ const SWEPT = {
     ].map(onPlane),
   "structures/ruin-model.ts": ruinMist,
   "launcher/dressing.ts": launcherDressing,
-  "launcher/gate-land.ts": () => [true, false].flatMap(launcherGate),
+  "launcher/gate-land.ts": async () => (await Promise.all([true, false].map(launcherGate))).flat(),
   "launcher/islands.ts": () => [lightWake([0, 0], [4, 2])],
   "launcher/mood-sky.ts": launcherSky,
   "launcher/hall.ts": () => [stainedGlass(1, 2, ["#ffd37a", "#49d2c0", "#fff4cf"], 1), layCarpet()],
-} satisfies Record<string, () => Mesh[]>;
+} satisfies Record<string, () => Mesh[] | Promise<Mesh[]>>;
 
 const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
   "terrain/terrain-ground-node.ts": 1,
@@ -165,8 +166,8 @@ const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
   "launcher/hall.ts": 1,
 };
 
-const mostUnbranchedHeavyCalls = (build: () => Mesh[]) =>
-  Math.max(...build().map((mesh) => findUnbranchedHeavyCalls(compileWebGLShaders(mesh).fragmentShader).length));
+const mostUnbranchedHeavyCalls = async (build: () => Mesh[] | Promise<Mesh[]>) =>
+  Math.max(...(await build()).map((mesh) => findUnbranchedHeavyCalls(compileWebGLShaders(mesh).fragmentShader).length));
 
 describe("heavy shader calls", () => {
   it("finds the heavy calls a fragment makes outside every branch, and none it makes only inside one", () => {
@@ -189,9 +190,11 @@ describe("heavy shader calls", () => {
     expect(findUnbranchedHeavyCalls(glsl)).toEqual(["fn3", "fn3"]);
   });
 
-  it("keeps the heavy calls each swept shader makes on every pixel within its budget", () => {
+  it("keeps the heavy calls each swept shader makes on every pixel within its budget", async () => {
     const made = Object.fromEntries(
-      Object.entries(SWEPT).map(([module, build]) => [module, mostUnbranchedHeavyCalls(build)]),
+      await Promise.all(
+        Object.entries(SWEPT).map(async ([module, build]) => [module, await mostUnbranchedHeavyCalls(build)] as const),
+      ),
     );
 
     expect(made).toEqual(UNBRANCHED_HEAVY_CALL_BUDGET);
@@ -217,9 +220,9 @@ describe("heavy shader calls", () => {
     expect(findRepeatedHeavyCalls(glsl)).toEqual(["2x fn3( ( p * vec2( 1.6 ) ), 4 )"]);
   });
 
-  it("compiles every material that builds noise without making the same heavy call twice", () => {
+  it("compiles every material that builds noise without making the same heavy call twice", async () => {
     for (const [module, build] of nonEmpty(Object.entries(SWEPT))) {
-      for (const mesh of nonEmpty(build())) {
+      for (const mesh of nonEmpty(await build())) {
         expect(() => compileWebGLShaders(mesh), `${module} ${mesh.name}`).not.toThrow();
       }
     }

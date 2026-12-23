@@ -4,7 +4,7 @@ The status monitor (`apps/status-monitor`) probes every public path once a minut
 status page. Only an outage players feel, which only the owner can end, is emailed, on production only, to the address
 production's setup recorded (`alertEmail` in the private directory's `inputs.json`):
 
-- the component is `play`, `accounts`, `launch` or a world (`shard:<chain>`);
+- the component is `play`, `accounts`, `launch`, `sign-in-mails` or a world (`shard:<chain>`);
 - and it has been down, not merely degraded, for ten minutes without a break.
 
 The outage and its recovery are each emailed exactly once; components that cross the ten minutes in the same minute,
@@ -74,10 +74,15 @@ failed run is not retried by itself.
 
 ## relay — value relay
 
-The value relay is halted on a row, one of its shard jobs failed, or it has not checked in for five minutes. Rewards and
-chest payouts are not being relayed.
+The value relay is halted on a row, one of its shard jobs failed, or it has not checked in for five minutes. Halted or
+silent, it relays no rewards or chest payouts. A failed job stops only its own work, and is tried again each minute:
 
-1. `curl -s https://play.dev-realms.party/api/value/health`: each shard's `halted` row and `job_failures`.
+- `settle ended games`: a game that ended is not settled.
+- `pay race rewards`: a finished race's rewards are not posted or paid.
+- `keep the Deep paid`: no money is held up. After a quiet spell the first players in the Deep are asked to try again.
+
+1. `curl -s https://play.dev-realms.party/api/value/health`: each shard's `halted` row, and `job_failures` with the job
+   and its game.
 2. `pnpm --dir apps/value-relay exec wrangler tail realms-value-relay-staging`: why it halted.
 3. After fixing the cause, `POST /api/value/operator/reset` with the operator token and `{chainId,row,reason}`
    (`apps/value-relay/README.md`). Reset requires a confirmed paused ledger and refuses if any discarded claim was paid
@@ -101,6 +106,16 @@ is deliberate until someone lifts it.
 1. Read the component's name on the status page: "payouts paused" means the flag is set.
 2. `pnpm --dir apps/value-relay exec wrangler tail realms-value-monitor-staging`: the monitor pauses on a mismatch.
 3. Check Starknet itself: the Alchemy dashboard, or `starknet_blockNumber` on the RPC in `inputs.json`.
+
+## sign-in-mails — the day's sign-in mails
+
+Players asked for `ALARMING_MAILS_A_DAY` sign-in codes or more since midnight UTC
+(`apps/realms/server/sign-in-mails.ts`, a 31st of the Resend plan's month). Mail may still leave; past the plan's limit
+it does not, and players are sent to Discord or Google. It clears at midnight UTC.
+
+1. In the identity D1, `SELECT network, asked, returned FROM sign_in_mails ORDER BY asked - returned DESC LIMIT 20`: a
+   network with hundreds of codes asked and few used is a script (it stops at 600 unused); codes used are players.
+2. Players: raise the Resend plan. Scripts on many networks: tell the owner, the next step is a bot check on asking.
 
 ## play, accounts, directory, blitz, chat, guardian — public pages and APIs
 

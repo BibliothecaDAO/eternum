@@ -120,12 +120,10 @@ export const frontierPhrases = (
   nativeFragments,
   nativeOaths,
   {
-    appWords,
+    barPlaces,
     buildGroups,
-    chatWords,
-    cosmeticsWords,
-    desktopAppPlaces,
-    desktopAppPlaceWords,
+    hallWords,
+    profileWords,
     fragmentsPageWords,
     relicWords,
     settingsWords,
@@ -216,7 +214,7 @@ export const frontierPhrases = (
   );
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
-  const desktopAppPlacesAnd = listAnd(desktopAppPlaces.map((place) => desktopAppPlaceWords[place]));
+  const appPlacesAnd = listAnd(barPlaces);
   const staminaRule = `Refills 100% of one army's bar. Each next Stamina Refill on that army today gives ${n(nativeFragments.STAMINA_REFILL_DECAY_PERCENT)}% less, resetting each game day. Above the ${sharedWords.layerNames[3]} only.`;
   const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
   const allPayTokens = listOr(Object.values(mainnetTokens).map((token) => token.symbol));
@@ -243,7 +241,7 @@ export const frontierPhrases = (
   const shopTabsAnd = listAnd(Object.values(shopWords.tabs));
   const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => shopWords.packs[packId]);
   const giftOffersAnd = listAnd([...onceOnlyOfferNames, shopWords.pass]);
-  const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
+  const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath on the ${personalLayersAnd}. Each offered Oath can be rerolled once.`;
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
   const precision = BigInt(RESOURCE_PRECISION);
@@ -278,14 +276,14 @@ export const frontierPhrases = (
           return `An ${n(shortHours)}-hour day gives an army ${n(stamina.staminaKnightMax + shortHours * perHour)} total stamina; a ${n(longHours)}-hour day gives ${n(stamina.staminaKnightMax + longHours * perHour)}.`;
         })(),
         `all ${FRONTIER_BUILDING_TYPES.length} buildings`,
-        `the ${aspects.length} Aspects`,
+        `the ${aspects.length} Factions`,
         `${deepFamilies.length} site kinds`,
         `all ${aspectOrderCount} Oaths`,
         `all ${relicKinds.length} relic kinds`,
         `switch between ${allLayersAnd}`,
         `graphics quality (${settingsQualitiesOr})`,
         `If an order gets no answer within ${n(ACTION_ANSWER_WINDOW_MS / 1000)} seconds, the pending marker clears and a notice tells you on both desktop and phone ("${new TransactionNoAnswerError("").message}")`,
-        `app top bar on desktop holds ${desktopAppPlacesAnd}, with ${chatWords.chat} docked at the bottom right. On a phone, ${cosmeticsWords.title} lives under ${appWords.you} → ${cosmeticsWords.title}.`,
+        `Outside a match, on a phone and on a computer, one bar at the bottom holds ${appPlacesAnd}. Your name at the top left opens the ${hallWords.title}, and ${profileWords.settings} is at the top right.`,
       ],
     },
     {
@@ -301,7 +299,7 @@ export const frontierPhrases = (
         `For example, Stamina level 6 gives a ${n(staminaAtSix)} bar.`,
         `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Stamina research (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Stamina 0, or ${n(staminaAtSix + nativeOaths.TITANS_STAMINA)} at Stamina 6`,
         `Your realm leads ${n(limit.settlementArmies)} armies at ${castleLevel(0)}, and one army more for each castle level: ${n(limit.cityArmies)} at ${castleLevel(1)}, ${n(limit.kingdomArmies)} at ${castleLevel(2)} and ${n(limit.empireArmies)} at ${castleLevel(3)}, of every troop kind together. Once they are all out, Deploy says so ("${sharedWords.revert.armyLimit}").`,
-        `Two adjacent armies of the same troop kind can merge, moving troops only.`,
+        `You can send troops between two adjacent armies of the same troop kind. It moves troops only.`,
         `beside your ${sharedWords.layerNames[1]} Outpost (opened by beating today's Veil Boss)`,
         `refills ${n(nativeRules.WELL_REFILL_PERCENT)}% of its maximum (${n(Math.round((stamina.staminaKnightMax * nativeRules.WELL_REFILL_PERCENT) / 100))} on a ${n(stamina.staminaKnightMax)} bar,`,
         staminaRule,
@@ -383,21 +381,21 @@ export const frontierPhrases = (
     {
       page: "frontier/aspects",
       phrases: [
-        `The ${aspects.length} Aspects and their ${aspectOrderCount} Orders`,
+        `The ${aspects.length} Factions and their ${aspectOrderCount} Orders`,
         ...aspects.map((aspect) => aspect.name),
         ...aspectOrders.map((order) => order.orderName),
         `${n(finishHeight)} height wins the season immediately.`,
         `up to ${poolLords(Object.values(RACE_POOL_LORDS).reduce((sum, lords) => sum + lords, 0n))} LORDS are shared`,
         `Glory pool ${poolLords(RACE_POOL_LORDS.glory)} Realms that beat at least one Veil Boss`,
         `Progress pool ${poolLords(RACE_POOL_LORDS.progress)} Realms that earned Progress`,
-        `Winners' bonus ${poolLords(RACE_POOL_LORDS.winnersBonus)} Realms of the winning Aspect`,
+        `Winners' bonus ${poolLords(RACE_POOL_LORDS.winnersBonus)} Realms of the winning Faction`,
       ],
     },
     {
       page: "frontier/deep",
       phrases: [
         "The Deep is a shared layer",
-        "Your army arrives at your Aspect's gate for the day.",
+        "Your army arrives at your Faction's gate for the day.",
         ...preset.deep.sizes.flatMap((rings, index) => {
           const gate = deepGateRadius(
             {
@@ -425,16 +423,16 @@ export const frontierPhrases = (
         `Clearing the last defender claims the site for your player. Your army stays beside the site`,
         ...deepSites.filter(({ key }) => deepRings.some((ring) => ring.sites[key])).map((site) => site.name),
         `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
-        "Any player of the owner's Aspect can garrison any Deep site, guarded or not.",
+        "Any player of the owner's Faction can garrison any Deep site, guarded or not.",
         `An Essence core pays ${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} on a rich core), and an Ethereal mine pays ${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} on a rich mine).`,
-        `the Heart adds ${n(preset.deep.buildingPay.center)} hyperstructure height per tick, and a ring Archive adds ${n(preset.deep.buildingPay.ring)} (the whole Aspect gains it).`,
+        `the Heart adds ${n(preset.deep.buildingPay.center)} hyperstructure height per tick, and a ring Archive adds ${n(preset.deep.buildingPay.ring)} (the whole Faction gains it).`,
         `Each step you reach pays Glory once (${new Intl.ListFormat("en").format(preset.glory.byStep.map(n))} for steps 1 to ${n(preset.glory.byStep.length)}; Crown has ${n(preset.glory.achievements.crown.times.length)} steps).`,
         `Renown raises your Glory by ${n(preset.glory.questRenownPercent)}% for each daily quest you finish, up to ${n(preset.glory.questRenownPercent * preset.glory.renownQuestLimit)}%.`,
         `Vitriol lowers poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} per tick`,
         `Poison in the Dark kills ${n(preset.deep.darkPoison)} troops per tick`,
         `${deepPayOf("core")} Essence per tick (${deepPayOf("richCore")} rich), shared by guards`,
         `${deepPayOf("mine")} labor per tick (${deepPayOf("richMine")} rich), shared by guards`,
-        `A full bar (${n(preset.deep.altarThreshold)} minutes) gives a Boon to your Aspect`,
+        `A full bar (${n(preset.deep.altarThreshold)} minutes) gives a Boon to your Faction`,
         ...deepFamilies.map((family) => DEEP_BEASTS[family].name),
       ],
     },
@@ -595,7 +593,7 @@ export const publicDataPhrases = (release, heraldLimits, dashboardOrigins, publi
         `Herald base URL is ${release.public_herald_url}`,
         `Shard Starknet JSON-RPC URL is ${release.public_rpc_url}`,
         `Read-only only: never send write calls, transactions, or mutations.`,
-        `Show the top Glory earners per Aspect this season.`,
+        `Show the top Glory earners per Faction this season.`,
         publicData.leaderboardRule,
         publicData.snapshotModelsList,
         ...publicData.rateEtiquette,
@@ -685,20 +683,20 @@ export const loadBalanceSources = async () => {
       join(here, "../../../contracts/l3/world-native/schema/commands.gen.ts"),
     );
     const {
+      PLACE_BAR: placeBar,
       words: {
         buildGroups,
-        chat: chatWords,
-        cosmetics: cosmeticsWords,
-        desktopAppPlace: desktopAppPlaceWords,
+        placeBar: placeBarWords,
+        hall: hallWords,
+        profile: profileWords,
         fragmentsPage: fragmentsPageWords,
         relic: relicWords,
         settings: settingsWords,
         shop: shopWords,
         wallet: walletWords,
-        app: appWords,
       },
-      DESKTOP_APP_PLACES: desktopAppPlaces,
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/kit/words.ts"));
+    const barPlaces = placeBar.inOrder.map((place) => placeBarWords[place]);
     const { STARKNET_WALLETS: starknetWallets } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/modules/identity/starknet-wallets.ts"),
     );
@@ -782,12 +780,10 @@ export const loadBalanceSources = async () => {
       nativeQuest,
       nativeResearch,
       nativeRules,
-      appWords,
+      barPlaces,
       buildGroups,
-      chatWords,
-      cosmeticsWords,
-      desktopAppPlaces,
-      desktopAppPlaceWords,
+      hallWords,
+      profileWords,
       fragmentsPageWords,
       relicWords,
       settingsWords,
@@ -836,6 +832,7 @@ export const loadBalanceSources = async () => {
 export const visibleText = (html) =>
   html
     .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "")
+    .replace(/<span class="docs-cell-label[^"]*">[\s\S]*?<\/span>/g, "")
     // React separates adjacent text ("5" and "%") with an empty comment; they read as one.
     .replaceAll("<!-- -->", "")
     .split(/<[^>]+>/)

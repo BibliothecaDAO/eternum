@@ -41,15 +41,15 @@ export interface MessageCardOptions extends Pick<UiImage, "focus"> {
 const WIDTH = 420;
 const PAGE_EDGE = 10;
 const PAGE_HEIGHT_EDGE = 32;
-const CARVED = 14;
 const PICTURE_HEIGHT = 132;
 const SIGN = { disc: 76, picture: 48 };
-const SIDE = 24;
-const FOOT = 24;
+const CLEAR = 4;
+const ROOM = 10;
 
 export const messageCardOf = (look: UiLook, button: DrawButton, iconButton: DrawIconButton) => {
   const { type, tone } = look;
   const plate = plateOf(look);
+  const framed = look.frame.sheet + CLEAR;
 
   const headOf = ({ pictureUrl, focus, signUrl, closing }: MessageCardOptions, width: number): UiBox => {
     const sign = row([image(signUrl, SIGN.picture)], {
@@ -85,7 +85,7 @@ export const messageCardOf = (look: UiLook, button: DrawButton, iconButton: Draw
         ),
         ...rows,
       ],
-      { gap: 8, pad: [8, SIDE - CARVED, 16, SIDE - CARVED] },
+      { gap: 8, pad: [8, ROOM, 16, ROOM] },
     );
 
   return (options: MessageCardOptions, page: UiPageSize): UiBox => {
@@ -94,15 +94,15 @@ export const messageCardOf = (look: UiLook, button: DrawButton, iconButton: Draw
     const { label, press, busy } = action;
     return column(
       [
-        column([headOf(options, width - 2 * CARVED), saidIn(options)], { scroll: {} }),
+        column([headOf(options, width - 2 * framed), saidIn(options)], { scroll: {} }),
         row([button(label, press, { kind: "primary", busy, grow: 1 })], {
-          pad: [0, SIDE - CARVED, FOOT - CARVED, SIDE - CARVED],
+          pad: [0, ROOM, ROOM, ROOM],
         }),
       ],
       {
         width,
         maxHeight: page.height - PAGE_HEIGHT_EDGE,
-        pad: [CARVED, CARVED, CARVED, CARVED],
+        pad: [framed, framed, framed, framed],
         paint: look.surface.sheet.rest,
         element: {
           tag: "section",

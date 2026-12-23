@@ -3,7 +3,6 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
-import { realmShortfall } from "@/ui/design-system/kit/reasons";
 import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
 import { type TroopFigures, words } from "@/ui/design-system/kit/words";
 import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types";
@@ -11,7 +10,8 @@ import { formatAmount, sharedWords, type TroopType } from "@bibliothecadao/types
 import { compareTable } from "../compare-table";
 import { troopTraits } from "../deploy/troop-figures";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
-import { firstMissing, type Need, needLine, type TreeNode } from "../research/research-tree";
+import { isPrice, type PerHour, researchReason } from "../research/research-reason";
+import { firstMissing, type Need, type TreeNode } from "../research/research-tree";
 import { combatMarkOf } from "../sites/combat-mark";
 import { verbFoot } from "../verb-foot";
 
@@ -20,18 +20,17 @@ export interface CardMakes {
   rate: string;
 }
 
-type PriceNeed = Extract<Need, { kind: "essence" }>;
-
 export interface BuildingOrders {
   sending: boolean;
   fix: (need: Need) => Fix | undefined;
-  perHour: (kind: PriceNeed["kind"]) => number | undefined;
+  perHour: PerHour;
   onResearch: () => void;
   removal: {
     asking: boolean;
     busy: boolean;
     refund: number | undefined;
     ask: () => void;
+    keep: () => void;
     remove: () => void;
   };
 }
@@ -48,15 +47,16 @@ export interface BuildingScreen {
   onClose: () => void;
 }
 
-const PORTRAIT = 56;
-const MADE_ICON = 28;
+const PORTRAIT = 46;
+const MADE_ICON = 20;
 const GAP = 12;
 
 export const buildingScreen = (view: BuildingScreen, { look, width, height }: FrameSpace): UiBox => {
   const { name, makes, troop, node, bane, orders } = view;
   const next = orders && node && node.state !== "done" ? node : undefined;
   return kitOf(look).frame({
-    title: name,
+    title: { spoken: name },
+    cue: [buildingHead(view, width, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,
@@ -64,11 +64,10 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
     body: [
       column(
         [
-          buildingHead(view, look),
-          orders?.removal.asking && orders.removal.refund !== undefined && refundLine(orders.removal.refund, look),
           makes && bane && cutLine(look, bane),
           troop && troopTraitsCard(troop.category, troop.figures, look),
           node && outputTable(node, next, orders !== undefined, look),
+          orders && removalRow(orders.removal, look),
         ],
         { gap: GAP },
       ),
@@ -77,43 +76,54 @@ export const buildingScreen = (view: BuildingScreen, { look, width, height }: Fr
   });
 };
 
-const buildingHead = ({ icon, standing, makes, bane, orders }: BuildingScreen, look: HudLook): UiBox => {
+const buildingHead = ({ name, icon, standing, makes, bane }: BuildingScreen, width: number, look: HudLook): UiBox => {
   const { type, tone } = look;
   return row(
     [
       image(iconUrl(icon), PORTRAIT),
-      column([text(words.buildingFigures.standing(standing), type.strong, tone.ink)], { grow: 1 }),
-      makes &&
-        row(
-          [
-            image(iconUrl(makes.icon), MADE_ICON),
-            bane ? cutFigure(look, makes.rate, type.title, bane) : text(makes.rate, type.title, tone.ink, { lines: 1 }),
-          ],
-          { gap: 6, align: "center" },
-        ),
-      orders && removalButton(orders.removal, look),
+      column(
+        [
+          text(name, look.windowTitle(width), tone.ink, { element: { tag: "h2" }, lines: 1, shrink: true }),
+          row(
+            [
+              makes && image(iconUrl(makes.icon), MADE_ICON),
+              makes &&
+                (bane
+                  ? cutFigure(look, makes.rate, type.strong, bane)
+                  : text(makes.rate, type.strong, tone.good, { lines: 1 })),
+              text(words.buildingFigures.standing(standing), type.label, tone.muted, { lines: 1 }),
+            ],
+            { gap: 6, align: "center" },
+          ),
+        ],
+        { grow: 1, gap: 2, align: "start" },
+      ),
     ],
-    { gap: GAP, align: "center" },
+    { gap: GAP, grow: 1, align: "center" },
   );
 };
 
-const removalButton = ({ asking, busy, ask, remove }: BuildingOrders["removal"], look: HudLook): UiBox => {
-  const { button, iconButton } = kitOf(look);
+const removalRow = ({ asking, busy, refund, ask, keep, remove }: BuildingOrders["removal"], look: HudLook): UiBox => {
+  const { button } = kitOf(look);
   const bin = iconUrl("trash");
-  return asking
-    ? button(words.ok, remove, {
-        kind: "danger",
+  return row(
+    [
+      column([asking && refund !== undefined && refundLine(refund, look)], { grow: 1 }),
+      asking && button(words.cancel, keep, { size: "small", disabled: busy }),
+      button(words.buildingPanel.delete, asking ? remove : ask, {
+        kind: asking ? "danger" : "secondary",
         size: "small",
         iconUrl: bin,
         disabled: busy,
-        spoken: words.buildingPanel.confirmDelete,
-      })
-    : iconButton(words.buildingPanel.delete, bin, ask, { size: "small", disabled: busy });
+        spoken: asking ? words.buildingPanel.confirmDelete : undefined,
+      }),
+    ],
+    { gap: 8, align: "center", pad: [0, 8, 0, 0] },
+  );
 };
 
 const refundLine = (labor: number, { type, tone }: HudLook): UiNode =>
   text(words.buildingPanel.refund(formatAmount(labor)), type.label, tone.ink, {
-    align: "end",
     element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } },
   });
 
@@ -122,9 +132,8 @@ const troopTraitsCard = (category: TroopType, figures: TroopFigures, look: HudLo
   const mark = combatMarkOf(category);
   const name = sharedWords.frontierTroopNames[category].other;
   return kitOf(look).panel({
-    face: "well",
+    face: "bare",
     gap: 4,
-    pad: [8, 10, 8, 10],
     attributes: { "data-troop-trait-card": category },
     body: [
       row([image(iconUrl(mark.icon), 16), text(`${name} · ${mark.label}`, type.strong, tone.ink, { shrink: true })], {
@@ -171,15 +180,7 @@ const researchFoot = (node: TreeNode, orders: BuildingOrders, look: HudLook) => 
   );
 };
 
-const isPrice = (need: Need): need is PriceNeed => need.kind === "essence";
-
 const refusalOf = (need: Need, { fix, perHour }: BuildingOrders): Refusal => ({
-  reason: isPrice(need)
-    ? realmShortfall(
-        need.kind,
-        { held: Math.floor(need.have), perHour: perHour(need.kind), limit: undefined },
-        need.need,
-      )
-    : { kind: "failed", line: needLine(need) },
+  reason: researchReason(need, perHour),
   fix: fix(need),
 });

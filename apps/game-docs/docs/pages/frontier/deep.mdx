@@ -11,20 +11,20 @@ import { Shot } from "@/components/Media";
 
 # The Deep
 
-The Deep is a shared layer where all {FRONTIER.aspectsCount} Aspects meet, and the map has no edge. Rivals can fight
+The Deep is a shared layer where all {FRONTIER.aspectsCount} Factions meet, and the map has no edge. Rivals can fight
 each other on the map and at Deep sites. No army can walk through another army, whether ally or rival, or end a move on
 an occupied tile.
 
 ## Entering the Deep
 
-Each day your Aspect must first beat its **Deep Shadow** at the centre of the {FRONTIER.depths[2].name} to open the way
+Each day your Faction must first beat its **Deep Shadow** at the centre of the {FRONTIER.depths[2].name} to open the way
 into the Deep until day end ([The Deep Shadow](/frontier/expedition#the-deep-shadow)).
 
 1. Research **Spire lore** at your castle once it reaches {FRONTIER.research.lore[2].opensAt}
    ([Realm and research](/frontier/realm#castle-lore)).
 2. Descend through your {FRONTIER.depths[0].name}, {FRONTIER.depths[1].name}, and {FRONTIER.depths[2].name} Spires (0
    stamina each).
-3. Your army arrives at your Aspect's gate for the day. If the gate is occupied, it lands on the nearest free tile in
+3. Your army arrives at your Faction's gate for the day. If the gate is occupied, it lands on the nearest free tile in
    that gate's arrival order. If every tile is occupied, entry waits until a tile is free.
 4. Once inside, the army stays in the Deep for the rest of the day, and Fragment stamina refills and Oath rerolls do not
    work inside the Deep.
@@ -42,7 +42,7 @@ cores and {FRONTIER.deep.counts.richMine} rich Ethereal mines, while the outer r
 {FRONTIER.deep.counts.core} Essence cores and {FRONTIER.deep.counts.mine} Ethereal mines.
 
 Each day the Deep settles before it opens: the day's first orders, from any player anywhere in the game, give each
-Aspect its gate for the day and set out fresh sites. On a busy morning this takes a few orders. Until it is ready,
+Faction its gate for the day and set out fresh sites. On a busy morning this takes a few orders. Until it is ready,
 entering the Deep, attacking a site, and moving troops into or out of a garrison wait. A refused try to enter still
 counts as one of those orders, so trying again helps the day open.
 
@@ -99,8 +99,8 @@ pool, shared among its surviving guards by troop count.
 
 ## Guard slots, troop drain, and PvP
 
-- **Guard slots:** a claimed Deep site has {FRONTIER.deep.guardSlots} guard slots. Transfer troops from an adjacent army
-  to garrison it. Any player of the owner's Aspect can garrison any Deep site, guarded or not.
+- **Guard slots:** a claimed Deep site has {FRONTIER.deep.guardSlots} guard slots. Send troops from an adjacent army to
+  garrison it. Any player of the owner's Faction can garrison any Deep site, guarded or not.
 - **Slot capacity:** each slot holds one player's troops of a single type and tier, up to that player's army cap. Each
   player can hold at most one guard slot per Deep site (you can reinforce your own slot with more troops of the same
   type and tier, or withdraw all troops to free the slot). Only the player who supplied a slot can withdraw its troops,
@@ -123,7 +123,7 @@ pool, shared among its surviving guards by troop count.
   relic effects, and poison rate.
 - **Daily reset:** sites return to their beasts at the start of each game day. Any troops left in the garrison are lost.
 - **Pay by ring:** the Heart adds {FRONTIER.deep.payCenter} hyperstructure height per tick, and a ring Archive adds
-  {FRONTIER.deep.payRing} (the whole Aspect gains it).
-- **Altars:** each Altar your Aspect holds adds 1 minute to its Boon bar for every minute held. A full bar
-  ({FRONTIER.deep.altarThreshold} minutes) gives a Boon to your Aspect and a Bane to a rival for the next game day
+  {FRONTIER.deep.payRing} (the whole Faction gains it).
+- **Altars:** each Altar your Faction holds adds 1 minute to its Boon bar for every minute held. A full bar
+  ({FRONTIER.deep.altarThreshold} minutes) gives a Boon to your Faction and a Bane to a rival for the next game day
   ([Boons and Banes](/frontier/banes)).

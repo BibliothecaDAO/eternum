@@ -5,11 +5,14 @@ import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
 import type { SeasonPlace } from "@/three/launcher/season";
 import type { SkinsPlace } from "@/three/launcher/skins";
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { GraphicsBlockedError } from "@/three/renderer-backend";
 import { IS_MOBILE } from "@/ui/config";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { lateLoads } from "@/utils/late-loads";
+
+import { oneEntryAtATime } from "./one-entry";
 
 export type PlaceName =
   | "home"
@@ -36,6 +39,15 @@ const PLACE_FILES = {
   season: () => lateLoads.load(() => import("@/three/launcher/season")).then(({ seasonPlace }) => seasonPlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
+const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {
+  home: ["islands", "shop", "skins", "season", "hall"],
+  islands: ["gate"],
+  founding: ["gate"],
+};
+const neighboursOf = (name: PlaceName): readonly PlaceName[] => NEIGHBOURS[name] ?? [];
+const OPENING_PLACES: readonly PlaceName[] = ["home", ...neighboursOf("home")];
+const OPENING_SHARE = { begun: 0.2, places: 0.75, match: 0.05 } as const;
+
 type PlaceTrouble = "blocked" | "failed";
 
 export interface StandingPlace {
@@ -49,7 +61,7 @@ interface StandingState {
   drawn: boolean;
   share: number;
   trouble: PlaceTrouble | null;
-  leftMatch: boolean;
+  opened: boolean;
 }
 
 export const useStandingPlace = create<StandingState>()(() => ({
@@ -58,7 +70,7 @@ export const useStandingPlace = create<StandingState>()(() => ({
   drawn: false,
   share: 0.2,
   trouble: null,
-  leftMatch: false,
+  opened: false,
 }));
 
 interface PlacesOfTheirOwn {
@@ -77,7 +89,9 @@ const startLauncher = async (): Promise<Launcher> => {
     lateLoads.load(() => import("@/three/launcher/launcher")),
     lateLoads.load(() => import("@/three/app-screen")),
   ]);
-  return new Launcher(await openAppScreen(IS_MOBILE), iconUrl("order-brilliance"));
+  const walker = new Launcher(await openAppScreen(IS_MOBILE, wantsLessMotion), iconUrl("order-brilliance"));
+  if (useStandingPlace.getState().opened) walker.skipFirstScreen();
+  return walker;
 };
 
 const openLauncher = (): Promise<Launcher> => {
@@ -88,30 +102,95 @@ const openLauncher = (): Promise<Launcher> => {
   return launcher;
 };
 
-const isWanted = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
+const opensTheLauncher = (name: PlaceName): boolean =>
+  !useStandingPlace.getState().opened && OPENING_PLACES.includes(name);
 
-export async function enterPlace(name: PlaceName): Promise<void> {
-  useStandingPlace.setState(({ leftMatch }) => ({
-    wanted: name,
-    trouble: null,
-    share: 0.3,
-    leftMatch: leftMatch && name === "home",
-  }));
+const othersOf = (name: PlaceName): PlaceName[] => OPENING_PLACES.filter((place) => place !== name);
+
+const loadOthers = (name: PlaceName) => Promise.allSettled(othersOf(name).map((place) => PLACE_FILES[place]()));
+
+let loadMatch: () => Promise<unknown> = async () => {};
+
+export const loadMatchBehindFirstScreen = (load: () => Promise<unknown>): void => {
+  loadMatch = load;
+};
+
+async function prepareOpening(
+  walker: Launcher,
+  name: PlaceName,
+  othersLoading: ReturnType<typeof loadOthers>,
+  isWanted: () => boolean,
+) {
+  const others = await othersLoading;
+  const files = [
+    await PLACE_FILES[name](),
+    ...others.flatMap((other) => (other.status === "fulfilled" ? other.value : [])),
+  ];
+  const done = { places: 0, match: 0 };
+  const tell = (part: Partial<typeof done>) => {
+    Object.assign(done, part);
+    const { begun, places, match } = OPENING_SHARE;
+    if (isWanted()) useStandingPlace.setState({ share: begun + places * done.places + match * done.match });
+  };
+  await Promise.all([
+    walker.prepareCovered(files, (share) => tell({ places: share })),
+    loadMatch().then(
+      () => tell({ match: 1 }),
+      () => undefined,
+    ),
+  ]);
+}
+
+const isAskedFor = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
+
+async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
+  const isOpening = opensTheLauncher(name);
+  useStandingPlace.setState({ trouble: null, share: isOpening ? OPENING_SHARE.begun : 0.3 });
+  const others = isOpening ? loadOthers(name) : null;
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
-    if (!isWanted(name)) return;
-    useStandingPlace.setState({ share: 0.5 });
-    const place = await walker.goTo(files, () => useStandingPlace.setState({ share: 0.8 }));
-    if (place && isWanted(name)) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1 });
+    if (!isWanted()) return;
+    if (others) await prepareOpening(walker, name, others, isWanted);
+    else useStandingPlace.setState({ share: 0.5 });
+    if (!isWanted()) return;
+    const place = await walker.goTo(files, {
+      loaded: () => useStandingPlace.setState(({ share }) => ({ share: Math.max(share, 0.8) })),
+      covered: () => {
+        performance.mark(`place:waited:${name}`);
+        useStandingPlace.setState({ standing: null, drawn: true });
+      },
+    });
+    if (!place || !isWanted()) return;
+    useStandingPlace.setState({ standing: { name, place }, drawn: true, opened: true, share: 1 });
+    if (others) await reportOpenedWith(walker);
   } catch (error) {
     console.error("launcher_place_failed", error);
     const trouble = error instanceof GraphicsBlockedError ? "blocked" : "failed";
-    if (isWanted(name)) useStandingPlace.setState({ trouble });
+    if (isWanted()) useStandingPlace.setState({ trouble });
   }
 }
 
+async function reportOpenedWith(walker: Launcher): Promise<void> {
+  const loaded = await Promise.allSettled(
+    OPENING_PLACES.map(async (place) => ({ place, files: await PLACE_FILES[place]() })),
+  );
+  const held = loaded.flatMap((load) =>
+    load.status === "fulfilled" && walker.holds(load.value.files) ? [load.value.place] : [],
+  );
+  performance.mark(`place:opened-with:${held.join(",")}`);
+}
+
+const entries = oneEntryAtATime(walkTo);
+
+export function enterPlace(name: PlaceName): Promise<void> {
+  useStandingPlace.setState({ wanted: name });
+  return entries.enter(name);
+}
+
+export const dropStandingPlace = (): void => useStandingPlace.setState({ standing: null });
+
 export function leavePlaces(): void {
-  useStandingPlace.setState({ wanted: null, standing: null });
+  useStandingPlace.setState({ wanted: null });
   void pauseUnlessEntered();
 }
 
@@ -119,30 +198,41 @@ async function pauseUnlessEntered(): Promise<void> {
   await nextFrameOrTimeout();
   const walker = await launcher;
   if (useStandingPlace.getState().wanted !== null) return;
+  entries.giveUp();
   walker?.pause();
-  useStandingPlace.setState({ drawn: false });
+  useStandingPlace.setState({ standing: null, drawn: false });
 }
 
 export async function walkIntoMatch(): Promise<void> {
   const walker = await launcher;
-  await walker?.walkOut();
+  await walker?.leavePlace();
+}
+
+export function endTravelTo(name: PlaceName): void {
+  if (isAskedFor(name)) void launcher?.then((walker) => walker.endTravel());
 }
 
 export async function leaveLand(): Promise<void> {
   leavePlaces();
-  useStandingPlace.setState({ leftMatch: true });
+  useStandingPlace.setState({ opened: true });
   const walker = await launcher;
+  walker?.skipFirstScreen();
   if (useStandingPlace.getState().wanted !== null) return;
-  walker?.leaveLand();
+  if (IS_MOBILE) giveEveryPlaceBack(walker);
   useStandingPlace.setState({ drawn: false });
 }
 
-export const prepareNeighbours = (name: PlaceName, neighbours: readonly PlaceName[]): void => {
+const giveEveryPlaceBack = (walker: Launcher | null): void => {
+  walker?.leaveLand();
+  performance.mark("place:given-back");
+};
+
+export const prepareNeighbours = (name: PlaceName): void => {
   void openLauncher()
     .then((walker) =>
-      walker.loadAhead(
-        neighbours.map((neighbour) => PLACE_FILES[neighbour]),
-        () => isWanted(name),
+      walker.buildAhead(
+        neighboursOf(name).map((neighbour) => PLACE_FILES[neighbour]),
+        () => isAskedFor(name),
       ),
     )
     .catch(() => undefined);

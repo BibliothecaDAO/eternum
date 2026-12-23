@@ -225,7 +225,8 @@ const pressAt = (selector) => `(() => {
 
 const REALM = wordAt("realm");
 const CHAT = wordAt("chatWord");
-const CHAT_TOGGLE = `(document.querySelector('.frontier-chat-dock button[aria-expanded]') ?? document.querySelector('[aria-label="Places"] button[aria-label="${CHAT}"]'))`;
+const OPEN_CHAT = `document.querySelector('[aria-label="Places"] button[aria-label="${CHAT}"]')`;
+const CLOSE_CHAT = `document.querySelector('[data-chat-pane] button[aria-label="${wordAt("close")}"]')?.click()`;
 const [SURFACE, ...LOWER_LAYERS] = sharedWords.layerNames;
 const REALM_BUTTON = `[data-place-switch] button[aria-label="${REALM}"]`;
 const OPEN_LAYER_MENU = `document.querySelector('[data-place-pill][aria-expanded="false"]')?.click() ?? null`;
@@ -281,7 +282,7 @@ async function switchTimed(device, pressedAt, shownAt) {
 
 async function holdChatOpen(device, evidenceDir, distDir) {
   const opened = await device.evaluate(
-    `(() => { const toggle = ${CHAT_TOGGLE}; toggle?.click(); return Boolean(toggle); })()`,
+    `(() => { const toggle = ${OPEN_CHAT}; toggle?.click(); return Boolean(toggle); })()`,
   );
   if (!opened) return { missing: CHAT };
   console.log(JSON.stringify({ chatHold: "open", at: new Date().toISOString() }));
@@ -292,7 +293,7 @@ async function holdChatOpen(device, evidenceDir, distDir) {
   await device.evaluate(`document.getElementById("bench-without-blur")?.remove()`);
   const profiled = await attempt(() => profileOpenChat(device, evidenceDir, distDir));
   const rows = await device.evaluate(`document.querySelectorAll("[data-message-id]").length`);
-  await device.evaluate(`${CHAT_TOGGLE}?.click()`);
+  await device.evaluate(CLOSE_CHAT);
   console.log(JSON.stringify({ chatHold: "closed", at: new Date().toISOString() }));
   return { ...open, rows, withoutBlur, profiled };
 }

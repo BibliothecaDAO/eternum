@@ -312,34 +312,6 @@ html.classic-hud :is(.hud-caps, .hud-caps-tight) {
    variables), so each takes the HUD's look on :root and the shell's under data-surface="shell"; `pnpm shell:check`
    refuses a literal colour or image in them. The overlay surface's gradient is the one warm ink every mode's panels and
    sheets share. */
-.frontier-sheet {
-  /* An opaque base under the translucent gradient: nothing beneath a sheet shows through it. */
-  background: linear-gradient(180deg, var(--overlay-surface-from), var(--overlay-surface-to)), var(--ground);
-  border: 0;
-  border-top: 1px solid var(--line2);
-  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
-  box-shadow: var(--sheet-shadow);
-}
-@media (orientation: landscape) {
-  .frontier-sheet {
-    border: 1px solid var(--line2);
-    border-radius: var(--sheet-radius);
-  }
-}
-/* From the desktop width up the sheet is a docked panel in the leaderboard's place: the peek's card edge and corners. */
-@media (min-width: 1024px) {
-  .frontier-sheet {
-    border: 1px solid var(--line);
-    border-radius: var(--sheet-radius-docked);
-    box-shadow: var(--sheet-shadow-docked);
-  }
-}
-.frontier-handle {
-  width: 44px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--sheet-handle);
-}
 .frontier-card {
   background: var(--card-face);
   border: 1px solid var(--line);

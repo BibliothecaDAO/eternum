@@ -2,12 +2,12 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { STANDING_PROMPTS, type GiftedSealCode, type HeldRealm, type JoinedShare } from "@realms-world/identity";
 import type { NotificationChoices, NotificationPreferences } from "@bibliothecadao/notifications";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
+import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION, LAB_SIGN_IN_PROVIDERS } from "@/shell/lab/app-lab-fixtures";
 import { answerTokenBalances } from "@/shell/lab/lab-pay-tokens";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
 import type { StandingPrompt } from "@/shell/standing-prompts";
 import { answerLabChat } from "@/shell/lab/lab-chat";
-import { gameChatZoneId } from "@/ui/features/world/containers/hud-chat-window";
+import { gameChatZoneId } from "@/ui/features/social/realtime-chat/game-chat";
 import { L2_LEDGER, l2Provider } from "@/runtime/l2-rpc";
 import { getShardRpcProvider } from "@/utils/shard-rpc-provider";
 import {
@@ -16,6 +16,7 @@ import {
   equippedRealmSkin,
   fragmentsSold,
   frontierCalendarOf,
+  getOrCreateDeviceKey,
   getRealmName,
   holdsWonder,
   isRealmCategory,
@@ -52,7 +53,7 @@ import {
   type AspectId,
   type NativeWorldBindings,
 } from "@bibliothecadao/types";
-import type { AccountInterface, Call } from "starknet";
+import { type AccountInterface, type Call, hash } from "starknet";
 
 import {
   LAB_GAME,
@@ -76,10 +77,12 @@ import {
   type NativeModelName,
 } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { lateLoads } from "@/utils/late-loads";
+import { isExplicitSpectateSession } from "@/utils/spectator-session";
 
 /** The lab shard's node and its account class, as its manifest names them. */
 const LAB_SHARD_RPC = "https://rpc.lab.invalid";
 const LAB_ACCOUNT_CLASS = "0x2";
+const DEVICE_ADDED = hash.getSelectorFromName("DeviceAdded");
 /** The lab shard's one gas bound, as its manifest names it. */
 const LAB_L2_GAS_BOUND = "0x47868c00";
 
@@ -186,7 +189,10 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
     chain,
     now,
     () => herald.confirmedBlock(),
-    (url) => answerHeraldRead(url, scenario, chain, now, herald.confirmedBlock()),
+    (url) =>
+      url.pathname.endsWith(`/games/${LAB_GAME.gameId}/entry`)
+        ? herald.entry()
+        : answerHeraldRead(url, scenario, chain, now, herald.confirmedBlock()),
     () => playerState(chain, scenario.player),
     // The home page's entry reads the game's clock against the wall clock, as a live chain's runs with it: a game
     // entered from there has its clock in wall seconds, the lab chain's offset from it added.
@@ -198,9 +204,12 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   answerLedgerReads(now);
   answerTokenBalances();
   answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
-  signInLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
+  const signIn = answerLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
+  if (scenario.entersFromHome) setTimeout(signIn, ACCOUNT_KNOWN_AFTER_MS);
+  else signIn();
   void labOpeningProgress({ reached: [], seen: labLinesSeen(scenario) }, null);
-  seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
+  if (!isExplicitSpectateSession())
+    seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
   return scenario;
 };
 
@@ -380,16 +389,23 @@ const answerDirectory = (
   };
 };
 
+const ACCOUNT_KNOWN_AFTER_MS = 600;
+
 /**
  * The lab's player is signed in as the app lab's (its session and guardian), so the game's HUD reads as a signed-in
  * player's. The identity client holds its own fetch, so its session read is answered on the client itself, and so are
  * its default wallet's (the lab's player has none; a payout wallet it links is another wallet) and the link the account
  * came by.
  */
-const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted: readonly GiftedSealCode[]) => {
+const answerLabPlayer = (
+  wallet: string | undefined,
+  joined: JoinedShare,
+  gifted: readonly GiftedSealCode[],
+): (() => void) => {
   const session = wallet ? { ...LAB_SESSION, user: { ...LAB_SESSION.user, address: wallet } } : LAB_SESSION;
   answerIdentityInTab({
     getSession: async () => session,
+    listSignInProviders: async () => LAB_SIGN_IN_PROVIDERS,
     readDefaultWallet: async () => null,
     joinedShare: async () => joined,
     giftedSealCodes: async () => ({ gifts: gifted }),
@@ -404,7 +420,7 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted
     saveNotificationPreferences: async ({ choices }) => keepLabNotificationPreferences(choices),
     getPushConfiguration: async () => ({ enabled: false }),
   });
-  useIdentitySessionStore.getState().applySession(session);
+  return () => useIdentitySessionStore.getState().applySession(session);
 };
 
 const answeredLine = (prompt: StandingPrompt): string => (prompt === "whats-new" ? NEWEST_NOTE_LINE : prompt);
@@ -454,6 +470,9 @@ const answerAccountJoin = (rpcUrl: string, accountClassHash: string) =>
   Object.assign(getShardRpcProvider(rpcUrl), {
     getClassHashAt: async () => accountClassHash,
     callContract: async () => ["0x1"],
+    getEvents: async ({ address }: { address: string }) => ({
+      events: [{ from_address: address, keys: [DEVICE_ADDED, getOrCreateDeviceKey(localStorage).publicKey], data: [] }],
+    }),
   });
 
 /** Herald's 404: a day that has not closed (day_ranks_not_closed), a site it does not hold. */
@@ -541,8 +560,6 @@ const answerHeraldRead = (
   if (url.pathname === `${game}/stats`) return gameStatsOf(chain);
   const roster = url.pathname.match(new RegExp(`^${game}/aspects/(\\d+)/members$`));
   if (roster) return aspectRosterOf(chain, Number(roster[1]), url.searchParams);
-  if (url.pathname === `${game}/leaderboard` && scenario.board)
-    return { game_id: String(LAB_GAME.gameId), mode: "frontier", entries: scenario.board };
   const ranks = url.pathname.match(new RegExp(`^${game}/days/(\\d+)/ranks$`));
   if (ranks) {
     const rules = readExpeditionRules(chain, LAB_GAME.gameId);
@@ -759,16 +776,39 @@ class LabHerald {
     this.socket = socket;
     setTimeout(() => {
       socket.onopen?.();
-      this.send({
-        type: "hello",
-        epoch: this.epoch,
-        seq: 0,
-        confirmed_block: this.block,
-        confirmed_timestamp: this.now(),
-        preconfirmed_block: null,
-      });
+      this.send(this.greeting());
     }, 0);
     return socket;
+  }
+
+  entry() {
+    return [this.greeting(), ...this.snapshot()];
+  }
+
+  private greeting() {
+    return {
+      type: "hello",
+      epoch: this.epoch,
+      seq: this.seq,
+      confirmed_block: this.block,
+      confirmed_timestamp: this.now(),
+      preconfirmed_block: null,
+    };
+  }
+
+  private snapshot(): Record<string, unknown>[] {
+    const [epoch, seq] = [this.epoch, this.seq];
+    const models = Object.entries(Object.groupBy(rowsOf(this.chain), ({ model }) => model));
+    return [
+      ...models.map(([model, rows]) => ({
+        type: "snapshot",
+        epoch,
+        seq,
+        model,
+        rows: rows!.map(({ key, value }) => ({ key, value })),
+      })),
+      { type: "snapshot_end", epoch, seq },
+    ];
   }
 
   /** The open socket is let go without a close: it stays open on the game's side and nothing more is sent on it. */
@@ -783,20 +823,10 @@ class LabHerald {
     window.clearInterval(this.heads);
   }
 
-  receive(message: { type: string; actor?: string | null; visit?: string | null }) {
+  receive(message: { type: string; epoch?: string; seq?: number; actor?: string | null; visit?: string | null }) {
     if (message.type === "resume") {
-      this.seq = 0;
-      const byModel = new Map<string, LabFact[]>();
-      for (const row of rowsOf(this.chain)) byModel.set(row.model, [...(byModel.get(row.model) ?? []), row]);
-      for (const [model, rows] of byModel)
-        this.send({
-          type: "snapshot",
-          epoch: this.epoch,
-          seq: 0,
-          model,
-          rows: rows.map(({ key, value }) => ({ key, value })),
-        });
-      this.send({ type: "snapshot_end", epoch: this.epoch, seq: 0 });
+      const missedNothing = message.epoch === this.epoch && message.seq === this.seq;
+      if (!missedNothing) for (const piece of this.snapshot()) this.send(piece);
       window.clearInterval(this.heads);
       this.heads = window.setInterval(
         () => this.sequenced({ type: "head", block: ++this.block, timestamp: this.now() }),

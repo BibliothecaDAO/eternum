@@ -53,6 +53,8 @@ const momentRows = ({
     },
   ],
   HomeAspect: [{ game_id: gameId, home, aspect }],
+  GameRelease: [{ game_id: gameId, release_id: 52, created_release_id: 52 }],
+  RaceMember: [{ game_id: gameId, entity_id: home, glory: "2430000000000", contribution: "1240" }],
   VeilBoss: [
     {
       game_id: gameId,

@@ -43,8 +43,8 @@ const BackupSteps = ({ wallet, offered, onDone, onClose }: Omit<AddBackupProps, 
     return <ChooseBackup address={wallet.address} offered={offered} onProven={setProven} onClose={onClose} />;
   return (
     <PasskeyWindow
-      title={said.confirmTitle(shortAddress(proven.backup))}
-      body={[read(words.wallet.update.line)]}
+      title={said.addTitle}
+      body={[read(said.confirmLine(shortAddress(proven.backup)))]}
       calls={[callOf(backupAddCall(wallet.address, proven.backup))]}
       change={{ backupProof: proven.proof }}
       onLanded={() => {

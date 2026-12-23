@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { VIEW_STYLE } from "./ui-kit";
@@ -9,6 +10,7 @@ import { UiView } from "./ui-view";
 
 const { tone, bar, disc } = APP_LOOK;
 const WIDTH = 218;
+const SLIDER_FOOT = 18;
 
 let view: UiView;
 let surface: HTMLElement;
@@ -115,13 +117,9 @@ it("keeps the thumb on its track when the amount is more than it can show", () =
   value = 900;
   show();
   const right: number[] = [];
-  const ignore = () => {};
   view.draw({
-    plate: (x, _y, width) => void right.push(x + width),
-    moved: (_by, draw) => draw(),
-    ring: ignore,
-    line: ignore,
-    image: ignore,
+    ...NOTHING_DRAWN,
+    plate: (x, y, width) => void (y < SLIDER_FOOT && right.push(x + width)),
   });
   const pageScrollbar = 398;
   expect(right.toSorted((one, other) => other - one).slice(0, 2)).toEqual([pageScrollbar, WIDTH]);

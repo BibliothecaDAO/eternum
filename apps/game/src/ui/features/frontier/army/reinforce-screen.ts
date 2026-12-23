@@ -4,7 +4,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { formatExact, formatShort } from "@bibliothecadao/types";
+import { formatExact } from "@bibliothecadao/types";
 
 import { pricesOf } from "../sites/site-card-screen";
 import { TARGET_MARKS } from "../sites/site-marks";
@@ -42,48 +42,49 @@ export const reinforceScreen = (view: ReinforceView, { look, width, height }: Fr
   const { order, post } = view;
   const raises = order !== undefined && order.amount.most > 0;
   return kitOf(look).frame({
-    title: view.title,
-    cue: [post && kitOf(look).chip(post.name, { iconUrl: iconUrl(TARGET_MARKS.VeilBoss.icon) })],
+    ...(order ? { title: { spoken: view.title }, cue: [armyGain(order, width, look)] } : { title: view.title }),
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
-    note: raises ? pricesOf([{ of: "wheat", amount: order.wheatCost }], look) : undefined,
     actions: raises ? [reinforceButton(view, order, look)] : undefined,
     body: [
       order &&
         column(
-          [
-            armyGain(order, look),
-            reinforceSize(view, order, look),
-            order.limit && limitLine(order.limit, look),
-            source(order, post, look),
-          ],
-          { gap: 12 },
+          [reinforceSize(view, order, look), order.limit && limitLine(order.limit, look), source(order, post, look)],
+          { gap: 8 },
         ),
     ],
   });
 };
 
-const reinforceButton = ({ sending, onReinforce }: ReinforceView, { adding }: ReinforceOrder, look: HudLook): UiBox =>
-  kitOf(look).button(words.reinforce.verbAmount(formatExact(adding)), onReinforce, {
+const reinforceButton = (
+  { sending, onReinforce }: ReinforceView,
+  { adding, army, wheatCost }: ReinforceOrder,
+  look: HudLook,
+): UiBox =>
+  kitOf(look).button(words.reinforce.verb, onReinforce, {
     kind: "primary",
-    iconUrl: iconUrl("military"),
+    end: pricesOf([{ of: "wheat", amount: wheatCost }], look),
+    endWords: words.reinforce.verbAmount(formatExact(adding)),
+    iconUrl: iconUrl(army.art),
     disabled: adding === 0,
     busy: sending ? words.reinforce.sending : undefined,
   });
 
-const armyGain = ({ army, adding }: ReinforceOrder, look: HudLook): UiBox =>
+const armyGain = ({ army, adding }: ReinforceOrder, width: number, look: HudLook): UiBox =>
   row(
     [
-      kitOf(look).portrait(iconUrl(army.art, 128), false, PORTRAIT, { border: "good" }),
-      column([text(army.name, look.type.strong, look.tone.ink), troopChange(army.before, army.before + adding, look)], {
-        gap: 2,
-        grow: 1,
-      }),
-      kitOf(look).chip(formatShort(adding, { signed: true }), { iconUrl: iconUrl(army.art), tint: "good" }),
+      kitOf(look).portrait(iconUrl(army.art, 128), false, PORTRAIT, { side: "own" }),
+      column(
+        [
+          text(army.name, look.windowTitle(width), look.tone.ink, { element: { tag: "h2" }, lines: 1, shrink: true }),
+          troopChange(army.before, army.before + adding, look),
+        ],
+        { gap: 2, grow: 1 },
+      ),
     ],
-    { gap: 10, align: "center", element: { tag: "div", attributes: { "data-supply-army": "" } } },
+    { gap: 10, grow: 1, align: "center", element: { tag: "div", attributes: { "data-supply-army": "" } } },
   );
 
 const reinforceSize = ({ sending, onSize }: ReinforceView, { adding, amount }: ReinforceOrder, look: HudLook): UiBox =>
@@ -111,6 +112,7 @@ const source = ({ army, stock }: ReinforceOrder, post: ReinforceView["post"], lo
   row(
     [
       iconLine(army.art, words.reinforce.stockReady(formatExact(stock)), look),
+      post && iconLine(TARGET_MARKS.VeilBoss.icon, post.name, look),
       post && iconLine("hourglass", post.endsIn, look),
     ],
     { gap: 12, wrap: true, align: "center", justify: "between" },

@@ -27,16 +27,16 @@ import {
 
 import { minimapCard, minimapInside, minimapOpener } from "./minimap";
 
-const CARD_WIDTH = 304;
+const CARD_WIDTH = 220;
 const INSIDE = minimapInside(CARD_WIDTH);
 const VIEWPORT = { width: INSIDE, height: INSIDE };
 
 const inHudPixels = (framing: Framing): Framing => ({ ...framing, scale: framing.scale / gameLayers.scale });
 
-const useStand = (build: FramePart["build"]) => {
+const useStand = (build: FramePart["build"], stands = true) => {
   useEffect(() => {
-    return framePlaces.stand("minimap", { build });
-  }, [build]);
+    if (stands) return framePlaces.stand("minimap", { build });
+  }, [build, stands]);
 };
 
 export const FrameMinimap = () =>
@@ -109,6 +109,7 @@ const ShownMinimap = () => {
         ),
       [drawn, framing, markers, mode, setMinimap],
     ),
+    tiles.length > 0,
   );
   return null;
 };

@@ -14,7 +14,7 @@ export const deepPoison = (drain: DeepArmyLife, look: HudLook, width: number): U
   const { type, tone } = look;
   const loss = troopsOf(drain.lossPerTick);
   const cadence = formatShortDuration(drain.tickSeconds);
-  const line = words.deep.poisonPanel(loss, cadence, drain.ticksLeft, formatDuration(drain.secondsLeft));
+  const line = words.deep.poisonPanel(loss, cadence, formatDuration(drain.secondsLeft));
   return column(
     [
       row(

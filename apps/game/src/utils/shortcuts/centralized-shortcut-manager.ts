@@ -1,4 +1,4 @@
-import { useShortcutStore, KeyboardShortcut, KeyModifiers, createShortcutKey } from "@/hooks/store/use-shortcut-store";
+import { useShortcutStore, KeyboardShortcut, createShortcutKey } from "@/hooks/store/use-shortcut-store";
 import { VERBOSE_LOGS_ENABLED } from "@/utils/dev-mode";
 import { isKeyForFocused } from "./typing-target";
 
@@ -9,7 +9,7 @@ import { isKeyForFocused } from "./typing-target";
  * This manager is completely scene-agnostic and framework-agnostic.
  * It simply handles keyboard events and executes registered shortcuts.
  */
-export class CentralizedShortcutManager {
+class CentralizedShortcutManager {
   private static instance: CentralizedShortcutManager | null = null;
   private keydownHandler: (event: KeyboardEvent) => void;
 
@@ -97,27 +97,6 @@ export class CentralizedShortcutManager {
    */
   public clearAllShortcuts(): void {
     useShortcutStore.getState().clearAllShortcuts();
-  }
-
-  /**
-   * Helper method to create a shortcut configuration
-   */
-  public static createShortcut(config: {
-    id: string;
-    key: string;
-    modifiers?: KeyModifiers;
-    description: string;
-    action: () => void;
-    condition?: () => boolean;
-  }): KeyboardShortcut {
-    return {
-      id: config.id,
-      key: config.key,
-      modifiers: config.modifiers,
-      description: config.description,
-      action: config.action,
-      condition: config.condition,
-    };
   }
 
   /**

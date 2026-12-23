@@ -4,7 +4,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { formatShort } from "@bibliothecadao/types";
+import { formatExact, formatShort } from "@bibliothecadao/types";
 
 import { troopChange } from "../army/army-parts";
 import { receiptLines, type ReceiptView } from "./site-receipt-screen";
@@ -107,7 +107,7 @@ const armyInRange = ({ id, art, name, troops, reinforce }: ArmyInRange, look: Hu
             gap: 2,
             grow: 1,
           }),
-          gain > 0 && kitOf(look).chip(formatShort(gain, { signed: true }), { iconUrl: iconUrl(art), tint: "good" }),
+          gain > 0 && text(words.reinforce.verbAmount(formatExact(gain)), type.strong, tone.good, { lines: 1 }),
         ],
         { gap: 10, align: "center" },
       ),

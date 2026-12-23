@@ -68,6 +68,8 @@ export const LAB_WALLET_STANDINGS = {
   update: { ...NOTHING_STANDS, coSignerReplacement: { from: "0x1", to: "0x2" } },
 } as const satisfies Record<string, WalletStanding>;
 
+export const LAB_SIGN_IN_PROVIDERS: string[] = ["discord"];
+
 export const LAB_GUARDIAN = { accountClassHash: "0x3c4d", approver: "0x1a2b" };
 const REALMS_ID = "0x7";
 export const LAB_PLAYER = realmsAccountAddress(REALMS_ID, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver);
@@ -177,9 +179,9 @@ const frontier = (withRealm: boolean) =>
     player_count: 1240,
     aspect_members: { 1: 389, 2: 412, 3: 314, 4: 298 },
     aspect_race: {
-      finish_height: 10_000,
+      finish_height: 100_000,
       season_days: 50,
-      heights: { 1: 6_400, 2: 7_850, 3: 4_100, 4: 2_900 },
+      heights: { 1: 64_000, 2: 78_500, 3: 41_000, 4: 29_000 },
       altar_threshold: 3_000,
       altars: {
         1: { Traveller: 400, Hunter: 1_240, Worker: 400, Warrior: 0 },
@@ -229,9 +231,9 @@ const endedFrontier = game({
   player_count: 1240,
   aspect_members: { 1: 389, 2: 412, 3: 314, 4: 298 },
   aspect_race: {
-    finish_height: 10_000,
+    finish_height: 100_000,
     season_days: 50,
-    heights: { 1: 10_000, 2: 8_420, 3: 6_180, 4: 4_910 },
+    heights: { 1: 100_000, 2: 84_200, 3: 61_800, 4: 49_100 },
     winner: 1,
   },
   quest_bonus_percent: LAB_QUEST_BONUS_PERCENT,
@@ -910,12 +912,6 @@ export const LAB_FINISHED_BLITZ_ROWS = {
 };
 
 const SEAT_NAMES = ["Ysabeau", "Aldric", "Corwin", "Tybalt", "Isolde", "Brannoc", "Caradoc", "Gwenllian", "Osric"];
-export const LAB_SEAT_PROFILES = Object.fromEntries(
-  SEAT_NAMES.map((name, position) => [
-    `0x${(0xa000 + position).toString(16)}`,
-    { name, portrait: `0${(position % 9) + 1}` },
-  ]),
-);
 
 /** A chat player's Realms id: chat names its players by it. */
 const chatPlayerId = (name: string) => `0x${(100 + SEAT_NAMES.indexOf(name)).toString(16)}`;
@@ -1054,7 +1050,7 @@ export const LAB_SEASON_ROWS = {
   ],
 };
 
-const BLITZ_OPENS_IN = 12 * 60 + 40;
+const BLITZ_CLOSES_IN = 12 * 60 + 40;
 let labQueuePlace: BlitzQueue["place"] = null;
 export const labBlitzQueue = (screen: LabScreen, method: string): BlitzQueue => {
   if (method === "POST") labQueuePlace = { joinedAt: new Date(NOW * 1000).toISOString(), found: 3, noMatch: false };
@@ -1062,7 +1058,7 @@ export const labBlitzQueue = (screen: LabScreen, method: string): BlitzQueue => 
   const open = screen === "blitz-open";
   const at = (seconds: number) => new Date((NOW + seconds) * 1000).toISOString();
   return {
-    window: { open, opensAt: open ? null : at(BLITZ_OPENS_IN), closesAt: open ? at(BLITZ_OPENS_IN) : null },
+    window: { open, closesAt: open ? at(BLITZ_CLOSES_IN) : null },
     place: labQueuePlace,
     match: null,
   };

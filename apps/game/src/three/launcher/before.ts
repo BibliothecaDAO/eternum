@@ -1,4 +1,4 @@
-import type { Pose } from "./camera-walk";
+import type { Pose } from "./camera-pose";
 import { gateLand } from "./gate-land";
 import { landPlace } from "./land";
 

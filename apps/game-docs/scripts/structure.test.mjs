@@ -5,6 +5,8 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createServer } from "vite";
 
+import { labelledTables } from "../labelled-tables.ts";
+
 const here = fileURLToPath(new URL(".", import.meta.url));
 const docsRoot = resolve(dirname(here));
 const pagesDir = join(docsRoot, "docs/pages");
@@ -75,4 +77,21 @@ test("Realms home game cards derive from sidebar.json with no empty games", asyn
     assert.ok(game.summary.length > 0);
   }
   assert.equal(firstLinkOf(games[0]), "/frontier");
+});
+
+test("a table's cells carry their column's name, also when the page reads that name from the game", () => {
+  const cell = (tagName, ...children) => ({ type: "element", tagName, children });
+  const text = (value) => ({ type: "text", value });
+  const readName = { type: "mdxTextExpression", value: "FRONTIER.depths[0].name" };
+  const body = [cell("td", text("Herd")), cell("td", text("Grain Raiders"))];
+  const page = cell(
+    "div",
+    cell("table", cell("tr", cell("th", text("Family")), cell("th", readName)), cell("tr", ...body)),
+  );
+
+  labelledTables()(page);
+
+  assert.equal(body[0].properties.dataLabel, "Family");
+  assert.deepEqual(body[1].children[0].children, [readName]);
+  assert.deepEqual(body[1].children[1], text("Grain Raiders"));
 });

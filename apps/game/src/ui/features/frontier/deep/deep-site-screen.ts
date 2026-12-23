@@ -58,13 +58,11 @@ const beastArt = (key: DeepSiteProps["site"]): IconMeaning => beastMeaning(beast
 const inFightOrder = (slots: readonly DeepGarrisonSlot[]) => [...slots].sort((left, right) => right.slot - left.slot);
 
 export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: FrameSpace): UiBox => {
-  const { site, ring, guard, picked } = view;
-  const [, right, , left] = look.panel.bodyPad;
-  const place = ring === 0 ? words.deep.tag.heart : words.deep.tag.ring(ring);
+  const { site, guard, picked } = view;
+  const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: deepSiteName(site),
     iconUrl: iconUrl(faceOf(site).icon),
-    cue: [kitOf(look).chip(place, { tint: ring === 0 ? "gold" : undefined })],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
     width,
     maxHeight: height,
@@ -91,7 +89,7 @@ const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren
   return [
     guard.kind === "taken" && holderLine(guard, look),
     rates && rateStrip(rates, look),
-    text(faceOf(site).purpose, look.type.label, look.tone.ink, { element: { tag: "p" } }),
+    kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
     kitOf(look).rule(),
     fightPreview(view, look),
     losesArmy(view) && slotRestartLine(look),
@@ -101,6 +99,9 @@ const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren
     rates && guard.kind === "taken" && dayEndLine(look),
   ];
 };
+
+const placeWord = ({ ring }: DeepSiteView): { bold: string; tint?: "gold" } =>
+  ring === 0 ? { bold: words.deep.tag.heart, tint: "gold" } : { bold: words.deep.tag.ring(ring) };
 
 const holderLine = ({ side, aspectId, ownerName }: TakenSite, look: HudLook): UiBox =>
   row(
@@ -162,23 +163,23 @@ const fightPreview = (
 ): UiBox | undefined => {
   if (!fight) return undefined;
   const result = fight.result && !("refused" in fight.result) ? fight.result : undefined;
-  const { attackerTroops, defenderTroops } = fight;
+  const { attackerTroops, attackerArt, defenderTroops } = fight;
   const isBeast = guard.kind === "beast";
   const front = guard.kind === "taken" ? inFightOrder(guard.slots)[0] : undefined;
   const defender = isBeast ? beastOf(site).name : (front?.ownerName ?? deepSiteName(site));
-  const defenderArt = isBeast ? beastArt(site) : troopMeaning(defenderTroops);
+  const defenderArt = isBeast ? beastArt(site) : (front?.art ?? troopMeaning(defenderTroops));
   const defenderCategory = isBeast ? guard.category : defenderTroops.category;
   return fightArena(
     {
       label: words.army,
-      art: troopMeaning(attackerTroops),
+      art: attackerArt,
       before: fight.army,
       kept: result && fight.army - result.troopsLost,
       category: attackerTroops.category,
       details: {
         role: "player",
         name: frontierTroopName(attackerTroops.category) ?? words.army,
-        art: troopMeaning(attackerTroops),
+        art: attackerArt,
         category: attackerTroops.category,
         strength: fight.army,
         figures,
@@ -313,7 +314,7 @@ const guardTile = (
   const isOwn = slot.side === "own";
   const ownerName = isOwn ? words.you : slot.ownerName;
   const drain = rates ? words.deep.slotDrain(slot.drain, cadenceOf(rates)) : undefined;
-  const art = troopMeaning(slot.troops);
+  const { art } = slot;
   const { category } = slot.troops;
   const details: UnitDetailsSubject = {
     role: ROLES[slot.side],
@@ -408,8 +409,8 @@ const takeGuardRow = (
       on &&
         column(
           [
-            transferLoadout(enters, "good", look),
-            transferLoadout(ends, "bad", look),
+            transferLoadout(enters, "enters", look),
+            transferLoadout(ends, "ends", look),
             notice !== undefined && kitOf(look).notice({ tint: "warn", line: notice }),
           ],
           { gap: 6, element: { tag: "div", attributes: { "data-take-guard-loadout": "" } } },
@@ -462,8 +463,8 @@ const amountPart = ({ amount, sending, lead, enters, ends, told }: OpenTransfer,
     onSize: amount.choose,
   }),
   lead !== undefined && text(lead, look.type.body, look.tone.ink),
-  transferLoadout(enters, "good", look),
-  transferLoadout(ends, "bad", look),
+  transferLoadout(enters, "enters", look),
+  transferLoadout(ends, "ends", look),
   ...told.map((each) => toldLine(each, look)),
 ];
 
@@ -475,7 +476,7 @@ const transferQuestion = (
   kitOf(look).confirm({
     title: question,
     lines,
-    loss: column([transferLoadout(ends, "bad", look), ...told.map((each) => toldLine(each, look))], { gap: 8 }),
+    loss: column([transferLoadout(ends, "ends", look), ...told.map((each) => toldLine(each, look))], { gap: 8 }),
     verb,
     keepWord: words.cancel,
     kind: "danger",

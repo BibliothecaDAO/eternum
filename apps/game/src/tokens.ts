@@ -19,7 +19,7 @@
  * - /lab/kit/tokens draws every value from this file; /lab/app and /lab/kit show it in place.
  */
 
-import type { ArmyRelicKind, AspectId } from "@bibliothecadao/types";
+import type { ArmyRelicKind, AspectId, LayerPlace } from "@bibliothecadao/types";
 import KIT from "./brand/palette.json";
 
 /** The brand kit's colours (Realms Brand Kit v3 `03-Colors/palette.json`), lower-cased as the rest of this file. */
@@ -164,14 +164,6 @@ const finishOf = (c: Palette) => ({
     "surface-from": "rgba(38, 29, 17, 0.98)",
     "surface-to": "rgba(16, 12, 8, 0.99)",
   },
-  /** The kit's sheet (`.frontier-sheet`): a bottom sheet, or a panel docked from the desktop width up. */
-  sheet: {
-    shadow: `0 -14px 40px ${withAlpha(c.shade, 0.7)}`,
-    "shadow-docked": `0 12px 30px ${withAlpha(c.shade, 0.6)}`,
-    radius: "24px",
-    "radius-docked": "12px",
-    handle: "#5a4a30",
-  },
   /** A card on the HUD's card token (`.frontier-card`): a reason plate, a guide card. */
   card: {
     face: "linear-gradient(180deg, #2a2013, #15100a)",
@@ -243,7 +235,6 @@ export const surfaceVariables = (colors: Palette, finish: Finish): Record<string
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 export const FONTS = {
-  /** A game's own title, at 32px and above: Frontier, Blitz 16:00. Its capitals only; others fall back to headings. */
   game: '"Realms Titling", "Realms Letterpress SC", serif',
   /** Headings: a page's or a panel's title, the one display line of a page. */
   display: '"Realms Letterpress SC", serif',
@@ -252,6 +243,8 @@ export const FONTS = {
   /** Everything read: text, rows, chips, figures. */
   body: '"Exo 2", system-ui, sans-serif',
 } as const;
+
+export const TITLE_FACE = `"Exo 2 Figures", ${FONTS.game}`;
 
 /**
  * Each face as the brand kit ships it, with its licence beside it (public/fonts/SOURCE.md). A face's files claim every
@@ -275,6 +268,13 @@ export const FONT_FACES = [
     src: 'url("/fonts/exo-2.woff2") format("woff2")',
     fontWeight: "100 900",
     fontDisplay: "swap",
+  },
+  {
+    fontFamily: '"Exo 2 Figures"',
+    src: 'url("/fonts/exo-2.woff2") format("woff2")',
+    fontWeight: "100 900",
+    fontDisplay: "swap",
+    unicodeRange: "U+25, U+2B-2E, U+30-39",
   },
   {
     fontFamily: '"Cinzel"',
@@ -645,18 +645,9 @@ export const HUD_LAYOUT = {
   "phone-browse": "72dvh",
   "keyboard-min-map": "150px",
   "tablet-rail": "380px",
-  "chat-width": "800px",
-  "chat-height": "600px",
-  /**
-   * The open chat's pane, and never taller than what the on-screen keyboard leaves (--keyboard, useKeyboardInset) less
-   * the phone's top bar (phone-header, 100px) and the strip under the pane (60px): typing, its tabs stay on screen.
-   */
-  "chat-pane": "min(60vh, 520px, calc(100dvh - var(--keyboard, 0px) - var(--hud-phone-header, 100px) - 60px))",
-  /** The open chat's least height in the right column, its strip included: the composer and a few lines of history. */
-  "chat-least": "300px",
   /** The picked tile's details' least height in the right column (less when they hold less): a header and a body. */
   "details-least": "120px",
-  "chat-cap": "45vw",
+  "above-chat": "calc(72px + var(--hud-chat-open, 0px))",
   /**
    * Frontier's places on the desktop HUD (FrontierDesktop): a sheet floating with no rail to stand in (the labs'), its
    * width and top, and the stage between the columns.
@@ -801,7 +792,7 @@ export const seatSide = (seat: number | null): SeatSide => {
 };
 
 /** A #rrggbb colour's relative luminance (WCAG 2). */
-const luminance = (colour: string): number => {
+export const luminance = (colour: string): number => {
   const [r, g, b] = [1, 3, 5].map((at) => {
     const channel = parseInt(colour.slice(at, at + 2), 16) / 255;
     return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
@@ -1006,6 +997,13 @@ export const RELIC_HEX = {
 } as const satisfies Record<ArmyRelicKind, string>;
 
 export const BANE_HEX = "#ff2e5c";
+
+export const MIST_HEX = {
+  surface: { deep: "#222232", top: "#554b72", light: "#c47cff" },
+  veil: { deep: "#322216", top: "#6c5138", light: "#ffc25d" },
+  hollow: { deep: "#0d1c35", top: "#384f69", light: "#8bf8f6" },
+  deep: { deep: "#1c162e", top: "#403556", light: "#d15388" },
+} as const satisfies Record<"surface" | LayerPlace, Readonly<Record<"deep" | "top" | "light", string>>>;
 
 export const ASPECT_HEX = {
   1: KIT.aspects.prowess.gem.toLowerCase(),

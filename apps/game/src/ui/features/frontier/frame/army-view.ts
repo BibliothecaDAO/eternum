@@ -3,7 +3,6 @@ import type { EtherealLayer } from "@bibliothecadao/eternum";
 import type { UiNode } from "@/three/ui/ui-node";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import type { Rank } from "@/ui/design-system/kit/words";
 
 import type { BaneCut } from "./bane-cut";
 
@@ -26,7 +25,6 @@ export interface ArmyView {
   label: string;
   number: number | undefined;
   icon: IconMeaning | undefined;
-  tier?: Rank;
   stamina: StaminaBar | undefined;
   staminaText: string;
   staminaCut?: BaneCut;
@@ -41,7 +39,6 @@ export interface ArmyView {
 export interface OpenSlotView {
   kind: "open";
   key: string;
-  number: number | undefined;
   filling?: string;
   tip?: string;
   stamina?: StaminaBar;

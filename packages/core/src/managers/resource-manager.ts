@@ -74,8 +74,13 @@ const storeRowOf = (resourceId: ResourcesIds) => STORE_ROWS.find(({ holds }) => 
 
 export const hasCastleLimit = (resourceId: ResourcesIds): boolean => storeRowOf(resourceId) !== undefined;
 
+export const isStoreBuilding = (category: number): boolean => STORE_ROWS.some(({ building }) => building === category);
+
 export const sharingStore = (resourceId: ResourcesIds): readonly ResourcesIds[] =>
   storeRowOf(resourceId)?.holds ?? [resourceId];
+
+const storesHold = (board: NativeRows["BoardRules"], level: number, stores: number): bigint =>
+  (castleStore(board, level) * BigInt(10_000 + stores * board.storage_step_bps)) / 10_000n;
 
 export class ResourceManager {
   entityId: ID;
@@ -274,11 +279,14 @@ export class ResourceManager {
     const row = storeRowOf(resourceId);
     const board = this.store.get("BoardRules", { game_id: this.gameId });
     if (!row || !board) return undefined;
-    return (
-      (castleStore(board, level) *
-        BigInt(10_000 + (this.buildingCount(row.building) - storesLost) * board.storage_step_bps)) /
-      10_000n
-    );
+    return storesHold(board, level, this.buildingCount(row.building) - storesLost);
+  }
+
+  public storageOfOneMore(building: number, level: number): bigint | undefined {
+    const board = this.store.get("BoardRules", { game_id: this.gameId });
+    if (!board || !isStoreBuilding(building)) return undefined;
+    const standing = this.buildingCount(building);
+    return storesHold(board, level, standing + 1) - storesHold(board, level, standing);
   }
 
   /**

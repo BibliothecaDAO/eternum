@@ -6,16 +6,13 @@ import { seeLine, useOpeningStore } from "@/ui/features/frontier/opening/opening
 import { useOpeningOwner } from "../standing-prompts";
 
 import { patchNotes } from "../generated/patch-notes";
-import { PATCH_KINDS, type PatchChange, type PatchMode, type PatchNote } from "./patch-note";
+import type { PatchMode, PatchNote } from "./patch-note";
 
 const FRONTIER_SECTIONS: readonly PatchMode[] = ["all", "frontier"];
 
-export const frontierChanges = (note: PatchNote): PatchChange[] =>
-  PATCH_KINDS.flatMap((kind) =>
-    FRONTIER_SECTIONS.flatMap((mode) => note.modes[mode].filter((change) => change.kind === kind)),
-  );
+const changesFrontier = (note: PatchNote): boolean => FRONTIER_SECTIONS.some((mode) => note.modes[mode].length > 0);
 
-export const frontierNotes: readonly PatchNote[] = patchNotes.filter((note) => frontierChanges(note).length > 0);
+export const frontierNotes: readonly PatchNote[] = patchNotes.filter(changesFrontier);
 
 const newestNote: PatchNote = frontierNotes[0]!;
 

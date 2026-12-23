@@ -29,6 +29,10 @@ export const finishedCard = (
   return column(
     [
       kit.panel({
+        face: "panel",
+        section: true,
+        pad: [14, 14, 14, 14],
+        attributes: HUD_PART,
         body: [
           column(
             [

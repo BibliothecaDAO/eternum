@@ -1,4 +1,5 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
+import { insideFrame } from "../ui-faces";
 import { barOf } from "./bar";
 import { column, image, row, text, type UiBox, type UiNode } from "../ui-node";
 
@@ -15,7 +16,6 @@ interface NoticeOptions {
   lastsMs?: number;
 }
 
-const FRAME = 4;
 const LASTS = 3;
 const DENSE = { gap: 10, pad: [4, 10, 4, 10] } as const;
 
@@ -62,7 +62,7 @@ export const noticeOf =
       lastsMs !== undefined &&
       row([barOf(look)({ value: 1, max: 1, tint, height: LASTS, grow: 1 })], { runsOut: lastsMs });
     return column([row(inside, { grow: 1, gap, pad, align: "center" }), left], {
-      pad: [FRAME, FRAME, FRAME, FRAME],
+      pad: insideFrame(look.frame.notice, [0, 0, 0, 0], look.ends.notice),
       paint: (urgent || tint === "bad" ? look.surface.danger : look.surface.notice).rest,
       element,
     });

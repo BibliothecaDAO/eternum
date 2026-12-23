@@ -36,35 +36,54 @@ const GOLD = "#a68b55";
 const DARK = "#1c252c";
 type Part = { geometry: BufferGeometry; color: string };
 
+type KitPart = readonly [name: string, build: () => BufferGeometry, material: Material];
+export type HyperstructureKit = Pick<GLTF, "scene" | "animations">;
+
 /** Shared foundation, family masonry, and independent crown mechanisms. */
-export function createHyperstructureKit(foundationOnly = false): Pick<GLTF, "scene" | "animations"> {
-  const scene = new Group();
+function hyperstructureParts(): readonly KitPart[] {
   const masonry = createProcgenMasonryMaterial();
-  addPart(scene, "base", foundation(), masonry);
-  if (foundationOnly) return { scene, animations: [] };
   const { core, channels } = createPowerMaterials();
-  for (const family of HYPERSTRUCTURE_FAMILIES) {
-    for (let course = 0; course < HYPERSTRUCTURE_COURSES; course++) {
-      addPart(scene, `course:${family}:${course}`, shaftCourse(family, course), masonry);
-    }
+  const courses = HYPERSTRUCTURE_FAMILIES.flatMap((family) =>
+    Array.from(
+      { length: HYPERSTRUCTURE_COURSES },
+      (_, course): KitPart => [`course:${family}:${course}`, () => shaftCourse(family, course), masonry],
+    ),
+  );
+  return [
+    ["base", foundation, masonry],
+    ...courses,
+    ["collar", crownCollar, masonry],
+    ["prongs", crownProngs, masonry],
+    ["astrolabe", astrolabe, masonry],
+    ["astrolabe:outer", () => combine([piece(new TorusGeometry(0.34, 0.022, 5, 48), EDGE)]), masonry],
+    ["astrolabe:inner", () => combine([piece(new TorusGeometry(0.29, 0.016, 5, 48), EDGE)]), masonry],
+    ["petals", petals, masonry],
+    ["crystals", crystals, masonry],
+    ["crescent", crescent, masonry],
+    ["cage", cage, masonry],
+    ["spear", spear, masonry],
+    ["spear:satellite", () => new OctahedronGeometry(0.065), core],
+    ["wings:left", () => wings(-1), masonry],
+    ["wings:right", () => wings(1), masonry],
+    ["core", () => new OctahedronGeometry(0.13, 0), core],
+    ["orb", () => new IcosahedronGeometry(0.115, 1), core],
+    ["channels", crownInlays, channels],
+    ["activation", () => new TorusGeometry(0.24, 0.009, 5, 48).rotateX(Math.PI / 2), core],
+  ];
+}
+
+export function createHyperstructureKit(): HyperstructureKit {
+  const scene = new Group();
+  for (const part of hyperstructureParts()) addPart(scene, ...part);
+  return { scene, animations: [] };
+}
+
+export async function createHyperstructureKitInPieces(breathe: () => Promise<void>): Promise<HyperstructureKit> {
+  const scene = new Group();
+  for (const part of hyperstructureParts()) {
+    addPart(scene, ...part);
+    await breathe();
   }
-  addPart(scene, "collar", crownCollar(), masonry);
-  addPart(scene, "prongs", crownProngs(), masonry);
-  addPart(scene, "astrolabe", astrolabe(), masonry);
-  addPart(scene, "astrolabe:outer", combine([piece(new TorusGeometry(0.34, 0.022, 5, 48), EDGE)]), masonry);
-  addPart(scene, "astrolabe:inner", combine([piece(new TorusGeometry(0.29, 0.016, 5, 48), EDGE)]), masonry);
-  addPart(scene, "petals", petals(), masonry);
-  addPart(scene, "crystals", crystals(), masonry);
-  addPart(scene, "crescent", crescent(), masonry);
-  addPart(scene, "cage", cage(), masonry);
-  addPart(scene, "spear", spear(), masonry);
-  addPart(scene, "spear:satellite", new OctahedronGeometry(0.065), core);
-  addPart(scene, "wings:left", wings(-1), masonry);
-  addPart(scene, "wings:right", wings(1), masonry);
-  addPart(scene, "core", new OctahedronGeometry(0.13, 0), core);
-  addPart(scene, "orb", new IcosahedronGeometry(0.115, 1), core);
-  addPart(scene, "channels", crownInlays(), channels);
-  addPart(scene, "activation", new TorusGeometry(0.24, 0.009, 5, 48).rotateX(Math.PI / 2), core);
   return { scene, animations: [] };
 }
 
@@ -81,8 +100,16 @@ function createPowerMaterials() {
   return { core, channels };
 }
 
-function addPart(scene: Group, name: string, geometry: BufferGeometry, material: Material): void {
-  const mesh = new Mesh(geometry, material);
+const shapes = new Map<string, BufferGeometry>();
+
+function shapeOf(part: string, build: () => BufferGeometry): BufferGeometry {
+  const shape = shapes.get(part) ?? build();
+  shapes.set(part, shape);
+  return shape.clone();
+}
+
+function addPart(scene: Group, name: string, build: () => BufferGeometry, material: Material): void {
+  const mesh = new Mesh(shapeOf(name, build), material);
   mesh.name = name;
   mesh.userData.hyperstructurePart = name;
   scene.add(mesh);

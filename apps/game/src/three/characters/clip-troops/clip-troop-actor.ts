@@ -69,6 +69,12 @@ function dressAsMapModel(source: Material): Material {
   return dressed;
 }
 
+export function castShadows(root: Object3D, enabled: boolean): void {
+  root.traverse((object) => {
+    if (object instanceof Mesh) object.castShadow = enabled;
+  });
+}
+
 export class ClipTroopActor {
   readonly object: Group;
   readonly strikeClips: readonly string[];
@@ -181,9 +187,7 @@ export class ClipTroopActor {
   }
 
   setCastShadow(enabled: boolean): void {
-    this.object.traverse((object) => {
-      if (object instanceof Mesh) object.castShadow = enabled;
-    });
+    castShadows(this.object, enabled);
   }
 
   dispose(): void {

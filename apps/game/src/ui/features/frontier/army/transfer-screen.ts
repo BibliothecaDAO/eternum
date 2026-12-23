@@ -7,7 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { TransferLoadout } from "@bibliothecadao/eternum";
 import { formatAmount } from "@bibliothecadao/types";
 
-import { transferLoadout } from "./transfer-loadout";
+import { lossLine, transferLoadout } from "./transfer-loadout";
 
 interface TransferSide {
   name: string;
@@ -76,7 +76,7 @@ const mergeQuestion = (
     body: [
       kitOf(space.look).confirm({
         title: question,
-        loss: transferLoadout(ends, "bad", space.look),
+        loss: transferLoadout(ends, "ends", space.look),
         verb,
         keepWord: words.cancel,
         kind: "danger",
@@ -97,6 +97,7 @@ const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace):
         [
           ...order.notices.map((line) => notice({ tint: "warn", line })),
           bothArmies(order, look),
+          !order.oathReady && lossLine(order.ends, look),
           ...(order.oathReady ? [oathFirst(order.oathReady.open, look)] : amountSent(order, look)),
         ],
         { gap: 12 },
@@ -107,7 +108,6 @@ const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace):
         ? undefined
         : text(words.transferTroops.cap(cap), look.type.label, look.tone.muted, { shrink: true }),
     actions: [
-      button(words.cancel, close),
       button(verb, send, {
         kind: "primary",
         iconUrl: iconUrl("transfer"),
@@ -126,7 +126,7 @@ const oathFirst = (open: () => void, look: HudLook): UiBox =>
     action: kitOf(look).button(words.oathPick.title, open),
   });
 
-const amountSent = ({ amount, ends, sending }: TransferOrder, look: HudLook): (UiBox | undefined)[] => [
+const amountSent = ({ amount, sending }: TransferOrder, look: HudLook): (UiBox | undefined)[] => [
   kitOf(look).sizeRow({
     label: amount.label,
     words: words.sizeRow,
@@ -137,31 +137,37 @@ const amountSent = ({ amount, ends, sending }: TransferOrder, look: HudLook): (U
     touch: look.phone,
     onSize: amount.choose,
   }),
-  transferLoadout(ends, "bad", look),
 ];
 
 const bothArmies = ({ from, to }: TransferOrder, look: HudLook): UiBox =>
-  row([armySide(from, look), image(iconUrl("transfer"), ARROW), armySide(to, look)], { gap: 8, align: "center" });
+  row(
+    [
+      armySide(from, look),
+      row([image(iconUrl("arrow-right"), ARROW)], { height: PORTRAIT + 16, align: "center" }),
+      armySide(to, look),
+    ],
+    { gap: 8, align: "start" },
+  );
 
 const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, look: HudLook): UiBox => {
   const { type, tone } = look;
   const { panel, portrait } = kitOf(look);
   return panel({
-    face: "well",
+    face: "bare",
     grow: 1,
     gap: 4,
     align: "center",
     pad: [8, 8, 8, 8],
     attributes: { "data-transfer-side": "" },
     body: [
-      portrait(iconUrl(art, 128), false, PORTRAIT, { border: leaves ? "bad" : "good", faded: leaves }),
+      portrait(iconUrl(art, 128), false, PORTRAIT, { side: "own", faded: leaves }),
       text(name, type.strong, tone.ink, { align: "center" }),
       stamina && staminaLeft(stamina, look),
       row(
         [
           text(formatAmount(troops), type.label, tone.muted),
           arrow(look),
-          text(formatAmount(after), type.heading, afterInk(troops, after, look)),
+          text(formatAmount(after), type.strong, afterInk(troops, after, look)),
         ],
         { gap: 4, align: "center", element: { tag: "span", attributes: { "data-troop-change": "" } } },
       ),

@@ -1,4 +1,4 @@
-import { rankName } from "@bibliothecadao/types";
+import { rankName, sharedWords } from "@bibliothecadao/types";
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { AudioManager } from "@/audio/core/AudioManager";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
@@ -144,6 +144,7 @@ const buildTile = (option: BuildOption, stockOf: StockOf): BuildTile => ({
   name: buildingName(option.category),
   does: buildingDoes(option),
   makes: makesOf(option),
+  adds: addsOf(option),
   standing: standingOf(option, stockOf),
 });
 
@@ -173,6 +174,7 @@ const buildRate = (effect: Extract<BuildOption["effect"], { kind: "produces" }>)
 
 const buildingDoes = ({ effect }: BuildOption): RankedWords => {
   if (effect.kind === "raises") return [effect.line];
+  if (effect.kind === "stores") return [effect.adds === undefined ? sharedWords.unknown : words.storeAdds(effect.adds)];
   return effect.kind === "produces"
     ? [words.makes(FRONTIER_STORES[madeStore(effect.resource)].word, buildRate(effect))]
     : [words.makesNothingYet];
@@ -181,6 +183,9 @@ const buildingDoes = ({ effect }: BuildOption): RankedWords => {
 /** Why a price is above its first: the copies standing raise it. None when no copy stands yet. */
 const riseLine = (option: BuildOption): string | undefined =>
   option.rise.times > 1 ? words.priceRaised(formatAmount(option.rise.standing)) : undefined;
+
+const addsOf = ({ effect }: BuildOption): string | undefined =>
+  effect.kind === "stores" && effect.adds !== undefined ? words.storeAdds(effect.adds) : undefined;
 
 const makesOf = ({ effect }: BuildOption): BuildTile["makes"] =>
   effect.kind === "produces"

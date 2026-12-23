@@ -4,7 +4,7 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 import { attribute, color, mix, smoothstep, uniform, uv } from "three/tsl";
 import type UniformNode from "three/src/nodes/core/UniformNode.js";
 
-export const TERRAIN_DUST_INTERACTION_CAPACITY = 128;
+const TERRAIN_DUST_INTERACTION_CAPACITY = 128;
 export const TERRAIN_DUST_EMITTER_CAPACITY = 256;
 
 export type TerrainDustSurface = "damp" | "dry" | "grass";

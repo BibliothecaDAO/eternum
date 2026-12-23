@@ -1,26 +1,30 @@
 ---
-title: Aspects and rewards
-description: Aspects, their Orders, the hyperstructure race, Glory, and LORDS rewards
+title: Factions and rewards
+description: Factions, their Orders, the hyperstructure race, Glory, and LORDS rewards
 ---
 
 import { FRONTIER } from "@/utils/frontier";
 import { GameIcon } from "@/components/GameIcon";
 import { Shot, Video } from "@/components/Media";
 
-# Aspects and rewards
+# Factions and rewards
 
-Every realm in Frontier Season 1 belongs to one of {FRONTIER.aspectsCount} **Aspects**. Together, an Aspect's players
-race to raise their Aspect's **hyperstructure** in [the Deep](/frontier/deep) and share LORDS rewards at the end of the
+Every realm in Frontier Season 1 belongs to one of {FRONTIER.aspectsCount} **Factions**. Together, a Faction's players
+race to raise their Faction's **hyperstructure** in [the Deep](/frontier/deep) and share LORDS rewards at the end of the
 season.
 
-## The {FRONTIER.aspectsCount} Aspects and their {FRONTIER.oaths.count} Orders
+Each Faction has a character who speaks for it: the **Aspect of {FRONTIER.aspects[0].name}**, the **Aspect of
+{FRONTIER.aspects[1].name}**, the **Aspect of {FRONTIER.aspects[2].name}**, and the **Aspect of
+{FRONTIER.aspects[3].name}**. Your Faction's character gives you the daily quest.
 
-If you create your realm with a **Realm NFT** (a Realms collection NFT held in your linked Starknet wallet), your Aspect
-is fixed by that Realm NFT's Order. If you start with a free realm, you pick your Aspect and an Order inside it when you
-enter. No Aspect is ever closed, you cannot switch Aspects mid-season, and all {FRONTIER.oaths.count} Orders grant their
-[Oaths](/frontier/oaths) to every army regardless of Aspect.
+## The {FRONTIER.aspectsCount} Factions and their {FRONTIER.oaths.count} Orders
 
-| Aspect                                                                      | Orders                                                                                                                                                                                                                                                                                                                                                                                                                     |
+If you create your realm with a **Realm NFT** (a Realms collection NFT held in your linked Starknet wallet), your
+Faction is fixed by that Realm NFT's Order. If you start with a free realm, you pick your Faction and an Order inside it
+when you enter. No Faction is ever closed, you cannot switch Factions mid-season, and all {FRONTIER.oaths.count} Orders
+grant their [Oaths](/frontier/oaths) to every army regardless of Faction.
+
+| Faction                                                                     | Orders                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <GameIcon name={FRONTIER.aspects[0].icon} /> **{FRONTIER.aspects[0].name}** | <GameIcon name={FRONTIER.aspects[0].orders[0].icon} size={20} /> {FRONTIER.aspects[0].orders[0].name}, <GameIcon name={FRONTIER.aspects[0].orders[1].icon} size={20} /> {FRONTIER.aspects[0].orders[1].name}, <GameIcon name={FRONTIER.aspects[0].orders[2].icon} size={20} /> {FRONTIER.aspects[0].orders[2].name}, <GameIcon name={FRONTIER.aspects[0].orders[3].icon} size={20} /> {FRONTIER.aspects[0].orders[3].name} |
 | <GameIcon name={FRONTIER.aspects[1].icon} /> **{FRONTIER.aspects[1].name}** | <GameIcon name={FRONTIER.aspects[1].orders[0].icon} size={20} /> {FRONTIER.aspects[1].orders[0].name}, <GameIcon name={FRONTIER.aspects[1].orders[1].icon} size={20} /> {FRONTIER.aspects[1].orders[1].name}, <GameIcon name={FRONTIER.aspects[1].orders[2].icon} size={20} /> {FRONTIER.aspects[1].orders[2].name}, <GameIcon name={FRONTIER.aspects[1].orders[3].icon} size={20} /> {FRONTIER.aspects[1].orders[3].name} |
@@ -29,26 +33,26 @@ enter. No Aspect is ever closed, you cannot switch Aspects mid-season, and all {
 
 ## The hyperstructure race
 
-<GameIcon name="hyperstructure" /> Each Aspect builds its own hyperstructure by holding **Hyperstructure archives** in
+<GameIcon name="hyperstructure" /> Each Faction builds its own hyperstructure by holding **Hyperstructure archives** in
 the Deep. Hyperstructures are tracked as a race counter rather than a tile on the map, so they cannot be attacked
 directly.
 
 <Video
   name="frontier/hyperstructure-rise"
-  caption="A hyperstructure rises as its Aspect gains height, until it is complete."
+  caption="A hyperstructure rises as its Faction gains height, until it is complete."
 />
 
 - {FRONTIER.race.finishHeight} height wins the season immediately.
-- The season lasts {FRONTIER.day.seasonDays} game days at most. If no Aspect finishes by day {FRONTIER.day.seasonDays},
-  the Mist wins (no Aspect wins the season).
+- The season lasts {FRONTIER.day.seasonDays} game days at most. If no Faction finishes by day {FRONTIER.day.seasonDays},
+  the Mist wins (no Faction wins the season).
 
-Open the **Season** tab in the game to view the leaderboard: all four Aspects' hyperstructure heights, the Glory
-leaderboard across every Aspect or filtered to one, your own standing (rank, Glory, today's Boons and Banes, Boon bar,
+Open the **Season** tab in the game to view the leaderboard: all four Factions' hyperstructure heights, the Glory
+leaderboard across every Faction or filtered to one, your own standing (rank, Glory, today's Boons and Banes, Boon bar,
 and invite link), and the Deep jump button.
 
 <Shot
   name="frontier/season"
-  caption="Press Season at the top right on desktop or on the bottom bar on a phone to view the Season 1 leaderboard, the four Aspects' heights, your own standing, and the Deep jump button."
+  caption="Press Season on the bottom bar to view the Season 1 leaderboard, the four Factions' heights, your own standing, and the Deep jump button."
 />
 
 ## Glory and LORDS rewards
@@ -60,7 +64,7 @@ pools:
 | ------------------ | ---------------------------------- | ---------------------------------------------------------- | ---------------- |
 | **Glory pool**     | {FRONTIER.race.pools.glory}        | Realms that beat at least one Veil Boss, by Glory × Renown | Paid             |
 | **Progress pool**  | {FRONTIER.race.pools.progress}     | Realms that earned Progress in the Deep, by Progress       | Paid             |
-| **Winners' bonus** | {FRONTIER.race.pools.winnersBonus} | Realms of the winning Aspect, by Progress                  | Not paid         |
+| **Winners' bonus** | {FRONTIER.race.pools.winnersBonus} | Realms of the winning Faction, by Progress                 | Not paid         |
 
 - You earn Glory from achievements; see [the Deep](/frontier/deep) for what each step pays.
 - Any Realm that qualifies for more than one pool receives one combined LORDS payout.

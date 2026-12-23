@@ -19,7 +19,7 @@ import { listRowSamples, listSamples } from "./list";
 import { markSamples } from "./mark";
 import { nameSamples } from "./name";
 import { tabsSamples } from "./tabs";
-import { confirmSamples, dockedPanelSamples, frameSamples, messageCardSamples } from "./windows";
+import { confirmSamples, frameSamples, messageCardSamples } from "./windows";
 import { barSamples } from "./bar";
 import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
@@ -27,6 +27,7 @@ import { mapMarkSamples } from "./map-mark";
 import { switchSamples } from "./switch";
 import { bigButtonSamples, bigTitleSamples, shadeSamples } from "./over-scene";
 import { priceSamples } from "./price";
+import { placeBarSamples, wordPlateSamples } from "./place-bar";
 import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
 import { treeSamples } from "./tree";
@@ -64,6 +65,8 @@ const GALLERY = {
   mapLabel: mapLabelSamples,
   switch: switchSamples,
   price: priceSamples,
+  placeBar: placeBarSamples,
+  wordPlate: wordPlateSamples,
   bigButton: bigButtonSamples,
   shade: shadeSamples,
   bigTitle: bigTitleSamples,
@@ -85,7 +88,6 @@ const GALLERY = {
   panel: panelSamples,
   frame: frameSamples,
   confirm: confirmSamples,
-  dockedPanel: dockedPanelSamples,
   messageCard: messageCardSamples,
   tip: tipSamples,
   loadingRows: loadingRowsSamples,

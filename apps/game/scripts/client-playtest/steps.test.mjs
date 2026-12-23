@@ -13,16 +13,47 @@ import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
 import { STEP_SETS } from "./steps.mjs";
-import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, wheelIntoView } from "./steps/shared.mjs";
-import { leftForHome, openedTheFarPlace } from "./steps/lab.mjs";
+import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, spireCardOffers, wheelIntoView } from "./steps/shared.mjs";
+import { faultOnTheWayIn, leftForHome, openedTheFarPlace } from "./steps/lab.mjs";
 import { equipSegments, SPECTATOR_STEPS } from "./steps/play.mjs";
 
-const onTheMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", dialogs: [], pressed: [] };
+const onTheMap = {
+  scene: "map",
+  rendered: "map",
+  drawnMsAgo: 16,
+  place: "Map",
+  playable: true,
+  dialogs: [],
+  pressed: [],
+};
 const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).verify;
+
+describe("the Spire card's step", () => {
+  const offers = (commitment) => {
+    const depths = [{ depth: layerName(2), line: null, enabled: true }];
+    const state = { sheet: "Spire", army: "1,498 Knights", depths, commitment };
+    return spireCardOffers(layerName(2))({ played: { state }, seen: { pressed: [] } }).status;
+  };
+
+  it("passes a card that names the army and the time left, and no card that misses either", () => {
+    const whole = offers(words.spire.commits("1,498 Knights", "2h 56m"));
+    expect(whole).toBe("completed");
+    for (const commitment of [words.spire.commits("", "2h 56m"), words.spire.commits("1,498 Knights", ""), "", null])
+      expect(offers(commitment)).not.toBe(whole);
+  });
+});
 
 // Playtest 29 October 2026 (B5): a realm and an army out of the player's view, opened from their messages and left.
 describe("the far place's steps", () => {
-  const onMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", dialogs: [], pressed: [] };
+  const onMap = {
+    scene: "map",
+    rendered: "map",
+    drawnMsAgo: 16,
+    place: "Map",
+    playable: true,
+    dialogs: [],
+    pressed: [],
+  };
   const own = { actor: "0x111", visit: null, structures: [7], armies: [201] };
   const visit = { actor: "0x111", visit: "0x222", structures: [7, 8], armies: [201, 211] };
   const realmOpened = { structure: { id: 8 }, army: null, hex: { col: 750, row: 50 }, camera: { col: 750, row: 50 } };
@@ -154,7 +185,15 @@ describe("the pan step", () => {
 
 describe("the Blitz spectator's zoom", () => {
   const verify = STEP_SETS["blitz-spectator"].steps.find((step) => step.name === "zoom").verify;
-  const blitzMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: null, dialogs: [], pressed: [] };
+  const blitzMap = {
+    scene: "map",
+    rendered: "map",
+    drawnMsAgo: 16,
+    place: null,
+    playable: true,
+    dialogs: [],
+    pressed: [],
+  };
 
   it("completes on the drawn world map, which lights no place", () => {
     expect(verify({ seen: blitzMap, played: { before: 20, zoomedOut: 45, zoomedIn: 11 } }).status).toBe("completed");
@@ -227,7 +266,15 @@ describe("the Blitz realm load", () => {
     const blitz = STEP_SETS["blitz-realm-load"];
     const names = (steps) => steps.map((step) => step.name);
     const firstRealm = blitz.steps.find((step) => step.name === "first-realm").verify;
-    const onTheRealm = { scene: "hex", rendered: "hex", drawnMsAgo: 16, place: "Realm", dialogs: [], pressed: [] };
+    const onTheRealm = {
+      scene: "hex",
+      rendered: "hex",
+      drawnMsAgo: 16,
+      place: "Realm",
+      playable: true,
+      dialogs: [],
+      pressed: [],
+    };
 
     expect(blitz.game.mode).toBe("blitz");
     expect(names(blitz.steps)).toEqual(names(STEP_SETS["lab-realm-load"].steps));
@@ -237,7 +284,15 @@ describe("the Blitz realm load", () => {
 });
 
 describe("the Blitz still map", () => {
-  const blitzMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: null, dialogs: [], pressed: [] };
+  const blitzMap = {
+    scene: "map",
+    rendered: "map",
+    drawnMsAgo: 16,
+    place: null,
+    playable: true,
+    dialogs: [],
+    pressed: [],
+  };
   const stepNames = (set) => STEP_SETS[set].steps.map((step) => step.name);
 
   it("opens the world map and holds the closest view to the same distance check, with no place bar to light", () => {
@@ -469,11 +524,14 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
 
   const onTheBoard = { ...onTheMap, scene: "hex", rendered: "hex", place: null };
   const drawn = (realm) => ({ board: { realm, laidOut: 9, missing: [] }, offScreen: [] });
-  const arrived = { row: "#2 Lord 0222", realm: true, foot: "Visit Lord 0222", ...drawn(8) };
+  const arrived = { row: "#2 Lord 0222", map: true, realm: true, foot: "Visit Lord 0222", ...drawn(8) };
 
   it("takes a visit by its drawn board and its foot, with no place lit (a phone's place bar gives way to Leave)", () => {
     for (const name of ["visit", "visit-again"]) {
       expect(verify(name)({ seen: onTheBoard, played: arrived }).status).toBe("completed");
+      expect(verify(name)({ seen: onTheBoard, played: { ...arrived, map: null } }).reason).toBe(
+        "the visit never opened the map",
+      );
       expect(verify(name)({ seen: onTheMap, played: arrived }).reason).toBe("the visited realm never opened");
       expect(verify(name)({ seen: onTheBoard, played: { ...arrived, foot: null } }).status).toBe("failed");
       expect(verify(name)({ seen: onTheBoard, played: { row: null } }).status).toBe("blocked");
@@ -569,6 +627,13 @@ describe("the system Back from the realm", () => {
     expect(verify({ seen: realmDrawnUnderTheMapRoute, played: inThePage })).toMatchObject({
       status: "failed",
       reason: expect.stringContaining("hex drawn"),
+    });
+  });
+
+  it("fails a map drawn behind a gate that still stands over it", () => {
+    expect(verify({ seen: { ...onTheMap, playable: false }, played: inThePage })).toMatchObject({
+      status: "failed",
+      reason: expect.stringContaining("the gate still over it"),
     });
   });
 
@@ -1088,10 +1153,10 @@ describe("lab-hud-devices", () => {
     }
   };
 
-  it("opens a desktop's Chat by its strip and its Settings by the toolbar, a phone's Chat and Menu by the place bar", async () => {
+  it("opens a desktop's Chat and Settings and a phone's Chat and Menu by their places", async () => {
     expect(await pressesOf({ width: 1920, height: 1080 })).toEqual([
-      ["click", '[aria-label="Chat strip"]'],
-      ["tab", words.settingsWord],
+      ["place", words.chatWord],
+      ["place", words.settingsWord],
     ]);
     expect(await pressesOf({ width: 390, height: 844 })).toEqual([
       ["place", words.chatWord],
@@ -1623,5 +1688,38 @@ describe("a card below the fold of a drawn sheet", () => {
     const browser = pageWithCardAt(200);
     expect((await wheelIntoView(browser, "#card")).region.top).toBe(200);
     expect(browser.wheel).not.toHaveBeenCalled();
+  });
+});
+
+describe("the places a player passes on the way to the game", () => {
+  const opened = "place:opened-with:home,islands,shop";
+  const passed = [opened, "place:waited:gate"];
+  const waitedFor = (place) => `the player waited for a place on the way to the game: ${place}`;
+
+  it("finds no fault when only the gate was waited for", () => {
+    expect(faultOnTheWayIn(passed)).toBeNull();
+  });
+
+  it("names Games when it was waited for, and a place waited for after a match", () => {
+    expect(faultOnTheWayIn([opened, "place:waited:islands"])).toBe(waitedFor("place:waited:islands"));
+    expect(faultOnTheWayIn([...passed, "place:waited:home"])).toBe(waitedFor("place:waited:home"));
+  });
+
+  it("lets a phone wait for what it gave back for the match, but for nothing before it", () => {
+    const afterTheMatch = ["place:given-back", "place:waited:home", "place:waited:islands"];
+    expect(faultOnTheWayIn([...passed, ...afterTheMatch])).toBeNull();
+    expect(faultOnTheWayIn([opened, "place:waited:islands", ...afterTheMatch])).toBe(waitedFor("place:waited:islands"));
+  });
+
+  it("finds a fault when the first screen lifted before Games stood, however late Games was pressed", () => {
+    expect(faultOnTheWayIn(["place:opened-with:home,shop", "place:waited:gate"])).toBe(
+      "the first screen lifted before Games stood: place:opened-with:home,shop",
+    );
+  });
+
+  it("finds a fault when the client does not report what stood", () => {
+    expect(faultOnTheWayIn(["place:waited:gate"])).toBe(
+      "the client did not report which places stood as the first screen lifted",
+    );
   });
 });

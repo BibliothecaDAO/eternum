@@ -1,0 +1,126 @@
+import { beforeEach, expect, it, vi } from "vitest";
+
+import { drawPart } from "@/testing/drawn-part";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { nonEmpty } from "@/testing/non-empty";
+
+import { hudLook } from "../hud-look";
+import { kitOf } from "../ui-kit";
+
+const LOOK = hudLook("frontier", true);
+const { placeBar } = kitOf(LOOK);
+beforeEach(giveTestPageAnInterfaceSurface);
+
+const doorTo = (word: string) => ({ word, iconUrl: `/${word}.webp`, href: `/${word}` });
+const BEFORE = [doorTo("near"), { ...doorTo("far"), line: "4th" }] as const;
+const AFTER = [doorTo("up"), { ...doorTo("down"), count: 7 }] as const;
+const SCREENS = [
+  { width: 360, phone: true },
+  { width: 390, phone: true },
+  { width: 1024, phone: false },
+  { width: 1440, phone: false },
+];
+
+const drawBar = (screen: (typeof SCREENS)[number], chosen: string | null = null) => {
+  const [open, press] = [vi.fn(), vi.fn()];
+  const play = { word: "Begin the season", press };
+  const bar = placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, chosen, open }, screen);
+  const { surface, clear } = drawPart(LOOK, bar);
+  const links = [...surface.querySelectorAll<HTMLElement>("a")];
+  return { bar, open, press, surface, clear, links };
+};
+
+it.each(SCREENS)("keeps every word and sign inside its own piece at $width wide", (screen) => {
+  const { bar, surface, clear } = drawBar(screen);
+  expect(bar.width).toBeLessThanOrEqual(screen.width);
+  expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+  expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();
+  clear();
+});
+
+it("opens each place by its own chevron, in the order they stand, and says how many wait", () => {
+  const { links, open, press, surface, clear } = drawBar(SCREENS[1]!);
+  for (const link of nonEmpty(links)) link.click();
+  expect(open.mock.calls).toEqual([["/near"], ["/far"], ["/up"], ["/down"]]);
+  expect(links.map((link) => link.getAttribute("aria-label"))).toEqual(["near", "far", "up", "down, 7"]);
+  surface.querySelector("button")!.click();
+  expect(press).toHaveBeenCalledOnce();
+  clear();
+});
+
+it("greys a middle button that cannot be pressed, and keeps the four doors where they stand without one", () => {
+  const press = vi.fn();
+  const doors = { label: "Ways", before: BEFORE, after: AFTER, chosen: null, open: vi.fn() };
+  const drawn = (play: Parameters<typeof placeBar>[0]["play"]) => {
+    const { surface, clear } = drawPart(LOOK, placeBar({ ...doors, play }, SCREENS[1]!));
+    const middle = surface.querySelector("button");
+    middle?.click();
+    const lefts = [...surface.querySelectorAll<HTMLElement>("a")].map(({ style }) => style.cssText);
+    clear();
+    return { middle: middle && [middle.getAttribute("aria-label"), middle.disabled], lefts };
+  };
+  const [open, shut, none] = [
+    drawn({ word: "Begin", press }),
+    drawn({ word: "Begin", press, disabled: true }),
+    drawn(null),
+  ];
+  expect([open.middle, shut.middle, none.middle]).toEqual([["Begin", false], ["Begin", true], null]);
+  expect(press).toHaveBeenCalledOnce();
+  expect([shut.lefts, none.lefts]).toEqual([open.lefts, open.lefts]);
+  expect(nonEmpty(open.lefts)).toHaveLength(4);
+});
+
+it("marks the place the player stands in, and none at Home", () => {
+  const standing = (chosen: string | null) => {
+    const { links, clear } = drawBar(SCREENS[3]!, chosen);
+    const marked = links
+      .filter((link) => link.getAttribute("aria-current") === "page")
+      .map((link) => link.getAttribute("href"));
+    clear();
+    return marked;
+  };
+  expect([standing("/up"), standing(null)]).toEqual([["/up"], []]);
+});
+
+it("counts the sign over its middle button in its own height, and stands as high as the button without one", () => {
+  const heightWith = (signUrl?: string) => {
+    const play = { word: "Begin", press: () => {}, signUrl };
+    return placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, chosen: null, open: () => {} }, SCREENS[1]!)
+      .height!;
+  };
+  const { surface, clear } = drawPart(
+    LOOK,
+    placeBar(
+      {
+        label: "Ways",
+        play: { word: "Begin", press: () => {}, signUrl: "/sign.webp" },
+        before: BEFORE,
+        after: AFTER,
+        chosen: null,
+        open: () => {},
+      },
+      SCREENS[1]!,
+    ),
+  );
+  const middle = surface.querySelector<HTMLElement>("button")!;
+  expect(parseFloat(middle.style.height)).toBe(heightWith());
+  expect(parseFloat(middle.style.top)).toBe(heightWith("/sign.webp") - heightWith());
+  expect(heightWith("/sign.webp")).toBeGreaterThan(heightWith());
+  clear();
+});
+
+it.each(SCREENS)(
+  "breaks a long middle word at its hyphen rather than write it too small to read, at $width wide",
+  (screen) => {
+    const play = { word: "Far-shoreline", press: () => {} };
+    const { surface, clear } = drawPart(
+      LOOK,
+      placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, chosen: null, open: () => {} }, screen),
+    );
+    const button = surface.querySelector("button")!;
+    const lines = [...button.querySelectorAll("span")].map((line) => line.textContent);
+    expect(lines).toEqual(screen.phone ? ["Far-", "shoreline"] : ["Far-shoreline"]);
+    expect(button.getAttribute("aria-label")).toBe("Far-shoreline");
+    clear();
+  },
+);

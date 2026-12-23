@@ -1,13 +1,13 @@
 import { resolveWorldmapChunkFromWorldPosition } from "./worldmap-chunk-selection-policy";
 
-export interface WarpTravelChunkCoordinatesInput {
+interface WarpTravelChunkCoordinatesInput {
   x: number;
   z: number;
   chunkSize: number;
   hexSize: number;
 }
 
-export interface WarpTravelChunkCoordinates {
+interface WarpTravelChunkCoordinates {
   startCol: number;
   startRow: number;
   chunkKey: string;
@@ -36,7 +36,7 @@ export interface WarpTravelVisibleChunkDecision {
   shouldPrefetch: boolean;
 }
 
-export function resolveWarpTravelChunkCoordinates(input: WarpTravelChunkCoordinatesInput): WarpTravelChunkCoordinates {
+function resolveWarpTravelChunkCoordinates(input: WarpTravelChunkCoordinatesInput): WarpTravelChunkCoordinates {
   const result = resolveWorldmapChunkFromWorldPosition({
     worldX: input.x,
     worldZ: input.z,

@@ -156,7 +156,7 @@ const viewNodes = ({ view, cents, onChoose, onPay, onRetry, onSwitch }: OtherTok
       return [
         ...view.options.map((option) => optionRow(option, option === chosen, view.sending, () => onChoose(option.key))),
         view.problem && problemNode(view.problem, chainOf(chosen), onPay),
-        button(said.pay(cents, chosen.token, chainOf(chosen)), onPay, {
+        button(words.fragmentsPage.pay(cents), onPay, {
           kind: "primary",
           size: "large",
           busy: view.sending ? words.wallet.checkWallet : undefined,

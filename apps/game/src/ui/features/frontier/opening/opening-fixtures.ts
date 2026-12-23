@@ -1,4 +1,5 @@
 import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
+import { ResourcesIds } from "@bibliothecadao/types";
 import type { OpeningRules } from "@/ui/design-system/kit/words";
 
 export const OPENING_RULES: OpeningRules = {
@@ -13,4 +14,6 @@ export const OPENING_RULES: OpeningRules = {
   scoutExploreStamina: 10,
   exploreStamina: 20,
   dayLeftSeconds: 1_800,
+  firstFight: { tile: { col: 12, row: 14 }, attacks: 2 },
+  firstWin: { resource: ResourcesIds.Labor, amount: 1_500 },
 };

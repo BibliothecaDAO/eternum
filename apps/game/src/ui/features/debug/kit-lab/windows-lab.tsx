@@ -7,7 +7,6 @@ import { SurfaceHost } from "@/ui/design-system/molecules/popover";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 import { StructureEditPopup } from "@/ui/features/world/components/structure-edit-popup";
 import { HelpModal } from "@/ui/features/military/components/help-modal";
-import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { createGameViews, type GameClient, structureMapPosition } from "@bibliothecadao/eternum";
 import { type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { ActorType, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
@@ -159,15 +158,6 @@ const SURFACES: Record<string, { name: string; draw: () => ReactNode }> = {
         onConfirm={() => undefined}
         onCancel={() => undefined}
       />
-    ),
-  },
-  // The header's Settings, at the width and in the look of the popover it opens in.
-  settings: {
-    name: "Settings",
-    draw: () => (
-      <div data-lab-settings className="ui ui-popover w-hud-settings rounded-xl p-4">
-        <SettingsPanel />
-      </div>
     ),
   },
 };

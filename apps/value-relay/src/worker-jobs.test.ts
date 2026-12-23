@@ -376,6 +376,32 @@ it.each([
   },
 );
 
+it("settles games and pays races before the Deep, and reports their failures beside the Deep's own", async () => {
+  const ran: string[] = [];
+  settleEnded.mockImplementationOnce(async () => {
+    ran.push("settle");
+    return [{ game: 7, error: new Error("shard_receipt_unavailable") }];
+  });
+  races.mockImplementationOnce(async () => {
+    ran.push("races");
+    throw new Error("herald unavailable");
+  });
+  herald.mockImplementation(async () => {
+    ran.push("deep");
+    return new Response(null, { status: 503 });
+  });
+  const data = new Map<string, unknown>();
+  await shardRelay(data).tick("0x1");
+  expect(ran).toEqual(["settle", "races", "deep"]);
+  expect(data.get("shardTick")).toMatchObject({
+    job_failures: [
+      { job: "settle ended games", game: 7 },
+      { job: "pay race rewards", game: null },
+      { job: "keep the Deep paid", game: null, cause: "https://herald.test/[redacted] answered 503" },
+    ],
+  });
+});
+
 it("asks again after an hourly reconciliation whose recovery read failed", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-14T12:00:30Z"));

@@ -43,7 +43,7 @@ afterEach(() => {
 
 const drawToday = (props: Partial<TodayView> = {}): HTMLElement => {
   clear?.();
-  const view: TodayView = { day: 12, clock: CLOCK, gains, close: vi.fn(), ...props };
+  const view: TodayView = { day: 12, clock: CLOCK, quest: null, boons: [], gains, close: vi.fn(), ...props };
   const drawn = drawPart(look, todaySheet(view, { look, width: 374, height: 700 }));
   clear = drawn.clear;
   return drawn.surface.querySelector<HTMLElement>(`section[aria-label="${words.todayWord}"]`)!;
@@ -92,6 +92,50 @@ describe("Today", () => {
   it("titles the day against the season's last day when it is known", () => {
     expect(drawToday({ lastDay: 14 }).querySelector("h2")?.textContent).toBe(words.dayOfSeason("12", "14"));
     expect(drawToday().querySelector("h2")?.textContent).toBe(`${words.day} 12`);
+  });
+
+  it("holds the day's quest and its boons on a phone, whose top bar has no room for them", () => {
+    const press = vi.fn();
+    const sheet = drawToday({
+      quest: {
+        icon: "hourglass",
+        label: "Build 0 / 1",
+        open: false,
+        standing: "running",
+        color: look.tone.gold,
+        running: true,
+        waits: false,
+        ringShare: 0,
+        barShare: 0,
+        badge: null,
+        press,
+      },
+      boons: [
+        {
+          kind: "Worker",
+          name: "Worker",
+          mark: "▲",
+          icon: "wheat",
+          line: "",
+          onItsDay: "Farms give 50% more",
+          effect: "boon",
+        },
+        {
+          kind: "Hunter",
+          name: "Hunter",
+          mark: "▾",
+          icon: "essence",
+          line: "",
+          onItsDay: "Rifts give 50% less",
+          effect: "bane",
+        },
+      ],
+    });
+    sheet.querySelector<HTMLElement>("[data-daily-quest-chip]")!.click();
+    expect(press).toHaveBeenCalledOnce();
+    expect(seenText(sheet)).toContain("Farms give 50% more");
+    expect(seenText(sheet)).toContain("Rifts give 50% less");
+    expect(drawToday().querySelector("[data-daily-quest-chip]")).toBeNull();
   });
 
   it("shows what the day earned, an unknown gain as a dash, and the Glory held", () => {

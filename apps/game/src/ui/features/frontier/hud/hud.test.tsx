@@ -8,28 +8,19 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { dayOf } from "@bibliothecadao/eternum";
 import { sharedWords, TroopType } from "@bibliothecadao/types";
 
-import { OpeningProvider } from "../opening/opening-context";
 import { EARLY_REALM, MID_REALM } from "../research/progression-fixture";
 import { canResearchNow, readResearchTree } from "../research/research-tree";
 import { ArmyCard, OpenSlotCard } from "./army-row";
 import { ArmyToken, OpenSlot } from "./army-token";
-import { useChatKey } from "./chat-key";
 import { dayClock, dayBounds, endedDay, seasonDay } from "./day-clock";
 import { armyName } from "./dock-armies";
 import { useOnePanel } from "./one-panel";
-import { MenuPage } from "./menu-page";
-import { TopBarView } from "./phone-top-bar";
-import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
-import { words as wordTable } from "@/ui/design-system/kit/words";
 import { type StoreReading, storeLine, storeRateText } from "./status-strip";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
 
 let host: HTMLDivElement;
 let root: Root;
-/** The buttons drawn, by the name a player or a screen reader meets them by. */
-const barButtons = () =>
-  [...host.querySelectorAll("button")].map((button) => button.getAttribute("aria-label") ?? button.textContent);
 
 beforeEach(() => {
   host = document.createElement("div");
@@ -100,46 +91,6 @@ describe("the status strip", () => {
     limit,
     tone: "calm",
     flyTarget: `test-${kind}`,
-  });
-
-  it("lays a phone's one bar: Essence, Labor and Wheat opening the realm, the time, the menu, and what floats under it", () => {
-    const onOpenRealm = vi.fn();
-    const onOpenMenu = vi.fn();
-    act(() =>
-      root.render(
-        <TopBarView
-          clock={<span role="timer">3h</span>}
-          menu={{ open: false, dot: "2 unread feed events", onOpen: onOpenMenu }}
-          stocks={{
-            realmName: "Duskbite",
-            onOpenRealm,
-            stores: [
-              store("essence", 125_000),
-              { ...store("labor", 9_000, 18_000), perHour: 180 },
-              store("wheat", 3_000, 6_000),
-              store("troops", 1_500, 3_000),
-            ],
-          }}
-          spectatorChip={<aside aria-label="Spectating" />}
-          quest={<button type="button">Quest</button>}
-        />,
-      ),
-    );
-    expect(barButtons()).toEqual(["Duskbite", wordTable.menu, "Quest"]);
-    expect(host.querySelector('[role="timer"]')?.textContent).toBe("3h");
-    const menu = host.querySelector<HTMLButtonElement>("[data-hud-menu]")!;
-    expect(menu.querySelector("[data-dot]")).not.toBeNull();
-    act(() => menu.click());
-    expect(onOpenMenu).toHaveBeenCalledTimes(1);
-    const realm = host.querySelector<HTMLButtonElement>('button[aria-label="Duskbite"]')!;
-    expect([...realm.querySelectorAll("[data-store]")].map((chip) => chip.getAttribute("data-store"))).toEqual([
-      "essence",
-      "labor",
-      "wheat",
-    ]);
-    act(() => realm.click());
-    expect(onOpenRealm).toHaveBeenCalledTimes(1);
-    expect(host.querySelector('aside[aria-label="Spectating"]')).not.toBeNull();
   });
 
   it("formats store rates through one helper", () => {
@@ -236,89 +187,6 @@ describe("an open slot whose army is being deployed", () => {
 });
 
 describe("the phone tab bar", () => {
-  it("lays Realm, Surface, Research, Season and Chat in one 5-tab bar without Menu, each with its count", () => {
-    const onSurface = vi.fn();
-    const placeTabs = (
-      <>
-        <button type="button" aria-label="Realm">
-          Realm
-        </button>
-        <button type="button" aria-label="Map view, Surface">
-          Surface
-        </button>
-      </>
-    );
-    act(() =>
-      root.render(
-        <PhoneTabBar
-          surface={null}
-          onSurface={onSurface}
-          researchReady
-          feedUnread={2}
-          chatUnread={3}
-          placeTabs={placeTabs}
-        />,
-      ),
-    );
-    const buttons = [...host.querySelectorAll("button")];
-    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
-      "Realm",
-      "Map view, Surface",
-      "Research",
-      "Season",
-      "Chat",
-    ]);
-    expect(buttons.map((button) => button.getAttribute("aria-current"))).toEqual([null, null, null, null, null]);
-    expect(buttons.map((button) => button.querySelector(".frontier-tab__badge")?.textContent ?? null)).toEqual([
-      null,
-      null,
-      "1",
-      null,
-      "3",
-    ]);
-    act(() => buttons[3]!.click());
-    expect(onSurface).toHaveBeenLastCalledWith("season");
-    act(() =>
-      root.render(
-        <PhoneTabBar
-          surface="season"
-          onSurface={onSurface}
-          researchReady={false}
-          feedUnread={0}
-          chatUnread={0}
-          placeTabs={placeTabs}
-        />,
-      ),
-    );
-    expect(barButtons()).toEqual(["Realm", "Map view, Surface", "Research", "Season", "Chat"]);
-    expect(host.querySelector('button[aria-label="Season"]')!.getAttribute("aria-current")).toBe("page");
-    expect(host.querySelector('button[aria-label="Menu"]')).toBeNull();
-    const menuState = phoneMenuProps({ surface: "settings", onSurface, feedUnread: 2, form: "phone" });
-    expect(phoneMenuProps({ surface: "today", onSurface, feedUnread: 0, form: "phone" }).open).toBe(false);
-    expect(phoneMenuProps({ surface: "shop", onSurface, feedUnread: 0, form: "phone" }).open).toBe(false);
-    expect([menuState.open, menuState.dot]).toEqual([true, wordTable.unreadFeedEvents(2)]);
-    expect(phoneMenuProps({ surface: null, onSurface, feedUnread: 0, form: "phone" }).dot).toBeUndefined();
-    act(() => root.render(<TopBarView clock={<span>Day</span>} stocks={{ stores: [] }} menu={menuState} />));
-    const menuButton = host.querySelector<HTMLButtonElement>('[data-hud-menu][aria-label="Menu"]')!;
-    expect(menuButton.getAttribute("aria-current")).toBe("page");
-    expect(menuButton.getAttribute("aria-expanded")).toBe("true");
-    expect(menuButton.querySelector('[data-icon="menu"]')).not.toBeNull();
-    expect(menuButton.querySelector("[data-dot]")?.getAttribute("aria-label")).toBe(wordTable.unreadFeedEvents(2));
-    act(() => menuButton.click());
-    expect(onSurface).toHaveBeenLastCalledWith("menu");
-  });
-
-  it("keeps Season and Chat on the tab bar from the first minute while Research waits on its moment", () => {
-    act(() =>
-      root.render(
-        <OpeningProvider opened={new Set()}>
-          <PhoneTabBar surface={null} onSurface={vi.fn()} researchReady={false} feedUnread={0} chatUnread={0} />
-        </OpeningProvider>,
-      ),
-    );
-    expect(barButtons()).toEqual(["Season", "Chat"]);
-  });
-
   it("names an army by its troops", () => {
     expect(armyName(TroopType.Paladin, 6_938)).toBe(`6,938 ${sharedWords.frontierTroopNames[TroopType.Paladin].other}`);
     expect(armyName(TroopType.Archer, 1)).toBe(`1 ${sharedWords.frontierTroopNames[TroopType.Archer].one}`);
@@ -328,43 +196,6 @@ describe("the phone tab bar", () => {
     expect(canResearchNow(readResearchTree(EARLY_REALM))).toBe(false);
     expect(canResearchNow(readResearchTree(MID_REALM))).toBe(true);
     expect(canResearchNow(undefined)).toBe(false);
-  });
-});
-
-describe("the Menu", () => {
-  it("holds what the tab bar does not: the Feed with its unread count, Today, Shop, Settings and the Guide, then Exit, What's new left to Settings", () => {
-    const handlers = {
-      onFeed: vi.fn(),
-      onShop: vi.fn(),
-      onToday: vi.fn(),
-      onSettings: vi.fn(),
-      onExit: vi.fn(),
-      onClose: vi.fn(),
-    };
-    act(() => root.render(<MenuPage events={2} guide="https://docs.realms.party/frontier/" {...handlers} />));
-    const words = [...document.querySelectorAll("section[aria-label='Menu'] nav .menu-tile")].map(
-      (tile) => tile.textContent,
-    );
-    expect(words).toEqual(["Feed2", "Today", "Shop", "Settings", "Guide", "Exit"]);
-    const button = (word: string) =>
-      [...document.querySelectorAll<HTMLButtonElement>("section[aria-label='Menu'] button")].find((candidate) =>
-        candidate.textContent?.startsWith(word),
-      )!;
-    for (const [word, handler] of [
-      ["Feed", handlers.onFeed],
-      ["Shop", handlers.onShop],
-      ["Today", handlers.onToday],
-      ["Settings", handlers.onSettings],
-      ["Exit", handlers.onExit],
-    ] as const) {
-      act(() => button(word).click());
-      expect(handler).toHaveBeenCalled();
-    }
-    expect(button("Resume")).toBeUndefined();
-    act(() =>
-      document.querySelector<HTMLButtonElement>("section[aria-label='Menu'] button[aria-label='Close']")!.click(),
-    );
-    expect(handlers.onClose).toHaveBeenCalled();
   });
 });
 
@@ -393,36 +224,6 @@ describe("the wait for a cost", () => {
     expect(realmWait(stock(undefined, 900), 100)).toBeUndefined();
     expect(realmWait(stock(40, 0), 100)).toBe("never");
     expect(realmWait(stock(40, undefined), 100)).toBe("never");
-  });
-});
-
-describe("the chat key", () => {
-  const Chat = ({ onOpen }: { onOpen: () => void }) => {
-    const pane = useChatKey(onOpen);
-    return (
-      <section ref={pane}>
-        <input aria-label="message" />
-      </section>
-    );
-  };
-  const enter = () => new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
-
-  it("opens chat on Enter and puts the cursor in its field", () => {
-    const onOpen = vi.fn();
-    act(() => root.render(<Chat onOpen={onOpen} />));
-    act(() => void document.body.dispatchEvent(enter()));
-    expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(document.activeElement).toBe(host.querySelector("input"));
-  });
-
-  it("leaves an Enter that a preview's verb took, and one typed in a field", () => {
-    const onOpen = vi.fn();
-    act(() => root.render(<Chat onOpen={onOpen} />));
-    const taken = enter();
-    taken.preventDefault();
-    act(() => void document.body.dispatchEvent(taken));
-    act(() => void host.querySelector("input")!.dispatchEvent(enter()));
-    expect(onOpen).not.toHaveBeenCalled();
   });
 });
 

@@ -41,7 +41,7 @@ export interface VisitView {
 }
 
 const PANEL_WIDTH = 288;
-const FOOT_PAD: UiInsets = [8, 12, 8, 12];
+const FOOT_PAD: UiInsets = [4, 8, 4, 8];
 
 const nameColor = (look: HudLook, aspect: AspectId | null) => (aspect === null ? look.tone.muted : look.aspect[aspect]);
 
@@ -80,6 +80,10 @@ export const viewerPanel = (look: HudLook, { title, lines, action, close }: View
   return column(
     [
       kit.panel({
+        face: "panel",
+        section: true,
+        pad: [14, 14, 14, 14],
+        attributes: HUD_PART,
         body: [
           column(
             [

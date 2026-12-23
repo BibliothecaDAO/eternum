@@ -12,7 +12,6 @@ import { type NativeFactStore, type NativeRows, safeInteger } from "@bibliotheca
 import { rankName } from "@bibliothecadao/types";
 import { useCallback } from "react";
 
-import { useGoToFrontierPlace } from "../frontier-home";
 import { castleUpgradeRefusal } from "../upgrade/castle-upgrade";
 import { ACCOUNT_ITEM_MODELS, readRealmBag, type RealmBag } from "../value/shop-items";
 import type { RealmCardFacts, RealmRankUp } from "./realm-card-view";
@@ -39,10 +38,8 @@ const useRealmFace = (realm: NativeRows["Structure"] | null) => {
 export const useRealmCardFacts = (
   realm: NativeRows["Structure"] | null,
   own: NativeRows["Structure"] | null,
-  isMapView: boolean,
 ): RealmFacts | null => {
   const face = useRealmFace(realm);
-  const goToPlace = useGoToFrontierPlace(realm);
   const lords = useWalletLords();
   const rankUp = useRankUp(own);
   const bag = useRealmBag(own);
@@ -54,7 +51,6 @@ export const useRealmCardFacts = (
     lords: own ? lords : null,
     bag,
     rankUp,
-    onHome: isMapView ? () => goToPlace(false) : undefined,
   };
 };
 
