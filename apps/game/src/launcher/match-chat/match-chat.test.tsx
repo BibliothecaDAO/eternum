@@ -119,6 +119,7 @@ const pane = () => page().querySelector<HTMLElement>("[data-chat-pane]");
 const chat = readChat(pane);
 const field = () => page().querySelector<HTMLInputElement>(`input[aria-label="${FIELD}"]`)!;
 const openStrip = () => act(async () => strip().click());
+const closeChat = () => press(pane()!, words.close);
 const type = (value: string) =>
   act(async () => {
     field().value = value;
@@ -138,9 +139,9 @@ describe("the strip on a computer", () => {
     expect([pane(), reads()]).toEqual([null, 1]);
     await openStrip();
     expect([chat.lineIds(), reads()]).toEqual([["m1"], 1]);
-    expect(strip().getAttribute("aria-expanded")).toBe("true");
-    await openStrip();
-    expect([pane(), strip().getAttribute("aria-expanded")]).toEqual([null, "false"]);
+    expect(strip()).toBeNull();
+    await closeChat();
+    expect([pane(), strip().textContent]).toEqual([null, `Aldric:${HELLO.content}`]);
   });
 
   it("counts what arrives with chat closed, and nothing once it is open", async () => {
@@ -148,6 +149,7 @@ describe("the strip on a computer", () => {
     await server.says(said("m2", CORWINS, "still there", 2), said("m3", CORWINS, "hello?", 3));
     expect(strip().textContent).toBe("Corwin:hello?2");
     await openStrip();
+    await closeChat();
     expect(strip().textContent).toBe("Corwin:hello?");
   });
 
@@ -175,6 +177,7 @@ describe("the strip on a computer", () => {
     expect(pane()!.textContent).toContain(words.chat.historyUnavailable);
     server.room = () => ({ messages: [HELLO], nextCursor: null });
     await press(pane()!, words.tryAgain);
+    await closeChat();
     expect(strip().textContent).toBe(`Aldric:${HELLO.content}`);
   });
 });
@@ -259,9 +262,10 @@ describe("places and players of the game", () => {
     await enterWith(["p1", place(REALM)]);
     expect(seen("p1")).toEqual([realmName(), false]);
     expect(chat.chip("p1").getAttribute("data-place-key")).toBe(`0x1ab:1/structure:${REALM}`);
-    expect(strip().textContent).toBe(`Aldric:see p1 ${realmName()}`);
     await act(async () => chat.chip("p1").click());
     expect(useUIStore.getState().mapSelection).toMatchObject({ kind: "structure", entityId: REALM });
+    await closeChat();
+    expect(strip().textContent).toBe(`Aldric:see p1 ${realmName()}`);
   });
 
   it("says a place is gone from a closed day or off the map, and which other game one stands in", async () => {
@@ -347,7 +351,7 @@ describe("places and players of the game", () => {
     await enterMatch(1440);
     await openStrip();
     await act(async () => chatActions().showMessages());
-    await openStrip();
+    await closeChat();
     await openStrip();
     expect(pane()!.querySelector('[role="tab"][aria-selected="true"]')!.textContent).toBe(words.chat.messages);
   });

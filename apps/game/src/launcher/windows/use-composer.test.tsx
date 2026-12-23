@@ -24,7 +24,7 @@ const Room = () => {
     forgetAnswered: () => {},
     send,
   });
-  useSmallWindow(smallWindow({ title: ROOM, close: () => {}, body: () => [composer()] }));
+  useSmallWindow(smallWindow({ title: ROOM, close: () => {}, body: composer }));
   return null;
 };
 

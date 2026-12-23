@@ -274,13 +274,13 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
   const top = EDGE * 2 + BAR;
   const wide = view.partIn("page")?.size === "wide";
   const railWidth = wide ? width - crownLeft - EDGE : RAIL;
-  const railHeight = height - top - RAIL_FOOT;
   const chat = view.partIn("chat");
+  const chatStrip = drawn(look, view.partIn("chatStrip"), RAIL, RAIL_FOOT - EDGE);
+  const railHeight = height - top - (chat && !chatStrip ? EDGE : RAIL_FOOT);
   const chatLeast = chat ? CHAT_LEAST + COLUMN_GAP : 0;
   const page = drawn(look, view.partIn("page") ?? view.partIn("sheet"), railWidth, railHeight - chatLeast);
   const pageTaken = page ? heightWithin(page, railWidth) + COLUMN_GAP : 0;
   const chatPanel = drawn(look, chat, RAIL, railHeight - pageTaken);
-  const chatStrip = drawn(look, view.partIn("chatStrip"), RAIL, RAIL_FOOT - EDGE);
   const today = drawn(look, view.partIn("underBar"), TODAY_WIDTH, railHeight);
   const notice = drawn(look, view.partIn("notice"), RAIL, height);
   const lesson = drawn(look, view.partIn("lesson"), FOOT_WIDTH, height);
@@ -307,7 +307,6 @@ const desktopFrame = (look: HudLook, view: FrameView, width: number, height: num
       column([chatStrip], {
         width: RAIL,
         height: RAIL_FOOT - EDGE,
-        justify: "end",
         offset: [width - RAIL - EDGE, height - RAIL_FOOT],
       }),
       view.layers && {

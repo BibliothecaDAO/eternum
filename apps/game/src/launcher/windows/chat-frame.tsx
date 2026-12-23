@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { useFramePart } from "@/hooks/use-frame-part";
+import { heightWithin } from "@/three/ui/ui-layout";
 import { button, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -21,6 +22,8 @@ import { useSmallWindow } from "./window-slot";
 
 const MOST_HEIGHT = 580;
 const LIT_MS = 1_500;
+const GAP = 12;
+const SCROLLBAR_ROOM = 12;
 
 export const ChatStand = createContext({ docked: false, called: 0 });
 
@@ -65,15 +68,19 @@ const windowOf = ({ title, name = title, close, cue, head, list, latest, foot }:
   close,
   cue,
   attributes: { "data-chat-pane": "" },
-  body: (_, height) => {
+  body: (width, height) => {
     const most = Math.min(MOST_HEIGHT, height);
+    const tabsRow = head?.();
+    const footMost = most - GAP - (tabsRow ? heightWithin(tabsRow, width) + GAP : 0);
     const lines = column(list, {
-      gap: 12,
+      gap: GAP,
       height: most,
+      pad: [0, SCROLLBAR_ROOM, 0, 0],
       scroll: { latest },
       element: { tag: "ul", label: name },
     });
-    return [column([head?.(), lines, ...foot()], { gap: 12, maxHeight: most })];
+    const below = column(foot(), { gap: GAP, maxHeight: footMost });
+    return [column([tabsRow, lines, below], { gap: GAP, maxHeight: most })];
   },
 });
 

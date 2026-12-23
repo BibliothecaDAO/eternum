@@ -17,11 +17,10 @@ const ICON = 22;
 
 interface ChatStripProps {
   zoneId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  open: () => void;
 }
 
-export const ChatStrip = ({ zoneId, open, onOpenChange }: ChatStripProps) => {
+export const ChatStrip = ({ zoneId, open }: ChatStripProps) => {
   const { status } = useIdentitySession();
   const signIn = useRequestSignIn();
   const line = useStripLine(zoneId, status);
@@ -29,10 +28,10 @@ export const ChatStrip = ({ zoneId, open, onOpenChange }: ChatStripProps) => {
   const press = {
     loading: undefined,
     anonymous: () => signIn(),
-    "signed-in": () => onOpenChange(!open),
+    "signed-in": open,
   }[status];
   useFramePart("chatStrip", {
-    build: ({ width }) => chatStrip({ line, unread: status === "signed-in" && !open ? unread : 0, open, press }, width),
+    build: ({ width }) => chatStrip({ line, unread: status === "signed-in" ? unread : 0, press }, width),
   });
   return null;
 };
@@ -40,21 +39,19 @@ export const ChatStrip = ({ zoneId, open, onOpenChange }: ChatStripProps) => {
 interface StripView {
   line: StripLine;
   unread: number;
-  open: boolean;
   press?: () => void;
 }
 
-const chatStrip = ({ line: { from, said }, unread, open, press }: StripView, width: number): UiBox =>
+const chatStrip = ({ line: { from, said }, unread, press }: StripView, width: number): UiBox =>
   panel({
     face: "panel",
     label: words.chatWord,
     width,
     height: HEIGHT,
-    justify: "center",
     pad: [0, 14, 0, 14],
     press,
     disabled: press === undefined,
-    attributes: { "aria-expanded": String(open), "data-chat-strip": "" },
+    attributes: { "data-chat-strip": "" },
     body: [
       row(
         [
@@ -72,7 +69,7 @@ const chatStrip = ({ line: { from, said }, unread, open, press }: StripView, wid
           }),
           unread > 0 && badge({ word: String(unread), label: words.unreadChatMessages(unread) }),
         ],
-        { gap: 8, align: "center" },
+        { gap: 8, align: "center", height: HEIGHT },
       ),
     ],
   });

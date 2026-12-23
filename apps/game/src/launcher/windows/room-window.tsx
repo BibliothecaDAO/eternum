@@ -110,7 +110,7 @@ export const RoomWindow = ({
     if (chat.readOnly) return [chatLine(words.chat.registeredWrite)];
     if (chat.timeoutLeft !== null)
       return [chatLine(words.chat.writeAgainIn(formatDuration(chat.timeoutLeft))), chatLine(words.chat.timeoutReason)];
-    return [chat.refusal && text(REFUSALS[chat.refusal], TYPE.label, TONE.bad), calls.jump, composer()];
+    return [chat.refusal && text(REFUSALS[chat.refusal], TYPE.label, TONE.bad), calls.jump, ...composer()];
   };
 
   const { olderCursor, loadHistory } = chat;
@@ -139,6 +139,8 @@ const roomLines = (
   playerOf: ReadPlayer,
 ): ChatLine[] => {
   const days = computeDateSeparators([...messages]);
+  const quotedPlayer = ({ id, playerId }: { id: string; playerId: string }) =>
+    playerOf(playerId, messages.find((message) => message.id === id)?.sender.displayName);
   return messages.flatMap((message, index) => {
     const { sender, content, createdAt, metadata } = message;
     const reply = replyOf(metadata);
@@ -158,7 +160,7 @@ const roomLines = (
         senderId: sender.playerId,
         day: days.get(index),
         from: starts ? { ...playerOf(sender.playerId, sender.displayName), time: sentAt(createdAt) } : undefined,
-        quote: reply && !isMuted ? { ...playerOf(reply.playerId), id: reply.id, excerpt: reply.excerpt } : undefined,
+        quote: reply && !isMuted ? { ...quotedPlayer(reply), id: reply.id, excerpt: reply.excerpt } : undefined,
         content,
         place: placeOf(metadata),
         isMuted,

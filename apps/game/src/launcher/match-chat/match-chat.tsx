@@ -32,7 +32,7 @@ export const MatchChat = ({ open, onOpenChange }: MatchChatProps) => {
   }, [open, setShellOpen]);
   return (
     <>
-      {docked && <ChatStrip zoneId={zoneId} open={open} onOpenChange={onOpenChange} />}
+      {docked && !open && <ChatStrip zoneId={zoneId} open={() => onOpenChange(true)} />}
       {open && (
         <ChatStand.Provider value={{ docked, called }}>
           {docked && <OpenedSounds />}

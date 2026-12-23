@@ -73,7 +73,11 @@ export const ConversationWindow = ({ threadId, onClose }: { threadId: string; on
     ];
   };
 
-  const foot = (): UiChildren => [chat.typing > 0 && chatLine(words.chat.typing(chat.typing)), calls.jump, composer()];
+  const foot = (): UiChildren => [
+    chat.typing > 0 && chatLine(words.chat.typing(chat.typing)),
+    calls.jump,
+    ...composer(),
+  ];
 
   const { olderCursor, loadHistory } = chat;
   const latest = { nearOldest: olderCursor ? () => void loadHistory(olderCursor) : undefined, moved: calls.moved };

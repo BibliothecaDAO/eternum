@@ -2,7 +2,7 @@ import { MESSAGE_MAX_LENGTH } from "@bibliothecadao/types";
 import { useContext, useState } from "react";
 
 import { button, iconButton, TONE, TYPE, menu, typingField } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox } from "@/three/ui/ui-node";
+import { row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { useChatMap, useChatPlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
@@ -32,7 +32,7 @@ interface ComposerOptions {
   send: (content: string, metadata?: Record<string, unknown>) => Promise<void>;
 }
 
-export const useComposer = (options: ComposerOptions): (() => UiBox) => {
+export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
   const { to, players, disabled, answered, forgetAnswered } = options;
   const { docked, called } = useContext(ChatStand);
   const map = useChatMap();
@@ -69,53 +69,49 @@ export const useComposer = (options: ComposerOptions): (() => UiBox) => {
     return true;
   };
 
-  return () =>
-    column(
+  return () => [
+    answered && answeredLine(answered, forgetAnswered),
+    mention.choices.length > 0 &&
+      menu({
+        id: MENTIONS,
+        label: words.chat.mention,
+        active: mention.active,
+        choices: mention.choices.map((name) => ({
+          label: name,
+          tint: aspectTint(players.find((player) => player.name === name)?.aspect ?? null, "ink"),
+          press: () => pick(name),
+        })),
+      }),
+    place && placeLine(placeChip(place, readPlace), () => setPlace(null)),
+    row(
       [
-        answered && answeredLine(answered, forgetAnswered),
-        mention.choices.length > 0 &&
-          menu({
-            id: MENTIONS,
-            label: words.chat.mention,
-            active: mention.active,
-            choices: mention.choices.map((name) => ({
-              label: name,
-              tint: aspectTint(players.find((player) => player.name === name)?.aspect ?? null, "ink"),
-              press: () => pick(name),
-            })),
+        map &&
+          iconButton(words.chat.sharePlace, iconUrl("location"), () => setPlace(map.selected), {
+            kind: "quiet",
+            disabled: disabled || !map.selected,
           }),
-        place && placeLine(placeChip(place, readPlace), () => setPlace(null)),
-        row(
-          [
-            map &&
-              iconButton(words.chat.sharePlace, iconUrl("location"), () => setPlace(map.selected), {
-                kind: "quiet",
-                disabled: disabled || !map.selected,
-              }),
-            typingField({
-              label: `${words.chat.message} ${to}`,
-              labelUnseen: true,
-              placeholder: words.chat.message,
-              value: draft,
-              mostLetters: MESSAGE_MAX_LENGTH,
-              disabled,
-              grow: 1,
-              focusWhen: isCalled ? `${called}/${answered?.id ?? ""}` : undefined,
-              onType: (typed, at) => {
-                setDraft(typed);
-                mention.follow(typed, at);
-                setCaret(at);
-              },
-              onCaret: setCaret,
-              onKey,
-            }),
-            button(words.chat.send, send, { kind: "primary", disabled: disabled || !content }),
-          ],
-          { gap: 8, align: "end" },
-        ),
+        typingField({
+          label: `${words.chat.message} ${to}`,
+          labelUnseen: true,
+          placeholder: words.chat.message,
+          value: draft,
+          mostLetters: MESSAGE_MAX_LENGTH,
+          disabled,
+          grow: 1,
+          focusWhen: isCalled ? `${called}/${answered?.id ?? ""}` : undefined,
+          onType: (typed, at) => {
+            setDraft(typed);
+            mention.follow(typed, at);
+            setCaret(at);
+          },
+          onCaret: setCaret,
+          onKey,
+        }),
+        button(words.chat.send, send, { kind: "primary", disabled: disabled || !content }),
       ],
-      { gap: 8 },
-    );
+      { gap: 8, align: "end" },
+    ),
+  ];
 };
 
 const useMentionChoice = (names: readonly string[], draft: string, caret: number) => {

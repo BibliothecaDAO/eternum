@@ -61,6 +61,10 @@ it("draws a sender's run under one name, and starts a run for a new sender, a ga
   expect(chat.message("m3").textContent).toContain("sent 1,200 knights, 3,046 left at home");
 });
 
+it("names who a reply answers as their own message does", () => {
+  expect(chat.message("m4").querySelectorAll("button")[1]!.textContent).toBe("Aldricdoes exploring give labor?");
+});
+
 it("answers a message with its words over the field, sends the reply, and leaves the field free", async () => {
   await reply("m2");
   expect(chat.button(words.chat.cancelReply)).toBeDefined();

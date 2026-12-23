@@ -34,6 +34,7 @@ export const menuOf =
         align: "center",
         paint: index === active ? chosen : rest,
         hover,
+        showWhen: index === active ? choice.label : undefined,
         element: {
           tag: "button",
           press: choice.press,
@@ -50,6 +51,7 @@ export const menuOf =
       gap: BETWEEN,
       pad: [EDGE, EDGE, EDGE, EDGE],
       paint: look.surface.card.rest,
+      scroll: {},
       element: { tag: "div", label, attributes: { id, role: "listbox" } },
     });
   };
