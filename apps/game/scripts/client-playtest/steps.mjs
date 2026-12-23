@@ -176,6 +176,7 @@ import {
   stillMapSteps,
   waitFor,
 } from "./steps/shared.mjs";
+import { untilClicked } from "./wallet-sheet.mjs";
 import {
   GAME_SESSION_MOVES,
   IDLE_AWAYS,
@@ -677,10 +678,19 @@ export const STEP_SETS = {
             (state) => state.open,
             SHEET_WAIT_MS,
           );
-          return { ...ready, shot: extraScreenshot("chat") };
+          const shot = extraScreenshot("chat");
+          await untilClicked(browser, `[data-chat-pane] button[aria-label="${HUD_WORDS.close}"]`);
+          const closed = await readUntil(
+            () => browser.read(`document.querySelector('[data-chat-pane]') === null`),
+            Boolean,
+            SHEET_WAIT_MS,
+          );
+          return { ...ready, closed, shot };
         },
         verify: ({ played }) =>
-          played.open ? completed(played) : failed("Chat drawer must open from its place", played),
+          played.open && played.closed
+            ? completed(played)
+            : failed("Chat must open from its place and close by its own button", played),
       },
       {
         name: "panel-menu",

@@ -46,6 +46,7 @@ import {
   LAB_NO_SHARES,
   LAB_SHARE_TALLIES,
   LAB_GUARDIAN,
+  LAB_SIGN_IN_PROVIDERS,
   LAB_HELD_REALMS,
   LAB_PLAYER,
   LAB_PROFILES,
@@ -459,7 +460,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
     LAB_SHARE_TALLIES[screen] && baseIntent.order === null ? { ...baseIntent, order: LAB_INVITE.order } : baseIntent;
   let sealCode = labSealCode(screen);
   return answerIdentityInTab({
-    listSignInProviders: async () => ["discord"],
+    listSignInProviders: async () => LAB_SIGN_IN_PROVIDERS,
     availableSignInProviders: async () => [...SOCIAL_PROVIDERS],
     sendSignInCode: async () => ({ success: true, expires_at: Date.now() + 300_000 }),
     shareTally: async () => LAB_SHARE_TALLIES[screen] ?? LAB_NO_SHARES,

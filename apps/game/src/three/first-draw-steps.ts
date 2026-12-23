@@ -1,14 +1,18 @@
 import { InstancedMesh, Mesh, type Material, type Object3D } from "three";
 import type { NodeMaterial } from "three/webgpu";
 
-export async function drawFirstTimeInSteps(scene: Object3D, drawFrame: () => Promise<boolean>): Promise<void> {
+export async function drawFirstTimeInSteps(
+  scene: Object3D,
+  drawFrame: (share: number) => Promise<boolean>,
+): Promise<void> {
   const steps = [...shadowCastersByProgram(scene).values()].map(hideByLayers);
   try {
-    let drawn = await drawFrame();
-    for (const show of steps) {
+    const frames = steps.length + 1;
+    let drawn = await drawFrame(1 / frames);
+    for (const [index, show] of steps.entries()) {
       if (!drawn) return;
       show();
-      drawn = await drawFrame();
+      drawn = await drawFrame((index + 2) / frames);
     }
   } finally {
     steps.forEach((show) => show());

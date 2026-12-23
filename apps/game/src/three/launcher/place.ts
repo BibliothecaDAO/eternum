@@ -36,6 +36,7 @@ export interface PlaceBuilding {
   emblemUrl: string;
   breathe(): Promise<void>;
   isWanted(): boolean;
+  built(share: number): void;
 }
 
 export interface PlaceFiles<Built extends Place = Place> {

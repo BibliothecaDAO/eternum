@@ -66,6 +66,28 @@ describe("the runner's entry", () => {
     expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
     expect(run.mock.calls).toEqual([[["click", PLAY_LINK]]]);
   });
+
+  it("leaves a place that is still loading alone until its way in stands, for Escape is Back there", async () => {
+    const dom = page(PLAY);
+    const run = playsOn(dom, { "/islands": `<div role="status">Games</div><button>Back</button>` });
+    const press = vi.fn(() => (dom.window.document.body.innerHTML = PLAY));
+    const looks = vi.fn(() => looks.mock.calls.length === 3 && (dom.window.document.body.innerHTML = ENTER));
+    const browser = { read: readsLikeTheBrowser(dom), run, press };
+    const entry = await findGameEntry(browser, { sleep: looks }, 1_000, FRONTIER_GAME);
+    expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
+    expect(run.mock.calls).toEqual([[["click", PLAY_LINK]]]);
+    expect(press).not.toHaveBeenCalled();
+  });
+
+  it("closes a popup that stands over the page with one Escape before it goes on", async () => {
+    const dom = page(`${PLAY}<section role="dialog" data-message="alerts"></section>`);
+    const run = playsOn(dom, { "/islands": ENTER });
+    const press = vi.fn(() => dom.window.document.querySelector(STANDING_POPUP).remove());
+    const browser = { read: readsLikeTheBrowser(dom), run, press };
+    const entry = await findGameEntry(browser, { sleep: vi.fn() }, 1_000, FRONTIER_GAME);
+    expect(entry).toEqual({ step: "enter", t: 7, entry: "Enter, Frontier" });
+    expect(press.mock.calls).toEqual([["Escape"]]);
+  });
 });
 
 describe("the home page's answer to who is signed in", () => {

@@ -1855,6 +1855,11 @@ const SIGN_IN_PROVIDER_NAMES = {
 } as const satisfies Record<SocialProvider, string>;
 
 /** The sign-in flow's words: its titles, its ways in and the steps on its buttons. */
+const otherWaysIn = (providers: readonly SocialProvider[]) =>
+  new Intl.ListFormat("en", { type: "disjunction" }).format(
+    providers.map((provider) => SIGN_IN_PROVIDER_NAMES[provider]),
+  );
+
 const SIGN_IN_WORDS = {
   enterHeading: "Enter the Frontier",
   /** A provider's button, in the wording Google's and Apple's brand rules allow. */
@@ -1890,6 +1895,16 @@ const SIGN_IN_WORDS = {
   tryAgain: (provider: SocialProvider) => `Try ${SIGN_IN_PROVIDER_NAMES[provider]} again`,
   /** On a phone, whose tap opened the Discord app: the same sign-in on Discord's website instead. */
   continueInBrowser: "Continue in browser",
+  networkBusy: "Too many people on your network are signing in right now, so wait a minute and try again.",
+  tooManyCodes: "You already asked for a few codes, so wait a minute before asking for a new one.",
+  codeNotSent: (providers: readonly SocialProvider[]) =>
+    providers.length > 0
+      ? `We could not send a code right now, so sign in with ${otherWaysIn(providers)} instead.`
+      : "We could not send a code right now, so try again later.",
+  noCodesToday: (providers: readonly SocialProvider[]) =>
+    providers.length > 0
+      ? `Your network reached today's email code limit, so wait until tomorrow (midnight UTC) or sign in with ${otherWaysIn(providers)} now.`
+      : "Your network reached today's email code limit, so wait until tomorrow (midnight UTC) and try again.",
 } as const;
 
 export const DESKTOP_APP_PLACES = ["play", "season", "cosmetics", "shop"] as const;

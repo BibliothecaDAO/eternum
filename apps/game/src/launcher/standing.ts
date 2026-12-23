@@ -37,6 +37,15 @@ const PLACE_FILES = {
   season: () => lateLoads.load(() => import("@/three/launcher/season")).then(({ seasonPlace }) => seasonPlace),
 } as const satisfies Record<PlaceName, () => Promise<PlaceFiles>>;
 
+const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {
+  home: ["islands", "shop", "skins", "season", "hall"],
+  islands: ["gate"],
+  founding: ["gate"],
+};
+const neighboursOf = (name: PlaceName): readonly PlaceName[] => NEIGHBOURS[name] ?? [];
+const OPENING_PLACES: readonly PlaceName[] = ["home", ...neighboursOf("home")];
+const OPENING_SHARE = { begun: 0.2, places: 0.75, match: 0.05 } as const;
+
 type PlaceTrouble = "blocked" | "failed";
 
 export interface StandingPlace {
@@ -78,7 +87,9 @@ const startLauncher = async (): Promise<Launcher> => {
     lateLoads.load(() => import("@/three/launcher/launcher")),
     lateLoads.load(() => import("@/three/app-screen")),
   ]);
-  return new Launcher(await openAppScreen(IS_MOBILE, wantsLessMotion), iconUrl("order-brilliance"));
+  const walker = new Launcher(await openAppScreen(IS_MOBILE, wantsLessMotion), iconUrl("order-brilliance"));
+  if (useStandingPlace.getState().opened) walker.skipFirstScreen();
+  return walker;
 };
 
 const openLauncher = (): Promise<Launcher> => {
@@ -89,16 +100,54 @@ const openLauncher = (): Promise<Launcher> => {
   return launcher;
 };
 
+const opensTheLauncher = (name: PlaceName): boolean =>
+  !useStandingPlace.getState().opened && OPENING_PLACES.includes(name);
+
+const othersOf = (name: PlaceName): PlaceName[] => OPENING_PLACES.filter((place) => place !== name);
+
+const loadOthers = (name: PlaceName) => Promise.allSettled(othersOf(name).map((place) => PLACE_FILES[place]()));
+
+let loadMatch: () => Promise<unknown> = async () => {};
+
+export const loadMatchBehindFirstScreen = (load: () => Promise<unknown>): void => {
+  loadMatch = load;
+};
+
+async function prepareOpening(walker: Launcher, name: PlaceName, othersLoading: ReturnType<typeof loadOthers>) {
+  const others = await othersLoading;
+  const files = [
+    await PLACE_FILES[name](),
+    ...others.flatMap((other) => (other.status === "fulfilled" ? other.value : [])),
+  ];
+  const done = { places: 0, match: 0 };
+  const tell = (part: Partial<typeof done>) => {
+    Object.assign(done, part);
+    const { begun, places, match } = OPENING_SHARE;
+    if (isWanted(name)) useStandingPlace.setState({ share: begun + places * done.places + match * done.match });
+  };
+  await Promise.all([
+    walker.prepareCovered(files, (share) => tell({ places: share })),
+    loadMatch().then(
+      () => tell({ match: 1 }),
+      () => undefined,
+    ),
+  ]);
+}
+
 const isWanted = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
 
 export async function enterPlace(name: PlaceName): Promise<void> {
-  useStandingPlace.setState({ wanted: name, trouble: null, share: 0.3 });
+  const isOpening = opensTheLauncher(name);
+  useStandingPlace.setState({ wanted: name, trouble: null, share: isOpening ? OPENING_SHARE.begun : 0.3 });
+  const others = isOpening ? loadOthers(name) : null;
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
     if (!isWanted(name)) return;
-    useStandingPlace.setState({ share: 0.5 });
+    if (others) await prepareOpening(walker, name, others);
+    else useStandingPlace.setState({ share: 0.5 });
+    if (!isWanted(name)) return;
     const place = await walker.goTo(files, {
-      loaded: () => useStandingPlace.setState({ share: 0.8 }),
+      loaded: () => useStandingPlace.setState(({ share }) => ({ share: Math.max(share, 0.8) })),
       covered: () => useStandingPlace.setState({ standing: null, drawn: true }),
     });
     if (place && isWanted(name))
@@ -136,17 +185,22 @@ export function endTravelTo(name: PlaceName): void {
 
 export async function leaveLand(): Promise<void> {
   leavePlaces();
-  const walker = await launcher;
-  if (useStandingPlace.getState().wanted !== null) return;
-  walker?.leaveLand();
-  useStandingPlace.setState({ drawn: false });
+  useStandingPlace.setState({ opened: true });
+  if (launcher) await takeLauncherOff(launcher);
+  if (useStandingPlace.getState().wanted === null) useStandingPlace.setState({ drawn: false });
 }
 
-export const prepareNeighbours = (name: PlaceName, neighbours: readonly PlaceName[]): void => {
+async function takeLauncherOff(opened: Promise<Launcher>): Promise<void> {
+  void opened.then((walker) => walker.skipFirstScreen()).catch(() => undefined);
+  const [walker, home] = await Promise.all([opened, IS_MOBILE ? null : PLACE_FILES.home().catch(() => null)]);
+  if (useStandingPlace.getState().wanted === null) walker.leaveLand(home);
+}
+
+export const prepareNeighbours = (name: PlaceName): void => {
   void openLauncher()
     .then((walker) =>
       walker.buildAhead(
-        neighbours.map((neighbour) => PLACE_FILES[neighbour]),
+        neighboursOf(name).map((neighbour) => PLACE_FILES[neighbour]),
         () => isWanted(name),
       ),
     )
