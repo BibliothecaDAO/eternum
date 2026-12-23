@@ -27,7 +27,9 @@ export const SeasonView = () => {
     const [entries, goal] = JSON.parse(standings) as [typeof towers, number];
     place?.standTowers(entries, goal);
   }, [place, standings]);
-  useEffect(() => setOpened(null), [id]);
+  useEffect(() => {
+    setOpened(null);
+  }, [id]);
   const past = view.state === "race" ? view.past : [];
   usePlaceView((screen) =>
     seasonScreen(
