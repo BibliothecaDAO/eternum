@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { boxLoad } from "./box";
-import { catchUp, distribution, failsTooOften, figuresOf } from "./figures";
+import { catchUp, distribution, failsTooOften, figuresOf, windowsUntil } from "./figures";
 import { pauseIn } from "./pause";
 import type { Sample } from "./player";
 import { reportOf } from "./report";
-import type { Watched } from "./watch";
+import { markUpTo, type Watched } from "./watch";
 
 const window = { label: "all fight at once", from: 1_000, to: 11_000 };
 const sample = (at: number, change: Partial<Sample>): Sample => ({
@@ -152,4 +152,20 @@ test("a chain that stops shows its silence up to the window's end", () => {
   const figures = figuresOf(window, [], { ...watched, blocks: [block(1, 2_000, 2_000)] });
   expect(figures.blockGapMs?.max).toBe(9_000);
   expect(figures.brokeFirst).toEqual([{ what: "blocks came over 3000 ms apart", afterSeconds: 1 }]);
+});
+
+test("a run that stops early is judged up to its stop alone", () => {
+  const windows = [
+    { label: "before", from: 1_000, to: 5_000 },
+    { label: "after", from: 5_000, to: 9_000 },
+  ];
+  expect(windowsUntil(3_000, windows)).toEqual([{ label: "before", from: 1_000, to: 3_000 }]);
+  expect(windowsUntil(20_000, windows)).toEqual(windows);
+});
+
+test("a Herald first heard after the node has passed every block up to its head", () => {
+  const seen = new Map<number, number>();
+  markUpTo(seen, 102, 100);
+  markUpTo(seen, 103, 100);
+  expect([...seen.keys()]).toEqual([100, 101, 102, 103]);
 });

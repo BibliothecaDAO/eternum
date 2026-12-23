@@ -1,6 +1,5 @@
 import { readHerald, type Shard } from "@bibliothecadao/eternum/shard";
 import { RpcProvider } from "starknet";
-import { BLOCKS_WEIGHED, isWithin, type Window } from "./figures";
 
 const POLL_MS = 250;
 const DEEP_POLL_MS = 1_000;
@@ -44,7 +43,7 @@ export function watchChain(shard: Shard, gameId: number, deepTickSeconds?: numbe
     repeat("node", POLL_MS, async () => markUpTo(atNode, await provider.getBlockNumber())),
     repeat("herald", POLL_MS, async () => {
       const health = (await readHerald(shard.url, "health", {})) as { confirmed_block: number };
-      markUpTo(atHerald, health.confirmed_block);
+      markUpTo(atHerald, health.confirmed_block, atNode.keys().next().value);
     }),
     ...(deepTickSeconds
       ? [
@@ -54,7 +53,7 @@ export function watchChain(shard: Shard, gameId: number, deepTickSeconds?: numbe
         ]
       : []),
   ];
-  return async (windows: readonly Window[]): Promise<Watched> => {
+  return async (): Promise<Watched> => {
     watched.until = Date.now();
     stopped.abort();
     await Promise.all(loops);
@@ -62,29 +61,16 @@ export function watchChain(shard: Shard, gameId: number, deepTickSeconds?: numbe
       watched.unreadable.push({ at, source: "block" });
       return undefined;
     };
-    const blocks = await inTurn([...atNode], async ([number, at]) => ({
-      number,
-      at,
-      hashes: await readHashes(provider, number).catch(unread(at)),
-    }));
-    const busiest = windows.flatMap((window) =>
-      blocks
-        .filter(({ at, hashes }) => hashes && isWithin(window, at))
-        .sort((left, right) => right.hashes!.length - left.hashes!.length)
-        .slice(0, BLOCKS_WEIGHED),
-    );
-    const weights = new Map<number, number>();
-    for (const { number, at, hashes } of busiest) {
-      const l2Gas = await readL2Gas(provider, hashes!).catch(unread(at));
-      if (l2Gas !== undefined) weights.set(number, l2Gas);
-    }
-    watched.blocks = blocks.map(({ number, at, hashes }) => ({
-      number,
-      transactions: hashes?.length,
-      l2Gas: weights.get(number),
-      atNode: at,
-      atHerald: atHerald.get(number),
-    }));
+    watched.blocks = await inTurn([...atNode], async ([number, at]) => {
+      const hashes = await readHashes(provider, number).catch(unread(at));
+      return {
+        number,
+        transactions: hashes?.length,
+        l2Gas: hashes && (await readL2Gas(provider, hashes).catch(unread(at))),
+        atNode: at,
+        atHerald: atHerald.get(number),
+      };
+    });
     return watched;
   };
 }
@@ -96,8 +82,8 @@ async function inTurn<Item, Result>(items: readonly Item[], read: (item: Item) =
   return results;
 }
 
-function markUpTo(seen: Map<number, number>, head: number): void {
-  const last = [...seen.keys()].at(-1) ?? head - 1;
+export function markUpTo(seen: Map<number, number>, head: number, first = head): void {
+  const last = [...seen.keys()].at(-1) ?? Math.min(first, head) - 1;
   for (let block = last + 1; block <= head; block++) seen.set(block, Date.now());
 }
 

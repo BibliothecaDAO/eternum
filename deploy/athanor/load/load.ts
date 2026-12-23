@@ -5,7 +5,7 @@ import { readHerald } from "@bibliothecadao/eternum/shard";
 import environments from "../../first/environments.json";
 import { boxLoad, readLines } from "./box";
 import type { Arrival, Job, Report, Request } from "./crowd";
-import { figuresOf, type Window } from "./figures";
+import { figuresOf, type Window, windowsUntil } from "./figures";
 import { pauseIn } from "./pause";
 import type { Sample } from "./player";
 import { reportOf } from "./report";
@@ -192,7 +192,8 @@ async function record(scenario: string, target: Target, setting: Setting): Promi
     for (let run = 0; run < setting.runs && !crowd.stopping.aborted; run++) {
       const stop = watchChain(shard, target.gameId, deepTick);
       const played = await scenarios[scenario]!({ crowd, target, setting }, run);
-      runs.push({ ...played, watched: await stop(played.windows) });
+      const watched = await stop();
+      runs.push({ ...played, windows: windowsUntil(watched.until, played.windows), watched });
       console.error(`${scenario}: run ${run + 1} of ${setting.runs} done, ${played.samples.length} plays`);
     }
   } finally {

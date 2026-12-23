@@ -21,7 +21,6 @@ const chainConfig = Bun.YAML.parse(readFileSync(new URL("../chain-config.yaml", 
 const BLOCK_L2_GAS = chainConfig.bouncer_config.block_max_capacity.receipt_l2_gas;
 
 export const UNANSWERED_AFTER_MS = 60_000;
-export const BLOCKS_WEIGHED = 20;
 
 const LIMITS = { answeredMs: 2_000, shownMs: 5_000, blockGapMs: 3_000, heraldDelayMs: 2_000, gasShare: 0.5 };
 
@@ -40,10 +39,11 @@ export function distribution(values: readonly number[]): Distribution | null {
 
 const present = (values: (number | undefined)[]): number[] => values.filter((value) => value !== undefined);
 
-export const isWithin = ({ from, to }: Window, at: number): boolean => at >= from && at < to;
+export const windowsUntil = (until: number, windows: readonly Window[]): Window[] =>
+  windows.filter(({ from }) => from < until).map((window) => ({ ...window, to: Math.min(window.to, until) }));
 
 export function figuresOf(window: Window, samples: readonly Sample[], watched: Watched) {
-  const within = (at: number) => isWithin(window, at);
+  const within = (at: number) => at >= window.from && at < window.to;
   const sent = samples.filter(({ at }) => within(at)).sort((left, right) => left.at - right.at);
   const behind = heraldDelayUntil(watched.until);
   const blocks = watched.blocks.filter(({ atNode }) => within(atNode));
