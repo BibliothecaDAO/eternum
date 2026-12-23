@@ -14,7 +14,7 @@ import {
 
 const LORDS = 10n ** 18n;
 const SIGN = 48;
-const HOARD = { phone: 96, desktop: 128 } as const;
+const HOARD = { phone: 72, desktop: 96 } as const;
 
 const SIGNS = {
   glory: "crown",
@@ -55,10 +55,15 @@ export const prizesPage = (
   });
 };
 
-const wholePrize = (pools: readonly PrizePoolStanding[], { type, tone, phone }: HudLook): UiBox =>
-  row(
+const wholePrize = (pools: readonly PrizePoolStanding[], look: HudLook): UiBox => {
+  const { type, tone, phone } = look;
+  return row(
     [
-      image(iconUrl(resourceMeaning(ResourcesIds.Lords), 128), HOARD[phone ? "phone" : "desktop"]),
+      kitOf(look).showcase({
+        iconUrl: iconUrl(resourceMeaning(ResourcesIds.Lords), 128),
+        size: HOARD[phone ? "phone" : "desktop"],
+        tint: "surface",
+      }),
       column(
         [
           text(inLords(pools.reduce((sum, { lords }) => sum + lords, 0n)), type.hero, tone.gold, { shrink: true }),
@@ -69,6 +74,7 @@ const wholePrize = (pools: readonly PrizePoolStanding[], { type, tone, phone }: 
     ],
     { key: "whole", gap: 16, align: "center", element: { tag: "div", attributes: { "data-prize-whole": "" } } },
   );
+};
 
 const poolRow = ({ name, lords, share }: PrizePoolStanding, look: HudLook): UiBox => {
   const { type, tone } = look;

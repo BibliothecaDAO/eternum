@@ -30,6 +30,7 @@ const FIRELIGHT = { every: 7, crosses: 2.4, band: 0.2, bright: 0.5 };
 const LOW_MIST = { grey: 0.6, thick: 0.4 };
 const SPARKS = { cell: 88, rises: 9, sways: 6, size: 1.6, among: 0.35, bright: 0.8 };
 export const INSIDE_FOOT_LIGHT = 0.1;
+const FLARE = { across: 2, along: 0.18, rises: 0.09, finer: 5, near: 0.7, far: 1.35 };
 const RIM_PX = 9;
 const CLEAR_TOP = 0.2;
 const FEATHER = { reach: 1.4, ragged: 1.4 };
@@ -151,6 +152,33 @@ export const insideNode = (fields: InsideFields, clock: Node<"float">): Node<"ve
   const age = clock.sub(abs(veil)).div(mix(MIST_SECONDS.closes, MIST_SECONDS.opens, opens));
   const covered = smoothstep(0, 1, clamp(clamp(age, 0, 1).oneMinus().mul(1.9).sub(cloud.mul(0.9)), 0, 1));
   return mix(vec4(colour, together), vec4(light.rgb, covered), step(0.001, abs(veil))).mul(vec4(1, 1, 1, face));
+};
+
+interface FlareFields {
+  local: Node<"vec2">;
+  half: Node<"vec2">;
+  point: Node<"vec2">;
+  ground: Node<"vec4">;
+  light: Node<"vec4">;
+  heat: Node<"vec4">;
+  touch: Node<"vec4">;
+}
+
+export const flareNode = (fields: FlareFields, clock: Node<"float">): Node<"vec4"> => {
+  const { local, half, point, ground, light, heat, touch } = fields;
+  const time = clock.mul(step(FROZEN_AT + 1, touch.z));
+  const around = local.y.atan(local.x).div(Math.PI * 2);
+  const out = length(local).div(min(half.x, half.y));
+  const tongue = (turns: number, along: number, rises: number) =>
+    texture(mistPicture(), vec2(around.mul(turns), out.mul(along).sub(time.mul(rises).fract()))).level(float(0)).r;
+  const wide = tongue(FLARE.across, FLARE.along, FLARE.rises);
+  const fine = tongue(FLARE.finer, FLARE.along * 2, FLARE.rises * 2);
+  const reach = mix(FLARE.near, FLARE.far, smoothstep(0.35, 0.7, wide.mul(0.6).add(fine.mul(0.4))));
+  const burns = clamp(out.div(reach), 0, 1).oneMinus().toVar();
+  const colour = mix(light.rgb, heat.rgb, smoothstep(0.12, 0.45, burns));
+  const white = mix(colour, vec3(1, 0.96, 0.84), smoothstep(0.45, 0.85, burns));
+  const lit = max(smoothstep(0, 0.3, burns), sparksAt(point, time.mul(2)));
+  return vec4(mix(ground.rgb, white, lit), max(ground.a, lit));
 };
 
 export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"float">): Node<"vec4"> => {

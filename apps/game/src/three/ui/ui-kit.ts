@@ -3,6 +3,7 @@ import { APP_SHEET } from "@/tokens";
 import { badgeOf } from "./parts/badge";
 import { chipOf } from "./parts/chip";
 import { figureOf } from "./parts/figure";
+import { showcase } from "./parts/showcase";
 import { listOf } from "./parts/list";
 import { markOf } from "./parts/mark";
 import { fieldsOf } from "./ui-field";
@@ -377,6 +378,7 @@ export const kitOf = (look: UiLook) => {
     ...listOf(look),
     portrait,
     figure: figureOf(look),
+    showcase,
     name: nameOf(look, portrait),
     emptyState,
     loadingRows,

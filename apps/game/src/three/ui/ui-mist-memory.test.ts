@@ -89,6 +89,13 @@ it("lights only the main button at rest, and leaves the others dark until they a
   expect(atRest("button")).toEqual([false, false]);
 });
 
+it("burns only behind an object shown in its own window", () => {
+  const flares = (["veil", "panel", "button", "main", "flare"] as const).filter(
+    (on) => mistLookOf({ tint: "surface", on }).flares,
+  );
+  expect(flares).toEqual(["flare"]);
+});
+
 it("spreads a button's light past its edge, and keeps a panel's inside", () => {
   expect(mistLookOf({ tint: 1, on: "button" }).reach).toBeGreaterThan(0);
   expect(mistLookOf({ tint: 1, on: "panel" }).reach).toBe(0);

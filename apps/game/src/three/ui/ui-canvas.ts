@@ -30,7 +30,7 @@ import { MeshBasicNodeMaterial, type Node, type TextureNode } from "three/webgpu
 
 import { UI_SPRITE_MAX_PX, UiAtlas, type UiAtlasRenderer, type UiSprite } from "./ui-atlas";
 import { fainter, type UiColor, type UiImage, type UiMove, type UiPaint, type UiRing, type UiText } from "./ui-node";
-import { glintNode, insideNode, mistClock, mistNode } from "./ui-mist";
+import { flareNode, glintNode, insideNode, mistClock, mistNode } from "./ui-mist";
 import type { UiMistShown } from "./ui-mist-look";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
 import {
@@ -66,7 +66,7 @@ const STILL: Required<UiMove> = { x: 0, y: 0, scale: 1, opacity: 1 };
 const RASTER_STEPS = 16;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
-const KIND = { plate: 0, sprite: 1, ring: 2, mist: 3, veil: 4, glint: 5, inside: 6 } as const;
+const KIND = { plate: 0, sprite: 1, ring: 2, mist: 3, veil: 4, glint: 5, inside: 6, flare: 7 } as const;
 
 interface Mark {
   x: number;
@@ -195,7 +195,7 @@ export class UiCanvas implements UiPainter {
         fill: look.deep,
         fillTo: look.light,
         border: look.glow,
-        kind: look.veils ? KIND.veil : KIND.mist,
+        kind: look.flares ? KIND.flare : look.veils ? KIND.veil : KIND.mist,
         radius: Math.min(radius, width / 2, height / 2),
         edge: look.reach,
         soft: veil,
@@ -576,10 +576,15 @@ export class UiCanvas implements UiPainter {
       const sprite = vec4(mix(seen.rgb, vec3(grey), step(0.5, edge)), seen.a).mul(fill!);
 
       const shown = mix(mix(plate, sprite, step(0.5, kind)), ring, step(1.5, kind)).toVar();
-      If(kind.greaterThan(5.5), () => {
-        const mist = { point, face: seen.g, light: fill!, glow: fillTo!, within: border!, veil: soft };
-        shown.assign(insideNode(mist, this.clock));
+      If(kind.greaterThan(6.5), () => {
+        const [ground, light, heat, touch] = [fill!, fillTo!, border!, source!];
+        const burning = flareNode({ local, half, point, ground, light, heat, touch }, this.clock);
+        shown.assign(vec4(burning.rgb, burning.a.mul(crisp)));
       })
+        .ElseIf(kind.greaterThan(5.5), () => {
+          const mist = { point, face: seen.g, light: fill!, glow: fillTo!, within: border!, veil: soft };
+          shown.assign(insideNode(mist, this.clock));
+        })
         .ElseIf(kind.greaterThan(4.5), () => {
           const light = {
             point,
