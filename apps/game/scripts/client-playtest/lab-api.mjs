@@ -6,6 +6,7 @@ const SIGNED_OUT_ANSWERS = {
   "/api/profiles": [200, { profiles: {} }],
   "/api/directory/history": [200, { games: [], next: null, failures: [] }],
   "/api/guardian": [200, { accountClassHash: null, approver: null }],
+  "/api/seasons/1/players": [200, { profiles: {}, own: null }],
   "/api/blitz/queue": [401, { error: "unauthorized" }],
 };
 

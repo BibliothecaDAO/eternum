@@ -496,10 +496,23 @@
     "label": "Season Results",
     "category": "shell-page",
     "viewports": ["desktop", "phone"],
-    "selector": "html[data-place='victory'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "selector": "html[data-place='season'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
     "local": {
       "kind": "route",
       "path": "/lab/app/season-over/results/0x5245414c4d53-3"
+    },
+    "dev": {
+      "action": "lab-only"
+    }
+  },
+  "shell-victory": {
+    "label": "Season Victory",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "html[data-place='victory'] [data-game-layer='frame']:has([data-ui-twins] *):not(:has([data-loading]))",
+    "local": {
+      "kind": "route",
+      "path": "/lab/app/season-over/results/0x5245414c4d53-3?end"
     },
     "dev": {
       "action": "lab-only"

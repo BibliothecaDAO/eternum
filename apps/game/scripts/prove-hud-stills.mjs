@@ -6,7 +6,7 @@ import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-lay
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { startClient } from "./client-playtest/client-server.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
-import { PAGE_AT_REST, settle, waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { PAGE_AT_REST, settle, waitFor, GAME_PLAYABLE } from "./proof-wait.mjs";
 import { holdSize, PROOF_SIZES, shootPage } from "./proof-sizes.mjs";
 import { runProof } from "./prove-run.mjs";
 import { wordAt } from "./words-table.mjs";
@@ -378,7 +378,7 @@ const proveDeployOnKeyboard = async (b, devTools, out, record, size) => {
 
 const enterScenario = async (b, baseUrl, scenario) => {
   b.run("open", `${baseUrl}/lab/game?scenario=${scenario}`, "--ignore-https-errors");
-  const entered = await waitFor(b, WORLD_INTERACTIVE, ENTRY_MS);
+  const entered = await waitFor(b, GAME_PLAYABLE, ENTRY_MS);
   for (let press = 0; entered && press < SKIP_PRESSES && b.evaluate(pressSkipTutorial); press += 1)
     await settle(b, PAGE_AT_REST, 10_000);
   return entered;

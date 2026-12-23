@@ -15,6 +15,7 @@ import {
   spread,
   summarizeGpuMemory,
 } from "./evidence.mjs";
+import { GAME_PLAYABLE } from "../proof-wait.mjs";
 import { wordAt } from "../words-table.mjs";
 import { sharedWords } from "@bibliothecadao/types";
 import { GRAPHICS_QUALITIES, writeGraphicsPreferences } from "../../src/three/graphics-preferences.ts";
@@ -128,7 +129,7 @@ async function waitFor(device, expression, timeoutMs) {
 
 const ENTERED = `(() => {
   const entry = (window.__eternumGameEntryTimeline ?? []).find((milestone) => milestone.name === "world-interactive");
-  if (!entry) return null;
+  if (!${GAME_PLAYABLE}) return null;
   const loads = performance.getEntriesByType("resource");
   return {
     interactiveMs: Math.round(entry.timestamp),

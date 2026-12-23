@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import { GAME_TASKS } from "./game-tasks.mjs";
 import { LIVE_SAMPLE, sampleTotals } from "./live-sample.mjs";
 import { pathOf, runProof } from "./prove-run.mjs";
-import { waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { waitFor, GAME_PLAYABLE } from "./proof-wait.mjs";
 import { proveTask } from "./game-task-proof.mjs";
 export { spiralPoints } from "./game-task-proof.mjs";
 
@@ -119,7 +119,7 @@ const proveAtRest = async (b, base, addresses, view, layout, out) => {
   b.run("set", "viewport", ...VIEWPORTS[layout].map(String));
   open(b, `${base}${addresses[view]}`);
   const ready = await waitFor(b, MAP_READY, READY_TIMEOUT_MS);
-  if (ready) await waitFor(b, WORLD_INTERACTIVE, READY_TIMEOUT_MS);
+  if (ready) await waitFor(b, GAME_PLAYABLE, READY_TIMEOUT_MS);
   record.screenshots.push(shot(b, out, `at-rest-${view}-${layout}.png`));
   if (!ready) return { ...record, problem: "map not ready" };
   const sample = b.evaluate(LIVE_SAMPLE);
