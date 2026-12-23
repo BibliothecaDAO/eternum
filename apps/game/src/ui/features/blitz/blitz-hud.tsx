@@ -156,6 +156,7 @@ const BlitzHudBody = () => {
         {sheets}
       </FrontierDesktop>
     );
+  if (surface === "settings" || surface === "chat") return sheets;
   return (
     <HudBands
       strip={
