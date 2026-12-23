@@ -200,6 +200,9 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   own result with **Share**, the four Factions and each one's board. Season 1 and the Playtest are read from saved
   boards, with no chain. A finished Blitz, and a season at `?end` (where its match leads), open the victory place, with
   Results behind its button; an address that names no finished game opens the card that leads home.
+- **The Shop signed out** shows the shelf and prices a player sees that day. A price that can be bought, **Have a
+  code?** and a gift link (`/shop?code=`) ask to sign in; what was pressed stays in the address (`?buy=`) and opens
+  again after it (`/lab/app/first-visit/shop`).
 - **The Shop before it opens** shows one line, "The Shop opens on" and the calendar's opening day, and sells nothing; an
   order already paid is still followed to its delivery. On dev it is always open (`/lab/app/preseason/shop`).
 - **The Great Hall** (`src/launcher/hall/`) opens on **You**: your name and portrait from the session, never a stand-in
