@@ -11,7 +11,14 @@ import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deplo
 import { useDeployRing } from "@/ui/features/military/components/unified-army-creation-modal/use-deploy-ring";
 import { type ExpeditionRules } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, type TroopType, type Direction, getTroopResourceId, ResourcesIds } from "@bibliothecadao/types";
+import {
+  sharedWords,
+  type TroopTier,
+  type TroopType,
+  type Direction,
+  getTroopResourceId,
+  ResourcesIds,
+} from "@bibliothecadao/types";
 import { useEffect, useRef, useState } from "react";
 
 import { useGoToFrontierPlace } from "../frontier-home";
@@ -19,7 +26,7 @@ import { useRealmStores } from "../realm-stores";
 import { FRONTIER_TROOPS, madeStoreOf } from "../stores";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { realmStock } from "../hud/army-order";
-import { armyArt } from "../hud/dock-armies";
+import { readTroopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import {
   bestOpenSlot,
   deployArmy,
@@ -110,12 +117,18 @@ export const DeploySheet = ({
     }
   };
 
+  const artOf = ({ type, tier }: { type: TroopType; tier: TroopTier }) =>
+    readTroopMeaning(setup.store, {
+      game_id: realm.game_id,
+      home: realm.entity_id,
+      troops: { category: type, tier },
+    });
   const troopChoices: DeployTroopChoice[] =
     plan?.choices.map((troops) => {
       return {
         category: troops.type,
         name: sharedWords.frontierTroopNames[troops.type].other,
-        art: armyArt({ category: troops.type, tier: troops.tier }),
+        art: artOf(troops),
         atHome: troops.atHome,
       };
     }) ?? [];
@@ -131,7 +144,7 @@ export const DeploySheet = ({
         },
         figures: troopFigures(setup.store, realm.game_id),
       }}
-      art={plan?.troops ? armyArt({ category: plan.troops.type, tier: plan.troops.tier }) : undefined}
+      art={plan?.troops ? artOf(plan.troops) : undefined}
       troopsAtHome={plan ? (plan.troops?.atHome ?? 0) : undefined}
       count={preview?.count}
       amount={{ most: range.wheatMax, max: range.max }}

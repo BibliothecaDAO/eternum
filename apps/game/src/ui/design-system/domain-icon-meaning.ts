@@ -14,9 +14,13 @@ import {
   type AspectId,
   type GameModeName,
   type StragglerModel,
+  type Troops,
+  type TroopSkin,
 } from "@bibliothecadao/types";
 import {
   frontierBeast,
+  homeTroopSkin,
+  type HomeTroops,
   isGuardedSite,
   nativeGameModeOfFamily,
   readFrontierBeast,
@@ -237,6 +241,20 @@ export function troopMeaning(troops: { category: string; tier: string }): IconMe
   if (!/^(knight|archer|paladin)-t[123]$/.test(name)) throw new Error(`Unknown troop icon: ${name}`);
   iconDefinition(name);
   return name;
+}
+
+export function troopSkinMeaning({ paint }: Pick<TroopSkin, "paint">): IconMeaning {
+  const meaning = `troop-skin-${paint}` as IconMeaning;
+  iconDefinition(meaning);
+  return meaning;
+}
+
+export function readTroopMeaning(
+  store: Pick<NativeFactStore, "get">,
+  { game_id, home, troops }: Pick<HomeTroops, "game_id" | "home"> & { troops: Pick<Troops, "category" | "tier"> },
+): IconMeaning {
+  const skin = homeTroopSkin(store, { game_id, home, troop: troops.category });
+  return skin ? troopSkinMeaning(skin) : troopMeaning(troops);
 }
 
 /** Reward rank bands use the approved sealed/opened chest family, never the world's crate. */

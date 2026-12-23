@@ -301,6 +301,23 @@ const COSMETICS_WORDS = {
   wonderOnly: "Wonder Realms only",
   open: OPEN,
 } as const;
+const KNIGHTS = sharedWords.frontierTroopNames.Knight;
+const ARMY_SKIN_WORDS = {
+  title: "Army skins",
+  knights: {
+    1: "Sunforged Brass",
+    2: "Alabaster Choir",
+    3: "Vitriol Scorch",
+    4: "Astral Compass",
+  } as const satisfies Record<AspectId, string>,
+  archer: "Gilded Bone",
+  wornBy: (troops: string) => `Worn by your ${troops}`,
+  wornWhenPlaying: (aspect: string) => `Worn when you play ${aspect}`,
+  withTheSeal: `Unlock with the ${sharedWords.ancientSeal}`,
+  withFirstPurchase: "Free with your first purchase",
+  sealSkins: (count: number) => `${formatExact(count)} ${KNIGHTS.one} skins`,
+  sealSkinsLine: `to keep · ${KNIGHTS.other} wear the one for your Aspect`,
+} as const;
 const MAP_VIEW = "Map view";
 const WORLD = "World";
 /** The realm's way home from its card's header: the map centred on it. */
@@ -3192,6 +3209,7 @@ const en = {
   empire: EMPIRE,
   realm: REALM,
   cosmetics: COSMETICS_WORDS,
+  armySkins: ARMY_SKIN_WORDS,
   mapView: MAP_VIEW,
   world: WORLD,
   showMyRealm: SHOW_MY_REALM,

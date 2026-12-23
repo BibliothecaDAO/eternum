@@ -1,3 +1,4 @@
+import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { TransferBody, troopTransferOutcome } from "@bibliothecadao/eternum";
 import type { AspectId, deepSites, Troops } from "@bibliothecadao/types";
 import type { Price } from "@/ui/design-system/kit/price-faces";
@@ -25,6 +26,7 @@ export interface DeepGarrisonSlot {
   aspectId: AspectId;
   side: DeepSide;
   troops: Pick<Troops, "category" | "tier">;
+  art: IconMeaning;
   oaths: number;
   relics: readonly UnitRelicBoost[];
   count: number;

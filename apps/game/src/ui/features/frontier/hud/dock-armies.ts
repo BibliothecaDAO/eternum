@@ -1,5 +1,5 @@
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { readTroopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
@@ -55,6 +55,9 @@ export const ARMY_MODELS = [
   "SliceRules",
   "SettlementRules",
   "GameRegistry",
+  "Structure",
+  "HomeAspect",
+  "AccountSkin",
 ] as const;
 
 /** One army as the dock and the action bar read it. Unknown is undefined, never zero. */
@@ -78,7 +81,7 @@ export type DockArmy = {
   drain?: DeepArmyLife;
 };
 
-const INSPECT_ARMY_MODELS = [...ARMY_MODELS, "ExplorerTroops", "Structure", "HomeAspect"] as const;
+const INSPECT_ARMY_MODELS = [...ARMY_MODELS, "ExplorerTroops"] as const;
 
 export interface InspectedOtherArmy {
   army: DockArmy;
@@ -103,7 +106,7 @@ const readArmySummary = (
     number: options?.number ?? armyNumber(army) ?? 1,
     troopsFact: army.troops,
     label: options?.label ?? armyName(army.troops.category, troops),
-    art: armyArt(army.troops),
+    art: readArmyMeaning(store, army),
     stamina,
     nextRefill,
     secondsToFull,
@@ -223,7 +226,8 @@ export const armyBar = (
   };
 };
 
-export const armyArt = troopMeaning;
+export const readArmyMeaning = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]): IconMeaning =>
+  readTroopMeaning(store, { game_id: army.game_id, home: army.owner, troops: army.troops });
 
 const armyNames = (armies: readonly NativeRows["ExplorerTroops"][]): string[] => {
   const names = armies.map((army) => armyName(army.troops.category, troopCount(army.troops)));

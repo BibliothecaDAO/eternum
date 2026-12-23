@@ -1,5 +1,16 @@
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
-import { RealmLevels, rankName, type AspectId } from "@bibliothecadao/types";
+import {
+  ASPECT_KNIGHT_SKINS,
+  aspectName,
+  aspects,
+  GIFT_ARCHER_SKIN,
+  RealmLevels,
+  rankName,
+  sharedWords,
+  troopSkinFor,
+  type AspectId,
+  type TroopSkin,
+} from "@bibliothecadao/types";
 import { useState } from "react";
 
 import { DEVICE_LIMIT_REACHED } from "@/hooks/context/gameplay-account-sync";
@@ -19,6 +30,7 @@ import {
   wearsDefaultSkin,
   wornWardrobeFamily,
 } from "@/three/cosmetics/realm-skins";
+import { troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -37,6 +49,16 @@ export interface SkinCard {
   pick: () => void;
 }
 
+export interface ArmySkinChoice {
+  id: string;
+  name: string;
+  icon: IconMeaning;
+  held: boolean;
+  worn: boolean;
+  picked: boolean;
+  pick: () => void;
+}
+
 interface EquipButton {
   label: string;
   busy?: string;
@@ -48,6 +70,7 @@ export type SkinAction =
   | { kind: "loading" }
   | { kind: "note"; line: string }
   | { kind: "locked" }
+  | { kind: "army" }
   | { kind: "wallet" }
   | { kind: "sign-in"; press: () => void }
   | { kind: "account"; prompt: AccountStatePromptView }
@@ -75,6 +98,7 @@ export type SkinsView =
       name: string;
       line: string;
       cards: readonly SkinCard[];
+      armySkins: readonly ArmySkinChoice[];
       shown: SkinShown;
       ranks: readonly SkinChoice[];
       action: SkinAction;
@@ -99,12 +123,45 @@ const lockLineOf = (family: WardrobeSkinFamily, facts: RealmSkinFacts): string |
   return standing === "owned" ? null : LOCKED_LINES[standing];
 };
 
+interface ArmySkin {
+  skin: TroopSkin;
+  name: string;
+  whenHeld: string;
+  whenMissing: string;
+}
+
+const ARMY_SKINS: readonly ArmySkin[] = [
+  ...aspects.map(({ id }) => ({
+    skin: ASPECT_KNIGHT_SKINS[id],
+    name: words.armySkins.knights[id],
+    whenHeld: words.armySkins.wornWhenPlaying(aspectName(id)),
+    whenMissing: words.armySkins.withTheSeal,
+  })),
+  {
+    skin: GIFT_ARCHER_SKIN,
+    name: words.armySkins.archer,
+    whenHeld: words.armySkins.wornBy(sharedWords.frontierTroopNames[GIFT_ARCHER_SKIN.troop].other),
+    whenMissing: words.armySkins.withFirstPurchase,
+  },
+];
+
+const isHeld = ({ skin }: ArmySkin, { skins }: RealmSkinFacts) => skins.includes(skin.skin);
+
+const isWorn = (army: ArmySkin, facts: RealmSkinFacts) =>
+  isHeld(army, facts) && troopSkinFor(army.skin.troop, facts.aspect) === army.skin;
+
+const armySkinLine = (army: ArmySkin, facts: RealmSkinFacts): string => {
+  if (isWorn(army, facts)) return words.armySkins.wornBy(sharedWords.frontierTroopNames[army.skin.troop].other);
+  return isHeld(army, facts) ? army.whenHeld : army.whenMissing;
+};
+
 const isRank = (level: number | null): level is RealmLevels => REALM_RANKS.some((rank) => rank === level);
 
 export const useSkinsView = (): SkinsView => {
   const standing = useCosmeticStanding();
   const { facts, rank, game, realm } = standing ?? NO_FACTS;
   const [chosenFamily, chooseFamily] = useState<WardrobeSkinFamily | null>(null);
+  const [chosenArmySkin, chooseArmySkin] = useState<ArmySkin | null>(null);
   const [chosenRank, chooseRank] = useState<RealmLevels | null>(null);
   const worn = realm ? wornWardrobeFamily(facts) : undefined;
   const picked = chosenFamily ?? worn ?? BASE_WARDROBE_FAMILY;
@@ -123,16 +180,28 @@ export const useSkinsView = (): SkinsView => {
   const skin = wardrobeFamilySkin(picked, shownAspect);
   return {
     state: "ready",
-    name: picked.name,
-    line: lockLineOf(picked, facts) ?? picked.subtitle,
+    name: chosenArmySkin ? chosenArmySkin.name : picked.name,
+    line: chosenArmySkin ? armySkinLine(chosenArmySkin, facts) : (lockLineOf(picked, facts) ?? picked.subtitle),
     cards: WARDROBE_SKIN_FAMILIES.map((family) => ({
       id: family.id,
       name: family.name,
       icon: realmSkinIcon(wardrobeFamilySkin(family, facts.aspect), shownRank),
       standing: wardrobeFamilyStanding(family, facts),
       worn: family.code === worn?.code,
-      picked: family.code === picked.code,
-      pick: () => chooseFamily(family),
+      picked: chosenArmySkin === null && family.code === picked.code,
+      pick: () => {
+        chooseArmySkin(null);
+        chooseFamily(family);
+      },
+    })),
+    armySkins: ARMY_SKINS.map((army) => ({
+      id: army.skin.paint,
+      name: army.name,
+      icon: troopSkinMeaning(army.skin),
+      held: isHeld(army, facts),
+      worn: isWorn(army, facts),
+      picked: army === chosenArmySkin,
+      pick: () => chooseArmySkin(army),
     })),
     shown: { code: picked.code, id: skin.id, aspect: shownAspect, rank: shownRank },
     ranks: REALM_RANKS.map((each) => ({
@@ -141,7 +210,7 @@ export const useSkinsView = (): SkinsView => {
       picked: each === shownRank,
       pick: () => chooseRank(each),
     })),
-    action,
+    action: chosenArmySkin ? { kind: "army" } : action,
   };
 };
 

@@ -8,13 +8,13 @@ import {
   type ShopItemKind,
   type PackForSale,
 } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, formatExact } from "@bibliothecadao/types";
+import { ASPECT_KNIGHT_SKINS, sharedWords, formatExact } from "@bibliothecadao/types";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useCallback } from "react";
 import { readSealHolder } from "@/hooks/use-seal-holder";
-import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { shopItemMeaning, troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -65,8 +65,18 @@ const packItems = (packId: PackForSale, questBonusPercent: number | null): reado
   ];
 };
 
-const sealItems = (questBonusPercent: number | null): readonly OfferItem[] =>
-  benefitItems(questBonusPercent, nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS, null);
+const KNIGHT_SKINS = Object.values(ASPECT_KNIGHT_SKINS);
+
+const knightSkinsItem: OfferItem = benefitItem(
+  troopSkinMeaning(KNIGHT_SKINS[0]!),
+  words.armySkins.sealSkins(KNIGHT_SKINS.length),
+  words.armySkins.sealSkinsLine,
+);
+
+const sealItems = (questBonusPercent: number | null): readonly OfferItem[] => [
+  knightSkinsItem,
+  ...benefitItems(questBonusPercent, nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS, null),
+];
 
 export const fragmentsItem = (fragments: number): OfferItem => ({
   icon: "fragment",

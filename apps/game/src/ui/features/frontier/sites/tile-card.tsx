@@ -28,7 +28,7 @@ import { useFrontierRealm, useGoToFrontierPlace } from "../frontier-home";
 import { useVeilBoss } from "../use-veil-boss";
 import { armyStaminaCosts, troopFigures } from "../deploy/troop-figures";
 import { type ArmyOrder, type Cost, isCovered, useArmyStamina, useOrderAt } from "../hud/army-order";
-import { armyArt } from "../hud/dock-armies";
+import { readArmyMeaning } from "../hud/dock-armies";
 import { useApproachTile } from "./approach";
 import { fightIsSent, fightWasNotSent, useFightRefusal } from "./fight-refusal";
 import { useSelectedOwnArmy } from "./selected-army";
@@ -236,7 +236,7 @@ const sitePay = (plan: SiteCardPlan) => {
 };
 
 export const attackerSummaryOf = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
-  art: armyArt(army.troops),
+  art: readArmyMeaning(store, army),
   troops: Number(army.troops.count / RESOURCE_PRECISION_BIGINT),
   category: army.troops.category,
   staminaCosts: armyStaminaCosts(store, army),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import {
+  ASPECT_KNIGHT_SKINS,
   aspectName,
   aspects,
   BuildingType,
@@ -9,6 +10,7 @@ import {
   ResourcesIds,
   StructureType,
   TroopTier,
+  TROOP_SKINS,
   TroopType,
   getTroopResourceId,
 } from "@bibliothecadao/types";
@@ -22,12 +24,14 @@ import {
   DEEP_SITE_MEANINGS,
   deepSiteMeaning,
   readStructureMeaning,
+  readTroopMeaning,
   realmMarkerMeaning,
   RELIC_KINDS,
   relicMeaning,
   storyMeaning,
   structureMeaning,
   troopMeaning,
+  troopSkinMeaning,
   troopTypeMeaning,
   type RelicKind,
 } from "./domain-icon-meaning";
@@ -228,5 +232,29 @@ describe("Season 1 relic and item icon meanings", () => {
       expect(meaning).toBe(resourceMeaning(getTroopResourceId(type, TroopTier.T1)));
       expect(iconDefinition(meaning)).toBeDefined();
     }
+  });
+});
+
+describe("the picture of a troop's skin", () => {
+  it("is each skin's own", () => {
+    const pictures = TROOP_SKINS.map(troopSkinMeaning);
+    expect(pictures).toEqual(TROOP_SKINS.map(({ paint }) => `troop-skin-${paint}`));
+  });
+
+  it("is what an army wears on every card, the plain troop's when its owner holds none", () => {
+    const store = (held: boolean) =>
+      ({
+        get: (model: string) =>
+          ({
+            Structure: { game_id: 1, entity_id: 7n, owner: 9n, metadata: { order: 0 } },
+            HomeAspect: { aspect: 2 },
+            AccountSkin: { held },
+          })[model],
+      }) as never;
+    const army = { game_id: 1, home: 7n, troops: { category: TroopType.Knight, tier: TroopTier.T1 } };
+    expect([true, false].map((held) => readTroopMeaning(store(held), army))).toEqual([
+      troopSkinMeaning(ASPECT_KNIGHT_SKINS[2]),
+      troopMeaning(army.troops),
+    ]);
   });
 });
