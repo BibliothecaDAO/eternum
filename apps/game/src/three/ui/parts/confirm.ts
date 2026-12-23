@@ -17,7 +17,7 @@ type DrawWindow = (window: {
   attributes: Readonly<Record<string, string>>;
 }) => UiBox;
 
-export interface ConfirmOptions {
+interface ConfirmOptions {
   title: string;
   lines?: readonly string[];
   loss?: UiNode;

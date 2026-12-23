@@ -2413,28 +2413,6 @@ export const HudEmpty = ({ icon, line, action }: { icon: IconMeaning; line: stri
  * (never its look), and the rest are the strip's own attributes (a group's role, a title, whether what it opens is
  * open).
  */
-export const HudStateChip = ({ word, tone }: { word: string; tone: "ready" | "done" | "calm" }) => (
-  <span className="ui-state-chip" data-badge-tone={tone}>
-    {word}
-  </span>
-);
-
-export const HudPaintingMark = ({ tone }: { tone: "done" | "locked" }) => (
-  <span className="ui-painting-mark" data-tone={tone} aria-hidden="true">
-    <Icon name={tone === "done" ? "check" : "lock"} size={11} />
-  </span>
-);
-
-export const HudDoneFoot = ({ state }: { state: string }) => (
-  <span data-done-foot className="ui-done-foot">
-    <span className="ui-done-line">
-      <Icon name="check" size={11} />
-      <span>{wordTable.unlocked}</span>
-    </span>
-    <HudStateChip word={state} tone="done" />
-  </span>
-);
-
 export const HudSegment = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
   ({ className, ...rest }, ref) => <button ref={ref} type="button" {...rest} className={cn("ui-segment", className)} />,
 );

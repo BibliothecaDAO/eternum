@@ -23,7 +23,7 @@ export interface DaySummaryView {
   onContinue: () => void;
 }
 
-export interface DayEndPage {
+interface DayEndPage {
   width: number;
   height: number;
   headInset: number;

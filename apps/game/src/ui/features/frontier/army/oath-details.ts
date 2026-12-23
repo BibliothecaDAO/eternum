@@ -22,7 +22,7 @@ import { words } from "../../../design-system/kit/words";
 
 import type { PickEffectBase } from "../pick-effect-format";
 
-export type OathHero = string | { from: string; to: string };
+type OathHero = string | { from: string; to: string };
 
 interface OathStatBadge {
   hero: OathHero;
@@ -33,7 +33,7 @@ interface OathStatBadge {
 const signedPercent = (percent: number) => formatPercent(percent / 100, { signed: true });
 const fromTo = (from: string, to: string): OathHero => ({ from, to });
 
-export const heroPieces = (hero: OathHero): string[] =>
+const heroPieces = (hero: OathHero): string[] =>
   typeof hero === "string" ? [hero] : words.figureStepPieces(hero.from, hero.to);
 
 export const heroText = (hero: OathHero): string => heroPieces(hero).join(" ");

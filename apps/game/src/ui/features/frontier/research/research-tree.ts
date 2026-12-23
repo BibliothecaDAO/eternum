@@ -39,9 +39,9 @@ export const researchEraForLevel = (level: number): RealmLevels =>
   RESEARCH_ERAS[Math.min(RESEARCH_ERAS.length - 1, Math.max(0, level))]!;
 export type NodeState = keyof typeof words.researchTree.states;
 
-export type ResearchLinkState = "done" | "ready" | "locked";
+type ResearchLinkState = "done" | "ready" | "locked";
 
-export interface ResearchLink {
+interface ResearchLink {
   key: string;
   from: string;
   to: string;

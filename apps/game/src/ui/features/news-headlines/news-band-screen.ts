@@ -28,7 +28,7 @@ export interface LostConnection {
   act: () => void;
 }
 
-export interface NewsBand {
+interface NewsBand {
   connection: LostConnection | null;
   news: readonly News[];
   nameOf: PlayerNames["reading"];

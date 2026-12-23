@@ -14,9 +14,9 @@ const BANE_CUT = "[data-tip-bane]";
 const OWN_OVERLAY = "[data-own-overlay]";
 
 /** A press this long on a touch screen asks for the name; a shorter one is the tap it always was. */
-export const HOLD_MS = 450;
+const HOLD_MS = 450;
 /** A finger that travels this far is scrolling, not asking. */
-export const HOLD_SLOP_PX = 10;
+const HOLD_SLOP_PX = 10;
 /** A held name stays this long after the finger lifts, so it can be read uncovered. */
 const LINGER_MS = 1_600;
 /** Within this much of the screen's top a name has no room above its thing. */
