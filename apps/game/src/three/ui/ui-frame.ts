@@ -1,5 +1,6 @@
 import type { UiPlaced } from "./ui-layout";
 import type { UiText } from "./ui-node";
+import { tipsOf } from "./ui-tile";
 import { textWidth } from "./ui-type";
 
 interface Area {
@@ -9,7 +10,6 @@ interface Area {
   foot: number;
 }
 
-const SLOPE = 0.5;
 const RIM_SHARE = 0.1;
 const LETTER_SHARE = 0.7;
 const PICTURE_SHARE = 0.7;
@@ -41,16 +41,23 @@ const seenOf = (placed: UiPlaced): Area | null => {
   return middleOf(placed, width * PICTURE_SHARE, height * PICTURE_SHARE);
 };
 
+const cutBy = (tip: number, seen: Area, middle: number, half: number): number => {
+  const [above, below] = [(middle - seen.top) / half, (seen.foot - middle) / half];
+  if (tip >= 0) return tip * Math.max(above, below, 0);
+  return -tip * (1 - Math.max(-above, -below, 0));
+};
+
 const staysInside = (seen: Area, frame: UiPlaced): boolean => {
   const { x, y, width, height, node } = frame;
   const drawn = node.kind === "box" ? node.paint?.rendered : undefined;
   const rim = drawn ? (drawn.nine?.rim ?? height * RIM_SHARE) : 0;
   const middle = y + height / 2;
-  const sloped = drawn && !drawn.nine ? SLOPE * Math.max(Math.abs(seen.top - middle), Math.abs(seen.foot - middle)) : 0;
-  const side = Math.max(rim, sloped) - HAIR;
+  const [left, right] = (drawn ? tipsOf(drawn, frame) : [0, 0]).map((tip) =>
+    Math.max(rim, cutBy(tip, seen, middle, height / 2)),
+  ) as [number, number];
   return (
-    seen.left >= x + side &&
-    seen.right <= x + width - side &&
+    seen.left >= x + left - HAIR &&
+    seen.right <= x + width - right + HAIR &&
     seen.top >= y + rim - HAIR &&
     seen.foot <= y + height - rim + HAIR
   );

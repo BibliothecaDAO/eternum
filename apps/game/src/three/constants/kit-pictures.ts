@@ -6,6 +6,7 @@ interface Measures {
   drawn: readonly string[];
   face: UiRendered["face"];
   ends: readonly number[];
+  tips?: readonly number[];
   nine?: { tops: readonly number[]; pixels: number };
 }
 export type KitPiece = Partial<Record<SkinState, UiRendered>> & { rest: UiRendered };
@@ -24,12 +25,13 @@ const rimOf = (name: string): number => {
 export const kitPiece = (name: string): KitPiece => {
   const measures = SET[name];
   if (!measures) throw new Error(`The kit's set has no piece called ${name}`);
-  const { drawn, face, ends, nine } = measures;
+  const { drawn, face, ends, tips, nine } = measures;
   const drawnIn = (state: string): UiRendered => ({
     url: picture(`${name}-${state}`),
     mask: drawn.includes("mask") ? picture(`${name}-mask`) : undefined,
     face,
     ends: bothOf(ends),
+    tips: tips && bothOf(tips),
     nine: nine && { tops: bothOf(nine.tops), pixels: nine.pixels, rim: rimOf(name) },
   });
   const states = drawn.filter((state) => state !== "mask").map((state) => [state, drawnIn(state)]);

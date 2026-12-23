@@ -51,8 +51,8 @@ if (missing.length > 0) throw new Error(`The set lacks ${missing.join(", ")}`);
 
 const taken = Object.fromEntries(
   worn.map((piece) => {
-    const { face, ends, nine } = drawn[piece];
-    return [piece, { drawn: STATES.filter((state) => isDrawn(`${piece}-${state}`)), face, ends, nine }];
+    const { face, ends, tips, nine } = drawn[piece];
+    return [piece, { drawn: STATES.filter((state) => isDrawn(`${piece}-${state}`)), face, ends, tips, nine }];
   }),
 );
 const files = [

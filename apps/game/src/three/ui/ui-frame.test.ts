@@ -37,6 +37,14 @@ it("names the word that runs out of a piece's end, and the picture that stands i
   expect(overIn(framed(surface.secondary.rest, SIGN, { align: "center" }))).toBe("sign.webp");
 });
 
+it("lets a word stand by a chevron's point and refuses it in the notch at the other end", () => {
+  const { rendered } = surface.secondary.rest;
+  const chevron = { rendered: { ...rendered!, tall: undefined, tips: [40, -40] as const } };
+  const at = (justify: "start" | "end") =>
+    overIn(framed(chevron, word, { align: "center", justify, pad: [0, 8, 0, 8] }));
+  expect([at("start"), at("end")]).toEqual([undefined, WORD]);
+});
+
 it("leaves what a list hides and what a badge carries on its own ground alone", () => {
   const listed = column([word], { pad: [60, 0, 0, 60], scroll: { maxHeight: 40 } });
   expect(overIn(framed(surface.card.rest, listed, {}))).toBeUndefined();

@@ -1,6 +1,7 @@
 import { overTheirFrame } from "./ui-frame";
 import type { UiPlaced } from "./ui-layout";
 import { column, type UiElement, type UiInput, type UiMove, type UiNode, type UiSlider } from "./ui-node";
+import { tipsOf } from "./ui-tile";
 import { ELLIPSIS, fontOf } from "./ui-type";
 
 const PLACED_STYLE = {
@@ -334,18 +335,18 @@ const plainTagOf = (kind: UiNode["kind"]): string => {
 
 const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? plainTagOf(node.kind);
 
-const HEXAGON_TIP = 1 / (2 * Math.sqrt(3));
-
 const pressAreaOf = ({ node, width, height }: UiPlaced): string => {
   if (node.kind !== "box" || !node.paint?.rendered) return "";
-  const tip = Math.round(Math.min(width / 2, height * HEXAGON_TIP));
+  if (node.paint.rendered.nine) return "";
+  const [left, right] = tipsOf(node.paint.rendered, { width, height }).map(Math.round) as [number, number];
+  const [point, notch] = [(tip: number) => Math.max(0, tip), (tip: number) => Math.max(0, -tip)];
   const corners = [
-    [tip, 0],
-    [width - tip, 0],
-    [width, height / 2],
-    [width - tip, height],
-    [tip, height],
-    [0, height / 2],
+    [point(left), 0],
+    [width - point(right), 0],
+    [width - notch(right), height / 2],
+    [width - point(right), height],
+    [point(left), height],
+    [notch(left), height / 2],
   ];
   return `clip-path:polygon(${corners.map(([x, y]) => `${x}px ${y}px`).join(",")});`;
 };

@@ -7,6 +7,7 @@ import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import { column, image, row, stack, text, type UiColor, type UiMove, type UiNode, type UiPaint } from "./ui-node";
+import type { UiRendered } from "./ui-tile";
 import { textLines, textWidth } from "./ui-type";
 import { type UiPainter, UiView } from "./ui-view";
 
@@ -458,6 +459,19 @@ it("takes presses on a rendered button's hexagon, so tiles that lock together do
   const { clipPath } = surface.querySelector("button")!.style;
   const corners = "30px 0px,90px 0px,120px 52px,90px 104px,30px 104px,0px 52px";
   expect(clipPath.replaceAll(", ", ",")).toBe(`polygon(${corners})`);
+});
+
+it("takes presses on a chevron's point and not in its notch, and on the whole of a piece with straight sides", () => {
+  const drawn = { url: "/piece.webp", face: { left: 0, top: 0, width: 475, height: 210 }, ends: [95, 95] } as const;
+  const pressed = (rendered: UiRendered) => {
+    const element = { tag: "button", label: "Shop", press: () => {} } as const;
+    view.show(() => row([column([], { width: 120, height: 60, paint: { rendered }, element })], { align: "start" }));
+    return surface.querySelector("button")!.style.clipPath.replaceAll(", ", ",");
+  };
+  expect(pressed({ ...drawn, tips: [70, -70] })).toBe(
+    "polygon(20px 0px,120px 0px,100px 30px,120px 60px,20px 60px,0px 30px)",
+  );
+  expect(pressed({ ...drawn, nine: { tops: [50, 50], pixels: 2.5, rim: 3 } })).toBe("");
 });
 
 it("lets a sinking button fall with its word at once and rise again", async () => {

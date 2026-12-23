@@ -2,6 +2,7 @@ export interface UiRendered {
   url: string;
   face: { left: number; top: number; width: number; height: number };
   ends: readonly [left: number, right: number];
+  tips?: readonly [left: number, right: number];
   mask?: string;
   nine?: { tops: readonly [top: number, foot: number]; pixels: number; rim: number };
   tall?: { over: number; as: UiRendered };
@@ -38,6 +39,15 @@ interface Run {
   from: number;
   taken: number;
 }
+
+const HEXAGON_TIP = 1 / (2 * Math.sqrt(3));
+
+export const tipsOf = ({ face, nine, tips }: UiRendered, { width, height }: Size): [left: number, right: number] => {
+  if (nine) return [0, 0];
+  const [left, right] = tips ? tips.map((tip) => tip / face.height) : [HEXAGON_TIP, HEXAGON_TIP];
+  const within = (tip: number) => Math.max(-width / 2, Math.min(width / 2, tip * height));
+  return [within(left!), within(right!)];
+};
 
 const isDrawn = ({ length }: Run): boolean => length > 0;
 
