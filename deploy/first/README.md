@@ -79,8 +79,8 @@ compressed by a zone Compression Rule that setup keeps). Turn on Cloudflare Zero
 plan; any team name): the admin page sits behind Access. Enable R2 on the account once. Prerequisites read D1, Pages,
 R2, the zone, Workers scripts and the zone’s rulesets list before any STRK is spent; these reads cannot verify write
 permissions. Refusals name the resource family, HTTP status and numeric Cloudflare codes, never the response text. The
-Resend key needs the environment's verified email sending domain. The Alchemy mainnet URL is also used in the browser
-build and is therefore public to players.
+Resend key needs the environment's verified email sending domain. The Alchemy mainnet URL stays in the Workers that sign
+and audit, and in setup: browsers read Starknet through the public endpoint of `packages/chain/src/endpoints.ts`.
 
 Before setup, install the [independent payout co-signer](../athanor/README.md#independent-payout-co-signer) on the box.
 Setup asks for `cosignerPublicKey`, `cosignerUrl` and `cosignerToken`. Generate and retain its private key only on that
