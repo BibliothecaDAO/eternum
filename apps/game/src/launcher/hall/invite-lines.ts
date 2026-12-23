@@ -1,7 +1,7 @@
 import { aspectName } from "@bibliothecadao/types";
 
 import { button, notice, TONE, TYPE } from "@/three/ui/ui-kit";
-import { row, text, type UiChildren } from "@/three/ui/ui-node";
+import { column, row, text, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { openXPost } from "@/utils/x-post";
@@ -44,11 +44,12 @@ const linkLines = (
     ),
     row(
       [
-        text(words.referrals.yourCode, TYPE.label, TONE.muted),
-        text(code, TYPE.strong, TONE.ink, { grow: 1 }),
-        button(copied("code") ? words.shop.copied : words.shop.copyCode, () => copy("code", code), { kind: "quiet" }),
+        column([text(words.referrals.yourCode, TYPE.label, TONE.muted), text(code, TYPE.strong, TONE.ink)], {
+          grow: 1,
+        }),
+        button(copied("code") ? words.shop.copied : words.shop.copyCode, () => copy("code", code), { grow: 1 }),
       ],
-      { gap: 12, align: "center", element: { tag: "div", attributes: { "data-invite-code": code } } },
+      { gap: 8, align: "center", element: { tag: "div", attributes: { "data-invite-code": code } } },
     ),
     failed && notice({ tint: "bad", line: words.invite.copyFailed, urgent: true }),
   ];

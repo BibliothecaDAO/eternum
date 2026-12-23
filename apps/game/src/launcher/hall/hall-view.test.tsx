@@ -211,7 +211,7 @@ it("offers to link a wallet where the player's Realms would stand, and asks for 
   const asked = relayAnswers(() => holding());
   const { page } = await openHall();
   expect(asked.join(" ")).not.toContain(HELD_REALMS);
-  await press(page, words.linkWallet);
+  await press(page, words.yourRealms);
   expect(dialogIn(page)).not.toBeNull();
 });
 

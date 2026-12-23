@@ -1,11 +1,11 @@
-import { type InvitedFriendState, type Partner } from "@realms-world/identity";
+import type { Partner } from "@realms-world/identity";
 import { aspectName, formatDate, formatDuration, sharedWords } from "@bibliothecadao/types";
 
 import { PARTNER_MARKS } from "@/shell/partners/partner-check";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { lordsTextOf } from "@/shell/value/ledger";
 import type { SeasonRewardState } from "@/shell/value/season-reward-context";
-import type { UiPageSize } from "@/three/ui/parts/page";
+import type { PlaceScreen } from "@/three/launcher/place";
 import {
   button,
   chip,
@@ -16,9 +16,7 @@ import {
   loadingRows,
   name,
   notice,
-  dockedPanel,
   portrait,
-  tabs,
   TONE,
   TYPE,
 } from "@/three/ui/ui-kit";
@@ -31,6 +29,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { giftRow } from "../codes/gift-row";
 import { serviceFailure } from "../windows/service-failure";
+import { type GuestFrame, guestHallPlace, type HallFrame, ownHallPlace } from "./hall-place";
 import type { HallTab } from "./hall-tabs";
 import { inviteLines } from "./invite-lines";
 import type { HallFriend, HallFriendsView } from "./use-hall-friends";
@@ -40,15 +39,17 @@ import type { BackupRow, HallWalletView, WalletLine } from "./use-hall-wallet";
 import type { HallWinsView } from "./use-hall-wins";
 import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
 
-const PANEL_WIDTH = 440;
 const GAP = 10;
-const BODY_HEIGHT = { phone: 300, desktop: 380 } as const;
-const ACTION_HEIGHT = 48;
-const PORTRAIT = 72;
+const FOOT_WIDTH = { wide: 240, code: 200 } as const;
+const PORTRAIT = 64;
 const ROW_ICON = 28;
 const FRIEND_PORTRAIT = 36;
 const ARROW = 18;
 const ORDER_ICON = 20;
+
+const hallRow = (options: Omit<Parameters<typeof listRow>[0], "bare">): UiBox => listRow({ ...options, bare: true });
+
+const arrow = (): UiNode => icon(iconUrl("arrow-right"), ARROW);
 
 export interface HallLinks {
   open: (path: string) => void;
@@ -74,19 +75,19 @@ export interface HallTabs {
   prizeWaits: boolean;
 }
 
-export const hallScreen = (page: HallPage, tabsOf: HallTabs, links: HallLinks, size: UiPageSize): UiBox => {
-  const listHeight = Math.min(BODY_HEIGHT[size.phone ? "phone" : "desktop"], size.height / 2);
-  const bodyHeight = size.phone ? listHeight : listHeight + GAP + ACTION_HEIGHT;
-  const action = pageAction(page, links);
-  const body = column(
-    [column(pageBody(page, links), { gap: GAP, scroll: { maxHeight: action ? listHeight : bodyHeight } }), action],
-    { gap: GAP, grow: 1, justify: "between" },
+export const hallScreen = (
+  page: HallPage,
+  tabsOf: HallTabs,
+  links: HallLinks,
+  frame: HallFrame,
+  screen: PlaceScreen,
+): UiBox =>
+  ownHallPlace(
+    { shown: page.tab, rows: pageBody(page, links), foot: pageAction(page, links) },
+    hallPlates(page.tab, tabsOf, screen.phone),
+    frame,
+    screen,
   );
-  return hallPanel([hallTabs(page.tab, tabsOf), size.phone ? body : sameHeight(body, bodyHeight)], page.tab, size);
-};
-
-const sameHeight = (body: UiBox, height: number): UiBox =>
-  row([column([], { width: 0, height }), body], { align: "stretch" });
 
 interface GuestLinks {
   message: () => void;
@@ -99,61 +100,66 @@ export const guestHall = (
   wins: HallWinsView,
   links: HallLinks,
   guest: GuestLinks | null,
-  size: UiPageSize,
+  frame: GuestFrame,
+  screen: PlaceScreen,
 ): UiBox =>
-  hallPanel(
-    [
-      column([...youBody(player, null, links), ...winsBody(wins, false, links)], {
-        gap: GAP,
-        scroll: { maxHeight: Math.min(BODY_HEIGHT[size.phone ? "phone" : "desktop"], size.height / 2) },
-      }),
-      guest &&
-        row(
-          [
-            !guest.muted &&
-              button(words.chat.message, guest.message, { kind: "primary", iconUrl: iconUrl("chat"), grow: 1 }),
-            button(guest.muted ? words.chat.unmute : words.chat.mute, guest.mute, { grow: 1 }),
-          ],
-          { gap: GAP },
-        ),
-    ],
-    "guest",
-    size,
+  guestHallPlace(
+    {
+      shown: "guest",
+      rows: [...youBody(player, null, links), ...winsBody(wins, false, links)],
+      foot: guest && guestActions(guest),
+    },
+    frame,
+    screen,
   );
+
+const guestActions = ({ message, mute, muted }: GuestLinks): UiBox =>
+  row(
+    [
+      !muted && button(words.chat.message, message, { kind: "primary", iconUrl: iconUrl("chat"), grow: 1 }),
+      button(muted ? words.chat.unmute : words.chat.mute, mute, { grow: 1 }),
+    ],
+    { gap: GAP, grow: 1 },
+  );
+
+export const unreadGuestHall = (retry: () => void, frame: GuestFrame, screen: PlaceScreen): UiBox =>
+  guestHallPlace({ shown: "unread", rows: [serviceFailure("identity", retry)] }, frame, screen);
 
 export const hallStranger = (
   { line, verb, signIn, signOut }: Extract<HallVisitor, { state: "stranger" }>,
-  size: UiPageSize,
+  frame: HallFrame,
+  screen: PlaceScreen,
 ): UiBox =>
-  hallPanel(
-    [
-      text(words.hall.signIn, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
-      line !== null && text(line, TYPE.strong, TONE.ink),
-      button(verb, signIn, { kind: "primary", size: "large", iconUrl: iconUrl("person") }),
-      signOut && button(words.profile.signOut, signOut),
-    ],
-    "stranger",
-    size,
+  ownHallPlace(
+    {
+      shown: "stranger",
+      rows: [
+        text(words.hall.signIn, TYPE.heading, TONE.gold, { element: { tag: "h2" } }),
+        line !== null && text(line, TYPE.strong, TONE.ink),
+        button(verb, signIn, { kind: "primary", size: "large", iconUrl: iconUrl("person") }),
+        signOut && button(words.profile.signOut, signOut),
+      ],
+    },
+    null,
+    frame,
+    screen,
   );
 
-export const hallPanel = (body: UiChildren, shown: string, size: UiPageSize): UiBox =>
-  dockedPanel(
-    { label: words.hall.title, body: () => body, width: PANEL_WIDTH, attributes: { "data-hall": shown } },
-    size,
-  );
-
-const hallTabs = (chosen: HallTab, { shown, choose, online, prizeWaits }: HallTabs): UiBox =>
-  tabs({
-    label: words.hall.tabsLabel,
-    face: "boxed",
-    chosen,
-    choose,
-    choices: shown.map((key) => ({
-      key,
-      label: words.hall.tabs[key],
-      badge: tabBadge(key, online, prizeWaits),
-    })),
-  });
+const hallPlates = (chosen: HallTab, { shown, choose, online, prizeWaits }: HallTabs, phone: boolean) => ({
+  label: words.hall.tabsLabel,
+  face: "under" as const,
+  phone,
+  chosen,
+  choose: (key: string) => {
+    const tab = shown.find((each) => each === key);
+    if (tab) choose(tab);
+  },
+  choices: shown.map((key) => ({
+    key,
+    label: words.hall.tabs[key],
+    badge: tabBadge(key, online, prizeWaits),
+  })),
+});
 
 const tabBadge = (tab: HallTab, online: number, prizeWaits: boolean) => {
   if (tab === "friends" && online > 0) return { word: String(online), label: `${online} ${words.chat.online}` };
@@ -174,10 +180,14 @@ function pageBody(page: HallPage, links: HallLinks): UiChildren {
   }
 }
 
-function pageAction(page: HallPage, { askCode, sendLords }: HallLinks): UiNode | null {
-  if (page.tab === "friends") return button(words.sealCode.haveCode, askCode);
+const footButton = (standing: UiBox, width: number): UiBox => ({ ...standing, width });
+
+function pageAction(page: HallPage, { askCode, sendLords, createRealm }: HallLinks): UiNode | null {
+  if (page.tab === "friends") return footButton(button(words.sealCode.haveCode, askCode), FOOT_WIDTH.code);
   if (page.tab === "wallet" && page.wallet.hasWallet && sendLords)
-    return button(words.hall.sendLords, sendLords, { size: "large" });
+    return footButton(button(words.hall.sendLords, sendLords), FOOT_WIDTH.wide);
+  if (page.tab === "you" && page.player.own && page.player.realm === "none")
+    return footButton(button(words.homeStep.found, createRealm, { kind: "primary" }), FOOT_WIDTH.wide);
   return null;
 }
 
@@ -189,36 +199,34 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
   (player.place !== null || player.glory !== null) &&
     row(
       [
-        player.place !== null &&
-          figure({ value: player.place, caption: words.hall.inTheRace, tint: "gold", well: true, grow: 1 }),
+        player.place !== null && figure({ value: player.place, caption: words.hall.inTheRace, tint: "gold", grow: 1 }),
         player.glory !== null &&
-          figure({ value: player.glory, caption: words.aspectPage.glory, tint: "gold", well: true, grow: 1 }),
+          figure({ value: player.glory, caption: words.aspectPage.glory, tint: "gold", grow: 1 }),
       ],
       { gap: GAP, align: "stretch" },
     ),
   player.realm === "none"
     ? text(player.own ? words.season.noRealmYet : words.hall.noRealm, TYPE.strong, TONE.ink, { align: "center" })
     : player.realm &&
-      listRow({
+      hallRow({
         key: "season-realm",
         lead: [icon(iconUrl("realm"), ROW_ICON)],
         title: player.realm.name,
         detail: player.endedSeason === null ? seasonsRealm(player) : undefined,
         end: player.realm.rank === null ? undefined : [text(player.realm.rank, TYPE.strong, TONE.ink)],
       }),
-  player.own && player.realm === "none" && button(words.homeStep.found, links.createRealm, { kind: "primary" }),
   realms && realmsRow(realms, links),
   player.own &&
     player.realm === "none" &&
-    listRow({
+    hallRow({
       key: "code",
       lead: [icon(iconUrl("final-seal"), ROW_ICON)],
       title: words.sealCode.haveCode,
-      end: [icon(iconUrl("arrow-right"), ARROW)],
+      end: [arrow()],
       press: links.askCode,
     }),
   ...player.partners.map(({ partner, tag }) =>
-    listRow({
+    hallRow({
       key: partner,
       lead: [icon(iconUrl(PARTNER_MARKS[partner]), ROW_ICON)],
       title: words.partnerCheck.player,
@@ -290,22 +298,23 @@ const realmsRow = (view: HeldRealmsView, { showRealms, linkWallet }: HallLinks):
         urgent: true,
       });
     case "unlinked":
-      return listRow({
+      return hallRow({
         key: "realms",
         lead,
         title: words.yourRealms,
         detail: linkWallet ? words.homeStep.linkWallet : words.profile.noWallet,
         wraps: true,
-        controls: linkWallet ? [button(words.linkWallet, linkWallet, { size: "small" })] : undefined,
+        end: linkWallet ? [arrow()] : undefined,
+        press: linkWallet ?? undefined,
       });
     case "empty":
-      return listRow({ key: "realms", lead, title: words.yourRealms, detail: words.noHeldRealms });
+      return hallRow({ key: "realms", lead, title: words.yourRealms, detail: words.noHeldRealms });
     case "held":
-      return listRow({
+      return hallRow({
         key: "realms",
         lead,
         title: words.yourRealms,
-        end: [text(String(view.realms.length), TYPE.strong, TONE.ink), icon(iconUrl("arrow-right"), ARROW)],
+        end: [text(String(view.realms.length), TYPE.strong, TONE.ink), arrow()],
         press: showRealms,
       });
   }
@@ -317,16 +326,12 @@ const winsBody = (view: HallWinsView, own: boolean, { open }: HallLinks): UiChil
   if (view.state === "none")
     return [emptyState(iconUrl("victory"), own ? words.profile.noGamesOwn : words.profile.noGames)];
   return view.wins.map(({ key, title, ended, painting, place, isPodium, lords, href }) =>
-    listRow({
+    hallRow({
       key,
       pictureUrl: paintingSources(painting).src,
       title,
-      detail: ended,
-      end: [
-        lords !== null && chip(lords, { iconUrl: iconUrl("lords"), tint: "gold" }),
-        text(place, TYPE.strong, isPodium ? TONE.gold : TONE.ink),
-        icon(iconUrl("arrow-right"), ARROW),
-      ],
+      detail: lords === null ? ended : `${ended} · ${lords} ${sharedWords.lords}`,
+      end: [text(place, TYPE.strong, isPodium ? TONE.gold : TONE.ink), arrow()],
       href,
       press: () => open(href),
     }),
@@ -340,14 +345,12 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
         iconUrl: iconUrl("lords"),
         value: view.lords ?? sharedWords.unknown,
         caption: sharedWords.lords,
-        well: true,
         grow: 1,
       }),
       figure({
         iconUrl: iconUrl("fragment"),
         value: view.fragments ?? sharedWords.unknown,
         caption: sharedWords.fragments.other,
-        well: true,
         grow: 1,
       }),
     ],
@@ -360,24 +363,24 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
     button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
   prizeNotice(view.reward, linkWallet),
   view.hasWallet &&
-    listRow({
+    hallRow({
       key: "spend-lords",
       lead: [icon(iconUrl("shop"), ROW_ICON)],
       title: words.wallet.spendLords,
       detail: words.wallet.spendLordsLine,
       wraps: true,
-      end: [icon(iconUrl("arrow-right"), ARROW)],
+      end: [arrow()],
       press: () => open(FRAGMENTS_PATH),
     }),
   view.hasWallet &&
     linkWallet &&
-    listRow({
+    hallRow({
       key: "linked-wallet",
       lead: [icon(iconUrl("lock"), ROW_ICON)],
       title: view.prizesGoTo?.name ?? words.profile.noWallet,
       detail: view.prizesGoTo ? shortAddress(view.prizesGoTo.address) : words.wallet.nothingPaysOut,
       wraps: true,
-      end: [icon(iconUrl("arrow-right"), ARROW)],
+      end: [arrow()],
       press: linkWallet,
     }),
   view.backup && backupRow(view.backup, changeBackup),
@@ -418,7 +421,7 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
 };
 
 const backupRow = ({ wallet }: BackupRow, change: () => void): UiBox =>
-  listRow({
+  hallRow({
     key: "backup-wallet",
     lead: [icon(iconUrl("lock"), ROW_ICON)],
     title: words.wallet.backup.title,
@@ -427,7 +430,7 @@ const backupRow = ({ wallet }: BackupRow, change: () => void): UiBox =>
   });
 
 const walletLine = (line: WalletLine): UiBox =>
-  listRow({
+  hallRow({
     key: `${line.kind}:${line.key}`,
     lead: [icon(iconUrl(line.icon), ROW_ICON)],
     title: line.title,
@@ -468,18 +471,14 @@ const leaderCodes = ({ codes, copying }: NonNullable<HallFriendsView["leader"]>)
   ...(copying.failed ? [notice({ tint: "bad", line: words.invite.copyFailed, urgent: true })] : []),
 ];
 
-const FRIEND_TINTS = { joined: "muted", reached: "good", paid: "gold" } as const satisfies Record<
-  InvitedFriendState,
-  string
->;
-
 const friendRow = ({ key, name: called, portraitUrl, isOnline, state, chat }: HallFriend): UiBox =>
-  listRow({
+  hallRow({
     key,
     lead: [portrait(portraitUrl, false, FRIEND_PORTRAIT)],
     title: called,
-    detail: isOnline ? words.hall.online : words.referrals.states[state],
-    end: isOnline ? [chip(words.referrals.states[state], { tint: FRIEND_TINTS[state] })] : undefined,
+    detail: isOnline
+      ? text(`${words.hall.online} · ${words.referrals.states[state]}`, TYPE.label, TONE.good, { lines: 1 })
+      : words.referrals.states[state],
     controls: [button(words.chat.chat, chat)],
     attributes: { "data-friend-state": state, ...(isOnline && { "data-friend-online": "" }) },
   });

@@ -14,28 +14,27 @@ import { useOwnSeasonStanding, useSeasonStanding } from "@/shell/profile/season-
 import { useFinishedGame } from "@/shell/season-tab/finished-game";
 import { nextOf } from "@/shell/return-path";
 import type { PlaceScreen } from "@/three/launcher/place";
-import type { UiNode } from "@/three/ui/ui-node";
-import { loadingRows } from "@/three/ui/ui-kit";
+import type { UiBox } from "@/three/ui/ui-node";
 import { useRealtimeChatActions } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { useMute } from "@/ui/features/social/realtime-chat/hooks/use-mute";
-import { words } from "@/ui/design-system/kit/words";
 
 import { CodeWindow } from "../codes/code-window";
-import { placeFrame } from "../place-frame";
 import { ISLANDS_PATH } from "../places-route";
+import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { LostCard } from "../windows/lost-card";
-import { serviceFailure, useReportedFailure } from "../windows/service-failure";
+import { useReportedFailure } from "../windows/service-failure";
 import {
   guestHall,
   type HallLinks,
-  hallPanel,
   type HallPage,
   hallScreen,
   type HallTabs,
   hallStranger,
+  unreadGuestHall,
 } from "./hall-screen";
+import { type GuestFrame, type HallFrame, loadingGuestHall, loadingHall } from "./hall-place";
 import { HALL_TAB_PATH, type HallTab, hallTabAt } from "./hall-tabs";
 import { PrizeWalletWindow } from "../windows/prize-wallet-window";
 import { WalletBackupWindow } from "../windows/wallet-backup-window";
@@ -64,10 +63,8 @@ const OwnHall = () => {
 };
 
 const WaitingHall = ({ visitor }: { visitor: Exclude<HallVisitor, { state: "player" }> }) => {
-  useHallFrame((size) =>
-    visitor.state === "loading"
-      ? hallPanel([loadingRows(words.homeStep.loading, 4)], "loading", size)
-      : hallStranger(visitor, size),
+  useOwnHallView((frame, screen) =>
+    visitor.state === "loading" ? loadingHall(frame, screen) : hallStranger(visitor, frame, screen),
   );
   return null;
 };
@@ -116,7 +113,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
     changeBackup: () => openWindow({ kind: "backup" }),
     sendLords: ownWallet ? () => openWindow({ kind: "send" }) : null,
   };
-  useHallFrame((size) => hallScreen(pages[tab], tabs, links, size));
+  useOwnHallView((frame, screen) => hallScreen(pages[tab], tabs, links, frame, screen));
   const close = () => openWindow(null);
   if (opened?.kind === "send") return <WalletSendWindow onClose={close} />;
   if (opened?.kind === "backup") return <WalletBackupWindow privyAppId={privyAppId} onClose={close} />;
@@ -151,8 +148,8 @@ const ReadHall = ({ realmsId }: { realmsId: string }) => {
 };
 
 const UnreadHall = ({ retry }: { retry: (() => void) | null }) => {
-  useHallFrame((size) =>
-    hallPanel([retry ? serviceFailure("identity", retry) : loadingRows(words.nameWaiting, 4)], "unread", size),
+  useGuestHallView((frame, screen) =>
+    retry ? unreadGuestHall(retry, frame, screen) : loadingGuestHall(frame, screen),
   );
   return null;
 };
@@ -190,19 +187,21 @@ const OtherHall = ({ account, realmsId, opened }: OtherHallProps) => {
     navigate(CHAT_PATH);
   };
   const canWrite = identity.status === "signed-in" && identity.session.user.realmsId !== realmsId;
-  useHallFrame(
-    (size) => guestHall(player, wins, links, canWrite ? { message, mute: toggle, muted } : null, size),
-    back,
-  );
+  const guest = canWrite ? { message, mute: toggle, muted } : null;
+  useGuestHallView((frame, screen) => guestHall(player, wins, links, guest, frame, screen), back);
   return null;
 };
 
-const useHallFrame = (body: (screen: PlaceScreen) => UiNode, back?: () => void): void => {
+const useOwnHallView = (draw: (frame: HallFrame, screen: PlaceScreen) => UiBox): void => {
+  const ways = usePlaceDoors();
+  const purse = usePurse();
+  usePlaceView((screen) => draw({ purse, ways }, screen));
+};
+
+const useGuestHallView = (draw: (frame: GuestFrame, screen: PlaceScreen) => UiBox, back?: () => void): void => {
   const navigate = useNavigate();
   const purse = usePurse();
-  usePlaceView((screen) =>
-    placeFrame({ title: words.hall.title, purse, open: (path) => navigate(path), back, body: body(screen) }, screen),
-  );
+  usePlaceView((screen) => draw({ purse, back, open: (path) => navigate(path) }, screen));
 };
 
 const useReturnOnceLinked = (): void => {

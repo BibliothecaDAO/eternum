@@ -23,7 +23,6 @@ import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
 import { paragraphOf } from "./parts/paragraph";
 import { plateOf, type PlateOptions, roomIn } from "./parts/plate";
-import { dockedPanelOf } from "./parts/docked-panel";
 import { floatingOf } from "./parts/floating";
 import { cardsOf } from "./parts/card";
 import { confirmOf } from "./parts/confirm";
@@ -420,7 +419,6 @@ export const kitOf = (look: UiLook) => {
     tree: treeOf(look),
     menu: menuOf(look),
     ...fieldsOf(look),
-    dockedPanel: dockedPanelOf(look),
     ...windows,
     confirm: confirmOf(look, button, windows.frame),
     messageCard: messageCardOf(look, button, iconButton),
@@ -457,7 +455,6 @@ export const {
   placeBar,
   tip,
   frame,
-  dockedPanel,
   confirm,
   messageCard,
   switch: switchNode,
