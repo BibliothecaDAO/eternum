@@ -199,6 +199,8 @@ import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/te
 
 import { InGameShopCheckoutHost } from "./pay/in-game-checkout";
 import { nonEmpty } from "@/testing/non-empty";
+import dev from "../../../../../contracts/common/addresses/dev.json";
+import { shopRequestStep } from "../../../scripts/client-playtest/shop-request.mjs";
 import { ShopView } from "./shop-view";
 
 const WALLET = "0x4a1";
@@ -1100,3 +1102,46 @@ it("opens nothing in a store's app from the match", async () => {
   await askInGame(GAME, { kind: "seal" }, null);
   expect(dialogIn(page)).toBeNull();
 });
+
+it(
+  "plays the playtest's wallet request: one LORDS transfer to dev's treasury, refused, and back on the shelf",
+  {
+    timeout: 20_000,
+  },
+  async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    l2.lords = dev.lords;
+    const lordsWei = String(300n * WEI);
+    const { lords: token, treasury } = dev;
+    const quote = { ...QUOTE, token, treasury, lordsWei, treasuryWei: lordsWei, veLords: treasury, veLordsWei: "0" };
+    vi.stubGlobal("fetch", async () => Response.json({ fragments: 0, cents: SHOP_PACKS.Rerolls10.cents, quote }));
+    const priced = createIdentityClient({
+      apiUrl: "https://identity.test",
+      fetch: (...asked) => window.fetch(...asked),
+    });
+    vi.spyOn(identityClient, "priceFragments").mockImplementation(priced.priceFragments);
+    vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
+    const evaluated = (expression: string) => {
+      let answer: unknown;
+      act(() => void (answer = window.eval(expression)));
+      return answer;
+    };
+    const browser = {
+      read: (expression: string) =>
+        expression === "JSON.stringify(location.origin)"
+          ? "https://play.dev-realms.party"
+          : JSON.parse(String(evaluated(expression))),
+      eval: evaluated,
+      run: () => {},
+    };
+    const devTools = {
+      send: async (_method: string, params?: { source: string }) => {
+        if (params) evaluated(params.source);
+      },
+    };
+    await openShop("/shop", 390);
+    const played = await shopRequestStep.play({ browser, devTools, extraScreenshot: () => {} } as never);
+    expect(shopRequestStep.verify({ played } as never)).toMatchObject({ status: "completed" });
+    delete (window as { starknet_argentX?: unknown }).starknet_argentX;
+  },
+);

@@ -40,7 +40,7 @@ export async function openTheWalletList(browser, shop, { offer = BUNDLE, beforeT
   const shelf = await openTheShelf(browser, shop, offer);
   if (shelf.failed) return shelf;
   await untilClicked(browser, offer);
-  beforeTheList();
+  await beforeTheList();
   const listed = await until(() =>
     browser.read(`JSON.stringify((() => {
       if (document.querySelector("${WALLET_ROW}")) return true;

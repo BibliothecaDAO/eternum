@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { PAYMENT_IN_FLIGHT_KEY } from "../../src/shell/shop/payment-in-flight-key.ts";
-import { wordAt } from "../words-table.mjs";
+import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { completed, failed } from "./evidence.mjs";
 import { openTheWalletList, until, untilClicked, walletRow } from "./wallet-sheet.mjs";
 
@@ -15,6 +15,7 @@ const DEV = JSON.parse(readFileSync(DEV_ADDRESSES, "utf8"));
 const DEV_ORIGINS = ["https://play.dev-realms.party", "https://127.0.0.1", "https://localhost"];
 const PACK = "Rerolls10";
 const PACK_BUTTON = `[data-shop-pack="${PACK}"] button`;
+const PAY_FOR_THE_PACK = wordTemplateAt("fragmentsPage.pay", [""]);
 const DECLINED = wordAt("fragmentsPage.walletPay.declined");
 const KEPT_PAYMENT = `${PAYMENT_IN_FLIGHT_KEY}:`;
 const SN_MAIN = "0x534e5f4d41494e";
@@ -54,7 +55,10 @@ async function askTheWalletAndBeRefused({ browser, devTools, extraScreenshot }) 
     return { failed: `this step asks dev's shop alone, not ${origin}` };
   await devTools.send("Page.enable");
   await devTools.send("Page.addScriptToEvaluateOnNewDocument", { source: STAND_IN_WALLET });
-  const list = await openTheWalletList(browser, new URL("/shop", origin).href, { offer: PACK_BUTTON });
+  const list = await openTheWalletList(browser, new URL("/shop", origin).href, {
+    offer: PACK_BUTTON,
+    beforeTheList: () => untilClicked(browser, '[role="dialog"] button', PAY_FOR_THE_PACK),
+  });
   if (list.failed) return list;
   extraScreenshot("wallets");
   if (!(await untilClicked(browser, walletRow("argentX")))) return { failed: "the shop lists no stand-in wallet" };
