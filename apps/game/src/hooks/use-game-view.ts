@@ -6,17 +6,20 @@ import { kitOf } from "@/three/ui/ui-kit";
 import type { UiScreen } from "@/three/ui/ui-view";
 import type { HudMode } from "@/tokens";
 
+import { useWorldAppearanceStore } from "./store/use-world-appearance-store";
 import { useHudLayout } from "./helpers/use-compact-hud";
 
 type GameLayerName = Parameters<typeof openGameView>[0];
 
 type GameScreen = (look: HudLook, page: { width: number; height: number }) => ReturnType<UiScreen>;
 
+const wantsLessMotion = (): boolean => useWorldAppearanceStore.getState().reducedMotion;
+
 export const useGameView = (layer: GameLayerName, mode: HudMode, screen: GameScreen): void => {
   const look = hudLook(mode, useHudLayout() === "phone");
   const open = useRef<ReturnType<typeof openGameView> | null>(null);
   useLayoutEffect(() => {
-    const opened = openGameView(layer, kitOf(look).viewStyle);
+    const opened = openGameView(layer, { ...kitOf(look).viewStyle, isStill: wantsLessMotion });
     open.current = opened;
     return () => {
       open.current = null;

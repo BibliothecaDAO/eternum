@@ -5,6 +5,7 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
+import { getGameModeId } from "@/config/game-modes";
 import { useFactView } from "@/hooks/use-fact-view";
 import { seasonClockView } from "@/sync/fact-views";
 import { createBuildingMilestones } from "./building-milestones";

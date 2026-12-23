@@ -5,7 +5,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { fieldsOf } from "./ui-field";
 import { button, confirm, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
-import { stack, type UiText } from "./ui-node";
+import { column, stack, type UiText } from "./ui-node";
 import { UiView } from "./ui-view";
 
 const { typingField, codeBoxes, sizeRow } = fieldsOf(APP_LOOK);

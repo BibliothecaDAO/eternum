@@ -1,6 +1,6 @@
 import { configManager } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, StructureType } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -134,7 +134,7 @@ it("writes a player's name in the colour of their Aspect", () => {
     {
       connection: null,
       news: [{ id: "1", icon: "realm", eyebrow: "News", title: "Xeswet", line: [{ player: 1n }], lastsMs: 8000 }],
-      nameOf: () => ({ state: "named", text: "Maelis" }),
+      nameOf: () => ({ state: "named", text: "Maelis", claimed: true }),
       aspectOf: () => 4,
     },
     look,

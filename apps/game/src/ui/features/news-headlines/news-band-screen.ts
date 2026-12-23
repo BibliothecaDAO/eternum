@@ -72,7 +72,7 @@ const connectionNotice = ({ state, act }: LostConnection, look: HudLook): UiBox 
     tint: state === "reconnecting" ? "warn" : "bad",
     iconUrl: iconUrl("network-off"),
     line: CONNECTION_LINES[state],
-    action: state !== "reconnecting" && button(verb, act, { size: "small", iconUrl: iconUrl("refresh") }),
+    action: state === "reconnecting" ? undefined : button(verb, act, { size: "small", iconUrl: iconUrl("refresh") }),
     urgent: true,
   });
 };

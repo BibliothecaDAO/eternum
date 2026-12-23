@@ -1,6 +1,5 @@
 import type { SoundId } from "@/audio/config/registry";
 import { playSound } from "@/audio/sound-cues";
-import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { HUD_QUERIES } from "@/tokens";
 import type { UiVoice } from "@/three/ui/ui-node";
 import type { UiLayer } from "@/three/ui/ui-stage";
@@ -151,11 +150,7 @@ export const forwardLayers = {
 
 export function openGameView(name: GameLayerName, style: UiViewStyle, layers: GameLayers = gameLayers): GameView {
   const surface = layers.surfaceFor(name);
-  const view = new UiView(surface, {
-    ...style,
-    onVoice: (voice) => playSound(VOICES[voice]),
-    isStill: () => useWorldAppearanceStore.getState().reducedMotion,
-  });
+  const view = new UiView(surface, { ...style, onVoice: (voice) => playSound(VOICES[voice]) });
   const close = layers.add(name, {
     draw: (painter) => view.draw(scaledPainter(painter, layers.scale)),
     takeStale: () => view.takeStale(),
