@@ -1,8 +1,6 @@
 import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useLocation } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
 import type { DirectoryGame } from "@/shell/herald";
 
 const DIRECTORY_DOWN = { data: undefined, isError: true, isPending: false, error: new Error("502"), refetch: vi.fn() };
@@ -140,19 +138,14 @@ reads.board = BOARD_WAITING;
 reads.settled = NO_HISTORY;
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { buttonSaying } from "@/testing/launcher-page";
+import { buttonSaying, leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
 
-import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { archivedSeason } from "@/shell/season-tab/archive/archive";
 import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
-import { launcherLayers } from "@/three/game-ui/game-layers";
 import { SeasonView } from "./season-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { aspectName, RESOURCE_PRECISION_BIGINT, sharedWords } from "@bibliothecadao/types";
-
-beforeAll(giveTestPageAnInterfaceSurface);
 
 /** Where a row led: the Results address it opened. */
 const Opened = () => <p data-opened>{useLocation().pathname}</p>;
@@ -174,35 +167,12 @@ const opens = (container: HTMLElement, path: string) =>
   vi.waitFor(() => expect(container.querySelector("[data-opened]")?.textContent).toBe(path));
 
 const mount = async (width: number) => {
-  setViewportWidth(width);
-  const container = document.createElement("div");
-  const page = document.createElement("div");
-  container.append(page);
-  const leave = launcherLayers.standIn(container);
-  launcherLayers.resize({ width, height: window.innerHeight });
-  const root = createRoot(page);
-  const reading = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  flushSync(() =>
-    root.render(
-      <QueryClientProvider client={reading}>
-        <MemoryRouter initialEntries={["/season"]}>
-          <Routes>
-            <Route path="/season" element={<SeasonView />} />
-            <Route path="/results/:id" element={<Opened />} />
-            <Route path="/p/:player" element={<Opened />} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    ),
+  const { page } = await openLauncherPage(
+    { "/season": <SeasonView />, "/results/:id": <Opened />, "/p/:player": <Opened /> },
+    { at: "/season", width },
   );
-  await vi.waitFor(() => expect(container.querySelector("h1")).not.toBeNull());
-  return {
-    container,
-    unmount: async () => {
-      root.unmount();
-      leave();
-    },
-  };
+  await vi.waitFor(() => expect(page.querySelector("h1")).not.toBeNull());
+  return { container: page, unmount: leaveLauncherPages };
 };
 
 it("says Season did not answer in the glossary's words, with Try again", async () => {
