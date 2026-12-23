@@ -84,7 +84,7 @@ interface UiInnerPanelOptions
   extends
     Pick<UiBox, "key" | "width" | "height" | "grow" | "gap" | "pad" | "align" | "justify">,
     Pick<UiElement, "label" | "tip" | "press" | "attributes"> {
-  face: "panel" | "well" | "quiet" | "bare";
+  face: "panel" | "strip" | "well" | "quiet" | "bare";
   edge?: UiTint;
   chosen?: boolean;
   body: UiChildren;

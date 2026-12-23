@@ -23,43 +23,44 @@ export const bossBar = ({ kind, now }: StandingBoss, look: HudLook, room: number
   const { type, tone } = look;
   const { name } = VEIL_BOSSES[kind];
   const points = formatCount(now.points, sharedWords.points);
-  return kitOf(look).plate(
-    row(
-      [
-        kitOf(look).mark({ size: 46, iconUrl: bossFace(kind), label: name, tint: "bad" }),
-        column(
-          [
-            row([text(name, type.strong, tone.ink, { grow: 1 }), text(points, type.strong, tone.gold)], { gap: 8 }),
-            row(
-              [
-                text(formatExact(LEAST), type.label, tone.muted),
-                kitOf(look).bar({
-                  label: points,
-                  value: now.points - LEAST,
-                  max: MOST - LEAST,
-                  segment: (MOST - LEAST) / SEGMENTS,
-                  height: 10,
-                  grow: 1,
-                }),
-                text(formatExact(MOST), type.label, tone.muted),
-              ],
-              { gap: 8, align: "center" },
-            ),
-          ],
-          { grow: 1, gap: 2 },
-        ),
-      ],
-      {
-        width: Math.min(room, BAR_WIDTH),
-        height: BAR_HEIGHT,
-        gap: 12,
-        align: "center",
-        pad: [0, 16, 0, 8],
-        element: { tag: "div", label: name, attributes: { "data-boss-bar": "" } },
-      },
-    ),
-    { face: "strip" },
-  );
+  return kitOf(look).panel({
+    face: "strip",
+    width: Math.min(room, BAR_WIDTH),
+    height: BAR_HEIGHT,
+    pad: [0, 16, 0, 8],
+    justify: "center",
+    label: name,
+    attributes: { "data-boss-bar": "" },
+    body: [
+      row(
+        [
+          kitOf(look).mark({ size: 46, iconUrl: bossFace(kind), label: name, tint: "bad" }),
+          column(
+            [
+              row([text(name, type.strong, tone.ink, { grow: 1 }), text(points, type.strong, tone.gold)], { gap: 8 }),
+              row(
+                [
+                  text(formatExact(LEAST), type.label, tone.muted),
+                  kitOf(look).bar({
+                    label: points,
+                    value: now.points - LEAST,
+                    max: MOST - LEAST,
+                    segment: (MOST - LEAST) / SEGMENTS,
+                    height: 10,
+                    grow: 1,
+                  }),
+                  text(formatExact(MOST), type.label, tone.muted),
+                ],
+                { gap: 8, align: "center" },
+              ),
+            ],
+            { grow: 1, gap: 2 },
+          ),
+        ],
+        { gap: 12, align: "center" },
+      ),
+    ],
+  });
 };
 
 export const powerBadge = (
