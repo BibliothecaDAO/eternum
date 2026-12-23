@@ -1619,7 +1619,9 @@ export async function readTheSpireCard({ browser }) {
   return { spire: "Spire", state };
 }
 
-const SPIRE_COMMITMENT = wordTemplateAt("spire.commits", ["|", "|"]).split("|");
+const SPIRE_COMMITMENT = new RegExp(
+  `^${wordTemplateAt("spire.commits", ["|", "|"]).split("|").map(RegExp.escape).join(".+")}$`,
+);
 
 export function spireCardOffers(layer) {
   return ({ played, seen }) => {
@@ -1631,7 +1633,7 @@ export function spireCardOffers(layer) {
     const expected = [`${layer}|${line}|Enter|true`];
     if (JSON.stringify(offered) !== JSON.stringify(expected))
       return failed(`the card offers ${offered.join(", ")}`, shown);
-    if (!SPIRE_COMMITMENT.every((part) => shown.commitment?.includes(part)))
+    if (!SPIRE_COMMITMENT.test(shown.commitment ?? ""))
       return failed("the card does not say what entering commits the army to", shown);
     return completed(shown);
   };
