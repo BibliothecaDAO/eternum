@@ -6,6 +6,7 @@ const worker = vi.hoisted(() => {
   vi.stubGlobal("self", worker);
   return worker;
 });
+import { nonEmpty } from "@/testing/non-empty";
 import { setWorldOrigin } from "../world-origin";
 import "./terrain-page-worker";
 import { prepareTerrainPage } from "./terrain-page-builder";
@@ -41,7 +42,7 @@ describe("terrain page worker", () => {
     } as MessageEvent);
 
     const responses = worker.postMessage.mock.calls.map(([response]) => response as TerrainPageWorkerResponse);
-    expect(responses.map(({ error }) => error).filter(Boolean)).toEqual([]);
+    expect(nonEmpty(responses).map(({ error }) => error)).toEqual(responses.map(() => undefined));
     const { boxMin, boxMax } = responses.at(-1)!.page!.buffers.bounds;
     expect(Math.max(...boxMax.map(Math.abs), ...boxMin.map(Math.abs))).toBeLessThan(200);
   });
