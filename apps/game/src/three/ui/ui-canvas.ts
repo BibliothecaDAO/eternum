@@ -30,7 +30,7 @@ import { MeshBasicNodeMaterial, type Node, type TextureNode } from "three/webgpu
 
 import { UI_SPRITE_MAX_PX, UiAtlas, type UiAtlasRenderer, type UiSprite } from "./ui-atlas";
 import { fainter, type UiColor, type UiImage, type UiMove, type UiPaint, type UiRing, type UiText } from "./ui-node";
-import { mistClock, mistNode } from "./ui-mist";
+import { glintNode, mistClock, mistNode } from "./ui-mist";
 import type { UiMistShown } from "./ui-mist-look";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
 import {
@@ -66,7 +66,7 @@ const STILL: Required<UiMove> = { x: 0, y: 0, scale: 1, opacity: 1 };
 const RASTER_STEPS = 16;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
-const KIND = { plate: 0, sprite: 1, ring: 2, mist: 3, veil: 4 } as const;
+const KIND = { plate: 0, sprite: 1, ring: 2, mist: 3, veil: 4, glint: 5 } as const;
 
 interface Mark {
   x: number;
@@ -85,6 +85,9 @@ interface Mark {
   hexagon?: boolean;
   dash?: UiPaint["borderDash"];
 }
+
+type UiArea = Pick<Mark, "x" | "y" | "width" | "height">;
+type PieceMark = Pick<Mark, "fill" | "fillTo" | "border" | "kind" | "soft">;
 
 export class UiCanvas implements UiPainter {
   readonly mesh: Mesh;
@@ -161,7 +164,11 @@ export class UiCanvas implements UiPainter {
         },
         clip,
       );
-    if (paint.rendered && this.rendered(x, y, width, height, paint.rendered, clip)) return;
+    if (paint.rendered) {
+      const { url } = paint.rendered;
+      const drawn = this.rendered({ x, y, width, height }, paint.rendered, url);
+      if (drawn) return this.pieces(drawn.pieces, drawn.sprite, clip);
+    }
     if (paint.tile) this.tile(x, y, width, height, tileFor(paint.tile, height), clip);
     if (paint.disc) this.disc(x, y, Math.min(width, height), paint.disc, clip);
     if ((paint.tile || paint.disc) && borderWidth === 0) return;
@@ -179,7 +186,8 @@ export class UiCanvas implements UiPainter {
   }
 
   mist(x: number, y: number, width: number, height: number, shown: UiMistShown, clip: UiClip): void {
-    const { look, radius, hexagon, touch, veil } = shown;
+    const { look, radius, hexagon, touch, veil, rendered } = shown;
+    if (rendered) return this.glint({ x, y, width, height }, rendered, shown, clip);
     this.write(
       {
         ...grown(this.snapped(x, y, width, height), look.reach),
@@ -270,23 +278,37 @@ export class UiCanvas implements UiPainter {
     if (drawn) this.pieces(cutInNine(this.inPixels(x, y, width, height, tile.out), tile, raster), drawn, clip);
   }
 
-  private rendered(x: number, y: number, width: number, height: number, plate: UiRendered, clip: UiClip): boolean {
-    const picture = this.picture(plate.url);
-    if (!picture) return false;
+  private rendered(box: UiArea, plate: UiRendered, url: string) {
+    const picture = this.picture(url);
+    if (!picture) return null;
     const whole = { width: picture.naturalWidth, height: picture.naturalHeight };
-    const box = renderedBox({ x, y, width, height }, plate, whole);
-    const tall = Math.round(box.height * this.raster);
+    const { x, y, width, height } = renderedBox(box, plate, whole);
+    const tall = Math.round(height * this.raster);
     const drawn = { width: Math.round((whole.width * tall) / whole.height), height: tall };
-    const sprite = this.atlas.sprite(`rendered|${plate.url}|${tall}`, drawn.width, drawn.height, (pen) => {
+    const sprite = this.atlas.sprite(`rendered|${url}|${tall}`, drawn.width, drawn.height, (pen) => {
       pen.imageSmoothingQuality = "high";
       pen.drawImage(picture, 0, 0, drawn.width, drawn.height);
     });
-    if (!sprite) this.full = true;
-    else {
-      const placed = this.inPixels(box.x, box.y, box.width, box.height, 0);
-      this.pieces(cutInThree(placed, plate, whole, drawn), sprite, clip);
+    if (!sprite) {
+      this.full = true;
+      return null;
     }
-    return true;
+    const placed = this.inPixels(x, y, width, height, 0);
+    return { sprite, placed, pieces: cutInThree(placed, plate, whole, drawn) };
+  }
+
+  private glint(box: UiArea, plate: UiRendered, { look, touch }: UiMistShown, clip: UiClip): void {
+    const drawn = plate.mask === undefined ? null : this.rendered(box, plate, plate.mask);
+    if (!drawn) return;
+    const { x, y, width, height } = drawn.placed;
+    const [start, span] = [(x + y / 2) / this.ratio, (width + height / 2) / this.ratio];
+    this.pieces(drawn.pieces, drawn.sprite, clip, {
+      kind: KIND.glint,
+      fill: look.glow,
+      fillTo: [touch.from, touch.to, touch.at, 1],
+      border: [start, span, look.simmer, 1],
+      soft: touch.sweptAt,
+    });
   }
 
   private disc(x: number, y: number, size: number, { key, out, draw }: UiDisc, clip: UiClip): void {
@@ -314,7 +336,12 @@ export class UiCanvas implements UiPainter {
     return { x: left, y: top, width: end - left, height: foot - top };
   }
 
-  private pieces(pieces: readonly TilePiece[], sprite: UiSprite, clip: UiClip): void {
+  private pieces(
+    pieces: readonly TilePiece[],
+    sprite: UiSprite,
+    clip: UiClip,
+    drawnAs: PieceMark = { fill: WHOLE, kind: KIND.sprite },
+  ): void {
     const shown = this.onScreen(clip);
     for (const { x, y, width, height, source } of pieces) {
       const from = { ...source, left: sprite.left + source.left, top: sprite.top + source.top };
@@ -325,8 +352,7 @@ export class UiCanvas implements UiPainter {
           width: width / this.ratio,
           height: height / this.ratio,
           source: this.atlas.sourceOf(from),
-          fill: WHOLE,
-          kind: KIND.sprite,
+          ...drawnAs,
         },
         shown,
       );
@@ -536,7 +562,10 @@ export class UiCanvas implements UiPainter {
       const sprite = vec4(mix(seen.rgb, vec3(grey), step(0.5, edge)), seen.a).mul(fill!);
 
       const shown = mix(mix(plate, sprite, step(0.5, kind)), ring, step(1.5, kind)).toVar();
-      If(kind.greaterThan(2.5), () => {
+      If(kind.greaterThan(4.5), () => {
+        const light = { point, mask: seen.r, light: fill!, touch: fillTo!, sweptAt: soft, across: border! };
+        shown.assign(glintNode(light, this.clock));
+      }).ElseIf(kind.greaterThan(2.5), () => {
         const [deep, light, glow, touch] = [fill!, fillTo!, border!, source!];
         const shape = { radius, reach: edge, veil: soft, hexagon: outline!.y, veils: step(3.5, kind) };
         shown.assign(mistNode({ local, half, point, deep, light, glow, touch, ...shape }, this.ratioNode, this.clock));

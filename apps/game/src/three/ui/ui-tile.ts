@@ -17,6 +17,7 @@ export interface UiRendered {
   url: string;
   face: { left: number; top: number; width: number; height: number };
   ends: readonly [left: number, right: number];
+  mask?: string;
 }
 
 export interface TilePiece {

@@ -116,6 +116,7 @@ const shownOf = (paint: UiPaint, mist: UiMist, touch: UiMistTouch, veil: number)
   look: mistLookOf(mist),
   radius: paint.radius ?? 0,
   hexagon: paint.hexagon,
+  rendered: paint.rendered,
   touch,
   veil,
 });

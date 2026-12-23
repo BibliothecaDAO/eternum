@@ -24,6 +24,7 @@ const [WARM_RED, WARM_GREEN, WARM_BLUE] = CROSSING_LIGHT;
 const CLOUD_PX = 420;
 const DRIFT = { x: 0.012, y: 0.02 };
 const SECOND = { scale: 2.1, x: -0.017, y: 0.013 };
+const GLINT = { finer: 3, touched: 0.35, band: 0.12, bright: 2.4 };
 const RIM_PX = 9;
 const CLEAR_TOP = 0.2;
 const FEATHER = { reach: 1.6, ragged: 1.2 };
@@ -60,6 +61,31 @@ const cloudAt = (point: Node<"vec2">, clock: Node<"float">): Node<"float"> => {
   return wide.mul(0.62).add(fine.mul(0.38));
 };
 
+interface GlintFields {
+  point: Node<"vec2">;
+  mask: Node<"float">;
+  light: Node<"vec4">;
+  touch: Node<"vec4">;
+  sweptAt: Node<"float">;
+  across: Node<"vec4">;
+}
+
+const levelOf = (touch: Node<"vec4">, clock: Node<"float">): Node<"float"> =>
+  mix(touch.x, touch.y, smoothstep(0, 1, clamp(clock.sub(touch.z).div(MIST_SECONDS.touch), 0, 1)));
+
+export const glintNode = (fields: GlintFields, clock: Node<"float">): Node<"vec4"> => {
+  const { point, mask, light, touch, sweptAt, across } = fields;
+  const cloud = cloudAt(point.mul(GLINT.finer), clock.mul(step(FROZEN_AT + 1, touch.z)));
+  const simmering = smoothstep(0.35, 0.8, cloud).mul(across.z);
+  const resting = mask.mul(simmering.add(levelOf(touch, clock).mul(GLINT.touched)));
+  const passed = clamp(clock.sub(sweptAt).div(MIST_SECONDS.sweep), 0, 1);
+  const slant = point.x.add(point.y.mul(0.5)).sub(across.x).div(across.y);
+  const band = clamp(abs(slant.sub(mix(-GLINT.band, 1 + GLINT.band, passed))).div(GLINT.band), 0, 1).oneMinus();
+  const crossing = band.mul(band).mul(mask).mul(mask).mul(GLINT.bright).mul(step(passed, 0.999));
+  const colour = mix(light.rgb, vec3(WARM_RED, WARM_GREEN, WARM_BLUE), step(resting, crossing));
+  return vec4(colour, clamp(max(resting, crossing), 0, 1).mul(light.a));
+};
+
 export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"float">): Node<"vec4"> => {
   const { local, point, deep, light, glow, touch, radius, reach, veil, hexagon, veils } = fields;
   const half = fields.half.sub(reach);
@@ -91,8 +117,7 @@ export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"
   const ground = vec4(mix(deep.rgb, light.rgb, cloud.mul(VEIL_LIGHTENS)), deep.a.mul(within));
   const resting = mix(mist, ground, veils);
 
-  const eased = smoothstep(0, 1, clamp(clock.sub(touch.z).div(MIST_SECONDS.touch), 0, 1));
-  const level = mix(touch.x, touch.y, eased);
+  const level = levelOf(touch, clock);
   const beyond = away.oneMinus();
   const rim = clamp(outside.negate().div(RIM_PX), 0, 1).oneMinus();
   const halo = mix(beyond.mul(beyond).mul(step(0.001, reach)), rim.mul(rim), within);

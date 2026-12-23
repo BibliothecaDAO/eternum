@@ -169,7 +169,7 @@ export class UiMirror {
     this.byId.set(placed.id, element);
     this.writeStyle(
       element,
-      `${styleOf(placed)};left:${placed.x - frame.x}px;top:${placed.y - frame.y}px;width:${placed.width}px;height:${placed.height}px;${cssOf(frame.untouched ? UNTOUCHED : {})}`,
+      `${styleOf(placed)};left:${placed.x - frame.x}px;top:${placed.y - frame.y}px;width:${placed.width}px;height:${placed.height}px;${pressAreaOf(placed)}${cssOf(frame.untouched ? UNTOUCHED : {})}`,
     );
     this.writeAttributes(element, attributesOf(element, placed));
     element.onclick = clickOf(placed.node.element, () => this.press(placed));
@@ -326,6 +326,22 @@ const plainTagOf = (kind: UiNode["kind"]): string => {
 };
 
 const tagOf = ({ node }: UiPlaced): string => node.element?.tag ?? plainTagOf(node.kind);
+
+const HEXAGON_TIP = 1 / (2 * Math.sqrt(3));
+
+const pressAreaOf = ({ node, width, height }: UiPlaced): string => {
+  if (node.kind !== "box" || !node.paint?.rendered) return "";
+  const tip = Math.round(Math.min(width / 2, height * HEXAGON_TIP));
+  const corners = [
+    [tip, 0],
+    [width - tip, 0],
+    [width, height / 2],
+    [width - tip, height],
+    [tip, height],
+    [0, height / 2],
+  ];
+  return `clip-path:polygon(${corners.map(([x, y]) => `${x}px ${y}px`).join(",")});`;
+};
 
 const styleOf = (placed: UiPlaced): string => {
   const { node } = placed;

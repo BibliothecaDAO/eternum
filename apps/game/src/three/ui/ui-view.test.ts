@@ -11,6 +11,15 @@ import { type UiPainter, UiView } from "./ui-view";
 const INK = [1, 1, 1, 1] as const;
 const VISIBLE_ROWS = 10;
 
+const NOTHING_DRAWN: UiPainter = {
+  plate: () => {},
+  mist: () => {},
+  line: () => {},
+  ring: () => {},
+  image: () => {},
+  moved: (_by, inside) => inside(),
+};
+
 let view: UiView;
 let surface: HTMLElement;
 
@@ -448,4 +457,36 @@ it("lets a press through a part that draws nothing and does nothing, and keeps o
   const taking = ["Plate", "Round a picture", "Round a plate", "Tells", "Drags", "Off", "Waits"];
   expect(taking.filter(takes)).toEqual(taking);
   expect(surface.querySelector("button")!.style.pointerEvents).toBe("auto");
+});
+
+it("takes presses on a rendered button's hexagon, so tiles that lock together do not cover each other", () => {
+  const face = { left: 0, top: 0, width: 364, height: 305 };
+  const paint: UiPaint = { rendered: { url: "/tile.webp", face, ends: [133, 133] } };
+  const press = { tag: "button", label: "Shop", press: () => {} } as const;
+  view.show(() => row([column([], { width: 120, height: 104, paint, element: press })], { align: "start" }));
+  const { clipPath } = surface.querySelector("button")!.style;
+  const corners = "30px 0px,90px 0px,120px 52px,90px 104px,30px 104px,0px 52px";
+  expect(clipPath.replaceAll(", ", ",")).toBe(`polygon(${corners})`);
+});
+
+it("lets a sinking button fall with its word at once and rise again", async () => {
+  const paint: UiPaint = { sinks: 4, pressed: {} };
+  const element = { tag: "button", label: "Play", press: () => {} } as const;
+  const word = text("Play", TYPE.label, INK);
+  view.show(() => row([column([word], { width: 120, height: 40, paint, element })], { align: "start" }));
+  const wordTop = () => {
+    let top: number | undefined;
+    view.draw({ ...NOTHING_DRAWN, line: (_x, y) => void (top = y) });
+    return top;
+  };
+  await vi.waitFor(() => expect(wordTop()).toBeDefined());
+  const rest = wordTop()!;
+  const point = (type: string) =>
+    surface
+      .querySelector("button")!
+      .dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId: 1, pointerType: "mouse" }));
+  point("pointerdown");
+  expect(wordTop()).toBe(rest + 4);
+  point("pointerup");
+  await vi.waitFor(() => expect(wordTop()).toBe(rest));
 });

@@ -3,6 +3,7 @@ import type { AspectId, LayerPlace } from "@bibliothecadao/types";
 import { ASPECT_HEX, HUD_COLORS, MIST_HEX } from "@/tokens";
 
 import { colorOf, type UiColor, withAlpha } from "./ui-node";
+import type { UiRendered } from "./ui-tile";
 
 export type UiMistTint = "surface" | LayerPlace | AspectId | "gold";
 type MistRole = "veil" | "panel" | "button" | "main";
@@ -17,6 +18,7 @@ export interface UiMistLook {
   light: UiColor;
   glow: UiColor;
   reach: number;
+  simmer: number;
   veils: boolean;
 }
 
@@ -31,16 +33,17 @@ export interface UiMistShown {
   look: UiMistLook;
   radius: number;
   hexagon?: boolean;
+  rendered?: UiRendered;
   touch: UiMistTouch;
   veil: number;
 }
 
 const ROLES = {
-  veil: { cloud: 0.88, pool: 1, glow: 0, reach: 40 },
-  panel: { cloud: 0.5, pool: 0.12, glow: 0.7, reach: 0 },
-  button: { cloud: 0, pool: 0, glow: 0.9, reach: 14 },
-  main: { cloud: 0, pool: 0.6, glow: 0.9, reach: 14 },
-} as const satisfies Record<MistRole, { cloud: number; pool: number; glow: number; reach: number }>;
+  veil: { cloud: 0.88, pool: 1, glow: 0, reach: 40, simmer: 0 },
+  panel: { cloud: 0.5, pool: 0.12, glow: 0.7, reach: 0, simmer: 0 },
+  button: { cloud: 0, pool: 0, glow: 0.9, reach: 14, simmer: 0.35 },
+  main: { cloud: 0, pool: 0.6, glow: 0.9, reach: 14, simmer: 0.8 },
+} as const satisfies Record<MistRole, { cloud: number; pool: number; glow: number; reach: number; simmer: number }>;
 
 const DEEPENED = 0.3;
 const NIGHT = 0.55;
@@ -80,7 +83,7 @@ export const CROSSING_LIGHT = colorOf(HUD_COLORS.gold);
 export const MIST_TINTS = Object.keys(TINTS).map((name) => (/^\d$/.test(name) ? Number(name) : name)) as UiMistTint[];
 
 export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
-  const { cloud, pool, glow, reach } = ROLES[on];
+  const { cloud, pool, glow, reach, simmer } = ROLES[on];
   const { night, deep, light } = TINTS[tint];
   const veils = on === "veil";
   return {
@@ -88,6 +91,7 @@ export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
     light: withAlpha(veils ? deep : light, pool),
     glow: withAlpha(light, glow),
     reach,
+    simmer,
     veils,
   };
 };
