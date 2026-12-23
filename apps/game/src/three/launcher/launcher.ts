@@ -51,7 +51,8 @@ export class Launcher {
   private standing: Standing | null = null;
   private goal: PlaceFiles | null = null;
   private readonly ahead = new Map<PlaceFiles, Promise<Standing | null>>();
-  private readonly kept = new Set<Standing>();
+  private readonly loads = new Map<PlaceFiles, Promise<void>>();
+  private kept: readonly Standing[] = [];
   private stopLoop: (() => void) | null = null;
   private turn = 0;
   private hasOpened = false;
@@ -81,7 +82,7 @@ export class Launcher {
       return isWanted() ? (this.arriveAt(kept) as Built) : null;
     }
     await Promise.all([
-      files.load().then(() => isWanted() && told.loaded?.()),
+      this.load(files).then(() => isWanted() && told.loaded?.()),
       this.closeMist().then(() => isWanted() && this.stopLoop && told.covered?.()),
     ]);
     if (!isWanted()) return null;
@@ -118,9 +119,9 @@ export class Launcher {
   }
 
   private async buildOneAhead(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
-    await files.load();
+    await this.load(files);
     await this.untilQuiet(() => this.goal === files);
-    const hasRoom = this.goal === files || this.kept.size < settledRenderProfile().standingPlaces;
+    const hasRoom = this.goal === files || this.kept.length < settledRenderProfile().standingPlaces;
     return isWanted() && hasRoom ? this.build(files, isWanted) : null;
   }
 
@@ -140,7 +141,19 @@ export class Launcher {
     this.pause();
     this.standing = null;
     this.keepOnly(0);
-    this.ahead.forEach((_building, files) => files.forget());
+    this.loads.forEach((_loading, files) => files.forget());
+    this.loads.clear();
+  }
+
+  private async load(files: PlaceFiles): Promise<void> {
+    const loading = this.loads.get(files) ?? files.load();
+    this.loads.set(files, loading);
+    try {
+      await loading;
+    } catch (error) {
+      this.loads.delete(files);
+      throw error;
+    }
   }
 
   private async untilQuiet(isUrgent = () => false): Promise<void> {
@@ -149,29 +162,40 @@ export class Launcher {
 
   private keptPlaceOf(files: PlaceFiles): Standing | undefined {
     const { phone } = placeScreen();
-    return [...this.kept].find((kept) => kept.files === files && kept.phone === phone);
+    return this.kept.find((kept) => kept.files === files && kept.phone === phone);
   }
 
   private keepOnly(count: number): void {
-    const oldestFirst = [...this.kept].filter((kept) => kept !== this.standing);
-    for (const kept of oldestFirst.slice(0, Math.max(0, this.kept.size - count))) {
-      this.kept.delete(kept);
-      kept.place.dispose();
-    }
+    const leftLongestFirst = this.kept.filter((kept) => kept !== this.standing);
+    const givenBack = leftLongestFirst.slice(0, Math.max(0, this.kept.length - count));
+    this.kept = this.kept.filter((kept) => !givenBack.includes(kept));
+    givenBack.forEach(({ place }) => place.dispose());
   }
 
-  private keep(standing: Standing): Standing {
-    this.kept.delete(standing);
-    this.kept.add(standing);
+  private keepUnseen(standing: Standing): Standing {
+    this.kept = [standing, ...this.kept];
+    return standing;
+  }
+
+  private keepSeen(standing: Standing): Standing {
+    this.kept = [...this.kept.filter((kept) => kept !== standing), standing];
     return standing;
   }
 
   private stand(standing: Standing): void {
-    this.standing = this.keep(standing);
+    this.standing = this.keepSeen(standing);
     standing.place.shown();
   }
 
   private async build(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
+    try {
+      return await this.buildLoaded(files, isWanted);
+    } finally {
+      this.loads.delete(files);
+    }
+  }
+
+  private async buildLoaded(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
     const breathe = inPieces();
     const { phone } = placeScreen();
     const camera = new PerspectiveCamera(
@@ -188,7 +212,7 @@ export class Launcher {
     place.advance(0, pose);
     if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
     const standing = { files, phone, place, camera };
-    if (isWanted()) return this.keep(standing);
+    if (isWanted()) return this.keepUnseen(standing);
     place.dispose();
     return null;
   }

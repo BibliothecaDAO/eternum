@@ -176,6 +176,28 @@ it.each(["low", "balanced"] as const)(
   },
 );
 
+it("loads a place once when it is pressed while it is being built ahead", async () => {
+  settleQuality("balanced");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(home);
+  const build = shop.build;
+  let finish = () => {};
+  const standing = new Promise<void>((done) => (finish = done));
+  const building = vi.spyOn(shop, "build").mockImplementationOnce(async () => {
+    await standing;
+    return build();
+  });
+  const ahead = launcher.buildAhead(nearOf(shop), () => true);
+  await vi.waitFor(() => expect(building).toHaveBeenCalled());
+  const pressed = launcher.goTo(shop);
+  finish();
+  expect((await pressed)?.scene).toBe(shop.scene);
+  await ahead;
+  expect([shop.load, shop.built].map(({ mock }) => mock.calls.length)).toEqual([1, 1]);
+  launcher.leaveLand();
+});
+
 it("never gives back a place already seen to build one ahead", async () => {
   settleQuality("low");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
@@ -184,6 +206,21 @@ it("never gives back a place already seen to build one ahead", async () => {
   await launcher.goTo(home);
   await launcher.buildAhead(nearOf(hall), () => true);
   expect([hall.built, shop.disposed, shop.built].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 1]);
+  launcher.leaveLand();
+  expect([hall.load, hall.forget, shop.forget].map(({ mock }) => mock.calls.length)).toEqual([1, 1, 0]);
+});
+
+it("gives back a place never seen before the one just left", async () => {
+  settleQuality("balanced");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, islands, gate, ...far] = Array.from({ length: 7 }, () => placeOf(() => {}));
+  await launcher.goTo(home!);
+  await launcher.buildAhead(nearOf(islands!, ...far), () => true);
+  await launcher.goTo(islands!);
+  await launcher.goTo(gate!);
+  await launcher.goTo(home!);
+  expect(home!.built).toHaveBeenCalledTimes(1);
+  expect(far.map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 0, 0, 1]);
   launcher.leaveLand();
 });
 
