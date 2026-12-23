@@ -6,9 +6,10 @@ import { act } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
 import { beforeEach, expect, it, vi } from "vitest";
-import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
+import { accountAnswers } from "@/shell/standing-prompts-fixture";
 import { stateSettles } from "@/testing/settles";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { words as wordTable } from "@/ui/design-system/kit/words";
@@ -21,7 +22,8 @@ import { LabGame } from "@/testing/frontier/lab-game";
 import { FrontierAspectPage } from "@/ui/features/frontier/aspect/aspect-page";
 import { setActiveGame } from "@/runtime/world";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
-import { BuildingType, rankName } from "@bibliothecadao/types";
+import { STANDING_PROMPTS } from "@realms-world/identity";
+import { BuildingType, rankName, RealmLevels } from "@bibliothecadao/types";
 import {
   viewport,
   host,
@@ -702,6 +704,70 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
   } finally {
     localStorage.clear();
   }
+});
+
+it("keeps What's new off a new realm's tutorial step, and the next step off What's new", async () => {
+  const account = accountAnswers();
+  for (const prompt of STANDING_PROMPTS) if (prompt !== "whats-new") account.seen.add(prompt);
+  vi.spyOn(identityClient, "addOpeningProgress").mockImplementation((additions) => account.add(additions));
+  useIdentitySessionStore.getState().applySession({
+    user: { id: "u1", realmsId: "0x7", name: "uxplay", createdAt: "2026-01-01T00:00:00.000Z" },
+  } as never);
+  pinChainTicks(350);
+  viewport.set(390);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
+  const news = () => document.querySelector<HTMLElement>(`[role="dialog"][aria-label="${wordTable.app.whatsNew}"]`);
+  const step = () => document.querySelector<HTMLElement>("[data-tutorial-dock]");
+  await act(async () =>
+    root.render(
+      <MemoryRouter>
+        <QueryClientProvider client={new QueryClient()}>
+          <LabGame
+            mode="frontier"
+            facts={(store) => [
+              {
+                model: "GameRegistry",
+                key: "0x3",
+                value: wireRow({
+                  ...store.require("GameRegistry", { game_id: 1 }),
+                  end_at: "200000",
+                  scheduled_end_at: "200000",
+                }),
+              },
+              {
+                model: "SliceRules",
+                key: "0x100",
+                value: wireRow({ ...store.require("SliceRules", { game_id: 1 }), day_unit_seconds: 3_600 }),
+              },
+            ]}
+          >
+            {(store) => {
+              keepStore(store);
+              return <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />;
+            }}
+          </LabGame>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    ),
+  );
+  await shownIn('[data-tutorial-dock="barracks"]');
+  expect(news()).toBeNull();
+  await act(async () => closeIn(step()!)!.click());
+  await vi.waitFor(() => expect(news()).not.toBeNull());
+  const realm = shownStore.require("Structure", { game_id: 1, entity_id: 7 });
+  await act(async () =>
+    shownStore.applyFacts([
+      {
+        model: "Structure",
+        key: shownStore.wireKeyOf("Structure", { game_id: 1, entity_id: 7 })!,
+        value: wireRow({ ...realm, base: { ...realm.base, level: RealmLevels.City } }),
+      },
+    ] as never),
+  );
+  expect([news() !== null, step()]).toEqual([true, null]);
+  await act(async () => news()!.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.notNow}"]`)!.click());
+  await shownIn('[data-tutorial-dock="city"]');
+  expect(news()).toBeNull();
 });
 
 it.each([1920, 390])(

@@ -98,6 +98,7 @@ const sessionSchema = Schema.NullOr(
       realmsId: Schema.String,
       name: Schema.String,
       email: Schema.String,
+      createdAt: Schema.optional(Schema.NullOr(Schema.String)),
       walletLinkedAt: Schema.optional(Schema.NullOr(Schema.Number)),
       address: Schema.optional(Schema.NullOr(Schema.String)),
       emailVerified: Schema.optional(Schema.Boolean),
