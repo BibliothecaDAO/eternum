@@ -2,7 +2,6 @@ import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import type { DirectoryGame } from "@/shell/herald";
-import { appQueryClient } from "@/runtime/query-client";
 import { launcherLayers } from "@/three/game-ui/game-layers";
 import { gameKeyOf } from "@/shell/season-tab/results-link";
 
@@ -126,7 +125,6 @@ vi.mock("@/shell/herald", async (importOriginal) => {
 });
 afterEach(() => {
   window.history.replaceState(null, "", "/");
-  appQueryClient.clear();
   reads.directory = DIRECTORY_DOWN;
   reads.board = BOARD_WAITING;
   reads.settled = NO_HISTORY;
@@ -858,12 +856,12 @@ it.each([
         (tab) => tab.textContent === "Luminary",
       )!;
       press(luminaryTab);
-      await vi.waitFor(() => expect(container.querySelector('[data-roster="2"]')?.textContent).toContain("Canzi"));
+      for (const called of ["Canzi", "Volcanic"])
+        await vi.waitFor(() => expect(container.querySelector('[data-roster="2"]')?.textContent).toContain(called));
       expect(roster.asked).toContain("/games/1/aspects/2/members?offset=0&limit=100");
       const section = container.querySelector('[data-roster="2"]')!;
       expect(section.textContent).toContain("18");
       expect(section.textContent).toContain("340");
-      expect(section.textContent).toContain("Volcanic");
       expect(section.textContent).toContain("190");
       const firstRow = section.querySelector<HTMLButtonElement>("ol > li button")!;
       press(firstRow);
