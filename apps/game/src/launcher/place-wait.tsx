@@ -3,7 +3,7 @@ import { NavigationType, useNavigate, useNavigationType } from "react-router-dom
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import { bigTitle, button } from "@/three/ui/ui-kit";
-import { row, stack, type UiBox } from "@/three/ui/ui-node";
+import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { EDGE } from "./place-frame";
@@ -39,10 +39,17 @@ const waitScreen = ({ name, isLong, back, retry }: WaitView, { width, height, ph
     [
       stack(
         [
-          stack([bigTitle(PLACE_WORDS[name], { phone, tint: "lilac", waits: isLong && !retry })], {
-            element: { tag: "div", attributes: { role: retry ? "alert" : "status" } },
-          }),
-          retry && row([button(words.tryAgain, retry, { kind: "primary" })], { pad: [120, 0, 0, 0] }),
+          column(
+            [
+              bigTitle(PLACE_WORDS[name], { phone, tint: "lilac", waits: retry ? undefined : isLong }),
+              retry && button(words.tryAgain, retry, { kind: "primary" }),
+            ],
+            {
+              gap: 16,
+              align: "center",
+              element: { tag: "div", attributes: { role: retry ? "alert" : "status" } },
+            },
+          ),
         ],
         { width, height, align: "center", justify: "center" },
       ),
