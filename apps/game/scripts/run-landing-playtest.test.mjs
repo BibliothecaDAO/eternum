@@ -2,23 +2,29 @@ import { describe, expect, it } from "vitest";
 
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import {
-  buildPanelSweepArgs,
   defaultWidth,
   judgeLanding,
-  LANDING_SCENARIOS,
+  LANDING_PLAYS,
   landingRuns,
+  MOST_LANDING_PLAYS,
   playEach,
   readLandingOptions,
+  runsAtOnce,
 } from "./run-landing-playtest.mjs";
-import { nonEmpty } from "../src/testing/non-empty.ts";
-import panelRegistry from "../src/ui/features/frontier/hud/panel-registry.json" with { type: "json" };
-import { PANEL_SWEEP_VIEWPORTS } from "./run-panel-sweep.mjs";
 
 describe("readLandingOptions", () => {
-  it("plays every landing scenario unless scenarios are named, each a step list the playtest has", () => {
-    expect(readLandingOptions([]).scenarios).toBe(LANDING_SCENARIOS);
-    expect(LANDING_SCENARIOS.filter((scenario) => !STEP_SETS[scenario])).toEqual([]);
-    expect(readLandingOptions(["lab-oath-slots", "lab-race"]).scenarios).toEqual(["lab-oath-slots", "lab-race"]);
+  it("plays the landing's list unless scenes are named, each a step list the playtest has", () => {
+    expect(readLandingOptions([]).plays).toBe(LANDING_PLAYS);
+    expect(LANDING_PLAYS.filter(({ scenario }) => !STEP_SETS[scenario])).toEqual([]);
+    expect(readLandingOptions(["lab-oath-slots", "lab-race"]).plays).toEqual([
+      { scenario: "lab-oath-slots", viewport: "390x844" },
+      { scenario: "lab-race", viewport: "1920x1080" },
+      { scenario: "lab-race", viewport: "390x844" },
+    ]);
+  });
+
+  it("holds the landing to its few plays: a new one takes the place of another", () => {
+    expect(LANDING_PLAYS.length).toBeLessThanOrEqual(MOST_LANDING_PLAYS);
   });
 
   it("refuses a scenario the playtest has no step list for, and an option it does not take", () => {
@@ -45,67 +51,29 @@ describe("readLandingOptions", () => {
 });
 
 describe("playEach", () => {
-  const runs = landingRuns(["lab-town", "lab-scouts", "lab-oath-slots"], "/run");
+  const runs = landingRuns(readLandingOptions(["lab-town", "lab-scouts", "lab-share-cards"]).plays, "/run");
   const settle = () => Promise.resolve();
 
-  it("gives every scenario at every viewport its own evidence folder", () => {
+  it("gives every play its own evidence folder", () => {
     expect(runs.map(({ out }) => out)).toEqual([
       "/run/lab-town/1920x1080",
       "/run/lab-town/390x844",
       "/run/lab-scouts/1920x1080",
       "/run/lab-scouts/390x844",
-      "/run/lab-oath-slots/1920x1080",
-      "/run/lab-oath-slots/390x844",
+      "/run/lab-share-cards/1920x1080",
+      "/run/lab-share-cards/390x844",
     ]);
   });
 
-  it("starts every landing with the panel sweep, two runs for each of its viewports, before the scenarios", () => {
-    const runs = landingRuns(LANDING_SCENARIOS, "/run");
-    expect(runs.slice(0, 5).map(({ scenario, out }) => [scenario, out])).toEqual([
-      ["panel-sweep 1/2", "/run/panel-sweep/desktop/1"],
-      ["panel-sweep 2/2", "/run/panel-sweep/desktop/2"],
-      ["panel-sweep 1/2", "/run/panel-sweep/phone/1"],
-      ["panel-sweep 2/2", "/run/panel-sweep/phone/2"],
-      ["lab-oath-vitriol", "/run/lab-oath-vitriol/1920x1080"],
+  it("keeps a WebGPU play apart from the same scene on WebGL2, and names the engine when it fails", () => {
+    const rings = landingRuns(readLandingOptions(["lab-rings-surface"]).plays, "/run");
+    expect(rings.map(({ rendererMode, out }) => [rendererMode, out])).toEqual([
+      ["webgpu-force-webgl", "/run/lab-rings-surface/384x832"],
+      ["webgpu-auto", "/run/lab-rings-surface-webgpu/1440x900"],
     ]);
-  });
-
-  it("sweeps every panel once at each viewport, a lab scenario's panels all in the same run", () => {
-    const sweeps = landingRuns(LANDING_SCENARIOS, "/run").filter(({ panels }) => panels);
-    const allPanels = Object.keys(panelRegistry).toSorted();
-    for (const viewport of nonEmpty(PANEL_SWEEP_VIEWPORTS)) {
-      const parts = sweeps.filter((run) => run.viewport === viewport).map(({ panels }) => panels);
-      expect(parts).toHaveLength(2);
-      expect(parts.flat().toSorted()).toEqual(allPanels);
-      const runOf = (id) => parts.findIndex((panels) => panels.includes(id));
-      const scenarios = Map.groupBy(
-        allPanels.filter((id) => panelRegistry[id].local.kind === "lab-game"),
-        (id) => panelRegistry[id].local.scenario,
-      );
-      for (const ids of nonEmpty(scenarios.values())) expect(new Set(ids.map(runOf)).size).toBe(1);
-    }
-  });
-
-  it("gives lab-realm-world a laptop's desktop and a phone", () => {
-    expect(landingRuns(["lab-realm-world"], "/run").map(({ out }) => out)).toEqual([
-      "/run/lab-realm-world/1440x900",
-      "/run/lab-realm-world/390x844",
-    ]);
-  });
-
-  it("plays the high ground on both engines, and names the engine of a WebGPU run that failed", () => {
-    const runs = landingRuns(["lab-high-ground"], "/run");
-    expect(runs.map(({ rendererMode, out }) => [rendererMode, out])).toEqual([
-      ["webgpu-force-webgl", "/run/lab-high-ground/1920x1080"],
-      ["webgpu-force-webgl", "/run/lab-high-ground/390x844"],
-      ["webgpu-auto", "/run/lab-high-ground-webgpu/1920x1080"],
-      ["webgpu-auto", "/run/lab-high-ground-webgpu/390x844"],
-    ]);
-    expect(judgeLanding(runs.map((run) => ({ ...run, status: 1 }))).failures).toEqual([
-      "lab-high-ground at 1920x1080 (exit 1)",
-      "lab-high-ground at 390x844 (exit 1)",
-      "lab-high-ground at 1920x1080 on WebGPU (exit 1)",
-      "lab-high-ground at 390x844 on WebGPU (exit 1)",
+    expect(judgeLanding(rings.map((run) => ({ ...run, status: 1 }))).failures).toEqual([
+      "lab-rings-surface at 384x832 (exit 1)",
+      "lab-rings-surface at 1440x900 on WebGPU (exit 1)",
     ]);
   });
 
@@ -120,43 +88,15 @@ describe("playEach", () => {
       playing -= 1;
       return 0;
     };
-    const verdicts = await playEach(runs, { width: 4, roomMb: Infinity }, play);
+    const verdicts = await playEach(runs, 4, play);
     expect(played.toSorted()).toEqual(runs.map(({ out }) => out).toSorted());
     expect(most).toBe(4);
     expect(verdicts).toEqual(runs.map((run) => ({ ...run, status: 0 })));
   });
 
-  it("starts a run only while its weight fits in the free memory, in the runs' order, and one when nothing fits", async () => {
-    const weights = [4_000, 4_000, 1_500, 1_500, 1_500];
-    const weighed = weights.map((memoryMb, index) => ({ ...runs[index], memoryMb }));
-    const playedIn = async (roomMb) => {
-      const together = [];
-      const playing = new Set();
-      const play = async (run) => {
-        playing.add(run);
-        together.push([...playing].map(({ memoryMb }) => memoryMb));
-        await settle();
-        playing.delete(run);
-        return 0;
-      };
-      await playEach(weighed, { width: 8, roomMb }, play);
-      return together;
-    };
-    expect(await playedIn(9_500)).toContainEqual([4_000, 4_000, 1_500]);
-    for (const room of [9_500, 6_000, 4_000]) {
-      const together = await playedIn(room);
-      expect(together.map((held) => held.at(-1))).toEqual(weights);
-      const fits = (held) => held.reduce((total, mb) => total + mb, 0) <= room;
-      expect(together.map(fits)).toEqual(weights.map(() => true));
-    }
-    expect(await playedIn(0)).toEqual(weights.map((mb) => [mb]));
-  });
-
-  it("weighs a panel sweep heavier than a scene", () => {
-    const [sweep, scene] = [true, false].map((sweeps) =>
-      landingRuns(LANDING_SCENARIOS, "/run").find(({ panels }) => Boolean(panels) === sweeps),
-    );
-    expect([sweep.memoryMb, scene.memoryMb]).toEqual([4_000, 1_500]);
+  it("plays together only the runs the free memory holds, and always one", () => {
+    expect([12_000, 9_500, 1_499, 0].map((roomMb) => runsAtOnce(8, roomMb))).toEqual([8, 6, 1, 1]);
+    expect(runsAtOnce(2, 12_000)).toBe(2);
   });
 
   it("keeps playing past a run that fails or throws, each taking only its own verdict", async () => {
@@ -166,7 +106,7 @@ describe("playEach", () => {
       if (scenario === "lab-scouts" && viewport === "1920x1080") throw new Error("no browser");
       return 0;
     };
-    const verdicts = await playEach(runs, { width: 3, roomMb: Infinity }, play);
+    const verdicts = await playEach(runs, 3, play);
     expect(verdicts.map(({ status }) => status)).toEqual([0, 1, 1, 0, 0, 0]);
     expect(judgeLanding(verdicts).failures).toEqual([
       "lab-town at 390x844 (exit 1)",
@@ -181,7 +121,7 @@ describe("playEach", () => {
       await settle();
       return 0;
     };
-    const verdicts = await playEach(runs, { width: 2, roomMb: Infinity }, play, () => started >= 2);
+    const verdicts = await playEach(runs, 2, play, () => started >= 2);
     expect(started).toBe(2);
     expect(verdicts.map(({ out }) => out)).toEqual(["/run/lab-town/1920x1080", "/run/lab-town/390x844"]);
   });
@@ -211,23 +151,5 @@ describe("judgeLanding", () => {
     const { failures, status } = judgeLanding([verdict("lab-town", "390x844", 0)], ["GET /api/directory"]);
     expect(status).toBe(1);
     expect(failures).toEqual([expect.stringContaining("GET /api/directory")]);
-  });
-
-  it("builds local panel-sweep runner arguments for one viewport and its panels, reusing the landing client server", () => {
-    const run = { viewport: "phone", panels: ["army", "shop"], out: "/run/panel-sweep/phone/1" };
-    const args = buildPanelSweepArgs("https://127.0.0.1:4188", run);
-    expect(args[0]).toMatch(/run-panel-sweep\.mjs$/);
-    expect(args.slice(1)).toEqual([
-      "--target",
-      "local",
-      "--base-url",
-      "https://127.0.0.1:4188",
-      "--viewports",
-      "phone",
-      "--only",
-      "army,shop",
-      "--out",
-      "/run/panel-sweep/phone/1",
-    ]);
   });
 });
