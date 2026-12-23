@@ -1,4 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { unstable_readConfig } from "wrangler";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,13 +9,13 @@ import { createTestD1 } from "../../../packages/value-ledger/test-support/d1";
 import { createIdentityAuth, type IdentityAuth } from "./auth";
 import type { IdentityEnv } from "./env";
 import { routeIdentityRequest } from "./routes";
+import { migrationStatements } from "./workerd-harness";
 
 const ORIGIN = "https://play.realms.test";
 const SHARED_ADDRESS = "192.0.2.60";
 const CLASS_SIZE = 60;
 const UNUSED_CODES_A_DAY = 600;
 const ALARMING_CODES_A_DAY = 1_600;
-const MIGRATIONS = new URL("../migrations/", import.meta.url);
 
 const ASK = "/api/auth/email-otp/send-verification-otp";
 const ENTER = "/api/auth/sign-in/email-otp";
@@ -42,16 +41,7 @@ const deployedLimits = (environment: string) => {
 
 const migratedDatabase = async () => {
   const database = createTestD1();
-  const statements = readdirSync(MIGRATIONS)
-    .filter((file) => file.endsWith(".sql"))
-    .sort()
-    .flatMap((file) =>
-      readFileSync(new URL(file, MIGRATIONS), "utf8")
-        .replace(/^--.*$/gm, "")
-        .split(";"),
-    )
-    .filter((statement) => statement.trim());
-  await database.batch(statements.map((statement) => database.prepare(statement)));
+  await database.batch(migrationStatements().map((statement) => database.prepare(statement)));
   return database;
 };
 
@@ -98,17 +88,20 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
     });
   });
 
-  const post = (path: string, body: object, address = SHARED_ADDRESS) =>
+  const send = (path: string, init: RequestInit, address = SHARED_ADDRESS, origin = ORIGIN) =>
     routeIdentityRequest(
       new Request(ORIGIN + path, {
-        method: "POST",
-        headers: { origin: ORIGIN, "content-type": "application/json", "cf-connecting-ip": address },
-        body: JSON.stringify(body),
+        headers: { origin, "content-type": "application/json", "cf-connecting-ip": address },
+        ...init,
       }),
       env,
       auth,
       {} as Parameters<typeof routeIdentityRequest>[3],
     );
+  const post = (path: string, body: object, address?: string, origin?: string) =>
+    send(path, { method: "POST", body: JSON.stringify(body) }, address, origin);
+  const mailsCounted = async () =>
+    (await env.DB.prepare(`SELECT coalesce(sum("asked"), 0) AS "asked" FROM "sign_in_mails"`).first<number>("asked"))!;
   const ask = (email: string, address?: string) => post(ASK, { email, type: "sign-in" }, address);
   const enter = (email: string, otp: string) => post(ENTER, { email, otp });
   const start = () => post(START, { provider: "discord", callbackURL: "/" });
@@ -201,24 +194,22 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
     mail.mockRejectedValueOnce(new Error("Identity email delivery refused: 429"));
     const refused = await ask("unlucky@realms.test");
     expect([refused.status, await refused.json()]).toEqual([503, { error: "code_not_sent" }]);
+    expect(await mailsCounted()).toBe(0);
     expect((await start()).status).toBe(200);
     expect((await ask("unlucky@realms.test")).status).toBe(200);
   });
 
-  it("frees no place for a request that names no email", async () => {
+  it("frees no place for a request that asks for no sign-in code", async () => {
     await askInTurns(UNUSED_CODES_A_DAY);
-    expect((await post(ASK, { type: "sign-in" })).status).toBe(429);
+    expect((await post(ASK, { type: "sign-in" })).status).toBe(400);
+    expect((await post(ASK, { email: "late@realms.test", type: "forget-password" })).status).toBe(400);
     expect((await ask("late@realms.test")).status).toBe(429);
   });
 
-  it("counts no mail for a request that sent none, so junk addresses never raise the alarm", async () => {
-    const junk = await Promise.all(Array.from({ length: CLASS_SIZE }, (_, index) => ask(`junk${index}`)));
-    expect(junk.map(({ status }) => status)).toEqual(Array(CLASS_SIZE).fill(400));
-    expect(
-      await env.DB.prepare(
-        `SELECT sum("asked") AS "asked", sum("returned") AS "returned" FROM "sign_in_mails"`,
-      ).first(),
-    ).toEqual({ asked: 0, returned: 0 });
+  it("counts no mail for junk addresses, so they never raise the alarm", async () => {
+    const junk = Array.from({ length: CLASS_SIZE }, (_, index) => ask(`junk${index}`));
+    expect(await statusesOf(junk)).toEqual(Array(CLASS_SIZE).fill(400));
+    expect(await mailsCounted()).toBe(0);
   });
 
   it.each([
@@ -227,20 +218,42 @@ describe.each(["staging", "production"] as const)("signing in from one shared ad
     ["POST", `${ASK}/`],
     ["POST", ASK.replace("/email-otp", "//email-otp")],
   ])("mails no code and counts none for a %s to %s", async (method, path) => {
-    const body = method === "GET" ? undefined : JSON.stringify({ email: "a1@realms.test", type: "sign-in" });
-    const answer = await routeIdentityRequest(
-      new Request(ORIGIN + path, {
-        method,
-        headers: { origin: ORIGIN, "content-type": "application/json", "cf-connecting-ip": SHARED_ADDRESS },
-        body,
-      }),
-      env,
-      auth,
-      {} as Parameters<typeof routeIdentityRequest>[3],
-    );
-    expect([404, 405]).toContain(answer.status);
+    const body = method === "GET" ? null : JSON.stringify({ email: "a1@realms.test", type: "sign-in" });
+    expect((await send(path, { method, body })).status).toBe(404);
     expect(mail).not.toHaveBeenCalled();
-    expect((await env.DB.prepare(`SELECT * FROM "sign_in_mails"`).all()).results).toEqual([]);
+    expect(await mailsCounted()).toBe(0);
+  });
+
+  it("lets no other site use up a network's minute through a visitor's browser", async () => {
+    for (const path of [ASK, ENTER, START, HANDOFF]) {
+      const forged = Array.from({ length: 2 * CLASS_SIZE + 1 }, () =>
+        post(path, { email: "a1@realms.test", type: "sign-in" }, SHARED_ADDRESS, "https://elsewhere.test"),
+      );
+      expect(new Set(await statusesOf(forged))).toEqual(new Set([403]));
+    }
+    expect((await ask("player@realms.test")).status).toBe(200);
+    expect((await enter("player@realms.test", sentCodes.get("player@realms.test")!)).status).toBe(200);
+    expect((await start()).status).toBe(200);
+  });
+
+  it("still counts a mail that left while someone used up its code's tries", async () => {
+    mail.mockImplementationOnce(async () => {
+      for (let attempt = 0; attempt < 4; attempt += 1) await enter("raced@realms.test", "wrong");
+    });
+    expect((await ask("raced@realms.test")).status).toBe(503);
+    expect(await mailsCounted()).toBe(1);
+  });
+
+  it("counts no mail for a code refused because its email asked too often", async () => {
+    for (let code = 0; code < 4; code += 1) await ask("busy@realms.test");
+    expect(await mailsCounted()).toBe(3);
+  });
+
+  it("keeps a network with no codes left from spending another player's three a minute", async () => {
+    await askInTurns(UNUSED_CODES_A_DAY);
+    for (let attempt = 0; attempt < 3; attempt += 1)
+      expect(await (await ask("victim@realms.test")).json()).toEqual({ error: "no_codes_today" });
+    expect((await ask("victim@realms.test", "192.0.2.61")).status).toBe(200);
   });
 
   it("raises the monitor's alarm once the day's codes reach the plan's number", async () => {

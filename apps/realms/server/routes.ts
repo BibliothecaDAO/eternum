@@ -145,9 +145,8 @@ export const routeIdentityRequest = async (
   // A news email's stop link: its signature is its authority, and a mail client's one-click POST carries no Origin.
   if (pathname === NEWS_EMAIL_OPT_OUT_PATH && (request.method === "GET" || request.method === "POST"))
     return handleNewsEmailOptOut(request, env);
-  if (requiresSameOrigin(request, pathname) && request.headers.get("origin") !== new URL(env.BASE_URL).origin) {
+  if (requiresSameOrigin(request, pathname) && !isFromOurPage(request, env))
     return json({ error: "invalid_origin" }, 403);
-  }
   if (isOperatorRoute(pathname) && !(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
     return json({ error: "unauthorized" }, 401);
   if (pathname === "/api/account" && request.method === "DELETE")
@@ -377,29 +376,20 @@ const withinClientBudget = async (budget: RateLimit, route: string, request: Req
 const SEND_CODE_PATH = "/api/auth/email-otp/send-verification-otp";
 const ENTER_CODE_PATH = "/api/auth/sign-in/email-otp";
 
-const signInStepOf = (pathname: string): "ask" | "start" | "enter" | null => {
+const signInStepOf = ({ method }: Request, pathname: string): "ask" | "start" | "enter" | null => {
+  if (method !== "POST") return null;
   if (pathname === SEND_CODE_PATH) return "ask";
   if (pathname === "/api/auth/sign-in/social") return "start";
   return /^\/api\/auth\/(sign-in|email-otp|social-handoff)(\/|$)/.test(pathname) ? "enter" : null;
 };
 
 const refusedByAuthBudgets = async (env: IdentityEnv, request: Request, pathname: string): Promise<Response | null> => {
-  const step = signInStepOf(pathname);
+  const step = signInStepOf(request, pathname);
+  if (step && !isFromOurPage(request, env)) return json({ error: "invalid_origin" }, 403);
   const withinBudget = step
     ? await withinClientBudget(env.SIGN_IN_RATE_LIMIT, `sign-in-${step}`, request)
     : await withinClientBudget(env.DIRECTORY_RATE_LIMIT, pathname, request);
   return withinBudget ? null : json({ error: step ? "too_many_sign_ins" : "too_many_requests" }, 429);
-};
-
-const refusedByMailBudgets = async (env: IdentityEnv, request: Request): Promise<Response | null> => {
-  const { email } = (await request
-    .clone()
-    .json()
-    .catch(() => ({}))) as { email?: unknown };
-  const address = typeof email === "string" ? email.trim().toLowerCase() : "";
-  if (!(await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${address}` })).success)
-    return json({ error: "too_many_codes" }, 429);
-  return (await takeSignInMail(env.DB, clientNetworkOf(request))) ? null : json({ error: "no_codes_today" }, 429);
 };
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -476,12 +466,30 @@ const requiresSameOrigin = (request: Request, pathname: string): boolean => {
   );
 };
 
+const isFromOurPage = (request: Request, env: IdentityEnv): boolean =>
+  request.headers.get("origin") === new URL(env.BASE_URL).origin;
+
 const sendCode = async (request: Request, auth: IdentityAuth, env: IdentityEnv): Promise<Response> => {
-  const refusal = await refusedByMailBudgets(env, request);
-  if (refusal) return refusal;
-  const sent = await sendCodeWithExpiry(request, auth);
-  if (!sent.ok) await uncountSignInMail(env.DB, clientNetworkOf(request));
-  return sent;
+  const email = await emailAskingForSignInCode(request);
+  if (!email) return json({ error: "invalid_email" }, 400);
+  const network = clientNetworkOf(request);
+  if (!(await takeSignInMail(env.DB, network))) return json({ error: "no_codes_today" }, 429);
+  if (!(await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${email}` })).success) {
+    await uncountSignInMail(env.DB, network);
+    return json({ error: "too_many_codes" }, 429);
+  }
+  const answer = await auth.handler(request);
+  if (answer.ok) return withCodeExpiry(answer, email, auth);
+  await uncountSignInMail(env.DB, network);
+  return answer;
+};
+
+const emailAskingForSignInCode = async (request: Request): Promise<string | null> => {
+  const body = (await request
+    .clone()
+    .json()
+    .catch(() => null)) as { email?: unknown; type?: unknown } | null;
+  return typeof body?.email === "string" && body.email && body.type === "sign-in" ? body.email.toLowerCase() : null;
 };
 
 const enterCode = async (request: Request, auth: IdentityAuth, env: IdentityEnv): Promise<Response> => {
@@ -490,17 +498,9 @@ const enterCode = async (request: Request, auth: IdentityAuth, env: IdentityEnv)
   return entered;
 };
 
-/** Read the verification the auth plugin wrote; mail delivery time must not extend the code's life. */
-const sendCodeWithExpiry = async (request: Request, auth: IdentityAuth): Promise<Response> => {
-  const body = (await request
-    .clone()
-    .json()
-    .catch(() => ({}))) as { email?: unknown; type?: unknown };
-  const response = await auth.handler(request);
-  if (!response.ok) return response;
-  if (typeof body.email !== "string" || body.type !== "sign-in") return json({ error: "code_expiry_unavailable" }, 503);
+const withCodeExpiry = async (response: Response, email: string, auth: IdentityAuth): Promise<Response> => {
   const context = await auth.$context;
-  const verification = await context.internalAdapter.findVerificationValue(signInCodeKey(body.email));
+  const verification = await context.internalAdapter.findVerificationValue(signInCodeKey(email));
   if (!verification) return json({ error: "code_not_sent" }, 503);
   const headers = new Headers(response.headers);
   headers.set("cache-control", "no-store");

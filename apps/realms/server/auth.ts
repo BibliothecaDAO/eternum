@@ -14,9 +14,11 @@ import {
 
 import { socialProvidersOf, type IdentityEnv, type SocialCredentials } from "./env";
 import { messageOf } from "./error-message";
+import { clientNetworkOf } from "./client-network";
 import { isNameTaken } from "./names";
 import { realmsIdOf } from "./realms-id";
 import { resendSignInCodes, type SendSignInCode } from "./sign-in-codes";
+import { uncountSignInMail } from "./sign-in-mails";
 import { resendWalletNotices } from "./wallet-notices";
 import type { SendWalletNotice } from "./wallet-changes";
 import { siws } from "./siws-plugin";
@@ -140,6 +142,7 @@ export const createIdentityAuth = (
       } catch (error) {
         console.error(JSON.stringify({ event: "sign_in_mail_refused", error: messageOf(error) }));
         await context?.context.internalAdapter.deleteVerificationByIdentifier(signInCodeKey(email));
+        if (context?.request) await uncountSignInMail(env.DB, clientNetworkOf(context.request));
       }
     },
   });
