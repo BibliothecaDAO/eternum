@@ -4,7 +4,6 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import type { UiTint } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { windowsOf } from "@/three/ui/ui-window";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { PRICE_FACES } from "@/ui/design-system/kit/price-faces";
@@ -79,7 +78,7 @@ export const researchScreen = (view: ResearchView, space: FrameSpace): UiBox => 
 };
 
 const researchFrame = (view: ResearchView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox => {
-  return windowsOf(look).frame({
+  return kitOf(look).frame({
     title: words.research,
     iconUrl: iconUrl("research"),
     cue: view.form === "desktop" && view.nodes ? legendOf(view.nodes, look) : undefined,

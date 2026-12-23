@@ -2,7 +2,6 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { windowsOf } from "@/three/ui/ui-window";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { TransferLoadout } from "@bibliothecadao/eternum";
@@ -55,7 +54,7 @@ const transferFrame = (
   { look, width, height }: FrameSpace,
   inside: { body: readonly (UiNode | undefined)[]; note?: UiNode; actions?: readonly UiNode[] },
 ): UiBox =>
-  windowsOf(look).frame({
+  kitOf(look).frame({
     title: words.transferTroops.title,
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
@@ -120,36 +119,28 @@ const bothArmies = ({ from, to }: TransferOrder, look: HudLook): UiBox =>
 
 const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, look: HudLook): UiBox => {
   const { type, tone } = look;
-  const { plate, portrait } = kitOf(look);
-  return plate(
-    column(
-      [
-        portrait(iconUrl(art, 128), false, PORTRAIT, { border: leaves ? "bad" : "good", faded: leaves }),
-        text(name, type.strong, tone.ink, { align: "center" }),
-        stamina && staminaLeft(stamina, look),
-        row(
-          [
-            text(formatAmount(troops), type.label, tone.muted),
-            arrow(look),
-            text(formatAmount(after), type.heading, afterInk(troops, after, look)),
-          ],
-          {
-            gap: 4,
-            align: "center",
-            element: { tag: "span", attributes: { "data-troop-change": "" } },
-          },
-        ),
-      ],
-      {
-        grow: 1,
-        gap: 4,
-        align: "center",
-        pad: [8, 8, 8, 8],
-        element: { tag: "div", attributes: { "data-transfer-side": "" } },
-      },
-    ),
-    { face: "well" },
-  );
+  const { panel, portrait } = kitOf(look);
+  return panel({
+    face: "well",
+    grow: 1,
+    gap: 4,
+    align: "center",
+    pad: [8, 8, 8, 8],
+    attributes: { "data-transfer-side": "" },
+    body: [
+      portrait(iconUrl(art, 128), false, PORTRAIT, { border: leaves ? "bad" : "good", faded: leaves }),
+      text(name, type.strong, tone.ink, { align: "center" }),
+      stamina && staminaLeft(stamina, look),
+      row(
+        [
+          text(formatAmount(troops), type.label, tone.muted),
+          arrow(look),
+          text(formatAmount(after), type.heading, afterInk(troops, after, look)),
+        ],
+        { gap: 4, align: "center", element: { tag: "span", attributes: { "data-troop-change": "" } } },
+      ),
+    ],
+  });
 };
 
 const staminaLeft = ({ now, max, after }: NonNullable<TransferSide["stamina"]>, look: HudLook): UiBox => {

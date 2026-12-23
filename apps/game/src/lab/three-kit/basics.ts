@@ -48,6 +48,12 @@ export const panelSamples: PartSamples = ({ kit, iconUrl, width }) => [
   column([kit.panel({ body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ title: "A panel", iconUrl, cue: kit.chip("Cue"), body: [kit.read(LINE)] })], { width }),
   column([kit.panel({ label: "The chosen panel", chosen: true, body: [kit.read(LINE)] })], { width }),
+  ...(["panel", "well", "quiet"] as const).map((face) =>
+    column([kit.panel({ face, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
+  ),
+  column([kit.panel({ face: "well", edge: "good", pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
+  column([kit.panel({ face: "well", chosen: true, press, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
+  column([kit.panel({ face: "quiet", press, pad: [8, 12, 8, 12], body: [kit.read(LINE)] })], { width }),
 ];
 
 export const tipSamples: PartSamples = ({ kit }) => [

@@ -4,7 +4,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { PlateOptions } from "@/three/ui/parts/plate";
 import type { UiTint } from "@/three/ui/ui-look";
-import { image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { formatExact, layerName, tierNumeral, type TroopType } from "@bibliothecadao/types";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";

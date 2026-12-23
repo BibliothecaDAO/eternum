@@ -11,7 +11,7 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { useState } from "react";
 
 import { oathSocket } from "../army/army-parts";
-import { type ArmyRefillState, useArmyRefill } from "../army/army-refill";
+import { useArmyRefill } from "../army/army-refill";
 import { useHeldOaths } from "../army/use-held-oaths";
 import { useArmyOrder } from "../hud/army-order";
 import type { DockArmy } from "../hud/dock-armies";

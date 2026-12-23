@@ -80,6 +80,7 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
   const openSpire = useArmySpire(explorerId);
   const deletion = useArmyDelete(explorerId, close);
   return {
+    side: "own",
     label: army.label,
     unit: useOwnUnit(army),
     army: { ...army, category: army.troopsFact.category },

@@ -2,7 +2,6 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { windowsOf } from "@/three/ui/ui-window";
 import type { FrontierBeast } from "@/three/structures/frontier-beast";
 import type { OrderInFlight } from "@/hooks/store/use-actions-in-flight";
 import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -112,7 +111,7 @@ export const siteCard = (card: SiteCard, bane: BaneCut | null, { look, width, he
     look,
   });
   const mark = TARGET_MARKS[card.site];
-  return windowsOf(look).frame({
+  return kitOf(look).frame({
     title: siteTitle(card),
     cue: [kitOf(look).chip(mark.word, { iconUrl: iconUrl(mark.icon) })],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: card.onClose },
@@ -297,51 +296,43 @@ const guardToken = (card: SiteCard, guard: number, bane: BaneCut | undefined, lo
   const { type, tone } = look;
   const strength = formatAmount(guard);
   const category = enemyOf(card);
-  return kitOf(look).plate(
-    column(
-      [
-        fightPortrait(
-          {
-            art: guardIconOf(card),
-            category,
-            beast: card.beast !== undefined,
-            details: enemyDetails({
-              ...card,
-              enemyCategory: category,
-              guardIcon: guardIconOf(card),
-              figures: card.figures,
-            }),
-          },
-          GUARD_PORTRAIT,
-          look,
-        ),
-        bane ? cutFigure(look, strength, type.strong, bane) : text(strength, type.strong, tone.ink),
-      ],
-      {
-        gap: 4,
-        align: "center",
-        pad: [8, 12, 8, 12],
-        element: {
-          tag: "span",
-          label: `${card.beast?.name ?? words.troops} ${strength}`,
-          attributes: { role: "group", "data-guard-token": "" },
+  return kitOf(look).panel({
+    face: "well",
+    gap: 4,
+    align: "center",
+    pad: [8, 12, 8, 12],
+    label: `${card.beast?.name ?? words.troops} ${strength}`,
+    attributes: { role: "group", "data-guard-token": "" },
+    body: [
+      fightPortrait(
+        {
+          art: guardIconOf(card),
+          category,
+          beast: card.beast !== undefined,
+          details: enemyDetails({
+            ...card,
+            enemyCategory: category,
+            guardIcon: guardIconOf(card),
+            figures: card.figures,
+          }),
         },
-      },
-    ),
-    { face: "well" },
-  );
+        GUARD_PORTRAIT,
+        look,
+      ),
+      bane ? cutFigure(look, strength, type.strong, bane) : text(strength, type.strong, tone.ink),
+    ],
+  });
 };
 
 const siteMark = (card: SiteCard, look: HudLook): UiBox =>
-  kitOf(look).plate(
-    row([image(iconUrl(card.beast ? guardIconOf(card) : TARGET_MARKS[card.site].icon), 36)], {
-      width: SITE_MARK,
-      height: SITE_MARK,
-      align: "center",
-      justify: "center",
-    }),
-    { face: "well" },
-  );
+  kitOf(look).panel({
+    face: "well",
+    width: SITE_MARK,
+    height: SITE_MARK,
+    align: "center",
+    justify: "center",
+    body: [image(iconUrl(card.beast ? guardIconOf(card) : TARGET_MARKS[card.site].icon), 36)],
+  });
 
 interface VerbFoot {
   line?: UiNode;

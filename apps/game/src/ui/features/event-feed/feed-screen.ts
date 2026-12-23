@@ -5,7 +5,6 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import type { UiTint } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { windowsOf } from "@/three/ui/ui-window";
 import { storyMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { type Rank, words } from "@/ui/design-system/kit/words";
@@ -38,7 +37,7 @@ export const feedSheet = (view: FeedView, space: FrameSpace): UiBox => {
 };
 
 const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox =>
-  windowsOf(look).frame({
+  kitOf(look).frame({
     title: words.events.feed,
     iconUrl: iconUrl("chronicles"),
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },

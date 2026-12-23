@@ -2,7 +2,6 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { windowsOf } from "@/three/ui/ui-window";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatShort } from "@bibliothecadao/types";
@@ -36,7 +35,7 @@ export interface SupplyPostView {
 const PORTRAIT = 40;
 
 export const supplyPostSheet = (view: SupplyPostView, { look, width, height }: FrameSpace): UiBox =>
-  windowsOf(look).frame({
+  kitOf(look).frame({
     title: words.supplyPost.title,
     cue: [kitOf(look).chip(view.site, { iconUrl: iconUrl(TARGET_MARKS.VeilBoss.icon) })],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
@@ -94,24 +93,24 @@ const amountOf = ({ icon, name, amount }: StockView, { type, tone }: HudLook): U
 const armyInRange = ({ id, art, name, troops, reinforce }: ArmyInRange, look: HudLook): UiBox => {
   const { type, tone } = look;
   const gain = troops ? troops.most - troops.now : 0;
-  return kitOf(look).plate(
-    row(
-      [
-        kitOf(look).portrait(iconUrl(art, 128), false, PORTRAIT),
-        column([text(name, type.strong, tone.ink), troops && troopChange(troops.now, troops.most, look)], {
-          gap: 2,
-          grow: 1,
-        }),
-        gain > 0 && kitOf(look).chip(formatShort(gain, { signed: true }), { iconUrl: iconUrl(art), tint: "good" }),
-      ],
-      {
-        key: String(id),
-        gap: 10,
-        align: "center",
-        pad: [8, 12, 8, 12],
-        element: { tag: "button", press: reinforce, attributes: { "data-supply-army": "" } },
-      },
-    ),
-    { face: "quiet" },
-  );
+  return kitOf(look).panel({
+    face: "quiet",
+    key: String(id),
+    pad: [8, 12, 8, 12],
+    press: reinforce,
+    attributes: { "data-supply-army": "" },
+    body: [
+      row(
+        [
+          kitOf(look).portrait(iconUrl(art, 128), false, PORTRAIT),
+          column([text(name, type.strong, tone.ink), troops && troopChange(troops.now, troops.most, look)], {
+            gap: 2,
+            grow: 1,
+          }),
+          gain > 0 && kitOf(look).chip(formatShort(gain, { signed: true }), { iconUrl: iconUrl(art), tint: "good" }),
+        ],
+        { gap: 10, align: "center" },
+      ),
+    ],
+  });
 };

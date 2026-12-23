@@ -13,6 +13,23 @@ it("names a panel by its title, or by a label it does not draw, and lights the c
   );
 });
 
+it("sets a panel inside another on its own face, its edge tinted, and lights it only when it can be pressed", () => {
+  const press = () => {};
+  const { well, quiet } = APP_LOOK.surface;
+  const [edged, pressed] = [
+    panel({ face: "well", edge: "good", label: "Yours", body: [] }),
+    panel({ face: "quiet", press, body: [] }),
+  ];
+  expect([edged.element, edged.paint, edged.hover]).toEqual([
+    { tag: "div", label: "Yours" },
+    { ...well.rest, border: APP_LOOK.tone.good, borderWidth: 1 },
+    undefined,
+  ]);
+  const chosen = panel({ face: "well", chosen: true, press, body: [] });
+  expect([chosen.paint, chosen.hover]).toEqual([well.chosen, undefined]);
+  expect([pressed.element, pressed.paint, pressed.hover]).toEqual([{ tag: "button", press }, quiet.rest, quiet.hover]);
+});
+
 it("says more on a button than it draws", () => {
   const { element, children } = button("$9.99", () => {}, { spoken: "Buy the Seal, $9.99" });
   expect(element!.label).toBe("Buy the Seal, $9.99");

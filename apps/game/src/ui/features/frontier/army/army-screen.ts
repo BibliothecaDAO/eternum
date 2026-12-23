@@ -13,9 +13,8 @@ import {
   type UiNode,
   type UiTextStyle,
 } from "@/three/ui/ui-node";
-import { windowsOf } from "@/three/ui/ui-window";
 import type { PlayerNameReading } from "@/hooks/use-player-profile";
-import { type SeatSide, STAMINA_SEGMENT } from "@/tokens";
+import { type SeatSide, type Side, STAMINA_SEGMENT } from "@/tokens";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
@@ -27,7 +26,7 @@ import { reachMark } from "../depth-art";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import { relicDock, type RelicDockView } from "../relics/relic-dock-screen";
 import { combatMarkOf } from "../sites/combat-mark";
-import { unitDetailsTrigger } from "../troops/unit-details-screen";
+import { unitDetailsTip } from "../troops/unit-details-screen";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { deepPoison } from "./deep-poison-screen";
 
@@ -49,6 +48,7 @@ interface ArmyOwner {
 
 export interface ArmyPanelView {
   label: string;
+  side: Side | null;
   army: ArmyView;
   unit?: UnitDetailsSubject;
   owner?: ArmyOwner;
@@ -56,6 +56,8 @@ export interface ArmyPanelView {
   oaths: { held: readonly HeldOath[]; slots: number; most: number; hint: boolean; toggleHint: () => void } | null;
   refill?: { control: (look: HudLook) => UiNode; next?: { gain: number; line: string } };
   relics?: RelicDockView;
+  receipt?: (look: HudLook) => UiNode;
+  combat?: (space: FrameSpace) => UiChildren;
   asking?: { busy: boolean; remove: () => void; cancel: () => void };
   note?: (look: HudLook) => UiNode | undefined;
   foot: (look: HudLook) => UiChildren;
@@ -71,6 +73,7 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const inner = width - left - right;
   return kitOf(look).frame({
     title: view.label,
+    cue: view.side === "own" ? undefined : [relation(view.side, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,
@@ -84,6 +87,7 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
   const { look, width } = space;
   return column(
     [
+      view.owner && ownerLine(view.owner, look),
       armyHead(view, look, width <= NARROW_PHONE ? PORTRAIT.narrow : PORTRAIT.wide),
       view.refill?.next &&
         text(view.refill.next.line, look.type.label, look.tone.muted, {
@@ -91,9 +95,11 @@ const armyFacts = (view: ArmyPanelView, space: FrameSpace, inner: number): UiBox
         }),
       view.bane && cutLine(look, view.bane),
       view.army.drain && deepPoison(view.army.drain, look, inner),
-      view.oaths && oathsHeld(view.oaths, look),
+      view.oaths && oathsHeld(view.oaths, view.side === "own", look),
       view.oaths && view.oaths.held.length > 0 && oathEffects(view.oaths.held, look),
       view.relics && relicDock(view.relics, look, inner),
+      view.receipt?.(look),
+      ...(view.combat?.(space) ?? []),
     ],
     { gap: 8 },
   );
@@ -123,9 +129,19 @@ const seatMark = (seat: SeatSide, name: string, look: HudLook): UiNode | null =>
     : kitOf(look).mark({ sign: letter, label: name, size: 20, tint: ownerTint(seat) });
 };
 
-const portraitOf = ({ art, category, ethereal }: ArmyView, size: number, look: HudLook): UiNode => {
+const relation = (side: Side | null, look: HudLook): UiNode | null =>
+  side === "ally" || side === "enemy"
+    ? kitOf(look).chip(words.armyInspect.relation[side], { tint: look.tone[side] })
+    : null;
+
+const portraitOf = (
+  { army: { art, category, ethereal }, unit }: ArmyPanelView,
+  size: number,
+  look: HudLook,
+): UiNode => {
   const combat = category && combatMarkOf(category);
   return kitOf(look).portrait(iconUrl(art, 128), false, size, {
+    ...(unit && unitDetailsTip(unit, look)),
     marks: {
       bottomRight: combat && { iconUrl: iconUrl(combat.icon), label: combat.label, size: 20 },
       bottomLeft:
@@ -166,11 +182,6 @@ const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["ask
   );
 };
 
-const inspectedPortrait = ({ army, unit }: ArmyPanelView, size: number, look: HudLook): UiNode => {
-  const portrait = portraitOf(army, size, look);
-  return unit ? unitDetailsTrigger(unit, portrait, look) : portrait;
-};
-
 const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiBox => {
   const { type, tone } = look;
   const { army, refill, bane } = view;
@@ -181,7 +192,7 @@ const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiB
   const filling = stamina !== undefined && stamina.current < stamina.max;
   return row(
     [
-      inspectedPortrait(view, portraitSize, look),
+      portraitOf(view, portraitSize, look),
       column(
         [
           stamina &&
@@ -224,6 +235,7 @@ const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiB
 
 const oathsHeld = (
   { held, slots, most, hint, toggleHint }: NonNullable<ArmyPanelView["oaths"]>,
+  isOwn: boolean,
   look: HudLook,
 ): UiBox => {
   const { type, tone } = look;
@@ -238,7 +250,7 @@ const oathsHeld = (
             oathSocket(
               held[index] ?? (index < slots ? "open" : "locked"),
               look,
-              index < slots ? toggleHint : undefined,
+              isOwn && index < slots ? toggleHint : undefined,
             ),
           ),
         ],
@@ -252,7 +264,8 @@ const oathsHeld = (
           },
         },
       ),
-      hint &&
+      isOwn &&
+        hint &&
         text(words.researchTree.oathEarn, type.label, tone.ink, {
           element: { tag: "p", attributes: { role: "status" } },
         }),

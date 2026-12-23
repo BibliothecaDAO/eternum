@@ -2,7 +2,6 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { windowsOf } from "@/three/ui/ui-window";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import type { Price } from "@/ui/design-system/kit/price-faces";
@@ -35,7 +34,7 @@ export const mapSiteCard = (card: MapSiteCardFacts, { look, width, height }: Fra
   const { kind, gain, army, taker, action } = card;
   const { type, tone } = look;
   const { name, icon } = mapSite(kind);
-  return windowsOf(look).frame({
+  return kitOf(look).frame({
     title: name,
     closing: { label: words.close, iconUrl: iconUrl("close"), close: card.onClose },
     width,

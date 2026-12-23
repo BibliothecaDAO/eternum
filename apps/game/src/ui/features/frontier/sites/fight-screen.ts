@@ -7,7 +7,7 @@ import { formatCharge, formatExact, type TroopType } from "@bibliothecadao/types
 
 import { type BaneCut, cutFigure } from "../frame/bane-cut";
 import type { UnitDetailsSubject } from "../troops/unit-details";
-import { unitDetailsTrigger } from "../troops/unit-details-screen";
+import { unitDetailsTip } from "../troops/unit-details-screen";
 import { beastMarkOf, combatMarkOf } from "./combat-mark";
 import { fightFigures } from "./fight-figures";
 
@@ -31,11 +31,11 @@ export const fightPortrait = (
   border?: "good" | "bad",
 ): UiNode => {
   const mark = category && (beast ? beastMarkOf(category) : combatMarkOf(category));
-  const portrait = kitOf(look).portrait(iconUrl(art, 128), false, size, {
+  return kitOf(look).portrait(iconUrl(art, 128), false, size, {
     border,
+    ...(details && unitDetailsTip(details, look)),
     marks: mark && { bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, tip: mark.tip, size: 20 } },
   });
-  return details ? unitDetailsTrigger(details, portrait, look) : portrait;
 };
 
 export const fightArena = (ours: FightSideView | undefined, theirs: FightSideView | undefined, look: HudLook): UiBox =>
@@ -55,40 +55,34 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
   const spoken = [`${label} ${formatExact(before)} → ${formatExact(kept)}`, figures.lost].filter(Boolean).join(", ");
   const defeated = kept === 0;
   const edge = side === "ours" ? "good" : "bad";
-  return kitOf(look).plate(
-    column(
-      [
-        fightPortrait(view, PORTRAIT, look, edge),
-        row(
-          [
-            bane ? cutFigure(look, figures.before, type.title, bane) : text(figures.before, type.title, tone.ink),
-            text("→", type.title, tone.muted),
-            text(figures.kept, type.title, tone.ink),
-          ],
-          { gap: 4, justify: "center", wrap: true },
+  return kitOf(look).panel({
+    face: "well",
+    edge,
+    grow: 1,
+    gap: 4,
+    align: "center",
+    pad: [10, 4, 8, 4],
+    label: spoken,
+    tip: spoken,
+    attributes: { role: "group", "data-fight-side": side },
+    body: [
+      fightPortrait(view, PORTRAIT, look, edge),
+      row(
+        [
+          bane ? cutFigure(look, figures.before, type.title, bane) : text(figures.before, type.title, tone.ink),
+          text("→", type.title, tone.muted),
+          text(figures.kept, type.title, tone.ink),
+        ],
+        { gap: 4, justify: "center", wrap: true },
+      ),
+      figures.taken !== undefined &&
+        text(
+          defeated ? words.fight.defeated : figures.taken,
+          type.label,
+          !defeated && side === "theirs" ? tone.good : tone.bad,
         ),
-        figures.taken !== undefined &&
-          text(
-            defeated ? words.fight.defeated : figures.taken,
-            type.label,
-            !defeated && side === "theirs" ? tone.good : tone.bad,
-          ),
-      ],
-      {
-        grow: 1,
-        gap: 4,
-        align: "center",
-        pad: [10, 4, 8, 4],
-        element: {
-          tag: "div",
-          label: spoken,
-          tip: spoken,
-          attributes: { role: "group", "data-fight-side": side },
-        },
-      },
-    ),
-    { face: "well", edge },
-  );
+    ],
+  });
 };
 
 export const attackStamina = (stamina: number, look: HudLook): UiBox =>

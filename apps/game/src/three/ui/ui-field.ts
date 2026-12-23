@@ -8,12 +8,14 @@ import {
   image,
   input,
   row,
+  slider,
   stack,
   text,
   type UiBox,
   type UiInput,
   type UiNode,
   type UiPaint,
+  type UiSlider,
   type UiTextStyle,
   withAlpha,
 } from "./ui-node";
@@ -41,7 +43,7 @@ interface UiTypingFieldOptions extends UiTypingOptions {
 
 interface UiTypingOptions extends Pick<
   UiInput,
-  "value" | "onType" | "onCaret" | "onKey" | "focusWhen" | "align" | "grow" | "width"
+  "value" | "onType" | "onCaret" | "onKey" | "holds" | "focusWhen" | "align" | "grow" | "width"
 > {
   label: string;
   iconUrl?: string;

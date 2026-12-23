@@ -2,7 +2,6 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
-import { windowsOf } from "@/three/ui/ui-window";
 import { type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { shortfallLine, type Wait } from "@/ui/design-system/kit/reasons";
@@ -55,12 +54,11 @@ export interface DeployScreen {
 const TROOP_PORTRAIT = 46;
 const TROOP_GAP = 4;
 const START_BAR_WIDTH = 96;
-const SLOT_SIZE = 32;
 const OATH_SIZE = 24;
 
 export const deployScreen = (view: DeployScreen, { look, width, height }: FrameSpace): UiBox => {
   const { start, slots, onClose } = view;
-  return windowsOf(look).frame({
+  return kitOf(look).frame({
     title: words.deployWord,
     cue: [start?.start && startBar(start.start, look)],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: onClose },
@@ -126,32 +124,26 @@ const troopChoice = (
   const kit = kitOf(look);
   const { type, tone } = look;
   const mark = combatMarkOf(category);
-  return kit.plate(
-    column(
-      [
-        kit.portrait(iconUrl(art, 128), false, TROOP_PORTRAIT, {
-          marks: { bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, size: 20 } },
-        }),
-        text(name, type.strong, tone.ink, { lines: 1, shrink: true }),
-        text(formatExact(atHome), type.label, tone.muted),
-      ],
-      {
-        key: String(category),
-        grow: 1,
-        gap: 2,
-        pad: [8, 4, 8, 4],
-        align: "center",
-        element: {
-          tag: "button",
-          label: name,
-          press: () => onPick(category),
-          tip: unitDetailsCard({ role: "player", name, art, category, figures }, look),
-          attributes: { "data-deploy-troop": "", "aria-pressed": String(chosen) },
-        },
-      },
-    ),
-    { face: "well", chosen },
-  );
+  return kit.panel({
+    face: "well",
+    chosen,
+    key: String(category),
+    grow: 1,
+    gap: 2,
+    pad: [8, 4, 8, 4],
+    align: "center",
+    label: name,
+    press: () => onPick(category),
+    tip: unitDetailsCard({ role: "player", name, art, category, figures }, look),
+    attributes: { "data-deploy-troop": "", "aria-pressed": String(chosen) },
+    body: [
+      kit.portrait(iconUrl(art, 128), false, TROOP_PORTRAIT, {
+        marks: { bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, size: 20 } },
+      }),
+      text(name, type.strong, tone.ink, { lines: 1, shrink: true }),
+      text(formatExact(atHome), type.label, tone.muted),
+    ],
+  });
 };
 
 const deploySize = ({ troopSelection, count = 0, amount, onCount, wheatLimit }: DeployScreen, look: HudLook): UiBox => {
@@ -195,22 +187,15 @@ const openSlots = (
   );
 
 const slotNumber = (number: number, chosen: boolean, press: () => void, look: HudLook): UiBox =>
-  kitOf(look).plate(
-    row([text(formatExact(number), look.type.labelStrong, chosen ? look.tone.gold : look.tone.muted)], {
-      key: String(number),
-      width: SLOT_SIZE,
-      height: SLOT_SIZE,
-      align: "center",
-      justify: "center",
-      element: {
-        tag: "button",
-        label: `${words.army} ${number}`,
-        press,
-        attributes: { "aria-pressed": String(chosen) },
-      },
-    }),
-    { face: "round", chosen },
-  );
+  kitOf(look).mark({
+    sign: formatExact(number),
+    label: `${words.army} ${number}`,
+    size: 32,
+    state: "open",
+    tint: chosen ? "gold" : "muted",
+    chosen,
+    press,
+  });
 
 const keptOaths = (oaths: number, look: HudLook): UiBox => {
   const held = heldOaths(oaths);
