@@ -218,6 +218,52 @@ const ASPECT_STEP = `JSON.stringify((() => {
   };
 })())`;
 
+export const islandGamesStep = {
+  name: "islands-enter-each-game",
+  opensPage: true,
+  watchMs: 0,
+  play: enterEachGame,
+  verify: ({ played }) => {
+    if (played.failed) return failed(played.failed, played);
+    const wrong = played.entered.find(({ offered, opened }) => opened !== offered);
+    return wrong ? failed(`${wrong.said} opened ${wrong.opened}`, played) : completed(played);
+  },
+};
+
+async function enterEachGame({ browser, extraScreenshot }) {
+  const offers = (await until(() => clickSelector(browser, PLAY_LINK))) && (await until(() => gamesOffered(browser)));
+  if (!offers) return { failed: "the islands offer no game to enter" };
+  extraScreenshot("islands");
+  const entered = [];
+  for (const { offered, said } of offers) {
+    if (!(await until(() => gamesOffered(browser)))) return { entered, failed: "Back did not lead to the islands" };
+    browser.run(["click", `a[href="${offered}"]`]);
+    const arrived = await until(() => browser.read(OPEN_GAME));
+    extraScreenshot(`game-${offered.split("/").at(-1)}`);
+    if (!arrived) return { entered, failed: `${said} opened no game` };
+    entered.push({ offered, said, ...arrived });
+    browser.run(["back"]);
+  }
+  return { entered };
+}
+
+const gamesOffered = (browser) =>
+  browser.read(`JSON.stringify((() => {
+    const links = [...document.querySelectorAll('a[href^="/g/"]')];
+    if (location.pathname !== "/islands" || links.length === 0) return null;
+    return links.map((link) => ({
+      offered: link.getAttribute("href"),
+      said: link.getAttribute("aria-label") ?? link.textContent.trim(),
+    }));
+  })())`);
+
+const OPEN_GAME = `JSON.stringify((() => {
+  const founding = Boolean(document.querySelector(${JSON.stringify(ASPECT_MARKS)}));
+  const inMatch = document.documentElement.dataset.screenHolder === "match";
+  if (!location.pathname.startsWith("/g/") || !(founding || inMatch)) return null;
+  return { opened: location.pathname.split("/").slice(0, 4).join("/"), shows: inMatch ? "match" : "founding" };
+})())`;
+
 const sourceOf = (path) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), path), "utf8");
 const gameOpens = () =>
   JSON.parse(`[${sourceOf("../../../../packages/identity/src/client.ts").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`);

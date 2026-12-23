@@ -469,11 +469,14 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
 
   const onTheBoard = { ...onTheMap, scene: "hex", rendered: "hex", place: null };
   const drawn = (realm) => ({ board: { realm, laidOut: 9, missing: [] }, offScreen: [] });
-  const arrived = { row: "#2 Lord 0222", realm: true, foot: "Visit Lord 0222", ...drawn(8) };
+  const arrived = { row: "#2 Lord 0222", map: true, realm: true, foot: "Visit Lord 0222", ...drawn(8) };
 
   it("takes a visit by its drawn board and its foot, with no place lit (a phone's place bar gives way to Leave)", () => {
     for (const name of ["visit", "visit-again"]) {
       expect(verify(name)({ seen: onTheBoard, played: arrived }).status).toBe("completed");
+      expect(verify(name)({ seen: onTheBoard, played: { ...arrived, map: null } }).reason).toBe(
+        "the visit never opened the map",
+      );
       expect(verify(name)({ seen: onTheMap, played: arrived }).reason).toBe("the visited realm never opened");
       expect(verify(name)({ seen: onTheBoard, played: { ...arrived, foot: null } }).status).toBe("failed");
       expect(verify(name)({ seen: onTheBoard, played: { row: null } }).status).toBe("blocked");
