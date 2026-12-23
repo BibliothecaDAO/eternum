@@ -12,6 +12,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { type PlaceDoors, placeOnBar } from "../place-frame";
 import type { Purse } from "../use-purse";
+import { heightOfWholeRows } from "../whole-rows";
 
 export interface IslandEntry {
   word: string;
@@ -99,15 +100,10 @@ interface ListLine {
   isGame: boolean;
 }
 
-const heightOfWholeRows = (lines: readonly ListLine[], games: number, width: number, room: number): number => {
-  let [height, rows] = [0, 0];
-  for (const { node, isGame } of lines) {
-    const next = height + (height > 0 ? ROW_GAP : 0) + sizeWithin(node, width).height;
-    if (next > room || rows === games) break;
-    height = next;
-    if (isGame) rows += 1;
-  }
-  return height;
+const linesInSight = (lines: readonly ListLine[], games: number): readonly UiBox[] => {
+  const last = lines.filter(({ isGame }) => isGame)[games - 1];
+  const inSight = last ? lines.slice(0, lines.indexOf(last) + 1) : lines;
+  return inSight.map(({ node }) => node);
 };
 
 const gamesList = (games: IslandGames, facts: IslandsFacts, screen: PlaceScreen, room: number): UiBox => {
@@ -117,14 +113,14 @@ const gamesList = (games: IslandGames, facts: IslandsFacts, screen: PlaceScreen,
     { node: heading(island, near), isGame: false },
     ...games[island].map((game) => ({ node: gameRow(game, facts, screen), isGame: true })),
   ]);
-  const gamesInSight = room < SHORT_ROOM ? rowsInShortRoom : rowsInSight;
+  const inSight = linesInSight(lines, room < SHORT_ROOM ? rowsInShortRoom : rowsInSight);
   return column(
     lines.map(({ node }) => node),
     {
       width,
       gap: ROW_GAP,
       pad: [0, BESIDE_ROWS, 0, 0],
-      scroll: { maxHeight: heightOfWholeRows(lines, gamesInSight, width - BESIDE_ROWS, room) },
+      scroll: { maxHeight: heightOfWholeRows(inSight, { width: width - BESIDE_ROWS, gap: ROW_GAP, room }) },
     },
   );
 };

@@ -19,17 +19,15 @@ const SIDE_SHARE = 0.36;
 interface PlaceFrame {
   title: string;
   purse: Purse | null;
-  buysHere?: boolean;
   open: (path: string) => void;
   body: UiNode;
 }
 
-export function placeFrame({ title, purse, buysHere = false, open, body }: PlaceFrame, screen: PlaceScreen): UiBox {
+export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: PlaceScreen): UiBox {
   const { width, height, phone } = screen;
   const edge = EDGE[phone ? "phone" : "desktop"];
   const inside = width - edge * 2;
   const side = phone ? undefined : inside * SIDE_SHARE;
-  const isPurseShown = !phone || buysHere;
   const head = row(
     [
       row([button(words.back, () => open("/"), { href: "/" })], { width: side }),
@@ -38,7 +36,7 @@ export function placeFrame({ title, purse, buysHere = false, open, body }: Place
         shrink: true,
         justify: phone ? "start" : "center",
       }),
-      row([isPurseShown && purse && purseLine(purse, open, phone)], { width: side, justify: "end" }),
+      row([!phone && purse && purseLine(purse, open, phone)], { width: side, justify: "end" }),
     ],
     { width: inside, height: HEAD_HEIGHT, gap: 10, align: "center" },
   );
@@ -110,21 +108,19 @@ export const heldFragments = ({ fragments }: Purse, open: Open, phone: boolean):
         addIconUrl: iconUrl("plus"),
       });
 
+export const heldLords = ({ lords }: Purse, open: Open, phone: boolean): UiBox | null =>
+  lords === null
+    ? null
+    : price({
+        iconUrl: iconUrl("lords"),
+        value: lords,
+        label: sharedWords.lords,
+        overScene: { phone },
+        opens: { href: WALLET_PATH, press: () => open(WALLET_PATH) },
+      });
+
 export const purseLine = (purse: Purse, open: Open, phone: boolean): UiBox =>
-  row(
-    [
-      purse.lords !== null &&
-        price({
-          iconUrl: iconUrl("lords"),
-          value: purse.lords,
-          label: sharedWords.lords,
-          overScene: { phone },
-          opens: { href: WALLET_PATH, press: () => open(WALLET_PATH) },
-        }),
-      heldFragments(purse, open, phone),
-    ],
-    { gap: phone ? 10 : 16, align: "center" },
-  );
+  row([heldLords(purse, open, phone), heldFragments(purse, open, phone)], { gap: phone ? 10 : 16, align: "center" });
 
 export interface PlaceRoom {
   top: number;

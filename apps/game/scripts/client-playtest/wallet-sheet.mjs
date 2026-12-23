@@ -23,7 +23,7 @@ export const untilClicked = (browser, selector, text = "") =>
     })())`),
   );
 
-export const BUNDLE = "[data-fragment-bundle] button";
+export const BUNDLE = "[data-fragment-bundle]";
 const SHELF_TAB = '[data-shop-page] [role="tab"]';
 const WALLET_ROW = "[data-pay-wallet]";
 export const SWITCH_WALLET = wordAt("fragmentsPage.walletPay.switchWallet");

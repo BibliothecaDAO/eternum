@@ -1,4 +1,3 @@
-import { sharedWords } from "@bibliothecadao/types";
 import { beforeAll, expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -12,14 +11,7 @@ import { placeFrame } from "./place-frame";
 beforeAll(giveTestPageAnInterfaceSurface);
 
 const PURSE = { lords: "99.9K", fragments: "99.9K" };
-const FRAGMENTS_SAID = `${PURSE.fragments} ${sharedWords.fragments.other}, ${words.app.shop}`;
-const PLACES = [
-  { title: words.app.shop, buysHere: true },
-  { title: words.hall.title },
-  { title: words.app.season },
-  { title: words.launcherHome.skins },
-  { title: words.launcherHome.games },
-];
+const PLACES = [{ title: words.hall.title }, { title: words.launcherHome.skins }];
 const SCREENS = [
   { width: 360, height: 740, phone: true },
   { width: 390, height: 844, phone: true },
@@ -46,12 +38,3 @@ it.each(SCREENS.flatMap((screen) => PLACES.map((place) => ({ screen, place, titl
     expect(title.x + title.width).toBeLessThanOrEqual(screen.width);
   },
 );
-
-it("shows the purse on a phone only where the player buys, and everywhere on a computer", () => {
-  const withPurse = (screen: (typeof SCREENS)[number]) =>
-    PLACES.filter((place) => headOf(place, screen).some(({ node }) => node.element?.label === FRAGMENTS_SAID)).map(
-      ({ title }) => title,
-    );
-  expect(withPurse(SCREENS[0]!)).toEqual([words.app.shop]);
-  expect(withPurse(SCREENS[2]!)).toEqual(PLACES.map(({ title }) => title));
-});
