@@ -1,12 +1,16 @@
 {
   "apps/game/src/lab/hud/view.test.tsx": 1,
+  "apps/game/src/launcher/islands/islands-screen.test.ts": 4,
   "apps/game/src/launcher/place-frame.test.ts": 1,
   "apps/game/src/launcher/use-place-view.test.tsx": 6,
   "apps/game/src/launcher/windows/sound-window.test.tsx": 1,
   "apps/game/src/three/game-ui/game-layers.test.ts": 3,
   "apps/game/src/ui/features/event-feed/feed-screen.test.ts": 1,
+  "apps/game/src/ui/features/frontier/aspect/season-page-screen.test.ts": 1,
   "apps/game/src/ui/features/frontier/building/building-screen.test.ts": 1,
   "apps/game/src/ui/features/frontier/deploy/deploy-sheet.test.tsx": 3,
   "apps/game/src/ui/features/frontier/frame/frame-screen.test.ts": 8,
+  "apps/game/src/ui/features/frontier/frontier-hud.test.tsx": 3,
+  "apps/game/src/ui/features/frontier/sites/victory-burst.test.tsx": 1,
   "apps/game/src/ui/features/world/components/context-menu/context-menu.test.tsx": 2
 }

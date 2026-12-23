@@ -15,13 +15,19 @@ const rulesHit = async (source, path) => {
 
 const SCREEN_TEST = "apps/game/src/shell/zz.test.tsx";
 
-it("refuses a screen's test that measures, wherever it does: in the check, before it, in a helper or through the layout", async () => {
+it("refuses a screen's test that measures, wherever it does: in the check, before it, in a helper, through a style taken apart or through the layout", async () => {
   const inTheCheck = `expect(bar.getBoundingClientRect().top).toBe(12);`;
   const beforeIt = `const box = bar.getBoundingClientRect(); expect(box.top).toBe(12);`;
   const inAHelper = `const leftOf = (part) => parseFloat(part.style.left); expect(leftOf(first)).toBe(leftOf(second));`;
   const inTheMatcher = `expect(12).toBeLessThan(parseFloat(tab.style.width));`;
   const throughTheLayout = `import { UiLayout } from "@/three/ui/ui-layout"; expect(new UiLayout().place(card).x).toBe(3);`;
-  for (const source of [inTheCheck, beforeIt, inAHelper, inTheMatcher, throughTheLayout])
+  const throughATakenStyle = `const widths = bars.map(({ style }) => parseFloat(style.width));`;
+  const byAChosenSide = `const at = (part, side) => parseFloat(part.style[side]);`;
+  const takenApart = `const { left } = part.style;`;
+  const takenApartInOneGo = `const widthOf = ({ style: { width } }) => parseFloat(width);`;
+  const measured = [inTheCheck, beforeIt, inAHelper, inTheMatcher, throughTheLayout];
+  const taken = [throughATakenStyle, byAChosenSide, takenApart, takenApartInOneGo];
+  for (const source of [...measured, ...taken])
     expect(await rulesHit(source, SCREEN_TEST), source).toEqual([SCREEN_PLACE_RULE]);
 });
 

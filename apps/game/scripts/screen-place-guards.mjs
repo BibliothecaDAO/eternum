@@ -9,20 +9,29 @@ const message =
 
 const isNamed = (node, name) => node.type === "MemberExpression" && !node.computed && node.property.name === name;
 
-const isStyledSide = (node) => !node.computed && SIDES.has(node.property.name) && isNamed(node.object, "style");
+const isStyle = (node) => (node?.type === "Identifier" && node.name === "style") || (node && isNamed(node, "style"));
+
+const readsAStyledSide = (node) => isStyle(node.object) && (node.computed || SIDES.has(node.property.name));
 
 const isWritten = (node) => node.parent.type === "AssignmentExpression" && node.parent.left === node;
 
+const isTakenFromAStyle = (pattern) =>
+  pattern.parent.type === "Property" ? pattern.parent.key.name === "style" : isStyle(pattern.parent.init);
+
 const noMeasuring = {
-  create: (context) => ({
-    MemberExpression(node) {
-      const measures = isStyledSide(node) || isNamed(node, "getBoundingClientRect");
-      if (measures && !isWritten(node)) context.report({ node, message });
-    },
-    'ImportSpecifier[imported.name="UiLayout"]'(node) {
-      context.report({ node, message });
-    },
-  }),
+  create: (context) => {
+    const refuse = (node) => context.report({ node, message });
+    return {
+      MemberExpression(node) {
+        const measures = readsAStyledSide(node) || isNamed(node, "getBoundingClientRect");
+        if (measures && !isWritten(node)) refuse(node);
+      },
+      ObjectPattern(node) {
+        if (isTakenFromAStyle(node) && node.properties.some(({ key }) => SIDES.has(key?.name))) refuse(node);
+      },
+      'ImportSpecifier[imported.name="UiLayout"]': refuse,
+    };
+  },
 };
 
 export const screenPlaceGuardConfigs = [
