@@ -222,7 +222,7 @@ export class StreamClient {
   }
 
   select(actor: string | null, visit: string | null = null) {
-    this.socket?.send(JSON.stringify({ type: "select_actor", actor, visit }));
+    this.socket!.send(JSON.stringify({ type: "select_actor", actor, visit }));
   }
 
   kill() {

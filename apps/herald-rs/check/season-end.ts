@@ -18,7 +18,7 @@ import { startFakeMadara } from "./fake-madara";
 import { canonical } from "./golden";
 import { out, own, seedCheckpoint, startHerald, type Postgres } from "./processes";
 import { CHAIN_ID, CHAIN_WORLD, chainBlock, chainDocument } from "./release-rules";
-import { homeRingAnswer, pageUrl, stateAfter, StreamClient, streamUrl } from "./streams";
+import { homeRingAnswer, pageUrl, stateAfter, StreamClient, streamUrl, type Subject } from "./streams";
 
 const GAME = "1";
 const START = 1_800_000_000;
@@ -242,46 +242,45 @@ async function coldEntryDifferences(base: string, slowChain: () => void): Promis
   ];
 }
 
-async function scopeSelected(
-  base: string,
-  opened: { actor?: string },
-  visit: string | null,
-): Promise<{ map: MapRows; answer: string }> {
-  const client = new StreamClient(streamUrl(base, { game: GAME, ...opened }));
+interface Reselection {
+  name: string;
+  from: { actor?: string };
+  visit?: string;
+}
+
+const RESELECTIONS: Reselection[] = [
+  { name: "a signed-out visit", from: {}, visit: PLAYER },
+  { name: "a sign-out", from: { actor: PLAYER } },
+];
+
+async function openedSubject(base: string, subject: Omit<Subject, "game">): Promise<StreamClient> {
+  const client = new StreamClient(streamUrl(base, { game: GAME, ...subject }));
   own(() => client.kill());
   client.open();
   await until(() => client.snapshotEnded());
-  client.select(null, visit);
-  const scope = () => client.messages.find((message) => message.type === "scope");
-  await until(() => client.closes.length > 0 || scope() !== undefined);
-  client.kill();
-  const rows = (scope()?.set ?? []) as { model: string; key: string; value: unknown }[];
-  return {
-    map: mapRows(new Map(rows.map(({ model, key, value }) => [`${model}:${key}`, canonical(value)]))),
-    answer: client.closes[0] ?? canonical({ actor: scope()?.actor ?? null, visit: scope()?.visit ?? null }),
-  };
+  return client;
 }
 
-async function signedOutDifferences(base: string): Promise<string[]> {
-  const beside = new StreamClient(streamUrl(base, { game: GAME, visit: PLAYER }));
-  own(() => beside.kill());
-  beside.open();
-  await until(() => beside.snapshotEnded());
-  beside.kill();
-  const visited = await scopeSelected(base, {}, PLAYER);
-  const signedOut = await scopeSelected(base, { actor: PLAYER }, null);
-  console.log(
-    `signed out: a visit answered ${visited.answer} with ${countsOf(visited.map)}, a sign-out ${signedOut.answer}`,
-  );
+async function reselectionDifferences(base: string, { name, from, visit }: Reselection): Promise<string[]> {
+  const direct = await openedSubject(base, { visit });
+  const moved = await openedSubject(base, from);
+  moved.select(null, visit);
+  const scope = () => moved.messages.find((message) => message.type === "scope");
+  await until(() => moved.closes.length > 0 || scope() !== undefined);
+  [direct, moved].forEach((client) => client.kill());
+  const answer = scope();
+  if (!answer) return [`${name}: no scope came, closed ${moved.closes[0] ?? "never"}`];
+  const rows = answer.set as { model: string; key: string; value: unknown }[];
+  const shown = mapRows(new Map(rows.map(({ model, key, value }) => [`${model}:${key}`, canonical(value)])));
+  const expected = mapOf(direct);
+  console.log(`${name}: ${countsOf(shown)}`);
   return [
-    ...(visited.answer === canonical({ actor: null, visit: PLAYER }) &&
-    canonical(visited.map) === canonical(mapOf(beside))
+    ...(answer.actor === undefined && answer.visit === visit
       ? []
-      : [`signed out: a visit got ${visited.answer} with ${countsOf(visited.map)}, not ${countsOf(mapOf(beside))}`]),
-    ...(signedOut.answer === canonical({ actor: null, visit: null }) &&
-    signedOut.map.ExplorerTroops!.length < visited.map.ExplorerTroops!.length
+      : [`${name}: answered for ${answer.actor} visiting ${answer.visit}`]),
+    ...(canonical(shown) === canonical(expected)
       ? []
-      : [`signed out: a sign-out got ${signedOut.answer} with ${countsOf(signedOut.map)}`]),
+      : [`${name}: holds ${countsOf(shown)}, opened directly ${countsOf(expected)}`]),
   ];
 }
 
@@ -311,7 +310,9 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
     const player = openMap(herald.base, PLAYER);
     await until(() => player.snapshotEnded() && hasItsHomeRing(player));
     const played = mapOf(player);
-    const signedOut = await signedOutDifferences(herald.base);
+    const reselected = [];
+    for (const reselection of RESELECTIONS)
+      reselected.push(...(await reselectionDifferences(herald.base, reselection)));
     fake.setHead(WON + 1);
     await herald.untilConfirmed(WON + 1);
     await until(() => player.heard(WON + 1));
@@ -321,7 +322,7 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
     const rival = await firstOpened(herald.base, RIVAL);
     const differences = [
       ...cold,
-      ...signedOut,
+      ...reselected,
       ...(played.TileOpt!.length >= HOME_RING_TILES
         ? []
         : [`season end: the player's map holds ${countsOf(played)}, without its home ring`]),
