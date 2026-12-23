@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Scene } from "three";
+import { PerspectiveCamera, Scene, type Vector2 } from "three";
 import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
 import { pass, uniform } from "three/tsl";
 import { RenderPipeline } from "three/webgpu";
@@ -54,7 +54,7 @@ describe("the map's finish", () => {
     expect(renderer.compileAsync).toHaveBeenCalledWith(model, map.camera, map.scene);
   });
 
-  it("draws through one depth-of-field pass while the studio's lens is set, then straight again, releasing that pass once", () => {
+  it("draws through one depth-of-field pass while the studio's lens is set, then straight again, keeping that pass until the lens is dropped", () => {
     const offscreen = watchOffscreen();
     const renderer = screenRenderer();
     const finish = new MapFinish(renderer as unknown as RendererSurfaceLike);
@@ -69,8 +69,10 @@ describe("the map's finish", () => {
 
     finish.setLens(null);
     finish.render(shot.scene, shot.camera);
-    finish.dispose();
     expect(renderer.render).toHaveBeenCalledWith(shot.scene, shot.camera);
+    expect(offscreen.released()).toEqual([0, 0]);
+    finish.dropLens();
+    finish.dispose();
     expect(offscreen.released()).toEqual([1, 1]);
   });
 
@@ -103,5 +105,20 @@ describe("the map's finish", () => {
     finish.dispose();
     expect(offscreen.released()).toEqual([2, 1]);
     expect(renderer.render).not.toHaveBeenCalled();
+  });
+
+  it("draws a launcher's scene at the size of the picture it fills, not at the canvas's", () => {
+    watchOffscreen();
+    const scenePass = pass(new Scene(), new PerspectiveCamera());
+    const share = vi.spyOn(Object.getPrototypeOf(scenePass), "setResolutionScale");
+    const renderer = {
+      ...screenRenderer(),
+      getRenderTarget: () => ({ width: 1829 }),
+      getDrawingBufferSize: (size: Vector2) => size.set(2560, 1422),
+    };
+    const finish = new MapFinish(renderer as unknown as RendererSurfaceLike);
+    finish.setLens(LENS);
+    finish.render(new Scene(), new PerspectiveCamera());
+    expect(share).toHaveBeenCalledWith(1829 / 2560);
   });
 });

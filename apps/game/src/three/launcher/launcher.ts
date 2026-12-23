@@ -13,6 +13,7 @@ import type { Place, PlaceFiles, PlaceScreen } from "./place";
 
 interface Standing {
   files: PlaceFiles;
+  phone: boolean;
   place: Place;
   camera: PerspectiveCamera;
   walk: CameraWalk;
@@ -43,6 +44,7 @@ const movesAreCut = () => window.matchMedia("(prefers-reduced-motion: reduce)").
 
 export class Launcher {
   private standing: Standing | null = null;
+  private readonly kept = new Set<Standing>();
   private stopLoop: (() => void) | null = null;
   private turn = 0;
 
@@ -58,15 +60,17 @@ export class Launcher {
 
   async goTo<Built extends Place>(files: PlaceFiles<Built>): Promise<Built | null> {
     const turn = ++this.turn;
-    if (this.standing?.files === files) return this.returnTo(this.standing) as Built;
+    const kept = this.keptPlaceOf(files);
+    if (kept) return this.returnTo(kept) as Built;
     const left = this.walkOut();
+    this.keepOnly(settledRenderProfile().standingPlaces - 1);
     const next = await this.build(files, () => this.turn === turn);
     await left;
     if (this.turn !== turn) {
       next?.place.dispose();
       return null;
     }
-    if (next) this.swapTo(next);
+    if (next) this.arriveAt(next);
     return next && (next.place as Built);
   }
 
@@ -84,11 +88,31 @@ export class Launcher {
 
   leaveLand(): void {
     this.pause();
-    this.standing?.place.dispose();
     this.standing = null;
+    this.keepOnly(0);
+  }
+
+  private keptPlaceOf(files: PlaceFiles): Standing | undefined {
+    const { phone } = placeScreen();
+    return [...this.kept].find((kept) => kept.files === files && kept.phone === phone);
+  }
+
+  private keepOnly(count: number): void {
+    const oldestFirst = [...this.kept].filter((kept) => kept !== this.standing);
+    for (const kept of oldestFirst.slice(0, Math.max(0, this.kept.size - count))) {
+      this.kept.delete(kept);
+      kept.place.dispose();
+    }
+  }
+
+  private stand(standing: Standing): void {
+    this.standing = standing;
+    this.kept.delete(standing);
+    this.kept.add(standing);
   }
 
   private returnTo(standing: Standing): Place {
+    this.stand(standing);
     const { place, walk } = standing;
     walk.standAt(() => place.stand(placeScreen()));
     this.show();
@@ -97,6 +121,7 @@ export class Launcher {
 
   private async build(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
     const breathe = inPieces();
+    const { phone } = placeScreen();
     const camera = new PerspectiveCamera(
       40,
       window.innerWidth / window.innerHeight,
@@ -109,7 +134,7 @@ export class Launcher {
     const place = await files.build({ compile, screen: placeScreen, emblemUrl: this.emblemUrl, breathe, isWanted });
     const walk = new CameraWalk(camera, movesAreCut, () => place.stand(placeScreen()));
     if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
-    return { files, place, camera, walk };
+    return { files, phone, place, camera, walk };
   }
 
   private async drawFirstTime(place: Place, camera: PerspectiveCamera, isWanted: () => boolean): Promise<void> {
@@ -121,13 +146,11 @@ export class Launcher {
     });
   }
 
-  private swapTo(next: Standing): void {
-    const left = this.standing;
-    this.standing = next;
+  private arriveAt(next: Standing): void {
+    this.stand(next);
     const move = next.place.arriveFrom?.(placeScreen());
     if (move) void next.walk.arrive(move);
     this.show();
-    left?.place.dispose();
   }
 
   private show(): void {

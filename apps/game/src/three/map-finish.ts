@@ -1,4 +1,4 @@
-import { FloatType, Vector3, type Camera, type Object3D, type Scene } from "three";
+import { FloatType, Vector2, Vector3, type Camera, type Object3D, type Scene } from "three";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
 import type Node from "three/src/nodes/core/Node.js";
@@ -44,19 +44,22 @@ const lensUniforms = (lens: Lens) => ({
 const blursThrough = (lens: Lens) => !lens.grade || lens.bokeh > 0;
 type LensUniforms = ReturnType<typeof lensUniforms>;
 
+const GLOW_SHARE = 0.5;
+
 export class MapFinish {
   private throughLens: ThroughLens | undefined;
   private lens: LensUniforms | null = null;
+  private looksThrough = false;
 
   constructor(private readonly renderer: RendererSurfaceLike) {}
 
   setLens(lens: Lens | null): void {
-    if (!sameLensParts(lens, this.lens)) {
-      this.throughLens?.dispose();
-      this.throughLens = undefined;
-      this.lens = lens ? lensUniforms(lens) : null;
+    this.looksThrough = lens !== null;
+    if (!lens) return;
+    if (!this.lens || !sameLensParts(lens, this.lens)) {
+      this.dropLens();
+      this.lens = lensUniforms(lens);
     }
-    if (!lens || !this.lens) return;
     this.lens.focus.value = lens.focus;
     this.lens.depth.value = lens.depth;
     this.lens.bokeh.value = lens.bokeh;
@@ -64,7 +67,7 @@ export class MapFinish {
   }
 
   render(scene: Object3D, camera: Camera): void {
-    if (!this.lens) {
+    if (!this.lens || !this.looksThrough) {
       this.renderer.render(scene, camera);
       return;
     }
@@ -76,16 +79,19 @@ export class MapFinish {
     await this.renderer.compileAsync?.(object, camera, targetScene);
   }
 
-  dispose(): void {
+  dropLens(): void {
     this.throughLens?.dispose();
     this.throughLens = undefined;
+    this.lens = null;
+  }
+
+  dispose(): void {
+    this.dropLens();
   }
 }
 
-const sameLensParts = (lens: Lens | null, held: LensUniforms | null): boolean =>
-  lens === null || held === null
-    ? lens === held
-    : Boolean(lens.grade) === Boolean(held.grade) && blursThrough(lens) === held.blurs;
+const sameLensParts = (lens: Lens, held: LensUniforms): boolean =>
+  Boolean(lens.grade) === Boolean(held.grade) && blursThrough(lens) === held.blurs;
 
 const setGrade = (held: GradeUniforms, grade: Grade): void => {
   for (const key of ["bloom", "threshold", "contrast", "saturation", "vignette"] as const) held[key].value = grade[key];
@@ -102,6 +108,7 @@ interface LensDrawingRenderer {
   samples?: number;
   reversedDepthBuffer?: boolean;
   getOutputBufferType?(): number;
+  getDrawingBufferSize?(size: Vector2): Vector2;
 }
 
 function createThroughLens(
@@ -121,6 +128,9 @@ function createThroughLens(
   pipeline.outputNode = graded?.shown ?? sharp;
   return {
     render: (shown, viewer) => {
+      const share = pictureShareOfCanvas(renderer);
+      scenePass.setResolutionScale(share);
+      graded?.glow.setResolutionScale(share * GLOW_SHARE);
       scenePass.scene = shown;
       scenePass.camera = viewer;
       pipeline.render();
@@ -130,7 +140,7 @@ function createThroughLens(
   };
 }
 
-function gradePicture(picture: Node<"vec4">, grade: GradeUniforms): { shown: Node<"vec4">; glow: object } {
+function gradePicture(picture: Node<"vec4">, grade: GradeUniforms) {
   const glow = bloom(picture as never, 1, 0.55, 0);
   glow.threshold = grade.threshold as never;
   glow.strength = grade.bloom as never;
@@ -142,6 +152,14 @@ function gradePicture(picture: Node<"vec4">, grade: GradeUniforms): { shown: Nod
   const edge = smoothstep(0.35, 0.95, screenUV.sub(0.5).length().mul(1.25));
   const shown = vec4(crisp.mul(edge.mul(grade.vignette).oneMinus()), 1) as unknown as Node<"vec4">;
   return { shown, glow };
+}
+
+const canvasSize = new Vector2();
+
+function pictureShareOfCanvas(renderer: RendererSurfaceLike): number {
+  const picture = renderer.getRenderTarget?.();
+  const canvas = (renderer as unknown as LensDrawingRenderer).getDrawingBufferSize?.(canvasSize);
+  return picture && canvas ? picture.width / canvas.width : 1;
 }
 
 function matchRendererTarget(renderer: LensDrawingRenderer, scenePass: ReturnType<typeof pass>): void {
