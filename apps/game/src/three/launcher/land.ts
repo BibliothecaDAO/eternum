@@ -273,6 +273,7 @@ async function buildLand(
   };
 
   try {
+    if (set.beasts?.length) sceneLightOf(scene);
     lightHeart();
     terrain.setQuality("high");
     terrain.setGridAtRest(0);
