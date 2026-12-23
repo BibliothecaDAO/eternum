@@ -31,6 +31,15 @@ it("says nothing beside a name, whatever it draws", () => {
   expect(surface.querySelector("[aria-label]")).toBeNull();
 });
 
+it("greys and dims a faded face alone", () => {
+  const faceOf = (node: UiNode): UiNode[] =>
+    node.kind === "image" ? [node] : node.kind === "box" ? node.children.flatMap(faceOf) : [];
+  expect(faceOf(portrait("/knight.webp", false, 48, { faded: true }))).toEqual([
+    expect.objectContaining({ grey: true, opacity: 0.5 }),
+  ]);
+  expect(faceOf(portrait("/knight.webp", false, 48))[0]).not.toHaveProperty("grey");
+});
+
 it("tells its corner marks", () => {
   show(
     portrait("/knight.webp", true, 40, {

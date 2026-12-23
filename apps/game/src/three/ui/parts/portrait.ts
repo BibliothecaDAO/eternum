@@ -7,16 +7,23 @@ type Corner = "topLeft" | "bottomLeft" | "bottomRight";
 interface PortraitOptions {
   border?: UiTint;
   initial?: string;
+  faded?: boolean;
   marks?: Partial<Record<Corner, MarkOptions>>;
 }
 
 const CORNERS = ["topLeft", "bottomLeft", "bottomRight"] as const satisfies readonly Corner[];
 const OVERHANG = 4;
 const RIM_SHARE = 0.075;
+const FADED = 0.5;
 
 export const portraitOf =
   (look: UiLook) =>
-  (url: string | null, own: boolean, size = 28, { border, initial, marks }: PortraitOptions = {}): UiBox => {
+  (
+    url: string | null,
+    own: boolean,
+    size = 28,
+    { border, initial, faded = false, marks }: PortraitOptions = {},
+  ): UiBox => {
     const { tone, type } = look;
     const rim = Math.max(2, Math.round(size * RIM_SHARE));
     const inside = size - rim * 2;
@@ -26,7 +33,7 @@ export const portraitOf =
       return mark ? [{ corner, mark }] : [];
     });
     const face: UiNode = url
-      ? image(url, inside, { radius: inside / 2 })
+      ? image(url, inside, { radius: inside / 2, ...(faded && { grey: true, opacity: FADED }) })
       : row([initial !== undefined && text(initial, type.strong, tone.muted, { lines: 1 })], {
           width: inside,
           height: inside,
