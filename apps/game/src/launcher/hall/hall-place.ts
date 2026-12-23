@@ -1,5 +1,6 @@
 import type { PlaceScreen } from "@/three/launcher/place";
 import { loadingRows, panel, tabs } from "@/three/ui/ui-kit";
+import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, stack, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -22,7 +23,7 @@ const PANEL = {
 } as const;
 const GUEST = { phone: { width: Infinity, edge: 10 }, desktop: { width: 440, edge: 40 } } as const;
 const PLATES = { height: 44, gap: 6 } as const;
-const INSIDE = { side: 32, end: 30 } as const;
+const INSIDE = { side: 16, end: 14 } as const;
 const BESIDE_LIST = 12;
 const ROW_GAP = 8;
 const FOOT = { height: 48, gap: 10 } as const;
@@ -44,9 +45,13 @@ interface HallPanel {
   foot?: UiNode | null;
 }
 
-const boltedPanel = ({ shown, rows, foot }: HallPanel, width: number, tallest: number): UiBox => {
-  const taken = INSIDE.end * 2 + (foot ? FOOT.gap + FOOT.height : 0);
-  return panel({
+const boltedPanel = (shown: HallPanel, width: number, tallest: number): UiBox => {
+  const aroundTheRows = heightWithin(panelWithRowsIn(shown, width, 0), width);
+  return panelWithRowsIn(shown, width, tallest - aroundTheRows);
+};
+
+const panelWithRowsIn = ({ shown, rows, foot }: HallPanel, width: number, maxHeight: number): UiBox =>
+  panel({
     face: "panel",
     section: true,
     label: words.hall.title,
@@ -54,12 +59,11 @@ const boltedPanel = ({ shown, rows, foot }: HallPanel, width: number, tallest: n
     pad: [INSIDE.end, INSIDE.side - BESIDE_LIST, INSIDE.end, INSIDE.side],
     gap: FOOT.gap,
     body: [
-      column(rows, { gap: ROW_GAP, pad: [0, BESIDE_LIST, 0, 0], scroll: { maxHeight: tallest - taken } }),
+      column(rows, { gap: ROW_GAP, pad: [0, BESIDE_LIST, 0, 0], scroll: { maxHeight } }),
       foot && row([foot], { height: FOOT.height, pad: [0, BESIDE_LIST, 0, 0], align: "center", justify: "center" }),
     ],
     attributes: { "data-hall": shown },
   });
-};
 
 const hallOnBar = ({ purse, ways }: HallFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
   placeOnBar(

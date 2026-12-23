@@ -47,7 +47,8 @@ const FRIEND_PORTRAIT = 36;
 const ARROW = 18;
 const ORDER_ICON = 20;
 
-const hallRow = (options: Omit<Parameters<typeof listRow>[0], "bare">): UiBox => listRow({ ...options, bare: true });
+const hallRow = (options: Omit<Parameters<typeof listRow>[0], "bare" | "wraps">): UiBox =>
+  listRow({ ...options, bare: true, wraps: true });
 
 const arrow = (): UiNode => icon(iconUrl("arrow-right"), ARROW);
 
@@ -304,7 +305,6 @@ const realmsRow = (view: HeldRealmsView, { showRealms, linkWallet }: HallLinks):
         lead,
         title: words.yourRealms,
         detail: linkWallet ? words.homeStep.linkWallet : words.profile.noWallet,
-        wraps: true,
         end: linkWallet ? [arrow()] : undefined,
         press: linkWallet ?? undefined,
       });
@@ -369,7 +369,6 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
       lead: [icon(iconUrl("shop"), ROW_ICON)],
       title: words.wallet.spendLords,
       detail: words.wallet.spendLordsLine,
-      wraps: true,
       end: [arrow()],
       press: () => open(FRAGMENTS_PATH),
     }),
@@ -380,7 +379,6 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
       lead: [icon(iconUrl("lock"), ROW_ICON)],
       title: view.prizesGoTo?.name ?? words.profile.noWallet,
       detail: view.prizesGoTo ? shortAddress(view.prizesGoTo.address) : words.wallet.nothingPaysOut,
-      wraps: true,
       end: [arrow()],
       press: linkWallet,
     }),
