@@ -411,10 +411,9 @@ function readRealmSites(
   const reward = sites.find(({ clear }) => clear?.home_id === realm.entity_id && clear.reward)?.clear?.reward;
   return {
     standing: sites.filter(({ clear }) => clear === null),
-    won: reward && {
-      resource: reward.resource_type,
-      amount: Number(reward.amount) / Number(RESOURCE_PRECISION_BIGINT),
-    },
+    won: reward
+      ? { resource: reward.resource_type, amount: Number(reward.amount) / Number(RESOURCE_PRECISION_BIGINT) }
+      : undefined,
   };
 }
 

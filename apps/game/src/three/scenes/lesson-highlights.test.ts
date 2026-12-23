@@ -5,7 +5,7 @@ import { lessonHighlights } from "./lesson-highlights";
 const lit = (col: number, actionType: ActionType): ActionHighlightDescriptor => ({
   hex: { col, row: 0 },
   actionType,
-  kind: "endpoint",
+  kind: "frontier",
   isEndpoint: true,
   isSharedRoute: false,
   pathDepth: 1,

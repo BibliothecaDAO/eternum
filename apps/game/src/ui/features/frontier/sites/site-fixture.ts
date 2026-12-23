@@ -149,8 +149,8 @@ export const campBeside = (
  * attack, 40 to defend, a bar of 120 gaining one a tick, no refund) and its two-minute army tick, over the fixture's
  * rules. Wheat and fish costs in the config are whole units; the rules hold them in the resource precision.
  */
-export const frontierCombatRules = () => {
-  const { damage, stamina } = frontierConfig.configuration.troop;
+export const frontierCombatRules = (stamina = frontierConfig.configuration.troop.stamina) => {
+  const { damage } = frontierConfig.configuration.troop;
   const units = (amount: number) => String(Math.round(amount * Number(RESOURCE_PRECISION_BIGINT)));
   return {
     troop_damage_config: {

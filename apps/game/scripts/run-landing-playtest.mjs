@@ -8,6 +8,7 @@ import { startClient } from "./client-playtest/client-server.mjs";
 import { startLabApi } from "./client-playtest/lab-api.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
+import { FIRST_WIN_SETS } from "./client-playtest/steps/first-win.mjs";
 import { allocateRunDirectory } from "./run-client-playtest.mjs";
 import { PANEL_SWEEP_VIEWPORTS, panelSweepParts } from "./run-panel-sweep.mjs";
 import { verifyPwaBuild } from "./verify-pwa-build.mjs";
@@ -44,6 +45,7 @@ export const LANDING_SCENARIOS = [
 
 const VIEWPORTS = ["1920x1080", "390x844"];
 const SCENARIO_VIEWPORTS = {
+  ...Object.fromEntries(Object.keys(FIRST_WIN_SETS).map((scenario) => [scenario, ["1440x900", "390x844"]])),
   "lab-beasts": ["1440x900", "390x844"],
   "lab-actions-oath-pick": ["1440x900", "390x844"],
   "lab-actions-refills": ["1440x900", "390x844"],

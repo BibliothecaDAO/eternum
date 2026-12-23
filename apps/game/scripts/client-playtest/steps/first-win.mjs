@@ -1,0 +1,212 @@
+import {
+  BUILD_BARRACKS_STEP,
+  LAB_CHAIN_LENGTH,
+  MERGE_STATE,
+  ORDER_LINE,
+  armyOnScreen,
+  attackFromTheSiteCard,
+  cameraAtRest,
+  deployFromTheDock,
+  focusTheArmyFromItsDock,
+  goTo,
+  inScene,
+  labSpireGame,
+  onADesktop,
+  onTheOpenMap,
+} from "./shared.mjs";
+import { completed, failed } from "../evidence.mjs";
+import { VIEWPORT } from "../browser-session.mjs";
+import { readUntil } from "../wait.mjs";
+import { wordAt } from "../../words-table.mjs";
+
+const MOST_TILES = 8;
+const MOST_ATTACKS = 6;
+const LESSON_WAIT_MS = 12_000;
+const ANSWER_WAIT_MS = 15_000;
+const TWO_TILES_AWAY = [
+  [270, 0],
+  [-270, 0],
+  [140, 200],
+  [-150, 200],
+  [135, -190],
+  [-135, -190],
+];
+
+const LESSON = `JSON.stringify((() => {
+  const dock = document.querySelector("[data-tutorial-dock]");
+  return dock && { moment: dock.dataset.tutorialDock, status: dock.dataset.tutorialStatus, form: dock.dataset.tutorialForm, text: dock.textContent };
+})())`;
+const LIT_TILES = `JSON.stringify((window.__eternumMapSelection?.litTiles?.() ?? []).map(({ x, y }) => [Math.round(x - innerWidth / 2), Math.round(y - innerHeight / 2)]))`;
+const FIRST_SITE = `JSON.stringify((() => {
+  const rows = (window.__labChain?.sent ?? []).flatMap(({ answered }) => answered).filter(({ model, value }) => model === "ExpeditionSite" && value);
+  return rows.at(-1)?.value ?? null;
+})())`;
+
+const lessonIs = (browser, moment, status = "showing") =>
+  readUntil(
+    () => browser.read(LESSON),
+    (lesson) => lesson?.moment === moment && lesson.status === status,
+    LESSON_WAIT_MS,
+  );
+
+const answered = (browser, before) =>
+  readUntil(
+    () => browser.read(LAB_CHAIN_LENGTH),
+    (length) => length > before,
+    ANSWER_WAIT_MS,
+  );
+
+const selectedArmy = (browser) => browser.observe().selection?.army ?? null;
+
+async function tapADarkTileTooFar({ browser, extraScreenshot }) {
+  await focusTheArmyFromItsDock(browser);
+  await cameraAtRest(browser);
+  const army = selectedArmy(browser);
+  const at = army && armyOnScreen(browser, army.id);
+  if (!at) return { army };
+  const taps = [];
+  for (const [dx, dy] of TWO_TILES_AWAY) {
+    const offset = [at[0] + dx, at[1] + dy];
+    if (!onTheOpenMap(offset)) continue;
+    browser.tap(offset);
+    const line = await readUntil(() => browser.read(ORDER_LINE), Boolean, 1_500);
+    taps.push({ offset, line, kept: selectedArmy(browser)?.id === army.id });
+    if (line === wordAt("orderRefusal.too-far")) break;
+  }
+  return { army, taps, shown: extraScreenshot("too-far") };
+}
+
+const armyKeptAndToldWhy = ({ played }) =>
+  onADesktop() ||
+  (played.taps?.at(-1)?.line === wordAt("orderRefusal.too-far") && played.taps.every(({ kept }) => kept))
+    ? completed(played)
+    : failed("a dark tile out of reach must say it is too far and keep the army picked", played);
+
+async function exploreTheLitTiles({ browser, extraScreenshot }) {
+  const startedAt = Date.now();
+  const lesson = await lessonIs(browser, "explore");
+  const reveals = [];
+  for (let tiles = 1; tiles <= MOST_TILES; tiles += 1) {
+    if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
+    await readUntil(
+      () => selectedArmy(browser),
+      (army) => army?.orders > 0,
+      ANSWER_WAIT_MS,
+    );
+    await cameraAtRest(browser);
+    const lit = browser.read(LIT_TILES);
+    const target = lit.find(onTheOpenMap);
+    if (tiles === 1 || !target) extraScreenshot(`lit-${tiles}`);
+    if (!target) return { lesson, reveals, lit, stuck: true };
+    const before = browser.read(LAB_CHAIN_LENGTH);
+    if (onADesktop()) browser.rightClick(target);
+    else {
+      browser.tap(target);
+      browser.tap(target);
+    }
+    const sent = await answered(browser, before);
+    reveals.push({ target, lit: lit.length, sent: sent - before });
+    if (sent === before) return { lesson, reveals, stuck: true };
+    if (browser.read(FIRST_SITE)) break;
+  }
+  const found = await lessonIs(browser, "explore", "completed");
+  extraScreenshot("enemy-found");
+  return {
+    lesson,
+    found,
+    reveals,
+    tiles: reveals.length,
+    site: browser.read(FIRST_SITE),
+    tookMs: Date.now() - startedAt,
+  };
+}
+
+const enemyFoundNearHome = ({ played }) =>
+  played.site && played.found?.status === "completed" && played.tiles <= MOST_TILES
+    ? completed(played)
+    : failed(`the lit tiles must lead to an enemy within ${MOST_TILES} tiles`, played);
+
+async function attackUntilWon({ browser, extraScreenshot }) {
+  const startedAt = Date.now();
+  const lesson = await lessonIs(browser, "attack");
+  extraScreenshot("attack-lesson");
+  const fights = [];
+  while (fights.length < MOST_ATTACKS && browser.read(FIRST_SITE)?.clear === null) {
+    const before = browser.read(LAB_CHAIN_LENGTH);
+    const cardOpen = browser.read(MERGE_STATE).buttons.includes("Attack");
+    if (cardOpen) browser.click("Attack");
+    else {
+      if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
+      await attackFromTheSiteCard({ browser });
+    }
+    const sent = await answered(browser, before);
+    fights.push({ cardOpen, sent: sent - before, lesson: browser.read(LESSON)?.text });
+    if (sent === before) break;
+    extraScreenshot(`after-attack-${fights.length}`);
+    await cameraAtRest(browser);
+  }
+  const won = await lessonIs(browser, "attack", "completed");
+  extraScreenshot("won");
+  return {
+    lesson,
+    won,
+    fights,
+    attacks: fights.length,
+    clear: browser.read(FIRST_SITE)?.clear,
+    tookMs: Date.now() - startedAt,
+  };
+}
+
+const wonWithItsReward = ({ played }) =>
+  played.clear?.reward && played.won?.status === "completed"
+    ? completed(played)
+    : failed("the first enemy must fall and its reward be told", played);
+
+async function whatComesNext({ browser, extraScreenshot }) {
+  const next = await readUntil(
+    () => browser.read(LESSON),
+    (lesson) => lesson?.status !== "completed",
+    LESSON_WAIT_MS,
+  );
+  extraScreenshot("next-lesson");
+  return { next, viewport: VIEWPORT };
+}
+
+const FIRST_WIN_STEPS = [
+  { name: "enter-on-realm", watchMs: 3_000, verify: inScene("hex") },
+  BUILD_BARRACKS_STEP,
+  { name: "to-the-map", play: goTo("Map", "map"), watchMs: 1_000, verify: inScene("map") },
+  {
+    name: "deploy",
+    play: async (context) => {
+      const lesson = await lessonIs(context.browser, "deploy");
+      context.extraScreenshot("deploy-lesson");
+      const { locate: _, ...deployed } = await deployFromTheDock(context);
+      return {
+        lesson,
+        ...deployed,
+        armies: await readUntil(
+          () => context.browser.armies(),
+          (armies) => armies.length > 0,
+          ANSWER_WAIT_MS,
+        ),
+      };
+    },
+    watchMs: 1_000,
+    verify: ({ played }) =>
+      played.armies?.length === 1 ? completed(played) : failed("the first army must be deployed", played),
+  },
+  { name: "too-far", play: tapADarkTileTooFar, watchMs: 0, verify: armyKeptAndToldWhy },
+  { name: "explore", play: exploreTheLitTiles, watchMs: 0, verify: enemyFoundNearHome },
+  { name: "attack", play: attackUntilWon, watchMs: 0, verify: wonWithItsReward },
+  { name: "next", play: whatComesNext, watchMs: 0, verify: ({ played }) => completed(played) },
+];
+
+const NEW_REALMS = [1, 2, 3, 4, 5];
+
+export const FIRST_WIN_SETS = Object.fromEntries(
+  NEW_REALMS.map((seed) => [
+    `lab-first-win-${seed}`,
+    { game: labSpireGame(`first-win-${seed}`), steps: FIRST_WIN_STEPS },
+  ]),
+);

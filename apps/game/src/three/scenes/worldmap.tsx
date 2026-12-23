@@ -526,7 +526,7 @@ const SCREEN_CORNERS = [
 const LAND_RING_REACH = { least: 12, most: 60 };
 const EXPLORE_PREWARM_STEP_GAP_MS = 200;
 /** A tile the selected army's routes never reached: out of reach, as the planner says of a target beyond its step. */
-const BEYOND_REACH: OrderRefusal = { reason: "too-far" };
+const BEYOND_REACH = { reason: "too-far" } as const satisfies OrderRefusal;
 const SHORTCUT_NAVIGATION_DURATION_SECONDS = 0;
 const WORLDMAP_CHUNK_PHASE_TIMEOUT_MS = 12_000;
 // Give an exact preparation that is already finishing one render opportunity
@@ -3789,6 +3789,7 @@ export default class WorldmapScene extends WarpTravel {
         ),
     );
 
+    publishMapSelection({ litTiles: () => highlightedHexes.map(({ hex }) => projectHexToScreen(hex, this.camera)) });
     this.updateEntityActionPaths(paths, actionPaths.getRefusals());
     this.highlightHexManager.highlightHexes(highlightedHexes, this.landEdgesOf(selectedEntityId, highlightedHexes));
     this.applyContextualHoverPalette(this.previouslyHoveredHex ?? null);

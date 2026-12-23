@@ -153,6 +153,17 @@ it("hides shop on testnet when fragments are not sold", () => {
   expect(activeOpeningMoment({ ...testnetLowStamina, fragmentsSold: true }, OPENING_RULES, new Set())).toBe("shop");
 });
 
+it("keeps the first steps near home for an army on the Surface, never for one gone below or into the Deep", () => {
+  const deployed = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1 };
+  const found = { ...deployed, hasFoundEnemy: true, enemyStands: true };
+  expect(activeOpeningMoment(deployed, OPENING_RULES, new Set())).toBe("explore");
+  expect(activeOpeningMoment(found, OPENING_RULES, new Set())).toBe("attack");
+  for (const below of [{ inDeep: true }, { inEthereal: true }]) {
+    expect(activeOpeningMoment({ ...deployed, ...below }, OPENING_RULES, new Set())).not.toBe("explore");
+    expect(activeOpeningMoment({ ...found, ...below }, OPENING_RULES, new Set())).not.toBe("attack");
+  }
+});
+
 it("holds own-Aspect lessons while HomeAspect is not yet synced, never defaulting to another Aspect", () => {
   const inDeep = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, inDeep: true };
   expect(activeOpeningMoment(inDeep, { ...OPENING_RULES, ownAspect: undefined }, new Set())).toBeNull();

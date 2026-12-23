@@ -55,6 +55,8 @@ interface OpeningEntry {
   readonly readyWhen?: (rules: OpeningRules) => boolean;
 }
 
+const hasGoneBelow = (ctx: OpeningContext): boolean => ctx.inEthereal || ctx.inDeep;
+
 export const OPENING = {
   "season0-welcome": {
     icon: "hyperstructure",
@@ -91,7 +93,7 @@ export const OPENING = {
     parts: [],
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.hasFoundEnemy,
-    showsWhen: (ctx) => ctx.deployedArmies > 0 && !ctx.hasFoundEnemy,
+    showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && !ctx.hasFoundEnemy,
     completesWhen: (ctx) => ctx.hasFoundEnemy,
   },
   attack: {
@@ -100,7 +102,7 @@ export const OPENING = {
     parts: [],
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.hasWonFight,
-    showsWhen: (ctx) => ctx.deployedArmies > 0 && ctx.enemyStands && !ctx.hasWonFight,
+    showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && ctx.enemyStands && !ctx.hasWonFight,
     completesWhen: (ctx) => ctx.hasWonFight,
     readyWhen: (rules) => rules.firstFight !== undefined,
   },
