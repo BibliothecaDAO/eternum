@@ -5,7 +5,7 @@ import { format } from "prettier";
 
 const STATES = ["rest", "hover", "pressed", "chosen", "off", "mask"];
 const ALWAYS_WORN = ["close"];
-const PLACES = ["chat", "quest", "season", "settings", "shop", "skins"];
+const PLACES = ["back", "chat", "quest", "season", "settings", "shop", "skins"];
 const PICTURES = ["coins", ...PLACES.map((place) => `place-${place}`)];
 const SIGN = "sign-rest";
 
