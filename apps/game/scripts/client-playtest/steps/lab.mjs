@@ -1109,12 +1109,14 @@ function labelsDrawn({ seen, played }) {
 }
 
 async function leaveByTheHud({ browser, owner }) {
-  if (onADesktop()) return leaveByBack({ browser, owner });
-  browser.click("Menu");
-  const exit = await readUntil(() => browser.read(buttonNamed("Exit")), Boolean, SHEET_WAIT_MS);
-  if (!exit) return { missing: "Menu showed no Exit" };
-  browser.click("Exit");
-  return { by: "Menu, Exit", ...(await theLauncher(browser, owner)) };
+  const [panel, way] = onADesktop() ? ["Settings", wordAt("settings.leaveGame")] : ["Menu", "Exit"];
+  browser.click(panel);
+  const offered = await readUntil(() => browser.read(buttonNamed(way)), Boolean, SHEET_WAIT_MS);
+  if (!offered) return { missing: `${panel} showed no ${way}` };
+  const page = browser.read(PAGE_LOADED_AT);
+  browser.click(way);
+  const reached = await theLauncher(browser, owner);
+  return { by: `${panel}, ${way}`, ...reached, loadedAgain: browser.read(PAGE_LOADED_AT) !== page };
 }
 
 async function leaveByBack({ browser, owner }) {
@@ -1123,6 +1125,8 @@ async function leaveByBack({ browser, owner }) {
 }
 
 const LAUNCHER_PLACES = ["/", "/islands"];
+
+const PAGE_LOADED_AT = "JSON.stringify(performance.timeOrigin)";
 
 async function theLauncher(browser, owner) {
   const path = await readUntil(
@@ -1138,6 +1142,7 @@ function onTheAppPage({ played }) {
   if (played.missing) return failed(played.missing, played);
   if (!LAUNCHER_PLACES.includes(played.path))
     return failed(`${played.by} left for ${played.path}, not the launcher`, played);
+  if (played.loadedAgain) return failed(`${played.by} loaded the page again`, played);
   if (played.labels !== null) return failed("the game's label layer stays mounted on the launcher", played);
   return completed({ by: played.by, path: played.path });
 }
