@@ -191,12 +191,13 @@ families share (`shared.mjs`). The build needs no RPC key.
   then changed fails it. `--steps s1-realm-card` enters the game and reads its realm card: it must name its Aspect and
   keep its Order's name to the hover, which it opens. `--steps s1-supply-buy` enters the game on whichever view it
   opens, opens the Shop and buys one Oath Reroll with Fragments: the shop must say it was bought and its card's held
-  count, in words, rise by one. `--steps s1-aspect-step` enters the islands' game with an account that has no realm in
-  it and reads the Aspect step without founding: exactly one Aspect must be preselected, and it reports how long after
-  the Aspects were drawn. `--steps s1-invite-popup` enters the game once and reads the account's counted game opens:
-  before the last no invite popup may open, on the last it must, and its Invite friends must open Referrals. Run it
-  three times, at least ten minutes apart, on an account that has not seen it: a run sooner after the last counted open
-  counts none and is blocked.
+  count, in words, rise by one. `--steps islands-games` presses every Enter the islands offer, one after the other,
+  founding nothing: each must open its own game, on its match or on Create your Realm. `--steps s1-aspect-step` enters
+  the islands' game with an account that has no realm in it and reads the Aspect step without founding: exactly one
+  Aspect must be preselected, and it reports how long after the Aspects were drawn. `--steps s1-invite-popup` enters the
+  game once and reads the account's counted game opens: before the last no invite popup may open, on the last it must,
+  and its Invite friends must open Referrals. Run it three times, at least ten minutes apart, on an account that has not
+  seen it: a run sooner after the last counted open counts none and is blocked.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and

@@ -71,23 +71,29 @@ describe("a rehearsal beside the season", () => {
     clock: { ...frontier.clock, start_main_at: 200 },
   });
 
-  it("keeps the real-speed season as the lead and lists the rehearsal under rehearsals", () => {
+  it("keeps the real-speed season as the lead and lists the rehearsal beside it", () => {
     const board = playBoard(facts({ games: [rehearsal, frontier] }));
     expect([board.lead?.game.game_id, board.lead?.verb]).toEqual([2, "play"]);
-    expect(board.rehearsals.map((item) => [item.game.game_id, item.verb])).toEqual([[4, "play"]]);
+    expect(board.others.map((item) => [item.game.game_id, item.verb])).toEqual([[4, "play"]]);
   });
 
   it("resumes the rehearsal where the player holds a realm in it, after their season", () => {
     const board = playBoard(facts({ games: [withRealm(rehearsal), withRealm(frontier)] }));
     expect([board.lead?.game.game_id, board.lead?.verb]).toEqual([2, "resume"]);
-    expect(board.rehearsals.map((item) => [item.game.game_id, item.verb])).toEqual([[4, "resume"]]);
+    expect(board.others.map((item) => [item.game.game_id, item.verb])).toEqual([[4, "resume"]]);
   });
 
-  it("lists the real-speed final testnet under rehearsals too: its name, not its speed, says it is not the season", () => {
+  it("lists the real-speed final testnet beside the season too: its name, not its speed, says it is not the season", () => {
     const testnet = game("frontier", { game_id: 5, name: "testnet-1795521600", clock_scale: 1 });
     const board = playBoard(facts({ games: [testnet, frontier] }));
     expect([board.lead?.game.game_id, board.lead?.verb]).toEqual([2, "play"]);
-    expect(board.rehearsals.map((item) => [item.game.game_id, item.verb])).toEqual([[5, "play"]]);
+    expect(board.others.map((item) => [item.game.game_id, item.verb])).toEqual([[5, "play"]]);
+  });
+
+  it("lists every other open game once, those not started last", () => {
+    const next = game("frontier", { game_id: 8, status: "Registration" });
+    const board = playBoard(facts({ games: [rehearsal, next, frontier] }));
+    expect([board.lead, ...board.others].map((item) => item?.game.game_id)).toEqual([2, 4, 8]);
   });
 
   it("orders real-speed testnets ahead of newer accelerated rehearsals", () => {
@@ -104,20 +110,20 @@ describe("a rehearsal beside the season", () => {
       clock: { ...frontier.clock, start_main_at: 300 },
     });
     const board = playBoard(facts({ games: [newerRehearsal, testnet] }));
-    expect(board.rehearsals.map((item) => item.game.game_id)).toEqual([5, 6]);
+    expect(board.others.map((item) => item.game.game_id)).toEqual([5, 6]);
   });
 
   it("never places a rehearsal in the lead slot even when it is the only Frontier game, and keeps Play non-empty", () => {
     const board = playBoard(facts({ games: [withRealm(rehearsal)] }));
     expect(board.lead).toBeNull();
-    expect(board.rehearsals.map((item) => [item.game.game_id, item.verb])).toEqual([[4, "resume"]]);
+    expect(board.others.map((item) => [item.game.game_id, item.verb])).toEqual([[4, "resume"]]);
   });
 
   it("never counts an ended rehearsal as a season result or active rehearsal", () => {
     const endedRehearsal = withRealm({ ...rehearsal, status: "Ended" });
     const board = playBoard(facts({ games: [endedRehearsal], finished: [endedRehearsal] }));
     expect(board.lead).toBeNull();
-    expect(board.rehearsals).toEqual([]);
+    expect(board.others).toEqual([]);
   });
 });
 

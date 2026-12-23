@@ -5,6 +5,7 @@ import { holdingsStep, labPayPickerStep, purchasesStep } from "./pay-proof.mjs";
 import { phoneWalletsStep } from "./phone-wallets.mjs";
 import {
   aspectPreselectedStep,
+  islandGamesStep,
   cosmeticsLoadStep,
   invitePopupStep,
   realmCardStep,
@@ -251,6 +252,7 @@ export const STEP_SETS = {
   "s1-supply-buy": { game: FRONTIER, steps: [supplyBuyStep] },
   "s1-realm-card": { game: FRONTIER, steps: [realmCardStep] },
   "s1-invite-popup": { game: FRONTIER, steps: [invitePopupStep] },
+  "islands-games": { game: { home: true }, steps: [islandGamesStep] },
   "s1-aspect-step": { game: { home: true }, steps: [aspectPreselectedStep] },
   "launcher-switches": { game: { home: true }, steps: LAUNCHER_SWITCH_STEPS },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
