@@ -162,7 +162,6 @@ const LAB_WINDOW_SWEEP = {
   recovery: "window-recovery",
   backup: "window-backup",
   code: "window-code",
-  invite: "window-invite",
 } as const satisfies Record<NonNullable<ComponentProps<typeof LabWindow>["shown"]>, PanelSweepId>;
 
 const LAB_CONNECT_SWEEP = {

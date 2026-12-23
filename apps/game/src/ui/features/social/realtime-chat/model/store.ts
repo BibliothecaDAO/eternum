@@ -273,6 +273,7 @@ const initialState: Omit<RealtimeChatStore, "actions"> = {
   activeZoneId: undefined,
   activeThreadId: undefined,
   isShellOpen: false,
+  drafts: {},
   chatRevealed: 0,
   worldZones: {},
   dmThreads: {},
@@ -616,6 +617,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
       }
       set((state) => ({ chatRevealed: state.chatRevealed + 1 }));
     },
+    writeDraft: (conversation, text) => set(({ drafts }) => ({ drafts: { ...drafts, [conversation]: text } })),
     setShellOpen: (isOpen) => {
       const { isShellOpen } = get();
       if (isShellOpen === isOpen) {

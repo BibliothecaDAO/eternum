@@ -14,7 +14,7 @@ import {
   type IconMeaning,
 } from "./icon-meaning";
 import { HexMarker } from "./hex-marker";
-import { aspectCardUrl, realmMeaning, realmMarkerMeaning, rewardChestMeaning } from "./domain-icon-meaning";
+import { realmMeaning, realmMarkerMeaning, rewardChestMeaning } from "./domain-icon-meaning";
 import { sharedWords, aspects, orders, type ResourcesIds } from "@bibliothecadao/types";
 
 describe("semantic icons", () => {
@@ -145,8 +145,6 @@ it("serves the 16 approved Order Facets and 4 Aspect Facets through the facets w
       expect(iconUrl(meaning, pixels)).toBe(`/icons/facets/${pixels}/aspect-${slug}.webp`);
       expect(existsSync(resolve("public", iconUrl(meaning, pixels).slice(1)))).toBe(true);
     }
-    expect(aspectCardUrl(id)).toBe(`/images/aspects/${slug}-card.webp`);
-    expect(existsSync(resolve("public", aspectCardUrl(id).slice(1)))).toBe(true);
     const html = renderToStaticMarkup(<AspectMark aspect={id} size={48} />);
     expect(html).toContain(`data-aspect-mark="${id}"`);
     expect(html).toContain(`alt="${name}"`);

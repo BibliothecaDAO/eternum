@@ -9,6 +9,7 @@ import { LAB_GAME } from "@/testing/frontier/facts";
 import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
 import { LAB_CHAIN_ID } from "./lab-shard";
+import { NEIGHBOUR_REALM } from "./visit-scenario";
 
 it("lets no route open the game before the tab answers the lab's directory, however many ask for the install", async () => {
   // The network's directory, as the live one answers: no lab shard on it.
@@ -22,9 +23,10 @@ it("lets no route open the game before the tab answers the lab's directory, howe
   const directory = (await (await window.fetch("/api/directory")).json()) as { shard: { chainId: string } };
   expect(directory.shard.chainId).toBe(LAB_CHAIN_ID);
   expect(await first).toBe(second);
-  const board = await (await window.fetch(`${LAB_GAME.url}/games/${LAB_GAME.gameId}/leaderboard`)).json();
-  expect(board).toEqual({ game_id: String(LAB_GAME.gameId), mode: "frontier", entries: second.board });
-  expect(board.entries.map((entry: { structure_id: string }) => entry.structure_id)).toHaveLength(2);
+  const neighbours = await (await window.fetch(`${LAB_GAME.url}/games/${LAB_GAME.gameId}/aspects/2/members`)).json();
+  expect(neighbours.members.map((member: { entity_id: string }) => member.entity_id)).toEqual([
+    String(NEIGHBOUR_REALM),
+  ]);
   expect(await identityClient.createInvite()).toEqual({
     code: `lab-aspect-${LAB_GAME.gameId}`,
     aspect: 1,

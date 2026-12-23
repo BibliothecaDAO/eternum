@@ -1,6 +1,6 @@
 import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import type { HeraldFrontierLeaderboardEntry, HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
+import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import type { WorldChatMessage } from "@bibliothecadao/types";
 import {
   nativeFactModels,
@@ -47,7 +47,6 @@ export interface LabScenario {
   history?: HeraldHistoryEvent[];
   farSites?: Record<string, unknown>[];
   historyAnswersAt?: number;
-  board?: HeraldFrontierLeaderboardEntry[];
   startDevice?: () => void;
   wallet?: string;
   asks?: readonly StandingPrompt[];

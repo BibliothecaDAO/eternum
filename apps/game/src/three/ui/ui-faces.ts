@@ -1,24 +1,34 @@
-import { colorOf, type UiInk, type UiPaint } from "./ui-node";
-import type { Disc, DiscName, Letters, SkinState, Surface, SurfaceName, UiSkin } from "./ui-skin";
+import { colorOf, type UiInk, type UiInsets, type UiPaint } from "./ui-node";
+import type { Disc, DiscName, Frame, Letters, SkinState, Surface, SurfaceName, UiSkin } from "./ui-skin";
 import type { UiTile } from "./ui-tile";
 
 export type UiFace = Readonly<Record<Exclude<SkinState, "pressed">, UiPaint>>;
 
 export interface UiFaces {
   surface: Readonly<Record<SurfaceName, UiFace>>;
+  frame: Readonly<Record<SurfaceName, Frame>>;
   disc: Readonly<Record<DiscName, UiFace>>;
 }
 
 export const FACE_RADIUS = 6;
+const UNFRAMED: Frame = { edge: 0, corner: 0 };
+
+export const insideFrame = ({ edge }: Frame, [top, right, bottom, left]: UiInsets): UiInsets => [
+  top + edge,
+  right + edge,
+  bottom + edge,
+  left + edge,
+];
+
 type Lettered = Letters & { states?: Partial<Record<SkinState, Partial<Letters>>> };
 
-const facesOf = <Name extends string, Given>(
+const facesOf = <Name extends string, Given, Told>(
   given: Readonly<Record<Name, Given>>,
-  faceOf: (name: Name, given: Given) => UiFace,
+  faceOf: (name: Name, given: Given) => Told,
 ) =>
   Object.fromEntries(Object.entries<Given>(given).map(([name, each]) => [name, faceOf(name as Name, each)])) as Record<
     Name,
-    UiFace
+    Told
   >;
 
 const inEveryState = (paintOf: (state: SkinState) => UiPaint): UiFace => {
@@ -64,5 +74,9 @@ export const skinFacesOf = (skin: UiSkin): UiFaces => {
       radius: Infinity,
     }));
 
-  return { surface: facesOf(skin.surface, surfaceOf), disc: facesOf(skin.disc, discOf) };
+  return {
+    surface: facesOf(skin.surface, surfaceOf),
+    frame: facesOf(skin.surface, (_, { frame = UNFRAMED }) => frame),
+    disc: facesOf(skin.disc, discOf),
+  };
 };

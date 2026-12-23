@@ -41,7 +41,7 @@ const ROUND = 12;
 export const dayShareScreen = (view: DayShareView, look: HudLook, page: SharePage): UiBox => {
   const widest = Math.min(WIDEST, page.width - (look.phone ? BESIDE.phone : BESIDE.desktop));
   const tallest = page.height - page.headInset - page.footInset - AROUND;
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   const besideThePicture = right + left;
   const { size } = view.card;
   const bare = heightWithin(shareSheet(view, look, null, widest, tallest), widest);

@@ -3,8 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
+import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
-import { column, image, row, stack, text, type UiColor, type UiNode, type UiPaint } from "./ui-node";
+import { column, image, row, stack, text, type UiColor, type UiMove, type UiNode, type UiPaint } from "./ui-node";
 import { textLines, textWidth } from "./ui-type";
 import { type UiPainter, UiView } from "./ui-view";
 
@@ -317,7 +318,7 @@ it("keeps a mark and its number on one line, and breaks a word longer than the l
 });
 
 it("draws what a view holds where the view stands, its named parts with it, and nothing while it answers none", () => {
-  let at: { x: number; y: number; scale: number } | null = { x: 30, y: 20, scale: 2 };
+  let at: UiMove | null = { x: 30, y: 20, scale: 2, strength: 0.5 };
   const moves: unknown[] = [];
   const lines: string[] = [];
   const painter: UiPainter = {
@@ -340,7 +341,7 @@ it("draws what a view holds where the view stands, its named parts with it, and 
     view.draw(painter);
     const label = surface.querySelector<HTMLElement>('[aria-label="Label"]')!;
     const content = label.parentElement!;
-    expect(moves).toEqual([{ x: 20, y: 20, scale: 2 }]);
+    expect(moves).toEqual([{ x: 20, y: 20, scale: 2, strength: 0.5 }]);
     expect(content.style.transform).toBe("translate(30px,20px) scale(2)");
     expect(label.style.pointerEvents).toBe("none");
     at = null;
@@ -443,4 +444,66 @@ it("lets a press through a part that draws nothing and does nothing, and keeps o
   const taking = ["Plate", "Round a picture", "Round a plate", "Tells", "Drags", "Off", "Waits"];
   expect(taking.filter(takes)).toEqual(taking);
   expect(surface.querySelector("button")!.style.pointerEvents).toBe("auto");
+});
+
+it("keeps a long tip inside a page narrower than the tip's widest", () => {
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    (words) => column([text(words, TYPE.label, INK)]),
+    344,
+  ).place(column([], { element: { tag: "span", tip: "Open slot ".repeat(20) } }), 0, 0, 40, 40);
+  expect(placed.tip!.width).toBeLessThanOrEqual(344);
+  expect(placed.tip!.children[0]!.lines.length).toBeGreaterThan(1);
+});
+
+it("keeps a chat on its newest line, says when the reader leaves it or comes back, and shows a line it calls", async () => {
+  const moved = vi.fn();
+  const LINE = 20;
+  const show = (count: number, called?: { line: number; when: string }) =>
+    view.show(() =>
+      column([
+        column(
+          Array.from({ length: count }, (_, line) =>
+            column([text(`Line ${line}`, TYPE.label, INK)], {
+              key: `line-${line}`,
+              height: LINE,
+              element: { tag: "li", showWhen: called?.line === line ? called.when : undefined },
+            }),
+          ),
+          { height: 100, scroll: { latest: { moved } }, element: { tag: "ul" } },
+        ),
+      ]),
+    );
+  const topOf = (line: number) => {
+    let top = Number.NaN;
+    const note = (_x: number, y: number, said: string) => void (said === `Line ${line}` && (top = y));
+    view.draw({ plate: () => {}, ring: () => {}, moved: (_by, draw) => draw(), image: () => {}, line: note });
+    return top;
+  };
+  const isSeen = (line: number) => topOf(line) >= 0 && topOf(line) < 100;
+
+  show(30);
+  await vi.waitFor(() => expect([isSeen(29), isSeen(0)]).toEqual([true, false]));
+  show(31);
+  expect(isSeen(30)).toBe(true);
+  expect(moved).not.toHaveBeenCalled();
+
+  wheel(-200);
+  expect(moved.mock.calls).toEqual([[false]]);
+  const read = topOf(18);
+  expect(read).toBeGreaterThan(0);
+  show(32);
+  expect([topOf(18), isSeen(31)]).toEqual([read, false]);
+
+  const focused = document.activeElement;
+  show(32, { line: 2, when: "1" });
+  view.advance(10);
+  expect([isSeen(2), document.activeElement === focused]).toEqual([true, true]);
+  wheel(1_000_000);
+  expect(moved.mock.calls.at(-1)).toEqual([true]);
+  show(32, { line: 2, when: "1" });
+  expect(isSeen(31)).toBe(true);
+  show(32, { line: 2, when: "2" });
+  view.advance(10);
+  expect(isSeen(2)).toBe(true);
 });

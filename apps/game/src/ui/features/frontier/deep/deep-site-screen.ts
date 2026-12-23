@@ -59,7 +59,7 @@ const inFightOrder = (slots: readonly DeepGarrisonSlot[]) => [...slots].sort((le
 
 export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: FrameSpace): UiBox => {
   const { site, ring, guard, picked } = view;
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   const place = ring === 0 ? words.deep.tag.heart : words.deep.tag.ring(ring);
   return kitOf(look).frame({
     title: deepSiteName(site),

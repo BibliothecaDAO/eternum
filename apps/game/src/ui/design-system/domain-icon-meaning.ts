@@ -1,7 +1,6 @@
 import { homeIcon, homeKind, realmSkinPainting, type HomePaintingKind } from "./home-icons";
 import {
   ARMY_RELIC_KINDS,
-  aspectName,
   BuildingType,
   type DeepSiteFamily,
   deepSites,
@@ -264,10 +263,6 @@ export function rewardChestMeaning(band?: number, opened = false): IconMeaning {
   if (band === undefined) return "reward-chest";
   if (!Number.isInteger(band) || band < 0 || band > 4) throw new Error(`Unknown reward chest band: ${band}`);
   return `reward-chest-${band}${opened ? "-opened" : ""}` as IconMeaning;
-}
-
-export function aspectCardUrl(aspect: AspectId): string {
-  return `/images/aspects/${aspectName(aspect).toLowerCase()}-card.webp`;
 }
 
 const SHOP_ITEM_MEANINGS = {

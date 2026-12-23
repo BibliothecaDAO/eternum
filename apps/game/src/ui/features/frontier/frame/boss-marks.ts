@@ -25,7 +25,7 @@ export const bossBar = ({ kind, now }: StandingBoss, look: HudLook, room: number
   return kitOf(look).panel({
     face: "strip",
     width: Math.min(room, BAR_WIDTH),
-    pad: [4, 16, 4, 8],
+    pad: [0, 12, 0, 4],
     label: name,
     attributes: { "data-boss-bar": "" },
     body: [

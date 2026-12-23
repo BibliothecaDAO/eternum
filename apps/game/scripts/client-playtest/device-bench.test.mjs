@@ -33,6 +33,7 @@ const signedInPage = (frameRecord = {}) => {
      <div data-play-item="0x1:7"><button data-play-verb="play" data-press="play">Play</button></div>
      <button data-day-continue data-press="day summary"></button>
      <nav aria-label="Places"><button aria-label="${wordAt("chatWord")}" data-press="chat"></button></nav>
+     <section data-chat-pane><button aria-label="${wordAt("close")}" data-press="chat closed"></button></section>
      <div data-place-switch data-place="${SURFACE}">
        <button aria-label="${wordAt("realm")}" data-press="realm"></button>
        <button data-place-pill aria-expanded="false" data-press="layer menu"></button>
@@ -136,7 +137,7 @@ it("opens a signed-in game only by its map link and presses only Chat and the pl
   expect(device.navigated).toEqual([GAME_URL, GAME_URL]);
   expect(page.pressed).toEqual([
     "chat",
-    "chat",
+    "chat closed",
     "layer menu",
     "realm",
     "layer menu",

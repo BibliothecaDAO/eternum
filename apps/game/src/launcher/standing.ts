@@ -5,6 +5,7 @@ import type { Launcher } from "@/three/launcher/launcher";
 import type { Place, PlaceFiles } from "@/three/launcher/place";
 import type { SeasonPlace } from "@/three/launcher/season";
 import type { SkinsPlace } from "@/three/launcher/skins";
+import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
 import { GraphicsBlockedError } from "@/three/renderer-backend";
 import { IS_MOBILE } from "@/ui/config";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -49,7 +50,7 @@ interface StandingState {
   drawn: boolean;
   share: number;
   trouble: PlaceTrouble | null;
-  leftMatch: boolean;
+  opened: boolean;
 }
 
 export const useStandingPlace = create<StandingState>()(() => ({
@@ -58,7 +59,7 @@ export const useStandingPlace = create<StandingState>()(() => ({
   drawn: false,
   share: 0.2,
   trouble: null,
-  leftMatch: false,
+  opened: false,
 }));
 
 interface PlacesOfTheirOwn {
@@ -77,7 +78,7 @@ const startLauncher = async (): Promise<Launcher> => {
     lateLoads.load(() => import("@/three/launcher/launcher")),
     lateLoads.load(() => import("@/three/app-screen")),
   ]);
-  return new Launcher(await openAppScreen(IS_MOBILE), iconUrl("order-brilliance"));
+  return new Launcher(await openAppScreen(IS_MOBILE, wantsLessMotion), iconUrl("order-brilliance"));
 };
 
 const openLauncher = (): Promise<Launcher> => {
@@ -91,18 +92,17 @@ const openLauncher = (): Promise<Launcher> => {
 const isWanted = (name: PlaceName): boolean => useStandingPlace.getState().wanted === name;
 
 export async function enterPlace(name: PlaceName): Promise<void> {
-  useStandingPlace.setState(({ leftMatch }) => ({
-    wanted: name,
-    trouble: null,
-    share: 0.3,
-    leftMatch: leftMatch && name === "home",
-  }));
+  useStandingPlace.setState({ wanted: name, trouble: null, share: 0.3 });
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
     if (!isWanted(name)) return;
     useStandingPlace.setState({ share: 0.5 });
-    const place = await walker.goTo(files, () => useStandingPlace.setState({ share: 0.8 }));
-    if (place && isWanted(name)) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1 });
+    const place = await walker.goTo(files, {
+      loaded: () => useStandingPlace.setState({ share: 0.8 }),
+      covered: () => useStandingPlace.setState({ standing: null, drawn: true }),
+    });
+    if (place && isWanted(name))
+      useStandingPlace.setState({ standing: { name, place }, drawn: true, opened: true, share: 1 });
   } catch (error) {
     console.error("launcher_place_failed", error);
     const trouble = error instanceof GraphicsBlockedError ? "blocked" : "failed";
@@ -110,8 +110,10 @@ export async function enterPlace(name: PlaceName): Promise<void> {
   }
 }
 
+export const dropStandingPlace = (): void => useStandingPlace.setState({ standing: null });
+
 export function leavePlaces(): void {
-  useStandingPlace.setState({ wanted: null, standing: null });
+  useStandingPlace.setState({ wanted: null });
   void pauseUnlessEntered();
 }
 
@@ -125,12 +127,15 @@ async function pauseUnlessEntered(): Promise<void> {
 
 export async function walkIntoMatch(): Promise<void> {
   const walker = await launcher;
-  await walker?.walkOut();
+  await walker?.leavePlace();
+}
+
+export function endTravelTo(name: PlaceName): void {
+  if (isWanted(name)) void launcher?.then((walker) => walker.endTravel());
 }
 
 export async function leaveLand(): Promise<void> {
   leavePlaces();
-  useStandingPlace.setState({ leftMatch: true });
   const walker = await launcher;
   if (useStandingPlace.getState().wanted !== null) return;
   walker?.leaveLand();
@@ -140,7 +145,7 @@ export async function leaveLand(): Promise<void> {
 export const prepareNeighbours = (name: PlaceName, neighbours: readonly PlaceName[]): void => {
   void openLauncher()
     .then((walker) =>
-      walker.loadAhead(
+      walker.buildAhead(
         neighbours.map((neighbour) => PLACE_FILES[neighbour]),
         () => isWanted(name),
       ),

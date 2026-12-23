@@ -461,26 +461,6 @@ a.ui-button {
   opacity: 0.45;
 }
 
-/* ── Seat: a player's seat to a watching viewer (side-colours-3): their initial on their seat's colour (`--seat`), the
-   cue that does not need colour vision. The same on a map token's disk and in the standings. ── */
-.ui-seat {
-  display: inline-block;
-  width: 15px;
-  height: 15px;
-  flex: none;
-  border-radius: var(--hud-radius-round);
-  background: var(--seat);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
-  color: rgb(var(--hud-dark));
-  font-size: 10px;
-  font-weight: var(--hud-weight-strong);
-  line-height: 15px;
-  text-align: center;
-}
-.ui-seat[data-ink="light"] {
-  color: rgb(var(--hud-ink));
-}
-
 .ui-dial {
   position: relative;
   display: inline-flex;
@@ -1928,19 +1908,6 @@ button.ui-relic:focus-visible {
 :is(.ui-switch, .ui-check):is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
   opacity: 0.45;
-}
-.ui-setting {
-  display: flex;
-  min-height: var(--hud-control);
-  align-items: center;
-  gap: theme(spacing.3);
-  border-bottom: 1px solid var(--hud-divider);
-  padding: theme(spacing.2) 0;
-}
-.ui-setting__name {
-  flex: 1;
-  color: rgb(var(--hud-ink));
-  font-weight: var(--hud-weight-title);
 }
 
 /* ── Confirm: a question that stops the task, what it costs, the way back and the verb. ── */

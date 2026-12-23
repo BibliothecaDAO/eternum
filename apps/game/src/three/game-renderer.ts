@@ -76,7 +76,10 @@ export default class GameRenderer {
   private rendererFrameFailureCircuit?: RendererFrameFailureCircuit;
   private readonly handleWindowResize = () => this.onWindowResize();
 
-  constructor(gameContext: SetupResult) {
+  constructor(
+    gameContext: SetupResult,
+    private readonly wantsLessMotion: () => boolean,
+  ) {
     this.game = gameContext;
 
     const runtimeAssembly = createGameRendererRuntimeAssembly({
@@ -122,7 +125,7 @@ export default class GameRenderer {
   }
 
   private async takeScreen(): Promise<void> {
-    const screen = await openAppScreen(this.isMobileDevice);
+    const screen = await openAppScreen(this.isMobileDevice, this.wantsLessMotion);
     if (this.isDestroyed) return;
     this.screen = screen;
     this.renderer = screen.renderer;

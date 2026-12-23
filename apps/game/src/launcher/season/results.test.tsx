@@ -140,12 +140,9 @@ it.each([390, 1440])("draws Season 1 from its saved board with no shard listed, 
   const page = await open(SEASON_ONE, width);
   await settled(() => expect(boardIn(page)).toContain("Volcanic"));
   expect(page.textContent).toContain(words.aspectPage.won("Havoc"));
-  expect([...page.querySelectorAll("[data-aspect-id]")].map((card) => card.getAttribute("data-height"))).toEqual([
-    "1077",
-    "4925",
-    "10000",
-    "3497",
-  ]);
+  expect([...page.querySelectorAll("[data-aspect-id]")].map((card) => card.getAttribute("data-height"))).toEqual(
+    width === 390 ? ["10000", "4925", "3497", "1077"] : ["1077", "4925", "10000", "3497"],
+  );
   expect(boardIn(page)).toContain(words.season.globalRoster(1204));
   expect(boardIn(page)).toContain(words.recap.seasonOneScale);
   expect(page.querySelector("[data-result]")).toBeNull();

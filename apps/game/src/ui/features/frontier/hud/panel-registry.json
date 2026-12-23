@@ -316,7 +316,7 @@
     "label": "Chat",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-chat-pane], section[aria-label='Chat']",
+    "selector": "html[data-screen-holder='match'] [data-chat-pane]",
     "local": {
       "kind": "lab-game",
       "scenario": "panels",
@@ -332,7 +332,7 @@
     "label": "Settings",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-kit-sheet][aria-label='Settings']",
+    "selector": "html[data-screen-holder='match'] [role='dialog'][aria-label='Settings']",
     "local": {
       "kind": "lab-game",
       "scenario": "panels",
@@ -835,19 +835,6 @@
     "local": {
       "kind": "route",
       "path": "/lab/app/wallet-ready/window/code"
-    },
-    "dev": {
-      "action": "lab-only"
-    }
-  },
-  "window-invite": {
-    "label": "Invite friends",
-    "category": "shell-modal",
-    "viewports": ["desktop", "phone"],
-    "selector": "[role='dialog']",
-    "local": {
-      "kind": "route",
-      "path": "/lab/app/wallet-ready/window/invite"
     },
     "dev": {
       "action": "lab-only"

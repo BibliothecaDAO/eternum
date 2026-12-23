@@ -3,6 +3,7 @@ import type { RendererBackend, RendererFramePipeline, RendererSurfaceLike } from
 import { interfaceRatio } from "@/three/ui/stage-size";
 import type { UiStageSize } from "@/three/ui/ui-canvas";
 import { UiStage } from "@/three/ui/ui-stage";
+import type { TravelLook } from "@/three/ui/ui-travel";
 
 import { type GameLayers, gameLayers } from "./game-layers";
 
@@ -69,6 +70,19 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
   renderFrame(pipeline: RendererFramePipeline): void {
     if (this.layers.takeChanged()) this.stage.invalidate();
     this.stage.renderFrame(pipeline);
+  }
+
+  showTravel(look: TravelLook): void {
+    this.stage.showTravel(look);
+  }
+
+  readyTravel(): Promise<void> {
+    return this.stage.readyTravel();
+  }
+
+  renderCovered(sceneName: string): void {
+    if (this.layers.takeChanged()) this.stage.invalidate();
+    this.stage.present(sceneName);
   }
 
   prepareFrame({ mainScene, mainCamera }: RendererFramePipeline): void {

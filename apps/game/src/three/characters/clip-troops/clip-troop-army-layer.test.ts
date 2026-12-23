@@ -130,6 +130,20 @@ describe("the clip troop army layer", () => {
     expect(drawnClip(scene, 7)!.position.x).toBe(3);
   });
 
+  it.each([true, false])("prepares a troop as it will be drawn, its shadow cast: %s", async (casts) => {
+    const template = fakeClipTroopTemplate(["idle"]);
+    const body = new Mesh();
+    template.scene.add(body);
+    const prepared: boolean[] = [];
+    const layer = new ClipTroopArmyLayer(new Scene(), async () => void prepared.push(body.castShadow), {
+      loadTemplate: async () => template,
+    });
+    layer.setShadowsEnabled(casts);
+    await layer.prewarmTemplates([TroopType.Knight]);
+    expect(prepared).toEqual([casts]);
+    layer.dispose();
+  });
+
   it("compiles decoded troop templates through compilePipelines during prewarm before actors spawn", async () => {
     const scene = new Scene();
     const compilePipelines = vi.fn<PipelineCompiler>(async () => {});

@@ -40,7 +40,7 @@ type PopoverCoords = { x: number; top?: number; bottom?: number };
 
 export const HudPopoverRoot = createContext<{ node: HTMLElement | null; scale: number }>({ node: null, scale: 1 });
 
-export const useHudPixels = (): ((pagePixels: number) => number) => {
+const useHudPixels = (): ((pagePixels: number) => number) => {
   const { scale } = useContext(HudPopoverRoot);
   return useCallback((pagePixels: number) => pagePixels / scale, [scale]);
 };

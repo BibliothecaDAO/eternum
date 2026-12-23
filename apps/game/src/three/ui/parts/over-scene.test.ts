@@ -3,8 +3,8 @@ import { beforeEach, expect, it } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { sizeWithin } from "../ui-layout";
-import { bigButton } from "../ui-kit";
-import type { UiElement, UiNode } from "../ui-node";
+import { bigButton, bigTitle } from "../ui-kit";
+import type { UiElement, UiMove, UiNode } from "../ui-node";
 
 beforeEach(giveTestPageAnInterfaceSurface);
 
@@ -36,4 +36,35 @@ it("shows the gold button waiting while it has nothing to do yet, off when turne
   expect(off!.attributes).toEqual({ disabled: "" });
   expect(ready!.press).toBe(go);
   expect(ready!.attributes).toBeUndefined();
+});
+
+const viewsOf = (node: UiNode): (() => UiMove | null)[] =>
+  node.kind === "box" ? [...(node.view ? [node.view] : []), ...node.children.flatMap(viewsOf)] : [];
+
+const movesAt = (passed: number, isStill = false) =>
+  viewsOf(
+    bigTitle("Victory", {
+      bursts: true,
+      pageWidth: 390,
+      notes: [],
+      lastsMs: 1_500,
+      passedMs: () => passed,
+      isStill: () => isStill,
+    }),
+  ).map((view) => view());
+
+it("opens a bursting title's ring as its word drops in, then fades the whole", () => {
+  const [whole, ring, word] = movesAt(0);
+  expect(whole).toMatchObject({ strength: 1 });
+  expect(ring).toMatchObject({ scale: 0.15, strength: 1 });
+  expect(word).toMatchObject({ y: -40, strength: 0 });
+  expect(movesAt(700).slice(1)).toMatchObject([
+    { scale: 1, strength: 0 },
+    { y: 0, strength: 1 },
+  ]);
+  expect(movesAt(1_500)[0]).toMatchObject({ strength: 0 });
+});
+
+it("stands a bursting title still, with no ring, for a player who wants less motion", () => {
+  expect(movesAt(0, true)).toEqual([{ x: 0, y: 0, scale: 1, strength: 1 }, null, { x: 0, y: 0, scale: 1 }]);
 });

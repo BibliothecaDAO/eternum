@@ -108,6 +108,7 @@ import {
   skipTheTutorial,
   spireArmyPicked,
   spireCardOffers,
+  pressPlace,
   visitFromTheBoard,
   waitFor,
   zoomCloser,
@@ -288,11 +289,7 @@ export const ASPECT_SETTLE_STEPS = [
       const choosing = extraScreenshot("aspect-choice");
       if (sent !== 0 || !askedForAnAspect(choices)) return { choices, sent, choosing };
       const order = await chooseAspect(browser, "Havoc");
-      const opensOnRealm = await waitFor(
-        browser,
-        (seen) => seen.playable && isIn(seen, "Realm", "hex"),
-        PLAYABLE_WAIT_MS,
-      );
+      const opensOnRealm = await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), PLAYABLE_WAIT_MS);
       const founded = browser.read(`JSON.stringify(
         (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason")
       )`);
@@ -576,6 +573,12 @@ const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
 async function openARivalsPage({ browser, extraScreenshot }) {
   const game = browser.read("JSON.stringify(location.href)");
   browser.run(["open", `${new URL(game).origin}${LAB_SEASON_BOARD}`]);
+  await readUntil(
+    () => browser.read(`Boolean(document.querySelector(${JSON.stringify(RIVAL_ROW)}))`),
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  const board = extraScreenshot("season-board");
   const row = await readUntil(() => browser.read(RIVAL_ROW_CENTRE), Boolean, PLAYABLE_WAIT_MS);
   if (row) browser.run(["batch", `mouse move ${row.x} ${row.y}`, "mouse down", "mouse up"]);
   const page = row ? await readUntil(() => browser.read(PLAYER_PAGE_SHOWN), Boolean, PLAYABLE_WAIT_MS) : null;
@@ -583,7 +586,7 @@ async function openARivalsPage({ browser, extraScreenshot }) {
   const shot = extraScreenshot("player-page");
   browser.run(["open", game]);
   await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
-  return { row: row?.text ?? null, page, path, shot };
+  return { row: row?.text ?? null, page, path, board, shot };
 }
 
 export const PLAYER_PAGE_STEPS = [
@@ -1314,11 +1317,16 @@ const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui
   .map(({ name, box }) => name + " at " + [box.left, box.top, box.right, box.bottom].map(Math.round).join(",")))`;
 
 async function visitTheNeighbour({ browser }) {
-  const row = await visitFromTheBoard(browser, 1);
+  const row = await visitFromTheBoard(browser, 0);
   if (!row) return { row };
+  const map = await waitFor(browser, (seen) => seen.playable && onTheMap(seen), SCENE_WAIT_MS);
+  if (!map) return { row, map };
+  await pressPlace(browser, "Realm");
   const realm = await waitFor(browser, (seen) => seen.playable && onTheBoard(seen), SCENE_WAIT_MS);
-  return { row, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
+  return { row, map, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };
 }
+
+const onTheMap = (seen) => seen.scene === "map" && seen.rendered === "map";
 
 const onTheBoard = (seen) => seen.scene === "hex" && seen.rendered === "hex";
 
@@ -1333,6 +1341,7 @@ async function theBoardDrawn(browser) {
 
 function visitingTheirRealm({ played, seen }) {
   if (!played.row) return blocked("the Season's board listed no other realm to visit", played);
+  if (!played.map) return failed("the visit never opened the map", played);
   if (!played.realm || !onTheBoard(seen)) return failed("the visited realm never opened", played);
   if (!played.foot) return failed("the visit's foot with Leave is not shown", played);
   return (
@@ -1667,7 +1676,7 @@ export const WHATS_NEW_STEPS = [
   {
     name: "note-on-entry",
     play: async ({ browser }) => {
-      await waitFor(browser, (seen) => seen.playable && isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
+      await waitFor(browser, (seen) => isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
       const overTheLesson = await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS);
       await skipTheTutorial(browser);
       return { overTheLesson, lines: await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS) };
@@ -2528,8 +2537,7 @@ export const everyStock = (tiles) => tiles.includes("fragments") && tiles.includ
 
 const FAR_PLACES = { structure: 8, army: 211 };
 
-const farPlaceChip = (kind) =>
-  `section[aria-label="${HUD_WORDS.chat}"] [data-place-key$="/${kind}:${FAR_PLACES[kind]}"] button`;
+const farPlaceChip = (kind) => `[data-chat-pane] [data-place-key$="/${kind}:${FAR_PLACES[kind]}"]`;
 
 const FAR_PLACE_WAIT_MS = 20_000;
 

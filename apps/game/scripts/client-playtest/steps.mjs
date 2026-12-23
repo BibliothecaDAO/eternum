@@ -46,6 +46,7 @@ import {
   labDayTurnSteps,
 } from "./steps/day-turn.mjs";
 import { STORES_GAME } from "./steps/stores.mjs";
+import { FIRST_WIN_SETS } from "./steps/first-win.mjs";
 import { LAB_AMBUSH_STEPS, LAB_AMBUSHED_DAY_STEPS } from "./steps/ambush.mjs";
 import {
   ASPECT_SETTLE_INVITED_STEPS,
@@ -205,6 +206,7 @@ const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
 })())`;
 
 export const STEP_SETS = {
+  ...FIRST_WIN_SETS,
   "army-stock": {
     game: FRONTIER,
     steps: [
@@ -665,7 +667,7 @@ export const STEP_SETS = {
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                open: Boolean(document.querySelector('${onADesktop() ? "[data-chat-pane] " : ""}section[aria-label="${HUD_WORDS.chat}"]')),
+                open: Boolean(document.querySelector('[data-chat-pane]')),
               })`),
             (state) => state.open,
             SHEET_WAIT_MS,
@@ -708,25 +710,30 @@ export const STEP_SETS = {
         name: "panel-settings",
         watchMs: 0,
         play: async ({ browser, extraScreenshot }) => {
-          if (!browser.read(`Boolean(document.querySelector('.ui-settings'))`))
-            await openPlace(browser, HUD_WORDS.settings);
+          const isOpen = (label) =>
+            browser.read(`Boolean(document.querySelector('[role="dialog"][aria-label="${label}"]'))`);
+          if (!isOpen(HUD_WORDS.settings)) await openPlace(browser, HUD_WORDS.settings);
+          await readUntil(() => isOpen(HUD_WORDS.settings), Boolean, SHEET_WAIT_MS);
+          browser.click(wordAt("settings.graphics"));
           const ready = await readUntil(
             () =>
               browser.read(`JSON.stringify({
-                rows: [...document.querySelectorAll('.ui-settings .ui-setting__name')].map((name) => name.textContent),
-                qualities: [...document.querySelectorAll('.ui-settings .ui-setting')]
-                  .filter((row) => row.querySelector('.ui-setting__name')?.textContent === 'Quality')
-                  .flatMap((row) => [...row.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)),
+                qualities: [...document.querySelectorAll('[role="tablist"][aria-label="${wordAt("settings.quality")}"] [role="tab"]')]
+                  .map((tab) => tab.textContent),
               })`),
             (state) => state.qualities.length > 0,
             SHEET_WAIT_MS,
           );
           const shot = extraScreenshot("settings");
           browser.run(["press", "Escape"]);
+          await readUntil(() => isOpen(HUD_WORDS.settings), Boolean, SHEET_WAIT_MS);
+          browser.run(["press", "Escape"]);
           return { ...ready, shot };
         },
         verify: ({ played }) =>
-          played.qualities.length > 0 ? completed(played) : failed("Settings must open with its Quality row", played),
+          played.qualities.length > 0
+            ? completed(played)
+            : failed("Settings must open Graphics with its Quality choices", played),
       },
     ],
   },

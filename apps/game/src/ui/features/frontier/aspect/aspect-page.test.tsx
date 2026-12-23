@@ -1,7 +1,15 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { NEIGHBOUR_REALM, visitScenario } from "@/lab/game/visit-scenario";
+import { drawPart } from "@/testing/drawn-part";
 import { InGame } from "@/testing/in-game";
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { setActiveGame } from "@/runtime/world";
+import { framePlaces } from "@/three/game-ui/frame-places";
+import { hudLook } from "@/three/ui/hud-look";
 import { expiredRaceScenario, raceScenario } from "@/lab/game/race-scenario";
 import { rowsOf, wire } from "@/testing/frontier/facts";
 import { NativeFactStore, readRaceBoard } from "@bibliothecadao/eternum/game-client";
@@ -57,11 +65,13 @@ describe("the race board from native facts", () => {
     };
     const page = seasonBoard(board, named, new Map());
     const threshold = store.require("DeepRules", { game_id: 1 }).altar_threshold;
-    expect(page.race.map((row) => [row.aspectId, row.rank, row.height, row.own, row.altar])).toEqual([
-      [2, 1, 64_000, false, { charge: 0, threshold }],
-      [1, 2, 52_000, true, { charge: 900, threshold }],
-      [3, 3, 28_000, false, { charge: 0, threshold }],
-      [4, 4, 9_000, false, { charge: 0, threshold }],
+    expect(
+      page.cards.map((row) => [row.aspectId, row.height, row.finishHeight, row.members, row.own, row.altar]),
+    ).toEqual([
+      [2, 64_000, board.rules.height, 2, false, { charge: 0, threshold }],
+      [1, 52_000, board.rules.height, 2, true, { charge: 900, threshold }],
+      [3, 28_000, board.rules.height, 2, false, { charge: 0, threshold }],
+      [4, 9_000, board.rules.height, 1, false, { charge: 0, threshold }],
     ]);
     expect(
       page.rosters.map(({ aspect, roster }) => [aspect, roster.members.map(({ entity_id }) => entity_id)]),
@@ -142,31 +152,37 @@ it("reads an expired race from its final snapshot without inventing a finisher",
   expect(seasonBoard(board, () => null, new Map()).result).toEqual({ winner: null });
 });
 
-describe("the Season page before its board can be drawn", () => {
+describe("the Season page", () => {
   const shown = (store: NativeFactStore) => {
-    configManager.setActiveGame(1);
-    const host = document.body.appendChild(document.createElement("div"));
-    const root = createRoot(host);
+    giveTestPageAnInterfaceSurface();
+    setActiveGame({ chainId: "SHARD", gameId: 1, name: "SHARD" });
+    const root = createRoot(document.createElement("div"));
     act(() =>
       root.render(
-        <InGame store={store}>
-          <FrontierAspectPage onClose={() => {}} />
-        </InGame>,
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter>
+            <InGame store={store}>
+              <FrontierAspectPage onClose={() => {}} />
+            </InGame>
+          </MemoryRouter>
+        </QueryClientProvider>,
       ),
     );
+    const look = hudLook("frontier", true);
+    const { surface, clear } = drawPart(look, framePlaces.partIn("page")!.build({ look, width: 390, height: 4_000 }));
     const page = {
-      skeletonRows: host.querySelectorAll(".ui-skeleton").length,
-      notice: host.querySelector<HTMLElement>(".ui-notice"),
+      state: surface.querySelector("[data-season-board]")?.getAttribute("data-season-board"),
+      text: surface.textContent,
     };
+    clear();
     act(() => root.unmount());
-    host.remove();
     return page;
   };
 
-  it("holds its rows only while the snapshot loads", () => {
+  it("waits while the snapshot loads", () => {
     const { store, player, startsAt } = fixture();
     store.setSnapshot({ gameId: 1, actor: player, timestamp: startsAt, complete: false });
-    expect(shown(store)).toEqual({ skeletonRows: 6, notice: null });
+    expect(shown(store).state).toBe("loading");
   });
 
   it("says the Season is unavailable when complete facts still cannot make a board", () => {
@@ -179,9 +195,8 @@ describe("the Season page before its board can be drawn", () => {
       },
     ]);
     const page = shown(store);
-    expect(page.skeletonRows).toBe(0);
-    expect(page.notice?.getAttribute("role")).toBe("alert");
-    expect(page.notice?.textContent).toBe(words.seasonError);
+    expect(page.state).toBe("failed");
+    expect(page.text).toContain(words.seasonError);
   });
 
   it("says a world without a race has none", () => {
@@ -189,8 +204,26 @@ describe("the Season page before its board can be drawn", () => {
     const store = new NativeFactStore();
     store.setSnapshot({ gameId: 1, actor: player, timestamp: startsAt, complete: true });
     const page = shown(store);
-    expect(page.skeletonRows).toBe(0);
-    expect(page.notice?.getAttribute("role")).toBe("status");
-    expect(page.notice?.textContent).toBe(words.seasonBoard.noRace);
+    expect(page.state).toBe("none");
+    expect(page.text).toContain(words.seasonBoard.noRace);
   });
+
+  it("draws the race and its players from the game's facts", () => {
+    const { store } = fixture();
+    configManager.setStore(store);
+    const page = shown(store);
+    expect(page.state).toBe("race");
+    expect(page.text).toContain("64,000");
+    expect(page.text).toContain("3,750");
+  });
+});
+
+it("lists the visit game's neighbour on its board, so a press on the row can visit them", () => {
+  const { store, player, startsAt } = visitScenario();
+  store.setSnapshot({ gameId: 1, actor: player, timestamp: startsAt, complete: true });
+  const board = readRaceBoard(store, 1, 7n).known!.race!;
+  expect(board.aspects.flatMap(({ members }) => members.map(({ home, mine }) => [Number(home), mine]))).toEqual([
+    [7, true],
+    [NEIGHBOUR_REALM, false],
+  ]);
 });

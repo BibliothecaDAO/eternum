@@ -645,18 +645,9 @@ export const HUD_LAYOUT = {
   "phone-browse": "72dvh",
   "keyboard-min-map": "150px",
   "tablet-rail": "380px",
-  "chat-width": "800px",
-  "chat-height": "600px",
-  /**
-   * The open chat's pane, and never taller than what the on-screen keyboard leaves (--keyboard, useKeyboardInset) less
-   * the phone's top bar (phone-header, 100px) and the strip under the pane (60px): typing, its tabs stay on screen.
-   */
-  "chat-pane": "min(60vh, 520px, calc(100dvh - var(--keyboard, 0px) - var(--hud-phone-header, 100px) - 60px))",
-  /** The open chat's least height in the right column, its strip included: the composer and a few lines of history. */
-  "chat-least": "300px",
   /** The picked tile's details' least height in the right column (less when they hold less): a header and a body. */
   "details-least": "120px",
-  "chat-cap": "45vw",
+  "above-chat": "calc(72px + var(--hud-chat-open, 0px))",
   /**
    * Frontier's places on the desktop HUD (FrontierDesktop): a sheet floating with no rail to stand in (the labs'), its
    * width and top, and the stage between the columns.

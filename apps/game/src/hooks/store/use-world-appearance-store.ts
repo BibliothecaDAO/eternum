@@ -35,3 +35,5 @@ export const useWorldAppearanceStore = create<WorldAppearanceState>()(
     },
   ),
 );
+
+export const wantsLessMotion = (): boolean => useWorldAppearanceStore.getState().reducedMotion;

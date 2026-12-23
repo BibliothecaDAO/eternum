@@ -1,8 +1,10 @@
-import type { UiLook } from "../ui-look";
+import { insideFrame } from "../ui-faces";
+import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, row, text, type UiBox } from "../ui-node";
 
 interface UiMenuChoice {
   label: string;
+  tint?: UiTint;
   press: () => void;
 }
 
@@ -14,7 +16,7 @@ interface UiMenuOptions {
 }
 
 const LEAST_WIDTH = 192;
-const EDGE = 12;
+const ROOM = 6;
 const BETWEEN = 4;
 
 const menuChoiceId = (id: string, index: number): string => `${id}-${index}`;
@@ -22,11 +24,11 @@ const menuChoiceId = (id: string, index: number): string => `${id}-${index}`;
 export const menuOf =
   (look: UiLook) =>
   ({ id, label, choices, active }: UiMenuOptions): UiBox => {
-    const { type, tone } = look;
+    const { type } = look;
     const { rest, chosen, hover } = look.surface.row;
 
     const choiceRow = (choice: UiMenuChoice, index: number): UiBox =>
-      row([text(choice.label, type.body, tone.ink, { lines: 1, shrink: true })], {
+      row([text(choice.label, type.body, tintOf(look, choice.tint ?? "ink"), { lines: 1, shrink: true })], {
         key: menuChoiceId(id, index),
         height: look.control,
         pad: [0, 8, 0, 8],
@@ -36,6 +38,7 @@ export const menuOf =
         element: {
           tag: "button",
           press: choice.press,
+          showWhen: index === active ? choice.label : undefined,
           attributes: {
             id: menuChoiceId(id, index),
             role: "option",
@@ -47,8 +50,9 @@ export const menuOf =
 
     return column([column([], { width: LEAST_WIDTH, height: 0 }), ...choices.map(choiceRow)], {
       gap: BETWEEN,
-      pad: [EDGE, EDGE, EDGE, EDGE],
+      pad: insideFrame(look.frame.card, [ROOM, ROOM, ROOM, ROOM]),
       paint: look.surface.card.rest,
+      scroll: {},
       element: { tag: "div", label, attributes: { id, role: "listbox" } },
     });
   };

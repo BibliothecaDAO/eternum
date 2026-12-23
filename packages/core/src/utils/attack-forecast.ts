@@ -171,6 +171,33 @@ export function forecastAttack(
   return fightOf(scene, defence.sides);
 }
 
+export function attacksToWin(
+  store: NativeFactStore,
+  attacker: EntityKey,
+  target: EntityKey,
+  chainSecond: number,
+): number | null | undefined {
+  const forecast = forecastAttack(store, attacker, target, chainSecond, { besideTarget: true });
+  const sides = forecast && forecast.outcome !== "claims" ? forecast.sides : undefined;
+  if (!sides?.defender || (forecast?.outcome === "refused" && forecast.refusal !== "insufficient-stamina"))
+    return undefined;
+  const rules = readCombatRules(store, attacker.game_id);
+  const scene = { store, gameId: attacker.game_id, chainSecond, rules, besideTarget: true, guardSlot: undefined };
+  const rested = { ...sides.attacker, troops: restedTroops(sides.attacker.troops, chainSecond, rules) };
+  const fought = fightOf(scene, { ...sides, attacker: rested, defender: sides.defender });
+  if (fought?.outcome !== "fights") return undefined;
+  return fought.fight.outcome === "wins" ? fought.fight.exchanges : null;
+}
+
+const restedTroops = (troops: Troops, chainSecond: number, { stamina }: CombatRules): Troops => ({
+  ...troops,
+  stamina: {
+    amount: BigInt(troops.staminaMax ?? troopStaminaLimits(stamina, troops.category, troops.tier).staminaMax),
+    settled_at: chainSecond,
+    remainder: 0,
+  },
+});
+
 function claimOf(scene: Scene, attacker: Combatant): AttackForecast {
   const sides = { attacker, queued: [] };
   const stamina = staminaAt(attacker.troops, scene.chainSecond, scene.rules.stamina, scene.rules.tickSeconds);

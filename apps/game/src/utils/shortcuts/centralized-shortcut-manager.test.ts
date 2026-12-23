@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CentralizedShortcutManager } from "./centralized-shortcut-manager";
+import { getShortcutManager } from "./centralized-shortcut-manager";
 
 const press = (key: string) => new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
 
-afterEach(() => CentralizedShortcutManager.getInstance().destroy());
+afterEach(() => getShortcutManager().destroy());
 
 describe("the map's shortcuts", () => {
   it("run on their key and take it", () => {
     const action = vi.fn();
-    CentralizedShortcutManager.getInstance().registerShortcut({ id: "back", key: "Escape", description: "", action });
+    getShortcutManager().registerShortcut({ id: "back", key: "Escape", description: "", action });
     const escape = press("Escape");
     document.body.dispatchEvent(escape);
     expect(action).toHaveBeenCalledTimes(1);
@@ -19,7 +19,7 @@ describe("the map's shortcuts", () => {
 
   it("cycle armies on Tab from a HUD button the player just pressed, taking the key from the browser's focus move", () => {
     const cycled = vi.fn();
-    CentralizedShortcutManager.getInstance().registerShortcut({
+    getShortcutManager().registerShortcut({
       id: "cycle-armies",
       key: "Tab",
       description: "",
@@ -37,7 +37,7 @@ describe("the map's shortcuts", () => {
   it("leave Enter and Space to a focused button, link or tab, which they press, and take every other key there", () => {
     const pressed = vi.fn();
     const lettered = vi.fn();
-    const manager = CentralizedShortcutManager.getInstance();
+    const manager = getShortcutManager();
     manager.registerShortcut({ id: "chat", key: "Enter", description: "", action: pressed });
     manager.registerShortcut({ id: "step", key: " ", description: "", action: pressed });
     manager.registerShortcut({ id: "build", key: "b", description: "", action: lettered });
@@ -58,7 +58,7 @@ describe("the map's shortcuts", () => {
 
   it("leave every key typed into a field", () => {
     const action = vi.fn();
-    CentralizedShortcutManager.getInstance().registerShortcut({ id: "build", key: "b", description: "", action });
+    getShortcutManager().registerShortcut({ id: "build", key: "b", description: "", action });
     document.body.innerHTML = '<input /><textarea></textarea><div contenteditable="true"></div>';
     for (const field of document.body.children) field.dispatchEvent(press("b"));
     document.body.innerHTML = "";
@@ -67,7 +67,7 @@ describe("the map's shortcuts", () => {
 
   it("leave a key an open surface already took", () => {
     const action = vi.fn();
-    CentralizedShortcutManager.getInstance().registerShortcut({ id: "back", key: "Escape", description: "", action });
+    getShortcutManager().registerShortcut({ id: "back", key: "Escape", description: "", action });
     const escape = press("Escape");
     escape.preventDefault();
     document.body.dispatchEvent(escape);

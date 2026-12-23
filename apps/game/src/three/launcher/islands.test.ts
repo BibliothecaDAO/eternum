@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Scene, Vector3 } from "three";
 import { expect, it } from "vitest";
 
-import { setCameraToPose } from "./camera-walk";
+import { setCameraToPose } from "./camera-pose";
 import { ISLAND_PORTS, ISLAND_POSES } from "./island-ports";
 import { withSigns } from "./islands";
 import type { PlaceBuilding, PlaceFiles } from "./place";

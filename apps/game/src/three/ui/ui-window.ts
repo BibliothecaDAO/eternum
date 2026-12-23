@@ -26,8 +26,7 @@ const DIM: UiColor = [0, 0, 0, 0.6];
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [10, 10, 14, 10];
 
-const CARVED = 36;
-const EDGE = 14;
+const ROOM = 4;
 const TITLE_ICON = 34;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
@@ -55,6 +54,8 @@ type DrawIconButton = (label: string, iconUrl: string, press: () => void) => UiB
 
 export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
   const { tone } = look;
+  const edge = look.frame.sheet.edge + ROOM;
+  const carved = look.frame.sheet.corner + ROOM;
 
   const frame = ({
     title,
@@ -84,7 +85,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     attributes?: UiElement["attributes"];
   }): UiBox => {
     const hasFoot = note !== undefined || isGiven(actions);
-    const [top, right, bottom, left] = look.panel.bodyPad;
+    const [top, right, bottom, left] = look.window.bodyPad;
     return column(
       [
         row(
@@ -107,25 +108,25 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
           ],
           {
             gap: 8,
-            pad: [EDGE, EDGE, 8, EDGE],
+            pad: [edge, edge, 8, edge],
             align: "center",
             element: { tag: "div", dragDown: closing?.close },
           },
         ),
         line(),
-        column(body, { pad: [top, right, hasFoot ? bottom : bottom - EDGE, left], scroll: {} }),
+        column(body, { pad: [top, right, hasFoot ? bottom : bottom - edge, left], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
           row([note && column([note], { grow: 1 }), isGiven(actions) && actionRow(actions, !note)], {
             gap: 8,
             align: "center",
-            pad: [12, CARVED, 24, CARVED],
+            pad: [12, carved, edge + 10, carved],
           }),
       ],
       {
         width,
         maxHeight,
-        pad: hasFoot ? undefined : [0, 0, EDGE, 0],
+        pad: hasFoot ? undefined : [0, 0, edge, 0],
         paint: look.surface.sheet.rest,
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },

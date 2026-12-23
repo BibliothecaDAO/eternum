@@ -253,7 +253,7 @@ async function foundFromInvite({ browser, owner, extraScreenshot }, shared) {
   return { landing, choices, tagged, order, ...(await knightsAtHome(browser)) };
 }
 
-const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-board] [data-own] .season-board__aspect-name")?.textContent ?? null)`;
+const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-board] [data-aspect-id][data-own]")?.getAttribute("aria-label") ?? null)`;
 
 async function readOwnAspect({ browser }, shared) {
   await openTheSeason(browser);

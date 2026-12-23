@@ -39,6 +39,7 @@ export interface Stage {
   toSun: Vector3;
   emblemUrl: string;
   phone: boolean;
+  breathe(): Promise<void>;
 }
 
 export interface LandSet {

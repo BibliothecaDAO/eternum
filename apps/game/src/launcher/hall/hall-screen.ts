@@ -32,7 +32,9 @@ import { words } from "@/ui/design-system/kit/words";
 import { giftRow } from "../codes/gift-row";
 import { serviceFailure } from "../windows/service-failure";
 import type { HallTab } from "./hall-tabs";
+import { inviteLines } from "./invite-lines";
 import type { HallFriend, HallFriendsView } from "./use-hall-friends";
+import type { HallInvite } from "./use-hall-invite";
 import type { HallVisitor } from "./use-hall-visitor";
 import type { BackupRow, HallWalletView, WalletLine } from "./use-hall-wallet";
 import type { HallWinsView } from "./use-hall-wins";
@@ -53,7 +55,6 @@ export interface HallLinks {
   linkWallet: (() => void) | null;
   sendLords: (() => void) | null;
   changeBackup: () => void;
-  invite: () => void;
   askCode: () => void;
   createRealm: () => void;
   check: (partner: Partner) => void;
@@ -63,7 +64,7 @@ export type HallPage =
   | { tab: "you"; player: HallPlayer; realms: HeldRealmsView | null }
   | { tab: "wins"; wins: HallWinsView; own: boolean }
   | { tab: "wallet"; wallet: HallWalletView }
-  | { tab: "friends"; friends: HallFriendsView };
+  | { tab: "friends"; friends: HallFriendsView; invite: HallInvite };
 
 export interface HallTabs {
   shown: readonly HallTab[];
@@ -168,19 +169,12 @@ function pageBody(page: HallPage, links: HallLinks): UiChildren {
     case "wallet":
       return walletBody(page.wallet, links);
     case "friends":
-      return friendsBody(page.friends);
+      return friendsBody(page.friends, page.invite);
   }
 }
 
-function pageAction(page: HallPage, { invite, askCode, sendLords }: HallLinks): UiNode | null {
-  if (page.tab === "friends")
-    return row(
-      [
-        button(words.sealCode.haveCode, askCode, { grow: 1 }),
-        button(words.referrals.invite, invite, { kind: "primary", iconUrl: iconUrl("share"), grow: 1 }),
-      ],
-      { gap: GAP },
-    );
+function pageAction(page: HallPage, { askCode, sendLords }: HallLinks): UiNode | null {
+  if (page.tab === "friends") return button(words.sealCode.haveCode, askCode);
   if (page.tab === "wallet" && page.wallet.hasWallet && sendLords)
     return button(words.hall.sendLords, sendLords, { size: "large" });
   return null;
@@ -433,21 +427,31 @@ const walletLine = (line: WalletLine): UiBox =>
     attributes: { [`data-${line.kind}`]: line.key },
   });
 
-const friendsBody = ({ friends, earned, leader, retry }: HallFriendsView): UiChildren => {
-  if (retry) return [serviceFailure("friends", retry)];
-  if (!friends) return [loadingRows(words.referrals.friends)];
+const friendsBody = (view: HallFriendsView, invite: HallInvite): UiChildren => {
+  const isReading = (!view.friends && !view.retry) || invite.isMaking;
+  if (isReading) return [loadingRows(words.referrals.friends)];
   return [
-    ...(leader ? leaderPart(leader) : []),
+    view.leader
+      ? text(words.referrals.leaderReward, TYPE.strong, TONE.gold, {
+          element: { tag: "p", attributes: { "data-leader": "" } },
+        })
+      : text(words.referrals.reward, TYPE.strong, TONE.gold),
+    ...inviteLines(invite),
+    ...(view.leader ? leaderCodes(view.leader) : []),
+    ...friendRows(view),
+  ];
+};
+
+const friendRows = ({ friends, earned, retry }: HallFriendsView): UiChildren => {
+  if (!friends) return [retry && serviceFailure("friends", retry)];
+  return [
     earned !== null && text(earned, TYPE.label, TONE.gold),
     ...friends.map(friendRow),
     friends.length === 0 && emptyState(iconUrl("people"), words.referrals.noFriends),
   ];
 };
 
-const leaderPart = ({ codes, copying }: NonNullable<HallFriendsView["leader"]>): UiNode[] => [
-  text(words.referrals.leaderReward, TYPE.strong, TONE.gold, {
-    element: { tag: "p", attributes: { "data-leader": "" } },
-  }),
+const leaderCodes = ({ codes, copying }: NonNullable<HallFriendsView["leader"]>): UiNode[] => [
   ...codes.map((code) => giftRow(code, copying)),
   ...(copying.failed ? [notice({ tint: "bad", line: words.invite.copyFailed, urgent: true })] : []),
 ];

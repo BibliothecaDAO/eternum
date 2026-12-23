@@ -1,41 +1,63 @@
 import { MESSAGE_MAX_LENGTH } from "@bibliothecadao/types";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { button, iconButton, TONE, TYPE, menu, typingField } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox } from "@/three/ui/ui-node";
+import { row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
+import { useChatMap, useChatPlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
+import {
+  useRealtimeChatActions,
+  useRealtimeChatSelector,
+} from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
+import type { MentionablePlayer } from "@/ui/features/social/realtime-chat/hooks/use-chat-mentions";
 import { insertMention, mentionChoices, typedMention } from "@/ui/features/social/realtime-chat/model/mentions";
+import { placeMetadata, type SharedPlace } from "@/ui/features/social/realtime-chat/model/place";
+import { replyMetadata } from "@/ui/features/social/realtime-chat/model/reply";
+
+import { ChatStand } from "./chat-frame";
+import { aspectTint, placeChip } from "./chat-lines";
 
 const MENTIONS = "chat-mentions";
 
 interface Answered {
   id: string;
+  playerId: string;
   name: string;
   content: string;
 }
 
 interface ComposerOptions {
+  conversation: string;
   to: string;
-  names: readonly string[];
+  players: readonly Omit<MentionablePlayer, "portrait">[];
   disabled: boolean;
   answered: Answered | null;
   forgetAnswered: () => void;
-  send: (content: string) => Promise<void>;
+  send: (content: string, metadata?: Record<string, unknown>) => Promise<void>;
 }
 
-export const useComposer = (options: ComposerOptions): (() => UiBox) => {
-  const { to, disabled, answered, forgetAnswered } = options;
-  const [draft, setDraft] = useState("");
+export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
+  const { conversation, to, players, disabled, answered, forgetAnswered } = options;
+  const { docked, called } = useContext(ChatStand);
+  const map = useChatMap();
+  const readPlace = useChatPlaceReader();
+  const [place, setPlace] = useState<SharedPlace | null>(null);
+  const draft = useRealtimeChatSelector(({ drafts }) => drafts[conversation] ?? "");
+  const { writeDraft } = useRealtimeChatActions();
+  const setDraft = (text: string) => writeDraft(conversation, text);
   const [caret, setCaret] = useState(0);
-  const mention = useMentionChoice(options.names, draft, caret);
+  const names = players.map(({ name }) => name);
+  const mention = useMentionChoice(names, draft, caret);
+  const content = draft.trim() || (place?.name ?? "");
+  const isCalled = !disabled && (docked || called > 0 || answered !== null);
 
   const send = async () => {
-    const content = draft.trim();
     if (!content || disabled) return;
     try {
-      await options.send(content);
+      await options.send(content, metadataOf(answered, place));
       setDraft("");
+      setPlace(null);
       mention.follow("", 0);
       forgetAnswered();
     } catch (error) {
@@ -54,43 +76,49 @@ export const useComposer = (options: ComposerOptions): (() => UiBox) => {
     return true;
   };
 
-  return () =>
-    column(
+  return () => [
+    answered && answeredLine(answered, forgetAnswered),
+    mention.choices.length > 0 &&
+      menu({
+        id: MENTIONS,
+        label: words.chat.mention,
+        active: mention.active,
+        choices: mention.choices.map((name) => ({
+          label: name,
+          tint: aspectTint(players.find((player) => player.name === name)?.aspect ?? null, "ink"),
+          press: () => pick(name),
+        })),
+      }),
+    place && placeLine(placeChip(place, readPlace), () => setPlace(null)),
+    row(
       [
-        answered && answeredLine(answered, forgetAnswered),
-        mention.choices.length > 0 &&
-          menu({
-            id: MENTIONS,
-            label: words.chat.mention,
-            active: mention.active,
-            choices: mention.choices.map((name) => ({ label: name, press: () => pick(name) })),
+        map &&
+          iconButton(words.chat.sharePlace, iconUrl("location"), () => setPlace(map.selected), {
+            kind: "quiet",
+            disabled: disabled || !map.selected,
           }),
-        row(
-          [
-            typingField({
-              label: `${words.chat.message} ${to}`,
-              labelUnseen: true,
-              placeholder: words.chat.message,
-              value: draft,
-              mostLetters: MESSAGE_MAX_LENGTH,
-              disabled,
-              grow: 1,
-              focusWhen: answered?.id,
-              onType: (typed, at) => {
-                setDraft(typed);
-                mention.follow(typed, at);
-                setCaret(at);
-              },
-              onCaret: setCaret,
-              onKey,
-            }),
-            button(words.chat.send, send, { kind: "primary", disabled: disabled || !draft.trim() }),
-          ],
-          { gap: 8, align: "end" },
-        ),
+        typingField({
+          label: `${words.chat.message} ${to}`,
+          labelUnseen: true,
+          placeholder: words.chat.message,
+          value: draft,
+          mostLetters: MESSAGE_MAX_LENGTH,
+          disabled,
+          grow: 1,
+          focusWhen: isCalled ? `${called}/${answered?.id ?? ""}` : undefined,
+          onType: (typed, at) => {
+            setDraft(typed);
+            mention.follow(typed, at);
+            setCaret(at);
+          },
+          onCaret: setCaret,
+          onKey,
+        }),
+        button(words.chat.send, send, { kind: "primary", disabled: disabled || !content }),
       ],
-      { gap: 8 },
-    );
+      { gap: 8, align: "end" },
+    ),
+  ];
 };
 
 const useMentionChoice = (names: readonly string[], draft: string, caret: number) => {
@@ -124,6 +152,15 @@ const useMentionChoice = (names: readonly string[], draft: string, caret: number
   };
   return { choices, active, follow, written, steer };
 };
+
+const metadataOf = (answered: Answered | null, place: SharedPlace | null): Record<string, unknown> | undefined =>
+  answered || place ? { ...(answered && replyMetadata(answered)), ...(place && placeMetadata(place)) } : undefined;
+
+const placeLine = (chip: UiBox, remove: () => void): UiBox =>
+  row([chip, iconButton(words.chat.removePlace, iconUrl("close"), remove, { kind: "quiet", size: "small" })], {
+    gap: 6,
+    align: "center",
+  });
 
 const answeredLine = ({ name, content }: Answered, forget: () => void): UiBox =>
   row(

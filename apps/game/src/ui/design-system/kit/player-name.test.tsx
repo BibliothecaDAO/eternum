@@ -8,7 +8,6 @@ import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { GameProvider } from "@/hooks/context/game-context";
 import { usePlayerAspect } from "@/hooks/use-player-aspect";
 import { ASPECT_HEX, aspectVariables } from "@/tokens";
-import { boardEntryAspect } from "@/ui/features/frontier/board/season-pool";
 import { installHudSheet } from "./hud-sheet-test-support";
 
 const profiles = vi.hoisted(() => new Map<string, { name: string | null; portrait: string | null }>());
@@ -57,9 +56,6 @@ describe("the one name rule", () => {
   });
 
   it("colours every catalog Aspect through ASPECT_HEX and aspectVariables on explicit props and live NativeFactStore", () => {
-    expect(boardEntryAspect([{ address: "0x0123", order: 1 }], "0x123")).toBe(1);
-    expect(boardEntryAspect([{ address: "0x0123", order: 1 }], "0x999")).toBeNull();
-
     const sheet = installHudSheet();
     const css = sheet.textContent ?? "";
     const aspectNameRules = [...css.matchAll(/([^{}]*\.ui-aspect-name[^{}]*)\{([^}]*)\}/g)];

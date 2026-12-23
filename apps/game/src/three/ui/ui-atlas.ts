@@ -32,6 +32,7 @@ const TALLEST_PX = UI_ATLAS_PX * 2;
 const MARGIN_PX = 1;
 export const UI_SPRITE_MAX_PX = UI_ATLAS_PX - MARGIN_PX * 2;
 const SHELF_STEP_PX = 8;
+const SHARED_SHELF_MOST = 2;
 
 export class UiAtlas {
   private sheet = paintedSheet(UI_ATLAS_PX, UI_ATLAS_PX, "interface atlas").texture;
@@ -90,16 +91,23 @@ export class UiAtlas {
 
   private reserve(width: number, height: number): { left: number; top: number } | null {
     const tall = Math.ceil(height / SHELF_STEP_PX) * SHELF_STEP_PX;
-    const open = this.shelves.find((shelf) => shelf.height === tall && shelf.right + width <= UI_ATLAS_PX);
-    if (open) {
+    const open = this.shortestShelfFor(width, tall);
+    const last = this.shelves.at(-1);
+    const top = last ? last.top + last.height : 0;
+    const hasRoom = top + tall <= this.height && width <= UI_ATLAS_PX;
+    if (open && (open.height <= tall * SHARED_SHELF_MOST || !hasRoom)) {
       open.right += width;
       return { left: open.right - width, top: open.top };
     }
-    const last = this.shelves.at(-1);
-    const top = last ? last.top + last.height : 0;
-    if (top + tall > this.height || width > UI_ATLAS_PX) return null;
+    if (!hasRoom) return null;
     this.shelves.push({ top, height: tall, right: width });
     return { left: 0, top };
+  }
+
+  private shortestShelfFor(width: number, tall: number): Shelf | undefined {
+    return this.shelves
+      .filter((shelf) => shelf.height >= tall && shelf.right + width <= UI_ATLAS_PX)
+      .sort((one, other) => one.height - other.height)[0];
   }
 
   private batches(): PendingSprite[][] {

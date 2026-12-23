@@ -24,7 +24,7 @@ const ICON_SIZE = 40;
 const MENU_TILE = { "data-menu-tile": "" } as const;
 
 export const menuPage = (tiles: readonly MenuTile[], close: () => void, look: HudLook, area: MenuArea): UiBox => {
-  const [, right, , left] = look.panel.bodyPad;
+  const [, right, , left] = look.window.bodyPad;
   const { gap, height, width } = tileSize(area.width - left - right, area.tablet);
   const frame = kitOf(look).frame({
     title: words.menu,

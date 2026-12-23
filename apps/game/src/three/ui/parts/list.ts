@@ -22,10 +22,11 @@ interface RowOptions {
   pictureUrl?: string;
   lead?: UiChildren;
   title: string | UiNode;
-  detail?: string;
+  detail?: string | UiNode;
   wraps?: boolean;
   bar?: Pick<BarOptions, "label" | "value" | "max" | "segment" | "tint">;
   end?: UiChildren;
+  amount?: { value: string; column: readonly string[] };
   controls?: UiChildren;
   chosen?: boolean;
   own?: boolean;
@@ -94,7 +95,9 @@ export const listOf = (look: UiLook) => {
     return column(
       [
         typeof title === "string" ? text(title, type.strong, fainter(tone.ink, strength), { lines: 1 }) : title,
-        detail !== undefined && text(detail, type.label, fainter(tone.muted, strength), wraps ? {} : { lines: 1 }),
+        typeof detail === "string"
+          ? text(detail, type.label, fainter(tone.muted, strength), wraps ? {} : { lines: 1 })
+          : detail,
         bar && row([barOf(look)({ ...bar, grow: 1 })], { pad: [4, 0, 0, 0] }),
       ],
       { grow: 1 },
@@ -114,9 +117,12 @@ export const listOf = (look: UiLook) => {
     },
   });
 
+  const amountCell = ({ value, column: values }: NonNullable<RowOptions["amount"]>): UiBox =>
+    row([text(value, type.strong, tone.ink)], { width: widestShape(values, type.strong), justify: "end" });
+
   const face = (options: RowOptions, room: RowRoom, figures: UiChildren = []): UiBox => {
     const { gap, left, right, height } = room;
-    const { time, pictureUrl, lead, end, controls, disabled } = options;
+    const { time, pictureUrl, lead, end, amount, controls, disabled } = options;
     const lit = options.chosen === true || options.own === true;
     const opens = !disabled && (options.press !== undefined || options.href !== undefined);
     const { rest, chosen, off, hover } = look.surface.row;
@@ -133,6 +139,7 @@ export const listOf = (look: UiLook) => {
             wordsOf(options),
             ...figures,
             end && row(end, { gap: 6, align: "center" }),
+            amount && amountCell(amount),
           ],
           { gap, pad: [height ? 0 : 8, right, height ? 0 : 8, left], align: "center", grow: 1 },
         ),

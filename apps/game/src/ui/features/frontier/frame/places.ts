@@ -7,7 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { art, HUD_PART, part } from "./frame-marks";
 
-const BAR_PAD = 4;
+const OVER_FRAME = 2;
 const TAB_HEIGHT = 56;
 const FAINT = 0.6;
 const LAYER_PILL = 132;
@@ -64,7 +64,8 @@ export const tabBar = (
 ): UiBox => {
   const { realm, layer } = switcher;
   const across = places.length + 2;
-  const tabWidth = upright ? (width - 2 * BAR_PAD - 4 * (across - 1)) / across : width - 2 * BAR_PAD;
+  const edge = Math.max(0, look.frame.card.edge - OVER_FRAME);
+  const tabWidth = upright ? (width - 2 * edge - 4 * (across - 1)) / across : width - 2 * edge;
   const placeTabs = [
     tab(look, tabWidth, {
       icon: realm.icon,
@@ -88,7 +89,6 @@ export const tabBar = (
   return kitOf(look).panel({
     face: "panel",
     width,
-    pad: upright ? [BAR_PAD, BAR_PAD, BAR_PAD, BAR_PAD] : [BAR_PAD, BAR_PAD, 0, BAR_PAD],
     label: words.hud.places,
     attributes: { ...HUD_PART, role: "navigation" },
     body: [
@@ -99,7 +99,7 @@ export const tabBar = (
             tab(look, tabWidth, { label, spoken, icon, count, current, press, attributes: {} }),
           ),
         ],
-        { gap: 4 },
+        { gap: 4, pad: [edge, edge, upright ? edge : 0, edge] },
       ),
     ],
   });
@@ -241,7 +241,7 @@ export const placeSwitch = (look: HudLook, view: PlaceSwitchView, named: boolean
 };
 
 export const layerMenu = (look: HudLook, layers: readonly LayerView[], width: number, close: () => void): UiBox => {
-  const pad = look.phone ? 16 : 14;
+  const pad = look.phone ? 10 : 8;
   return kitOf(look).panel({
     face: "panel",
     width,
