@@ -1270,7 +1270,7 @@ const HUD_OFF_SCREEN = `JSON.stringify([...document.querySelectorAll("section.ui
   .map(({ name, box }) => name + " at " + [box.left, box.top, box.right, box.bottom].map(Math.round).join(",")))`;
 
 async function visitTheNeighbour({ browser }) {
-  const row = await visitFromTheBoard(browser, 1);
+  const row = await visitFromTheBoard(browser, 0);
   if (!row) return { row };
   const realm = await waitFor(browser, (seen) => seen.playable && onTheBoard(seen), SCENE_WAIT_MS);
   return { row, realm, foot: browser.read(VISIT_FOOT), ...(await theBoardDrawn(browser)) };

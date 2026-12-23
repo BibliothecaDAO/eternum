@@ -540,8 +540,6 @@ const answerHeraldRead = (
   if (url.pathname === `${game}/stats`) return gameStatsOf(chain);
   const roster = url.pathname.match(new RegExp(`^${game}/aspects/(\\d+)/members$`));
   if (roster) return aspectRosterOf(chain, Number(roster[1]), url.searchParams);
-  if (url.pathname === `${game}/leaderboard` && scenario.board)
-    return { game_id: String(LAB_GAME.gameId), mode: "frontier", entries: scenario.board };
   const ranks = url.pathname.match(new RegExp(`^${game}/days/(\\d+)/ranks$`));
   if (ranks) {
     const rules = readExpeditionRules(chain, LAB_GAME.gameId);

@@ -1201,19 +1201,23 @@ async function visitRow(browser, index) {
   };
 }
 
+const RIVAL_ROWS = "[data-season-board] [data-roster] ol > li:has(button)";
+
 export async function visitFromTheBoard(browser, index) {
   await openPlace(browser, HUD_WORDS.season);
-  const rows = `[...document.querySelectorAll('button[aria-label^="#"]')].map((row) => row.getAttribute("aria-label"))`;
   const listed = await readUntil(
-    () => browser.read(`JSON.stringify(${rows})`),
+    () =>
+      browser.read(
+        `JSON.stringify([...document.querySelectorAll(${JSON.stringify(RIVAL_ROWS)})].map((row) => row.textContent))`,
+      ),
     (shown) => shown.length > index,
     SHEET_WAIT_MS,
   );
   const row = listed[index] ?? null;
   if (!row) return null;
-  browser.click(row);
-  await readUntil(() => browser.read(buttonNamed("Visit")), Boolean, SHEET_WAIT_MS);
-  browser.click("Visit");
+  browser.read(
+    `(() => { document.querySelectorAll(${JSON.stringify(RIVAL_ROWS)})[${index}].querySelector("button").click(); return true; })()`,
+  );
   return row;
 }
 
@@ -1757,10 +1761,9 @@ export const RACE_BOARD_STATE = `JSON.stringify((() => {
     const pictures = [...(node?.querySelectorAll('[role="img"][aria-label]') ?? [])].map((picture) => picture.getAttribute("aria-label"));
     return { text: [node?.textContent ?? "", ...pictures].join(" "), visible: Boolean(rect && rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight) };
   };
-  return { race: read('[data-season-board] .season-board__aspects'), members: read('[data-season-board] .season-board__rows'),
+  return { race: read('[data-season-board] section[aria-label=${JSON.stringify(wordAt("aspectPage.race"))}]'), members: read('[data-season-board] [data-roster]'),
     banner: read('[data-daily-quest]'),
-    scopes: window.__labChain?.scopes ?? [],
-    layout: document.querySelector('[data-season-board]')?.dataset.seasonBoard ?? null };
+    scopes: window.__labChain?.scopes ?? [] };
 })())`;
 
 const UNFOLD_TUTORIAL = `JSON.stringify((() => { const fold = document.querySelector('[data-tutorial-form="reminder"] button[aria-label=${JSON.stringify(HUD_WORDS.showLesson)}]'); fold?.click(); return Boolean(fold); })())`;

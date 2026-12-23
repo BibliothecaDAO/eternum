@@ -4,7 +4,6 @@ import {
   type HeraldFrontierLeaderboardEntry,
   type HeraldFrontierPrize,
 } from "@bibliothecadao/eternum/game-sync";
-import { type AspectId, orderAspect } from "@bibliothecadao/types";
 import { isSameStarknetAddress } from "@realms-world/identity";
 
 /**
@@ -64,11 +63,3 @@ export const seasonPrizeOf = (board: Parameters<typeof seasonPodium>[0], address
   seasonPodium(board)?.find(
     ({ holder }) => typeof holder === "object" && isSameStarknetAddress(holder.address, address),
   )?.lords;
-
-export const boardEntryAspect = (
-  entries: readonly Pick<HeraldFrontierLeaderboardEntry, "address" | "order">[],
-  address: string,
-): AspectId | null => {
-  const entry = entries.find((each) => isSameStarknetAddress(each.address, address));
-  return entry ? orderAspect(entry.order) : null;
-};

@@ -41,6 +41,7 @@ import { useWallClockMinutes } from "@/shell/use-now";
 import { gloryRowOf, mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import { isSeasonOne } from "@/shell/season-tab/archive/season-one";
 import { gameOfResults, resultsHref } from "@/shell/season-tab/results-link";
+import { boardWords } from "./race-parts";
 import type { PastSeasonRow, RosterRow, RosterState, SeasonView, StandingState } from "./season-screen";
 
 import { useReportedFailure } from "../windows/service-failure";
@@ -153,15 +154,6 @@ const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): Roster
         open: playerLink(member.owner),
       };
     }),
-  };
-};
-
-const boardWords = (board: AspectId | 0, total: number, ownAspect: AspectId | null) => {
-  if (board === 0) return { heading: words.season.globalRoster(total), empty: words.season.boardEmpty };
-  const name = aspects.find(({ id }) => id === board)!.name;
-  return {
-    heading: board === ownAspect ? words.season.aspectRoster(total) : words.season.aspectPlayers(name, total),
-    empty: words.season.aspectRosterEmpty(name),
   };
 };
 

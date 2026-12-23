@@ -1,7 +1,6 @@
 import { FrontierFrame } from "./frame/frontier-frame";
 import { useFrameRoom } from "./frame/frame-room";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
-import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { isWatching } from "@/utils/can-issue-orders";
@@ -11,10 +10,9 @@ import { words } from "@/ui/design-system/kit/words";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
-import { configManager } from "@bibliothecadao/eternum";
 import { type ComponentType, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useRealmVisitNavigation, useVisitedRealm } from "./board/realm-visit";
-import { FrontierSeason } from "./board/season-board";
+import { FrontierAspectPage } from "./aspect/aspect-page";
 import { useSpectatorWatch } from "./board/spectator-watch";
 import { useExpeditionRules, useFrontierRealm, useGoToFrontierPlace } from "./frontier-home";
 import { ArmyLostSheet } from "./army/army-lost";
@@ -158,7 +156,6 @@ function FrontierHudBodyView({
   usePlaceChangeClosesSurface(isMapView, setSurface);
   const chat = useGameChat(surface === "chat");
   const chatPane = useChatKey(() => setSurface("chat"), { enabled: !desktop });
-  const headerFacts = useNativeFacts(RACE_MODELS);
   const own = realm && !visit ? realm : null;
   const frameRoom = useFrameRoom();
   const goToPlace = useGoToFrontierPlace(shown);
@@ -186,9 +183,7 @@ function FrontierHudBodyView({
     else close();
   };
   const page =
-    surface === "season" ? (
-      <FrontierSeason rules={rules} onVisited={close} onClose={close} />
-    ) : surface === "chat" && !desktop ? (
+    surface === "chat" && !desktop ? (
       <ChatPage
         rooms={chat.rooms}
         signedIn={chat.initializer !== null}
@@ -199,11 +194,7 @@ function FrontierHudBodyView({
     ) : surface === "shop" && own && !desktop ? (
       <ShopSheet realm={own} place="page" onClose={close} />
     ) : undefined;
-  const widePage =
-    surface === "research" ||
-    surface === "achievements" ||
-    (surface === "season" &&
-      headerFacts.store.get("RaceGoal", { game_id: configManager.getActiveGameId() }) !== undefined);
+  const widePage = surface === "research" || surface === "achievements" || surface === "season";
   const showOpening = !(desktop && widePage);
   const questDock = own && questOpen && showOpening && <QuestDock realm={own} />;
   const lesson = !(noticeAtFoot && questDock) && opening.line;
@@ -238,6 +229,8 @@ function FrontierHudBodyView({
   const railSheet =
     surface === "army" && realm && !visit ? (
       <FrontierArmy realm={realm} onClose={close} />
+    ) : surface === "season" ? (
+      <FrontierAspectPage onClose={close} />
     ) : surface === "achievements" && own ? (
       <AchievementsSheet realm={own} onClose={close} />
     ) : surface === "cart" && own ? (
@@ -317,4 +310,3 @@ function FrontierHudBodyView({
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "day-done";
 
 const STRIP_GAP = 8;
-const RACE_MODELS = ["RaceGoal"] as const;

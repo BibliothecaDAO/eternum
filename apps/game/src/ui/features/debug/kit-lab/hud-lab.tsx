@@ -77,9 +77,6 @@ import { FRONTIER_STORES } from "@/ui/features/frontier/stores";
 import { type StoreReading } from "@/ui/features/frontier/hud/status-strip";
 import { useParams, useSearchParams } from "react-router-dom";
 import { bestOpenSlot, type SlotStart, wheatStopsAt } from "@/ui/features/frontier/deploy/deploy-plan";
-import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "@/ui/features/frontier/board/season-list";
-import { seasonPodium } from "@/ui/features/frontier/board/season-pool";
-import { SeasonDetailSheet } from "@/ui/features/frontier/board/season-detail";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { type ComponentProps, useEffect, useReducer, useRef, useState } from "react";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
@@ -103,7 +100,6 @@ import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 
 const HOUR = 3_600;
 const NOW = new Date(2026, 9, 7, 14, 26).getTime() / 1000;
-/** The lab's season, ended an hour ago, its claim window a week from its end. */
 
 /** The handoff's fiction: Day 12 at 14:26, today ends at 21:40 (7h 14m left), tomorrow lasts 12h. */
 const CLOCK = {
@@ -114,10 +110,6 @@ const CLOCK = {
   shareLeft: (7 * HOUR + 14 * 60) / (16 * HOUR),
   tone: "calm",
 } satisfies DayClock;
-
-/** The season the fiction's Day 12 stands in: its last day the 14th, ending two days after today at 21:40. */
-const SEASON_LAST_DAY = 14;
-const SEASON_ENDS_AT = CLOCK.endsAt! + 2 * 24 * HOUR;
 
 const store = (
   kind: StoreReading["kind"],
@@ -346,100 +338,6 @@ type LabArmySheet = {
   stamina?: number;
 };
 
-const SEASON_NAMES = [
-  "Ysabeau",
-  "Aldric",
-  "Corwin",
-  "Maelis",
-  "Tybalt",
-  "Oriane",
-  "Garrick",
-  "Linnea",
-  "Bertrand",
-  "Sylvaine",
-  "Osric",
-];
-const SEASON_SITES = [148, 132, 127, 121, 116, 110, 104, 99, 95, 92, 90];
-const SEASON_LORDS = [704, 640, 576, 512, 448, 416, 384, 352, 320, 288, 256];
-/** Each realm's rank (Settlement 0 to Empire 3) and depth, the leaders the furthest on. */
-const SEASON_REALMS = [
-  [3, 3],
-  [3, 2],
-  [2, 2],
-  [2, 1],
-  [2, 1],
-  [2, 0],
-  [1, 1],
-  [1, 0],
-  [1, 1],
-  [0, 0],
-  [0, 0],
-] as const;
-const SEASON_ROWS: SeasonListRow[] = SEASON_NAMES.map((name, index) => ({
-  key: name,
-  rank: index + 1,
-  order: index + 1,
-  realm: { level: SEASON_REALMS[index][0], depth: SEASON_REALMS[index][1] },
-  name,
-  label: name,
-  sitesCleared: SEASON_SITES[index],
-  lords: SEASON_LORDS[index],
-  own: false,
-}));
-const labPodium = (): SeasonPodiumPlace[] => {
-  const entries = SEASON_NAMES.map((name, index) => ({
-    address: name,
-    sites_cleared: {
-      total: SEASON_SITES[index],
-      camps: 0,
-      rifts: 0,
-      ruins: 0,
-      beasts: 0,
-      veil_bosses: 0,
-      deep_shadows: 0,
-    },
-  }));
-  const prize = { pool: "300", top_n: 3, count: null, awards: [] };
-  return seasonPodium({ prize, entries })!.map(({ place, lords, holder }) => ({
-    place,
-    lords,
-    holder: typeof holder === "string" ? holder : { name: holder.address },
-  }));
-};
-/** The player's row, twelfth, then the rest of an 87-realm season: the board holds every place. */
-const OWN_ROW: SeasonListRow = {
-  key: "you",
-  rank: 12,
-  order: 12,
-  realm: { level: 1, depth: 1 },
-  name: words.you,
-  label: words.you,
-  sitesCleared: 88,
-  lords: 192,
-  own: true,
-};
-const SEASON_FIELD: SeasonListRow[] = Array.from({ length: 75 }, (_, index) => {
-  const rank = index + 13;
-  return {
-    key: `lord-${rank}`,
-    rank,
-    order: (rank % 16) + 1,
-    realm: { level: 0, depth: 0 },
-    name: `Lord ${rank}`,
-    label: `Lord ${rank}`,
-    sitesCleared: Math.max(0, 87 - index),
-    lords: 0,
-    own: false,
-  };
-});
-const SEASON_BOARD = [...SEASON_ROWS, OWN_ROW, ...SEASON_FIELD];
-/** The same season with the player first: the eleven named realms a place lower each. */
-const SEASON_BOARD_YOU_FIRST = [
-  { ...OWN_ROW, rank: 1 },
-  ...SEASON_ROWS.map((row) => ({ ...row, rank: row.rank + 1 })),
-  ...SEASON_FIELD,
-];
-
 /**
  * The fight card (the owner's pick, option A) on the owner's camp and two more: fight-short, a Troll camp it wins in
  * three attacks, 31 minutes from the stamina; fight-ready, one attack clears it now; fight-loses, the army is lost in
@@ -612,9 +510,6 @@ const STATES = {
   "research-levels": { clock: CLOCK, stores: STORES, armies: ARMIES, research: COMPLETE_ROWS_REALM },
   // A refused order's notice, through the game's own notice store: on a desktop it stands at the rail's top.
   notice: { clock: CLOCK, stores: STORES, armies: ARMIES, notice: staminaShortfall(10, 30) },
-  season: { clock: CLOCK, stores: STORES, armies: ARMIES, season: "list" },
-  "season-detail": { clock: CLOCK, stores: STORES, armies: ARMIES, season: "detail" },
-  "season-detail-first": { clock: CLOCK, stores: STORES, armies: ARMIES, season: "detail", seasonFirst: true },
   // The owner's phone card on prod (10-27): Runereach's guard of 3,500 against 4,291 knights, an Uncommon chest of 100
   // LORDS, and the stamina short of an attack.
   "site-runereach": {
@@ -658,9 +553,6 @@ const STATES = {
 
 type LabState = {
   merge?: boolean;
-  season?: "list" | "detail";
-  /** The player first on the season's board, right under its column names. */
-  seasonFirst?: boolean;
   /** A notice the client raises (a refused order), as the game's notice store holds it. */
   notice?: string;
   /** Research's page: the tree on the realm some days in. */
@@ -737,8 +629,6 @@ export const HudLab = () => {
   // The phone's chat page reads the chat lab's room (`?view=messages`, `?view=conversation`), as /lab/kit/chat does.
   const [view] = useSearchParams();
   useState(() => lab.chat && installLabRoom(view.get("view")));
-  // The season's detail closes back to its list, and a row opens it again, as FrontierSeason plays it.
-  const [detailShut, setDetailShut] = useState(false);
   const chatPane = useRef<HTMLElement>(null);
   const chat = lab.chat && <ChatPage rooms={[GLOBAL_ROOM]} signedIn onSignIn={noop} pane={chatPane} onClose={noop} />;
   const places = labPlaces(lab);
@@ -774,37 +664,6 @@ export const HudLab = () => {
               onClose={noop}
               remind={lab.remind}
             />
-          ) : lab.season ? (
-            // A realm's detail stands in the list's place, as FrontierSeason shows it.
-            lab.season === "detail" && !detailShut ? (
-              <SeasonDetailSheet
-                label="Aldric"
-                detail={{
-                  rank: 2,
-                  order: 2,
-
-                  sites: { total: 132, camps: 70, rifts: 43, ruins: 9, beasts: 10, veil_bosses: 0, deep_shadows: 0 },
-                  chests: 9,
-                  lords: 640,
-                  depth: 0,
-                  essence: 212_000,
-                  labor: 96_000,
-                }}
-                onVisit={noop}
-                onClose={() => setDetailShut(true)}
-              />
-            ) : (
-              <SeasonList
-                rank={lab.seasonFirst ? 1 : 12}
-                podium={labPodium()}
-                rows={lab.seasonFirst ? SEASON_BOARD_YOU_FIRST : SEASON_BOARD}
-                state="ready"
-                onRetry={noop}
-                onOpen={() => setDetailShut(false)}
-                onClose={noop}
-                ends={{ at: SEASON_ENDS_AT, day: CLOCK.day, lastDay: SEASON_LAST_DAY }}
-              />
-            )
           ) : undefined
         }
         nav={
@@ -1163,7 +1022,7 @@ const labPlaces = (lab: LabState) => ({
   chatUnread: lab.offline ? 0 : 3,
 });
 
-const labSurface = (lab: LabState): HudSurface | null => (lab.season ? "season" : lab.research ? "research" : null);
+const labSurface = (lab: LabState): HudSurface | null => (lab.research ? "research" : null);
 
 const labOpenSlots = (lab: LabState): SlotStart[] =>
   Array.from({ length: (lab.slots ?? SLOTS) - lab.armies.length }, (_, index) => {

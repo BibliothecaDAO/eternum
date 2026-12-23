@@ -581,7 +581,7 @@ export function raceBoardSteps() {
         );
         extraScreenshot("aspect-standings");
         browser.read(
-          `(() => { document.querySelector('[data-season-board] .season-board__rows')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
+          `(() => { document.querySelector('[data-season-board] [data-roster]')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
         );
         const members = await readUntil(
           () => browser.read(RACE_BOARD_STATE),
@@ -604,7 +604,7 @@ export function raceBoardSteps() {
           race.text.includes("Prowess") &&
           race.text.includes("Havoc") &&
           race.text.includes("Insight") &&
-          race.text.includes(boardFigure(played.race.layout, LEADING_HEIGHT)) &&
+          race.text.includes(formatExact(LEADING_HEIGHT)) &&
           members.text.includes(formatExact(1_250)) &&
           members.text.includes(formatExact(3_750)) &&
           scoped.includes(7) &&
@@ -916,10 +916,4 @@ async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   throw new Error(
     `The camera did not come within ${tolerance} of hex ${target.col},${target.row} in ${PAN_BURSTS} bursts: it stands at ${at.col},${at.row}`,
   );
-}
-
-const BOARD_FIGURES = { lanes: formatExact, towers: formatShort };
-
-function boardFigure(layout, figure) {
-  return BOARD_FIGURES[layout]?.(figure) ?? null;
 }

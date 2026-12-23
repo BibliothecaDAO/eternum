@@ -171,8 +171,8 @@ const pressPlace = (word) => `(() => {
 })()`;
 
 const SEASON_BOARD_WORDS = `(() => {
-  const board = document.querySelector("[data-season-board]")?.closest(".ui-panel");
-  return board ? board.innerText.split(/\\s+/).filter((word) => /[\\p{L}\\p{N}]/u.test(word)).length : null;
+  const board = document.querySelector("[data-season-board]");
+  return board ? board.textContent.split(/\\s+/).filter((word) => /[\\p{L}\\p{N}]/u.test(word)).length : null;
 })()`;
 const DAY_END_PASSED = `(() => {
   document.querySelector("[data-day-continue]")?.click();
@@ -182,8 +182,7 @@ const OPEN_SEASON = { name: "season", act: pressPlace(wordAt("seasonWord")), rea
 
 const NEWS = {
   name: "news",
-  act: press(".whats-new-button button"),
-  or: [`Boolean(document.querySelector(".season-news [data-note-title]"))`],
+  act: press(`[data-season-board] button[aria-label="${wordAt("app.whatsNew")}"]`),
 };
 const OLDER_UPDATE = { name: "older-update", act: press(`[aria-label="${wordAt("news.olderUpdate")}"]`) };
 

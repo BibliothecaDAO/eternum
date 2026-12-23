@@ -18,10 +18,10 @@ const READY_MS = 60_000;
 const PRESS_WAIT_MS = 10_000;
 
 /**
- * Frontier's windows of the same area (its castle and research, the season board), as the Frontier HUD's lab
+ * Frontier's windows of the same area (its castle and research), as the Frontier HUD's lab
  * draws them at /lab/kit/hud/<state>.
  */
-const FRONTIER_STATES = ["castle", "castle-short", "research", "season", "season-detail"];
+const FRONTIER_STATES = ["castle", "castle-short", "research"];
 
 /** The surfaces the lab lists, by the name in their address; none when the lab never drew its list. */
 const listedSurfaces = async (b, baseUrl) => {
