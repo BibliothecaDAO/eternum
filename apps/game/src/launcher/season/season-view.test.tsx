@@ -727,7 +727,7 @@ it.each([1440, 390])(
             aspect_race: {
               finish_height: 7_500,
               season_days: 30,
-              heights: { 1: 6_400, 2: 4_100, 3: 0, 4: 0 },
+              heights: { 1: 4_100, 2: 6_400, 3: 0, 4: 0 },
             },
           },
         ],
@@ -742,7 +742,9 @@ it.each([1440, 390])(
       expect(container.textContent).not.toContain(words.seasonError);
       const cards = [...container.querySelectorAll("[data-aspect-id]")];
       expect(cards).toHaveLength(4);
-      expect(cards.map((card) => card.getAttribute("data-height"))).toEqual(["6400", "4100", "0", "0"]);
+      expect(cards.map((card) => card.getAttribute("data-height"))).toEqual(
+        width === 390 ? ["6400", "4100", "0", "0"] : ["4100", "6400", "0", "0"],
+      );
       expect(raceStatus(container)).toContain(words.seasonBoard.goal(7_500));
       expect(
         [...container.querySelectorAll("button")].filter(({ textContent }) => textContent === words.app.whatsNew),

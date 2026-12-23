@@ -123,7 +123,9 @@ export const racePartsOf = (look: UiLook) => {
     panel({
       label: words.aspectPage.race,
       flush: true,
-      body: cards.map((card) => aspectRow(card, placeOf(card, cards))),
+      body: cards
+        .toSorted((one, other) => other.height - one.height)
+        .map((card) => aspectRow(card, placeOf(card, cards))),
     });
 
   const aspectRow = (card: AspectCardData, place: number): UiBox => {
