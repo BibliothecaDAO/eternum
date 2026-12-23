@@ -434,13 +434,14 @@ const rankMark = (rank: number, size: 20 | 24 = 24): UiBox => {
   return row([shown], { width: RANK_WIDTH, justify: "center" });
 };
 
-const playerName = ({ face, own, aspect, sealed, order }: RosterRow, phone: boolean): UiBox =>
+const playerName = ({ face, own, aspect, sealed, gloryTier, order }: RosterRow, phone: boolean): UiBox =>
   name({
     grow: 1,
     own,
     tint: aspect === null ? TONE.ink : aspectTone(aspect),
     portraitUrl: face.portraitUrl,
     seal: sealed ? { iconUrl: art("final-seal"), label: words.shop.sealHolder } : undefined,
+    glory: gloryTier,
     crest: order
       ? { iconUrl: iconUrl(orderMeaning(order.orderId)), name: order.orderName, wordless: phone }
       : undefined,

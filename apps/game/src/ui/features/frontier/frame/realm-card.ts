@@ -106,7 +106,10 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number): Ui
   });
 };
 
-const cardHead = (look: HudLook, { name, sealed, crest, aspect, rank, home, close }: RealmCardView): UiBox => {
+const cardHead = (
+  look: HudLook,
+  { name, sealed, gloryTier, crest, aspect, rank, home, close }: RealmCardView,
+): UiBox => {
   const { type, tone } = look;
   const identity = kitOf(look).panel({
     face: "bare",
@@ -129,10 +132,7 @@ const cardHead = (look: HudLook, { name, sealed, crest, aspect, rank, home, clos
             [
               row(
                 [
-                  text(name, type.place, tone.gold, {
-                    lines: 1,
-                    shrink: true,
-                  }),
+                  kitOf(look).name({ name, size: "place", tint: "gold", glory: gloryTier }),
                   sealed && art("final-seal", 20),
                 ],
                 { gap: 4, align: "center" },

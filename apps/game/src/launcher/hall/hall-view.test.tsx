@@ -556,6 +556,29 @@ it("marks an Ancient Seal's holder with no game open, the player's own and anoth
   expect(marked(without.page)).toBe(false);
 });
 
+it("frames the player's name by their eternal Glory, their own and another's, and never one that is not known", async () => {
+  const tierOf = (page: Element) =>
+    page.querySelector("[data-player-name] [data-glory-tier]")?.getAttribute("data-glory-tier");
+  reads.games = [
+    {
+      ...LIVE_SEASON,
+      player_state: { structures: [HAVOC_REALM], ancient_seal: false, eternal_glory: "20000000000000" },
+    },
+  ];
+  const own = await openHall();
+  await settled(() => expect(tierOf(own.page)).toBe("gold"));
+  await own.leave();
+  const member = { owner: "0x111", realm_id: 1, glory: "0", ancient_seal: false };
+  reads.rosters = [{ data: { members: [{ ...member, eternal_glory: "150000000000000" }] } }];
+  const other = await openHall("/p/qc7af5");
+  await settled(() => expect(tierOf(other.page)).toBe("legend"));
+  await other.leave();
+  reads.rosters = [{ data: { members: [member] } }];
+  const unknown = await openHall("/p/qc7af5");
+  await settled(() => expect(unknown.page.textContent).toContain(canonicalRealm(1).name));
+  expect(unknown.page.querySelectorAll("[data-glory-tier]")).toHaveLength(0);
+});
+
 it("puts the Shop before sending LORDS out, and names the backup wallet with the way to remove it", async () => {
   noteDefaultWallet(REALMS_ID, { ...LAB_REALMS_WALLET, origin: "https://realms.test", rpId: "realms.test" });
   vi.spyOn(identityClient, "readWalletStanding").mockResolvedValue(LAB_WALLET_STANDINGS.held);
