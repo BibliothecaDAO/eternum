@@ -16,6 +16,7 @@ export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
   kit.name({ name: "Aldric", crest: { iconUrl, name: "Power", wordless: true } }),
   ...gloryTiers.map(({ id }) => kit.name({ name: "Aldric", portraitUrl: pictureUrl, glory: id })),
   kit.name({ name: "Temtinos", size: "place", tint: "gold", glory: "gold" }),
+  kit.name({ name: "Aldric", size: "large", glory: "gold" }),
   row([kit.name({ name: LONG_NAME, portraitUrl: pictureUrl, glory: "legend" })], { width: 180 }),
   kit.name({ name: "", portraitUrl: null, state: "waiting", stateLabel: "Waiting" }),
   kit.name({ name: "?", portraitUrl: null, state: "unavailable", stateLabel: "Missing" }),
