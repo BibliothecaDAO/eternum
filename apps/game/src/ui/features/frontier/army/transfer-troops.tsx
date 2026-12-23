@@ -4,7 +4,7 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { frontierTroopName, getDirectionBetweenAdjacentHexes } from "@bibliothecadao/types";
+import { getDirectionBetweenAdjacentHexes } from "@bibliothecadao/types";
 import { useCallback, useRef } from "react";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import { usePickArmy } from "./army-opens";
@@ -158,10 +158,10 @@ const transferOrder = (
 };
 
 const sideOf = (
-  { label, art, troops, stamina, troopsFact }: DockArmy,
+  { kind, art, troops, stamina }: DockArmy,
   { after, leaves, staminaAfter }: { after: number; leaves: boolean; staminaAfter?: number },
 ): TransferOrder["from"] => ({
-  name: frontierTroopName(troopsFact.category) ?? label,
+  name: kind,
   art,
   troops,
   after,

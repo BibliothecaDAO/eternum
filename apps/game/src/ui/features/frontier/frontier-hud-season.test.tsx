@@ -750,7 +750,7 @@ it.each([1920, 390])(
         (node) => node.getAttribute("aria-label") ?? node.textContent ?? "",
       );
       expect(places).toContain("Season");
-      expect(places).toContain("Research");
+      expect(places).not.toContain("Research");
 
       const told: string[] = [];
       for (let attempt = 0; attempt < 16; attempt += 1) {
