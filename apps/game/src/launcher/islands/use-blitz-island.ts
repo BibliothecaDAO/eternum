@@ -6,9 +6,9 @@ import { type BlitzQueue, secondsOf, useBlitzQueue, useBlitzQueueAction } from "
 import { countdownLine } from "@/ui/design-system/kit/clock-chip";
 import { words } from "@/ui/design-system/kit/words";
 
-import { CLOSED, type IslandSign } from "./islands-screen";
+import { CLOSED, type PlainSign } from "./islands-screen";
 
-const signOf = ({ open, opensAt }: BlitzQueue["window"], now: number): IslandSign => {
+const signOf = ({ open, opensAt }: BlitzQueue["window"], now: number): PlainSign => {
   if (open) return { line: words.blitzQueue.openNow, open: true };
   if (opensAt === null) return CLOSED;
   return { line: countdownLine("starts", secondsOf(opensAt), now), open: true };
