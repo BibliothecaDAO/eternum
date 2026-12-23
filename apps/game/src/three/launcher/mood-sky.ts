@@ -17,11 +17,14 @@ import {
   pow,
   smoothstep,
   uniform,
+  vec2,
   vec3,
 } from "three/tsl";
 
 import type { WaterAir } from "@/three/terrain/terrain-material";
 import type { Grade } from "@/three/map-finish";
+
+import { type CloudPicture, drawClouds } from "./cloud-picture";
 
 export interface Mood {
   sun: { turn: number; height: number; color: string; power: number; key?: { turn: number; height: number } };
@@ -55,6 +58,7 @@ export class MoodSky {
   private readonly haze;
   private readonly toSun;
   private readonly seconds = uniform(0);
+  private readonly clouds: CloudPicture;
 
   constructor(
     private readonly scene: Scene,
@@ -69,15 +73,17 @@ export class MoodSky {
     this.shade = uniform(colour(clouds.shade));
     this.haze = uniform(colour(haze.color));
     this.toSun = uniform(sunWay(mood));
-    scene.backgroundNode = this.skyAlong(normalize(normalWorldGeometry));
+    const ray = normalize(normalWorldGeometry);
+    this.clouds = drawClouds((at) => this.cloudsAt(at), pictureSpotOf(ray));
+    scene.backgroundNode = this.skyAlong(ray);
     const away = positionWorld.sub(cameraPosition);
     const far = length(away);
-    const ray = normalize(away);
-    const warm = pow(max(dot(ray, this.toSun), 0), 6);
+    const outward = normalize(away);
+    const warm = pow(max(dot(outward, this.toSun), 0), 6);
     const side = smoothstep(
       0.1,
       0.97,
-      dot(normalize(ray.mul(vec3(1, 0, 1))), normalize(this.toSun.mul(vec3(1, 0, 1)))),
+      dot(normalize(outward.mul(vec3(1, 0, 1))), normalize(this.toSun.mul(vec3(1, 0, 1)))),
     );
     const air = mix(this.haze, uniform(colour(haze.warm ?? haze.color)), side);
     const thick = float(1).sub(exp(max(far.sub(haze.from), 0).mul(-haze.density)));
@@ -103,6 +109,7 @@ export class MoodSky {
   dispose(): void {
     (this.scene.backgroundNode as Node | null)?.dispose();
     this.scene.backgroundNode = null;
+    this.clouds.dispose();
     this.scene.fogNode = null;
   }
 
@@ -115,7 +122,20 @@ export class MoodSky {
       .mul(0.35)
       .add(pow(near, 60).mul(0.7))
       .add(smoothstep(0.9986, 0.9992, near).mul(6));
-    const turn = atan(ray.x, ray.z.negate());
+    const drawn = this.clouds.shown;
+    const body = drawn.r;
+    const light = drawn.g.add(pow(near, 4).mul(0.35));
+    const edge = pow(near, 8).mul(body.oneMinus()).mul(2.2);
+    const cloud = mix(this.shade, this.lit, light.clamp(0, 1)).add(this.glow.mul(edge.mul(0.5)));
+    const clear = base.add(this.glow.mul(halo));
+    const thin = smoothstep(0.015, 0.11, ray.y);
+    return mix(clear, cloud, body.mul(thin).mul(clouds.amount > 0 ? 0.96 : 0)) as unknown as Node<"vec3">;
+  }
+
+  private cloudsAt(at: Node<"vec2">): Node<"vec2"> {
+    const { clouds } = this.mood;
+    const turn = at.x.sub(0.5).mul(Math.PI * 2);
+    const up = at.y;
     const flat = vec3(turn.mul(5.2), up.mul(11).sub(2), this.seconds.mul(0.008));
     const warp = mx_fractal_noise_float(flat.mul(0.6).add(11), 2).mul(0.55);
     const field = (shift: Node<"vec3">) =>
@@ -124,11 +144,14 @@ export class MoodSky {
     const lean = field(vec3(this.toSun.x.mul(0.3), 0.32, 0)).toVar();
     const bank = smoothstep(clouds.height + 0.3, clouds.height * 0.4, up).mul(clouds.amount);
     const body = smoothstep(float(0.3).sub(bank.mul(0.5)), float(0.55).sub(bank.mul(0.5)), puff);
-    const light = smoothstep(-0.28, 0.3, puff.sub(lean)).mul(0.8).add(pow(near, 4).mul(0.35));
-    const edge = pow(near, 8).mul(body.oneMinus()).mul(2.2);
-    const cloud = mix(this.shade, this.lit, light.clamp(0, 1)).add(this.glow.mul(edge.mul(0.5)));
-    const clear = base.add(this.glow.mul(halo));
-    const thin = smoothstep(0.015, 0.11, ray.y);
-    return mix(clear, cloud, body.mul(thin).mul(clouds.amount > 0 ? 0.96 : 0)) as unknown as Node<"vec3">;
+    return vec2(body, smoothstep(-0.28, 0.3, puff.sub(lean)).mul(0.8)) as unknown as Node<"vec2">;
   }
 }
+
+const pictureSpotOf = (ray: Node<"vec3">): Node<"vec2"> =>
+  vec2(
+    atan(ray.x, ray.z.negate())
+      .div(Math.PI * 2)
+      .add(0.5),
+    ray.y.max(0),
+  ) as unknown as Node<"vec2">;
