@@ -90,6 +90,17 @@ it("fades the old picture with a still camera and no mist when motion is reduced
   expect(travel.rests).toBe(true);
 });
 
+it("fades with a still camera when motion is reduced and the first place is opened by its address", () => {
+  const travel = standing(true);
+  travel.cover();
+  void travel.leave();
+  travel.arrive();
+  travel.advance(FRAME);
+  expect(travel.look.mist).toBe(0);
+  expect(travel.look.still).toBeGreaterThan(0.8);
+  expect(travel.poseFrom(REST)).toEqual(REST);
+});
+
 it("never leaves an open match covered, whoever closed the mist over it", () => {
   const travel = new Travel(() => false);
   travel.cover();

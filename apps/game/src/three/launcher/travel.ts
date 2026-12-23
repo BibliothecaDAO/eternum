@@ -45,10 +45,13 @@ export class Travel {
   private arrivesFrom = NO_OFFSET;
   private opening: Opening | null = null;
   private isHurried = false;
-  private fades = false;
   private readonly waiting = new Set<() => void>();
 
   constructor(private readonly motionIsReduced: () => boolean) {}
+
+  private get fades(): boolean {
+    return this.motionIsReduced();
+  }
 
   get rests(): boolean {
     return this.stage === "rests";
@@ -75,7 +78,6 @@ export class Travel {
     if (this.stage === "covered") return Promise.resolve();
     if (this.stage !== "leaves") {
       this.leftFrom = { offset: this.offset, words: this.words };
-      this.fades = this.motionIsReduced();
       this.enter("leaves");
       if (this.fades) this.cover();
     }
@@ -102,7 +104,7 @@ export class Travel {
     this.closed = 0;
     this.words = 1;
     this.enter("opens");
-    if (this.motionIsReduced()) this.settle();
+    if (this.fades) this.settle();
   }
 
   cut(): void {
