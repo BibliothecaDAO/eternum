@@ -173,9 +173,9 @@ async function listenToRefusals() {
     while (!done()) await new Promise<void>((resolve) => (told = resolve));
   };
   const f = await fixture();
-  await f.call("lastRefusalOfEarlierTests", []);
+  await originalFetch(new URL("/after-the-earlier-tests", f.proxy.url), { method: "POST" });
   f.close();
-  await until(() => lines.at(-1)?.method === "lastRefusalOfEarlierTests");
+  await until(() => lines.at(-1)?.message === "RPC path is not public");
   lines.length = 0;
   return {
     first: async (count: number) => {
