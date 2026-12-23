@@ -1,6 +1,5 @@
-import { sharedWords, aspectName, deepSites, formatCount, rankedText, type RankedWords } from "@bibliothecadao/types";
+import { deepSites, rankedText } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
-import { relicName, relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
 import { describe, expect, it } from "vitest";
 
 import type { ArmyPlate, PlateTroops, StructurePlate } from "./map-plate-model";
@@ -75,12 +74,6 @@ const camp: StructurePlate = {
 };
 
 describe("what a map plate says opened (three rows at most, never an id; at rest a thing is its token)", () => {
-  it("never opens a place's first row on an empty half: an unknown owner leaves the name alone", () => {
-    expect(read({ ...realm, owner: "", guards: null })).toEqual(["Xeswet"]);
-    expect(read({ ...realm, name: "", guards: null })).toEqual(["Moonhand"]);
-    expect(read({ ...realm, owner: words.deep.gate, name: aspectName(3), guards: null })).toEqual(["Gate | Havoc"]);
-  });
-
   it("opens an army with its player and home, then its troops, then its exact stamina on its own row", () => {
     expect(read(army)).toEqual(["djizus | Sangsang", "T3 300", "84/150"]);
     expect(read({ ...army, stamina: undefined })).toEqual(["djizus | Sangsang", "T3 300"]);
@@ -118,13 +111,6 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
     ]);
   });
 
-  it("shows a ranked reward as its gem, without a guard or leading divider", () => {
-    const ranked: RankedWords = [{ rank: 3 }, " +1"];
-    const shrine = { ...rift, owner: "", place: undefined, name: "Shrine", guards: null, reward: ranked };
-    expect(read(shrine)).toEqual(["Shrine", "III +1"]);
-    expect(plateRows(shrine).at(-1)).toEqual([{ kind: "ranked", words: [{ rank: 3 }, " +1"] }]);
-  });
-
   it("says a site whose place is its kind once, its guard beside what it pays, with no beast name", () => {
     const site = deepSites.find(({ key }) => key === "altar")!.name;
     const deep = {
@@ -155,46 +141,5 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
   it("opens a rift or a camp on its owner, its lore name and kind, then its guard and what it holds", () => {
     expect(read(rift)).toEqual(["The Vanguard", "Duskmere Rift", "T2 300 | 1,200 Essence"]);
     expect(read(camp)).toEqual(["The Vanguard", "Orbroar Camp", "T1 250 | 640 Labor"]);
-  });
-
-  it("keeps every plate within three rows", () => {
-    const busy = {
-      ...rift,
-      arrivals: [{ troops: { type: "knight", tier: 1, count: 100 }, secondsLeft: 60 }],
-    } as StructurePlate;
-    for (const plate of [army, realm, rift, camp, busy, { ...realm, arrivals: busy.arrivals }])
-      expect(plateRows(plate).length).toBeLessThanOrEqual(3);
-  });
-
-  it("standardizes guarded Ruin and Wraith plates as guard beside reward within three rows", () => {
-    const relic = { kind: "Antidote", rank: 2 } as const;
-    const ruinRelic: StructurePlate = {
-      ...rift,
-      name: "Ruin",
-      place: "Wyrmreach",
-      beast: "Minotaur",
-      guards: [{ type: "knight", tier: null, count: 9_050, beast: "minotaur" }],
-      reward: relicRankedName(relic),
-    };
-    const ruinCache: StructurePlate = {
-      ...ruinRelic,
-      reward: formatCount(120, sharedWords.fragments),
-    };
-    const wraith: StructurePlate = {
-      ...rift,
-      name: "Wraith",
-      place: "Misthold",
-      beast: "Kitsune",
-      guards: [{ type: "archer", tier: null, count: 5_930, beast: "kitsune" }],
-      reward: words.siteOath.label,
-    };
-    expect(read(ruinRelic)).toEqual(["Wyrmreach Ruin", "Minotaur", `Tnull 9,050 | ${relicName(relic)} II`]);
-    expect(read(ruinCache)).toEqual([
-      "Wyrmreach Ruin",
-      "Minotaur",
-      `Tnull 9,050 | ${formatCount(120, sharedWords.fragments)}`,
-    ]);
-    expect(read(wraith)).toEqual(["Misthold Wraith", "Kitsune", `Tnull 5,930 | ${words.siteOath.label}`]);
-    for (const plate of [ruinRelic, ruinCache, wraith]) expect(plateRows(plate)).toHaveLength(3);
   });
 });

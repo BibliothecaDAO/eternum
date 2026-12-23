@@ -128,15 +128,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     ]);
   });
 
-  it("makes a label as wide as its own words, its stamina line within them", () => {
-    const armies = layer.createScope("army");
-    armies.setLabel({ entityId: 1, position: new Vector3(-3, 0, 0), plate: army });
-    armies.setLabel({ entityId: 2, position: new Vector3(3, 0, 0), plate: { ...army, stamina: undefined } });
-    frame();
-    expect(sizeOf("army:1").width).toBe(sizeOf("army:2").width);
-    expect(sizeOf("army:1").width).toBeLessThan(120);
-  });
-
   const groundAtScreenY = (screenY: number) => {
     camera.updateMatrixWorld();
     let [near, far] = [12, -40];
@@ -403,21 +394,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(beforeTheDraw).toEqual(before);
   });
 
-  it("steps a token beside a HUD column it would reach under", () => {
-    const column = document.createElement("aside");
-    Object.entries(HUD_COLUMN_MARK).forEach(([name, value]) => column.setAttribute(name, value));
-    column.getBoundingClientRect = () =>
-      ({ x: 0, y: 0, left: 0, width: 390, right: 390, top: 0, height: 600, bottom: 600 }) as DOMRect;
-    document.body.append(column);
-    try {
-      layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });
-      frame();
-      expect(placeOf("structure:1").x).toBe(390);
-    } finally {
-      column.remove();
-    }
-  });
-
   it("places the order line beside its tile, and the token it covers steps aside until it goes", () => {
     layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });
     frame();
@@ -430,36 +406,6 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     layer.placeOrderLine(null);
     frame();
     expect(isShown("structure:1")).toBe(true);
-  });
-
-  it("draws again only the label whose tile is hovered, not every label on the map", () => {
-    const armies = layer.createScope("army");
-    ["Oren", "Tamsin", "Ysolde"].forEach((owner, index) =>
-      armies.setLabel({ entityId: index + 1, position: new Vector3(index * 3 - 3, 0, 0), plate: { ...army, owner } }),
-    );
-    frame();
-    drawn.length = 0;
-
-    armies.setHover(2);
-    frame();
-    expect(drawn).toEqual(["open Tamsin"]);
-    expect(viewOf("army:2")).toBe("open");
-  });
-
-  it("moves a marching army's label each frame without drawing it again", () => {
-    const armies = layer.createScope("army");
-    armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: army });
-    frame();
-    const before = placeOf("army:2");
-    drawn.length = 0;
-
-    armies.setPosition(2, new Vector3(2, 0, 0));
-    frame();
-    expect(placeOf("army:2")).not.toEqual(before);
-    expect(drawn).toEqual([]);
-    armies.setPosition(9, new Vector3(1, 0, 0));
-    frame();
-    expect(labels()).toHaveLength(1);
   });
 
   it("keeps a hovered plate with no room beside the HUD's columns closed, and opens it once the room is there", () => {

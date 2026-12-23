@@ -21,7 +21,7 @@ export function prepareBuildingModel(source: Group): Group {
 }
 
 export const BUILDING_TEMPLATE_YAW = Math.PI;
-export const BUILDING_TURN_LIMIT = Math.PI / 6;
+const BUILDING_TURN_LIMIT = Math.PI / 6;
 
 export function buildingTurnY(building: StandingBuilding): number {
   if (isNaturePlace(building.category)) return 0;
