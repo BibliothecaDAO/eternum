@@ -5,10 +5,17 @@ import type { AppScreen } from "@/three/app-screen";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import { runRaceLoop } from "@/three/race/race-backend";
-import { settledRenderProfile } from "@/three/render-profile";
+import {
+  drawAtQuality,
+  isQualityOpen,
+  keepQuality,
+  settledGraphics,
+  settledRenderProfile,
+} from "@/three/render-profile";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 
 import { CameraWalk } from "./camera-walk";
+import { FramePace } from "./fair-quality";
 import type { Place, PlaceFiles, PlaceScreen } from "./place";
 
 interface Standing {
@@ -48,6 +55,8 @@ export class Launcher {
   private readonly kept = new Set<Standing>();
   private stopLoop: (() => void) | null = null;
   private turn = 0;
+  private pace: FramePace | null = null;
+  private building = 0;
 
   constructor(
     private readonly screen: AppScreen,
@@ -146,10 +155,15 @@ export class Launcher {
       CAMERA_REACH.far,
     );
     const compile = createPipelineCompiler({ getRenderer: () => this.screen.compiler, getCamera: () => camera });
-    const place = await files.build({ compile, screen: placeScreen, emblemUrl: this.emblemUrl, breathe, isWanted });
-    const walk = new CameraWalk(camera, movesAreCut, () => place.stand(placeScreen()));
-    if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
-    return { files, phone, place, camera, walk };
+    this.building += 1;
+    try {
+      const place = await files.build({ compile, screen: placeScreen, emblemUrl: this.emblemUrl, breathe, isWanted });
+      const walk = new CameraWalk(camera, movesAreCut, () => place.stand(placeScreen()));
+      if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
+      return { files, phone, place, camera, walk };
+    } finally {
+      this.building -= 1;
+    }
   }
 
   private async drawFirstTime(place: Place, camera: PerspectiveCamera, isWanted: () => boolean): Promise<void> {
@@ -170,6 +184,7 @@ export class Launcher {
 
   private show(): void {
     this.fitCamera();
+    this.pace = isQualityOpen() ? new FramePace() : null;
     this.screen.standPlace(true);
     this.stopLoop ??= runRaceLoop(
       settledRenderProfile().maxFps,
@@ -198,6 +213,21 @@ export class Launcher {
     screen.setLens(place.lens?.(walk.pose) ?? null);
     screen.interface.advance(seconds);
     screen.interface.renderFrame({ mainScene: place.scene, mainCamera: camera, sceneName: SCENE_NAME });
+    if (walk.rests && this.building === 0) this.watchPace(seconds);
+    else this.pace?.restart();
+  }
+
+  private watchPace(seconds: number): void {
+    const graphics = settledGraphics();
+    const fair = graphics && this.pace?.watch(seconds, graphics.preferences.quality);
+    if (!fair) return;
+    if ("next" in fair) {
+      this.screen.drawAt(drawAtQuality(fair.next).visuals);
+      this.stopDrawing();
+      return this.show();
+    }
+    this.pace = null;
+    keepQuality();
   }
 
   private fitCamera(): void {

@@ -67,6 +67,10 @@ export class CameraWalk {
     return this.shown;
   }
 
+  get rests(): boolean {
+    return this.walk === null;
+  }
+
   standAt(rest: () => Pose): void {
     this.cut();
     this.rest = rest;

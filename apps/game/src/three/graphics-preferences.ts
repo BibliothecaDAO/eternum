@@ -37,6 +37,14 @@ export function readGraphicsPreferences(
   }
 }
 
+export const hasGraphicsQuality = (storage: Pick<Storage, "getItem">): boolean => {
+  try {
+    return isGraphicsQuality(JSON.parse(storage.getItem(STORAGE_KEY) ?? "null")?.quality);
+  } catch {
+    return false;
+  }
+};
+
 export function writeGraphicsPreferences(storage: Pick<Storage, "setItem">, preferences: GraphicsPreferences): void {
   storage.setItem(STORAGE_KEY, JSON.stringify(preferences));
 }
