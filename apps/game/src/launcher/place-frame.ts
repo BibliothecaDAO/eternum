@@ -13,7 +13,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { Purse } from "./use-purse";
 
 export const EDGE = { phone: 12, desktop: 16 } as const;
-export const HEAD_HEIGHT = 44;
+const HEAD_HEIGHT = 44;
 const SIDE_SHARE = 0.36;
 
 interface PlaceFrame {
@@ -70,7 +70,7 @@ export const HEAD_GAP = 12;
 
 export const placeMeasures = (phone: boolean) => MEASURES[phone ? "phone" : "desktop"];
 
-export const underHomeHead = (phone: boolean): { side: number; top: number } => {
+export const underHead = (phone: boolean): { side: number; top: number } => {
   const { side, top, headHeight } = placeMeasures(phone);
   return { side, top: top + headHeight + STACK_GAP };
 };
@@ -134,37 +134,53 @@ export interface PlaceRoom {
 export const inTheMiddle = (node: UiBox, { width }: PlaceScreen, { top, foot }: PlaceRoom): UiBox =>
   column([node], { width, height: foot - top, offset: [0, top], align: "center", justify: "center" });
 
-interface PlaceOnBar {
+interface PlaceUnderHead {
   title: string;
   ways: PlaceDoors;
   purse: Purse | null;
+  back?: () => void;
+  body: (room: PlaceRoom) => UiChildren;
+}
+
+interface PlaceOnBar extends Omit<PlaceUnderHead, "back"> {
   chosen?: string;
   play: PlayAtTheMiddle;
-  body: (room: PlaceRoom) => UiChildren;
 }
 
 const HOME_PATH = "/";
 
-const placeHead = ({ title, ways, purse }: PlaceOnBar, { width, phone }: PlaceScreen): UiBox => {
+const placeHead = (
+  { title, ways, purse, back = () => ways.follow(HOME_PATH) }: Omit<PlaceUnderHead, "body">,
+  { width, phone }: PlaceScreen,
+): UiBox => {
   const { side, top, headHeight, plateWidth } = placeMeasures(phone);
   const inside = width - side * 2;
   const held = purse && (phone ? heldFragments(purse, ways.follow, true) : purseLine(purse, ways.follow, false));
   const atRight = row([held, settingsDoor(ways, phone)], { gap: phone ? HEAD_GAP : HEAD_GAP * 2, align: "center" });
   const room = inside - sizeWithin(atRight, inside).width - HEAD_GAP;
-  const back = name({
+  const plate = name({
     name: title,
     spoken: `${words.back}, ${title}`,
     arrowUrl: placePicture("back"),
     plate: { width: Math.min(plateWidth, room), phone },
     href: HOME_PATH,
-    press: () => ways.follow(HOME_PATH),
+    press: back,
   });
-  return row([back, atRight], {
+  return row([plate, atRight], {
     width: inside,
     height: headHeight,
     offset: [side, top],
     align: "center",
     justify: "between",
+  });
+};
+
+export const placeUnderHead = (place: PlaceUnderHead, screen: PlaceScreen): UiBox => {
+  const { width, height, phone } = screen;
+  const { top, headHeight, foot } = placeMeasures(phone);
+  return stack([...place.body({ top: top + headHeight + STACK_GAP, foot: height - foot }), placeHead(place, screen)], {
+    width,
+    height,
   });
 };
 

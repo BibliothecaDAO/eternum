@@ -341,7 +341,10 @@ const winsBody = (view: HallWinsView, own: boolean, { open }: HallLinks): UiChil
   );
 };
 
+const lineAlone = (line: string): UiNode => text(line, TYPE.body, TONE.muted, { align: "center" });
+
 const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: HallLinks): UiChildren => [
+  prizeNotice(view.reward, linkWallet),
   row(
     [
       figure({
@@ -362,9 +365,9 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
   view.unread && serviceFailure("ledger", view.unread),
   !view.hasWallet &&
     !view.unread &&
+    view.reward?.status !== "waiting" &&
     linkWallet &&
     button(words.fragmentsPage.linkWallet, linkWallet, { iconUrl: iconUrl("lock") }),
-  prizeNotice(view.reward, linkWallet),
   view.hasWallet &&
     hallRow({
       key: "spend-lords",
@@ -389,7 +392,7 @@ const walletBody = (view: HallWalletView, { linkWallet, changeBackup, open }: Ha
   view.copying.failed && notice({ tint: "bad", line: words.invite.copyFailed, urgent: true }),
   view.linesUnread && serviceFailure("purchases", view.linesUnread),
   !view.lines && !view.linesUnread && loadingRows(words.purchases.bought),
-  view.lines?.length === 0 && emptyState(iconUrl("backpack"), words.purchases.nothingBought),
+  view.lines?.length === 0 && lineAlone(words.purchases.nothingBought),
   ...(view.lines ?? []).map(walletLine),
 ];
 
@@ -463,7 +466,7 @@ const friendRows = ({ friends, earned, retry }: HallFriendsView): UiChildren => 
   return [
     earned !== null && text(earned, TYPE.label, TONE.gold),
     ...friends.map(friendRow),
-    friends.length === 0 && emptyState(iconUrl("people"), words.referrals.noFriends),
+    friends.length === 0 && lineAlone(words.referrals.noFriends),
   ];
 };
 

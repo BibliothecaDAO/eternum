@@ -11,6 +11,7 @@ import {
 } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
+import { Link } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 interface RosterRead {
@@ -53,6 +54,7 @@ import { answerWalletReads } from "@/shell/lab/lab-wallet";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { gameRefOf } from "@/shell/herald";
 import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
+import { SeasonRewardContext } from "@/shell/value/season-reward-context";
 import { gameKeyOf, resultsHref } from "@/shell/season-tab/results-link";
 import { linkWalletHref, PROFILE_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
@@ -539,6 +541,37 @@ it("shows another player's hall with their face and name, and no tab of theirs",
   expect(page.textContent).toContain(words.profile.noGames);
   await press(page, words.chat.message);
   expect(whereIs(page)).toBe(CHAT_PATH);
+});
+
+it("goes back from another player's page to where it was opened, and home when it was opened by its address", async () => {
+  const board = <Link to="/p/qc7af5">Rowan on the board</Link>;
+  const { page } = await openLauncherPage({ "/season": board, "/p/:player": <HallView /> }, { at: "/season" });
+  await press(page, "Rowan on the board");
+  expect(page.querySelector("[data-hall]")).not.toBeNull();
+  await press(page, `${words.back}, ${words.hall.title}`);
+  expect(buttonSaying(page, "Rowan on the board")).toBeDefined();
+  const { page: byAddress } = await openHall("/p/qc7af5");
+  await press(byAddress, `${words.back}, ${words.hall.title}`);
+  expect(whereIs(byAddress)).toBe("/");
+});
+
+it("opens the wallet of a player owed a prize on the prize, with its Link alone", async () => {
+  const prize = { seasonTitle: "Season 1", status: "waiting", deadline: 9, secondsLeft: 9, urgent: false } as const;
+  const { page } = await openLauncherPage(
+    {
+      [PROFILE_PATH]: (
+        <SeasonRewardContext.Provider value={prize}>
+          <HallView />
+        </SeasonRewardContext.Provider>
+      ),
+    },
+    { at: WALLET_PATH },
+  );
+  const wallet = page.querySelector('[data-hall="wallet"]')!;
+  expect(buttonSaying(wallet, words.seasonReward.linkAction)).toBeDefined();
+  expect(buttonSaying(wallet, words.fragmentsPage.linkWallet)).toBeUndefined();
+  const said = wallet.textContent!;
+  expect(said.indexOf(words.seasonReward.linkAction)).toBeLessThan(said.indexOf(sharedWords.fragments.other));
 });
 
 it("offers a visitor who is not signed in no message to another player", async () => {

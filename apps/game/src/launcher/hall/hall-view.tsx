@@ -199,9 +199,9 @@ const useOwnHallView = (draw: (frame: HallFrame, screen: PlaceScreen) => UiBox):
 };
 
 const useGuestHallView = (draw: (frame: GuestFrame, screen: PlaceScreen) => UiBox, back?: () => void): void => {
-  const navigate = useNavigate();
+  const ways = usePlaceDoors();
   const purse = usePurse();
-  usePlaceView((screen) => draw({ purse, back, open: (path) => navigate(path) }, screen));
+  usePlaceView((screen) => draw({ purse, ways, back }, screen));
 };
 
 const useReturnOnceLinked = (): void => {
