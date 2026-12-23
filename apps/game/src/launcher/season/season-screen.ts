@@ -79,7 +79,7 @@ export type SeasonView =
   | { state: "loading" }
   | { state: "race"; race: SeasonRace; past: readonly PastSeasonRow[] };
 
-export interface SeasonFacts {
+interface SeasonFacts {
   view: SeasonView;
   feet: readonly TowerFoot[];
   prize: string | null;
