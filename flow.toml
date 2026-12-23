@@ -110,7 +110,7 @@ cmd = 'pnpm run build:packages && node scripts/icons/render-models.mjs "" "$FLOW
 
 [kind.herald-rs-load]
 cmd = "bash apps/herald-rs/check/run.sh load"
-paths = "apps/herald-rs/ contracts/l3/world-native/codec/ contracts/l3/world-native/schema/"
+paths = "apps/herald-rs/ packages/core/src/sync/ contracts/l3/world-native/codec/ contracts/l3/world-native/schema/"
 
 [kind.herald-rs-write]
 cmd = 'bash apps/herald-rs/check/run.sh answers --write && cp apps/herald-rs/check/golden.json "$FLOW_TMP/golden.json"'

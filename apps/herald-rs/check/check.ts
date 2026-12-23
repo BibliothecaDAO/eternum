@@ -27,6 +27,7 @@ import {
   openDatabase,
   out,
   own,
+  readCheckpoint,
   releaseOwned,
   root,
   rssMiB,

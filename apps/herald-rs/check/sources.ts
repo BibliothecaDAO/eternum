@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const ENTRIES = ["apps/herald-rs/tables.ts", "apps/herald-rs/check/check.ts", "apps/herald-rs/check/check-load.ts"];
+const ENTRIES = ["apps/herald-rs/tables.ts", "apps/herald-rs/check/check.ts"];
 
 function loadedSources(root: string, scratch: string): string[] {
   const metafile = join(scratch, "sources-meta.json");
