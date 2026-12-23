@@ -342,6 +342,12 @@ const REALM_CARD_WORDS = {
   noAnswer: "Failed",
 } as const;
 const RESEARCH = "Research";
+const RESEARCH_STATES = {
+  ready: "Ready",
+  short: "Short",
+  done: "Researched",
+  locked: "Locked",
+} as const;
 const CHAT = "Chat";
 const MENU = "Menu";
 const unreadChatMessages = (count: number) => `Unread chat messages: ${count}`;
@@ -1089,7 +1095,7 @@ const OPENING_WORDS = {
     spire: "Beat the boss for its power.",
     quest: "Press today's quest at the top to see what it asks.",
     "daily-quest": "Press today's quest at the top to claim it.",
-    essence: "Open Research to learn a node.",
+    essence: "Open Research and pick what to learn.",
     shop: "Open Shop or wait for stamina.",
     relic: "Open your army to inspect relic slots.",
     "well-lore": "Find a well, move beside it, press Use.",
@@ -1115,7 +1121,7 @@ const OPENING_WORDS = {
     oath: { title: "Oath chosen", line: "Your army's choice is made." },
     "daily-quest": { title: "Reward claimed", line: "Labor and Essence added." },
     quest: { title: "Quest started", line: "Finish it, then claim the reward." },
-    essence: { title: "Research opened", line: "Learn any node marked ready." },
+    essence: { title: "Research opened", line: `Learn any research marked ${RESEARCH_STATES.ready}.` },
     "day-end": { title: "Day end noted", line: "Open the sun icon at the top for Today." },
     shop: { title: "Shop opened", line: "Refill stamina or get the Seal anytime." },
     relic: { title: "Relics checked", line: "Use relics on your armies here." },
@@ -2546,13 +2552,6 @@ const figureStepPieces = (from: string, to: string): [string, string] => [from, 
  */
 const LESS_WORD = "less";
 const STAMINA_RESEARCH = "Stamina";
-const RESEARCH_STATES = {
-  ready: "Ready",
-  short: "Short",
-  done: "Researched",
-  locked: "Locked",
-} as const;
-
 const RESEARCH_TREE = {
   sendFailed: "The research could not be sent.",
   /** Said while the realm's knowledge, balances, prices or board rules have not all arrived. */
@@ -2567,7 +2566,7 @@ const RESEARCH_TREE = {
   currentEra: "Current",
   readyCount: (count: number) => `${RESEARCH_STATES.ready} (${formatExact(count)})`,
   eraBadge: (numeral: string) => `Era ${numeral}`,
-  promptPick: { phone: "Tap a node to see its price", desktop: "Click a node to learn it" },
+  promptPick: { phone: "Tap a research to see its price", desktop: "Click a research to learn it" },
   states: RESEARCH_STATES,
   names: {
     fields: "Fields",
