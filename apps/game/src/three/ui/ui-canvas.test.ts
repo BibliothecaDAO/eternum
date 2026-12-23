@@ -60,7 +60,7 @@ const covers = (one: Area, other: Area): boolean =>
   other.top < one.top + one.height;
 
 it("wipes no drawing with a later one, and draws none over another", () => {
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
+  drawWithAnyPen();
   const written: Area[] = [];
   const atlas = new UiAtlas({
     initTexture: () => {},
