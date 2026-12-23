@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { button, panel } from "./ui-kit";
+import { button, iconButton, panel } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
 
 it("names a panel by its title, or by a label it does not draw, and lights the chosen one", () => {
@@ -28,6 +28,12 @@ it("sets a panel inside another on its own face, its edge tinted, and lights it 
   const chosen = panel({ face: "well", chosen: true, press, body: [] });
   expect([chosen.paint, chosen.hover]).toEqual([well.chosen, undefined]);
   expect([pressed.element, pressed.paint, pressed.hover]).toEqual([{ tag: "button", press }, quiet.rest, quiet.hover]);
+});
+
+it("takes no press on a round button turned off, and shows it off", () => {
+  const { element, hover, children } = iconButton("Reroll", "/refresh.png", () => {}, { disabled: true });
+  expect([element, hover]).toEqual([{ tag: "button", label: "Reroll", attributes: { disabled: "" } }, undefined]);
+  expect(children[0]).toMatchObject({ opacity: 0.45 });
 });
 
 it("says more on a button than it draws", () => {

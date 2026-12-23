@@ -1,3 +1,4 @@
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { configManager, oathBit } from "@bibliothecadao/eternum";
 import { type NativeFactStore, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { oathsHeldElsewhere } from "@bibliothecadao/eternum/troop-stamina";
@@ -100,6 +101,7 @@ it("counts what another army, an empty place of today and a Deep guard of the Re
 });
 
 it("keeps a card the Realm already swore in sight, closed to swearing and open to a reroll", () => {
+  standGameInterfaceInTestPage();
   act(() => {
     useUIStore.setState((ui) => ({ entityActions: { ...ui.entityActions, selectedEntityId: PICKER } }));
     root.render(
@@ -108,9 +110,13 @@ it("keeps a card the Realm already swore in sight, closed to swearing and open t
       </InGame>,
     );
   });
-  const card = (oath: number) => host.querySelector<HTMLButtonElement>(`[data-oath-id="${oath}"]`)!;
-  expect([oaths.POWER, oaths.FOX, oaths.RAGE].map((oath) => card(oath).disabled)).toEqual([true, false, false]);
+  const card = (oath: number) => document.querySelector<HTMLButtonElement>(`[data-oath-id="${oath}"]`)!;
+  expect([oaths.POWER, oaths.FOX, oaths.RAGE].map((oath) => card(oath).getAttribute("aria-disabled"))).toEqual([
+    "true",
+    null,
+    null,
+  ]);
   expect(card(oaths.POWER).textContent).toContain(words.oathPick.swornInRealm);
   expect(card(oaths.FOX).textContent).not.toContain(words.oathPick.swornInRealm);
-  expect(host.querySelector("[data-oath-swear]")?.textContent).toBe(words.oathPick.swear(oathName(oaths.FOX)));
+  expect(document.querySelector("[data-oath-swear]")?.textContent).toBe(words.oathPick.swear(oathName(oaths.FOX)));
 });

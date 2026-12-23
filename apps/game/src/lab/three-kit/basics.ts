@@ -35,6 +35,7 @@ export const iconButtonSamples: PartSamples = ({ kit, iconUrl }) => [
   kit.iconButton("Small", iconUrl, press, { size: "small" }),
   kit.iconButton("Gold", iconUrl, press, { size: "small", kind: "primary" }),
   kit.iconButton("Quiet", iconUrl, press, { size: "small", kind: "quiet" }),
+  kit.iconButton("Off", iconUrl, press, { size: "small", disabled: true }),
 ];
 
 export const ruleSamples: PartSamples = ({ kit, width }) => [

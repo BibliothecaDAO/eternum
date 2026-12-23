@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // @vitest-environment jsdom
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { words } from "@/ui/design-system/kit/words";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -142,6 +143,7 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  standGameInterfaceInTestPage();
   vi.clearAllMocks();
   game.fragments = null;
   game.refillsHeld = 0;
@@ -176,12 +178,11 @@ it("draws each offered Oath with its Order crest, effect line and the army's slo
   game.progress.oaths = 1 << (oaths.GIANTS - 1);
   game.progress.oath_pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
   act(() => root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />));
-  const cards = [...host.querySelectorAll<HTMLElement>("[data-oath-id]")];
+  const cards = [...document.querySelectorAll<HTMLElement>("[data-oath-id]")];
   expect(cards).toHaveLength(3);
   expect(cards.map((card) => Number(card.dataset.oathId))).toEqual([oaths.POWER, oaths.FOX, oaths.RAGE]);
   expect(cards.every((card) => !("oathJob" in card.dataset))).toBe(true);
-  expect(cards.every((card) => card.querySelector("img, svg") !== null)).toBe(true);
-  expect(host.querySelector(".oath-pick__title span")?.textContent).toBe("Slot 2 of 2 · 1,500 Knights");
+  expect(document.querySelector("[data-oath-pick]")?.textContent).toContain("Slot 2 of 2 · 1,500 Knights");
 });
 
 it("opens the earned pick once its army is picked and keeps it through Escape and outside presses", async () => {
@@ -192,21 +193,21 @@ it("opens the earned pick once its army is picked and keeps it through Escape an
   game.progress.oath_pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
   selectArmy(null);
   act(() => root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />));
-  expect(host.querySelector("[data-oath-pick]")).toBeNull();
+  expect(document.querySelector("[data-oath-pick]")).toBeNull();
   act(() => selectArmy(12));
-  expect(host.querySelectorAll("[data-oath-id]")).toHaveLength(3);
-  expect(host.querySelector('button[aria-label="Close"]')).toBeNull();
+  expect(document.querySelectorAll("[data-oath-id]")).toHaveLength(3);
+  expect(document.querySelector('[data-oath-pick] button[aria-label="Close"]')).toBeNull();
   act(() => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    host.querySelector<HTMLElement>(".ui-modal")!.click();
+    document.querySelector<HTMLElement>("[data-oath-pick]")!.parentElement!.click();
   });
-  expect(host.querySelector("[data-oath-pick]")).not.toBeNull();
-  expect(host.querySelector<HTMLElement>("[data-oath-discard]")?.textContent).toBe(words.oathPick.discard);
+  expect(document.querySelector("[data-oath-pick]")).not.toBeNull();
+  expect(document.querySelector<HTMLElement>("[data-oath-discard]")?.textContent).toBe(words.oathPick.discard);
   act(() => {
     game.progress.oath_pick = 0;
     root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />);
   });
-  expect(host.querySelector("[data-oath-pick]")).toBeNull();
+  expect(document.querySelector("[data-oath-pick]")).toBeNull();
 });
 
 it("opens an earned pick before the army's stamina is known, with cards and Discard immediately answerable", async () => {
@@ -218,11 +219,10 @@ it("opens an earned pick before the army's stamina is known, with cards and Disc
   game.progress.oaths = 0;
   game.progress.oath_pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
   act(() => root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />));
-  expect(host.querySelectorAll("[data-oath-id]")).toHaveLength(3);
-  const discard = host.querySelector<HTMLButtonElement>("[data-oath-discard]")!;
+  expect(document.querySelectorAll("[data-oath-id]")).toHaveLength(3);
+  const discard = document.querySelector<HTMLButtonElement>("[data-oath-discard] button")!;
   expect(discard.textContent).toBe(words.oathPick.discard);
   expect(discard.disabled).toBe(false);
-  expect(discard.querySelector("img")).toBeNull();
   await act(async () => discard.click());
   expect(game.chooseOath).toHaveBeenCalledWith({
     signer: game.signer,
@@ -231,8 +231,8 @@ it("opens an earned pick before the army's stamina is known, with cards and Disc
     oath: null,
     replace: null,
   });
-  await act(async () => host.querySelector<HTMLButtonElement>(`[data-oath-id="${oaths.FOX}"]`)!.click());
-  await act(async () => host.querySelector<HTMLButtonElement>("[data-oath-swear]")!.click());
+  await act(async () => document.querySelector<HTMLButtonElement>(`[data-oath-id="${oaths.FOX}"]`)!.click());
+  await act(async () => document.querySelector<HTMLButtonElement>("[data-oath-swear] button")!.click());
   expect(game.chooseOath).toHaveBeenCalledWith({
     signer: game.signer,
     explorerId: army.explorerId,
@@ -247,7 +247,7 @@ it("redraws the card at its place for its Fragments, once a pick, never short of
   const { nativeFragmentConstants, nativeOathConstants: oaths } = await import("@bibliothecadao/eternum/game-client");
   const price = nativeFragmentConstants.ITEM_PRICE_OATH_REROLL;
   const offer = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
-  const redraws = () => [...host.querySelectorAll<HTMLButtonElement>("[data-reroll-oath]")];
+  const redraws = () => [...document.querySelectorAll<HTMLButtonElement>("[data-reroll-oath] button")];
   const show = (pick: number, fragments: number | null, ethereal: number | undefined) => {
     game.progress.oath_pick = pick;
     game.fragments = fragments;
@@ -259,7 +259,7 @@ it("redraws the card at its place for its Fragments, once a pick, never short of
   game.progress.oath_slots = 1;
   game.progress.oaths = 0;
   show(offer, price, undefined);
-  expect(redraws().map((redraw) => [redraw.dataset.rerollOath, redraw.disabled])).toEqual([
+  expect(redraws().map((redraw) => [redraw.parentElement!.dataset.rerollOath, redraw.disabled])).toEqual([
     ["0", false],
     ["1", false],
     ["2", false],
@@ -270,9 +270,7 @@ it("redraws the card at its place for its Fragments, once a pick, never short of
   );
   await act(async () => redraws()[2]!.click());
   expect(game.rerollOath).not.toHaveBeenCalled();
-  await act(async () =>
-    host.querySelector<HTMLButtonElement>('[role="alertdialog"] footer button:last-child')!.click(),
-  );
+  await act(async () => document.querySelector<HTMLButtonElement>('[role="alertdialog"] button:last-child')!.click());
   expect(game.rerollOath).toHaveBeenCalledWith({
     signer: game.signer,
     explorerId: army.explorerId,
@@ -282,7 +280,7 @@ it("redraws the card at its place for its Fragments, once a pick, never short of
   show(offer + oaths.REROLLED, price, undefined);
   expect(redraws()).toHaveLength(0);
   show(offer + (oaths.REROLLED << 3), price, undefined);
-  expect(redraws().map((redraw) => [redraw.dataset.rerollOath, redraw.disabled])).toEqual([
+  expect(redraws().map((redraw) => [redraw.parentElement!.dataset.rerollOath, redraw.disabled])).toEqual([
     ["0", false],
     ["1", false],
   ]);

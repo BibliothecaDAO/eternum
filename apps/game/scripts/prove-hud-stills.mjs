@@ -159,7 +159,7 @@ const collect = (word, standing) => ({
 const OPEN_OATH = { name: "oath-pick", act: press("[data-oath-waiting]") };
 const CONFIRM_OATH = {
   name: "confirmed",
-  act: press('[data-oath-pick] [role="alertdialog"] footer button:last-child'),
+  act: press('[data-oath-pick] [role="alertdialog"] button:last-child'),
 };
 
 const pressPlace = (word) => `(() => {
@@ -255,12 +255,12 @@ const reachCheck = (step, reach) => ({
 
 const FLOWS = {
   "alert-settings": ALERT_SETTINGS,
-  "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"]') }, CONFIRM_OATH],
+  "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"] button') }, CONFIRM_OATH],
   "oath-replace-rerolls": [
     OPEN_OATH,
-    { name: "reroll", act: press('[data-reroll-oath="1"]') },
+    { name: "reroll", act: press('[data-reroll-oath="1"] button') },
     CONFIRM_OATH,
-    { name: "swear", act: press("[data-oath-swear]") },
+    { name: "swear", act: press("[data-oath-swear] button") },
     { name: "replace", act: press("[data-replace-oath]") },
     CONFIRM_OATH,
   ],

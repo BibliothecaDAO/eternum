@@ -581,19 +581,19 @@ export function oathPickSteps(full, layer = "Map") {
         const pick = await openTheWaitingOath(browser);
         const before = browser.read("window.__labChain.sent.length");
         browser.press("Escape");
-        const outside = browser.read('document.elementFromPoint(5, 5)?.classList.contains("ui-modal")');
+        const outside = browser.read('Boolean(document.elementFromPoint(5, 5)?.closest("[data-game-layer=popup]"))');
         if (!outside) throw new Error("The outside press must land on the Oath backdrop");
         browser.tap([5 - VIEWPORT.width / 2, 5 - VIEWPORT.height / 2]);
         browser.run(["back"]);
         const locked = browser.read(`Boolean(document.querySelector('[data-oath-pick]')) &&
-          !document.querySelector('.ui-modal button[aria-label="Close"]') && window.__labChain.sent.length === ${before}`);
+          !document.querySelector('[data-oath-pick] button[aria-label="Close"]') && window.__labChain.sent.length === ${before}`);
         return {
           pick,
           locked,
           cards: browser.read("document.querySelectorAll('[data-oath-id]').length"),
           sworn:
             browser.read(`JSON.stringify([...document.querySelectorAll('[data-sworn] [data-oath-id]')].map(card => ({
-            oath: Number(card.dataset.oathId), closed: card.disabled, says: card.innerText
+            oath: Number(card.dataset.oathId), closed: card.getAttribute("aria-disabled") === "true", says: card.textContent
           })))`),
           visible: browser.read(`(() => {
             const nodes = [...document.querySelectorAll('[data-oath-id], [data-oath-pick] [data-oath-discard]')];
@@ -2091,7 +2091,7 @@ export const OATH_PICK = "[data-oath-pick]";
 
 const OATH_WAITING = "[data-oath-waiting]";
 
-const OATH_CONFIRM_VERB = '[data-oath-pick] [role="alertdialog"] footer button:last-child';
+const OATH_CONFIRM_VERB = '[data-oath-pick] [role="alertdialog"] button:last-child';
 
 export async function openTheWaitingOath(browser) {
   const token = await readUntil(() => browser.read(elementAt(OATH_WAITING)), Boolean, SHEET_WAIT_MS);

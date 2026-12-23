@@ -264,17 +264,23 @@ export const kitOf = (look: UiLook) => {
       lit = false,
       size = "regular",
       kind = "secondary",
-    }: { lit?: boolean; size?: "small" | "regular"; kind?: "primary" | "secondary" | "quiet" } = {},
+      disabled = false,
+    }: {
+      lit?: boolean;
+      size?: "small" | "regular";
+      kind?: "primary" | "secondary" | "quiet";
+      disabled?: boolean;
+    } = {},
   ): UiBox => {
     const disc = look.disc[kind === "primary" ? "add" : "button"];
-    return row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24)], {
+    return row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24, disabled ? DISABLED_STRENGTH : 1)], {
       width: sizes[size].height,
       height: sizes[size].height,
       align: "center",
       justify: "center",
       ...(kind === "quiet" ? washed(lit) : { paint: lit ? disc.chosen : disc.rest }),
-      ...(kind !== "quiet" && !lit && { hover: disc.hover }),
-      element: { tag: "button", label, press },
+      ...(kind !== "quiet" && !lit && !disabled && { hover: disc.hover }),
+      element: disabled ? { tag: "button", label, attributes: { disabled: "" } } : { tag: "button", label, press },
     });
   };
 
