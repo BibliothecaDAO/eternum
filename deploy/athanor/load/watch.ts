@@ -8,7 +8,6 @@ const BLOCKS_WEIGHED = 20;
 
 export interface Block {
   number: number;
-  timestamp: number;
   transactions: number;
   l2Gas?: number;
   atNode?: number;
@@ -23,7 +22,6 @@ export interface DeepReading {
 
 export interface Watched {
   blocks: Block[];
-  nodeMemoryBytes: number[];
   unreadable: { at: number; source: string }[];
   deep: DeepReading[];
 }
@@ -33,7 +31,7 @@ export function watchChain(shard: Shard, gameId: number, deepTickSeconds?: numbe
   const stopped = new AbortController();
   const atNode = new Map<number, number>();
   const atHerald = new Map<number, number>();
-  const watched: Watched = { blocks: [], nodeMemoryBytes: [], unreadable: [], deep: [] };
+  const watched: Watched = { blocks: [], unreadable: [], deep: [] };
   const repeat = async (source: string, everyMs: number, read: () => Promise<void>) => {
     while (!stopped.signal.aborted) {
       const at = Date.now();
@@ -44,12 +42,8 @@ export function watchChain(shard: Shard, gameId: number, deepTickSeconds?: numbe
   const loops = [
     repeat("node", POLL_MS, async () => markUpTo(atNode, await provider.getBlockNumber())),
     repeat("herald", POLL_MS, async () => {
-      const health = (await readHerald(shard.url, "health", {})) as {
-        confirmed_block: number;
-        node?: { memory_bytes: number | null };
-      };
+      const health = (await readHerald(shard.url, "health", {})) as { confirmed_block: number };
       markUpTo(atHerald, health.confirmed_block);
-      if (health.node?.memory_bytes) watched.nodeMemoryBytes.push(health.node.memory_bytes);
     }),
     ...(deepTickSeconds
       ? [
@@ -74,9 +68,8 @@ export function watchChain(shard: Shard, gameId: number, deepTickSeconds?: numbe
       const l2Gas = await readL2Gas(provider, hashes).catch(unread(atNode.get(number)!));
       if (l2Gas !== undefined) weights.set(number, l2Gas);
     }
-    watched.blocks = blocks.map(({ number, timestamp, hashes }) => ({
+    watched.blocks = blocks.map(({ number, hashes }) => ({
       number,
-      timestamp,
       transactions: hashes.length,
       l2Gas: weights.get(number),
       atNode: atNode.get(number),
@@ -99,8 +92,8 @@ function markUpTo(seen: Map<number, number>, head: number): void {
 }
 
 async function readBlock(provider: RpcProvider, number: number) {
-  const { timestamp, transactions: hashes } = await provider.getBlockWithTxHashes(number);
-  return { number, timestamp, hashes };
+  const { transactions: hashes } = await provider.getBlockWithTxHashes(number);
+  return { number, hashes };
 }
 
 async function readL2Gas(provider: RpcProvider, hashes: readonly string[]): Promise<number> {

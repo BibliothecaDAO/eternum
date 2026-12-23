@@ -6,6 +6,7 @@ import environments from "../../first/environments.json";
 import { boxLoad, readLines } from "./box";
 import type { Arrival, Job, Report, Request } from "./crowd";
 import { figuresOf, type Window } from "./figures";
+import { pauseIn } from "./pause";
 import type { Sample } from "./player";
 import { reportOf } from "./report";
 import { assertFrontierGame, openTarget, readOrCreateSeed, type Target } from "./target";
@@ -22,9 +23,14 @@ interface Setting {
   minutes: number;
 }
 
-interface Run {
+interface Played {
   windows: Window[];
   samples: Sample[];
+  entered: number;
+  called: number;
+}
+
+interface Run extends Played {
   watched: Watched;
 }
 
@@ -42,7 +48,7 @@ interface Stage {
   setting: Setting;
 }
 
-const scenarios: Record<string, (stage: Stage, run: number) => Promise<{ windows: Window[]; samples: Sample[] }>> = {
+const scenarios: Record<string, (stage: Stage, run: number) => Promise<Played>> = {
   play: steadyPlay,
   join: joinRush,
   "day-end": dayEnd,
@@ -51,16 +57,16 @@ const scenarios: Record<string, (stage: Stage, run: number) => Promise<{ windows
 };
 
 async function steadyPlay({ crowd, setting }: Stage) {
-  const arrivals = await seatOnline(crowd, setting);
-  const refused = arrivals.find(({ outcome }) => outcome !== "applied");
+  const seats = await seatOnline(crowd, setting);
+  const refused = seats.samples.find(({ outcome }) => outcome !== "applied");
   if (refused) throw new Error(`Player ${refused.player} did not enter, ${refused.kind}: ${refused.reason}`);
   const from = Date.now();
   const until = from + minutes(setting.minutes);
   console.error(`the first of ${setting.online} players plays at ${new Date(from).toISOString()}`);
-  const samples = await crowd.play("play", until, { endsOnFailures: true });
+  const { samples } = await crowd.play("play", until, { endsOnFailures: true });
   const to = Date.now();
   console.error(`the last play ended at ${new Date(to).toISOString()}${to < until ? ", before its time" : ""}`);
-  return { windows: [{ label: "steady play", from, to }], samples };
+  return { windows: [{ label: "steady play", from, to }], ...seats, samples };
 }
 
 async function joinRush({ crowd, setting }: Stage, run: number) {
@@ -68,7 +74,7 @@ async function joinRush({ crowd, setting }: Stage, run: number) {
   const share = Math.ceil(setting.accounts / setting.runs);
   const players = numbers(run * share, Math.min(setting.accounts, (run + 1) * share));
   const spacing = minutes(setting.minutes) / players.length;
-  const samples = await crowd.enter(
+  const played = await crowd.enter(
     players.map((player, index) => ({
       player,
       at: from + index * spacing,
@@ -76,43 +82,48 @@ async function joinRush({ crowd, setting }: Stage, run: number) {
       stays: player < setting.online,
     })),
   );
-  return { windows: [{ label: "join rush", from, to: Date.now() }], samples };
+  return { windows: [{ label: "join rush", from, to: Date.now() }], ...played, called: players.length };
 }
 
 async function dayEnd({ crowd, target, setting }: Stage) {
-  await seatOnline(crowd, setting);
+  const seats = await seatOnline(crowd, setting);
   const day = minutes(setting.minutes);
-  const endsAt = await nextDayEnd(target, day);
-  await Bun.sleep(Math.max(0, endsAt - day - Date.now()));
-  const samples = await crowd.play("play", endsAt + day);
+  const endsAt = await nextDayEnd(target, day, crowd);
+  await crowd.pause(endsAt - day - Date.now());
+  const { samples } = await crowd.play("play", endsAt + day);
   return {
     windows: [
       { label: "before the day ends", from: endsAt - day, to: endsAt },
       { label: "after the day ends", from: endsAt, to: endsAt + day },
     ],
+    ...seats,
     samples,
   };
 }
 
 async function deepCatchUp({ crowd, setting }: Stage) {
-  await seatOnline(crowd, setting);
-  await Bun.sleep(minutes(setting.minutes));
+  const seats = await seatOnline(crowd, setting);
+  await crowd.pause(minutes(setting.minutes));
   const from = Date.now();
-  const samples = await crowd.play("play", from + minutes(setting.minutes));
-  return { windows: [{ label: "all act after a quiet spell", from, to: Date.now() }], samples };
+  const { samples } = await crowd.play("play", from + minutes(setting.minutes));
+  return { windows: [{ label: "all act after a quiet spell", from, to: Date.now() }], ...seats, samples };
 }
 
 async function busyFights({ crowd, setting }: Stage) {
-  await seatOnline(crowd, setting);
+  const seats = await seatOnline(crowd, setting);
   const gathering = await crowd.play("gather", Date.now() + minutes(setting.minutes));
   const from = Date.now();
   const fighting = await crowd.play("fight", from + minutes(1));
-  return { windows: [{ label: "all fight at once", from, to: Date.now() }], samples: [...gathering, ...fighting] };
+  return {
+    windows: [{ label: "all fight at once", from, to: Date.now() }],
+    ...seats,
+    samples: [...gathering.samples, ...fighting.samples],
+  };
 }
 
-function seatOnline(crowd: Crowd, { online }: Setting): Promise<Sample[]> {
+async function seatOnline(crowd: Crowd, { online }: Setting) {
   const from = Date.now();
-  return crowd.enter(
+  const seats = await crowd.enter(
     numbers(0, online).map((player) => ({
       player,
       at: from + (player * 1_000) / ARRIVALS_A_SECOND,
@@ -120,34 +131,50 @@ function seatOnline(crowd: Crowd, { online }: Setting): Promise<Sample[]> {
       stays: true,
     })),
   );
+  return { ...seats, called: online };
 }
 
-async function nextDayEnd({ heraldUrl, gameId }: Target, notBefore: number): Promise<number> {
+async function nextDayEnd(
+  { heraldUrl, gameId }: Target,
+  notBefore: number,
+  { pause, stopping }: Crowd,
+): Promise<number> {
   for (;;) {
     const { games } = await readHerald(heraldUrl, "directory", {});
     const endsAt = games.find((game) => game.game_id === gameId)?.day_ends_at;
     if (!endsAt) throw new Error(`Game ${gameId} has no day in play`);
-    if (endsAt * 1_000 - Date.now() > notBefore) return endsAt * 1_000;
-    await Bun.sleep(5_000);
+    if (stopping.aborted || endsAt * 1_000 - Date.now() > notBefore) return endsAt * 1_000;
+    await pause(5_000);
   }
 }
 
 async function openCrowd(target: Target, size: number) {
   const workers = numbers(0, size).map(() => new Worker(new URL("./crowd.ts", import.meta.url)));
   const tell = (worker: Worker, request: Request) => worker.postMessage(request);
+  const stop = new AbortController();
+  stop.signal.addEventListener("abort", () => workers.forEach((worker) => tell(worker, { do: "stop" })));
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => stop.abort());
   const ask = (worker: Worker, job: Job) =>
-    new Promise<Sample[]>((resolve, reject) => {
-      worker.onmessage = ({ data }: MessageEvent<Report>) =>
-        "failed" in data ? reject(new Error(data.failed)) : resolve(data.samples);
+    new Promise<Extract<Report, { samples: Sample[] }>>((resolve, reject) => {
+      worker.onmessage = ({ data }: MessageEvent<Report>) => {
+        if ("failing" in data) stop.abort();
+        else if ("failed" in data) reject(new Error(data.failed));
+        else resolve(data);
+      };
       worker.onerror = ({ message }) => reject(new Error(message));
       tell(worker, job);
     });
-  const askAll = async (jobOf: (index: number) => Job) =>
-    (await Promise.all(workers.map((worker, index) => ask(worker, jobOf(index))))).flat();
+  const askAll = async (jobOf: (index: number) => Job) => {
+    const reports = await Promise.all(workers.map((worker, index) => ask(worker, jobOf(index))));
+    return {
+      samples: reports.flatMap(({ samples }) => samples),
+      entered: reports.reduce((total, { entered }) => total + entered, 0),
+    };
+  };
   await askAll(() => ({ do: "open", target }));
-  for (const signal of ["SIGINT", "SIGTERM"] as const)
-    process.once(signal, () => workers.forEach((worker) => tell(worker, { do: "stop" })));
   return {
+    stopping: stop.signal,
+    pause: pauseIn(stop.signal),
     enter: (arrivals: Arrival[]) =>
       askAll((index) => ({ do: "enter", arrivals: arrivals.filter(({ player }) => player % size === index) })),
     play: (stance: Extract<Job, { do: "play" }>["stance"], until: number, { endsOnFailures = false } = {}) =>
@@ -162,7 +189,7 @@ async function record(scenario: string, target: Target, setting: Setting): Promi
   const crowd = await openCrowd(target, setting.workers);
   const runs: Run[] = [];
   try {
-    for (let run = 0; run < setting.runs; run++) {
+    for (let run = 0; run < setting.runs && !crowd.stopping.aborted; run++) {
       const stop = watchChain(shard, target.gameId, deepTick);
       const played = await scenarios[scenario]!({ crowd, target, setting }, run);
       runs.push({ ...played, watched: await stop() });
@@ -179,9 +206,10 @@ const describe = ({ heraldUrl, gameId }: Target, { accounts, online, workers, mi
 
 function report({ scenario, setting, runs }: Recorded, boxFile?: string, namesFile?: Record<string, string>): string {
   const lines = boxFile ? readLines(boxFile) : [];
-  const figures = runs.flatMap(({ windows, samples, watched }) =>
+  const figures = runs.flatMap(({ windows, samples, watched, entered, called }) =>
     windows.map((window) => ({
       ...figuresOf(window, samples, watched),
+      inGame: { entered, called },
       ...(boxFile ? { box: boxLoad(lines, window, namesFile ?? {}) } : {}),
     })),
   );

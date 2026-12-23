@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { boxLoad } from "./box";
 import { catchUp, distribution, failsTooOften, figuresOf } from "./figures";
+import { pauseIn } from "./pause";
 import type { Sample } from "./player";
 import { reportOf } from "./report";
 import type { Watched } from "./watch";
@@ -15,7 +16,6 @@ const sample = (at: number, change: Partial<Sample>): Sample => ({
 });
 const block = (number: number, atNode: number, atHerald: number, transactions = 1) => ({
   number,
-  timestamp: number,
   transactions,
   l2Gas: transactions * 1e9,
   atNode,
@@ -23,7 +23,6 @@ const block = (number: number, atNode: number, atHerald: number, transactions = 
 });
 const watched: Watched = {
   blocks: [block(1, 1_000, 1_100), block(2, 2_000, 2_200, 5), block(3, 6_000, 9_000), block(4, 20_000, 20_000)],
-  nodeMemoryBytes: [5, 9, 7],
   unreadable: [{ at: 7_000, source: "herald" }],
   deep: [],
 };
@@ -106,8 +105,28 @@ test("the box's samples are read by container within the window", () => {
 
 test("the report gives each figure's spread over the runs", () => {
   const slower = samples.map((each) => ({ ...each, answeredMs: each.answeredMs && each.answeredMs * 2 }));
-  const text = reportOf("fights", "small", [figuresOf(window, samples, watched), figuresOf(window, slower, watched)]);
+  const text = reportOf("fights", "small", [
+    { ...figuresOf(window, samples, watched), inGame: { entered: 20, called: 20 } },
+    { ...figuresOf(window, slower, watched), inGame: { entered: 15, called: 20 } },
+  ]);
   expect(text).toContain("## all fight at once (2 runs)");
   expect(text).toContain("answer: p50 100 to 200 ms, p95 2500 to 5000 ms, max 2500 to 5000 ms (6 readings)");
   expect(text).toContain("outcomes refused: 1 / 1");
+  expect(text).toContain("players in the game: 20 of 20 / 15 of 20");
+});
+
+test("a stop ends a pause at once, however long it was", async () => {
+  const stop = new AbortController();
+  const paused = pauseIn(stop.signal)(3_600_000);
+  stop.abort();
+  await paused;
+  await pauseIn(stop.signal)(3_600_000);
+});
+
+test("a full block is measured against the capacity the shard's chain file gives", () => {
+  const capacity = 1e13;
+  const holding = (l2Gas: number) =>
+    figuresOf(window, [], { ...watched, blocks: [{ ...block(1, 2_000, 2_000), l2Gas }] }).brokeFirst;
+  expect(holding(capacity * 0.5)).toEqual([]);
+  expect(holding(capacity * 0.51)).toEqual([{ what: "a block was over 50% full", afterSeconds: 1 }]);
 });

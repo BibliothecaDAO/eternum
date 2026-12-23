@@ -26,7 +26,6 @@ export interface Sample {
   shownMs?: number;
   outcome: Outcome;
   reason?: string;
-  hash?: string;
 }
 
 export interface Player {
@@ -128,11 +127,10 @@ export async function sendOrder(player: number, client: GameClient, order: Order
       client.waitForAction(hash),
       sleep(UNANSWERED_AFTER_MS, undefined, { ref: false }),
     ]);
-    if (!outcome) return { ...sample, hash, answeredMs, outcome: "unanswered" };
+    if (!outcome) return { ...sample, answeredMs, outcome: "unanswered" };
     const applied = outcome.status === "SUCCEEDED";
     return {
       ...sample,
-      hash,
       answeredMs,
       shownMs: Date.now() - at,
       outcome: applied ? "applied" : "refused",

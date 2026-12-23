@@ -1,6 +1,6 @@
 import type { BoxLoad, Distribution, Figures } from "./figures";
 
-type Measured = Figures & { box?: BoxLoad };
+type Measured = Figures & { inGame: { entered: number; called: number }; box?: BoxLoad };
 
 const SCALES = { ms: [1, "ms"], count: [1, ""], gas: [1e6, "mn"], bytes: [2 ** 20, "MiB"], percent: [1, "%"] } as const;
 type Unit = keyof typeof SCALES;
@@ -23,6 +23,7 @@ function rowsOf(runs: readonly Measured[]): string[] {
     spreadRow(name, unit, runs.map(read));
   const containers = [...new Set(runs.flatMap(({ box }) => Object.keys(box ?? {})))].sort();
   return [
+    `players in the game: ${runs.map(({ inGame }) => `${inGame.entered} of ${inGame.called}`).join(" / ")}`,
     row("answer", "ms", (run) => run.answeredMs),
     row("shown in the game", "ms", (run) => run.shownMs),
     ...namesIn(runs, "byKind").map((kind) => row(`  ${kind}`, "ms", (run) => run.byKind[kind])),

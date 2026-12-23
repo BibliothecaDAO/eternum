@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { Sample } from "./player";
 import type { Block, DeepReading, Watched } from "./watch";
 
@@ -14,7 +15,10 @@ export interface Distribution {
   max: number;
 }
 
-const BLOCK_L2_GAS = 1e13;
+const chainConfig = Bun.YAML.parse(readFileSync(new URL("../chain-config.yaml", import.meta.url), "utf8")) as {
+  bouncer_config: { block_max_capacity: { receipt_l2_gas: number } };
+};
+const BLOCK_L2_GAS = chainConfig.bouncer_config.block_max_capacity.receipt_l2_gas;
 
 const LIMITS = { answeredMs: 2_000, shownMs: 5_000, blockGapMs: 3_000, heraldDelayMs: 2_000, gasShare: 0.5 };
 
@@ -39,7 +43,6 @@ export function figuresOf(window: Window, samples: readonly Sample[], watched: W
   const blocks = watched.blocks.filter(({ atNode }) => within(atNode));
   return {
     ...window,
-    seconds: Math.round((window.to - window.from) / 1_000),
     outcomes: tally(sent, ({ outcome }) => outcome),
     kinds: tally(sent, ({ kind }) => kind),
     refusals: tally(
@@ -58,7 +61,6 @@ export function figuresOf(window: Window, samples: readonly Sample[], watched: W
     gasPerBlock: distribution(present(blocks.map(({ l2Gas }) => l2Gas))),
     blockGapMs: distribution(gaps(blocks).map(({ gap }) => gap)),
     heraldDelayMs: distribution(present(blocks.map(heraldDelay))),
-    nodeMemoryBytes: watched.nodeMemoryBytes.length ? Math.max(...watched.nodeMemoryBytes) : null,
     unreadable: tally(
       watched.unreadable.filter(({ at }) => within(at)),
       ({ source }) => source,

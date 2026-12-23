@@ -142,8 +142,9 @@ It also refuses a season open to players: it plays only a game created in dev mo
 
 Set `OPERATOR_TOKEN` to the dev identity service's operator token, then run one scenario:
 
-- `pnpm load play --game ID --online 20 --minutes 60 --runs 1` keeps players at ordinary play. It ends early once more
-  than 2 of a thread's last 20 plays fail. A `SIGTERM` ends any scenario after the plays under way and keeps its report.
+- `pnpm load play --game ID --online 20 --minutes 60 --runs 1` keeps players at ordinary play. It ends early, for every
+  player, once more than 2 of a thread's last 20 plays fail. A `SIGTERM` ends any scenario and its later runs after the
+  plays under way, and keeps the report.
 - `pnpm load join --game ID --accounts 1200 --online 300` joins every account over `--minutes` in each run and gives it
   a Realm.
 - `pnpm load fights --game ID` moves armies beside their targets, then everyone attacks for a minute.
