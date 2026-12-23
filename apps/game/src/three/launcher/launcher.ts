@@ -56,7 +56,8 @@ const isOnControl = ({ target }: Event): boolean =>
 
 export class Launcher {
   private standing: Standing | null = null;
-  private readonly ahead = new Set<PlaceFiles>();
+  private goal: PlaceFiles | null = null;
+  private readonly ahead = new Map<PlaceFiles, Promise<Standing | null>>();
   private readonly kept = new Set<Standing>();
   private stopLoop: (() => void) | null = null;
   private turn = 0;
@@ -82,6 +83,7 @@ export class Launcher {
   async goTo<Built extends Place>(files: PlaceFiles<Built>, told: Told = {}): Promise<Built | null> {
     const turn = ++this.turn;
     const isWanted = () => this.turn === turn;
+    this.goal = files;
     const kept = this.keptPlaceOf(files);
     if (kept) {
       await this.leavePlace();
@@ -93,10 +95,8 @@ export class Launcher {
     ]);
     if (!isWanted()) return null;
     this.keepOnly(settledRenderProfile().standingPlaces - 1);
-    const next = await this.build(files, isWanted);
-    if (isWanted()) return this.arriveAt(next) as Built;
-    next.place.dispose();
-    return null;
+    const next = (await this.builtAhead(files)) ?? (await this.build(files, isWanted));
+    return next && isWanted() ? (this.arriveAt(next) as Built) : null;
   }
 
   async leavePlace(): Promise<void> {
@@ -111,19 +111,32 @@ export class Launcher {
     this.travel.cut();
   }
 
-  async loadAhead(neighbours: readonly (() => Promise<PlaceFiles>)[], isNear: () => boolean): Promise<void> {
+  async buildAhead(neighbours: readonly (() => Promise<PlaceFiles>)[], isNear: () => boolean): Promise<void> {
     for (const filesOf of neighbours.slice(0, settledRenderProfile().standingPlaces - 1)) {
-      await this.restAfterTravel();
+      await this.untilQuiet();
       if (!isNear()) return;
       const files = await filesOf();
-      if (this.keptPlaceOf(files)) continue;
-      this.ahead.add(files);
-      await files.load();
+      if (this.keptPlaceOf(files) || this.ahead.has(files)) continue;
+      const building = this.buildOneAhead(files, () => isNear() || this.goal === files);
+      this.ahead.set(files, building);
+      await building.finally(() => this.ahead.delete(files));
     }
+  }
+
+  private async buildOneAhead(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
+    await files.load();
+    await this.untilQuiet(() => this.goal === files);
+    const hasRoom = this.goal === files || this.kept.size < settledRenderProfile().standingPlaces;
+    return isWanted() && hasRoom ? this.build(files, isWanted) : null;
+  }
+
+  private async builtAhead(files: PlaceFiles): Promise<Standing | null> {
+    return this.keptPlaceOf(files) ?? (await this.ahead.get(files)?.catch(() => null)) ?? null;
   }
 
   pause(): void {
     this.turn += 1;
+    this.goal = null;
     this.stopDrawing();
     this.travel.cut();
     this.screen.standPlace(false);
@@ -133,12 +146,11 @@ export class Launcher {
     this.pause();
     this.standing = null;
     this.keepOnly(0);
-    this.ahead.forEach((files) => files.forget());
-    this.ahead.clear();
+    this.ahead.forEach((_building, files) => files.forget());
   }
 
-  private async restAfterTravel(): Promise<void> {
-    while (this.stopLoop && !this.travel.rests) await nextFrame();
+  private async untilQuiet(isUrgent = () => false): Promise<void> {
+    while (this.stopLoop && !isUrgent() && (!this.travel.rests || this.pace)) await nextFrame();
   }
 
   private keptPlaceOf(files: PlaceFiles): Standing | undefined {
@@ -154,14 +166,18 @@ export class Launcher {
     }
   }
 
-  private stand(standing: Standing): void {
-    this.standing = standing;
+  private keep(standing: Standing): Standing {
     this.kept.delete(standing);
     this.kept.add(standing);
+    return standing;
+  }
+
+  private stand(standing: Standing): void {
+    this.standing = this.keep(standing);
     standing.place.shown();
   }
 
-  private async build(files: PlaceFiles, isWanted: () => boolean): Promise<Standing> {
+  private async build(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
     const breathe = inPieces();
     const { phone } = placeScreen();
     const camera = new PerspectiveCamera(
@@ -178,7 +194,10 @@ export class Launcher {
       setCameraToPose(camera, pose);
       place.advance(0, pose);
       if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
-      return { files, phone, place, camera };
+      const standing = { files, phone, place, camera };
+      if (isWanted()) return this.keep(standing);
+      place.dispose();
+      return null;
     } finally {
       this.building -= 1;
     }

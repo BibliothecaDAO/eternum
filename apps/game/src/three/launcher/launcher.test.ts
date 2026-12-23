@@ -101,18 +101,12 @@ it("goes back to a place already seen at once, never loading or building it agai
   await launcher.goTo(home);
   drawn.length = 0;
   await vi.waitFor(() => expect(drawn).toContain(home.scene));
-  const near = [shop, hall].map((files) => async () => files);
-  await launcher.loadAhead(near, () => false);
-  expect(hall.load).not.toHaveBeenCalled();
-  await launcher.loadAhead(near, () => true);
-  expect(hall.load).toHaveBeenCalledTimes(1);
   expect([home, shop].map(({ load }) => load.mock.calls.length)).toEqual([1, 1]);
-  expect(home.built).toHaveBeenCalledTimes(1);
+  expect([home, shop].map(({ built }) => built.mock.calls.length)).toEqual([1, 1]);
   expect([home, shop].map(({ shown }) => shown.mock.calls.length)).toEqual([2, 1]);
   expect(home.disposed).not.toHaveBeenCalled();
   launcher.leaveLand();
   expect([home, shop].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 1]);
-  expect(hall.forget).toHaveBeenCalledTimes(1);
 });
 
 it("holds two places on Low, giving back the one left longest ago before it builds the next", async () => {
@@ -136,5 +130,54 @@ it("shows only the last place asked for when several are pressed in one travel",
   const reached = await Promise.all([launcher.goTo(shop), launcher.goTo(hall), launcher.goTo(shop)]);
   expect(reached.map((place) => place?.scene ?? null)).toEqual([null, null, shop.scene]);
   expect(hall.built).not.toHaveBeenCalled();
+  launcher.leaveLand();
+});
+
+const nearOf = (...places: ReturnType<typeof placeOf>[]) => places.map((files) => async () => files);
+
+it("has the places near the one shown standing before they are asked for", async () => {
+  settleQuality("balanced");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(home);
+  await launcher.buildAhead(nearOf(shop, hall), () => false);
+  expect(shop.load).not.toHaveBeenCalled();
+  await launcher.buildAhead(nearOf(shop, hall), () => true);
+  expect(shop.shown).not.toHaveBeenCalled();
+  await launcher.goTo(shop);
+  expect([shop, hall].map(({ built }) => built.mock.calls.length)).toEqual([1, 1]);
+  expect(shop.shown).toHaveBeenCalledTimes(1);
+  launcher.leaveLand();
+  expect(hall.disposed).toHaveBeenCalledTimes(1);
+});
+
+it("finishes a place pressed while it was being built ahead, and never builds it twice", async () => {
+  settleQuality("balanced");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(home);
+  let isNear = true;
+  let loaded = () => {};
+  shop.load.mockImplementationOnce(() => new Promise<void>((done) => (loaded = done)));
+  const ahead = launcher.buildAhead(nearOf(shop), () => isNear);
+  await vi.waitFor(() => expect(shop.load).toHaveBeenCalled());
+  isNear = false;
+  const pressed = launcher.goTo(shop);
+  loaded();
+  expect((await pressed)?.scene).toBe(shop.scene);
+  await ahead;
+  expect(shop.built).toHaveBeenCalledTimes(1);
+  launcher.leaveLand();
+});
+
+it("never gives back a place already seen to build one ahead", async () => {
+  settleQuality("low");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(shop);
+  await launcher.goTo(home);
+  await launcher.buildAhead(nearOf(hall), () => true);
+  expect(hall.built).not.toHaveBeenCalled();
+  expect(shop.disposed).not.toHaveBeenCalled();
   launcher.leaveLand();
 });

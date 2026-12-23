@@ -149,7 +149,7 @@ export async function leaveLand(): Promise<void> {
 export const prepareNeighbours = (name: PlaceName, neighbours: readonly PlaceName[]): void => {
   void openLauncher()
     .then((walker) =>
-      walker.loadAhead(
+      walker.buildAhead(
         neighbours.map((neighbour) => PLACE_FILES[neighbour]),
         () => isWanted(name),
       ),
