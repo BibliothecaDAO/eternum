@@ -22,6 +22,7 @@ const SHOP = wordAt("shop.title");
 const ENTRY_MS = 90_000;
 const SKIP_PRESSES = 2;
 const SKIP_TUTORIAL = wordAt("opening.skipTutorial");
+const SHOW_LESSON = `[data-tutorial-dock] button[aria-label="${wordAt("opening.showLesson")}"]`;
 const DEPLOY_BUTTON = `button[aria-label=${JSON.stringify(wordAt("deployWord"))}]`;
 const AMOUNT_FIELD = "[data-kit-sheet] [data-size-row] input:not([type=range])";
 const KEYBOARD_PX = 336;
@@ -383,7 +384,8 @@ const proveDeployOnKeyboard = async (b, devTools, out, record, size) => {
 const enterScenario = async (b, baseUrl, scenario) => {
   b.run("open", `${baseUrl}/lab/game?scenario=${scenario}`, "--ignore-https-errors");
   const entered = await waitFor(b, GAME_PLAYABLE, ENTRY_MS);
-  for (let press = 0; entered && press < SKIP_PRESSES && b.evaluate(pressSkipTutorial); press += 1)
+  if (entered) b.evaluate(press(SHOW_LESSON));
+  for (let presses = 0; entered && presses < SKIP_PRESSES && b.evaluate(pressSkipTutorial); presses += 1)
     await settle(b, PAGE_AT_REST, 10_000);
   return entered;
 };

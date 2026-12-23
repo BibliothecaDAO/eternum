@@ -15,7 +15,6 @@ export interface LessonShown {
   moment: OpeningMoment;
   rules: OpeningRules;
   status: TutorialDisplayStatus;
-  phone: boolean;
   dismiss: () => void;
   skipAll?: () => void;
 }
@@ -24,10 +23,11 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const [skipAskedOn, setSkipAskedOn] = useState<OpeningMoment | null>(null);
   const openFrames = useOpenFrames();
   const framesOpen = openFrames.map((frame) => frame.opening).join();
-  const [expandedOver, setExpandedOver] = useState<string | null>(null);
+  const [expandedAt, setExpandedAt] = useState<string | null>(null);
   useRetireConfirmed(shown);
   if (!shown) return null;
-  const { moment, rules, status, phone, dismiss, skipAll } = shown;
+  const { moment, rules, status, dismiss, skipAll } = shown;
+  const foldedAt = `${moment}:${framesOpen}`;
   const aspect = teacherAspectOf(moment, rules.ownAspect);
   if (aspect === null) return null;
   const spec = OPENING[moment];
@@ -37,11 +37,10 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const asked = !completed && skipAll !== undefined && skipAskedOn === moment;
   const title = words.opening.titles[moment](rules);
   const form = lessonForm({
-    phone,
     openFrames: openFrames.map((frame) => frame.label),
     asks: asks?.sheet,
     confirming: status === "completed",
-    expanded: expandedOver === framesOpen,
+    expanded: expandedAt === foldedAt,
   });
   const taught = form === "strip" ? asks?.line(rules) : words.opening.lines[moment](rules);
   return {
@@ -63,7 +62,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
       "data-tutorial-status": status,
       "data-tutorial-form": form,
     },
-    unfold: () => setExpandedOver(framesOpen),
+    unfold: () => setExpandedAt(foldedAt),
     close: dismiss,
   };
 };
@@ -74,13 +73,11 @@ const confirmationOf = (moment: OpeningMoment) =>
     : undefined;
 
 const lessonForm = (lesson: {
-  phone: boolean;
   openFrames: readonly string[];
   asks: string | undefined;
   confirming: boolean;
   expanded: boolean;
 }): EmissaryForm => {
-  if (!lesson.phone || lesson.openFrames.length === 0) return "card";
   if (lesson.confirming || (lesson.asks !== undefined && lesson.openFrames.includes(lesson.asks))) return "strip";
   return lesson.expanded ? "card" : "reminder";
 };

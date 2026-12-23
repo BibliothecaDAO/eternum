@@ -392,7 +392,7 @@ it.each([
         '[data-tutorial-dock="explore"][data-tutorial-status="showing"]',
       );
       expect(initialDock).not.toBeNull();
-      expect(initialDock?.dataset.tutorialForm).toBe("card");
+      expect(initialDock?.dataset.tutorialForm).toBe("reminder");
       expect(initialDock?.querySelector("[data-tutorial-action]")?.textContent).toContain(
         wordTable.opening.actions.explore,
       );
@@ -565,8 +565,13 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     expect(dayEndDock?.textContent).toContain(
       wordTable.opening.titles["day-end"]({ ...OPENING_RULES, dayLeftSeconds: 60 }),
     );
-    expect(dayEndDock?.dataset.tutorialForm).toBe("card");
-    expect(dayEndDock?.textContent).toContain(wordTable.opening.lines["day-end"]());
+    expect(dayEndDock?.dataset.tutorialForm).toBe("reminder");
+    await act(async () =>
+      dayEndDock!.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.opening.showLesson}"]`)!.click(),
+    );
+    expect(document.querySelector('[data-tutorial-dock="day-end"]')?.textContent).toContain(
+      wordTable.opening.lines["day-end"](),
+    );
 
     await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Today"]')!.click());
     await vi.waitFor(() => expect(useOpeningStore.getState().confirmed).toBe("day-end"));

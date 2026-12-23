@@ -599,7 +599,6 @@ const LabLesson = ({ moment }: { moment: OpeningMoment }) => {
     moment,
     rules: OPENING_RULES,
     status: "showing",
-    phone: true,
     dismiss: noop,
     skipAll: noop,
   });
