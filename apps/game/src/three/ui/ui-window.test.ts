@@ -344,18 +344,6 @@ it("says its line right under its title, from the same left edge", () => {
   expect([line!.x, line!.y]).toEqual([title!.x, title!.y + title!.height]);
 });
 
-it("goes back by the arrow before its title, and is closed whole by its cross", () => {
-  const [back, shut] = [vi.fn(), vi.fn()];
-  const closing = { label: "Close", iconUrl: "/close.png", close: shut };
-  view.show(() => frame({ title: "Aldric", back: { label: "Back", press: back }, closing, body: [], maxHeight: 300 }));
-  buttonNamed("Back").click();
-  expect([back.mock.calls.length, shut.mock.calls.length]).toEqual([1, 0]);
-  buttonNamed("Close").click();
-  expect([back.mock.calls.length, shut.mock.calls.length]).toEqual([1, 1]);
-  view.show(() => frame({ title: "Messages", closing, body: [], maxHeight: 300 }));
-  expect(buttonNamed("Back")).toBeUndefined();
-});
-
 it.each([
   { pointer: "finger", coarse: true, reached: 44 },
   { pointer: "mouse", coarse: false, reached: 0 },

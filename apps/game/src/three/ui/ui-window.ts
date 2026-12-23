@@ -1,8 +1,7 @@
 import { MIST_HEX } from "@/tokens";
 
-import { placePicture } from "../constants/kit-pictures";
 import { closeButton } from "./parts/close-button";
-import { FINGER_PRESS, LEAST_TITLE, type UiLook } from "./ui-look";
+import { LEAST_TITLE, type UiLook } from "./ui-look";
 import { HEAD_KEY } from "./ui-mist-memory";
 import { UI_SKIN } from "./ui-skin";
 import type { UiMistTint } from "./ui-mist-look";
@@ -20,7 +19,6 @@ import {
   type UiElement,
   type UiInsets,
   type UiNode,
-  withAlpha,
 } from "./ui-node";
 
 interface UiPage {
@@ -61,13 +59,6 @@ export const overPage = (page: UiPage, dialog: UiBox, close?: () => void): UiBox
   });
 };
 
-interface UiWayBack {
-  label: string;
-  press: () => void;
-}
-
-const BACK_ARROW = 28;
-
 export const windowsOf = (look: UiLook) => {
   const { tone } = look;
 
@@ -77,7 +68,6 @@ export const windowsOf = (look: UiLook) => {
     line: under,
     iconUrl,
     cue,
-    back,
     closing,
     body,
     note,
@@ -93,7 +83,6 @@ export const windowsOf = (look: UiLook) => {
     line?: string;
     iconUrl?: string;
     cue?: UiChildren;
-    back?: UiWayBack;
     closing?: UiClosing;
     body: UiChildren;
     note?: UiNode;
@@ -126,7 +115,7 @@ export const windowsOf = (look: UiLook) => {
       ],
       { gap: HEAD_GAP, align: "center" },
     );
-    const head = row([back && backButton(back), { ...named, grow: 1 }, shut], {
+    const head = row([{ ...named, grow: 1 }, shut], {
       key: HEAD_KEY,
       gap: HEAD_GAP,
       pad: [RIM + (shut ? 4 : 14), INSIDE, 4, CORNER],
@@ -163,17 +152,6 @@ export const windowsOf = (look: UiLook) => {
       },
     );
   };
-
-  const backButton = ({ label, press }: UiWayBack): UiBox =>
-    row([image(placePicture("back"), BACK_ARROW)], {
-      width: FINGER_PRESS,
-      height: FINGER_PRESS,
-      align: "center",
-      justify: "center",
-      paint: { fill: withAlpha(look.hover, 0), radius: Infinity },
-      hover: { fill: look.hover, radius: Infinity },
-      element: { tag: "button", label, press },
-    });
 
   const isAlone = (actions: UiChildren): boolean => actions.filter(Boolean).length === 1;
 
