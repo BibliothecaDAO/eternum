@@ -836,6 +836,7 @@ export const loadBalanceSources = async () => {
 export const visibleText = (html) =>
   html
     .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "")
+    .replace(/<span class="docs-cell-label[^"]*">[\s\S]*?<\/span>/g, "")
     // React separates adjacent text ("5" and "%") with an empty comment; they read as one.
     .replaceAll("<!-- -->", "")
     .split(/<[^>]+>/)
