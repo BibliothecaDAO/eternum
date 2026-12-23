@@ -32,7 +32,7 @@ export interface ShopLinks {
   askCode: () => void;
 }
 
-export interface ShelfRoom {
+interface ShelfRoom {
   width: number;
   phone: boolean;
 }

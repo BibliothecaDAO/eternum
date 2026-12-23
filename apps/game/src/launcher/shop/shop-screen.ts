@@ -153,7 +153,7 @@ const closedShop = (line: string, askCode: () => void): UiChildren => [
   button(words.sealCode.haveCode, askCode),
 ];
 
-export interface StrangerFacts {
+interface StrangerFacts {
   line: string | null;
   verb: string;
   signIn: () => void;
