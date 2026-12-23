@@ -153,23 +153,6 @@ const closedShop = (line: string, askCode: () => void): UiChildren => [
   button(words.sealCode.haveCode, askCode),
 ];
 
-interface StrangerFacts {
-  line: string | null;
-  verb: string;
-  signIn: () => void;
-}
-
-export const strangerShop = ({ line, verb, signIn }: StrangerFacts, facts: ShopFrame, screen: PlaceScreen): UiBox =>
-  shopSaying(
-    [
-      text(words.signIn.enterHeading, TYPE.heading, TONE.gold, { element: { tag: "h2" }, align: "center" }),
-      line !== null && text(line, TYPE.strong, TONE.ink, { align: "center" }),
-      button(verb, signIn, { kind: "primary", size: "large", iconUrl: iconUrl("person") }),
-    ],
-    facts,
-    screen,
-  );
-
 export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, size: UiPageSize): UiBox =>
   frame({
     title: words.shop.title,

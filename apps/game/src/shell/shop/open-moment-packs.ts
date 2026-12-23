@@ -35,6 +35,8 @@ export interface MomentOffers {
   readonly owesGift: boolean;
 }
 
+export const NEWCOMER_OFFERS: MomentOffers = { open: [], closed: MOMENT_PACKS, owesGift: true };
+
 export const useMomentOffers = (game: ShopGameRef | null) => {
   const reader = useRealmsPlayer();
   const player = reader.data;

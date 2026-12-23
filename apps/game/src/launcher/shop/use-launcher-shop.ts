@@ -1,3 +1,4 @@
+import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
@@ -6,21 +7,20 @@ import { useAwaitDirectoryBlock, useCurrentSeason, useDirectory } from "@/shell/
 import { nextOf } from "@/shell/return-path";
 import { questBonusOf } from "@/shell/season";
 import { useShopGameEntry } from "@/shell/shop/fragment-payment";
-import { namedShopGameOf, sellsNothingIn, shopGameOf } from "@/shell/shop/fragments-route";
-import { useMomentOffers } from "@/shell/shop/open-moment-packs";
+import { namedShopGameOf, sellsNothingIn, shopGameOf, type ShopOrder } from "@/shell/shop/fragments-route";
+import { NEWCOMER_OFFERS, useMomentOffers } from "@/shell/shop/open-moment-packs";
 import type { SendShopOrder } from "@/shell/shop/shop-orders";
 import { useShopCheckout } from "@/shell/shop/use-shop-checkout";
 import { usePayer } from "@/shell/value/use-payer";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type ShopOpening, useShopOpening } from "./use-shop-opening";
-import { useShopView } from "./use-shop-view";
+import { type ShopView, useShopView } from "./use-shop-view";
+import type { WantedPurchase } from "./wanted-purchase";
 
-export const useLauncherShop = (account: string, owner: string) => {
+const useShopDay = () => {
   const { search } = useLocation();
-  const navigate = useNavigate();
   const directory = useDirectory();
-  const awaitDirectoryBlock = useAwaitDirectoryBlock();
   const opening = useShopOpening();
   const games = directory.data?.games ?? [];
   const isNamed = namedShopGameOf(search) !== null;
@@ -28,12 +28,53 @@ export const useLauncherShop = (account: string, owner: string) => {
   const entry = useShopGameEntry(game);
   const season = useCurrentSeason(game);
   const moments = useMomentOffers(game);
-  const payer = usePayer();
-  const checkout = useShopCheckout({ account, game, webCheckout: allowsWebCheckout(), initialSelection: null });
   const sellsNothing = game !== null && sellsNothingIn(game, games);
   const isUnread = !isNamed && directory.isError;
-  const player = entry?.player_state;
-  const questBonusPercent = questBonusOf(entry)?.full ?? null;
+  return {
+    game,
+    directory,
+    player: entry?.player_state,
+    unreadMoments: moments.error,
+    facts: {
+      game,
+      state: shelfState(opening, !isNamed && directory.isPending),
+      closedLine: opening.closedLine,
+      notice: shopNotice({ sellsNothing, offSeason: !isUnread && !directory.isPending && game === null }),
+      unread: opening.unread ?? (isUnread ? { error: directory.error, retry: () => void directory.refetch() } : null),
+      season,
+      moments,
+      questBonusPercent: questBonusOf(entry)?.full ?? null,
+      sellsNow: game !== null && !sellsNothing,
+    },
+  };
+};
+
+export const useVisitorShop = (want: (wanted: WantedPurchase) => void): ShopView => {
+  const { facts } = useShopDay();
+  return useShopView({
+    ...facts,
+    moments: { ...facts.moments, data: NEWCOMER_OFFERS },
+    owner: "",
+    send: refuseVisitor,
+    holdings: {
+      seal: false,
+      welcome: false,
+      fragments: 0,
+      items: null,
+      sold: new Set(facts.sellsNow ? VISITOR_MAY_ASK : []),
+    },
+    hasPaid: false,
+    buy: (order) => want(wantedOrder(order)),
+  });
+};
+
+export const useLauncherShop = (account: string, owner: string) => {
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const awaitDirectoryBlock = useAwaitDirectoryBlock();
+  const { game, directory, player, unreadMoments, facts } = useShopDay();
+  const payer = usePayer();
+  const checkout = useShopCheckout({ account, game, webCheckout: allowsWebCheckout(), initialSelection: null });
   const next = nextOf(search);
 
   const send: SendShopOrder = async (order, retrying) => {
@@ -46,7 +87,7 @@ export const useLauncherShop = (account: string, owner: string) => {
   };
 
   const view = useShopView({
-    game,
+    ...facts,
     owner,
     send,
     holdings: {
@@ -56,23 +97,28 @@ export const useLauncherShop = (account: string, owner: string) => {
       items: null,
       sold: new Set(player?.fragment_spends ?? []),
     },
-    state: shelfState(opening, !isNamed && directory.isPending),
-    closedLine: opening.closedLine,
-    notice: shopNotice({ sellsNothing, offSeason: !isUnread && !directory.isPending && game === null }),
-    unread: opening.unread ?? (isUnread ? { error: directory.error, retry: () => void directory.refetch() } : null),
-    season,
-    moments,
-    questBonusPercent,
-    sellsNow: game !== null && !sellsNothing,
     hasPaid: checkout.hasDelivered,
     buy: checkout.open,
   });
   return {
     view,
-    unreadMoments: moments.error,
-    payment: { checkout, game, questBonusPercent, payer, onDone: next ? () => navigate(next) : undefined },
+    unreadMoments,
+    payment: {
+      checkout,
+      game,
+      questBonusPercent: facts.questBonusPercent,
+      payer,
+      onDone: next ? () => navigate(next) : undefined,
+    },
   };
 };
+
+const VISITOR_MAY_ASK = ["BuySeal", "BuyGiftSeal", "BuyItem"] as const satisfies readonly FragmentSpendCommand[];
+
+const refuseVisitor: SendShopOrder = () => Promise.reject(new Error("A visitor signs in before an order"));
+
+const wantedOrder = (order: ShopOrder): WantedPurchase =>
+  typeof order === "number" ? { kind: "fragments", fragments: order } : order;
 
 const shelfState = ({ isPending, unread }: ShopOpening, isDirectoryPending: boolean) => {
   if (unread) return "unread" as const;

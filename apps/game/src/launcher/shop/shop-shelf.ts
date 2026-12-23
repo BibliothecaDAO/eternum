@@ -24,7 +24,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
-import type { PackId, ShopView } from "./use-shop-view";
+import { isSealSold, type PackId, packOrder, type ShopView } from "./use-shop-view";
 
 export interface ShopLinks {
   askSeal: () => void;
@@ -183,9 +183,7 @@ const wareRow = (ware: Ware, room: ShelfRoom, least: number, pointed = false): U
 };
 
 const sealRow = (view: ShopView, ask: () => void, room: ShelfRoom): UiBox => {
-  const { owned, sales, canBuyNow, sellsInDollars, questBonusPercent } = view;
-  const sale = sales.me ?? sales.gift;
-  const isSold = sale !== null && (canBuyNow || sale.spend !== null);
+  const { owned, sellsInDollars, questBonusPercent } = view;
   const seal: Ware = {
     key: "seal",
     pictureUrl: SEAL_ART_URL,
@@ -196,7 +194,7 @@ const sealRow = (view: ShopView, ask: () => void, room: ShelfRoom): UiBox => {
       : formatExact(nativeFragmentConstants.SEAL_FRAGMENTS),
     inFragments: !sellsInDollars,
     owned: owned.seal,
-    buy: isSold ? ask : null,
+    buy: isSealSold(view) ? ask : null,
     attributes: { "data-shop-seal": "" },
   };
   return wareRow(seal, room, ROW[layoutOf(room)].sealHeight, true);
@@ -220,7 +218,7 @@ const packWare = (view: ShopView, packId: PackId): Ware => {
     line: packLine(view, packId),
     price: words.fragmentsPage.price(SHOP_PACKS[packId].cents),
     owned,
-    buy: view.canBuyNow ? () => view.buy({ kind: "pack", packId, ...(owned && { gift: true as const }) }) : null,
+    buy: view.canBuyNow ? () => view.buy(packOrder(view, packId)) : null,
     attributes: { "data-shop-pack": packId },
   };
 };

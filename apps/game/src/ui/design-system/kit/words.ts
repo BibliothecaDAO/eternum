@@ -1861,7 +1861,6 @@ const otherWaysIn = (providers: readonly SocialProvider[]) =>
   );
 
 const SIGN_IN_WORDS = {
-  enterHeading: "Enter the Frontier",
   /** A provider's button, in the wording Google's and Apple's brand rules allow. */
   continueWith: (provider: SocialProvider) => `Continue with ${SIGN_IN_PROVIDER_NAMES[provider]}`,
   /** On a provider's button while its sign-in address is on its way (a phone's Discord app opens only from a tap that has it). */
@@ -1976,9 +1975,7 @@ const CHAT_WORDS = {
   muteFailed: "Could not mute. Try again.",
   unmuteFailed: "Could not unmute. Try again.",
   /** Where a muted player's messages stood in a room, under their name: pressed, their card offers Unmute. */
-  muted: "muted",
-  /** Messages' last group: every player the player muted, each with Unmute. */
-  mutedPlayers: "Muted",
+  muted: "Muted",
   /** When the muted players could not be read: rooms wait for them, and chat reads them again by itself. */
   mutesUnavailable: "Could not load muted list. Retrying…",
   /** A room while who is muted is not known yet. */

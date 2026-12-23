@@ -1086,13 +1086,91 @@ it("sells nothing while the opening cannot be read, and reads it again", async (
   );
 });
 
-it("asks a stranger to sign in", async () => {
+const asVisitor = () => {
   sessionWallet.signedIn = false;
   sessionWallet.address = null;
-  const { page } = await openShop();
-  expect(priceOf(page, words.shop.pass)).toBeUndefined();
-  await press(page, words.app.signIn);
+};
+
+const signIn = async ({ page, draw }: LauncherPage) => {
+  useConnectStore.getState().close();
+  await press(dialogIn(page)!, words.app.signIn);
   expect(useConnectStore.getState().request).toEqual({ next: null });
+  sessionWallet.signedIn = true;
+  sessionWallet.address = WALLET;
+  await draw();
+};
+
+const shelfOf = (page: Element) =>
+  [...page.querySelectorAll("[data-shop-page] [data-shop-pack], [data-shop-page] [data-shop-seal]")].map(
+    (ware) => ware.textContent,
+  );
+
+it("shows a visitor the shelf a player sees, prices included", async () => {
+  const { page: asPlayer, leave } = await openShop();
+  const shelf = nonEmpty(shelfOf(asPlayer));
+  await leave();
+  asVisitor();
+  const { page } = await openShop();
+  expect(shelfOf(page)).toEqual(shelf);
+  expect(dialogIn(page)).toBeNull();
+});
+
+const LAST_ITEM = SHOP_ITEM_KINDS.at(-1)!;
+
+it.each([
+  ["the Seal", null, words.shop.pass, words.shop.pass],
+  ["a pack", null, words.shop.packs.Welcome, words.shop.packs.Welcome],
+  ["a bundle", words.shop.tabs.fragments, words.fragmentsPage.pack(500), words.fragmentsPage.pack(500)],
+  ["an item", words.shop.tabs.items, words.shop.items[LAST_ITEM].name, words.shop.items[LAST_ITEM].name],
+] as const)("asks a visitor who presses %s to sign in, then shows it again", async (_, tab, ware, title) => {
+  directoryGames.games = [gameBeforeItsStart(false, 0, ["BuySeal", "BuyItem"])];
+  asVisitor();
+  const shop = await openShop();
+  if (tab) await turnTo(shop.page, tab);
+  await buy(shop.page, ware);
+  await signIn(shop);
+  await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(title));
+  await press(dialogIn(shop.page)!, words.close);
+  expect(dialogIn(shop.page)).toBeNull();
+});
+
+it("forgets what a visitor pressed once they close the ask", async () => {
+  asVisitor();
+  const shop = await openShop();
+  await buy(shop.page, words.shop.pass);
+  await press(dialogIn(shop.page)!, words.close);
+  expect(dialogIn(shop.page)).toBeNull();
+  sessionWallet.signedIn = true;
+  await shop.draw();
+  expect(dialogIn(shop.page)).toBeNull();
+});
+
+it.each(["/shop", "/shop?code=SEAL-1234"])("takes a visitor's code after they sign in, from %s", async (at) => {
+  asVisitor();
+  const shop = await openShop(at);
+  if (at === "/shop") await press(shop.page, words.sealCode.haveCode);
+  await signIn(shop);
+  await settled(() => expect(dialogIn(shop.page)?.querySelector("[data-code-entry]")).not.toBeNull());
+});
+
+it("offers a visitor nothing to buy while no season is open", async () => {
+  directoryGames.games = [];
+  currentSeason.game = null;
+  asVisitor();
+  const { page } = await openShop();
+  expect(page.textContent).toContain(words.fragmentsPage.noLiveSeason);
+  const wares = [words.shop.pass, words.shop.packs.Welcome].map((name) => priceOf(page, name)!);
+  expect(wares.map(({ disabled }) => disabled)).toEqual([true, true]);
+});
+
+it("tells a visitor the day the Shop opens and sells nothing before it", async () => {
+  vi.setSystemTime(Date.UTC(2027, 0, 3));
+  calendarAnswers(OPENS_AT);
+  asVisitor();
+  const { page } = await openShop();
+  await settled(() => expect(page.textContent).toContain(words.shop.opensOn(OPENS_AT)));
+  expect(priceOf(page, words.shop.pass)).toBeUndefined();
+  expect(dialogIn(page)).toBeNull();
 });
 
 it("goes back where the shop was opened from once the payment is delivered", async () => {

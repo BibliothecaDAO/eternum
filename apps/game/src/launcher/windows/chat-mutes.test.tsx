@@ -16,7 +16,7 @@ const FIRST = said("m1", ALDRICS, "gg on the spire", 1);
 const SECOND = said("m2", ALDRICS, "merge armies tomorrow?", 2);
 const THIRD = said("m3", CORWINS, "the camps are where the labor is", 3);
 const WHISPER = whispered("d1", DAGNA, "see you at dawn", 0, DAGNA);
-const { globalRoom: global, mute, unmute, mutedPlayers } = words.chat;
+const { globalRoom: global, mute, unmute, muted } = words.chat;
 
 let server: ReturnType<typeof openChatServer>;
 let player: ReturnType<typeof signInTestPlayer>;
@@ -60,14 +60,14 @@ const showGlobal = () => chat.press(global);
 const holdsDagnaMuted = () => {
   expect(server.blocked).toEqual([DAGNA]);
   expect(mutes()).toEqual({ blocked: [DAGNA], version: server.version });
-  expect(chat.text()).toContain(mutedPlayers);
+  expect(chat.text()).toContain(muted);
   expect(chat.text()).not.toContain(WHISPER.content);
   expect(offers(unmute)).toBe(true);
 };
 const holdsNobodyMuted = () => {
   expect(server.blocked).toEqual([]);
   expect(mutes()?.blocked).toEqual([]);
-  expect(chat.text()).not.toContain(mutedPlayers);
+  expect(chat.text()).not.toContain(muted);
   expect(chat.text()).toContain(WHISPER.content);
 };
 
@@ -78,7 +78,7 @@ describe("muting a player from their message in the room", () => {
     await pressExactly(mute);
     expect(server.blocked).toEqual([ALDRIC]);
     expect(chat.lineIds()).toEqual(["m1", "m3"]);
-    expect(chat.message("m1").textContent).toContain(words.chat.muted);
+    expect(chat.message("m1").textContent).toContain(muted);
     expect(chat.text()).not.toContain(FIRST.content);
     expect(offers(words.chat.message)).toBe(false);
 

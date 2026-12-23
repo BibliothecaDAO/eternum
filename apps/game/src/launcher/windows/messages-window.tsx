@@ -47,7 +47,7 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
           press: () => actions.openConversation(other),
         }),
       ),
-      muted.length > 0 && text(words.chat.mutedPlayers, TYPE.label, TONE.muted, { element: { tag: "h2" } }),
+      muted.length > 0 && text(words.chat.muted, TYPE.label, TONE.muted, { element: { tag: "h2" } }),
       ...muted.map((id) =>
         listRow({
           ...personOf(id),

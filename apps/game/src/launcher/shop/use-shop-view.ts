@@ -65,6 +65,17 @@ export const useShopView = (facts: ShopFacts) => {
   };
 };
 
+export const packOrder = ({ owned }: ShopView, packId: PackId): ShopOrder => ({
+  kind: "pack",
+  packId,
+  ...(packId === "Welcome" && owned.welcome && { gift: true as const }),
+});
+
+export const isSealSold = ({ sales, canBuyNow }: ShopView): boolean => {
+  const sale = sales.me ?? sales.gift;
+  return sale !== null && (canBuyNow || sale.spend !== null);
+};
+
 const sealCallOf = (spend: SealFragments | null, call: SealCall) => ({
   spend: spend?.sold(call) ? () => spend.buy(call) : null,
   busy: spend?.sending ? SEAL_CALL_WORDS[spend.sending].busy : null,

@@ -5,12 +5,8 @@ import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { type InGameShopCheckoutRequest, useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { useShopCheckout } from "@/shell/shop/use-shop-checkout";
 import { usePayer } from "@/shell/value/use-payer";
-import { button, loadingRows, read } from "@/three/ui/ui-kit";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { words } from "@/ui/design-system/kit/words";
 
-import { smallWindow } from "../../windows/small-window";
-import { useSmallWindow } from "../../windows/window-slot";
+import { StrangerWindow } from "../stranger-window";
 import { PayWindow } from "./pay-window";
 
 export const InGameShopCheckoutHost = () => {
@@ -50,27 +46,4 @@ const PlayerCheckout = ({ account, request, onClose }: CheckoutProps & { account
       payer={usePayer()}
     />
   );
-};
-
-const StrangerWindow = ({
-  visitor,
-  onClose,
-}: {
-  visitor: Exclude<ReturnType<typeof useHallVisitor>, { state: "player" }>;
-  onClose: () => void;
-}) => {
-  useSmallWindow(
-    smallWindow({
-      title: words.app.shop,
-      close: onClose,
-      body: () =>
-        visitor.state === "loading"
-          ? [loadingRows(words.homeStep.loading, 1)]
-          : [
-              visitor.line !== null && read(visitor.line),
-              button(visitor.verb, visitor.signIn, { kind: "primary", size: "large", iconUrl: iconUrl("person") }),
-            ],
-    }),
-  );
-  return null;
 };
