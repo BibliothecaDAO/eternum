@@ -256,7 +256,7 @@ export const OATH_SLOTS_STEPS = [
         `(() => {
       const sent = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Research").at(-1);
       return sent?.answered.some(({ model, value }) => model === "RealmResearch" && value.level === 1) &&
-        document.querySelector('${OATH_SLOTS_NODE} :is([data-research-effect], [data-research-effect-short])')?.textContent.startsWith("2 ");
+        document.querySelector("[data-choice-summary]")?.textContent.includes(" · 2 ") === true;
     })()`,
       );
       browser.tap(action.offset);
@@ -287,8 +287,8 @@ export const OATH_SLOTS_STEPS = [
           const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
           return { left, top, right, bottom, width, height };
         };
-        const parts = [...footer.querySelectorAll("button, .ui-price > span")].map((element) => ({
-          text: element.textContent.trim(),
+        const parts = [...footer.querySelectorAll('button, [role="img"][aria-label]')].map((element) => ({
+          text: element.getAttribute("aria-label") ?? element.textContent.trim(),
           button: element.tagName === "BUTTON",
           disabled: element.disabled === true,
           clipped: element.scrollWidth > element.clientWidth + 1,
