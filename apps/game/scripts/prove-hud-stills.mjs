@@ -275,7 +275,7 @@ const FLOWS = {
   quest: [{ ...QUEST_CARD, standing: "completed" }, collect("claim", "collected")],
   shop: [
     ...OPEN_SHOP,
-    { name: "fragments", act: tab(wordAt("shop.tabs.fragments")) },
+    { name: "fragments", act: tab(sharedWords.fragments.other) },
     { name: "items", act: tab(wordAt("shop.tabs.items")) },
     { name: "packs", act: tab(wordAt("shop.tabs.packs")) },
     { name: "checkout", act: press(shopButton(wordAt("shop.packs.Welcome"))) },
