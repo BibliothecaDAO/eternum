@@ -2,10 +2,13 @@ import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { type DaySummary, useDayEndStore } from "@/hooks/store/use-day-end-store";
+import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { configManager, type readExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { oneStoryPerAction } from "../../event-feed/event-stories";
+import { useToldStories } from "../../event-feed/told-stories";
 import { AlertsPopup, AttackAlertsPopup } from "../alerts-popup";
 import { GiftReveal } from "../gifts/gift-reveal";
 import { StarknetBunkerAskPopup } from "@/shell/cosmetics/starknet-bunker-ask";
@@ -18,10 +21,12 @@ import { dayClock, dayToRecap, endedDay, nextDayOf } from "../hud/day-clock";
 import { useGloryHeld } from "../log/day-gains";
 import { useOwnActs, usePlayerDay } from "../log/player-day";
 import { useDayShare } from "./day-share-sheet";
-import { DayEnd, type EndedDay } from "./day-end";
+import { DayEnd } from "./day-end";
+import type { DaySummaryView } from "./day-end-screen";
 
 type ExpeditionRules = NonNullable<ReturnType<typeof readExpeditionRules>>;
 
+const DAY_LINES = 3;
 const ARMY_MODELS = ["ExplorerTroops", "TileOccupancy"] as const;
 
 export const DayDone = ({
@@ -40,6 +45,7 @@ export const DayDone = ({
   const ended = endedDay(rules, now);
   const recap = dayToRecap(rules, now, useOwnActs(player));
   const played = usePlayerDay(player, recap);
+  const told = useToldStories(useMemo(() => linesOf(played.stories), [played.stories]));
   const glory = useGloryHeld(realm);
   const openedAt = useOpenedAt(now);
   const { phase, summaryMissed, landReady, begin, continueDay, showSummary } = useDayEndStore();
@@ -58,7 +64,7 @@ export const DayDone = ({
     ),
   );
 
-  const summary = ((): EndedDay | null => {
+  const summary = ((): DaySummaryView | null => {
     if (!recapOwed || !ended || played.history === "waiting" || played.playedOn) return null;
     const { totals } = played;
     // Only a whole history says the day was not played; one that failed or stops short shows the card with dashes.
@@ -68,7 +74,7 @@ export const DayDone = ({
       newDay: dayClock(rules, now).day,
       gains: { essence: totals.essence, labor: totals.labor, glory },
       history: played.history,
-      stories: played.stories,
+      told,
       onRetry: played.retry,
       onShare,
       onContinue: continueDay,
@@ -157,3 +163,9 @@ const readSeen = (key: string | null): number | null => {
     return null;
   }
 };
+
+const linesOf = (stories: readonly ProcessedStoryEvent[]): ProcessedStoryEvent[] =>
+  oneKindEach(oneStoryPerAction(stories).reverse()).slice(0, DAY_LINES);
+
+const oneKindEach = (stories: readonly ProcessedStoryEvent[]): ProcessedStoryEvent[] =>
+  stories.filter((story, index) => stories.findIndex((other) => other.story === story.story) === index);

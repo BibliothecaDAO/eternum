@@ -9,7 +9,7 @@ import { type ArmyStaminaCosts, troopTraits } from "../deploy/troop-figures";
 import type { PickEffectBase } from "../pick-effect-format";
 import type { GuardRelicKind } from "../relics/relic-catalog";
 import { combatMarkOf } from "../sites/combat-mark";
-import { buildingForTroop } from "./troop-traits-card";
+import { buildingForTroop } from "./troop-buildings";
 
 export type UnitDetailsRole = keyof typeof words.unitDetails.role;
 

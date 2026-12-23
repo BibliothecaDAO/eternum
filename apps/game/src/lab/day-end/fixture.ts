@@ -1,18 +1,18 @@
 import { BiomeType } from "@bibliothecadao/types";
 
-import type { EndedDay } from "@/ui/features/frontier/rollover/day-end";
+import type { DaySummaryView } from "@/ui/features/frontier/rollover/day-end-screen";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 
 import { createEndgameFixture } from "../endgame-mist/fixture";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 
-export const dayEndSummary = (onContinue: () => void): EndedDay => ({
+export const dayEndSummary = (onContinue: () => void): DaySummaryView => ({
   endedDay: 1,
   newDay: 2,
   gains: { essence: 969, labor: 2_027, glory: 0 },
   history: "whole",
-  stories: [],
+  told: [],
   onRetry: () => undefined,
   onContinue,
 });

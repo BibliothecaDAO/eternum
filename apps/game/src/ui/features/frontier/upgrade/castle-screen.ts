@@ -1,0 +1,143 @@
+import type { FrameSpace } from "@/three/game-ui/frame-places";
+import type { HudLook } from "@/three/ui/hud-look";
+import { kitOf } from "@/three/ui/ui-kit";
+import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import type { Price } from "@/ui/design-system/kit/price-faces";
+import type { Refusal } from "@/ui/design-system/kit/refusal";
+import { words } from "@/ui/design-system/kit/words";
+import { formatAmount, REALM_LEVELS, ResourcesIds } from "@bibliothecadao/types";
+
+import { compareTable } from "../compare-table";
+import type { NodeState, TreeNode } from "../research/research-tree";
+import { verbFoot } from "../verb-foot";
+
+export interface CastleSide {
+  level: number;
+  art: IconMeaning;
+  plots: number;
+  wheatStore: number | undefined;
+  laborStore: number | undefined;
+  maxArmySize: number;
+}
+
+export interface CastleUpgradeOrder {
+  next: CastleSide;
+  prices: readonly Price[];
+  refusal: Refusal | undefined;
+  sending: boolean;
+  onUpgrade: () => void;
+}
+
+export interface CastleScreen {
+  now: CastleSide;
+  laborRate: string;
+  lore: readonly TreeNode[];
+  upgrade: CastleUpgradeOrder | undefined;
+  onLore: (node: string) => void;
+  onClose: () => void;
+}
+
+const LEVEL_ART = 24;
+const LORE_ART = 24;
+const LORE_MARK = 12;
+const GAP = 6;
+
+const LORE_MARKS: Record<NodeState, IconMeaning | undefined> = {
+  done: "check",
+  ready: "research",
+  short: undefined,
+  locked: "lock",
+};
+
+export const castleScreen = (view: CastleScreen, { look, width, height }: FrameSpace): UiBox => {
+  const { now, upgrade, lore } = view;
+  const [, right, , left] = look.panel.bodyPad;
+  return kitOf(look).frame({
+    title: words.castle,
+    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.onClose },
+    width,
+    maxHeight: height,
+    attributes: { "data-castle-card": "" },
+    body: [
+      column(
+        [
+          compareTable(
+            {
+              corner: laborMade(view.laborRate, look),
+              now: levelHead(now, look),
+              next: upgrade && levelHead(upgrade.next, look),
+              rows: castleRows(now, upgrade?.next),
+            },
+            look,
+          ),
+          lore.length > 0 && loreCards(view, width - left - right, look),
+        ],
+        { gap: GAP },
+      ),
+    ],
+    ...(upgrade &&
+      verbFoot(
+        {
+          word: words.upgrade,
+          prices: upgrade.prices,
+          refusal: upgrade.refusal,
+          busy: upgrade.sending ? words.upgrading : undefined,
+          press: upgrade.onUpgrade,
+        },
+        look,
+      )),
+  });
+};
+
+const laborMade = (rate: string, { type, tone }: HudLook): UiBox =>
+  row([image(iconUrl("labor"), LEVEL_ART), text(rate, type.title, tone.ink, { lines: 1 })], {
+    gap: 6,
+    align: "center",
+    element: { tag: "span", tip: words.buildingFigures.castleMakes(words.labor) },
+  });
+
+const levelHead = ({ art, level }: CastleSide, { type, tone }: HudLook): UiBox =>
+  column([image(iconUrl(art), LEVEL_ART), text(REALM_LEVELS[level]!, type.label, tone.muted, { lines: 1 })], {
+    align: "center",
+  });
+
+const castleRows = (now: CastleSide, next: CastleSide | undefined) => {
+  const gives = (icon: IconMeaning, word: string, at: (side: CastleSide) => number | undefined) => ({
+    icon,
+    word,
+    now: formatAmount(at(now)),
+    next: next && formatAmount(at(next)),
+    grows: next !== undefined && (at(next) ?? 0) > (at(now) ?? 0),
+  });
+  return [
+    gives("hexagon", words.castleGives.plots, (side) => side.plots),
+    gives(resourceMeaning(ResourcesIds.Wheat), words.castleGives.wheatStorage, (side) => side.wheatStore),
+    gives(resourceMeaning(ResourcesIds.Labor), words.castleGives.laborStorage, (side) => side.laborStore),
+    gives("troops", words.castleGives.maxArmySize, (side) => side.maxArmySize),
+  ];
+};
+
+const loreCards = ({ lore, onLore }: CastleScreen, width: number, look: HudLook): UiBox =>
+  kitOf(look).cardGrid(
+    lore.map((node) => loreCard(node, onLore, look)),
+    { width, across: lore.length, gap: GAP },
+  );
+
+const loreCard = (node: TreeNode, open: (node: string) => void, look: HudLook): UiBox => {
+  const mark = LORE_MARKS[node.state];
+  const card = kitOf(look).card({
+    key: node.key,
+    title: node.name,
+    pictureUrl: iconUrl(node.icon),
+    pictureSize: LORE_ART,
+    corner: mark && image(iconUrl(mark), LORE_MARK),
+    state: node.state === "locked" && node.level === 0 ? "locked" : "plain",
+    press: () => open(node.key),
+    attributes: { "data-node": node.key, "data-state": node.state },
+  });
+  return { ...card, element: { ...card.element!, tip: loreTip(node) } };
+};
+
+const loreTip = ({ name, state, essence }: TreeNode): string =>
+  `${name} · ${state === "done" ? words.researchTree.states.done : words.researchTree.price(formatAmount(essence))}`;

@@ -10,7 +10,9 @@ import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { troopTraits } from "../deploy/troop-figures";
 import { EARLY_REALM, MID_REALM, PRESET_TROOP_FIGURES } from "../research/progression-fixture";
 import { readResearchTree, type RealmResearchFacts } from "../research/research-tree";
-import { type CardMakes, BuildingCardView } from "./building-card";
+import { BuildingCardView } from "./building-card";
+import type { CardMakes } from "./building-screen";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
@@ -24,6 +26,13 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
 });
+
+const Card = (view: Parameters<typeof BuildingCardView>[0]) => (
+  <>
+    <DrawnSheet />
+    <BuildingCardView {...view} />
+  </>
+);
 
 const nodeOf = (realm: RealmResearchFacts, row: number) => readResearchTree(realm).find((node) => node.row === row)!;
 const outputPercent = (realm: RealmResearchFacts, tier: number) => `${100 + (tier * realm.board.outputStepBps) / 100}%`;
@@ -39,9 +48,10 @@ const draw = (
 ) => {
   const onResearch = vi.fn();
   const onFix = vi.fn();
+  const onAsk = vi.fn();
   act(() =>
     root.render(
-      <BuildingCardView
+      <Card
         name="Farm"
         icon="farm"
         standing={standing}
@@ -55,35 +65,26 @@ const draw = (
                 fix: () => ({ icon: "realm", word: "Upgrade the Castle", onFix }),
                 perHour: () => undefined,
                 onResearch,
-                demolish: <button type="button">Delete</button>,
+                removal: { asking: false, busy: false, ask: onAsk, remove: vi.fn() },
               }
         }
         onClose={() => undefined}
       />,
     ),
   );
-  return { onResearch, onFix };
+  return { onResearch, onFix, onAsk };
 };
 const card = () => host.querySelector("[data-building-card]")!;
-/** Each figure's row as read: its word, what it does (the line under the word), then its figures. */
 const rows = () =>
-  [...card().querySelectorAll("[data-compare] > :not(:first-child)")].map((row) =>
-    [...row.children].flatMap((cell, index) => {
-      const line = cell.querySelector("[data-line]")?.textContent;
-      return index === 0
-        ? [cell.textContent!.slice(0, cell.textContent!.length - (line?.length ?? 0)), line]
-        : [cell.textContent];
-    }),
-  );
+  [...card().querySelectorAll("[data-compare-row]")].map((row) => [
+    row.querySelector("[data-compare-word]")!.textContent,
+    row.querySelector("[data-line]")?.textContent,
+    ...[...row.querySelectorAll("[data-compare-figure]")].map((figure) => figure.textContent),
+  ]);
 const fieldsRow = (realm: RealmResearchFacts) => {
   const { name, gives, figure } = nodeOf(realm, research.FIELDS_RESEARCH);
   return { name, line: gives.line, ...figure };
 };
-const button = (text: RegExp) =>
-  [...host.querySelectorAll("button")].find((each) =>
-    text.test(each.getAttribute("aria-label") ?? each.textContent ?? ""),
-  );
-
 it("says what all the Farms make as one number, with no formula for it", () => {
   draw(research.FIELDS_RESEARCH, { makes: { icon: "wheat", rate: "+25/min" } });
   expect(card().textContent).toContain("+25/min");
@@ -97,15 +98,9 @@ it("says what all the Farms make as one number, with no formula for it", () => {
 it("reads the Farm's output now against the next level, and researches it", () => {
   const { onResearch } = draw(research.FIELDS_RESEARCH);
   expect(rows()).toEqual([
-    [
-      fieldsRow(MID_REALM).name,
-      fieldsRow(MID_REALM).line,
-      outputPercent(MID_REALM, 1),
-      "→",
-      outputPercent(MID_REALM, 2),
-    ],
+    [fieldsRow(MID_REALM).name, fieldsRow(MID_REALM).line, outputPercent(MID_REALM, 1), outputPercent(MID_REALM, 2)],
   ]);
-  act(() => button(/^Upgrade$/)!.click());
+  act(() => buttonSeen(host, words.researchTree.upgrade)!.click());
   expect(onResearch).toHaveBeenCalledWith();
   const compare = card().querySelector("[data-compare]")!.textContent!;
   expect(compare).toContain(words.researchTree.level(1));
@@ -114,12 +109,12 @@ it("reads the Farm's output now against the next level, and researches it", () =
 
 it("keeps Research, dimmed, while the castle has not opened the row, saying why with its fix", () => {
   const { onResearch, onFix } = draw(research.CONSCRIPTION_RESEARCH, { realm: EARLY_REALM });
-  const verb = button(/^Upgrade$/)!;
+  const verb = [...host.querySelectorAll("button")].findLast((each) => seenText(each) === words.researchTree.upgrade)!;
   expect(verb.disabled).toBe(true);
-  expect(verb.textContent).toBe(words.researchTree.needsLevel(rankName(RealmLevels.City)));
+  expect(card().textContent).toContain(words.researchTree.needsLevel(rankName(RealmLevels.City)));
   act(() => verb.click());
   expect(onResearch).not.toHaveBeenCalled();
-  act(() => button(/^Upgrade the Castle$/)!.click());
+  act(() => buttonSeen(host, "Upgrade the Castle")!.click());
   expect(onFix).toHaveBeenCalled();
 });
 
@@ -128,7 +123,7 @@ it("says the Essence the Workshops need against what is held and when the realm 
   const drawWorkshop = (perHour: number | undefined) =>
     act(() =>
       root.render(
-        <BuildingCardView
+        <Card
           name="Workshop"
           icon="workshop"
           standing={3}
@@ -139,22 +134,50 @@ it("says the Essence the Workshops need against what is held and when the realm 
             fix: () => undefined,
             perHour: () => perHour,
             onResearch: vi.fn(),
-            demolish: <button type="button">Delete</button>,
+            removal: { asking: false, busy: false, ask: vi.fn(), remove: vi.fn() },
           }}
           onClose={() => undefined}
         />,
       ),
     );
-  const foot = () => button(/^Upgrade$/)!.closest(".ui-window__foot")!;
 
   drawWorkshop(250);
-  expect(button(/^Upgrade$/)!.disabled).toBe(true);
-  expect(foot().textContent).toMatch(/^Needs [\d,.K]+ Essence, have 500 · in \d+[dhms]/);
-  expect(foot().querySelectorAll("button")).toHaveLength(1);
+  expect(buttonSeen(host, words.researchTree.upgrade)!.disabled).toBe(true);
+  expect(card().textContent).toMatch(/Needs [\d,.K]+ Essence, have 500 · in \d+[dhms]/);
+  expect([...host.querySelectorAll("button")].map(seenText)).toEqual(["", "", words.researchTree.upgrade]);
 
   drawWorkshop(0);
-  expect(foot().textContent).toMatch(/^Needs [\d,.K]+ Essence, have 500 · /);
-  expect(foot().textContent?.endsWith(words.noProduction)).toBe(true);
+  expect(card().textContent).toMatch(new RegExp(`Needs [\\d,.K]+ Essence, have 500 · ${words.noProduction}`));
+});
+
+it("asks before it deletes, then deletes on OK", () => {
+  const remove = vi.fn();
+  const { onAsk } = draw(research.FIELDS_RESEARCH);
+  act(() => host.querySelector<HTMLButtonElement>(`button[aria-label="${words.buildingPanel.delete}"]`)!.click());
+  expect(onAsk).toHaveBeenCalledOnce();
+  act(() =>
+    root.render(
+      <Card
+        name="Farm"
+        icon="farm"
+        standing={4}
+        makes={undefined}
+        node={undefined}
+        orders={{
+          sending: false,
+          fix: () => undefined,
+          perHour: () => undefined,
+          onResearch: vi.fn(),
+          removal: { asking: true, busy: false, ask: vi.fn(), remove },
+        }}
+        onClose={() => undefined}
+      />,
+    ),
+  );
+  act(() =>
+    host.querySelector<HTMLButtonElement>(`button[aria-label="${words.buildingPanel.confirmDelete}"]`)!.click(),
+  );
+  expect(remove).toHaveBeenCalledOnce();
 });
 
 it("reads a viewer's building as it stands: what it makes and its level, with nothing to pay or order", () => {
@@ -164,7 +187,6 @@ it("reads a viewer's building as it stands: what it makes and its level, with no
   expect(rows()).toEqual([[fieldsRow(MID_REALM).name, fieldsRow(MID_REALM).line, outputPercent(MID_REALM, 1)]]);
   // The sheet's close is its one control.
   expect([...host.querySelectorAll("button")].map((each) => each.getAttribute("aria-label"))).toEqual(["Close"]);
-  expect(host.querySelector(".ui-window__foot")?.textContent ?? "").toBe("");
   expect(card().textContent).not.toMatch(/Essence|labor|Needs/);
 });
 
@@ -186,7 +208,7 @@ it("renders clean plain troop traits on troop building cards with zero dot-minus
   for (const category of [TroopType.Knight, TroopType.Archer, TroopType.Paladin]) {
     act(() =>
       root.render(
-        <BuildingCardView
+        <Card
           name="Barracks"
           icon="barracks"
           standing={1}

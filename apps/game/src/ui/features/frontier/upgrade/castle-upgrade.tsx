@@ -15,7 +15,8 @@ import { BUILDINGS_CENTER, ResourcesIds, formatRate, RESOURCE_PRECISION_BIGINT }
 
 import { realmShortfall } from "@/ui/design-system/kit/reasons";
 import { realmStock } from "../hud/army-order";
-import { CastleResearch, type CastleSide, type CastleUpgradeOrder, CastleView } from "./castle-view";
+import type { CastleSide, CastleUpgradeOrder } from "./castle-screen";
+import { CastleView } from "./castle-view";
 import { useResearchTree } from "../research/research-facts";
 import { castleLabor } from "../production/store-makers";
 
@@ -56,12 +57,8 @@ export const CastleUpgrade = ({
     <CastleView
       now={castleSide(setup.store, realm, levelUp.currentLevel)}
       laborRate={formatRate(castleLabor(setup.store, realm))}
-      research={
-        ordersAllowed &&
-        tree && (
-          <CastleResearch nodes={tree.nodes.filter(({ branch }) => branch === "castle")} onOpen={onResearchPage} />
-        )
-      }
+      lore={ordersAllowed && tree ? tree.nodes.filter(({ branch }) => branch === "castle") : []}
+      onLore={onResearchPage}
       upgrade={ordersAllowed && levelUp.mode !== "max" ? upgradeOrder(setup.store, realm, levelUp, tick) : undefined}
       onClose={onClose}
     />

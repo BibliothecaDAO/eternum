@@ -10,7 +10,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { oathName, oathRule } from "../army/oath-details";
 import { troopTraits } from "../deploy/troop-figures";
 import { PRESET_TROOP_FIGURES } from "../research/progression-fixture";
-import { buildingForTroop } from "./troop-traits-card";
+import { buildingForTroop } from "./troop-buildings";
 import type { UnitDetailsSubject } from "./unit-details";
 import { unitDetailsCard } from "./unit-details-screen";
 

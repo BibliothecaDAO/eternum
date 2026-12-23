@@ -1,11 +1,9 @@
 import { useEffect } from "react";
 
 import { DAY_END_TIMING, type DayEndPhase, useDayEndStore } from "@/hooks/store/use-day-end-store";
-import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { useGameView } from "@/hooks/use-game-view";
+import { column } from "@/three/ui/ui-node";
 
-import { oneStoryPerAction } from "../../event-feed/event-stories";
-import { useToldStories } from "../../event-feed/told-stories";
 import { type DaySummaryView, dayEndScreen } from "./day-end-screen";
 
 const BLACK: Record<DayEndPhase, { opacity: number; seconds: number }> = {
@@ -17,19 +15,10 @@ const BLACK: Record<DayEndPhase, { opacity: number; seconds: number }> = {
   dawn: { opacity: 0, seconds: DAY_END_TIMING.dawn },
 };
 
-const DAY_LINES = 3;
-
-export type EndedDay = Omit<DaySummaryView, "told"> & { stories: readonly ProcessedStoryEvent[] };
-
-const NO_STORIES: readonly ProcessedStoryEvent[] = [];
-
-export const DayEnd = ({ summary }: { summary: EndedDay | null }) => {
+export const DayEnd = ({ summary }: { summary: DaySummaryView | null }) => {
   const { phase, skip } = useDayEndStore();
-  const told = useToldStories(summary ? linesOf(summary.stories) : NO_STORIES);
   useSkipKeys(phase === "veil", skip);
-  useGameView("popup", "frontier", (look, page) =>
-    dayEndScreen(phase, summary && { ...summary, told }, skip, look, page),
-  );
+  useGameView("popup", "frontier", (look, page) => column([dayEndScreen(phase, summary, skip, look, page)]));
   if (phase === "day") return null;
   const { opacity, seconds } = BLACK[phase];
   return (
@@ -40,12 +29,6 @@ export const DayEnd = ({ summary }: { summary: EndedDay | null }) => {
     />
   );
 };
-
-const linesOf = (stories: readonly ProcessedStoryEvent[]): ProcessedStoryEvent[] =>
-  oneKindEach(oneStoryPerAction(stories).reverse()).slice(0, DAY_LINES);
-
-const oneKindEach = (stories: readonly ProcessedStoryEvent[]): ProcessedStoryEvent[] =>
-  stories.filter((story, index) => stories.findIndex((other) => other.story === story.story) === index);
 
 function useSkipKeys(active: boolean, skip: () => void) {
   useEffect(() => {

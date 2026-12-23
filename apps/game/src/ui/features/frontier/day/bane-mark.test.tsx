@@ -6,6 +6,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { BuildingCardView } from "../building/building-card";
 import { ArmyCard } from "../hud/army-row";
 import { drawPart } from "@/testing/drawn-part";
 import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
@@ -14,7 +15,7 @@ import { armyPanel } from "../army/army-screen";
 import { fightForecast } from "../sites/site-card-screen";
 import { SiteCardView } from "../sites/site-card-view";
 import type { BoonKind, BoonToday } from "./boon-face";
-import { BaneDayProvider, BaneFigure as CutFigure, BaneLine } from "./bane-mark";
+import { BaneDayProvider, BaneFigure as CutFigure } from "./bane-mark";
 
 const day = vi.hoisted(() => ({ today: [] as readonly BoonToday[] }));
 vi.mock("./boon-face", async (original) => ({
@@ -68,8 +69,15 @@ const draw = (node: ReactNode) => {
 
 const everyFigure = (
   <>
-    <CutFigure figure="Worker">+5/min</CutFigure>
-    <BaneLine figure="Worker" />
+    <DrawnSheet />
+    <BuildingCardView
+      name="Farm"
+      icon="farm"
+      standing={1}
+      makes={{ icon: "wheat", rate: "+5/min" }}
+      node={undefined}
+      onClose={() => undefined}
+    />
     <ArmyCard
       label="Knights"
       number={1}
@@ -178,7 +186,7 @@ describe("a bane day on the figures it cuts", () => {
 
   it("says the bane's line alone on a cut figure that had no tooltip of its own", () => {
     onBaneDay("Worker");
-    draw(everyFigure);
+    draw(<CutFigure figure="Worker">+5/min</CutFigure>);
     expect(hover(host.querySelector("[data-bane-figure=Worker]")!)).toEqual([LINES.Worker.line]);
   });
 

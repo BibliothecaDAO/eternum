@@ -1,39 +1,29 @@
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { HudButton, HudPrice, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
-import { type Price } from "@/ui/design-system/kit/price-faces";
-import { realmShortfall } from "@/ui/design-system/kit/reasons";
-import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
-import { words, type TroopFigures } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
-import { DestroyBuildingButton } from "@/ui/features/world/components/bottom-right-panel/destroy-building-button";
 import { requireActiveGameClient } from "@/sync/active-game-client";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { outputResearchOf } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 
 import { buildingIcon, buildingName } from "../build/building-names";
 import { buildingsMake, standingBuildings } from "../production/store-makers";
 import { FRONTIER_STORES, madeStore } from "../stores";
-import { BaneFigure, BaneLine } from "../day/bane-mark";
-import { RefusedVerb } from "../refused-verb";
-import { formatRate, type TroopType } from "@bibliothecadao/types";
+import { useBaneCut } from "../day/bane-mark";
+import { formatRate } from "@bibliothecadao/types";
 import { troopFigures } from "../deploy/troop-figures";
 import { useResearchActions } from "../research/research-actions";
 import { useResearchTree } from "../research/research-facts";
-import { firstMissing, type Need, needLine, type TreeNode } from "../research/research-tree";
 import type { TappedBuilding } from "../research/selected-building";
-import { TroopTraitCard, troopForBuilding } from "../troops/troop-traits-card";
-import { CompareRows } from "./compare-rows";
+import { troopForBuilding } from "../troops/troop-buildings";
+import { useFrameSheet } from "../use-frame-sheet";
+import { type BuildingOrders, type BuildingScreen, buildingScreen, type CardMakes } from "./building-screen";
 import { realmPerHour } from "../hud/army-order";
 import { playSound } from "@/audio/sound-cues";
-
-/** What a building's card shows it makes: all of its type together; its research shows as the card's gems. */
-export type CardMakes = { icon: IconMeaning; rate: string };
 
 export const BuildingCard = ({
   realm,
@@ -52,7 +42,7 @@ export const BuildingCard = ({
   const ordersAllowed = useUIStore(canIssueOrders);
   const tree = useResearchTree(realm);
   const actions = useResearchActions(realm, onResearchPage);
-  const demolish = useDemolish(realm, building);
+  const removal = useRemoval(realm, building);
   const row = outputResearchOf(building.category);
   const node = tree?.nodes.find((each) => each.row === row);
   const orders: BuildingOrders = {
@@ -60,13 +50,7 @@ export const BuildingCard = ({
     fix: (need) => (node && tree ? actions.fixFor(need, node, tree.nodes) : undefined),
     perHour: (kind) => realmPerHour(setup.store, safeInteger(realm.entity_id), FRONTIER_STORES[kind].resource, tick),
     onResearch: () => node && actions.research(node, null),
-    demolish: (
-      <DestroyBuildingButton
-        key={`${building.innerCol}:${building.innerRow}`}
-        busy={demolish.busy}
-        onDestroy={demolish.run}
-      />
-    ),
+    removal,
   };
   const troopCategory = troopForBuilding(building.category);
   const troop = troopCategory
@@ -86,10 +70,18 @@ export const BuildingCard = ({
   );
 };
 
-/** Delete for the tapped building: the game refunds part of its cost; a refusal becomes a toast. */
-const useDemolish = (realm: NativeRows["Structure"], building: TappedBuilding) => {
+export const BuildingCardView = (view: Omit<BuildingScreen, "bane">) => {
+  const bane = useBaneCut("Worker");
+  useFrameSheet({ label: view.name, close: view.onClose, build: (space) => buildingScreen({ ...view, bane }, space) });
+  return null;
+};
+
+const useRemoval = (realm: NativeRows["Structure"], building: TappedBuilding): BuildingOrders["removal"] => {
+  const plot = `${building.innerCol}:${building.innerRow}`;
+  const [asked, setAsked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const run = async () => {
+  const remove = async () => {
+    setAsked(null);
     setBusy(true);
     try {
       await requireActiveGameClient().actions.destroyBuilding({
@@ -103,129 +95,9 @@ const useDemolish = (realm: NativeRows["Structure"], building: TappedBuilding) =
       setBusy(false);
     }
   };
-  return { busy, run };
+  return { asking: asked === plot, busy, ask: () => setAsked(plot), remove: () => void remove() };
 };
 
 /** What all of the type make, as the card says it: one rate. */
 const cardMakes = (makes: ReturnType<typeof buildingsMake>): CardMakes | undefined =>
   makes && { icon: FRONTIER_STORES[madeStore(makes.resource)].icon, rate: formatRate(makes.perSecond) };
-
-type BuildingOrders = {
-  sending: boolean;
-  fix: (need: Need) => Fix | undefined;
-  perHour: (kind: PriceNeed["kind"]) => number | undefined;
-  onResearch: () => unknown;
-  demolish: ReactNode;
-};
-
-export const BuildingCardView = ({
-  name,
-  icon,
-  standing,
-  makes,
-  troop,
-  node,
-  orders,
-  onClose,
-}: {
-  name: string;
-  icon: IconMeaning;
-  standing: number;
-  makes: CardMakes | undefined;
-  troop?: { category: TroopType; figures: TroopFigures };
-  node: TreeNode | undefined;
-  /** Undefined for a viewer: the card then reads the building as it stands. */
-  orders?: BuildingOrders;
-  onClose: () => void;
-}) => {
-  const next = orders && node && node.state !== "done" ? node : undefined;
-  return (
-    <HudSheet label={name} onClose={onClose}>
-      <div data-building-card className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <Icon name={icon} size={56} className="shrink-0" />
-          <span className="min-w-0 flex-1 text-hud-strong text-hud-ink">
-            {words.buildingFigures.standing(standing)}
-          </span>
-          {makes && (
-            <span className="flex items-center gap-1.5 text-hud-title tabular-nums text-hud-ink">
-              <Icon name={makes.icon} size={28} />
-              <BaneFigure figure="Worker" pill>
-                {makes.rate}
-              </BaneFigure>
-            </span>
-          )}
-          {orders?.demolish}
-        </div>
-        {makes && <BaneLine figure="Worker" />}
-        {troop && <TroopTraitCard category={troop.category} figures={troop.figures} />}
-        {node && (
-          <CompareRows
-            now={words.researchTree.level(node.level)}
-            next={next?.nextLevel === undefined ? undefined : words.researchTree.level(next.nextLevel)}
-            rows={[
-              {
-                icon: node.icon,
-                word: node.name,
-                line: node.gives.line,
-                now: node.figure.now,
-                next: next && node.figure.next,
-                grows: orders !== undefined,
-              },
-            ]}
-          />
-        )}
-        {next && orders && (
-          <ResearchFoot
-            node={next}
-            sending={orders.sending}
-            fix={orders.fix}
-            perHour={orders.perHour}
-            onResearch={() => orders.onResearch()}
-          />
-        )}
-      </div>
-    </HudSheet>
-  );
-};
-
-const ResearchFoot = ({
-  node,
-  sending,
-  fix,
-  perHour,
-  onResearch,
-}: {
-  node: TreeNode;
-  sending: boolean;
-  fix: (need: Need) => Fix | undefined;
-  perHour: BuildingOrders["perHour"];
-  onResearch: () => void;
-}) => {
-  const missing = firstMissing(node);
-  if (missing)
-    return <RefusedVerb word={words.researchTree.upgrade} refusal={refusalOf(missing, fix(missing), perHour)} />;
-  const prices: Price[] = node.needs.filter(isPrice).map((need) => ({ of: need.kind, amount: need.need }));
-  return (
-    <HudWindowFoot note={<HudPrice prices={prices} />}>
-      <HudButton kind="primary" busy={sending ? words.researching : undefined} onClick={onResearch}>
-        {words.researchTree.upgrade}
-      </HudButton>
-    </HudWindowFoot>
-  );
-};
-
-type PriceNeed = Extract<Need, { kind: "essence" }>;
-
-const isPrice = (need: Need): need is PriceNeed => need.kind === "essence";
-
-const refusalOf = (need: Need, fix: Fix | undefined, perHour: BuildingOrders["perHour"]): Refusal => ({
-  reason: isPrice(need)
-    ? realmShortfall(
-        need.kind,
-        { held: Math.floor(need.have), perHour: perHour(need.kind), limit: undefined },
-        need.need,
-      )
-    : { kind: "failed", line: needLine(need) },
-  fix,
-});

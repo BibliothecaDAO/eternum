@@ -22,7 +22,6 @@ import { TransferTroopsSheet, useSelectedTransfer } from "@/ui/features/frontier
 import { useGame } from "@/hooks/context/game-context";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon } from "@/ui/design-system/home-icons";
-import { HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
 import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
@@ -46,11 +45,12 @@ import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
 import { SpireCard } from "@/ui/features/frontier/sites/tile-object-cards";
 import type { SharedDay } from "@/shell/share/day-card";
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
-import { DayEnd, type EndedDay } from "@/ui/features/frontier/rollover/day-end";
+import { DayEnd } from "@/ui/features/frontier/rollover/day-end";
+import type { DaySummaryView } from "@/ui/features/frontier/rollover/day-end-screen";
 import { RESTING, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { BuildView } from "@/ui/features/frontier/build/build-view";
 import { buildGroupOf } from "@/ui/features/frontier/build/build-options";
-import { CastleResearch, CastleView } from "@/ui/features/frontier/upgrade/castle-view";
+import { CastleView } from "@/ui/features/frontier/upgrade/castle-view";
 import { armyPanel } from "@/ui/features/frontier/army/army-screen";
 import { useFrameSheet } from "@/ui/features/frontier/use-frame-sheet";
 import { type FramePlaceName, framePlaces } from "@/three/game-ui/frame-places";
@@ -62,8 +62,9 @@ import {
   VETERAN_ARMY,
 } from "@/ui/features/frontier/research/progression-fixture";
 import { useResearchSheet } from "@/ui/features/frontier/research/frontier-research";
-import { BuildingCardView, type CardMakes } from "@/ui/features/frontier/building/building-card";
-import { troopForBuilding } from "@/ui/features/frontier/troops/troop-traits-card";
+import { BuildingCardView } from "@/ui/features/frontier/building/building-card";
+import type { CardMakes } from "@/ui/features/frontier/building/building-screen";
+import { troopForBuilding } from "@/ui/features/frontier/troops/troop-buildings";
 import { buildingIcon, buildingName } from "@/ui/features/frontier/build/building-names";
 import {
   nativeResearchConstants as research,
@@ -218,7 +219,7 @@ const DAY_DONE = {
   newDay: 13,
   gains: { essence: 6_400, labor: 1_150, glory: 1_180 },
   history: "whole" as const,
-  stories: [],
+  told: [],
   onRetry: () => undefined,
   onShare: () => undefined,
   onContinue: () => undefined,
@@ -671,7 +672,7 @@ type LabState = {
   realmView?: "build" | "build-early" | "build-short" | "castle" | "castle-short";
   /** A building tapped on the realm's board: its own card. */
   building?: keyof typeof LAB_BUILDINGS;
-  dayDone?: EndedDay;
+  dayDone?: DaySummaryView;
   /** The day's card to share, as Share your day opens it. */
   dayShare?: SharedDay;
   remind?: boolean;
@@ -874,7 +875,8 @@ export const HudLab = () => {
           <CastleView
             now={CASTLE_SIDE(1)}
             laborRate={formatRate(CITY_CASTLE_LABOR_PER_HOUR / HOUR)}
-            research={<LabCastleResearch />}
+            lore={CASTLE_LORE}
+            onLore={noop}
             upgrade={{
               next: CASTLE_SIDE(2),
               prices: [{ of: "labor", amount: 15_000 }],
@@ -1070,17 +1072,14 @@ const LabBuildingCard = ({ building }: { building: keyof typeof LAB_BUILDINGS })
         fix: () => undefined,
         perHour: () => undefined,
         onResearch: noop,
-        demolish: <HudIconButton kind="danger" icon="trash" label="Delete" title="Delete" size="sm" onClick={noop} />,
+        removal: { asking: false, busy: false, ask: noop, remove: noop },
       }}
       onClose={noop}
     />
   );
 };
 
-/** The castle's own research on the realm some days in: the Shrine learned, the Well and the reaches to come. */
-const LabCastleResearch = () => (
-  <CastleResearch nodes={readResearchTree(MID_REALM).filter(({ branch }) => branch === "castle")} onOpen={noop} />
-);
+const CASTLE_LORE = readResearchTree(MID_REALM).filter(({ branch }) => branch === "castle");
 
 /** Research's page on the realm some days in, as the game opens it: the tree alone, a tile tapped bringing its choice. */
 const LabResearch = ({ realm }: { realm: RealmResearchFacts }) => {
@@ -1178,7 +1177,7 @@ const LabWithdrawSheet = ({ withdraw }: { withdraw: LabWithdraw }) => {
 };
 
 /** The day's summary where the game draws it: over the map at the day's end, in its summary phase. */
-function LabDaySummary({ ended }: { ended: EndedDay }) {
+function LabDaySummary({ ended }: { ended: DaySummaryView }) {
   useEffect(() => {
     useDayEndStore.setState({ phase: "summary", arrival: "live", summary: "shown" });
     return () => useDayEndStore.setState(RESTING);

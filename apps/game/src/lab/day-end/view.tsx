@@ -8,6 +8,7 @@ import {
   type ProceduralTerrainDebugRendererHandle,
 } from "@/three/debug/procedural-terrain-debug-renderer";
 import { gameLayers } from "@/three/game-ui/game-layers";
+import { words } from "@/ui/design-system/kit/words";
 import { DayEnd } from "@/ui/features/frontier/rollover/day-end";
 
 import { dayEndSummary } from "./fixture";
@@ -122,7 +123,7 @@ export function DayEndLabView() {
               disabled={!ready || (phase !== "day" && phase !== "summary")}
               onClick={() => (phase === "summary" ? continueDay() : stage.current?.endTheDay(how))}
             >
-              {phase === "summary" ? "Continue" : "End the day"}
+              {phase === "summary" ? words.continue : "End the day"}
             </button>
             <button disabled={!ready} onClick={() => stage.current?.rest(isPhone())}>
               Reset

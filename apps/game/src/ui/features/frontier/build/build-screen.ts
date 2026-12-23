@@ -4,13 +4,14 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode, type UiTextStyle } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { Price } from "@/ui/design-system/kit/price-faces";
-import { reasonLine, type Wait } from "@/ui/design-system/kit/reasons";
+import type { Wait } from "@/ui/design-system/kit/reasons";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { type RankedWords, rankedText, words } from "@/ui/design-system/kit/words";
 import { formatShortDuration, rankName } from "@bibliothecadao/types";
 
 import { type BaneCut, cutFigure } from "../frame/bane-cut";
 import { pricesOf } from "../sites/site-card-screen";
+import { refusalLine, verbFoot } from "../verb-foot";
 import type { BuildGroup } from "./build-options";
 
 export interface BuildTile {
@@ -68,7 +69,7 @@ export const buildScreen = (view: BuildScreen, { look, width, height }: FrameSpa
     attributes: { "data-build-sheet": "" },
     body: [buildGroups(view, width - left - right, look)],
     note: chosen && chosenNote(chosen, view, look),
-    actions: chosen && [buildButton(view, look)],
+    actions: chosen && buildVerb(view, look),
   });
 };
 
@@ -198,7 +199,7 @@ const chosenNote = (tile: BuildTile, { refusal, bane }: BuildScreen, look: HudLo
         ],
         { gap: 8, wrap: true, align: "center" },
       ),
-      refusal && kitOf(look).notice({ face: "plain", tint: "bad", line: reasonLine(refusal.reason) }),
+      refusal && refusalLine(refusal, look),
     ],
     { gap: 2, grow: 1, element: { tag: "div", attributes: { "data-build-chosen": "" } } },
   );
@@ -221,10 +222,6 @@ const whatItDoes = ({ makes, does }: BuildTile, bane: BaneCut | null, look: HudL
     { element: { tag: "span", attributes: { "data-build-does": "" } } },
   );
 
-const buildButton = ({ refusal, sending, onBuild }: BuildScreen, look: HudLook): UiBox =>
-  kitOf(look).button(words.build, onBuild, {
-    kind: "primary",
-    iconUrl: iconUrl("build"),
-    disabled: refusal !== undefined,
-    busy: sending ? words.building : undefined,
-  });
+const buildVerb = ({ refusal, sending, onBuild }: BuildScreen, look: HudLook): UiBox[] =>
+  verbFoot({ word: words.build, prices: [], refusal, busy: sending ? words.building : undefined, press: onBuild }, look)
+    .actions;

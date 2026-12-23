@@ -190,39 +190,23 @@ it("says a find by the site it found, with the guard's painting in the line", as
   expect(paintings()).toEqual([expect.stringMatching(/^beast-/)]);
 });
 
-it("reads a fight as its attacker's: who attacked what, and how it went", async () => {
+it.each([
+  ["won", { before: scaled(7_000), after: scaled(6_500) }, { before: scaled(1_400), after: "0" }, "Victory"],
+  [
+    "lost with its army",
+    { before: scaled(154), after: "0" },
+    { before: scaled(1_100), after: scaled(1_028) },
+    "Army lost",
+  ],
+])("reads a fight %s as its attacker's: who attacked what, and how it went", async (_end, own, guard, outcome) => {
+  const troops = { category: "Knight", tier: "T1", roll: 0 };
   const row = story(DJIZUS, "BattleEvent", {
     attacker_id: 70,
     defender_id: CAMP,
-    attacker: {
-      player: DJIZUS,
-      category: "Knight",
-      tier: "T1",
-      before: "7000000000000",
-      after: "6500000000000",
-      roll: 0,
-    },
-    defender: { player: "0x0", category: "Knight", tier: "T1", before: "1400000000000", after: "0", roll: 0 },
+    attacker: { ...troops, player: DJIZUS, ...own },
+    defender: { ...troops, player: "0x0", ...guard },
   });
-  expect((await draw(row)).words).toBe(`djizus attacked ${siteDisplayName(CAMP)} · Victory`);
-});
-
-// The fight's result card is gone (owner, 27 October 2026): the Feed is where a player reads that an army was lost.
-it("says a fight's army was lost", async () => {
-  const row = story(DJIZUS, "BattleEvent", {
-    attacker_id: 70,
-    defender_id: CAMP,
-    attacker: { player: DJIZUS, category: "Knight", tier: "T1", before: "154000000000", after: "0", roll: 0 },
-    defender: {
-      player: "0x0",
-      category: "Knight",
-      tier: "T1",
-      before: "1100000000000",
-      after: "1028000000000",
-      roll: 0,
-    },
-  });
-  expect((await draw(row)).words).toBe(`djizus attacked ${siteDisplayName(CAMP)} · Army lost`);
+  expect((await draw(row)).words).toBe(`djizus attacked ${siteDisplayName(CAMP)} · ${outcome}`);
 });
 
 it("names the army's player where a site's foe ambushed it", async () => {
