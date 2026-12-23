@@ -41,7 +41,7 @@ it("a skin repaints every part on the troop's own mesh, and leaves the owner's c
   });
 
   const plain = partsOf(troop.scene);
-  const programs = partsOf(dressed.scene).map(({ surface, mesh }, index) => {
+  const programs = nonEmpty(partsOf(dressed.scene)).map(({ surface, mesh }, index) => {
     const before = plain[index]!.mesh;
     expect(mesh.geometry).toBe(before.geometry);
     expect(mesh.material.roughnessMap).toBe(before.material.roughnessMap);
