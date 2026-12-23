@@ -87,8 +87,8 @@ const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
     },
     control: pixels(phone ? HUD_PHONE.control : HUD_SHEET.control),
     chip: { height: 22, sidePad: 7, iconSize: 16, gap: 3 },
-    panel: { iconSize: 18, titlePad: overRule([12, 16, 10, 16]), bodyPad: underTitle("card", [10, 14, 20, 14]) },
-    window: { bodyPad: underTitle("sheet", [10, 10, 16, 10]) },
+    panel: { iconSize: 18, titlePad: overRule([8, 12, 6, 12]), bodyPad: underTitle("card", [8, 12, 12, 12]) },
+    window: { bodyPad: underTitle("sheet", [8, 12, 12, 12]) },
     field: { type: type.strong, iconSize: 16, pad: 8 },
     notice: phone
       ? { type: type.labelLight, iconSize: 16, gap: 6, pad: [6, 10, 6, 10] }
