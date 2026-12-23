@@ -1,5 +1,8 @@
 export const LABELS_LAYER = '[data-game-layer="labels"]';
 
+export const LABEL_PARTS_TAKING_A_PRESS = `[...document.querySelectorAll('${LABELS_LAYER}, ${LABELS_LAYER} *')]
+  .filter((part) => getComputedStyle(part).pointerEvents !== "none")`;
+
 export const labelFace = (key, match = "=") => `[data-map-label${match}"${key}"] [data-label-face]`;
 
 export const labelFaces = (kind) => labelFace(`${kind}:`, "^=");

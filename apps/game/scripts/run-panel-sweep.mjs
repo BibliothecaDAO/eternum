@@ -41,6 +41,7 @@ const ROUTE_WAIT_MS = 20_000;
 const PLAYABLE_WAIT_MS = 35_000;
 const SHEET_WAIT_MS = 6_000;
 const TAP_ANSWER_MS = 900;
+const PAGE_ANSWER_MS = 5_000;
 const SITE_MODEL_BELOW_PLATE = 65;
 const NEIGHBOUR_RING = [
   [0, -75],
@@ -589,67 +590,93 @@ function recordSkippedPanel(entry, viewportKey, note) {
   };
 }
 
-async function sweepLocalViewport({ browser, devTools, baseUrl, entries, viewportKey, outDir }) {
-  const results = [];
+class PageStopped extends Error {}
+
+function pageAnswers(devTools) {
+  let answered = false;
+  const hear = () => (answered = true);
+  void devTools
+    .send("Runtime.evaluate", {
+      expression: "new Promise((drawn) => requestAnimationFrame(drawn))",
+      awaitPromise: true,
+    })
+    .then(hear, hear);
+  return readUntil(() => answered, Boolean, PAGE_ANSWER_MS, { everyMs: 10 });
+}
+
+const recordStoppedPage = (entry, viewportKey, source) => ({
+  id: entry.id,
+  label: entry.label,
+  category: entry.category,
+  viewport: viewportKey,
+  source,
+  status: "fail",
+  screenshot: null,
+  failures: [
+    {
+      kind: "page-stopped",
+      message: `The page stopped answering at ${entry.label}: no surface after it was looked at`,
+    },
+  ],
+  panelRect: null,
+  controlCount: 0,
+});
+
+async function visitSurface({ devTools, viewportKey, results }, entry, source, visit) {
+  const visited = await visit().then(
+    (result) => ({ result }),
+    (error) => ({ error }),
+  );
+  if (!(await pageAnswers(devTools))) {
+    results.push(recordStoppedPage(entry, viewportKey, source));
+    throw new PageStopped();
+  }
+  if (visited.error) throw visited.error;
+  if (visited.result) results.push(visited.result);
+}
+
+async function auditOpened({ browser, viewportKey, outDir }, entry, source) {
+  if (entry.id !== "army-lost") await waitForPanelSettled(browser, entry.selector);
+  return captureAndAudit(browser, entry, viewportKey, source, outDir);
+}
+
+const recordMissing = ({ browser, viewportKey, outDir }, entry, source, reason) =>
+  recordMissingPanel(browser, entry, viewportKey, source, outDir, reason);
+
+async function openRoute({ browser, viewportKey }, entry, baseUrl, targetSpec) {
+  const url = buildRouteUrl(baseUrl, targetSpec, viewportKey);
+  const waitTarget = entry.waitFor ?? entry.selector;
+  openUrl(browser, url);
+  const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
+  return { opened, reason: `Expected route selector "${waitTarget}" did not render at ${url}` };
+}
+
+async function sweepLocalViewport(sweep, { baseUrl, entries }) {
+  const { browser, devTools, viewportKey } = sweep;
   await applyViewport(browser, devTools, viewportKey);
   for (const group of groupLocalEntries(entries)) {
     const lead = group[0];
     if (lead.local.kind === "route") {
-      const url = buildRouteUrl(baseUrl, lead.local, viewportKey);
-      const waitTarget = lead.waitFor ?? lead.selector;
-      openUrl(browser, url);
-      const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
-      if (opened) await waitForPanelSettled(browser, lead.selector);
-      results.push(
-        opened
-          ? await captureAndAudit(browser, lead, viewportKey, "lab", outDir)
-          : recordMissingPanel(
-              browser,
-              lead,
-              viewportKey,
-              "lab",
-              outDir,
-              `Expected route selector "${waitTarget}" did not render at ${url}`,
-            ),
-      );
+      await visitSurface(sweep, lead, "lab", async () => {
+        const { opened, reason } = await openRoute(sweep, lead, baseUrl, lead.local);
+        return opened ? auditOpened(sweep, lead, "lab") : recordMissing(sweep, lead, "lab", reason);
+      });
       continue;
     }
-    const url = `${baseUrl}/lab/game?scenario=${encodeURIComponent(lead.local.scenario)}&rendererMode=${RENDERER_MODE}`;
-    openUrl(browser, url);
+    const { scenario } = lead.local;
+    openUrl(browser, `${baseUrl}/lab/game?scenario=${encodeURIComponent(scenario)}&rendererMode=${RENDERER_MODE}`);
     const playable = await waitForPlayableMap(browser);
     for (const entry of group) {
-      if (!playable) {
-        results.push(
-          recordMissingPanel(
-            browser,
-            entry,
-            viewportKey,
-            "lab",
-            outDir,
-            `Lab scenario "${lead.local.scenario}" did not reach playable map`,
-          ),
-        );
-        continue;
-      }
-      const opened = await performAction(browser, devTools, entry.local, viewportKey, entry.selector);
-      if (!opened) {
-        results.push(
-          recordMissingPanel(
-            browser,
-            entry,
-            viewportKey,
-            "lab",
-            outDir,
-            `Action "${entry.local.action}" did not open ${entry.label}`,
-          ),
-        );
-        continue;
-      }
-      if (entry.id !== "army-lost") await waitForPanelSettled(browser, entry.selector);
-      results.push(await captureAndAudit(browser, entry, viewportKey, "lab", outDir));
+      await visitSurface(sweep, entry, "lab", async () => {
+        if (!playable)
+          return recordMissing(sweep, entry, "lab", `Lab scenario "${scenario}" did not reach playable map`);
+        const opened = await performAction(browser, devTools, entry.local, viewportKey, entry.selector);
+        return opened
+          ? auditOpened(sweep, entry, "lab")
+          : recordMissing(sweep, entry, "lab", `Action "${entry.local.action}" did not open ${entry.label}`);
+      });
     }
   }
-  return results;
 }
 
 async function enterDevGameIfNeeded(browser, devUrl) {
@@ -683,87 +710,46 @@ async function enterDevGameIfNeeded(browser, devUrl) {
   return waitForPlayableMap(browser);
 }
 
-async function sweepDevViewport({ browser, devTools, devUrl, fallbackBaseUrl, entries, viewportKey, outDir }) {
-  const results = [];
+async function sweepDevViewport(sweep, { devUrl, fallbackBaseUrl, entries }) {
+  const { browser, devTools, viewportKey, results } = sweep;
   await applyViewport(browser, devTools, viewportKey);
   const routeEntries = entries.filter((e) => e.dev.kind === "route");
   const hudEntries = entries.filter((e) => e.dev.kind !== "route" && e.dev.action !== "lab-only");
-  const labOnlyEntries = entries.filter((e) => e.dev.action === "lab-only");
-  const fallbackEntries = [...labOnlyEntries];
+  const fallbackEntries = entries.filter((e) => e.dev.action === "lab-only");
+  const fallBackOrMissing = (entry, reason) => {
+    if (!fallbackBaseUrl) return recordMissing(sweep, entry, "dev", reason);
+    fallbackEntries.push(entry);
+    return null;
+  };
 
   for (const entry of routeEntries) {
-    const url = buildRouteUrl(devUrl, entry.dev, viewportKey);
-    const waitTarget = entry.waitFor ?? entry.selector;
-    openUrl(browser, url);
-    const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
-    if (opened) {
-      await waitForPanelSettled(browser, entry.selector);
-      results.push(await captureAndAudit(browser, entry, viewportKey, "dev", outDir));
-    } else if (fallbackBaseUrl) {
-      fallbackEntries.push(entry);
-    } else {
-      results.push(
-        recordMissingPanel(
-          browser,
-          entry,
-          viewportKey,
-          "dev",
-          outDir,
-          `Expected route selector "${waitTarget}" did not render at ${url}`,
-        ),
-      );
-    }
+    await visitSurface(sweep, entry, "dev", async () => {
+      const { opened, reason } = await openRoute(sweep, entry, devUrl, entry.dev);
+      return opened ? auditOpened(sweep, entry, "dev") : fallBackOrMissing(entry, reason);
+    });
   }
 
-  if (hudEntries.length > 0) {
-    const entered = await enterDevGameIfNeeded(browser, devUrl);
-    for (const entry of hudEntries) {
-      let opened = false;
-      if (entered) {
-        opened = await performAction(browser, devTools, entry.dev, viewportKey, entry.selector);
-      }
-      if (opened) {
-        await waitForPanelSettled(browser, entry.selector);
-        results.push(await captureAndAudit(browser, entry, viewportKey, "dev", outDir));
-      } else if (fallbackBaseUrl) {
-        fallbackEntries.push(entry);
-      } else {
-        results.push(
-          recordMissingPanel(
-            browser,
-            entry,
-            viewportKey,
-            "dev",
-            outDir,
-            entered
-              ? `Action "${entry.dev.action}" did not open ${entry.label} on live dev`
-              : `Could not enter live game at ${devUrl}`,
-          ),
-        );
-      }
-    }
+  const entered = hudEntries.length > 0 && (await enterDevGameIfNeeded(browser, devUrl));
+  for (const entry of hudEntries) {
+    await visitSurface(sweep, entry, "dev", async () => {
+      if (!entered) return fallBackOrMissing(entry, `Could not enter live game at ${devUrl}`);
+      const opened = await performAction(browser, devTools, entry.dev, viewportKey, entry.selector);
+      return opened
+        ? auditOpened(sweep, entry, "dev")
+        : fallBackOrMissing(entry, `Action "${entry.dev.action}" did not open ${entry.label} on live dev`);
+    });
   }
 
-  if (fallbackEntries.length > 0) {
-    if (fallbackBaseUrl) {
-      const fallbackResults = await sweepLocalViewport({
-        browser,
-        devTools,
-        baseUrl: fallbackBaseUrl,
-        entries: fallbackEntries,
-        viewportKey,
-        outDir,
-      });
-      results.push(...fallbackResults);
-    } else {
-      for (const entry of fallbackEntries) {
-        results.push(
-          recordSkippedPanel(entry, viewportKey, "Requires local lab fallback (--fallback-base-url) for this state"),
-        );
-      }
-    }
+  if (fallbackEntries.length === 0) return;
+  if (fallbackBaseUrl) {
+    await sweepLocalViewport(sweep, { baseUrl: fallbackBaseUrl, entries: fallbackEntries });
+    return;
   }
-  return results;
+  for (const entry of fallbackEntries) {
+    results.push(
+      recordSkippedPanel(entry, viewportKey, "Requires local lab fallback (--fallback-base-url) for this state"),
+    );
+  }
 }
 
 export async function runPanelSweep(options) {
@@ -796,29 +782,19 @@ export async function runPanelSweep(options) {
     for (const viewportKey of options.viewports) {
       const form = viewportForm(viewportKey);
       const vpEntries = selectedEntries.filter((entry) => entry.viewports.includes(form));
+      const sweep = { browser, devTools, viewportKey, outDir: options.outDir, results: allResults };
       if (options.target === "local") {
-        const vpResults = await sweepLocalViewport({
-          browser,
-          devTools,
-          baseUrl,
-          entries: vpEntries,
-          viewportKey,
-          outDir: options.outDir,
-        });
-        allResults.push(...vpResults);
+        await sweepLocalViewport(sweep, { baseUrl, entries: vpEntries });
       } else {
-        const vpResults = await sweepDevViewport({
-          browser,
-          devTools,
+        await sweepDevViewport(sweep, {
           devUrl: baseUrl,
           fallbackBaseUrl: options.fallbackBaseUrl,
           entries: vpEntries,
-          viewportKey,
-          outDir: options.outDir,
         });
-        allResults.push(...vpResults);
       }
     }
+  } catch (error) {
+    if (!(error instanceof PageStopped)) throw error;
   } finally {
     try {
       devTools?.close();

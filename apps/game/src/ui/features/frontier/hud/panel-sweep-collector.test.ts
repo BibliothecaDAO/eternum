@@ -66,6 +66,19 @@ describe("panel sweep in-browser collector", () => {
     expect(judgePanelGeometry(collect("section"))).toEqual({ ok: true, failures: [] });
   });
 
+  it("fails a surface while a part of the map's labels takes a press, and passes once the map gets it", () => {
+    document.body.innerHTML = `
+      <section aria-label="Settings"></section>
+      <div data-game-layer="labels" style="pointer-events: none"><b style="pointer-events: auto">Knights</b></div>
+    `;
+    setRect(document.querySelector("section")!, 0, 0, 340, 260);
+    expect(judgePanelGeometry(collect("section")).failures).toEqual([
+      { kind: "label-takes-press", message: "A press meant for the map lands on its labels: Knights" },
+    ]);
+    document.querySelector("b")!.style.pointerEvents = "none";
+    expect(judgePanelGeometry(collect("section"))).toEqual({ ok: true, failures: [] });
+  });
+
   it("collects overlapping Oath sockets and Use Refill in the Army footer and fails", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });
