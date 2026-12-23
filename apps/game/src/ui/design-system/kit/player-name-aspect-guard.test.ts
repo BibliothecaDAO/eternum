@@ -25,7 +25,6 @@ const IGNORED_COMPONENTS = new Set([
   "HudPortrait",
   "HudSheet",
   "AppPortrait",
-  "PlayerSeatMark",
 ]);
 
 interface ScopeTaint {

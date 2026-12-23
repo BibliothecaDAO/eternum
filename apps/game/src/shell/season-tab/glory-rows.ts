@@ -10,7 +10,7 @@ type RosterMember = Omit<HeraldAspectRosterMember, "owner" | "realm_id"> & {
   place?: number;
 };
 
-export interface GloryRoster {
+interface GloryRoster {
   total: number;
   members: RosterMember[];
 }

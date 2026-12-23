@@ -7,7 +7,6 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { getActiveGame } from "@/runtime/world";
 import type { SeatSide } from "@/tokens";
-import { SeatMark } from "@/ui/design-system/seat-mark";
 import { useIsWatching } from "@/utils/can-issue-orders";
 import { readSeatsRevision, setOpenGameSeats, subscribeSeats, watchedSide } from "@/utils/entity-ownership";
 
@@ -17,11 +16,6 @@ export const useWatchedSide = (owner: bigint | string | null | undefined): SeatS
   const watching = useIsWatching();
   return watching ? watchedSide(owner) : null;
 };
-
-/** A player's seat mark beside their name on a list (the standings), while the viewer watches; nothing while they play. */
-export const PlayerSeatMark = ({ account, name }: { account: bigint | string; name: string }) => (
-  <SeatMark side={useWatchedSide(account)} name={name} />
-);
 
 /**
  * An open game's seat order: its players in the order each first had a realm created in it (its `RealmCreatedStory`
