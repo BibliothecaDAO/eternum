@@ -449,6 +449,17 @@ const pressPlace = (word: string) =>
 const surfaceNamed = (label: string) => document.querySelector<HTMLElement>(`section[aria-label="${label}"]`);
 const menuRow = (word: string) => surfaceNamed("Menu")!.querySelector<HTMLElement>(`button[aria-label="${word}"]`)!;
 
+it("opens a phone's Research as a page, which its × closes", async () => {
+  viewport.set(390);
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  await renderHud();
+  await pressPlace("Research");
+  const page = surfaceNamed("Research")!;
+  expect(page.hasAttribute("data-kit-sheet")).toBe(true);
+  await act(async () => page.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+  expect(surfaceNamed("Research")).toBeNull();
+});
+
 it("opens a phone's Menu as a page in the one frame, which its ×, Escape and Menu close", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");

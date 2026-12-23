@@ -4,7 +4,7 @@ import type { UiParagraphPart } from "@/three/ui/parts/paragraph";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import type { UiTint } from "@/three/ui/ui-look";
-import { image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { windowsOf } from "@/three/ui/ui-window";
 import { storyMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -27,12 +27,14 @@ export interface FeedView {
 const PICTURE = 16;
 const GEM = 20;
 const ROW_AIR = 12;
+const LENS_GAP = 8;
 const OUTCOME_TINTS = { good: "good", bad: "bad", neutral: "muted" } as const;
 
 export const feedSheet = (view: FeedView, space: FrameSpace): UiBox => {
-  const empty = feedFrame(view, space, []);
-  const room = space.height - heightWithin(empty, space.width);
-  return feedFrame(view, space, [storiesOf(view, space.look, room)]);
+  const lenses = view.lens ? lensTabs(view.lens, space.look) : undefined;
+  const standing = feedFrame(view, space, [column([lenses, column([])], { gap: LENS_GAP })]);
+  const room = space.height - heightWithin(standing, space.width);
+  return feedFrame(view, space, [column([lenses, storiesOf(view, space.look, room)], { gap: LENS_GAP })]);
 };
 
 const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: readonly UiNode[]): UiBox =>
@@ -43,7 +45,6 @@ const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: re
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
-    cue: view.lens ? [lensTabs(view.lens, look)] : undefined,
     body,
   });
 
