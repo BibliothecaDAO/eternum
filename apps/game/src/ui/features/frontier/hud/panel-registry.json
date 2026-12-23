@@ -164,7 +164,7 @@
     "local": {
       "kind": "lab-game",
       "scenario": "deep-army-battle",
-      "action": "open-structure",
+      "action": "open-enemy-army",
       "entityId": 401
     },
     "dev": {
