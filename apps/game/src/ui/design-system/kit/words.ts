@@ -1153,7 +1153,7 @@ const ASPECT_PAGE_WORDS = {
   deepOpensAt: (rule: string) => `${DEEP} opens at ${rule}`,
   height: (height: number, finish: number) => `${formatExact(height)} of ${formatExact(finish)}`,
   won: (aspect: string) => `${aspect} ${WON_THE_SEASON}`,
-  noFinisher: `The season ended. No ${FACTION.one} finished its hyperstructure.`,
+  noFinisher: `No ${FACTION.one} ${WON_THE_SEASON}`,
   glory: "Glory",
 } as const;
 const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)} min`;
