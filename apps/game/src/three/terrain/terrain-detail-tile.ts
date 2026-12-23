@@ -9,7 +9,7 @@ import {
 
 const DETAIL_TILE_SIZE = 256;
 
-export function buildDetailTileTexels(size = DETAIL_TILE_SIZE): Uint8Array {
+function buildDetailTileTexels(size = DETAIL_TILE_SIZE): Uint8Array {
   const step = 1 / size;
   const stoneGrid = new Float32Array(size * size);
   const grainGrid = new Float32Array(size * size);
@@ -48,7 +48,7 @@ export function buildDetailTileTexels(size = DETAIL_TILE_SIZE): Uint8Array {
   return texels;
 }
 
-export function buildWaveTileTexels(size = DETAIL_TILE_SIZE): Uint8Array {
+function buildWaveTileTexels(size = DETAIL_TILE_SIZE): Uint8Array {
   const step = 1 / size;
   const rippleGrid = new Float32Array(size * size);
   for (let y = 0; y < size; y += 1) {

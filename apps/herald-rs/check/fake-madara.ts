@@ -81,7 +81,7 @@ export function startFakeMadara(input: {
   blocks: Map<number, RecordedBlock>;
   chainId: string;
   head: number;
-  call?: (calldata: string[]) => string[];
+  call?: (calldata: string[]) => string[] | Promise<string[]>;
 }): FakeMadara {
   let head = input.head;
   const counts: Record<string, number> = {};
@@ -208,12 +208,12 @@ export function startFakeMadara(input: {
     );
   };
   const subscriptions = new WeakMap<object, Subscriber>();
-  const answer = ({ id, method, params }: RpcRequest) => {
+  const answer = async ({ id, method, params }: RpcRequest) => {
     counts[method] = (counts[method] ?? 0) + 1;
     const run = methods[method];
     if (!run) return { jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found" } };
     try {
-      return { jsonrpc: "2.0", id, result: run(Object.values(params ?? {})) };
+      return { jsonrpc: "2.0", id, result: await run(Object.values(params ?? {})) };
     } catch (error) {
       return { jsonrpc: "2.0", id, error };
     }
@@ -249,7 +249,7 @@ export function startFakeMadara(input: {
       }
       if (request.method !== "POST") return new Response("not found", { status: 404 });
       const body = (await request.json()) as RpcRequest | RpcRequest[];
-      return Response.json(Array.isArray(body) ? body.map(answer) : answer(body));
+      return Response.json(await (Array.isArray(body) ? Promise.all(body.map(answer)) : answer(body)));
     },
   });
   return {

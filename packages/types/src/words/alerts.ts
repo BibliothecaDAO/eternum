@@ -1,3 +1,5 @@
+import { FACTION } from "./faction";
+
 const ALERT_GROUPS = {
   attacks: "Attacks",
   day: "Your day",
@@ -8,8 +10,8 @@ const ALERT_GROUPS = {
 const ALERT_SETTINGS = {
   "guard-attacked": "Guard under attack",
   "guard-fell": "Guard defeated",
-  "aspect-site-attacked": "Aspect site attacked",
-  "site-lost": "Aspect site lost",
+  "aspect-site-attacked": `${FACTION.one} site attacked`,
+  "site-lost": `${FACTION.one} site lost`,
   "day-open": "New day opens",
   "army-rested": "Army stamina full",
   "site-vulnerable": "Site ready to take",
@@ -32,11 +34,11 @@ const ALERT_PUSHES = {
   guardFell: (site: string) => ({ title: "Your guard fell", line: `Your troops at ${site} were defeated.` }),
   aspectSiteAttacked: (site: string) => ({
     title: `${site} is under attack`,
-    line: "Send troops to help your Aspect defend it.",
+    line: `Send troops to help your ${FACTION.one} defend it.`,
   }),
   siteLost: (site: string, aspect: string) => ({
     title: `${site} was lost`,
-    line: `${aspect} took ${site} from your Aspect.`,
+    line: `${aspect} took ${site} from your ${FACTION.one}.`,
   }),
   armyRested: (armies: number) => ({
     title: armies > 1 ? "Your armies are rested" : "Your army is rested",
@@ -73,7 +75,7 @@ const ALERT_CARDS = {
   guardAttackedLine: (site: string, attacks: number) =>
     attacks > 1 ? `Your guard at ${site} was attacked ${attacks} times.` : `Your guard at ${site} is under attack.`,
   guardFell: { kicker: "Your guard" },
-  aspectSiteAttacked: { kicker: "Aspect site", title: "Site under attack" },
+  aspectSiteAttacked: { kicker: `${FACTION.one} site`, title: "Site under attack" },
   aspectSiteAttackedLine: (site: string) => `${site} is under attack. Help defend it.`,
   notice: { refused: "Blocked", done: "Done", warning: "Warning", news: "Notice" },
 } as const;

@@ -96,6 +96,8 @@ const COUNT_WORDS = {
 
 export { type RankedWords, rankedText } from "@bibliothecadao/types";
 
+const FACTION = sharedWords.faction;
+
 const LEFT = "left";
 const DAY = "Day";
 /** A day of the season against its last: "Day 10 of 14". */
@@ -195,7 +197,7 @@ const PRESEASON_WORDS = {
   opensIn: (seconds: number) => `Opens in ${untilOpening(seconds)}`,
   seasonOpensIn: (season: number, seconds: number) =>
     `${sharedWords.seasonName(season)} opens in ${untilOpening(seconds)}`,
-  line: "Pre-register to win prizes. Pick your Aspect and Order before the season opens.",
+  line: `Pre-register to win prizes. Pick your ${FACTION.one} and Order before the season opens.`,
   registered: "You are pre-registered",
   register: "Pre-register",
   count: (players: number) => `${formatCount(players, COUNT_WORDS.player)} pre-registered`,
@@ -288,7 +290,7 @@ const COSMETICS_WORDS = {
       `Connect a Starknet wallet to get this ${REALM} skin and ${formatCount(fragments, sharedWords.fragments)}.`,
   },
   courtyardKeep: "Courtyard Keep",
-  matchesYourAspect: "Matches your Aspect",
+  matchesYourAspect: `Matches your ${FACTION.one}`,
   anyRealm: "Any Realm",
   classicLook: "Classic look",
   equip: "Equip",
@@ -297,9 +299,9 @@ const COSMETICS_WORDS = {
   useBase: "Use Base",
   useAuto: "Auto",
   connectToEquip: "Connect to equip",
-  settleToEquip: "Settle a Realm to equip",
-  needsRealmAspect: "Needs a Realm with an Aspect",
-  equipUnavailable: "Equipping unavailable in this game",
+  settleToEquip: "Create a Realm to equip",
+  needsRealmAspect: `Needs a Realm in a ${FACTION.one}`,
+  equipUnavailable: "You cannot equip skins in this game",
   seasonOneHolders: "Season 1 Seal holders only",
   eventExclusive: "Event exclusive",
   connectStarknetWallet: "Connect a Starknet wallet",
@@ -323,7 +325,7 @@ const ARMY_SKIN_WORDS = {
   withTheSeal: `Unlock with the ${sharedWords.ancientSeal}`,
   withFirstPurchase: "Free with your first purchase",
   sealSkins: (count: number) => `${formatExact(count)} ${KNIGHTS.one} skins`,
-  sealSkinsLine: `to keep · ${KNIGHTS.other} wear the one for your Aspect`,
+  sealSkinsLine: `to keep · ${KNIGHTS.other} wear the one for your ${FACTION.one}`,
 } as const;
 const MAP_VIEW = "Map view";
 const WORLD = "World";
@@ -537,7 +539,7 @@ const ACHIEVEMENTS = {
     SCHOLAR: "Learn research levels",
     GARDENER: "3 nature kinds beside one building",
     FIGHTER: `Beat guards on the ${layerName(0)}`,
-    OATHKEEPER: "Swear Oaths at shrines or Oathsworn",
+    OATHKEEPER: `Swear Oaths at shrines or ${sharedWords.beastNames.wraith}`,
     WELL_FINDER: "Use wells on the map",
     TACTICIAN: "Beat foes half your size, low losses",
     EXPLORER: "Reveal tiles in the Dark",
@@ -551,7 +553,7 @@ const ACHIEVEMENTS = {
     ALTAR_GUARD: "Minutes guarding Altars",
     MINER: "Earn on Essence cores and mines",
     ALLY: `Guard a ${layerName(3)} site with other Realms`,
-    RAIDER: `Take ${layerName(3)} sites from rival Aspects`,
+    RAIDER: `Take ${layerName(3)} sites from rival ${FACTION.other}`,
     DUELIST: "Beat armies of different rival Realms",
     WARLORD: `Kill rival troops in the ${layerName(3)}`,
   } satisfies Record<AchievementName, string>,
@@ -566,7 +568,7 @@ const PRIZES = {
   joins: {
     glory: `Beat a ${sharedWords.structureNames[StructureType.VeilBoss].one} to join`,
     progress: `Guard an Archive in the ${layerName(3)} to join`,
-    winnersBonus: "For the winning Aspect, shared by Progress.",
+    winnersBonus: `For the winning ${FACTION.one}, shared by Progress.`,
   } satisfies Record<PrizePoolName, string>,
   pool: "Pool",
   ifEndedNow: "if the season ended now",
@@ -855,17 +857,17 @@ const DEEP_WORDS = {
   fromGate: (hexes: number) => `${formatExact(hexes)} hexes from your gate`,
   todayGate: (aspect: string) => `Gates move each day. Today’s ${aspect} gate is marked on the ${DEEP}’s map.`,
   settling: `The ${DEEP} is settling for today. Orders open when it is ready`,
-  wayDownClosed: `Beat the ${structureName(StructureType.DeepShadow)} to open the ${DEEP} for your Aspect until day end.`,
-  wayDownOpen: "Open for your Aspect until day end.",
+  wayDownClosed: `Beat the ${structureName(StructureType.DeepShadow)} to open the ${DEEP} for your ${FACTION.one} until day end.`,
+  wayDownOpen: `Open for your ${FACTION.one} until day end.`,
   spireSettling: `The ${DEEP} is settling for today. Each try to enter helps it open.`,
   siteSettling: "Settling",
   syncing: `Loading the ${DEEP}…`,
   orderFailed: `Could not send ${DEEP} order.`,
   purpose: {
-    foundation: "Raises Aspect height while guarded.",
+    foundation: `Raises ${FACTION.one} height while guarded.`,
     core: "Pays Essence by guards.",
     mine: "Pays Labor by guards.",
-    altar: `Fills your ${BOON_BAR}. A full bar gives your Aspect a next-day Boon and the leading rival a Bane.`,
+    altar: `Fills your ${BOON_BAR}. A full bar gives your ${FACTION.one} a next-day Boon and the leading rival a Bane.`,
   },
   tag: {
     heart: "Heart",
@@ -891,11 +893,11 @@ const DEEP_WORDS = {
   poisonTotal: "Active total",
   poisonRate: (troops: number, cadence: string) => `${formatExact(troops)} / ${cadence}`,
   poisonTotalRate: (troops: number, cadence: string) => `${formatExact(troops)} troops / ${cadence}`,
-  kinds: { height: "Aspect height", essence: ESSENCE, labor: LABOR, bar: BOON_BAR },
+  kinds: { height: `${FACTION.one} height`, essence: ESSENCE, labor: LABOR, bar: BOON_BAR },
   /** A Deep site's plate on the map: nobody holds it, and what a tick held pays. */
-  shared: "Every Aspect fights for it",
+  shared: `Every ${FACTION.one} fights for it`,
   foundationPlate: (height: number) => `+${formatExact(height)} height a tick when guarded`,
-  altarPlate: "Fills Aspect Boon bar when guarded",
+  altarPlate: `Fills ${FACTION.one} Boon bar when guarded`,
   glory: (amount: number) => `${formatExact(amount)} Glory`,
   bar: (charge: number, threshold: number) => `${formatExact(charge)} of ${formatExact(threshold)}`,
   guardCount: (filled: number, total: number) => `Guards · ${formatExact(filled)} / ${formatExact(total)}`,
@@ -962,6 +964,7 @@ const QUEST_BONUS_HOLDERS = {
 const DAY_BANNER_WORDS = {
   today: "Today",
   quest: "Quest",
+  questFrom: (aspect: AspectId) => `${sharedWords.aspectOf(aspectName(aspect))} · ${DAY_BANNER_WORDS.quest}`,
   reading: "Loading today's quest…",
   claim: "Claim",
   claiming: "Claiming…",
@@ -1052,8 +1055,8 @@ const OPENING_WORDS = {
   },
   lines: {
     "season0-welcome": (rules: OpeningRules) =>
-      `Welcome back. Four Aspects race in the ${DEEP}, and ${ownAspectLabel(rules.ownAspect)} leads you.`,
-    oath: () => "Swear an Oath found at shrines or Oathsworn. It lasts until the day ends.",
+      `Welcome back. Four ${FACTION.other} race in the ${DEEP}. The ${sharedWords.aspectOf(ownAspectLabel(rules.ownAspect))} leads you.`,
+    oath: () => `Swear an Oath found at shrines or ${sharedWords.beastNames.wraith}. It lasts until the day ends.`,
     "day-end": () => "Today's map, armies, and cart go when the day ends.",
     deep: () => `${DEEP} poison keeps killing troops, faster near the Heart. Hold sites to earn.`,
     spire: (rules: OpeningRules) =>
@@ -1147,7 +1150,7 @@ const ASPECT_PAGE_WORDS = {
   deepOpensAt: (rule: string) => `${DEEP} opens at ${rule}`,
   height: (height: number, finish: number) => `${formatExact(height)} of ${formatExact(finish)}`,
   won: (aspect: string) => `${aspect} ${WON_THE_SEASON}`,
-  noFinisher: "The season ended. No Aspect finished its hyperstructure.",
+  noFinisher: `The season ended. No ${FACTION.one} finished its hyperstructure.`,
   glory: "Glory",
 } as const;
 const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)} min`;
@@ -1502,7 +1505,7 @@ const REFERRALS_WORDS = {
   yourCode: "Your code",
   reward: `You both get ${FRIEND_REWARD} when your friend beats their first ${VEIL_BOSS}.`,
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
-  picksAspect: "Friends who open your link pick their own Aspect.",
+  picksAspect: `Friends who open your link pick their own ${FACTION.one}.`,
   friends: YOUR_FRIENDS,
   earned: (fragments: number, friends: number) =>
     `${formatCount(fragments, sharedWords.fragments)} from ${formatCount(friends, { one: "friend", other: "friends" })}`,
@@ -1523,9 +1526,9 @@ const SHARED_LINK_WORDS = {
   pitch: SHARED_MOMENT_WORDS.pitch,
   unknown: "This link is not valid.",
   invites: (name: string | null) => `${sharerName(name)} invites you`,
-  pickAspect: "Pick your Aspect when you create your Realm.",
+  pickAspect: `Pick your ${FACTION.one} when you create your Realm.`,
   invitedTo: (name: string | null, aspect: string) => `${sharerName(name)} invited you to ${aspect}`,
-  allies: "Members of one Aspect never fight each other.",
+  allies: `Members of one ${FACTION.one} never fight each other.`,
   reward: `Beat your first ${VEIL_BOSS} and you both get ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}.`,
 } as const;
 /** A season's end, told one of two ways (story): the mist lifted, or it grew too strong. */
@@ -1752,8 +1755,8 @@ const ALERT_SETTINGS = {
   line: "Choose which alerts reach this device.",
   reminder: "Turn on alerts so you never miss an attack.",
 } as const;
-const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
-const NOTIFICATION_ATTENTION = "Background notifications need attention.";
+const NOTIFICATION_SAVE_FAILED = "Could not save your alert settings.";
+const NOTIFICATION_ATTENTION = "Alerts on this device need attention.";
 const INVITE_POPUP_TITLE = `Earn ${sharedWords.fragments.other} with friends`;
 const REALM_NUMBER = "Realm number";
 const YOUR_REALMS = "Your Realms";
@@ -1770,9 +1773,9 @@ const HOME_STEP_WORDS = {
   title: CREATE_YOUR_REALM,
   found: CREATE_YOUR_REALM,
   founding: "Creating your Realm…",
-  loading: "Reading what you hold…",
+  loading: "Loading…",
   playFreeNote: (percent: number) =>
-    `Pick any Aspect & Order. No ${REALM} bonus, now or later; an ${sharedWords.ancientSeal} gives +${formatExact(percent)}% daily quest rewards.`,
+    `Pick any ${FACTION.one} & Order. No ${REALM} bonus, now or later; an ${sharedWords.ancientSeal} gives +${formatExact(percent)}% daily quest rewards.`,
   questBonus: (percent: number) => `+${formatExact(percent)}% daily quest rewards`,
   taken: "Taken",
   linkWallet: "Link the wallet that holds your Realms",
@@ -1982,7 +1985,7 @@ const CHAT_WORDS = {
   unavailable: "Chat unavailable",
   unavailableLine: "Chat unavailable.",
   loadingChat: "Loading chat…",
-  loadingOlder: "Loading older messages...",
+  loadingOlder: "Loading older messages…",
   typing: (count: number) => (count === 1 ? "Someone is typing" : `${count} people are typing`),
   send: "Send",
   mention: "Mention a player",
@@ -2018,7 +2021,7 @@ const DOORWAY_WORDS = {
 } as const;
 
 const SEASON_WORDS = {
-  aspectRoster: (members: number) => `Your Aspect · ${formatCount(members, COUNT_WORDS.player)}`,
+  aspectRoster: (members: number) => `Your ${FACTION.one} · ${formatCount(members, COUNT_WORDS.player)}`,
   aspectPlayers: (aspect: string, members: number) => `${aspect} · ${formatCount(members, COUNT_WORDS.player)}`,
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
   boardEmpty: "No Realm yet. Create your Realm to join.",
@@ -2027,8 +2030,8 @@ const SEASON_WORDS = {
   playtest: "Playtest",
   allPlayers: "All",
   gloryLeaderboard: "Glory leaderboard",
-  globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
-  noRealmYet: "Create a Realm to join an Aspect.",
+  globalRoster: (members: number) => `All ${FACTION.other} · ${formatCount(members, COUNT_WORDS.player)}`,
+  noRealmYet: `Create a Realm to join a ${FACTION.one}.`,
 } as const;
 
 const PURCHASES_WORDS = {
@@ -2058,7 +2061,7 @@ const PROFILE_WORDS = {
   settings: "Settings",
   walletTab: "Wallet",
   guide: "Guide",
-  notifications: "Notifications",
+  notifications: "Alerts",
   devices: "Devices",
   recentGames: "Recent games",
   /** Recent games with none finished yet: the player's own, and another player's. */
@@ -2084,7 +2087,7 @@ const PROFILE_WORDS = {
   signInAgain: "Sign in again",
   save: "Save",
   blocked: "Blocked",
-  blockedLine: "Notifications are off in your device settings. Turn them on to get alerts.",
+  blockedLine: "Alerts are off in your device settings. Allow notifications there to get them.",
   bravePushOff:
     'Brave blocks alerts by default. Turn on "Use Google services for push messaging" in Brave Privacy settings, then try again.',
   install: "Install",
@@ -2117,7 +2120,7 @@ const ACCOUNT_DELETION_WORDS = {
   goes: [
     "Your sign-in: your email, every linked login and every signed-in device",
     "Your name, portrait and wallet link",
-    "Your notification settings and push alerts on every device",
+    "Your alert settings and the alerts on every device",
     "Your direct messages and block list",
     "Your build plans, referral link and news emails",
   ],
@@ -2795,20 +2798,20 @@ const REALM_SIDE_WORDS = {
   kept: (kept: string, realms: string) => `You chose ${kept} before the season. Your Realm plays ${realms}.`,
   playRealm: "Play my Realm",
   keeps: "You keep the quest bonus.",
-  apart: (sender: string | null) => `${sharerName(sender)} is in another Aspect.`,
+  apart: (sender: string | null) => `${sharerName(sender)} is in another ${FACTION.one}.`,
   loses: "You lose the quest bonus.",
 } as const;
 const INVITED = "Invited";
 const ASPECT_STEP_WORDS = {
-  title: "Choose your Aspect",
-  filterByAspect: "Filter by Aspect",
-  line: "Your team for the season. Members of one Aspect never fight each other. You can't switch later.",
+  title: `Choose your ${FACTION.one}`,
+  filterByAspect: `Filter by ${FACTION.one}`,
+  line: `Your team for the season. Members of one ${FACTION.one} never fight each other. You can't switch later.`,
   members: (count: number) => formatCount(count, { one: "member", other: "members" }),
   join: (aspect: string) => `Join ${aspect}`,
-  keptUnread: "Could not load your Season Aspect. Try again.",
+  keptUnread: `Could not load your Season ${FACTION.one}. Try again.`,
   invitedBy: (sender: string | null) => (sender === null ? INVITED : `${sender} invited you`),
   /** The step when the link the account came by could not be read: the Aspects stay open, and it can ask again. */
-  inviteUnread: "Could not load your friend's invite. Choose an Aspect, or try again.",
+  inviteUnread: `Could not load your friend's invite. Choose a ${FACTION.one}, or try again.`,
 } as const;
 
 const TROOP_TRANSFER_WORDS = {
@@ -2816,7 +2819,7 @@ const TROOP_TRANSFER_WORDS = {
   troops: "Transfer Troops",
   relics: "Transfer Relics",
   failed: "The transfer failed.",
-  processing: "Processing...",
+  processing: "Processing…",
   direction: "Transfer direction",
   swap: "Swap",
   explorerToStructure: "Explorer → Structure",
@@ -2960,7 +2963,7 @@ const BUILDING_PANEL_WORDS = {
 } as const;
 
 const TILE_PANEL_WORDS = {
-  loadingStructure: "Loading structure...",
+  loadingStructure: "Loading structure…",
   lookAt: (map: string) => `Look at the ${map}`,
   simulateTip: "Simulate a battle in this biome",
   simulate: "Simulate battle",

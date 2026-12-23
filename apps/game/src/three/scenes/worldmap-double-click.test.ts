@@ -20,22 +20,7 @@ describe("a double-click on the world map goes inside only what has an inside", 
   });
 
   it("opens the local view of a realm or a village, and of no other structure: a beast's lair has none", () => {
-    const results = Object.fromEntries(
-      STRUCTURES.map((category) => [StructureType[category], doubleClick({ kind: "structure", category })]),
-    );
-    expect(results).toEqual({
-      Realm: "enterStructure",
-      Village: "enterStructure",
-      Hyperstructure: "nothing",
-      Bank: "nothing",
-      Mine: "nothing",
-      Camp: "nothing",
-      Rift: "nothing",
-      Ruin: "nothing",
-      Beasts: "nothing",
-      DeepSite: "nothing",
-      VeilBoss: "nothing",
-      DeepShadow: "nothing",
-    });
+    const entered = STRUCTURES.filter((category) => doubleClick({ kind: "structure", category }) === "enterStructure");
+    expect(entered).toEqual([StructureType.Realm, StructureType.Village]);
   });
 });

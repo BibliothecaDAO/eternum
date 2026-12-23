@@ -128,7 +128,7 @@ function isShippedFloraId(archetype: TerrainPropArchetypeId): archetype is Shipp
   return SHIPPED_FLORA_SET.has(archetype);
 }
 
-export function getTerrainPropSpeciesMetadata(archetype: TerrainPropArchetypeId): TerrainPropSpeciesMetadata {
+function getTerrainPropSpeciesMetadata(archetype: TerrainPropArchetypeId): TerrainPropSpeciesMetadata {
   if (isShippedFloraId(archetype)) {
     const spec = SHIPPED_FLORA_SPECIES[archetype];
     return {

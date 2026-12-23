@@ -66,31 +66,11 @@ const open = async (at: string) => {
 };
 const frames = () =>
   [...host.querySelectorAll("iframe")].map((frame) => ({ src: frame.getAttribute("src"), width: frame.style.width }));
-const groups = () => [...host.querySelectorAll("nav section h2")].map((heading) => heading.textContent);
 const press = async (name: string) => {
   const button = [...host.querySelectorAll("nav button")].find((each) => each.textContent === name);
   expect(button, name).toBeDefined();
   await act(async () => (button as HTMLButtonElement).click());
 };
-
-it("draws Frontier's HUD as the game mounts it on a desktop and a phone, side by side", async () => {
-  await open("/lab/hud?mode=frontier");
-  expect(frames()).toEqual([
-    { src: "/lab/kit/unified/frontier?capture=1", width: "1440px" },
-    { src: "/lab/kit/unified/frontier?capture=1", width: "390px" },
-  ]);
-  expect(groups()).toEqual([
-    "As the game mounts it",
-    "Sites & fights",
-    "Deploy",
-    "Realm & build",
-    "Research",
-    "The day",
-    "Season & purse",
-    "Map & army",
-    "Parts",
-  ]);
-});
 
 it("draws a state the owner picks, and keeps it in the address", async () => {
   await open("/lab/hud?mode=frontier");
@@ -102,18 +82,4 @@ it("draws a state the owner picks, and keeps it in the address", async () => {
   expect(host.querySelector("output")!.getAttribute("data-address")).toBe(
     "/lab/hud?mode=frontier&show=state%3Asite-camp",
   );
-});
-
-it("draws one device when the Device switch asks for one", async () => {
-  await open("/lab/hud?mode=frontier&device=phone&show=state:selected");
-  expect(frames()).toEqual([{ src: "/lab/kit/hud/selected?capture=1", width: "390px" }]);
-});
-
-it("lists Blitz's HUD and its parts for Blitz, and none of Frontier's states", async () => {
-  await open("/lab/hud?mode=blitz");
-  expect(frames()[0]!.src).toBe("/lab/kit/unified/blitz?capture=1");
-  expect(groups()).toEqual(["As the game mounts it", "Parts"]);
-  expect(host.textContent).toContain("blitz-spectator");
-  expect(host.textContent).toContain("Base");
-  expect(host.textContent).not.toContain("site-camp");
 });

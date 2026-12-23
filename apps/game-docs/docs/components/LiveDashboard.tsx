@@ -379,7 +379,7 @@ export function LiveDashboard() {
         </article>
       </section>
 
-      <h2>Aspect race and hyperstructures</h2>
+      <h2>Faction race and hyperstructures</h2>
       <div className="docs-dash-race">
         {standings.map((row) => {
           const percent = Math.min(100, row.finishHeight > 0 ? (row.height / row.finishHeight) * 100 : 0);
@@ -450,7 +450,7 @@ export function LiveDashboard() {
         <RevenueTable title="By item" rows={revenue?.byItem ?? null} />
       </div>
 
-      <h2>Top Glory earners by Aspect</h2>
+      <h2>Top Glory earners by Faction</h2>
       <div className="docs-table">
         <table>
           <thead>
@@ -487,9 +487,9 @@ export function LiveDashboard() {
               <tr>
                 <td colSpan={4}>
                   {snapshot && snapshot.topGlory === null
-                    ? "Could not load Aspect rosters."
+                    ? "Could not load Faction rosters."
                     : activeGame
-                      ? "No ranked Aspect members yet."
+                      ? "No ranked Faction members yet."
                       : "Loading rosters…"}
                 </td>
               </tr>

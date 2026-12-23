@@ -18,6 +18,7 @@ import type { TroopResource, TroopTier, TroopType } from "../types/common";
 import type { PluralForms } from "./count";
 import { LANGUAGE, type Language, type Translation } from "./language";
 import { ALERT_WORDS } from "./alerts";
+import { FACTION } from "./faction";
 
 const UNKNOWN = "—";
 const BRAND = "Realms";
@@ -86,17 +87,17 @@ const LAYER_NAMES = ["Surface", "Veil", "Hollow", "Deep"] as const;
 const ETERNUM_MAP_NAMES = [LAYER_NAMES[0], "Ethereal Layer"] as const;
 
 const BEAST_NAMES = {
-  cyclops: "Cyclops",
+  cyclops: "Grain Raiders",
   hydra: "Hydra",
   tarrasque: "Tarrasque",
-  wraith: "Wraith",
+  wraith: "Oathsworn",
   banshee: "Banshee",
   basilisk: "Basilisk",
   lich: "Lich",
-  troll: "Orc",
+  troll: "Forge Brutes",
   golem: "Golem",
   ettin: "Ettin",
-  fairy: "Fairy",
+  fairy: "Essence Weavers",
   kappa: "Kappa",
   kitsune: "Kitsune",
   wyvern: "Wyvern",
@@ -391,6 +392,8 @@ const en = {
   lords: LORDS,
   fragments: FRAGMENTS,
   ancientSeal: ANCIENT_SEAL,
+  faction: FACTION,
+  aspectOf: (faction: string) => `Aspect of ${faction}`,
   tier: TIER_WORDS,
   shrineUsedLine: SHRINE_USED_LINE,
   shrineUsed: SHRINE_USED,
