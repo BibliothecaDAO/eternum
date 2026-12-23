@@ -22,12 +22,10 @@ async function service<T>(context: Season, path: string, method = "GET", body?: 
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
-    const code =
-      typeof body?.error === "string" && /^[a-z][a-z0-9_]{0,79}$/.test(body.error)
-        ? body.error
-        : "invalid_service_error";
-    throw new PublicError(`Service ${path}: HTTP ${response.status}; code ${code}.`, response.status, code);
+    const answer = (await response.json().catch(() => null)) as { error?: unknown } | null;
+    const said = typeof answer?.error === "string" ? answer.error : "no reason given";
+    const code = /^[a-z][a-z0-9_]{0,79}$/.test(said) ? said : "service_refused";
+    throw new PublicError(`Service ${path}: HTTP ${response.status}; ${said.slice(0, 200)}.`, response.status, code);
   }
   return response.json() as Promise<T>;
 }

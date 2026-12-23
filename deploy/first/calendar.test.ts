@@ -133,6 +133,15 @@ test.each(["2026-12-31T23:59:00Z", "2027-01-01T00:00:00Z"])(
   },
 );
 
+test("dates the launch service refuses stop the command with the service's own reason", async () => {
+  const { step } = setup([]);
+  const reason = "Race exceeds the season day limit: from this start it ends by 2027-02-10T04:00:00.000Z";
+  const served = globalThis.fetch;
+  globalThis.fetch = (async (input: string, init?: RequestInit) =>
+    init?.method === "PUT" ? Response.json({ error: reason }, { status: 409 }) : served(input, init)) as typeof fetch;
+  await expect(step.apply()).rejects.toThrow(`Service /api/factory/calendar/frontier: HTTP 409; ${reason}.`);
+});
+
 test("another season's row, its planned end still ahead, does not stand for this one", async () => {
   const { step, writes } = setup([
     {
