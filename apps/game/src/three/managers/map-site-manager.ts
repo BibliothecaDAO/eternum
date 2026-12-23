@@ -94,6 +94,7 @@ export class MapSiteManager {
   private readonly dummy = new Object3D();
   private readonly models = new Map<DrawnSite["key"], InstancedModel>();
   private readonly loading = new Map<DrawnSite["key"], Promise<void>>();
+  private readonly loadingBeasts = new Set<ReturnType<typeof beastModel>>();
   private readonly unsubscribe: () => void;
   private readonly unsubscribeRewards: () => void;
   private readonly unsubscribeChainTime: () => void;
@@ -102,6 +103,7 @@ export class MapSiteManager {
   private readonly unsubscribeGlory: () => void;
   private drawnGates: ReturnType<typeof deepGateTiles> = [];
   private drawnSites = new Map<number, DeepSiteView>();
+  private siteTiles: readonly TileSpatialRenderable[] = [];
   private drawnDay: number | undefined;
   private drawnTick: number | undefined;
   private garrisoned = false;
@@ -188,14 +190,12 @@ export class MapSiteManager {
   public hover(tile: SiteHex | null): void {
     const site =
       tile &&
-      this.projection
-        .getTiles(activeMapLayer())
-        .find(
-          (row) =>
-            row.hexCoords.col === tile.col &&
-            row.hexCoords.row === tile.row &&
-            row.occupierType === TileOccupier.DeepSite,
-        );
+      this.siteTiles.find(
+        (row) =>
+          row.hexCoords.col === tile.col &&
+          row.hexCoords.row === tile.row &&
+          row.occupierType === TileOccupier.DeepSite,
+      );
     if (site) this.plates.setHover(site.occupierId);
     else this.plates.clearHover();
     const gate = tile && this.gateTiles().find(({ col, row }) => col === tile.col && row === tile.row);
@@ -234,6 +234,7 @@ export class MapSiteManager {
 
   private refresh(): void {
     if (this.destroyed) return;
+    this.siteTiles = this.projection.getTiles(activeMapLayer()).filter(({ occupierType }) => isMapSite(occupierType));
     this.drawnDay = this.deepDay();
     this.drawnTick = this.deepTick();
     const reading = readDeepMap(this.store, readDefaultTick(), configManager.getActiveGameId());
@@ -307,7 +308,7 @@ export class MapSiteManager {
           drawn.find((each) => each.kind === kind.id);
         if (!site) return [];
         const entity = safeInteger(site.id);
-        const tile = this.projection.getTiles(activeMapLayer()).find((tile) => tile.occupierId === entity);
+        const tile = this.siteTiles.find((tile) => tile.occupierId === entity);
         return tile ? [[`deep:${kind.key}`, { col: tile.hexCoords.col, row: tile.hexCoords.row, entity }]] : [];
       }),
     );
@@ -316,10 +317,7 @@ export class MapSiteManager {
   private refreshPlates(): void {
     if (this.destroyed) return;
     const sites = this.modelVisible
-      ? this.projection
-          .getTiles(activeMapLayer())
-          .filter((tile) => tile.occupierType === TileOccupier.DeepSite)
-          .slice(0, SITE_CAPACITY)
+      ? this.siteTiles.filter((tile) => tile.occupierType === TileOccupier.DeepSite).slice(0, SITE_CAPACITY)
       : [];
     const gate = this.viewerGate();
     const placed: number[] = [];
@@ -476,10 +474,13 @@ export class MapSiteManager {
   }
 
   private loadBeast(species: ReturnType<typeof beastModel>): void {
+    if (this.loadingBeasts.has(species)) return;
+    this.loadingBeasts.add(species);
     this.beasts
       .ensureSpecies(species)
       .then(() => this.refresh())
-      .catch((error) => console.error(`[MapSiteManager] Failed to load the ${species} beast`, error));
+      .catch((error) => console.error(`[MapSiteManager] Failed to load the ${species} beast`, error))
+      .finally(() => this.loadingBeasts.delete(species));
   }
 
   private beastPlacement(hex: SiteHex, family: DeepSiteFamily): WorldRiggedBeastPlacement {
@@ -495,16 +496,14 @@ export class MapSiteManager {
   }
 
   private guardedHexes(kind: number): PlacedSite[] {
-    return this.projection
-      .getTiles(activeMapLayer())
+    return this.siteTiles
       .filter((tile) => this.isDeepSiteOf(tile, kind) && this.beastStands(tile.occupierId))
       .slice(0, SITE_CAPACITY)
       .map(({ hexCoords, occupierId }) => ({ col: hexCoords.col, row: hexCoords.row, entityId: occupierId }));
   }
 
   private siteHexes(site: DrawnSite): PlacedSite[] {
-    return this.projection
-      .getTiles(activeMapLayer())
+    return this.siteTiles
       .filter((tile) => site.stands(tile))
       .slice(0, SITE_CAPACITY)
       .map(({ hexCoords, occupierId }) => ({ col: hexCoords.col, row: hexCoords.row, entityId: occupierId }));
