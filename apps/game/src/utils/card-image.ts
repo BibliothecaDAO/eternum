@@ -61,10 +61,6 @@ export const cardCapture = ({ width, height }: CardSize) => ({
 /** The card as a JPEG, the image a shared link unfurls as. */
 export const cardJpeg = (card: HTMLElement, size: CardSize): Promise<Blob> => cardImage(card, size, "image/jpeg");
 
-/** The card's image saved as a file, where the clipboard takes no PNG: the player adds it to the post themselves. */
-export const saveCardImage = async (card: HTMLElement, size: CardSize, fileName: string): Promise<void> =>
-  saveFile(new File([await cardImage(card, size)], fileName, { type: "image/png" }));
-
 /** The card's image as a PNG file, the one a device's share sheet hands to the app the player picks. */
 export const cardFile = async (card: HTMLElement, size: CardSize, fileName: string): Promise<File> =>
   new File([await cardImage(card, size)], fileName, { type: "image/png" });
@@ -80,14 +76,10 @@ export const canCopyCard = (): boolean =>
   typeof navigator.clipboard?.write === "function" &&
   ClipboardItem.supports?.("image/png") === true;
 
-/**
- * The card's image put on the clipboard, to paste where the player posts. The image is handed over as it is being made,
- * so the clipboard is asked within the press itself, as Safari requires.
- */
-export const copyCardImage = (card: HTMLElement, size: CardSize): Promise<void> =>
-  navigator.clipboard.write([new ClipboardItem({ "image/png": cardImage(card, size) })]);
+export const copyCardImage = (card: File): Promise<void> =>
+  navigator.clipboard.write([new ClipboardItem({ [card.type]: card })]);
 
-const saveFile = (file: File) => {
+export const saveFile = (file: File) => {
   const href = URL.createObjectURL(file);
   const link = Object.assign(document.createElement("a"), { href, download: file.name });
   link.click();

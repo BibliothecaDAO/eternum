@@ -7,6 +7,7 @@ import { onChainClock } from "@/testing/chain-clock";
 import { dayBounds } from "../hud/day-clock";
 import { RECORDED_DAY } from "../rollover/recorded-day-history";
 import { words } from "@/ui/design-system/kit/words";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { readsSettled } from "@/testing/settles";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -93,7 +94,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
   fetchHeraldDayRanks: async () => ({ entries: [{ rank: 1, address: RECORDED_DAY.player }] }),
 }));
 
-const { DrawnSheet } = await import("@/testing/frontier/drawn-sheet");
+const { buttonSeen, DrawnSheet } = await import("@/testing/frontier/drawn-sheet");
 const { FrontierToday } = await import("./frontier-today");
 
 const RULES = RECORDED_DAY.calendar as never;
@@ -104,6 +105,7 @@ let host: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
+  standGameInterfaceInTestPage();
   notifyManager.setNotifyFunction((notify) => act(notify));
   herald.history = RECORDED_DAY.history;
   viewer.address = RECORDED_DAY.player;
@@ -148,16 +150,12 @@ it("opens yesterday's card from Today, as the day-done card does: its card, its 
       .click(),
   );
   const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
-  expect(sheet.querySelector(".day-share__frame .day-card__day")?.textContent).toBe("Day 2");
+  expect(document.querySelector("[data-card-to-image] .day-card__day")?.textContent).toBe("Day 2");
   expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 2 });
 
   await readsSettled(client);
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
-  await act(async () =>
-    buttons(sheet)
-      .find((button) => button.textContent?.endsWith("Post on X"))!
-      .click(),
-  );
+  await act(async () => buttonSeen(sheet, words.share.post)!.click());
   const intent = new URL(String(open.mock.calls[0]![0]));
   expect(intent.searchParams.get("url")).toBe(`${window.location.origin}/s/DAY2LINK?via=x`);
   expect(intent.searchParams.get("text")).toBe("Frontier · Day 2 · #1\n🧭 35 · 🚩 5\n🐺🐺🛡️🌀🛡️🌀🐺");

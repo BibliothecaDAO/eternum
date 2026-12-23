@@ -6,6 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { SharedDay } from "@/shell/share/day-card";
 import { words as wordTable } from "@/ui/design-system/kit/words";
+import { buttonSeen, seenText } from "@/testing/frontier/drawn-sheet";
+import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { readsSettled, stateSettles } from "@/testing/settles";
 
 /** The signed-in Realms account as the app holds it, and identity answering as the Worker does for that account. */
@@ -74,6 +76,7 @@ let host: HTMLDivElement;
 let root: Root;
 let client: QueryClient;
 beforeEach(() => {
+  standGameInterfaceInTestPage();
   notifyManager.setNotifyFunction((notify) => act(notify));
   for (const call of Object.values(identity.client)) call.mockClear();
   identity.state.session = null;
@@ -117,7 +120,7 @@ const openSheet = async (shared: SharedDay, held = 0) => {
 const closeSheet = () =>
   act(async () => root.render(<QueryClientProvider client={client}>{null}</QueryClientProvider>));
 const button = (word: string) =>
-  [...host.querySelectorAll<HTMLButtonElement>("button")].find((each) => each.textContent?.endsWith(word))!;
+  buttonSeen(document.querySelector(`[aria-label="${wordTable.dayShare.share}"]`)!, word)!;
 /** Presses Post on X and reads the link the post carries. */
 const postOnX = async () => {
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
@@ -255,8 +258,12 @@ it("keeps Post on X waiting while the rank loads, publishes nothing then, and th
   signIn("0xa");
   await openSheet({ ...sharedDay("0x1"), rank: undefined });
   expect(button(wordTable.share.making)?.disabled).toBe(true);
-  const post = [...host.querySelectorAll<HTMLButtonElement>("button")].at(-1)!;
-  expect([post.disabled, post.textContent]).toEqual([true, wordTable.share.making]);
+  const waiting = [...document.querySelectorAll<HTMLButtonElement>("button[aria-busy='true']")];
+  expect(waiting.map((each) => [each.disabled, seenText(each)])).toEqual([
+    [true, wordTable.share.making],
+    [true, wordTable.share.making],
+  ]);
+  const post = waiting.at(-1)!;
   await act(async () => post.click());
   await settle();
   expect(identity.client.uploadShareCard).not.toHaveBeenCalled();

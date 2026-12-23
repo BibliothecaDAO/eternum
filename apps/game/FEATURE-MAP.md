@@ -900,15 +900,16 @@ Share) publishes the card the link unfurls as, titled "<name> shared Day 12 of F
 nothing. The link's landing says who shared which day and leads into the game, recording the visit for this browser; an
 account made on that browser afterwards is the link's, and counts as activated once it has beaten a Veil boss
 (`apps/realms` README, Shared links), which pays the sharer Fragments once per friend. A phone's sheet shows and copies
-the tall cut (1080 × 1350) and draws the wide cut out of sight for the unfurl. A phone whose share sheet takes images
-also gets **Share** above the two steps: the tall card's PNG, the post's line and the link, to any app. Each link
-carries the button that made it (`?via=x`, `?via=system`), which its landing hands identity with the visit. The friends
-a shared day brought are listed in the Great Hall's Friends with the invite's, each with their Glory and state; the
-sheet says what the player's days brought (visits and new players). Dev: `/lab/kit/hud/day-share` (a rich day),
-`day-share-thin`; `/lab/kit/hud/day-done` shows the button, and Today's **Yesterday's recap** opens yesterday's;
-`/lab/app/shared-days/referrals`. Code: `rollover/day-share.ts` (best moment, trail and post),
-`rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`, which both places open it through) and `system-share.tsx`,
-`shell/share/` (its steps, the account's links in `own-shares.ts`, and the landing), `launcher/hall/`.
+the tall cut (1080 × 1350) and draws the wide cut out of sight for the unfurl; the sheet shows the image made from the
+card, the one that is sent. A phone whose share sheet takes images also gets **Share** above the two steps: the tall
+card's PNG, the post's line and the link, to any app. Each link carries the button that made it (`?via=x`,
+`?via=system`), which its landing hands identity with the visit. The friends a shared day brought are listed in the
+Great Hall's Friends with the invite's, each with their Glory and state; the sheet says what the player's days brought
+(visits and new players). Dev: `/lab/kit/hud/day-share` (a rich day), `day-share-thin`; `/lab/kit/hud/day-done` shows
+the button, and Today's **Yesterday's recap** opens yesterday's; `/lab/app/shared-days/referrals`. Code:
+`rollover/day-share.ts` (best moment, trail and post), `rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`,
+which both places open it through) and `day-share-screen.ts` (its drawing), `shell/share/` (`card-ways.ts` for Copy,
+Post and Share, the account's links in `own-shares.ts`, and the landing), `launcher/hall/`.
 
 Coming back to a tab the browser put away (a phone's, mostly): a lost GPU (WebGL's context, which phones take from a tab
 in the background, or WebGPU's device) boots the page again on its route once it is seen, and a Herald stream silent for

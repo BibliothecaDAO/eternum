@@ -1,132 +1,115 @@
-import "./day-share-sheet.css";
-
 import { configManager, getStructureName } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { formatShort } from "@bibliothecadao/types";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useGame } from "@/hooks/context/game-context";
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { useAccountStore } from "@/hooks/store/use-account-store";
+import { useGameView } from "@/hooks/use-game-view";
 import { usePlayerName, usePlayerNames } from "@/hooks/use-player-profile";
 import { getActiveGame } from "@/runtime/world";
-import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { ageOf } from "@/shell/play/ages";
+import { type CardWays, useCardWays } from "@/shell/share/card-ways";
 import { DayCard, type SharedDay } from "@/shell/share/day-card";
 import { useShareLink, useShareTally } from "@/shell/share/own-shares";
 import { usePreparedCard } from "@/shell/share/prepared-card";
-import { shareHint, StepNumber, useShareSteps } from "@/shell/share/share-steps";
-import { HudButton, HudIconButton, HudModalLayer, HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { CARD_CUTS, canShareCardFile, cardJpeg, type CardCut } from "@/utils/card-image";
+import { CARD_CUTS, canCopyCard, canShareCardFile, type CardCut, cardFile, cardJpeg } from "@/utils/card-image";
 
 import type { usePlayerDay } from "../log/player-day";
 import { useClosingRankChange } from "./day-ranks";
 import { dayBest, dayPostText, dayTrail } from "./day-share";
-import { SystemShare } from "./system-share";
+import { dayShareScreen, type DayShareView } from "./day-share-screen";
 
-/**
- * Sharing a Frontier day, from the day-done card or Today's page of an ended day (useDayShare), in the HUD's modal
- * layer: the day's card at the size it is shared, fitted to the screen, then the two steps (Copy image, Post on X). A
- * phone whose share sheet takes images also gets Share above them, to any app (owner, 7 November 2026: the day's card
- * goes past X; the season's recap stays X only). A desktop draws the wide cut, a phone the tall one, as the season's
- * recap does; the link always unfurls as the wide cut, which a phone draws out of sight for it. The post's link is the
- * player's own for this day (identity's shared links, made as the sheet opens so a post opens within the press), with
- * the channel it was posted from; while it is made, or where it cannot be, the post links the game itself. Nothing
- * leaves the device until the player presses a way to post: that press publishes the card the link unfurls as
- * (useCardPublication).
- */
 export const DayShareSheet = ({ shared, onClose }: { shared: SharedDay; onClose: () => void }) => {
   const phone = useHudLayout() === "phone";
   const cut: CardCut = phone ? "tall" : "wide";
-  const systemShare = phone && canShareCardFile();
   const size = CARD_CUTS[cut];
   const [card, setCard] = useState<HTMLDivElement | null>(null);
-  const [wideOutOfSight, setWideOutOfSight] = useState<HTMLDivElement | null>(null);
-  const [frame, width] = useWidth();
+  const [wide, setWide] = useState<HTMLDivElement | null>(null);
   const link = useShareLink({ kind: "frontier-day", ...shared.game, moment: shared.day });
-  // The card is made into an image once it shows all it will: whose day it is, and its closing rank once Herald answers.
-  const drawn = usePlayerName(shared.player)?.state !== "waiting" && shared.rank !== undefined;
-  // What the card is drawn from: the day as shared (plain values, compared by what they say) and the names reader.
   const names = usePlayerNames();
+  const drawn = usePlayerName(shared.player)?.state !== "waiting" && shared.rank !== undefined;
   const drawnFrom = [JSON.stringify(shared), names];
-  const publish = useCardPublication(link, cut === "wide" ? card : wideOutOfSight, drawnFrom, drawn);
-  const line = dayPostText({ ...shared, game: ageOf("frontier").name });
   const fileName = words.dayShare.fileName(shared.day);
-  const steps = useShareSteps({
-    card,
-    size,
-    fileName,
-    line,
-    url: link.url("x"),
-    ready: drawn,
-    onPost: () => {
-      publish();
-      link.posted();
-    },
-  });
+  const picture = usePreparedCard(card, [...drawnFrom, cut], drawn, (node) => cardFile(node, size, fileName));
+  const publish = useCardPublication(link, cut === "wide" ? card : wide, drawnFrom, drawn);
+  const told = dayPostText({ ...shared, game: ageOf("frontier").name });
+  const ways = useCardWays({ image: picture.image, line: told, link, onSend: publish });
+  const view: DayShareView = {
+    card: { size, url: useImageUrl(picture.image), told },
+    hint: canCopyCard() ? words.share.copyHint : words.share.saveHint,
+    tally: useTallyLine(),
+    failed: picture.failed ? words.share.failed : ways.failed,
+    ...verbsOf(ways, { making: !picture.image && !picture.failed, failed: picture.failed, drawn }),
+    share: phone && canShareCardFile() ? shareVerb(ways, picture) : null,
+    close: onClose,
+  };
+  useGameView("popup", "frontier", (look, page) => dayShareScreen(view, look, page));
   return (
-    <HudModalLayer onClose={onClose}>
-      <section role="dialog" aria-modal="true" aria-label={words.dayShare.share} className="day-share">
-        <div className="day-share__layout">
-          <header className="day-share__head">
-            <h1 className="text-hud-display">{words.dayShare.share}</h1>
-            <HudIconButton icon="close" label={words.close} kind="quiet" onClick={onClose} />
-          </header>
-          <div
-            ref={frame}
-            data-surface="shell"
-            className="day-share__frame"
-            data-cut={cut}
-            style={{ aspectRatio: `${size.width} / ${size.height}` }}
-          >
-            <div className="day-share__scaler" style={{ transform: `scale(${(width ?? size.width) / size.width})` }}>
-              <DayCard cardRef={setCard} cut={cut} shared={shared} />
-            </div>
-          </div>
-          {cut === "tall" && (
-            <div data-surface="shell" className="day-share__out-of-sight" aria-hidden>
-              <DayCard cardRef={setWideOutOfSight} cut="wide" shared={shared} />
-            </div>
-          )}
-          <footer className="day-share__foot">
-            <ShareTally />
-            {systemShare && (
-              <span className="day-share__system">
-                <SystemShare
-                  card={card}
-                  size={size}
-                  fileName={fileName}
-                  line={line}
-                  url={link.url("system")}
-                  drawnFrom={[...drawnFrom, cut]}
-                  ready={drawn && link.code !== undefined}
-                  onPress={publish}
-                  onShared={link.posted}
-                />
-              </span>
-            )}
-            <p className="day-share__hint text-hud-label text-hud-muted">{shareHint()}</p>
-            <span className="day-share__steps">
-              <HudButton kind="secondary" icon="copy" busy={steps.making} onClick={steps.take}>
-                <StepNumber number={1} />
-                {steps.word}
-              </HudButton>
-              <HudButton
-                kind={systemShare ? "secondary" : "primary"}
-                icon="twitter"
-                busy={steps.posting}
-                onClick={steps.post}
-              >
-                <StepNumber number={2} />
-                {words.share.post}
-              </HudButton>
-              {steps.failed && <HudNotice tone="bad" line={words.share.failed} />}
-            </span>
-          </footer>
-        </div>
-      </section>
-    </HudModalLayer>
+    <>
+      <CardToImage cut={cut} shared={shared} cardRef={setCard} />
+      {cut !== "wide" && <CardToImage cut="wide" shared={shared} cardRef={setWide} />}
+    </>
   );
+};
+
+const CardToImage = ({
+  cut,
+  shared,
+  cardRef,
+}: {
+  cut: CardCut;
+  shared: SharedDay;
+  cardRef: (card: HTMLDivElement | null) => void;
+}) => (
+  <div data-surface="shell" data-card-to-image={cut} className="pointer-events-none fixed right-full top-0" aria-hidden>
+    <DayCard cardRef={cardRef} cut={cut} shared={shared} />
+  </div>
+);
+
+const verbsOf = (
+  { take, taken, post }: CardWays,
+  { making, failed, drawn }: { making: boolean; failed: boolean; drawn: boolean },
+): Pick<DayShareView, "take" | "post"> => ({
+  take: { word: takeWord(taken), press: take, busy: making, disabled: failed },
+  post: { word: words.share.post, press: post, busy: !drawn },
+});
+
+const shareVerb = (
+  { share }: CardWays,
+  { image, failed }: { image?: File; failed: boolean },
+): NonNullable<DayShareView["share"]> => ({
+  word: words.share.share,
+  press: share,
+  busy: !image && !failed,
+  disabled: failed,
+});
+
+const takeWord = (taken: boolean): string => {
+  if (canCopyCard()) return taken ? words.share.copied : words.share.copy;
+  return taken ? words.share.saved : words.share.save;
+};
+
+const useTallyLine = (): string | null => {
+  const tally = useShareTally();
+  if (!tally || tally.visits === 0) return null;
+  return words.dayShare.brought(formatShort(tally.visits), formatShort(tally.joined));
+};
+
+const useImageUrl = (image: File | undefined): string | null => {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!image) return;
+    const made = URL.createObjectURL(image);
+    setUrl(made);
+    return () => {
+      setUrl(null);
+      URL.revokeObjectURL(made);
+    };
+  }, [image]);
+  return url;
 };
 
 /** What sharing a day reads of the player's day (usePlayerDay). */
@@ -201,28 +184,4 @@ const useCardPublication = (
       });
   }, [asked, prepared, link]);
   return () => link.code && setAsked({ snapshot: prepared.snapshot });
-};
-
-/** What the player's shared days brought so far (identity's count), said once they brought a visit; nothing before. */
-const ShareTally = () => {
-  const tally = useShareTally();
-  if (!tally || tally.visits === 0) return null;
-  return (
-    <p className="day-share__tally text-hud-label text-hud-gold">
-      {words.dayShare.brought(formatShort(tally.visits), formatShort(tally.joined))}
-    </p>
-  );
-};
-
-/** The frame's width as laid out, which the card is scaled to; null until measured. */
-const useWidth = () => {
-  const [node, setNode] = useState<HTMLElement | null>(null);
-  const [width, setWidth] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    if (!node || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry!.contentRect.width));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [node]);
-  return [setNode, width] as const;
 };
