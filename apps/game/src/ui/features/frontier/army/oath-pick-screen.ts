@@ -5,7 +5,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, image, row, stack, text, type UiBox, type UiChildren, type UiColor } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiChildren, type UiColor, withAlpha } from "@/three/ui/ui-node";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -35,6 +35,8 @@ interface OathCard {
   tip?: string;
   attributes: Readonly<Record<string, string>>;
   press: () => void;
+  bar?: UiBox;
+  marks?: Readonly<Record<string, string>>;
 }
 
 const WIDTH = { phone: 440, desktop: 824 };
@@ -133,7 +135,7 @@ const offeredCard = (
   const { fresh, sworn, reroll } = pick.cardAt(id, index);
   const chosen = id === pick.chosen;
   const name = oathName(id);
-  const card = oathCard(
+  return oathCard(
     {
       id,
       width,
@@ -146,24 +148,17 @@ const offeredCard = (
       tip: oathRule(id),
       attributes: { "data-oath-id": String(id) },
       press: () => pick.choosing(index),
-    },
-    baseFor(id),
-    look,
-  );
-  return stack([{ ...card, grow: 1 }, cardBar({ id, chosen, fresh, reroll }, width, look)], {
-    key: `oath-${id}`,
-    width,
-    align: "stretch",
-    element: {
-      tag: "div",
-      attributes: {
+      bar: cardBar({ id, chosen, fresh, reroll }, width, look),
+      marks: {
         "data-oath-card": "",
         ...(chosen && { "data-selected": "" }),
         ...(fresh && { "data-fresh": "" }),
         ...(sworn && { "data-sworn": "" }),
       },
     },
-  });
+    baseFor(id),
+    look,
+  );
 };
 
 const cardBar = (
@@ -211,24 +206,13 @@ const aspectOf = (id: number, look: HudLook): UiColor => {
 };
 
 const oathCard = (card: OathCard, base: PickEffectBase, look: HudLook): UiBox => {
-  const { id, width, chosen, edge, shut, faded, cue, label, tip, attributes, press } = card;
+  const { id, width, chosen, edge, shut, faded, cue, label, tip, attributes, press, bar, marks } = card;
   const { type, tone } = look;
   const form = formOf(look);
   const color = aspectOf(id, look);
   const inside = width - CARD_SIDE[form] * 2;
-  return kitOf(look).panel({
-    face: "panel",
-    chosen,
-    edge: edge ?? color,
-    width,
-    gap: 6,
-    align: "center",
-    pad: [BAR_HEIGHT, CARD_SIDE[form], 12, CARD_SIDE[form]],
-    label,
-    tip,
-    press: shut ? undefined : press,
-    attributes: { ...attributes, ...(shut && { "aria-disabled": "true" }) },
-    body: [
+  const pressable = column(
+    [
       image(iconUrl(orderMeaning(id), 128), CREST[form], faded ? { opacity: FADED } : undefined),
       text(
         oathName(id),
@@ -242,6 +226,30 @@ const oathCard = (card: OathCard, base: PickEffectBase, look: HudLook): UiBox =>
       oathEffect(id, base, { width: inside, faded }, look),
       cue !== undefined && text(cue, type.badge, tone.bad, { align: "center" }),
     ],
+    {
+      grow: 1,
+      gap: 6,
+      align: "center",
+      pad: [bar ? 0 : BAR_HEIGHT, CARD_SIDE[form], 12, CARD_SIDE[form]],
+      paint: { fill: withAlpha(look.hover, 0), radius: look.radius.control },
+      hover: shut || chosen ? undefined : { fill: look.hover },
+      element: {
+        tag: "button",
+        label,
+        tip,
+        press: shut ? undefined : press,
+        attributes: { ...attributes, ...(shut && { "aria-disabled": "true" }) },
+      },
+    },
+  );
+  return kitOf(look).panel({
+    face: "panel",
+    key: `oath-${id}`,
+    chosen,
+    edge: edge ?? color,
+    width,
+    body: [bar, pressable],
+    attributes: marks,
   });
 };
 

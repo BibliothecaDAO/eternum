@@ -94,8 +94,9 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
               [
                 iconUrl && image(iconUrl, TITLE_ICON),
                 text(title, look.windowTitle(width ?? Infinity), tone.gold, {
+                  align: "center",
                   element: { tag: "h2" },
-                  lines: 1,
+                  lines: 2,
                   shrink: true,
                 }),
                 ...(cue ?? []),

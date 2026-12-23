@@ -256,3 +256,16 @@ it("answers to another name than its title when it is given one", () => {
   expect(dialog("Today")!.querySelector("h2")!.textContent).toBe("Day 12 of 14");
   expect(dialog("Day 12 of 14")).toBeNull();
 });
+
+it("writes a name too long for one line on two, never cut", () => {
+  const closing = { label: "Close", iconUrl: "/close.png", close: () => {} };
+  view.show(() =>
+    overPage(
+      PAGE,
+      frame({ title: "Hyperstructure archive of the Deep", closing, width: 330, maxHeight: 500, body: [] }),
+    ),
+  );
+  const title = surface.querySelector("h2")!;
+  expect(title.textContent).toBe("Hyperstructure archive of the Deep");
+  expect(surface.querySelector("[data-cut-words]")).toBeNull();
+});

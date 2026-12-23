@@ -975,7 +975,6 @@ const LAB_STAGE_ORDER = [
   "sheet",
 ] as const satisfies readonly FramePlaceName[];
 
-/** Every place of the frame a state's parts stand in, drawn as they come: a state never asks for its own stage. */
 const LabStage = () => {
   const [, placesChanged] = useReducer((count: number) => count + 1, 0);
   useEffect(() => {
