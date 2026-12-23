@@ -38,6 +38,7 @@ export function scaledPainter(painter: UiPainter, scale: number): UiPainter {
     glow: style.glow?.map(glowBy),
   });
   return {
+    holds: (rendered) => painter.holds(rendered),
     moved: ({ x, y, scale: zoom, opacity }, draw) => {
       const within = moving;
       moving = true;

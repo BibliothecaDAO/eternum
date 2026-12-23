@@ -11,6 +11,7 @@ const VIEW_STYLE = kitOf(hudLook("frontier", false)).viewStyle;
 
 const plates: number[][] = [];
 const painter: UiPainter = {
+  holds: () => true,
   plate: (x, y, width, height) => void plates.push([x, y, width, height]),
   mist: () => {},
   moved: (_by, draw) => draw(),

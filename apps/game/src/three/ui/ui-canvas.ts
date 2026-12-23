@@ -267,6 +267,11 @@ export class UiCanvas implements UiPainter {
       }
   }
 
+  holds({ url, mask }: UiRendered): boolean {
+    if (mask !== undefined) this.picture(mask);
+    return this.picture(url) !== null;
+  }
+
   private tile(x: number, y: number, width: number, height: number, tile: UiTile, clip: UiClip): void {
     const { raster } = this;
     const side = tileSidePx(tile, raster);

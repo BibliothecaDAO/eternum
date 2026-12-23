@@ -24,7 +24,7 @@ const [WARM_RED, WARM_GREEN, WARM_BLUE] = CROSSING_LIGHT;
 const CLOUD_PX = 420;
 const DRIFT = { x: 0.036, y: 0.045 };
 const SECOND = { scale: 2.1, x: -0.05, y: 0.035 };
-const GLINT = { finer: 3, touched: 0.35, band: 0.12, bright: 2.4 };
+const GLINT = { finer: 3, pace: 0.35, touched: 0.35, band: 0.12, bright: 2.4 };
 const RIM_PX = 9;
 const CLEAR_TOP = 0.2;
 const FEATHER = { reach: 1.4, ragged: 1.4 };
@@ -76,7 +76,7 @@ const levelOf = (touch: Node<"vec4">, clock: Node<"float">): Node<"float"> =>
 
 export const glintNode = (fields: GlintFields, clock: Node<"float">): Node<"vec4"> => {
   const { point, mask, light, touch, sweptAt, across } = fields;
-  const cloud = cloudAt(point.mul(GLINT.finer), clock.mul(step(FROZEN_AT + 1, touch.z)));
+  const cloud = cloudAt(point.mul(GLINT.finer), clock.mul(GLINT.pace).mul(step(FROZEN_AT + 1, touch.z)));
   const simmering = smoothstep(0.35, 0.8, cloud).mul(across.z);
   const resting = mask.mul(simmering.add(levelOf(touch, clock).mul(GLINT.touched)));
   const passed = clamp(clock.sub(sweptAt).div(MIST_SECONDS.sweep), 0, 1);

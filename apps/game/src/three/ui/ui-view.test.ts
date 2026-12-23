@@ -12,6 +12,7 @@ const INK = [1, 1, 1, 1] as const;
 const VISIBLE_ROWS = 10;
 
 const NOTHING_DRAWN: UiPainter = {
+  holds: () => true,
   plate: () => {},
   mist: () => {},
   line: () => {},
@@ -141,6 +142,7 @@ const drawn = async (node: UiNode) => {
   const lines: { line: string; x: number }[] = [];
   const pictures: { width: number; height: number }[] = [];
   const painter: UiPainter = {
+    holds: () => true,
     plate: () => {},
     mist: () => {},
     ring: () => {},
@@ -281,6 +283,7 @@ it("makes a tip card no taller than its words need at the card's own width", () 
   const words = "Its troops leave with the army at nightfall";
   const heights: number[] = [];
   const painter: UiPainter = {
+    holds: () => true,
     moved: (_by, draw) => draw(),
     plate: (_x, _y, _width, height) => heights.push(height),
     mist: () => {},
@@ -298,6 +301,7 @@ it("makes a tip card no taller than its words need at the card's own width", () 
 it("opens a tip on a press of what only tells, and never on a press of what acts", () => {
   let drawn = 0;
   const painter: UiPainter = {
+    holds: () => true,
     moved: (_by, draw) => draw(),
     plate: () => (drawn += 1),
     mist: () => {},
@@ -334,6 +338,7 @@ it("draws what a view holds where the view stands, its named parts with it, and 
   const moves: unknown[] = [];
   const lines: string[] = [];
   const painter: UiPainter = {
+    holds: () => true,
     moved: (by, draw) => (moves.push(by), draw()),
     plate: () => {},
     mist: () => {},
@@ -489,4 +494,39 @@ it("lets a sinking button fall with its word at once and rise again", async () =
   expect(wordTop()).toBe(rest + 4);
   point("pointerup");
   await vi.waitFor(() => expect(wordTop()).toBe(rest));
+});
+
+it("asks for every picture of a rendered button at rest, and keeps the one it shows until the next is ready", async () => {
+  const face = { left: 0, top: 0, width: 120, height: 40 };
+  const picture = (url: string) => ({ rendered: { url, face, ends: [20, 20] as [number, number] } });
+  const paint: UiPaint = { ...picture("/rest.webp"), pressed: picture("/pressed.webp") };
+  const element = { tag: "button", label: "Play", press: () => {} } as const;
+  view.show(() =>
+    row([column([], { width: 120, height: 40, paint, hover: picture("/pointed.webp"), element })], { align: "start" }),
+  );
+  const ready = new Set(["/rest.webp"]);
+  const asked = new Set<string>();
+  const shown = () => {
+    let url: string | undefined;
+    view.draw({
+      ...NOTHING_DRAWN,
+      holds: (state) => (asked.add(state.url), ready.has(state.url)),
+      plate: (_x, _y, _width, _height, { rendered }) => void (url = rendered?.url ?? url),
+    });
+    return url;
+  };
+  const point = (type: string) =>
+    surface
+      .querySelector("button")!
+      .dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId: 1, pointerType: "mouse" }));
+  expect(shown()).toBe("/rest.webp");
+  expect([...asked].sort()).toEqual(["/pointed.webp", "/pressed.webp", "/rest.webp"]);
+  point("pointermove");
+  expect(shown()).toBe("/rest.webp");
+  ready.add("/pointed.webp");
+  expect(shown()).toBe("/pointed.webp");
+  point("pointerdown");
+  expect(shown()).toBe("/pointed.webp");
+  ready.add("/pressed.webp");
+  expect(shown()).toBe("/pressed.webp");
 });

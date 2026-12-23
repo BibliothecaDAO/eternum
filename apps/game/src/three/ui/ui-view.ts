@@ -23,6 +23,7 @@ import type { UiMistShown } from "./ui-mist-look";
 import { drawText } from "./ui-pen";
 import { UiPressFall } from "./ui-press-fall";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
+import type { UiRendered } from "./ui-tile";
 import { fontOf, forgetTextMeasures, textWidth, typedPieces } from "./ui-type";
 
 export interface UiClip {
@@ -40,6 +41,7 @@ export interface UiPainter {
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void;
   line(x: number, y: number, line: string, node: UiText, clip: UiClip): void;
   image(x: number, y: number, node: UiImage, clip: UiClip): void;
+  holds(rendered: UiRendered): boolean;
 }
 
 export type UiScreen = (width: number, height: number, footInset: number, headInset: number) => UiNode;
@@ -438,7 +440,7 @@ export class UiView {
     }
     if (node.kind === "input") return this.drawInput(painter, { ...placed, node }, y, clip);
     if (node.kind === "slider") return this.drawSliderAt(painter, { ...placed, node }, y, clip);
-    const paint = groundOf(this.paintOf(placed.id, node));
+    const paint = groundOf(this.paintReady(painter, placed.id, node));
     if (paint) painter.plate(x, y, width, height, paint, clip);
     const depth = paint?.sinks ? this.falls.depthOf(placed.id, placed.id === this.held) : 0;
     if (paint?.pressed && depth > 0 && depth < 1) {
@@ -469,6 +471,16 @@ export class UiView {
     if (!element?.press && element?.href === undefined) return "rest";
     if (id === this.held) return "pressed";
     return id === this.hovered ? "pointed" : "rest";
+  }
+
+  private paintReady(painter: UiPainter, id: string, node: UiBox): UiPaint | undefined {
+    const asked = this.paintOf(id, node);
+    const rest = node.paint?.rendered;
+    if (!rest) return asked;
+    const pointed = node.hover?.rendered;
+    const held = [rest, pointed, node.paint?.pressed?.rendered].filter((state) => state && painter.holds(state));
+    if (held.includes(asked?.rendered)) return asked;
+    return { ...asked, rendered: id === this.hovered && held.includes(pointed) ? pointed : rest };
   }
 
   private paintOf(id: string, { paint, hover, element }: UiBox): UiPaint | undefined {

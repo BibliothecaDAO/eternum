@@ -2,6 +2,7 @@ import { gameLayers } from "@/three/game-ui/game-layers";
 import type { UiPainter } from "@/three/ui/ui-view";
 
 const PAINTER: UiPainter = {
+  holds: () => true,
   moved: (_by, draw) => draw(),
   plate: () => {},
   mist: () => {},
