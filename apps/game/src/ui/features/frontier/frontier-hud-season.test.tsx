@@ -11,7 +11,7 @@ import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@biblio
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
 import { accountAnswers } from "@/shell/standing-prompts-fixture";
 import { stateSettles } from "@/testing/settles";
-import { useMapLessonStore } from "@/hooks/store/use-map-lesson-store";
+import { lessonShownOnMap } from "@/three/scenes/worldmap-lesson-request";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { words as wordTable } from "@/ui/design-system/kit/words";
@@ -559,7 +559,7 @@ it.each([
       expect(fight?.textContent).toContain(
         wordTable.opening.lines.attack({ ...OPENING_RULES, firstFight: { tile: enemyTile, attacks: 1 } }),
       );
-      expect(useMapLessonStore.getState().lesson).toEqual({ kind: "attack", tile: enemyTile });
+      expect(lessonShownOnMap()).toEqual({ kind: "attack", tile: enemyTile });
 
       await act(async () =>
         shownStore.applyFacts([clearedCampAt(enemyTile, { key: "0x72", entityId: SITE })] as never),
@@ -573,7 +573,7 @@ it.each([
           firstWin: { resource: ResourcesIds.Essence, amount: 4_800 },
         }),
       );
-      expect(useMapLessonStore.getState().lesson).toBeNull();
+      expect(lessonShownOnMap()).toBeNull();
       await act(async () => closeIn(won!)!.click());
       expect(document.querySelector("[data-tutorial-dock]")).toBeNull();
 

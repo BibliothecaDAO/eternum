@@ -1,6 +1,6 @@
 import { type ActionHighlightDescriptor, ActionType } from "@bibliothecadao/eternum";
 import type { HexPosition } from "@bibliothecadao/types";
-import type { MapLesson } from "@/hooks/store/use-map-lesson-store";
+import type { MapLesson } from "./worldmap-lesson-request";
 import type { ScreenArea } from "@/three/utils/labels/hud-clearance";
 
 export const lessonHighlights = (
