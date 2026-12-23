@@ -44,14 +44,13 @@ export class SceneShortcutManager {
   /**
    * Check if the current scene matches the allowed scenes for a shortcut
    */
-  private isCurrentSceneAllowed(allowedScenes: SceneName | SceneName[]): boolean {
+  private isCurrentSceneAllowed(allowedScene: SceneName): boolean {
     if (!this.sceneManager) return true; // Allow if no scene manager
 
     const currentScene = this.sceneManager.getCurrentScene();
     if (!currentScene) return true; // Allow if no current scene
 
-    const scenesToCheck = Array.isArray(allowedScenes) ? allowedScenes : [allowedScenes];
-    return scenesToCheck.includes(currentScene);
+    return currentScene === allowedScene;
   }
 
   /**
@@ -67,7 +66,7 @@ export class SceneShortcutManager {
     modifiers?: KeyModifiers;
     description: string;
     action: () => void;
-    sceneRestriction?: SceneName | SceneName[];
+    sceneRestriction?: SceneName;
     condition?: () => boolean;
   }): void {
     const fullId = `${this.scenePrefix}.${config.id}`;
@@ -97,6 +96,7 @@ export class SceneShortcutManager {
       key: config.key,
       modifiers: config.modifiers,
       description: config.description,
+      scene: config.sceneRestriction,
       action: () => {
         if (config.key.toLowerCase() === "escape" && skipGameEnd()) return;
         config.action();

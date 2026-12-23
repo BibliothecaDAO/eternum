@@ -55,6 +55,7 @@ export const RoomWindow = ({
   const mute = useMute(opened?.sender.playerId ?? "");
 
   const composer = useComposer({
+    conversation: room.zoneId,
     to: room.label,
     players: mentionable.choices,
     disabled: !chat.joined || chat.muted === null,

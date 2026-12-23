@@ -11,6 +11,7 @@ import { setTouchScreen } from "@/shell/frame/test-viewport";
 import { settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
+import { SceneName } from "@/three/types/common";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { pageNavigation } from "@/utils/page-navigation";
@@ -108,16 +109,22 @@ it("offers no keys on a touch screen, and Install until the app is installed", a
   expect(offered(BY_DEVICE)).toEqual([]);
 });
 
-it("lists every meaning of a key bound twice, and closes back to Settings", async () => {
+it("lists each key under the view it works in, and closes back to Settings", async () => {
   const { addShortcut } = useShortcutStore.getState();
   const action = () => {};
-  addShortcut({ id: "test.local", key: "Escape", description: words.hud.leaveLocalView, action });
-  addShortcut({ id: "test.back", key: "Escape", description: words.hud.backOut, action });
+  const leave = { key: "Escape", description: words.hud.leaveLocalView, scene: SceneName.Hexception, action };
+  const backOut = { key: "Escape", description: words.hud.backOut, scene: SceneName.WorldMap, action };
+  addShortcut({ id: "test.local", ...leave });
+  addShortcut({ id: "test.back", ...backOut });
   await openInMatch();
   await page.press(words.settings.shortcuts);
-  const row = page.dialog()!.querySelector('[data-shortcut="Esc"]')!;
-  expect(row.textContent).toBe(`Esc${words.hud.leaveLocalView}${words.hud.backOut}`);
-  expect(page.dialog()!.querySelector('[data-shortcut="Enter"]')!.textContent).toContain(words.hud.openChat);
+  expect(page.dialog()!.textContent).toContain(
+    [
+      `Enter${words.hud.openChat}`,
+      `${words.mapView}Esc${words.hud.backOut}`,
+      `${words.realm}Esc${words.hud.leaveLocalView}`,
+    ].join(""),
+  );
   await page.press(words.close);
   expect(page.title()).toBe(words.profile.settings);
   expect(onClose).not.toHaveBeenCalled();

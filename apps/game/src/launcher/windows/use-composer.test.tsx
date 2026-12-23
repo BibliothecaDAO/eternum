@@ -17,6 +17,7 @@ let page: Awaited<ReturnType<typeof openWindowInTestPage>>;
 
 const Room = () => {
   const composer = useComposer({
+    conversation: ROOM,
     to: ROOM,
     players: [{ name: "Aldric" }, { name: "Boris" }],
     disabled: false,

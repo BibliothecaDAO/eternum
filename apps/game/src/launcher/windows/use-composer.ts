@@ -6,6 +6,10 @@ import { row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { useChatMap, useChatPlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
+import {
+  useRealtimeChatActions,
+  useRealtimeChatSelector,
+} from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import type { MentionablePlayer } from "@/ui/features/social/realtime-chat/hooks/use-chat-mentions";
 import { insertMention, mentionChoices, typedMention } from "@/ui/features/social/realtime-chat/model/mentions";
 import { placeMetadata, type SharedPlace } from "@/ui/features/social/realtime-chat/model/place";
@@ -24,6 +28,7 @@ interface Answered {
 }
 
 interface ComposerOptions {
+  conversation: string;
   to: string;
   players: readonly Omit<MentionablePlayer, "portrait">[];
   disabled: boolean;
@@ -33,12 +38,14 @@ interface ComposerOptions {
 }
 
 export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
-  const { to, players, disabled, answered, forgetAnswered } = options;
+  const { conversation, to, players, disabled, answered, forgetAnswered } = options;
   const { docked, called } = useContext(ChatStand);
   const map = useChatMap();
   const readPlace = useChatPlaceReader();
   const [place, setPlace] = useState<SharedPlace | null>(null);
-  const [draft, setDraft] = useState("");
+  const draft = useRealtimeChatSelector(({ drafts }) => drafts[conversation] ?? "");
+  const { writeDraft } = useRealtimeChatActions();
+  const setDraft = (text: string) => writeDraft(conversation, text);
   const [caret, setCaret] = useState(0);
   const names = players.map(({ name }) => name);
   const mention = useMentionChoice(names, draft, caret);

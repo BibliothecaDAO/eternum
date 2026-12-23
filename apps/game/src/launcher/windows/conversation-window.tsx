@@ -30,6 +30,7 @@ export const ConversationWindow = ({ threadId, onClose }: { threadId: string; on
   const answered = chat.messages.find((message) => message.id === answeredId);
 
   const composer = useComposer({
+    conversation: threadId,
     to: otherName,
     players: [],
     disabled: !chat.other,

@@ -191,6 +191,19 @@ describe("the panel on a computer", () => {
     expect(pane()).toBeNull();
   });
 
+  it("keeps a half-written message while chat is closed, and none once it is sent", async () => {
+    await enterMatch(1440);
+    await openStrip();
+    await type("hold the pa");
+    await closeChat();
+    await openStrip();
+    expect(field().value).toBe("hold the pa");
+    await press(pane()!, words.chat.send);
+    await closeChat();
+    await openStrip();
+    expect(field().value).toBe("");
+  });
+
   it("leaves an Enter that a preview's verb took, and one pressed on a control", async () => {
     await enterMatch(1440);
     const taken = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });

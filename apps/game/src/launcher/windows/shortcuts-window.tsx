@@ -1,5 +1,6 @@
-import { chip, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox } from "@/three/ui/ui-node";
+import { chip, rule, TONE, TYPE } from "@/three/ui/ui-kit";
+import { row, text, type UiBox } from "@/three/ui/ui-node";
+import { SceneName } from "@/three/types/common";
 import { words } from "@/ui/design-system/kit/words";
 import { CHAT_SHORTCUT } from "../match-chat/chat-shortcut";
 import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
@@ -12,28 +13,27 @@ const KEY_NAMES: Readonly<Record<string, string>> = { Escape: "Esc", " ": "Space
 
 type Shortcut = ReturnType<ReturnType<typeof getShortcutManager>["getShortcuts"]>[number];
 
+const VIEWS = [
+  { scene: SceneName.WorldMap, word: words.mapView },
+  { scene: SceneName.Hexception, word: words.realm },
+];
+
 export const ShortcutsWindow = ({ onClose }: { onClose: () => void }) => {
-  useSmallWindow(
-    smallWindow({
-      title: words.settings.shortcuts,
-      close: onClose,
-      body: () => [...shortcutMeanings()].map(([key, meanings]) => shortcutRow(key, meanings)),
-    }),
-  );
+  useSmallWindow(smallWindow({ title: words.settings.shortcuts, close: onClose, body: shortcutLines }));
   return null;
 };
 
-const shortcutMeanings = (): Map<string, string[]> => {
-  const bound = new Map<string, string[]>();
-  for (const { key, modifiers, description } of [
-    ...getShortcutManager().getShortcuts(),
-    { ...CHAT_SHORTCUT, modifiers: undefined },
-  ]) {
-    const named = keyNamed(key, modifiers);
-    const meanings = bound.get(named) ?? [];
-    if (!meanings.includes(description)) bound.set(named, [...meanings, description]);
-  }
-  return bound;
+const shortcutLines = (): UiBox[] => {
+  const shortcuts = getShortcutManager().getShortcuts();
+  const everywhere = shortcuts.filter(({ scene }) => scene === undefined);
+  return [
+    shortcutRow(CHAT_SHORTCUT),
+    ...everywhere.map(shortcutRow),
+    ...VIEWS.flatMap(({ scene, word }) => {
+      const inView = shortcuts.filter((shortcut) => shortcut.scene === scene);
+      return inView.length === 0 ? [] : [rule({ word }), ...inView.map(shortcutRow)];
+    }),
+  ];
 };
 
 const keyNamed = (key: string, modifiers: Shortcut["modifiers"]): string =>
@@ -47,14 +47,11 @@ const keyNamed = (key: string, modifiers: Shortcut["modifiers"]): string =>
     .filter(Boolean)
     .join("+");
 
-const shortcutRow = (key: string, meanings: readonly string[]): UiBox =>
-  row(
-    [
-      row([chip(key)], { width: KEY_WIDTH }),
-      column(
-        meanings.map((meaning) => text(meaning, TYPE.body, TONE.ink)),
-        { grow: 1 },
-      ),
-    ],
-    { key, gap: 12, align: "center", element: { tag: "div", attributes: { "data-shortcut": key } } },
-  );
+const shortcutRow = ({ key, modifiers, description }: Pick<Shortcut, "key" | "modifiers" | "description">): UiBox => {
+  const named = keyNamed(key, modifiers);
+  return row([row([chip(named)], { width: KEY_WIDTH }), text(description, TYPE.body, TONE.ink)], {
+    gap: 12,
+    align: "center",
+    element: { tag: "div", attributes: { "data-shortcut": named } },
+  });
+};
