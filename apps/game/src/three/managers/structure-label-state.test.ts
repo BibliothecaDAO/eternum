@@ -1,22 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const { getBattleTimerLeft } = vi.hoisted(() => ({
-  getBattleTimerLeft: vi.fn((battleCooldownEnd?: number) =>
-    battleCooldownEnd !== undefined && battleCooldownEnd > 100 ? battleCooldownEnd - 100 : undefined,
-  ),
-}));
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../utils/combat-directions", () => ({
-  getBattleTimerLeft,
+  getBattleTimerLeft: (battleCooldownEnd?: number) =>
+    battleCooldownEnd !== undefined && battleCooldownEnd > 100 ? battleCooldownEnd - 100 : undefined,
 }));
 
 import { filterPendingIncomingTroopArrivals, resolveTimedStructureLabelState } from "./structure-label-state";
 
 describe("structure label state", () => {
-  beforeEach(() => {
-    getBattleTimerLeft.mockClear();
-  });
-
   it("filters incoming troop arrivals to only future entries", () => {
     const result = filterPendingIncomingTroopArrivals(
       [

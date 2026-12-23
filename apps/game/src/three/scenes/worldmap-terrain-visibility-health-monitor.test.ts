@@ -11,21 +11,19 @@ function createHarness(
   configOverrides: Partial<WorldmapTerrainVisibilityHealthMonitorConfig> = {},
   depsOverrides: Partial<WorldmapTerrainVisibilityHealthMonitorDeps> = {},
 ) {
-  let now = 100_000; // start past any cooldown window, as a real performance.now() clock always is
   const deps: WorldmapTerrainVisibilityHealthMonitorDeps = {
     isBoxVisible: vi.fn(() => true),
     getPresentedCellCount: vi.fn(() => 500),
     requestChunkRefresh: vi.fn(() => 1),
-    // Never settles: the recovery-in-flight guard stays raised until reset() lowers it.
     waitForRequestedChunkRefresh: vi.fn(() => new Promise<void>(() => {})),
     emitTelemetry: vi.fn(),
-    now: () => now,
+    now: () => 100_000,
     ...depsOverrides,
   };
   const monitor = new WorldmapTerrainVisibilityHealthMonitor(configOverrides, deps);
   const activeTick = { isWorldmapScene: true, isSwitchedOff: false, currentChunk: "1,1", currentChunkBox: new Box3() };
   const tick = () => monitor.tick(activeTick);
-  return { monitor, deps, tick, setNow: (value: number) => (now = value) };
+  return { deps, tick };
 }
 
 const refresh = (deps: WorldmapTerrainVisibilityHealthMonitorDeps) =>
