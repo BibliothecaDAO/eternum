@@ -1,5 +1,5 @@
 import type { UiPlaced } from "./ui-layout";
-import type { UiText } from "./ui-node";
+import type { UiPaint, UiText } from "./ui-node";
 import { tipsOf } from "./ui-tile";
 import { textWidth } from "./ui-type";
 
@@ -15,8 +15,9 @@ const LETTER_SHARE = 0.7;
 const PICTURE_SHARE = 0.7;
 const HAIR = 1;
 
-const isFrame = ({ node }: UiPlaced): boolean =>
-  node.kind === "box" && Boolean(node.paint?.rendered ?? node.paint?.fill);
+const isSeen = ({ rendered, fill }: UiPaint): boolean => rendered !== undefined || (fill?.[3] ?? 0) > 0;
+
+const isFrame = ({ node }: UiPlaced): boolean => node.kind === "box" && node.paint !== undefined && isSeen(node.paint);
 
 const cutsItsContent = ({ node }: UiPlaced): boolean =>
   node.kind === "box" && (node.scroll !== undefined || node.clipped === true);
@@ -65,11 +66,11 @@ const staysInside = (seen: Area, frame: UiPlaced): boolean => {
 
 const fileOf = (url: string): string => url.split("/").at(-1)!;
 
-const nameOf = ({ node }: UiPlaced): string => {
+const nameOf = ({ node, width, height }: UiPlaced): string => {
   if (node.kind === "text") return node.text;
   if (node.kind === "image") return fileOf(node.url);
   const drawn = node.kind === "box" ? node.paint?.rendered : undefined;
-  return drawn ? fileOf(drawn.url) : "a plain ground";
+  return drawn ? fileOf(drawn.url) : `a plain ground of ${Math.round(width)} by ${Math.round(height)}`;
 };
 
 export const overTheirFrame = (placed: UiPlaced, frame: UiPlaced | null = null): string[] => {

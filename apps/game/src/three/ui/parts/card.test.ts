@@ -149,7 +149,6 @@ it("shows its picture alone when asked, and is still told by its name", () => {
 it("keeps its mark out of the way of a picture shown alone, in the card's own corner", () => {
   const mark = row([], { width: 20, height: 16, key: "mark" });
   const shown = card({
-    inPanel: true,
     title: "Base",
     pictureUrl: "/base.png",
     pictureSize: 52,

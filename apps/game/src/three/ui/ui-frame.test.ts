@@ -12,7 +12,7 @@ const WORD = "Oakmoor";
 const SIGN = image("/images/sign.webp", 40);
 const PLATE = "plate-rest.webp";
 const word = text(WORD, type.label, tone.ink);
-const lowered = { ...word, offset: [0, 10] } as const;
+const lowered = { ...word, offset: [0, 14] } as const;
 
 const overIn = (paint: UiPaint, inside: UiNode, box: Partial<UiBox> = {}): string[] => {
   giveTestPageAnInterfaceSurface();
