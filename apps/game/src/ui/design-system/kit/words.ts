@@ -3174,7 +3174,6 @@ const LAUNCHER_HOME_WORDS = {
     `${objective} · ${formatExact(done)} of ${formatExact(asked)}`,
   questReward: `${LABOR} and ${ESSENCE}`,
   claimFailed: "Could not claim. Try again.",
-  placeFailed: "Could not load this page.",
   go: "Go",
   prize: (lords: string) => `Your prize: ${lords} ${sharedWords.lords}`,
   prizeReady: "Your prize is ready",

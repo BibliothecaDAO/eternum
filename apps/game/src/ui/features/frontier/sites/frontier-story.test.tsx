@@ -102,7 +102,7 @@ it.each(KINDS)("names a %s discovery in Events by its site's name, and its kind 
   );
   expect(presentation.title).toBe(`${siteName(SITE)} found: +13 Essence`);
   expect(presentation.description).toMatch(
-    new RegExp(`^${kind === "Ruin" ? `${SPECIES[kind]} ${kind}` : SPECIES[kind]} · `),
+    new RegExp(`^${kind === "Rift" || kind === "Ruin" ? `${SPECIES[kind]} ${kind}` : SPECIES[kind]} · `),
   );
 });
 
