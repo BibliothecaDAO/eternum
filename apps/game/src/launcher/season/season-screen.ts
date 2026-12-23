@@ -409,10 +409,13 @@ function rosterParts({ board, roster, note }: SeasonRace, actions: SeasonActions
       rowOf: (entry) => ({
         key: entry.key,
         lead: [
-          row([rankMark(entry.rank, { phone }), entry.aspect !== null && aspectIcon(entry.aspect, 20)], {
-            gap: phone ? 4 : 8,
-            align: "center",
-          }),
+          row(
+            [
+              rankMark(entry.rank, { phone }),
+              entry.aspect !== null && row([aspectIcon(entry.aspect, 20)], { offset: [phone ? 4 : 0, 0] }),
+            ],
+            { gap: phone ? 4 : 8, align: "center" },
+          ),
         ],
         title: playerName(entry, phone),
         press: entry.open,
