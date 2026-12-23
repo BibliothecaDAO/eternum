@@ -41,13 +41,13 @@ type Way = "placeLeft" | "placeRight";
 const SLOPE = 34 / 52;
 const PHONE = {
   height: 72,
-  play: { width: 116, height: 84, letters: 22, besideWord: 14 },
+  play: { width: 116, height: 84, letters: 22, besideWord: 26 },
   gap: 4,
   icon: 28,
   sign: { width: 49, height: 44, across: 31, above: 26 },
   badge: [13, 2],
 } as const;
-const NARROW_PHONE = { ...PHONE, play: { ...PHONE.play, width: 108, letters: 20 } } as const;
+const NARROW_PHONE = { ...PHONE, play: { ...PHONE.play, width: 108, letters: 20, besideWord: 24 } } as const;
 const DESKTOP = {
   height: 84,
   play: { width: 300, height: 118, letters: 37, besideWord: 40 },
@@ -97,7 +97,8 @@ export const placeBarOf = (look: UiLook) => {
     const step = (width - measures.play.width) / 4;
     const doorWidth = step - gap + depth;
     const flat = doorWidth - depth;
-    const top = (measures.play.height - height) / 2;
+    const signRise = play?.signUrl === undefined ? 0 : measures.sign.above;
+    const top = signRise + (measures.play.height - height) / 2;
 
     const pictureOf = ({ iconUrl, count }: PlaceDoor): UiBox =>
       stack([image(iconUrl, icon), count ? { ...badge({ word: String(count) }), offset: measures.badge } : false], {
@@ -150,11 +151,11 @@ export const placeBarOf = (look: UiLook) => {
       [
         ...before.map((door, index) => chevron(door, "placeLeft", index * step)),
         ...after.map((door, index) => chevron(door, "placeRight", width - (2 - index) * step + gap - depth)),
-        play && playPlate(play, measures, (width - measures.play.width) / 2),
+        play && playPlate(play, measures, [(width - measures.play.width) / 2, signRise]),
       ],
       {
         width,
-        height: measures.play.height,
+        height: signRise + measures.play.height,
         element: { tag: "div", label, attributes: { role: "navigation" } },
       },
     );
@@ -163,7 +164,7 @@ export const placeBarOf = (look: UiLook) => {
   const playPlate = (
     { word, spoken = word, href, press, signUrl, disabled = false }: PlacePlay,
     { play, sign }: ReturnType<typeof measuresAt>,
-    x: number,
+    offset: readonly [number, number],
   ): UiBox => {
     const { width, height, letters, besideWord } = play;
     const usual = { ...titled(type.title), size: letters, line: Math.round(letters * 1.2) };
@@ -194,7 +195,7 @@ export const placeBarOf = (look: UiLook) => {
           key: "play",
           width,
           height,
-          offset: [x, 0],
+          offset,
           element: disabled
             ? { tag: "button", label: spoken, attributes: { disabled: "" } }
             : { tag: href === undefined ? "button" : "a", href, label: spoken, voice: "click", press },

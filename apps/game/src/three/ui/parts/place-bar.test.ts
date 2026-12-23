@@ -81,3 +81,30 @@ it("marks the place the player stands in, and none at Home", () => {
   };
   expect([standing("/up"), standing(null)]).toEqual([["/up"], []]);
 });
+
+it("counts the sign over its middle button in its own height, and stands as high as the button without one", () => {
+  const heightWith = (signUrl?: string) => {
+    const play = { word: "Begin", press: () => {}, signUrl };
+    return placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, chosen: null, open: () => {} }, SCREENS[1]!)
+      .height!;
+  };
+  const { surface, clear } = drawPart(
+    LOOK,
+    placeBar(
+      {
+        label: "Ways",
+        play: { word: "Begin", press: () => {}, signUrl: "/sign.webp" },
+        before: BEFORE,
+        after: AFTER,
+        chosen: null,
+        open: () => {},
+      },
+      SCREENS[1]!,
+    ),
+  );
+  const middle = surface.querySelector<HTMLElement>("button")!;
+  expect(parseFloat(middle.style.height)).toBe(heightWith());
+  expect(parseFloat(middle.style.top)).toBe(heightWith("/sign.webp") - heightWith());
+  expect(heightWith("/sign.webp")).toBeGreaterThan(heightWith());
+  clear();
+});

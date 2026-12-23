@@ -34,7 +34,7 @@ export interface HomeFacts extends Omit<PlaceDoors, "doors"> {
   profileHref: string;
 }
 
-const NOTE_ABOVE = { phone: 32, desktop: 30 } as const;
+const NOTE_ABOVE = 6;
 const PLATE = { phone: 176, desktop: 250 } as const;
 const NEWS = { least: 250, most: 340 } as const;
 const INVITE_WIDTH = 380;
@@ -142,7 +142,7 @@ const atTheFoot = (facts: HomeFacts, screen: PlaceScreen): UiBox => {
             screen,
           ),
         ],
-        { gap: NOTE_ABOVE[screen.phone ? "phone" : "desktop"], align: "center" },
+        { gap: NOTE_ABOVE, align: "center" },
       )
     : bigButton(play, screen);
   return stack([shown], {
