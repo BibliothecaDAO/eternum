@@ -194,6 +194,7 @@ function FrontierHudBodyView({
               moment: lesson.moment,
               rules: lesson.rules,
               status: lesson.status,
+              phone: !desktop,
               dismiss: opening.dismiss,
               skipAll: opening.skipAll,
             }

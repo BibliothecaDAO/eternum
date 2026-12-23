@@ -34,12 +34,12 @@ afterEach(() => {
 });
 
 const teach = (
-  { phone = false, ...shown }: Partial<LessonShown> & Pick<LessonShown, "moment"> & { phone?: boolean },
+  { phone = false, ...shown }: Partial<LessonShown> & Pick<LessonShown, "moment">,
   sheet: string | null = null,
 ) => {
   const dismiss = vi.fn();
   const skipAll = vi.fn();
-  const lesson: LessonShown = { rules: OPENING_RULES, status: "showing", dismiss, skipAll, ...shown };
+  const lesson: LessonShown = { rules: OPENING_RULES, status: "showing", phone, dismiss, skipAll, ...shown };
   drawn?.close();
   drawn = drawFramePlaceInTestPage("lesson", { phone });
   act(() =>
