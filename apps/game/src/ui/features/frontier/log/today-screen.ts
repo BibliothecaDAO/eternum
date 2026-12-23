@@ -46,7 +46,7 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
       column(
         [
           dayBar(view.clock, look),
-          look.phone && view.quest && questToday(view.quest, look),
+          look.phone && view.quest && questPill(look, view.quest, "all"),
           look.phone && boonsOf(view.boons, look),
           questsOf(view, look),
           kitOf(look).rule(),
@@ -59,15 +59,6 @@ export const todaySheet = (view: TodayView, { look, width, height }: FrameSpace)
       kitOf(look).button(words.today.yesterdaysRecap, view.openRecap, { iconUrl: iconUrl("arrow-right") }),
     ],
   });
-
-const questToday = (quest: QuestView, look: HudLook): UiBox =>
-  column(
-    [
-      questPill(look, quest, "name"),
-      quest.objective && text(quest.objective, look.type.label, look.tone.muted, { shrink: true }),
-    ],
-    { gap: 4 },
-  );
 
 const boonsOf = (boons: readonly BoonToday[], { type, tone }: HudLook): UiNode | null =>
   boons.length === 0

@@ -217,12 +217,16 @@ const questAttributes = (view: QuestView): Record<string, string> => ({
   ...(view.waits && { "data-waits": "" }),
 });
 
-export const questPill = (look: HudLook, view: QuestView, detail: "name" | "none"): UiBox => {
+const TWO_LINES = 52;
+
+export const questPill = (look: HudLook, view: QuestView, detail: "all" | "name" | "none"): UiBox => {
   const { tone, type } = look;
-  const { color, running, badge, name, barShare } = view;
+  const { color, running, badge, name, objective, barShare } = view;
   const ink = running ? tone.ink : color;
+  const whole = detail === "all";
   return kitOf(look).chip("", {
     pill: true,
+    height: whole ? TWO_LINES : undefined,
     label: view.label,
     press: view.press,
     expanded: view.open,
@@ -235,10 +239,19 @@ export const questPill = (look: HudLook, view: QuestView, detail: "name" | "none
       tint: view.open ? "gold" : running ? "lineStrong" : color,
     }),
     end: row(
-      [detail === "name" && name && text(name, type.strong, ink), badge && questCount(look, badge, running, color)],
-      { gap: 8, align: "center" },
+      [
+        column(
+          [
+            detail !== "none" && name && text(name, type.strong, ink, { lines: 1 }),
+            whole && objective && text(objective, type.label, tone.muted, { shrink: true }),
+          ],
+          { grow: whole ? 1 : undefined },
+        ),
+        badge && questCount(look, badge, running, color),
+      ],
+      { gap: 8, align: "center", grow: whole ? 1 : undefined },
     ),
-    bar: barShare === undefined ? undefined : { value: barShare, max: 1, tint: running ? "accent" : color },
+    bar: barShare === undefined || whole ? undefined : { value: barShare, max: 1, tint: running ? "accent" : color },
     attributes: questAttributes(view),
   });
 };

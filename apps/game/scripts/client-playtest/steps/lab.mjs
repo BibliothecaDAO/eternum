@@ -2037,7 +2037,7 @@ function reinforceSheetOpen({ played }) {
   return completed({ sheet: played.state.sheet, buttons: played.state.buttons });
 }
 
-const isReinforceVerb = (name) => /^Reinforce \+/.test(name);
+const isReinforceVerb = (name) => name === wordAt("reinforce.verb");
 
 const SUPPLY_POST_SHEET = new RegExp(`^${wordAt("supplyPost.title")}`, "i");
 
