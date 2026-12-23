@@ -1,14 +1,22 @@
+import { gloryTiers } from "@bibliothecadao/types";
+
+import { row } from "@/three/ui/ui-node";
+
 import type { PartSamples } from "./gallery";
 
 const SIZES = ["small", "regular", "large"] as const;
+const LONG_NAME = "Aldric of the northern shore and its islands";
 const press = () => {};
 
 export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
   ...SIZES.map((size) => kit.name({ size, name: "Aldric", portraitUrl: pictureUrl, tint: "gold" })),
   kit.name({ name: "You", own: true, portraitUrl: pictureUrl, tint: "accent", press }),
   kit.name({ name: "Aldric", portraitUrl: null, seal: { iconUrl, label: "Seal" }, crest: { iconUrl, name: "Power" } }),
-  kit.name({ name: "Aldric", size: "large", portraitUrl: pictureUrl, line: "12th", framed: true, href: "/", press }),
+  kit.name({ name: "Aldric", size: "large", portraitUrl: pictureUrl, line: "12th", asButton: true, href: "/", press }),
   kit.name({ name: "Aldric", crest: { iconUrl, name: "Power", wordless: true } }),
+  ...gloryTiers.map(({ id }) => kit.name({ name: "Aldric", portraitUrl: pictureUrl, glory: id })),
+  kit.name({ name: "Temtinos", size: "place", tint: "gold", glory: "gold" }),
+  row([kit.name({ name: LONG_NAME, portraitUrl: pictureUrl, glory: "legend" })], { width: 180 }),
   kit.name({ name: "", portraitUrl: null, state: "waiting", stateLabel: "Waiting" }),
   kit.name({ name: "?", portraitUrl: null, state: "unavailable", stateLabel: "Missing" }),
 ];

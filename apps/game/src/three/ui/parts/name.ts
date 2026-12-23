@@ -1,5 +1,8 @@
+import type { GloryTier } from "@bibliothecadao/types";
+
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, text, type UiBox, type UiNode, unseen, withAlpha } from "../ui-node";
+import { gloryFrameOf } from "./glory-frame";
 
 type NameState = { state?: "known" } | { state: "waiting" | "unavailable"; stateLabel: string };
 
@@ -11,9 +14,10 @@ export type NameOptions = Pick<UiBox, "key" | "grow"> &
     portraitUrl?: string | null;
     seal?: { iconUrl: string; label: string };
     crest?: { iconUrl: string; name: string; wordless?: boolean };
-    size?: "small" | "regular" | "large";
+    size?: "small" | "regular" | "place" | "large";
     line?: string;
-    framed?: boolean;
+    glory?: GloryTier;
+    asButton?: boolean;
     href?: string;
     press?: () => void;
   };
@@ -23,15 +27,16 @@ type Portrait = (url: string | null, own: boolean, size?: number) => UiNode;
 const SIZES = {
   small: { name: "labelStrong", portrait: 20, icon: 16, gap: 6 },
   regular: { name: "strong", portrait: 28, icon: 16, gap: 8 },
+  place: { name: "place", portrait: 28, icon: 20, gap: 4 },
   large: { name: "title", portrait: 40, icon: 20, gap: 10 },
 } as const;
-const FRAMED = { height: 52, pad: [0, 14, 0, 6] } as const;
+const AS_BUTTON = { height: 52, pad: [0, 14, 0, 6] } as const;
 const WAITING_EMS = { across: 3.5, down: 0.75 } as const;
 
 export const nameOf =
   (look: UiLook, portrait: Portrait) =>
   (options: NameOptions): UiBox => {
-    const { key, grow, own = false, portraitUrl, seal, crest, size = "regular", press, href, line, framed } = options;
+    const { key, grow, own = false, portraitUrl, seal, crest, size = "regular", press, href, line, asButton } = options;
     const { portrait: face, icon, gap } = SIZES[size];
     const isKnown = options.state === undefined || options.state === "known";
     return row(
@@ -55,11 +60,11 @@ export const nameOf =
         gap,
         align: "center",
         shrink: true,
-        ...(framed && { height: FRAMED.height, pad: FRAMED.pad }),
-        paint: framed
+        ...(asButton && { height: AS_BUTTON.height, pad: AS_BUTTON.pad }),
+        paint: asButton
           ? look.surface.secondary.rest
           : press && { fill: withAlpha(look.hover, 0), radius: look.radius.control },
-        hover: press && (framed ? look.surface.secondary.hover : { fill: look.hover }),
+        hover: press && (asButton ? look.surface.secondary.hover : { fill: look.hover }),
         element: press && { tag: href === undefined ? "button" : "a", href, press },
       },
     );
@@ -83,7 +88,7 @@ const writtenName = (look: UiLook, options: NameOptions): UiNode => {
       ...oneLine,
       element: { tag: "span", attributes: { title: options.stateLabel } },
     });
-  return text(name, style, tintOf(look, tint), oneLine);
+  return gloryFrameOf(look)(text(name, style, tintOf(look, tint), oneLine), options.glory);
 };
 
 const crestOf = ({ type, tone }: UiLook, crest: NonNullable<NameOptions["crest"]>, size: number): UiBox =>

@@ -5,7 +5,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { UiView } from "../ui-view";
-import { column } from "../ui-node";
+import { column, row } from "../ui-node";
 import type { NameOptions } from "./name";
 
 const { name } = kitOf(APP_LOOK);
@@ -68,3 +68,20 @@ it("answers a press where it leads somewhere", () => {
 });
 
 const crestOf = (wordless: boolean) => ({ iconUrl: "/crest.png", name: "Power", wordless });
+
+it("frames a name in its Glory's tier, spoken after it, and leaves the seal and the row's height outside", () => {
+  show({ name: "Aldric", seal: { iconUrl: "/seal.png", label: "Seal" }, glory: "legend" });
+  const frame = surface.querySelector<HTMLElement>('[data-glory-tier="legend"]')!;
+  expect(frame.textContent).toBe("AldricLegend");
+  expect(frame.style.height).toBe("22px");
+  expect(frame.querySelector("[data-seal-holder]")).toBeNull();
+  show({ name: "Aldric" });
+  expect([surface.querySelector("[data-glory-tier]"), surface.textContent]).toEqual([null, "Aldric"]);
+});
+
+it("cuts a long name inside its frame", () => {
+  view.show(() =>
+    row([name({ name: "Aldric of the northern shore and its islands", glory: "legend" })], { width: 120 }),
+  );
+  expect(parseFloat(surface.querySelector<HTMLElement>("[data-glory-tier]")!.style.width)).toBeLessThanOrEqual(120);
+});
