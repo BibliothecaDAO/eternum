@@ -11,6 +11,7 @@ import {
   structureValue,
 } from "../../../contracts/l3/world-native/codec/fixtures";
 import setFixture from "../../../contracts/l3/world-native/schema/fixtures/row-set.json";
+import { isScopedGameSyncModel } from "../../../packages/core/src/sync/model-manifest";
 import { aspects } from "../../../packages/types/src/constants/aspects";
 import { StructureType } from "../../../packages/types/src/constants/structures";
 import { stranger } from "./callers";
@@ -271,16 +272,21 @@ async function reselectionDifferences(base: string, { name, from, visit }: Resel
   const answer = scope();
   if (!answer) return [`${name}: no scope came, closed ${moved.closes[0] ?? "never"}`];
   const rows = answer.set as { model: string; key: string; value: unknown }[];
-  const shown = mapRows(new Map(rows.map(({ model, key, value }) => [`${model}:${key}`, canonical(value)])));
-  const expected = mapOf(direct);
-  console.log(`${name}: ${countsOf(shown)}`);
+  const shown = new Map(rows.map(({ model, key, value }) => [`${model}:${key}`, canonical(value)]));
+  const expected = new Map(
+    [...direct.state()].filter(([key]) => isScopedGameSyncModel(key.split(":")[0]!, answer.expedition === true)),
+  );
+  const unlike = [...new Set([...shown.keys(), ...expected.keys()])].filter(
+    (key) => shown.get(key) !== expected.get(key),
+  );
+  console.log(`${name}: ${shown.size} rows, opened directly ${expected.size}`);
   return [
     ...(answer.actor === undefined && answer.visit === visit
       ? []
       : [`${name}: answered for ${answer.actor} visiting ${answer.visit}`]),
-    ...(canonical(shown) === canonical(expected)
+    ...(expected.size > 0 && unlike.length === 0
       ? []
-      : [`${name}: holds ${countsOf(shown)}, opened directly ${countsOf(expected)}`]),
+      : [`${name}: ${unlike.length} of ${expected.size} rows unlike a stream opened there, e.g. ${unlike[0]}`]),
   ];
 }
 
