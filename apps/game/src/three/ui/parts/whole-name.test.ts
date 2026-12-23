@@ -6,9 +6,9 @@ import { kitOf } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { textWidth } from "../ui-type";
 
-const written = (name: string, room: number) =>
+const written = (name: string, room: number, air = 0) =>
   kitOf(APP_LOOK)
-    .name({ name, room, most: 20, tint: APP_LOOK.tone.ink, titled: true })
+    .name({ name, room, air, most: 20, tint: APP_LOOK.tone.ink, titled: true })
     .children.flatMap((line) =>
       line && line.kind === "text"
         ? [{ text: line.text, style: line.style, width: textWidth(line.text, line.style) }]
@@ -36,3 +36,9 @@ it.each(["Aldric_of_the_Shore", "WWWWWWWWWWWWWWWWWWW"])(
     expect(Math.max(...lines.map(({ width }) => width))).toBeLessThanOrEqual(72);
   },
 );
+
+it("leaves the air it is asked for at the end of one line, and gives two lines the whole room", () => {
+  const room = written("Aldric", 1_000)[0]!.width;
+  expect(written("Aldric", room, 10)[0]!.width).toBeLessThanOrEqual(room - 10);
+  expect(written("Aldric_of_the_Shore", 72, 10)).toEqual(written("Aldric_of_the_Shore", 72));
+});

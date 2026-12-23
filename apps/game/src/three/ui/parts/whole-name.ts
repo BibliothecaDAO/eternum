@@ -6,6 +6,7 @@ export interface WholeNameOptions {
   name: string;
   room: number;
   most: number;
+  air?: number;
   tint: UiColor;
   titled?: boolean;
   element?: UiElement;
@@ -16,12 +17,12 @@ const LINE_SHARE = 1.3;
 
 export const wholeNameOf =
   ({ type }: UiLook) =>
-  ({ name, room, most, tint, titled: isTitled = false, element }: WholeNameOptions): UiBox => {
+  ({ name, room, most, air = 0, tint, titled: isTitled = false, element }: WholeNameOptions): UiBox => {
     const sized = (style: UiTextStyle, size: number) => ({ ...style, size, line: Math.round(size * LINE_SHARE) });
     const downFrom = (style: UiTextStyle) =>
       Array.from({ length: most - LEAST + 1 }, (_, less) => sized(style, most - less));
     const fitting = [...(isTitled ? downFrom(titled(type.strong)) : []), ...downFrom(type.strong)].find(
-      (style) => textWidth(name, style) <= room,
+      (style) => textWidth(name, style) <= room - air,
     );
     const lines = fitting ? [name] : inTwo(name);
     const widest = Math.max(...lines.map((line) => textWidth(line, sized(type.strong, LEAST))));
