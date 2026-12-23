@@ -88,7 +88,7 @@ it("takes an amount typed in, and everything it may send from Max", () => {
 });
 
 it("names what the transfer ends, and nothing when it ends nothing", () => {
-  const ending = () => surface.querySelector('[data-transfer-loadout="bad"]');
+  const ending = () => surface.querySelector('[data-transfer-loadout="ends"]');
   showOrder();
   expect(ending()).toBeNull();
   showOrder({ ends: { ...emptyTransferLoadout, staminaLevel: 3, oathSlots: 2 } });

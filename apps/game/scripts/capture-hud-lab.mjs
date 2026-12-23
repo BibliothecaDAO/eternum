@@ -337,7 +337,7 @@ const main = async () => {
             return {
               question: confirm?.getAttribute("aria-label") ?? null,
               reachable,
-              ends: sheet.querySelector('[data-transfer-loadout="bad"]')?.textContent ?? null,
+              ends: sheet.querySelector('[data-transfer-loadout="ends"]')?.textContent ?? null,
               typed: sheet.querySelector('input[aria-label^="Troops "]:not([type=range])')?.value ?? null,
               slid: sheet.querySelector('input[type="range"]')?.value ?? null,
             };

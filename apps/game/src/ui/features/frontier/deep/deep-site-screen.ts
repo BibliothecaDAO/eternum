@@ -408,8 +408,8 @@ const takeGuardRow = (
       on &&
         column(
           [
-            transferLoadout(enters, "good", look),
-            transferLoadout(ends, "bad", look),
+            transferLoadout(enters, "enters", look),
+            transferLoadout(ends, "ends", look),
             notice !== undefined && kitOf(look).notice({ tint: "warn", line: notice }),
           ],
           { gap: 6, element: { tag: "div", attributes: { "data-take-guard-loadout": "" } } },
@@ -462,8 +462,8 @@ const amountPart = ({ amount, sending, lead, enters, ends, told }: OpenTransfer,
     onSize: amount.choose,
   }),
   lead !== undefined && text(lead, look.type.body, look.tone.ink),
-  transferLoadout(enters, "good", look),
-  transferLoadout(ends, "bad", look),
+  transferLoadout(enters, "enters", look),
+  transferLoadout(ends, "ends", look),
   ...told.map((each) => toldLine(each, look)),
 ];
 
@@ -475,7 +475,7 @@ const transferQuestion = (
   kitOf(look).confirm({
     title: question,
     lines,
-    loss: column([transferLoadout(ends, "bad", look), ...told.map((each) => toldLine(each, look))], { gap: 8 }),
+    loss: column([transferLoadout(ends, "ends", look), ...told.map((each) => toldLine(each, look))], { gap: 8 }),
     verb,
     keepWord: words.cancel,
     kind: "danger",

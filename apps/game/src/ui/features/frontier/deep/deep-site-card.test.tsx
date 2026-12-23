@@ -479,7 +479,7 @@ describe("the Deep site's live native binding", () => {
 
     act(() => box().click());
     const progress = hud.store.require("ArmyProgress", { game_id: 1, explorer_id: 201n });
-    expect(hud.host.querySelector('[data-take-guard-loadout] [data-transfer-loadout="good"]')?.textContent).toBe(
+    expect(hud.host.querySelector('[data-take-guard-loadout] [data-transfer-loadout="enters"]')?.textContent).toBe(
       words.deep.enters + words.transferTroops.oaths(heldOaths(progress.oaths).map(oathName).join(", ")),
     );
 

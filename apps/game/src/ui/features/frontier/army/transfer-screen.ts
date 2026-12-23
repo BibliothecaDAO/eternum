@@ -76,7 +76,7 @@ const mergeQuestion = (
     body: [
       kitOf(space.look).confirm({
         title: question,
-        loss: transferLoadout(ends, "bad", space.look),
+        loss: transferLoadout(ends, "ends", space.look),
         verb,
         keepWord: words.cancel,
         kind: "danger",
@@ -136,7 +136,7 @@ const amountSent = ({ amount, ends, sending }: TransferOrder, look: HudLook): (U
     touch: look.phone,
     onSize: amount.choose,
   }),
-  transferLoadout(ends, "bad", look),
+  transferLoadout(ends, "ends", look),
 ];
 
 const bothArmies = ({ from, to }: TransferOrder, look: HudLook): UiBox =>

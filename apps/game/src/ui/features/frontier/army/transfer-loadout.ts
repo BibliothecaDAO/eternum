@@ -12,15 +12,17 @@ import { oathName } from "./oath-details";
 
 const GEM = 20;
 
-export const transferLoadout = (loadout: TransferLoadout, tone: "good" | "bad", look: HudLook): UiBox | undefined => {
+export const transferLoadout = (loadout: TransferLoadout, way: "enters" | "ends", look: HudLook): UiBox | undefined => {
   if (!hasTransferLoadout(loadout)) return undefined;
   const { paragraph } = kitOf(look);
   return column(
     [
-      text(tone === "good" ? words.deep.enters : words.transferTroops.ends, look.type.strong, look.tone[tone]),
+      way === "enters"
+        ? text(words.deep.enters, look.type.strong, look.tone.good)
+        : text(words.transferTroops.ends, look.type.strong, look.tone.muted),
       ...heldLines(loadout, look).map((parts) => paragraph({ parts })),
     ],
-    { gap: 4, element: { tag: "div", attributes: { "data-transfer-loadout": tone } } },
+    { gap: 4, element: { tag: "div", attributes: { "data-transfer-loadout": way } } },
   );
 };
 

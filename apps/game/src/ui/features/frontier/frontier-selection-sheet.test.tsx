@@ -357,7 +357,7 @@ it("the map's actual transfer selection shows the survivor before the player con
     );
     expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(words.transferTroops.title);
     const expectMergePreview = () => {
-      expect(host.querySelector('[data-transfer-loadout="bad"]')?.textContent).toContain(
+      expect(host.querySelector('[data-transfer-loadout="ends"]')?.textContent).toContain(
         words.transferTroops.stamina(2),
       );
       expect(host.querySelector("s")).toBeNull();

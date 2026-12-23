@@ -150,7 +150,7 @@ const sides = () =>
     seenText(side.querySelector("[data-troop-change]")!).split("→")[1],
   ]);
 
-const loss = () => host.querySelector('[data-transfer-loadout="bad"]');
+const loss = () => host.querySelector('[data-transfer-loadout="ends"]');
 const confirmButton = () =>
   host.querySelector<HTMLButtonElement>('[role="alertdialog"] button:last-child') ?? undefined;
 
