@@ -55,6 +55,7 @@ const PLANS = {
       scenario("live-map-pwa", "player-perf-session", ["--channel", "pwa"]),
     ],
   },
+  launcher: { iterations: 1, scenarios: [scenario("switches", "launcher-switches")] },
   equip: { iterations: 3, scenarios: [scenario("cosmetics-equip", "cosmetics-equip")] },
   resume: { iterations: 3, scenarios: [scenario("resume", "resume")] },
   "resume-long": { iterations: 1, scenarios: [scenario("resume-long", "resume-long")] },

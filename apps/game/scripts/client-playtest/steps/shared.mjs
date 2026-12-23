@@ -1965,9 +1965,9 @@ export const UNMEASURED_COMMANDS = {
   InteractSite: "lab-map-sites checks a Well and a Shrine on desktop and phone; no lab-actions step times it",
   ClaimDailyQuest: "lab-daily-quest checks collection on desktop and phone; no lab-actions step times it",
   ApplyRelic: "army relic activation has a control, but no lab-actions step times it",
-  BuyItem: "shop item purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; no lab-actions step times it",
+  BuyItem: "shop item purchase is covered by match-shop.test.tsx and shop-scenario.ts; no lab-actions step times it",
   BuyGiftSeal:
-    "gift Seal purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; no lab-actions step times it",
+    "gift Seal purchase is covered by match-shop.test.tsx and shop-scenario.ts; no lab-actions step times it",
   MarkGameSettled:
     "sent by the value relay's operator once a season's game has ended (apps/value-relay), never by a player",
   SetEntityName: "no control in the game sends it",

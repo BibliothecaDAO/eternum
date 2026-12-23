@@ -2,6 +2,8 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { sharedWords } from "@bibliothecadao/types";
+
 import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { startClient } from "./client-playtest/client-server.mjs";
@@ -9,6 +11,7 @@ import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { PAGE_AT_REST, settle, waitFor, GAME_PLAYABLE } from "./proof-wait.mjs";
 import { holdSize, PROOF_SIZES, shootPage } from "./proof-sizes.mjs";
 import { runProof } from "./prove-run.mjs";
+import { shopButton } from "./shop-button.mjs";
 import { wordAt } from "./words-table.mjs";
 
 const SCENARIOS = ["spire", "hud-crowded", "hud-deploy"];
@@ -71,7 +74,7 @@ const pressNamed = (selector, name) => `(() => {
   return Boolean(target);
 })()`;
 
-const tab = (key) => pressNamed('[role="tab"]', wordAt(`shop.tabs.${key}`));
+const tab = (name) => pressNamed('[role="tab"]', name);
 
 const OPEN_SHOP = [
   {
@@ -271,15 +274,17 @@ const FLOWS = {
   quest: [{ ...QUEST_CARD, standing: "completed" }, collect("claim", "collected")],
   shop: [
     ...OPEN_SHOP,
-    { name: "packs", act: tab("packs") },
-    { name: "featured", act: tab("featured") },
-    { name: "checkout", act: press('[data-offer-buy="pack:Welcome"]') },
+    { name: "fragments", act: tab(sharedWords.fragments.other) },
+    { name: "items", act: tab(wordAt("shop.tabs.items")) },
+    { name: "packs", act: tab(wordAt("shop.tabs.packs")) },
+    { name: "checkout", act: press(shopButton(wordAt("shop.packs.Welcome"))) },
     { name: "another-wallet", act: press('[data-pay-wallet="ethereum"]') },
   ],
   bag: [
     ...OPEN_SHOP,
-    { name: "gifts", act: tab("gifts") },
-    { name: "gift-checkout", act: press('[data-offer-buy^="gift:"]') },
+    { name: "items", act: tab(wordAt("shop.tabs.items")) },
+    { name: "packs", act: tab(wordAt("shop.tabs.packs")) },
+    { name: "gift-seal", act: press(shopButton(sharedWords.ancientSeal)) },
   ],
 };
 

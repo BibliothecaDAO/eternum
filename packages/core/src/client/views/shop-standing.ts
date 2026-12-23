@@ -19,6 +19,9 @@ export const realmStandingIn = (
   };
 };
 
+export const isFirstPurchaseGiftReceived = (facts: NativeFactStore, account: bigint): boolean =>
+  facts.get("AccountPackClaimed", { account, pack_id: "FirstPurchaseGift" })?.claimed === true;
+
 export const packClaimsIn = (facts: NativeFactStore, gameId: number, account: bigint): ReadonlySet<PackClaim> => {
   const ofSeason = SEASON_CLAIMED_PACKS.filter(
     (packId) => facts.get("PackClaimed", { game_id: gameId, account, pack_id: packId })?.claimed === true,

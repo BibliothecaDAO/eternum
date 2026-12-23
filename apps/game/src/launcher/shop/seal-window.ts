@@ -8,7 +8,7 @@ import { image, row } from "@/three/ui/ui-node";
 import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import type { SealFor } from "@/ui/features/frontier/shop/shop-confirm";
+import type { SealFor } from "@/shell/shop/seal-sales";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 
 import { smallWindow } from "../windows/small-window";

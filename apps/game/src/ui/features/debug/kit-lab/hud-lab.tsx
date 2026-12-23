@@ -67,11 +67,7 @@ import { BuildingCardView } from "@/ui/features/frontier/building/building-card"
 import type { CardMakes } from "@/ui/features/frontier/building/building-screen";
 import { troopForBuilding } from "@/ui/features/frontier/troops/troop-buildings";
 import { buildingIcon, buildingName } from "@/ui/features/frontier/build/building-names";
-import {
-  nativeResearchConstants as research,
-  REPEATABLE_SHOP_PACKS,
-  SHOP_ITEM_KINDS,
-} from "@bibliothecadao/eternum/game-client";
+import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { type RealmResearchFacts, readResearchTree } from "@/ui/features/frontier/research/research-tree";
 import { FRONTIER_STORES } from "@/ui/features/frontier/stores";
 import { type StoreReading } from "@/ui/features/frontier/hud/status-strip";
@@ -87,7 +83,6 @@ import { emissaryScreen } from "@/ui/features/frontier/tutorial/emissary-screen"
 import { useEmissaryLesson } from "@/ui/features/frontier/tutorial/use-emissary-lesson";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
-import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { useGameView } from "@/hooks/use-game-view";
 import { column } from "@/three/ui/ui-node";
@@ -501,9 +496,6 @@ const STATES = {
 
     army: { stamina: 20, fragments: 0 },
   },
-  shop: { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: LAB_FRAGMENTS, held: false } },
-  "shop-ready": { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: 1_250, held: false } },
-  "shop-held": { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: LAB_FRAGMENTS, held: true } },
   research: { clock: CLOCK, stores: STORES, armies: ARMIES, research: MID_REALM },
   "research-short": { clock: CLOCK, stores: STORES, armies: ARMIES, research: { ...MID_REALM, essence: 717 } },
   "research-early": { clock: CLOCK, stores: STORES, armies: ARMIES, research: EARLY_REALM },
@@ -558,7 +550,6 @@ type LabState = {
   /** Research's page: the tree on the realm some days in. */
   research?: RealmResearchFacts;
   army?: LabArmySheet;
-  shop?: { fragments: number; held: boolean };
   realmView?: "build" | "build-early" | "build-short" | "castle" | "castle-short";
   /** A building tapped on the realm's board: its own card. */
   building?: keyof typeof LAB_BUILDINGS;
@@ -687,29 +678,6 @@ export const HudLab = () => {
         {lab.dayDone && <LabDaySummary ended={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
         {lab.army && <LabArmy army={lab.army} />}
-        {lab.shop && (
-          <ShopView
-            place="page"
-            fragments={lab.shop.fragments}
-            pass={lab.shop.held ? { held: true } : { held: false, onBuy: noop }}
-            questBonus={50}
-            bonusNote={null}
-            bag={{ StaminaRefill: 2, OathReroll: 1, FillRelics: 0, Sword: 0, Shield: 0 }}
-            items={SHOP_ITEM_KINDS}
-            packs={REPEATABLE_SHOP_PACKS}
-            welcomeClaimed={lab.shop.held}
-            buyingItem={null}
-            boughtItem={null}
-            sealPayment={{ sending: null, refused: null }}
-            gifts={[]}
-            onBuyItem={noop}
-            onDirectCheckout={noop}
-            onBuyGiftSeal={noop}
-            code={<ShopCodeField />}
-            onGetFragments={noop}
-            onClose={noop}
-          />
-        )}
         {(lab.realmView === "build" || lab.realmView === "build-early" || lab.realmView === "build-short") && (
           <BuildView
             tiles={

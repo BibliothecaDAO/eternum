@@ -142,9 +142,6 @@ export const SURFACES = [
     "building-workshop-short",
     "building-barracks",
     "building-scouts-lodge",
-    "shop",
-    "shop-ready",
-    "shop-held",
   ].map((state) => ({
     name: `frontier-${state}`,
     path: `/lab/kit/hud/${state}`,
