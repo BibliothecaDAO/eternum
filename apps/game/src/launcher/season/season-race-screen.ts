@@ -32,7 +32,7 @@ const ASPECT = {
   desktop: { emblem: 38, gap: 10, underFoot: 28, inRow: 4 },
 } as const;
 const NARROW_PLATE = { under: 172, emblem: 24, gap: 6 } as const;
-const ASPECT_PLATE = { width: 206, height: 62 } as const;
+const ASPECT_PLATE = { width: 226, height: 62 } as const;
 const FOOT = { height: 56, width: 270 } as const;
 const ARROW = 16;
 const WINNER = 34;
