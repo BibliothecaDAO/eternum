@@ -36,6 +36,7 @@ interface ChatContent {
   cue?: UiChildren;
   head?: (phone: boolean) => UiNode;
   list: UiChildren;
+  isEmpty?: boolean;
   latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };
   foot: () => UiChildren;
 }
@@ -87,7 +88,7 @@ const chatPanel = (content: ChatContent, { width, height, phone }: UiPageSize): 
 };
 
 const chatBody = (
-  { title, name = title, head, list, latest, foot }: ChatContent,
+  { title, name = title, head, list, isEmpty = false, latest, foot }: ChatContent,
   { width, height, phone }: UiPageSize,
 ): UiBox => {
   const tabsRow = head?.(phone);
@@ -95,7 +96,7 @@ const chatBody = (
   const lines = column(list, {
     gap: GAP,
     height,
-    pad: [0, SCROLLBAR_ROOM, 0, 0],
+    pad: [0, isEmpty ? 0 : SCROLLBAR_ROOM, 0, 0],
     scroll: { latest },
     element: { tag: "ul", label: name },
   });

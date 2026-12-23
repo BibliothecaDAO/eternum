@@ -144,7 +144,7 @@ const wordsOf = (parts: MessageParts, { me, aspectByName }: LinesView, press: ()
     lit,
     parts: parts.map((part) => {
       if (part.type === "text") return part.text;
-      if (part.type === "link") return { word: linkWords(part.url), tint: "accent" };
+      if (part.type === "link") return linkWords(part.url);
       const aspect = aspectByName?.get(part.name.toLowerCase()) ?? null;
       return { word: part.text, tint: mentions([part], me) ? "gold" : aspectTint(aspect, "accent") };
     }),
