@@ -3,7 +3,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import type { UiTint } from "@/three/ui/ui-look";
-import { column, image, row, text, type UiBox, type UiNode, withAlpha } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { windowsOf } from "@/three/ui/ui-window";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { PRICE_FACES } from "@/ui/design-system/kit/price-faces";
@@ -45,7 +45,7 @@ const EFFECT_TINTS = { ready: "good", done: "gold", short: "muted", locked: "mut
   UiTint
 >;
 const MOST_PIPS = 5;
-const PIP = 8;
+const PIP = 16;
 const SMALL_ICON = 16;
 const GAP = 10;
 const LEAST_TREE = 120;
@@ -79,22 +79,14 @@ const researchFrame = (view: ResearchView, { look, width, height }: FrameSpace, 
   });
 };
 
-const legendOf = (nodes: readonly TreeNode[], { type, tone }: HudLook): UiNode[] => {
+const legendOf = (nodes: readonly TreeNode[], look: HudLook): UiNode[] => {
   const { readyCount, states } = words.researchTree;
-  const told = [
-    { word: readyCount(nodes.filter(({ state }) => state === "ready").length), ink: tone.good },
-    { word: states.done, ink: tone.gold },
-    { word: states.locked, ink: tone.muted },
+  const { chip } = kitOf(look);
+  return [
+    chip(readyCount(nodes.filter(({ state }) => state === "ready").length), { tint: "good" }),
+    chip(states.done, { tint: "gold" }),
+    chip(states.locked, { tint: "muted" }),
   ];
-  return told.map(({ word, ink }) =>
-    row(
-      [
-        column([], { width: PIP, height: PIP, paint: { fill: ink, radius: PIP / 2 } }),
-        text(word, type.label, tone.muted, { lines: 1 }),
-      ],
-      { gap: 5, align: "center" },
-    ),
-  );
 };
 
 const treeOf = (view: ResearchView, nodes: readonly TreeNode[], width: number, look: HudLook): UiBox => {
@@ -106,7 +98,7 @@ const treeOf = (view: ResearchView, nodes: readonly TreeNode[], width: number, l
     ranks: RESEARCH_ERAS.map((era) => ({
       key: String(era),
       head: rankHead(era, current, look),
-      ground: rankGround(era, current, look),
+      state: era === current ? "own" : era > current ? "locked" : undefined,
     })),
     lanesHead: text(words.researchTree.branchColumn, look.type.label, look.tone.muted),
     lanes: BRANCHES.map((branch) => ({ key: branch, head: branchHead(branch, look) })),
@@ -138,13 +130,6 @@ const rankMarks = (era: number, current: number): Record<string, string> => ({
   "data-era": String(era),
   ...(era === current && { "data-current-era": "" }),
   ...(era > current && { "data-era-locked": "" }),
-});
-
-const rankGround = (era: number, current: number, { tone, radius }: HudLook) => ({
-  fill: era === current ? withAlpha(tone.gold, 0.05) : withAlpha(tone.well, era > current ? 0.55 : 0),
-  border: era === current ? withAlpha(tone.gold, 0.28) : tone.divider,
-  borderWidth: 1,
-  radius: radius.control,
 });
 
 const branchHead = (branch: Branch, { type, tone }: HudLook): UiBox =>
@@ -224,22 +209,25 @@ const stateChip = (node: TreeNode, look: HudLook): UiBox => {
 
 const hasPips = ({ lastLevel }: TreeNode): boolean => lastLevel !== undefined && lastLevel <= MOST_PIPS;
 
-const levelOf = (node: TreeNode, { type, tone }: HudLook): UiNode => {
-  if (!hasPips(node)) return text(words.researchTree.level(node.level), type.label, tone.muted);
+const levelOf = (node: TreeNode, look: HudLook): UiNode => {
+  const { type, tone } = look;
+  const level = words.researchTree.level(node.level);
+  if (!hasPips(node)) return text(level, type.label, tone.muted);
+  const { bar } = kitOf(look);
   return row(
-    Array.from({ length: node.lastLevel! }, (_, index) =>
-      column([], {
-        width: PIP,
-        height: PIP,
-        paint: {
-          fill: index < node.level ? tone.gold : tone.well,
-          border: index === node.level && node.state === "ready" ? tone.good : tone.lineStrong,
-          borderWidth: 1,
-          radius: PIP / 2,
-        },
+    [
+      bar({
+        label: level,
+        value: node.level,
+        max: node.lastLevel!,
+        segment: 1,
+        tint: "gold",
+        width: PIP * node.lastLevel!,
       }),
-    ),
-    { gap: 4, element: { tag: "span", attributes: { "data-pips": String(node.lastLevel) } } },
+    ],
+    {
+      element: { tag: "span", attributes: { "data-pips": String(node.lastLevel) } },
+    },
   );
 };
 

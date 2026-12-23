@@ -11,6 +11,7 @@ import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { type GameClientSetup, nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
+import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { researchedFact, researchRulesFact } from "@/ui/features/frontier/research/research-fixture";
 import { realmBoard } from "../build/build-fixture";
 import { FrontierResearch } from "./frontier-research";
@@ -76,17 +77,17 @@ it("says the tree is on its way while a fact it reads is missing, and draws the 
   act(() =>
     root.render(
       <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+        <DrawnSheet place="page" />
         <FrontierResearch realm={realm} onClose={() => undefined} />
       </GameProvider>,
     ),
   );
-  // The page says so in its own frame, as it stands once the tree is drawn.
-  const page = host.querySelector('section[data-kit-frame][aria-label="Research"]');
-  expect(page?.querySelector('[role="status"]')?.textContent).toBe(words.researchTree.onItsWay);
+  const page = () => seenText(host.querySelector('section[aria-label="Research"]')!);
+  expect(page()).toContain(words.researchTree.onItsWay);
 
   act(() => store.applyFacts([researchRulesFact()] as never));
-  expect(host.textContent).not.toContain("Loading research");
-  expect(host.textContent).toContain("Shrine");
+  expect(page()).not.toContain(words.researchTree.onItsWay);
+  expect(page()).toContain("Shrine");
 });
 
 it("opens on the tree alone, to browse, and brings a node's choice only when its tile is tapped", () => {
@@ -95,15 +96,15 @@ it("opens on the tree alone, to browse, and brings a node's choice only when its
   act(() =>
     root.render(
       <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+        <DrawnSheet place="page" />
         <FrontierResearch realm={realm} onClose={() => undefined} />
       </GameProvider>,
     ),
   );
   // The owner, 27 October: "it shouldnt open up the one I can research I just wanna browse".
   expect(host.querySelector("[data-lab='node-choice']")).toBeNull();
-  expect(host.querySelector(".ui-chip")).toBeNull();
 
-  act(() => host.querySelector<HTMLButtonElement>("[data-node='shrine'] button")!.click());
+  act(() => host.querySelector<HTMLButtonElement>("[data-node='shrine']")!.click());
   expect(host.querySelector("[data-lab='node-choice']")!.textContent).toContain("Shrine");
 });
 

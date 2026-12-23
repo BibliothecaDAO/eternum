@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { buttonSeen, seenText } from "@/testing/frontier/drawn-sheet";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
@@ -182,7 +183,7 @@ it.each([0, 6])("shows the exact stamina bar the next level gives at level %s", 
 
 it("gives a phone's card its short effect, and a wide one its full effect and last level's pips", () => {
   const { nodes } = show(MID_REALM, { form: "phone" });
-  for (const node of nodes!) expect(seenText(card(node.key))).toBe(`${node.name}${node.shortEffect}`);
+  for (const node of nonEmpty(nodes!)) expect(seenText(card(node.key))).toBe(`${node.name}${node.shortEffect}`);
   show(MID_REALM);
   expect(seenText(card(FIELDS).querySelector("[data-research-effect]")!)).toBe(
     researchEffectLine(nodeOf(MID_REALM, FIELDS)),

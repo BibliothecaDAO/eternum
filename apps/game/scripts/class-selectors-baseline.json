@@ -82,7 +82,6 @@
   "apps/game/src/ui/features/frontier/production/frontier-store-card.test.tsx": 1,
   "apps/game/src/ui/features/frontier/realm/realm.test.tsx": 3,
   "apps/game/src/ui/features/frontier/relics/army-relic-slots.test.tsx": 4,
-  "apps/game/src/ui/features/frontier/research/research-facts.test.tsx": 1,
   "apps/game/src/ui/features/frontier/rollover/day-done.test.tsx": 10,
   "apps/game/src/ui/features/frontier/shop/shop-sheet.test.tsx": 5,
   "apps/game/src/ui/features/frontier/sites/fight-side.test.tsx": 4,

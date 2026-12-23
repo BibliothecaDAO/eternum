@@ -473,13 +473,12 @@ const fromMenu = async (word: string) => {
 };
 
 const PHONE_SURFACES = {
-  research: { label: "Research", open: () => pressPlace("Research") },
   chat: { label: "Chat", open: () => pressPlace("Chat") },
   season: { label: "Season", open: () => pressPlace("Season") },
   settings: { label: "Settings", open: () => fromMenu("Settings") },
   shop: { label: "Shop", open: () => fromMenu("Shop") },
 } satisfies Record<
-  Exclude<HudSurface, "army" | "army-lost" | "feed" | "realm" | "menu" | "today">,
+  Exclude<HudSurface, "army" | "army-lost" | "research" | "feed" | "realm" | "menu" | "today">,
   { label: string; open: () => Promise<unknown> }
 >;
 

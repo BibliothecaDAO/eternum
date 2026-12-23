@@ -10,8 +10,8 @@ export const treeSamples: PartSamples = ({ kit, look, width }) => {
       direction,
       width,
       ranks: [
-        { key: "first", head: said("First") },
-        { key: "second", head: said("Second") },
+        { key: "first", head: said("First"), state: "own" },
+        { key: "second", head: said("Second"), state: "locked" },
       ],
       lanes: [
         { key: "left", head: said("Left") },

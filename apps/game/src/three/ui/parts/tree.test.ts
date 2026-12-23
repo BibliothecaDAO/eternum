@@ -78,6 +78,22 @@ it("draws a line from each card to the one it opens, behind the cards, its state
   expect(kinds.lastIndexOf("line")).toBeLessThan(kinds.indexOf("card"));
 });
 
+it("tells the rank a player is at from the ones past it", () => {
+  const ranks = [
+    { key: "first", head: head("First"), state: "own" as const },
+    { key: "second", head: head("Second"), state: "locked" as const },
+  ];
+  for (const direction of ["down", "across"] as const) {
+    const grounds = tree({ ...OPTIONS, ranks, direction, width: 1000 }).children.flatMap((node) => {
+      const inside = node.kind === "box" ? node.children[0] : undefined;
+      return inside?.kind === "box" && inside.paint?.border ? [inside.paint] : [];
+    });
+    expect(grounds).toHaveLength(2);
+    expect(grounds[0]!.border).not.toEqual(grounds[1]!.border);
+    expect(grounds[0]!.fill).not.toEqual(grounds[1]!.fill);
+  }
+});
+
 it("refuses a line to a card it does not hold", () => {
   const links = [{ from: "a", to: "gone", state: "done" as const }];
   expect(() => tree({ ...OPTIONS, links, direction: "down", width: 360 })).toThrow("no card gone");

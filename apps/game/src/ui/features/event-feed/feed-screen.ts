@@ -134,10 +134,11 @@ const nameTint = (aspect: Extract<ToldPart, { name: string }>["aspect"], own: bo
   return own ? "gold" : "muted";
 };
 
-const picture = (meaning: IconMeaning): UiNode => ({
-  ...image(iconUrl(meaning), PICTURE),
-  element: { tag: "span", attributes: { "data-icon": meaning } },
-});
+const picture = (meaning: IconMeaning): UiNode =>
+  row([image(iconUrl(meaning), PICTURE)], {
+    pad: [0, 4, 0, 0],
+    element: { tag: "span", attributes: { "data-icon": meaning } },
+  });
 
 const sealMark = (): UiNode => ({
   ...image(iconUrl("final-seal"), PICTURE),

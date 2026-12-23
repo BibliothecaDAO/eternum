@@ -1,6 +1,6 @@
 import type { UiLook } from "../ui-look";
 import { heightWithin } from "../ui-layout";
-import { column, image, stack, type UiBox, type UiColor, type UiNode, type UiPaint } from "../ui-node";
+import { column, image, stack, type UiBox, type UiColor, type UiNode, type UiPaint, withAlpha } from "../ui-node";
 import { cssOf, drawnUrl } from "./drawn";
 
 type LinkState = "done" | "ready" | "locked";
@@ -8,7 +8,7 @@ type LinkState = "done" | "ready" | "locked";
 interface TreeRank {
   key: string;
   head: UiNode;
-  ground?: UiPaint;
+  state?: "own" | "locked";
 }
 
 interface TreeLane {
@@ -71,8 +71,15 @@ const sum = (values: readonly number[]): number => values.reduce((total, value) 
 const at = (node: UiNode, { x, y, width, height }: Place, key?: string): UiBox =>
   column([node], { key, width, height, offset: [x, y], align: "stretch" });
 
-export const treeOf = ({ tone }: UiLook) => {
+export const treeOf = ({ tone, radius }: UiLook) => {
   const inks: Readonly<Record<LinkState, UiColor>> = { done: tone.gold, ready: tone.good, locked: tone.lineStrong };
+
+  const groundOf = (state: TreeRank["state"]): UiPaint => ({
+    fill: state === "own" ? withAlpha(tone.gold, 0.05) : withAlpha(tone.well, state === "locked" ? 0.55 : 0),
+    border: state === "own" ? withAlpha(tone.gold, 0.28) : tone.divider,
+    borderWidth: 1,
+    radius: radius.control,
+  });
 
   const line = (from: Place, to: Place, state: LinkState): UiNode => {
     const beside = to.x >= from.x + from.width;
@@ -117,7 +124,7 @@ export const treeOf = ({ tone }: UiLook) => {
     const places = new Map<string, Place>();
     const behind: UiNode[] = [];
     let y = 0;
-    for (const { key, head, ground } of ranks) {
+    for (const { key, head, state } of ranks) {
       const mine = cards.filter(({ rank }) => rank === key);
       if (mine.length === 0) continue;
       const inLane = lanes.map((lane) => mine.filter((card) => card.lane === lane.key));
@@ -125,7 +132,7 @@ export const treeOf = ({ tone }: UiLook) => {
       const top = y + edge + headHeight + between;
       const tallest = Math.max(...inLane.map((held) => cellHeight(held, cell, within)));
       const height = top + tallest + edge - y;
-      if (ground) behind.push(at(column([], { grow: 1, paint: ground }), { x: 0, y, width, height }));
+      behind.push(at(column([], { grow: 1, paint: groundOf(state) }), { x: 0, y, width, height }));
       behind.push(at(head, { x: edge, y: y + edge, width: width - 2 * edge, height: headHeight }));
       inLane.forEach((held, index) => {
         const x = edge + index * (cell + beside);
@@ -162,17 +169,13 @@ export const treeOf = ({ tone }: UiLook) => {
       });
       y += height;
     }
-    const grounds = ranks.flatMap(({ ground }, index) =>
-      ground
-        ? [
-            at(column([], { grow: 1, paint: ground }), {
-              x: LANE_HEAD + index * across,
-              y: 0,
-              width: across,
-              height: y,
-            }),
-          ]
-        : [],
+    const grounds = ranks.map(({ state }, index) =>
+      at(column([], { grow: 1, paint: groundOf(state) }), {
+        x: LANE_HEAD + index * across,
+        y: 0,
+        width: across,
+        height: y,
+      }),
     );
     return { height: y, cards: places, behind: [...grounds, ...heads] };
   };
