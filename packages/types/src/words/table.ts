@@ -87,17 +87,17 @@ const LAYER_NAMES = ["Surface", "Veil", "Hollow", "Deep"] as const;
 const ETERNUM_MAP_NAMES = [LAYER_NAMES[0], "Ethereal Layer"] as const;
 
 const BEAST_NAMES = {
-  cyclops: "Cyclops",
+  cyclops: "Grain Raiders",
   hydra: "Hydra",
   tarrasque: "Tarrasque",
   wraith: "Wraith",
   banshee: "Banshee",
   basilisk: "Basilisk",
   lich: "Lich",
-  troll: "Orc",
+  troll: "Forge Brutes",
   golem: "Golem",
   ettin: "Ettin",
-  fairy: "Fairy",
+  fairy: "Essence Weavers",
   kappa: "Kappa",
   kitsune: "Kitsune",
   wyvern: "Wyvern",

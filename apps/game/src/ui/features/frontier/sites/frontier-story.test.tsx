@@ -6,7 +6,7 @@ import { campBeside, SITE, SITE_TILE } from "./site-fixture";
 vi.stubGlobal("localStorage", { getItem: () => null });
 afterEach(() => vi.restoreAllMocks());
 const KINDS = ["Camp", "Rift", "Ruin", "Beasts"] as const;
-const SPECIES = { Camp: BEASTS.troll.name, Rift: "Fairy", Ruin: "Wyvern", Beasts: "Cyclops" };
+const SPECIES = { Camp: BEASTS.troll.name, Rift: BEASTS.fairy.name, Ruin: "Wyvern", Beasts: BEASTS.cyclops.name };
 
 function encounter(kind: SiteKind) {
   const { store } = campBeside(kind);
@@ -102,7 +102,7 @@ it.each(KINDS)("names a %s discovery in Events by its site's name, and its kind 
   );
   expect(presentation.title).toBe(`${siteName(SITE)} found: +13 Essence`);
   expect(presentation.description).toMatch(
-    new RegExp(`^${kind === "Beasts" ? "Cyclops" : kind === "Camp" ? SPECIES[kind] : `${SPECIES[kind]} ${kind}`} · `),
+    new RegExp(`^${kind === "Ruin" ? `${SPECIES[kind]} ${kind}` : SPECIES[kind]} · `),
   );
 });
 

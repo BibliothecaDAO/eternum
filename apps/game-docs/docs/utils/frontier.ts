@@ -760,7 +760,7 @@ export const FRONTIER = {
     formula: combatFormula,
     bladeDeepBeasts,
     bowDeepBeasts,
-    exampleLabel: `${sharedWords.layerNames[0]} ${beastOf("camp", 0).name} camp`,
+    exampleLabel: `${beastOf("camp", 0).name} on the ${sharedWords.layerNames[0]}`,
     exampleRatio: `${exampleMultiplier}x`,
     exampleGuard: n(campMid),
     exampleSent: n(campAttacker),

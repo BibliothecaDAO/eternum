@@ -115,7 +115,7 @@ describe("Frontier guard identity", () => {
     const fourth = (category: StructureType, guard?: TroopType) => facts(category, 3, guard);
     expect(readStandingFrontierBeast(fourth(StructureType.Camp), 1, 9)).toEqual({
       beast: "troll",
-      name: "Orc",
+      name: BEASTS.troll.name,
       scale: 0.85,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Rift), 1, 9)).toEqual({
@@ -130,7 +130,7 @@ describe("Frontier guard identity", () => {
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Beasts, TroopType.Knight), 1, 9)).toEqual({
       beast: "cyclops",
-      name: "Cyclops",
+      name: BEASTS.cyclops.name,
       scale: 1,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Beasts, TroopType.Archer), 1, 9)).toEqual({
@@ -166,10 +166,10 @@ describe("Frontier guard identity", () => {
   });
   it("names each family's beast by layer, a stronger Loot Survivor tier deeper", () => {
     const named = (family: Parameters<typeof beastsOfFamily>[0]) => beastsOfFamily(family).map(({ name }) => name);
-    expect(named("herd")).toEqual(["Cyclops", "Hydra", "Tarrasque"]);
+    expect(named("herd")).toEqual([BEASTS.cyclops.name, "Hydra", "Tarrasque"]);
     expect(named("band")).toEqual(["Wraith", "Banshee", "Lich"]);
-    expect(named("camp")).toEqual(["Orc", "Golem", "Ettin"]);
-    expect(named("rift")).toEqual(["Fairy", "Kappa", "Kitsune"]);
+    expect(named("camp")).toEqual([BEASTS.troll.name, "Golem", "Ettin"]);
+    expect(named("rift")).toEqual([BEASTS.fairy.name, "Kappa", "Kitsune"]);
     expect(named("ruin")).toEqual(["Wyvern", "Ammit", "Minotaur"]);
   });
   it.each([StructureType.Camp, StructureType.Rift, StructureType.Ruin])(
@@ -248,7 +248,7 @@ describe("Frontier guard identity", () => {
   });
   it("names no roaming beast while its guard is unknown", () => {
     expect(readFrontierBeast(without(facts(StructureType.Beasts), "Guard"), 1, 9)).toBeUndefined();
-    expect(readFrontierBeast(without(facts(StructureType.Camp), "Guard"), 1, 9)?.name).toBe("Orc");
+    expect(readFrontierBeast(without(facts(StructureType.Camp), "Guard"), 1, 9)?.name).toBe(BEASTS.troll.name);
   });
   it("gives every species its own model and portrait delivery", () => {
     const species = Object.keys(FRONTIER_BEASTS) as (keyof typeof FRONTIER_BEASTS)[];
