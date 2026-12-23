@@ -364,13 +364,10 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   private enterByPage(socket: HeraldSocket): Promise<void> | undefined {
     const read = this.options.entry?.(this.snapshotSelection);
     return read
-      ?.then(
-        (messages) => {
-          if (this.socket !== socket) return;
-          for (const message of messages) if (this.socket === socket) this.acceptMessage(() => message, "page", 0);
-        },
-        (error: unknown) => console.warn("[Herald] the entry page was not read; its stream sends the rows", error),
-      )
+      ?.then((messages) => {
+        for (const message of messages) if (this.socket === socket) this.acceptMessage(() => message, "page", 0);
+      })
+      .catch((error: unknown) => console.warn("[Herald] the entry page was not read; its stream sends the rows", error))
       .finally(() => {
         if (this.socket !== socket) return;
         this.entering = undefined;

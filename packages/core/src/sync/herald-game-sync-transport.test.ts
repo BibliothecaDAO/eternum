@@ -196,12 +196,15 @@ describe("a game entered by its page", () => {
     await vi.waitFor(() => expect(stream.sent).toEqual([{ type: "resume", epoch: "epoch-a", seq: 4 }]));
   });
 
-  it("takes the stream's own rows when the page is not answered", async () => {
+  it.each([
+    ["not answered", () => Promise.reject(new Error("no page"))],
+    ["not a page", () => Promise.resolve({ version: 1 })],
+  ])("takes the stream's own rows when the page is %s", async (_, answered) => {
     const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
     const entry = enteredByPage();
     const stream = entry.sockets[0]!;
     stream.receive(hello("epoch-a", 4));
-    entry.page.reject(new Error("no page"));
+    entry.page.resolve(answered() as Promise<HeraldMessage[]>);
     await vi.waitFor(() => expect(stream.sent).toEqual([{ type: "resume", epoch: "", seq: 0 }]));
     for (const message of snapshot("epoch-a", 4, "0x1", 1)) stream.receive(message);
     expect(entry.rows.map(({ kind }) => kind)).toEqual(["snapshot-start", "snapshot-model", "snapshot-end"]);
