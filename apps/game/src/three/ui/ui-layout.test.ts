@@ -45,3 +45,15 @@ it.each([
   expect(placed.node.kind === "text" && placed.node.style.size < heading.size).toBe(true);
   expect(layout.place(title, 0, 0, 1_000, 40).node).toBe(title);
 });
+
+it("keeps a title of two words on one line while its letters stay readable, and breaks it only then", () => {
+  const { heading } = APP_LOOK.type;
+  const title = text("Seven boards", heading, APP_LOOK.tone.ink, { lines: 2, leastSize: heading.size - 4 });
+  const layout = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => title,
+  );
+  const whole = layout.measure(title, Infinity).width;
+  expect(layout.place(title, 0, 0, whole * 0.85, 60).lines).toEqual(["Seven boards"]);
+  expect(layout.place(title, 0, 0, whole * 0.6, 60).lines).toEqual(["Seven", "boards"]);
+});

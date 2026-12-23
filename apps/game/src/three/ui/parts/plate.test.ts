@@ -41,3 +41,14 @@ it("stands grey and takes no light while it is off", () => {
   expect(off.paint!.letters).toBe(look.surface.card.off.letters);
   expect(off.hover).toBeUndefined();
 });
+
+it("keeps its long pointed drawing at any height once it is asked to", () => {
+  expect(look.surface.secondary.rest.rendered!.tall).toBeDefined();
+  const { paint, hover } = plate(pressed, { face: "button", pointed: true });
+  expect([paint!.rendered!.tall, hover!.rendered!.tall, paint!.pressed!.rendered!.tall]).toEqual([
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  expect(paint!.rendered!.url).toBe(look.surface.secondary.rest.rendered!.url);
+});

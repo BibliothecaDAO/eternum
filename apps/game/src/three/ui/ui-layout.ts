@@ -334,9 +334,12 @@ const linesOf = ({ text, style, lines }: UiText, width: number): string[] => tex
 function lettersThatFit(node: UiText, width: number): UiText {
   const { text, style, lines, leastSize } = node;
   if (leastSize === undefined) return node;
-  const widest = largest((lines === 1 ? [text] : text.split(" ")).map((part) => textWidth(part, style)));
-  if (widest <= width + 0.5) return node;
-  const size = Math.max(leastSize, Math.floor((style.size * width) / widest));
+  const sizeFor = (part: string) =>
+    Math.min(style.size, Math.floor((style.size * (width + 0.5)) / textWidth(part, style)));
+  const onOneLine = sizeFor(text);
+  const longestWord = Math.min(...text.split(" ").map(sizeFor));
+  const size = Math.max(leastSize, lines === 1 || onOneLine >= leastSize ? onOneLine : longestWord);
+  if (size === style.size) return node;
   return { ...node, style: { ...style, size, spacing: style.spacing && (style.spacing * size) / style.size } };
 }
 

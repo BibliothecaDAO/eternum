@@ -68,6 +68,7 @@ it("wipes no drawing with a later one, and draws none over another", () => {
       void written.push({ left: at!.x, top: at!.y, width: region!.max.x, height: region!.max.y }),
   });
   const placed: Area[] = [];
+  const wiped: Area[] = [];
   squaresAndWords(SQUARES, 120, 180).forEach(([width, height], index) => {
     const sprite = atlas.sprite(String(index), width, height, () => {})!;
     const before = placed.slice(0, index - (index % 7));
@@ -75,9 +76,10 @@ it("wipes no drawing with a later one, and draws none over another", () => {
     if (index % 7 < 6) return;
     written.length = 0;
     atlas.flush();
-    expect(before.filter((drawing) => written.some((strip) => covers(strip, drawing)))).toEqual([]);
+    wiped.push(...before.filter((drawing) => written.some((strip) => covers(strip, drawing))));
   });
-  expect(placed.flatMap((one, index) => placed.slice(index + 1).filter((other) => covers(one, other)))).toEqual([]);
+  const over = placed.flatMap((one, index) => placed.slice(index + 1).filter((other) => covers(one, other)));
+  expect({ drawn: placed.length, wiped, over }).toEqual({ drawn: SQUARES.length + 120, wiped: [], over: [] });
 });
 
 it("holds every word of a long window on a phone beside its large frame, once the tallest are placed first", () => {
