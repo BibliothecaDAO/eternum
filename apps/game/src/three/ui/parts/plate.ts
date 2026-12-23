@@ -30,8 +30,11 @@ const halfAcross = ({ width = Infinity, height = Infinity }: UiBox): number => {
   return across / 2;
 };
 
-export const roomIn = ({ frame }: UiLook, face: NonNullable<PlateOptions["face"]>, pad: UiInsets): UiInsets =>
-  face in OF_THE_SKIN ? insideFrame(frame[OF_THE_SKIN[face as keyof typeof OF_THE_SKIN]], pad) : pad;
+export const roomIn = ({ frame, ends }: UiLook, face: NonNullable<PlateOptions["face"]>, pad: UiInsets): UiInsets => {
+  if (!(face in OF_THE_SKIN)) return pad;
+  const surface = OF_THE_SKIN[face as keyof typeof OF_THE_SKIN];
+  return insideFrame(frame[surface], pad, ends[surface]);
+};
 
 export const plateOf = (look: UiLook) => {
   const drawingOf = (face: NonNullable<PlateOptions["face"]>, pressable: boolean): UiFace => {

@@ -94,6 +94,7 @@ export class UiCanvas implements UiPainter {
   private count = 0;
   private ratio = 1;
   private raster = 1;
+  private stretch = 1;
   private move = STILL;
   private drawnStrength = 1;
   private full = false;
@@ -129,16 +130,20 @@ export class UiCanvas implements UiPainter {
   }
 
   moved(by: UiMove, draw: () => void): void {
-    const { move, raster, drawnStrength } = this;
+    const { move, raster, stretch, drawnStrength } = this;
     const scale = move.scale * by.scale;
     const [x, y] = [move.x + by.x * move.scale, move.y + by.y * move.scale];
     this.move = scale === 1 ? { x: this.snap(x), y: this.snap(y), scale } : { x, y, scale };
     this.drawnStrength *= by.strength ?? 1;
-    if (by.strength === undefined)
+    if (by.strength !== undefined) this.stretch *= by.scale;
+    else {
+      this.stretch = 1;
       this.raster = this.ratio * Math.max(1 / RASTER_STEPS, Math.round(scale * RASTER_STEPS) / RASTER_STEPS);
+    }
     draw();
     this.move = move;
     this.raster = raster;
+    this.stretch = stretch;
     this.drawnStrength = drawnStrength;
   }
 
@@ -402,7 +407,8 @@ export class UiCanvas implements UiPainter {
     }
     const { move } = this;
     const [left, top] = [this.snap(move.x + x * move.scale), this.snap(move.y + y * move.scale)];
-    const box = { x: left, y: top, width: width / this.ratio, height: height / this.ratio };
+    const shown = this.stretch / this.ratio;
+    const box = { x: left, y: top, width: width * shown, height: height * shown };
     this.put(
       { ...box, source: this.atlas.sourceOf(sprite), fill: tint, kind: KIND.sprite, edge: grey ? 1 : 0 },
       this.onScreen(clip),

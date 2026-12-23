@@ -9,16 +9,17 @@ export type UiFace = Readonly<Record<Exclude<SkinState, "pressed">, UiPaint>>;
 export interface UiFaces {
   surface: Readonly<Record<SurfaceName, UiFace>>;
   frame: Readonly<Record<SurfaceName, number>>;
+  ends: Readonly<Record<SurfaceName, number>>;
   disc: Readonly<Record<DiscName, UiFace>>;
 }
 
 export const FACE_RADIUS = 6;
 
-export const insideFrame = (edge: number, [top, right, bottom, left]: UiInsets): UiInsets => [
+export const insideFrame = (edge: number, [top, right, bottom, left]: UiInsets, ends = 0): UiInsets => [
   top + edge,
-  right + edge,
+  right + edge + ends,
   bottom + edge,
-  left + edge,
+  left + edge + ends,
 ];
 
 export const groundOf = ({ surface }: Pick<UiFaces, "surface">, pressable: boolean): UiFace =>
@@ -87,5 +88,6 @@ const inEach = <Name extends string, Given, Told>(given: Readonly<Record<Name, G
 export const KIT_FACES: UiFaces = {
   surface: inEach(UI_SKIN.surface, (face) => faceOf(face, FACE_RADIUS)),
   frame: inEach(UI_SKIN.surface, ({ edge = 0 }) => edge),
+  ends: inEach(UI_SKIN.surface, ({ ends = 0 }) => ends),
   disc: inEach(UI_SKIN.disc, (face) => faceOf(face, Infinity)),
 };

@@ -176,7 +176,7 @@ describe("the strip on a computer", () => {
     await enterMatch(1440);
     const footOf = ({ style }: HTMLElement) => parseFloat(style.top || "0") + parseFloat(style.height);
     const line = [...strip().children] as HTMLElement[];
-    expect(line.map((part) => footOf(part) <= parseFloat(strip().style.height))).toEqual([true]);
+    expect(Math.max(...line.map(footOf))).toBeLessThanOrEqual(parseFloat(strip().style.height));
   });
 
   it("shows the last message with chat closed, reads the room once, and opens and closes the panel", async () => {

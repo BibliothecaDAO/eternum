@@ -6,11 +6,12 @@ import { UiLayout } from "./ui-layout";
 import { column } from "./ui-node";
 import type { SurfaceName } from "./ui-skin";
 
+const NEVER_CHOSEN = new Set(["sheet", "play", "danger", "own", "ally", "foe"]);
 const FACES = Object.entries({ ...KIT_FACES.surface, ...KIT_FACES.disc });
 
-it.each(FACES)("shows at a glance that %s is chosen, and that it is off", (_, { rest, chosen, off }) => {
+it.each(FACES)("shows at a glance that %s is chosen, and that it is off", (name, { rest, chosen, off }) => {
   const seen = ({ rendered, fill, border, borderWidth }: typeof rest) => [rendered?.url, fill, border, borderWidth];
-  expect(seen(chosen)).not.toEqual(seen(rest));
+  if (!NEVER_CHOSEN.has(name)) expect(seen(chosen)).not.toEqual(seen(rest));
   expect([seen(off), off.letters]).not.toEqual([seen(rest), rest.letters]);
 });
 

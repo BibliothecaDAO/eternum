@@ -1,5 +1,6 @@
 import type { GloryTier } from "@bibliothecadao/types";
 
+import { insideFrame } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, text, type UiBox, type UiNode, unseen, withAlpha } from "../ui-node";
 import { gloryFrameOf } from "./glory-frame";
@@ -66,7 +67,7 @@ const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions, squeeze
       gap,
       align: "center",
       shrink: true,
-      ...(asButton && { height: AS_BUTTON.height, pad: AS_BUTTON.pad }),
+      ...(asButton && { height: AS_BUTTON.height, pad: insideFrame(0, AS_BUTTON.pad, look.ends.secondary) }),
       paint: asButton
         ? look.surface.secondary.rest
         : press && { fill: withAlpha(look.hover, 0), radius: look.radius.control },

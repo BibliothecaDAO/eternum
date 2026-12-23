@@ -145,3 +145,15 @@ it("thins everything a view draws by the view's own strength, a view within a vi
     [0.25, 0.125, 0.5],
   ]);
 });
+
+it("shrinks a word with the window it opens in", () => {
+  drawWithAnyPen();
+  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
+  canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+  canvas.paint((painter) => {
+    painter.line(0, 0, NAME.text, NAME, PAGE);
+    painter.moved({ x: 0, y: 0, scale: 0.5, strength: 1 }, () => painter.line(0, 0, NAME.text, NAME, PAGE));
+  });
+  const box = canvas.mesh.geometry.getAttribute("uiRect");
+  expect([box.getZ(1) / box.getZ(0), box.getW(1) / box.getW(0)]).toEqual([0.5, 0.5]);
+});

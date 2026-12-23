@@ -74,7 +74,6 @@ const armySkinCard = (
   pictureOnly: boolean,
 ): UiBox =>
   card({
-    inPanel: true,
     key: id,
     title: name,
     pictureUrl: iconUrl(icon, 128),

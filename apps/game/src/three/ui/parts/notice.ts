@@ -62,7 +62,7 @@ export const noticeOf =
       lastsMs !== undefined &&
       row([barOf(look)({ value: 1, max: 1, tint, height: LASTS, grow: 1 })], { runsOut: lastsMs });
     return column([row(inside, { grow: 1, gap, pad, align: "center" }), left], {
-      pad: insideFrame(look.frame.notice, [0, 0, 0, 0]),
+      pad: insideFrame(look.frame.notice, [0, 0, 0, 0], look.ends.notice),
       paint: (urgent || tint === "bad" ? look.surface.danger : look.surface.notice).rest,
       element,
     });

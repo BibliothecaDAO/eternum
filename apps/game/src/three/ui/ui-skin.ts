@@ -14,6 +14,7 @@ interface Worn {
 }
 export interface SkinFace extends Worn {
   edge?: number;
+  ends?: number;
   light?: string;
   sinks?: number;
   tall?: { over: number; piece: string };

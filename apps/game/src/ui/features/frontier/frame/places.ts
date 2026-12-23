@@ -9,6 +9,7 @@ import { art, HUD_PART, part } from "./frame-marks";
 
 const TAB_HEIGHT = 50;
 const FAINT = 0.6;
+const BAR_PAD = [0, 0, 6, 0] as const;
 const LAYER_PILL = 132;
 
 export interface PlaceView {
@@ -87,6 +88,7 @@ export const tabBar = (
   return kitOf(look).panel({
     face: "panel",
     width,
+    pad: BAR_PAD,
     label: words.hud.places,
     attributes: { ...HUD_PART, role: "navigation" },
     body: [

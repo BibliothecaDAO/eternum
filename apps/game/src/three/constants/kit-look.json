@@ -74,6 +74,7 @@
     },
     "secondary": {
       "piece": "plate",
+      "ends": 8,
       "letters": "light",
       "fill": "#33363f",
       "sinks": 2,
@@ -102,6 +103,7 @@
     },
     "notice": {
       "piece": "plate",
+      "ends": 8,
       "letters": "light",
       "fill": "#33363f",
       "states": { "off": { "letters": "off" } },

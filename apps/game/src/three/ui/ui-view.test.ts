@@ -548,7 +548,15 @@ it("keeps a chat on its newest line, says when the reader leaves it or comes bac
   const topOf = (line: number) => {
     let top = Number.NaN;
     const note = (_x: number, y: number, said: string) => void (said === `Line ${line}` && (top = y));
-    view.draw({ plate: () => {}, ring: () => {}, moved: (_by, draw) => draw(), image: () => {}, line: note });
+    view.draw({
+      plate: () => {},
+      ring: () => {},
+      mist: () => {},
+      holds: () => true,
+      moved: (_by, draw) => draw(),
+      image: () => {},
+      line: note,
+    });
     return top;
   };
   const isSeen = (line: number) => topOf(line) >= 0 && topOf(line) < 100;
