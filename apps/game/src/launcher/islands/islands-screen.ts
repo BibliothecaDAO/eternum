@@ -3,8 +3,7 @@ import { sharedWords } from "@bibliothecadao/types";
 import type { Island } from "@/three/launcher/island-ports";
 import type { IslandsPlace } from "@/three/launcher/islands";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { spinner } from "@/three/ui/parts/spinner";
-import { outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { loadingRows, outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { AGE_EMBLEM } from "@/ui/design-system/icon-meaning";
@@ -46,7 +45,6 @@ const EDGE = 8;
 const ROW_GAP = 6;
 const HEADING_GAP = 8;
 const EMBLEM = 28;
-const RING = 32;
 const LIST = {
   phone: { rowHeight: 54, rowsInSight: 2.5 },
   desktop: { rowHeight: 60, width: 340 },
@@ -121,17 +119,13 @@ const standAt = (node: UiBox, [x, y]: readonly [number, number], { width, top: h
   return { ...node, offset: [left, top] };
 };
 
-const waitingRing = (): UiBox =>
-  column([spinner(TONE.ink, RING)], {
-    element: { tag: "div", label: words.launcherHome.games, attributes: { role: "status" } },
-  });
-
 const isAnyOpen = (games: IslandGames): boolean => ISLANDS.some((island) => games[island].length > 0);
 
 const onTheIslands = (facts: IslandsFacts, screen: PlaceScreen, signAt: SignAt, room: Room): UiChildren => {
   const { games, failure } = facts;
   const middle = [room.width / 2, (room.top + room.foot) / 2] as const;
-  if (games === null) return [standAt(failure ? failurePlate(failure) : waitingRing(), middle, room)];
+  if (games === null)
+    return [standAt(failure ? failurePlate(failure) : loadingRows(words.launcherHome.games, "ring"), middle, room)];
   const closed = ISLANDS.filter((island) => games[island].length === 0);
   const listAt = screen.phone ? ([room.width / 2, room.foot] as const) : signAt("frontier", screen);
   return [

@@ -134,18 +134,27 @@ afterEach(async () => {
 const open = async (at: string, width?: number) =>
   (await openLauncherPage({ "/results/:id": <SeasonView /> }, { at, width })).page;
 const resultIn = (page: HTMLElement) => page.querySelector('[data-result="read"]')?.textContent;
+const openOn = async (page: HTMLElement, plate: string) => {
+  await settled(() => expect(buttonSaying(page, plate)).toBeDefined());
+  await press(page, plate);
+};
+const openResult = (page: HTMLElement) => openOn(page, words.recap.season);
 const boardIn = (page: HTMLElement) => page.querySelector("[data-roster]")?.textContent;
 
 it.each([390, 1440])("draws Season 1 from its saved board with no shard listed, at %ipx", async (width) => {
   const page = await open(SEASON_ONE, width);
+  await openOn(page, words.season.gloryLeaderboard);
   await settled(() => expect(boardIn(page)).toContain("Volcanic"));
-  expect(page.textContent).toContain(words.aspectPage.won("Havoc"));
-  expect([...page.querySelectorAll("[data-aspect-id]")].map((card) => card.getAttribute("data-height"))).toEqual(
-    width === 390 ? ["10000", "4925", "3497", "1077"] : ["1077", "4925", "10000", "3497"],
-  );
+  expect(page.querySelector("[data-outcome]")?.textContent).toBe(words.aspectPage.won("Havoc"));
+  expect([...page.querySelectorAll("[data-aspect-id]")].map((card) => card.getAttribute("data-height"))).toEqual([
+    "1077",
+    "4925",
+    "10000",
+    "3497",
+  ]);
   expect(boardIn(page)).toContain(words.season.globalRoster(1204));
   expect(boardIn(page)).toContain(words.recap.seasonOneScale);
-  expect(page.querySelector("[data-result]")).toBeNull();
+  expect(buttonSaying(page, words.recap.season)).toBeUndefined();
 });
 
 it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds, and shares them", async () => {
@@ -154,6 +163,7 @@ it("gives a Season 1 player their place in their Aspect, Glory, LORDS and deeds,
   names.row = 37;
   signIn();
   const page = await open(SEASON_ONE);
+  await openResult(page);
   await settled(() => expect(resultIn(page)).toContain("Ungrim"));
   const field = words.recap.ofAspectRealms("264", "Havoc");
   for (const [value, caption] of [
@@ -186,6 +196,7 @@ it("shows a player of a listed ended season their place and what they did", asyn
   shard.isListed = true;
   signIn();
   const page = await open(LISTED);
+  await openResult(page);
   await settled(() => expect(resultIn(page)).toContain(`2nd${words.recap.ofRealms("2")}`));
   expect(resultIn(page)).toContain(`60${words.result.sitesCleared}`);
 });
@@ -195,6 +206,7 @@ it("tells a prized player's prize apart from the LORDS they earned in play", asy
   prized.is = true;
   signIn();
   const page = await open(LISTED);
+  await openResult(page);
   await settled(() => expect(resultIn(page)).toContain(`30,000 ${sharedWords.lords}${words.recap.prize}`));
   expect(resultIn(page)).toContain(`1.5K${sharedWords.lords}`);
 });
@@ -207,6 +219,7 @@ it.each([
   Object.assign(shard, { isListed: true, isRace, isDown: true });
   signIn();
   const page = await open(LISTED);
+  if (isRace) await openResult(page);
   await settled(() => expect(buttonSaying(page, words.tryAgain)).toBeDefined());
   await settled(() =>
     expect(
