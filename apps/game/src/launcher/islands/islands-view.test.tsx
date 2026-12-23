@@ -15,7 +15,7 @@ import { PlacePage } from "../place-page";
 
 const CLOSED = words.launcherIslands.closed;
 const { blitz, frontier } = sharedWords.gameModeNames;
-const OPEN: BlitzQueue = { window: { open: true, opensAt: null, closesAt: null }, place: null, match: null };
+const OPEN: BlitzQueue = { window: { open: true, closesAt: null }, place: null, match: null };
 const CLOSED_QUEUE: BlitzQueue = { ...OPEN, window: { ...OPEN.window, open: false } };
 const CHAIN = "0x5245414c4d53";
 const JOINED = "2027-01-01T19:00:00.000Z";

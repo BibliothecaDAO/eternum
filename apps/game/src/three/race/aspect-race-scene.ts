@@ -1,7 +1,6 @@
 import {
   AmbientLight,
   Color,
-  type ColorRepresentation,
   DirectionalLight,
   Fog,
   HemisphereLight,
@@ -11,8 +10,6 @@ import {
   Scene,
   type Vector3,
 } from "three";
-import type Node from "three/src/nodes/core/Node.js";
-import { mix, screenUV, uniform } from "three/tsl";
 
 import { WorldAtmosphereController } from "@/three/effects/world-atmosphere-controller";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
@@ -31,6 +28,7 @@ import {
   createAspectRaceTerrainRequests,
   frameAspectRaceCamera,
   RACE_DAYLIGHT_PROGRESS,
+  RACE_TOWER_HEXES,
   type RaceDeep,
   raceDeepFloor,
   type RaceLook,
@@ -39,7 +37,6 @@ import {
 import type { RaceDisplay } from "./race-display";
 
 const SETTLED_AFTER_SECONDS = 60;
-const MIST_FROM = 0.32;
 
 export interface RaceWorld {
   scene: Scene;
@@ -47,7 +44,6 @@ export interface RaceWorld {
   terrain: ProceduralTerrain;
   atmosphere: WorldAtmosphereController;
   hyperstructures: HyperstructureModel;
-  towers: RaceLook["towers"];
   towerHeights: readonly number[];
   entries: readonly RaceTowerEntry[];
 }
@@ -77,10 +73,8 @@ export async function createRaceWorld(input: RaceWorldInput): Promise<RaceWorld>
     scene.add(terrain.object3d);
     atmosphere = createWorldLighting(scene, target, display, look);
     sky.set(look.fog.color);
-    if (look.skyTop !== undefined) scene.backgroundNode = mistSky(look.skyTop, look.fog.color);
-    hyperstructures = createHyperstructures(scene, look.towers.length);
-    const { towers } = look;
-    const world = { ...built, towers, atmosphere, scene, camera, hyperstructures, entries: input.standings };
+    hyperstructures = createHyperstructures(scene);
+    const world = { ...built, atmosphere, scene, camera, hyperstructures, entries: input.standings };
     standTowers(world, input.standings, input.finishHeight);
     await compile(scene, scene);
     return world;
@@ -94,7 +88,7 @@ export async function createRaceWorld(input: RaceWorldInput): Promise<RaceWorld>
 
 export function standTowers(world: RaceWorld, entries: readonly RaceTowerEntry[], finishHeight: number): void {
   world.entries = entries;
-  applyTowers(world, entries, finishHeight);
+  applyTowers(world.hyperstructures, world.towerHeights, entries, finishHeight);
 }
 
 export function advanceRaceWorld(world: RaceWorld, seconds: number): void {
@@ -106,21 +100,12 @@ export function settleRaceWorld(world: RaceWorld): void {
   advanceRaceWorld(world, SETTLED_AFTER_SECONDS);
 }
 
-export function disposeRaceWorld({ scene, hyperstructures, terrain, atmosphere }: RaceWorld): void {
-  (scene.backgroundNode as Node | null)?.dispose();
-  scene.backgroundNode = null;
+export function disposeRaceWorld({ hyperstructures, terrain, atmosphere }: RaceWorld): void {
   hyperstructures.group.removeFromParent();
   hyperstructures.dispose();
   terrain.dispose();
   atmosphere.dispose();
 }
-
-const mistSky = (top: ColorRepresentation, mist: ColorRepresentation): Node<"vec3"> =>
-  mix(
-    uniform(new Color(top)),
-    uniform(new Color(mist)),
-    screenUV.y.div(MIST_FROM).clamp(0, 1),
-  ) as unknown as Node<"vec3">;
 
 async function createWorldTerrain(
   deep: RaceDeep,
@@ -135,7 +120,7 @@ async function createWorldTerrain(
     const origin = worldOrigin();
     const requests = createAspectRaceTerrainRequests(deep, look, origin);
     const fields = requests.map((request) => new TerrainField(request));
-    const towerHeights = look.towers.map((hex) => {
+    const towerHeights = RACE_TOWER_HEXES.map((hex) => {
       const worldCol = hex.col + origin.col;
       const worldRow = hex.row + origin.row;
       const field = fields.find((candidate) => candidate.ownsCell(worldCol, worldRow));
@@ -163,10 +148,7 @@ function createWorldLighting(
   const hemisphere = new HemisphereLight();
   const sun = new DirectionalLight();
   configureWorldSunShadows(sun, display.shadows, display.shadowMapSize);
-  const front = new DirectionalLight(0xffe0b4, 2.4);
-  front.position.set(target.x - 6, target.y + 4, target.z + 20);
-  front.target.position.copy(target);
-  scene.add(ambient, hemisphere, sun, sun.target, front, front.target);
+  scene.add(ambient, hemisphere, sun, sun.target);
   const fog = new Fog(look.fog.color, look.fog.near, look.fog.far);
   scene.fog = fog;
   const atmosphere = new WorldAtmosphereController(scene, sun, hemisphere, ambient, fog);
@@ -175,8 +157,8 @@ function createWorldLighting(
   return atmosphere;
 }
 
-function createHyperstructures(scene: Scene, count: number): HyperstructureModel {
-  const model = new HyperstructureModel(count);
+function createHyperstructures(scene: Scene): HyperstructureModel {
+  const model = new HyperstructureModel(RACE_TOWER_HEXES.length);
   isolatePooledMaterials(model);
   scene.add(model.group);
   return model;
@@ -199,16 +181,17 @@ function isolatePooledMaterials(model: HyperstructureModel): void {
 }
 
 function applyTowers(
-  { hyperstructures: model, towers, towerHeights }: RaceWorld,
+  model: HyperstructureModel,
+  towerHeights: readonly number[],
   entries: readonly RaceTowerEntry[],
   finishHeight: number,
 ): void {
-  const count = Math.min(entries.length, towers.length);
+  const count = Math.min(entries.length, RACE_TOWER_HEXES.length);
   model.setCount(count);
   const yaw = resolveStructureRotationY([HYPERSTRUCTURE_MODEL_PATH], 0);
   for (let index = 0; index < count; index += 1) {
     const entry = entries[index]!;
-    const hex = towers[index]!;
+    const hex = RACE_TOWER_HEXES[index]!;
     const { x, z } = latticeToWorld(hex.col, hex.row);
     const y = towerHeights[index] ?? 0;
     model.setMatrixAt(index, new Matrix4().makeRotationY(yaw).setPosition(x, y, z));

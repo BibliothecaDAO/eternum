@@ -86,7 +86,7 @@ const pickedFrom = (games: IslandGames, key: string | null): IslandGame | null =
 export const useIslandsFacts = () => {
   const facts = usePlayFacts();
   const frontier = useFrontierGames(facts);
-  const blitz = useBlitzIsland(facts.signedIn, facts.now);
+  const blitz = useBlitzIsland(facts.signedIn);
   const purse = usePurse();
   const ways = usePlaceDoors();
   const [pickedKey, pick] = useState<string | null>(null);

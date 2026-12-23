@@ -1050,7 +1050,7 @@ export const LAB_SEASON_ROWS = {
   ],
 };
 
-const BLITZ_OPENS_IN = 12 * 60 + 40;
+const BLITZ_CLOSES_IN = 12 * 60 + 40;
 let labQueuePlace: BlitzQueue["place"] = null;
 export const labBlitzQueue = (screen: LabScreen, method: string): BlitzQueue => {
   if (method === "POST") labQueuePlace = { joinedAt: new Date(NOW * 1000).toISOString(), found: 3, noMatch: false };
@@ -1058,7 +1058,7 @@ export const labBlitzQueue = (screen: LabScreen, method: string): BlitzQueue => 
   const open = screen === "blitz-open";
   const at = (seconds: number) => new Date((NOW + seconds) * 1000).toISOString();
   return {
-    window: { open, opensAt: open ? null : at(BLITZ_OPENS_IN), closesAt: open ? at(BLITZ_OPENS_IN) : null },
+    window: { open, closesAt: open ? at(BLITZ_CLOSES_IN) : null },
     place: labQueuePlace,
     match: null,
   };

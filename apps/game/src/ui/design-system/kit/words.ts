@@ -1162,6 +1162,7 @@ const SEASON_BOARD_WORDS = {
   altarLine: (charge: number, threshold: number) => `${BOON_BAR}: ${altarCharge(charge, threshold)}`,
   effectsLoading: "Loading status…",
   progress: raceProgress,
+  goal: (height: number) => `Goal: ${raceProgress(height)}`,
   player: PLAYER,
 } as const;
 const RESEARCHING = "Researching…";
@@ -1813,6 +1814,7 @@ const WORDS = {
   connect: "Connect",
   signIn: SIGN_IN,
   dev: "Dev",
+  enterRealm: "Enter Realm",
   /** Go into a Blitz game the player is on. */
   enter: "Enter",
   /** Look at a Blitz game the player is not on. */
@@ -2031,6 +2033,7 @@ const SEASON_WORDS = {
   allPlayers: "All",
   gloryLeaderboard: "Glory leaderboard",
   globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
+  yourStanding: "Your standing",
   noRealmYet: "Create a Realm to join an Aspect.",
 } as const;
 

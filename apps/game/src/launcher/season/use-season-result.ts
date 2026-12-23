@@ -14,6 +14,7 @@ import {
 } from "@bibliothecadao/types";
 
 import { usePlayerNames } from "@/hooks/use-player-profile";
+import { ageOf } from "@/shell/play/ages";
 import {
   type AspectSeasonGame,
   type DirectoryGame,
@@ -122,6 +123,7 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
       open: playerLink(entry.address),
     });
   return {
+    gameName: ageOf("frontier").name,
     status: seasonEnded(season),
     over: true,
     seeSeason: null,
@@ -130,9 +132,13 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
         ? { line: words.aspectPage.won(names.text(winner.address)), aspect: null }
         : null,
     note: null,
+    players: season.player_count,
+    newsUnread: false,
+    goal: null,
     cards: [],
     board: 0,
     roster: boardRoster(board, rowOf),
+    standing: null,
     result: board.data && own ? boardResultOf(season, board.data, own, names.text(own.address)) : null,
   };
 };

@@ -75,7 +75,7 @@ export interface PrizePoolStanding {
   share: bigint | null;
 }
 
-export function prizePoolStandings(home: bigint | null, winner: bigint | null, rows: RaceRows): PrizePoolStanding[] {
+export function prizePoolStandings(home: bigint, winner: bigint | null, rows: RaceRows): PrizePoolStanding[] {
   const pools = threePools({ winner }, rows);
   return pools.map((pool) => {
     const lords = RACE_POOL_LORDS[pool.name];

@@ -47,7 +47,7 @@ export const prizesPage = (
   });
 };
 
-export const prizesInside = (pools: readonly PrizePoolStanding[], look: UiLook, width: number): UiBox => {
+const prizesInside = (pools: readonly PrizePoolStanding[], look: UiLook, width: number): UiBox => {
   const beside = width >= BESIDE_FROM;
   return (beside ? row : column)(
     [
@@ -60,9 +60,6 @@ export const prizesInside = (pools: readonly PrizePoolStanding[], look: UiLook, 
     { gap: beside ? 20 : 8, align: beside ? "center" : undefined },
   );
 };
-
-export const wholePrizeOf = (pools: readonly PrizePoolStanding[]): string =>
-  wholeLords(pools.reduce((sum, { lords }) => sum + lords, 0n));
 
 const wholePrize = (pools: readonly PrizePoolStanding[], look: UiLook): UiBox =>
   kitOf(look).figure({

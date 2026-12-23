@@ -1,56 +1,40 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 
-import { wholePrizeOf } from "@/ui/features/frontier/achievements/prizes-screen";
-
+import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
+import { useNewsWindow } from "../windows/news-card";
 import { useBuiltPlace } from "../standing";
-import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
 import { seasonScreen } from "./season-screen";
-import { BoardWindow, PastSeasonsWindow, PrizesWindow, ResultWindow } from "./season-windows";
-import { useSeasonPrizes } from "./use-season-prizes";
 import { useSeasonView } from "./use-season-view";
 
-type Opened = "board" | "past" | "prizes" | "result";
-
 export const SeasonView = () => {
+  const navigate = useNavigate();
   const { id = null } = useParams();
+  const news = useNewsWindow();
   const purse = usePurse();
-  const ways = usePlaceDoors();
   const place = useBuiltPlace("season");
-  const [opened, setOpened] = useState<Opened | null>(null);
-  const { season, view, chooseBoard, towers, finishHeight } = useSeasonView(id);
-  const pools = useSeasonPrizes(season?.status === "Live" ? season : null);
+  const { view, chooseBoard, towers, finishHeight } = useSeasonView(news.unread, id);
   const standings = JSON.stringify([towers, finishHeight]);
   useEffect(() => {
     const [entries, goal] = JSON.parse(standings) as [typeof towers, number];
     place?.standTowers(entries, goal);
   }, [place, standings]);
-  useEffect(() => {
-    setOpened(null);
-  }, [id]);
-  const past = view.state === "race" ? view.past : [];
   usePlaceView((screen) =>
     seasonScreen(
-      { view, feet: place?.feet(screen) ?? [], prize: pools && wholePrizeOf(pools), purse, ways },
+      view,
+      place?.feet(screen) ?? [],
       {
-        openBoard: (board) => {
-          chooseBoard(board);
-          setOpened("board");
-        },
-        openPast: past.length > 0 ? () => setOpened("past") : null,
-        openPrizes: () => setOpened("prizes"),
-        openResult: () => setOpened("result"),
+        play: () => navigate("/"),
+        invite: () => navigate(REFERRALS_PATH),
+        open: (path) => navigate(path),
+        readNews: news.show,
+        chooseBoard,
       },
+      purse,
       screen,
     ),
   );
-  const close = () => setOpened(null);
-  if (view.state !== "race") return null;
-  if (opened === "board") return <BoardWindow race={view.race} chooseBoard={chooseBoard} close={close} />;
-  if (opened === "past") return <PastSeasonsWindow past={past} close={close} />;
-  if (opened === "prizes" && pools) return <PrizesWindow pools={pools} close={close} />;
-  if (opened === "result" && view.race.result) return <ResultWindow result={view.race.result} close={close} />;
-  return null;
+  return news.window;
 };
