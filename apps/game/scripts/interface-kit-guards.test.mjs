@@ -27,12 +27,10 @@ const hitsOf = async (source, path = SCREEN) => {
 };
 
 describe("a screen of the three.js interface is made of the kit's parts", () => {
-  it("refuses a plate, a frame, a button, a link, a colour, letters, a gap off the scale and a mesh of its own", async () => {
+  it("refuses a face, a button, a link, a colour, letters, a gap off the scale and a mesh of its own", async () => {
     const drawn = [
       "row([], { paint: face })",
       "row([], { hover: face })",
-      "plate(row([name]))",
-      "kitOf(look).plate(row([name]), { face: 'gold' })",
       "row([name], { element: { tag: 'button', press: go } })",
       "row([name], { element: { tag: href ? 'a' : 'div', href } })",
       "withAlpha(tone.good, 0.5)",
@@ -44,8 +42,6 @@ describe("a screen of the three.js interface is made of the kit's parts", () => 
     expect(await Promise.all(drawn.map((code) => hitsOf(`${KIT_IMPORT}export const a = ${code};`)))).toEqual([
       ["face"],
       ["face"],
-      ["frame"],
-      ["frame"],
       ["press"],
       ["press"],
       ["colour"],
@@ -54,6 +50,12 @@ describe("a screen of the three.js interface is made of the kit's parts", () => 
       ["room"],
       ["mesh"],
     ]);
+  });
+
+  it("refuses what draws the kit's elements, and leaves a screen their types", async () => {
+    const hitsOfImport = (words) => hitsOf(`import ${words} from "@/three/ui/parts/plate";`);
+    expect(await hitsOfImport("{ plateOf }")).toEqual(["inside"]);
+    expect(await hitsOfImport("type { PlateOptions }")).toEqual([]);
   });
 
   it("lets a screen lay parts out on the spacing scale, in the look's own roles and tones", async () => {

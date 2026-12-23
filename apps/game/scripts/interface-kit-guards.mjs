@@ -15,13 +15,13 @@ const TEXT_ROLES = /^type$/i;
 const FACES = new Set(["hover", "paint"]);
 const ROOMS = new Set(["gap", "leastSidePad", "pad"]);
 const DRAWN = /(Mesh|Material)$/;
-const FRAMED_BY = ["box", "options"];
+const INSIDE_THE_KIT = /(^|\/)ui\/parts\//;
 const PRESSED_TAGS = new Set(["a", "button"]);
 
 const messages = {
   face: "A screen paints no plate of its own: use a part of the interface kit (src/three/ui), or give the kit the part that is missing.",
-  frame:
-    "A screen frames nothing by hand: use the kit's element that is already framed (panel, card, chip, notice, messageCard), or give the kit the one that is missing.",
+  inside:
+    "A screen takes the kit's elements from ui-kit (panel, card, chip, notice, messageCard), never what draws them: give the kit the one that is missing.",
   press:
     "A screen builds no button or link of its own: use the kit's button, iconButton, listRow or card, or give the kit the part that is missing.",
   colour: "A screen makes no colour of its own: name a tint or a tone of the interface kit's look.",
@@ -70,8 +70,9 @@ const composesParts = {
     const hits = [];
     const hit = (node, messageId) => hits.push({ node, messageId });
     return {
-      ImportDeclaration({ source }) {
-        readsKit ||= FROM_KIT.test(source.value);
+      ImportDeclaration(node) {
+        readsKit ||= FROM_KIT.test(node.source.value);
+        if (INSIDE_THE_KIT.test(node.source.value) && node.importKind !== "type") hit(node, "inside");
       },
       Property(node) {
         const name = nameOf(node);
@@ -83,7 +84,6 @@ const composesParts = {
       },
       CallExpression(node) {
         if (COLOUR_MAKERS.has(node.callee.name)) hit(node, "colour");
-        if (calledName(node) === "plate" && node.arguments.length <= FRAMED_BY.length) hit(node, "frame");
       },
       NewExpression(node) {
         if (DRAWN.test(node.callee.name ?? "")) hit(node, "mesh");

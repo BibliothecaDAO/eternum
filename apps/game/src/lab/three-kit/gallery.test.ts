@@ -48,7 +48,6 @@ it.each([
 
 const NOT_DOUBLES = {
   "bigTitle is read": "A big title sizes itself to its place and is traced over the scene",
-  "plate is chip": "A plate frames any body its caller gives; a chip is one figure or word",
 };
 
 const shapeOf = (node: UiNode | false | null | undefined): string => {

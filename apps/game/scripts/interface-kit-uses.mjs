@@ -4,7 +4,7 @@ const KIT_MODULE = /(^|\/)three\/ui\/ui-kit$|^\.\.?\/ui\/ui-kit$/;
 const NO_SCREEN = /\.test\.tsx?$|^apps\/game\/src\/(three\/ui|lab|testing|shell\/lab|ui\/features\/debug)\//;
 
 export const SINGLE_USES = {
-  hexagon: { comparedWith: "plate", reason: "The minimap's ground is hexagons; a plate has four corners" },
+  hexagon: { comparedWith: "panel", reason: "The minimap's ground is hexagons; a panel has four corners" },
   mapMark: { comparedWith: "mark", reason: "The minimap's marks scale with the map; a mark has fixed sizes" },
   mapLabel: { comparedWith: "chip", reason: "The labels over the map's armies and sites have one drawer" },
   messageCard: {

@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 
 import { hudLook } from "../hud-look";
-import { kitOf } from "../ui-kit";
 import { row } from "../ui-node";
+import { plateOf } from "./plate";
 
 const look = hudLook("frontier", false);
-const { plate } = kitOf(look);
+const plate = plateOf(look);
 const press = () => {};
 const pressed = row([], { element: { tag: "button", press } });
 

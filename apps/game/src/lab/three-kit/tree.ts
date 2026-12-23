@@ -4,7 +4,8 @@ import type { PartSamples } from "./gallery";
 
 export const treeSamples: PartSamples = ({ kit, look, width }) => {
   const said = (words: string) => text(words, look.type.label, look.tone.ink);
-  const card = (words: string) => kit.plate(row([said(words)], { height: 40, align: "center", justify: "center" }));
+  const card = (words: string) =>
+    kit.panel({ face: "panel", height: 40, align: "center", justify: "center", body: [said(words)] });
   return (["down", "across"] as const).map((direction) =>
     kit.tree({
       direction,
