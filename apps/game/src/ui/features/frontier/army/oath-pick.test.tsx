@@ -95,7 +95,7 @@ const swear = () => document.querySelector<HTMLButtonElement>("[data-oath-swear]
 const question = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
 const answer = (button: "cancel" | "verb") =>
   act(async () =>
-    host
+    document
       .querySelector<HTMLButtonElement>(`[role="alertdialog"] button${button === "verb" ? ":last-child" : ""}`)!
       .click(),
   );

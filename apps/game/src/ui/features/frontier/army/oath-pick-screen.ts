@@ -83,7 +83,7 @@ const slotLine = ({ army, progress, pick }: OathPickView): string =>
     Math.min(pick.held.length + 1, progress.oath_slots),
     progress.oath_slots,
     formatAmount(army.troops),
-    frontierTroopName(army.troopsFact.category),
+    frontierTroopName(army.troopsFact.category)!,
   );
 
 const rerollCost = (held: number, look: HudLook): UiBox =>
