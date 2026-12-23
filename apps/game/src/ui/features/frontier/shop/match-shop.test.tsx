@@ -9,6 +9,7 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeFragmentConstants, SEAL_PRICE_CENTS, SHOP_ITEM_PRICE } from "@bibliothecadao/eternum/game-client";
 import { RealmLevels } from "@bibliothecadao/types";
+import { fragmentGiftEventId } from "@realms-world/identity";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -172,6 +173,33 @@ it("buys the Seal for the player, then sells it only as a gift once the game hol
   await press(page, payFragments);
   await settled(() => expect(buy_gift_seal).toHaveBeenCalledOnce());
   expect(buy_seal).toHaveBeenCalledOnce();
+});
+
+it("shows a gift Seal's code in the open code window once it is made, without opening it again", async () => {
+  settles({ status: "SUCCEEDED" });
+  signsIn();
+  const list = vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
+  const buy_gift_seal = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
+  const { page } = await openShop([held(HELD), SEAL_ROW], { systemCalls: { buy_gift_seal } });
+  await settled(() => expect(buttonSaying(shelf(page), words.sealCode.haveCode)?.disabled).toBe(false));
+  await press(shelf(page), words.shop.pass);
+  await press(page, words.shop.payFragments(nativeFragmentConstants.SEAL_FRAGMENTS));
+  await settled(() => expect(buy_gift_seal).toHaveBeenCalledOnce());
+  await press(shelf(page), words.sealCode.haveCode);
+  await settled(() => expect(windowNames(page)).toEqual([words.sealCode.haveCode]));
+  expect(page.querySelectorAll("[data-gifted-code]")).toHaveLength(0);
+  const made = {
+    eventId: fragmentGiftEventId("0x1", 1, "1"),
+    chainId: "0x1",
+    gameId: 1,
+    purchaseId: "1",
+    kind: "seal" as const,
+    redeemed: false,
+    redeemedAt: null,
+    code: "GAME2345",
+  };
+  list.mockResolvedValue({ gifts: [made] });
+  await settled(() => expect(page.querySelectorAll('[data-gifted-code="GAME2345"]')).toHaveLength(1));
 });
 
 it("asks this match's own checkout for a pack and for the Seal in dollars", async () => {

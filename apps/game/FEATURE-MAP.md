@@ -995,17 +995,17 @@ strip; and a held **Oath Reroll** item (or 40 Fragments) swaps one offered Oath 
 **Shop**: the Fragments chip (the phone's Menu; the Fragments tile on the desktop's realm card) opens it once the "shop"
 moment is reached (an army runs out of stamina). On a phone it is a page that fills the band between the top bar and the
 nav; on a desktop it is a sheet in the right rail (`[data-rail-panel]`), its cards stacked. Its header holds only its
-title and close (the balance stays on the top bar), above a `HudTabs` strip (`[data-shop-tabs]`: **Featured**,
-**Packs**, **Gifts**; a tab with nothing in it is left out). **Featured** shows what the player can still get for
-themselves: the **Welcome Pack** and the **Ancient Seal** cards (daily drip + quest bonus from `QuestRules`; a home
-settled on its Realm reads what the Seal raises its bonus to, one settled on a Wonder that it already gives it) and, on
-web, the best-value pack's card. **Packs** shows the **Game supplies** (**Stamina Refill**, **Oath Reroll**, **Fill
-Relics**, Fragments only, each with how many the player owns in words, "6 owned", under its name, never beside its
-price; a Fragments buy says "Oath Reroll bought" over the shelf once the game applied it) and, on web, the **Value
-packs** and the **Fragments** amounts. **Gifts** shows each offer the player already owns as its gift (the Seal for
-Fragments or dollars, the Welcome Pack for dollars), the gift codes bought (copy, share link, Ready or Used) and the
-**Have a code?** field. Dev: `/lab/game?scenario=shop` (nothing owned), `/lab/game?scenario=bag` (Seal held, Welcome
-Pack claimed, two gift codes). Kit lab: `shop`, `shop-ready`, `shop-held`.
+title and close (the balance stays on the top bar). The body is the launcher's own Shop (`src/launcher/shop/`, the same
+at `/shop`), fed by the match's facts: until a first purchase, the **First purchase gift** line on every tab
+(`[data-shop-gift]`), then three tabs, named in `words.shop.tabs`. **Packs** shows the **Ancient Seal**
+(`[data-shop-seal]`; its window sells it for me or as a gift, for Fragments or dollars), the **Welcome Pack** (a gift
+once owned), the packs on sale, those not open yet under **Milestone packs** with when each opens
+(`[data-shop-pack-closed]`), and **Have a code?**, whose window takes a code and lists the gift codes bought.
+**Fragments** shows the amounts. **Items** shows **Stamina Refill**, **Oath Reroll** and **Fill Relics**, Fragments
+only, each with how many the player owns ("6 owned") under its name; its window says "Oath Reroll bought" once the game
+applied it. In a store app there are no tabs and no dollar price: the Seal, the items and the code stand in one list.
+Dev: `/lab/game?scenario=shop` (nothing owned), `/lab/game?scenario=bag` (Seal held, Welcome Pack claimed, two gift
+codes).
 
 **Paying** (`src/launcher/shop/pay/`, over `/shop` and, in a match, over the game through `InGameShopCheckoutHost`): a
 press on a price opens the first window. An account with a wallet starts at its tokens (`[data-pay-token]`, each with

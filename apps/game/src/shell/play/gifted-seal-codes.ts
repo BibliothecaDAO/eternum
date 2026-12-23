@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { IdentityRequestError, isFragmentGiftEvent, type GiftedSealCode } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
@@ -23,39 +22,61 @@ const fetchGiftedSealCodes = async (): Promise<GiftedSealCodesResult> => {
   }
 };
 
-const GIFT_POLL_MS = 3_000;
-const GIFT_POLL_MAX_ATTEMPTS = 10;
+const GIFT_ASK_EVERY_MS = 3_000;
+const GIFT_ASK_FOR_MS = 30_000;
+
+interface AwaitedGift {
+  readonly gameId: number;
+  readonly count: number;
+  readonly until: number;
+}
 
 const giftedSealCodesKey = (owner: string | null) => ["giftedSealCodes", owner] as const;
+const awaitedGiftKey = (owner: string | null) => ["awaitedGiftSeal", owner] as const;
+
+const fragmentGiftsIn = (gifts: readonly GiftedSealCode[], gameId: number): number =>
+  gifts.filter((gift) => gift.gameId === gameId && isFragmentGiftEvent(gift.eventId)).length;
+
+const isStillAwaited = (awaited: AwaitedGift | undefined, listed: GiftedSealCodesResult | undefined): boolean =>
+  awaited !== undefined &&
+  Date.now() < awaited.until &&
+  listed?.pollable !== false &&
+  fragmentGiftsIn(listed?.gifts ?? [], awaited.gameId) < awaited.count;
 
 export const invalidateGiftedSealCodes = (queryClient: QueryClient, owner: string | null) =>
   queryClient.invalidateQueries({ queryKey: giftedSealCodesKey(owner) });
 
-export const useGiftedSealCodes = (
-  owner: string | null,
-  expected?: { readonly gameId: number; readonly count: number },
-) => {
-  const attempts = useRef(0);
-  const expectedCount = expected?.count ?? 0;
-  useEffect(() => {
-    attempts.current = 0;
-  }, [owner, expected?.gameId, expectedCount]);
+export const giftedSealPurchase = (queryClient: QueryClient, owner: string, gameId: number) => {
+  const listedBefore = queryClient
+    .fetchQuery({ queryKey: giftedSealCodesKey(owner), queryFn: fetchGiftedSealCodes })
+    .then(
+      ({ gifts }) => fragmentGiftsIn(gifts, gameId),
+      () => Infinity,
+    );
+  return {
+    awaitCode: async () => {
+      const earlier = queryClient.getQueryData<AwaitedGift>(awaitedGiftKey(owner));
+      const expectedBefore = earlier?.gameId === gameId ? earlier.count : 0;
+      queryClient.setQueryData<AwaitedGift>(awaitedGiftKey(owner), {
+        gameId,
+        count: Math.max(await listedBefore, expectedBefore) + 1,
+        until: Date.now() + GIFT_ASK_FOR_MS,
+      });
+      await invalidateGiftedSealCodes(queryClient, owner);
+    },
+  };
+};
+
+export const useGiftedSealCodes = (owner: string | null) => {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: giftedSealCodesKey(owner),
-    queryFn: async () => {
-      if (expectedCount > 0) attempts.current += 1;
-      return fetchGiftedSealCodes();
-    },
+    queryFn: fetchGiftedSealCodes,
     enabled: owner !== null,
-    refetchInterval: (query) => {
-      if (!expected || expected.count === 0) return false;
-      if (query.state.status === "error" || !query.state.data?.pollable) return false;
-      if (attempts.current >= GIFT_POLL_MAX_ATTEMPTS) return false;
-      const confirmed = query.state.data.gifts.filter(
-        (gift) => gift.gameId === expected.gameId && isFragmentGiftEvent(gift.eventId),
-      ).length;
-      return confirmed < expected.count ? GIFT_POLL_MS : false;
-    },
+    refetchInterval: ({ state }) =>
+      isStillAwaited(queryClient.getQueryData<AwaitedGift>(awaitedGiftKey(owner)), state.data)
+        ? GIFT_ASK_EVERY_MS
+        : false,
     retry: false,
   });
 };

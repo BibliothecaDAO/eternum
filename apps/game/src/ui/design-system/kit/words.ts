@@ -44,7 +44,6 @@ import {
   formatExact,
   formatFigure,
   frontierTroopName,
-  type ArmySkinNumber,
   GIFT_ARCHER_SKIN,
   RealmLevels,
   STORE_PRODUCTS,
@@ -1514,13 +1513,7 @@ const REFILL_FAILED = "Could not use stamina refill.";
 const benefitDuration = (days: number | null): string =>
   days === null ? "all season" : formatCount(days, { one: "day", other: "days" });
 
-const ARMY_SKIN_WORDS = {
-  7: "Sunforged Brass",
-  8: "Alabaster Choir",
-  9: "Vitriol Scorch",
-  10: "Astral Compass",
-  11: "Gilded Bone",
-} as const satisfies Record<ArmySkinNumber, string>;
+const GIFT_ARCHER_NAME = "Gilded Bone";
 const FIRST_PURCHASE_LEAST = Math.min(...Object.values(STORE_PRODUCTS).map(({ cents }) => cents));
 const opensAt = (level: RealmLevels) => `Opens at ${sharedWords.realmLevelNames[level]}`;
 const SHOP_WORDS = {
@@ -1562,7 +1555,7 @@ const SHOP_WORDS = {
     title: "First purchase gift",
     free: "Free",
     onItsWay: "Your gift is on its way.",
-    line: `First purchase ($${formatExact(FIRST_PURCHASE_LEAST / 100)}+): ${ARMY_SKIN_WORDS[GIFT_ARCHER_SKIN.skin]} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
+    line: `First purchase ($${formatExact(FIRST_PURCHASE_LEAST / 100)}+): ${GIFT_ARCHER_NAME} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
   },
   itemFailed: "Could not buy item.",
   itemBought: (kind: ShopItemKind) => `${SHOP_ITEM_WORDS[kind].name} bought`,
@@ -3308,7 +3301,6 @@ const en = {
   spire: SPIRE_WORDS,
   attackRefusal: ATTACK_REFUSAL_WORDS,
   deep: DEEP_WORDS,
-  questBonusHolders: QUEST_BONUS_HOLDERS,
   dayBanner: DAY_BANNER_WORDS,
   opening: OPENING_WORDS,
   aspectPage: ASPECT_PAGE_WORDS,
@@ -3375,7 +3367,6 @@ const en = {
   refilling: REFILLING,
   refillFailed: REFILL_FAILED,
   shop: SHOP_WORDS,
-  armySkins: ARMY_SKIN_WORDS,
   fragmentsPage: FRAGMENTS_PAGE_WORDS,
   sending: SENDING,
   linkWallet: LINK_WALLET,
