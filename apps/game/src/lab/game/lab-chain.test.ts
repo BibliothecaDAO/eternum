@@ -3,9 +3,14 @@ import { expect, it, vi } from "vitest";
 
 import { STANDING_PROMPTS } from "@realms-world/identity";
 
+import { getOrCreateDeviceKey, readAccountDevices } from "@bibliothecadao/eternum";
+
 import { identityClient } from "@/hooks/context/identity-session";
+import { LAB_PLAYER, LAB_SIGN_IN_PROVIDERS } from "@/shell/lab/app-lab-fixtures";
 import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { LAB_GAME } from "@/testing/frontier/facts";
+import { openDirectoryShard } from "@/runtime/world/shards";
+import { getShardRpcProvider } from "@/utils/shard-rpc-provider";
 import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
 import { LAB_CHAIN_ID } from "./lab-shard";
@@ -39,4 +44,14 @@ it("opens a lab game with every standing prompt already answered when its scenar
   expect(seen).toEqual(
     expect.arrayContaining([...STANDING_PROMPTS.filter((prompt) => prompt !== "whats-new"), NEWEST_NOTE_LINE]),
   );
+});
+
+it("answers the lab player's sign-in ways and devices, as Settings reads them", async () => {
+  await installLabChain(LAB_SCENARIOS.spire!, Date.now());
+  const shard = (await openDirectoryShard())!;
+  const provider = getShardRpcProvider(shard.rpcUrl);
+  expect(await identityClient.listSignInProviders()).toEqual(LAB_SIGN_IN_PROVIDERS);
+  expect(await readAccountDevices(LAB_PLAYER, { ...shard, provider })).toEqual([
+    getOrCreateDeviceKey(localStorage).publicKey,
+  ]);
 });

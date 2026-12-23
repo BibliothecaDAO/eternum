@@ -376,6 +376,10 @@ const PRIVACY: LegalSection[] = [
         <ul>
           <li>Your IP address and your browser's user agent, stored with each sign-in session</li>
           <li>
+            Your IP address when you ask for a sign-in code by email, to limit how many codes one network can ask for in
+            a day. We delete it when that day ends (UTC).
+          </li>
+          <li>
             When a tap or a key press takes more than a second to answer: the button or the key, the page, the game
             command it sent, how long each step took, the part of the app that was busy and whether you use a touch
             screen. What you type in a field is never sent. The report does not name your account. We use it to find and

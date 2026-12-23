@@ -89,10 +89,10 @@ export async function enterAsPlayer(browser, owner, timeoutMs, game) {
 export async function findGameEntry(browser, owner, timeoutMs, game) {
   const readEntry = async () => {
     await continueWithoutWallet(browser, owner);
+    await declineStandingPopup(browser);
     const entry = browser.read(markGameEntryExpression(game));
     if (entry) return entry;
     if (browser.read(isShown(PLAY_LINK))) browser.run(["click", PLAY_LINK]);
-    else browser.press("Escape");
     return null;
   };
   const entry = await readUntil(readEntry, Boolean, timeoutMs, { everyMs: POLL_MS, pause: owner.sleep });

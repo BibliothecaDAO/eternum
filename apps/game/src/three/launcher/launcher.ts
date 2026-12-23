@@ -116,6 +116,10 @@ export class Launcher {
     return next && isWanted() ? (this.arriveAt(next) as Wanted) : null;
   }
 
+  skipFirstScreen(): void {
+    this.hasOpened = true;
+  }
+
   async leavePlace(): Promise<void> {
     if (this.stopLoop) await this.travel.leave();
   }

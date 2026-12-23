@@ -57,6 +57,12 @@ it.each([
   expect(privacy).toContain(purpose);
 });
 
+it("says asking for a sign-in code by email keeps the IP address for that day", () => {
+  expect(textOf(<PrivacyPage />)).toContain(
+    "Your IP address when you ask for a sign-in code by email, to limit how many codes one network can ask for in a day. We delete it when that day ends (UTC).",
+  );
+});
+
 it("says news emails may come and how to stop them, as the news email's stop link does", () => {
   expect(textOf(<PrivacyPage />)).toContain(
     "We may occasionally email you news about seasons you can play. Every such email has a link to stop them, and you can also ask us to stop them through the contacts below.",

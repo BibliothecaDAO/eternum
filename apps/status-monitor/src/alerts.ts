@@ -10,7 +10,7 @@ export const SUSTAINED_SECONDS = 600;
 
 /** What players use and only the owner can bring back: the client, sign-in, game launches, and each world. */
 const isEmailed = (componentId: string) =>
-  ["play", "accounts", "launch"].includes(componentId) || componentId.startsWith("shard:");
+  ["play", "accounts", "launch", "sign-in-mails"].includes(componentId) || componentId.startsWith("shard:");
 
 /**
  * Resend keeps an idempotency key for 24 hours and answers a repeated key with its first answer, sending nothing. A
