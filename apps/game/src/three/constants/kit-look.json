@@ -74,12 +74,12 @@
     },
     "secondary": {
       "piece": "plate",
-      "ends": 8,
       "letters": "light",
       "fill": "#33363f",
       "sinks": 2,
       "states": { "chosen": { "letters": "chosen" }, "off": { "letters": "off" } },
-      "tall": { "over": 64, "piece": "block" }
+      "tall": { "over": 64, "piece": "block" },
+      "ends": 8
     },
     "quiet": {
       "letters": "light",
@@ -103,11 +103,11 @@
     },
     "notice": {
       "piece": "plate",
-      "ends": 8,
       "letters": "light",
       "fill": "#33363f",
       "states": { "off": { "letters": "off" } },
-      "tall": { "over": 64, "piece": "block" }
+      "tall": { "over": 64, "piece": "block" },
+      "ends": 8
     },
     "tag": {
       "letters": "light",
