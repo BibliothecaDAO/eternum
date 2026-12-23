@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { configManager } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { sharedWords, StructureType } from "@bibliothecadao/types";
