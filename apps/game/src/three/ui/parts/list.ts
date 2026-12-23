@@ -11,6 +11,7 @@ import {
   type UiChildren,
   type UiElement,
   type UiNode,
+  type UiStanding,
   type UiTextStyle,
   unseen,
 } from "../ui-node";
@@ -56,6 +57,7 @@ interface ListOptions<Entry> {
   figuresOf?: (entry: Entry) => readonly RowFigure[];
   heads?: { title: string; figures: readonly string[] };
   visibleRows: number;
+  stands?: UiStanding;
   rowHeight?: number;
   boxed?: boolean;
   bare?: boolean;
@@ -198,7 +200,7 @@ export const listOf = (look: UiLook) => {
   });
 
   const list = <Entry>(options: ListOptions<Entry>): UiBox => {
-    const { key, entries, rowOf, isOwn, figuresOf, heads, visibleRows, boxed = false, bare = false } = options;
+    const { key, entries, rowOf, isOwn, figuresOf, heads, visibleRows, stands, boxed = false, bare = false } = options;
     const { rowHeight = look.control + ROOMY } = options;
     const gap = boxed ? 12 : 8;
     const room: RowRoom = { gap, left: gap, right: bare ? CLEAR_OF_SCROLLBAR : gap + 4, height: rowHeight - RULE };
@@ -244,7 +246,7 @@ export const listOf = (look: UiLook) => {
           element: { tag: "ol" },
         }),
       ],
-      { key, scroll: { maxHeight: visibleRows * rowHeight } },
+      { key, scroll: { maxHeight: visibleRows * rowHeight, stands } },
     );
     if (!heads) return rows;
     const headRow = row(
