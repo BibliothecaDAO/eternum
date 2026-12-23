@@ -36,7 +36,7 @@ import type { UiMistShown } from "./ui-mist-look";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
 import { cutRendered, renderedBox, shownScale, type TilePiece, type UiRendered } from "./ui-tile";
 import { textOverhang, textWidth, typeKeyOf } from "./ui-type";
-import type { UiClip, UiPainter } from "./ui-view";
+import type { UiClip, UiFade, UiPainter } from "./ui-view";
 
 export interface UiStageSize {
   width: number;
@@ -46,10 +46,21 @@ export interface UiStageSize {
   origin: readonly [left: number, top: number];
 }
 
-const FIELDS = ["uiRect", "uiSource", "uiFill", "uiFillTo", "uiBorder", "uiShape", "uiClip", "uiOutline"] as const;
+const FIELDS = [
+  "uiRect",
+  "uiSource",
+  "uiFill",
+  "uiFillTo",
+  "uiBorder",
+  "uiShape",
+  "uiClip",
+  "uiOutline",
+  "uiFade",
+] as const;
 const FLOATS_PER_FIELD = 4;
 const STRIDE = FIELDS.length * FLOATS_PER_FIELD;
 const FIRST_CAPACITY = 1024;
+const UNFADED: UiFade = { top: 0, above: 0, foot: 0, below: 0 };
 const CLEAR: UiColor = [0, 0, 0, 0];
 const WHOLE: UiColor = [1, 1, 1, 1];
 const TALLEST_LETTERS = 1.5;
@@ -465,7 +476,7 @@ export class UiCanvas implements UiPainter {
     return { x: left, y: top, width: this.snap(x + width) - left, height: this.snap(y + height) - top };
   }
 
-  private onScreen({ left, top, right, bottom, radius = 0 }: UiClip): Required<UiClip> {
+  private onScreen({ left, top, right, bottom, radius = 0, fade = UNFADED }: UiClip): Required<UiClip> {
     const { x, y, scale } = this.move;
     return {
       left: x + left * scale,
@@ -473,6 +484,12 @@ export class UiCanvas implements UiPainter {
       right: x + right * scale,
       bottom: y + bottom * scale,
       radius: radius * scale,
+      fade: {
+        top: y + fade.top * scale,
+        above: fade.above * scale,
+        foot: y + fade.foot * scale,
+        below: fade.below * scale,
+      },
     };
   }
 
@@ -510,6 +527,7 @@ export class UiCanvas implements UiPainter {
       shape,
       [clip.left, clip.top, clip.right, clip.bottom],
       [clip.radius, mark.hexagon ? 1 : 0, ...(mark.dash ?? [0, 0])],
+      [clip.fade.top, clip.fade.above, clip.fade.foot, clip.fade.below],
     ];
     fields.forEach((field, index) => this.data.set(field, this.count * STRIDE + index * FLOATS_PER_FIELD));
     this.count += 1;
@@ -551,7 +569,7 @@ export class UiCanvas implements UiPainter {
     const local = varying(corner.sub(0.5).mul(rect.zw), "uiLocal");
     const half = varying(rect.zw.mul(0.5), "uiHalf");
     const across = varying(corner, "uiAcross");
-    const [source, fill, fillTo, border, shape, clip, outline] = FIELDS.slice(1).map((name) =>
+    const [source, fill, fillTo, border, shape, clip, outline, fade] = FIELDS.slice(1).map((name) =>
       varying(field(name), `${name}Shown`),
     );
     const placed = rect.xy.add(corner.mul(rect.zw)).add(this.origin).div(this.size);
@@ -649,7 +667,10 @@ export class UiCanvas implements UiPainter {
       const clipCorner = point.sub(clip!.xy).sub(clipHalf).abs().sub(clipHalf.sub(outline!.x));
       const beyond = length(max(clipCorner, vec2(0))).sub(outline!.x);
       const inCorner = mix(1, clamp(float(0.5).sub(beyond.mul(this.ratioNode)), 0, 1), step(0.001, outline!.x));
-      return vec4(shown.rgb, shown.a.mul(inClip).mul(inCorner).mul(this.strength));
+      const fromEnd = (distance: Node<"float">, band: Node<"float">) =>
+        mix(1, clamp(distance.div(max(band, 0.001)), 0, 1), step(0.001, band));
+      const inList = fromEnd(point.y.sub(fade!.x), fade!.y).mul(fromEnd(fade!.z.sub(point.y), fade!.w));
+      return vec4(shown.rgb, shown.a.mul(inClip).mul(inCorner).mul(inList).mul(this.strength));
     })();
     return material;
   }
