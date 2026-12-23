@@ -125,7 +125,7 @@ const allLayersAnd = listAnd(
 );
 const buildGroupsList = listAnd(Object.values(words.buildGroups));
 const settingsQualitiesOr = listOr(Object.values(words.settings.qualities));
-const appPlacesAnd = listAnd(PLACE_BAR.map((place) => words.placeBar[place]));
+const appPlacesAnd = listAnd(PLACE_BAR.inOrder.map((place) => words.placeBar[place]));
 const allPayTokens = listOr(Object.values(MAINNET_TOKENS).map((token) => token.symbol));
 const LAYERSWAP_NETWORK_NAMES = {
   BASE_MAINNET: "Base",
