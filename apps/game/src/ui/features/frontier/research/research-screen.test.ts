@@ -241,9 +241,9 @@ it.each([
 );
 
 it.each([
-  [0, tree.step("0%", tree.effects.homecoming("3%")), tree.shortEffects.homecoming("3%")],
-  [4, tree.step("12%", tree.effects.homecoming("15%")), tree.shortEffects.homecoming("15%")],
-  [33, tree.step("99%", tree.effects.homecoming("100%")), tree.shortEffects.homecoming("100%")],
+  [0, tree.step("0%", tree.effects.homecoming("3%")), tree.shortEffects.homecoming(tree.reaches("3%"))],
+  [4, tree.step("12%", tree.effects.homecoming("15%")), tree.shortEffects.homecoming(tree.reaches("15%"))],
+  [33, tree.step("99%", tree.effects.homecoming("100%")), tree.shortEffects.homecoming(tree.reaches("100%"))],
 ])("says what share of the troops Homecoming brings back at level %s, never past all of them", (level, long, short) => {
   const HOMECOMING = `row-${research.HOMECOMING_RESEARCH}`;
   const realm = {

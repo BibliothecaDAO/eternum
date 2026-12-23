@@ -178,10 +178,13 @@ function levelledNode(realm: RealmResearchFacts, row: number, shown: LevelledRes
       lower: shown.lower,
     },
     figure: { now, next },
-    shortEffect: short(next ?? now),
+    shortEffect: short(reachedFigure(now, next)),
     leadsTo: [],
   };
 }
+
+const reachedFigure = (now: string, next: string | undefined): string =>
+  next === undefined ? now : words.researchTree.reaches(next);
 
 const bonusAt = (stepBps: number, level: number): string =>
   formatPercent((level * stepBps) / 10_000, { signed: level > 0 });
@@ -203,7 +206,7 @@ function doctrineNode(realm: RealmResearchFacts): TreeNode {
     ...node,
     doctrine: choice,
     gives: { line: node.gives.line, now: raises ?? doctrine.none },
-    shortEffect: raises ?? choice.next,
+    shortEffect: raises ?? words.researchTree.reaches(choice.next),
   };
 }
 
@@ -233,7 +236,7 @@ function homecomingNode(realm: RealmResearchFacts): TreeNode {
       now: next === undefined ? effects.homecoming(now) : now,
       next: next && effects.homecoming(next),
     },
-    shortEffect: shortEffects.homecoming(next ?? now),
+    shortEffect: shortEffects.homecoming(reachedFigure(now, next)),
   };
 }
 
