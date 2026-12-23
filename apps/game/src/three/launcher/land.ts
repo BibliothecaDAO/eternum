@@ -128,7 +128,7 @@ type StandingModel = {
 };
 
 async function buildLand(
-  { compile, screen, emblemUrl, breathe, isWanted }: PlaceBuilding,
+  { compile, screen, emblemUrl, breathe, isWanted, built }: PlaceBuilding,
   set: LandSet,
   { models, ground }: LandParts,
   stand: (screen: PlaceScreen) => Pose,
@@ -281,7 +281,6 @@ async function buildLand(
     terrain.setGridAtRest(0);
     await terrain.loadProps();
     await layGround(terrain, set, ground);
-    await terrain.readyToSample(breathe);
     configureWorldSunShadows(lights.sun, shadows, landShadowMapSize);
     scene.add(terrain.object3d, lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     if ("peaks" in mood) scene.add(raisePeaks(mood.peaks, set.heart ?? [0, 0], set.open ?? (() => 1)));
@@ -317,9 +316,10 @@ async function buildLand(
       standBeasts,
       standDressing,
     ];
-    for (const standOne of pieces) {
+    for (const [index, standOne] of pieces.entries()) {
       if (!isWanted()) break;
       await standOne();
+      built((index + 1) / pieces.length);
       await breathe();
     }
   } catch (error) {

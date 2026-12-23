@@ -269,13 +269,6 @@ export class TerrainField {
     };
   }
 
-  async readyToSample(breathe: () => Promise<void>): Promise<void> {
-    for (const { col, row } of this.request.cells) {
-      this.resolveExploredCandidates(col, row);
-      await breathe();
-    }
-  }
-
   ownsCell(col: number, row: number): boolean {
     return this.ownedCellKeys.has(terrainCellKey(col, row));
   }
