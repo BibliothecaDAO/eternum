@@ -14,6 +14,7 @@ import { ShopView } from "./shop/shop-view";
 import { SkinsView } from "./skins/skins-view";
 import { VictoryView } from "./victory/victory-view";
 import { useOpeningCover } from "./opening-cover";
+import { PlaceWait } from "./place-wait";
 import {
   dropStandingPlace,
   endTravelTo,
@@ -51,11 +52,12 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   const shown = useStandingPlace(({ standing }) => standing?.name ?? null);
   const stands = shown === name;
   const { key } = useLocation();
+  const waits = useStandingPlace(({ wanted, opened, standing }) => wanted === name && opened && standing === null);
   const troubled = useStandingPlace((state) => state.trouble !== null);
   const { neighbours } = PLACES[name];
   const View = shown && PLACES[shown].View;
-  useBootDocumentState(shown !== null || troubled ? "app-ready" : null);
-  useOpeningCover(name);
+  useBootDocumentState(shown !== null || waits || troubled ? "app-ready" : null);
+  useOpeningCover();
   useLayoutEffect(() => {
     return dropStandingPlace;
   }, []);
@@ -70,5 +72,6 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     if (stands) prepareNeighbours(name, neighbours);
   }, [stands, name, neighbours]);
   usePlaceMark(shown);
-  return View ? <View /> : null;
+  if (View) return <View />;
+  return waits ? <PlaceWait name={name} /> : null;
 };

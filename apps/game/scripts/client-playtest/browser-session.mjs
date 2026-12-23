@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import LAUNCH_ARGS from "../lib/browser-launch-args.json" with { type: "json" };
-import { spawnAgentBrowser } from "../lib/agent-browser.mjs";
+import { SESSION_ARGS, spawnAgentBrowser } from "../lib/agent-browser.mjs";
 import { holdPageTouch } from "../lib/page-touch.mjs";
 import { GAME_PLAYABLE } from "../proof-wait.mjs";
 import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION, MAP_SHARE_EXPRESSION } from "./hud-layout.mjs";
@@ -22,12 +21,6 @@ export const VIEWPORT = { width: 1920, height: 1080 };
 
 /** Plays the run at another page size. */
 export const setViewport = ({ width, height }) => Object.assign(VIEWPORT, { width, height });
-
-/**
- * The machine's GPU through Vulkan, with WebGPU on: headless Chrome otherwise renders on SwiftShader and hides WebGPU.
- * Every session's browser starts with them.
- */
-const SESSION_ARGS = [...LAUNCH_ARGS.gpu, ...LAUNCH_ARGS.every];
 
 /** agent-browser's options that launch the browser; createBrowserSession gives them, never one command. */
 const LAUNCH_OPTIONS = new Set([
