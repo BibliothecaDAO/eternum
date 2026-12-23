@@ -50,7 +50,7 @@ const GUARDIAN = {
 const ACCOUNT = realmsPlayerOf(REALMS_ID, GUARDIAN as Parameters<typeof realmsPlayerOf>[1])!;
 const DAY = 86_400;
 
-const signsIn = (moments: Partial<MomentRows> = {}) => {
+const signsIn = (moments: Partial<MomentRows> = {}, answered: Promise<void> = Promise.resolve()) => {
   const session = { user: { id: "ysolde-id", realmsId: REALMS_ID, name: "Ysolde" } } as never;
   vi.spyOn(identityClient, "getSession").mockResolvedValue(session);
   useIdentitySessionStore.setState({ status: "signed-in", session, error: null });
@@ -72,6 +72,7 @@ const signsIn = (moments: Partial<MomentRows> = {}) => {
     if (url.pathname === "/api/guardian") return Response.json(GUARDIAN);
     if (url.host !== "herald.test") return new Response(null, { status: 404 });
     played.add(url.pathname);
+    await answered;
     return Response.json(momentSnapshot(sample, url));
   });
   return played;
@@ -194,6 +195,22 @@ it("offers the first purchase's gift and this game's milestone packs", async () 
   expect(page.querySelector('[data-shop-pack="City"]')).not.toBeNull();
   expect(page.querySelector('[data-shop-pack-closed="Kingdom"]')?.textContent).toContain(
     words.shop.packOpensWhen.Kingdom,
+  );
+});
+
+it("shows no price until it knows the gift and packs above it, so nothing moves under a tap", async () => {
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  signsIn({}, answered);
+  const { page } = await openShop();
+  const rows = () =>
+    [...page.querySelectorAll("[data-shop-gift], [data-shop-seal]")].map((row) =>
+      Object.keys((row as HTMLElement).dataset),
+    );
+  expect(rows()).toEqual([]);
+  answer();
+  await settled(() =>
+    expect(rows()).toEqual([expect.arrayContaining(["shopGift"]), expect.arrayContaining(["shopSeal"])]),
   );
 });
 

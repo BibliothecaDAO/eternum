@@ -61,7 +61,7 @@ export const useLauncherShop = (account: string, owner: string) => {
     notice: shopNotice({ sellsNothing, offSeason: !isUnread && !directory.isPending && game === null }),
     unread: opening.unread ?? (isUnread ? { error: directory.error, retry: () => void directory.refetch() } : null),
     season,
-    moments: moments.data,
+    moments,
     questBonusPercent,
     sellsNow: game !== null && !sellsNothing,
     hasPaid: checkout.hasDelivered,

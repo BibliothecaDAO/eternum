@@ -36,12 +36,18 @@ export interface MomentOffers {
 }
 
 export const useMomentOffers = (game: ShopGameRef | null) => {
-  const player = useRealmsPlayer().data;
-  return useQuery({
+  const reader = useRealmsPlayer();
+  const player = reader.data;
+  const offers = useQuery({
     queryKey: [...QUERY_KEY, game?.chainId, game?.gameId, player],
     queryFn: game && player ? () => readMomentOffers(game, player, Math.floor(Date.now() / 1000)) : skipToken,
     refetchInterval: REREAD_MS,
   });
+  return {
+    data: offers.data,
+    error: offers.error,
+    isFirstRead: [reader, offers].some(({ isLoading, failureCount }) => isLoading && failureCount === 0),
+  };
 };
 
 export const rereadMomentPacks = (queries: QueryClient) => queries.invalidateQueries({ queryKey: QUERY_KEY });

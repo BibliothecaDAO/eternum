@@ -66,7 +66,7 @@ export const useMatchShop = () => {
     notice: allowsWebCheckout() ? null : words.fragmentsPage.webCheckoutOnly,
     unread: null,
     season: owned.season,
-    moments: moments.data,
+    moments,
     questBonusPercent,
     sellsNow: isSelling,
     hasPaid,

@@ -21,7 +21,7 @@ interface ShopFacts extends FragmentTill {
   readonly notice: string | null;
   readonly unread: ShopOpening["unread"];
   readonly season: number | null;
-  readonly moments: MomentOffers | undefined;
+  readonly moments: { readonly data: MomentOffers | undefined; readonly isFirstRead: boolean };
   readonly questBonusPercent: number | null;
   readonly sellsNow: boolean;
   readonly hasPaid: boolean;
@@ -30,13 +30,14 @@ interface ShopFacts extends FragmentTill {
 
 export const useShopView = (facts: ShopFacts) => {
   const [tab, chooseTab] = useState<ShopTab>("packs");
-  const { game, holdings, season, moments } = facts;
+  const { game, holdings, season } = facts;
+  const moments = facts.moments.data;
   const spend = useSealFragments(facts);
   const sellsInDollars = allowsWebCheckout();
   const canBuyNow = sellsInDollars && facts.sellsNow;
   const gameId = game?.gameId ?? null;
   return {
-    state: facts.state,
+    state: facts.state === "ready" && facts.moments.isFirstRead ? "loading" : facts.state,
     closedLine: facts.closedLine,
     tab,
     chooseTab,
