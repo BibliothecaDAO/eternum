@@ -12,6 +12,7 @@ import { settled } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
 import { openWindowInTestPage } from "@/testing/small-window";
 import { SceneName } from "@/three/types/common";
+import { SceneShortcutManager } from "@/three/utils/shortcuts";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { pageNavigation } from "@/utils/page-navigation";
@@ -67,7 +68,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   useInstallState.setState({ installed: false, prompt: null });
-  useShortcutStore.getState().removeShortcutsByPrefix("test.");
+  useShortcutStore.getState().clearAllShortcuts();
 });
 
 it("leaves the game for home without loading the page again", async () => {
@@ -110,12 +111,16 @@ it("offers no keys on a touch screen, and Install until the app is installed", a
 });
 
 it("lists each key under the view it works in, and closes back to Settings", async () => {
-  const { addShortcut } = useShortcutStore.getState();
   const action = () => {};
-  const leave = { key: "Escape", description: words.hud.leaveLocalView, scene: SceneName.Hexception, action };
-  const backOut = { key: "Escape", description: words.hud.backOut, scene: SceneName.WorldMap, action };
-  addShortcut({ id: "test.local", ...leave });
-  addShortcut({ id: "test.back", ...backOut });
+  const leave = {
+    key: "Escape",
+    description: words.hud.leaveLocalView,
+    sceneRestriction: SceneName.Hexception,
+    action,
+  };
+  const backOut = { key: "Escape", description: words.hud.backOut, sceneRestriction: SceneName.WorldMap, action };
+  new SceneShortcutManager("hexception").registerShortcut({ id: "leave", ...leave });
+  new SceneShortcutManager("worldmap").registerShortcut({ id: "back", ...backOut });
   await openInMatch();
   await page.press(words.settings.shortcuts);
   expect(page.dialog()!.textContent).toContain(

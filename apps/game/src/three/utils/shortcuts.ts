@@ -1,23 +1,8 @@
 import { KeyModifiers } from "@/hooks/store/use-shortcut-store";
-import { CentralizedShortcutManager, getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
+import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 import { SceneName } from "@/three/types/common";
 import type { SceneManager } from "@/three/scene-manager";
 import { skipGameEnd } from "../effects/endgame/sequence";
-
-/**
- * Register a shortcut from a Three.js scene or other non-React context
- */
-const registerShortcut = (config: {
-  id: string;
-  key: string;
-  modifiers?: KeyModifiers;
-  description: string;
-  action: () => void;
-  condition?: () => boolean;
-}): void => {
-  const shortcut = CentralizedShortcutManager.createShortcut(config);
-  getShortcutManager().registerShortcut(shortcut);
-};
 
 /**
  * Unregister a shortcut by ID
@@ -91,7 +76,7 @@ export class SceneShortcutManager {
       return true;
     };
 
-    registerShortcut({
+    getShortcutManager().registerShortcut({
       id: fullId,
       key: config.key,
       modifiers: config.modifiers,
