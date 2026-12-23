@@ -387,6 +387,8 @@ export const kitOf = (look: UiLook) => {
   };
 };
 
+export { cssOf } from "./parts/drawn";
+export { MAP_DISC_SIZE } from "./parts/map-label";
 export const { type: TYPE, tone: TONE } = APP_LOOK;
 export const {
   viewStyle: VIEW_STYLE,

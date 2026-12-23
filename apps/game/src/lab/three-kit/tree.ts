@@ -1,4 +1,4 @@
-import { row, text } from "@/three/ui/ui-node";
+import { text } from "@/three/ui/ui-node";
 
 import type { PartSamples } from "./gallery";
 
