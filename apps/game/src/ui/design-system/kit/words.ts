@@ -1093,8 +1093,14 @@ const OPENING_WORDS = {
     "day-end": "Your Realm, research, and Glory stay.",
     deep: `Hold a ${DEEP} site or withdraw in time.`,
     spire: "Beat the boss for its power.",
-    quest: "Press today's quest at the top to see what it asks.",
-    "daily-quest": "Press today's quest at the top to claim it.",
+    quest: {
+      phone: "Tap the sun icon at the top to see today's quest.",
+      desktop: "Press today's quest at the top to see what it asks.",
+    },
+    "daily-quest": {
+      phone: "Tap the sun icon at the top, then claim it.",
+      desktop: "Press today's quest at the top to claim it.",
+    },
     essence: "Open Research and pick what to learn.",
     shop: "Open Shop or wait for stamina.",
     relic: "Open your army to inspect relic slots.",
