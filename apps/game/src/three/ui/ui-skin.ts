@@ -6,6 +6,7 @@ export type DiscName = keyof (typeof look)["disc"];
 
 interface Worn {
   piece?: string;
+  shown?: SkinState;
   letters?: string;
   fill?: string;
   fillTo?: string;
@@ -33,10 +34,11 @@ interface UiSkin {
   surface: Readonly<Record<SurfaceName, SkinFace>>;
   disc: Readonly<Record<DiscName, SkinFace>>;
   bar: { track: string; edge: string; ringTrack: string; fill: (typeof look)["bar"]["fill"] };
+  switch: (typeof look)["switch"];
   count: { fill: readonly string[]; rim: string; ink: string };
   focus: string;
   title: (typeof look)["title"];
   shade: (typeof look)["shade"];
 }
 
-export const UI_SKIN: UiSkin = look;
+export const UI_SKIN = look as UiSkin;

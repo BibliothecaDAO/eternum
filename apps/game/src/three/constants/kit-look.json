@@ -64,6 +64,16 @@
       }
     },
     "well": { "letters": "light", "fill": "#0c0913", "states": { "off": { "letters": "off" } }, "piece": "well" },
+    "field": {
+      "letters": "light",
+      "fill": "#0c0913",
+      "piece": "plate",
+      "states": {
+        "rest": { "shown": "pressed" },
+        "hover": { "shown": "pressed" },
+        "off": { "letters": "off" }
+      }
+    },
     "primary": {
       "light": "surface",
       "piece": "glass",
@@ -185,6 +195,11 @@
       "bad": ["#ff8f78", "#c0392b"],
       "warn": ["#ffc870", "#c9701a"]
     }
+  },
+  "switch": {
+    "on": { "ground": "#5b34b0", "rim": "#e2b65c", "thumb": "#f6ead0" },
+    "off": { "ground": "#1b1a26", "rim": "#a8843f", "thumb": "#8d8a96" },
+    "edge": "#0d0c14"
   },
   "count": { "fill": ["#ff5b45", "#d62020"], "rim": "#ffffff", "ink": "#ffffff" },
   "focus": "#fff6cf",

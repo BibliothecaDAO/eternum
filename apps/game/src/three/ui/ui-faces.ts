@@ -51,9 +51,9 @@ const renderedIn = (state: SkinState, piece: string, { tall, small }: SkinFace):
 });
 
 const paintIn = (state: SkinState, face: SkinFace, radius: number): UiPaint => {
-  const { piece, letters, fill, fillTo, line, lineWidth } = { ...face, ...face.states?.[state] };
+  const { piece, shown = state, letters, fill, fillTo, line, lineWidth } = { ...face, ...face.states?.[state] };
   return {
-    rendered: piece === undefined ? undefined : renderedIn(state, piece, face),
+    rendered: piece === undefined ? undefined : renderedIn(shown, piece, face),
     fill: colourOf(fill),
     fillTo: colourOf(fillTo),
     border: colourOf(line),

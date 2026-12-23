@@ -44,10 +44,19 @@ const TAB_STEPS: Readonly<Record<string, { from: (index: number, count: number) 
   End: { from: (_, count) => count - 1, by: -1 },
 };
 const ICON = { beside: 18, alone: 22 } as const;
-const UNDER = { height: 54, picture: 22, letters: { phone: 12, desktop: 13 }, pad: [6, 4, 6, 4] } as const;
+const UNDER = {
+  height: 54,
+  picture: 22,
+  letters: { phone: 12, desktop: 13 },
+  wordAlone: { phone: 40, desktop: 70 },
+  pad: [6, 4, 6, 4],
+} as const;
 const BOX_PAD = 4;
 const FAINT = 0.45;
 const CORNER = 6;
+
+const widthUnder = ({ iconUrl }: Pick<TabChoice<unknown>, "iconUrl">, phone: boolean): Pick<UiBox, "width" | "grow"> =>
+  iconUrl === undefined ? { width: UNDER.wordAlone[phone ? "phone" : "desktop"] } : { grow: 1 };
 
 const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, pressed: string): Key | null => {
   const step = TAB_STEPS[pressed];
@@ -160,7 +169,7 @@ export const tabsOf = (look: UiLook) => {
       if (options.face === "under") {
         const { key: named, element } = outside;
         return plateOf(look)(
-          { ...pictureOverWord(choice, ink, options.phone), key: named, element, grow: 1 },
+          { ...pictureOverWord(choice, ink, options.phone), key: named, element, ...widthUnder(choice, options.phone) },
           { face: "block", chosen: lit, off: disabled },
         );
       }

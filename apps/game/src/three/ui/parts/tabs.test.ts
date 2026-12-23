@@ -117,7 +117,7 @@ it("stands a picture over each word on one line of equal tabs, the chosen one in
     choices: ["a", "b", "c", "d", "e"].map((key) => ({
       key,
       label: key === "a" ? "All" : "Radiance",
-      iconUrl: "/i.png",
+      iconUrl: key === "a" ? undefined : "/i.png",
     })),
   });
   const placed = new UiLayout(
@@ -125,9 +125,10 @@ it("stands a picture over each word on one line of equal tabs, the chosen one in
     () => column([]),
   ).place(row([line], { width: 344 }), 0, 0, 344, 54);
   const { block } = APP_LOOK.surface;
-  const across = (344 - 4 * 4) / 5;
+  const all = 40;
+  const across = (344 - 4 * 4 - all) / 4;
   expect(placed.children[0]!.children.map(({ y, width, height }) => [y, width, height])).toEqual(
-    [0, 1, 2, 3, 4].map(() => [0, across, 54]),
+    [all, across, across, across, across].map((width) => [0, width, 54]),
   );
   expect(line.children.map((tab) => tab.kind === "box" && tab.paint)).toEqual([
     block.rest,
