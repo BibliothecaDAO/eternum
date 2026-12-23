@@ -114,7 +114,7 @@ it("keeps Research, dimmed, while the castle has not opened the row, saying why 
   expect(card().textContent).toContain(words.researchTree.needsLevel(rankName(RealmLevels.City)));
   act(() => verb.click());
   expect(onResearch).not.toHaveBeenCalled();
-  act(() => buttonSeen(host, "Upgrade the Castle")!.click());
+  act(() => buttonSeen(host, words.researchTree.levelUpCastle)!.click());
   expect(onFix).toHaveBeenCalled();
 });
 

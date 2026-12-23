@@ -18,6 +18,7 @@ import { FrontierSeason } from "./board/season-board";
 import { useSpectatorWatch } from "./board/spectator-watch";
 import { useExpeditionRules, useFrontierRealm, useGoToFrontierPlace } from "./frontier-home";
 import { ArmyLostSheet } from "./army/army-lost";
+import { FrameNotices } from "./hud/frame-notices";
 import { useArmyPanelOpens, usePickArmy } from "./army/army-opens";
 import { FrontierArmy } from "./army/frontier-army";
 import { FrontierOathPick } from "./army/oath-pick";
@@ -39,8 +40,6 @@ import { useFirstBuild, useMarkFirstBuild } from "./build/first-build";
 import { HudBands } from "./hud/hud-bands";
 import { ShopOpener, ShopSheet } from "./shop/shop-sheet";
 import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
-import { ReopenedNotice } from "./hud/reopened-notice";
-import { SceneFailureNotice } from "./hud/scene-failure-notice";
 import { OpeningProvider } from "./opening/opening-context";
 import { OpeningNotice } from "./opening/opening-notice";
 import { useOpening } from "./opening/use-opening";
@@ -226,12 +225,6 @@ function FrontierHudBodyView({
     !isExplicitSpectateSession(),
   );
   const phoneStrip = <div style={{ paddingTop: frameRoom.bar + STRIP_GAP }} />;
-  const notices = (
-    <>
-      <SceneFailureNotice />
-      <ReopenedNotice />
-    </>
-  );
   const railSheet =
     surface === "army" && realm && !visit ? (
       <FrontierArmy realm={realm} onClose={close} />
@@ -284,12 +277,11 @@ function FrontierHudBodyView({
       chat={<HudChatWindow open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />}
       page={page}
       widePage={widePage}
-      foot={notices}
     >
       {sheets}
     </FrontierDesktop>
   ) : (
-    <HudBands strip={phoneStrip} page={page} notices={notices} nav={<div style={{ height: frameRoom.foot }} />}>
+    <HudBands strip={phoneStrip} page={page} nav={<div style={{ height: frameRoom.foot }} />}>
       {sheets}
     </HudBands>
   );
@@ -297,6 +289,7 @@ function FrontierHudBodyView({
     <BaneDayProvider realm={shown}>
       <ShopOpener.Provider value={own ? openShop : null}>
         {frame}
+        <FrameNotices />
         {questDock}
         {todayCard}
         {openingNotice}

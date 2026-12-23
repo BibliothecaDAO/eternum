@@ -1,0 +1,57 @@
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, expect, it, vi } from "vitest";
+
+import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { words } from "@/ui/design-system/kit/words";
+import { keepLeavingCause, pageNavigation } from "@/utils/page-navigation";
+
+import { FrameNotices, REOPENED_NOTICE_MS } from "./frame-notices";
+
+const render = async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <>
+        <DrawnSheet place="notice" />
+        <FrameNotices />
+      </>,
+    ),
+  );
+  return { container, unmount: () => act(async () => root.unmount()) };
+};
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  act(() => usePlayRouteReadinessStore.setState({ sceneFailure: null }));
+});
+
+it("tells why the game opened again by itself, goes by itself, and is told once", async () => {
+  keepLeavingCause(window, "gpu-lost");
+  vi.useFakeTimers();
+  const first = await render();
+  expect(seenText(first.container)).toBe(words.reopened["gpu-lost"]);
+  await act(async () => vi.advanceTimersByTime(REOPENED_NOTICE_MS));
+  expect(seenText(first.container)).toBe("");
+  await first.unmount();
+
+  const again = await render();
+  expect(seenText(again.container)).toBe("");
+  await again.unmount();
+});
+
+it.each([
+  ["map", words.doorway.mapNotDrawn],
+  ["hex", words.doorway.realmNotDrawn],
+] as const)("says the %s view did not load, and loads the page again when asked", async (scene, line) => {
+  const reload = vi.spyOn(pageNavigation, "reload").mockImplementation(() => {});
+  usePlayRouteReadinessStore.setState({ sceneFailure: { scene, error: new Error("not drawn") } });
+  const { container, unmount } = await render();
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain(line);
+  act(() => buttonSeen(container, words.tryAgain)!.click());
+  expect(reload).toHaveBeenCalledOnce();
+  await unmount();
+});
