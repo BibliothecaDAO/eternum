@@ -90,6 +90,7 @@ interface UiInnerPanelOptions
   face: "panel" | "strip" | "well" | "quiet" | "button" | "block" | "bare";
   edge?: UiTint;
   edgeWidth?: PlateOptions["edgeWidth"];
+  pointed?: boolean;
   chosen?: boolean;
   disabled?: boolean;
   section?: boolean;
@@ -140,6 +141,7 @@ export const kitOf = (look: UiLook) => {
     face,
     edge,
     edgeWidth,
+    pointed,
     chosen,
     disabled = false,
     section = false,
@@ -167,7 +169,7 @@ export const kitOf = (look: UiLook) => {
       href: disabled ? undefined : href,
       attributes: disabled ? { ...attributes, disabled: "" } : attributes,
     };
-    return plateOf(look)(column(body, { ...placement, pad, element }), { face, edge, edgeWidth, chosen });
+    return plateOf(look)(column(body, { ...placement, pad, element }), { face, edge, edgeWidth, pointed, chosen });
   };
 
   const standingPanel = ({

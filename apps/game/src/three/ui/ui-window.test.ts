@@ -316,3 +316,16 @@ it.each([330, 720])("keeps the mist in the head of a window %i wide, clear of it
   expect(words[0]).toBeLessThanOrEqual(title.x);
   expect(words[1]).toBeGreaterThanOrEqual(title.x + sizeWithin(title.node, title.width).width);
 });
+
+it("says its line right under its title, from the same left edge", () => {
+  const drawn = frame({ title: "Boards", line: "Seven of them", width: 340, maxHeight: 300, body: [] });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(drawn, 0, 0, 340, 300);
+  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+  const [title, line] = ["Boards", "Seven of them"].map(
+    (said) => every(placed).find(({ node }) => node.kind === "text" && node.text === said)!,
+  );
+  expect([line!.x, line!.y]).toEqual([title!.x, title!.y + title!.height]);
+});

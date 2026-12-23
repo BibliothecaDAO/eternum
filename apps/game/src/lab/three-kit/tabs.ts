@@ -17,7 +17,7 @@ const underSample = ({ kit, iconUrl, hold, width, phone }: GalleryStand) => {
         chosen: board,
         choose: showBoard,
         choices: [
-          { key: "first", label: words.season.allPlayers },
+          { key: "first", label: words.season.allPlayers, iconUrl, narrow: true },
           { key: "second", label: "Second", iconUrl, tint: "good" },
           { key: "third", label: "Third", iconUrl },
           { key: "fourth", label: "Fourth", iconUrl },

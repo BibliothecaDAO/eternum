@@ -15,15 +15,18 @@ export interface UiAtlasRenderer {
 }
 
 type Draw = (pen: CanvasRenderingContext2D) => void;
+type Wanted = readonly [key: string, width: number, height: number, draw: Draw];
 
-interface Shelf {
+interface Room {
+  left: number;
   top: number;
-  height: number;
   right: number;
+  height: number;
 }
 
 interface PendingSprite {
   sprite: UiSprite;
+  row: Room;
   draw: Draw;
 }
 
@@ -31,14 +34,15 @@ const UI_ATLAS_PX = 2048;
 const TALLEST_PX = UI_ATLAS_PX * 2;
 const MARGIN_PX = 1;
 export const UI_SPRITE_MAX_PX = UI_ATLAS_PX - MARGIN_PX * 2;
-const SHELF_STEP_PX = 8;
-const SHARED_SHELF_MOST = 2;
+const ROW_STEP_PX = 8;
+const SHARED_ROW_MOST = 2;
 
 export class UiAtlas {
   private sheet = paintedSheet(UI_ATLAS_PX, UI_ATLAS_PX, "interface atlas").texture;
   private height = UI_ATLAS_PX;
   private sprites = new Map<string, UiSprite>();
-  private shelves: Shelf[] = [];
+  private wanted: Wanted[] = [];
+  private rooms = [wholeSheet(UI_ATLAS_PX)];
   private pending: PendingSprite[] = [];
 
   constructor(private readonly renderer: UiAtlasRenderer) {
@@ -66,17 +70,27 @@ export class UiAtlas {
   sprite(key: string, width: number, height: number, draw: Draw): UiSprite | null {
     const known = this.sprites.get(key);
     if (known) return known;
+    this.wanted.push([key, width, height, draw]);
     const place = this.reserve(width + MARGIN_PX * 2, height + MARGIN_PX * 2);
     if (!place) return null;
     const sprite = { left: place.left + MARGIN_PX, top: place.top + MARGIN_PX, width, height };
     this.sprites.set(key, sprite);
-    this.pending.push({ sprite, draw });
+    this.pending.push({ sprite, row: place.row, draw });
     return sprite;
+  }
+
+  placeTallestFirst(): void {
+    const tallestFirst = this.wanted.toSorted(
+      ([, width, height], [, otherWidth, otherHeight]) => otherHeight - height || otherWidth - width,
+    );
+    this.empty();
+    for (const drawing of tallestFirst) this.sprite(...drawing);
   }
 
   empty(): void {
     this.sprites = new Map();
-    this.shelves = [];
+    this.wanted = [];
+    this.rooms = [wholeSheet(this.height)];
     this.pending = [];
   }
 
@@ -89,35 +103,38 @@ export class UiAtlas {
     this.sheet.dispose();
   }
 
-  private reserve(width: number, height: number): { left: number; top: number } | null {
-    const tall = Math.ceil(height / SHELF_STEP_PX) * SHELF_STEP_PX;
-    const open = this.shortestShelfFor(width, tall);
-    const last = this.shelves.at(-1);
-    const top = last ? last.top + last.height : 0;
-    const hasRoom = top + tall <= this.height && width <= UI_ATLAS_PX;
-    if (open && (open.height <= tall * SHARED_SHELF_MOST || !hasRoom)) {
-      open.right += width;
-      return { left: open.right - width, top: open.top };
-    }
-    if (!hasRoom) return null;
-    this.shelves.push({ top, height: tall, right: width });
-    return { left: 0, top };
+  private reserve(width: number, height: number): { left: number; top: number; row: Room } | null {
+    const tall = Math.ceil(height / ROW_STEP_PX) * ROW_STEP_PX;
+    const room = this.lowestRoomFor(width, tall);
+    if (!room) return null;
+    const row = room.height > tall * SHARED_ROW_MOST ? this.rowOf(room, tall) : room;
+    const { left, top } = row;
+    if (row.height > tall) this.rooms.push({ left, top: top + tall, right: left + width, height: row.height - tall });
+    row.left += width;
+    return { left, top, row };
   }
 
-  private shortestShelfFor(width: number, tall: number): Shelf | undefined {
-    return this.shelves
-      .filter((shelf) => shelf.height >= tall && shelf.right + width <= UI_ATLAS_PX)
-      .sort((one, other) => one.height - other.height)[0];
+  private lowestRoomFor(width: number, tall: number): Room | undefined {
+    return this.rooms
+      .filter(({ left, right, height }) => height >= tall && right - left >= width)
+      .toSorted((one, other) => one.height - other.height)[0];
+  }
+
+  private rowOf(room: Room, tall: number): Room {
+    const row = { ...room, height: tall };
+    const rest = { ...room, top: room.top + tall, height: room.height - tall };
+    this.rooms = [...this.rooms.filter((other) => other !== room), row, rest];
+    return row;
   }
 
   private batches(): PendingSprite[][] {
-    const byShelf = new Map<number, PendingSprite[]>();
+    const byRow = new Map<Room, PendingSprite[]>();
     for (const pending of this.pending) {
-      const batch = byShelf.get(pending.sprite.top) ?? [];
+      const batch = byRow.get(pending.row) ?? [];
       batch.push(pending);
-      byShelf.set(pending.sprite.top, batch);
+      byRow.set(pending.row, batch);
     }
-    return [...byShelf.values()];
+    return [...byRow.values()];
   }
 
   private upload(batch: readonly PendingSprite[]): void {
@@ -145,6 +162,8 @@ export class UiAtlas {
     strip.dispose();
   }
 }
+
+const wholeSheet = (height: number): Room => ({ left: 0, top: 0, right: UI_ATLAS_PX, height });
 
 function paintedSheet(width: number, height: number, name: string): PaintedTexture {
   const sheet = createPaintedTexture(width, height, name);
