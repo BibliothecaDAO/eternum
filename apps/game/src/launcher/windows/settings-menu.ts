@@ -14,6 +14,7 @@ import type { SignInMethod } from "./use-sign-in-methods";
 
 const FACE = 32;
 const GROUP_GAP = 14;
+const QUIET_HEIGHT = 44;
 const NETWORK = { least: 44, height: 52, icon: 26 } as const;
 
 export type SettingsPart =
@@ -132,11 +133,21 @@ const communityLine = (open: (path: string) => void): UiBox =>
 
 const quietLine = (open: (path: string) => void): UiBox =>
   row(
-    QUIET_LINKS.map(({ word, to }) => ({
-      ...button(word, () => open(to), { kind: "quiet", size: "small", href: to, grow: 1 }),
-      growsFromItself: true,
-    })),
-    { gap: 8 },
+    QUIET_LINKS.map(({ word, to }) =>
+      panel({
+        key: word,
+        face: "bare",
+        height: QUIET_HEIGHT,
+        pad: [0, 6, 0, 6],
+        align: "center",
+        justify: "center",
+        href: to,
+        press: () => open(to),
+        voice: "click",
+        body: [text(word, TYPE.label, TONE.muted, { lines: 1 })],
+      }),
+    ),
+    { justify: "between" },
   );
 
 const accountRows = (
