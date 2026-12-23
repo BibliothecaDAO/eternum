@@ -216,6 +216,62 @@ const ASPECT_STEP = `JSON.stringify((() => {
   };
 })())`;
 
+export const islandGamesStep = {
+  name: "islands-enter-each-game",
+  opensPage: true,
+  watchMs: 0,
+  play: enterEachGame,
+  verify: ({ played }) => {
+    if (played.failed) return failed(played.failed, played);
+    const wrong = played.entered.find(({ offered, opened, read }) => opened !== offered || !read.includes(offered));
+    return wrong ? failed(`${wrong.said} opened ${wrong.opened}, reading ${wrong.read}`, played) : completed(played);
+  },
+};
+
+async function enterEachGame({ browser, extraScreenshot }) {
+  const offers = (await until(() => clickSelector(browser, PLAY_LINK))) && (await until(() => gamesOffered(browser)));
+  if (!offers) return { failed: "the islands offer no game to enter" };
+  extraScreenshot("islands");
+  const entered = [];
+  for (const { offered, said } of offers) {
+    if (!(await until(() => gamesOffered(browser)))) return { entered, failed: "Back did not lead to the islands" };
+    const pressedAt = browser.read("performance.now()");
+    browser.run(["click", `a[href="${offered}"]`]);
+    const arrived = await until(() => {
+      const now = browser.read(gameOpenSince(pressedAt));
+      return now.read.length > 0 && now.stands && now;
+    });
+    extraScreenshot(`game-${offered.split("/").at(-1)}`);
+    if (!arrived) return { entered, failed: `${said} opened no game` };
+    entered.push({ offered, said, opened: arrived.opened, read: arrived.read });
+    browser.run(["back"]);
+  }
+  return { entered };
+}
+
+const gamesOffered = (browser) =>
+  browser.read(`JSON.stringify((() => {
+    const links = [...document.querySelectorAll('a[href^="/g/"]')];
+    if (location.pathname !== "/islands" || links.length === 0) return null;
+    return links.map((link) => ({
+      offered: link.getAttribute("href"),
+      said: link.getAttribute("aria-label") ?? link.textContent.trim(),
+    }));
+  })())`);
+
+const GAME_STANDS = `${REALM_IDENTITY}, ${ASPECT_MARKS}`;
+
+const gameOpenSince = (pressedAt) => `JSON.stringify((() => {
+  const [, , chainId] = location.pathname.split("/");
+  const reads = performance.getEntriesByType("resource").filter(({ startTime }) => startTime >= ${pressedAt});
+  const games = reads.map(({ name }) => /\\/games\\/(\\d+)\\/snapshot/.exec(name)?.[1]).filter(Boolean);
+  return {
+    opened: location.pathname,
+    read: [...new Set(games)].map((gameId) => "/g/" + chainId + "/" + gameId),
+    stands: Boolean(document.querySelector(${JSON.stringify(GAME_STANDS)})),
+  };
+})())`;
+
 const sourceOf = (path) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), path), "utf8");
 const gameOpens = () =>
   JSON.parse(`[${sourceOf("../../../../packages/identity/src/client.ts").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`);
