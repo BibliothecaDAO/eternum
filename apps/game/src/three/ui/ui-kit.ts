@@ -97,6 +97,7 @@ interface UiInnerPanelOptions
 const DISABLED_STRENGTH = 0.45;
 const PICTURE_ROOM = 8;
 const PICTURE_SIDE = 10;
+const WAITING_RING = 32;
 const WORDED = { width: 70, height: 52, icon: 24, pad: [7, 0, 7, 0], letters: 12 } as const;
 
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
@@ -336,9 +337,11 @@ export const kitOf = (look: UiLook) => {
   const emptyState = (iconUrl: string, line: string, action?: UiNode): UiBox =>
     column([icon(iconUrl, 56), read(line), action], { gap: 16, align: "center", pad: [24, 24, 24, 24] });
 
-  const loadingRows = (label: string, rows = 3): UiBox =>
+  const loadingRows = (label: string, rows: number | "ring" = 3): UiBox =>
     column(
-      Array.from({ length: rows }, () => column([], { height: 40, paint: look.surface.well.rest })),
+      rows === "ring"
+        ? [spinner(TONE.ink, WAITING_RING)]
+        : Array.from({ length: rows }, () => column([], { height: 40, paint: look.surface.well.rest })),
       {
         gap: 12,
         pad: [16, 16, 16, 16],

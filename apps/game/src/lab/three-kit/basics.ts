@@ -84,7 +84,10 @@ export const tipSamples: PartSamples = ({ kit }) => [
   kit.tip({ title: "A tip", lines: [kit.read(LINE), kit.rule(), kit.read(LINE)] }),
 ];
 
-export const loadingRowsSamples: PartSamples = ({ kit, width }) => [column([kit.loadingRows("Loading")], { width })];
+export const loadingRowsSamples: PartSamples = ({ kit, width }) => [
+  column([kit.loadingRows("Loading")], { width }),
+  kit.loadingRows("Loading on a scene", "ring"),
+];
 
 export const emptyStateSamples: PartSamples = ({ kit, iconUrl, width }) => [
   column([kit.emptyState(iconUrl, "Nothing here yet.", kit.button("Do it", press))], { width }),
