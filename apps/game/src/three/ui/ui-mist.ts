@@ -96,9 +96,10 @@ export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"
   const hexed = max(abs(local.x), abs(local.x).mul(0.5).add(abs(local.y).mul(HALF_ROOT_THREE))).sub(half.x);
   const outside = mix(boxed, hexed, hexagon);
   const cloud = cloudAt(point, clock.mul(step(FROZEN_AT + 1, touch.z))).toVar();
+  const billow = smoothstep(0.32, 0.72, cloud).toVar();
   const crisp = clamp(float(0.5).sub(outside.mul(ratio)), 0, 1);
   const away = clamp(outside.div(max(reach, 0.001)), 0, 1);
-  const dissolved = clamp(away.mul(FEATHER.reach).add(cloud.sub(0.5).mul(away).mul(FEATHER.ragged)), 0, 1);
+  const dissolved = clamp(away.mul(FEATHER.reach).add(billow.sub(0.5).mul(away).mul(FEATHER.ragged)), 0, 1);
   const within = mix(crisp, smoothstep(0, 1, dissolved).oneMinus(), veils).toVar();
 
   const down = clamp(local.y.div(half.y).mul(0.5).add(0.5), 0, 1);
@@ -114,7 +115,7 @@ export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"
     mix(mix(deep.rgb, light.rgb, cloud.mul(cloud).mul(0.7)), light.rgb, pooled),
     drifting.oneMinus().mul(pooled.oneMinus()).oneMinus().mul(within),
   );
-  const ground = vec4(mix(deep.rgb, light.rgb, cloud.mul(VEIL_LIGHTENS)), deep.a.mul(within));
+  const ground = vec4(mix(deep.rgb, light.rgb, billow.mul(VEIL_LIGHTENS)), deep.a.mul(within));
   const resting = mix(mist, ground, veils);
 
   const level = levelOf(touch, clock);
