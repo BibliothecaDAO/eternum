@@ -204,8 +204,8 @@ export class StreamClient {
     if (typeof message.seq === "number" && message.type !== "hello") this.seq = message.seq;
   }
 
-  async enter(page: string) {
-    const response = await fetch(page);
+  async enter(page: string, address = stranger()) {
+    const response = await fetch(page, { headers: { "x-forwarded-for": address } });
     if (!response.ok) return this.lost(`page ${response.status}`);
     for (const message of (await response.json()) as Message[]) this.take(message, JSON.stringify(message).length);
   }

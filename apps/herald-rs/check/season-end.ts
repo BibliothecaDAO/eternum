@@ -13,6 +13,7 @@ import {
 import setFixture from "../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { aspects } from "../../../packages/types/src/constants/aspects";
 import { StructureType } from "../../../packages/types/src/constants/structures";
+import { stranger } from "./callers";
 import { startFakeMadara } from "./fake-madara";
 import { canonical } from "./golden";
 import { out, own, seedCheckpoint, startHerald, type Postgres } from "./processes";
@@ -29,6 +30,7 @@ const RIVAL = "0x222";
 const COLD_PAGE = "0x333";
 const COLD_STREAM = "0x444";
 const SLOW_CHAIN = "0x555";
+const SLOW_NEIGHBOUR = "0x666";
 const SPACING = 100;
 const CHECKPOINT = manifest.native.deploymentBlock + 10;
 
@@ -117,6 +119,7 @@ const checkpoint = () =>
     ...realm(3, COLD_PAGE),
     ...realm(4, COLD_STREAM),
     ...realm(5, SLOW_CHAIN),
+    ...realm(6, SLOW_NEIGHBOUR),
   ]);
 
 const finish = [
@@ -191,11 +194,15 @@ const firstSnapshot = (client: StreamClient): MapRows => {
   return mapRows(stateAfter(client.messages.slice(0, ended + 1)));
 };
 
-async function enteredByPage(base: string, player: string): Promise<{ client: StreamClient; ms: number }> {
-  const client = new StreamClient(streamUrl(base, { game: GAME, actor: player }));
+async function enteredByPage(
+  base: string,
+  player: string,
+  address?: string,
+): Promise<{ client: StreamClient; ms: number }> {
+  const client = new StreamClient(streamUrl(base, { game: GAME, actor: player }), false, address);
   own(() => client.kill());
   const asked = performance.now();
-  await client.enter(pageUrl(base, { game: GAME, actor: player }));
+  await client.enter(pageUrl(base, { game: GAME, actor: player }), address);
   return { client, ms: performance.now() - asked };
 }
 
@@ -207,14 +214,19 @@ async function coldEntryDifferences(base: string, slowChain: () => void): Promis
   await until(() => stream.snapshotEnded());
   const streamed = firstSnapshot(stream);
   slowChain();
-  const slow = await enteredByPage(base, SLOW_CHAIN);
+  const household = stranger();
+  const [slow, neighbour] = await Promise.all([
+    enteredByPage(base, SLOW_CHAIN, household),
+    enteredByPage(base, SLOW_NEIGHBOUR, household),
+  ]);
+  const slowest = Math.max(slow.ms, neighbour.ms);
   const early = firstSnapshot(slow.client);
   slow.client.resume({ epoch: slow.client.epoch, seq: slow.client.seq });
   await until(() => hasItsHomeRing(slow.client));
   const followed = hasItsHomeRing(slow.client);
   [stream, slow.client].forEach((client) => client.kill());
   console.log(
-    `cold entry: a page in ${page.ms.toFixed(0)} ms with the chain answering in ${RING_READ_MS} ms, ${slow.ms.toFixed(0)} ms with it answering in ${SLOW_RING_READ_MS} ms`,
+    `cold entry: a page in ${page.ms.toFixed(0)} ms with the chain answering in ${RING_READ_MS} ms, ${slowest.toFixed(0)} ms for two behind one address with it answering in ${SLOW_RING_READ_MS} ms`,
   );
   return [
     ...(canonical(paged) === canonical(beside)
@@ -223,7 +235,7 @@ async function coldEntryDifferences(base: string, slowChain: () => void): Promis
     ...(countsOf(streamed) === countsOf(beside)
       ? []
       : [`cold entry: the first stream's snapshot holds ${countsOf(streamed)}, not ${countsOf(beside)}`]),
-    ...(slow.ms < LONGEST_ENTRY_MS ? [] : [`cold entry: a slow chain held the page ${slow.ms.toFixed(0)} ms`]),
+    ...(slowest < LONGEST_ENTRY_MS ? [] : [`cold entry: a slow chain held a page ${slowest.toFixed(0)} ms`]),
     ...(early.TileOpt!.length < HOME_RING_TILES && followed
       ? []
       : [`cold entry: past a slow chain the page held ${countsOf(early)}, then ${countsOf(mapOf(slow.client))}`]),

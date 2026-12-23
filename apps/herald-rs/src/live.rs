@@ -15,7 +15,7 @@ use crate::checkpoint::CheckpointStore;
 use crate::frontier::{DayClosing, opening_timestamp};
 use crate::history::History;
 use crate::review_freeze;
-use crate::places::{Place, Places, Turn};
+use crate::places::{Place, Places};
 use crate::query::Queries;
 use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
 use crate::felt::Felt;
@@ -258,8 +258,7 @@ impl Shared {
         if let Some(session) = resumed {
             return Ok(session);
         }
-        let turn = place.snapshot_turn().await?;
-        let (capturing, captured) = self.capture(selection.clone(), turn).await?;
+        let (capturing, captured) = self.capture(selection.clone(), place).await?;
         let mut hub = self.streaming_hub().await?;
         let head = self.head();
         hub.attach(capturing.ticket, selection, captured, sender, &self.view(&head))
@@ -267,8 +266,7 @@ impl Shared {
 
     pub async fn entry(self: &Arc<Self>, selection: &Selection, place: &Arc<Place>) -> Result<Vec<Arc<str>>, String> {
         self.head().world.refuse_finalized(&self.registry, selection.game)?;
-        let turn = place.snapshot_turn().await?;
-        let (capturing, captured) = self.capture(selection.clone(), turn).await?;
+        let (capturing, captured) = self.capture(selection.clone(), place).await?;
         let mut hub = self.streaming_hub().await?;
         let head = self.head();
         let page = hub.page(capturing.ticket, selection, captured, &self.view(&head))?;
@@ -284,8 +282,9 @@ impl Shared {
         tokio::time::timeout(HOME_RING_WAIT, read).await.unwrap_or(Ok(()))
     }
 
-    async fn capture(self: &Arc<Self>, selection: Selection, turn: Turn) -> Result<(Capturing, Captured), String> {
+    async fn capture(self: &Arc<Self>, selection: Selection, place: &Arc<Place>) -> Result<(Capturing, Captured), String> {
         self.home_ring_read(&selection).await?;
+        let turn = place.snapshot_turn().await?;
         let worker = self.snapshot_workers.clone().acquire_owned().await.map_err(|error| error.to_string())?;
         let shared = self.clone();
         tokio::task::spawn_blocking(move || {
