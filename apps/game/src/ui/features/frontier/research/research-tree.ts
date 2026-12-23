@@ -38,7 +38,7 @@ export type Branch = keyof typeof words.researchTree.branches;
 export const RESEARCH_ERAS: readonly RealmLevels[] = REALM_LEVELS.map((_, level) => level);
 export const researchEraForLevel = (level: number): RealmLevels =>
   RESEARCH_ERAS[Math.min(RESEARCH_ERAS.length - 1, Math.max(0, level))]!;
-export type NodeState = keyof typeof words.researchTree.states;
+export type NodeState = "ready" | "short" | "done" | "locked";
 
 type ResearchLinkState = "done" | "ready" | "locked";
 

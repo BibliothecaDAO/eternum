@@ -339,12 +339,6 @@ const REALM_CARD_WORDS = {
   noAnswer: "Failed",
 } as const;
 const RESEARCH = "Research";
-const RESEARCH_STATES = {
-  ready: "Ready",
-  short: "Short",
-  done: "Researched",
-  locked: "Locked",
-} as const;
 const CHAT = "Chat";
 const MENU = "Menu";
 const unreadChatMessages = (count: number) => `Unread chat messages: ${count}`;
@@ -1126,7 +1120,7 @@ const OPENING_WORDS = {
     oath: { title: "Oath chosen", line: "Your army's choice is made." },
     "daily-quest": { title: "Reward claimed", line: "Labor and Essence added." },
     quest: { title: "Quest started", line: "Finish it, then claim the reward." },
-    essence: { title: "Research opened", line: `Learn any research marked ${RESEARCH_STATES.ready}.` },
+    essence: { title: "Research opened", line: `Pick a bright card, then press ${UPGRADE}.` },
     "day-end": { title: "Day end noted", line: "Open the sun icon at the top for Today." },
     shop: { title: "Shop opened", line: "Refill stamina or get the Seal anytime." },
     relic: { title: "Relics checked", line: "Use relics on your armies here." },
@@ -2553,7 +2547,7 @@ const RESEARCH_TREE = {
   branches: { economy: "Economy", army: ARMY, castle: CASTLE },
   currentEra: "Current",
   promptPick: { phone: "Tap a research to see its price", desktop: "Click a research to learn it" },
-  states: RESEARCH_STATES,
+  states: { short: "Short", done: "Researched" },
   names: {
     fields: "Fields",
     tools: "Tools",
@@ -2620,7 +2614,7 @@ const RESEARCH_TREE = {
   needsFirst: (what: string) => `Needs ${what} first`,
   needsEssence: (amount: string) => `Needs ${amount} ${ESSENCE}`,
   held: (have: string, need: string) => `${ESSENCE} ${have} / ${need}`,
-  upgrade: "Upgrade",
+  upgrade: UPGRADE,
   levelUpCastle: "Upgrade the Castle",
   less: `(${LESS_WORD})`,
   step: figureStep,
