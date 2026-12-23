@@ -36,6 +36,13 @@ it("bars an opened plate's side in its colour, selected or not", () => {
   expect([fills(false).length, fills(true).length]).toEqual([1, 1]);
 });
 
+it("leaves an opened plate's words the same room at both ends, its side's bar counted", () => {
+  const plate = opened([], { tint: own, height: 32 });
+  const [, right, , left] = plate.pad!;
+  const [bar] = boxesIn(plate).filter(({ paint }) => paint?.fill === own);
+  expect(left! + bar!.width! + plate.gap!).toBe(right);
+});
+
 it.each([1, 3, 5])("keeps the words of an opened plate of %i rows off its rim", (count) => {
   const rows = Array.from({ length: count }, () => text("80/240", look.type.body, look.tone.ink));
   const { surface, clear } = drawPart(look, opened(rows, { tint: own, height: count * 24 }));

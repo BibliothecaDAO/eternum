@@ -1,6 +1,7 @@
 import type { UiLook } from "../ui-look";
 import { image, row, text, type UiBox, type UiTextStyle } from "../ui-node";
 import { overSceneOf } from "./over-scene";
+import { textWidth } from "../ui-type";
 import { plateOf } from "./plate";
 
 interface PriceAmount {
@@ -30,7 +31,7 @@ interface TagOptions {
 }
 
 const ICON_SIZE = 20;
-const TAG = { icon: 18, gap: 5, side: 14, largeFrom: 46 } as const;
+const TAG = { icon: 18, gap: 5, side: 10, largeFrom: 46 } as const;
 const HELD = {
   phone: { height: 52, icon: 22, letters: 16 },
   desktop: { height: 40, icon: 27, letters: 19 },
@@ -104,13 +105,15 @@ export const priceOf = (look: UiLook) => {
   const onTag = ({ value, iconUrl, state, tag: { width, height } }: TagOptions): UiBox => {
     const plate = state === "owned" ? surface.secondary.rest : surface.primary.rest;
     const letters = height >= TAG.largeFrom ? type.strongLarge : type.strong;
+    const icon = iconUrl === undefined ? 0 : TAG.icon + TAG.gap;
+    const whole = Math.ceil(icon + textWidth(value, letters)) + 2 * TAG.side;
     return row(
       [
         iconUrl !== undefined && image(iconUrl, TAG.icon),
-        text(value, letters, state === "off" ? tone.muted : tone.ink, { lines: 1, shrink: true }),
+        text(value, letters, state === "off" ? tone.muted : tone.ink, { lines: 1 }),
       ],
       {
-        width,
+        width: Math.max(width, whole),
         height,
         gap: TAG.gap,
         pad: [0, TAG.side, 0, TAG.side],
