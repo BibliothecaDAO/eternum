@@ -36,7 +36,12 @@ export const calleeName = (call) => {
 export const templateText = (node) =>
   node.head.text + node.templateSpans.map((span) => `7${span.literal.text}`).join("");
 
+const RATE_TAIL = /^\/(?:h|hr|min|m|s|sec)$/;
+
+const endsInARate = (template) => RATE_TAIL.test(template.templateSpans.at(-1).literal.text);
+
 export const isCodeTemplate = (template) =>
+  !endsInARate(template) &&
   [template.head.text, ...template.templateSpans.map((span) => span.literal.text)].every(
     (piece) => piece === "" || CODE_TOKEN.test(piece),
   );

@@ -7,12 +7,13 @@ import {
   formatExact,
   formatFigure,
   formatPercent,
+  formatToTheTenth,
   frontierTroopName,
   rankName,
   REALM_LEVELS,
   type RealmLevels,
-  type TroopType,
   RESOURCE_PRECISION_BIGINT,
+  type TroopType,
 } from "@bibliothecadao/types";
 
 /** What the tree reads of a realm and its game, in whole units. */
@@ -25,7 +26,7 @@ export interface RealmResearchFacts {
     outputStepBps: number;
     rationStep: number;
     wheatPerTroop: number;
-    troopsPerHour: number;
+    troopsPerMinute: number;
     staminaBar: number;
     doctrineStepBps: number;
     homecomingStepBps: number;
@@ -114,7 +115,7 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
       icon: "troops",
       name: tree.names.conscription,
       line: tree.lines.conscription(outputStep),
-      figureAt: (level) => formatExact((board.troopsPerHour * (10_000 + level * board.outputStepBps)) / 10_000),
+      figureAt: (level) => formatToTheTenth((board.troopsPerMinute * (10_000 + level * board.outputStepBps)) / 10_000),
       effect: tree.effects.troops,
       short: tree.shortEffects.troops,
     }),

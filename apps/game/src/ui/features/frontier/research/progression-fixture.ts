@@ -33,7 +33,7 @@ const realmOn = (
     outputStepBps: preset.board.outputStepBps,
     rationStep: preset.board.rationStep,
     wheatPerTroop: Number(frontierBaseConfig.resources!.productionBySimpleRecipe![ResourcesIds.Knight]![0]!.amount),
-    troopsPerHour: preset.balance.resources.productionByComplexRecipeOutputs[ResourcesIds.Knight] * 3600,
+    troopsPerMinute: preset.balance.resources.productionByComplexRecipeOutputs[ResourcesIds.Knight] * 60,
     staminaBar: preset.balance.troop.stamina.staminaKnightMax,
     doctrineStepBps: preset.researchRules.doctrineStepBps,
     homecomingStepBps: preset.researchRules.homecomingStepBps,

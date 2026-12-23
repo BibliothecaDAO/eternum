@@ -10,6 +10,7 @@ const context = {
   voiceRules: [
     { rule: "Points are points", forbidden: /\b(?:VP|[Pp]ts)\b/ },
     { rule: "A rank by its name", forbidden: /\b(?:Level|Lvl|Lv\.?) ?\d/ },
+    { rule: "Rates per minute", forbidden: /\/hr\b/ },
   ],
 };
 const scan = (source, fileName = "/repo/apps/game/src/ui/features/probe/probe.tsx") =>
@@ -169,6 +170,8 @@ test("checks the voice only in what a player reads", () => {
     "if (mode === 'Level 2') {}", // 4: a comparison is code
     "const tag = `Level ${level}`;", // 5
     "const card = `${points} Pts`;", // 6
+    "const short = `${rate}/hr`;",
+    "const path = `${folder}/art`;",
   ].join("\n");
   assert.deepEqual(scan(source), [
     "1 voice: Points are points",
@@ -176,6 +179,8 @@ test("checks the voice only in what a player reads", () => {
     "2 voice: A rank by its name",
     "5 voice: A rank by its name",
     "6 voice: Points are points",
+    "7 number.rate",
+    "7 voice: Rates per minute",
   ]);
 });
 

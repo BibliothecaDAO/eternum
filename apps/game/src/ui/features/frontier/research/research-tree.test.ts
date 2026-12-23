@@ -15,7 +15,7 @@ import {
   type RealmResearchFacts,
 } from "./research-tree";
 import { words } from "@/ui/design-system/kit/words";
-import { formatExact, formatFigure, rankName, RealmLevels } from "@bibliothecadao/types";
+import { formatExact, formatFigure, formatToTheTenth, rankName, RealmLevels } from "@bibliothecadao/types";
 
 const node = (realm: RealmResearchFacts, key: string) => readResearchTree(realm).find((item) => item.key === key)!;
 const rowNode = (realm: RealmResearchFacts, row: number) => node(realm, `row-${row}`);
@@ -29,10 +29,16 @@ const at = (realm: RealmResearchFacts, row: number, level: number): RealmResearc
 });
 const outputPercent = (realm: RealmResearchFacts, level: number) =>
   `${100 + (level * realm.board.outputStepBps) / 100}%`;
-const troopsPerHour = (realm: RealmResearchFacts, level: number) =>
-  formatExact((realm.board.troopsPerHour * (10_000 + level * realm.board.outputStepBps)) / 10_000);
+const troopsPerMinute = (realm: RealmResearchFacts, level: number) =>
+  formatToTheTenth((realm.board.troopsPerMinute * (10_000 + level * realm.board.outputStepBps)) / 10_000);
 
 describe("the castle's tree as the contract rules it", () => {
+  it("shows a change of troops a minute at every level of Conscription, a part of a troop included", () => {
+    const row = research.CONSCRIPTION_RESEARCH;
+    const shown = Array.from({ length: 40 }, (_, level) => rowNode(at(MID_REALM, row, level), row).figure.now);
+    expect(new Set(shown).size).toBe(40);
+  });
+
   it("locks a row by its castle alone, and holds an open one short of Essence", () => {
     expect(readResearchTree(EARLY_REALM).map(({ key, state }) => [key, state])).toEqual([
       [`row-${research.FIELDS_RESEARCH}`, "short"],
@@ -93,7 +99,7 @@ it("says what each row's next level changes", () => {
   const realm = at(COMPLETE_ROWS_REALM, research.RATIONS_RESEARCH, 3);
   const { step, less, effects } = words.researchTree;
   expect(researchEffectLine(rowNode(realm, research.CONSCRIPTION_RESEARCH))).toBe(
-    step(effects.troops(troopsPerHour(realm, 4)), effects.troops(troopsPerHour(realm, 5))),
+    step(effects.troops(troopsPerMinute(realm, 4)), effects.troops(troopsPerMinute(realm, 5))),
   );
   const wheat = (level: number) =>
     effects.rations(formatFigure(realm.board.wheatPerTroop - level * realm.board.rationStep));
