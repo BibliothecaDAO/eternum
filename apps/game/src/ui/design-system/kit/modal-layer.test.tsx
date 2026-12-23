@@ -22,7 +22,7 @@ it("keeps the shell dialog usable over a required game choice, then restores the
           Map order
         </button>
         {oath && (
-          <AppModalLayer>
+          <AppModalLayer onClose={() => {}}>
             <section role="dialog" aria-label="Oath">
               <button onClick={() => setOath(false)}>Pass</button>
             </section>

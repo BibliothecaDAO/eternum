@@ -1973,8 +1973,6 @@ button.ui-relic:focus-visible {
   color: var(--hud-bad);
 }
 
-/* The layer's card takes the keyboard's focus as it opens, so the next Tab reaches its first control; it draws no ring. */
-
 /* ── Notice: a line the game says about the screen it sits in (a refusal, a warning, a success); in Events it is a row. */
 .ui-notice {
   display: flex;
