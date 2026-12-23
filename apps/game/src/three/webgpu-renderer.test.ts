@@ -1,0 +1,70 @@
+import {
+  BoxGeometry,
+  DirectionalLight,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
+  WebGPUCoordinateSystem,
+} from "three";
+import { afterEach, expect, it, vi } from "vitest";
+
+import { WebGPURenderer } from "./webgpu-renderer";
+
+const rendererWithCountedShaders = () => {
+  const written: string[] = [];
+  const kept = new Map<unknown, object>();
+  const canvas = Object.assign(new EventTarget(), { style: {}, width: 1, height: 1 }) as unknown as HTMLCanvasElement;
+  const answers: Record<PropertyKey, unknown> = {
+    isWebGPUBackend: true,
+    coordinateSystem: WebGPUCoordinateSystem,
+    parameters: {},
+    get: (owner: unknown) => {
+      if (!kept.has(owner)) kept.set(owner, {});
+      return kept.get(owner);
+    },
+    getBufferAttribute: (attribute: unknown) => attribute,
+    getDomElement: () => canvas,
+    getRenderCacheKey: () => "",
+    createNodeBuilder: ({ name }: Mesh) => {
+      written.push(name);
+      return {
+        context: {},
+        build: () => undefined,
+        vertexShader: "",
+        fragmentShader: "",
+        computeShader: null,
+        getAttributesArray: () => [],
+        getBindings: () => [],
+        updateNodes: [],
+        updateBeforeNodes: [],
+        updateAfterNodes: [],
+        observer: { needsRefresh: () => false },
+        transforms: [],
+      };
+    },
+  };
+  const backend = new Proxy(answers, { get: (known, asked) => (asked in known ? known[asked] : () => undefined) });
+  const renderer = Object.assign(new WebGPURenderer({ canvas }), { backend });
+  return { renderer, written };
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("draws a mesh prepared after its scene's light was added with the shader that preparation wrote", async () => {
+  vi.stubGlobal("self", globalThis);
+  vi.stubGlobal("requestAnimationFrame", () => 0);
+  const { renderer, written } = rendererWithCountedShaders();
+  const scene = new Scene();
+  const camera = new PerspectiveCamera();
+  camera.position.z = 5;
+  const [beforeLight, afterLight] = ["before the light", "after the light"].map((name) =>
+    Object.assign(new Mesh(new BoxGeometry(), new MeshStandardMaterial()), { name }),
+  );
+  await renderer.compileAsync(beforeLight!, camera, scene);
+  scene.add(new DirectionalLight());
+  await renderer.compileAsync(afterLight!, camera, scene);
+  scene.add(afterLight!);
+  renderer.render(scene, camera);
+  expect(written.filter((name) => name === "after the light")).toHaveLength(1);
+});

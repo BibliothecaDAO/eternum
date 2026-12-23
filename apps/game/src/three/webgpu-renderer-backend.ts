@@ -1,4 +1,5 @@
 import { PCFShadowMap } from "three";
+import { GRAPHICS_POWER } from "./graphics-chip";
 import { configureRendererColorOutput } from "./renderer-color-output";
 import { MapFinish } from "./map-finish";
 import { VERBOSE_LOGS_ENABLED, verboseLog } from "@/utils/dev-mode";
@@ -102,7 +103,7 @@ async function createDefaultWebGPURenderer(input: {
   const renderer = new WebGPURenderer({
     antialias: input.antialias,
     forceWebGL,
-    powerPreference: "high-performance",
+    powerPreference: GRAPHICS_POWER,
   }) as unknown as WebGPURendererSurface;
 
   renderer.autoClear = false;

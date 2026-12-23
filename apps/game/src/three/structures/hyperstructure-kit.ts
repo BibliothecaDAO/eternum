@@ -100,8 +100,16 @@ function createPowerMaterials() {
   return { core, channels };
 }
 
+const shapes = new Map<string, BufferGeometry>();
+
+function shapeOf(part: string, build: () => BufferGeometry): BufferGeometry {
+  const shape = shapes.get(part) ?? build();
+  shapes.set(part, shape);
+  return shape.clone();
+}
+
 function addPart(scene: Group, name: string, build: () => BufferGeometry, material: Material): void {
-  const mesh = new Mesh(build(), material);
+  const mesh = new Mesh(shapeOf(name, build), material);
   mesh.name = name;
   mesh.userData.hyperstructurePart = name;
   scene.add(mesh);
