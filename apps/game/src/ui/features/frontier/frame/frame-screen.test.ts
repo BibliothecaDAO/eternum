@@ -133,7 +133,7 @@ it.each([
     };
   };
   expect(edges("lesson").left).toBeGreaterThanOrEqual(edges("tabs").right);
-  expect(edges("lesson").right).toBeLessThanOrEqual(edges(words.armySlot.title).left);
+  expect(edges("lesson").right).toBeLessThanOrEqual(edges(words.armies).left);
   expect(edges("lesson").foot).toBe(height);
 });
 
@@ -166,9 +166,9 @@ describe("the top row of a computer", () => {
   };
 
   it("shortens the quest's words before a mark of the day slides under the places", () => {
-    expect(crownAt(1200, 1)).toEqual({ quest: "all", clearOfThePlaces: true });
-    expect(crownAt(1200, 4)).toEqual({ quest: "name", clearOfThePlaces: true });
-    expect(crownAt(1100, 4)).toEqual({ quest: "none", clearOfThePlaces: true });
+    expect(crownAt(900, 1)).toEqual({ quest: "all", clearOfThePlaces: true });
+    expect(crownAt(900, 4)).toEqual({ quest: "name", clearOfThePlaces: true });
+    expect(crownAt(780, 4)).toEqual({ quest: "none", clearOfThePlaces: true });
   });
 });
 
@@ -230,7 +230,7 @@ describe("a notice over a phone's map", () => {
   };
 
   it("moves the lesson below it, and gives the lesson its place back once it goes", () => {
-    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([60, 138, 60]);
+    expect([lessonTopUnder(0), lessonTopUnder(130), lessonTopUnder(0)]).toEqual([52, 138, 52]);
   });
 });
 
@@ -301,7 +301,7 @@ describe("the Veil boss on the frame", () => {
     const named = drawnAt(phoneView, 390, 844);
     expect(pageTop(named("boss"))).toBeLessThan(844 / 3);
     const powerFoot = pageTop(named("power")) + 46;
-    expect(powerFoot).toBeLessThanOrEqual(pageTop(named(words.armySlot.title)));
+    expect(powerFoot).toBeLessThanOrEqual(pageTop(named(words.armies)));
   });
 
   it("puts the beaten boss's power under the Realm on a computer, clear of the minimap", () => {

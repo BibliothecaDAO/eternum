@@ -302,11 +302,11 @@ const uprightFrame = (
   const inside = (each: Standing) => !onTheEdge(each);
   const bar = tops.some(onTheEdge) ? barOf(look, view, tops.filter(onTheEdge), inner, height) : null;
   const barFoot = safe.top + (bar ? heightWithin(bar, inner) : 0) + UNDER_BAR_GAP;
-  const underNotice = Math.max(0, view.noticeFoot - barFoot);
+  const underNotice = view.noticeFoot > 0 ? Math.max(0, view.noticeFoot + UNDER_BAR_GAP - barFoot) : 0;
   const menuAtTheTop = isMenuAtTheTop(view, seats);
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner);
-  const under = column(bandOf(view, tops.filter(inside), inner, height), { gap: UNDER_BAR_GAP });
-  const above = column(bandOf(view, feet.filter(inside), inner, height).toReversed(), { gap: GAP });
+  const under = column(bandOf(view, tops.filter(inside), inner, height), { width: inner, gap: UNDER_BAR_GAP });
+  const above = column(bandOf(view, feet.filter(inside), inner, height).toReversed(), { width: inner, gap: GAP });
   const foot = typing ? 0 : safe.bottom;
   const bands = atBothEnds(
     column(

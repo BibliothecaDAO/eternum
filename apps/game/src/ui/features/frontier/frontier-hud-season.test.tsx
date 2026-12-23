@@ -466,6 +466,15 @@ it.each([
   },
 );
 
+const openWhy = (lesson: string) =>
+  act(async () =>
+    document
+      .querySelector<HTMLButtonElement>(
+        `[data-tutorial-dock="${lesson}"] button[aria-label="${wordTable.opening.showLesson}"]`,
+      )!
+      .click(),
+  );
+
 it("shows the day-end tutorial once in the last hour with own Aspect and reads non-zero Barracks output on a fresh realm", async () => {
   const { formatRate } = await import("@bibliothecadao/types");
   const { buildingOutput } = await import("@/ui/shared/lib/building-output");
@@ -544,7 +553,8 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
       ).total,
     );
     expect(expectedRate).not.toBe("0/min");
-    expect(barracksDock?.textContent).toContain(`${expectedRate} Knights`);
+    await openWhy("barracks");
+    expect(document.querySelector('[data-tutorial-dock="barracks"]')?.textContent).toContain(`${expectedRate} Knights`);
 
     resetMemory();
     localStorage.clear();
@@ -566,9 +576,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
       wordTable.opening.titles["day-end"]({ ...OPENING_RULES, dayLeftSeconds: 60 }),
     );
     expect(dayEndDock?.dataset.tutorialForm).toBe("reminder");
-    await act(async () =>
-      dayEndDock!.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.opening.showLesson}"]`)!.click(),
-    );
+    await openWhy("day-end");
     expect(document.querySelector('[data-tutorial-dock="day-end"]')?.textContent).toContain(
       wordTable.opening.lines["day-end"](),
     );
@@ -715,7 +723,8 @@ it.each([1920, 390])(
         '[data-tutorial-dock="deep"][data-tutorial-status="showing"]',
       );
       expect(deepDock).not.toBeNull();
-      expect(deepDock?.textContent).toContain("Hold sites to earn");
+      await openWhy("deep");
+      expect(document.querySelector('[data-tutorial-dock="deep"]')?.textContent).toContain("Hold sites to earn");
       const places = [...(host.querySelector('[aria-label="Places"]')?.querySelectorAll("button") ?? [])].map(
         (node) => node.getAttribute("aria-label") ?? node.textContent ?? "",
       );

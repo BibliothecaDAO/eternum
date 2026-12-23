@@ -20,7 +20,7 @@ import { sellingFragments } from "./fragments-fixture";
 import { LabGame } from "./lab-game";
 import { openLabShard } from "./lab-shard";
 
-export const SEASON_PAGE = `section[aria-label="${wordTable.seasonBoard.title}"]`;
+export const SEASON_PAGE = "[data-season-board]";
 
 export const pinChainTicks = (seconds: number) =>
   useBlockTimestampStore.setState(
