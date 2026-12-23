@@ -14,6 +14,7 @@ import {
 
 const LORDS = 10n ** 18n;
 const SIGN = 48;
+const HOARD = { phone: 96, desktop: 128 } as const;
 
 const SIGNS = {
   glory: "crown",
@@ -28,6 +29,7 @@ const WAITS = {
 } as const satisfies Record<PrizePoolName, IconMeaning>;
 
 const wholeLords = (amount: bigint): string => formatExact(amount / LORDS);
+const inLords = (amount: bigint): string => `${wholeLords(amount)} ${sharedWords.lords}`;
 
 export const prizesPage = (
   pools: readonly PrizePoolStanding[] | undefined,
@@ -43,16 +45,30 @@ export const prizesPage = (
     body: [
       column(
         [
-          pools
-            ? column(pools.map((pool) => poolRow(pool, look)))
-            : text(words.chat.loading, look.type.body, look.tone.muted),
-          text(words.prizes.paid, look.type.label, look.tone.muted, { align: "center" }),
+          ...(pools
+            ? [wholePrize(pools, look), column(pools.map((pool) => poolRow(pool, look)))]
+            : [text(words.chat.loading, look.type.body, look.tone.muted)]),
         ],
         { gap: 12 },
       ),
     ],
   });
 };
+
+const wholePrize = (pools: readonly PrizePoolStanding[], { type, tone, phone }: HudLook): UiBox =>
+  row(
+    [
+      image(iconUrl(resourceMeaning(ResourcesIds.Lords), 128), HOARD[phone ? "phone" : "desktop"]),
+      column(
+        [
+          text(inLords(pools.reduce((sum, { lords }) => sum + lords, 0n)), type.hero, tone.gold, { shrink: true }),
+          text(words.prizes.paid, type.label, tone.muted, { shrink: true }),
+        ],
+        { grow: 1, gap: 4 },
+      ),
+    ],
+    { key: "whole", gap: 16, align: "center", element: { tag: "div", attributes: { "data-prize-whole": "" } } },
+  );
 
 const poolRow = ({ name, lords, share }: PrizePoolStanding, look: HudLook): UiBox => {
   const { type, tone } = look;
@@ -95,7 +111,7 @@ const ownShare = (share: bigint, { type, tone }: HudLook): UiBox =>
     [
       image(iconUrl(resourceMeaning(ResourcesIds.Lords)), 20),
       text(wholeLords(share), type.value, tone.gold, {
-        element: { tag: "span", label: `${wholeLords(share)} ${sharedWords.lords}`, attributes: { role: "img" } },
+        element: { tag: "span", label: inLords(share), attributes: { role: "img" } },
       }),
       text(words.prizes.ifEndedNow, type.label, tone.muted, { shrink: true }),
     ],
