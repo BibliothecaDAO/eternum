@@ -36,7 +36,7 @@ export interface WarpTravelVisibleChunkDecision {
   shouldPrefetch: boolean;
 }
 
-export function resolveWarpTravelChunkCoordinates(input: WarpTravelChunkCoordinatesInput): WarpTravelChunkCoordinates {
+function resolveWarpTravelChunkCoordinates(input: WarpTravelChunkCoordinatesInput): WarpTravelChunkCoordinates {
   const result = resolveWorldmapChunkFromWorldPosition({
     worldX: input.x,
     worldZ: input.z,

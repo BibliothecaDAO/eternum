@@ -295,10 +295,7 @@ export function shouldHoldShortcutArmySelectionProtection(input: ShortcutArmySel
  * Accept only the exact current transition token.
  * Undefined token is treated as non-transitioned work and accepted.
  */
-export function shouldAcceptExactTransitionToken(
-  transitionToken: number | undefined,
-  latestTransitionToken: number,
-): boolean {
+function shouldAcceptExactTransitionToken(transitionToken: number | undefined, latestTransitionToken: number): boolean {
   if (transitionToken === undefined) {
     return true;
   }
@@ -309,7 +306,7 @@ export function shouldAcceptExactTransitionToken(
  * Refresh updates should only apply for the latest scheduled token.
  * This enforces latest-wins behavior for debounced camera refresh work.
  */
-export function shouldApplyRefreshToken(scheduledToken: number, latestToken: number): boolean {
+function shouldApplyRefreshToken(scheduledToken: number, latestToken: number): boolean {
   return scheduledToken === latestToken;
 }
 
@@ -317,7 +314,7 @@ export function shouldApplyRefreshToken(scheduledToken: number, latestToken: num
  * When a scheduled refresh token is older than the latest token,
  * the refresh should be rescheduled to converge on the newest camera state.
  */
-export function shouldRescheduleRefreshToken(scheduledToken: number, latestToken: number): boolean {
+function shouldRescheduleRefreshToken(scheduledToken: number, latestToken: number): boolean {
   return scheduledToken < latestToken;
 }
 
@@ -325,7 +322,7 @@ export function shouldRescheduleRefreshToken(scheduledToken: number, latestToken
  * Convert a scheduled refresh token into an execution token.
  * Stale scheduled work should execute using the latest token to avoid starvation.
  */
-export function resolveRefreshExecutionToken(scheduledToken: number, latestToken: number): number {
+function resolveRefreshExecutionToken(scheduledToken: number, latestToken: number): number {
   return scheduledToken < latestToken ? latestToken : scheduledToken;
 }
 

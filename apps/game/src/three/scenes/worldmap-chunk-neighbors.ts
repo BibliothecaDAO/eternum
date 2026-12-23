@@ -23,7 +23,7 @@ function normalizeChunkSize(chunkSize: number): number {
  * Number of stride steps from center chunk where render windows still overlap.
  * Uses overlap interval math instead of half-window stepping so all sizes are covered.
  */
-export function getRenderOverlapStrideRadius(renderDimension: number, chunkSize: number): number {
+function getRenderOverlapStrideRadius(renderDimension: number, chunkSize: number): number {
   const dimension = normalizeDimension(renderDimension);
   if (dimension <= 0) {
     return 0;

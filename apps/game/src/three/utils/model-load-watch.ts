@@ -1,4 +1,4 @@
-export const MODEL_LOAD_WARNING_MS = 60_000;
+const MODEL_LOAD_WARNING_MS = 60_000;
 
 export function warnIfModelLoadStalls<T>(load: Promise<T>, modelName: string): Promise<T> {
   const warning = setTimeout(() => {
