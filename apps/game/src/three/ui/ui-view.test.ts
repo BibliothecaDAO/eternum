@@ -637,30 +637,25 @@ it("keeps a chat on its newest line, says when the reader leaves it or comes bac
   expect(isSeen(2)).toBe(true);
 });
 
-it("fades a list into its panel at each end that hides something, and at no other", () => {
-  const { under } = VIEW_STYLE;
-  let fades: [number, number][] = [];
+it("fades a list's own marks at each end that hides something, and at no other", () => {
+  let ends: string[] = [];
   const painter: UiPainter = {
     ...NOTHING_DRAWN,
-    plate: (_x, _y, _width, _height, { fill, fillTo }) => {
-      if (fill && fillTo && fillTo.slice(0, 3).join() === under.slice(0, 3).join()) fades.push([fill[3], fillTo[3]]);
+    image: (_x, _y, _node, { fade }) => {
+      if (fade) ends.push(`${fade.above > 0 ? "top" : ""}${fade.below > 0 ? "foot" : ""}`);
     },
   };
-  const fadesDrawn = () => {
-    fades = [];
+  const endsFaded = () => {
+    ends = [];
     view.draw(painter);
-    return fades;
+    return [...new Set(ends)];
   };
-  const [above, below] = [
-    [1, 0],
-    [0, 1],
-  ];
   showPlayers(30, null);
-  expect(fadesDrawn()).toEqual([below]);
+  expect(endsFaded()).toEqual(["foot"]);
   wheel(100);
-  expect(fadesDrawn()).toEqual([above, below]);
+  expect(endsFaded()).toEqual(["topfoot"]);
   wheel(100_000);
-  expect(fadesDrawn()).toEqual([above]);
+  expect(endsFaded()).toEqual(["top"]);
 });
 
 it("lights a glow around a cut piece it holds the keys on, and a line around a plain field", () => {

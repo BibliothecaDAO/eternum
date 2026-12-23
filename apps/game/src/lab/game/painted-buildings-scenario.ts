@@ -10,6 +10,7 @@ import {
 } from "@bibliothecadao/types";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
+import { castleAtTheCentre } from "@/testing/frontier/starting-home-facts";
 import { laterBuildingCounts, packedCounts } from "./realm-scenario";
 import { spireScenario } from "./spire-scenario";
 import { researchedFact } from "@/ui/features/frontier/research/research-fixture";
@@ -36,19 +37,7 @@ export const paintedBuildingsScenario = (): LabScenario => {
         is_structure: true,
       },
     },
-    {
-      model: "Building",
-      key: "0x1ab89",
-      value: {
-        game_id: 1,
-        structure_id: "7",
-        inner_col: BUILDINGS_CENTER[0],
-        inner_row: BUILDINGS_CENTER[1],
-        category: BuildingType.ResourceLabor,
-        paused: false,
-        labor_paid: "0",
-      },
-    },
+    castleAtTheCentre(7n),
     {
       model: "Structure",
       key: "0x1ab67",

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { gloryTierName, gloryTiers } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { STOCK_FACE } from "@/three/constants/kit-pictures";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { VIEW_STYLE } from "../ui-kit";
@@ -51,7 +52,7 @@ it("gives each rank a ring of its own, and a small face a cut of its own", () =>
 
 it("shows the game's own face where the player's is not known, never an empty ring", () => {
   const [face] = picturesOf(portrait(null, false, 34, { rank: "gold" }));
-  expect(existsSync(join(process.cwd(), "public", face!.url))).toBe(true);
+  expect(face!.url).toBe(STOCK_FACE);
 });
 
 it("speaks the rank, and a plain ring says nothing", () => {

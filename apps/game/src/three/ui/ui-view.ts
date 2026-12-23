@@ -33,6 +33,14 @@ export interface UiClip {
   right: number;
   bottom: number;
   radius?: number;
+  fade?: UiFade;
+}
+
+export interface UiFade {
+  top: number;
+  above: number;
+  foot: number;
+  below: number;
 }
 
 export interface UiPainter {
@@ -50,7 +58,6 @@ export type UiScreen = (width: number, height: number, footInset: number, headIn
 export interface UiViewStyle {
   focus: UiColor;
   scrollbar: UiColor;
-  under: UiColor;
   tip: (words: string) => UiNode;
   onVoice?: (voice: UiVoice) => void;
   isStill?: () => boolean;
@@ -654,14 +661,18 @@ export class UiView {
     const y = placed.y + shift;
     const inside = overlap(clip, { left: placed.x, top: y, right: placed.x + placed.width, bottom: y + placed.height });
     const pinned = pinnedIn(placed);
-    for (const child of placed.children) this.drawPlaced(painter, child, shift - offset, inside);
-    if (pinned) {
-      const pin = pinShift(placed, offset);
-      if (pin !== 0) this.drawPlaced(painter, pinned, shift - offset + pin, inside);
-    }
+    const pin = pinned ? pinShift(placed, offset) : 0;
     const room = scrollRoom(placed);
+    const fade = {
+      top: y,
+      above: pin > 0 ? 0 : clamp(offset, 0, FADE_PX.top),
+      foot: y + placed.height,
+      below: pin < 0 ? 0 : clamp(room - offset, 0, FADE_PX.foot),
+    };
+    const list = { ...inside, fade };
+    for (const child of placed.children) this.drawPlaced(painter, child, shift - offset, list);
+    if (pinned && pin !== 0) this.drawPlaced(painter, pinned, shift - offset + pin, inside);
     if (room <= 0) return;
-    this.fadeIntoPanel(painter, placed, y, { above: offset, below: room - offset }, inside);
     const thumb = Math.max(SCROLLBAR_MIN_PX, (placed.height * placed.height) / placed.contentHeight);
     painter.plate(
       placed.x + placed.width - SCROLLBAR_WIDTH_PX - 2,
@@ -671,30 +682,6 @@ export class UiView {
       { fill: this.style.scrollbar, radius: SCROLLBAR_WIDTH_PX / 2 },
       inside,
     );
-  }
-
-  private fadeIntoPanel(
-    painter: UiPainter,
-    placed: UiPlaced,
-    y: number,
-    hidden: { above: number; below: number },
-    inside: UiClip,
-  ): void {
-    if (placed.node.kind !== "box") return;
-    const { under } = this.style;
-    const [, right, , left] = placed.node.pad ?? [0, 0, 0, 0];
-    const fade = (top: number, height: number, fill: number, fillTo: number) =>
-      painter.plate(
-        placed.x + left,
-        top,
-        placed.width - left - right,
-        height,
-        { fill: withAlpha(under, fill), fillTo: withAlpha(under, fillTo) },
-        inside,
-      );
-    const { top, foot } = FADE_PX;
-    if (hidden.above > 0) fade(y, top, Math.min(1, hidden.above / top), 0);
-    if (hidden.below > 0) fade(y + placed.height - foot, foot, 0, Math.min(1, hidden.below / foot));
   }
 
   private drawFocus(painter: UiPainter, placed: UiPlaced, y: number, radius: number, clip: UiClip, cut: boolean): void {
@@ -1193,8 +1180,10 @@ const isWithinClip = (one: UiClip, other: UiClip): boolean =>
   one.left >= other.left && one.top >= other.top && one.right <= other.right && one.bottom <= other.bottom;
 
 const overlap = (one: UiClip, other: UiClip): UiClip => {
-  if (isWithinClip(other, one)) return other;
+  const fade = other.fade ?? one.fade;
+  if (isWithinClip(other, one)) return { ...other, fade };
   return {
+    fade,
     left: Math.max(one.left, other.left),
     top: Math.max(one.top, other.top),
     right: Math.min(one.right, other.right),

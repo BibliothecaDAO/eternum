@@ -18,12 +18,12 @@ export type NamePlateOptions = WhoStands & {
 };
 
 const PLAYER = {
-  phone: { face: 34, room: 64, letters: 20, line: 12, gap: 6, pad: [0, 12, 0, 10] },
-  desktop: { face: 41, room: 78, letters: 27, line: 13, gap: 10, pad: [0, 12, 0, 18] },
+  phone: { face: 34, room: 64, letters: 20, air: 10, line: 12, gap: 6, pad: [0, 12, 0, 10] },
+  desktop: { face: 41, room: 78, letters: 27, air: 12, line: 13, gap: 10, pad: [0, 12, 0, 18] },
 } as const;
 const WAY_BACK = {
-  phone: { room: 24, letters: 17, gap: 7, pad: [0, 16, 0, 22] },
-  desktop: { room: 30, letters: 23, gap: 10, pad: [0, 16, 0, 28] },
+  phone: { room: 24, letters: 17, air: 0, gap: 7, pad: [0, 16, 0, 22] },
+  desktop: { room: 30, letters: 23, air: 0, gap: 10, pad: [0, 16, 0, 28] },
 } as const;
 const HEIGHT = { phone: 52, desktop: 64 } as const;
 const BLADES_LIFT = 4;
@@ -37,7 +37,7 @@ export const namePlateOf =
     const at = phone ? "phone" : "desktop";
     const wholeName = wholeNameOf(look);
     const plateRow = (
-      { room, letters, gap, pad }: (typeof PLAYER | typeof WAY_BACK)["phone" | "desktop"],
+      { room, letters, air, gap, pad }: (typeof PLAYER | typeof WAY_BACK)["phone" | "desktop"],
       label: string,
       drawn: { sign: UiNode; under?: UiText; isTitle?: boolean },
     ) =>
@@ -50,6 +50,7 @@ export const namePlateOf =
                 name,
                 room: width - pad[1] - pad[3] - room - gap,
                 most: letters,
+                air,
                 tint: tone.ink,
                 titled: true,
                 element: drawn.isTitle ? { tag: "h1" } : undefined,

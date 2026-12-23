@@ -386,13 +386,17 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(beforeTheDraw).toEqual(before);
   });
 
-  it("places the order line beside its tile, and the token it covers steps aside until it goes", () => {
+  it("places the order line beside its tile clear of a label, and one it cannot clear steps aside until it goes", () => {
     layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });
     frame();
     const { y } = placeOf("structure:1");
     const at = layer.placeOrderLine({ at: { x: 400, y: y - 30 }, size: { width: 80, height: 40 } });
     frame();
-    expect(at).toEqual({ x: 412, y: y - 4 });
+    expect(at).toEqual({ x: 424, y: y - 50 });
+    expect(isShown("structure:1")).toBe(true);
+
+    layer.placeOrderLine({ at: { x: 400, y: y - 30 }, size: { width: 1000, height: 700 } });
+    frame();
     expect(isShown("structure:1")).toBe(false);
 
     layer.placeOrderLine(null);

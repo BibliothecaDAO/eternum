@@ -1,4 +1,4 @@
-import { tintOf, type UiLook, type UiTint } from "../ui-look";
+import { FINGER_PRESS, tintOf, type UiLook, type UiTint } from "../ui-look";
 import { image, row, stack, text, type UiBox, type UiColor, type UiElement, type UiNode } from "../ui-node";
 import { barOf, type BarOptions } from "./bar";
 
@@ -55,6 +55,7 @@ export const chipOf = (look: UiLook) => {
       { gap, height, pad: [0, besidePlate, 0, besidePlate], align: "center" },
     );
     const outside = {
+      leastPress: press && FINGER_PRESS,
       paint: {
         ...(disabled ? face.off : chosen ? face.chosen : face.rest),
         ...(edge && { border: tintOf(look, edge), borderWidth: 1 }),
