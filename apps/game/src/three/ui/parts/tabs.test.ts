@@ -168,3 +168,22 @@ it("shares the whole width among tabs that have no picture at all, on the plates
     secondary.rest,
   ]);
 });
+
+it.each([
+  { count: 3, phone: true, size: 14 },
+  { count: 4, phone: true, size: 12 },
+  { count: 4, phone: false, size: 15 },
+])("writes $count tabs of words alone at $size, phone: $phone", ({ count, phone, size }) => {
+  const line = tabs({
+    label: "Shelves",
+    face: "under",
+    phone,
+    chosen: 0,
+    choose: () => {},
+    choices: Array.from({ length: count }, (_, key) => ({ key, label: "Radiance" })),
+  });
+  const sizes = line.children.map(
+    (tab) => tab.kind === "box" && tab.children.flatMap((word) => (word.kind === "text" ? [word.style.size] : [])),
+  );
+  expect(sizes).toEqual(Array.from({ length: count }, () => [size]));
+});
