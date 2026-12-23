@@ -108,7 +108,11 @@ export interface UiBox extends UiPlacement {
   paint?: UiPaint;
   hover?: UiPaint;
   maxHeight?: number;
-  scroll?: { maxHeight?: number; latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void } };
+  scroll?: {
+    maxHeight?: number;
+    stands?: UiStanding;
+    latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };
+  };
   pinned?: boolean;
   view?: () => UiMove | null;
   clipped?: boolean;
@@ -239,6 +243,11 @@ export const image = (url: string, size: number, options: Partial<Omit<UiImage, 
 });
 
 export const input = (options: Omit<UiInput, "kind">): UiInput => ({ kind: "input", ...options });
+
+export interface UiStanding {
+  at: number;
+  moved: (offset: number) => void;
+}
 
 export const rowsOf = (options: Omit<UiRows, "kind">): UiRows => ({ kind: "rows", ...options });
 

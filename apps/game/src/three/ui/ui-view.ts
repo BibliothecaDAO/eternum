@@ -245,8 +245,7 @@ export class UiView {
       const left = scroller.target - scroller.offset;
       if (left === 0) continue;
       const step = Math.abs(left) < 0.5 ? left : left * (1 - Math.exp(-seconds * FOLLOW_RATE));
-      this.moveTo(id, scroller.offset + step);
-      this.askOlder(id);
+      this.scrollTo(id, scroller.offset + step);
     }
     this.runOut();
     if (this.mists.settle()) this.stale = true;
@@ -418,6 +417,13 @@ export class UiView {
     this.mirror.scroll(id, offset, pinShift(placed, offset));
   }
 
+  private scrollTo(id: string, offset: number): void {
+    this.moveTo(id, offset);
+    const { placed, offset: stands } = this.scrollers.get(id)!;
+    standingOf(placed)?.moved(stands);
+    this.askOlder(id);
+  }
+
   private moveTo(id: string, offset: number): void {
     const scroller = this.scrollers.get(id)!;
     scroller.offset = clamp(offset, 0, scrollRoom(scroller.placed));
@@ -460,8 +466,7 @@ export class UiView {
       if (target === scroller.target) continue;
       scroller.target = target;
       if (!glide) {
-        this.moveTo(id, target);
-        this.askOlder(id);
+        this.scrollTo(id, target);
       }
       this.setTip(null);
       return true;
@@ -1072,8 +1077,13 @@ const scrollRoom = (placed: UiPlaced): number => Math.max(0, placed.contentHeigh
 
 const latestOf = ({ node }: UiPlaced) => (node.kind === "box" ? node.scroll?.latest : undefined);
 
+const standingOf = ({ node }: UiPlaced) => (node.kind === "box" ? node.scroll?.stands : undefined);
+
 const standOf = (placed: UiPlaced, before: Scroller | undefined): Pick<Scroller, "offset" | "target"> => {
-  if (!latestOf(placed)) return before ?? { offset: 0, target: 0 };
+  if (!latestOf(placed)) {
+    const at = standingOf(placed)?.at ?? 0;
+    return before ?? { offset: at, target: at };
+  }
   const latest = scrollRoom(placed);
   if (!before || scrollRoom(before.placed) - before.target < AT_LATEST_PX) return { offset: latest, target: latest };
   const moved = lineReadMoved(before, placed);

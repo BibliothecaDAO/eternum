@@ -6,7 +6,18 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
-import { column, image, row, stack, text, type UiColor, type UiMove, type UiNode, type UiPaint } from "./ui-node";
+import {
+  column,
+  image,
+  row,
+  stack,
+  text,
+  type UiColor,
+  type UiMove,
+  type UiNode,
+  type UiStanding,
+  type UiPaint,
+} from "./ui-node";
 import type { UiRendered } from "./ui-tile";
 import { textLines, textWidth } from "./ui-type";
 import { type UiPainter, UiView } from "./ui-view";
@@ -25,7 +36,7 @@ const wheel = (deltaY: number) => {
 };
 const rowHeight = () => parseFloat(twins()[0]!.style.height);
 const pinnedBy = () => surface.querySelector<HTMLElement>("[data-own]")!.style.transform;
-const showPlayers = (count: number, own: number | null) =>
+const showPlayers = (count: number, own: number | null, stands?: UiStanding) =>
   view.show(() =>
     column([
       list({
@@ -39,6 +50,7 @@ const showPlayers = (count: number, own: number | null) =>
           press: () => {},
         }),
         visibleRows: VISIBLE_ROWS,
+        stands,
       }),
     ]),
   );
@@ -76,6 +88,18 @@ it("brings the last row into place when the list is scrolled to its end, and the
   wheel(-1_000_000);
   expect(twins()[0]!.textContent).toContain("Player 0");
   expect(places()).not.toContain(1_000);
+});
+
+it("tells where a list stands as the player scrolls it, and opens it there again", () => {
+  let left = 0;
+  const kept = () => ({ at: left, moved: (offset: number) => (left = offset) });
+  showPlayers(1_000, null, kept());
+  wheel(500 * rowHeight());
+  expect(left).toBe(500 * rowHeight());
+  view.show(() => column([]));
+  showPlayers(1_000, null, kept());
+  expect(places()).toContain(501);
+  expect(places()).not.toContain(1);
 });
 
 it("holds the player's own row at the list's edge until its place is in view", () => {

@@ -125,10 +125,13 @@ export const tabsOf = (look: UiLook) => {
       const { height, letters, pad } = pictured ? UNDER : WORDS_ONLY;
       const crowded = phone && !pictured && choices.length >= CROWDED.from;
       const size = crowded ? CROWDED.phone : letters[at];
+      const word = text(choice.label, { ...type.labelStrong, size, line: size + 3 }, fainter(ink, strength), {
+        lines: 1,
+      });
       return column(
         [
           choice.iconUrl !== undefined && image(choice.iconUrl, UNDER.picture, { opacity: strength }),
-          text(choice.label, { ...type.labelStrong, size, line: size + 3 }, fainter(ink, strength), { lines: 1 }),
+          choice.badge ? row([word, badge(choice.badge)], { gap: 4, align: "center" }) : word,
         ],
         {
           height,
