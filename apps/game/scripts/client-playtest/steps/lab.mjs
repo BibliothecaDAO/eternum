@@ -1109,8 +1109,9 @@ function labelsDrawn({ seen, played }) {
 }
 
 async function leaveByTheHud({ browser, owner }) {
-  const [panel, way] = onADesktop() ? ["Settings", wordAt("settings.leaveGame")] : ["Menu", "Exit"];
-  browser.click(panel);
+  const [panel, way] = onADesktop() ? [HUD_WORDS.settings, wordAt("settings.leaveGame")] : ["Menu", "Exit"];
+  if (onADesktop()) await openPlace(browser, panel);
+  else browser.click(panel);
   const offered = await readUntil(() => browser.read(buttonNamed(way)), Boolean, SHEET_WAIT_MS);
   if (!offered) return { missing: `${panel} showed no ${way}` };
   const page = browser.read(PAGE_LOADED_AT);
@@ -1302,11 +1303,12 @@ function boardAndHudOf(realm, { board, offScreen }) {
   return null;
 }
 
-async function sweepTheBoard({ browser, extraScreenshot }) {
+async function sweepTheBoard({ browser, owner, extraScreenshot }) {
   const signedBefore = browser.read(LAB_SENT);
   const taps = [];
   for (const offset of boardPoints()) {
     browser.hover(offset);
+    await owner.sleep(HOVER_POLL_MS);
     const hover = await readUntil(() => browser.read(BOARD_HOVER), Boolean, HOVER_WAIT_MS, {
       everyMs: HOVER_POLL_MS,
     });
