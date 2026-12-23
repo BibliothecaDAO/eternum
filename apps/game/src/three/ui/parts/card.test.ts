@@ -40,9 +40,10 @@ it("is picked by a press anywhere on it, and tells whether it is the chosen one"
 });
 
 it("draws the chosen card's ring on a locked one too", () => {
-  const { chosen, off } = APP_LOOK.surface.card;
-  expect(card({ title: "Base", state: "locked", chosen: true }).paint).toEqual(chosen);
-  expect(card({ title: "Base", state: "locked" }).paint).toEqual(off);
+  const { chosen, off } = APP_LOOK.surface.quiet;
+  const press = () => {};
+  expect(card({ title: "Base", state: "locked", chosen: true, press }).paint).toEqual(chosen);
+  expect(card({ title: "Base", state: "locked", press }).paint).toEqual(off);
   expect(chosen).not.toEqual(off);
 });
 
@@ -118,12 +119,7 @@ it("stands cards in rows, each as tall as the tallest beside it", () => {
   expect(parseFloat(alone!.height)).toBeLessThan(parseFloat(tall!.height));
 });
 
-it("leaves its carved frame to the panel it stands in", () => {
-  const paints = [undefined, true].map((inPanel) => card({ title: "Pack", inPanel }).paint);
-  expect(paints).toEqual([APP_LOOK.surface.card.rest, APP_LOOK.surface.quiet.rest]);
-});
-
-it("hangs its corner over the picture, clear of the card's carved edge, and takes no height for it", () => {
+it("hangs its corner over the picture, clear of the card's edge, and takes no height for it", () => {
   const cardOf = (corner?: UiNode) => card({ title: "Base", pictureUrl: "/castle.webp", width: 120, corner });
   const lock = column([], { width: 20, height: 20, element: { tag: "div", label: "Lock" } });
   const heightOf = (corner?: UiNode) => {

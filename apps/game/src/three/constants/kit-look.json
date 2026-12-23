@@ -35,7 +35,13 @@
   },
   "window": { "rim": 10, "corner": 30, "inside": 24 },
   "surface": {
-    "sheet": { "piece": "panel", "letters": "light", "fill": "#120a18", "edge": 10 },
+    "sheet": {
+      "piece": "panel",
+      "letters": "light",
+      "fill": "#120a18",
+      "edge": 10,
+      "states": { "chosen": { "line": "#ffcf6b", "lineWidth": 2 }, "off": { "letters": "off" } }
+    },
     "card": {
       "piece": "panel",
       "letters": "light",

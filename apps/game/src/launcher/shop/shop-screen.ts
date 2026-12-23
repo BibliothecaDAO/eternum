@@ -216,7 +216,6 @@ const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox =>
   const owned = packId === "Welcome" && view.owned.welcome;
   const percent = packSavingsPercent(packId);
   return card({
-    inPanel: true,
     key: packId,
     title: words.shop.packs[packId],
     line: packLine(view, packId),
@@ -235,7 +234,6 @@ const packCard = (view: ShopView, packId: PackId, pictureSize: number): UiBox =>
 
 const closedPackCard = (packId: MomentPack, pictureSize: number): UiBox =>
   card({
-    inPanel: true,
     state: "locked",
     key: packId,
     title: words.shop.packs[packId],
@@ -264,7 +262,6 @@ const giftBanner = ({ isPaid }: NonNullable<ShopView["gift"]>): UiBox =>
 const fragmentsCard = (view: ShopView, product: keyof typeof STORE_PRODUCTS, pictureSize: number): UiBox => {
   const { fragments, cents } = STORE_PRODUCTS[product];
   return card({
-    inPanel: true,
     key: product,
     title: `+${formatExact(fragments)}`,
     pictureUrl: fragmentBundleArt(product),

@@ -29,7 +29,6 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   state?: "plain" | "own" | "locked";
   vivid?: boolean;
   chosen?: boolean;
-  inPanel?: boolean;
   corner?: UiNode | null;
   press?: () => void;
   attributes?: UiElement["attributes"];
@@ -45,7 +44,6 @@ const PICTURE_SIZE = { top: 56, side: 60, plaque: 46 } as const;
 const PLAQUE_HEIGHT = 60;
 const OWN_TICK = 18;
 const PAD = 10;
-const ROOM = 4;
 const LEAST_SIDE_PAD = 4;
 const FOOT_GAP = 8;
 const HEAD_HEIGHT = 28;
@@ -59,9 +57,7 @@ const lockedPicture = (url: string, size: number, { colour, light } = LOCKED): U
   ]);
 
 export const cardsOf = (look: UiLook) => {
-  const { type, tone, radius, frame } = look;
-  const edge = frame.quiet;
-  const padIn = (inPanel = false): number => (inPanel ? PAD : edge + ROOM);
+  const { type, tone, radius } = look;
 
   const card = (options: UiCardOptions): UiBox => {
     const { key, width, press, chosen } = options;
@@ -80,17 +76,16 @@ export const cardsOf = (look: UiLook) => {
 
   const underPicture = (options: UiCardOptions): UiBox => {
     const { foot, ...told } = options;
-    const pad = padIn(options.inPanel);
     return column(
       [
         column([cornered(options), wordsOf(told, "center")], {
           gap: 4,
-          pad: [0, pad, 0, pad],
-          leastSidePad: options.line === undefined || options.inPanel ? LEAST_SIDE_PAD : undefined,
+          pad: [0, PAD, 0, PAD],
+          leastSidePad: LEAST_SIDE_PAD,
         }),
-        foot && row([{ ...foot, grow: 1 }], { pad: [0, pad, 0, pad] }),
+        foot && row([{ ...foot, grow: 1 }], { pad: [0, PAD, 0, PAD] }),
       ],
-      { gap: FOOT_GAP, justify: "between", pad: [pad, 0, pad, 0] },
+      { gap: FOOT_GAP, justify: "between", pad: [PAD, 0, PAD, 0] },
     );
   };
 
@@ -105,13 +100,12 @@ export const cardsOf = (look: UiLook) => {
   const besidePicture = (options: UiCardOptions): UiBox => {
     if (options.tint) return besideColouredPicture(options, tintOf(look, options.tint));
     const { pictureUrl, pictureSize = PICTURE_SIZE.side } = options;
-    const pad = padIn(options.inPanel);
     return row(
       [
         pictureUrl !== undefined && image(pictureUrl, pictureSize, { radius: radius.control }),
         { ...wordsOf(options, "start"), grow: 1 },
       ],
-      { gap: PAD, align: "start", pad: [pad, pad, pad, pad] },
+      { gap: PAD, align: "start", pad: [PAD, PAD, PAD, PAD] },
     );
   };
 
@@ -126,7 +120,7 @@ export const cardsOf = (look: UiLook) => {
           line !== undefined && text(line, type.label, isShut ? tone.muted : tone.ink, { lines: 1 }),
         ]),
       ],
-      { height: PLAQUE_HEIGHT, gap: 8, pad: [0, edge + 10, 0, edge + 6], align: "center" },
+      { height: PLAQUE_HEIGHT, gap: 8, pad: [0, PAD, 0, 6], align: "center" },
     );
   };
 

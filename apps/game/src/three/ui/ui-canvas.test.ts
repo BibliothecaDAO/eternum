@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { UiAtlas } from "./ui-atlas";
 import { UiCanvas } from "./ui-canvas";
-import type { UiText } from "./ui-node";
+import { image, type UiText } from "./ui-node";
 
 const PAGE = { left: 0, top: 0, right: 100, bottom: 100 };
 const NAME: UiText = {
@@ -76,12 +76,15 @@ const paintDrawings = (count: number) => {
     () => {},
   );
   canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
-  canvas.paint((painter) => {
-    for (let index = 0; index < count; index += 1) {
-      const disc = { key: `disc ${index}`, out: 0, draw: () => {} };
-      painter.plate(0, 0, 510, 510, { disc }, PAGE);
-    }
-  });
+  vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(510);
+  vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(510);
+  const drawAll = () =>
+    canvas.paint((painter) => {
+      for (let index = 0; index < count; index += 1) painter.image(0, 0, image(`/${index}.webp`, 510), PAGE);
+    });
+  drawAll();
+  drawAll();
   const drawn = (canvas.mesh.geometry as InstancedBufferGeometry).instanceCount;
   return { drawn, sheets, complaints: complaints.mock.calls.length };
 };

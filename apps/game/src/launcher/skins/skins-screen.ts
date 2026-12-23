@@ -64,7 +64,6 @@ export function skinsScreen(view: SkinsView, links: SkinsLinks, size: UiPageSize
 
 const skinCard = ({ id, name, icon, standing, worn, picked, pick }: SkinCard, picture: number): UiBox =>
   card({
-    inPanel: true,
     key: id,
     title: name,
     pictureUrl: iconUrl(icon, 128),

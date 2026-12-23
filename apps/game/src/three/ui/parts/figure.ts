@@ -133,8 +133,8 @@ export const figureOf =
       pad: framed ? sizes.pad : sizes.stillPad,
       align: layout === "beside" ? "center" : align,
       justify: layout === "beside" ? align : well ? "start" : "center",
-      paint: framed ? (expanded ? face.chosen : face.rest) : undefined,
-      hover: press && !expanded ? face.hover : undefined,
+      paint: framed ? (expanded ? face.chosen : (press ? look.bare : face).rest) : undefined,
+      hover: press && !expanded ? look.bare.hover : undefined,
       element: elementOf({ label, tip, press, expanded, attributes }),
     });
   };
