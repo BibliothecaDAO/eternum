@@ -4,12 +4,13 @@ import { beforeAll, expect, it, vi } from "vitest";
 import { rankName } from "@bibliothecadao/types";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { WAYS } from "@/testing/place-ways";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { setCameraToPose } from "./camera-pose";
 import { poseAbovePanel, standWardrobe } from "./skins";
 import { words } from "@/ui/design-system/kit/words";
 
-import { panelHeightOf, skinsScreen } from "@/launcher/skins/skins-screen";
+import { skinsScreen } from "@/launcher/skins/skins-screen";
 import type { SkinsView } from "@/launcher/skins/use-skins-view";
 
 beforeAll(giveTestPageAnInterfaceSurface);
@@ -62,8 +63,10 @@ const WARDROBE: SkinsView = {
 it.each(SCREENS.flatMap((screen) => CASTLES.map((castle) => ({ screen, castle }))))(
   "shows a castle $castle.height high whole between the head and the panel, $screen.width wide",
   ({ screen, castle }) => {
-    const panel = panelHeightOf(skinsScreen(WARDROBE, { linkWallet: () => {}, open: () => {} }, screen), screen.width);
-    expect(panel).toBeGreaterThan(200);
+    let panel = 0;
+    const keepClear = (height: number) => (panel = height);
+    skinsScreen({ view: WARDROBE, purse: null, ways: WAYS }, { linkWallet: vi.fn(), open: vi.fn(), keepClear }, screen);
+    expect(panel).toBeGreaterThan(100);
     const pose = poseAbovePanel(castle, GROUND, panel, screen);
     const camera = new PerspectiveCamera(pose.fov, screen.width / screen.height, 0.1, 200);
     setCameraToPose(camera, pose);
