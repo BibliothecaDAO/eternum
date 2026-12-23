@@ -124,3 +124,24 @@ it("holds two places on Low, giving back the one left longest ago before it buil
   expect([home, shop, hall].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 1, 0]);
   launcher.leaveLand();
 });
+
+it("lets the match open when it is ready before the gate stands", async () => {
+  settleQuality("balanced");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [islands, gate] = [placeOf(() => {}), placeOf(() => {})];
+  let gateIsBuilt = () => {};
+  const built = new Promise<void>((resolve) => (gateIsBuilt = resolve));
+  const build = async () => {
+    await built;
+    return gate.build();
+  };
+  await launcher.goTo(islands);
+  const arrived = launcher.goTo({ ...gate, build });
+  await vi.waitFor(() => expect(gate.load).toHaveBeenCalledTimes(1));
+  const opened = launcher.walkOut().then(() => "opened");
+  gateIsBuilt();
+  await arrived;
+  const late = new Promise((resolve) => setTimeout(resolve, 3000, "never opened"));
+  expect(await Promise.race([opened, late])).toBe("opened");
+  launcher.leaveLand();
+});

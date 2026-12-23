@@ -122,6 +122,7 @@ export class Launcher {
   }
 
   private stand(standing: Standing): void {
+    this.standing?.walk.cut();
     this.standing = standing;
     this.kept.delete(standing);
     this.kept.add(standing);
@@ -183,11 +184,11 @@ export class Launcher {
   private stopDrawing(): void {
     this.stopLoop?.();
     this.stopLoop = null;
+    this.standing?.walk.cut();
   }
 
   private stopAfter(error: unknown): void {
     this.stopDrawing();
-    this.standing?.walk.cut();
     console.error("launcher_place_failed", error);
   }
 
