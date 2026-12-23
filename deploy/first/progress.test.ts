@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { RpcProvider, logger } from "starknet";
 import { main, preparationSteps, type Deployment } from "./main";
 import { confirm } from "./chain";
+import { existingAssets } from "./ledger";
 import { environments, type Inputs } from "./settings";
 import { runSteps } from "./run";
 
@@ -40,6 +41,29 @@ test.each([false, true])("inspection announces itself before waiting, apply=%s",
   );
   expect(observed.slice(0, 2)).toEqual(["Checking Mainnet step.", "inspect"]);
 });
+
+test.each(["dev", "production"] as const)(
+  "%s setup finds every contract of its own address book, and does not ask to deploy them again",
+  async (environment) => {
+    const read: string[] = [];
+    const context = {
+      target: environments[environment],
+      output: () => {},
+      provider: {
+        getClassHashAt: async (address: string) => {
+          read.push(address);
+          return "0xabc";
+        },
+      },
+    } as unknown as Deployment;
+    const observation = await preparationSteps(context)
+      .find(({ name }) => name === "Ledger and assets")!
+      .inspect();
+    expect(observation.detail).toBe("Saved account identities unavailable");
+    expect(read).toEqual(Object.values(existingAssets(environments[environment])));
+    expect(read).toHaveLength(4);
+  },
+);
 
 test("the ledger step announces metadata reads through its output before any event scan", async () => {
   const lines: string[] = [];

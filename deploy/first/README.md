@@ -300,9 +300,10 @@ the same command on a commit that restores the previous numbers under the next r
 pnpm run season dev "$HOME/.realms-dev"
 ```
 
-This reads the existing private directory without migration: `inputs.json`, `keys.json` and `secrets.json`. It sets the
-missing calendar phases from the saved dates and preserves and displays existing published phases. It makes no ledger
-deposit. Clear the retired production ledger address and deployment block before fresh setup.
+This reads the existing private directory without migration: `inputs.json`, `keys.json` and `secrets.json`. It puts the
+saved dates of this commit's season in the calendar. Until the season opens, a rerun with other dates in `inputs.json`
+moves it; once it has opened, other dates are refused. It makes no ledger deposit. Clear the retired production ledger
+address and deployment block before fresh setup.
 
 ## Pre-registration draw
 
@@ -433,7 +434,9 @@ step `remove-copy` deletes the kept data with the running copy.
 
 Four steps need the owner's go: stopping the season's own shard, Glory and skins, Fragments, and deleting the running
 copy with the kept data. Without `--go` such a step does its dry run and prints the approval to give. A carry's approval
-names the exact plan that was checked, so a plan made again after the owner read it is not sent.
+names the exact plan that was checked, so a plan made again after the owner read it is not sent. An account its player
+deleted since is set apart with its amounts, in the plan's file ending in `.deleted`, and the rest is sent; any other
+refusal stops the step and is counted by its reason.
 
 `season-change.json` in the private directory names what the change uses:
 
@@ -496,9 +499,10 @@ sharing an account nonce.
 
 If a calendar phase's start has passed but its end is still in the future, rerun with the same dates. For future
 seasons, edit the two dates in `inputs.json`, then run season; the calendar replaces its ended phases with the season
-this commit's rules play (`FRONTIER_SEASON`, `config/source/frontier/season.ts`). Running or future seasons are never
-replaced. If a production collection or rating token needs an upgrade, its cold owner must complete the reviewed upgrade
-first; this command grants no new upgrade power and never obtains the upgrade key.
+this commit's rules play (`FRONTIER_SEASON`, `config/source/frontier/season.ts`). The same edit moves that season while
+it has not opened. A running season is never replaced. If a production collection or rating token needs an upgrade, its
+cold owner must complete the reviewed upgrade first; this command grants no new upgrade power and never obtains the
+upgrade key.
 
 Declarations, contract deployments, transfers and successful setup cannot be undone. Check the public book, roles and
 two displayed dates before applying. A wrong published contract or immutable preset causes a refusal; changing private

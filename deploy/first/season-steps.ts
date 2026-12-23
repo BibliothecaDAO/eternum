@@ -4,6 +4,7 @@ import { seconds } from "./dates";
 import { PublicError } from "./errors";
 import type { Deployment } from "./main";
 import type { Step } from "./run";
+import type { Inputs } from "./settings";
 import { chainIdOf } from "./season-change/steps";
 
 export type Season = Omit<Deployment, "revision">;
@@ -36,8 +37,13 @@ async function currentCalendar(context: Season) {
   const phases = calendar.phases.filter((phase) => Date.parse(phase.endsAt) > now);
   return phases;
 }
-const holdsThisSeason = (phases: readonly SeasonPhase[]) =>
-  phases.some(({ phase, season }) => phase === "frontier" && season === FRONTIER_SEASON);
+const thisSeasonIn = (phases: readonly SeasonPhase[]) =>
+  phases.find(({ phase, season }) => phase === "frontier" && season === FRONTIER_SEASON);
+const holdsSavedDates = (phase: SeasonPhase | undefined, inputs: Inputs) =>
+  phase !== undefined &&
+  Date.parse(phase.startsAt) === Date.parse(inputs.frontierStart) &&
+  Date.parse(phase.endsAt) === Date.parse(inputs.frontierEnd);
+const hasOpened = (phase: SeasonPhase | undefined) => phase !== undefined && Date.parse(phase.startsAt) <= Date.now();
 async function requireListedChain(context: Season) {
   const { chainName, origin } = context.target;
   const { shard } = await service<{ shard: { chainId: string } | null }>(context, "/api/directory");
@@ -57,7 +63,7 @@ export function seasonSteps(context: Season): Step[] {
         if (!context.assets) return wait("Deployed services needed");
         const phases = await currentCalendar(context);
         return {
-          done: holdsThisSeason(phases),
+          done: holdsSavedDates(thisSeasonIn(phases), context.inputs!),
           detail: phases.length
             ? phases
                 .map((phase) => `${phase.phase} season ${phase.season} ${phase.startsAt} to ${phase.endsAt}`)
@@ -66,8 +72,9 @@ export function seasonSteps(context: Season): Step[] {
         };
       },
       apply: async () => {
-        const phases = await currentCalendar(context);
-        if (holdsThisSeason(phases)) return;
+        const entered = thisSeasonIn(await currentCalendar(context));
+        if (holdsSavedDates(entered, context.inputs!)) return;
+        if (hasOpened(entered)) throw new PublicError(`Season ${FRONTIER_SEASON} has opened: its dates are fixed`);
         const begins = seconds(context.inputs!.frontierStart);
         const ends = seconds(context.inputs!.frontierEnd);
         if (!(ends > Date.now() / 1000)) throw new PublicError(PHASE_END_ERROR);

@@ -117,18 +117,24 @@ export async function deployAsset(
   if (BigInt(deployed.address) !== BigInt(address)) throw new PublicError("Deployment address differs from fixed salt");
   return address;
 }
+const BOOK_NAMES = {
+  ledger: "ledger",
+  lords: "lords",
+  chests: "lootChests",
+  cosmetics: "cosmetics",
+} as const satisfies Record<keyof Assets, string>;
 export function existingAssets(target: Target): Partial<Assets> {
   const book = addressBook(target);
   assertProductionLords(target, book.lords);
   return Object.fromEntries(
-    Object.entries({
-      ledger: book.ledger,
-      lords: book.lords,
-      chests: book.lootChests,
-      cosmetics: book.cosmetics,
-    }).filter(([, value]) => value && BigInt(value) > 0n),
+    Object.entries(BOOK_NAMES).flatMap(([asset, name]) => {
+      const value = book[name];
+      return value && BigInt(value) > 0n ? [[asset, value]] : [];
+    }),
   );
 }
+export const hasEveryAsset = (assets: Partial<Assets>): assets is Assets =>
+  Object.keys(BOOK_NAMES).every((asset) => asset in assets);
 export async function verifyLedgerAccounts(
   provider: RpcProvider,
   ledger: string,
