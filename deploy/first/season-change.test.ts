@@ -72,6 +72,7 @@ class Season {
       removedAfter: [],
       originalKept: false,
       cosignerChains: [chainIdOf("SEASON_1")],
+      checkoutChanges: [],
       missing: [],
       backupUnits: "last season's",
       backupTimerActive: true,
@@ -285,6 +286,19 @@ test("whatever a later step needs is asked for at once, before anything is close
     "service keys: not recorded; the box lacks /opt/athanor/operator-token; the box's operator token is not the one in secrets.json",
   );
   expect(season.ran).toEqual([]);
+});
+
+test("the co-signer waits, before any command, while the box's checkout has a changed file", async () => {
+  const season = new Season();
+  await season.runUntil("co-signer");
+  const ran = [...season.ran];
+  season.facts.box.checkoutChanges = ["deploy/shard/backup.py"];
+  await expect(season.run("co-signer")).rejects.toThrow(
+    "co-signer waits: the box's /opt/eternum has changed files, so it cannot move to this commit: deploy/shard/backup.py;",
+  );
+  expect(season.ran).toEqual(ran);
+  season.facts.box.checkoutChanges = [];
+  expect(await season.run("co-signer")).toBe(true);
 });
 
 test("the first blocks are copied while the node can undo them, and a late copy is said aloud without stopping the change", async () => {

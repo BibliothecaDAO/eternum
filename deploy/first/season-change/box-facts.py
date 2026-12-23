@@ -17,6 +17,7 @@ OPERATOR_TOKEN = "/opt/athanor/operator-token"
 BACKUP_UNITS = [f"/etc/systemd/system/shard-backup.{kind}" for kind in ("service", "timer")]
 BACKUP_SUCCEEDED = "/var/lib/shard-backup/succeeded"
 BACKUPS = Path("/opt/athanor/backups")
+CHECKOUT = Path("/opt/eternum")
 
 
 def facts(directory, backup):
@@ -36,6 +37,7 @@ def facts(directory, backup):
                                if path.stem != f"teardown-{directory.name}" and (read_json(path) or {}).get("backup") == str(backup)),
         "originalKept": directory.with_name(f"{directory.name}-kept").exists(),
         "cosignerChains": [shard["chainId"] for shard in (as_root_json(COSIGNER_CONFIG) or {}).get("shards", [])],
+        "checkoutChanges": checkout_changes(),
         "missing": [path for path in (OPERATOR_TOKEN, COSIGNER_CONFIG) if not exists(path)],
         "backupUnits": backup_units_hash(),
         "backupTimerActive": as_root("systemctl", "is-active", "--quiet", "shard-backup.timer").returncode == 0,
@@ -87,6 +89,14 @@ def as_root_json(path):
 def backup_units_hash():
     units = as_root("cat", *BACKUP_UNITS)
     return hashlib.sha256(units.stdout.encode()).hexdigest() if units.returncode == 0 else None
+
+
+def checkout_changes():
+    if not exists(CHECKOUT / ".git"):
+        return []
+    changed = as_root("git", "--no-optional-locks", "-C", str(CHECKOUT), "diff", "--name-only", "HEAD")
+    changed.check_returncode()
+    return changed.stdout.splitlines()
 
 
 def operator_token_hash():
