@@ -157,6 +157,8 @@ const UnreadHall = ({ retry }: { retry: (() => void) | null }) => {
   return null;
 };
 
+const FIRST_PAGE = "default";
+
 interface OtherHallProps {
   account: string;
   realmsId: string;
@@ -170,6 +172,8 @@ const OtherHall = ({ account, realmsId, opened }: OtherHallProps) => {
   const wins = useHallWins(account, false);
   const { openConversation } = useRealtimeChatActions();
   const { muted, toggle } = useMute(realmsId);
+  const { key } = useLocation();
+  const back = key === FIRST_PAGE ? undefined : () => navigate(-1);
   const nothing = () => {};
   const links: HallLinks = {
     open: (path) => navigate(path),
@@ -186,15 +190,18 @@ const OtherHall = ({ account, realmsId, opened }: OtherHallProps) => {
     navigate(CHAT_PATH);
   };
   const canWrite = identity.status === "signed-in" && identity.session.user.realmsId !== realmsId;
-  useHallFrame((size) => guestHall(player, wins, links, canWrite ? { message, mute: toggle, muted } : null, size));
+  useHallFrame(
+    (size) => guestHall(player, wins, links, canWrite ? { message, mute: toggle, muted } : null, size),
+    back,
+  );
   return null;
 };
 
-const useHallFrame = (body: (screen: PlaceScreen) => UiNode): void => {
+const useHallFrame = (body: (screen: PlaceScreen) => UiNode, back?: () => void): void => {
   const navigate = useNavigate();
   const purse = usePurse();
   usePlaceView((screen) =>
-    placeFrame({ title: words.hall.title, purse, open: (path) => navigate(path), body: body(screen) }, screen),
+    placeFrame({ title: words.hall.title, purse, open: (path) => navigate(path), back, body: body(screen) }, screen),
   );
 };
 

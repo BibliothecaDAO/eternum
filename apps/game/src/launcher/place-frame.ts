@@ -20,17 +20,21 @@ interface PlaceFrame {
   title: string;
   purse: Purse | null;
   open: (path: string) => void;
+  back?: () => void;
   body: UiNode;
 }
 
-export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: PlaceScreen): UiBox {
+export function placeFrame(
+  { title, purse, open, back = () => open("/"), body }: PlaceFrame,
+  screen: PlaceScreen,
+): UiBox {
   const { width, height, phone } = screen;
   const edge = EDGE[phone ? "phone" : "desktop"];
   const inside = width - edge * 2;
   const side = phone ? undefined : inside * SIDE_SHARE;
   const head = row(
     [
-      row([button(words.back, () => open("/"), { href: "/" })], { width: side }),
+      row([button(words.back, back, { href: "/" })], { width: side }),
       row([bigTitle(title, { barWidth: width })], {
         grow: 1,
         shrink: true,

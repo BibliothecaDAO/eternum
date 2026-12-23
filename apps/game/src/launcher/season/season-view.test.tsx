@@ -1,5 +1,5 @@
 import { flushSync } from "react-dom";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import type { DirectoryGame } from "@/shell/herald";
 import { gameKeyOf } from "@/shell/season-tab/results-link";
@@ -151,7 +151,8 @@ import { aspectName, formatCount, RESOURCE_PRECISION_BIGINT, sharedWords } from 
 /** Where a row led: the Results address it opened. */
 const Opened = () => {
   const { pathname, search } = useLocation();
-  return <p data-opened>{`${pathname}${search}`}</p>;
+  const navigate = useNavigate();
+  return <button data-opened onClick={() => navigate(-1)}>{`${pathname}${search}`}</button>;
 };
 
 const press = (button: HTMLElement) => flushSync(() => button.click());
@@ -351,7 +352,7 @@ it("frames the names on a Glory board by eternal Glory, whatever the season's, a
   }
 });
 
-it("opens a player from a finished season's board on that season", async () => {
+it("opens a player from a finished season's board on that season, and comes back to the same board", async () => {
   openShard();
   const members = [
     { rank: 1, owner: "0x6481", realm: 1, glory: 320 },
@@ -363,10 +364,14 @@ it("opens a player from a finished season's board on that season", async () => {
   const { container, unmount } = await mount(1440);
   try {
     await openBoard(container);
-    const board = () => container.querySelector('[data-roster="0"]');
+    await vi.waitFor(() => expect(tabSaying(container, aspectName(1))).toBeDefined());
+    press(tabSaying(container, aspectName(1)));
+    const board = () => container.querySelector('[data-roster="1"]');
     await vi.waitFor(() => expect(board()?.textContent).toContain("Canzi"));
     press(board()!.querySelector<HTMLButtonElement>("ol > li button")!);
     await opens(container, `/p/qc7af5?season=${gameKeyOf({ chainId: FRONTIER.chainId, gameId: endedRace().game_id })}`);
+    press(container.querySelector<HTMLElement>("[data-opened]")!);
+    await vi.waitFor(() => expect(board()?.textContent).toContain("Canzi"));
   } finally {
     await unmount();
   }
