@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { UiAtlas } from "./ui-atlas";
 import { UiCanvas } from "./ui-canvas";
 import { spinner } from "./parts/spinner";
-import { image, type UiRing, type UiText } from "./ui-node";
+import { image, type UiPaint, type UiRing, type UiText } from "./ui-node";
 
 const PAGE = { left: 0, top: 0, right: 100, bottom: 100 };
 const NAME: UiText = {
@@ -187,25 +187,50 @@ it("turns a waiting ring once a second, and never one that shows a share", () =>
   expect([shape.getY(0), shape.getY(1)]).toEqual([1, 0]);
 });
 
-it("colours the rim of the drawing itself, never a line round its box, when a drawn plate has a coloured edge", () => {
+const RED = [1, 0, 0, 1] as const;
+const DRAWN_PLATE = {
+  rendered: {
+    url: "/plate.webp",
+    mask: "/mask.webp",
+    face: { left: 0, top: 0, width: 510, height: 510 },
+    ends: [85, 85] as const,
+  },
+  border: RED,
+};
+
+const drawnPlates = () => {
   drawWithAnyPen();
   vi.stubGlobal("Image", LoadedPicture);
   const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
   canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
-  const red = [1, 0, 0, 1] as const;
-  const plate = { url: "/plate.webp", mask: "/mask.webp", face: { left: 0, top: 0, width: 510, height: 510 } };
-  const paint = { rendered: { ...plate, ends: [85, 85] as const }, border: red, borderWidth: 2 };
-  const drawnWith = (edge: number) => {
-    const draw = () => canvas.paint((painter) => painter.plate(0, 0, 60, 20, { ...paint, borderWidth: edge }, PAGE));
+  return (paint: Pick<UiPaint, "borderWidth" | "radius">) => {
+    const draw = () => canvas.paint((painter) => painter.plate(0, 0, 60, 20, { ...DRAWN_PLATE, ...paint }, PAGE));
     draw();
     draw();
     const { geometry } = canvas.mesh;
-    const count = (geometry as InstancedBufferGeometry).instanceCount;
-    const [kind, fill] = [geometry.getAttribute("uiShape"), geometry.getAttribute("uiFill")];
-    return Array.from({ length: count }, (_, at) => ({ kind: kind.getX(at), green: fill.getY(at) }));
+    const [kind, fill, border] = ["uiShape", "uiFill", "uiBorder"].map((field) => geometry.getAttribute(field));
+    return Array.from({ length: (geometry as InstancedBufferGeometry).instanceCount }, (_, at) => ({
+      kind: kind!.getX(at),
+      green: fill!.getY(at),
+      line: border!.getX(at),
+    }));
   };
-  const bare = drawnWith(0);
-  const edged = drawnWith(2);
+};
+
+it("colours the rim of the drawing itself, never a line round its box, when a drawn plate has a coloured edge", () => {
+  const drawnWith = drawnPlates();
+  const bare = drawnWith({ borderWidth: 0 });
+  const edged = drawnWith({ borderWidth: 2 });
   expect(edged.slice(0, bare.length)).toEqual(bare);
-  expect(edged.slice(bare.length)).toEqual(bare.map(({ kind }) => ({ kind, green: 0 })));
+  expect(edged.slice(bare.length).map(({ kind, green }) => ({ kind, green }))).toEqual(
+    bare.map(({ kind }) => ({ kind, green: 0 })),
+  );
+});
+
+it("keeps a round piece's own ring, whatever the cut of the plate drawn under it", () => {
+  const drawnWith = drawnPlates();
+  const bare = drawnWith({ borderWidth: 0, radius: Infinity });
+  const ringed = drawnWith({ borderWidth: 2, radius: Infinity });
+  expect(ringed.slice(0, bare.length)).toEqual(bare);
+  expect(ringed.slice(bare.length)).toEqual([{ kind: 0, green: 0, line: 1 }]);
 });
