@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { useFramePart } from "@/hooks/use-frame-part";
+import type { UiPageSize } from "@/three/ui/parts/page";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { button, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -17,13 +18,14 @@ import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-roo
 import { directUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
 import type { MessageCall } from "./chat-lines";
-import { type SmallWindow, smallWindow, type SmallWindowOptions, windowWithin } from "./small-window";
+import { type SmallWindow, windowWithin } from "./small-window";
 import { useSmallWindow } from "./window-slot";
 
-const MOST_HEIGHT = 580;
+const ON_COMPUTER = { width: 520, height: 760, margin: 80 } as const;
+const ON_PHONE = { width: 16, height: 24 } as const;
 const LIT_MS = 1_500;
-const GAP = 12;
-const SCROLLBAR_ROOM = 12;
+const GAP = 8;
+const SCROLLBAR_ROOM = 14;
 
 export const ChatStand = createContext({ docked: false, called: 0 });
 
@@ -32,7 +34,7 @@ interface ChatContent {
   name?: string;
   close: () => void;
   cue?: UiChildren;
-  head?: () => UiNode;
+  head?: (phone: boolean) => UiNode;
   list: UiChildren;
   latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };
   foot: () => UiChildren;
@@ -40,7 +42,7 @@ interface ChatContent {
 
 export const ChatPlace = ({ content, asked = null }: { content: ChatContent; asked?: SmallWindow | null }) => {
   const { docked } = useContext(ChatStand);
-  if (!docked) return <StandingWindow window={asked ?? smallWindow(windowOf(content))} />;
+  if (!docked) return <StandingWindow window={asked ?? standingChat(content)} />;
   return (
     <>
       <DockedChat content={content} />
@@ -56,35 +58,52 @@ const StandingWindow = ({ window }: { window: SmallWindow }) => {
 
 const DockedChat = ({ content }: { content: ChatContent }) => {
   useFramePart("chat", {
-    build: ({ width, height }) => windowWithin(windowOf(content), { width, maxHeight: height }),
+    build: ({ width, height }) => chatPanel(content, { width, height, phone: false }),
   });
   useMarkFrameOpen(content.title);
   useSheetCloses(content.close);
   return null;
 };
 
-const windowOf = ({ title, name = title, close, cue, head, list, latest, foot }: ChatContent): SmallWindowOptions => ({
-  title,
-  close,
-  cue,
-  attributes: { "data-chat-pane": "" },
-  body: (width, height) => {
-    const most = Math.min(MOST_HEIGHT, height);
-    const tabsRow = head?.();
-    const footMost = most - GAP - (tabsRow ? heightWithin(tabsRow, width) + GAP : 0);
-    const lines = column(list, {
-      gap: GAP,
-      height: most,
-      pad: [0, SCROLLBAR_ROOM, 0, 0],
-      scroll: { latest },
-      element: { tag: "ul", label: name },
-    });
-    const below = column(foot(), { gap: GAP, maxHeight: footMost });
-    return [column([tabsRow, lines, below], { gap: GAP, maxHeight: most })];
-  },
+const standingChat = (content: ChatContent): SmallWindow => ({
+  close: content.close,
+  dialog: (page) => chatPanel(content, standingSize(page)),
 });
 
-export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (() => UiBox) => {
+const standingSize = ({ width, height, phone }: UiPageSize): UiPageSize =>
+  phone
+    ? { width: width - ON_PHONE.width, height: height - ON_PHONE.height, phone }
+    : { width: ON_COMPUTER.width, height: Math.min(ON_COMPUTER.height, height - ON_COMPUTER.margin), phone };
+
+const chatPanel = (content: ChatContent, { width, height, phone }: UiPageSize): UiBox => {
+  const { title, close, cue } = content;
+  const panelAround = (body: (inside: number) => UiChildren): UiBox =>
+    windowWithin({ title, close, cue, attributes: { "data-chat-pane": "" }, body }, { width, maxHeight: height });
+  const frameHeight = heightWithin(
+    panelAround(() => [column([])]),
+    width,
+  );
+  return panelAround((inside) => [chatBody(content, { width: inside, height: height - frameHeight, phone })]);
+};
+
+const chatBody = (
+  { title, name = title, head, list, latest, foot }: ChatContent,
+  { width, height, phone }: UiPageSize,
+): UiBox => {
+  const tabsRow = head?.(phone);
+  const footMost = height - GAP - (tabsRow ? heightWithin(tabsRow, width) + GAP : 0);
+  const lines = column(list, {
+    gap: GAP,
+    height,
+    pad: [0, SCROLLBAR_ROOM, 0, 0],
+    scroll: { latest },
+    element: { tag: "ul", label: name },
+  });
+  const below = column(foot(), { gap: GAP, maxHeight: footMost });
+  return column([tabsRow, lines, below], { gap: GAP, maxHeight: height });
+};
+
+export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): ((phone: boolean) => UiBox) => {
   const actions = useRealtimeChatActions();
   const zones = useRealtimeChatSelector((state) => state.worldZones);
   const unread = useRealtimeChatSelector(directUnread);
@@ -93,10 +112,11 @@ export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (
     label,
     badge: count > 0 ? { word: String(count), label: `${count} ${words.chat.unread}` } : undefined,
   });
-  return () =>
+  return (phone) =>
     tabs({
       label: words.chat.chat,
-      face: "boxed",
+      face: "under",
+      phone,
       choices: [
         ...rooms.map((room) => tab(room.zoneId, room.label, zones[room.zoneId]?.unreadCount ?? 0)),
         tab(MESSAGES_TAB, words.chat.messages, unread),
