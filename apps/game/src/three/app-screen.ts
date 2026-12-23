@@ -1,5 +1,3 @@
-import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
-
 import { env } from "../../env";
 
 import { GameInterface } from "./game-ui/game-interface";
@@ -25,12 +23,16 @@ export class AppScreen {
   readonly compiler: PipelineCompilingRenderer;
   readonly interface: GameInterface;
   readonly matchDisplay: MatchDisplay;
-  readonly travel = new Travel(wantsLessMotion);
+  readonly travel: Travel;
   private placeStands = false;
   private matchStands = false;
   private lost = false;
 
-  constructor(private readonly backend: RendererBackend & { renderer: RendererSurfaceLike }) {
+  constructor(
+    private readonly backend: RendererBackend & { renderer: RendererSurfaceLike },
+    wantsLessMotion: () => boolean,
+  ) {
+    this.travel = new Travel(wantsLessMotion);
     this.renderer = backend.renderer;
     this.interface = new GameInterface({
       backend,
@@ -141,15 +143,15 @@ export class AppScreen {
 
 let opened: Promise<AppScreen> | null = null;
 
-export function openAppScreen(isMobileDevice: boolean): Promise<AppScreen> {
-  opened ??= startAppScreen(isMobileDevice).catch((error: unknown) => {
+export function openAppScreen(isMobileDevice: boolean, wantsLessMotion: () => boolean): Promise<AppScreen> {
+  opened ??= startAppScreen(isMobileDevice, wantsLessMotion).catch((error: unknown) => {
     opened = null;
     throw error;
   });
   return opened;
 }
 
-async function startAppScreen(isMobileDevice: boolean): Promise<AppScreen> {
+async function startAppScreen(isMobileDevice: boolean, wantsLessMotion: () => boolean): Promise<AppScreen> {
   let screen: AppScreen | null = null;
   const { backend, renderer } = await initializeRendererBackendRuntime({
     envBuildMode: env.VITE_PUBLIC_RENDERER_BUILD_MODE,
@@ -160,6 +162,6 @@ async function startAppScreen(isMobileDevice: boolean): Promise<AppScreen> {
     search: window.location.search,
   });
   configureGltfTextureSupport(renderer);
-  screen = new AppScreen(backend);
+  screen = new AppScreen(backend, wantsLessMotion);
   return screen;
 }

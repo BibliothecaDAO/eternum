@@ -114,7 +114,7 @@ export const homeLand = (
   troops: guarded ? GUARDS : [],
   towers: [{ hex: [6, -14], progress: 100, scale: 1.5 }],
   spires: [],
-  async dress({ add, heightAt, toSun, emblemUrl, phone }) {
+  async dress({ add, heightAt, toSun, emblemUrl, phone, breathe }) {
     const built = [[0, 0, 2], ...TOWN.map(({ nudge }) => [nudge![0], nudge![1], 1.1])] as [number, number, number][];
     const stones: [number, number, number][] = [];
     for (let row = -6; row < 90; row++)
@@ -126,6 +126,7 @@ export const homeLand = (
         if (nearRoad(x, z) + jag * 0.6 < 0.42 || court < 1.75) stones.push([x, z, 0.19]);
       }
     add(layCobbles(stones, heightAt, ["#b9ab94", "#a3957f", "#c9bda6", "#8f8676"]));
+    await breathe();
     for (const x of [-1.72, 1.6]) {
       const brazier = standBrazier(0.5);
       brazier.position.set(x, heightAt(x, 2.95), 2.95);

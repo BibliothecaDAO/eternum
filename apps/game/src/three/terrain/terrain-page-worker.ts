@@ -10,6 +10,7 @@ import {
   type PreparedTerrainPage,
   type TerrainGeometryBuffers,
   type TerrainPageRequest,
+  type TerrainPropInstance,
   type TerrainShroudInstance,
 } from "./terrain-types";
 
@@ -17,13 +18,16 @@ type TerrainPageWorkerRequest =
   | { id: number; kind: "fog-mask"; instances: TerrainShroudInstance[] }
   | { id: number; kind: "terrain-page"; origin: HexPosition; request: TerrainPageRequest };
 
-interface TerrainPageWorkerResponse {
+export interface TerrainPageWorkerResponse {
   error?: string;
   fogMask?: TerrainFogMask | null;
   id: number;
-  kind: TerrainPageWorkerRequest["kind"];
+  kind: TerrainPageWorkerRequest["kind"] | "terrain-props";
   page?: PreparedTerrainPage;
+  props?: readonly TerrainPropInstance[];
 }
+
+const PROPS_PER_MESSAGE = 250;
 
 self.onmessage = (event: MessageEvent<TerrainPageWorkerRequest>) => {
   try {
@@ -35,8 +39,7 @@ self.onmessage = (event: MessageEvent<TerrainPageWorkerRequest>) => {
     }
     setWorldOrigin(event.data.origin);
     const page = prepareTerrainPage(event.data.request);
-    const response: TerrainPageWorkerResponse = { id: event.data.id, kind: "terrain-page", page };
-    self.postMessage(response, collectTransferables(page));
+    postPage(event.data.id, page);
   } catch (error) {
     const response: TerrainPageWorkerResponse = {
       error: error instanceof Error ? error.message : String(error),
@@ -46,6 +49,16 @@ self.onmessage = (event: MessageEvent<TerrainPageWorkerRequest>) => {
     self.postMessage(response);
   }
 };
+
+function postPage(id: number, page: PreparedTerrainPage): void {
+  const { propInstances } = page;
+  for (let from = 0; from < propInstances.length; from += PROPS_PER_MESSAGE) {
+    const props = propInstances.slice(from, from + PROPS_PER_MESSAGE);
+    self.postMessage({ id, kind: "terrain-props", props } satisfies TerrainPageWorkerResponse);
+  }
+  const response: TerrainPageWorkerResponse = { id, kind: "terrain-page", page: { ...page, propInstances: [] } };
+  self.postMessage(response, collectTransferables(page));
+}
 
 function collectTransferables(page: PreparedTerrainPage): Transferable[] {
   return [

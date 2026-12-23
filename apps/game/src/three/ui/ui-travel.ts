@@ -41,7 +41,7 @@ const seededRandom = (seed: number) => () => {
   return seed / 2 ** 32;
 };
 
-export function mistNoise(): Uint8Array<ArrayBuffer> {
+function mistNoise(): Uint8Array<ArrayBuffer> {
   const random = seededRandom(7);
   const tall = WIDE * TALL_PER_WIDE;
   const sums = new Float32Array(WIDE * tall);

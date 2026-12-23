@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { AppScreen } from "@/three/app-screen";
 import { BACKEND_LOOKS } from "@/three/backend-looks";
+import { writeGraphicsPreferences } from "@/three/graphics-preferences";
 import { settleGraphics } from "@/three/render-profile";
 import { screen } from "@/testing/screen";
 
@@ -62,6 +63,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  localStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -86,6 +88,7 @@ it("draws the next place after a place failed in one frame", async () => {
 
 const settleQuality = (quality: "low" | "balanced") => {
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  writeGraphicsPreferences(localStorage, { quality, shadows: true });
   settleGraphics({
     look: { ...BACKEND_LOOKS["webgl2-fallback"], startingQuality: quality },
     compilesShadersSynchronously: false,
@@ -97,7 +100,7 @@ it("goes back to a place already seen at once, never loading or building it agai
   settleQuality("balanced");
   const drawn: Scene[] = [];
   const launcher = new Launcher(appScreen(drawn), "/emblem.png");
-  const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+  const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
   await launcher.goTo(home);
   await launcher.goTo(shop);
   await launcher.goTo(home);
@@ -153,24 +156,27 @@ it("has the places near the one shown standing before they are asked for", async
   expect(hall.disposed).toHaveBeenCalledTimes(1);
 });
 
-it("finishes a place pressed while it was being built ahead, and never builds it twice", async () => {
-  settleQuality("balanced");
-  const launcher = new Launcher(appScreen([]), "/emblem.png");
-  const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
-  await launcher.goTo(home);
-  let isNear = true;
-  let loaded = () => {};
-  shop.load.mockImplementationOnce(() => new Promise<void>((done) => (loaded = done)));
-  const ahead = launcher.buildAhead(nearOf(shop), () => isNear);
-  await vi.waitFor(() => expect(shop.load).toHaveBeenCalled());
-  isNear = false;
-  const pressed = launcher.goTo(shop);
-  loaded();
-  expect((await pressed)?.scene).toBe(shop.scene);
-  await ahead;
-  expect(shop.built).toHaveBeenCalledTimes(1);
-  launcher.leaveLand();
-});
+it.each(["low", "balanced"] as const)(
+  "builds once a place pressed while it was being built ahead, on %s",
+  async (quality) => {
+    settleQuality(quality);
+    const launcher = new Launcher(appScreen([]), "/emblem.png");
+    const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
+    await launcher.goTo(home);
+    let isNear = true;
+    let loaded = () => {};
+    shop.load.mockImplementationOnce(() => new Promise<void>((done) => (loaded = done)));
+    const ahead = launcher.buildAhead(nearOf(shop), () => isNear);
+    await vi.waitFor(() => expect(shop.load).toHaveBeenCalled());
+    isNear = false;
+    const pressed = launcher.goTo(shop);
+    loaded();
+    expect((await pressed)?.scene).toBe(shop.scene);
+    await ahead;
+    expect(shop.built).toHaveBeenCalledTimes(1);
+    launcher.leaveLand();
+  },
+);
 
 it("never gives back a place already seen to build one ahead", async () => {
   settleQuality("low");
@@ -179,7 +185,6 @@ it("never gives back a place already seen to build one ahead", async () => {
   await launcher.goTo(shop);
   await launcher.goTo(home);
   await launcher.buildAhead(nearOf(hall), () => true);
-  expect(hall.built).not.toHaveBeenCalled();
-  expect(shop.disposed).not.toHaveBeenCalled();
+  expect([hall.built, shop.disposed, shop.built].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 1]);
   launcher.leaveLand();
 });

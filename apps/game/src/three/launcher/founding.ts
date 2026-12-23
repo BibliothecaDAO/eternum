@@ -153,7 +153,7 @@ const FOUNDING_LAND: LandSet = {
   towers: [],
   spires: [],
   light: { at: [0, 1.4, 0.8], tint: "#ffc46b", power: 2.5, reach: 7 },
-  async dress({ add, heightAt, toSun, emblemUrl, phone }) {
+  async dress({ add, heightAt, toSun, emblemUrl, phone, breathe }) {
     add(
       finishedMesh(
         combineParts([...firstWalls(heightAt), ...scaffold(heightAt), ...yard(heightAt)]),
@@ -161,6 +161,7 @@ const FOUNDING_LAND: LandSet = {
         "First walls",
       ),
     );
+    await breathe();
     const paving: [number, number, number][] = [];
     for (let row = -14; row < 80; row++)
       for (let col = -16; col <= 16; col++) {
@@ -171,6 +172,7 @@ const FOUNDING_LAND: LandSet = {
           paving.push([x, z, 0.19]);
       }
     add(layCobbles(paving, heightAt, ["#b9ab94", "#a3957f", "#c9bda6", "#8f8676"]));
+    await breathe();
     const banner = await raiseBanner(emblemUrl, "#0f6b62", 0.62, toSun);
     banner.position.set(0, heightAt(0, 0), 0);
     add(banner);

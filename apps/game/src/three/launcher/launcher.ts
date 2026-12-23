@@ -94,7 +94,6 @@ export class Launcher {
       this.leavePlace().then(() => isWanted() && this.stopLoop && told.covered?.()),
     ]);
     if (!isWanted()) return null;
-    this.keepOnly(settledRenderProfile().standingPlaces - 1);
     const next = (await this.builtAhead(files)) ?? (await this.build(files, isWanted));
     return next && isWanted() ? (this.arriveAt(next) as Built) : null;
   }
@@ -186,6 +185,7 @@ export class Launcher {
       CAMERA_REACH.near,
       CAMERA_REACH.far,
     );
+    this.keepOnly(settledRenderProfile().standingPlaces - 1);
     const compile = createPipelineCompiler({ getRenderer: () => this.screen.compiler, getCamera: () => camera });
     this.building += 1;
     try {
