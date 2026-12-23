@@ -575,8 +575,13 @@ const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
 async function openARivalsPage({ browser, extraScreenshot }) {
   const game = browser.read("JSON.stringify(location.href)");
   browser.run(["open", `${new URL(game).origin}${LAB_SEASON_BOARD}`]);
-  const row = await readUntil(() => browser.read(RIVAL_ROW_CENTRE), Boolean, PLAYABLE_WAIT_MS);
+  await readUntil(
+    () => browser.read(`Boolean(document.querySelector(${JSON.stringify(RIVAL_ROW)}))`),
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
   const board = extraScreenshot("season-board");
+  const row = await readUntil(() => browser.read(RIVAL_ROW_CENTRE), Boolean, PLAYABLE_WAIT_MS);
   if (row) browser.run(["batch", `mouse move ${row.x} ${row.y}`, "mouse down", "mouse up"]);
   const page = row ? await readUntil(() => browser.read(PLAYER_PAGE_SHOWN), Boolean, PLAYABLE_WAIT_MS) : null;
   const path = browser.read("JSON.stringify(location.pathname)");
