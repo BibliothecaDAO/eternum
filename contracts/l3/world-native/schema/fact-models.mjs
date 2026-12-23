@@ -2359,7 +2359,7 @@ export const syncScopes = {
   AccountItem: { owners: ["account"] },
   CurrentSeason: "shared",
   AccountRating: { owners: ["account"] },
-  AccountGlory: { owners: ["account"] },
+  AccountGlory: "shared",
   AccountSkin: "shared",
   PackClaimed: { owners: ["account"] },
   AccountPackClaimed: { owners: ["account"] },

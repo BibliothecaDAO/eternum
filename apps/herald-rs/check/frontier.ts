@@ -89,6 +89,7 @@ const checkpoint = () =>
     ...PLAYERS.map((player) => realm(player, player)),
     rowEvent("RealmSkin", [String(GAME), "2"], { family: 3 }),
     rowEvent("Seal", [String(GAME), "3"], { granted_at: START }),
+    rowEvent("AccountGlory", ["1"], { won: 5_000n * BigInt(RESOURCE_PRECISION) }),
     rowEvent("AccountSkin", ["1", "2"], { held: true }),
     rowEvent("AccountSkin", ["1", "6"], { held: true }),
     rowEvent("AccountSkin", ["1", "7"], { held: true }),
