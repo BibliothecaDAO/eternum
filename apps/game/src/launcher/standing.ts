@@ -201,14 +201,11 @@ export function endTravelTo(name: PlaceName): void {
 export async function leaveLand(): Promise<void> {
   leavePlaces();
   useStandingPlace.setState({ opened: true });
-  if (launcher) await takeLauncherOff(launcher);
-  if (useStandingPlace.getState().wanted === null) useStandingPlace.setState({ drawn: false });
-}
-
-async function takeLauncherOff(opened: Promise<Launcher>): Promise<void> {
-  void opened.then((walker) => walker.skipFirstScreen()).catch(() => undefined);
-  const [walker, home] = await Promise.all([opened, IS_MOBILE ? null : PLACE_FILES.home().catch(() => null)]);
-  if (useStandingPlace.getState().wanted === null) walker.leaveLand(home);
+  const walker = await launcher;
+  walker?.skipFirstScreen();
+  if (useStandingPlace.getState().wanted !== null) return;
+  if (IS_MOBILE) walker?.leaveLand();
+  useStandingPlace.setState({ drawn: false });
 }
 
 export const prepareNeighbours = (name: PlaceName): void => {
