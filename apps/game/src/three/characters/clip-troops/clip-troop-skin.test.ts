@@ -2,6 +2,7 @@ import { ASPECT_KNIGHT_SKINS } from "@bibliothecadao/types";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Object3D, SRGBColorSpace, Texture } from "three";
 import type MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { expect, it, vi } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 import { createTripoModelMaterial } from "../../materials/tripo-model-material";
 import type { ClipTroopTemplate } from "./clip-troop-actor";
 import { dressTroopInSkin } from "./clip-troop-skin";
@@ -60,7 +61,7 @@ it("a skin put away frees its own paint and nothing of the troop's", async () =>
   const freed: string[] = [];
   const listen = (name: string, resource: { addEventListener(type: "dispose", listener: () => void): void }) =>
     resource.addEventListener("dispose", () => freed.push(name));
-  partsOf(troop.scene).forEach(({ mesh }) => {
+  nonEmpty(partsOf(troop.scene)).forEach(({ mesh }) => {
     listen("troop geometry", mesh.geometry);
     listen("troop material", mesh.material);
     listen("troop texture", mesh.material.map!);

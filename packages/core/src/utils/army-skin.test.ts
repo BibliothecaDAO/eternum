@@ -33,6 +33,7 @@ describe("the skin an army wears", () => {
   });
 
   it("is read from the army's own owner", () => {
-    expect(wornTroopSkin(everySkin, { owner: 98n, troop: TroopType.Archer, aspect: 1 })).toBeUndefined();
+    const wornBy = (owner: bigint) => wornTroopSkin(everySkin, { owner, troop: TroopType.Archer, aspect: 1 });
+    expect([OWNER, 98n].map(wornBy)).toEqual([GIFT_ARCHER_SKIN, undefined]);
   });
 });

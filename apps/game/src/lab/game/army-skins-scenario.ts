@@ -11,17 +11,17 @@ import { armyProgress } from "./spire-scenario";
 const OWN_REALM = 7n;
 const DEEP_DAY = 1;
 
-interface StandingArmy {
-  readonly id: number;
-  readonly home: bigint;
-  readonly slot: number;
-  readonly category: TroopType.Knight | TroopType.Archer;
-}
-
 const OCCUPIERS = {
   [TroopType.Knight]: TileOccupier.ExplorerKnightT1,
   [TroopType.Archer]: TileOccupier.ExplorerArcherT1,
 } as const;
+
+interface StandingArmy {
+  readonly id: number;
+  readonly home: bigint;
+  readonly slot: number;
+  readonly category: keyof typeof OCCUPIERS;
+}
 
 const RIVALS = [
   { home: 21n, owner: "0x521", aspect: 2 },
@@ -30,7 +30,7 @@ const RIVALS = [
 ] as const satisfies readonly { home: bigint; owner: string; aspect: AspectId }[];
 
 const RIVAL_ARMIES: readonly StandingArmy[] = [
-  ...RIVALS.map(({ home }, index) => ({ id: 420 + index, home, slot: 0, category: TroopType.Knight as const })),
+  ...RIVALS.map(({ home }, index) => ({ id: 420 + index, home, slot: 0, category: TroopType.Knight })),
   { id: 430, home: RIVALS[0].home, slot: 1, category: TroopType.Archer },
 ];
 

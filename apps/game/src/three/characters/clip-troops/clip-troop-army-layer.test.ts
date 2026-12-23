@@ -436,7 +436,6 @@ describe("a set cleared for a retake", () => {
 
 describe("an army in its skin", () => {
   const skin = ASPECT_KNIGHT_SKINS[1];
-  const settle = () => new Promise((resolve) => setTimeout(resolve));
 
   function layerWith(dressTemplate: () => Promise<ReturnType<typeof fakeClipTroopTemplate>>) {
     const scene = new Scene();
@@ -457,9 +456,10 @@ describe("an army in its skin", () => {
     const armies = [{ ...army(1), skin }, { ...army(2), skin }, army(3)];
     layer.sync(armies);
     expect(layer.drawnPaints()).toEqual({ 1: null, 2: null, 3: null });
-    await settle();
-    layer.sync(armies);
-    expect(layer.drawnPaints()).toEqual({ 1: skin.paint, 2: skin.paint, 3: null });
+    await vi.waitFor(() => {
+      layer.sync(armies);
+      expect(layer.drawnPaints()).toEqual({ 1: skin.paint, 2: skin.paint, 3: null });
+    });
     expect(scene.children.filter(({ name }) => name.startsWith("clip-troop-army:"))).toHaveLength(3);
     expect(dress).toHaveBeenCalledTimes(1);
     expect(loadTemplate).toHaveBeenCalledTimes(Object.values(TroopType).length);
@@ -471,10 +471,13 @@ describe("an army in its skin", () => {
     await layer.prewarmTemplates();
     layer.sync([army(1)]);
     layer.fighter(1, new Vector3(1, 0, 0), false);
-    layer.sync([{ ...army(1), skin }]);
-    await settle();
-    layer.sync([{ ...army(1), skin }]);
-    expect(layer.drawnPaints()).toEqual({ 1: null });
+    await vi.waitFor(() => {
+      layer.sync([
+        { ...army(1), skin },
+        { ...army(2), skin },
+      ]);
+      expect(layer.drawnPaints()).toEqual({ 1: null, 2: skin.paint });
+    });
     layer.sync([{ ...army(1, "run"), skin }]);
     layer.sync([{ ...army(1, "run"), skin }]);
     expect(layer.drawnPaints()).toEqual({ 1: skin.paint });
@@ -486,10 +489,9 @@ describe("an army in its skin", () => {
     const { layer } = layerWith(() => Promise.reject(new Error("no paint")));
     await layer.prewarmTemplates();
     layer.sync([{ ...army(1), skin }]);
-    await settle();
+    await vi.waitFor(() => expect(reported).toHaveBeenCalledOnce());
     layer.sync([{ ...army(1), skin }]);
     expect(layer.drawnPaints()).toEqual({ 1: null });
-    expect(reported).toHaveBeenCalledOnce();
     reported.mockRestore();
     layer.dispose();
   });

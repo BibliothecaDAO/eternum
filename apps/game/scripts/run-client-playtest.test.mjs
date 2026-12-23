@@ -254,6 +254,7 @@ describe("the page a run opens", () => {
       "lab-far-place",
       "lab-ambush",
       "frame-census",
+      ...Object.keys(STEP_SETS).filter((name) => name.startsWith("lab-army-skins-")),
     ].map((name) => STEP_SETS[name].steps),
   );
   const worldLists = Object.keys(STEP_SETS).filter((name) => worldSteps.has(STEP_SETS[name].steps));
