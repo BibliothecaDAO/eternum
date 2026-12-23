@@ -259,12 +259,12 @@ const gamesOffered = (browser) =>
     }));
   })())`);
 
-const GAME_STANDS = `${REALM_IDENTITY}, ${ASPECT_MARKS}`;
+const GAME_STANDS = `html[data-screen-holder="match"], ${ASPECT_MARKS}`;
 
 const gameOpenSince = (pressedAt) => `JSON.stringify((() => {
   const [, , chainId] = location.pathname.split("/");
   const reads = performance.getEntriesByType("resource").filter(({ startTime }) => startTime >= ${pressedAt});
-  const games = reads.map(({ name }) => /\\/games\\/(\\d+)\\/snapshot/.exec(name)?.[1]).filter(Boolean);
+  const games = reads.map(({ name }) => /\\/games\\/(\\d+)\\//.exec(name)?.[1]).filter(Boolean);
   return {
     opened: location.pathname,
     read: [...new Set(games)].map((gameId) => "/g/" + chainId + "/" + gameId),
