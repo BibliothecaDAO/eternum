@@ -29,7 +29,7 @@ interface HeraldMessageBase {
   seq: number;
 }
 
-type HeraldMessage =
+export type HeraldMessage =
   | (HeraldMessageBase & {
       type: "hello";
       confirmed_block: number;
@@ -73,6 +73,7 @@ interface Deferred<Value> {
 }
 
 export interface HeraldGameSyncTransportOptions {
+  entry?: (selection: ScopeSelection) => Promise<readonly HeraldMessage[]>;
   finalState?: (selection: ScopeSelection) => Promise<HeraldGameSnapshot>;
   gameId: number;
   modelDefinition: (name: string) => GameSyncModelDefinition;
@@ -208,6 +209,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   /** A spectator's start waiting on its final state: its subscription's own, settled when that read ends or is cancelled. */
   private finalStart: Deferred<void> | null = null;
   private forceFreshSnapshot = true;
+  private entering?: Promise<void>;
   private firstSnapshotEnded = false;
   private snapshotStreaming = false;
   private acceptingSnapshotOverlay = false;
@@ -346,15 +348,34 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.socket = socket;
     this.lastHeardAt = Date.now();
     this.silenceTimer = setInterval(() => this.reconnectIfSilent(socket), SILENCE_CHECK_MS);
+    this.entering = this.forceFreshSnapshot ? this.enterByPage(socket) : undefined;
     socket.onmessage = ({ data }) => {
       if (this.socket !== socket) return;
       this.lastHeardAt = Date.now();
-      this.acceptMessage(data);
+      const text = String(data);
+      this.acceptMessage(() => JSON.parse(text), "stream", text.length);
       this.settleCurrent();
     };
     socket.onerror = () => this.reconnectSocket(socket);
     socket.onclose = (event) =>
       event?.code === HERALD_GAME_FINALIZED_CLOSE ? this.endFinalized(socket) : this.reconnectSocket(socket);
+  }
+
+  private enterByPage(socket: HeraldSocket): Promise<void> | undefined {
+    const read = this.options.entry?.(this.snapshotSelection);
+    return read
+      ?.then(
+        (messages) => {
+          if (this.socket !== socket) return;
+          for (const message of messages) if (this.socket === socket) this.acceptMessage(() => message, "page", 0);
+        },
+        (error: unknown) => console.warn("[Herald] the entry page was not read; its stream sends the rows", error),
+      )
+      .finally(() => {
+        if (this.socket !== socket) return;
+        this.entering = undefined;
+        this.lastHeardAt = Date.now();
+      });
   }
 
   /**
@@ -481,7 +502,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   /** A live stream that has gone silent is dropped and resumed, as a closed one is. */
   private reconnectIfSilent(socket: HeraldSocket): void {
-    if (this.socket !== socket || Date.now() - this.lastHeardAt < SILENT_STREAM_MS) return;
+    if (this.socket !== socket || this.entering || Date.now() - this.lastHeardAt < SILENT_STREAM_MS) return;
     console.warn(`[Herald] Nothing heard for ${SILENT_STREAM_MS}ms; reconnecting`);
     this.reconnectSocket(socket);
   }
@@ -527,6 +548,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.resumed = false;
     clearInterval(this.silenceTimer);
     this.silenceTimer = undefined;
+    this.entering = undefined;
     const socket = this.socket;
     this.socket = undefined;
     if (!socket) return;
@@ -534,13 +556,12 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     socket.close();
   }
 
-  private acceptMessage(data: unknown): void {
+  private acceptMessage(read: () => unknown, from: "stream" | "page", bytes: number): void {
     try {
-      const serialized = String(data);
-      const message = this.parseMessage(serialized);
-      if (message.type === "hello") this.acceptHello(message);
+      const message = this.checkedMessage(read());
+      if (message.type === "hello") this.acceptHello(message, from);
       else if (message.type === "scope") this.acceptScope(message);
-      else if (message.type === "snapshot") this.acceptSnapshotModel(message, serialized.length);
+      else if (message.type === "snapshot") this.acceptSnapshotModel(message, bytes);
       else if (message.type === "snapshot_end") this.acceptSnapshotEnd(message);
       else this.acceptSequencedMessage(message);
     } catch (error) {
@@ -553,7 +574,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     }
   }
 
-  private acceptHello(message: Extract<HeraldMessage, { type: "hello" }>): void {
+  private acceptHello(message: Extract<HeraldMessage, { type: "hello" }>, from: "stream" | "page"): void {
     this.attachedThroughBlock = message.confirmed_block;
     // Chain time before any row: a snapshot's first reader (a Frontier realm's daily site) must not guess the clock.
     if (typeof message.confirmed_timestamp === "number" && message.confirmed_timestamp > 0) {
@@ -563,8 +584,18 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
         timestamp: message.confirmed_timestamp,
       });
     }
+    this.ready.resolve();
+    if (from === "page") return;
     this.failedReconnects = 0;
     this.options.onConnection?.(true);
+    const socket = this.socket;
+    if (!this.entering) return this.resume();
+    void this.entering.then(() => {
+      if (this.socket === socket) this.resume();
+    });
+  }
+
+  private resume(): void {
     this.socket?.send(
       JSON.stringify({
         type: "resume",
@@ -574,7 +605,6 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     );
     this.resumed = true;
     this.sendActorSelection();
-    this.ready.resolve();
   }
 
   private acceptScope(message: Extract<HeraldMessage, { type: "scope" }>): void {
@@ -718,8 +748,8 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.handlers?.onHead(head);
   }
 
-  private parseMessage(data: string): HeraldMessage {
-    const parsed = JSON.parse(data) as Partial<HeraldMessage>;
+  private checkedMessage(given: unknown): HeraldMessage {
+    const parsed = given as Partial<HeraldMessage>;
     if (!parsed || typeof parsed !== "object" || typeof parsed.type !== "string") {
       throw new Error("Herald sent an invalid stream message");
     }

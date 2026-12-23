@@ -80,6 +80,8 @@ export interface CreateHeraldGameSyncSessionInput {
   socketFactory?: (url: string) => HeraldSocket;
 }
 
+const ENTRY_PAGE_MS = 30_000;
+
 const createSnapshotProgressObserver = (
   observer: GameClientObserver,
 ): ((progress: GameSyncSnapshotProgress) => void) => {
@@ -134,6 +136,8 @@ export function createHeraldGameSyncSession(
     snapshotModels: input.entityModels,
     store: input.store,
     transport: new HeraldGameSyncTransport({
+      entry: (selection) =>
+        readHerald(input.baseUrl, "entry", { id: input.gameId, ...selection }, { timeoutMs: ENTRY_PAGE_MS }),
       finalState: (selection) => readHerald(input.baseUrl, "review", { id: input.gameId, ...selection }),
       modelDefinition: input.modelDefinition,
       onConnection: observer.onConnection,

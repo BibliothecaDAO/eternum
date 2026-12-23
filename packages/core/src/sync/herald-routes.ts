@@ -8,6 +8,7 @@ import type {
   HeraldHistoryPage,
   ShardManifest,
 } from "./herald-http-types";
+import type { HeraldMessage } from "./herald-game-sync-transport";
 import { HeraldHttpError } from "./herald-http-types";
 import type { HeraldStoryHistoryPage } from "./story-history-cursor";
 
@@ -63,6 +64,7 @@ interface HeraldAnswers {
   manifest: ShardManifest;
   directory: HeraldGameDirectory;
   snapshot: HeraldGameSnapshot;
+  entry: readonly HeraldMessage[];
   site: Record<string, unknown>;
   aspectMembers: HeraldAspectRoster;
   history: HeraldHistoryPage;
