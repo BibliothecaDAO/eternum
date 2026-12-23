@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from "react";
 
-import { type PlaceName, useStandingPlace } from "./standing";
+import { useStandingPlace } from "./standing";
 
 const COVER_MARK = "bootCover";
 const SHARE_VARIABLE = "--boot-share";
@@ -27,7 +27,7 @@ export const useCover = (cover: string | null): void =>
     };
   }, [cover]);
 
-export const useOpeningCover = (name: PlaceName): void => {
+export const useOpeningCover = (): void => {
   const cover = useStandingPlace(({ trouble, opened }) => (opened ? null : (trouble ?? OPENING)));
   const share = useStandingPlace((state) => state.share);
   useCover(cover);

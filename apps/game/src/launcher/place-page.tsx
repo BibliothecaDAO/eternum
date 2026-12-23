@@ -57,7 +57,7 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   const { neighbours } = PLACES[name];
   const View = shown && PLACES[shown].View;
   useBootDocumentState(shown !== null || waits || troubled ? "app-ready" : null);
-  useOpeningCover(name);
+  useOpeningCover();
   useLayoutEffect(() => {
     return dropStandingPlace;
   }, []);

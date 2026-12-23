@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
 
 import { useCover, useOpeningCover } from "./opening-cover";
-import { leaveLand, type PlaceName, useStandingPlace } from "./standing";
+import { leaveLand, useStandingPlace } from "./standing";
 
 const root = createRoot(document.createElement("div"));
 const show = (page: JSX.Element | null) => act(async () => root.render(page));
@@ -44,20 +44,18 @@ it.each(["failed", "blocked"])(
   },
 );
 
-const Opening = ({ name }: { name: PlaceName }) => {
-  useOpeningCover(name);
+const Opening = () => {
+  useOpeningCover();
   return null;
 };
-const open = (name: PlaceName) => show(<Opening name={name} />);
 
 it("covers the first place alone: once one has opened, a place that loads or fails keeps the mist", async () => {
-  await open("home");
+  await show(<Opening />);
   expect(cover()).toBe("opening");
   await act(async () => useStandingPlace.setState({ trouble: "failed" }));
   expect(cover()).toBe("failed");
   await act(async () => useStandingPlace.setState({ trouble: null, opened: true, drawn: true }));
   await leaveLand();
-  await open("islands");
   expect(cover()).toBeUndefined();
   await act(async () => useStandingPlace.setState({ trouble: "failed" }));
   expect(cover()).toBeUndefined();
