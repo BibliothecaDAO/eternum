@@ -159,6 +159,8 @@ export class Launcher {
     try {
       const place = await files.build({ compile, screen: placeScreen, emblemUrl: this.emblemUrl, breathe, isWanted });
       const walk = new CameraWalk(camera, movesAreCut, () => place.stand(placeScreen()));
+      walk.advance(0);
+      place.advance(0, walk.pose);
       if (isWanted()) await this.drawFirstTime(place, camera, isWanted);
       return { files, phone, place, camera, walk };
     } finally {
