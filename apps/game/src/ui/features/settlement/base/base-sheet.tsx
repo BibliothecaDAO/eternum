@@ -1,4 +1,3 @@
-import "@/ui/features/frontier/build/build-view.css";
 import "./base-sheet.css";
 
 import { AudioManager } from "@/audio/core/AudioManager";
@@ -14,7 +13,6 @@ import { HudButton, HudCard, HudChip, HudPrice, HudSheet, HudWindowFoot } from "
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
-import { ChosenFoot, Gives, RaisedPrice } from "@/ui/features/frontier/build/build-view";
 import { realmStock } from "@/ui/features/frontier/hud/army-order";
 import { RefusedVerb } from "@/ui/features/frontier/refused-verb";
 import { useTappedBuilding } from "@/ui/features/frontier/research/selected-building";
@@ -57,6 +55,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { castleOpens, closedLevelRefusal, type LineLevel, lineName, readLine, readRaise } from "./building-lines";
+import { ChosenFoot, Gives, RaisedPrice } from "./chosen-foot";
 import { LineRows, Makes } from "./line-rows";
 import { TroopOrder } from "./troop-order";
 

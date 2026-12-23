@@ -401,14 +401,26 @@ const footNote = (verb: SiteVerb, site: string, look: HudLook): UiNode | undefin
   });
 };
 
-export const pricesOf = (prices: readonly Price[], look: HudLook): UiBox =>
-  kitOf(look).price({
-    amounts: prices.map(({ of, amount }) => {
+export const pricesOf = (
+  prices: readonly (Price & { short?: boolean })[],
+  look: HudLook,
+  options?: { wraps: boolean },
+): UiBox => {
+  if (prices.length === 0) return row([text(words.free, look.type.strong, look.tone.ink)]);
+  return kitOf(look).price({
+    ...options,
+    amounts: prices.map(({ of, amount, short }) => {
       const { word, icon } = PRICE_FACES[of];
       if (!icon) throw new Error(`A price in ${of} has no icon`);
-      return { iconUrl: iconUrl(icon), value: formatCharge(amount), label: word };
+      return {
+        iconUrl: iconUrl(icon),
+        value: formatCharge(amount),
+        label: word,
+        short: short ? words.researchTree.states.short : undefined,
+      };
     }),
   });
+};
 
 const heldBack = (verb: Extract<SiteVerb, { kind: "short" | "far" }>, site: string): Reason => {
   if (verb.kind === "far") return { kind: "failed", line: words.tooFarFrom(site) };

@@ -805,6 +805,11 @@ export const sheetRegion = (selector) => `JSON.stringify((() => {
 
 export const SHEET_NAME = `JSON.stringify(document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null)`;
 
+export const sheetStandsRight = (name) => `(() => {
+  const sheet = document.querySelector('[data-kit-sheet][aria-label=${JSON.stringify(name)}]');
+  return Boolean(sheet && sheet.getBoundingClientRect().left > innerWidth / 2);
+})()`;
+
 export const ARMY_SHEET = "[data-kit-sheet]:has([data-army-step])";
 
 export const ARMY_SHEET_NAME = `JSON.stringify(document.querySelector(${JSON.stringify(ARMY_SHEET)})?.getAttribute("aria-label") ?? null)`;
@@ -822,7 +827,7 @@ export async function buildOnAnOpenPlot({ browser }, building, candidates) {
   const { tapped, plot } = await openTheBuildSheet(browser, candidates);
   if (!plot) return { tapped };
   const offers = browser.read(SHEET_BUTTONS);
-  const choice = browser.read(sheetButton(building ? `^${building}` : ".", "[data-build-grid]"));
+  const choice = browser.read(sheetButton(building ? `^${building}` : ".", "[data-build-group]"));
   if (!choice) throw new Error(`No ${building ?? "building"} in the Build sheet`);
   browser.tap(choice.offset);
   browser.click("Build");

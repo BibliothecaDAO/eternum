@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
+import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 
 vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
@@ -48,8 +49,15 @@ const atKingdom = (realm: ReturnType<typeof realmBoard>["realm"]) => ({
   base: { ...realm.base, level: RealmLevels.Kingdom },
 });
 
+const cardIn = (host: HTMLElement, name: string) =>
+  host.querySelector<HTMLButtonElement>(`[data-build-card="${name}"]`)!;
+const namesIn = (within: Element, only = "") =>
+  [...within.querySelectorAll<HTMLElement>(`[data-build-card]${only}`)].map((card) => card.dataset.buildCard);
+const tipOf = (card: Element) => card.querySelector('[role="tooltip"]')!.textContent;
+const refusalIn = (host: HTMLElement) => host.querySelector('[data-build-chosen] [role="status"]')?.textContent;
+
 const footPrice = (host: HTMLElement) => {
-  const price = host.querySelector(".ui-window__foot .ui-price");
+  const price = host.querySelector("[data-build-cost]");
   const named = [...(price?.querySelectorAll('[role="img"]') ?? [])].map((part) => part.getAttribute("aria-label"));
   return named.length > 0 ? named.join(" · ") : price?.textContent;
 };
@@ -73,16 +81,14 @@ describe("the build sheet", () => {
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+          <DrawnSheet />
           <BuildSheet realm={realm} plot={plot} onClose={onClose} />
         </GameProvider>,
       ),
     );
-    const card = (name: string) =>
-      [...host.querySelectorAll<HTMLButtonElement>(".ui-card__choose")].find(
-        (card) => card.querySelector(".ui-card__title")?.textContent === name,
-      )!;
-    const build = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Build");
-    expect(host.querySelectorAll('.ui-card__choose[aria-pressed="true"]')).toHaveLength(0);
+    const card = (name: string) => cardIn(host, name);
+    const build = () => buttonSeen(host, words.build);
+    expect(namesIn(host, '[aria-pressed="true"]')).toEqual([]);
     expect(useUIStore.getState().previewBuilding).toBeNull();
     expect(build()).toBeUndefined();
 
@@ -121,20 +127,16 @@ describe("the build sheet", () => {
       act(() =>
         root.render(
           <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+            <DrawnSheet />
             {sheetOpen && <BuildSheet realm={realm} plot={plot} onClose={() => draw(false)} />}
             <BuildingsInFlight />
           </GameProvider>,
         ),
       );
-    const pick = (name: string) =>
-      act(() =>
-        [...host.querySelectorAll<HTMLButtonElement>(".ui-card__choose")]
-          .find((card) => card.querySelector(".ui-card__title")?.textContent === name)!
-          .click(),
-      );
+    const pick = (name: string) => act(() => cardIn(host, name).click());
     draw(true);
     pick("Farm");
-    const build = () => [...host.querySelectorAll("button")].find((button) => /^Build/.test(button.textContent ?? ""));
+    const build = () => buttonSeen(host, words.build);
     const unmount = () => {
       act(() => root.unmount());
       host.remove();
@@ -173,7 +175,7 @@ describe("the build sheet", () => {
     const { placeBuildings, build, draw, unmount, settle } = buildInFlight();
     await act(async () => build()!.click());
     draw(true);
-    expect(build()?.textContent).toBe("Building…");
+    expect(seenText(build()!)).toBe(words.building);
     expect(build()?.disabled).toBe(true);
     await act(async () => build()!.click());
     expect(placeBuildings).toHaveBeenCalledTimes(1);
@@ -226,20 +228,15 @@ describe("the build sheet", () => {
         const at = useUIStore((state) => state.selectedBuildingHex);
         return (
           <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+            <DrawnSheet />
             {at && <BuildSheet realm={realm} plot={{ col: at.innerCol, row: at.innerRow }} onClose={close} />}
           </GameProvider>
         );
       };
       act(() => root.render(<Hud />));
       const build = async () => {
-        act(() =>
-          [...host.querySelectorAll<HTMLButtonElement>(".ui-card__choose")]
-            .find((card) => card.querySelector(".ui-card__title")?.textContent === "Farm")!
-            .click(),
-        );
-        await act(async () =>
-          [...host.querySelectorAll("button")].find((button) => button.textContent === "Build")!.click(),
-        );
+        act(() => cardIn(host, "Farm").click());
+        await act(async () => buttonSeen(host, words.build)!.click());
       };
       const selected = () => useUIStore.getState().selectedBuildingHex?.innerCol ?? null;
       const end = () => {
@@ -309,30 +306,24 @@ describe("the build sheet", () => {
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+          <DrawnSheet />
           <BuildSheet realm={realm} plot={{ col: 11, row: 10 }} onClose={() => undefined} />
         </GameProvider>,
       ),
     );
-    const card = (name: string) =>
-      [...host.querySelectorAll<HTMLButtonElement>(".ui-card__choose")].find(
-        (card) => card.querySelector(".ui-card__title")?.textContent === name,
-      )!;
-    const button = (name: string) =>
-      [...host.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
+    const card = (name: string) => cardIn(host, name);
+    const build = () => buttonSeen(host, words.build);
     const close = () => {
       act(() => root.unmount());
       host.remove();
     };
-    return { host, card, button, close };
+    return { host, card, build, close };
   };
 
   it("opens on the realm's first build while it has none, else with nothing picked, and keeps a pick over either", () => {
     const { store, realm } = realmBoard();
     labor(store, 10_000n);
-    const pressedOn = (sheet: ReturnType<typeof open>) =>
-      [...sheet.host.querySelectorAll('.ui-card__choose[aria-pressed="true"]')].map(
-        (card) => card.querySelector(".ui-card__title")?.textContent,
-      );
+    const pressedOn = (sheet: ReturnType<typeof open>) => namesIn(sheet.host, '[aria-pressed="true"]');
     useUIStore.setState({ firstBuild: BuildingType.ResourceKnightT1 });
     const first = open(store, realm);
     expect(pressedOn(first)).toEqual(["Barracks"]);
@@ -342,10 +333,10 @@ describe("the build sheet", () => {
     useUIStore.setState({ firstBuild: null });
     const later = open(store, realm);
     expect(pressedOn(later)).toEqual([]);
-    expect(later.button("Build")).toBeUndefined();
+    expect(later.build()).toBeUndefined();
     act(() => later.card("Workshop").click());
     expect(pressedOn(later)).toEqual(["Workshop"]);
-    expect(later.button("Build")).toBeDefined();
+    expect(later.build()?.disabled).toBe(false);
     later.close();
   });
 
@@ -354,7 +345,7 @@ describe("the build sheet", () => {
     const sheet = open(store, realm);
     const groups = [...sheet.host.querySelectorAll<HTMLElement>("[data-build-group]")].map((section) => [
       section.dataset.buildGroup,
-      [...section.querySelectorAll(".ui-card__title")].map((title) => title.textContent),
+      namesIn(section),
     ]);
     expect(groups.map(([group]) => group)).toEqual(["economy", "army", "places"]);
     expect(groups.flatMap(([, names]) => names)).toHaveLength(FRONTIER_BUILDING_TYPES.length);
@@ -367,12 +358,12 @@ describe("the build sheet", () => {
     expect(sheet.card("Pond").querySelector("[data-build-needs]")?.textContent).toBe("Unlocks at Kingdom");
     act(() => sheet.card("Farm").click());
     expect(sheet.host.querySelector("[data-build-does]")?.textContent).toMatch(/^\+[\d,.]+\/(?:s|min)$/);
-    expect(sheet.button("Build")).toBeDefined();
+    expect(sheet.build()?.disabled).toBe(false);
 
     act(() => sheet.card("Range").click());
     expect(sheet.card("Range").getAttribute("aria-pressed")).toBe("true");
-    expect(sheet.host.querySelector('.ui-window__foot button[data-tone="bad"]')?.textContent).toBe("Unlocks at City");
-    expect(sheet.button("Build")).toBeUndefined();
+    expect(refusalIn(sheet.host)).toBe("Unlocks at City");
+    expect(sheet.build()?.disabled).toBe(true);
     sheet.close();
   });
 
@@ -401,9 +392,7 @@ describe("the build sheet", () => {
         expect(priceEl?.textContent).toBe(formatCharge(amount));
       }
       act(() => lockedButton.click());
-      expect(sheet.host.querySelector('.ui-window__foot button[data-tone="bad"]')?.textContent).toBe(
-        `Unlocks at ${rankName(buildingOpensAtLevel(category))}`,
-      );
+      expect(refusalIn(sheet.host)).toBe(`Unlocks at ${rankName(buildingOpensAtLevel(category))}`);
       expect(footPrice(sheet.host)).toBe(costLine(expected));
     }
     sheet.close();
@@ -424,7 +413,7 @@ describe("the build sheet", () => {
     const rangeButton = sheet.card(buildingName(BuildingType.ResourceArcherT1, true));
     expect(rangeButton.querySelector("[data-build-price]")?.textContent).toBe(words.free);
     act(() => rangeButton.click());
-    expect(sheet.host.querySelector('.ui-window__foot button[data-tone="bad"]')?.textContent).toBe("Unlocks at City");
+    expect(refusalIn(sheet.host)).toBe("Unlocks at City");
     expect(footPrice(sheet.host)).toBe(words.free);
     sheet.close();
   });
@@ -445,26 +434,18 @@ describe("the build sheet", () => {
     ] as never);
     const sheet = open(store, realm);
     act(() => sheet.card("Workshop").click());
-    expect(sheet.host.querySelector('.ui-window__foot button[data-tone="bad"]')).toBeNull();
-    expect(sheet.button("Build")).toBeDefined();
+    expect(refusalIn(sheet.host)).toBeUndefined();
+    expect(sheet.build()?.disabled).toBe(false);
     expect(footPrice(sheet.host)).toBe("2,000 Labor");
-    // Build and its price stand in the sheet's foot, outside the body that scrolls: the verb never scrolls away.
-    expect(sheet.button("Build")!.closest(".ui-window__foot")).not.toBeNull();
     sheet.close();
   });
 
   it("says on each card what the building does, and marks a risen price with the rule that raised it", () => {
     const { store, realm } = realmBoard();
     const sheet = open(store, atKingdom(realm));
-    expect(sheet.card("Farm").closest("[data-tip]")!.getAttribute("data-tip")).toMatch(
-      /^Farm: Wheat \+[\d,.]+\/(?:s|min)$/,
-    );
-    expect(sheet.card("Pond").closest("[data-tip]")!.getAttribute("data-tip")).toBe(
-      `Pond: ${words.raisesBeside("15%", [words.productionBuilding])}`,
-    );
-    expect(sheet.card("Orchard").closest("[data-tip]")!.getAttribute("data-tip")).toBe(
-      `Orchard: ${words.raisesBeside("30%", ["Farm"])}`,
-    );
+    expect(tipOf(sheet.card("Farm"))).toMatch(/^Farm: Wheat \+[\d,.]+\/(?:s|min)$/);
+    expect(tipOf(sheet.card("Pond"))).toBe(`Pond: ${words.raisesBeside("15%", [words.productionBuilding])}`);
+    expect(tipOf(sheet.card("Orchard"))).toBe(`Orchard: ${words.raisesBeside("30%", ["Farm"])}`);
     // No Farm stands on the board yet (the fixture's wheat comes with the realm): its price is its base.
     expect(document.querySelector("[data-price-raised]")).toBeNull();
     const base = sheet.card("Farm").querySelector("[data-build-price]")!.textContent;
@@ -480,9 +461,9 @@ describe("the build sheet", () => {
     ] as never);
     const risen = open(store, realm);
     act(() => risen.card("Farm").click());
-    const arrow = document.querySelector(".ui-window__foot [data-price-raised]")!;
+    const arrow = document.querySelector("[data-build-cost] [data-price-raised]")!;
     expect(arrow.getAttribute("aria-label")).toBe(words.priceRaised("2"));
-    expect(arrow.getAttribute("data-tip")).toBe(words.priceRaised("2"));
+    expect(tipOf(arrow)).toBe(words.priceRaised("2"));
     expect(risen.card("Farm").querySelector("[data-build-price]")!.textContent).not.toBe(base);
     risen.close();
   });
@@ -508,8 +489,10 @@ describe("the build sheet", () => {
       sheet.card(name).querySelector("[data-build-price]");
     const sheet = open(store, atKingdom(realm));
     expect(sheet.card("Farm").textContent).toMatch(/\+[\d,.]+\/(?:s|min)/);
-    expect(price(sheet, "Farm")!.querySelector("[data-short]")).not.toBeNull();
-    expect(sheet.card("Farm").closest(".ui-card")?.hasAttribute("data-locked")).toBe(true);
+    expect(price(sheet, "Farm")!.querySelector('[role="img"]')!.getAttribute("aria-label")).toMatch(
+      new RegExp(`${words.researchTree.states.short}$`),
+    );
+    expect(sheet.card("Farm").hasAttribute("data-locked")).toBe(true);
     expect((sheet.card("Farm") as HTMLButtonElement).disabled).toBe(false);
     expect(price(sheet, "Farm")!.textContent).toMatch(/\d+[mhd]$/);
     sheet.close();
@@ -522,10 +505,10 @@ describe("the build sheet", () => {
     vi.spyOn(configManager, "paysRevealSupplies").mockReturnValue(true);
     const short = open(store, realm);
     act(() => short.card("Farm").click());
-    const shortLine = short.host.querySelector('.ui-window__foot button[data-tone="bad"]')!.textContent;
+    const shortLine = refusalIn(short.host);
     expect(shortLine).toMatch(/^Needs [\d,]+ Labor, have 0 · /);
     expect(shortLine?.endsWith(words.noProduction)).toBe(true);
-    expect(short.button("Build")).toBeUndefined();
+    expect(short.build()?.disabled).toBe(true);
     expect(short.host.textContent).not.toContain("Explore");
     short.close();
     vi.restoreAllMocks();
@@ -562,14 +545,14 @@ it("reds only the price lines the realm holds less of, so a building short of Es
     act(() =>
       root.render(
         <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+          <DrawnSheet />
           <BuildSheet realm={kingdom} plot={{ col: 11, row: 10 }} onClose={() => undefined} />
         </GameProvider>,
       ),
     );
-    const card = [...host.querySelectorAll<HTMLButtonElement>(".ui-card__choose")].find((button) =>
-      button.textContent?.includes(buildingName(BuildingType.LaborStore, true)),
-    )!;
-    const line = (label: string) => card.querySelector(`[aria-label="${label}"]`)!.hasAttribute("data-short");
+    const card = cardIn(host, buildingName(BuildingType.LaborStore, true));
+    const line = (label: string) =>
+      card.querySelector(`[aria-label^="${label}"]`)!.getAttribute("aria-label") !== label;
     const state = {
       essence: line("6,000 Essence"),
       labor: line("1,500 Labor"),

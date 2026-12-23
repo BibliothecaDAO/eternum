@@ -386,12 +386,6 @@
   order: -1;
 }
 
-[data-frontier-rail] [data-build-grid] .ui-card__title {
-  overflow: visible;
-  white-space: normal;
-  text-overflow: clip;
-  text-wrap: balance;
-}
 [data-rail-panel] .oath-sockets {
   gap: theme(spacing[1.5]);
 }

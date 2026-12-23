@@ -8,5 +8,9 @@ export const priceSamples: PartSamples = ({ kit, iconUrl }) => {
       label: "What it asks",
       amounts: [held, { iconUrl, value: "1,500", label: "of the second", short: "too little" }],
     }),
+    {
+      ...kit.price({ wraps: true, amounts: [held, { iconUrl, value: "1,500", label: "of the second" }] }),
+      width: 70,
+    },
   ];
 };

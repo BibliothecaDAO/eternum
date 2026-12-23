@@ -107,30 +107,6 @@ const BUILD_SIZES = [
   [1440, 900],
 ];
 
-/** Each build card: its name, its gems, and every part of its foot drawn past the card's edge or cut by its own box. */
-const READ_BUILD_CARDS = `(() => [...document.querySelectorAll(".ui-card")].map((card) => {
-  const box = card.getBoundingClientRect();
-  const clipped = [...card.querySelectorAll(".ui-card__foot *")].filter((part) => {
-    const at = part.getBoundingClientRect();
-    if (at.width === 0) return false;
-    const past = at.left < box.left + 1 || at.right > box.right - 1 || at.top < box.top || at.bottom > box.bottom;
-    return past || (part.clientWidth > 0 && part.scrollWidth > part.clientWidth + 1);
-  });
-  return {
-    name: card.querySelector(".ui-card__title")?.textContent ?? "",
-    gems: card.querySelectorAll(".ui-tier").length,
-    clipped: [...new Set(clipped.map((part) => part.textContent))],
-  };
-}))()`;
-
-const buildCardProblems = (cards) => {
-  if (cards.length === 0) return ["no build card drawn"];
-  return cards.flatMap(({ name, gems, clipped }) => [
-    ...(gems === 1 ? [] : [`${name} shows ${gems} gems`]),
-    ...clipped.map((part) => `${name}: "${part}" is clipped`),
-  ]);
-};
-
 /**
  * Each surface: the lab page that draws it, the mark the page puts on it, its sizes when not just 1920×1080, what it
  * waits for once open (`waitFor`, a selector) when it draws late, and what the run holds it to: a `read` of the page
@@ -182,8 +158,6 @@ export const SURFACES = [
     path: `/lab/kit/hud/${state}`,
     mark: "frontier",
     sizes: BUILD_SIZES,
-    read: READ_BUILD_CARDS,
-    rule: buildCardProblems,
   })),
   { name: "frontier-army", path: "/lab/kit/hud/selected", mark: "frontier", sizes: CARDS },
   {

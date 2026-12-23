@@ -11,13 +11,14 @@ interface PriceAmount {
 interface PriceOptions {
   amounts: readonly PriceAmount[];
   label?: string;
+  wraps?: boolean;
 }
 
 const ICON_SIZE = 20;
 
 export const priceOf =
   ({ type, tone }: UiLook) =>
-  ({ amounts, label }: PriceOptions): UiBox =>
+  ({ amounts, label, wraps = false }: PriceOptions): UiBox =>
     row(
       amounts.map(({ iconUrl, value, label: spoken, short }) =>
         row(
@@ -38,8 +39,10 @@ export const priceOf =
         ),
       ),
       {
-        gap: 10,
+        gap: wraps ? 6 : 10,
         align: "center",
+        wrap: wraps,
+        justify: wraps ? "center" : undefined,
         element: label === undefined ? undefined : { tag: "div", label, attributes: { role: "group" } },
       },
     );

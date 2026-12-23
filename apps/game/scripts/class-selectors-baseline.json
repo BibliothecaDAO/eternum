@@ -55,7 +55,6 @@
   "apps/game/src/ui/features/frontier/board/realm-marks.test.tsx": 3,
   "apps/game/src/ui/features/frontier/board/realm-visit.test.tsx": 3,
   "apps/game/src/ui/features/frontier/board/season.test.tsx": 9,
-  "apps/game/src/ui/features/frontier/build/build-sheet.test.tsx": 25,
   "apps/game/src/ui/features/frontier/building/building-card.test.tsx": 4,
   "apps/game/src/ui/features/frontier/chat-place-handoff.test.tsx": 1,
   "apps/game/src/ui/features/frontier/day/bane-mark.test.tsx": 1,

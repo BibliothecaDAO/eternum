@@ -255,7 +255,7 @@ const tile = (
   category: BuildingType,
   icon: LabTile["icon"],
   name: string,
-  gives: LabTile["gives"],
+  makes: LabTile["makes"],
   standing: LabTile["standing"],
 ): LabTile => ({
   key: String(category),
@@ -263,8 +263,8 @@ const tile = (
   opensAt: buildingOpensAtLevel(category),
   icon,
   name,
-  does: "",
-  gives,
+  does: [],
+  makes,
   standing,
 });
 const price = (labor: number, short?: Extract<LabTile["standing"], { kind: "price" }>["short"], raised?: string) =>
@@ -295,12 +295,12 @@ const LAB_BUILD_REFUSAL = {
   reason: { kind: "short", of: "essence", held: BUILD_SHORT_ESSENCE, need: SHORT_TILE_PRICES[0].amount },
 } as const;
 const BUILD_TILES: LabTile[] = [
-  tile(BuildingType.ResourceWheat, "farm", "Farm", { icon: "wheat", value: "+6.3/min" }, price(6_800)),
+  tile(BuildingType.ResourceWheat, "farm", "Farm", { icon: "wheat", rate: "+6.3/min" }, price(6_800)),
   tile(
     BuildingType.ResourceLabor,
     "workshop",
     "Workshop",
-    { icon: "labor", value: "+0.83/min" },
+    { icon: "labor", rate: "+0.83/min" },
 
     price(34_000, { of: "labor", wait: 16 * HOUR }, words.priceRaised("1")),
   ),
@@ -308,38 +308,31 @@ const BUILD_TILES: LabTile[] = [
     BuildingType.ResourceKnightT1,
     "barracks",
     "Barracks",
-    { icon: FRONTIER_STORES.troops.icon, value: "+13/min" },
+    { icon: FRONTIER_STORES.troops.icon, rate: "+13/min" },
     price(6_800),
   ),
-  tile(
-    BuildingType.LaborStore,
-    "storehouse",
-    buildingName(BuildingType.LaborStore),
-    { icon: "storehouse" },
-    trainingPrice,
-  ),
+  tile(BuildingType.LaborStore, "storehouse", buildingName(BuildingType.LaborStore), undefined, trainingPrice),
 ];
 const SHORT_TILES: LabTile[] = BUILD_TILES.map((card) =>
   card.group === "places" ? { ...card, standing: essenceShortPrice } : card,
 );
 const EARLY_TILES: LabTile[] = [
-  tile(BuildingType.ResourceWheat, "farm", "Farm", { icon: "wheat", value: "+5/min" }, price(800)),
-  tile(BuildingType.ResourceLabor, "workshop", "Workshop", { icon: "labor", value: "+0.83/min" }, price(2_000)),
+  tile(BuildingType.ResourceWheat, "farm", "Farm", { icon: "wheat", rate: "+5/min" }, price(800)),
+  tile(BuildingType.ResourceLabor, "workshop", "Workshop", { icon: "labor", rate: "+0.83/min" }, price(2_000)),
   tile(
     BuildingType.ResourceKnightT1,
     "barracks",
     "Barracks",
-    { icon: FRONTIER_STORES.troops.icon, value: "+1.7/min" },
+    { icon: FRONTIER_STORES.troops.icon, rate: "+1.7/min" },
     price(800),
   ),
-  tile(
-    BuildingType.LaborStore,
-    "storehouse",
-    buildingName(BuildingType.LaborStore),
-    { icon: "storehouse" },
-    trainingPrice,
-  ),
+  tile(BuildingType.LaborStore, "storehouse", buildingName(BuildingType.LaborStore), undefined, trainingPrice),
 ];
+const BUILD_CHOICES = {
+  build: BuildingType.ResourceWheat,
+  "build-early": BuildingType.ResourceKnightT1,
+  "build-short": BuildingType.LaborStore,
+} as const;
 const CASTLE_SIDE = (level: number) => ({
   level,
   art: realmMeaning(level),
@@ -870,13 +863,8 @@ export const HudLab = () => {
                   ? SHORT_TILES
                   : BUILD_TILES
             }
-            chosen={lab.realmView === "build" ? 0 : lab.realmView === "build-short" ? 3 : 2}
+            chosen={String(BUILD_CHOICES[lab.realmView])}
             onChoose={noop}
-            prices={
-              lab.realmView === "build-short"
-                ? SHORT_TILE_PRICES
-                : [{ of: "labor", amount: lab.realmView === "build" ? 6_800 : 800 }]
-            }
             refusal={lab.realmView === "build-short" ? LAB_BUILD_REFUSAL : undefined}
             sending={false}
             onBuild={noop}

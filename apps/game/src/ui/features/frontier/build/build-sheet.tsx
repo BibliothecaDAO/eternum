@@ -25,11 +25,11 @@ import { realmStock } from "../hud/army-order";
 
 import { FRONTIER_STORES, madeStore } from "../stores";
 import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
-import { BaneFigure } from "../day/bane-mark";
 import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
-import { type BuildTile, BuildView } from "./build-view";
+import type { BuildTile } from "./build-screen";
+import { BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
 
 const BUILD_MODELS = [
@@ -73,7 +73,6 @@ export const BuildSheet = ({
   const sent = useInFlight("plot", plotKey(realmId, plot));
   const wanted = picked ?? sent?.type ?? firstBuild;
   const option = options?.find((candidate) => candidate.category === wanted);
-  const chosen = option ? (options?.indexOf(option) ?? -1) : -1;
   const sending = sent !== undefined;
   const mode = useGameModeConfig();
   const names = usePlayerNames();
@@ -123,10 +122,9 @@ export const BuildSheet = ({
   return (
     <BuildView
       tiles={options.map((candidate) => buildTile(candidate, stockOf))}
-      chosen={chosen}
+      chosen={option && String(option.category)}
       plots={plotsHeld(facts.store, realm)}
-      onChoose={(index) => setPicked(options[index]!.category)}
-      prices={option ? optionPrices(option) : []}
+      onChoose={(key) => setPicked(Number(key) as BuildingType)}
       refusal={option && standing(option)}
       sending={sending}
       onBuild={() => option && void build(option)}
@@ -145,7 +143,7 @@ const buildTile = (option: BuildOption, stockOf: StockOf): BuildTile => ({
   icon: buildingIcon(option.category),
   name: buildingName(option.category),
   does: buildingDoes(option),
-  gives: givesOf(option),
+  makes: makesOf(option),
   standing: standingOf(option, stockOf),
 });
 
@@ -184,15 +182,10 @@ const buildingDoes = ({ effect }: BuildOption): RankedWords => {
 const riseLine = (option: BuildOption): string | undefined =>
   option.rise.times > 1 ? words.priceRaised(formatAmount(option.rise.standing)) : undefined;
 
-const givesOf = ({ effect }: BuildOption): BuildTile["gives"] =>
+const makesOf = ({ effect }: BuildOption): BuildTile["makes"] =>
   effect.kind === "produces"
-    ? {
-        icon: FRONTIER_STORES[madeStore(effect.resource)].icon,
-        value: <BaneFigure figure="Worker">{buildRate(effect)}</BaneFigure>,
-      }
-    : { icon: "storehouse" };
-
-/** A realm's plot, as the actions in flight name it. */
+    ? { icon: FRONTIER_STORES[madeStore(effect.resource)].icon, rate: buildRate(effect) }
+    : undefined;
 
 /**
  * A building sent and not yet known keeps standing on its plot as the scene's ghost, which is where the player looks

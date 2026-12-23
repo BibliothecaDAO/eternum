@@ -1417,7 +1417,7 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
     const browser = {
       press: () => {},
       read: (expression) => {
-        const value = runInNewContext(expression, { document });
+        const value = runInNewContext(expression, { document, innerWidth: 1920 });
         return typeof value === "string" ? JSON.parse(value) : value;
       },
       click: (name) => {
@@ -1426,12 +1426,13 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
           return;
         document.body.insertAdjacentHTML(
           "beforeend",
-          `<div data-frontier-rail><section data-kit-sheet aria-label="Deploy">
+          `<section data-kit-sheet aria-label="Deploy">
             <div aria-label="Troop type"><button aria-label="Knights"></button><button aria-label="Archers"></button><button aria-label="Scouts"></button></div>
             <div data-size-row=""><input type="range" /></div>
             <button aria-label="Deploy"></button>
-          </section></div>`,
+          </section>`,
         );
+        document.querySelector("[data-kit-sheet]").getBoundingClientRect = () => ({ left: 1500 });
       },
     };
     return { browser, clicked };

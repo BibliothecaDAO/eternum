@@ -6,7 +6,6 @@ import { HudButton, HudChip, HudPrice, HudRow } from "@/ui/design-system/kit/hud
 import { RefusedVerb } from "@/ui/features/frontier/refused-verb";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
-import { Gives } from "@/ui/features/frontier/build/build-view";
 import type { TappedBuilding } from "@/ui/features/frontier/research/selected-building";
 import { BuildingThumbnail } from "@/ui/features/settlement/construction/building-thumbnail";
 import { nearestBuilding } from "@/ui/features/settlement/construction/plots";
@@ -24,6 +23,7 @@ import {
 } from "@bibliothecadao/types";
 
 import { castleItWaitsFor, type LineLevel, type Raise, readRaise } from "./building-lines";
+import { Gives } from "./chosen-foot";
 
 export const LineRows = ({
   store,

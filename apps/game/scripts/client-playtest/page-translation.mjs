@@ -10,8 +10,6 @@ const SETTLE_MS = 2_000;
 const CRASH_TITLE = wordAt("errorScreen.failedTitle");
 const TRANSLATED = " [fr]";
 
-export const asDrawn = (text) => text?.replaceAll(TRANSLATED, "") ?? null;
-
 const START_TRANSLATOR = `((module) => {
 ${readFileSync(SIMULATOR, "utf8")}
   const inOtherWords = (text) => (text.trim() ? text + ${JSON.stringify(TRANSLATED)} : text);

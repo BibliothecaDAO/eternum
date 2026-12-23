@@ -6,13 +6,11 @@ import { useDocumentClass } from "@/hooks/use-document-class";
 import { SurfaceHost } from "@/ui/design-system/molecules/popover";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 import { StructureEditPopup } from "@/ui/features/world/components/structure-edit-popup";
-import { buildingCounts } from "@/ui/features/frontier/build/build-fixture";
-import { BuildSheet } from "@/ui/features/frontier/build/build-sheet";
 import { HelpModal } from "@/ui/features/military/components/help-modal";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { createGameViews, type GameClient, structureMapPosition } from "@bibliothecadao/eternum";
 import { type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { ActorType, BuildingType, RealmLevels, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { ActorType, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -71,35 +69,6 @@ const armyRelics = (): unknown[] => [
   ...release.definition.resources.resources
     .filter((rule) => ARMY_RELICS.includes(rule.resource_type))
     .map((rule) => ({ model: "ResourceRule", key: `0x5${rule.resource_type}`, value: { ...rule, game_id: 1 } })),
-];
-
-const FrontierBuild = () => {
-  const {
-    setup: { store },
-  } = useGame();
-  const realm = store.require("Structure", { game_id: 1, entity_id: REALM });
-  return (
-    <div className="mx-auto w-[22rem] p-3">
-      <BuildSheet
-        realm={{ ...realm, base: { ...realm.base, level: RealmLevels.Kingdom } }}
-        plot={{ col: 11, row: 10 }}
-        onClose={() => undefined}
-      />
-    </div>
-  );
-};
-
-const twoFarms = (): unknown[] => [
-  {
-    model: "StructureBuildings",
-    key: "0x9d0",
-    value: {
-      game_id: 1,
-      entity_id: REALM,
-      ...buildingCounts({ [BuildingType.ResourceWheat]: 2 }),
-      population: { current: 2, max: 6 },
-    },
-  },
 ];
 
 /**
@@ -181,8 +150,6 @@ const SURFACES: Record<string, { name: string; draw: () => ReactNode }> = {
   "army-transfer": { name: "Army transfer", draw: () => <ArmyTransfer /> },
   // The same window between two of the realm's armies, relics in the first: the receiving army's load bar draws.
   "army-to-army": { name: "Army to army", draw: () => <ArmyTransfer toArmy /> },
-  // Frontier's build sheet on its own realm, two farms standing, so a farm's price is raised above its first.
-  "frontier-build": { name: "Frontier build", draw: () => <FrontierBuild /> },
   "structure-edit": {
     name: "Edit structure",
     draw: () => (
@@ -228,7 +195,6 @@ export const WindowsLab = () => {
         },
       })),
     ] as never);
-    if (surface === "frontier-build") fixture.applyFacts(twoFarms() as never);
     if (surface === "army-to-army")
       fixture.applyFacts([...labArmyOut(fixture), ...secondArmyAndRelics(fixture)] as never);
     if (surface === "army-transfer") fixture.applyFacts([...labArmyOut(fixture), ...armyRelics()] as never);
