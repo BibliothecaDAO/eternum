@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { button, list, panel, TYPE, VIEW_STYLE } from "./ui-kit";
+import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import { column, image, row, stack, text, type UiColor, type UiMove, type UiNode, type UiPaint } from "./ui-node";
 import { textLines, textWidth } from "./ui-type";
@@ -443,4 +444,14 @@ it("lets a press through a part that draws nothing and does nothing, and keeps o
   const taking = ["Plate", "Round a picture", "Round a plate", "Tells", "Drags", "Off", "Waits"];
   expect(taking.filter(takes)).toEqual(taking);
   expect(surface.querySelector("button")!.style.pointerEvents).toBe("auto");
+});
+
+it("keeps a long tip inside a page narrower than the tip's widest", () => {
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    (words) => column([text(words, TYPE.label, INK)]),
+    344,
+  ).place(column([], { element: { tag: "span", tip: "Open slot ".repeat(20) } }), 0, 0, 40, 40);
+  expect(placed.tip!.width).toBeLessThanOrEqual(344);
+  expect(placed.tip!.children[0]!.lines.length).toBeGreaterThan(1);
 });

@@ -44,6 +44,7 @@ export class UiLayout {
   constructor(
     private readonly rowsInView: (id: string) => RowsInView,
     private readonly tipOf: (words: string) => UiNode,
+    private readonly widestTip = Infinity,
   ) {}
 
   place(given: UiNode, x: number, y: number, width: number, height: number, id = "ui"): UiPlaced {
@@ -99,7 +100,10 @@ export class UiLayout {
   private placeTip(given: UiNode | string, id: string): UiPlaced {
     const isWords = typeof given === "string";
     const tip = isWords ? this.tipOf(given) : given;
-    const { width, height } = this.measure(tip, tip.width ?? TIP_MAX_WIDTH[isWords ? "words" : "card"]);
+    const { width, height } = this.measure(
+      tip,
+      Math.min(this.widestTip, tip.width ?? TIP_MAX_WIDTH[isWords ? "words" : "card"]),
+    );
     return this.place(tip, 0, 0, width, height, id);
   }
 
