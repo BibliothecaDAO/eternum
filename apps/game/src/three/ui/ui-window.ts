@@ -1,7 +1,9 @@
 import { MIST_HEX } from "@/tokens";
 
+import { WINDOW_CLEAR, WINDOW_PANEL } from "../constants/kit-pictures";
+import { closeButton } from "./parts/close-button";
 import type { UiLook } from "./ui-look";
-import type { UiMistTint } from "./ui-mist-look";
+import type { UiMist, UiMistTint } from "./ui-mist-look";
 import {
   colorOf,
   column,
@@ -28,12 +30,11 @@ interface UiPage {
 }
 
 const DIM: UiColor = withAlpha(colorOf(MIST_HEX.surface.deep), 0.6);
-const VEIL_RADIUS = 24;
+const STONE: UiColor = colorOf(MIST_HEX.surface.deep);
+const { rim: RIM, corner: CORNER, inside: INSIDE } = WINDOW_CLEAR;
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
 
-const ROOM = 8;
-const SIDE = 14;
 const TITLE_ICON = 28;
 
 const isGiven = (children: UiChildren | undefined): children is UiChildren => Boolean(children?.some(Boolean));
@@ -57,12 +58,8 @@ export const overPage = (page: UiPage, dialog: UiBox, close?: () => void): UiBox
   });
 };
 
-type DrawIconButton = (label: string, iconUrl: string, press: () => void) => UiBox;
-
-export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
+export const windowsOf = (look: UiLook) => {
   const { tone } = look;
-  const edge = look.frame.sheet.edge + ROOM;
-  const carved = look.frame.sheet.corner + SIDE;
 
   const frame = ({
     title,
@@ -77,6 +74,7 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     maxHeight,
     layer,
     mist = "surface",
+    mistUntil,
     attributes,
   }: {
     title: string;
@@ -91,10 +89,11 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     maxHeight: number;
     layer?: UiElement["layer"];
     mist?: UiMistTint;
+    mistUntil?: UiMist["until"];
     attributes?: UiElement["attributes"];
   }): UiBox => {
     const hasFoot = note !== undefined || isGiven(actions);
-    const [top, right, bottom, left] = look.window.bodyPad;
+    const [top, , bottom] = look.window.bodyPad;
     return column(
       [
         row(
@@ -112,32 +111,33 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
               ],
               { grow: 1, gap: 8, align: "center" },
             ),
-            closing && iconButton(closing.label, closing.iconUrl, closing.close),
+            closing && closeButton(closing.label, closing.close),
           ],
           {
             gap: 8,
-            pad: [edge, edge, 4, carved],
+            pad: [RIM + 4, INSIDE, 4, CORNER],
             align: "center",
             element: { tag: "div", dragDown: closing?.close },
           },
         ),
-        column(body, { pad: [top, right, hasFoot ? bottom : bottom - edge, left], scroll: {} }),
+        column(body, { pad: [top, INSIDE, bottom, INSIDE], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
           row([note && column([note], { grow: 1 }), isGiven(actions) && actionRow(actions, !note)], {
             gap: 8,
             align: "center",
-            pad: [8, carved, edge + 4, carved],
+            pad: [8, CORNER, RIM + 8, CORNER],
           }),
       ],
       {
         width,
         maxHeight,
-        pad: hasFoot ? undefined : [0, 0, edge, 0],
+        pad: hasFoot ? undefined : [0, 0, RIM, 0],
         paint: {
           letters: look.surface.sheet.rest.letters,
-          radius: VEIL_RADIUS,
-          mist: { tint: mist, on: "veil" },
+          fill: STONE,
+          rendered: WINDOW_PANEL,
+          mist: { tint: mist, on: "panel", until: mistUntil },
         },
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },
@@ -151,7 +151,8 @@ export const windowsOf = (look: UiLook, iconButton: DrawIconButton) => {
     return row(actions, { gap: 8, align: "center", justify: "end", wrap: wholeFoot, grow: wholeFoot ? 1 : undefined });
   };
 
-  const line = (): UiBox => column([], { height: 1, paint: { fill: tone.divider } });
+  const line = (): UiBox =>
+    row([column([], { height: 1, grow: 1, paint: { fill: tone.divider } })], { pad: [0, INSIDE, 0, INSIDE] });
 
   return { frame };
 };

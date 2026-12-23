@@ -1,6 +1,8 @@
+import { COINS_PICTURE } from "@/three/constants/kit-pictures";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
+import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -14,7 +16,10 @@ import {
 
 const LORDS = 10n ** 18n;
 const SIGN = 48;
-const HOARD = { phone: 72, desktop: 96 } as const;
+const HOARD = { stacked: 132, beside: 196 } as const;
+const BESIDE_FROM = 600;
+const EDGE = 32;
+const HEAD = 72;
 
 const SIGNS = {
   glory: "crown",
@@ -36,43 +41,42 @@ export const prizesPage = (
   close: () => void,
   { look, width, height }: FrameSpace,
 ): UiBox => {
+  const beside = width >= BESIDE_FROM;
+  const whole = pools && wholePrize(pools, beside, look);
+  const { width: wholeWidth, height: wholeHeight } = whole ? sizeWithin(whole, width) : { width, height };
   return kitOf(look).frame({
     title: words.prizes.title,
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
     maxHeight: height,
+    mistUntil: beside ? { across: wholeWidth + EDGE } : { down: wholeHeight + HEAD },
     attributes: { "data-kit-sheet": "" },
     body: [
-      column(
-        [
-          ...(pools
-            ? [wholePrize(pools, look), column(pools.map((pool) => poolRow(pool, look)))]
-            : [text(words.chat.loading, look.type.body, look.tone.muted)]),
-        ],
-        { gap: 12 },
-      ),
+      pools && whole
+        ? (beside ? row : column)(
+            [
+              whole,
+              column(
+                pools.map((pool) => poolRow(pool, look)),
+                { grow: beside ? 1 : undefined, gap: 12 },
+              ),
+            ],
+            { gap: beside ? 20 : 8, align: beside ? "center" : undefined },
+          )
+        : text(words.chat.loading, look.type.body, look.tone.muted),
     ],
   });
 };
 
-const wholePrize = (pools: readonly PrizePoolStanding[], look: HudLook): UiBox => {
-  const { type, tone, phone } = look;
-  return row(
+const wholePrize = (pools: readonly PrizePoolStanding[], beside: boolean, look: HudLook): UiBox => {
+  const { type, tone } = look;
+  return column(
     [
-      kitOf(look).showcase({
-        iconUrl: iconUrl(resourceMeaning(ResourcesIds.Lords), 128),
-        size: HOARD[phone ? "phone" : "desktop"],
-        tint: "surface",
-      }),
-      column(
-        [
-          text(inLords(pools.reduce((sum, { lords }) => sum + lords, 0n)), type.hero, tone.gold, { shrink: true }),
-          text(words.prizes.paid, type.label, tone.muted, { shrink: true }),
-        ],
-        { grow: 1, gap: 4 },
-      ),
+      kitOf(look).showcase({ iconUrl: COINS_PICTURE, size: HOARD[beside ? "beside" : "stacked"], tint: "surface" }),
+      text(inLords(pools.reduce((sum, { lords }) => sum + lords, 0n)), type.hero, tone.gold),
+      text(words.prizes.paid, type.label, tone.ink),
     ],
-    { key: "whole", gap: 16, align: "center", element: { tag: "div", attributes: { "data-prize-whole": "" } } },
+    { key: "whole", gap: 4, align: "center", element: { tag: "div", attributes: { "data-prize-whole": "" } } },
   );
 };
 

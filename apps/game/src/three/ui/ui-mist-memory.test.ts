@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UiLayout } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 import { MIST_SECONDS, UiMistMemory } from "./ui-mist-memory";
-import { INSIDE_FOOT_LIGHT, VEIL_FOOT_LIGHT, VEIL_LIGHTENS } from "./ui-mist";
+import { INSIDE_FOOT_LIGHT } from "./ui-mist";
 import { MIST_TINTS, mistLookOf } from "./ui-mist-look";
 import { colorOf, column, type UiPaint } from "./ui-node";
 import { MIST_HEX } from "@/tokens";
@@ -90,7 +90,7 @@ it("lights only the main button at rest, and leaves the others dark until they a
 });
 
 it("burns only behind an object shown on its own", () => {
-  const bursts = (["veil", "panel", "button", "main", "burst"] as const).filter(
+  const bursts = (["panel", "button", "main", "burst"] as const).filter(
     (on) => mistLookOf({ tint: "surface", on }).bursts,
   );
   expect(bursts).toEqual(["burst"]);
@@ -102,20 +102,11 @@ it("spreads a button's light past its edge, and keeps a panel's inside", () => {
 });
 
 describe("the mist behind a window's words", () => {
-  const WHITE = [1, 1, 1] as const;
   const channel = (value: number) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
   const lightOf = ([red, green, blue]: readonly number[]) =>
     0.2126 * channel(red!) + 0.7152 * channel(green!) + 0.0722 * channel(blue!);
   const over = (top: readonly number[], share: number, under: readonly number[]) =>
     [0, 1, 2].map((at) => top[at]! * share + under[at]! * (1 - share));
-
-  it.each(MIST_TINTS)("keeps words readable over a white ground in %s, at its lightest cloud", (tint) => {
-    const { deep, light, glow } = mistLookOf({ tint, on: "veil" });
-    const atItsFoot = over(glow, VEIL_FOOT_LIGHT, over(light, VEIL_LIGHTENS, deep));
-    const lightest = over(atItsFoot, deep[3], WHITE);
-    for (const words of [APP_LOOK.tone.ink, APP_LOOK.tone.muted])
-      expect((lightOf(words) + 0.05) / (lightOf(lightest) + 0.05)).toBeGreaterThan(4.5);
-  });
 
   it.each(MIST_TINTS)("keeps words readable inside a dark panel in %s, at its lightest cloud and foot", (tint) => {
     const { light, glow } = mistLookOf({ tint, on: "panel" });

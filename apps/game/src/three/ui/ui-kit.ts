@@ -363,7 +363,7 @@ export const kitOf = (look: UiLook) => {
       },
     );
 
-  const windows = windowsOf(look, iconButton);
+  const windows = windowsOf(look);
   return {
     viewStyle,
     read,

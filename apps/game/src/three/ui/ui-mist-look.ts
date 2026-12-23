@@ -6,11 +6,12 @@ import { colorOf, type UiColor, withAlpha } from "./ui-node";
 import type { UiRendered } from "./ui-tile";
 
 export type UiMistTint = "surface" | LayerPlace | AspectId | "gold";
-type MistRole = "veil" | "panel" | "button" | "main" | "burst";
+export type MistRole = "panel" | "button" | "main" | "burst";
 
 export interface UiMist {
   tint: UiMistTint;
   on: MistRole;
+  until?: { across?: number; down?: number };
 }
 
 export interface UiMistLook {
@@ -22,7 +23,6 @@ export interface UiMistLook {
   firelit: boolean;
   bursts: boolean;
   sparks: number;
-  veils: boolean;
 }
 
 export interface UiMistTouch {
@@ -39,10 +39,10 @@ export interface UiMistShown {
   rendered?: UiRendered;
   touch: UiMistTouch;
   veil: number;
+  until?: UiMist["until"];
 }
 
 const ROLES = {
-  veil: { cloud: 0.95, pool: 1, glow: 0, reach: 56, simmer: 0 },
   panel: { cloud: 0.5, pool: 0.6, glow: 0.7, reach: 0, simmer: 0 },
   button: { cloud: 0, pool: 0, glow: 0.9, reach: 14, simmer: 1 },
   burst: { cloud: 1, pool: 1, glow: 1, reach: 0, simmer: 0 },
@@ -50,7 +50,7 @@ const ROLES = {
 } as const satisfies Record<MistRole, { cloud: number; pool: number; glow: number; reach: number; simmer: number }>;
 
 const DEEPENED = 0.3;
-const VEIL = { night: 0.15, billow: 0.42 };
+const INSIDE = { night: 0.15, billow: 0.42 };
 const GAMMA = 2.4;
 
 const darkened = ([red, green, blue]: UiColor, share: number): UiColor => [red * share, green * share, blue * share, 1];
@@ -84,9 +84,9 @@ const TINTS: Readonly<Record<UiMistTint, MistTones>> = {
 };
 
 const plain = ({ deep, light }: MistTones) => ({ deep, light: colorOf(light), glow: colorOf(light) });
-const veiled = ({ light }: MistTones) => {
+const insideStone = ({ light }: MistTones) => {
   const dark = asDarkAsViolet(light);
-  return { deep: darkened(dark, VEIL.night), light: darkened(dark, VEIL.billow), glow: dark };
+  return { deep: darkened(dark, INSIDE.night), light: darkened(dark, INSIDE.billow), glow: dark };
 };
 
 export const CROSSING_LIGHT = colorOf(HUD_COLORS.gold);
@@ -95,9 +95,8 @@ export const MIST_TINTS = Object.keys(TINTS).map((name) => (/^\d$/.test(name) ? 
 
 export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
   const { cloud, pool, glow: shine, reach, simmer } = ROLES[on];
-  const veils = on === "veil";
   const inside = on === "panel";
-  const { deep, light, glow } = veils || inside ? veiled(TINTS[tint]) : plain(TINTS[tint]);
+  const { deep, light, glow } = inside ? insideStone(TINTS[tint]) : plain(TINTS[tint]);
   return {
     deep: withAlpha(deep, cloud),
     light: withAlpha(light, pool),
@@ -107,6 +106,5 @@ export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
     firelit: on === "main",
     bursts: on === "burst",
     sparks: inside ? 1 : 0,
-    veils,
   };
 };

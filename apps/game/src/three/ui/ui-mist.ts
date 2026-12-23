@@ -33,10 +33,8 @@ const BURST = { spread: 0.42, climbs: 0.11, turns: 0.02, inner: 0.44, licks: 0.8
 const SPARKS = { cell: 88, rises: 9, sways: 6, size: 1.6, among: 0.35, bright: 0.8 };
 export const INSIDE_FOOT_LIGHT = 0.1;
 const RIM_PX = 9;
+const STILL_FADE_PX = 48;
 const CLEAR_TOP = 0.2;
-const FEATHER = { reach: 1.4, ragged: 1.4 };
-export const VEIL_LIGHTENS = 0.7;
-export const VEIL_FOOT_LIGHT = 0.06;
 const SWEEP = { from: -1.4, across: 2.8, band: 0.16, rimPx: 3 };
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 
@@ -52,7 +50,6 @@ interface MistFields {
   reach: Node<"float">;
   veil: Node<"float">;
   hexagon: Node<"float">;
-  veils: Node<"float">;
 }
 
 export const mistClock = (): UniformNode<"float", number> => {
@@ -118,6 +115,7 @@ interface InsideFields {
   glow: Node<"vec4">;
   within: Node<"vec4">;
   veil: Node<"float">;
+  still: Node<"vec2">;
 }
 
 const sparksAt = (point: Node<"vec2">, clock: Node<"float">): Node<"float"> => {
@@ -138,7 +136,7 @@ const sparksAt = (point: Node<"vec2">, clock: Node<"float">): Node<"float"> => {
 };
 
 export const insideNode = (fields: InsideFields, clock: Node<"float">): Node<"vec4"> => {
-  const { point, face, light, glow, within, veil } = fields;
+  const { point, face, light, glow, within, veil, still } = fields;
   const time = clock.mul(step(FROZEN_AT + 1, within.w));
   const cloud = cloudAt(point, time).toVar();
   const billow = smoothstep(0.38, 0.62, cloud).toVar();
@@ -151,14 +149,16 @@ export const insideNode = (fields: InsideFields, clock: Node<"float">): Node<"ve
   const bright = max(foot, sparks);
   const together = bright.add(drifting.mul(bright.oneMinus()));
   const colour = mix(light.rgb, glow.rgb, bright.div(max(together, 0.001)));
+  const fades = smoothstep(vec2(0), vec2(STILL_FADE_PX), still.sub(point));
+  const moving = together.mul(fades.x).mul(fades.y);
   const opens = step(0, veil);
   const age = clock.sub(abs(veil)).div(mix(MIST_SECONDS.closes, MIST_SECONDS.opens, opens));
   const covered = smoothstep(0, 1, clamp(clamp(age, 0, 1).oneMinus().mul(1.9).sub(cloud.mul(0.9)), 0, 1));
-  return mix(vec4(colour, together), vec4(light.rgb, covered), step(0.001, abs(veil))).mul(vec4(1, 1, 1, face));
+  return mix(vec4(colour, moving), vec4(light.rgb, covered), step(0.001, abs(veil))).mul(vec4(1, 1, 1, face));
 };
 
 export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"float">): Node<"vec4"> => {
-  const { local, point, deep, light, glow, touch, radius, reach, veil, hexagon, veils } = fields;
+  const { local, point, deep, light, glow, touch, radius, reach, veil, hexagon } = fields;
   const half = fields.half.sub(reach);
   const corners = abs(local).sub(half.sub(radius));
   const boxed = length(max(corners, vec2(0)))
@@ -167,11 +167,8 @@ export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"
   const hexed = max(abs(local.x), abs(local.x).mul(0.5).add(abs(local.y).mul(HALF_ROOT_THREE))).sub(half.x);
   const outside = mix(boxed, hexed, hexagon);
   const cloud = cloudAt(point, clock.mul(step(FROZEN_AT + 1, touch.z))).toVar();
-  const billow = smoothstep(0.38, 0.62, cloud).toVar();
-  const crisp = clamp(float(0.5).sub(outside.mul(ratio)), 0, 1);
+  const within = clamp(float(0.5).sub(outside.mul(ratio)), 0, 1).toVar();
   const away = clamp(outside.div(max(reach, 0.001)), 0, 1);
-  const dissolved = clamp(away.mul(FEATHER.reach).add(billow.sub(0.5).mul(away).mul(FEATHER.ragged)), 0, 1);
-  const within = mix(crisp, smoothstep(0, 1, dissolved).oneMinus(), veils).toVar();
 
   const down = clamp(local.y.div(half.y).mul(0.5).add(0.5), 0, 1);
   const drifting = smoothstep(0.25, 0.85, cloud)
@@ -186,14 +183,6 @@ export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"
     mix(mix(deep.rgb, light.rgb, cloud.mul(cloud).mul(0.7)), light.rgb, pooled),
     drifting.oneMinus().mul(pooled.oneMinus()).oneMinus().mul(within),
   );
-  const atTheFoot = smoothstep(0.55, 1, down)
-    .mul(mix(0.5, 1, billow))
-    .mul(VEIL_FOOT_LIGHT);
-  const ground = vec4(
-    mix(mix(deep.rgb, light.rgb, billow.mul(VEIL_LIGHTENS)), glow.rgb, atTheFoot),
-    deep.a.mul(within),
-  );
-  const resting = mix(mist, ground, veils);
 
   const level = levelOf(touch, clock);
   const beyond = away.oneMinus();
@@ -211,9 +200,9 @@ export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"
   const lit = clamp(max(glowing, crossing), 0, 1).mul(glow.a);
   const litColour = mix(glow.rgb, vec3(WARM_RED, WARM_GREEN, WARM_BLUE), clamp(crossing.sub(glowing).mul(4), 0, 1));
 
-  const under = resting.a.mul(lit.oneMinus());
+  const under = mist.a.mul(lit.oneMinus());
   const together = lit.add(under);
-  const behind = vec4(litColour.mul(lit).add(resting.rgb.mul(under)).div(max(together, 0.001)), together);
+  const behind = vec4(litColour.mul(lit).add(mist.rgb.mul(under)).div(max(together, 0.001)), together);
 
   const opens = step(0, veil);
   const age = clock.sub(abs(veil)).div(mix(MIST_SECONDS.closes, MIST_SECONDS.opens, opens));

@@ -6,7 +6,7 @@ export type UiTouch = "rest" | "pointed" | "pressed";
 
 export const MIST_SECONDS = { touch: 0.16, sweep: 0.7, opens: 0.45, closes: 0.3 } as const;
 const LEVEL = { rest: 0, pointed: 0.35, pressed: 1 } as const satisfies Record<UiTouch, number>;
-const OPENS: ReadonlySet<UiMist["on"]> = new Set(["veil", "panel"]);
+const OPENS: ReadonlySet<UiMist["on"]> = new Set(["panel"]);
 const LONG_AGO = -1000;
 export const FROZEN_AT = -2000;
 const UNTOUCHED: UiMistTouch = { from: 0, to: 0, at: LONG_AGO, sweptAt: LONG_AGO };
@@ -14,9 +14,6 @@ const TURNED_OFF = "off";
 
 const areEffectsOff =
   typeof window !== "undefined" && new URLSearchParams(window.location.search).get("effects") === TURNED_OFF;
-
-export const groundOf = (paint: UiPaint | undefined): UiPaint | undefined =>
-  areEffectsOff && paint?.mist?.on === "veil" ? { ...paint, fill: mistLookOf(paint.mist).deep } : paint;
 
 export const mistSeconds = (): number => performance.now() / 1000;
 
@@ -119,6 +116,7 @@ const shownOf = (paint: UiPaint, mist: UiMist, touch: UiMistTouch, veil: number)
   rendered: paint.rendered,
   touch,
   veil,
+  until: mist.until,
 });
 
 const leave = ({ x, y, width, height }: UiPlaced, paint: MistedBox["paint"], now: number): ClosingBox => ({

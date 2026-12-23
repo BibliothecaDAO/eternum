@@ -64,9 +64,10 @@ const WHOLE: UiColor = [1, 1, 1, 1];
 const TALLEST_LETTERS = 1.5;
 const STILL: Required<UiMove> = { x: 0, y: 0, scale: 1, opacity: 1 };
 const RASTER_STEPS = 16;
+const NOWHERE = 1e6;
 const HALF_ROOT_THREE = Math.sqrt(3) / 2;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
-const KIND = { plate: 0, sprite: 1, ring: 2, mist: 3, veil: 4, glint: 5, inside: 6, burst: 7 } as const;
+const KIND = { plate: 0, sprite: 1, ring: 2, mist: 3, glint: 4, inside: 5, burst: 6 } as const;
 
 interface Mark {
   x: number;
@@ -195,7 +196,7 @@ export class UiCanvas implements UiPainter {
         fill: look.deep,
         fillTo: look.light,
         border: look.glow,
-        kind: look.bursts ? KIND.burst : look.veils ? KIND.veil : KIND.mist,
+        kind: look.bursts ? KIND.burst : KIND.mist,
         radius: Math.min(radius, width / 2, height / 2),
         edge: look.reach,
         soft: veil,
@@ -302,16 +303,22 @@ export class UiCanvas implements UiPainter {
     return { sprite, placed, pieces: cutRendered(placed, plate, whole, drawn) };
   }
 
-  private glint(box: UiArea, plate: UiRendered, { look, touch, veil }: UiMistShown, clip: UiClip): void {
+  private glint(box: UiArea, plate: UiRendered, { look, touch, veil, until }: UiMistShown, clip: UiClip): void {
     const drawn = plate.mask === undefined ? null : this.rendered(box, plate, plate.mask);
     if (!drawn) return;
     const { x, y, width, height } = drawn.placed;
+    const { scale } = this.move;
+    const [stillFrom, stillBelow] = [until?.across, until?.down].map((far, axis) =>
+      far === undefined ? NOWHERE : [this.move.x + box.x * scale, this.move.y + box.y * scale][axis]! + far * scale,
+    );
     if (look.sparks > 0)
       this.pieces(drawn.pieces, drawn.sprite, clip, {
         kind: KIND.inside,
         fill: look.light,
         fillTo: look.glow,
         border: [y / this.ratio, height / this.ratio, look.sparks, touch.at],
+        radius: stillFrom,
+        edge: stillBelow,
         soft: veil,
       });
     if (veil !== 0) return;
@@ -576,14 +583,22 @@ export class UiCanvas implements UiPainter {
       const sprite = vec4(mix(seen.rgb, vec3(grey), step(0.5, edge)), seen.a).mul(fill!);
 
       const shown = mix(mix(plate, sprite, step(0.5, kind)), ring, step(1.5, kind)).toVar();
-      If(kind.greaterThan(6.5), () => {
+      If(kind.greaterThan(5.5), () => {
         shown.assign(burstNode({ local, half, point, light: fillTo!, still: source!.z }, this.clock));
       })
-        .ElseIf(kind.greaterThan(5.5), () => {
-          const mist = { point, face: seen.g, light: fill!, glow: fillTo!, within: border!, veil: soft };
+        .ElseIf(kind.greaterThan(4.5), () => {
+          const mist = {
+            point,
+            face: seen.g,
+            light: fill!,
+            glow: fillTo!,
+            within: border!,
+            veil: soft,
+            still: shape!.yz,
+          };
           shown.assign(insideNode(mist, this.clock));
         })
-        .ElseIf(kind.greaterThan(4.5), () => {
+        .ElseIf(kind.greaterThan(3.5), () => {
           const light = {
             point,
             metal: seen.r,
@@ -597,7 +612,7 @@ export class UiCanvas implements UiPainter {
         })
         .ElseIf(kind.greaterThan(2.5), () => {
           const [deep, light, glow, touch] = [fill!, fillTo!, border!, source!];
-          const shape = { radius, reach: edge, veil: soft, hexagon: outline!.y, veils: step(3.5, kind) };
+          const shape = { radius, reach: edge, veil: soft, hexagon: outline!.y };
           shown.assign(
             mistNode({ local, half, point, deep, light, glow, touch, ...shape }, this.ratioNode, this.clock),
           );
