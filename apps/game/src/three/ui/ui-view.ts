@@ -252,7 +252,7 @@ export class UiView {
     });
     for (const id of this.scrollers.keys()) if (!standing.has(id)) this.scrollers.delete(id);
     this.showLayers();
-    this.focusCalledInputs();
+    this.focusCalled();
     this.stale = true;
     for (const id of standing) this.askOlder(id);
   }
@@ -300,13 +300,14 @@ export class UiView {
       : openSheetLayer(name, closeOf);
   }
 
-  private focusCalledInputs(): void {
-    const inputs = inputsIn(this.root!);
-    const kept = new Set(inputs.map(({ id }) => id));
+  private focusCalled(): void {
+    const callable = callableIn(this.root!);
+    const kept = new Set(callable.map(({ id }) => id));
     for (const id of this.focusedWhen.keys()) if (!kept.has(id)) this.focusedWhen.delete(id);
-    const called = inputs.filter(({ id, node }) => {
-      const isCalled = node.focusWhen !== undefined && node.focusWhen !== this.focusedWhen.get(id);
-      this.focusedWhen.set(id, node.focusWhen);
+    const called = callable.filter(({ id, node }) => {
+      const when = node.element?.focusWhen;
+      const isCalled = when !== this.focusedWhen.get(id);
+      this.focusedWhen.set(id, when);
       return isCalled;
     });
     if (called.length > 0) this.mirror.focus(called.at(-1)!.id);
@@ -912,6 +913,11 @@ const lineReadMoved = ({ placed: before, offset }: Scroller, now: UiPlaced): num
 };
 
 const isInput = (placed: UiPlaced): placed is PlacedInput => placed.node.kind === "input";
+
+const callableIn = (placed: UiPlaced): UiPlaced[] => [
+  ...(placed.node.element?.focusWhen === undefined ? [] : [placed]),
+  ...placed.children.flatMap(callableIn),
+];
 
 const inputsIn = (placed: UiPlaced): PlacedInput[] => (isInput(placed) ? [placed] : placed.children.flatMap(inputsIn));
 

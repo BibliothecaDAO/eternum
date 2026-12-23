@@ -43,7 +43,7 @@ interface UiTypingFieldOptions extends UiTypingOptions {
 
 interface UiTypingOptions extends Pick<
   UiInput,
-  "value" | "onType" | "onCaret" | "onKey" | "holds" | "focusWhen" | "align" | "grow" | "width"
+  "value" | "onType" | "onCaret" | "onKey" | "holds" | "align" | "grow" | "width"
 > {
   label: string;
   iconUrl?: string;
@@ -53,6 +53,7 @@ interface UiTypingOptions extends Pick<
   mostLetters?: number;
   disabled?: boolean;
   attributes?: Readonly<Record<string, string>>;
+  focusWhen?: string;
 }
 
 const DISABLED_STRENGTH = 0.5;
@@ -88,7 +89,6 @@ export const fieldsOf = (look: UiLook) => {
       onType: options.onType,
       onCaret: options.onCaret,
       onKey: options.onKey,
-      focusWhen: options.focusWhen,
       holds: options.holds,
       align: options.align,
       width: options.width,
@@ -103,6 +103,7 @@ export const fieldsOf = (look: UiLook) => {
       element: {
         tag: "input",
         label,
+        focusWhen: options.focusWhen,
         attributes: { ...inputAttributes(options), ...(refused && { "aria-invalid": "true" }) },
       },
     });
@@ -164,7 +165,6 @@ export const fieldsOf = (look: UiLook) => {
           value: code,
           onType: options.onType,
           onKey: options.onKey,
-          focusWhen: options.focusWhen,
           width,
           height: CODE_BOX.height,
           style: digit,

@@ -59,6 +59,7 @@ export interface UiElement {
   href?: string;
   steer?: (key: string) => string | null;
   tip?: UiNode | string;
+  focusWhen?: string;
   layer?: UiLayer;
   dragDown?: () => void;
   drag?: () => (across: number, down: number) => void;
@@ -163,7 +164,6 @@ export interface UiInput extends UiPlacement {
   hover?: UiPaint;
   focus?: UiPaint;
   unseen?: boolean;
-  focusWhen?: string;
   onType: (text: string, caret: number) => void;
   onCaret?: (caret: number) => void;
   onKey?: (key: string) => boolean;

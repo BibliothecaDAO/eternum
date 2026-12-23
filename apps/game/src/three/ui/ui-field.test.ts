@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { fieldsOf } from "./ui-field";
-import { VIEW_STYLE } from "./ui-kit";
+import { button, confirm, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
 import { stack, type UiText } from "./ui-node";
 import { UiView } from "./ui-view";
@@ -117,6 +117,40 @@ it("takes the focus each time it is called, and not on any other change", () => 
   expect(document.activeElement).not.toBe(input);
   show("reply", "a");
   expect(document.activeElement).toBe(input);
+});
+
+it("puts the focus on a question's keep word when it opens, and only then", () => {
+  const show = (asked: boolean, busy = false) =>
+    view.show(() =>
+      stack(
+        [
+          button("Delete", () => {}),
+          asked &&
+            confirm({
+              title: "Do it?",
+              lines: ["It is lost."],
+              verb: "Do it",
+              keepWord: "Keep",
+              kind: "danger",
+              keep: () => {},
+              act: () => {},
+              busy,
+            }),
+        ],
+        PAGE,
+      ),
+    );
+  const focused = () => document.activeElement?.textContent;
+  show(false);
+  expect(focused()).not.toBe("Keep");
+  show(true);
+  expect(focused()).toBe("Keep");
+  expect(surface.querySelector('[role="alertdialog"]')?.getAttribute("aria-label")).toBe("Do it?");
+  (document.activeElement as HTMLElement).blur();
+  show(true);
+  expect(focused()).not.toBe("Keep");
+  show(true, true);
+  expect([...surface.querySelectorAll("button")].map((each) => each.disabled)).toEqual([false, true, true]);
 });
 
 it("makes a code's boxes narrower where there is less room", () => {

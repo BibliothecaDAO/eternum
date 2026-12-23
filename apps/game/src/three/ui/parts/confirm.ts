@@ -1,0 +1,59 @@
+import type { UiLook } from "../ui-look";
+import { column, row, text, type UiBox, type UiChildren, type UiPress } from "../ui-node";
+import { plateOf } from "./plate";
+
+type VerbKind = "primary" | "secondary" | "danger";
+type DrawButton = (
+  label: string,
+  press: UiPress,
+  options: { kind: VerbKind | "quiet"; disabled?: boolean; busy?: string; focusWhen?: string },
+) => UiBox;
+type DrawWindow = (window: {
+  title: string;
+  body: UiChildren;
+  actions: UiChildren;
+  width: number;
+  maxHeight: number;
+  attributes: Readonly<Record<string, string>>;
+}) => UiBox;
+
+export interface ConfirmOptions {
+  title: string;
+  lines: readonly string[];
+  verb: string;
+  keepWord: string;
+  kind: VerbKind;
+  keep: () => void;
+  act: () => void;
+  busy?: boolean;
+  window?: { width: number; maxHeight: number };
+}
+
+const ASKS = { role: "alertdialog" };
+
+export const confirmOf =
+  (look: UiLook, button: DrawButton, frame: DrawWindow) =>
+  ({ title, lines, verb, keepWord, kind, keep, act, busy = false, window }: ConfirmOptions): UiBox => {
+    const { type, tone } = look;
+    const said = lines.map((line) => text(line, type.body, window ? tone.muted : tone.ink, { element: { tag: "p" } }));
+    const verbs = [
+      button(keepWord, keep, { kind: "quiet", disabled: busy, focusWhen: title }),
+      button(verb, act, { kind, busy: busy ? verb : undefined }),
+    ];
+    if (window) return frame({ ...window, title, body: [column(said, { gap: 8 })], actions: verbs, attributes: ASKS });
+    const isLoss = kind === "danger";
+    return plateOf(look)(
+      column(
+        [
+          column([text(title, type.title, isLoss ? tone.bad : tone.gold, { element: { tag: "h2" } }), ...said], {
+            gap: 8,
+            pad: [16, 16, 16, 16],
+          }),
+          column([], { height: 1, paint: { fill: tone.divider } }),
+          row(verbs, { gap: 8, justify: "end", wrap: true, pad: [12, 12, 12, 12] }),
+        ],
+        { element: { tag: "section", label: title, attributes: ASKS } },
+      ),
+      { edge: isLoss ? "bad" : "gold" },
+    );
+  };

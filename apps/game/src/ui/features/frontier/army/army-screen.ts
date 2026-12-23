@@ -152,35 +152,17 @@ const portraitOf = (
   });
 };
 
-const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["asking"]>, look: HudLook): UiBox => {
-  const { type, tone } = look;
-  const { button, plate, rule } = kitOf(look);
-  return plate(
-    column(
-      [
-        column(
-          [
-            text(words.armyManagement.confirmDelete, type.title, tone.bad),
-            text(words.armyManagement.loss, type.body, tone.ink),
-          ],
-          { gap: 8, pad: [16, 16, 16, 16] },
-        ),
-        rule(),
-        row(
-          [
-            button(words.cancel, cancel, { kind: "quiet", disabled: busy }),
-            button(words.armyManagement.remove, remove, { kind: "danger", disabled: busy }),
-          ],
-          { gap: 8, justify: "end", pad: [12, 12, 12, 12] },
-        ),
-      ],
-      {
-        element: { tag: "section", label: words.armyManagement.confirmDelete, attributes: { role: "alertdialog" } },
-      },
-    ),
-    { edge: "bad" },
-  );
-};
+const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["asking"]>, look: HudLook): UiBox =>
+  kitOf(look).confirm({
+    title: words.armyManagement.confirmDelete,
+    lines: [words.armyManagement.loss],
+    verb: words.armyManagement.remove,
+    keepWord: words.cancel,
+    kind: "danger",
+    keep: cancel,
+    act: remove,
+    busy,
+  });
 
 const armyHead = (view: ArmyPanelView, look: HudLook, portraitSize: number): UiBox => {
   const { type, tone } = look;

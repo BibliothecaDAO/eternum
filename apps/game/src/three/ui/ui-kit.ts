@@ -25,6 +25,7 @@ import { plateOf } from "./parts/plate";
 import { dockedPanelOf } from "./parts/docked-panel";
 import { floatingOf } from "./parts/floating";
 import { cardsOf } from "./parts/card";
+import { confirmOf } from "./parts/confirm";
 import { APP_LOOK, tintOf, type UiButtonKind, type UiLook, type UiTint } from "./ui-look";
 import { portraitOf } from "./parts/portrait";
 import {
@@ -63,6 +64,7 @@ interface UiButtonOptions {
   disabled?: boolean;
   href?: string;
   spoken?: string;
+  focusWhen?: string;
   grow?: number;
 }
 
@@ -235,6 +237,7 @@ export const kitOf = (look: UiLook) => {
         element: {
           tag: href !== undefined && pressable ? "a" : "button",
           label: spoken ?? (end && busy === undefined ? label : undefined),
+          focusWhen: options.focusWhen,
           href: pressable ? href : undefined,
           press: pressable ? (press ?? undefined) : undefined,
           voice: "click",
@@ -319,6 +322,7 @@ export const kitOf = (look: UiLook) => {
       },
     );
 
+  const windows = windowsOf(look, iconButton);
   return {
     viewStyle,
     read,
@@ -353,7 +357,8 @@ export const kitOf = (look: UiLook) => {
     menu: menuOf(look),
     ...fieldsOf(look),
     dockedPanel: dockedPanelOf(look),
-    ...windowsOf(look, iconButton),
+    ...windows,
+    confirm: confirmOf(look, button, windows.frame),
     messageCard: messageCardOf(look, button, iconButton),
   };
 };
@@ -386,6 +391,7 @@ export const {
   tip,
   frame,
   dockedPanel,
+  confirm,
   messageCard,
   switch: switchNode,
   typingField,

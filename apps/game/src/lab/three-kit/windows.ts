@@ -1,3 +1,4 @@
+import { column } from "@/three/ui/ui-node";
 import type { PartSamples } from "./gallery";
 
 const LINES = Array.from({ length: 12 }, (_, index) => `Line ${index + 1} of what the window holds.`);
@@ -18,6 +19,17 @@ export const frameSamples: PartSamples = ({ kit, iconUrl, width }) => {
       width,
       maxHeight: 320,
     }),
+  ];
+};
+
+export const confirmSamples: PartSamples = ({ kit, width }) => {
+  const question = { title: "Do it?", lines: [LINES[0]!], verb: "Do it", keepWord: "Keep", keep: press, act: press };
+  const inPanel = Math.min(width, 380);
+  return [
+    column([kit.confirm({ ...question, kind: "danger", lines: LINES.slice(0, 2) })], { width: inPanel }),
+    column([kit.confirm({ ...question, kind: "primary" })], { width: inPanel }),
+    column([kit.confirm({ ...question, kind: "danger", busy: true })], { width: inPanel }),
+    kit.confirm({ ...question, kind: "secondary", window: { width, maxHeight: 320 } }),
   ];
 };
 

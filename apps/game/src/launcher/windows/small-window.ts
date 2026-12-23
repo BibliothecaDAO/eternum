@@ -1,5 +1,5 @@
 import type { UiPageSize } from "@/three/ui/parts/page";
-import { button, read, frame } from "@/three/ui/ui-kit";
+import { confirm, frame } from "@/three/ui/ui-kit";
 import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -63,11 +63,14 @@ export const questionWindow = ({
 }: Question): SmallWindow => ({
   close: keep,
   dialog: (size) =>
-    frame({
+    confirm({
       title,
-      body: [read(line)],
-      actions: [button(keepWord, keep, { kind: "quiet" }), button(verb, act, { kind })],
-      width: widthIn(size),
-      maxHeight: size.height - PAGE_HEIGHT_MARGIN,
+      lines: [line],
+      verb,
+      keepWord,
+      kind,
+      keep,
+      act,
+      window: { width: widthIn(size), maxHeight: size.height - PAGE_HEIGHT_MARGIN },
     }),
 });
