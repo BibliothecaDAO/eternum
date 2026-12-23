@@ -233,44 +233,50 @@ export async function deploymentBlock(provider: RpcProvider, address: string, he
 /** One run shares the two collection deployment searches, including concurrent metadata reads. */
 export function setupPresenceReader(provider: RpcProvider) {
   const deployments = new Map<string, Promise<number>>();
-  return (operation: Call, head: number) => {
-    if (operation.entrypoint !== "set_attrs_raw_to_ipfs_cid") return rolePresent(provider, operation, head);
-    const address = num.toHex(operation.contractAddress);
-    let first = deployments.get(address);
-    if (!first) {
-      first = deploymentBlock(provider, address, head);
-      deployments.set(address, first);
-    }
-    return first.then((fromBlock) => metadataPresent(provider, operation, head, fromBlock));
+  const scans = new Map<string, Promise<bigint[][]>>();
+  const writtenIn = (collection: string, head: number) => {
+    if (!deployments.has(collection)) deployments.set(collection, deploymentBlock(provider, collection, head));
+    const scan = `${collection} at ${head}`;
+    if (!scans.has(scan))
+      scans.set(
+        scan,
+        deployments.get(collection)!.then((fromBlock) => metadataWritten(provider, collection, head, fromBlock)),
+      );
+    return scans.get(scan)!;
   };
+  return async (operation: Call, head: number) =>
+    operation.entrypoint === "set_attrs_raw_to_ipfs_cid"
+      ? isMetadataWritten(operation, await writtenIn(num.toHex(operation.contractAddress), head))
+      : rolePresent(provider, operation, head);
 }
 
 /** Metadata updates put both the attribute and ByteArray CID in event keys. Check every page at a pinned head. */
-async function metadataPresent(provider: RpcProvider, operation: Call, head: number, fromBlock: number) {
-  const args = operation.calldata as string[];
+async function metadataWritten(provider: RpcProvider, collection: string, head: number, fromBlock: number) {
+  const written: bigint[][] = [];
   let continuation_token: string | undefined;
-  let found = false;
   do {
     const page = await provider.getEvents({
-      address: operation.contractAddress,
+      address: collection,
       from_block: { block_number: fromBlock },
       to_block: { block_number: head },
-      keys: [[hash.getSelectorFromName("AttrsRawToIPFSCIDUpdated")], [num.toHex(args[0]!)]],
+      keys: [[hash.getSelectorFromName("AttrsRawToIPFSCIDUpdated")]],
       chunk_size: 100,
       ...(continuation_token ? { continuation_token } : {}),
     });
-    for (const event of page.events) {
-      if (
-        JSON.stringify(event.keys.slice(1).map(BigInt).map(String)) !==
-        JSON.stringify(args.slice(0, -1).map(BigInt).map(String))
-      )
-        throw new PublicError("Existing collectible metadata differs");
-      found = true;
-    }
+    written.push(...page.events.map((event) => event.keys.slice(1).map(BigInt)));
     continuation_token = page.continuation_token;
   } while (continuation_token);
-  return found;
+  return written;
 }
+
+function isMetadataWritten(operation: Call, written: readonly bigint[][]): boolean {
+  const wanted = (operation.calldata as string[]).slice(0, -1).map(BigInt);
+  const held = written.filter(([attributes]) => attributes === wanted[0]);
+  if (held.some((metadata) => metadata.join() !== wanted.join()))
+    throw new PublicError("Existing collectible metadata differs");
+  return held.length > 0;
+}
+
 async function rolePresent(provider: RpcProvider, operation: Call, head: number) {
   const result = await provider.callContract(
     { contractAddress: operation.contractAddress, entrypoint: "has_role", calldata: operation.calldata as string[] },

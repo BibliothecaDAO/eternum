@@ -65,7 +65,7 @@ test.each(["dev", "production"] as const)(
   },
 );
 
-test("the ledger step announces metadata reads through its output before any event scan", async () => {
+test("the ledger step announces its metadata reads, then scans each collection once for all its items", async () => {
   const lines: string[] = [];
   let scans = 0;
   const context = {
@@ -91,7 +91,7 @@ test("the ledger step announces metadata reads through its output before any eve
   await preparationSteps(context)
     .find(({ name }) => name === "Ledger setup")!
     .inspect();
-  expect(scans).toBe(10);
+  expect(scans).toBe(2);
 });
 
 test("the installed SDK waits past pre-confirmation before confirm returns and latest is inspected", async () => {

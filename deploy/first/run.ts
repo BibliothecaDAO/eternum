@@ -1,4 +1,5 @@
 import { PublicError, deploymentStage } from "./errors";
+import { ProviderBusy } from "./mainnet";
 
 export interface Observation {
   done: boolean;
@@ -21,11 +22,8 @@ export async function runSteps(steps: Step[], apply: boolean, output: (line: str
     try {
       before = await step.inspect();
     } catch (error) {
-      if (apply) throw error;
-      output(
-        `${step.name}: ${error instanceof PublicError ? error.message : "unavailable; read failed"}; signer ${step.payer}; ${step.cost}`,
-      );
-      continue;
+      output(`${step.name}: could not be read: ${reasonOf(error)}; signer ${step.payer}; ${step.cost}`);
+      throw error;
     }
     output(
       `${step.name}: ${before.done ? "done" : before.waiting ? "waiting" : "needed"}; ${before.detail}; signer ${step.payer}; ${step.cost}`,
@@ -43,4 +41,10 @@ export async function runSteps(steps: Step[], apply: boolean, output: (line: str
     }
   }
   return true;
+}
+
+function reasonOf(error: unknown): string {
+  if (error instanceof PublicError || error instanceof ProviderBusy) return error.message;
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "number" ? `the read failed with code ${code}` : "the read failed";
 }

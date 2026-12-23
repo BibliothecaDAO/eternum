@@ -141,7 +141,7 @@ test("production's ledger admin and funding payer is its deployer whatever its e
   expect(setupQuestions(environments.dev).map(([name]) => name)).not.toContain("treasury");
 });
 
-test("dry run inspects every step, including unavailable ones, and never calls a write", async () => {
+test("a dry run stops at the step it cannot read, reads nothing after it and never calls a write", async () => {
   const inspect = mock(async () => ({ done: false, detail: "missing", waiting: "owner action" }));
   const write = mock(async () => {
     throw new Error("write escaped dry run");
@@ -160,10 +160,15 @@ test("dry run inspects every step, including unavailable ones, and never calls a
     { name: "workers", payer: "none", cost: "0", inspect, apply: write },
   ];
   const output: string[] = [];
-  await runSteps(steps, false, (line) => output.push(line));
-  expect(inspect).toHaveBeenCalledTimes(2);
+  await expect(runSteps(steps, false, (line) => output.push(line))).rejects.toThrow("fake-secret");
+  expect(inspect).toHaveBeenCalledTimes(1);
   expect(write).not.toHaveBeenCalled();
-  expect(output).toHaveLength(6);
+  expect(output).toEqual([
+    "Checking accounts.",
+    "accounts: waiting; missing; signer deployer; reserve",
+    "Checking network.",
+    "network: could not be read: the read failed; signer none; 0",
+  ]);
   expect(output.join("\n")).not.toContain("fake-secret");
 });
 
@@ -820,7 +825,8 @@ globalThis.fetch = async (url, init={}) => {
  }
  if (target.startsWith('https://api.cloudflare.com/client/v4/')) {
   if ((init.method ?? 'GET') !== 'GET') return deny();
-  let result = target.endsWith('/accounts') ? [{id:'test-account'}] : target.endsWith('/r2/buckets') ? {buckets:[]} : target.includes('/zones?name=') ? [{id:'test-zone'}] : [];
+  const path = new URL(target).pathname;
+  let result = path.endsWith('/accounts') ? [{id:'test-account'}] : path.endsWith('/r2/buckets') ? {buckets:[]} : target.includes('/zones?name=') ? [{id:'test-zone'}] : [];
   return Response.json({success:true,result});
  }
  return deny();
@@ -869,7 +875,7 @@ mock.module(${JSON.stringify(join(root, "deploy/first/process.ts"))}, () => ({..
   expect(output).not.toContain("b".repeat(40));
   expect(output).not.toContain("Published pool");
   expect(output).toContain("Public address book commit");
-  expect(output).not.toContain("unavailable; read failed");
+  expect(output).not.toContain("could not be read");
   for (const secret of [
     input.cloudflareToken,
     input.rpc,
