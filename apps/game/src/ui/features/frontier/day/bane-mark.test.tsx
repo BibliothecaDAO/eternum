@@ -228,6 +228,7 @@ describe("a bane day on the figures it cuts", () => {
           bane: day.today[0],
         },
         look,
+        null,
       ),
     );
     expect(surface.querySelectorAll("[data-bane-figure], [data-bane-line]")).toHaveLength(0);

@@ -7,8 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { art, HUD_PART, part } from "./frame-marks";
 
-const OVER_FRAME = 2;
-const TAB_HEIGHT = 56;
+const TAB_HEIGHT = 50;
 const FAINT = 0.6;
 const LAYER_PILL = 132;
 
@@ -64,8 +63,7 @@ export const tabBar = (
 ): UiBox => {
   const { realm, layer } = switcher;
   const across = places.length + 2;
-  const edge = Math.max(0, look.frame.card.edge - OVER_FRAME);
-  const tabWidth = upright ? (width - 2 * edge - 4 * (across - 1)) / across : width - 2 * edge;
+  const tabWidth = upright ? width / across : width;
   const placeTabs = [
     tab(look, tabWidth, {
       icon: realm.icon,
@@ -92,15 +90,12 @@ export const tabBar = (
     label: words.hud.places,
     attributes: { ...HUD_PART, role: "navigation" },
     body: [
-      line(
-        [
-          line(placeTabs, { gap: 4, element: switchElement(switcher) }),
-          ...places.map(({ label, spoken, icon, count, current, press }) =>
-            tab(look, tabWidth, { label, spoken, icon, count, current, press, attributes: {} }),
-          ),
-        ],
-        { gap: 4, pad: [edge, edge, upright ? edge : 0, edge] },
-      ),
+      line([
+        line(placeTabs, { element: switchElement(switcher) }),
+        ...places.map(({ label, spoken, icon, count, current, press }) =>
+          tab(look, tabWidth, { label, spoken, icon, count, current, press, attributes: {} }),
+        ),
+      ]),
     ],
   });
 };
@@ -120,7 +115,7 @@ const tab = (look: HudLook, width: number, view: TabView): UiBox => {
   const { type, tone } = look;
   const { icon, label, spoken, current, count, chevron, press, attributes } = view;
   const name = row(
-    [text(label, type.tab, current ? tone.ink : tone.muted, { lines: 1, shrink: true }), chevron && art(chevron, 11)],
+    [text(label, type.tab, current ? tone.gold : tone.ink, { lines: 1, shrink: true }), chevron && art(chevron, 11)],
     { gap: 2, align: "center" },
   );
   return kitOf(look).panel({
@@ -161,10 +156,15 @@ const tabCount = (look: HudLook, count: NonNullable<PlaceView["count"]>, width: 
 });
 
 export const placeButtons = (look: HudLook, places: readonly PlaceView[], glory: GloryView | null): UiBox =>
-  row(
-    places.map((place) => placeButton(look, place, place.key === "season" ? glory : null)),
-    { gap: 6, element: { tag: "div", label: words.hud.places, attributes: { role: "tablist" } } },
-  );
+  kitOf(look).panel({
+    face: "strip",
+    body: [
+      row(
+        places.map((place) => placeButton(look, place, place.key === "season" ? glory : null)),
+        { element: { tag: "div", label: words.hud.places, attributes: { role: "tablist" } } },
+      ),
+    ],
+  });
 
 const placeButton = (look: HudLook, place: PlaceView, glory: GloryView | null): UiBox => {
   const { type, tone } = look;
@@ -172,6 +172,7 @@ const placeButton = (look: HudLook, place: PlaceView, glory: GloryView | null): 
   const { key, label, spoken, icon, count, dot, current, press } = place;
   const face = chip(label, {
     pill: true,
+    joined: true,
     iconUrl: iconUrl(icon),
     label: spoken,
     press,

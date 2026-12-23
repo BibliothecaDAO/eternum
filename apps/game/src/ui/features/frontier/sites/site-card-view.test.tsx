@@ -8,7 +8,7 @@ import { picturesInFramePlace } from "@/testing/game-interface";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
-import { facingOf, fightForecast, type SiteCard, type SiteVerb, siteVerbFoot } from "./site-card-screen";
+import { facingOf, fightForecast, fightResult, type SiteCard, type SiteVerb, siteVerbFoot } from "./site-card-screen";
 import { SiteCardView as OpenSiteCard } from "./site-card-view";
 import { readSiteCard, type SiteFight } from "./site-card-plan";
 import { campBeside, placeSite } from "./site-fixture";
@@ -300,6 +300,7 @@ describe("a guarded site's card", () => {
           siteGuard: false,
         },
         LOOK,
+        fightResult(facing, false, null, LOOK),
       ),
     );
     const outcome = surface.querySelector("[data-fight-outcome]")?.textContent;

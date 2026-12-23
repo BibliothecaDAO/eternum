@@ -35,3 +35,11 @@ it.each([
   const realm = drawn.surface.querySelector(`button[aria-label="${words.realm}"]`);
   expect(realm?.getAttribute("data-realm-mark")).toBe(switcher.realm.icon);
 });
+
+it.each([360, 390, 768])("fills a %i wide phone's bar with tabs of one width, edge to edge", (width) => {
+  const look = hudLook("frontier", true);
+  const drawn = drawPart(look, tabBar(look, { places: [], switcher }, { width, upright: true }));
+  clear = drawn.clear;
+  const widths = [...drawn.surface.querySelectorAll("button")].map((tab) => parseFloat(tab.style.width));
+  expect(widths).toEqual([width / 2, width / 2]);
+});

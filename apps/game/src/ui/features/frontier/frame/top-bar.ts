@@ -12,7 +12,8 @@ import { FRAME_BAR_MARK } from "./frame-room";
 import { withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
 
-const BAR_HEIGHT = 50;
+const BAR_HEIGHT = 44;
+const BAR_SHADE = { height: 64, power: 0.86 };
 const SMALLEST_PHONE = 370;
 const SMALL_PHONE = 440;
 const MENU_DISC = 36;
@@ -45,10 +46,9 @@ type BarSizes = ReturnType<typeof barSizes>;
 
 export const phoneBar = (look: HudLook, view: PhoneBarView, width: number): UiBox => {
   const sizes = barSizes(width);
-  return kitOf(look).panel({
-    face: "strip",
-    attributes: FRAME_BAR_MARK,
-    body: [
+  return stack(
+    [
+      kitOf(look).shade(width, BAR_SHADE.height, "top", BAR_SHADE.power),
       row(
         [
           stockChips(look, view, sizes),
@@ -58,6 +58,7 @@ export const phoneBar = (look: HudLook, view: PhoneBarView, width: number): UiBo
           menuButton(look, view.menu),
         ],
         {
+          width,
           height: BAR_HEIGHT,
           align: "center",
           gap: sizes.gap,
@@ -65,7 +66,8 @@ export const phoneBar = (look: HudLook, view: PhoneBarView, width: number): UiBo
         },
       ),
     ],
-  });
+    { width, height: BAR_HEIGHT, element: { tag: "div", attributes: FRAME_BAR_MARK } },
+  );
 };
 
 const stockChips = (look: HudLook, view: PhoneBarView, sizes: BarSizes): UiBox => {
