@@ -68,16 +68,16 @@ import {
 import { useSelectedOwnArmy } from "../sites/selected-army";
 import { readDeepOrderBlock } from "./deep-order-block";
 import { readDeepSitePays } from "./deep-site-faces";
-import {
-  DeepSiteView,
-  type DeepBlock,
-  type DeepTransfer,
-  type DeepGarrisonSlot,
-  type DeepGuard,
-  type DeepOrder,
-  type DeepRates,
-  type DeepSide,
-} from "./deep-site-view";
+import type {
+  DeepBlock,
+  DeepTransfer,
+  DeepGarrisonSlot,
+  DeepGuard,
+  DeepOrder,
+  DeepRates,
+  DeepSide,
+} from "./deep-site-props";
+import { DeepSiteView } from "./deep-site-view";
 import type { SoundId } from "@/audio/config/registry";
 import { playOnApplied } from "@/audio/sound-cues";
 

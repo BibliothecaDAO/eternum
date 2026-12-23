@@ -5,7 +5,7 @@ import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-clien
 import { formatDuration, RESOURCE_PRECISION, type AspectId, type Troops } from "@bibliothecadao/types";
 
 import type { UnitRelicBoost } from "../troops/unit-details";
-import type { DeepGarrisonSlot, DeepSide, DeepSiteProps, DeepTransfer } from "./deep-site-view";
+import type { DeepGarrisonSlot, DeepSide, DeepSiteProps, DeepTransfer } from "./deep-site-props";
 
 const TICK_SECONDS = 120;
 const OUTER = deepRingRates(1, 2);

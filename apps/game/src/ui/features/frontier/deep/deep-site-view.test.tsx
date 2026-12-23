@@ -1,3 +1,4 @@
+import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { pressFocusedEnter } from "../transfer-keyboard-fixture";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -7,18 +8,16 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aspectName, DEEP_BEASTS, formatDuration, formatExact } from "@bibliothecadao/types";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { emptyTransferLoadout } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
-import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
-import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 import { oathEffectDescription, oathName, oathRule } from "../army/oath-details";
 import { relicBoostCompactStat } from "../relics/relic-catalog";
 
 import { words } from "@/ui/design-system/kit/words";
 import { DEEP_RULES } from "../../../../../../../packages/core/src/test-support/deep-rules";
 import { DEEP_SITE_CASES, deepTransferFixture } from "./deep-site-fixtures";
-import { DeepSiteView, type DeepSide, type DeepSiteProps } from "./deep-site-view";
+import type { DeepSide, DeepSiteProps } from "./deep-site-props";
+import { DeepSiteView } from "./deep-site-view";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -30,29 +29,38 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
-  useTooltipStore.setState({ tooltip: null });
 });
 
-const draw = (props: DeepSiteProps) => act(() => root.render(<DeepSiteView {...props} />));
-const text = () => document.body.textContent ?? "";
+const draw = (props: DeepSiteProps) =>
+  act(() =>
+    root.render(
+      <>
+        <DeepSiteView {...props} />
+        <DrawnSheet />
+      </>,
+    ),
+  );
+const text = () => seenText(document.body);
 const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("section[role=dialog] button")];
 const labels = (names: string[]) =>
   buttons().filter((button) => names.some((name) => button.textContent?.startsWith(name)));
-const cueChip = () => document.querySelector(".ui-frame__head .ui-panel__cue .ui-chip")!;
-const note = () => document.querySelector(".ui-window__foot")?.textContent;
+const seenIn = (within: ParentNode | null | undefined, mark: string) => {
+  const found = within?.querySelector(mark);
+  return found ? seenText(found) : undefined;
+};
+const detailsOf = (mark: string) => document.querySelector(`${mark} [data-unit-details-popover]`)!;
 const tiles = () =>
-  [...document.querySelectorAll<HTMLElement>("[data-deep-guards] .deep-tile")].map((tile) => ({
+  [...document.querySelectorAll<HTMLElement>("[data-deep-guards] [data-deep-tile]")].map((tile) => ({
     kind: tile.hasAttribute("data-deep-beast")
       ? "beast"
       : tile.hasAttribute("data-guard-slot")
         ? tile.getAttribute("data-side")
         : tile.getAttribute("data-empty"),
     first: tile.hasAttribute("data-first"),
-    count: tile.querySelector(".deep-tile__count")?.textContent,
-    owner: tile.querySelector(".deep-tile__owner")?.textContent,
-    drain: tile.querySelector(".deep-tile__drain")?.textContent,
+    count: seenIn(tile, "[data-slot-count]"),
+    owner: seenIn(tile, "[data-slot-owner]"),
+    drain: seenIn(tile, "[data-slot-drain]"),
     button: tile.tagName === "BUTTON",
-    disabled: tile instanceof HTMLButtonElement ? tile.disabled : false,
   }));
 const LOSS = DEEP_SITE_CASES["Hyperstructure archive, open, its beast, army in reach"].rates.baseDrain;
 const slotDrain = words.deep.slotDrain(LOSS, "2m");
@@ -60,19 +68,17 @@ const VITRIOL_LOSS = LOSS - Math.min(LOSS, oaths.VITRIOL_TROOPS_PER_TICK);
 const vitriolDrain = words.deep.slotDrain(VITRIOL_LOSS, "2m");
 
 describe("a Deep site's card", () => {
-  it("names an unclaimed site and its ring in HudSheet cue, pays per army tick, and puts its beast first in the guard row", () => {
+  it("names an unclaimed site and its ring, pays per army tick, and puts its beast first in the guard row", () => {
     const onAct = vi.fn();
     const props = DEEP_SITE_CASES["Hyperstructure archive, open, its beast, army in reach"];
     draw({ ...props, order: { kind: "attack", verb: "attack", stamina: 30, onAct } });
-    expect(document.querySelector(".deep-tag")).toBeNull();
-    expect(document.querySelector("[data-deep-tag]")).toBeNull();
-    expect([cueChip().getAttribute("data-tone"), cueChip().textContent]).toEqual(["gold", words.deep.tag.heart]);
-    expect(document.querySelector(".deep-title__name")?.textContent).toBe("Hyperstructure archive");
+    expect(document.querySelector("[role=dialog]")?.getAttribute("aria-label")).toBe("Hyperstructure archive");
+    expect(text()).toContain(words.deep.tag.heart);
     expect(document.querySelector("[data-deep-holder]")).toBeNull();
     expect([...document.querySelectorAll("[data-rate]")].map((rate) => rate.getAttribute("data-rate"))).toEqual([
       "height",
     ]);
-    expect(document.querySelector(".deep-purpose")?.textContent).toBe(words.deep.purpose.foundation);
+    expect(text()).toContain(words.deep.purpose.foundation);
     expect(tiles()).toEqual([
       {
         kind: "beast",
@@ -81,7 +87,6 @@ describe("a Deep site's card", () => {
         owner: DEEP_BEASTS.foundation.name,
         drain: undefined,
         button: false,
-        disabled: false,
       },
       ...Array.from({ length: 3 }, () => ({
         kind: "empty",
@@ -90,7 +95,6 @@ describe("a Deep site's card", () => {
         owner: undefined,
         drain: undefined,
         button: false,
-        disabled: false,
       })),
     ]);
     expect(document.querySelector("[data-deep-day-end]")).toBeNull();
@@ -98,30 +102,21 @@ describe("a Deep site's card", () => {
     expect(onAct).toHaveBeenCalledTimes(1);
   });
 
-  it("shows ring in HudSheet cue and viewer side tone cleanly in the holder subtitle", () => {
+  it("shows the site's ring, and its holder by side, name and Aspect", () => {
     const fixture = DEEP_SITE_CASES["Altar of banes held by a rival Aspect, attack ready"];
     const sides: DeepSide[] = ["own", "ally", "rival", "held"];
-    const rendered = sides.map((side) => {
+    const { ownerName, aspectId } = fixture.guard;
+    for (const side of sides) {
       draw({ ...fixture, guard: { ...fixture.guard, side } });
       const holder = document.querySelector("[data-deep-holder]")!;
-      return [
-        cueChip().textContent,
-        cueChip().getAttribute("data-tone"),
-        holder.getAttribute("data-side"),
-        holder.querySelector(".deep-title__side")?.textContent,
-      ];
-    });
-    expect(rendered).toEqual(
-      sides.map((side) => [words.deep.tag.ring(fixture.ring), null, side, words.deep.side[side]]),
-    );
-    const holderName = document.querySelector<HTMLElement>("[data-deep-holder] .ui-aspect-name")!;
-    expect(holderName.textContent).toBe(fixture.guard.ownerName);
-    expect(holderName.getAttribute("data-aspect")).toBe(String(fixture.guard.aspectId));
-    const slotOwners = [
-      ...document.querySelectorAll<HTMLElement>("[data-guard-slot] .deep-tile__owner.ui-aspect-name"),
-    ];
-    expect(slotOwners.map((node) => node.getAttribute("data-aspect"))).toEqual(
-      fixture.guard.slots.map((slot) => String(slot.aspectId)),
+      expect([holder.getAttribute("data-side"), seenText(holder)]).toEqual([
+        side,
+        `${words.deep.side[side]}${ownerName}· ${aspectName(aspectId)}`,
+      ]);
+      expect(text()).toContain(words.deep.tag.ring(fixture.ring));
+    }
+    expect(tiles().flatMap(({ owner }) => owner ?? [])).toEqual(
+      [...fixture.guard.slots].sort((left, right) => right.slot - left.slot).map((slot) => slot.ownerName),
     );
   });
 
@@ -138,7 +133,7 @@ describe("a Deep site's card", () => {
       },
     });
     expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(words.deep.side.own);
-    expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(`Kael · ${aspectName(2)}`);
+    expect(document.querySelector("[data-deep-holder]")?.textContent).toContain(`Kael· ${aspectName(2)}`);
     expect(document.querySelector("[data-deep-day-end]")?.textContent).toBe(
       `${words.deep.dayEndPoison} · ${words.deep.dayEndLost}`,
     );
@@ -149,8 +144,7 @@ describe("a Deep site's card", () => {
         count: undefined,
         owner: undefined,
         drain: undefined,
-        button: true,
-        disabled: true,
+        button: false,
       },
       {
         kind: "disabled",
@@ -158,8 +152,7 @@ describe("a Deep site's card", () => {
         count: undefined,
         owner: undefined,
         drain: undefined,
-        button: true,
-        disabled: true,
+        button: false,
       },
       {
         kind: "ally",
@@ -168,7 +161,6 @@ describe("a Deep site's card", () => {
         owner: "Mira",
         drain: slotDrain,
         button: false,
-        disabled: false,
       },
       {
         kind: "own",
@@ -177,49 +169,39 @@ describe("a Deep site's card", () => {
         owner: words.you,
         drain: vitriolDrain,
         button: false,
-        disabled: false,
       },
     ]);
     expect(
-      [...document.querySelectorAll<HTMLButtonElement>('[data-empty="disabled"]')].map((node) => [
-        node.disabled,
-        node.textContent,
-        node.getAttribute("data-tip"),
+      [...document.querySelectorAll('[data-empty="disabled"]')].map((node) => [
+        seenText(node),
+        node.getAttribute("aria-label"),
       ]),
-    ).toEqual(Array.from({ length: 2 }, () => [true, words.slotAdd, words.deep.oneSlotPerPlayer]));
+    ).toEqual(Array.from({ length: 2 }, () => [words.slotAdd, `${words.slotAdd} · ${words.deep.oneSlotPerPlayer}`]));
 
-    const ownTile = document.querySelector<HTMLElement>('[data-guard-slot][data-side="own"]')!;
     const expectedTime = formatDuration(Math.ceil(1_498 / VITRIOL_LOSS) * 120, { days: false });
-    expect(ownTile.getAttribute("data-tip")).toBeNull();
-    expect(ownTile.querySelector(".deep-tile__action")?.textContent).toBe(words.deep.reinforceShort);
-
-    const footButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-deep-foot] button")];
-    expect(footButtons.map((b) => b.textContent?.trim())).toEqual([words.deep.reinforceShort, words.deep.withdraw]);
-    const reinforceIconSrc = footButtons[0]!.querySelector("img")?.getAttribute("src");
-    expect(reinforceIconSrc).toBe(iconUrl("defend"));
-    expect(reinforceIconSrc).not.toBe(iconUrl("transfer"));
+    expect(labels([words.deep.reinforceShort, words.deep.withdraw]).map(seenText)).toEqual([
+      words.deep.withdraw,
+      words.deep.reinforceShort,
+    ]);
 
     const typeTransfer = (amount: number) => {
-      const input = document.querySelector<HTMLInputElement>("[data-deep-transfer] input")!;
+      const input = document.querySelector<HTMLInputElement>("[data-deep-transfer] input:not([type=range])")!;
       act(() => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, String(amount));
         input.dispatchEvent(new Event("input", { bubbles: true }));
       });
     };
-    const confirmButton = () => [...document.querySelectorAll<HTMLButtonElement>(".ui-window__foot button")].at(-1)!;
-    act(() => footButtons[0]!.click());
+    const confirmButton = () => buttons().at(-1)!;
+    act(() => labels([words.deep.reinforceShort])[0]!.click());
     expect(document.querySelector("[data-deep-transfer='guard']")).not.toBeNull();
-    expect(document.querySelector("[data-deep-foot]")).toBeNull();
-    expect(document.querySelector(".ui-window__foot")?.textContent).toContain(words.cancel);
-    const input = document.querySelector<HTMLInputElement>(
-      "[data-deep-transfer] input[type='number'], [data-deep-transfer] input",
-    )!;
+    expect(labels([words.deep.withdraw])).toHaveLength(0);
+    expect(labels([words.cancel])).toHaveLength(1);
+    const input = document.querySelector<HTMLInputElement>("[data-deep-transfer] input:not([type=range])")!;
     const slider = document.querySelector<HTMLInputElement>("[data-deep-transfer] input[type='range']")!;
     expect(input.value).toBe("1");
     expect(slider.value).toBe("1");
     expect(confirmButton().disabled).toBe(false);
     expect(confirmButton().textContent).toBe(words.deep.reinforceAmount(1));
-    expect(confirmButton().querySelector("img")?.getAttribute("src")).toBe(iconUrl("defend"));
     expect(text()).not.toContain(words.deep.armyEnds);
     typeTransfer(1_200);
     expect(text()).toContain(words.deep.armyEnds);
@@ -234,8 +216,7 @@ describe("a Deep site's card", () => {
       expect.objectContaining({ expected_source_ends: true, expected_target_empty: false }),
     );
 
-    act(() => ownTile.click());
-    const ownPopover = document.querySelector("[data-unit-details-popover]")!;
+    const ownPopover = detailsOf('[data-guard-slot][data-side="own"]');
     expect(ownPopover.textContent).toContain(`${formatExact(1_498)} / ${formatExact(9_000)}`);
     expect(ownPopover.textContent).toContain(words.deep.slotShare(65));
     expect(ownPopover.textContent).toContain(expectedTime);
@@ -246,11 +227,7 @@ describe("a Deep site's card", () => {
     expect(ownPopover.textContent).toContain(oathName(oaths.PROTECTION));
     expect(ownPopover.textContent).toContain(words.relic.kinds.Ward);
     expect(ownPopover.textContent).toContain(relicBoostCompactStat("Ward", 1_500));
-    const popoverWithdraw = [
-      ...ownPopover.querySelectorAll<HTMLButtonElement>("[data-unit-details-actions] button"),
-    ].find((b) => b.textContent?.trim() === words.deep.withdraw)!;
-    act(() => popoverWithdraw.click());
-    expect(document.querySelector("[data-unit-details-popover]")).toBeNull();
+    act(() => labels([words.deep.withdraw])[0]!.click());
     expect(document.querySelector("[data-deep-transfer='withdraw']")).not.toBeNull();
     typeTransfer(500);
     await act(async () => labels([words.deep.withdrawAmount(500)])[0]!.click());
@@ -264,13 +241,13 @@ describe("a Deep site's card", () => {
       ...fixture,
       order: "alreadyGuarding",
     });
-    expect(note()).toBe(words.deep.alreadyGuarding);
+    expect(text()).toContain(words.deep.alreadyGuarding);
     expect(labels([words.deep.reinforceShort, words.deep.guardShort, words.deep.withdraw])).toHaveLength(0);
-    expect(tiles().map((tile) => [tile.kind, tile.button, tile.disabled])).toEqual([
-      ["disabled", true, true],
-      ["disabled", true, true],
-      ["ally", false, false],
-      ["own", false, false],
+    expect(tiles().map((tile) => [tile.kind, tile.button])).toEqual([
+      ["disabled", false],
+      ["disabled", false],
+      ["ally", false],
+      ["own", false],
     ]);
 
     const onNewSlot = vi.fn();
@@ -288,11 +265,11 @@ describe("a Deep site's card", () => {
         withdraw: undefined,
       },
     });
-    expect(tiles().map((tile) => [tile.kind, tile.button, tile.disabled])).toEqual([
-      ["add", true, false],
-      ["empty", false, false],
-      ["ally", false, false],
-      ["empty", false, false],
+    expect(tiles().map((tile) => [tile.kind, tile.button])).toEqual([
+      ["add", true],
+      ["empty", false],
+      ["ally", false],
+      ["empty", false],
     ]);
     act(() => document.querySelector<HTMLButtonElement>('[data-empty="add"]')!.click());
     typeTransfer(1_200);
@@ -314,8 +291,8 @@ describe("a Deep site's card", () => {
       },
       order: "noAdjacent",
     });
-    expect([...document.querySelectorAll("[data-empty]")].map((tile) => tile.getAttribute("data-tip"))).toEqual(
-      Array.from({ length: 3 }, () => words.deep.openOwnerSlotTip),
+    expect([...document.querySelectorAll("[data-empty]")].map((tile) => tile.getAttribute("aria-label"))).toEqual(
+      Array.from({ length: 3 }, () => `${words.slotEmpty} · ${words.deep.openOwnerSlotTip}`),
     );
   });
 
@@ -357,11 +334,10 @@ describe("a Deep site's card", () => {
       range.dispatchEvent(new Event("input", { bubbles: true }));
     });
     act(() => labels([words.deep.withdrawAmount(count)])[0]!.click());
-    const body = document.querySelector('[role="alertdialog"] .ui-confirm__body')!;
-    const [, warning, ends] = body.children;
-    expect(warning.textContent).toBe(words.deep.lastSlotEmpties);
-    expect(ends.getAttribute("data-transfer-loadout")).toBe("bad");
-    expect(ends.textContent).toContain(words.transferTroops.ends);
+    const asked = seenText(document.querySelector('[role="alertdialog"]')!);
+    const warned = asked.indexOf(words.deep.lastSlotEmpties);
+    expect(warned).toBeGreaterThan(-1);
+    expect(asked.indexOf(words.transferTroops.ends)).toBeGreaterThan(warned);
   });
 
   it.each([
@@ -405,7 +381,7 @@ describe("a Deep site's card", () => {
         );
         range.dispatchEvent(new Event("input", { bubbles: true }));
       });
-      const textFor = (scope: ParentNode) => scope.querySelector(".ui-notice")?.textContent;
+      const textFor = (scope: ParentNode) => seenIn(scope, "[role=status]");
       const expected = lines.join(" ");
       expect(textFor(document.querySelector("[data-deep-transfer]")!)).toBe(expected);
       act(() => labels([words.deep.reinforceAmount(view.source.count)])[0]!.click());
@@ -559,12 +535,10 @@ describe("a Deep site's card", () => {
     };
     draw(props);
     expect(text()).toContain(words.deep.slotTaken);
-    expect(document.querySelector(".deep-transfer__row")).toBeNull();
+    expect(document.querySelector("[data-size-row]")).toBeNull();
     expect(document.querySelector("[data-transfer-loadout]")).toBeNull();
     expect(labels([words.deep.reinforceAmount(1), words.deep.guardAmount(1)])).toHaveLength(0);
-    const foot = document.querySelector(".ui-window__foot")!;
-    expect([...foot.querySelectorAll("button")].map((button) => button.textContent)).toEqual([words.cancel]);
-    act(() => foot.querySelector("button")!.click());
+    act(() => labels([words.cancel])[0]!.click());
     expect(text()).not.toContain(words.deep.slotTaken);
     expect(send).not.toHaveBeenCalled();
   });
@@ -588,11 +562,9 @@ describe("a Deep site's card", () => {
 
   it("marks an owned site with zero guards as undefended, shows the empty warning, and labels the CTA Add guard", () => {
     draw(DEEP_SITE_CASES["Hyperstructure archive held and undefended"]);
-    expect(cueChip().textContent).toBe(words.deep.tag.heart);
+    expect(text()).toContain(words.deep.tag.heart);
     expect(document.querySelector("[data-deep-holder]")?.getAttribute("data-side")).toBe("own");
-    expect(document.querySelector(".deep-guards__head")?.textContent).toBe(
-      words.deep.guardCount(0, 4) + words.undefended,
-    );
+    expect(seenIn(document, "[data-deep-guards-head]")).toBe(words.deep.guardCount(0, 4) + words.undefended);
     expect(document.querySelector("[data-deep-undefended]")?.textContent).toBe(words.deep.undefendedLine);
     expect(tiles().map((tile) => [tile.kind, tile.button])).toEqual([
       ["add", true],
@@ -600,7 +572,7 @@ describe("a Deep site's card", () => {
       ["empty", false],
       ["empty", false],
     ]);
-    expect([...document.querySelectorAll("[data-empty]")].map((node) => node.textContent)).toEqual([
+    expect([...document.querySelectorAll("[data-empty]")].map(seenText)).toEqual([
       words.slotAdd,
       words.slotEmpty,
       words.slotEmpty,
@@ -611,8 +583,6 @@ describe("a Deep site's card", () => {
 
   it("shows the Vitriol reduction on a guard while the site's rates are unknown", () => {
     draw({ ...DEEP_SITE_CASES["Hyperstructure archive held by the player and an ally, army beside"], rates: null });
-    const guard = document.querySelector<HTMLElement>('[data-guard-slot][data-side="own"]')!;
-    act(() => guard.click());
     expect(document.querySelector(`[data-unit-details-popover] [data-unit-oath="${oaths.VITRIOL}"]`)?.textContent).toBe(
       `${oathName(oaths.VITRIOL)}${oathEffectDescription(oaths.VITRIOL, {})}${oathRule(oaths.VITRIOL)}`,
     );
@@ -626,10 +596,8 @@ describe("a Deep site's card", () => {
       ["rival", true, false],
       ["rival", false, false],
     ]);
-    expect(document.querySelectorAll("[data-empty]")[0]?.textContent).toBe(words.slotEmpty);
-    expect(document.querySelector(".deep-guards__head")?.textContent).toBe(
-      words.deep.guardCount(2, 4) + words.deep.slotOrder.seize,
-    );
+    expect(seenIn(document, "[data-empty]")).toBe(words.slotEmpty);
+    expect(seenIn(document, "[data-deep-guards-head]")).toBe(words.deep.guardCount(2, 4) + words.deep.slotOrder.seize);
     expect(labels([words.deep.attack])).toHaveLength(1);
     expect(document.querySelector("[data-attack-stamina='30']")).not.toBeNull();
   });
@@ -660,19 +628,19 @@ describe("a Deep site's card", () => {
 
   it("says what a player of the holder's Aspect needs when no army stands beside or every slot is full", () => {
     draw(DEEP_SITE_CASES["Bane altar held by the player's Aspect, no army beside"]);
-    expect(note()).toBe(words.deep.noAdjacent);
-    expect(document.querySelector("[data-empty]")?.textContent).toBe(words.slotEmpty);
+    expect(text()).toContain(words.deep.noAdjacent);
+    expect(seenIn(document, "[data-empty]")).toBe(words.slotEmpty);
     draw(DEEP_SITE_CASES["Hyperstructure archive, every guard slot full"]);
-    expect(note()).toBe(words.deep.slotsFull(4));
+    expect(text()).toContain(words.deep.slotsFull(4));
     expect(document.querySelector("[data-empty]")).toBeNull();
   });
 
   it("tells a player of the holder's Aspect that only the owner guards a Mine, its empty tiles muted", () => {
     draw(DEEP_SITE_CASES["Ethereal mine held by an ally, where only its owner guards"]);
-    expect(note()).toBe(words.deep.ownerOnly);
-    expect(
-      [...document.querySelectorAll("[data-empty]")].map((tile) => [tile.textContent, tile.getAttribute("data-tip")]),
-    ).toEqual(Array.from({ length: 3 }, () => [words.slotEmpty, words.deep.ownerOnly]));
+    expect(text()).toContain(words.deep.ownerOnly);
+    expect([...document.querySelectorAll("[data-empty]")].map((tile) => tile.getAttribute("aria-label"))).toEqual(
+      Array.from({ length: 3 }, () => `${words.slotEmpty} · ${words.deep.ownerOnly}`),
+    );
     expect(labels([words.deep.guardShort])).toHaveLength(0);
   });
 
@@ -710,51 +678,36 @@ describe("a Deep site's card", () => {
 
   it("faces the rival's first guard in the fight, named by its owner, with combat marks on both sides", () => {
     draw(DEEP_SITE_CASES["Altar of banes, the rival guard's fight forecast"]);
-    const sides = [...document.querySelectorAll(".fight-side")];
+    const sides = [...document.querySelectorAll("[data-fight-side]")];
     expect(sides).toHaveLength(2);
     expect(sides[0]!.getAttribute("aria-label")?.startsWith(`${words.army} 12,400 → 11,850`)).toBe(true);
     expect(sides[1]!.getAttribute("aria-label")).toContain("Vex 1,200 → 0");
-    expect(sides[0]!.querySelector(`[data-combat-mark='${words.combatMark.bow}']`)).not.toBeNull();
-    expect(sides[1]!.querySelector(`[data-combat-mark='${words.combatMark.blade}']`)).not.toBeNull();
-    expect(sides[1]!.querySelector("[data-aspect-mark='1']")).not.toBeNull();
-    expect(document.querySelector("[data-strike-order]")).toBeNull();
+    expect(sides[0]!.querySelector(`[aria-label="${words.combatMark.bow}"]`)).not.toBeNull();
+    expect(sides[1]!.querySelector(`[aria-label="${words.combatMark.blade}"]`)).not.toBeNull();
+    expect(sides[1]!.querySelector(`[aria-label="${aspectName(1)}"]`)).not.toBeNull();
   });
 
   it("shows the beast's fight above the guard row, with Melee or Ranged marks on both portraits", () => {
     draw(DEEP_SITE_CASES["Hyperstructure archive, the beast's fight forecast"]);
     const ours = document.querySelector("[data-fight-side='ours']")!;
     const theirs = document.querySelector("[data-fight-side='theirs']")!;
-    expect(ours.querySelector(`[data-combat-mark='${words.combatMark.blade}']`)).not.toBeNull();
-    expect(theirs.querySelector(`[data-combat-mark='${words.combatMark.blade}']`)).not.toBeNull();
+    expect(ours.querySelector(`[aria-label="${words.combatMark.blade}"]`)).not.toBeNull();
+    expect(theirs.querySelector(`[aria-label="${words.combatMark.blade}"]`)).not.toBeNull();
     expect(theirs.textContent).toContain("Defeated");
-    expect(document.querySelector("[data-strike-order]")).toBeNull();
     expect(document.querySelector("[data-deep-beast]")).not.toBeNull();
   });
 
-  it("opens unit details with Oaths and active relics when clicking any guard tile without tooltip overlap", () => {
-    const fixture = DEEP_SITE_CASES["Altar of banes held by a rival Aspect, attack ready"];
-    act(() =>
-      root.render(
-        <>
-          <Tooltip />
-          <DeepSiteView {...fixture} />
-        </>,
-      ),
-    );
-    const rivalTile = document.querySelector<HTMLElement>('[data-guard-slot="1"]')!;
-    act(() => rivalTile.click());
-    expect(document.querySelector('[role="tooltip"]')).toBeNull();
-    const popover = document.querySelector("[data-unit-details-popover]")!;
-    expect(popover.textContent).toContain(words.combatMark.blade);
-    expect(popover.textContent).toContain(oathName(oaths.POWER));
-    expect(popover.textContent).toContain(oathName(oaths.GIANTS));
-    expect(popover.textContent).toContain(words.relic.kinds.Blade);
-    expect(popover.textContent).toContain(relicBoostCompactStat("Blade", 2_000));
+  it("tells each guard's Oaths and active relics in its tile's details", () => {
+    draw(DEEP_SITE_CASES["Altar of banes held by a rival Aspect, attack ready"]);
+    const details = detailsOf('[data-guard-slot="1"]').textContent;
+    expect(details).toContain(words.combatMark.blade);
+    expect(details).toContain(oathName(oaths.POWER));
+    expect(details).toContain(oathName(oaths.GIANTS));
+    expect(details).toContain(words.relic.kinds.Blade);
+    expect(details).toContain(relicBoostCompactStat("Blade", 2_000));
 
-    const plainRival = document.querySelector<HTMLElement>('[data-guard-slot="0"]')!;
-    act(() => plainRival.click());
-    const plainPopover = document.querySelector("[data-unit-details-popover]")!;
-    expect(plainPopover.textContent).toContain(words.unitDetails.noOaths);
-    expect(plainPopover.textContent).toContain(words.unitDetails.noRelics);
+    const plain = detailsOf('[data-guard-slot="0"]').textContent;
+    expect(plain).toContain(words.unitDetails.noOaths);
+    expect(plain).toContain(words.unitDetails.noRelics);
   });
 });

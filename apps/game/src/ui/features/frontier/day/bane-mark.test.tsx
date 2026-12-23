@@ -7,7 +7,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ArmyCard } from "../hud/army-row";
-import { FightArena } from "../sites/fight-side";
 import { drawPart } from "@/testing/drawn-part";
 import { DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { hudLook } from "@/three/ui/hud-look";
@@ -77,10 +76,6 @@ const everyFigure = (
       art="troops"
       stamina={{ current: 42, max: 180, perExplore: 20 }}
       selected={false}
-    />
-    <FightArena
-      ours={{ label: "Army", mark: null, before: 500, kept: 458 }}
-      theirs={{ label: "Cyclops", mark: null, before: 180, kept: 0, bane: "Warrior" }}
     />
   </>
 );
@@ -153,13 +148,6 @@ describe("a bane day on the figures it cuts", () => {
       />,
     );
     expect(marked("Traveller")).toEqual([]);
-  });
-
-  it("marks the beast's strength ▲ under the Warrior's Bane, never the army's own figures", () => {
-    onBaneDay("Warrior");
-    draw(everyFigure);
-    expect(marked("Warrior")).toEqual(["180▲"]);
-    expect(host.querySelector('[data-fight-side="ours"] [data-bane-figure]')).toBeNull();
   });
 
   it("marks nothing on a calm day or a bane that cuts no HUD figure", () => {

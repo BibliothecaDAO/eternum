@@ -6,6 +6,7 @@ import { resolveFirstStrike, troopMark } from "@bibliothecadao/eternum";
 import { buildingName, formatExact, type TroopType } from "@bibliothecadao/types";
 
 import { type ArmyStaminaCosts, troopTraits } from "../deploy/troop-figures";
+import type { PickEffectBase } from "../pick-effect-format";
 import type { GuardRelicKind } from "../relics/relic-catalog";
 import { combatMarkOf } from "../sites/combat-mark";
 import { buildingForTroop } from "./troop-traits-card";
@@ -43,6 +44,7 @@ export interface UnitDetailsSubject {
   staminaCosts?: ArmyStaminaCosts;
   vsCategory?: TroopType;
   oaths?: number;
+  oathBase?: PickEffectBase;
   relics?: readonly UnitRelicBoost[];
   occupiedOwnSlot?: boolean;
   deepPoison?: { base: number; rate: string };

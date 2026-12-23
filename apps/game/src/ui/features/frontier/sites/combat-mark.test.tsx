@@ -1,9 +1,8 @@
-import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { resolveFirstStrike } from "@bibliothecadao/eternum";
 import { TroopType } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
-import { BeastMarkBadge } from "./combat-mark";
+import { beastMarkOf } from "./combat-mark";
 
 it("marks every beast's class as Melee or Ranged, its tip telling strike order alone", () => {
   expect(words.combatMark).toEqual({ blade: "Melee", bow: "Ranged" });
@@ -12,19 +11,14 @@ it("marks every beast's class as Melee or Ranged, its tip telling strike order a
     keyof typeof words.combatMark
   >;
   for (const category of Object.values(TroopType)) {
-    const badge = new DOMParser().parseFromString(
-      renderToStaticMarkup(<BeastMarkBadge category={category} />),
-      "text/html",
-    ).body.firstElementChild!;
-    expect(badge.getAttribute("data-combat-mark")).toBe(words.combatMark[expected[category]]);
-    expect(badge.getAttribute("data-tip")).toBe(words.beastMarkTips[expected[category]]);
-    expect(badge.getAttribute("data-tip")).not.toMatch(/full damage|hits together/i);
+    const { label, icon, tip } = beastMarkOf(category);
+    expect([label, icon, tip]).toEqual([
+      words.combatMark[expected[category]],
+      `combat-${expected[category]}`,
+      words.beastMarkTips[expected[category]],
+    ]);
+    expect(tip).not.toMatch(/full damage|hits together/i);
   }
-});
-
-it("draws Melee and Ranged with their own paintings, never another meaning's", () => {
-  expect(renderToStaticMarkup(<BeastMarkBadge category={TroopType.Knight} />)).toContain('data-icon="combat-blade"');
-  expect(renderToStaticMarkup(<BeastMarkBadge category={TroopType.Archer} />)).toContain('data-icon="combat-bow"');
 });
 
 it("marks Ranged as hitting first only against Melee through the core rule", () => {

@@ -1,9 +1,9 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
-import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { formatCharge, formatExact, type TroopType } from "@bibliothecadao/types";
+import { type AspectId, aspectName, formatCharge, formatExact, type TroopType } from "@bibliothecadao/types";
 
 import { type BaneCut, cutFigure } from "../frame/bane-cut";
 import type { UnitDetailsSubject } from "../troops/unit-details";
@@ -19,13 +19,14 @@ interface FightSideView {
   bane?: BaneCut;
   category?: TroopType;
   beast?: boolean;
+  aspect?: AspectId;
   details?: UnitDetailsSubject;
 }
 
 const PORTRAIT = 50;
 
 export const fightPortrait = (
-  { art, category, beast, details }: Pick<FightSideView, "art" | "category" | "beast" | "details">,
+  { art, category, beast, aspect, details }: Pick<FightSideView, "art" | "category" | "beast" | "aspect" | "details">,
   size: number,
   look: HudLook,
   border?: "good" | "bad",
@@ -33,8 +34,9 @@ export const fightPortrait = (
   const mark = category && (beast ? beastMarkOf(category) : combatMarkOf(category));
   const face = {
     border,
-    marks: mark && {
-      bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, tip: mark.tip, size: 20 as const },
+    marks: {
+      topLeft: aspect && { iconUrl: iconUrl(aspectMeaning(aspect)), label: aspectName(aspect), size: 20 as const },
+      bottomRight: mark && { iconUrl: iconUrl(mark.icon), label: mark.label, tip: mark.tip, size: 20 as const },
     },
   };
   return kitOf(look).portrait(
