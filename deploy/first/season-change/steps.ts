@@ -389,6 +389,10 @@ export function changeSteps(change: Change): ChangeStep[] {
           `lists ${listed?.chainId ?? "no chain"}`,
         ),
       commands: [pnpm("deploy:cloudflare", environment, directory)],
+      approve: () => ({
+        of: `opening the site on ${target.chainName} for good today, ${today} UTC: Season 1's own shard cannot be put back after it`,
+        token: `${target.chainName}-${today}`,
+      }),
     },
     {
       id: "proof",
@@ -463,6 +467,10 @@ export function changeSteps(change: Change): ChangeStep[] {
           ],
         },
       ],
+      approve: () => ({
+        of: `naming the game just opened as Blitz's season for good today, ${today} UTC`,
+        token: `${target.chainName}-blitz-${today}`,
+      }),
     },
     carry("fragments", "Fragments are carried into the game", "not needed: a second send changes nothing"),
     {

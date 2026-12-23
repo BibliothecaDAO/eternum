@@ -195,12 +195,11 @@ class Season {
   }
 
   async runUntil(last: string) {
-    const gated = ["remove", "carry-eternal", "carry-fragments", "remove-copy"];
-    for (const { id } of this.steps) {
+    for (const { id, approve } of this.steps) {
       if (id === last) return;
       if (id === "opening") this.facts.listed!.games.push(DEV_GAME, OPENED);
       if (["ready", "board", "paid", "results", "opening"].includes(id)) continue;
-      if (gated.includes(id)) await this.runApproved(id);
+      if (approve) await this.runApproved(id);
       else await this.run(id);
     }
   }
@@ -208,23 +207,48 @@ class Season {
 
 test("a step cut short is the next one again, even when what it changes already shows", async () => {
   const season = new Season();
-  const gated = ["remove", "carry-eternal", "carry-fragments", "remove-copy"];
   const cutShort: string[] = [];
-  for (const { id, commands } of season.steps) {
+  for (const { id, commands, approve } of season.steps) {
     if (id === "opening") season.facts.listed!.games.push(DEV_GAME, OPENED);
     if (Array.isArray(commands) && !commands.length) continue;
-    if (gated.includes(id)) expect(await season.run(id)).toBe(false);
-    const go = gated.includes(id) ? season.asked() : undefined;
+    if (approve) expect(await season.run(id)).toBe(false);
+    const go = approve ? season.asked() : undefined;
     season.cut = true;
     await expect(season.run(id, go)).rejects.toThrow("cut short");
     season.cut = false;
     await expect(season.run("another")).rejects.toThrow(`The next step is ${id}, not another`);
-    if (gated.includes(id)) await season.runApproved(id);
+    if (approve) await season.runApproved(id);
     else expect(await season.run(id)).toBe(true);
     cutShort.push(id);
   }
   expect(cutShort).toContain("list");
   await expect(season.run("another")).rejects.toThrow("Every step is done");
+});
+
+test("a step with no way back asks for the owner's go", () => {
+  const { steps } = new Season();
+  const askingFor = (asks: (step: ChangeStep) => boolean) => steps.filter(asks).map(({ id }) => id);
+  expect(askingFor(({ wayBack, approve }) => wayBack.startsWith("none") && !approve)).toEqual([]);
+  expect(askingFor(({ approve }) => Boolean(approve))).toEqual([
+    "remove",
+    "list",
+    "carry-eternal",
+    "blitz",
+    "carry-fragments",
+    "remove-copy",
+  ]);
+});
+
+test("the site opens on the new chain on the go of that day alone", async () => {
+  const season = new Season();
+  await season.runUntil("list");
+  const ran = [...season.ran];
+  expect(await season.run("list")).toBe(false);
+  expect(season.said.at(-1)).toContain("--step list --go REALMS-2026-12-31");
+  await expect(season.run("list", "REALMS-2026-12-30")).rejects.toThrow("is not the approval");
+  expect(season.ran).toEqual(ran);
+  await season.runApproved("list");
+  expect(season.facts.listed?.chainId).toBe(chainIdOf("REALMS"));
 });
 
 test("a removal cut while the shard's files move is finished, not taken for an open chain", async () => {
@@ -338,7 +362,7 @@ test("Blitz's season is named after the opening, or left closed when it is plann
   await open.runUntil("blitz");
   await expect(open.run("carry-fragments")).rejects.toThrow("The next step is blitz, not carry-fragments");
   open.blitzSeason = 6;
-  expect(await open.run("blitz")).toBe(true);
+  await open.runApproved("blitz");
   expect(open.blitzSeason).toBe(7);
 
   const closed = new Season();
