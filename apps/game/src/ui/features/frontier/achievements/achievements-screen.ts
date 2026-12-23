@@ -122,6 +122,7 @@ const achievementRow = (standing: AchievementStanding, look: HudLook): UiBox => 
     lead: [image(iconUrl(SIGNS[name]), SIGN)],
     title: words.achievements.names[name],
     detail: words.achievements.lines[name],
+    wraps: true,
     bar: {
       label: words.achievements.steps(stepsDone, steps.length),
       value: stepsDone + shareOfTheStep(standing),

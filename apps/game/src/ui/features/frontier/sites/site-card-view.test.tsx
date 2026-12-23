@@ -17,7 +17,15 @@ import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { SiteKind } from "@bibliothecadao/eternum";
 import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
-import { BEASTS, formatShort, frontierSiteName, StructureType, ResourcesIds, TroopType } from "@bibliothecadao/types";
+import {
+  BEASTS,
+  formatShort,
+  frontierSiteName,
+  StructureType,
+  ResourcesIds,
+  TroopType,
+  VEIL_BOSSES,
+} from "@bibliothecadao/types";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
@@ -74,7 +82,8 @@ describe("the Veil boss's card", () => {
   const wins = veilBoss.wins.Hydra(18);
 
   it("shows today's worth beside the most when no army is selected, its troops as they stand", () => {
-    show({ guard: 5_000 });
+    show({ name: "Stormfall", guard: 5_000 });
+    expect(dialog().textContent).toContain(VEIL_BOSSES.Hydra.name);
     expect(rows()).toHaveLength(3);
     expect(rows()[0]).toContain("5,000");
     expect(rows()[0]).toContain("30,000");

@@ -5,7 +5,7 @@ import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRingConstants as rules, type VeilBossStanding } from "@bibliothecadao/eternum/game-client";
-import { formatExact, sharedWords } from "@bibliothecadao/types";
+import { formatExact, sharedWords, VEIL_BOSSES } from "@bibliothecadao/types";
 
 import { TARGET_MARKS } from "./site-marks";
 
@@ -51,7 +51,7 @@ export const bossWorths = (
       { value: worth.now, label: words.veilBoss.now, tint: "gold", strong: true },
       { value: worth.most, label: words.veilBoss.most, tint: "muted", strong: true },
     ],
-    heads: { title: "", figures: [words.veilBoss.now, words.veilBoss.most] },
+    heads: { title: VEIL_BOSSES[kind].name, figures: [words.veilBoss.now, words.veilBoss.most] },
     visibleRows: rows.length,
     rowHeight: look.control,
   });
