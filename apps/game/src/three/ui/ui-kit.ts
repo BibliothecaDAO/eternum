@@ -124,6 +124,7 @@ export const kitOf = (look: UiLook) => {
   const viewStyle: UiViewStyle = {
     focus: look.focus,
     scrollbar: withAlpha(TONE.muted, 0.45),
+    under: TONE.surface,
     tip: (words) =>
       column([text(words, TYPE.body, TONE.ink, { align: "center" })], {
         pad: insideFrame(look.frame.card, TIP_PAD),

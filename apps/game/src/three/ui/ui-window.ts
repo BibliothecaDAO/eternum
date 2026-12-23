@@ -116,7 +116,7 @@ export const windowsOf = (look: UiLook) => {
     const head = row([{ ...named, grow: 1 }, shut], {
       key: HEAD_KEY,
       gap: HEAD_GAP,
-      pad: [RIM + 4, INSIDE, 4, CORNER],
+      pad: [RIM + (shut ? 4 : 14), INSIDE, 4, CORNER],
       align: "center",
       element: { tag: "div", dragDown: closing?.close },
     });

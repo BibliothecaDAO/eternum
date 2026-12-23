@@ -222,10 +222,11 @@ export const fieldsOf = (look: UiLook) => {
     { width, chosen }: { width?: number; chosen?: boolean } = {},
   ): UiBox => {
     const face = look.surface.secondary;
-    return row([text(words, type.strong, withAlpha(tone.gold, press ? 1 : DISABLED_STRENGTH))], {
+    const letters = label === undefined ? type.strong : type.value;
+    return row([text(words, letters, withAlpha(tone.ink, press ? 1 : DISABLED_STRENGTH))], {
       width,
       height: look.control,
-      pad: width === undefined ? [0, 8, 0, 8] : undefined,
+      pad: width === undefined ? [0, 14, 0, 14] : undefined,
       align: "center",
       justify: "center",
       paint: press ? (chosen ? face.chosen : face.rest) : face.off,
@@ -261,10 +262,8 @@ export const fieldsOf = (look: UiLook) => {
         }),
       ],
       {
-        gap: 8,
-        pad: [6, 6, 6, 6],
+        gap: 6,
         align: "center",
-        paint: look.surface.well.rest,
         element: { tag: "div", attributes: { "data-size-row": "" } },
       },
     );
