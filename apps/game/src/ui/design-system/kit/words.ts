@@ -2023,8 +2023,6 @@ const DOORWAY_WORDS = {
 } as const;
 
 const SEASON_WORDS = {
-  aspectRoster: (members: number) => `Your ${FACTION.one} · ${formatCount(members, COUNT_WORDS.player)}`,
-  aspectPlayers: (aspect: string, members: number) => `${aspect} · ${formatCount(members, COUNT_WORDS.player)}`,
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
   boardEmpty: "No Realm yet. Create your Realm to join.",
   notOnBoard: "Not on the board yet",
@@ -2032,7 +2030,6 @@ const SEASON_WORDS = {
   playtest: "Playtest",
   allPlayers: "All",
   gloryLeaderboard: "Glory leaderboard",
-  globalRoster: (members: number) => `All ${FACTION.other} · ${formatCount(members, COUNT_WORDS.player)}`,
   noRealmYet: `Create a Realm to join a ${FACTION.one}.`,
 } as const;
 
