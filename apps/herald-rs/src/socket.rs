@@ -191,15 +191,14 @@ fn scope_address(value: Option<&Value>) -> Result<Option<String>, String> {
 
 enum Request {
     Resume { epoch: String, seq: u64 },
-    SelectActor { actor: String, visit: Option<String> },
+    SelectActor { actor: Option<String>, visit: Option<String> },
 }
 
 impl Request {
     fn read(text: &str) -> Result<Request, String> {
         let request: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
         if request.get("type").and_then(Value::as_str) == Some("select_actor") {
-            let actor = scope_address(request.get("actor"))?.ok_or("Invalid gameplay account")?;
-            return Ok(Request::SelectActor { actor, visit: scope_address(request.get("visit"))? });
+            return Ok(Request::SelectActor { actor: scope_address(request.get("actor"))?, visit: scope_address(request.get("visit"))? });
         }
         let epoch = request.get("epoch").and_then(Value::as_str);
         let seq = request.get("seq").and_then(Value::as_u64).filter(|seq| *seq < (1 << 53));

@@ -58,16 +58,34 @@ function freePort(): string {
   return String(port);
 }
 
+const RUN_LABEL = "herald-rs-check.run";
+
+const runOf = (pid: number): string => `${pid}@${processFacts(pid)?.startedAt ?? "dead"}`;
+
+function removeDatabasesOfDeadRuns() {
+  const listed = ["docker", "ps", "--all", "--filter", `label=${RUN_LABEL}`];
+  for (const line of command([...listed, "--format", `{{.ID}} {{.Label "${RUN_LABEL}"}}`])
+    .split("\n")
+    .filter(Boolean)) {
+    const [id, run] = line.split(" ") as [string, string];
+    if (runOf(parseInt(run)) === run) continue;
+    Bun.spawnSync(["docker", "rm", "--force", "--volumes", id], { stdout: "ignore", stderr: "ignore" });
+    console.log(`removed the test database a dead run left: ${run}`);
+  }
+}
+
 const SETUP_SERVER_PORT = 5432;
 const POSTGRES_PORT = SETUP_SERVER_PORT + 1;
 
 export async function startPostgres() {
+  removeDatabasesOfDeadRuns();
   const directory = mkdtempSync(join(tmpdir(), "herald-postgres-"));
   chmodSync(directory, 0o777);
   own(() => rmSync(directory, { recursive: true, force: true }));
   const container = ["docker", "run", "--rm", "--detach", "--network", "none", "--env", "POSTGRES_PASSWORD=herald"];
+  const label = ["--label", `${RUN_LABEL}=${runOf(process.pid)}`];
   const settings = ["-c", "unix_socket_directories=/var/run/postgresql,/sockets", "-c", `port=${POSTGRES_PORT}`];
-  const id = command([...container, "--volume", `${directory}:/sockets`, "postgres:17", ...settings]);
+  const id = command([...container, ...label, "--volume", `${directory}:/sockets`, "postgres:17", ...settings]);
   own(() => Bun.spawnSync(["docker", "rm", "--force", id], { stdout: "ignore", stderr: "ignore" }));
   const url = (database: string) =>
     `postgres://postgres:herald@${encodeURIComponent(directory)}:${POSTGRES_PORT}/${database}`;
@@ -147,17 +165,19 @@ export function rssMiB(pid: number, field: "VmHWM" | "VmRSS"): number | undefine
 
 const CLOCK_TICKS_PER_SECOND = 100;
 
-export function cpuSeconds(pid: number): number | undefined {
+function processFacts(pid: number): { cpuTicks: number; startedAt: number } | undefined {
   try {
     const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-    const [user, system] = stat
-      .slice(stat.lastIndexOf(")") + 2)
-      .split(" ")
-      .slice(11, 13);
-    return (Number(user) + Number(system)) / CLOCK_TICKS_PER_SECOND;
+    const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+    return { cpuTicks: Number(fields[11]) + Number(fields[12]), startedAt: Number(fields[19]) };
   } catch {
     return undefined;
   }
+}
+
+export function cpuSeconds(pid: number): number | undefined {
+  const facts = processFacts(pid);
+  return facts && facts.cpuTicks / CLOCK_TICKS_PER_SECOND;
 }
 
 export interface World {

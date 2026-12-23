@@ -14,7 +14,7 @@ import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
 import { STEP_SETS } from "./steps.mjs";
 import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, spireCardOffers, wheelIntoView } from "./steps/shared.mjs";
-import { leftForHome, openedTheFarPlace } from "./steps/lab.mjs";
+import { faultOnTheWayIn, leftForHome, openedTheFarPlace } from "./steps/lab.mjs";
 import { equipSegments, SPECTATOR_STEPS } from "./steps/play.mjs";
 
 const onTheMap = {
@@ -1688,5 +1688,38 @@ describe("a card below the fold of a drawn sheet", () => {
     const browser = pageWithCardAt(200);
     expect((await wheelIntoView(browser, "#card")).region.top).toBe(200);
     expect(browser.wheel).not.toHaveBeenCalled();
+  });
+});
+
+describe("the places a player passes on the way to the game", () => {
+  const opened = "place:opened-with:home,islands,shop";
+  const passed = [opened, "place:waited:gate"];
+  const waitedFor = (place) => `the player waited for a place on the way to the game: ${place}`;
+
+  it("finds no fault when only the gate was waited for", () => {
+    expect(faultOnTheWayIn(passed)).toBeNull();
+  });
+
+  it("names Games when it was waited for, and a place waited for after a match", () => {
+    expect(faultOnTheWayIn([opened, "place:waited:islands"])).toBe(waitedFor("place:waited:islands"));
+    expect(faultOnTheWayIn([...passed, "place:waited:home"])).toBe(waitedFor("place:waited:home"));
+  });
+
+  it("lets a phone wait for what it gave back for the match, but for nothing before it", () => {
+    const afterTheMatch = ["place:given-back", "place:waited:home", "place:waited:islands"];
+    expect(faultOnTheWayIn([...passed, ...afterTheMatch])).toBeNull();
+    expect(faultOnTheWayIn([opened, "place:waited:islands", ...afterTheMatch])).toBe(waitedFor("place:waited:islands"));
+  });
+
+  it("finds a fault when the first screen lifted before Games stood, however late Games was pressed", () => {
+    expect(faultOnTheWayIn(["place:opened-with:home,shop", "place:waited:gate"])).toBe(
+      "the first screen lifted before Games stood: place:opened-with:home,shop",
+    );
+  });
+
+  it("finds a fault when the client does not report what stood", () => {
+    expect(faultOnTheWayIn(["place:waited:gate"])).toBe(
+      "the client did not report which places stood as the first screen lifted",
+    );
   });
 });

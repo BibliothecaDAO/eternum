@@ -208,18 +208,19 @@ it("builds the places whose files are in while a slower one still loads", async 
   launcher.leaveLand();
 });
 
-it("holds the one place it is told to through a match, and gives every other back", async () => {
+it("keeps Home and all its neighbours through the gate and a match, and gives everything back when it leaves", async () => {
   settleQuality("balanced");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
-  const [home, gate] = [placeOf(() => {}), placeOf(() => {})];
-  await launcher.goTo(home);
+  const opening = Array.from({ length: 6 }, () => placeOf(() => {}));
+  const gate = placeOf(() => {});
+  await launcher.prepareCovered(opening, () => {});
+  await launcher.goTo(opening[0]!);
   await launcher.goTo(gate);
-  launcher.leaveLand(home);
-  expect([home, gate].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 1]);
-  expect((await launcher.goTo(home))?.scene).toBe(home.scene);
-  expect(home.built).toHaveBeenCalledTimes(1);
+  launcher.pause();
+  for (const files of [...opening, gate]) expect((await launcher.goTo(files))?.scene).toBe(files.scene);
+  expect([...opening, gate].map(({ built }) => built.mock.calls.length)).toEqual([1, 1, 1, 1, 1, 1, 1]);
   launcher.leaveLand();
-  expect(home.disposed).toHaveBeenCalledTimes(1);
+  expect([...opening, gate].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 1, 1, 1, 1, 1, 1]);
 });
 
 it("opens the first place when another could not be prepared", async () => {
@@ -273,14 +274,14 @@ it("never gives back a place already seen to build one ahead", async () => {
 it("gives back a place never seen before the one just left", async () => {
   settleQuality("balanced");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
-  const [home, islands, gate, ...far] = Array.from({ length: 7 }, () => placeOf(() => {}));
+  const [home, islands, gate, ...far] = Array.from({ length: 8 }, () => placeOf(() => {}));
   await launcher.goTo(home!);
   await launcher.buildAhead(nearOf(islands!, ...far), () => true);
   await launcher.goTo(islands!);
   await launcher.goTo(gate!);
   await launcher.goTo(home!);
   expect(home!.built).toHaveBeenCalledTimes(1);
-  expect(far.map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 0, 0, 1]);
+  expect(far.map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 0, 0, 0, 1]);
   launcher.leaveLand();
 });
 

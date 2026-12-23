@@ -3,12 +3,13 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const rpc = vi.hoisted(() => ({ fail: false, hang: false, held: 9n * 10n ** 17n }));
+const rpc = vi.hoisted(() => ({ fail: false, hang: false, held: 9n * 10n ** 17n, reads: 0 }));
 
 vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/l2-rpc")>()),
   l2Provider: () => ({
     callContract: async () => {
+      rpc.reads += 1;
       if (rpc.fail) throw new Error("RPC 429");
       return rpc.hang ? new Promise<string[]>(() => undefined) : [String(rpc.held), "0"];
     },
@@ -16,6 +17,7 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
 }));
 
 const { L2_LORDS } = await import("@/runtime/l2-rpc");
+const { invalidateWalletBalances } = await import("./token-balance");
 const { useLordsBalance } = await import("./use-lords-balance");
 
 const seen: string[] = [];
@@ -44,6 +46,7 @@ const read = async (owner: string | null) => {
 afterEach(() => {
   rpc.fail = false;
   rpc.hang = false;
+  rpc.reads = 0;
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -58,6 +61,56 @@ it("says the read failed, and logs it, when the node does not answer", async () 
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   expect(await read("0x7")).toBe("failed");
   expect(logged).toHaveBeenCalledWith("token_balance_read_failed", L2_LORDS, expect.any(Error));
+});
+
+it("reads the amount once while it is shown, and again after a payment", async () => {
+  vi.useFakeTimers();
+  seen.length = 0;
+  const root = createRoot(document.createElement("div"));
+  const client = new QueryClient();
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <Reading owner="0x7" />
+      </QueryClientProvider>,
+    ),
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+  });
+  expect(seen.at(-1)).toBe(String(rpc.held));
+  expect(rpc.reads).toBe(1);
+  await act(async () => {
+    await invalidateWalletBalances(client);
+  });
+  expect(rpc.reads).toBe(2);
+  act(() => root.unmount());
+});
+
+it("reads a failed amount again until the node answers, then stops", async () => {
+  vi.useFakeTimers();
+  rpc.fail = true;
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  seen.length = 0;
+  const root = createRoot(document.createElement("div"));
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Reading owner="0x7" />
+      </QueryClientProvider>,
+    ),
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1_000);
+  });
+  expect(seen.at(-1)).toBe("failed");
+  rpc.fail = false;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+  });
+  expect(seen.at(-1)).toBe(String(rpc.held));
+  expect(rpc.reads).toBe(2);
+  act(() => root.unmount());
 });
 
 it("fails a read that never answers, instead of reading forever", async () => {
