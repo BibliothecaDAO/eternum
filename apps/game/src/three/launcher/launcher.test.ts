@@ -127,6 +127,7 @@ it("holds two places on Low, giving back the one left longest ago before it buil
 
 it("lets the match open when it is ready before the gate stands", async () => {
   settleQuality("balanced");
+  screen(true);
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [islands, gate] = [placeOf(() => {}), placeOf(() => {})];
   let gateIsBuilt = () => {};
