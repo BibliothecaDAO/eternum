@@ -262,7 +262,7 @@ const besideEachOther = (view: FrameView, sides: readonly Standing[], width: num
       rightNodes.length > 0 &&
         (panelRight ? { ...columnOf(rightNodes), width: rightPanel } : columnOf(rightNodes, [0, BADGE_ROOM, 0, 0])),
     ],
-    { align: top ? "start" : "end" },
+    { width, align: top ? "start" : "end" },
   );
 };
 
@@ -305,8 +305,8 @@ const uprightFrame = (
   const underNotice = view.noticeFoot > 0 ? Math.max(0, view.noticeFoot + UNDER_BAR_GAP - barFoot) : 0;
   const menuAtTheTop = isMenuAtTheTop(view, seats);
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner);
-  const under = column(bandOf(view, tops.filter(inside), inner, height), { width: inner, gap: UNDER_BAR_GAP });
-  const above = column(bandOf(view, feet.filter(inside), inner, height).toReversed(), { width: inner, gap: GAP });
+  const under = column(bandOf(view, tops.filter(inside), inner, height), { gap: UNDER_BAR_GAP });
+  const above = column(bandOf(view, feet.filter(inside), inner, height).toReversed(), { gap: GAP });
   const foot = typing ? 0 : safe.bottom;
   const bands = atBothEnds(
     column(

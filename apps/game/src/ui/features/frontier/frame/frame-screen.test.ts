@@ -125,7 +125,7 @@ it.each([
   );
   clear = drawn.clear;
   const edges = (label: string) => {
-    const part = drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
+    const part = drawn.surface.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
     return {
       left: pageLeft(part),
       right: pageLeft(part) + parseFloat(part.style.width),
@@ -294,7 +294,7 @@ describe("the Veil boss on the frame", () => {
   const drawnAt = (view: FrameView, width: number, height: number) => {
     const drawn = drawPart(look, frameScreen(look, view, width, height));
     clear = drawn.clear;
-    return (label: string) => drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!;
+    return (label: string) => drawn.surface.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
   };
 
   it("puts its bar at the top of a phone and the beaten boss's power right above the armies", () => {
