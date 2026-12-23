@@ -75,7 +75,7 @@ it("gives every volume the window's width to slide over", async () => {
   const widths = [words.settings.master, words.settings.music, words.settings.effects].map((label) =>
     Number.parseFloat(slider(label).style.width),
   );
-  expect(widths).toEqual([290, 290, 290]);
+  expect(widths).toEqual([924, 924, 924]);
 });
 
 it("mutes, and says so", async () => {

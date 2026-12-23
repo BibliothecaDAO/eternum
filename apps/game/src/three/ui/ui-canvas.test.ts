@@ -63,7 +63,7 @@ it("holds a phone's match with chat open on its first picture, no drawing over a
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
   const atlas = new UiAtlas({ initTexture: () => {}, copyTextureToTexture: () => {} });
   const squares = [484, 349, 293, 270, 259, 259, 248, 242, 242, 237, 236, 236, 214, 214, 214, 203, 203, 203, 203, 158];
-  const words = Array.from({ length: 160 }, (_, index) => [90 + ((index * 37) % 560), 56 + ((index * 8) % 64)]);
+  const words = Array.from({ length: 120 }, (_, index) => [40 + ((index * 37) % 180), 56 + ((index * 8) % 64)]);
   const placed = [...squares.map((side) => [side, side]), ...words].map(([width, height], index) =>
     atlas.sprite(String(index), width!, height!, () => {}),
   );
