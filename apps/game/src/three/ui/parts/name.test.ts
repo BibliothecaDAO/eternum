@@ -80,8 +80,7 @@ it("frames a name in its Glory's tier, spoken after it, and leaves the seal and 
 });
 
 it("cuts a long name inside its frame", () => {
-  view.show(() =>
-    row([name({ name: "Aldric of the northern shore and its islands", glory: "legend" })], { width: 120 }),
-  );
-  expect(parseFloat(surface.querySelector<HTMLElement>("[data-glory-tier]")!.style.width)).toBeLessThanOrEqual(120);
+  const long = name({ name: "Aldric of the northern shore and its islands", glory: "legend" });
+  view.show(() => column([row([long], { width: 120 })]));
+  expect(parseFloat(surface.querySelector<HTMLElement>("[data-glory-tier]")!.style.width)).toBe(120);
 });
