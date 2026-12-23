@@ -1125,7 +1125,9 @@ async function leaveBy(by, leave, { browser, owner }) {
   const page = browser.read(PAGE_LOADED_AT);
   leave();
   const reached = await theLauncher(browser, owner);
-  return { by, ...reached, loadedAgain: browser.read(PAGE_LOADED_AT) !== page };
+  if (browser.read(PAGE_LOADED_AT) !== page)
+    throw new Error(`${by} loaded the page again on its way to ${reached.path}`);
+  return { by, ...reached };
 }
 
 const LAUNCHER_PLACES = ["/", "/islands"];
@@ -1146,7 +1148,6 @@ function onTheAppPage({ played }) {
   if (played.missing) return failed(played.missing, played);
   if (!LAUNCHER_PLACES.includes(played.path))
     return failed(`${played.by} left for ${played.path}, not the launcher`, played);
-  if (played.loadedAgain) return failed(`${played.by} loaded the page again`, played);
   if (played.labels !== null) return failed("the game's label layer stays mounted on the launcher", played);
   return completed({ by: played.by, path: played.path });
 }
