@@ -31,11 +31,18 @@ export const fightPortrait = (
   border?: "good" | "bad",
 ): UiNode => {
   const mark = category && (beast ? beastMarkOf(category) : combatMarkOf(category));
-  return kitOf(look).portrait(iconUrl(art, 128), false, size, {
+  const face = {
     border,
-    ...(details ? unitDetailsTip(details, look) : {}),
-    marks: mark && { bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, tip: mark.tip, size: 20 } },
-  });
+    marks: mark && {
+      bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, tip: mark.tip, size: 20 as const },
+    },
+  };
+  return kitOf(look).portrait(
+    iconUrl(art, 128),
+    false,
+    size,
+    details ? { ...face, ...unitDetailsTip(details, look) } : face,
+  );
 };
 
 export const fightArena = (ours: FightSideView | undefined, theirs: FightSideView | undefined, look: HudLook): UiBox =>

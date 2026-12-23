@@ -140,16 +140,16 @@ const portraitOf = (
   look: HudLook,
 ): UiNode => {
   const combat = category && combatMarkOf(category);
-  return kitOf(look).portrait(iconUrl(art, 128), false, size, {
-    ...(unit ? unitDetailsTip(unit, look) : {}),
+  const face = {
     marks: {
-      bottomRight: combat && { iconUrl: iconUrl(combat.icon), label: combat.label, size: 20 },
+      bottomRight: combat && { iconUrl: iconUrl(combat.icon), label: combat.label, size: 20 as const },
       bottomLeft:
         ethereal === undefined
           ? undefined
-          : { iconUrl: iconUrl(reachMark(ethereal)), label: layerName(ethereal), size: 20 },
+          : { iconUrl: iconUrl(reachMark(ethereal)), label: layerName(ethereal), size: 20 as const },
     },
-  });
+  };
+  return kitOf(look).portrait(iconUrl(art, 128), false, size, unit ? { ...face, ...unitDetailsTip(unit, look) } : face);
 };
 
 const deleteQuestion = ({ busy, remove, cancel }: NonNullable<ArmyPanelView["asking"]>, look: HudLook): UiBox => {
