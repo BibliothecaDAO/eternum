@@ -27,10 +27,11 @@ const DRIFT = { x: 0.036, y: 0.045 };
 const SECOND = { scale: 2.1, x: -0.05, y: 0.035 };
 const GLINT = { finer: 3, pace: 2.3, touched: 0.35, band: 0.1, bright: 1.5 };
 const FIRELIGHT = { every: 7, crosses: 2.4, band: 0.2, bright: 0.5 };
-const LOW_MIST = { grey: 0.6, thick: 0.4 };
+const LOW_MIST = { grey: 0.3, thick: 0.5 };
+const EMBERS = { finer: 4.5, pace: 5, bright: 0.85 };
+const BURST = { spread: 0.42, climbs: 0.11, turns: 0.02, inner: 0.44, licks: 0.8 };
 const SPARKS = { cell: 88, rises: 9, sways: 6, size: 1.6, among: 0.35, bright: 0.8 };
 export const INSIDE_FOOT_LIGHT = 0.1;
-const FLARE = { across: 2, along: 0.18, rises: 0.09, finer: 5, near: 0.6, far: 1 };
 const RIM_PX = 9;
 const CLEAR_TOP = 0.2;
 const FEATHER = { reach: 1.4, ragged: 1.4 };
@@ -101,9 +102,11 @@ export const glintNode = (fields: GlintFields, clock: Node<"float">): Node<"vec4
   );
   const near = clamp(abs(slant.sub(mix(-FIRELIGHT.band, 1 + FIRELIGHT.band, walked))).div(FIRELIGHT.band), 0, 1);
   const firelight = smoothstep(0, 1, near.oneMinus()).mul(FIRELIGHT.bright).mul(across.w).mul(moves);
-  const low = max(drifting, firelight).mul(face);
+  const molten = smoothstep(0.42, 0.64, cloudAt(point.mul(EMBERS.finer), clock.mul(EMBERS.pace).mul(moves)));
+  const embers = molten.mul(face).mul(EMBERS.bright).mul(across.w);
+  const low = max(max(drifting.mul(face), embers), firelight.mul(max(face, metal.mul(0.7))));
   const high = max(resting, crossing);
-  const lowColour = mix(mix(light.rgb, vec3(0.82, 0.85, 0.84), LOW_MIST.grey), vec3(1, 0.82, 0.42), across.w);
+  const lowColour = mix(mix(light.rgb, vec3(0.82, 0.85, 0.84), LOW_MIST.grey), vec3(1, 0.86, 0.4), across.w);
   const colour = mix(lowColour, vec3(1, 0.95, 0.8), clamp(high.div(max(high.add(low), 0.001)), 0, 1));
   return vec4(colour, clamp(max(high, low), 0, 1).mul(light.a));
 };
@@ -152,32 +155,6 @@ export const insideNode = (fields: InsideFields, clock: Node<"float">): Node<"ve
   const age = clock.sub(abs(veil)).div(mix(MIST_SECONDS.closes, MIST_SECONDS.opens, opens));
   const covered = smoothstep(0, 1, clamp(clamp(age, 0, 1).oneMinus().mul(1.9).sub(cloud.mul(0.9)), 0, 1));
   return mix(vec4(colour, together), vec4(light.rgb, covered), step(0.001, abs(veil))).mul(vec4(1, 1, 1, face));
-};
-
-interface FlareFields {
-  local: Node<"vec2">;
-  half: Node<"vec2">;
-  point: Node<"vec2">;
-  light: Node<"vec4">;
-  heat: Node<"vec4">;
-  touch: Node<"vec4">;
-}
-
-export const flareNode = (fields: FlareFields, clock: Node<"float">): Node<"vec4"> => {
-  const { local, half, point, light, heat, touch } = fields;
-  const time = clock.mul(step(FROZEN_AT + 1, touch.z));
-  const around = local.y.atan(local.x).div(Math.PI * 2);
-  const out = length(local).div(min(half.x, half.y));
-  const tongue = (turns: number, along: number, rises: number) =>
-    texture(mistPicture(), vec2(around.mul(turns), out.mul(along).sub(time.mul(rises).fract()))).level(float(0)).r;
-  const wide = tongue(FLARE.across, FLARE.along, FLARE.rises);
-  const fine = tongue(FLARE.finer, FLARE.along * 2, FLARE.rises * 2);
-  const reach = mix(FLARE.near, FLARE.far, smoothstep(0.35, 0.7, wide.mul(0.6).add(fine.mul(0.4))));
-  const burns = clamp(out.div(reach), 0, 1).oneMinus().toVar();
-  const colour = mix(light.rgb, heat.rgb, smoothstep(0.12, 0.45, burns));
-  const white = mix(colour, vec3(1, 0.96, 0.84), smoothstep(0.45, 0.85, burns));
-  const sparks = sparksAt(point, time.mul(2)).mul(smoothstep(0.75, 1, out).oneMinus());
-  return vec4(white, max(smoothstep(0, 0.3, burns), sparks));
 };
 
 export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"float">): Node<"vec4"> => {
@@ -245,4 +222,37 @@ export const mistNode = (fields: MistFields, ratio: Node<"float">, clock: Node<"
   const over = vec4(mix(deep.rgb, light.rgb, cloud.mul(cloud).mul(0.5)), covered.mul(within));
 
   return mix(behind, over, step(0.001, abs(veil)));
+};
+
+interface BurstFields {
+  local: Node<"vec2">;
+  half: Node<"vec2">;
+  point: Node<"vec2">;
+  light: Node<"vec4">;
+  still: Node<"float">;
+}
+
+export const burstNode = (fields: BurstFields, clock: Node<"float">): Node<"vec4"> => {
+  const { local, half, point, light, still } = fields;
+  const time = clock.mul(step(FROZEN_AT + 1, still));
+  const at = local.div(half);
+  const far = length(at).toVar();
+  const way = at.div(max(far, 0.001));
+  const noise = (scale: number, pull: number, pace: number) =>
+    texture(
+      mistPicture(),
+      way.mul(scale).add(vec2(time.mul(BURST.turns).fract(), far.mul(pull).sub(time.mul(pace)).fract())),
+    ).level(float(0)).r;
+  const broad = smoothstep(0.34, 0.66, noise(BURST.spread, 0.1, BURST.climbs));
+  const thin = smoothstep(0.36, 0.64, noise(BURST.spread * 2.7, 0.16, BURST.climbs * 1.7));
+  const reach = broad.mul(0.6).add(thin.mul(0.4)).mul(BURST.licks).mul(0.85).add(BURST.inner);
+  const flame = smoothstep(0, 0.5, reach.sub(far)).toVar();
+  const heat = clamp(flame.mul(1.25).sub(far.mul(0.55)).add(thin.mul(0.15)), 0, 1).toVar();
+  const outer = light.rgb.mul(vec3(0.62, 0.42, 0.9));
+  const warm = mix(outer, light.rgb, smoothstep(0.05, 0.4, heat));
+  const colour = mix(warm, vec3(1, 0.93, 0.78), smoothstep(0.5, 0.95, heat));
+  const haze = smoothstep(0, 1, far.oneMinus()).mul(0.6);
+  const sparks = sparksAt(point.mul(1.3), time.mul(2.5)).mul(smoothstep(0, 0.3, far.oneMinus()));
+  const covered = max(max(flame, haze), sparks);
+  return vec4(mix(colour, vec3(1, 0.9, 0.62), sparks), covered.mul(light.a));
 };

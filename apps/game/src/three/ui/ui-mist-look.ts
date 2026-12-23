@@ -6,7 +6,7 @@ import { colorOf, type UiColor, withAlpha } from "./ui-node";
 import type { UiRendered } from "./ui-tile";
 
 export type UiMistTint = "surface" | LayerPlace | AspectId | "gold";
-type MistRole = "veil" | "panel" | "button" | "main" | "flare";
+type MistRole = "veil" | "panel" | "button" | "main" | "burst";
 
 export interface UiMist {
   tint: UiMistTint;
@@ -20,8 +20,8 @@ export interface UiMistLook {
   reach: number;
   simmer: number;
   firelit: boolean;
+  bursts: boolean;
   sparks: number;
-  flares: boolean;
   veils: boolean;
 }
 
@@ -45,7 +45,7 @@ const ROLES = {
   veil: { cloud: 0.95, pool: 1, glow: 0, reach: 56, simmer: 0 },
   panel: { cloud: 0.5, pool: 0.6, glow: 0.7, reach: 0, simmer: 0 },
   button: { cloud: 0, pool: 0, glow: 0.9, reach: 14, simmer: 1 },
-  flare: { cloud: 0, pool: 1, glow: 1, reach: 0, simmer: 0 },
+  burst: { cloud: 1, pool: 1, glow: 1, reach: 0, simmer: 0 },
   main: { cloud: 0, pool: 0.6, glow: 0.9, reach: 14, simmer: 0 },
 } as const satisfies Record<MistRole, { cloud: number; pool: number; glow: number; reach: number; simmer: number }>;
 
@@ -93,21 +93,11 @@ export const CROSSING_LIGHT = colorOf(HUD_COLORS.gold);
 
 export const MIST_TINTS = Object.keys(TINTS).map((name) => (/^\d$/.test(name) ? Number(name) : name)) as UiMistTint[];
 
-const burning = ({ light }: MistTones) => ({
-  deep: colorOf(light),
-  light: colorOf(light),
-  glow: CROSSING_LIGHT,
-});
-
-const tonesOn = (on: MistRole, tones: MistTones) => {
-  if (on === "flare") return burning(tones);
-  return on === "veil" || on === "panel" ? veiled(tones) : plain(tones);
-};
-
 export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
   const { cloud, pool, glow: shine, reach, simmer } = ROLES[on];
   const veils = on === "veil";
-  const { deep, light, glow } = tonesOn(on, TINTS[tint]);
+  const inside = on === "panel";
+  const { deep, light, glow } = veils || inside ? veiled(TINTS[tint]) : plain(TINTS[tint]);
   return {
     deep: withAlpha(deep, cloud),
     light: withAlpha(light, pool),
@@ -115,8 +105,8 @@ export const mistLookOf = ({ tint, on }: UiMist): UiMistLook => {
     reach,
     simmer,
     firelit: on === "main",
-    sparks: on === "panel" ? 1 : 0,
-    flares: on === "flare",
+    bursts: on === "burst",
+    sparks: inside ? 1 : 0,
     veils,
   };
 };

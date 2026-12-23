@@ -17,6 +17,6 @@ export const showcase = ({ key, iconUrl, size, tint }: ShowcaseOptions): UiBox =
     height: side,
     align: "center",
     justify: "center",
-    paint: { mist: { tint, on: "flare" } },
+    paint: { mist: { tint, on: "burst" } },
   });
 };

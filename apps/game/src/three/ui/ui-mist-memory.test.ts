@@ -89,11 +89,11 @@ it("lights only the main button at rest, and leaves the others dark until they a
   expect(atRest("button")).toEqual([false, false]);
 });
 
-it("burns only behind an object shown in its own window", () => {
-  const flares = (["veil", "panel", "button", "main", "flare"] as const).filter(
-    (on) => mistLookOf({ tint: "surface", on }).flares,
+it("burns only behind an object shown on its own", () => {
+  const bursts = (["veil", "panel", "button", "main", "burst"] as const).filter(
+    (on) => mistLookOf({ tint: "surface", on }).bursts,
   );
-  expect(flares).toEqual(["flare"]);
+  expect(bursts).toEqual(["burst"]);
 });
 
 it("spreads a button's light past its edge, and keeps a panel's inside", () => {
