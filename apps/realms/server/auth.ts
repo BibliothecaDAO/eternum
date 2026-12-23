@@ -142,6 +142,7 @@ export const createIdentityAuth = (
     basePath: "/api/auth",
     disabledPaths: ["/list-sessions", "/revoke-session", "/revoke-sessions", "/revoke-other-sessions"],
     database: env.DB,
+    rateLimit: { enabled: false },
     // A month, renewed by a day's use (account-rules.ts). Every session read comes from the database: a cached
     // copy of the account went stale for an hour after a wallet link or a name change made on another device.
     session: { expiresIn: SESSION_SECONDS, updateAge: SESSION_RENEWAL_SECONDS },

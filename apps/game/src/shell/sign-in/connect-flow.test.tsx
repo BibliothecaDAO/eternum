@@ -339,6 +339,27 @@ describe("Connect", () => {
     }
   });
 
+  it("says to wait a minute when many players share the address, on asking for a code and on entering it", async () => {
+    const busy = new IdentityRequestError(429, "too_many_sign_ins");
+    vi.spyOn(identityClient, "sendSignInCode").mockRejectedValueOnce(busy).mockResolvedValue(sentCode(300));
+    vi.spyOn(identityClient, "signInWithCode").mockRejectedValue(busy);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const ui = await mount("/results");
+    try {
+      await ui.ask();
+      await ui.type('input[autocomplete="email"]', "you@mail.test");
+      await ui.pressIn(words.signIn.sendCode);
+      expect(ui.container.textContent).toContain(words.signIn.networkBusy);
+      await ui.pressIn(words.signIn.sendCode);
+      expect(ui.container.textContent).not.toContain(words.signIn.networkBusy);
+      await ui.type('input[autocomplete="one-time-code"]', "111111");
+      await act(async () => {});
+      expect(ui.container.textContent).toContain(words.signIn.networkBusy);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
   it("stays shut for a player who already has a name and a payout wallet", async () => {
     useIdentitySessionStore.setState({
       status: "signed-in",

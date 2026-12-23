@@ -68,24 +68,29 @@ const labName = (account: keyof typeof LAB_NEW_ACCOUNTS) => (
   <NameNewAccount session={LAB_NEW_ACCOUNTS[account]} onClaimed={noop} onClose={noop} />
 );
 
+const labHandoff = (error: string | null) => (
+  <HandoffWindow
+    provider="google"
+    checking={false}
+    preparing={false}
+    error={error}
+    onCode={async () => false}
+    onRetry={noop}
+    onTyping={noop}
+    onClose={noop}
+  />
+);
+
 const LAB_CONNECT_STEPS = {
   start: () => labStart(),
   "start-refused": () => labStart({ error: labRefusal("social", "account_not_linked") }),
+  "start-busy": () => labStart({ error: labRefusal("social", "too_many_sign_ins") }),
   opening: () => labStart({ opening: "discord" }),
   code: () => labCode(null),
   "code-refused": () => labCode(labRefusal("code", "TOO_MANY_ATTEMPTS")),
-  handoff: () => (
-    <HandoffWindow
-      provider="google"
-      checking={false}
-      preparing={false}
-      error={null}
-      onCode={async () => false}
-      onRetry={noop}
-      onTyping={noop}
-      onClose={noop}
-    />
-  ),
+  "code-busy": () => labCode(labRefusal("code", "too_many_sign_ins")),
+  handoff: () => labHandoff(null),
+  "handoff-busy": () => labHandoff(labRefusal("handoff", "too_many_sign_ins")),
   name: () => labName("name"),
   "name-refused": () => labName("name-refused"),
   "name-email": () => labName("name-email"),
@@ -94,7 +99,7 @@ const LAB_CONNECT_STEPS = {
 export type LabConnectStep = keyof typeof LAB_CONNECT_STEPS;
 
 /** A sign-in refusal as the player reads it: the identity service's code through the app's own sentence for it. */
-const labRefusal = (action: "social" | "code", code: string) =>
+const labRefusal = (action: "social" | "code" | "handoff", code: string) =>
   failureSentence(action, new IdentityRequestError(400, code));
 
 /**

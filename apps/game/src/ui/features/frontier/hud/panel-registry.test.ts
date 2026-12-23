@@ -168,10 +168,13 @@ const LAB_WINDOW_SWEEP = {
 const LAB_CONNECT_SWEEP = {
   start: "shell-sign-in",
   "start-refused": "shell-sign-in",
+  "start-busy": "shell-sign-in",
   opening: "shell-sign-in",
   code: "sign-in-code",
   "code-refused": "sign-in-code",
+  "code-busy": "sign-in-code",
   handoff: "sign-in-handoff",
+  "handoff-busy": "sign-in-handoff",
   name: "sign-in-name",
   "name-refused": "sign-in-name",
   "name-email": "sign-in-name",

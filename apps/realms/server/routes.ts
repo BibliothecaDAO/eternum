@@ -121,14 +121,11 @@ export const routeIdentityRequest = async (
   const { pathname } = new URL(request.url);
   if (pathname.startsWith(`${SHARE_PATH}/`) && request.method === "GET")
     return handleSharedPage(request, { db: env.DB, cards: env.SHARE_CARDS, origin: env.BASE_URL }, platform.fetchPage);
-  const sendsCode = pathname === "/api/auth/email-otp/send-verification-otp";
-  const verifiesCode = ["/api/auth/sign-in/email-otp", "/api/auth/email-otp/check-verification-otp"].includes(pathname);
-  const requestsCodeAccess = request.method === "POST" && (sendsCode || verifiesCode);
-  if (requestsCodeAccess) {
-    const refusal = await codeAccess(env, request, sendsCode);
+  if (pathname.startsWith("/api/auth/")) {
+    const refusal = await refusedByAuthBudgets(env, request, pathname);
     if (refusal) return refusal;
-    if (sendsCode) return sendCodeWithExpiry(request, auth);
   }
+  if (pathname === SEND_CODE_PATH && request.method === "POST") return sendCodeWithExpiry(request, auth);
   if (pathname === "/api/auth/get-session" && request.method === "GET")
     return accountSession(request, auth, env.DB, platform.afterResponse);
   if (pathname === "/api/auth/providers" && request.method === "GET")
@@ -138,10 +135,7 @@ export const routeIdentityRequest = async (
   // Every provider's return (Apple's POST is turned into this GET by better-auth).
   if (pathname.startsWith("/api/auth/callback/") && request.method === "GET")
     return returnFromProvider(request, auth, env);
-  if (pathname === "/api/auth/social-handoff" && request.method === "POST") {
-    if (!(await withinPublicBudget(env, "sign-in-code", request))) return json({ error: "too_many_attempts" }, 429);
-    return claimSocialHandoff(request, env);
-  }
+  if (pathname === "/api/auth/social-handoff" && request.method === "POST") return claimSocialHandoff(request, env);
   if (WALLET_CALL_PATHS.has(pathname) && !(await withinPublicBudget(env, pathname, request)))
     return json({ error: "too_many_requests" }, 429);
   if (pathname.startsWith("/api/auth/")) return auth.handler(request);
@@ -369,24 +363,39 @@ const routeDirectoryShard = async (request: Request, env: IdentityEnv, platform:
 };
 
 /** Unauthenticated routes share one per-client budget, counted per route. */
-const withinPublicBudget = async (env: IdentityEnv, route: string, request: Request) => {
+const withinPublicBudget = (env: IdentityEnv, route: string, request: Request) =>
+  withinClientBudget(route === "directory" ? env.DIRECTORY_RATE_LIMIT : env.PUBLIC_RATE_LIMIT, route, request);
+
+const withinClientBudget = async (budget: RateLimit, route: string, request: Request) => {
   const client = request.headers.get("cf-connecting-ip") ?? "unknown";
-  const budget = route === "directory" ? env.DIRECTORY_RATE_LIMIT : env.PUBLIC_RATE_LIMIT;
   return (await budget.limit({ key: `${route}:${client}` })).success;
 };
 
-/** Each client and address may request only a few codes per minute. */
-const codeAccess = async (env: IdentityEnv, request: Request, sendsCode: boolean) => {
-  if (!(await withinPublicBudget(env, "sign-in-code", request))) return json({ error: "too_many_attempts" }, 429);
-  if (!sendsCode) return null;
+const SEND_CODE_PATH = "/api/auth/email-otp/send-verification-otp";
+
+const signInStepOf = (pathname: string): "ask" | "start" | "enter" | null => {
+  if (pathname === SEND_CODE_PATH) return "ask";
+  if (pathname === "/api/auth/sign-in/social") return "start";
+  return /^\/api\/auth\/(sign-in|email-otp|social-handoff)(\/|$)/.test(pathname) ? "enter" : null;
+};
+
+const refusedByAuthBudgets = async (env: IdentityEnv, request: Request, pathname: string): Promise<Response | null> => {
+  const step = signInStepOf(pathname);
+  const withinBudget = step
+    ? await withinClientBudget(env.SIGN_IN_RATE_LIMIT, `sign-in-${step}`, request)
+    : await withinClientBudget(env.DIRECTORY_RATE_LIMIT, pathname, request);
+  if (!withinBudget) return json({ error: step ? "too_many_sign_ins" : "too_many_requests" }, 429);
+  if (step === "ask" && !(await withinEmailBudget(env, request))) return json({ error: "too_many_codes" }, 429);
+  return null;
+};
+
+const withinEmailBudget = async (env: IdentityEnv, request: Request): Promise<boolean> => {
   const { email } = (await request
     .clone()
     .json()
     .catch(() => ({}))) as { email?: unknown };
   const address = typeof email === "string" ? email.trim().toLowerCase() : "";
-  if (address && !(await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${address}` })).success)
-    return json({ error: "too_many_codes" }, 429);
-  return null;
+  return !address || (await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${address}` })).success;
 };
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);

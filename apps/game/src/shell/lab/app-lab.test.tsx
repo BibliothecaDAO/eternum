@@ -111,9 +111,12 @@ const renderLab = async (path: string) => {
 it.each([
   ["connect/start", wordTable.signIn.sendCode],
   ["connect/start-refused", "has an account"],
+  ["connect/start-busy", wordTable.signIn.networkBusy],
   ["connect/opening", "Opening Discord…"],
   ["connect/code", LAB_SIGN_IN_EMAIL],
   ["connect/code-refused", "Too many tries. Request a new code."],
+  ["connect/code-busy", wordTable.signIn.networkBusy],
+  ["connect/handoff-busy", wordTable.signIn.networkBusy],
   ["connect/handoff", wordTable.signIn.handoff("google")],
   ["connect/name", wordTable.profile.save],
   ["connect/name-email", wordTable.signIn.pickName],

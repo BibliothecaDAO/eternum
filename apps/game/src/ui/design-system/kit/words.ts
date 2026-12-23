@@ -1853,6 +1853,8 @@ const SIGN_IN_WORDS = {
   tryAgain: (provider: SocialProvider) => `Try ${SIGN_IN_PROVIDER_NAMES[provider]} again`,
   /** On a phone, whose tap opened the Discord app: the same sign-in on Discord's website instead. */
   continueInBrowser: "Continue in browser",
+  networkBusy: "Too many people on your network are signing in right now, so wait a minute and try again.",
+  tooManyCodes: "You already asked for a few codes, so wait a minute before asking for a new one.",
 } as const;
 
 export const DESKTOP_APP_PLACES = ["play", "season", "cosmetics", "shop"] as const;
