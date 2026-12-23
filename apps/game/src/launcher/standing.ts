@@ -155,15 +155,29 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
     if (!isWanted()) return;
     const place = await walker.goTo(files, {
       loaded: () => useStandingPlace.setState(({ share }) => ({ share: Math.max(share, 0.8) })),
-      covered: () => useStandingPlace.setState({ standing: null, drawn: true }),
+      covered: () => {
+        performance.mark(`place:waited:${name}`);
+        useStandingPlace.setState({ standing: null, drawn: true });
+      },
     });
-    if (place && isWanted())
-      useStandingPlace.setState({ standing: { name, place }, drawn: true, opened: true, share: 1 });
+    if (!place || !isWanted()) return;
+    useStandingPlace.setState({ standing: { name, place }, drawn: true, opened: true, share: 1 });
+    if (others) await reportOpenedWith(walker);
   } catch (error) {
     console.error("launcher_place_failed", error);
     const trouble = error instanceof GraphicsBlockedError ? "blocked" : "failed";
     if (isWanted()) useStandingPlace.setState({ trouble });
   }
+}
+
+async function reportOpenedWith(walker: Launcher): Promise<void> {
+  const loaded = await Promise.allSettled(
+    OPENING_PLACES.map(async (place) => ({ place, files: await PLACE_FILES[place]() })),
+  );
+  const held = loaded.flatMap((load) =>
+    load.status === "fulfilled" && walker.holds(load.value.files) ? [load.value.place] : [],
+  );
+  performance.mark(`place:opened-with:${held.join(",")}`);
 }
 
 const entries = oneEntryAtATime(walkTo);
@@ -201,15 +215,17 @@ export function endTravelTo(name: PlaceName): void {
 export async function leaveLand(): Promise<void> {
   leavePlaces();
   useStandingPlace.setState({ opened: true });
-  if (launcher) await takeLauncherOff(launcher);
-  if (useStandingPlace.getState().wanted === null) useStandingPlace.setState({ drawn: false });
+  const walker = await launcher;
+  walker?.skipFirstScreen();
+  if (useStandingPlace.getState().wanted !== null) return;
+  if (IS_MOBILE) giveEveryPlaceBack(walker);
+  useStandingPlace.setState({ drawn: false });
 }
 
-async function takeLauncherOff(opened: Promise<Launcher>): Promise<void> {
-  void opened.then((walker) => walker.skipFirstScreen()).catch(() => undefined);
-  const [walker, home] = await Promise.all([opened, IS_MOBILE ? null : PLACE_FILES.home().catch(() => null)]);
-  if (useStandingPlace.getState().wanted === null) walker.leaveLand(home);
-}
+const giveEveryPlaceBack = (walker: Launcher | null): void => {
+  walker?.leaveLand();
+  performance.mark("place:given-back");
+};
 
 export const prepareNeighbours = (name: PlaceName): void => {
   void openLauncher()

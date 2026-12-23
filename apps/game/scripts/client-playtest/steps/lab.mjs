@@ -1183,6 +1183,23 @@ function onTheAppPage({ played }) {
   return completed({ by: played.by, path: played.path });
 }
 
+const PLACES_ENTERED = `JSON.stringify(performance.getEntriesByType("mark")
+  .map(({ name }) => name)
+  .filter((name) => name.startsWith("place:")))`;
+
+const OPENED_WITH = "place:opened-with:";
+
+export function faultOnTheWayIn(entered) {
+  const opened = entered.find((name) => name.startsWith(OPENED_WITH));
+  if (!opened) return "the client did not report which places stood as the first screen lifted";
+  if (!opened.slice(OPENED_WITH.length).split(",").includes("islands"))
+    return `the first screen lifted before Games stood: ${opened}`;
+  const givenBack = entered.indexOf("place:given-back");
+  const held = givenBack === -1 ? entered : entered.slice(0, givenBack);
+  const waited = held.filter((name) => name.startsWith("place:waited:") && name !== "place:waited:gate");
+  return waited.length ? `the player waited for a place on the way to the game: ${waited.join(", ")}` : null;
+}
+
 async function resumeFromHome({ browser, owner }) {
   const entry = await findGameEntry(browser, owner, SHEET_WAIT_MS * 6, LAB_FROM_HOME);
   browser.run(["click", ENTRY_BUTTON]);
@@ -1192,6 +1209,8 @@ async function resumeFromHome({ browser, owner }) {
     (shown) => shown?.labels > 0,
     LABELS_WAIT_MS,
   );
+  const fault = faultOnTheWayIn(browser.read(PLACES_ENTERED));
+  if (fault) throw new Error(fault);
   return { entry: entry.entry, onMap, labels };
 }
 
@@ -2412,7 +2431,7 @@ function armiesAnswerAtEveryZoom({ played }) {
 
 async function pressMerge({ browser }) {
   const before = browser.read(MERGE_STATE);
-  const merge = before.buttons.find((text) => text.startsWith("Merge into"));
+  const merge = before.buttons.find((text) => text.startsWith(wordAt("transferTroops.merge")));
   if (merge) browser.click(merge);
   const asked = await readUntil(
     () => browser.read(MERGE_STATE),

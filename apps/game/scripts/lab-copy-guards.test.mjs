@@ -24,7 +24,7 @@ const shown = (label) => `export const Card = () => <HudMedallion label=${JSON.s
 
 describe("a lab reads the labels the game shows from the words table", () => {
   it("refuses a game label typed again in a lab", async () => {
-    expect(await rulesHit(shown(wordAt("aspectPage.noFinisher")))).toEqual([LAB_COPY_RULE]);
+    expect(await rulesHit(shown(wordAt("cosmetics.needsRealmAspect")))).toEqual([LAB_COPY_RULE]);
   });
 
   it.each([
@@ -35,6 +35,8 @@ describe("a lab reads the labels the game shows from the words table", () => {
   });
 
   it("leaves the game's own components to the inline-phrase guard", async () => {
-    expect(await rulesHit(shown(wordAt("aspectPage.noFinisher")), "apps/game/src/ui/zz-guard-card.tsx")).toEqual([]);
+    expect(await rulesHit(shown(wordAt("cosmetics.needsRealmAspect")), "apps/game/src/ui/zz-guard-card.tsx")).toEqual(
+      [],
+    );
   });
 });

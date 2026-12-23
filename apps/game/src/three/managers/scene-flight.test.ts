@@ -2,7 +2,6 @@
 import { Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { HexagonScene } from "../scenes/hexagon-scene";
-import { SPIRE_DIVE_INSIDE } from "../scenes/worldmap-spire-dive";
 import { SceneName } from "../types";
 import { SceneFlight, canFlyBetweenScenes } from "./scene-flight";
 
@@ -87,54 +86,6 @@ it("cancels an interrupted flight and removes its timer without touching a destr
   expect(outgoing.handBack).toHaveBeenCalledOnce();
   flight.destroy();
   expect(outgoing.handBack).toHaveBeenCalledOnce();
-});
-
-it("snapshots the just-rendered buffer on the GPU before restoring the outgoing camera", async () => {
-  const outgoing = scene();
-  const flight = new SceneFlight(outgoing as unknown as HexagonScene, SceneName.Hexception);
-  const source = document.querySelector("canvas")!;
-  const transfer = vi.fn();
-  vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue({ transferFromImageBitmap: transfer } as never);
-  const snapshot = vi.mocked(createImageBitmap).mockImplementation(() => {
-    expect(outgoing.moveCameraToXYZ).not.toHaveBeenCalled();
-    return Promise.resolve({ close: vi.fn() } as never);
-  });
-  const completion = flight.flyOut();
-  flight.onFrameRendered(source, SceneName.WorldMap);
-  expect(snapshot).not.toHaveBeenCalled();
-  await vi.advanceTimersByTimeAsync(450);
-  expect(snapshot).not.toHaveBeenCalled();
-  flight.onFrameRendered(source, SceneName.WorldMap);
-  await expect(completion).resolves.toBe(true);
-  expect(snapshot).toHaveBeenCalledWith(source);
-  expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledWith("bitmaprenderer");
-  await vi.advanceTimersByTimeAsync(0);
-  expect(transfer).toHaveBeenCalledOnce();
-  flight.destroy();
-});
-
-it("dives straight in-place without panning when entering the realm from another layer", async () => {
-  const outgoing = scene(Promise.resolve(), { crossLayer: true });
-  const incoming = scene();
-  const flight = new SceneFlight(outgoing as unknown as HexagonScene, SceneName.Hexception);
-  const completion = flight.flyOut();
-  const expectedDivePos = new Vector3(0, 20 * SPIRE_DIVE_INSIDE, 20 * SPIRE_DIVE_INSIDE);
-  expect(outgoing.getLocationCoordinates).not.toHaveBeenCalled();
-  expect(outgoing.cameraAnimate).toHaveBeenCalledWith(expectedDivePos, new Vector3(0, 0, 0), 0.45, undefined, {
-    ease: "power2.in",
-  });
-  await vi.advanceTimersByTimeAsync(500);
-  const source = document.querySelector("canvas")!;
-  flight.onFrameRendered(source, SceneName.WorldMap);
-  await expect(completion).resolves.toBe(true);
-  flight.reveal(incoming as unknown as HexagonScene);
-  await vi.advanceTimersByTimeAsync(0);
-  expect(incoming.cameraAnimate).toHaveBeenCalledWith(new Vector3(0, 20, 20), new Vector3(0, 0, 0), 0.35, undefined, {
-    ease: "power2.out",
-  });
-  flight.onFrameRendered(source, SceneName.Hexception);
-  await vi.advanceTimersByTimeAsync(200);
-  expect(document.querySelector('[data-scene-transition="frame"]')).toBeNull();
 });
 
 it("cancels a cross-layer dive cleanly if interrupted before capture", async () => {

@@ -367,7 +367,7 @@ it("the map's actual transfer selection shows the survivor before the player con
     expectMergePreview();
     expect(swap).not.toHaveBeenCalled();
     const confirm = [...host.querySelectorAll("button")].find(
-      (button) => button.textContent === "Merge into 500 Knights",
+      (button) => button.textContent === words.transferTroops.merge,
     )!;
     await act(async () => confirm.click());
     expect(swap).not.toHaveBeenCalled();

@@ -44,13 +44,13 @@ class Box:
         return str(path)
 
     def do_ps(self, arguments):
-        if "--format" in arguments:
-            return "\n".join(f"{name.split('-')[1]} image" for name in self.known)
-        if "--all" in arguments:
+        if "--all" in arguments or "-aq" in arguments:
             return "\n".join(self.known)
         return "\n".join(self.serving)
 
-    def do_inspect(self, _):
+    def do_inspect(self, arguments):
+        if "--format" in arguments:
+            return "\n".join(f"{name.split('-')[1]} image" for name in arguments[2:])
         return '["--base-path=/data"]'
 
     def do_run(self, arguments):
@@ -337,6 +337,23 @@ class RestoredChainTest(unittest.TestCase):
         self.restored(100)
         limits = [self.started[0][self.started[0].index(flag) + 1] for flag in ("--memory", "--memory-swap")]
         self.assertEqual(limits, [backup.RESTORE_TEST_MEMORY] * 2)
+
+
+class CapturedImagesTest(unittest.TestCase):
+    NODE = f"ghcr.io/madara-alliance/madara@sha256:{'4' * 64}"
+
+    def docker_output(self, arguments):
+        if arguments[0] == "ps":
+            return "node-id\nherald-id" if "label=com.docker.compose.project=shard" in arguments else ""
+        self.assertEqual(arguments[3:], ["node-id", "herald-id"])
+        named = {"{{.Config.Image}}": (self.NODE, f"sha256:{'5' * 64}"), "{{.Image}}": ("sha256:local-1", "sha256:local-2")}
+        node, herald = named[arguments[2].split()[-1]]
+        return f"madara {node}\nherald {herald}"
+
+    def test_a_copy_names_its_images_so_that_another_machine_can_download_them(self):
+        with patch.object(backup, "docker_output", side_effect=self.docker_output):
+            self.assertEqual(backup.service_images("shard"), {"madara": self.NODE, "herald": f"sha256:{'5' * 64}"})
+            self.assertEqual(backup.service_images("no-shard"), {})
 
 
 class RestoreCommandTest(unittest.TestCase):

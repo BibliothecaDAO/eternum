@@ -75,6 +75,10 @@ export class Launcher {
     window.addEventListener("resize", () => this.fitCamera());
   }
 
+  holds(files: PlaceFiles): boolean {
+    return Boolean(this.keptPlaceOf(files));
+  }
+
   async prepareCovered(places: readonly PlaceFiles[], told: (share: number) => void): Promise<void> {
     const turn = ++this.turn;
     const isWanted = () => this.turn === turn;
@@ -167,10 +171,10 @@ export class Launcher {
     this.screen.standPlace(false);
   }
 
-  leaveLand(held: PlaceFiles | null = null): void {
+  leaveLand(): void {
     this.pause();
-    this.standing = (held && this.keptPlaceOf(held)) ?? null;
-    this.keepOnly(this.standing ? 1 : 0);
+    this.standing = null;
+    this.keepOnly(0);
     this.loads.forEach((_loading, files) => files.forget());
     this.loads.clear();
   }

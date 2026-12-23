@@ -11,6 +11,7 @@ import {
   structureValue,
 } from "../../../contracts/l3/world-native/codec/fixtures";
 import setFixture from "../../../contracts/l3/world-native/schema/fixtures/row-set.json";
+import { isScopedGameSyncModel } from "../../../packages/core/src/sync/model-manifest";
 import { aspects } from "../../../packages/types/src/constants/aspects";
 import { StructureType } from "../../../packages/types/src/constants/structures";
 import { stranger } from "./callers";
@@ -18,7 +19,7 @@ import { startFakeMadara } from "./fake-madara";
 import { canonical } from "./golden";
 import { out, own, seedCheckpoint, startHerald, type Postgres } from "./processes";
 import { CHAIN_ID, CHAIN_WORLD, chainBlock, chainDocument } from "./release-rules";
-import { homeRingAnswer, pageUrl, stateAfter, StreamClient, streamUrl } from "./streams";
+import { homeRingAnswer, pageUrl, stateAfter, StreamClient, streamUrl, type Subject } from "./streams";
 
 const GAME = "1";
 const START = 1_800_000_000;
@@ -242,6 +243,53 @@ async function coldEntryDifferences(base: string, slowChain: () => void): Promis
   ];
 }
 
+interface Reselection {
+  name: string;
+  from: { actor?: string };
+  visit?: string;
+}
+
+const RESELECTIONS: Reselection[] = [
+  { name: "a signed-out visit", from: {}, visit: PLAYER },
+  { name: "a sign-out", from: { actor: PLAYER } },
+];
+
+async function openedSubject(base: string, subject: Omit<Subject, "game">): Promise<StreamClient> {
+  const client = new StreamClient(streamUrl(base, { game: GAME, ...subject }));
+  own(() => client.kill());
+  client.open();
+  await until(() => client.snapshotEnded());
+  return client;
+}
+
+async function reselectionDifferences(base: string, { name, from, visit }: Reselection): Promise<string[]> {
+  const direct = await openedSubject(base, { visit });
+  const moved = await openedSubject(base, from);
+  moved.select(null, visit);
+  const scope = () => moved.messages.find((message) => message.type === "scope");
+  await until(() => moved.closes.length > 0 || scope() !== undefined);
+  [direct, moved].forEach((client) => client.kill());
+  const answer = scope();
+  if (!answer) return [`${name}: no scope came, closed ${moved.closes[0] ?? "never"}`];
+  const rows = answer.set as { model: string; key: string; value: unknown }[];
+  const shown = new Map(rows.map(({ model, key, value }) => [`${model}:${key}`, canonical(value)]));
+  const expected = new Map(
+    [...direct.state()].filter(([key]) => isScopedGameSyncModel(key.split(":")[0]!, answer.expedition === true)),
+  );
+  const unlike = [...new Set([...shown.keys(), ...expected.keys()])].filter(
+    (key) => shown.get(key) !== expected.get(key),
+  );
+  console.log(`${name}: ${shown.size} rows, opened directly ${expected.size}`);
+  return [
+    ...(answer.actor === undefined && answer.visit === visit
+      ? []
+      : [`${name}: answered for ${answer.actor} visiting ${answer.visit}`]),
+    ...(expected.size > 0 && unlike.length === 0
+      ? []
+      : [`${name}: ${unlike.length} of ${expected.size} rows unlike a stream opened there, e.g. ${unlike[0]}`]),
+  ];
+}
+
 const countsOf = (map: MapRows) => canonical(Object.fromEntries(ON_THE_MAP.map((name) => [name, map[name]!.length])));
 
 export async function seasonEndDifferences(postgres: Postgres): Promise<string[]> {
@@ -268,6 +316,9 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
     const player = openMap(herald.base, PLAYER);
     await until(() => player.snapshotEnded() && hasItsHomeRing(player));
     const played = mapOf(player);
+    const reselected = [];
+    for (const reselection of RESELECTIONS)
+      reselected.push(...(await reselectionDifferences(herald.base, reselection)));
     fake.setHead(WON + 1);
     await herald.untilConfirmed(WON + 1);
     await until(() => player.heard(WON + 1));
@@ -277,6 +328,7 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
     const rival = await firstOpened(herald.base, RIVAL);
     const differences = [
       ...cold,
+      ...reselected,
       ...(played.TileOpt!.length >= HOME_RING_TILES
         ? []
         : [`season end: the player's map holds ${countsOf(played)}, without its home ring`]),
