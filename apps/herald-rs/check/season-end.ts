@@ -242,6 +242,49 @@ async function coldEntryDifferences(base: string, slowChain: () => void): Promis
   ];
 }
 
+async function scopeSelected(
+  base: string,
+  opened: { actor?: string },
+  visit: string | null,
+): Promise<{ map: MapRows; answer: string }> {
+  const client = new StreamClient(streamUrl(base, { game: GAME, ...opened }));
+  own(() => client.kill());
+  client.open();
+  await until(() => client.snapshotEnded());
+  client.select(null, visit);
+  const scope = () => client.messages.find((message) => message.type === "scope");
+  await until(() => client.closes.length > 0 || scope() !== undefined);
+  client.kill();
+  const rows = (scope()?.set ?? []) as { model: string; key: string; value: unknown }[];
+  return {
+    map: mapRows(new Map(rows.map(({ model, key, value }) => [`${model}:${key}`, canonical(value)]))),
+    answer: client.closes[0] ?? canonical({ actor: scope()?.actor ?? null, visit: scope()?.visit ?? null }),
+  };
+}
+
+async function signedOutDifferences(base: string): Promise<string[]> {
+  const beside = new StreamClient(streamUrl(base, { game: GAME, visit: PLAYER }));
+  own(() => beside.kill());
+  beside.open();
+  await until(() => beside.snapshotEnded());
+  beside.kill();
+  const visited = await scopeSelected(base, {}, PLAYER);
+  const signedOut = await scopeSelected(base, { actor: PLAYER }, null);
+  console.log(
+    `signed out: a visit answered ${visited.answer} with ${countsOf(visited.map)}, a sign-out ${signedOut.answer}`,
+  );
+  return [
+    ...(visited.answer === canonical({ actor: null, visit: PLAYER }) &&
+    canonical(visited.map) === canonical(mapOf(beside))
+      ? []
+      : [`signed out: a visit got ${visited.answer} with ${countsOf(visited.map)}, not ${countsOf(mapOf(beside))}`]),
+    ...(signedOut.answer === canonical({ actor: null, visit: null }) &&
+    signedOut.map.ExplorerTroops!.length < visited.map.ExplorerTroops!.length
+      ? []
+      : [`signed out: a sign-out got ${signedOut.answer} with ${countsOf(signedOut.map)}`]),
+  ];
+}
+
 const countsOf = (map: MapRows) => canonical(Object.fromEntries(ON_THE_MAP.map((name) => [name, map[name]!.length])));
 
 export async function seasonEndDifferences(postgres: Postgres): Promise<string[]> {
@@ -268,6 +311,7 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
     const player = openMap(herald.base, PLAYER);
     await until(() => player.snapshotEnded() && hasItsHomeRing(player));
     const played = mapOf(player);
+    const signedOut = await signedOutDifferences(herald.base);
     fake.setHead(WON + 1);
     await herald.untilConfirmed(WON + 1);
     await until(() => player.heard(WON + 1));
@@ -277,6 +321,7 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
     const rival = await firstOpened(herald.base, RIVAL);
     const differences = [
       ...cold,
+      ...signedOut,
       ...(played.TileOpt!.length >= HOME_RING_TILES
         ? []
         : [`season end: the player's map holds ${countsOf(played)}, without its home ring`]),

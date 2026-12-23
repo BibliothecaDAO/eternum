@@ -301,7 +301,7 @@ impl Shared {
         .map_err(|error| error.to_string())?
     }
 
-    pub async fn select_actor(&self, session: u64, actor: String, visit: Option<String>) -> Result<(), String> {
+    pub async fn select_actor(&self, session: u64, actor: Option<String>, visit: Option<String>) -> Result<(), String> {
         let mut hub = self.streaming_hub().await?;
         let head = self.head();
         hub.select_actor(session, actor, visit, &self.view(&head))

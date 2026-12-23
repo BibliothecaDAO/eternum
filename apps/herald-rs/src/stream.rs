@@ -491,10 +491,10 @@ impl Hub {
         }
     }
 
-    pub fn select_actor(&mut self, session: u64, actor: String, visit: Option<String>, view: &View) -> Result<(), String> {
+    pub fn select_actor(&mut self, session: u64, actor: Option<String>, visit: Option<String>, view: &View) -> Result<(), String> {
         let Some(current) = self.sessions.get(&session) else { return Ok(()) };
         let game = self.states[&current.state].game;
-        let mut subscription = Subscription::new(Selection { game, actor: Some(actor.clone()), visit: visit.clone() });
+        let mut subscription = Subscription::new(Selection { game, actor: actor.clone(), visit: visit.clone() });
         let expedition = subscription.expedition(view)?;
         let snapshot = subscription.snapshot(view)?;
         let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
@@ -509,7 +509,10 @@ impl Hub {
                 set.extend(rows.iter().cloned());
             }
         }
-        let mut out = format!("{{\"type\":\"scope\",\"epoch\":{},\"seq\":{seq},\"actor\":{}", quoted(&self.states[&state].epoch), quoted(&actor));
+        let mut out = format!("{{\"type\":\"scope\",\"epoch\":{},\"seq\":{seq}", quoted(&self.states[&state].epoch));
+        if let Some(actor) = &actor {
+            out.push_str(&format!(",\"actor\":{}", quoted(actor)));
+        }
         if let Some(visit) = &visit {
             out.push_str(&format!(",\"visit\":{}", quoted(visit)));
         }

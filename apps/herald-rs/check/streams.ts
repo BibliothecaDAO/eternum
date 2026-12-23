@@ -13,11 +13,12 @@ export type Message = Record<string, unknown> & { type: string; seq?: number; ep
 export interface Subject {
   game: string;
   actor?: string;
+  visit?: string;
   models?: string[];
 }
 
-export const streamUrl = (base: string, { game, actor, models }: Subject) =>
-  heraldStreamUrl(base, { id: game, actor, models });
+export const streamUrl = (base: string, { game, actor, visit, models }: Subject) =>
+  heraldStreamUrl(base, { id: game, actor, visit, models });
 
 export const pageUrl = (base: string, { game, actor, models }: Subject) =>
   heraldUrl(base, "entry", { id: game, actor, models });
@@ -218,6 +219,10 @@ export class StreamClient {
     this.resumedFrom = this.messages.length;
     this.resumedAt = request.seq;
     this.open(request, false);
+  }
+
+  select(actor: string | null, visit: string | null = null) {
+    this.socket?.send(JSON.stringify({ type: "select_actor", actor, visit }));
   }
 
   kill() {
