@@ -156,7 +156,6 @@ describe("the Season page", () => {
   const shown = (store: NativeFactStore) => {
     giveTestPageAnInterfaceSurface();
     configManager.setActiveGame(1);
-    configManager.setStore(store);
     setActiveGame({ chainId: "SHARD", gameId: 1, name: "SHARD" });
     const root = createRoot(document.createElement("div"));
     act(() =>
@@ -211,7 +210,9 @@ describe("the Season page", () => {
   });
 
   it("draws the race and its players from the game's facts", () => {
-    const page = shown(fixture().store);
+    const { store } = fixture();
+    configManager.setStore(store);
+    const page = shown(store);
     expect(page.state).toBe("race");
     expect(page.text).toContain("64,000");
     expect(page.text).toContain("3,750");
