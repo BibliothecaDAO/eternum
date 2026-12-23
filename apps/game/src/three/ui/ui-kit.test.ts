@@ -28,6 +28,12 @@ it("sets a panel inside another on its own face, its edge tinted, and lights it 
   const chosen = panel({ face: "well", chosen: true, press, body: [] });
   expect([chosen.paint, chosen.hover]).toEqual([well.chosen, undefined]);
   expect([pressed.element, pressed.paint, pressed.hover]).toEqual([{ tag: "button", press }, quiet.rest, quiet.hover]);
+  const bare = panel({ face: "bare", press, body: [] });
+  expect([bare.element, bare.paint, bare.hover]).toEqual([
+    { tag: "button", press },
+    APP_LOOK.bare.rest,
+    APP_LOOK.bare.hover,
+  ]);
 });
 
 it("takes no press on a round button turned off, and shows it off", () => {

@@ -5,7 +5,7 @@ import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, image, row, text, type UiBox, type UiChildren, type UiColor, withAlpha } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiChildren, type UiColor } from "@/three/ui/ui-node";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -211,8 +211,17 @@ const oathCard = (card: OathCard, base: PickEffectBase, look: HudLook): UiBox =>
   const form = formOf(look);
   const color = aspectOf(id, look);
   const inside = width - CARD_SIDE[form] * 2;
-  const pressable = column(
-    [
+  const pressable = kitOf(look).panel({
+    face: "bare",
+    grow: 1,
+    gap: 6,
+    align: "center",
+    pad: [bar ? 0 : BAR_HEIGHT[form], CARD_SIDE[form], 12, CARD_SIDE[form]],
+    label,
+    tip,
+    press: shut ? undefined : press,
+    attributes: { ...attributes, ...(shut && { "aria-disabled": "true" }) },
+    body: [
       image(iconUrl(orderMeaning(id), 128), CREST[form], faded ? { opacity: FADED } : undefined),
       text(
         oathName(id),
@@ -226,22 +235,7 @@ const oathCard = (card: OathCard, base: PickEffectBase, look: HudLook): UiBox =>
       oathEffect(id, base, { width: inside, faded }, look),
       cue !== undefined && text(cue, type.badge, tone.bad, { align: "center" }),
     ],
-    {
-      grow: 1,
-      gap: 6,
-      align: "center",
-      pad: [bar ? 0 : BAR_HEIGHT[form], CARD_SIDE[form], 12, CARD_SIDE[form]],
-      paint: { fill: withAlpha(look.hover, 0), radius: look.radius.control },
-      hover: shut || chosen ? undefined : { fill: look.hover },
-      element: {
-        tag: "button",
-        label,
-        tip,
-        press: shut ? undefined : press,
-        attributes: { ...attributes, ...(shut && { "aria-disabled": "true" }) },
-      },
-    },
-  );
+  });
   return kitOf(look).panel({
     face: "panel",
     key: `oath-${id}`,
