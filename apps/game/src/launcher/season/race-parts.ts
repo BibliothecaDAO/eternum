@@ -13,7 +13,7 @@ import {
   type UiNode,
   unseen,
 } from "@/three/ui/ui-node";
-import { aspectMeaning, type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { type AspectCardData, shareOf } from "@/ui/features/frontier/aspect/aspect-status-model";
@@ -137,7 +137,7 @@ export const racePartsOf = (look: UiLook) => {
         row(
           [
             altarMark(card),
-            text(aspectName(aspectId), TYPE.heading, aspectTone(aspectId), { grow: 1, lines: 1 }),
+            text(aspectName(aspectId), TYPE.heading, TONE.ink, { grow: 1, lines: 1 }),
             text(label, TYPE.strong, TONE.ink),
           ],
           { gap: 8, align: "center" },
@@ -344,17 +344,13 @@ export const racePartsOf = (look: UiLook) => {
     return row([shown], { width: RANK_WIDTH, justify: "center" });
   };
 
-  const playerName = ({ face, own, sealed, gloryTier, order }: RosterRow): UiBox =>
+  const playerName = ({ face, own, gloryTier }: RosterRow): UiBox =>
     name({
       grow: 1,
       own,
       tint: own ? "good" : "ink",
       portraitUrl: face.portraitUrl,
-      seal: sealed ? { iconUrl: art("final-seal"), label: words.shop.sealHolder } : undefined,
       glory: gloryTier,
-      crest: order
-        ? { iconUrl: iconUrl(orderMeaning(order.orderId)), name: order.orderName, wordless: true }
-        : undefined,
       ...writtenPlayerName({ state: face.state, text: face.name }),
     });
 

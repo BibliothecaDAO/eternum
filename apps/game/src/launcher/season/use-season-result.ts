@@ -100,7 +100,7 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
   useReportedFailure("season", board.error);
   const { data: viewer } = useRealmsPlayer();
   const names = usePlayerNames();
-  const playerLink = usePlayerLink();
+  const playerLink = usePlayerLink(season && gameRefOf(season));
   if (!season) return null;
   const entries = board.data?.entries ?? [];
   const own = findOwnEntry(entries, viewer ?? null);
@@ -112,10 +112,8 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
       rank: entry.rank,
       aspect: orderAspect(entry.order),
       owner: entry.address,
-      sealed: entry.ancient_seal ?? false,
       gloryTier: undefined,
       own: entry === own,
-      order: orderOf(entry),
       figures: boardFigures(entry, standings.prize && (seasonPrizeOf(standings, entry.address) ?? 0)),
       face: faceOf(names, entry.address),
       open: playerLink(entry.address),

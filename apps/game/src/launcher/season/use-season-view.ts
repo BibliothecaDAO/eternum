@@ -123,7 +123,7 @@ const useSeason = () => {
 const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): RosterState => {
   const rosters = useAllAspectRosters(season && gameRefOf(season));
   const names = usePlayerNames();
-  const playerLink = usePlayerLink();
+  const playerLink = usePlayerLink(season && gameRefOf(season));
   const shown = aspects
     .map(({ id }, index) => ({ aspect: id, roster: rosters[index] }))
     .filter(({ aspect }) => board === 0 || aspect === board);

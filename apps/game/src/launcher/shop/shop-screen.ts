@@ -26,6 +26,7 @@ const SHELF_WIDTH = 700;
 const TALLEST_ON_PHONE = 490;
 const BESIDE_SHELF = 12;
 const NEXT_ROW_SHOWN = 60;
+const RIM_AIR = 3;
 const CODE = { phone: { width: 140, lift: 0 }, desktop: { width: 150, lift: 12 } } as const;
 const CODE_HEIGHT = 44;
 const SHEET_SIDES = 48;
@@ -99,8 +100,8 @@ const shelfPlace = (view: ShopView, links: ShopLinks, { width, phone }: PlaceScr
       ...overShelf,
       column(rows, {
         gap: SHELF_GAP,
-        pad: [0, BESIDE_SHELF, 0, 0],
-        scroll: { maxHeight: shelfHeightIn(rows, inside, room.foot - top - taken) },
+        pad: [RIM_AIR, BESIDE_SHELF, 0, 0],
+        scroll: { maxHeight: RIM_AIR + shelfHeightIn(rows, inside, room.foot - top - taken - RIM_AIR) },
       }),
     ],
     {

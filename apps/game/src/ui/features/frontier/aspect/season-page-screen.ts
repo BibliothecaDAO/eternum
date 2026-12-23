@@ -33,7 +33,6 @@ interface SeasonPageActions {
 }
 
 const WIDE_PAGE = 720;
-const ROOM_FOR_CRESTS = 375;
 const LOADING_ROWS = 6;
 const MOST_UNNAMED_ROWS = 3;
 
@@ -75,20 +74,11 @@ const raceBody = (view: SeasonRacePage, actions: SeasonPageActions, wide: boolea
     ],
     { gap: 12, grow: wide ? 1 : undefined },
   );
-  const board = column(
-    [gloryBoard(crestsWithin(view, space), actions, { phone: !wide }), ...unnamedRows(view, space)],
-    {
-      gap: 8,
-      grow: wide ? 1.4 : undefined,
-    },
-  );
+  const board = column([gloryBoard(view, actions, { phone: !wide }), ...unnamedRows(view, space)], {
+    gap: 8,
+    grow: wide ? 1.4 : undefined,
+  });
   return [wide ? row([race, board], { gap: 16, align: "start" }) : column([race, board], { gap: 12 })];
-};
-
-const crestsWithin = (view: SeasonRacePage, { width }: FrameSpace): SeasonRacePage => {
-  const { roster } = view;
-  if (width >= ROOM_FOR_CRESTS || roster.state !== "ready") return view;
-  return { ...view, roster: { ...roster, rows: roster.rows.map((row) => ({ ...row, order: null })) } };
 };
 
 const resultLine = ({ winner }: { winner: string | null }, { look }: FrameSpace): UiBox =>

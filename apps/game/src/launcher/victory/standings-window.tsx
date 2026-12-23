@@ -22,7 +22,7 @@ interface StandingsWindowProps {
 
 export const StandingsWindow = ({ places, own, onClose }: StandingsWindowProps) => {
   const names = usePlayerNames();
-  const playerLink = usePlayerLink();
+  const playerLink = usePlayerLink(null);
   useSmallWindow(
     smallWindow({
       title: words.app.results,

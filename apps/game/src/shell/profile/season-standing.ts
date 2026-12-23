@@ -2,14 +2,14 @@ import { catalogOrder } from "@bibliothecadao/types";
 
 import { findOwnEntry } from "@/ui/features/frontier/board/standings";
 
-import { isAspectSeason, useDirectory, useLeaderboard } from "../herald";
+import { type DirectoryGame, isAspectSeason, useDirectory, useLeaderboard } from "../herald";
 import { useOrderIntent } from "../play/order-intent";
 import { seasonPlayerHome } from "../season";
 import { chooseSeason } from "../season-pick";
 
-export const useSeasonStanding = (account: string, own: boolean) => {
+export const useSeasonStanding = (account: string, own: boolean, opened: DirectoryGame | null) => {
   const games = useDirectory().data?.games ?? [];
-  const season = chooseSeason(games, true);
+  const season = opened ?? chooseSeason(games, true);
   const aspectSeason = isAspectSeason(season);
   const board = useLeaderboard(season ?? null);
   const entries = board.data?.entries;
@@ -23,7 +23,7 @@ export const useSeasonStanding = (account: string, own: boolean) => {
 export type SeasonStanding = ReturnType<typeof useSeasonStanding>;
 
 export const useOwnSeasonStanding = (account: string) => {
-  const standing = useSeasonStanding(account, true);
+  const standing = useSeasonStanding(account, true, null);
   const { intent } = useOrderIntent();
   const chosenOrderId = intent.data?.order ?? null;
   const chosenOrder = chosenOrderId !== null ? catalogOrder(chosenOrderId) : null;

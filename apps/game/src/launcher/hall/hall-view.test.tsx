@@ -1,16 +1,28 @@
 import type { AccountHistory, AccountPartner, InvitedFriends, Session } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { SEAL_PRICE_CENTS, SHOP_PACKS } from "@bibliothecadao/eternum/game-client";
-import { formatDollars, formatOrdinal, rankName, sharedWords, StructureType } from "@bibliothecadao/types";
+import {
+  catalogOrder,
+  formatDollars,
+  formatOrdinal,
+  rankName,
+  sharedWords,
+  StructureType,
+} from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+interface RosterRead {
+  data?: { members: Record<string, unknown>[] };
+}
 
 const reads = vi.hoisted(() => ({
   games: [] as Record<string, unknown>[],
   results: { isError: false, isPending: false, error: null as Error | null, data: { games: [] as unknown[] } },
   guardian: null as Error | null,
-  rosters: [] as { data?: { members: Record<string, unknown>[] } }[],
+  rosters: [] as RosterRead[],
+  rosterOf: null as ((game: { gameId: number }) => RosterRead[]) | null,
   refetch: vi.fn(),
 }));
 vi.mock("@/shell/herald", async (importOriginal) => ({
@@ -25,7 +37,7 @@ vi.mock("@/shell/herald", async (importOriginal) => ({
   useDirectory: () => ({ isError: false, isPending: false, data: { games: reads.games } }),
   useRecentResults: () => ({ ...reads.results, refetch: reads.refetch }),
   useLeaderboard: () => ({ data: undefined }),
-  useAllAspectRosters: () => reads.rosters,
+  useAllAspectRosters: (game: { gameId: number } | null) => (game && reads.rosterOf?.(game)) ?? reads.rosters,
 }));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
@@ -36,7 +48,7 @@ import { answerWalletReads } from "@/shell/lab/lab-wallet";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { gameRefOf } from "@/shell/herald";
 import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
-import { resultsHref } from "@/shell/season-tab/results-link";
+import { gameKeyOf, resultsHref } from "@/shell/season-tab/results-link";
 import { linkWalletHref, PROFILE_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { purchaseSummary } from "@/shell/shop/fragment-payment";
@@ -114,6 +126,7 @@ afterEach(async () => {
   reads.results = { isError: false, isPending: false, error: null, data: { games: [] } };
   reads.guardian = null;
   reads.rosters = [];
+  reads.rosterOf = null;
   reads.refetch.mockReset();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -601,6 +614,43 @@ it("marks an Ancient Seal's holder with no game open, the player's own and anoth
   const without = await openHall("/p/qc7af5");
   await settled(() => expect(without.page.textContent).toContain(canonicalRealm(1).name));
   expect(marked(without.page)).toBe(false);
+});
+
+it("shows another player's Order and Seal from the season they were opened from, a finished one named by its title", async () => {
+  const finished = {
+    ...LIVE_SEASON,
+    game_id: 9,
+    season_number: 1,
+    status: "Settled",
+    clock: { start_main_at: 1, end_at: 2 },
+  };
+  const { order } = canonicalRealm(1);
+  reads.games = [LIVE_SEASON];
+  reads.results = { ...reads.results, data: { games: [finished] } };
+  reads.rosterOf = ({ gameId }) =>
+    gameId === finished.game_id
+      ? [{ data: { members: [{ owner: "0x111", realm_id: 1, glory: "0", ancient_seal: true }] } }]
+      : [{ data: { members: [] } }];
+  const { page } = await openHall(
+    `/p/qc7af5?season=${gameKeyOf({ chainId: finished.chainId, gameId: finished.game_id })}`,
+  );
+  await settled(() =>
+    expect(page.querySelector("[data-player-order]")?.textContent).toBe(catalogOrder(order).orderName),
+  );
+  expect(page.querySelector("[data-seal-holder]")).not.toBeNull();
+  expect(page.textContent).toContain(words.seasonNamed(1));
+  expect(page.textContent).not.toContain(words.hall.theirSeason);
+});
+
+it("shows another player's Order from the running season", async () => {
+  reads.games = [LIVE_SEASON];
+  reads.rosters = [{ data: { members: [{ owner: "0x111", realm_id: 1, glory: "0" }] } }];
+  const { page } = await openHall("/p/qc7af5");
+  const { order } = canonicalRealm(1);
+  await settled(() =>
+    expect(page.querySelector("[data-player-order]")?.textContent).toBe(catalogOrder(order).orderName),
+  );
+  expect(page.textContent).toContain(words.hall.theirSeason);
 });
 
 it("frames the player's name by their eternal Glory, their own and another's, and never one that is not known", async () => {
