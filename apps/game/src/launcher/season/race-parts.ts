@@ -58,6 +58,9 @@ const rowsInSight = (phone: boolean, height: number | undefined): number =>
 const rankRoomOf = (rows: readonly RosterRow[]): number =>
   Math.max(LEAST_RANK_ROOM, 2 + 9 * String(Math.max(...rows.map(({ rank }) => rank))).length);
 
+export const playersOf = ({ roster }: Pick<RaceBoard, "roster">): string | undefined =>
+  roster.state === "ready" ? formatCount(roster.players, words.count.player) : undefined;
+
 export const emptyBoardWords = (board: AspectId | 0): string =>
   board === 0 ? words.season.boardEmpty : words.season.aspectRosterEmpty(aspectName(board));
 
@@ -239,28 +242,29 @@ export const racePartsOf = (look: UiLook) => {
       phone,
       label: words.season.gloryLeaderboard,
       choices: [
-        { key: 0, label: words.season.allPlayers, iconUrl: art("crown") },
+        { key: 0, label: words.season.allPlayers, iconUrl: art("crown"), narrow: true },
         ...aspects.map(({ id, name }) => ({ key: id, label: name, iconUrl: art(aspectMeaning(id)) })),
       ],
       chosen: race.board,
       choose: actions.chooseBoard,
     });
 
-  const gloryBoard = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiBox =>
-    panel({
+  const gloryBoard = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiBox => {
+    const players = playersOf(race);
+    const head = players === undefined ? undefined : row([text(players, TYPE.label, TONE.muted, { lines: 1 })]);
+    return panel({
       title: race.cards.length > 0 ? words.season.gloryLeaderboard : words.standings,
       iconUrl: art("leaderboard"),
       flush: true,
       attributes: { "data-roster": String(race.board) },
-      body: [column(boardInside(race, actions, room), { gap: BOARD_GAP, pad: CARD_SIDES })],
+      body: [column(boardInside(race, actions, { head, ...room }), { gap: BOARD_GAP, pad: CARD_SIDES })],
     });
+  };
 
   const boardInside = (race: RaceBoard, actions: RaceActions, room: BoardRoom): UiChildren => {
-    const { roster, note, cards } = race;
+    const { note, cards } = race;
     return [
-      room.head ??
-        (roster.state === "ready" &&
-          text(formatCount(roster.players, words.count.player), TYPE.label, TONE.muted, { lines: 1 })),
+      room.head,
       note !== null && read(note),
       cards.length > 0 && boardTabs(race, actions, room.phone),
       ...rosterParts(race, actions, room),

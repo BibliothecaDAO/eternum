@@ -181,8 +181,11 @@ function pageAction(page: HallPage, { askCode, sendLords }: HallLinks): UiNode |
   return null;
 }
 
+const seasonsRealm = ({ own }: HallPlayer): string => (own ? words.hall.thisSeason : words.hall.theirSeason);
+
 const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallLinks): UiChildren => [
   playerHead(player),
+  player.endedSeason !== null && text(player.endedSeason, TYPE.strong, TONE.gold, { align: "center" }),
   (player.place !== null || player.glory !== null) &&
     row(
       [
@@ -200,7 +203,7 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
         key: "season-realm",
         lead: [icon(iconUrl("realm"), ROW_ICON)],
         title: player.realm.name,
-        detail: player.endedSeason ?? (player.own ? words.hall.thisSeason : words.hall.theirSeason),
+        detail: player.endedSeason === null ? seasonsRealm(player) : undefined,
         end: player.realm.rank === null ? undefined : [text(player.realm.rank, TYPE.strong, TONE.ink)],
       }),
   player.own && player.realm === "none" && button(words.homeStep.found, links.createRealm, { kind: "primary" }),
