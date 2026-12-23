@@ -59,9 +59,13 @@ it("keeps a drawing that runs past its box off the drawing beside it", () => {
   ]);
 });
 
-const paintDrawings = (count: number) => {
+const drawWithAnyPen = () => {
   const pen = new Proxy({}, { get: () => () => {}, set: () => true });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => pen) as never);
+};
+
+const paintDrawings = (count: number) => {
+  drawWithAnyPen();
   const complaints = vi.spyOn(console, "error").mockImplementation(() => {});
   const sheets: number[] = [];
   const canvas = new UiCanvas(
@@ -92,6 +96,7 @@ it("says so when even its largest picture cannot hold what a view shows", () => 
 });
 
 it("thins everything a view draws by the view's own opacity, a view within a view by both", () => {
+  drawWithAnyPen();
   const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, () => {});
   canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
   const paint = { fill: [1, 0, 0, 1], border: [0, 0, 1, 0.5], borderWidth: 2 } as const;
