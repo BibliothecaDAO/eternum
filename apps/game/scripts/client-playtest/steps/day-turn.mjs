@@ -1,3 +1,4 @@
+import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import sharp from "sharp";
 import { completed, failed, contextLossErrors } from "../evidence.mjs";
 import { readUntil, watchFor } from "../wait.mjs";
@@ -28,7 +29,11 @@ export const DAY_2_OUT_OF_REACH = {
   notice: wordAt("dayTotalsUnknown"),
 };
 
-const LAB_DAY_3_SITE = { col: 650, row: 850 };
+const { spacing: REALM_SPACING } = release.definition.settlement;
+
+const labSiteOnRow = (row) => ({ col: REALM_SPACING * 6.5, row: REALM_SPACING * row });
+
+const LAB_DAY_3_SITE = labSiteOnRow(8.5);
 
 const DAY_SUMMARY_WAIT_MS = 90_000;
 
@@ -278,7 +283,7 @@ export const LAB_SEASON_OPENS_STEPS = [
   { name: "into-day-1", play: waitForADayTurn(SEASON_OPENS_WAIT_MS), watchMs: 0, verify: dayOneTurnedOntoTheRealm },
 ];
 
-const LAB_DAY_1_SITE = { col: 650, row: 50 };
+const LAB_DAY_1_SITE = labSiteOnRow(0.5);
 
 const cameraOnTheFirstSite = cameraOnSite(LAB_DAY_1_SITE, "day-1");
 

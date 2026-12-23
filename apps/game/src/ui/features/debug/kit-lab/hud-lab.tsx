@@ -976,6 +976,7 @@ const LAB_STAGE_ORDER = [
 ] as const satisfies readonly FramePlaceName[];
 
 const LabStage = () => {
+  const desktop = useHudLayout() === "desktop";
   const [, placesChanged] = useReducer((count: number) => count + 1, 0);
   useEffect(() => {
     return framePlaces.follow(placesChanged);
@@ -984,8 +985,13 @@ const LabStage = () => {
     column(
       LAB_STAGE_ORDER.map((place) => {
         const part = framePlaces.partIn(place);
-        const widest = part?.size === "wide" ? LAB_WIDE_PAGE : LAB_SHEET;
-        return part?.build({ width: Math.min(width - 16, widest), height: height - 2 * LAB_BAR, look });
+        const rail = part?.size === "wide" ? LAB_WIDE_PAGE : LAB_SHEET;
+        const open = width - 16;
+        return part?.build({
+          width: desktop ? Math.min(open, rail) : open,
+          height: height - 2 * LAB_BAR,
+          look,
+        });
       }),
       {
         width,

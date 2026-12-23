@@ -193,7 +193,7 @@ const OBSERVE_EXPRESSION = `JSON.stringify({
     ({ world: "Realm", realm: "Map" })[document.querySelector('[aria-label="Places"] [data-switch]')?.dataset.switch] ??
     null,
   dialogs: [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.getAttribute("aria-label")),
-  panels: [...document.querySelectorAll("section.ui-panel[aria-label]")]
+  panels: [...document.querySelectorAll("section.ui-panel[aria-label], [data-kit-sheet][aria-label]")]
     .filter((panel) => panel.checkVisibility({ visibilityProperty: true }))
     .map((panel) => panel.getAttribute("aria-label")),
   pressed: [...document.querySelectorAll('button[aria-pressed="true"], [aria-label="Places"] [role="tab"][aria-selected="true"]')].map((button) => button.getAttribute("aria-label")),
