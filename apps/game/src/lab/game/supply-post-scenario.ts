@@ -17,7 +17,7 @@ import { reinforceScenario } from "./reinforce-scenario";
 import { revealedTile } from "./spire-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
 
-export const SUPPLY_POST = 711;
+const SUPPLY_POST = 711;
 const BOSS_POINTS = 13;
 const BOSS_TROOPS = 13_000n * RESOURCE_PRECISION_BIGINT;
 const BOSS_TROOPS_LEFT = 5_000n * RESOURCE_PRECISION_BIGINT;

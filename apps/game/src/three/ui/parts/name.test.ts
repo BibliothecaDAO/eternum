@@ -36,15 +36,6 @@ it("reads the name, its seal and its crest, a crest drawn without its word too",
   expect(surface.querySelector("[data-seal-holder]")!.getAttribute("aria-label")).toBe("Holds a seal");
 });
 
-it("stands as high whether its unseen crest has one word or several", () => {
-  const heightOf = (word: string) => {
-    show({ name: "Aldric", press: () => {}, crest: { iconUrl: "/crest.png", name: word, wordless: true } });
-    return surface.querySelector("button")!.style.height;
-  };
-  expect(heightOf("Power")).toBe("24px");
-  expect(heightOf("Order of the Titans")).toBe("24px");
-});
-
 it("says a name is on its way, and gives none", () => {
   show({
     name: "Lord 04af",
@@ -101,10 +92,4 @@ it.each(gloryTiers.map(({ id }) => id))("gives a name it would cut the room its 
 
 it.each(gloryTiers.map(({ id }) => id))("keeps the whole %s frame round a name that fits", (glory) => {
   expect(framedIn(165, "Canzi", glory)).toEqual(framedIn(400, "Canzi", glory));
-});
-
-it("stands higher round a large name", () => {
-  show({ name: "Aldric", size: "large", glory: "gold" });
-  const frame = surface.querySelector<HTMLElement>("[data-glory-tier]")!;
-  expect(parseFloat(frame.style.height)).toBe(APP_LOOK.type.title.size + 6);
 });

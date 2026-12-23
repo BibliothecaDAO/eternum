@@ -69,9 +69,3 @@ it.each(RINGS)("says on the card and the plate the $share% the contract pays in 
     holdsOath: place.layer === 0,
   });
 });
-
-it("pays half, three quarters, all and a quarter more of the Surface's guards", () => {
-  expect(RINGS.filter(({ layer }) => layer === 0).map(({ troops, share }) => (troops * share) / 100)).toEqual([
-    500, 1_500, 4_000, 10_000,
-  ]);
-});

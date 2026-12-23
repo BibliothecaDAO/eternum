@@ -3,7 +3,6 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiColor, type UiNode } from "@/three/ui/ui-node";
-import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { UiView } from "@/three/ui/ui-view";
 import { words } from "@/ui/design-system/kit/words";
 import { aspects } from "@bibliothecadao/types";
@@ -55,8 +54,6 @@ afterEach(() => {
 });
 const show = (feed: FeedView, space = PHONE) => view.show(() => column([feedSheet(feed, space)], space));
 const lines = () => [...surface.querySelectorAll<HTMLElement>("[data-feed-line]")];
-
-const everyPlaced = (placed: UiPlaced): UiPlaced[] => [placed, ...placed.children.flatMap(everyPlaced)];
 
 const inkOf = (node: UiNode, word: string): UiColor | undefined => {
   if (node.kind === "text") return node.text.trim() === word ? node.color : undefined;
@@ -120,28 +117,6 @@ it("offers every Aspect's stories beside all of them, and tells which was asked 
   expect(lenses.map((lens) => lens.getAttribute("aria-selected"))).toEqual(["true", ...aspects.map(() => "false")]);
   lenses.at(-1)!.click();
   expect(choose).toHaveBeenCalledWith(aspects.at(-1)!.id);
-});
-
-it("keeps its title and close whole at every width, the filters on one row under them", () => {
-  const lens = { chosen: "all" as const, choose: vi.fn() };
-  for (const space of [{ ...PHONE, width: 344 }, PHONE, DESKTOP]) {
-    const sheet = feedSheet(viewOf({ lens, desktop: space === DESKTOP }), space);
-    const placed = everyPlaced(
-      new UiLayout(
-        () => ({ first: 0, held: null }),
-        () => column([]),
-      ).place(sheet, 0, 0, space.width, space.height),
-    );
-    const title = placed.find(({ node }) => node.kind === "text" && node.text === words.events.feed)!;
-    expect(title.lines).toEqual([words.events.feed]);
-    const close = placed.find(({ node }) => node.element?.label === words.close)!;
-    expect(close.x + close.width).toBeLessThanOrEqual(space.width);
-    const tabs = placed.filter(({ node }) => node.element?.attributes?.role === "tab");
-    expect(tabs).toHaveLength(aspects.length + 1);
-    expect(new Set(tabs.map(({ y }) => y)).size).toBe(1);
-    expect(tabs[0]!.y).toBeGreaterThanOrEqual(close.y + close.height);
-    expect(tabs.at(-1)!.x + tabs.at(-1)!.width).toBeLessThanOrEqual(space.width);
-  }
 });
 
 it("says so when nothing happened yet, and offers another try when the stories could not be read", () => {

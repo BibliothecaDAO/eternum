@@ -12,7 +12,6 @@
   "apps/game/src/ui/design-system/kit/hud-sheet-queries.test.ts": 1,
   "apps/game/src/ui/design-system/kit/player-name-aspect-guard.test.ts": 1,
   "apps/game/src/ui/features/event-feed/notify-failures.test.ts": 1,
-  "apps/game/src/ui/features/frontier/hud/panel-registry.test.ts": 4,
   "apps/game/src/ui/features/settlement/construction/send-building.test.ts": 1,
   "apps/game/src/ui/features/world/hud/hud-tips.test.ts": 1,
   "apps/game/src/ui/features/world/hud/one-panel-callers.test.ts": 1,

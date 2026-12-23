@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { REALM_ASSETS, REALM_PATHS, realmModelIndex, isWonderModelPath } from "./realm-design";
 import { SEASON_ONE_REALM_KIT_LEVELS, aspectWonderKitPath } from "./realm-kit";
 import { getStructureModelPaths, isRealmModelPath, isSettlementModelPath } from "../constants/scene-constants";
-import { aspects, rankName, RealmLevels, StructureType } from "@bibliothecadao/types";
+import { aspects, rankName, RealmLevels, StructureType, sharedWords } from "@bibliothecadao/types";
 
 describe("picked realm series", () => {
   it("keeps the chain's zero-based level mapping and falls back to base realms when a wonder has no Aspect", () => {
@@ -30,7 +30,7 @@ describe("picked realm series", () => {
         expect(kitAsset.aspect).toBe(aspect);
         expect(kitAsset.level).toBe(level);
         expect(kitAsset.id).toBe(`wonder-${name.toLowerCase()}-${level}`);
-        expect(kitAsset.label).toBe(`Aspect Wonder · ${name} · ${rankName(level)}`);
+        expect(kitAsset.label).toBe(`${sharedWords.faction.one} Wonder · ${name} · ${rankName(level)}`);
         expect(kitAsset.path).toBe(aspectWonderKitPath(aspect, level));
         expect(isWonderModelPath(kitAsset.path)).toBe(true);
         expect(isRealmModelPath(kitAsset.path) && isSettlementModelPath(kitAsset.path)).toBe(true);

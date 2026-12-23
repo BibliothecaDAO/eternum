@@ -10,7 +10,7 @@ const gameRoot = fileURLToPath(new URL("../..", import.meta.url));
 const fixtures = fileURLToPath(new URL("./fixtures", import.meta.url));
 
 /** Runs the fixtures through the client's vitest config on one worker, so each file follows another on it. */
-const runFixturesOnOneWorker = () => {
+const runFixturesOnOneWorker = (files = fixtures, ...options: string[]) => {
   const out = mkdtempSync(path.join(tmpdir(), "file-boundary-"));
   try {
     spawnSync(
@@ -18,7 +18,8 @@ const runFixturesOnOneWorker = () => {
       [
         path.join(gameRoot, "node_modules/vitest/vitest.mjs"),
         "run",
-        fixtures,
+        files,
+        ...options,
         "--maxWorkers=1",
         "--minWorkers=1",
         "--reporter=json",
@@ -55,4 +56,11 @@ it("gives each file on a reused worker an empty performance timeline, ends a fil
   expect(files[0].message).toContain("@/game-entry-preload");
   expect(files[2].message).toContain("process.env.FILE_BOUNDARY_LEFT");
   expect(files[2].message).toContain('a "file-boundary-left" listener on process');
+}, 60_000);
+
+it("refuses a page in a pool where its timers would outlive it", () => {
+  const { files } = runFixturesOnOneWorker(path.join(fixtures, "timeline-dom-a.test.ts"), "--pool=threads");
+
+  expect(files.map(({ file, status }) => [file, status])).toEqual([["timeline-dom-a.test.ts", "failed"]]);
+  expect(files[0].message).toContain("PAGE_TEST_FILES");
 }, 60_000);

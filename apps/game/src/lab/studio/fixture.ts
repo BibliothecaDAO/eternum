@@ -80,9 +80,6 @@ const LAND: LandExtent = { colFrom: -8, rowFrom: -12, columns: 42, rows: 36 };
 
 export const STUDIO_CENTRE_SHIFT = -Math.min(LAND.colFrom, LAND.rowFrom);
 
-export const isOnLand = ({ col, row }: Hex): boolean =>
-  col >= LAND.colFrom && col < LAND.colFrom + LAND.columns && row >= LAND.rowFrom && row < LAND.rowFrom + LAND.rows;
-
 export const STUDIO_PLACES = (() => {
   const realm = { col: 7, row: 5 };
   const battleLine = [10, 11, 12, 13, 14].map((row) => ({ attacker: { col: 13, row }, defender: { col: 14, row } }));

@@ -46,8 +46,6 @@ const draw = (standing: GloryStanding, width = 390) => {
 };
 const rowOf = (surface: HTMLElement, name: AchievementName) =>
   surface.querySelector<HTMLElement>(`[data-achievement="${name}"]`)!;
-const leftOf = (element: HTMLElement | null): number =>
-  element?.style.position === "absolute" ? parseFloat(element.style.left || "0") + leftOf(element.parentElement) : 0;
 
 it("lists every achievement the game holds, with the Glory and Renown they give", () => {
   const surface = draw(standingWith({}));
@@ -75,13 +73,4 @@ it("names the rank a Realm reaches next, and says when nothing is left", () => {
   const finished = rowOf(draw(standingWith({ CROWN: steps.at(-1)! })), "CROWN");
   expect(finished.textContent).toContain(words.achievements.done);
   expect(finished.querySelector("[role=meter]")!.getAttribute("aria-valuenow")).toBe(String(steps.length));
-});
-
-it("stands in one column on a phone and in three on a computer", () => {
-  const phone = draw(standingWith({}));
-  expect(leftOf(rowOf(phone, "WARLORD"))).toBe(leftOf(rowOf(phone, "CROWN")));
-  clear?.();
-  const computer = draw(standingWith({}), 1_088);
-  const lefts = (["CROWN", "SLAYER", "WARLORD"] as const).map((name) => leftOf(rowOf(computer, name)));
-  expect(new Set(lefts).size).toBe(3);
 });

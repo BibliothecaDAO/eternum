@@ -1,4 +1,5 @@
 import react from "@vitejs/plugin-react";
+import { globSync, readFileSync } from "node:fs";
 import path from "path";
 import wasm from "vite-plugin-wasm";
 import { defineConfig } from "vitest/config";
@@ -12,6 +13,7 @@ import { realEngineTests } from "../../tooling/vitest/real-engine-tests";
 export const CLIENT_TEST_SETUP = [
   "../../tooling/vitest/wait-budget.ts",
   "./src/setupTests.ts",
+  "./src/test-isolation/page-timers.setup.ts",
   "./src/test-isolation/react-roots.setup.ts",
 ];
 
@@ -21,6 +23,28 @@ const NODE_TEST_FILES = [
   "build/**/*.test.ts",
   "scripts/**/*.test.mjs",
 ];
+
+const PAGE_TEST_FILES = [
+  "src/three/map-finish.test.ts",
+  "src/three/ui/**/*.test.ts",
+  "src/three/game-ui/*.test.ts",
+  "src/three/world-words.test.ts",
+  "src/three/scenes/worldmap-order-tip.test.ts",
+  "src/three/managers/hover-label-manager.test.ts",
+  "src/three/map-plates/map-plate-layer.test.ts",
+  "src/three/launcher/*.test.ts",
+  "src/three/scenes/hexception-nature-places.test.ts",
+  "src/three/managers/army-manager.defeated.test.ts",
+  "src/three/utils/project-hex-east-edge.test.ts",
+];
+
+const testsAskingForAPage = () =>
+  globSync(NODE_TEST_FILES, { cwd: __dirname }).filter((file) =>
+    readFileSync(path.join(__dirname, file), "utf8").includes("@vitest-environment jsdom"),
+  );
+
+const inPool = <Pool extends "vmThreads" | "threads">(pool: Pool, files: string[]) =>
+  files.map((file): [string, Pool] => [path.join(__dirname, file), pool]);
 
 function workerCap(cap: string | undefined) {
   return cap ? { maxWorkers: Number(cap), minWorkers: 1 } : {};
@@ -46,7 +70,10 @@ export default defineConfig({
     sequence: { shuffle: { files: false, tests: true }, seed: 1 },
     pool: "vmThreads",
     server: { deps: { inline: [/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?three\//] } },
-    poolMatchGlobs: NODE_TEST_FILES.map((glob): [string, "threads"] => [path.join(__dirname, glob), "threads"]),
+    poolMatchGlobs: [
+      ...inPool("vmThreads", [...PAGE_TEST_FILES, ...testsAskingForAPage()]),
+      ...inPool("threads", NODE_TEST_FILES),
+    ],
     poolOptions: { vmThreads: { memoryLimit: "1GB" } },
     // A test's `window` is jsdom's own here, so jsdom's requestAnimationFrame no longer runs on the faked setTimeout:
     // frames advance with the fake clock only when faked by name.
@@ -65,17 +92,7 @@ export default defineConfig({
     },
     environment: "jsdom",
     environmentMatchGlobs: [
-      ["src/three/map-finish.test.ts", "jsdom"],
-      ["src/three/ui/**/*.test.ts", "jsdom"],
-      ["src/three/game-ui/*.test.ts", "jsdom"],
-      ["src/three/world-words.test.ts", "jsdom"],
-      ["src/three/scenes/worldmap-order-tip.test.ts", "jsdom"],
-      ["src/three/managers/hover-label-manager.test.ts", "jsdom"],
-      ["src/three/map-plates/map-plate-layer.test.ts", "jsdom"],
-      ["src/three/launcher/*.test.ts", "jsdom"],
-      ["src/three/scenes/hexception-nature-places.test.ts", "jsdom"],
-      ["src/three/managers/army-manager.defeated.test.ts", "jsdom"],
-      ["src/three/utils/project-hex-east-edge.test.ts", "jsdom"],
+      ...PAGE_TEST_FILES.map((glob): [string, "jsdom"] => [glob, "jsdom"]),
       ...NODE_TEST_FILES.map((glob): [string, "node"] => [glob, "node"]),
     ],
     // The vm pool's file boundary comes after the common setup, which gives jsdom its performance timeline.
