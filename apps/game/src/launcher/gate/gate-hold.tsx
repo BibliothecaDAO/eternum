@@ -80,7 +80,7 @@ const gateHold = (
     case "refused":
       return hold(doorway.entering, blocker.line, big(words.back, "play", ways.leave, "primary"));
     case "devices":
-      return hold(doorway.entering, doorway.deviceLimit, big(doorway.removeDevice, "lock", ways.devices, "primary"));
+      return hold(doorway.entering, doorway.deviceLimit, big(doorway.removeDevice, "monitor", ways.devices, "primary"));
     case "removed":
       return (
         ways.removed && hold(doorway.entering, ways.removed.error ?? ways.removed.line, ...waysOutOf(ways.removed))
