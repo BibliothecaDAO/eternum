@@ -161,7 +161,7 @@ const leanOf = (hash: number): readonly [number, number] => {
 };
 const between = (from: number, to: number, share: number): number => from + (to - from) * share;
 
-export function noiseOver(x: number, y: number, cellsAcross: number): readonly [number, number, number] {
+function noiseOver(x: number, y: number, cellsAcross: number): readonly [number, number, number] {
   const [col, row] = [Math.floor(x), Math.floor(y)];
   const [u, v] = [x - col, y - row];
   const wrap = (cell: number) => ((cell % cellsAcross) + cellsAcross) % cellsAcross;

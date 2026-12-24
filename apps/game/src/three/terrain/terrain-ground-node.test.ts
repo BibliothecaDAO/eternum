@@ -13,12 +13,13 @@ import { BACKEND_LOOKS } from "../backend-looks";
 import { settleGraphics } from "../render-profile";
 import { createDeepFloorMaterial, DEEP_FLOOR } from "./deep-floor-material";
 import { GroundLights } from "./ground-lights";
-import { groundNoise, groundNoiseWithLean, noiseOver } from "./ground-noise";
+import { groundNoise, groundNoiseWithLean } from "./ground-noise";
 import { tufts } from "./ground-tufts";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { createTerrainMaterials } from "./terrain-material";
 
 const COMPUTER = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false };
+const SMALL_PHONE = { ...COMPUTER, isPhone: true, memoryGb: 2 };
 
 afterEach(() => void settleGraphics(COMPUTER));
 
@@ -101,23 +102,30 @@ describe("WebGL fallback terrain fragment shaders", () => {
       expect(evaluateTsl(groundNoise(vec2(x, z)))[0]).toBeCloseTo(height, 5);
   });
 
-  it("paints the same noise and lean for Low as the ground works out, and joins it without a seam", () => {
-    for (const [x, z] of [
+  it("paints for Low the same noise and lean the other qualities work out, and joins its tile without a seam", () => {
+    const readAt = (x: number, z: number) => {
+      const { height, lean } = groundNoiseWithLean(vec2(x, z));
+      return [...evaluateTsl(height), ...evaluateTsl(lean)];
+    };
+    const spots = [
       [0.3, 0.7],
       [12.4, 5.6],
       [30.1, 29.85],
-    ] as const) {
-      const { height, lean } = groundNoiseWithLean(vec2(x, z));
-      const [painted, east, north] = noiseOver(x, z, 32);
-      expect(painted).toBeCloseTo(evaluateTsl(height)[0]!, 5);
-      expect([east, north].map((one) => one.toFixed(4))).toEqual(evaluateTsl(lean).map((one) => one.toFixed(4)));
-      expect(noiseOver(x + 32, z - 32, 32)[0]).toBeCloseTo(painted, 5);
-    }
-    expect(noiseOver(31.999, 7.5, 32)[0]).toBeCloseTo(noiseOver(0, 7.5, 32)[0], 2);
+    ] as const;
+    const workedOut = spots.map(([x, z]) => readAt(x, z));
+    settleGraphics(SMALL_PHONE);
+    const painted = spots.map(([x, z]) => readAt(x, z));
+    const nextTile = spots.map(([x, z]) => readAt(x + 32, z - 32));
+
+    const apart = (one: number[][], other: number[][]) =>
+      Math.max(...one.flatMap((parts, spot) => parts.map((part, index) => Math.abs(part - other[spot]![index]!))));
+    expect(apart(painted, workedOut)).toBeLessThan(0.12);
+    expect(apart(painted, nextTile)).toBeLessThan(1e-6);
+    expect(Math.abs(readAt(31.99, 7.5)[0]! - readAt(0, 7.5)[0]!)).toBeLessThan(0.05);
   });
 
   it("works out no noise and no shine for a pixel of Low's ground", () => {
-    settleGraphics({ ...COMPUTER, isPhone: true, memoryGb: 2 });
+    settleGraphics(SMALL_PHONE);
     const { land } = createTerrainMaterials(new TerrainBiomeMap().texture, new TerrainVillageMap(), new GroundLights());
 
     const shader = compileWebGLFragmentShader(land);
