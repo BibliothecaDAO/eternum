@@ -48,6 +48,8 @@ import { useCallback, useMemo } from "react";
 
 import { words } from "@/ui/design-system/kit/words";
 
+import { toShownMinute } from "./shown-minute";
+
 export const ARMY_MODELS = [
   ...STAMINA_MODELS,
   "DeepArmy",
@@ -101,6 +103,7 @@ const readArmySummary = (
   const explorerId = safeInteger(army.explorer_id);
   const { stamina, nextRefill, secondsToFull } = armyBar(store, army, timestamp);
   const troops = troopCount(army.troops);
+  const drain = armyDrain(store, army, timestamp);
   return {
     explorerId,
     number: options?.number ?? armyNumber(army) ?? 1,
@@ -113,7 +116,7 @@ const readArmySummary = (
     secondsToFull,
     troops,
     ethereal: armyEtherealLayer(store, army.game_id, explorerId),
-    drain: armyDrain(store, army, timestamp),
+    drain: drain && { ...drain, secondsLeft: toShownMinute(drain.secondsLeft) },
   };
 };
 
@@ -223,7 +226,7 @@ export const armyBar = (
             snapshot.troops.refillsToday,
           )
         : undefined,
-    secondsToFull: stamina?.secondsUntilFull,
+    secondsToFull: toShownMinute(stamina?.secondsUntilFull),
   };
 };
 

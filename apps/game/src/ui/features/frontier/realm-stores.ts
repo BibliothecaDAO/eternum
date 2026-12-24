@@ -8,7 +8,7 @@ import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliotheca
 import { BuildingType, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { realmWait, type Stock } from "@/ui/design-system/kit/reasons";
-import { realmPerHour } from "./hud/army-order";
+import { madePerHour } from "./hud/army-order";
 import { standingBuildings } from "./production/store-makers";
 import { FRONTIER_STORES, STORE_KINDS, type StoreKind } from "./stores";
 
@@ -34,17 +34,17 @@ export const readRealmStore = (
   rules: ExpeditionRules,
   kind: StoreKind,
   clock: { now: number },
+  manager = new ResourceManager(store, safeInteger(realm.entity_id), realm.game_id),
 ): RealmStore => {
   const stock = FRONTIER_STORES[kind].resource;
   const realmId = safeInteger(realm.entity_id);
-  const manager = new ResourceManager(store, realmId, realm.game_id);
   const sharing = sharingStore(stock).map((resource) => {
     const held = manager.balanceWithProduction(clock.now, resource);
     return {
       resource,
       balance: knownAmount(held?.balance),
       isFull: held?.hasReachedMaxCapacity,
-      perHour: realmPerHour(store, realmId, resource, clock.now),
+      perHour: madePerHour(manager, resource, clock.now),
     };
   });
   const { balance, isFull, perHour } = sharing.find(({ resource }) => resource === stock)!;
@@ -146,9 +146,9 @@ export const readRealmStores = keepLastReading(
     realm: NativeRows["Structure"],
     rules: ExpeditionRules,
     now: number,
-  ): Record<StoreKind, RealmStore> =>
-    Object.fromEntries(STORE_KINDS.map((kind) => [kind, readRealmStore(store, realm, rules, kind, { now })])) as Record<
-      StoreKind,
-      RealmStore
-    >,
+  ): Record<StoreKind, RealmStore> => {
+    const manager = new ResourceManager(store, safeInteger(realm.entity_id), realm.game_id);
+    const readings = STORE_KINDS.map((kind) => [kind, readRealmStore(store, realm, rules, kind, { now }, manager)]);
+    return Object.fromEntries(readings) as Record<StoreKind, RealmStore>;
+  },
 );

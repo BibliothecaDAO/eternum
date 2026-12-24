@@ -1,5 +1,5 @@
 import { formatGameClock } from "@bibliothecadao/types";
-import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
+import { useReadingAtBlockTime } from "@/hooks/helpers/use-block-timestamp";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { isExplicitSpectateSession } from "./spectator-session";
@@ -33,7 +33,7 @@ export const actNowRefusal = (now: number = getBlockTimestamp().currentBlockTime
   refusalBefore(playOpensAt(), now);
 
 /** The same gate for a rendered control, live on the chain clock so it opens on its own. */
-export const useActNowRefusal = (): string | null => actNowRefusal(useNowSeconds());
+export const useActNowRefusal = (): string | null => useReadingAtBlockTime(actNowRefusal);
 
 /** For an order given outside a control (the map, a tap): true while play has not opened, telling the player when. */
 export const refusedBeforePlay = (): boolean => {

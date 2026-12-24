@@ -41,7 +41,7 @@ const { words } = await import("@/ui/design-system/kit/words");
 const { FrontierToday } = await import("./frontier-today");
 const { DrawnSheet } = await import("@/testing/frontier/drawn-sheet");
 const { InGame } = await import("@/testing/in-game");
-const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
+const { onGameSecond } = await import("@/testing/chain-clock");
 
 const RULES = {
   dayUnitSeconds: 100,
@@ -60,7 +60,7 @@ const inGame = (today: ReactNode) => (
 );
 
 const draw = () => {
-  useChainTimeStore.getState().anchor({ timestamp: NOW * 1_000 });
+  onGameSecond(NOW);
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

@@ -1,7 +1,5 @@
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
-import { useGame } from "@/hooks/context/game-context";
-import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts, useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useNativeFacts, useNativeSelection, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { type LordsReading, useLordsBalance } from "@/shell/value/use-lords-balance";
 import { usePayer } from "@/shell/value/use-payer";
 import { type HomeKind, isWonderPainting, realmSkinPainting } from "@/ui/design-system/home-icons";
@@ -12,6 +10,7 @@ import { type NativeFactStore, type NativeRows, safeInteger } from "@bibliotheca
 import { rankName } from "@bibliothecadao/types";
 import { useCallback } from "react";
 
+import { REALM_STORE_MODELS } from "../realm-stores";
 import { castleUpgradeRefusal } from "../upgrade/castle-upgrade";
 import { ACCOUNT_ITEM_MODELS, readRealmBag, type RealmBag } from "../value/shop-items";
 import type { RealmCardFacts, RealmRankUp } from "./realm-card-view";
@@ -55,15 +54,21 @@ export const useRealmCardFacts = (
 };
 
 const useRankUp = (own: NativeRows["Structure"] | null): RealmRankUp | undefined => {
-  const { setup } = useGame();
-  const tick = useCurrentDefaultTick();
   const levelUp = useRealmLevelUp(own ? safeInteger(own.entity_id) : null);
+  const refusal = useTickSelection(REALM_STORE_MODELS, (store: NativeFactStore, { defaultTick }: ChainTick) => {
+    const refused = own && levelUp && castleUpgradeRefusal(store, own, levelUp, defaultTick);
+    if (!refused) return undefined;
+    const { reason } = refused;
+    return {
+      need: reason.kind === "short" ? { of: reason.of, amount: reason.need } : undefined,
+      line: reasonLine(reason),
+    };
+  });
   if (!own || !levelUp || levelUp.mode === "max") return undefined;
-  const refusal = castleUpgradeRefusal(setup.store, own, levelUp, tick);
   return {
     name: rankName(levelUp.nextLevel),
-    need: refusal?.reason.kind === "short" ? { of: refusal.reason.of, amount: refusal.reason.need } : undefined,
-    refusal: refusal && reasonLine(refusal.reason),
+    need: refusal?.need,
+    refusal: refusal?.line,
     sending: levelUp.loading,
     onUpgrade: levelUp.ready || levelUp.loading ? levelUp.run : undefined,
   };
