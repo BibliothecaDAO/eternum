@@ -34,6 +34,7 @@ import {
 import type UniformNode from "three/src/nodes/core/UniformNode.js";
 
 import { WORLD_CHUNK_CONFIG } from "../constants/world-chunk-config";
+import { CANOPY_LIGHT } from "./terrain-canopy-light";
 import { type LowFlora, loadLowFlora, loadTerrainPropCatalog } from "./terrain-prop-asset-cache";
 import {
   type FloraShape,
@@ -90,7 +91,8 @@ interface PropPoolSlot {
 
 const WHOLE = ["near"] as const;
 const LIGHT = ["light"] as const;
-const FLAT = ["far", "shadow"] as const;
+const FLAT = ["far"] as const;
+const FLAT_WITH_SHADOW = ["far", "shadow"] as const;
 
 interface PropPool {
   archetype: TerrainPropArchetypeId;
@@ -227,7 +229,8 @@ export class TerrainPropPools {
     const { x, y, z } = this.lightFrom;
     const distance = Math.hypot(worldX - x, worldY - y, worldZ - z);
     if (distance < LIGHT_FROM) return WHOLE;
-    return distance < FAR_FROM ? LIGHT : FLAT;
+    if (distance < FAR_FROM) return LIGHT;
+    return castsShadow(archetype) ? FLAT_WITH_SHADOW : FLAT;
   }
 
   private createLowPools(scene: Group): void {
@@ -235,7 +238,7 @@ export class TerrainPropPools {
       for (const shape of LOW_FLORA_SHAPES) {
         this.createPool(archetype, shape, requireMesh(scene, `${archetype}-a-${shape}`));
       }
-      this.createPool(archetype, "shadow", requireMesh(scene, `${archetype}-a-light`));
+      if (castsShadow(archetype)) this.createPool(archetype, "shadow", requireMesh(scene, `${archetype}-a-light`));
     }
   }
 
@@ -255,7 +258,7 @@ export class TerrainPropPools {
     mesh.count = 0;
     mesh.visible = false;
     // Canopy shadows anchor close forests; overview skips their extra geometry pass.
-    const casts = shape !== "far" && getTerrainPropRole(archetype) === "canopy";
+    const casts = shape !== "far" && castsShadow(archetype);
     mesh.castShadow = casts && this.lod === "near";
     if (shape === "shadow") mesh.layers.set(SHADOW_ONLY_LAYER);
     mesh.receiveShadow = true;
@@ -359,6 +362,8 @@ export class TerrainPropPools {
     return requireMesh(this.catalogScene, archetype);
   }
 }
+
+const castsShadow = (archetype: TerrainPropArchetypeId): boolean => getTerrainPropRole(archetype) === "canopy";
 
 function requireMesh(scene: Group, name: string): Mesh {
   const object = scene.getObjectByName(name);
@@ -478,8 +483,10 @@ function createTerrainPropMaterial(
     .clamp(0, 1);
   const mossMask = ecology.y.mul(verticality.mul(0.5).add(0.35)).mul(snowMask.mul(0.8).oneMinus()).clamp(0, 1);
   const mossyColor = mix(picture ? texture(picture).rgb : vertexColor().rgb, color("#627858"), mossMask.mul(0.48));
-  const canopyLight = foliageWeight.mul(smoothstep(0.1, 0.85, normalGeometry.y)).mul(0.18);
-  const foliageColor = mix(mossyColor, color("#afc675"), canopyLight);
+  const canopyLight = foliageWeight
+    .mul(smoothstep(CANOPY_LIGHT.from, CANOPY_LIGHT.to, normalGeometry.y))
+    .mul(CANOPY_LIGHT.share);
+  const foliageColor = mix(mossyColor, color(CANOPY_LIGHT.colour), canopyLight);
   const rim = normalView.dot(positionViewDirection).clamp(0, 1).oneMinus().pow(3).mul(foliageWeight).mul(0.4);
   const rimmedColor = mix(foliageColor, color("#d6ee8c"), rim);
   material.colorNode = mix(rimmedColor, color("#d8e0df"), snowMask.mul(0.78));

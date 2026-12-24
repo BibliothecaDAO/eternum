@@ -131,6 +131,8 @@ describe("TerrainPropPools", () => {
       { name: "conifer-far", count: 3, castShadow: false, inPicture: true },
       { name: "conifer-shadow", count: 3, castShadow: true, inPicture: false },
     ]);
+    expect(light.object3d.getObjectByName("terrain-prop-pool:shrub-far")).toBeDefined();
+    expect(light.object3d.getObjectByName("terrain-prop-pool:shrub-shadow")).toBeUndefined();
     light.dispose();
   });
 
