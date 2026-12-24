@@ -69,6 +69,7 @@ const SHIELD =
 const SHIELD_WIDTH = 40 / 46;
 const HEXAGON_ACROSS = Math.sqrt(3) / 2;
 const HEXAGON_LINE = 2;
+const HEXAGON_ICON = 26 / 36;
 const RING_REACH = 41.5 / 44;
 const RING_ON_BUTTON = 0.8;
 const RING_THICKNESS = 3.5 / 44;
@@ -126,7 +127,8 @@ export const markOf = (look: UiLook) => {
     const isShield = shape === "shield";
     const width = isGem ? size * GEM_WIDTH : isShield ? size * SHIELD_WIDTH : size;
     const height = isGem ? size * GEM_HEIGHT : size;
-    const { icon, badgeOut } = SIZES[size];
+    const { icon: usualIcon, badgeOut } = SIZES[size];
+    const icon = shape === "hexagon" ? size * HEXAGON_ICON : usualIcon;
     const [right, bottom] = badge ? badgeOut : [0, 0];
 
     const edgeStrength = state === "faint" ? 0.5 : ring && !expanded ? 0.6 : 1;
