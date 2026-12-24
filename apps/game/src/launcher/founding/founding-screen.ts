@@ -26,6 +26,7 @@ export interface FoundingFacts {
 
 const FOOT = 10;
 const SHEET_ROOM = [6, 6, 6, 6] as const;
+const CLEAR_OF_BOLTS = 12;
 const LINE_SIDES = [0, 8, 0, 8] as const;
 const WIDTH = 440;
 const MARGIN = 16;
@@ -88,7 +89,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
         ),
       linkWallet && {
         ...button(words.homeStep.linkWallet, linkWallet, { kind: "quiet", size: "small" }),
-        width: sheetRoom,
+        width: sheetRoom - 2 * CLEAR_OF_BOLTS,
       },
     ],
   });

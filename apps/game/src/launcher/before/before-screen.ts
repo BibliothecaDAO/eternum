@@ -37,6 +37,7 @@ const CASTLE = { phone: 40, desktop: 52 };
 const NARROW = 380;
 const LINES = 720;
 const SIGN = 18;
+const REWARD = 316;
 const BACK_PLATE = { phone: 124, desktop: 150 } as const;
 
 const overScene = (line: string, tone: UiColor) => text(line, outlined(TYPE.strong), tone, { lines: 1 });
@@ -45,10 +46,16 @@ const ticketLine = (line: string) =>
   text(line, outlined(TYPE.strong), TONE.ink, { align: "center", element: { tag: "p" } });
 
 const signedLine = (signUrl: string, line: string) =>
-  row([image(signUrl, SIGN), text(line, outlined(TYPE.strong), TONE.ink, { shrink: true, element: { tag: "p" } })], {
-    gap: 6,
-    align: "center",
-  });
+  row(
+    [
+      image(signUrl, SIGN),
+      text(line, outlined(TYPE.strong), TONE.ink, { align: "center", shrink: true, element: { tag: "p" } }),
+    ],
+    {
+      gap: 6,
+      align: "center",
+    },
+  );
 
 const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
   row(
@@ -134,7 +141,11 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
               facts.isRegistered && signedLine(iconUrl("check"), words.preseason.registered),
               facts.isLinkUnknown && unknownLinkNotice(),
               facts.invite && signedLine(iconUrl("people"), facts.invite.line),
-              facts.invite?.reward && signedLine(iconUrl("fragment"), facts.invite.reward),
+              facts.invite?.reward &&
+                column([signedLine(iconUrl("fragment"), facts.invite.reward)], {
+                  width: Math.min(REWARD, within),
+                  align: "center",
+                }),
             ],
             { gap: 6, align: "center" },
           ),
