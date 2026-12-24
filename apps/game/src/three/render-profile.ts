@@ -15,7 +15,6 @@ export interface RenderVisualProfile {
 
 interface RenderProfile {
   maxFps: number;
-  standingPlaces: number;
   interfaceMoves: boolean;
   visuals: RenderVisualProfile;
 }
@@ -27,19 +26,16 @@ const ANIMATION = { animationCullDistance: 120 };
 const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
   low: {
     maxFps: 30,
-    standingPlaces: 2,
     interfaceMoves: false,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 512 },
   },
   balanced: {
     maxFps: 60,
-    standingPlaces: 7,
     interfaceMoves: true,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 2048 },
   },
   high: {
     maxFps: 60,
-    standingPlaces: 7,
     interfaceMoves: true,
     visuals: { ...ANIMATION, pixelRatio: 1.25, shadowMapSize: 1024, landShadowMapSize: 2048 },
   },
@@ -64,6 +60,13 @@ export function settleGraphics(device: GraphicsDevice): SettledGraphics {
   const preferences = readGraphicsPreferences(browserStorage, device);
   settled = { device, preferences, profile: createRenderProfile(preferences.quality, preferences.shadows) };
   return settled;
+}
+
+const PLACES_HELD = { phone: 2, computer: 7 } as const;
+
+export function placesHeld(): number {
+  if (!settled) throw new Error("The device is asked what it holds before the renderer chose its backend");
+  return settled.device.isPhone ? PLACES_HELD.phone : PLACES_HELD.computer;
 }
 
 export const settledGraphics = (): SettledGraphics | null => settled;
