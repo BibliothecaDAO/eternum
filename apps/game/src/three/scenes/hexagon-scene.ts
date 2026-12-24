@@ -87,7 +87,7 @@ export interface LabelOver {
   height: number;
 }
 
-const BLOW_HEIGHT = 0.7;
+const BLOW_HEIGHT = 0.4;
 const BLOW_LANDS_BEFORE_FOE = 0.4;
 const BLOW_SCALE = 1.8;
 

@@ -95,6 +95,8 @@ const RING_CAPACITY = 256;
 const MAX_DELTA_SECONDS = 0.05;
 const FLAME_INTERVAL_SECONDS = 0.055;
 const FLASH_LAYERS = 3;
+const FLASH_SIZE = 0.7;
+const FLASH_CLEARS_GROUND = 0.3;
 const WORLD_UP = new Vector3(0, 1, 0);
 
 class DefaultWorldFxRuntime implements WorldFxRuntime {
@@ -270,10 +272,10 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
         kind: "flame",
         lifetimeSeconds: 0.3,
         positionX,
-        positionY,
+        positionY: positionY + scale * FLASH_SIZE * FLASH_CLEARS_GROUND,
         positionZ,
         rotation: 0,
-        size: (scale * 0.7 * layer) / FLASH_LAYERS,
+        size: (scale * FLASH_SIZE * layer) / FLASH_LAYERS,
         spin: 0,
         tone: 1,
         velocityX: this.normal.x * 0.15,
