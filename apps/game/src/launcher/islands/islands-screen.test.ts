@@ -4,10 +4,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { WAYS } from "@/testing/place-ways";
 import type { IslandsPlace } from "@/three/launcher/islands";
+import type { PlaceScreen } from "@/three/launcher/place";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
 import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type IslandGame, type IslandsFacts, islandsScreen } from "./islands-screen";
@@ -134,29 +136,34 @@ it.each(SIZES)("leads back home from its own name, at $width wide", (screen) => 
 
 const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
 
-it.each(SIZES)("keeps a long failure notice off the page's edges at $width wide", (screen) => {
+const boxesOf = (facts: Partial<IslandsFacts>, screen: PlaceScreen): UiPlaced[] => {
   const layout = new UiLayout(
     () => ({ first: 0, held: null }),
     () => column([]),
   );
-  const failure = { line: "The shipping news of this harbour could not be read today, nor yesterday.", retry: vi.fn() };
-  for (const games of [FACTS.games, null]) {
-    const drawn = islandsScreen({ ...FACTS, games, failure }, screen, signsOverIslands);
-    const boxes = everyBox(layout.place(drawn, 0, 0, screen.width, screen.height));
-    const notice = boxes.find(({ node }) => node.element?.attributes?.role === "alert")!;
-    expect(notice.x).toBeGreaterThanOrEqual(8);
-    expect(notice.x + notice.width).toBeLessThanOrEqual(screen.width - 8);
-  }
-});
+  const drawn = islandsScreen({ ...FACTS, ...facts }, screen, signsOverIslands);
+  return everyBox(layout.place(drawn, 0, 0, screen.width, screen.height));
+};
+const boxKeyed = (boxes: UiPlaced[], key: string) => boxes.find(({ node }) => node.key === key)!;
 
 it.each(SIZES)("keeps its list of games above the bar at $width wide", (screen) => {
-  const layout = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  );
-  const drawn = islandsScreen({ ...FACTS, ...GAMES["five games"] }, screen, signsOverIslands);
-  const boxes = everyBox(layout.place(drawn, 0, 0, screen.width, screen.height));
+  const boxes = boxesOf(GAMES["five games"], screen);
   const list = boxes.find(({ node }) => node.kind === "box" && node.scroll !== undefined)!;
   const bar = boxes.find(({ node }) => node.element?.attributes?.role === "navigation")!;
   expect(list.y + list.height).toBeLessThanOrEqual(bar.y);
 });
+
+const UNREAD = { failure: { line: failureLine("results"), retry: vi.fn() } };
+
+it.each([...SIZES, { width: 360, height: 590, phone: true }])(
+  "stands a failed read whole on the page and clear of the islands' names at $width by $height",
+  (screen) => {
+    const boxes = boxesOf(UNREAD, screen);
+    const plate = boxKeyed(boxes, "failure");
+    const inside = everyBox(plate);
+    expect(Math.min(...inside.map(({ x }) => x))).toBeGreaterThan(0);
+    expect(Math.max(...inside.map(({ x, width }) => x + width))).toBeLessThan(screen.width);
+    for (const island of ["eternum", "blitz"])
+      expect(boxKeyed(boxes, island).y).toBeGreaterThanOrEqual(plate.y + plate.height);
+  },
+);

@@ -6,7 +6,7 @@ import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-i
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
-import { dailyQuests, questLine } from "@bibliothecadao/types";
+import { dailyQuests, questLine, rankName, RealmLevels } from "@bibliothecadao/types";
 
 import { QUEST_DOCK_CASES } from "./quest-dock-fixtures";
 import { QuestDockView, type QuestDockProps } from "./quest-dock-view";
@@ -153,6 +153,20 @@ describe("the quest dock", () => {
     expect(frame.surface.querySelector('[data-reward="Fragments"]')?.textContent).toBe(
       words.dayBanner.fragmentRewardShort({ min: 20, max: 40 }),
     );
+  });
+
+  it("names the way out before the loss when an upgrade makes room, and asks again as the plain warning does", () => {
+    const full = QUEST_DOCK_CASES["Quest done, storage full"];
+    const onCollect = vi.fn();
+    const city = rankName(RealmLevels.City);
+    draw({ ...full, reading: { ...full.reading, upgradeFirst: city }, onCollect });
+    expect(frame.surface.querySelector('[data-quest-cap-warning] [role="alert"]')?.textContent).toBe(
+      words.dayBanner.upgradeBeforeClaim(city, full.reading.overflow),
+    );
+    act(() => button(words.dayBanner.claim)!.click());
+    expect(onCollect).not.toHaveBeenCalled();
+    act(() => button(words.dayBanner.claim)!.click());
+    expect(onCollect).toHaveBeenCalledOnce();
   });
 
   it("warns before claiming at storage cap and guards Claim with a two-tap confirmation", () => {

@@ -46,6 +46,10 @@ export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLoo
     ringShare: share,
     barShare: reading && share,
     badge: badgeOf(badge, reading ? count : null),
+    count:
+      face && standing === "running"
+        ? { shown: count, spoken: words.dayBanner.count(progress, target, face.unit) }
+        : undefined,
     name: face?.name,
     objective: face ? questLine(face, target) : undefined,
     press: toggleQuestDock,

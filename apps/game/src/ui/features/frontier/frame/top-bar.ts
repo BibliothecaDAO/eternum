@@ -1,4 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
+import type { BadgeOptions } from "@/three/ui/parts/badge";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiColor, type UiNode, type UiTextStyle } from "@/three/ui/ui-node";
 import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
@@ -134,6 +135,11 @@ const dayTip = (clock: DayClock): string =>
     .flatMap((phrase) => (phrase ? [words.phraseText(phrase)] : []))
     .join(" · ");
 
+const questOnTheSun = ({ waits, label, count }: QuestView): BadgeOptions | undefined => {
+  if (waits) return { word: "1", label, tint: "good" };
+  return count && { word: count.shown, label: count.spoken, tint: "ink", face: "outlined" };
+};
+
 export const dayPlate = (look: HudLook, { clock, open, press }: DayView, quest: QuestView | null): UiBox =>
   kitOf(look).wordPlate({
     word: `${words.day} ${clock.day ?? sharedWords.unknown}`,
@@ -144,7 +150,7 @@ export const dayPlate = (look: HudLook, { clock, open, press }: DayView, quest: 
     tint: toneColor(look, clock.tone),
     press,
     chosen: open,
-    badge: quest?.waits ? { word: "1", label: quest.label, tint: "good" } : undefined,
+    badge: quest ? questOnTheSun(quest) : undefined,
     attributes: {
       ...HUD_PART,
       "aria-expanded": String(open),
@@ -199,6 +205,7 @@ export interface QuestView {
   ringShare: number | undefined;
   barShare: number | undefined;
   badge: { icon?: IconMeaning; value?: string } | null;
+  count?: { shown: string; spoken: string };
   name?: string;
   objective?: string;
   press: () => void;

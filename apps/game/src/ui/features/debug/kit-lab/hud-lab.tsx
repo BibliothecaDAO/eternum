@@ -201,7 +201,7 @@ const DAY_DONE = {
   newDay: 13,
   gains: { essence: 6_400, labor: 1_150, glory: 1_180 },
   history: "whole" as const,
-  told: [],
+  lines: [],
   onRetry: () => undefined,
   onShare: () => undefined,
   onContinue: () => undefined,

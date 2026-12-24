@@ -21,6 +21,7 @@ export interface DayQuestReading {
   target: number;
   reward: { labor: number; essence: number; fragments?: QuestFragmentDrip };
   overflow?: QuestRewardOverflow;
+  upgradeFirst?: string;
   state: "running" | "done" | "collected";
   boost?: QuestBoost | null;
 }
@@ -61,7 +62,7 @@ export const useQuestCard = ({
 }: QuestDockProps): QuestCard => {
   const collectable = reading?.state === "done";
   const overflow = collectable && reading.overflow && hasStorageOverflow(reading.overflow) ? reading.overflow : null;
-  const overflowLine = overflow && words.dayBanner.storageOverflow(overflow);
+  const overflowLine = overflow && lossLine(overflow, reading?.upgradeFirst);
   const [askedOver, setAskedOver] = useState<string | null>(null);
   if (askedOver !== null && (askedOver !== overflowLine || collecting)) setAskedOver(null);
   return {
@@ -82,6 +83,11 @@ export const useQuestCard = ({
     close: onClose,
   };
 };
+
+const lossLine = (overflow: QuestRewardOverflow, upgradeFirst: string | undefined): string =>
+  upgradeFirst === undefined
+    ? words.dayBanner.storageOverflow(overflow)
+    : words.dayBanner.upgradeBeforeClaim(upgradeFirst, overflow);
 
 const hasStorageOverflow = (overflow: QuestRewardOverflow) => overflow.labor > 0 || overflow.essence > 0;
 
