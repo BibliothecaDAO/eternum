@@ -350,6 +350,13 @@ it("keeps a mark and its number on one line, and breaks a word longer than the l
   expect(textLines("one/two", TYPE.label, textWidth("one/t", TYPE.label))).toEqual(["one/", "two"]);
 });
 
+it("breaks a line after the dot between two facts, never before it", () => {
+  const breaksAt = (room: string) =>
+    textLines("4 skins to keep · Knights wear it", TYPE.label, textWidth(room, TYPE.label));
+  expect(breaksAt("4 skins to keep ·")).toEqual(["4 skins to keep ·", "Knights wear it"]);
+  expect(breaksAt("4 skins to keep")).toEqual(["4 skins to", "keep · Knights", "wear it"]);
+});
+
 it("breaks a word wider than its line between letters, and loses none of them", () => {
   const address = `0x${"4a7c".repeat(16)}`;
   const lines = textLines(address, TYPE.label, textWidth(address.slice(0, 20), TYPE.label));

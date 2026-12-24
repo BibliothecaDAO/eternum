@@ -629,7 +629,9 @@ export class UiView {
     const right = placed.x + placed.width - pad[1];
     const inside = overlap(clip, { left, right: right + CARET_WIDTH_PX, top: y, bottom: y + height });
     const free = Math.max(0, right - left - textWide);
-    const start = left + { start: 0, center: free / 2, end: free }[align] - typed.scrolled;
+    const caret = id === this.focused ? textWidth(typed.text.slice(0, typed.to), style) : null;
+    const slid = slideWithCaret({ asked: typed.scrolled, textWide, room: right - left, caret });
+    const start = left + { start: 0, center: free / 2, end: free }[align] - slid;
     const top = y + (height - style.line) / 2;
     const placeOf = (index: number) => start + textWidth(typed.text.slice(0, index), style);
     if (id === this.focused && typed.to > typed.from) {
@@ -1214,6 +1216,12 @@ const moved = (placed: UiPlaced, x: number, y: number): UiPlaced => ({
   y: placed.y + y,
   children: placed.children.map((child) => moved(child, x, y)),
 });
+
+function slideWithCaret(line: { asked: number; textWide: number; room: number; caret: number | null }): number {
+  const { asked, textWide, room, caret } = line;
+  const held = clamp(asked, 0, Math.max(0, textWide - room));
+  return caret === null ? held : clamp(held, Math.max(0, caret - room), caret);
+}
 
 function pinShift(scroller: UiPlaced, offset: number): number {
   const pinned = pinnedIn(scroller);

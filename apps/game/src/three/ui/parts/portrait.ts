@@ -38,9 +38,10 @@ export const portraitOf =
   (url: string | null, own: boolean, size = 28, options: PortraitOptions = {}): UiBox => {
     const { tone, type } = look;
     const { border, side, initial, faded = false, marks, rank, ...asked } = options;
-    const rim = Math.max(2, Math.round(size * RIM_SHARE));
+    const tint = border ?? (own ? "accent" : undefined);
+    const ring = look.disc.portrait[options.chosen ? "chosen" : "rest"];
+    const rim = side || options.chosen || tint ? Math.max(2, Math.round(size * RIM_SHARE)) : ring.borderWidth!;
     const inside = size - rim * 2;
-    const edge = options.chosen ? "good" : (border ?? (own ? "accent" : undefined));
     const corners = CORNERS.flatMap((corner) => {
       const mark = marks?.[corner];
       return mark ? [{ corner, mark }] : [];
@@ -63,8 +64,9 @@ export const portraitOf =
           paint: side
             ? look.disc[side].rest
             : {
-                ...look.disc.portrait.rest,
-                ...(edge !== undefined && { border: tintOf(look, edge), borderWidth: rim }),
+                ...ring,
+                ...(!options.chosen && tint !== undefined && { border: tintOf(look, tint) }),
+                borderWidth: rim,
               },
         }),
         column([face], { offset: [rim, rim], silent: true }),

@@ -31,6 +31,7 @@ interface UiPage {
 }
 
 const DIM: UiColor = withAlpha(colorOf(MIST_HEX.surface.deep), 0.6);
+const TALL_TITLE_ROOM = 6;
 const { rim: RIM, corner: CORNER, inside: INSIDE } = UI_SKIN.window;
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
@@ -70,6 +71,7 @@ export const windowsOf = (look: UiLook) => {
     iconUrl,
     cue,
     closing,
+    over,
     body,
     note,
     actions,
@@ -85,6 +87,7 @@ export const windowsOf = (look: UiLook) => {
     iconUrl?: string;
     cue?: UiChildren;
     closing?: UiClosing;
+    over?: UiChildren;
     body: UiChildren;
     note?: UiNode;
     actions?: UiChildren;
@@ -114,7 +117,7 @@ export const windowsOf = (look: UiLook) => {
           : column([heading, text(under, look.type.label, tone.muted, { lines: 1 })], { shrink: true }),
         ...(cue ?? []),
       ],
-      { gap: HEAD_GAP, align: "center" },
+      { gap: HEAD_GAP, align: "center", pad: [TALL_TITLE_ROOM, 0, TALL_TITLE_ROOM, 0] },
     );
     const head = row([{ ...named, grow: 1 }, shut], {
       key: HEAD_KEY,
@@ -126,7 +129,9 @@ export const windowsOf = (look: UiLook) => {
     return column(
       [
         head,
-        isGiven(body) && column(body, { pad: [top, INSIDE, hasFoot ? 8 : RIM, INSIDE], scroll: {} }),
+        isGiven(over) && column(over, { gap: 8, pad: [top, INSIDE, 0, INSIDE] }),
+        isGiven(body) &&
+          column(body, { pad: [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : RIM, INSIDE], scroll: {} }),
         hasFoot && line(),
         hasFoot &&
           row(
@@ -137,7 +142,7 @@ export const windowsOf = (look: UiLook) => {
             {
               gap: 8,
               align: "center",
-              pad: [8, CORNER, RIM + 12, CORNER],
+              pad: [8, isGiven(actions) ? CORNER : INSIDE, RIM + 12, note ? INSIDE : CORNER],
             },
           ),
       ],

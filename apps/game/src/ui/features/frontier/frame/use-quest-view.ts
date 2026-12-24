@@ -9,8 +9,14 @@ import { useCallback } from "react";
 
 import { dayQuestFace } from "../day/day-quest-face";
 import { toggleQuestDock, useQuestDockOpen } from "../day/quest-dock";
-import { QUEST_STANDINGS, questStanding, standingColor } from "../day/quest-standing";
+import { QUEST_STANDINGS, questStanding, type QuestStanding, standingColor } from "../day/quest-standing";
 import type { QuestView } from "./top-bar";
+
+const badgeOf = (badge: (typeof QUEST_STANDINGS)[QuestStanding]["badge"], count: string | null): QuestView["badge"] => {
+  if (badge === "claim") return { value: words.dayBanner.claim };
+  if (badge === "count") return count === null ? null : { value: count };
+  return { icon: badge };
+};
 
 export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLook): QuestView | null => {
   const now = useNowSeconds();
@@ -41,7 +47,7 @@ export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLoo
     waits,
     ringShare: share,
     barShare: reading && share,
-    badge: badge === "count" ? (reading ? { value: count } : null) : { icon: badge },
+    badge: badgeOf(badge, reading ? count : null),
     name: face?.name,
     objective: face ? questLine(face, target) : undefined,
     press: toggleQuestDock,

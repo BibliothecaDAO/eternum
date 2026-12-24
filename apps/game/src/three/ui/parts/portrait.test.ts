@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 
 import { tip, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
@@ -38,6 +39,28 @@ it("greys and dims a faded face alone", () => {
     expect.objectContaining({ grey: true, opacity: 0.5 }),
   ]);
   expect(faceOf(portrait("/knight.webp", false, 48))[0]).not.toHaveProperty("grey");
+});
+
+it("rings a plain face with a thin round line it fills, and the chosen one with a wide one", () => {
+  const drawnOf = (chosen: boolean) => {
+    const plates: { width: number; border: number | undefined; radius: number; cut: boolean }[] = [];
+    const faces: number[] = [];
+    show(portrait("/knight.webp", false, 60, { press: () => {}, label: "Knight", chosen }));
+    view.draw({
+      ...NOTHING_DRAWN,
+      plate: (_x, _y, width, _height, { borderWidth, radius = 0, rendered }) =>
+        void plates.push({
+          width,
+          border: borderWidth,
+          radius: Math.min(radius, width / 2),
+          cut: rendered !== undefined,
+        }),
+      image: (_x, _y, { width }) => void faces.push(width),
+    });
+    return { plates, faces };
+  };
+  expect(drawnOf(false)).toEqual({ plates: [{ width: 60, border: 2, radius: 30, cut: false }], faces: [56] });
+  expect(drawnOf(true)).toEqual({ plates: [{ width: 60, border: 5, radius: 30, cut: false }], faces: [50] });
 });
 
 it("tells its corner marks", () => {

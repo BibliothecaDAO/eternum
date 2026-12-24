@@ -177,6 +177,7 @@ export const shopSheet = (view: ShopView, links: ShopLinks, close: () => void, s
     width: size.width,
     maxHeight: size.height,
     attributes: { "data-shop-page": "" },
+    over: view.closedLine === null && view.state !== "loading" ? [shopTabs(view, size.phone)] : [],
     body: [
       column(
         view.closedLine === null
@@ -191,7 +192,6 @@ const sheetShelf = (view: ShopView, links: ShopLinks, room: { width: number; pho
   view.state === "loading"
     ? [loadingRows(words.homeStep.loading, "ring")]
     : [
-        shopTabs(view, room.phone),
         ...newsOf(view),
         ...(view.state === "ready" ? shelfRows(view, links, room) : []),
         row([codeButton(links.askCode)], { justify: "center" }),

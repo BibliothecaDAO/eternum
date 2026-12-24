@@ -344,6 +344,21 @@ it("says its line right under its title, from the same left edge", () => {
   expect([line!.x, line!.y]).toEqual([title!.x, title!.y + title!.height]);
 });
 
+it.each([{ actions: [] }, { actions: [button("Upgrade", () => {})] }])(
+  "starts a foot's note at the left edge of the rows above it, with $actions.length buttons",
+  ({ actions }) => {
+    const [row, note] = ["A row", "A note"].map((said) => text(said, TYPE.body, INK));
+    const drawn = frame({ title: "Castle", width: 340, maxHeight: 300, body: [row], note, actions });
+    const placed = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => column([]),
+    ).place(drawn, 0, 0, 340, 300);
+    const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+    const leftOf = (node: UiNode) => every(placed).find((at) => at.node === node)!.x;
+    expect(leftOf(note!)).toBe(leftOf(row!));
+  },
+);
+
 it.each([
   { pointer: "finger", coarse: true, reached: 44 },
   { pointer: "mouse", coarse: false, reached: 0 },
@@ -363,4 +378,44 @@ it.each([
     expect(parseFloat(top) + parseFloat(height) / 2).toBe(100);
   }
   pointed.dispose();
+});
+
+it.each([true, false])("keeps a two-line title clear of the top rim (phone %s)", (phone) => {
+  const kit = kitOf(hudLook("frontier", phone));
+  const node = kit.frame({
+    title: "Hyperstructure Archive of the North",
+    closing: { label: "Close", iconUrl: "/close.png", close: () => {} },
+    width: 300,
+    maxHeight: 400,
+    body: [column([], { height: 40 })],
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(node, 0, 0, 300, 400);
+  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+  const title = every(placed).find((each) => each.node.element?.tag === "h2")!;
+  const lineHeight = title.node.kind === "text" ? title.node.style.line : 0;
+  expect(title.height).toBeGreaterThanOrEqual(lineHeight * 2);
+  expect(title.y).toBeGreaterThanOrEqual(UI_SKIN.window.rim + 10);
+});
+
+it("holds what stands over its body still, right above the list that scrolls", () => {
+  const node = frame({
+    title: "Shop",
+    width: 340,
+    maxHeight: 300,
+    over: [column([], { key: "tabs", height: 40 })],
+    body: [column([], { key: "list", height: 900 })],
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(node, 0, 0, 340, 300);
+  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+  const scroller = every(placed).find(({ node }) => node.kind === "box" && node.scroll)!;
+  const tabs = every(placed).find(({ node }) => node.key === "tabs")!;
+  expect(scroller.children.map(({ node }) => node.key)).toEqual(["list"]);
+  expect(tabs.y + tabs.height).toBe(scroller.y);
+  expect(scroller.y + scroller.height).toBeLessThanOrEqual(300);
 });
