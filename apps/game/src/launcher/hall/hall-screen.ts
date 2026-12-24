@@ -16,7 +16,6 @@ import {
   loadingRows,
   name,
   notice,
-  portrait,
   TONE,
   TYPE,
 } from "@/three/ui/ui-kit";
@@ -51,7 +50,7 @@ const HEAD = {
   letters: { phone: 20, desktop: 23 },
 } as const;
 const ROW_ICON = 28;
-const FRIEND_PORTRAIT = 36;
+const FRIEND_FACE = { ring: 28, room: 62 };
 const ARROW = 18;
 const ORDER_ICON = 20;
 
@@ -490,10 +489,10 @@ const leaderCodes = ({ codes, copying }: NonNullable<HallFriendsView["leader"]>)
   ...(copying.failed ? [notice({ tint: "bad", line: words.invite.copyFailed, urgent: true })] : []),
 ];
 
-const friendRow = ({ key, name: called, portraitUrl, isOnline, state, chat }: HallFriend): UiBox =>
+const friendRow = ({ key, name: called, portraitUrl, gloryRank, isOnline, state, chat }: HallFriend): UiBox =>
   hallRow({
     key,
-    lead: [portrait(portraitUrl, false, FRIEND_PORTRAIT)],
+    lead: [rankedPortrait({ portraitUrl, own: false, rank: gloryRank }, FRIEND_FACE)],
     title: called,
     detail: isOnline
       ? text(`${words.hall.online} · ${words.referrals.states[state]}`, TYPE.label, TONE.good, { lines: 1 })

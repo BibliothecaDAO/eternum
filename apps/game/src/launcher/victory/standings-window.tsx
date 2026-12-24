@@ -4,15 +4,17 @@ import { formatExact, formatOrdinal } from "@bibliothecadao/types";
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { faceOf } from "../season/player-face";
 import { usePlayerLink } from "@/shell/profile/player-route";
-import { listRow, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
+import { listRow, TONE, TYPE } from "@/three/ui/ui-kit";
 import { text } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
+import { rankedPortrait } from "../ranked-portrait";
+import { useSeasonRanks } from "../season-ranks";
 import { smallWindow } from "../windows/small-window";
 import { useSmallWindow } from "../windows/window-slot";
 
 const PLACE_WIDTH = 34;
-const FACE = 36;
+const FACE = { ring: 28, room: 62 };
 
 interface StandingsWindowProps {
   places: readonly BlitzPlace[];
@@ -22,6 +24,7 @@ interface StandingsWindowProps {
 
 export const StandingsWindow = ({ places, own, onClose }: StandingsWindowProps) => {
   const names = usePlayerNames();
+  const rankOf = useSeasonRanks();
   const playerLink = usePlayerLink(null);
   useSmallWindow(
     smallWindow({
@@ -35,7 +38,7 @@ export const StandingsWindow = ({ places, own, onClose }: StandingsWindowProps) 
             key: account,
             lead: [
               text(formatOrdinal(place), TYPE.strong, TONE.gold, { width: PLACE_WIDTH, lines: 1 }),
-              portrait(portraitUrl, player === own, FACE),
+              rankedPortrait({ portraitUrl, own: player === own, rank: rankOf(account) }, FACE),
             ],
             title: name,
             end: [text(`${formatExact(points)} ${words.result.points}`, TYPE.strong, TONE.ink, { lines: 1 })],

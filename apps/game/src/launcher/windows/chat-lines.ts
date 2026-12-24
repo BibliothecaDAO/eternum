@@ -2,13 +2,15 @@ import { type AspectId, aspectName, formatClockTime } from "@bibliothecadao/type
 import type { ReadPlace } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 import { placeKey, type SharedPlace } from "@/ui/features/social/realtime-chat/model/place";
 import { linkWords, mentions, messageParts } from "@/ui/features/social/realtime-chat/model/mentions";
-import { button, chip, name as nameMark, panel, portrait, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
+import { button, chip, name as nameMark, panel, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
+import type { Rank } from "@/three/ui/parts/ranked-face";
 import { APP_LOOK, tintOf, type UiTint } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-const FACE = 40;
+import { CHAT_FACE, rankedPortrait } from "../ranked-portrait";
+
 const FACE_GAP = 12;
 const QUOTE_HEIGHT = 52;
 
@@ -18,6 +20,7 @@ export interface ChatPlayer {
   portraitUrl: string | null;
   aspect: AspectId | null;
   sealed: boolean;
+  gloryRank: Rank | undefined;
 }
 
 export interface ChatLine {
@@ -72,7 +75,12 @@ const chatLine = (line: ChatLine, view: LinesView): UiBox => {
   const parts = line.isMuted || isPlaceAlone(line) ? [] : messageParts(line.content, view.names);
   return row(
     [
-      from ? portrait(from.portraitUrl, false, FACE, { press, label: from.name }) : column([], { width: FACE }),
+      from
+        ? rankedPortrait({ portraitUrl: from.portraitUrl, own: false, rank: from.gloryRank }, CHAT_FACE, {
+            press,
+            label: from.name,
+          })
+        : column([], { width: CHAT_FACE.room }),
       column(
         [
           from && senderLine(from),

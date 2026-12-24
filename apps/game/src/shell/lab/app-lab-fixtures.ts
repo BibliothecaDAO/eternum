@@ -923,7 +923,7 @@ export const LAB_FINISHED_BLITZ_ROWS = {
 const SEAT_NAMES = ["Ysabeau", "Aldric", "Corwin", "Tybalt", "Isolde", "Brannoc", "Caradoc", "Gwenllian", "Osric"];
 
 /** A chat player's Realms id: chat names its players by it. */
-const chatPlayerId = (name: string) => `0x${(100 + SEAT_NAMES.indexOf(name)).toString(16)}`;
+export const chatPlayerId = (name: string) => `0x${(100 + SEAT_NAMES.indexOf(name)).toString(16)}`;
 
 /**
  * The chat players' profiles, keyed as identity keys them: by each one's account on our shards, which our guardian

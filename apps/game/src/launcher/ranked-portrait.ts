@@ -8,8 +8,20 @@ interface RankedPlayer {
   rank: Rank | undefined;
 }
 
+interface RingRoom {
+  ring: number;
+  room: number;
+}
+
+export const CHAT_FACE: RingRoom = { ring: 32, room: 60 };
+
 export const rankedPortrait = (
   { portraitUrl, own, rank }: RankedPlayer,
-  { ring, room }: { ring: number; room: number },
+  { ring, room }: RingRoom,
+  pressed?: { press: () => void; label: string },
 ): UiBox =>
-  row([portrait(portraitUrl, own, ring, rank && { rank, room })], { width: room, height: ring, justify: "center" });
+  row([portrait(portraitUrl, own, ring, { ...pressed, ...(rank && { rank, room }) })], {
+    width: room,
+    height: ring,
+    justify: "center",
+  });

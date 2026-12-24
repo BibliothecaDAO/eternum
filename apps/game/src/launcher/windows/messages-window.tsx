@@ -1,4 +1,4 @@
-import { badge, button, emptyState, listRow, portrait, TONE, TYPE } from "@/three/ui/ui-kit";
+import { badge, button, emptyState, listRow, TONE, TYPE } from "@/three/ui/ui-kit";
 import { text, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -9,11 +9,10 @@ import { MESSAGES_TAB } from "@/ui/features/social/realtime-chat/hooks/use-shown
 import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { whenSent } from "@/ui/features/social/realtime-chat/model/message-grouping";
 
+import { CHAT_FACE, rankedPortrait } from "../ranked-portrait";
 import { chatLine, ChatPlace, useChatTabs, useOnlineCue } from "./chat-frame";
 import { playerName } from "./chat-lines";
 import { useChatPlayers } from "./use-chat-players";
-
-const FACE = 40;
 
 export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[]; onClose: () => void }) => {
   const actions = useRealtimeChatActions();
@@ -24,7 +23,11 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
 
   const personOf = (id: string) => {
     const player = playerOf(id);
-    return { key: id, lead: [portrait(player.portraitUrl, false, FACE)], title: playerName(player) };
+    return {
+      key: id,
+      lead: [rankedPortrait({ portraitUrl: player.portraitUrl, own: false, rank: player.gloryRank }, CHAT_FACE)],
+      title: playerName(player),
+    };
   };
   const unmute = (id: string) =>
     actions.unblockPlayer(id).catch((error: unknown) => toast.failed(error, words.chat.unmuteFailed));

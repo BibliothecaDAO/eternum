@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useCopy } from "@/hooks/use-copy";
 import { type GiftedSealCode, useGiftedSealCodes } from "@/shell/play/gifted-seal-codes";
 import { useInvitedFriends, useShareTally } from "@/shell/share/own-shares";
+import type { Rank } from "@/three/ui/parts/ranked-face";
 import { words } from "@/ui/design-system/kit/words";
 import { useChatPeople } from "@/ui/features/social/realtime-chat/hooks/use-chat-people";
 import {
@@ -12,12 +13,14 @@ import {
 } from "@/ui/features/social/realtime-chat/hooks/use-realtime-chat";
 import { CHAT_PATH } from "@bibliothecadao/notifications";
 
+import { useSeasonRanks } from "../season-ranks";
 import { useReportedFailure } from "../windows/service-failure";
 
 export interface HallFriend {
   key: string;
   name: string;
   portraitUrl: string | null;
+  gloryRank: Rank | undefined;
   isOnline: boolean;
   state: InvitedFriendState;
   chat: () => void;
@@ -40,7 +43,8 @@ export const useHallFriends = (owner: string): HallFriendsView => {
   const leader = read.data?.leader ?? null;
   const onlinePlayers = useRealtimeChatSelector((state) => state.onlinePlayers);
   const { openConversation } = useRealtimeChatActions();
-  const { portraitOf } = useChatPeople();
+  const { accountOf, portraitOf } = useChatPeople();
+  const rankOf = useSeasonRanks();
   useReportedFailure("friends", read.error);
   const friends =
     read.data?.friends.map(
@@ -48,6 +52,7 @@ export const useHallFriends = (owner: string): HallFriendsView => {
         key: String(friend.id),
         name: friend.name ?? words.referrals.unnamed,
         portraitUrl: portraitOf(friend.realmsId),
+        gloryRank: rankOf(accountOf(friend.realmsId)),
         isOnline: friend.realmsId in onlinePlayers,
         state: friend.state,
         chat: () => {

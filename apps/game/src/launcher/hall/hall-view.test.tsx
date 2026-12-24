@@ -49,10 +49,10 @@ vi.mock("@/shell/herald", async (importOriginal) => ({
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { noteDefaultWallet } from "@/hooks/context/default-wallet";
 import { appQueryClient } from "@/runtime/query-client";
-import { LAB_REALMS_WALLET, LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
+import { LAB_GUARDIAN, LAB_REALMS_WALLET, LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { answerWalletReads } from "@/shell/lab/lab-wallet";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
-import { gameRefOf } from "@/shell/herald";
+import { gameRefOf, GUARDIAN_QUERY, realmsPlayerOf } from "@/shell/herald";
 import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
 import { SeasonRewardContext } from "@/shell/value/season-reward-context";
 import { gameKeyOf, resultsHref } from "@/shell/season-tab/results-link";
@@ -444,6 +444,27 @@ it("lists each friend with how far they went, and opens Chat from one", async ()
   );
   await act(async () => chats[1]!.click());
   expect(whereIs(page)).toBe(CHAT_PATH);
+});
+
+it("rings a friend's picture by their rank this season, and leaves a friend with no Realm in it unringed", async () => {
+  reads.games = [{ ...LIVE_SEASON, aspect_race: {} }];
+  appQueryClient.setQueryData(GUARDIAN_QUERY.queryKey, LAB_GUARDIAN);
+  const member = { owner: realmsPlayerOf("0x22", LAB_GUARDIAN), realm_id: 1, glory: "0", ancient_seal: false };
+  reads.rosters = [{ data: { members: [{ ...member, eternal_glory: "20000000000000" }] } }];
+  vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: FRIENDS, leader: null });
+  const { page } = await openHall(REFERRALS_PATH);
+  const rings = () =>
+    [...page.querySelectorAll("[data-friend-state]")].map((row) => [
+      row.getAttribute("data-friend-state"),
+      ringsIn(row),
+    ]);
+  await settled(() =>
+    expect(rings()).toEqual([
+      ["reached", []],
+      ["paid", ["gold"]],
+      ["joined", []],
+    ]),
+  );
 });
 
 it("tells a referral leader their rate and gives them their Seal codes to share, and any other player neither", async () => {

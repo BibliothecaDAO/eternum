@@ -63,6 +63,7 @@ import {
   LAB_SESSION,
   LAB_GLOBAL_CHAT,
   LAB_EMAIL_CODE,
+  chatPlayerId,
   LAB_ETERNAL_GLORY,
   LAB_NAMES,
   LAB_PAYOUT_WALLETS,
@@ -435,9 +436,16 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
 };
 
 const LAB_INVITED_FRIENDS: InvitedFriends["friends"] = [
-  { id: 3, realmsId: "friend-3", name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
-  { id: 2, realmsId: "friend-2", name: "Rhoswen the Unbowed", joinedAt: 1_763_686_400, glory: 105, state: "reached" },
-  { id: 1, realmsId: "friend-1", name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
+  { id: 3, realmsId: chatPlayerId("Rowan"), name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
+  {
+    id: 2,
+    realmsId: chatPlayerId("Rhoswen the Unbowed"),
+    name: "Rhoswen the Unbowed",
+    joinedAt: 1_763_686_400,
+    glory: 105,
+    state: "reached",
+  },
+  { id: 1, realmsId: chatPlayerId("Aldric"), name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
 ];
 
 const labInviteOf = (screen: LabScreen, order: number | null) => {
