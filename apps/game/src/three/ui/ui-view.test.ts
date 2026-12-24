@@ -585,6 +585,20 @@ it("keeps a long tip inside a page narrower than the tip's widest", () => {
   expect(placed.tip!.children[0]!.lines.length).toBeGreaterThan(1);
 });
 
+it("keeps a card made wider than the page within the tip's widest", () => {
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    (words) => column([text(words, TYPE.label, INK)]),
+    344,
+  ).place(column([], { element: { tag: "span", tip: column([], { width: 400, height: 20 }) } }), 0, 0, 40, 40);
+  expect(placed.tip!.width).toBe(344);
+});
+
+it("never starts a line with the number that ends a phrase", () => {
+  const width = textWidth("Eleven riders came · Camp", TYPE.label);
+  expect(textLines("Eleven riders came · Camp 7", TYPE.label, width)).toEqual(["Eleven riders came ·", "Camp 7"]);
+});
+
 it("keeps a chat on its newest line, says when the reader leaves it or comes back, and shows a line it calls", async () => {
   const moved = vi.fn();
   const LINE = 20;

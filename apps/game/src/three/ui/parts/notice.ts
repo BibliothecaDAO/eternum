@@ -74,16 +74,20 @@ export const noticeOf =
             { grow: 1, shrink: true },
           );
     const element = { tag: "div", attributes: { role: urgent ? "alert" : "status" } } as const;
-    const inside = [
+    const message = [
       iconUrl && (stands ? standing(iconUrl) : image(iconUrl, boxed ? notice.iconSize : 16)),
       row([words], { grow: 1, pad: isSoft ? SOFT.words : undefined }),
-      action,
     ];
+    const inside = [...message, action];
     if (!boxed) return row(inside, { gap: 6, align: "center", element });
     const left =
       lastsMs !== undefined &&
       row([barOf(look)({ value: 1, max: 1, tint, height: LASTS, grow: 1 })], { runsOut: lastsMs });
-    const told = [row(inside, { grow: 1, gap, pad, align: stands ? "end" : "center" }), left];
+    const buttonUnder =
+      isSoft && !stands && action
+        ? column([row(message, { gap, align: "center" }), row([action], { justify: "end" })], { gap: 4, pad })
+        : undefined;
+    const told = [row(inside, { grow: 1, gap, pad, align: stands ? "end" : "center", squeezed: buttonUnder }), left];
     if (isSoft) {
       const dark = withAlpha(look.shade.top, SOFT.power);
       const clear = withAlpha(dark, 0);
