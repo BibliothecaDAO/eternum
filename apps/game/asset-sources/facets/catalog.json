@@ -2720,7 +2720,7 @@
       "family": "Resources",
       "prompt": "prompts/final-seal.txt",
       "source": {
-        "sha256": "8f363a13a75c58967661cd2208fc04aa677bf07e6b6bdc1b245179fab360338f"
+        "sha256": "f73c018115ae3c1fb650c1a4636ced8698d2bc8fe207d81a50647ea765f751ec"
       }
     },
     {
@@ -4017,7 +4017,7 @@
       "label": "Fill Relics",
       "family": "Shop",
       "source": {
-        "sha256": "c56758b5c98ba3c3515cd4db9a7b4309d7ea955e045554f99073f4e771736566"
+        "sha256": "399b28296e96eed0417d908d6d6cc273983f403189c61e1607cc13eaaada42d9"
       }
     },
     {
