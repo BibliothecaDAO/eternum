@@ -32,6 +32,7 @@ import {
   vec3,
 } from "three/tsl";
 
+import { atCorners } from "../corner-shading";
 import { groundFractalNoise, groundNoise } from "./ground-noise";
 import { tufts, type Relief } from "./ground-tufts";
 import { EVERY_LAYER_BIOME, LAYER_BIOME_LOOKS, type LayerBiome } from "./layer-biomes";
@@ -43,7 +44,14 @@ import { VILLAGE_CELL, VILLAGE_PAVED, type TerrainVillageMap } from "./terrain-v
 import { VILLAGE_GATE_ROAD, VILLAGE_PATH } from "./village-lanes";
 import { terrainBiomeTones, type TerrainGround } from "./terrain-palette";
 
-const GroundSurface = struct({ albedo: "vec3", slope: "vec2", gloss: "float", glow: "vec3", paved: "float" });
+const GroundSurface = struct({
+  albedo: "vec3",
+  slope: "vec2",
+  gloss: "float",
+  glow: "vec3",
+  paved: "float",
+  fromMiddle: "vec2",
+});
 
 export interface GroundSurfaceInput {
   biomeMap: Texture;
@@ -168,9 +176,10 @@ const biomeTexelOf = (biomeMap: Texture, cell: HexCell) => textureLoad(biomeMap,
 export function groundSurface(input: GroundSurfaceInput) {
   const { at, biomeMap, time, villageMap } = input;
   return Fn(() => {
-    const drift = groundFractalNoise(at.mul(0.45), 3).toVar();
+    const drift = atCorners(groundFractalNoise(at.mul(0.45), 3)).toVar();
+    const fromMiddle = nearestHexLocalPosition(at).toVar();
     const dry = smoothstep(TERRAIN_WATER_LEVEL - 0.004, TERRAIN_WATER_LEVEL + 0.012, input.world.y);
-    const ground = chooseGround({ biomeMap, at, dry });
+    const ground = chooseGround({ biomeMap, at, fromMiddle, dry });
     const biome = ground.get("biome") as Node<"float">;
     const kind = ground.get("kind") as Node<"float">;
     const brush: Brush = {
@@ -213,17 +222,17 @@ export function groundSurface(input: GroundSurfaceInput) {
     const paved = float(0).toVar();
     if (villageMap) {
       If(villageMap.paving.greaterThanEqual(0), () => {
-        const local = nearestHexLocalPosition(at).toVar();
-        const texel = textureLoad(villageMap.texture, biomeMapCoordOf(hexCellOfMiddle(at.sub(local)))).toVar();
+        const cell = biomeMapCoordOf(hexCellOfMiddle(at.sub(fromMiddle)));
+        const texel = textureLoad(villageMap.texture, cell).toVar();
         paved.assign(villageFlag(texel, VILLAGE_PAVED));
         const pixel = { across: dFdx(at).toVar(), down: dFdy(at).toVar() };
         const road = toGateRoad(villageMap, at);
         If(villageFlag(texel, VILLAGE_CELL).greaterThan(0.5).or(road.distance.lessThan(GATE_ROAD_REACH)), () => {
-          albedo.assign(villageGround(villageMap, { at, local, texel, paved, pixel, road }, albedo));
+          albedo.assign(villageGround(villageMap, { at, local: fromMiddle, texel, paved, pixel, road }, albedo));
         });
       });
     }
-    return GroundSurface(albedo, slope.mul(input.top), gloss, glow.mul(input.top), paved);
+    return GroundSurface(albedo, slope.mul(input.top), gloss, glow.mul(input.top), paved, fromMiddle);
   })();
 }
 
@@ -477,10 +486,9 @@ const cellBeside = ({ col, row }: HexCell, side: number): HexCell => {
   return { col: col.add(mix(fromEven.col, fromOdd.col, oddRow(row))), row: row.add(fromEven.row) };
 };
 
-function chooseGround(input: { biomeMap: Texture; at: Node<"vec2">; dry: Node<"float"> }) {
-  const { at, dry } = input;
+function chooseGround(input: { biomeMap: Texture; at: Node<"vec2">; fromMiddle: Node<"vec2">; dry: Node<"float"> }) {
+  const { at, fromMiddle, dry } = input;
   return Fn(() => {
-    const fromMiddle = nearestHexLocalPosition(at).toVar();
     const middle = hexCellOfMiddle(at.sub(fromMiddle));
     const cell = { col: middle.col.toVar(), row: middle.row.toVar() };
     const own = biomeTexelOf(input.biomeMap, cell).toVar();
