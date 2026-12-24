@@ -395,13 +395,12 @@ the site, the calendar and the carry, and lists every step in order with its sta
 next step, and only that one, then checks it. The order lives in `season-change/steps.ts`; a step asked before its turn
 is refused, and a step stopped halfway is the next one again until its commands end, whatever already shows.
 
-Step `ready` comes first and lists everything a later step would refuse without: the services' public keys in
-`deploy/release/production.json`, the chain's storage and release records, the pinned classes, the address book, the
-private directory with its credentials and season dates, Cloudflare's resources, each Worker's secrets, the archives'
-checksums, the box's operator token and co-signer settings, and whether Blitz opens. It is asked again before every step
-until the season's own shard stops. One thing is asked later, by `co-signer` itself: a changed file in the box's
-`/opt/eternum`, which it names, since git would refuse to move that checkout to this commit. The release record is
-written on the commit production deploys, with N that commit's last release:
+Step `ready` comes first and names, each with its reason, everything a later step would refuse without; the first form
+shows it too, so run that days before. It is asked again before every step until the season's own shard stops. One thing
+is asked later, by `co-signer` itself: a changed file in the box's `/opt/eternum`, which it names, since git would
+refuse to move that checkout to this commit. Two things take time to prepare, both on the exact commit production
+deploys: Herald's load test, passed on the machine that runs the change, and the release record, with N that commit's
+last release:
 
 ```sh
 bun contracts/l3/world-native/scripts/stored-layouts.ts --registered REALMS N

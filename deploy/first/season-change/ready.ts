@@ -5,6 +5,7 @@ import schema from "../../../contracts/l3/world-native/schema/schema.json";
 import { NATIVE_RELEASES, RELEASE_NAMES } from "../../release/native-release";
 import { committedPin } from "../../release/release-pins";
 import { ADMIN_ACCESS } from "../admin-access";
+import { requireHeraldLoad } from "../box";
 import { accountIdentity, type Keys } from "../chain";
 import { requireCloudflareResources, setUpDirectory } from "../cloudflare";
 import { seconds, validateInputs, type SeasonDates } from "../dates";
@@ -61,6 +62,7 @@ export function needsOf(change: Change, store: PrivateStore): Need[] {
 function commitNeeds({ target }: Change, store: PrivateStore): Need[] {
   return [
     ["this checkout", requireCommitted],
+    ["Herald's load test", async () => requireHeraldLoad(target, await checkoutCommit())],
     ["service keys", () => requireServiceKeys(target, store.read<Keys>("keys.json")!)],
     ["storage record", () => requireStorageRecord(target.chainName)],
     ["release record", () => requireReleaseRecord(target.chainName)],
@@ -92,6 +94,8 @@ const archiveNeeds = ({ settings: { archives } }: Change): Need[] => [
   ["Season 0's archive", () => requireChecksums(archives.seasonZero)],
   ["the Devcon list", () => JSON.parse(readFileSync(archives.devconHolders, "utf8"))],
 ];
+
+const checkoutCommit = async () => (await command({ argv: ["git", "rev-parse", "HEAD"] })).trim();
 
 async function requireCommitted() {
   const changed = await command({ argv: ["git", "status", "--porcelain", "--untracked-files=all"] });

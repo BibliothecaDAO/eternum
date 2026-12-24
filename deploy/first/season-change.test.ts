@@ -1,12 +1,14 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as loadProof from "../../apps/herald-rs/check/load-proof";
 import type { CarryPart } from "../../apps/realms/scripts/season-one-carry";
 import { changeArguments } from "./season-change/main";
 import { boardMarks, clientCarries } from "./season-change/live-client";
 import {
   missing,
+  needsOf,
   requireBlitzDecision,
   requireDatesAhead,
   requireReleaseRecord,
@@ -32,6 +34,7 @@ import provable from "./season-change/provable.json";
 import { ADMIN_ACCESS } from "./admin-access";
 import { accountIdentity } from "./chain";
 import { PublicError } from "./errors";
+import type { PrivateStore } from "./private-store";
 import { environments, root } from "./settings";
 
 const BACKUP = "/opt/athanor/backups/season-1-final";
@@ -463,6 +466,25 @@ test("each need that fails is named with its reason, and a private value is neve
       ["inputs", () => JSON.parse("0xsecret")],
     ]),
   ).toEqual(["service keys: not recorded", "inputs: missing or unreadable"]);
+});
+
+test("production is ready only once this commit passed Herald's load test, and dev without it", async () => {
+  const passed = spyOn(loadProof, "loadPassed").mockReturnValue(false);
+  try {
+    const lacking = (environment: "dev" | "production") => {
+      const change = { ...new Season().change, environment, target: environments[environment] };
+      return missing(needsOf(change, {} as PrivateStore).filter(([what]) => what === "Herald's load test"));
+    };
+    const commit = Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd: root }).stdout.toString().trim();
+    expect(await lacking("production")).toEqual([
+      expect.stringContaining(`run build.sh herald-rs-load ${commit} first`),
+    ]);
+    expect(await lacking("dev")).toEqual([]);
+    passed.mockReturnValue(true);
+    expect(await lacking("production")).toEqual([]);
+  } finally {
+    passed.mockRestore();
+  }
 });
 
 test("a season already begun is never announced as the next one, even while its last day is ahead", () => {
