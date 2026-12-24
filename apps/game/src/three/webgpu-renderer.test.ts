@@ -8,10 +8,12 @@ import {
   WebGPUCoordinateSystem,
 } from "three";
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, PhongLightingModel } from "three/webgpu";
+import { uniform } from "three/tsl";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { BACKEND_LOOKS } from "./backend-looks";
 import { settleGraphics } from "./render-profile";
+import { compileWebGLShaders } from "./test-utils/compile-webgl-shader";
 import { WebGPURenderer } from "./webgpu-renderer";
 
 const rendererWithCountedShaders = () => {
@@ -80,6 +82,9 @@ it("lights every surface but water without a shine at Low, and with one at the o
   settleGraphics({ ...computer, isPhone: true, memoryGb: 2 });
   expect(isMatte(new MeshStandardNodeMaterial())).toBe(true);
   expect(isMatte(new MeshPhysicalNodeMaterial())).toBe(false);
+  const metal = new MeshStandardNodeMaterial();
+  metal.metalnessNode = uniform(1).setName("metalOf");
+  expect(compileWebGLShaders(new Mesh(new BoxGeometry(), metal)).fragmentShader).toContain("metalOf");
 
   settleGraphics(computer);
   expect(isMatte(new MeshStandardNodeMaterial())).toBe(false);
