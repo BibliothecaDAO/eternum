@@ -88,7 +88,7 @@ export async function startPostgres() {
   const label = ["--label", `${RUN_LABEL}=${runOf(process.pid)}`];
   const settings = ["-c", "unix_socket_directories=/var/run/postgresql,/sockets", "-c", `port=${POSTGRES_PORT}`];
   const id = command([...container, ...label, "--volume", `${directory}:/sockets`, POSTGRES_IMAGE, ...settings]);
-  own(() => Bun.spawnSync(["docker", "rm", "--force", id], { stdout: "ignore", stderr: "ignore" }));
+  own(() => Bun.spawnSync(["docker", "rm", "--force", "--volumes", id], { stdout: "ignore", stderr: "ignore" }));
   const url = (database: string) =>
     `postgres://postgres:herald@${encodeURIComponent(directory)}:${POSTGRES_PORT}/${database}`;
   await untilAnswering(url("postgres"));

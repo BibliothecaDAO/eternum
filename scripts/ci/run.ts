@@ -103,7 +103,7 @@ async function startPostgres(job: ValidationJob, env: Environment): Promise<() =
     root,
     true,
   );
-  const stop = () => command(["docker", "rm", "--force", id], env);
+  const stop = () => command(["docker", "rm", "--force", "--volumes", id], env);
   try {
     const port = command(["docker", "port", id, "5432/tcp"], env, root, true).split(":").at(-1)!;
     for (const key of Object.keys(job.job.env ?? {})) {

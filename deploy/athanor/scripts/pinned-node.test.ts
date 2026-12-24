@@ -117,7 +117,7 @@ test("the pinned node, with our chain config, takes a declare from the deployer 
     await declareFrom(provider, deployer, sierra, casm);
     expect(await provider.getClassByHash(newClass)).toBeDefined();
   } finally {
-    Bun.spawnSync([...DOCKER, "rm", "-f", name]);
+    Bun.spawnSync([...DOCKER, "rm", "--force", "--volumes", name]);
     rmSync(work, { recursive: true, force: true });
   }
 }, 600_000);
