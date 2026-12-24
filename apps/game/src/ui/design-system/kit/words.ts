@@ -91,6 +91,7 @@ const COUNT_WORDS = {
   exchange: { one: "exchange", other: "exchanges" },
   player: { one: "player", other: "players" },
   realm: { one: "Realm", other: "Realms" },
+  troop: { one: "troop", other: "troops" },
 } as const satisfies Record<string, PluralForms>;
 
 export { type RankedWords, rankedText } from "@bibliothecadao/types";
@@ -225,6 +226,10 @@ const PRESEASON_WORDS = {
 const DAY_DONE = "complete";
 const DAY_DONE_WORDS = {
   beginDay: (day: number) => `Begin ${DAY} ${formatExact(day)}`,
+  upgradedTo: (level: string) => `upgraded to ${level}`,
+  finishedQuest: "finished the quest",
+  armiesGone: (armies: number, troops: number) =>
+    `${armies === 1 ? "Army" : "Armies"} gone: ${formatCount(troops, COUNT_WORDS.troop)}`,
 } as const;
 const CONTINUE = "Continue";
 const WON_THE_SEASON = "won the season";

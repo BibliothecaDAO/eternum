@@ -75,11 +75,11 @@ export const FrontierToday = ({
   const season = seasonDay(rules, now);
   const today = clock.day;
   const yesterday = today !== undefined && today > 1 ? today - 1 : undefined;
-  const played = usePlayerDay(player, today === undefined ? null : dayBounds(rules, now, today));
-  const playedYesterday = usePlayerDay(player, yesterday === undefined ? null : dayBounds(rules, now, yesterday));
+  const mine = own ? realm : null;
+  const played = usePlayerDay(player, today === undefined ? null : dayBounds(rules, now, today), mine);
+  const playedYesterday = usePlayerDay(player, yesterday === undefined ? null : dayBounds(rules, now, yesterday), mine);
   const recap = useDayShare(realm, yesterday, playedYesterday);
   const glory = useGloryHeld(realm);
-  const mine = own ? realm : null;
   const { week, questFragments } = useQuestFacts(mine, today, now);
   const quest = useQuestView(mine, PHONE_LOOK);
   const boons = useBoonsToday(mine);

@@ -175,7 +175,7 @@ it("hands back a player's day and acts unchanged while their stories hold, throu
   const days: unknown[] = [];
   const acts: unknown[] = [];
   const Day = () => {
-    days.push(usePlayerDay("0x5eed0b01", { start: 0, end: 200 }));
+    days.push(usePlayerDay("0x5eed0b01", { start: 0, end: 200 }, null));
     acts.push(useOwnActs("0x5eed0b01"));
     return null;
   };

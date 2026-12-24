@@ -48,7 +48,7 @@ describe("the day's end", () => {
     newDay: 13,
     gains: { essence: 6_400, labor: undefined, glory: 900 },
     history: "whole",
-    told: [],
+    lines: [],
     onRetry: () => {},
     onShare: () => {},
     onContinue: () => {},
