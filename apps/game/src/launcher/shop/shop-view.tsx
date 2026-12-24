@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { prefilledCode } from "@/shell/play/seal-code";
@@ -78,8 +78,11 @@ const PlayerShop = ({ account, owner, wanted, forget }: PlayerShopProps) => {
   const links: ShopLinks = { askSeal, askItem, askCode: () => askCode(true) };
   useReportedFailure("season", view.unread?.error ?? unreadMoments);
   useShopFrame((facts, screen) => shopScreen(view, links, facts, screen));
+  const reopened = useRef<WantedPurchase | null>(null);
   useEffect(() => {
-    if (!wanted || view.state !== "ready") return;
+    if (!wanted) reopened.current = null;
+    if (!wanted || wanted === reopened.current || view.state !== "ready") return;
+    reopened.current = wanted;
     forget();
     openWanted(wanted, view, links);
   });

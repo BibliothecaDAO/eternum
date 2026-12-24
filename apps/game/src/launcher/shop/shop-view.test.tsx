@@ -1135,6 +1135,25 @@ it.each([
   expect(dialogIn(shop.page)).toBeNull();
 });
 
+it("opens a visitor's pack once after they sign in, and settles", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 0)];
+  asVisitor();
+  window.history.replaceState(null, "", "/shop");
+  const shop = await openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
+  await settled(() => expect(priceOf(shop.page, words.shop.packs.Welcome)).toBeDefined());
+  await buy(shop.page, words.shop.packs.Welcome);
+  const readdress = window.history.replaceState.bind(window.history);
+  const readdressed = vi.spyOn(window.history, "replaceState").mockImplementation((...to) => {
+    if (readdressed.mock.calls.length > 5) throw new Error("the Shop never settles");
+    readdress(...to);
+  });
+  await signIn(shop);
+  await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome));
+  expect(readdressed).toHaveBeenCalledOnce();
+  expect(window.location.search).toBe("");
+  readdressed.mockRestore();
+});
+
 it("names what a visitor pressed in the match while it asks them to sign in", async () => {
   asVisitor();
   const { page } = await openInGame();
