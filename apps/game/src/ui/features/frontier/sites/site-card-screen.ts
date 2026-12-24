@@ -280,7 +280,7 @@ const enemyDetails = (
 const outcomeLine = (facing: Facing, siteGuard: boolean, { type, tone }: HudLook): UiNode =>
   text(
     outcomeWord(facing, siteGuard),
-    type.value,
+    type.strong,
     isArmyLost(facing) ? tone.bad : clears(facing) ? tone.good : tone.muted,
     { element: { tag: "span", attributes: { "data-fight-outcome": "" } } },
   );
