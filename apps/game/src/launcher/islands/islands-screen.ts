@@ -73,6 +73,7 @@ const BESIDE_ROWS = 12;
 const RIM = 4;
 
 const listAt = ({ phone }: PlaceScreen) => LIST[phone ? "phone" : "desktop"];
+const listWidth = ({ phone, width }: PlaceScreen): number => (phone ? width - 2 * EDGE : LIST.desktop.width);
 
 const gameRow = ({ key, name, state }: IslandGame, { picked, pick }: IslandsFacts, screen: PlaceScreen): UiBox => {
   const { rowHeight, letters } = listAt(screen);
@@ -119,7 +120,7 @@ const linesInSight = (lines: readonly ListLine[], games: number): readonly UiBox
 
 const gamesList = (games: IslandGames, facts: IslandsFacts, screen: PlaceScreen, room: number): UiBox => {
   const { rowsInSight, rowsInShortRoom, near } = listAt(screen);
-  const width = screen.phone ? screen.width - 2 * EDGE : LIST.desktop.width;
+  const width = listWidth(screen);
   const lines: ListLine[] = ISLANDS.filter((island) => games[island].length > 0).flatMap((island) => [
     { node: heading(island, near), isGame: false },
     ...games[island].map((game) => ({ node: gameRow(game, facts, screen), isGame: true })),
@@ -169,14 +170,15 @@ const isAnyOpen = (games: IslandGames): boolean => ISLANDS.some((island) => game
 const onTheIslands = (facts: IslandsFacts, screen: PlaceScreen, signAt: SignAt, room: Room): UiChildren => {
   const { games, failure } = facts;
   const middle = [room.width / 2, (room.top + room.foot) / 2] as const;
-  if (games === null)
-    return [standAt(failure ? failurePlate(failure) : loadingRows(words.launcherHome.games, "ring"), middle, room)];
+  const failed = failure && column([failurePlate(failure)], { key: "failure", width: listWidth(screen) });
+  if (games === null) return [standAt(failed ?? loadingRows(words.launcherHome.games, "ring"), middle, room)];
+  const clear = failed ? { ...room, top: room.top + sizeWithin(failed, room.width).height + ROW_GAP } : room;
   const closed = ISLANDS.filter((island) => games[island].length === 0);
   const listSpot = screen.phone ? ([room.width / 2, room.foot] as const) : signAt("frontier", screen);
   return [
-    ...closed.map((island) => standAt(closedSign(island, listAt(screen)), signAt(island, screen), room)),
-    isAnyOpen(games) && standAt(gamesList(games, facts, screen, room.foot - room.top), listSpot, room),
-    failure && standAt(failurePlate(failure), [room.width / 2, room.top], room),
+    ...closed.map((island) => standAt(closedSign(island, listAt(screen)), signAt(island, screen), clear)),
+    isAnyOpen(games) && standAt(gamesList(games, facts, screen, clear.foot - clear.top), listSpot, clear),
+    failed && standAt(failed, [room.width / 2, room.top], room),
   ];
 };
 
