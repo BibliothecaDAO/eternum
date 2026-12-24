@@ -57,7 +57,6 @@ import {
 } from "three";
 import { type MapControls } from "three/addons/controls/MapControls.js";
 import { SceneName } from "../types";
-import type { LabelOver } from "../map-plates/map-plate-layer";
 import { heightClearOfTop, openMapArea } from "../utils/labels/hud-clearance";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { SceneShortcutManager } from "../utils/shortcuts";
@@ -78,6 +77,11 @@ type CameraTransitionStatus = "idle" | "transitioning";
 
 export interface SceneSetupContext {
   isCurrent: () => boolean;
+}
+
+export interface LabelOver {
+  foot: Vector3;
+  height: number;
 }
 
 export abstract class HexagonScene {

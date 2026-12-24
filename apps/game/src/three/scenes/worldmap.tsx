@@ -69,7 +69,9 @@ import { FrameBudgetWorkQueue, type FrameBudgetWorkLane } from "@/three/frame-bu
 import { SceneManager } from "@/three/scene-manager";
 import { CameraView } from "@/three/scenes/camera-view";
 import { CAMERA_CONFIG } from "@/three/constants";
-import { type SceneSetupContext } from "@/three/scenes/hexagon-scene";
+import { ARMY_PLATE_HEIGHT } from "@/three/constants/army-constants";
+import { type LabelOver, type SceneSetupContext } from "@/three/scenes/hexagon-scene";
+import { placePositionOnTerrain } from "@/three/terrain/terrain-surface";
 import { settledGraphics, type RenderVisualProfile } from "@/three/render-profile";
 import { compilesSlowlyOnAPhone } from "@/three/graphics-preferences";
 import { hexCellKey } from "@/three/terrain/hex-cell-key";
@@ -7698,11 +7700,22 @@ export default class WorldmapScene extends WarpTravel {
         if (this.sceneManager.getCurrentScene() === SceneName.WorldMap)
           this.centerOnOpenMap(
             this.middleOf(positions.map(cameraHexOf)),
-            armyId === undefined ? null : this.mapPlates.tokenOver("army", armyId),
+            armyId === undefined ? null : this.labelOverTile(armyId, cameraHexOf(positions[0])),
           );
         framed();
       });
     });
+  }
+
+  private labelOverTile(armyId: ID, tile: HexPosition): LabelOver | null {
+    const height = this.mapPlates.armyTokenHeight(armyId);
+    if (height === null) return null;
+    const foot = placePositionOnTerrain(
+      this.hexSpace.positionForHex(tile),
+      this.getTerrainSurface(),
+      ARMY_PLATE_HEIGHT,
+    );
+    return { foot, height };
   }
 
   private middleOf(hexes: HexPosition[]): Vector3 {
