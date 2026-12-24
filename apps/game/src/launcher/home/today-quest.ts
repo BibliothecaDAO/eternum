@@ -12,6 +12,7 @@ import { seasonRealm } from "@/shell/season-pick";
 interface QuestDay {
   home: number;
   day: number;
+  claimDay: number;
   objective: string;
   progress: number;
   target: number;
@@ -30,17 +31,18 @@ const questDayOf = (game: DirectoryGame, now: number): QuestDay | null => {
   if (!quest || !realm || day === undefined || !asked) return null;
   return {
     home: realm.entity_id,
-    day: day - 1,
+    day,
+    claimDay: day - 1,
     objective: questObjective(asked),
     progress: Math.min(quest.progress, quest.target),
     target: quest.target,
   };
 };
 
-const isCollected = (snapshot: HeraldGameSnapshot, { home, day }: Pick<QuestDay, "home" | "day">): boolean =>
+const isCollected = (snapshot: HeraldGameSnapshot, { home, claimDay }: Pick<QuestDay, "home" | "claimDay">): boolean =>
   snapshot.models
     .filter(({ model }) => model === "LaborGrant")
-    .some(({ rows }) => rows.some(({ value }) => Number(value.home) === home && Number(value.day) === day));
+    .some(({ rows }) => rows.some(({ value }) => Number(value.home) === home && Number(value.day) === claimDay));
 
 const isDone = ({ progress, target }: QuestDay): boolean => target > 0 && progress >= target;
 
@@ -48,7 +50,7 @@ const useCollected = (game: DirectoryGame | null, quest: QuestDay | null): boole
   const player = useRealmsPlayer().data;
   const asked = game && quest && isDone(quest) && player ? { ref: gameRefOf(game), quest, player } : null;
   return useQuery({
-    queryKey: ["launcher", "quest-collected", game?.chainId, game?.game_id, quest?.home, quest?.day, player],
+    queryKey: ["launcher", "quest-collected", game?.chainId, game?.game_id, quest?.home, quest?.claimDay, player],
     queryFn: asked
       ? async () => {
           const { url } = await requireOpenShard(asked.ref.chainId);
@@ -66,10 +68,10 @@ export const useTodayQuest = (game: DirectoryGame | null, now: number): TodayQue
   const quest = game?.status === "Live" ? questDayOf(game, now) : null;
   const collected = useCollected(game, quest);
   const claiming = useMutation({
-    mutationFn: async ({ home, day, retrying }: { home: number; day: number; retrying: boolean }) => {
+    mutationFn: async ({ home, claimDay, retrying }: { home: number; claimDay: number; retrying: boolean }) => {
       if (!game || identity.status !== "signed-in") throw new Error("No player is signed in to claim the quest");
       return sendGameOrder(gameRefOf(game), identity.session.user.realmsId, retrying, (client, signer) =>
-        client.setup.systemCalls.claim_daily_quest({ signer, home, day }),
+        client.setup.systemCalls.claim_daily_quest({ signer, home, day: claimDay }),
       );
     },
     onSuccess: (block) => {
@@ -78,10 +80,11 @@ export const useTodayQuest = (game: DirectoryGame | null, now: number): TodayQue
   });
   if (!quest) return null;
   const claim = () => {
-    if (!claiming.isPending) claiming.mutate({ home: quest.home, day: quest.day, retrying: claiming.isError });
+    if (!claiming.isPending)
+      claiming.mutate({ home: quest.home, claimDay: quest.claimDay, retrying: claiming.isError });
   };
   if (!isDone(quest)) return { ...quest, standing: "running", claim };
-  const ownPress = claiming.variables?.day === quest.day && claiming.variables.home === quest.home;
+  const ownPress = claiming.variables?.claimDay === quest.claimDay && claiming.variables.home === quest.home;
   if (collected !== false || (ownPress && claiming.isSuccess)) return null;
   if (!ownPress || claiming.isIdle) return { ...quest, standing: "ready", claim };
   return { ...quest, standing: claiming.isError ? "failed" : "claiming", claim };

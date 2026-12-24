@@ -41,8 +41,8 @@ afterEach(async () => {
   useIdentitySessionStore.setState({ status: "loading", session: null });
 });
 
-const stand = async () => {
-  const { page } = await openLauncherPage({ "/": <PlacePage name="home" /> }, { at: "/", width: 390, land: false });
+const stand = async (width = 390) => {
+  const { page } = await openLauncherPage({ "/": <PlacePage name="home" /> }, { at: "/", width, land: false });
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   return { page, says, address: () => page.querySelector("[data-where]")?.textContent };
 };
@@ -86,6 +86,15 @@ it("leads to the islands by Play while a season runs", async () => {
   await press(page, words.app.play);
   expect(address()).toBe(ISLANDS_PATH);
 });
+
+it.each([0, 11])(
+  "names today's quest by the player's day, the one after the directory's index %i",
+  async (day_index) => {
+    served.games = LAB_SCREENS["season-running"].games.map((game) => ({ ...game, day_index }));
+    const { says } = await stand(1440);
+    await says(words.launcherHome.onDay(words.opening.titles.quest(), day_index + 1));
+  },
+);
 
 it("names a player who chose no name as other players read them, never by the account's id", async () => {
   useIdentitySessionStore.setState({ session: UNNAMED });
