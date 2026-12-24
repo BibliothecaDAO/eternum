@@ -310,6 +310,7 @@ const COSMETICS_WORDS = {
 } as const;
 const KNIGHTS = sharedWords.frontierTroopNames.Knight;
 const GIFT_ARCHER_NAME = "Gilded Bone";
+const WITH_FIRST_PAYMENT = "with your first payment";
 const ARMY_SKIN_WORDS = {
   title: "Army skins",
   knights: {
@@ -322,7 +323,7 @@ const ARMY_SKIN_WORDS = {
   wornBy: (troops: string) => `Worn by your ${troops}`,
   wornWhenPlaying: (aspect: string) => `Worn when you play ${aspect}`,
   withTheSeal: `Unlock with the ${sharedWords.ancientSeal}`,
-  withFirstPurchase: "Free with your first purchase",
+  withFirstPurchase: `Free ${WITH_FIRST_PAYMENT}`,
   sealSkins: (count: number) => `${formatExact(count)} ${KNIGHTS.one} skins`,
   sealSkinsLine: `to keep · ${KNIGHTS.other} wear the one for your ${FACTION.one}`,
 } as const;
@@ -1595,7 +1596,7 @@ const SHOP_WORDS = {
     Boon: "Opens with a Boon",
   } satisfies Record<Exclude<PackForSale, ShopPackId>, string>,
   firstPurchase: {
-    title: "First payment gift",
+    title: `Gift ${WITH_FIRST_PAYMENT}`,
     free: "Free",
     onItsWay: "Your gift is on its way.",
     line: `${GIFT_ARCHER_NAME} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
