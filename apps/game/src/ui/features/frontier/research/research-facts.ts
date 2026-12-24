@@ -1,4 +1,5 @@
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { keepLastReading } from "@/hooks/helpers/kept-reading";
 import { knownAmount } from "@/ui/utils/utils";
 import {
   DEEP_PAYOUT_MODELS,
@@ -48,14 +49,12 @@ export const useResearchReady = (realm: NativeRows["Structure"] | null): boolean
   return useTickSelection(RESEARCH_MODELS, select);
 };
 
-export const readRealmResearchTree = (
-  store: NativeFactStore,
-  realm: NativeRows["Structure"],
-  tick: number,
-): { nodes: TreeNode[] } | undefined => {
-  const facts = readResearchFacts(store, realm, tick);
-  return facts && { nodes: readResearchTree(facts) };
-};
+export const readRealmResearchTree = keepLastReading(
+  (store: NativeFactStore, realm: NativeRows["Structure"], tick: number): { nodes: TreeNode[] } | undefined => {
+    const facts = readResearchFacts(store, realm, tick);
+    return facts && { nodes: readResearchTree(facts) };
+  },
+);
 
 const readResearchFacts = (
   store: NativeFactStore,

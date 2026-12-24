@@ -1253,12 +1253,16 @@ async function seeHomeDrawn({ browser, extraScreenshot }) {
   if (fault) throw new Error(fault);
 }
 
+export async function openTheMatch({ browser, owner }) {
+  const { entry } = await findGameEntry(browser, owner, SHEET_WAIT_MS * 6, LAB_FROM_HOME);
+  browser.run(["click", ENTRY_BUTTON]);
+  return { entry, onMap: await arrives(browser, "Map", "map") };
+}
+
 async function resumeFromHome(context) {
   const { browser, owner } = context;
   await seeHomeDrawn(context);
-  const entry = await findGameEntry(browser, owner, SHEET_WAIT_MS * 6, LAB_FROM_HOME);
-  browser.run(["click", ENTRY_BUTTON]);
-  const onMap = await arrives(browser, "Map", "map");
+  const { entry, onMap } = await openTheMatch({ browser, owner });
   const labels = await readUntil(
     () => browser.read(MAP_LABELS),
     (shown) => shown?.labels > 0,
@@ -1270,7 +1274,7 @@ async function resumeFromHome(context) {
     faultInWhatAPhoneHolds(atTheLift) ??
     faultAsTheScreenLifted(browser.read(FIRST_SCREEN_LIFTED), browser.read(KIT_PICTURES_LOADED));
   if (fault) throw new Error(fault);
-  return { entry: entry.entry, onMap, labels };
+  return { entry, onMap, labels };
 }
 
 function labelsAsOnEntry({ seen, played }) {

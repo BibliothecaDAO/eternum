@@ -1,0 +1,37 @@
+export const LOOKS = {
+  birch: {
+    hearts: 6,
+    heartSize: 1.55,
+    leaves: 22,
+    leafSize: 1.5,
+    heartLight: 0.9,
+    trunk: { heights: [0, 0.2, 0.4, 0.6, 0.8] },
+  },
+  broadleaf: {
+    hearts: 14,
+    heartSize: 1.8,
+    leaves: 24,
+    leafSize: 1.4,
+    heartLight: 0.9,
+    trunk: { heights: [0, 0.1, 0.8], knownTo: 0.45 },
+  },
+  conifer: {
+    farContrast: 1.4,
+    hearts: 1,
+    heartSize: 0.8,
+    tiers: 4,
+    leaves: 58,
+    leafSize: 1.6,
+    heartLight: 0.65,
+    trunk: { heights: [0, 0.3] },
+  },
+  "rainforest-canopy": {
+    hearts: 7,
+    heartSize: 1.4,
+    leaves: 34,
+    leafSize: 1.35,
+    heartLight: 0.85,
+    trunk: { heights: [0, 0.3, 1.25] },
+  },
+  shrub: { farLight: 1.28, hearts: 3, heartSize: 1.55, leaves: 9, leafSize: 1.3, heartLight: 0.85 },
+};

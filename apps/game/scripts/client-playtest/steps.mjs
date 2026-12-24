@@ -91,6 +91,7 @@ import {
   labMergeSteps,
   BACK_HOME_STEP,
   labReenterSteps,
+  openTheMatch,
   realmHeightStep,
   reloadUntilPlayable,
   staminaEffectSteps,
@@ -194,6 +195,7 @@ import {
   resumeSteps,
 } from "./steps/watching.mjs";
 import { LAUNCHER_SWITCH_STEPS } from "./steps/launcher.mjs";
+import { lowBudgetSteps } from "./steps/low-budget.mjs";
 import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
 const pressTheStock = (browser) =>
@@ -830,6 +832,7 @@ export const STEP_SETS = {
   "lab-hud-devices": { game: labSpireGame("map-sites"), steps: HUD_DEVICE_STEPS },
   "lab-after-battle": { game: labSpireGame("after-battle"), steps: LAB_AFTER_BATTLE_STEPS },
   "lab-visit": { game: labSpireGame("visit"), steps: LAB_VISIT_STEPS, devOverlays: true },
+  "lab-low-budget": { game: LAB_FROM_HOME, steps: lowBudgetSteps(openTheMatch, BACK_HOME_STEP), phonesAreSmall: true },
   "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps(), phonesAreSmall: true },
   "lab-cosmetics": {
     game: { ...labSpireGame("wonder-skin"), entersFromHome: true },

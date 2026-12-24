@@ -8,6 +8,8 @@
   "scripts": {
     "build": "node ../../scripts/icons/build.mjs --check && NODE_OPTIONS=\"--max-old-space-size=8192\" tsc && NODE_OPTIONS=\"--max-old-space-size=8192\" vite build",
     "build:biome-creatures": "node ./scripts/biome-creatures/build-creatures.mjs",
+    "build:low-troops": "node ./scripts/low-troops/build-low-troops.mjs",
+    "build:low-flora": "node ./scripts/terrain-flora/build-low-flora.mjs",
     "compress:weather": "node ./scripts/compress-weather-textures.mjs",
     "compress:models": "node ./scripts/compress-models.mjs",
     "ship:model": "node ./scripts/tripo/ship-model.mjs",

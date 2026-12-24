@@ -1,4 +1,10 @@
-import { type DirectionalLight, type PerspectiveCamera, Vector3 } from "three";
+import { type DirectionalLight, type LightShadow, type PerspectiveCamera, Vector3 } from "three";
+import { texture } from "three/tsl";
+
+import { settledGraphics } from "@/three/render-profile";
+
+const readOnce: NonNullable<LightShadow["filterNode"]> = ({ depthTexture, shadowCoord }) =>
+  texture(depthTexture, shadowCoord.xy).compare(shadowCoord.z);
 
 export function configureWorldSunShadows(light: DirectionalLight, enabled: boolean, mapSize: number): void {
   light.castShadow = enabled;
@@ -7,6 +13,7 @@ export function configureWorldSunShadows(light: DirectionalLight, enabled: boole
   light.shadow.camera.updateProjectionMatrix();
   light.shadow.bias = -0.0005;
   light.shadow.normalBias = 0.025;
+  if (settledGraphics()?.profile.softShadows === false) light.shadow.filterNode = readOnce;
 }
 
 const SCREEN_CORNERS = [

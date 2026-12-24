@@ -1,0 +1,104 @@
+import { type Camera, type Object3D, Scene, type RenderTarget } from "three";
+import { afterEach, expect, it, vi } from "vitest";
+
+import { spinner } from "./parts/spinner";
+import { type UiLayer, UiStage } from "./ui-stage";
+import type { UiPainter } from "./ui-view";
+
+afterEach(() => vi.restoreAllMocks());
+
+const PAGE = { left: 0, top: 0, right: 100, bottom: 100 };
+const place = { mainScene: new Scene(), mainCamera: {} as Camera, sceneName: "home" };
+
+const stageThat = (keepsDrawing: boolean, page = { width: 100, height: 100, ratio: 2 }) => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
+  let target: RenderTarget | null = null;
+  const kept: { width: number; height: number }[] = [];
+  const renderer = {
+    autoClear: false,
+    shadowMap: { enabled: true },
+    initTexture: () => {},
+    copyTextureToTexture: () => {},
+    getRenderTarget: () => target,
+    setRenderTarget: (next: RenderTarget | null) => void (target = next),
+    render: (_scene: Object3D, _camera: Camera) => {
+      if (!target) return;
+      const { x, y, z, w } = target.scissor;
+      expect([x + z <= target.width, y + w <= target.height]).toEqual([true, true]);
+      kept.push({ width: z, height: w });
+    },
+  };
+  let stale = false;
+  let draw: UiLayer["draw"] = () => {};
+  const layer: UiLayer = {
+    draw: (painter) => draw(painter),
+    takeStale: () => {
+      const was = stale;
+      stale = false;
+      return was;
+    },
+  };
+  const stage = new UiStage({
+    backend: { renderer, applyRenderVisuals: () => {}, renderFrame: () => {} } as never,
+    layers: () => [layer],
+    size: { ...page, sceneRatio: 1, origin: [0, 0] },
+    sceneSamples: 0,
+    keepsDrawing,
+  });
+  return {
+    drawnIn: (frames: number) => {
+      kept.length = 0;
+      for (let frame = 0; frame < frames; frame += 1) stage.renderFrame(place);
+      return kept.map(({ width, height }) => [width, height]);
+    },
+    change: (next: (painter: UiPainter) => void) => {
+      stale = true;
+      draw = next;
+    },
+  };
+};
+
+it("draws a still interface once at the screen's own size, and again only when it changes", () => {
+  const { drawnIn, change } = stageThat(true);
+  expect(drawnIn(5)).toEqual([[200, 200]]);
+  expect(drawnIn(5)).toEqual([]);
+  change(() => {});
+  expect(drawnIn(5)).toEqual([]);
+});
+
+it("never draws past a kept interface whose size is no whole number of pixels", () => {
+  expect(stageThat(true, { width: 411, height: 731, ratio: 2.625 }).drawnIn(1)).toEqual([[1078, 1918]]);
+});
+
+it("draws again only the parts of a kept interface that changed", () => {
+  const { drawnIn, change } = stageThat(true);
+  const draw = (clock: number, gauge: number) => (painter: UiPainter) => {
+    painter.plate(0, 0, 50, 10, { fill: [1, 1, 1, clock] }, PAGE);
+    painter.plate(0, 30, 100, 10, { fill: [1, 1, 1, 1] }, PAGE);
+    painter.plate(20, 80, 40, 10, { fill: [1, 1, 1, gauge] }, PAGE);
+  };
+  change(draw(0.1, 0.1));
+  drawnIn(1);
+  change(draw(0.2, 0.1));
+  expect(drawnIn(5)).toEqual([[101, 21]]);
+  change(draw(0.3, 0.2));
+  expect(drawnIn(5)).toEqual([
+    [101, 21],
+    [82, 22],
+  ]);
+});
+
+it("keeps drawing while something waits with a turning ring, and rests once it is gone", () => {
+  const { drawnIn, change } = stageThat(true);
+  const ring = spinner([1, 1, 1, 1], 20);
+  if (ring.kind !== "ring") throw new Error("the spinner is no ring");
+  change((painter) => painter.ring(0, 0, ring, PAGE));
+  expect(drawnIn(5)).toHaveLength(5);
+  change(() => {});
+  drawnIn(1);
+  expect(drawnIn(5)).toEqual([]);
+});
+
+it("keeps no drawing where the interface moves", () => {
+  expect(stageThat(false).drawnIn(5)).toEqual([]);
+});

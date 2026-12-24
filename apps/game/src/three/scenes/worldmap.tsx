@@ -35,6 +35,7 @@ import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { runWithFrameWorkOwner } from "@/three/frame-work-owner";
 import { VERBOSE_LOGS_ENABLED, verboseLog } from "@/utils/dev-mode";
 import { formatReadableErrorForConsole } from "@/utils/error-message";
+import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { armyHomeStructureId } from "@/utils/native-id";
 import { toast } from "@/ui/features/event-feed/notify";
 
@@ -3384,9 +3385,7 @@ export default class WorldmapScene extends WarpTravel {
     const order = this.deployShown?.order;
     const tile = order ? this.deployTileOf(order.structureId) : null;
     if (!tile) return;
-    requestAnimationFrame(() =>
-      this.frameOnOpenMap([Position.fromNormalized({ x: tile.col, y: tile.row })], "keyboard"),
-    );
+    void this.frameOnOpenMap([Position.fromNormalized({ x: tile.col, y: tile.row })], "keyboard");
   }
 
   private showDeployOrder(order: DeployOnMap): void {
@@ -3624,7 +3623,7 @@ export default class WorldmapScene extends WarpTravel {
     const area = openMapArea({ width: window.innerWidth, height: window.innerHeight });
     const army = this.getArmyDisplayPosition(entityId);
     if (!army || !needsReframing(this.litTilesOnScreen(), area)) return;
-    this.frameOnOpenMap([Position.fromNormalized({ x: army.col, y: army.row })], "show");
+    void this.frameOnOpenMap([Position.fromNormalized({ x: army.col, y: army.row })], "show");
   }
 
   private litTilesOnScreen(): { x: number; y: number }[] {
@@ -7431,7 +7430,7 @@ export default class WorldmapScene extends WarpTravel {
       this.proceduralTerrain.setGroundLightStrength(
         groundLightStrength(this.currentCameraLayer === 0, this.worldAtmosphereController.shownProgress),
       );
-      this.proceduralTerrain.update(deltaTime);
+      this.proceduralTerrain.update(deltaTime, this.camera, this.mainDirectionalLight);
       this.combatPresentation?.update(deltaTime);
       this.combatPresentationRuntime.update(deltaTime);
       this.fxManager.update(deltaTime, this.camera);
@@ -7680,9 +7679,9 @@ export default class WorldmapScene extends WarpTravel {
       const landed = await this.focusAndSelectArmy(entityId, position, account, "show");
       if (!landed || getLiveWorldmapEntityActions().selectedEntityId !== entityId) return;
       if (!crossLayer || forSite) {
-        this.frameOnOpenMap(forSite ? [army, forSite] : [army], "show");
+        await this.frameOnOpenMap(forSite ? [army, forSite] : [army], "show");
       }
-      if (!forSite) return;
+      if (!forSite || getLiveWorldmapEntityActions().selectedEntityId !== entityId) return;
       const site = forSite.getContract();
       this.openTargetCardForSelectedArmy({ col: site.x, row: site.y });
     });
@@ -7692,15 +7691,23 @@ export default class WorldmapScene extends WarpTravel {
    * Frames hexes in the map's open area, between the HUD's columns and above its order bubbles, instead of the screen's
    * centre, which those cover: their midpoint lands at the open area's centre, at the same zoom and angle.
    */
-  private frameOnOpenMap(positions: Position[], reason: CameraNavigation): void {
+  private frameOnOpenMap(positions: Position[], reason: CameraNavigation): Promise<void> {
     verboseLog("[Worldmap] camera frames for", reason);
-    const hexes = positions.map(cameraHexOf);
+    return new Promise((framed) => {
+      requestFrameOrTimeout(() => {
+        if (this.sceneManager.getCurrentScene() === SceneName.WorldMap)
+          this.centerOnOpenMap(this.middleOf(positions.map(cameraHexOf)));
+        framed();
+      });
+    });
+  }
+
+  private middleOf(hexes: HexPosition[]): Vector3 {
     this.reachWorldOrigin(hexes[0]);
     const points = hexes.map((hex) => this.hexSpace.positionForHex(hex));
-    const middle = points
+    return points
       .reduce((sum, point) => sum.add(new Vector3(point.x, point.y, point.z)), new Vector3())
       .divideScalar(points.length);
-    this.centerOnOpenMap(middle);
   }
 
   private async focusAndSelectArmy(

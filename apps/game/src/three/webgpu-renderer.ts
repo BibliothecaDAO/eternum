@@ -3,10 +3,17 @@ import { mix, normalWorld } from "three/tsl";
 import {
   AmbientLightNode,
   HemisphereLightNode,
+  MeshPhysicalNodeMaterial,
+  MeshStandardNodeMaterial,
+  PhongLightingModel,
   WebGPURenderer as ThreeRenderer,
+  type LightingModel,
   type Node,
   type NodeBuilder,
 } from "three/webgpu";
+import { diffuseColor, materialMetalness } from "three/tsl";
+
+import { settledGraphics } from "./render-profile";
 
 type LitBuilder = NodeBuilder & { context: { irradiance: Node<"vec3"> } };
 
@@ -33,6 +40,30 @@ function lightTheSkyWithoutShine(): void {
   AmbientLight.registerNode(DiffuseAmbientLightNode);
   HemisphereLight.registerNode(DiffuseHemisphereLightNode);
 }
+
+interface LitMaterial {
+  metalnessNode: Node<"float"> | null;
+  setupLightingModel(): LightingModel;
+  setupVariants(builder: NodeBuilder): void;
+}
+
+const METAL_DARKENS = 0.8;
+const standardMaterial = MeshStandardNodeMaterial.prototype as unknown as LitMaterial;
+const withShine = {
+  setupLightingModel: standardMaterial.setupLightingModel,
+  setupVariants: standardMaterial.setupVariants,
+};
+const isMatte = (material: LitMaterial) =>
+  settledGraphics()?.profile.shine === false && !(material instanceof MeshPhysicalNodeMaterial);
+
+standardMaterial.setupLightingModel = function () {
+  return isMatte(this) ? new PhongLightingModel(false) : withShine.setupLightingModel.call(this);
+};
+standardMaterial.setupVariants = function (builder) {
+  if (!isMatte(this)) return withShine.setupVariants.call(this, builder);
+  const metal = this.metalnessNode ?? materialMetalness;
+  diffuseColor.rgb.assign(diffuseColor.rgb.mul(metal.mul(METAL_DARKENS).oneMinus()));
+};
 
 type FramedRenderer = { _nodes: { nodeFrame: { renderId: number } } };
 

@@ -17,8 +17,10 @@ import {
   Mesh,
   Sphere,
   Vector3,
+  type DirectionalLight,
   type Intersection,
   type Object3D,
+  type PerspectiveCamera,
   type Raycaster,
   type Scene,
 } from "three";
@@ -49,6 +51,7 @@ import { TerrainPageWorkerClient } from "./terrain-page-worker-client";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
 import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pools";
 import type { TerrainPropLod } from "./terrain-prop-catalog";
+import { TerrainPropView } from "./terrain-prop-view";
 import { TerrainFogField, type TerrainFogFieldStats } from "./terrain-fog-field";
 import type { LandSweep } from "./terrain-fog-reveal";
 
@@ -159,6 +162,7 @@ export class ProceduralTerrain {
   private villageOrigin: HexPosition | null = null;
   readonly groundLights = new GroundLights();
   private propLod: TerrainPropLod = "near";
+  private propView: TerrainPropView | null = null;
   private quality: TerrainQuality = "high";
   private propPools: TerrainPropPools | null = null;
   private propPoolsPromise: Promise<TerrainPropPools> | null = null;
@@ -171,6 +175,7 @@ export class ProceduralTerrain {
   private isPropTileOccupied: (col: number, row: number) => boolean = () => false;
   private readonly compilePipelines?: PipelineCompiler;
   private readonly targetScene?: Scene;
+  private readonly lightPropsFrom: Vector3 | null;
   private readonly releaseAppearance: () => void;
 
   constructor({
@@ -180,6 +185,7 @@ export class ProceduralTerrain {
     compilePipelines,
     scene,
     look,
+    lightPropsFrom = null,
   }: {
     streaming?: boolean;
     deepFloor?: DeepFloorUniforms;
@@ -187,7 +193,9 @@ export class ProceduralTerrain {
     compilePipelines?: PipelineCompiler;
     scene?: Scene;
     look?: TerrainLook;
+    lightPropsFrom?: Vector3 | null;
   } = {}) {
+    this.lightPropsFrom = lightPropsFrom;
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
@@ -243,7 +251,7 @@ export class ProceduralTerrain {
 
   async loadProps(): Promise<void> {
     this.requireActive();
-    if (!this.propPoolsPromise) this.propPoolsPromise = TerrainPropPools.load();
+    if (!this.propPoolsPromise) this.propPoolsPromise = TerrainPropPools.load(this.lightPropsFrom);
     const pools = await this.propPoolsPromise;
     if (this.disposed) {
       pools.dispose();
@@ -395,10 +403,10 @@ export class ProceduralTerrain {
     this.fogField.whenRevealed(col, row, shown);
   }
 
-  update(deltaSeconds: number): void {
+  update(deltaSeconds: number, animalsSeenFrom = this.propView): void {
     this.fogField.updateAnimation(deltaSeconds);
     this.movementEffects.update(deltaSeconds);
-    this.wildlife.update(deltaSeconds);
+    this.wildlife.update(deltaSeconds, animalsSeenFrom);
   }
 
   keepAnimalsAway(): void {
@@ -519,6 +527,13 @@ export class ProceduralTerrain {
     this.syncWildlife();
   }
 
+  drawPropsSeenFrom(camera: PerspectiveCamera, sun: DirectionalLight): TerrainPropView | null {
+    this.propView ??= new TerrainPropView();
+    if (!this.propView.lookFrom(camera, sun)) return null;
+    this.pages.forEach((page, key) => this.writeVisibleProps(key, page));
+    return this.propView;
+  }
+
   private syncWildlife(): void {
     const pages = [...this.pages.values()];
     const cells = pages.flatMap((page) =>
@@ -543,8 +558,11 @@ export class ProceduralTerrain {
       if (!occupancy.has(key)) occupancy.set(key, this.isPropTileOccupied(col, row));
       return occupancy.get(key)!;
     };
-    const visible = page.propInstances.filter((instance) =>
-      isTerrainPropFootprintClear(instance, { isBlocked: isOccupied, isOccupied }),
+    const { propPools, propView } = this;
+    const visible = page.propInstances.filter(
+      (instance) =>
+        (!propView || propPools.isInView(instance, propView)) &&
+        isTerrainPropFootprintClear(instance, { isBlocked: isOccupied, isOccupied }),
     );
     if (
       page.visiblePropInstances?.length === visible.length &&

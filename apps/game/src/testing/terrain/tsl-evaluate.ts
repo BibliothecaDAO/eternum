@@ -1,4 +1,4 @@
-import type { DataTexture } from "three";
+import { type DataTexture, RepeatWrapping } from "three";
 import type Node from "three/src/nodes/core/Node.js";
 
 type Parts = Record<string, unknown> & {
@@ -71,13 +71,16 @@ function loadTexel(texture: DataTexture, [column, row]: number[]): number[] {
   return Array.from(data.subarray(at, at + 4), (value) => value / 255);
 }
 
+const texelAt = (index: number, across: number, wrapping: number): number =>
+  wrapping === RepeatWrapping ? ((index % across) + across) % across : Math.min(across - 1, Math.max(0, index));
+
 function sampleTexture(texture: DataTexture, [u, v]: number[]): number[] {
   const { data, width, height } = texture.image as { data: ArrayLike<number>; width: number; height: number };
   const channels = data.length / (width * height);
   const scale = data instanceof Float32Array ? 1 : 1 / 255;
   const texel = (column: number, row: number, channel: number) => {
-    const col = Math.min(width - 1, Math.max(0, column));
-    const line = Math.min(height - 1, Math.max(0, row));
+    const col = texelAt(column, width, texture.wrapS);
+    const line = texelAt(row, height, texture.wrapT);
     return data[(line * width + col) * channels + channel]! * scale;
   };
   const x = u! * width - 0.5;

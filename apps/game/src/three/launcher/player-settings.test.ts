@@ -10,9 +10,13 @@ import { settleGraphics } from "@/three/render-profile";
 import { buildTerrainFogMask } from "@/three/terrain/terrain-fog-mask";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import { SHIPPED_FLORA_SPECIES } from "@/three/terrain/terrain-prop-catalog";
-import { createTerrainPropCatalogFixture } from "@/three/terrain/verification/terrain-prop-catalog-fixture";
+import {
+  createLowFloraFixture,
+  createTerrainPropCatalogFixture,
+} from "@/three/terrain/verification/terrain-prop-catalog-fixture";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { modelPath } from "@/three/utils/model-url";
+import { inLowFolder } from "@/three/utils/quality-model";
 
 import { growthFile, landFile, packGrowth, packLand } from "./ground-file";
 import { groundRequest } from "./grounds";
@@ -98,8 +102,10 @@ const MEADOW: LandSet = {
 
 const serveMeadow = async () => {
   const page = prepareTerrainPage(groundRequest("hall"));
+  const land = await packLand(page);
   const served = new Map([
-    [modelPath(landFile("hall")), await packLand(page)],
+    [modelPath(landFile("hall")), land],
+    [modelPath(inLowFolder(landFile("hall"))), land],
     [modelPath(growthFile("hall")), await packGrowth(page)],
   ]);
   vi.stubGlobal("fetch", async (url: string) => new Response(served.get(url)));
@@ -109,12 +115,13 @@ const buildMeadow = async (chosen: GraphicsPreferences | null) => {
   onWebGL2(chosen);
   await serveMeadow();
   vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path) => {
+    if (path === modelPath("terrain-flora/low.glb")) return { scene: createLowFloraFixture() } as unknown as GLTF;
     const [id] = Object.entries(SHIPPED_FLORA_SPECIES).find(([, species]) => species.path === path)!;
     const flora = createTerrainPropCatalogFixture().getObjectByName(id)!;
     flora.name = `${id}-a`;
     return { scene: new Scene().add(flora) } as unknown as GLTF;
   });
-  return landPlace(MEADOW, () => ({}) as never).build(building);
+  return landPlace(MEADOW, () => ({ target: [0, 0, 0], distance: 12, tilt: 78, turn: 0, fov: 49 })).build(building);
 };
 
 const sunOver = async (chosen: GraphicsPreferences | null) => {

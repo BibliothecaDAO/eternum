@@ -95,7 +95,7 @@ export const homeLand = (
   troops: guarded ? GUARDS : [],
   towers: [{ hex: STANDS.tower, progress: 100, scale: 1.5 }],
   spires: [],
-  async dress({ add, heightAt, toSun, emblemUrl, phone, breathe }) {
+  async dress({ add, heightAt, toSun, emblemUrl, phone, lightModels, seen, breathe }) {
     const built = [[0, 0, 2], ...TOWN.map(({ nudge }) => [nudge![0], nudge![1], 1.1])] as [number, number, number][];
     const stones: [number, number, number][] = [];
     for (let row = -6; row < 90; row++)
@@ -113,24 +113,25 @@ export const homeLand = (
       brazier.position.set(x, heightAt(x, 2.95), 2.95);
       add(brazier);
     }
-    add(
-      growMeadow(
-        [0, 3],
-        13,
-        phone ? 9000 : 14000,
-        { root: "#5f8a30", tip: "#a5c850", dry: "#dcc766", height: 0.17, shine: 0.7 },
-        (x, z) => {
-          if (
-            nearRoad(x, z) < 0.46 ||
-            Math.hypot(x * 0.82, z - 2.9) < 1.85 ||
-            built.some(([bx, bz, size]) => Math.hypot(x - bx, z - bz) < size)
-          )
-            return null;
-          return inlandAt(x, z) < -7.8 ? null : heightAt(x, z);
-        },
-        toSun,
-      ),
+    const meadow = growMeadow(
+      [0, 3],
+      13,
+      phone ? 9000 : 14000,
+      { root: "#5f8a30", tip: "#a5c850", dry: "#dcc766", height: 0.17, shine: 0.7 },
+      (x, z) => {
+        if (
+          nearRoad(x, z) < 0.46 ||
+          Math.hypot(x * 0.82, z - 2.9) < 1.85 ||
+          built.some(([bx, bz, size]) => Math.hypot(x - bx, z - bz) < size)
+        )
+          return null;
+        return inlandAt(x, z) < -7.8 ? null : heightAt(x, z);
+      },
+      toSun,
+      lightModels,
     );
+    add(meadow);
+    seen((view) => meadow.drawSeenFrom(view));
     add(
       floatMotes(new Vector3(0, 0, 3), new Vector3(16, 4, 12), 160, {
         color: "#ffd38a",

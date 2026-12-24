@@ -1,22 +1,28 @@
 import {
   type Camera,
+  CustomBlending,
   HalfFloatType,
   LinearFilter,
   LinearSRGBColorSpace,
   Mesh,
+  NearestFilter,
+  NoBlending,
   NoToneMapping,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   PerspectiveCamera,
   PlaneGeometry,
   RenderTarget,
   Scene,
 } from "three";
-import { positionGeometry, vec4 } from "three/tsl";
+import { positionGeometry, uniform, vec4 } from "three/tsl";
 import { MeshBasicNodeMaterial, type TextureNode } from "three/webgpu";
 
 import type { PipelineCompilingRenderer } from "@/three/pipeline-compiler";
 import type { RendererBackend, RendererFramePipeline, RendererSurfaceLike } from "@/three/renderer-backend";
 
 import type { UiAtlasRenderer } from "./ui-atlas";
+import { drawnPixels, type UiBounds } from "./changed-areas";
 import { UiCanvas, type UiStageSize } from "./ui-canvas";
 import { asShown, presented, type TravelLook, UiTravel } from "./ui-travel";
 import type { UiPainter } from "./ui-view";
@@ -33,6 +39,7 @@ interface UiStageInput {
   layers: () => readonly UiLayer[];
   size: UiStageSize;
   sceneSamples: number;
+  keepsDrawing?: boolean;
 }
 
 export class UiStage {
@@ -41,6 +48,7 @@ export class UiStage {
   private readonly seen: TextureNode;
   private readonly travel: UiTravel;
   private readonly canvas: UiCanvas;
+  private readonly kept: KeptDrawing | null;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera();
   private readonly backdrop: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
@@ -51,7 +59,7 @@ export class UiStage {
   private wordsStay = false;
   private readonly awaitingPaint = new Set<() => void>();
 
-  constructor({ backend, layers, size, sceneSamples }: UiStageInput) {
+  constructor({ backend, layers, size, sceneSamples, keepsDrawing = false }: UiStageInput) {
     this.backend = backend;
     this.layers = layers;
     const { renderer } = backend;
@@ -69,7 +77,8 @@ export class UiStage {
     this.backdrop = new Mesh(new PlaneGeometry(2, 2), backdropMaterial(this.seen));
     this.backdrop.frustumCulled = false;
     this.backdrop.renderOrder = -1;
-    this.scene.add(this.backdrop, this.travel.still, this.travel.mist, this.canvas.mesh);
+    this.kept = keepsDrawing ? new KeptDrawing(this.canvas.mesh) : null;
+    this.scene.add(this.backdrop, this.travel.still, this.travel.mist, this.kept?.cover ?? this.canvas.mesh);
     this.resize(size);
   }
 
@@ -84,6 +93,7 @@ export class UiStage {
     this.target.setSize(Math.round(width * sceneRatio), Math.round(height * sceneRatio));
     this.frozen?.setSize(this.target.width, this.target.height);
     this.canvas.resize(size);
+    this.kept?.resize(size);
     this.travel.resize(size);
     this.width = width;
     this.invalidate();
@@ -92,7 +102,7 @@ export class UiStage {
   showTravel(look: TravelLook): void {
     if (look.still > 0 && !this.travel.still.visible) this.freezePicture();
     this.travel.show(look, this.width);
-    this.canvas.strength.value = look.words;
+    (this.kept ?? this.canvas).strength.value = look.words;
     this.wordsStay = look.wordsStay;
   }
 
@@ -169,9 +179,13 @@ export class UiStage {
   private paintStale(): void {
     const layers = this.layers();
     const stale = layers.map((layer) => layer.takeStale());
-    if (!this.stale && !stale.includes(true)) return;
-    this.stale = false;
-    this.canvas.paint((painter) => layers.forEach((layer) => layer.draw(painter)));
+    const isStale = this.stale || stale.includes(true);
+    if (isStale) {
+      this.stale = false;
+      this.canvas.paint((painter) => layers.forEach((layer) => layer.draw(painter)));
+    }
+    if (this.kept && (isStale || this.canvas.turns))
+      for (const area of this.canvas.takeChanged()) this.kept.draw(this.backend.renderer, this.camera, area);
   }
 
   private intoTarget<Result>(draw: () => Result): Result {
@@ -186,11 +200,77 @@ export class UiStage {
 
   dispose(): void {
     this.canvas.dispose();
+    this.kept?.dispose();
     this.backdrop.geometry.dispose();
     this.backdrop.material.dispose();
     this.target.dispose();
     this.frozen?.dispose();
     this.travel.dispose();
+  }
+}
+
+class KeptDrawing {
+  readonly strength = uniform(1);
+  readonly cover: Mesh<PlaneGeometry, MeshBasicNodeMaterial>;
+  private readonly scene = new Scene();
+  private readonly target = new RenderTarget(1, 1, {
+    depthBuffer: false,
+    minFilter: NearestFilter,
+    magFilter: NearestFilter,
+  });
+
+  private readonly eraser = new Mesh(
+    new PlaneGeometry(2, 2),
+    new MeshBasicNodeMaterial({ transparent: true, blending: NoBlending, depthTest: false, depthWrite: false }),
+  );
+
+  constructor(drawing: Mesh) {
+    this.scene.add(this.eraser, drawing);
+    this.eraser.material.vertexNode = vec4(positionGeometry.xy, 0, 1);
+    this.eraser.material.colorNode = vec4(0);
+    this.eraser.frustumCulled = false;
+    this.eraser.renderOrder = -1;
+    const material = new MeshBasicNodeMaterial({
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+    });
+    material.vertexNode = vec4(positionGeometry.xy, 0, 1);
+    material.colorNode = presented(this.target.texture).mul(this.strength);
+    this.cover = new Mesh(new PlaneGeometry(2, 2), material);
+    this.cover.frustumCulled = false;
+  }
+
+  resize(size: UiStageSize): void {
+    const { right, bottom } = drawnPixels(size);
+    this.target.setSize(right, bottom);
+  }
+
+  draw(renderer: RendererSurfaceLike, camera: Camera, { left, top, right, bottom }: UiBounds): void {
+    this.target.scissor.set(left, top, right - left, bottom - top);
+    this.target.scissorTest = true;
+    const { autoClear } = renderer;
+    const shown = renderer.getRenderTarget?.() ?? null;
+    renderer.autoClear = false;
+    renderer.setRenderTarget?.(this.target);
+    try {
+      renderer.render(this.scene, camera);
+    } finally {
+      renderer.setRenderTarget?.(shown);
+      renderer.autoClear = autoClear;
+    }
+  }
+
+  dispose(): void {
+    this.target.dispose();
+    this.eraser.geometry.dispose();
+    this.eraser.material.dispose();
+    this.cover.geometry.dispose();
+    this.cover.material.dispose();
   }
 }
 

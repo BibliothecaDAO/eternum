@@ -75,10 +75,12 @@ const launcherGate = async (sealed: boolean): Promise<Mesh[]> => {
   await gateLand(sealed).dress({
     add: (object) => land.add(object),
     each: () => {},
+    seen: () => {},
     heightAt: () => 0,
     toSun: new Vector3(0, 1, 0),
     emblemUrl: "",
     phone: false,
+    lightModels: false,
     breathe: async () => {},
   });
   return meshesOf(land).filter(({ material }) => material instanceof NodeMaterial);

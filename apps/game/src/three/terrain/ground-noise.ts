@@ -1,4 +1,4 @@
-import { DataTexture, NearestFilter, RGBAFormat, UnsignedByteType } from "three";
+import { DataTexture, LinearFilter, NearestFilter, RepeatWrapping, RGBAFormat, UnsignedByteType } from "three";
 import type Node from "three/src/nodes/core/Node.js";
 import {
   Fn,
@@ -11,12 +11,15 @@ import {
   max,
   mix,
   select,
+  texture,
   textureLoad,
   uint,
   uvec4,
   vec2,
   vec3,
 } from "three/tsl";
+
+import { settledGraphics } from "../render-profile";
 
 const EVENED = 0.6616;
 const CELLS_ACROSS = 512;
@@ -113,7 +116,7 @@ const cornerLean = (hash: Node<"uint">): Node<"vec2"> => {
   return select(hash.bitAnd(uint(4)).equal(uint(0)), vec2(gentle, steep), vec2(steep, gentle)).toVar();
 };
 
-const noiseWithLean = Fn(([at]: [Node<"vec2">]) => {
+const workedOutNoise = Fn(([at]: [Node<"vec2">]) => {
   const corner = floor(at).toVar();
   const within = at.sub(corner).toVar();
   const col = int(corner.x).toVar();
@@ -147,17 +150,83 @@ const noiseWithLean = Fn(([at]: [Node<"vec2">]) => {
   return vec3(height, lean).mul(EVENED);
 }).setLayout({ name: "groundNoiseWithLean", type: "vec3", inputs: [{ name: "at", type: "vec2" }] });
 
+const PAINTED_CELLS = 32;
+const PAINTED_TEXELS = 256;
+const PAINTED_REACH = 4;
+
+const leanOf = (hash: number): readonly [number, number] => {
+  const gentle = hash & 1 ? -1 : 1;
+  const steep = hash & 2 ? -2 : 2;
+  return hash & 4 ? [steep, gentle] : [gentle, steep];
+};
+const between = (from: number, to: number, share: number): number => from + (to - from) * share;
+
+function noiseOver(x: number, y: number, cellsAcross: number): readonly [number, number, number] {
+  const [col, row] = [Math.floor(x), Math.floor(y)];
+  const [u, v] = [x - col, y - row];
+  const wrap = (cell: number) => ((cell % cellsAcross) + cellsAcross) % cellsAcross;
+  const leanAt = (right: number, far: number) => leanOf(cellHash(wrap(col + right), wrap(row + far)));
+  const [nearLeft, nearRight, farLeft, farRight] = [leanAt(0, 0), leanAt(1, 0), leanAt(0, 1), leanAt(1, 1)];
+  const a = nearLeft[0] * u + nearLeft[1] * v;
+  const b = nearRight[0] * (u - 1) + nearRight[1] * v;
+  const c = farLeft[0] * u + farLeft[1] * (v - 1);
+  const d = farRight[0] * (u - 1) + farRight[1] * (v - 1);
+  const ease = (share: number) => share ** 3 * (share * (share * 6 - 15) + 10);
+  const easing = (share: number) => share ** 2 * 30 * (share * (share - 2) + 1);
+  const [across, along] = [ease(u), ease(v)];
+  const over = (one: number, two: number, three: number, four: number) =>
+    between(between(one, two, across), between(three, four, across), along);
+  return [
+    over(a, b, c, d) * EVENED,
+    (over(nearLeft[0], nearRight[0], farLeft[0], farRight[0]) + easing(u) * between(b - a, d - c, along)) * EVENED,
+    (over(nearLeft[1], nearRight[1], farLeft[1], farRight[1]) + easing(v) * between(c - a, d - b, across)) * EVENED,
+  ];
+}
+
+export const groundNoiseAt = (x: number, y: number): number => noiseOver(x, y, PAINTED_CELLS)[0];
+
+let paintedNoise: DataTexture | null = null;
+
+function paintedNoiseTexture(): DataTexture {
+  if (paintedNoise) return paintedNoise;
+  const texels = new Uint8Array(PAINTED_TEXELS ** 2 * 4);
+  const cell = (texel: number) => ((texel + 0.5) / PAINTED_TEXELS) * PAINTED_CELLS;
+  for (let row = 0; row < PAINTED_TEXELS; row += 1)
+    for (let col = 0; col < PAINTED_TEXELS; col += 1)
+      noiseOver(cell(col), cell(row), PAINTED_CELLS).forEach((value, channel) => {
+        texels[(row * PAINTED_TEXELS + col) * 4 + channel] = Math.round((value / PAINTED_REACH / 2 + 0.5) * 255);
+      });
+  paintedNoise = new DataTexture(texels, PAINTED_TEXELS, PAINTED_TEXELS, RGBAFormat, UnsignedByteType);
+  paintedNoise.name = "ground-painted-noise";
+  paintedNoise.wrapS = RepeatWrapping;
+  paintedNoise.wrapT = RepeatWrapping;
+  paintedNoise.magFilter = LinearFilter;
+  paintedNoise.minFilter = LinearFilter;
+  paintedNoise.generateMipmaps = false;
+  paintedNoise.needsUpdate = true;
+  return paintedNoise;
+}
+
+const lookedUpNoise = (at: Node<"vec2">): Node<"vec3"> =>
+  texture(paintedNoiseTexture(), at.div(PAINTED_CELLS))
+    .level(float(0))
+    .xyz.sub(0.5)
+    .mul(PAINTED_REACH * 2);
+
+const noiseWithLean = (at: Node<"vec2">): Node<"vec3"> =>
+  settledGraphics()?.profile.paintedNoise ? lookedUpNoise(at) : (workedOutNoise(at) as unknown as Node<"vec3">);
+
 export interface NoiseWithLean {
   height: Node<"float">;
   lean: Node<"vec2">;
 }
 
 export function groundNoiseWithLean(at: Node<"vec2">): NoiseWithLean {
-  const noise = noiseWithLean(at).toVar() as unknown as Node<"vec3">;
+  const noise = noiseWithLean(at).toVar();
   return { height: noise.x, lean: noise.yz };
 }
 
-export const groundNoise = (at: Node<"vec2">): Node<"float"> => (noiseWithLean(at) as unknown as Node<"vec3">).x;
+export const groundNoise = (at: Node<"vec2">): Node<"float"> => noiseWithLean(at).x;
 
 const fractalNoise = Fn(([at, octaves]: [Node<"vec2">, Node<"int">]) => {
   const point = vec2(at).toVar();

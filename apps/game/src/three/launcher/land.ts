@@ -22,6 +22,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { settledRenderProfile } from "@/three/render-profile";
+import { ShadowRefreshPolicy } from "@/three/shadow-refresh-policy";
 import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { createHyperstructureKitInPieces } from "@/three/structures/hyperstructure-kit";
@@ -34,10 +35,13 @@ import { createSpireKit } from "@/three/structures/spire-kit";
 import { SpireModel } from "@/three/structures/spire-model";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
+import { SHADOW_ONLY_LAYER } from "@/three/terrain/terrain-prop-pools";
+import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
 import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { fetchModel, modelPath } from "@/three/utils/model-url";
+import { qualityModelPath } from "@/three/utils/quality-model";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import { worldOrigin } from "@/three/world-origin";
 
@@ -45,12 +49,14 @@ import { type Pose, setCameraToPose } from "./camera-pose";
 import { sceneLightOf } from "@/three/scene-light";
 import { type Growth, growthFile, type Land, landFile, pageOf, unpackGrowth, unpackLand } from "./ground-file";
 import { groundRequest, GROUNDS } from "./grounds";
+import { joinStill } from "./join-still";
 import type { LandSet, Piece } from "./land-set";
 import { MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
 import { raisePeaks } from "./peaks";
 import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
 
+const KEPT_SHADOW_GAP_MS = 200;
 const SHADOW_HALF = { least: 6, most: 20 };
 const HEARTH = { warmth: 0.75, power: 1.8 };
 const TUFT_RELIEF = 0.007;
@@ -91,15 +97,15 @@ export const landPlace = (
 const loadLand = async (set: LandSet): Promise<LandParts> => {
   const [models, land, growth] = await Promise.all([
     loadModels(set),
-    groundFile(landFile(GROUNDS[set.ground].shape)).then((file) => unpackLand(file, nextTask)),
-    groundFile(growthFile(set.ground)).then(unpackGrowth),
+    groundFile(qualityModelPath(landFile(GROUNDS[set.ground].shape))).then((file) => unpackLand(file, nextTask)),
+    groundFile(modelPath(growthFile(set.ground))).then(unpackGrowth),
   ]);
   return { models, land, growth };
 };
 
-const groundFile = async (name: string): Promise<ArrayBuffer> => {
-  const response = await fetchModel(modelPath(name));
-  if (!response.ok) throw new Error(`The launcher's ground did not load: ${name} (${response.status})`);
+const groundFile = async (path: string): Promise<ArrayBuffer> => {
+  const response = await fetchModel(path);
+  if (!response.ok) throw new Error(`The launcher's ground did not load: ${path} (${response.status})`);
   return response.arrayBuffer();
 };
 
@@ -139,12 +145,16 @@ async function buildLand(
   stand: (screen: PlaceScreen) => Pose,
 ): Promise<Place> {
   const mood = MOODS[set.mood];
-  const { shadows, landShadowMapSize } = settledRenderProfile().visuals;
+  const { lightModels, keepsLandShadow, visuals } = settledRenderProfile();
+  const { shadows, landShadowMapSize } = visuals;
   const scene = new Scene();
+  const resting = new PerspectiveCamera();
+  setCameraToPose(resting, stand(screen()));
   const terrain = new ProceduralTerrain({
     compilePipelines: compile,
     scene,
     look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null, land: "wildLand" },
+    lightPropsFrom: lightModels ? resting.position : null,
   });
   const lights = {
     sun: new DirectionalLight(),
@@ -153,6 +163,7 @@ async function buildLand(
   };
   const sky = new MoodSky(scene, mood);
   const updates: ((delta: number) => void)[] = [];
+  const looks: ((view: TerrainPropView) => void)[] = [];
   const releases = [...models.values()].map((gltf) => () => releaseMeshes(gltf.scene));
 
   const dispose = () => {
@@ -164,6 +175,13 @@ async function buildLand(
     scene.clear();
   };
 
+  const shadowRefresh = new ShadowRefreshPolicy();
+  const refreshShadow = ({ shadow, target }: DirectionalLight, delta: number) => {
+    shadow.autoUpdate = delta === 0;
+    if (keepsLandShadow) shadowRefresh.markCameraCell(Math.round(target.position.x), Math.round(target.position.z));
+    else shadowRefresh.markMovingCasters();
+    if (shadowRefresh.consumeRefresh(delta * 1000, keepsLandShadow ? KEPT_SHADOW_GAP_MS : 0)) shadow.needsUpdate = true;
+  };
   const surfaceAt = (x: number, z: number) => terrain.sampleHeight(x, z);
   const spotOf = ({
     hex: [col, row],
@@ -283,6 +301,7 @@ async function buildLand(
     if (set.beasts?.length) sceneLightOf(scene);
     lightHeart();
     configureWorldSunShadows(lights.sun, shadows, landShadowMapSize);
+    lights.sun.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
     scene.add(lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     terrain.setQuality("high");
     terrain.setGridAtRest(0);
@@ -303,13 +322,17 @@ async function buildLand(
       await set.dress({
         add: (object) => void scene.add(object),
         each: (update) => void updates.push(update),
+        seen: (look) => void looks.push(look),
+        lightModels,
         heightAt: surfaceAt,
         toSun: sunWay(mood),
         emblemUrl,
         phone: screen().phone,
         breathe,
       });
-      await readyInTurn(scene.children.filter((object) => !before.has(object)));
+      const dressing = () => scene.children.filter((object) => !before.has(object));
+      for (const joined of joinStill(dressing())) scene.add(joined);
+      await readyInTurn(dressing());
     };
     const drawnGround = [...terrain.object3d.children, ...scene.children].filter(
       (object) => object !== terrain.object3d && !(object instanceof Light) && showsSomething(object),
@@ -326,6 +349,7 @@ async function buildLand(
     for (const [index, standOne] of pieces.entries()) {
       if (!isWanted()) break;
       await standOne();
+      shadowRefresh.markMovingCasters();
       built((index + 1) / pieces.length);
       await breathe();
     }
@@ -338,13 +362,21 @@ async function buildLand(
     scene,
     stand,
     shown: () => terrain.tintWhatStandsOnIt(),
-    rested: () => terrain.letAnimalsIn(),
+    rested: () => {
+      terrain.letAnimalsIn();
+      shadowRefresh.markMovingCasters();
+    },
     advance(delta, pose) {
       const { target, distance } = pose;
       setCameraToPose(eye, pose);
       lights.sun.target.position.set(...target);
       spreadShadow(lights.sun, distance);
+      refreshShadow(lights.sun, delta);
       sky.dress(lights, delta);
+      const { width, height } = screen();
+      eye.aspect = width / height;
+      const view = terrain.drawPropsSeenFrom(eye, lights.sun);
+      if (view) for (const look of looks) look(view);
       for (const update of updates) update(delta);
       terrain.update(delta);
     },

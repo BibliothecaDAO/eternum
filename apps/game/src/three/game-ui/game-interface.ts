@@ -1,4 +1,5 @@
 import type { PipelineCompilingRenderer } from "@/three/pipeline-compiler";
+import { settledGraphics } from "@/three/render-profile";
 import type { RendererBackend, RendererFramePipeline, RendererSurfaceLike } from "@/three/renderer-backend";
 import { interfaceRatio } from "@/three/ui/stage-size";
 import type { UiStageSize } from "@/three/ui/ui-canvas";
@@ -35,6 +36,7 @@ export class GameInterface implements Pick<RendererBackend, "applyRenderVisuals"
       layers: () => this.layers.shown,
       size: this.stageSize(),
       sceneSamples: SCENE_SAMPLES,
+      keepsDrawing: settledGraphics()?.profile.interfaceMoves === false,
     });
     this.compiler = this.stage.sceneCompiler;
     this.layers.resize(size);
