@@ -1,8 +1,7 @@
 import { beforeAll, expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { bigTitle } from "@/three/ui/ui-kit";
-import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
+import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -33,8 +32,7 @@ it.each(SCREENS.flatMap((screen) => PLACES.map((place) => ({ screen, place, titl
   "writes $title whole at $screen.width wide, however full the purse",
   ({ screen, place }) => {
     const title = headOf(place, screen).find(({ node }) => node.element?.tag === "h1")!;
-    const whole = sizeWithin(bigTitle(place.title, { barWidth: screen.width }), screen.width).width;
-    expect(title.width).toBeGreaterThanOrEqual(whole);
+    expect(everyBox(title).flatMap(({ lines }) => lines)).toEqual([place.title]);
     expect(title.x + title.width).toBeLessThanOrEqual(screen.width);
   },
 );

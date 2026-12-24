@@ -1177,6 +1177,16 @@ it("opens only what a visitor pressed once they closed the ask for a link's code
   expect(shop.page.querySelectorAll('[role="dialog"]')).toHaveLength(1);
 });
 
+it("keeps a link's code window shut once a player closed it before the shelf was read", async () => {
+  directoryGames.isKnown = false;
+  const shop = await openShop("/shop?code=SEAL-1234");
+  await press(dialogIn(shop.page)!, words.close);
+  directoryGames.isKnown = true;
+  await shop.draw();
+  await settled(() => expect(priceOf(shop.page, words.shop.packs.Welcome)?.disabled).toBe(false));
+  expect(dialogIn(shop.page)).toBeNull();
+});
+
 it("names what a visitor pressed in the match while it asks them to sign in", async () => {
   asVisitor();
   const { page } = await openInGame();

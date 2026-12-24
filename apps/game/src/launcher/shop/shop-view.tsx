@@ -66,6 +66,10 @@ const PlayerShop = ({ account, owner, wanted, forget }: PlayerShopProps) => {
   const { view, payment, unreadMoments } = useLauncherShop(account, owner);
   const { askSeal, askItem, windows } = useShopWindows(view);
   const [askingCode, askCode] = useState(wanted?.kind === "code");
+  const closeCode = () => {
+    if (wanted?.kind === "code") forget();
+    askCode(false);
+  };
   const links: ShopLinks = { askSeal, askItem, askCode: () => askCode(true) };
   useReportedFailure("season", view.unread?.error ?? unreadMoments);
   useShopFrame((facts, screen) => shopScreen(view, links, facts, screen));
@@ -81,7 +85,7 @@ const PlayerShop = ({ account, owner, wanted, forget }: PlayerShopProps) => {
     <>
       {windows}
       <PayWindow {...payment} />
-      {askingCode && <CodeWindow owner={owner} onClose={() => askCode(false)} />}
+      {askingCode && <CodeWindow owner={owner} onClose={closeCode} />}
     </>
   );
 };
