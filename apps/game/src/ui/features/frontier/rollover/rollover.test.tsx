@@ -4,11 +4,13 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { dayOf } from "@bibliothecadao/eternum";
 
-import { RESTING, useDayEndStore, type DayEndPhase } from "@/hooks/store/use-day-end-store";
+import { DAY_END_TIMING, RESTING, useDayEndStore, type DayEndPhase } from "@/hooks/store/use-day-end-store";
 
 import { seenText } from "@/testing/frontier/drawn-sheet";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { seeInterfaceFrame } from "@/testing/seen-frame";
+import { gameLayers } from "@/three/game-ui/game-layers";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
@@ -104,26 +106,40 @@ describe("the day's end", () => {
   });
 
   it("drops the page to black at nightfall and lifts it at dawn", () => {
+    vi.useFakeTimers({ toFake: ["performance", "requestAnimationFrame", "cancelAnimationFrame"] });
     standGameInterfaceInTestPage();
-    const host = document.createElement("div");
-    document.body.append(host);
-    const root = createRoot(host);
-    const blackAt = (phase: DayEndPhase) => {
+    const root = createRoot(document.createElement("div"));
+    onTestFinished(() => {
+      act(() => root.unmount());
+      useDayEndStore.setState(RESTING);
+      vi.useRealTimers();
+    });
+    const enter = (phase: DayEndPhase) =>
       act(() => {
         useDayEndStore.setState({ ...RESTING, phase, summary: "shown" });
         root.render(<DayEnd summary={null} />);
       });
-      return host.querySelector<HTMLElement>("[data-day-end-black]")?.style.opacity;
+    const { width, height } = gameLayers.pageSize;
+    const darkness = () =>
+      seeInterfaceFrame().plates.find((plate) => plate.width === width && plate.height === height)?.strength ?? 0;
+    const after = (seconds: number) => {
+      act(() => void vi.advanceTimersByTime(seconds * 1_000));
+      return darkness();
     };
-    expect((["day", "summary", "nightfall", "black", "dawn"] as const).map(blackAt)).toEqual([
-      undefined,
-      "0",
-      "1",
-      "1",
-      "0",
-    ]);
-    act(() => root.unmount());
-    useDayEndStore.setState(RESTING);
-    host.remove();
+    enter("summary");
+    expect(darkness()).toBe(0);
+    enter("nightfall");
+    expect(darkness()).toBe(0);
+    const halfway = after(DAY_END_TIMING.nightfall / 2);
+    expect(halfway).toBeGreaterThan(0.3);
+    expect(halfway).toBeLessThan(1);
+    expect(after(DAY_END_TIMING.nightfall / 2)).toBe(1);
+    enter("black");
+    expect(darkness()).toBe(1);
+    enter("dawn");
+    expect(darkness()).toBe(1);
+    expect(after(DAY_END_TIMING.dawn)).toBe(0);
+    enter("day");
+    expect(darkness()).toBe(0);
   });
 });

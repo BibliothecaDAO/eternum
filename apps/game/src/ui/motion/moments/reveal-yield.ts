@@ -2,7 +2,7 @@ import { findGain } from "@bibliothecadao/eternum";
 import { AudioManager } from "@/audio/core/AudioManager";
 import { getResourceSoundId } from "@/three/sound/utils";
 import type { ResourcesIds } from "@bibliothecadao/types";
-import { riseSprite } from "../motion-layer";
+import { riseSprite } from "../sprite-flights";
 import { bankedCounterTarget, findBankedCounter, flyToBankedCounter, resourceIcon } from "./banked-flight";
 
 const POP_MS = 200;
