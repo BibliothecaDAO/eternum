@@ -329,7 +329,7 @@ it("makes a tip card no taller than its words need at the card's own width", () 
   expect(heights).toEqual([TYPE.label.line]);
 });
 
-it("opens a tip on a press of what only tells, and never on a press of what acts", () => {
+it("opens a tip on a press of what only tells, and never on a press of what acts or of a part inside it", () => {
   let drawn = 0;
   const painter: UiPainter = {
     holds: () => true,
@@ -355,6 +355,13 @@ it("opens a tip on a press of what only tells, and never on a press of what acts
   expect(shownOn()).toEqual(["SPAN"]);
   surface.querySelector("span")!.click();
   view.draw(painter);
+  expect(shownOn()).toEqual([]);
+
+  const press = vi.fn();
+  view.show(() => column([part("span")], { element: { tag: "button", press } }));
+  surface.querySelector<HTMLElement>("button span")!.click();
+  view.draw(painter);
+  expect(press).toHaveBeenCalledTimes(1);
   expect(shownOn()).toEqual([]);
 });
 
