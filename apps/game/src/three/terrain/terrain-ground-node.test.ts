@@ -1,6 +1,9 @@
 import { TerrainVillageMap } from "./terrain-village-map";
-import { vec2 } from "three/tsl";
-import { afterEach, describe, expect, it } from "vitest";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
+
+import { vec2, vec3 } from "three/tsl";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { nonEmpty } from "@/testing/non-empty";
 import { evaluateTsl } from "@/testing/terrain/tsl-evaluate";
@@ -16,12 +19,35 @@ import { GroundLights } from "./ground-lights";
 import { groundNoise, groundNoiseWithLean } from "./ground-noise";
 import { tufts } from "./ground-tufts";
 import { TerrainBiomeMap } from "./terrain-biome-map";
+import { sampleActiveBiomeGroundColor } from "./terrain-ground-node";
 import { createTerrainMaterials } from "./terrain-material";
 
 const COMPUTER = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false };
 const SMALL_PHONE = { ...COMPUTER, isPhone: true, memoryGb: 2 };
 
 afterEach(() => void settleGraphics(COMPUTER));
+
+const collectGarbage = () => {
+  setFlagsFromString("--expose-gc");
+  runInNewContext("gc")();
+};
+
+const placeColoured = () => {
+  const place = vec2(0, 0);
+  sampleActiveBiomeGroundColor(place, vec3(1, 1, 1));
+  return new WeakRef(place);
+};
+
+describe("the ground's colour under a rift", () => {
+  it("is let go with the match that built it", async () => {
+    const places = Array.from({ length: 10 }, placeColoured);
+
+    await vi.waitFor(() => {
+      collectGarbage();
+      expect(places.map((place) => place.deref() === undefined)).toEqual(places.map(() => true));
+    });
+  });
+});
 
 describe("WebGL fallback terrain fragment shaders", () => {
   it("index uniform arrays with integer expressions in surface and layer terrain shaders, and compile the Deep floor", () => {

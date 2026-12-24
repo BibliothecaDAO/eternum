@@ -67,6 +67,7 @@ function probedPage(globals = {}) {
     requestAnimationFrame: (callback) => pending.push(callback),
     addEventListener: () => {},
     URL,
+    EventTarget,
     ...globals,
   };
   vm.runInNewContext(PROBE, page);
@@ -173,6 +174,21 @@ it("holds each WebGPU texture's and buffer's size from its creation until it is 
   colour.destroy();
   vertices.destroy();
   expect(page.gpuMemory()).toEqual({ textures: 1, textureBytes: 512 * 512 * 4, buffers: 0, bufferBytes: 0 });
+});
+
+it("adds up what each three.js renderer says it holds, whatever draws it, and nothing else three.js announces", () => {
+  const page = probedPage();
+  const announce = (detail) => page.window.__THREE_DEVTOOLS__.dispatchEvent(new CustomEvent("observe", { detail }));
+  const held = () => JSON.parse(page.window.__playtest.heldByTheRenderers());
+  expect(held()).toEqual({ bytes: 0, textures: 0, geometries: 0 });
+
+  const memory = { total: 1_000, textures: 2, geometries: 3 };
+  announce({ info: { memory } });
+  announce({ info: { memory: { total: 500, textures: 1, geometries: 1 } } });
+  announce({ isScene: true });
+  memory.total = 4_000;
+
+  expect(held()).toEqual({ bytes: 4_500, textures: 3, geometries: 4 });
 });
 
 it("times the page's frame callbacks per frame: the script time a 60 Hz interval hides", () => {
