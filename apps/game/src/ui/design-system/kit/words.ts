@@ -1557,7 +1557,7 @@ const benefitDuration = (days: number | null): string =>
 
 const FIRST_PURCHASE_LEAST = Math.min(...Object.values(STORE_PRODUCTS).map(({ cents }) => cents));
 const opensAt = (level: RealmLevels) => `Opens at ${sharedWords.realmLevelNames[level]}`;
-const youHave = (held: number) => `You have ${formatExact(held)}`;
+const youHave = (held: number) => `You have ${formatCount(held, sharedWords.fragments)}`;
 const SHOP_WORDS = {
   title: "Shop",
   fragments: (held: number) => `${sharedWords.fragments.other} ${formatExact(held)}`,

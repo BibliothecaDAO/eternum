@@ -1,4 +1,4 @@
-import { formatShort } from "@bibliothecadao/types";
+import { formatExact } from "@bibliothecadao/types";
 import { isSameStarknetAddress, type WalletStanding } from "@realms-world/identity";
 
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
@@ -17,7 +17,7 @@ import {
   purchaseRowsOf,
 } from "@/shell/profile/account-history-rows";
 import { holdingsOf } from "@/shell/value/holdings-pill";
-import { lordsShortTextOf } from "@/shell/value/ledger";
+import { lordsTextOf } from "@/shell/value/ledger";
 import { type SeasonRewardState, useCurrentSeasonReward } from "@/shell/value/season-reward-context";
 import { useLordsBalance } from "@/shell/value/use-lords-balance";
 import { usePayer } from "@/shell/value/use-payer";
@@ -66,8 +66,8 @@ export const useHallWallet = (owner: string): HallWalletView => {
   useReportedFailure("purchases", history.error);
   const fragments = holdingsOf(games, null)?.fragments ?? null;
   return {
-    lords: lords === null ? null : lordsShortTextOf(lords),
-    fragments: fragments === null ? null : formatShort(fragments),
+    lords: lords === null ? null : lordsTextOf(lords),
+    fragments: fragments === null ? null : formatExact(fragments),
     hasWallet: Boolean(linked ?? payer),
     prizesGoTo: linked ? { name: walletNameOf(linked, own?.address), address: linked } : null,
     backup: backupRowOf(standing),
