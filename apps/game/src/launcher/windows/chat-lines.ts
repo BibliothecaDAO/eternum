@@ -2,7 +2,7 @@ import { type AspectId, aspectName, formatClockTime } from "@bibliothecadao/type
 import type { ReadPlace } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 import { placeKey, type SharedPlace } from "@/ui/features/social/realtime-chat/model/place";
 import { linkWords, mentions, messageParts } from "@/ui/features/social/realtime-chat/model/mentions";
-import { button, chip, listRow, name as nameMark, portrait, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
+import { button, chip, name as nameMark, panel, portrait, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
 import { APP_LOOK, tintOf, type UiTint } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -10,6 +10,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 const FACE = 40;
 const FACE_GAP = 12;
+const QUOTE_HEIGHT = 52;
 
 export interface ChatPlayer {
   id: string;
@@ -115,14 +116,17 @@ export const playerName = ({ name, aspect, sealed }: Pick<ChatPlayer, "name" | "
   });
 
 const quoteLine = ({ name, aspect, excerpt }: NonNullable<ChatLine["quote"]>, press: () => void): UiBox =>
-  listRow({
+  panel({
     key: "quote",
-    title: text(name, TYPE.labelStrong, tintOf(APP_LOOK, aspectTint(aspect, "gold")), {
-      lines: 1,
-      writtenByPlayer: true,
-    }),
-    detail: text(excerpt, TYPE.label, TONE.muted, { lines: 1, writtenByPlayer: true }),
+    face: "block",
+    height: QUOTE_HEIGHT,
+    pad: [0, 16, 0, 16],
+    justify: "center",
     press,
+    body: [
+      text(name, TYPE.labelStrong, tintOf(APP_LOOK, aspectTint(aspect, "gold")), { lines: 1, writtenByPlayer: true }),
+      text(excerpt, TYPE.label, TONE.muted, { lines: 1, writtenByPlayer: true }),
+    ],
   });
 
 const saidIn = (line: ChatLine, parts: MessageParts, view: LinesView, press: () => void): UiNode[] => {
@@ -140,7 +144,7 @@ const wordsOf = (parts: MessageParts, { me, aspectByName }: LinesView, press: ()
     lit,
     parts: parts.map((part) => {
       if (part.type === "text") return part.text;
-      if (part.type === "link") return { word: linkWords(part.url), tint: "accent" };
+      if (part.type === "link") return linkWords(part.url);
       const aspect = aspectByName?.get(part.name.toLowerCase()) ?? null;
       return { word: part.text, tint: mentions([part], me) ? "gold" : aspectTint(aspect, "accent") };
     }),

@@ -34,12 +34,13 @@ export const GraphicsWindow = ({ onClose }: { onClose: () => void }) => {
     smallWindow({
       title: words.settings.graphics,
       close: onClose,
-      body: () => [
+      body: (_width, _height, phone) => [
         settingRow({ lead: "eye", title: words.settings.quality }),
         row([
           tabs({
             label: words.settings.quality,
-            face: "boxed",
+            face: "under",
+            phone,
             choices: GRAPHICS_QUALITIES.map((key) => ({ key, label: words.settings.qualities[key] })),
             chosen: preferences.quality,
             choose: (quality) => change({ quality }),

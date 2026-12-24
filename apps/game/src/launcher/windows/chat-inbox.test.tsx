@@ -79,6 +79,17 @@ describe("Messages from the server, on a client that starts empty", () => {
     expect(chat.field(field)!.value).toBe("");
   });
 
+  it("keeps the tabs over an open conversation, and Messages goes back to the list", async () => {
+    await start(0);
+    await openConversation();
+    expect(chat.title()).not.toBe(words.chat.chat);
+    expect(chat.tabs()).toEqual([global, messages]);
+    await chat.press(messages);
+    expect(chat.title()).toBe(words.chat.chat);
+    expect(chat.lineIds()).toEqual([]);
+    expect(chat.text()).toContain(THEIRS.content);
+  });
+
   it("keeps a conversation already read across a reload: nothing unread, and nothing to tell on opening", async () => {
     await start(0);
     expect(chat.tabs()).toEqual([global, messages]);
