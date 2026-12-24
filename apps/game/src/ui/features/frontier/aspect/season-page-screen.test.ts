@@ -140,14 +140,14 @@ it("opens What's new from its button, and Go to Deep from the foot", () => {
   expect(go).toHaveBeenCalledTimes(1);
 });
 
-it("says why the Deep is closed and offers its fix, with the way there off", () => {
+it("says why the Deep is closed and offers its fix in the place of the way there", () => {
   const onFix = vi.fn();
   const line = words.aspectPage.deepOpensAt("Spire III");
   const { surface, button } = draw(
     raceOf({ goToDeep: { refused: { reason: { kind: "failed", line }, fix: { word: words.research, onFix } } } }),
   );
   expect(surface.textContent).toContain(line);
-  expect(button(words.aspectPage.goToDeep)!.hasAttribute("disabled")).toBe(true);
+  expect(button(words.aspectPage.goToDeep)).toBeUndefined();
   button(words.research)!.click();
   expect(onFix).toHaveBeenCalledTimes(1);
 });
