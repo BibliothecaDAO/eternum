@@ -12,6 +12,7 @@ import {
   Mesh,
   type Object3D,
   PerspectiveCamera,
+  Points,
   Scene,
   Texture,
   Vector3,
@@ -143,7 +144,7 @@ async function buildLand(
   const terrain = new ProceduralTerrain({
     compilePipelines: compile,
     scene,
-    look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null },
+    look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null, land: "wildLand" },
   });
   const lights = {
     sun: new DirectionalLight(),
@@ -310,7 +311,7 @@ async function buildLand(
       await readyInTurn(scene.children.filter((object) => !before.has(object)));
     };
     const drawnGround = [...terrain.object3d.children, ...scene.children].filter(
-      (object) => object.visible && object !== terrain.object3d && !(object instanceof Light),
+      (object) => object !== terrain.object3d && !(object instanceof Light) && showsSomething(object),
     );
     const pieces: readonly (() => Promise<void>)[] = [
       () => readyInTurn(drawnGround),
@@ -349,6 +350,9 @@ async function buildLand(
     dispose,
   };
 }
+
+const showsSomething = (object: Object3D): boolean =>
+  object.visible && (object instanceof Mesh || object instanceof Points || object.children.some(showsSomething));
 
 const isDrawnAround = ({ col, row }: HexPosition, { origin }: PreparedTerrainPage): boolean =>
   origin.col === col && origin.row === row;

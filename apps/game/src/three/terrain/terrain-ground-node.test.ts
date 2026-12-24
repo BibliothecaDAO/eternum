@@ -64,6 +64,23 @@ describe("WebGL fallback terrain fragment shaders", () => {
     expect(everyPixelReads).toEqual([1, 1, 1]);
   });
 
+  it("paints a wild land without the village streets and the rift it can never hold, and the rest as on the map", () => {
+    const grounds = (["land", "wildLand"] as const).map((land) =>
+      createTerrainMaterials(new TerrainBiomeMap().texture, new TerrainVillageMap(), new GroundLights(), {
+        tuftRelief: 0.022,
+        water: null,
+        land,
+      }),
+    );
+    const [map, wild] = grounds.map(({ land }) => compileWebGLFragmentShader(land));
+    const readings = (shader: string) => shader.match(/= \w+\( [^;]*, 1\.0, 1 \);/g) ?? [];
+    const biomeReads = (shader: string) => shader.match(/texelFetch\(/g) ?? [];
+
+    expect(readings(map!)).toHaveLength(6);
+    expect(readings(wild!)).toHaveLength(3);
+    expect(biomeReads(map!).length - biomeReads(wild!).length).toBe(2);
+  });
+
   it("keeps every patch of the ground where three's own noise puts it", () => {
     const THREES_NOISE = [
       [0.3, 0.7, 0.040744],

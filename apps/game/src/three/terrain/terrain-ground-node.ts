@@ -45,7 +45,7 @@ const GroundSurface = struct({ albedo: "vec3", slope: "vec2", gloss: "float", gl
 
 export interface GroundSurfaceInput {
   biomeMap: Texture;
-  villageMap: TerrainVillageMap;
+  villageMap: TerrainVillageMap | null;
   at: Node<"vec2">;
   world: Node<"vec3">;
   meshColour: Node<"vec3">;
@@ -169,7 +169,7 @@ export const hexReach = (fromMiddle: Node<"vec2">): Node<"float"> => {
 const biomeTexelOf = (biomeMap: Texture, cell: HexCell) => textureLoad(biomeMap, biomeMapCoordOf(cell));
 
 export function groundSurface(input: GroundSurfaceInput) {
-  const { at, biomeMap, time } = input;
+  const { at, biomeMap, time, villageMap } = input;
   return Fn(() => {
     const drift = groundFractalNoise(at.mul(0.45), 3).toVar();
     const dry = smoothstep(TERRAIN_WATER_LEVEL - 0.004, TERRAIN_WATER_LEVEL + 0.012, input.world.y);
@@ -213,9 +213,11 @@ export function groundSurface(input: GroundSurfaceInput) {
 
     const wet = smoothstep(TERRAIN_WATER_LEVEL + 0.05, TERRAIN_WATER_LEVEL, input.world.y);
     albedo.mulAssign(mix(1, 0.74, wet));
-    If(input.villageMap.paving.greaterThanEqual(0), () => {
-      albedo.assign(villageGround(input.villageMap, at, albedo));
-    });
+    if (villageMap) {
+      If(villageMap.paving.greaterThanEqual(0), () => {
+        albedo.assign(villageGround(villageMap, at, albedo));
+      });
+    }
     return GroundSurface(albedo, slope.mul(input.top), gloss, glow.mul(input.top));
   })();
 }

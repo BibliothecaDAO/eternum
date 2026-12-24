@@ -25,7 +25,7 @@ import {
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
 
-import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type NodeMaterial } from "three/webgpu";
 
 import { buildBasaltShell } from "./terrain-basalt";
 import { createRiftShell } from "./terrain-rift-shell";
@@ -164,6 +164,7 @@ export class ProceduralTerrain {
   private propPoolsPromise: Promise<TerrainPropPools> | null = null;
   private propPoolFullRewrites = 0;
   private pageWorker: TerrainPageWorkerClient | null = null;
+  private readonly everHeldFog: boolean;
   private readonly fogField: TerrainFogField;
   private readonly movementEffects: TerrainMovementEffects;
   private disposed = false;
@@ -190,6 +191,7 @@ export class ProceduralTerrain {
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
+    this.everHeldFog = look?.land !== "wildLand";
     this.fogField = new TerrainFogField(deepFloor, blitzEdge);
     if (streaming) this.fogField.enableStreaming();
     this.object3d.name = "procedural-terrain";
@@ -197,7 +199,7 @@ export class ProceduralTerrain {
     this.movementEffects = new TerrainMovementEffects((worldX, worldZ) => this.sampleSurface(worldX, worldZ).biome);
     this.wildlife = new TerrainWildlife(
       (x, z) => this.sampleSurface(x, z),
-      (material) => this.fogField.applyRevealToMaterial(material),
+      (material) => this.clearWithFog(material),
       compilePipelines,
       scene,
     );
@@ -207,12 +209,12 @@ export class ProceduralTerrain {
     this.object3d.add(this.movementEffects.object3d);
     this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights, look);
     this.tintWhatStandsOnIt();
-    this.fogField.applyRevealToMaterial(this.materials.land);
-    this.fogField.applyRevealToMaterial(this.materials.layer);
-    this.fogField.applyRevealToMaterial(this.materials.layerRift);
-    this.fogField.applyRevealToMaterial(this.materials.water);
-    this.fogField.applyRevealToMaterial(this.etherealMaterial);
-    this.fogField.applyRevealToMaterial(this.etherealBorders.material);
+    this.clearWithFog(this.materials.land);
+    this.clearWithFog(this.materials.layer);
+    this.clearWithFog(this.materials.layerRift);
+    this.clearWithFog(this.materials.water);
+    this.clearWithFog(this.etherealMaterial);
+    this.clearWithFog(this.etherealBorders.material);
     this.setQuality(this.quality);
     this.releaseAppearance = useWorldAppearanceStore.subscribe(() => this.applyAppearance());
   }
@@ -264,12 +266,16 @@ export class ProceduralTerrain {
     this.applyAppearance();
   }
 
+  private clearWithFog(material: NodeMaterial): void {
+    if (this.everHeldFog) this.fogField.applyRevealToMaterial(material);
+  }
+
   private applyPropExplorationReveal(pools: TerrainPropPools): void {
     const materials = new Set<MeshStandardNodeMaterial>();
     pools.object3d.traverse((object) => {
       if (object instanceof Mesh && object.material instanceof MeshStandardNodeMaterial) materials.add(object.material);
     });
-    materials.forEach((material) => this.fogField.applyRevealToMaterial(material));
+    materials.forEach((material) => this.clearWithFog(material));
   }
 
   setPropLod(lod: TerrainPropLod): void {
@@ -703,7 +709,7 @@ export class ProceduralTerrain {
     if (layerOfSurface(code)) return this.materials.layer;
     if (!this.deepFloor) {
       this.deepFloor = createDeepFloorMaterial(this.deepFloorUniforms);
-      this.fogField.applyRevealToMaterial(this.deepFloor);
+      this.clearWithFog(this.deepFloor);
     }
     return this.deepFloor;
   }
