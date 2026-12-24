@@ -166,7 +166,13 @@ export class TerrainPropPools {
 
   isInView(instance: TerrainPropInstance, view: TerrainPropView): boolean {
     const { catalogRadius, mesh } = this.requirePool(instance.archetype);
-    return view.holds(instance, catalogRadius * instance.scale, mesh.castShadow);
+    return view.shows(
+      instance.worldX,
+      instance.worldY,
+      instance.worldZ,
+      catalogRadius * instance.scale,
+      mesh.castShadow,
+    );
   }
 
   releasePage(pageKey: string): void {

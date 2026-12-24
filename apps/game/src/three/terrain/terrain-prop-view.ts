@@ -9,8 +9,6 @@ import {
   Vector3,
 } from "three";
 
-import type { TerrainPropInstance } from "./terrain-types";
-
 const WIDER_BY = MathUtils.degToRad(3);
 const REACH = 1;
 const MOVED = 1;
@@ -48,22 +46,16 @@ export class TerrainPropView {
     return true;
   }
 
-  holds({ worldX, worldY, worldZ }: TerrainPropInstance, radius: number, casts: boolean): boolean {
+  shows(x: number, y: number, z: number, radius: number, casts = false): boolean {
     const { sphere, shadowPerHeight } = this;
     sphere.radius = radius + REACH;
     const steps = casts ? Math.ceil(shadowPerHeight.length()) : 0;
     for (let step = 0; step <= steps; step++) {
       const along = steps === 0 ? 0 : (step / steps) * radius;
-      sphere.center.set(worldX, worldY, worldZ).addScaledVector(shadowPerHeight, along);
+      sphere.center.set(x, y, z).addScaledVector(shadowPerHeight, along);
       if (this.frustum.intersectsSphere(sphere)) return true;
     }
     return false;
-  }
-
-  shows(x: number, y: number, z: number, radius: number): boolean {
-    this.sphere.center.set(x, y, z);
-    this.sphere.radius = radius + REACH;
-    return this.frustum.intersectsSphere(this.sphere);
   }
 
   private stillCovers(camera: PerspectiveCamera): boolean {

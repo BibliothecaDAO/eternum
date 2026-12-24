@@ -27,5 +27,5 @@ it("gives Low a light model of every troop and every animal, and the other quali
   settleGraphics({ ...COMPUTER, isPhone: true, memoryGb: 2 });
   const light = files.map(qualityModelPath);
   expect(light[0]).toBe("/models/troops/low/knight-t1.glb");
-  expect(light.filter((path) => !existsSync(resolve(`public${path}`)))).toEqual([]);
+  expect(nonEmpty(light).filter((path) => !existsSync(resolve(`public${path}`)))).toEqual([]);
 });

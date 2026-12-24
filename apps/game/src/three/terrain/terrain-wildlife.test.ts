@@ -1,8 +1,11 @@
 import { BiomeType } from "@bibliothecadao/types";
+import { DirectionalLight, PerspectiveCamera } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { shippedShape } from "@/testing/shipped-shape";
 import { gltfLoader } from "@/three/utils/gltf-loader";
+import { TerrainPropView } from "./terrain-prop-view";
 import type { TerrainCellInput, TerrainSurfaceSample } from "./terrain-types";
 import { TerrainWildlife } from "./terrain-wildlife";
 
@@ -61,5 +64,35 @@ it("shows animals nobody kept away as soon as they stand", async () => {
   await wildlife.load();
   const { count, loaded, fadedIn } = wildlife.getStats();
   expect([loaded > 1, loaded === count, fadedIn]).toEqual([true, true, 1]);
+  wildlife.dispose();
+});
+
+it("moves and draws only the animals in the picture, and has the others stand where they walked to once it turns to them", async () => {
+  const { wildlife } = meadowAnimals();
+  await wildlife.load();
+  const looking = (camera: PerspectiveCamera) => {
+    const view = new TerrainPropView();
+    view.lookFrom(camera, new DirectionalLight());
+    wildlife.update(FRAME, view);
+    return wildlife.object3d.children.length;
+  };
+  const { creatures, count } = wildlife.getStats();
+  const [first] = nonEmpty(creatures);
+  const above = new PerspectiveCamera(20, 1, 0.1, 60);
+  above.position.set(first!.x, 12, first!.z);
+  above.lookAt(first!.x, 0, first!.z);
+  const away = above.clone();
+  away.lookAt(first!.x, 60, first!.z);
+
+  expect(looking(away)).toBe(0);
+  for (let frame = 0; frame < 60; frame += 1) looking(away);
+  const seen = looking(above);
+  expect(seen).toBeGreaterThan(0);
+  expect(seen).toBeLessThan(count);
+  const walked = wildlife.getStats().creatures.find(({ id }) => id === first!.id)!;
+  const drawn = wildlife.object3d.children.find(({ name }) => name.endsWith(`:${first!.id}`))!;
+  expect([drawn.position.x, drawn.position.z]).toEqual([walked.x, walked.z]);
+  wildlife.update(FRAME);
+  expect(wildlife.object3d.children).toHaveLength(count);
   wildlife.dispose();
 });

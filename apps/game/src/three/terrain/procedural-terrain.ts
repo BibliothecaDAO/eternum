@@ -407,7 +407,7 @@ export class ProceduralTerrain {
   update(deltaSeconds: number): void {
     this.fogField.updateAnimation(deltaSeconds);
     this.movementEffects.update(deltaSeconds);
-    this.wildlife.update(deltaSeconds);
+    this.wildlife.update(deltaSeconds, this.propView);
   }
 
   keepAnimalsAway(): void {

@@ -18,6 +18,7 @@ import {
 } from "./creatures/biome-creature-population";
 import { findNearestTerrainHex, terrainCellKey, terrainNeighborCoordinates } from "./terrain-coordinates";
 import { getTerrainPropRole } from "./terrain-prop-catalog";
+import type { TerrainPropView } from "./terrain-prop-view";
 import type { TerrainCellInput, TerrainPropInstance, TerrainSurfaceSample } from "./terrain-types";
 import { isTerrainWaterBiome, TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { releaseDrawnObject } from "../utils/release-drawn-object";
@@ -117,7 +118,7 @@ export class TerrainWildlife {
     if (!this.disposed) await this.attachMissingViews();
   }
 
-  update(deltaSeconds: number): void {
+  update(deltaSeconds: number, seenFrom: TerrainPropView | null = null): void {
     if (this.disposed || !this.object3d.visible || this.lateArrival?.isAway) return;
     const dt = Number.isFinite(deltaSeconds) ? Math.min(0.05, Math.max(0, deltaSeconds)) : 0;
     this.time += dt;
@@ -128,7 +129,7 @@ export class TerrainWildlife {
     this.fadeInOnceAllStand();
     for (const creature of this.population.creatures.values()) {
       const view = this.views.get(creature.id);
-      if (view) this.poseView(view, creature);
+      if (view && this.bringIntoPicture(view, creature, seenFrom)) this.poseView(view, creature);
     }
   }
 
@@ -159,7 +160,10 @@ export class TerrainWildlife {
   dispose(): void {
     this.disposed = true;
     this.object3d.clear();
-    this.views.forEach((view) => releaseBiomeCreatureBones(view.root));
+    for (const { root } of this.views.values()) {
+      releaseDrawnObject(root);
+      releaseBiomeCreatureBones(root);
+    }
     this.views.clear();
     this.population.creatures.clear();
     this.cells.clear();
@@ -258,6 +262,18 @@ export class TerrainWildlife {
         releaseBiomeCreatureBones(view.root);
         this.views.delete(id);
       }
+  }
+
+  private bringIntoPicture(
+    { root }: WildlifeView,
+    { species, x, z }: RoamingCreature,
+    seenFrom: TerrainPropView | null,
+  ): boolean {
+    const { size, movement } = creatureTraits(species);
+    const seen = !seenFrom || seenFrom.shows(x, root.position.y, z, size, movement !== "water");
+    if (seen && !root.parent) this.object3d.add(root);
+    if (!seen) root.removeFromParent();
+    return seen;
   }
 
   private groundUnder(view: WildlifeView, creature: RoamingCreature): TerrainSurfaceSample {
