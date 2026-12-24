@@ -57,9 +57,9 @@ const lines = () => [...surface.querySelectorAll<HTMLElement>("[data-feed-line]"
 
 const inkOf = (node: UiNode, word: string): UiColor | undefined => {
   if (node.kind === "text") return node.text.trim() === word ? node.color : undefined;
-  if (node.kind === "rows") return inkOf(node.rowAt(0), word);
-  if (node.kind !== "box") return undefined;
-  for (const child of node.children) {
+  if (node.kind !== "box" && node.kind !== "rows") return undefined;
+  const within = node.kind === "rows" ? Array.from({ length: node.count }, (_, at) => node.rowAt(at)) : node.children;
+  for (const child of within) {
     const ink = inkOf(child, word);
     if (ink) return ink;
   }
@@ -104,6 +104,23 @@ it("opens the place of a story that has one, and offers no press on one that has
   expect(open).toHaveBeenCalledOnce();
 });
 
+it("parts the stories by day, today's first, so a time of yesterday never reads as today's", () => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 24, 5, 10) });
+  const happened = (id: string, at: Date) =>
+    told(id, { story: { id, story: "BattleEvent", timestampMs: at.getTime() } as unknown as ProcessedStoryEvent });
+  const stories = [
+    happened("now", new Date(2026, 11, 24, 4, 0)),
+    happened("late", new Date(2026, 11, 23, 23, 8)),
+    happened("noon", new Date(2026, 11, 23, 11, 8)),
+  ];
+  show(viewOf({ stories, desktop: true }), DESKTOP);
+  vi.useRealTimers();
+  const read = surface.querySelector("[data-kit-sheet]")!.textContent!;
+  const places = [words.todayWord, "04:00", words.yesterday, "23:08", "11:08"].map((each) => read.indexOf(each));
+  expect(places).not.toContain(-1);
+  expect(places).toEqual(places.toSorted((one, other) => one - other));
+});
+
 it("writes what a story paid at its end", () => {
   show(viewOf({ stories: [told("paid", { reward: { amountText: "+647", icon: "essence", name: "Essence" } })] }));
   expect(surface.querySelector("[data-feed-reward]")!.textContent).toContain("+647");
@@ -124,6 +141,8 @@ it("offers every Aspect's stories beside all of them, and tells which was asked 
   const choose = vi.fn();
   show(viewOf({ lens: { chosen: "all", choose } }));
   const lenses = [...surface.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const named = [words.events.feedAll, ...aspects.map(({ name }) => name)];
+  expect(lenses.map((lens, at) => lens.textContent!.startsWith(named[at]!))).toEqual(named.map(() => true));
   expect(lenses.map((lens) => lens.getAttribute("aria-selected"))).toEqual(["true", ...aspects.map(() => "false")]);
   lenses.at(-1)!.click();
   expect(choose).toHaveBeenCalledWith(aspects.at(-1)!.id);

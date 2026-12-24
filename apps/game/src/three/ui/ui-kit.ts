@@ -4,6 +4,7 @@ import { badgeOf } from "./parts/badge";
 import { chipOf } from "./parts/chip";
 import { figureOf } from "./parts/figure";
 import { listOf } from "./parts/list";
+import { ruleOf } from "./parts/rule";
 import { markOf } from "./parts/mark";
 import { fieldsOf } from "./ui-field";
 import { barOf } from "./parts/bar";
@@ -219,22 +220,7 @@ export const kitOf = (look: UiLook) => {
     });
   };
 
-  const rule = ({
-    width,
-    height,
-    tint = "divider",
-    word,
-  }: { width?: number; height?: number; tint?: UiTint; word?: string } = {}): UiBox => {
-    if (word !== undefined) {
-      const side = (): UiBox => column([rule({ tint })], { grow: 1 });
-      return row([side(), text(word, TYPE.label, TONE.muted), side()], { gap: 12, align: "center", width });
-    }
-    return column([], {
-      width: width ?? (height === undefined ? undefined : 1),
-      height: height ?? (width === undefined ? 1 : undefined),
-      paint: { fill: tintOf(look, tint) },
-    });
-  };
+  const rule = ruleOf(look);
 
   const button = (label: string, press: UiPress, options: UiButtonOptions = {}): UiBox => {
     const { kind = "secondary", size = "regular", iconUrl, picture, tint = "ink", end, endWords } = options;

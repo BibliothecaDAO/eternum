@@ -1,16 +1,5 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import {
-  column,
-  fainter,
-  image,
-  row,
-  stack,
-  text,
-  type UiBox,
-  type UiColor,
-  type UiElement,
-  type UiNode,
-} from "../ui-node";
+import { column, fainter, image, row, text, type UiBox, type UiColor, type UiElement, type UiNode } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { type BadgeOptions, badgeOf } from "./badge";
 import { plateOf } from "./plate";
@@ -18,7 +7,6 @@ import { plateOf } from "./plate";
 export interface TabChoice<Key> {
   key: Key;
   label: string;
-  wordless?: boolean;
   narrow?: boolean;
   line?: string;
   iconUrl?: string;
@@ -45,7 +33,7 @@ const TAB_STEPS: Readonly<Record<string, { from: (index: number, count: number) 
   Home: { from: () => 0, by: 1 },
   End: { from: (_, count) => count - 1, by: -1 },
 };
-const ICON = { beside: 18, alone: 22 } as const;
+const BESIDE_ICON = 18;
 const UNDER = {
   height: 54,
   picture: 22,
@@ -83,23 +71,12 @@ export const tabsOf = (look: UiLook) => {
       choices.find(({ key, disabled }) => key === chosen && !disabled) ?? choices.find((each) => !each.disabled);
 
     const faceOf = (choice: TabChoice<Key>, ink: UiColor): UiNode[] => {
-      const { iconUrl, line, wordless, disabled } = choice;
+      const { iconUrl, line, disabled } = choice;
       const strength = disabled ? FAINT : 1;
       const mark = choice.badge && badge(choice.badge);
-      if (wordless && iconUrl !== undefined) {
-        const picture = image(iconUrl, ICON.alone, { opacity: strength });
-        return [
-          mark
-            ? stack([picture, { ...mark, offset: [ICON.alone / 2, ICON.alone / 3] }], {
-                align: "center",
-                justify: "center",
-              })
-            : picture,
-        ];
-      }
       const word = text(choice.label, type.control, fainter(ink, strength), { shrink: true, lines: 1 });
       return [
-        ...(iconUrl === undefined ? [] : [image(iconUrl, ICON.beside, { opacity: strength })]),
+        ...(iconUrl === undefined ? [] : [image(iconUrl, BESIDE_ICON, { opacity: strength })]),
         line === undefined
           ? word
           : column([word, text(line, type.label, fainter(tone.muted, strength), { shrink: true, lines: 1 })], {
@@ -137,7 +114,7 @@ export const tabsOf = (look: UiLook) => {
     };
 
     const tab = (choice: TabChoice<Key>, index: number): UiBox => {
-      const { key, tint, disabled = false, line, wordless, tip } = choice;
+      const { key, tint, disabled = false, line, tip } = choice;
       const lit = key === chosen;
       const ink = !lit && tint !== undefined ? tintOf(look, tint) : lit ? tone.gold : tone.ink;
       const inside: UiBox = row(faceOf(choice, ink), {
@@ -156,7 +133,6 @@ export const tabsOf = (look: UiLook) => {
         element: {
           tag: "button",
           voice: "tab",
-          label: wordless ? choice.label : undefined,
           tip,
           attributes: {
             role: "tab",

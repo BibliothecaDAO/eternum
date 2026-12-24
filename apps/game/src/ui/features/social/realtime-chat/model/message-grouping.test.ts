@@ -5,22 +5,21 @@ import { computeDateSeparators, startsRun } from "./message-grouping";
 import { words } from "@/ui/design-system/kit/words";
 
 const at = (createdAt: string) => ({ id: createdAt, createdAt });
-/** How an older day reads: the words module's date of that UTC day. */
-const dayLine = (iso: string) => formatDate(Date.parse(`${iso}T12:00:00Z`) / 1000);
+const dayLine = (iso: string) => formatDate(Date.parse(`${iso}T12:00:00`) / 1000);
 
 describe("computeDateSeparators", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-10-18T12:00:00Z"));
+    vi.setSystemTime(new Date("2026-10-18T12:00:00"));
   });
   afterEach(() => vi.useRealTimers());
 
   it("puts a day line above the oldest message and above each later day's first", () => {
     const separators = computeDateSeparators([
-      at("2026-09-27T23:24:00Z"),
-      at("2026-09-28T02:12:00Z"),
-      at("2026-09-28T09:30:00Z"),
-      at("2026-10-12T22:02:00Z"),
+      at("2026-09-27T23:24:00"),
+      at("2026-09-28T02:12:00"),
+      at("2026-09-28T09:30:00"),
+      at("2026-10-12T22:02:00"),
     ]);
     expect([...separators]).toEqual([
       [0, dayLine("2026-09-27")],
@@ -30,17 +29,17 @@ describe("computeDateSeparators", () => {
   });
 
   it("puts one line above a single day's messages, at the start", () => {
-    const separators = computeDateSeparators([at("2026-10-01T10:00:00Z"), at("2026-10-01T23:59:00Z")]);
+    const separators = computeDateSeparators([at("2026-10-01T10:00:00"), at("2026-10-01T23:59:00")]);
     expect([...separators]).toEqual([[0, dayLine("2026-10-01")]]);
   });
 
-  it("splits days at UTC midnight", () => {
-    const separators = computeDateSeparators([at("2026-10-01T23:59:00Z"), at("2026-10-02T00:01:00Z")]);
+  it("splits days at the device's own midnight, as the times beside them are read", () => {
+    const separators = computeDateSeparators([at("2026-10-01T23:59:00"), at("2026-10-02T00:01:00")]);
     expect([...separators.keys()]).toEqual([0, 1]);
   });
 
   it("names yesterday and today", () => {
-    const separators = computeDateSeparators([at("2026-10-17T08:00:00Z"), at("2026-10-18T08:00:00Z")]);
+    const separators = computeDateSeparators([at("2026-10-17T08:00:00"), at("2026-10-18T08:00:00")]);
     expect([...separators]).toEqual([
       [0, words.yesterday],
       [1, words.todayWord],
@@ -61,7 +60,10 @@ describe("startsRun", () => {
     expect(startsRun(by("a", 0), by("b", 1))).toBe(true);
     expect(startsRun(by("a", 0), by("a", 6))).toBe(true);
     expect(
-      startsRun(by("a", 0), { senderId: "a", createdAt: new Date(Date.UTC(2026, 9, 29, 0, 1)), replies: false }),
+      startsRun(
+        { senderId: "a", createdAt: new Date(2026, 9, 28, 23, 59) },
+        { senderId: "a", createdAt: new Date(2026, 9, 29, 0, 1), replies: false },
+      ),
     ).toBe(true);
     expect(startsRun(by("a", 0), by("a", 1, true))).toBe(true);
   });

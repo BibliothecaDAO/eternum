@@ -156,11 +156,6 @@ it("gives every word of a phone's row of pictures the same room beside it, a sho
   expect(Math.max(...beside) - Math.min(...beside)).toBeLessThan(1);
 });
 
-it("names a tab drawn as its icon alone", () => {
-  show({ choices: [{ key: "a", label: "Knights", iconUrl: "/knight.png", wordless: true }] });
-  expect(tabOf("Knights").getAttribute("aria-label")).toBe("Knights");
-});
-
 it("shares the whole width among tabs that have no picture at all, on the plates of a button", () => {
   const line = tabs({
     label: "Shelves",
