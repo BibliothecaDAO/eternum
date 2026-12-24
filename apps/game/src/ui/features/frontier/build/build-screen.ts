@@ -151,7 +151,8 @@ const buildCard = (tile: BuildTile, view: BuildScreen, look: HudLook): UiBox => 
       { gap: 2, align: "center" },
     ),
   });
-  return { ...card, element: { ...card.element!, tip: `${name}: ${rankedText(does)}` } };
+  const showWhen = key === view.chosen ? key : undefined;
+  return { ...card, element: { ...card.element!, tip: `${name}: ${rankedText(does)}`, showWhen } };
 };
 
 const isOutOfReach = ({ standing }: BuildTile): boolean => standing.kind === "level" || standing.short !== undefined;
