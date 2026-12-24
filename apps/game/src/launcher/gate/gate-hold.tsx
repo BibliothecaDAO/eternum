@@ -1,9 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { advanceLoadingProgress } from "@/game-entry/loading-progress";
 import { type AccountStatePromptView, useAccountStatePrompt } from "@/shell/account-state";
-import { DEVICES_PATH } from "@/shell/profile/settings-route";
 import { useWallClockSeconds } from "@/shell/use-now";
 import { button, read } from "@/three/ui/ui-kit";
 import type { UiBox } from "@/three/ui/ui-node";
@@ -13,7 +12,9 @@ import { words } from "@/ui/design-system/kit/words";
 import type { DoorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 
 import { ISLANDS_PATH } from "../places-route";
+import { DevicesWindow } from "../windows/devices-window";
 import { type SmallWindow, smallWindow } from "../windows/small-window";
+import { useDevices } from "../windows/use-devices";
 import { useSmallWindow } from "../windows/window-slot";
 
 interface GateWays {
@@ -79,12 +80,7 @@ const gateHold = (
     case "refused":
       return hold(doorway.entering, blocker.line, big(words.back, "play", ways.leave, "primary"));
     case "devices":
-      return hold(
-        doorway.entering,
-        doorway.deviceLimit,
-        big(doorway.removeDevice, "lock", ways.devices, "secondary"),
-        retry("primary"),
-      );
+      return hold(doorway.entering, doorway.deviceLimit, big(doorway.removeDevice, "lock", ways.devices, "primary"));
     case "removed":
       return (
         ways.removed && hold(doorway.entering, ways.removed.error ?? ways.removed.line, ...waysOutOf(ways.removed))
@@ -99,6 +95,10 @@ const Shown = ({ window }: { window: SmallWindow }) => {
   return null;
 };
 
+const DevicesAtTheGate = ({ enter, onClose }: { enter: () => void; onClose: () => void }) => (
+  <DevicesWindow view={useDevices(enter)} onClose={onClose} />
+);
+
 interface GateHoldProps extends Pick<GateWays, "retry" | "openRealm" | "signIn" | "watch"> {
   view: DoorwayView;
   opensAt: number | null;
@@ -109,16 +109,19 @@ export const GateHold = ({ view, opensAt, results, ...ways }: GateHoldProps) => 
   const navigate = useNavigate();
   const now = useWallClockSeconds();
   const removed = useAccountStatePrompt();
+  const [listing, setListing] = useState(false);
   useEffect(() => {
     advanceLoadingProgress(view.percent);
   }, [view.percent]);
   const window = gateHold(view, opensAt === null ? null : clockLine("starts", opensAt, now), {
     ...ways,
     results: results === null ? null : () => navigate(results),
-    devices: () => navigate(DEVICES_PATH),
+    devices: () => setListing(true),
     removed,
     leave: () => navigate(ISLANDS_PATH),
   });
+  if (listing && view.blocker?.kind === "devices")
+    return <DevicesAtTheGate enter={ways.retry} onClose={() => setListing(false)} />;
   return window && <Shown window={window} />;
 };
 

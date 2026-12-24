@@ -6,7 +6,15 @@ import { BrowserRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { stateSettles } from "@/testing/settles";
 
-const { identity, joinRealmsAccount, approveDeviceChange, provider } = vi.hoisted(() => ({
+const { identity, joinRealmsAccount, approveDeviceChange, provider, testShard } = vi.hoisted(() => ({
+  testShard: (chainId: string) => ({
+    chainId,
+    rpcUrl: "https://rpc.test",
+    accountClassHash: "0x3",
+    guardianPublicKey: "0x9",
+    contracts: { games: "0x6a3e5" },
+    l2GasBound: "0x47868c00",
+  }),
   identity: { session: { user: { realmsId: "0xabc" } } as { user: { realmsId: string } } | null },
   joinRealmsAccount: vi.fn(),
   approveDeviceChange: vi.fn(),
@@ -36,14 +44,8 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
 }));
 vi.mock("@/runtime/world/shards", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
-  requireOpenShard: vi.fn(async (chainId: string) => ({
-    chainId,
-    rpcUrl: "https://rpc.test",
-    accountClassHash: "0x3",
-    guardianPublicKey: "0x9",
-    contracts: { games: "0x6a3e5" },
-    l2GasBound: "0x47868c00",
-  })),
+  requireOpenShard: vi.fn(async (chainId: string) => testShard(chainId)),
+  openDirectoryShard: async () => testShard("0xa1"),
 }));
 vi.mock("@/utils/shard-rpc-provider", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/shard-rpc-provider")>()),
@@ -57,8 +59,9 @@ import { isExplicitSpectateSession, resolveSpectateIntent } from "@/utils/specta
 
 import { GameplayAccountSync } from "./gameplay-account-sync";
 import { GateHold } from "@/launcher/gate/gate-hold";
-import { dialogIn, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
+import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
 import { doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
+import { LAB_GUARDIAN } from "@/shell/lab/app-lab-fixtures";
 import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(async () => {
@@ -188,7 +191,7 @@ it("joins the account the moment a spectator presses Play, though the spectated 
 });
 
 it.each(["entry", "boot"] as const)(
-  "shows recovery from the real refused join on the %s doorway and retries",
+  "leads a player on 8 devices from the %s doorway to their devices, and into the game once they removed one",
   async (source) => {
     window.history.pushState({}, "", "/g/0xa1/1");
     provider.callContract.mockImplementation(async () => ["0x0"]);
@@ -197,7 +200,15 @@ it.each(["entry", "boot"] as const)(
         keys: [num.toHex(hash.starknetKeccak("DeviceAdded")), num.toHex(i + 100)],
       })),
     });
-    approveDeviceChange.mockResolvedValue(["0x5", "0x6"]);
+    const removals: string[] = [];
+    approveDeviceChange.mockImplementation(async ({ action, deviceKey }: { action: string; deviceKey: string }) => {
+      if (action === "REVOKE") {
+        removals.push(deviceKey);
+        provider.getEvents.mockResolvedValue({ events: [] });
+      }
+      return ["0x5", "0x6"];
+    });
+    vi.stubGlobal("fetch", async () => Response.json(LAB_GUARDIAN));
     const execute = vi
       .spyOn(Account.prototype, "execute")
       .mockRejectedValueOnce(
@@ -226,12 +237,20 @@ it.each(["entry", "boot"] as const)(
       expect(dialogIn(page)!.textContent).toContain(words.doorway.deviceLimit);
       expect(page.textContent).not.toContain("Transaction refused");
       expect(execute).toHaveBeenCalledOnce();
-      provider.getEvents.mockResolvedValue({ events: [] });
-      await press(dialogIn(page)!, words.tryAgain);
+      expect(buttonSaying(page, words.tryAgain)).toBeUndefined();
+      await press(dialogIn(page)!, words.doorway.removeDevice);
+      const last = num.toHex(107);
+      await stateSettles(() => expect(page.textContent).toContain(words.profile.device(last.slice(2))));
+      expect(removals).toEqual([]);
+      await press(dialogIn(page)!, words.profile.remove);
+      expect(removals).toEqual([]);
+      await press(dialogIn(page)!, words.profile.remove);
+      await stateSettles(() => expect(page.textContent).toContain("Joined game"));
+      expect(removals).toEqual([num.toHex(100)]);
       expect(execute).toHaveBeenCalledTimes(2);
-      expect(page.textContent).toContain("Joined game");
       expect(dialogIn(page)).toBeNull();
     } finally {
+      vi.unstubAllGlobals();
       await leaveLauncherPages();
     }
   },
