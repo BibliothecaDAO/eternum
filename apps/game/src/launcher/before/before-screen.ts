@@ -1,7 +1,7 @@
 import { prizeArt } from "@/shell/play/preregistration-prizes";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigButton, bigTitle, button, chip, figure, outlined, shade, TONE, TYPE, notice } from "@/three/ui/ui-kit";
-import { column, row, stack, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
+import { bigButton, bigTitle, button, chip, figure, outlined, shade, TONE, TYPE } from "@/three/ui/ui-kit";
+import { column, image, row, stack, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type CountdownParts, words } from "@/ui/design-system/kit/words";
 
@@ -9,6 +9,7 @@ import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
 import { friendRewardNotice, unknownLinkNotice } from "../invite/invite-card";
 import type { GateInvite } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
+import { backPlate, placeMeasures } from "../place-frame";
 
 export interface BeforeFacts {
   title: string;
@@ -36,13 +37,16 @@ const CASTLE = { phone: 40, desktop: 52 };
 const NARROW = 380;
 const LINES = 720;
 const REWARD = 400;
+const TICK = 18;
+const BACK_PLATE = { phone: 124, desktop: 150 } as const;
 
 const overScene = (line: string, tone: UiColor) => text(line, outlined(TYPE.strong), tone, { lines: 1 });
 
-const lineNotice = (line: string, tone: UiColor) => {
-  const said = text(line, TYPE.strong, tone, { align: "center", shrink: true, element: { tag: "p" } });
-  return notice({ tint: tone, dense: true, line: row([said], { grow: 1, justify: "center" }) });
-};
+const ticketLine = (line: string) =>
+  text(line, outlined(TYPE.strong), TONE.ink, { align: "center", element: { tag: "p" } });
+
+const registeredLine = () =>
+  row([image(iconUrl("check"), TICK), overScene(words.preseason.registered, TONE.ink)], { gap: 6, align: "center" });
 
 const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
   row(
@@ -60,14 +64,16 @@ const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
     { gap: 8, element: { tag: "div", label: clock, attributes: { role: "timer" } } },
   );
 
-const wayBack = ({ href, press }: BeforeFacts["back"], edge: number): UiBox =>
-  row([button(words.back, press, { href })], { pad: [edge, edge, edge, edge] });
+const wayBack = (back: BeforeFacts["back"], phone: boolean): UiBox => {
+  const { side, top } = placeMeasures(phone);
+  return row([backPlate({ ...back, width: BACK_PLATE[phone ? "phone" : "desktop"] }, phone)], { offset: [side, top] });
+};
 
 export const waitingScreen = (back: BeforeFacts["back"], { width, height, phone }: PlaceScreen): UiBox =>
   stack(
     [
       stack([overScene(words.chat.loading, TONE.ink)], { width, height, align: "center", justify: "center" }),
-      wayBack(back, EDGE[phone ? "phone" : "desktop"]),
+      wayBack(back, phone),
     ],
     { width, height },
   );
@@ -81,7 +87,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
     [
       failure && failurePlate(failure),
       aspectRow(aspects, phone),
-      line !== null && lineNotice(line, facts.isRegistered ? TONE.gold : TONE.ink),
+      line !== null && ticketLine(line),
       bigButton({ wide: true, ...lead }, screen),
       rehearsals.length > 0 &&
         row(
@@ -123,7 +129,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
               overScene(facts.opens, TONE.gold),
               countdown(facts, phone),
               facts.registered !== null && overScene(facts.registered, TONE.ink),
-              facts.isRegistered && chip(words.preseason.registered, { iconUrl: iconUrl("check"), tint: "good" }),
+              facts.isRegistered && registeredLine(),
               facts.isLinkUnknown && unknownLinkNotice(),
               facts.invite && chip(facts.invite.line, { iconUrl: iconUrl("people"), tint: "gold" }),
               facts.invite?.reward && {
@@ -136,12 +142,12 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
         ],
         {
           width,
-          pad: [phone ? 64 : 24, 0, 0, 0],
+          pad: [phone ? 68 : 24, 0, 0, 0],
           justify: "center",
         },
       ),
       stack([foot], { width, height, pad: [0, 0, edge, 0], align: "end", justify: "center" }),
-      wayBack(back, edge),
+      wayBack(back, phone),
     ],
     { width, height },
   );

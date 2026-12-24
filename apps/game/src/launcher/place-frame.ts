@@ -4,17 +4,16 @@ import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { orderSign, placePicture } from "@/three/constants/kit-pictures";
-import { bigTitle, button, iconButton, name, placeBar, type PlaceDoor, price, shade } from "@/three/ui/ui-kit";
+import { button, iconButton, name, panel, placeBar, type PlaceDoor, price } from "@/three/ui/ui-kit";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { column, row, stack, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { column, row, stack, type UiBox, type UiChildren, type UiInsets, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { PLACE_BAR, words } from "@/ui/design-system/kit/words";
 
 import type { Purse } from "./use-purse";
 
 export const EDGE = { phone: 12, desktop: 16 } as const;
-const HEAD_HEIGHT = 44;
-const SIDE_SHARE = 0.36;
+const LONG_PLATE = { phone: 268, desktop: 340 } as const;
 const HOME_PATH = "/";
 
 interface PlaceFrame {
@@ -26,26 +25,40 @@ interface PlaceFrame {
 
 export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: PlaceScreen): UiBox {
   const { width, height, phone } = screen;
-  const edge = EDGE[phone ? "phone" : "desktop"];
-  const inside = width - edge * 2;
-  const side = phone ? undefined : inside * SIDE_SHARE;
+  const { side, top, headHeight } = placeMeasures(phone);
+  const inside = width - side * 2;
   const head = row(
     [
-      row([button(words.back, () => open(HOME_PATH), { href: HOME_PATH })], { width: side }),
-      row([bigTitle(title, { barWidth: width })], {
-        grow: 1,
-        shrink: true,
-        justify: phone ? "start" : "center",
-      }),
-      row([!phone && purse && purseLine(purse, open)], { width: side, justify: "end" }),
+      backPlate(
+        { title, press: () => open(HOME_PATH), width: Math.min(inside, LONG_PLATE[phone ? "phone" : "desktop"]) },
+        phone,
+      ),
+      !phone && purse && purseLine(purse, open),
     ],
-    { width: inside, height: HEAD_HEIGHT, gap: 10, align: "center" },
+    { width: inside, height: headHeight, offset: [side, top], align: "center", justify: "between" },
   );
-  return stack([shade(width, 120, "top", 0.45), body, column([head], { pad: [edge, edge, 0, edge] })], {
-    width,
-    height,
-  });
+  return stack([body, head], { width, height });
 }
+
+interface BackPlate {
+  title?: string;
+  width: number;
+  href?: string;
+  press: () => void;
+}
+
+export const backPlate = ({ title, width, href = HOME_PATH, press }: BackPlate, phone: boolean): UiBox =>
+  name({
+    name: title ?? words.back,
+    spoken: title === undefined ? words.back : `${words.back}, ${title}`,
+    arrowUrl: placePicture("back"),
+    plate: { width, phone },
+    href,
+    press,
+  });
+
+export const insidePanel = (width: number, pad: UiInsets): number =>
+  width - sizeWithin(panel({ face: "panel", pad, body: [] }), Infinity).width;
 
 type Open = (path: string) => void;
 type PlayAtTheMiddle = Parameters<typeof placeBar>[0]["play"];
@@ -158,14 +171,7 @@ const placeHead = (
   const held = purse && (phone ? heldFragments(purse, ways.follow, true) : purseLine(purse, ways.follow));
   const atRight = row([held, settingsDoor(ways, phone)], { gap: phone ? HEAD_GAP : HEAD_GAP * 2, align: "center" });
   const room = inside - sizeWithin(atRight, inside).width - HEAD_GAP;
-  const plate = name({
-    name: title,
-    spoken: `${words.back}, ${title}`,
-    arrowUrl: placePicture("back"),
-    plate: { width: Math.min(plateWidth, room), phone },
-    href: HOME_PATH,
-    press: back,
-  });
+  const plate = backPlate({ title, press: back, width: Math.min(plateWidth, room) }, phone);
   return row([plate, atRight], {
     width: inside,
     height: headHeight,

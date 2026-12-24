@@ -40,6 +40,7 @@ export const CodeWindow = ({
   const expired = expiresAt !== undefined && now >= expiresAt;
   const newCode = () =>
     button(words.signIn.newCode, onNewCode, {
+      kind: "primary",
       iconUrl: iconUrl("mail"),
       busy: sending ? words.signIn.sending : undefined,
     });

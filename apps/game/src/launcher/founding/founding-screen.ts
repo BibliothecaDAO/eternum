@@ -1,23 +1,11 @@
 import type { PlaceScreen } from "@/three/launcher/place";
-import {
-  bigButton,
-  button,
-  listRow,
-  notice,
-  outlined,
-  shade,
-  tabs,
-  TONE,
-  TYPE,
-  typingField,
-  panel,
-} from "@/three/ui/ui-kit";
-import { column, stack, text, type UiBox } from "@/three/ui/ui-node";
+import { bigButton, button, listRow, notice, tabs, TONE, TYPE, typingField, panel } from "@/three/ui/ui-kit";
+import { column, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
 import { failurePlate, type PlaceFailure } from "../place-failure";
-import { placeFrame } from "../place-frame";
+import { insidePanel, placeFrame } from "../place-frame";
 import type { Purse } from "../use-purse";
 
 export type FoundingMode = "realm" | "free";
@@ -36,37 +24,34 @@ export interface FoundingFacts {
   create: { note: string; press: (() => void) | null; disabled: boolean };
 }
 
-const FOOT = 24;
+const FOOT = 10;
+const SHEET_ROOM = [6, 6, 6, 6] as const;
 const WIDTH = 440;
-const MARGIN = 24;
+const MARGIN = 16;
 
-const homePanel = (
-  { name, line, bonus, pictureUrl, change }: NonNullable<FoundingFacts["home"]>,
-  width: number,
-): UiBox => ({
-  ...panel({
-    body: [
-      listRow({
-        key: "home",
-        pictureUrl,
-        title: name,
-        detail: line,
-        end: change ? [button(words.launcherFounding.change, change)] : undefined,
-      }),
-      bonus && text(bonus, TYPE.strong, TONE.gold, { align: "center" }),
-    ],
+const homeRows = ({ name, line, bonus, pictureUrl, change }: NonNullable<FoundingFacts["home"]>): UiChildren => [
+  listRow({
+    key: "home",
+    pictureUrl,
+    title: name,
+    detail: line,
+    end: change ? [button(words.launcherFounding.change, change)] : undefined,
   }),
-  width,
-});
+  bonus && text(bonus, TYPE.strong, TONE.gold, { align: "center" }),
+];
 
 export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { mode, home, aspects, line, linkWallet, failure, refusal, realmNumber, create } = facts;
   const inside = Math.min(WIDTH, width - MARGIN);
-  const foot = column(
-    [
-      failure && failurePlate(failure),
-      refusal !== null && notice({ tint: "bad", line: refusal, urgent: true }),
+  const sheet = panel({
+    face: "panel",
+    label: words.homeStep.title,
+    width: inside,
+    gap: 6,
+    pad: SHEET_ROOM,
+    align: "center",
+    body: [
       mode &&
         tabs({
           label: words.homeStep.title,
@@ -79,23 +64,29 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
           chosen: mode.chosen,
           choose: mode.choose,
         }),
-      home && homePanel(home, inside),
-      aspects && aspectRow(aspects, phone),
-      realmNumber && {
-        ...panel({
-          body: [
+      ...(home ? homeRows(home) : []),
+      aspects && aspectRow(aspects, phone, insidePanel(inside, SHEET_ROOM)),
+      realmNumber &&
+        column(
+          [
             typingField({ label: words.realmNumber, value: realmNumber.value, onType: realmNumber.type }),
             text(realmNumber.line, TYPE.label, TONE.muted),
           ],
-        }),
-        width: inside,
-      },
+          { gap: 4 },
+        ),
       line !== null &&
-        text(line, outlined(TYPE.label), TONE.ink, {
+        text(line, TYPE.label, TONE.ink, {
           align: "center",
           element: { tag: "p", attributes: { role: "status" } },
         }),
       linkWallet && button(words.homeStep.linkWallet, linkWallet, { kind: "quiet", size: "small" }),
+    ],
+  });
+  const foot = column(
+    [
+      failure && failurePlate(failure),
+      refusal !== null && notice({ tint: "bad", line: refusal, urgent: true }),
+      sheet,
       bigButton(
         {
           word: words.launcherFounding.create,
@@ -106,21 +97,14 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
         screen,
       ),
     ],
-    { gap: 10, align: "center", width: inside },
+    { gap: 6, align: "center", width: inside },
   );
   return placeFrame(
     {
       title: words.homeStep.title,
       purse: facts.purse,
       open: facts.open,
-      body: stack(
-        [
-          shade(width, 120, "top", 0.4),
-          stack([shade(width, 340, "foot", 0.7)], { width, height, align: "end", silent: true }),
-          stack([foot], { width, height, pad: [0, 0, FOOT, 0], align: "end", justify: "center" }),
-        ],
-        { width, height },
-      ),
+      body: stack([foot], { width, height, pad: [0, 0, FOOT, 0], align: "end", justify: "center" }),
     },
     screen,
   );

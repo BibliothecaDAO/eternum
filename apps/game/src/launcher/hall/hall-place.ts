@@ -1,10 +1,11 @@
 import type { PlaceScreen } from "@/three/launcher/place";
 import { loadingRows, panel, tabs } from "@/three/ui/ui-kit";
-import { heightWithin, sizeWithin } from "@/three/ui/ui-layout";
+import { heightWithin } from "@/three/ui/ui-layout";
 import { column, row, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import {
+  insidePanel,
   inTheMiddle,
   type PlaceDoors,
   placeMeasures,
@@ -78,10 +79,8 @@ const panelRoom = ({ width: across, phone }: PlaceScreen) => {
   return { side, width: Math.min(width, across - side * 2), tallest };
 };
 
-export const hallRowsWidth = (screen: PlaceScreen): number => {
-  const sides = panel({ face: "panel", pad: [0, INSIDE.side, 0, INSIDE.side], body: [] });
-  return panelRoom(screen).width - sizeWithin(sides, Infinity).width;
-};
+export const hallRowsWidth = (screen: PlaceScreen): number =>
+  insidePanel(panelRoom(screen).width, [0, INSIDE.side, 0, INSIDE.side]);
 
 export const ownHallPlace = (
   shown: HallPanel,
