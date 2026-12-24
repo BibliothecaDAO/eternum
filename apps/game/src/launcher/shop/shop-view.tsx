@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
 
-import { prefilledCode } from "@/shell/play/seal-code";
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { UiBox } from "@/three/ui/ui-node";
 
@@ -47,7 +45,6 @@ interface VisitorShopProps {
 
 const VisitorShop = ({ visitor, wanted, want, forget }: VisitorShopProps) => {
   const view = useVisitorShop(want);
-  const [bringsCode, setBringsCode] = useState(prefilledCode(useLocation().search) !== "");
   const links: ShopLinks = {
     askSeal: () => want({ kind: "seal" }),
     askItem: (item) => want({ kind: "item", item }),
@@ -55,13 +52,7 @@ const VisitorShop = ({ visitor, wanted, want, forget }: VisitorShopProps) => {
   };
   useReportedFailure("season", view.unread?.error);
   useShopFrame((facts, screen) => shopScreen(view, links, facts, screen));
-  const close = () => {
-    setBringsCode(false);
-    if (wanted) forget();
-  };
-  return (
-    (wanted || bringsCode) && <StrangerWindow visitor={visitor} wanted={wanted ?? { kind: "code" }} onClose={close} />
-  );
+  return wanted && <StrangerWindow visitor={visitor} wanted={wanted} onClose={forget} />;
 };
 
 interface PlayerShopProps {
@@ -74,7 +65,7 @@ interface PlayerShopProps {
 const PlayerShop = ({ account, owner, wanted, forget }: PlayerShopProps) => {
   const { view, payment, unreadMoments } = useLauncherShop(account, owner);
   const { askSeal, askItem, windows } = useShopWindows(view);
-  const [askingCode, askCode] = useState(prefilledCode(useLocation().search) !== "");
+  const [askingCode, askCode] = useState(wanted?.kind === "code");
   const links: ShopLinks = { askSeal, askItem, askCode: () => askCode(true) };
   useReportedFailure("season", view.unread?.error ?? unreadMoments);
   useShopFrame((facts, screen) => shopScreen(view, links, facts, screen));

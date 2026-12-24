@@ -236,6 +236,7 @@ impl<'a> Game<'a> {
         entry.insert("aspect_members".into(), self.aspect_members());
         entry.insert("aspect_race".into(), self.aspect_race(calendar.as_ref(), day)?);
         entry.insert("quest_bonus_percent".into(), json!(self.first("QuestRules").map(|rules| number(field(&rules, "bonus_percent")) - 100)));
+        entry.insert("fragment_spends".into(), json!(self.fragment_spends()));
         entry.insert("player_state".into(), Value::Null);
         entry.insert("realm_skin_enabled".into(), json!(mode == "frontier" && rules.contains_key("command_mask") && command_enabled(&rules, "SetRealmSkin")));
         entry.insert(
@@ -315,6 +316,15 @@ impl<'a> Game<'a> {
         Ok(Value::Object(boons))
     }
 
+    fn fragment_spends(&self) -> Vec<String> {
+        match self.first("SliceRules") {
+            Some(rules) if sells_release(self.first("GameRelease").as_ref()) => {
+                TABLES.fragment_spend_commands.iter().filter(|command| command_enabled(&rules, command)).cloned().collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
     fn player_state(&self, player: Felt) -> Result<Value, String> {
         let structure = self.input.registry.model("Structure").ok_or("Structure is absent from the schema")?;
         let owned = [lookup::structures_of(&Value::String(player.hex()))?];
@@ -323,15 +333,13 @@ impl<'a> Game<'a> {
         let own = entitlements.iter().find(|row| same(field(row, "owner"), player));
         let held = own.filter(|row| number(field(row, "pass_kind")) == 2);
         let settlement = self.required("SettlementRules")?;
-        let release = self.first("GameRelease");
-        let rules = self.first("SliceRules");
         let mut placed = Vec::new();
         for structure in &structures {
             placed.push(self.player_structure(structure, &settlement)?);
         }
         let realm = SCOPE.realm_category;
-        let sold = fragment_spends(release.as_ref(), rules.as_ref());
         let balance = self.rows("Fragments").iter().find(|row| same(field(row, "account"), player)).map_or(0, |row| number(field(row, "balance")));
+        let sold = self.fragment_spends();
         let fragments = if balance > 0 || !sold.is_empty() { json!(balance) } else { Value::Null };
         Ok(json!({
             "registered": self.rows("PlayerEntry").iter().any(|row| same(field(row, "player"), player)),
@@ -469,13 +477,6 @@ fn truthy(value: &Value) -> bool {
 
 fn sells_release(release: Option<&Fact>) -> bool {
     release.is_some_and(|release| number(field(release, "release_id")) >= constant(&TABLES.release, "SEAL_RELEASE"))
-}
-
-fn fragment_spends(release: Option<&Fact>, rules: Option<&Fact>) -> Vec<String> {
-    match rules {
-        Some(rules) if sells_release(release) => TABLES.fragment_spend_commands.iter().filter(|command| command_enabled(rules, command)).cloned().collect(),
-        _ => Vec::new(),
-    }
 }
 
 fn public_games<'a>(input: &'a DirectoryInput<'a>) -> Result<Vec<Game<'a>>, String> {

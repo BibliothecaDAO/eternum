@@ -59,13 +59,13 @@ const directoryGames = vi.hoisted(() => ({
     status: string;
     clock_scale?: number;
     quest_bonus_percent?: number | null;
+    fragment_spends?: FragmentSpendCommand[];
     clock: { start_main_at: number; end_at: number };
     player_state?: {
       ancient_seal: boolean;
       welcome_pack: boolean;
       structures: never[];
       fragments: number | null;
-      fragment_spends?: FragmentSpendCommand[];
     };
   }[],
   isKnown: true,
@@ -248,7 +248,8 @@ const gameBeforeItsStart = (
   ...LIVE_GAME,
   status: "Registration",
   clock: { start_main_at: 9_000_000_000, end_at: 9_999_999_999 },
-  player_state: { ancient_seal: sealHeld, welcome_pack: false, structures: [], fragments, fragment_spends },
+  fragment_spends,
+  player_state: { ancient_seal: sealHeld, welcome_pack: false, structures: [], fragments },
 });
 
 const inFlight = (payment: { quoteId: string; hash: string | null; fragments: number; rail: string }) =>
@@ -1151,9 +1152,29 @@ it("opens a visitor's pack once after they sign in, and settles", async () => {
   });
   await signIn(shop);
   await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome));
-  expect(readdressed).toHaveBeenCalledOnce();
   expect(window.location.search).toBe("");
+  await press(dialogIn(shop.page)!, words.close);
+  await shop.draw();
+  expect(dialogIn(shop.page)).toBeNull();
   readdressed.mockRestore();
+});
+
+it("offers a visitor only the items this game sells", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 0, ["BuySeal"])];
+  asVisitor();
+  const { page } = await openShop();
+  await turnTo(page, words.shop.tabs.items);
+  expect(priceOf(page, words.shop.items[LAST_ITEM].name)!.disabled).toBe(true);
+});
+
+it("opens only what a visitor pressed once they closed the ask for a link's code", async () => {
+  asVisitor();
+  const shop = await openShop("/shop?code=SEAL-1234");
+  await press(dialogIn(shop.page)!, words.close);
+  await buy(shop.page, words.shop.packs.Welcome);
+  await signIn(shop);
+  await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome));
+  expect(shop.page.querySelectorAll('[role="dialog"]')).toHaveLength(1);
 });
 
 it("names what a visitor pressed in the match while it asks them to sign in", async () => {
