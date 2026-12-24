@@ -1595,7 +1595,7 @@ const SHOP_WORDS = {
     Boon: "Opens with a Boon",
   } satisfies Record<Exclude<PackForSale, ShopPackId>, string>,
   firstPurchase: {
-    title: "First purchase gift",
+    title: "First payment gift",
     free: "Free",
     onItsWay: "Your gift is on its way.",
     line: `${GIFT_ARCHER_NAME} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
