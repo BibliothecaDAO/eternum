@@ -7,7 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import type { FigureRoll } from "@/three/ui/figure-roll";
-import { canIssueOrders } from "@/utils/can-issue-orders";
+import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
 import { configManager, heldOaths } from "@bibliothecadao/eternum";
 import { type DeepArmyLife, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
 import { formatAmount, formatDuration, formatShortDuration, RESOURCE_PRECISION } from "@bibliothecadao/types";
@@ -60,7 +60,13 @@ const oathMarks = (oaths: number): NamedMark[] =>
 export const armyView = (
   army: DockArmy,
   roll: FigureRoll,
-  { selected, oathWaiting, pick, staminaCut }: Pick<ArmyView, "selected" | "oathWaiting" | "pick" | "staminaCut">,
+  {
+    side,
+    selected,
+    oathWaiting,
+    pick,
+    staminaCut,
+  }: Pick<ArmyView, "side" | "selected" | "oathWaiting" | "pick" | "staminaCut">,
 ): ArmyView => {
   const stamina = army.stamina && {
     ...army.stamina,
@@ -78,6 +84,7 @@ export const armyView = (
     troops: formatAmount(army.troops),
     drain: army.drain && drainView(army.drain),
     ethereal: army.ethereal,
+    side,
     selected,
     oathWaiting,
     pick,
@@ -103,6 +110,7 @@ export const useArmySlots = (
   staminaCut: BaneCut | undefined,
 ): ArmySlots | null => {
   const ordersAllowed = useUIStore(canIssueOrders);
+  const watching = useIsWatching();
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const actor = useAccountStore((state) => state.account?.address ?? null);
   const openSlots = useOpenSlots(realm);
@@ -133,6 +141,7 @@ export const useArmySlots = (
         .toSorted((left, right) => left.number - right.number)
         .map((army) =>
           armyView(army, roll, {
+            side: own && !watching ? "own" : "none",
             selected: army.explorerId === selectedId,
             oathWaiting: oathWaiting(army.explorerId),
             staminaCut,

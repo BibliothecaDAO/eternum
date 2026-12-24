@@ -157,7 +157,7 @@ const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, l
     grow: 1,
     gap: 4,
     align: "center",
-    pad: [8, 8, 8, 8],
+    pad: [0, 8, 0, 8],
     attributes: { "data-transfer-side": "" },
     body: [
       portrait(iconUrl(art, 128), false, PORTRAIT, { side: "own", faded: leaves }),

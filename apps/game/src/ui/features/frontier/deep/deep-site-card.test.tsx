@@ -183,7 +183,9 @@ describe("the Deep site's live native binding", () => {
       hud.render(<SelectedCard />);
       const sheet = () => hud.seen("[data-kit-sheet]");
       expect(sheet()).toContain(words.deep.guardShort);
+      expect(seenText(hud.host)).toContain(words.deep.tag.ring(site.ring));
       const amount = hud.typeTransfer(words.deep.guardShort, 25);
+      expect(seenText(hud.host)).not.toContain(words.deep.tag.ring(site.ring));
       expect(amount.value).toBe("25");
       expect(hud.button(words.deep.guardAmount(25))).toBeDefined();
 
@@ -308,6 +310,27 @@ describe("the Deep site's live native binding", () => {
       expect(hud.seen("[data-rate='labor']")).toMatch(/^\+600(?!\d)/);
     } finally {
       hud.unmount();
+    }
+  });
+
+  it("counts a held site's guards on its card, and gives a watcher no side and no order", () => {
+    const playing = draw();
+    const site = deepSitesInLab(playing.store, playing.scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
+    const guardsOn = (card: typeof playing) =>
+      card.host.querySelector("[data-deep-guards-on]")?.getAttribute("data-deep-guards-on");
+    expect(guardsOn(playing)).toBe(String(site.garrisons.length));
+    expect(playing.button(words.deep.guardShort)).toBeDefined();
+    playing.unmount();
+    useUIStore.setState({ isSpectating: true });
+    const watching = draw();
+    try {
+      expect(guardsOn(watching)).toBe(String(site.garrisons.length));
+      expect(watching.host.querySelector("[data-deep-side]")?.getAttribute("data-deep-side")).toBe("held");
+      expect(watching.button(words.deep.guardShort)).toBeUndefined();
+      expect(watching.host.textContent).not.toContain(words.deep.noAdjacent);
+    } finally {
+      watching.unmount();
+      useUIStore.setState({ isSpectating: false });
     }
   });
 

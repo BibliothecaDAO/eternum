@@ -24,7 +24,7 @@ import { gameRefOf, useAllAspectRosters, useDirectory } from "@/shell/herald";
 import { gloryRankOf } from "@/shell/glory-rank";
 import type { SeasonStanding } from "@/shell/profile/season-standing";
 import { questBonusOf, realmHomeOf, seasonTitle } from "@/shell/season";
-import { chooseSeason, seasonRealm } from "@/shell/season-pick";
+import { chooseSeason, ownEternalGlory, seasonRealm } from "@/shell/season-pick";
 import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import type { Rank } from "@/three/ui/parts/ranked-face";
 import { words } from "@/ui/design-system/kit/words";
@@ -81,9 +81,6 @@ const useSeasonHome = (
   const name = settled?.name ?? (member && canonicalRealm(member.realm_id).name);
   const level = settled?.level ?? standing?.level;
   const held = own ? season?.player_state : member;
-  const gloryHolder = own
-    ? (held ?? games?.find(({ player_state }) => player_state?.eternal_glory)?.player_state)
-    : member;
   const hasNoRealm = games !== undefined && (own || (everyRosterRead && !standing));
   return {
     place: place === undefined ? null : formatOrdinal(place),
@@ -91,7 +88,7 @@ const useSeasonHome = (
     realm: name ? { name, rank: level === undefined ? null : rankName(level) } : hasNoRealm ? "none" : null,
     order: order ?? (member ? realmHomeOf(member.realm_id).order : null),
     sealed: held?.ancient_seal ?? false,
-    gloryRank: gloryRankOf(gloryHolder?.eternal_glory),
+    gloryRank: gloryRankOf(own ? ownEternalGlory(games ?? []) : member?.eternal_glory),
   };
 };
 

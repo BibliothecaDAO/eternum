@@ -79,7 +79,7 @@ const DEEP_SITE_CARD = `JSON.stringify((() => {
     text: sheet?.textContent ?? "",
     holder: sheet?.querySelector("[data-deep-side]")?.dataset.deepSide ?? null,
     guard: sheet?.querySelector("[data-deep-guard]")?.dataset.deepGuard ?? null,
-    occupiedSlots: sheet?.querySelectorAll("[data-deep-guards] [data-guard-slot]").length ?? null,
+    occupiedSlots: Number(sheet?.querySelector("[data-deep-guards-on]")?.dataset.deepGuardsOn ?? NaN),
     buttons: [...(sheet?.querySelectorAll("button:not([disabled])") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
   };
 })())`;

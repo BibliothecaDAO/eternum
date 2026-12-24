@@ -43,7 +43,7 @@ const siteAlertOffer = (offer: SiteAlertOffer, look: HudLook, width: number): Ui
     ],
     { gap: 6, grow: 1, shrink: true },
   );
-  return column([kit.notice({ tint: "gold", iconUrl: iconUrl("notifications"), line: asked })], {
+  return column([kit.notice({ face: "boxed", tint: "gold", iconUrl: iconUrl("notifications"), line: asked })], {
     width,
     element: { tag: "div", attributes: { "data-site-alert-offer": "" } },
   });

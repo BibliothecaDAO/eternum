@@ -264,7 +264,7 @@ const itemRow = (view: ShopView, kind: ShopItemKind, ask: ShopLinks["askItem"], 
 const giftLine = ({ isPaid }: NonNullable<ShopView["gift"]>, room: ShelfRoom): UiBox => {
   const { title, onItsWay, line } = words.shop.firstPurchase;
   const told = notice({
-    face: "soft",
+    stands: true,
     tint: "muted",
     iconUrl: iconUrl(troopSkinMeaning(GIFT_ARCHER_SKIN), 128),
     title,

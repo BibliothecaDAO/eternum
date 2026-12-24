@@ -102,7 +102,7 @@ const armyInRange = ({ id, art, name, troops, reinforce }: ArmyInRange, look: Hu
     body: [
       row(
         [
-          kitOf(look).portrait(iconUrl(art, 128), false, PORTRAIT),
+          kitOf(look).portrait(iconUrl(art, 128), false, PORTRAIT, { side: "own" }),
           column([text(name, type.strong, tone.ink), troops && troopChange(troops.now, troops.most, look)], {
             gap: 2,
             grow: 1,

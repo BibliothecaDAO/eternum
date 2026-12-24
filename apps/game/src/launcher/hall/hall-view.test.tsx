@@ -731,11 +731,10 @@ it("shows another player's Order from the running season", async () => {
 });
 
 it("rings the player's picture by their eternal Glory, their own and another's, and never one that is not known", async () => {
+  const player_state = { structures: [HAVOC_REALM], ancient_seal: false, eternal_glory: "20000000000000" };
   reads.games = [
-    {
-      ...LIVE_SEASON,
-      player_state: { structures: [HAVOC_REALM], ancient_seal: false, eternal_glory: "20000000000000" },
-    },
+    { ...LIVE_SEASON, game_id: 99, name: "rehearsal-4x", player_state: { ...player_state, eternal_glory: "0" } },
+    { ...LIVE_SEASON, player_state },
   ];
   const own = await openHall();
   await settled(() => expect(ringsIn(own.page)).toEqual(["gold"]));
