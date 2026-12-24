@@ -59,7 +59,7 @@ import { isExplicitSpectateSession, resolveSpectateIntent } from "@/utils/specta
 
 import { GameplayAccountSync } from "./gameplay-account-sync";
 import { GateHold } from "@/launcher/gate/gate-hold";
-import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
+import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { doorwayView } from "@/ui/features/game-entry/doorway/doorway-view";
 import { LAB_GUARDIAN } from "@/shell/lab/app-lab-fixtures";
 import { words } from "@/ui/design-system/kit/words";
@@ -73,7 +73,7 @@ beforeEach(async () => {
   vi.spyOn(Account.prototype, "getTransactionStatus").mockResolvedValue({ finality_status: "PRE_CONFIRMED" } as never);
 });
 
-async function openAt(path: string, settled: () => void = () => undefined) {
+async function openAt(path: string, stands: () => void = () => undefined) {
   window.history.pushState({}, "", path);
   const root = createRoot(document.createElement("div"));
   await act(async () =>
@@ -83,7 +83,7 @@ async function openAt(path: string, settled: () => void = () => undefined) {
       </BrowserRouter>,
     ),
   );
-  await stateSettles(settled);
+  await stateSettles(stands);
   await act(async () => root.unmount());
 }
 
@@ -240,12 +240,12 @@ it.each(["entry", "boot"] as const)(
       expect(buttonSaying(page, words.tryAgain)).toBeUndefined();
       await press(dialogIn(page)!, words.doorway.removeDevice);
       const last = num.toHex(107);
-      await stateSettles(() => expect(page.textContent).toContain(words.profile.device(last.slice(2))));
+      await settled(() => expect(page.textContent).toContain(words.profile.device(last.slice(2))));
       expect(removals).toEqual([]);
       await press(dialogIn(page)!, words.profile.remove);
       expect(removals).toEqual([]);
       await press(dialogIn(page)!, words.profile.remove);
-      await stateSettles(() => expect(page.textContent).toContain("Joined game"));
+      await settled(() => expect(page.textContent).toContain("Joined game"));
       expect(removals).toEqual([num.toHex(100)]);
       expect(execute).toHaveBeenCalledTimes(2);
       expect(dialogIn(page)).toBeNull();
