@@ -1,4 +1,5 @@
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { keepLastReading } from "@/hooks/helpers/kept-reading";
 import { useCallback } from "react";
 import type { Tone } from "@/ui/design-system/kit/tone";
 import { knownAmount } from "@/ui/utils/utils";
@@ -145,13 +146,15 @@ export const useRealmStores = (
   return useTickSelection(REALM_STORE_MODELS, select);
 };
 
-export const readRealmStores = (
-  store: NativeFactStore,
-  realm: NativeRows["Structure"],
-  rules: ExpeditionRules,
-  now: number,
-): Record<StoreKind, RealmStore> =>
-  Object.fromEntries(STORE_KINDS.map((kind) => [kind, readRealmStore(store, realm, rules, kind, { now })])) as Record<
-    StoreKind,
-    RealmStore
-  >;
+export const readRealmStores = keepLastReading(
+  (
+    store: NativeFactStore,
+    realm: NativeRows["Structure"],
+    rules: ExpeditionRules,
+    now: number,
+  ): Record<StoreKind, RealmStore> =>
+    Object.fromEntries(STORE_KINDS.map((kind) => [kind, readRealmStore(store, realm, rules, kind, { now })])) as Record<
+      StoreKind,
+      RealmStore
+    >,
+);

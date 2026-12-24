@@ -1,6 +1,7 @@
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { readTroopMeaning, TROOP_MEANING_MODELS } from "@/ui/design-system/domain-icon-meaning";
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { keepLastReading } from "@/hooks/helpers/kept-reading";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -140,14 +141,14 @@ export const useDockArmyIds = (realm: NativeRows["Structure"] | null): number[] 
   return useTickSelection(ARMY_MODELS, select);
 };
 
-export const readDockArmies = (store: NativeFactStore, realmId: number | null, timestamp: number): DockArmy[] => {
+export const readDockArmies = keepLastReading((store, realmId: number | null, timestamp: number): DockArmy[] => {
   if (realmId === null) return [];
   const armies = liveHomeArmies(store, realmId, configManager.getActiveGameId(), timestamp);
   const marks = twinMarks(armies);
   return armies.map((army, index) =>
     readArmySummary(store, army, timestamp, { number: armyNumber(army) ?? index + 1, mark: marks[index] }),
   );
-};
+});
 
 export const useSelectedOtherArmy = (): InspectedOtherArmy | null => {
   const { isMapView } = useQuery();
