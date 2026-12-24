@@ -4,7 +4,7 @@ export interface UiRendered {
   ends: readonly [left: number, right: number];
   tips?: readonly [left: number, right: number];
   mask?: string;
-  nine?: { tops: readonly [top: number, foot: number]; pixels: number; rim: number };
+  nine?: { tops: readonly [top: number, foot: number]; pixels: number; rim: number; corner?: number };
   tall?: { over: number; as: UiRendered };
   small?: { under: number; as: UiRendered };
   narrow?: UiRendered;
@@ -83,7 +83,14 @@ const cutRuns = (at: number, length: number, side: number, first: number, last =
 
 export const shownScale = ({ width, height }: Size, { face, ends, nine }: UiRendered): number => {
   if (!nine) return height / face.height;
-  return Math.min(1 / nine.pixels, width / (ends[0] + ends[1]), height / (nine.tops[0] + nine.tops[1]));
+  const shortest = nine.corner === undefined ? nine.tops[0] + nine.tops[1] : 2 * nine.corner;
+  return Math.min(1 / nine.pixels, width / (ends[0] + ends[1]), height / shortest);
+};
+
+const shortenedTo = (height: number, top: number, foot: number): readonly [top: number, foot: number] => {
+  if (top + foot <= height) return [top, foot];
+  const kept = Math.floor((height * top) / (top + foot));
+  return [kept, height - kept];
 };
 
 export const renderedBox = ({ x, y, width, height }: Box, plate: UiRendered, picture: Size): Box => {
@@ -110,5 +117,5 @@ export const cutRendered = (
   if (!nine) return piecesOf(across, [{ at: y, length: height, from: 0, taken: drawn.height }]);
   const top = Math.round((face.top + nine.tops[0]) * scale);
   const foot = Math.round((picture.height - face.top - face.height + nine.tops[1]) * scale);
-  return piecesOf(across, cutRuns(y, height, drawn.height, top, foot));
+  return piecesOf(across, cutRuns(y, height, drawn.height, ...shortenedTo(height, top, foot)));
 };
