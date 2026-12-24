@@ -2841,7 +2841,6 @@ export default class WorldmapScene extends WarpTravel {
     if (this.holdsPreviewedOrder(shown)) this.actAtHex(shown.hex);
   }
 
-  /** The same army is selected, and its order at the tile reads as shown: the same verb at the same cost. */
   private holdsPreviewedOrder(shown: PreviewedOrder): boolean {
     if (this.selectedArmyId() !== shown.army) return false;
     const now = this.nameOrderAt(shown.hex);

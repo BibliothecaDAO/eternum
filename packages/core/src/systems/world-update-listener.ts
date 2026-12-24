@@ -204,7 +204,6 @@ const paidSite = (payload: Fields, story: Fields): PaidSite => {
   };
 };
 
-/** The tile of the site its winning battle was fought at. */
 const siteTileOf = (battle: Fields): SitePayoutSystemUpdate["coord"] => {
   const coord = fields(battle.coord);
   if (!coord) throw new Error("Malformed battle");

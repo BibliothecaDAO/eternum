@@ -3,10 +3,8 @@ import { HudButton, HudCost, HudIconButton, HudRanked } from "@/ui/design-system
 import { words, rankedText } from "@/ui/design-system/kit/words";
 import type { OrderTip } from "@/ui/features/frontier/hud/order-tip";
 
-/** The surface a tap opens on a tile the selected army can explore or move to where the HUD carries no verb (a Blitz phone). */
 export const ORDER_PREVIEW_SURFACE = "order-preview";
 
-/** A move or explore at its tile, as the attack's preview is: the order, what it costs, and its verb, which sends it. */
 export const OrderPreview = ({ tip, onSend }: { tip: OrderTip; onSend: () => void }) => {
   const closeSurface = usePopoverStore((state) => state.closeSurface);
   const send = () => {
