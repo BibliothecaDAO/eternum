@@ -65,11 +65,7 @@ const sameOptionalHex = (
 
 /** Whether a drawn hex would be drawn the same way: same layers, colour and scale. */
 const looksTheSame = (drawn: ActionHighlightDescriptor | undefined, next: ActionHighlightDescriptor): boolean =>
-  drawn !== undefined &&
-  drawn.actionType === next.actionType &&
-  drawn.kind === next.kind &&
-  drawn.isEndpoint === next.isEndpoint &&
-  drawn.isSharedRoute === next.isSharedRoute;
+  drawn !== undefined && drawn.actionType === next.actionType;
 
 const isPlot = ({ actionType }: ActionHighlightDescriptor): boolean => actionType === ActionType.Build;
 

@@ -55,10 +55,6 @@ const gridSpace = {
 const step = (col: number, row: number, actionType = "Move") => ({
   hex: { col, row },
   actionType,
-  kind: actionType === "Explore" ? ("frontier" as const) : ("route" as const),
-  isEndpoint: actionType === "Explore",
-  isSharedRoute: false,
-  pathDepth: 1,
 });
 
 const drawnHexes = (manager: InstanceType<typeof HighlightHexManager>, layer = "reach") =>

@@ -20,6 +20,7 @@ vi.mock("@/utils/can-issue-orders", async (original) => ({
 const { ActionPaths, ActionType, configManager, Position, setBlockTimestampSource } =
   await import("@bibliothecadao/eternum");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
+const { sendOnce } = await import("@/hooks/store/use-actions-in-flight");
 const { usePopoverStore } = await import("@/hooks/store/use-popover-store");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { default: WorldmapScene } = await import("./worldmap");
@@ -1110,7 +1111,7 @@ it.each([true, false])("opens a Deep site for the selected army on desktop=%s", 
   expect(usePopoverStore.getState().surface).toBeNull();
 });
 
-it("aims a picked attack from the army to its foe until the fight has ended, the chosen light kept under the army", () => {
+it("aims a picked attack from the army to its foe, held while it is sent, until the fight has ended, the chosen light kept under the army", async () => {
   const { scene } = worldMap(true);
   const contractOf = ({ col, row }: { col: number; row: number }) => {
     const { x, y } = Position.fromNormalized({ x: col, y: row }).getContract();
@@ -1143,10 +1144,26 @@ it("aims a picked attack from the army to its foe until the fight has ended, the
   map.showSelectedHexRing(contractOf(BESIDE));
   expect(lit).toEqual([{ x: aim.from.x, z: aim.from.z }]);
 
+  let refuse = (_: Error) => {};
+  const sent = sendOnce("army", ARMY, { order: "attack" }, () => new Promise((_, reject) => (refuse = reject))).catch(
+    () => {},
+  );
   offer(new Map());
+  const elsewhere = { kind: "army" as const, entityId: ARMY, tile: contractOf({ col: 9, row: 9 }) };
+  useUIStore.setState({ mapSelection: elsewhere });
+  expect(map.ownAttacks()).toEqual([aim]);
+  refuse(new Error("refused"));
+  await sent;
   expect(map.ownAttacks()).toEqual([]);
+
+  Object.assign(scene, { quickAttackTile: contractOf(BESIDE) });
+  offer(pathsBeside(ActionType.Attack));
+  expect(map.ownAttacks()).toEqual([]);
+  usePopoverStore.getState().openSurface({ id: "quick-attack", content: null });
+  expect(map.ownAttacks()).toEqual([aim]);
+  usePopoverStore.getState().closeSurface();
+
+  useUIStore.setState({ mapSelection: { ...elsewhere, tile: contractOf(BESIDE) } });
   fought.push({ ...aim, army: ARMY });
   expect(map.ownAttacks()).toEqual([{ ...aim, army: ARMY }]);
-  offer(pathsBeside(ActionType.Attack));
-  expect(map.ownAttacks()).toHaveLength(1);
 });

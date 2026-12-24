@@ -30,20 +30,16 @@ const createRefillingArmy = (startStamina: number) => {
   });
   const orders = () => {
     const { travelSteps, canExplore } = reach();
-    const moves = Array.from({ length: travelSteps }, (_, step) => order(step + 1, 0, "move", "route"));
-    const explores = canExplore ? [order(0, 1, "explore", "frontier"), order(0, -1, "explore", "frontier")] : [];
+    const moves = Array.from({ length: travelSteps }, (_, step) => order(step + 1, 0, "move"));
+    const explores = canExplore ? [order(0, 1, "explore"), order(0, -1, "explore")] : [];
     return [...moves, ...explores];
   };
   return { reach, orders, waitSeconds: (elapsed: number) => (seconds += elapsed) };
 };
 
-const order = (col: number, row: number, actionType: string, kind: "route" | "frontier") => ({
+const order = (col: number, row: number, actionType: string) => ({
   hex: { col, row },
   actionType,
-  kind,
-  isEndpoint: kind === "frontier",
-  isSharedRoute: false,
-  pathDepth: 1,
 });
 
 const drawnHexes = (highlights: HighlightHexManager) =>
@@ -126,10 +122,6 @@ describe("SelectedArmyOrders on a selected army", () => {
 /** An army at (0, 0) with moves east and a Well north of it, which it can use once; then that tile is a move. */
 const createArmyBesideAWell = () => {
   let wellUsed = false;
-  const orders = () => [
-    order(1, 0, "move", "route"),
-    order(2, 0, "move", "route"),
-    wellUsed ? order(0, 1, "move", "route") : { ...order(0, 1, "use", "route"), isEndpoint: true },
-  ];
+  const orders = () => [order(1, 0, "move"), order(2, 0, "move"), wellUsed ? order(0, 1, "move") : order(0, 1, "use")];
   return { orders, useTheWell: () => (wellUsed = true) };
 };

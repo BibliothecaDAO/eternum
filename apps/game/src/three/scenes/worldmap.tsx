@@ -567,6 +567,8 @@ function resolveExploreClientLatencyPhase(stage: string | undefined): ClientActi
   return undefined;
 }
 
+const QUICK_ATTACK_SURFACE = "quick-attack";
+
 /** An action path's contract hex, as the scene hex its helpers work in. */
 const sceneHexOf = (contractHex: HexPosition): HexPosition => {
   const normalized = Position.fromContract({ x: contractHex.col, y: contractHex.row }).getNormalized();
@@ -769,6 +771,8 @@ export default class WorldmapScene extends WarpTravel {
 
   private selectedHexManager!: SelectedHexManager;
   private gridCursor: { x: number; z: number } | null = null;
+  private pickedAim: Aim | null = null;
+  private quickAttackTile: HexPosition | null = null;
   /** The tile the order at hand goes to (markOrderTarget), apart from the pointer's own hover ring. */
   private orderTargetRing!: HoverHexManager;
   private ownershipRings!: OwnershipRingLayer;
@@ -3177,8 +3181,9 @@ export default class WorldmapScene extends WarpTravel {
       alt: activeMapLayer(),
     };
 
+    this.quickAttackTile = targetHex;
     this.openTargetActionSurface(targetHex, {
-      id: "quick-attack",
+      id: QUICK_ATTACK_SURFACE,
       content: <QuickAttackPreview attacker={attackerSummary} target={targetSummary} />,
     });
     // The preview popup is now the confirm step. Clear only the hovered hex so
@@ -3956,7 +3961,7 @@ export default class WorldmapScene extends WarpTravel {
       this.selectedHexManager.resetPosition();
       return;
     }
-    const position = this.pickedAttack()?.from ?? getWorldPositionForHex(sceneHexOf(selectedHex));
+    const position = this.offeredAttack()?.from ?? getWorldPositionForHex(sceneHexOf(selectedHex));
     this.selectedHexManager.setPosition(position.x, position.z);
   }
 
@@ -7946,14 +7951,23 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private pickedAttack(): Aim | null {
+    const isSent = this.pickedAim && inFlight("army", this.pickedAim.army)?.order === "attack";
+    if (!isSent) this.pickedAim = this.offeredAttack();
+    return this.pickedAim;
+  }
+
+  private attackTile(): HexPosition | null {
+    const inQuickAttack = usePopoverStore.getState().surface?.id === QUICK_ATTACK_SURFACE;
+    return inQuickAttack ? this.quickAttackTile : selectedArmyTarget();
+  }
+
+  private offeredAttack(): Aim | null {
     const army = this.selectedArmyId();
-    const tile = selectedArmyTarget();
+    const tile = this.attackTile();
     const from = army === null || !tile ? undefined : this.getArmyDisplayPosition(army);
     if (army === null || !tile || !from) return null;
     const path = getLiveWorldmapEntityActions().actionPaths.get(ActionPaths.posKey(tile));
-    const attacks =
-      (path && ActionPaths.getActionType(path) === ActionType.Attack) || inFlight("army", army)?.order === "attack";
-    return attacks
+    return path && ActionPaths.getActionType(path) === ActionType.Attack
       ? { army: Number(army), from: getWorldPositionForHex(from), to: getWorldPositionForHex(sceneHexOf(tile)) }
       : null;
   }
