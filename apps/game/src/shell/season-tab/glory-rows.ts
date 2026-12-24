@@ -84,8 +84,10 @@ interface RosterPlace {
   member: { glory: string };
 }
 
+export const placeFor = (amount: number, place: number): number | null => (amount > 0 ? place : null);
+
 export const racePlaceOf = (row: RosterPlace | undefined): number | null =>
-  row && gloryOf(row.member) > 0 ? row.rank : null;
+  row ? placeFor(gloryOf(row.member), row.rank) : null;
 
 export const gloryRowOf = (
   rank: number,

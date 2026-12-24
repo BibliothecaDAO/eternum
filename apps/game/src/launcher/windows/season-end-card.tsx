@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { gameRefOf } from "@/shell/herald";
 import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { aspectRaceStandings, seasonTitle } from "@/shell/season";
-import { gloryOf } from "@/shell/season-tab/race-home";
+import { racePlaceOf } from "@/shell/season-tab/glory-rows";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { lordsTextOf } from "@/shell/value/ledger";
 import { awaitsWallet, rewardWindowProgress, type SeasonEnd } from "@/shell/value/season-reward";
@@ -44,13 +44,12 @@ export const SeasonEndCard = ({ end, dismiss }: { end: SeasonEnd; dismiss: () =>
   );
 };
 
-const placeOf = ({ member, members, aspect }: SeasonEnd): string =>
-  member && gloryOf(member) > 0
-    ? words.seasonReward.yourPlace(
-        `#${member.rank}`,
-        words.recap.ofAspectRealms(formatAmount(members), aspectName(aspect)),
-      )
-    : words.seasonReward.youPlayedFor(aspectName(aspect));
+const placeOf = ({ member, members, aspect }: SeasonEnd): string => {
+  const place = member ? racePlaceOf({ rank: member.rank, member }) : null;
+  return place === null
+    ? words.seasonReward.youPlayedFor(aspectName(aspect))
+    : words.seasonReward.yourPlace(`#${place}`, words.recap.ofAspectRealms(formatAmount(members), aspectName(aspect)));
+};
 
 const nextStep = ({ game, reward }: SeasonEnd, leaveFor: (path: string) => () => void): Message["action"] => {
   if (!reward || !awaitsWallet(reward))
