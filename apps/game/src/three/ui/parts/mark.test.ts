@@ -67,13 +67,13 @@ it("wears a medal's own face and rim, a different one for each of the three plac
 });
 
 it("stands over its word, within the width it is given, as one picture", () => {
-  show({ size: 40, iconUrl: "/quest.png", label: "Day 3", named: { word: "Now", width: 60 } });
-  const picture = surface.querySelector<HTMLElement>('[role="img"]')!;
-  expect([picture.getAttribute("aria-label"), picture.textContent, picture.style.width]).toEqual([
-    "Day 3",
-    "Now",
-    "60px",
+  const day = { size: 40, iconUrl: "/quest.png", label: "Day 3", named: { word: "Now", width: 60 } } as const;
+  show(day);
+  const pictures = [...surface.querySelectorAll('[role="img"]')];
+  expect(pictures.map((picture) => [picture.getAttribute("aria-label"), picture.textContent])).toEqual([
+    ["Day 3", "Now"],
   ]);
+  expect(mark(day).width).toBe(60);
 });
 
 it("opens its own tip on a press, whatever lines the tip holds", () => {
