@@ -2,6 +2,7 @@ import { type AspectId, catalogOrder, formatAmount } from "@bibliothecadao/types
 
 import { badge, card, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { textWidth } from "@/three/ui/ui-type";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { invitedFirst, type AspectOffer } from "@/ui/features/game-entry/aspect-offer";
@@ -24,12 +25,13 @@ export const aspectRow = (
   const { sign, most, gap } = SIZE[phone ? "phone" : "desktop"];
   const offers = invitedFirst(offered);
   const width = Math.min(most, Math.floor((room - gap * (offers.length - 1)) / offers.length));
+  const widthOf = phone && Number.isFinite(room) ? widthsByWord(offers, width) : () => width;
   const aspect = (id: AspectId, name: string): UiBox => {
     const isChosen = chosen === id;
     const kept = isChosen && order !== null ? order : null;
     return card({
       key: `aspect-${id}`,
-      width,
+      width: widthOf(name),
       title: name,
       label: kept === null ? name : `${name}, ${catalogOrder(kept).fullOrderName}`,
       pictureUrl: iconUrl(aspectMeaning(id)),
@@ -51,6 +53,13 @@ export const aspectRow = (
     ],
     { gap: 6, align: "center" },
   );
+};
+
+const widthsByWord = (offers: readonly { name: string }[], even: number): ((name: string) => number) => {
+  const wordOf = (name: string) => textWidth(name, TYPE.labelStrong);
+  const allWords = offers.reduce((sum, { name }) => sum + wordOf(name), 0);
+  const besideWord = even - allWords / offers.length;
+  return (name) => Math.floor(wordOf(name) + besideWord);
 };
 
 const membersLine = (count: number): UiBox =>
