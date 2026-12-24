@@ -292,7 +292,7 @@ describe("the phone's armies", () => {
   it("leaves a picked army with Oaths and one order its whole height on the shortest phone", () => {
     const phoneLook = hudLook("frontier", true);
     const view = {
-      army: { ...army(1), stamina: { current: 100, max: 240 }, staminaText: "100/240" },
+      army: { ...army(1), stamina: { current: 100, max: 240, perExplore: 20 }, staminaText: "100/240" },
       oaths: row([], { height: 32 }),
       verbs: [kitOf(phoneLook).button(words.spire.title, () => {}, { kind: "primary" })],
       details: () => {},
