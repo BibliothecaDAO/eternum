@@ -11,12 +11,14 @@ interface TreeRank {
   state?: "own" | "locked";
 }
 
-interface TreeCard {
+interface TreeCard<Card = (width: number) => UiNode> {
   key: string;
   rank: string;
   lane: string;
-  card: UiNode;
+  card: Card;
 }
+
+type LaidCard = TreeCard<UiNode>;
 
 export interface TreeLink {
   from: string;
@@ -90,11 +92,11 @@ export const treeOf = ({ tone, radius }: UiLook) => {
     return { ...image(drawnUrl(width, height, path + middle), width, { height, opacity }), offset: [left, top] };
   };
 
-  const cellHeight = (cards: readonly TreeCard[], width: number, within: number): number =>
+  const cellHeight = (cards: readonly LaidCard[], width: number, within: number): number =>
     sum(cards.map(({ card }) => heightWithin(card, width))) + within * Math.max(0, cards.length - 1);
 
   const cardsFrom = (
-    cards: readonly TreeCard[],
+    cards: readonly LaidCard[],
     { x, y, width }: Omit<Place, "height">,
     within: number,
   ): [string, Place][] => {
@@ -107,9 +109,13 @@ export const treeOf = ({ tone, radius }: UiLook) => {
     });
   };
 
-  const standingOf = ({ width, ranks, lanes, cards }: TreeOptions): Standing => {
+  const cardWidthOf = ({ width, lanes }: TreeOptions): number =>
+    (width - 2 * SPACE.edge - SPACE.beside * (lanes.length - 1)) / lanes.length;
+
+  const standingOf = (options: TreeOptions, cards: readonly LaidCard[]): Standing => {
+    const { width, ranks, lanes } = options;
     const { between, beside, within, edge } = SPACE;
-    const cell = (width - 2 * edge - beside * (lanes.length - 1)) / lanes.length;
+    const cell = cardWidthOf(options);
     const places = new Map<string, Place>();
     const behind: UiNode[] = [];
     let y = 0;
@@ -133,7 +139,8 @@ export const treeOf = ({ tone, radius }: UiLook) => {
   };
 
   return (options: TreeOptions): UiBox => {
-    const { height, cards, behind } = standingOf(options);
+    const laid = options.cards.map((each) => ({ ...each, card: each.card(cardWidthOf(options)) }));
+    const { height, cards, behind } = standingOf(options, laid);
     const placeOf = (key: string): Place => {
       const place = cards.get(key);
       if (!place) throw new Error(`The tree has no card ${key}`);
@@ -143,7 +150,7 @@ export const treeOf = ({ tone, radius }: UiLook) => {
       [
         ...behind,
         ...options.links.map(({ from, to, state }) => line(placeOf(from), placeOf(to), state)),
-        ...options.cards.map(({ key, card }) => at(card, placeOf(key), key)),
+        ...laid.map(({ key, card }) => at(card, placeOf(key), key)),
       ],
       { width: options.width, height },
     );

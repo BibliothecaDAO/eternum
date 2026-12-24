@@ -6,6 +6,7 @@ import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { UiLayout, type UiPlaced } from "../ui-layout";
 import { APP_LOOK } from "../ui-look";
 import { column, row, type UiNode, type UiText } from "../ui-node";
+import { textWidth } from "../ui-type";
 import { UiView } from "../ui-view";
 
 const { card } = kitOf(APP_LOOK);
@@ -130,4 +131,21 @@ it("writes a card's name in one weight, with a line under it or none", () => {
     return textsIn(card({ title: "Base", line, press: () => {} })).find(({ text }) => text === "Base")!.style;
   };
   expect(nameStyle()).toEqual(nameStyle("second row"));
+});
+
+it("steps a long name down until it stands clear of the card's rim, and never under 12 px", () => {
+  const name = "Watchtowers";
+  const styleAt = (titleWithin?: number) => {
+    const textsIn = (node: UiNode): UiText[] =>
+      node.kind === "text" ? [node] : node.kind === "box" ? node.children.flatMap(textsIn) : [];
+    return textsIn(card({ title: name, titleWithin, chosen: true, press: () => {} })).find(({ text }) => text === name)!
+      .style;
+  };
+  const whole = styleAt();
+  const besideRims = (size: number) => textWidth(name, { ...whole, size }) + 20;
+  expect(whole.size).toBe(14);
+  expect(styleAt(besideRims(14)).size).toBe(14);
+  expect(styleAt(besideRims(14) - 1).size).toBe(13);
+  expect(styleAt(besideRims(12)).size).toBe(12);
+  expect(styleAt(40).size).toBe(12);
 });

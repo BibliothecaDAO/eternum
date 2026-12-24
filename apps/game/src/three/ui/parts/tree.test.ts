@@ -18,10 +18,10 @@ const OPTIONS: Omit<TreeOptions, "width"> = {
   ],
   lanes: ["left", "right"],
   cards: [
-    { key: "a", rank: "first", lane: "left", card: card(40) },
-    { key: "b", rank: "first", lane: "left", card: card(60) },
-    { key: "c", rank: "second", lane: "left", card: card(40) },
-    { key: "d", rank: "second", lane: "right", card: card(40) },
+    { key: "a", rank: "first", lane: "left", card: () => card(40) },
+    { key: "b", rank: "first", lane: "left", card: () => card(60) },
+    { key: "c", rank: "second", lane: "left", card: () => card(40) },
+    { key: "d", rank: "second", lane: "right", card: () => card(40) },
   ],
   links: [
     { from: "a", to: "c", state: "done" },
