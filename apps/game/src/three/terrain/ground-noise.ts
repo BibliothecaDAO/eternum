@@ -212,7 +212,7 @@ const lookedUpNoise = (at: Node<"vec2">): Node<"vec3"> =>
     .mul(PAINTED_REACH * 2);
 
 const noiseWithLean = (at: Node<"vec2">): Node<"vec3"> =>
-  settledGraphics()?.profile.lightGround ? lookedUpNoise(at) : (workedOutNoise(at) as unknown as Node<"vec3">);
+  settledGraphics()?.profile.paintedNoise ? lookedUpNoise(at) : (workedOutNoise(at) as unknown as Node<"vec3">);
 
 export interface NoiseWithLean {
   height: Node<"float">;

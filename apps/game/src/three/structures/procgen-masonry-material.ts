@@ -27,8 +27,11 @@ import {
   property,
   sin,
   smoothstep,
+  vec2,
   vec3,
 } from "three/tsl";
+import { settledGraphics } from "../render-profile";
+import { groundNoise } from "../terrain/ground-noise";
 import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
 
 const PROCGEN_MASONRY_KEY = "eternum-procgen-masonry-v2";
@@ -79,7 +82,8 @@ class ProcgenMasonryNodeMaterial extends MeshStandardNodeMaterial {
     this.userData[PROCGEN_MASONRY_FLAG] = true;
     this.plain = matte ?? float(0);
     this.sharedNodes = createSharedMasonryNodes();
-    this.normalNode = bumpMap(this.sharedNodes.reliefHeight.mul(this.plain.oneMinus()), float(0.06));
+    if (settledGraphics()?.profile.masonryRelief !== false)
+      this.normalNode = bumpMap(this.sharedNodes.reliefHeight.mul(this.plain.oneMinus()), float(0.06));
     this.roughnessNode = buildMasonryRoughness(this.sharedNodes, masonryMetalMask);
     this.metalnessNode = buildMasonryMetalness(masonryMetalMask);
   }
@@ -109,14 +113,19 @@ export function createProcgenGiltMaterial(): MeshStandardNodeMaterial {
   return new ProcgenMasonryNodeMaterial(true);
 }
 
+const isGrainPainted = () => settledGraphics()?.profile.paintedNoise === true;
+
+const grainAt = (at: Node<"vec3">): Node<"float"> =>
+  isGrainPainted() ? groundNoise(vec2(at.x.add(at.z), at.y.add(at.x.sub(at.z).mul(0.5)))) : mx_noise_float(at);
+
 function createSharedMasonryNodes(): SharedMasonryNodes {
   const sheared = vec3(
     positionWorld.x.add(positionWorld.y.mul(0.24)),
     positionWorld.y.mul(1.35),
     positionWorld.z.sub(positionWorld.y.mul(0.19)),
   );
-  const macroGrain = mx_noise_float(sheared.mul(2.2));
-  const microGrain = mx_noise_float(sheared.mul(11.5));
+  const macroGrain = grainAt(sheared.mul(2.2));
+  const microGrain = grainAt(sheared.mul(11.5));
   const topMask = smoothstep(0.62, 0.94, normalWorld.y);
   const slopeMask = smoothstep(0.18, 0.45, normalWorld.y).mul(smoothstep(0.92, 0.68, normalWorld.y));
   const wallMask = smoothstep(0.34, 0.08, abs(normalWorld.y));

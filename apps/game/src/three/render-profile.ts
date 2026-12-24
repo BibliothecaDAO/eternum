@@ -17,7 +17,8 @@ interface RenderProfile {
   maxFps: number;
   interfaceMoves: boolean;
   lightModels: boolean;
-  lightGround: boolean;
+  paintedNoise: boolean;
+  masonryRelief: boolean;
   cloudsDrift: boolean;
   softShadows: boolean;
   shine: boolean;
@@ -34,7 +35,8 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     maxFps: 30,
     interfaceMoves: false,
     lightModels: true,
-    lightGround: true,
+    paintedNoise: true,
+    masonryRelief: false,
     cloudsDrift: false,
     softShadows: false,
     shine: false,
@@ -45,7 +47,8 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     maxFps: 60,
     interfaceMoves: true,
     lightModels: false,
-    lightGround: false,
+    paintedNoise: false,
+    masonryRelief: true,
     cloudsDrift: true,
     softShadows: true,
     shine: true,
@@ -56,7 +59,8 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     maxFps: 60,
     interfaceMoves: true,
     lightModels: false,
-    lightGround: false,
+    paintedNoise: false,
+    masonryRelief: true,
     cloudsDrift: true,
     softShadows: true,
     shine: true,
