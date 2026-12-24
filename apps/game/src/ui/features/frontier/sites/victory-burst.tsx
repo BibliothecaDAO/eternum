@@ -9,7 +9,7 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { stack, type UiBox } from "@/three/ui/ui-node";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import type { Rect } from "@/three/map-plates/map-plate-layout";
-import { followOpenMapArea, type ScreenArea } from "@/three/utils/labels/hud-clearance";
+import { followOpenMapArea, PAGE_INSET, type ScreenArea } from "@/three/utils/labels/hud-clearance";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager, isSupplyPost, siteDisplayName } from "@bibliothecadao/eternum";
@@ -137,10 +137,11 @@ const standingInOpenMap = (look: HudLook, facts: BurstFacts, { at, armies }: Bur
   const { scale } = gameLayers;
   const [left, top, right, bottom] = [area.left, area.top, area.right, area.bottom].map((edge) => edge / scale);
   const open = { width: right! - left!, height: bottom! - top! };
+  const inset = PAGE_INSET / scale;
   const placeOf = (shown: UiBox, stands: "above the fallen" | "on the fallen" = "above the fallen"): Rect => {
     const { width, height } = sizeWithin(shown, Infinity);
     const over = stands === "on the fallen" ? height / 2 : REWARD_ABOVE_FIGHT_PX + height;
-    const x = keptBetween(at.x / scale - left! - width / 2, 0, open.width - width);
+    const x = keptBetween(at.x / scale - left! - width / 2, inset, open.width - width - inset);
     const y = keptBetween(at.y / scale - top! - over, 0, open.height - height);
     return { x, y, width, height };
   };

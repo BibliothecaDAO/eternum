@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { HUD_FOOT_MARK } from "@/three/utils/labels/hud-clearance";
+import { HUD_FOOT_MARK, tellHudRoomChanged } from "@/three/utils/labels/hud-clearance";
 
 export const FRAME_BAR_MARK = { "data-frame-bar": "" };
 
@@ -24,7 +24,9 @@ export const followFrameRoom = (surface: HTMLElement): { frameShown: () => void;
   const keep = () => {
     const next = { bar: heightOf(bar), foot: heightOf(foot) };
     const held = useFrameRoomStore.getState();
-    if (next.bar !== held.bar || next.foot !== held.foot) useFrameRoomStore.setState(next);
+    if (next.bar === held.bar && next.foot === held.foot) return;
+    useFrameRoomStore.setState(next);
+    tellHudRoomChanged();
   };
   const sizes = new ResizeObserver(keep);
   const frameShown = () => {

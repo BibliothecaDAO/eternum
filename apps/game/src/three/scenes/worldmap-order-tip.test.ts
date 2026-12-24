@@ -4,9 +4,10 @@ import { orderTip } from "@/ui/features/frontier/hud/order-tip";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { shortfallLine, staminaShortfall } from "@/ui/design-system/kit/reasons";
 import { words } from "@/ui/design-system/kit/words";
+import { followFrameRoom } from "@/ui/features/frontier/frame/frame-room";
 import { type ActionPath, ActionType, type OrderRefusal } from "@bibliothecadao/eternum";
 import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PointerOrderTip } from "./worldmap-order-tip";
 
@@ -245,6 +246,38 @@ describe("the line under a still pointer", () => {
     held = null;
     pointer.refresh();
     expect(shownLine()).toBeNull();
+  });
+
+  it("moves the refusal up when a taller panel takes the place of the one it was said over", () => {
+    let resized = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(tell: () => void) {
+          resized = tell;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const surface = document.createElement("div");
+    const foot = surface.appendChild(document.createElement("div"));
+    foot.setAttribute("data-hud-foot", "");
+    const { frameShown, stop } = followFrameRoom(surface);
+    frameShown();
+    touch = true;
+    tile.at = { x: 200, y: 516 };
+    pointer.sayRefusal({ col: 1, row: 0 }, () => words.orderRefusal["too-far"]);
+    expect(shownAt()).toEqual({ x: 200, y: 516 });
+
+    tile.at = { x: 200, y: 480 };
+    foot.getBoundingClientRect = () => ({ height: 180 }) as DOMRect;
+    resized();
+
+    expect(shownLine()).toBe(words.orderRefusal["too-far"]);
+    expect(shownAt()).toEqual({ x: 200, y: 480 });
+    stop();
+    vi.unstubAllGlobals();
   });
 
   it("leaves the line under the pointer as it is when a refusal no longer matters as it comes", () => {

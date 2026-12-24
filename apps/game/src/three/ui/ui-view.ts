@@ -1055,8 +1055,8 @@ export class UiView {
       const view = this.find(scrollerId)!;
       const scroller = this.scrollers.get(scrollerId)!;
       const viewTop = view.placed.y + view.shift;
-      const toTop = top - TIP_GAP_PX - viewTop;
-      const toFoot = top + found.placed.height + TIP_GAP_PX - (viewTop + view.placed.height);
+      const toTop = top - FADE_PX.top - viewTop;
+      const toFoot = top + found.placed.height + FADE_PX.foot - (viewTop + view.placed.height);
       const move = shortestMove(toTop, toFoot);
       const target = clamp(scroller.offset + move, 0, scrollRoom(scroller.placed));
       top -= target - scroller.offset;

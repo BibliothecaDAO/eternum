@@ -96,6 +96,17 @@ it("bursts Victory where the fight stood, as no panel and nothing a press can la
   expect(document.querySelector("button")).toBeNull();
 });
 
+it.each([
+  ["left", 5],
+  ["right", 355],
+])("keeps the margin the map's words keep from a phone's %s edge", (_, x) => {
+  act(() => onPage(360, 740));
+  act(() => showVictoryBurst(clearOf(null), { x, y: AT.y }, []));
+  const { left, right } = blockRect(shownBurst()!, gameLayers.scale);
+  expect(left).toBeGreaterThanOrEqual(8);
+  expect(right).toBeLessThanOrEqual(352);
+});
+
 describe("beside the army that won", () => {
   const WOOD = clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 });
   const placed = (clear: SiteClear, armies: Parameters<typeof showVictoryBurst>[2]) => blockRect(burst(clear, armies)!);
