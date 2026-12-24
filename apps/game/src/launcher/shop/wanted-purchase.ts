@@ -64,21 +64,14 @@ export const useWantedPurchase = () => {
     },
     [navigate, search],
   );
-  const takeWishOff = useCallback(
-    () => readdress((params) => [PARAM, CODE_PARAM].forEach((param) => params.delete(param))),
-    [readdress],
-  );
   const asked = wantedIn(search);
   const isAnswered = step === answeredStep;
   useEffect(() => {
-    if (asked && isAnswered) takeWishOff();
-  }, [asked, isAnswered, takeWishOff]);
+    if (asked && isAnswered) readdress((params) => [PARAM, CODE_PARAM].forEach((param) => params.delete(param)));
+  }, [asked, isAnswered, readdress]);
   return {
     wanted: isAnswered ? null : asked,
     want: useCallback((wanted: WantedPurchase) => readdress((params) => params.set(PARAM, keyOf(wanted))), [readdress]),
-    forget: useCallback(() => {
-      setAnsweredStep(step);
-      takeWishOff();
-    }, [step, takeWishOff]),
+    forget: useCallback(() => setAnsweredStep(step), [step]),
   };
 };
