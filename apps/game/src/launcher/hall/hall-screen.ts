@@ -42,9 +42,10 @@ import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
 const GAP = 10;
 const FOOT_WIDTH = { wide: 240, code: 200 } as const;
 const HEAD = {
-  above: 22,
+  above: 39,
   below: 20,
   portrait: { ring: 62, room: 122 },
+  wings: 12,
   gap: 8,
   sign: 40,
   seal: 20,
@@ -258,7 +259,11 @@ const youBody = (
 const playerHead = (player: HallPlayer, screen: PlaceScreen): UiBox => {
   const { aspect, sealed, gloryRank } = player;
   const written =
-    hallRowsWidth(screen) - HEAD.portrait.room - HEAD.gap - (aspect === null && !sealed ? 0 : HEAD.sign + HEAD.gap);
+    hallRowsWidth(screen) -
+    HEAD.wings -
+    HEAD.portrait.room -
+    HEAD.gap -
+    (aspect === null && !sealed ? 0 : HEAD.sign + HEAD.gap);
   return row(
     [
       rankedPortrait({ portraitUrl: player.portraitUrl, own: player.own, rank: gloryRank }, HEAD.portrait),
@@ -280,7 +285,7 @@ const playerHead = (player: HallPlayer, screen: PlaceScreen): UiBox => {
         { gap: HEAD.signsGap, align: "center" },
       ),
     ],
-    { gap: HEAD.gap, pad: [HEAD.above, 0, HEAD.below, 0], align: "center" },
+    { gap: HEAD.gap, pad: [HEAD.above, 0, HEAD.below, HEAD.wings], align: "center" },
   );
 };
 
