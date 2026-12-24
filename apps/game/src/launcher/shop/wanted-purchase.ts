@@ -6,11 +6,12 @@ import {
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
 import { STORE_PRODUCTS } from "@bibliothecadao/types";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { prefilledCode } from "@/shell/play/seal-code";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
+import { keepEntryThrough } from "@/utils/page-layers";
 
 export type WantedPurchase =
   | { readonly kind: "seal" | "code" }
@@ -52,20 +53,32 @@ const wantedIn = (search: string): WantedPurchase | null =>
   BY_KEY.get(new URLSearchParams(search).get(PARAM) ?? (prefilledCode(search) === "" ? "" : "code")) ?? null;
 
 export const useWantedPurchase = () => {
-  const { search } = useLocation();
+  const { search, key: step } = useLocation();
   const navigate = useNavigate();
-  const keep = useCallback(
-    (key: string | null) => {
+  const [answeredStep, setAnsweredStep] = useState<string | null>(null);
+  const readdress = useCallback(
+    (change: (params: URLSearchParams) => void) => {
       const params = new URLSearchParams(search);
-      if (key === null) [PARAM, CODE_PARAM].forEach((param) => params.delete(param));
-      else params.set(PARAM, key);
-      navigate({ search: params.toString() }, { replace: true });
+      change(params);
+      keepEntryThrough(() => navigate({ search: params.toString() }, { replace: true }));
     },
     [navigate, search],
   );
+  const takeWishOff = useCallback(
+    () => readdress((params) => [PARAM, CODE_PARAM].forEach((param) => params.delete(param))),
+    [readdress],
+  );
+  const asked = wantedIn(search);
+  const isAnswered = step === answeredStep;
+  useEffect(() => {
+    if (asked && isAnswered) takeWishOff();
+  }, [asked, isAnswered, takeWishOff]);
   return {
-    wanted: wantedIn(search),
-    want: useCallback((wanted: WantedPurchase) => keep(keyOf(wanted)), [keep]),
-    forget: useCallback(() => keep(null), [keep]),
+    wanted: isAnswered ? null : asked,
+    want: useCallback((wanted: WantedPurchase) => readdress((params) => params.set(PARAM, keyOf(wanted))), [readdress]),
+    forget: useCallback(() => {
+      setAnsweredStep(step);
+      takeWishOff();
+    }, [step, takeWishOff]),
   };
 };
