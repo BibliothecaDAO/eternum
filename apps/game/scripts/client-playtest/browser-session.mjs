@@ -170,6 +170,9 @@ function rightClickCommands(offset) {
   return [`mouse move ${x} ${y}`, "mouse down right", "mouse up right"];
 }
 
+export const LIT_BUTTONS =
+  'button[aria-pressed="true"], [aria-label="Places"] [role="tab"][aria-selected="true"], [aria-label="Places"] [aria-current="page"]';
+
 /**
  * What a player can see that says where they are: the route's scene, the scene the renderer last drew, the lit place,
  * open sheets, the HUD's panels drawn (each by its name), selection, zoom.
@@ -191,7 +194,7 @@ const OBSERVE_EXPRESSION = `JSON.stringify({
   panels: [...document.querySelectorAll("section.ui-panel[aria-label], [data-kit-sheet][aria-label]")]
     .filter((panel) => panel.checkVisibility({ visibilityProperty: true }))
     .map((panel) => panel.getAttribute("aria-label")),
-  pressed: [...document.querySelectorAll('button[aria-pressed="true"], [aria-label="Places"] [role="tab"][aria-selected="true"]')].map((button) => button.getAttribute("aria-label")),
+  pressed: [...document.querySelectorAll('${LIT_BUTTONS}')].map((button) => button.getAttribute("aria-label")),
   worldmapDistance: JSON.parse(localStorage.getItem("eternum-camera-zoom") ?? "null")?.state?.worldmapDistance ?? null,
   playable: ${GAME_PLAYABLE},
   timeOrigin: performance.timeOrigin,

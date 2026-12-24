@@ -5,7 +5,7 @@ import { FRONTIER_SEASON } from "../../../../../config/source/frontier/season.ts
 import { blocked, completed, describeOrders, failed, judgeNextOrder, refusalErrors } from "../evidence.mjs";
 import { watchReleaseMove } from "../stale-release.mjs";
 import { readUntil, watchFor } from "../wait.mjs";
-import { wordAt, wordTemplateAt } from "../../words-table.mjs";
+import { wordAt } from "../../words-table.mjs";
 import { openOrderSendGate } from "../browser-session.mjs";
 import { judgeHudLayout } from "../hud-layout.mjs";
 import { labelCount } from "../map-labels.mjs";
@@ -108,18 +108,13 @@ function hudLaidOut(onMap) {
 }
 
 async function readTheSeason({ browser }) {
-  const board = seasonBoardTitle(onADesktop());
   await openPlace(browser, HUD_WORDS.season);
-  const opened = await readUntil(
-    () => browser.observe(),
-    (seen) => seen.panels.includes(board),
-    SHEET_WAIT_MS,
-  );
+  const opened = await readUntil(() => browser.observe(), showsSeasonBoard, SHEET_WAIT_MS);
   if (onADesktop()) await openPlace(browser, HUD_WORDS.season);
   else browser.click(HUD_WORDS.close);
   const closed = await readUntil(
     () => browser.observe(),
-    (seen) => !seen.panels.includes(board),
+    (seen) => !showsSeasonBoard(seen),
     SHEET_WAIT_MS,
   );
   return { desktop: onADesktop(), opened, closed };
@@ -203,14 +198,13 @@ function visitMissed(visit) {
 function seasonReadAndClosed({ played }) {
   if (played.desktop && !played.opened.pressed.includes(HUD_WORDS.season))
     return failed("the Season place was not lit", played);
-  const board = seasonBoardTitle(played.desktop);
-  if (!played.opened.panels.includes(board)) return failed("the Season's board was not drawn", played);
-  if (played.closed.panels.includes(board)) return failed("the Season's board did not close", played);
+  if (!showsSeasonBoard(played.opened)) return failed("the Season's board was not drawn", played);
+  if (showsSeasonBoard(played.closed)) return failed("the Season's board did not close", played);
   return completed(played);
 }
 
 const SEASON_NAME = sharedWords.seasonName(FRONTIER_SEASON);
-const seasonBoardTitle = (desktop) => (desktop ? wordTemplateAt("seasonBoard.title", [SEASON_NAME]) : SEASON_NAME);
+const showsSeasonBoard = ({ panels }) => panels.some((name) => name.startsWith(SEASON_NAME));
 
 const WHEAT_STORE = 'section[aria-label="Realm"] [data-store="wheat"]';
 

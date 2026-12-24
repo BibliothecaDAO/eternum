@@ -380,6 +380,12 @@ describe("reading the season", () => {
     expect(verify({ seen: onTheMap, played: stayed }).reason).toBe("the Season's board did not close");
   });
 
+  it("knows the board by its short name too, as a computer's rail writes it", () => {
+    const short = seen(["Minimap", words.seasonBoard.phoneTitle], ["Season"]);
+    expect(verify({ seen: onTheMap, played: { ...desktop, opened: short } }).status).toBe("completed");
+    expect(verify({ seen: onTheMap, played: { ...desktop, closed: short } }).status).toBe("failed");
+  });
+
   it("reads a phone's season from its tab: the board drew, then its × closed it", () => {
     expect(verify({ seen: onTheMap, played: phone }).status).toBe("completed");
     expect(verify({ seen: onTheMap, played: { ...phone, opened: seen([]) } }).reason).toBe(
