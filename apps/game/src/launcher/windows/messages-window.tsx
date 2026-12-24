@@ -29,14 +29,16 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
   const unmute = (id: string) =>
     actions.unblockPlayer(id).catch((error: unknown) => toast.failed(error, words.chat.unmuteFailed));
 
+  const isEmpty = known && conversations.length === 0 && muted.length === 0;
+
   const list = (): UiChildren => {
     if (!known) return [chatLine(words.chat.loading)];
-    if (conversations.length === 0 && muted.length === 0) return [emptyState(iconUrl("chat"), words.chat.noMessages)];
+    if (isEmpty) return [emptyState(iconUrl("chat"), words.chat.noMessages)];
     return [
       ...conversations.map(({ other, last, unreadCount }) =>
         listRow({
           ...personOf(other),
-          detail: last.content,
+          detail: text(last.content, TYPE.label, TONE.muted, { lines: 1, writtenByPlayer: true }),
           end: [
             unreadCount > 0
               ? badge({ word: String(unreadCount), label: `${unreadCount} ${words.chat.unread}` })
@@ -64,6 +66,7 @@ export const MessagesWindow = ({ rooms, onClose }: { rooms: readonly ChatRoom[];
         cue: online,
         head: tabs,
         list: list(),
+        isEmpty,
         foot: () => [],
       }}
     />

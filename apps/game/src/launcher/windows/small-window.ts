@@ -15,7 +15,7 @@ export interface SmallWindow {
   close?: () => void;
 }
 
-export interface SmallWindowOptions {
+interface SmallWindowOptions {
   title: string;
   line?: string;
   cue?: UiChildren;
