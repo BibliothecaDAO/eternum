@@ -95,7 +95,7 @@ export const homeLand = (
   troops: guarded ? GUARDS : [],
   towers: [{ hex: STANDS.tower, progress: 100, scale: 1.5 }],
   spires: [],
-  async dress({ add, heightAt, toSun, emblemUrl, phone, lightPlants, seen, breathe }) {
+  async dress({ add, heightAt, toSun, emblemUrl, phone, lightModels, seen, breathe }) {
     const built = [[0, 0, 2], ...TOWN.map(({ nudge }) => [nudge![0], nudge![1], 1.1])] as [number, number, number][];
     const stones: [number, number, number][] = [];
     for (let row = -6; row < 90; row++)
@@ -128,7 +128,7 @@ export const homeLand = (
         return inlandAt(x, z) < -7.8 ? null : heightAt(x, z);
       },
       toSun,
-      lightPlants,
+      lightModels,
     );
     add(meadow);
     seen((view) => meadow.drawSeenFrom(view));

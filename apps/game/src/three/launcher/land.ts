@@ -141,7 +141,7 @@ async function buildLand(
   stand: (screen: PlaceScreen) => Pose,
 ): Promise<Place> {
   const mood = MOODS[set.mood];
-  const { lightPlants, visuals } = settledRenderProfile();
+  const { lightModels, visuals } = settledRenderProfile();
   const { shadows, landShadowMapSize } = visuals;
   const scene = new Scene();
   const resting = new PerspectiveCamera();
@@ -150,7 +150,7 @@ async function buildLand(
     compilePipelines: compile,
     scene,
     look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null, land: "wildLand" },
-    lightPropsFrom: lightPlants ? resting.position : null,
+    lightPropsFrom: lightModels ? resting.position : null,
   });
   const lights = {
     sun: new DirectionalLight(),
@@ -312,7 +312,7 @@ async function buildLand(
         add: (object) => void scene.add(object),
         each: (update) => void updates.push(update),
         seen: (look) => void looks.push(look),
-        lightPlants,
+        lightModels,
         heightAt: surfaceAt,
         toSun: sunWay(mood),
         emblemUrl,

@@ -17,7 +17,7 @@ import { clone as cloneSkinnedScene } from "three/addons/utils/SkeletonUtils.js"
 import { ARMOUR_TINT, OWNER_CLOTH_COLOR, createTripoModelMaterial } from "../../materials/tripo-model-material";
 import { disposeSkinnedSceneTemplates } from "../skinned-asset-resources";
 import { gltfLoader } from "../../utils/gltf-loader";
-import { modelPath } from "../../utils/model-url";
+import { qualityModelPath } from "../../utils/quality-model";
 import { releaseDrawnObject } from "../../utils/release-drawn-object";
 import { sharedByKey } from "../../utils/shared-by-key";
 import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
@@ -68,7 +68,7 @@ export async function loadClipTroopTemplate(model: ClipTroopModel): Promise<Clip
 }
 
 async function loadTroopModel(file: string): Promise<Pick<GLTF, "scene" | "animations">> {
-  const gltf = await gltfLoader.loadAsync(modelPath(file));
+  const gltf = await gltfLoader.loadAsync(qualityModelPath(file));
   gltf.scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     object.frustumCulled = false;

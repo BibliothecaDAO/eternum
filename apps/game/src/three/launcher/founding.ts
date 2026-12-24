@@ -144,7 +144,7 @@ const FOUNDING_LAND: LandSet = {
   towers: [],
   spires: [],
   light: { at: [0, 1.4, 0.8], tint: "#ffc46b", power: 2.5, reach: 7 },
-  async dress({ add, heightAt, toSun, emblemUrl, phone, lightPlants, seen, breathe }) {
+  async dress({ add, heightAt, toSun, emblemUrl, phone, lightModels, seen, breathe }) {
     add(
       finishedMesh(
         combineParts([...firstWalls(heightAt), ...scaffold(heightAt), ...yard(heightAt)]),
@@ -193,7 +193,7 @@ const FOUNDING_LAND: LandSet = {
         return built || inlandAt(x, z) < -7.8 ? null : heightAt(x, z);
       },
       toSun,
-      lightPlants,
+      lightModels,
     );
     add(meadow);
     seen((view) => meadow.drawSeenFrom(view));

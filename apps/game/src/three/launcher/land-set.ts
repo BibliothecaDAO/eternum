@@ -34,7 +34,7 @@ export interface Stage {
   toSun: Vector3;
   emblemUrl: string;
   phone: boolean;
-  lightPlants: boolean;
+  lightModels: boolean;
   breathe(): Promise<void>;
 }
 
