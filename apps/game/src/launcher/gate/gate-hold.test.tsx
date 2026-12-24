@@ -5,7 +5,6 @@ import { DeviceRemovedError } from "@bibliothecadao/eternum";
 import { DEVICE_LIMIT_REACHED, markGameplayAccountUnavailable } from "@/hooks/context/gameplay-account-sync";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useConnectStore } from "@/shell/sign-in/connect";
-import { DEVICES_PATH } from "@/shell/profile/settings-route";
 import { buttonSaying, dialogIn, leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { clockLine } from "@/ui/design-system/kit/clock-chip";
@@ -133,7 +132,7 @@ it.each<[GameRefusal, string]>([
   expect(address()).toBe(ISLANDS_PATH);
 });
 
-it("leads a player with too many devices to their devices", async () => {
+it("offers a player with too many devices their devices alone, over the game they asked for", async () => {
   const { page, address } = await stand(
     doorwayView({
       source: "boot",
@@ -142,8 +141,10 @@ it("leads a player with too many devices to their devices", async () => {
       accountError: DEVICE_LIMIT_REACHED,
     }),
   );
+  expect(buttonSaying(page, words.tryAgain)).toBeUndefined();
   await press(page, words.doorway.removeDevice);
-  expect(address()).toBe(DEVICES_PATH);
+  expect(dialogIn(page)!.getAttribute("aria-label")).toBe(words.profile.devices);
+  expect(address()).toBeUndefined();
 });
 
 it.each([

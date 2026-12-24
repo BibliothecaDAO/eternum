@@ -35,7 +35,7 @@ export interface DevicesView {
   remove: (key: string) => void;
 }
 
-export const useDevices = (): DevicesView => {
+export const useDevices = (onRemoved?: () => void): DevicesView => {
   const [thisDevice] = useState(() => getOrCreateDeviceKey(localStorage).publicKey);
   const { data: address, error: playerError } = useRealmsPlayer();
   const [keys, setKeys] = useState<string[] | null>(null);
@@ -68,12 +68,13 @@ export const useDevices = (): DevicesView => {
           revoke: identityClient.approveDeviceChange,
         });
         await load();
+        onRemoved?.();
       } catch (error) {
         setFailed({ error, retry: () => void remove(deviceKey) });
       }
       setRemoving(null);
     },
-    [address, load],
+    [address, load, onRemoved],
   );
 
   const failure = playerError ? { error: playerError, retry: () => void load() } : failed;
