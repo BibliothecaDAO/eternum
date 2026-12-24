@@ -111,7 +111,7 @@ describe("the doorway", () => {
       source: "boot",
       phase: "reconnect_required",
       audience: "player",
-      accountError: "Signed in on 8 devices (max).",
+      accountError: words.doorway.deviceLimit,
     });
     expect(view.blocker).toEqual({ kind: "devices" });
   });
