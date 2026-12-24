@@ -36,7 +36,7 @@ const orderWindow = ({
     close,
     body: (width) => [
       read(words.preseason.orderLine(aspectName(aspect))),
-      bindsForTheSeason && read(words.aspectStep.line),
+      bindsForTheSeason && read(words.aspectStep.orderBinds),
       cardGrid(
         choices.map(({ orderId, fullOrderName }) =>
           card({
