@@ -1,5 +1,6 @@
 import { configManager, type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
-import { TroopTier, TroopType } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
+import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
@@ -103,6 +104,36 @@ describe("WorldmapCombatPresentation", () => {
       tier: TroopTier.T2,
       troopType: TroopType.Knight,
     });
+  });
+
+  it("tells each side's loss as the blow on it lands, the loss of a foe the fight leaves nothing of included", () => {
+    const told: string[] = [];
+    const placeOf = vi.fn((id: number) => (id === 1 ? { mine: true, at: new Vector3(1, 2, 3) } : undefined));
+    const h = createHarness({
+      troopNumbers: {
+        placeOf,
+        fightTells: (id, loss, { mine }) => ({
+          blow: () => told.push(`${mine ? "own" : "foe"} ${id} -${loss}`),
+          over: () => told.push(`${id} over`),
+        }),
+      },
+    });
+    h.armyManager.getArmy.mockImplementation(() => ({ tier: TroopTier.T1, category: TroopType.Knight }));
+    const { battleData } = battle(1, 2, 0, 0);
+    const troops = (before: number, after: number) => ({
+      before: before * RESOURCE_PRECISION,
+      after: after * RESOURCE_PRECISION,
+    });
+    h.runtime.replayIndexed({
+      battleData: { ...battleData, attacker: troops(1_704, 1_626), defender: troops(233, 0) },
+    } as unknown as BattleEventSystemUpdate);
+    placeOf.mockReturnValue(undefined);
+
+    expect(told).toEqual([]);
+    h.runtime.update(0.31);
+    expect(told).toEqual(["foe 2 -233"]);
+    h.runtime.update(2);
+    expect(told).toEqual(["foe 2 -233", "own 1 -78", "1 over", "2 over"]);
   });
 
   it("skips a battle whose attacker or defender stands nowhere on the map", () => {

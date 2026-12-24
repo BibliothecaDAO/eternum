@@ -81,7 +81,7 @@ import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geo
 import { trackGuiFolder, type TrackableGuiFolder } from "../utils/gui-folder-lifecycle";
 import { getBattleTimerLeft, getCombatAngles } from "../utils/combat-directions";
 import { destroyArmyManagerOwnedResources } from "./army-manager-ownership-lifecycle";
-import type { FXManager } from "./fx-manager";
+import type { FXManager, TroopNumberPlace } from "./fx-manager";
 import { armyPathColour } from "./army-path-colour";
 import { PathRenderer } from "./path-renderer";
 import { resolveArmyCosmeticPresentation, resolveArmyPresentationPosition } from "./army-instance-presentation";
@@ -2793,6 +2793,17 @@ ${
     });
   }
 
+  public troopNumberPlace(entityId: ID): TroopNumberPlace | undefined {
+    const army = this.armyPresentations.get(this.toNumericId(entityId));
+    return army && this.troopNumberPlaceOf(army);
+  }
+
+  private troopNumberPlaceOf({ hexCoords, isMine }: ArmyData): TroopNumberPlace {
+    const at = this.getArmyWorldPositionInto(new Vector3(), hexCoords);
+    at.y += ARMY_PLATE_HEIGHT;
+    return { mine: isMine, at };
+  }
+
   public combatFighter(entityId: ID, foe: Vector3, fallsInFight: boolean): Fighter | undefined {
     const army = this.toNumericId(entityId);
     this.armyModel.setEntityFacing(army, foe);
@@ -2826,12 +2837,7 @@ ${
     // Log troop count diff and play visual FX for battle damage/healing
     const previousCount = army.troopCount;
     if (previousCount !== troopCount) {
-      const diff = troopCount - previousCount;
-
-      // Play floating damage/heal FX at the army's position
-      const worldPos = this.getArmyWorldPositionInto(new Vector3(), army.hexCoords);
-      worldPos.y += ARMY_PLATE_HEIGHT;
-      this.fxManager.playTroopDiffFx(`army:${entityId}`, diff, army.isMine, worldPos);
+      this.fxManager.playTroopDiffFx(entityId, troopCount - previousCount, this.troopNumberPlaceOf(army));
     }
 
     army.troopCount = troopCount;
