@@ -198,6 +198,7 @@ const structureStage = (tiles: BuildingTiles, realmId: ID): RealmLevels | Struct
   tiles.structureType() === StructureType.Hyperstructure ? StructureProgress.STAGE_3 : tiles.getRealmLevel(realmId);
 
 const pageAheadKey = (request: TerrainPageRequest): string => JSON.stringify([worldOrigin(), request]);
+const realmSiteKey = ({ center }: Pick<RealmBinding, "center">): string => JSON.stringify([worldOrigin(), center]);
 
 interface RealmBinding {
   tiles: BuildingTiles;
@@ -346,7 +347,7 @@ export default class HexceptionScene extends HexagonScene {
   // The map hexes the local view's ground shows, and whether the grid is behind its facts: one of those tiles, or the
   // castle's level, changed since it was drawn.
   private shownMapHexes = new Set<string>();
-  private pageAhead: { key: string; page: Promise<PreparedTerrainPage> } | null = null;
+  private pageAhead: { site: string; key: string; page: Promise<PreparedTerrainPage> } | null = null;
   private gridIsStale = false;
   private shownRealmBuildingsScoped = true;
   private readonly localZoomPersistDebounceMs = 500;
@@ -1577,10 +1578,12 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private async prepareGroundAhead(realm: RealmBinding): Promise<void> {
-    this.preparePageAhead(realm);
+    const request = this.pageRequestAhead(realm);
+    if (!request) return;
+    const ground = this.proceduralTerrain.prepareGround(request);
+    this.keepPageAhead(realm, request);
     try {
-      const page = await this.pageAhead?.page;
-      if (page) await this.proceduralTerrain.prepareGround(page);
+      await ground;
     } catch (error) {
       console.warn("[Hexception] The realm's ground was not ready ahead; its first picture builds it", error);
     }
@@ -1611,15 +1614,26 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private preparePageAhead(binding: RealmBinding): void {
+    const request = this.pageRequestAhead(binding);
+    if (request) this.keepPageAhead(binding, request);
+  }
+
+  private pageRequestAhead(binding: RealmBinding): TerrainPageRequest | null {
     const rebuilds =
       !this.isInitialized || this.gridIsStale || this.lastRealmKey !== `${binding.center.col},${binding.center.row}`;
-    if (!rebuilds) return;
+    if (!rebuilds || this.pageAhead?.site === realmSiteKey(binding)) return null;
     const layout = this.layOutRealm(binding, this.hexceptionRadius);
     const request = this.terrainPageRequest(layout.matrices, layout.buildings, binding);
     releaseGridMatrices(layout.matrices);
-    const key = pageAheadKey(request);
-    if (this.pageAhead?.key === key) return;
-    const ahead = { key, page: this.proceduralTerrain.preparePageAsync(request) };
+    return request;
+  }
+
+  private keepPageAhead(binding: RealmBinding, request: TerrainPageRequest): void {
+    const ahead = {
+      site: realmSiteKey(binding),
+      key: pageAheadKey(request),
+      page: this.proceduralTerrain.preparePageAsync(request),
+    };
     this.pageAhead = ahead;
     ahead.page.catch(() => {
       if (this.pageAhead === ahead) this.pageAhead = null;

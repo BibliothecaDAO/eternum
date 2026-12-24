@@ -667,9 +667,11 @@ describe("ProceduralTerrain", () => {
         object.traverse((part) => void (part instanceof Mesh && built.push([part.name, part.material]))),
     });
     const page = prepareTerrainPage(request(BiomeType.Grassland, false));
+    const asked = vi.spyOn(terrain, "preparePageAsync").mockImplementation(async (one) => prepareTerrainPage(one));
 
-    await terrain.prepareGround(page);
+    await terrain.prepareGround(request(BiomeType.Grassland, false));
 
+    expect(asked.mock.calls.map(([{ cells, plain }]) => [cells.length, plain])).toEqual([[1, true]]);
     expect(terrain.isPagePresented(page)).toBe(false);
     terrain.present([page]);
     const shown: unknown[] = [];

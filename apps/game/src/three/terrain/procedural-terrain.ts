@@ -236,8 +236,10 @@ export class ProceduralTerrain {
     return this.pageWorker.prepare(request);
   }
 
-  async prepareGround(page: PreparedTerrainPage): Promise<void> {
-    if (this.disposed || !this.compilePipelines || !this.targetScene) return;
+  async prepareGround(request: TerrainPageRequest): Promise<void> {
+    if (!this.compilePipelines || !this.targetScene) return;
+    const page = await this.preparePageAsync(oneHexOfGround(request));
+    if (this.disposed) return;
     const { group } = this.createPresentedPage(page);
     try {
       await this.compilePipelines(group, this.targetScene);
@@ -808,6 +810,15 @@ export class ProceduralTerrain {
     if (this.disposed) throw new Error("ProceduralTerrain has been disposed");
   }
 }
+
+const oneHexOfGround = (request: TerrainPageRequest): TerrainPageRequest => ({
+  ...request,
+  cells: request.cells.slice(0, 1),
+  halo: [],
+  plain: true,
+  roadSegments: [],
+  settlementAnchors: [],
+});
 
 const DRAWN_AFTER_EVERY_MODEL = 1_000;
 
