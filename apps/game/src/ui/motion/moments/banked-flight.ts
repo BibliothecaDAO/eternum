@@ -1,7 +1,7 @@
 import { resourceMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { ResourcesIds } from "@bibliothecadao/types";
 import { holdUntilLanding } from "../landing-hold";
-import { flySprites } from "../motion-layer";
+import { flySprites } from "../sprite-flights";
 
 /** A landing always releases its counter, even if the flight never reports one. */
 const RELEASE_AFTER_MS = 1_500;

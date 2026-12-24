@@ -1,6 +1,9 @@
+import { HUD_SHEET } from "@/tokens";
+
 import { titled, type UiLook } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import {
+  colorOf,
   column,
   row,
   stack,
@@ -45,6 +48,7 @@ const STAYS_SHARE = 0.78;
 interface BurstPlace {
   bursts: true;
   pageWidth: number;
+  wordless?: boolean;
   notes: readonly UiNode[];
   gap: number;
   lastsMs: number;
@@ -52,6 +56,7 @@ interface BurstPlace {
   isStill: () => boolean;
 }
 
+const NIGHT = colorOf(HUD_SHEET.night);
 const STANDS: UiMove = { x: 0, y: 0, scale: 1 };
 
 const shareOf = (passed: number, lasts: number): number => Math.min(1, Math.max(0, passed / lasts));
@@ -98,7 +103,20 @@ export const overSceneOf = (look: UiLook) => {
     );
   };
 
-  const shade = (width: number, height: number, from: "top" | "foot", power: number): UiBox => {
+  const nightOver = (width: number, height: number, strength: () => number): UiBox =>
+    stack([column([], { width, height, paint: { fill: NIGHT } })], {
+      width,
+      height,
+      untouched: true,
+      silent: true,
+      view: () => ({ ...STANDS, strength: strength() }),
+    });
+
+  function shade(width: number, height: number, from: "top" | "foot", power: number): UiBox;
+  function shade(width: number, height: number, from: "whole", power: () => number): UiBox;
+  function shade(width: number, height: number, from: "top" | "foot" | "whole", power: number | (() => number)): UiBox {
+    if (from === "whole" || typeof power === "function")
+      return nightOver(width, height, typeof power === "function" ? power : () => power);
     const dark = withAlpha(look.shade[from], power);
     const clear = withAlpha(look.shade[from], 0);
     const beyond = column([], {
@@ -113,7 +131,7 @@ export const overSceneOf = (look: UiLook) => {
       silent: true,
       paint: from === "top" ? { fill: dark, fillTo: clear } : { fill: clear, fillTo: dark },
     });
-  };
+  }
 
   const outlined = (style: UiTextStyle, tint: TitleTint = "gold"): UiTextStyle => {
     const color = titles[tint].edge;
@@ -170,7 +188,7 @@ export const overSceneOf = (look: UiLook) => {
   };
 
   const burstTitle = (word: string, options: BurstPlace): UiBox => {
-    const { pageWidth, notes, gap, lastsMs, passedMs, isStill } = options;
+    const { pageWidth, wordless = false, notes, gap, lastsMs, passedMs, isStill } = options;
     const size = Math.round(Math.min(BURST_WORD.most, Math.max(BURST_WORD.least, pageWidth * BURST_WORD.share)));
     const style: UiTextStyle = {
       ...type.place,
@@ -188,7 +206,8 @@ export const overSceneOf = (look: UiLook) => {
       notes.map((note) => drops(note, DROP.laterMs)),
       { gap: NOTES_GAP, align: "center" },
     );
-    const words = column([drops(text(word, style, tone.gold, { lines: 1 })), notes.length > 0 && under], {
+    const title = !wordless && drops(text(word, style, tone.gold, { lines: 1 }));
+    const words = column([title, notes.length > 0 && under], {
       gap,
       align: "center",
     });
@@ -203,7 +222,7 @@ export const overSceneOf = (look: UiLook) => {
       const left = 1 - shareOf(passedMs() - lastsMs * STAYS_SHARE, lastsMs * (1 - STAYS_SHARE));
       return { ...STANDS, strength: left };
     };
-    return stack([ring, { ...words, width }], { width, height, view: goes });
+    return stack([!wordless && ring, { ...words, width }], { width, height, view: goes });
   };
 
   return { bigButton, shade, outlined, bigTitle };

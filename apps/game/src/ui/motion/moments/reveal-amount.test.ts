@@ -5,7 +5,7 @@ vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
   AudioManager: { getInstance: () => ({ play: () => Promise.resolve(null) }) },
 }));
 const { rises } = vi.hoisted(() => ({ rises: [] as Array<{ label: string }> }));
-vi.mock("@/ui/motion/motion-layer", () => ({
+vi.mock("@/ui/motion/sprite-flights", () => ({
   flySprites: () => undefined,
   riseSprite: (rise: { label: string }) => rises.push(rise),
 }));

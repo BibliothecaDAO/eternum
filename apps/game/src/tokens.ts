@@ -660,10 +660,6 @@ export const HUD_LAYOUT = {
   "frontier-build-card": "136px",
 } as const;
 
-/**
- * The HUD's stacking above the map: its columns, the order bubbles between them, the rail over both, what flies over
- * them; then what opens over the whole HUD: a loading line, a popover or window, a menu over it, the app's one tooltip.
- */
 export const HUD_LAYERS = {
   map: "10",
   column: "20",
@@ -671,7 +667,6 @@ export const HUD_LAYERS = {
   rail: "30",
   /** A Frontier sheet over the stage; its backdrop one under it. */
   sheet: "40",
-  motion: "60",
   loading: "110",
   popover: "130",
   notice: "135",

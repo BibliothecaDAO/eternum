@@ -1,4 +1,6 @@
-import type { DayEndPhase } from "@/hooks/store/use-day-end-store";
+import { cubicBezier } from "framer-motion";
+
+import { DAY_END_TIMING, type DayEndPhase } from "@/hooks/store/use-day-end-store";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
@@ -29,6 +31,16 @@ interface DayEndPage {
   headInset: number;
   footInset: number;
 }
+
+export const blackAt = (phase: DayEndPhase, passedMs: number): number => {
+  if (phase === "black") return 1;
+  if (phase === "nightfall") return faded(passedMs, DAY_END_TIMING.nightfall);
+  return phase === "dawn" ? 1 - faded(passedMs, DAY_END_TIMING.dawn) : 0;
+};
+
+const faded = (passedMs: number, seconds: number): number =>
+  eased(Math.min(1, Math.max(0, passedMs / (seconds * 1_000))));
+const eased = cubicBezier(0.4, 0, 0.2, 1);
 
 const WIDEST = 384;
 const CLEAR_OF_THE_PAGE = 32;

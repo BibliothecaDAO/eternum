@@ -14,6 +14,7 @@ export const bigButtonSamples: PartSamples = ({ kit, phone }) => [
 export const shadeSamples: PartSamples = ({ kit, width }) => [
   column([kit.shade(width, 60, "top", 0.7)], { width, height: 60, scroll: {} }),
   column([kit.shade(width, 60, "foot", 0.7)], { width, height: 60, scroll: {} }),
+  column([kit.shade(width, 60, "whole", () => 0.5)], { width, height: 60 }),
 ];
 
 export const bigTitleSamples: PartSamples = ({ kit, width }) => [

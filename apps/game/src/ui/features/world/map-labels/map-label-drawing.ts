@@ -148,7 +148,7 @@ const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => 
       side,
       tint,
       height: STRIP_HEIGHT,
-      washed: true,
+      plate: plate.watched?.seat === null ? "dark" : "washed",
       sidePad: 7,
     });
   return column(

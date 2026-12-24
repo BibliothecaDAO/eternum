@@ -2,7 +2,8 @@ import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
-import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
+import { kitOf } from "@/three/ui/ui-kit";
+import { sizeWithin, UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
@@ -286,6 +287,34 @@ describe("the phone's armies", () => {
     expect(tray?.querySelector(`button[aria-label="${words.pickedArmy.details(army(1).label)}"]`)).not.toBeNull();
     tray?.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)?.click();
     expect(closed).toBe(1);
+  });
+
+  it("leaves a picked army with Oaths and one order its whole height on the shortest phone", () => {
+    const phoneLook = hudLook("frontier", true);
+    const view = {
+      army: { ...army(1), stamina: { current: 100, max: 240, perExplore: 20 }, staminaText: "100/240" },
+      oaths: row([], { height: 32 }),
+      verbs: [kitOf(phoneLook).button(words.spire.title, () => {}, { kind: "primary" })],
+      details: () => {},
+      close: () => {},
+    };
+    const offered: { room: number; whole: number }[] = [];
+    const tray = ({ width, room }: { width: number; room: number }) => {
+      const drawnIn = (most: number) => armyTray(phoneLook, view, width, most);
+      offered.push({ room, whole: sizeWithin(drawnIn(1000), width).height });
+      return drawnIn(room);
+    };
+    const phone: FrameView = {
+      ...desktop,
+      form: "phone",
+      picked: "army",
+      partIn: () => null,
+      groups: { ...EMPTY, tray },
+    };
+    clear = drawPart(phoneLook, frameScreen(phoneLook, phone, 360, 590)).clear;
+    const { room, whole } = nonEmpty(offered)[0];
+    expect(whole).toBeGreaterThan(190);
+    expect(whole).toBeLessThanOrEqual(room);
   });
 });
 

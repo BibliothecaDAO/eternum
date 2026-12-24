@@ -65,7 +65,7 @@ describe("the site-cleared moment", () => {
       const burst = vi.fn();
       const listener = new WorldUpdateListener({ store } as GameClientSetup);
       const stop = listener.SitePayouts.onSitePayout((clear) =>
-        playSiteClear({ clear, at: { x: 1, y: 1 }, blow: Promise.resolve(), burst }),
+        playSiteClear({ clear, at: { x: 1, y: 1 }, armies: () => [], blow: Promise.resolve(), burst }),
       );
       const position = (event_index: number) => ({
         block_number: 9,
@@ -155,6 +155,7 @@ describe("the site-cleared moment", () => {
       playSiteClear({
         clear: { siteId: SITE, kind: "Ruin", reward: null },
         at: { x: 1, y: 1 },
+        armies: () => [],
         blow,
         burst,
       });
@@ -180,7 +181,7 @@ describe("the site-cleared moment", () => {
     const burst = vi.fn();
     let land = () => {};
     const blow = new Promise<void>((landed) => (land = landed));
-    playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, blow, burst });
+    playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, armies: () => [], blow, burst });
     expect(flights).toEqual([expect.objectContaining({ count: 11, leaves: blow })]);
     await Promise.resolve();
     expect(burst).not.toHaveBeenCalled();

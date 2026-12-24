@@ -9,7 +9,14 @@ import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
 import { hudColumnRects } from "../utils/labels/hud-clearance";
-import { placePlates, type OrderLineAsk, type PlateSpot, type PlateThing, type Size } from "./map-plate-layout";
+import {
+  placePlates,
+  type OrderLineAsk,
+  type PlateSpot,
+  type PlateThing,
+  type Rect,
+  type Size,
+} from "./map-plate-layout";
 import type { MapPlate } from "./map-plate-model";
 
 /**
@@ -187,6 +194,16 @@ export class MapPlateLayer {
     this.lastLayoutAt = now;
     this.drawnSize = { width, height };
     this.layout(width, height);
+  }
+
+  public ownArmiesOnScreen(reach: number): Rect[] {
+    if (!this.drawnSize) return [];
+    return this.onScreen(this.drawnSize.width, this.drawnSize.height)
+      .filter(({ entry: { plate } }) => plate.kind === "army" && plate.relation === "own")
+      .map(({ entry, x, y }) => {
+        const { width } = this.faceOf(entry, "token").size;
+        return { x: x - width / 2, y: y - reach, width, height: reach };
+      });
   }
 
   public armyTokenHeight(entityId: ID): number | null {

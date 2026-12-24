@@ -1,8 +1,10 @@
 import { formatExact } from "@bibliothecadao/types";
 import { type Camera, Vector3 } from "three";
 
+import { lookNow } from "../game-ui/look-now";
 import type { HudLook } from "../ui/hud-look";
 import { kitOf } from "../ui/ui-kit";
+import { sizeWithin } from "../ui/ui-layout";
 import type { UiBox } from "../ui/ui-node";
 import { WorldWords } from "../world-words";
 
@@ -37,6 +39,9 @@ const troopChangeFace =
       element: { tag: "span", attributes: { "data-troop-change": "" } },
     };
   };
+
+export const troopChangeReach = (): number =>
+  liftAt(RISES_FOR) + sizeWithin(kitOf(lookNow()).floating("0", "bad"), Infinity).height / 2;
 
 export class FXManager {
   private readonly words = new WorldWords();

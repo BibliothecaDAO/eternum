@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { plays, flights, rises } = vi.hoisted(() => ({
   plays: [] as Array<{ id: string; detuneCents?: number }>,
-  flights: [] as Array<{ to: unknown; onArrive?: (index: number) => void }>,
+  flights: [] as Array<{ to: unknown; onArrive?: () => void }>,
   rises: [] as Array<{ at: unknown; label: string }>,
 }));
 vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
@@ -19,8 +19,8 @@ vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
     }),
   },
 }));
-vi.mock("../motion-layer", () => ({
-  flySprites: (flight: { to: unknown; onArrive?: (index: number) => void }) => flights.push(flight),
+vi.mock("../sprite-flights", () => ({
+  flySprites: (flight: { to: unknown; onArrive?: () => void }) => flights.push(flight),
   riseSprite: (rise: { at: unknown; label: string }) => rises.push(rise),
 }));
 vi.mock("@/three/sound/utils", async (importOriginal) => ({
@@ -85,7 +85,7 @@ describe("the reveal yield", () => {
       playRevealYield({ own: true, amount: 150, resourceId: (1 + reveal) as ResourcesIds, from: TILE, now: reveal });
     }
     expect(flights).toHaveLength(6);
-    flights[0].onArrive?.(0);
+    flights[0].onArrive?.();
     playRevealYield({ own: true, amount: 150, resourceId: 9 as ResourcesIds, from: TILE, now: 10 });
     expect(flights).toHaveLength(7);
   });
@@ -107,7 +107,7 @@ describe("the reveal yield", () => {
     expect(flights[0].to).toBe(host.firstChild);
     expect(host.textContent).toBe("1250");
 
-    await act(async () => flights[0].onArrive?.(0));
+    await act(async () => flights[0].onArrive?.());
     expect(host.textContent).toBe("1400");
     await act(async () => root.unmount());
   });
