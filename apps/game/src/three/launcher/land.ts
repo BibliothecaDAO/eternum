@@ -49,6 +49,7 @@ import { type Pose, setCameraToPose } from "./camera-pose";
 import { sceneLightOf } from "@/three/scene-light";
 import { type Growth, growthFile, type Land, landFile, pageOf, unpackGrowth, unpackLand } from "./ground-file";
 import { groundRequest, GROUNDS } from "./grounds";
+import { joinStill } from "./join-still";
 import type { LandSet, Piece } from "./land-set";
 import { MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
@@ -327,7 +328,9 @@ async function buildLand(
         phone: screen().phone,
         breathe,
       });
-      await readyInTurn(scene.children.filter((object) => !before.has(object)));
+      const dressing = () => scene.children.filter((object) => !before.has(object));
+      for (const joined of joinStill(dressing())) scene.add(joined);
+      await readyInTurn(dressing());
     };
     const drawnGround = [...terrain.object3d.children, ...scene.children].filter(
       (object) => object !== terrain.object3d && !(object instanceof Light) && showsSomething(object),

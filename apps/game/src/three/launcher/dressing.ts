@@ -1,6 +1,7 @@
 import {
   AdditiveBlending,
   BufferGeometry,
+  Color,
   CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -408,9 +409,16 @@ export function layCobbles(
   tones: readonly string[],
 ) {
   const next = random(51);
-  const groups = tones.map(() => [] as Matrix4[]);
-  for (const [x, z, size] of spots)
-    groups[Math.floor(next() * tones.length)]!.push(
+  const stones = new InstancedMesh(
+    new CylinderGeometry(0.46, 0.52, 0.05, 6, 1),
+    new MeshStandardMaterial({ roughness: 0.8, flatShading: true }),
+    spots.length,
+  );
+  const colours = tones.map((tone) => new Color(tone));
+  spots.forEach(([x, z, size], spot) => {
+    stones.setColorAt(spot, colours[Math.floor(next() * tones.length)]!);
+    stones.setMatrixAt(
+      spot,
       new Matrix4().compose(
         new Vector3(x, heightAt(x, z) + 0.012 + next() * 0.012, z),
         new Quaternion().setFromAxisAngle(
@@ -420,20 +428,10 @@ export function layCobbles(
         new Vector3(size * (0.85 + next() * 0.3), 1, size * (0.85 + next() * 0.3)),
       ),
     );
-  const group = new Group();
-  tones.forEach((tone, index) => {
-    const slab = new CylinderGeometry(0.46, 0.52, 0.05, 6, 1);
-    const stones = new InstancedMesh(
-      slab,
-      new MeshStandardMaterial({ color: tone, roughness: 0.8, flatShading: true }),
-      groups[index]!.length,
-    );
-    groups[index]!.forEach((at, spot) => stones.setMatrixAt(spot, at));
-    stones.receiveShadow = true;
-    stones.frustumCulled = false;
-    group.add(stones);
   });
-  return group;
+  stones.receiveShadow = true;
+  stones.frustumCulled = false;
+  return stones;
 }
 
 export function standBrazier(size: number) {
