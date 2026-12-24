@@ -191,6 +191,22 @@ it("builds the ground of the realm the camera flies to, not the one on screen, a
   expect(await shown).toEqual({ pageKey: "hexception:10,4" });
 });
 
+it("is ready ahead only once the ground of that realm's page is built", async () => {
+  const { scene, preparePageAsync } = sceneShowing(realmA);
+  let built = () => {};
+  const prepareGround = vi.fn(() => new Promise<void>((resolve) => (built = resolve)));
+  Object.assign(scene.proceduralTerrain, { prepareGround });
+  let isReady = false;
+
+  const ready = scene.prepareGroundAhead(realmB).then(() => (isReady = true));
+  await vi.waitFor(() => expect(prepareGround).toHaveBeenCalledWith({ pageKey: "hexception:10,4" }));
+  expect(isReady).toBe(false);
+  built();
+  await ready;
+
+  expect(preparePageAsync).toHaveBeenCalledTimes(1);
+});
+
 it("builds setup's own page when it shows another realm than the one flown to, never the page flown for that one", async () => {
   const { scene, preparePageAsync, setUpGrid } = sceneShowing(realmB);
   scene.isInitialized = false;

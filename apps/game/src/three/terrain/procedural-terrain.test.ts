@@ -657,6 +657,27 @@ describe("ProceduralTerrain", () => {
     expect(terrain.arePropsLoaded()).toBe(true);
     terrain.dispose();
   });
+
+  it("builds a page's ground pipelines ahead with the material it is later drawn in, showing nothing yet", async () => {
+    const scene = new Scene();
+    const built: unknown[] = [];
+    const terrain = new ProceduralTerrain({
+      scene,
+      compilePipelines: async (object) =>
+        object.traverse((part) => void (part instanceof Mesh && built.push([part.name, part.material]))),
+    });
+    const page = prepareTerrainPage(request(BiomeType.Grassland, false));
+
+    await terrain.prepareGround(page);
+
+    expect(terrain.isPagePresented(page)).toBe(false);
+    terrain.present([page]);
+    const shown: unknown[] = [];
+    terrain.object3d.traverse((part) => void (part.name === "procedural-terrain-land" && shown.push(part)));
+    expect(built).toEqual((shown as Mesh[]).map(({ name, material }) => [name, material]));
+    expect(shown).toHaveLength(1);
+    terrain.dispose();
+  });
 });
 
 function request(biome: BiomeType, occupied: boolean) {

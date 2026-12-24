@@ -1560,16 +1560,27 @@ export default class HexceptionScene extends HexagonScene {
     this.preparePageAhead(realm);
   }
 
-  public override prepareAhead(): void {
+  public override async prepareAhead(): Promise<void> {
     const selected = this.game.store.get("Structure", {
       game_id: configManager.getActiveGameId(),
       entity_id: useUIStore.getState().structureEntityId,
     });
     const realm = selected && this.bindRealm(selected);
     if (!realm) return;
-    this.preparePageAhead(realm);
+    const ground = this.prepareGroundAhead(realm);
     this.startLocalAssets();
     this.loadRealmModels(realm);
+    await ground;
+  }
+
+  private async prepareGroundAhead(realm: RealmBinding): Promise<void> {
+    this.preparePageAhead(realm);
+    try {
+      const page = await this.pageAhead?.page;
+      if (page) await this.proceduralTerrain.prepareGround(page);
+    } catch (error) {
+      console.warn("[Hexception] The realm's ground was not ready ahead; its first picture builds it", error);
+    }
   }
 
   private readRouteRealm(position: HexPosition): RealmBinding | undefined {

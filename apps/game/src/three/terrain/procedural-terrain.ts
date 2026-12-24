@@ -236,6 +236,16 @@ export class ProceduralTerrain {
     return this.pageWorker.prepare(request);
   }
 
+  async prepareGround(page: PreparedTerrainPage): Promise<void> {
+    if (this.disposed || !this.compilePipelines || !this.targetScene) return;
+    const { group } = this.createPresentedPage(page);
+    try {
+      await this.compilePipelines(group, this.targetScene);
+    } finally {
+      disposePageGroup(group);
+    }
+  }
+
   /**
    * Builds the whole-window fog mask off-thread only when these pages move the fog window; page churn inside a
    * stable window is written as sub-rects at commit, so it resolves to null without a worker round trip.
