@@ -24,10 +24,9 @@ import type { ArmyStaminaCosts } from "../deploy/troop-figures";
 import type { Cost } from "../hud/army-order";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { attackStamina, fightArena, fightPortrait, spoilsRow } from "./fight-screen";
-import { foeHead } from "./foe-head";
 import type { SiteFight } from "./site-card-plan";
 import { attackTargetName, TARGET_MARKS } from "./site-marks";
-import { bossPowerLine, bossToday, bossWins, bossWorths, type VeilBossWorths } from "./veil-boss-card";
+import { bossHelpButton, bossPowerLine, bossToday, bossWins, bossWorths, type VeilBossWorths } from "./veil-boss-card";
 
 export type SiteVerb = SiteOrder | { kind: "pickArmy" };
 
@@ -128,17 +127,20 @@ export const siteCard = (
     look,
   });
   const result =
-    facing || army ? fightResult(facing, true, rewardOf(card, isShortOfClearing(facing), look), look) : null;
+    facing || army
+      ? fightResult(facing, true, winningsOf(card, isShortOfClearing(facing), low?.boss, look), look)
+      : null;
   const besideAttack = card.verb?.kind === "attack";
   const wins = card.boss && bossWins(card.boss, look);
   const winsBesideAttack = besideAttack && !army ? wins : undefined;
   const mark = TARGET_MARKS[card.site];
   const title = siteTitle(card);
-  const kind = !title.includes(mark.word) && kitOf(look).chip(mark.word, { iconUrl: iconUrl(mark.icon) });
-  const more = { label: mark.word, open: openHelp };
   return kitOf(look).frame({
-    title: low ? { spoken: title } : title,
-    cue: [low ? foeHead({ name: title, kind, under: bossToday(low.boss, look), more }, width, look) : kind],
+    title,
+    cue: [
+      !title.includes(mark.word) && kitOf(look).chip(mark.word, { iconUrl: low ? undefined : iconUrl(mark.icon) }),
+      low && bossHelpButton(openHelp, look),
+    ],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: card.onClose },
     width,
     maxHeight: height,
@@ -219,14 +221,14 @@ const isShortOfClearing = (facing: Facing | undefined): boolean => facing !== un
 export const fightResult = (
   facing: Facing | undefined,
   siteGuard: boolean,
-  reward: UiNode | null,
+  rewards: readonly UiNode[],
   look: HudLook,
 ): UiBox | null =>
-  facing || reward
+  facing || rewards.length > 0
     ? spoilsRow([
         facing && outcomeLine(facing, siteGuard, look),
         facing?.fight.assumesRefill && text(words.fight.withRefill, look.type.label, look.tone.muted),
-        reward,
+        ...rewards,
       ])
     : null;
 
@@ -349,6 +351,16 @@ const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, dimmed: boolean, look
       },
     },
   );
+};
+
+const winningsOf = (
+  card: SiteCard,
+  dimmed: boolean,
+  boss: VeilBossWorths | undefined,
+  look: HudLook,
+): readonly UiNode[] => {
+  const reward = rewardOf(card, dimmed, look);
+  return [...(reward ? [reward] : []), ...(boss ? bossToday(boss, dimmed, look) : [])];
 };
 
 const standingHead = (card: SiteCard, bane: BaneCut | undefined, openHelp: () => void, look: HudLook): UiBox =>

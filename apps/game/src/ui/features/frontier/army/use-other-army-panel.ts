@@ -146,7 +146,7 @@ export const useOtherArmyPanel = (
   const footOf = (look: HudLook) => siteVerbFoot(fight?.verb ?? null, { site: army.label, look });
   const besideAttack = fight?.verb?.kind === "attack";
   const [whole, setWhole] = useState(false);
-  const resultOf = (look: HudLook) => fightResult(fight?.forecast.facing, false, null, look);
+  const resultOf = (look: HudLook) => fightResult(fight?.forecast.facing, false, [], look);
   return {
     label: army.label,
     side,

@@ -13,7 +13,7 @@ export type VeilBossWorths = Pick<VeilBossStanding, "kind" | "now" | "most" | "t
 
 const SIGN = 24;
 
-const helpButton = (openHelp: () => void, look: HudLook): UiBox =>
+export const bossHelpButton = (openHelp: () => void, look: HudLook): UiBox =>
   kitOf(look).iconButton(TARGET_MARKS.VeilBoss.word, iconUrl("help"), openHelp, { size: "small" });
 
 export const bossPowerLine = ({ kind, now }: VeilBossWorths, openHelp: () => void, look: HudLook): UiBox => {
@@ -23,18 +23,21 @@ export const bossPowerLine = ({ kind, now }: VeilBossWorths, openHelp: () => voi
       image(iconUrl("skull"), SIGN),
       text(words.veilBoss.power, type.body, tone.ink),
       text(words.veilBoss.powerOf[kind](now.power), type.strong, tone.gold),
-      helpButton(openHelp, look),
+      bossHelpButton(openHelp, look),
     ],
     { gap: 8, align: "center" },
   );
 };
 
-export const bossToday = ({ kind, now }: VeilBossWorths, look: HudLook): UiNode[] => [
-  kitOf(look).chip(words.veilBoss.powerOf[kind](now.power), { iconUrl: iconUrl("skull"), tint: "gold" }),
+export const bossToday = ({ kind, now }: VeilBossWorths, dimmed: boolean, look: HudLook): UiNode[] => [
+  kitOf(look).chip(words.veilBoss.powerOf[kind](now.power), {
+    iconUrl: iconUrl("skull"),
+    tint: dimmed ? "muted" : "gold",
+  }),
   kitOf(look).chip(formatExact(now.fragments), {
     iconUrl: iconUrl("fragment"),
     label: sharedWords.fragments.other,
-    tint: "good",
+    tint: dimmed ? "muted" : "good",
   }),
 ];
 
@@ -73,7 +76,7 @@ export const bossWorths = (
       { value: worth.most, label: words.veilBoss.most, tint: "muted", strong: true },
     ],
     heads: {
-      title: row([text(VEIL_BOSSES[kind].name, type.label, tone.muted), openHelp && helpButton(openHelp, look)], {
+      title: row([text(VEIL_BOSSES[kind].name, type.label, tone.muted), openHelp && bossHelpButton(openHelp, look)], {
         gap: 8,
         align: "center",
       }),

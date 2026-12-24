@@ -27,7 +27,6 @@ import { reachMark } from "../depth-art";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import { relicDock, type RelicDockView } from "../relics/relic-dock-screen";
 import { combatMarkOf } from "../sites/combat-mark";
-import { foeHead } from "../sites/foe-head";
 import { unitDetailsTip } from "../troops/unit-details-screen";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { deepPoison } from "./deep-poison-screen";
@@ -93,14 +92,27 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
 
 const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => void, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
-  const foe = {
-    name: view.label,
-    under: [view.owner && ownerName(view.owner, look), relation(view.side, look)],
-    more: { label: words.unitDetails.oaths, open: openWhole },
-  };
   return kitOf(look).frame({
     title: { spoken: view.label },
-    cue: [foeHead(foe, width, look)],
+    cue: [
+      row(
+        [
+          column(
+            [
+              text(view.label, look.windowTitle(width), look.tone.ink, {
+                element: { tag: "h2" },
+                lines: 1,
+                shrink: true,
+              }),
+              row([view.owner && ownerName(view.owner, look), relation(view.side, look)], { gap: 8, align: "center" }),
+            ],
+            { gap: 2, grow: 1 },
+          ),
+          kitOf(look).iconButton(words.unitDetails.oaths, iconUrl("help"), openWhole, { size: "small" }),
+        ],
+        { gap: 8, grow: 1, align: "center" },
+      ),
+    ],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
     maxHeight: height,

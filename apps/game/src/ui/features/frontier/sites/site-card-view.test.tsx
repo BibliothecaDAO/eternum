@@ -321,7 +321,7 @@ describe("a guarded site's card", () => {
           siteGuard: false,
         },
         LOOK,
-        fightResult(facing, false, null, LOOK),
+        fightResult(facing, false, [], LOOK),
       ),
     );
     const outcome = surface.querySelector("[data-fight-outcome]")?.textContent;
