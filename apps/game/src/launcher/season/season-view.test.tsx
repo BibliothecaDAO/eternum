@@ -367,10 +367,8 @@ it("numbers a board's rows with Glory alone, a row at 0 keeping its player", asy
   const { container, unmount } = await mount(1440);
   try {
     await openBoard(container);
-    const rows = () => [...container.querySelectorAll('[data-roster="0"] ol > li')];
-    await vi.waitFor(() => expect(rows()[2]?.textContent).toContain("Canzi"));
-    expect(rows().map((row) => row.textContent?.match(/^\d+/)?.[0] ?? null)).toEqual(["1", "2", null]);
-    expect(rows()[2]?.textContent).toContain("0");
+    const rows = () => [...container.querySelectorAll('[data-roster="0"] ol > li')].map((row) => row.textContent);
+    await vi.waitFor(() => expect(rows()).toEqual(["1djizus320", "2Volcanic260", "Canzi0"]));
   } finally {
     await unmount();
   }
