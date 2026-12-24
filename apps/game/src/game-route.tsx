@@ -19,6 +19,7 @@ import { useTransactionListener } from "./hooks/use-transaction-listener";
 import { holdMatchOnPage, type SetupResult } from "./init/bootstrap";
 import { NewsHeadlineBridge } from "./ui/features/news-headlines";
 import { StoryEventAudioCues } from "./ui/features/story-events";
+import { MatchHistory } from "./play/navigation/match-history";
 import { PlayRouteDoorway } from "./ui/features/game-entry/doorway/play-route-doorway";
 import { openMatchGate } from "./launcher/gate/match-gate";
 import { useBootDocumentState } from "./ui/modules/boot-loader";
@@ -121,6 +122,7 @@ const GameRoute = () => {
           currentTaskLabel={currentTaskLabel}
         />
       )}
+      <MatchHistory isOpen={phase === "ready" && hasGameContext} />
       {hasGameContext && <ReadyApp key={bootToken} setupResult={setupResult} account={account} />}
     </>
   );
