@@ -82,6 +82,16 @@ describe("the runner's entry", () => {
     expect(covered).toEqual([undefined]);
   });
 
+  it("takes no way into the game that the first screen still covers", async () => {
+    const dom = page(ENTER);
+    const { dataset } = dom.window.document.documentElement;
+    dataset.bootCover = "opening";
+    const sleep = vi.fn(() => sleep.mock.calls.length === 3 && delete dataset.bootCover);
+    const browser = { read: readsLikeTheBrowser(dom), run: vi.fn(), press: vi.fn() };
+    await findGameEntry(browser, { sleep }, 1_000, FRONTIER_GAME);
+    expect(sleep).toHaveBeenCalledTimes(3);
+  });
+
   it("leaves a place that is still loading alone until its way in stands, for Escape is Back there", async () => {
     const dom = page(PLAY);
     const run = playsOn(dom, { "/islands": `<div role="status">Games</div><button>Back</button>` });
@@ -140,6 +150,32 @@ it("refuses an expired saved state without sending another email code", async ()
   ).rejects.toThrow("no sign-in code was sent");
   expect(browser.run.mock.calls).toEqual([[["open", "https://dev.test/"]]]);
   expect(browser.click).not.toHaveBeenCalled();
+});
+
+it("presses Sign in only once the first screen has lifted off it", async () => {
+  const dom = page(`<button>${wordAt("app.signIn")}</button>`);
+  const { dataset } = dom.window.document.documentElement;
+  dataset.bootCover = "opening";
+  dom.window.performance.getEntriesByType = () => [
+    { name: "https://dev.test/api/auth/get-session", responseEnd: 1_000 },
+  ];
+  dom.window.performance.now = () => 5_000;
+  const covered = [];
+  const pressed = new Error("Sign in was pressed");
+  const click = vi.fn(() => {
+    covered.push(dataset.bootCover);
+    throw pressed;
+  });
+  const sleep = vi.fn(() => sleep.mock.calls.length === 3 && delete dataset.bootCover);
+  const signIn = signInIfSignedOut({
+    browser: { run: vi.fn(), read: readsLikeTheBrowser(dom), click },
+    owner: { sleep },
+    email: "new@test",
+    baseUrl: "https://dev.test",
+  });
+  await expect(signIn).rejects.toBe(pressed);
+  expect(click).toHaveBeenCalledWith(wordAt("app.signIn"));
+  expect(covered).toEqual([undefined]);
 });
 
 describe("the optional wallet invitation", () => {

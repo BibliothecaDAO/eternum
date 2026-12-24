@@ -12,6 +12,7 @@ import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
 import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
+import { OPEN_PLACE } from "./player-entry.mjs";
 import { STEP_SETS } from "./steps.mjs";
 import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, spireCardOffers, wheelIntoView } from "./steps/shared.mjs";
 import {
@@ -1403,13 +1404,15 @@ describe("the Season 1 rehearsal", () => {
     const startsIn = wordTemplateAt("referrals.startsIn", ["Prowess"]);
     const opened = [];
     let lineReads = 0;
+    let coverReads = 0;
     const browser = {
       run: ([command, url]) => command === "open" && opened.push(url),
       read: (expression) => {
         if (expression.includes("location.href")) return game;
+        if (expression.includes(JSON.stringify(OPEN_PLACE))) return coverReads++ ? "/referrals" : false;
         if (expression.includes("JSON.stringify(window.__copiedInvite")) return link;
         if (expression.includes("textContent ?? null")) return lineReads++ ? `reward${startsIn}` : "reward";
-        if (expression.includes(`^${wordAt("referrals.invite")}$`)) return { offset: [1, 2] };
+        if (expression.includes(`^${wordAt("referrals.invite")}$`)) return coverReads > 1 && { offset: [1, 2] };
         if (expression.includes(`^${wordAt("invite.copy")}$`)) return { offset: [3, 4] };
         return null;
       },

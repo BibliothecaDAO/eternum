@@ -217,6 +217,7 @@ function readerOfTheAspectFriendsStartIn() {
 async function copyInviteLink({ browser, extraScreenshot }, shared) {
   const game = browser.read("JSON.stringify(location.href)");
   browser.run(["open", `${new URL(game).origin}/referrals`]);
+  await readUntil(() => browser.read(LAUNCHER_STANDS), Boolean, PLAYABLE_WAIT_MS);
   const invite = await readUntil(
     () => browser.read(buttonIn("body", `^${REHEARSAL_WORDS.invite}$`)),
     Boolean,
