@@ -193,6 +193,7 @@ import {
   press,
   settled,
 } from "@/testing/launcher-page";
+import { sheetsSteppedBack } from "@/testing/sheet-history";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
@@ -1138,6 +1139,7 @@ it.each([
 it("opens a visitor's pack once after they sign in, and settles", async () => {
   directoryGames.games = [gameBeforeItsStart(false, 0)];
   asVisitor();
+  await sheetsSteppedBack();
   window.history.replaceState(null, "", "/shop");
   const shop = await openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
   await settled(() => expect(priceOf(shop.page, words.shop.packs.Welcome)).toBeDefined());
