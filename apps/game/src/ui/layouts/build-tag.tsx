@@ -15,7 +15,10 @@ export const BuildTag = () => {
   if (!version) return null;
   const commit = COMMIT.test(version);
   return (
-    <div className="pointer-events-auto absolute bottom-0 right-3 h-hud-base text-hud-label text-hud-cue hover:text-hud-ink max-lg:hidden">
+    <div
+      data-build-tag=""
+      className="pointer-events-auto absolute bottom-0 right-3 h-hud-base text-hud-label text-hud-cue hover:text-hud-ink max-lg:hidden"
+    >
       <a target="_blank" href={commit ? `${REPOSITORY}/commit/${version}` : REPOSITORY} rel="noopener noreferrer">
         {commit ? version.slice(0, 7) : version}
       </a>

@@ -55,7 +55,7 @@
         "open": "/lab/game?scenario=actions"
       },
       {
-        "waitFor": "[data-slot-state=\"army\"]",
+        "waitFor": "[aria-label=\"Armies\"] button[data-side]",
         "ms": 60000
       },
       {
@@ -69,7 +69,7 @@
         "wait": 700
       },
       {
-        "click": "[data-slot-state=\"army\"]"
+        "click": "[aria-label=\"Armies\"] button[data-side]"
       },
       {
         "wait": 1500
@@ -77,7 +77,7 @@
     ],
     "record": [
       {
-        "wait": 1000
+        "wait": 600
       },
       {
         "tapUntil": {
@@ -85,18 +85,59 @@
           "button": "right",
           "dismiss": null,
           "waitFor": "body",
-          "offsets": [[65, -95]]
+          "offsets": [[88, -15]]
         }
       },
       {
-        "until": "window.__labChain.sent.some(({ command }) => command.kind === 'Explore')",
-        "ms": 5000
+        "until": "window.__labChain.sent.filter(({ command }) => command.kind === 'Explore').length === 1",
+        "ms": 8000
       },
       {
-        "wait": 4000
+        "pointerTo": [1000, 305]
+      },
+      {
+        "wait": 1700
+      },
+      {
+        "tapUntil": {
+          "around": "army",
+          "button": "right",
+          "dismiss": null,
+          "waitFor": "body",
+          "offsets": [[88, -15]]
+        }
+      },
+      {
+        "until": "window.__labChain.sent.filter(({ command }) => command.kind === 'Explore').length === 2",
+        "ms": 8000
+      },
+      {
+        "pointerTo": [1000, 305]
+      },
+      {
+        "wait": 1700
+      },
+      {
+        "tapUntil": {
+          "around": "army",
+          "button": "right",
+          "dismiss": null,
+          "waitFor": "body",
+          "offsets": [[44, 48]]
+        }
+      },
+      {
+        "until": "window.__labChain.sent.filter(({ command }) => command.kind === 'Explore').length === 3",
+        "ms": 8000
+      },
+      {
+        "pointerTo": [1000, 305]
+      },
+      {
+        "wait": 1700
       }
     ],
-    "seconds": 7
+    "seconds": 9
   },
   {
     "name": "frontier/realm-tiers",
@@ -282,6 +323,15 @@
       },
       {
         "wait": 3000
+      },
+      {
+        "drag": {
+          "from": [260, 470],
+          "to": [195, 470]
+        }
+      },
+      {
+        "wait": 1500
       }
     ]
   },
@@ -298,6 +348,15 @@
       },
       {
         "wait": 2500
+      },
+      {
+        "drag": {
+          "from": [260, 470],
+          "to": [195, 470]
+        }
+      },
+      {
+        "wait": 1500
       },
       {
         "click": "[data-place-pill]"
@@ -353,7 +412,21 @@
         }
       },
       {
-        "wait": 800
+        "clickText": "Not now",
+        "optional": true
+      },
+      {
+        "wait": 500
+      },
+      {
+        "click": "[data-build-card]:not([data-locked])"
+      },
+      {
+        "waitFor": "[data-build-chosen]",
+        "ms": 5000
+      },
+      {
+        "wait": 1000
       }
     ]
   },
@@ -365,14 +438,53 @@
         "open": "/lab/game?scenario=town"
       },
       {
-        "waitFor": "[aria-label=\"Realm\"] button[aria-label=\"Deploy\"]",
+        "waitFor": "[aria-label=\"Armies\"] button:not([data-side])",
         "ms": 60000
       },
       {
         "wait": 2500
       },
       {
-        "click": "[aria-label=\"Realm\"] button[aria-label=\"Deploy\"]"
+        "click": "[aria-label$=\": Find an Enemy\"] button[aria-label=\"Close\"]"
+      },
+      {
+        "wait": 800
+      },
+      {
+        "tapUntil": {
+          "around": "army",
+          "dismiss": null,
+          "waitFor": "[aria-label=\"Armies\"] button[data-side][aria-pressed=\"true\"]",
+          "offsets": [[0, -15]]
+        }
+      },
+      {
+        "wait": 800
+      },
+      {
+        "tapUntil": {
+          "around": "army",
+          "button": "right",
+          "dismiss": null,
+          "waitFor": "body",
+          "offsets": [[-88, 105]]
+        }
+      },
+      {
+        "until": "window.__labChain.sent.filter(({ command }) => command.kind === 'Move').length === 1",
+        "ms": 8000
+      },
+      {
+        "wait": 3500
+      },
+      {
+        "key": "Escape"
+      },
+      {
+        "wait": 800
+      },
+      {
+        "click": "[aria-label=\"Armies\"] button:not([data-side])"
       },
       {
         "waitFor": "[data-deploy-start]",
@@ -395,7 +507,7 @@
         "ms": 60000
       },
       {
-        "waitFor": "[data-slot-state=\"army\"]",
+        "waitFor": "[aria-label=\"Armies\"] button[data-side]",
         "ms": 60000
       },
       {
@@ -409,13 +521,7 @@
         "wait": 500
       },
       {
-        "click": "[data-slot-state=\"army\"]"
-      },
-      {
-        "wait": 1000
-      },
-      {
-        "click": "[data-slot-state=\"army\"]"
+        "click": "[aria-label=\"Armies\"] button[data-side]"
       },
       {
         "wait": 1200
@@ -430,14 +536,14 @@
         "open": "/lab/game?scenario=camp"
       },
       {
-        "waitFor": "[data-slot-state=\"army\"]",
+        "waitFor": "[aria-label=\"Armies\"] button[data-side]",
         "ms": 60000
       },
       {
         "wait": 2000
       },
       {
-        "click": "[data-slot-state=\"army\"]"
+        "click": "[aria-label=\"Armies\"] button[data-side]"
       },
       {
         "wait": 1500
@@ -471,14 +577,14 @@
         "open": "/lab/game?scenario=oath-pick-archers"
       },
       {
-        "waitFor": "[data-slot-state=\"army\"]",
+        "waitFor": "[aria-label=\"Armies\"] button[data-side]",
         "ms": 60000
       },
       {
         "wait": 2500
       },
       {
-        "click": "[data-slot-state=\"army\"]"
+        "click": "[aria-label=\"Armies\"] button[data-side]"
       },
       {
         "waitFor": "[data-oath-pick]",
@@ -514,8 +620,7 @@
         "wait": 800
       },
       {
-        "click": "[data-node][data-state=\"short\"]",
-        "optional": true
+        "click": "[data-node]:not([data-state=\"done\"])"
       },
       {
         "wait": 800
@@ -575,14 +680,11 @@
     "frame": "desktop",
     "setup": [
       {
-        "open": "/lab/day-end?case=later&panel=0&capture=1"
+        "open": "/lab/game?scenario=day-later"
       },
       {
-        "until": "document.querySelector('[data-day-end-lab][data-ready=\"true\"]')",
+        "waitFor": "[data-day-continue]",
         "ms": 60000
-      },
-      {
-        "eval": "window.__dayEnd.endTheDay('later')"
       },
       {
         "wait": 2500
@@ -597,25 +699,21 @@
         "open": "/lab/game?scenario=bane-worker"
       },
       {
-        "waitFor": "[data-medallion][data-tone=\"ember\"]",
+        "waitFor": "[data-frame-realm]",
         "ms": 60000
       },
       {
         "wait": 2500
       },
       {
-        "clickText": "Skip tutorial",
-        "optional": true
+        "click": "[data-frame-realm]"
       },
       {
-        "wait": 500
+        "click": "ol [data-store=\"labor\"]"
       },
       {
-        "clickText": "Skip tutorial",
-        "optional": true
-      },
-      {
-        "wait": 500
+        "waitFor": "[data-bane-line]",
+        "ms": 15000
       },
       {
         "wait": 1000
@@ -630,21 +728,21 @@
         "open": "/lab/game?scenario=deep-battle-target"
       },
       {
-        "waitFor": "[data-slot-state=\"army\"]",
+        "waitFor": "[aria-label=\"Armies\"] button[data-side]",
         "ms": 60000
       },
       {
         "wait": 2500
       },
       {
-        "click": "[data-slot-state=\"army\"]"
+        "click": "[aria-label=\"Armies\"] button[data-side]"
       },
       {
         "wait": 2000
       },
       {
         "tapUntil": {
-          "waitFor": "[data-slot-state=\"army\"][aria-pressed=\"false\"]",
+          "waitFor": "[aria-label=\"Armies\"] button[data-side]",
           "dismiss": null,
           "offsets": [[0, 240]]
         }
@@ -682,14 +780,14 @@
         "open": "/lab/game?scenario=supply-post"
       },
       {
-        "waitFor": "[data-slot-state=\"army\"]",
+        "waitFor": "[aria-label=\"Armies\"] button[data-side]",
         "ms": 60000
       },
       {
         "wait": 2000
       },
       {
-        "click": "[data-slot-state=\"army\"]"
+        "click": "[aria-label=\"Armies\"] button[data-side]"
       },
       {
         "wait": 1500
@@ -727,7 +825,7 @@
         "open": "/lab/game?scenario=map-sites"
       },
       {
-        "waitFor": "[data-slot-state=\"army\"]",
+        "waitFor": "[aria-label=\"Armies\"] button[data-side]",
         "ms": 60000
       },
       {
@@ -755,7 +853,7 @@
         "wait": 400
       },
       {
-        "click": "[data-slot-state=\"army\"]"
+        "click": "[aria-label=\"Armies\"] button[data-side]"
       },
       {
         "wait": 1500
@@ -763,7 +861,7 @@
       {
         "tapUntil": {
           "around": "army",
-          "reselect": "[data-slot-state=\"army\"]",
+          "reselect": "[aria-label=\"Armies\"] button[data-side]",
           "waitFor": "[data-kit-sheet][aria-label=\"Well\"]",
           "offsets": [
             [65, -95],
@@ -788,7 +886,7 @@
         "open": "/lab/game?scenario=map-sites"
       },
       {
-        "waitFor": "[data-slot-state=\"army\"]",
+        "waitFor": "[aria-label=\"Armies\"] button[data-side]",
         "ms": 60000
       },
       {
@@ -809,7 +907,7 @@
         "wait": 400
       },
       {
-        "click": "[data-slot-state=\"army\"]"
+        "click": "[aria-label=\"Armies\"] button[data-side]"
       },
       {
         "wait": 1500
@@ -817,7 +915,7 @@
       {
         "tapUntil": {
           "around": "army",
-          "reselect": "[data-slot-state=\"army\"]",
+          "reselect": "[aria-label=\"Armies\"] button[data-side]",
           "waitFor": "[data-kit-sheet][aria-label=\"Shrine\"]",
           "offsets": [
             [65, -95],
@@ -842,7 +940,7 @@
         "open": "/lab/game?scenario=map-sites"
       },
       {
-        "waitFor": "[data-slot-state=\"army\"]",
+        "waitFor": "[aria-label=\"Armies\"] button[data-side]",
         "ms": 60000
       },
       {
@@ -863,7 +961,7 @@
         "wait": 400
       },
       {
-        "click": "[data-slot-state=\"army\"]"
+        "click": "[aria-label=\"Armies\"] button[data-side]"
       },
       {
         "wait": 1500
@@ -871,11 +969,11 @@
       {
         "tapUntil": {
           "around": "army",
-          "reselect": "[data-slot-state=\"army\"]",
+          "reselect": "[aria-label=\"Armies\"] button[data-side]",
           "waitFor": "[data-kit-sheet][aria-label=\"Shrine\"]",
           "offsets": [
-            [65, -95],
             [137, 0],
+            [65, -95],
             [70, 100],
             [-75, 100],
             [-135, 0],
