@@ -31,7 +31,10 @@ declare module "three/src/renderers/common/Bindings.js" {
 
 declare module "three/src/renderers/common/Pipelines.js" {
   export default class Pipelines {
+    constructor(backend: object, nodes: object, info: object);
     isReady(renderObject: object): boolean;
+    getForRender(renderObject: object): object;
+    delete(renderObject: object): void;
   }
 }
 
