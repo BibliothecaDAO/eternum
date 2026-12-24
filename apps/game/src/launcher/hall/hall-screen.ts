@@ -48,10 +48,11 @@ const HEAD = {
   gap: 8,
   sign: 40,
   seal: 20,
+  signsGap: 6,
   letters: { phone: 20, desktop: 23 },
 } as const;
 const ROW_ICON = 28;
-const FRIEND_ROW_GAPS = 38;
+const FRIEND_ROW_GAPS = 56;
 const ARROW = 18;
 const ORDER_ICON = 20;
 
@@ -256,15 +257,14 @@ const youBody = (
 
 const playerHead = (player: HallPlayer, screen: PlaceScreen): UiBox => {
   const { aspect, sealed, gloryRank } = player;
-  const written = hallRowsWidth(screen) - HEAD.portrait.room - HEAD.gap - (aspect === null ? 0 : HEAD.sign + HEAD.gap);
+  const written =
+    hallRowsWidth(screen) - HEAD.portrait.room - HEAD.gap - (aspect === null && !sealed ? 0 : HEAD.sign + HEAD.gap);
   return row(
     [
       rankedPortrait({ portraitUrl: player.portraitUrl, own: player.own, rank: gloryRank }, HEAD.portrait),
       column(
         [
-          row([headName(player, written - (sealed ? HEAD.seal + HEAD.gap : 0), screen.phone), sealed && sealMark()], {
-            gap: HEAD.gap,
-            align: "center",
+          row([headName(player, written, screen.phone)], {
             element: { tag: "h2", attributes: { "data-player-name": "" } },
           }),
           text(player.allegiance ?? words.season.notOnBoard, TYPE.label, TONE.muted),
@@ -272,7 +272,13 @@ const playerHead = (player: HallPlayer, screen: PlaceScreen): UiBox => {
         ],
         { gap: 4, grow: 1 },
       ),
-      aspect !== null && spokenPicture(iconUrl(aspectMeaning(aspect)), HEAD.sign, aspectName(aspect)),
+      column(
+        [
+          sealed && sealMark(),
+          aspect !== null && spokenPicture(iconUrl(aspectMeaning(aspect)), HEAD.sign, aspectName(aspect)),
+        ],
+        { gap: HEAD.signsGap, align: "center" },
+      ),
     ],
     { gap: HEAD.gap, pad: [HEAD.above, 0, HEAD.below, 0], align: "center" },
   );

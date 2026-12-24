@@ -95,10 +95,7 @@ export const ConversationWindow = ({
   const latest = { nearOldest: olderCursor ? () => void loadHistory(olderCursor) : undefined, moved: calls.moved };
 
   return (
-    <ChatPlace
-      asked={links.asked}
-      content={{ title: otherName, close: onClose, head: tabs, list: list(), latest, foot }}
-    />
+    <ChatPlace asked={links.asked} content={{ title: otherName, close: onClose, head: tabs, list, latest, foot }} />
   );
 };
 

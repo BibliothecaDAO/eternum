@@ -198,7 +198,9 @@ const labField = (): number | null => {
  * The lab's own query client: the app's /api answered from the fixtures, the shard boards seeded by game (Frontier's
  * read from Herald's route instead when the lab holds a field).
  */
-const ETERNAL_GLORIES = Object.values(LAB_ETERNAL_GLORY);
+const GLORY_BEFORE = Object.values(LAB_ETERNAL_GLORY).map(BigInt);
+
+const LAB_REALMLESS_FRIEND = chatPlayerId("Caradoc");
 
 const LAB_ASPECT_LEAD_GLORY: Record<AspectId, number> = { 1: 5_120, 2: 5_480, 3: 4_850, 4: 4_460 };
 
@@ -221,14 +223,18 @@ const labAspectRoster = (
 ): HeraldAspectRoster => {
   const rivals = [
     ...Object.keys(LAB_PROFILES).filter((address) => LAB_PROFILES[address]!.name !== null),
-    ...[...LAB_CHAT_PROFILES.keys()].map((account) => `0x${account.toString(16)}`),
+    ...[...LAB_CHAT_PROFILES].flatMap(([account, { realmsId }]) =>
+      realmsId === LAB_REALMLESS_FRIEND ? [] : [`0x${account.toString(16)}`],
+    ),
   ];
   const lead = LAB_ASPECT_LEAD_GLORY[aspectId];
   const realmIds = labRealmsForAspect(aspectId, total, own?.realm_id ?? null);
   const start = ((aspectId - 1) * 5) % Math.max(1, rivals.length);
   const pick = (offset: number) => rivals[(start + offset) % rivals.length]!;
-  const eternalGloryOf = (owner: string) =>
-    owner === LAB_PLAYER ? LAB_ETERNAL_GLORY.gold : ETERNAL_GLORIES[rivals.indexOf(owner) % ETERNAL_GLORIES.length]!;
+  const eternalGloryOf = (owner: string, won: bigint) =>
+    owner === LAB_PLAYER
+      ? LAB_ETERNAL_GLORY.gold
+      : String(GLORY_BEFORE[rivals.indexOf(owner) % GLORY_BEFORE.length]! + won);
   const ownSlot = Math.floor(total / 2);
   const entries = realmIds.map((realmId, index) => {
     const held = aspectId === ownAspect && index === ownSlot ? own : null;
@@ -252,7 +258,7 @@ const labAspectRoster = (
       owner,
       glory: String(BigInt(glory) * RESOURCE_PRECISION_BIGINT),
       ancient_seal: index === 0,
-      eternal_glory: eternalGloryOf(owner),
+      eternal_glory: eternalGloryOf(owner, BigInt(glory) * RESOURCE_PRECISION_BIGINT),
     })),
   };
 };
@@ -440,7 +446,7 @@ const LAB_INVITED_FRIENDS: InvitedFriends["friends"] = [
   { id: 3, realmsId: chatPlayerId("Gwenllian"), name: "Gwenllian", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
   {
     id: 2,
-    realmsId: "friend-2",
+    realmsId: LAB_REALMLESS_FRIEND,
     name: "Rhoswen the Unbowed",
     joinedAt: 1_763_686_400,
     glory: 105,

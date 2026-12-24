@@ -35,7 +35,7 @@ interface ChatContent {
   close: () => void;
   cue?: UiChildren;
   head?: (phone: boolean) => UiNode;
-  list: UiChildren;
+  list: (phone: boolean) => UiChildren;
   isEmpty?: boolean;
   latest?: { nearOldest?: () => void; moved?: (atLatest: boolean) => void };
   foot: () => UiChildren;
@@ -93,7 +93,7 @@ const chatBody = (
 ): UiBox => {
   const tabsRow = head?.(phone);
   const footMost = height - GAP - (tabsRow ? heightWithin(tabsRow, width) + GAP : 0);
-  const lines = column(list, {
+  const lines = column(list(phone), {
     gap: GAP,
     height,
     pad: [0, isEmpty ? 0 : SCROLLBAR_ROOM, 0, 0],

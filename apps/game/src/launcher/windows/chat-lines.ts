@@ -94,7 +94,7 @@ const chatLine = (line: ChatLine, view: LinesView): UiBox => {
     {
       key: line.id,
       gap: FACE_GAP,
-      pad: [4, 0, 4, 0],
+      pad: [4, 0, 4, 8],
       element: {
         tag: "li",
         attributes: { "data-message-id": line.id },

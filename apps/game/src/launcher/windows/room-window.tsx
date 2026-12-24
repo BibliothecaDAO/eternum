@@ -126,7 +126,7 @@ export const RoomWindow = ({
         close: onClose,
         cue: online,
         head: tabs,
-        list: list(),
+        list,
         latest,
         foot,
       }}
