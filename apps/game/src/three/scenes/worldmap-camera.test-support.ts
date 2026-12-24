@@ -4,6 +4,7 @@ import { vi } from "vitest";
 
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { FLAT_TERRAIN_SURFACE } from "@/three/terrain/terrain-surface";
 import { SceneName } from "@/three/types";
 import { WORLD_HEX_SPACE } from "@/three/utils/utils";
 import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
@@ -37,7 +38,10 @@ export const worldMapCamera = (army: HexPosition, { drawnAround }: { drawnAround
   camera.lookAt(0, 0, 0);
   const openedCards: HexPosition[] = [];
   const shown: { scene: SceneName } = { scene: SceneName.WorldMap };
+  const label: { height: number | null } = { height: null };
   const scene = Object.assign(Object.create(WorldmapScene.prototype), {
+    mapPlates: { armyTokenHeight: () => label.height },
+    getTerrainSurface: () => FLAT_TERRAIN_SURFACE,
     worldOriginLocked: drawnAround !== undefined,
     hasInitialized: drawnAround !== undefined,
     redrawWorld: () => redrawnAround.push(worldOrigin()),
@@ -63,5 +67,5 @@ export const worldMapCamera = (army: HexPosition, { drawnAround }: { drawnAround
     openOnEntryDestination: () => Promise<void>;
     moveCameraToURLLocation: (options: { requestRefresh: boolean }) => void;
   };
-  return { aimed, framedAt, openedCards, redrawnAround, scene, shown };
+  return { aimed, framedAt, label, openedCards, redrawnAround, scene, shown };
 };

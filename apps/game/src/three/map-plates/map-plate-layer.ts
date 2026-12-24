@@ -189,6 +189,11 @@ export class MapPlateLayer {
     this.layout(width, height);
   }
 
+  public armyTokenHeight(entityId: ID): number | null {
+    const entry = this.entries.get(`army:${entityId}`);
+    return entry ? this.faceOf(entry, "token").size.height : null;
+  }
+
   /**
    * The label point of the thing the ray meets first (map labels, owner 2026-10-27: "at a certain zoom level I cant get
    * the hover modal"): the pointer on a model is on its thing at every zoom, not on the tile behind the model, and the

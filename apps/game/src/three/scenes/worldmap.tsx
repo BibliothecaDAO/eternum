@@ -69,7 +69,9 @@ import { FrameBudgetWorkQueue, type FrameBudgetWorkLane } from "@/three/frame-bu
 import { SceneManager } from "@/three/scene-manager";
 import { CameraView } from "@/three/scenes/camera-view";
 import { CAMERA_CONFIG } from "@/three/constants";
-import { type SceneSetupContext } from "@/three/scenes/hexagon-scene";
+import { ARMY_PLATE_HEIGHT } from "@/three/constants/army-constants";
+import { type LabelOver, type SceneSetupContext } from "@/three/scenes/hexagon-scene";
+import { placePositionOnTerrain } from "@/three/terrain/terrain-surface";
 import { settledGraphics, type RenderVisualProfile } from "@/three/render-profile";
 import { compilesSlowlyOnAPhone } from "@/three/graphics-preferences";
 import { hexCellKey } from "@/three/terrain/hex-cell-key";
@@ -3623,7 +3625,7 @@ export default class WorldmapScene extends WarpTravel {
     const area = openMapArea({ width: window.innerWidth, height: window.innerHeight });
     const army = this.getArmyDisplayPosition(entityId);
     if (!army || !needsReframing(this.litTilesOnScreen(), area)) return;
-    void this.frameOnOpenMap([Position.fromNormalized({ x: army.col, y: army.row })], "show");
+    void this.frameOnOpenMap([Position.fromNormalized({ x: army.col, y: army.row })], "show", entityId);
   }
 
   private litTilesOnScreen(): { x: number; y: number }[] {
@@ -7679,7 +7681,7 @@ export default class WorldmapScene extends WarpTravel {
       const landed = await this.focusAndSelectArmy(entityId, position, account, "show");
       if (!landed || getLiveWorldmapEntityActions().selectedEntityId !== entityId) return;
       if (!crossLayer || forSite) {
-        await this.frameOnOpenMap(forSite ? [army, forSite] : [army], "show");
+        await this.frameOnOpenMap(forSite ? [army, forSite] : [army], "show", entityId);
       }
       if (!forSite || getLiveWorldmapEntityActions().selectedEntityId !== entityId) return;
       const site = forSite.getContract();
@@ -7691,15 +7693,29 @@ export default class WorldmapScene extends WarpTravel {
    * Frames hexes in the map's open area, between the HUD's columns and above its order bubbles, instead of the screen's
    * centre, which those cover: their midpoint lands at the open area's centre, at the same zoom and angle.
    */
-  private frameOnOpenMap(positions: Position[], reason: CameraNavigation): Promise<void> {
+  private frameOnOpenMap(positions: Position[], reason: CameraNavigation, armyId?: ID): Promise<void> {
     verboseLog("[Worldmap] camera frames for", reason);
     return new Promise((framed) => {
       requestFrameOrTimeout(() => {
         if (this.sceneManager.getCurrentScene() === SceneName.WorldMap)
-          this.centerOnOpenMap(this.middleOf(positions.map(cameraHexOf)));
+          this.centerOnOpenMap(
+            this.middleOf(positions.map(cameraHexOf)),
+            armyId === undefined ? null : this.labelOverTile(armyId, cameraHexOf(positions[0])),
+          );
         framed();
       });
     });
+  }
+
+  private labelOverTile(armyId: ID, tile: HexPosition): LabelOver | null {
+    const height = this.mapPlates.armyTokenHeight(armyId);
+    if (height === null) return null;
+    const foot = placePositionOnTerrain(
+      this.hexSpace.positionForHex(tile),
+      this.getTerrainSurface(),
+      ARMY_PLATE_HEIGHT,
+    );
+    return { foot, height };
   }
 
   private middleOf(hexes: HexPosition[]): Vector3 {
