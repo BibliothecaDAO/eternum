@@ -153,13 +153,28 @@ const enemyFoundNearHome = ({ played }) =>
     ? completed(played)
     : failed(`the lit tiles must lead to an enemy within ${MOST_TILES} tiles`, played);
 
+const labelAt = (key) => `JSON.stringify((() => {
+  const face = document.querySelector('[data-map-label="${key}"] [data-label-face]')?.getBoundingClientRect();
+  return face ? [Math.round(face.x + face.width / 2 - innerWidth / 2), Math.round(face.y + face.height / 2 - innerHeight / 2)] : null;
+})())`;
+
 async function showTheEnemy({ browser, extraScreenshot }) {
+  browser.press("Escape");
+  const pickedBefore = await readUntil(
+    () => selectedArmy(browser),
+    (army) => army === null,
+    ANSWER_WAIT_MS,
+  );
   browser.click(HUD_WORDS.showEnemy);
   const army = await readUntil(() => selectedArmy(browser), Boolean, ANSWER_WAIT_MS);
   await cameraAtRest(browser);
+  const enemyAt = browser.read(labelAt(`structure:${browser.read(FIRST_SITE).entity_id}`));
   extraScreenshot("enemy-shown");
-  return { army };
+  return { pickedBefore, army, enemyAt };
 }
+
+const isEnemyShown = ({ pickedBefore, army, enemyAt }) =>
+  pickedBefore === null && army !== null && enemyAt !== null && onTheOpenMap(enemyAt);
 
 async function attackUntilWon({ browser, extraScreenshot }) {
   const startedAt = Date.now();
@@ -195,9 +210,12 @@ async function attackUntilWon({ browser, extraScreenshot }) {
 }
 
 const wonWithItsReward = ({ played }) =>
-  played.clear?.reward && played.won?.status === "completed" && played.enemyShown.army !== null
+  played.clear?.reward && played.won?.status === "completed" && isEnemyShown(played.enemyShown)
     ? completed(played)
-    : failed("Show must pick the army, the first enemy must fall and its reward be told", played);
+    : failed(
+        "Show must pick the army and bring the enemy in view, the first enemy must fall and its reward be told",
+        played,
+      );
 
 async function whatComesNext({ browser, extraScreenshot }) {
   const next = await readUntil(
