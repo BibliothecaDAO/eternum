@@ -72,6 +72,7 @@ export function compileWebGLShaders(mesh: Mesh): CompiledWebGLShader {
     nodes: { getForRenderCacheKey: () => "" },
     isWebGPURenderer: true,
     hasFeature: () => false,
+    hasCompatibility: () => true,
     getMaxAnisotropy: () => 1,
     getRenderTarget: () => null,
     getCurrentRenderTarget: () => null,

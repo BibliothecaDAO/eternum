@@ -3,10 +3,15 @@ import { mix, normalWorld } from "three/tsl";
 import {
   AmbientLightNode,
   HemisphereLightNode,
+  MeshStandardNodeMaterial,
+  PhongLightingModel,
   WebGPURenderer as ThreeRenderer,
+  type LightingModel,
   type Node,
   type NodeBuilder,
 } from "three/webgpu";
+
+import { settledGraphics } from "./render-profile";
 
 type LitBuilder = NodeBuilder & { context: { irradiance: Node<"vec3"> } };
 
@@ -33,6 +38,13 @@ function lightTheSkyWithoutShine(): void {
   AmbientLight.registerNode(DiffuseAmbientLightNode);
   HemisphereLight.registerNode(DiffuseHemisphereLightNode);
 }
+
+const standardMaterial = MeshStandardNodeMaterial.prototype as { setupLightingModel(): LightingModel };
+const lightWithShine = standardMaterial.setupLightingModel;
+
+standardMaterial.setupLightingModel = function () {
+  return settledGraphics()?.profile.shine === false ? new PhongLightingModel(false) : lightWithShine.call(this);
+};
 
 type FramedRenderer = { _nodes: { nodeFrame: { renderId: number } } };
 

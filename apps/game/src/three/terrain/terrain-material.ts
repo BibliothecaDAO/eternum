@@ -26,10 +26,9 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { MeshLambertNodeMaterial, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
+import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
 
 import { MAP_MARKS } from "../map-marks";
-import { settledGraphics } from "../render-profile";
 import { LAYER_BIOME_LOOKS } from "./layer-biomes";
 import { cellHash } from "./terrain-cell-hash";
 import { layerFloorAir } from "./terrain-mist-node";
@@ -50,13 +49,11 @@ export interface TerrainGrid {
 
 export const TERRAIN_GRID_NO_FOCUS = 1e6;
 
-export type GroundMaterial = MeshLambertNodeMaterial | MeshStandardNodeMaterial;
-
 export interface TerrainMaterials {
   grid: TerrainGrid;
-  land: GroundMaterial;
-  layer: GroundMaterial;
-  layerRift: GroundMaterial;
+  land: MeshStandardNodeMaterial;
+  layer: MeshStandardNodeMaterial;
+  layerRift: MeshStandardNodeMaterial;
   water: MeshStandardNodeMaterial;
   waterMotion: UniformNode<"float", number>;
   groundMotion: UniformNode<"float", number>;
@@ -355,10 +352,8 @@ function createTerrainGroundMaterial(
   grid: TerrainGrid,
   mesh: GroundMesh,
   tuftRelief: number,
-): GroundMaterial {
-  const material = settledGraphics()?.profile.lightGround
-    ? new MeshLambertNodeMaterial()
-    : new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.95 });
+): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.95 });
   material.name = `terrain-${mesh}-ground`;
   const isLayer = mesh === "layer" || mesh === "layerRift";
   material.userData.layerGround = isLayer;
@@ -379,12 +374,12 @@ function createTerrainGroundMaterial(
   });
   const painted = { albedo: surface.get("albedo") as Node<"vec3">, glow: surface.get("glow") as Node<"vec3"> };
   const { albedo, glow } = inputs.rift ? overRift(painted, inputs.rift, at, motion) : painted;
+  const gloss = surface.get("gloss") as Node<"float">;
   const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
   const quiet = mesh === "land" ? pavedVillageGround(villageMap, at) : float(0);
   const ground = drawHexGrid(isLayer ? underLayerAir(albedo, inputs.top) : albedo, grid, quiet);
   material.colorNode = mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground;
-  if (material instanceof MeshStandardNodeMaterial)
-    material.roughnessNode = mix(inputs.roughness, 0.35, surface.get("gloss") as Node<"float">);
+  material.roughnessNode = mix(inputs.roughness, 0.35, gloss);
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, (stone) => stone.glow) : glow;
   material.outputNode = output.add(vec4(groundLightPool(albedo, groundLights.at(positionWorld)), 0));
   material.normalNode = transformNormalToView(normalLocal.add(vec3(slope.x.negate(), 0, slope.y.negate())).normalize());

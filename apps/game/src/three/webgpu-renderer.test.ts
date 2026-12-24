@@ -7,8 +7,11 @@ import {
   Scene,
   WebGPUCoordinateSystem,
 } from "three";
+import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, PhongLightingModel } from "three/webgpu";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { BACKEND_LOOKS } from "./backend-looks";
+import { settleGraphics } from "./render-profile";
 import { WebGPURenderer } from "./webgpu-renderer";
 
 const rendererWithCountedShaders = () => {
@@ -67,4 +70,17 @@ it("draws a mesh prepared after its scene's light was added with the shader that
   scene.add(afterLight!);
   renderer.render(scene, camera);
   expect(written.filter((name) => name === "after the light")).toHaveLength(1);
+});
+
+it("lights every surface but water without a shine at Low, and with one at the other qualities", () => {
+  const computer = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false };
+  const isMatte = (material: MeshStandardNodeMaterial) =>
+    (material.setupLightingModel() as object) instanceof PhongLightingModel;
+
+  settleGraphics({ ...computer, isPhone: true, memoryGb: 2 });
+  expect(isMatte(new MeshStandardNodeMaterial())).toBe(true);
+  expect(isMatte(new MeshPhysicalNodeMaterial())).toBe(false);
+
+  settleGraphics(computer);
+  expect(isMatte(new MeshStandardNodeMaterial())).toBe(false);
 });

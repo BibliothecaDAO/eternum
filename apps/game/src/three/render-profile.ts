@@ -20,6 +20,7 @@ interface RenderProfile {
   lightGround: boolean;
   cloudsDrift: boolean;
   softShadows: boolean;
+  shine: boolean;
   landShadowGapMs: number;
   visuals: RenderVisualProfile;
 }
@@ -36,6 +37,7 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     lightGround: true,
     cloudsDrift: false,
     softShadows: false,
+    shine: false,
     landShadowGapMs: 200,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 512 },
   },
@@ -46,6 +48,7 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     lightGround: false,
     cloudsDrift: true,
     softShadows: true,
+    shine: true,
     landShadowGapMs: 0,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 2048 },
   },
@@ -56,6 +59,7 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     lightGround: false,
     cloudsDrift: true,
     softShadows: true,
+    shine: true,
     landShadowGapMs: 0,
     visuals: { ...ANIMATION, pixelRatio: 1.25, shadowMapSize: 1024, landShadowMapSize: 2048 },
   },
