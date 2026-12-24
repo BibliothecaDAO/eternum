@@ -80,6 +80,15 @@ describe("the day's end", () => {
     expect(onContinue).toHaveBeenCalledOnce();
   });
 
+  it("begins the new day on the system Back, as its button does, and never on Escape", async () => {
+    const onContinue = vi.fn();
+    surfaceOf("summary", { ...summary, onContinue });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+    expect(onContinue).not.toHaveBeenCalled();
+    window.history.back();
+    await vi.waitFor(() => expect(onContinue).toHaveBeenCalledOnce());
+  });
+
   it("covers the map from the day's end to the new day: Skip in the mist, the summary until Continue, nothing in the black", () => {
     const skip = vi.fn();
     const mist = surfaceOf("veil", summary, skip);

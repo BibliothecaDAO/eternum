@@ -15,6 +15,8 @@ export const useQuery = () => {
 
   const isMapView = useMemo(() => location.includes("/map"), [location]);
 
+  const isRealmView = useMemo(() => location.includes("/hex"), [location]);
+
   const hexPosition = useMemo(() => {
     const params = new URLSearchParams(searchString);
     return {
@@ -32,5 +34,6 @@ export const useQuery = () => {
     isLocation,
     hexPosition,
     isMapView,
+    isRealmView,
   };
 };

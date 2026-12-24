@@ -2788,7 +2788,7 @@ const INVITED = "Invited";
 const ASPECT_STEP_WORDS = {
   title: `Choose your ${FACTION.one}`,
   filterByAspect: `Filter by ${FACTION.one}`,
-  line: `Your team for the season. Members of one ${FACTION.one} never fight each other. You can't switch later.`,
+  line: "Your team for the season. Members never fight each other. You can't switch later.",
   members: (count: number) => formatCount(count, { one: "member", other: "members" }),
   join: (aspect: string) => `Join ${aspect}`,
   keptUnread: `Could not load your Season ${FACTION.one}. Try again.`,

@@ -41,14 +41,26 @@ const openSheets = (): string[] => (window.history.state as SheetHistoryState)?.
 const standing = new Set<string>();
 const steppingBack = new Set<string>();
 
-const stepBackOffClosedSheets = () => {
-  const top = openSheets().at(-1);
-  if (steppingBack.size > 0 || top === undefined || standing.has(top)) return;
-  steppingBack.add(top);
+let ground: string | null = null;
+let openAboveGround: string[] | null = null;
+
+const holdOnEntry = (sheets: string[]) =>
+  window.history.replaceState({ ...(window.history.state as SheetHistoryState), kitSheets: sheets }, "");
+
+const closedSheetToStepOff = () => {
+  const [lowest, top] = [openSheets()[0], openSheets().at(-1)];
+  return [lowest === ground ? lowest : undefined, top].find((id) => id !== undefined && !standing.has(id));
+};
+
+export const stepBackOffClosedSheets = () => {
+  const left = closedSheetToStepOff();
+  if (steppingBack.size > 0 || left === undefined) return;
+  if (left === ground) openAboveGround = openSheets().filter((id) => id !== left);
+  steppingBack.add(left);
   window.addEventListener(
     "popstate",
     () => {
-      steppingBack.delete(top);
+      steppingBack.delete(left);
       setTimeout(stepBackOffClosedSheets);
     },
     { once: true },
@@ -72,12 +84,61 @@ export const noteOnThisStep = (name: string, value: number): void =>
 export const noteOfThisStep = (name: string): unknown =>
   (window.history.state as Record<string, unknown> | null)?.[name];
 
-export const pushPage = (href: string, pushed: () => void) =>
+let heldPage: { address: string; isOnPage: () => boolean } | null = null;
+
+export const changeAddress = (href: string, changed: () => void = () => {}) =>
   onceNoStepBackIsUnderWay(() => {
-    if (topSheetLeft()) window.history.replaceState({}, "", href);
-    else window.history.pushState({}, "", href);
-    pushed();
+    window.history.replaceState(window.history.state, "", href);
+    if (heldPage) heldPage.address = window.location.href;
+    changed();
   });
+
+const heldOnEntry = () => {
+  const { pageBehind, kitSheets } = (window.history.state ?? {}) as SheetHistoryState & { pageBehind?: boolean };
+  return { ...(pageBehind && { pageBehind }), ...(kitSheets && { kitSheets }) };
+};
+
+export const keepEntryThrough = (replace: () => void) => {
+  const held = heldOnEntry();
+  replace();
+  window.history.replaceState({ ...window.history.state, ...held }, "");
+};
+
+const putPageBehind = (behind: string) => {
+  const { state } = window.history;
+  const { href } = window.location;
+  window.history.replaceState({}, "", behind);
+  window.history.pushState(state, "", href);
+};
+
+export function holdPage(input: { behind: string; isOnPage: () => boolean }): Close {
+  if (!heldOnEntry().pageBehind) putPageBehind(input.behind);
+  window.history.replaceState({ ...window.history.state, pageBehind: true }, "");
+  const page = { address: window.location.href, isOnPage: input.isOnPage };
+  heldPage = page;
+  return () => {
+    if (heldPage === page) heldPage = null;
+  };
+}
+
+const closeWindowsBeforeGround = () => {
+  const landed = openSheets();
+  if (ground === null || !standing.has(ground) || landed.length === 0 || landed.includes(ground)) return;
+  holdOnEntry([ground, ...landed.slice(0, -1)]);
+};
+
+const settleEntryBeforeAnyoneReadsIt = () => {
+  if (openAboveGround) holdOnEntry(openAboveGround);
+  openAboveGround = null;
+  if (heldPage?.isOnPage()) window.history.replaceState(window.history.state, "", heldPage.address);
+  closeWindowsBeforeGround();
+};
+globalThis.window?.addEventListener("popstate", settleEntryBeforeAnyoneReadsIt);
+
+export function closeGroundOnSystemBack(id: string, closeOf: CloseOf): Close {
+  ground = id;
+  return closeOnSystemBack(id, closeOf);
+}
 
 export function closeOnSystemBack(id: string, closeOf: CloseOf): Close {
   standing.add(id);
@@ -86,9 +147,9 @@ export function closeOnSystemBack(id: string, closeOf: CloseOf): Close {
     if (!standing.has(id)) return;
     entered = true;
     if (openSheets().includes(id)) return;
-    const state = (window.history.state ?? {}) as Record<string, unknown>;
-    if (topSheetLeft()) window.history.replaceState({ ...state, kitSheets: [...openSheets().slice(0, -1), id] }, "");
-    else window.history.pushState({ ...state, kitSheets: [...openSheets(), id] }, "");
+    if (!topSheetLeft()) window.history.pushState(window.history.state, "");
+    else holdOnEntry(openSheets().slice(0, -1));
+    holdOnEntry(id === ground ? [id, ...openSheets()] : [...openSheets(), id]);
   };
   const onPop = () => {
     if (!entered || openSheets().includes(id)) return;
@@ -110,11 +171,11 @@ const inTurn =
   () =>
     steps.forEach((step) => step());
 
-export const openSheetLayer = (id: string, closeOf: CloseOf): Close =>
-  inTurn(closeOnSystemBack(id, closeOf), closeOnEscape(closeOf));
+export const openSheetLayer = (id: string, closeOf: CloseOf, backOf = closeOf): Close =>
+  inTurn(closeOnSystemBack(id, backOf), closeOnEscape(closeOf));
 
-export const openModalLayer = (layer: HTMLElement, id: string, closeOf: CloseOf): Close =>
-  inTurn(openSheetLayer(id, closeOf), holdInertOutside(layer), holdFocus(layer));
+export const openModalLayer = (layer: HTMLElement, id: string, closeOf: CloseOf, backOf = closeOf): Close =>
+  inTurn(openSheetLayer(id, closeOf, backOf), holdInertOutside(layer), holdFocus(layer));
 
 const modalLayers = new Set<HTMLElement>();
 let restoreOutside = () => {};

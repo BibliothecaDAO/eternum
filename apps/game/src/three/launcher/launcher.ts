@@ -5,7 +5,7 @@ import type { AppScreen } from "@/three/app-screen";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import { runRaceLoop } from "@/three/race/race-backend";
-import { settledRenderProfile } from "@/three/render-profile";
+import { placesHeld, settledRenderProfile } from "@/three/render-profile";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 
 import { type Pose, setCameraToPose } from "./camera-pose";
@@ -82,7 +82,7 @@ export class Launcher {
   async prepareCovered(places: readonly PlaceFiles[], told: (share: number) => void): Promise<void> {
     const turn = ++this.turn;
     const isWanted = () => this.turn === turn;
-    const held = places.slice(0, settledRenderProfile().standingPlaces);
+    const held = places.slice(0, placesHeld());
     const done = held.map(() => ({ loaded: 0, built: 0 }));
     const tell = (index: number, part: Partial<{ loaded: number; built: number }>) => {
       Object.assign(done[index]!, part);
@@ -141,7 +141,7 @@ export class Launcher {
   }
 
   async buildAhead(neighbours: readonly (() => Promise<PlaceFiles>)[], isNear: () => boolean): Promise<void> {
-    for (const filesOf of neighbours.slice(0, settledRenderProfile().standingPlaces - 1)) {
+    for (const filesOf of neighbours.slice(0, placesHeld() - 1)) {
       await this.untilQuiet();
       if (!isNear()) return;
       const files = await filesOf();
@@ -155,7 +155,7 @@ export class Launcher {
   private async buildOneAhead(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
     await this.load(files);
     await this.untilQuiet(() => this.goal === files);
-    const hasRoom = this.goal === files || this.kept.length < settledRenderProfile().standingPlaces;
+    const hasRoom = this.goal === files || this.kept.length < placesHeld();
     return isWanted() && hasRoom ? this.build(files, isWanted) : null;
   }
 
@@ -242,7 +242,7 @@ export class Launcher {
       CAMERA_REACH.near,
       CAMERA_REACH.far,
     );
-    this.keepOnly(settledRenderProfile().standingPlaces - 1);
+    this.keepOnly(placesHeld() - 1);
     const compile = createPipelineCompiler({ getRenderer: () => this.screen.compiler, getCamera: () => camera });
     const place = await files.build({
       compile,

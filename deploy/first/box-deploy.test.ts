@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import * as failureTools from "./errors";
 import * as processTools from "./process";
+import * as loadProof from "../../apps/herald-rs/check/load-proof";
 import { deployShard, artifactsReady, artifactFiles, operatorTokenMatches, valueSources } from "./box";
 import {
   mkdtempSync,
@@ -29,6 +30,25 @@ test("the laptop exposes the box's filtered Docker refusal as a public error", a
   const error = await deployShard(environments.dev, "a".repeat(40), () => {}).catch((error) => error);
   expect(error).toBeInstanceOf(PublicError);
   expect(error.message).toBe(message);
+});
+
+test("production deploys only a commit whose files passed Herald's load test, and dev any", async () => {
+  const revision = "a".repeat(40);
+  const sent: string[] = [];
+  spyOn(processTools, "command").mockImplementation(async ({ argv }) => {
+    sent.push(argv[0]!);
+    return argv[0] === "git" ? `${"b".repeat(40)}\n` : JSON.stringify({ log: "/private/deploy.log" });
+  });
+  const passed = spyOn(loadProof, "loadPassed").mockReturnValue(false);
+  await expect(deployShard(environments.production, revision, () => {})).rejects.toThrow(
+    `build.sh herald-rs-load ${revision}`,
+  );
+  expect(sent).toEqual(["git"]);
+  await deployShard(environments.dev, revision, () => {});
+  expect(sent).toEqual(["git", "ssh"]);
+  passed.mockImplementation((tree) => tree === "b".repeat(40));
+  await deployShard(environments.production, revision, () => {});
+  expect(sent).toEqual(["git", "ssh", "git", "ssh"]);
 });
 
 test.each(["private output", JSON.stringify({ message: "private output" })])(

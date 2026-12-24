@@ -4,8 +4,8 @@ import { column, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-const WINDOW_WIDTH = 460;
-const PAGE_MARGIN = 20;
+const WINDOW_WIDTH = 480;
+const PAGE_MARGIN = 16;
 const PAGE_HEIGHT_MARGIN = 32;
 const WINDOW_SIDES = 48;
 const WINDOW_HEAD_AND_FOOT = 144;
