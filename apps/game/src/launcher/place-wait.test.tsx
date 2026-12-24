@@ -1,4 +1,5 @@
 import { act, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -40,8 +41,13 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-const pressEscape = () =>
-  act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+const drawAsABrowserDoesBetweenListeners = () => flushSync(() => {});
+const pressEscape = async () => {
+  document.addEventListener("keydown", drawAsABrowserDoesBetweenListeners, { capture: true, once: true });
+  await act(
+    async () => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+  );
+};
 
 it("names the place that loads and offers Back alone, from its first frame", async () => {
   const page = await waitForShop();
@@ -92,32 +98,35 @@ it("offers no Back where home itself loads and nothing was left", async () => {
   expect(presses(page)).toEqual([]);
 });
 
-const AskOverTheWait = () => {
+const askAndWait = (order: "the wait first" | "the window first") => () => {
   const [asks, setAsks] = useState(true);
-  return (
-    <>
-      <PlaceWait name="founding" />
-      {asks && <Ask close={() => setAsks(false)} />}
-    </>
-  );
+  const ask = asks && <Ask key="ask" close={() => setAsks(false)} />;
+  const wait = <PlaceWait key="wait" name="founding" />;
+  return order === "the wait first" ? [wait, ask] : [ask, wait];
 };
 const Ask = ({ close }: { close: () => void }) => {
   useSmallWindow(smallWindow({ title: words.aspectStep.title, close, body: () => [] }));
   return null;
 };
 
-it("leaves the page to a window over it: the first Escape closes the window, the next goes back", async () => {
-  const { page } = await openLauncherPage(
-    { ...PLACES, [SHOP]: <AskOverTheWait /> },
-    { at: ISLANDS, width: 1440, land: false },
-  );
-  await press(page, words.app.shop);
-  const title = PLACE_TITLES.founding.toUpperCase();
-  expect(page.textContent).toContain(words.aspectStep.title);
-  expect(page.textContent).not.toContain(title);
-  await pressEscape();
-  expect(page.textContent).not.toContain(words.aspectStep.title);
-  expect(page.textContent).toContain(title);
-  await pressEscape();
-  expect(presses(page)).toEqual([words.app.shop]);
-});
+it.each([
+  ["the wait first", askAndWait("the wait first")],
+  ["the window first", askAndWait("the window first")],
+])(
+  "leaves the page to a window over it, %s: one Escape closes the window, the next goes back",
+  async (_, AskOverTheWait) => {
+    const { page } = await openLauncherPage(
+      { ...PLACES, [SHOP]: <AskOverTheWait /> },
+      { at: ISLANDS, width: 1440, land: false },
+    );
+    await press(page, words.app.shop);
+    const title = PLACE_TITLES.founding.toUpperCase();
+    expect(page.textContent).toContain(words.aspectStep.title);
+    expect(page.textContent).not.toContain(title);
+    await pressEscape();
+    expect(page.textContent).not.toContain(words.aspectStep.title);
+    expect(page.textContent).toContain(title);
+    await pressEscape();
+    expect(presses(page)).toEqual([words.app.shop]);
+  },
+);

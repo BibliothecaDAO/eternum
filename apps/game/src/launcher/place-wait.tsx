@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { NavigationType, useNavigate, useNavigationType } from "react-router-dom";
 
 import type { PlaceScreen } from "@/three/launcher/place";
+import { leavePageOnEscape } from "@/utils/page-layers";
 
 import { enterPlace, type PlaceName, useStandingPlace } from "./standing";
 import { usePlaceView } from "./use-place-view";
@@ -18,16 +19,6 @@ const useWayBack = (name: PlaceName): (() => void) | null => {
   return cameByPress || name !== "home" ? goBack : null;
 };
 
-const useBackOnEscape = (back: (() => void) | null): void =>
-  useEffect(() => {
-    if (!back) return;
-    const press = ({ key }: KeyboardEvent) => {
-      if (key === "Escape") back();
-    };
-    window.addEventListener("keydown", press);
-    return () => window.removeEventListener("keydown", press);
-  }, [back]);
-
 const useIsLong = (name: PlaceName): boolean => {
   const [long, setLong] = useState<PlaceName | null>(null);
   useEffect(() => {
@@ -43,7 +34,9 @@ export const PlaceWait = ({ name }: { name: PlaceName }) => {
   const back = useWayBack(name);
   const underWindow = useIsWindowOpen();
   const navigate = useNavigate();
-  useBackOnEscape(underWindow ? null : back);
+  useEffect(() => {
+    if (back) return leavePageOnEscape(back);
+  }, [back]);
   usePlaceView(
     useCallback(
       (screen: PlaceScreen) => {
