@@ -46,6 +46,7 @@ export interface OpenSlotView {
   stamina?: StaminaBar;
   oaths: readonly NamedMark[];
   keptOaths: number;
+  lit: boolean;
   deploy: () => void;
 }
 

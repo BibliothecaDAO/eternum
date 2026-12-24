@@ -46,18 +46,22 @@ const skipsVeteran = (moment: OpeningMoment, ctx: OpeningContext): boolean => {
   return "skipForVeteran" in entry && entry.skipForVeteran && ctx.isSeasonZeroVeteran;
 };
 
+const comesFirst = (moment: OpeningMoment, ctx: OpeningContext): boolean => {
+  const entry = OPENING[moment];
+  return "comesFirstWhen" in entry && entry.comesFirstWhen(ctx);
+};
+
 export const activeOpeningMoment = (
   ctx: OpeningContext | null,
   rules: OpeningRules | null,
   seen: ReadonlySet<string>,
 ): OpeningMoment | null => {
   if (ctx === null || rules === null || seen.has(TUTORIAL_SKIPPED)) return null;
-  return (
-    OPENING_MOMENTS.find(
-      (moment) =>
-        !seen.has(moment) && !skipsVeteran(moment, ctx) && OPENING[moment].showsWhen(ctx) && isReady(moment, rules),
-    ) ?? null
+  const due = OPENING_MOMENTS.filter(
+    (moment) =>
+      !seen.has(moment) && !skipsVeteran(moment, ctx) && OPENING[moment].showsWhen(ctx) && isReady(moment, rules),
   );
+  return due.find((moment) => comesFirst(moment, ctx)) ?? due[0] ?? null;
 };
 
 export interface TutorialTransition {
@@ -84,10 +88,11 @@ export function stepTutorialMachine(input: {
   if (confirmed !== null) {
     return { nextShowing: null, confirmedMoment: confirmed, newlyCompleted };
   }
-  if (showing !== null && !seen.has(showing) && OPENING[showing].showsWhen(ctx) && isReady(showing, rules)) {
-    return { nextShowing: showing, confirmedMoment: null, newlyCompleted };
-  }
   const nextShowing = activeOpeningMoment(ctx, rules, new Set([...seen, ...newlyCompleted]));
+  const isInterrupted = nextShowing !== null && comesFirst(nextShowing, ctx);
+  const stillShows =
+    showing !== null && !seen.has(showing) && OPENING[showing].showsWhen(ctx) && isReady(showing, rules);
+  if (stillShows && !isInterrupted) return { nextShowing: showing, confirmedMoment: null, newlyCompleted };
   return { nextShowing, confirmedMoment: null, newlyCompleted };
 }
 

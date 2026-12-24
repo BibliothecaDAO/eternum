@@ -85,6 +85,37 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.dataset.tutorialForm).toBe("reminder");
   });
 
+  it.each([true, false])(
+    "keeps one sentence in sight: on the lesson, or on the open card alone (phone %s)",
+    (phone) => {
+      const sentence = words.opening.sights.attack(OPENING_RULES);
+      const inSight = () => drawn!.surface.querySelector("[data-tutorial-sight]")?.textContent;
+      teach({ moment: "attack", phone });
+      expect(inSight()).toBe(sentence);
+      expect(asksWhatToDo()).toBeUndefined();
+      teach({ moment: "attack", phone }, "Stormfall");
+      expect(dock()!.textContent).toContain(words.opening.titles.attack());
+      expect(dock()!.textContent).not.toContain(sentence);
+      teach({ moment: "attack", phone });
+      press(words.opening.showLesson);
+      expect(dock()!.textContent!.split(sentence)).toHaveLength(2);
+      expect(asksWhatToDo()).toBe(words.opening.actions.attack[phone ? "phone" : "desktop"]);
+    },
+  );
+
+  it("asks for no attack while no army can win", () => {
+    const rules = { ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: null } };
+    teach({ moment: "attack", rules });
+    expect(dock()!.textContent).toContain(words.opening.sights.attack(rules));
+    press(words.opening.showLesson);
+    expect(asksWhatToDo()).toBeUndefined();
+    const veil = { ...OPENING_RULES, veil: { boss: { attacks: null, needs: "castle" as const } } };
+    teach({ moment: "spire", rules: veil });
+    press(words.opening.showLesson);
+    expect(dock()!.textContent).toContain(words.opening.sights.spire(veil));
+    expect(asksWhatToDo()).toBeUndefined();
+  });
+
   it("says to tap a lit tile on a phone and to right-click it on a computer", () => {
     teach({ moment: "explore", phone: true });
     expect(asksWhatToDo()).toBe(words.opening.actions.explore.phone);

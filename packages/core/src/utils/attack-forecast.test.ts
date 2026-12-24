@@ -306,8 +306,10 @@ function match(family: number) {
       data: BigInt(BiomeTypeToId[biome]) * BigInt(nativeTilePackingConstants.BIOME_SCALE),
     });
 
-  const toWin = (attacker: number, target: number, at = NOW) =>
-    attacksToWin(store, { game_id: GAME_ID, entity_id: attacker }, { game_id: GAME_ID, entity_id: target }, at);
+  const toWin = (attacker: number, target: number, at = NOW, armyOf?: bigint) =>
+    attacksToWin(store, { game_id: GAME_ID, entity_id: attacker }, { game_id: GAME_ID, entity_id: target }, at, {
+      armyOf,
+    });
 
   return { home, army, deepSite, holdDeepSite, camp, guardedPost, terrain, write, forecast, toWin };
 }
@@ -502,6 +504,18 @@ describe("one attack forecast for every combat surface", () => {
     expect(against(1_000, { stamina: 0n })).toBe(2);
     expect(against(100)).toBe(1);
     expect(against(20_000)).toBeNull();
+  });
+
+  it("counts the attacks the same army would need at another size", () => {
+    const game = frontier();
+    game.home(1, PLAYER, 1);
+    const site = { col: 100, row: 100 };
+    game.camp(60, site, [[1_000, "Knight"]]);
+    game.army(10, 1, beside(site), { count: 300 });
+    game.army(11, 1, beside(site, 2), { count: 2_000 });
+    expect(game.toWin(10, 60)).toBeNull();
+    expect(game.toWin(10, 60, NOW, troops(2_000))).toBe(game.toWin(11, 60));
+    expect(game.toWin(11, 60, NOW, troops(300))).toBeNull();
   });
 
   it("takes a camp's guards as structure guards in Blitz, where a Knight army hits them harder, and not in Frontier", () => {

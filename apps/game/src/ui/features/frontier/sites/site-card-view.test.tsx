@@ -723,6 +723,28 @@ it("says what a straggler's site takes off the Deep Shadow, and only its relic o
   expect(draw(undefined).textContent).toContain(wordTable.straggler.relicOdds(20));
 });
 
+it("says in how many attacks the army wins, and that the guard survives where it cannot", () => {
+  const draw = (attacks: number | undefined) => {
+    act(() =>
+      root.render(
+        <SiteCardView
+          site="Camp"
+          beast={undefined}
+          army={{ art: "knight-t1", troops: 2_000 }}
+          guard={974}
+          fight={{ troopsLost: 325, guardLeft: 307, attacks }}
+          pay={null}
+          verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    return document.querySelector("[data-fight-outcome]")!.textContent;
+  };
+  expect(draw(2)).toBe(wordTable.opening.winsIn(2));
+  expect(draw(undefined)).toBe(wordTable.fight.holds);
+});
+
 describe("one fight panel for every state of every target (owner, 10-27: 'this panel doesnt match at all')", () => {
   const holds: SiteFight = { troopsLost: 180, guardLeft: 740 };
   const clears: SiteFight = { troopsLost: 180, guardLeft: 0 };

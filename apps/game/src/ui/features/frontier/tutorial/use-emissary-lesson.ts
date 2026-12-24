@@ -43,6 +43,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     confirming: status === "completed",
     expanded: expandedAt === foldedAt,
   });
+  const acts = !("actsWhen" in spec) || spec.actsWhen(rules);
   const taught = form === "strip" ? asks?.line(rules) : words.opening.lines[moment](rules);
   return {
     form,
@@ -51,7 +52,8 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     title,
     shownTitle: confirmation?.title ?? title,
     line: confirmation?.line ?? (asked ? words.opening.skipFinal : taught),
-    action: completed || asked ? null : { icon: spec.icon, label: actionLine(moment, phone) },
+    sight: completed || asked ? undefined : sightOf(moment, rules),
+    action: completed || asked || !acts ? null : { icon: spec.icon, label: actionLine(moment, phone) },
     completed,
     sheetOpen: openFrames.length > 0,
     skipping:
@@ -73,6 +75,11 @@ const actionLine = (moment: OpeningMoment, phone: boolean): string => {
   const line = words.opening.actions[moment];
   return typeof line === "string" ? line : line[phone ? "phone" : "desktop"];
 };
+
+const sightOf = (moment: OpeningMoment, rules: OpeningRules): string | undefined =>
+  moment in words.opening.sights
+    ? words.opening.sights[moment as keyof typeof words.opening.sights](rules) || undefined
+    : undefined;
 
 const confirmationOf = (moment: OpeningMoment, rules: OpeningRules) => {
   if (!(moment in words.opening.completed)) return undefined;

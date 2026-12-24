@@ -1,9 +1,12 @@
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
 import {
+  armyAtItsSpire,
   attacksToWin,
   ATTACK_FORECAST_MODELS,
+  configManager,
   type ExpeditionRules,
   DAILY_QUEST_MODELS,
   entityHomeNamespace,
@@ -21,9 +24,12 @@ import {
   nativeFragmentConstants,
   nativeResearchConstants as research,
   nativeRuleConstants,
+  readVeilBossStanding,
   safeInteger,
   type NativeFactStore,
   type NativeRows,
+  VEIL_BOSS_MODELS,
+  type VeilBossStanding,
 } from "@bibliothecadao/eternum/game-client";
 import { catalogAspectId, RealmLevels, RESOURCE_PRECISION_BIGINT, ResourcesIds } from "@bibliothecadao/types";
 import { useCallback, useEffect } from "react";
@@ -31,6 +37,7 @@ import { sameValue, useKept } from "@/hooks/use-kept";
 
 import { useIsStandingPromptOpen, useOpeningOwner } from "@/shell/standing-prompts";
 import type { OpeningRules } from "@/ui/design-system/kit/words";
+import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
 import { FIRST_BUILD } from "../build/first-build";
 import { useQuestDockOpen } from "../day/quest-dock";
 import { dayClock } from "../hud/day-clock";
@@ -82,10 +89,13 @@ const OPENING_MODELS = [
   ...REALM_STORE_MODELS,
   ...RESEARCH_MODELS,
   ...ATTACK_FORECAST_MODELS,
+  ...VEIL_BOSS_MODELS,
+  "ExpeditionSpire",
   "ResourceRule",
   "RingRules",
   "SliceRules",
 ] as const;
+const VEIL = 1;
 const RETRY_MS = 15_000;
 const skipAll = () => void skipTutorial();
 
@@ -218,6 +228,7 @@ type OpeningInputs = {
   openedSurface: HudSurface | null;
   now: number;
   sites: RealmSites;
+  boss: VeilBossStanding | null;
   armies: DockArmy[];
   stores: RealmStores;
   researchTree: ReturnType<typeof readRealmResearchTree>;
@@ -247,6 +258,7 @@ function useOpeningReading(
 ): OpeningReading {
   const playerAddress = useAccountStore((state) => state.account?.address ?? null);
   const questOpen = useQuestDockOpen();
+  const pickedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const { reached, seen, showing, confirmed, canEvaluate } = progress;
   const select = useCallback(
     (store: NativeFactStore, { defaultTick, blockTimestamp: now }: ChainTick): OpeningReading => {
@@ -254,6 +266,7 @@ function useOpeningReading(
       const stores = readRealmStores(store, realm, rules, defaultTick);
       const armies = readDockArmies(store, safeInteger(realm.entity_id), defaultTick);
       const sites = readRealmSites(store, realm, rules, now);
+      const boss = readVeilBossStanding(store, realm, now);
       const ctx = readOpeningContext(store, {
         rules,
         realm,
@@ -261,6 +274,7 @@ function useOpeningReading(
         openedSurface,
         now,
         sites,
+        boss,
         armies,
         stores,
         researchTree: readRealmResearchTree(store, realm, defaultTick),
@@ -271,10 +285,11 @@ function useOpeningReading(
       const fight = {
         firstFight: ctx.hasWonFight ? undefined : readFirstFight(store, armies, sites.standing, now),
         firstWin: sites.won,
+        veil: readVeilFight(store, realm, armies, { boss, pickedId, now }),
       };
       return readOpeningStep(ctx, lineRules && { ...lineRules, ...fight }, { seen, showing, confirmed, canEvaluate });
     },
-    [rules, realm, reached, openedSurface, playerAddress, questOpen, seen, showing, confirmed, canEvaluate],
+    [rules, realm, reached, openedSurface, playerAddress, questOpen, pickedId, seen, showing, confirmed, canEvaluate],
   );
   return useTickSelection(OPENING_MODELS, select);
 }
@@ -305,6 +320,7 @@ function readOpeningContext(
     openedSurface,
     now,
     sites,
+    boss,
     armies,
     stores,
     researchTree,
@@ -337,7 +353,10 @@ function readOpeningContext(
     ({ army, relics }) =>
       relicFillPress(relics, { useItem: canUseItem, shop: false }, army.ethereal, fillRelicsHeld)?.action === "use",
   );
-  const inVeil = armies.some((army) => army.ethereal === 1);
+  const besideSurfaceSpire = armies.some(
+    (army) => armyAtItsSpire(store, realm.game_id, army.explorerId, now)?.targetDepth === VEIL,
+  );
+  const inVeil = armies.some((army) => army.ethereal === VEIL);
   const inEthereal = armies.some((army) => army.ethereal !== undefined);
   const deep = store.get("DeepRules", { game_id: realm.game_id });
   const inDeep = Boolean(
@@ -375,7 +394,9 @@ function readOpeningContext(
     hasWellLore: levelOf(research.LORE_RESEARCH) >= research.LORE_WELLS,
     hasShrineLore: levelOf(research.LORE_RESEARCH) >= research.LORE_SHRINES,
     isCity: realm.base.level >= RealmLevels.City,
+    besideSurfaceSpire,
     inVeil,
+    hasBeatenBoss: boss?.beaten ?? false,
     inEthereal,
     inDeep,
     dayEndingSoon,
@@ -423,11 +444,43 @@ function readFirstFight(
   standing: RealmSites["standing"],
   now: number,
 ): OpeningRules["firstFight"] {
-  const fights = standing.flatMap(({ game_id, entity_id, col, row }) =>
-    armies.flatMap(({ explorerId }) => {
-      const attacks = attacksToWin(store, { game_id, entity_id: explorerId }, { game_id, entity_id }, now);
-      return attacks === undefined ? [] : [{ tile: { col, row }, attacks }];
+  return easiest(
+    standing.flatMap(({ game_id, entity_id, col, row }) =>
+      armies.flatMap(({ explorerId }) => {
+        const attacks = attacksToWin(store, { game_id, entity_id: explorerId }, { game_id, entity_id }, now);
+        return attacks === undefined ? [] : [{ tile: { col, row }, attacks }];
+      }),
+    ),
+  );
+}
+
+const easiest = <Fight extends { attacks: number | null }>(fights: readonly Fight[]): Fight | undefined =>
+  fights.toSorted((a, b) => (a.attacks ?? Infinity) - (b.attacks ?? Infinity))[0];
+
+function readVeilFight(
+  store: NativeFactStore,
+  realm: NativeRows["Structure"],
+  armies: readonly DockArmy[],
+  { boss, pickedId, now }: { boss: VeilBossStanding | null; pickedId: unknown; now: number },
+): OpeningRules["veil"] {
+  const inVeil = armies.filter(({ ethereal }) => ethereal === VEIL);
+  if (inVeil.length === 0) return undefined;
+  if (!boss || boss.beaten) return { boss: undefined };
+  const picked = inVeil.filter(({ explorerId }) => explorerId === Number(pickedId));
+  const { game_id } = realm;
+  const target = { game_id, entity_id: boss.siteId };
+  const winsWith = (army: DockArmy, armyOf?: bigint) =>
+    attacksToWin(store, { game_id, entity_id: army.explorerId }, target, now, { armyOf });
+  const fight = easiest(
+    (picked.length > 0 ? picked : inVeil).flatMap((army) => {
+      const attacks = winsWith(army);
+      return attacks === undefined ? [] : [{ army, attacks }];
     }),
   );
-  return fights.toSorted((a, b) => (a.attacks ?? Infinity) - (b.attacks ?? Infinity))[0];
+  if (!fight) return { boss: undefined };
+  if (fight.attacks !== null) return { boss: { attacks: fight.attacks } };
+  const { level } = realm.base;
+  const largest = BigInt(configManager.getMaxArmySize(level, FRONTIER_TROOP_TIER)) * RESOURCE_PRECISION_BIGINT;
+  const needsCastle = level < RealmLevels.Empire && typeof winsWith(fight.army, largest) !== "number";
+  return { boss: { attacks: null, needs: needsCastle ? "castle" : "army" } };
 }

@@ -1023,11 +1023,31 @@ export interface OpeningRules {
   dayLeftSeconds?: number;
   firstFight?: { tile: { col: number; row: number }; attacks: number | null };
   firstWin?: { resource: ResourcesIds; amount: number };
+  veil?: { boss: { attacks: number } | { attacks: null; needs: "castle" | "army" } | undefined };
 }
 
 const firstFightLine = (attacks: number | null | undefined): string => {
   if (attacks === null) return "This army cannot win here. Find a weaker foe or bring more troops.";
   return attacks === undefined ? "" : `Your army wins in ${formatCount(attacks, COUNT_WORDS.attack)}.`;
+};
+
+const VEIL_NEEDS = {
+  castle: "Too strong for now. Upgrade the Castle for bigger armies.",
+  army: "This army is too small. Send a bigger one.",
+} as const;
+
+const spireSight = ({ veil }: OpeningRules): string => {
+  if (!veil) return "An army that goes down stays until the day ends.";
+  if (!veil.boss) return "";
+  return veil.boss.attacks === null ? VEIL_NEEDS[veil.boss.needs] : firstFightLine(veil.boss.attacks);
+};
+
+const spireLine = (rules: OpeningRules): string => {
+  if (!rules.veil) return spireSight(rules);
+  const guards = `Guards are ${formatExact(rules.spireDepthFactor)}x stronger here.`;
+  return typeof rules.veil.boss?.attacks === "number"
+    ? `${guards} Hunt beasts to grow the boss and its power.`
+    : guards;
 };
 
 const ownAspectLabel = (aspect: AspectId | undefined): string => (aspect !== undefined ? aspectName(aspect) : "");
@@ -1059,8 +1079,7 @@ const OPENING_WORDS = {
     oath: () => `Swear an Oath found at shrines or ${sharedWords.beastNames.wraith}. It lasts until the day ends.`,
     "day-end": () => "Today's map, armies, and cart go when the day ends.",
     deep: () => `${DEEP} poison keeps killing troops, faster near the Heart. Hold sites to earn.`,
-    spire: (rules: OpeningRules) =>
-      `Guards are ${formatExact(rules.spireDepthFactor)}x stronger here. Hunt beasts to grow the boss and its power.`,
+    spire: spireLine,
     quest: (rules: OpeningRules) =>
       `Each day brings one quest. Finish it for Labor, Essence, and +${formatExact(rules.questRenownPercent)}% Renown.`,
     "daily-quest": () => "Today's quest is done. Claim its Labor and Essence reward.",
@@ -1107,11 +1126,20 @@ const OPENING_WORDS = {
       desktop: "Move beside the enemy, right-click it, press Attack.",
     },
   },
+  sights: {
+    attack: (rules: OpeningRules) => firstFightLine(rules.firstFight?.attacks),
+    spire: spireSight,
+  },
+  winsIn: firstFightLine,
   completed: {
     "season0-welcome": { title: "Standings opened", line: `Welcome to ${sharedWords.seasonName(FRONTIER_SEASON)}.` },
     barracks: { title: "Barracks built", line: "Knights are training now." },
     deploy: { title: "Army deployed", line: `It stands on the ${layerName(0)}.` },
-    explore: { title: "Enemy found", line: "Ready for your first fight." },
+    explore: {
+      title: "Enemy found",
+      line: ({ firstFight }: OpeningRules) =>
+        firstFight?.attacks === null ? firstFightLine(null) : "Ready for your first fight.",
+    },
     attack: {
       title: "First victory",
       line: ({ firstWin }: OpeningRules) =>
@@ -1125,6 +1153,7 @@ const OPENING_WORDS = {
     essence: { title: "Research opened", line: `Pick a bright card, then press ${UPGRADE}.` },
     "day-end": { title: "Day end noted", line: "Open the sun icon at the top for Today." },
     shop: { title: "Shop opened", line: "Refill stamina or get the Seal anytime." },
+    spire: { title: `${VEIL_BOSS} beaten`, line: "Its power is yours until the day ends." },
     relic: { title: "Relics checked", line: "Use relics on your armies here." },
   },
   inSheet: {

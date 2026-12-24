@@ -278,15 +278,23 @@ const enemyDetails = (
   };
 
 const outcomeLine = (facing: Facing, siteGuard: boolean, { type, tone }: HudLook): UiNode =>
-  text(
-    outcomeWord(facing, siteGuard),
-    type.strong,
-    isArmyLost(facing) ? tone.bad : clears(facing) ? tone.good : tone.muted,
-    { element: { tag: "span", attributes: { "data-fight-outcome": "" } } },
-  );
+  text(outcomeWord(facing, siteGuard), type.strong, outcomeTone(facing, tone), {
+    element: { tag: "span", attributes: { "data-fight-outcome": "" } },
+  });
+
+const winsLater = ({ fight }: Facing): number | undefined =>
+  fight.attacks !== undefined && fight.attacks > 1 ? fight.attacks : undefined;
+
+const outcomeTone = (facing: Facing, tone: HudLook["tone"]) => {
+  if (isArmyLost(facing)) return tone.bad;
+  if (clears(facing)) return tone.good;
+  return winsLater(facing) === undefined ? tone.muted : tone.ink;
+};
 
 const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
   if (isArmyLost(facing)) return words.fight.armyLost;
+  const attacks = winsLater(facing);
+  if (!clears(facing) && attacks !== undefined) return words.opening.winsIn(attacks);
   if (!clears(facing)) return siteGuard ? words.fight.holds : words.fight.armyHolds;
   return words.fightResult.victory;
 };

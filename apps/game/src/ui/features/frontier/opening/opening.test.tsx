@@ -65,6 +65,9 @@ describe("the interface that opens as you play", () => {
       { ...OPENING_RULES, dayLeftSeconds: undefined },
       { ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: 1 } },
       { ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: null } },
+      { ...OPENING_RULES, veil: { boss: { attacks: 3 } } },
+      { ...OPENING_RULES, veil: { boss: { attacks: null, needs: "castle" as const } } },
+      { ...OPENING_RULES, veil: { boss: { attacks: null, needs: "army" as const } } },
     ];
     const completableMoments = OPENING_MOMENTS.filter(
       (moment) => "completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment],

@@ -90,7 +90,7 @@ interface UiInnerPanelOptions
   extends
     Pick<UiBox, "key" | "width" | "height" | "grow" | "gap" | "pad" | "align" | "justify" | "scroll">,
     Pick<UiElement, "label" | "tip" | "press" | "href" | "layer" | "voice" | "attributes"> {
-  face: "panel" | "strip" | "well" | "quiet" | "button" | "block" | "cell" | "own" | "foe" | "bare";
+  face: "panel" | "strip" | "well" | "quiet" | "button" | "block" | "cell" | "gold" | "own" | "foe" | "bare";
   edge?: UiTint;
   edgeWidth?: PlateOptions["edgeWidth"];
   pointed?: boolean;

@@ -34,7 +34,9 @@ const EMPTY_OPENING_CONTEXT: OpeningContext = {
   hasWellLore: false,
   hasShrineLore: false,
   isCity: false,
+  besideSurfaceSpire: false,
   inVeil: false,
+  hasBeatenBoss: false,
   inEthereal: false,
   inDeep: false,
   dayEndingSoon: false,
@@ -109,6 +111,18 @@ it("opens a Deep race session on the Deep lesson even without a Barracks", () =>
   };
   expect(activeOpeningMoment(deepRace, OPENING_RULES, new Set())).toBe("deep");
   expect(reachedOnContext(deepRace)).not.toContain("essence");
+});
+
+it("puts the Spire's lesson before any other while an army stands beside it, and gives the place back once it leaves", () => {
+  const exploring = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1 };
+  const step = (ctx: OpeningContext, showing: OpeningMoment | null, seen: readonly string[] = []) =>
+    stepTutorialMachine({ showing, confirmed: null, ctx, rules: OPENING_RULES, seen: new Set(seen) }).nextShowing;
+  const beside = { ...exploring, besideSurfaceSpire: true };
+  expect(step(exploring, null)).toBe("explore");
+  expect(step(beside, "explore")).toBe("spire");
+  expect(step(exploring, "spire")).toBe("explore");
+  expect(step(beside, "explore", ["spire"])).toBe("explore");
+  expect(step({ ...beside, inVeil: true, dailyQuestClaimable: true }, "daily-quest")).toBe("daily-quest");
 });
 
 it("does not show the Veil spire lesson when the army is in Hollow at the Hollow Spire", () => {
@@ -374,6 +388,16 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasFoundEnemy: true,
       inVeil: true,
       inEthereal: true,
+    },
+    completed: {
+      ...EMPTY_OPENING_CONTEXT,
+      hasRealm: true,
+      hasBarracks: true,
+      deployedArmies: 1,
+      hasFoundEnemy: true,
+      inVeil: true,
+      inEthereal: true,
+      hasBeatenBoss: true,
     },
   },
   shop: {
