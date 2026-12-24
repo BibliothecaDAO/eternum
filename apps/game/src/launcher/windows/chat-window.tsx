@@ -56,5 +56,7 @@ const VisitorChat = ({ status, onClose }: { status: "loading" | "anonymous"; onC
           button(words.app.signIn, () => signIn(), { kind: "primary" }),
         ),
   ];
-  return <ChatPlace content={{ title: words.chat.chat, close: onClose, list, isEmpty: true, foot: () => [] }} />;
+  return (
+    <ChatPlace content={{ title: words.chat.chat, close: onClose, list: () => list, isEmpty: true, foot: () => [] }} />
+  );
 };
