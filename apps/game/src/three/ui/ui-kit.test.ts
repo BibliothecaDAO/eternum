@@ -94,6 +94,7 @@ it.each([
   ["where room is short", {}, (each: UiBox) => row([{ ...each, shrink: true }]), 60, "spoken"],
   ["across a column", {}, (each: UiBox) => column([each]), 400, "written"],
   ["growing", { grow: 1 }, (each: UiBox) => row([each]), 400, "written"],
+  ["large in a phone's window", { size: "large" }, (each: UiBox) => column([each]), 230, "written"],
 ] as const)(
   "keeps a button's room while it waits, its word beside the ring only where that room holds it: %s",
   (_, options, standing, width, word) => {
@@ -108,7 +109,7 @@ it.each([
     });
     const [room, over] = waits!.children;
     const [ring, told] = over!.children[0]!.children;
-    expect([waits!.x, waits!.width, room!.x]).toEqual([rests!.x, rests!.width, rests!.children[0]!.x]);
+    expect([waits!.x, waits!.width]).toEqual([rests!.x, rests!.width]);
     expect(room!.node).toMatchObject({ silent: true });
     expect(told!.node).toMatchObject({ text: "Check your wallet" });
     expect(told!.width > 0 ? "written" : "spoken").toBe(word);

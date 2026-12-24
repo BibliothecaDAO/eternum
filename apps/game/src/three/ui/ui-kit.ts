@@ -105,6 +105,7 @@ const FLUSH_PAD: UiInsets = [4, 0, 0, 0];
 const PICTURE_ROOM = 8;
 const UNDRAWN = { silent: true, view: () => null };
 const PICTURE_SIDE = 10;
+const LEAST_SIDE = 8;
 const BESIDE_LONG_POINTS = 24;
 const WAITING_RING = 32;
 
@@ -258,15 +259,17 @@ export const kitOf = (look: UiLook) => {
         shrink: true,
         squeezed: row([ring, unseen(word, written)], centred),
       });
-      return stack([{ ...resting, ...UNDRAWN }, row([told], { ...centred, width: 0, grow: 1 })]);
+      const sides: UiInsets = [0, wordSide - LEAST_SIDE, 0, sidePad - LEAST_SIDE];
+      return stack([{ ...resting, ...UNDRAWN, pad: sides }, row([told], { ...centred, width: 0, grow: 1 })], {
+        pad: [0, LEAST_SIDE, 0, LEAST_SIDE],
+      });
     };
     return {
-      ...(busy === undefined ? resting : waiting(busy)),
-      pad: [0, wordSide, 0, sidePad],
+      ...(busy === undefined ? { ...resting, pad: [0, wordSide, 0, sidePad] } : waiting(busy)),
       grow,
       sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
       height: drawnHeight,
-      leastSidePad: 8,
+      leastSidePad: LEAST_SIDE,
       leastPress: size === "small" ? FINGER_PRESS : undefined,
       align: "center",
       justify: "center",
