@@ -6,7 +6,7 @@ import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatCharge, resourceName } from "@bibliothecadao/types";
 
-import { type MoveAction, moveOntoFoot } from "./move-action";
+import { type MoveAction, moveButton } from "./move-action";
 
 export interface ReceiptView {
   name: string;
@@ -27,7 +27,7 @@ export const receiptSheet = (
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
     body: [receiptLines(receipt, look)],
-    actions: moveOntoFoot(move, look),
+    actions: move && !look.phone ? [moveButton(move, look)] : undefined,
   });
 
 export const receiptLines = ({ cleared, reward }: ReceiptView, look: HudLook): UiBox => {

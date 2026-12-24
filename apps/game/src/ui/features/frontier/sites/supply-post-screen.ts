@@ -7,7 +7,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { formatExact, formatShort } from "@bibliothecadao/types";
 
 import { troopChange } from "../army/army-parts";
-import { type MoveAction, moveOntoFoot } from "./move-action";
 import { receiptLines, type ReceiptView } from "./site-receipt-screen";
 import { TARGET_MARKS } from "./site-marks";
 
@@ -30,7 +29,6 @@ export interface SupplyPostView {
   stock: { endsIn: string; troops: readonly StockView[]; wheat: StockView } | null;
   inRange: readonly ArmyInRange[] | null;
   receipt: ReceiptView;
-  move: MoveAction | null;
   close: () => void;
 }
 
@@ -59,7 +57,6 @@ export const supplyPostSheet = (view: SupplyPostView, { look, width, height }: F
         { gap: 12 },
       ),
     ],
-    actions: moveOntoFoot(view.move, look),
   });
 
 const band = (title: string, aside: UiNode, children: UiChildren, look: HudLook): UiBox =>

@@ -28,6 +28,3 @@ export const moveButton = ({ prices, onMove }: MoveAction, look: HudLook): UiBox
     iconUrl: iconUrl("move"),
     end: pricesOf(prices, look),
   });
-
-export const moveOntoFoot = (move: MoveAction | null, look: HudLook): UiBox[] | undefined =>
-  move && !look.phone ? [moveButton(move, look)] : undefined;
