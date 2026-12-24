@@ -4302,7 +4302,7 @@ export default class WorldmapScene extends WarpTravel {
    */
   private async waitForEntryModels(): Promise<void> {
     this.armyManager.prepareCharacterRuntime();
-    const warming = this.warmsBehindTheDoorway() ? this.warmWhatPlayDrawsNext(0) : Promise.resolve();
+    const warming = this.warmBehindTheDoorway();
     if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS, warming)) === "timed-out") {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
@@ -4324,9 +4324,15 @@ export default class WorldmapScene extends WarpTravel {
     }
   }
 
-  private warmsBehindTheDoorway(): boolean {
+  private async warmBehindTheDoorway(): Promise<void> {
+    if (!this.compilePipelines.blocksFrames?.()) return;
     const device = settledGraphics()?.device;
-    return Boolean(this.compilePipelines.blocksFrames?.()) && !(device && compilesSlowlyOnAPhone(device));
+    if (device && compilesSlowlyOnAPhone(device)) this.prepareRealmAhead();
+    else await this.warmWhatPlayDrawsNext(0);
+  }
+
+  private prepareRealmAhead(): void {
+    this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareAhead();
   }
 
   private async waitForLatestTerrainPresentation(): Promise<void> {
@@ -7269,7 +7275,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private async warmWhatPlayDrawsNext(stepGapMs: number): Promise<void> {
-    this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareAhead();
+    this.prepareRealmAhead();
     await this.runExploreAssetPrewarm(stepGapMs);
   }
 

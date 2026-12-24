@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 it.each([
-  { device: "a phone that compiles one shader at a time", oneShaderAtATime: true, isPhone: true, warmUp: [] },
+  { device: "a phone that compiles one shader at a time", oneShaderAtATime: true, isPhone: true, warmUp: ["realm"] },
   { device: "a desktop that compiles one shader at a time", oneShaderAtATime: true, isPhone: false, warmUp: WARM_UP },
   { device: "a desktop that compiles beside the frames", oneShaderAtATime: false, isPhone: false, warmUp: [] },
 ])("starts on $device with one new kind of shadow a frame", async ({ warmUp, ...device }) => {
