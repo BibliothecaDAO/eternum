@@ -411,15 +411,15 @@ describe("a friend's Aspect invite at a season home's founding", () => {
     return vi.spyOn(identityClient, "joinedShare").mockResolvedValue(joined);
   };
   const cards = (page: HTMLElement) =>
-    [...page.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")].filter((button) =>
-      aspects.some(({ name: aspect }) => aspect === button.getAttribute("aria-label")),
+    [...page.querySelectorAll("button[aria-pressed], article")].filter((card) =>
+      aspects.some(({ name: aspect }) => aspect === card.getAttribute("aria-label")),
     );
   const named = (page: HTMLElement) => cards(page).map((card) => card.getAttribute("aria-label"));
   const chosen = (page: HTMLElement) =>
     cards(page)
       .filter((card) => card.getAttribute("aria-pressed") === "true")
       .map((card) => card.getAttribute("aria-label"));
-  const open = (page: HTMLElement) => cards(page).filter((card) => !card.disabled).length;
+  const open = (page: HTMLElement) => cards(page).filter((card) => card.matches("button:enabled")).length;
   const allOpen = (page: HTMLElement) => settled(() => expect(open(page)).toBe(aspects.length));
   const INVITED = words.aspectStep.invitedBy("Linden");
   const firstOrder = (aspect: AspectId) => ordersOfAspect(aspect)[0]!;

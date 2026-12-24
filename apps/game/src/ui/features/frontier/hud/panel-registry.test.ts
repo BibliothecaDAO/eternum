@@ -227,6 +227,8 @@ const LAB_DOORWAY_SWEEP = {
   devices: "doorway",
   ended: "doorway",
   founding: "doorway-founding",
+  "founding-refused": "doorway-founding",
+  "founding-number": "doorway-founding",
 } as const satisfies Record<LabDoorwayState, PanelSweepId>;
 
 const LAB_PAGE_SWEEP: Record<string, Record<string, PanelSweepId>> = {

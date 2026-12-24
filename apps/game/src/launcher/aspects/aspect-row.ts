@@ -39,7 +39,7 @@ export const aspectRow = (
       chosen: isChosen,
       corner:
         kept === null ? undefined : badge({ iconUrl: iconUrl(orderMeaning(kept)), size: "large", face: "outlined" }),
-      foot: members && membersLine(members(id)),
+      foot: members ? membersLine(members(id)) : undefined,
       press: choose ? () => choose(id) : undefined,
     });
   };
