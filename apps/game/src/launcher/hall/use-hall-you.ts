@@ -25,11 +25,9 @@ import { gloryRankOf } from "@/shell/glory-rank";
 import type { SeasonStanding } from "@/shell/profile/season-standing";
 import { questBonusOf, realmHomeOf, seasonTitle } from "@/shell/season";
 import { chooseSeason, ownEternalGlory, seasonRealm } from "@/shell/season-pick";
-import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
+import { mergeAspectRosters, racePlaceOf } from "@/shell/season-tab/glory-rows";
 import type { Rank } from "@/three/ui/parts/ranked-face";
 import { words } from "@/ui/design-system/kit/words";
-
-import { racePlaceOf } from "../race-rank";
 
 export interface HallPlayer {
   own: boolean;

@@ -356,6 +356,28 @@ it("rings the pictures on a Glory board by eternal Glory, whatever the season's,
   }
 });
 
+it("numbers a board's rows with Glory alone, a row at 0 keeping its player", async () => {
+  openShard();
+  const members = [
+    { rank: 1, owner: "0x510f", realm: 1, glory: 320 },
+    { rank: 2, owner: SEALED_OWNER, realm: 7, glory: 260 },
+    { rank: 3, owner: "0x4c22", realm: 9, glory: 0 },
+  ];
+  roster.byAspect = { 1: { total: 3, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
+  reads.directory = { data: { games: [] }, isError: false, isPending: false };
+  reads.settled = answered([endedRace()]);
+  const { container, unmount } = await mount(1440);
+  try {
+    await openBoard(container);
+    const rows = () => [...container.querySelectorAll('[data-roster="0"] ol > li')];
+    await vi.waitFor(() => expect(rows()).toHaveLength(3));
+    expect(rows().map((row) => row.textContent?.match(/^\d+/)?.[0] ?? null)).toEqual(["1", "2", null]);
+    expect(rows()[2]?.textContent).toContain("0");
+  } finally {
+    await unmount();
+  }
+});
+
 it("opens a player from a finished season's board on that season, and comes back to the same board", async () => {
   openShard();
   const members = [

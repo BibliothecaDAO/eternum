@@ -243,7 +243,10 @@ const labAspectRoster = (
       owner: held ? LAB_PLAYER : pick(index),
       home: held?.entity_id ?? realmId + 10_000,
       realmId: held?.realm_id ?? realmId,
-      glory: held && !ownHasGlory ? 0 : Math.max(10, Math.round((lead * (total - index)) / total / 10) * 10),
+      glory:
+        !ownHasGlory && aspectId === ownAspect && index >= ownSlot
+          ? 0
+          : Math.max(10, Math.round((lead * (total - index)) / total / 10) * 10),
     };
   });
   return {

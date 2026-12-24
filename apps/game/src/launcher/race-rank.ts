@@ -2,16 +2,7 @@ import { aspects } from "@bibliothecadao/types";
 
 import { type DirectoryGame, gameRefOf, isAspectSeason, useAllAspectRosters } from "@/shell/herald";
 import { seasonRealm } from "@/shell/season-pick";
-import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
-import { gloryOf } from "@/shell/season-tab/race-home";
-
-interface RosterPlace {
-  rank: number;
-  member: { glory: string };
-}
-
-export const racePlaceOf = (row: RosterPlace | undefined): number | null =>
-  row && gloryOf(row.member) > 0 ? row.rank : null;
+import { mergeAspectRosters, racePlaceOf } from "@/shell/season-tab/glory-rows";
 
 export const useRaceRank = (season: DirectoryGame | null): number | null => {
   const realm = season ? seasonRealm(season) : null;

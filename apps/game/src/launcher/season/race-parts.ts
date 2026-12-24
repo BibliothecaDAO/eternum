@@ -49,7 +49,7 @@ const BOARD_GAP = 12;
 const LIST_SIDES: UiInsets = [0, 16, 0, 5];
 const OWN_ROW_SIDES: UiInsets = [0, 22, 0, 8];
 const FEWEST_ROWS = 3;
-const isMedal = (rank: number): rank is 1 | 2 | 3 => rank >= 1 && rank <= 3;
+const isMedal = (rank: number | null): rank is 1 | 2 | 3 => rank !== null && rank >= 1 && rank <= 3;
 const BOARD_ROWS = { phone: 12, desktop: 10 } as const;
 const CARD_SIDES: UiInsets = [6, 10, 14, 10];
 const RACE_BAR = 7;
@@ -62,8 +62,10 @@ const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
 const rowsInSight = (phone: boolean, height: number | undefined): number =>
   height === undefined ? BOARD_ROWS[phone ? "phone" : "desktop"] : Math.max(FEWEST_ROWS, Math.floor(height / LIST_ROW));
 
+const rankText = (rank: number | null): string => (rank === null ? "" : formatExact(rank));
+
 const rankRoomOf = (rows: readonly RosterRow[]): number =>
-  Math.max(LEAST_RANK_ROOM, 2 + 9 * String(Math.max(...rows.map(({ rank }) => rank))).length);
+  Math.max(LEAST_RANK_ROOM, 2 + 9 * Math.max(...rows.map(({ rank }) => rankText(rank).length)));
 
 export const playersOf = ({ roster }: Pick<RaceBoard, "roster">): string | undefined =>
   roster.state === "ready" ? formatCount(roster.players, words.count.player) : undefined;
@@ -350,11 +352,14 @@ export const racePartsOf = (look: UiLook) => {
       ],
     });
 
-  const rankCell = (rank: number, width: number): UiBox =>
-    row([text(String(rank), TYPE.labelStrong, isMedal(rank) ? TONE.gold : TONE.muted, { lines: 1 })], {
-      width,
-      justify: "end",
-    });
+  const rankCell = (rank: number | null, width: number): UiBox =>
+    row(
+      [rank !== null && text(rankText(rank), TYPE.labelStrong, isMedal(rank) ? TONE.gold : TONE.muted, { lines: 1 })],
+      {
+        width,
+        justify: "end",
+      },
+    );
 
   const rankMark = (rank: number, { size = 24 }: { size?: 20 | 24 } = {}): UiBox => {
     const shown = isMedal(rank)
