@@ -1,4 +1,3 @@
-import { BiomeType } from "@bibliothecadao/types";
 import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, TorusGeometry, Vector3 } from "three";
 
 import { modelPath } from "@/three/utils/model-url";
@@ -6,7 +5,7 @@ import { modelPath } from "@/three/utils/model-url";
 import type { Pose } from "./camera-pose";
 import { floatMotes, rollMist } from "./dressing";
 import { landPlace } from "./land";
-import { type LandSet, type Piece, realmCastle, realmSupport, wobble } from "./land-set";
+import { type LandSet, type Piece, realmCastle, realmSupport } from "./land-set";
 import { castGlow } from "./glow";
 import { buildPier, hangLantern } from "./pier";
 import type { PlaceFiles } from "./place";
@@ -65,18 +64,10 @@ const rollBarrel = (size: number) => {
   barrel.scale.setScalar(size);
   return barrel;
 };
-const shore = (x: number, z: number) => 19 + Math.sin(x * 0.2) * 3 + wobble(x, z) * 0.6 + z;
-
 const merchantLand = (phone: boolean): LandSet => ({
-  key: "launcher-shop",
+  ground: "shop",
   mood: "blue",
   heart: [0, -10],
-  bounds: { col: [-26, 26], row: [-36, 14] },
-  biomeAt(x, z) {
-    const land = shore(x, z);
-    if (land < 0) return land > -1.6 ? BiomeType.Beach : BiomeType.TemperateDeciduousForest;
-    return land < 3 ? BiomeType.Ocean : BiomeType.DeepOcean;
-  },
   pieces: [
     put(modelPath("units/ship.glb"), phone ? 0.4 : -1.6, -8, 2.75, 4.6, -0.75),
     put(modelPath("units/ship.glb"), 9, -12, 2.6, 1.8, -0.3),

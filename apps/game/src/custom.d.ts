@@ -15,6 +15,32 @@ declare module "three/src/renderers/common/nodes/NodeManager.js" {
   }
 }
 
+declare module "three/src/renderers/common/Bindings.js" {
+  export default class Bindings {
+    constructor(
+      backend: unknown,
+      nodes: unknown,
+      textures: object,
+      attributes: unknown,
+      pipelines: object,
+      info: unknown,
+    );
+    getSharedBindGroup<Group extends object>(bindGroup: Group, renderContext?: object): Group;
+  }
+}
+
+declare module "three/src/renderers/common/Pipelines.js" {
+  export default class Pipelines {
+    isReady(renderObject: object): boolean;
+  }
+}
+
+declare module "three/src/renderers/webgl-fallback/WebGLBackend.js" {
+  export default class WebGLBackend {
+    createRenderPipeline(renderObject: object, promises: Promise<void>[] | null): void;
+  }
+}
+
 declare module "three/src/renderers/common/RenderObject.js" {
   /** What the WebGPU renderer keeps per drawn object and pass; it lives until the object or a material is disposed. */
   export default class RenderObject {

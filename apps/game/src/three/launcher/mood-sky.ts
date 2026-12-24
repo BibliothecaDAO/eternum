@@ -1,4 +1,12 @@
-import { type AmbientLight, Color, type DirectionalLight, type HemisphereLight, type Scene, Vector3 } from "three";
+import {
+  type AmbientLight,
+  Color,
+  type DirectionalLight,
+  type HemisphereLight,
+  type Scene,
+  Vector3,
+  Vector4,
+} from "three";
 import type Node from "three/src/nodes/core/Node.js";
 import {
   atan,
@@ -86,9 +94,15 @@ export class MoodSky {
       dot(normalize(outward.mul(vec3(1, 0, 1))), normalize(this.toSun.mul(vec3(1, 0, 1)))),
     );
     const air = mix(this.haze, uniform(colour(haze.warm ?? haze.color)), side);
-    const thick = float(1).sub(exp(max(far.sub(haze.from), 0).mul(-haze.density)));
-    const low = exp(max(positionWorld.y.sub(haze.low), 0).mul(-1.1)).mul(
-      float(1).sub(exp(max(far.sub(haze.from * 0.6), 0).mul(-haze.lowDensity))),
+    const {
+      x: from,
+      y: density,
+      z: floor,
+      w: lowDensity,
+    } = uniform(new Vector4(haze.from, haze.density, haze.low, haze.lowDensity));
+    const thick = float(1).sub(exp(max(far.sub(from), 0).mul(density.negate())));
+    const low = exp(max(positionWorld.y.sub(floor), 0).mul(-1.1)).mul(
+      float(1).sub(exp(max(far.sub(from.mul(0.6)), 0).mul(lowDensity.negate()))),
     );
     scene.fogNode = fog(air.add(this.glow.mul(warm.mul(0.35))) as never, max(thick, low).clamp(0, 0.985) as never);
   }
@@ -142,7 +156,8 @@ export class MoodSky {
       mx_fractal_noise_float(flat.add(shift).add(vec3(warp, warp.mul(0.4), 0)), 6, 2.05, 0.5);
     const puff = field(vec3(0)).toVar();
     const lean = field(vec3(this.toSun.x.mul(0.3), 0.32, 0)).toVar();
-    const bank = smoothstep(clouds.height + 0.3, clouds.height * 0.4, up).mul(clouds.amount);
+    const height = uniform(clouds.height);
+    const bank = smoothstep(height.add(0.3), height.mul(0.4), up).mul(uniform(clouds.amount));
     const body = smoothstep(float(0.3).sub(bank.mul(0.5)), float(0.55).sub(bank.mul(0.5)), puff);
     return vec2(body, smoothstep(-0.28, 0.3, puff.sub(lean)).mul(0.8)) as unknown as Node<"vec2">;
   }

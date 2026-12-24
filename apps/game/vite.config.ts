@@ -15,6 +15,7 @@ import { createPwaReleasePlugin } from "./build/pwa-release";
 import { appIdentity, appIdentityHtml } from "./build/app-identity-html";
 import { STAGING_ORIGIN } from "./src/config/app-address";
 import { hashedModels } from "./build/hashed-models";
+import { makeLauncherGrounds, servedLauncherGrounds } from "./build/launcher-grounds";
 import { assetLinks } from "./build/asset-links";
 import { labArtwork } from "./build/lab-artwork";
 import { isDevEnvironment } from "./src/shell/frame/environment";
@@ -35,7 +36,8 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
     refuseRetiredVariables(),
     refuseStalePackages(resolve(__dirname, "../..")),
     labArtwork(isDevEnvironment(appEnv.VITE_PUBLIC_ENVIRONMENT)),
-    hashedModels(),
+    hashedModels(makeLauncherGrounds),
+    servedLauncherGrounds(),
     assetLinks(),
     appIdentityHtml(identity),
     svgr({ dimensions: false, svgo: false, typescript: true }),

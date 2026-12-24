@@ -322,3 +322,23 @@ it("lets the match open when it is ready before the gate stands", async () => {
   await vi.waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
   launcher.leaveLand();
 });
+
+it("keeps the first place covered until everything it shows is drawn, and waits for no later place", async () => {
+  const screen = appScreen([]);
+  let isDrawn = () => {};
+  screen.interface.drawnWhole = () => new Promise<void>((resolve) => (isDrawn = resolve));
+  const launcher = new Launcher(screen, "/emblem.png");
+  const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
+  const stood: Scene[] = [];
+  const stands = ({ scene }: { scene: Scene }) => void stood.push(scene);
+  const opened = vi.fn();
+  const first = launcher.goTo(home, { stands }).then(opened);
+  await vi.waitFor(() => expect(stood).toEqual([home.scene]));
+  expect([screen.travel.isCovered, opened.mock.calls.length]).toEqual([true, 0]);
+  isDrawn();
+  await first;
+  expect(screen.travel.isCovered).toBe(false);
+  await launcher.goTo(shop, { stands });
+  expect(stood).toEqual([home.scene, shop.scene]);
+  launcher.leaveLand();
+});

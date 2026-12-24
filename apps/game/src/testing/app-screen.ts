@@ -14,6 +14,8 @@ export const appScreen = (drawn: Scene[]) =>
       advance: () => {},
       prepareFrame: () => {},
       readyTravel: async () => {},
+      drawnWhole: async () => {},
+      nextPaint: async () => {},
       showTravel: () => {},
       renderCovered: () => {},
       renderFrame: ({ mainScene }: { mainScene: Scene }) => drawn.push(mainScene),

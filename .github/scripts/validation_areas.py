@@ -250,6 +250,7 @@ AREAS = {
         "apps/game/build/pwa-assets.mjs",
         "apps/game/build/pwa-release.ts",
         "apps/game/build/hashed-models.ts",
+        "apps/game/build/launcher-grounds.ts",
         "apps/game/build/asset-links.ts",
         "apps/game/build/lab-artwork.ts",
         "apps/game/build/app-identity-html.ts",

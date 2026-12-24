@@ -1,4 +1,4 @@
-import { BiomeType, TroopType } from "@bibliothecadao/types";
+import { TroopType } from "@bibliothecadao/types";
 import { CylinderGeometry, Vector3 } from "three";
 
 import { finishedMesh } from "@/three/structures/procgen-finish";
@@ -10,7 +10,8 @@ import { SIDE_HEX } from "@/tokens";
 import type { Pose } from "./camera-pose";
 import { castShafts, floatMotes, growMeadow, layCobbles, raiseBanner, standBrazier } from "./dressing";
 import { landPlace } from "./land";
-import { type LandSet, type Piece, reach, realmSupport, type Spot, wobble } from "./land-set";
+import { inlandAt, type Spot, STANDS } from "./grounds";
+import { type LandSet, type Piece, realmSupport } from "./land-set";
 
 const { Knight, Archer, Paladin } = TroopType;
 const STONES = ["#a9a4a0", "#98938f", "#b8b2aa", "#8c8784"] as const;
@@ -19,7 +20,7 @@ const SIDE = 2.15;
 
 const house = (path: string, x: number, z: number, yaw: number): Piece => ({
   path,
-  hex: [0, 0],
+  hex: STANDS.keep,
   building: true,
   nudge: [x, z],
   yaw,
@@ -125,29 +126,19 @@ const guard = (id: number, category: TroopType, nudge: Spot) => ({
   id,
   category,
   nudge,
-  hex: [0, 0] as const,
+  hex: STANDS.keep,
   yaw: 0.1,
   color: SIDE_HEX.own,
 });
 
 const FOUNDING_LAND: LandSet = {
-  key: "launcher-first-stones",
+  ground: "first-stones",
   mood: "gold",
-  bounds: { col: [-26, 26], row: [-26, 22] },
   open: (x) => (x < -26 ? 0.12 : Math.min(1, 0.12 + (x + 26) / 34)),
-  biomeAt(x, z) {
-    const west = x + z * 0.12 + wobble(x, z) * 0.8;
-    if (west < -15) return BiomeType.DeepOcean;
-    if (west < -9.9) return BiomeType.Ocean;
-    if (west < -8.4) return BiomeType.Beach;
-    if (reach(x, z, 0, 1.5) < 8.6) return BiomeType.Grassland;
-    return z < -14 ? BiomeType.Taiga : BiomeType.TemperateDeciduousForest;
-  },
-  clear: (x, z) => Math.hypot(x, z - 1) < 7,
   pieces: [
     house(realmSupport("supply-yard"), 4.4, -1.7, -0.5),
     house(realmSupport("scouts-lodge"), -4.4, -1.9, 0.5),
-    { path: modelPath("units/ship.glb"), hex: [-6, -3], yaw: 0.7, scale: 1.5 },
+    { path: modelPath("units/ship.glb"), hex: STANDS.ship, yaw: 0.7, scale: 1.5 },
   ],
   troops: [guard(1, Knight, [0.05, 3.7]), guard(2, Archer, [-1, 3.45]), guard(3, Paladin, [1.1, 3.4])],
   towers: [],
@@ -194,14 +185,13 @@ const FOUNDING_LAND: LandSet = {
         phone ? 9000 : 14000,
         { root: "#5f8a30", tip: "#a5c850", dry: "#dcc766", height: 0.17, shine: 0.7 },
         (x, z) => {
-          const west = x + z * 0.12 + wobble(x, z) * 0.8;
           const built =
             Math.hypot(x, z) < 2.6 ||
             (z > 1 && Math.abs(x - lane(z)) < 0.62) ||
             Math.hypot(x - 4.4, z + 1.7) < 1.2 ||
             Math.hypot(x + 4.4, z + 1.9) < 1.2 ||
             (Math.abs(x) < 1.8 && z < 0 && z > -3.2);
-          return built || west < -7.8 ? null : heightAt(x, z);
+          return built || inlandAt(x, z) < -7.8 ? null : heightAt(x, z);
         },
         toSun,
       ),

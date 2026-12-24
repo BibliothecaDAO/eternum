@@ -14,6 +14,7 @@ import {
   SphereGeometry,
   SRGBColorSpace,
   TextureLoader,
+  Vector2,
   Vector3,
 } from "three";
 import {
@@ -30,11 +31,14 @@ import {
   smoothstep,
   texture,
   time,
+  uniform,
   uv,
   vec3,
   sin,
 } from "three/tsl";
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from "three/webgpu";
+
+import { tint } from "@/three/utils/tint";
 
 const random = (seed: number) => {
   let state = seed;
@@ -120,17 +124,14 @@ export function growMeadow(
   const sway = sin(time.mul(1.6).add(positionWorld.x.mul(0.5)).add(positionWorld.z.mul(0.35)))
     .mul(0.6)
     .add(sin(time.mul(3.1).add(float(instanceIndex).mul(1.7))).mul(0.25));
-  material.positionNode = positionLocal.add(vec3(sway.mul(tip.mul(tip)).mul(look.height * 0.28), 0, 0));
+  material.positionNode = positionLocal.add(vec3(sway.mul(tip.mul(tip)).mul(uniform(look.height * 0.28)), 0, 0));
   const patch = smoothstep(-0.1, 0.5, mx_fractal_noise_float(positionWorld.xz.mul(0.35), 2));
-  const ripe = mix(color(look.tip), color(look.dry), patch.mul(0.75).add(hash(instanceIndex).mul(0.25)));
-  const tone = mix(color(look.root), ripe, tip);
+  const ripe = mix(tint(look.tip), tint(look.dry), patch.mul(0.75).add(hash(instanceIndex).mul(0.25)));
+  const tone = mix(tint(look.root), ripe, tip);
   material.colorNode = tone;
   const away = positionWorld.sub(cameraPosition).normalize();
-  const through = away
-    .dot(vec3(toSun.x, toSun.y, toSun.z))
-    .max(0)
-    .pow(3);
-  material.emissiveNode = ripe.mul(tip.mul(tip)).mul(through.mul(look.shine));
+  const through = away.dot(uniform(toSun.clone())).max(0).pow(3);
+  material.emissiveNode = ripe.mul(tip.mul(tip)).mul(through.mul(uniform(look.shine)));
   const spots: Matrix4[] = [];
   for (let tries = 0; tries < count * 4 && spots.length < count; tries++) {
     const turn = next() * Math.PI * 2;
@@ -164,26 +165,28 @@ export function floatMotes(
   const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
   const seed = float(instanceIndex);
   const [a, b, c, d] = [0, 1, 2, 3].map((salt) => hash(seed.add(salt * 917)));
-  const drift = time.mul(look.rise).mul(c!.mul(0.6).add(0.7));
+  const reach = uniform(size.clone());
+  const flicker = uniform(look.flicker);
+  const drift = time.mul(uniform(look.rise)).mul(c!.mul(0.6).add(0.7));
   const at = vec3(
     a!
       .sub(0.5)
-      .mul(size.x)
+      .mul(reach.x)
       .add(sin(time.mul(0.5).add(d!.mul(40))).mul(0.3)),
-    b!.add(drift).fract().mul(size.y),
+    b!.add(drift).fract().mul(reach.y),
     c!
       .sub(0.5)
-      .mul(size.z)
+      .mul(reach.z)
       .add(sin(time.mul(0.37).add(a!.mul(40))).mul(0.3)),
   );
-  material.positionNode = at.add(vec3(centre.x, centre.y, centre.z)) as never;
-  material.scaleNode = d!.mul(0.8).add(0.35).mul(look.size) as never;
+  material.positionNode = at.add(uniform(centre.clone())) as never;
+  material.scaleNode = d!.mul(0.8).add(0.35).mul(uniform(look.size)) as never;
   const soft = smoothstep(0.5, 0.0, uv().sub(0.5).length());
   const fade = smoothstep(0, 0.12, b!.add(drift).fract()).mul(smoothstep(1, 0.75, b!.add(drift).fract()));
   const blink = sin(time.mul(d!.mul(2).add(1)).add(a!.mul(60)))
-    .mul(look.flicker)
-    .add(1 - look.flicker);
-  material.colorNode = color(look.color).mul(look.power);
+    .mul(flicker)
+    .add(flicker.oneMinus());
+  material.colorNode = tint(look.color, look.power);
   material.opacityNode = soft.mul(soft).mul(fade).mul(blink);
   const motes = new InstancedMesh(new PlaneGeometry(1, 1), material as never, count);
   const still = new Matrix4();
@@ -212,7 +215,7 @@ export function castShafts(
       vec3(
         uv()
           .x.mul(3)
-          .add(index * 3.7),
+          .add(uniform(index * 3.7)),
         uv().y.mul(1.2).sub(time.mul(0.03)),
         time.mul(0.05),
       ),
@@ -220,7 +223,7 @@ export function castShafts(
     )
       .mul(0.5)
       .add(0.7);
-    material.colorNode = color(look.color).mul(look.power);
+    material.colorNode = tint(look.color, look.power);
     material.opacityNode = across.mul(across).mul(along).mul(dust);
     const along3 = to.clone().sub(from);
     const beam = new Mesh(new PlaneGeometry(wide, along3.length()), material);
@@ -239,15 +242,9 @@ export function rollMist(
   const group = new Group();
   for (const [index, { at, wide, tall }] of banks.entries()) {
     const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+    const place = uniform(index);
     const wisps = mx_fractal_noise_float(
-      vec3(
-        uv()
-          .x.mul(3.2)
-          .add(index * 5.1)
-          .add(time.mul(0.03)),
-        uv().y.mul(1.8),
-        time.mul(0.04).add(index),
-      ),
+      vec3(uv().x.mul(3.2).add(place.mul(5.1)).add(time.mul(0.03)), uv().y.mul(1.8), time.mul(0.04).add(place)),
       4,
     )
       .mul(0.75)
@@ -256,9 +253,9 @@ export function rollMist(
       .mul(smoothstep(1, 0.7, uv().x))
       .mul(smoothstep(0, 0.35, uv().y))
       .mul(smoothstep(1, 0.35, uv().y));
-    material.colorNode = color(look.color);
-    material.opacityNode = edge.mul(wisps.clamp(0, 1)).mul(look.power);
-    material.scaleNode = vec3(wide, tall, 1).xy as never;
+    material.colorNode = tint(look.color);
+    material.opacityNode = edge.mul(wisps.clamp(0, 1)).mul(uniform(look.power));
+    material.scaleNode = uniform(new Vector2(wide, tall)) as never;
     const bank = new Mesh(new PlaneGeometry(1, 1), material as never);
     bank.position.copy(at);
     bank.frustumCulled = false;
@@ -314,13 +311,8 @@ export async function raiseBanner(emblemUrl: string, cloth: string, size: number
   const trim = smoothstep(0.43, 0.445, uv().x.sub(0.5).abs())
     .add(smoothstep(0.955, 0.962, uv().y))
     .clamp(0, 1);
-  const dyed = mix(color(cloth), color(HEM), trim);
-  const through = positionWorld
-    .sub(cameraPosition)
-    .normalize()
-    .dot(vec3(light.x, light.y, light.z))
-    .max(0)
-    .pow(2);
+  const dyed = mix(tint(cloth), color(HEM), trim);
+  const through = positionWorld.sub(cameraPosition).normalize().dot(uniform(light.clone())).max(0).pow(2);
   const folds = sin(uv().x.mul(14).add(down.mul(3)))
     .mul(0.07)
     .add(0.96);
@@ -359,16 +351,16 @@ export function lightFire(
     smoothstep(0, 0.1, uv().y),
   );
   const heat = shape.mul(uv().y.oneMinus().mul(1.2).add(lick.mul(0.5)).add(0.25)).clamp(0, 1);
-  flames.colorNode = mix(color(tone.deep).mul(2.2), color(tone.bright).mul(4), heat);
+  flames.colorNode = mix(tint(tone.deep, 2.2), tint(tone.bright, 4), heat);
   flames.opacityNode = heat.mul(shape);
-  flames.scaleNode = vec3(size, size * 1.5, 1).xy as never;
+  flames.scaleNode = uniform(new Vector2(size, size * 1.5)) as never;
   const fire = new Mesh(new PlaneGeometry(1, 1), flames as never);
   fire.position.y = size * 0.62;
   const halo = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false });
   const glow = smoothstep(0.5, 0, uv().sub(0.5).length());
-  halo.colorNode = color(tone.deep).mul(sin(time.mul(9)).mul(0.06).add(0.9));
+  halo.colorNode = tint(tone.deep).mul(sin(time.mul(9)).mul(0.06).add(0.9));
   halo.opacityNode = glow.mul(glow).mul(glow).mul(0.5);
-  halo.scaleNode = vec3(size * 7, size * 7, 1).xy as never;
+  halo.scaleNode = uniform(new Vector2(size * 7, size * 7)) as never;
   const aura = new Mesh(new PlaneGeometry(1, 1), halo as never);
   aura.position.y = size * 0.6;
   for (const part of [fire, aura]) {

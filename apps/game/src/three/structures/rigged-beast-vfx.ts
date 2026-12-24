@@ -35,6 +35,7 @@ import {
 import { MeshBasicNodeMaterial } from "three/webgpu";
 
 import type { SceneLight } from "../scene-light";
+import { tint } from "../utils/tint";
 
 const AIM_TMP = new Vector3();
 
@@ -186,10 +187,10 @@ export class GlowOrb {
   constructor(colours: SpellColours) {
     const geometry = new SphereGeometry(1, 24, 16);
     const glow = createEffectMaterial("rigged-orb-glow", AdditiveBlending);
-    glow.colorNode = color(colours.halo);
+    glow.colorNode = tint(colours.halo);
     glow.opacityNode = facing.pow(2.4).mul(0.55).mul(this.power.node);
     const heart = createEffectMaterial("rigged-orb-heart", AdditiveBlending);
-    heart.colorNode = mix(color(colours.body), color(colours.core), facing.pow(2));
+    heart.colorNode = mix(tint(colours.body), tint(colours.core), facing.pow(2));
     heart.opacityNode = facing.pow(1.5).mul(this.power.node);
 
     this.meshes = [new Mesh(geometry, glow), new Mesh(geometry, heart)];
@@ -252,11 +253,11 @@ export class NovaBeam {
     );
 
     const halo = createEffectMaterial("rigged-beam-halo", AdditiveBlending);
-    halo.colorNode = color(colours.halo);
+    halo.colorNode = tint(colours.halo);
     halo.opacityNode = facing.pow(2.2).mul(0.32).mul(ends).mul(this.power.node);
 
     const sheath = createEffectMaterial("rigged-beam-sheath", AdditiveBlending);
-    sheath.colorNode = mix(mix(color(colours.body), color(colours.core), stream.pow(3)), color(colours.halo), coils);
+    sheath.colorNode = mix(mix(tint(colours.body), tint(colours.core), stream.pow(3)), tint(colours.halo), coils);
     sheath.opacityNode = facing
       .oneMinus()
       .pow(1.3)
@@ -267,11 +268,11 @@ export class NovaBeam {
       .clamp(0, 1);
 
     const shock = createEffectMaterial("rigged-beam-shock", AdditiveBlending);
-    shock.colorNode = mix(color(colours.body), color(colours.core), rings);
+    shock.colorNode = mix(tint(colours.body), tint(colours.core), rings);
     shock.opacityNode = rings.mul(facing.oneMinus().pow(0.7)).mul(0.9).mul(ends).mul(this.power.node);
 
     const rod = createEffectMaterial("rigged-beam-rod", AdditiveBlending);
-    rod.colorNode = color(colours.core);
+    rod.colorNode = tint(colours.core);
     rod.opacityNode = facing.pow(2.6).mul(ends).mul(this.power.node);
 
     this.meshes = [
@@ -351,7 +352,7 @@ export class LightningArc {
     const material = createEffectMaterial("rigged-lightning", AdditiveBlending);
     const across = uv().x.mul(2).sub(1).abs().oneMinus();
     const core = uv().y;
-    material.colorNode = mix(mix(color(colours.halo), color(colours.body), across.pow(2)), color(colours.core), core);
+    material.colorNode = mix(mix(tint(colours.halo), tint(colours.body), across.pow(2)), tint(colours.core), core);
     material.opacityNode = mix(across.pow(2).mul(0.6), across.pow(0.8), core).mul(this.power.node);
     this.mesh = new Mesh(geometry, material);
     this.mesh.frustumCulled = false;
@@ -487,7 +488,7 @@ export class GroundGlow {
     const radius = centred.length();
     const fingers = turbulence(vec3(centred.x.mul(2.6), centred.y.mul(2.6), this.time.mul(0.9)));
     const reach = smoothstep(fingers.mul(0.75).add(0.25), float(0.05), radius);
-    material.colorNode = mix(color(colours.halo), color(colours.core), radius.oneMinus().pow(2.5));
+    material.colorNode = mix(tint(colours.halo), tint(colours.core), radius.oneMinus().pow(2.5));
     material.opacityNode = reach.mul(fingers.mul(0.7).add(0.3)).mul(this.power.node).clamp(0, 1);
     this.mesh = new Mesh(geometry, material);
     this.mesh.frustumCulled = false;
@@ -540,7 +541,7 @@ export class EffectLight {
     material.blendSrc = DstColorFactor;
     material.blendDst = OneFactor;
     const falloff = uv().sub(0.5).mul(2).length().oneMinus().clamp(0, 1).pow(3);
-    material.colorNode = color(look.colour).mul(falloff).mul(look.poolStrength).mul(this.power.node);
+    material.colorNode = tint(look.colour, look.poolStrength).mul(falloff).mul(this.power.node);
     this.pool = new Mesh(geometry, material);
     this.pool.frustumCulled = false;
     this.pool.renderOrder = 30;

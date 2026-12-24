@@ -1,3 +1,4 @@
+import { faultInThePicture } from "../drawn-place.mjs";
 import { balanceChange, troopChange } from "../lab-answers.mjs";
 import {
   ASPECT_KNIGHT_SKINS,
@@ -1197,24 +1198,74 @@ function onTheAppPage({ played }) {
   return completed({ by: played.by, path: played.path });
 }
 
+const KIT_PICTURES_LOADED = `JSON.stringify(JSON.parse(window.__playtest.read(performance.now())).resources
+  .filter(({ url }) => url.startsWith("/images/kit/"))
+  .map(({ url, start, end }) => ({ url, start, end })))`;
+
+const FIRST_SCREEN_LIFTED = `JSON.stringify(performance.getEntriesByType("mark")
+  .find(({ name }) => name.startsWith("place:opened-with:"))?.startTime ?? null)`;
+
+export function faultAsTheScreenLifted(liftedAt, pictures) {
+  if (liftedAt === null) return "the client did not report when the first screen lifted";
+  if (!pictures.length) return "the page loaded no picture of the kit";
+  const late = pictures.filter(({ url, start, end }) => start < liftedAt && end > liftedAt && !url.includes("/order-"));
+  return late.length
+    ? `the first screen lifted before ${late.length} of the pictures it asked for were there: ${late[0].url}`
+    : null;
+}
+
 const PLACES_ENTERED = `JSON.stringify(performance.getEntriesByType("mark")
   .map(({ name }) => name)
   .filter((name) => name.startsWith("place:")))`;
 
 const OPENED_WITH = "place:opened-with:";
+const HELD_AS_THE_SCREEN_LIFTED = `JSON.stringify((() => {
+  const lift = performance.getEntriesByType("mark").find(({ name }) => name.startsWith("${OPENED_WITH}"));
+  return {
+    isPhone: /Android/.test(navigator.userAgent),
+    places: lift?.name.slice("${OPENED_WITH}".length).split(",") ?? [],
+    bytes: lift?.detail?.graphicsBytes ?? 0,
+  };
+})())`;
+const MB = 1024 * 1024;
+export const PHONE_GRAPHICS_BUDGET_MB = 125;
 
-export function faultOnTheWayIn(entered) {
+export function faultInWhatAPhoneHolds({ isPhone, places, bytes }) {
+  if (!isPhone) return null;
+  if (!bytes) return "the client did not report what it held on the graphics chip as the first screen lifted";
+  if (places.join() !== "home") return `a phone's first screen waits for Home alone, not for ${places.join(", ")}`;
+  const heldMb = Math.round(bytes / MB);
+  return heldMb > PHONE_GRAPHICS_BUDGET_MB
+    ? `a phone holds ${heldMb} MB on the graphics chip as the first screen lifts, over ${PHONE_GRAPHICS_BUDGET_MB} MB`
+    : null;
+}
+
+export function faultOnTheWayIn(entered, isPhone) {
   const opened = entered.find((name) => name.startsWith(OPENED_WITH));
   if (!opened) return "the client did not report which places stood as the first screen lifted";
-  if (!opened.slice(OPENED_WITH.length).split(",").includes("islands"))
+  if (!isPhone && !opened.slice(OPENED_WITH.length).split(",").includes("islands"))
     return `the first screen lifted before Games stood: ${opened}`;
   const givenBack = entered.indexOf("place:given-back");
   const held = givenBack === -1 ? entered : entered.slice(0, givenBack);
-  const waited = held.filter((name) => name.startsWith("place:waited:") && name !== "place:waited:gate");
+  const mayBeWaitedFor = ["place:waited:gate", ...(isPhone ? ["place:waited:islands"] : [])];
+  const waited = held.filter((name) => name.startsWith("place:waited:") && !mayBeWaitedFor.includes(name));
   return waited.length ? `the player waited for a place on the way to the game: ${waited.join(", ")}` : null;
 }
 
-async function resumeFromHome({ browser, owner }) {
+const HOME_IS_UNCOVERED = `JSON.stringify(
+  document.documentElement.dataset.place === "home" && !document.documentElement.dataset.bootCover,
+)`;
+
+async function seeHomeDrawn({ browser, extraScreenshot }) {
+  if (!(await readUntil(() => browser.read(HOME_IS_UNCOVERED), Boolean, SHEET_WAIT_MS * 6)))
+    throw new Error("the first screen never lifted off Home");
+  const fault = await faultInThePicture(extraScreenshot("home"), "Home");
+  if (fault) throw new Error(fault);
+}
+
+async function resumeFromHome(context) {
+  const { browser, owner } = context;
+  await seeHomeDrawn(context);
   const entry = await findGameEntry(browser, owner, SHEET_WAIT_MS * 6, LAB_FROM_HOME);
   browser.run(["click", ENTRY_BUTTON]);
   const onMap = await arrives(browser, "Map", "map");
@@ -1223,7 +1274,11 @@ async function resumeFromHome({ browser, owner }) {
     (shown) => shown?.labels > 0,
     LABELS_WAIT_MS,
   );
-  const fault = faultOnTheWayIn(browser.read(PLACES_ENTERED));
+  const atTheLift = browser.read(HELD_AS_THE_SCREEN_LIFTED);
+  const fault =
+    faultOnTheWayIn(browser.read(PLACES_ENTERED), atTheLift.isPhone) ??
+    faultInWhatAPhoneHolds(atTheLift) ??
+    faultAsTheScreenLifted(browser.read(FIRST_SCREEN_LIFTED), browser.read(KIT_PICTURES_LOADED));
   if (fault) throw new Error(fault);
   return { entry: entry.entry, onMap, labels };
 }

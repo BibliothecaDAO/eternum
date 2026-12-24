@@ -1,4 +1,4 @@
-import { aspects, BiomeType } from "@bibliothecadao/types";
+import { aspects } from "@bibliothecadao/types";
 import { DirectionalLight, InstancedMesh, Matrix4, type Object3D, Scene } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -11,7 +11,10 @@ import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import { SHIPPED_FLORA_SPECIES } from "@/three/terrain/terrain-prop-catalog";
 import { createTerrainPropCatalogFixture } from "@/three/terrain/verification/terrain-prop-catalog-fixture";
 import { gltfLoader } from "@/three/utils/gltf-loader";
+import { modelPath } from "@/three/utils/model-url";
 
+import { growthFile, landFile, packGrowth, packLand } from "./ground-file";
+import { groundRequest } from "./grounds";
 import { landPlace } from "./land";
 import type { LandSet } from "./land-set";
 import type { PlaceBuilding } from "./place";
@@ -22,7 +25,6 @@ vi.setConfig({ testTimeout: 30_000 });
 class PageBuilderOnThisThread extends EventTarget {
   postMessage(asked: { id: number; kind: string; request: never; instances: never }) {
     const { id, kind, request, instances } = asked;
-    if (kind === "leave") return;
     const data =
       kind === "fog-mask"
         ? { id, kind, fogMask: buildTerrainFogMask(instances) }
@@ -83,10 +85,8 @@ it.each([85, GOAL])("raises the Season towers to %s while the page is open on We
 });
 
 const MEADOW: LandSet = {
-  key: "test-meadow",
+  ground: "hall",
   mood: "gold",
-  bounds: { col: [-1, 1], row: [-1, 1] },
-  biomeAt: () => BiomeType.Grassland,
   pieces: [],
   troops: [],
   towers: [],
@@ -94,8 +94,18 @@ const MEADOW: LandSet = {
   dress: async () => {},
 };
 
+const serveMeadow = async () => {
+  const page = prepareTerrainPage(groundRequest("hall"));
+  const served = new Map([
+    [modelPath(landFile("hall")), await packLand(page)],
+    [modelPath(growthFile("hall")), await packGrowth(page)],
+  ]);
+  vi.stubGlobal("fetch", async (url: string) => new Response(served.get(url)));
+};
+
 const sunOver = async (chosen: GraphicsPreferences | null) => {
   onWebGL2(chosen);
+  await serveMeadow();
   vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path) => {
     const [id] = Object.entries(SHIPPED_FLORA_SPECIES).find(([, species]) => species.path === path)!;
     const flora = createTerrainPropCatalogFixture().getObjectByName(id)!;
