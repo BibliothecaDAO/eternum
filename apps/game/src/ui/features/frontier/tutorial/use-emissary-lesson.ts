@@ -26,6 +26,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const openFrames = useOpenFrames();
   const framesOpen = openFrames.map((frame) => frame.opening).join();
   const [expandedAt, setExpandedAt] = useState<string | null>(null);
+  const [enemySeenOn, setEnemySeenOn] = useState<OpeningMoment | null>(null);
   useRetireConfirmed(shown);
   if (!shown) return null;
   const { moment, rules, status, phone, dismiss, show, skipAll } = shown;
@@ -73,7 +74,13 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
       "data-tutorial-status": status,
       "data-tutorial-form": form,
     },
-    show,
+    show:
+      show && enemySeenOn !== moment
+        ? () => {
+            show();
+            setEnemySeenOn(moment);
+          }
+        : undefined,
     unfold: () => setExpandedAt(foldedAt),
     close: dismiss,
   };

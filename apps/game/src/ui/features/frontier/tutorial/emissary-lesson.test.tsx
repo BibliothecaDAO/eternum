@@ -10,7 +10,6 @@ import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
-import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 import { OPENING, OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
@@ -145,12 +144,17 @@ describe("the tutorial's lesson", () => {
     expect(asksWhatToDo()).toBe(words.opening.actions["day-end"]);
   });
 
-  it("shows the enemy from its own button, in the arrow's place", () => {
+  it("shows the enemy from its own button, then gives the arrow back so the lesson and Skip stay in reach", () => {
     const show = vi.fn();
-    teach({ moment: "attack", show });
+    teach({ moment: "attack", show, phone: true });
     expect(button(words.opening.showLesson)).toBeUndefined();
     press(words.opening.showEnemy);
     expect(show).toHaveBeenCalledOnce();
+    expect(button(words.opening.showEnemy)).toBeUndefined();
+    press(words.opening.showLesson);
+    expect(asksWhatToDo()).toBe(words.opening.actions.attack.phone);
+    press(words.opening.skipTutorial);
+    expect(dock()!.textContent).toContain(words.opening.skipFinal);
   });
 
   it("stays open as the player opened it while the card under it changes its sentence", () => {
