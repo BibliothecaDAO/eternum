@@ -41,7 +41,7 @@ import { VILLAGE_CELL, VILLAGE_PAVED, type TerrainVillageMap } from "./terrain-v
 import { VILLAGE_GATE_ROAD, VILLAGE_PATH } from "./village-lanes";
 import { terrainBiomeTones, type TerrainGround } from "./terrain-palette";
 
-const GroundSurface = struct({ albedo: "vec3", slope: "vec2", gloss: "float", glow: "vec3" });
+const GroundSurface = struct({ albedo: "vec3", slope: "vec2", gloss: "float", glow: "vec3", paved: "float" });
 
 export interface GroundSurfaceInput {
   biomeMap: Texture;
@@ -208,12 +208,16 @@ export function groundSurface(input: GroundSurfaceInput) {
 
     const wet = smoothstep(TERRAIN_WATER_LEVEL + 0.05, TERRAIN_WATER_LEVEL, input.world.y);
     albedo.mulAssign(mix(1, 0.74, wet));
+    const paved = float(0).toVar();
     if (villageMap) {
       If(villageMap.paving.greaterThanEqual(0), () => {
-        albedo.assign(villageGround(villageMap, at, albedo));
+        const local = nearestHexLocalPosition(at).toVar();
+        const texel = textureLoad(villageMap.texture, biomeMapCoordOf(hexCellOfMiddle(at.sub(local)))).toVar();
+        paved.assign(villageFlag(texel, VILLAGE_PAVED));
+        albedo.assign(villageGround(villageMap, { at, local, texel, paved }, albedo));
       });
     }
-    return GroundSurface(albedo, slope.mul(input.top), gloss, glow.mul(input.top));
+    return GroundSurface(albedo, slope.mul(input.top), gloss, glow.mul(input.top), paved);
   })();
 }
 
@@ -256,11 +260,20 @@ function paving(at: Node<"vec2">, tier: Node<"float">): Node<"vec3"> {
   })();
 }
 
-function villageGround(village: TerrainVillageMap, at: Node<"vec2">, albedo: Node<"vec3">): Node<"vec3"> {
-  const texel = textureLoad(village.texture, biomeMapCoordAt(at));
+interface VillagePoint {
+  at: Node<"vec2">;
+  local: Node<"vec2">;
+  texel: Node<"vec4">;
+  paved: Node<"float">;
+}
+
+function villageGround(
+  village: TerrainVillageMap,
+  { at, local, texel, paved }: VillagePoint,
+  albedo: Node<"vec3">,
+): Node<"vec3"> {
   const flagged = (bit: number) => villageFlag(texel, bit).greaterThan(0.5);
   const lanes = texel.g.mul(255).round();
-  const local = nearestHexLocalPosition(at);
   const turn = atan(local.y, local.x)
     .sub(Math.PI / 6)
     .add(Math.PI * 2)
@@ -284,7 +297,7 @@ function villageGround(village: TerrainVillageMap, at: Node<"vec2">, albedo: Nod
     sway.add(VILLAGE_PATH.halfWidth),
   );
   const road = roadSurface(surface, tier, fromRoad, sway.add(VILLAGE_GATE_ROAD.halfWidth));
-  const withFloor = mix(albedo, surface, villageFlag(texel, VILLAGE_PAVED));
+  const withFloor = mix(albedo, surface, paved);
   return mix(mix(withFloor, lane.colour, lane.cover), road.colour, road.cover);
 }
 
@@ -294,29 +307,23 @@ function roadSurface(
   fromCentre: Node<"float">,
   width: Node<"float">,
 ): { colour: Node<"vec3">; cover: Node<"float"> } {
-  const kerb = softBelow(fromCentre, width).sub(softBelow(fromCentre, width.sub(VILLAGE_PATH.kerb)));
+  const soft = softnessOf(fromCentre).toVar();
+  const cover = softBelow(fromCentre, width, soft).toVar();
+  const kerb = cover.sub(softBelow(fromCentre, width.sub(VILLAGE_PATH.kerb), soft));
   const rutted = step(tier, float(1.5));
-  const ruts = softBelow(fromCentre.sub(width.mul(0.48)).abs(), float(0.012)).mul(rutted);
+  const fromRut = fromCentre.sub(width.mul(0.48)).abs();
+  const ruts = softBelow(fromRut, float(0.012), softnessOf(fromRut)).mul(rutted);
   const shade = kerb.mul(0.32).add(ruts.mul(0.22));
-  return { colour: surface.mul(float(1).sub(shade)), cover: softBelow(fromCentre, width) };
-}
-
-export function pavedVillageGround(village: TerrainVillageMap, at: Node<"vec2">): Node<"float"> {
-  return Fn(() => {
-    const paved = float(0).toVar();
-    If(village.paving.greaterThanEqual(0), () => {
-      paved.assign(villageFlag(textureLoad(village.texture, biomeMapCoordAt(at)), VILLAGE_PAVED));
-    });
-    return paved;
-  })();
+  return { colour: surface.mul(float(1).sub(shade)), cover };
 }
 
 function villageFlag(texel: Node<"vec4">, bit: number): Node<"float"> {
   return floor(texel.r.mul(255).round().div(bit)).mod(2);
 }
 
-function softBelow(distance: Node<"float">, edge: Node<"float">): Node<"float"> {
-  const soft = fwidth(distance).max(0.002);
+const softnessOf = (distance: Node<"float">): Node<"float"> => fwidth(distance).max(0.002);
+
+function softBelow(distance: Node<"float">, edge: Node<"float">, soft: Node<"float">): Node<"float"> {
   return smoothstep(edge.add(soft), edge.sub(soft), distance);
 }
 

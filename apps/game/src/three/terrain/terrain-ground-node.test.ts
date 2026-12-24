@@ -111,7 +111,7 @@ describe("WebGL fallback terrain fragment shaders", () => {
 
     expect(readings(map!)).toHaveLength(6);
     expect(readings(wild!)).toHaveLength(3);
-    expect(biomeReads(map!).length - biomeReads(wild!).length).toBe(2);
+    expect(biomeReads(map!).length - biomeReads(wild!).length).toBe(1);
     expect(biomeReads(realm!)).toHaveLength(biomeReads(map!).length);
     expect(realm!.length).toBeLessThan(map!.length * 0.85);
   });

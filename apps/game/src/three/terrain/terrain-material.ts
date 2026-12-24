@@ -35,7 +35,7 @@ import { cellHash } from "./terrain-cell-hash";
 import { layerFloorAir } from "./terrain-mist-node";
 import { terrainHexEdgeDistance } from "./terrain-hex-node";
 import { terrainWaveTile } from "./terrain-detail-tile";
-import { groundSurface, pavedVillageGround } from "./terrain-ground-node";
+import { groundSurface } from "./terrain-ground-node";
 import { riftGroundLook } from "./terrain-rift-node";
 import {
   TERRAIN_DEEP_WATER_DEPTH,
@@ -392,7 +392,7 @@ function createTerrainGroundMaterial(
   const { albedo, glow } = inputs.rift ? overRift(painted, inputs.rift, at, motion) : painted;
   const gloss = surface.get("gloss") as Node<"float">;
   const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
-  const quiet = mesh === "land" || mesh === "realmLand" ? pavedVillageGround(villageMap, at) : float(0);
+  const quiet = surface.get("paved") as Node<"float">;
   const ground = drawHexGrid(isLayer ? underLayerAir(albedo, inputs.top) : albedo, grid, quiet);
   material.colorNode = mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground;
   material.roughnessNode = mix(inputs.roughness, 0.35, gloss);
