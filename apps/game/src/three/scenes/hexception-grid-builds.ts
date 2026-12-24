@@ -47,7 +47,9 @@ async function runGridBuild<Layout, Page>(steps: GridBuildSteps<Layout, Page>, i
   const layout = steps.layOut();
   try {
     const [page] = await Promise.all([steps.preparePage(layout), steps.loadModels(layout), afterFrameIsDrawn()]);
-    if (isLatest()) steps.present(page);
+    if (!isLatest()) return;
+    steps.present(page);
+    await afterFrameIsDrawn();
   } finally {
     steps.release(layout);
   }
