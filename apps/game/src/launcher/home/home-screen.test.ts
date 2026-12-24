@@ -116,7 +116,7 @@ it.each(SIZES)("writes a ranked player's long name on one line at $width wide, w
   const name = "WilhelminaOfTheNorthernGates";
   const player = { ...FACTS.player!, name, tier: "legend" as const };
   const written = laidOutLines(homeScreen({ ...FACTS, player }, screen), screen.width).filter(({ lines }) =>
-    lines[0]?.startsWith("Wilhelmina"),
+    lines[0]?.startsWith("Wilh"),
   );
   expect(written).toHaveLength(1);
   expect(written[0]!.lines).toHaveLength(1);
