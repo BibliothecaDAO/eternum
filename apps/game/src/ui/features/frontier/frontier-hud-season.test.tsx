@@ -438,12 +438,11 @@ it.each([
       const closeConfirmed = closeIn(confirmed!);
       expect(closeConfirmed).not.toBeNull();
       await act(async () => closeConfirmed!.click());
-      await openWhy("attack");
       const fight = document.querySelector<HTMLElement>(
         '[data-tutorial-dock="attack"][data-tutorial-status="showing"]',
       );
       expect(fight?.textContent).toContain(
-        wordTable.opening.lines.attack({ ...OPENING_RULES, firstFight: { tile: enemyTile, attacks: 1 } }),
+        wordTable.opening.lines.attack({ ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: 1 } }),
       );
       expect(lessonShownOnMap()).toEqual({ kind: "attack", tile: enemyTile });
 

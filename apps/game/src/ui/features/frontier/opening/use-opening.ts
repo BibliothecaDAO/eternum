@@ -37,9 +37,10 @@ import { useCallback, useEffect } from "react";
 import { sameValue, useKept } from "@/hooks/use-kept";
 
 import { useIsStandingPromptOpen, useOpeningOwner } from "@/shell/standing-prompts";
-import type { OpeningRules } from "@/ui/design-system/kit/words";
+import type { OpeningRules, WheatNeed } from "@/ui/design-system/kit/words";
 import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
 import { FIRST_BUILD } from "../build/first-build";
+import { readWheatNeed } from "../build/wheat-need";
 import { useQuestDockOpen } from "../day/quest-dock";
 import { dayClock, shownDayClock } from "../hud/day-clock";
 import { ARMY_MODELS, type DockArmy, readDockArmies } from "../hud/dock-armies";
@@ -235,6 +236,7 @@ type OpeningInputs = {
   researchTree: ReturnType<typeof readRealmResearchTree>;
   playerAddress: string | null;
   questOpen: boolean;
+  wheat: WheatNeed | undefined;
 };
 
 type OpeningProgress = Pick<Parameters<typeof stepTutorialMachine>[0], "showing" | "confirmed" | "seen"> & {
@@ -268,6 +270,7 @@ function useOpeningReading(
       const armies = readDockArmies(store, safeInteger(realm.entity_id), defaultTick);
       const sites = readRealmSites(store, realm, rules, now);
       const boss = readVeilBossStanding(store, realm, now);
+      const wheat = readWheatNeed(store, realm, { now, defaultTick });
       const ctx = readOpeningContext(store, {
         rules,
         realm,
@@ -281,11 +284,13 @@ function useOpeningReading(
         researchTree: readRealmResearchTree(store, realm, defaultTick),
         playerAddress,
         questOpen,
+        wheat,
       });
       const lineRules = readOpeningRules(store, rules, realm, stores, now);
       const fight = {
         firstFight: ctx.hasWonFight ? undefined : readFirstFight(store, armies, sites.standing, now),
         firstWin: sites.won,
+        wheat,
         veil: readVeilFight(store, realm, armies, { boss, pickedId, now }),
       };
       return readOpeningStep(ctx, lineRules && { ...lineRules, ...fight }, { seen, showing, confirmed, canEvaluate });
@@ -331,6 +336,7 @@ function readOpeningContext(
     researchTree,
     playerAddress,
     questOpen,
+    wheat,
   }: OpeningInputs,
 ): OpeningContext {
   const home = safeInteger(realm.entity_id);
@@ -405,6 +411,7 @@ function readOpeningContext(
     inEthereal,
     inDeep,
     dayEndingSoon,
+    wheatNeed: wheat?.level ?? null,
     fragmentsSold: fragmentsSold(store, realm.game_id),
     outOfStamina,
     hasRelic,
@@ -453,7 +460,7 @@ function readFirstFight(
     standing.flatMap(({ game_id, entity_id, col, row }) =>
       armies.flatMap(({ explorerId }) => {
         const attacks = attacksToWin(store, { game_id, entity_id: explorerId }, { game_id, entity_id }, now);
-        return attacks === undefined ? [] : [{ tile: { col, row }, attacks }];
+        return attacks === undefined ? [] : [{ tile: { col, row }, army: explorerId, attacks }];
       }),
     ),
   );

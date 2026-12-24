@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aspectName, aspects, sharedWords } from "@bibliothecadao/types";
+import { nonEmpty } from "@/testing/non-empty";
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -124,6 +125,34 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.textContent).toContain(words.opening.veilNeeds.castle);
   });
 
+  it("names the Farm by its picture and its one sentence, folded and open", () => {
+    const rules = { ...OPENING_RULES, wheat: { level: "low", farm: { kind: "payable" } } } as const;
+    teach({ moment: "wheat", rules });
+    expect(dock()!.textContent).toContain(words.opening.titles.wheat(rules));
+    expect(dock()!.textContent).toContain(words.opening.lines.wheat(rules));
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl("farm", 64));
+    press(words.opening.showLesson);
+    expect(dock()!.textContent!.split(words.opening.lines.wheat(rules))).toHaveLength(2);
+    expect(asksWhatToDo()).toBeUndefined();
+  });
+
+  it("says folded that the armies go, and its two sentences once open", () => {
+    teach({ moment: "day-end" });
+    for (const line of nonEmpty(words.opening.folded["day-end"])) expect(dock()!.textContent).toContain(line);
+    expect(asksWhatToDo()).toBeUndefined();
+    press(words.opening.showLesson);
+    expect(dock()!.textContent).toContain(words.opening.lines["day-end"]());
+    expect(asksWhatToDo()).toBe(words.opening.actions["day-end"]);
+  });
+
+  it("shows the enemy from its own button, in the arrow's place", () => {
+    const show = vi.fn();
+    teach({ moment: "attack", show });
+    expect(button(words.opening.showLesson)).toBeUndefined();
+    press(words.opening.showEnemy);
+    expect(show).toHaveBeenCalledOnce();
+  });
+
   it("stays open as the player opened it while the card under it changes its sentence", () => {
     teach({ moment: "attack" }, null, words.opening.winsIn(3));
     press(words.opening.showLesson);
@@ -180,11 +209,12 @@ describe("the tutorial's lesson", () => {
   it.each(OPENING_MOMENTS)("has %s taught by an Aspect, drawn with its portrait", (moment) => {
     const aspect = teacherAspectOf(moment, OPENING_RULES.ownAspect)!;
     teach({ moment });
+    press(words.opening.showLesson);
     expect(dock()!.dataset.tutorialAspect).toBe(String(aspect));
     expect(dock()!.getAttribute("aria-label")).toBe(
       `${sharedWords.aspectOf(aspectName(aspect))}: ${words.opening.titles[moment](OPENING_RULES)}`,
     );
-    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64));
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256));
   });
 
   it.each(aspects)("has $name teach its own player", ({ id }) => {

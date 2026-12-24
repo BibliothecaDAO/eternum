@@ -14,6 +14,7 @@ export const OPENING_RULES: OpeningRules = {
   scoutExploreStamina: 10,
   exploreStamina: 20,
   dayLeftSeconds: 1_800,
-  firstFight: { tile: { col: 12, row: 14 }, attacks: 2 },
+  firstFight: { tile: { col: 12, row: 14 }, army: 21, attacks: 2 },
+  wheat: { level: "out", farm: { kind: "payable" } },
   firstWin: { resource: ResourcesIds.Labor, amount: 1_500 },
 };

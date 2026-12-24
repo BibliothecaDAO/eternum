@@ -1,7 +1,7 @@
 import { TroopType, type AspectId } from "@bibliothecadao/types";
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { words, type OpeningRules } from "@/ui/design-system/kit/words";
+import { words, type OpeningRules, type WheatNeed } from "@/ui/design-system/kit/words";
 
 export interface OpeningContext {
   readonly hasRealm: boolean;
@@ -29,6 +29,7 @@ export interface OpeningContext {
   readonly inEthereal: boolean;
   readonly inDeep: boolean;
   readonly dayEndingSoon: boolean;
+  readonly wheatNeed: WheatNeed["level"] | null;
   readonly fragmentsSold: boolean;
   readonly outOfStamina: boolean;
   readonly hasRelic: boolean;
@@ -46,6 +47,7 @@ type OpeningTeacher = AspectId | "own";
 
 interface OpeningEntry {
   readonly icon: IconMeaning;
+  readonly picture?: IconMeaning;
   readonly teacher: OpeningTeacher;
   readonly parts: readonly string[];
   readonly asks?: { readonly sheet: string; readonly line: (rules: OpeningRules) => string };
@@ -100,7 +102,7 @@ export const OPENING = {
     parts: [],
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.hasFoundEnemy,
-    showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && !ctx.hasFoundEnemy,
+    showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && !ctx.hasFoundEnemy && ctx.wheatNeed !== "out",
     completesWhen: (ctx) => ctx.hasFoundEnemy,
   },
   attack: {
@@ -113,6 +115,17 @@ export const OPENING = {
     completesWhen: (ctx) => ctx.hasWonFight,
     readyWhen: (rules) => rules.firstFight !== undefined,
     actsWhen: (rules) => canWin(rules.firstFight),
+  },
+  wheat: {
+    icon: "farm",
+    picture: "farm",
+    teacher: 2,
+    parts: [],
+    reachedWhen: (ctx) => ctx.wheatNeed !== null,
+    showsWhen: (ctx) => ctx.wheatNeed !== null,
+    actsWhen: () => false,
+    comesFirstWhen: (ctx) => ctx.wheatNeed === "out" || (ctx.wheatNeed === "low" && !ctx.enemyStands),
+    closesAs: (ctx) => (ctx.wheatNeed === "low" ? "wheat-low" : "wheat"),
   },
   oath: {
     icon: "shrine",

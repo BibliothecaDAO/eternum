@@ -42,7 +42,11 @@ import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
 import { OpeningProvider } from "./opening/opening-context";
 import { useMarkMapLesson } from "./opening/map-lesson";
 import { OpeningNotice } from "./opening/opening-notice";
+import { canWin } from "./opening/opening";
+import type { TutorialDisplay } from "./opening/opening-state";
 import { useOpening } from "./opening/use-opening";
+import { openOnMap } from "@/play/navigation/open-place";
+import { Position } from "@bibliothecadao/eternum";
 import { useSiteAlertOffer } from "./opening/use-site-alert-offer";
 import { FrontierToday } from "./log/frontier-today";
 import { FrontierResearch } from "./research/frontier-research";
@@ -198,6 +202,7 @@ function FrontierHudBodyView({
               phone: !desktop,
               dismiss: opening.dismiss,
               skipAll: opening.skipAll,
+              show: showFight(lesson),
             }
           : null
       }
@@ -288,6 +293,13 @@ function FrontierHudBodyView({
   );
   return <SeasonOver>{hud}</SeasonOver>;
 }
+
+const showFight = ({ moment, status, rules }: TutorialDisplay): (() => void) | undefined => {
+  const fight = rules.firstFight;
+  if (moment !== "attack" || status !== "showing" || !fight || !canWin(fight)) return undefined;
+  const camp = Position.fromContract({ x: fight.tile.col, y: fight.tile.row });
+  return () => openOnMap(camp, { kind: "army", entityId: fight.army, tile: null });
+};
 
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "day-done";
 
