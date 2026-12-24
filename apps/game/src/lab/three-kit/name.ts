@@ -15,13 +15,8 @@ export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
   kit.name({ name: "You", own: true, portraitUrl: pictureUrl, tint: "accent", press }),
   kit.name({ name: "Aldric", portraitUrl: null, seal: { iconUrl, label: "Seal" }, crest: { iconUrl, name: "Power" } }),
   kit.name({ name: "Aldric", crest: { iconUrl, name: "Power", wordless: true } }),
-  ...gloryTiers.map(({ id }) => kit.name({ name: "Aldric", portraitUrl: pictureUrl, glory: id })),
-  kit.name({ name: "Temtinos", size: "place", tint: "gold", glory: "gold" }),
-  kit.name({ name: "Aldric", size: "large", glory: "gold" }),
-  row([kit.name({ name: LONG_NAME, portraitUrl: pictureUrl, glory: "legend" })], { width: 180 }),
-  ...gloryTiers.map(({ id }) =>
-    row([kit.name({ name: LONG_NAME, portraitUrl: pictureUrl, glory: id })], { width: 165 }),
-  ),
+  kit.name({ name: "Temtinos", size: "place", tint: "gold" }),
+  row([kit.name({ name: LONG_NAME, portraitUrl: pictureUrl })], { width: 180 }),
   kit.name({ name: "", portraitUrl: null, state: "waiting", stateLabel: "Waiting" }),
   ...["Aldric", LONG_NAME].flatMap((name) =>
     [true, false].map((phone) =>

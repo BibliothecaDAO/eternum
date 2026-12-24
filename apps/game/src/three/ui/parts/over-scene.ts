@@ -1,4 +1,4 @@
-import { LEAST_TITLE, titled, type UiLook } from "../ui-look";
+import { titled, type UiLook } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import {
   column,
@@ -28,14 +28,13 @@ interface BigButtonOptions {
 }
 
 type TitleTint = keyof UiLook["title"];
-type BigTitlePlace = { barWidth: number } | { phone: boolean; tint: TitleTint; waits?: boolean };
+type BigTitlePlace = { phone: boolean; tint: TitleTint; waits?: boolean };
 
 const BIG_BUTTON = { phone: 262, desktop: 320, wide: 336, height: 72, beside: 28 };
 const BUSY_MARK = 24;
 const WAIT_MARK = 32;
 const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };
-const NARROW = { width: 380, less: 6 };
 
 const BURST = { width: 240, edge: 3, light: 74, middle: 28, opensMs: 700, from: 0.15 };
 const BURST_WORD = { least: 36, most: 56, share: 0.09, spacing: 0.06 };
@@ -125,22 +124,10 @@ export const overSceneOf = (look: UiLook) => {
     };
   };
 
-  const titleInBar = (line: string, width: number): UiText => {
-    const style: UiTextStyle =
-      width < NARROW.width ? { ...type.title, size: type.title.size - NARROW.less } : type.title;
-    return text(line, outlined(style), tone.gold, {
-      lines: 1,
-      shrink: true,
-      leastSize: LEAST_TITLE,
-      element: { tag: "h1" },
-    });
-  };
-
   function bigTitle(line: string, place: BurstPlace): UiBox;
   function bigTitle(line: string, place: BigTitlePlace): UiText | UiBox;
   function bigTitle(line: string, place: BigTitlePlace | BurstPlace): UiText | UiBox {
     if ("bursts" in place) return burstTitle(line, place);
-    if ("barWidth" in place) return titleInBar(line, place.barWidth);
     const { phone, tint, waits } = place;
     const size = phone ? TITLE.phone : TITLE.desktop;
     const style = { ...type.place, size, line: Math.round(size * 1.1), spacing: 2 };

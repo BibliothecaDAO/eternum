@@ -1,8 +1,5 @@
-import type { GloryTier } from "@bibliothecadao/types";
-
 import { LEAST_TITLE, tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, text, type UiBox, type UiNode, unseen, withAlpha } from "../ui-node";
-import { gloryFrameOf } from "./glory-frame";
 import { namePlateOf, type NamePlateOptions } from "./name-plate";
 import { wholeNameOf, type WholeNameOptions } from "./whole-name";
 
@@ -17,7 +14,6 @@ export type NameOptions = Pick<UiBox, "key" | "grow"> &
     seal?: { iconUrl: string; label: string };
     crest?: { iconUrl: string; name: string; wordless?: boolean };
     size?: "small" | "regular" | "place" | "large";
-    glory?: GloryTier;
     href?: string;
     press?: () => void;
   };
@@ -37,19 +33,17 @@ export const nameOf =
   (options: NameOptions | NamePlateOptions | WholeNameOptions): UiBox => {
     if ("plate" in options) return namePlateOf(look)(options);
     if ("room" in options) return wholeNameOf(look)(options);
-    const full = nameRow(look, portrait, options, false);
-    const canSqueeze = options.glory !== undefined && options.portraitUrl !== undefined;
-    return canSqueeze ? { ...full, squeezed: nameRow(look, portrait, options, true) } : full;
+    return nameRow(look, portrait, options);
   };
 
-const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions, squeezed: boolean): UiBox => {
+const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions): UiBox => {
   const { key, grow, own = false, portraitUrl, seal, crest, size = "regular", press, href } = options;
   const { portrait: face, icon, gap } = SIZES[size];
   const isKnown = options.state === undefined || options.state === "known";
   return row(
     [
       portraitUrl !== undefined && portrait(isKnown ? portraitUrl : null, own, face),
-      writtenName(look, options, squeezed),
+      writtenName(look, options),
       isKnown &&
         seal && {
           ...image(seal.iconUrl, icon),
@@ -70,7 +64,7 @@ const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions, squeeze
   );
 };
 
-const writtenName = (look: UiLook, options: NameOptions, squeezed: boolean): UiNode => {
+const writtenName = (look: UiLook, options: NameOptions): UiNode => {
   const { name, tint = "ink", size = "regular" } = options;
   const style = look.type[SIZES[size].name];
   const leastSize = size === "large" ? LEAST_TITLE : undefined;
@@ -89,8 +83,7 @@ const writtenName = (look: UiLook, options: NameOptions, squeezed: boolean): UiN
       ...oneLine,
       element: { tag: "span", attributes: { title: options.stateLabel } },
     });
-  const endsWithin = squeezed ? SIZES[size].gap : undefined;
-  return gloryFrameOf(look)(text(name, style, tintOf(look, tint), oneLine), options.glory, endsWithin);
+  return text(name, style, tintOf(look, tint), oneLine);
 };
 
 const crestOf = ({ type, tone }: UiLook, crest: NonNullable<NameOptions["crest"]>, size: number): UiBox =>

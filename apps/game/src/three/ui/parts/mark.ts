@@ -13,7 +13,6 @@ import {
   type UiBox,
   type UiColor,
   type UiElement,
-  type UiNode,
   type UiPaint,
   type UiTextStyle,
   withAlpha,
@@ -30,7 +29,6 @@ const SIZES = {
   40: { icon: 22, badgeOut: [6, 3] },
   46: { icon: 30, badgeOut: [5, 3] },
   62: { icon: 38, badgeOut: [5, 3] },
-  76: { icon: 47, badgeOut: [5, 3] },
 } as const satisfies Record<number, { icon: number; badgeOut: readonly [right: number, bottom: number] }>;
 
 export type MedalPlace = 1 | 2 | 3;
@@ -54,12 +52,10 @@ export type MarkOptions = {
   press?: () => void;
   opensTip?: boolean;
   expanded?: boolean;
-  chosen?: boolean;
-  named?: { word: string; width: number; count?: { iconUrl: string; word: string } };
+  named?: { word: string; width: number };
 } & MarkFace &
   MarkShape;
 
-const COUNT_ICON = 14;
 const FAINT = 0.6;
 const WHITE: UiColor = [1, 1, 1, 1];
 const BLACK: UiColor = [0, 0, 0, 1];
@@ -99,24 +95,6 @@ const letteredAt = ({ type }: UiLook, size: number, isGem: boolean): UiTextStyle
 export const markOf = (look: UiLook) => {
   const { outlined } = overSceneOf(look);
 
-  const underDisc = ({ word, count }: NonNullable<MarkOptions["named"]>): UiNode[] => [
-    text(word, outlined(look.type.badge), look.tone.ink, { lines: 1 }),
-    ...(count
-      ? [
-          row(
-            [
-              image(count.iconUrl, COUNT_ICON),
-              text(count.word, outlined(look.type.label), look.tone.ink, { lines: 1 }),
-            ],
-            {
-              gap: 4,
-              align: "center",
-            },
-          ),
-        ]
-      : []),
-  ];
-
   return ({
     iconUrl,
     sign,
@@ -135,7 +113,6 @@ export const markOf = (look: UiLook) => {
     press,
     opensTip = false,
     expanded,
-    chosen,
     named,
   }: MarkOptions): UiBox => {
     const { tone } = look;
@@ -147,16 +124,15 @@ export const markOf = (look: UiLook) => {
     const height = isGem ? size * GEM_HEIGHT : size;
     const { icon, badgeOut } = SIZES[size];
     const [right, bottom] = badge ? badgeOut : [0, 0];
-    const isLit = expanded || chosen;
 
     const edgeStrength = state === "faint" ? 0.5 : ring && !expanded ? 0.6 : 1;
 
-    const isButton = press !== undefined || opensTip || chosen !== undefined || expanded !== undefined;
+    const isButton = press !== undefined || opensTip || expanded !== undefined;
     const waits = state === "waiting" && { glow: { color: withAlpha(color, 0.65), radius: 8 } };
     const roundPaint = (): UiPaint => {
       if (!isButton && !isFilled && disc === "button") return { ...waits };
-      const { rest, chosen: lit, off } = look.disc[disc];
-      const ground = isFilled ? { fill: color, radius: size / 2 } : isLit ? lit : isDimmed(state) ? off : rest;
+      const { rest, chosen, off } = look.disc[disc];
+      const ground = isFilled ? { fill: color, radius: size / 2 } : expanded ? chosen : isDimmed(state) ? off : rest;
       const edge = rim ? tintOf(look, rim) : isFilled ? blend(color, WHITE, 0.5) : fainter(color, edgeStrength);
       return {
         ...ground,
@@ -179,7 +155,6 @@ export const markOf = (look: UiLook) => {
       attributes: isButton
         ? {
             ...(expanded !== undefined && { "aria-expanded": String(expanded) }),
-            ...(chosen !== undefined && { "aria-pressed": String(chosen) }),
             ...(!press && !opensTip && { disabled: "" }),
           }
         : { role: "img" },
@@ -223,7 +198,12 @@ export const markOf = (look: UiLook) => {
       own,
     );
     return named
-      ? column([drawn, ...underDisc(named)], { width: named.width, gap: 4, align: "center", element })
+      ? column([drawn, text(named.word, outlined(look.type.badge), look.tone.ink, { lines: 1 })], {
+          width: named.width,
+          gap: 4,
+          align: "center",
+          element,
+        })
       : drawn;
   };
 };

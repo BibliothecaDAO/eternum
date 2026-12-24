@@ -28,17 +28,8 @@ const samples = (iconUrl: string): readonly MarkOptions[] => [
   { size: 20, sign: "i", state: "open", tint: "muted", opensTip: true, tip: "What it says", label: "It opens its tip" },
   { size: 46, iconUrl, tint: "gold", press, expanded: false, label: "It opens" },
   { size: 46, iconUrl, tint: "gold", press, expanded: true, label: "Opened" },
-  { size: 62, iconUrl, chosen: false, press, named: { word: "Named", width: 88 }, label: "Named" },
-  {
-    size: 62,
-    iconUrl,
-    chosen: true,
-    press,
-    badge: { iconUrl, size: "large", face: "outlined" },
-    named: { word: "Picked", width: 88, count: { iconUrl, word: "24" } },
-    label: "Picked",
-  },
-  { size: 76, iconUrl, chosen: false, named: { word: "Not yet", width: 132 }, label: "Not yet" },
+  { size: 62, iconUrl, label: "Large" },
+  { size: 40, iconUrl, named: { word: "Named", width: 60 }, label: "Named" },
 ];
 
 export const markSamples: PartSamples = ({ kit, iconUrl }) => samples(iconUrl).map((options) => kit.mark(options));

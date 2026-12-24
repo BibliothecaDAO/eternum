@@ -19,7 +19,6 @@ export const shadeSamples: PartSamples = ({ kit, width }) => [
 export const bigTitleSamples: PartSamples = ({ kit, width }) => [
   kit.bigTitle(LINE, { phone: true, tint: "gold" }),
   kit.bigTitle(LINE, { phone: true, tint: "lilac" }),
-  ...[360, 1440].map((barWidth) => kit.bigTitle(LINE, { barWidth })),
   ...[150, 900, 1_350].map((passed) =>
     column(
       [
