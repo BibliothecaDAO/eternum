@@ -1,9 +1,12 @@
+import { Color } from "three";
+
+import { CANOPY_LIGHT } from "../../src/three/terrain/terrain-canopy-light.ts";
 import { boundsOf } from "./light-shape.mjs";
 import { mean, mix, normalise } from "./vectors.mjs";
 
 const TILE = { width: 96, height: 160, margin: 4 };
 const SAMPLES = 4;
-const CANOPY_LIGHT = [0.429, 0.565, 0.178];
+const CANOPY_COLOUR = new Color(CANOPY_LIGHT.colour).toArray();
 const SHADE = { least: 0.52, most: 1.12 };
 const CONTRAST = 1.18;
 const THIN_TIPS = 1.25;
@@ -67,19 +70,18 @@ function addSide(shape, { across, out, half, foot, tall, tile }) {
   shape.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
 }
 
-export function layAtlas(pictures, columns) {
-  const rows = Math.ceil(pictures.length / columns);
-  const [width, height] = [columns * TILE.width, rows * TILE.height];
+export function layAtlas(pictures) {
+  const [width, height] = [pictures.length * TILE.width, TILE.height];
   const pixels = Buffer.alloc(width * height * 4);
   const tiles = pictures.map((picture, index) => {
-    const [left, top] = [(index % columns) * TILE.width, Math.floor(index / columns) * TILE.height];
+    const left = index * TILE.width;
     for (let row = 0; row < TILE.height; row++)
-      picture.copy(pixels, ((top + row) * width + left) * 4, row * TILE.width * 4, (row + 1) * TILE.width * 4);
+      picture.copy(pixels, (row * width + left) * 4, row * TILE.width * 4, (row + 1) * TILE.width * 4);
     return {
       left: (left + TILE.margin) / width,
       right: (left + TILE.width - TILE.margin) / width,
-      top: (top + TILE.margin) / height,
-      bottom: (top + TILE.height - TILE.margin) / height,
+      top: TILE.margin / height,
+      bottom: (TILE.height - TILE.margin) / height,
     };
   });
   return { width, height, pixels, tiles };
@@ -111,9 +113,9 @@ function paint(plant, { half, foot, tall }) {
 
 function toneOf({ normals, colours, foliage }, index) {
   const up = normals[index][1];
-  const canopy = foliage[index] * smooth(0.1, 0.85, up) * 0.18;
+  const canopy = foliage[index] * smooth(CANOPY_LIGHT.from, CANOPY_LIGHT.to, up) * CANOPY_LIGHT.share;
   const shade = SHADE.least + (SHADE.most - SHADE.least) * smooth(-0.7, 0.9, up);
-  return mix(colours[index], CANOPY_LIGHT, canopy).map((value) => value * shade);
+  return mix(colours[index], CANOPY_COLOUR, canopy).map((value) => value * shade);
 }
 
 function smooth(from, to, value) {

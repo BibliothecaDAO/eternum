@@ -12,7 +12,9 @@ const PLACED_WITHIN = 0.06;
 const io = await createModelIO();
 const nodesOf = async (file) => (await io.read(fileURLToPath(new URL(file, FOLDER)))).getRoot().listNodes();
 const low = new Map((await nodesOf("low.glb")).map((node) => [node.getName(), node]));
-const today = (await Promise.all(SHIPPED_FLORA_IDS.map((id) => nodesOf(`${id}.glb`)))).flat();
+const today = await Promise.all(
+  SHIPPED_FLORA_IDS.map(async (id) => (await nodesOf(`${id}.glb`)).find((node) => node.getName() === `${id}-a`)),
+);
 
 const primitiveOf = (node) => node.getMesh().listPrimitives()[0];
 const boundsOf = (node) => {
@@ -22,6 +24,11 @@ const boundsOf = (node) => {
   const place = (point) => point.map((value, axis) => value * size[axis] + at[axis]);
   return { least: place(position.getMinNormalized([])), most: place(position.getMaxNormalized([])) };
 };
+
+it("holds the light and the far shape of every plant the game loads, and nothing else", () => {
+  const loaded = SHIPPED_FLORA_IDS.flatMap((id) => Object.keys(SPENT).map((shape) => `${id}-a-${shape}`));
+  expect([...low.keys()].sort()).toEqual(loaded.sort());
+});
 
 describe.each(today.map((plant) => [plant.getName(), plant]))("%s on Low", (name, plant) => {
   it.each(Object.entries(SPENT))("stands as high as today's in its %s shape, within its triangles", (shape, most) => {

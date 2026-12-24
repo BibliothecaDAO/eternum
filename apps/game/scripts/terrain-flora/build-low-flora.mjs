@@ -10,24 +10,21 @@ import { farPicture, farShape, layAtlas } from "./far-picture.mjs";
 import { lightShape } from "./light-shape.mjs";
 import { LOOKS } from "./looks.mjs";
 
-const VARIANTS = ["a", "b", "c"];
 const SHIPPED = fileURLToPath(new URL("../../public/models/terrain-flora/", import.meta.url));
 const COMPRESSOR = fileURLToPath(new URL("../compress-models.mjs", import.meta.url));
 
 const io = await createModelIO();
-const plants = (await Promise.all(Object.keys(LOOKS).map(readSpecies))).flat();
+const plants = await Promise.all(Object.keys(LOOKS).map(readPlant));
 const model = resolve(process.argv[2] ?? SHIPPED, "low.glb");
 await io.write(model, await lowFlora(plants));
 compress(model);
 
-async function readSpecies(species) {
+async function readPlant(species) {
+  const name = `${species}-a`;
   const nodes = (await io.read(resolve(SHIPPED, `${species}.glb`))).getRoot().listNodes();
-  return VARIANTS.map((variant) => {
-    const name = `${species}-${variant}`;
-    const node = nodes.find((candidate) => candidate.getName() === name);
-    if (!node) throw new Error(`${species}.glb holds no ${name}`);
-    return { name, look: LOOKS[species], ...plantOf(node) };
-  });
+  const node = nodes.find((candidate) => candidate.getName() === name);
+  if (!node) throw new Error(`${species}.glb holds no ${name}`);
+  return { name, look: LOOKS[species], ...plantOf(node) };
 }
 
 function plantOf(node) {
@@ -51,10 +48,7 @@ async function lowFlora(plants) {
   const buffer = document.createBuffer();
   const scene = document.createScene("low");
   const pictures = plants.map(farPicture);
-  const atlas = layAtlas(
-    pictures.map(({ pixels }) => pixels),
-    Object.keys(LOOKS).length,
-  );
+  const atlas = layAtlas(pictures.map(({ pixels }) => pixels));
   const picture = document
     .createTexture("far")
     .setMimeType("image/png")
