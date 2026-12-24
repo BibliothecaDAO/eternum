@@ -56,6 +56,7 @@ import { MOODS } from "./moods";
 import { raisePeaks } from "./peaks";
 import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
 
+const KEPT_SHADOW_GAP_MS = 200;
 const SHADOW_HALF = { least: 6, most: 20 };
 const HEARTH = { warmth: 0.75, power: 1.8 };
 const TUFT_RELIEF = 0.007;
@@ -144,7 +145,7 @@ async function buildLand(
   stand: (screen: PlaceScreen) => Pose,
 ): Promise<Place> {
   const mood = MOODS[set.mood];
-  const { lightModels, landShadowGapMs, visuals } = settledRenderProfile();
+  const { lightModels, keepsLandShadow, visuals } = settledRenderProfile();
   const { shadows, landShadowMapSize } = visuals;
   const scene = new Scene();
   const resting = new PerspectiveCamera();
@@ -175,10 +176,11 @@ async function buildLand(
   };
 
   const shadowRefresh = new ShadowRefreshPolicy();
-  const refreshShadow = ({ shadow }: DirectionalLight, delta: number) => {
+  const refreshShadow = ({ shadow, target }: DirectionalLight, delta: number) => {
     shadow.autoUpdate = delta === 0;
-    shadowRefresh.markMovingCasters();
-    if (shadowRefresh.consumeRefresh(delta * 1000, landShadowGapMs)) shadow.needsUpdate = true;
+    if (keepsLandShadow) shadowRefresh.markCameraCell(Math.round(target.position.x), Math.round(target.position.z));
+    else shadowRefresh.markMovingCasters();
+    if (shadowRefresh.consumeRefresh(delta * 1000, keepsLandShadow ? KEPT_SHADOW_GAP_MS : 0)) shadow.needsUpdate = true;
   };
   const surfaceAt = (x: number, z: number) => terrain.sampleHeight(x, z);
   const spotOf = ({
@@ -347,6 +349,7 @@ async function buildLand(
     for (const [index, standOne] of pieces.entries()) {
       if (!isWanted()) break;
       await standOne();
+      shadowRefresh.markMovingCasters();
       built((index + 1) / pieces.length);
       await breathe();
     }
@@ -359,7 +362,10 @@ async function buildLand(
     scene,
     stand,
     shown: () => terrain.tintWhatStandsOnIt(),
-    rested: () => terrain.letAnimalsIn(),
+    rested: () => {
+      terrain.letAnimalsIn();
+      shadowRefresh.markMovingCasters();
+    },
     advance(delta, pose) {
       const { target, distance } = pose;
       setCameraToPose(eye, pose);

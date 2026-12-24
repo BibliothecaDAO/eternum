@@ -22,7 +22,7 @@ interface RenderProfile {
   cloudsDrift: boolean;
   softShadows: boolean;
   shine: boolean;
-  landShadowGapMs: number;
+  keepsLandShadow: boolean;
   visuals: RenderVisualProfile;
 }
 
@@ -40,7 +40,7 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     cloudsDrift: false,
     softShadows: false,
     shine: false,
-    landShadowGapMs: 200,
+    keepsLandShadow: true,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 512 },
   },
   balanced: {
@@ -52,7 +52,7 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     cloudsDrift: true,
     softShadows: true,
     shine: true,
-    landShadowGapMs: 0,
+    keepsLandShadow: false,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 2048 },
   },
   high: {
@@ -64,7 +64,7 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     cloudsDrift: true,
     softShadows: true,
     shine: true,
-    landShadowGapMs: 0,
+    keepsLandShadow: false,
     visuals: { ...ANIMATION, pixelRatio: 1.25, shadowMapSize: 1024, landShadowMapSize: 2048 },
   },
 };

@@ -1,5 +1,6 @@
 import { Box3, Group, Mesh, MeshStandardMaterial, SkinnedMesh, Texture, Vector3 } from "three";
 import { MeshStandardNodeMaterial } from "three/webgpu";
+import { settledGraphics } from "../../render-profile";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { qualityModelPath } from "../../utils/quality-model";
 import { creatureTraits, type CreatureSpecies } from "./biome-creature-catalog";
@@ -13,7 +14,7 @@ export async function loadBiomeCreature(
   const { scene } = await gltfLoader.loadAsync(qualityModelPath(`biome-creatures/${species}.glb`));
   try {
     createCreatureAnimator(scene).reset();
-    prepareCreatureMaterials(scene, creatureTraits(species).movement !== "water", reveal);
+    prepareCreatureMaterials(scene, castsShadowAsItWalks(species), reveal);
     fitCreatureToItsSize(scene, species);
     return scene;
   } catch (error) {
@@ -21,6 +22,9 @@ export async function loadBiomeCreature(
     throw error;
   }
 }
+
+const castsShadowAsItWalks = (species: CreatureSpecies): boolean =>
+  creatureTraits(species).movement !== "water" && !settledGraphics()?.profile.keepsLandShadow;
 
 function prepareCreatureMaterials(
   scene: Group,

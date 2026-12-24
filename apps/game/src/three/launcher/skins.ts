@@ -4,6 +4,7 @@ import { Box3, Matrix4, Vector3 } from "three";
 
 import { REALM_PATHS, realmModelIndex } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
+import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 
@@ -134,6 +135,7 @@ export function standWardrobe(
       standing = built.castle;
       size = built.size;
       land.scene.add(standing.group);
+      markShadowCastersChanged();
     },
     advance(seconds, pose) {
       land.advance(seconds, pose);
