@@ -10,10 +10,10 @@ afterEach(() => vi.restoreAllMocks());
 const PAGE = { left: 0, top: 0, right: 100, bottom: 100 };
 const place = { mainScene: new Scene(), mainCamera: {} as Camera, sceneName: "home" };
 
-const stageThat = (keepsDrawing: boolean) => {
+const stageThat = (keepsDrawing: boolean, page = { width: 100, height: 100, ratio: 2 }) => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => ({})) as never);
   let target: RenderTarget | null = null;
-  const kept: RenderTarget[] = [];
+  const kept: { width: number; height: number }[] = [];
   const renderer = {
     autoClear: false,
     shadowMap: { enabled: true },
@@ -21,7 +21,12 @@ const stageThat = (keepsDrawing: boolean) => {
     copyTextureToTexture: () => {},
     getRenderTarget: () => target,
     setRenderTarget: (next: RenderTarget | null) => void (target = next),
-    render: (_scene: Object3D, _camera: Camera) => void (target && kept.push(target)),
+    render: (_scene: Object3D, _camera: Camera) => {
+      if (!target) return;
+      const { x, y, z, w } = target.scissor;
+      expect([x + z <= target.width, y + w <= target.height]).toEqual([true, true]);
+      kept.push({ width: z, height: w });
+    },
   };
   let stale = false;
   let draw: UiLayer["draw"] = () => {};
@@ -36,7 +41,7 @@ const stageThat = (keepsDrawing: boolean) => {
   const stage = new UiStage({
     backend: { renderer, applyRenderVisuals: () => {}, renderFrame: () => {} } as never,
     layers: () => [layer],
-    size: { width: 100, height: 100, ratio: 2, sceneRatio: 1, origin: [0, 0] },
+    size: { ...page, sceneRatio: 1, origin: [0, 0] },
     sceneSamples: 0,
     keepsDrawing,
   });
@@ -58,7 +63,29 @@ it("draws a still interface once at the screen's own size, and again only when i
   expect(drawnIn(5)).toEqual([[200, 200]]);
   expect(drawnIn(5)).toEqual([]);
   change(() => {});
-  expect(drawnIn(5)).toEqual([[200, 200]]);
+  expect(drawnIn(5)).toEqual([]);
+});
+
+it("never draws past a kept interface whose size is no whole number of pixels", () => {
+  expect(stageThat(true, { width: 411, height: 731, ratio: 2.625 }).drawnIn(1)).toEqual([[1078, 1918]]);
+});
+
+it("draws again only the parts of a kept interface that changed", () => {
+  const { drawnIn, change } = stageThat(true);
+  const draw = (clock: number, gauge: number) => (painter: UiPainter) => {
+    painter.plate(0, 0, 50, 10, { fill: [1, 1, 1, clock] }, PAGE);
+    painter.plate(0, 30, 100, 10, { fill: [1, 1, 1, 1] }, PAGE);
+    painter.plate(20, 80, 40, 10, { fill: [1, 1, 1, gauge] }, PAGE);
+  };
+  change(draw(0.1, 0.1));
+  drawnIn(1);
+  change(draw(0.2, 0.1));
+  expect(drawnIn(5)).toEqual([[101, 21]]);
+  change(draw(0.3, 0.2));
+  expect(drawnIn(5)).toEqual([
+    [101, 21],
+    [82, 22],
+  ]);
 });
 
 it("keeps drawing while something waits with a turning ring, and rests once it is gone", () => {

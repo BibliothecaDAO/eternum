@@ -6,6 +6,7 @@ import {
   LinearSRGBColorSpace,
   Mesh,
   NearestFilter,
+  NoBlending,
   NoToneMapping,
   OneFactor,
   OneMinusSrcAlphaFactor,
@@ -21,6 +22,7 @@ import type { PipelineCompilingRenderer } from "@/three/pipeline-compiler";
 import type { RendererBackend, RendererFramePipeline, RendererSurfaceLike } from "@/three/renderer-backend";
 
 import type { UiAtlasRenderer } from "./ui-atlas";
+import { drawnPixels, type UiBounds } from "./changed-areas";
 import { UiCanvas, type UiStageSize } from "./ui-canvas";
 import { asShown, presented, type TravelLook, UiTravel } from "./ui-travel";
 import type { UiPainter } from "./ui-view";
@@ -182,7 +184,8 @@ export class UiStage {
       this.stale = false;
       this.canvas.paint((painter) => layers.forEach((layer) => layer.draw(painter)));
     }
-    if (this.kept && (isStale || this.canvas.turns)) this.kept.draw(this.backend.renderer, this.camera);
+    if (this.kept && (isStale || this.canvas.turns))
+      for (const area of this.canvas.takeChanged()) this.kept.draw(this.backend.renderer, this.camera, area);
   }
 
   private intoTarget<Result>(draw: () => Result): Result {
@@ -216,8 +219,17 @@ class KeptDrawing {
     magFilter: NearestFilter,
   });
 
+  private readonly eraser = new Mesh(
+    new PlaneGeometry(2, 2),
+    new MeshBasicNodeMaterial({ transparent: true, blending: NoBlending, depthTest: false, depthWrite: false }),
+  );
+
   constructor(drawing: Mesh) {
-    this.scene.add(drawing);
+    this.scene.add(this.eraser, drawing);
+    this.eraser.material.vertexNode = vec4(positionGeometry.xy, 0, 1);
+    this.eraser.material.colorNode = vec4(0);
+    this.eraser.frustumCulled = false;
+    this.eraser.renderOrder = -1;
     const material = new MeshBasicNodeMaterial({
       transparent: true,
       depthTest: false,
@@ -233,14 +245,17 @@ class KeptDrawing {
     this.cover.frustumCulled = false;
   }
 
-  resize({ width, height, ratio }: UiStageSize): void {
-    this.target.setSize(Math.floor(width * ratio), Math.floor(height * ratio));
+  resize(size: UiStageSize): void {
+    const { right, bottom } = drawnPixels(size);
+    this.target.setSize(right, bottom);
   }
 
-  draw(renderer: RendererSurfaceLike, camera: Camera): void {
+  draw(renderer: RendererSurfaceLike, camera: Camera, { left, top, right, bottom }: UiBounds): void {
+    this.target.scissor.set(left, top, right - left, bottom - top);
+    this.target.scissorTest = true;
     const { autoClear } = renderer;
     const shown = renderer.getRenderTarget?.() ?? null;
-    renderer.autoClear = true;
+    renderer.autoClear = false;
     renderer.setRenderTarget?.(this.target);
     try {
       renderer.render(this.scene, camera);
@@ -252,6 +267,8 @@ class KeptDrawing {
 
   dispose(): void {
     this.target.dispose();
+    this.eraser.geometry.dispose();
+    this.eraser.material.dispose();
     this.cover.geometry.dispose();
     this.cover.material.dispose();
   }

@@ -29,6 +29,7 @@ import {
 } from "three/tsl";
 import { MeshBasicNodeMaterial, type Node, type TextureNode } from "three/webgpu";
 
+import { areasOf, drawnPixels, type UiBounds } from "./changed-areas";
 import { UI_SPRITE_MAX_PX, UiAtlas, type UiAtlasRenderer, type UiSprite } from "./ui-atlas";
 import { fainter, type UiColor, type UiImage, type UiMove, type UiPaint, type UiRing, type UiText } from "./ui-node";
 import { burstNode, glintNode, insideNode, mistClock, mistNode } from "./ui-mist";
@@ -118,6 +119,7 @@ export class UiCanvas implements UiPainter {
   private drawnStrength = 1;
   private full = false;
   private hasTurningRing = false;
+  private taken: Float32Array | null = null;
 
   constructor(
     renderer: UiAtlasRenderer,
@@ -131,6 +133,7 @@ export class UiCanvas implements UiPainter {
 
   resize({ width, height, ratio, origin: [left, top] }: UiStageSize): void {
     if (ratio !== this.ratio) this.atlas.empty();
+    this.taken = null;
     this.ratio = this.raster = ratio;
     this.ratioNode.value = ratio;
     this.size.value.set(width, height);
@@ -144,6 +147,7 @@ export class UiCanvas implements UiPainter {
   paint(draw: (painter: UiPainter) => void): void {
     this.fill(draw);
     if (this.full) {
+      this.taken = null;
       this.atlas.empty();
       this.fill(draw);
     }
@@ -151,6 +155,37 @@ export class UiCanvas implements UiPainter {
     this.atlas.flush();
     this.geometry.instanceCount = this.count;
     this.markWritten();
+  }
+
+  takeChanged(): UiBounds[] {
+    const { taken } = this;
+    const written = this.data.slice(0, this.count * STRIDE);
+    this.taken = written;
+    if (!taken || this.hasTurningRing) return [this.wholePage()];
+    const changed: UiBounds[] = [];
+    for (let at = 0; at < Math.max(taken.length, written.length); at += STRIDE) {
+      if (isSameMark(taken, written, at)) continue;
+      if (at < taken.length) changed.push(boundsOfMark(taken, at));
+      if (at < written.length) changed.push(boundsOfMark(written, at));
+    }
+    return areasOf(changed).map((area) => this.inTarget(area));
+  }
+
+  private wholePage(): UiBounds {
+    const { x: width, y: height } = this.size.value;
+    return { left: 0, top: 0, ...drawnPixels({ width, height, ratio: this.ratio }) };
+  }
+
+  private inTarget({ left, top, right, bottom }: UiBounds): UiBounds {
+    const { x, y } = this.origin.value;
+    const page = this.wholePage();
+    const within = (value: number, most: number) => Math.min(most, Math.max(0, value));
+    return {
+      left: within(Math.floor((left + x) * this.ratio) - 1, page.right),
+      top: within(Math.floor((top + y) * this.ratio) - 1, page.bottom),
+      right: within(Math.ceil((right + x) * this.ratio) + 1, page.right),
+      bottom: within(Math.ceil((bottom + y) * this.ratio) + 1, page.bottom),
+    };
   }
 
   moved(by: UiMove, draw: () => void): void {
@@ -738,6 +773,17 @@ function instancesOf(data: Float32Array): InstancedBufferGeometry {
   geometry.instanceCount = 0;
   return geometry;
 }
+
+const isSameMark = (one: Float32Array, other: Float32Array, at: number): boolean => {
+  for (let float = at; float < at + STRIDE; float += 1) if (one[float] !== other[float]) return false;
+  return true;
+};
+
+const boundsOfMark = (data: Float32Array, at: number): UiBounds => {
+  const left = data[at]!;
+  const top = data[at + 1]!;
+  return { left, top, right: left + data[at + 2]!, bottom: top + data[at + 3]! };
+};
 
 const tileStarts = (length: number): number[] =>
   Array.from({ length: Math.ceil(length / UI_SPRITE_MAX_PX) }, (_, index) => index * UI_SPRITE_MAX_PX);
