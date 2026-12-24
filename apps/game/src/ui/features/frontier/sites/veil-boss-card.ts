@@ -57,7 +57,7 @@ export const bossWorths = (
     rowOf: ({ sign, name }) => ({
       key: name,
       lead: [image(iconUrl(sign), SIGN)],
-      title: text(name, type.strong, tone.ink, { lines: 1, shrink: true }),
+      title: name,
     }),
     figuresOf: (worth) => [
       { value: worth.now, label: words.veilBoss.now, tint: "gold", strong: true },
