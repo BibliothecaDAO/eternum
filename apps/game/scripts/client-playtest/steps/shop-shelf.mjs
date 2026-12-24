@@ -29,6 +29,7 @@ const SHELF = `JSON.stringify((() => {
   const prices = row.map((card) => [...card.querySelectorAll("span")].find((said) => /^\\$\\d/.test(said.textContent)));
   return {
     size: [innerWidth, innerHeight],
+    middle: [Math.round(shelf.left + shelf.width / 2), Math.round(shelf.top + shelf.height / 2)],
     foot: Math.round(shelf.bottom),
     end: Math.round(list.firstElementChild.lastElementChild.getBoundingClientRect().bottom),
     bar: Math.round(play.getBoundingClientRect().top),
@@ -48,6 +49,9 @@ const follow = async (browser, link) => {
 
 const resize = (browser, { width, height }) => browser.run(["set", "viewport", String(width), String(height)]);
 
+const turnTheWheel = (browser, { middle: [x, y] }, distance) =>
+  browser.run(["batch", `mouse move ${x} ${y}`, `mouse wheel ${distance}`]);
+
 async function readTheShelves({ browser, extraScreenshot }) {
   const own = { ...VIEWPORT };
   const sizes = own.width < DESKTOP_MIN_WIDTH ? PHONES : [own];
@@ -65,7 +69,7 @@ async function readTheShelves({ browser, extraScreenshot }) {
       ...(await readUntilStill(() => browser.read(SHELF), SHELF_WAIT_MS)),
     });
     extraScreenshot(`shelf-${size.width}`);
-    browser.wheel([0, 0], TO_THE_END);
+    turnTheWheel(browser, shelves.at(-1), TO_THE_END);
     await readUntil(
       () => browser.read(SHELF),
       (shelf) => shelf?.end <= shelf?.foot,
@@ -73,14 +77,14 @@ async function readTheShelves({ browser, extraScreenshot }) {
     );
     shelves.at(-1).atTheEnd = await readUntilStill(() => browser.read(SHELF), SHELF_WAIT_MS);
     extraScreenshot(`shelf-${size.width}-end`);
-    browser.wheel([0, 0], -TO_THE_END);
+    turnTheWheel(browser, shelves.at(-1), -TO_THE_END);
   }
   resize(browser, own);
   await follow(browser, HOME_LINK);
   return { shelves };
 }
 
-export const shelfFault = ({ asked, foot, end, bar, prices, atTheEnd }) => {
+const shelfFault = ({ asked, foot, end, bar, prices, atTheEnd }) => {
   if (foot === undefined) return `${asked}: no shelf of packs`;
   if (prices.length === 0 || prices.includes(null)) return `${asked}: a pack of the first row shows no price`;
   if (Math.max(...prices) > foot - FADED)
