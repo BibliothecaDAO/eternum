@@ -1,6 +1,9 @@
+import { HUD_SHEET } from "@/tokens";
+
 import { titled, type UiLook } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import {
+  colorOf,
   column,
   row,
   stack,
@@ -52,6 +55,7 @@ interface BurstPlace {
   isStill: () => boolean;
 }
 
+const NIGHT = colorOf(HUD_SHEET.night);
 const STANDS: UiMove = { x: 0, y: 0, scale: 1 };
 
 const shareOf = (passed: number, lasts: number): number => Math.min(1, Math.max(0, passed / lasts));
@@ -142,6 +146,15 @@ export const overSceneOf = (look: UiLook) => {
     return column([title, mark], { gap: 16, align: "center", pad: [0, TITLE_EDGE, 0, TITLE_EDGE] });
   };
 
+  const blackout = (width: number, height: number, strength: () => number): UiBox =>
+    stack([column([], { width, height, paint: { fill: NIGHT } })], {
+      width,
+      height,
+      untouched: true,
+      silent: true,
+      view: () => ({ ...STANDS, strength: strength() }),
+    });
+
   const burstRing = (): UiBox => {
     const middle = BURST.width / 2;
     const light = column([], {
@@ -206,5 +219,5 @@ export const overSceneOf = (look: UiLook) => {
     return stack([ring, { ...words, width }], { width, height, view: goes });
   };
 
-  return { bigButton, shade, outlined, bigTitle };
+  return { bigButton, shade, blackout, outlined, bigTitle };
 };

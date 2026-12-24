@@ -13,8 +13,6 @@ interface SeenPicture {
 
 interface SeenPlate {
   fill: UiColor | undefined;
-  width: number;
-  height: number;
   strength: number;
 }
 
@@ -43,7 +41,7 @@ export const seeInterfaceFrame = () => {
         size: width * by.scale,
         strength: by.strength,
       }),
-    plate: (_x, _y, width, height, { fill }) => void plates.push({ fill, width, height, strength: by.strength }),
+    plate: (_x, _y, _width, _height, { fill }) => void plates.push({ fill, strength: by.strength }),
   };
   for (const shown of gameLayers.shown) shown.draw(painter);
   return { pictures, plates };

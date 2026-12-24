@@ -60,7 +60,6 @@ const tone = {
   selected: colorOf(HUD_SHEET.selected),
   bane: colorOf(HUD_SHEET.bane),
   poison: colorOf(HUD_SHEET.poison),
-  night: colorOf(HUD_SHEET.night),
   cue: withAlpha(SKIN_TONES.accent, 0.6),
 } satisfies Record<string, UiColor>;
 

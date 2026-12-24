@@ -10,18 +10,19 @@ import { seenText } from "@/testing/frontier/drawn-sheet";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { seeInterfaceFrame } from "@/testing/seen-frame";
-import { gameLayers } from "@/three/game-ui/game-layers";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column } from "@/three/ui/ui-node";
+import { colorOf, column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 
 import { endedDay } from "../hud/day-clock";
 import { DayEnd } from "./day-end";
 import { type DaySummaryView, dayEndScreen } from "./day-end-screen";
+import { HUD_SHEET } from "@/tokens";
 import { words } from "@/ui/design-system/kit/words";
 
 const LOOK = hudLook("frontier", true);
+const NIGHT = colorOf(HUD_SHEET.night);
 
 describe("the day's end", () => {
   const rules = {
@@ -119,9 +120,7 @@ describe("the day's end", () => {
         useDayEndStore.setState({ ...RESTING, phase, summary: "shown" });
         root.render(<DayEnd summary={null} />);
       });
-    const { width, height } = gameLayers.pageSize;
-    const darkness = () =>
-      seeInterfaceFrame().plates.find((plate) => plate.width === width && plate.height === height)?.strength ?? 0;
+    const darkness = () => seeInterfaceFrame().plates.find(({ fill }) => fill?.join() === NIGHT.join())?.strength ?? 0;
     const after = (seconds: number) => {
       act(() => void vi.advanceTimersByTime(seconds * 1_000));
       return darkness();

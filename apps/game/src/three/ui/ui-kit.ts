@@ -24,7 +24,7 @@ import { menuOf } from "./parts/menu";
 import { treeOf } from "./parts/tree";
 import { paragraphOf } from "./parts/paragraph";
 import { plateOf, type PlateOptions, roomIn } from "./parts/plate";
-import { floatingOf } from "./parts/floating";
+import { coinOf, floatingOf } from "./parts/floating";
 import { cardsOf } from "./parts/card";
 import { confirmOf } from "./parts/confirm";
 import { APP_LOOK, FINGER_PRESS, tintOf, type UiButtonKind, type UiLook, type UiTint, underTitle } from "./ui-look";
@@ -413,6 +413,7 @@ export const kitOf = (look: UiLook) => {
     notice: noticeOf(look),
     ...cardsOf(look),
     floating: floatingOf(look),
+    coin: coinOf(look),
     paragraph: paragraphOf(look),
     tree: treeOf(look),
     menu: menuOf(look),

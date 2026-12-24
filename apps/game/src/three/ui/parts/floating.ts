@@ -1,7 +1,8 @@
 import { tintOf, titled, type UiLook, type UiTint } from "../ui-look";
-import { column, fainter, text, type UiBox, type UiText, type UiTextStyle } from "../ui-node";
+import { column, fainter, image, stack, text, type UiBox, type UiText, type UiTextStyle } from "../ui-node";
 
 const EDGE = 6;
+const COIN_LIGHT = { strength: 0.5, radius: 3 };
 
 export const floatingOf = (look: UiLook) => {
   const edged = (words: string, style: UiTextStyle, tint: UiTint, strength: number): UiText => {
@@ -18,3 +19,12 @@ export const floatingOf = (look: UiLook) => {
     return column(letters, { align: "center", element: { tag: "div", attributes: { role: "note" } } });
   };
 };
+
+export const coinOf =
+  ({ tone }: UiLook) =>
+  (iconUrl: string, size: number): UiBox =>
+    stack([image(iconUrl, size)], {
+      width: size,
+      height: size,
+      paint: { radius: size / 2, glow: { color: fainter(tone.gold, COIN_LIGHT.strength), radius: COIN_LIGHT.radius } },
+    });

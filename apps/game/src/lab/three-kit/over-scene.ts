@@ -16,6 +16,9 @@ export const shadeSamples: PartSamples = ({ kit, width }) => [
   column([kit.shade(width, 60, "foot", 0.7)], { width, height: 60, scroll: {} }),
 ];
 
+export const blackoutSamples: PartSamples = ({ kit, width }) =>
+  [0.5, 1].map((strength) => column([kit.blackout(width, 60, () => strength)], { width, height: 60 }));
+
 export const bigTitleSamples: PartSamples = ({ kit, width }) => [
   kit.bigTitle(LINE, { phone: true, tint: "gold" }),
   kit.bigTitle(LINE, { phone: true, tint: "lilac" }),
