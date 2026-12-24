@@ -45,6 +45,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
   const { width, height, phone } = screen;
   const { mode, home, aspects, line, linkWallet, failure, refusal, realmNumber, create } = facts;
   const inside = Math.min(WIDTH, width - MARGIN);
+  const sheetRoom = insidePanel(inside, SHEET_ROOM);
   const sheet = panel({
     face: "panel",
     label: words.homeStep.title,
@@ -66,7 +67,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
           choose: mode.choose,
         }),
       ...(home ? homeRows(home) : []),
-      aspects && aspectRow(aspects, phone, insidePanel(inside, SHEET_ROOM)),
+      aspects && aspectRow(aspects, phone, sheetRoom),
       realmNumber &&
         column(
           [
@@ -85,7 +86,10 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
           ],
           { pad: LINE_SIDES },
         ),
-      linkWallet && button(words.homeStep.linkWallet, linkWallet, { kind: "quiet", size: "small" }),
+      linkWallet && {
+        ...button(words.homeStep.linkWallet, linkWallet, { kind: "quiet", size: "small" }),
+        width: sheetRoom,
+      },
     ],
   });
   const foot = column(

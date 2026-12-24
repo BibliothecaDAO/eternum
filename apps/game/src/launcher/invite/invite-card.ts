@@ -10,7 +10,7 @@ import type { InviteFacts } from "./invite-facts";
 const CREST = 62;
 const ORDER = 22;
 
-export const friendRewardNotice = (line: string): UiBox =>
+const friendRewardNotice = (line: string): UiBox =>
   notice({ tint: "gold", dense: true, iconUrl: iconUrl("fragment"), line });
 
 const teamOf = ({ aspect, members }: InviteFacts): UiBox | null =>

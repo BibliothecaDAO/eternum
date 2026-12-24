@@ -1,12 +1,12 @@
 import { prizeArt } from "@/shell/play/preregistration-prizes";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigButton, bigTitle, button, chip, figure, outlined, shade, TONE, TYPE } from "@/three/ui/ui-kit";
+import { bigButton, bigTitle, button, figure, outlined, shade, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiColor } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { type CountdownParts, words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
-import { friendRewardNotice, unknownLinkNotice } from "../invite/invite-card";
+import { unknownLinkNotice } from "../invite/invite-card";
 import type { GateInvite } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { backPlate, placeMeasures } from "../place-frame";
@@ -36,8 +36,7 @@ const EDGE = { phone: 12, desktop: 16 };
 const CASTLE = { phone: 40, desktop: 52 };
 const NARROW = 380;
 const LINES = 720;
-const REWARD = 400;
-const TICK = 18;
+const SIGN = 18;
 const BACK_PLATE = { phone: 124, desktop: 150 } as const;
 
 const overScene = (line: string, tone: UiColor) => text(line, outlined(TYPE.strong), tone, { lines: 1 });
@@ -45,8 +44,11 @@ const overScene = (line: string, tone: UiColor) => text(line, outlined(TYPE.stro
 const ticketLine = (line: string) =>
   text(line, outlined(TYPE.strong), TONE.ink, { align: "center", element: { tag: "p" } });
 
-const registeredLine = () =>
-  row([image(iconUrl("check"), TICK), overScene(words.preseason.registered, TONE.ink)], { gap: 6, align: "center" });
+const signedLine = (signUrl: string, line: string) =>
+  row([image(signUrl, SIGN), text(line, outlined(TYPE.strong), TONE.ink, { shrink: true, element: { tag: "p" } })], {
+    gap: 6,
+    align: "center",
+  });
 
 const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
   row(
@@ -129,20 +131,17 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
               overScene(facts.opens, TONE.gold),
               countdown(facts, phone),
               facts.registered !== null && overScene(facts.registered, TONE.ink),
-              facts.isRegistered && registeredLine(),
+              facts.isRegistered && signedLine(iconUrl("check"), words.preseason.registered),
               facts.isLinkUnknown && unknownLinkNotice(),
-              facts.invite && chip(facts.invite.line, { iconUrl: iconUrl("people"), tint: "gold" }),
-              facts.invite?.reward && {
-                ...friendRewardNotice(facts.invite.reward),
-                width: Math.min(REWARD, within),
-              },
+              facts.invite && signedLine(iconUrl("people"), facts.invite.line),
+              facts.invite?.reward && signedLine(iconUrl("fragment"), facts.invite.reward),
             ],
             { gap: 6, align: "center" },
           ),
         ],
         {
           width,
-          pad: [phone ? 64 : 24, 0, 0, 0],
+          pad: [phone ? 64 : 24, edge, 0, edge],
           justify: "center",
         },
       ),

@@ -1,13 +1,12 @@
 import { type AspectId, catalogOrder, formatAmount } from "@bibliothecadao/types";
 
-import { card, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
+import { badge, card, outlined, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { invitedFirst, type AspectOffer } from "@/ui/features/game-entry/aspect-offer";
 
 const SIZE = { phone: { sign: 48, most: 78, gap: 4 }, desktop: { sign: 60, most: 96, gap: 8 } } as const;
-const ORDER_SIGN = 18;
 
 export interface AspectChoice {
   chosen: AspectId | null;
@@ -36,7 +35,8 @@ export const aspectRow = (
       pictureUrl: iconUrl(aspectMeaning(id)),
       pictureSize: sign,
       chosen: isChosen,
-      corner: kept === null ? undefined : image(iconUrl(orderMeaning(kept)), ORDER_SIGN),
+      corner:
+        kept === null ? undefined : badge({ iconUrl: iconUrl(orderMeaning(kept)), size: "large", face: "outlined" }),
       foot: members && membersLine(members(id)),
       press: choose ? () => choose(id) : undefined,
     });

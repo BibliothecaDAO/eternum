@@ -2,7 +2,7 @@ import { aspectName } from "@bibliothecadao/types";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 
 import { button, read, TONE, TYPE } from "@/three/ui/ui-kit";
-import { text } from "@/three/ui/ui-node";
+import { column, text, type UiBox } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { aspectOfOrder } from "@/ui/features/game-entry/aspect-offer";
 import { type SeasonSide, sideAspect } from "@/ui/features/game-entry/season-side";
@@ -17,6 +17,8 @@ interface SideWindowProps {
   onJoinFree: () => void;
 }
 
+const answer = (press: UiBox, means: string): UiBox => column([press, read(means)], { gap: 4 });
+
 export const SideWindow = ({ side, realmId, onPlayRealm, onJoinFree }: SideWindowProps) => {
   const aspect = aspectName(sideAspect(side));
   const realms = aspectName(aspectOfOrder(canonicalRealm(realmId).order));
@@ -26,16 +28,15 @@ export const SideWindow = ({ side, realmId, onPlayRealm, onJoinFree }: SideWindo
     smallWindow({
       title: words.aspectStep.title,
       close: onPlayRealm,
+      gap: 16,
       body: () => [
         text(
           side.kind === "kept" ? words.realmSide.kept(aspect, realms) : words.realmSide.invited(sender, aspect, realms),
           TYPE.body,
           TONE.ink,
         ),
-        button(words.realmSide.playRealm, onPlayRealm, { kind: "primary" }),
-        read(`${words.realmSide.keeps}${apart}`),
-        button(words.launcherFounding.freeRealm, onJoinFree),
-        read(words.realmSide.loses),
+        answer(button(words.realmSide.playRealm, onPlayRealm, { kind: "primary" }), `${words.realmSide.keeps}${apart}`),
+        answer(button(words.launcherFounding.freeRealm, onJoinFree), words.realmSide.loses),
       ],
     }),
   );

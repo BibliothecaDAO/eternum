@@ -122,7 +122,7 @@ const LAB_DOORWAY_RESULTS = "/lab/app/season-over/results/0x5245414c4d53-3";
 export const LabDoorway = () => {
   const { state } = useParams();
   const now = useWallClockSeconds();
-  if (state && Object.hasOwn(LAB_FOUNDING, state)) return LAB_FOUNDING.founding;
+  if (state && Object.hasOwn(LAB_FOUNDING, state)) return LAB_FOUNDING[state as keyof typeof LAB_FOUNDING];
   const view = state && Object.hasOwn(LAB_DOORWAYS, state) ? LAB_DOORWAYS[state as keyof typeof LAB_DOORWAYS] : null;
   if (!view) return <LostPage />;
   return (
@@ -140,26 +140,30 @@ export const LabDoorway = () => {
   );
 };
 
-const LabFounding = () => {
-  const game = useDirectory().data?.games.find(({ mode }) => mode === "frontier");
+const LabFounding = ({ refusal = null, byNumber = false }: { refusal?: string | null; byNumber?: boolean }) => {
+  const game = useDirectory().data?.games.find(({ mode }) => mode === (byNumber ? "eternum" : "frontier"));
   const [founding, setFounding] = useState(false);
   if (!game) return null;
   return (
     <RealmFounding
       game={gameRefOf(game)}
-      entry={game}
+      entry={byNumber ? { ...game, dev_mode_on: true } : game}
       asking
       founding={founding}
       takenRealmIds={[]}
       registeredRealmId={null}
-      refusal={null}
+      refusal={refusal}
       onPick={noop}
       onFound={() => setFounding(true)}
     />
   );
 };
 
-const LAB_FOUNDING = { founding: <LabFounding /> };
+const LAB_FOUNDING = {
+  founding: <LabFounding />,
+  "founding-refused": <LabFounding refusal={words.heldRealmsUnreadable} />,
+  "founding-number": <LabFounding byNumber />,
+};
 
 export type LabDoorwayState = keyof typeof LAB_DOORWAYS | keyof typeof LAB_FOUNDING;
 
