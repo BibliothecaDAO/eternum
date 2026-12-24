@@ -75,6 +75,10 @@ export class Launcher {
     window.addEventListener("resize", () => this.fitCamera());
   }
 
+  get graphicsBytes(): number {
+    return this.screen.renderer.info.memory.total ?? 0;
+  }
+
   holds(files: PlaceFiles): boolean {
     return Boolean(this.keptPlaceOf(files));
   }

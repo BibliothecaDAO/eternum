@@ -20,11 +20,13 @@ import {
   CHANNELS,
   launchUrlIn,
   presentAsChannel,
+  presentAsSmallPhone,
 } from "./client-playtest/channel.mjs";
 import { clickToResultTable } from "./client-playtest/click-latency.mjs";
 import { serveClientAtOrigin } from "./client-playtest/client-at-origin.mjs";
 import { sourceLocator } from "./client-playtest/source-locator.mjs";
 import { buildClient, startClient } from "./client-playtest/client-server.mjs";
+import { DESKTOP_MIN_WIDTH } from "./client-playtest/hud-layout.mjs";
 import {
   assertInTargetGame,
   buildLabGameUrl,
@@ -575,6 +577,8 @@ async function preparePage(context, page, storageState) {
   releases.push(owner.adopt(`DevTools ${label}`, () => page.devTools.close()));
   await page.devTools.send("ServiceWorker.enable");
   await presentAsChannel(page.devTools, context.channel);
+  if (STEP_SETS[context.stepSet].phonesAreSmall && VIEWPORT.width < DESKTOP_MIN_WIDTH)
+    await presentAsSmallPhone(page.devTools);
   if (context.clientAtOrigin) {
     page.clientAtOrigin = await serveClientAtOrigin({
       cdpUrl: page.devTools.cdpUrl,

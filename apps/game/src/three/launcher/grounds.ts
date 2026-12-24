@@ -73,7 +73,7 @@ const islands = (ports: Record<Island, Port>): Shape => ({
 export const GATE_SPIRE = [0, -6.5] as const satisfies Spot;
 const shore = (x: number, z: number) => 19 + Math.sin(x * 0.2) * 3 + wobble(x, z) * 0.6 + z;
 
-export const SHAPES = {
+const SHAPES = {
   home: coast(9.4),
   "first-stones": coast(8.6),
   "islands-phone": islands(ISLAND_PORTS.phone),

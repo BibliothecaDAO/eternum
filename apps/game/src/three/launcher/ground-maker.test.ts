@@ -15,9 +15,11 @@ afterEach(() => setWorldOrigin({ col: 0, row: 0 }));
 
 const shipped = async (name: GroundName) => {
   const worked = prepareTerrainPage(groundRequest(name));
+  const lean = leanLand(worked);
   return {
     worked,
-    land: await unpackLand(await packLand(leanLand(worked)), async () => {}),
+    lean,
+    land: await unpackLand(await packLand(lean), async () => {}),
     growth: await unpackGrowth(await packGrowth(worked)),
   };
 };
@@ -35,13 +37,13 @@ const areaOf = ({ positions, indices }: TerrainGeometryBuffers): number => {
   return area;
 };
 
-it("ships dry land exactly as it is worked out", async () => {
-  const { worked, land } = await shipped("gate");
+it("ships dry land exactly as it was made ready", async () => {
+  const { lean, land } = await shipped("gate");
   expect(land.waterBuffers).toBeNull();
-  expect(land.buffers.indices).toEqual(worked.buffers.indices);
-  expect(farthest(worked.buffers.positions, land.buffers.positions)).toBeLessThan(0.0001);
+  expect(land.buffers.indices).toEqual(lean.buffers.indices);
+  expect(farthest(lean.buffers.positions, land.buffers.positions)).toBeLessThan(0.0001);
   for (const field of ["normals", "colors", "tints", "climate", "roughness"] as const)
-    expect(farthest(worked.buffers[field], land.buffers[field])).toBeLessThan(0.002);
+    expect(farthest(lean.buffers[field], land.buffers[field])).toBeLessThan(0.002);
 });
 
 it("covers the same sea with fewer triangles, and leaves out only the bed no one sees", async () => {

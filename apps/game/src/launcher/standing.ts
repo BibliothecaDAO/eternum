@@ -177,7 +177,7 @@ async function reportOpenedWith(walker: Launcher): Promise<void> {
   const held = loaded.flatMap((load) =>
     load.status === "fulfilled" && walker.holds(load.value.files) ? [load.value.place] : [],
   );
-  performance.mark(`place:opened-with:${held.join(",")}`);
+  performance.mark(`place:opened-with:${held.join(",")}`, { detail: { graphicsBytes: walker.graphicsBytes } });
 }
 
 const entries = oneEntryAtATime(walkTo);

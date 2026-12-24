@@ -127,6 +127,7 @@ export interface RendererInfoLike {
   memory: {
     geometries: number;
     textures: number;
+    total?: number;
   };
   programs?: unknown[] | null;
 }

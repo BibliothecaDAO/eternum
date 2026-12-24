@@ -14,7 +14,13 @@ import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
 import { STEP_SETS } from "./steps.mjs";
 import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE, spireCardOffers, wheelIntoView } from "./steps/shared.mjs";
-import { faultOnTheWayIn, leftForHome, openedTheFarPlace } from "./steps/lab.mjs";
+import {
+  faultInWhatAPhoneHolds,
+  faultOnTheWayIn,
+  leftForHome,
+  PHONE_GRAPHICS_BUDGET_MB,
+  openedTheFarPlace,
+} from "./steps/lab.mjs";
 import { equipSegments, SPECTATOR_STEPS } from "./steps/play.mjs";
 
 const onTheMap = {
@@ -1691,6 +1697,30 @@ describe("a card below the fold of a drawn sheet", () => {
   });
 });
 
+describe("what a phone holds as the first screen lifts", () => {
+  const held = (megabytes, places = ["home"], isPhone = true) =>
+    faultInWhatAPhoneHolds({ isPhone, places, bytes: megabytes * 1024 * 1024 });
+
+  it("may fill its budget with Home", () => {
+    expect(held(PHONE_GRAPHICS_BUDGET_MB)).toBeNull();
+  });
+
+  it("is refused over the budget, with the figure", () => {
+    expect(held(PHONE_GRAPHICS_BUDGET_MB + 1)).toBe(
+      `a phone holds ${PHONE_GRAPHICS_BUDGET_MB + 1} MB on the graphics chip as the first screen lifts, over ${PHONE_GRAPHICS_BUDGET_MB} MB`,
+    );
+  });
+
+  it("is refused with a second place, and when the client says nothing", () => {
+    expect(held(10, ["home", "islands"])).toBe("a phone's first screen waits for Home alone, not for home, islands");
+    expect(held(0)).toBe("the client did not report what it held on the graphics chip as the first screen lifted");
+  });
+
+  it("is not asked of a computer", () => {
+    expect(held(900, ["home", "islands", "shop"], false)).toBeNull();
+  });
+});
+
 describe("the places a player passes on the way to the game", () => {
   const opened = "place:opened-with:home,islands,shop";
   const passed = [opened, "place:waited:gate"];
@@ -1715,6 +1745,11 @@ describe("the places a player passes on the way to the game", () => {
     expect(faultOnTheWayIn(["place:opened-with:home,shop", "place:waited:gate"])).toBe(
       "the first screen lifted before Games stood: place:opened-with:home,shop",
     );
+  });
+
+  it("lets a phone, whose first screen waits for Home alone, wait for Games and for nothing else", () => {
+    expect(faultOnTheWayIn(["place:opened-with:home", "place:waited:islands"], true)).toBeNull();
+    expect(faultOnTheWayIn(["place:opened-with:home", "place:waited:shop"], true)).toBe(waitedFor("place:waited:shop"));
   });
 
   it("finds a fault when the client does not report what stood", () => {

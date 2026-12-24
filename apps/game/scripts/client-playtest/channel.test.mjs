@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, it } from "vitest";
 
-import { appStorePageProblem, launchUrlIn, presentAsChannel } from "./channel.mjs";
+import { appStorePageProblem, launchUrlIn, presentAsChannel, presentAsSmallPhone } from "./channel.mjs";
 
 const CHROME =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0 Safari/537.36";
@@ -35,6 +35,16 @@ it("appends the iOS shell's mark to the browser's own user agent, and leaves oth
     await presentAsChannel(other, channel);
     expect(other.sent).toEqual([]);
   }
+});
+
+it("presents a small phone: Chrome on Android, with the browser's own version and little memory", async () => {
+  const phone = fakeDevTools();
+  await presentAsSmallPhone(phone);
+  const [{ params }, , { params: script }] = phone.sent;
+  expect(params.userAgent).toBe(
+    "Mozilla/5.0 (Linux; Android 11; SM-A202F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36",
+  );
+  expect(script.source).toContain("get: () => 2");
 });
 
 it("refuses an App Store page without the shell's mark or with a service worker", () => {

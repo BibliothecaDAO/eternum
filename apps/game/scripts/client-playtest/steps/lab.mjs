@@ -1202,15 +1202,36 @@ const PLACES_ENTERED = `JSON.stringify(performance.getEntriesByType("mark")
   .filter((name) => name.startsWith("place:")))`;
 
 const OPENED_WITH = "place:opened-with:";
+const HELD_AS_THE_SCREEN_LIFTED = `JSON.stringify((() => {
+  const lift = performance.getEntriesByType("mark").find(({ name }) => name.startsWith("${OPENED_WITH}"));
+  return {
+    isPhone: /Android/.test(navigator.userAgent),
+    places: lift?.name.slice("${OPENED_WITH}".length).split(",") ?? [],
+    bytes: lift?.detail?.graphicsBytes ?? 0,
+  };
+})())`;
+const MB = 1024 * 1024;
+export const PHONE_GRAPHICS_BUDGET_MB = 125;
 
-export function faultOnTheWayIn(entered) {
+export function faultInWhatAPhoneHolds({ isPhone, places, bytes }) {
+  if (!isPhone) return null;
+  if (!bytes) return "the client did not report what it held on the graphics chip as the first screen lifted";
+  if (places.join() !== "home") return `a phone's first screen waits for Home alone, not for ${places.join(", ")}`;
+  const heldMb = Math.round(bytes / MB);
+  return heldMb > PHONE_GRAPHICS_BUDGET_MB
+    ? `a phone holds ${heldMb} MB on the graphics chip as the first screen lifts, over ${PHONE_GRAPHICS_BUDGET_MB} MB`
+    : null;
+}
+
+export function faultOnTheWayIn(entered, isPhone) {
   const opened = entered.find((name) => name.startsWith(OPENED_WITH));
   if (!opened) return "the client did not report which places stood as the first screen lifted";
-  if (!opened.slice(OPENED_WITH.length).split(",").includes("islands"))
+  if (!isPhone && !opened.slice(OPENED_WITH.length).split(",").includes("islands"))
     return `the first screen lifted before Games stood: ${opened}`;
   const givenBack = entered.indexOf("place:given-back");
   const held = givenBack === -1 ? entered : entered.slice(0, givenBack);
-  const waited = held.filter((name) => name.startsWith("place:waited:") && name !== "place:waited:gate");
+  const mayBeWaitedFor = ["place:waited:gate", ...(isPhone ? ["place:waited:islands"] : [])];
+  const waited = held.filter((name) => name.startsWith("place:waited:") && !mayBeWaitedFor.includes(name));
   return waited.length ? `the player waited for a place on the way to the game: ${waited.join(", ")}` : null;
 }
 
@@ -1223,7 +1244,8 @@ async function resumeFromHome({ browser, owner }) {
     (shown) => shown?.labels > 0,
     LABELS_WAIT_MS,
   );
-  const fault = faultOnTheWayIn(browser.read(PLACES_ENTERED));
+  const atTheLift = browser.read(HELD_AS_THE_SCREEN_LIFTED);
+  const fault = faultOnTheWayIn(browser.read(PLACES_ENTERED), atTheLift.isPhone) ?? faultInWhatAPhoneHolds(atTheLift);
   if (fault) throw new Error(fault);
   return { entry: entry.entry, onMap, labels };
 }
