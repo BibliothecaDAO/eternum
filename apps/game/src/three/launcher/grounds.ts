@@ -7,8 +7,11 @@ import { fromRenderHex } from "@/three/world-origin";
 
 import { type Island, ISLAND_PORTS, type Port } from "./island-ports";
 
-export type Hex = readonly [col: number, row: number];
 export type Spot = readonly [x: number, z: number];
+
+export const STANDS = { keep: [0, 0], ship: [-6, -3], tower: [6, -14] } as const;
+type Stand = keyof typeof STANDS;
+export type Hex = (typeof STANDS)[Stand];
 
 interface Shape {
   bounds: { col: readonly [number, number]; row: readonly [number, number] };
@@ -16,7 +19,7 @@ interface Shape {
 }
 interface Ground {
   shape: ShapeName;
-  taken: readonly Hex[];
+  taken: readonly Stand[];
   clear(x: number, z: number): boolean;
 }
 
@@ -100,36 +103,33 @@ const SHAPES = {
 
 export type ShapeName = keyof typeof SHAPES;
 
-const KEEP: Hex = [0, 0];
-const SHIP: Hex = [-6, -3];
-const TOWER: Hex = [6, -14];
 const beforeTheKeep = (x: number, z: number) => Math.hypot(x, z - 1) < 8;
 
 export const GROUNDS = {
-  home: { shape: "home", taken: [KEEP, SHIP, TOWER], clear: beforeTheKeep },
-  campfire: { shape: "home", taken: [KEEP, SHIP, TOWER], clear: (x, z) => Math.hypot(x, z - 3) < 11 },
+  home: { shape: "home", taken: ["keep", "ship", "tower"], clear: beforeTheKeep },
+  campfire: { shape: "home", taken: ["keep", "ship", "tower"], clear: (x, z) => Math.hypot(x, z - 3) < 11 },
   wardrobe: {
     shape: "home",
-    taken: [KEEP, TOWER],
+    taken: ["keep", "tower"],
     clear: (x, z) => isBeforeTheCastle(x, z) || beforeTheKeep(x, z),
   },
-  "first-stones": { shape: "first-stones", taken: [KEEP, SHIP], clear: (x, z) => Math.hypot(x, z - 1) < 7 },
+  "first-stones": { shape: "first-stones", taken: ["keep", "ship"], clear: (x, z) => Math.hypot(x, z - 1) < 7 },
   "islands-phone": {
     shape: "islands-phone",
-    taken: [KEEP],
+    taken: ["keep"],
     clear: (x, z) => outOf(x, z, ISLAND_PORTS.phone.blitz) < 0,
   },
   "islands-desktop": {
     shape: "islands-desktop",
-    taken: [KEEP],
+    taken: ["keep"],
     clear: (x, z) => outOf(x, z, ISLAND_PORTS.desktop.blitz) < 0,
   },
   gate: {
     shape: "gate",
-    taken: [KEEP],
+    taken: ["keep"],
     clear: (x, z) => Math.abs(x) < 3.4 || Math.hypot(x - GATE_SPIRE[0], z - GATE_SPIRE[1]) < 5,
   },
-  shop: { shape: "shop", taken: [KEEP], clear: () => false },
+  shop: { shape: "shop", taken: ["keep"], clear: () => false },
   hall: { shape: "hall", taken: [], clear: () => true },
 } satisfies Record<string, Ground>;
 
@@ -140,7 +140,7 @@ const CLIMATE = { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 
 export function groundRequest(name: GroundName): TerrainPageRequest {
   const { shape, taken, clear }: Ground = GROUNDS[name];
   const { bounds, biomeAt }: Shape = SHAPES[shape];
-  const occupied = new Set(taken.map((hex) => hex.join(":")));
+  const occupied = new Set(taken.map((stand) => STANDS[stand].join(":")));
   const cells: TerrainPageRequest["cells"][number][] = [];
   for (let row = bounds.row[0]; row <= bounds.row[1]; row++)
     for (let col = bounds.col[0]; col <= bounds.col[1]; col++) {

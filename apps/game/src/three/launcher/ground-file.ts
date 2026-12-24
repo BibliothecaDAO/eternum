@@ -6,24 +6,25 @@ import type {
   TerrainPageRequest,
   TerrainPropInstance,
 } from "@/three/terrain/terrain-types";
+import { VERTEX_FLOATS } from "@/three/terrain/terrain-vertex";
 import { fromRenderHex, toRenderHex, worldOrigin } from "@/three/world-origin";
 
 import type { GroundName, ShapeName } from "./grounds";
 
-type Field = Exclude<keyof TerrainGeometryBuffers, "bounds" | "indices" | "basaltWeights" | "rift">;
+export type LandField = Exclude<keyof typeof VERTEX_FLOATS, "basaltWeights" | "rift">;
 
-const FIELDS: Record<Field, { size: number; steps: number }> = {
-  positions: { size: 3, steps: 16_384 },
-  normals: { size: 3, steps: 1_024 },
-  colors: { size: 3, steps: 1_024 },
-  tints: { size: 3, steps: 512 },
-  climate: { size: 3, steps: 1_024 },
-  roughness: { size: 1, steps: 512 },
-  shore: { size: 1, steps: 512 },
-  waterDepth: { size: 1, steps: 4_096 },
-  uvs: { size: 2, steps: 1 },
+const FIELD_STEPS: Record<LandField, number> = {
+  positions: 16_384,
+  normals: 1_024,
+  colors: 1_024,
+  tints: 512,
+  climate: 1_024,
+  roughness: 512,
+  shore: 512,
+  waterDepth: 4_096,
+  uvs: 1,
 };
-const FIELD_NAMES = Object.keys(FIELDS) as Field[];
+const LAND_FIELDS = Object.keys(FIELD_STEPS) as LandField[];
 
 export type Land = Pick<PreparedTerrainPage, "buffers" | "waterBuffers">;
 export type Growth = Pick<PreparedTerrainPage, "propInstances" | "shroudInstances" | "diagnostics" | "fingerprint">;
@@ -47,7 +48,7 @@ export function packLand({ buffers, waterBuffers }: Land): Promise<ArrayBuffer> 
   const head = new TextEncoder().encode(JSON.stringify(heads));
   const planes = meshes.flatMap((mesh) => [
     bytePlanes(mesh.indices, 1, 1),
-    ...FIELD_NAMES.map((name) => bytePlanes(mesh[name], FIELDS[name].size, FIELDS[name].steps)),
+    ...LAND_FIELDS.map((name) => bytePlanes(mesh[name], VERTEX_FLOATS[name], FIELD_STEPS[name])),
   ]);
   return pressed([new Uint8Array(Uint32Array.of(head.length).buffer), head, ...planes]);
 }
@@ -65,9 +66,9 @@ export async function unpackLand(file: ArrayBuffer, breathe: () => Promise<void>
   const meshes: TerrainGeometryBuffers[] = [];
   for (const { vertices, indices, bounds } of heads) {
     const mesh: Partial<TerrainGeometryBuffers> = { bounds, indices: read(new Uint32Array(indices), 1, 1) };
-    for (const name of FIELD_NAMES) {
-      const { size, steps } = FIELDS[name];
-      mesh[name] = read(new Float32Array(vertices * size), size, steps);
+    for (const name of LAND_FIELDS) {
+      const size = VERTEX_FLOATS[name];
+      mesh[name] = read(new Float32Array(vertices * size), size, FIELD_STEPS[name]);
       await breathe();
     }
     meshes.push(mesh as TerrainGeometryBuffers);

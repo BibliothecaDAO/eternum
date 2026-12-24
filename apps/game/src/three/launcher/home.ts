@@ -7,7 +7,7 @@ import { floatMotes, growMeadow, layCobbles, raiseBanner, standBrazier } from ".
 import type { Pose } from "./camera-pose";
 import { modelPath } from "@/three/utils/model-url";
 
-import { inlandAt, type Spot } from "./grounds";
+import { inlandAt, type Spot, STANDS } from "./grounds";
 import { landPlace } from "./land";
 import type { PlaceScreen } from "./place";
 import { type LandSet, type Piece, realmBuilding, realmCastle, realmSupport, type Troop } from "./land-set";
@@ -16,7 +16,7 @@ const { Knight, Archer, Paladin } = TroopType;
 
 const put = (path: string, x: number, z: number, yaw = 0, scale = 1.15): Piece => ({
   path,
-  hex: [0, 0],
+  hex: STANDS.keep,
   building: true,
   nudge: [x, z],
   yaw,
@@ -66,7 +66,7 @@ const guard = (id: number, category: TroopType, nudge: Spot): Troop => ({
   id,
   category,
   nudge,
-  hex: [0, 0],
+  hex: STANDS.keep,
   yaw: 0.15,
   color: SIDE_HEX.own,
 });
@@ -88,12 +88,12 @@ export const homeLand = (
   mood: "gold",
   open: (x) => (x < -26 ? 0.12 : Math.min(1, 0.12 + (x + 26) / 34)),
   pieces: [
-    ...(keep ? [{ hex: [0, 0] as const, ...keep }] : []),
+    ...(keep ? [{ hex: STANDS.keep, ...keep }] : []),
     ...TOWN,
-    ...(guarded ? [{ path: modelPath("units/ship.glb"), hex: [-6, -3] as const, yaw: 0.7, scale: 1.5 }] : []),
+    ...(guarded ? [{ path: modelPath("units/ship.glb"), hex: STANDS.ship, yaw: 0.7, scale: 1.5 }] : []),
   ],
   troops: guarded ? GUARDS : [],
-  towers: [{ hex: [6, -14], progress: 100, scale: 1.5 }],
+  towers: [{ hex: STANDS.tower, progress: 100, scale: 1.5 }],
   spires: [],
   async dress({ add, heightAt, toSun, emblemUrl, phone, breathe }) {
     const built = [[0, 0, 2], ...TOWN.map(({ nudge }) => [nudge![0], nudge![1], 1.1])] as [number, number, number][];

@@ -8,8 +8,9 @@ import {
 } from "@/three/terrain/terrain-coordinates";
 import { TERRAIN_DEEP_WATER_DEPTH, TERRAIN_WATER_LEVEL } from "@/three/terrain/terrain-water";
 import type { TerrainGeometryBuffers } from "@/three/terrain/terrain-types";
+import { VERTEX_FLOATS } from "@/three/terrain/terrain-vertex";
 
-import type { Land } from "./ground-file";
+import type { Land, LandField } from "./ground-file";
 
 const UNDER_WATER = TERRAIN_WATER_LEVEL - 0.03;
 const FULL_DEPTH = TERRAIN_DEEP_WATER_DEPTH - 0.001;
@@ -78,18 +79,6 @@ const isDeepSea = ({ waterDepth, shore }: Mesh, at: number) => waterDepth[at]! >
 const trianglesOf = ({ indices }: Mesh): Corners[] =>
   Array.from({ length: indices.length / 3 }, (_, at) => [indices[at * 3]!, indices[at * 3 + 1]!, indices[at * 3 + 2]!]);
 
-const VERTEX_FIELDS = {
-  positions: 3,
-  normals: 3,
-  colors: 3,
-  tints: 3,
-  climate: 3,
-  roughness: 1,
-  shore: 1,
-  waterDepth: 1,
-  uvs: 2,
-} as const;
-
 function withTriangles(
   mesh: Mesh,
   triangles: readonly Corners[],
@@ -109,8 +98,8 @@ function withTriangles(
       vertexOf(`${Math.round(point.x * 1000)}:${Math.round(point.z * 1000)}`, added.copied, point),
     ),
   ]);
-  const pick = (name: keyof typeof VERTEX_FIELDS): Float32Array => {
-    const size = VERTEX_FIELDS[name];
+  const pick = (name: LandField): Float32Array => {
+    const size = VERTEX_FLOATS[name];
     return Float32Array.from({ length: vertices.length * size }, (_, at) => {
       return mesh[name][vertices[Math.floor(at / size)]!.from * size + (at % size)]!;
     });

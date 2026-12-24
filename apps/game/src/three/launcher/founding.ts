@@ -10,7 +10,7 @@ import { SIDE_HEX } from "@/tokens";
 import type { Pose } from "./camera-pose";
 import { castShafts, floatMotes, growMeadow, layCobbles, raiseBanner, standBrazier } from "./dressing";
 import { landPlace } from "./land";
-import { inlandAt, type Spot } from "./grounds";
+import { inlandAt, type Spot, STANDS } from "./grounds";
 import { type LandSet, type Piece, realmSupport } from "./land-set";
 
 const { Knight, Archer, Paladin } = TroopType;
@@ -20,7 +20,7 @@ const SIDE = 2.15;
 
 const house = (path: string, x: number, z: number, yaw: number): Piece => ({
   path,
-  hex: [0, 0],
+  hex: STANDS.keep,
   building: true,
   nudge: [x, z],
   yaw,
@@ -126,7 +126,7 @@ const guard = (id: number, category: TroopType, nudge: Spot) => ({
   id,
   category,
   nudge,
-  hex: [0, 0] as const,
+  hex: STANDS.keep,
   yaw: 0.1,
   color: SIDE_HEX.own,
 });
@@ -138,7 +138,7 @@ const FOUNDING_LAND: LandSet = {
   pieces: [
     house(realmSupport("supply-yard"), 4.4, -1.7, -0.5),
     house(realmSupport("scouts-lodge"), -4.4, -1.9, 0.5),
-    { path: modelPath("units/ship.glb"), hex: [-6, -3], yaw: 0.7, scale: 1.5 },
+    { path: modelPath("units/ship.glb"), hex: STANDS.ship, yaw: 0.7, scale: 1.5 },
   ],
   troops: [guard(1, Knight, [0.05, 3.7]), guard(2, Archer, [-1, 3.45]), guard(3, Paladin, [1.1, 3.4])],
   towers: [],
