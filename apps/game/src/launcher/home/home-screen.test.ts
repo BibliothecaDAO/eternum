@@ -221,13 +221,13 @@ it("tells an attack before a prize, and a prize before the quest", () => {
 });
 
 it("names a prize's amount once paid, and says it is ready only when the player can act on it", () => {
-  const season = { seasonTitle: "Season 2" };
-  const paid = { ...season, status: "paid", lords: 240n * 10n ** 18n, wallet: "0x1", transactionUrl: null } as const;
+  const season = { seasonTitle: "Season 2", lords: 240n * 10n ** 18n };
+  const paid = { ...season, status: "paid", wallet: "0x1", transactionUrl: null } as const;
   expect(prizeLineOf(paid)).toBe(home.prize("240"));
   expect(prizeLineOf({ ...season, status: "waiting", deadline: 9, secondsLeft: 9, urgent: true })).toBe(
     home.prizeReady,
   );
-  expect(prizeLineOf({ ...season, status: "unposted", wallet: null })).toBe(home.prizeOnTheWay);
+  expect(prizeLineOf({ seasonTitle: season.seasonTitle, status: "unposted", wallet: null })).toBe(home.prizeOnTheWay);
 });
 
 it("sends a player to pre-register before the season, then to the season they are pre-registered for", () => {

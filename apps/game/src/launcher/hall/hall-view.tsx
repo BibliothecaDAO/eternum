@@ -100,7 +100,7 @@ const PlayerHall = ({ account, owner }: { account: string; owner: string }) => {
   const tabs: HallTabs = {
     shown: OWN_TABS,
     online: friends.online,
-    prizeWaits: wallet.reward?.status === "waiting",
+    lordsWaiting: wallet.reward?.status === "waiting" ? wallet.reward.lords : null,
     choose: (next) => navigate(HALL_TAB_PATH[next], { replace: true }),
   };
   const links: HallLinks = {

@@ -9,6 +9,8 @@ import {
   formatExact,
   sharedWords,
   StructureType,
+  formatDate,
+  formatDuration,
 } from "@bibliothecadao/types";
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { act } from "react";
@@ -588,24 +590,38 @@ it("goes back from another player's page to where it was opened, and home when i
   expect(whereIs(byAddress)).toBe("/");
 });
 
-it("opens the wallet of a player owed a prize on the prize, with its Link alone", async () => {
-  const prize = { seasonTitle: "Season 1", status: "waiting", deadline: 9, secondsLeft: 9, urgent: false } as const;
-  const { page } = await openLauncherPage(
-    {
-      [PROFILE_PATH]: (
-        <SeasonRewardContext.Provider value={prize}>
-          <HallView />
-        </SeasonRewardContext.Provider>
-      ),
-    },
-    { at: WALLET_PATH },
-  );
-  const wallet = page.querySelector('[data-hall="wallet"]')!;
-  expect(buttonSaying(wallet, words.seasonReward.linkAction)).toBeDefined();
-  expect(buttonSaying(wallet, words.fragmentsPage.linkWallet)).toBeUndefined();
-  const said = wallet.textContent!;
-  expect(said.indexOf(words.seasonReward.linkAction)).toBeLessThan(said.indexOf(sharedWords.fragments.other));
-});
+it.each([
+  { urgent: false, secondsLeft: 3 * 86_400, until: words.seasonReward.closesAt(formatDate(9)) },
+  { urgent: true, secondsLeft: 2_400, until: words.seasonReward.timeLeftToLink(formatDuration(2_400)) },
+])(
+  "opens the wallet of a player owed a prize on the prize, with its Link alone: $until",
+  async ({ until, ...left }) => {
+    const prize = {
+      seasonTitle: "Season 1",
+      lords: 1_250n * 10n ** 18n,
+      status: "waiting",
+      deadline: 9,
+      ...left,
+    } as const;
+    const { page } = await openLauncherPage(
+      {
+        [PROFILE_PATH]: (
+          <SeasonRewardContext.Provider value={prize}>
+            <HallView />
+          </SeasonRewardContext.Provider>
+        ),
+      },
+      { at: WALLET_PATH },
+    );
+    const wallet = page.querySelector('[data-hall="wallet"]')!;
+    expect(buttonSaying(wallet, words.seasonReward.linkAction)).toBeDefined();
+    expect(buttonSaying(wallet, words.fragmentsPage.linkWallet)).toBeUndefined();
+    const said = wallet.textContent!;
+    expect(said).toContain(words.seasonReward.waiting("1,250"));
+    expect(said).toContain(until);
+    expect(said.indexOf(words.seasonReward.linkAction)).toBeLessThan(said.indexOf(sharedWords.fragments.other));
+  },
+);
 
 it("offers a visitor who is not signed in no message to another player", async () => {
   useIdentitySessionStore.setState({ status: "anonymous", session: null, error: null });

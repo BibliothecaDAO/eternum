@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  poolsSharedBy,
   prizePoolStandings,
   RACE_POOL_LORDS,
   racePoolsOf,
@@ -86,32 +85,7 @@ const realm = (aspect: number, glory: bigint, progress: bigint, bosses: number, 
     Achievement: [{ entity_id: 5, achievement: 11, count: bosses }],
   });
 
-describe("poolsSharedBy", () => {
-  it.each([
-    ["Glory and no Veil boss", realm(1, 500n * GLORY, 0n, 0), []],
-    ["Glory and a Veil boss", realm(1, 500n * GLORY, 0n, 1), ["glory"]],
-    ["Progress only", realm(1, 0n, 1n, 0), ["progress"]],
-    ["Progress only, in the winning Aspect", realm(2, 0n, 1n, 0), ["progress", "winnersBonus"]],
-    ["a Veil boss and Progress", realm(1, 500n * GLORY, 40n, 1), ["glory", "progress"]],
-    ["a Veil boss and Progress, in the winning Aspect", realm(2, 1n, 1n, 1), ["glory", "progress", "winnersBonus"]],
-    ["neither, in the winning Aspect", realm(2, 0n, 0n, 0), []],
-  ])("names the pools of a Season 2 Realm with %s", (_, rows, shared) => {
-    expect(poolsSharedBy(5n, racePoolsOf(threePoolRace, rows))).toEqual(shared);
-  });
-
-  it("names no winners' bonus when the Mist wins", () => {
-    const pools = racePoolsOf({ sharesThreePools: true, winner: null }, realm(2, 1n, 1n, 1));
-    expect(poolsSharedBy(5n, pools)).toEqual(["glory", "progress"]);
-  });
-
-  it.each([
-    ["1 Glory held", realm(1, 3n * GLORY, 0n, 0, 2n * GLORY), ["funded"]],
-    ["less than 1 Glory held", realm(1, 3n * GLORY, 90n, 4, 2n * GLORY + 1n), []],
-    ["Progress and no Glory", realm(2, 0n, 90n, 0), []],
-  ])("answers a Season 1 Realm by the Glory it still holds alone: %s", (_, rows, shared) => {
-    expect(poolsSharedBy(5n, racePoolsOf(fundedRace, rows))).toEqual(shared);
-  });
-
+describe("racePoolsOf", () => {
   it("refuses rows that cannot be a race", () => {
     const [home] = realm(1, 1n, 1n, 1).of("HomeAspect");
     expect(() => racePoolsOf(threePoolRace, rowsOf({ HomeAspect: [home!, home!] }))).toThrow("race_member_duplicated");
@@ -146,6 +120,40 @@ describe("prizePoolStandings", () => {
   it("counts the winners' bonus for a Realm of the Aspect given as the winner alone", () => {
     const bonus = (winner: bigint | null) => prizePoolStandings(6n, winner, rivals)[2]!.share;
     expect([bonus(2n), bonus(1n), bonus(null)]).toEqual([50_000n * LORDS, null, null]);
+  });
+});
+
+describe("the prize a player reads", () => {
+  const share = (rows: RaceRows, winner: bigint | null = 2n) =>
+    prizePoolStandings(5n, winner, rows).flatMap((pool) => (pool.share === null ? [] : [pool.name]));
+
+  it.each([
+    ["Glory and no Veil boss", realm(1, 500n * GLORY, 0n, 0), []],
+    ["Glory and a Veil boss", realm(1, 500n * GLORY, 0n, 1), ["glory"]],
+    ["Progress only", realm(1, 0n, 1n, 0), ["progress"]],
+    ["Progress only, in the winning Aspect", realm(2, 0n, 1n, 0), ["progress", "winnersBonus"]],
+    ["a Veil boss and Progress, in the winning Aspect", realm(2, 1n, 1n, 1), ["glory", "progress", "winnersBonus"]],
+    ["neither, in the winning Aspect", realm(2, 0n, 0n, 0), []],
+  ])("names the pools of a Realm with %s", (_, rows, shared) => {
+    expect(share(rows)).toEqual(shared);
+  });
+
+  it("names no winners' bonus when the Mist wins", () => {
+    expect(share(realm(2, 1n, 1n, 1), null)).toEqual(["glory", "progress"]);
+  });
+
+  it("is what the relay pays, to the last unit", () => {
+    const thirds = rowsOf({
+      HomeAspect: [5, 6, 7].map((home) => ({ home, aspect: 2 })),
+      RaceMember: [5, 6, 7].map((entity_id) => ({ entity_id, glory: 1n, contribution: 1n })),
+      Achievement: [5, 6].map((entity_id) => ({ entity_id, achievement: 11, count: 1 })),
+    });
+    const { rewards } = raceRewards(racePoolsOf(threePoolRace, thirds), 0n);
+    const read = [5n, 6n, 7n].map((home) => ({
+      home,
+      amount: prizePoolStandings(home, 2n, thirds).reduce((sum, pool) => sum + (pool.share ?? 0n), 0n),
+    }));
+    expect(read).toEqual(rewards);
   });
 });
 

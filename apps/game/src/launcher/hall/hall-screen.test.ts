@@ -67,7 +67,7 @@ it.each(
 )("shows the $rank ring whole at $width wide, with $told", ({ rank, screen, order }) => {
   const hall = hallScreen(
     { tab: "you", player: playerInSeason(rank, order), realms: null },
-    { shown: ["you", "wins", "wallet", "friends"], choose: () => {}, online: 0, prizeWaits: false },
+    { shown: ["you", "wins", "wallet", "friends"], choose: () => {}, online: 0, lordsWaiting: null },
     NO_LINKS,
     { purse: null, ways: WAYS },
     screen,
