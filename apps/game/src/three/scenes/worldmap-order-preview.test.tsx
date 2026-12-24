@@ -366,21 +366,6 @@ describe("a tap on a lit tile beside the realm selected", () => {
 const verbOf = (host: HTMLElement, words: string) =>
   [...host.querySelectorAll("button")].find((button) => button.textContent === words)!;
 
-it("on a computer in Frontier, a click on a beaten site the army can walk onto opens its card for the army, no box", () => {
-  screen(true);
-  const { scene, sent } = worldMap(true);
-  const selected: unknown[] = [];
-  Object.assign((scene as unknown as { state: object }).state, {
-    selectOnMap: (intent: unknown) => selected.push(intent),
-  });
-
-  expect(scene.answerTapWithSelectedOrder(BESIDE)).toBe(true);
-
-  const { x: col, y: row } = Position.fromNormalized({ x: BESIDE.col, y: BESIDE.row }).getContract();
-  expect(selected).toEqual([{ kind: "army", entityId: ARMY, tile: { col, row } }]);
-  expect([usePopoverStore.getState().surface, sent]).toEqual([null, []]);
-});
-
 describe("an open preview whose order changes before its verb is pressed", () => {
   beforeEach(() => screen(false));
 
@@ -774,6 +759,8 @@ describe("the click matrix: what is selected × what is clicked", () => {
   const OTHER_REALM = 98;
   /** Another player's realm, beside none of the player's things: off the matrix's columns. */
   const OTHER_REALM_TILE = { col: 11, row: 3 };
+  const BEATEN_BESIDE = { col: 3, row: 6 };
+  const BEATEN_FAR = { col: 13, row: 4 };
   const OWN = 0x111n;
   const tiles = {
     "your army beside": { col: 3, row: 5 },
@@ -828,7 +815,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
       [SPIRE_ARMY_ON_IT, tiles["your army on its spire"]],
       [CLEARED_ARMY, tiles["your army on a cleared site"]],
     ]);
-    const cleared = contract(tiles["your army on a cleared site"]);
+    const cleared = [tiles["your army on a cleared site"], BEATEN_BESIDE, BEATEN_FAR].map(contract);
     const selectedId = selected === "army" ? ARMY : selected === "realm" ? REALM : null;
     // The map's own selection for the row: the army on its own tile, the realm, or nothing.
     useUIStore.setState({
@@ -847,6 +834,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
           selected === "army"
             ? new Map([
                 order(tiles["bare ground in reach"], ActionType.Explore),
+                order(BEATEN_BESIDE, ActionType.Move),
                 order(tiles["enemy army"], ActionType.Attack),
                 order(tiles["your army beside"], ActionType.Help),
                 order(tiles["your realm beside"], ActionType.Help),
@@ -873,7 +861,7 @@ describe("the click matrix: what is selected × what is clicked", () => {
       worldSpatialProjection: {
         getArmy: (id: number) => (armies.has(id) ? { hexCoords: contract(armies.get(id)!) } : undefined),
         getStructuresAtHex: (at: { col: number; row: number }) =>
-          at.col === cleared.col && at.row === cleared.row ? [{ clearedSite: true }] : [],
+          cleared.some(({ col, row }) => at.col === col && at.row === row) ? [{ clearedSite: true }] : [],
         getTileAtHex: () => undefined,
       },
       getHexagonEntity: (hex: { col: number; row: number }) => entities.get(key(hex)) ?? {},
@@ -968,6 +956,19 @@ describe("the click matrix: what is selected × what is clicked", () => {
       army: { ...selects, ...elsewhere, "enemy army": "attack card" },
       realm: { ...selects, ...elsewhere },
     });
+  });
+
+  it.each([
+    ["one step away", BEATEN_BESIDE],
+    ["out of its reach", BEATEN_FAR],
+  ])("Frontier desktop, a click on a beaten site %s: its card opens for the army, and lets a realm go", (_, tile) => {
+    const clicked = (selected: Selected) => {
+      screen(true);
+      const { scene, outcome } = mapWith(selected, true);
+      scene.onHexagonClick(tile);
+      return outcome();
+    };
+    expect([clicked("army"), clicked("realm"), clicked("nothing")]).toEqual(["army kept, tile card", letsGo, letsGo]);
   });
 
   it("Frontier desktop, a right-click: the army's order or why it has none, everywhere", () => {

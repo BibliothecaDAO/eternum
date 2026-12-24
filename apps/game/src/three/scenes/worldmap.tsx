@@ -2635,7 +2635,7 @@ export default class WorldmapScene extends WarpTravel {
    */
   private isBareGround(hexCoords: HexPosition): boolean {
     const { army, structure } = this.getHexagonEntity(hexCoords);
-    if (army || structure || this.hasSiteCardAt(hexCoords)) return false;
+    if (army || structure || this.hasSiteCardAt(hexCoords) || this.hasBeatenSiteAt(hexCoords)) return false;
     const armyId = this.selectedArmyId();
     if (armyId !== null && this.isArmysSpire(armyId, hexCoords)) return false;
     const path = getLiveWorldmapEntityActions().actionPaths.get(ActionPaths.posKey(hexCoords, true));
@@ -2722,16 +2722,18 @@ export default class WorldmapScene extends WarpTravel {
     const { army, structure } = this.getHexagonEntity(hexCoords);
     const otherArmy = this.isFrontierHud() && army !== undefined && !isAddressEqualToAccount(army.owner);
     const pinned = getLiveWorldmapEntityActions().hoveredHex;
+    const onPhone = hudLayoutNow() === "phone";
     const order = orderOnTap({
       path,
       armySelected: this.worldSpatialProjection.getArmy(selectedEntityId) !== undefined,
       site:
         (structure !== undefined && this.isStandingExpeditionSite(structure.id)) ||
         otherArmy ||
-        this.hasSiteCardAt(hexCoords),
+        this.hasSiteCardAt(hexCoords) ||
+        (!onPhone && this.hasBeatenSiteAt(hexCoords) && !this.holdsOwnSelectable(hexCoords)),
       // An army of the player's standing on the spire is selected by the tap, as on any site.
       ownSpire: this.isArmysSpire(selectedEntityId, hexCoords) && !this.holdsOwnSelectable(hexCoords),
-      onPhone: hudLayoutNow() === "phone",
+      onPhone,
       refused: this.refusalAt(hexCoords),
       hud: this.hudCarriesOrderVerb()
         ? {
@@ -2752,10 +2754,7 @@ export default class WorldmapScene extends WarpTravel {
       else this.openOrderPreview(hexCoords);
     } else if (order === "pin") {
       // The tile becomes the order's target: its path and costs show, and the HUD's verb runs it.
-      const contract = Position.fromNormalized({ x: hexCoords.col, y: hexCoords.row }).getContract();
-      const target = { alt: activeMapLayer(), col: contract.x, row: contract.y };
-      if (this.worldSpatialProjection.getStructuresAtHex(target).some((site) => site.clearedSite))
-        this.openTargetCardForSelectedArmy(target);
+      if (this.hasBeatenSiteAt(hexCoords)) this.openTargetCardForSelectedArmy(contractHexOf(hexCoords));
       else this.putAwayTheActedOnTile(selectedEntityId);
       // The HUD's bar is the order's preview, in one row; the same tile tapped again sends it.
       this.state.updateEntityActionHoveredHex(hexCoords);
@@ -3939,6 +3938,13 @@ export default class WorldmapScene extends WarpTravel {
     const { col, row } = contractHexOf(hexCoords);
     const occupier = getTileAt(this.game.store, activeMapLayer(), col, row)?.occupier_type;
     return occupier === TileOccupier.DeepSite || occupier === TileOccupier.SupplyPost;
+  }
+
+  private hasBeatenSiteAt(hexCoords: HexPosition): boolean {
+    const { col, row } = contractHexOf(hexCoords);
+    return this.worldSpatialProjection
+      .getStructuresAtHex({ alt: activeMapLayer(), col, row })
+      .some((site) => site.clearedSite);
   }
 
   /** The selection ring stands on the selected hex the selection derives: the tile every panel and card names. */

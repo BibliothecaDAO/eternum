@@ -44,10 +44,17 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { campBeside, otherArmyAt, reloadSiteFacts, SITE, SITE_TILE } from "./sites/site-fixture";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { configManager, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
-import { BEASTS, BuildingType, siteName, TileOccupier } from "@bibliothecadao/types";
+import {
+  ActionPaths,
+  ActionType,
+  configManager,
+  setBlockTimestampSource,
+  setEntityNameLocalStorage,
+} from "@bibliothecadao/eternum";
+import { BEASTS, BiomeType, BuildingType, siteName, TileOccupier } from "@bibliothecadao/types";
 import { transferArmies, TRANSFER_TAPPED } from "./army/transfer-fixture";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
+import { useMoveOnto } from "./sites/approach";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -240,6 +247,45 @@ describe("Frontier's selection sheet", () => {
       }
     },
   );
+
+  it("reads the selected army's own order for the Move onto a beaten camp", async () => {
+    const store = clearedSite("Camp", { occupied: false, reload: false });
+    setBlockTimestampSource(() => 360);
+    useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: SITE_TILE });
+    useUIStore.getState().updateEntityActionActionPaths(
+      new Map([
+        [
+          ActionPaths.posKey(SITE_TILE),
+          [
+            { hex: { col: 41, row: 2 }, actionType: ActionType.Move },
+            { hex: SITE_TILE, actionType: ActionType.Move, biomeType: BiomeType.Grassland, staminaCost: 20 },
+          ],
+        ],
+      ]),
+    );
+    const seen: unknown[] = [];
+    const Probe = () => {
+      seen.push(useMoveOnto(SITE_TILE)?.prices);
+      return null;
+    };
+    const root = createRoot(document.createElement("div"));
+    try {
+      await act(async () =>
+        root.render(
+          <GameProvider value={{ store } as never} account={{ address: "0x111" } as never}>
+            <Probe />
+          </GameProvider>,
+        ),
+      );
+      expect(seen.at(-1)).toEqual([
+        { of: "stamina", amount: 20 },
+        { of: "wheat", amount: 29.96 },
+      ]);
+    } finally {
+      act(() => root.unmount());
+      useUIStore.getState().selectOnMap(null);
+    }
+  });
 
   // Owner, 28 October 2026: "when I click on a tile that was cleared but an army is standing on it, army panel must be
   // displayed not the cleared one".
