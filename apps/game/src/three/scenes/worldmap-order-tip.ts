@@ -25,7 +25,7 @@ export class PointerOrderTip {
   private hex: HexPosition | null = null;
   private taken = false;
   /** A refused order's words, said at its tile in place of the tile's line until the pointer moves to another tile. */
-  private refusal: { words: string; stands: () => boolean } | null = null;
+  private refusal: (() => string | null) | null = null;
   /** A finger asked for the line (a hold, a tap that pinned the order): a touch screen draws only such a line. */
   private held = false;
 
@@ -68,7 +68,7 @@ export class PointerOrderTip {
   }
 
   refresh(): void {
-    if (this.refusal && !this.refusal.stands()) return this.dropRefusal();
+    if (this.refusal?.() === null) return this.dropRefusal();
     if (this.refusal !== null || !this.taken) this.say();
   }
 
@@ -87,11 +87,11 @@ export class PointerOrderTip {
    * An order sent to this tile was refused: the refusal stands where the order's line stood, in the place the player
    * gave the order, until the pointer moves to another tile. A refusal said only in a corner of the screen is missed.
    */
-  sayRefusal(hex: HexPosition, words: string, stands: () => boolean): void {
+  sayRefusal(hex: HexPosition, reasonNow: () => string | null): void {
     this.hex = hex;
     this.taken = true;
-    this.refusal = { words, stands };
-    this.say();
+    this.refusal = reasonNow;
+    this.refresh();
   }
 
   dropRefusal(): void {
@@ -114,7 +114,9 @@ export class PointerOrderTip {
 
   private placed(): PlacedLine | null {
     if (this.hex === null) return null;
-    return this.refusal === null ? this.place(this.hex) : this.placeLine(this.hex, this.refusal.words);
+    if (this.refusal === null) return this.place(this.hex);
+    const reason = this.refusal();
+    return reason === null ? null : this.placeLine(this.hex, reason);
   }
 
   private draw(line: PlacedLine | null): void {

@@ -79,7 +79,8 @@ const worldMap = (frontier: boolean) => {
     pointerOrderTip: {
       take: () => {},
       refresh: () => {},
-      sayRefusal: (_tile: unknown, why: string) => said.push(why),
+      sayRefusal: (_tile: unknown, reasonNow: () => string | null) =>
+        said.push(...[reasonNow()].filter((why) => why !== null)),
       dropRefusal: () => said.splice(0),
     },
     state: {

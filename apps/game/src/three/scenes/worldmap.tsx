@@ -2744,7 +2744,8 @@ export default class WorldmapScene extends WarpTravel {
       this.actAtHex(hexCoords);
     } else if (order === "why") {
       this.showTileFacts(hexCoords);
-      if (this.isDarkBeyondReach(hexCoords)) this.sayRefusalAt(hexCoords, words.orderRefusal[BEYOND_REACH.reason]);
+      if (this.isDarkBeyondReach(hexCoords))
+        this.sayRefusalTo(this.selectedArmyId(), hexCoords, () => words.orderRefusal[BEYOND_REACH.reason]);
       return true;
     } else if (order === "pin" && !this.hudCarriesOrderVerb()) {
       this.openOrderPreview(hexCoords);
@@ -2831,15 +2832,18 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
-  private sayRefusalAt(hexCoords: HexPosition, line: string): void {
-    const about = this.selectedArmyId();
-    this.pointerOrderTip.sayRefusal(hexCoords, line, () => this.selectedArmyId() === about);
+  private sayRefusalTo(armyId: ID | null, hexCoords: HexPosition, reasonNow: () => string | null): void {
+    this.pointerOrderTip.sayRefusal(hexCoords, () => (this.selectedArmyId() === armyId ? reasonNow() : null));
   }
 
   private sayWhyRefused(hexCoords: HexPosition): void {
-    const refusal = this.selectedArmyId() === null ? undefined : this.refusalOf(hexCoords);
-    const why = refusal && this.nameOrderAt(hexCoords, refusal);
-    if (why) this.sayRefusalAt(hexCoords, rankedText(why.line));
+    const armyId = this.selectedArmyId();
+    if (armyId === null) return;
+    this.sayRefusalTo(armyId, hexCoords, () => {
+      const refusal = this.refusalOf(hexCoords);
+      const why = refusal && this.nameOrderAt(hexCoords, refusal);
+      return why ? rankedText(why.line) : null;
+    });
   }
 
   /** The preview's verb sends the order the player read, and only while it still is the army's order at that tile. */
@@ -3102,7 +3106,8 @@ export default class WorldmapScene extends WarpTravel {
           this.pendingExploreLatencyActions.delete(selectedEntityId);
           this.disposePendingMovementVisualLifecycle(selectedEntityId);
           toast.failed(error, words.orderNotSent);
-          this.sayRefusalAt(order.to, extractReadableErrorMessage(error, words.orderNotSent));
+          const reason = extractReadableErrorMessage(error, words.orderNotSent);
+          this.sayRefusalTo(selectedEntityId, order.to, () => reason);
         },
       });
       return;
