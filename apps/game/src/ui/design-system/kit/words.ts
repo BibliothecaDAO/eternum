@@ -2022,6 +2022,7 @@ const DOORWAY_WORDS = {
   /** A scene that could not be set up, named for what the player does not see; the cause is in the console. */
   mapNotDrawn: "Could not load the map.",
   realmNotDrawn: "Could not load the Realm.",
+  placeNotDrawn: "Could not load this place.",
   /** The way on when the map cannot be drawn: the realm view opens without it. */
   openRealm: "Open Realm",
 } as const;
