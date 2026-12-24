@@ -1054,9 +1054,9 @@ export class UiView {
       const view = this.find(scrollerId)!;
       const scroller = this.scrollers.get(scrollerId)!;
       const viewTop = view.placed.y + view.shift;
-      const below = top + found.placed.height + TIP_GAP_PX - (viewTop + view.placed.height);
-      const above = top - TIP_GAP_PX - viewTop;
-      const move = above < 0 ? above : Math.max(0, below);
+      const toTop = top - TIP_GAP_PX - viewTop;
+      const toFoot = top + found.placed.height + TIP_GAP_PX - (viewTop + view.placed.height);
+      const move = shortestMove(toTop, toFoot);
       const target = clamp(scroller.offset + move, 0, scrollRoom(scroller.placed));
       top -= target - scroller.offset;
       scroller.target = target;
@@ -1143,6 +1143,12 @@ const callableIn = (placed: UiPlaced, call: Call): UiPlaced[] => [
   ...(placed.node.element?.[call] === undefined ? [] : [placed]),
   ...placed.children.flatMap((child) => callableIn(child, call)),
 ];
+
+const shortestMove = (toTop: number, toFoot: number): number => {
+  if (toTop > 0 && toFoot > 0) return Math.min(toTop, toFoot);
+  if (toTop < 0 && toFoot < 0) return Math.max(toTop, toFoot);
+  return 0;
+};
 
 const lastCalled = (root: UiPlaced, call: Call, answered: Map<string, string | undefined>): UiPlaced | undefined => {
   const callable = callableIn(root, call);
