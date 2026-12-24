@@ -2,20 +2,20 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { gloryTierName, gloryTiers } from "@bibliothecadao/types";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { STOCK_FACE } from "@/three/constants/kit-pictures";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { VIEW_STYLE } from "../ui-kit";
+import { APP_LOOK } from "../ui-look";
 import { column, type UiBox, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
-import { rankedFace } from "./ranked-face";
+import { portraitOf } from "./portrait";
 
 const RANKS = ["none", ...gloryTiers.map(({ id }) => id)] as const;
 const FACE = "/knight.webp";
-const ranked = (rank: (typeof RANKS)[number], size = 34, face: string | null = FACE) =>
-  rankedFace(face, size, { rank, room: size, bladesLift: 0 });
+const portrait = portraitOf(APP_LOOK);
 let view: UiView;
 let surface: HTMLElement;
 
@@ -37,25 +37,36 @@ afterEach(() => {
 it.each(RANKS.flatMap((rank) => [34, 62].map((size) => ({ rank, size }))))(
   "lays a ring that is drawn over the face: $rank at $size",
   ({ rank, size }) => {
-    const [face, ring] = picturesOf(ranked(rank, size));
+    const [face, ring] = picturesOf(portrait(FACE, false, size, { rank }));
     expect(face?.url).toBe(FACE);
     expect(existsSync(join(process.cwd(), "public", ring!.url))).toBe(true);
   },
 );
 
 it("gives each rank a ring of its own, and a small face a cut of its own", () => {
-  const rings = RANKS.flatMap((rank) => [34, 62].map((size) => picturesOf(ranked(rank, size))[1]!.url));
+  const rings = RANKS.flatMap((rank) =>
+    [34, 62].map((size) => picturesOf(portrait(FACE, false, size, { rank }))[1]!.url),
+  );
   expect(new Set(rings).size).toBe(RANKS.length * 2);
 });
 
 it("shows the game's own face where the player's is not known, never an empty ring", () => {
-  const [face] = picturesOf(ranked("gold", 34, null));
+  const [face] = picturesOf(portrait(null, false, 34, { rank: "gold" }));
   expect(face!.url).toBe(STOCK_FACE);
 });
 
 it("speaks the rank, and a plain ring says nothing", () => {
-  show(ranked("gold"));
+  show(portrait(FACE, false, 34, { rank: "gold" }));
   expect(surface.querySelector("[aria-label]")?.getAttribute("aria-label")).toBe(gloryTierName("gold"));
-  show(ranked("none"));
+  show(portrait(FACE, false, 34, { rank: "none" }));
   expect(surface.querySelector("[aria-label]")).toBeNull();
+});
+
+it("is the button of the player it shows", () => {
+  const act = vi.fn();
+  show(portrait(FACE, false, 34, { rank: "silver", label: "Aldric", press: act }));
+  const button = surface.querySelector("button")!;
+  expect(button.getAttribute("aria-label")).toBe(`Aldric, ${gloryTierName("silver")}`);
+  button.click();
+  expect(act).toHaveBeenCalledOnce();
 });
