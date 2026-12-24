@@ -18,6 +18,8 @@ const TOKEN_GAP = 6;
 const TOKEN_WIDTH = 60;
 const TOKEN_PORTRAIT = 40;
 const LINE_BAR = 5;
+const OPENS_SIGN = 12;
+const SLOT_BAR = { width: 72, height: 4 } as const;
 const LINE_FIGURE = 46;
 const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
 const TOKEN_BAR = 48;
@@ -138,10 +140,20 @@ const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
       press: slot.deploy,
       attributes: { ...keptOathsMark(slot), ...(slot.lit && { "data-lit": "" }) },
       body: [
-        row([art("plus", 24), text(words.deployWord, type.strong, tone.ink, { lines: 1 })], {
-          gap: 4,
-          align: "center",
-        }),
+        column(
+          [
+            row([art("plus", 24), text(words.deployWord, type.strong, tone.ink, { lines: 1 })], {
+              gap: 4,
+              align: "center",
+            }),
+            slot.stamina &&
+              slot.stamina.current < slot.stamina.max &&
+              row([{ ...staminaBar(slot.stamina, look, "good", SLOT_BAR.height), grow: 1 }], {
+                width: SLOT_BAR.width,
+              }),
+          ],
+          { align: "center" },
+        ),
       ],
     });
   const across = width - LINE_FIGURE - 16;
@@ -161,7 +173,13 @@ const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
           lineFigure(look, slot),
           column(
             [
-              text(slot.troops, type.strong, tone.ink, { lines: 1 }),
+              row(
+                [
+                  text(slot.troops, type.strong, tone.ink, { lines: 1 }),
+                  slot.selected && image(iconUrl("chevron-down"), OPENS_SIGN),
+                ],
+                { gap: 4, align: "center" },
+              ),
               row([{ ...staminaBar(slot.stamina, look, "good", LINE_BAR), grow: 1 }], { width: across }),
             ],
             { gap: 1, width: across },

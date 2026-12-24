@@ -144,7 +144,14 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
 
   const armies = useDockArmies(shown);
   useRolledStamina(armies, roll);
-  const slots = useArmySlots(shown, armies, desktop ? props.openArmy : props.pickArmy, staminaCut);
+  const { openArmy, pickArmy } = props;
+  const pickThenOpen =
+    pickArmy &&
+    ((explorerId: number) =>
+      openArmy && useUIStore.getState().entityActions.selectedEntityId === explorerId
+        ? openArmy(explorerId)
+        : pickArmy(explorerId));
+  const slots = useArmySlots(shown, armies, pickThenOpen, staminaCut);
   const tray = useTrayView(!desktop && isMapView, armies, props.openArmy, staminaCut);
 
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);

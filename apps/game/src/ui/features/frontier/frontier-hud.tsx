@@ -146,7 +146,7 @@ function FrontierHudBodyView({
     () => {
       setSurface("army");
     },
-    desktop,
+    false,
   );
   useOrderSettledReturnsToTheArmy(card?.key ?? null, {
     returnTo: armyPanel.returnTo,
