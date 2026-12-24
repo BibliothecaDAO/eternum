@@ -100,11 +100,6 @@ const HERALD_WORDS: Record<HeraldRouteName, Pick<PublicRouteSpec, "params" | "re
     params: `?model=Name, optional key fields or one indexed field of that model (&entity_id=...), &limit=1..${QUERY_PAGE_LIMIT} (default ${QUERY_PAGE_DEFAULT}), &after=<next>`,
     returns: "block, rows[] with hex-encoded values, and next (null on the last page)",
   },
-  entry: {
-    params: "?models=Name1,Name2 (every model when absent), optional ?actor=0x... and &visit=0x...",
-    returns:
-      'array of initial stream messages (hello, one snapshot per model, snapshot_end, then any newer changes); to continue live, open the stream with the same models and player and, after its hello, send {"type":"resume"} with the last message\'s epoch and seq',
-  },
   aspectMembers: {
     params: `?limit=1..${ROSTER_PAGE_LIMIT} (default ${ROSTER_PAGE_DEFAULT})&offset=0`,
     returns: `total, limit, offset, and members[] (${Object.values(ROSTER_MEMBER_FIELDS).join(", ")})`,

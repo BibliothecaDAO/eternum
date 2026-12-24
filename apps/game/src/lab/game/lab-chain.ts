@@ -189,10 +189,7 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
     chain,
     now,
     () => herald.confirmedBlock(),
-    (url) =>
-      url.pathname.endsWith(`/games/${LAB_GAME.gameId}/entry`)
-        ? herald.entry()
-        : answerHeraldRead(url, scenario, chain, now, herald.confirmedBlock()),
+    (url) => answerHeraldRead(url, scenario, chain, now, herald.confirmedBlock()),
     () => playerState(chain, scenario.player),
     // The home page's entry reads the game's clock against the wall clock, as a live chain's runs with it: a game
     // entered from there has its clock in wall seconds, the lab chain's offset from it added.
@@ -776,39 +773,16 @@ class LabHerald {
     this.socket = socket;
     setTimeout(() => {
       socket.onopen?.();
-      this.send(this.greeting());
+      this.send({
+        type: "hello",
+        epoch: this.epoch,
+        seq: 0,
+        confirmed_block: this.block,
+        confirmed_timestamp: this.now(),
+        preconfirmed_block: null,
+      });
     }, 0);
     return socket;
-  }
-
-  entry() {
-    return [this.greeting(), ...this.snapshot()];
-  }
-
-  private greeting() {
-    return {
-      type: "hello",
-      epoch: this.epoch,
-      seq: this.seq,
-      confirmed_block: this.block,
-      confirmed_timestamp: this.now(),
-      preconfirmed_block: null,
-    };
-  }
-
-  private snapshot(): Record<string, unknown>[] {
-    const [epoch, seq] = [this.epoch, this.seq];
-    const models = Object.entries(Object.groupBy(rowsOf(this.chain), ({ model }) => model));
-    return [
-      ...models.map(([model, rows]) => ({
-        type: "snapshot",
-        epoch,
-        seq,
-        model,
-        rows: rows!.map(({ key, value }) => ({ key, value })),
-      })),
-      { type: "snapshot_end", epoch, seq },
-    ];
   }
 
   /** The open socket is let go without a close: it stays open on the game's side and nothing more is sent on it. */
@@ -823,10 +797,20 @@ class LabHerald {
     window.clearInterval(this.heads);
   }
 
-  receive(message: { type: string; epoch?: string; seq?: number; actor?: string | null; visit?: string | null }) {
+  receive(message: { type: string; actor?: string | null; visit?: string | null }) {
     if (message.type === "resume") {
-      const missedNothing = message.epoch === this.epoch && message.seq === this.seq;
-      if (!missedNothing) for (const piece of this.snapshot()) this.send(piece);
+      this.seq = 0;
+      const byModel = new Map<string, LabFact[]>();
+      for (const row of rowsOf(this.chain)) byModel.set(row.model, [...(byModel.get(row.model) ?? []), row]);
+      for (const [model, rows] of byModel)
+        this.send({
+          type: "snapshot",
+          epoch: this.epoch,
+          seq: 0,
+          model,
+          rows: rows.map(({ key, value }) => ({ key, value })),
+        });
+      this.send({ type: "snapshot_end", epoch: this.epoch, seq: 0 });
       window.clearInterval(this.heads);
       this.heads = window.setInterval(
         () => this.sequenced({ type: "head", block: ++this.block, timestamp: this.now() }),

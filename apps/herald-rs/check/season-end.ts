@@ -19,7 +19,7 @@ import { startFakeMadara } from "./fake-madara";
 import { canonical } from "./golden";
 import { out, own, seedCheckpoint, startHerald, type Postgres } from "./processes";
 import { CHAIN_ID, CHAIN_WORLD, chainBlock, chainDocument } from "./release-rules";
-import { homeRingAnswer, pageUrl, stateAfter, StreamClient, streamUrl, type Subject } from "./streams";
+import { homeRingAnswer, stateAfter, StreamClient, streamUrl, type Subject } from "./streams";
 
 const GAME = "1";
 const START = 1_800_000_000;
@@ -28,10 +28,9 @@ const SCHEDULED_END = START + 80 * DAY_UNIT;
 const WON_AT = START + 600;
 const PLAYER = "0x111";
 const RIVAL = "0x222";
-const COLD_PAGE = "0x333";
-const COLD_STREAM = "0x444";
-const SLOW_CHAIN = "0x555";
-const SLOW_NEIGHBOUR = "0x666";
+const COLD_STREAM = "0x333";
+const SLOW_CHAIN = "0x444";
+const SLOW_NEIGHBOUR = "0x555";
 const SPACING = 100;
 const CHECKPOINT = manifest.native.deploymentBlock + 10;
 
@@ -117,10 +116,9 @@ const checkpoint = () =>
     }),
     ...realm(1, PLAYER),
     ...realm(2, RIVAL),
-    ...realm(3, COLD_PAGE),
-    ...realm(4, COLD_STREAM),
-    ...realm(5, SLOW_CHAIN),
-    ...realm(6, SLOW_NEIGHBOUR),
+    ...realm(3, COLD_STREAM),
+    ...realm(4, SLOW_CHAIN),
+    ...realm(5, SLOW_NEIGHBOUR),
   ]);
 
 const finish = [
@@ -176,8 +174,8 @@ async function until(met: () => boolean) {
     await Bun.sleep(20);
 }
 
-function openMap(base: string, player: string): StreamClient {
-  const client = new StreamClient(streamUrl(base, { game: GAME, actor: player }));
+function openMap(base: string, player: string, address?: string): StreamClient {
+  const client = new StreamClient(streamUrl(base, { game: GAME, actor: player }), false, address);
   own(() => client.kill());
   client.open();
   return client;
@@ -195,51 +193,43 @@ const firstSnapshot = (client: StreamClient): MapRows => {
   return mapRows(stateAfter(client.messages.slice(0, ended + 1)));
 };
 
-async function enteredByPage(
+async function openedCold(
   base: string,
   player: string,
   address?: string,
 ): Promise<{ client: StreamClient; ms: number }> {
-  const client = new StreamClient(streamUrl(base, { game: GAME, actor: player }), false, address);
-  own(() => client.kill());
   const asked = performance.now();
-  await client.enter(pageUrl(base, { game: GAME, actor: player }), address);
+  const client = openMap(base, player, address);
+  await until(() => client.snapshotEnded());
   return { client, ms: performance.now() - asked };
 }
 
 async function coldEntryDifferences(base: string, slowChain: () => void): Promise<string[]> {
-  const page = await enteredByPage(base, COLD_PAGE);
-  const paged = firstSnapshot(page.client);
-  const beside = await firstOpened(base, COLD_PAGE);
-  const stream = openMap(base, COLD_STREAM);
-  await until(() => stream.snapshotEnded());
-  const streamed = firstSnapshot(stream);
+  const cold = await openedCold(base, COLD_STREAM);
+  const first = firstSnapshot(cold.client);
+  const beside = await firstOpened(base, COLD_STREAM);
   slowChain();
   const household = stranger();
   const [slow, neighbour] = await Promise.all([
-    enteredByPage(base, SLOW_CHAIN, household),
-    enteredByPage(base, SLOW_NEIGHBOUR, household),
+    openedCold(base, SLOW_CHAIN, household),
+    openedCold(base, SLOW_NEIGHBOUR, household),
   ]);
   const slowest = Math.max(slow.ms, neighbour.ms);
   const early = firstSnapshot(slow.client);
-  slow.client.resume({ epoch: slow.client.epoch, seq: slow.client.seq });
   await until(() => hasItsHomeRing(slow.client));
   const followed = hasItsHomeRing(slow.client);
-  [stream, slow.client].forEach((client) => client.kill());
+  [cold, slow, neighbour].forEach(({ client }) => client.kill());
   console.log(
-    `cold entry: a page in ${page.ms.toFixed(0)} ms with the chain answering in ${RING_READ_MS} ms, ${slowest.toFixed(0)} ms for two behind one address with it answering in ${SLOW_RING_READ_MS} ms`,
+    `cold entry: a stream in ${cold.ms.toFixed(0)} ms with the chain answering in ${RING_READ_MS} ms, ${slowest.toFixed(0)} ms for two behind one address with it answering in ${SLOW_RING_READ_MS} ms`,
   );
   return [
-    ...(canonical(paged) === canonical(beside)
+    ...(canonical(first) === canonical(beside)
       ? []
-      : [`cold entry: the first page holds ${countsOf(paged)}, the stream ${countsOf(beside)}`]),
-    ...(countsOf(streamed) === countsOf(beside)
-      ? []
-      : [`cold entry: the first stream's snapshot holds ${countsOf(streamed)}, not ${countsOf(beside)}`]),
-    ...(slowest < LONGEST_ENTRY_MS ? [] : [`cold entry: a slow chain held a page ${slowest.toFixed(0)} ms`]),
+      : [`cold entry: the first snapshot holds ${countsOf(first)}, a later stream ${countsOf(beside)}`]),
+    ...(slowest < LONGEST_ENTRY_MS ? [] : [`cold entry: a slow chain held a stream ${slowest.toFixed(0)} ms`]),
     ...(early.TileOpt!.length < HOME_RING_TILES && followed
       ? []
-      : [`cold entry: past a slow chain the page held ${countsOf(early)}, then ${countsOf(mapOf(slow.client))}`]),
+      : [`cold entry: past a slow chain the snapshot held ${countsOf(early)}, then ${countsOf(mapOf(slow.client))}`]),
   ];
 }
 

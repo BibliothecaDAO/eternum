@@ -142,10 +142,8 @@ const createHarness = (overrides: Partial<CreateGameClientInput> = {}) => {
     l2GasBound: "0x47868c00",
     releases: releaseLine(bindings.schemaIdentity, [1, 2]),
   };
-  const fetchManifest = vi.fn(async (_url?: string, _init?: RequestInit) => new Response(JSON.stringify(manifest)));
-  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
-    new URL(url).pathname.endsWith("/entry") ? new Response(null, { status: 503 }) : fetchManifest(url, init),
-  );
+  const fetchManifest = vi.fn(async (_url?: string) => new Response(JSON.stringify(manifest)));
+  vi.stubGlobal("fetch", fetchManifest);
 
   const settle = async <T>(promise: Promise<T>): Promise<T> => {
     let settled = false;
