@@ -88,10 +88,11 @@ export class PointerOrderTip {
    * gave the order, until the pointer moves to another tile. A refusal said only in a corner of the screen is missed.
    */
   sayRefusal(hex: HexPosition, reasonNow: () => string | null): void {
+    if (reasonNow() === null) return;
     this.hex = hex;
     this.taken = true;
     this.refusal = reasonNow;
-    this.refresh();
+    this.say();
   }
 
   dropRefusal(): void {

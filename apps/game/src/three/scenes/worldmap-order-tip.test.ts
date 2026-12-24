@@ -247,6 +247,16 @@ describe("the line under a still pointer", () => {
     expect(shownLine()).toBeNull();
   });
 
+  it("leaves the line under the pointer as it is when a refusal no longer matters as it comes", () => {
+    tile.path = move(2);
+    pointer.point({ col: 1, row: 0 });
+    pointer.sayRefusal({ col: 5, row: 5 }, () => null);
+    expect(shownLine()).toBe("Move / 2 stamina");
+    tile.path = move(3);
+    pointer.refresh();
+    expect(shownLine()).toBe("Move / 3 stamina");
+  });
+
   it("keeps no room on a touch screen for a line it does not draw, and gives a held line's room back", () => {
     touch = true;
     tile.path = move(2);
