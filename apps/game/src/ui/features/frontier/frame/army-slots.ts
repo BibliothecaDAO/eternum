@@ -136,7 +136,7 @@ const tokenBox = (
 ): UiBox =>
   kitOf(look).panel({
     ...framedSlot(slot),
-    face: slot.chosen ? "quiet" : slot.lit ? "gold" : "cell",
+    face: slot.chosen ? "quiet" : slot.lit ? "primary" : "cell",
     width,
     gap: slot.chosen ? 2 : 4,
     pad: slot.chosen ? [4, 0, 10, 0] : [4, 0, 4, 0],
