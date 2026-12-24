@@ -66,11 +66,6 @@ export class TerrainPropView {
     return this.frustum.intersectsSphere(this.sphere);
   }
 
-  distanceTo({ worldX, worldY, worldZ }: TerrainPropInstance): number {
-    const { x, y, z } = this.seenFrom;
-    return Math.hypot(worldX - x, worldY - y, worldZ - z);
-  }
-
   private stillCovers(camera: PerspectiveCamera): boolean {
     return (
       lensOf(camera) === this.seenThrough &&

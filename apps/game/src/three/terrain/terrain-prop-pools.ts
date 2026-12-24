@@ -62,8 +62,9 @@ const BAKED_PLANT_ATTRIBUTES = ["_wind_bend", "_wind_weight", "_glow"] as const;
 const GLOW_FLOATS = 3;
 const GLOW_INTENSITY = 1.2;
 const WIND_SWAY_SHARE = 0.05;
-const LIGHT_FROM = 7;
+const LIGHT_FROM = 9;
 const FAR_FROM = 15;
+export const SHADOW_ONLY_LAYER = 1;
 const EMPTY_INSTANCES: readonly TerrainPropInstance[] = Object.freeze([]);
 
 export interface TerrainPropPoolStats {
@@ -87,8 +88,13 @@ interface PropPoolSlot {
   radius: number;
 }
 
+const WHOLE = ["near"] as const;
+const LIGHT = ["light"] as const;
+const FLAT = ["far", "shadow"] as const;
+
 interface PropPool {
   archetype: TerrainPropArchetypeId;
+  casts: boolean;
   catalogRadius: number;
   ecology: InstancedBufferAttribute;
   glow: InstancedBufferAttribute;
@@ -99,7 +105,8 @@ interface PropPool {
   source: Mesh;
 }
 
-type PoolKey = `${TerrainPropArchetypeId}/${FloraShape}`;
+type PropShape = FloraShape | "shadow";
+type PoolKey = `${TerrainPropArchetypeId}/${PropShape}`;
 
 export class TerrainPropPools {
   readonly object3d = new Group();
@@ -122,6 +129,7 @@ export class TerrainPropPools {
   private constructor(
     private readonly catalogScene: Group,
     private readonly lowFlora: LowFlora | null,
+    private readonly lightFrom: Vector3 | null,
   ) {
     this.object3d.name = "terrain-prop-pools";
     this.rigidMaterial.name = "terrain-props-rigid";
@@ -133,23 +141,25 @@ export class TerrainPropPools {
     if (lowFlora) this.createLowPools(lowFlora.scene);
   }
 
-  static async load({ lightensFar = false }: { lightensFar?: boolean } = {}): Promise<TerrainPropPools> {
-    const [catalog, lowFlora] = await Promise.all([loadTerrainPropCatalog(), lightensFar ? loadLowFlora() : null]);
-    return new TerrainPropPools(catalog.scene, lowFlora);
+  static async load(lightFrom: Vector3 | null = null): Promise<TerrainPropPools> {
+    const [catalog, lowFlora] = await Promise.all([loadTerrainPropCatalog(), lightFrom && loadLowFlora()]);
+    return new TerrainPropPools(catalog.scene, lowFlora, lightFrom);
   }
 
   /** Updates one page and shifts any following live ranges; unused capacity never enters a draw. */
-  writePage(pageKey: string, instances: readonly TerrainPropInstance[], view?: TerrainPropView | null): void {
-    const instancesByPool = Map.groupBy(instances, (instance): PoolKey => this.poolKeyOf(instance, view));
+  writePage(pageKey: string, instances: readonly TerrainPropInstance[]): void {
+    const instancesByPool = new Map<PoolKey, TerrainPropInstance[]>();
+    for (const instance of instances) {
+      for (const shape of this.shapesOf(instance)) {
+        const key: PoolKey = `${instance.archetype}/${shape}`;
+        const held = instancesByPool.get(key);
+        if (held) held.push(instance);
+        else instancesByPool.set(key, [instance]);
+      }
+    }
     for (const [key, pool] of this.pools)
       this.writePageSlot(pool, pageKey, instancesByPool.get(key) ?? EMPTY_INSTANCES);
     this.metrics.pageWrites += 1;
-  }
-
-  poolKeyOf(instance: TerrainPropInstance, view?: TerrainPropView | null): PoolKey {
-    const { archetype } = instance;
-    if (!this.lowFlora || !view || !isShippedFloraId(archetype)) return `${archetype}/near`;
-    return `${archetype}/${shapeFrom(view.distanceTo(instance))}`;
   }
 
   isInView(instance: TerrainPropInstance, view: TerrainPropView): boolean {
@@ -166,7 +176,7 @@ export class TerrainPropPools {
     this.lod = lod;
     this.pools.forEach((pool) => {
       const { archetype } = pool;
-      pool.mesh.castShadow = lod === "near" && getTerrainPropRole(archetype) === "canopy";
+      pool.mesh.castShadow = pool.casts && lod === "near";
       pool.mesh.visible = pool.mesh.count > 0 && isTerrainPropVisibleAtLod(archetype, lod);
     });
   }
@@ -212,20 +222,29 @@ export class TerrainPropPools {
     if (this.lowFlora) disposeLowFlora(this.lowFlora);
   }
 
+  private shapesOf({ archetype, worldX, worldY, worldZ }: TerrainPropInstance): readonly PropShape[] {
+    if (!this.lightFrom || !isShippedFloraId(archetype)) return WHOLE;
+    const { x, y, z } = this.lightFrom;
+    const distance = Math.hypot(worldX - x, worldY - y, worldZ - z);
+    if (distance < LIGHT_FROM) return WHOLE;
+    return distance < FAR_FROM ? LIGHT : FLAT;
+  }
+
   private createLowPools(scene: Group): void {
     for (const archetype of SHIPPED_FLORA_IDS) {
       for (const shape of LOW_FLORA_SHAPES) {
         this.createPool(archetype, shape, requireMesh(scene, `${archetype}-a-${shape}`));
       }
+      this.createPool(archetype, "shadow", requireMesh(scene, `${archetype}-a-light`));
     }
   }
 
-  private materialOf(archetype: TerrainPropArchetypeId, shape: FloraShape): MeshStandardNodeMaterial {
+  private materialOf(archetype: TerrainPropArchetypeId, shape: PropShape): MeshStandardNodeMaterial {
     if (shape === "far" && this.farMaterial) return this.farMaterial;
     return getTerrainPropRole(archetype) === "rigid" ? this.rigidMaterial : this.windMaterial;
   }
 
-  private createPool(archetype: TerrainPropArchetypeId, shape: FloraShape, source: Mesh): void {
+  private createPool(archetype: TerrainPropArchetypeId, shape: PropShape, source: Mesh): void {
     const slotCapacity = TERRAIN_PROP_PAGE_SLOT_CAPACITY[archetype];
     const capacity = slotCapacity * TERRAIN_PROP_POOL_PAGE_SLOTS;
     const ecology = new InstancedBufferAttribute(new Float32Array(capacity * ECOLOGY_FLOATS), ECOLOGY_FLOATS);
@@ -236,11 +255,14 @@ export class TerrainPropPools {
     mesh.count = 0;
     mesh.visible = false;
     // Canopy shadows anchor close forests; overview skips their extra geometry pass.
-    mesh.castShadow = this.lod === "near" && getTerrainPropRole(archetype) === "canopy";
+    const casts = shape !== "far" && getTerrainPropRole(archetype) === "canopy";
+    mesh.castShadow = casts && this.lod === "near";
+    if (shape === "shadow") mesh.layers.set(SHADOW_ONLY_LAYER);
     mesh.receiveShadow = true;
     mesh.raycast = disablePropRaycast;
     this.pools.set(`${archetype}/${shape}`, {
       archetype,
+      casts,
       catalogRadius: resolveCatalogMeshRadius(source),
       ecology,
       geometry,
@@ -342,11 +364,6 @@ function requireMesh(scene: Group, name: string): Mesh {
   const object = scene.getObjectByName(name);
   if (!(object instanceof Mesh)) throw new Error(`Terrain prop catalog mesh is unavailable: ${name}`);
   return object;
-}
-
-function shapeFrom(distance: number): FloraShape {
-  if (distance < LIGHT_FROM) return "near";
-  return distance < FAR_FROM ? "light" : "far";
 }
 
 function disposeLowFlora({ picture, scene }: LowFlora): void {

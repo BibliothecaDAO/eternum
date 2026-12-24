@@ -118,7 +118,7 @@ const buildMeadow = async (chosen: GraphicsPreferences | null) => {
     flora.name = `${id}-a`;
     return { scene: new Scene().add(flora) } as unknown as GLTF;
   });
-  return landPlace(MEADOW, () => ({}) as never).build(building);
+  return landPlace(MEADOW, () => ({ target: [0, 0, 0], distance: 12, tilt: 78, turn: 0, fov: 49 })).build(building);
 };
 
 const sunOver = async (chosen: GraphicsPreferences | null) => {

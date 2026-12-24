@@ -1,11 +1,10 @@
-import { BufferAttribute, DirectionalLight, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Texture } from "three";
+import { BufferAttribute, InstancedMesh, Layers, Matrix4, Mesh, Texture, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TERRAIN_PROP_ARCHETYPE_IDS, type TerrainPropArchetypeId } from "./terrain-prop-catalog";
 import { TERRAIN_PROP_PAGE_SLOT_CAPACITY } from "./terrain-prop-catalog";
 import { loadTerrainPropCatalog } from "./terrain-prop-asset-cache";
 import { TERRAIN_PROP_POOL_PAGE_SLOTS, TerrainPropPools } from "./terrain-prop-pools";
-import { TerrainPropView } from "./terrain-prop-view";
 import type { TerrainPropInstance } from "./terrain-types";
 import { createLowFloraFixture, createTerrainPropCatalogFixture } from "./verification/terrain-prop-catalog-fixture";
 
@@ -118,24 +117,25 @@ describe("TerrainPropPools", () => {
     fresh.dispose();
   });
 
-  it("draws a plant whole beside the camera, lighter further on and as a flat picture far away, each once", async () => {
-    const light = await TerrainPropPools.load({ lightensFar: true });
-    const drawn = (cameraX: number) => {
-      const view = new TerrainPropView();
-      const camera = new PerspectiveCamera();
-      camera.position.x = cameraX;
-      view.lookFrom(camera, new DirectionalLight());
-      light.writePage("east", instances("conifer", 12), view);
-      return ["conifer", "conifer-light", "conifer-far"].map((name) => meshNamed(light, name).count);
-    };
+  it("draws a plant whole near the resting camera, lighter further on and flat far away, its shadow cast by one solid shape", async () => {
+    const light = await TerrainPropPools.load(new Vector3());
+    light.writePage("east", instances("conifer", 12));
+    const drawn = ["conifer", "conifer-light", "conifer-far", "conifer-shadow"].map((name) => {
+      const { count, castShadow, layers } = meshNamed(light, name);
+      return { name, count, castShadow, inPicture: layers.test(new Layers()) };
+    });
 
-    expect(drawn(0)).toEqual([5, 4, 3]);
-    expect(drawn(-20)).toEqual([0, 0, 12]);
+    expect(drawn).toEqual([
+      { name: "conifer", count: 6, castShadow: true, inPicture: true },
+      { name: "conifer-light", count: 3, castShadow: true, inPicture: true },
+      { name: "conifer-far", count: 3, castShadow: false, inPicture: true },
+      { name: "conifer-shadow", count: 3, castShadow: true, inPicture: false },
+    ]);
     light.dispose();
   });
 
   it("binds no more vertex buffers to a light plant than WebGPU allows", async () => {
-    const light = await TerrainPropPools.load({ lightensFar: true });
+    const light = await TerrainPropPools.load(new Vector3());
     for (const name of ["conifer-light", "conifer-far"]) {
       expect(Object.keys(meshNamed(light, name).geometry.attributes).length + 2, name).toBeLessThanOrEqual(8);
     }

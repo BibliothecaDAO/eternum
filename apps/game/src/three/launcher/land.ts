@@ -34,6 +34,7 @@ import { createSpireKit } from "@/three/structures/spire-kit";
 import { SpireModel } from "@/three/structures/spire-model";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
+import { SHADOW_ONLY_LAYER } from "@/three/terrain/terrain-prop-pools";
 import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
 import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
 import { gltfLoader } from "@/three/utils/gltf-loader";
@@ -143,11 +144,13 @@ async function buildLand(
   const { lightPlants, visuals } = settledRenderProfile();
   const { shadows, landShadowMapSize } = visuals;
   const scene = new Scene();
+  const resting = new PerspectiveCamera();
+  setCameraToPose(resting, stand(screen()));
   const terrain = new ProceduralTerrain({
     compilePipelines: compile,
     scene,
     look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null, land: "wildLand" },
-    lightensFarProps: lightPlants,
+    lightPropsFrom: lightPlants ? resting.position : null,
   });
   const lights = {
     sun: new DirectionalLight(),
@@ -287,6 +290,7 @@ async function buildLand(
     if (set.beasts?.length) sceneLightOf(scene);
     lightHeart();
     configureWorldSunShadows(lights.sun, shadows, landShadowMapSize);
+    lights.sun.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
     scene.add(lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     terrain.setQuality("high");
     terrain.setGridAtRest(0);

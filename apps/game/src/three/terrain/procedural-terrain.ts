@@ -113,7 +113,6 @@ interface PresentedTerrainPage {
   group: Group;
   propInstances: PreparedTerrainPage["propInstances"];
   visiblePropInstances?: PreparedTerrainPage["propInstances"];
-  visiblePropShapes?: readonly string[];
   shroudInstances: PreparedTerrainPage["shroudInstances"];
 }
 
@@ -176,7 +175,7 @@ export class ProceduralTerrain {
   private isPropTileOccupied: (col: number, row: number) => boolean = () => false;
   private readonly compilePipelines?: PipelineCompiler;
   private readonly targetScene?: Scene;
-  private readonly lightensFarProps: boolean;
+  private readonly lightPropsFrom: Vector3 | null;
   private readonly releaseAppearance: () => void;
 
   constructor({
@@ -186,7 +185,7 @@ export class ProceduralTerrain {
     compilePipelines,
     scene,
     look,
-    lightensFarProps = false,
+    lightPropsFrom = null,
   }: {
     streaming?: boolean;
     deepFloor?: DeepFloorUniforms;
@@ -194,9 +193,9 @@ export class ProceduralTerrain {
     compilePipelines?: PipelineCompiler;
     scene?: Scene;
     look?: TerrainLook;
-    lightensFarProps?: boolean;
+    lightPropsFrom?: Vector3 | null;
   } = {}) {
-    this.lightensFarProps = lightensFarProps;
+    this.lightPropsFrom = lightPropsFrom;
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
@@ -252,7 +251,7 @@ export class ProceduralTerrain {
 
   async loadProps(): Promise<void> {
     this.requireActive();
-    if (!this.propPoolsPromise) this.propPoolsPromise = TerrainPropPools.load({ lightensFar: this.lightensFarProps });
+    if (!this.propPoolsPromise) this.propPoolsPromise = TerrainPropPools.load(this.lightPropsFrom);
     const pools = await this.propPoolsPromise;
     if (this.disposed) {
       pools.dispose();
@@ -565,16 +564,13 @@ export class ProceduralTerrain {
         (!propView || propPools.isInView(instance, propView)) &&
         isTerrainPropFootprintClear(instance, { isBlocked: isOccupied, isOccupied }),
     );
-    const shapes = visible.map((instance) => propPools.poolKeyOf(instance, propView));
     if (
       page.visiblePropInstances?.length === visible.length &&
-      visible.every((instance, index) => instance === page.visiblePropInstances?.[index]) &&
-      shapes.every((shape, index) => shape === page.visiblePropShapes?.[index])
+      visible.every((instance, index) => instance === page.visiblePropInstances?.[index])
     )
       return;
-    this.propPools.writePage(pageKey, visible, propView);
+    this.propPools.writePage(pageKey, visible);
     page.visiblePropInstances = visible;
-    page.visiblePropShapes = shapes;
   }
 
   sampleSurface(worldX: number, worldZ: number): TerrainSurfaceSample {
