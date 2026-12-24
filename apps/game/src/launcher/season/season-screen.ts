@@ -11,6 +11,7 @@ import type { GloryRow } from "@/shell/season-tab/glory-rows";
 
 import { failurePlate } from "../place-failure";
 import { inTheMiddle, type PlaceDoors, placeOnBar, type PlaceRoom } from "../place-frame";
+import { PLACE_TITLES } from "../place-titles";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 import { boardAlone } from "./season-board-alone";
@@ -103,7 +104,7 @@ export const seasonScreen = (facts: SeasonFacts, doors: RaceDoors, screen: Place
   const { purse, ways } = facts;
   return placeOnBar(
     {
-      title: words.desktopAppPlace.season,
+      title: PLACE_TITLES.season,
       ways,
       purse,
       chosen: ways.doors.season.href,

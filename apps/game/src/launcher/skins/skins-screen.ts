@@ -7,6 +7,7 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, type PlaceRoom } from "../place-frame";
+import { PLACE_TITLES } from "../place-titles";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 import { heightOfWholeRows } from "../whole-rows";
@@ -258,7 +259,7 @@ const atTheCastle = (view: SkinsView, links: SkinsLinks, screen: PlaceScreen, ro
 export const skinsScreen = ({ view, purse, ways }: SkinsFacts, links: SkinsLinks, screen: PlaceScreen): UiBox =>
   placeOnBar(
     {
-      title: words.launcherHome.skins,
+      title: PLACE_TITLES.skins,
       ways,
       purse,
       chosen: ways.doors.skins.href,

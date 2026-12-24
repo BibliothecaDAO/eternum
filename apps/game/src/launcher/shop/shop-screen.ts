@@ -15,6 +15,7 @@ import {
   type PlaceRoomOnBar,
   STACK_GAP,
 } from "../place-frame";
+import { PLACE_TITLES } from "../place-titles";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";
@@ -42,7 +43,7 @@ const shopPlace = (
 ): UiBox =>
   placeOnBar(
     {
-      title: words.desktopAppPlace.shop,
+      title: PLACE_TITLES.shop,
       ways,
       purse,
       chosen: ways.doors.shop.href,
