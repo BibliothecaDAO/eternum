@@ -344,6 +344,12 @@ describe("the Veil boss on the frame", () => {
     expect(powerFoot).toBeLessThanOrEqual(pageTop(named(words.armies)));
   });
 
+  it("takes the boss's bar off a phone while an army or a place is picked", () => {
+    expect(drawnAt(phoneView, 360, 590)("boss")).not.toBeNull();
+    for (const picked of ["army", "place"] as const)
+      expect(drawnAt({ ...phoneView, picked }, 360, 590)("boss")).toBeNull();
+  });
+
   it("puts the beaten boss's power under the day's boons on a computer, clear of the minimap", () => {
     const named = drawnAt(
       { ...desktop, groups: { ...desktop.groups, power: () => standing("power", 46) } },

@@ -8,6 +8,7 @@ import {
   fightOfCard,
   isArmyLost,
   type SiteCard,
+  bossMovedToHelp,
   siteCard,
   siteCardSays,
   siteTitle,
@@ -23,7 +24,9 @@ export const SiteCardView = (card: SiteCard) => {
     says: siteCardSays(card),
     close: card.onClose,
     build: (space) =>
-      helping ? bossHelp(() => setHelping(false), space) : siteCard(card, bane, () => setHelping(true), space),
+      helping && card.boss
+        ? bossHelp(() => setHelping(false), bossMovedToHelp(card, space.look), space)
+        : siteCard(card, bane, () => setHelping(true), space),
   });
   return null;
 };

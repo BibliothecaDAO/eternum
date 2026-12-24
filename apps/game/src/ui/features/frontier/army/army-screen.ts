@@ -60,6 +60,7 @@ export interface ArmyPanelView {
   fillRelics?: (look: HudLook) => UiNode;
   receipt?: (look: HudLook) => UiNode;
   combat?: (space: FrameSpace) => UiChildren;
+  openWhole?: () => void;
   asking?: { busy: boolean; remove: () => void; cancel: () => void };
   note?: (look: HudLook) => UiNode | undefined;
   foot: (look: HudLook) => UiChildren;
@@ -71,6 +72,7 @@ const PORTRAIT = { wide: 52, narrow: 44 } as const;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
+  if (view.combat && view.openWhole && look.phone) return lowArmyFight(view, view.combat(space), view.openWhole, space);
   const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
   const combat = view.asking ? undefined : view.combat?.(space);
@@ -85,6 +87,39 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
     body: [view.asking ? deleteQuestion(view.asking, look) : armyFacts(view, combat, space, inner)],
     note: view.asking ? undefined : view.note?.(look),
     actions: view.asking ? undefined : view.foot(look),
+  });
+};
+
+const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => void, space: FrameSpace): UiBox => {
+  const { look, width, height } = space;
+  return kitOf(look).frame({
+    title: { spoken: view.label },
+    cue: [
+      row(
+        [
+          column(
+            [
+              text(view.label, look.windowTitle(width), look.tone.ink, {
+                element: { tag: "h2" },
+                lines: 1,
+                shrink: true,
+              }),
+              row([view.owner && ownerName(view.owner, look), relation(view.side, look)], { gap: 8, align: "center" }),
+            ],
+            { gap: 2, grow: 1 },
+          ),
+          kitOf(look).iconButton(words.unitDetails.oaths, iconUrl("help"), openWhole, { size: "small" }),
+        ],
+        { gap: 8, grow: 1, align: "center" },
+      ),
+    ],
+    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    width,
+    maxHeight: height,
+    attributes: { "data-army-side": view.side ?? "" },
+    body: [column(fight, { gap: 8 })],
+    note: view.note?.(look),
+    actions: view.foot(look),
   });
 };
 
@@ -108,20 +143,20 @@ const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: F
   );
 };
 
-const ownerLine = (
-  { reading, nameAspect, aspect, sealed, seat }: ArmyOwner,
-  side: Side | null,
-  look: HudLook,
-): UiBox => {
+const ownerName = ({ reading, nameAspect, sealed }: ArmyOwner, look: HudLook): UiNode =>
+  kitOf(look).name({
+    ...writtenPlayerName(reading),
+    tint: nameAspect === null ? look.tone.ink : look.aspect[nameAspect],
+    seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
+  });
+
+const ownerLine = (owner: ArmyOwner, side: Side | null, look: HudLook): UiBox => {
+  const { reading, aspect, seat } = owner;
   const { type, tone } = look;
   return row(
     [
       seat && seatMark(seat, reading.text, look),
-      kitOf(look).name({
-        ...writtenPlayerName(reading),
-        tint: nameAspect === null ? tone.ink : look.aspect[nameAspect],
-        seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
-      }),
+      ownerName(owner, look),
       aspect !== null && image(iconUrl(aspectMeaning(aspect)), 18),
       aspect !== null && text(aspectName(aspect), type.label, tone.muted),
       relation(side, look),
