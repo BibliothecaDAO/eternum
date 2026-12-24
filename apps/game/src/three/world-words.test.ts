@@ -72,22 +72,35 @@ it("writes the player's own loss in red, and another's plain", () => {
   const look = hudLook("frontier", false);
   const say = vi.spyOn(WorldWords.prototype, "say");
   const effects = new FXManager();
-  for (const mine of [true, false]) effects.playTroopDiffFx(-102, mine, new Vector3());
+  for (const mine of [true, false]) effects.playTroopDiffFx(`mine ${mine}`, -102, mine, new Vector3());
   effects.update(0.5, camera);
   const tints = say.mock.calls.map(([, , face]) => (face(look).children[0] as UiText).color);
   effects.destroy();
   expect(tints).toEqual([look.tone.bad, look.tone.ink]);
 });
 
+it("ends an army's last change of troops when its next one comes, and leaves another army's", () => {
+  const effects = new FXManager();
+  effects.playTroopDiffFx("army 1", -325, true, new Vector3());
+  effects.playTroopDiffFx("army 2", -667, false, new Vector3());
+  effects.update(1, camera);
+  effects.playTroopDiffFx("army 1", -102, true, new Vector3());
+  effects.update(0.5, camera);
+  drawInterfaceFrame();
+  const shown = [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent);
+  effects.destroy();
+  expect(shown.toSorted()).toEqual(["-102", "-667"]);
+});
+
 it("floats an army's change of troops up over it, then takes it off; none while the map hides its effects", () => {
   const change = "[data-troop-change]";
   const effects = new FXManager();
   const frame = (seconds: number) => (effects.update(seconds, camera), drawInterfaceFrame());
-  effects.playTroopDiffFx(0, true, new Vector3());
+  effects.playTroopDiffFx("army", 0, true, new Vector3());
   frame(0.1);
   expect(said(change)).toBeNull();
 
-  effects.playTroopDiffFx(-1200, true, new Vector3());
+  effects.playTroopDiffFx("army", -1200, true, new Vector3());
   frame(0.1);
   expect(said(change)!.textContent).toBe("-1,200");
   const first = placeOf(change);
@@ -98,7 +111,7 @@ it("floats an army's change of troops up over it, then takes it off; none while 
   expect(said(change)).toBeNull();
 
   effects.setVisible(false);
-  effects.playTroopDiffFx(40, true, new Vector3());
+  effects.playTroopDiffFx("army", 40, true, new Vector3());
   frame(0.5);
   expect(said(change)).toBeNull();
   effects.destroy();

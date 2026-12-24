@@ -42,7 +42,6 @@ export class FXManager {
   private readonly words = new WorldWords();
   private readonly changes = new Map<string, TroopChange>();
   private visible = true;
-  private played = 0;
 
   public setVisible(visible: boolean): void {
     this.visible = visible;
@@ -58,10 +57,9 @@ export class FXManager {
     this.words.follow(camera);
   }
 
-  public playTroopDiffFx(diff: number, mine: boolean, at: Vector3): void {
+  public playTroopDiffFx(of: string, diff: number, mine: boolean, at: Vector3): void {
     if (diff === 0) return;
-    this.played += 1;
-    this.changes.set(`troops:${this.played}`, { diff, mine, at: at.clone(), age: 0 });
+    this.changes.set(`troops:${of}`, { diff, mine, at: at.clone(), age: 0 });
   }
 
   public clear(): void {

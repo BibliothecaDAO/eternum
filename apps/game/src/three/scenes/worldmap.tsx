@@ -1157,7 +1157,7 @@ export default class WorldmapScene extends WarpTravel {
         const testDiff = diff ?? (Math.random() > 0.5 ? 1 : -1) * Math.floor(Math.random() * 50 + 1);
         console.log(`[TestTroopDiffFx] Spawning FX at camera target with diff: ${testDiff}`);
         worldPos.y += 3;
-        this.fxManager.playTroopDiffFx(testDiff, true, worldPos);
+        this.fxManager.playTroopDiffFx("test", testDiff, true, worldPos);
       },
     });
 
