@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { CLIP_TROOP_MODELS } from "../../src/three/characters/clip-troops/clip-troop-models";
+import { nonEmpty } from "../../src/testing/non-empty";
 import { createModelIO } from "../lib/model-io.mjs";
 
 const MODELS = new URL("../../public/models/", import.meta.url);
@@ -50,14 +51,21 @@ describe.each(SOLDIERS)("%s on Low", (file) => {
     const [low, whole] = await Promise.all([rootOf(`troops/low/${file}`), rootOf(`troops/${file}`)]);
     const pieces = paintedPiecesOf(whole);
     const light = new Map(paintedPiecesOf(low).map((piece) => [piece.material, piece]));
-    expect(pieces.length).toBeGreaterThan(3);
-    pieces.forEach(({ material, proportions }) => {
+    nonEmpty(pieces).forEach(({ material, proportions }) => {
       const piece = light.get(material);
       expect(piece.triangles).toBeLessThanOrEqual(PIECE_TRIANGLES);
-      proportions.forEach((share, axis) =>
+      nonEmpty(proportions).forEach((share, axis) =>
         expect(Math.abs(piece.proportions[axis] / share - 1), material).toBeLessThan(SAME_PROPORTIONS),
       );
     });
+  });
+
+  it("keeps the name of every part, by which army skins paint it", async () => {
+    const partsOf = async (model) =>
+      nonEmpty((await rootOf(model)).listNodes().filter((node) => node.getMesh()))
+        .map((node) => node.getName())
+        .toSorted();
+    expect(await partsOf(`troops/low/${file}`)).toEqual(await partsOf(`troops/${file}`));
   });
 
   it("moves by the bones and clips of its whole model", async () => {

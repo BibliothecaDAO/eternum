@@ -3,6 +3,8 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { Matrix4 } from "three";
+
 import { createModelIO } from "../lib/model-io.mjs";
 import { thinPiece } from "./thin-piece.mjs";
 
@@ -27,6 +29,7 @@ async function lightTroop(troop) {
     const triangles = node.getName() === EMBLEM.node ? EMBLEM.triangles : PIECE_TRIANGLES;
     for (const primitive of node.getMesh()?.listPrimitives() ?? []) await thinPiece(document, primitive, triangles);
   }
+  standPiecesApart(document);
   dropUnusedValues(document);
   return document;
 }
@@ -34,6 +37,16 @@ async function lightTroop(troop) {
 function dropGeometryCompression(document) {
   for (const extension of document.getRoot().listExtensionsUsed())
     if (extension.extensionName === "KHR_draco_mesh_compression") extension.dispose();
+}
+
+function standPiecesApart(document) {
+  for (const piece of document.getRoot().listNodes()) {
+    if (!piece.getMesh()) continue;
+    for (const carried of piece.listChildren()) {
+      const place = new Matrix4().fromArray(piece.getMatrix()).multiply(new Matrix4().fromArray(carried.getMatrix()));
+      piece.getParentNode().addChild(carried.setMatrix(place.toArray()));
+    }
+  }
 }
 
 function dropUnusedValues(document) {
