@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
-import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
+import { BoxGeometry, DirectionalLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from "three";
 import { expect, it, vi } from "vitest";
+
+import { ShadowRefreshPolicy } from "../shadow-refresh-policy";
+import { TerrainPropView } from "../terrain/terrain-prop-view";
 
 const { default: HexceptionScene } = await import("./hexception");
 
@@ -64,4 +67,26 @@ it("releases whoever waited on a realm another one replaced before its first fra
 
   realm.scene.prepareLocalPresentation();
   await realm.presented();
+});
+
+it("picks the plants to draw again when the realm is seen from elsewhere, and draws their shadows with them", () => {
+  const view = new TerrainPropView();
+  const camera = new PerspectiveCamera(40, 1, 0.1, 100);
+  const shadows = new ShadowRefreshPolicy();
+  const realm = Object.assign(Object.create(HexceptionScene.prototype), {
+    camera,
+    mainDirectionalLight: new DirectionalLight(),
+    proceduralTerrain: {
+      drawPropsSeenFrom: (eye: PerspectiveCamera, sun: DirectionalLight) => (view.lookFrom(eye, sun) ? view : null),
+    },
+  });
+  const redrawsShadows = () => {
+    realm.drawPlantsSeen();
+    return shadows.consumeRefresh(1_000);
+  };
+
+  expect(redrawsShadows()).toBe(true);
+  expect(redrawsShadows()).toBe(false);
+  camera.position.x += 5;
+  expect(redrawsShadows()).toBe(true);
 });

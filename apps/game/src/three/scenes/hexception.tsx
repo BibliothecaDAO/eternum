@@ -1986,6 +1986,11 @@ export default class HexceptionScene extends HexagonScene {
     }
   }
 
+  private drawPlantsSeen(): void {
+    const isNewView = this.proceduralTerrain.drawPropsSeenFrom(this.camera, this.mainDirectionalLight) !== null;
+    if (isNewView) markShadowCastersChanged();
+  }
+
   private updateSettlementPresentations(deltaTime: number): void {
     if (!this.isEntered) return;
     const structure = this.game.store.get("Structure", {
@@ -2023,6 +2028,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   update(deltaTime: number) {
+    this.drawPlantsSeen();
     super.update(deltaTime);
     this.words.follow(this.camera);
     if (this.animationsPaused) return;
