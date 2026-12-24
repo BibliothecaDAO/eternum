@@ -437,7 +437,7 @@ const STATES = {
     clock: CLOCK,
     stores: STORES,
     armies: ARMIES,
-    site: { ...CAMP_CARD, army: null, fight: undefined, verb: null },
+    site: { ...CAMP_CARD, army: null, fight: undefined, verb: { kind: "pickArmy" } },
   },
   "site-short": {
     clock: CLOCK,

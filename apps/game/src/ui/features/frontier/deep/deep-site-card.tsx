@@ -10,6 +10,7 @@ import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { nextOnceApplied, type SentCommand } from "@/sync/action-outcome";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { canIssueOrders } from "@/utils/can-issue-orders";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
@@ -130,6 +131,7 @@ function readSelectedDeepSite(store: NativeFactStore, tile: TileSpatialRenderabl
 export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => void }) {
   const { setup, account } = useGame();
   const selected = useSelectedOwnArmy();
+  const mayOrder = useUIStore(canIssueOrders);
   const address = useAccountAddress();
   const pickArmy = usePickArmy();
   const names = usePlayerNames();
@@ -344,7 +346,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
           : undefined,
     };
   };
-  const order: DeepOrder | DeepBlock = dayBlock ?? (guards ? guardOrder() : attackOrder());
+  const order = mayOrder ? (dayBlock ?? (guards ? guardOrder() : attackOrder())) : undefined;
   const catalog = deepSites.find((kind) => kind.id === site.kind)!;
   return (
     <DeepSiteView
