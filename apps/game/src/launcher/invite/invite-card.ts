@@ -24,7 +24,7 @@ const teamOf = ({ aspect, members }: InviteFacts): UiBox | null =>
   );
 
 export const unknownLinkNotice = (): UiBox =>
-  notice({ tint: "warn", iconUrl: iconUrl("warning"), line: words.sharedLink.unknown });
+  notice({ face: "boxed", tint: "warn", iconUrl: iconUrl("warning"), line: words.sharedLink.unknown });
 
 export const inviteCard = (invite: InviteFacts, width: number): UiBox => {
   const { aspect, from, title, line, reward } = invite;

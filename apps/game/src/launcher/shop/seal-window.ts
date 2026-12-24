@@ -20,7 +20,7 @@ import type { ShopView } from "./use-shop-view";
 const { SEAL_FRAGMENTS } = nativeFragmentConstants;
 const ART = 116;
 
-const giftNote = () => notice({ face: "soft", tint: "muted", line: words.shop.giftNote });
+const giftNote = () => notice({ tint: "muted", line: words.shop.giftNote });
 
 interface SealWindowProps {
   view: ShopView;
