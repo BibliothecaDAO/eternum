@@ -50,12 +50,13 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
     smallWindow({
       title: sealFor === "gift" ? words.shop.giftPass : words.shop.pass,
       close: onClose,
-      body: () => [
+      body: (_width, _height, phone) => [
         sales.me &&
           sales.gift &&
           tabs({
             label: words.shop.pass,
-            face: "boxed",
+            face: "under",
+            phone,
             chosen: sealFor,
             choose,
             choices: [
