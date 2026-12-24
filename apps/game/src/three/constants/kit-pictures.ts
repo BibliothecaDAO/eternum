@@ -1,3 +1,5 @@
+import type { GloryTier } from "@bibliothecadao/types";
+
 import type { SkinState } from "../ui/ui-skin";
 import type { UiRendered } from "../ui/ui-tile";
 import set from "./kit-set.json";
@@ -47,3 +49,7 @@ export const placePicture = (place: PlacePicture): string => picture(`place-${pl
 export const COINS_PICTURE = picture("coins");
 export const SIGN_PICTURE = picture("sign-rest");
 export const orderSign = picture;
+const RING_CUTS = { large: "", small: "small" } as const;
+export const rankRing = (rank: GloryTier | "none", cut: keyof typeof RING_CUTS): string =>
+  picture(`rank${rank}${RING_CUTS[cut]}-rest`);
+export const STOCK_FACE = "/images/avatars/01.png";

@@ -236,8 +236,8 @@ const titleStyleIn = (look: UiLook, width: number) => {
 it("draws a window's title in its look's own title letters, which fit the line laid out for them", () => {
   const match = hudLook("frontier", true);
   expect(titleStyleIn(match, 390)).toEqual(match.type.heading);
-  expect(titleStyleIn(APP_LOOK, 430)).toEqual({ ...APP_LOOK.type.title, size: 24 });
-  expect(titleStyleIn(APP_LOOK, 340)).toEqual({ ...APP_LOOK.type.title, size: 20 });
+  expect(titleStyleIn(APP_LOOK, 430)).toEqual({ ...APP_LOOK.type.title, size: 24, line: 30 });
+  expect(titleStyleIn(APP_LOOK, 340)).toEqual({ ...APP_LOOK.type.title, size: 20, line: 25 });
   for (const style of [titleStyleIn(match, 390), titleStyleIn(APP_LOOK, 430)])
     expect(style.size).toBeLessThan(style.line);
 });
@@ -293,6 +293,20 @@ it("wraps a foot's note beside its button, never under it", () => {
   expect(parseFloat(note.style.height)).toBe(TYPE.body.line * 2);
 });
 
+it("gives a note taller than its button room of its own, and leaves a short note's foot as it is", () => {
+  const build = button("Build", () => {});
+  const heightWith = (note?: UiNode) => {
+    view.show(() =>
+      overPage(PAGE, frame({ title: "Order", width: 330, maxHeight: 500, body: [], note, actions: [build] })),
+    );
+    return parseFloat(dialog("Order")!.style.height);
+  };
+  const bare = heightWith();
+  const buttonHeight = parseFloat(surface.querySelector("button")!.style.height);
+  expect(heightWith(text("Short", TYPE.body, INK))).toBe(bare);
+  expect(heightWith(column([], { height: buttonHeight + 30 }))).toBe(bare + 30 + 8);
+});
+
 it.each([330, 720])("keeps the mist in the head of a window %i wide, clear of its title and of all below", (width) => {
   const drawn = frame({
     title: "The rules of the Season",
@@ -328,4 +342,80 @@ it("says its line right under its title, from the same left edge", () => {
     (said) => every(placed).find(({ node }) => node.kind === "text" && node.text === said)!,
   );
   expect([line!.x, line!.y]).toEqual([title!.x, title!.y + title!.height]);
+});
+
+it.each([{ actions: [] }, { actions: [button("Upgrade", () => {})] }])(
+  "starts a foot's note at the left edge of the rows above it, with $actions.length buttons",
+  ({ actions }) => {
+    const [row, note] = ["A row", "A note"].map((said) => text(said, TYPE.body, INK));
+    const drawn = frame({ title: "Castle", width: 340, maxHeight: 300, body: [row], note, actions });
+    const placed = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => column([]),
+    ).place(drawn, 0, 0, 340, 300);
+    const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+    const leftOf = (node: UiNode) => every(placed).find((at) => at.node === node)!.x;
+    expect(leftOf(note!)).toBe(leftOf(row!));
+  },
+);
+
+it.each([
+  { pointer: "finger", coarse: true, reached: 44 },
+  { pointer: "mouse", coarse: false, reached: 0 },
+])("a small button and a chip answer a $pointer as high as it needs, around the plate drawn", ({ coarse, reached }) => {
+  vi.stubGlobal("matchMedia", () => ({ matches: coarse }));
+  const pointed = new UiView(surface, VIEW_STYLE);
+  vi.unstubAllGlobals();
+  const small = button("Reply", () => {}, { size: "small" });
+  const chip = kitOf(APP_LOOK).chip("Mute", { press: () => {} });
+  pointed.show(() => column([stack([small, chip], { width: 300, height: 200, align: "center" })]));
+  for (const [name, drawn] of [
+    ["Reply", small.height!],
+    ["Mute", chip.height!],
+  ] as const) {
+    const { top, height } = buttonNamed(name).style;
+    expect(parseFloat(height)).toBe(Math.max(reached, drawn));
+    expect(parseFloat(top) + parseFloat(height) / 2).toBe(100);
+  }
+  pointed.dispose();
+});
+
+it.each([true, false])("keeps a two-line title clear of the top rim (phone %s)", (phone) => {
+  const kit = kitOf(hudLook("frontier", phone));
+  const node = kit.frame({
+    title: "Hyperstructure Archive of the North",
+    closing: { label: "Close", iconUrl: "/close.png", close: () => {} },
+    width: 300,
+    maxHeight: 400,
+    body: [column([], { height: 40 })],
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(node, 0, 0, 300, 400);
+  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+  const title = every(placed).find((each) => each.node.element?.tag === "h2")!;
+  const lineHeight = title.node.kind === "text" ? title.node.style.line : 0;
+  expect(title.height).toBeGreaterThanOrEqual(lineHeight * 2);
+  expect(title.y).toBeGreaterThanOrEqual(UI_SKIN.window.rim + 10);
+});
+
+it("holds what stands over its body still, right above the list that scrolls", () => {
+  const node = frame({
+    title: "Shop",
+    width: 340,
+    maxHeight: 300,
+    over: [column([], { key: "tabs", height: 40 })],
+    body: [column([], { key: "list", height: 900 })],
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(node, 0, 0, 340, 300);
+  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+  const scroller = every(placed).find(({ node }) => node.kind === "box" && node.scroll)!;
+  const tabs = every(placed).find(({ node }) => node.key === "tabs")!;
+  expect(scroller.children.map(({ node }) => node.key)).toEqual(["list"]);
+  expect(tabs.y + tabs.height).toBe(scroller.y);
+  expect(scroller.y + scroller.height).toBeLessThanOrEqual(300);
 });

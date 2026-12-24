@@ -1,5 +1,7 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
+import type { MapSide } from "@/three/ui/parts/map-label";
+import type { UiParagraphPart } from "@/three/ui/parts/paragraph";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { beastMeaning, troopMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -19,7 +21,7 @@ import {
 import { transferLoadout } from "../army/transfer-loadout";
 import type { PickEffectBase } from "../pick-effect-format";
 import { attackStamina, fightArena, fightPortrait } from "../sites/fight-screen";
-import { pricesOf, slotRestartLine } from "../sites/site-card-screen";
+import { guardedBy, pricesOf, slotRestartLine } from "../sites/site-card-screen";
 import type { TakeGuard } from "../troop-transfer-review";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { unitDetailsTip } from "../troops/unit-details-screen";
@@ -40,9 +42,8 @@ type TakenSite = Extract<DeepGuard, { kind: "taken" }>;
 const SLOTS = nativeRuleConstants.DEEP_GUARD_SLOTS;
 const FIGHT_SLOTS = Array.from({ length: SLOTS }, (_, index) => SLOTS - 1 - index);
 const TILE_GAP = 6;
-const TILE_HEIGHT = 116;
-const TILE_PORTRAIT = 32;
-const PLUS = 14;
+const TILE_PORTRAIT = 40;
+const DRAIN_ICON = 12;
 
 const SIDE_TONES = { own: "own", ally: "ally", rival: "bad", held: "selected" } as const satisfies Record<
   TakenSite["side"],
@@ -55,7 +56,7 @@ export const deepSiteName = (key: DeepSiteProps["site"]): string => siteKind(key
 const faceOf = (key: DeepSiteProps["site"]) => DEEP_SITE_FACES[siteKind(key).family];
 const beastOf = (key: DeepSiteProps["site"]) => DEEP_BEASTS[siteKind(key).family];
 const beastArt = (key: DeepSiteProps["site"]): IconMeaning => beastMeaning(beastModel(beastOf(key)));
-const inFightOrder = (slots: readonly DeepGarrisonSlot[]) => [...slots].sort((left, right) => right.slot - left.slot);
+const inFightOrder = (slots: readonly DeepGarrisonSlot[]) => slots.toSorted((left, right) => right.slot - left.slot);
 
 export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: FrameSpace): UiBox => {
   const { site, guard, picked } = view;
@@ -86,21 +87,30 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
 const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren => {
   const { site, rates, guard, order, guarding, picked } = view;
   const takes = typeof order === "object" && order.kind === "attack" ? order.guard : undefined;
+  const attacks = isAttacked(view);
   return [
     guard.kind === "taken" && holderLine(guard, look),
-    rates && rateStrip(rates, look),
-    kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
-    kitOf(look).rule(),
+    rates && ratesOf(rates).length > 0 && rateStrip(rates, look),
+    !attacks && kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
+    !attacks && kitOf(look).rule(),
     fightPreview(view, look),
     losesArmy(view) && slotRestartLine(look),
-    guardTiles(view, inner, look),
+    guard.kind === "beast" && !attacks && beastHead(view, guard, look),
+    showsGuards(view) && guardTiles(view, inner, look),
     takes && takeGuardRow(takes, guarding, look),
     picked && transferPart(picked, look),
-    rates && guard.kind === "taken" && dayEndLine(look),
+    guard.kind === "taken" && (attacks ? takes && guarding.on : rates) && dayEndLine(look),
   ];
 };
 
-const placeWord = ({ ring }: DeepSiteView): { bold: string; tint?: "gold" } =>
+const isOrderedToAttack = ({ order }: DeepSiteView): boolean => typeof order === "object" && order.kind === "attack";
+
+const showsGuards = (view: DeepSiteView): boolean =>
+  isOrderedToAttack(view) ? guardsOn(view.guard) > 1 : view.guard.kind !== "beast" || isAttacked(view);
+
+const isAttacked = (view: DeepSiteView): boolean => view.fight !== undefined || isOrderedToAttack(view);
+
+const placeWord = ({ ring }: DeepSiteView): UiParagraphPart =>
   ring === 0 ? { bold: words.deep.tag.heart, tint: "gold" } : { bold: words.deep.tag.ring(ring) };
 
 const holderLine = ({ side, aspectId, ownerName }: TakenSite, look: HudLook): UiBox =>
@@ -208,10 +218,31 @@ const fightPreview = (
   );
 };
 
-const guardCue = (guard: DeepGuard): string => {
-  if (guard.kind === "taken" && guard.slots.length === 0) return words.undefended;
-  return guard.kind === "taken" && guard.side === "rival" ? words.deep.slotOrder.seize : words.deep.slotOrder.cue;
+const guardCue = (guard: DeepGuard): string | undefined => {
+  if (guard.kind !== "taken") return undefined;
+  if (guard.slots.length === 0) return words.undefended;
+  if (guard.side === "rival") return words.deep.slotOrder.seize;
+  return guard.slots.length > 1 ? words.deep.slotOrder.cue : undefined;
 };
+
+const guardCueText = (guard: DeepGuard, { type, tone }: HudLook, align: "start" | "end"): UiNode | undefined => {
+  const cue = guardCue(guard);
+  return cue === undefined
+    ? undefined
+    : text(cue, type.label, tone.muted, align === "end" ? { align, grow: 1 } : { shrink: true });
+};
+
+const guardsOn = (guard: DeepGuard): number =>
+  guard.kind === "taken" ? guard.slots.length : guard.kind === "beast" ? 1 : 0;
+
+const guardCount = (guard: DeepGuard, { type, tone }: HudLook): UiNode =>
+  text(words.deep.guardCount(guardsOn(guard), SLOTS), type.label, tone.muted);
+
+const guardNote = ({ guard }: DeepSiteView, look: HudLook): UiBox =>
+  column([guardCount(guard, look), guardCueText(guard, look, "start")], {
+    gap: 2,
+    element: { tag: "div", attributes: { "data-deep-guards-head": "" } },
+  });
 
 const wantsGuards = (guard: DeepGuard): boolean =>
   guard.kind === "taken" &&
@@ -221,18 +252,16 @@ const wantsGuards = (guard: DeepGuard): boolean =>
 const guardTiles = (view: DeepSiteView, inner: number, look: HudLook): UiBox => {
   const { guard } = view;
   const { type, tone } = look;
-  const filled = guard.kind === "taken" ? guard.slots.length : guard.kind === "beast" ? 1 : 0;
   const width = Math.floor((inner - TILE_GAP * (SLOTS - 1)) / SLOTS);
   return column(
     [
-      row(
-        [
-          text(words.deep.guardCount(filled, SLOTS), type.badge, tone.muted),
-          text(guardCue(guard), type.label, tone.muted, { align: "end", grow: 1 }),
-        ],
-        { gap: 8, align: "center", element: { tag: "div", attributes: { "data-deep-guards-head": "" } } },
-      ),
-      row(tilesOf(view, width, look), { gap: TILE_GAP }),
+      !isOrderedToAttack(view) &&
+        row([guardCount(guard, look), guardCueText(guard, look, "end")], {
+          gap: 8,
+          align: "center",
+          element: { tag: "div", attributes: { "data-deep-guards-head": "" } },
+        }),
+      (!isAttacked(view) || guardsOn(guard) > 1) && row(tilesOf(view, width, look), { gap: TILE_GAP }),
       wantsGuards(guard) &&
         text(words.deep.undefendedLine, type.labelStrong, tone.warn, {
           align: "center",
@@ -246,23 +275,23 @@ const guardTiles = (view: DeepSiteView, inner: number, look: HudLook): UiBox => 
 const tilesOf = (view: DeepSiteView, width: number, look: HudLook): UiBox[] => {
   const { guard, order, pick } = view;
   if (guard.kind !== "taken")
-    return [
-      ...(guard.kind === "beast" ? [beastTile(view, guard, width, look)] : []),
-      ...Array.from({ length: guard.kind === "beast" ? SLOTS - 1 : SLOTS }, (_, slot) =>
-        emptyTile({ slot, width, face: "empty", tip: words.slotEmpty }, look),
-      ),
-    ];
+    return FIGHT_SLOTS.map((slot) => emptyTile({ slot, width, face: "empty", tip: words.slotEmpty }, look));
   const held = inFightOrder(guard.slots);
   const holdsOne = held.some(({ side }) => side === "own");
   const offered = typeof order === "object" && order.kind === "guard" ? order.guard?.slot : undefined;
-  return FIGHT_SLOTS.map((slot) => {
-    const garrison = held.find((each) => each.slot === slot);
-    if (garrison) return guardTile(view, garrison, garrison === held[0], width, look);
-    if (holdsOne) return emptyTile({ slot, width, face: "disabled", tip: words.deep.oneSlotPerPlayer }, look);
-    if (slot === offered)
-      return emptyTile({ slot, width, face: "add", tip: openTip(guard), press: () => pick("guard") }, look);
-    return emptyTile({ slot, width, face: "empty", tip: openTip(guard) }, look);
-  });
+  const isOneOfMore = held.length > 1;
+  const free = FIGHT_SLOTS.filter((slot) => !held.some((each) => each.slot === slot));
+  return [
+    ...held.map((garrison) => guardTile(view, garrison, isOneOfMore && garrison === held[0], width, look)),
+    ...free
+      .toSorted((one, other) => Number(other === offered) - Number(one === offered))
+      .map((slot) => {
+        if (holdsOne) return emptyTile({ slot, width, face: "disabled", tip: words.deep.oneSlotPerPlayer }, look);
+        if (slot === offered)
+          return emptyTile({ slot, width, face: "add", tip: openTip(guard), press: () => pick("guard") }, look);
+        return emptyTile({ slot, width, face: "empty", tip: openTip(guard) }, look);
+      }),
+  ];
 };
 
 const openTip = ({ mayAdd, alliesMayGuard, aspectId }: TakenSite): string => {
@@ -270,33 +299,32 @@ const openTip = ({ mayAdd, alliesMayGuard, aspectId }: TakenSite): string => {
   return alliesMayGuard ? words.deep.openSlotTip(aspectName(aspectId)) : words.deep.openOwnerSlotTip;
 };
 
-const TILE = { height: TILE_HEIGHT, gap: 2, pad: [6, 4, 6, 4], align: "center", justify: "center" } as const;
+const SLOT_DISCS = { own: "own", ally: "ally", rival: "foe", held: undefined } as const satisfies Record<
+  TakenSite["side"],
+  MapSide | undefined
+>;
+const TILE = { gap: 2, pad: [4, 4, 4, 4], align: "center" } as const;
 
 const firstWord = (isFirst: boolean, { type, tone }: HudLook): UiNode | false =>
   isFirst && text(words.deep.slotOrder.first, type.badge, tone.gold);
 
-const beastTile = (
+const beastHead = (
   { site, figures }: DeepSiteView,
-  { troops, category }: Extract<DeepGuard, { kind: "beast" }>,
-  width: number,
+  guard: Extract<DeepGuard, { kind: "beast" }>,
   look: HudLook,
 ): UiBox => {
+  const { type, tone } = look;
+  const { troops, category } = guard;
   const { name } = beastOf(site);
   const art = beastArt(site);
   const details: UnitDetailsSubject = { role: "deepBeast", name, art, category, strength: troops, figures };
-  return kitOf(look).panel({
-    ...TILE,
-    face: "well",
-    edge: "bad",
-    width,
-    ...unitDetailsTip(details, look),
-    attributes: { role: "group", "data-deep-tile": "", "data-deep-beast": "", "data-first": "" },
-    body: [
-      firstWord(true, look),
-      fightPortrait({ art, category, beast: true }, TILE_PORTRAIT, look),
-      text(formatExact(troops), look.type.labelStrong, look.tone.ink, countMark),
-      text(name, look.type.badge, look.tone.bad, { lines: 1, shrink: true, ...ownerMark }),
-    ],
+  return guardedBy({
+    label: `${name} ${formatExact(troops)}`,
+    portrait: { art, category, beast: true, details },
+    strength: text(formatExact(troops), type.strong, tone.ink, countMark),
+    beside: [text(name, type.label, tone.muted, ownerMark), guardCount(guard, look)],
+    attributes: { "data-deep-beast": "" },
+    look,
   });
 };
 
@@ -334,8 +362,7 @@ const guardTile = (
   };
   return kitOf(look).panel({
     ...TILE,
-    face: "well",
-    edge: slot.side === "held" ? undefined : tone[SIDE_TONES[slot.side]],
+    face: "bare",
     key: `slot-${slot.slot}`,
     width,
     ...unitDetailsTip(details, look),
@@ -349,11 +376,17 @@ const guardTile = (
     },
     body: [
       firstWord(isFirst, look),
-      fightPortrait({ art, category }, TILE_PORTRAIT, look),
+      fightPortrait({ art, category }, TILE_PORTRAIT, look, SLOT_DISCS[slot.side]),
       text(formatExact(slot.count), type.labelStrong, tone.ink, countMark),
       text(ownerName, type.badge, look.aspect[slot.aspectId], { lines: 1, shrink: true, ...ownerMark }),
       drain !== undefined &&
-        text(drain, type.badge, tone.poison, { element: { tag: "span", attributes: { "data-slot-drain": "" } } }),
+        row(
+          [
+            image(iconUrl("poison"), DRAIN_ICON),
+            text(drain, type.badge, tone.poison, { element: { tag: "span", attributes: { "data-slot-drain": "" } } }),
+          ],
+          { gap: 2, align: "center" },
+        ),
     ],
   });
 };
@@ -363,20 +396,25 @@ const emptyTile = (
   look: HudLook,
 ): UiBox => {
   const { slot, width, face, tip, press } = tile;
-  const adds = face !== "empty";
+  const adds = face === "add";
+  const word = adds ? words.slotAdd : words.slotEmpty;
   return kitOf(look).panel({
     ...TILE,
-    face: "quiet",
-    edge: face === "add" ? "gold" : undefined,
+    face: adds ? "quiet" : "bare",
     key: `slot-${slot}`,
     width,
-    label: `${adds ? words.slotAdd : words.slotEmpty} · ${tip}`,
+    label: `${word} · ${tip}`,
     tip,
     press,
     attributes: { "data-deep-tile": "", "data-empty": face, ...(!press && { role: "img" }) },
     body: [
-      adds && image(iconUrl("plus"), PLUS, { opacity: face === "add" ? 1 : 0.45 }),
-      text(adds ? words.slotAdd : words.slotEmpty, look.type.badge, face === "add" ? look.tone.gold : look.tone.muted),
+      kitOf(look).mark({
+        iconUrl: iconUrl(adds ? "plus" : "defend"),
+        label: word,
+        size: TILE_PORTRAIT,
+        state: adds ? "open" : "faint",
+      }),
+      text(word, look.type.badge, adds ? look.tone.gold : look.tone.muted),
     ],
   });
 };
@@ -420,17 +458,10 @@ const takeGuardRow = (
   );
 };
 
-const dayEndLine = (look: HudLook): UiBox =>
-  column(
-    [
-      kitOf(look).paragraph({
-        role: "label",
-        tint: "muted",
-        parts: [`${words.deep.dayEndPoison} · `, { bold: words.deep.dayEndLost, tint: "warn" }],
-      }),
-    ],
-    { element: { tag: "div", attributes: { "data-deep-day-end": "" } } },
-  );
+const dayEndLine = ({ type, tone }: HudLook): UiNode =>
+  text(words.deep.dayEndLost, type.label, tone.warn, {
+    element: { tag: "p", attributes: { "data-deep-day-end": "" } },
+  });
 
 const toldLine = ({ line, warns, fix }: OpenTransfer["told"][number], look: HudLook): UiBox =>
   kitOf(look).notice({
@@ -525,25 +556,20 @@ const orderFoot = (view: DeepSiteView, look: HudLook): Foot => {
   if (order.kind === "short")
     return {
       note: notice({ face: "plain", tint: "bad", urgent: true, line: order.line }),
-      actions: [
-        button(attackWord(view, look), () => {}, { kind: "primary", iconUrl: iconUrl("attack"), disabled: true }),
-      ],
+      actions: [button(attackWord(view), () => {}, { kind: "danger", iconUrl: iconUrl("attack"), disabled: true })],
     };
-  return { actions: order.kind === "guard" ? guardVerbs(view, order, look) : [attackVerb(view, order, look)] };
+  if (order.kind === "guard") return { actions: guardVerbs(view, order, look) };
+  return { note: guardNote(view, look), actions: [attackVerb(view, order, look)] };
 };
 
-const attackWord = ({ site, guard, order }: DeepSiteView, { phone }: HudLook): string => {
-  if (typeof order === "object" && order.kind === "attack" && order.verb === "take") return words.deep.take;
-  if (phone || guard.kind === "open") return words.deep.attack;
-  const front = guard.kind === "beast" ? beastOf(site).name : inFightOrder(guard.slots)[0]?.ownerName;
-  return front ? words.deep.attackOf(front) : words.deep.attack;
-};
+const attackWord = ({ order }: DeepSiteView): string =>
+  typeof order === "object" && order.kind === "attack" && order.verb === "take" ? words.deep.take : words.deep.attack;
 
 const attackVerb = (view: DeepSiteView, order: Extract<DeepOrder, { kind: "attack" }>, look: HudLook): UiBox => {
-  const { stamina, busy, onAct } = order;
+  const { stamina, busy, onAct, verb } = order;
   const costs = stamina !== undefined && stamina > 0;
-  return kitOf(look).button(attackWord(view, look), () => onAct(view.guarding.on), {
-    kind: "primary",
+  return kitOf(look).button(attackWord(view), () => onAct(view.guarding.on), {
+    kind: verb === "take" ? "primary" : "danger",
     iconUrl: iconUrl("attack"),
     busy,
     end: costs ? attackStamina(stamina, look) : undefined,

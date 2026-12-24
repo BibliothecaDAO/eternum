@@ -4,7 +4,7 @@ import type { BeastLayer } from "../structures/beast-layer-material";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { realmModelIndex } from "../structures/realm-design";
 import { ruinVariantForHex } from "../structures/ruin-kit";
-import { type GloryTier, MineKinds, structureName, troopTierIndex, type AspectId } from "@bibliothecadao/types";
+import { MineKinds, structureName, troopTierIndex, type AspectId } from "@bibliothecadao/types";
 import {
   BOON_MODELS,
   configManager,
@@ -31,7 +31,6 @@ import {
 import { RiggedBeastLayer, riggedBeastHeight } from "../structures/rigged-beasts";
 import { projectionChangesForLayer } from "@bibliothecadao/eternum/game-sync";
 import { activeMapLayer } from "@/three/map-layer";
-import { readGloryTier, watchGloryTiers } from "@/utils/glory-tier";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { RewardTileModel } from "../rewards/reward-tile-model";
@@ -404,7 +403,7 @@ export class StructureManager {
         if (structure) this.refreshStructurePlate(structure);
       }
     };
-    this.storeUnsubscribes.push(onSidesChanged(refreshPlates), watchGloryTiers(this.store, refreshPlates));
+    this.storeUnsubscribes.push(onSidesChanged(refreshPlates));
     this.storeUnsubscribes.push(
       this.store.subscribe((changes) => {
         const touched = new Set<number>();
@@ -1796,17 +1795,12 @@ export class StructureManager {
           ...this.withLiveGuards(structure),
           watched: watchedSide(structure.owner.address),
           frontier: configManager.isFrontier(),
-          gloryTier: this.ownerGloryTier(structure),
         },
         useChainTimeStore.getState().getNowSeconds(),
         this.store && readPlateReward(this.store, structure),
       ),
     });
     this.compactLabelIds.add(structure.entityId);
-  }
-
-  private ownerGloryTier(structure: StructureInfo): GloryTier | undefined {
-    return this.store && configManager.isFrontier() ? readGloryTier(this.store, structure.owner.address) : undefined;
   }
 
   private refreshLivePlates(): void {

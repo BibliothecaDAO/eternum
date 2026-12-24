@@ -33,6 +33,14 @@ export interface UiClip {
   right: number;
   bottom: number;
   radius?: number;
+  fade?: UiFade;
+}
+
+export interface UiFade {
+  top: number;
+  above: number;
+  foot: number;
+  below: number;
 }
 
 export interface UiPainter {
@@ -50,7 +58,6 @@ export type UiScreen = (width: number, height: number, footInset: number, headIn
 export interface UiViewStyle {
   focus: UiColor;
   scrollbar: UiColor;
-  under: UiColor;
   tip: (words: string) => UiNode;
   onVoice?: (voice: UiVoice) => void;
   isStill?: () => boolean;
@@ -118,7 +125,7 @@ const EVERY_FACE = "Aa0";
 const CARET_WIDTH_PX = 1;
 const CARET_BLINK_MS = 530;
 const SELECTION_STRENGTH = 0.35;
-const FADE_PX = 36;
+const FADE_PX = { top: 20, foot: 36 };
 const SCROLLBAR_WIDTH_PX = 4;
 const SCROLLBAR_MIN_PX = 28;
 
@@ -159,6 +166,7 @@ export class UiView {
   private runAt = 0;
   private modal: string | null = null;
   private hovered: string | null = null;
+  private hasMouse = false;
   private focused: string | null = null;
   private ink: UiInk | null = null;
   private held: string | null = null;
@@ -497,9 +505,10 @@ export class UiView {
     if (node.element?.layer?.modal && this.windowShare < 1)
       return this.drawMovingWindow(painter, placed, node, y, clip);
     const paint = this.paintReady(painter, placed.id, node);
-    const lit = paint?.rendered && node.hover?.rendered && placed.id !== this.held && node.paint;
+    const pointedAt = this.pointedOf(node);
+    const lit = paint?.rendered && pointedAt && placed.id !== this.held && node.paint;
     if (lit) {
-      const isReady = painter.holds(node.hover!.rendered!);
+      const isReady = painter.holds(pointedAt);
       const opacity = isReady ? this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0) : 0;
       const pointed = { ...lit, ...node.hover };
       if (opacity < 1) painter.plate(x, y, width, height, lit, clip);
@@ -540,11 +549,15 @@ export class UiView {
     return id === this.hovered ? "pointed" : "rest";
   }
 
+  private pointedOf({ hover }: UiBox): UiRendered | undefined {
+    return this.hasMouse ? hover?.rendered : undefined;
+  }
+
   private paintReady(painter: UiPainter, id: string, node: UiBox): UiPaint | undefined {
     const asked = this.paintOf(id, node);
     const rest = node.paint?.rendered;
     if (!rest) return asked;
-    const pointed = node.hover?.rendered;
+    const pointed = this.pointedOf(node);
     const held = [rest, pointed, node.paint?.pressed?.rendered].filter((state) => state && painter.holds(state));
     if (held.includes(asked?.rendered)) return asked;
     return { ...asked, rendered: id === this.hovered && held.includes(pointed) ? pointed : rest };
@@ -623,7 +636,9 @@ export class UiView {
     const right = placed.x + placed.width - pad[1];
     const inside = overlap(clip, { left, right: right + CARET_WIDTH_PX, top: y, bottom: y + height });
     const free = Math.max(0, right - left - textWide);
-    const start = left + { start: 0, center: free / 2, end: free }[align] - typed.scrolled;
+    const caret = id === this.focused ? textWidth(typed.text.slice(0, typed.to), style) : null;
+    const slid = slideWithCaret({ asked: typed.scrolled, textWide, room: right - left, caret });
+    const start = left + { start: 0, center: free / 2, end: free }[align] - slid;
     const top = y + (height - style.line) / 2;
     const placeOf = (index: number) => start + textWidth(typed.text.slice(0, index), style);
     if (id === this.focused && typed.to > typed.from) {
@@ -655,14 +670,18 @@ export class UiView {
     const y = placed.y + shift;
     const inside = overlap(clip, { left: placed.x, top: y, right: placed.x + placed.width, bottom: y + placed.height });
     const pinned = pinnedIn(placed);
-    for (const child of placed.children) this.drawPlaced(painter, child, shift - offset, inside);
-    if (pinned) {
-      const pin = pinShift(placed, offset);
-      if (pin !== 0) this.drawPlaced(painter, pinned, shift - offset + pin, inside);
-    }
+    const pin = pinned ? pinShift(placed, offset) : 0;
     const room = scrollRoom(placed);
+    const fade = {
+      top: y,
+      above: pin > 0 ? 0 : clamp(offset, 0, FADE_PX.top),
+      foot: y + placed.height,
+      below: pin < 0 ? 0 : clamp(room - offset, 0, FADE_PX.foot),
+    };
+    const list = { ...inside, fade };
+    for (const child of placed.children) this.drawPlaced(painter, child, shift - offset, list);
+    if (pinned && pin !== 0) this.drawPlaced(painter, pinned, shift - offset + pin, inside);
     if (room <= 0) return;
-    this.fadeIntoPanel(painter, placed, y, room - offset, inside);
     const thumb = Math.max(SCROLLBAR_MIN_PX, (placed.height * placed.height) / placed.contentHeight);
     painter.plate(
       placed.x + placed.width - SCROLLBAR_WIDTH_PX - 2,
@@ -670,20 +689,6 @@ export class UiView {
       SCROLLBAR_WIDTH_PX,
       thumb,
       { fill: this.style.scrollbar, radius: SCROLLBAR_WIDTH_PX / 2 },
-      inside,
-    );
-  }
-
-  private fadeIntoPanel(painter: UiPainter, placed: UiPlaced, y: number, below: number, inside: UiClip): void {
-    if (below <= 0 || placed.node.kind !== "box") return;
-    const { under } = this.style;
-    const [, right, , left] = placed.node.pad ?? [0, 0, 0, 0];
-    painter.plate(
-      placed.x + left,
-      y + placed.height - FADE_PX,
-      placed.width - left - right,
-      FADE_PX,
-      { fill: withAlpha(under, 0), fillTo: withAlpha(under, Math.min(1, below / FADE_PX)) },
       inside,
     );
   }
@@ -901,7 +906,7 @@ export class UiView {
     if (this.sliding?.pointer === event.pointerId) return this.slideTo(this.sliding.id, event);
     const { drag } = this;
     if (!drag || drag.pointer !== event.pointerId) {
-      if (event.pointerType === "mouse") this.setHovered(this.mirror.placedAt(event.target));
+      if (event.pointerType === "mouse") this.pointAt(event.target);
       return;
     }
     const across = Math.abs(event.clientX - drag.startX);
@@ -1058,6 +1063,12 @@ export class UiView {
     }
   }
 
+  private pointAt(target: EventTarget | null): void {
+    if (!this.hasMouse) this.stale = true;
+    this.hasMouse = true;
+    this.setHovered(this.mirror.placedAt(target));
+  }
+
   private setHovered(placed: UiPlaced | null): void {
     const id = placed?.id ?? null;
     if (id === this.hovered) return;
@@ -1184,8 +1195,10 @@ const isWithinClip = (one: UiClip, other: UiClip): boolean =>
   one.left >= other.left && one.top >= other.top && one.right <= other.right && one.bottom <= other.bottom;
 
 const overlap = (one: UiClip, other: UiClip): UiClip => {
-  if (isWithinClip(other, one)) return other;
+  const fade = other.fade ?? one.fade;
+  if (isWithinClip(other, one)) return { ...other, fade };
   return {
+    fade,
     left: Math.max(one.left, other.left),
     top: Math.max(one.top, other.top),
     right: Math.min(one.right, other.right),
@@ -1216,6 +1229,12 @@ const moved = (placed: UiPlaced, x: number, y: number): UiPlaced => ({
   y: placed.y + y,
   children: placed.children.map((child) => moved(child, x, y)),
 });
+
+function slideWithCaret(line: { asked: number; textWide: number; room: number; caret: number | null }): number {
+  const { asked, textWide, room, caret } = line;
+  const held = clamp(asked, 0, Math.max(0, textWide - room));
+  return caret === null ? held : clamp(held, Math.max(0, caret - room), caret);
+}
 
 function pinShift(scroller: UiPlaced, offset: number): number {
   const pinned = pinnedIn(scroller);

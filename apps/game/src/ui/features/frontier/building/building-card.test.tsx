@@ -65,7 +65,14 @@ const draw = (
                 fix: () => ({ icon: "realm", word: "Upgrade the Castle", onFix }),
                 perHour: () => undefined,
                 onResearch,
-                removal: { asking: false, busy: false, refund: 150, ask: onAsk, keep: vi.fn(), remove: vi.fn() },
+                removal: {
+                  asking: false,
+                  busy: false,
+                  refund: { back: 150, storageFull: false },
+                  ask: onAsk,
+                  keep: vi.fn(),
+                  remove: vi.fn(),
+                },
               }
         }
         onClose={() => undefined}
@@ -134,7 +141,14 @@ it("says the Essence the Workshops need against what is held and when the realm 
             fix: () => undefined,
             perHour: () => perHour,
             onResearch: vi.fn(),
-            removal: { asking: false, busy: false, refund: 150, ask: vi.fn(), keep: vi.fn(), remove: vi.fn() },
+            removal: {
+              asking: false,
+              busy: false,
+              refund: { back: 150, storageFull: false },
+              ask: vi.fn(),
+              keep: vi.fn(),
+              remove: vi.fn(),
+            },
           }}
           onClose={() => undefined}
         />,
@@ -174,7 +188,14 @@ it("asks before it deletes, keeps the building on Cancel, and deletes on Delete"
           fix: () => undefined,
           perHour: () => undefined,
           onResearch: vi.fn(),
-          removal: { asking: true, busy: false, refund: 1_500, ask: vi.fn(), keep, remove },
+          removal: {
+            asking: true,
+            busy: false,
+            refund: { back: 1_500, storageFull: false },
+            ask: vi.fn(),
+            keep,
+            remove,
+          },
         }}
         onClose={() => undefined}
       />,

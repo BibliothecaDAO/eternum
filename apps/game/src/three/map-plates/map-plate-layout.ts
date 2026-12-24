@@ -256,7 +256,8 @@ export const placePlates = (
   // Where the plate has no place clear of the line, it stays its token, and the line stands clear of every kept token
   // left on screen, that one included; where it has none, no line is drawn.
   const arranged =
-    arrange(places ?? null, orderLine, screen, keptBesideHovered) ?? arrange(null, orderLine, screen, keptRects);
+    arrange(places ?? null, orderLine, screen, keptBesideHovered, drawn) ??
+    arrange(null, orderLine, screen, keptRects, drawn);
   const plates = new Map(hovered && arranged?.plate ? [[hovered.id, arranged.plate]] : []);
   const line = arranged?.line ?? null;
 
@@ -469,10 +470,11 @@ const arrange = (
   orderLine: OrderLineAsk | null,
   screen: PlateScreen,
   kept: readonly Rect[],
+  labels: readonly Rect[],
 ): { plate: Rect | null; line: { x: number; y: number } | null } | null => {
   for (const place of places ?? [null]) {
     const plate = place?.rect ?? null;
-    const line = orderLine && placeOrderLine(orderLine, [...(plate ? [plate] : []), ...kept], screen);
+    const line = orderLine && placeOrderLine(orderLine, [...(plate ? [plate] : []), ...kept], labels, screen);
     if (!orderLine || line) return { plate, line };
   }
   return null;
@@ -485,6 +487,7 @@ const arrange = (
 const placeOrderLine = (
   ask: OrderLineAsk,
   opened: readonly Rect[],
+  labels: readonly Rect[],
   screen: PlateScreen,
 ): { x: number; y: number } | null => {
   const { at, size } = ask;
@@ -499,13 +502,18 @@ const placeOrderLine = (
   // two rows further down, still beside the tile, before it would sit on a plate.
   const row = size.height + GAP;
   const blocked = [...opened, ...screen.columns.filter((column) => at.x < column.x || at.x > column.x + column.width)];
+  const above = [at.x + LINE_OFFSET.x, at.x - LINE_OFFSET.x - size.width].map((x) => ({
+    x,
+    y: at.y - LINE_OFFSET.y - size.height,
+  }));
+  const onScreen = ({ x, y }: { x: number; y: number }) => ({
+    x: Math.round(Math.max(SCREEN_EDGE, Math.min(x, screen.width - size.width - SCREEN_EDGE))),
+    y: Math.round(Math.max(screen.top, Math.min(y, screen.height - size.height - SCREEN_EDGE))),
+  });
+  const clearOf = (boxes: readonly Rect[]) => (place: { x: number; y: number }) =>
+    boxes.every((box) => clear({ ...place, ...size }, box));
+  const further = [0, row, 2 * row].flatMap((down) => beside.map(({ x, y }) => onScreen({ x, y: y + down })));
   return (
-    [0, row, 2 * row]
-      .flatMap((down) => beside.map(({ x, y }) => ({ x, y: y + down })))
-      .map(({ x, y }) => ({
-        x: Math.round(Math.max(SCREEN_EDGE, Math.min(x, screen.width - size.width - SCREEN_EDGE))),
-        y: Math.round(Math.max(screen.top, Math.min(y, screen.height - size.height - SCREEN_EDGE))),
-      }))
-      .find((place) => blocked.every((box) => clear({ ...place, ...size }, box))) ?? null
+    [...beside, ...above].map(onScreen).find(clearOf([...blocked, ...labels])) ?? further.find(clearOf(blocked)) ?? null
   );
 };

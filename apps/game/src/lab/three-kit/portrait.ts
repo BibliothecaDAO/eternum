@@ -1,3 +1,5 @@
+import { gloryTiers } from "@bibliothecadao/types";
+
 import type { PartSamples } from "./gallery";
 
 export const portraitSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => {
@@ -16,5 +18,10 @@ export const portraitSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => {
     kit.portrait(pictureUrl, false, 48, { press: () => undefined, label: "Not chosen", chosen: false }),
     kit.portrait(pictureUrl, false, 48, { press: () => undefined, label: "Chosen", chosen: true }),
     kit.portrait(pictureUrl, false, 48, { tip: kit.tip({ title: "What it says" }), label: "It says more" }),
+    ...[32, 62].flatMap((size) =>
+      (["none", ...gloryTiers.map(({ id }) => id)] as const).map((rank) =>
+        kit.portrait(pictureUrl, false, size, { rank, room: size * 2 }),
+      ),
+    ),
   ];
 };

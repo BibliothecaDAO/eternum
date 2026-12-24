@@ -1,5 +1,3 @@
-import { gloryTiers } from "@bibliothecadao/types";
-
 import { row, text } from "@/three/ui/ui-node";
 import type { PartSamples } from "./gallery";
 
@@ -34,18 +32,6 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl }) => {
     kit.mapLabel.tag([count], { tint: "good", height: 18, washed: true, sidePad: 4 }),
     kit.mapLabel.tag([count], { tint: "bad", height: 18, washed: true, sidePad: 4 }),
     kit.mapLabel.opened([plateRow], { tint: "good", height: ROW }),
-    ...gloryTiers.map(({ id }) =>
-      kit.mapLabel.opened(
-        [
-          row([kit.mapLabel.name("Tamsin", "good", id), text("›", type.strong, tone.muted)], {
-            height: ROW,
-            gap: 6,
-            align: "center",
-          }),
-        ],
-        { tint: "good", height: ROW },
-      ),
-    ),
     kit.mapLabel.opened([plateRow], { tint: "good", height: ROW, selected: true }),
   ];
 };

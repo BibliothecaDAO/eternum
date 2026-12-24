@@ -1,6 +1,8 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 import { markOf, type MarkOptions } from "./mark";
+import type { MapSide } from "./map-label";
+import { rankedFace, type RankedRing } from "./ranked-face";
 
 type Corner = "topLeft" | "bottomLeft" | "bottomRight";
 
@@ -18,9 +20,9 @@ interface PortraitTip {
   chosen?: never;
 }
 
-type PortraitOptions = {
+type PortraitOptions = Partial<RankedRing> & {
   border?: UiTint;
-  side?: "own" | "ally" | "foe";
+  side?: MapSide;
   initial?: string;
   faded?: boolean;
   marks?: Partial<Record<Corner, MarkOptions>>;
@@ -35,10 +37,11 @@ export const portraitOf =
   (look: UiLook) =>
   (url: string | null, own: boolean, size = 28, options: PortraitOptions = {}): UiBox => {
     const { tone, type } = look;
-    const { border, side, initial, faded = false, marks } = options;
-    const rim = Math.max(2, Math.round(size * RIM_SHARE));
+    const { border, side, initial, faded = false, marks, rank, ...asked } = options;
+    const tint = border ?? (own ? "accent" : undefined);
+    const ring = look.disc.portrait[options.chosen ? "chosen" : "rest"];
+    const rim = side || options.chosen || tint ? Math.max(2, Math.round(size * RIM_SHARE)) : ring.borderWidth!;
     const inside = size - rim * 2;
-    const edge = options.chosen ? "good" : (border ?? (own ? "accent" : undefined));
     const corners = CORNERS.flatMap((corner) => {
       const mark = marks?.[corner];
       return mark ? [{ corner, mark }] : [];
@@ -51,6 +54,8 @@ export const portraitOf =
           align: "center",
           justify: "center",
         });
+    const pressed = options.press || options.tip ? pressedBy(options) : undefined;
+    if (rank) return rankedFace(url, size, { ...asked, rank }, pressed);
     return stack(
       [
         column([], {
@@ -59,8 +64,9 @@ export const portraitOf =
           paint: side
             ? look.disc[side].rest
             : {
-                ...look.disc.portrait.rest,
-                ...(edge !== undefined && { border: tintOf(look, edge), borderWidth: rim }),
+                ...ring,
+                ...(!options.chosen && tint !== undefined && { border: tintOf(look, tint) }),
+                borderWidth: rim,
               },
         }),
         column([face], { offset: [rim, rim], silent: true }),
@@ -68,8 +74,8 @@ export const portraitOf =
           column([markOf(look)(mark)], { key: corner, offset: placeOf(corner, size - mark.size) }),
         ),
       ],
-      options.press || options.tip
-        ? { width: size, height: size, element: pressedBy(options) }
+      pressed
+        ? { width: size, height: size, element: pressed }
         : { width: size, height: size, silent: corners.length === 0 },
     );
   };

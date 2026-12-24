@@ -1,6 +1,8 @@
 import type { HudLook } from "@/three/ui/hud-look";
+import type { MapSide } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { textWidth } from "@/three/ui/ui-type";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { type AspectId, aspectName, formatCharge, formatExact, type TroopType } from "@bibliothecadao/types";
@@ -27,15 +29,17 @@ const PORTRAIT = 62;
 const PHONE_PORTRAIT = 40;
 const COUNT_PLATE = {
   height: 28,
-  phone: { pad: [0, 8, 0, 8], gap: 2 },
+  phone: { pad: [0, 8, 0, 8], gap: 4 },
   desktop: { pad: [0, 14, 0, 14], gap: 4 },
 } as const;
+const PHONE_HALF = 144;
+const PHONE_GAP = 4;
 
 export const fightPortrait = (
   { art, category, beast, aspect, details }: Pick<FightSideView, "art" | "category" | "beast" | "aspect" | "details">,
   size: number,
   look: HudLook,
-  side?: "own" | "foe",
+  side?: MapSide,
 ): UiNode => {
   const mark = category && (beast ? beastMarkOf(category) : combatMarkOf(category));
   const face = {
@@ -54,12 +58,26 @@ export const fightPortrait = (
 };
 
 export const fightArena = (ours: FightSideView | undefined, theirs: FightSideView | undefined, look: HudLook): UiBox =>
-  row([ours && fightSide("ours", ours, look), theirs && fightSide("theirs", theirs, look)], {
-    gap: 8,
-    align: "center",
+  row(
+    [
+      ours && fightSide("ours", ours, look, standsBeside(look, ours, theirs)),
+      theirs && fightSide("theirs", theirs, look, standsBeside(look, ours, theirs)),
+    ],
+    { gap: 8, align: "center" },
+  );
+
+const standsBeside = ({ phone, type }: HudLook, ...sides: readonly (FightSideView | undefined)[]): boolean =>
+  phone &&
+  sides.every((side) => {
+    if (!side) return true;
+    const { before, kept } = fightFigures(side.before, side.kept);
+    const letters = [before, "→", kept].reduce((wide, word) => wide + textWidth(word, type.labelStrong), 0);
+    return (
+      PHONE_PORTRAIT + PHONE_GAP + letters + 2 * COUNT_PLATE.phone.gap + 2 * COUNT_PLATE.phone.pad[1] <= PHONE_HALF
+    );
   });
 
-const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook): UiBox => {
+const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook, beside: boolean): UiBox => {
   const { type, tone } = look;
   const { label, before, kept, bane } = view;
   const figures = fightFigures(before, kept);
@@ -98,13 +116,12 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook):
     label: spoken,
     tip: spoken,
     attributes: { role: "group", "data-fight-side": side },
-    body: look.phone
+    body: beside
       ? [
           row([portrait, column([count, taken], { gap: 2, align: "center" })], {
-            gap: 4,
+            gap: PHONE_GAP,
             align: "center",
             justify: "center",
-            wrap: true,
           }),
         ]
       : [portrait, count, taken],

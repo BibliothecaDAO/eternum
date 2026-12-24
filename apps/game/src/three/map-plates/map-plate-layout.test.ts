@@ -408,9 +408,7 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
     // A hovered army's plate opened there: the line takes the tile's other side.
     const selected = thing("army", 260, 400, 1, { opened: { width: 100, height: 60 }, openRank: 1 });
     expect(placePlates([selected], SCREEN, line).orderLine).toEqual({ x: 108, y: 336 });
-    // A plate opened on one neighbouring tile and a kept token on the other (their feet at y 364): every place beside
-    // the tile meets one, so the line takes the first a row further down.
-    const below = placePlates(
+    const betweenTwo = placePlates(
       [
         thing("kept", 150, 364, 1, { keep: true }),
         thing("right", 290, 364, 1, { opened: { width: 120, height: 40 }, openRank: 1 }),
@@ -418,12 +416,31 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
       SCREEN,
       line,
     );
-    expect(below.orderLine).toEqual({ x: 212, y: 336 + 40 + 6 });
+    expect(betweenTwo.orderLine).toEqual({ x: 212, y: 310 - 26 - 40 });
     // A HUD column right of the tile: the line takes the tile's other side.
     const columns = [{ x: 230, y: 0, width: 400, height: 1080 }];
     expect(placePlates([], { ...SCREEN, columns }, line).orderLine).toEqual({ x: 108, y: 336 });
-    // A resting token under the line steps aside while it shows.
-    const under = placePlates([thing("below", 250, 360, 1)], SCREEN, line);
-    expect(under.spots.get("below")).toMatchObject({ shape: "token", yields: true });
+    const crowded = [
+      [130, 270],
+      [270, 270],
+      [130, 340],
+      [270, 340],
+      [200, 392],
+    ].map(([x, y], index) => thing(`all-round-${index}`, x!, y!, 1));
+    const under = placePlates(crowded, SCREEN, line);
+    expect(under.orderLine).toEqual({ x: 212, y: 336 });
+    expect(crowded.map(({ id }) => under.spots.get(id))).toContainEqual(
+      expect.objectContaining({ shape: "token", yields: true }),
+    );
+  });
+
+  it("keeps the label of the site beside the picked army while a Move hint stands on the tile above them", () => {
+    const token = { width: 48, height: 62 };
+    const army = thing("army", 1215, 523, 5, { keep: true, token });
+    const altar = thing("altar", 1269, 535, 2, { token });
+    const hint = { at: { x: 1222, y: 425 }, size: { width: 187, height: 92 } };
+    const { spots, orderLine } = placePlates([army, altar], SCREEN, hint);
+    expect(orderLine).toEqual({ x: 1234, y: 307 });
+    expect(spots.get("altar")).toMatchObject({ shape: "token", yields: false });
   });
 });

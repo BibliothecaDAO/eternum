@@ -26,7 +26,7 @@ import { plateOf, type PlateOptions, roomIn } from "./parts/plate";
 import { floatingOf } from "./parts/floating";
 import { cardsOf } from "./parts/card";
 import { confirmOf } from "./parts/confirm";
-import { APP_LOOK, tintOf, type UiButtonKind, type UiLook, type UiTint, underTitle } from "./ui-look";
+import { APP_LOOK, FINGER_PRESS, tintOf, type UiButtonKind, type UiLook, type UiTint, underTitle } from "./ui-look";
 import { portraitOf } from "./parts/portrait";
 import { wordPlateOf } from "./parts/word-plate";
 import {
@@ -101,6 +101,7 @@ const DISABLED_STRENGTH = 0.45;
 const FLUSH_PAD: UiInsets = [4, 0, 0, 0];
 const PICTURE_ROOM = 8;
 const PICTURE_SIDE = 10;
+const BESIDE_LONG_POINTS = 24;
 const WAITING_RING = 32;
 
 export const icon = (url: string, size: number, opacity = 1): UiNode => image(url, size, { opacity });
@@ -123,7 +124,6 @@ export const kitOf = (look: UiLook) => {
   const viewStyle: UiViewStyle = {
     focus: look.focus,
     scrollbar: withAlpha(TONE.muted, 0.45),
-    under: TONE.surface,
     tip: (words) =>
       column([text(words, TYPE.body, TONE.ink, { align: "center" })], {
         pad: insideFrame(look.frame.card, TIP_PAD),
@@ -245,6 +245,8 @@ export const kitOf = (look: UiLook) => {
     const face = look.surface[kind];
     const { height, sidePad: usual, iconSize, letters } = sizes[size];
     const sidePad = picture ? PICTURE_SIDE : usual;
+    const drawnHeight = picture ? picture.size + PICTURE_ROOM : height;
+    const wordSide = drawnHeight > LARGE_CONTROL ? Math.max(usual, BESIDE_LONG_POINTS) : usual;
     const refused = disabled && busy === undefined;
     const pressable = !refused && busy === undefined;
     const strength = refused ? DISABLED_STRENGTH : 1;
@@ -260,9 +262,10 @@ export const kitOf = (look: UiLook) => {
         grow,
         sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
         gap: 8,
-        height: picture ? picture.size + PICTURE_ROOM : height,
-        pad: [0, sidePad, 0, sidePad],
+        height: drawnHeight,
+        pad: [0, wordSide, 0, sidePad],
         leastSidePad: 8,
+        leastPress: size === "small" ? FINGER_PRESS : undefined,
         align: "center",
         justify: "center",
         paint: refused ? face.off : face.rest,
@@ -316,6 +319,7 @@ export const kitOf = (look: UiLook) => {
     return row([icon(iconUrl, size === "small" ? sizes.small.iconSize : 24, disabled ? DISABLED_STRENGTH : 1)], {
       width: sizes[size].height,
       height: sizes[size].height,
+      leastPress: size === "small" ? FINGER_PRESS : undefined,
       align: "center",
       justify: "center",
       ...(kind === "quiet" ? washed(lit) : { paint: lit ? disc.chosen : disc.rest }),
@@ -407,7 +411,7 @@ export const kitOf = (look: UiLook) => {
     ...fieldsOf(look),
     ...windows,
     confirm: confirmOf(look, button, windows.frame),
-    messageCard: messageCardOf(look, button, iconButton),
+    messageCard: messageCardOf(look, button, windows.frame),
   };
 };
 

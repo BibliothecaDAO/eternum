@@ -4,9 +4,10 @@ import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { fieldsOf } from "./ui-field";
+import { hudLook } from "./hud-look";
 import { button, confirm, VIEW_STYLE } from "./ui-kit";
 import { APP_LOOK } from "./ui-look";
-import { column, stack, type UiInput, type UiText } from "./ui-node";
+import { column, stack, type UiBox, type UiInput, type UiText } from "./ui-node";
 import { UiView } from "./ui-view";
 
 const { typingField, codeBoxes, sizeRow } = fieldsOf(APP_LOOK);
@@ -286,4 +287,50 @@ it("says what is wrong to a reader who cannot see it", () => {
     "true",
   ]);
   expect(input.getAttribute("aria-description")).toBe("Too short");
+});
+
+it("rims every code box: muted while it waits, the next one its own, all red when the code is refused", () => {
+  const rimsOf = (refused: boolean) => {
+    const boxes = codeBoxes({ label: "Code", value: "12", length: 4, refused, onType: () => {} }).children[0] as UiBox;
+    return boxes.children.map((box) => (box && box.kind === "box" ? box.paint?.border : undefined));
+  };
+  const { muted, bad } = APP_LOOK.tone;
+  const next = APP_LOOK.surface.well.chosen.border;
+  expect(rimsOf(false)).toEqual([muted, muted, next, muted]);
+  expect(rimsOf(true)).toEqual([bad, bad, bad, bad]);
+});
+
+it.each([true, false])("starts a match's typed words clear of the plate's point (phone %s)", async (phone) => {
+  const field = fieldsOf(hudLook("frontier", phone)).typingField;
+  view.show(() => stack([field({ label: "Note", labelUnseen: true, value: "word", onType: () => {} })], PAGE));
+  await vi.waitFor(() => expect(drawn().words).toEqual([{ text: "word", x: 16 }]));
+});
+
+it.each([
+  { slid: "less than the kit's letters need", scrolled: 20, caret: 20, startsAt: 16 + 128 - 160 },
+  { slid: "past the caret", scrolled: 100, caret: 2, startsAt: 0 },
+])("keeps the caret in a field the browser slid $slid", async ({ scrolled, caret, startsAt }) => {
+  let value = "";
+  const show = () =>
+    view.show(() =>
+      stack(
+        [
+          column(
+            [typingField({ label: "Note", labelUnseen: true, value, onType: (text) => ((value = text), show()) })],
+            {
+              width: 160,
+            },
+          ),
+        ],
+        PAGE,
+      ),
+    );
+  show();
+  const input = await typedInto("abcdefghijklmnopqrst", caret);
+  Object.defineProperty(input, "scrollLeft", { value: scrolled });
+  await vi.waitFor(() => {
+    const { words, carets } = drawn();
+    expect(words).toEqual([{ text: "abcdefghijklmnopqrst", x: startsAt }]);
+    expect(carets).toEqual([startsAt + caret * 8]);
+  });
 });

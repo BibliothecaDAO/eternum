@@ -58,6 +58,7 @@ interface UiTypingOptions extends Pick<
 
 const DISABLED_STRENGTH = 0.5;
 const FIELD_GAP = 8;
+const BESIDE_POINT = 16;
 const AMOUNT_LEAST_DIGITS = 3;
 const THUMB = { mouse: 18, touch: 28 } as const;
 const SIZE_STEP_WIDTH = 32;
@@ -83,7 +84,8 @@ export const fieldsOf = (look: UiLook) => {
 
   const typingWell = (options: UiTypingOptions & { refused?: boolean }): UiBox => {
     const { label, iconUrl, placeholder, disabled, refused = false, grow } = options;
-    const { iconSize, pad } = look.field;
+    const { iconSize } = look.field;
+    const pad = options.align === "center" ? look.field.pad : Math.max(look.field.pad, BESIDE_POINT);
     const strength = disabled ? DISABLED_STRENGTH : 1;
     const { rest, hover, chosen, off } = look.surface.field;
     const shown = (paint: UiPaint): UiPaint => (refused ? { ...paint, ...refusedEdge } : paint);
@@ -147,7 +149,8 @@ export const fieldsOf = (look: UiLook) => {
     const gaps = (length - 1) * FIELD_GAP;
     const width = Math.min(most, length * CODE_BOX.width + gaps);
     const digit: UiTextStyle = { ...type.strong, size: type.title.size, line: type.title.line };
-    const { rest, chosen, off } = look.surface.well;
+    const { rest: well, chosen, off } = look.surface.well;
+    const rest = { ...well, border: tone.muted, borderWidth: 2 };
     const paintOf = (index: number): UiPaint => {
       if (disabled) return off;
       if (refused) return { ...rest, ...refusedEdge };

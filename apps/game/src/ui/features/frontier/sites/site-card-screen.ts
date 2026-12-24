@@ -144,10 +144,13 @@ export const siteCard = (
         { gap: 12 },
       ),
     ],
-    note: (besideAttack && result) || foot.note,
+    note: (besideAttack && result) || foot.note || (!card.army && !card.verb && pickArmyLine(look)) || undefined,
     actions: foot.actions,
   });
 };
+
+const pickArmyLine = ({ type, tone }: HudLook): UiNode =>
+  text(words.fight.pickArmy, type.label, tone.muted, { shrink: true });
 
 const stragglerLine = ({ shadowCut, sitesPerRelic }: StragglerWorth): string => {
   const relic = words.straggler.relicOdds(sitesPerRelic);
@@ -322,53 +325,63 @@ const standingHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook):
 const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): UiBox => {
   const { type, tone } = look;
   const species = card.beast?.name === siteTitle(card) ? undefined : card.beast?.name;
-  return row(
-    [
-      typeof card.guard === "number" ? guardToken(card, card.guard, bane, look) : siteMark(card, look),
-      column([species !== undefined && text(species, type.label, tone.muted), rewardOf(card, false, look)], {
-        gap: 6,
-        grow: 1,
-      }),
-    ],
-    { gap: 12, align: "center", element: { tag: "div", attributes: { "data-site-head": "" } } },
-  );
-};
-
-const guardToken = (card: SiteCard, guard: number, bane: BaneCut | undefined, look: HudLook): UiBox => {
-  const { type, tone } = look;
-  const strength = formatAmount(guard);
+  const beside = [species !== undefined && text(species, type.label, tone.muted), rewardOf(card, false, look)];
+  if (typeof card.guard !== "number") return besideHead(siteMark(card, look), beside);
+  const strength = formatAmount(card.guard);
   const category = enemyOf(card);
-  return kitOf(look).panel({
-    face: "well",
-    gap: 4,
-    align: "center",
-    pad: [8, 12, 8, 12],
+  const art = guardIconOf(card);
+  return guardedBy({
     label: `${card.beast?.name ?? words.troops} ${strength}`,
-    attributes: { role: "group", "data-guard-token": "" },
-    body: [
-      fightPortrait(
-        {
-          art: guardIconOf(card),
-          category,
-          beast: card.beast !== undefined,
-          details: enemyDetails({
-            ...card,
-            enemyCategory: category,
-            guardIcon: guardIconOf(card),
-            figures: card.figures,
-          }),
-        },
-        GUARD_PORTRAIT,
-        look,
-      ),
-      bane ? cutFigure(look, strength, type.strong, bane) : text(strength, type.strong, tone.ink),
-    ],
+    portrait: {
+      art,
+      category,
+      beast: card.beast !== undefined,
+      details: enemyDetails({ ...card, enemyCategory: category, guardIcon: art, figures: card.figures }),
+    },
+    strength: bane ? cutFigure(look, strength, type.strong, bane) : text(strength, type.strong, tone.ink),
+    beside,
+    look,
   });
 };
 
+const besideHead = (mark: UiBox, beside: UiChildren): UiBox =>
+  row([mark, column(beside, { gap: 6, grow: 1 })], {
+    gap: 12,
+    align: "center",
+    element: { tag: "div", attributes: { "data-site-head": "" } },
+  });
+
+export const guardedBy = ({
+  label,
+  portrait,
+  strength,
+  beside,
+  attributes,
+  look,
+}: {
+  label: string;
+  portrait: Parameters<typeof fightPortrait>[0];
+  strength: UiNode;
+  beside: UiChildren;
+  attributes?: Record<string, string>;
+  look: HudLook;
+}): UiBox =>
+  besideHead(
+    kitOf(look).panel({
+      face: "bare",
+      gap: 4,
+      align: "center",
+      pad: [0, 8, 0, 0],
+      label,
+      attributes: { role: "group", "data-guard-token": "", ...attributes },
+      body: [fightPortrait(portrait, GUARD_PORTRAIT, look, "foe"), strength],
+    }),
+    beside,
+  );
+
 const siteMark = (card: SiteCard, look: HudLook): UiBox =>
   kitOf(look).panel({
-    face: "well",
+    face: "bare",
     width: SITE_MARK,
     height: SITE_MARK,
     align: "center",
@@ -426,7 +439,6 @@ const verbLine = (verb: SiteVerb, site: string, { type, tone }: HudLook): UiNode
   return line === undefined
     ? undefined
     : text(line, type.body, refusal ? tone.bad : tone.ink, {
-        align: "center",
         element: { tag: "p", attributes: { role: "status" } },
       });
 };

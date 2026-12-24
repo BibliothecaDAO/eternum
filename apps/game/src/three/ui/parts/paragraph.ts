@@ -23,7 +23,7 @@ type UiParagraphOptions = Pick<UiBox, "key" | "width"> & {
   );
 
 const DOT = 5;
-const LIT_PAD = [4, 8, 4, 8] as const;
+const LIT = { bar: 3, gap: 9 } as const;
 
 export const paragraphOf =
   (look: UiLook) =>
@@ -61,19 +61,24 @@ export const paragraphOf =
     };
 
     const said = parts.flatMap(nodesOf);
-    if (!bullet)
-      return row(said, {
+    if (!bullet) {
+      const drawn = {
         ...placement,
-        wrap: true,
-        align: "center",
-        ...(lines !== undefined && { maxHeight: lines * style.line, clipped: true }),
         ...(press && {
           paint: { fill: withAlpha(look.hover, 0), radius: look.radius.chip },
           hover: { fill: look.hover },
         }),
-        ...(lit && { paint: look.surface.row.chosen, pad: LIT_PAD }),
         element: press ? { tag: "button", press } : { tag: "p" },
-      });
+      } satisfies Partial<UiBox>;
+      const line = {
+        wrap: true,
+        align: "center",
+        ...(lines !== undefined && { maxHeight: lines * style.line, clipped: true }),
+      } satisfies Partial<UiBox>;
+      if (!lit) return row(said, { ...drawn, ...line });
+      const bar = column([], { width: LIT.bar, paint: { fill: look.tone.gold } });
+      return row([bar, row(said, { ...line, grow: 1 })], { ...drawn, gap: LIT.gap, align: "stretch" });
+    }
     const dot = column(
       [column([], { width: DOT, height: DOT, paint: { fill: tintOf(look, tint), radius: DOT / 2 } })],
       {

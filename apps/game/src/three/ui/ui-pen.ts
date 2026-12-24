@@ -11,6 +11,7 @@ interface PictureCut {
   width: number;
   height: number;
   radius: number;
+  cut: number;
   covers: boolean;
   across: number;
   down: number;
@@ -47,12 +48,14 @@ export function writeLine(
 
 export function cutOf(node: UiImage, ratio: number): PictureCut {
   const radius = Math.min(node.radius ?? 0, node.width / 2) * ratio;
+  const cut = (node.cut ?? 0) * ratio;
   const [across, down] = node.focus ?? MIDDLE;
   return {
     width: Math.round(node.width * ratio),
     height: Math.round(node.height * ratio),
     radius,
-    covers: node.fill === true || node.focus !== undefined || radius > 0,
+    cut,
+    covers: node.fill === true || node.focus !== undefined || radius > 0 || cut > 0,
     across,
     down,
   };
@@ -61,11 +64,15 @@ export function cutOf(node: UiImage, ratio: number): PictureCut {
 export function drawPicture(
   pen: CanvasRenderingContext2D,
   picture: HTMLImageElement,
-  { width, height, radius, covers, across, down }: PictureCut,
+  { width, height, radius, cut, covers, across, down }: PictureCut,
 ): void {
   if (radius > 0) {
     pen.beginPath();
     pen.roundRect(0, 0, width, height, radius);
+    pen.clip();
+  }
+  if (cut > 0) {
+    cutCorners(pen, width, height, cut);
     pen.clip();
   }
   const fit = covers ? Math.max : Math.min;
@@ -73,4 +80,17 @@ export function drawPicture(
   const [drawnWidth, drawnHeight] = [picture.naturalWidth * scale, picture.naturalHeight * scale];
   pen.imageSmoothingQuality = "high";
   pen.drawImage(picture, (width - drawnWidth) * across, (height - drawnHeight) * down, drawnWidth, drawnHeight);
+}
+
+function cutCorners(pen: CanvasRenderingContext2D, width: number, height: number, cut: number): void {
+  pen.beginPath();
+  pen.moveTo(cut, 0);
+  pen.lineTo(width - cut, 0);
+  pen.lineTo(width, cut);
+  pen.lineTo(width, height - cut);
+  pen.lineTo(width - cut, height);
+  pen.lineTo(cut, height);
+  pen.lineTo(0, height - cut);
+  pen.lineTo(0, cut);
+  pen.closePath();
 }

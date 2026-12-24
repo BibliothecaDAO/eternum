@@ -19,6 +19,7 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
 
 const { ActionPaths, ActionType } = await import("@bibliothecadao/eternum");
 const { ORDER_REQUEST_EVENT, readOrderRequest } = await import("@/three/scenes/worldmap-order-request");
+const { takeArmySelectRequest } = await import("@/three/scenes/worldmap-army-select-request");
 const { NativeFactStore } = await import("@bibliothecadao/eternum/game-client");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { RESOURCE_PRECISION_BIGINT, ResourcesIds } = await import("@bibliothecadao/types");
@@ -160,6 +161,17 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     expect(staminaMeter().getAttribute("aria-valuemax")).toBe("150");
     expect(host.querySelectorAll('button[aria-label="5,000 Knights: details"]')).toHaveLength(1);
     expect(details()!.textContent).toContain("5,000 Knights");
+  });
+
+  it("leaves the camera alone when a picked army's details open, and moves it for a pick in the dock", async () => {
+    await renderHud();
+    takeArmySelectRequest();
+    await pickInDock();
+    expect(takeArmySelectRequest()).toEqual({ entityId: ARMY, forSite: null });
+    await act(async () => details()!.click());
+    expect(panel()).not.toBeNull();
+    expect(takeArmySelectRequest()).toBeNull();
+    expect(useUIStore.getState().mapSelection).toEqual({ kind: "army", entityId: ARMY, tile: "own" });
   });
 
   it("opens the army's card from its token", async () => {

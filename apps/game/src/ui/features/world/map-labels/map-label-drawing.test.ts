@@ -7,7 +7,6 @@ import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words as wordTable } from "@/ui/design-system/kit/words";
-import { gloryTierName } from "@bibliothecadao/types";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 
 import { mapLabelDrawing } from "./map-label-drawing";
@@ -176,24 +175,5 @@ describe("a plate opened", () => {
   it("marks each troop stack's painting with how it fights, as its token did", () => {
     expect(combatOf(opened(realm))).toEqual([wordTable.combatMark.blade, wordTable.combatMark.bow]);
     expect(combatOf(opened(army))).toEqual([wordTable.combatMark.blade]);
-  });
-});
-
-describe("the frame of the owner's Glory tier", () => {
-  const framesOf = (face: HTMLElement) =>
-    [...face.querySelectorAll("[data-glory-tier]")].map((frame) => [
-      frame.getAttribute("data-glory-tier"),
-      frame.textContent,
-    ]);
-
-  it("holds the player's name alone on an opened plate, their Aspect and Realm outside", () => {
-    const plate: ArmyPlate = { ...army, crest: 3, ownerAspect: 3, gloryTier: "silver" };
-    expect(framesOf(opened(plate))).toEqual([["silver", `Tamsin${gloryTierName("silver")}`]]);
-    expect(framesOf(opened({ ...plate, gloryTier: undefined }))).toEqual([]);
-  });
-
-  it("is never on the map at rest", () => {
-    expect(framesOf(token({ ...army, gloryTier: "legend" }))).toEqual([]);
-    expect(framesOf(token({ ...realm, gloryTier: "legend" }))).toEqual([]);
   });
 });

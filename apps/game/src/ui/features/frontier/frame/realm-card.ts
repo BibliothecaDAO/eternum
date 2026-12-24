@@ -2,7 +2,6 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
-import type { GloryTier } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 import { art, HUD_PART, storeColor } from "./frame-marks";
@@ -39,7 +38,6 @@ export interface RankUpView {
 export interface RealmCardView {
   name: string;
   sealed: boolean;
-  gloryTier?: GloryTier;
   crest: { icon: IconMeaning; color: UiColor };
   aspect?: { icon: IconMeaning; name: string; tip?: string };
   rank: string;
@@ -130,11 +128,8 @@ const standingLine = (look: HudLook, view: RealmCardView): UiBox =>
     align: "center",
   });
 
-const realmName = (
-  look: HudLook,
-  { name, gloryTier, sealed }: Pick<RealmCardView, "name" | "gloryTier" | "sealed">,
-): UiBox =>
-  row([kitOf(look).name({ name, size: "place", tint: "gold", glory: gloryTier }), sealed && art("final-seal", 20)], {
+const realmName = (look: HudLook, { name, sealed }: Pick<RealmCardView, "name" | "sealed">): UiBox =>
+  row([kitOf(look).name({ name, size: "place", tint: "gold" }), sealed && art("final-seal", 20)], {
     gap: 4,
     align: "center",
   });
@@ -146,7 +141,7 @@ const stockCells = ({ stores, troops }: Pick<RealmCardView, "stores" | "troops">
 
 export const stockBlock = (
   look: HudLook,
-  { crest, name, sealed, gloryTier, aspect, rank, ...view }: RealmCardView,
+  { crest, name, sealed, aspect, rank, ...view }: RealmCardView,
   { open, press }: { open: boolean; press: () => void },
 ): UiBox =>
   kitOf(look).panel({
@@ -166,7 +161,7 @@ export const stockBlock = (
           crestMark(look, { crest, name, aspect }, 46),
           column(
             [
-              realmName(look, { name, gloryTier, sealed }),
+              realmName(look, { name, sealed }),
               text(standingOf({ aspect, rank }), look.type.label, look.tone.muted, { lines: 1 }),
             ],
             { gap: 1 },

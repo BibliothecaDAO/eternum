@@ -7,6 +7,7 @@ import { seenText } from "@/testing/frontier/drawn-sheet";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
+import type { UiNode } from "@/three/ui/ui-node";
 import { dailyQuests, formatShort } from "@bibliothecadao/types";
 
 import { dayBounds, seasonDay } from "../hud/day-clock";
@@ -168,6 +169,17 @@ describe("Today", () => {
         String(day),
       );
     expect(drawToday().querySelector(`section[aria-label="${words.opening.week}"]`)).toBeNull();
+  });
+
+  it("ticks today off only once its reward is claimed, and keeps its number while the reward waits", () => {
+    const wordsOf = (node: UiNode): string[] =>
+      node.kind === "text" ? [node.text] : node.kind === "box" ? node.children.flatMap(wordsOf) : [];
+    const numbered = (standing: "completed" | "collected") => {
+      const week = [{ ...WEEK[4]!, standing }];
+      const view = { day: 5, clock: CLOCK, quest: null, boons: [], gains, close: vi.fn(), week };
+      return wordsOf(todaySheet(view, { look, width: 374, height: 700 })).includes("5");
+    };
+    expect([numbered("completed"), numbered("collected")]).toEqual([true, false]);
   });
 
   it("opens yesterday's recap only when there is one, and closes", () => {

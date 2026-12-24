@@ -4,7 +4,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import { column, image, type UiNode } from "../ui-node";
+import { column, image, type UiBox, type UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
 
 const { paragraph } = kitOf(APP_LOOK);
@@ -87,9 +87,11 @@ it("sets a drawn picture between its words, on their line", () => {
 });
 
 it("shows that it can be pressed under the mouse, and which one is lit", () => {
-  const { row } = APP_LOOK.surface;
   const pressed = paragraph({ parts: ["hold"], press: vi.fn() });
   expect(pressed.hover).toEqual({ fill: APP_LOOK.hover });
   expect(paragraph({ parts: ["hold"] }).hover).toBeUndefined();
-  expect(paragraph({ parts: ["hold"], press: vi.fn(), lit: true }).paint).toEqual(row.chosen);
+  const lit = paragraph({ parts: ["hold"], press: vi.fn(), lit: true });
+  const [bar] = lit.children as UiBox[];
+  expect([bar!.width, bar!.paint]).toEqual([3, { fill: APP_LOOK.tone.gold }]);
+  expect(lit.paint).toEqual(pressed.paint);
 });

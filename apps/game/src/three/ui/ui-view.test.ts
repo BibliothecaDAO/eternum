@@ -350,6 +350,19 @@ it("keeps a mark and its number on one line, and breaks a word longer than the l
   expect(textLines("one/two", TYPE.label, textWidth("one/t", TYPE.label))).toEqual(["one/", "two"]);
 });
 
+it("breaks a line after the dot between two facts, never before it", () => {
+  const breaksAt = (room: string) =>
+    textLines("4 skins to keep · Knights wear it", TYPE.label, textWidth(room, TYPE.label));
+  expect(breaksAt("4 skins to keep ·")).toEqual(["4 skins to keep ·", "Knights wear it"]);
+  expect(breaksAt("4 skins to keep")).toEqual(["4 skins to", "keep · Knights", "wear it"]);
+});
+
+it("breaks a word wider than its line between letters, and loses none of them", () => {
+  const address = `0x${"4a7c".repeat(16)}`;
+  const lines = textLines(address, TYPE.label, textWidth(address.slice(0, 20), TYPE.label));
+  expect([lines.length > 1, lines.join("")]).toEqual([true, address]);
+});
+
 it("draws what a view holds where the view stands, its named parts with it, and nothing while it answers none", () => {
   let at: UiMove | null = { x: 30, y: 20, scale: 2, strength: 0.5 };
   const moves: unknown[] = [];
@@ -526,7 +539,7 @@ it("lets a sinking button fall with its word at once and rise again", async () =
   await vi.waitFor(() => expect(wordTop()).toBe(rest));
 });
 
-it("asks for every picture of a rendered button at rest, and keeps the one it shows until the next is ready", async () => {
+it("asks for a button's pointed picture once a mouse moves on the page, for the others at rest, and keeps the one it shows until the next is ready", async () => {
   const face = { left: 0, top: 0, width: 120, height: 40 };
   const picture = (url: string) => ({ rendered: { url, face, ends: [20, 20] as [number, number] } });
   const paint: UiPaint = { ...picture("/rest.webp"), pressed: picture("/pressed.webp") };
@@ -550,9 +563,10 @@ it("asks for every picture of a rendered button at rest, and keeps the one it sh
       .querySelector("button")!
       .dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId: 1, pointerType: "mouse" }));
   expect(shown()).toBe("/rest.webp");
-  expect([...asked].sort()).toEqual(["/pointed.webp", "/pressed.webp", "/rest.webp"]);
+  expect([...asked].sort()).toEqual(["/pressed.webp", "/rest.webp"]);
   point("pointermove");
   expect(shown()).toBe("/rest.webp");
+  expect(asked).toContain("/pointed.webp");
   ready.add("/pointed.webp");
   expect(shown()).toBe("/pointed.webp");
   point("pointerdown");
@@ -631,21 +645,25 @@ it("keeps a chat on its newest line, says when the reader leaves it or comes bac
   expect(isSeen(2)).toBe(true);
 });
 
-it("fades a list into its panel while something is left below, and ends the fade at its foot", () => {
-  const { under } = VIEW_STYLE;
-  const fades: number[] = [];
+it("fades a list's own marks at each end that hides something, and at no other", () => {
+  let ends: string[] = [];
   const painter: UiPainter = {
     ...NOTHING_DRAWN,
-    plate: (_x, _y, _width, _height, { fillTo }) => {
-      if (fillTo && fillTo.slice(0, 3).join() === under.slice(0, 3).join()) fades.push(fillTo[3]);
+    image: (_x, _y, _node, { fade }) => {
+      if (fade) ends.push(`${fade.above > 0 ? "top" : ""}${fade.below > 0 ? "foot" : ""}`);
     },
   };
+  const endsFaded = () => {
+    ends = [];
+    view.draw(painter);
+    return [...new Set(ends)];
+  };
   showPlayers(30, null);
-  view.draw(painter);
-  expect(fades).toEqual([1]);
+  expect(endsFaded()).toEqual(["foot"]);
+  wheel(100);
+  expect(endsFaded()).toEqual(["topfoot"]);
   wheel(100_000);
-  view.draw(painter);
-  expect(fades).toEqual([1]);
+  expect(endsFaded()).toEqual(["top"]);
 });
 
 it("lights a glow around a cut piece it holds the keys on, and a line around a plain field", () => {

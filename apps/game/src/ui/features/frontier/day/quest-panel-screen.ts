@@ -42,7 +42,6 @@ export const questPanel = (panel: QuestPanel, look: HudLook, width: number): UiB
     pictureMark: mark && kit.mark({ iconUrl: mark.url, label: mark.label, size: 24, state: "open", tint }),
     kicker: look.phone ? undefined : kicker,
     title,
-    tint,
     corner: row(controls, { gap: 4, align: "center" }),
     foot: column(body, { gap: look.phone ? 4 : 2 }),
   });
