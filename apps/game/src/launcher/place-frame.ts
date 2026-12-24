@@ -146,6 +146,10 @@ export interface PlaceRoom {
   foot: number;
 }
 
+export interface PlaceRoomOnBar extends PlaceRoom {
+  footBehindCrest: number;
+}
+
 export const inTheMiddle = (node: UiBox, { width }: PlaceScreen, { top, foot }: PlaceRoom): UiBox =>
   column([node], { width, height: foot - top, offset: [0, top], align: "center", justify: "center" });
 
@@ -157,7 +161,8 @@ interface PlaceUnderHead {
   body: (room: PlaceRoom) => UiChildren;
 }
 
-interface PlaceOnBar extends Omit<PlaceUnderHead, "back"> {
+interface PlaceOnBar extends Omit<PlaceUnderHead, "back" | "body"> {
+  body: (room: PlaceRoomOnBar) => UiChildren;
   chosen?: string;
   play: PlayAtTheMiddle;
 }
@@ -193,12 +198,18 @@ export const placeUnderHead = (place: PlaceUnderHead, screen: PlaceScreen): UiBo
 export const placeOnBar = (place: PlaceOnBar, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
   const { top, headHeight, foot } = placeMeasures(phone);
-  const bar = placeDoorsBar(place.ways, { play: place.play, chosen: place.chosen }, screen);
+  const barOf = (ways: PlaceDoors) => placeDoorsBar(ways, { play: place.play, chosen: place.chosen }, screen);
+  const bar = barOf(place.ways);
   const barSize = sizeWithin(bar, width);
   const barTop = height - foot - barSize.height;
+  const platesHeight = sizeWithin(barOf({ ...place.ways, order: null }), width).height;
   return stack(
     [
-      ...place.body({ top: top + headHeight + STACK_GAP, foot: barTop - STACK_GAP }),
+      ...place.body({
+        top: top + headHeight + STACK_GAP,
+        foot: barTop - STACK_GAP,
+        footBehindCrest: height - foot - platesHeight - STACK_GAP,
+      }),
       placeHead(place, screen),
       { ...bar, offset: [(width - barSize.width) / 2, barTop] },
     ],

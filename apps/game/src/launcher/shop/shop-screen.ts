@@ -12,12 +12,11 @@ import {
   type PlaceDoors,
   placeMeasures,
   placeOnBar,
-  type PlaceRoom,
+  type PlaceRoomOnBar,
   STACK_GAP,
 } from "../place-frame";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
-import { heightOfWholeRows } from "../whole-rows";
 import { serviceFailure } from "../windows/service-failure";
 import { SHELF_GAP, shelfRows, type ShopLinks } from "./shop-shelf";
 import type { ShopTab, ShopView } from "./use-shop-view";
@@ -25,7 +24,6 @@ import type { ShopTab, ShopView } from "./use-shop-view";
 const SHELF_WIDTH = 700;
 const TALLEST_ON_PHONE = 490;
 const BESIDE_SHELF = 12;
-const NEXT_ROW_SHOWN = 60;
 const RIM_AIR = 3;
 const CODE = { phone: { width: 140, lift: 0 }, desktop: { width: 150, lift: 12 } } as const;
 const CODE_HEIGHT = 44;
@@ -37,7 +35,11 @@ export interface ShopFrame {
   ways: PlaceDoors;
 }
 
-const shopPlace = ({ purse, ways }: ShopFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
+const shopPlace = (
+  { purse, ways }: ShopFrame,
+  body: (room: PlaceRoomOnBar) => UiChildren,
+  screen: PlaceScreen,
+): UiBox =>
   placeOnBar(
     {
       title: words.desktopAppPlace.shop,
@@ -80,20 +82,14 @@ const underSettings = ({ purse, ways }: ShopFrame, ask: () => void, { width, pho
   );
 };
 
-const shelfHeightIn = (rows: readonly UiBox[], width: number, room: number): number => {
-  const whole = heightOfWholeRows(rows, { width, gap: SHELF_GAP, room });
-  const isAllShown = whole === heightOfWholeRows(rows, { width, gap: SHELF_GAP, room: Infinity });
-  return isAllShown ? whole : Math.min(room, whole + NEXT_ROW_SHOWN);
-};
-
-const shelfPlace = (view: ShopView, links: ShopLinks, { width, phone }: PlaceScreen, room: PlaceRoom): UiBox => {
+const shelfPlace = (view: ShopView, links: ShopLinks, { width, phone }: PlaceScreen, room: PlaceRoomOnBar): UiBox => {
   const { side } = placeMeasures(phone);
   const across = phone ? width - 2 * side : SHELF_WIDTH;
   const inside = across - BESIDE_SHELF;
   const overShelf = [shopTabs(view, phone), ...newsOf(view)].filter((node): node is UiBox => node !== false);
   const taken = overShelf.reduce((sum, node) => sum + sizeWithin(node, across).height + SHELF_GAP, 0);
   const highest = phone ? room.top + CODE_HEIGHT + STACK_GAP : room.top;
-  const top = phone ? Math.max(highest, room.foot - TALLEST_ON_PHONE - taken) : highest;
+  const top = phone ? Math.max(highest, room.footBehindCrest - TALLEST_ON_PHONE - taken) : highest;
   const rows = view.state === "ready" ? shelfRows(view, links, { width: inside, phone }) : [];
   return column(
     [
@@ -101,7 +97,7 @@ const shelfPlace = (view: ShopView, links: ShopLinks, { width, phone }: PlaceScr
       column(rows, {
         gap: SHELF_GAP,
         pad: [RIM_AIR, BESIDE_SHELF, 0, 0],
-        scroll: { maxHeight: RIM_AIR + shelfHeightIn(rows, inside, room.foot - top - taken - RIM_AIR) },
+        scroll: { maxHeight: room.footBehindCrest - top - taken },
       }),
     ],
     {
