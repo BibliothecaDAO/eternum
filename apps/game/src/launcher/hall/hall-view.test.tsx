@@ -448,7 +448,11 @@ it("lists each friend with how far they went, and opens Chat from one", async ()
 
 it("rings a friend's picture by their rank this season, and leaves a friend with no Realm in it unringed", async () => {
   reads.games = [{ ...LIVE_SEASON, aspect_race: {} }];
-  reads.guardian = LAB_GUARDIAN;
+  vi.stubGlobal("fetch", async (input: string | URL | Request) =>
+    String(input instanceof Request ? input.url : input).endsWith("/api/guardian")
+      ? Response.json(LAB_GUARDIAN)
+      : new Promise<Response>(() => {}),
+  );
   const member = { owner: realmsPlayerOf("0x22", LAB_GUARDIAN), realm_id: 1, glory: "0", ancient_seal: false };
   reads.rosters = [{ data: { members: [{ ...member, eternal_glory: "20000000000000" }] } }];
   vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: FRIENDS, leader: null });
