@@ -664,8 +664,10 @@ it("names another player's Realm from its Aspect's roster, and says they have no
 it("gives a player their place among every Faction's players, once each Faction's roster is read", async () => {
   reads.games = [LIVE_SEASON];
   const member = (entity_id: string, owner: string, glory: string) => ({ entity_id, owner, realm_id: 1, glory });
-  const first = { data: { total: 2, members: [member("1", "0x9", "900"), member("2", "0x111", "300")] } };
-  const second = { data: { total: 1, members: [member("3", "0x8", "600")] } };
+  const first = {
+    data: { total: 2, members: [member("1", "0x9", "900000000000"), member("2", "0x111", "300000000000")] },
+  };
+  const second = { data: { total: 1, members: [member("3", "0x8", "600000000000")] } };
   const placeOn = (page: Element) => page.textContent?.includes(words.hall.inTheRace);
   reads.rosters = [first, {}];
   const reading = await openHall("/p/qc7af5");
@@ -676,6 +678,16 @@ it("gives a player their place among every Faction's players, once each Faction'
   const read = await openHall("/p/qc7af5");
   await settled(() => expect(placeOn(read.page)).toBe(true));
   expect(read.page.textContent).toContain(formatOrdinal(3));
+});
+
+it("gives no place to a player with no Glory yet", async () => {
+  reads.games = [LIVE_SEASON];
+  reads.rosters = [
+    { data: { total: 1, members: [{ entity_id: "2", owner: "0x111", realm_id: 1, glory: "0", ancient_seal: true }] } },
+  ];
+  const { page } = await openHall("/p/qc7af5");
+  await settled(() => expect(page.querySelector("[data-seal-holder]")).not.toBeNull());
+  expect(page.textContent).not.toContain(words.hall.inTheRace);
 });
 
 it("marks an Ancient Seal's holder with no game open, the player's own and another's", async () => {

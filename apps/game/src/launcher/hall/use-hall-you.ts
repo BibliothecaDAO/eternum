@@ -29,6 +29,8 @@ import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
 import type { Rank } from "@/three/ui/parts/ranked-face";
 import { words } from "@/ui/design-system/kit/words";
 
+import { racePlaceOf } from "../race-rank";
+
 export interface HallPlayer {
   own: boolean;
   name: string | null;
@@ -66,7 +68,7 @@ const useSeasonMember = (account: string, season: SeasonStanding["season"]) => {
   const row = mergeAspectRosters(served).rows.find(
     ({ member }) => normalizeLeaderboardAddress(member.owner) === player,
   );
-  return { member: row?.member, rank: everyRosterRead ? row?.rank : undefined, everyRosterRead };
+  return { member: row?.member, rank: everyRosterRead ? racePlaceOf(row) : null, everyRosterRead };
 };
 
 const useSeasonHome = (
@@ -83,7 +85,7 @@ const useSeasonHome = (
   const held = own ? season?.player_state : member;
   const hasNoRealm = games !== undefined && (own || (everyRosterRead && !standing));
   return {
-    place: place === undefined ? null : formatOrdinal(place),
+    place: place === null ? null : formatOrdinal(place),
     glory: member ? formatAmount(gloryAmount(member.glory)) : null,
     realm: name ? { name, rank: level === undefined ? null : rankName(level) } : hasNoRealm ? "none" : null,
     order: order ?? (member ? realmHomeOf(member.realm_id).order : null),
