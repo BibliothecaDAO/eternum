@@ -44,7 +44,16 @@ it("presents a small phone: Chrome on Android, with the browser's own version an
   expect(params.userAgent).toBe(
     "Mozilla/5.0 (Linux; Android 11; SM-A202F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36",
   );
-  expect(script.source).toContain("get: () => 2");
+  const chip = class {
+    getExtension(name) {
+      return { name };
+    }
+  };
+  const phoneNavigator = class {};
+  new Function("Navigator", "WebGL2RenderingContext", script.source)(phoneNavigator, chip);
+  expect(new phoneNavigator().deviceMemory).toBe(2);
+  expect(new chip().getExtension("KHR_parallel_shader_compile")).toBeNull();
+  expect(new chip().getExtension("EXT_float_blend")).toEqual({ name: "EXT_float_blend" });
 });
 
 it("refuses an App Store page without the shell's mark or with a service worker", () => {

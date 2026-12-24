@@ -28,7 +28,13 @@ export async function presentAsChannel(devTools, channel) {
 }
 
 const SMALL_PHONE = "Linux; Android 11; SM-A202F";
-const SMALL_PHONE_MEMORY = `Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => 2 })`;
+const SMALL_PHONE_CHIP = `
+  Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => 2 });
+  const { getExtension } = WebGL2RenderingContext.prototype;
+  WebGL2RenderingContext.prototype.getExtension = function (name) {
+    return name === "KHR_parallel_shader_compile" ? null : getExtension.call(this, name);
+  };
+`;
 
 export async function presentAsSmallPhone(devTools) {
   const { userAgent } = await devTools.sendToBrowser("Browser.getVersion");
@@ -37,7 +43,7 @@ export async function presentAsSmallPhone(devTools) {
     userAgent: `Mozilla/5.0 (${SMALL_PHONE}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version} Mobile Safari/537.36`,
   });
   await devTools.send("Page.enable");
-  await devTools.send("Page.addScriptToEvaluateOnNewDocument", { source: SMALL_PHONE_MEMORY });
+  await devTools.send("Page.addScriptToEvaluateOnNewDocument", { source: SMALL_PHONE_CHIP });
 }
 
 /** Read once the client booted: the page an App Store run plays must carry the shell's mark and no service worker. */

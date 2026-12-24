@@ -1,3 +1,4 @@
+import { faultInThePicture } from "../drawn-place.mjs";
 import { balanceChange, troopChange } from "../lab-answers.mjs";
 import {
   ASPECT_KNIGHT_SKINS,
@@ -1235,7 +1236,20 @@ export function faultOnTheWayIn(entered, isPhone) {
   return waited.length ? `the player waited for a place on the way to the game: ${waited.join(", ")}` : null;
 }
 
-async function resumeFromHome({ browser, owner }) {
+const HOME_IS_UNCOVERED = `JSON.stringify(
+  document.documentElement.dataset.place === "home" && !document.documentElement.dataset.bootCover,
+)`;
+
+async function seeHomeDrawn({ browser, extraScreenshot }) {
+  if (!(await readUntil(() => browser.read(HOME_IS_UNCOVERED), Boolean, SHEET_WAIT_MS * 6)))
+    throw new Error("the first screen never lifted off Home");
+  const fault = await faultInThePicture(extraScreenshot("home"), "Home");
+  if (fault) throw new Error(fault);
+}
+
+async function resumeFromHome(context) {
+  const { browser, owner } = context;
+  await seeHomeDrawn(context);
   const entry = await findGameEntry(browser, owner, SHEET_WAIT_MS * 6, LAB_FROM_HOME);
   browser.run(["click", ENTRY_BUTTON]);
   const onMap = await arrives(browser, "Map", "map");
