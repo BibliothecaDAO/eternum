@@ -36,7 +36,7 @@ const { rim: RIM, corner: CORNER, inside: INSIDE } = UI_SKIN.window;
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
 
-const NOTE_ROOM = 4;
+const NOTE_ROOM = 8;
 const TITLE_ICON = 28;
 const HEAD_GAP = 8;
 

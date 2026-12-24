@@ -1,5 +1,6 @@
 import { aspectName, aspects, type AspectId, formatCount, formatExact } from "@bibliothecadao/types";
 
+import { placeFor } from "@/shell/season-tab/glory-rows";
 import { icon, kitOf } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
 import {
@@ -73,7 +74,7 @@ export const emptyBoardWords = (board: AspectId | 0): string =>
   board === 0 ? words.season.boardEmpty : words.season.aspectRosterEmpty(aspectName(board));
 
 const placeOf = ({ height }: AspectCardData, cards: readonly AspectCardData[]): number | null =>
-  height === 0 ? null : 1 + cards.filter((other) => other.height > height).length;
+  placeFor(height, 1 + cards.filter((other) => other.height > height).length);
 
 const aspectFacts = ({ aspectId, height, own }: AspectCardData): Record<string, string> => ({
   "data-aspect-id": String(aspectId),

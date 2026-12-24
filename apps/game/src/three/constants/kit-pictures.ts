@@ -13,6 +13,7 @@ interface Measures {
 }
 type KitPiece = Partial<Record<SkinState, UiRendered>> & { rest: UiRendered };
 
+const CORNERS: Readonly<Record<string, number>> = { panel: 115 };
 const RIMS: Readonly<Record<string, number>> = { panel: 14, card: 14, tray: 8, block: 3, well: 2 };
 const SET: Readonly<Record<string, Measures>> = set;
 const picture = (name: string): string => `/images/kit/${name}.webp`;
@@ -37,7 +38,7 @@ export const kitPiece = (name: string): KitPiece => {
     face,
     ends: bothOf(ends),
     tips: tips && bothOf(tips),
-    nine: nine && { tops: bothOf(nine.tops), pixels: nine.pixels, rim: rimOf(name) },
+    nine: nine && { tops: bothOf(nine.tops), pixels: nine.pixels, rim: rimOf(name), corner: CORNERS[name] },
     narrow: narrow && (Object.entries(narrow).find(([each]) => each === state)?.[1] ?? narrow.rest),
   });
   const states = drawn.filter((state) => state !== "mask").map((state) => [state, drawnIn(state)]);

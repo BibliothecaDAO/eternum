@@ -304,7 +304,7 @@ it("gives a note taller than its button room of its own, and leaves a short note
   const bare = heightWith();
   const buttonHeight = parseFloat(surface.querySelector("button")!.style.height);
   expect(heightWith(text("Short", TYPE.body, INK))).toBe(bare);
-  expect(heightWith(column([], { height: buttonHeight + 30 }))).toBe(bare + 30 + 8);
+  expect(heightWith(column([], { height: buttonHeight + 30 }))).toBe(bare + 30 + 16);
 });
 
 it.each([330, 720])("keeps the mist in the head of a window %i wide, clear of its title and of all below", (width) => {

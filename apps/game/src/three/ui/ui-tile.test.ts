@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { cutRendered, renderedBox } from "./ui-tile";
+import { cutRendered, renderedBox, shownScale } from "./ui-tile";
 
 it("stands a rendered plate's face on its button, keeps both ends whole and stretches only the middle", () => {
   const picture = { width: 1000, height: 380 };
@@ -35,6 +35,22 @@ it("keeps a rendered panel's four corners at their own size, whatever the panel'
   ];
   expect(cornersAt(300, 200)).toEqual(corners);
   expect(cornersAt(900, 700)).toEqual(corners);
+});
+
+it("shortens the straight sides of a panel lower than its ends, at one scale and its corners whole", () => {
+  const picture = { width: 440, height: 440 };
+  const face = { left: 20, top: 20, width: 400, height: 400 };
+  const nine = { tops: [100, 100] as const, pixels: 2, rim: 3, corner: 40 };
+  const panel = { url: "oak", face, ends: [60, 60] as const, nine };
+  const heights = [99, 90, 60];
+  expect(heights.map((height) => shownScale({ width: 200, height }, panel))).toEqual([0.5, 0.5, 0.5]);
+  const box = renderedBox({ x: 0, y: 0, width: 200, height: 60 }, panel, picture);
+  const pieces = cutRendered(box, panel, picture, { width: 220, height: 220 });
+  expect(pieces.map(({ y, height, source }) => [y, height, source.top, source.height])).toEqual([
+    ...Array(3).fill([-10, 40, 0, 40]),
+    ...Array(3).fill([30, 40, 180, 40]),
+  ]);
+  expect(shownScale({ width: 200, height: 20 }, panel)).toBe(0.25);
 });
 
 it("draws a panel too small for its corners smaller as a whole, never with crushed corners", () => {
