@@ -199,7 +199,7 @@ export class ProceduralTerrain {
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
-    this.everHeldFog = look?.land !== "wildLand";
+    this.everHeldFog = (look?.land ?? "land") === "land";
     this.fogField = new TerrainFogField(deepFloor, blitzEdge);
     if (streaming) this.fogField.enableStreaming();
     this.object3d.name = "procedural-terrain";

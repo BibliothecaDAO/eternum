@@ -66,6 +66,7 @@ import { plotLookOn } from "@/three/managers/worldmap-interaction-palette";
 import { SceneManager } from "@/three/scene-manager";
 import { HexagonScene } from "@/three/scenes/hexagon-scene";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
+import { REALM_TERRAIN_LOOK } from "@/three/terrain/terrain-material";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import type { PreparedTerrainPage, TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 import {
@@ -370,6 +371,7 @@ export default class HexceptionScene extends HexagonScene {
     this.proceduralTerrain = new ProceduralTerrain({
       compilePipelines: this.compilePipelines,
       scene: this.scene,
+      look: REALM_TERRAIN_LOOK,
     });
     this.scene.add(this.proceduralTerrain.object3d);
     this.mode = getGameModeConfig();

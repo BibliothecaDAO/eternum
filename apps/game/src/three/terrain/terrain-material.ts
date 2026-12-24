@@ -70,10 +70,11 @@ export interface WaterAir {
 export interface TerrainLook {
   tuftRelief: number;
   water: WaterAir | null;
-  land: "land" | "wildLand";
+  land: "land" | "realmLand" | "wildLand";
 }
 
 const MAP_TERRAIN_LOOK: TerrainLook = { tuftRelief: 0.022, water: null, land: "land" };
+export const REALM_TERRAIN_LOOK: TerrainLook = { ...MAP_TERRAIN_LOOK, land: "realmLand" };
 
 export function createTerrainMaterials(
   biomeMap: Texture,
@@ -353,6 +354,7 @@ const GROUND_MESH_INPUTS = {
     stone: attribute<"float">("terrainBasaltWeight", "float"),
     rift: attribute<"vec3">("terrainRift", "vec3"),
   }),
+  realmLand: wildLandInputs,
   wildLand: wildLandInputs,
   layer: () => layerInputs(null),
   layerRift: () => layerInputs(riftWithinTile(attribute<"vec3">("terrainRift", "vec3"))),
@@ -390,7 +392,7 @@ function createTerrainGroundMaterial(
   const { albedo, glow } = inputs.rift ? overRift(painted, inputs.rift, at, motion) : painted;
   const gloss = surface.get("gloss") as Node<"float">;
   const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
-  const quiet = mesh === "land" ? pavedVillageGround(villageMap, at) : float(0);
+  const quiet = mesh === "land" || mesh === "realmLand" ? pavedVillageGround(villageMap, at) : float(0);
   const ground = drawHexGrid(isLayer ? underLayerAir(albedo, inputs.top) : albedo, grid, quiet);
   material.colorNode = mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground;
   material.roughnessNode = mix(inputs.roughness, 0.35, gloss);
