@@ -1,4 +1,4 @@
-use futures_util::{FutureExt, SinkExt, StreamExt};
+use futures_util::{FutureExt, SinkExt, StreamExt, stream};
 use arc_swap::ArcSwap;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -35,7 +35,8 @@ use crate::watch::{DiffLatency, HeadPhases, Phase};
 use crate::world::{Halt, World};
 
 const CHECKPOINT_EVERY_BLOCKS: u64 = 100;
-const SNAPSHOT_WORKERS: usize = 4;
+const SNAPSHOT_WORKERS: usize = 8;
+const HOME_RING_READERS: usize = 8;
 const HOME_RING_WAIT: Duration = Duration::from_secs(2);
 const RECONNECT: Duration = Duration::from_millis(200);
 const DATABASE_RETRY: Duration = Duration::from_secs(1);
@@ -370,9 +371,9 @@ impl Drop for Capturing {
 }
 
 pub async fn read_rings(shared: Arc<Shared>, rpc: Rpc, mut requests: RingRequests) {
-    while let Some((day, timestamp)) = requests.recv().await {
-        shared.read_ring(&rpc, day, timestamp).await;
-    }
+    stream::poll_fn(|context| requests.poll_recv(context))
+        .for_each_concurrent(HOME_RING_READERS, |(day, timestamp)| shared.read_ring(&rpc, day, timestamp))
+        .await;
 }
 
 pub fn collapse(changes: Vec<Change>) -> Vec<Change> {

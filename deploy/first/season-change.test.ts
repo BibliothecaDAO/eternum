@@ -468,20 +468,22 @@ test("each need that fails is named with its reason, and a private value is neve
   ).toEqual(["service keys: not recorded", "inputs: missing or unreadable"]);
 });
 
-test("production is ready only once this commit passed Herald's load test, and dev without it", async () => {
-  const passed = spyOn(loadProof, "loadPassed").mockReturnValue(false);
+test("dev and production are ready only once this commit passed Herald's load test", async () => {
+  const passed = spyOn(loadProof, "loadPassed");
   try {
     const lacking = (environment: "dev" | "production") => {
       const change = { ...new Season().change, environment, target: environments[environment] };
       return missing(needsOf(change, {} as PrivateStore).filter(([what]) => what === "Herald's load test"));
     };
     const commit = Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd: root }).stdout.toString().trim();
-    expect(await lacking("production")).toEqual([
-      expect.stringContaining(`run build.sh herald-rs-load ${commit} first`),
-    ]);
-    expect(await lacking("dev")).toEqual([]);
-    passed.mockReturnValue(true);
-    expect(await lacking("production")).toEqual([]);
+    for (const environment of ["dev", "production"] as const) {
+      passed.mockReturnValue(false);
+      expect(await lacking(environment)).toEqual([
+        expect.stringContaining(`run build.sh herald-rs-load ${commit} first`),
+      ]);
+      passed.mockReturnValue(true);
+      expect(await lacking(environment)).toEqual([]);
+    }
   } finally {
     passed.mockRestore();
   }

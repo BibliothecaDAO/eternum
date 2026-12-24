@@ -89,7 +89,7 @@ cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing --out "$
 cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing lab-cosmetics --width 1 --out "$FLOW_TMP/playtest"'
 
 [land]
-kinds = "sizes gate-prelude gate-vrf gate-world gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz test-native-plan workflow-parity playtest-landing prove-docs-layout herald-rs herald-rs-load ci-static-knip ci-client-test-client-tests ci-client-test-client-checks ci-client-test-client-assets ci-herald-readers ci-services-workers ci-portal-portal ci-native-service-class-sizes-realms_vrf_verifier ci-native-game-ledger ci-native-player-account ci-native-native-deployer ci-native-native-stamping ci-native-native-provider ci-amm-test-ammv2 ci-collectibles-test-collectibles ci-mmr-test-mmr ci-season_pass-test-season-pass ci-contract_scripts-runtime-tests ci-docs-docs"
+kinds = "sizes gate-prelude gate-vrf gate-world gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz test-native-plan workflow-parity playtest-landing prove-docs-layout herald-rs ci-static-knip ci-client-test-client-tests ci-client-test-client-checks ci-client-test-client-assets ci-herald-readers ci-services-workers ci-portal-portal ci-native-service-class-sizes-realms_vrf_verifier ci-native-game-ledger ci-native-player-account ci-native-native-deployer ci-native-native-stamping ci-native-native-provider ci-amm-test-ammv2 ci-collectibles-test-collectibles ci-mmr-test-mmr ci-season_pass-test-season-pass ci-contract_scripts-runtime-tests ci-docs-docs"
 forbid = 'co-authored-by|claude|anthropic|codex|openai|generated with|session|^(feat|fix|chore|refactor|style|docs|test|perf|build|ci)\([^)]*\)!?: '
 staged = 'node_modules/.bin/prettier --check --ignore-unknown'
 
@@ -110,7 +110,6 @@ cmd = 'pnpm run build:packages && node scripts/icons/render-models.mjs "" "$FLOW
 
 [kind.herald-rs-load]
 cmd = "bash apps/herald-rs/check/run.sh load"
-paths = "apps/herald-rs/ packages/core/src/sync/ contracts/l3/world-native/codec/ contracts/l3/world-native/schema/"
 
 [kind.herald-rs-write]
 cmd = 'bash apps/herald-rs/check/run.sh answers --write && cp apps/herald-rs/check/golden.json "$FLOW_TMP/golden.json"'
