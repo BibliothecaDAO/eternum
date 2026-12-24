@@ -249,14 +249,19 @@ export const kitOf = (look: UiLook) => {
       ],
       { gap: 8 },
     );
-    const waiting = (word: string) =>
-      stack([{ ...resting, ...UNDRAWN, shrink: true }, row([spinner(TONE.ink, iconSize), unseen(word, written)])], {
-        align: "center",
-        justify: "center",
+    const centred = { align: "center", justify: "center" } as const;
+    const waiting = (word: string) => {
+      const ring = spinner(TONE.ink, iconSize);
+      const told = row([ring, text(word, written, tintOf(look, tint), { lines: 1 })], {
+        ...centred,
+        gap: resting.gap,
         shrink: true,
+        squeezed: row([ring, unseen(word, written)], centred),
       });
+      return stack([{ ...resting, ...UNDRAWN }, row([told], { ...centred, width: 0, grow: 1 })]);
+    };
     return {
-      ...(busy === undefined ? resting : row([waiting(busy)])),
+      ...(busy === undefined ? resting : waiting(busy)),
       pad: [0, wordSide, 0, sidePad],
       grow,
       sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
