@@ -404,10 +404,10 @@ export class ProceduralTerrain {
     this.fogField.whenRevealed(col, row, shown);
   }
 
-  update(deltaSeconds: number): void {
+  update(deltaSeconds: number, animalsSeenFrom = this.propView): void {
     this.fogField.updateAnimation(deltaSeconds);
     this.movementEffects.update(deltaSeconds);
-    this.wildlife.update(deltaSeconds, this.propView);
+    this.wildlife.update(deltaSeconds, animalsSeenFrom);
   }
 
   keepAnimalsAway(): void {

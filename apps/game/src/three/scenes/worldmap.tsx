@@ -7427,7 +7427,7 @@ export default class WorldmapScene extends WarpTravel {
       this.proceduralTerrain.setGroundLightStrength(
         groundLightStrength(this.currentCameraLayer === 0, this.worldAtmosphereController.shownProgress),
       );
-      this.proceduralTerrain.update(deltaTime);
+      this.proceduralTerrain.update(deltaTime, this.camera, this.mainDirectionalLight);
       this.combatPresentation?.update(deltaTime);
       this.combatPresentationRuntime.update(deltaTime);
       this.fxManager.update(deltaTime, this.camera);

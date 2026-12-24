@@ -4,7 +4,7 @@ import type { EtherealSurface } from "./ethereal-depths";
 import type { DeepZone } from "@bibliothecadao/eternum/game-client";
 import { NEUTRAL_BIOME_CLIMATE, type BiomeClimateConfig } from "@bibliothecadao/eternum";
 import { BiomeType, getNeighborHexes, type LayerPlace } from "@bibliothecadao/types";
-import type { Group, Scene } from "three";
+import type { DirectionalLight, Group, PerspectiveCamera, Scene } from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
 
 import { scheduleFrameBudgetWork, type FrameBudgetWorkScheduler } from "../frame-budget-work-queue";
@@ -12,6 +12,7 @@ import { ProceduralTerrain, type TerrainPresentationDiagnostics, type TerrainQua
 import { BLITZ_EDGE } from "./blitz-edge";
 import { worldOrigin } from "../world-origin";
 import { hexCellKey } from "./hex-cell-key";
+import { TerrainPropView } from "./terrain-prop-view";
 import type { TerrainFogMask } from "./terrain-fog-mask";
 import { plainTerrainPageRequest } from "./terrain-page-builder";
 import { terrainHexToWorld, type TerrainWorldCoordinate } from "./terrain-coordinates";
@@ -229,6 +230,7 @@ class SupersededPresentationError extends Error {
 
 export class WorldmapProceduralTerrain {
   readonly object3d: Group;
+  private readonly animalView = new TerrainPropView();
   private readonly terrain: ProceduralTerrain;
 
   get groundLights(): GroundLights {
@@ -330,8 +332,9 @@ export class WorldmapProceduralTerrain {
     this.terrain.whenShroudRevealed(col, row, shown);
   }
 
-  update(deltaSeconds: number): void {
-    this.terrain.update(deltaSeconds);
+  update(deltaSeconds: number, camera: PerspectiveCamera, sun: DirectionalLight): void {
+    this.animalView.lookFrom(camera, sun);
+    this.terrain.update(deltaSeconds, this.animalView);
   }
 
   getShroudStats(): TerrainFogFieldStats {
