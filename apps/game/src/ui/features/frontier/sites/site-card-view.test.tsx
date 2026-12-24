@@ -130,7 +130,8 @@ describe("the Veil boss's card", () => {
   it("forecasts and offers the attack of the army that stands beside it with none picked", () => {
     const attack = { kind: "attack" as const, stamina: 50, onAttack: vi.fn() };
     const outcome = () => dialog().querySelector("[data-fight-outcome]")?.textContent;
-    show({ besideArmy: army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
+    show({ name: "Stormfall", besideArmy: army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
+    expect(seenText(dialog()).startsWith(`Stormfall${VEIL_BOSSES.Hydra.name}`)).toBe(true);
     expect(outcome()).toBe(wordTable.fightResult.victory);
     showsItsWorthBehindTheQuestionMark();
     act(() => buttons().at(-1)!.click());

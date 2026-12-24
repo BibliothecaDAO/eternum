@@ -17,6 +17,7 @@ import {
   sharedWords,
   type Troops,
   type TroopType,
+  VEIL_BOSSES,
 } from "@bibliothecadao/types";
 
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
@@ -138,7 +139,9 @@ export const siteCard = (
   return kitOf(look).frame({
     title,
     cue: [
-      !title.includes(mark.word) && kitOf(look).chip(mark.word, { iconUrl: low ? undefined : iconUrl(mark.icon) }),
+      low
+        ? kitOf(look).chip(VEIL_BOSSES[low.boss.kind].name)
+        : !title.includes(mark.word) && kitOf(look).chip(mark.word, { iconUrl: iconUrl(mark.icon) }),
       low && bossHelpButton(openHelp, look),
     ],
     closing: { label: words.close, iconUrl: iconUrl("close"), close: card.onClose },
