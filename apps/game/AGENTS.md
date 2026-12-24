@@ -390,10 +390,13 @@ Skins, enter again and see the base realm model and mark, then press Auto to cle
 and enter again to see the Wonder model and mark again; on the way the Shop, signed in, must fill the page down to the
 bar with its first row's prices in sight, on a phone at 360, 384 and 390 wide, and on a phone page of 360×590 each place
 is visited in turn and fails on a control that is covered, or on Home, Games, Season or Skins showing under 80 px of its
-land; `build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-low-budget` (Home as a small phone draws
-it at Low, then Games, Season, Skins and the Shop, each entered from Home, then the match's map: each fails when its
-middle frame at rest draws more triangles or more draws than `LOW_BUDGET` allows,
-`scripts/client-playtest/steps/low-budget.mjs`; every landing plays it), `--steps lab-hud-devices`
+land; `build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-round-trips` (from Home into the lab's
+match and back, five times: at each return the heap after a garbage collection, the page's nodes and listeners, and the
+GPU's memory as three.js counts it, failing when the last return holds over 10 MB more heap or 5 MB more GPU memory than
+the first; the nodes also count the buttons the test tool pressed, which it keeps, so they are recorded and not judged),
+`--steps lab-low-budget` (Home as a small phone draws it at Low, then Games, Season, Skins and the Shop, each entered
+from Home, then the match's map: each fails when its middle frame at rest draws more triangles or more draws than
+`LOW_BUDGET` allows, `scripts/client-playtest/steps/low-budget.mjs`; every landing plays it), `--steps lab-hud-devices`
 (`/lab/game?scenario=map-sites`, the map's share of the page on a device: at rest, the army picked, its panel, a site's
 card, Chat and the Menu (a desktop's Settings), each read by hit-testing a grid 8 px apart for where the map's canvas is
 the first thing a press reaches and which HUD part takes each other point, with the share above a phone's keyboard; run

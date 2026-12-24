@@ -91,10 +91,9 @@ const LIGHT_PAINT = uniformArray(
 );
 
 const FALLBACK_BIOME_MAP = createFallbackBiomeMap();
+const activeBiomeMap = textureLoad(FALLBACK_BIOME_MAP, ivec2(0, 0));
 const activeBiomeMapReady = uniform(0, "float");
 const activeBiomeMapStack: Texture[] = [];
-let activeBiomeMapTexture: Texture = FALLBACK_BIOME_MAP;
-const boundBiomeSamplers = new Set<ReturnType<typeof textureLoad>>();
 
 function createFallbackBiomeMap(): DataTexture {
   const map = new DataTexture(new Uint8Array(4), 1, 1, RGBAFormat, UnsignedByteType);
@@ -107,10 +106,8 @@ function createFallbackBiomeMap(): DataTexture {
 }
 
 function syncActiveBiomeMap(): void {
-  const next = activeBiomeMapStack.at(-1) ?? FALLBACK_BIOME_MAP;
-  activeBiomeMapTexture = next;
+  activeBiomeMap.value = activeBiomeMapStack.at(-1) ?? FALLBACK_BIOME_MAP;
   activeBiomeMapReady.value = activeBiomeMapStack.length > 0 ? 1 : 0;
-  for (const sampler of boundBiomeSamplers) sampler.value = next;
 }
 
 export function setActiveTerrainBiomeMap(biomeMap: Texture): void {
@@ -153,9 +150,7 @@ const biomeMapCoordAt = (point: Node<"vec2">) =>
 
 export function sampleActiveBiomeGroundColor(worldXZ: Node<"vec2">, fallbackColor: Node<"vec3">): Node<"vec3"> {
   const coord = select(activeBiomeMapReady.greaterThan(0.5), biomeMapCoordAt(worldXZ), ivec2(0, 0));
-  const sampler = textureLoad(activeBiomeMapTexture, coord);
-  boundBiomeSamplers.add(sampler);
-  const raw = sampler.r.mul(255).round();
+  const raw = activeBiomeMap.load(coord).r.mul(255).round();
   const hasBiome = activeBiomeMapReady.greaterThan(0.5).and(raw.greaterThan(0.5));
   const paint = PAINT.element(int(clamp(raw, float(0), float(BIOME_TONES.length - 1)))) as unknown as Node<"vec3">;
   return select(hasBiome, paint, fallbackColor);

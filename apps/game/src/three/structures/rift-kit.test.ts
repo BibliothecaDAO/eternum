@@ -29,4 +29,21 @@ describe("the rift kit standing on its carved tile", () => {
       biomeMap.dispose();
     }
   });
+
+  it("reads the map that is active now, whichever stood when it was built", () => {
+    const rocks = riftMeshes().find((mesh) => mesh.name === "essence-rift:rocks")!;
+    const [first, second] = [new TerrainBiomeMap(), new TerrainBiomeMap()];
+    try {
+      setActiveTerrainBiomeMap(first.texture);
+      setActiveTerrainBiomeMap(second.texture);
+      expect(compileWebGLShaders(rocks).textures).toContain(second.texture);
+      clearActiveTerrainBiomeMap(second.texture);
+      expect(compileWebGLShaders(rocks).textures).toContain(first.texture);
+    } finally {
+      clearActiveTerrainBiomeMap(second.texture);
+      clearActiveTerrainBiomeMap(first.texture);
+      second.dispose();
+      first.dispose();
+    }
+  });
 });
