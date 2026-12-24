@@ -1,6 +1,7 @@
 import { AudioManager } from "@/audio/core/AudioManager";
 import { getResourceSoundId } from "@/three/sound/utils";
 import { findBankedCounter, flyToBankedCounter } from "@/ui/motion/moments/banked-flight";
+import type { Rect } from "@/three/map-plates/map-plate-layout";
 import { playHaptic } from "@/ui/motion/motion-settings";
 import { showVictoryBurst, victoryBurstDue } from "./victory-burst";
 import { payoutSprites, type SiteClear } from "./site-outcome";
@@ -8,12 +9,14 @@ import { payoutSprites, type SiteClear } from "./site-outcome";
 export const playSiteClear = ({
   clear,
   at,
+  armies,
   blow,
   burst,
 }: {
   clear: SiteClear;
   /** The site's tile on screen. */
   at: { x: number; y: number };
+  armies: () => readonly Rect[];
   blow: Promise<void>;
   /** The scene's dust burst at the site (its playBurst chokepoint). */
   burst: () => void;
@@ -24,7 +27,7 @@ export const playSiteClear = ({
   void blow.then(() => {
     playHaptic(1);
     burst();
-    showVictoryBurst(clear, at);
+    showVictoryBurst(clear, at, armies());
   });
 };
 

@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { formatGain, resourceName, ResourcesIds, sharedWords } from "@bibliothecadao/types";
@@ -58,8 +58,8 @@ const clearOf = (reward: SiteClear["reward"]): SiteClear => ({
   reward,
 });
 const shownBurst = () => document.querySelector<HTMLElement>("[data-victory-burst]");
-const burst = (clear: SiteClear) => {
-  act(() => showVictoryBurst(clear, AT));
+const burst = (clear: SiteClear, armies: Parameters<typeof showVictoryBurst>[2] = []) => {
+  act(() => showVictoryBurst(clear, AT, armies));
   return shownBurst();
 };
 const boxOf = (element: HTMLElement) => {
@@ -94,6 +94,38 @@ it("bursts Victory where the fight stood, as no panel and nothing a press can la
   expect(blockRect(shown).centre).toBeCloseTo(AT.x);
   expect(blockRect(shown).bottom).toBeCloseTo(AT.y - LIFT);
   expect(document.querySelector("button")).toBeNull();
+});
+
+describe("beside the army that won", () => {
+  const WOOD = clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 });
+  const placed = (clear: SiteClear, armies: Parameters<typeof showVictoryBurst>[2]) => blockRect(burst(clear, armies)!);
+  const armyAt = (x: number, y: number) => ({ x, y, width: 50, height: 100 });
+
+  it.each([
+    ["a reward under it", WOOD],
+    ["nothing under it", clearOf(null)],
+  ])("raises the word over the army's number and its loss, with %s", (_, clear) => {
+    const usual = placed(clear, []);
+    const army = armyAt(AT.x - 60, usual.top + 10);
+    const word = blockRect(burst(clearOf(null))!);
+    const raised = placed(clear, [army]);
+    expect(raised.top).toBeCloseTo(army.y - (word.bottom - word.top));
+    expect(raised.centre).toBeCloseTo(usual.centre);
+  });
+
+  it("raises it over a second army it would meet on its way up", () => {
+    const usual = placed(WOOD, []);
+    const near = armyAt(AT.x - 60, usual.top + 10);
+    const far = armyAt(AT.x + 20, near.y - 40);
+    expect(placed(WOOD, [far, near]).top).toBeCloseTo(placed(WOOD, [far]).top);
+  });
+
+  it("stays where it was beside an army it does not cross, or with no room above", () => {
+    const usual = placed(WOOD, []);
+    expect(placed(WOOD, [armyAt(usual.right + 5, usual.top)])).toEqual(usual);
+    expect(placed(WOOD, [armyAt(AT.x, usual.bottom + 5)])).toEqual(usual);
+    expect(placed(WOOD, [{ x: AT.x, y: 0, width: 50, height: usual.top + 10 }])).toEqual(usual);
+  });
 });
 
 it("writes the Fragments the Veil's boss leaves, which no reward row names", () => {

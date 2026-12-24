@@ -11,6 +11,9 @@ const FADES_FOR = 0.5;
 const APPEARS_BY = 0.15;
 const OVER_TOKEN = 76;
 const CLIMB = 14;
+const LINE = 20;
+
+export const TROOP_CHANGE_REACH = OVER_TOKEN + CLIMB + LINE / 2;
 
 interface TroopChange {
   diff: number;

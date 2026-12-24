@@ -170,7 +170,7 @@ it("waits while the clear's Victory burst is due at the blow and while it plays,
   expect(document.querySelector("[data-oath-pick]")).toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));
   expect(document.querySelector("[data-oath-pick]")).toBeNull();
-  act(() => showVictoryBurst({ siteId: 1, kind: "Camp", reward: null }, { x: 200, y: 300 }));
+  act(() => showVictoryBurst({ siteId: 1, kind: "Camp", reward: null }, { x: 200, y: 300 }, []));
   expect(document.querySelector("[data-oath-pick]")).toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));
   expect(document.querySelector("[data-oath-pick]")).not.toBeNull();
