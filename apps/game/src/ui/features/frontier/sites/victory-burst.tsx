@@ -12,10 +12,12 @@ import { followOpenMapArea, type ScreenArea } from "@/three/utils/labels/hud-cle
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager, isSupplyPost, siteDisplayName } from "@bibliothecadao/eternum";
-import { formatShort } from "@bibliothecadao/types";
+import { formatGain, resourceName, sharedWords } from "@bibliothecadao/types";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 
+import { useFrontierRealm } from "../frontier-home";
+import { useVeilBoss } from "../use-veil-boss";
 import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
@@ -55,6 +57,7 @@ const BURST = "victory-burst";
 
 const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
   const opensPost = useClearOpenedPost(clear.siteId);
+  const won = useWon(clear);
   const open = useOpenMapArea();
   const [startedAt] = useState(() => performance.now());
   const [roll] = useState(() => new FigureRoll(wantsLessMotion));
@@ -66,7 +69,7 @@ const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
     "frontier",
     (look, page) => {
       const passedMs = () => performance.now() - startedAt;
-      const shown = burstOf(look, { clear, opensPost, pageWidth: page.width, passedMs });
+      const shown = burstOf(look, { clear, won, opensPost, pageWidth: page.width, passedMs });
       return stack([open && standingInOpenMap(shown, at, open)], { ...page, untouched: true });
     },
     roll,
@@ -82,28 +85,28 @@ const useOpenMapArea = (): ScreenArea | null => {
   return open;
 };
 
+interface Won {
+  amount: number;
+  of: string;
+}
+
 interface BurstFacts {
   clear: SiteClear;
+  won: Won | null;
   opensPost: boolean;
   pageWidth: number;
   passedMs: () => number;
 }
 
-const burstOf = (look: HudLook, { clear, opensPost, pageWidth, passedMs }: BurstFacts): UiBox => {
-  const { bigTitle, chip } = kitOf(look);
+const burstOf = (look: HudLook, { clear, won, opensPost, pageWidth, passedMs }: BurstFacts): UiBox => {
+  const { bigTitle, chip, floating } = kitOf(look);
   const post = opensPost && chip(words.supplyPost.open, { iconUrl: iconUrl("flag"), tint: "gold" });
-  const lost =
-    clear.troopsLost > 0 &&
-    chip(formatShort(-clear.troopsLost, { signed: true }), {
-      iconUrl: iconUrl("troops"),
-      tint: "bad",
-      label: words.troops,
-    });
+  const reward = won !== null && floating(formatGain(won.amount), "gold", { of: won.of });
   return {
     ...bigTitle(words.fightResult.victory, {
       bursts: true,
       pageWidth,
-      notes: [post, lost].filter((note) => note !== false),
+      notes: [reward, post].filter((note) => note !== false),
       lastsMs: VICTORY_BURST_MS,
       passedMs,
       isStill: wantsLessMotion,
@@ -127,6 +130,12 @@ const standingInOpenMap = (shown: UiBox, at: Burst["at"], area: ScreenArea): UiB
 };
 
 const keptBetween = (value: number, least: number, most: number): number => Math.max(least, Math.min(value, most));
+
+const useWon = ({ siteId, reward }: SiteClear): Won | null => {
+  const boss = useVeilBoss(useFrontierRealm());
+  if (reward) return { amount: reward.amount, of: resourceName(reward.resourceId, false, reward.amount) };
+  return boss?.siteId === BigInt(siteId) ? { amount: boss.now.fragments, of: sharedWords.fragments.other } : null;
+};
 
 const useClearOpenedPost = (siteId: SiteClear["siteId"]) => {
   const { setup } = useGame();

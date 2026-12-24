@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { formatShort, ResourcesIds } from "@bibliothecadao/types";
+import { formatGain, resourceName, ResourcesIds } from "@bibliothecadao/types";
 import { gameLayers } from "@/three/game-ui/game-layers";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -43,11 +43,10 @@ afterEach(() => {
 
 const SITE = 7;
 const AT = { x: 320, y: 410 };
-const clearOf = (reward: SiteClear["reward"], troopsLost: number): SiteClear => ({
+const clearOf = (reward: SiteClear["reward"]): SiteClear => ({
   siteId: SITE,
   kind: "Camp",
   reward,
-  troopsLost,
 });
 const shownBurst = () => document.querySelector<HTMLElement>("[data-victory-burst]");
 const burst = (clear: SiteClear) => {
@@ -79,21 +78,18 @@ const onPage = (width: number, height: number) => {
   gameLayers.resize({ width, height });
 };
 it("bursts Victory where the fight stood, as no panel and nothing a press can land on", () => {
-  const shown = burst(clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 }, 0))!;
-  expect(shown.textContent).toBe(words.fightResult.victory);
+  const shown = burst(clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 }))!;
+  expect(shown.textContent).toBe(
+    `${words.fightResult.victory}${formatGain(1_200)}${resourceName(ResourcesIds.Wood, false, 1_200)}`,
+  );
   expect(blockRect(shown).centre).toBeCloseTo(AT.x);
   expect(blockRect(shown).bottom).toBeCloseTo(AT.y - LIFT);
   expect(document.querySelector("button")).toBeNull();
 });
 
-it("rises the troops the fight cost in red beside it", () => {
-  const shown = burst(clearOf(null, 180))!;
-  expect(shown.textContent).toContain(formatShort(-180, { signed: true }));
-});
-
 it("goes by itself", () => {
   vi.useFakeTimers();
-  burst(clearOf(null, 0));
+  burst(clearOf(null));
   expect(shownBurst()).not.toBeNull();
   act(() => vi.advanceTimersByTime(2_000));
   expect(shownBurst()).toBeNull();
@@ -101,7 +97,7 @@ it("goes by itself", () => {
 });
 
 it("ends at a tap anywhere, so what waits on it comes at once", () => {
-  burst(clearOf(null, 0));
+  burst(clearOf(null));
   expect(shownBurst()).not.toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));
   expect(shownBurst()).toBeNull();

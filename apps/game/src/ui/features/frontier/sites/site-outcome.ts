@@ -1,6 +1,6 @@
 import type { SitePayoutSystemUpdate } from "@bibliothecadao/eternum";
 
-export type SiteClear = Pick<SitePayoutSystemUpdate, "siteId" | "kind" | "reward" | "troopsLost">;
+export type SiteClear = Pick<SitePayoutSystemUpdate, "siteId" | "kind" | "reward">;
 
 const MIN_SPRITES = 6;
 const MAX_SPRITES = 20;

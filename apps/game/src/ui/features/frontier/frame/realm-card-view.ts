@@ -15,7 +15,8 @@ import type { StoreReading } from "../hud/status-strip";
 import { FRONTIER_STORES, isMadeStore, isTroopStore, type StoreKind } from "../stores";
 import type { RealmBag } from "../value/shop-items";
 import { type CardCell, type RankUpView, type RealmCardView, storeCell } from "./realm-card";
-import { storeFigure, type StoreMarks } from "./use-store-figures";
+import type { BaneCut } from "./bane-cut";
+import { storeFigure } from "./use-store-figures";
 
 export interface RealmRankUp {
   name: string;
@@ -48,7 +49,7 @@ export const realmCardView = (
   facts: RealmCardFacts,
   look: HudLook,
   roll: FigureRoll,
-  marks: StoreMarks,
+  cut: BaneCut | undefined,
 ): RealmCardView => {
   const { stores, bag, rankUp, onShop } = facts;
   const { crest, aspect } = allegianceView(facts, look);
@@ -59,11 +60,11 @@ export const realmCardView = (
     aspect,
     rank: rankName(facts.level),
     stores: [
-      ...stores.filter(({ kind }) => !isTroopStore(kind)).map((store) => cellOf(store, facts, look, roll, marks)),
+      ...stores.filter(({ kind }) => !isTroopStore(kind)).map((store) => cellOf(store, facts, look, roll, cut)),
       fragmentsCell(facts, look),
       lordsCell(facts.lords, look),
     ],
-    troops: stores.filter(({ kind }) => isTroopStore(kind)).map((store) => cellOf(store, facts, look, roll, marks)),
+    troops: stores.filter(({ kind }) => isTroopStore(kind)).map((store) => cellOf(store, facts, look, roll, cut)),
     bag: bag ? bagCells(bag, onShop, look) : [],
     storeCard: facts.storeCard,
     rankUp: rankUp && rankUpView(rankUp),
@@ -95,10 +96,10 @@ const cellOf = (
   { openStore, onStore }: RealmCardFacts,
   look: HudLook,
   roll: FigureRoll,
-  marks: StoreMarks,
+  cut: BaneCut | undefined,
 ): CardCell => {
   const { kind } = store;
-  return storeCell(look, storeFigure(store, roll, marks), {
+  return storeCell(look, storeFigure(store, roll, cut), {
     fallback: FRONTIER_STORES[kind].word,
     open: openStore === kind,
     press: onStore && isMadeStore(kind) ? () => onStore(kind) : undefined,

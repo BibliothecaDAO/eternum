@@ -86,7 +86,6 @@ describe("native scene updates", () => {
           kind,
           reward: amount === null ? null : { resourceId, amount },
           coord: { x: 40, y: 12 },
-          troopsLost: 100,
         },
       ],
     ]);
@@ -135,7 +134,6 @@ describe("native scene updates", () => {
           kind: "Rift",
           reward: null,
           coord: { x: 40, y: 12 },
-          troopsLost: 1_067,
         },
       ],
     ]);
@@ -276,7 +274,6 @@ describe("native scene updates", () => {
         kind: "Camp",
         reward: { resourceId: 23, amount: 550 },
         coord: { x: 40, y: 12 },
-        troopsLost: 420,
       },
       expect.objectContaining({ siteId: 10, kind: "Beasts", reward: null }),
     ]);
@@ -374,7 +371,6 @@ describe("native scene updates", () => {
             kind,
             reward: resourceId === null ? null : { resourceId, amount: 1 },
             coord: { x: 40, y: 12 },
-            troopsLost: 100,
           })),
         );
       } finally {
@@ -456,7 +452,6 @@ describe("native scene updates", () => {
             kind: "Camp",
             reward: { resourceId: ResourcesIds.Labor, amount: 5 },
             coord: { x: 40, y: 12 },
-            troopsLost: 100,
           },
         ],
       ]);

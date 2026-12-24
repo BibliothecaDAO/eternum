@@ -2109,7 +2109,8 @@ export class StructureManager {
       const diff = newGuard.count - oldGuard.count;
       const worldPos = getWorldPositionForHex(structure.hexCoords);
       placePositionOnTerrain(worldPos, this.resolveTerrainSurface());
-      this.fxManager.playTroopDiffFx(diff, worldPos.x, worldPos.y + 3, worldPos.z);
+      worldPos.y += 3;
+      this.fxManager.playTroopDiffFx(diff, structure.isMine, worldPos);
     }
   }
 

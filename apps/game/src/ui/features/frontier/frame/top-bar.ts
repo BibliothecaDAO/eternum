@@ -9,7 +9,6 @@ import { sharedWords } from "@bibliothecadao/types";
 import { type DayClock, dayElapsedShare } from "../hud/day-clock";
 import { art, HUD_PART, shownMark, storeColor, toneColor } from "./frame-marks";
 import { FRAME_BAR_MARK } from "./frame-room";
-import { withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
 
 const PLATE_HEIGHT = 48;
@@ -97,22 +96,18 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
 };
 
 const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes: BarSizes): UiBox =>
-  withLanding(
-    look,
-    row([art(store.icon, sizes.icon), text(store.value, style, storeColor(look, store.tone))], {
-      gap: 4,
-      height: 28,
-      align: "center",
-      pad: [0, sizes.pad, 0, sizes.pad],
-      element: {
-        tag: "span",
-        label: store.line,
-        tip: store.line,
-        attributes: { role: "img", "data-store": store.kind, "data-fly-target": store.flyTarget },
-      },
-    }),
-    store.landing,
-  );
+  row([art(store.icon, sizes.icon), text(store.value, style, storeColor(look, store.tone))], {
+    gap: 4,
+    height: 28,
+    align: "center",
+    pad: [0, sizes.pad, 0, sizes.pad],
+    element: {
+      tag: "span",
+      label: store.line,
+      tip: store.line,
+      attributes: { role: "img", "data-store": store.kind, "data-fly-target": store.flyTarget },
+    },
+  });
 
 export const menuButton = (look: HudLook, { open, dot, press }: MenuButtonView): UiBox =>
   kitOf(look).wordPlate({

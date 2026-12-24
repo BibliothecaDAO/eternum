@@ -6,7 +6,7 @@ import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import type { UiNode } from "@/three/ui/ui-node";
+import { column, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -64,6 +64,8 @@ const useArmyDelete = (explorerId: number, deleted: () => void) => {
     askButton: (look: HudLook): UiNode | null =>
       allowed
         ? kitOf(look).button(words.armyManagement.remove, () => setAsked(true), {
+            kind: "quiet",
+            size: "small",
             iconUrl: iconUrl("trash"),
             disabled: busy,
           })
@@ -92,6 +94,7 @@ export const useOwnArmyPanel = (army: DockArmy, close: () => void): ArmyPanelVie
     asking: deletion.asking,
     foot: (look) => [
       deletion.askButton(look),
+      column([], { grow: 1 }),
       openSpire && kitOf(look).button(words.spire.title, openSpire, { kind: "primary", iconUrl: iconUrl("spire") }),
     ],
     close,

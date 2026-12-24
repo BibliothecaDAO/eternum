@@ -34,7 +34,6 @@ import { STORE_KINDS, type StoreKind } from "../stores";
 import { armyStrip, tokenRow } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
-import { useLandings } from "./landings";
 import { footBar, layerMenu, placeButtons, sideBar } from "./places";
 import { realmCardView } from "./realm-card-view";
 import { realmCard, realmCardInside, stockBlock } from "./realm-card";
@@ -122,8 +121,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const stores = useStoreReadings(shown, rules, STORE_KINDS);
   useRolledStores(stores, roll);
   const shownBoons = useBoonsToday(shown);
-  const landingOn = useLandings(roll);
-  const storeMarks = { cut: baneOn(shownBoons, "Worker"), landingOn };
+  const storeCut = baneOn(shownBoons, "Worker");
   const staminaCut = baneOn(shownBoons, "Traveller");
   const [openStore, setOpenStore] = useState<CardStore | null>(null);
   const storeFacts = useStoreCard(rules, own, openStore, () => setOpenStore(null));
@@ -194,7 +192,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     (rolling) => {
       const kit = kitOf(look);
       const boonMarks = boons.map((boon) => kit.mark(boon));
-      const realmView = realmFacts && realmCardView(realmFacts, look, rolling, storeMarks);
+      const realmView = realmFacts && realmCardView(realmFacts, look, rolling, storeCut);
       const visitors = [
         cart && cartChip(day.clock.secondsLeft, surface === "cart", toggle("cart"), look),
         visit && props.spectating && watchedChip(look, visit.player, openSeason),
@@ -217,7 +215,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                     sealed,
                     realmOpen: surface === "realm",
                     openRealm: shown ? toggle("realm") : undefined,
-                    stores: pickStores(stores, BAR_STORES).map((store) => storeFigure(store, rolling, storeMarks)),
+                    stores: pickStores(stores, BAR_STORES).map((store) => storeFigure(store, rolling, storeCut)),
                   },
                   width,
                 ),
@@ -260,7 +258,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                       ...realmView,
                       close,
                       storeCard: storeFacts
-                        ? storeCard(look, { ...storeFacts, cut: storeMarks.cut }, realmCardInside(look, width))
+                        ? storeCard(look, { ...storeFacts, cut: storeCut }, realmCardInside(look, width))
                         : undefined,
                     },
                     width,

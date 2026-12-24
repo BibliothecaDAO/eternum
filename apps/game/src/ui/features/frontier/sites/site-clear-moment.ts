@@ -41,7 +41,6 @@ const payHome = (
     from,
     count: payoutSprites(paid),
     leaves: blow,
-    announce: paid,
     onLanded: () => void AudioManager.getInstance().play(getResourceSoundId(resourceId)),
   });
 };

@@ -9,12 +9,13 @@ import { WorldWords } from "../world-words";
 const RISES_FOR = 1.5;
 const FADES_FOR = 0.5;
 const APPEARS_BY = 0.15;
-const RISE = new Vector3(1.2, 2, 0);
-const DRIFT = new Vector3(0.3, 0.5, 0);
+const OVER_TOKEN = 76;
+const CLIMB = 14;
 
 interface TroopChange {
   diff: number;
-  from: Vector3;
+  mine: boolean;
+  at: Vector3;
   age: number;
 }
 
@@ -22,18 +23,17 @@ const goneShare = (age: number): number => Math.max(age - RISES_FOR, 0) / FADES_
 
 const strengthAt = (age: number): number => Math.min(1, age / APPEARS_BY, 1 - goneShare(age));
 
-const placeAt = ({ from, age }: TroopChange): Vector3 =>
-  from
-    .clone()
-    .addScaledVector(RISE, Math.min(age / RISES_FOR, 1))
-    .addScaledVector(DRIFT, goneShare(age));
+const liftAt = (age: number): number => OVER_TOKEN + CLIMB * Math.min(age / RISES_FOR, 1);
+
+const tintOf = ({ diff, mine }: TroopChange) => (!mine ? "ink" : diff > 0 ? "good" : "bad");
 
 const troopChangeFace =
-  ({ diff, age }: TroopChange) =>
+  (change: TroopChange) =>
   (look: HudLook): UiBox => {
+    const { diff, age } = change;
     const words = diff > 0 ? `+${formatExact(diff)}` : `-${formatExact(-diff)}`;
     return {
-      ...kitOf(look).floating(words, diff > 0 ? "good" : "bad", { strength: strengthAt(age) }),
+      ...kitOf(look).floating(words, tintOf(change), { strength: strengthAt(age) }),
       element: { tag: "span", attributes: { "data-troop-change": "" } },
     };
   };
@@ -53,15 +53,15 @@ export class FXManager {
     for (const [key, change] of this.changes) {
       change.age += deltaTime;
       if (goneShare(change.age) >= 1) this.end(key);
-      else if (this.visible) this.words.say(key, placeAt(change), troopChangeFace(change));
+      else if (this.visible) this.words.say(key, change.at, troopChangeFace(change), liftAt(change.age));
     }
     this.words.follow(camera);
   }
 
-  public playTroopDiffFx(diff: number, x: number, y: number, z: number): void {
+  public playTroopDiffFx(diff: number, mine: boolean, at: Vector3): void {
     if (diff === 0) return;
     this.played += 1;
-    this.changes.set(`troops:${this.played}`, { diff, from: new Vector3(x, y, z), age: 0 });
+    this.changes.set(`troops:${this.played}`, { diff, mine, at: at.clone(), age: 0 });
   }
 
   public clear(): void {
