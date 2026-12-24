@@ -250,16 +250,40 @@ describe("the tutorial's lesson", () => {
 });
 
 describe("the site alert's offer", () => {
+  const offered = () => ({
+    line: words.opening.alertOffer,
+    accept: words.opening.alertRetry,
+    decline: words.opening.alertDecline,
+    problem: words.opening.alertProblem.blocked,
+    busy: false,
+    onAccept: vi.fn(),
+    onDecline: vi.fn(),
+  });
+
+  it("waits while a sheet stands over it on a phone, and is back once the sheet closes", () => {
+    drawn = drawFramePlaceInTestPage("lesson", { phone: true });
+    const showWith = (sheet: boolean) =>
+      act(() =>
+        root.render(
+          <>
+            <OpeningNotice lesson={null} offer={offered()} />
+            {sheet && (
+              <HudSheet label="Sheet" onClose={vi.fn()}>
+                <p>sheet</p>
+              </HudSheet>
+            )}
+          </>,
+        ),
+      );
+    const isShown = () => drawn!.surface.querySelector("[data-site-alert-offer]") !== null;
+    showWith(true);
+    expect(isShown()).toBe(false);
+    showWith(false);
+    expect(isShown()).toBe(true);
+  });
+
   it("turns the alert on, says what stood in its way, and takes Not now for an answer", () => {
-    const offer = {
-      line: words.opening.alertOffer,
-      accept: words.opening.alertRetry,
-      decline: words.opening.alertDecline,
-      problem: words.opening.alertProblem.blocked,
-      busy: false,
-      onAccept: vi.fn(),
-      onDecline: vi.fn(),
-    };
+    const offer = offered();
     drawn = drawFramePlaceInTestPage("lesson", { phone: true });
     act(() => root.render(<OpeningNotice lesson={null} offer={offer} />));
     const shown = drawn.surface.querySelector("[data-site-alert-offer]")!;

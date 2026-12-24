@@ -112,7 +112,7 @@ export const kitOf = (look: UiLook) => {
   const sizes: Readonly<
     Record<UiButtonSize, { height: number; sidePad: number; iconSize: number; letters?: Partial<UiTextStyle> }>
   > = {
-    small: { height: look.control - 8, sidePad: 8, iconSize: 16, letters: TYPE.label },
+    small: { height: look.control - 8, sidePad: 16, iconSize: 16, letters: TYPE.label },
     regular: { height: look.control, sidePad: 16, iconSize: look.button.iconSize },
     large: {
       height: LARGE_CONTROL,
