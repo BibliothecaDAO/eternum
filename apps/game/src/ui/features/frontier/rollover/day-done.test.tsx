@@ -267,8 +267,8 @@ afterEach(async () => {
   notifyManager.setNotifyFunction((notify) => notify());
 });
 
-const PROD_DAY_2 = ["+7.2KEssence", "+524Labor", "0Glory"];
-const PROD_DAY_1 = ["+6KEssence", "+2.7KLabor", "0Glory"];
+const PROD_DAY_2 = ["+7,246Essence", "+524Labor", "0Glory"];
+const PROD_DAY_1 = ["+6,001Essence", "+2,670Labor", "0Glory"];
 const SUMMARY_SHOWN = "section[aria-label$=' complete']";
 
 let client: QueryClient;

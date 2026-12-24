@@ -89,7 +89,7 @@ afterEach(() => {
 it("shows a spectator what the watched realm's day earned, read from its owner's history", () => {
   const today = draw();
   expect(BigInt(asked.owners.at(-1)!)).toBe(OWNER);
-  expect(today.gains()).toEqual(["Essence +1.2K", "Labor +0", "Glory —"]);
+  expect(today.gains()).toEqual(["Essence +1,200", "Labor +0", "Glory —"]);
   expect(today.host.querySelector(`[aria-label="${words.opening.week}"]`)).toBeNull();
   today.unmount();
 });
@@ -114,9 +114,9 @@ it("counts what the player's own quest paid today, and leaves a watched realm's 
     { model: "LaborGrant", key: "0xff10", value: { game_id: 1, home: 7, day, account: OWNER, amount: labor, essence } },
   ] as never);
   const own = draw(store, realm, true, startsAt, rules);
-  expect(own.gains().slice(0, 2)).toEqual(["Essence +4.2K", "Labor +1.5K"]);
+  expect(own.gains().slice(0, 2)).toEqual(["Essence +4,200", "Labor +1,500"]);
   own.unmount();
   const watched = draw(store, realm, false, startsAt, rules);
-  expect(watched.gains().slice(0, 2)).toEqual(["Essence +1.2K", "Labor +0"]);
+  expect(watched.gains().slice(0, 2)).toEqual(["Essence +1,200", "Labor +0"]);
   watched.unmount();
 });

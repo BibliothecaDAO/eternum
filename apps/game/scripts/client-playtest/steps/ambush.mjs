@@ -176,7 +176,7 @@ const RECORDED_DAY_2_SHARED = [
   wordTemplateAt("dayShare.guardBeaten", ["483"]),
   `5 ${wordAt("sitesCleared")}`,
   "+524 Labor",
-  "+7.2K Essence",
+  "+7,246 Essence",
 ];
 
 function theSharedDayIsWhole({ played }) {
