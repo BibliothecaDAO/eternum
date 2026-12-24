@@ -102,7 +102,7 @@
 +		if ( promises !== null ) {
 +
 +			gl.flush();
-+			this.get( pipeline ).isLinking = true;
++			this.set( pipeline, { programGPU, fragmentShader, vertexShader, pipeline: programGPU, isLinking: true } );
 +
 +			return;
 +

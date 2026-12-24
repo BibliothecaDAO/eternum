@@ -29,6 +29,12 @@ declare module "three/src/renderers/common/Bindings.js" {
   }
 }
 
+declare module "three/src/renderers/common/Pipelines.js" {
+  export default class Pipelines {
+    isReady(renderObject: object): boolean;
+  }
+}
+
 declare module "three/src/renderers/webgl-fallback/WebGLBackend.js" {
   export default class WebGLBackend {
     createRenderPipeline(renderObject: object, promises: Promise<void>[] | null): void;

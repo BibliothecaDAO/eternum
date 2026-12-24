@@ -20,7 +20,7 @@ interface Ground {
   clear(x: number, z: number): boolean;
 }
 
-export const wobble = (x: number, z: number) => Math.sin(x * 0.55 + z * 0.2) * 1.1 + Math.cos(z * 0.5 - x * 0.18) * 1.1;
+const wobble = (x: number, z: number) => Math.sin(x * 0.55 + z * 0.2) * 1.1 + Math.cos(z * 0.5 - x * 0.18) * 1.1;
 const reach = (x: number, z: number, cx: number, cz: number) => Math.hypot(x - cx, z - cz) + wobble(x, z) * 0.7;
 
 export const inlandAt = (x: number, z: number) => x + z * 0.12 + wobble(x, z) * 0.8;
