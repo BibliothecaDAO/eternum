@@ -166,6 +166,7 @@ export class UiView {
   private runAt = 0;
   private modal: string | null = null;
   private hovered: string | null = null;
+  private hasMouse = false;
   private focused: string | null = null;
   private ink: UiInk | null = null;
   private held: string | null = null;
@@ -503,9 +504,10 @@ export class UiView {
     if (node.element?.layer?.modal && this.windowShare < 1)
       return this.drawMovingWindow(painter, placed, node, y, clip);
     const paint = this.paintReady(painter, placed.id, node);
-    const lit = paint?.rendered && node.hover?.rendered && placed.id !== this.held && node.paint;
+    const pointedAt = this.pointedOf(node);
+    const lit = paint?.rendered && pointedAt && placed.id !== this.held && node.paint;
     if (lit) {
-      const isReady = painter.holds(node.hover!.rendered!);
+      const isReady = painter.holds(pointedAt);
       const opacity = isReady ? this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0) : 0;
       const pointed = { ...lit, ...node.hover };
       if (opacity < 1) painter.plate(x, y, width, height, lit, clip);
@@ -546,11 +548,15 @@ export class UiView {
     return id === this.hovered ? "pointed" : "rest";
   }
 
+  private pointedOf({ hover }: UiBox): UiRendered | undefined {
+    return this.hasMouse ? hover?.rendered : undefined;
+  }
+
   private paintReady(painter: UiPainter, id: string, node: UiBox): UiPaint | undefined {
     const asked = this.paintOf(id, node);
     const rest = node.paint?.rendered;
     if (!rest) return asked;
-    const pointed = node.hover?.rendered;
+    const pointed = this.pointedOf(node);
     const held = [rest, pointed, node.paint?.pressed?.rendered].filter((state) => state && painter.holds(state));
     if (held.includes(asked?.rendered)) return asked;
     return { ...asked, rendered: id === this.hovered && held.includes(pointed) ? pointed : rest };
@@ -899,7 +905,7 @@ export class UiView {
     if (this.sliding?.pointer === event.pointerId) return this.slideTo(this.sliding.id, event);
     const { drag } = this;
     if (!drag || drag.pointer !== event.pointerId) {
-      if (event.pointerType === "mouse") this.setHovered(this.mirror.placedAt(event.target));
+      if (event.pointerType === "mouse") this.pointAt(event.target);
       return;
     }
     const across = Math.abs(event.clientX - drag.startX);
@@ -1054,6 +1060,12 @@ export class UiView {
       top -= target - scroller.offset;
       scroller.target = target;
     }
+  }
+
+  private pointAt(target: EventTarget | null): void {
+    if (!this.hasMouse) this.stale = true;
+    this.hasMouse = true;
+    this.setHovered(this.mirror.placedAt(target));
   }
 
   private setHovered(placed: UiPlaced | null): void {
