@@ -75,12 +75,7 @@ import { BOON_MODELS, getEntityName, underBane } from "@bibliothecadao/eternum";
 import { Color, Euler, Scene, Vector3 } from "three";
 import { resolveArmyCosmetic } from "../cosmetics";
 import { ArmyData, RenderChunkSize } from "../types";
-import {
-  getHexForWorldPosition,
-  getWorldPositionForHex,
-  getWorldPositionForHexCoordsInto,
-  hashCoordinates,
-} from "../utils";
+import { getHexForWorldPosition, getWorldPositionForHexCoordsInto, hashCoordinates } from "../utils";
 import { CentralizedVisibilityManager } from "../utils/centralized-visibility-manager";
 import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { trackGuiFolder, type TrackableGuiFolder } from "../utils/gui-folder-lifecycle";
@@ -2834,8 +2829,7 @@ ${
       const diff = troopCount - previousCount;
 
       // Play floating damage/heal FX at the army's position
-      const normalizedHex = army.hexCoords.getNormalized();
-      const worldPos = getWorldPositionForHex({ col: normalizedHex.x, row: normalizedHex.y });
+      const worldPos = this.getArmyWorldPositionInto(new Vector3(), army.hexCoords);
       worldPos.y += ARMY_PLATE_HEIGHT;
       this.fxManager.playTroopDiffFx(diff, army.isMine, worldPos);
     }
