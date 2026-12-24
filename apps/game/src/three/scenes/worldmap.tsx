@@ -4327,12 +4327,12 @@ export default class WorldmapScene extends WarpTravel {
   private async warmBehindTheDoorway(): Promise<void> {
     if (!this.compilePipelines.blocksFrames?.()) return;
     const device = settledGraphics()?.device;
-    if (device && compilesSlowlyOnAPhone(device)) this.prepareRealmAhead();
+    if (device && compilesSlowlyOnAPhone(device)) await this.prepareRealmAhead();
     else await this.warmWhatPlayDrawsNext(0);
   }
 
-  private prepareRealmAhead(): void {
-    this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareAhead();
+  private async prepareRealmAhead(): Promise<void> {
+    await this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareAhead();
   }
 
   private async waitForLatestTerrainPresentation(): Promise<void> {
@@ -7275,7 +7275,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private async warmWhatPlayDrawsNext(stepGapMs: number): Promise<void> {
-    this.prepareRealmAhead();
+    await this.prepareRealmAhead();
     await this.runExploreAssetPrewarm(stepGapMs);
   }
 

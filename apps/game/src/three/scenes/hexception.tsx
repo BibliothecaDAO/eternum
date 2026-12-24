@@ -7,6 +7,7 @@ import {
 } from "./hexception-building-model";
 import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { presentResult } from "@/three/presented-results";
+import { worldOrigin } from "@/three/world-origin";
 import { holdPartHeadings } from "../structures/held-heading";
 import { frontierPaintedBuildingPath, tieredBuildingFamily } from "../structures/frontier-painted-buildings";
 import { buildingTypeTier, raisedLineOf, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
@@ -196,6 +197,8 @@ interface RealmModelContext {
 const structureStage = (tiles: BuildingTiles, realmId: ID): RealmLevels | StructureProgress =>
   tiles.structureType() === StructureType.Hyperstructure ? StructureProgress.STAGE_3 : tiles.getRealmLevel(realmId);
 
+const pageAheadKey = (request: TerrainPageRequest): string => JSON.stringify([worldOrigin(), request]);
+
 interface RealmBinding {
   tiles: BuildingTiles;
   realmId: ID;
@@ -343,7 +346,7 @@ export default class HexceptionScene extends HexagonScene {
   // The map hexes the local view's ground shows, and whether the grid is behind its facts: one of those tiles, or the
   // castle's level, changed since it was drawn.
   private shownMapHexes = new Set<string>();
-  private pageAhead: { request: string; page: Promise<PreparedTerrainPage> } | null = null;
+  private pageAhead: { key: string; page: Promise<PreparedTerrainPage> } | null = null;
   private gridIsStale = false;
   private shownRealmBuildingsScoped = true;
   private readonly localZoomPersistDebounceMs = 500;
@@ -1315,7 +1318,7 @@ export default class HexceptionScene extends HexagonScene {
   private preparePage(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
     const ahead = this.pageAhead;
     this.pageAhead = null;
-    return ahead?.request === JSON.stringify(request) ? ahead.page : this.proceduralTerrain.preparePageAsync(request);
+    return ahead?.key === pageAheadKey(request) ? ahead.page : this.proceduralTerrain.preparePageAsync(request);
   }
 
   private applyPlotLook(): void {
@@ -1560,16 +1563,29 @@ export default class HexceptionScene extends HexagonScene {
     this.preparePageAhead(realm);
   }
 
-  public override prepareAhead(): void {
+  public override async prepareAhead(): Promise<void> {
     const selected = this.game.store.get("Structure", {
       game_id: configManager.getActiveGameId(),
       entity_id: useUIStore.getState().structureEntityId,
     });
     const realm = selected && this.bindRealm(selected);
     if (!realm) return;
-    this.preparePageAhead(realm);
+    const ground = this.prepareGroundAhead(realm);
     this.startLocalAssets();
     this.loadRealmModels(realm);
+    await ground;
+  }
+
+  private async prepareGroundAhead(realm: RealmBinding): Promise<void> {
+    const request = this.pageRequestAhead(realm);
+    if (!request) return;
+    const ground = this.proceduralTerrain.prepareGround(request);
+    this.keepPageAhead(request);
+    try {
+      await ground;
+    } catch (error) {
+      console.warn("[Hexception] The realm's ground was not ready ahead; its first picture builds it", error);
+    }
   }
 
   private readRouteRealm(position: HexPosition): RealmBinding | undefined {
@@ -1597,15 +1613,28 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private preparePageAhead(binding: RealmBinding): void {
+    const request = this.pageRequestAhead(binding);
+    if (request) this.keepPageAhead(request);
+  }
+
+  private pageRequestAhead(binding: RealmBinding): TerrainPageRequest | null {
     const rebuilds =
       !this.isInitialized || this.gridIsStale || this.lastRealmKey !== `${binding.center.col},${binding.center.row}`;
-    if (!rebuilds) return;
+    if (!rebuilds) return null;
     const layout = this.layOutRealm(binding, this.hexceptionRadius);
     const request = this.terrainPageRequest(layout.matrices, layout.buildings, binding);
     releaseGridMatrices(layout.matrices);
-    const page = this.proceduralTerrain.preparePageAsync(request);
-    page.catch(() => undefined);
-    this.pageAhead = { request: JSON.stringify(request), page };
+    return request;
+  }
+
+  private keepPageAhead(request: TerrainPageRequest): void {
+    const key = pageAheadKey(request);
+    if (this.pageAhead?.key === key) return;
+    const ahead = { key, page: this.proceduralTerrain.preparePageAsync(request) };
+    this.pageAhead = ahead;
+    ahead.page.catch(() => {
+      if (this.pageAhead === ahead) this.pageAhead = null;
+    });
   }
 
   /** The model file a selection draws: its tier's own, else its group's; a hyperstructure builds its own. */
