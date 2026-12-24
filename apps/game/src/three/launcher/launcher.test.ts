@@ -324,7 +324,6 @@ it("lets the match open when it is ready before the gate stands", async () => {
 });
 
 it("keeps the first place covered until everything it shows is drawn, and waits for no later place", async () => {
-  settleQuality("balanced");
   const screen = appScreen([]);
   let isDrawn = () => {};
   screen.interface.drawnWhole = () => new Promise<void>((resolve) => (isDrawn = resolve));
