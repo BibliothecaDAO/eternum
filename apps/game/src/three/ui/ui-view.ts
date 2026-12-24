@@ -970,7 +970,7 @@ export class UiView {
       event.preventDefault();
       return;
     }
-    const opensTip = pressed?.tip && !pressed.node.element?.press && this.tipped !== pressed.id;
+    const opensTip = pressed?.tip && !this.mirror.placedAt(event.target, acts) && this.tipped !== pressed.id;
     this.setTip(opensTip ? pressed.id : null);
   }
 
@@ -1179,6 +1179,8 @@ const isDialog = (placed: UiPlaced | null): boolean => placed?.node.element?.att
 const dragsDown = ({ node }: UiPlaced): boolean => node.element?.dragDown !== undefined;
 
 const hearsDrag = ({ node }: UiPlaced): boolean => node.element?.drag !== undefined;
+
+const acts = ({ node }: UiPlaced): boolean => node.element?.press !== undefined;
 
 const hearsWheel = ({ node }: UiPlaced): boolean => node.element?.wheel !== undefined;
 
