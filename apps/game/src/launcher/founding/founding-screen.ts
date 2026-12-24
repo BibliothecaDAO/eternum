@@ -70,7 +70,8 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
       mode &&
         tabs({
           label: words.homeStep.title,
-          face: "boxed",
+          face: "under",
+          phone,
           choices: [
             { key: "realm" as const, label: words.launcherFounding.myRealm },
             { key: "free" as const, label: words.launcherFounding.freeRealm },

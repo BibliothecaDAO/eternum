@@ -15,7 +15,7 @@ export interface SmallWindow {
   close?: () => void;
 }
 
-interface SmallWindowOptions {
+interface WindowOptions {
   title: string;
   line?: string;
   cue?: UiChildren;
@@ -26,16 +26,24 @@ interface SmallWindowOptions {
   attributes?: Readonly<Record<string, string>>;
 }
 
+interface SmallWindowOptions extends Omit<WindowOptions, "body"> {
+  body: (width: number, height: number, phone: boolean) => UiChildren;
+}
+
 const widthIn = ({ width, phone }: UiPageSize): number =>
   phone ? width - PAGE_MARGIN : Math.min(WINDOW_WIDTH, width - PAGE_MARGIN);
 
 export const smallWindow = (options: SmallWindowOptions): SmallWindow => ({
   close: options.close,
-  dialog: (size) => windowWithin(options, { width: widthIn(size), maxHeight: size.height - PAGE_HEIGHT_MARGIN }),
+  dialog: (size) =>
+    windowWithin(
+      { ...options, body: (width, height) => options.body(width, height, size.phone) },
+      { width: widthIn(size), maxHeight: size.height - PAGE_HEIGHT_MARGIN },
+    ),
 });
 
 export const windowWithin = (
-  { title, line, cue, close, body, gap = 12, actions, attributes }: SmallWindowOptions,
+  { title, line, cue, close, body, gap = 12, actions, attributes }: WindowOptions,
   { width, maxHeight }: { width: number; maxHeight: number },
 ): UiBox =>
   frame({
