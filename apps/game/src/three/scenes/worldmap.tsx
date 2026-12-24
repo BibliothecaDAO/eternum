@@ -2531,6 +2531,7 @@ export default class WorldmapScene extends WarpTravel {
    * leaves the camera where the player put it (CameraNavigation).
    */
   protected onHexagonClick(hexCoords: HexPosition | null) {
+    this.pointerOrderTip.dropRefusal();
     if (this.factsShown) {
       this.factsShown = false;
       this.onHexagonMouseMove(null);

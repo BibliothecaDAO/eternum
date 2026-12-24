@@ -93,6 +93,13 @@ export class PointerOrderTip {
     this.say();
   }
 
+  dropRefusal(): void {
+    if (this.refusal === null) return;
+    this.refusal = null;
+    this.gone();
+    this.draw(null);
+  }
+
   /** The refusal or the tile's line, placed where its tile stands now; nothing where it cannot stand. */
   private say(): void {
     const line = this.isDrawn() ? this.placed() : null;

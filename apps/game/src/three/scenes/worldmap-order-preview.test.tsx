@@ -76,7 +76,12 @@ const worldMap = (frontier: boolean) => {
     exploredTiles: new Map(),
     game: { store: { get: () => undefined } },
     worldSpatialProjection: { getArmy: () => ({}), getStructuresAtHex: () => [] },
-    pointerOrderTip: { take: () => {}, refresh: () => {}, sayRefusal: (_tile: unknown, why: string) => said.push(why) },
+    pointerOrderTip: {
+      take: () => {},
+      refresh: () => {},
+      sayRefusal: (_tile: unknown, why: string) => said.push(why),
+      dropRefusal: () => said.splice(0),
+    },
     state: {
       updateEntityActionHoveredHex: (hex: { col: number; row: number } | null) => {
         pinned.push(hex);
@@ -506,6 +511,14 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     return { ...map, scene, selections, cleared };
   };
   const rightClick = () => new MouseEvent("contextmenu", { button: 2 });
+
+  it("puts a refusal away at the next press on the map, which no finger's leaving would", () => {
+    screen(false);
+    const { scene, said } = lowStaminaMap(true);
+    said.push(wordTable.orderNotSent);
+    scene.onHexagonClick(BESIDE);
+    expect(said).not.toContain(wordTable.orderNotSent);
+  });
 
   beforeEach(() => {
     vi.spyOn(configManager, "isCommandEnabled").mockReturnValue(true);
