@@ -100,7 +100,7 @@ const serveMeadow = async () => {
     [modelPath(landFile("hall")), await packLand(page)],
     [modelPath(growthFile("hall")), await packGrowth(page)],
   ]);
-  vi.stubGlobal("fetch", async (url: string) => new Response(served.get(url) as BodyInit | undefined));
+  vi.stubGlobal("fetch", async (url: string) => new Response(served.get(url)));
 };
 
 const sunOver = async (chosen: GraphicsPreferences | null) => {

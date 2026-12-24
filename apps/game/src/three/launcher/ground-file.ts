@@ -37,7 +37,7 @@ interface MeshHead {
 export const landFile = (shape: ShapeName) => `grounds/${shape}.land`;
 export const growthFile = (ground: GroundName) => `grounds/${ground}.growth`;
 
-export function packLand({ buffers, waterBuffers }: Land): Promise<Uint8Array> {
+export function packLand({ buffers, waterBuffers }: Land): Promise<ArrayBuffer> {
   const meshes = waterBuffers ? [buffers, waterBuffers] : [buffers];
   const heads: MeshHead[] = meshes.map(({ positions, indices, bounds }) => ({
     vertices: positions.length / 3,
@@ -49,10 +49,10 @@ export function packLand({ buffers, waterBuffers }: Land): Promise<Uint8Array> {
     bytePlanes(mesh.indices, 1, 1),
     ...FIELD_NAMES.map((name) => bytePlanes(mesh[name], FIELDS[name].size, FIELDS[name].steps)),
   ]);
-  return pressed([new Uint32Array([head.length]), head, ...planes]);
+  return pressed([new Uint8Array(Uint32Array.of(head.length).buffer), head, ...planes]);
 }
 
-export async function unpackLand(file: Blob, breathe: () => Promise<void>): Promise<Land> {
+export async function unpackLand(file: ArrayBuffer, breathe: () => Promise<void>): Promise<Land> {
   const bytes = new Uint8Array(await released(file));
   const headLength = new DataView(bytes.buffer).getUint32(0, true);
   const heads = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headLength))) as MeshHead[];
@@ -80,17 +80,18 @@ export const packGrowth = ({
   shroudInstances,
   diagnostics,
   fingerprint,
-}: Growth): Promise<Uint8Array> => {
+}: Growth): Promise<ArrayBuffer> => {
   const growth: Growth = {
     propInstances: propInstances.map((prop) => ({ ...prop, ...drawnOwner(prop) })),
     shroudInstances: shroudInstances.map((shroud) => ({ ...shroud, ...toRenderHex(shroud.col, shroud.row) })),
     diagnostics,
     fingerprint,
   };
-  return pressed([JSON.stringify(growth, (_, value: unknown) => (typeof value === "number" ? rounded(value) : value))]);
+  const text = JSON.stringify(growth, (_, value: unknown) => (typeof value === "number" ? rounded(value) : value));
+  return pressed([new TextEncoder().encode(text)]);
 };
 
-export const unpackGrowth = async (file: Blob): Promise<Growth> =>
+export const unpackGrowth = async (file: ArrayBuffer): Promise<Growth> =>
   JSON.parse(new TextDecoder().decode(await released(file))) as Growth;
 
 export const pageOf = (request: TerrainPageRequest, land: Land, growth: Growth): PreparedTerrainPage => ({
@@ -135,7 +136,17 @@ function fromBytePlanes(planes: Uint8Array, into: Float32Array | Uint32Array, si
   }
 }
 
-const pressed = async (parts: BlobPart[]) =>
-  new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+const pressed = (parts: readonly Uint8Array<ArrayBuffer>[]) => {
+  const whole = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    whole.set(part, at);
+    at += part.length;
+  }
+  return through(whole.buffer, new CompressionStream("gzip"));
+};
 
-const released = (file: Blob) => new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+const released = (file: ArrayBuffer) => through(file, new DecompressionStream("gzip"));
+
+const through = (bytes: ArrayBuffer, stream: CompressionStream | DecompressionStream): Promise<ArrayBuffer> =>
+  new Response(new Response(bytes).body!.pipeThrough(stream)).arrayBuffer();

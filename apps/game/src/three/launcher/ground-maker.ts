@@ -9,8 +9,8 @@ export async function makeGroundFiles(): Promise<Map<string, Uint8Array>> {
   for (const name of Object.keys(GROUNDS) as GroundName[]) {
     const page = prepareTerrainPage(groundRequest(name));
     const land = landFile(GROUNDS[name].shape);
-    if (!files.has(land)) files.set(land, await packLand(leanLand(page)));
-    files.set(growthFile(name), await packGrowth(page));
+    if (!files.has(land)) files.set(land, new Uint8Array(await packLand(leanLand(page))));
+    files.set(growthFile(name), new Uint8Array(await packGrowth(page)));
   }
   return files;
 }

@@ -96,10 +96,10 @@ const loadLand = async (set: LandSet): Promise<LandParts> => {
   return { models, land, growth };
 };
 
-const groundFile = async (name: string): Promise<Blob> => {
+const groundFile = async (name: string): Promise<ArrayBuffer> => {
   const response = await fetchModel(modelPath(name));
   if (!response.ok) throw new Error(`The launcher's ground did not load: ${name} (${response.status})`);
-  return response.blob();
+  return response.arrayBuffer();
 };
 
 const loadModels = async ({ pieces }: LandSet): Promise<LandModels> => {

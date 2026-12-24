@@ -12,14 +12,12 @@ import { type GroundName, groundRequest } from "./grounds";
 vi.setConfig({ testTimeout: 30_000 });
 afterEach(() => setWorldOrigin({ col: 0, row: 0 }));
 
-const blobOf = (file: Uint8Array) => new Blob([file as Uint8Array<ArrayBuffer>]);
-
 const shipped = async (name: GroundName) => {
   const worked = prepareTerrainPage(groundRequest(name));
   return {
     worked,
-    land: await unpackLand(blobOf(await packLand(leanLand(worked))), async () => {}),
-    growth: await unpackGrowth(blobOf(await packGrowth(worked))),
+    land: await unpackLand(await packLand(leanLand(worked)), async () => {}),
+    growth: await unpackGrowth(await packGrowth(worked)),
   };
 };
 

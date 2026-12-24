@@ -105,7 +105,9 @@ function withTriangles(
   };
   const indices = Uint32Array.from([
     ...triangles.flat().map((at) => vertexOf(at, at)),
-    ...added.points.map((point) => vertexOf(`${point.x.toFixed(3)}:${point.z.toFixed(3)}`, added.copied, point)),
+    ...added.points.map((point) =>
+      vertexOf(`${Math.round(point.x * 1000)}:${Math.round(point.z * 1000)}`, added.copied, point),
+    ),
   ]);
   const pick = (name: keyof typeof VERTEX_FIELDS): Float32Array => {
     const size = VERTEX_FIELDS[name];
