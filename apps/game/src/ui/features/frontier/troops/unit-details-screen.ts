@@ -22,7 +22,7 @@ export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiB
     face: "panel",
     width: CARD_WIDTH,
     gap: 10,
-    pad: [6, 6, 6, 6],
+    pad: [10, 10, 20, 10],
     label: subject.name,
     attributes: { role: "note", "data-unit-details-popover": "" },
     body: [
