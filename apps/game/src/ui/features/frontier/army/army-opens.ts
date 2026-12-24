@@ -80,6 +80,6 @@ export const usePickArmy = (): ((explorerId: number) => void) => {
 };
 
 const pickArmy = (selectArmy: (explorerId: number) => void, explorerId: number) => {
-  selectArmy(explorerId);
   useUIStore.getState().selectOnMap({ kind: "army", entityId: explorerId, tile: null });
+  selectArmy(explorerId);
 };
