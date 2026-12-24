@@ -6,6 +6,7 @@ export async function drawFirstTimeInSteps(
   drawFrame: (share: number) => Promise<boolean>,
 ): Promise<void> {
   const steps = [...shadowCastersByProgram(scene).values()].map(hideByLayers);
+  const cullAgain = drawOutOfViewToo(scene);
   try {
     const frames = steps.length + 1;
     let drawn = await drawFrame(1 / frames);
@@ -16,7 +17,17 @@ export async function drawFirstTimeInSteps(
     }
   } finally {
     steps.forEach((show) => show());
+    cullAgain();
   }
+}
+
+function drawOutOfViewToo(scene: Object3D): () => void {
+  const culled: Object3D[] = [];
+  scene.traverse((object) => {
+    if (object.frustumCulled) culled.push(object);
+  });
+  culled.forEach((object) => (object.frustumCulled = false));
+  return () => culled.forEach((object) => (object.frustumCulled = true));
 }
 
 function shadowCastersByProgram(scene: Object3D): Map<string, Mesh[]> {

@@ -1,5 +1,6 @@
 import { configManager } from "@bibliothecadao/eternum";
-import { BoxGeometry, Mesh, MeshStandardMaterial, Scene } from "three";
+import { useUIStore } from "@/hooks/store/use-ui-store";
+import { BoxGeometry, Mesh, MeshStandardMaterial, Scene, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { settleGraphics } from "@/three/render-profile";
@@ -8,11 +9,15 @@ import WorldmapScene from "./worldmap";
 const KINDS_OF_CASTER = 4;
 const FIRST_DRAW = [
   "compile the view",
+  "show the mark of a pick at 3,4",
+  "show a troop of each kind at 3,4",
   "draw 0 kinds of shadow",
   "draw 1 kinds of shadow",
   "draw 2 kinds of shadow",
   "draw 3 kinds of shadow",
   "draw 4 kinds of shadow",
+  "hide the mark of a pick",
+  "hide the troops",
 ];
 const WARM_UP = ["realm", "explore sites", "explore structures", "explore armies", "explore spire"];
 
@@ -22,6 +27,7 @@ const aStart = ({ oneShaderAtATime, isPhone }: { oneShaderAtATime: boolean; isPh
     compilesShadersSynchronously: oneShaderAtATime,
     isPhone,
   });
+  useUIStore.setState({ selectedHex: null });
   vi.spyOn(configManager, "isFrontier").mockReturnValue(true);
   const casters = Array.from({ length: KINDS_OF_CASTER }, () => {
     const cutOut = new MeshStandardMaterial({ alphaTest: 0.5 });
@@ -34,9 +40,19 @@ const aStart = ({ oneShaderAtATime, isPhone }: { oneShaderAtATime: boolean; isPh
     sceneManager: { getSceneByName: () => ({ prepareAhead: plays("realm") }) },
     mapSiteManager,
     structureManager: { prewarmExploreModels: plays("explore structures") },
-    armyManager: { prepareCharacterRuntime: plays("troops"), prewarmExploreModels: plays("explore armies") },
+    armyManager: {
+      prepareCharacterRuntime: plays("troops"),
+      prewarmExploreModels: plays("explore armies"),
+      showTroopSamples: ({ x, z }: Vector3) => played.push(`show a troop of each kind at ${x},${z}`),
+      hideTroopSamples: () => played.push("hide the troops"),
+    },
     spireManager: { prewarmExploreModel: plays("explore spire") },
     compilePipelines: Object.assign(plays("compile the view"), { blocksFrames: () => oneShaderAtATime }),
+    getCameraGroundIntersection: () => new Vector3(3, 0, 4),
+    selectedHexManager: {
+      setPosition: (x: number, z: number) => played.push(`show the mark of a pick at ${x},${z}`),
+      resetPosition: () => played.push("hide the mark of a pick"),
+    },
     scene: new Scene().add(...casters),
     drawWithShadows: async () => {
       played.push(`draw ${casters.filter(({ layers }) => layers.mask !== 0).length} kinds of shadow`);

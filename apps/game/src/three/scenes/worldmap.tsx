@@ -4322,8 +4322,20 @@ export default class WorldmapScene extends WarpTravel {
     }
     await this.compilePipelines(this.scene, this.scene);
     this.preparesOpeningView = false;
-    await drawFirstTimeInSteps(this.scene, () => this.drawWithShadows());
+    await this.drawFirstTimeWithWhatPlayBringsIn();
     markGameEntryMilestone("worldmap-models-ready");
+  }
+
+  private async drawFirstTimeWithWhatPlayBringsIn(): Promise<void> {
+    const centre = this.getCameraGroundIntersection();
+    this.selectedHexManager.setPosition(centre.x, centre.z);
+    this.armyManager.showTroopSamples(centre);
+    try {
+      await drawFirstTimeInSteps(this.scene, () => this.drawWithShadows());
+    } finally {
+      this.showSelectedHexRing(useUIStore.getState().selectedHex);
+      this.armyManager.hideTroopSamples();
+    }
   }
 
   private warmsBehindTheDoorway(): boolean {
