@@ -13,12 +13,14 @@ import {
   type UiBox,
   type UiColor,
   type UiElement,
+  type UiNode,
   type UiPaint,
   type UiTextStyle,
   withAlpha,
 } from "../ui-node";
 import { badgeOf, type BadgeOptions } from "./badge";
 import { cssOf, drawnUrl } from "./drawn";
+import { hexagon } from "./hexagon";
 import { overSceneOf } from "./over-scene";
 
 const SIZES = {
@@ -36,7 +38,7 @@ type MarkState = "lit" | "faint" | "locked" | "open" | "waiting";
 type MarkFace = { iconUrl: string; sign?: undefined } | { sign: string; iconUrl?: undefined };
 type MarkShape =
   | { shape?: "round"; ring?: { share: number; tint: UiTint } }
-  | { shape: "gem" | "shield"; ring?: undefined };
+  | { shape: "gem" | "shield" | "hexagon"; ring?: undefined };
 
 export type MarkOptions = {
   label: string;
@@ -65,6 +67,8 @@ const GEM_HEIGHT = 22 / 24;
 const SHIELD =
   "M4,.75H36A3.25,3.25 0 0 1 39.25,4V27.25A18,18 0 0 1 21.25,45.25H18.75A18,18 0 0 1 .75,27.25V4A3.25,3.25 0 0 1 4,.75Z";
 const SHIELD_WIDTH = 40 / 46;
+const HEXAGON_ACROSS = Math.sqrt(3) / 2;
+const HEXAGON_LINE = 2;
 const RING_REACH = 41.5 / 44;
 const RING_ON_BUTTON = 0.8;
 const RING_THICKNESS = 3.5 / 44;
@@ -140,6 +144,17 @@ export const markOf = (look: UiLook) => {
         ...waits,
       };
     };
+    const ground = (): UiNode => {
+      if (shape === "hexagon") {
+        const across = size * HEXAGON_ACROSS;
+        const radius = (across - HEXAGON_LINE) / Math.sqrt(3);
+        const cut = hexagon({ at: [0, 0], radius, fill: tone.well, line: color, lineWidth: HEXAGON_LINE });
+        return { ...cut, offset: undefined };
+      }
+      if (!isGem && !isShield) return column([], { width, height, paint: roundPaint() });
+      const url = isGem ? gemUrl(color) : shieldUrl(color, tone.well);
+      return { ...image(url, width, { opacity: isDimmed(state) ? FAINT : 1 }), height };
+    };
     const signInk = isFilled || isGem ? tone.dark : isDimmed(state) ? fainter(color, FAINT) : color;
     const inside =
       iconUrl === undefined
@@ -165,14 +180,7 @@ export const markOf = (look: UiLook) => {
       [
         stack(
           [
-            isGem || isShield
-              ? {
-                  ...image(isGem ? gemUrl(color) : shieldUrl(color, tone.well), width, {
-                    opacity: isDimmed(state) ? FAINT : 1,
-                  }),
-                  height,
-                }
-              : column([], { width, height, paint: roundPaint() }),
+            ground(),
             ring && {
               kind: "ring",
               width: ringSize,

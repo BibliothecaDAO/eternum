@@ -43,7 +43,7 @@ import { FrameMinimap } from "./frame-minimap";
 import { finishedPill } from "./game-finished";
 import { useGameFinishedView } from "./use-game-finished-view";
 import { useArmySlots, useRolledStamina } from "./use-army-views";
-import { useBoonMarks } from "./use-boon-marks";
+import { boonMarks } from "./boon-marks";
 import { useDayView } from "./use-day-view";
 import { useFrame, useFrameForm, useFrameLook } from "./use-frame";
 import { useMenuView } from "./use-menu-view";
@@ -109,7 +109,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const day = useDayView(rules, surface === "today", toggle("today"));
   const finished = useGameFinishedView();
   const quest = useQuestView(own, look);
-  const boons = useBoonMarks(useBoonsToday(own), rules, look);
+  const boons = useBoonsToday(own);
   const sealed = useSealHolder(shown?.owner);
   const achievements = useGloryStanding(own) !== null;
   const cart = useRealmCart(own);
@@ -191,7 +191,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
     look,
     (rolling) => {
       const kit = kitOf(look);
-      const boonMarks = boons.map((boon) => kit.mark(boon));
+      const shownMarks = boonMarks(boons, look).map((boon) => kit.mark(boon));
       const realmView = realmFacts && realmCardView(realmFacts, look, rolling, storeCut);
       const visitors = [
         cart && cartChip(day.clock.secondsLeft, surface === "cart", toggle("cart"), look),
@@ -225,7 +225,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
             return finished ? finishedPill(look, finished) : dayPill(look, day, brief.dayRing);
           },
           menu: () => menuButton(look, { open: menuPress.open, dot: menuPress.dot, press: menuPress.onOpen }),
-          boons: boonMarks.length > 0 ? () => boonMarks : null,
+          boons: shownMarks.length > 0 ? () => shownMarks : null,
           quest: quest ? ({ brief }) => questPill(look, quest, brief.quest) : null,
           visitors: visitors.length > 0 ? () => visitors : null,
           places: desktop
@@ -247,7 +247,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                 )
             : slots && (({ width }) => armyStrip(look, slots.slots(rolling), width)),
           tray: tray ? ({ width, room }) => tray(look, rolling, width, room) : null,
-          power: power ? () => powerBadge(power, day.clock, look) : null,
+          power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,
           realmCard:
             realmView && surface === "realm"
