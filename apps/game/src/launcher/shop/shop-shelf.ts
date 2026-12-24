@@ -72,7 +72,7 @@ const ROW = {
     picture: 48,
     name: PLATE_LETTERS.phone.name,
     line: PLATE_LETTERS.phone.line,
-    tag: 92,
+    tag: 84,
   },
   desktop: { height: 84, sealHeight: 84, picture: 62, name: TYPE.strongLarge, line: TYPE.label, tag: 104 },
 } as const;
