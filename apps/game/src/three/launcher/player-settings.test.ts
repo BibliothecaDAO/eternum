@@ -1,5 +1,6 @@
 import { aspects } from "@bibliothecadao/types";
-import { DirectionalLight, InstancedMesh, Matrix4, type Object3D, Scene } from "three";
+import { DirectionalLight, InstancedMesh, Matrix4, Mesh, type Object3D, Scene } from "three";
+import type { NodeMaterial } from "three/webgpu";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -103,7 +104,7 @@ const serveMeadow = async () => {
   vi.stubGlobal("fetch", async (url: string) => new Response(served.get(url)));
 };
 
-const sunOver = async (chosen: GraphicsPreferences | null) => {
+const buildMeadow = async (chosen: GraphicsPreferences | null) => {
   onWebGL2(chosen);
   await serveMeadow();
   vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path) => {
@@ -112,7 +113,11 @@ const sunOver = async (chosen: GraphicsPreferences | null) => {
     flora.name = `${id}-a`;
     return { scene: new Scene().add(flora) } as unknown as GLTF;
   });
-  const land = await landPlace(MEADOW, () => ({}) as never).build(building);
+  return landPlace(MEADOW, () => ({}) as never).build(building);
+};
+
+const sunOver = async (chosen: GraphicsPreferences | null) => {
+  const land = await buildMeadow(chosen);
   const sun = land.scene.children.find((child) => child instanceof DirectionalLight)!;
   land.dispose();
   return { casts: sun.castShadow, map: sun.shadow.mapSize.x };
@@ -127,4 +132,20 @@ it("draws a land place's shadows smaller at Low than on a first visit", async ()
   const [low, usual] = [await sunOver({ quality: "low", shadows: true }), await sunOver(null)];
   expect(low.casts).toBe(true);
   expect(low.map).toBeLessThan(usual.map);
+});
+
+it("builds nothing for the effects a land place does not show, nor a clearing of the fog it never holds", async () => {
+  const compiled = vi.spyOn(building, "compile");
+  const land = await buildMeadow(null);
+  const drawn = new Set<Mesh>();
+  for (const [object] of compiled.mock.calls) object.traverse((part) => void (part instanceof Mesh && drawn.add(part)));
+  const names = [...drawn].map(({ name }) => name);
+  const clearedWithFog = [...drawn].flatMap(({ material }) => material).filter((one) => (one as NodeMaterial).maskNode);
+  land.dispose();
+
+  expect(names).toContain("procedural-terrain-land");
+  expect(names).not.toContain("terrain-water-interaction-pool");
+  expect(names).not.toContain("terrain-dust-interaction-pool");
+  expect(names).not.toContain("terrain-exploration-fog-field");
+  expect(clearedWithFog).toEqual([]);
 });

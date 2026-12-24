@@ -13,6 +13,7 @@ import { realEngineTests } from "../../tooling/vitest/real-engine-tests";
 export const CLIENT_TEST_SETUP = [
   "../../tooling/vitest/wait-budget.ts",
   "./src/setupTests.ts",
+  "./src/test-isolation/own-machine-only.setup.ts",
   "./src/test-isolation/page-timers.setup.ts",
   "./src/test-isolation/react-roots.setup.ts",
 ];
