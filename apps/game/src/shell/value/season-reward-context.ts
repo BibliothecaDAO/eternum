@@ -4,27 +4,30 @@ interface SeasonRewardBase {
   seasonTitle: string;
 }
 
+interface PostedReward extends SeasonRewardBase {
+  lords: bigint;
+}
+
 export type SeasonRewardState =
   | (SeasonRewardBase & {
       status: "unposted";
       wallet: string | null;
     })
-  | (SeasonRewardBase & {
+  | (PostedReward & {
       status: "waiting";
       deadline: number;
       secondsLeft: number;
       urgent: boolean;
     })
-  | (SeasonRewardBase & {
+  | (PostedReward & {
       status: "sending";
       wallet: string;
       deadline: number;
       secondsLeft: number;
       urgent: boolean;
     })
-  | (SeasonRewardBase & {
+  | (PostedReward & {
       status: "paid";
-      lords: bigint;
       wallet: string;
       transactionUrl: string | null;
     });

@@ -9,6 +9,7 @@ import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/ide
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useWalletEscape } from "@/hooks/context/wallet-escape";
 import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
+import { lordsTextOf } from "@/shell/value/ledger";
 import { useCurrentSeasonReward } from "@/shell/value/season-reward-context";
 import { button, icon, loadingRows, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, text, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -206,7 +207,7 @@ const useWaitingPrize = (): UiChildren => {
     notice({
       tint: "gold",
       iconUrl: iconUrl("lords"),
-      line: words.seasonReward.waitingPanelNote(formatDate(reward.deadline)),
+      line: words.seasonReward.waitingPanelNote(lordsTextOf(reward.lords), formatDate(reward.deadline)),
     }),
     text(words.wallet.newWalletWaits(HOLD_HOURS), TYPE.label, TONE.muted),
   ];

@@ -1,19 +1,6 @@
-import {
-  readGameRows,
-  type HeraldAspectRosterMember,
-  type HeraldGameSnapshot,
-} from "@bibliothecadao/eternum/game-sync";
+import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import {
-  poolsSharedBy,
-  RACE_TERM_MODELS,
-  raceMemberModels,
-  racePoolsOf,
-  raceTermsOf,
-  type AspectId,
-  type RacePool,
-  type RaceRows,
-} from "@bibliothecadao/types";
+import type { AspectId } from "@bibliothecadao/types";
 import { whatsNewLine } from "@realms-world/identity";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
 import { skipToken, useQuery } from "@tanstack/react-query";
@@ -23,7 +10,6 @@ import { useLocation } from "react-router-dom";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { L2_CHAIN, L2_LEDGER_DEPLOYMENT_BLOCK } from "@/runtime/l2-rpc";
-import { requireOpenShard } from "@/runtime/world/shards";
 import { seeLine } from "@/ui/features/frontier/opening/opening-store";
 
 import {
@@ -32,7 +18,6 @@ import {
   gameRefOf,
   isAspectSeason,
   useDirectory,
-  useRealmsPlayer,
   useSettledGames,
 } from "../herald";
 import { gameKey } from "../play/play-board";
@@ -45,6 +30,7 @@ import { isSeasonOne } from "../season-tab/archive/season-one";
 import { resultsHref } from "../season-tab/results-link";
 import { useAccountOpening } from "../standing-prompts";
 import { environmentRaceRewards } from "./ledger";
+import { lordsWonIn, useSeasonPrizes } from "./season-prizes";
 import type { SeasonRewardState } from "./season-reward-context";
 import { useWallClockSeconds } from "../use-now";
 
@@ -76,23 +62,9 @@ const prizeStageOf = (reward: SeasonRewardState | null): PrizeStage => {
 const aspectOfRealm = (realm: { aspect: AspectId | null; realm_id: number }): AspectId | null =>
   realm.aspect ?? realmHomeOf(realm.realm_id).aspect;
 
-type SharedPools = RacePool["name"][];
-
-export const raceRows = (snapshot: HeraldGameSnapshot): RaceRows => ({
-  of: (model) => snapshot.models.find((each) => each.model === model)?.rows.map(({ value }) => value) ?? [],
-  uint: (value) => BigInt(String(value)),
-});
-
-const readSharedPools = async ({ chainId, gameId }: GameRef, owner: string, home: number): Promise<SharedPools> => {
-  const { url } = await requireOpenShard(chainId);
-  const terms = raceTermsOf(raceRows(await readGameRows(url, { id: gameId, models: RACE_TERM_MODELS })));
-  const owned = await readGameRows(url, { id: gameId, models: raceMemberModels(terms), owner });
-  return poolsSharedBy(BigInt(home), racePoolsOf(terms, raceRows(owned)));
-};
-
 export const deriveSeasonRewardState = (input: {
   seasonTitle: string;
-  owed: boolean;
+  lords: bigint;
   payoutWallet: string | null;
   ledger: SeasonRewardLedgerRead | null;
   now: number;
@@ -100,26 +72,27 @@ export const deriveSeasonRewardState = (input: {
 }): SeasonRewardState | null => {
   if (input.ledger === null) return null;
   const explorer = input.explorerUrl ?? L2_CHAIN.explorer;
-  const base = { seasonTitle: input.seasonTitle };
+  const { seasonTitle, lords } = input;
   if (input.ledger.paid && input.ledger.paid.amount > 0n) {
     return {
-      ...base,
+      seasonTitle,
       status: "paid",
       lords: input.ledger.paid.amount,
       wallet: input.ledger.paid.wallet,
       transactionUrl: input.ledger.transactionHash ? `${explorer}/tx/${input.ledger.transactionHash}` : null,
     };
   }
-  if (!input.owed) return null;
+  if (lords === 0n) return null;
   if (input.ledger.closed) return null;
-  if (input.ledger.postedAt === null) return { ...base, status: "unposted", wallet: input.payoutWallet };
+  if (input.ledger.postedAt === null) return { seasonTitle, status: "unposted", wallet: input.payoutWallet };
   const deadline = input.ledger.postedAt + RACE_CLAIM_WINDOW_SECONDS;
   const secondsLeft = deadline - input.now;
   if (secondsLeft <= 0) return null;
   const urgent = secondsLeft < URGENT_REWARD_WINDOW_SECONDS;
   if (input.payoutWallet === null) {
     return {
-      ...base,
+      seasonTitle,
+      lords,
       status: "waiting",
       deadline,
       secondsLeft,
@@ -127,7 +100,8 @@ export const deriveSeasonRewardState = (input: {
     };
   }
   return {
-    ...base,
+    seasonTitle,
+    lords,
     status: "sending",
     wallet: input.payoutWallet,
     deadline,
@@ -222,18 +196,6 @@ export const useSeasonRewardRoster = (ref: GameRef | null, aspect: AspectId | nu
     staleTime: 60_000,
   });
 
-export const sharedPoolsKey = (chainId: string, gameId: number, home: number) =>
-  ["shell", "shared-pools", chainId, gameId, home] as const;
-
-const useSharedPools = (ref: GameRef | null, home: number | null) => {
-  const owner = useRealmsPlayer().data;
-  return useQuery({
-    queryKey: ref && home !== null ? sharedPoolsKey(ref.chainId, ref.gameId, home) : ["shell", "shared-pools", "none"],
-    queryFn: ref && home !== null && owner ? () => readSharedPools(ref, owner, home) : skipToken,
-    staleTime: Infinity,
-  });
-};
-
 export const useSeasonRewardLedger = (ref: GameRef | null, home: number | null) =>
   useQuery({
     queryKey:
@@ -274,7 +236,7 @@ export const useSeasonEnd = (): SeasonEnd | null => {
   const ref = candidate ? gameRefOf(candidate) : null;
 
   const rosterQuery = useSeasonRewardRoster(ref, aspect);
-  const shared = useSharedPools(ref, realm?.entity_id ?? null);
+  const prizes = useSeasonPrizes(realm ? candidate : null).data;
 
   const ledgerQuery = useQuery({
     queryKey:
@@ -290,7 +252,8 @@ export const useSeasonEnd = (): SeasonEnd | null => {
     },
   });
 
-  const owed = shared.data !== undefined && shared.data.length > 0;
+  const lords = prizes?.decided ? lordsWonIn(prizes) : 0n;
+  const owed = lords > 0n;
   const ticking =
     candidate !== null &&
     owed &&
@@ -307,10 +270,10 @@ export const useSeasonEnd = (): SeasonEnd | null => {
     aspect,
     member: rosterQuery.data.find((row) => Number(row.entity_id) === realm.entity_id) ?? null,
     members: rosterQuery.data.length,
-    rewardRead: shared.data !== undefined && (!owed || ledgerQuery.data !== undefined),
+    rewardRead: prizes !== undefined && prizes?.decided !== false && (!owed || ledgerQuery.data !== undefined),
     reward: deriveSeasonRewardState({
       seasonTitle: seasonTitle(candidate),
-      owed,
+      lords,
       payoutWallet,
       ledger: ledgerQuery.data ?? null,
       now,

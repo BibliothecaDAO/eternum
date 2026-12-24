@@ -9,6 +9,7 @@ import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset
 import { baseRealmKitPath } from "@/three/structures/base-realm-kit";
 import { realmBuildingKitPath } from "@/three/structures/realm-building-kit";
 import { realmCastleKitPath, realmWallKitPath } from "@/three/structures/realm-view-kit";
+import { setWorldOrigin } from "@/three/world-origin";
 
 // A model as the loader hands it over: one mesh, standing for a building's file.
 const loaded = vi.hoisted(() => ({ scene: null as unknown }));
@@ -191,6 +192,23 @@ it("builds the ground of the realm the camera flies to, not the one on screen, a
   expect(await shown).toEqual({ pageKey: "hexception:10,4" });
 });
 
+it("is ready ahead once its ground's shader is built, its page still building behind", async () => {
+  const { scene, preparePageAsync } = sceneShowing(realmA);
+  preparePageAsync.mockReturnValue(new Promise(() => {}));
+  let built = () => {};
+  const prepareGround = vi.fn(() => new Promise<void>((resolve) => (built = resolve)));
+  Object.assign(scene.proceduralTerrain, { prepareGround });
+  let isReady = false;
+
+  const ready = scene.prepareGroundAhead(realmB).then(() => (isReady = true));
+  expect(prepareGround).toHaveBeenCalledWith(expect.objectContaining({ pageKey: "hexception:10,4" }));
+  expect(isReady).toBe(false);
+  built();
+  await ready;
+
+  expect(preparePageAsync).toHaveBeenCalledTimes(1);
+});
+
 it("builds setup's own page when it shows another realm than the one flown to, never the page flown for that one", async () => {
   const { scene, preparePageAsync, setUpGrid } = sceneShowing(realmB);
   scene.isInitialized = false;
@@ -218,6 +236,52 @@ it("builds a Kingdom realm's page ahead at the Kingdom's own stage, the page its
 
   expect(shown).toBe(flown);
   expect(preparePageAsync).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the page made ready behind the first screen when the realm is pressed, and its setup shows it", async () => {
+  const { scene, preparePageAsync, setUpGrid } = sceneShowing(realmA);
+
+  scene.preparePageAhead(realmB);
+  scene.preparePageAhead(realmB);
+  const shown = setUpGrid(realmB);
+
+  expect(preparePageAsync).toHaveBeenCalledTimes(1);
+  expect(shown).toBe(preparePageAsync.mock.results[0].value);
+});
+
+it("builds the page again on the press when the realm changed since it was made ready", () => {
+  const { scene, preparePageAsync, setUpGrid } = sceneShowing(realmA);
+  const raised = {
+    ...realmB,
+    stage: RealmLevels.Kingdom,
+    tiles: { ...realmB.tiles, getRealmLevel: () => RealmLevels.Kingdom },
+  };
+
+  scene.preparePageAhead(realmB);
+  scene.preparePageAhead(raised);
+  const shown = setUpGrid(raised);
+
+  expect(preparePageAsync).toHaveBeenCalledTimes(2);
+  expect(shown).toBe(preparePageAsync.mock.results[1].value);
+});
+
+it("builds the page again when the map's origin moved since, and when the one made ready failed", async () => {
+  const { scene, preparePageAsync } = sceneShowing(realmA);
+
+  scene.preparePageAhead(realmB);
+  setWorldOrigin({ col: 640, row: 640 });
+  try {
+    scene.preparePageAhead(realmB);
+  } finally {
+    setWorldOrigin({ col: 0, row: 0 });
+  }
+  expect(preparePageAsync).toHaveBeenCalledTimes(2);
+
+  preparePageAsync.mockRejectedValueOnce(new Error("the worker stopped"));
+  scene.preparePageAhead(realmB);
+  await vi.waitFor(() => expect(scene.pageAhead).toBeNull());
+  scene.preparePageAhead(realmB);
+  expect(preparePageAsync).toHaveBeenCalledTimes(4);
 });
 
 it("asks for no page ahead when the realm shown is the one the camera flies to", () => {

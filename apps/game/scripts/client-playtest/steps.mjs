@@ -127,7 +127,7 @@ import {
   cosmeticsEquipSteps,
   moveAcrossRelease,
 } from "./steps/play.mjs";
-import { buildQuestSteps, s1RehearsalSteps, s1TestnetSteps, seatThen } from "./steps/season-one.mjs";
+import { dailyQuestSteps, s1RehearsalSteps, s1TestnetSteps, seatThen } from "./steps/season-one.mjs";
 import { TRANSLATED_PAGE_STEPS } from "./steps/translated.mjs";
 import {
   BUILD_BARRACKS_STEP,
@@ -235,10 +235,10 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: s1TestnetSteps(),
   },
-  "daily-quest-build": {
+  "daily-quest": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
-    steps: buildQuestSteps(),
+    steps: dailyQuestSteps(),
   },
   "s1-purchases": {
     game: { ...FRONTIER, entersFromHome: true },

@@ -44,6 +44,13 @@ declare module "three/src/renderers/webgl-fallback/WebGLBackend.js" {
   }
 }
 
+declare module "three/src/renderers/webgpu/utils/WebGPUAttributeUtils.js" {
+  export default class WebGPUAttributeUtils {
+    constructor(backend: object);
+    getVertexBufferLayoutCacheKey(renderObject: object): string;
+  }
+}
+
 declare module "three/src/renderers/common/RenderObject.js" {
   /** What the WebGPU renderer keeps per drawn object and pass; it lives until the object or a material is disposed. */
   export default class RenderObject {
@@ -59,6 +66,7 @@ declare module "three/src/renderers/common/RenderObject.js" {
       renderContext: unknown,
       clippingContext: unknown,
     );
+    getGeometryCacheKey(): string;
     onDispose: () => void;
     readonly onMaterialDispose: () => void;
   }

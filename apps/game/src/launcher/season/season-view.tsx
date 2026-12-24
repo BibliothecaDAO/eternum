@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
+import { useSeasonPrizes } from "@/shell/value/season-prizes";
 import { wholePrizeOf } from "@/ui/features/frontier/achievements/prizes-screen";
 
 import { useBuiltPlace } from "../standing";
 import { usePlaceDoors } from "../use-place-doors";
 import { usePlaceView } from "../use-place-view";
 import { usePurse } from "../use-purse";
+import { useReportedFailure } from "../windows/service-failure";
 import { boardLeftOpen } from "./board-left-open";
 import { seasonScreen } from "./season-screen";
 import { BoardWindow, PastSeasonsWindow, PrizesWindow, ResultWindow } from "./season-windows";
-import { useSeasonPrizes } from "./use-season-prizes";
 import { useSeasonView } from "./use-season-view";
 
 type Opened = "board" | "past" | "prizes" | "result";
@@ -32,7 +33,8 @@ export const SeasonView = () => {
   const opened = openedAt.season === id ? openedAt.window : null;
   const setOpened = (window: Opened | null) => setOpenedAt({ season: id, window });
   const { season, view, chooseBoard, towers, finishHeight } = useSeasonView(id);
-  const pools = useSeasonPrizes(season?.status === "Live" ? season : null);
+  const { data: prizes, error: prizesUnread } = useSeasonPrizes(season?.status === "Live" ? season : null);
+  useReportedFailure("season", prizesUnread);
   const standings = JSON.stringify([towers, finishHeight]);
   useEffect(() => {
     const [entries, goal] = JSON.parse(standings) as [typeof towers, number];
@@ -41,7 +43,13 @@ export const SeasonView = () => {
   const past = view.state === "race" ? view.past : [];
   usePlaceView((screen) =>
     seasonScreen(
-      { view, feetIn: (room) => place?.feet(screen, room) ?? [], prize: pools && wholePrizeOf(pools), purse, ways },
+      {
+        view,
+        feetIn: (room) => place?.feet(screen, room) ?? [],
+        prize: prizes ? wholePrizeOf(prizes.pools) : null,
+        purse,
+        ways,
+      },
       {
         openBoard: (board) => {
           chooseBoard(board);
@@ -59,7 +67,7 @@ export const SeasonView = () => {
   if (opened === "board" && view.race.cards.length > 0)
     return <BoardWindow race={view.race} chooseBoard={chooseBoard} close={close} />;
   if (opened === "past") return <PastSeasonsWindow past={past} close={close} />;
-  if (opened === "prizes" && pools) return <PrizesWindow pools={pools} close={close} />;
+  if (opened === "prizes" && prizes) return <PrizesWindow pools={prizes.pools} close={close} />;
   if (opened === "result" && view.race.result) return <ResultWindow result={view.race.result} close={close} />;
   return null;
 };

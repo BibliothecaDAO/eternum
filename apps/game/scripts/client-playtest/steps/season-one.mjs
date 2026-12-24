@@ -1,5 +1,5 @@
-import { deepAxialToTile } from "@bibliothecadao/eternum/game-client";
-import { aspects } from "@bibliothecadao/types";
+import { deepAxialToTile, nativeQuestConstants as quest } from "@bibliothecadao/eternum/game-client";
+import { aspects, dailyQuests, Direction, getHexDistance, getNeighborHexes } from "@bibliothecadao/types";
 import { readFileSync } from "node:fs";
 import { boxOfFace, KEY_OF_FACE, labelFaces } from "../map-labels.mjs";
 import { readUntil } from "../wait.mjs";
@@ -15,7 +15,9 @@ import {
   DEEP_SITE_NAMES,
   FRONTIER_MAP,
   HUD_WORDS,
+  NEIGHBOUR_RING,
   OATH_PICK,
+  ORDER_LINE,
   ORDER_OUTCOME_WAIT_MS,
   PLAYABLE_WAIT_MS,
   RACE_BOARD_STATE,
@@ -42,8 +44,10 @@ import {
   pickArmy,
   pressSpire,
   readTheArmyPanel,
+  readTheQuestObjective,
   receiptOfTheNextAction,
   rehearsalStep,
+  sameHex,
   selectArmy,
   sendOneOrder,
   sheetButton,
@@ -172,22 +176,209 @@ export function seatThen(step) {
   return [rehearsalStep({ name: "seat-in-the-game", play: (context) => takeASeat(context, shared) }), step];
 }
 
-export function buildQuestSteps() {
+export function dailyQuestSteps() {
   return [
-    ...seatThen({ name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") }),
-    rehearsalStep({ name: "build-barracks", play: buildForTheQuest }),
+    ...seatThen(rehearsalStep({ name: "play-the-daily-quest", play: playTheQuest })),
     rehearsalStep({ name: "claim-the-daily-quest", play: claimTheQuestOnce }),
   ];
 }
 
 const QUEST_STANDING = `JSON.stringify(document.querySelector("[data-quest-standing]")?.dataset.questStanding ?? null)`;
 
-async function buildForTheQuest(context) {
-  const standing = await readUntil(() => context.browser.read(QUEST_STANDING), Boolean, PLAYABLE_WAIT_MS);
+const standIn = (place, scene) => async (context) =>
+  isIn(context.browser.observe(), place, scene) ? null : goTo(place, scene)(context);
+
+const QUEST_PLAYS = {
+  [quest.DEPLOY]: { reach: standIn("Map", "map"), play: (context) => deployAnArmy(context, QUEST_ARMY_TROOPS) },
+  [quest.MAP]: {
+    reach: standIn("Map", "map"),
+    play: (context) => sendOneOrder(context, REHEARSAL_WORDS.explore),
+  },
+  [quest.HUNT]: { reach: standIn("Map", "map"), play: huntAGuard },
+  [quest.UPGRADE]: { reach: standIn("Realm", "hex"), play: BUILD_BARRACKS_STEP.play },
+};
+
+const HUNT_STEPS = 16;
+
+async function huntAGuard(context) {
+  const { browser } = context;
+  const home = browser.read(MAP_CENTRE_HEX);
+  const hunt = { guards: await guardsBesideTheArmies(browser), refused: [], steps: [] };
+  while (hunt.steps.length < HUNT_STEPS) {
+    if (!hunt.raised && shouldRaiseAnArmy(browser, hunt)) {
+      hunt.raised = await deployAnArmy(context, Infinity);
+      if (hunt.raised.failed) return { ...hunt, failed: hunt.raised.failed };
+    }
+    const hunter = strongestArmy(browser);
+    if (!hunter) return { ...hunt, blocked: "the dock holds no army to hunt with" };
+    const fight = await strikeTheGuardBeside(context, hunter);
+    if (fight.failed || fight.receipt) return { ...hunt, ...fight };
+    if (fight.hex) {
+      hunt.refused.push(fight);
+      hunt.guards.push(fight);
+      if (!hunt.raised && shouldRaiseAnArmy(browser, hunt)) continue;
+    }
+    const prey = hunt.guards.find(({ hex }) => !hasRefused(hunt, fight.army, hex));
+    const step = prey
+      ? await stepTowards(context, hunter, REHEARSAL_WORDS.move, prey.hex)
+      : await stepTowards(context, hunter, REHEARSAL_WORDS.explore, home);
+    hunt.steps.push(step);
+    if (step.blocked || !step.receipt?.applied)
+      return { ...hunt, blocked: step.blocked ?? "the chain did not apply the hunting army's order" };
+  }
+  return { ...hunt, blocked: `no guard was beaten in ${HUNT_STEPS} steps` };
+}
+
+const shouldRaiseAnArmy = (browser, { guards }) =>
+  Boolean(browser.read(buttonLabelled("^Deploy"))) && (guards.length > 0 || browser.armies().length === 0);
+
+const hasRefused = ({ refused }, hunter, guard) =>
+  refused.some(({ army, hex }) => army === hunter && sameHex(hex, guard));
+
+const MAP_CENTRE_HEX = `JSON.stringify(window.__eternumMapSelection?.camera ?? null)`;
+
+const troopsIn = ({ label }) => Number(label.match(/[\d,]+/)?.[0].replaceAll(",", "") ?? 0);
+
+const strongestArmy = (browser) =>
+  browser.armies().toSorted((left, right) => troopsIn(right) - troopsIn(left))[0]?.label ?? null;
+
+async function guardsBesideTheArmies(browser) {
+  const guards = [];
+  for (const { label } of browser.armies()) {
+    const { army, hex } = await findTheGuardBeside(browser, label);
+    if (hex) guards.push({ army, hex });
+  }
+  return guards;
+}
+
+async function findTheGuardBeside(browser, label) {
+  await pickArmy(browser, label);
+  const army = browser.observe().selection?.army ?? null;
+  const armyAt = armyOnScreen(browser, army?.id);
+  if (!armyAt) return { army: army?.id ?? null, hex: null };
+  const { offset } = await findTheAttack(browser, armyAt);
+  const beside = tilesBeside(army.hex, armyAt).find(({ at }) => offset && at[0] === offset[0] && at[1] === offset[1]);
+  return { army: army.id, hex: beside?.hex ?? null, offset };
+}
+
+const RING_DIRECTIONS = [
+  Direction.SOUTH_EAST,
+  Direction.EAST,
+  Direction.NORTH_EAST,
+  Direction.NORTH_WEST,
+  Direction.WEST,
+  Direction.SOUTH_WEST,
+];
+
+const tilesBeside = ({ col, row }, [x, y]) =>
+  NEIGHBOUR_RING.map(([dx, dy], index) => {
+    const beside = getNeighborHexes(col, row).find(({ direction }) => direction === RING_DIRECTIONS[index]);
+    return { at: [x + dx, y + dy], hex: { col: beside.col, row: beside.row } };
+  });
+
+async function strikeTheGuardBeside(context, label) {
+  const { browser, extraScreenshot } = context;
+  const { army, hex, offset } = await findTheGuardBeside(browser, label);
+  if (!hex) return { army };
+  const before = browser.read(SENT_ACTIONS);
+  browser.rightClick(offset);
+  const attack = await readUntil(
+    () => browser.read(buttonIn("[data-kit-sheet]", `^${REHEARSAL_WORDS.attack}$`)),
+    Boolean,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("hunt-attack-offered");
+  if (!attack) return { army, failed: "the guard beside the army opened no card offering Attack" };
+  const forecast = browser.read(FIGHT_FORECAST);
+  const [ours, theirs] = ["ours", "theirs"].map((side) => browser.read(sideCounts(side)));
+  if (!winsByStriking(forecast, ours, theirs)) {
+    browser.press("Escape");
+    return { army, hex, forecast, ours, theirs };
+  }
+  browser.tap(attack.offset);
+  const receipt = await receiptOfTheNextAction(context, before);
+  if (!receipt?.applied) return { army, forecast, receipt, failed: "the chain did not apply the attack" };
+  const oath = await chooseAnOfferedOath(context);
+  const refused = oathRefusal(oath);
+  return { army, forecast, ours, theirs, receipt, oath, ...(refused && { failed: refused }) };
+}
+
+const sideCounts = (side) => `JSON.stringify(document
+  .querySelector('[data-kit-sheet] [data-fight-side="${side}"]')
+  ?.getAttribute("aria-label")
+  .match(/([\\d,]+) → ([\\d,]+)/)
+  ?.slice(1)
+  .map((count) => Number(count.replaceAll(",", ""))) ?? null)`;
+
+const shareKept = ([before, kept]) => kept / before;
+
+const winsByStriking = (forecast, ours, theirs) =>
+  WINNING_FORECASTS.includes(forecast) ||
+  (forecast === REHEARSAL_WORDS.forecasts.holds && ours && theirs && shareKept(ours) > shareKept(theirs));
+
+async function stepTowards(context, label, verb, goal) {
+  const { browser } = context;
+  await pickArmy(browser, label);
+  const army = browser.observe().selection?.army;
+  const armyAt = armyOnScreen(browser, army?.id);
+  if (!army || !armyAt) return { label, blocked: "the army is not on screen" };
+  const nearestFirst = tilesBeside(army.hex, armyAt).toSorted(
+    (left, right) => getHexDistance(goal, left.hex) - getHexDistance(goal, right.hex),
+  );
+  for (const { at, hex } of nearestFirst) {
+    browser.hover(at);
+    const offered = await readUntil(
+      () => browser.read(ORDER_LINE),
+      (title) => title === verb,
+      SHEET_WAIT_MS / 3,
+    );
+    if (offered !== verb) continue;
+    const before = browser.read(SENT_ACTIONS);
+    browser.rightClick(at);
+    const receipt = await receiptOfTheNextAction(context, before);
+    const step = { verb, from: army.hex, to: hex, receipt };
+    if (verb !== REHEARSAL_WORDS.move || !receipt?.applied) return step;
+    const arrived = await readUntil(
+      () => browser.observe().selection?.army?.hex ?? null,
+      (at) => sameHex(at, hex),
+      ORDER_OUTCOME_WAIT_MS,
+    );
+    return sameHex(arrived, hex) ? step : { ...step, arrived, blocked: "the army is not on the tile it was sent to" };
+  }
+  return { verb, from: army.hex, blocked: `no tile beside the army offers ${verb}` };
+}
+
+const QUEST_ARMY_TROOPS = 100;
+
+const PLAYS_A_UNIT = 6;
+
+const unitsAsked = (objective) => Number(objective.match(/[\d,]+/)[0].replaceAll(",", ""));
+
+async function playTheQuest(context) {
+  const { browser } = context;
+  if (!onADesktop()) return { blocked: "the daily quest is played at a desktop size" };
+  const standing = await readUntil(() => browser.read(QUEST_STANDING), Boolean, PLAYABLE_WAIT_MS);
   if (!standing) return { failed: "the top bar shows no daily quest" };
-  return standing === "running"
-    ? BUILD_BARRACKS_STEP.play(context)
-    : { standing, already: "the day's quest needs no building" };
+  if (standing !== "running") return { standing, already: "the day's quest needs no play" };
+  const objective = await readTheQuestObjective(browser);
+  const today = dailyQuests.find(({ verb }) => objective?.startsWith(verb));
+  if (!today) return { objective, failed: "the quest panel names no quest the game has" };
+  const { reach, play } = QUEST_PLAYS[today.id];
+  await reach(context);
+  const plays = [];
+  const playsAtMost = unitsAsked(objective) * PLAYS_A_UNIT;
+  while (plays.length < playsAtMost) {
+    const played = await play(context);
+    plays.push(played);
+    if (played.failed || played.blocked) return { ...played, objective, plays };
+    const done = await readUntil(
+      () => browser.read(QUEST_STANDING),
+      (now) => now !== "running",
+      ORDER_OUTCOME_WAIT_MS,
+    );
+    if (done && done !== "running") return { objective, plays, standing: done };
+  }
+  return { objective, plays, failed: `the day's quest still runs after ${plays.length} plays` };
 }
 
 async function claimTheQuestOnce(context) {
