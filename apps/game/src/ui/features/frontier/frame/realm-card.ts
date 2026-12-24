@@ -47,6 +47,18 @@ export interface RealmCardView {
   close?: () => void;
 }
 
+const toldBelow = ({ tone }: HudLook): CardCell["caption"] => ({ text: "", color: tone.muted });
+
+const storeCaption = (
+  { tone }: HudLook,
+  { rate, cut }: StoreFigure,
+  fallback: string | undefined,
+): CardCell["caption"] => {
+  if (rate && cut) return { text: `${rate} ${cut.mark}`, color: tone.bane };
+  if (rate) return { text: rate, color: tone.good };
+  return fallback === undefined ? undefined : { text: fallback, color: tone.muted };
+};
+
 export const storeCell = (
   look: HudLook,
   figure: StoreFigure,
@@ -56,13 +68,7 @@ export const storeCell = (
   icon: figure.icon,
   value: figure.value,
   valueColor: storeColor(look, figure.tone),
-  caption: figure.rate
-    ? figure.cut
-      ? { text: `${figure.rate} ${figure.cut.mark}`, color: look.tone.bane }
-      : { text: figure.rate, color: look.tone.good }
-    : fallback === undefined
-      ? undefined
-      : { text: fallback, color: look.tone.muted },
+  caption: open ? toldBelow(look) : storeCaption(look, figure, fallback),
   label: figure.rate && figure.cut ? `${figure.line} · ${figure.cut.line}` : figure.line,
   flyTarget: figure.flyTarget,
   open,
