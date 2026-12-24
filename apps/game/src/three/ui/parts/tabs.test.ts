@@ -127,7 +127,7 @@ it("stands a picture over each word on one line of equal tabs beside a narrow on
   ).place(row([line], { width: 344 }), 0, 0, 344, 54);
   const { block } = APP_LOOK.surface;
   const all = 40;
-  const across = (344 - 4 * 4 - all) / 4;
+  const across = (344 - 4 * 2 - all) / 4;
   expect(placed.children[0]!.children.map(({ y, width, height }) => [y, width, height])).toEqual(
     [all, across, across, across, across].map((width) => [0, width, 54]),
   );

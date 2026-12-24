@@ -51,6 +51,7 @@ const UNDER = {
   letters: { phone: 12, desktop: 13 },
   narrow: { phone: 40, desktop: 70 },
   pad: [6, 4, 6, 4],
+  phoneGap: 2,
 } as const;
 const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 4, 0, 4] } as const;
 const CROWDED = { from: 4, phone: 12 } as const;
@@ -200,7 +201,7 @@ export const tabsOf = (look: UiLook) => {
 
     const element: UiElement = { tag: "div", label, attributes: { role: "tablist" } };
     const strip = row(choices.map(tab), {
-      gap: BOX_PAD,
+      gap: options.face === "under" && options.phone && pictured ? UNDER.phoneGap : BOX_PAD,
       wrap: face === "plain",
       element,
       grow: face === "under" ? 1 : undefined,
