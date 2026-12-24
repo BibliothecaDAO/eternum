@@ -42,7 +42,11 @@ const expectWhole = (screen: PlaceScreen, title: string, drawn: UiBox) => {
 it.each(SCREENS)("writes every place's title whole at $width wide, waiting and at its head", (screen) => {
   for (const place of PLACES) {
     const title = PLACE_TITLES[place];
-    expectWhole(screen, title, waitScreen({ name: place, isLong: true, back: () => {}, failed: null }, screen));
+    expectWhole(
+      screen,
+      title,
+      waitScreen({ name: place, isLong: true, underWindow: false, back: () => {}, failed: null }, screen),
+    );
     expectWhole(screen, title, placeUnderHead({ title, ways: WAYS, purse: PURSE, body: () => [] }, screen));
     expectWhole(screen, title, placeFrame({ title, purse: PURSE, open: () => {}, body: column([]) }, screen));
   }

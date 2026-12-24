@@ -6,6 +6,7 @@ import type { PlaceScreen } from "@/three/launcher/place";
 import { enterPlace, type PlaceName, useStandingPlace } from "./standing";
 import { usePlaceView } from "./use-place-view";
 import { waitScreen } from "./wait-screen";
+import { useIsWindowOpen } from "./windows/open-windows";
 
 const RING_AFTER_MS = 250;
 const HOME_PATH = "/";
@@ -40,16 +41,17 @@ export const PlaceWait = ({ name }: { name: PlaceName }) => {
   const isLong = useIsLong(name);
   const hasFailed = useStandingPlace(({ trouble }) => trouble !== null);
   const back = useWayBack(name);
+  const underWindow = useIsWindowOpen();
   const navigate = useNavigate();
-  useBackOnEscape(back);
+  useBackOnEscape(underWindow ? null : back);
   usePlaceView(
     useCallback(
       (screen: PlaceScreen) => {
         const home = name === "home" ? null : () => navigate(HOME_PATH);
         const failed = hasFailed ? { retry: () => void enterPlace(name), home } : null;
-        return waitScreen({ name, isLong, back, failed }, screen);
+        return waitScreen({ name, isLong, underWindow, back, failed }, screen);
       },
-      [name, isLong, back, hasFailed, navigate],
+      [name, isLong, underWindow, back, hasFailed, navigate],
     ),
   );
   return null;

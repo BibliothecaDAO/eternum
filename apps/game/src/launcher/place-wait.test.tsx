@@ -1,12 +1,15 @@
-import { act } from "react";
+import { act, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 
+import { PLACE_TITLES } from "./place-titles";
 import { PlaceWait } from "./place-wait";
 import * as standing from "./standing";
+import { smallWindow } from "./windows/small-window";
+import { useSmallWindow } from "./windows/window-slot";
 
 const ISLANDS = "/islands";
 const SHOP = "/shop";
@@ -37,6 +40,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+const pressEscape = () =>
+  act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+
 it("names the place that loads and offers Back alone, from its first frame", async () => {
   const page = await waitForShop();
   expect(page.querySelector("h1")?.textContent).toBe(words.app.shop.toUpperCase());
@@ -47,10 +53,7 @@ it("names the place that loads and offers Back alone, from its first frame", asy
 
 it.each([
   ["its press", (page: HTMLElement) => press(page, words.back)],
-  [
-    "Escape",
-    () => act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))),
-  ],
+  ["Escape", pressEscape],
 ])("goes back to the place the player left, by %s", async (_, goBack) => {
   const page = await waitForShop();
   await goBack(page);
@@ -87,4 +90,34 @@ it("offers no Back where home itself loads and nothing was left", async () => {
   const { page } = await openLauncherPage({ "/": <PlaceWait name="home" /> }, { at: "/", width: 390, land: false });
   expect(page.querySelector("h1")).not.toBeNull();
   expect(presses(page)).toEqual([]);
+});
+
+const AskOverTheWait = () => {
+  const [asks, setAsks] = useState(true);
+  return (
+    <>
+      <PlaceWait name="founding" />
+      {asks && <Ask close={() => setAsks(false)} />}
+    </>
+  );
+};
+const Ask = ({ close }: { close: () => void }) => {
+  useSmallWindow(smallWindow({ title: words.aspectStep.title, close, body: () => [] }));
+  return null;
+};
+
+it("leaves the page to a window over it: the first Escape closes the window, the next goes back", async () => {
+  const { page } = await openLauncherPage(
+    { ...PLACES, [SHOP]: <AskOverTheWait /> },
+    { at: ISLANDS, width: 1440, land: false },
+  );
+  await press(page, words.app.shop);
+  const title = PLACE_TITLES.founding.toUpperCase();
+  expect(page.textContent).toContain(words.aspectStep.title);
+  expect(page.textContent).not.toContain(title);
+  await pressEscape();
+  expect(page.textContent).not.toContain(words.aspectStep.title);
+  expect(page.textContent).toContain(title);
+  await pressEscape();
+  expect(presses(page)).toEqual([words.app.shop]);
 });

@@ -10,6 +10,7 @@ import type { PlaceName } from "./standing";
 interface WaitView {
   name: PlaceName;
   isLong: boolean;
+  underWindow: boolean;
   back: (() => void) | null;
   failed: { retry: () => void; home: (() => void) | null } | null;
 }
@@ -20,7 +21,10 @@ const failedLoad = ({ retry, home }: NonNullable<WaitView["failed"]>): UiChildre
   home && button(words.launcherVictory.home, home),
 ];
 
-export const waitScreen = ({ name, isLong, back, failed }: WaitView, { width, height, phone }: PlaceScreen): UiBox => {
+export const waitScreen = (
+  { name, isLong, underWindow, back, failed }: WaitView,
+  { width, height, phone }: PlaceScreen,
+): UiBox => {
   const edge = EDGE[phone ? "phone" : "desktop"];
   return stack(
     [
@@ -28,7 +32,8 @@ export const waitScreen = ({ name, isLong, back, failed }: WaitView, { width, he
         [
           column(
             [
-              bigTitle(PLACE_TITLES[name], { phone, tint: "lilac", waits: failed ? undefined : isLong }),
+              !underWindow &&
+                bigTitle(PLACE_TITLES[name], { phone, tint: "lilac", waits: failed ? undefined : isLong }),
               ...(failed ? failedLoad(failed) : []),
             ],
             {
