@@ -95,7 +95,6 @@ const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
   return column(
     [
       row([whoStands(facts, Math.min(plateWidth, room), true) ?? row([]), atRight], {
-        width: inside,
         height: headHeight,
         align: "center",
         justify: "between",
@@ -104,7 +103,7 @@ const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
       linkCard(facts, inside),
       facts.failure && failurePlate(facts.failure),
     ],
-    { gap: STACK_GAP, offset: [side, top] },
+    { width: inside, gap: STACK_GAP, offset: [side, top] },
   );
 };
 
