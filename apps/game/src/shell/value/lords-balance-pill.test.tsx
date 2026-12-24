@@ -185,9 +185,9 @@ describe.each([
 
   it("shows LORDS, Fragments, and exactly one Ancient Seal when both a redeemed code and an on-chain seal are held", async () => {
     state.payer = "0x123";
-    state.lords = 2_500n * WEI;
+    state.lords = 12_999n * WEI;
     state.sealHeld = true;
-    state.games = [directoryGame(1_500, true)];
+    state.games = [directoryGame(12_431, true)];
     const { container: rootEl } = await mountFrame(width);
     const bar = topBand(rootEl);
     const holdings = bar.querySelector("[data-topbar-holdings]")!;
@@ -195,10 +195,10 @@ describe.each([
     expect(
       Array.from(holdings.children).map((el) => el.getAttributeNames().find((a) => a.startsWith("data-"))),
     ).toEqual(["data-lords-balance", "data-fragments-balance"]);
-    expect(holdings.querySelector("[data-lords-balance]")?.textContent).toBe("2.5K");
+    expect(holdings.querySelector("[data-lords-balance]")?.textContent).toBe("12K");
     const fragments = holdings.querySelector("[data-fragments-balance]")!;
-    expect(fragments.textContent).toBe("1.5K");
-    expect(fragments.getAttribute("aria-label")).toBe("1.5K Fragments");
+    expect(fragments.textContent).toBe("12K");
+    expect(fragments.getAttribute("aria-label")).toBe("12K Fragments");
     expect(fragments.querySelector('[data-icon="final-seal"]')).toBeNull();
     expect(rootEl.querySelectorAll("[data-seal-holder]")).toHaveLength(1);
     if (bandName === "top") {

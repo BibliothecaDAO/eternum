@@ -105,14 +105,18 @@ const SHORT_TOKEN_SCALES = [
   { at: 10n ** 3n, suffix: sharedWords.amount.thousands },
 ] as const;
 
-export const formatTokenShort = (exact: string): string => {
+const shortToken = (exact: string, showsTenths: (tenths: bigint) => boolean): string => {
   const units = BigInt(exact.split(".")[0] || "0");
   const scale = SHORT_TOKEN_SCALES.find(({ at }) => units >= at);
   if (!scale) return formatTokenBalance(exact);
   const tenths = (units * 10n) / scale.at;
-  const fraction = tenths % 10n;
+  const fraction = showsTenths(tenths) ? tenths % 10n : 0n;
   return `${groupedWhole.format(tenths / 10n)}${fraction ? `.${fraction}` : ""}${scale.suffix}`;
 };
+
+export const formatTokenShort = (exact: string): string => shortToken(exact, () => true);
+
+export const formatPurse = (exact: string): string => shortToken(exact, (tenths) => tenths < 100n);
 
 /**
  * A chip's before and after ("1.2K → 1K"), each short, unless the two would read alike while they differ: a 10 LORDS

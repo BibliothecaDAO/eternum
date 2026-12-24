@@ -803,6 +803,7 @@ it.each([
   const { page } = await openShop();
   await buy(page, words.shop.pass);
   await turnTo(dialogIn(page)!, label);
+  expect(dialogIn(page)?.textContent).toContain(words.shop.youHave(2 * SEAL_FRAGMENTS));
   await act(async () => {
     const pay = sealFragments(page)!;
     pay.click();
@@ -916,9 +917,10 @@ const askSupply = async (page: Element, kind = supply) => {
 };
 
 it("buys a supply with Fragments as the game's own command, and says it was bought", async () => {
-  directoryGames.games = [gameBeforeItsStart(false, supplyPrice, ["BuyItem"])];
+  directoryGames.games = [gameBeforeItsStart(false, 12_431, ["BuyItem"])];
   const { page } = await openShop();
   await askSupply(page);
+  expect(dialogIn(page)?.textContent).toContain(words.shop.youHave(12_431));
   await press(page, words.shop.payFragments(supplyPrice));
   await settled(() => expect(dialogIn(page)?.getAttribute("aria-label")).toBe(words.shop.itemBought(supply)));
   expect(gameCommands.submitted).toEqual([

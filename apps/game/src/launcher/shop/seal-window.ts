@@ -3,7 +3,7 @@ import { bundleForFragments } from "@bibliothecadao/types";
 
 import { useEffect, useRef } from "react";
 
-import { button, notice, tabs } from "@/three/ui/ui-kit";
+import { button, notice, read, tabs } from "@/three/ui/ui-kit";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { column, image, row } from "@/three/ui/ui-node";
 import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
@@ -71,9 +71,9 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
         ...rewardRows(purchaseItems({ kind: "seal" }, questBonusPercent)),
         sales.gift && (sealFor === "gift" ? giftNote() : column([], { height: heightWithin(giftNote(), width) })),
         sale?.spend &&
-          bundle &&
-          sellsInDollars &&
-          notice({ tint: "muted", line: words.shop.short(fragments, bundle.fragments, bundle.cents) }),
+          (bundle && sellsInDollars
+            ? notice({ tint: "muted", line: words.shop.short(fragments, bundle.fragments, bundle.cents) })
+            : read(words.shop.youHave(fragments), { align: "center" })),
         sale?.spend &&
           button(words.shop.payFragments(SEAL_FRAGMENTS), () => void spendFragments(), {
             kind: "primary",
