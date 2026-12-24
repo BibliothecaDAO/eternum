@@ -62,7 +62,7 @@ fn check_vectors(record: bool) {
     let version: u32 = Serde::deserialize(ref fields).unwrap();
     let count: u32 = Serde::deserialize(ref fields).unwrap();
     assert_eq!(version, 4);
-    assert_eq!(count, 318);
+    assert_eq!(count, 334);
     let damage: TroopDamageConfig = Serde::deserialize(ref fields).unwrap();
     let stamina: TroopStaminaConfig = Serde::deserialize(ref fields).unwrap();
     let tick_interval: u64 = Serde::deserialize(ref fields).unwrap();
@@ -183,7 +183,7 @@ fn powers(side: Side, foe: u64) -> (Option<Power>, PowerEffects) {
     )
 }
 fn troops(side: Side, tick: u64, tick_seconds: u64) -> Troops {
-    assert!(side.damage_bonus_percent <= 40, "unexpected Battle level");
+    assert!(side.damage_bonus_percent <= 50, "unexpected Blade rank");
     Troops {
         category: side.category,
         tier: side.tier,

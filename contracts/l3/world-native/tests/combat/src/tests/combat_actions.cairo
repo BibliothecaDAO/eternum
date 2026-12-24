@@ -1,4 +1,8 @@
+use world_test_support::tests::army_merge::{ArmyProgress, write_progress};
 pub use world_test_support::tests::combat_actions::*;
+use world_test_support::tests::registrar::carry_relic;
+use crate::army_relics::RelicKind;
+use crate::troops::TroopType;
 const NOW: u64 = super::play_fixture::FIXTURE_START;
 
 #[test]
@@ -136,6 +140,47 @@ fn deep_rival_army_battle_applies_first_strike() {
 }
 
 #[test]
+fn a_first_strike_that_kills_exactly_every_defender_is_fought_like_any_other() {
+    let power = crate::oaths::bit(crate::oaths::POWER);
+    for (archers, knights, oaths, blade) in array![
+        (3750_u128, 1000_u128, 0_u16, 0_u8), (60000, 16000, 0, 0), (2825, 904, power, 0), (3075, 902, 0, 1),
+        (2625, 924, power, 1),
+    ] {
+        let (d, attacker, site) = against_guard((TroopType::Archer, archers), (TroopType::Knight, knights));
+        let key = ExplorerKey { game_id: 3, explorer_id: attacker };
+        write_progress(d, key, ArmyProgress { logistics: 0, oath_slots: 1, oaths, oath_pick: 0 });
+        if blade != 0 {
+            carry_relic(d, key, RelicKind::Blade, blade);
+            snforge_std::interact_with_state(
+                d.games, || crate::logic::army_relics::activate(key, RelicKind::Blade, blade, NOW, 1800),
+            );
+        }
+        super::resource_commands::assert_executes(d, 3, guard_battle(attacker, site), NOW);
+        assert_eq!(troop(d, attacker).unwrap().troops.count, archers * RESOURCE_PRECISION);
+        assert!(IStructureOperationsDispatcher { contract_address: d.games }.structure(site).is_none());
+    }
+}
+
+#[test]
+fn an_army_a_guards_first_strike_kills_exactly_falls_without_hurting_it() {
+    let (d, attacker, site) = against_guard((TroopType::Knight, 1000), (TroopType::Archer, 3750));
+    super::resource_commands::assert_executes(d, 3, guard_battle(attacker, site), NOW);
+    assert!(troop(d, attacker).is_none());
+    assert_eq!(guard(d, site, 0).troops.count, 3750 * RESOURCE_PRECISION);
+}
+
+#[test]
+fn a_first_strike_that_kills_exactly_a_rival_army_is_fought_like_any_other() {
+    let (d, home, target, attacker, defender) = setup_with_counts((3750, 1000));
+    into_deep(d, home, target, attacker, defender);
+    set_troop_category(d, attacker, TroopType::Archer);
+    set_troop_category(d, defender, TroopType::Knight);
+    super::resource_commands::assert_executes(d, 3, battle_command(attacker, defender), NOW);
+    assert_eq!(troop(d, attacker).unwrap().troops.count, 3750 * RESOURCE_PRECISION);
+    assert!(troop(d, defender).is_none());
+}
+
+#[test]
 fn allied_armies_of_the_same_aspect_cannot_fight_on_surface_or_in_the_deep() {
     let (d, home, target, attacker, defender) = setup_with_counts((1000, 1000));
     let own = home_aspect_of(d, home);
@@ -223,6 +268,29 @@ fn season_one_allows_back_to_back_attacks_without_a_cooldown() {
     assert!(troop(d, attacker).is_some() && guard(d, site, 0).troops.count != 0);
     assert_eq!(troop(d, attacker).unwrap().troops.battle_cooldown_end, NOW.try_into().unwrap());
     assert!(execute(d, attack, NOW), "second attack failed");
+}
+
+fn against_guard(army: (TroopType, u128), foe: (TroopType, u128)) -> (super::Deployment, u64, ResourceKey) {
+    let (category, count) = army;
+    let (foe_category, foe_count) = foe;
+    let (d, _, _, attacker, _) = setup_with_counts((count, 1));
+    set_troop_category(d, attacker, category);
+    let site = camp(d, attacker);
+    limit_guards(d, site, 1);
+    set_guard(d, site, 0, foe_count);
+    let held = guard(d, site, 0);
+    set_fixture(
+        d.games,
+        selector!("guards"),
+        selector!("guards"),
+        array![3, site.entity_id.into(), 0].span(),
+        Guard { troops: Troops { category: foe_category, ..held.troops }, ..held },
+    );
+    (d, attacker, site)
+}
+
+fn guard_battle(attacker_id: u64, site: ResourceKey) -> Command {
+    Command::BattleGuard(crate::commands::Battle { attacker_id, defender_id: site.entity_id })
 }
 
 fn camp(d: super::Deployment, attacker: u64) -> ResourceKey {

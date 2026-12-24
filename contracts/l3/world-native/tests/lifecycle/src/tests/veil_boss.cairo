@@ -4,9 +4,11 @@ use world_test_support::tests::Deployment;
 use world_test_support::tests::play_fixture::{FIXTURE_SEASON_SECONDS, FIXTURE_START, fixture_params};
 use world_test_support::tests::registrar::{CreateGameParams, day_start, place_camp};
 use world_test_support::tests::resource_commands::grant;
+use crate::army_relics::RelicKind;
 use crate::balance::expeditions::{
     VEIL_BOSS_FIRST_RING_PERCENT, VEIL_BOSS_POINTS_BASE, VEIL_BOSS_POINTS_LIMIT, VEIL_BOSS_TROOPS_PER_POINT,
 };
+use crate::balance::rules::TROOP_LIMIT_CONFIG;
 use crate::commands::Command;
 use crate::discovery::Discovery;
 use crate::expeditions::{ExpeditionDiscoveryKey, ExpeditionSite};
@@ -281,6 +283,53 @@ fn the_warriors_boon_sends_the_boss_and_its_growth_with_fewer_troops_for_the_sam
     beat_beast(veil, 0, RING_TWO, 3 * point);
     assert_eq!(boss(veil), VeilBoss { points: VEIL_BOSS_POINTS_BASE + 3, ..raised });
     assert_eq!(guard_troops(veil, raised.site_id), (first + 3 * point) * 85 / 100 * RESOURCE_PRECISION);
+}
+
+#[test]
+fn a_full_kingdom_army_with_its_strongest_blade_beats_a_boss_on_its_first_morning() {
+    for kind in array![VeilBossKind::Hydra, VeilBossKind::Wyvern] {
+        let veil = landed_before(1, Some(kind));
+        super::deep_ticks::gift_relic(
+            veil.expedition.d, veil.expedition.key, RelicKind::Blade, crate::rules::ATTRIBUTE_CAP, true,
+        );
+        assert_boss_falls_to_archers(veil, 10_000, TROOP_LIMIT_CONFIG.kingdom_deployment_cap.into());
+    }
+}
+
+#[test]
+fn archers_whose_first_strike_kills_a_boss_exactly_beat_it_through_its_shield_or_without() {
+    for (kind, archers) in array![(VeilBossKind::Hydra, 37_500_u128), (VeilBossKind::Ammit, 41_250)] {
+        assert_boss_falls_to_archers(landed_before(1, Some(kind)), 10_000, archers);
+    }
+}
+
+#[test]
+fn a_full_empire_army_beats_a_boss_grown_to_sixteen_points() {
+    let veil = landed_before(1, Some(VeilBossKind::Hydra));
+    beat_beast(veil, 0, RING_TWO, 6_000);
+    assert_boss_falls_to_archers(veil, 16_000, TROOP_LIMIT_CONFIG.empire_deployment_cap.into());
+}
+
+#[test]
+fn a_twin_that_alone_would_kill_every_foe_still_adds_its_share() {
+    let veil = landed_before(1, Some(VeilBossKind::Hydra));
+    let d = veil.expedition.d;
+    wound_the_boss_beside_a_twin(d, veil.expedition.key, veil.home, veil.center, veil.now);
+    swell(d, second_army(d, veil.home), crate::troops::TroopType::Archer, 3_750);
+    let site_id = boss(veil).site_id;
+    super::deep_sites::wound_beast(d, ResourceKey { entity_id: site_id, ..veil.home }, 1_000);
+    fight(veil, site_id, out(veil.center, 0, 1), 2_100);
+    assert!(site(veil, site_id).clear.is_some(), "the boss stands");
+}
+
+fn assert_boss_falls_to_archers(veil: Veil, troops: u128, archers: u128) {
+    let (d, key) = (veil.expedition.d, veil.expedition.key);
+    let raised = boss(veil);
+    assert_eq!(guard_troops(veil, raised.site_id), troops * RESOURCE_PRECISION);
+    swell(d, key, crate::troops::TroopType::Archer, archers);
+    fight(veil, raised.site_id, out(veil.center, 0, 1), archers);
+    assert_eq!(boss(veil), VeilBoss { beaten: true, ..raised });
+    assert_eq!(army(d, key).troops.count, archers * RESOURCE_PRECISION);
 }
 
 #[test]

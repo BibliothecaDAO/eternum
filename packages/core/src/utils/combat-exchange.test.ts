@@ -158,8 +158,8 @@ const readCase = (next: () => bigint, tickSeconds: number) => {
 describe("an exchange resolves as the contract resolves it", () => {
   const { rules, cases } = readFixture();
 
-  it("reproduces all 318 recorded exchanges to the troop and the stamina point", () => {
-    expect(cases).toHaveLength(318);
+  it("reproduces all 334 recorded exchanges to the troop and the stamina point", () => {
+    expect(cases).toHaveLength(334);
     for (const recorded of cases) {
       const result = resolveExchange(recorded.attacker, recorded.defender, recorded.context, rules);
       if (!result.ok) throw new Error(`Case ${recorded.id} refused: ${result.refusal}`);
@@ -255,6 +255,28 @@ const losses = (result: ReturnType<typeof resolveExchange>) => {
   if (!result.ok) throw new Error(result.refusal);
   return [result.attackerLoss, result.defenderLoss].map((loss) => Number(loss / RESOURCE_PRECISION_BIGINT));
 };
+
+it("forecasts a win without a loss where a first strike under the Oath of Power kills exactly every defender", () => {
+  const { rules, cases } = readFixture();
+  const recorded = cases[0]!;
+  const at = recorded.context.timestamp;
+  const context = {
+    ...recorded.context,
+    attackerIsStructureGuard: false,
+    defenderIsStructureGuard: false,
+    attackerOaths: 1 << (oathConstants.POWER - 1),
+  };
+  const knights = frontierArmy(recorded.attacker, at, "Knight", 904n);
+  for (const archers of [2_825n, 2_826n]) {
+    const army = frontierArmy(recorded.attacker, at, "Archer", archers);
+    expect(forecastFight(army, knights, context, rules)).toMatchObject({
+      outcome: "wins",
+      exchanges: 1,
+      attackerLoss: 0n,
+      defenderLoss: 904n * RESOURCE_PRECISION_BIGINT,
+    });
+  }
+});
 
 it("costs each of two equal armies a third, a Knight on guard as much as one in the field", () => {
   const { rules, cases } = readFixture();
