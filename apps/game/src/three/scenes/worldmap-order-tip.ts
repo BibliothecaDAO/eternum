@@ -101,7 +101,7 @@ export class PointerOrderTip {
   }
 
   private isDrawn(): boolean {
-    return this.held || !isCoarsePointer();
+    return this.held || this.refusal !== null || !isCoarsePointer();
   }
 
   private placed(): PlacedLine | null {

@@ -210,6 +210,15 @@ describe("the line under a still pointer", () => {
     expect(shownLine()).toBe("Move / 2 stamina");
   });
 
+  it("says a refusal on a touch screen too, at the tile a finger tapped, until the finger goes elsewhere", () => {
+    touch = true;
+    tile.path = move(2);
+    pointer.sayRefusal({ col: 1, row: 0 }, words.orderRefusal["too-far"]);
+    expect(shownLine()).toBe(words.orderRefusal["too-far"]);
+    pointer.point({ col: 2, row: 0 });
+    expect(shownLine()).toBeNull();
+  });
+
   it("keeps no room on a touch screen for a line it does not draw, and gives a held line's room back", () => {
     touch = true;
     tile.path = move(2);
