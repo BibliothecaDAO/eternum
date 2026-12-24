@@ -76,7 +76,7 @@ const draw = (view: SeasonPageView, { width = 390, unread = false } = {}) => {
   return { surface: drawn.surface, button, pressed };
 };
 
-it.each([390, 1_100])("draws every Aspect's height, altar and effects in the race's order at %i wide", (width) => {
+it.each([360, 768])("draws every Aspect's height, altar and effects in the race's order at %i wide", (width) => {
   const { surface } = draw(raceOf(), { width });
   const cards = [...surface.querySelectorAll<HTMLElement>("[data-aspect-id]")];
   expect(cards.map((card) => Number(card.dataset.aspectId))).toEqual([2, 1, 3, 4]);
@@ -96,6 +96,13 @@ it("ranks the Aspects in rows on a phone, a tie sharing its place", () => {
   const { surface } = draw(raceOf({ cards: level }), { width: 360 });
   const rows = [...surface.querySelectorAll<HTMLElement>("[data-aspect-id]")];
   expect(rows.map((row) => row.textContent!.match(/^\d/)?.[0])).toEqual(["1", "2", "2", "4"]);
+});
+
+it("gives an Aspect that has built nothing no place", () => {
+  const started = CARDS.map((card) => (card.aspectId === 2 ? card : { ...card, height: 0 }));
+  const { surface } = draw(raceOf({ cards: started }), { width: 360 });
+  const rows = [...surface.querySelectorAll<HTMLElement>("[data-aspect-id]")];
+  expect(rows.map((row) => row.textContent!.match(/^\d/)?.[0])).toEqual(["1", undefined, undefined, undefined]);
 });
 
 it.each([390, 360])("gives the four rows' bars one width at %ipx, whatever stands after them", (width) => {
