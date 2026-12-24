@@ -66,10 +66,11 @@ function walkAndTakeOff(animator, seconds) {
 }
 
 describe("the map's animals as shipped", () => {
-  it("has a model for every creature species the map places", () => {
+  it("has a whole and a light model for every creature species the map places", () => {
     const placed = new Set(Object.values(BiomeType).map((biome) => creatureForBiome(biome)));
     placed.delete(null);
     expect(manifest.creatures.map(({ id }) => id).toSorted()).toEqual([...placed].toSorted());
+    expect(manifest.low.map(({ id }) => id).toSorted()).toEqual([...placed].toSorted());
   });
 
   it.each(manifest.low)(

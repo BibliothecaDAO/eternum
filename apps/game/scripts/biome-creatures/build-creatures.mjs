@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { coatOnFlank, flankProjection, paintCoatImage } from "./creature-coat.mjs";
 import { bindSkin, writeCreatureModel } from "./creature-export.mjs";
+import { lightCreature } from "./creature-light.mjs";
 import { writeStudySheet } from "./creature-preview.mjs";
 import { countSurfacePieces, skinVolume } from "./creature-surface.mjs";
 import { compileVolume } from "./creature-volume.mjs";
@@ -46,6 +47,7 @@ const SPECIES = [
 ];
 const CELL_SIZE = 0.0125;
 const TRIANGLE_BUDGET = 6000;
+const LOW_TRIANGLES = 800;
 const SKIN_SOFTNESS = 0.035;
 const COAT_SIZE = 480;
 
@@ -61,8 +63,7 @@ if (studyDirectory) mkdirSync(studyDirectory, { recursive: true });
 
 const built = [];
 for (const species of SPECIES.filter((candidate) => !option("--only") || candidate.id === option("--only"))) {
-  for (const { list, file, triangleBudget } of versionsOf(species)) {
-    const creature = await buildCreature(species, triangleBudget);
+  for (const { list, file, creature } of await versionsOf(species)) {
     const modelPath = join(modelsDirectory, file);
     mkdirSync(dirname(modelPath), { recursive: true });
     await writeCreatureModel(modelPath, creature);
@@ -74,9 +75,12 @@ for (const species of SPECIES.filter((candidate) => !option("--only") || candida
 }
 if (modelsDirectory === resolve(shippedDirectory)) recordInManifest(built);
 
-function versionsOf({ id, triangles = TRIANGLE_BUDGET, lowTriangles }) {
-  const whole = { list: "creatures", file: `${id}.glb`, triangleBudget: triangles };
-  return lowTriangles ? [whole, { list: "low", file: `low/${id}.glb`, triangleBudget: lowTriangles }] : [whole];
+async function versionsOf(species) {
+  const creature = await buildCreature(species);
+  const whole = { list: "creatures", file: `${species.id}.glb`, creature };
+  const light = await lightCreature(creature, LOW_TRIANGLES);
+  requireOneSkin(species.id, light.mesh);
+  return [whole, { list: "low", file: `low/${species.id}.glb`, creature: light }];
 }
 
 function compressModel(modelPath) {
@@ -105,9 +109,10 @@ function recordInManifest(models) {
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-async function buildCreature(species, triangleBudget) {
+async function buildCreature(species) {
   const { joints, solids } = species.sculpt();
   const volume = compileVolume(solids);
+  const triangleBudget = species.triangles ?? TRIANGLE_BUDGET;
   const surface = await skinVolume(volume, { cellSize: CELL_SIZE, triangleBudget });
   requireOneSkin(species.id, surface);
   const jointNames = joints.map((joint) => joint.name);

@@ -68,7 +68,6 @@ export const shoreCrab = {
   id: "shore-crab",
   profile: "crab",
   triangles: 4000,
-  lowTriangles: 600,
   roughness: 0.55,
   sculpt: () => sculptArthropod({ body: carapace, legs, claw }),
   paint,
