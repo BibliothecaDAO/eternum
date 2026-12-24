@@ -1,7 +1,10 @@
 import { expect, it } from "vitest";
 
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+
 import { button, iconButton, panel } from "./ui-kit";
-import { sizeWithin } from "./ui-layout";
+import { UiLayout } from "./ui-layout";
+import { column, row, type UiBox } from "./ui-node";
 import { APP_LOOK } from "./ui-look";
 
 it("names a panel by its title, or by a label it does not draw, and lights the chosen one", () => {
@@ -84,16 +87,35 @@ it("shows a button with nothing to do yet as waiting, one turned off as off, and
   ]);
 });
 
-it.each([{}, { size: "small" }, { iconUrl: "/attack.webp" }] as const)(
-  "keeps a button's width while it waits, a ring in it alone, its word for the ear: %o",
-  (options) => {
-    const [rests, waits] = [{}, { busy: "Removing the device" }].map((busy) =>
-      button("Remove", () => {}, { ...options, ...busy }),
+it.each([
+  ["alone", {}, (each: UiBox) => row([each]), 400],
+  ["small", { size: "small" }, (each: UiBox) => row([each]), 400],
+  ["with an icon", { iconUrl: "/attack.webp" }, (each: UiBox) => row([each]), 400],
+  ["across a column", {}, (each: UiBox) => column([each]), 400],
+  ["growing", { grow: 1 }, (each: UiBox) => row([each]), 400],
+  ["where room is short", {}, (each: UiBox) => row([{ ...each, shrink: true }]), 60],
+] as const)("keeps a button's room while it waits, its ring in the middle of it: %s", (_, options, standing, width) => {
+  giveTestPageAnInterfaceSurface();
+  const [rests, waits] = [{}, { busy: "Removing the device" }].map((busy) => {
+    const parent = standing(button("Remove", () => {}, { ...options, ...busy }));
+    const layout = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => parent,
     );
-    expect(sizeWithin(waits!, 400)).toEqual(sizeWithin(rests!, 400));
-    expect(waits!.children).toMatchObject([{ kind: "ring" }, { kind: "text", text: "Removing the device", width: 0 }]);
-  },
-);
+    return layout.place(parent, 0, 0, width, 80, "parent").children[0]!;
+  });
+  const [room, over] = waits!.children[0]!.children;
+  const [ring, word] = over!.children;
+  expect([waits!.x, waits!.width, room!.x, room!.width]).toEqual([
+    rests!.x,
+    rests!.width,
+    rests!.children[0]!.x,
+    rests!.children.at(-1)!.x + rests!.children.at(-1)!.width - rests!.children[0]!.x,
+  ]);
+  expect(room!.node).toMatchObject({ silent: true });
+  expect(ring!.x + ring!.width / 2).toBeCloseTo(room!.x + room!.width / 2);
+  expect(word).toMatchObject({ width: 0, node: { text: "Removing the device" } });
+});
 
 it("keeps the words of a button with a tall picture clear of its long points, and a low one at the usual room", () => {
   const sideOf = (size: number) => button("Prizes", () => {}, { picture: { url: "/prize.webp", size } }).pad![1];

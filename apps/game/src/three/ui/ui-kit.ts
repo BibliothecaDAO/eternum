@@ -34,6 +34,7 @@ import {
   column,
   image,
   row,
+  stack,
   text,
   type UiBox,
   type UiChildren,
@@ -46,7 +47,6 @@ import {
   unseen,
   withAlpha,
 } from "./ui-node";
-import { sizeWithin } from "./ui-layout";
 import type { UiViewStyle } from "./ui-view";
 import { insideFrame } from "./ui-faces";
 import { windowsOf } from "./ui-window";
@@ -103,6 +103,7 @@ interface UiInnerPanelOptions
 const DISABLED_STRENGTH = 0.45;
 const FLUSH_PAD: UiInsets = [4, 0, 0, 0];
 const PICTURE_ROOM = 8;
+const UNDRAWN = { silent: true, view: () => null };
 const PICTURE_SIDE = 10;
 const BESIDE_LONG_POINTS = 24;
 const WAITING_RING = 32;
@@ -246,16 +247,17 @@ export const kitOf = (look: UiLook) => {
         text(label, written, tintOf(look, tint), { shrink: true, lines: 1 }),
         end,
       ],
-      { gap: 8, pad: [0, wordSide, 0, sidePad] },
+      { gap: 8 },
     );
-    const inside =
-      busy === undefined
-        ? resting
-        : row([spinner(TONE.ink, iconSize), unseen(busy, written)], {
-            width: grow === undefined ? sizeWithin(resting, Infinity).width : undefined,
-          });
+    const waiting = (word: string) =>
+      stack([{ ...resting, ...UNDRAWN, shrink: true }, row([spinner(TONE.ink, iconSize), unseen(word, written)])], {
+        align: "center",
+        justify: "center",
+        shrink: true,
+      });
     return {
-      ...inside,
+      ...(busy === undefined ? resting : row([waiting(busy)])),
+      pad: [0, wordSide, 0, sidePad],
       grow,
       sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
       height: drawnHeight,
