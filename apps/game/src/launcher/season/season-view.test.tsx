@@ -24,7 +24,6 @@ const reads = vi.hoisted(() => ({
   boards: {} as Record<number, unknown>,
   player: null as string | null,
 }));
-// Identity names the past seasons' players; any other ask stays unanswered, its name waiting.
 vi.hoisted(() =>
   vi.stubGlobal("fetch", (input: string | URL | Request) => {
     const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
@@ -42,7 +41,6 @@ vi.hoisted(() =>
       return Promise.resolve(Response.json(rosterAnswer(url)));
     }
     const accounts = url.searchParams.get("accounts")?.split(",") ?? [];
-    if (!accounts.some((account) => names[account])) return new Promise<Response>(() => {});
     return Promise.resolve(
       Response.json({
         profiles: Object.fromEntries(
@@ -430,7 +428,9 @@ it("comes back to a player far down the board, and opens it from the top when pr
     scrollBoard(container, 5_000);
     const left = placesInSight(container);
     expect(left).not.toContain(1);
-    press(container.querySelectorAll<HTMLButtonElement>('[data-roster="0"] ol > li button')[4]!);
+    const fifth = () => container.querySelectorAll<HTMLButtonElement>('[data-roster="0"] ol > li button')[4];
+    await vi.waitFor(() => expect(fifth()).toBeDefined());
+    press(fifth()!);
     await vi.waitFor(() => expect(container.querySelector("[data-opened]")).not.toBeNull());
     press(container.querySelector<HTMLElement>("[data-opened]")!);
     await vi.waitFor(() => expect(placesInSight(container)).toEqual(left));
