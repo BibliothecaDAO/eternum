@@ -156,26 +156,25 @@ it("gives a longer word the room it needs from its neighbours, all on one line",
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
 });
 
-it("gives a longer word more of a phone's row of pictures, so none stands closer to its rim than the others", () => {
-  const words = ["Watchful", "Bold", "Unyielding"];
+it("gives every word of a phone's row of pictures the same room beside it, a short one as much as a long one", () => {
+  const words = ["Prowess", "Luminary", "Havoc", "Insight"];
   const line = tabs({
     label: "Boards",
     face: "under",
     phone: true,
-    chosen: "Bold",
+    chosen: "Havoc",
     choose: () => {},
-    choices: words.map((key) => ({ key, label: key, iconUrl: "/i.png" })),
+    choices: ["All", ...words].map((key) => ({ key, label: key, narrow: key === "All", iconUrl: "/i.png" })),
   });
   const placed = new UiLayout(
     () => ({ first: 0, held: null }),
     () => column([]),
-  ).place(row([line], { width: 344 }), 0, 0, 344, 54);
-  const { labelStrong } = APP_LOOK.type;
-  const shares = placed.children[0]!.children.map(({ width }, index) =>
-    (width / textWidth(words[index]!, { ...labelStrong, size: 12, line: 15 })).toFixed(3),
+  ).place(row([line], { width: 296 }), 0, 0, 296, 54);
+  const written = { ...APP_LOOK.type.labelStrong, size: 12, line: 15 };
+  const beside = placed.children[0]!.children.slice(1).map(
+    ({ width }, index) => (width - textWidth(words[index]!, written)) / 2,
   );
-  expect(shares).toEqual([shares[0], shares[0], shares[0]]);
-  expect(Number(shares[0])).toBeGreaterThan(1);
+  expect(Math.max(...beside) - Math.min(...beside)).toBeLessThan(1);
 });
 
 it("names a tab drawn as its icon alone", () => {

@@ -53,6 +53,7 @@ const UNDER = {
   narrow: { phone: 40, desktop: 70 },
   pad: [6, 4, 6, 4],
   phoneGap: 2,
+  phoneAir: 18,
 } as const;
 const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 4, 0, 4] } as const;
 const CROWDED = { from: 4, phone: 12 } as const;
@@ -129,7 +130,7 @@ export const tabsOf = (look: UiLook) => {
       const size = crowded ? CROWDED.phone : letters[at];
       const written = { ...type.labelStrong, size, line: size + 3 };
       const word = text(choice.label, written, fainter(ink, strength), { lines: 1 });
-      const share = phone && pictured ? textWidth(choice.label, written) : 1;
+      const share = phone && pictured ? textWidth(choice.label, written) + UNDER.phoneAir : 1;
       return column(
         [
           choice.iconUrl !== undefined && image(choice.iconUrl, UNDER.picture, { opacity: strength }),
