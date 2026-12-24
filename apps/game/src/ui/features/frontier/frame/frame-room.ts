@@ -13,6 +13,8 @@ const useFrameRoomStore = create<FrameRoom>(() => ({ bar: 0, foot: 0 }));
 
 export const useFrameRoom = (): FrameRoom => useFrameRoomStore();
 
+export const onFrameRoomChanged = (changed: () => void): (() => void) => useFrameRoomStore.subscribe(changed);
+
 const markedIn = (surface: HTMLElement, mark: Readonly<Record<string, string>>): Element | null =>
   surface.querySelector(`[${Object.keys(mark)[0]}]`);
 

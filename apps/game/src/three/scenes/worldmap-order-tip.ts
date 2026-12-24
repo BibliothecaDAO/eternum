@@ -2,6 +2,7 @@ import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { stack, type UiBox } from "@/three/ui/ui-node";
 import type { UiViewStyle } from "@/three/ui/ui-view";
+import { onFrameRoomChanged } from "@/ui/features/frontier/frame/frame-room";
 import { isCoarsePointer } from "@/utils/pointer";
 import type { HexPosition } from "@bibliothecadao/types";
 
@@ -22,6 +23,7 @@ export const lineSizeOnPage = (face: UiBox): { width: number; height: number } =
  */
 export class PointerOrderTip {
   private readonly shown: ReturnType<typeof openGameView>;
+  private readonly stopFollowingRoom = onFrameRoomChanged(() => this.refresh());
   private hex: HexPosition | null = null;
   private taken = false;
   /** A refused order's words, said at its tile in place of the tile's line until the pointer moves to another tile. */
@@ -132,6 +134,7 @@ export class PointerOrderTip {
   }
 
   dispose(): void {
+    this.stopFollowingRoom();
     this.shown.close();
   }
 }
