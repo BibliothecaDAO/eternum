@@ -31,7 +31,7 @@ export const HUD_SEATS = {
   quest: { phone: null, computer: seat("top", 0) },
   visitors: { phone: seat("topLeft", 2), computer: seat("top", 0) },
   places: { phone: seat("bottom", 0), computer: seat("topRight", 0) },
-  boss: { phone: seat("top", 3), tablet: seat("topLeft", 1), computer: seat("top", 1) },
+  boss: { phone: seat("top", 3, "noArmyPicked"), tablet: seat("topLeft", 1), computer: seat("top", 1) },
   watching: { phone: seat("top", 4), computer: seat("top", 2) },
   minimap: { phone: null, computer: seat("bottomLeft", 0) },
   armies: { phone: seat("bottom", 1, "noArmyPicked"), computer: seat("bottom", 0) },
