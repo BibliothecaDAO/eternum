@@ -100,25 +100,39 @@ describe("the Veil boss's card", () => {
     expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
   });
 
-  it("gives the fight its place before an army, and keeps today's power and what beating it wins", () => {
+  const press = (name: string) =>
+    act(() =>
+      buttons()
+        .find((button) => button.getAttribute("aria-label") === name)!
+        .click(),
+    );
+  const showsItsWorthBehindTheQuestionMark = () => {
+    expect(rows()).toEqual([]);
+    press(TARGET_MARKS.VeilBoss.word);
+    expect(rows()[0]).toContain("30,000");
+    expect(rows()[1]).toContain(veilBoss.powerOf.Hydra(30));
+    expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
+    press(wordTable.close);
+    expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
+  };
+
+  it("keeps today's power over a phone's fight, and what beating it wins behind the question mark", () => {
     show({
       army,
       fight: { troopsLost: 180, guardLeft: 0 },
       verb: { kind: "attack", stamina: 30, onAttack: () => {} },
     });
-    expect(rows()).toEqual([]);
     expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
     expect(dialog().textContent).toContain(veilBoss.powerOf.Hydra(18));
-    expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
+    showsItsWorthBehindTheQuestionMark();
   });
 
-  it("offers the attack of the army that stands beside it, warning only of a fight that would not beat it", () => {
+  it("forecasts and offers the attack of the army that stands beside it with none picked", () => {
     const attack = { kind: "attack" as const, stamina: 50, onAttack: vi.fn() };
     const outcome = () => dialog().querySelector("[data-fight-outcome]")?.textContent;
     show({ besideArmy: army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
-    expect(rows()).toHaveLength(3);
-    expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
-    expect(outcome()).toBeUndefined();
+    expect(outcome()).toBe(wordTable.fightResult.victory);
+    showsItsWorthBehindTheQuestionMark();
     act(() => buttons().at(-1)!.click());
     expect(attack.onAttack).toHaveBeenCalledOnce();
 
@@ -128,12 +142,6 @@ describe("the Veil boss's card", () => {
 
   it("opens the rest of its rules behind the question mark, and comes back to the card", () => {
     show({});
-    const press = (name: string) =>
-      act(() =>
-        buttons()
-          .find((button) => button.getAttribute("aria-label") === name)!
-          .click(),
-      );
     press(TARGET_MARKS.VeilBoss.word);
     const told = dialog().textContent!.replace(/\s+/g, "");
     for (const line of [veilBoss.against, veilBoss.grows(1_000, 2_000), veilBoss.outpost])

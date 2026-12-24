@@ -231,6 +231,14 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     const fightSides = host.querySelectorAll("[data-kit-sheet] [data-fight-side]");
     expect(fightSides).toHaveLength(2);
     expect(host.querySelector("[data-kit-sheet] [data-fight-outcome]")?.textContent).toBe(words.fight.armyHolds);
+    const pressNamed = (name: string) =>
+      act(() => host.querySelector<HTMLButtonElement>(`[data-kit-sheet] button[aria-label="${name}"]`)!.click());
+    expect(host.querySelector("[data-army-relics]")).toBeNull();
+    pressNamed(words.unitDetails.oaths);
+    expect(host.querySelector("[data-oath-effects]")?.textContent).toContain(words.pickEffect.battleDamageDealt);
+    expect(host.querySelector("[data-army-relics]")).not.toBeNull();
+    pressNamed(words.close);
+    expect(host.querySelector("[data-army-relics]")).toBeNull();
     const attackBtn = buttonSeen(host, words.attack)!;
     expect(attackBtn.disabled).toBe(false);
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
