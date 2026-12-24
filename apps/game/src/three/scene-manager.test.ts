@@ -69,7 +69,8 @@ describe("SceneManager transitions", () => {
     sceneManager._updateCurrentScene(SceneName.WorldMap);
     sceneManager.switchScene(SceneName.Hexception);
     expect(sceneManager.getRenderingScene()).toBe(SceneName.WorldMap);
-    expect(realm.prepareWhileFlying).toHaveBeenCalledOnce();
+    expect(realm.prepareWhileFlying).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(realm.prepareWhileFlying).toHaveBeenCalledOnce());
     expect(realm.setup).not.toHaveBeenCalled();
     expect(map.onSwitchOff).not.toHaveBeenCalled();
     flight.resolve(true);
@@ -94,10 +95,10 @@ describe("SceneManager transitions", () => {
     sceneManager.addScene(SceneName.Hexception, realm);
     sceneManager._updateCurrentScene(SceneName.WorldMap);
     sceneManager.switchScene(SceneName.Hexception);
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledOnce());
     flight.resolve(true);
     await flushTransitionWork();
     await flushTransitionWork();
-    expect(warn).toHaveBeenCalledOnce();
     expect(realm.setup).toHaveBeenCalledOnce();
     expect(sceneManager.getCurrentScene()).toBe(SceneName.Hexception);
     warn.mockRestore();
