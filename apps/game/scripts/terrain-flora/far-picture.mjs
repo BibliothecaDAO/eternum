@@ -16,7 +16,7 @@ export function farPicture(plant) {
     return { half, foot: least[1], tall: most[1] - least[1] };
   };
   const drawn = standing(plant.positions.map(seen));
-  return { frame: standing(plant.positions), pixels: spreadColour(sharpened(paint(plant, drawn))) };
+  return { frame: standing(plant.positions), pixels: spreadColour(sharpened(paint(plant, drawn), plant.look)) };
 }
 
 const seen = ([x, y, z]) => [
@@ -156,10 +156,10 @@ function settle(depth, colour, wide) {
   return pixels;
 }
 
-function sharpened(pixels) {
+function sharpened(pixels, { farLight = 1, farContrast = CONTRAST }) {
   const painted = pixels.filter(({ colour }) => colour);
   const middle = mean(painted.map(({ colour }) => colour));
-  const sharp = (colour) => mix(middle, colour, CONTRAST).map((value) => Math.max(0, value));
+  const sharp = (colour) => mix(middle, colour, farContrast).map((value) => Math.max(0, value * farLight));
   return pixels.map(({ cover, colour }) => ({ cover: cover * THIN_TIPS, colour: colour && sharp(colour) }));
 }
 

@@ -16,6 +16,7 @@ export const LOOKS = {
     trunk: { heights: [0, 0.1, 0.8], knownTo: 0.45 },
   },
   conifer: {
+    farContrast: 1.4,
     hearts: 1,
     heartSize: 0.8,
     tiers: 4,
@@ -32,5 +33,5 @@ export const LOOKS = {
     heartLight: 0.85,
     trunk: { heights: [0, 0.3, 1.25] },
   },
-  shrub: { hearts: 3, heartSize: 1.55, leaves: 9, leafSize: 1.3, heartLight: 0.85 },
+  shrub: { farLight: 1.28, hearts: 3, heartSize: 1.55, leaves: 9, leafSize: 1.3, heartLight: 0.85 },
 };
