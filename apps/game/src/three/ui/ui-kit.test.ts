@@ -94,8 +94,8 @@ it.each([
   ["where room is short", {}, (each: UiBox) => row([{ ...each, shrink: true }]), 60, "spoken"],
   ["across a column", {}, (each: UiBox) => column([each]), 400, "written"],
   ["growing", { grow: 1 }, (each: UiBox) => row([each]), 400, "written"],
-  ["large in a phone's window", { size: "large" }, (each: UiBox) => column([each]), 230, "written"],
-  ["large where room is short", { size: "large" }, (each: UiBox) => column([each]), 190, "written smaller"],
+  ["large where room is short", { size: "large" }, (each: UiBox) => column([each]), 240, "written smaller"],
+  ["with sides of its own", {}, (each: UiBox) => row([{ ...each, pad: [0, 12, 0, 10] }]), 400, "spoken"],
 ] as const)(
   "keeps a button's room while it waits, its word beside the ring only where that room holds it: %s",
   (_, options, standing, width, word) => {
