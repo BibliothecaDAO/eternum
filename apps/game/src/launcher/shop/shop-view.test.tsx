@@ -59,13 +59,13 @@ const directoryGames = vi.hoisted(() => ({
     status: string;
     clock_scale?: number;
     quest_bonus_percent?: number | null;
+    fragment_spends?: FragmentSpendCommand[];
     clock: { start_main_at: number; end_at: number };
     player_state?: {
       ancient_seal: boolean;
       welcome_pack: boolean;
       structures: never[];
       fragments: number | null;
-      fragment_spends?: FragmentSpendCommand[];
     };
   }[],
   isKnown: true,
@@ -248,7 +248,8 @@ const gameBeforeItsStart = (
   ...LIVE_GAME,
   status: "Registration",
   clock: { start_main_at: 9_000_000_000, end_at: 9_999_999_999 },
-  player_state: { ancient_seal: sealHeld, welcome_pack: false, structures: [], fragments, fragment_spends },
+  fragment_spends,
+  player_state: { ancient_seal: sealHeld, welcome_pack: false, structures: [], fragments },
 });
 
 const inFlight = (payment: { quoteId: string; hash: string | null; fragments: number; rail: string }) =>

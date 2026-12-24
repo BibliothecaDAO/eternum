@@ -9,6 +9,7 @@ import { STORE_PRODUCTS } from "@bibliothecadao/types";
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { prefilledCode } from "@/shell/play/seal-code";
 import type { ShopOrder } from "@/shell/shop/fragments-route";
 
 export type WantedPurchase =
@@ -21,6 +22,7 @@ export const wantedOrder = (order: ShopOrder): WantedPurchase =>
   typeof order === "number" ? { kind: "fragments", fragments: order } : order;
 
 const PARAM = "buy";
+const CODE_PARAM = "code";
 
 const keyOf = (wanted: WantedPurchase): string => {
   switch (wanted.kind) {
@@ -46,20 +48,23 @@ const FOR_SALE: readonly WantedPurchase[] = [
 ];
 const BY_KEY = new Map(FOR_SALE.map((wanted) => [keyOf(wanted), wanted]));
 
+const wantedIn = (search: string): WantedPurchase | null =>
+  BY_KEY.get(new URLSearchParams(search).get(PARAM) ?? (prefilledCode(search) === "" ? "" : "code")) ?? null;
+
 export const useWantedPurchase = () => {
   const { search } = useLocation();
   const navigate = useNavigate();
   const keep = useCallback(
     (key: string | null) => {
       const params = new URLSearchParams(search);
-      if (key === null) params.delete(PARAM);
+      if (key === null) [PARAM, CODE_PARAM].forEach((param) => params.delete(param));
       else params.set(PARAM, key);
       navigate({ search: params.toString() }, { replace: true });
     },
     [navigate, search],
   );
   return {
-    wanted: BY_KEY.get(new URLSearchParams(search).get(PARAM) ?? "") ?? null,
+    wanted: wantedIn(search),
     want: useCallback((wanted: WantedPurchase) => keep(keyOf(wanted)), [keep]),
     forget: useCallback(() => keep(null), [keep]),
   };

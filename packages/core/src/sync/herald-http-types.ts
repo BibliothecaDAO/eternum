@@ -76,7 +76,6 @@ export interface HeraldPlayerGameState {
   structures: HeraldPlayerStructure[];
   today_quest?: HeraldPlayerQuest | null;
   fragments: number | null;
-  fragment_spends?: FragmentSpendCommand[];
   ancient_seal: boolean;
   eternal_glory?: string;
   skins?: readonly number[];
@@ -103,6 +102,7 @@ export interface HeraldGameDirectoryEntry {
   aspect_members?: Record<AspectId, number> | null;
   aspect_race?: HeraldAspectRace | null;
   quest_bonus_percent?: number | null;
+  fragment_spends?: FragmentSpendCommand[];
   player_state: HeraldPlayerGameState | null;
   realm_skin_enabled?: boolean;
   registration: HeraldGameRegistration | null;

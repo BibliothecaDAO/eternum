@@ -1,4 +1,3 @@
-import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
@@ -34,6 +33,7 @@ const useShopDay = () => {
     game,
     directory,
     player: entry?.player_state,
+    sold: new Set(entry?.fragment_spends),
     unreadMoments: moments.error,
     facts: {
       game,
@@ -50,7 +50,7 @@ const useShopDay = () => {
 };
 
 export const useVisitorShop = (want: (wanted: WantedPurchase) => void): ShopView => {
-  const { facts } = useShopDay();
+  const { facts, sold } = useShopDay();
   return useShopView({
     ...facts,
     moments: { ...facts.moments, data: NEWCOMER_OFFERS },
@@ -61,7 +61,7 @@ export const useVisitorShop = (want: (wanted: WantedPurchase) => void): ShopView
       welcome: false,
       fragments: 0,
       items: null,
-      sold: new Set(facts.sellsNow ? VISITOR_MAY_ASK : []),
+      sold,
     },
     hasPaid: false,
     buy: (order) => want(wantedOrder(order)),
@@ -72,7 +72,7 @@ export const useLauncherShop = (account: string, owner: string) => {
   const { search } = useLocation();
   const navigate = useNavigate();
   const awaitDirectoryBlock = useAwaitDirectoryBlock();
-  const { game, directory, player, unreadMoments, facts } = useShopDay();
+  const { game, directory, player, sold, unreadMoments, facts } = useShopDay();
   const payer = usePayer();
   const checkout = useShopCheckout({ account, game, webCheckout: allowsWebCheckout(), initialSelection: null });
   const next = nextOf(search);
@@ -95,7 +95,7 @@ export const useLauncherShop = (account: string, owner: string) => {
       welcome: player?.welcome_pack === true,
       fragments: player?.fragments ?? null,
       items: null,
-      sold: new Set(player?.fragment_spends ?? []),
+      sold,
     },
     hasPaid: checkout.hasDelivered,
     buy: checkout.open,
@@ -112,8 +112,6 @@ export const useLauncherShop = (account: string, owner: string) => {
     },
   };
 };
-
-const VISITOR_MAY_ASK = ["BuySeal", "BuyGiftSeal", "BuyItem"] as const satisfies readonly FragmentSpendCommand[];
 
 const refuseVisitor: SendShopOrder = () => Promise.reject(new Error("A visitor signs in before an order"));
 
