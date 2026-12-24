@@ -17,6 +17,7 @@ import {
   readDailyQuest,
   RESEARCH_ROWS,
   researchLevel,
+  VEIL_DEPTH,
 } from "@bibliothecadao/eternum";
 import {
   isDeepTile,
@@ -54,6 +55,7 @@ import { ACCOUNT_ITEM_MODELS, readAccountItems } from "../value/shop-items";
 import { type Opened, type OpeningContext, type OpeningMoment } from "./opening";
 import {
   accountProgress,
+  closesAs,
   openedMoments,
   reachedOnContext,
   siteAlertOfferDue,
@@ -95,7 +97,6 @@ const OPENING_MODELS = [
   "RingRules",
   "SliceRules",
 ] as const;
-const VEIL = 1;
 const RETRY_MS = 15_000;
 const skipAll = () => void skipTutorial();
 
@@ -159,13 +160,13 @@ export function useOpening(
     sameValue,
   );
   const line = useKept(activeLine, sameValue);
-  const lineMoment = line?.moment ?? null;
+  const lineCloses = line?.closesAs ?? null;
   const lineStatus = line?.status ?? null;
   const dismiss = useCallback(() => {
-    if (lineMoment === null) return;
+    if (lineCloses === null) return;
     if (lineStatus === "completed") clearConfirmedTutorial();
-    else void seeLine(lineMoment);
-  }, [lineMoment, lineStatus]);
+    else void seeLine(lineCloses);
+  }, [lineCloses, lineStatus]);
 
   return {
     opened: parts,
@@ -302,13 +303,17 @@ function readOpeningStep(
   const onState = reachedOnContext(ctx);
   const transition = canEvaluate ? stepTutorialMachine({ showing, confirmed, ctx, rules, seen }) : NO_TRANSITION;
   const isRead = canEvaluate && rules !== null;
-  return { onState, transition, activeLine: isRead ? activeLineOf(transition, rules) : null, isRead };
+  return { onState, transition, activeLine: isRead && ctx ? activeLineOf(transition, ctx, rules) : null, isRead };
 }
 
-const activeLineOf = (transition: TutorialTransition, rules: OpeningRules): TutorialDisplay | null => {
-  if (transition.confirmedMoment !== null) return { moment: transition.confirmedMoment, rules, status: "completed" };
-  if (transition.nextShowing !== null) return { moment: transition.nextShowing, rules, status: "showing" };
-  return null;
+const activeLineOf = (
+  { confirmedMoment, nextShowing }: TutorialTransition,
+  ctx: OpeningContext,
+  rules: OpeningRules,
+): TutorialDisplay | null => {
+  const moment = confirmedMoment ?? nextShowing;
+  if (moment === null) return null;
+  return { moment, rules, status: confirmedMoment === null ? "showing" : "completed", closesAs: closesAs(moment, ctx) };
 };
 
 function readOpeningContext(
@@ -354,9 +359,9 @@ function readOpeningContext(
       relicFillPress(relics, { useItem: canUseItem, shop: false }, army.ethereal, fillRelicsHeld)?.action === "use",
   );
   const besideSurfaceSpire = armies.some(
-    (army) => armyAtItsSpire(store, realm.game_id, army.explorerId, now)?.targetDepth === VEIL,
+    (army) => armyAtItsSpire(store, realm.game_id, army.explorerId, now)?.targetDepth === VEIL_DEPTH,
   );
-  const inVeil = armies.some((army) => army.ethereal === VEIL);
+  const inVeil = armies.some((army) => army.ethereal === VEIL_DEPTH);
   const inEthereal = armies.some((army) => army.ethereal !== undefined);
   const deep = store.get("DeepRules", { game_id: realm.game_id });
   const inDeep = Boolean(
@@ -463,7 +468,7 @@ function readVeilFight(
   armies: readonly DockArmy[],
   { boss, pickedId, now }: { boss: VeilBossStanding | null; pickedId: unknown; now: number },
 ): OpeningRules["veil"] {
-  const inVeil = armies.filter(({ ethereal }) => ethereal === VEIL);
+  const inVeil = armies.filter(({ ethereal }) => ethereal === VEIL_DEPTH);
   if (inVeil.length === 0) return undefined;
   if (!boss || boss.beaten) return { boss: undefined };
   const picked = inVeil.filter(({ explorerId }) => explorerId === Number(pickedId));

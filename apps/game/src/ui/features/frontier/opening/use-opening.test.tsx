@@ -22,6 +22,7 @@ import { useOpeningStore } from "./opening-store";
 import { useOpening } from "./use-opening";
 
 let root: ReturnType<typeof createRoot> | null = null;
+let closeLesson: () => void = () => undefined;
 beforeEach(() => {
   localStorage.clear();
   useOpeningStore.setState({ ...useOpeningStore.getInitialState(), loaded: true }, true);
@@ -44,7 +45,9 @@ const playLessons = ({ store, startsAt }: LabScenario, seen: readonly string[] =
   let line: ReturnType<typeof useOpening>["line"] = null;
   const Lessons = () => {
     const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
-    line = useOpening(readExpeditionRules(store, 1)!, realm).line;
+    const opening = useOpening(readExpeditionRules(store, 1)!, realm);
+    line = opening.line;
+    closeLesson = opening.dismiss;
     useMarkMapLesson(line);
     return null;
   };
@@ -149,6 +152,23 @@ it("tells what the way down costs while an army stands beside the player's Surfa
   expect(line).toMatchObject({ moment: "spire", status: "showing" });
   expect(line.rules.veil).toBeUndefined();
   expect(OPENING.spire.actsWhen(line.rules)).toBe(false);
+});
+
+it("still teaches the boss in the Veil to a player who closed the Spire's warning, and says the warning once", () => {
+  const warned = playLessons(etherealDepthsScenario(), [...EARLIER_LESSONS, "explore", "attack"]);
+  expect(warned()).toMatchObject({ moment: "spire", status: "showing" });
+  act(() => closeLesson());
+  expect(warned()?.moment).not.toBe("spire");
+  const closed = [...useOpeningStore.getState().seen];
+  act(() => root!.unmount());
+  const inTheVeil = playLessons(
+    bossFight({ army: 2_000, boss: 10_000, level: RealmLevels.Settlement }).scenario,
+    closed,
+  );
+  expect(inTheVeil()).toMatchObject({ moment: "spire", status: "showing" });
+  expect(words.opening.sights.spire(inTheVeil()!.rules)).toBe(words.opening.veilNeeds.castle);
+  act(() => closeLesson());
+  expect(inTheVeil()?.moment).not.toBe("spire");
 });
 
 it("lights the first enemy only for an army that wins against it", () => {

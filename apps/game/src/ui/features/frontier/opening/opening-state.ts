@@ -9,6 +9,7 @@ export interface TutorialDisplay {
   readonly moment: OpeningMoment;
   readonly rules: OpeningRules;
   readonly status: TutorialDisplayStatus;
+  readonly closesAs: string;
 }
 
 export const reachedOnContext = (ctx: OpeningContext | null): OpeningMoment[] =>
@@ -51,6 +52,14 @@ const comesFirst = (moment: OpeningMoment, ctx: OpeningContext): boolean => {
   return "comesFirstWhen" in entry && entry.comesFirstWhen(ctx);
 };
 
+export const closesAs = (moment: OpeningMoment, ctx: OpeningContext): string => {
+  const entry = OPENING[moment];
+  return "closesAs" in entry ? entry.closesAs(ctx) : moment;
+};
+
+const isClosed = (moment: OpeningMoment, ctx: OpeningContext, seen: ReadonlySet<string>): boolean =>
+  seen.has(moment) || seen.has(closesAs(moment, ctx));
+
 export const activeOpeningMoment = (
   ctx: OpeningContext | null,
   rules: OpeningRules | null,
@@ -59,7 +68,10 @@ export const activeOpeningMoment = (
   if (ctx === null || rules === null || seen.has(TUTORIAL_SKIPPED)) return null;
   const due = OPENING_MOMENTS.filter(
     (moment) =>
-      !seen.has(moment) && !skipsVeteran(moment, ctx) && OPENING[moment].showsWhen(ctx) && isReady(moment, rules),
+      !isClosed(moment, ctx, seen) &&
+      !skipsVeteran(moment, ctx) &&
+      OPENING[moment].showsWhen(ctx) &&
+      isReady(moment, rules),
   );
   return due.find((moment) => comesFirst(moment, ctx)) ?? due[0] ?? null;
 };
@@ -91,7 +103,7 @@ export function stepTutorialMachine(input: {
   const nextShowing = activeOpeningMoment(ctx, rules, new Set([...seen, ...newlyCompleted]));
   const isInterrupted = nextShowing !== null && comesFirst(nextShowing, ctx);
   const stillShows =
-    showing !== null && !seen.has(showing) && OPENING[showing].showsWhen(ctx) && isReady(showing, rules);
+    showing !== null && !isClosed(showing, ctx, seen) && OPENING[showing].showsWhen(ctx) && isReady(showing, rules);
   if (stillShows && !isInterrupted) return { nextShowing: showing, confirmedMoment: null, newlyCompleted };
   return { nextShowing, confirmedMoment: null, newlyCompleted };
 }

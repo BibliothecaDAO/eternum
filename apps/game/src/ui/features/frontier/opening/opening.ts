@@ -57,6 +57,7 @@ interface OpeningEntry {
   readonly readyWhen?: (rules: OpeningRules) => boolean;
   readonly actsWhen?: (rules: OpeningRules) => boolean;
   readonly comesFirstWhen?: (ctx: OpeningContext) => boolean;
+  readonly closesAs?: (ctx: OpeningContext) => string;
 }
 
 export const canWin = (fight: { attacks: number | null } | undefined): boolean => typeof fight?.attacks === "number";
@@ -174,6 +175,7 @@ export const OPENING = {
     completesWhen: (ctx) => ctx.hasBeatenBoss,
     actsWhen: (rules) => canWin(rules.veil?.boss),
     comesFirstWhen: (ctx) => ctx.besideSurfaceSpire && !ctx.inVeil,
+    closesAs: (ctx) => (ctx.inVeil ? "spire" : "spire-way-down"),
   },
   shop: {
     icon: "fragment",
