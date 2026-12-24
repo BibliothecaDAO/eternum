@@ -60,6 +60,9 @@ const namesIn = (within: Element, only = "") =>
 const tipOf = (card: Element) => card.querySelector('[role="tooltip"]')!.textContent;
 const refusalIn = (host: HTMLElement) => host.querySelector('[data-build-chosen] [role="status"]')?.textContent;
 
+const footPrice = (host: HTMLElement) =>
+  [...host.querySelectorAll('[data-build-chosen] [role="img"]')].map((part) => part.getAttribute("aria-label"));
+
 const pickedPrice = (host: HTMLElement) => {
   const price = host.querySelector('[data-build-card][aria-pressed="true"] [data-build-price]');
   const named = [...(price?.querySelectorAll('[role="img"]') ?? [])].map((part) => part.getAttribute("aria-label"));
@@ -418,6 +421,7 @@ describe("the build sheet", () => {
       act(() => lockedButton.click());
       expect(refusalIn(sheet.host)).toBe(`Unlocks at ${rankName(buildingOpensAtLevel(category))}`);
       expect(pickedPrice(sheet.host)).toBe(costLine(expected));
+      expect(footPrice(sheet.host)).not.toContain(costLine(expected));
     }
     sheet.close();
   });
@@ -461,6 +465,7 @@ describe("the build sheet", () => {
     expect(refusalIn(sheet.host)).toBeUndefined();
     expect(sheet.build()?.disabled).toBe(false);
     expect(pickedPrice(sheet.host)).toBe("2,000 Labor");
+    expect(footPrice(sheet.host)).toContain("2,000 Labor");
     sheet.close();
   });
 
