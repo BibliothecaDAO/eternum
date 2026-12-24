@@ -8,7 +8,7 @@ import sharp from "sharp";
 import { GEOMETRY_COMPRESSION } from "../shipped-model-rules.mjs";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const BASIS_FOLDER = resolve(appRoot, "public/basis-v2");
+const BASIS_FOLDER = resolve(appRoot, "public/basis-v3");
 const RGBA8_FORMAT = 13;
 const CLOTH_MASK = JSON.parse(readFileSync(resolve(appRoot, "src/three/materials/tripo-model-material.json"), "utf8"))
   .troop.clothMask;

@@ -39,6 +39,12 @@ ktx2Loader.load(
 );
 ```
 
+## Changed from the published files
+
+The transcoder's memory may grow to 64 MB, where the published file says 2 GB: a 32-bit browser sets the whole of it
+aside for every worker. The decoder in `/draco/1.5.7-64mb/` is lowered the same way. A file that changes goes in a new
+folder, so no browser keeps the old one.
+
 ## License
 
 [Apache License 2.0](https://github.com/BinomialLLC/basis_universal/blob/master/LICENSE)

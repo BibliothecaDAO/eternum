@@ -47,7 +47,7 @@ pnpm --dir apps/game dev --host 127.0.0.1 --port 4186
 
 Use a browser with working WebGL, accept the local development certificate, and verify there are no shader or model
 decode errors. `apps/game/src/three/utils/gltf-loader.ts` configures the Draco decoder, Meshopt decoder, and
-`/basis-v2/` KTX2 transcoder. Confirm their requests succeed in the target environment. For a cold production check,
+`/basis-v3/` KTX2 transcoder. Confirm their requests succeed in the target environment. For a cold production check,
 build the client with graphics debug mode disabled and run its preview server in a fresh browser context. Existing
 production assets can be verified without regenerating them.
 
