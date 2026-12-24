@@ -126,7 +126,7 @@ it("writes a long name whole on the plate that leads back from its page", () => 
 });
 
 it("names a player on their plate whole, with the rank their ring shows", () => {
-  const plate = { width: 164, phone: true };
+  const plate = { width: 164, most: 164, phone: true };
   show({
     name: "Aldric_of_the_Shore",
     line: "Hall",

@@ -6,13 +6,17 @@ import { plateOf } from "./plate";
 import { rankedFace } from "./ranked-face";
 import { smallestNameWidth, wholeNameOf } from "./whole-name";
 
+interface PlateSize {
+  width: number;
+  phone: boolean;
+}
+
 type WhoStands =
-  | { portraitUrl: string | null; tier: GloryTier | undefined; line: string }
-  | { arrowUrl: string; spoken: string };
+  | { portraitUrl: string | null; tier: GloryTier | undefined; line: string; plate: PlateSize & { most: number } }
+  | { arrowUrl: string; spoken: string; plate: PlateSize };
 
 export type NamePlateOptions = WhoStands & {
   name: string;
-  plate: { width: number; most?: number; phone: boolean };
   href: string;
   press: () => void;
 };
@@ -33,7 +37,8 @@ export const namePlateOf =
   (options: NamePlateOptions): UiBox => {
     const { name, plate, href, press } = options;
     const { type, tone } = look;
-    const { width: usual, most = usual, phone } = plate;
+    const { width: usual, phone } = plate;
+    const most = "most" in plate ? plate.most : usual;
     const at = phone ? "phone" : "desktop";
     const wholeName = wholeNameOf(look);
     const plateRow = (

@@ -8,6 +8,7 @@ import { orderShown } from "@/shell/play/order-intent";
 import { seasonPlayerHome } from "@/shell/season";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
 import { orderSign, placePicture, SIGN_PICTURE } from "@/three/constants/kit-pictures";
 import { VIEW_STYLE } from "@/three/ui/ui-kit";
@@ -110,6 +111,18 @@ it.each(SIZES.flatMap((screen) => Object.entries(NEWS).map(([name, news]) => ({ 
     expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();
   },
 );
+
+it.each(SIZES)("writes a ranked player's long name on one line at $width wide, whole on a computer", (screen) => {
+  const name = "WilhelminaOfTheNorthernGates";
+  const player = { ...FACTS.player!, name, tier: "legend" as const };
+  const written = laidOutLines(homeScreen({ ...FACTS, player }, screen), screen.width).filter(({ lines }) =>
+    lines[0]?.startsWith("Wilhelmina"),
+  );
+  expect(written).toHaveLength(1);
+  expect(written[0]!.lines).toHaveLength(1);
+  expect(written[0]!.size).toBeGreaterThanOrEqual(12);
+  if (!screen.phone) expect(written[0]!.lines).toEqual([name]);
+});
 
 it("says the player's place in the race under Season on a computer, and leaves it out on a phone", () => {
   const doors = inRace(1_240);
