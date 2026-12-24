@@ -361,7 +361,7 @@ it("numbers a board's rows with Glory alone, a row at 0 keeping its player", asy
   const members = [
     { rank: 1, owner: "0x510f", realm: 1, glory: 320 },
     { rank: 2, owner: SEALED_OWNER, realm: 7, glory: 260 },
-    { rank: 3, owner: "0x4c22", realm: 9, glory: 0 },
+    { rank: 3, owner: "0x6481", realm: 9, glory: 0 },
   ];
   roster.byAspect = { 1: { total: 3, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
   reads.directory = { data: { games: [] }, isError: false, isPending: false };
@@ -370,7 +370,7 @@ it("numbers a board's rows with Glory alone, a row at 0 keeping its player", asy
   try {
     await openBoard(container);
     const rows = () => [...container.querySelectorAll('[data-roster="0"] ol > li')];
-    await vi.waitFor(() => expect(rows()).toHaveLength(3));
+    await vi.waitFor(() => expect(rows()[2]?.textContent).toContain("Canzi"));
     expect(rows().map((row) => row.textContent?.match(/^\d+/)?.[0] ?? null)).toEqual(["1", "2", null]);
     expect(rows()[2]?.textContent).toContain("0");
   } finally {
