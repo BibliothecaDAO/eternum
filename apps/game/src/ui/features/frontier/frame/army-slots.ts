@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { MarkOptions } from "@/three/ui/parts/mark";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
@@ -17,6 +17,9 @@ const SLOT_GAP = 8;
 const TOKEN_GAP = 6;
 const TOKEN_WIDTH = 60;
 const TOKEN_PORTRAIT = 40;
+const LINE_BAR = 5;
+const LINE_FIGURE = 44;
+const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
 const TOKEN_BAR = 48;
 const KEPT_OATH = 14;
 
@@ -108,6 +111,84 @@ export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number
     },
   );
 };
+
+const troopOf = (icon: string | undefined): string | undefined => icon?.replace(/-t\d$/, "");
+
+const lineFigure = (look: HudLook, army: ArmyView): UiBox => {
+  const troop = troopOf(army.icon);
+  if (troop === undefined || !BUSTS.has(troop)) return markedPortrait(look, army, TOKEN_PORTRAIT, "topLeft");
+  return stack([image(`/images/kit/bust-${troop}.webp`, 46, { offset: [-3, -8] })], {
+    width: LINE_FIGURE,
+    height: TOKEN_PORTRAIT,
+    silent: true,
+  });
+};
+
+const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
+  const { type, tone } = look;
+  if (slot.kind === "open")
+    return kitOf(look).panel({
+      ...framedSlot({ key: slot.key, chosen: false, waiting: false, attributes: {} }),
+      face: slot.lit ? "primary" : "cell",
+      width,
+      height: LINE_HEIGHT,
+      align: "center",
+      justify: "center",
+      label: slot.filling ?? words.deployWord,
+      press: slot.deploy,
+      attributes: { ...keptOathsMark(slot), ...(slot.lit && { "data-lit": "" }) },
+      body: [
+        row([art("plus", 24), text(words.deployWord, type.strong, tone.ink, { lines: 1 })], {
+          gap: 4,
+          align: "center",
+        }),
+      ],
+    });
+  const across = width - LINE_FIGURE - 16;
+  return kitOf(look).panel({
+    ...framedSlot({ key: `army-${slot.id}`, chosen: slot.selected, waiting: slot.oathWaiting, attributes: {} }),
+    face: slot.selected ? "quiet" : "cell",
+    width,
+    height: LINE_HEIGHT,
+    pad: [0, 8, 0, 4],
+    justify: "center",
+    label: slot.label,
+    press: slot.pick,
+    attributes: { "data-side": slot.side, "aria-pressed": String(slot.selected) },
+    body: [
+      row(
+        [
+          lineFigure(look, slot),
+          column(
+            [
+              text(slot.troops, type.strong, tone.ink, { lines: 1 }),
+              row([{ ...staminaBar(slot.stamina, look, "good", LINE_BAR), grow: 1 }], { width: across }),
+            ],
+            { gap: 1, width: across },
+          ),
+        ],
+        { gap: 4, align: "center" },
+      ),
+    ],
+  });
+};
+
+const LINE_HEIGHT = 48;
+
+export const armyRow = (look: HudLook, slots: readonly SlotView[], width: number): UiBox =>
+  row(
+    slots.map((slot) => lineEntry(look, slot, width / slots.length)),
+    { width, element: part({ tag: "div", label: words.armies, attributes: { role: "navigation" } }) },
+  );
+
+export const armyLine = (look: HudLook, slots: readonly SlotView[], width: number): UiBox =>
+  kitOf(look).panel({
+    face: "strip",
+    width,
+    height: LINE_HEIGHT,
+    justify: "center",
+    body: [armyRow(look, slots, width)],
+  });
 
 export const armyStrip = (look: HudLook, slots: readonly SlotView[], width: number): UiBox => {
   const side = look.frame.notice + look.ends.notice + STRIP_PAD;

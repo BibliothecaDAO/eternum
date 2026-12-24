@@ -762,6 +762,9 @@ const tooFarFrom = (site: string) => `Too far from the ${site}`;
  */
 const VERSUS = "VS";
 const FIGHT_WORDS = {
+  willWin: "You will win",
+  willLoseArmy: "You will lose this army",
+  willHold: "The guard will survive",
   armyLost: "Your army is lost",
   pickArmy: "Select an army to attack with",
   slotRestarts: "Slot drops to 0 stamina. Oaths stay until day end.",

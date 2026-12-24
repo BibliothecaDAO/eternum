@@ -1,11 +1,12 @@
 export type HudCorner = "topLeft" | "top" | "topRight" | "bottomLeft" | "bottom" | "bottomRight";
-export type Picked = "nothing" | "place" | "army";
+export type Picked = "nothing" | "place" | "army" | "foe";
 
 const SHOWS = {
   always: () => true,
   picked: (picked: Picked) => picked !== "nothing",
   nothingPicked: (picked: Picked) => picked === "nothing",
   armyPicked: (picked: Picked) => picked === "army",
+  noFoePicked: (picked: Picked) => picked !== "foe",
   noArmyPicked: (picked: Picked) => picked !== "army",
 };
 
@@ -34,12 +35,12 @@ export const HUD_SEATS = {
   boss: { phone: seat("top", 3, "nothingPicked"), tablet: seat("topLeft", 1), computer: seat("top", 1) },
   watching: { phone: seat("top", 4), computer: seat("top", 2) },
   minimap: { phone: null, computer: seat("bottomLeft", 0) },
-  armies: { phone: seat("bottom", 1, "noArmyPicked"), computer: seat("bottom", 0) },
-  tray: { phone: seat("bottom", 1, "armyPicked"), tablet: seat("bottomRight", 1, "armyPicked"), computer: null },
+  armies: { phone: seat("bottom", 1), computer: seat("bottom", 0) },
+  tray: { phone: seat("bottom", 2), tablet: seat("bottomRight", 2), computer: null },
   power: { phone: seat("bottom", 2, "noArmyPicked"), computer: seat("topLeft", 2) },
   visit: { phone: seat("bottom", 3), computer: seat("bottom", 1) },
   questCard: { phone: seat("top", 5), computer: seat("bottom", 2) },
-  lesson: { phone: seat("top", 1), tablet: seat("bottomLeft", 6), computer: seat("bottom", 3) },
+  lesson: { phone: seat("top", 1, "noFoePicked"), tablet: seat("bottomLeft", 6), computer: seat("bottom", 3) },
   notice: { phone: seat("bottom", 5), tablet: seat("bottomLeft", 5), computer: seat("bottom", 4) },
   chat: { phone: null, computer: seat("bottomRight", 1) },
   sheet: { phone: seat("bottom", 4), computer: seat("topRight", 9) },

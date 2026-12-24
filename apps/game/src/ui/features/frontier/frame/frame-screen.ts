@@ -22,6 +22,8 @@ import {
 import { barAcross } from "./top-bar";
 
 const GAP = 6;
+const LEAST_MARGIN = 8;
+const FOOT_BAR = 58;
 const UNDER_BAR_GAP = 8;
 const EDGE = 12;
 const BAR = 60;
@@ -322,8 +324,10 @@ const uprightFrame = (
   const menuAtTheTop = isMenuAtTheTop(view, seats);
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner);
   const under = column(bandOf(view, tops.filter(inside), inner, height), { gap: UNDER_BAR_GAP });
-  const foot = typing ? 0 : safe.bottom;
-  const edge = bandOf(view, feet.filter(onTheEdge), inner, height);
+  const foot = typing ? 0 : safe.bottom - LEAST_MARGIN;
+  const edge = bandOf(view, feet.filter(onTheEdge), width, height).map((node) =>
+    stack([{ ...column([node], { width }), offset: [-safe.left, 0] as const }], { width: inner, height: FOOT_BAR }),
+  );
   const topFoot = typing ? safe.top : barFoot + underNotice + heightWithin(under, inner) + UNDER_BAR_GAP;
   const free = height - keyboard - topFoot - foot - heightWithin(column(edge, { gap: GAP }), inner) - GAP;
   const sheetRoom = Math.max(free, Math.round(height * PAGE_SHARE));

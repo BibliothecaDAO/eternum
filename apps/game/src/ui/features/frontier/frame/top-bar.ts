@@ -15,6 +15,7 @@ const PLATE_HEIGHT = 48;
 const BAR_HEIGHT = 52;
 const BAR_SHADE = { height: 64, power: 0.86, beyond: 24 } as const;
 const SMALLEST_PHONE = 370;
+const NARROW_PLATE = 56;
 const SMALL_PHONE = 440;
 
 export interface DayView {
@@ -39,9 +40,9 @@ interface MenuButtonView {
 
 const barSizes = (width: number) =>
   width <= SMALLEST_PHONE
-    ? { icon: 15, pad: 2, side: 8, gap: 4, label: true }
+    ? { icon: 28, pad: 0, side: 4, gap: 6, label: true }
     : width <= SMALL_PHONE
-      ? { icon: 18, pad: 2, side: 10, gap: 4, label: false }
+      ? { icon: 30, pad: 2, side: 6, gap: 6, label: false }
       : { icon: 20, pad: 8, side: 14, gap: 8, label: false };
 
 type BarSizes = ReturnType<typeof barSizes>;
@@ -81,7 +82,8 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     face: "button",
     chosen: realmOpen,
     height: PLATE_HEIGHT,
-    pad: [0, 16, 0, 16],
+    pad: [0, 8, 0, 8],
+    width: width - sizes.side * 2 - 2 * (NARROW_PLATE + sizes.gap),
     align: "center",
     justify: "center",
     press,
@@ -90,6 +92,7 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     body: [
       row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store, style, sizes))], {
         align: "center",
+        gap: 8,
       }),
     ],
   });
@@ -97,8 +100,8 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
 
 const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes: BarSizes): UiBox =>
   row([art(store.icon, sizes.icon), text(store.value, style, storeColor(look, store.tone))], {
-    gap: 4,
-    height: 28,
+    gap: 2,
+    height: 34,
     align: "center",
     pad: [0, sizes.pad, 0, sizes.pad],
     element: {
@@ -141,7 +144,7 @@ export const dayPlate = (look: HudLook, { clock, open, press }: DayView, quest: 
     tip: dayTip(clock),
     iconUrl: iconUrl("sun"),
     size: "narrow",
-    tint: toneColor(look, clock.tone),
+    tint: clock.tone === "calm" ? undefined : toneColor(look, clock.tone),
     press,
     chosen: open,
     badge: quest?.waits ? { word: "1", label: quest.label, tint: "good" } : undefined,

@@ -57,7 +57,7 @@ export const useTrayView = (
       );
   if (nextOrder?.entityId === army.explorerId)
     return (look, _roll, width) => nextOrderTray(look, () => dropNextOrder("cancelled", army.explorerId), width);
-  if (!ordersAllowed || !openArmy) return null;
+  if (!ordersAllowed || !openArmy || stands) return null;
   return (look, roll, width, maxHeight) =>
     armyTray(
       look,

@@ -1,3 +1,4 @@
+import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { useQuery } from "@/hooks/helpers/use-query";
@@ -31,7 +32,7 @@ import type { HudNavForm } from "../hud/hud-places";
 import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
-import { armyStrip, tokenRow } from "./army-slots";
+import { armyLine, armyRow } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
 import { footBar, layerMenu, placeButtons, sideBar } from "./places";
@@ -150,8 +151,9 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const placePicked = useUIStore(
     (state) => state.entityActions.selectedEntityId !== null || state.selectedHex !== null,
   );
-  const armyPicked = desktop ? armies.some(({ explorerId }) => explorerId === selectedId) : tray !== null;
-  const picked = armyPicked ? "army" : placePicked ? "place" : "nothing";
+  const armyPicked = desktop && armies.some(({ explorerId }) => explorerId === selectedId);
+  const foePicked = useFoeBlockStore(({ block }) => block !== null);
+  const picked = foePicked ? "foe" : armyPicked ? "army" : placePicked ? "place" : "nothing";
 
   const openSeason = () => openSurface("season");
   const visit = useVisitView(props.home, shown);
@@ -241,11 +243,12 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                   {
                     places,
                     switcher: switchViews.switcher,
-                    armies: slots && tokenRow(look, slots.slots(rolling), width),
+                    armies:
+                      slots && armyRow(look, slots.slots(rolling), Math.min(width, 132 * slots.slots(rolling).length)),
                   },
                   width,
                 )
-            : slots && (({ width }) => armyStrip(look, slots.slots(rolling), width)),
+            : slots && (({ width }) => armyLine(look, slots.slots(rolling), width)),
           tray: tray ? ({ width, room }) => tray(look, rolling, width, room) : null,
           power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,

@@ -4,11 +4,11 @@ import { image, row, stack, type UiBox, type UiElement } from "../ui-node";
 import type { BadgeOptions } from "./badge";
 import { type PlaceWay, placePieceOf, slopeAcross } from "./place-piece";
 
-const GAP = 5;
-const PHONE = { height: 62, icon: 22, iconTop: 9, iconRise: 11, wordFoot: 25, wordRise: 13.5 } as const;
-const COMPUTER = { height: 84, icon: 30, iconTop: 13, iconRise: 14, wordFoot: 30, wordRise: 19.5 } as const;
+const GAP = -1;
+const PHONE = { height: 58, icon: 36, iconTop: 1, iconRise: 11, wordFoot: 21, wordRise: 13.5 } as const;
+const COMPUTER = { height: 72, icon: 46, iconTop: 2, iconRise: 14, wordFoot: 23, wordRise: 19.5 } as const;
 const COMPUTER_PIECE = 100;
-const HELD = { height: 96, room: 8 } as const;
+const HELD = { height: 72, room: 0 } as const;
 const ARROW = 11;
 
 export interface FootPlace {

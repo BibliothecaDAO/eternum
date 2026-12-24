@@ -4,7 +4,7 @@ import { type BadgeOptions, badgeOf } from "./badge";
 import { plateOf } from "./plate";
 
 const PIECES = { left: "placeLeft", middle: "placeMiddle", right: "placeRight" } as const;
-const SLOPE = 34 / 52;
+const SLOPE = 0;
 const FAINT = 0.6;
 const WORD = { size: 12, line: 15 } as const;
 
