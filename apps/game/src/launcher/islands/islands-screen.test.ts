@@ -134,6 +134,21 @@ it.each(SIZES)("leads back home from its own name, at $width wide", (screen) => 
 
 const everyBox = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(everyBox)];
 
+it.each(SIZES)("keeps a long failure notice off the page's edges at $width wide", (screen) => {
+  const layout = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  );
+  const failure = { line: "The shipping news of this harbour could not be read today, nor yesterday.", retry: vi.fn() };
+  for (const games of [FACTS.games, null]) {
+    const drawn = islandsScreen({ ...FACTS, games, failure }, screen, signsOverIslands);
+    const boxes = everyBox(layout.place(drawn, 0, 0, screen.width, screen.height));
+    const notice = boxes.find(({ node }) => node.element?.attributes?.role === "alert")!;
+    expect(notice.x).toBeGreaterThanOrEqual(8);
+    expect(notice.x + notice.width).toBeLessThanOrEqual(screen.width - 8);
+  }
+});
+
 it.each(SIZES)("keeps its list of games above the bar at $width wide", (screen) => {
   const layout = new UiLayout(
     () => ({ first: 0, held: null }),

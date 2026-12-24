@@ -158,10 +158,10 @@ interface Room {
 }
 
 const standAt = (node: UiBox, [x, y]: readonly [number, number], { width, top: highest, foot }: Room): UiBox => {
-  const size = sizeWithin(node, width);
+  const size = sizeWithin(node, width - 2 * EDGE);
   const left = within(x - size.width / 2, size.width, EDGE, width - EDGE);
   const top = within(y - size.height / 2, size.height, highest, foot);
-  return { ...node, offset: [left, top] };
+  return { ...node, width: size.width, offset: [left, top] };
 };
 
 const isAnyOpen = (games: IslandGames): boolean => ISLANDS.some((island) => games[island].length > 0);
