@@ -56,3 +56,24 @@
  		this.cacheLib = {};
  
  	}
+--- a/src/renderers/common/Bindings.js
++++ b/src/renderers/common/Bindings.js
+@@ -4,6 +4,9 @@
+ 
+ const _cacheKeyIds = [];
+ 
++const isUnnamed = ( { nodeUniform } ) => nodeUniform.node.name ? 0 : 1;
++const bySharedNameThenAge = ( a, b ) => isUnnamed( a ) - isUnnamed( b ) || a.nodeUniform.node.id - b.nodeUniform.node.id;
++
+ /**
+  * This renderer module manages the bindings of the renderer.
+  *
+@@ -165,7 +168,7 @@
+ 
+ 			if ( binding.isNodeUniformsGroup ) {
+ 
+-				binding.uniforms.sort( ( a, b ) => a.nodeUniform.node.id - b.nodeUniform.node.id );
++				binding.uniforms.sort( bySharedNameThenAge );
+ 
+ 				for ( const uniform of binding.uniforms ) {
+ 
