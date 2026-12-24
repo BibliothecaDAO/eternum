@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { onChainClock } from "@/testing/chain-clock";
+import { onGameSecond } from "@/testing/chain-clock";
 
 import { dayBounds } from "../hud/day-clock";
 import { RECORDED_DAY } from "../rollover/recorded-day-history";
@@ -12,7 +12,7 @@ import { readsSettled } from "@/testing/settles";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-beforeEach(() => onChainClock(RECORDED_DAY.openedAt));
+beforeEach(() => onGameSecond(RECORDED_DAY.openedAt));
 
 /**
  * Today's page of an earlier day, for a player who missed that day's end (owner, 10 Nov 2026: "I didnt get the recap

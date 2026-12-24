@@ -1,3 +1,4 @@
+import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import {
   getBuildingDisplayName,
   resolveBuildingModelSelection,
@@ -65,6 +66,7 @@ import { plotLookOn } from "@/three/managers/worldmap-interaction-palette";
 import { SceneManager } from "@/three/scene-manager";
 import { HexagonScene } from "@/three/scenes/hexagon-scene";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
+import { REALM_TERRAIN_LOOK } from "@/three/terrain/terrain-material";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import type { PreparedTerrainPage, TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 import {
@@ -333,7 +335,6 @@ export default class HexceptionScene extends HexagonScene {
   private localPresentationReady = true;
   // Presentable once the realm's first frame has been drawn behind the held map frame (see whenPresentable).
   private presentation: Promise<void> = Promise.resolve();
-  private resolveFirstFrame: (() => void) | undefined;
   // Store Zustand unsubscribe functions to clean up on destroy
   private storeUnsubscribes: (() => void)[] = [];
   // True from setup until switch-off. Store subscriptions fire in every scene, so a grid rebuild (and the
@@ -370,6 +371,7 @@ export default class HexceptionScene extends HexagonScene {
     this.proceduralTerrain = new ProceduralTerrain({
       compilePipelines: this.compilePipelines,
       scene: this.scene,
+      look: REALM_TERRAIN_LOOK,
     });
     this.scene.add(this.proceduralTerrain.object3d);
     this.mode = getGameModeConfig();
@@ -1167,11 +1169,6 @@ export default class HexceptionScene extends HexagonScene {
     return this.presentation;
   }
 
-  public onFrameRendered(): void {
-    this.resolveFirstFrame?.();
-    this.resolveFirstFrame = undefined;
-  }
-
   public isReadyToRender(): boolean {
     return this.localPresentationReady;
   }
@@ -1180,12 +1177,13 @@ export default class HexceptionScene extends HexagonScene {
     const generation = this.activeRealmGeneration;
     this.localPresentationReady = false;
     // A realm superseded before its first frame releases whoever waited on it.
-    this.resolveFirstFrame?.();
-    const firstFrame = new Promise<void>((resolve) => (this.resolveFirstFrame = resolve));
+    this.onFrameRendered();
     this.localPresentation = this.gridBuilds.whenBuilt().finally(() => {
       if (this.ownsRealmGeneration(generation)) this.localPresentationReady = true;
     });
-    this.presentation = this.localPresentation.then(() => firstFrame);
+    this.presentation = this.localPresentation.then(() =>
+      drawFirstTimeInSteps(this.scene, async () => this.ownsRealmGeneration(generation) && this.drawWithShadows()),
+    );
   }
 
   private advanceRealmGeneration(): number {
@@ -1990,6 +1988,11 @@ export default class HexceptionScene extends HexagonScene {
     }
   }
 
+  private drawPlantsSeen(): void {
+    const isNewView = this.proceduralTerrain.drawPropsSeenFrom(this.camera, this.mainDirectionalLight) !== null;
+    if (isNewView) markShadowCastersChanged();
+  }
+
   private updateSettlementPresentations(deltaTime: number): void {
     if (!this.isEntered) return;
     const structure = this.game.store.get("Structure", {
@@ -2027,6 +2030,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   update(deltaTime: number) {
+    this.drawPlantsSeen();
     super.update(deltaTime);
     this.words.follow(this.camera);
     if (this.animationsPaused) return;

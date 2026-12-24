@@ -33,9 +33,9 @@ import { MAP_MARKS } from "../map-marks";
 import { LAYER_BIOME_LOOKS } from "./layer-biomes";
 import { cellHash } from "./terrain-cell-hash";
 import { layerFloorAir } from "./terrain-mist-node";
-import { terrainHexEdgeDistance } from "./terrain-hex-node";
+import { hexEdgeDistanceFrom, terrainHexEdgeDistance } from "./terrain-hex-node";
 import { terrainWaveTile } from "./terrain-detail-tile";
-import { groundSurface, pavedVillageGround } from "./terrain-ground-node";
+import { groundSurface } from "./terrain-ground-node";
 import { riftGroundLook } from "./terrain-rift-node";
 import {
   TERRAIN_DEEP_WATER_DEPTH,
@@ -70,10 +70,11 @@ export interface WaterAir {
 export interface TerrainLook {
   tuftRelief: number;
   water: WaterAir | null;
-  land: "land" | "wildLand";
+  land: "land" | "realmLand" | "wildLand";
 }
 
 const MAP_TERRAIN_LOOK: TerrainLook = { tuftRelief: 0.022, water: null, land: "land" };
+export const REALM_TERRAIN_LOOK: TerrainLook = { ...MAP_TERRAIN_LOOK, land: "realmLand" };
 
 export function createTerrainMaterials(
   biomeMap: Texture,
@@ -353,6 +354,7 @@ const GROUND_MESH_INPUTS = {
     stone: attribute<"float">("terrainBasaltWeight", "float"),
     rift: attribute<"vec3">("terrainRift", "vec3"),
   }),
+  realmLand: wildLandInputs,
   wildLand: wildLandInputs,
   layer: () => layerInputs(null),
   layerRift: () => layerInputs(riftWithinTile(attribute<"vec3">("terrainRift", "vec3"))),
@@ -390,12 +392,18 @@ function createTerrainGroundMaterial(
   const { albedo, glow } = inputs.rift ? overRift(painted, inputs.rift, at, motion) : painted;
   const gloss = surface.get("gloss") as Node<"float">;
   const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
-  const quiet = mesh === "land" ? pavedVillageGround(villageMap, at) : float(0);
-  const ground = drawHexGrid(isLayer ? underLayerAir(albedo, inputs.top) : albedo, grid, quiet);
-  material.colorNode = mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground;
+  const hex = {
+    edge: hexEdgeDistanceFrom(surface.get("fromMiddle") as Node<"vec2">),
+    quiet: surface.get("paved") as Node<"float">,
+  };
+  const ground = drawHexGrid(isLayer ? underLayerAir(albedo, inputs.top) : albedo, grid, hex);
+  material.colorNode =
+    mesh === "land"
+      ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid, { edge: hex.edge, quiet: float(0) }))
+      : ground;
   material.roughnessNode = mix(inputs.roughness, 0.35, gloss);
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, (stone) => stone.glow) : glow;
-  material.outputNode = output.add(vec4(groundLightPool(albedo, groundLights.at(positionWorld)), 0));
+  material.outputNode = output.add(vec4(groundLightPool(albedo, atCorners(groundLights.at(positionWorld))), 0));
   material.normalNode = transformNormalToView(normalLocal.add(vec3(slope.x.negate(), 0, slope.y.negate())).normalize());
   return material;
 }
@@ -422,7 +430,10 @@ function underLayerAir(albedo: Node<"vec3">, top: Node<"float">): Node<"vec3"> {
 }
 
 function shadeTerrainSurface(baseColor: Node<"vec3">, grid: TerrainGrid): Node<"vec3"> {
-  return drawHexGrid(liftDarkSurface(baseColor), grid);
+  return drawHexGrid(liftDarkSurface(baseColor), grid, {
+    edge: terrainHexEdgeDistance(positionLocal.xz),
+    quiet: float(0),
+  });
 }
 
 function liftDarkSurface(baseColor: Node<"vec3">): Node<"vec3"> {
@@ -430,8 +441,12 @@ function liftDarkSurface(baseColor: Node<"vec3">): Node<"vec3"> {
   return baseColor.mul(baseLuminance.pow(-0.3));
 }
 
-function drawHexGrid(surfaceColor: Node<"vec3">, grid: TerrainGrid, quiet: Node<"float"> = float(0)): Node<"vec3"> {
-  const edgeDistance = terrainHexEdgeDistance(positionLocal.xz);
+function drawHexGrid(
+  surfaceColor: Node<"vec3">,
+  grid: TerrainGrid,
+  hex: { edge: Node<"float">; quiet: Node<"float"> },
+): Node<"vec3"> {
+  const { edge: edgeDistance, quiet } = hex;
   const pixelWidth = fwidth(edgeDistance).max(0.001);
   const border = smoothstep(0.004, pixelWidth.mul(MAP_MARKS.grid.widthPixels).add(0.004), edgeDistance).oneMinus();
   const luminance = surfaceColor.dot(vec3(0.2126, 0.7152, 0.0722));

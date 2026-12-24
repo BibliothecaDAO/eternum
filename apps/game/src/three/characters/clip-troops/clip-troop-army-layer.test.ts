@@ -75,6 +75,30 @@ describe("what level an army is", () => {
   });
 });
 
+describe("a sample of each troop", () => {
+  it("stands where it is shown, casts a shadow as an army does, and is kept unseen once hidden", async () => {
+    const scene = new Scene();
+    const template = fakeClipTroopTemplate(["idle", "run"]);
+    template.scene.add(new Mesh());
+    const layer = new ClipTroopArmyLayer(scene, undefined, { loadTemplate: async () => template });
+    layer.setShadowsEnabled(true);
+    await layer.prewarmTemplates([TroopType.Knight]);
+
+    layer.showSamples(new Vector3(3, 0, 4));
+    const [sample] = scene.children;
+    expect(scene.children).toHaveLength(1);
+    expect(sample!.position.toArray()).toEqual([3, 0, 4]);
+    expect(sample!.getObjectByProperty("castShadow", true)).toBeDefined();
+
+    layer.hideSamples();
+    expect(scene.children).toEqual([sample]);
+    expect(sample!.visible).toBe(false);
+
+    layer.dispose();
+    expect(scene.children).toEqual([]);
+  });
+});
+
 describe("how fast an army crosses the map", () => {
   it("moves a foot troop at its run stride times one cadence, and a horse or any other army at the map's pace", () => {
     for (const category of [TroopType.Knight, TroopType.Archer]) {

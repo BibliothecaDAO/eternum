@@ -118,7 +118,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const power = boss?.beaten && isMapView ? boss : null;
   const shop = own ? () => openSurface("shop") : undefined;
 
-  const stores = useStoreReadings(shown, rules, STORE_KINDS);
+  const [isTipOpen, setTipOpen] = useState(false);
+  const stores = useStoreReadings(shown, rules, isTipOpen, STORE_KINDS);
   useRolledStores(stores, roll);
   const shownBoons = useBoonsToday(shown);
   const storeCut = baneOn(shownBoons, "Worker");
@@ -274,6 +275,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       };
     },
     roll,
+    setTipOpen,
   );
   return desktop && isMapView ? <FrameMinimap /> : null;
 };

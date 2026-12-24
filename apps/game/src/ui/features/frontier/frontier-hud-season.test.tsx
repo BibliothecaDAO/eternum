@@ -150,7 +150,9 @@ it("keeps the extended season live past its old end and reloads its final day fr
   await boot(approved.oldEnd - 1);
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 10");
   await advance(approved.oldEnd);
-  expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 11");
+  await stateSettles(() =>
+    expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 11"),
+  );
   expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
   await boot(approved.oldEnd);
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 11");
@@ -160,7 +162,7 @@ it("keeps the extended season live past its old end and reloads its final day fr
   expect(host.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("Day 15");
   expect(host.textContent).not.toContain(wordTable.topBar.gameFinished);
   await advance(approved.end);
-  expect(host.textContent).toContain(wordTable.topBar.gameFinished);
+  await stateSettles(() => expect(host.textContent).toContain(wordTable.topBar.gameFinished));
   await boot(approved.end);
   expect(host.textContent).toContain(wordTable.topBar.gameFinished);
   expect(host.querySelector('button[aria-label="Today"]')).toBeNull();

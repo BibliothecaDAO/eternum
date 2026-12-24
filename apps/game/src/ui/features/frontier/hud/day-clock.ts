@@ -1,6 +1,8 @@
 import type { Tone } from "@/ui/design-system/kit/tone";
 import { dayOf, totalSeasonDays, type SeasonCalendar } from "@bibliothecadao/eternum";
 
+import { toShownMinute } from "./shown-minute";
+
 /** The last hour turns the dial and the clock line ember. */
 const LAST_HOUR_SECONDS = 3_600;
 
@@ -44,20 +46,26 @@ const OUTSIDE_THE_SEASON: DayClock = {
 export const dayElapsedShare = (clock: DayClock): number | undefined =>
   clock.shareLeft === undefined ? undefined : Math.min(1, Math.max(0, 1 - clock.shareLeft));
 
-export const dayClock = (calendar: SeasonCalendar, now: number): DayClock => {
+const readDayClock = (calendar: SeasonCalendar, now: number, toShown: (secondsLeft: number) => number): DayClock => {
   const today = dayOf(calendar, now);
   if (!today) return OUTSIDE_THE_SEASON;
   const tomorrow = dayOf(calendar, today.end);
-  const secondsLeft = today.end - now;
+  const secondsLeft = toShown(today.end - now);
   return {
     day: today.index + 1,
     endsAt: today.end,
     secondsLeft,
     tomorrowSeconds: tomorrow ? tomorrow.end - tomorrow.start : undefined,
-    shareLeft: secondsLeft / (today.end - today.start),
-    tone: dayTone(secondsLeft),
+    shareLeft: Math.min(1, secondsLeft / (today.end - today.start)),
+    tone: dayTone(today.end - now),
   };
 };
+
+export const dayClock = (calendar: SeasonCalendar, now: number): DayClock =>
+  readDayClock(calendar, now, (secondsLeft) => secondsLeft);
+
+export const shownDayClock = (calendar: SeasonCalendar, now: number): DayClock =>
+  readDayClock(calendar, now, toShownMinute);
 
 /**
  * Where today stands in the season (audit 10-27: its end and the days left were shown nowhere): today's number and the

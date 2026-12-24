@@ -5,7 +5,7 @@ import { memo, useEffect } from "react";
 
 import { configManager } from "@bibliothecadao/eternum";
 import { TickIds } from "@bibliothecadao/types";
-import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
+import { useCurrentBlockTimestamp, useReadingAtBlockTime } from "@/hooks/helpers/use-block-timestamp";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudPill } from "@/ui/design-system/kit/hud-elements";
 import { resolveGameClock } from "./game-clock-policy";
@@ -15,13 +15,23 @@ import { words } from "@/ui/design-system/kit/words";
 const useGameClockReading = () => {
   const { gameStartMainAt: startAt, gameEndAt: endAt } = useFactView(seasonClockView);
   const now = useCurrentBlockTimestamp();
-  const armyTickSeconds = configManager.getTick(TickIds.Armies);
-  const clock = resolveGameClock({ startAt, endAt, now, armyTickSeconds, gameOver: configManager.isGameOver() });
-  return { clock, endAt, now };
+  return { clock: gameClockAt(startAt, endAt, now), endAt, now };
 };
 
+const gameClockAt = (startAt: number | null, endAt: number | null, now: number) =>
+  resolveGameClock({
+    startAt,
+    endAt,
+    now,
+    armyTickSeconds: configManager.getTick(TickIds.Armies),
+    gameOver: configManager.isGameOver(),
+  });
+
 /** Whether the game has finished, as the top bar's clock says it (its Game finished pill). */
-export const useGameFinished = (): boolean => useGameClockReading().clock.phase === "finished";
+export const useGameFinished = (): boolean => {
+  const { gameStartMainAt: startAt, gameEndAt: endAt } = useFactView(seasonClockView);
+  return useReadingAtBlockTime((now) => gameClockAt(startAt, endAt, now).phase === "finished");
+};
 
 const URGENCY_CLASSES = ["urgency-border-warning", "urgency-border-critical", "urgency-border-final"];
 

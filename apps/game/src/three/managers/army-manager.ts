@@ -2897,6 +2897,14 @@ ${
     void this.clipTroopArmyLayer.prewarmTemplates();
   }
 
+  public showTroopSamples(position: Vector3): void {
+    this.clipTroopArmyLayer.showSamples(position);
+  }
+
+  public hideTroopSamples(): void {
+    this.clipTroopArmyLayer.hideSamples();
+  }
+
   public destroy() {
     if (this.isDestroyed) {
       console.warn("ArmyManager already destroyed, skipping cleanup");

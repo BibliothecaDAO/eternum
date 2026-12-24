@@ -57,3 +57,30 @@ it("shows every caster again when a frame fails", async () => {
 
   expect(seen()).toEqual(EVERYTHING);
 });
+
+it("draws what stands out of the camera's view too, and culls again after", async () => {
+  const { scene } = openingView();
+  const army = Object.assign(meshOf("army", new MeshStandardMaterial(), true), { frustumCulled: true });
+  const sky = Object.assign(meshOf("sky", new MeshStandardMaterial(), false), { frustumCulled: false });
+  scene.add(army, sky);
+  const culled: boolean[] = [];
+
+  await drawFirstTimeInSteps(scene, async () => culled.push(army.frustumCulled, sky.frustumCulled) > 0);
+
+  expect(new Set(culled)).toEqual(new Set([false]));
+  expect([army.frustumCulled, sky.frustumCulled]).toEqual([true, false]);
+});
+
+it("takes one frame for a view whose every kind of shadow was drawn before, and a step more for a new one", async () => {
+  const { scene, seen } = openingView();
+  await drawFirstTimeInSteps(scene, async () => true);
+  const frames: string[][] = [];
+  const draw = async () => frames.push(seen()) > 0;
+
+  await drawFirstTimeInSteps(scene, draw);
+  expect(frames.splice(0)).toEqual([EVERYTHING]);
+
+  scene.add(meshOf("gate", new MeshStandardMaterial({ alphaTest: 0.5 }), true));
+  await drawFirstTimeInSteps(scene, draw);
+  expect(frames).toEqual([EVERYTHING, [...EVERYTHING, "gate"]]);
+});

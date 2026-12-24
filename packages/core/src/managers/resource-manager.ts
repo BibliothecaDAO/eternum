@@ -83,7 +83,8 @@ const storesHold = (board: NativeRows["BoardRules"], level: number, stores: numb
   (castleStore(board, level) * BigInt(10_000 + stores * board.storage_step_bps)) / 10_000n;
 
 export class ResourceManager {
-  entityId: ID;
+  readonly entityId: ID;
+  private held: { revision: number; states: Map<ResourcesIds, ResourceState | undefined> } | null = null;
 
   constructor(
     private readonly store: NativeFactStore,
@@ -126,6 +127,14 @@ export class ResourceManager {
   public current(resourceId: ResourcesIds): ResourceState | undefined {
     if (!Number.isInteger(resourceId) || resourceId < 1 || resourceId > 58)
       throw new Error(`Invalid resource ${resourceId}`);
+    const revision = this.store.getRevision();
+    if (this.held?.revision !== revision) this.held = { revision, states: new Map() };
+    const { states } = this.held;
+    if (!states.has(resourceId)) states.set(resourceId, this.readCurrent(resourceId));
+    return states.get(resourceId);
+  }
+
+  private readCurrent(resourceId: ResourcesIds): ResourceState | undefined {
     if (!this.hasResources()) return undefined;
     const keys = { game_id: this.gameId, entity_id: this.storeId, resource_type: resourceId };
     const production = this.store.requireOrAbsent("ResourceProduction", keys);

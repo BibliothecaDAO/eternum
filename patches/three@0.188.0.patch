@@ -109,3 +109,23 @@
  		}
  
  		this._completeCompile( renderObject, pipeline );
+--- a/src/renderers/common/Pipelines.js
++++ b/src/renderers/common/Pipelines.js
+@@ -455,6 +455,8 @@
+ 	 */
+ 	_releasePipeline( pipeline ) {
+ 
++		if ( pipeline.isComputePipeline !== true ) return;
++
+ 		this.backend.destroyPipeline( pipeline );
+ 
+ 		this.caches.delete( pipeline.cacheKey );
+@@ -469,6 +471,8 @@
+ 	 */
+ 	_releaseProgram( program ) {
+ 
++		if ( program.stage !== 'compute' ) return;
++
+ 		const code = program.code;
+ 		const stage = program.stage;
+ 

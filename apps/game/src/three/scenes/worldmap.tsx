@@ -513,7 +513,6 @@ const actorOnHex = (entity: { army?: { id: ID }; structure?: { id: ID } }) => {
 // The entry's models took up to ~3 s to prepare on a phone stand-in (CPU 4×); a slower phone keeps headroom before the
 // doorway gives up waiting for them.
 const ENTRY_MODELS_WAIT_MS = 10_000;
-const FIRST_DRAW_FRAME_WAIT_MS = 1_000;
 const SCREEN_CORNERS = [
   [-1, -1],
   [1, -1],
@@ -4284,19 +4283,6 @@ export default class WorldmapScene extends WarpTravel {
     return !this.preparesOpeningView;
   }
 
-  private resolveDrawnFrame?: () => void;
-
-  private drawWithShadows(): Promise<boolean> {
-    this.mainDirectionalLight.shadow.needsUpdate = true;
-    return new Promise((resolve) => {
-      const framesStopped = setTimeout(() => resolve(false), FIRST_DRAW_FRAME_WAIT_MS);
-      this.resolveDrawnFrame = () => {
-        clearTimeout(framesStopped);
-        resolve(true);
-      };
-    });
-  }
-
   private async presentTerrain(phase: WorldmapWarpTravelPhase): Promise<void> {
     this.worldOriginLocked = true;
     if (
@@ -4316,19 +4302,37 @@ export default class WorldmapScene extends WarpTravel {
    */
   private async waitForEntryModels(): Promise<void> {
     this.armyManager.prepareCharacterRuntime();
-    const warming = this.warmsBehindTheDoorway() ? this.warmWhatPlayDrawsNext(0) : Promise.resolve();
+    const warming = this.warmBehindTheDoorway();
     if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS, warming)) === "timed-out") {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
     await this.compilePipelines(this.scene, this.scene);
     this.preparesOpeningView = false;
-    await drawFirstTimeInSteps(this.scene, () => this.drawWithShadows());
+    await this.drawFirstTimeWithWhatPlayBringsIn();
     markGameEntryMilestone("worldmap-models-ready");
   }
 
-  private warmsBehindTheDoorway(): boolean {
+  private async drawFirstTimeWithWhatPlayBringsIn(): Promise<void> {
+    const centre = this.getCameraGroundIntersection();
+    this.selectedHexManager.setPosition(centre.x, centre.z);
+    this.armyManager.showTroopSamples(centre);
+    try {
+      await drawFirstTimeInSteps(this.scene, () => this.drawWithShadows());
+    } finally {
+      this.showSelectedHexRing(useUIStore.getState().selectedHex);
+      this.armyManager.hideTroopSamples();
+    }
+  }
+
+  private async warmBehindTheDoorway(): Promise<void> {
+    if (!this.compilePipelines.blocksFrames?.()) return;
     const device = settledGraphics()?.device;
-    return Boolean(this.compilePipelines.blocksFrames?.()) && !(device && compilesSlowlyOnAPhone(device));
+    if (device && compilesSlowlyOnAPhone(device)) this.prepareRealmAhead();
+    else await this.warmWhatPlayDrawsNext(0);
+  }
+
+  private prepareRealmAhead(): void {
+    this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareAhead();
   }
 
   private async waitForLatestTerrainPresentation(): Promise<void> {
@@ -7271,7 +7275,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private async warmWhatPlayDrawsNext(stepGapMs: number): Promise<void> {
-    this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareAhead();
+    this.prepareRealmAhead();
     await this.runExploreAssetPrewarm(stepGapMs);
   }
 
@@ -7410,9 +7414,8 @@ export default class WorldmapScene extends WarpTravel {
     return today !== null && veilIsNear(today.end, now);
   }
 
-  public onFrameRendered(): void {
-    this.resolveDrawnFrame?.();
-    this.resolveDrawnFrame = undefined;
+  public override onFrameRendered(): void {
+    super.onFrameRendered();
     this.mapPlates.update(this.camera, window.innerWidth, window.innerHeight);
   }
 

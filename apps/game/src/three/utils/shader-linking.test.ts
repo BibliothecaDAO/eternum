@@ -33,3 +33,24 @@ it("waits for a shader that is drawn at once", () => {
   compile(null);
   expect(gl.getProgramParameter).toHaveBeenCalledOnce();
 });
+
+it("keeps a shader nothing draws with any more, so what wears it next is drawn at once", () => {
+  const createRenderPipeline = vi.fn();
+  const backend = {
+    createProgram: vi.fn(),
+    createRenderPipeline,
+    getRenderCacheKey: () => "",
+    needsRenderUpdate: () => false,
+  };
+  const pipelines = new Pipelines(backend, {}, { createProgram: vi.fn() });
+  const wearing = (vertexShader: string) => ({ getNodeBuilderState: () => ({ vertexShader, fragmentShader: "skin" }) });
+  const leaves = wearing("army");
+
+  const first = pipelines.getForRender(leaves);
+  pipelines.delete(leaves);
+
+  expect(pipelines.getForRender(wearing("army"))).toBe(first);
+  expect(createRenderPipeline).toHaveBeenCalledOnce();
+  pipelines.getForRender(wearing("beast"));
+  expect(createRenderPipeline).toHaveBeenCalledTimes(2);
+});

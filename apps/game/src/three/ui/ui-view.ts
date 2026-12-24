@@ -59,6 +59,7 @@ export interface UiViewStyle {
   focus: UiColor;
   scrollbar: UiColor;
   tip: (words: string) => UiNode;
+  tipTurned?: (isOpen: boolean) => void;
   onVoice?: (voice: UiVoice) => void;
   isStill?: () => boolean;
 }
@@ -1096,8 +1097,10 @@ export class UiView {
 
   private setTip(id: string | null): void {
     if (id === this.tipped) return;
+    const isTurned = (id === null) !== (this.tipped === null);
     this.tipped = id;
     this.stale = true;
+    if (isTurned) this.style.tipTurned?.(id !== null);
   }
 }
 

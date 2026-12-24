@@ -79,6 +79,8 @@ export interface SceneSetupContext {
   isCurrent: () => boolean;
 }
 
+const FIRST_DRAW_FRAME_WAIT_MS = 1_000;
+
 export interface LabelOver {
   foot: Vector3;
   height: number;
@@ -1316,6 +1318,25 @@ export abstract class HexagonScene {
   public whenPresentable(): Promise<void> {
     return Promise.resolve();
   }
+
+  private resolveDrawnFrame?: () => void;
+
+  public onFrameRendered(): void {
+    this.resolveDrawnFrame?.();
+    this.resolveDrawnFrame = undefined;
+  }
+
+  protected drawWithShadows(): Promise<boolean> {
+    this.mainDirectionalLight.shadow.needsUpdate = true;
+    return new Promise((resolve) => {
+      const framesStopped = setTimeout(() => resolve(false), FIRST_DRAW_FRAME_WAIT_MS);
+      this.resolveDrawnFrame = () => {
+        clearTimeout(framesStopped);
+        resolve(true);
+      };
+    });
+  }
+
   public abstract moveCameraToURLLocation(): void;
   public abstract onSwitchOff(nextSceneName?: SceneName): void;
 
