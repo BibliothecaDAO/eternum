@@ -46,7 +46,7 @@ import {
   labDayTurnSteps,
 } from "./steps/day-turn.mjs";
 import { STORES_GAME } from "./steps/stores.mjs";
-import { FIRST_WIN_SETS } from "./steps/first-win.mjs";
+import { FIRST_TEN_SETS, FIRST_WIN_SETS } from "./steps/first-win.mjs";
 import { LAB_AMBUSH_STEPS, LAB_AMBUSHED_DAY_STEPS } from "./steps/ambush.mjs";
 import {
   ASPECT_SETTLE_INVITED_STEPS,
@@ -212,6 +212,7 @@ const PICKED_ARMY_SHOWN = `JSON.stringify((() => {
 
 export const STEP_SETS = {
   ...FIRST_WIN_SETS,
+  ...FIRST_TEN_SETS,
   "army-stock": {
     game: FRONTIER,
     steps: [

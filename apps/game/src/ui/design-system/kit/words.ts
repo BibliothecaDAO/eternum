@@ -1131,6 +1131,7 @@ const OPENING_WORDS = {
     spire: spireSight,
   },
   winsIn: firstFightLine,
+  veilNeeds: VEIL_NEEDS,
   completed: {
     "season0-welcome": { title: "Standings opened", line: `Welcome to ${sharedWords.seasonName(FRONTIER_SEASON)}.` },
     barracks: { title: "Barracks built", line: "Knights are training now." },
