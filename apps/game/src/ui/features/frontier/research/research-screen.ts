@@ -96,7 +96,7 @@ const treeOf = (view: ResearchView, nodes: readonly TreeNode[], width: number, l
       key: node.key,
       rank: String(node.era),
       lane: node.branch,
-      card: (width) => nodeCard(node, width, view, look),
+      card: nodeCard(node, view, look),
     })),
     links: readResearchLinks(nodes),
   });
@@ -122,11 +122,10 @@ const rankMarks = (era: number, current: number): Record<string, string> => ({
   ...(era > current && { "data-era-locked": "" }),
 });
 
-const nodeCard = (node: TreeNode, width: number, view: ResearchView, look: HudLook): UiBox => {
+const nodeCard = (node: TreeNode, view: ResearchView, look: HudLook): UiBox => {
   const mark = markOf(node);
   const card = kitOf(look).card({
     title: node.name,
-    titleWithin: width,
     pictureUrl: iconUrl(node.icon),
     chosen: node.key === view.picked,
     press: () => view.pick(node.key),

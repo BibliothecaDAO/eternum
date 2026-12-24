@@ -15,10 +15,10 @@ export const treeSamples: PartSamples = ({ kit, look, width }) => {
       ],
       lanes: ["left", "right"],
       cards: [
-        { key: "a", rank: "first", lane: "left", card: () => card("Done") },
-        { key: "b", rank: "second", lane: "left", card: () => card("Ready") },
-        { key: "c", rank: "first", lane: "right", card: () => card("Done") },
-        { key: "d", rank: "second", lane: "right", card: () => card("Locked") },
+        { key: "a", rank: "first", lane: "left", card: card("Done") },
+        { key: "b", rank: "second", lane: "left", card: card("Ready") },
+        { key: "c", rank: "first", lane: "right", card: card("Done") },
+        { key: "d", rank: "second", lane: "right", card: card("Locked") },
       ],
       links: [
         { from: "a", to: "b", state: "ready" },

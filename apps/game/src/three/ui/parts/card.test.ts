@@ -133,19 +133,23 @@ it("writes a card's name in one weight, with a line under it or none", () => {
   expect(nameStyle()).toEqual(nameStyle("second row"));
 });
 
-it("steps a long name down until it stands clear of the card's rim, and never under 12 px", () => {
-  const name = "Watchtowers";
-  const styleAt = (titleWithin?: number) => {
-    const textsIn = (node: UiNode): UiText[] =>
-      node.kind === "text" ? [node] : node.kind === "box" ? node.children.flatMap(textsIn) : [];
-    return textsIn(card({ title: name, titleWithin, chosen: true, press: () => {} })).find(({ text }) => text === name)!
-      .style;
+it("keeps a long name 10 px clear of the card's rim, a step smaller where a word needs it and never under 12 px", () => {
+  const style = APP_LOOK.type.labelStrong;
+  const lettersIn = (at: UiPlaced): UiPlaced[] => (at.node.kind === "text" ? [at] : at.children.flatMap(lettersIn));
+  const nameAt = (title: string, width: number) => {
+    const placed = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => column([]),
+    ).place({ ...card({ title, press: () => {} }), width }, 0, 0, width, 100);
+    const [name] = lettersIn(placed);
+    expect(name!.x).toBeGreaterThanOrEqual(10);
+    expect(name!.x + name!.width).toBeLessThanOrEqual(width - 10);
+    return { size: (name!.node as UiText).style.size, lines: name!.height / style.line };
   };
-  const whole = styleAt();
-  const besideRims = (size: number) => textWidth(name, { ...whole, size }) + 20;
-  expect(whole.size).toBe(14);
-  expect(styleAt(besideRims(14)).size).toBe(14);
-  expect(styleAt(besideRims(14) - 1).size).toBe(13);
-  expect(styleAt(besideRims(12)).size).toBe(12);
-  expect(styleAt(40).size).toBe(12);
+  const besideRims = (words: string, size: number) => Math.ceil(textWidth(words, { ...style, size })) + 20;
+
+  expect(nameAt("Watchtowers", besideRims("Watchtowers", 14))).toEqual({ size: 14, lines: 1 });
+  expect(nameAt("Watchtowers", besideRims("Watchtowers", 13))).toEqual({ size: 13, lines: 1 });
+  expect(nameAt("Watchtowers", 40).size).toBe(12);
+  expect(nameAt("Tall Towers", besideRims("Tall Towers", 14) - 6)).toEqual({ size: 14, lines: 2 });
 });

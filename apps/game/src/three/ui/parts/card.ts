@@ -11,14 +11,11 @@ import {
   type UiElement,
   type UiNode,
   type UiPaint,
-  type UiTextStyle,
   withAlpha,
 } from "../ui-node";
-import { textWidth } from "../ui-type";
 
 interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   title: string;
-  titleWithin?: number;
   line?: string;
   pictureUrl?: string;
   pictureAt?: "top" | "side" | "plaque";
@@ -48,7 +45,6 @@ const OWN_TICK = 18;
 const PAD = 10;
 const PICTURE_CUT = 10;
 const LEAST_SIDE_PAD = 4;
-const CLEAR_OF_RIM = 10;
 const LEAST_TITLE = 12;
 const FOOT_GAP = 8;
 const HEAD_HEIGHT = 28;
@@ -172,24 +168,19 @@ export const cardsOf = (look: UiLook) => {
     return state === "locked" && !vivid ? lockedPicture(pictureUrl, size) : image(pictureUrl, size);
   };
 
-  const titleStyleIn = (title: string, width: number): UiTextStyle => {
-    const { size } = type.labelStrong;
-    const steps = Array.from({ length: size - LEAST_TITLE + 1 }, (_, less) => ({
-      ...type.labelStrong,
-      size: size - less,
-    }));
-    const isClear = (style: UiTextStyle) =>
-      title.split(" ").every((word) => textWidth(word, style) <= width - 2 * CLEAR_OF_RIM);
-    return steps.find(isClear) ?? steps.at(-1)!;
-  };
-
-  const wordsOf = (
-    { title, titleWithin = Infinity, line, foot, state }: UiCardOptions,
-    align: "start" | "center",
-  ): UiBox => {
+  const wordsOf = ({ title, line, foot, state }: UiCardOptions, align: "start" | "center"): UiBox => {
     return column(
       [
-        text(title, titleStyleIn(title, titleWithin), state === "locked" ? tone.muted : tone.ink, { align }),
+        column(
+          [
+            text(title, type.labelStrong, state === "locked" ? tone.muted : tone.ink, {
+              align,
+              leastSize: type.labelStrong.size,
+              leastBrokenSize: LEAST_TITLE,
+            }),
+          ],
+          { pad: [0, PAD - LEAST_SIDE_PAD, 0, PAD - LEAST_SIDE_PAD] },
+        ),
         line !== undefined && text(line, type.labelLight, tone.muted, { align }),
         foot && row([{ ...foot, grow: 1 }]),
       ],
