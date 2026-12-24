@@ -46,6 +46,10 @@ export class TerrainPropView {
     return true;
   }
 
+  distanceTo(x: number, y: number, z: number): number {
+    return Math.hypot(x - this.seenFrom.x, y - this.seenFrom.y, z - this.seenFrom.z);
+  }
+
   shows(x: number, y: number, z: number, radius: number, casts = false): boolean {
     const { sphere, shadowPerHeight } = this;
     sphere.radius = radius + REACH;

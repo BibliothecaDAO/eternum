@@ -50,3 +50,20 @@ it("grows a light tuft of the same nine blades in a third of the triangles", () 
   const triangles = (light: boolean) => trianglesOf(grow(light).geometry);
   expect([triangles(false), triangles(true)]).toEqual([27, 9]);
 });
+
+it("thins only a light meadow's far tufts, so its near grass stays whole", () => {
+  const seenFrom = (height: number, light: boolean) => {
+    const camera = new PerspectiveCamera(90, 1, 0.1, 200);
+    camera.position.set(0, height, 0);
+    camera.lookAt(0, 0, 0.001);
+    const view = new TerrainPropView();
+    view.lookFrom(camera, new DirectionalLight());
+    const meadow = grow(light);
+    meadow.drawSeenFrom(view);
+    return meadow.count;
+  };
+  expect(seenFrom(28, false)).toBe(900);
+  expect(seenFrom(28, true)).toBeGreaterThan(180);
+  expect(seenFrom(28, true)).toBeLessThan(230);
+  expect(seenFrom(3, true)).toBe(seenFrom(3, false));
+});

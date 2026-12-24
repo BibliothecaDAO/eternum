@@ -8,6 +8,7 @@ import {
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
+  MathUtils,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
@@ -28,11 +29,13 @@ import {
   instanceIndex,
   mix,
   mx_fractal_noise_float,
+  negateOnBackSide,
   positionLocal,
   positionWorld,
   smoothstep,
   texture,
   time,
+  transformNormalToView,
   uniform,
   uv,
   vec2,
@@ -43,7 +46,7 @@ import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial, ty
 
 import { atCorners } from "@/three/corner-shading";
 import { settledGraphics } from "@/three/render-profile";
-import { groundFractalNoise } from "@/three/terrain/ground-noise";
+import { groundFractalNoise, groundNoiseAt } from "@/three/terrain/ground-noise";
 import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
 import { queueInstanceUpdate } from "@/three/utils/instance-update-ranges";
 import { tint } from "@/three/utils/tint";
@@ -94,13 +97,6 @@ const tuftGeometry = (blades: number, height: number, spread: number, light: boo
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("tip", new Float32BufferAttribute(tips, 1));
-  geometry.setAttribute(
-    "normal",
-    new Float32BufferAttribute(
-      positions.map((_, index) => (index % 3 === 1 ? 1 : 0)),
-      3,
-    ),
-  );
   return geometry;
 };
 
@@ -131,12 +127,14 @@ export function growMeadow(
     .add(sin(time.mul(3.1).add(tuft.mul(1.7))).mul(0.25));
   material.positionNode = positionLocal.add(vec3(sway.mul(tip.mul(tip)).mul(uniform(look.height * 0.28)), 0, 0));
   const patch = smoothstep(-0.1, 0.5, mx_fractal_noise_float(positionWorld.xz.mul(0.35), 2));
-  const ripe = atCorners(mix(tint(look.tip), tint(look.dry), patch.mul(0.75).add(hash(tuft).mul(0.25))));
+  const ripeness = light ? attribute<"float">("ripeness", "float") : patch.mul(0.75).add(hash(tuft).mul(0.25));
+  const ripe = mix(tint(look.tip), tint(look.dry), ripeness);
   const tone = mix(tint(look.root), ripe, tip);
   material.colorNode = tone;
   const away = positionWorld.sub(cameraPosition).normalize();
   const through = away.dot(uniform(toSun.clone())).max(0).pow(3);
   material.emissiveNode = atCorners(ripe.mul(through.mul(uniform(look.shine)))).mul(tip.mul(tip));
+  material.normalNode = negateOnBackSide(transformNormalToView(vec3(0, 1, 0)));
   const spots: Matrix4[] = [];
   for (let tries = 0; tries < count * 4 && spots.length < count; tries++) {
     const turn = next() * Math.PI * 2;
@@ -153,21 +151,35 @@ export function growMeadow(
       ),
     );
   }
-  return new Meadow(tuftGeometry(9, look.height, look.height * 0.8, light), material, spots, look.height * 2);
+  return new Meadow(tuftGeometry(9, look.height, look.height * 0.8, light), material, spots, look.height * 2, light);
 }
+
+const ripenessAt = (x: number, z: number, own: number): number => {
+  const patch = groundNoiseAt(x * 0.35, z * 0.35) + groundNoiseAt(x * 0.7, z * 0.7) * 0.5;
+  return MathUtils.smoothstep(patch, -0.1, 0.5) * 0.75 + own * 0.25;
+};
+
+const FULL_GRASS_WITHIN = 14;
 
 class Meadow extends InstancedMesh {
   private readonly tufts: InstancedBufferAttribute;
+  private readonly ripeness: readonly number[];
+  private readonly ripenesses: InstancedBufferAttribute;
 
   constructor(
     geometry: BufferGeometry,
     material: MeshStandardNodeMaterial,
     private readonly spots: readonly Matrix4[],
     private readonly tuftRadius: number,
+    private readonly light: boolean,
   ) {
     super(geometry, material, spots.length);
     this.tufts = new InstancedBufferAttribute(new Float32Array(spots.length), 1);
     geometry.setAttribute("tuft", this.tufts);
+    const own = random(23);
+    this.ripeness = spots.map(({ elements }) => (light ? ripenessAt(elements[12]!, elements[14]!, own()) : 0));
+    this.ripenesses = new InstancedBufferAttribute(new Float32Array(spots.length), 1);
+    if (light) geometry.setAttribute("ripeness", this.ripenesses);
     this.receiveShadow = true;
     this.frustumCulled = false;
     this.name = "Meadow";
@@ -175,20 +187,29 @@ class Meadow extends InstancedMesh {
   }
 
   drawSeenFrom(view: TerrainPropView): void {
-    this.plant(([x, y, z]) => view.shows(x, y, z, this.tuftRadius));
+    this.plant(
+      ([x, y, z], tuft) =>
+        view.shows(x, y, z, this.tuftRadius) && !(this.light && this.isThinnedOut(tuft, view.distanceTo(x, y, z))),
+    );
   }
 
-  private plant(isDrawn: (at: readonly [number, number, number]) => boolean): void {
+  private isThinnedOut(tuft: number, distance: number): boolean {
+    return tuft / this.spots.length >= (FULL_GRASS_WITHIN / distance) ** 2;
+  }
+
+  private plant(isDrawn: (at: readonly [number, number, number], tuft: number) => boolean): void {
     this.count = 0;
     this.spots.forEach((spot, tuft) => {
       const [x, y, z] = spot.elements.slice(12) as [number, number, number];
-      if (!isDrawn([x, y, z])) return;
+      if (!isDrawn([x, y, z], tuft)) return;
       this.setMatrixAt(this.count, spot);
       this.tufts.setX(this.count, tuft);
+      this.ripenesses.setX(this.count, this.ripeness[tuft]!);
       this.count += 1;
     });
     queueInstanceUpdate(this.instanceMatrix, 0, this.count);
     queueInstanceUpdate(this.tufts, 0, this.count);
+    queueInstanceUpdate(this.ripenesses, 0, this.count);
   }
 }
 

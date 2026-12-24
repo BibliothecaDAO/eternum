@@ -183,6 +183,8 @@ function noiseOver(x: number, y: number, cellsAcross: number): readonly [number,
   ];
 }
 
+export const groundNoiseAt = (x: number, y: number): number => noiseOver(x, y, PAINTED_CELLS)[0];
+
 let paintedNoise: DataTexture | null = null;
 
 function paintedNoiseTexture(): DataTexture {
