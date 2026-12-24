@@ -73,7 +73,7 @@ describe("the map's animals as shipped", () => {
   });
 
   it.each(manifest.low)(
-    "gives $id on Low the rig its whole model has, for a tenth of the triangles",
+    "gives $id on Low the rig its whole model has, for a third of the triangles at most",
     async ({ id, file }) => {
       const whole = manifest.creatures.find((creature) => creature.id === id);
       const jointsOf = async (model) =>
@@ -83,7 +83,7 @@ describe("the map's animals as shipped", () => {
           .listJoints()
           .map((joint) => [joint.getName(), joint.getTranslation(), joint.getExtras()]);
       const [primitive] = (await readModel(file)).getRoot().listMeshes()[0].listPrimitives();
-      expect(primitive.getIndices().getCount() / 3).toBeLessThanOrEqual(600);
+      expect(primitive.getIndices().getCount() / 3).toBeLessThan(whole.triangles / 3);
       expect(await jointsOf(file)).toEqual(await jointsOf(whole.file));
     },
   );

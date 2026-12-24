@@ -70,6 +70,7 @@ export const lanternAnglerfish = {
   id: "lantern-anglerfish",
   profile: "angler",
   triangles: 5000,
+  lowTriangles: 1500,
   roughness: 0.45,
   sculpt: () => sculptSwimmer(anatomy),
   paint,

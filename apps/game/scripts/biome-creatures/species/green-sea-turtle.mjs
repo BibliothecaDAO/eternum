@@ -88,6 +88,7 @@ export const greenSeaTurtle = {
   id: "green-sea-turtle",
   profile: "turtle",
   triangles: 5000,
+  lowTriangles: 1500,
   roughness: 0.5,
   sculpt: () => sculptSwimmer(anatomy),
   paint,

@@ -131,6 +131,22 @@
   ],
   "low": [
     {
+      "id": "green-sea-turtle",
+      "profile": "turtle",
+      "file": "low/green-sea-turtle.glb",
+      "triangles": 1500,
+      "bytes": 21564,
+      "sha256": "7cf6140a20df9b090193fd3d8c751978ddf8b048921102f62317031610a4d31a"
+    },
+    {
+      "id": "lantern-anglerfish",
+      "profile": "angler",
+      "file": "low/lantern-anglerfish.glb",
+      "triangles": 1500,
+      "bytes": 20772,
+      "sha256": "802e87e01ab4262de405de227f053e08091e1f4ad1347392a7ecf71dded88e9a"
+    },
+    {
       "id": "moose",
       "profile": "moose",
       "file": "low/moose.glb",
@@ -153,6 +169,14 @@
       "triangles": 600,
       "bytes": 12732,
       "sha256": "92021113ff81278045df4fbcbd0283f2fc2c130ea8a1a85acab0a8b89c701561"
+    },
+    {
+      "id": "shore-crab",
+      "profile": "crab",
+      "file": "low/shore-crab.glb",
+      "triangles": 600,
+      "bytes": 15420,
+      "sha256": "a26dc8448b9eaa9f8643284913d14d06018206b7c51735fdd8c38df39ab21e63"
     }
   ]
 }
