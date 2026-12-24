@@ -121,6 +121,7 @@ import {
   tileRegion,
   wheelIntoView,
 } from "./shared.mjs";
+import { follow, HOME_LINK, openFromHome } from "./home-doors.mjs";
 import { shopShelfStep } from "./shop-shelf.mjs";
 
 const HOLLOW = layerName(2);
@@ -1046,25 +1047,12 @@ const resumeWithSkin = (family, icon) => {
 };
 
 const SKINS_DOOR = inThePlace('a[href="/cosmetics"]');
-const HOME_LINK = inThePlace('a[href="/"]');
-
-const follow = async (browser, link) => {
-  const shown = `JSON.stringify(document.querySelector(${JSON.stringify(link)}) !== null)`;
-  if (!(await readUntil(() => browser.read(shown), Boolean, EXIT_WAIT_MS))) return false;
-  browser.run(["click", link]);
-  return true;
-};
-
-const openTheSkins = async (browser) => {
-  if (browser.read("JSON.stringify(location.pathname)") !== "/") await follow(browser, HOME_LINK);
-  return follow(browser, SKINS_DOOR);
-};
 
 const equipFromHome =
   (skin, word, wornCards) =>
   async ({ browser, owner }) => {
     const left = await leaveByBack({ browser, owner });
-    if (!(await openTheSkins(browser))) return { left, missing: "home shows no way to the skins" };
+    if (!(await openFromHome(browser, SKINS_DOOR))) return { left, missing: "home shows no way to the skins" };
     const card = await readUntil(
       () => browser.read(`JSON.stringify(document.querySelector('[data-skin="${skin}"]') !== null)`),
       Boolean,
@@ -1094,7 +1082,7 @@ const ARMY_SKIN_LINES = [
 ];
 
 async function readTheArmySkins({ browser, extraScreenshot }) {
-  if (!(await openTheSkins(browser))) return { missing: "home shows no way to the skins" };
+  if (!(await openFromHome(browser, SKINS_DOOR))) return { missing: "home shows no way to the skins" };
   const read = [];
   for (const { paint, line } of ARMY_SKIN_LINES) {
     const card = `[data-army-skin="${paint}"]`;

@@ -3,6 +3,7 @@ import { VIEWPORT } from "../browser-session.mjs";
 import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
 import { inThePlace, PLAY_LINK } from "../player-entry.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
+import { follow, HOME_LINK, openFromHome } from "./home-doors.mjs";
 
 const SHELF_WAIT_MS = 15_000;
 const BAR_GAP = 12;
@@ -13,8 +14,7 @@ const PHONES = [
   { width: 384, height: 740 },
   { width: 390, height: 844 },
 ];
-const HOME_LINK = inThePlace('a[href="/"]');
-const SHOP_LINK = inThePlace('a[href="/shop"]');
+const SHOP_DOOR = inThePlace('a[href="/shop"]');
 
 const SHELF = `JSON.stringify((() => {
   const cards = [...document.querySelectorAll("[data-shop-page] [data-shop-pack]")];
@@ -38,15 +38,6 @@ const SHELF = `JSON.stringify((() => {
   };
 })())`;
 
-const follow = async (browser, link) => {
-  await readUntil(
-    () => browser.read(`JSON.stringify(document.querySelector(${JSON.stringify(link)}) !== null)`),
-    Boolean,
-    SHELF_WAIT_MS,
-  );
-  browser.run(["click", link]);
-};
-
 const resize = (browser, { width, height }) => browser.run(["set", "viewport", String(width), String(height)]);
 
 const turnTheWheel = (browser, { middle: [x, y] }, distance) =>
@@ -55,7 +46,7 @@ const turnTheWheel = (browser, { middle: [x, y] }, distance) =>
 async function readTheShelves({ browser, extraScreenshot }) {
   const own = { ...VIEWPORT };
   const sizes = own.width < DESKTOP_MIN_WIDTH ? PHONES : [own];
-  await follow(browser, SHOP_LINK);
+  if (!(await openFromHome(browser, SHOP_DOOR))) return { missing: "Home shows no way to the Shop" };
   const shelves = [];
   for (const size of sizes) {
     resize(browser, size);
@@ -69,6 +60,7 @@ async function readTheShelves({ browser, extraScreenshot }) {
       ...(await readUntilStill(() => browser.read(SHELF), SHELF_WAIT_MS)),
     });
     extraScreenshot(`shelf-${size.width}`);
+    if (!shelves.at(-1).middle) continue;
     turnTheWheel(browser, shelves.at(-1), TO_THE_END);
     await readUntil(
       () => browser.read(SHELF),
@@ -100,6 +92,7 @@ export const shopShelfStep = {
   play: readTheShelves,
   watchMs: 0,
   verify({ played }) {
+    if (played.missing) return failed(played.missing, played);
     const faults = played.shelves.map(shelfFault).filter(Boolean);
     return faults.length > 0 ? failed(faults.join("; "), played) : completed(played);
   },
