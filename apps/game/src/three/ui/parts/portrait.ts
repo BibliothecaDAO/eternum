@@ -2,7 +2,6 @@ import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 import { markOf, type MarkOptions } from "./mark";
 import type { MapSide } from "./map-label";
-import { rankedFace, type RankedRing } from "./ranked-face";
 
 type Corner = "topLeft" | "bottomLeft" | "bottomRight";
 
@@ -20,7 +19,7 @@ interface PortraitTip {
   chosen?: never;
 }
 
-type PortraitOptions = Partial<RankedRing> & {
+type PortraitOptions = {
   border?: UiTint;
   side?: MapSide;
   initial?: string;
@@ -37,7 +36,7 @@ export const portraitOf =
   (look: UiLook) =>
   (url: string | null, own: boolean, size = 28, options: PortraitOptions = {}): UiBox => {
     const { tone, type } = look;
-    const { border, side, initial, faded = false, marks, rank, ...asked } = options;
+    const { border, side, initial, faded = false, marks } = options;
     const tint = border ?? (own ? "accent" : undefined);
     const ring = look.disc.portrait[options.chosen ? "chosen" : "rest"];
     const rim = side || options.chosen || tint ? Math.max(2, Math.round(size * RIM_SHARE)) : ring.borderWidth!;
@@ -55,7 +54,6 @@ export const portraitOf =
           justify: "center",
         });
     const pressed = options.press || options.tip ? pressedBy(options) : undefined;
-    if (rank) return rankedFace(url, size, { ...asked, rank }, pressed);
     return stack(
       [
         column([], {

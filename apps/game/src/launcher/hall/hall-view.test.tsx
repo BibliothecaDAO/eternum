@@ -711,11 +711,10 @@ it("shows another player's Order from the running season", async () => {
 it("frames the player's name by their eternal Glory, their own and another's, and never one that is not known", async () => {
   const tierOf = (page: Element) =>
     page.querySelector("[data-player-name] [data-glory-tier]")?.getAttribute("data-glory-tier");
+  const player_state = { structures: [HAVOC_REALM], ancient_seal: false, eternal_glory: "20000000000000" };
   reads.games = [
-    {
-      ...LIVE_SEASON,
-      player_state: { structures: [HAVOC_REALM], ancient_seal: false, eternal_glory: "20000000000000" },
-    },
+    { ...LIVE_SEASON, game_id: 99, name: "rehearsal-4x", player_state: { ...player_state, eternal_glory: "0" } },
+    { ...LIVE_SEASON, player_state },
   ];
   const own = await openHall();
   await settled(() => expect(tierOf(own.page)).toBe("gold"));

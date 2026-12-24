@@ -11,6 +11,7 @@ import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { toast } from "@/ui/features/event-feed/notify";
 
+import { canIssueOrders } from "@/utils/can-issue-orders";
 import { extractReadableErrorMessage } from "@/utils/error-message";
 import { ATTACK_FORECAST_MODELS, configManager, DEEP_PAYOUT_MODELS, getStructureName } from "@bibliothecadao/eternum";
 import { words } from "@/ui/design-system/kit/words";
@@ -89,6 +90,7 @@ export const TileCard = ({
 }) => {
   const { setup, account } = useGame();
   const actor = useSelectedOwnArmy();
+  const mayOrder = useUIStore(canIssueOrders);
   const attack = useSiteAttack(actor);
   const siteTile = selected.tile.hexCoords;
   const readPlan = useCallback(
@@ -121,7 +123,7 @@ export const TileCard = ({
     });
   };
 
-  const verb: SiteVerb | null = siteVerb({
+  const order = siteVerb({
     hasArmy: actor !== null,
     blocked: plan.blocked,
     inReach: plan.inReach,
@@ -129,6 +131,7 @@ export const TileCard = ({
     stamina,
     attack: { stamina: plan.attackStamina, inFlight, refused, onAttack: attackSite },
   });
+  const verb: SiteVerb | null = order ?? (mayOrder ? { kind: "pickArmy" } : null);
 
   return (
     <SiteCardView
