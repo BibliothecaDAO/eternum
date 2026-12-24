@@ -24,16 +24,19 @@ const onEscapeKey = (event: KeyboardEvent) => {
   escapeClosers.at(-1)?.();
 };
 
-function closeOnEscape(closeOf: CloseOf): Close {
+function closeOnEscape(closeOf: CloseOf, layer: "above" | "beneath" = "above"): Close {
   const entry = () => closeOf()?.();
   if (escapeClosers.length === 0) window.addEventListener("keydown", onEscapeKey, true);
-  escapeClosers.push(entry);
+  if (layer === "above") escapeClosers.push(entry);
+  else escapeClosers.unshift(entry);
   return () => {
     const index = escapeClosers.lastIndexOf(entry);
     if (index !== -1) escapeClosers.splice(index, 1);
     if (escapeClosers.length === 0) window.removeEventListener("keydown", onEscapeKey, true);
   };
 }
+
+export const leavePageOnEscape = (leave: Close): Close => closeOnEscape(() => leave, "beneath");
 
 type SheetHistoryState = { kitSheets?: string[] } | null;
 
