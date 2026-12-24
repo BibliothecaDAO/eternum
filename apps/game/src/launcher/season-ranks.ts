@@ -16,7 +16,10 @@ const ranksIn = (roster: Roster): ReadonlyMap<string, Rank | undefined> => {
   const read = ranksOfRoster.get(roster);
   if (read) return read;
   const ranks = new Map(
-    roster.members.map((member) => [normalizeLeaderboardAddress(member.owner), gloryRankOf(member.eternal_glory)]),
+    roster.members.flatMap(({ owner, eternal_glory }) => {
+      const player = normalizeLeaderboardAddress(owner);
+      return player === null ? [] : [[player, gloryRankOf(eternal_glory)] as const];
+    }),
   );
   ranksOfRoster.set(roster, ranks);
   return ranks;
@@ -27,8 +30,8 @@ export const useSeasonRanks = (): ReadRank => {
   const season = useMemo(() => games && chooseSeason(games, true), [games]);
   const rosters = useAllAspectRosters(season && isAspectSeason(season) ? gameRefOf(season) : null);
   return (account) => {
-    if (account === null) return undefined;
     const player = normalizeLeaderboardAddress(account);
+    if (player === null) return undefined;
     return rosters.flatMap(({ data }) => (data ? [ranksIn(data).get(player)] : [])).find((rank) => rank !== undefined);
   };
 };
