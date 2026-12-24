@@ -2748,7 +2748,8 @@ export default class WorldmapScene extends WarpTravel {
         this.sayRefusalTo(this.selectedArmyId(), hexCoords, () => words.orderRefusal[BEYOND_REACH.reason]);
       return true;
     } else if (order === "pin" && !this.hudCarriesOrderVerb()) {
-      this.openOrderPreview(hexCoords);
+      if (this.isFrontierHud()) this.openTargetCardForSelectedArmy(contractHexOf(hexCoords));
+      else this.openOrderPreview(hexCoords);
     } else if (order === "pin") {
       // The tile becomes the order's target: its path and costs show, and the HUD's verb runs it.
       const contract = Position.fromNormalized({ x: hexCoords.col, y: hexCoords.row }).getContract();

@@ -366,6 +366,21 @@ describe("a tap on a lit tile beside the realm selected", () => {
 const verbOf = (host: HTMLElement, words: string) =>
   [...host.querySelectorAll("button")].find((button) => button.textContent === words)!;
 
+it("on a computer in Frontier, a click on a beaten site the army can walk onto opens its card for the army, no box", () => {
+  screen(true);
+  const { scene, sent } = worldMap(true);
+  const selected: unknown[] = [];
+  Object.assign((scene as unknown as { state: object }).state, {
+    selectOnMap: (intent: unknown) => selected.push(intent),
+  });
+
+  expect(scene.answerTapWithSelectedOrder(BESIDE)).toBe(true);
+
+  const { x: col, y: row } = Position.fromNormalized({ x: BESIDE.col, y: BESIDE.row }).getContract();
+  expect(selected).toEqual([{ kind: "army", entityId: ARMY, tile: { col, row } }]);
+  expect([usePopoverStore.getState().surface, sent]).toEqual([null, []]);
+});
+
 describe("an open preview whose order changes before its verb is pressed", () => {
   beforeEach(() => screen(false));
 

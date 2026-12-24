@@ -4,7 +4,6 @@ import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import type { Price } from "@/ui/design-system/kit/price-faces";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { formatGain, formatShortChange } from "@bibliothecadao/types";
@@ -12,14 +11,14 @@ import { formatGain, formatShortChange } from "@bibliothecadao/types";
 import type { DockArmy } from "../hud/dock-armies";
 import { type MapSiteKind, mapSite, wellRefillLands } from "./map-site-plan";
 import { STAMINA_SEGMENT } from "@/tokens";
-import { pricesOf } from "./site-card-screen";
+import { type MoveAction, moveButton } from "./move-action";
 
 export type SiteTaker = { art: IconMeaning; label: string; tiles: number; nearest: boolean };
 
 export type SiteAction =
   | { kind: "refused"; line: string }
   | { kind: "use"; busy: string | undefined; onUse: () => void }
-  | { kind: "move"; prices: readonly Price[]; onMove: () => void };
+  | ({ kind: "move" } & MoveAction);
 
 export interface MapSiteCardFacts {
   kind: MapSiteKind;
@@ -64,11 +63,7 @@ const siteButton = (action: SiteAction, look: HudLook): UiNode | null => {
   if (action.kind === "refused") return null;
   return action.kind === "use"
     ? kitOf(look).button(words.use, action.onUse, { kind: "primary", busy: action.busy })
-    : kitOf(look).button(words.move, action.onMove, {
-        kind: "primary",
-        iconUrl: iconUrl("move"),
-        end: pricesOf(action.prices, look),
-      });
+    : moveButton(action, look);
 };
 
 const shrineTaker = ({ art, label, tiles, nearest }: SiteTaker, { type, tone }: HudLook): UiBox =>

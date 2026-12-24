@@ -22,6 +22,7 @@ import { useDockArmies } from "../hud/dock-armies";
 import { useRealmStores } from "../realm-stores";
 import { FRONTIER_STORES, isTroopStore, STORE_KINDS, type StoreKind } from "../stores";
 import { useFrameSheet } from "../use-frame-sheet";
+import type { MoveAction } from "./move-action";
 import type { ReceiptView } from "./site-receipt-screen";
 import { type SupplyPostView, supplyPostSheet } from "./supply-post-screen";
 
@@ -31,10 +32,12 @@ const TROOP_STORES = STORE_KINDS.filter(isTroopStore);
 export const SupplyPostSheet = ({
   site,
   receipt,
+  move,
   onClose,
 }: {
   site: NativeRows["ExpeditionSite"];
   receipt: ReceiptView;
+  move: MoveAction | null;
   onClose: () => void;
 }) => {
   const realm = usePostRealm(site);
@@ -43,6 +46,7 @@ export const SupplyPostSheet = ({
     stock: useRealmStock(realm),
     inRange: useArmiesInRange(realm, Number(site.entity_id)),
     receipt,
+    move,
     close: onClose,
   };
   useFrameSheet({ label: words.supplyPost.title, close: onClose, build: (space) => supplyPostSheet(view, space) });
