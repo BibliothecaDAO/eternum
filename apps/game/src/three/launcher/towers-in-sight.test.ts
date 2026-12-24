@@ -9,6 +9,7 @@ import { WAYS } from "@/testing/place-ways";
 import {
   ASPECT_HYPERSTRUCTURE_SEEDS,
   createAspectRaceTerrainRequests,
+  projectRacePlateAnchors,
   SEASON_RACE_LOOKS,
 } from "@/three/race/aspect-race-world";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
@@ -130,14 +131,13 @@ it.each(
   const room = roomLeftBy(begins, order, screen);
   const camera = cameraIn(room, screen);
   const rowOnPage = (at: Vector3) => ((1 - at.project(camera).y) / 2) * height;
-  const towers = LOOK.towers.map(({ col, row }, index) => {
-    const { x, z } = terrainHexToWorld(col, row);
-    return {
-      row,
-      head: nonEmpty(crowns[index]!).reduce<number>((highest, at) => Math.min(highest, rowOnPage(at.clone())), height),
-      foot: rowOnPage(new Vector3(x, GROUND, z + 1.05)),
-    };
-  });
+  const race = aspects.map(({ id: aspectId }) => ({ aspectId, height: 0, finished: false, toCome: null }));
+  const plates = projectRacePlateAnchors(camera, LOOK.towers, race, GROUNDS, [0, 100]);
+  const towers = LOOK.towers.map(({ row }, index) => ({
+    row,
+    head: nonEmpty(crowns[index]!).reduce<number>((highest, at) => Math.min(highest, rowOnPage(at.clone())), height),
+    foot: (plates[index]!.topPercent / 100) * height,
+  }));
   const farthest = LOOK.towers[0]!.row;
   const far = towers.filter((tower) => tower.row === farthest);
   const near = towers.filter((tower) => tower.row !== farthest);

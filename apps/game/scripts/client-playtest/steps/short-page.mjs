@@ -17,14 +17,15 @@ const PLACES = [
   { name: "shop", door: doorTo("/shop"), showsItsLand: false },
   { name: "skins", door: doorTo("/cosmetics"), showsItsLand: true },
   { name: "hall", door: doorTo("/profile"), showsItsLand: false },
-  { name: "chat", place: "home", door: doorTo("/chat"), showsItsLand: false, close: true },
+  { name: "chat", over: "home", door: doorTo("/chat"), showsItsLand: false },
 ];
 
 const CLOSE_WINDOW = `[role="dialog"] button[aria-label="${wordAt("close")}"]`;
-const atHome = async (browser) => browser.read("JSON.stringify(location.pathname)") === "/";
+const atHome = (browser) => browser.read("JSON.stringify(location.pathname)") === "/";
 
 const PAGE = `JSON.stringify((() => {
-  const page = [...document.querySelectorAll('[role="dialog"]')].at(-1) ?? document;
+  const opened = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+  const page = opened ?? document;
   const controls = [...page.querySelectorAll('a[href], button:not([disabled]), input, [role="tab"]')];
   const inView = (control) => {
     const at = control.getBoundingClientRect();
@@ -53,33 +54,58 @@ const PAGE = `JSON.stringify((() => {
     clear = Math.max(clear, y - from);
     from = y + 2;
   }
-  return { size: [innerWidth, innerHeight], place: document.documentElement.dataset.place ?? null, controls: controls.length, covered, clear };
+  return { size: [innerWidth, innerHeight], place: document.documentElement.dataset.place ?? null, inWindow: opened !== undefined, controls: controls.length, covered, clear };
 })())`;
+
+const hasArrived = (page, { name, over }) =>
+  page?.place === (over ?? name) &&
+  page.inWindow === (over !== undefined) &&
+  page.size.join("x") === `${SHORT_PAGE.width}x${SHORT_PAGE.height}`;
+
+async function visit(browser, place) {
+  if (!atHome(browser)) await follow(browser, HOME_LINK);
+  if (place.door !== null) await follow(browser, place.door);
+  await readUntil(
+    () => browser.read(PAGE),
+    (page) => hasArrived(page, place),
+    PLACE_WAIT_MS,
+  );
+  const page = await readUntilStill(() => browser.read(PAGE), PLACE_WAIT_MS);
+  return { name: place.name, showsItsLand: place.showsItsLand, arrived: hasArrived(page, place), ...page };
+}
+
+async function closeWindow(browser) {
+  await follow(browser, CLOSE_WINDOW);
+  const page = await readUntil(
+    () => browser.read(PAGE),
+    (shown) => shown?.inWindow === false,
+    PLACE_WAIT_MS,
+  );
+  return page?.inWindow === false;
+}
 
 async function visitEachPlace({ browser, extraScreenshot }) {
   if (VIEWPORT.width >= DESKTOP_MIN_WIDTH) return { visits: [] };
   const own = { ...VIEWPORT };
   const resize = ({ width, height }) => browser.run(["set", "viewport", String(width), String(height)]);
-  resize(SHORT_PAGE);
   const visits = [];
-  for (const { name, place = name, door, showsItsLand, close } of PLACES) {
-    if (!(await atHome(browser))) await follow(browser, HOME_LINK);
-    const entered = door === null ? await atHome(browser) : await follow(browser, door);
-    await readUntil(
-      () => browser.read(PAGE),
-      (page) => page?.place === place && page.size[1] === SHORT_PAGE.height,
-      PLACE_WAIT_MS,
-    );
-    visits.push({ name, entered, showsItsLand, ...(await readUntilStill(() => browser.read(PAGE), PLACE_WAIT_MS)) });
-    extraScreenshot(`short-${name}`);
-    if (close) await follow(browser, CLOSE_WINDOW);
+  try {
+    resize(SHORT_PAGE);
+    for (const place of PLACES) {
+      const seen = await visit(browser, place);
+      extraScreenshot(`short-${place.name}`);
+      visits.push({ ...seen, left: seen.inWindow ? await closeWindow(browser) : true });
+    }
+  } finally {
+    resize(own);
   }
-  resize(own);
   return { visits };
 }
 
-const visitFault = ({ name, entered, showsItsLand, controls, covered, clear }) => {
-  if (!entered || !controls) return `${name}: no way in, or nothing drawn`;
+const visitFault = ({ name, arrived, left, showsItsLand, controls, covered, clear }) => {
+  if (!arrived) return `${name}: never reached`;
+  if (!controls) return `${name}: nothing drawn`;
+  if (!left) return `${name}: its window does not close`;
   if (covered.length > 0) return `${name}: ${covered.join(", ")} stand covered`;
   if (showsItsLand && clear < LEAST_IN_SIGHT) return `${name}: its panels leave its land ${clear} px`;
   return null;

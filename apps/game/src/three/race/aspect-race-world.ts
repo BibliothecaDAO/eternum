@@ -48,7 +48,7 @@ const TOWER_MAX_COL = RACE_TOWER_HEXES[RACE_TOWER_HEXES.length - 1].col;
 const CAMERA_FOV = 30;
 const TOWER_TARGET_Y = 1.35;
 const VIEW_UNITS = 1000;
-const PLATE_Z_OFFSET = 1.05;
+export const PLATE_Z_OFFSET = 1.05;
 const RACE_CLIMATE = { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 };
 const RACE_CENTER = { col: (TOWER_MIN_COL + TOWER_MAX_COL) / 2, row: TOWER_ROW };
 

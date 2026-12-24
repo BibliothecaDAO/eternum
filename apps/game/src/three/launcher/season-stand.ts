@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 
-import { type RaceLook, raceStand } from "@/three/race/aspect-race-world";
+import { PLATE_Z_OFFSET, type RaceLook, raceStand } from "@/three/race/aspect-race-world";
 import { HYPERSTRUCTURE_HEIGHT } from "@/three/structures/hyperstructure-design";
 import { latticeToWorld } from "@/three/utils/hex-lattice";
 
@@ -13,7 +13,6 @@ export interface TowersRoom {
   betweenRows: number;
 }
 
-const BEFORE_THE_TOWER = 1.05;
 const CROWN_BEHIND_THE_TOWER = 0.25;
 const STEEPEST = 70;
 const TRIES = 12;
@@ -40,7 +39,7 @@ const towerRows = (look: RaceLook, grounds: readonly number[], pose: Pose, { wid
     return {
       row,
       head: rowOnPage(x, ground + HYPERSTRUCTURE_HEIGHT, z - CROWN_BEHIND_THE_TOWER),
-      foot: rowOnPage(x, ground, z + BEFORE_THE_TOWER),
+      foot: rowOnPage(x, ground, z + PLATE_Z_OFFSET),
     };
   });
   const [farthest, nearest] = [look.towers[0]!.row, look.towers.at(-1)!.row];

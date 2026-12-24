@@ -49,36 +49,41 @@ async function readTheShelves({ browser, extraScreenshot }) {
   const sizes = own.width < DESKTOP_MIN_WIDTH ? PHONES : [own];
   if (!(await openFromHome(browser, SHOP_DOOR))) return { missing: "Home shows no way to the Shop" };
   const shelves = [];
-  for (const size of sizes) {
-    resize(browser, size);
-    await readUntil(
-      () => browser.read(SHELF),
-      (shelf) => shelf?.size[0] === size.width,
-      SHELF_WAIT_MS,
-    );
-    shelves.push({
-      asked: `${size.width}x${size.height}`,
-      ...(await readUntilStill(() => browser.read(SHELF), SHELF_WAIT_MS)),
-    });
-    extraScreenshot(`shelf-${size.width}`);
-    if (!shelves.at(-1).middle) continue;
-    turnTheWheel(browser, shelves.at(-1), TO_THE_END);
-    await readUntil(
-      () => browser.read(SHELF),
-      (shelf) => shelf?.end <= shelf?.foot,
-      SHELF_WAIT_MS,
-    );
-    shelves.at(-1).atTheEnd = await readUntilStill(() => browser.read(SHELF), SHELF_WAIT_MS);
-    extraScreenshot(`shelf-${size.width}-end`);
-    turnTheWheel(browser, shelves.at(-1), -TO_THE_END);
+  try {
+    for (const size of sizes) {
+      const asked = `${size.width}x${size.height}`;
+      resize(browser, size);
+      await readUntil(
+        () => browser.read(SHELF),
+        (shelf) => shelf?.size.join("x") === asked,
+        SHELF_WAIT_MS,
+      );
+      shelves.push({
+        asked,
+        ...(await readUntilStill(() => browser.read(SHELF), SHELF_WAIT_MS)),
+      });
+      extraScreenshot(`shelf-${asked}`);
+      if (!shelves.at(-1).middle) continue;
+      turnTheWheel(browser, shelves.at(-1), TO_THE_END);
+      await readUntil(
+        () => browser.read(SHELF),
+        (shelf) => shelf?.end <= shelf?.foot,
+        SHELF_WAIT_MS,
+      );
+      shelves.at(-1).atTheEnd = await readUntilStill(() => browser.read(SHELF), SHELF_WAIT_MS);
+      extraScreenshot(`shelf-${asked}-end`);
+      turnTheWheel(browser, shelves.at(-1), -TO_THE_END);
+    }
+  } finally {
+    resize(browser, own);
   }
-  resize(browser, own);
   await follow(browser, HOME_LINK);
   return { shelves };
 }
 
-const shelfFault = ({ asked, foot, end, bar, prices, atTheEnd }) => {
+const shelfFault = ({ asked, size, foot, end, bar, prices, atTheEnd }) => {
   if (foot === undefined) return `${asked}: no shelf of packs`;
+  if (size.join("x") !== asked) return `${asked}: the page still stands at ${size.join("x")}`;
   if (prices.length === 0 || prices.includes(null)) return `${asked}: a pack of the first row shows no price`;
   if (Math.max(...prices) > foot - FADED)
     return `${asked}: the first row's prices are out of sight at the shelf's foot`;
