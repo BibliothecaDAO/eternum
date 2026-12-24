@@ -24,9 +24,11 @@ export const rankedPortrait = (
   { portraitUrl, own, rank }: RankedPlayer,
   { ring, room }: RingRoom,
   pressed?: { press: () => void; label: string },
-): UiBox =>
-  row([portrait(portraitUrl, own, ring, { ...pressed, ...(rank && { rank, room }) })], {
+): UiBox => {
+  const ranked = { rank, room: rank && room };
+  return row([portrait(portraitUrl, own, ring, pressed ? { ...ranked, ...pressed } : ranked)], {
     width: room,
     height: ring,
     justify: "center",
   });
+};

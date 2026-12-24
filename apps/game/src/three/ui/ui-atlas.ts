@@ -1,4 +1,4 @@
-import { Box2, type CanvasTexture, NearestFilter, NoColorSpace, type Texture, Vector2 } from "three";
+import { Box2, NearestFilter, NoColorSpace, Texture, Vector2 } from "three";
 
 import { createPaintedTexture, type PaintedTexture } from "@/three/utils/painted-texture";
 
@@ -38,7 +38,7 @@ const ROW_STEP_PX = 8;
 const SHARED_ROW_MOST = 2;
 
 export class UiAtlas {
-  private sheet = paintedSheet(UI_ATLAS_PX, UI_ATLAS_PX, "interface atlas").texture;
+  private sheet = bareSheet(UI_ATLAS_PX);
   private height = UI_ATLAS_PX;
   private sprites = new Map<string, UiSprite>();
   private wanted: Wanted[] = [];
@@ -57,7 +57,7 @@ export class UiAtlas {
     if (this.height === TALLEST_PX) return false;
     this.sheet.dispose();
     this.height = TALLEST_PX;
-    this.sheet = paintedSheet(UI_ATLAS_PX, this.height, "interface atlas").texture;
+    this.sheet = bareSheet(this.height);
     this.renderer.initTexture(this.sheet);
     this.empty();
     return true;
@@ -143,7 +143,7 @@ export class UiAtlas {
     const top = batch[0]!.sprite.top - MARGIN_PX;
     const height = Math.max(...batch.map(({ sprite }) => sprite.height)) + MARGIN_PX * 2;
     const width = right - left;
-    const { texture: strip, context: pen } = paintedSheet(width, height, "interface strip");
+    const { texture: strip, context: pen } = paintedStrip(width, height);
     for (const { sprite, draw } of batch) {
       pen.save();
       pen.translate(sprite.left - left, MARGIN_PX);
@@ -165,13 +165,22 @@ export class UiAtlas {
 
 const wholeSheet = (height: number): Room => ({ left: 0, top: 0, right: UI_ATLAS_PX, height });
 
-function paintedSheet(width: number, height: number, name: string): PaintedTexture {
-  const sheet = createPaintedTexture(width, height, name);
-  unfilter(sheet.texture);
+function bareSheet(height: number): Texture {
+  const sheet = new Texture({ width: UI_ATLAS_PX, height });
+  sheet.name = "interface atlas";
+  sheet.source.dataReady = false;
+  sheet.needsUpdate = true;
+  unfilter(sheet);
   return sheet;
 }
 
-function unfilter(texture: CanvasTexture): void {
+function paintedStrip(width: number, height: number): PaintedTexture {
+  const strip = createPaintedTexture(width, height, "interface strip");
+  unfilter(strip.texture);
+  return strip;
+}
+
+function unfilter(texture: Texture): void {
   texture.colorSpace = NoColorSpace;
   texture.minFilter = texture.magFilter = NearestFilter;
   texture.generateMipmaps = false;

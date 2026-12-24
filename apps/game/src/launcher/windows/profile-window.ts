@@ -79,6 +79,7 @@ const profileForm = (form: ProfileForm, width: number): UiChildren => {
   return [
     typingField({
       label: words.signIn.yourName,
+      labelUnseen: true,
       autofill: "nickname",
       value: form.typed,
       mostLetters: NAME_MAX_LENGTH,

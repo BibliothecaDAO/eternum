@@ -1,7 +1,7 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 import { markOf, type MarkOptions } from "./mark";
-import type { MapSide } from "./map-label";
+import { hexagonOf, type TroopSide } from "./map-label";
 import { rankedFace, type RankedRing } from "./ranked-face";
 
 type Corner = "topLeft" | "bottomLeft" | "bottomRight";
@@ -20,13 +20,25 @@ interface PortraitTip {
   chosen?: never;
 }
 
-type PortraitOptions = Partial<RankedRing> & {
+interface PlainFace {
   border?: UiTint;
-  side?: MapSide;
+  side?: TroopSide;
   initial?: string;
   faded?: boolean;
   marks?: Partial<Record<Corner, MarkOptions>>;
-} & (PortraitPress | PortraitTip | { press?: never; tip?: never; label?: never; chosen?: never });
+}
+
+type Without<Options> = { [Option in keyof Options]?: never };
+
+type PortraitOptions =
+  | (PlainFace &
+      Without<RankedRing> &
+      (PortraitPress | PortraitTip | { press?: never; tip?: never; label?: never; chosen?: never }))
+  | (Partial<RankedRing> &
+      Without<PlainFace> & { tip?: never; chosen?: never } & (
+        | { press: () => void; label: string }
+        | { press?: never; label?: never }
+      ));
 
 const CORNERS = ["topLeft", "bottomLeft", "bottomRight"] as const satisfies readonly Corner[];
 const OVERHANG = 4;
@@ -62,7 +74,7 @@ export const portraitOf =
           width: size,
           height: size,
           paint: side
-            ? look.disc[side].rest
+            ? hexagonOf(look, side)
             : {
                 ...ring,
                 ...(!options.chosen && tint !== undefined && { border: tintOf(look, tint) }),

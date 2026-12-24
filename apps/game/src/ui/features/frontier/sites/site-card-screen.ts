@@ -28,7 +28,9 @@ import type { SiteFight } from "./site-card-plan";
 import { attackTargetName, TARGET_MARKS } from "./site-marks";
 import { bossPowerLine, bossWins, bossWorths, type VeilBossWorths } from "./veil-boss-card";
 
-export type SiteVerb =
+export type SiteVerb = SiteOrder | { kind: "pickArmy" };
+
+type SiteOrder =
   | {
       kind: "attack";
       stamina: number;
@@ -65,6 +67,7 @@ export interface SiteCard {
   straggler?: StragglerWorth;
   boss?: VeilBossWorths;
   verb: SiteVerb | null;
+  watching?: boolean;
   receipt?: (look: HudLook) => UiNode;
   onRealm?: () => void;
   onClose: () => void;
@@ -144,7 +147,7 @@ export const siteCard = (
         { gap: 12 },
       ),
     ],
-    note: (besideAttack && result) || foot.note || (!card.army && !card.verb && pickArmyLine(look)) || undefined,
+    note: (besideAttack && result) || foot.note,
     actions: foot.actions,
   });
 };
@@ -338,6 +341,7 @@ const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): Ui
       beast: card.beast !== undefined,
       details: enemyDetails({ ...card, enemyCategory: category, guardIcon: art, figures: card.figures }),
     },
+    watching: card.watching,
     strength: bane ? cutFigure(look, strength, type.strong, bane) : text(strength, type.strong, tone.ink),
     beside,
     look,
@@ -354,6 +358,7 @@ const besideHead = (mark: UiBox, beside: UiChildren): UiBox =>
 export const guardedBy = ({
   label,
   portrait,
+  watching = false,
   strength,
   beside,
   attributes,
@@ -361,23 +366,26 @@ export const guardedBy = ({
 }: {
   label: string;
   portrait: Parameters<typeof fightPortrait>[0];
+  watching?: boolean;
   strength: UiNode;
   beside: UiChildren;
   attributes?: Record<string, string>;
   look: HudLook;
-}): UiBox =>
-  besideHead(
+}): UiBox => {
+  const side = watching ? "none" : "foe";
+  return besideHead(
     kitOf(look).panel({
       face: "bare",
       gap: 4,
       align: "center",
       pad: [0, 8, 0, 0],
       label,
-      attributes: { role: "group", "data-guard-token": "", ...attributes },
-      body: [fightPortrait(portrait, GUARD_PORTRAIT, look, "foe"), strength],
+      attributes: { role: "group", "data-guard-token": "", "data-side": side, ...attributes },
+      body: [fightPortrait(portrait, GUARD_PORTRAIT, look, side), strength],
     }),
     beside,
   );
+};
 
 const siteMark = (card: SiteCard, look: HudLook): UiBox =>
   kitOf(look).panel({
@@ -403,6 +411,7 @@ export const siteVerbFoot = (
   { site, onRealm, look }: { site: string; onRealm?: () => void; look: HudLook },
 ): VerbFoot => {
   if (!verb) return {};
+  if (verb.kind === "pickArmy") return { note: pickArmyLine(look) };
   return {
     line: verbLine(verb, site, look),
     note: footNote(verb, site, look),
@@ -415,7 +424,7 @@ export const siteVerbFoot = (
   };
 };
 
-const attackButton = (verb: Exclude<SiteVerb, { kind: "move" }>, look: HudLook): UiBox => {
+const attackButton = (verb: Exclude<SiteOrder, { kind: "move" }>, look: HudLook): UiBox => {
   const attacks = verb.kind === "attack";
   return kitOf(look).button(words.attack, attacks ? verb.onAttack : () => {}, {
     kind: "danger",
@@ -433,7 +442,7 @@ export const inFlightWord = (
   word: string,
 ): string | undefined => inFlight && (inFlight === own ? word : words.onItsWay);
 
-const verbLine = (verb: SiteVerb, site: string, { type, tone }: HudLook): UiNode | undefined => {
+const verbLine = (verb: SiteOrder, site: string, { type, tone }: HudLook): UiNode | undefined => {
   const refusal = verb.kind === "blocked" ? verb.reason : verb.kind === "attack" && !verb.inFlight && verb.refused;
   const line = refusal || (verb.kind === "move" ? words.tooFarFrom(site) : undefined);
   return line === undefined
@@ -443,7 +452,7 @@ const verbLine = (verb: SiteVerb, site: string, { type, tone }: HudLook): UiNode
       });
 };
 
-const footNote = (verb: SiteVerb, site: string, look: HudLook): UiNode | undefined => {
+const footNote = (verb: SiteOrder, site: string, look: HudLook): UiNode | undefined => {
   if (verb.kind === "attack" || verb.kind === "blocked") return undefined;
   if (verb.kind === "move") return pricesOf(verb.prices, look);
   const short = verb.kind === "short";
@@ -476,7 +485,7 @@ export const pricesOf = (
   });
 };
 
-const heldBack = (verb: Extract<SiteVerb, { kind: "short" | "far" }>, site: string): Reason => {
+const heldBack = (verb: Extract<SiteOrder, { kind: "short" | "far" }>, site: string): Reason => {
   if (verb.kind === "far") return { kind: "failed", line: words.tooFarFrom(site) };
   const { cost, held, wait } = verb.stamina;
   return { kind: "short", of: "stamina", held, need: cost, wait };

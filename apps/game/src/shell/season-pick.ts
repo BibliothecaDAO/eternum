@@ -16,9 +16,6 @@ export const seasonRealm = (season: Pick<DirectoryGame, "player_state">): Herald
 
 export const hasSeasonRealm = (season: Pick<DirectoryGame, "player_state">): boolean => seasonRealm(season) !== null;
 
-export const ownGloryTier = (games: readonly Pick<DirectoryGame, "player_state">[]): GloryTier | undefined =>
-  gloryTierOf(games.find(({ player_state }) => player_state?.eternal_glory)?.player_state?.eternal_glory);
-
 export const isOpenFrontier = (game: DirectoryGame) => game.mode === "frontier" && !isGameOver(game);
 
 export const isOpenSeason = (game: DirectoryGame): boolean => isOpenFrontier(game) && !isRehearsal(game);
@@ -35,5 +32,14 @@ const chooseFrontier =
   };
 
 export const chooseSeason = chooseFrontier((game) => !isRehearsal(game));
+
+export const ownEternalGlory = (games: readonly DirectoryGame[]): string | undefined => {
+  const seasonsFirst = [chooseSeason(games, true), ...games.filter((game) => !isRehearsal(game)), ...games];
+  const eternal = seasonsFirst.map((game) => game?.player_state?.eternal_glory);
+  return eternal.find((glory) => glory !== undefined);
+};
+
+export const ownGloryTier = (games: readonly DirectoryGame[]): GloryTier | undefined =>
+  gloryTierOf(ownEternalGlory(games));
 
 export const chooseRehearsal = chooseFrontier(isRehearsal);

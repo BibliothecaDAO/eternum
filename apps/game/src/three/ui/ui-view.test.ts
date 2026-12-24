@@ -539,7 +539,7 @@ it("lets a sinking button fall with its word at once and rise again", async () =
   await vi.waitFor(() => expect(wordTop()).toBe(rest));
 });
 
-it("asks for every picture of a rendered button at rest, and keeps the one it shows until the next is ready", async () => {
+it("asks for a button's pointed picture once a mouse moves on the page, for the others at rest, and keeps the one it shows until the next is ready", async () => {
   const face = { left: 0, top: 0, width: 120, height: 40 };
   const picture = (url: string) => ({ rendered: { url, face, ends: [20, 20] as [number, number] } });
   const paint: UiPaint = { ...picture("/rest.webp"), pressed: picture("/pressed.webp") };
@@ -563,9 +563,10 @@ it("asks for every picture of a rendered button at rest, and keeps the one it sh
       .querySelector("button")!
       .dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerId: 1, pointerType: "mouse" }));
   expect(shown()).toBe("/rest.webp");
-  expect([...asked].sort()).toEqual(["/pointed.webp", "/pressed.webp", "/rest.webp"]);
+  expect([...asked].sort()).toEqual(["/pressed.webp", "/rest.webp"]);
   point("pointermove");
   expect(shown()).toBe("/rest.webp");
+  expect(asked).toContain("/pointed.webp");
   ready.add("/pointed.webp");
   expect(shown()).toBe("/pointed.webp");
   point("pointerdown");
@@ -582,6 +583,20 @@ it("keeps a long tip inside a page narrower than the tip's widest", () => {
   ).place(column([], { element: { tag: "span", tip: "Open slot ".repeat(20) } }), 0, 0, 40, 40);
   expect(placed.tip!.width).toBeLessThanOrEqual(344);
   expect(placed.tip!.children[0]!.lines.length).toBeGreaterThan(1);
+});
+
+it("keeps a card made wider than the page within the tip's widest", () => {
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    (words) => column([text(words, TYPE.label, INK)]),
+    344,
+  ).place(column([], { element: { tag: "span", tip: column([], { width: 400, height: 20 }) } }), 0, 0, 40, 40);
+  expect(placed.tip!.width).toBe(344);
+});
+
+it("never starts a line with the number that ends a phrase", () => {
+  const width = textWidth("Eleven riders came · Camp", TYPE.label);
+  expect(textLines("Eleven riders came · Camp 7", TYPE.label, width)).toEqual(["Eleven riders came ·", "Camp 7"]);
 });
 
 it("keeps a chat on its newest line, says when the reader leaves it or comes back, and shows a line it calls", async () => {

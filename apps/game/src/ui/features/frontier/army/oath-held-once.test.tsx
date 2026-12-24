@@ -12,7 +12,6 @@ import { InGame } from "@/testing/in-game";
 import { words } from "@/ui/design-system/kit/words";
 import armyRow from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { frontierDay } from "../deploy/deploy-fixture";
-import { oathName } from "./oath-details";
 import { FrontierOathPick } from "./oath-pick";
 
 const [PICKER, HOLDER] = [80, 81];
@@ -118,5 +117,6 @@ it("keeps a card the Realm already swore in sight, closed to swearing and open t
   ]);
   expect(card(oaths.POWER).textContent).toContain(words.oathPick.swornInRealm);
   expect(card(oaths.FOX).textContent).not.toContain(words.oathPick.swornInRealm);
-  expect(document.querySelector("[data-oath-swear]")?.textContent).toBe(words.oathPick.swear(oathName(oaths.FOX)));
+  expect(card(oaths.FOX).getAttribute("aria-pressed")).toBe("true");
+  expect(document.querySelector<HTMLElement>("[data-oath-swear]")?.dataset.oathSwear).toBe(String(oaths.FOX));
 });

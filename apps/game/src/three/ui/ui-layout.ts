@@ -104,25 +104,23 @@ export class UiLayout {
     if (!byWidth) this.sizes.set(node, (byWidth = new Map()));
     const known = byWidth.get(most);
     if (known) return known;
-    const size = this.sizeOf(node, Math.min(most, node.width ?? Infinity));
+    const size = this.sizeOf(this.asItFits(node, most), Math.min(most, node.width ?? Infinity));
     byWidth.set(most, size);
     return size;
   }
 
   private asItFits(node: UiNode, width: number): UiNode {
     if (node.kind === "text") return lettersThatFit(node, width);
-    if (node.kind !== "box" || !node.squeezed) return node;
+    if (node.kind !== "box" || !node.squeezed || width === Infinity) return node;
     return this.measure(node, Infinity).width > width + 0.5 ? node.squeezed : node;
   }
 
   private placeTip(given: UiNode | string, id: string): UiPlaced {
     const isWords = typeof given === "string";
     const tip = isWords ? this.tipOf(given) : given;
-    const { width, height } = this.measure(
-      tip,
-      Math.min(this.widestTip, tip.width ?? TIP_MAX_WIDTH[isWords ? "words" : "card"]),
-    );
-    return this.place(tip, 0, 0, width, height, id);
+    const widest = Math.min(this.widestTip, tip.width ?? TIP_MAX_WIDTH[isWords ? "words" : "card"]);
+    const { width, height } = this.measure(tip, widest);
+    return this.place(tip, 0, 0, Math.min(width, widest), height, id);
   }
 
   private sizeOf(node: UiNode, most: number): Size {

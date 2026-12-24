@@ -14,6 +14,7 @@ test("all public commands start in an export without installed dependencies", as
     mkdirSync(privateDirectory, { mode: 0o700 });
     mkdirSync(bin);
     cpSync(join(root, "deploy/first"), join(exported, "deploy/first"), { recursive: true });
+    cpSync(join(root, "apps/herald-rs/check"), join(exported, "apps/herald-rs/check"), { recursive: true });
     cpSync(join(root, "package.json"), join(exported, "package.json"));
     writeFileSync(join(exported, "deploy/first/commit.txt"), "a".repeat(40));
     // Reach the SSH boundary without contacting or changing a real shard.

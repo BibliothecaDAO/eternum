@@ -281,6 +281,29 @@ describe("the Deep's sites on the map", () => {
     clock.tick = 0;
   });
 
+  it("draws the map again once for each beast that arrives, however often it was drawn while they loaded", async () => {
+    const { manager, scene, projection } = guardedSites(1);
+    for (let drawn = 0; drawn < 5; drawn += 1) manager.resetLayer();
+    projection.getTiles.mockClear();
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(everyDeepBeastBut()));
+    const species = new Set(everyDeepBeastBut());
+    expect(projection.getTiles).toHaveBeenCalledTimes(species.size);
+    manager.destroy();
+  });
+
+  it("walks the map's tiles once a refresh, however many kinds of site there are, and never for a hover", async () => {
+    const { manager, plates, projection } = guardedSites(1);
+    const walks = projection.getTiles;
+    walks.mockClear();
+    manager.resetLayer();
+    expect(walks).toHaveBeenCalledTimes(1);
+    const { hexCoords, occupierId } = walks.mock.results[0]!.value[0]!;
+    manager.hover(hexCoords);
+    expect(plates.setHover).toHaveBeenLastCalledWith(occupierId);
+    expect(walks).toHaveBeenCalledTimes(1);
+    manager.destroy();
+  });
+
   it("draws each Aspect's gate on its tile as a portal wearing its Aspect's crest, named from the catalog, the viewer's own gate in their colour", () => {
     mode.id = "frontier";
     clock.tick = 0;
@@ -774,7 +797,7 @@ function guardedSites(tick: number | undefined, beaten: string[] = []) {
     beastTroops.set(10 + index, beaten.includes(key) ? 0n : 5_000n);
   });
   const tiles = deepSites.map((_, index) => tile(10 + index, TileOccupier.DeepSite));
-  const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
+  const projection = { getTiles: vi.fn(() => tiles), subscribeTiles: () => () => {} };
   const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
   const site = (key: { entity_id: number }) => ({ kind: deepSites[Number(key.entity_id) - 10]!.id });
   const store = {
@@ -796,6 +819,7 @@ function guardedSites(tick: number | undefined, beaten: string[] = []) {
       noGates() as never,
     ),
     plates,
+    projection,
     scene,
   };
 }

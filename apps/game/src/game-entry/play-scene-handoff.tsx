@@ -1,7 +1,9 @@
 import { useEntryDestination } from "@/game-entry/entry-destination";
 import { usePlayRouteBootSnapshot } from "@/game-entry/play-route-boot";
 import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
+import { changeAddress } from "@/utils/page-layers";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { useReplaceBootAddress } from "@/play/navigation/boot-address";
 import { buildMapResumeHref } from "@/play/navigation/play-route-boot-normalization";
 import { buildPlayHref, parsePlayRoute } from "@/play/navigation/play-route";
 import { markGameEntryMilestone } from "@/ui/layouts/game-entry-timeline";
@@ -11,7 +13,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { FIRST_BUILD_MODELS } from "@/ui/features/frontier/build/first-build";
 import { useEffect, useMemo, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 import { opensRealmFirst, resolveHexHandoff } from "./scene-handoff-target";
 import { markWorldInteractive } from "./world-interactive";
@@ -27,7 +29,7 @@ export const PlaySceneHandoff = () => {
   const { setup } = useGame();
   const buildingsRevision = useNativeRevision(FIRST_BUILD_MODELS);
   const destination = useEntryDestination();
-  const navigate = useNavigate();
+  const replaceBootAddress = useReplaceBootAddress();
   const { pathname, search } = useLocation();
   const worldmapReadyMilestoneRef = useRef(false);
   const handoffStartedRef = useRef(false);
@@ -48,17 +50,16 @@ export const PlaySceneHandoff = () => {
     if (realmFirst === undefined) return;
 
     const site = Position.fromContract({ x: first.position.x, y: first.position.y }).getNormalized();
-    navigate(
+    replaceBootAddress(
       buildMapResumeHref({
         route: playRoute,
         resumeScene: realmFirst ? "hex" : (playRoute.resumeScene ?? null),
         col: site.x,
         row: site.y,
       }),
-      { replace: true },
     );
     window.dispatchEvent(new Event("urlChanged"));
-  }, [navigate, playRoute, playerStructures, snapshot.resolvedRequest, setup.store, buildingsRevision]);
+  }, [replaceBootAddress, playRoute, playerStructures, snapshot.resolvedRequest, setup.store, buildingsRevision]);
 
   useEffect(() => {
     if (!readiness.worldmapReady || worldmapReadyMilestoneRef.current) {
@@ -94,12 +95,12 @@ export const PlaySceneHandoff = () => {
 
     handoffStartedRef.current = true;
     if (handoff.kind === "stay-on-map") {
-      navigate(buildPlayHref({ ...playRoute, bootMode: "direct", resumeScene: null }), { replace: true });
+      replaceBootAddress(buildPlayHref({ ...playRoute, bootMode: "direct", resumeScene: null }));
       window.dispatchEvent(new Event("urlChanged"));
       return;
     }
     markGameEntryMilestone("worldmap-navigation-started");
-    navigate(
+    replaceBootAddress(
       buildPlayHref({
         ...playRoute,
         ...handoff.hex,
@@ -107,13 +108,12 @@ export const PlaySceneHandoff = () => {
         bootMode: "map-first",
         resumeScene: "hex",
       }),
-      { replace: true },
     );
     window.dispatchEvent(new Event("urlChanged"));
   }, [
     readiness.worldmapConverged,
     readiness.mapSkipped,
-    navigate,
+    replaceBootAddress,
     playRoute,
     snapshot.resolvedRequest,
     structureEntityId,
@@ -130,17 +130,16 @@ export const PlaySceneHandoff = () => {
     // The address is read as it stands: the places move it without going through the router.
     const route = parsePlayRoute(window.location);
     if (route == null || route.scene !== failure.scene) return;
-    navigate(
+    changeAddress(
       buildPlayHref({
         ...route,
         scene: failure.scene === "map" ? "hex" : "map",
         bootMode: "direct",
         resumeScene: null,
       }),
-      { replace: true },
+      () => window.dispatchEvent(new Event("urlChanged")),
     );
-    window.dispatchEvent(new Event("urlChanged"));
-  }, [navigate, readiness.sceneFailure, snapshot.phase]);
+  }, [readiness.sceneFailure, snapshot.phase]);
 
   useEffect(() => {
     if (snapshot.phase !== "ready" || overlayDismissedRef.current) return;
@@ -148,13 +147,13 @@ export const PlaySceneHandoff = () => {
     setShowBlankOverlay(false);
     const settledRoute = parsePlayRoute(window.location);
     if (settledRoute?.bootMode === "map-first" && settledRoute.resumeScene) {
-      navigate(buildPlayHref({ ...settledRoute, bootMode: "direct", resumeScene: null }), { replace: true });
+      changeAddress(buildPlayHref({ ...settledRoute, bootMode: "direct", resumeScene: null }));
     }
     markGameEntryMilestone("overlay-ready");
     markGameEntryMilestone("overlay-dismissed");
     markGameEntryMilestone("world-interactive");
     markWorldInteractive();
-  }, [navigate, setShowBlankOverlay, snapshot.phase]);
+  }, [setShowBlankOverlay, snapshot.phase]);
 
   return null;
 };

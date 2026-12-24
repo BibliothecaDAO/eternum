@@ -182,7 +182,7 @@
       "fill": "#33363f",
       "line": "#b27a22",
       "lineWidth": 2,
-      "states": { "chosen": { "line": "#7deebd" }, "off": { "letters": "off" } }
+      "states": { "chosen": { "line": "#ffcf6b" }, "off": { "letters": "off" } }
     },
     "own": { "letters": "light", "fill": "#1f7a54", "states": { "off": { "letters": "off" } }, "piece": "seal-own" },
     "ally": { "letters": "light", "fill": "#4a8bd2", "states": { "off": { "letters": "off" } }, "piece": "seal-ally" },

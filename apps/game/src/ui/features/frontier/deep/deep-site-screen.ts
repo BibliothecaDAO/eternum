@@ -1,6 +1,6 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import type { MapSide } from "@/three/ui/parts/map-label";
+import type { TroopSide } from "@/three/ui/parts/map-label";
 import type { UiParagraphPart } from "@/three/ui/parts/paragraph";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -75,6 +75,7 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
           attributes: {
             "data-deep-site": site,
             "data-deep-guard": guard.kind,
+            "data-deep-guards-on": String(guardsOn(guard)),
             "data-deep-side": guard.kind === "taken" ? guard.side : "site",
           },
         },
@@ -88,11 +89,12 @@ const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren
   const { site, rates, guard, order, guarding, picked } = view;
   const takes = typeof order === "object" && order.kind === "attack" ? order.guard : undefined;
   const attacks = isAttacked(view);
+  const describes = !attacks && !picked;
   return [
     guard.kind === "taken" && holderLine(guard, look),
     rates && ratesOf(rates).length > 0 && rateStrip(rates, look),
-    !attacks && kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
-    !attacks && kitOf(look).rule(),
+    describes && kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
+    describes && kitOf(look).rule(),
     fightPreview(view, look),
     losesArmy(view) && slotRestartLine(look),
     guard.kind === "beast" && !attacks && beastHead(view, guard, look),
@@ -299,9 +301,9 @@ const openTip = ({ mayAdd, alliesMayGuard, aspectId }: TakenSite): string => {
   return alliesMayGuard ? words.deep.openSlotTip(aspectName(aspectId)) : words.deep.openOwnerSlotTip;
 };
 
-const SLOT_DISCS = { own: "own", ally: "ally", rival: "foe", held: undefined } as const satisfies Record<
+const SLOT_DISCS = { own: "own", ally: "ally", rival: "foe", held: "none" } as const satisfies Record<
   TakenSite["side"],
-  MapSide | undefined
+  TroopSide
 >;
 const TILE = { gap: 2, pad: [4, 4, 4, 4], align: "center" } as const;
 
@@ -309,7 +311,7 @@ const firstWord = (isFirst: boolean, { type, tone }: HudLook): UiNode | false =>
   isFirst && text(words.deep.slotOrder.first, type.badge, tone.gold);
 
 const beastHead = (
-  { site, figures }: DeepSiteView,
+  { site, figures, watching }: DeepSiteView,
   guard: Extract<DeepGuard, { kind: "beast" }>,
   look: HudLook,
 ): UiBox => {
@@ -321,6 +323,7 @@ const beastHead = (
   return guardedBy({
     label: `${name} ${formatExact(troops)}`,
     portrait: { art, category, beast: true, details },
+    watching,
     strength: text(formatExact(troops), type.strong, tone.ink, countMark),
     beside: [text(name, type.label, tone.muted, ownerMark), guardCount(guard, look)],
     attributes: { "data-deep-beast": "" },
@@ -546,6 +549,7 @@ const blockLine = (block: DeepBlock): string =>
 const orderFoot = (view: DeepSiteView, look: HudLook): Foot => {
   const { order } = view;
   const { button, notice } = kitOf(look);
+  if (!order) return {};
   if (typeof order === "string")
     return { note: text(blockLine(order), look.type.label, look.tone.muted, { shrink: true }) };
   if (order.kind === "move")

@@ -87,7 +87,7 @@ three's WebGL2 backend, after a guaranteed 3.2 s WebGPU probe timeout (`:138`).
 1. **Texture memory.** 107 GLBs under `public/models` (96 MB); **26 carry KTX2, 0 carry Draco** — 81 upload raw RGBA.
    Largest: `cosmetics/low-res/0x1011401.glb` 6.27 MB, `new-buildings-opt/chest_model.glb` 4.38 MB. Big PNGs
    (`textures/paper/worldmap-bg.png` 2.6 MB, `attack.png`/`defense.png` ~1.5 MB each) become 16–21 MB each resident. The
-   loaders are already wired for DRACO (its decoder served from `/draco/1.5.7/`), Meshopt and KTX2 with
+   loaders are already wired for DRACO (its decoder served from `/draco/1.5.7-64mb/`), Meshopt and KTX2 with
    `detectSupport(renderer)` (`game-renderer.ts:173`), and `scripts/compress-models.mjs` exists (480 px / 768 px hero,
    80 MB budget). **Roughly three quarters of the library has never been run through it.** Order of magnitude at the
    close band: 150–350 MB texture + geometry residency before framebuffers.

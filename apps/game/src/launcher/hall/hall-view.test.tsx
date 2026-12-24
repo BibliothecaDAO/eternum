@@ -52,7 +52,7 @@ import { appQueryClient } from "@/runtime/query-client";
 import { LAB_GUARDIAN, LAB_REALMS_WALLET, LAB_WALLET_STANDINGS } from "@/shell/lab/app-lab-fixtures";
 import { answerWalletReads } from "@/shell/lab/lab-wallet";
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
-import { gameRefOf, GUARDIAN_QUERY, realmsPlayerOf } from "@/shell/herald";
+import { gameRefOf, realmsPlayerOf } from "@/shell/herald";
 import { SEASON_ONE } from "@/shell/season-tab/archive/season-one";
 import { SeasonRewardContext } from "@/shell/value/season-reward-context";
 import { gameKeyOf, resultsHref } from "@/shell/season-tab/results-link";
@@ -448,7 +448,11 @@ it("lists each friend with how far they went, and opens Chat from one", async ()
 
 it("rings a friend's picture by their rank this season, and leaves a friend with no Realm in it unringed", async () => {
   reads.games = [{ ...LIVE_SEASON, aspect_race: {} }];
-  appQueryClient.setQueryData(GUARDIAN_QUERY.queryKey, LAB_GUARDIAN);
+  vi.stubGlobal("fetch", async (input: string | URL | Request) =>
+    String(input instanceof Request ? input.url : input).endsWith("/api/guardian")
+      ? Response.json(LAB_GUARDIAN)
+      : new Promise<Response>(() => {}),
+  );
   const member = { owner: realmsPlayerOf("0x22", LAB_GUARDIAN), realm_id: 1, glory: "0", ancient_seal: false };
   reads.rosters = [{ data: { members: [{ ...member, eternal_glory: "20000000000000" }] } }];
   vi.spyOn(identityClient, "invitedFriends").mockResolvedValue({ friends: FRIENDS, leader: null });
@@ -731,11 +735,10 @@ it("shows another player's Order from the running season", async () => {
 });
 
 it("rings the player's picture by their eternal Glory, their own and another's, and never one that is not known", async () => {
+  const player_state = { structures: [HAVOC_REALM], ancient_seal: false, eternal_glory: "20000000000000" };
   reads.games = [
-    {
-      ...LIVE_SEASON,
-      player_state: { structures: [HAVOC_REALM], ancient_seal: false, eternal_glory: "20000000000000" },
-    },
+    { ...LIVE_SEASON, game_id: 99, name: "rehearsal-4x", player_state: { ...player_state, eternal_glory: "0" } },
+    { ...LIVE_SEASON, player_state },
   ];
   const own = await openHall();
   await settled(() => expect(ringsIn(own.page)).toEqual(["gold"]));

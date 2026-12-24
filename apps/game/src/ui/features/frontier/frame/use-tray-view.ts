@@ -63,6 +63,7 @@ export const useTrayView = (
       look,
       {
         army: armyView(army, roll, {
+          side: "own",
           selected: true,
           oathWaiting: oathWaiting(army.explorerId),
           pick: undefined,

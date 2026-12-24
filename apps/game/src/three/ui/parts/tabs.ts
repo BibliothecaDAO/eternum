@@ -11,6 +11,7 @@ import {
   type UiElement,
   type UiNode,
 } from "../ui-node";
+import { textWidth } from "../ui-type";
 import { type BadgeOptions, badgeOf } from "./badge";
 import { plateOf } from "./plate";
 
@@ -51,6 +52,8 @@ const UNDER = {
   letters: { phone: 12, desktop: 13 },
   narrow: { phone: 40, desktop: 70 },
   pad: [6, 4, 6, 4],
+  phoneGap: 2,
+  phoneAir: 18,
 } as const;
 const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 4, 0, 4] } as const;
 const CROWDED = { from: 4, phone: 12 } as const;
@@ -125,9 +128,9 @@ export const tabsOf = (look: UiLook) => {
       const { height, letters, pad } = pictured ? UNDER : WORDS_ONLY;
       const crowded = phone && !pictured && choices.length >= CROWDED.from;
       const size = crowded ? CROWDED.phone : letters[at];
-      const word = text(choice.label, { ...type.labelStrong, size, line: size + 3 }, fainter(ink, strength), {
-        lines: 1,
-      });
+      const written = { ...type.labelStrong, size, line: size + 3 };
+      const word = text(choice.label, written, fainter(ink, strength), { lines: 1 });
+      const share = phone && pictured ? textWidth(choice.label, written) + UNDER.phoneAir : 1;
       return column(
         [
           choice.iconUrl !== undefined && image(choice.iconUrl, UNDER.picture, { opacity: strength }),
@@ -138,7 +141,7 @@ export const tabsOf = (look: UiLook) => {
           pad,
           align: "center",
           justify: choice.iconUrl ? "between" : "center",
-          ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: 1, growsFromItself: true }),
+          ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: share, growsFromItself: true }),
         },
       );
     };
@@ -200,7 +203,7 @@ export const tabsOf = (look: UiLook) => {
 
     const element: UiElement = { tag: "div", label, attributes: { role: "tablist" } };
     const strip = row(choices.map(tab), {
-      gap: BOX_PAD,
+      gap: options.face === "under" && options.phone && pictured ? UNDER.phoneGap : BOX_PAD,
       wrap: face === "plain",
       element,
       grow: face === "under" ? 1 : undefined,

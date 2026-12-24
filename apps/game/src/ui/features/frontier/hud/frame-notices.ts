@@ -61,4 +61,4 @@ const sceneNotDrawn = (scene: PlayScene, look: HudLook): UiBox => {
 };
 
 const openedAgain = (cause: UnaskedReopen, look: HudLook): UiBox =>
-  kitOf(look).notice({ tint: "muted", iconUrl: iconUrl("refresh"), line: REOPENED_LINES[cause] });
+  kitOf(look).notice({ face: "boxed", tint: "muted", iconUrl: iconUrl("refresh"), line: REOPENED_LINES[cause] });

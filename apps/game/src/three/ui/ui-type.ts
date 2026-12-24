@@ -69,7 +69,7 @@ const partsOf = (segmenter: Intl.Segmenter, value: string) =>
 
 export const lettersOf = (value: string): string[] => partsOf(graphemes, value);
 
-const SPACED_WORD = /\S+\s*(?:·\s+)*|\s+/gu;
+const SPACED_WORD = /\S+(?:\s+\d[\d,.]*(?=\s*(?:·|$)))?\s*(?:·\s+)*|\s+/gu;
 const UNSPACED_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
 
 export const flowingWords = (value: string): string[] =>

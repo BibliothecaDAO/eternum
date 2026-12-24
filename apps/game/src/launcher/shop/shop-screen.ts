@@ -63,7 +63,7 @@ const shopTabs = ({ sellsInDollars, tab, chooseTab }: ShopView, phone: boolean):
 
 const newsOf = ({ unread, notice: line }: ShopView): UiBox[] => [
   ...(unread ? [serviceFailure("season", unread.retry)] : []),
-  ...(line === null ? [] : [notice({ face: "soft", tint: "muted", line })]),
+  ...(line === null ? [] : [notice({ tint: "muted", line })]),
 ];
 
 const codeButton = (ask: () => void): UiBox => button(words.sealCode.haveCode, ask);

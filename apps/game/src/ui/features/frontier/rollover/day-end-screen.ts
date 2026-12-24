@@ -45,7 +45,8 @@ export const dayEndScreen = (
   const marks = { "data-day-end": phase };
   if (phase === "summary" && summary) {
     const over = overPage({ ...page, phone: look.phone }, daySummary(summary, look, page));
-    return { ...over, element: { ...over.element!, attributes: marks } };
+    const layer = { modal: true, back: summary.onContinue };
+    return { ...over, element: { ...over.element!, layer, attributes: marks } };
   }
   return stack([phase === "veil" && skipButton(skip, look, page)], {
     width: page.width,

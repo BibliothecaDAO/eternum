@@ -6,6 +6,7 @@ import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { UiLayout } from "../ui-layout";
 import { APP_LOOK } from "../ui-look";
 import { column, row } from "../ui-node";
+import { textWidth } from "../ui-type";
 import { UiView } from "../ui-view";
 import type { TabsFace, TabsOptions } from "./tabs";
 
@@ -127,7 +128,7 @@ it("stands a picture over each word on one line of equal tabs beside a narrow on
   ).place(row([line], { width: 344 }), 0, 0, 344, 54);
   const { block } = APP_LOOK.surface;
   const all = 40;
-  const across = (344 - 4 * 4 - all) / 4;
+  const across = (344 - 4 * 2 - all) / 4;
   expect(placed.children[0]!.children.map(({ y, width, height }) => [y, width, height])).toEqual(
     [all, across, across, across, across].map((width) => [0, width, 54]),
   );
@@ -153,6 +154,27 @@ it("gives a longer word the room it needs from its neighbours, all on one line",
   view.show(() => row([line], { width: 276 }));
   expect(words.map((word) => tabOf(word) !== undefined)).toEqual([true, true, true, true]);
   expect(surface.querySelectorAll("[data-cut-words]")).toHaveLength(0);
+});
+
+it("gives every word of a phone's row of pictures the same room beside it, a short one as much as a long one", () => {
+  const words = ["Prowess", "Luminary", "Havoc", "Insight"];
+  const line = tabs({
+    label: "Boards",
+    face: "under",
+    phone: true,
+    chosen: "Havoc",
+    choose: () => {},
+    choices: ["All", ...words].map((key) => ({ key, label: key, narrow: key === "All", iconUrl: "/i.png" })),
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(row([line], { width: 296 }), 0, 0, 296, 54);
+  const written = { ...APP_LOOK.type.labelStrong, size: 12, line: 15 };
+  const beside = placed.children[0]!.children.slice(1).map(
+    ({ width }, index) => (width - textWidth(words[index]!, written)) / 2,
+  );
+  expect(Math.max(...beside) - Math.min(...beside)).toBeLessThan(1);
 });
 
 it("names a tab drawn as its icon alone", () => {

@@ -110,6 +110,7 @@ export interface DeepSiteProps {
   fight?: DeepSiteFight;
   figures?: TroopFigures;
   attackerStamina?: ArmyStaminaCosts;
-  order: DeepOrder | DeepBlock;
+  order: DeepOrder | DeepBlock | undefined;
+  watching?: boolean;
   onClose: () => void;
 }
