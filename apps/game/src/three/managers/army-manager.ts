@@ -2831,7 +2831,7 @@ ${
       // Play floating damage/heal FX at the army's position
       const worldPos = this.getArmyWorldPositionInto(new Vector3(), army.hexCoords);
       worldPos.y += ARMY_PLATE_HEIGHT;
-      this.fxManager.playTroopDiffFx(diff, army.isMine, worldPos);
+      this.fxManager.playTroopDiffFx(`army:${entityId}`, diff, army.isMine, worldPos);
     }
 
     army.troopCount = troopCount;

@@ -329,14 +329,23 @@ export function slack(align: UiBox["align"], free: number): number {
 
 const linesOf = ({ text, style, lines }: UiText, width: number): string[] => textLines(text, style, width + 0.5, lines);
 
+function largestBroken({ text, style, lines = Infinity }: UiText, width: number, most: number, least: number): number {
+  const linesAt = (size: number) => textLines(text, style, ((width + 0.5) * style.size) / size).length;
+  let size = Math.max(least, most);
+  while (size > least && linesAt(size) > lines) size -= 1;
+  return size;
+}
+
 function lettersThatFit(node: UiText, width: number): UiText {
-  const { text, style, lines, leastSize } = node;
+  const { text, style, lines, leastSize, leastBrokenSize } = node;
   if (leastSize === undefined) return node;
   const sizeFor = (part: string) =>
     Math.min(style.size, Math.floor((style.size * (width + 0.5)) / textWidth(part, style)));
   const onOneLine = sizeFor(text);
-  const longestWord = Math.min(...text.split(" ").map(sizeFor));
-  const size = Math.max(leastSize, lines === 1 || onOneLine >= leastSize ? onOneLine : longestWord);
+  const isOneLine = lines === 1 || onOneLine >= leastSize;
+  const size = isOneLine
+    ? Math.max(leastSize, onOneLine)
+    : largestBroken(node, width, Math.min(...text.split(" ").map(sizeFor)), leastBrokenSize ?? leastSize);
   if (size === style.size) return node;
   return { ...node, style: { ...style, size, spacing: style.spacing && (style.spacing * size) / style.size } };
 }

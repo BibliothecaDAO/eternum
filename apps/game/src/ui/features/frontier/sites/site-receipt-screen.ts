@@ -6,13 +6,20 @@ import { iconUrl, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatCharge, resourceName } from "@bibliothecadao/types";
 
+import { type MoveAction, moveButton } from "./move-action";
+
 export interface ReceiptView {
   name: string;
   cleared: string;
   reward?: { resourceId: number; amount: number };
 }
 
-export const receiptSheet = (receipt: ReceiptView, close: () => void, { look, width, height }: FrameSpace): UiBox =>
+export const receiptSheet = (
+  receipt: ReceiptView,
+  move: MoveAction | null,
+  close: () => void,
+  { look, width, height }: FrameSpace,
+): UiBox =>
   kitOf(look).frame({
     title: receipt.name,
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
@@ -20,6 +27,7 @@ export const receiptSheet = (receipt: ReceiptView, close: () => void, { look, wi
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
     body: [receiptLines(receipt, look)],
+    actions: move ? [moveButton(move, look)] : undefined,
   });
 
 export const receiptLines = ({ cleared, reward }: ReceiptView, look: HudLook): UiBox => {

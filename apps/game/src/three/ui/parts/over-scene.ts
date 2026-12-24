@@ -10,7 +10,6 @@ import {
   type UiMove,
   type UiNode,
   type UiPress,
-  type UiText,
   type UiTextStyle,
   withAlpha,
 } from "../ui-node";
@@ -35,6 +34,7 @@ const BUSY_MARK = 24;
 const WAIT_MARK = 32;
 const BEYOND_EDGE = 64;
 const TITLE = { phone: 44, desktop: 62 };
+const TITLE_EDGE = 12;
 
 const BURST = { width: 240, edge: 3, light: 74, middle: 28, opensMs: 700, from: 0.15 };
 const BURST_WORD = { least: 36, most: 56, share: 0.09, spacing: 0.06 };
@@ -126,23 +126,21 @@ export const overSceneOf = (look: UiLook) => {
     };
   };
 
-  function bigTitle(line: string, place: BurstPlace): UiBox;
-  function bigTitle(line: string, place: BigTitlePlace): UiText | UiBox;
-  function bigTitle(line: string, place: BigTitlePlace | BurstPlace): UiText | UiBox {
+  const bigTitle = (line: string, place: BigTitlePlace | BurstPlace): UiBox => {
     if ("bursts" in place) return burstTitle(line, place);
     const { phone, tint, waits } = place;
     const size = phone ? TITLE.phone : TITLE.desktop;
     const style = { ...type.place, size, line: Math.round(size * 1.1), spacing: 2 };
     const title = text(line.toUpperCase(), outlined(style, tint), titles[tint].ink, {
-      lines: 1,
+      align: "center",
+      lines: 2,
+      leastSize: size,
+      leastBrokenSize: type.label.size,
       element: { tag: "h1" },
     });
-    if (waits === undefined) return title;
-    return column([title, column([waits && spinner(titles[tint].ink, WAIT_MARK)], { height: WAIT_MARK })], {
-      gap: 16,
-      align: "center",
-    });
-  }
+    const mark = waits !== undefined && column([waits && spinner(titles[tint].ink, WAIT_MARK)], { height: WAIT_MARK });
+    return column([title, mark], { gap: 16, align: "center", pad: [0, TITLE_EDGE, 0, TITLE_EDGE] });
+  };
 
   const burstRing = (): UiBox => {
     const middle = BURST.width / 2;

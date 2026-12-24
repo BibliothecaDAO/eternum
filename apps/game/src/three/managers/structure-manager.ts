@@ -2107,7 +2107,12 @@ export class StructureManager {
       }
 
       const diff = newGuard.count - oldGuard.count;
-      this.fxManager.playTroopDiffFx(diff, structure.isMine, this.resolveStructureCompactLabelPosition(structure));
+      this.fxManager.playTroopDiffFx(
+        `guard:${entityId}:${newGuard.slot}`,
+        diff,
+        structure.isMine,
+        this.resolveStructureCompactLabelPosition(structure),
+      );
     }
   }
 

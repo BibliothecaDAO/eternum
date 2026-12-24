@@ -4,10 +4,11 @@ import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { beastOf, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { guardSiteWith } from "@/testing/frontier/site-guards";
 import { campBeside, reloadSiteFacts, SITE, SITE_TILE } from "./site-fixture";
+import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { drawPart } from "@/testing/drawn-part";
 import { hudLook } from "@/three/ui/hud-look";
 import { readClearedSite, receiptOf } from "./site-receipt";
-import { receiptLines } from "./site-receipt-screen";
+import { receiptLines, receiptSheet } from "./site-receipt-screen";
 import { attackTargetName } from "./site-marks";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -87,6 +88,30 @@ it("names a cleared herd and band by their beaten guard, and by the kind of site
   expect(said(store)).toContain(words.siteCleared.cleared(beastOf("band", 0).name));
   store.applyFacts([{ model: "Guard", key: "0x73", value: null }]);
   expect(said(store)).toContain(words.siteCleared.cleared(attackTargetName("Beasts")));
+});
+
+it("offers the selected army its move onto a beaten site, with its price, on a phone as on a computer", () => {
+  const { store } = campBeside();
+  clear(store, null);
+  const receipt = receiptOf(readClearedSite(store, 1, SITE_TILE)!);
+  const moves: string[] = [];
+  const move = { prices: [{ of: "stamina" as const, amount: 20 }], onMove: () => moves.push("sent") };
+  const verbOn = (phone: boolean, given: typeof move | null) => {
+    const look = hudLook("frontier", phone);
+    const { surface, clear: put } = drawPart(
+      look,
+      receiptSheet(receipt, given, () => {}, { look, width: 320, height: 600 } as FrameSpace),
+    );
+    const verb = [...surface.querySelectorAll("button")].find((button) => button.textContent?.includes(words.move));
+    verb?.click();
+    const said = verb?.textContent;
+    put();
+    return said;
+  };
+  expect(verbOn(false, move)).toContain("20");
+  expect(verbOn(true, move)).toContain("20");
+  expect(moves).toEqual(["sent", "sent"]);
+  expect([verbOn(true, null), verbOn(false, null)]).toEqual([undefined, undefined]);
 });
 
 describe("the marker and receipt survive occupancy and snapshots", () => {

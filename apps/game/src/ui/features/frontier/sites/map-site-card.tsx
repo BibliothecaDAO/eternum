@@ -4,7 +4,6 @@ import { useQuery } from "@/hooks/helpers/use-query";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
-import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { words } from "@/ui/design-system/kit/words";
 import {
   ActionPaths,
@@ -25,6 +24,7 @@ import { useFrameSheet } from "../use-frame-sheet";
 import { useApproachTile } from "./approach";
 import { type MapSiteKind, mapSite, mapSiteKind } from "./map-site-plan";
 import { type MapSiteCardFacts, mapSiteCard, type SiteAction, type SiteTaker } from "./map-site-screen";
+import { moveActionOf } from "./move-action";
 import { useSelectedOwnArmy } from "./selected-army";
 import { inFlightWord } from "./site-card-screen";
 import { sendSiteUse } from "./use-site";
@@ -80,14 +80,7 @@ export const MapSiteCard = ({
     : usable
       ? { kind: "use", busy: inFlightWord(inFlight, "use", words.using), onUse: use }
       : approach
-        ? {
-            kind: "move",
-            prices: [
-              { of: "stamina", amount: approach.stamina.cost },
-              { of: "wheat", amount: approach.wheat.cost },
-            ],
-            onMove: () => requestOrderAt(approach.target),
-          }
+        ? { kind: "move", ...moveActionOf(approach) }
         : null;
   return (
     <MapSiteCardView

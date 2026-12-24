@@ -17,6 +17,7 @@ import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-c
 import { guardedSiteKind, scaledToUnits } from "@bibliothecadao/types";
 
 import { useFrameSheet } from "../use-frame-sheet";
+import { useMoveOnto } from "./approach";
 import { receiptSheet, type ReceiptView } from "./site-receipt-screen";
 
 const RECEIPT_MODELS = ["ExpeditionSite", "Guard"] as const;
@@ -64,11 +65,20 @@ export const ClearedSiteSheet = ({ selected, onClose }: { selected: ClearedSite;
   return isOutpost ? (
     <SupplyPostSheet site={selected.site} receipt={receipt} onClose={onClose} />
   ) : (
-    <ReceiptSheet receipt={receipt} onClose={onClose} />
+    <ReceiptSheet site={selected.site} receipt={receipt} onClose={onClose} />
   );
 };
 
-const ReceiptSheet = ({ receipt, onClose }: { receipt: ReceiptView; onClose: () => void }) => {
-  useFrameSheet({ label: receipt.name, close: onClose, build: (space) => receiptSheet(receipt, onClose, space) });
+const ReceiptSheet = ({
+  site,
+  receipt,
+  onClose,
+}: {
+  site: ClearedSite["site"];
+  receipt: ReceiptView;
+  onClose: () => void;
+}) => {
+  const move = useMoveOnto(site);
+  useFrameSheet({ label: receipt.name, close: onClose, build: (space) => receiptSheet(receipt, move, onClose, space) });
   return null;
 };
