@@ -10,7 +10,8 @@ interface NoticeOptions {
   title?: string;
   line?: string | UiNode;
   action?: UiNode;
-  face?: "plain" | "boxed" | "soft";
+  face?: "plain" | "boxed";
+  stands?: boolean;
   urgent?: boolean;
   dense?: boolean;
   lastsMs?: number;
@@ -41,17 +42,18 @@ export const noticeOf =
     title,
     line,
     action,
-    face = "boxed",
+    face,
+    stands = false,
     urgent = false,
     dense = false,
     lastsMs,
   }: NoticeOptions): UiBox => {
     const { type, tone, notice } = look;
     const color = tintOf(look, tint);
-    const isSoft = face === "soft";
+    const warns = urgent || tint === "bad";
+    const isSoft = face === undefined && !warns;
     const boxed = face !== "plain";
     const { gap, pad } = isSoft ? SOFT : dense ? DENSE : notice;
-    const warns = urgent || tint === "bad";
     const ink = warns ? color : tone.ink;
     const letters = dense ? type.label : notice.type;
     const said =
@@ -73,7 +75,7 @@ export const noticeOf =
           );
     const element = { tag: "div", attributes: { role: urgent ? "alert" : "status" } } as const;
     const inside = [
-      iconUrl && (isSoft ? standing(iconUrl) : image(iconUrl, boxed ? notice.iconSize : 16)),
+      iconUrl && (stands ? standing(iconUrl) : image(iconUrl, boxed ? notice.iconSize : 16)),
       row([words], { grow: 1, pad: isSoft ? SOFT.words : undefined }),
       action,
     ];
@@ -81,7 +83,7 @@ export const noticeOf =
     const left =
       lastsMs !== undefined &&
       row([barOf(look)({ value: 1, max: 1, tint, height: LASTS, grow: 1 })], { runsOut: lastsMs });
-    const told = [row(inside, { grow: 1, gap, pad, align: isSoft ? "end" : "center" }), left];
+    const told = [row(inside, { grow: 1, gap, pad, align: stands ? "end" : "center" }), left];
     if (isSoft) {
       const dark = withAlpha(look.shade.top, SOFT.power);
       const clear = withAlpha(dark, 0);

@@ -93,13 +93,13 @@ it("warns on a dark plate with its own colour on rim and letters, never on a but
   });
   const warning = notice({ tint: "bad", line: "The order was refused" });
   expect(drawnOf(warning)).toEqual({ plate: plates.well.rest.rendered!.url, rim: tone.bad, letters: [tone.bad] });
-  const said = notice({ tint: "good", line: "Copied" });
+  const said = notice({ face: "boxed", tint: "good", line: "Copied" });
   expect(drawnOf(said).letters).toEqual([tone.ink]);
   expect(drawnOf(said).plate).toBe(plates.notice.rest.rendered!.url);
 });
 
 it("stands on a soft ground whose two ends fade out, with no edge of its own", () => {
-  show(notice({ tint: "muted", face: "soft", title: "Gift", line: "Two hundred Fragments" }));
+  show(notice({ tint: "muted", title: "Gift", line: "Two hundred Fragments" }));
   const grounds: { x: number; end: number; from: number; to: number }[] = [];
   view.draw({
     ...NOTHING_DRAWN,
@@ -119,7 +119,7 @@ it("stands on a soft ground whose two ends fade out, with no edge of its own", (
 it("stands its picture on the foot of a soft ground, without the empty strip under it", () => {
   view.show(() =>
     column(
-      [notice({ tint: "muted", face: "soft", iconUrl: "/archer.webp", title: "Gift", line: "Two hundred Fragments" })],
+      [notice({ tint: "muted", stands: true, iconUrl: "/archer.webp", title: "Gift", line: "Two hundred Fragments" })],
       { width: 300 },
     ),
   );
@@ -131,4 +131,19 @@ it("stands its picture on the foot of a soft ground, without the empty strip und
     image: (_x, y, { height }, clip) => void (picture = { drawnTo: y + height, cutAt: clip.bottom }),
   });
   expect(picture).toEqual({ drawnTo: foot + 3, cutAt: foot });
+});
+
+it("shows a message's small icon whole, in the middle of its soft ground", () => {
+  view.show(() => column([notice({ tint: "good", iconUrl: "/check.webp", line: "Sent" })], { width: 300 }));
+  let ground = { top: 0, foot: 0 };
+  let icon = { top: 0, foot: 0, cutFrom: 0, cutAt: 0 };
+  view.draw({
+    ...NOTHING_DRAWN,
+    plate: (_x, y, _width, height) => void (ground = { top: y, foot: y + height }),
+    image: (_x, y, { height }, clip) =>
+      void (icon = { top: y, foot: y + height, cutFrom: clip.top, cutAt: clip.bottom }),
+  });
+  expect(icon.top - ground.top).toBe(ground.foot - icon.foot);
+  expect(icon.cutFrom).toBeLessThanOrEqual(icon.top);
+  expect(icon.cutAt).toBeGreaterThanOrEqual(icon.foot);
 });

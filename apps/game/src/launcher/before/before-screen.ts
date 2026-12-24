@@ -41,7 +41,7 @@ const overScene = (line: string, tone: UiColor) => text(line, outlined(TYPE.stro
 
 const lineNotice = (line: string, tone: UiColor) => {
   const said = text(line, TYPE.strong, tone, { align: "center", shrink: true, element: { tag: "p" } });
-  return notice({ tint: tone, dense: true, line: row([said], { grow: 1, justify: "center" }) });
+  return notice({ face: "boxed", tint: tone, dense: true, line: row([said], { grow: 1, justify: "center" }) });
 };
 
 const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>

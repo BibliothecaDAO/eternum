@@ -58,6 +58,7 @@ const whoStands = (facts: HomeFacts, width: number, phone: boolean): UiBox | nul
 
 const newsPlate = ({ iconUrl: pictureUrl, title, line, danger, action }: HomeNews, pressWidth: number): UiBox =>
   notice({
+    face: "boxed",
     tint: danger ? "bad" : "gold",
     urgent: danger,
     dense: true,
