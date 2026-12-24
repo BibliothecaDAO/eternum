@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@/testing/screen";
+import { SceneName } from "@/three/types";
 
 /** Where the army and the site stand on screen: the test puts them in the map's open area or out of it. */
 const onScreen = vi.hoisted(() => ({ point: { x: 700, y: 450 } }));
@@ -86,6 +87,46 @@ describe("an army picked in the Armies list or the dock", () => {
       expect(selectedArmy()).toBe(ARMY);
       expect(world.aimed[0]).toEqual(ARMY_HEX);
     }
+  });
+
+  describe("whose pick opens a panel over the map's foot", () => {
+    const foot = document.createElement("div");
+    foot.setAttribute("data-hud-foot", "");
+    beforeEach(() => {
+      screen(false);
+      document.body.append(foot);
+    });
+    afterEach(() => foot.remove());
+
+    const PICKED = 660;
+    const OPENED = 200;
+    const pickedWith = async (panel: number, { laidOutAfter = 0, leavesTheMap = false } = {}) => {
+      let top = PICKED;
+      foot.getBoundingClientRect = () => ({ top, bottom: 844, left: 0, right: 390 }) as DOMRect;
+      const world = worldMapCamera(ARMY_HEX, { drawnAround: ARMY_HEX });
+      const stop = useUIStore.subscribe(async () => {
+        for (let turn = 0; turn < laidOutAfter; turn += 1) await Promise.resolve();
+        top = panel;
+        if (leavesTheMap) world.shown.scene = SceneName.Hexception;
+      });
+      requestArmySelection(ARMY);
+      await mapTakesRequest(world, true);
+      stop();
+      return world;
+    };
+
+    const framedAt = async (panel: number, laidOutAfter = 0) =>
+      (await pickedWith(panel, { laidOutAfter })).framedAt.at(-1)!.z;
+
+    it("is framed higher than above the foot, however late in the pick the panel is laid out", async () => {
+      const abovePanel = await framedAt(OPENED);
+      expect(abovePanel).toBeGreaterThan(await framedAt(PICKED));
+      expect(await framedAt(OPENED, 20)).toBe(abovePanel);
+    });
+
+    it("is framed no more once the player has left the map", async () => {
+      expect((await pickedWith(OPENED, { leavesTheMap: true })).aimed).toEqual([ARMY_HEX]);
+    });
   });
 
   it("with a coach step's target, frames both and opens the target's card", async () => {

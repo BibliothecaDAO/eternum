@@ -4,6 +4,7 @@ import { vi } from "vitest";
 
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { SceneName } from "@/three/types";
 import { WORLD_HEX_SPACE } from "@/three/utils/utils";
 import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
 
@@ -24,6 +25,7 @@ export const MAP_CENTER = 2147483646;
 export const worldMapCamera = (army: HexPosition, { drawnAround }: { drawnAround?: HexPosition } = {}) => {
   const aimed: HexPosition[] = [];
   const redrawnAround: HexPosition[] = [];
+  const framedAt: { x: number; z: number }[] = [];
   setWorldOrigin(drawnAround ?? { col: 0, row: 0 });
   useAccountStore.setState({ account: { address: "0x7d79" } as never });
   vi.spyOn(
@@ -34,12 +36,15 @@ export const worldMapCamera = (army: HexPosition, { drawnAround }: { drawnAround
   camera.position.set(0, 40, 30);
   camera.lookAt(0, 0, 0);
   const openedCards: HexPosition[] = [];
+  const shown: { scene: SceneName } = { scene: SceneName.WorldMap };
   const scene = Object.assign(Object.create(WorldmapScene.prototype), {
     worldOriginLocked: drawnAround !== undefined,
     hasInitialized: drawnAround !== undefined,
     redrawWorld: () => redrawnAround.push(worldOrigin()),
     camera,
+    sceneManager: { getCurrentScene: () => shown.scene },
     moveCameraToXYZ: (x: number, y: number, z: number) => {
+      framedAt.push({ x, z });
       aimed.push(WORLD_HEX_SPACE.hexForPosition({ x, y, z }));
     },
     getArmyDisplayPosition: () => army,
@@ -58,5 +63,5 @@ export const worldMapCamera = (army: HexPosition, { drawnAround }: { drawnAround
     openOnEntryDestination: () => Promise<void>;
     moveCameraToURLLocation: (options: { requestRefresh: boolean }) => void;
   };
-  return { aimed, openedCards, redrawnAround, scene };
+  return { aimed, framedAt, openedCards, redrawnAround, scene, shown };
 };
