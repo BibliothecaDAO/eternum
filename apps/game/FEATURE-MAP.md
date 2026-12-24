@@ -498,25 +498,26 @@ race and in-game panels (Research, Feed, Chat, Settings) run as `lab-race` (`/la
 (`/lab/game?scenario=panels`). A desktop has no Menu: **Settings** at the top right holds Alerts, Leave game and How to
 play. Frontier has no Next up (owner, 4 November 2026: "Do cut next up indeed for frontier"), so Settings draws no Next
 up switch there. Leaving by Settings' Leave game, by a phone's Menu, Exit or by Back frees the game's renderer and keeps
-its client: Back from the map goes to the page it was entered from, a computer still has every launcher place standing
-there, and the islands' Enter boots the map again, its labels and plates as they were (`/lab/game?scenario=from-home`,
-`playtest --steps lab-reenter`). A loading picture on the way to home says **Going home**. Orders go from the map as in
-Blitz: hover a tile for its order, right-click to give it. On a phone it keeps its own bands
-(`frontier/hud/hud-bands.tsx`, `phone-top-bar.tsx`, `frontier-nav.tsx`): at the top, unobstructed left resource stock
-chips (**Essence**, **Labor**, **Wheat**; tapping opens the Realm card on demand) beside the right-aligned inline `Day`
-sun progress ring pill and a separate top-right **Menu** button (with the Feed unread dot from `hud-places.ts`) (the
-day's quest is in **Today**); at the bottom, one 5-tab bar (**Realm**, **Surface ▾** with upward layer popover for
-**Surface / Veil / Hollow / Deep** once the realm learns Shrine lore, **Surface** with no popover before, **Research**,
-**Season**, **Chat**) sits beneath the armies dock. **Menu** reaches **Feed**, **Today**, **Shop**, **Settings**,
-**Guide**, and **Exit**. On the Realm view idle, the 3D castle and plots stay unobstructed until the player taps the
-stock chips to toggle the Realm card open on demand. A page or a sheet stands over the foot, as tall as what it holds
-and at most 45% of the screen, and short enough that the map keeps at least 40% of it between the strip and the place
-bar (never under 12rem; past that it scrolls inside), under one row (its name and its way out; a drag down on it closes
-a sheet), its verb in its foot; while one is open, the stores' row folds away. Chat is such a sheet too. Any screen held
-sideways below the desktop's width (a phone, a Fold's inner screen, a tablet) takes the sideways HUD: the places in a
-rail at the left, the rest in one column at the right, a sheet in that column. An upright tablet keeps the phone's
-bands, its sheets, the Oath pick and the picked army in a rail at the right, the realm card and the lesson dock in the
-column left of it, the lesson dock at the foot. The map's share per device:
+its client: Back goes up one level at a time (an open window closes, the Realm goes to the Map, the Map goes Home),
+however often the view was changed and by link too (`play/navigation/match-history.ts`), a computer still has every
+launcher place standing there, and the islands' Enter boots the map again, its labels and plates as they were
+(`/lab/game?scenario=from-home`, `playtest --steps lab-reenter`). A loading picture on the way to home says **Going
+home**. Orders go from the map as in Blitz: hover a tile for its order, right-click to give it. On a phone it keeps its
+own bands (`frontier/hud/hud-bands.tsx`, `phone-top-bar.tsx`, `frontier-nav.tsx`): at the top, unobstructed left
+resource stock chips (**Essence**, **Labor**, **Wheat**; tapping opens the Realm card on demand) beside the
+right-aligned inline `Day` sun progress ring pill and a separate top-right **Menu** button (with the Feed unread dot
+from `hud-places.ts`) (the day's quest is in **Today**); at the bottom, one 5-tab bar (**Realm**, **Surface ▾** with
+upward layer popover for **Surface / Veil / Hollow / Deep** once the realm learns Shrine lore, **Surface** with no
+popover before, **Research**, **Season**, **Chat**) sits beneath the armies dock. **Menu** reaches **Feed**, **Today**,
+**Shop**, **Settings**, **Guide**, and **Exit**. On the Realm view idle, the 3D castle and plots stay unobstructed until
+the player taps the stock chips to toggle the Realm card open on demand. A page or a sheet stands over the foot, as tall
+as what it holds and at most 45% of the screen, and short enough that the map keeps at least 40% of it between the strip
+and the place bar (never under 12rem; past that it scrolls inside), under one row (its name and its way out; a drag down
+on it closes a sheet), its verb in its foot; while one is open, the stores' row folds away. Chat is such a sheet too.
+Any screen held sideways below the desktop's width (a phone, a Fold's inner screen, a tablet) takes the sideways HUD:
+the places in a rail at the left, the rest in one column at the right, a sheet in that column. An upright tablet keeps
+the phone's bands, its sheets, the Oath pick and the picked army in a rail at the right, the realm card and the lesson
+dock in the column left of it, the lesson dock at the foot. The map's share per device:
 `playtest --steps lab-hud-devices --viewport <w>x<h>`, failing a state under 40%. Tapping a build plot keeps the realm
 camera still. The realm view zooms out until every plot of the castle’s reach fits the screen’s width, including an
 Empire on an upright phone. Chat's tabs are its rooms (Global; a game's own only where its mode keeps one, none for now)
@@ -814,23 +815,23 @@ over it (the day-done card: the player's own totals for the day, as Today counts
 history no longer reaches back to the day's start, or did not answer, a dash for each total and a line saying why, as
 Today says too; rank, troops; only for a day played), low in the middle on a desktop and as a sheet on a phone. While
 the history is still being read the summary waits for it, at most 10 s; past that the moment goes on, and the summary
-opens over the new day once the history answers. Space, Esc or Skip jumps the mist to the summary. Continue fades the
-screen to black; the realm's new land comes in behind it (the map re-projected once the block clock turns, the camera on
-the realm), and the screen comes back up on the new day. Opening the game after the day ended: the summary waits over
-the new land in the dark; Continue fades to black too, the camera comes onto the realm, and the screen comes back up.
-The summary is for the last day the player played (`dayToRecap`): back on day 3 after playing day 1 and skipping day 2,
-they are offered day 1 ("Day 1 done · Day 3 is open", with no armies line, which tells only the day that just ended),
-unless this device went through a day's end since day 1. With no day played since, the end passes without the summary,
-but its black still brings the camera onto the realm; a visit to another realm passes with neither. Each device goes
-through each ended day's end once (its mark is in the browser's storage, written once the camera is on the realm, so a
-page booting again before then plays the end again), so the camera comes onto the realm on a phone too after a desktop
-went through it. The summary shows only until the player acts in the new day (owner, 2026-10-25): once their history
-holds a story of theirs after the day's end, from any device, a device arriving later goes through the black without it.
-Once no day's end is owed, on the player's own map while a next day is coming, a device that would not get the day's
-push gets the alerts popup over the dimmed map: a painting with the bell, "Know when to come back", the groups of alerts
-Settings lists, from the same catalog, then **Not now** and **Turn on alerts** (an iPhone's browser is told to put
-Realms on its Home Screen first, with **Add to Home Screen**). It shows once for the account, on any device (the same
-answered prompts as Your wallet), and stands on its page until answered; after that Settings keeps the switch
+opens over the new day once the history answers. Space, Esc or Skip jumps the mist to the summary. Continue, or Back,
+fades the screen to black; the realm's new land comes in behind it (the map re-projected once the block clock turns, the
+camera on the realm), and the screen comes back up on the new day. Opening the game after the day ended: the summary
+waits over the new land in the dark; Continue fades to black too, the camera comes onto the realm, and the screen comes
+back up. The summary is for the last day the player played (`dayToRecap`): back on day 3 after playing day 1 and
+skipping day 2, they are offered day 1 ("Day 1 done · Day 3 is open", with no armies line, which tells only the day that
+just ended), unless this device went through a day's end since day 1. With no day played since, the end passes without
+the summary, but its black still brings the camera onto the realm; a visit to another realm passes with neither. Each
+device goes through each ended day's end once (its mark is in the browser's storage, written once the camera is on the
+realm, so a page booting again before then plays the end again), so the camera comes onto the realm on a phone too after
+a desktop went through it. The summary shows only until the player acts in the new day (owner, 2026-10-25): once their
+history holds a story of theirs after the day's end, from any device, a device arriving later goes through the black
+without it. Once no day's end is owed, on the player's own map while a next day is coming, a device that would not get
+the day's push gets the alerts popup over the dimmed map: a painting with the bell, "Know when to come back", the groups
+of alerts Settings lists, from the same catalog, then **Not now** and **Turn on alerts** (an iPhone's browser is told to
+put Realms on its Home Screen first, with **Add to Home Screen**). It shows once for the account, on any device (the
+same answered prompts as Your wallet), and stands on its page until answered; after that Settings keeps the switch
 (`useAlertsPopup`, `shell/profile/alerts-ask.ts`; `frontier/alerts-popup.tsx`; lab: `/lab/app/home/message/alerts`,
 `alerts-install`). On the same clear map, the third time the account opens the game (a visit to the map, or the game
 back in view, at least ten minutes after the last open counted on that device; counted on the account across devices)

@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { sheetsInHistory, sheetsSteppedBack } from "@/testing/sheet-history";
-import { pushPage } from "@/utils/page-layers";
+import { changeAddress } from "@/utils/page-layers";
 import { useSheetCloses } from "./sheet-closes";
 
 const Layer = ({ onClose = () => {} }: { onClose?: () => void }) => {
@@ -84,47 +84,21 @@ it("opens a sheet on the page's own entry when it mounts while two closed sheets
   expect(window.history.state).toEqual(page);
 });
 
-it("lets a page pushed in the press that closes a sheet take over the sheet's entry, so one back returns under it", async () => {
+it("changes the address on the entry that stands, once a closed sheet has stepped back, so no back is added", async () => {
   const page = openPage({ page: "under the sheet" });
-  const pageUrl = window.location.pathname;
-  const pushed = vi.fn();
-  show(lower);
-  show();
-  pushPage("/the-next-place", pushed);
-  expect([window.location.pathname, window.history.state, pushed.mock.calls.length]).toEqual([
-    "/the-next-place",
-    {},
-    1,
-  ]);
-
-  act(() => window.history.back());
-  await vi.waitFor(() => expect(window.location.pathname).toBe(pageUrl));
-  expect(window.history.state).toEqual(page);
-});
-
-it("holds a page pushed while a closed sheet still steps back until the step has landed, so the push is not lost", async () => {
-  const page = openPage({ page: "under the sheet" });
-  const pageUrl = window.location.pathname;
   const entriesUpToThePage = window.history.length;
-  const pushed = vi.fn();
+  const changed = vi.fn();
   const browserBack = window.history.back.bind(window.history);
   const back = vi.spyOn(window.history, "back").mockImplementationOnce(() => {
     browserBack();
-    pushPage("/the-next-place", pushed);
+    changeAddress("/the-next-place", changed);
   });
   show(lower);
   show();
-  await vi.waitFor(() => expect(pushed).toHaveBeenCalledTimes(1));
-  expect([window.location.pathname, window.history.state, window.history.length]).toEqual([
-    "/the-next-place",
-    {},
-    entriesUpToThePage + 1,
-  ]);
+  await vi.waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+  expect([window.location.pathname, window.history.state]).toEqual(["/the-next-place", page]);
+  expect(window.history.length).toBe(entriesUpToThePage + 1);
   back.mockRestore();
-
-  act(() => window.history.back());
-  await vi.waitFor(() => expect(window.location.pathname).toBe(pageUrl));
-  expect(window.history.state).toEqual(page);
 });
 
 it("closes on the system back, which leaves the page under it where it was", async () => {

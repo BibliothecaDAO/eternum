@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
-import { ClipTroopActor, RESTING_CLIP } from "./clip-troop-actor";
+import { AnimationClip, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Texture } from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { gltfLoader } from "../../utils/gltf-loader";
+import { ClipTroopActor, loadClipTroopTemplate, RESTING_CLIP, type ClipTroopTemplate } from "./clip-troop-actor";
 import { FAKE_CLIP_SECONDS, fakeClipTroopTemplate } from "./clip-troop-fixtures";
 
 const CLIP_SECONDS = FAKE_CLIP_SECONDS;
@@ -7,6 +10,51 @@ const CLIP_SECONDS = FAKE_CLIP_SECONDS;
 function advance(actor: ClipTroopActor, seconds: number): void {
   for (let elapsed = 0; elapsed < seconds; elapsed += 0.1) actor.update(0.1);
 }
+
+afterEach(() => vi.restoreAllMocks());
+
+const KNIGHT = { file: "troops/knight-t1.glb", worldScale: 1, contactShadowWidth: 1 };
+const paintOf = ({ scene }: ClipTroopTemplate) => {
+  const paints: (Texture | null)[] = [];
+  scene.traverse((part) => part instanceof Mesh && paints.push(part.material.map));
+  return paints;
+};
+
+function serveKnight() {
+  const paint = new Texture();
+  const letGo = vi.fn();
+  paint.addEventListener("dispose", letGo);
+  const load = vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => {
+    const scene = new Group().add(new Mesh(new PlaneGeometry(), new MeshStandardMaterial({ map: paint })));
+    return { scene, animations: [new AnimationClip(RESTING_CLIP, 1, [])] } as unknown as GLTF;
+  });
+  return { paint, letGo, load };
+}
+
+describe("a troop's model", () => {
+  it("is loaded once for every land that stands it, and given back with the last", async () => {
+    const { paint, letGo, load } = serveKnight();
+    const [home, match] = await Promise.all([loadClipTroopTemplate(KNIGHT), loadClipTroopTemplate(KNIGHT)]);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(paintOf(home)).toEqual([paint]);
+    expect(paintOf(match)).toEqual([paint]);
+    expect(match.scene).not.toBe(home.scene);
+    home.dispose();
+    await Promise.resolve();
+    expect(letGo).not.toHaveBeenCalled();
+    match.dispose();
+    await vi.waitFor(() => expect(letGo).toHaveBeenCalledTimes(1));
+  });
+
+  it("is asked for again after a load that failed", async () => {
+    const { load } = serveKnight();
+    load.mockRejectedValueOnce(new Error("no answer"));
+    await expect(loadClipTroopTemplate(KNIGHT)).rejects.toThrow("no answer");
+    const troop = await loadClipTroopTemplate(KNIGHT);
+    expect(paintOf(troop)).toHaveLength(1);
+    troop.dispose();
+  });
+});
 
 describe("a clip troop", () => {
   it("makes the renderer forget every part of its clone when it is disposed, its shared template untouched", () => {

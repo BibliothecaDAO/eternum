@@ -401,9 +401,10 @@ export class UiView {
     this.setTip(null);
     const name = `interface-layer-${(layersOpened += 1)}`;
     const closeOf = () => opened.placed.node.element?.layer?.close;
+    const backOf = () => opened.placed.node.element?.layer?.back ?? closeOf();
     opened.stop = placed.node.element!.layer!.modal
-      ? openModalLayer(this.mirror.elementOf(id)!, name, closeOf)
-      : openSheetLayer(name, closeOf);
+      ? openModalLayer(this.mirror.elementOf(id)!, name, closeOf, backOf)
+      : openSheetLayer(name, closeOf, backOf);
   }
 
   private focusCalled(): void {

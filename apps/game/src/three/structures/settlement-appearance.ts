@@ -13,6 +13,7 @@ import {
 } from "three";
 import { MaterialPool } from "../utils/material-pool";
 import { createPaintedTexture } from "../utils/painted-texture";
+import { sharedByKey } from "../utils/shared-by-key";
 
 export const SETTLEMENT_RELATIONSHIPS = {
   owned: { label: "Owned · green", color: "#438b46" },
@@ -249,7 +250,7 @@ function drawStampPolygon(context: CanvasRenderingContext2D, points: readonly (r
 }
 
 /** Two fixed atlas rows keep each instanced village's cloth and emblem independent. */
-export function createVillageBannerAtlas(): CanvasTexture {
+function createVillageBannerAtlas(): CanvasTexture {
   const { texture: atlas, context } = createPaintedTexture(
     256,
     512 * VILLAGE_BANNER_ROWS,
@@ -346,7 +347,7 @@ function drawRealmAtlasTile(
   );
 }
 
-export function createRealmBannerAtlas(): CanvasTexture {
+function createRealmBannerAtlas(): CanvasTexture {
   const { texture: atlas, context } = createPaintedTexture(
     REALM_ATLAS_COLUMNS * REALM_BANNER_TILE.width,
     REALM_ATLAS_ROWS * REALM_BANNER_TILE.height,
@@ -392,7 +393,7 @@ export async function loadAspectEmblem(aspect: AspectId): Promise<HTMLImageEleme
   return row === undefined ? undefined : (await loadAspectArtwork())[row];
 }
 
-export async function prepareRealmBannerAtlas(atlas: CanvasTexture): Promise<void> {
+async function prepareRealmBannerAtlas(atlas: CanvasTexture): Promise<void> {
   const images = await loadOrderArtwork();
   const canvas = atlas.image as HTMLCanvasElement;
   const context = canvas.getContext("2d");
@@ -410,3 +411,24 @@ export async function prepareRealmBannerAtlas(atlas: CanvasTexture): Promise<voi
   stamp.dispose();
   atlas.needsUpdate = true;
 }
+
+export type BannerKind = "village" | "realm";
+
+export interface BannerAtlas {
+  texture: CanvasTexture;
+  prepare(): Promise<void>;
+}
+
+function createBannerAtlas(kind: BannerKind): BannerAtlas {
+  if (kind === "village") return { texture: createVillageBannerAtlas(), prepare: () => Promise.resolve() };
+  const texture = createRealmBannerAtlas();
+  let preparation: Promise<void> | undefined;
+  const prepare = () =>
+    (preparation ??= prepareRealmBannerAtlas(texture).catch((error) => {
+      preparation = undefined;
+      throw error;
+    }));
+  return { texture, prepare };
+}
+
+export const shareBannerAtlas = sharedByKey(createBannerAtlas, ({ texture }) => texture.dispose());

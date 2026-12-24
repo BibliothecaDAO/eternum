@@ -991,7 +991,7 @@ export function labReenterSteps() {
   const resume = async (context) => ({ ...(await resumeFromHome(context)), onEntry });
   return [
     { name: "enter", play: enter, watchMs: 0, verify: labelsDrawn },
-    { name: "back", play: leaveByBack, watchMs: 0, verify: onTheAppPage },
+    { name: "back", play: goUpAfterChangingViews, watchMs: 0, verify: onTheAppPage },
     { name: "resume", play: resume, watchMs: 0, verify: labelsAsOnEntry },
     { name: "leave", play: leaveByTheHud, watchMs: 0, verify: onTheAppPage },
     { name: "resume-again", play: resume, watchMs: 0, verify: labelsAsOnEntry },
@@ -1150,6 +1150,17 @@ async function leaveByTheHud({ browser, owner }) {
   return leaveBy(`${panel}, ${way}`, () => browser.click(way), { browser, owner });
 }
 
+const VIEW_CHANGES = [...Array(3).fill(["Realm", "Map"]).flat(), "Realm"];
+const SCENE_OF = { Realm: "hex", Map: "map" };
+
+async function goUpAfterChangingViews(context) {
+  for (const place of VIEW_CHANGES) await goTo(place, SCENE_OF[place])(context);
+  context.browser.run(["back"]);
+  if (!(await arrives(context.browser, "Map", "map")))
+    return { missing: `Back from the Realm did not open the Map after ${VIEW_CHANGES.length} changes of view` };
+  return leaveByBack(context);
+}
+
 async function leaveByBack({ browser, owner }) {
   return leaveBy("Back", () => browser.run(["back"]), { browser, owner });
 }
@@ -1163,14 +1174,16 @@ async function leaveBy(by, leave, { browser, owner }) {
   return { by, ...reached };
 }
 
-const LAUNCHER_PLACES = ["/", "/islands"];
+const HOME = "/";
+
+export const BACK_HOME_STEP = { name: "back-home", play: leaveByBack, watchMs: 0, verify: onTheAppPage };
 
 const PAGE_LOADED_AT = "JSON.stringify(performance.timeOrigin)";
 
 async function theLauncher(browser, owner) {
   const path = await readUntil(
     () => browser.read("JSON.stringify(location.pathname)"),
-    (at) => LAUNCHER_PLACES.includes(at),
+    (at) => at === HOME,
     EXIT_WAIT_MS,
     { pause: owner.sleep },
   );
@@ -1179,8 +1192,7 @@ async function theLauncher(browser, owner) {
 
 function onTheAppPage({ played }) {
   if (played.missing) return failed(played.missing, played);
-  if (!LAUNCHER_PLACES.includes(played.path))
-    return failed(`${played.by} left for ${played.path}, not the launcher`, played);
+  if (played.path !== HOME) return failed(`${played.by} left for ${played.path}, not Home`, played);
   if (played.labels !== null) return failed("the game's label layer stays mounted on the launcher", played);
   return completed({ by: played.by, path: played.path });
 }

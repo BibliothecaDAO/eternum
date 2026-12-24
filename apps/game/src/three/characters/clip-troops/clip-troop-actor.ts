@@ -12,12 +12,14 @@ import {
   type Material,
   type Object3D,
 } from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedScene } from "three/addons/utils/SkeletonUtils.js";
 import { ARMOUR_TINT, OWNER_CLOTH_COLOR, createTripoModelMaterial } from "../../materials/tripo-model-material";
 import { disposeSkinnedSceneTemplates } from "../skinned-asset-resources";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { modelPath } from "../../utils/model-url";
 import { releaseDrawnObject } from "../../utils/release-drawn-object";
+import { sharedByKey } from "../../utils/shared-by-key";
 import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 import type { FighterTiming } from "../../combat/fight-choreography";
@@ -41,16 +43,38 @@ export interface ClipTroopTemplate {
   dispose(): void;
 }
 
+const shareTroopModel = sharedByKey(loadTroopModel, (loading) => {
+  void loading.then(
+    ({ scene }) => disposeSkinnedSceneTemplates([scene]),
+    () => undefined,
+  );
+});
+
 export async function loadClipTroopTemplate(model: ClipTroopModel): Promise<ClipTroopTemplate> {
-  const gltf = await gltfLoader.loadAsync(modelPath(model.file));
+  const share = shareTroopModel(model.file);
+  try {
+    const { scene: shared, animations } = await share.asset;
+    const scene = cloneSkinnedScene(shared) as Group;
+    carryTroopColors(scene);
+    const dispose = () => {
+      releaseDrawnObject(scene);
+      share.release();
+    };
+    return { scene, clips: animations, model, dispose };
+  } catch (error) {
+    share.release();
+    throw error;
+  }
+}
+
+async function loadTroopModel(file: string): Promise<Pick<GLTF, "scene" | "animations">> {
+  const gltf = await gltfLoader.loadAsync(modelPath(file));
   gltf.scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     object.frustumCulled = false;
     object.material = dressAsMapModel(object.material);
   });
-  const scene = gltf.scene;
-  carryTroopColors(scene);
-  return { scene, clips: gltf.animations, model, dispose: () => disposeSkinnedSceneTemplates([scene]) };
+  return gltf;
 }
 
 export function carryTroopColors(troop: Object3D, cloth = new Color(0xffffff), armour = new Color(0xffffff)): void {
