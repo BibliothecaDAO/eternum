@@ -13,6 +13,7 @@ import {
   type PlaceRoom,
   placeUnderHead,
 } from "../place-frame";
+import { PLACE_TITLES } from "../place-titles";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 
@@ -64,7 +65,7 @@ const panelWithRowsIn = ({ shown, rows, foot }: HallPanel, width: number, maxHei
 const hallOnBar = ({ purse, ways }: HallFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
   placeOnBar(
     {
-      title: words.hall.title,
+      title: PLACE_TITLES.hall,
       ways,
       purse,
       play: { word: words.app.play, href: ISLANDS_PATH, press: () => ways.follow(ISLANDS_PATH) },
@@ -121,7 +122,7 @@ export const loadingHall = (frame: HallFrame, screen: PlaceScreen): UiBox =>
   );
 
 const guestPlace = (frame: GuestFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
-  placeUnderHead({ ...frame, title: words.hall.title, body }, screen);
+  placeUnderHead({ ...frame, title: PLACE_TITLES.hall, body }, screen);
 
 export const guestHallPlace = (shown: HallPanel, frame: GuestFrame, screen: PlaceScreen): UiBox =>
   guestPlace(

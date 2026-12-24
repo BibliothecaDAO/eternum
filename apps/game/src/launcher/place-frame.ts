@@ -30,7 +30,11 @@ export function placeFrame({ title, purse, open, body }: PlaceFrame, screen: Pla
   const head = row(
     [
       backPlate(
-        { title, press: () => open(HOME_PATH), width: Math.min(inside, LONG_PLATE[phone ? "phone" : "desktop"]) },
+        {
+          title,
+          press: () => open(HOME_PATH),
+          width: Math.min(inside, LONG_PLATE[phone ? "phone" : "desktop"]),
+        },
         phone,
       ),
       !phone && purse && purseLine(purse, open),
