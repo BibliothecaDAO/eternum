@@ -69,7 +69,7 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
     width,
     maxHeight: height,
     body: [
-      column(picked ? orderFacts(view, picked, inner, look) : siteFacts(view, inner, look), {
+      column(picked ? orderFacts(view, picked, look) : siteFacts(view, inner, look), {
         gap: 8,
         element: {
           tag: "div",
@@ -86,18 +86,14 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
   });
 };
 
-const orderFacts = (view: DeepSiteView, picked: DeepTransferView, inner: number, look: HudLook): UiChildren => {
+const orderFacts = (view: DeepSiteView, picked: DeepTransferView, look: HudLook): UiChildren => {
   const { guard, rates } = view;
   const takenFrom =
     picked.kind === "open" && guard.kind === "taken"
       ? guard.slots.find(({ slot }) => slot === picked.takenFrom)
       : undefined;
   return [
-    takenFrom &&
-      row([guardTile(view, takenFrom, false, tileWidth(inner), look)], {
-        justify: "center",
-        element: { tag: "div", attributes: { "data-deep-guards": "" } },
-      }),
+    takenFrom && takenFromLine(view, takenFrom, look),
     transferPart(picked, look),
     guard.kind === "taken" && rates && dayEndLine(look),
   ];
@@ -320,6 +316,7 @@ const SLOT_DISCS = { own: "own", ally: "ally", rival: "foe", held: "none" } as c
   TakenSite["side"],
   TroopSide
 >;
+const FLUSH = [0, 0, 0, 0] as const;
 const TILE = { gap: 2, pad: [4, 4, 4, 4], align: "center" } as const;
 
 const firstWord = (isFirst: boolean, { type, tone }: HudLook): UiNode | false =>
@@ -349,20 +346,19 @@ const beastHead = (
 const countMark = { element: { tag: "span", attributes: { "data-slot-count": "" } } } as const;
 const ownerMark = { element: { tag: "span", attributes: { "data-slot-owner": "" } } } as const;
 
-const guardTile = (
-  { rates, figures, oathBase }: DeepSiteView,
-  slot: DeepGarrisonSlot,
-  isFirst: boolean,
-  width: number,
-  look: HudLook,
-): UiBox => {
-  const { type, tone } = look;
+const guardOwner = ({ side, ownerName }: DeepGarrisonSlot): string => (side === "own" ? words.you : ownerName);
+
+const guardDrain = ({ rates }: DeepSiteView, { drain }: DeepGarrisonSlot): string | undefined =>
+  rates ? words.deep.slotDrain(drain, cadenceOf(rates)) : undefined;
+
+const guardDetails = (view: DeepSiteView, slot: DeepGarrisonSlot): UnitDetailsSubject => {
+  const { rates, figures, oathBase } = view;
   const isOwn = slot.side === "own";
-  const ownerName = isOwn ? words.you : slot.ownerName;
-  const drain = rates ? words.deep.slotDrain(slot.drain, cadenceOf(rates)) : undefined;
+  const ownerName = guardOwner(slot);
+  const drain = guardDrain(view, slot);
   const { art } = slot;
   const { category } = slot.troops;
-  const details: UnitDetailsSubject = {
+  return {
     role: ROLES[slot.side],
     name: isOwn ? (frontierTroopName(category) ?? ownerName) : ownerName,
     art,
@@ -378,36 +374,83 @@ const guardTile = (
     share: words.deep.slotShare(slot.share),
     timeLeft: slot.timeLeft,
   };
-  return kitOf(look).panel({
-    ...TILE,
+};
+
+const guardPanel = (view: DeepSiteView, slot: DeepGarrisonSlot, look: HudLook) =>
+  ({
     face: "bare",
     key: `slot-${slot.slot}`,
-    width,
-    ...unitDetailsTip(details, look),
+    ...unitDetailsTip(guardDetails(view, slot), look),
     attributes: {
       role: "group",
       "data-deep-tile": "",
       "data-guard-slot": String(slot.slot),
       "data-share": String(slot.share),
       "data-side": slot.side,
-      ...(isFirst && { "data-first": "" }),
     },
+  }) as const;
+
+const guardFace = ({ art, troops, side }: DeepGarrisonSlot, look: HudLook): UiNode =>
+  fightPortrait({ art, category: troops.category }, TILE_PORTRAIT, look, SLOT_DISCS[side]);
+
+const guardDrainLine = (view: DeepSiteView, slot: DeepGarrisonSlot, { type, tone }: HudLook): UiBox | undefined => {
+  const drain = guardDrain(view, slot);
+  if (drain === undefined) return undefined;
+  return row(
+    [
+      image(iconUrl("poison"), DRAIN_ICON),
+      text(drain, type.badge, tone.poison, { element: { tag: "span", attributes: { "data-slot-drain": "" } } }),
+    ],
+    { gap: 2, align: "center" },
+  );
+};
+
+const guardTile = (
+  view: DeepSiteView,
+  slot: DeepGarrisonSlot,
+  isFirst: boolean,
+  width: number,
+  look: HudLook,
+): UiBox => {
+  const { type, tone } = look;
+  const panel = guardPanel(view, slot, look);
+  return kitOf(look).panel({
+    ...TILE,
+    ...panel,
+    width,
+    attributes: { ...panel.attributes, ...(isFirst && { "data-first": "" }) },
     body: [
       firstWord(isFirst, look),
-      fightPortrait({ art, category }, TILE_PORTRAIT, look, SLOT_DISCS[slot.side]),
+      guardFace(slot, look),
       text(formatExact(slot.count), type.labelStrong, tone.ink, countMark),
-      text(ownerName, type.badge, look.aspect[slot.aspectId], { lines: 1, shrink: true, ...ownerMark }),
-      drain !== undefined &&
-        row(
-          [
-            image(iconUrl("poison"), DRAIN_ICON),
-            text(drain, type.badge, tone.poison, { element: { tag: "span", attributes: { "data-slot-drain": "" } } }),
-          ],
-          { gap: 2, align: "center" },
-        ),
+      text(guardOwner(slot), type.badge, look.aspect[slot.aspectId], { lines: 1, shrink: true, ...ownerMark }),
+      guardDrainLine(view, slot, look),
     ],
   });
 };
+
+const takenFromLine = (view: DeepSiteView, slot: DeepGarrisonSlot, look: HudLook): UiBox =>
+  column(
+    [
+      kitOf(look).panel({
+        ...guardPanel(view, slot, look),
+        pad: FLUSH,
+        body: [
+          row(
+            [
+              guardFace(slot, look),
+              column([
+                text(formatExact(slot.count), look.type.strong, look.tone.ink, countMark),
+                guardDrainLine(view, slot, look),
+              ]),
+            ],
+            { gap: 12, align: "center" },
+          ),
+        ],
+      }),
+    ],
+    { element: { tag: "div", attributes: { "data-deep-guards": "" } } },
+  );
 
 const emptyTile = (
   tile: { slot: number; width: number; face: "add" | "empty" | "disabled"; tip: string; press?: () => void },

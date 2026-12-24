@@ -51,7 +51,7 @@ const UNDER = {
   picture: 22,
   letters: { phone: 12, desktop: 13 },
   narrow: { phone: 40, desktop: 70 },
-  pad: [6, 4, 6, 4],
+  pad: [6, 4, 9, 4],
   phoneGap: 2,
   phoneAir: 18,
 } as const;
