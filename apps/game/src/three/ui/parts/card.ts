@@ -13,6 +13,7 @@ import {
   type UiPaint,
   withAlpha,
 } from "../ui-node";
+import { LEAST } from "./whole-name";
 
 interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   title: string;
@@ -45,7 +46,6 @@ const OWN_TICK = 18;
 const PAD = 10;
 const PICTURE_CUT = 10;
 const LEAST_SIDE_PAD = 4;
-const LEAST_TITLE = 12;
 const FOOT_GAP = 8;
 const HEAD_HEIGHT = 28;
 const MARK_INSET = 4;
@@ -176,7 +176,7 @@ export const cardsOf = (look: UiLook) => {
             text(title, type.labelStrong, state === "locked" ? tone.muted : tone.ink, {
               align,
               leastSize: type.labelStrong.size,
-              leastBrokenSize: LEAST_TITLE,
+              leastBrokenSize: LEAST,
             }),
           ],
           { pad: [0, PAD - LEAST_SIDE_PAD, 0, PAD - LEAST_SIDE_PAD] },
