@@ -111,6 +111,7 @@ function paint({ y, z, normal, joint, tag }) {
 
 export const redDeer = {
   id: "red-deer",
+  lowTriangles: 600,
   profile: "deer",
   sculpt: () => sculptQuadruped(anatomy),
   paint,

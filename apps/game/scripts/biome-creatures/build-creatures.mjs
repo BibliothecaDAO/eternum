@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { coatOnFlank, flankProjection, paintCoatImage } from "./creature-coat.mjs";
@@ -61,15 +61,23 @@ if (studyDirectory) mkdirSync(studyDirectory, { recursive: true });
 
 const built = [];
 for (const species of SPECIES.filter((candidate) => !option("--only") || candidate.id === option("--only"))) {
-  const creature = await buildCreature(species);
-  const modelPath = join(modelsDirectory, `${species.id}.glb`);
-  await writeCreatureModel(modelPath, creature);
-  compressModel(modelPath);
-  if (studyDirectory) await writeStudySheet(join(studyDirectory, `${species.id}.png`), creature);
-  built.push({ creature, modelPath });
-  console.log(`${species.id}: ${creature.mesh.indices.length / 3} triangles, ${creature.joints.length} joints`);
+  for (const { list, file, triangleBudget } of versionsOf(species)) {
+    const creature = await buildCreature(species, triangleBudget);
+    const modelPath = join(modelsDirectory, file);
+    mkdirSync(dirname(modelPath), { recursive: true });
+    await writeCreatureModel(modelPath, creature);
+    compressModel(modelPath);
+    if (studyDirectory) await writeStudySheet(join(studyDirectory, `${species.id}-${list}.png`), creature);
+    built.push({ creature, modelPath, list, file });
+    console.log(`${file}: ${creature.mesh.indices.length / 3} triangles, ${creature.joints.length} joints`);
+  }
 }
 if (modelsDirectory === resolve(shippedDirectory)) recordInManifest(built);
+
+function versionsOf({ id, triangles = TRIANGLE_BUDGET, lowTriangles }) {
+  const whole = { list: "creatures", file: `${id}.glb`, triangleBudget: triangles };
+  return lowTriangles ? [whole, { list: "low", file: `low/${id}.glb`, triangleBudget: lowTriangles }] : [whole];
+}
 
 function compressModel(modelPath) {
   const result = spawnSync(process.execPath, [compressor, "--only", modelPath], {
@@ -81,14 +89,14 @@ function compressModel(modelPath) {
 function recordInManifest(models) {
   const manifestPath = join(shippedDirectory, "manifest.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  for (const { creature, modelPath } of models) {
+  for (const { creature, modelPath, list, file } of models) {
     const bytes = readFileSync(modelPath);
-    const row = manifest.creatures.findIndex((entry) => entry.id === creature.id);
-    if (row < 0) throw new Error(`The manifest has no row for ${creature.id}`);
-    manifest.creatures[row] = {
+    const row = manifest[list].findIndex((entry) => entry.id === creature.id);
+    if (row < 0) throw new Error(`The manifest has no row for ${file}`);
+    manifest[list][row] = {
       id: creature.id,
       profile: creature.profile,
-      file: `${creature.id}.glb`,
+      file,
       triangles: creature.mesh.indices.length / 3,
       bytes: bytes.byteLength,
       sha256: createHash("sha256").update(bytes).digest("hex"),
@@ -97,10 +105,9 @@ function recordInManifest(models) {
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-async function buildCreature(species) {
+async function buildCreature(species, triangleBudget) {
   const { joints, solids } = species.sculpt();
   const volume = compileVolume(solids);
-  const triangleBudget = species.triangles ?? TRIANGLE_BUDGET;
   const surface = await skinVolume(volume, { cellSize: CELL_SIZE, triangleBudget });
   requireOneSkin(species.id, surface);
   const jointNames = joints.map((joint) => joint.name);

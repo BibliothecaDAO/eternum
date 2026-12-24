@@ -128,5 +128,31 @@
       "bytes": 46384,
       "sha256": "9fc6ebc704fb84ce6bc11e1c41dedb4478124e845b27ad64ad8ffc1806f313c2"
     }
+  ],
+  "low": [
+    {
+      "id": "moose",
+      "profile": "moose",
+      "file": "low/moose.glb",
+      "triangles": 600,
+      "bytes": 12136,
+      "sha256": "3ad59dfb1bd268b54cf7ecb919f442561f833e784a11ea6d1c13d67bcf1f3d5b"
+    },
+    {
+      "id": "plains-zebra",
+      "profile": "zebra",
+      "file": "low/plains-zebra.glb",
+      "triangles": 600,
+      "bytes": 50548,
+      "sha256": "aed56f489857f71fc4212ee43f59a9b5d7725e50ea92beea2f3adce9b114c19d"
+    },
+    {
+      "id": "red-deer",
+      "profile": "deer",
+      "file": "low/red-deer.glb",
+      "triangles": 600,
+      "bytes": 12732,
+      "sha256": "92021113ff81278045df4fbcbd0283f2fc2c130ea8a1a85acab0a8b89c701561"
+    }
   ]
 }

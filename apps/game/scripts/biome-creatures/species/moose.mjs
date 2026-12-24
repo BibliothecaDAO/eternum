@@ -147,6 +147,7 @@ function paint({ y, normal, joint, tag }) {
 
 export const moose = {
   id: "moose",
+  lowTriangles: 600,
   profile: "moose",
   sculpt: () => sculptQuadruped(anatomy),
   paint,

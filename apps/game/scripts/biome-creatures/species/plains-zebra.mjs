@@ -102,6 +102,7 @@ function paint({ tag }) {
 
 export const plainsZebra = {
   id: "plains-zebra",
+  lowTriangles: 600,
   profile: "zebra",
   sculpt: () => sculptQuadruped(anatomy),
   markings,
