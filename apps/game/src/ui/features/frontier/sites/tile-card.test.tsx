@@ -265,7 +265,7 @@ describe("the tile card", () => {
     // Owner, 31 October 2026: "I should still have the projection even if I'm too far I think". The attack its army
     // would send from beside the site, and its headline; only Attack waits for the army to get there.
     expect(fightSides(host)).toEqual(FORECAST);
-    expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(words.fight.holds);
+    expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(words.opening.winsIn(3));
     expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+825");
     expect(button("Attack")?.disabled).toBe(true);
     expect(button("Move")).toBeUndefined();

@@ -155,7 +155,7 @@ it("lights the first enemy only for an army that wins against it", () => {
   const lessonAgainst = (guard: number) => {
     const scenario = campFightScenario();
     scenario.store.applyFacts([guardedBy(scenario.store, guard)] as never);
-    const line = playLessons(scenario)()!;
+    const line = playLessons(scenario, [...EARLIER_LESSONS, "spire"])()!;
     const seen = { moment: line.moment, acts: OPENING.attack.actsWhen(line.rules), lit: lessonShownOnMap()?.kind };
     act(() => root!.unmount());
     root = null;
