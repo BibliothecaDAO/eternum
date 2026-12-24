@@ -124,6 +124,14 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.textContent).toContain(words.opening.veilNeeds.castle);
   });
 
+  it("stays open as the player opened it while the card under it changes its sentence", () => {
+    teach({ moment: "attack" }, null, words.opening.winsIn(3));
+    press(words.opening.showLesson);
+    expect(dock()!.dataset.tutorialForm).toBe("card");
+    teach({ moment: "attack" }, null, words.opening.winsIn(2));
+    expect(dock()!.dataset.tutorialForm).toBe("card");
+  });
+
   it("asks for no attack while no army can win", () => {
     const rules = { ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: null } };
     teach({ moment: "attack", rules });
