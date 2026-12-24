@@ -145,7 +145,8 @@ export const useOtherArmyPanel = (
   useEnterConfirms(fight && confirmedByEnter(fight.verb, fight.armyLost));
   const footOf = (look: HudLook) => siteVerbFoot(fight?.verb ?? null, { site: army.label, look });
   const besideAttack = fight?.verb?.kind === "attack";
-  const [whole, setWhole] = useState(false);
+  const [wholeArmy, setWholeArmy] = useState<number | null>(null);
+  const whole = fight !== undefined && wholeArmy === army.explorerId;
   const resultOf = (look: HudLook) => fightResult(fight?.forecast.facing, false, [], look);
   return {
     label: army.label,
@@ -160,9 +161,9 @@ export const useOtherArmyPanel = (
     combat:
       fight &&
       (({ look }) => [fightForecast(fight.forecast, look, besideAttack ? null : resultOf(look)), footOf(look).line]),
-    openWhole: whole ? undefined : () => setWhole(true),
+    openWhole: whole ? undefined : () => setWholeArmy(army.explorerId),
     note: (look) => (besideAttack && resultOf(look)) || footOf(look).note,
     foot: (look) => footOf(look).actions ?? [],
-    close: whole ? () => setWhole(false) : close,
+    close: whole ? () => setWholeArmy(null) : close,
   };
 };

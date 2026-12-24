@@ -24,7 +24,7 @@ export const SiteCardView = (card: SiteCard) => {
     says: siteCardSays(card),
     close: card.onClose,
     build: (space) =>
-      helping
+      helping && card.boss
         ? bossHelp(() => setHelping(false), bossMovedToHelp(card, space.look), space)
         : siteCard(card, bane, () => setHelping(true), space),
   });
