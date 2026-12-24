@@ -1,10 +1,11 @@
 import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
-import { hudLook } from "@/three/ui/hud-look";
+import { type HudLook, hudLook } from "@/three/ui/hud-look";
 import { column } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 import { afterEach, beforeAll, expect, it } from "vitest";
 
+import { LIT_BUTTONS } from "../../../../../scripts/client-playtest/browser-session.mjs";
 import { layerMark } from "../hud/map-layers";
 import { footBar, type PlaceSwitchView, placeButtons, type PlaceView } from "./places";
 
@@ -67,4 +68,16 @@ it("stands a computer's places on both sides of its armies, and leaves the rare 
   const foot = namesIn(footBar(look, { places: all, switcher, armies }, 1440));
   expect(foot.slice(2)).toEqual(["research", words.armies, "season", "shop", "chat"]);
   expect(namesIn(placeButtons(look, all))).toEqual(["feed", "achievements", "settings"]);
+});
+
+it.each([
+  ["season", "a computer's foot", (look: HudLook, places: PlaceView[]) => footBar(look, { places, switcher }, 1440)],
+  ["feed", "the row above", placeButtons],
+])("shows the playtest that %s is lit in %s", (lit, _, build) => {
+  const look = hudLook("frontier", false);
+  const places = placesNamed(["feed", "season"]).map((place) => ({ ...place, current: place.key === lit }));
+  const drawn = drawPart(look, build(look, places));
+  clear = drawn.clear;
+  const read = [...drawn.surface.querySelectorAll(LIT_BUTTONS)].map((button) => button.getAttribute("data-place-key"));
+  expect(read.filter((key) => key !== null)).toEqual([lit]);
 });
