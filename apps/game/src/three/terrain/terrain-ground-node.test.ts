@@ -1,6 +1,6 @@
 import { TerrainVillageMap } from "./terrain-village-map";
 import { vec2 } from "three/tsl";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { nonEmpty } from "@/testing/non-empty";
 import { evaluateTsl } from "@/testing/terrain/tsl-evaluate";
@@ -9,12 +9,18 @@ import {
   countUnbranchedTexelReads,
   findFloatArrayIndices,
 } from "../test-utils/compile-webgl-shader";
+import { BACKEND_LOOKS } from "../backend-looks";
+import { settleGraphics } from "../render-profile";
 import { createDeepFloorMaterial, DEEP_FLOOR } from "./deep-floor-material";
 import { GroundLights } from "./ground-lights";
-import { groundNoise } from "./ground-noise";
+import { groundNoise, groundNoiseWithLean, noiseOver } from "./ground-noise";
 import { tufts } from "./ground-tufts";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { createTerrainMaterials } from "./terrain-material";
+
+const COMPUTER = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false };
+
+afterEach(() => void settleGraphics(COMPUTER));
 
 describe("WebGL fallback terrain fragment shaders", () => {
   it("index uniform arrays with integer expressions in surface and layer terrain shaders, and compile the Deep floor", () => {
@@ -93,6 +99,28 @@ describe("WebGL fallback terrain fragment shaders", () => {
     ] as const;
     for (const [x, z, height] of nonEmpty(THREES_NOISE))
       expect(evaluateTsl(groundNoise(vec2(x, z)))[0]).toBeCloseTo(height, 5);
+  });
+
+  it("paints the same noise and lean for Low as the ground works out, and joins it without a seam", () => {
+    for (const [x, z] of [
+      [0.3, 0.7],
+      [12.4, 5.6],
+      [30.1, 29.85],
+    ] as const) {
+      const { height, lean } = groundNoiseWithLean(vec2(x, z));
+      const [painted, east, north] = noiseOver(x, z, 32);
+      expect(painted).toBeCloseTo(evaluateTsl(height)[0]!, 5);
+      expect([east, north].map((one) => one.toFixed(4))).toEqual(evaluateTsl(lean).map((one) => one.toFixed(4)));
+      expect(noiseOver(x + 32, z - 32, 32)[0]).toBeCloseTo(painted, 5);
+    }
+    expect(noiseOver(31.999, 7.5, 32)[0]).toBeCloseTo(noiseOver(0, 7.5, 32)[0], 2);
+  });
+
+  it("works no noise out for a pixel of Low's grass", () => {
+    settleGraphics({ ...COMPUTER, isPhone: true, memoryGb: 2 });
+    const { land } = createTerrainMaterials(new TerrainBiomeMap().texture, new TerrainVillageMap(), new GroundLights());
+
+    expect(compileWebGLFragmentShader(land)).not.toContain("groundNoiseWithLean");
   });
 
   it("leans the grass exactly the way its height rises, everywhere on the ground", () => {
