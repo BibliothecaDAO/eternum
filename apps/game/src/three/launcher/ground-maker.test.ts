@@ -4,10 +4,12 @@ import { nonEmpty } from "@/testing/non-empty";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import type { TerrainGeometryBuffers } from "@/three/terrain/terrain-types";
 import { TERRAIN_WATER_LEVEL } from "@/three/terrain/terrain-water";
+import { inLowFolder } from "@/three/utils/quality-model";
 import { setWorldOrigin } from "@/three/world-origin";
 
-import { packGrowth, packLand, pageOf, unpackGrowth, unpackLand } from "./ground-file";
+import { landFile, packGrowth, packLand, pageOf, unpackGrowth, unpackLand } from "./ground-file";
 import { leanLand } from "./ground-lean";
+import { makeGroundFiles } from "./ground-maker";
 import { type GroundName, groundRequest } from "./grounds";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -69,4 +71,16 @@ it("stands the same trees on the same tiles once a match has moved the map", asy
   expect(
     nonEmpty(page.propInstances).filter(({ ownerCol, ownerRow }) => !owned.has(`${ownerCol}:${ownerRow}`)),
   ).toEqual([]);
+});
+
+it("ships Low a coarser cut of a land, over the same ground and sea", async () => {
+  const files = await makeGroundFiles(["shop"]);
+  const [land, low] = await Promise.all(
+    [landFile("shop"), inLowFolder(landFile("shop"))].map((name) =>
+      unpackLand(files.get(name)!.slice().buffer, async () => {}),
+    ),
+  );
+  expect(low!.buffers.indices.length).toBeLessThan(land!.buffers.indices.length * 0.6);
+  expect(areaOf(low!.buffers) / areaOf(land!.buffers)).toBeCloseTo(1, 1);
+  expect(areaOf(low!.waterBuffers!) / areaOf(land!.waterBuffers!)).toBeCloseTo(1, 1);
 });

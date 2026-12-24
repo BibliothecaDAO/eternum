@@ -137,6 +137,8 @@ export type GroundName = keyof typeof GROUNDS;
 
 const CLIMATE = { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 };
 
+export const GROUND_SUBDIVISIONS = 3;
+
 export function groundRequest(name: GroundName): TerrainPageRequest {
   const { shape, taken, clear }: Ground = GROUNDS[name];
   const { bounds, biomeAt }: Shape = SHAPES[shape];
@@ -161,6 +163,6 @@ export function groundRequest(name: GroundName): TerrainPageRequest {
     pageKey: `launcher-${name}`,
     roadSegments: [],
     settlementAnchors: [],
-    subdivisions: 3,
+    subdivisions: GROUND_SUBDIVISIONS,
   };
 }

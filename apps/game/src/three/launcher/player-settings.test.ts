@@ -16,6 +16,7 @@ import {
 } from "@/three/terrain/verification/terrain-prop-catalog-fixture";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { modelPath } from "@/three/utils/model-url";
+import { inLowFolder } from "@/three/utils/quality-model";
 
 import { growthFile, landFile, packGrowth, packLand } from "./ground-file";
 import { groundRequest } from "./grounds";
@@ -101,8 +102,10 @@ const MEADOW: LandSet = {
 
 const serveMeadow = async () => {
   const page = prepareTerrainPage(groundRequest("hall"));
+  const land = await packLand(page);
   const served = new Map([
-    [modelPath(landFile("hall")), await packLand(page)],
+    [modelPath(landFile("hall")), land],
+    [modelPath(inLowFolder(landFile("hall"))), land],
     [modelPath(growthFile("hall")), await packGrowth(page)],
   ]);
   vi.stubGlobal("fetch", async (url: string) => new Response(served.get(url)));

@@ -11,23 +11,23 @@ import type { TerrainGeometryBuffers } from "@/three/terrain/terrain-types";
 import { VERTEX_FLOATS } from "@/three/terrain/terrain-vertex";
 
 import type { Land, LandField } from "./ground-file";
+import { GROUND_SUBDIVISIONS } from "./grounds";
 
 const UNDER_WATER = TERRAIN_WATER_LEVEL - 0.03;
 const FULL_DEPTH = TERRAIN_DEEP_WATER_DEPTH - 0.001;
-const EDGE_PARTS = 3;
 
 type Corners = readonly [number, number, number];
 type Mesh = TerrainGeometryBuffers;
 
-export function leanLand({ buffers, waterBuffers }: Land): Land {
+export function leanLand({ buffers, waterBuffers }: Land, subdivisions = GROUND_SUBDIVISIONS): Land {
   const isSeen = (corners: Corners) => corners.some((at) => heightAt(buffers, at) > UNDER_WATER);
   return {
     buffers: withoutUvs(withTriangles(buffers, trianglesOf(buffers).filter(isSeen))),
-    waterBuffers: waterBuffers && withoutPaint(withOpenSeaLean(waterBuffers)),
+    waterBuffers: waterBuffers && withoutPaint(withOpenSeaLean(waterBuffers, subdivisions)),
   };
 }
 
-function withOpenSeaLean(water: Mesh): Mesh {
+function withOpenSeaLean(water: Mesh, subdivisions: number): Mesh {
   const byCell = Map.groupBy(trianglesOf(water), (corners) => cellKeyAt(middleOf(water, corners)));
   const isOpen = (key: number) => byCell.get(key)?.every((corners) => corners.every((at) => isDeepSea(water, at)));
   const open = [...byCell.keys()].filter(isOpen);
@@ -36,18 +36,20 @@ function withOpenSeaLean(water: Mesh): Mesh {
   const deepAt = byCell.get(open[0]!)![0]![0];
   return withTriangles(water, coastal, {
     copied: deepAt,
-    points: open.flatMap((key) => openCellTriangles(key, (across) => byCell.has(across) && !isOpen(across))),
+    points: open.flatMap((key) =>
+      openCellTriangles(key, (across) => (byCell.has(across) && !isOpen(across) ? subdivisions : 1)),
+    ),
   });
 }
 
-function openCellTriangles(key: number, isFine: (across: number) => boolean): TerrainWorldCoordinate[] {
+function openCellTriangles(key: number, partsAlong: (across: number) => number): TerrainWorldCoordinate[] {
   const { col, row } = hexCellFromKey(key);
   const center = terrainHexToWorld(col, row);
   const corners = terrainHexCorners(col, row);
   return corners.flatMap((from, wedge) => {
     const to = corners[(wedge + 1) % 6]!;
     const across = cellKeyAt({ x: from.x + to.x - center.x, z: from.z + to.z - center.z });
-    const parts = isFine(across) ? EDGE_PARTS : 1;
+    const parts = partsAlong(across);
     const along = Array.from({ length: parts + 1 }, (_, part) => pointBetween(center, from, to, part / parts));
     return along.slice(1).flatMap((next, part) => [center, next, along[part]!]);
   });

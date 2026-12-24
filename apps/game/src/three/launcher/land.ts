@@ -41,6 +41,7 @@ import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { fetchModel, modelPath } from "@/three/utils/model-url";
+import { qualityModelPath } from "@/three/utils/quality-model";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import { worldOrigin } from "@/three/world-origin";
 
@@ -94,15 +95,15 @@ export const landPlace = (
 const loadLand = async (set: LandSet): Promise<LandParts> => {
   const [models, land, growth] = await Promise.all([
     loadModels(set),
-    groundFile(landFile(GROUNDS[set.ground].shape)).then((file) => unpackLand(file, nextTask)),
-    groundFile(growthFile(set.ground)).then(unpackGrowth),
+    groundFile(qualityModelPath(landFile(GROUNDS[set.ground].shape))).then((file) => unpackLand(file, nextTask)),
+    groundFile(modelPath(growthFile(set.ground))).then(unpackGrowth),
   ]);
   return { models, land, growth };
 };
 
-const groundFile = async (name: string): Promise<ArrayBuffer> => {
-  const response = await fetchModel(modelPath(name));
-  if (!response.ok) throw new Error(`The launcher's ground did not load: ${name} (${response.status})`);
+const groundFile = async (path: string): Promise<ArrayBuffer> => {
+  const response = await fetchModel(path);
+  if (!response.ok) throw new Error(`The launcher's ground did not load: ${path} (${response.status})`);
   return response.arrayBuffer();
 };
 
