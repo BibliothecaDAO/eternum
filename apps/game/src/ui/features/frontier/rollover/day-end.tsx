@@ -35,7 +35,7 @@ const BlackOverThePage = ({ phase }: { phase: DarkPhase }) => {
     "tip",
     "frontier",
     (look, { width, height }) =>
-      kitOf(look).blackout(width, height, () => blackAt(phase, performance.now() - startedAt)),
+      kitOf(look).shade(width, height, "whole", () => blackAt(phase, performance.now() - startedAt)),
     roll,
   );
   return null;

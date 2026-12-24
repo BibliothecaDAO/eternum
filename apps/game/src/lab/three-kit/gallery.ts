@@ -25,14 +25,14 @@ import { hexagonSamples } from "./hexagon";
 import { mapLabelSamples } from "./map-label";
 import { mapMarkSamples } from "./map-mark";
 import { switchSamples } from "./switch";
-import { bigButtonSamples, bigTitleSamples, blackoutSamples, shadeSamples } from "./over-scene";
+import { bigButtonSamples, bigTitleSamples, shadeSamples } from "./over-scene";
 import { priceSamples } from "./price";
 import { placeBarSamples, wordPlateSamples } from "./place-bar";
 import { noticeSamples } from "./notice";
 import { menuSamples } from "./menu";
 import { treeSamples } from "./tree";
 import { paragraphSamples } from "./paragraph";
-import { coinSamples, floatingSamples } from "./floating";
+import { floatingSamples } from "./floating";
 import { cardGridSamples, cardSamples } from "./card";
 import { portraitSamples } from "./portrait";
 
@@ -69,7 +69,6 @@ const GALLERY = {
   wordPlate: wordPlateSamples,
   bigButton: bigButtonSamples,
   shade: shadeSamples,
-  blackout: blackoutSamples,
   bigTitle: bigTitleSamples,
   notice: noticeSamples,
   name: nameSamples,
@@ -83,7 +82,6 @@ const GALLERY = {
   card: cardSamples,
   cardGrid: cardGridSamples,
   floating: floatingSamples,
-  coin: coinSamples,
   paragraph: paragraphSamples,
   tree: treeSamples,
   menu: menuSamples,

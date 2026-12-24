@@ -6,7 +6,7 @@ import { lookNow } from "@/three/game-ui/look-now";
 import { FigureRoll } from "@/three/ui/figure-roll";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { row, stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
+import { stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
 
 import { EASE } from "./motion-scale";
 
@@ -120,9 +120,8 @@ class SpritesInAir {
 }
 
 const spriteOn = (look: HudLook, key: string, sprite: Sprite, page: { width: number; height: number }): UiBox => {
-  const { coin, floating } = kitOf(look);
-  const said = sprite.label !== "" && floating(sprite.label, "gold");
-  return stack([row([coin(sprite.icon, SPRITE_PX), said], { gap: 4, align: "center" })], {
+  const coin = { iconUrl: sprite.icon, size: SPRITE_PX };
+  return stack([kitOf(look).floating(sprite.label, "gold", { coin })], {
     ...page,
     key,
     view: () => moveOf(sprite, performance.now() - sprite.startsAt),

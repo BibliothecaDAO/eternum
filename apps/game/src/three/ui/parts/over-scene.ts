@@ -102,7 +102,20 @@ export const overSceneOf = (look: UiLook) => {
     );
   };
 
-  const shade = (width: number, height: number, from: "top" | "foot", power: number): UiBox => {
+  const nightOver = (width: number, height: number, strength: () => number): UiBox =>
+    stack([column([], { width, height, paint: { fill: NIGHT } })], {
+      width,
+      height,
+      untouched: true,
+      silent: true,
+      view: () => ({ ...STANDS, strength: strength() }),
+    });
+
+  function shade(width: number, height: number, from: "top" | "foot", power: number): UiBox;
+  function shade(width: number, height: number, from: "whole", power: () => number): UiBox;
+  function shade(width: number, height: number, from: "top" | "foot" | "whole", power: number | (() => number)): UiBox {
+    if (from === "whole" || typeof power === "function")
+      return nightOver(width, height, typeof power === "function" ? power : () => power);
     const dark = withAlpha(look.shade[from], power);
     const clear = withAlpha(look.shade[from], 0);
     const beyond = column([], {
@@ -117,7 +130,7 @@ export const overSceneOf = (look: UiLook) => {
       silent: true,
       paint: from === "top" ? { fill: dark, fillTo: clear } : { fill: clear, fillTo: dark },
     });
-  };
+  }
 
   const outlined = (style: UiTextStyle, tint: TitleTint = "gold"): UiTextStyle => {
     const color = titles[tint].edge;
@@ -145,15 +158,6 @@ export const overSceneOf = (look: UiLook) => {
     const mark = waits !== undefined && column([waits && spinner(titles[tint].ink, WAIT_MARK)], { height: WAIT_MARK });
     return column([title, mark], { gap: 16, align: "center", pad: [0, TITLE_EDGE, 0, TITLE_EDGE] });
   };
-
-  const blackout = (width: number, height: number, strength: () => number): UiBox =>
-    stack([column([], { width, height, paint: { fill: NIGHT } })], {
-      width,
-      height,
-      untouched: true,
-      silent: true,
-      view: () => ({ ...STANDS, strength: strength() }),
-    });
 
   const burstRing = (): UiBox => {
     const middle = BURST.width / 2;
@@ -219,5 +223,5 @@ export const overSceneOf = (look: UiLook) => {
     return stack([ring, { ...words, width }], { width, height, view: goes });
   };
 
-  return { bigButton, shade, blackout, outlined, bigTitle };
+  return { bigButton, shade, outlined, bigTitle };
 };
