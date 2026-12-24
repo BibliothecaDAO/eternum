@@ -21,6 +21,9 @@ const LINE_BAR = 5;
 const OPENS_SIGN = 12;
 const SLOT_BAR = { width: 72, height: 4 } as const;
 const LINE_FIGURE = 46;
+const CROWDED_FIGURE = 44;
+const CROWDED_BELOW = 96;
+const CROWDED_COUNT_AT = 25;
 const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
 const TOKEN_BAR = 48;
 const KEPT_OATH = 14;
@@ -116,13 +119,49 @@ export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number
 
 const troopOf = (icon: string | undefined): string | undefined => icon?.replace(/-t\d$/, "");
 
-const lineFigure = (look: HudLook, army: ArmyView): UiBox => {
+const lineFigure = (look: HudLook, army: ArmyView, isCrowded: boolean): UiBox => {
   const troop = troopOf(army.icon);
   if (troop === undefined || !BUSTS.has(troop)) return markedPortrait(look, army, TOKEN_PORTRAIT, "topLeft");
-  return stack([image(`/images/kit/bust-${troop}.webp`, 54, { offset: [-6, -15] })], {
-    width: LINE_FIGURE,
-    height: TOKEN_PORTRAIT,
-    silent: true,
+  return stack(
+    [
+      image(`/images/kit/bust-${troop}.webp`, isCrowded ? CROWDED_FIGURE : 54, {
+        offset: isCrowded ? [0, -14] : [-6, -15],
+      }),
+    ],
+    {
+      width: isCrowded ? CROWDED_FIGURE : LINE_FIGURE,
+      height: TOKEN_PORTRAIT,
+      silent: true,
+    },
+  );
+};
+
+const crowdedEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
+  const bar = width - 16;
+  return kitOf(look).panel({
+    ...framedSlot({ key: `army-${slot.id}`, chosen: slot.selected, waiting: slot.oathWaiting, attributes: {} }),
+    face: slot.selected ? "quiet" : "cell",
+    width,
+    height: LINE_HEIGHT,
+    pad: [0, 8, 0, 8],
+    label: slot.label,
+    press: slot.pick,
+    attributes: { "data-side": slot.side, "aria-pressed": String(slot.selected) },
+    body: [
+      stack(
+        [
+          row([lineFigure(look, slot, true)], { width: bar, justify: "center" }),
+          column(
+            [
+              text(slot.troops, look.type.labelStrong, look.tone.ink, { lines: 1 }),
+              row([{ ...staminaBar(slot.stamina, look, "good", LINE_BAR), grow: 1 }], { width: bar }),
+            ],
+            { width: bar, align: "center", offset: [0, CROWDED_COUNT_AT] },
+          ),
+        ],
+        { width: bar, height: LINE_HEIGHT },
+      ),
+    ],
   });
 };
 
@@ -142,10 +181,14 @@ const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
       body: [
         column(
           [
-            row([art("plus", 24), text(words.deployWord, type.strong, tone.ink, { lines: 1 })], {
-              gap: 4,
-              align: "center",
-            }),
+            width < CROWDED_BELOW
+              ? column([art("plus", 20), text(words.deployWord, type.labelStrong, tone.ink, { lines: 1 })], {
+                  align: "center",
+                })
+              : row([art("plus", 24), text(words.deployWord, type.strong, tone.ink, { lines: 1 })], {
+                  gap: 4,
+                  align: "center",
+                }),
             slot.stamina &&
               slot.stamina.current < slot.stamina.max &&
               row([{ ...staminaBar(slot.stamina, look, "good", SLOT_BAR.height), grow: 1 }], {
@@ -156,6 +199,7 @@ const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
         ),
       ],
     });
+  if (width < CROWDED_BELOW) return crowdedEntry(look, slot, width);
   const across = width - LINE_FIGURE - 16;
   return kitOf(look).panel({
     ...framedSlot({ key: `army-${slot.id}`, chosen: slot.selected, waiting: slot.oathWaiting, attributes: {} }),
@@ -170,7 +214,7 @@ const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
     body: [
       row(
         [
-          lineFigure(look, slot),
+          lineFigure(look, slot, false),
           column(
             [
               row(
