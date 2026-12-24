@@ -116,7 +116,8 @@ it.each([
     const sizeOf = ({ node }: UiPlaced) => (node as UiText).style.size;
     const stands = sizeOf(told!) < sizeOf(rests!.children.at(-1)!) ? "written smaller" : "written";
     expect(told!.width > 0 ? stands : "spoken").toBe(word);
-    expect((ring!.x + told!.x + told!.width) / 2).toBeCloseTo(waits!.x + waits!.width / 2);
+    const middleOf = (first: UiPlaced, last: UiPlaced) => (first.x + last.x + last.width) / 2;
+    expect(middleOf(ring!, told!)).toBeCloseTo(middleOf(rests!.children[0]!, rests!.children.at(-1)!));
     expect(ring!.y + ring!.height / 2).toBeCloseTo(waits!.y + waits!.height / 2);
   },
 );
