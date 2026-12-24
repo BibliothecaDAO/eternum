@@ -275,7 +275,7 @@ export const racePartsOf = (look: UiLook) => {
     const rankRoom = rankRoomOf(roster.rows);
     const face = ROW_FACE[phone ? "phone" : "desktop"];
     const nameRoom =
-      width - LIST_SIDES[1] - LIST_SIDES[3] - LIST_ROW_AROUND - rankRoom - CELL_GAP - figuresRoom(roster.rows);
+      width - LIST_SIDES[1] - LIST_SIDES[3] - LIST_ROW_AROUND - rankRoom - CELL_GAP - figureRoom(roster.rows);
     const playerCell = (entry: RosterRow) => playerName(entry, face, nameRoom - face.room - FACE_GAP);
     const own = roster.rows.find((entry) => entry.own);
     const forList = height === undefined || !own ? height : height - OWN_ROW - BOARD_GAP;
@@ -289,12 +289,9 @@ export const racePartsOf = (look: UiLook) => {
             rowHeight: LIST_ROW,
             entries: roster.rows,
             isOwn: (entry) => entry.own,
-            figuresOf: ({ figures }) =>
-              figures.map(({ icon: meaning, ...figure }) => ({
-                ...figure,
-                strong: true,
-                iconUrl: figures.length > 1 ? art(meaning) : undefined,
-              })),
+            figuresOf: ({ figure: { icon: meaning, ...figure } }) => [
+              { ...figure, strong: true, iconUrl: meaning && art(meaning) },
+            ],
             rowOf: (entry) => ({
               key: entry.key,
               lead: [rankCell(entry.rank, rankRoom)],
@@ -322,9 +319,7 @@ export const racePartsOf = (look: UiLook) => {
           [
             rank,
             player,
-            ...entry.figures.map(({ value, label }) =>
-              row([text(value, TYPE.strong, TONE.gold), unseen(label, TYPE.label)]),
-            ),
+            row([text(entry.figure.value, TYPE.strong, TONE.gold), unseen(entry.figure.label, TYPE.label)]),
           ],
           { height: OWN_ROW, gap: CELL_GAP, align: "center" },
         ),
@@ -350,14 +345,13 @@ export const racePartsOf = (look: UiLook) => {
     return row([shown], { width: RANK_WIDTH, justify: "center" });
   };
 
-  const figuresRoom = (rows: readonly RosterRow[]): number =>
-    (rows[0]?.figures ?? []).reduce((sum, _, at) => {
-      const widest = Math.max(...rows.map(({ figures }) => textWidth(figures[at]!.value, TYPE.strong)));
-      return sum + CELL_GAP + Math.ceil(widest) + (rows[0]!.figures.length > 1 ? FIGURE_PICTURE : 0);
-    }, 0);
+  const figureRoom = (rows: readonly RosterRow[]): number => {
+    const widest = Math.max(...rows.map(({ figure }) => textWidth(figure.value, TYPE.strong)));
+    return CELL_GAP + Math.ceil(widest) + (rows[0]!.figure.icon ? FIGURE_PICTURE : 0);
+  };
 
   const playerName = (
-    { face, own, gloryRank }: RosterRow,
+    { face, own, gloryRank, prize }: RosterRow,
     { ring, room, letters }: (typeof ROW_FACE)[keyof typeof ROW_FACE],
     nameRoom: number,
   ): UiBox => {
@@ -365,9 +359,12 @@ export const racePartsOf = (look: UiLook) => {
     return row(
       [
         rankedPortrait({ portraitUrl: face.portraitUrl, own, rank: gloryRank }, { ring, room }),
-        face.state === "named"
-          ? name({ name: face.name, room: nameRoom, most: letters, tint })
-          : name({ ...writtenPlayerName({ state: face.state, text: face.name }) }),
+        column([
+          face.state === "named"
+            ? name({ name: face.name, room: nameRoom, most: letters, tint })
+            : name({ ...writtenPlayerName({ state: face.state, text: face.name }) }),
+          prize !== undefined && text(prize, TYPE.label, TONE.gold, { lines: 1 }),
+        ]),
       ],
       { gap: FACE_GAP, align: "center", grow: 1 },
     );

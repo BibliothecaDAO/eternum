@@ -114,7 +114,8 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
       owner: entry.address,
       gloryRank: undefined,
       own: entry === own,
-      figures: boardFigures(entry, standings.prize && (seasonPrizeOf(standings, entry.address) ?? 0)),
+      figure: { icon: "flag", value: formatExact(entry.sites_cleared.total), label: words.result.sitesCleared },
+      prize: prizeText(standings.prize && seasonPrizeOf(standings, entry.address)),
       face: faceOf(names, entry.address),
       open: playerLink(entry.address),
     });
@@ -153,13 +154,8 @@ const orderOf = ({ order }: HeraldFrontierLeaderboardEntry) => {
   return { orderId, orderName };
 };
 
-const boardFigures = (
-  { sites_cleared }: HeraldFrontierLeaderboardEntry,
-  prize: number | null,
-): RosterRow["figures"] => [
-  { icon: "flag", value: formatExact(sites_cleared.total), label: words.result.sitesCleared },
-  ...(prize === null ? [] : [{ icon: "lords" as const, value: formatExact(prize), label: sharedWords.lords }]),
-];
+const prizeText = (prize: number | null | undefined): string | undefined =>
+  prize ? `${formatExact(prize)} ${sharedWords.lords}` : undefined;
 
 const boardResultOf = (
   season: DirectoryGame,
@@ -169,7 +165,7 @@ const boardResultOf = (
 ): ResultState => {
   const field = words.recap.ofRealms(formatAmount(board.entries.length));
   const { lords, essence, labor } = own.rewards;
-  const prize = seasonPrizeOf(board, own.address);
+  const prize = prizeText(seasonPrizeOf(board, own.address));
   const earned = [
     { icon: "flag", count: own.sites_cleared.total, label: words.result.sitesCleared },
     { icon: "reward-chest", count: own.chests_earned, label: words.result.chests },
@@ -184,7 +180,7 @@ const boardResultOf = (
     order: orderOf(own),
     figures: [
       { value: formatOrdinal(own.rank), label: field },
-      ...(prize ? [{ value: `${formatExact(prize)} ${sharedWords.lords}`, label: words.recap.prize }] : []),
+      ...(prize ? [{ value: prize, label: words.recap.prize }] : []),
     ],
     deeds: [
       ...earned.flatMap(({ count, ...deed }) => (count > 0 ? [{ ...deed, value: formatShort(count) }] : [])),

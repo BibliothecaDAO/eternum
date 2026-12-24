@@ -30,7 +30,8 @@ export interface ResultFigure {
 
 export interface RosterRow extends Omit<GloryRow, "glory" | "aspect"> {
   aspect: AspectId | null;
-  figures: readonly (ResultFigure & { icon: IconMeaning })[];
+  figure: ResultFigure;
+  prize?: string;
   face: PlayerFace;
   open?: () => void;
 }

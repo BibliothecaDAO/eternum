@@ -184,7 +184,7 @@ const useRoster = (season: AspectSeasonGame | null, board: AspectId | 0): Roster
       return {
         ...row,
         aspect,
-        figures: [{ icon: "victory", value: glory, label: words.aspectPage.glory }],
+        figure: { value: glory, label: words.aspectPage.glory },
         face: faceOf(names, member.owner),
         open: openPlayer,
       };
