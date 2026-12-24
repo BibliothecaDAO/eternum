@@ -2626,7 +2626,7 @@ export default class WorldmapScene extends WarpTravel {
    */
   private tapActsForSelection(hexCoords: HexPosition): boolean {
     if (this.holdsOwnSelectable(hexCoords)) return false;
-    return hudLayoutNow() === "phone" || !this.isBareGround(hexCoords);
+    return hudLayoutNow() === "phone" || !(this.isBareGround(hexCoords) || this.hasBeatenSiteAt(hexCoords));
   }
 
   /**
@@ -2722,18 +2722,16 @@ export default class WorldmapScene extends WarpTravel {
     const { army, structure } = this.getHexagonEntity(hexCoords);
     const otherArmy = this.isFrontierHud() && army !== undefined && !isAddressEqualToAccount(army.owner);
     const pinned = getLiveWorldmapEntityActions().hoveredHex;
-    const onPhone = hudLayoutNow() === "phone";
     const order = orderOnTap({
       path,
       armySelected: this.worldSpatialProjection.getArmy(selectedEntityId) !== undefined,
       site:
         (structure !== undefined && this.isStandingExpeditionSite(structure.id)) ||
         otherArmy ||
-        this.hasSiteCardAt(hexCoords) ||
-        (!onPhone && this.hasBeatenSiteAt(hexCoords) && !this.holdsOwnSelectable(hexCoords)),
+        this.hasSiteCardAt(hexCoords),
       // An army of the player's standing on the spire is selected by the tap, as on any site.
       ownSpire: this.isArmysSpire(selectedEntityId, hexCoords) && !this.holdsOwnSelectable(hexCoords),
-      onPhone,
+      onPhone: hudLayoutNow() === "phone",
       refused: this.refusalAt(hexCoords),
       hud: this.hudCarriesOrderVerb()
         ? {
@@ -2750,8 +2748,7 @@ export default class WorldmapScene extends WarpTravel {
         this.sayRefusalTo(this.selectedArmyId(), hexCoords, () => words.orderRefusal[BEYOND_REACH.reason]);
       return true;
     } else if (order === "pin" && !this.hudCarriesOrderVerb()) {
-      if (this.isFrontierHud()) this.openTargetCardForSelectedArmy(contractHexOf(hexCoords));
-      else this.openOrderPreview(hexCoords);
+      this.openOrderPreview(hexCoords);
     } else if (order === "pin") {
       // The tile becomes the order's target: its path and costs show, and the HUD's verb runs it.
       if (this.hasBeatenSiteAt(hexCoords)) this.openTargetCardForSelectedArmy(contractHexOf(hexCoords));

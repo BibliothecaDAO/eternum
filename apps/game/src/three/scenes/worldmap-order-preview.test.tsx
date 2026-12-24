@@ -971,6 +971,16 @@ describe("the click matrix: what is selected × what is clicked", () => {
     expect([clicked("army"), clicked("realm"), clicked("nothing")]).toEqual(["army kept, tile card", letsGo, letsGo]);
   });
 
+  it.each([
+    ["one step away runs the army's order", BEATEN_BESIDE, "its order runs"],
+    ["out of its reach says why", BEATEN_FAR, wordTable.orderRefusal["too-far"]],
+  ])("Frontier desktop, a right-click on a beaten site %s", (_, tile, does) => {
+    screen(true);
+    const { scene, outcome } = mapWith("army", true);
+    scene.onHexagonRightClick(new MouseEvent("contextmenu", { button: 2 }), tile);
+    expect(outcome()).toBe(does);
+  });
+
   it("Frontier desktop, a right-click: the army's order or why it has none, everywhere", () => {
     const none = {
       "your army beside": "",
