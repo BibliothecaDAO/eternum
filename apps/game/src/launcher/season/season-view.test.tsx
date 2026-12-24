@@ -40,7 +40,8 @@ vi.hoisted(() =>
       if (roster.fail || asksFailing) return Promise.resolve(new Response("down", { status: 503 }));
       return Promise.resolve(Response.json(rosterAnswer(url)));
     }
-    const accounts = url.searchParams.get("accounts")?.split(",") ?? [];
+    const accounts = url.searchParams.get("accounts")?.split(",");
+    if (!accounts) return new Promise<Response>(() => {});
     return Promise.resolve(
       Response.json({
         profiles: Object.fromEntries(
@@ -368,7 +369,8 @@ it("numbers a board's rows with Glory alone, a row at 0 keeping its player", asy
   try {
     await openBoard(container);
     const rows = () => [...container.querySelectorAll('[data-roster="0"] ol > li')].map((row) => row.textContent);
-    await vi.waitFor(() => expect(rows()).toEqual(["1djizus320", "2Volcanic260", "Canzi0"]));
+    const figures = ["1djizus320", "2Volcanic260", "Canzi0"];
+    await vi.waitFor(() => expect(rows()).toEqual(figures.map((row) => `${row}${words.aspectPage.glory}`)));
   } finally {
     await unmount();
   }
