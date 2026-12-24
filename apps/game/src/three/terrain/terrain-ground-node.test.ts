@@ -116,11 +116,13 @@ describe("WebGL fallback terrain fragment shaders", () => {
     expect(noiseOver(31.999, 7.5, 32)[0]).toBeCloseTo(noiseOver(0, 7.5, 32)[0], 2);
   });
 
-  it("works no noise out for a pixel of Low's grass", () => {
+  it("works out no noise and no shine for a pixel of Low's ground", () => {
     settleGraphics({ ...COMPUTER, isPhone: true, memoryGb: 2 });
     const { land } = createTerrainMaterials(new TerrainBiomeMap().texture, new TerrainVillageMap(), new GroundLights());
 
-    expect(compileWebGLFragmentShader(land)).not.toContain("groundNoiseWithLean");
+    const shader = compileWebGLFragmentShader(land);
+    expect(shader).not.toContain("groundNoiseWithLean");
+    expect(shader).not.toContain("directSpecular");
   });
 
   it("leans the grass exactly the way its height rises, everywhere on the ground", () => {

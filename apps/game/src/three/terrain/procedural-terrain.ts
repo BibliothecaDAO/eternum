@@ -43,6 +43,7 @@ import { GroundLights } from "./ground-lights";
 import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "./terrain-ground-node";
 import {
   createTerrainMaterials,
+  type GroundMaterial,
   TERRAIN_GRID_NO_FOCUS,
   type TerrainLook,
   type TerrainMaterials,
@@ -730,7 +731,7 @@ export class ProceduralTerrain {
     this.fogField.commit();
   }
 
-  private surfaceMaterial(code: SurfaceCode): MeshStandardNodeMaterial {
+  private surfaceMaterial(code: SurfaceCode): GroundMaterial {
     if (code === 0) return this.etherealMaterial;
     if (layerOfSurface(code)) return this.materials.layer;
     if (!this.deepFloor) {
@@ -820,11 +821,7 @@ function groupBasaltByDepth(instances: Float32Array): Map<SurfaceCode, number[]>
   return groups;
 }
 
-function createBasaltPageMesh(
-  tiles: Float32Array,
-  material: MeshStandardNodeMaterial,
-  geometry: BufferGeometry,
-): InstancedMesh {
+function createBasaltPageMesh(tiles: Float32Array, material: GroundMaterial, geometry: BufferGeometry): InstancedMesh {
   const mesh = createInstancedMesh(geometry, material, tiles.length / 2);
   mesh.name = "procedural-terrain-basalt";
   mesh.boundingSphere = basaltPageBounds(tiles);

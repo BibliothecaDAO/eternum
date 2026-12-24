@@ -207,12 +207,12 @@ function paintedNoiseTexture(): DataTexture {
 
 const lookedUpNoise = (at: Node<"vec2">): Node<"vec3"> =>
   texture(paintedNoiseTexture(), at.div(PAINTED_CELLS))
-    .level(0)
+    .level(float(0))
     .xyz.sub(0.5)
     .mul(PAINTED_REACH * 2);
 
 const noiseWithLean = (at: Node<"vec2">): Node<"vec3"> =>
-  settledGraphics()?.profile.paintsNoise ? lookedUpNoise(at) : (workedOutNoise(at) as unknown as Node<"vec3">);
+  settledGraphics()?.profile.lightGround ? lookedUpNoise(at) : (workedOutNoise(at) as unknown as Node<"vec3">);
 
 export interface NoiseWithLean {
   height: Node<"float">;
