@@ -43,8 +43,10 @@ import {
   type UiPress,
   type UiText,
   type UiTextStyle,
+  unseen,
   withAlpha,
 } from "./ui-node";
+import { sizeWithin } from "./ui-layout";
 import type { UiViewStyle } from "./ui-view";
 import { insideFrame } from "./ui-faces";
 import { windowsOf } from "./ui-window";
@@ -236,41 +238,47 @@ export const kitOf = (look: UiLook) => {
     const refused = disabled && busy === undefined;
     const pressable = !refused && busy === undefined;
     const strength = refused ? DISABLED_STRENGTH : 1;
-    return row(
+    const written = { ...type, ...letters };
+    const resting = row(
       [
-        busy !== undefined && spinner(TONE.ink, iconSize),
-        busy === undefined && iconUrl && icon(iconUrl, iconSize, strength),
-        busy === undefined && picture && image(picture.url, picture.size, { opacity: strength }),
-        text(busy ?? label, { ...type, ...letters }, tintOf(look, tint), { shrink: true, lines: 1 }),
-        busy === undefined && end,
+        iconUrl && icon(iconUrl, iconSize, strength),
+        picture && image(picture.url, picture.size, { opacity: strength }),
+        text(label, written, tintOf(look, tint), { shrink: true, lines: 1 }),
+        end,
       ],
-      {
-        grow,
-        sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
-        gap: 8,
-        height: drawnHeight,
-        pad: [0, wordSide, 0, sidePad],
-        leastSidePad: 8,
-        leastPress: size === "small" ? FINGER_PRESS : undefined,
-        align: "center",
-        justify: "center",
-        paint: refused ? face.off : face.rest,
-        hover: pressable ? face.hover : undefined,
-        element: {
-          tag: href !== undefined && pressable ? "a" : "button",
-          label: spoken ?? (end && busy === undefined ? label : undefined),
-          focusWhen: options.focusWhen,
-          href: pressable ? href : undefined,
-          press: pressable ? (press ?? undefined) : undefined,
-          voice: "click",
-          attributes: {
-            ...(!pressable && { disabled: "" }),
-            ...(busy !== undefined && { "aria-busy": "true" }),
-            ...(busy === undefined && endWords !== undefined && { "aria-description": endWords }),
-          },
+      { gap: 8, pad: [0, wordSide, 0, sidePad] },
+    );
+    const inside =
+      busy === undefined
+        ? resting
+        : row([spinner(TONE.ink, iconSize), unseen(busy, written)], {
+            width: grow === undefined ? sizeWithin(resting, Infinity).width : undefined,
+          });
+    return {
+      ...inside,
+      grow,
+      sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
+      height: drawnHeight,
+      leastSidePad: 8,
+      leastPress: size === "small" ? FINGER_PRESS : undefined,
+      align: "center",
+      justify: "center",
+      paint: refused ? face.off : face.rest,
+      hover: pressable ? face.hover : undefined,
+      element: {
+        tag: href !== undefined && pressable ? "a" : "button",
+        label: spoken ?? (end && busy === undefined ? label : undefined),
+        focusWhen: options.focusWhen,
+        href: pressable ? href : undefined,
+        press: pressable ? (press ?? undefined) : undefined,
+        voice: "click",
+        attributes: {
+          ...(!pressable && { disabled: "" }),
+          ...(busy !== undefined && { "aria-busy": "true" }),
+          ...(busy === undefined && endWords !== undefined && { "aria-description": endWords }),
         },
       },
-    );
+    };
   };
 
   const washed = (lit: boolean): Pick<UiBox, "paint" | "hover"> => ({

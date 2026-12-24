@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
 import { button, iconButton, panel } from "./ui-kit";
+import { sizeWithin } from "./ui-layout";
 import { APP_LOOK } from "./ui-look";
 
 it("names a panel by its title, or by a label it does not draw, and lights the chosen one", () => {
@@ -82,6 +83,17 @@ it("shows a button with nothing to do yet as waiting, one turned off as off, and
     { tag: "a", presses: false, off: undefined, waits: undefined },
   ]);
 });
+
+it.each([{}, { size: "small" }, { iconUrl: "/attack.webp" }] as const)(
+  "keeps a button's width while it waits, a ring in it alone, its word for the ear: %o",
+  (options) => {
+    const [rests, waits] = [{}, { busy: "Removing the device" }].map((busy) =>
+      button("Remove", () => {}, { ...options, ...busy }),
+    );
+    expect(sizeWithin(waits!, 400)).toEqual(sizeWithin(rests!, 400));
+    expect(waits!.children).toMatchObject([{ kind: "ring" }, { kind: "text", text: "Removing the device", width: 0 }]);
+  },
+);
 
 it("keeps the words of a button with a tall picture clear of its long points, and a low one at the usual room", () => {
   const sideOf = (size: number) => button("Prizes", () => {}, { picture: { url: "/prize.webp", size } }).pad![1];
