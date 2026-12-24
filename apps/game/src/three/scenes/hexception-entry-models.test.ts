@@ -249,6 +249,22 @@ it("keeps the page made ready behind the first screen when the realm is pressed,
   expect(shown).toBe(preparePageAsync.mock.results[0].value);
 });
 
+it("builds the page again on the press when the realm changed since it was made ready", () => {
+  const { scene, preparePageAsync, setUpGrid } = sceneShowing(realmA);
+  const raised = {
+    ...realmB,
+    stage: RealmLevels.Kingdom,
+    tiles: { ...realmB.tiles, getRealmLevel: () => RealmLevels.Kingdom },
+  };
+
+  scene.preparePageAhead(realmB);
+  scene.preparePageAhead(raised);
+  const shown = setUpGrid(raised);
+
+  expect(preparePageAsync).toHaveBeenCalledTimes(2);
+  expect(shown).toBe(preparePageAsync.mock.results[1].value);
+});
+
 it("builds the page again when the map's origin moved since, and when the one made ready failed", async () => {
   const { scene, preparePageAsync } = sceneShowing(realmA);
 
