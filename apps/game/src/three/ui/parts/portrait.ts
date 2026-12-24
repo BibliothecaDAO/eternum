@@ -20,13 +20,25 @@ interface PortraitTip {
   chosen?: never;
 }
 
-type PortraitOptions = Partial<RankedRing> & {
+interface PlainFace {
   border?: UiTint;
   side?: TroopSide;
   initial?: string;
   faded?: boolean;
   marks?: Partial<Record<Corner, MarkOptions>>;
-} & (PortraitPress | PortraitTip | { press?: never; tip?: never; label?: never; chosen?: never });
+}
+
+type Without<Options> = { [Option in keyof Options]?: never };
+
+type PortraitOptions =
+  | (PlainFace &
+      Without<RankedRing> &
+      (PortraitPress | PortraitTip | { press?: never; tip?: never; label?: never; chosen?: never }))
+  | (Partial<RankedRing> &
+      Without<PlainFace> & { tip?: never; chosen?: never } & (
+        | { press: () => void; label: string }
+        | { press?: never; label?: never }
+      ));
 
 const CORNERS = ["topLeft", "bottomLeft", "bottomRight"] as const satisfies readonly Corner[];
 const OVERHANG = 4;
