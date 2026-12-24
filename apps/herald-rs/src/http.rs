@@ -3,7 +3,6 @@ use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::Response;
 use serde_json::{Value, json};
-use std::borrow::Cow;
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
@@ -22,7 +21,7 @@ use crate::subscription::Selection;
 use crate::tables::{RouteName, RouteRow, TABLES};
 use crate::watch::{SlowAnswer, slow_answer};
 use crate::watched::{Watched, unstreamed};
-use crate::world::{Refusal, is_finalized};
+use crate::world::Refusal;
 
 #[derive(Debug)]
 enum Route {
@@ -33,7 +32,6 @@ enum Route {
     Roster(String, String),
     GiftSeals(String),
     Snapshot(String),
-    Entry(String),
     Directory,
     DirectoryUpdates,
     History(HistoryRoute),
@@ -49,7 +47,6 @@ fn route_at(name: RouteName, at: &[String]) -> Route {
         RouteName::Directory => Route::Directory,
         RouteName::DirectoryUpdates => Route::DirectoryUpdates,
         RouteName::Snapshot => Route::Snapshot(game()),
-        RouteName::Entry => Route::Entry(game()),
         RouteName::Query => Route::Query(game()),
         RouteName::AspectMembers => Route::Roster(game(), at[1].clone()),
         RouteName::Site => Route::Site(game(), at[1].clone()),
@@ -281,22 +278,6 @@ fn subscriber(shared: &Shared, selection: Selection, query: &HashMap<String, Str
     Ok(Subscriber { selection, watched, place })
 }
 
-async fn entry_page(shared: Arc<Shared>, game: &str, query: &HashMap<String, String>, caller: IpAddr) -> Response {
-    let asked = streamed_scope(&shared, game, query).and_then(|selection| subscriber(&shared, selection, query, caller));
-    let Subscriber { selection, watched, place } = match asked {
-        Ok(asked) => asked,
-        Err(refused) => return refused,
-    };
-    match shared.entry(&selection, &place).await {
-        Ok(messages) => {
-            let shown: Vec<Cow<str>> = messages.iter().filter_map(|text| watched.as_ref().map_or(Some(Cow::Borrowed(&**text)), |watched| watched.narrow(text))).collect();
-            body(200, format!("[{}]", shown.join(",")), None)
-        }
-        Err(failure) if is_finalized(&failure) => error(409, "game_finalized"),
-        Err(failure) => error(500, failure),
-    }
-}
-
 async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Response {
     let (query, pairs) = parse_query(&request);
     if scope_address(query.get("actor")).is_err() {
@@ -344,10 +325,6 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
     }
     let route = match route {
         Route::DirectoryUpdates => return directory_updates(shared),
-        Route::Entry(game) => {
-            let caller = shared.queries.caller(peer.ip(), request.headers());
-            return entry_page(shared, &game, &query, caller).await;
-        }
         Route::History(route) => return history_routes::answer(&shared, route, &(query, pairs)).await,
         Route::Query(game) => {
             let caller = shared.queries.caller(peer.ip(), request.headers());
@@ -383,7 +360,7 @@ fn route_answer(shared: &Shared, route: Route, query: &HashMap<String, String>) 
         Route::GiftSeals(game) => gift_seals(shared, &game, query),
         Route::Snapshot(game) => snapshot(shared, &game, query),
         Route::Directory => directory(shared, query),
-        Route::DirectoryUpdates | Route::Entry(_) | Route::History(_) | Route::Query(_) => unreachable!("answered before the blocking pool"),
+        Route::DirectoryUpdates | Route::History(_) | Route::Query(_) => unreachable!("answered before the blocking pool"),
     }
 }
 
@@ -603,7 +580,6 @@ mod tests {
             ("/games", "Directory"),
             ("/games/updates", "DirectoryUpdates"),
             ("/games/:id/snapshot", r#"Snapshot("6")"#),
-            ("/games/:id/entry", r#"Entry("6")"#),
             ("/games/:id/query", r#"Query("6")"#),
             ("/games/:id/aspects/:aspect_id/members", r#"Roster("6", "7")"#),
             ("/games/:id/sites/:entity_id", r#"Site("6", "7")"#),

@@ -66,7 +66,6 @@ pub enum RouteName {
     Directory,
     DirectoryUpdates,
     Snapshot,
-    Entry,
     Query,
     AspectMembers,
     Site,
