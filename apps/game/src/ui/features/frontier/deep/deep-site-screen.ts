@@ -309,7 +309,7 @@ const firstWord = (isFirst: boolean, { type, tone }: HudLook): UiNode | false =>
   isFirst && text(words.deep.slotOrder.first, type.badge, tone.gold);
 
 const beastHead = (
-  { site, figures }: DeepSiteView,
+  { site, figures, order }: DeepSiteView,
   guard: Extract<DeepGuard, { kind: "beast" }>,
   look: HudLook,
 ): UiBox => {
@@ -321,6 +321,7 @@ const beastHead = (
   return guardedBy({
     label: `${name} ${formatExact(troops)}`,
     portrait: { art, category, beast: true, details },
+    watching: order === "watching",
     strength: text(formatExact(troops), type.strong, tone.ink, countMark),
     beside: [text(name, type.label, tone.muted, ownerMark), guardCount(guard, look)],
     attributes: { "data-deep-beast": "" },
@@ -546,6 +547,7 @@ const blockLine = (block: DeepBlock): string =>
 const orderFoot = (view: DeepSiteView, look: HudLook): Foot => {
   const { order } = view;
   const { button, notice } = kitOf(look);
+  if (order === "watching") return {};
   if (typeof order === "string")
     return { note: text(blockLine(order), look.type.label, look.tone.muted, { shrink: true }) };
   if (order.kind === "move")
