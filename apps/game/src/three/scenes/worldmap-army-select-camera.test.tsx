@@ -12,8 +12,10 @@ vi.mock("@/three/utils/project-hex-to-screen", () => ({ projectHexToScreen: () =
 const { configManager, Position } = await import("@bibliothecadao/eternum");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { usePickArmy } = await import("@/ui/features/frontier/army/army-opens");
-const { requestArmySelection, takeArmySelectRequest } = await import("./worldmap-army-select-request");
+const { ARMY_SELECT_REQUEST_EVENT, requestArmySelection, takeArmySelectRequest } =
+  await import("./worldmap-army-select-request");
 const { MAP_CENTER, worldMapCamera } = await import("./worldmap-camera.test-support");
+const { resolveWorldmapChunkFromHexPosition } = await import("./worldmap-chunk-selection-policy");
 const { NativeFactStore } = await import("@bibliothecadao/eternum/game-client");
 const { InGame } = await import("@/testing/in-game");
 
@@ -135,6 +137,64 @@ describe("an army picked in the Armies list or the dock", () => {
 
     it("is framed no more once the player has left the map", async () => {
       expect((await pickedWith(OPENED, { leavesTheMap: true })).aimed).toEqual([ARMY_HEX]);
+    });
+  });
+
+  describe("on the map as it is drawn", () => {
+    const chunkOf = (hex: typeof ARMY_HEX) => resolveWorldmapChunkFromHexPosition({ ...hex, chunkSize: 24 }).chunkKey;
+    const pickedWithMapDrawnAt = async (drawn: typeof ARMY_HEX, selects = [true]) => {
+      screen(false);
+      const world = worldMapCamera(ARMY_HEX, { drawnAround: ARMY_HEX });
+      const aimedAtRefresh: (typeof ARMY_HEX)[][] = [];
+      const select = (world.scene as unknown as { onArmySelection: (id: number) => boolean }).onArmySelection;
+      Object.assign(world.scene, {
+        chunkSize: 24,
+        currentChunk: chunkOf(drawn),
+        updateVisibleChunks: async () => void aimedAtRefresh.push([...world.aimed]),
+        onArmySelection: (id: number) => (selects.shift() ?? true) && select(id),
+      });
+      const beforeAFrame = new Promise((read) => requestAnimationFrame(() => read([...world.aimed])));
+      requestArmySelection(ARMY);
+      await mapTakesRequest(world, true);
+      return { aimed: world.aimed, aimedAtRefresh, beforeAFrame: await beforeAFrame };
+    };
+
+    it("is brought into view in one move, once its panel stands", async () => {
+      const { aimed, beforeAFrame } = await pickedWithMapDrawnAt(ARMY_HEX);
+      expect(beforeAFrame).toEqual([]);
+      expect(aimed[0]).toEqual(ARMY_HEX);
+    });
+
+    it("keeps its tile selected when the map answers the pick at once", async () => {
+      screen(false);
+      const world = worldMapCamera(ARMY_HEX, { drawnAround: ARMY_HEX });
+      Object.assign(world.scene, {
+        chunkSize: 24,
+        currentChunk: chunkOf(ARMY_HEX),
+        onArmySelection: (entityId: number) => {
+          useUIStore.getState().selectOnMap({ kind: "army", entityId, tile: "own" });
+          return true;
+        },
+      });
+      let taken: Promise<void> | undefined;
+      const mapAnswers = () => void (taken = mapTakesRequest(world, true));
+      window.addEventListener(ARMY_SELECT_REQUEST_EVENT, mapAnswers, { once: true });
+
+      pickFromArmiesList(ARMY);
+      await taken;
+
+      expect(useUIStore.getState().mapSelection).toEqual({ kind: "army", entityId: ARMY, tile: "own" });
+    });
+
+    it("is gone to at once when its part of the map is not the one drawn", async () => {
+      const { beforeAFrame } = await pickedWithMapDrawnAt({ col: 400, row: 400 });
+      expect(beforeAFrame).toEqual([ARMY_HEX]);
+    });
+
+    it("is gone to before the map is drawn again when it could not be selected", async () => {
+      const { aimedAtRefresh } = await pickedWithMapDrawnAt(ARMY_HEX, [false]);
+      expect(aimedAtRefresh).toEqual([[ARMY_HEX]]);
+      expect(selectedArmy()).toBe(ARMY);
     });
   });
 

@@ -1,6 +1,6 @@
 {
   "frontier": {
-    "release": 52,
+    "release": 54,
     "logic": {
       "season": "0x56513d6fee08ac917f5b0fc5d5e162646bc85dc5636a6aa38f2b45cf247f787",
       "map": "0x4ac9b70e495326fd00af13e9bb1465e2b30d598051fb8bc340beb91beba9f5",
@@ -14,14 +14,14 @@
       "economy": "0x2df9e56c049574e4c3d1678a67272af6dcf8512a5197a7ad89ff56e19bf3313",
       "prizes": "0x3985c20aaffe5e19ddf18740756ca8bd58a35288cbe02361d8b058a883da669",
       "registry": "0x21dc31b66f953f67974abbc916171aea0d3f54a74f1936c8b3848dc81a4c006",
-      "combat": "0xd77a2aa5035d357a7b163a617c2fed9b4e932dbab902e004b903ab8b855198",
+      "combat": "0x2d4eb809eb5184a7808f2cfad56abf4fc53ee13316227dd07799726cc2d4dc4",
       "bridge": "0x22f521e6343bb04f2ef14fee8019f902040f062837ba0f61887174829f93c94",
       "relics": "0x3a3e1f255a84a79be0f7076b66d3cfa0fc5b361296fcc4c04431689dc958e7e",
       "movement": "0x790c0a176e5551062e361069b6fe97a1e4304e53b6963f7472a5a09ab05e4d2"
     }
   },
   "blitz": {
-    "release": 53,
+    "release": 55,
     "logic": {
       "season": "0x5304cb292c24c04b8c805c4619581079d5af618652d01b6b4db0644e0b7006b",
       "map": "0x2fcc0746ad55924252f463df1d3c723de68119d208027470e4f34bf8c248935",
@@ -35,7 +35,7 @@
       "economy": "0x5db202d75870a5255f5aa381e02b8bc89ad27fab21466625889c4b65aad8154",
       "prizes": "0x3fbbd13dbc643c74dcb5f9e76ec4dbbb5de78fc614e710c65dff7fb4b2720c1",
       "registry": "0x3abe575bbc528254d83f41659e021929199e48a73b4f7adf535320c603feacb",
-      "combat": "0x75d3d9c145caf1d4c0fab1dfa311e92385203fb6eb8f624e3e888ce0e639c31",
+      "combat": "0x3866127bda38b2643fd177ed899fb61a67292e63e582c9f10cc4758196772db",
       "bridge": "0x6d5b54535c11e45867f3218dbde0a0bf59cc38838aba58ee2913c70e97489c0",
       "relics": "0x51ee552a60a7c849678d551f5626385fb8832af237ff8547053fc935801ad4d",
       "movement": "0x7dda05e8a135fd980ecfda8c09b70bb2f567042b696e65162c291b0455d0d6"

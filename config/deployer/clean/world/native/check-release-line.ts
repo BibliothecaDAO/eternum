@@ -30,7 +30,12 @@ const CURRENT_FILES = Object.values(DEFINITION_OF);
 
 const root = new URL("../../../../../", import.meta.url);
 const git = (...args: string[]): string =>
-  execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  execFileSync("git", args, {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim();
 
 function requireFullHistory(): void {
   if (git("rev-parse", "--is-shallow-repository") !== "false")

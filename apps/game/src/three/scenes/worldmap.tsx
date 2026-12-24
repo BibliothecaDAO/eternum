@@ -7733,20 +7733,23 @@ export default class WorldmapScene extends WarpTravel {
     account: ContractAddress,
     camera: CameraNavigation | null,
   ): Promise<boolean> {
+    const target = contractHexOf(resolvedPosition);
+    const crossesLayer = camera !== null && this.canDiveToContractHex(target);
+    const moveToArmy = (reason: CameraNavigation) =>
+      this.moveCameraToMapPosition(
+        Position.fromNormalized({ x: resolvedPosition.col, y: resolvedPosition.row }),
+        reason,
+        SHORTCUT_NAVIGATION_DURATION_SECONDS,
+      );
     if (camera) {
-      const target = contractHexOf(resolvedPosition);
-      if (this.canDiveToContractHex(target)) {
+      if (crossesLayer) {
         const from = this.currentCameraContractHex();
         if (from) {
           const landed = await this.viewThroughSpire(from, target);
           if (!landed) return false;
         }
-      } else {
-        this.moveCameraToMapPosition(
-          Position.fromNormalized({ x: resolvedPosition.col, y: resolvedPosition.row }),
-          camera,
-          SHORTCUT_NAVIGATION_DURATION_SECONDS,
-        );
+      } else if (camera !== "show" || this.standsInAnotherChunk(resolvedPosition)) {
+        moveToArmy(camera);
         try {
           await this.refreshChunksAfterShortcutNavigation(resolvedPosition, SHORTCUT_NAVIGATION_DURATION_SECONDS);
         } catch (error) {
@@ -7766,6 +7769,7 @@ export default class WorldmapScene extends WarpTravel {
     });
 
     if (!selectionSucceeded) {
+      if (camera === "show" && !crossesLayer) moveToArmy(camera);
       try {
         await this.updateVisibleChunks(true, {
           reason: "shortcut",
@@ -7838,12 +7842,16 @@ export default class WorldmapScene extends WarpTravel {
     }
   }
 
+  private standsInAnotherChunk(position: { col: number; row: number }): boolean {
+    return this.currentChunk === "null" || this.currentChunk !== this.resolveChunkKeyForHexPosition(position);
+  }
+
   private async refreshChunksAfterShortcutNavigation(
     targetPosition: { col: number; row: number },
     transitionDurationSeconds: number,
   ): Promise<void> {
     const targetChunkKey = this.resolveChunkKeyForHexPosition(targetPosition);
-    const chunkChanged = this.currentChunk === "null" || this.currentChunk !== targetChunkKey;
+    const chunkChanged = this.standsInAnotherChunk(targetPosition);
     const forceChunkRefresh = shouldForceShortcutNavigationRefresh({
       isShortcutNavigation: true,
       transitionDurationSeconds,

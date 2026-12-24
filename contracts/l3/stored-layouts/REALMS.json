@@ -243,7 +243,7 @@
     "games": "ContractAddress",
     "realms_id": "felt252"
   },
-  "Last registered release": 53,
+  "Last registered release": 55,
   "Schemas run": [
     "e2570a7dfe3fac253dd026db514eb897f9a488c12dfa275455dc2050a41dec45"
   ]

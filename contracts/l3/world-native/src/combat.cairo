@@ -114,10 +114,10 @@ pub impl TroopsImpl of TroopsTrait {
         let _2_POINT_5: Fixed = FixedTrait::new(46116860184273879040, false);
         let _10_POINT_0: Fixed = FixedTrait::new(184467440737095516160, false);
 
-        let ratio = a_damage / b_damage;
-        if ratio >= _10_POINT_0 {
+        if a_damage >= b_damage * _10_POINT_0 {
             return FixedTrait::ONE();
         }
+        let ratio = a_damage / b_damage;
         if ratio <= _2_POINT_5 {
             return FixedTrait::ZERO();
         }

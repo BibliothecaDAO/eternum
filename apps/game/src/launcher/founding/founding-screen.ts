@@ -6,6 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { insidePanel, placeFrame } from "../place-frame";
+import { PLACE_TITLES } from "../place-titles";
 import type { Purse } from "../use-purse";
 
 export type FoundingMode = "realm" | "free";
@@ -111,7 +112,7 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
   );
   return placeFrame(
     {
-      title: words.homeStep.title,
+      title: PLACE_TITLES.founding,
       purse: facts.purse,
       open: facts.open,
       body: stack([foot], { width, height, pad: [0, 0, FOOT, 0], align: "end", justify: "center" }),
