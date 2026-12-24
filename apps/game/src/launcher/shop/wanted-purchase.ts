@@ -53,25 +53,24 @@ const wantedIn = (search: string): WantedPurchase | null =>
   BY_KEY.get(new URLSearchParams(search).get(PARAM) ?? (prefilledCode(search) === "" ? "" : "code")) ?? null;
 
 export const useWantedPurchase = () => {
-  const { search, key: step } = useLocation();
+  const step = useLocation();
   const navigate = useNavigate();
   const [answeredStep, setAnsweredStep] = useState<string | null>(null);
   const readdress = useCallback(
     (change: (params: URLSearchParams) => void) => {
-      const params = new URLSearchParams(search);
+      const params = new URLSearchParams(step.search);
       change(params);
       keepEntryThrough(() => navigate({ search: params.toString() }, { replace: true }));
     },
-    [navigate, search],
+    [navigate, step],
   );
-  const asked = wantedIn(search);
-  const isAnswered = step === answeredStep;
   useEffect(() => {
-    if (asked && isAnswered) readdress((params) => [PARAM, CODE_PARAM].forEach((param) => params.delete(param)));
-  }, [asked, isAnswered, readdress]);
+    if (step.key !== answeredStep || wantedIn(step.search) === null) return;
+    readdress((params) => [PARAM, CODE_PARAM].forEach((param) => params.delete(param)));
+  }, [step, answeredStep, readdress]);
   return {
-    wanted: isAnswered ? null : asked,
+    wanted: step.key === answeredStep ? null : wantedIn(step.search),
     want: useCallback((wanted: WantedPurchase) => readdress((params) => params.set(PARAM, keyOf(wanted))), [readdress]),
-    forget: useCallback(() => setAnsweredStep(step), [step]),
+    forget: useCallback(() => setAnsweredStep(step.key), [step.key]),
   };
 };
