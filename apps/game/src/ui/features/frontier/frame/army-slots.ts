@@ -18,7 +18,7 @@ const TOKEN_GAP = 6;
 const TOKEN_WIDTH = 60;
 const TOKEN_PORTRAIT = 40;
 const LINE_BAR = 5;
-const LINE_FIGURE = 44;
+const LINE_FIGURE = 46;
 const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
 const TOKEN_BAR = 48;
 const KEPT_OATH = 14;
@@ -117,7 +117,7 @@ const troopOf = (icon: string | undefined): string | undefined => icon?.replace(
 const lineFigure = (look: HudLook, army: ArmyView): UiBox => {
   const troop = troopOf(army.icon);
   if (troop === undefined || !BUSTS.has(troop)) return markedPortrait(look, army, TOKEN_PORTRAIT, "topLeft");
-  return stack([image(`/images/kit/bust-${troop}.webp`, 46, { offset: [-3, -8] })], {
+  return stack([image(`/images/kit/bust-${troop}.webp`, 54, { offset: [-6, -15] })], {
     width: LINE_FIGURE,
     height: TOKEN_PORTRAIT,
     silent: true,

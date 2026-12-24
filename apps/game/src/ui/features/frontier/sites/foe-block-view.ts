@@ -1,9 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiColor, type UiNode, withAlpha } from "@/three/ui/ui-node";
 import { STAMINA_SEGMENT } from "@/tokens";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -61,6 +61,18 @@ const plate = (
     paint: { fill: look.tone.raised, fillTo: look.tone.well, border, borderWidth: 1.5, radius: 7 },
   });
 
+const MESSAGE_FILL = 0.72;
+
+const message = (look: HudLook, children: readonly (UiNode | false | null | undefined)[]) =>
+  row(children, {
+    height: LINE_HEIGHT,
+    pad: [0, 10, 0, 10],
+    gap: 4,
+    align: "center",
+    justify: "center",
+    paint: { fill: withAlpha(look.tone.well, MESSAGE_FILL), radius: LINE_HEIGHT / 2 },
+  });
+
 const change = (look: HudLook, before: number, after: number, afterColor: UiColor): readonly UiNode[] => [
   text(formatExact(before), look.type.strong, look.tone.ink, { lines: 1 }),
   text("→", look.type.strong, look.tone.muted, { lines: 1 }),
@@ -70,24 +82,22 @@ const change = (look: HudLook, before: number, after: number, afterColor: UiColo
 const outcomeLine = (look: HudLook, { card, facing, verb }: FoeDuel): UiBox => {
   const { type, tone } = look;
   const said = (words: string, color = tone.ink) => text(words, type.strong, color, { lines: 1 });
-  if (verb.refused) return plate(look, tone.bad, LINE_HEIGHT, [said(verb.refused, tone.bad)]);
-  if (isArmyLost(facing)) return plate(look, tone.bad, LINE_HEIGHT, [said(words.fight.willLoseArmy, tone.bad)]);
+  if (verb.refused) return message(look, [said(verb.refused, tone.bad)]);
+  if (isArmyLost(facing)) return message(look, [said(words.fight.willLoseArmy, tone.bad)]);
   if (!clears(facing)) {
     const attacks = winsLater(facing);
-    return plate(look, tone.muted, LINE_HEIGHT, [
-      said(attacks === undefined ? words.fight.willHold : words.opening.winsIn(attacks)),
-    ]);
+    return message(look, [said(attacks === undefined ? words.fight.willHold : words.opening.winsIn(attacks))]);
   }
   const { pay } = card;
-  return plate(look, tone.muted, LINE_HEIGHT, [
+  return message(look, [
     said(words.fight.willWin),
     pay && image(iconUrl(pay.icon), 22),
     pay && said(formatShort(pay.fits ?? pay.amount, { signed: true }), tone.bright),
   ]);
 };
 
-const attackKey = (look: HudLook, { facing, verb }: FoeDuel): UiBox => ({
-  ...kitOf(look).button(words.attack, verb.onAttack, {
+const attackKey = (look: HudLook, { facing, verb }: FoeDuel, attack: () => void): UiBox => ({
+  ...kitOf(look).button(words.attack, attack, {
     kind: isArmyLost(facing) ? "secondary" : "danger",
     end: attackStamina(verb.stamina, look),
     endWords: words.unitDetails.staminaCost(verb.stamina),
@@ -124,6 +134,13 @@ export const FoeBlockView = (drawn: FoeDuel) => {
   const look = useFrameLook("frontier", useFrameForm());
   const stand = useFoeBlockStore((state) => state.stand);
   const max = card.army?.staminaMax ?? duel.stamina.held ?? 1;
+  const onAttack = useRef<() => void>(() => undefined);
+  useLayoutEffect(() => {
+    onAttack.current = () => {
+      useFoeBlockStore.getState().fight(duel.foeId);
+      verb.onAttack();
+    };
+  });
   useEnterConfirms(confirmedByEnter(verb, isArmyLost(facing)));
   const says = JSON.stringify([facing, verb, duel, card.pay, max, look.phone]);
   useEffect(() => {
@@ -132,7 +149,7 @@ export const FoeBlockView = (drawn: FoeDuel) => {
       ownId: duel.ownId,
       foeId: duel.foeId,
       line: outcomeLine(look, drawn),
-      key: attackKey(look, drawn),
+      key: attackKey(look, drawn, () => onAttack.current()),
       tag: foeTag(look, drawn),
       ownTag: ownTag(look, drawn, max),
     });

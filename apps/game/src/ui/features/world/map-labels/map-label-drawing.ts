@@ -16,7 +16,13 @@ import type { CombatMarkLook } from "@/ui/features/frontier/sites/combat-mark";
 import { hudModeOf } from "@/ui/layouts/hud-for";
 import { formatExact } from "@bibliothecadao/types";
 
-import { type MapPlate, plateTint, plateTroopMeaning, type PlateTroops } from "@/three/map-plates/map-plate-model";
+import {
+  type MapPlate,
+  plateTint,
+  standsAtFeet,
+  plateTroopMeaning,
+  type PlateTroops,
+} from "@/three/map-plates/map-plate-model";
 import { plateRows, type PlateSegment } from "@/three/map-plates/map-plate-rows";
 import { orderLineFace } from "./order-line-drawing";
 import { combatOfStack, type TokenReading, tokenReading, tokenWords } from "./token-reading";
@@ -32,6 +38,7 @@ const STAMINA_LEAST = 36;
 const ROW_HEIGHT = 24;
 const ROW_GAP = 6;
 const PAINTING = 20;
+const TAG_SIGN = 14;
 
 const plateSide = ({ relation, watched }: MapPlate): "own" | "ally" | "foe" | undefined => {
   if (watched) return undefined;
@@ -128,9 +135,37 @@ const tokenCorners = (look: HudLook, reading: TokenReading, tint: UiColor): read
   ];
 };
 
+const countTag = (look: HudLook, reading: TokenReading, count: number, side: UiColor, selected: boolean): UiBox => {
+  const { stamina, combat } = reading;
+  const { tone } = look;
+  return column(
+    [
+      row([combat && image(iconUrl(combat.icon), TAG_SIGN), countOf(look, count, "labelStrong")], {
+        gap: 3,
+        align: "center",
+        justify: "center",
+      }),
+      stamina && staminaLine(look, stamina, tone.good),
+    ],
+    {
+      gap: 1,
+      pad: stamina ? [1, 7, 4, 6] : [2, 7, 2, 6],
+      paint: {
+        fill: tone.raised,
+        fillTo: tone.well,
+        border: selected ? tone.bright : side,
+        borderWidth: 1.5,
+        radius: 7,
+      },
+    },
+  );
+};
+
 const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
   const { mapLabel } = kitOf(look);
   const reading = tokenReading(plate);
+  if (standsAtFeet(plate) && reading.strength)
+    return countTag(look, reading, reading.strength.count, plateTint(plate), selected);
   const { icon, strength, stamina, undefended } = reading;
   const tint = plateTint(plate);
   const side = plateSide(plate);

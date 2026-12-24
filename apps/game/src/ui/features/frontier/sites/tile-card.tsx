@@ -274,6 +274,6 @@ const attackerFigures = (store: NativeFactStore, army: NativeRows["ExplorerTroop
   staminaMax: StaminaManager.getMaxStamina(
     army.troops.category,
     army.troops.tier,
-    resolveExplorerTroops(store, army, 0).staminaMax,
+    resolveExplorerTroops(store, army, 0)?.staminaMax,
   ),
 });

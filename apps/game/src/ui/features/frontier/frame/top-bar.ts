@@ -40,7 +40,7 @@ interface MenuButtonView {
 
 const barSizes = (width: number) =>
   width <= SMALLEST_PHONE
-    ? { icon: 28, pad: 0, side: 4, gap: 6, label: true }
+    ? { icon: 32, pad: 0, side: 4, gap: 6, label: true }
     : width <= SMALL_PHONE
       ? { icon: 30, pad: 2, side: 6, gap: 6, label: false }
       : { icon: 20, pad: 8, side: 14, gap: 8, label: false };
@@ -82,7 +82,7 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     face: "button",
     chosen: realmOpen,
     height: PLATE_HEIGHT,
-    pad: [0, 8, 0, 8],
+    pad: [0, 6, 4, 4],
     width: width - sizes.side * 2 - 2 * (NARROW_PLATE + sizes.gap),
     align: "center",
     justify: "center",
@@ -92,14 +92,22 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     body: [
       row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store, style, sizes))], {
         align: "center",
-        gap: 8,
+        gap: 7,
       }),
     ],
   });
 };
 
+const JOLT_REACH = 0.34;
+
+const joltedSign = ({ icon, jolt = 1 }: StoreFigure, size: number): UiBox => {
+  const scale = 1 + JOLT_REACH * Math.sin(Math.PI * Math.min(1, jolt)) * (1 - jolt / 2);
+  const shift = (-(scale - 1) * size) / 2;
+  return stack([art(icon, size)], { width: size, height: size, view: () => ({ x: shift, y: shift, scale }) });
+};
+
 const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes: BarSizes): UiBox =>
-  row([art(store.icon, sizes.icon), text(store.value, style, storeColor(look, store.tone))], {
+  row([joltedSign(store, sizes.icon), text(store.value, style, storeColor(look, store.tone))], {
     gap: 2,
     height: 34,
     align: "center",

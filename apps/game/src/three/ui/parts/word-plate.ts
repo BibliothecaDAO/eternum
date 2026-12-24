@@ -5,7 +5,7 @@ import { plateOf } from "./plate";
 
 const SIZES = {
   regular: { width: 70, height: 52, icon: 24, pad: [7, 0, 7, 0] },
-  narrow: { width: 56, height: 48, icon: 30, pad: [1, 0, 3, 0] },
+  narrow: { width: 56, height: 48, icon: 28, pad: [0, 0, 6, 0] },
 } as const satisfies Record<string, { width: number; height: number; icon: number; pad: UiInsets }>;
 const LETTERS = { size: 12, line: 15 } as const;
 const BADGE_AT = [-20, 3] as const;

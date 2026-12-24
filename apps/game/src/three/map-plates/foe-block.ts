@@ -11,7 +11,16 @@ export interface FoeBlock {
   ownTag: UiBox;
 }
 
-export const useFoeBlockStore = create<{ block: FoeBlock | null; stand: (block: FoeBlock | null) => void }>((set) => ({
+interface FoeBlockStore {
+  block: FoeBlock | null;
+  foughtId: ID | null;
+  stand: (block: FoeBlock | null) => void;
+  fight: (foeId: ID | null) => void;
+}
+
+export const useFoeBlockStore = create<FoeBlockStore>((set) => ({
   block: null,
+  foughtId: null,
   stand: (block) => set({ block }),
+  fight: (foughtId) => set({ foughtId }),
 }));

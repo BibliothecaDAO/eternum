@@ -4,7 +4,8 @@ import { receiptSection } from "./sites/site-receipt-screen";
 import type { HudLook } from "@/three/ui/hud-look";
 import { RealmSpireSheet, useSelectedSpire } from "./spire-card";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import type { ReactNode } from "react";
+import { useFoeBlockStore } from "@/three/map-plates/foe-block";
+import { useEffect, type ReactNode } from "react";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useOpenPlot } from "@/ui/features/settlement/construction/plots";
 import { BuildSheet } from "./build/build-sheet";
@@ -65,6 +66,13 @@ export const useSelectionCard = ({
     closeSelectedTile();
     setSelectedBuildingHex(null);
   };
+  const foughtId = useFoeBlockStore((state) => state.foughtId);
+  const wonOnTheMap = cleared !== null && foughtId === Number(cleared.site.entity_id);
+  useEffect(() => {
+    if (!wonOnTheMap) return;
+    closeSelectedTile();
+    useFoeBlockStore.getState().fight(null);
+  }, [wonOnTheMap, closeSelectedTile]);
   const receipt = cleared ? (look: HudLook) => receiptSection(receiptOf(cleared), look) : undefined;
   const at = `${selectedHex?.col},${selectedHex?.row}:${selectedBuildingHex?.innerCol},${selectedBuildingHex?.innerRow}`;
   const card = (kind: SelectionCardKind, sheet: ReactNode) => ({ key: `${kind}@${at}`, sheet });
@@ -79,6 +87,7 @@ export const useSelectionCard = ({
   if (otherArmy)
     return card("other-army", <InspectedArmyCard inspected={otherArmy} receipt={receipt} onClose={close} />);
   if (target) return card("target", <TileCard selected={target} onClose={close} receipt={receipt} />);
+  if (wonOnTheMap) return null;
   if (cleared && !armyWhereItStands) return card("cleared", <ClearedSiteSheet selected={cleared} onClose={close} />);
   if (mapSite) return card("site", <MapSiteCard selected={mapSite} onClose={close} />);
   if (spire && !armyWhereItStands) return card("realm-spire", <RealmSpireSheet spire={spire} onClose={close} />);

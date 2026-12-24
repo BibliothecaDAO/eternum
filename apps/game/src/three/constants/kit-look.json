@@ -12,8 +12,8 @@
     "divider": "rgba(217,212,238,.22)",
     "ground": "#06070b",
     "surface": "#0c0e16",
-    "raised": "#33363f",
-    "well": "#090a0f"
+    "raised": "#34324d",
+    "well": "#161523"
   },
   "letters": {
     "light": {

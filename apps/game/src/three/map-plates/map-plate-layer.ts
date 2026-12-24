@@ -1,6 +1,6 @@
 import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
+import { image, stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
 import type { UiViewStyle } from "@/three/ui/ui-view";
 import type { ID } from "@bibliothecadao/types";
 import { Camera, type Ray, Vector3 } from "three";
@@ -19,7 +19,7 @@ import {
   type Rect,
   type Size,
 } from "./map-plate-layout";
-import type { MapPlate } from "./map-plate-model";
+import { standsAtFeet, type MapPlate } from "./map-plate-model";
 
 /**
  * What a manager hands the layer for one of its things: where its token stands in the world (its label point, right
@@ -76,6 +76,7 @@ const KIND_PRIORITY = { army: 8, structure: 5 } as const;
 const RELAYOUT_MS = 500;
 const UNIT_REACH = 0.42;
 const FIGHT_MARGIN = 12;
+const POINTER = { width: 16, height: 8 } as const;
 const FIGHT_PIECES = ["ownTag", "line", "tag", "key"] as const;
 /** The HUD's bar across the top of the screen: the order line stays under it. */
 const SCREEN_TOP = 56;
@@ -411,8 +412,22 @@ export class MapPlateLayer {
       width: sizes[name].width / scale,
       offset: [Math.round(place[name].x) / scale, Math.round(place[name].y) / scale],
     });
+    const { width: pointWidth, height: pointHeight } = POINTER;
+    const pointsUp = place.way === "below";
+    const pointAt = {
+      x: Math.max(room.left + pointWidth, Math.min(room.right - pointWidth, foe.foot.x)) / scale - pointWidth / 2,
+      y: pointsUp ? place.tag.y / scale - pointHeight + 1 : (place.tag.y + sizes.tag.height) / scale - 1,
+    };
+    const pointer =
+      place.way !== "beside" &&
+      stack([image(`/images/kit/foe-point-${pointsUp ? "up" : "down"}.webp`, pointWidth)], {
+        width: pointWidth,
+        height: pointWidth,
+        silent: true,
+        offset: [pointAt.x, pointsUp ? pointAt.y - (pointWidth - pointHeight) : pointAt.y],
+      });
     this.fightShown.view.show((pageWidth, pageHeight) =>
-      stack(FIGHT_PIECES.map(piece), {
+      stack([pointer, ...FIGHT_PIECES.map(piece)], {
         width: pageWidth,
         height: pageHeight,
         element: { tag: "div", attributes: { "data-foe-block": place.way, "data-clear": String(place.isClear) } },
@@ -433,13 +448,25 @@ export class MapPlateLayer {
     );
   }
 
+  private isTokenAtFeet(entry: PlateEntry): boolean {
+    return standsAtFeet(entry.plate) && this.viewOf(entry) === "token";
+  }
+
+  private feetOf({ position: { x, z } }: PlateEntry, height: number): number {
+    this.point.set(x, 0, z + HEX_SIZE * UNIT_REACH).project(this.drawn);
+    return ((1 - this.point.y) / 2) * height;
+  }
+
   private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number }[] {
     const placed: { entry: PlateEntry; x: number; y: number }[] = [];
     for (const entry of this.entries.values()) {
       this.point.copy(entry.position).project(this.drawn);
       const x = ((this.point.x + 1) / 2) * width;
-      const y = ((1 - this.point.y) / 2) * height;
-      if (this.point.z < 1 && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y });
+      const inFront = this.point.z < 1;
+      const y = this.isTokenAtFeet(entry)
+        ? this.feetOf(entry, height) + this.faceOf(entry, "token").size.height + 1
+        : ((1 - this.point.y) / 2) * height;
+      if (inFront && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y });
     }
     return placed;
   }
