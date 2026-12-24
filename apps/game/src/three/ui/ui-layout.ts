@@ -1,4 +1,4 @@
-import type { UiBox, UiInsets, UiNode, UiPaint, UiRows, UiText, UiTextStyle } from "./ui-node";
+import type { UiBox, UiInsets, UiNode, UiPaint, UiRows, UiText } from "./ui-node";
 import { renderedAt } from "./ui-tile";
 import { textLines, textWidth } from "./ui-type";
 
@@ -329,35 +329,25 @@ export function slack(align: UiBox["align"], free: number): number {
 
 const linesOf = ({ text, style, lines }: UiText, width: number): string[] => textLines(text, style, width + 0.5, lines);
 
-const inSize = (style: UiTextStyle, size: number): UiTextStyle => ({
-  ...style,
-  size,
-  spacing: style.spacing && (style.spacing * size) / style.size,
-});
-
 function largestBroken({ text, style, lines = Infinity }: UiText, width: number, most: number, least: number): number {
-  const linesAt = (size: number) => textLines(text, inSize(style, size), width + 0.5).length;
+  const linesAt = (size: number) => textLines(text, style, ((width + 0.5) * style.size) / size).length;
   let size = Math.max(least, most);
   while (size > least && linesAt(size) > lines) size -= 1;
-  return size;
-}
-
-function largestOnOneLine(words: string, style: UiTextStyle, width: number, least: number): number {
-  let size = Math.min(style.size, Math.floor((style.size * (width + 0.5)) / textWidth(words, style)));
-  while (size > least && textWidth(words, inSize(style, size)) > width + 0.5) size -= 1;
   return size;
 }
 
 function lettersThatFit(node: UiText, width: number): UiText {
   const { text, style, lines, leastSize, leastBrokenSize } = node;
   if (leastSize === undefined) return node;
-  const sizeFor = (part: string) => largestOnOneLine(part, style, width, leastBrokenSize ?? leastSize);
+  const sizeFor = (part: string) =>
+    Math.min(style.size, Math.floor((style.size * (width + 0.5)) / textWidth(part, style)));
   const onOneLine = sizeFor(text);
   const isOneLine = lines === 1 || onOneLine >= leastSize;
   const size = isOneLine
     ? Math.max(leastSize, onOneLine)
     : largestBroken(node, width, Math.min(...text.split(" ").map(sizeFor)), leastBrokenSize ?? leastSize);
-  return size === style.size ? node : { ...node, style: inSize(style, size) };
+  if (size === style.size) return node;
+  return { ...node, style: { ...style, size, spacing: style.spacing && (style.spacing * size) / style.size } };
 }
 
 function sizeOfText(node: UiText, most: number): Size {

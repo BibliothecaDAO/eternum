@@ -46,6 +46,7 @@ const OWN_TICK = 18;
 const PAD = 10;
 const PICTURE_CUT = 10;
 const LEAST_SIDE_PAD = 4;
+const NAME_SIDE_PAD = 4;
 const FOOT_GAP = 8;
 const HEAD_HEIGHT = 28;
 const MARK_INSET = 4;
@@ -179,7 +180,7 @@ export const cardsOf = (look: UiLook) => {
               leastBrokenSize: LEAST,
             }),
           ],
-          { pad: [0, PAD - LEAST_SIDE_PAD, 0, PAD - LEAST_SIDE_PAD] },
+          { pad: [0, NAME_SIDE_PAD, 0, NAME_SIDE_PAD] },
         ),
         line !== undefined && text(line, type.labelLight, tone.muted, { align }),
         foot && row([{ ...foot, grow: 1 }]),
