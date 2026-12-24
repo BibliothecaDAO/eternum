@@ -1166,7 +1166,6 @@ it.each([
 it("opens a visitor's pack once after they sign in, and settles", async () => {
   directoryGames.games = [gameBeforeItsStart(false, 0)];
   asVisitor();
-  await sheetsSteppedBack();
   window.history.replaceState(null, "", "/shop");
   const shop = await openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
   await settled(() => expect(priceOf(shop.page, words.shop.packs.Welcome)).toBeDefined());
@@ -1199,7 +1198,6 @@ it.each([
 ])("leaves the Shop by one Back once a %s closed the window of ?%s", async (who, wish) => {
   directoryGames.games = [gameBeforeItsStart(false, 0)];
   if (who === "visitor") asVisitor();
-  await sheetsSteppedBack();
   window.history.pushState(null, "", "/before");
   window.history.pushState(null, "", `/shop?${wish}`);
   const shop = await openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
