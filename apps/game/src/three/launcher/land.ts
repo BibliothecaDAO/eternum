@@ -345,6 +345,9 @@ async function buildLand(
       lights.sun.target.position.set(...target);
       spreadShadow(lights.sun, distance);
       sky.dress(lights, delta);
+      const { width, height } = screen();
+      eye.aspect = width / height;
+      terrain.drawPropsSeenFrom(eye, lights.sun);
       for (const update of updates) update(delta);
       terrain.update(delta);
     },

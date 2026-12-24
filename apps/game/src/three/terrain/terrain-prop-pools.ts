@@ -42,6 +42,7 @@ import {
   type TerrainPropArchetypeId,
   type TerrainPropLod,
 } from "./terrain-prop-catalog";
+import type { TerrainPropView } from "./terrain-prop-view";
 import type { TerrainPropInstance } from "./terrain-types";
 
 /** Every pool holds bounded page ownership; live instances are packed into its drawn prefix. */
@@ -123,6 +124,11 @@ export class TerrainPropPools {
       this.writePageSlot(archetype, pageKey, instancesByArchetype.get(archetype) ?? EMPTY_INSTANCES);
     }
     this.metrics.pageWrites += 1;
+  }
+
+  isInView(instance: TerrainPropInstance, view: TerrainPropView): boolean {
+    const { catalogRadius, mesh } = this.requirePool(instance.archetype);
+    return view.holds(instance, catalogRadius * instance.scale, mesh.castShadow);
   }
 
   releasePage(pageKey: string): void {

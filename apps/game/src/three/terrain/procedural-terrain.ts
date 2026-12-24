@@ -17,8 +17,10 @@ import {
   Mesh,
   Sphere,
   Vector3,
+  type DirectionalLight,
   type Intersection,
   type Object3D,
+  type PerspectiveCamera,
   type Raycaster,
   type Scene,
 } from "three";
@@ -49,6 +51,7 @@ import { TerrainPageWorkerClient } from "./terrain-page-worker-client";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
 import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pools";
 import type { TerrainPropLod } from "./terrain-prop-catalog";
+import { TerrainPropView } from "./terrain-prop-view";
 import { TerrainFogField, type TerrainFogFieldStats } from "./terrain-fog-field";
 import type { LandSweep } from "./terrain-fog-reveal";
 
@@ -159,6 +162,7 @@ export class ProceduralTerrain {
   private villageOrigin: HexPosition | null = null;
   readonly groundLights = new GroundLights();
   private propLod: TerrainPropLod = "near";
+  private propView: TerrainPropView | null = null;
   private quality: TerrainQuality = "high";
   private propPools: TerrainPropPools | null = null;
   private propPoolsPromise: Promise<TerrainPropPools> | null = null;
@@ -519,6 +523,11 @@ export class ProceduralTerrain {
     this.syncWildlife();
   }
 
+  drawPropsSeenFrom(camera: PerspectiveCamera, sun: DirectionalLight): void {
+    this.propView ??= new TerrainPropView();
+    if (this.propView.lookFrom(camera, sun)) this.pages.forEach((page, key) => this.writeVisibleProps(key, page));
+  }
+
   private syncWildlife(): void {
     const pages = [...this.pages.values()];
     const cells = pages.flatMap((page) =>
@@ -543,8 +552,11 @@ export class ProceduralTerrain {
       if (!occupancy.has(key)) occupancy.set(key, this.isPropTileOccupied(col, row));
       return occupancy.get(key)!;
     };
-    const visible = page.propInstances.filter((instance) =>
-      isTerrainPropFootprintClear(instance, { isBlocked: isOccupied, isOccupied }),
+    const { propPools, propView } = this;
+    const visible = page.propInstances.filter(
+      (instance) =>
+        (!propView || propPools.isInView(instance, propView)) &&
+        isTerrainPropFootprintClear(instance, { isBlocked: isOccupied, isOccupied }),
     );
     if (
       page.visiblePropInstances?.length === visible.length &&
