@@ -198,9 +198,10 @@ describe("the tile card", () => {
   });
 
   it("asks a player for an army, and shows a watcher the guard on no side's colour and asks for none", () => {
-    const rims = () => picturesInFramePlace("sheet", { phone: true }).filter((url) => url.includes("seal-"));
+    const sideOn = ({ host }: ReturnType<typeof renderCard>) =>
+      host.querySelector("[data-guard-token]")?.getAttribute("data-side");
     const playing = renderCard("beside");
-    expect(rims()).toHaveLength(1);
+    expect(sideOn(playing)).toBe("foe");
     expect(playing.host.textContent).toContain(words.fight.pickArmy);
     playing.unmount();
     useUIStore.setState({ isSpectating: true });
@@ -208,7 +209,7 @@ describe("the tile card", () => {
     try {
       expect(watching.host.querySelector("[data-site-head]")).not.toBeNull();
       expect(watching.host.textContent).not.toContain(words.fight.pickArmy);
-      expect(rims()).toEqual([]);
+      expect(sideOn(watching)).toBe("none");
     } finally {
       watching.unmount();
       useUIStore.setState({ isSpectating: false });

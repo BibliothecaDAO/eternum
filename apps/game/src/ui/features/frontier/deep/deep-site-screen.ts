@@ -89,11 +89,12 @@ const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren
   const { site, rates, guard, order, guarding, picked } = view;
   const takes = typeof order === "object" && order.kind === "attack" ? order.guard : undefined;
   const attacks = isAttacked(view);
+  const describes = !attacks && !picked;
   return [
     guard.kind === "taken" && holderLine(guard, look),
     rates && ratesOf(rates).length > 0 && rateStrip(rates, look),
-    !attacks && kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
-    !attacks && kitOf(look).rule(),
+    describes && kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
+    describes && kitOf(look).rule(),
     fightPreview(view, look),
     losesArmy(view) && slotRestartLine(look),
     guard.kind === "beast" && !attacks && beastHead(view, guard, look),

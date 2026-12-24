@@ -371,19 +371,21 @@ export const guardedBy = ({
   beside: UiChildren;
   attributes?: Record<string, string>;
   look: HudLook;
-}): UiBox =>
-  besideHead(
+}): UiBox => {
+  const side = watching ? "none" : "foe";
+  return besideHead(
     kitOf(look).panel({
       face: "bare",
       gap: 4,
       align: "center",
       pad: [0, 8, 0, 0],
       label,
-      attributes: { role: "group", "data-guard-token": "", ...attributes },
-      body: [fightPortrait(portrait, GUARD_PORTRAIT, look, watching ? "none" : "foe"), strength],
+      attributes: { role: "group", "data-guard-token": "", "data-side": side, ...attributes },
+      body: [fightPortrait(portrait, GUARD_PORTRAIT, look, side), strength],
     }),
     beside,
   );
+};
 
 const siteMark = (card: SiteCard, look: HudLook): UiBox =>
   kitOf(look).panel({

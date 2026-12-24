@@ -183,7 +183,9 @@ describe("the Deep site's live native binding", () => {
       hud.render(<SelectedCard />);
       const sheet = () => hud.seen("[data-kit-sheet]");
       expect(sheet()).toContain(words.deep.guardShort);
+      expect(seenText(hud.host)).toContain(words.deep.tag.ring(site.ring));
       const amount = hud.typeTransfer(words.deep.guardShort, 25);
+      expect(seenText(hud.host)).not.toContain(words.deep.tag.ring(site.ring));
       expect(amount.value).toBe("25");
       expect(hud.button(words.deep.guardAmount(25))).toBeDefined();
 
