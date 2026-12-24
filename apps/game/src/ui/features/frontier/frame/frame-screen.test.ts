@@ -429,6 +429,35 @@ describe("a group's one line in the table of seats", () => {
 });
 
 it.each([
+  [646, 60, "between"],
+  [844, 60, "whole"],
+  [646, 240, "over"],
+])(
+  "ends a phone's tall sheet under what stands at the top, down to a sheet's usual height (%i, %i)",
+  (height, tall, how) => {
+    const parts = {
+      quest: () => standing("strip", tall),
+      page: (space: { height: number }) => standing("tall", space.height),
+    };
+    const view: FrameView = {
+      ...desktop,
+      form: "phone",
+      partIn: (name) => (name in parts ? { build: parts[name as keyof typeof parts], size: "tall" } : null),
+      groups: { ...EMPTY, menu: () => standing("bar", 50), places: () => standing("places", 70) },
+    };
+    const drawn = drawPart(look, frameScreen(look, view, 360, height));
+    clear = drawn.clear;
+    const [strip, sheet, places] = ["strip", "tall", "places"].map((label) =>
+      boxOf(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!),
+    );
+    const between = places!.top - 6 - (strip!.foot + 8);
+    const asked = { between, whole: Math.round(height * 0.72), over: Math.round(height * 0.52) }[how as "between"];
+    expect(sheet!.foot - sheet!.top).toBe(asked);
+    expect(sheet!.foot).toBe(places!.top - 6);
+  },
+);
+
+it.each([
   [900, 420],
   [900, 700],
   [720, 700],

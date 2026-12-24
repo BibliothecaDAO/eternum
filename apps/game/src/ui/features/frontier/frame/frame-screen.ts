@@ -294,6 +294,13 @@ const bandOf = (view: FrameView, standing: readonly Standing[], width: number, h
   return bands;
 };
 
+const sheetWithin =
+  (most: number) =>
+  (each: Standing): Standing =>
+    each.group === "sheet"
+      ? { ...each, draw: (space) => each.draw({ ...space, room: Math.min(space.room, most) }) }
+      : each;
+
 const uprightFrame = (
   look: HudLook,
   view: FrameView,
@@ -315,8 +322,14 @@ const uprightFrame = (
   const menuAtTheTop = isMenuAtTheTop(view, seats);
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner);
   const under = column(bandOf(view, tops.filter(inside), inner, height), { gap: UNDER_BAR_GAP });
-  const above = column(bandOf(view, feet.filter(inside), inner, height).toReversed(), { gap: GAP });
   const foot = typing ? 0 : safe.bottom;
+  const edge = bandOf(view, feet.filter(onTheEdge), inner, height);
+  const topFoot = typing ? safe.top : barFoot + underNotice + heightWithin(under, inner) + UNDER_BAR_GAP;
+  const free = height - keyboard - topFoot - foot - heightWithin(column(edge, { gap: GAP }), inner) - GAP;
+  const sheetRoom = Math.max(free, Math.round(height * PAGE_SHARE));
+  const above = column(bandOf(view, feet.filter(inside).map(sheetWithin(sheetRoom)), inner, height).toReversed(), {
+    gap: GAP,
+  });
   const bands = atBothEnds(
     column(
       [
@@ -327,10 +340,10 @@ const uprightFrame = (
       ],
       { element: { tag: "div", attributes: HUD_TOP_MARK } },
     ),
-    column(
-      [stack([above, !menuAtTheTop && menu], { align: "end" }), ...bandOf(view, feet.filter(onTheEdge), inner, height)],
-      { gap: GAP, element: { tag: "div", attributes: HUD_FOOT_MARK } },
-    ),
+    column([stack([above, !menuAtTheTop && menu], { align: "end" }), ...edge], {
+      gap: GAP,
+      element: { tag: "div", attributes: HUD_FOOT_MARK },
+    }),
     inner,
     height - keyboard - safe.top - foot,
   );
