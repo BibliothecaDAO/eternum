@@ -594,6 +594,7 @@ export function createWebGPURendererBackend(
           look: BACKEND_LOOKS[lane.activeMode],
           compilesShadersSynchronously: compilesShadersSynchronously(lane.renderer),
           isPhone: options.isMobileDevice,
+          memoryGb: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
         };
         options.settleGraphics(device);
         finish = resolvedDependencies.createFinish(lane.renderer);
