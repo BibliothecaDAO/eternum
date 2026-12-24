@@ -21,11 +21,13 @@ import {
   labSpireGame,
   onADesktop,
   onTheOpenMap,
+  panWithKeys,
   pressSpire,
   spireCardOffers,
 } from "./shared.mjs";
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
+import { boxOfFace, labelFace } from "../map-labels.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 
@@ -153,28 +155,31 @@ const enemyFoundNearHome = ({ played }) =>
     ? completed(played)
     : failed(`the lit tiles must lead to an enemy within ${MOST_TILES} tiles`, played);
 
-const labelAt = (key) => `JSON.stringify((() => {
-  const face = document.querySelector('[data-map-label="${key}"] [data-label-face]')?.getBoundingClientRect();
-  return face ? [Math.round(face.x + face.width / 2 - innerWidth / 2), Math.round(face.y + face.height / 2 - innerHeight / 2)] : null;
-})())`;
+const PAN_AWAY_MS = 3_000;
+const enemyInView = (browser) => {
+  const at = browser.read(`JSON.stringify((() => {
+    const face = ${boxOfFace(`document.querySelector('${labelFace(`structure:${browser.read(FIRST_SITE).entity_id}`)}')`)};
+    return face && [face.x + face.width / 2 - innerWidth / 2, face.y + face.height / 2 - innerHeight / 2];
+  })())`);
+  return at !== null && onTheOpenMap(at);
+};
+
+const whatThePlayerSees = (browser) => ({ army: selectedArmy(browser), enemy: enemyInView(browser) });
 
 async function showTheEnemy({ browser, extraScreenshot }) {
   browser.press("Escape");
-  const pickedBefore = await readUntil(
-    () => selectedArmy(browser),
-    (army) => army === null,
-    ANSWER_WAIT_MS,
-  );
-  browser.click(HUD_WORDS.showEnemy);
-  const army = await readUntil(() => selectedArmy(browser), Boolean, ANSWER_WAIT_MS);
+  await panWithKeys(browser, ["KeyD"], PAN_AWAY_MS);
   await cameraAtRest(browser);
-  const enemyAt = browser.read(labelAt(`structure:${browser.read(FIRST_SITE).entity_id}`));
+  const before = whatThePlayerSees(browser);
+  extraScreenshot("enemy-away");
+  browser.click(HUD_WORDS.showEnemy);
+  await readUntil(() => selectedArmy(browser), Boolean, ANSWER_WAIT_MS);
+  await cameraAtRest(browser);
   extraScreenshot("enemy-shown");
-  return { pickedBefore, army, enemyAt };
+  return { before, after: whatThePlayerSees(browser) };
 }
 
-const isEnemyShown = ({ pickedBefore, army, enemyAt }) =>
-  pickedBefore === null && army !== null && enemyAt !== null && onTheOpenMap(enemyAt);
+const isEnemyShown = ({ before, after }) => before.army === null && !before.enemy && after.army !== null && after.enemy;
 
 async function attackUntilWon({ browser, extraScreenshot }) {
   const startedAt = Date.now();
@@ -213,7 +218,7 @@ const wonWithItsReward = ({ played }) =>
   played.clear?.reward && played.won?.status === "completed" && isEnemyShown(played.enemyShown)
     ? completed(played)
     : failed(
-        "Show must pick the army and bring the enemy in view, the first enemy must fall and its reward be told",
+        "Show must pick the army and bring the enemy back in view, the first enemy must fall and its reward be told",
         played,
       );
 
