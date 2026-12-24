@@ -47,7 +47,6 @@ import {
   frontierTroopName,
   GIFT_ARCHER_SKIN,
   RealmLevels,
-  STORE_PRODUCTS,
   type TroopType,
   type VeilBossKind,
   type PrizePoolName,
@@ -298,7 +297,7 @@ const COSMETICS_WORDS = {
   equipped: "Equipped",
   useBase: "Use Base",
   useAuto: "Auto",
-  connectToEquip: "Connect to equip",
+  signInToEquip: "Sign in to equip",
   settleToEquip: "Create a Realm to equip",
   needsRealmAspect: `Needs a Realm in a ${FACTION.one}`,
   equipUnavailable: "You cannot equip skins in this game",
@@ -1099,10 +1098,13 @@ const OPENING_WORDS = {
     "well-lore": "Find a well, move beside it, press Use.",
     "shrine-lore": "Find a shrine, move beside it, press Use.",
     city: "Train scouts for cheaper mist reveals.",
-    barracks: "Tap the lit plot to build.",
+    barracks: "Pick the lit plot to build.",
     deploy: "Press Deploy to send an army.",
     explore: { phone: "Pick an army, tap a lit tile.", desktop: "Pick an army, right-click a lit tile." },
-    attack: "Move beside the enemy, tap it, press Attack.",
+    attack: {
+      phone: "Move beside the enemy, tap it, press Attack.",
+      desktop: "Move beside the enemy, right-click it, press Attack.",
+    },
   },
   completed: {
     "season0-welcome": { title: "Standings opened", line: `Welcome to ${sharedWords.seasonName(FRONTIER_SEASON)}.` },
@@ -1555,7 +1557,6 @@ const REFILL_FAILED = "Could not use stamina refill.";
 const benefitDuration = (days: number | null): string =>
   days === null ? "all season" : formatCount(days, { one: "day", other: "days" });
 
-const FIRST_PURCHASE_LEAST = Math.min(...Object.values(STORE_PRODUCTS).map(({ cents }) => cents));
 const opensAt = (level: RealmLevels) => `Opens at ${sharedWords.realmLevelNames[level]}`;
 const SHOP_WORDS = {
   title: "Shop",
@@ -1597,7 +1598,7 @@ const SHOP_WORDS = {
     title: "First purchase gift",
     free: "Free",
     onItsWay: "Your gift is on its way.",
-    line: `First purchase ($${formatExact(FIRST_PURCHASE_LEAST / 100)}+): ${GIFT_ARCHER_NAME} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
+    line: `${GIFT_ARCHER_NAME} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
   },
   itemFailed: "Could not buy item.",
   itemBought: (kind: ShopItemKind) => `${SHOP_ITEM_WORDS[kind].name} bought`,

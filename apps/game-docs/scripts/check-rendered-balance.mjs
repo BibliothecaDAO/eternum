@@ -520,7 +520,7 @@ export const frontierPhrases = (
         anySpendEnabled ? `Spending Fragments is on.` : `Spending Fragments is turned off.`,
         `three tabs (${shopTabsAnd})`,
         `Once you own one of these, buying it again gives you a gift code: ${giftOffersAnd}.`,
-        `${shopWords.firstPurchase.line}, once per account.`,
+        `Your first purchase paid with money also gives you ${shopWords.firstPurchase.line}, once per account.`,
         `Fragment bundles cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, up to ${n(FRAGMENTS_A_DAY)} Fragments per day`,
         `${fragmentsPageWords.methods.stripe}: ${fragmentsPageWords.stripeHeading}.`,
         `${fragmentsPageWords.methods.starknet}: lists your ${walletWords.realmsWallet} first`,
