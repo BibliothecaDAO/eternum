@@ -2065,7 +2065,7 @@ const PROFILE_WORDS = {
   devices: "Devices",
   recentGames: "Recent games",
   /** Recent games with none finished yet: the player's own, and another player's. */
-  noGamesOwn: "Your finished games will show here.",
+  noGamesOwn: "Your finished games show here.",
   noGames: "No finished games yet.",
   name: "Name",
   signInMethods: "Sign-in",
