@@ -7,7 +7,7 @@ import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 import { foundSpire } from "@/ui/features/frontier/spire-fixture";
 import { siteAt } from "./after-battle-scenario";
-import { firstWinScenario } from "./first-win-scenario";
+import { firstWinScenario, NO_STAMINA } from "./first-win-scenario";
 import { collectTheQuest, openTheQuest, seedDrawing } from "./quest-scenario";
 import { enterDepth, spireTile } from "./spire-scenario";
 import { bossOfTheDay } from "./supply-post-scenario";
@@ -79,7 +79,7 @@ const aNewBossBeside = (chain: NativeFactStore, { col, row }: HexPosition, now: 
   const taken = landingTiles(chain);
   const beside = getNeighborHexes(col, row).find((hex) => !taken.has(`${hex.col},${hex.row}`))!;
   const [army] = chain.rows("ExplorerTroops");
-  const guard = { ...army!.troops, category: TroopType.Archer, count: NEW_BOSS_TROOPS };
+  const guard = { ...army!.troops, category: TroopType.Archer, count: NEW_BOSS_TROOPS, stamina: NO_STAMINA };
   const site = siteAt(chain, { col: beside.col, row: beside.row }, guard, "VeilBoss", NEW_BOSS_TROOPS);
   return [...site.map(asTheBoss), bossOfTheDay(chain, BOSS, now, false, NEW_BOSS_POINTS)];
 };

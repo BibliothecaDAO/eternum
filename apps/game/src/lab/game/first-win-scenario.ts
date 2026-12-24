@@ -48,7 +48,7 @@ export const firstWinScenario = (seed: number): LabScenario => {
   };
 };
 
-const NO_STAMINA = { Inline: { amount: 0n, settled_at: 0, remainder: 0 } };
+export const NO_STAMINA = { Inline: { amount: 0n, settled_at: 0, remainder: 0 } };
 
 const withoutTheOldRealm = (store: NativeFactStore, site: HexPosition): LabFact[] => {
   const seen = new Set([site, ...getNeighborHexes(site.col, site.row)].map(({ col, row }) => `${col},${row}`));
