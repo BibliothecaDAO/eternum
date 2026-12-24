@@ -50,7 +50,6 @@ const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: re
 
 const lensTabs = ({ chosen, choose }: NonNullable<FeedView["lens"]>, look: HudLook): UiBox =>
   kitOf(look).tabs<FeedLens>({
-    face: "under",
     phone: true,
     label: words.events.lens,
     chosen,

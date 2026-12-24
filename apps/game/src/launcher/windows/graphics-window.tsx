@@ -39,7 +39,6 @@ export const GraphicsWindow = ({ onClose }: { onClose: () => void }) => {
         row([
           tabs({
             label: words.settings.quality,
-            face: "under",
             phone,
             choices: GRAPHICS_QUALITIES.map((key) => ({ key, label: words.settings.qualities[key] })),
             chosen: preferences.quality,

@@ -156,7 +156,6 @@ const shelf = (view: Wardrobe, width: number, room: number, screen: PlaceScreen)
 const ranks = (view: Wardrobe, phone: boolean): UiBox =>
   tabs({
     label: words.rank,
-    face: "under",
     phone,
     choices: view.ranks.map(({ key, name }) => ({ key, label: name })),
     chosen: view.ranks.find(({ picked }) => picked)?.key ?? null,

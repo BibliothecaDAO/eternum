@@ -202,7 +202,6 @@ export const racePartsOf = (look: UiLook) => {
 
   const boardTabs = (race: RaceBoard, actions: RaceActions, phone: boolean): UiBox =>
     tabs<AspectId | 0>({
-      face: "under",
       phone,
       label: words.season.gloryLeaderboard,
       choices: [

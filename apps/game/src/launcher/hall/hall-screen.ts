@@ -161,7 +161,6 @@ export const hallStranger = (
 
 const hallPlates = (chosen: HallTab, { shown, choose, online, prizeWaits }: HallTabs, phone: boolean) => ({
   label: words.hall.tabsLabel,
-  face: "under" as const,
   phone,
   chosen,
   choose: (key: string) => {

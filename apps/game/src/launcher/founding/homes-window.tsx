@@ -1,7 +1,7 @@
 import { aspectName, aspects, type AspectId, catalogOrder } from "@bibliothecadao/types";
 import { useState } from "react";
 
-import { button, icon, listRow, read, tabs, typingField } from "@/three/ui/ui-kit";
+import { icon, listRow, read, tabs, typingField } from "@/three/ui/ui-kit";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -45,13 +45,14 @@ export const HomesWindow = ({ homes, chosen, onPick, onClose }: HomesWindowProps
     smallWindow({
       title: words.homeStep.yourRealmsCount(homes.length),
       close: onClose,
-      body: () => [
+      body: (_width, _height, phone) => [
         homes.length >= SEARCHED_FROM &&
           typingField({ label: words.homeStep.search(homes.length), value: query, onType: setQuery }),
         homes.length >= SEARCHED_FROM &&
           held.length > 1 &&
           tabs<AspectId | 0>({
             label: words.aspectStep.filterByAspect,
+            phone,
             choices: [
               { key: 0, label: words.launcherFounding.all },
               ...held.map(({ id }) => ({ key: id, label: aspectName(id) })),
@@ -62,7 +63,6 @@ export const HomesWindow = ({ homes, chosen, onPick, onClose }: HomesWindowProps
         found.length === 0 && read(words.homeStep.noMatch),
         ...found.map((home) => homeRow(home, chosen, onPick)),
       ],
-      actions: [button(words.close, onClose)],
     }),
   );
   return null;

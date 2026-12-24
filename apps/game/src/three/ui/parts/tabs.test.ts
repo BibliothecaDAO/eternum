@@ -9,16 +9,17 @@ import { APP_LOOK } from "../ui-look";
 import { column, row } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { UiView } from "../ui-view";
-import type { TabsFace, TabsOptions } from "./tabs";
+import type { TabsOptions } from "./tabs";
 
 const { tabs } = kitOf(APP_LOOK);
 
 let view: UiView;
 let surface: HTMLElement;
 
-const show = (options: Partial<Pick<TabsOptions<string>, "choices" | "chosen" | "choose">> & TabsFace) =>
+const show = (options: Partial<Pick<TabsOptions<string>, "choices" | "chosen" | "choose">>) =>
   view.show(() =>
     tabs({
+      phone: true,
       label: "Depths",
       chosen: "a",
       choose: () => {},
@@ -51,17 +52,14 @@ afterEach(() => {
   surface.remove();
 });
 
-it.each([{ face: "plain" }, { face: "under", phone: true }] as const)(
-  "chooses the tab pressed, and says which one stands: $face",
-  (face) => {
-    const choose = vi.fn();
-    show({ choose, ...face });
-    expect(tabOf("Surface").getAttribute("aria-selected")).toBe("true");
-    expect(tabOf("Deep").getAttribute("aria-selected")).toBe("false");
-    tabOf("Deep").click();
-    expect(choose.mock.calls).toEqual([["c"]]);
-  },
-);
+it("chooses the tab pressed, and says which one stands", () => {
+  const choose = vi.fn();
+  show({ choose });
+  expect(tabOf("Surface").getAttribute("aria-selected")).toBe("true");
+  expect(tabOf("Deep").getAttribute("aria-selected")).toBe("false");
+  tabOf("Deep").click();
+  expect(choose.mock.calls).toEqual([["c"]]);
+});
 
 it("steps past a tab out of reach with the arrow keys, round the ends", () => {
   const choose = vi.fn();
@@ -90,7 +88,6 @@ it("is entered by the keyboard at its first tab while none is chosen", () => {
 it("stands a picture over each word on one line of equal tabs beside a narrow one, the chosen one in its lit piece", () => {
   const line = tabs({
     label: "Boards",
-    face: "under",
     phone: true,
     chosen: "b",
     choose: () => {},
@@ -124,7 +121,6 @@ it("gives a longer word the room it needs from its neighbours, all on one line",
   const words = ["Prowess", "Luminary", "Havoc", "Insight"];
   const line = tabs({
     label: "Boards",
-    face: "under",
     phone: true,
     chosen: "All",
     choose: () => {},
@@ -139,7 +135,6 @@ it("gives every word of a phone's row of pictures the same room beside it, a sho
   const words = ["Prowess", "Luminary", "Havoc", "Insight"];
   const line = tabs({
     label: "Boards",
-    face: "under",
     phone: true,
     chosen: "Havoc",
     choose: () => {},
@@ -159,7 +154,6 @@ it("gives every word of a phone's row of pictures the same room beside it, a sho
 it("shares the whole width among tabs that have no picture at all, on the plates of a button", () => {
   const line = tabs({
     label: "Shelves",
-    face: "under",
     phone: true,
     chosen: "a",
     choose: () => {},
@@ -185,7 +179,6 @@ it("keeps a row of words even until one comes too near its rim, which then takes
   const widths = (words: string[]) => {
     const line = tabs({
       label: "Skins",
-      face: "under",
       phone: true,
       chosen: words[0]!,
       choose: () => {},
@@ -207,7 +200,6 @@ it("keeps a row of words with their counts inside its room, the margins giving w
   const words = ["EightLet", "SixLet", "LettersX"];
   const line = tabs({
     label: "Rooms",
-    face: "under",
     phone: true,
     chosen: "SixLet",
     choose: () => {},
@@ -233,7 +225,6 @@ it.each([
 ])("writes $count tabs of words alone at $size, phone: $phone", ({ count, phone, size }) => {
   const line = tabs({
     label: "Shelves",
-    face: "under",
     phone,
     chosen: 0,
     choose: () => {},
@@ -247,8 +238,6 @@ it.each([
 
 it("says a tab's count beside its word on a plate with no picture", () => {
   show({
-    face: "under",
-    phone: true,
     choices: [{ key: "a", label: "Friends", badge: { word: "3", label: "3 online" } }],
   });
   const named = [...surface.querySelectorAll('[role="tab"] [aria-label]')].map((part) =>

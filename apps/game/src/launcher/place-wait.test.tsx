@@ -16,7 +16,11 @@ const Islands = () => {
   return <button onClick={() => navigate(SHOP)}>{words.app.shop}</button>;
 };
 
-const PLACES = { [ISLANDS]: <Islands />, [SHOP]: <PlaceWait name="shop" /> };
+const PLACES = {
+  "/": <h1>{words.launcherVictory.home}</h1>,
+  [ISLANDS]: <Islands />,
+  [SHOP]: <PlaceWait name="shop" />,
+};
 
 const presses = (page: HTMLElement) => [...page.querySelectorAll("button, a")].map((button) => button.textContent);
 const waitForShop = async () => {
@@ -53,12 +57,30 @@ it.each([
   expect(presses(page)).toEqual([words.app.shop]);
 });
 
-it("offers Try again beside Back once the place failed, and asks for the place again", async () => {
+const fail = () => act(async () => standing.useStandingPlace.setState({ trouble: "failed" }));
+
+it("says a failed place could not load and offers the way Home beside Try again, which asks for the place again", async () => {
   const page = await waitForShop();
-  await act(async () => standing.useStandingPlace.setState({ trouble: "failed" }));
-  expect(presses(page)).toEqual([words.tryAgain, words.back]);
+  expect(page.textContent).not.toContain(words.doorway.placeNotDrawn);
+  await fail();
+  expect(page.querySelector('[role="alert"]')?.textContent).toContain(words.doorway.placeNotDrawn);
+  expect(presses(page)).toEqual([words.tryAgain, words.launcherVictory.home]);
   await press(page, words.tryAgain);
   expect(vi.mocked(standing.enterPlace).mock.calls).toEqual([["shop"]]);
+});
+
+it("leads Home from a place that failed", async () => {
+  const page = await waitForShop();
+  await fail();
+  await press(page, words.launcherVictory.home);
+  expect(page.querySelector("h1")?.textContent).toBe(words.launcherVictory.home);
+  expect(presses(page)).toEqual([]);
+});
+
+it("offers no way Home where Home itself failed", async () => {
+  const { page } = await openLauncherPage({ "/": <PlaceWait name="home" /> }, { at: "/", width: 390, land: false });
+  await fail();
+  expect(presses(page)).toEqual([words.tryAgain]);
 });
 
 it("offers no Back where home itself loads and nothing was left", async () => {

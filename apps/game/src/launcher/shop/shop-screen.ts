@@ -56,7 +56,6 @@ const shopTabs = ({ sellsInDollars, tab, chooseTab }: ShopView, phone: boolean):
   sellsInDollars &&
   tabs({
     label: words.app.shop,
-    face: "under",
     phone,
     chosen: tab,
     choose: chooseTab,
