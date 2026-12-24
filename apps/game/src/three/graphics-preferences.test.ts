@@ -35,6 +35,21 @@ it.each([
   expect(readGraphicsPreferences(storageWith({}), device)).toEqual({ quality: "balanced", shadows: true });
 });
 
+it.each([
+  ["Low on a phone that reports 2 GB", WEBGL_PHONE, 2, "low"],
+  ["Low on a phone that reports 4 GB, on WebGPU too", WEBGPU_PHONE, 4, "low"],
+  ["High on a WebGPU phone that reports 8 GB", WEBGPU_PHONE, 8, "high"],
+  ["Balanced on a WebGL2 phone whose browser does not say", WEBGL_PHONE, undefined, "balanced"],
+  ["Balanced on a computer that reports 4 GB", WEBGL_DESKTOP, 4, "balanced"],
+] as const)("starts a first visit at %s", (_, device, memoryGb, quality) => {
+  expect(readGraphicsPreferences(storageWith({}), { ...device, memoryGb }).quality).toBe(quality);
+});
+
+it("keeps the quality a player chose on a phone that holds little", () => {
+  const stored = storageWith({ "eternum-graphics": '{"quality":"high","shadows":true}' });
+  expect(readGraphicsPreferences(stored, { ...WEBGL_PHONE, memoryGb: 2 }).quality).toBe("high");
+});
+
 it("keeps a quality chosen on WebGL2 over its Balanced default", () => {
   const storage = storageWith({});
   writeGraphicsPreferences(storage, { quality: "high", shadows: true });

@@ -1,14 +1,7 @@
 import type { AspectId } from "@bibliothecadao/types";
 import { withFlagCloth } from "./flag-cloth";
 import { RealmLivingAura } from "./realm-living-aura";
-import {
-  BufferGeometry,
-  InstancedBufferAttribute,
-  Mesh,
-  type CanvasTexture,
-  type InstancedMesh,
-  type MeshStandardMaterial,
-} from "three";
+import { BufferGeometry, InstancedBufferAttribute, Mesh, type InstancedMesh, type MeshStandardMaterial } from "three";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import {
   attribute,
@@ -32,17 +25,18 @@ import InstancedModel from "../managers/instanced-model";
 import type { WeatherState } from "../managers/weather-manager";
 import type { AnimationVisibilityContext } from "../types/animation";
 import { MaterialPool } from "../utils/material-pool";
+import type { Share } from "../utils/shared-by-key";
 import { SettlementAnimation } from "./settlement-animation";
 import {
-  createVillageBannerAtlas,
-  createRealmBannerAtlas,
-  prepareRealmBannerAtlas,
   resolveRealmBannerRow,
   REALM_ATLAS_COLUMNS,
   REALM_ATLAS_ROWS,
   REALM_BANNER_TILE,
   SETTLEMENT_RELATIONSHIP_ORDER,
+  shareBannerAtlas,
   VILLAGE_BANNER_ROWS,
+  type BannerAtlas,
+  type BannerKind,
   type SettlementRelationship,
 } from "./settlement-appearance";
 
@@ -50,8 +44,7 @@ import {
 export class SettlementModel extends InstancedModel {
   private readonly wonderAura?: RealmLivingAura;
   private readonly settlementAnimation: SettlementAnimation;
-  private readonly bannerAtlas: CanvasTexture;
-  private preparation?: Promise<void>;
+  private readonly banners: Share<BannerAtlas>;
   private readonly heraldry: InstancedBufferAttribute;
   private readonly clothGeometries: Array<{ mesh: Mesh; original: BufferGeometry }> = [];
   private wind = { windX: 0, windZ: 0 };
@@ -60,7 +53,7 @@ export class SettlementModel extends InstancedModel {
   constructor(
     gltf: GLTF,
     capacity: number,
-    readonly kind: "village" | "realm" = "village",
+    readonly kind: BannerKind = "village",
     readonly wonder = false,
     sourceAssetOwnership: "cache" | "consumer" = "consumer",
   ) {
@@ -71,7 +64,7 @@ export class SettlementModel extends InstancedModel {
       kind === "village" ? "Village" : "Realm",
       sourceAssetOwnership,
     );
-    this.bannerAtlas = kind === "village" ? createVillageBannerAtlas() : createRealmBannerAtlas();
+    this.banners = shareBannerAtlas(kind);
     const cloth = new Map<string, boolean>();
     gltf.scene.traverse((node) => {
       if (!(node instanceof Mesh)) return;
@@ -134,7 +127,7 @@ export class SettlementModel extends InstancedModel {
     const columns = this.kind === "village" ? 1 : REALM_ATLAS_COLUMNS;
     const rows = this.kind === "village" ? VILLAGE_BANNER_ROWS : REALM_ATLAS_ROWS;
     material.colorNode = texture(
-      this.bannerAtlas,
+      this.banners.asset.texture,
       vec2(clothUv.x.add(row.mod(columns)).div(columns), clothUv.y.add(row.div(columns).floor()).div(rows)),
     ).rgb;
     if (banner && this.kind === "realm") {
@@ -153,8 +146,7 @@ export class SettlementModel extends InstancedModel {
   }
 
   prepare(): Promise<void> {
-    if (this.kind === "village") return Promise.resolve();
-    return (this.preparation ??= prepareRealmBannerAtlas(this.bannerAtlas));
+    return this.banners.asset.prepare();
   }
 
   setOrderAt(index: number, orderId: number | undefined, aspect?: AspectId | null): void {
@@ -204,7 +196,7 @@ export class SettlementModel extends InstancedModel {
       mesh.geometry.dispose();
       mesh.geometry = original;
     }
-    this.bannerAtlas.dispose();
+    this.banners.release();
     super.dispose();
   }
 }

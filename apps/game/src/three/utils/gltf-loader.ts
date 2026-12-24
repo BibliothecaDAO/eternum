@@ -17,17 +17,14 @@ async function loadProceduralGltf(path: string): Promise<GLTF | null> {
 type KtxRenderer = Parameters<KTX2Loader["detectSupport"]>[0];
 
 const dracoLoader = new DRACOLoader();
-dracoLoader.setDecoderPath("/draco/1.5.7/");
+dracoLoader.setDecoderPath("/draco/1.5.7-64mb/");
 
 const preloadWouldOutliveTheTest = typeof process !== "undefined" && process.env?.VITEST === "true";
 if (!preloadWouldOutliveTheTest) {
   dracoLoader.preload();
 }
 
-// /basis-v2/: the original /basis/ URL shipped a git-corrupted wasm with an
-// immutable 1y cache header, so that path is permanently poisoned in tester
-// browsers. Bump the directory if these files ever change again.
-const ktx2Loader = new KTX2Loader().setTranscoderPath("/basis-v2/").setWorkerLimit(2);
+const ktx2Loader = new KTX2Loader().setTranscoderPath("/basis-v3/").setWorkerLimit(2);
 
 const MODEL_SILENCE_LIMIT_MS = 20_000;
 

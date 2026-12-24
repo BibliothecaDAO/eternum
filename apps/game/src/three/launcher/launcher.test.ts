@@ -2,6 +2,7 @@ import { Scene } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { BACKEND_LOOKS } from "@/three/backend-looks";
+import { GRAPHICS_QUALITIES, type GraphicsQuality } from "@/three/graphics-preferences";
 import { settleGraphics } from "@/three/render-profile";
 import { appScreen } from "@/testing/app-screen";
 import { screen } from "@/testing/screen";
@@ -67,17 +68,17 @@ it("draws the next place after a place failed in one frame", async () => {
   launcher.leaveLand();
 });
 
-const settleQuality = (quality: "low" | "balanced") => {
+const settleOn = (device: "phone" | "computer", startingQuality: GraphicsQuality = "balanced") => {
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   settleGraphics({
-    look: { ...BACKEND_LOOKS["webgl2-fallback"], startingQuality: quality },
+    look: { ...BACKEND_LOOKS["webgl2-fallback"], startingQuality },
     compilesShadersSynchronously: false,
-    isPhone: false,
+    isPhone: device === "phone",
   });
 };
 
 it("goes back to a place already seen at once, never loading or building it again", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   const drawn: Scene[] = [];
   const launcher = new Launcher(appScreen(drawn), "/emblem.png");
   const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
@@ -94,20 +95,23 @@ it("goes back to a place already seen at once, never loading or building it agai
   expect([home, shop].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 1]);
 });
 
-it("holds two places on Low, giving back the one left longest ago before it builds the next", async () => {
-  settleQuality("low");
-  const launcher = new Launcher(appScreen([]), "/emblem.png");
-  const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
-  await launcher.goTo(home);
-  await launcher.goTo(shop);
-  await launcher.goTo(home);
-  await launcher.goTo(hall);
-  expect([home, shop, hall].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 1, 0]);
-  launcher.leaveLand();
-});
+it.each(GRAPHICS_QUALITIES)(
+  "holds two places on a phone at %s, giving back the one left longest ago",
+  async (quality) => {
+    settleOn("phone", quality);
+    const launcher = new Launcher(appScreen([]), "/emblem.png");
+    const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+    await launcher.goTo(home);
+    await launcher.goTo(shop);
+    await launcher.goTo(home);
+    await launcher.goTo(hall);
+    expect([home, shop, hall].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 1, 0]);
+    launcher.leaveLand();
+  },
+);
 
 it("shows only the last place asked for when several are pressed in one travel", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   const drawn: Scene[] = [];
   const launcher = new Launcher(appScreen(drawn), "/emblem.png");
   const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
@@ -121,7 +125,7 @@ it("shows only the last place asked for when several are pressed in one travel",
 const nearOf = (...places: ReturnType<typeof placeOf>[]) => places.map((files) => async () => files);
 
 it("has the places near the one shown standing before they are asked for", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
   await launcher.goTo(home);
@@ -136,10 +140,10 @@ it("has the places near the one shown standing before they are asked for", async
   expect(hall.disposed).toHaveBeenCalledTimes(1);
 });
 
-it.each(["low", "balanced"] as const)(
-  "builds once a place pressed while it was being built ahead, on %s",
-  async (quality) => {
-    settleQuality(quality);
+it.each(["phone", "computer"] as const)(
+  "builds once a place pressed while it was being built ahead, on a %s",
+  async (device) => {
+    settleOn(device);
     const launcher = new Launcher(appScreen([]), "/emblem.png");
     const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
     await launcher.goTo(home);
@@ -159,10 +163,10 @@ it.each(["low", "balanced"] as const)(
 );
 
 it.each([
-  ["balanced", [1, 1, 1], [0.17, 0.33, 0.5, 0.58, 0.67, 0.75, 0.83, 0.92, 1]],
-  ["low", [1, 1, 0], [0.25, 0.5, 0.63, 0.75, 0.88, 1]],
-] as const)("has every place it can hold standing before the first one opens, on %s", async (quality, built, told) => {
-  settleQuality(quality);
+  ["computer", [1, 1, 1], [0.17, 0.33, 0.5, 0.58, 0.67, 0.75, 0.83, 0.92, 1]],
+  ["phone", [1, 1, 0], [0.25, 0.5, 0.63, 0.75, 0.88, 1]],
+] as const)("has every place it can hold standing before the first one opens, on a %s", async (device, built, told) => {
+  settleOn(device);
   const drawn: Scene[] = [];
   const launcher = new Launcher(appScreen(drawn), "/emblem.png");
   const places = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})] as const;
@@ -177,7 +181,7 @@ it.each([
 });
 
 it("loads nothing again when the first screen comes back to places that still stand", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const places = [placeOf(() => {}), placeOf(() => {})] as const;
   await launcher.prepareCovered(places, () => {});
@@ -194,7 +198,7 @@ it("loads nothing again when the first screen comes back to places that still st
 });
 
 it("builds the places whose files are in while a slower one still loads", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [home, islands, shop] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
   let arrive = () => {};
@@ -209,7 +213,7 @@ it("builds the places whose files are in while a slower one still loads", async 
 });
 
 it("keeps Home and all its neighbours through the gate and a match, and gives everything back when it leaves", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const opening = Array.from({ length: 6 }, () => placeOf(() => {}));
   const gate = placeOf(() => {});
@@ -224,7 +228,7 @@ it("keeps Home and all its neighbours through the gate and a match, and gives ev
 });
 
 it("opens the first place when another could not be prepared", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   const refused = vi.spyOn(console, "error").mockImplementation(() => {});
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
@@ -238,7 +242,7 @@ it("opens the first place when another could not be prepared", async () => {
 });
 
 it("loads a place once when it is pressed while it is being built ahead", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
   await launcher.goTo(home);
@@ -260,7 +264,7 @@ it("loads a place once when it is pressed while it is being built ahead", async 
 });
 
 it("never gives back a place already seen to build one ahead", async () => {
-  settleQuality("low");
+  settleOn("phone");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
   await launcher.goTo(shop);
@@ -272,7 +276,7 @@ it("never gives back a place already seen to build one ahead", async () => {
 });
 
 it("gives back a place never seen before the one just left", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [home, islands, gate, ...far] = Array.from({ length: 8 }, () => placeOf(() => {}));
   await launcher.goTo(home!);
@@ -286,7 +290,7 @@ it("gives back a place never seen before the one just left", async () => {
 });
 
 it("leaves the mist open when no place is drawn, as when a match was opened by its link", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   const screen = appScreen([]);
   const launcher = new Launcher(screen, "/emblem.png");
   await launcher.leavePlace();
@@ -298,7 +302,7 @@ it("leaves the mist open when no place is drawn, as when a match was opened by i
 });
 
 it("lets the match open when it is ready before the gate stands", async () => {
-  settleQuality("balanced");
+  settleOn("computer");
   screen(true);
   const launcher = new Launcher(appScreen([]), "/emblem.png");
   const [islands, gate] = [placeOf(() => {}), placeOf(() => {})];
