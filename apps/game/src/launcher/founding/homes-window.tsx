@@ -52,7 +52,6 @@ export const HomesWindow = ({ homes, chosen, onPick, onClose }: HomesWindowProps
           held.length > 1 &&
           tabs<AspectId | 0>({
             label: words.aspectStep.filterByAspect,
-            face: "under",
             phone,
             choices: [
               { key: 0, label: words.launcherFounding.all },

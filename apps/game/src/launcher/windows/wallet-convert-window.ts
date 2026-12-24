@@ -28,7 +28,6 @@ export const ConvertWindow = ({
       body: (_width, _height, phone) => [
         tabs({
           label: words.wallet.convertInto,
-          face: "under",
           phone,
           chosen: convert.target,
           choose: convert.choose,

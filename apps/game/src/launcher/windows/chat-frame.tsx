@@ -116,7 +116,6 @@ export const useChatTabs = (rooms: readonly ChatRoom[], shown: string | null): (
   return (phone) =>
     tabs({
       label: words.chat.chat,
-      face: "under",
       phone,
       choices: [
         ...rooms.map((room) => tab(room.zoneId, room.label, zones[room.zoneId]?.unreadCount ?? 0)),

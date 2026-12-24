@@ -231,7 +231,6 @@ const pickFirst = ({ type, tone }: HudLook): UiNode =>
 
 const troopPick = ({ troop, pickTroop }: ResearchView, look: HudLook): UiBox =>
   kitOf(look).tabs<TroopType>({
-    face: "under",
     phone: look.phone,
     label: words.researchTree.doctrine.kind,
     chosen: troop,

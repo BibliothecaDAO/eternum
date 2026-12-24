@@ -1,5 +1,5 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, fainter, image, row, text, type UiBox, type UiColor, type UiElement, type UiNode } from "../ui-node";
+import { column, fainter, image, row, text, type UiBox, type UiColor, type UiElement } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { type BadgeOptions, badgeOf } from "./badge";
 import { plateOf } from "./plate";
@@ -8,7 +8,6 @@ export interface TabChoice<Key> {
   key: Key;
   label: string;
   narrow?: boolean;
-  line?: string;
   iconUrl?: string;
   tint?: UiTint;
   badge?: BadgeOptions;
@@ -16,14 +15,13 @@ export interface TabChoice<Key> {
   tip?: UiElement["tip"];
 }
 
-export type TabsFace = { face?: "plain" } | { face: "under"; phone: boolean };
-
-export type TabsOptions<Key> = TabsFace & {
+export interface TabsOptions<Key> {
+  phone: boolean;
   label: string;
   choices: readonly TabChoice<Key>[];
   chosen: Key | null;
   choose: (key: Key) => void;
-};
+}
 
 const TAB_STEPS: Readonly<Record<string, { from: (index: number, count: number) => number; by: 1 | -1 }>> = {
   ArrowRight: { from: (index) => index + 1, by: 1 },
@@ -33,7 +31,6 @@ const TAB_STEPS: Readonly<Record<string, { from: (index: number, count: number) 
   Home: { from: () => 0, by: 1 },
   End: { from: (_, count) => count - 1, by: -1 },
 };
-const BESIDE_ICON = 18;
 const UNDER = {
   height: 54,
   picture: 22,
@@ -46,7 +43,6 @@ const UNDER = {
 const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 16, 0, 16] } as const;
 const CROWDED = { from: 4, phone: 12 } as const;
 const GAP = 4;
-const SIDE_PAD = 12;
 const FAINT = 0.45;
 
 const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, pressed: string): Key | null => {
@@ -66,29 +62,13 @@ export const tabsOf = (look: UiLook) => {
   const badge = badgeOf(look);
 
   return <Key extends string | number>(options: TabsOptions<Key>): UiBox => {
-    const { label, choices, chosen, choose, face = "plain" } = options;
+    const { phone, label, choices, chosen, choose } = options;
     const entry =
       choices.find(({ key, disabled }) => key === chosen && !disabled) ?? choices.find((each) => !each.disabled);
 
-    const faceOf = (choice: TabChoice<Key>, ink: UiColor): UiNode[] => {
-      const { iconUrl, line, disabled } = choice;
-      const strength = disabled ? FAINT : 1;
-      const mark = choice.badge && badge(choice.badge);
-      const word = text(choice.label, type.control, fainter(ink, strength), { shrink: true, lines: 1 });
-      return [
-        ...(iconUrl === undefined ? [] : [image(iconUrl, BESIDE_ICON, { opacity: strength })]),
-        line === undefined
-          ? word
-          : column([word, text(line, type.label, fainter(tone.muted, strength), { shrink: true, lines: 1 })], {
-              shrink: true,
-            }),
-        ...(mark ? [mark] : []),
-      ];
-    };
-
     const pictured = choices.some(({ iconUrl }) => iconUrl !== undefined);
 
-    const pictureOverWord = (choice: TabChoice<Key>, ink: UiColor, phone: boolean): UiBox => {
+    const pictureOverWord = (choice: TabChoice<Key>, ink: UiColor): UiBox => {
       const strength = choice.disabled ? FAINT : 1;
       const at = phone ? "phone" : "desktop";
       const { height, letters, pad } = pictured ? UNDER : WORDS_ONLY;
@@ -114,57 +94,38 @@ export const tabsOf = (look: UiLook) => {
     };
 
     const tab = (choice: TabChoice<Key>, index: number): UiBox => {
-      const { key, tint, disabled = false, line, tip } = choice;
+      const { key, tint, disabled = false, tip } = choice;
       const lit = key === chosen;
       const ink = !lit && tint !== undefined ? tintOf(look, tint) : lit ? tone.gold : tone.ink;
-      const inside: UiBox = row(faceOf(choice, ink), {
-        gap: 6,
-        height: line === undefined ? look.control : look.control + type.label.line,
-        pad: [0, SIDE_PAD, 0, SIDE_PAD],
-        leastSidePad: GAP,
-        align: "center",
-        justify: "center",
-      });
-      const outside: Pick<UiBox, "key" | "shrink" | "paint" | "hover" | "element"> = {
-        key: `tab-${key}`,
-        shrink: true,
-        paint: lit ? look.bare.chosen : look.bare.rest,
-        hover: disabled || lit ? undefined : look.bare.hover,
-        element: {
-          tag: "button",
-          voice: "tab",
-          tip,
-          attributes: {
-            role: "tab",
-            "aria-selected": String(lit),
-            tabindex: choice === entry ? "0" : "-1",
-            ...(disabled && { disabled: "" }),
-          },
-          press: disabled ? undefined : () => choose(key),
-          steer: (pressed) => {
-            const next = steppedTo(choices, index, pressed);
-            if (next === null) return null;
-            choose(next);
-            return `tab-${next}`;
-          },
+      const element: UiElement = {
+        tag: "button",
+        voice: "tab",
+        tip,
+        attributes: {
+          role: "tab",
+          "aria-selected": String(lit),
+          tabindex: choice === entry ? "0" : "-1",
+          ...(disabled && { disabled: "" }),
+        },
+        press: disabled ? undefined : () => choose(key),
+        steer: (pressed) => {
+          const next = steppedTo(choices, index, pressed);
+          if (next === null) return null;
+          choose(next);
+          return `tab-${next}`;
         },
       };
-      if (options.face === "under") {
-        const { key: named, element } = outside;
-        return plateOf(look)(
-          { ...pictureOverWord(choice, ink, options.phone), key: named, element },
-          { face: pictured ? "block" : "button", chosen: lit, off: disabled },
-        );
-      }
-      return { ...inside, ...outside };
+      return plateOf(look)(
+        { ...pictureOverWord(choice, ink), key: `tab-${key}`, element },
+        { face: pictured ? "block" : "button", chosen: lit, off: disabled },
+      );
     };
 
     const element: UiElement = { tag: "div", label, attributes: { role: "tablist" } };
     return row(choices.map(tab), {
-      gap: options.face === "under" && options.phone && pictured ? UNDER.phoneGap : GAP,
-      wrap: face === "plain",
+      gap: phone && pictured ? UNDER.phoneGap : GAP,
       element,
-      grow: face === "under" ? 1 : undefined,
+      grow: 1,
     });
   };
 };
