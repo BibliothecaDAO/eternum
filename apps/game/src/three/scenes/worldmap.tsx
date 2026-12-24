@@ -213,7 +213,7 @@ import { reclaimsLandFromWater } from "@/three/terrain/terrain-settlement-ground
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import type { TerrainMovementInteraction } from "@/three/terrain/terrain-movement-effects";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
-import { FXManager, TROOP_CHANGE_REACH } from "../managers/fx-manager";
+import { FXManager, troopChangeReach } from "../managers/fx-manager";
 import { HoverLabelManager, type HoverLabelReconcileResult } from "../managers/hover-label-manager";
 import {
   shouldReconcileWorldmapHover,
@@ -1609,7 +1609,7 @@ export default class WorldmapScene extends WarpTravel {
         playSiteClear({
           clear: payout,
           at: projectHexToScreen(hex, this.camera),
-          armies: () => this.mapPlates.ownArmiesOnScreen(TROOP_CHANGE_REACH),
+          armies: () => this.mapPlates.ownArmiesOnScreen(troopChangeReach()),
           blow: this.combatPresentationRuntime.defeatOn(payout.siteId),
           burst: () => {
             const world = getWorldPositionForHex(hex);

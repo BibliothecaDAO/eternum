@@ -3,17 +3,15 @@ import { type Camera, Vector3 } from "three";
 
 import type { HudLook } from "../ui/hud-look";
 import { kitOf } from "../ui/ui-kit";
+import { sizeWithin } from "../ui/ui-layout";
 import type { UiBox } from "../ui/ui-node";
-import { WorldWords } from "../world-words";
+import { lookNow, WorldWords } from "../world-words";
 
 const RISES_FOR = 1.5;
 const FADES_FOR = 0.5;
 const APPEARS_BY = 0.15;
 const OVER_TOKEN = 76;
 const CLIMB = 14;
-const LINE = 20;
-
-export const TROOP_CHANGE_REACH = OVER_TOKEN + CLIMB + LINE / 2;
 
 interface TroopChange {
   diff: number;
@@ -40,6 +38,9 @@ const troopChangeFace =
       element: { tag: "span", attributes: { "data-troop-change": "" } },
     };
   };
+
+export const troopChangeReach = (): number =>
+  liftAt(RISES_FOR) + sizeWithin(kitOf(lookNow()).floating("0", "bad"), Infinity).height / 2;
 
 export class FXManager {
   private readonly words = new WorldWords();

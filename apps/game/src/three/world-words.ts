@@ -23,7 +23,7 @@ interface WorldWord {
   anchor: ScreenPoint | null;
 }
 
-const lookNow = (): HudLook => hudLook(getGameModeId(), !window.matchMedia(HUD_QUERIES.desktop).matches);
+export const lookNow = (): HudLook => hudLook(getGameModeId(), !window.matchMedia(HUD_QUERIES.desktop).matches);
 
 const isSamePoint = (one: ScreenPoint | null, other: ScreenPoint | null): boolean =>
   one?.x === other?.x && one?.y === other?.y;

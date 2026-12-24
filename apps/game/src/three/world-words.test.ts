@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as gameModes from "@/config/game-modes";
 import { drawInterfaceFrame } from "@/testing/drawn-frame";
 import { openMatchPage } from "@/testing/match-page";
-import { FXManager } from "./managers/fx-manager";
+import { gameLayers } from "./game-ui/game-layers";
+import { FXManager, troopChangeReach } from "./managers/fx-manager";
 import { hudLook } from "./ui/hud-look";
 import type { UiText } from "./ui/ui-node";
 import { hoveredBuildingFace, pausedFace } from "./utils/labels/hex-hover-label";
@@ -90,6 +91,16 @@ it("ends an army's last change of troops when its next one comes, and leaves ano
   const shown = [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent);
   effects.destroy();
   expect(shown.toSorted()).toEqual(["-102", "-667"]);
+});
+
+it("tells how high a change of troops stands over its army once it has climbed", () => {
+  const effects = new FXManager();
+  effects.playTroopDiffFx("army", -108, true, new Vector3());
+  effects.update(1.6, camera);
+  drawInterfaceFrame();
+  const { y } = placeOf("[data-troop-change]");
+  effects.destroy();
+  expect(y * gameLayers.scale).toBeCloseTo(window.innerHeight / 2 - troopChangeReach());
 });
 
 it("floats an army's change of troops up over it, then takes it off; none while the map hides its effects", () => {
