@@ -6,6 +6,7 @@ import {
   HUD_FOOT_MARK,
   HUD_HUNG_MARK,
   HUD_TOP_MARK,
+  heightClearOfTop,
   openMapArea,
 } from "./hud-clearance";
 
@@ -116,4 +117,13 @@ it("keeps a desktop's open area where it was while a card hangs under its top ba
   hung.append(card);
   document.body.append(hung);
   expect(openMapArea({ width: 1920, height: 1080 })).toEqual({ left: 332, right: 1588, top: 60, bottom: 1080 });
+});
+
+it.each([
+  ["short, with a label too tall for its half", { top: 160, bottom: 340 }, 95, 263],
+  ["short, with a label that fits", { top: 160, bottom: 340 }, 80, 250],
+  ["tall", { top: 160, bottom: 700 }, 95, 430],
+  ["shorter than the label", { top: 160, bottom: 240 }, 95, 240],
+])("aims at the middle of the open map, or lower to keep a label under the top band: %s", (_, edges, reach, height) => {
+  expect(heightClearOfTop({ left: 0, right: 360, ...edges }, reach)).toBe(height);
 });

@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@/testing/screen";
 import { SceneName } from "@/three/types";
+import { WORLD_HEX_SPACE } from "@/three/utils/utils";
 
 /** Where the army and the site stand on screen: the test puts them in the map's open area or out of it. */
 const onScreen = vi.hoisted(() => ({ point: { x: 700, y: 450 } }));
@@ -100,10 +101,12 @@ describe("an army picked in the Armies list or the dock", () => {
 
     const PICKED = 660;
     const OPENED = 200;
-    const pickedWith = async (panel: number, { laidOutAfter = 0, leavesTheMap = false } = {}) => {
+    const pickedWith = async (panel: number, { laidOutAfter = 0, leavesTheMap = false, labelHeight = 0 } = {}) => {
       let top = PICKED;
       foot.getBoundingClientRect = () => ({ top, bottom: 844, left: 0, right: 390 }) as DOMRect;
       const world = worldMapCamera(ARMY_HEX, { drawnAround: ARMY_HEX });
+      const stands = WORLD_HEX_SPACE.positionForHex(ARMY_HEX);
+      world.label.over = labelHeight ? { foot: stands, height: labelHeight } : null;
       const stop = useUIStore.subscribe(async () => {
         for (let turn = 0; turn < laidOutAfter; turn += 1) await Promise.resolve();
         top = panel;
@@ -122,6 +125,14 @@ describe("an army picked in the Armies list or the dock", () => {
       const abovePanel = await framedAt(OPENED);
       expect(abovePanel).toBeGreaterThan(await framedAt(PICKED));
       expect(await framedAt(OPENED, 20)).toBe(abovePanel);
+    });
+
+    it("goes lower only where its label would run under the top band", async () => {
+      const lowered = async (panel: number, labelHeight: number) =>
+        (await pickedWith(panel)).framedAt.at(-1)!.z - (await pickedWith(panel, { labelHeight })).framedAt.at(-1)!.z;
+      expect(await lowered(PICKED, 120)).toBe(0);
+      expect(await lowered(OPENED, 90)).toBe(0);
+      expect(await lowered(OPENED, 120)).toBeGreaterThan(0);
     });
 
     it("is framed no more once the player has left the map", async () => {

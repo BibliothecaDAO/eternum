@@ -3623,7 +3623,7 @@ export default class WorldmapScene extends WarpTravel {
     const area = openMapArea({ width: window.innerWidth, height: window.innerHeight });
     const army = this.getArmyDisplayPosition(entityId);
     if (!army || !needsReframing(this.litTilesOnScreen(), area)) return;
-    void this.frameOnOpenMap([Position.fromNormalized({ x: army.col, y: army.row })], "show");
+    void this.frameOnOpenMap([Position.fromNormalized({ x: army.col, y: army.row })], "show", entityId);
   }
 
   private litTilesOnScreen(): { x: number; y: number }[] {
@@ -7679,7 +7679,7 @@ export default class WorldmapScene extends WarpTravel {
       const landed = await this.focusAndSelectArmy(entityId, position, account, "show");
       if (!landed || getLiveWorldmapEntityActions().selectedEntityId !== entityId) return;
       if (!crossLayer || forSite) {
-        await this.frameOnOpenMap(forSite ? [army, forSite] : [army], "show");
+        await this.frameOnOpenMap(forSite ? [army, forSite] : [army], "show", entityId);
       }
       if (!forSite || getLiveWorldmapEntityActions().selectedEntityId !== entityId) return;
       const site = forSite.getContract();
@@ -7691,12 +7691,15 @@ export default class WorldmapScene extends WarpTravel {
    * Frames hexes in the map's open area, between the HUD's columns and above its order bubbles, instead of the screen's
    * centre, which those cover: their midpoint lands at the open area's centre, at the same zoom and angle.
    */
-  private frameOnOpenMap(positions: Position[], reason: CameraNavigation): Promise<void> {
+  private frameOnOpenMap(positions: Position[], reason: CameraNavigation, armyId?: ID): Promise<void> {
     verboseLog("[Worldmap] camera frames for", reason);
     return new Promise((framed) => {
       requestFrameOrTimeout(() => {
         if (this.sceneManager.getCurrentScene() === SceneName.WorldMap)
-          this.centerOnOpenMap(this.middleOf(positions.map(cameraHexOf)));
+          this.centerOnOpenMap(
+            this.middleOf(positions.map(cameraHexOf)),
+            armyId === undefined ? null : this.mapPlates.tokenOver("army", armyId),
+          );
         framed();
       });
     });

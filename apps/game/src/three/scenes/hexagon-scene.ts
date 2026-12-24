@@ -57,7 +57,8 @@ import {
 } from "three";
 import { type MapControls } from "three/addons/controls/MapControls.js";
 import { SceneName } from "../types";
-import { openMapArea } from "../utils/labels/hud-clearance";
+import type { LabelOver } from "../map-plates/map-plate-layer";
+import { heightClearOfTop, openMapArea } from "../utils/labels/hud-clearance";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { SceneShortcutManager } from "../utils/shortcuts";
 import { CameraView } from "./camera-view";
@@ -964,21 +965,24 @@ export abstract class HexagonScene {
    * band and above its foot, a phone's open sheet included) instead of the screen's centre, which those cover, at the
    * same zoom and angle.
    */
-  protected centerOnOpenMap(point: Vector3): void {
+  protected centerOnOpenMap(point: Vector3, label: LabelOver | null = null): void {
     this.moveCameraToXYZ(point.x, point.y, point.z, 0);
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     const area = openMapArea(viewport);
-    const aim = new Vector2(
-      (area.left + area.right) / viewport.width - 1,
-      1 - (area.top + area.bottom) / viewport.height,
-    );
     this.camera.updateMatrixWorld();
+    const aimedAt = heightClearOfTop(area, label ? this.reachOver(point, label, viewport.height) : 0);
+    const aim = new Vector2((area.left + area.right) / viewport.width - 1, 1 - (2 * aimedAt) / viewport.height);
     const raycaster = new Raycaster();
     raycaster.setFromCamera(aim, this.camera);
     const ground = raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -point.y), new Vector3());
     if (!ground) return;
     // The ground now under the open area's centre is where the point should be: move by the difference.
     this.moveCameraToXYZ(2 * point.x - ground.x, point.y, 2 * point.z - ground.z, 0);
+  }
+
+  private reachOver(point: Vector3, { foot, height }: LabelOver, viewportHeight: number): number {
+    const rise = foot.clone().project(this.camera).y - point.clone().project(this.camera).y;
+    return (rise * viewportHeight) / 2 + height;
   }
 
   /**

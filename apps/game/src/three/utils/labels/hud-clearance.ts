@@ -65,6 +65,11 @@ export function openMapArea(viewport: { width: number; height: number }, root: P
   };
 }
 
+const LABEL_GAP = 8;
+
+export const heightClearOfTop = ({ top, bottom }: ScreenArea, reach: number): number =>
+  Math.max((top + bottom) / 2, Math.min(top + LABEL_GAP + reach, bottom));
+
 export const followOpenMapArea = (follow: (area: ScreenArea) => void): (() => void) => {
   const read = () => follow(openMapArea({ width: window.innerWidth, height: window.innerHeight }));
   const observer = new ResizeObserver(read);

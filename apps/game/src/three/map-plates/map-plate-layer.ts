@@ -46,6 +46,11 @@ export interface MapLabelDrawing {
   isHidden(): boolean;
 }
 
+export interface LabelOver {
+  foot: Vector3;
+  height: number;
+}
+
 interface LabelFace {
   face: UiBox;
   size: Size;
@@ -187,6 +192,11 @@ export class MapPlateLayer {
     this.lastLayoutAt = now;
     this.drawnSize = { width, height };
     this.layout(width, height);
+  }
+
+  public tokenOver(kind: MapPlate["kind"], entityId: ID): LabelOver | null {
+    const entry = this.entries.get(`${kind}:${entityId}`);
+    return entry ? { foot: entry.position.clone(), height: this.faceOf(entry, "token").size.height } : null;
   }
 
   /**
