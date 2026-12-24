@@ -1041,7 +1041,7 @@ const SPIRE_WAY_DOWN = "An army that goes down stays until the day ends.";
 const spireSight = ({ veil }: OpeningRules): string => {
   if (!veil) return SPIRE_WAY_DOWN;
   if (!veil.boss) return "";
-  return veil.boss.attacks === null ? VEIL_NEEDS[veil.boss.needs] : firstFightLine(veil.boss.attacks);
+  return "needs" in veil.boss ? VEIL_NEEDS[veil.boss.needs] : firstFightLine(veil.boss.attacks);
 };
 
 const spireLine = (rules: OpeningRules): string => {
