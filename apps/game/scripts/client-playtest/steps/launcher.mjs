@@ -8,9 +8,9 @@ const ARRIVAL_WAIT_MS = 30_000;
 const SMOOTH_MS = 1000 / 30;
 const STILL_MS = 1_000;
 const HOME = "home";
-const BACK = wordAt("back");
+export const BACK = wordAt("back");
 
-const DOORS = {
+export const DOORS = {
   islands: wordAt("app.play"),
   season: wordAt("app.season"),
   skins: wordAt("launcherHome.skins"),
@@ -30,21 +30,26 @@ const WATCH_PLACES = `(() => {
 
 const middleOf = (label) => `JSON.stringify((() => {
   const drawn = [...document.querySelectorAll('a, button, [role="tab"], [role="button"], [role="link"]')].find(
-    (one) => (one.getAttribute("aria-label") ?? one.textContent).trim() === ${JSON.stringify(label)} && one.getBoundingClientRect().width > 0,
+    (one) => {
+      const said = (one.getAttribute("aria-label") ?? one.textContent).trim();
+      return (said === ${JSON.stringify(label)} || said.startsWith(${JSON.stringify(`${label}, `)})) && one.getBoundingClientRect().width > 0;
+    },
   );
   if (!drawn) return null;
   const { x, y, width, height } = drawn.getBoundingClientRect();
   return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
 })())`;
 
-const standsAt = (browser, place) =>
-  readUntil(
+export const standsAt = async (browser, place) => {
+  const standing = await readUntil(
     () => browser.read(standingPlace),
-    (standing) => standing === place,
+    (at) => at === place,
     ARRIVAL_WAIT_MS,
   );
+  if (standing !== place) throw new Error(`${place} was never drawn, ${standing ?? "no place"} stands`);
+};
 
-const pressAndArrive =
+export const pressAndArrive =
   (label, place) =>
   async ({ browser }) => {
     browser.run(["eval", WATCH_PLACES]);
@@ -90,7 +95,7 @@ const switchTo = (name, label, place) => ({
 const restAtHome = {
   name: "home-still",
   async play({ browser }) {
-    if ((await standsAt(browser, HOME)) !== HOME) throw new Error("Home was never drawn");
+    await standsAt(browser, HOME);
     return {};
   },
   watchMs: REST_MS,

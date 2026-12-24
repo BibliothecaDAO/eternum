@@ -37,6 +37,7 @@ export const LANDING_PLAYS = [
   { scenario: "lab-rings-surface", viewport: LAPTOP, rendererMode: WEBGPU },
   { scenario: "lab-nature-places", viewport: DESKTOP },
   { scenario: "lab-cosmetics", viewport: PHONE },
+  { scenario: "lab-low-budget", viewport: PHONE },
   { scenario: "lab-translated", viewport: LAPTOP },
 ];
 
@@ -47,6 +48,7 @@ const SCENARIO_VIEWPORTS = {
   "lab-actions-oath-pick": [LAPTOP, PHONE],
   "lab-actions-refills": [LAPTOP, PHONE],
   "lab-cosmetics": [LAPTOP, PHONE],
+  "lab-low-budget": [PHONE],
   "lab-deep-take": [LAPTOP, NARROW_PHONE],
   "lab-rings-surface": [LAPTOP, NARROW_PHONE],
   "lab-rings-veil": [LAPTOP, NARROW_PHONE],
