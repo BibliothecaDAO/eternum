@@ -105,7 +105,12 @@ interface BurstFacts {
   passedMs: () => number;
 }
 
-const burstOf = (look: HudLook, { clear, won, opensPost, pageWidth, passedMs }: BurstFacts, gap: number): UiBox => {
+const burstOf = (
+  look: HudLook,
+  { clear, won, opensPost, pageWidth, passedMs }: BurstFacts,
+  gap: number,
+  wordless = false,
+): UiBox => {
   const { bigTitle, chip, floating } = kitOf(look);
   const post = opensPost && chip(words.supplyPost.open, { iconUrl: iconUrl("flag"), tint: "gold" });
   const reward = won !== null && floating(formatGain(won.amount), "gold", { of: won.of });
@@ -113,6 +118,7 @@ const burstOf = (look: HudLook, { clear, won, opensPost, pageWidth, passedMs }: 
     ...bigTitle(words.fightResult.victory, {
       bursts: true,
       pageWidth,
+      wordless,
       notes: [reward, post].filter((note) => note !== false),
       gap,
       lastsMs: VICTORY_BURST_MS,
@@ -131,19 +137,24 @@ const standingInOpenMap = (look: HudLook, facts: BurstFacts, { at, armies }: Bur
   const { scale } = gameLayers;
   const [left, top, right, bottom] = [area.left, area.top, area.right, area.bottom].map((edge) => edge / scale);
   const open = { width: right! - left!, height: bottom! - top! };
-  const usual = sizeWithin(burstOf(look, facts, WORD_ABOVE_REWARD_PX), Infinity);
-  const across = keptBetween(at.x / scale - left! - usual.width / 2, 0, open.width - usual.width);
-  const down = keptBetween(at.y / scale - top! - REWARD_ABOVE_FIGHT_PX - usual.height, 0, open.height - usual.height);
+  const placeOf = (shown: UiBox): Rect => {
+    const { width, height } = sizeWithin(shown, Infinity);
+    const x = keptBetween(at.x / scale - left! - width / 2, 0, open.width - width);
+    const y = keptBetween(at.y / scale - top! - REWARD_ABOVE_FIGHT_PX - height, 0, open.height - height);
+    return { x, y, width, height };
+  };
+  const usual = placeOf(burstOf(look, facts, WORD_ABOVE_REWARD_PX));
   const word = {
-    x: left! + across,
-    y: top! + down,
-    width: usual.width,
+    ...usual,
+    x: left! + usual.x,
+    y: top! + usual.y,
     height: sizeWithin(burstOf(look, { ...facts, won: null, opensPost: false }, 0), Infinity).height,
   };
-  const over = raiseOver(word, armies, scale);
-  const raise = over <= down ? over : 0;
-  const shown = burstOf(look, facts, WORD_ABOVE_REWARD_PX + raise);
-  return stack([{ ...shown, offset: [across, down - raise] }], { ...open, offset: [left!, top!], clipped: true });
+  const raise = raiseOver(word, armies, scale);
+  const wordless = raise > usual.y;
+  const shown = burstOf(look, facts, WORD_ABOVE_REWARD_PX + raise, wordless);
+  const { x, y } = wordless ? placeOf(shown) : { x: usual.x, y: usual.y - raise };
+  return stack([{ ...shown, offset: [x, y] }], { ...open, offset: [left!, top!], clipped: true });
 };
 
 const raiseOver = (word: Rect, armies: readonly Rect[], scale: number): number =>

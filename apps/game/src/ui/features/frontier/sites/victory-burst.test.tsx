@@ -120,11 +120,19 @@ describe("beside the army that won", () => {
     expect(placed(WOOD, [far, near]).top).toBeCloseTo(placed(WOOD, [far]).top);
   });
 
-  it("stays where it was beside an army it does not cross, or with no room above", () => {
+  it("stays where it was beside an army it does not cross", () => {
     const usual = placed(WOOD, []);
     expect(placed(WOOD, [armyAt(usual.right + 5, usual.top)])).toEqual(usual);
     expect(placed(WOOD, [armyAt(AT.x, usual.bottom + 5)])).toEqual(usual);
-    expect(placed(WOOD, [{ x: AT.x, y: 0, width: 50, height: usual.top + 10 }])).toEqual(usual);
+  });
+
+  it("leaves the word out where no room is left over the army, the reward still over the fallen", () => {
+    const army = { x: AT.x, y: 10, width: 50, height: placed(WOOD, []).top };
+    const shown = burst(WOOD, [army])!;
+    expect(shown.textContent).toBe(`${formatGain(1_200)}${resourceName(ResourcesIds.Wood, false, 1_200)}`);
+    expect(blockRect(shown).bottom).toBeCloseTo(AT.y - LIFT);
+    expect(blockRect(shown).centre).toBeCloseTo(AT.x);
+    expect(shown.getAttribute("aria-label")).toContain(words.fightResult.victory);
   });
 });
 
