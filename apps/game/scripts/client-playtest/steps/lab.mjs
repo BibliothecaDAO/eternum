@@ -537,7 +537,7 @@ export const SHARE_CARD_STEPS = [
 
 const LAB_SEASON_BOARD = "/lab/app/season-running/season?field=20";
 
-const RIVAL_ROW = "[data-roster] li:not([data-own]) button";
+const RIVAL_ROW = inThePlace("[data-roster] li:not([data-own]) button");
 
 const PLAYER_KEY_PATH = /^\/p\/(?!0x)[0-9a-z]{1,49}$/;
 

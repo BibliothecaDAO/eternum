@@ -13,6 +13,12 @@ const EMAIL_FIELD = 'input[autocomplete="email"]';
 const CODE_FIELD = 'input[autocomplete="one-time-code"]';
 export const ENTRY_BUTTON = "[data-playtest-entry]";
 
+export const OPEN_PLACE = `html[data-screen-holder="place"]:not([data-boot-cover])`;
+
+const isShown = (selector) => `Boolean(document.querySelector(${JSON.stringify(selector)}))`;
+
+export const inThePlace = (link) => `${OPEN_PLACE} ${link}`;
+
 export async function signInIfSignedOut({ browser, owner, email, baseUrl, codeFile, requireExisting = false }) {
   browser.run(["open", new URL("/", baseUrl).href]);
   const before = await signInState(browser, owner, email, ["signed-in", "signed-out"]);
@@ -49,7 +55,8 @@ export const SIGN_IN_STATE = `JSON.stringify(
     ? "claim-name"
     : document.querySelector(${JSON.stringify(NAMEPLATE)})
       ? "signed-in"
-      : ${buttonNamed(wordAt("app.signIn"))} &&
+      : ${isShown(OPEN_PLACE)} &&
+          ${buttonNamed(wordAt("app.signIn"))} &&
           performance
             .getEntriesByType("resource")
             .some(
@@ -88,6 +95,7 @@ export async function enterAsPlayer(browser, owner, timeoutMs, game) {
 
 export async function findGameEntry(browser, owner, timeoutMs, game) {
   const readEntry = async () => {
+    if (!browser.read(isShown(OPEN_PLACE))) return null;
     await continueWithoutWallet(browser, owner);
     await declineStandingPopup(browser);
     const entry = browser.read(markGameEntryExpression(game));
@@ -153,10 +161,6 @@ const CLEAR_STORED_ZOOM_EXPRESSION = `JSON.stringify((() => {
   return stored;
 })())`;
 
-export const OPEN_PLACE = `html[data-screen-holder="place"]:not([data-boot-cover])`;
-
-export const inThePlace = (link) => `${OPEN_PLACE} ${link}`;
-
 export const PLAY_LINK = inThePlace('a[href="/islands"]');
 
 export const markGameEntryExpression = (game) => `JSON.stringify((() => {
@@ -178,8 +182,6 @@ export const markGameEntryExpression = (game) => `JSON.stringify((() => {
 const trustedPointerDownSince = (t) => `JSON.stringify(
   JSON.parse(window.__playtest.read(${t})).inputs.find((input) => input.type === "pointerdown" && input.trusted) ?? null,
 )`;
-
-const isShown = (selector) => `Boolean(document.querySelector(${JSON.stringify(selector)}))`;
 
 async function waitUntil(owner, check, failure) {
   if (!(await readUntil(check, Boolean, PAGE_WAIT_MS, { pause: owner.sleep }))) throw new Error(failure);
