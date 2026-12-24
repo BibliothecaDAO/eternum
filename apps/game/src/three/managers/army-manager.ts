@@ -83,7 +83,8 @@ import { getBattleTimerLeft, getCombatAngles } from "../utils/combat-directions"
 import { destroyArmyManagerOwnedResources } from "./army-manager-ownership-lifecycle";
 import type { FXManager, TroopNumberPlace } from "./fx-manager";
 import { armyPathColour } from "./army-path-colour";
-import { PathRenderer } from "./path-renderer";
+import { type Aim, PathRenderer } from "./path-renderer";
+import { HIGHLIGHT_LAYER_PALETTES } from "./worldmap-interaction-palette";
 import { resolveArmyCosmeticPresentation, resolveArmyPresentationPosition } from "./army-instance-presentation";
 import type { MapPlateScope } from "../map-plates/map-plate-layer";
 import { buildArmyPlate } from "../map-plates/map-plate-model";
@@ -169,6 +170,8 @@ interface AddArmyParams {
 }
 
 type ExplorerTroopsComponentValue = NativeRows["ExplorerTroops"];
+
+const ATTACK_COLOUR = new Color(HIGHLIGHT_LAYER_PALETTES.attack.endpointColor);
 
 export class ArmyManager {
   private scene: Scene;
@@ -2034,6 +2037,15 @@ export class ArmyManager {
     }
     const worldRoute = route.map((tile) => this.getArmyWorldPositionInto(new Vector3(), tile));
     this.pathRenderer.showPreview(worldRoute, this.pathColourOf(army));
+  }
+
+  public showAims(aims: readonly Aim[]): void {
+    const terrain = this.hexagonScene?.getTerrainSurface() ?? FLAT_TERRAIN_SURFACE;
+    const onTheGround = (position: Vector3) => placePositionOnTerrain(position.clone(), terrain, 0.03);
+    this.pathRenderer.showAims(
+      aims.map(({ army, from, to }) => ({ army, from: onTheGround(from), to: onTheGround(to) })),
+      ATTACK_COLOUR,
+    );
   }
 
   public onMovementStart(entityId: ID, callback: () => void): () => void {

@@ -12,6 +12,7 @@ import {
 import { troopReach } from "@/three/combat/fighters";
 import { ARMY_PLATE_HEIGHT } from "@/three/constants/army-constants";
 import type { FightLoss, TroopNumberPlace } from "@/three/managers/fx-manager";
+import type { Aim } from "@/three/managers/path-renderer";
 import type { ArmyData } from "@/three/types/common";
 
 import { type Vector3 } from "three";
@@ -54,13 +55,17 @@ interface FightSide {
 type Fighters = Record<"attacker" | "defender", Fighter>;
 type Losses = Record<"attacker" | "defender", FightLoss | undefined>;
 
-interface AwaitedFight {
+interface ShownFight {
+  ownAttack: Aim | null;
+}
+
+interface AwaitedFight extends ShownFight {
   waitedSeconds: number;
   drawUncovered: () => Fighter | undefined;
   begin: (uncovered: Fighter | undefined) => void;
 }
 
-interface PlayingFight {
+interface PlayingFight extends ShownFight {
   player: FightPlayer;
   end: () => void;
 }
@@ -86,6 +91,10 @@ export class WorldmapCombatPresentation {
     return fell ? shownByAtLatest(fell) : Promise.resolve();
   }
 
+  ownAttacks(): Aim[] {
+    return [...this.awaited, ...this.fights].flatMap(({ ownAttack }) => ownAttack ?? []);
+  }
+
   replayIndexed({ battleData }: BattleEventSystemUpdate): void {
     const outcome = fightOutcome(battleData.attacker, battleData.defender, battleData.ambush);
     const attacker = this.sideOf(battleData.attackerId, outcome.attackerFalls, battleData.placed);
@@ -97,7 +106,10 @@ export class WorldmapCombatPresentation {
       attacker: this.lossOf(attacker, battleData.attacker),
       defender: this.lossOf(defender, battleData.defender),
     };
-    const begin = (fighters: Fighters) => this.play(fighters, outcome, defeats, losses);
+    const ownAttack = this.deps.troopNumbers?.placeOf(attacker.id)?.mine
+      ? { army: Number(attacker.id), from: attacker.position, to: defender.position }
+      : null;
+    const begin = (fighters: Fighters) => this.play(fighters, outcome, defeats, losses, ownAttack);
     const drawnDefender = defender.held ? this.fighterOf(defender, attacker) : undefined;
     const drawnAttacker = attacker.held ? this.fighterOf(attacker, defender) : undefined;
     if (attacker.held && defender.held) {
@@ -106,6 +118,7 @@ export class WorldmapCombatPresentation {
 
     const [uncovered, foe] = attacker.held ? [defender, attacker] : [attacker, defender];
     this.awaited.add({
+      ownAttack,
       waitedSeconds: 0,
       drawUncovered: () => this.fighterOf(uncovered, foe),
       begin: (drawn) =>
@@ -141,6 +154,7 @@ export class WorldmapCombatPresentation {
     outcome: ReturnType<typeof fightOutcome>,
     [attackerDefeat, defenderDefeat]: readonly [Defeat | undefined, Defeat | undefined],
     losses: Losses,
+    ownAttack: Aim | null,
   ): void {
     const player = new FightPlayer(
       {
@@ -150,6 +164,7 @@ export class WorldmapCombatPresentation {
       outcome,
     );
     this.fights.add({
+      ownAttack,
       player,
       end: () => {
         losses.attacker?.over();

@@ -106,6 +106,29 @@ describe("WorldmapCombatPresentation", () => {
     });
   });
 
+  it("names the player's own attack from its battle to the end of its fight, and nobody else's", () => {
+    const h = createHarness({
+      troopNumbers: {
+        placeOf: (id) => ({ mine: id === 1, at: new Vector3() }),
+        fightTells: () => ({ blow: () => {}, over: () => {} }),
+      },
+    });
+    h.runtime.replayIndexed(battle(3, 4, ...DRAW));
+    expect(h.runtime.ownAttacks()).toEqual([]);
+
+    h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
+    const attack = {
+      army: 1,
+      from: getWorldPositionForHex({ col: 1, row: 1 }),
+      to: getWorldPositionForHex({ col: 2, row: 2 }),
+    };
+    expect(h.runtime.ownAttacks()).toEqual([attack]);
+    h.runtime.update(0.2);
+    expect(h.runtime.ownAttacks()).toEqual([attack]);
+    h.runtime.update(20);
+    expect(h.runtime.ownAttacks()).toEqual([]);
+  });
+
   it("tells each side's loss as the blow on it lands, the loss of a foe the fight leaves nothing of included", () => {
     const told: string[] = [];
     const placeOf = vi.fn((id: number) => (id === 1 ? { mine: true, at: new Vector3(1, 2, 3) } : undefined));

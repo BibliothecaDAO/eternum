@@ -61,6 +61,7 @@ import { SelectedHexManager } from "@/three/managers/selected-hex-manager";
 import { groundLightStrength } from "@/utils/cycle-progress";
 import { OwnershipRingLayer } from "@/three/managers/ownership-ring-layer";
 import { bindOwnershipRings } from "./worldmap-ownership-rings";
+import type { Aim } from "@/three/managers/path-renderer";
 import { bindMapSelection, selectedArmyTarget } from "./worldmap-map-selection";
 import { reportSelectedArmy } from "./worldmap-selected-army-report";
 import { ORDER_PREVIEW_SURFACE, OrderPreview } from "./worldmap-order-preview";
@@ -3950,16 +3951,12 @@ export default class WorldmapScene extends WarpTravel {
       .some((site) => site.clearedSite);
   }
 
-  /** The selection ring stands on the selected hex the selection derives: the tile every panel and card names. */
   private showSelectedHexRing(selectedHex: HexPosition | null): void {
     if (!selectedHex) {
       this.selectedHexManager.resetPosition();
       return;
     }
-    const position = getWorldPositionForHex({
-      col: selectedHex.col - FELT_CENTER(),
-      row: selectedHex.row - FELT_CENTER(),
-    });
+    const position = this.pickedAttack()?.from ?? getWorldPositionForHex(sceneHexOf(selectedHex));
     this.selectedHexManager.setPosition(position.x, position.z);
   }
 
@@ -7444,6 +7441,7 @@ export default class WorldmapScene extends WarpTravel {
       this.proceduralTerrain.update(deltaTime, this.camera, this.mainDirectionalLight);
       this.combatPresentation?.update(deltaTime);
       this.combatPresentationRuntime.update(deltaTime);
+      this.armyManager.showAims(this.ownAttacks());
       this.fxManager.update(deltaTime, this.camera);
       this.selectedHexManager.update(deltaTime);
       this.orderTargetRing.update(deltaTime);
@@ -7939,6 +7937,25 @@ export default class WorldmapScene extends WarpTravel {
       army,
       path && walks ? path.map(({ hex }) => Position.fromContract({ x: hex.col, y: hex.row })) : null,
     );
+  }
+
+  private ownAttacks(): Aim[] {
+    const fought = this.combatPresentationRuntime.ownAttacks();
+    const picked = this.pickedAttack();
+    return picked && !fought.some(({ army }) => army === picked.army) ? [...fought, picked] : fought;
+  }
+
+  private pickedAttack(): Aim | null {
+    const army = this.selectedArmyId();
+    const tile = selectedArmyTarget();
+    const from = army === null || !tile ? undefined : this.getArmyDisplayPosition(army);
+    if (army === null || !tile || !from) return null;
+    const path = getLiveWorldmapEntityActions().actionPaths.get(ActionPaths.posKey(tile));
+    const attacks =
+      (path && ActionPaths.getActionType(path) === ActionType.Attack) || inFlight("army", army)?.order === "attack";
+    return attacks
+      ? { army: Number(army), from: getWorldPositionForHex(from), to: getWorldPositionForHex(sceneHexOf(tile)) }
+      : null;
   }
 
   /** A selected army that is gone lets go of the map, what the map drew for it with it (letGoOfLostSelection). */

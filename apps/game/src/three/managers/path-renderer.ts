@@ -36,8 +36,14 @@ import { buildMovementSpline } from "../utils/spline-path";
  * armies walk, it draws in two meshes of one pass each: the chevrons (instanced) and every ring, pin and arrow (one
  * flat mesh).
  */
-export type PathDisplayState = "selected" | "hover" | "moving" | "preview";
-type PathMark = "trail" | "ring" | "arrow" | "pin";
+export type PathDisplayState = "selected" | "hover" | "moving" | "preview" | "aim";
+type PathMark = "trail" | "ring" | "arrow" | "pin" | "edge";
+
+export interface Aim {
+  army: number;
+  from: Vector3;
+  to: Vector3;
+}
 
 const PATH_MARKS: Record<PathDisplayState, readonly PathMark[]> = {
   selected: ["trail", "ring"],
@@ -45,6 +51,7 @@ const PATH_MARKS: Record<PathDisplayState, readonly PathMark[]> = {
   preview: ["trail"],
   hover: ["arrow", "pin"],
   moving: ["pin"],
+  aim: ["arrow", "edge"],
 };
 
 /** The preview's key among the paths: no army's id. */
@@ -59,6 +66,7 @@ const CHEVRON_SPACING = 0.45;
 const CHEVRON_SIZE = 0.44;
 /** The end tile's ring: a pointy-top hex as the map's tiles are, just inside the tile's edge. */
 const RING = { inner: 0.66, outer: 0.8 };
+const FOE_EDGE = { inner: 0.84, outer: 0.98 };
 /** Another army's pin: a small round ring and its dot. */
 const PIN = { inner: 0.22, outer: 0.3, dot: 0.1 };
 /** The slim arrow: its width at the army and at its head, its dark edge, and its head's length. */
@@ -87,6 +95,7 @@ export class PathRenderer {
   private readonly bounds = new Box3();
 
   private readonly activePaths = new Map<number, DrawnPath>();
+  private aims: DrawnPath[] = [];
   private selectedEntityId: number | null = null;
   private hoveredEntityId: number | null = null;
 
@@ -150,6 +159,18 @@ export class PathRenderer {
     else this.setPath(PREVIEW, positions, colour);
   }
 
+  public showAims(aims: readonly Aim[], colour: Color): void {
+    const alike =
+      aims.length === this.aims.length &&
+      aims.every(({ army, from, to }, index) => {
+        const { entityId, tiles } = this.aims[index];
+        return army === entityId && from.equals(tiles[0]) && to.equals(tiles[1]);
+      });
+    if (alike) return;
+    this.aims = aims.map(({ army, from, to }) => drawnPath(army, [from, to], colour));
+    this.markBatchesDirty();
+  }
+
   public hasPath(entityId: number): boolean {
     return this.activePaths.has(entityId);
   }
@@ -168,6 +189,7 @@ export class PathRenderer {
 
   public clearAll(): void {
     this.activePaths.clear();
+    this.aims = [];
     this.selectedEntityId = null;
     this.hoveredEntityId = null;
     this.markBatchesDirty();
@@ -229,20 +251,17 @@ export class PathRenderer {
       this.removePath(entityId);
       return;
     }
-    const tiles = positions.map((position) => position.clone());
-    this.activePaths.set(entityId, {
-      entityId,
-      colour: colour.clone(),
-      tiles,
-      walk: walkAlong(tiles),
-      bounds: new Box3().setFromPoints(tiles).expandByScalar(1),
-    });
+    this.activePaths.set(entityId, drawnPath(entityId, positions, colour));
     this.markBatchesDirty();
   }
 
   private updateFrustumCulling(): void {
-    if (!this.mesh || this.activePaths.size === 0) return;
+    if (!this.mesh || this.nothingDrawn()) return;
     this.mesh.visible = !this.visibilityManager || this.visibilityManager.isBoxVisible(this.bounds);
+  }
+
+  private nothingDrawn(): boolean {
+    return this.activePaths.size === 0 && this.aims.length === 0;
   }
 
   private markBatchesDirty(): void {
@@ -271,13 +290,15 @@ export class PathRenderer {
     const chevrons = new ChevronWriter(this.trail);
     const flat = new FlatWriter(this.marks.geometry);
     this.bounds.makeEmpty();
-    for (const path of this.activePaths.values()) {
-      for (const mark of PATH_MARKS[this.stateOf(path.entityId)]) writeMark(mark, path, chevrons, flat);
+    const write = (path: DrawnPath, state: PathDisplayState) => {
+      for (const mark of PATH_MARKS[state]) writeMark(mark, path, chevrons, flat);
       this.bounds.union(path.bounds);
-    }
+    };
+    for (const path of this.activePaths.values()) write(path, this.stateOf(path.entityId));
+    for (const aim of this.aims) write(aim, "aim");
     chevrons.finish();
     flat.finish();
-    this.mesh.visible = this.activePaths.size > 0;
+    this.mesh.visible = !this.nothingDrawn();
     this.trail.visible = chevrons.count > 0;
     this.marks.visible = flat.vertices > 0;
   }
@@ -297,6 +318,17 @@ const walkAlong = (tiles: Vector3[]): Vector3[] => {
     point.y += LIFT;
     return point;
   });
+};
+
+const drawnPath = (entityId: number, positions: readonly Vector3[], colour: Color): DrawnPath => {
+  const tiles = positions.map((position) => position.clone());
+  return {
+    entityId,
+    colour: colour.clone(),
+    tiles,
+    walk: walkAlong(tiles),
+    bounds: new Box3().setFromPoints(tiles).expandByScalar(1),
+  };
 };
 
 /** Points `step` apart along a polyline. */
@@ -331,6 +363,8 @@ const writeMark = (mark: PathMark, path: DrawnPath, chevrons: ChevronWriter, fla
       chevrons.add(stations[index], stations[index + 1].clone().sub(stations[index]), path.colour);
   } else if (mark === "ring") {
     flat.hexRing(endOf(path), RING.inner, RING.outer, path.colour);
+  } else if (mark === "edge") {
+    flat.hexRing(endOf(path), FOE_EDGE.inner, FOE_EDGE.outer, path.colour);
   } else if (mark === "pin") {
     flat.roundRing(endOf(path), PIN.inner, PIN.outer, path.colour);
     flat.disc(endOf(path), PIN.dot, path.colour);

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as THREE from "three";
 import Renderer from "three/src/renderers/common/Renderer.js";
 import LightsNode from "three/src/nodes/lighting/LightsNode.js";
+import { nonEmpty } from "@/testing/non-empty";
 import { PathRenderer } from "./path-renderer";
 
 // The node environment has no animation frames: the renderer rebuilds on update() instead.
@@ -80,6 +81,28 @@ const same = (a: THREE.Color, b: THREE.Color) =>
 const nearEnd = (points: THREE.Vector3[], end: THREE.Vector3, radius: number) =>
   points.every((point) => Math.hypot(point.x - end.x, point.z - end.z) <= radius + 1e-6);
 
+describe("an army's aim on the map", () => {
+  const [from, , , foe] = walkEast();
+
+  it("draws a still line from the army and an edge on its foe's tile, and nothing once the fight is over", () => {
+    const { scene, paths, frame } = renderer();
+    paths.showAims([{ army: 7, from, to: foe }], RED);
+    frame();
+    const { chevrons, markPoints, markColours } = drawn(scene);
+    expect(chevrons).toHaveLength(0);
+    expect(nonEmpty(markColours).every((colour) => same(colour, RED))).toBe(true);
+    const onTheFoe = markPoints.filter((point) => Math.hypot(point.x - foe.x, point.z - foe.z) > 0.7 && point.x > 4.2);
+    expect(onTheFoe.length).toBeGreaterThanOrEqual(18);
+    expect(markPoints.some((point) => point.x > 0.3 && point.x < 1.5)).toBe(true);
+    paths.update(3);
+    expect(drawn(scene).markPoints).toEqual(markPoints);
+
+    paths.showAims([], RED);
+    frame();
+    expect(drawn(scene).markPoints).toHaveLength(0);
+  });
+});
+
 describe("an army's path on the map", () => {
   it("draws only a pin on a walking army's end while it is neither selected nor under the pointer", () => {
     const { scene, paths, frame } = renderer();
@@ -89,7 +112,7 @@ describe("an army's path on the map", () => {
     expect(chevrons).toHaveLength(0);
     expect(markPoints.length).toBeGreaterThan(0);
     expect(nearEnd(markPoints, walkEast()[3], 0.3)).toBe(true);
-    expect(markColours.every((colour) => same(colour, RED))).toBe(true);
+    expect(nonEmpty(markColours).every((colour) => same(colour, RED))).toBe(true);
   });
 
   it("draws the selected army's walk as chevrons along it, in its colour, and a ring on its end tile", () => {
@@ -104,11 +127,11 @@ describe("an army's path on the map", () => {
     expect(xs).toEqual(xs.toSorted((a, b) => a - b));
     expect(xs[0]).toBeGreaterThan(0.4);
     expect(xs.at(-1)!).toBeLessThan(walkEast()[3].x - 0.5);
-    expect(chevrons.every(({ colour }) => same(colour, GREEN))).toBe(true);
+    expect(nonEmpty(chevrons).every(({ colour }) => same(colour, GREEN))).toBe(true);
     // The ring: a hex around the end tile, inside its edge, not a pin at its centre.
     expect(nearEnd(markPoints, walkEast()[3], 0.8)).toBe(true);
     expect(markPoints.some((point) => Math.hypot(point.x - walkEast()[3].x, point.z) > 0.6)).toBe(true);
-    expect(markColours.every((colour) => same(colour, GREEN))).toBe(true);
+    expect(nonEmpty(markColours).every((colour) => same(colour, GREEN))).toBe(true);
   });
 
   it("follows the selection and the pointer as they move: a path let go of goes back to its pin", () => {
@@ -117,12 +140,12 @@ describe("an army's path on the map", () => {
     paths.createPath(2, walkEast(6), RED);
     paths.setSelectedPath(1);
     frame();
-    expect(drawn(scene).chevrons.every(({ at }) => at.z === 0)).toBe(true);
+    expect(nonEmpty(drawn(scene).chevrons).every(({ at }) => at.z === 0)).toBe(true);
     paths.setSelectedPath(2);
     frame();
     const { chevrons, markPoints } = drawn(scene);
     expect(chevrons.length).toBeGreaterThan(0);
-    expect(chevrons.every(({ at }) => at.z === 6)).toBe(true);
+    expect(nonEmpty(chevrons).every(({ at }) => at.z === 6)).toBe(true);
     // The first army's walk is a pin again.
     expect(
       nearEnd(

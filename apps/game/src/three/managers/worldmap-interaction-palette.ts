@@ -69,8 +69,8 @@ export const HIGHLIGHT_LAYER_PALETTES: Record<string, HighlightLayerPalette> = {
     endpointColor: 0x84f1ff,
   },
   attack: {
-    routeColor: 0xff6b3d,
-    endpointColor: 0xffab8a,
+    routeColor: 0xe5322d,
+    endpointColor: 0xff4a3d,
   },
   enter_depth: SPIRE,
   help: {

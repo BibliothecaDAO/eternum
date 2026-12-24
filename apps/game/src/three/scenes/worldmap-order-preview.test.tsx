@@ -6,7 +6,7 @@ import type { ActionPath } from "@bibliothecadao/eternum";
 import { StructureType } from "@bibliothecadao/types";
 import { reasonLine } from "@/ui/design-system/kit/reasons";
 import { words as wordTable } from "@/ui/design-system/kit/words";
-import { PerspectiveCamera } from "three";
+import { PerspectiveCamera, type Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
 import type { GameType } from "../../../../../config/source/common/types";
@@ -23,6 +23,7 @@ const { useAccountStore } = await import("@/hooks/store/use-account-store");
 const { usePopoverStore } = await import("@/hooks/store/use-popover-store");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { default: WorldmapScene } = await import("./worldmap");
+const { getWorldPositionForHex } = await import("../utils");
 const { realmBoard } = await import("@/ui/features/frontier/build/build-fixture");
 const { LeftView } = await import("@/types");
 const { ActorType, Direction } = await import("@bibliothecadao/types");
@@ -1107,4 +1108,45 @@ it.each([true, false])("opens a Deep site for the selected army on desktop=%s", 
   expect(scene.answerTapWithSelectedOrder(target)).toBe(true);
   expect(selected).toEqual([{ kind: "army", entityId: 201, tile: { col: site.col, row: site.row } }]);
   expect(usePopoverStore.getState().surface).toBeNull();
+});
+
+it("aims a picked attack from the army to its foe until the fight has ended, the chosen light kept under the army", () => {
+  const { scene } = worldMap(true);
+  const contractOf = ({ col, row }: { col: number; row: number }) => {
+    const { x, y } = Position.fromNormalized({ x: col, y: row }).getContract();
+    return { col: x, row: y };
+  };
+  const lit: { x: number; z: number }[] = [];
+  const fought: object[] = [];
+  Object.assign(scene, {
+    worldSpatialProjection: { getArmy: () => ({ hexCoords: contractOf(ARMY_HEX) }), getStructuresAtHex: () => [] },
+    combatPresentationRuntime: { ownAttacks: () => fought },
+    selectedHexManager: { setPosition: (x: number, z: number) => lit.push({ x, z }), resetPosition: () => {} },
+  });
+  const map = scene as unknown as {
+    ownAttacks: () => { army: number; from: Vector3; to: Vector3 }[];
+    showSelectedHexRing: (hex: { col: number; row: number }) => void;
+  };
+  const offer = (actionPaths: Map<string, ActionPath[]>) =>
+    useUIStore.setState((state) => ({
+      entityActions: { ...state.entityActions, selectedEntityId: ARMY, actionPaths },
+    }));
+  useUIStore.setState({ mapSelection: { kind: "army", entityId: ARMY, tile: contractOf(BESIDE) } });
+
+  offer(pathsBeside(ActionType.Move));
+  expect(map.ownAttacks()).toEqual([]);
+
+  offer(pathsBeside(ActionType.Attack));
+  const [aim] = map.ownAttacks();
+  expect(aim.to).toEqual(getWorldPositionForHex(BESIDE));
+  expect(aim.from).not.toEqual(aim.to);
+  map.showSelectedHexRing(contractOf(BESIDE));
+  expect(lit).toEqual([{ x: aim.from.x, z: aim.from.z }]);
+
+  offer(new Map());
+  expect(map.ownAttacks()).toEqual([]);
+  fought.push({ ...aim, army: ARMY });
+  expect(map.ownAttacks()).toEqual([{ ...aim, army: ARMY }]);
+  offer(pathsBeside(ActionType.Attack));
+  expect(map.ownAttacks()).toHaveLength(1);
 });
