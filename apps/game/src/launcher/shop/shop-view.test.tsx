@@ -1152,9 +1152,29 @@ it("opens a visitor's pack once after they sign in, and settles", async () => {
   });
   await signIn(shop);
   await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome));
-  expect(readdressed).toHaveBeenCalledOnce();
   expect(window.location.search).toBe("");
+  await press(dialogIn(shop.page)!, words.close);
+  await shop.draw();
+  expect(dialogIn(shop.page)).toBeNull();
   readdressed.mockRestore();
+});
+
+it("offers a visitor only the items this game sells", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 0, ["BuySeal"])];
+  asVisitor();
+  const { page } = await openShop();
+  await turnTo(page, words.shop.tabs.items);
+  expect(priceOf(page, words.shop.items[LAST_ITEM].name)!.disabled).toBe(true);
+});
+
+it("opens only what a visitor pressed once they closed the ask for a link's code", async () => {
+  asVisitor();
+  const shop = await openShop("/shop?code=SEAL-1234");
+  await press(dialogIn(shop.page)!, words.close);
+  await buy(shop.page, words.shop.packs.Welcome);
+  await signIn(shop);
+  await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome));
+  expect(shop.page.querySelectorAll('[role="dialog"]')).toHaveLength(1);
 });
 
 it("names what a visitor pressed in the match while it asks them to sign in", async () => {

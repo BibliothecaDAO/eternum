@@ -339,7 +339,8 @@ impl<'a> Game<'a> {
         }
         let realm = SCOPE.realm_category;
         let balance = self.rows("Fragments").iter().find(|row| same(field(row, "account"), player)).map_or(0, |row| number(field(row, "balance")));
-        let fragments = if balance > 0 || !self.fragment_spends().is_empty() { json!(balance) } else { Value::Null };
+        let sold = self.fragment_spends();
+        let fragments = if balance > 0 || !sold.is_empty() { json!(balance) } else { Value::Null };
         Ok(json!({
             "registered": self.rows("PlayerEntry").iter().any(|row| same(field(row, "player"), player)),
             "settled": structures.iter().any(|row| number(&row["base"]["category"]) == realm),
@@ -349,6 +350,7 @@ impl<'a> Game<'a> {
             "structures": placed,
             "today_quest": self.today_quest(&structures, player)?,
             "fragments": fragments,
+            "fragment_spends": sold,
             "ancient_seal": self.rows("Seal").iter().any(|row| same(field(row, "account"), player)),
             "eternal_glory": eternal_glory(self.input.fold, self.input.registry, player)?,
             "skins": account_skins(self.input.fold, self.input.registry, player)?,
