@@ -6,9 +6,10 @@ import { SIDE_HEX } from "@/tokens";
 import type { Pose } from "./camera-pose";
 import { castShafts, floatMotes, layCobbles, lightFire } from "./dressing";
 import { castGlow } from "./glow";
+import type { Spot } from "./grounds";
 import { homeLand } from "./home";
 import { landPlace } from "./land";
-import type { LandSet, Spot } from "./land-set";
+import type { LandSet } from "./land-set";
 
 const { Knight, Archer, Paladin } = TroopType;
 const HEART = [0.2, 8.2] as const;
@@ -27,10 +28,9 @@ const campfireLand = (): LandSet => {
   const home = homeLand();
   return {
     ...home,
-    key: "launcher-campfire",
+    ground: "campfire",
     mood: "night",
     light: { at: [HEART[0], 1.3, HEART[1] + 0.5], tint: "#ff9a50", power: 5, reach: 9 },
-    clear: (x, z) => Math.hypot(x, z - 3) < 11,
     pieces: [
       ...home.pieces,
       { path: "procedural:reward-tile:chest", hex: [0, 0], nudge: CHEST, yaw: -0.25, scale: 0.55 },

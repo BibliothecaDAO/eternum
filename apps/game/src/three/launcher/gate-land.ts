@@ -1,4 +1,4 @@
-import { BiomeType, TroopType } from "@bibliothecadao/types";
+import { TroopType } from "@bibliothecadao/types";
 import { Group, Mesh, type Object3D, PlaneGeometry, Shape, ShapeGeometry, Vector3 } from "three";
 import { abs, color, mix, mx_fractal_noise_float, smoothstep, time, uv, vec3 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
@@ -10,11 +10,11 @@ import { SIDE_HEX } from "@/tokens";
 
 import { castShafts, floatMotes, layCobbles, rollMist, standBrazier } from "./dressing";
 import { castGlow } from "./glow";
-import { type LandSet, reach, type Spot, type Stage } from "./land-set";
+import { GATE_SPIRE, type Spot } from "./grounds";
+import type { LandSet, Stage } from "./land-set";
 
 const { Knight, Archer, Paladin } = TroopType;
 const SIDES = [-1, 1] as const;
-const SPIRE = [0, -6.5] as const;
 const WAY = { near: 16, far: -3.6, half: 1.5 };
 
 const standPosts = (heightAt: (x: number, z: number) => number) =>
@@ -154,17 +154,9 @@ const guard = (id: number, category: TroopType, nudge: Spot) => ({
 });
 
 export const gateLand = (sealed: boolean): LandSet => ({
-  key: sealed ? "launcher-gate-sealed" : "launcher-gate",
+  ground: "gate",
   mood: "rift",
   heart: [0, 0],
-  bounds: { col: [-24, 24], row: [-26, 20] },
-  biomeAt(x, z) {
-    if (z > 8.6 + Math.abs(x) * 0.12 + Math.sin(x) * 0.5) return Math.abs(x) < 3 ? BiomeType.Tundra : BiomeType.Taiga;
-    if (reach(x, z, SPIRE[0], SPIRE[1]) < 3.6) return BiomeType.Tundra;
-    if (Math.abs(x) < 2.2 && z > -5) return BiomeType.Tundra;
-    return null;
-  },
-  clear: (x, z) => Math.abs(x) < 3.4 || Math.hypot(x - SPIRE[0], z - SPIRE[1]) < 5,
   pieces: [],
   troops: [
     guard(1, Knight, [0.05, sealed ? -1.3 : 1.5]),
@@ -172,7 +164,7 @@ export const gateLand = (sealed: boolean): LandSet => ({
     guard(3, Paladin, [0.85, sealed ? -0.6 : 2.3]),
   ],
   towers: [],
-  spires: [{ hex: [0, 0], nudge: SPIRE, layer: "veil", scale: 2.7 }],
+  spires: [{ hex: [0, 0], nudge: GATE_SPIRE, layer: "veil", scale: 2.7 }],
   light: { at: [0, 2.6, -2.6], tint: "#a86bff", power: sealed ? 16 : 34, reach: 14 },
   async dress({ add, each, heightAt, breathe }) {
     add(finishedMesh(combineParts(standPosts(heightAt)), createProcgenMasonryMaterial(), "Causeway stone"));

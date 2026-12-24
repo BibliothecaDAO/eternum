@@ -33,16 +33,18 @@ import { createSpireKit } from "@/three/structures/spire-kit";
 import { SpireModel } from "@/three/structures/spire-model";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
-import { TerrainPageWorkerClient } from "@/three/terrain/terrain-page-worker-client";
 import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { latticeToWorld } from "@/three/utils/hex-lattice";
+import { fetchModel, modelPath } from "@/three/utils/model-url";
 import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import { worldOrigin } from "@/three/world-origin";
 
 import { type Pose, setCameraToPose } from "./camera-pose";
 import { sceneLightOf } from "@/three/scene-light";
-import { landTerrain, type LandSet, type Piece } from "./land-set";
+import { type Growth, growthFile, type Land, landFile, pageOf, unpackGrowth, unpackLand } from "./ground-file";
+import { groundRequest, GROUNDS } from "./grounds";
+import type { LandSet, Piece } from "./land-set";
 import { MoodSky, sunWay } from "./mood-sky";
 import { MOODS } from "./moods";
 import { raisePeaks } from "./peaks";
@@ -56,7 +58,8 @@ type LandModels = ReadonlyMap<string, GLTF>;
 
 interface LandParts {
   models: LandModels;
-  ground: PreparedTerrainPage;
+  land: Land;
+  growth: Growth;
 }
 
 export const landPlace = (
@@ -85,18 +88,19 @@ export const landPlace = (
 };
 
 const loadLand = async (set: LandSet): Promise<LandParts> => {
-  const [models, ground] = await Promise.all([loadModels(set), workOutGround(set)]);
-  return { models, ground };
+  const [models, land, growth] = await Promise.all([
+    loadModels(set),
+    groundFile(landFile(GROUNDS[set.ground].shape)).then((file) => unpackLand(file, nextTask)),
+    groundFile(growthFile(set.ground)).then(unpackGrowth),
+  ]);
+  return { models, land, growth };
 };
 
-async function workOutGround(set: LandSet): Promise<PreparedTerrainPage> {
-  const worker = new TerrainPageWorkerClient();
-  try {
-    return await worker.prepareKept(landTerrain(set));
-  } finally {
-    worker.leaveOnceKept();
-  }
-}
+const groundFile = async (name: string): Promise<Blob> => {
+  const response = await fetchModel(modelPath(name));
+  if (!response.ok) throw new Error(`The launcher's ground did not load: ${name} (${response.status})`);
+  return response.blob();
+};
 
 const loadModels = async ({ pieces }: LandSet): Promise<LandModels> => {
   const paths = [...new Set(pieces.filter(({ building }) => !building).map(({ path }) => path))];
@@ -130,7 +134,7 @@ type StandingModel = {
 async function buildLand(
   { compile, screen, emblemUrl, breathe, isWanted, built }: PlaceBuilding,
   set: LandSet,
-  { models, ground }: LandParts,
+  { models, land, growth }: LandParts,
   stand: (screen: PlaceScreen) => Pose,
 ): Promise<Place> {
   const mood = MOODS[set.mood];
@@ -282,7 +286,7 @@ async function buildLand(
     terrain.setQuality("high");
     terrain.setGridAtRest(0);
     await terrain.loadProps();
-    await layGround(terrain, set, ground);
+    await layGround(terrain, () => pageOf(groundRequest(set.ground), land, growth));
     scene.add(terrain.object3d);
     if ("peaks" in mood) scene.add(raisePeaks(mood.peaks, set.heart ?? [0, 0], set.open ?? (() => 1)));
     const readyInTurn = async (objects: readonly Object3D[]) => {
@@ -349,9 +353,10 @@ async function buildLand(
 const isDrawnAround = ({ col, row }: HexPosition, { origin }: PreparedTerrainPage): boolean =>
   origin.col === col && origin.row === row;
 
-async function layGround(terrain: ProceduralTerrain, set: LandSet, ground: PreparedTerrainPage): Promise<void> {
+async function layGround(terrain: ProceduralTerrain, drawnHere: () => PreparedTerrainPage): Promise<void> {
+  const ground = drawnHere();
   const fog = await terrain.prepareFogMaskAsync([ground]);
-  if (!isDrawnAround(worldOrigin(), ground)) return layGround(terrain, set, await workOutGround(set));
+  if (!isDrawnAround(worldOrigin(), ground)) return layGround(terrain, drawnHere);
   terrain.present([ground], fog);
 }
 
