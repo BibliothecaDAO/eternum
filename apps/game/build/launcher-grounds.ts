@@ -3,10 +3,13 @@ import { build, type Plugin } from "vite";
 
 import { resolveRendererViteAliases } from "./renderer-vite-config";
 
-type GroundMaker = typeof import("../src/three/launcher/ground-maker");
 type BuiltFiles = Extract<Awaited<ReturnType<typeof build>>, { output: unknown }>;
 
 export type MadeFiles = ReadonlyMap<string, Uint8Array>;
+
+interface GroundMaker {
+  makeGroundFiles(): Promise<MadeFiles>;
+}
 
 export async function makeLauncherGrounds(root: string): Promise<MadeFiles> {
   const { output } = (await build({

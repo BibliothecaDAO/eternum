@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import type { TerrainGeometryBuffers } from "@/three/terrain/terrain-types";
 import { TERRAIN_WATER_LEVEL } from "@/three/terrain/terrain-water";
@@ -63,5 +64,7 @@ it("stands the same trees on the same tiles once a match has moved the map", asy
   expect(page.origin).toEqual({ col: 640, row: 128 });
   expect(page.propInstances.length).toBeGreaterThan(1000);
   const owned = new Set(request.cells.map(({ col, row }) => `${col}:${row}`));
-  expect(page.propInstances.filter(({ ownerCol, ownerRow }) => !owned.has(`${ownerCol}:${ownerRow}`))).toEqual([]);
+  expect(
+    nonEmpty(page.propInstances).filter(({ ownerCol, ownerRow }) => !owned.has(`${ownerCol}:${ownerRow}`)),
+  ).toEqual([]);
 });
