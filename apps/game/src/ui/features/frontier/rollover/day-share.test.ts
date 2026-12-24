@@ -3,7 +3,17 @@ import { describe, expect, it } from "vitest";
 
 import { ResourcesIds } from "@bibliothecadao/types";
 
-import { DAY_MARKS, dayBest, dayPostText, dayTrail, rankMove, TRAIL_LENGTH, type DayMark } from "./day-share";
+import { dayTotalCells } from "../log/day-totals";
+import {
+  DAY_MARKS,
+  dayBest,
+  dayBestMoment,
+  dayPostText,
+  dayTrail,
+  rankMove,
+  TRAIL_LENGTH,
+  type DayMark,
+} from "./day-share";
 
 const at = (minute: number) => minute * 60_000;
 const clear = (category: StructureType, minute: number) => ({
@@ -106,6 +116,15 @@ describe("a Frontier day's best moment", () => {
       timestampMs: at(site),
     },
   ];
+
+  it("writes what its best clear paid as the day's figures are written, whole", () => {
+    const best = { kind: "clear", site: "Rift", guard: 900, paid: { resource: "essence", amount: 4_500 } } as const;
+    const total = dayTotalCells({ reveals: 1, cleared: 1, essence: 4_500, labor: 0 }).find(
+      ({ total }) => total === "essence",
+    )!;
+    expect(dayBestMoment(best).paid?.value).toBe("+4,500");
+    expect(total.value).toBe("+4,500");
+  });
 
   it("is the clear of the strongest guard, with the site, the guard and what it paid", () => {
     const stories = [
