@@ -76,6 +76,10 @@ interface TerrainPropSpeciesMetadata {
   readonly source: "glb" | "procedural";
 }
 
+export const LOW_FLORA_SHAPES = ["light", "far"] as const;
+
+export type FloraShape = "near" | (typeof LOW_FLORA_SHAPES)[number];
+
 export const SHIPPED_FLORA_SPECIES = Object.freeze({
   birch: {
     id: "birch",
@@ -124,7 +128,7 @@ export const SHIPPED_FLORA_SPECIES = Object.freeze({
   },
 } as const satisfies Record<ShippedFloraId, ShippedFloraSpec>);
 
-function isShippedFloraId(archetype: TerrainPropArchetypeId): archetype is ShippedFloraId {
+export function isShippedFloraId(archetype: TerrainPropArchetypeId): archetype is ShippedFloraId {
   return SHIPPED_FLORA_SET.has(archetype);
 }
 

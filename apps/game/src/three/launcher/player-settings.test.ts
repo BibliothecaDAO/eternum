@@ -10,7 +10,10 @@ import { settleGraphics } from "@/three/render-profile";
 import { buildTerrainFogMask } from "@/three/terrain/terrain-fog-mask";
 import { prepareTerrainPage } from "@/three/terrain/terrain-page-builder";
 import { SHIPPED_FLORA_SPECIES } from "@/three/terrain/terrain-prop-catalog";
-import { createTerrainPropCatalogFixture } from "@/three/terrain/verification/terrain-prop-catalog-fixture";
+import {
+  createLowFloraFixture,
+  createTerrainPropCatalogFixture,
+} from "@/three/terrain/verification/terrain-prop-catalog-fixture";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { modelPath } from "@/three/utils/model-url";
 
@@ -109,6 +112,7 @@ const buildMeadow = async (chosen: GraphicsPreferences | null) => {
   onWebGL2(chosen);
   await serveMeadow();
   vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path) => {
+    if (path === modelPath("terrain-flora/low.glb")) return { scene: createLowFloraFixture() } as unknown as GLTF;
     const [id] = Object.entries(SHIPPED_FLORA_SPECIES).find(([, species]) => species.path === path)!;
     const flora = createTerrainPropCatalogFixture().getObjectByName(id)!;
     flora.name = `${id}-a`;

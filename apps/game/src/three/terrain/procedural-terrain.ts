@@ -113,6 +113,7 @@ interface PresentedTerrainPage {
   group: Group;
   propInstances: PreparedTerrainPage["propInstances"];
   visiblePropInstances?: PreparedTerrainPage["propInstances"];
+  visiblePropShapes?: readonly string[];
   shroudInstances: PreparedTerrainPage["shroudInstances"];
 }
 
@@ -175,6 +176,7 @@ export class ProceduralTerrain {
   private isPropTileOccupied: (col: number, row: number) => boolean = () => false;
   private readonly compilePipelines?: PipelineCompiler;
   private readonly targetScene?: Scene;
+  private readonly lightensFarProps: boolean;
   private readonly releaseAppearance: () => void;
 
   constructor({
@@ -184,6 +186,7 @@ export class ProceduralTerrain {
     compilePipelines,
     scene,
     look,
+    lightensFarProps = false,
   }: {
     streaming?: boolean;
     deepFloor?: DeepFloorUniforms;
@@ -191,7 +194,9 @@ export class ProceduralTerrain {
     compilePipelines?: PipelineCompiler;
     scene?: Scene;
     look?: TerrainLook;
+    lightensFarProps?: boolean;
   } = {}) {
+    this.lightensFarProps = lightensFarProps;
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
@@ -247,7 +252,7 @@ export class ProceduralTerrain {
 
   async loadProps(): Promise<void> {
     this.requireActive();
-    if (!this.propPoolsPromise) this.propPoolsPromise = TerrainPropPools.load();
+    if (!this.propPoolsPromise) this.propPoolsPromise = TerrainPropPools.load({ lightensFar: this.lightensFarProps });
     const pools = await this.propPoolsPromise;
     if (this.disposed) {
       pools.dispose();
@@ -523,9 +528,11 @@ export class ProceduralTerrain {
     this.syncWildlife();
   }
 
-  drawPropsSeenFrom(camera: PerspectiveCamera, sun: DirectionalLight): void {
+  drawPropsSeenFrom(camera: PerspectiveCamera, sun: DirectionalLight): TerrainPropView | null {
     this.propView ??= new TerrainPropView();
-    if (this.propView.lookFrom(camera, sun)) this.pages.forEach((page, key) => this.writeVisibleProps(key, page));
+    if (!this.propView.lookFrom(camera, sun)) return null;
+    this.pages.forEach((page, key) => this.writeVisibleProps(key, page));
+    return this.propView;
   }
 
   private syncWildlife(): void {
@@ -558,13 +565,16 @@ export class ProceduralTerrain {
         (!propView || propPools.isInView(instance, propView)) &&
         isTerrainPropFootprintClear(instance, { isBlocked: isOccupied, isOccupied }),
     );
+    const shapes = visible.map((instance) => propPools.poolKeyOf(instance, propView));
     if (
       page.visiblePropInstances?.length === visible.length &&
-      visible.every((instance, index) => instance === page.visiblePropInstances?.[index])
+      visible.every((instance, index) => instance === page.visiblePropInstances?.[index]) &&
+      shapes.every((shape, index) => shape === page.visiblePropShapes?.[index])
     )
       return;
-    this.propPools.writePage(pageKey, visible);
+    this.propPools.writePage(pageKey, visible, propView);
     page.visiblePropInstances = visible;
+    page.visiblePropShapes = shapes;
   }
 
   sampleSurface(worldX: number, worldZ: number): TerrainSurfaceSample {

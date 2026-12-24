@@ -5,6 +5,7 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -38,6 +39,8 @@ import {
 } from "three/tsl";
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from "three/webgpu";
 
+import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
+import { queueInstanceUpdate } from "@/three/utils/instance-update-ranges";
 import { tint } from "@/three/utils/tint";
 
 const random = (seed: number) => {
@@ -48,7 +51,9 @@ const random = (seed: number) => {
   };
 };
 
-const tuftGeometry = (blades: number, height: number, spread: number) => {
+const LIGHT_BLADE_WIDTH = 1.35;
+
+const tuftGeometry = (blades: number, height: number, spread: number, light: boolean) => {
   const next = random(91);
   const positions: number[] = [];
   const tips: number[] = [];
@@ -57,35 +62,28 @@ const tuftGeometry = (blades: number, height: number, spread: number) => {
     const out = next() * spread;
     const [x, z] = [Math.cos(turn) * out, Math.sin(turn) * out];
     const facing = next() * Math.PI;
-    const wide = height * (0.035 + next() * 0.035);
+    const wide = height * (0.035 + next() * 0.035) * (light ? LIGHT_BLADE_WIDTH : 1);
     const tall = height * (0.55 + next() * 0.6);
     const lean = tall * (0.15 + next() * 0.35);
     const [sx, sz] = [Math.cos(facing) * wide, Math.sin(facing) * wide];
     const [lx, lz] = [Math.cos(turn) * lean, Math.sin(turn) * lean];
-    const mid = [x + lx * 0.35, tall * 0.55, z + lz * 0.35] as const;
-    positions.push(x - sx, 0, z - sz, x + sx, 0, z + sz, mid[0] + sx * 0.7, mid[1], mid[2] + sz * 0.7);
-    positions.push(
-      x - sx,
-      0,
-      z - sz,
-      mid[0] + sx * 0.7,
-      mid[1],
-      mid[2] + sz * 0.7,
-      mid[0] - sx * 0.7,
-      mid[1],
-      mid[2] - sz * 0.7,
-    );
-    positions.push(
-      mid[0] - sx * 0.7,
-      mid[1],
-      mid[2] - sz * 0.7,
-      mid[0] + sx * 0.7,
-      mid[1],
-      mid[2] + sz * 0.7,
-      x + lx,
-      tall,
-      z + lz,
-    );
+    const base = [
+      [x - sx, 0, z - sz],
+      [x + sx, 0, z + sz],
+    ] as const;
+    const top = [x + lx, tall, z + lz] as const;
+    if (light) {
+      positions.push(...base[0], ...base[1], ...top);
+      tips.push(0, 0, 1);
+      continue;
+    }
+    const middle = [
+      [x + lx * 0.35 - sx * 0.7, tall * 0.55, z + lz * 0.35 - sz * 0.7],
+      [x + lx * 0.35 + sx * 0.7, tall * 0.55, z + lz * 0.35 + sz * 0.7],
+    ] as const;
+    positions.push(...base[0], ...base[1], ...middle[1]);
+    positions.push(...base[0], ...middle[1], ...middle[0]);
+    positions.push(...middle[0], ...middle[1], ...top);
     tips.push(0, 0, 0.55, 0, 0.55, 0.55, 0.55, 0.55, 1);
   }
   const geometry = new BufferGeometry();
@@ -117,16 +115,18 @@ export function growMeadow(
   look: MeadowLook,
   heightAt: Sample,
   toSun: Vector3,
-) {
+  light = false,
+): Meadow {
   const next = random(7);
   const material = new MeshStandardNodeMaterial({ side: DoubleSide, roughness: 0.9 });
   const tip = attribute<"float">("tip", "float");
+  const tuft = attribute<"float">("tuft", "float");
   const sway = sin(time.mul(1.6).add(positionWorld.x.mul(0.5)).add(positionWorld.z.mul(0.35)))
     .mul(0.6)
-    .add(sin(time.mul(3.1).add(float(instanceIndex).mul(1.7))).mul(0.25));
+    .add(sin(time.mul(3.1).add(tuft.mul(1.7))).mul(0.25));
   material.positionNode = positionLocal.add(vec3(sway.mul(tip.mul(tip)).mul(uniform(look.height * 0.28)), 0, 0));
   const patch = smoothstep(-0.1, 0.5, mx_fractal_noise_float(positionWorld.xz.mul(0.35), 2));
-  const ripe = mix(tint(look.tip), tint(look.dry), patch.mul(0.75).add(hash(instanceIndex).mul(0.25)));
+  const ripe = mix(tint(look.tip), tint(look.dry), patch.mul(0.75).add(hash(tuft).mul(0.25)));
   const tone = mix(tint(look.root), ripe, tip);
   material.colorNode = tone;
   const away = positionWorld.sub(cameraPosition).normalize();
@@ -148,12 +148,43 @@ export function growMeadow(
       ),
     );
   }
-  const meadow = new InstancedMesh(tuftGeometry(9, look.height, look.height * 0.8), material, spots.length);
-  spots.forEach((spot, index) => meadow.setMatrixAt(index, spot));
-  meadow.receiveShadow = true;
-  meadow.frustumCulled = false;
-  meadow.name = "Meadow";
-  return meadow;
+  return new Meadow(tuftGeometry(9, look.height, look.height * 0.8, light), material, spots, look.height * 2);
+}
+
+class Meadow extends InstancedMesh {
+  private readonly tufts: InstancedBufferAttribute;
+
+  constructor(
+    geometry: BufferGeometry,
+    material: MeshStandardNodeMaterial,
+    private readonly spots: readonly Matrix4[],
+    private readonly tuftRadius: number,
+  ) {
+    super(geometry, material, spots.length);
+    this.tufts = new InstancedBufferAttribute(new Float32Array(spots.length), 1);
+    geometry.setAttribute("tuft", this.tufts);
+    this.receiveShadow = true;
+    this.frustumCulled = false;
+    this.name = "Meadow";
+    this.plant(() => true);
+  }
+
+  drawSeenFrom(view: TerrainPropView): void {
+    this.plant(([x, y, z]) => view.shows(x, y, z, this.tuftRadius));
+  }
+
+  private plant(isDrawn: (at: readonly [number, number, number]) => boolean): void {
+    this.count = 0;
+    this.spots.forEach((spot, tuft) => {
+      const [x, y, z] = spot.elements.slice(12) as [number, number, number];
+      if (!isDrawn([x, y, z])) return;
+      this.setMatrixAt(this.count, spot);
+      this.tufts.setX(this.count, tuft);
+      this.count += 1;
+    });
+    queueInstanceUpdate(this.instanceMatrix, 0, this.count);
+    queueInstanceUpdate(this.tufts, 0, this.count);
+  }
 }
 
 export function floatMotes(

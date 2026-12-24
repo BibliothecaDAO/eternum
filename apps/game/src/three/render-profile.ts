@@ -16,6 +16,7 @@ export interface RenderVisualProfile {
 interface RenderProfile {
   maxFps: number;
   interfaceMoves: boolean;
+  lightPlants: boolean;
   visuals: RenderVisualProfile;
 }
 
@@ -27,16 +28,19 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
   low: {
     maxFps: 30,
     interfaceMoves: false,
+    lightPlants: true,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 512 },
   },
   balanced: {
     maxFps: 60,
     interfaceMoves: true,
+    lightPlants: false,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 2048 },
   },
   high: {
     maxFps: 60,
     interfaceMoves: true,
+    lightPlants: false,
     visuals: { ...ANIMATION, pixelRatio: 1.25, shadowMapSize: 1024, landShadowMapSize: 2048 },
   },
 };

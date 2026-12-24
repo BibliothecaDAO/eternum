@@ -34,6 +34,7 @@ import { createSpireKit } from "@/three/structures/spire-kit";
 import { SpireModel } from "@/three/structures/spire-model";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
+import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
 import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { latticeToWorld } from "@/three/utils/hex-lattice";
@@ -139,12 +140,14 @@ async function buildLand(
   stand: (screen: PlaceScreen) => Pose,
 ): Promise<Place> {
   const mood = MOODS[set.mood];
-  const { shadows, landShadowMapSize } = settledRenderProfile().visuals;
+  const { lightPlants, visuals } = settledRenderProfile();
+  const { shadows, landShadowMapSize } = visuals;
   const scene = new Scene();
   const terrain = new ProceduralTerrain({
     compilePipelines: compile,
     scene,
     look: { tuftRelief: TUFT_RELIEF, water: "water" in mood ? mood.water : null, land: "wildLand" },
+    lightensFarProps: lightPlants,
   });
   const lights = {
     sun: new DirectionalLight(),
@@ -153,6 +156,7 @@ async function buildLand(
   };
   const sky = new MoodSky(scene, mood);
   const updates: ((delta: number) => void)[] = [];
+  const looks: ((view: TerrainPropView) => void)[] = [];
   const releases = [...models.values()].map((gltf) => () => releaseMeshes(gltf.scene));
 
   const dispose = () => {
@@ -303,6 +307,8 @@ async function buildLand(
       await set.dress({
         add: (object) => void scene.add(object),
         each: (update) => void updates.push(update),
+        seen: (look) => void looks.push(look),
+        lightPlants,
         heightAt: surfaceAt,
         toSun: sunWay(mood),
         emblemUrl,
@@ -347,7 +353,8 @@ async function buildLand(
       sky.dress(lights, delta);
       const { width, height } = screen();
       eye.aspect = width / height;
-      terrain.drawPropsSeenFrom(eye, lights.sun);
+      const view = terrain.drawPropsSeenFrom(eye, lights.sun);
+      if (view) for (const look of looks) look(view);
       for (const update of updates) update(delta);
       terrain.update(delta);
     },

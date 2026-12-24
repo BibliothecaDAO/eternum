@@ -60,6 +60,17 @@ export class TerrainPropView {
     return false;
   }
 
+  shows(x: number, y: number, z: number, radius: number): boolean {
+    this.sphere.center.set(x, y, z);
+    this.sphere.radius = radius + REACH;
+    return this.frustum.intersectsSphere(this.sphere);
+  }
+
+  distanceTo({ worldX, worldY, worldZ }: TerrainPropInstance): number {
+    const { x, y, z } = this.seenFrom;
+    return Math.hypot(worldX - x, worldY - y, worldZ - z);
+  }
+
   private stillCovers(camera: PerspectiveCamera): boolean {
     return (
       lensOf(camera) === this.seenThrough &&

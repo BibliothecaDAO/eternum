@@ -3,6 +3,7 @@ import type { Object3D, Vector3 } from "three";
 
 import type { FrontierSpecies } from "@/three/structures/frontier-beast";
 import type { SpireLayerVariant } from "@/three/structures/spire-layer";
+import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
 
 import type { GroundName, Hex, Spot } from "./grounds";
 import type { MoodName } from "./moods";
@@ -28,10 +29,12 @@ export interface Troop extends Standing {
 export interface Stage {
   add(object: Object3D): void;
   each(update: (delta: number) => void): void;
+  seen(look: (view: TerrainPropView) => void): void;
   heightAt(x: number, z: number): number;
   toSun: Vector3;
   emblemUrl: string;
   phone: boolean;
+  lightPlants: boolean;
   breathe(): Promise<void>;
 }
 

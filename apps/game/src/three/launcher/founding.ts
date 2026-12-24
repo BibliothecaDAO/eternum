@@ -144,7 +144,7 @@ const FOUNDING_LAND: LandSet = {
   towers: [],
   spires: [],
   light: { at: [0, 1.4, 0.8], tint: "#ffc46b", power: 2.5, reach: 7 },
-  async dress({ add, heightAt, toSun, emblemUrl, phone, breathe }) {
+  async dress({ add, heightAt, toSun, emblemUrl, phone, lightPlants, seen, breathe }) {
     add(
       finishedMesh(
         combineParts([...firstWalls(heightAt), ...scaffold(heightAt), ...yard(heightAt)]),
@@ -178,24 +178,25 @@ const FOUNDING_LAND: LandSet = {
         { color: "#ffd88a", power: 0.16 },
       ),
     );
-    add(
-      growMeadow(
-        [0, 3],
-        13,
-        phone ? 9000 : 14000,
-        { root: "#5f8a30", tip: "#a5c850", dry: "#dcc766", height: 0.17, shine: 0.7 },
-        (x, z) => {
-          const built =
-            Math.hypot(x, z) < 2.6 ||
-            (z > 1 && Math.abs(x - lane(z)) < 0.62) ||
-            Math.hypot(x - 4.4, z + 1.7) < 1.2 ||
-            Math.hypot(x + 4.4, z + 1.9) < 1.2 ||
-            (Math.abs(x) < 1.8 && z < 0 && z > -3.2);
-          return built || inlandAt(x, z) < -7.8 ? null : heightAt(x, z);
-        },
-        toSun,
-      ),
+    const meadow = growMeadow(
+      [0, 3],
+      13,
+      phone ? 9000 : 14000,
+      { root: "#5f8a30", tip: "#a5c850", dry: "#dcc766", height: 0.17, shine: 0.7 },
+      (x, z) => {
+        const built =
+          Math.hypot(x, z) < 2.6 ||
+          (z > 1 && Math.abs(x - lane(z)) < 0.62) ||
+          Math.hypot(x - 4.4, z + 1.7) < 1.2 ||
+          Math.hypot(x + 4.4, z + 1.9) < 1.2 ||
+          (Math.abs(x) < 1.8 && z < 0 && z > -3.2);
+        return built || inlandAt(x, z) < -7.8 ? null : heightAt(x, z);
+      },
+      toSun,
+      lightPlants,
     );
+    add(meadow);
+    seen((view) => meadow.drawSeenFrom(view));
     add(
       floatMotes(new Vector3(0, 0, 1), new Vector3(9, 4, 8), 160, {
         color: "#ffd38a",
