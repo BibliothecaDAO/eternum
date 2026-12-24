@@ -11,7 +11,7 @@ import { oathEffectDescription, oathName, oathRule } from "../army/oath-details"
 import { relicBoostCompactStat, relicCompactStat } from "../relics/relic-catalog";
 import { type UnitDetails, type UnitDetailsSubject, unitDetailsOf, type UnitRelicBoost } from "./unit-details";
 
-const CARD_WIDTH = 304;
+const CARD_WIDTH = { phone: 400, computer: 304 };
 const PORTRAIT = 44;
 
 export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiBox => {
@@ -20,7 +20,7 @@ export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiB
   const { role, side, mark, callout, rule, rows } = unitDetailsOf(subject);
   return panel({
     face: "panel",
-    width: CARD_WIDTH,
+    width: look.phone ? CARD_WIDTH.phone : CARD_WIDTH.computer,
     gap: 10,
     pad: [10, 10, 20, 10],
     label: subject.name,
