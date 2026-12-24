@@ -137,10 +137,11 @@ const standingInOpenMap = (look: HudLook, facts: BurstFacts, { at, armies }: Bur
   const { scale } = gameLayers;
   const [left, top, right, bottom] = [area.left, area.top, area.right, area.bottom].map((edge) => edge / scale);
   const open = { width: right! - left!, height: bottom! - top! };
-  const placeOf = (shown: UiBox): Rect => {
+  const placeOf = (shown: UiBox, stands: "above the fallen" | "on the fallen" = "above the fallen"): Rect => {
     const { width, height } = sizeWithin(shown, Infinity);
+    const over = stands === "on the fallen" ? height / 2 : REWARD_ABOVE_FIGHT_PX + height;
     const x = keptBetween(at.x / scale - left! - width / 2, 0, open.width - width);
-    const y = keptBetween(at.y / scale - top! - REWARD_ABOVE_FIGHT_PX - height, 0, open.height - height);
+    const y = keptBetween(at.y / scale - top! - over, 0, open.height - height);
     return { x, y, width, height };
   };
   const usual = placeOf(burstOf(look, facts, WORD_ABOVE_REWARD_PX));
@@ -151,9 +152,12 @@ const standingInOpenMap = (look: HudLook, facts: BurstFacts, { at, armies }: Bur
     height: sizeWithin(burstOf(look, { ...facts, won: null, opensPost: false }, 0), Infinity).height,
   };
   const raise = raiseOver(word, armies, scale);
-  const wordless = raise > usual.y;
-  const shown = burstOf(look, facts, WORD_ABOVE_REWARD_PX + raise, wordless);
-  const { x, y } = wordless ? placeOf(shown) : { x: usual.x, y: usual.y - raise };
+  const hasRoom = raise <= usual.y;
+  const isTold = facts.won !== null || facts.opensPost;
+  const shown = burstOf(look, facts, WORD_ABOVE_REWARD_PX + raise, !hasRoom && isTold);
+  const { x, y } = hasRoom
+    ? { x: usual.x, y: usual.y - raise }
+    : placeOf(shown, isTold ? "above the fallen" : "on the fallen");
   return stack([{ ...shown, offset: [x, y] }], { ...open, offset: [left!, top!], clipped: true });
 };
 

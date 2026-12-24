@@ -134,6 +134,16 @@ describe("beside the army that won", () => {
     expect(blockRect(shown).centre).toBeCloseTo(AT.x);
     expect(shown.getAttribute("aria-label")).toContain(words.fightResult.victory);
   });
+
+  it("stands the word on the fallen where no room is left over the army and no reward tells the win", () => {
+    const paidNothing = clearOf(null);
+    const army = { x: AT.x, y: 10, width: 50, height: placed(paidNothing, []).top };
+    const shown = burst(paidNothing, [army])!;
+    const { top, bottom, centre } = blockRect(shown);
+    expect(shown.textContent).toBe(words.fightResult.victory);
+    expect([centre, (top + bottom) / 2]).toEqual([expect.closeTo(AT.x), expect.closeTo(AT.y)]);
+    expect(top).toBeGreaterThan(army.y + army.height);
+  });
 });
 
 it("writes the Fragments the Veil's boss leaves, which no reward row names", () => {
