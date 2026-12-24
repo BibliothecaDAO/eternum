@@ -3,9 +3,11 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
 
 import { GameProvider } from "@/hooks/context/game-context";
+import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { campFightScenario } from "@/lab/game/camp-fight-scenario";
 import { wire } from "@/testing/frontier/facts";
+import { nonEmpty } from "@/testing/non-empty";
 import { pinChainTicks } from "@/testing/frontier/frontier-hud-page";
 import { words } from "@/ui/design-system/kit/words";
 import { configManager, setBlockTimestampSource, setBuildingCount } from "@bibliothecadao/eternum";
@@ -20,6 +22,7 @@ const root = createRoot(document.createElement("div"));
 afterEach(() => {
   act(() => root.render(null));
   setBlockTimestampSource(null);
+  useAccountStore.setState({ account: null });
 });
 
 it("calls the player home for a Farm once it can be paid, then for City, and for nothing once the match is left", () => {
@@ -28,6 +31,7 @@ it("calls the player home for a Farm once it can be paid, then for City, and for
   configManager.setStore(store);
   setBlockTimestampSource(() => startsAt);
   pinChainTicks(startsAt);
+  useAccountStore.setState({ account: { address: "0x111" } as never });
   const hold = (resource: ResourcesIds, amount: number) => {
     const key = { game_id: 1, entity_id: 7n, resource_type: resource };
     store.applyFacts([
@@ -69,8 +73,11 @@ it("calls the player home for a Farm once it can be paid, then for City, and for
   expect(calls()).toEqual({ wantedBuild: null, castleUpgrade: null });
   act(() => hold(ResourcesIds.Labor, 1_500));
   expect(calls()).toEqual({ wantedBuild: FARM, castleUpgrade: null });
-  act(() => hold(ResourcesIds.Labor, 10_000));
-  expect(calls().castleUpgrade).toBe(words.castleUpgrade.upgradeTo(RealmLevelNames[RealmLevels.City]));
+  act(() => {
+    for (const { resource, amount } of nonEmpty(configManager.getRealmUpgradeCosts(RealmLevels.City)!))
+      hold(resource, amount);
+  });
+  expect(calls().castleUpgrade).toBe(words.castleUpgrade.upgradeTo(RealmLevelNames.City));
   act(() => root.render(null));
   expect(calls()).toEqual({ wantedBuild: null, castleUpgrade: null });
 });

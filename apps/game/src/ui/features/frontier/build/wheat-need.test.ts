@@ -63,6 +63,6 @@ it("never says the Wheat runs low in the day when no Farm can be built", () => {
   hold(ResourcesIds.Labor, 0);
   hold(ResourcesIds.Wheat, Math.ceil(aTile()));
   expect(need()).toBeUndefined();
-  hold(ResourcesIds.Wheat, 0);
-  expect(need()?.level).toBe("out");
+  hold(ResourcesIds.Labor, farmLabor().amount);
+  expect(need()?.level).toBe("low");
 });
