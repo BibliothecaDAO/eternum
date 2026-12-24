@@ -3,7 +3,6 @@ import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types"
 import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { Fighter, FighterTiming } from "@/three/combat/fight-choreography";
 
 import { getWorldPositionForHex } from "../utils";
@@ -35,15 +34,15 @@ function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
     })),
     combatFighter: vi.fn((id: number): Fighter | undefined => recordingFighter(`army ${id}`, played)),
   } satisfies WorldmapCombatPresentationDeps["armyManager"];
-  const combatPresentation = { replayIndexed: vi.fn() } as unknown as CombatPresentationCoordinator;
+  const showBlow = vi.fn();
   const deps: WorldmapCombatPresentationDeps = {
     armyManager,
-    getCombatPresentation: () => combatPresentation,
+    showBlow,
     getArmyDisplayPosition: vi.fn((id: number) => ({ col: id, row: id })),
     getStructureHexPosition: vi.fn(() => undefined),
     ...over,
   };
-  return { runtime: new WorldmapCombatPresentation(deps), deps, armyManager, combatPresentation, played };
+  return { runtime: new WorldmapCombatPresentation(deps), deps, armyManager, showBlow, played };
 }
 
 const battle = (attackerId: number, defenderId: number, attackerAfter: number, defenderAfter: number) =>
@@ -89,21 +88,28 @@ describe("WorldmapCombatPresentation", () => {
     expect(h.played).toEqual(["army 1 attack", "army 2 death"]);
   });
 
-  it("shows an army's impact on its foe as its blow lands, with the striking army's troop", () => {
+  it("shows an army's impact on its foe as its blow lands, from where the army stands", () => {
     const h = createHarness();
     h.armyManager.getArmy.mockImplementation(() => ({ tier: TroopTier.T2, category: TroopType.Knight }));
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
 
     h.runtime.update(0.2);
-    expect(h.combatPresentation.replayIndexed).not.toHaveBeenCalled();
+    expect(h.showBlow).not.toHaveBeenCalled();
     h.runtime.update(0.2);
-    expect(h.combatPresentation.replayIndexed).toHaveBeenCalledTimes(1);
-    expect(h.combatPresentation.replayIndexed).toHaveBeenCalledWith({
-      origin: getWorldPositionForHex({ col: 1, row: 1 }),
-      target: getWorldPositionForHex({ col: 2, row: 2 }),
-      tier: TroopTier.T2,
-      troopType: TroopType.Knight,
-    });
+    expect(h.showBlow.mock.calls).toEqual([
+      [{ from: getWorldPositionForHex({ col: 1, row: 1 }), on: getWorldPositionForHex({ col: 2, row: 2 }) }],
+    ]);
+  });
+
+  it("shows no blow on an Archer's target", () => {
+    const h = createHarness();
+    h.armyManager.combatFighter.mockImplementation(() =>
+      recordingFighter("archer", h.played, { ...KNIGHT_TIMING, reach: "ranged" }),
+    );
+    h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
+    h.runtime.update(2);
+    expect(h.played).toEqual(["archer attack", "archer death"]);
+    expect(h.showBlow).not.toHaveBeenCalled();
   });
 
   it("names the player's own attack from its battle to the end of its fight, and nobody else's", () => {

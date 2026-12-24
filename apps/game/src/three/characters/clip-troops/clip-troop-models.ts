@@ -27,6 +27,7 @@ export const TROOP_ARMOUR_TINTS: Record<TroopTier, string> = {
 
 export const CLIP_TROOP_MODELS: Record<TroopType, ClipTroopModel> = {
   [TroopType.Knight]: {
+    strikeLandsAt: { attack: 0.43, attack_2: 1.15, attack_3: 0.57 },
     file: "troops/knight-t1.glb",
     worldScale: FOOT_WORLD_SCALE,
     contactShadowWidth: 0.85,

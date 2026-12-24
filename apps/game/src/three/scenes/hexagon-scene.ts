@@ -1,5 +1,6 @@
 import { RainEffect } from "@/three/effects/rain-effect";
 import { createWorldFxRuntime, type WorldFxRuntime } from "@/three/fx/world-fx-runtime";
+import type { Blow } from "./worldmap-combat-presentation";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { burstParticles, momentSpeed, type Intensity } from "@/ui/motion/motion-scale";
 import { placeKeyLight } from "@/three/effects/key-light";
@@ -85,6 +86,10 @@ export interface LabelOver {
   foot: Vector3;
   height: number;
 }
+
+const BLOW_HEIGHT = 0.7;
+const BLOW_LANDS_BEFORE_FOE = 0.4;
+const BLOW_SCALE = 1.8;
 
 export abstract class HexagonScene {
   protected animationsPaused = false;
@@ -1066,6 +1071,14 @@ export abstract class HexagonScene {
     if (useWorldAppearanceStore.getState().reducedMotion) return;
     const count = burstParticles(intensity, momentSpeed(moment, intensity, Date.now()));
     this.worldFx.emit({ kind: "burst", count, position, seed: Date.now() >>> 0 });
+  }
+
+  protected playBlow({ from, on }: Blow): void {
+    if (useWorldAppearanceStore.getState().reducedMotion) return;
+    const towardStriker = from.clone().sub(on).setY(0).normalize();
+    const position = on.clone().addScaledVector(towardStriker, BLOW_LANDS_BEFORE_FOE);
+    position.y += BLOW_HEIGHT;
+    this.worldFx.emit({ kind: "impact", position, normal: towardStriker, scale: BLOW_SCALE, seed: Date.now() >>> 0 });
   }
 
   protected atmosphereEnvironment(): AtmosphereEnvironment {

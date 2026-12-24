@@ -11,7 +11,7 @@ import { WorldWords } from "../world-words";
 const RISES_FOR = 1.5;
 const FADES_FOR = 0.5;
 const APPEARS_BY = 0.15;
-const OVER_TOKEN = 76;
+const OVER_HEAD = 12;
 const CLIMB = 14;
 
 export interface TroopNumberPlace {
@@ -33,7 +33,7 @@ const goneShare = (age: number): number => Math.max(age - RISES_FOR, 0) / FADES_
 
 const strengthAt = (age: number): number => Math.min(1, age / APPEARS_BY, 1 - goneShare(age));
 
-const liftAt = (age: number): number => OVER_TOKEN + CLIMB * Math.min(age / RISES_FOR, 1);
+const liftAt = (age: number): number => OVER_HEAD + CLIMB * Math.min(age / RISES_FOR, 1);
 
 const tintOf = ({ diff, mine }: TroopChange) => (!mine ? "ink" : diff > 0 ? "good" : "bad");
 

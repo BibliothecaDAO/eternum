@@ -1,7 +1,6 @@
 import { divideByPrecision, Position, type BattleEventSystemUpdate, type PlacedFighter } from "@bibliothecadao/eternum";
 import { type HexPosition, type ID, type TroopType } from "@bibliothecadao/types";
 
-import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import {
   type BattleSideCount,
   FALL_SHOWN_WITHIN_SECONDS,
@@ -26,9 +25,14 @@ type CombatPresentationArmies = {
   combatFighter(entityId: ID, foe: Vector3, fallsInFight: boolean): Fighter | undefined;
 };
 
+export interface Blow {
+  from: Vector3;
+  on: Vector3;
+}
+
 export interface WorldmapCombatPresentationDeps {
   armyManager: CombatPresentationArmies;
-  getCombatPresentation: () => CombatPresentationCoordinator | undefined;
+  showBlow: (blow: Blow) => void;
   getArmyDisplayPosition: (entityId: ID) => HexPosition | undefined;
   getStructureHexPosition: (entityId: ID) => HexPosition | undefined;
   structureFighter?: (
@@ -217,16 +221,9 @@ export class WorldmapCombatPresentation {
     if (!army) return this.deps.structureFighter?.(side.id, foe.position, side.falls, side.troops);
     const fighter = this.deps.armyManager.combatFighter(side.id, foe.position, side.falls);
     if (!fighter && !side.held) return undefined;
-    return {
-      ...(fighter ?? standIn({ army })),
-      strikeLands: () =>
-        this.deps.getCombatPresentation()?.replayIndexed({
-          origin: side.position,
-          target: foe.position,
-          tier: army.tier,
-          troopType: army.category,
-        }),
-    };
+    const drawn = fighter ?? standIn({ army });
+    if (drawn.timing.reach !== "melee") return drawn;
+    return { ...drawn, strikeLands: () => this.deps.showBlow({ from: side.position, on: foe.position }) };
   }
 }
 

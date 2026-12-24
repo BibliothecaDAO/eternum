@@ -54,7 +54,6 @@ import { resolvePlayRouteWorldPosition } from "@/play/navigation/play-route-targ
 import { type DoubleClickTarget, runWorldmapDoubleClick } from "./worldmap-double-click";
 import { HEX_SIZE, WORLD_CHUNK_CONFIG } from "@/three/constants";
 import { ArmyManager } from "@/three/managers/army-manager";
-import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import { BattleDirectionManager } from "@/three/managers/battle-direction-manager";
 import { HoverHexManager } from "@/three/managers/hover-hex-manager";
 import { SelectedHexManager } from "@/three/managers/selected-hex-manager";
@@ -988,8 +987,8 @@ export default class WorldmapScene extends WarpTravel {
   private fxManager!: FXManager;
   private explorePrewarmCancelled = false;
   private explorePrewarmHandle: number | null = null;
-  private combatPresentation?: CombatPresentationCoordinator;
   private combatPresentationRuntime!: WorldmapCombatPresentation;
+  private fightsAreDrawn = true;
   private armyIndex: number = 0;
   private selectableArmies: SelectableArmy[] = [];
   private structureIndex: number = 0;
@@ -1143,10 +1142,9 @@ export default class WorldmapScene extends WarpTravel {
       this.chunkWorkQueue,
       this.compilePipelines,
     );
-    this.combatPresentation = new CombatPresentationCoordinator(this.scene);
     this.combatPresentationRuntime = new WorldmapCombatPresentation({
       armyManager: this.armyManager,
-      getCombatPresentation: () => this.combatPresentation,
+      showBlow: (blow) => this.fightsAreDrawn && this.playBlow(blow),
       getArmyDisplayPosition: (entityId) => this.getArmyDisplayPosition(entityId),
       getStructureHexPosition: (entityId) => this.getStructureHexPosition(entityId),
       structureFighter: (entityId, foe, fallsInFight, troops) =>
@@ -1558,7 +1556,7 @@ export default class WorldmapScene extends WarpTravel {
   /** The band table decides what the scene shows; managers apply their own rows from the same table. */
   private applyContentLadder(ladder: WorldmapContentLadder): void {
     this.fxManager.setVisible(ladder.fx);
-    this.combatPresentation?.setVisible(ladder.fx);
+    this.fightsAreDrawn = ladder.fx;
     this.spireManager.setModelVisible(ladder.structureModels);
     this.mapSiteManager.setModelVisible(ladder.structureModels);
     this.strategicMarkers.setVisible(ladder.band === CameraView.Far);
@@ -7441,7 +7439,6 @@ export default class WorldmapScene extends WarpTravel {
         groundLightStrength(this.currentCameraLayer === 0, this.worldAtmosphereController.shownProgress),
       );
       this.proceduralTerrain.update(deltaTime, this.camera, this.mainDirectionalLight);
-      this.combatPresentation?.update(deltaTime);
       this.combatPresentationRuntime.update(deltaTime);
       this.armyManager.showAims(this.ownAttacks());
       this.fxManager.update(deltaTime, this.camera);
@@ -7552,8 +7549,6 @@ export default class WorldmapScene extends WarpTravel {
       ...this.getInteractionDebugSnapshot(),
     });
     this.onSwitchOff();
-    this.combatPresentation?.dispose();
-    this.combatPresentation = undefined;
     this.syncUrlChangedListenerLifecycle("destroy");
     this.resetZoomHardeningRuntimeState();
     uninstallWorldmapDebugHooks(window);
