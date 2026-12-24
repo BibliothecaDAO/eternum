@@ -1,7 +1,7 @@
 import { MESSAGE_MAX_LENGTH } from "@bibliothecadao/types";
 import { useContext, useState } from "react";
 
-import { button, iconButton, TONE, TYPE, menu, typingField } from "@/three/ui/ui-kit";
+import { button, iconButton, menu, name as nameMark, TONE, TYPE, typingField } from "@/three/ui/ui-kit";
 import { row, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -165,7 +165,7 @@ const placeLine = (chip: UiBox, remove: () => void): UiBox =>
 const answeredLine = ({ name, content }: Answered, forget: () => void): UiBox =>
   row(
     [
-      text(name, TYPE.labelStrong, TONE.gold, { lines: 1, writtenByPlayer: true }),
+      nameMark({ name, size: "small", tint: "gold" }),
       text(content, TYPE.label, TONE.muted, { lines: 1, shrink: true, grow: 1, writtenByPlayer: true }),
       iconButton(words.chat.cancelReply, iconUrl("close"), forget, { kind: "quiet", size: "small" }),
     ],

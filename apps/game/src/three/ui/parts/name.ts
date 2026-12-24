@@ -1,7 +1,7 @@
 import { LEAST_TITLE, tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, text, type UiBox, type UiNode, unseen, withAlpha } from "../ui-node";
 import { namePlateOf, type NamePlateOptions } from "./name-plate";
-import { wholeNameOf, type WholeNameOptions } from "./whole-name";
+import { LEAST, wholeNameOf, type WholeNameOptions } from "./whole-name";
 
 type NameState = { state?: "known" } | { state: "waiting" | "unavailable"; stateLabel: string };
 
@@ -67,8 +67,13 @@ const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions): UiBox 
 const writtenName = (look: UiLook, options: NameOptions): UiNode => {
   const { name, tint = "ink", size = "regular" } = options;
   const style = look.type[SIZES[size].name];
-  const leastSize = size === "large" ? LEAST_TITLE : undefined;
-  const oneLine = { lines: 1, shrink: true, writtenByPlayer: true, leastSize };
+  const isHeading = size === "large" || size === "place";
+  const written = {
+    lines: isHeading ? 1 : undefined,
+    leastSize: size === "large" ? LEAST_TITLE : isHeading ? undefined : LEAST,
+    shrink: true,
+    writtenByPlayer: true,
+  };
   if (options.state === "waiting") {
     const height = Math.round(style.size * WAITING_EMS.down);
     return column([], {
@@ -80,10 +85,10 @@ const writtenName = (look: UiLook, options: NameOptions): UiNode => {
   }
   if (options.state === "unavailable")
     return text(name, style, look.tone.muted, {
-      ...oneLine,
+      ...written,
       element: { tag: "span", attributes: { title: options.stateLabel } },
     });
-  return text(name, style, tintOf(look, tint), oneLine);
+  return text(name, style, tintOf(look, tint), written);
 };
 
 const crestOf = ({ type, tone }: UiLook, crest: NonNullable<NameOptions["crest"]>, size: number): UiBox =>

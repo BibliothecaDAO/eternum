@@ -41,7 +41,7 @@ const NEWS = { least: 250, most: 340, press: { phone: 96, desktop: 80 } } as con
 const INVITE_WIDTH = 380;
 const FOOT_ALONE = 24;
 
-const whoStands = (facts: HomeFacts, width: number, phone: boolean): UiBox | null => {
+const whoStands = (facts: HomeFacts, plate: { width: number; most?: number; phone: boolean }): UiBox | null => {
   const { player, signIn, profileHref, follow } = facts;
   if (player)
     return name({
@@ -49,7 +49,7 @@ const whoStands = (facts: HomeFacts, width: number, phone: boolean): UiBox | nul
       portraitUrl: player.portraitUrl,
       tier: player.tier,
       line: words.hall.title,
-      plate: { width, phone },
+      plate,
       href: profileHref,
       press: () => follow(profileHref),
     });
@@ -95,7 +95,7 @@ const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
   const waits = facts.news?.action ? { ...newsPlate(facts.news, NEWS.press.phone), width: inside } : null;
   return column(
     [
-      row([whoStands(facts, Math.min(plateWidth, room), true) ?? row([]), atRight], {
+      row([whoStands(facts, { width: Math.min(plateWidth, room), most: room, phone: true }) ?? row([]), atRight], {
         height: headHeight,
         align: "center",
         justify: "between",
@@ -112,7 +112,7 @@ const desktopHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
   const { side, top, plateWidth } = placeMeasures(false);
   const atLeft = column(
     [
-      whoStands(facts, plateWidth, false),
+      whoStands(facts, { width: plateWidth, phone: false }),
       facts.news && desktopNews(facts.news),
       linkCard(facts, facts.isLinkUnknown ? NEWS.most : INVITE_WIDTH),
       facts.failure && failurePlate(facts.failure),

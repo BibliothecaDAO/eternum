@@ -4,7 +4,7 @@ import { placeKey, type SharedPlace } from "@/ui/features/social/realtime-chat/m
 import { linkWords, mentions, messageParts } from "@/ui/features/social/realtime-chat/model/mentions";
 import { button, chip, name as nameMark, panel, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
 import type { Rank } from "@/three/ui/parts/ranked-face";
-import { APP_LOOK, tintOf, type UiTint } from "@/three/ui/ui-look";
+import { APP_LOOK, type UiTint } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -12,7 +12,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { CHAT_FACE, rankedPortrait } from "../ranked-portrait";
 
 const FACE_GAP = 12;
-const QUOTE_HEIGHT = 52;
 
 export interface ChatPlayer {
   id: string;
@@ -127,12 +126,10 @@ const quoteLine = ({ name, aspect, excerpt }: NonNullable<ChatLine["quote"]>, pr
   panel({
     key: "quote",
     face: "block",
-    height: QUOTE_HEIGHT,
-    pad: [0, 16, 0, 16],
-    justify: "center",
+    pad: [10, 16, 10, 16],
     press,
     body: [
-      text(name, TYPE.labelStrong, tintOf(APP_LOOK, aspectTint(aspect, "gold")), { lines: 1, writtenByPlayer: true }),
+      nameMark({ name, size: "small", tint: aspectTint(aspect, "gold") }),
       text(excerpt, TYPE.label, TONE.muted, { lines: 1, writtenByPlayer: true }),
     ],
   });

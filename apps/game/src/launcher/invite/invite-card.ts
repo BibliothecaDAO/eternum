@@ -1,6 +1,6 @@
 import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 
-import { mark, notice, rule, TONE, TYPE, panel } from "@/three/ui/ui-kit";
+import { mark, name as nameMark, notice, panel, rule, TONE, TYPE } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -32,7 +32,7 @@ export const inviteCard = (invite: InviteFacts, width: number): UiBox => {
   const align = isTeam ? "start" : "center";
   const names = column(
     [
-      from !== null && text(from, TYPE.strong, TONE.ink, { writtenByPlayer: true, lines: 1, shrink: true }),
+      from !== null && nameMark({ name: from, tint: "ink" }),
       text(title, TYPE.heading, TONE.gold, { align, shrink: true, element: { tag: "h1" } }),
       teamOf(invite),
     ],

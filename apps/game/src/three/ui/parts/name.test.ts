@@ -2,12 +2,13 @@ import { gloryTierName } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { laidOutLines } from "@/testing/laid-out-lines";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
-import { UiLayout, type UiPlaced } from "../ui-layout";
 import { APP_LOOK, LEAST_TITLE } from "../ui-look";
 import { UiView } from "../ui-view";
-import { column, row } from "../ui-node";
+import { column, row, text } from "../ui-node";
+import { textWidth } from "../ui-type";
 import type { NameOptions } from "./name";
 import type { NamePlateOptions } from "./name-plate";
 
@@ -63,25 +64,65 @@ it("answers a press where it leads somewhere", () => {
 
 const crestOf = (wordless: boolean) => ({ iconUrl: "/crest.png", name: "Power", wordless });
 
-const placedText = (placed: UiPlaced, words: string): UiPlaced | undefined =>
-  placed.node.kind === "text" && placed.node.text === words
-    ? placed
-    : placed.children.map((each) => placedText(each, words)).find((each) => each !== undefined);
-
 it("sets a large name smaller before it cuts it", () => {
-  const lettersIn = (width: number) => {
-    const drawn = row([name({ name: "YSABEAU", size: "large" })], { width });
-    const layout = new UiLayout(
-      () => ({ first: 0, held: null }),
-      () => drawn,
-    );
-    const { lines, node } = placedText(layout.place(drawn, 0, 0, width, 40), "YSABEAU")!;
-    return { lines, size: node.kind === "text" ? node.style.size : 0 };
-  };
+  const lettersIn = (width: number) =>
+    laidOutLines(row([name({ name: "YSABEAU", size: "large" })], { width }), width)[0]!;
   const [roomy, narrow] = [lettersIn(400), lettersIn(110)];
   expect([roomy.lines, narrow.lines]).toEqual([["YSABEAU"], ["YSABEAU"]]);
   expect(narrow.size).toBeLessThan(roomy.size);
   expect(narrow.size).toBeGreaterThanOrEqual(LEAST_TITLE);
+});
+
+const LONG = "AldricOfTheLongShore";
+
+it.each(["small", "regular"] as const)("never cuts a %s name: smaller first, then a second line", (size) => {
+  const beside = text("22:19", APP_LOOK.type.label, APP_LOOK.tone.muted);
+  const writtenIn = (width: number) =>
+    laidOutLines(row([name({ name: LONG, size }), beside], { width, gap: 8 }), width)[0]!;
+  const least = textWidth(LONG, { ...APP_LOOK.type.strong, size: 12 });
+  const oneLine = writtenIn(least + textWidth("22:19", APP_LOOK.type.label) + 12);
+  expect(oneLine.lines).toEqual([LONG]);
+  expect(oneLine.size).toBeGreaterThanOrEqual(12);
+  const narrow = writtenIn(110);
+  expect(narrow.lines.length).toBeGreaterThan(1);
+  expect([narrow.lines.join(""), narrow.size]).toEqual([LONG, 12]);
+});
+
+it("writes a long name in one line on a plate that grows as far as it may, and only then ends it in …", () => {
+  const drawnAt = (given: string, most: number) => {
+    const plate = name({
+      name: given,
+      line: "Hall",
+      portraitUrl: null,
+      tier: undefined,
+      plate: { width: 176, most, phone: true },
+      href: "/",
+      press: vi.fn(),
+    });
+    const [written] = laidOutLines(plate, plate.width!);
+    return { width: plate.width!, ...written! };
+  };
+  expect(drawnAt("Ivo", 1_000)).toMatchObject({ width: 176, lines: ["Ivo"] });
+  const whole = drawnAt(LONG, 1_000);
+  expect(whole.lines).toEqual([LONG]);
+  expect(whole.width).toBeGreaterThan(176);
+  expect(drawnAt(LONG, 180)).toEqual({ width: 180, lines: ["AldricOfTheLong…"], size: 12 });
+});
+
+it("writes a long name whole on the plate that leads back from its page", () => {
+  const plate = name({
+    name: LONG,
+    arrowUrl: "/back.png",
+    spoken: "Back",
+    plate: { width: 150, phone: true },
+    href: "/",
+    press: vi.fn(),
+  });
+  expect(
+    laidOutLines(plate, 150)
+      .flatMap(({ lines }) => lines)
+      .join(""),
+  ).toBe(LONG);
 });
 
 it("names a player on their plate whole, with the rank their ring shows", () => {

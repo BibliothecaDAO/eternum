@@ -4,7 +4,7 @@ import type { UiLook } from "../ui-look";
 import { column, image, row, text, type UiBox, type UiNode, type UiText } from "../ui-node";
 import { plateOf } from "./plate";
 import { rankedFace } from "./ranked-face";
-import { wholeNameOf } from "./whole-name";
+import { smallestNameWidth, wholeNameOf } from "./whole-name";
 
 type WhoStands =
   | { portraitUrl: string | null; tier: GloryTier | undefined; line: string }
@@ -12,14 +12,14 @@ type WhoStands =
 
 export type NamePlateOptions = WhoStands & {
   name: string;
-  plate: { width: number; phone: boolean };
+  plate: { width: number; most?: number; phone: boolean };
   href: string;
   press: () => void;
 };
 
 const PLAYER = {
-  phone: { face: 34, room: 64, letters: 20, air: 10, line: 12, gap: 6, pad: [0, 12, 0, 10] },
-  desktop: { face: 41, room: 78, letters: 27, air: 12, line: 13, gap: 10, pad: [0, 12, 0, 18] },
+  phone: { face: 34, room: 64, unranked: 46, letters: 20, air: 10, line: 12, gap: 6, pad: [0, 12, 0, 10] },
+  desktop: { face: 41, room: 78, unranked: 56, letters: 27, air: 12, line: 13, gap: 10, pad: [0, 12, 0, 18] },
 } as const;
 const WAY_BACK = {
   phone: { room: 24, letters: 17, air: 0, gap: 7, pad: [0, 16, 0, 22] },
@@ -33,26 +33,31 @@ export const namePlateOf =
   (options: NamePlateOptions): UiBox => {
     const { name, plate, href, press } = options;
     const { type, tone } = look;
-    const { width, phone } = plate;
+    const { width: usual, most = usual, phone } = plate;
     const at = phone ? "phone" : "desktop";
     const wholeName = wholeNameOf(look);
     const plateRow = (
-      { room, letters, air, gap, pad }: (typeof PLAYER | typeof WAY_BACK)["phone" | "desktop"],
+      { letters, air, gap, pad }: (typeof PLAYER | typeof WAY_BACK)["phone" | "desktop"],
+      room: number,
       label: string,
       drawn: { sign: UiNode; under?: UiText; isTitle?: boolean },
-    ) =>
-      plateOf(look)(
+    ) => {
+      const besideTheName = pad[1] + pad[3] + room + gap;
+      const wanted = besideTheName + smallestNameWidth(look, name) + air;
+      const width = Math.min(most, Math.max(usual, wanted));
+      return plateOf(look)(
         row(
           [
             drawn.sign,
             column([
               wholeName({
                 name,
-                room: width - pad[1] - pad[3] - room - gap,
+                room: width - besideTheName,
                 most: letters,
                 air,
                 tint: tone.ink,
                 titled: true,
+                onOneLine: !drawn.isTitle,
                 element: drawn.isTitle ? { tag: "h1" } : undefined,
               }),
               drawn.under,
@@ -69,14 +74,16 @@ export const namePlateOf =
         ),
         { face: "button" },
       );
+    };
     if ("arrowUrl" in options)
-      return plateRow(WAY_BACK[at], options.spoken, {
+      return plateRow(WAY_BACK[at], WAY_BACK[at].room, options.spoken, {
         sign: image(options.arrowUrl, WAY_BACK[at].room),
         isTitle: true,
       });
-    const { face, room, line } = PLAYER[at];
+    const { face, line, unranked } = PLAYER[at];
+    const room = options.tier ? PLAYER[at].room : unranked;
     const spoken = [name, options.tier && gloryTierName(options.tier), options.line].filter(Boolean).join(", ");
-    return plateRow(PLAYER[at], spoken, {
+    return plateRow(PLAYER[at], room, spoken, {
       sign: rankedFace(options.portraitUrl, face, { rank: options.tier ?? "none", room, bladesLift: BLADES_LIFT }),
       under: text(options.line, { ...type.labelStrong, size: line, line: line + 4 }, tone.muted, { lines: 1 }),
     });

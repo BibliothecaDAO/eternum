@@ -1,8 +1,7 @@
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useFramePart } from "@/hooks/use-frame-part";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
-import { badge, icon, panel, TONE, TYPE } from "@/three/ui/ui-kit";
-import { tintOf, APP_LOOK } from "@/three/ui/ui-look";
+import { badge, icon, name as nameMark, panel, TONE, TYPE } from "@/three/ui/ui-kit";
 import { row, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -56,11 +55,7 @@ const chatStrip = ({ line: { from, said }, unread, press }: StripView, width: nu
       row(
         [
           icon(iconUrl("chat"), ICON),
-          from &&
-            text(`${from.name}:`, TYPE.strong, tintOf(APP_LOOK, aspectTint(from.aspect, "gold")), {
-              lines: 1,
-              writtenByPlayer: true,
-            }),
+          from && nameMark({ name: `${from.name}:`, tint: aspectTint(from.aspect, "gold") }),
           text(said, TYPE.body, from ? TONE.ink : TONE.muted, {
             lines: 1,
             shrink: true,

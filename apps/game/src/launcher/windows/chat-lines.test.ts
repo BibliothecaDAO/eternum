@@ -1,9 +1,13 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { laidOutLines } from "@/testing/laid-out-lines";
 import { APP_LOOK } from "@/three/ui/ui-look";
 import type { UiBox } from "@/three/ui/ui-node";
 
 import { type ChatLine, chatLines } from "./chat-lines";
+
+beforeEach(() => giveTestPageAnInterfaceSurface());
 
 const line = (id: string, content: string): ChatLine => ({
   id,
@@ -46,4 +50,13 @@ it("lights a message that names the player whatever the capitals", () => {
 it("draws a named player's word in their Aspect's colour", () => {
   const colours = JSON.stringify(drawn(null, [line("m1", "@Aldric hold")]));
   expect(colours).toContain(JSON.stringify(APP_LOOK.aspect[3]));
+});
+
+it("writes the whole name of who speaks and of who is quoted, however narrow the chat", () => {
+  const [speaks, quoted] = ["AldricOfTheLongShore", "MaelisOfTheHighGates"];
+  const from = { name: speaks, portraitUrl: null, aspect: null, sealed: false, gloryRank: undefined, time: "22:19" };
+  const quote = { id: "m0", name: quoted, aspect: null, excerpt: "hold the gate" };
+  const [box] = drawn(null, [{ ...line("m1", "yes"), from, quote } as ChatLine]);
+  const written = laidOutLines(box!, 170).map(({ lines }) => lines.join(""));
+  expect(written).toEqual(expect.arrayContaining([speaks, quoted]));
 });
