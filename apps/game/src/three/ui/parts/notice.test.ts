@@ -5,7 +5,8 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import { column, type UiBox, type UiNode, type UiText } from "../ui-node";
+import { UiLayout, type UiPlaced } from "../ui-layout";
+import { column, text, type UiBox, type UiNode, type UiText } from "../ui-node";
 import { UiView } from "../ui-view";
 import { noticeOf } from "./notice";
 
@@ -42,6 +43,29 @@ it("is read out at once when it is urgent, and politely otherwise", () => {
   show(notice({ tint: "good", line: "Copied", face: "plain" }));
   expect(surface.querySelector(`[role="alert"]`)).toBeNull();
   expect(surface.querySelector(`[role="status"]`)!.textContent).toBe("Copied");
+});
+
+it("puts its button under its words, at the right, when one line does not hold both", () => {
+  const line = "1,420 LORDS paid · Season 1";
+  const topsAt = (width: number) => {
+    const placed = new UiLayout(
+      () => ({ first: 0, held: null }),
+      (words) => text(words, APP_LOOK.type.body, APP_LOOK.tone.ink),
+    ).place(
+      notice({ tint: "good", line, action: column([], { key: "button", width: 90, height: 40 }) }),
+      0,
+      0,
+      width,
+      90,
+    );
+    const all = (each: UiPlaced): UiPlaced[] => [each, ...each.children.flatMap(all)];
+    const parts = all(placed);
+    const words = parts.find(({ node }) => node.kind === "text")!;
+    const button = parts.find(({ node }) => node.key === "button")!;
+    return { under: button.y >= words.y + words.height, right: button.x + button.width, lines: words.lines };
+  };
+  expect(topsAt(600)).toEqual({ under: false, right: 588, lines: [line] });
+  expect(topsAt(260)).toEqual({ under: true, right: 248, lines: [line] });
 });
 
 const barWidths = (isStill: boolean, moments: readonly number[]) => {
@@ -93,13 +117,13 @@ it("warns on a dark plate with its own colour on rim and letters, never on a but
   });
   const warning = notice({ tint: "bad", line: "The order was refused" });
   expect(drawnOf(warning)).toEqual({ plate: plates.well.rest.rendered!.url, rim: tone.bad, letters: [tone.bad] });
-  const said = notice({ tint: "good", line: "Copied" });
+  const said = notice({ face: "boxed", tint: "good", line: "Copied" });
   expect(drawnOf(said).letters).toEqual([tone.ink]);
   expect(drawnOf(said).plate).toBe(plates.notice.rest.rendered!.url);
 });
 
 it("stands on a soft ground whose two ends fade out, with no edge of its own", () => {
-  show(notice({ tint: "muted", face: "soft", title: "Gift", line: "Two hundred Fragments" }));
+  show(notice({ tint: "muted", title: "Gift", line: "Two hundred Fragments" }));
   const grounds: { x: number; end: number; from: number; to: number }[] = [];
   view.draw({
     ...NOTHING_DRAWN,
@@ -119,7 +143,7 @@ it("stands on a soft ground whose two ends fade out, with no edge of its own", (
 it("stands its picture on the foot of a soft ground, without the empty strip under it", () => {
   view.show(() =>
     column(
-      [notice({ tint: "muted", face: "soft", iconUrl: "/archer.webp", title: "Gift", line: "Two hundred Fragments" })],
+      [notice({ tint: "muted", stands: true, iconUrl: "/archer.webp", title: "Gift", line: "Two hundred Fragments" })],
       { width: 300 },
     ),
   );
@@ -131,4 +155,19 @@ it("stands its picture on the foot of a soft ground, without the empty strip und
     image: (_x, y, { height }, clip) => void (picture = { drawnTo: y + height, cutAt: clip.bottom }),
   });
   expect(picture).toEqual({ drawnTo: foot + 3, cutAt: foot });
+});
+
+it("shows a message's small icon whole, in the middle of its soft ground", () => {
+  view.show(() => column([notice({ tint: "good", iconUrl: "/check.webp", line: "Sent" })], { width: 300 }));
+  let ground = { top: 0, foot: 0 };
+  let icon = { top: 0, foot: 0, cutFrom: 0, cutAt: 0 };
+  view.draw({
+    ...NOTHING_DRAWN,
+    plate: (_x, y, _width, height) => void (ground = { top: y, foot: y + height }),
+    image: (_x, y, { height }, clip) =>
+      void (icon = { top: y, foot: y + height, cutFrom: clip.top, cutAt: clip.bottom }),
+  });
+  expect(icon.top - ground.top).toBe(ground.foot - icon.foot);
+  expect(icon.cutFrom).toBeLessThanOrEqual(icon.top);
+  expect(icon.cutAt).toBeGreaterThanOrEqual(icon.foot);
 });

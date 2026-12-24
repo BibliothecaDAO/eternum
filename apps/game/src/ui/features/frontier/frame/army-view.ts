@@ -1,5 +1,6 @@
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 
+import type { TroopSide } from "@/three/ui/parts/map-label";
 import type { UiNode } from "@/three/ui/ui-node";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
@@ -31,6 +32,7 @@ export interface ArmyView {
   troops: string;
   drain?: DrainView;
   ethereal?: EtherealLayer;
+  side: TroopSide;
   selected: boolean;
   oathWaiting: boolean;
   pick?: () => void;

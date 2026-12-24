@@ -10,7 +10,7 @@ import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { nextOnceApplied, type SentCommand } from "@/sync/action-outcome";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { canIssueOrders } from "@/utils/can-issue-orders";
+import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
@@ -132,13 +132,16 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
   const { setup, account } = useGame();
   const selected = useSelectedOwnArmy();
   const mayOrder = useUIStore(canIssueOrders);
+  const watching = useIsWatching();
   const address = useAccountAddress();
   const pickArmy = usePickArmy();
   const names = usePlayerNames();
   const now = useCurrentDefaultTick();
   useNativeRevision(MODELS);
   const game_id = configManager.getActiveGameId();
-  const viewer: Viewer = { address, aspects: viewerAspects(setup.store, game_id, address) };
+  const viewer: Viewer = watching
+    ? { address: null, aspects: new Set() }
+    : { address, aspects: viewerAspects(setup.store, game_id, address) };
   const guard = guardView(setup.store, game_id, site, viewer, names.text, now);
   const userId = selected ? safeInteger(selected.army.explorer_id) : null;
   const inFlight = useInFlight("army", userId)?.order;
@@ -362,6 +365,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       figures={troopFigures(setup.store, game_id)}
       attackerStamina={selected ? armyStaminaCosts(setup.store, selected.army) : undefined}
       order={order}
+      watching={watching}
       onClose={onClose}
     />
   );

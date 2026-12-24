@@ -189,6 +189,13 @@ describe("a Deep site's card", () => {
     expect(document.querySelector("[data-deep-transfer='guard']")).not.toBeNull();
     expect(labels([words.deep.withdraw])).toHaveLength(0);
     expect(labels([words.cancel])).toHaveLength(1);
+    expect(document.querySelector("[data-deep-holder]")).toBeNull();
+    expect(tiles()).toHaveLength(0);
+    expect(document.querySelector("[data-deep-day-end]")?.textContent).toBe(words.deep.dayEndLost);
+    act(() => labels([words.cancel])[0]!.click());
+    expect(document.querySelector("[data-deep-holder]")).not.toBeNull();
+    expect(tiles()).toHaveLength(4);
+    act(() => labels([words.deep.reinforceShort])[0]!.click());
     const input = document.querySelector<HTMLInputElement>("[data-deep-transfer] input:not([type=range])")!;
     const slider = document.querySelector<HTMLInputElement>("[data-deep-transfer] input[type='range']")!;
     expect(input.value).toBe("1");
@@ -222,6 +229,8 @@ describe("a Deep site's card", () => {
     expect(ownPopover.textContent).toContain(relicBoostCompactStat("Ward", 1_500));
     act(() => labels([words.deep.withdraw])[0]!.click());
     expect(document.querySelector("[data-deep-transfer='withdraw']")).not.toBeNull();
+    expect(tiles()).toHaveLength(1);
+    expect(seenIn(document, '[data-guard-slot="0"][data-side="own"] [data-slot-count]')).toBe(formatExact(1_498));
     typeTransfer(500);
     await act(async () => labels([words.deep.withdrawAmount(500)])[0]!.click());
     expect(onWithdraw).toHaveBeenCalledWith(

@@ -203,10 +203,8 @@ it.each([
     },
   ]);
   const { swap, close } = render(store);
-  const merge = button(words.transferTroops.merge)!;
-  expect(merge.disabled).toBe(true);
+  expect(button(words.transferTroops.merge)).toBeUndefined();
   expect(host.textContent).toContain(words.transferTroops.oathReady);
-  await act(async () => merge.click());
   expect(confirmButton()).toBeUndefined();
   expect(swap).not.toHaveBeenCalled();
   expect(close).not.toHaveBeenCalled();

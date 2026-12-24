@@ -78,7 +78,7 @@ export type DeepTransfer = {
     slot: number,
     expectation: ReturnType<typeof troopTransferOutcome>["expectation"],
   ) => Promise<string | null>;
-  onSwear?: () => void;
+  onSwear: () => void;
   onRelics?: () => void;
 };
 
@@ -111,5 +111,6 @@ export interface DeepSiteProps {
   figures?: TroopFigures;
   attackerStamina?: ArmyStaminaCosts;
   order: DeepOrder | DeepBlock | undefined;
+  watching?: boolean;
   onClose: () => void;
 }

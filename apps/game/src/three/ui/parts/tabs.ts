@@ -11,6 +11,7 @@ import {
   type UiElement,
   type UiNode,
 } from "../ui-node";
+import { textWidth } from "../ui-type";
 import { type BadgeOptions, badgeOf } from "./badge";
 import { plateOf } from "./plate";
 
@@ -27,7 +28,7 @@ export interface TabChoice<Key> {
   tip?: UiElement["tip"];
 }
 
-export type TabsFace = { face?: "plain" | "boxed" } | { face: "under"; phone: boolean };
+export type TabsFace = { face?: "plain" } | { face: "under"; phone: boolean };
 
 export type TabsOptions<Key> = TabsFace & {
   label: string;
@@ -50,13 +51,15 @@ const UNDER = {
   picture: 22,
   letters: { phone: 12, desktop: 13 },
   narrow: { phone: 40, desktop: 70 },
-  pad: [6, 4, 6, 4],
+  pad: [6, 4, 9, 4],
+  phoneGap: 2,
+  phoneAir: 18,
 } as const;
 const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 4, 0, 4] } as const;
 const CROWDED = { from: 4, phone: 12 } as const;
-const BOX_PAD = 4;
+const GAP = 4;
+const SIDE_PAD = 12;
 const FAINT = 0.45;
-const CORNER = 6;
 
 const steppedTo = <Key>(choices: readonly TabChoice<Key>[], index: number, pressed: string): Key | null => {
   const step = TAB_STEPS[pressed];
@@ -74,18 +77,8 @@ export const tabsOf = (look: UiLook) => {
   const { type, tone } = look;
   const badge = badgeOf(look);
 
-  const faces = {
-    plain: { height: look.control, sidePad: 12, words: type.control },
-    boxed: {
-      height: look.control - 2 * (BOX_PAD + 1),
-      sidePad: 16,
-      words: { ...type.control, size: type.label.size },
-    },
-  } as const;
-
   return <Key extends string | number>(options: TabsOptions<Key>): UiBox => {
     const { label, choices, chosen, choose, face = "plain" } = options;
-    const { height, sidePad, words } = faces[face === "boxed" ? "boxed" : "plain"];
     const entry =
       choices.find(({ key, disabled }) => key === chosen && !disabled) ?? choices.find((each) => !each.disabled);
 
@@ -104,8 +97,7 @@ export const tabsOf = (look: UiLook) => {
             : picture,
         ];
       }
-      const besideWord = face === "boxed" ? undefined : mark;
-      const word = text(choice.label, words, fainter(ink, strength), { shrink: true, lines: 1 });
+      const word = text(choice.label, type.control, fainter(ink, strength), { shrink: true, lines: 1 });
       return [
         ...(iconUrl === undefined ? [] : [image(iconUrl, ICON.beside, { opacity: strength })]),
         line === undefined
@@ -113,7 +105,7 @@ export const tabsOf = (look: UiLook) => {
           : column([word, text(line, type.label, fainter(tone.muted, strength), { shrink: true, lines: 1 })], {
               shrink: true,
             }),
-        ...(besideWord ? [besideWord] : []),
+        ...(mark ? [mark] : []),
       ];
     };
 
@@ -125,9 +117,9 @@ export const tabsOf = (look: UiLook) => {
       const { height, letters, pad } = pictured ? UNDER : WORDS_ONLY;
       const crowded = phone && !pictured && choices.length >= CROWDED.from;
       const size = crowded ? CROWDED.phone : letters[at];
-      const word = text(choice.label, { ...type.labelStrong, size, line: size + 3 }, fainter(ink, strength), {
-        lines: 1,
-      });
+      const written = { ...type.labelStrong, size, line: size + 3 };
+      const word = text(choice.label, written, fainter(ink, strength), { lines: 1 });
+      const share = phone && pictured ? textWidth(choice.label, written) + UNDER.phoneAir : 1;
       return column(
         [
           choice.iconUrl !== undefined && image(choice.iconUrl, UNDER.picture, { opacity: strength }),
@@ -138,7 +130,7 @@ export const tabsOf = (look: UiLook) => {
           pad,
           align: "center",
           justify: choice.iconUrl ? "between" : "center",
-          ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: 1, growsFromItself: true }),
+          ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: share, growsFromItself: true }),
         },
       );
     };
@@ -149,9 +141,9 @@ export const tabsOf = (look: UiLook) => {
       const ink = !lit && tint !== undefined ? tintOf(look, tint) : lit ? tone.gold : tone.ink;
       const inside: UiBox = row(faceOf(choice, ink), {
         gap: 6,
-        height: line === undefined ? height : height + type.label.line,
-        pad: [0, sidePad, 0, sidePad],
-        leastSidePad: BOX_PAD,
+        height: line === undefined ? look.control : look.control + type.label.line,
+        pad: [0, SIDE_PAD, 0, SIDE_PAD],
+        leastSidePad: GAP,
         align: "center",
         justify: "center",
       });
@@ -187,32 +179,15 @@ export const tabsOf = (look: UiLook) => {
           { face: pictured ? "block" : "button", chosen: lit, off: disabled },
         );
       }
-      if (face === "boxed")
-        return stack(
-          [
-            { ...inside, grow: 1 },
-            choice.badge && row([badge(choice.badge)], { grow: 1, justify: "end", offset: [CORNER, -CORNER] }),
-          ],
-          { ...outside, grow: 1, growsFromItself: true },
-        );
       return { ...inside, ...outside };
     };
 
     const element: UiElement = { tag: "div", label, attributes: { role: "tablist" } };
-    const strip = row(choices.map(tab), {
-      gap: BOX_PAD,
+    return row(choices.map(tab), {
+      gap: options.face === "under" && options.phone && pictured ? UNDER.phoneGap : GAP,
       wrap: face === "plain",
       element,
       grow: face === "under" ? 1 : undefined,
     });
-    if (face === "boxed")
-      return {
-        ...strip,
-        grow: 1,
-        shrink: true,
-        pad: [BOX_PAD, BOX_PAD, BOX_PAD, BOX_PAD],
-        paint: look.surface.well.rest,
-      };
-    return strip;
   };
 };

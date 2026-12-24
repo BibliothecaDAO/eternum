@@ -67,6 +67,7 @@ export interface SiteCard {
   straggler?: StragglerWorth;
   boss?: VeilBossWorths;
   verb: SiteVerb | null;
+  watching?: boolean;
   receipt?: (look: HudLook) => UiNode;
   onRealm?: () => void;
   onClose: () => void;
@@ -340,6 +341,7 @@ const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): Ui
       beast: card.beast !== undefined,
       details: enemyDetails({ ...card, enemyCategory: category, guardIcon: art, figures: card.figures }),
     },
+    watching: card.watching,
     strength: bane ? cutFigure(look, strength, type.strong, bane) : text(strength, type.strong, tone.ink),
     beside,
     look,
@@ -356,6 +358,7 @@ const besideHead = (mark: UiBox, beside: UiChildren): UiBox =>
 export const guardedBy = ({
   label,
   portrait,
+  watching = false,
   strength,
   beside,
   attributes,
@@ -363,23 +366,26 @@ export const guardedBy = ({
 }: {
   label: string;
   portrait: Parameters<typeof fightPortrait>[0];
+  watching?: boolean;
   strength: UiNode;
   beside: UiChildren;
   attributes?: Record<string, string>;
   look: HudLook;
-}): UiBox =>
-  besideHead(
+}): UiBox => {
+  const side = watching ? "none" : "foe";
+  return besideHead(
     kitOf(look).panel({
       face: "bare",
       gap: 4,
       align: "center",
       pad: [0, 8, 0, 0],
       label,
-      attributes: { role: "group", "data-guard-token": "", ...attributes },
-      body: [fightPortrait(portrait, GUARD_PORTRAIT, look, "foe"), strength],
+      attributes: { role: "group", "data-guard-token": "", "data-side": side, ...attributes },
+      body: [fightPortrait(portrait, GUARD_PORTRAIT, look, side), strength],
     }),
     beside,
   );
+};
 
 const siteMark = (card: SiteCard, look: HudLook): UiBox =>
   kitOf(look).panel({

@@ -343,7 +343,7 @@ const pickVerbs = (pick: OathPickView["pick"], look: HudLook): UiChildren => {
       marked(
         "data-oath-swear",
         String(chosen),
-        button(words.oathPick.swear(oathName(chosen)), swear, {
+        button(words.oathPick.swear, swear, {
           kind: "primary",
           iconUrl: iconUrl(orderMeaning(chosen)),
           disabled: busy,

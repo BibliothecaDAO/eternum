@@ -11,7 +11,7 @@ import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { toast } from "@/ui/features/event-feed/notify";
 
-import { canIssueOrders } from "@/utils/can-issue-orders";
+import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
 import { extractReadableErrorMessage } from "@/utils/error-message";
 import { ATTACK_FORECAST_MODELS, configManager, DEEP_PAYOUT_MODELS, getStructureName } from "@bibliothecadao/eternum";
 import { words } from "@/ui/design-system/kit/words";
@@ -91,6 +91,7 @@ export const TileCard = ({
   const { setup, account } = useGame();
   const actor = useSelectedOwnArmy();
   const mayOrder = useUIStore(canIssueOrders);
+  const watching = useIsWatching();
   const attack = useSiteAttack(actor);
   const siteTile = selected.tile.hexCoords;
   const readPlan = useCallback(
@@ -150,6 +151,7 @@ export const TileCard = ({
       straggler={plan.straggler}
       boss={boss?.siteId === selected.site.entity_id ? boss : undefined}
       verb={verb}
+      watching={watching}
       onRealm={() => {
         onClose();
         goToPlace(false);

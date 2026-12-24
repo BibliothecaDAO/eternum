@@ -1,6 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { ownerTint } from "@/three/ui/map-tints";
+import type { TroopSide } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
 import {
   column,
@@ -141,13 +142,21 @@ const relation = (side: Side | null, look: HudLook): UiNode | null =>
     ? kitOf(look).chip(words.armyInspect.relation[side], { tint: look.tone[side] })
     : null;
 
+const FACE_SIDES = {
+  own: "own",
+  ally: "ally",
+  enemy: "foe",
+  neutral: "none",
+} as const satisfies Record<Side, TroopSide>;
+
 const portraitOf = (
-  { army: { art, category, ethereal }, unit }: ArmyPanelView,
+  { army: { art, category, ethereal }, side, unit }: ArmyPanelView,
   size: number,
   look: HudLook,
 ): UiNode => {
   const combat = category && combatMarkOf(category);
   const face = {
+    side: side === null ? "none" : FACE_SIDES[side],
     marks: {
       bottomRight: combat && { iconUrl: iconUrl(combat.icon), label: combat.label, size: 20 as const },
       bottomLeft:

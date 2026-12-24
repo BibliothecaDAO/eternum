@@ -375,9 +375,12 @@ describe.each([["desktop", true]])("the army's panel on a %s", (_, desktop) => {
     expect(panel()).toBeNull();
   });
 
-  it("never reopens from the dock (its row, its token) for that spectating owner", async () => {
+  it("never reopens from the dock (its row, its token) for that spectating owner, who sees the army with no side", async () => {
     await renderHud();
+    const side = () => host.querySelector<HTMLElement>("button[data-side]")?.dataset.side;
+    expect(side()).toBe("own");
     await spectate();
+    expect(side()).toBe("none");
     await select(ARMY);
     // The army is selected: for a player the dock's pick would reopen its panel.
     await pickInDock();

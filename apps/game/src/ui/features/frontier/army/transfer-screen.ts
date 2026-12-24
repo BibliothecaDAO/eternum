@@ -90,15 +90,15 @@ const mergeQuestion = (
 const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace): UiBox => {
   const { look } = space;
   const { notice, button } = kitOf(look);
-  const { cap, verb, valid, sending, send, hasAsked } = order;
+  const { cap, oathReady } = order;
   return transferFrame(close, space, {
     body: [
       column(
         [
           ...order.notices.map((line) => notice({ tint: "warn", line })),
           bothArmies(order, look),
-          !order.oathReady && lossLine(order.ends, look),
-          ...(order.oathReady ? [oathFirst(order.oathReady.open, look)] : amountSent(order, look)),
+          !oathReady && lossLine(order.ends, look),
+          ...(oathReady ? [notice({ tint: "warn", line: words.transferTroops.oathReady })] : amountSent(order, look)),
         ],
         { gap: 12 },
       ),
@@ -107,23 +107,17 @@ const orderSheet = (order: TransferOrder, close: () => void, space: FrameSpace):
       cap === undefined
         ? undefined
         : text(words.transferTroops.cap(cap), look.type.label, look.tone.muted, { shrink: true }),
-    actions: [
-      button(verb, send, {
-        kind: "primary",
-        iconUrl: iconUrl("transfer"),
-        disabled: !valid,
-        focusWhen: hasAsked ? "asked" : undefined,
-        busy: sending ? words.transferTroops.sending : undefined,
-      }),
-    ],
+    actions: [oathReady ? button(words.oathPick.title, oathReady.open, { kind: "primary" }) : sendButton(order, look)],
   });
 };
 
-const oathFirst = (open: () => void, look: HudLook): UiBox =>
-  kitOf(look).notice({
-    tint: "warn",
-    line: words.transferTroops.oathReady,
-    action: kitOf(look).button(words.oathPick.title, open),
+const sendButton = ({ verb, valid, sending, send, hasAsked }: TransferOrder, look: HudLook): UiBox =>
+  kitOf(look).button(verb, send, {
+    kind: "primary",
+    iconUrl: iconUrl("transfer"),
+    disabled: !valid,
+    focusWhen: hasAsked ? "asked" : undefined,
+    busy: sending ? words.transferTroops.sending : undefined,
   });
 
 const amountSent = ({ amount, sending }: TransferOrder, look: HudLook): (UiBox | undefined)[] => [
@@ -157,7 +151,7 @@ const armySide = ({ name, art, troops, after, leaves, stamina }: TransferSide, l
     grow: 1,
     gap: 4,
     align: "center",
-    pad: [8, 8, 8, 8],
+    pad: [0, 8, 0, 8],
     attributes: { "data-transfer-side": "" },
     body: [
       portrait(iconUrl(art, 128), false, PORTRAIT, { side: "own", faded: leaves }),

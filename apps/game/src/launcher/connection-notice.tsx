@@ -54,4 +54,4 @@ const noticeUnderHead = ({ width, height, phone }: PlaceScreen): UiBox => {
 };
 
 const reconnecting = (): UiBox =>
-  notice({ tint: "gold", dense: true, iconUrl: LOST_ICON, title: words.offlineBanner.reconnecting });
+  notice({ face: "boxed", tint: "gold", dense: true, iconUrl: LOST_ICON, title: words.offlineBanner.reconnecting });

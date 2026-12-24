@@ -35,8 +35,9 @@ export type DeepTransferView =
   | {
       kind: "open";
       want: DeepWant;
+      takenFrom: number | undefined;
       notices: readonly string[];
-      oathFirst: Told | undefined;
+      oathFirst: { line: string; swear: () => void } | undefined;
       amount: { label: string; sent: number; most: number; choose: (count: number) => void };
       lead: string | undefined;
       enters: TransferLoadout;
@@ -201,6 +202,7 @@ const viewOf = ({
   return {
     kind: "open",
     want: picking.want,
+    takenFrom: isWithdrawing ? picking.slot : undefined,
     notices: [refusal, state.known ? null : words.transferTroops.waiting].filter((line) => line !== null),
     oathFirst: state.waiting ? oathFirst(transfer, isWithdrawing) : undefined,
     amount: { label: said.label, sent, most, choose: (amount) => change({ amount, refusal: null }) },
@@ -244,10 +246,9 @@ const leadOf = ({ outcome, isWithdrawing, state }: Plan): string | undefined => 
   return state.lastGuard ? words.deep.lastSlotEmpties : words.deep.slotEmpties;
 };
 
-const oathFirst = ({ onSwear }: DeepTransfer, isWithdrawing: boolean): Told => ({
+const oathFirst = ({ onSwear }: DeepTransfer, isWithdrawing: boolean) => ({
   line: isWithdrawing ? words.transferTroops.oathReady : words.deep.oathReadyGuard,
-  warns: true,
-  fix: onSwear && { label: words.oathPick.title, press: onSwear },
+  swear: onSwear,
 });
 
 const reinforceTold = ({ isReinforcing, outcome, state, ends }: Plan): Told | undefined => {

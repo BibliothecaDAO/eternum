@@ -80,6 +80,7 @@ const connectionNotice = ({ state, act }: LostConnection, look: HudLook): UiBox 
 const newsCard = (news: News, band: NewsBand, look: HudLook): UiBox => {
   const { icon, eyebrow, title, line, lastsMs } = news;
   return kitOf(look).notice({
+    face: "boxed",
     tint: tintOf(news, look),
     iconUrl: iconUrl(icon),
     eyebrow,

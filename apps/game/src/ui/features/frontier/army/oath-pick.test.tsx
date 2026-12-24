@@ -91,6 +91,8 @@ const draw = () =>
     ),
   );
 const cards = () => [...document.querySelectorAll<HTMLElement>("[data-oath-card]")];
+const litOath = () =>
+  Number(document.querySelector<HTMLElement>('[data-oath-id][aria-pressed="true"]')?.dataset.oathId);
 const swear = () => document.querySelector<HTMLButtonElement>("[data-oath-swear] button")!;
 const question = () => document.querySelector<HTMLElement>('[role="alertdialog"]');
 const answer = (button: "cancel" | "verb") =>
@@ -195,9 +197,9 @@ it("waits on its army until the army is picked, then offers three compact cards 
   expect(pricesAsked()).toEqual([PRICE, PRICE, PRICE]);
   expect(headChip()).toBeNull();
   expect(document.querySelector("[data-oath-pick]")?.textContent).toContain("Slot 1 of 2 · 1,498 Knights");
-  expect(swear().textContent).toBe("Swear Power");
+  expect(litOath()).toBe(oaths.POWER);
   await act(async () => document.querySelector<HTMLButtonElement>(`[data-oath-id="${oaths.FOX}"]`)!.click());
-  expect(swear().textContent).toBe("Swear Fox");
+  expect(litOath()).toBe(oaths.FOX);
   expect(state.chooseOath).not.toHaveBeenCalled();
   await act(async () => swear().click());
   expect(state.chooseOath).toHaveBeenCalledWith({
@@ -233,7 +235,7 @@ it("reads an offer rerolled under Release 33 as spent: no Swap and the head Used
   expect(headChip()).toBeNull();
   expect(document.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
   expect(isNew()).toEqual([false, false, false]);
-  expect(swear().textContent).toBe("Swear Giants");
+  expect(litOath()).toBe(oaths.GIANTS);
 });
 
 it("marks each rerolled card New on its own while the others keep their Swap, each with its price, until all 3 are rerolled", async () => {
@@ -246,7 +248,7 @@ it("marks each rerolled card New on its own while the others keep their Swap, ea
   expect(pricesAsked()).toEqual([PRICE, PRICE]);
   expect(redraws().map((b) => b.dataset.rerollOath)).toEqual(["1", "2"]);
   expect(isNew()).toEqual([true, false, false]);
-  expect(swear().textContent).toBe("Swear Giants");
+  expect(litOath()).toBe(oaths.GIANTS);
 
   await rerollCard(2);
   expect(state.rerollOath).toHaveBeenCalledWith(expect.objectContaining({ index: 2 }));
@@ -334,7 +336,8 @@ it("asks before a reroll spends: Cancel spends nothing, and the verb spends once
   await answer("cancel");
   expect(state.rerollOath).not.toHaveBeenCalled();
   expect(question()).toBeNull();
-  expect(swear().textContent).toBe(words.oathPick.swear(oathName(oaths.POWER)));
+  expect(litOath()).toBe(oaths.POWER);
+  expect(swear().textContent).toBe(words.oathPick.swear);
 
   await rerollCard(1);
   expect(state.rerollOath).toHaveBeenCalledTimes(1);
