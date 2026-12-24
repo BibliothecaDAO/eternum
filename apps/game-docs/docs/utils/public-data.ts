@@ -61,7 +61,7 @@ export const SNAPSHOT_MODELS = [
 ] as const;
 
 export const LEADERBOARD_RULE =
-  "Calling /games/:id/leaderboard on a Season 1 game returns 404 season_one_ranks_aspects, so read /games/:id/aspects/:aspect_id/members instead.";
+  "Calling /games/:id/leaderboard on a Frontier season game returns 404 season_one_ranks_aspects, so read /games/:id/aspects/:aspect_id/members instead.";
 
 export const RATE_ETIQUETTE = [
   `Most Herald routes set Cache-Control: no-store (/games/:id/stats sets public, max-age=${STATS_CACHE_SECONDS}), so cache responses on your side for at least 60 seconds (or 1 hour for dashboards and spreadsheets).`,

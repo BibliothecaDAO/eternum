@@ -70,10 +70,10 @@ With {FRONTIER.deep.sizes[1].sites} sites:
 ## The {FRONTIER.deep.sitesCount} site kinds and their beasts
 
 Every game day, fresh beasts guard every Deep site. Deep beasts take no tick drain and do not respawn once cleared that
-day. Select any site to see its beast portrait and melee or ranged badge, its per-tick payout rates, and its green
-poison drain icon. Clearing the last defender claims the site for your player. Your army stays beside the site, and
-every guard slot starts empty. Sites with garrisoned troops pay out on every army tick ({FRONTIER.stamina.tickMinutes}
-minutes):
+day. Select any site to see its beast's portrait and melee or ranged badge, and what the site pays per tick. Once
+players' troops guard a site, each guard shows the troops it loses to poison per tick. Clearing the last defender claims
+the site for your player. Your army stays beside the site, and every guard slot starts empty. Sites with garrisoned
+troops pay out on every army tick ({FRONTIER.stamina.tickMinutes} minutes):
 
 | Site                                                                 | Beast guard                                                                                                               | Mark                            | Bring                          | What holding it pays          |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------ | ----------------------------- |
@@ -84,7 +84,7 @@ minutes):
 
 <Shot
   name="frontier/deep-site"
-  caption="Select a Deep site with an army picked to view its per-tick payout, green poison drain, guard slots, and fight preview."
+  caption="With an army picked, select a Deep site to see who holds it, both sides' troops before and after the attack, how many guards it has, what it pays per tick, and the Attack button with its stamina cost."
 />
 
 **Glory** comes from achievements. Each step you reach pays Glory once ({FRONTIER.glory.steps} for steps 1 to

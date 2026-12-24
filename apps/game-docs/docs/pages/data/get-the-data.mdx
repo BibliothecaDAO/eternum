@@ -157,7 +157,7 @@ optional `?player=0x...` address to include that player's state.
 | --------------------------------------- | ----------------------------------------------------------------------------------- |
 | `confirmed_block`                       | Latest confirmed Madara block folded by Herald.                                     |
 | `game_id`                               | Numeric ID used in `/games/<game_id>/...` routes.                                   |
-| `name`                                  | Game slug (`testnet-<timestamp>` for testnet, `frontier-<timestamp>` for Season 1). |
+| `name`                                  | Game slug (`testnet-<timestamp>` for testnet, `frontier-<timestamp>` for a season). |
 | `status`                                | Game lifecycle state (`Registration`, `Live`, `Ended`).                             |
 | `player_count` / `settled_realms_count` | Enrolled players and created realms in the game.                                    |
 | `aspect_members`                        | Member count per Faction ID.                                                        |
@@ -228,7 +228,7 @@ To read one model, or only some of its rows, use `GET /games/:id/query?model=...
 `null`. Filter by the model's key fields in order, or by one indexed field. A field it cannot filter by is refused, and
 the answer lists the fields you can use.
 
-Useful Season 1 model names are {PUBLIC_DATA.snapshotModelsList}. Numeric values inside snapshot rows are hex strings
+Useful Frontier model names are {PUBLIC_DATA.snapshotModelsList}. Numeric values inside snapshot rows are hex strings
 (`"0x..."`), which `BigInt(value)` parses cleanly.
 
 <Fold label="Example request">
@@ -317,7 +317,7 @@ server and send it on to your visitors.
 
 ### 6. Faction Glory roster (`GET /games/:id/aspects/:aspect_id/members`)
 
-Season 1 ranks players by Glory inside each Faction. {PUBLIC_DATA.leaderboardRule}
+Frontier ranks players by Glory inside each Faction. {PUBLIC_DATA.leaderboardRule}
 
 Page size `limit` defaults to {PUBLIC_DATA.limits.rosterDefault} and accepts 1 to {PUBLIC_DATA.limits.rosterMax}. Use
 `offset` to walk the full roster. The response also includes an `X-Confirmed-Block` header.
@@ -482,7 +482,7 @@ console. Every recipe was run against the live shard on 24 November 2026.
 
 ### My Faction's standing
 
-Finds the active Season 1 (or testnet) game, reads your Faction's hyperstructure height and member count, and loads its
+Finds the active season (or testnet) game, reads your Faction's hyperstructure height and member count, and loads its
 top 10 Glory earners. Change `myAspect` to {PUBLIC_DATA.aspects[0].id} ({PUBLIC_DATA.aspects[0].name}),
 {PUBLIC_DATA.aspects[1].id} ({PUBLIC_DATA.aspects[1].name}), {PUBLIC_DATA.aspects[2].id}
 ({PUBLIC_DATA.aspects[2].name}), or {PUBLIC_DATA.aspects[3].id} ({PUBLIC_DATA.aspects[3].name}).
