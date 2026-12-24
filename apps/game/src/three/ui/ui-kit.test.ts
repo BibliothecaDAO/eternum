@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 
+import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+
 import { button, iconButton, panel } from "./ui-kit";
+import { UiLayout, type UiPlaced } from "./ui-layout";
+import { column, row, type UiBox, type UiText } from "./ui-node";
 import { APP_LOOK } from "./ui-look";
 
 it("names a panel by its title, or by a label it does not draw, and lights the chosen one", () => {
@@ -82,6 +86,41 @@ it("shows a button with nothing to do yet as waiting, one turned off as off, and
     { tag: "a", presses: false, off: undefined, waits: undefined },
   ]);
 });
+
+it.each([
+  ["alone", {}, (each: UiBox) => row([each]), 400, "spoken"],
+  ["small", { size: "small" }, (each: UiBox) => row([each]), 400, "spoken"],
+  ["with an icon", { iconUrl: "/attack.webp" }, (each: UiBox) => row([each]), 400, "spoken"],
+  ["where room is short", {}, (each: UiBox) => row([{ ...each, shrink: true }]), 60, "spoken"],
+  ["across a column", {}, (each: UiBox) => column([each]), 400, "written"],
+  ["growing", { grow: 1 }, (each: UiBox) => row([each]), 400, "written"],
+  ["large where room is short", { size: "large" }, (each: UiBox) => column([each]), 240, "written smaller"],
+  ["with sides of its own", {}, (each: UiBox) => row([{ ...each, pad: [0, 12, 0, 10] }]), 400, "spoken"],
+] as const)(
+  "keeps a button's room while it waits, its word beside the ring only where that room holds it: %s",
+  (_, options, standing, width, word) => {
+    giveTestPageAnInterfaceSurface();
+    const [rests, waits] = [{}, { busy: "Check your wallet" }].map((busy) => {
+      const parent = standing(button("Pay", () => {}, { ...options, ...busy }));
+      const layout = new UiLayout(
+        () => ({ first: 0, held: null }),
+        () => parent,
+      );
+      return layout.place(parent, 0, 0, width, 80, "parent").children[0]!;
+    });
+    const [room, over] = waits!.children;
+    const [ring, told] = over!.children[0]!.children;
+    expect([waits!.x, waits!.width]).toEqual([rests!.x, rests!.width]);
+    expect(room!.node).toMatchObject({ silent: true });
+    expect(told!.node).toMatchObject({ text: "Check your wallet" });
+    const sizeOf = ({ node }: UiPlaced) => (node as UiText).style.size;
+    const stands = sizeOf(told!) < sizeOf(rests!.children.at(-1)!) ? "written smaller" : "written";
+    expect(told!.width > 0 ? stands : "spoken").toBe(word);
+    const middleOf = (first: UiPlaced, last: UiPlaced) => (first.x + last.x + last.width) / 2;
+    expect(middleOf(ring!, told!)).toBeCloseTo(middleOf(rests!.children[0]!, rests!.children.at(-1)!));
+    expect(ring!.y + ring!.height / 2).toBeCloseTo(waits!.y + waits!.height / 2);
+  },
+);
 
 it("keeps the words of a button with a tall picture clear of its long points, and a low one at the usual room", () => {
   const sideOf = (size: number) => button("Prizes", () => {}, { picture: { url: "/prize.webp", size } }).pad![1];

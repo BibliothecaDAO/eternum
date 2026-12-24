@@ -112,7 +112,7 @@ export class UiLayout {
   private asItFits(node: UiNode, width: number): UiNode {
     if (node.kind === "text") return lettersThatFit(node, width);
     if (node.kind !== "box" || !node.squeezed || width === Infinity) return node;
-    return this.measure(node, Infinity).width > width + 0.5 ? node.squeezed : node;
+    return this.measure(node, Infinity).width > width + 0.5 ? this.asItFits(node.squeezed, width) : node;
   }
 
   private placeTip(given: UiNode | string, id: string): UiPlaced {

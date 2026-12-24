@@ -34,6 +34,7 @@ import {
   column,
   image,
   row,
+  stack,
   text,
   type UiBox,
   type UiChildren,
@@ -43,6 +44,7 @@ import {
   type UiPress,
   type UiText,
   type UiTextStyle,
+  unseen,
   withAlpha,
 } from "./ui-node";
 import type { UiViewStyle } from "./ui-view";
@@ -101,6 +103,7 @@ interface UiInnerPanelOptions
 const DISABLED_STRENGTH = 0.45;
 const FLUSH_PAD: UiInsets = [4, 0, 0, 0];
 const PICTURE_ROOM = 8;
+const UNDRAWN = { silent: true, view: () => null };
 const PICTURE_SIDE = 10;
 const BESIDE_LONG_POINTS = 24;
 const WAITING_RING = 32;
@@ -236,41 +239,56 @@ export const kitOf = (look: UiLook) => {
     const refused = disabled && busy === undefined;
     const pressable = !refused && busy === undefined;
     const strength = refused ? DISABLED_STRENGTH : 1;
-    return row(
+    const written = { ...type, ...letters };
+    const resting = row(
       [
-        busy !== undefined && spinner(TONE.ink, iconSize),
-        busy === undefined && iconUrl && icon(iconUrl, iconSize, strength),
-        busy === undefined && picture && image(picture.url, picture.size, { opacity: strength }),
-        text(busy ?? label, { ...type, ...letters }, tintOf(look, tint), { shrink: true, lines: 1 }),
-        busy === undefined && end,
+        iconUrl && icon(iconUrl, iconSize, strength),
+        picture && image(picture.url, picture.size, { opacity: strength }),
+        text(label, written, tintOf(look, tint), { shrink: true, lines: 1 }),
+        end,
       ],
-      {
-        grow,
-        sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
-        gap: 8,
-        height: drawnHeight,
-        pad: [0, wordSide, 0, sidePad],
-        leastSidePad: 8,
-        leastPress: size === "small" ? FINGER_PRESS : undefined,
-        align: "center",
-        justify: "center",
-        paint: refused ? face.off : face.rest,
-        hover: pressable ? face.hover : undefined,
-        element: {
-          tag: href !== undefined && pressable ? "a" : "button",
-          label: spoken ?? (end && busy === undefined ? label : undefined),
-          focusWhen: options.focusWhen,
-          href: pressable ? href : undefined,
-          press: pressable ? (press ?? undefined) : undefined,
-          voice: "click",
-          attributes: {
-            ...(!pressable && { disabled: "" }),
-            ...(busy !== undefined && { "aria-busy": "true" }),
-            ...(busy === undefined && endWords !== undefined && { "aria-description": endWords }),
-          },
+      { gap: 8 },
+    );
+    const centred = { align: "center", justify: "center" } as const;
+    const waiting = (word: string) => {
+      const ring = spinner(TONE.ink, iconSize);
+      const beside = (style: UiTextStyle, squeezed: UiBox) =>
+        row([ring, text(word, style, tintOf(look, tint), { lines: 1 })], {
+          ...centred,
+          gap: resting.gap,
+          shrink: true,
+          squeezed,
+        });
+      const smaller = { ...written, size: Math.min(written.size, type.size) };
+      const told = beside(written, beside(smaller, row([ring, unseen(word, written)], centred)));
+      return stack([{ ...resting, ...UNDRAWN }, row([told], { ...centred, width: 0, grow: 1 })]);
+    };
+    return {
+      ...(busy === undefined ? resting : waiting(busy)),
+      pad: [0, wordSide, 0, sidePad],
+      grow,
+      sent: pressable ? button(label, press, { ...options, busy: label }) : undefined,
+      height: drawnHeight,
+      leastSidePad: 8,
+      leastPress: size === "small" ? FINGER_PRESS : undefined,
+      align: "center",
+      justify: "center",
+      paint: refused ? face.off : face.rest,
+      hover: pressable ? face.hover : undefined,
+      element: {
+        tag: href !== undefined && pressable ? "a" : "button",
+        label: spoken ?? (end && busy === undefined ? label : undefined),
+        focusWhen: options.focusWhen,
+        href: pressable ? href : undefined,
+        press: pressable ? (press ?? undefined) : undefined,
+        voice: "click",
+        attributes: {
+          ...(!pressable && { disabled: "" }),
+          ...(busy !== undefined && { "aria-busy": "true" }),
+          ...(busy === undefined && endWords !== undefined && { "aria-description": endWords }),
         },
       },
-    );
+    };
   };
 
   const washed = (lit: boolean): Pick<UiBox, "paint" | "hover"> => ({
