@@ -1,3 +1,4 @@
+import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import {
   getBuildingDisplayName,
   resolveBuildingModelSelection,
@@ -333,7 +334,6 @@ export default class HexceptionScene extends HexagonScene {
   private localPresentationReady = true;
   // Presentable once the realm's first frame has been drawn behind the held map frame (see whenPresentable).
   private presentation: Promise<void> = Promise.resolve();
-  private resolveFirstFrame: (() => void) | undefined;
   // Store Zustand unsubscribe functions to clean up on destroy
   private storeUnsubscribes: (() => void)[] = [];
   // True from setup until switch-off. Store subscriptions fire in every scene, so a grid rebuild (and the
@@ -1167,11 +1167,6 @@ export default class HexceptionScene extends HexagonScene {
     return this.presentation;
   }
 
-  public onFrameRendered(): void {
-    this.resolveFirstFrame?.();
-    this.resolveFirstFrame = undefined;
-  }
-
   public isReadyToRender(): boolean {
     return this.localPresentationReady;
   }
@@ -1180,12 +1175,13 @@ export default class HexceptionScene extends HexagonScene {
     const generation = this.activeRealmGeneration;
     this.localPresentationReady = false;
     // A realm superseded before its first frame releases whoever waited on it.
-    this.resolveFirstFrame?.();
-    const firstFrame = new Promise<void>((resolve) => (this.resolveFirstFrame = resolve));
+    this.onFrameRendered();
     this.localPresentation = this.gridBuilds.whenBuilt().finally(() => {
       if (this.ownsRealmGeneration(generation)) this.localPresentationReady = true;
     });
-    this.presentation = this.localPresentation.then(() => firstFrame);
+    this.presentation = this.localPresentation.then(() =>
+      drawFirstTimeInSteps(this.scene, async () => this.ownsRealmGeneration(generation) && this.drawWithShadows()),
+    );
   }
 
   private advanceRealmGeneration(): number {

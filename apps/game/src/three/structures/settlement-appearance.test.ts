@@ -43,8 +43,10 @@ describe("settlement relationship colors", () => {
     source.add(authored);
     const instance = new Mesh(geometry, material.clone());
     const appearance = new SettlementAppearance(source, [instance]);
-    appearance.setRelationship("owned");
     const texture = instance.material.map!;
+    const compiledVersion = instance.material.version;
+    appearance.setRelationship("owned");
+    expect(instance.material.map).toBe(texture);
     expect(texture.name).toBe("Camp horned helmet imprint");
     expect(texture.flipY).toBe(false);
     expect(instance.material.color.getHexString()).toBe("ffffff");
@@ -54,6 +56,7 @@ describe("settlement relationship colors", () => {
     appearance.setRelationship("enemy");
     expect(instance.material.map).toBe(texture);
     expect(fills[0]).toBe(SETTLEMENT_RELATIONSHIPS.enemy.color);
+    expect(instance.material.version).toBe(compiledVersion);
     const release = vi.spyOn(texture, "dispose");
     appearance.dispose();
     expect(release).toHaveBeenCalledOnce();

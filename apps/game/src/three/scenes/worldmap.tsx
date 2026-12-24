@@ -513,7 +513,6 @@ const actorOnHex = (entity: { army?: { id: ID }; structure?: { id: ID } }) => {
 // The entry's models took up to ~3 s to prepare on a phone stand-in (CPU 4×); a slower phone keeps headroom before the
 // doorway gives up waiting for them.
 const ENTRY_MODELS_WAIT_MS = 10_000;
-const FIRST_DRAW_FRAME_WAIT_MS = 1_000;
 const SCREEN_CORNERS = [
   [-1, -1],
   [1, -1],
@@ -4284,19 +4283,6 @@ export default class WorldmapScene extends WarpTravel {
     return !this.preparesOpeningView;
   }
 
-  private resolveDrawnFrame?: () => void;
-
-  private drawWithShadows(): Promise<boolean> {
-    this.mainDirectionalLight.shadow.needsUpdate = true;
-    return new Promise((resolve) => {
-      const framesStopped = setTimeout(() => resolve(false), FIRST_DRAW_FRAME_WAIT_MS);
-      this.resolveDrawnFrame = () => {
-        clearTimeout(framesStopped);
-        resolve(true);
-      };
-    });
-  }
-
   private async presentTerrain(phase: WorldmapWarpTravelPhase): Promise<void> {
     this.worldOriginLocked = true;
     if (
@@ -7422,9 +7408,8 @@ export default class WorldmapScene extends WarpTravel {
     return today !== null && veilIsNear(today.end, now);
   }
 
-  public onFrameRendered(): void {
-    this.resolveDrawnFrame?.();
-    this.resolveDrawnFrame = undefined;
+  public override onFrameRendered(): void {
+    super.onFrameRendered();
     this.mapPlates.update(this.camera, window.innerWidth, window.innerHeight);
   }
 
