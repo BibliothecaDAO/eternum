@@ -18,6 +18,7 @@ import { type RealmCardFacts, realmCardView } from "./realm-card-view";
 
 const look = hudLook("frontier", false);
 const CARD_WIDTH = 320;
+const CARD_ROOM = 640;
 
 const store = (kind: StoreReading["kind"], amount: number | undefined, limit?: number, perHour?: number) =>
   ({ kind, amount, limit, perHour, tone: "calm", flyTarget: `test-${kind}` }) satisfies StoreReading;
@@ -41,7 +42,7 @@ afterEach(() => {
 const draw = (facts: Partial<RealmCardFacts>, cut?: BaneCut) => {
   clear?.();
   const view = realmCardView({ ...FACTS, ...facts }, look, new FigureRoll(() => true), cut);
-  const drawn = drawPart(look, realmCard(look, view, CARD_WIDTH));
+  const drawn = drawPart(look, realmCard(look, view, CARD_WIDTH, CARD_ROOM));
   clear = drawn.clear;
   const { surface } = drawn;
   const cell = (kind: string) => surface.querySelector<HTMLElement>(`[data-store="${kind}"]`)!;

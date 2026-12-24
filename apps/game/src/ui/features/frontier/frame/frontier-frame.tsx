@@ -251,7 +251,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,
           realmCard:
             realmView && surface === "realm"
-              ? ({ width }) =>
+              ? ({ width, room }) =>
                   realmCard(
                     look,
                     {
@@ -262,6 +262,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                         : undefined,
                     },
                     width,
+                    room,
                   )
               : null,
         },

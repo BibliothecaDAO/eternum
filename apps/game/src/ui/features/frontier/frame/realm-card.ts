@@ -7,7 +7,6 @@ import { words } from "@/ui/design-system/kit/words";
 import { art, HUD_PART, storeColor } from "./frame-marks";
 import type { StoreFigure } from "./store-figures";
 
-const CARD_TALLEST = 640;
 const WORDS_PAD = 10;
 const COLUMN_CELL_HEIGHT = 76;
 const BLOCK_HEIGHT = 60;
@@ -81,7 +80,7 @@ export const realmCardInside = (look: HudLook, width: number): number => {
   return width - left - right;
 };
 
-export const realmCard = (look: HudLook, view: RealmCardView, width: number): UiBox => {
+export const realmCard = (look: HudLook, view: RealmCardView, width: number, room: number): UiBox => {
   const inner = realmCardInside(look, width);
   const rows = [
     { key: "stores", cells: view.stores, label: undefined },
@@ -94,7 +93,7 @@ export const realmCard = (look: HudLook, view: RealmCardView, width: number): Ui
     cue: view.sealed ? [art("final-seal", 20)] : undefined,
     closing: view.close && { label: words.close, iconUrl: iconUrl("close"), close: view.close },
     width,
-    maxHeight: CARD_TALLEST,
+    maxHeight: room,
     attributes: HUD_PART,
     body: [
       standingLine(look, view),
