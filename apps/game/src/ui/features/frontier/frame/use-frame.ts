@@ -1,5 +1,5 @@
 import { wantsLessMotion } from "@/hooks/store/use-world-appearance-store";
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 
 import { useHudLayout, useHudSideways, useHudTablet } from "@/hooks/helpers/use-compact-hud";
 import { useNoticeBandStore } from "@/hooks/store/use-notice-band-store";
@@ -35,13 +35,20 @@ type OpenedFrame = ReturnType<typeof openGameView> & {
 type FrameContent = Omit<FrameView, "safe" | "keyboard" | "noticeFoot" | "partIn">;
 type FrameDrawing = (roll: FigureRoll) => FrameContent;
 
+const showWaiting = (waiting: { current: (() => void) | null }): void => {
+  const show = waiting.current;
+  waiting.current = null;
+  show?.();
+};
+
 export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): void => {
   const opened = useRef<OpenedFrame | null>(null);
+  const waiting = useRef<(() => void) | null>(null);
   const style = useMemo(() => ({ ...kitOf(look).viewStyle, isStill: wantsLessMotion }), [look]);
   const keyboard = useKeyboardHeight();
   const noticeFoot = useNoticeBandStore((state) => state.foot);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const frame = openGameView("frame", style);
     const room = followFrameRoom(frame.surface);
     opened.current = { ...frame, room, safeAreaAt: readSafeArea(frame.surface) };
@@ -52,15 +59,19 @@ export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): v
     };
   }, [style]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const { view, room, safeAreaAt } = opened.current!;
     const partIn: FrameView["partIn"] = (name) => framePlaces.partIn(name);
-    const show = () => {
+    const showNow = () => {
       view.show((width, height) => {
         const safe = safeAreaAt(width, height);
         return frameScreen(look, { ...draw(roll), keyboard, noticeFoot, safe, partIn }, width, height);
       });
       room.frameShown();
+    };
+    const show = () => {
+      if (!waiting.current) queueMicrotask(() => showWaiting(waiting));
+      waiting.current = showNow;
     };
     show();
     const stopRolling = roll.follow(show);
@@ -69,6 +80,7 @@ export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): v
       if (framePlaces.partIn("minimap")) view.invalidate();
     });
     return () => {
+      waiting.current &&= () => {};
       stopRolling();
       stopPlaces();
       stopCamera();

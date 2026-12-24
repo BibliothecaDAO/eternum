@@ -3,13 +3,7 @@ import { keepLastReading } from "@/hooks/helpers/kept-reading";
 import { useCallback } from "react";
 import type { Tone } from "@/ui/design-system/kit/tone";
 import { knownAmount } from "@/ui/utils/utils";
-import {
-  DEEP_PAYOUT_MODELS,
-  type ExpeditionRules,
-  getBalance,
-  ResourceManager,
-  sharingStore,
-} from "@bibliothecadao/eternum";
+import { DEEP_PAYOUT_MODELS, type ExpeditionRules, ResourceManager, sharingStore } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
@@ -43,22 +37,36 @@ export const readRealmStore = (
 ): RealmStore => {
   const stock = FRONTIER_STORES[kind].resource;
   const realmId = safeInteger(realm.entity_id);
-  const amount = wholeBalance(store, realmId, stock, clock.now, realm.game_id);
   const manager = new ResourceManager(store, realmId, realm.game_id);
+  const sharing = sharingStore(stock).map((resource) => {
+    const held = manager.balanceWithProduction(clock.now, resource);
+    return {
+      resource,
+      balance: knownAmount(held?.balance),
+      isFull: held?.hasReachedMaxCapacity,
+      perHour: realmPerHour(store, realmId, resource, clock.now),
+    };
+  });
+  const { balance, isFull, perHour } = sharing.find(({ resource }) => resource === stock)!;
   const rawLimit = manager.storeLimit(stock);
   const limit = rawLimit === undefined ? undefined : Number(rawLimit / RESOURCE_PRECISION_BIGINT);
-  const perHour = realmPerHour(store, realmId, stock, clock.now);
-  const sharing = sharingStore(stock);
-  const full = limit !== undefined && manager.balanceWithProduction(clock.now, stock)?.hasReachedMaxCapacity;
-  const filled = full
-    ? limit
-    : sumKnown(sharing.map((resource) => wholeBalance(store, realmId, resource, clock.now, realm.game_id)));
-  const fillPerHour = sumKnown(sharing.map((resource) => realmPerHour(store, realmId, resource, clock.now)));
+  const full = limit !== undefined && isFull;
+  const filled = full ? limit : sumKnown(sharing.map((shared) => wholeUnits(shared.balance)));
+  const fillPerHour = sumKnown(sharing.map((shared) => shared.perHour));
   const fullIn = secondsUntilFull(filled, limit, fillPerHour);
-  const nextIn = secondsUntilNextUnit(store, realmId, stock, clock.now, { perHour, limit }, realm.game_id);
+  const nextIn = secondsUntilNextUnit(balance, { perHour, limit });
   const castleOnly =
     stock === ResourcesIds.Labor && standingBuildings(store, realmId, BuildingType.ResourceLabor) === 0;
-  return { amount, limit, filled, perHour, castleOnly, nextIn, fullIn, tone: storeTone(filled, limit, fullIn) };
+  return {
+    amount: wholeUnits(balance),
+    limit,
+    filled,
+    perHour,
+    castleOnly,
+    nextIn,
+    fullIn,
+    tone: storeTone(filled, limit, fullIn),
+  };
 };
 
 const sumKnown = (amounts: readonly (number | undefined)[]): number | undefined =>
@@ -67,27 +75,13 @@ const sumKnown = (amounts: readonly (number | undefined)[]): number | undefined 
     0,
   );
 
-const wholeBalance = (
-  store: NativeFactStore,
-  realmId: number,
-  resourceId: ResourcesIds,
-  tick: number,
-  gameId: number,
-) => {
-  const balance = knownAmount(getBalance(realmId, resourceId, tick, store, gameId).balance);
-  return balance === undefined ? undefined : Math.floor(balance);
-};
+const wholeUnits = (balance: number | undefined) => (balance === undefined ? undefined : Math.floor(balance));
 
 /** What the stock holds with the part of a unit already made, until that part makes a whole one at the rate. */
 const secondsUntilNextUnit = (
-  store: NativeFactStore,
-  realmId: number,
-  resourceId: ResourcesIds,
-  tick: number,
+  held: number | undefined,
   { perHour, limit }: Pick<Stock, "perHour" | "limit">,
-  gameId: number,
 ): number | undefined => {
-  const held = knownAmount(getBalance(realmId, resourceId, tick, store, gameId).balance);
   const wait = realmWait({ held, perHour, limit }, Math.floor(held ?? 0) + 1);
   return typeof wait === "number" ? wait : undefined;
 };
