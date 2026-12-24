@@ -112,6 +112,20 @@ describe("the Veil boss's card", () => {
     expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
   });
 
+  it("offers the attack of the army that stands beside it, warning only of a fight that would not beat it", () => {
+    const attack = { kind: "attack" as const, stamina: 50, onAttack: vi.fn() };
+    const outcome = () => dialog().querySelector("[data-fight-outcome]")?.textContent;
+    show({ besideArmy: army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
+    expect(rows()).toHaveLength(3);
+    expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
+    expect(outcome()).toBeUndefined();
+    act(() => buttons().at(-1)!.click());
+    expect(attack.onAttack).toHaveBeenCalledOnce();
+
+    show({ besideArmy: army, fight: { troopsLost: 5_000, guardLeft: 900 }, verb: attack });
+    expect(outcome()).toBe(wordTable.fight.armyLost);
+  });
+
   it("opens the rest of its rules behind the question mark, and comes back to the card", () => {
     show({});
     const press = (name: string) =>

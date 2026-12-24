@@ -56,7 +56,7 @@ interface ListOptions<Entry> {
   rowOf: (entry: Entry) => Omit<RowOptions, "own" | "wraps" | "bar" | "bare">;
   isOwn?: (entry: Entry) => boolean;
   figuresOf?: (entry: Entry) => readonly RowFigure[];
-  heads?: { title: string; figures: readonly string[] };
+  heads?: { title: string | UiNode; figures: readonly string[] };
   visibleRows: number;
   stands?: UiStanding;
   rowHeight?: number;
@@ -285,7 +285,9 @@ export const listOf = (look: UiLook) => {
     if (!heads) return rows;
     const headRow = row(
       [
-        text(heads.title, type.label, tone.muted, { grow: 1, lines: 1 }),
+        typeof heads.title === "string"
+          ? text(heads.title, type.label, tone.muted, { grow: 1, lines: 1 })
+          : row([heads.title], { grow: 1 }),
         ...heads.figures.map((head, at) =>
           row([text(head, type.label, tone.muted)], { width: columns[at]?.whole, justify: "end" }),
         ),

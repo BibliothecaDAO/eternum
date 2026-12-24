@@ -1,7 +1,7 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRingConstants as rules, type VeilBossStanding } from "@bibliothecadao/eternum/game-client";
@@ -13,21 +13,29 @@ export type VeilBossWorths = Pick<VeilBossStanding, "kind" | "now" | "most" | "t
 
 const SIGN = 24;
 
-export const bossPowerLine = ({ kind, now }: VeilBossWorths, { type, tone }: HudLook): UiBox =>
-  row(
+const helpButton = (openHelp: () => void, look: HudLook): UiBox =>
+  kitOf(look).iconButton(TARGET_MARKS.VeilBoss.word, iconUrl("help"), openHelp, { size: "small" });
+
+export const bossPowerLine = ({ kind, now }: VeilBossWorths, openHelp: () => void, look: HudLook): UiBox => {
+  const { type, tone } = look;
+  return row(
     [
       image(iconUrl("skull"), SIGN),
       text(words.veilBoss.power, type.body, tone.ink),
       text(words.veilBoss.powerOf[kind](now.power), type.strong, tone.gold),
+      helpButton(openHelp, look),
     ],
     { gap: 8, align: "center" },
   );
+};
 
 export const bossWorths = (
   { kind, now, most }: VeilBossWorths,
   standing: { art: IconMeaning; troops: number },
+  openHelp: () => void,
   look: HudLook,
 ): UiBox => {
+  const { type, tone } = look;
   const rows = [
     { sign: standing.art, name: words.troops, now: formatExact(standing.troops), most: formatExact(most.troops) },
     {
@@ -46,27 +54,29 @@ export const bossWorths = (
   return kitOf(look).list({
     key: "boss-worths",
     entries: rows,
-    rowOf: ({ sign, name }) => ({ key: name, lead: [image(iconUrl(sign), SIGN)], title: name }),
+    rowOf: ({ sign, name }) => ({
+      key: name,
+      lead: [image(iconUrl(sign), SIGN)],
+      title: text(name, type.strong, tone.ink, { lines: 1, shrink: true }),
+    }),
     figuresOf: (worth) => [
       { value: worth.now, label: words.veilBoss.now, tint: "gold", strong: true },
       { value: worth.most, label: words.veilBoss.most, tint: "muted", strong: true },
     ],
-    heads: { title: VEIL_BOSSES[kind].name, figures: [words.veilBoss.now, words.veilBoss.most] },
+    heads: {
+      title: row([text(VEIL_BOSSES[kind].name, type.label, tone.muted), helpButton(openHelp, look)], {
+        gap: 8,
+        align: "center",
+      }),
+      figures: [words.veilBoss.now, words.veilBoss.most],
+    },
     visibleRows: rows.length,
     rowHeight: look.control,
   });
 };
 
-export const bossWins = ({ kind, now, tickSeconds }: VeilBossWorths, openHelp: () => void, look: HudLook): UiBox =>
-  row(
-    [
-      column([kitOf(look).paragraph({ parts: [{ bold: words.veilBoss.wins[kind](now.power, tickSeconds) }] })], {
-        grow: 1,
-      }),
-      kitOf(look).iconButton(TARGET_MARKS.VeilBoss.word, iconUrl("help"), openHelp, { size: "small" }),
-    ],
-    { gap: 12, align: "center" },
-  );
+export const bossWins = ({ kind, now, tickSeconds }: VeilBossWorths, { type, tone }: HudLook): UiNode =>
+  text(words.veilBoss.wins[kind](now.power, tickSeconds), type.labelStrong, tone.ink, { element: { tag: "p" } });
 
 const BOSS_FACTS: readonly { sign: IconMeaning; line: string }[] = [
   { sign: "skull", line: words.veilBoss.against },

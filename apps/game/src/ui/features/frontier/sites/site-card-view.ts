@@ -5,7 +5,7 @@ import { useEnterConfirms } from "../hud/enter-confirms";
 import { useFrameSheet } from "../use-frame-sheet";
 import {
   confirmedByEnter,
-  facingOf,
+  fightOfCard,
   isArmyLost,
   type SiteCard,
   siteCard,
@@ -17,7 +17,7 @@ import { bossHelp } from "./veil-boss-card";
 export const SiteCardView = (card: SiteCard) => {
   const bane = useBaneCut("Warrior");
   const [helping, setHelping] = useState(false);
-  useEnterConfirms(confirmedByEnter(card.verb, isArmyLost(facingOf(card.army, card.guard, card.fight))));
+  useEnterConfirms(confirmedByEnter(card.verb, isArmyLost(fightOfCard(card))));
   useFrameSheet({
     label: siteTitle(card),
     says: siteCardSays(card),
