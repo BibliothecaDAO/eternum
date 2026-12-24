@@ -196,13 +196,13 @@ export class MapPlateLayer {
     this.layout(width, height);
   }
 
-  public ownArmiesOnScreen(reach: number): Rect[] {
+  public ownArmiesOnScreen(): Rect[] {
     if (!this.drawnSize) return [];
     return this.onScreen(this.drawnSize.width, this.drawnSize.height)
       .filter(({ entry: { plate } }) => plate.kind === "army" && plate.relation === "own")
       .map(({ entry, x, y }) => {
-        const { width } = this.faceOf(entry, "token").size;
-        return { x: x - width / 2, y: y - reach, width, height: reach };
+        const { width, height } = this.faceOf(entry, "token").size;
+        return { x: x - width / 2, y: y - height, width, height };
       });
   }
 

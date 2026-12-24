@@ -33,6 +33,7 @@ import { isAnimationPositionVisible } from "@/three/utils/animation-visibility";
 import {
   ARMY_MODEL_SCALE,
   ARMY_PLATE_HEIGHT,
+  TROOP_NUMBER_HEIGHT,
   isClipTroopModelType,
   isShipModel,
   TROOP_TO_SHIP_MODEL,
@@ -2812,7 +2813,7 @@ ${
 
   private troopNumberPlaceOf({ hexCoords, isMine }: ArmyData): TroopNumberPlace {
     const at = this.getArmyWorldPositionInto(new Vector3(), hexCoords);
-    at.y += ARMY_PLATE_HEIGHT;
+    at.y += TROOP_NUMBER_HEIGHT;
     return { mine: isMine, at };
   }
 

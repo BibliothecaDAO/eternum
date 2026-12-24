@@ -5,7 +5,7 @@ import * as gameModes from "@/config/game-modes";
 import { drawInterfaceFrame } from "@/testing/drawn-frame";
 import { openMatchPage } from "@/testing/match-page";
 import { gameLayers } from "./game-ui/game-layers";
-import { FXManager, troopChangeReach } from "./managers/fx-manager";
+import { FXManager } from "./managers/fx-manager";
 import { hudLook } from "./ui/hud-look";
 import type { UiText } from "./ui/ui-node";
 import { hoveredBuildingFace, pausedFace } from "./utils/labels/hex-hover-label";
@@ -135,14 +135,14 @@ it("adds up what one place loses in one moment, and leaves to a fight only the l
   expect(atTheBlow).toEqual(["-233", "-65"]);
 });
 
-it("tells how high a change of troops stands over its army once it has climbed", () => {
+it("lets a change of troops climb a little from the figure it is told on", () => {
   const effects = new FXManager();
   effects.playTroopDiffFx(1, -108, MINE);
   effects.update(1.6, camera);
   drawInterfaceFrame();
   const { y } = placeOf("[data-troop-change]");
   effects.destroy();
-  expect(y * gameLayers.scale).toBeCloseTo(window.innerHeight / 2 - troopChangeReach());
+  expect(y * gameLayers.scale).toBeCloseTo(window.innerHeight / 2 - 14);
 });
 
 it("floats an army's change of troops up over it, then takes it off; none while the map hides its effects", () => {

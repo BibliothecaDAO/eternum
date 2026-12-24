@@ -134,6 +134,7 @@ import {
 import { setCampWind } from "../structures/camp-materials";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
+import { TROOP_NUMBER_HEIGHT } from "../constants/army-constants";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 
 // Fixed buffer capacity per structure model — buffers never grow (StructureModel
@@ -2096,7 +2097,10 @@ export class StructureManager {
 
   public troopNumberPlace(entityId: ID): TroopNumberPlace | undefined {
     const structure = this.resolveStructureInfoByEntityId(entityId);
-    return structure && { mine: structure.isMine, at: this.resolveStructureCompactLabelPosition(structure).clone() };
+    if (!structure) return undefined;
+    const at = getWorldPositionForHexCoordsInto(structure.hexCoords.col, structure.hexCoords.row, new Vector3());
+    placePositionOnTerrain(at, this.resolveTerrainSurface(), TROOP_NUMBER_HEIGHT);
+    return { mine: structure.isMine, at };
   }
 
   private playStructureGuardDifferenceFx(entityId: ID, previousGuards: GuardArmy[], currentGuards: GuardArmy[]) {

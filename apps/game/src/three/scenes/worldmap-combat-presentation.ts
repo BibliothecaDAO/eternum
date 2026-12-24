@@ -9,7 +9,7 @@ import {
   type Fighter,
 } from "@/three/combat/fight-choreography";
 import { troopReach } from "@/three/combat/fighters";
-import { ARMY_PLATE_HEIGHT } from "@/three/constants/army-constants";
+import { TROOP_NUMBER_HEIGHT } from "@/three/constants/army-constants";
 import type { FightLoss, TroopNumberPlace } from "@/three/managers/fx-manager";
 import type { Aim } from "@/three/managers/path-renderer";
 import type { ArmyData } from "@/three/types/common";
@@ -181,7 +181,7 @@ export class WorldmapCombatPresentation {
 
   private lossOf({ id, position }: FightSide, { before, after }: BattleSideCount): FightLoss | undefined {
     const { troopNumbers } = this.deps;
-    const overTheHex = { mine: false, at: position.clone().setY(position.y + ARMY_PLATE_HEIGHT) };
+    const overTheHex = { mine: false, at: position.clone().setY(position.y + TROOP_NUMBER_HEIGHT) };
     return troopNumbers?.fightTells(
       id,
       divideByPrecision(before) - divideByPrecision(after),

@@ -1,17 +1,14 @@
 import { formatExact, type ID } from "@bibliothecadao/types";
 import { type Camera, Vector3 } from "three";
 
-import { lookNow } from "../game-ui/look-now";
 import type { HudLook } from "../ui/hud-look";
 import { kitOf } from "../ui/ui-kit";
-import { sizeWithin } from "../ui/ui-layout";
 import type { UiBox } from "../ui/ui-node";
 import { WorldWords } from "../world-words";
 
 const RISES_FOR = 1.5;
 const FADES_FOR = 0.5;
 const APPEARS_BY = 0.15;
-const OVER_HEAD = 12;
 const CLIMB = 14;
 
 export interface TroopNumberPlace {
@@ -33,7 +30,7 @@ const goneShare = (age: number): number => Math.max(age - RISES_FOR, 0) / FADES_
 
 const strengthAt = (age: number): number => Math.min(1, age / APPEARS_BY, 1 - goneShare(age));
 
-const liftAt = (age: number): number => OVER_HEAD + CLIMB * Math.min(age / RISES_FOR, 1);
+const liftAt = (age: number): number => CLIMB * Math.min(age / RISES_FOR, 1);
 
 const tintOf = ({ diff, mine }: TroopChange) => (!mine ? "ink" : diff > 0 ? "good" : "bad");
 
@@ -47,9 +44,6 @@ const troopChangeFace =
       element: { tag: "span", attributes: { "data-troop-change": "" } },
     };
   };
-
-export const troopChangeReach = (): number =>
-  liftAt(RISES_FOR) + sizeWithin(kitOf(lookNow()).floating("0", "bad"), Infinity).height / 2;
 
 export class FXManager {
   private readonly words = new WorldWords();
