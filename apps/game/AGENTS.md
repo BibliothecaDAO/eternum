@@ -387,11 +387,12 @@ Chrome on Android with 2 GB that links shaders one at a time, whose first screen
 graphics and may be followed by a wait for Games; play it at `--viewport 390x844` too), `--steps lab-cosmetics`
 (`/lab/game?scenario=wonder-skin`, a Wonder realm entered from home: leave the map, equip the base skin from home's
 Skins, enter again and see the base realm model and mark, then press Auto to clear the pin back to automatic selection
-and enter again to see the Wonder model and mark again; `build.sh playtest-cosmetics` plays both desktop and phone),
-`--steps lab-hud-devices` (`/lab/game?scenario=map-sites`, the map's share of the page on a device: at rest, the army
-picked, its panel, a site's card, Chat and the Menu (a desktop's Settings), each read by hit-testing a grid 8 px apart
-for where the map's canvas is the first thing a press reaches and which HUD part takes each other point, with the share
-above a phone's keyboard; run it at each device's size with `--viewport`), `--steps lab-camp-fight`
+and enter again to see the Wonder model and mark again; on the way the Shop, signed in, must fill the page down to the
+bar with its first row's prices in sight, on a phone at 360, 384 and 390 wide; `build.sh playtest-cosmetics` plays both
+desktop and phone), `--steps lab-hud-devices` (`/lab/game?scenario=map-sites`, the map's share of the page on a device:
+at rest, the army picked, its panel, a site's card, Chat and the Menu (a desktop's Settings), each read by hit-testing a
+grid 8 px apart for where the map's canvas is the first thing a press reaches and which HUD part takes each other point,
+with the share above a phone's keyboard; run it at each device's size with `--viewport`), `--steps lab-camp-fight`
 (`/lab/game?scenario=camp-fight`, the owner's army beside the camp before its fight: the army picked from the HUD must
 bring the camera onto it; then, on a phone with the camp first panned under where its card opens, the camp's card opened
 from the map (a right-click, a tap) and **Attack** pressed must leave the camera where it was, the chain's BattleGuard

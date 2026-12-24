@@ -121,6 +121,7 @@ import {
   tileRegion,
   wheelIntoView,
 } from "./shared.mjs";
+import { shopShelfStep } from "./shop-shelf.mjs";
 
 const HOLLOW = layerName(2);
 
@@ -1009,6 +1010,7 @@ export function labCosmeticsSteps() {
       verify: wornInTheSkins,
     },
     { name: "army-skins", play: readTheArmySkins, watchMs: 0, verify: eachArmySkinSaysHowItIsWorn },
+    shopShelfStep,
     { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
       name: "use-auto",

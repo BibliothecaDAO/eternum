@@ -1,0 +1,90 @@
+import { completed, failed } from "../evidence.mjs";
+import { VIEWPORT } from "../browser-session.mjs";
+import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
+import { inThePlace, PLAY_LINK } from "../player-entry.mjs";
+import { readUntil, readUntilStill } from "../wait.mjs";
+
+const SHELF_WAIT_MS = 15_000;
+const BAR_GAP = 12;
+const FADED = 18;
+const PHONES = [
+  { width: 360, height: 646 },
+  { width: 384, height: 740 },
+  { width: 390, height: 844 },
+];
+const HOME_LINK = inThePlace('a[href="/"]');
+const SHOP_LINK = inThePlace('a[href="/shop"]');
+
+const SHELF = `JSON.stringify((() => {
+  const cards = [...document.querySelectorAll("[data-shop-page] [data-shop-pack]")];
+  const play = document.querySelector(${JSON.stringify(PLAY_LINK)});
+  if (cards.length === 0 || !play) return null;
+  let list = cards[0].parentElement;
+  while (list && getComputedStyle(list).overflowY !== "clip") list = list.parentElement;
+  if (!list) return null;
+  const shelf = list.getBoundingClientRect();
+  const first = cards[0].getBoundingClientRect().top;
+  const row = cards.filter((card) => Math.abs(card.getBoundingClientRect().top - first) < 1);
+  const prices = row.map((card) => [...card.querySelectorAll("span")].find((said) => /^\\$\\d/.test(said.textContent)));
+  return {
+    size: [innerWidth, innerHeight],
+    foot: Math.round(shelf.bottom),
+    end: Math.round(list.firstElementChild.lastElementChild.getBoundingClientRect().bottom),
+    bar: Math.round(play.getBoundingClientRect().top),
+    prices: prices.map((price) => (price ? Math.round(price.getBoundingClientRect().bottom) : null)),
+  };
+})())`;
+
+const follow = async (browser, link) => {
+  await readUntil(
+    () => browser.read(`JSON.stringify(document.querySelector(${JSON.stringify(link)}) !== null)`),
+    Boolean,
+    SHELF_WAIT_MS,
+  );
+  browser.run(["click", link]);
+};
+
+const resize = (browser, { width, height }) => browser.run(["set", "viewport", String(width), String(height)]);
+
+async function readTheShelves({ browser, extraScreenshot }) {
+  const own = { ...VIEWPORT };
+  const sizes = own.width < DESKTOP_MIN_WIDTH ? PHONES : [own];
+  await follow(browser, SHOP_LINK);
+  const shelves = [];
+  for (const size of sizes) {
+    resize(browser, size);
+    await readUntil(
+      () => browser.read(SHELF),
+      (shelf) => shelf?.size[0] === size.width,
+      SHELF_WAIT_MS,
+    );
+    shelves.push({
+      asked: `${size.width}x${size.height}`,
+      ...(await readUntilStill(() => browser.read(SHELF), SHELF_WAIT_MS)),
+    });
+    extraScreenshot(`shelf-${size.width}`);
+  }
+  resize(browser, own);
+  await follow(browser, HOME_LINK);
+  return { shelves };
+}
+
+export const shelfFault = ({ asked, foot, end, bar, prices }) => {
+  if (foot === undefined) return `${asked}: no shelf of packs`;
+  if (prices.length === 0 || prices.includes(null)) return `${asked}: a pack of the first row shows no price`;
+  if (Math.max(...prices) > foot - FADED)
+    return `${asked}: the first row's prices are out of sight at the shelf's foot`;
+  if (foot > bar) return `${asked}: the shelf runs under the bar`;
+  if (end > foot && bar - foot > BAR_GAP) return `${asked}: ${bar - foot} px stand empty under a shelf that has more`;
+  return null;
+};
+
+export const shopShelfStep = {
+  name: "shop-shelf",
+  play: readTheShelves,
+  watchMs: 0,
+  verify({ played }) {
+    const faults = played.shelves.map(shelfFault).filter(Boolean);
+    return faults.length > 0 ? failed(faults.join("; "), played) : completed(played);
+  },
+};
