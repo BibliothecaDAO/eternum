@@ -401,6 +401,14 @@ export class ProceduralTerrain {
     this.wildlife.update(deltaSeconds);
   }
 
+  keepAnimalsAway(): void {
+    this.wildlife.keepAway();
+  }
+
+  letAnimalsIn(): void {
+    this.wildlife.letIn();
+  }
+
   loadWildlife(): Promise<void> {
     return this.wildlife.load();
   }

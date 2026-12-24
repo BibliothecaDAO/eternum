@@ -1,31 +1,16 @@
-import { readFileSync } from "node:fs";
 import { Frustum, Matrix4, PerspectiveCamera, SkinnedMesh, Vector3, type AnimationClip } from "three";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 import { nonEmpty } from "@/testing/non-empty";
-import { encodeGlb, parseGlb } from "../../../scripts/lib/model-io.mjs";
+import { shippedShape } from "@/testing/shipped-shape";
 import { FRONTIER_BEAST_SPECIES, type FrontierSpecies } from "./frontier-beast";
 import { RIGGED_BEAST_SPECS, RiggedBeastActor } from "./rigged-beasts";
 
 const POSES_PER_SECOND = 5;
 const EVERY_NTH_VERTEX = 23;
 
-async function shippedBeast(species: FrontierSpecies): Promise<GLTF> {
-  const { json, chunks } = parseGlb(readFileSync(`public${RIGGED_BEAST_SPECS[species].path}`));
-  const drawn = /^(EXT_meshopt_compression|KHR_mesh_quantization)$/;
-  const shapeOnly = {
-    ...json,
-    materials: json.materials.map(() => ({})),
-    textures: [],
-    images: [],
-    samplers: [],
-    extensionsUsed: json.extensionsUsed.filter((name: string) => drawn.test(name)),
-    extensionsRequired: json.extensionsRequired?.filter((name: string) => drawn.test(name)),
-  };
-  const glb = encodeGlb({ json: shapeOnly, chunks });
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(new Uint8Array(glb).buffer, "");
-}
+const shippedBeast = (species: FrontierSpecies): Promise<GLTF> =>
+  shippedShape(`public${RIGGED_BEAST_SPECS[species].path}`);
 
 function skinnedMeshesOf(actor: RiggedBeastActor): SkinnedMesh[] {
   const meshes: SkinnedMesh[] = [];

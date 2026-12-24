@@ -286,6 +286,7 @@ async function buildLand(
     scene.add(lights.sun, lights.sun.target, lights.ambient, lights.hemisphere);
     terrain.setQuality("high");
     terrain.setGridAtRest(0);
+    if (compile.blocksFrames?.() && screen().phone) terrain.keepAnimalsAway();
     await terrain.loadProps();
     await layGround(terrain, () => pageOf(groundRequest(set.ground), land, growth));
     scene.add(terrain.object3d);
@@ -337,6 +338,7 @@ async function buildLand(
     scene,
     stand,
     shown: () => terrain.tintWhatStandsOnIt(),
+    rested: () => terrain.letAnimalsIn(),
     advance(delta, pose) {
       const { target, distance } = pose;
       setCameraToPose(eye, pose);
