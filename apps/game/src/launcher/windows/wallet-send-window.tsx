@@ -5,8 +5,8 @@ import { useState } from "react";
 import { useDefaultWallet } from "@/hooks/context/default-wallet";
 import { symbolOf, useHoldings } from "@/shell/profile/wallet-holdings";
 import { invalidateWalletBalances } from "@/shell/value/token-balance";
-import { button, loadingRows, read, notice, TONE, TYPE, typingField } from "@/three/ui/ui-kit";
-import { row, text, type UiChildren } from "@/three/ui/ui-node";
+import { button, loadingRows, read, notice, typingField } from "@/three/ui/ui-kit";
+import { row, type UiChildren } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -18,6 +18,7 @@ import { type SendReview, useSendForm } from "./use-send-form";
 import { type ConvertReview, isConvertible } from "./use-wallet-convert";
 import { ConvertWindow } from "./wallet-convert-window";
 import { TokensWindow } from "./wallet-tokens-window";
+import { wholeAddress } from "./whole-address";
 import { useSmallWindow } from "./window-slot";
 
 type Stage =
@@ -82,7 +83,7 @@ const SendStages = ({ wallet, onClose }: { wallet: DefaultWallet; onClose: () =>
       return (
         <PasskeyWindow
           title={stage.review.title}
-          body={[read(stage.review.line), text(stage.review.to, TYPE.body, TONE.ink)]}
+          body={[read(stage.review.line), wholeAddress(stage.review.to)]}
           calls={stage.review.calls}
           onLanded={landed}
           onCancel={toForm}

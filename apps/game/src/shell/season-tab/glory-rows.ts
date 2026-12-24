@@ -5,6 +5,7 @@ import { formatAmount, type AspectId } from "@bibliothecadao/types";
 import type { Rank } from "@/three/ui/parts/ranked-face";
 
 import { gloryRankOf } from "../glory-rank";
+import { gloryOf } from "./race-home";
 
 type RosterMember = Omit<HeraldAspectRosterMember, "owner" | "realm_id"> & {
   owner: string | null;
@@ -19,7 +20,7 @@ interface GloryRoster {
 
 export interface GloryRow {
   key: string;
-  rank: number;
+  rank: number | null;
   aspect?: AspectId;
   owner: string;
   gloryRank: Rank | undefined;
@@ -78,6 +79,14 @@ export const mergeAspectRosters = <M extends RosterMember>(
     .map((entry, index) => ({ ...entry, rank: entry.member.place ?? index + 1 })),
 });
 
+interface RosterPlace {
+  rank: number;
+  member: { glory: string };
+}
+
+export const racePlaceOf = (row: RosterPlace | undefined): number | null =>
+  row && gloryOf(row.member) > 0 ? row.rank : null;
+
 export const gloryRowOf = (
   rank: number,
   member: HeraldAspectRosterMember,
@@ -86,7 +95,7 @@ export const gloryRowOf = (
 ): GloryRow => {
   return {
     key: member.entity_id,
-    rank,
+    rank: racePlaceOf({ rank, member }),
     aspect,
     owner: member.owner,
     gloryRank: gloryRankOf(member.eternal_glory),

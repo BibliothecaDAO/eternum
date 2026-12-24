@@ -40,6 +40,7 @@ interface SkinFace {
 const GAP = 6;
 const BESIDE_SHELF = 12;
 const RIM_AIR = 3;
+const UNDER_LINE = 5;
 const UNHELD = 0.8;
 const DESKTOP_WIDTH = 430;
 const LAYOUT = {
@@ -47,7 +48,7 @@ const LAYOUT = {
     across: 4,
     card: { height: 76, picture: 34, gap: 1, pad: [2, 6, 2, 6], letters: PLATE_LETTERS.phone.line },
     lock: { size: 15, right: 23, top: 7 },
-    name: { height: 46, title: TYPE.strong, line: PLATE_LETTERS.phone.line },
+    name: { height: 52, title: TYPE.strong, line: PLATE_LETTERS.phone.line },
     army: { height: 28, side: 16 },
     linesInSight: 3,
   },
@@ -176,7 +177,7 @@ const nameLine = (view: Wardrobe, links: SkinsLinks, width: number, screen: Plac
       ),
       actionButton(view.action, links),
     ],
-    { width, height, gap: 10, align: "center", pad: [0, 14, 0, 16] },
+    { width, height, gap: 10, align: "center", pad: [0, 14, UNDER_LINE, 16] },
   );
   return panel({ face: "well", width, height, body: [named] });
 };

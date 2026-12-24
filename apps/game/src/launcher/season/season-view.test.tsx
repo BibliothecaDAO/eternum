@@ -24,7 +24,6 @@ const reads = vi.hoisted(() => ({
   boards: {} as Record<number, unknown>,
   player: null as string | null,
 }));
-// Identity names the past seasons' players; any other ask stays unanswered, its name waiting.
 vi.hoisted(() =>
   vi.stubGlobal("fetch", (input: string | URL | Request) => {
     const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
@@ -41,8 +40,8 @@ vi.hoisted(() =>
       if (roster.fail || asksFailing) return Promise.resolve(new Response("down", { status: 503 }));
       return Promise.resolve(Response.json(rosterAnswer(url)));
     }
-    const accounts = url.searchParams.get("accounts")?.split(",") ?? [];
-    if (!accounts.some((account) => names[account])) return new Promise<Response>(() => {});
+    const accounts = url.searchParams.get("accounts")?.split(",");
+    if (!accounts) return new Promise<Response>(() => {});
     return Promise.resolve(
       Response.json({
         profiles: Object.fromEntries(
@@ -356,6 +355,27 @@ it("rings the pictures on a Glory board by eternal Glory, whatever the season's,
   }
 });
 
+it("numbers a board's rows with Glory alone, a row at 0 keeping its player", async () => {
+  openShard();
+  const members = [
+    { rank: 1, owner: "0x510f", realm: 1, glory: 320 },
+    { rank: 2, owner: SEALED_OWNER, realm: 7, glory: 260 },
+    { rank: 3, owner: "0x6481", realm: 9, glory: 0 },
+  ];
+  roster.byAspect = { 1: { total: 3, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
+  reads.directory = { data: { games: [] }, isError: false, isPending: false };
+  reads.settled = answered([endedRace()]);
+  const { container, unmount } = await mount(1440);
+  try {
+    await openBoard(container);
+    const rows = () => [...container.querySelectorAll('[data-roster="0"] ol > li')].map((row) => row.textContent);
+    const figures = ["1djizus320", "2Volcanic260", "Canzi0"];
+    await vi.waitFor(() => expect(rows()).toEqual(figures.map((row) => `${row}${words.aspectPage.glory}`)));
+  } finally {
+    await unmount();
+  }
+});
+
 it("opens a player from a finished season's board on that season, and comes back to the same board", async () => {
   openShard();
   const members = [
@@ -408,7 +428,9 @@ it("comes back to a player far down the board, and opens it from the top when pr
     scrollBoard(container, 5_000);
     const left = placesInSight(container);
     expect(left).not.toContain(1);
-    press(container.querySelectorAll<HTMLButtonElement>('[data-roster="0"] ol > li button')[4]!);
+    const fifth = () => container.querySelectorAll<HTMLButtonElement>('[data-roster="0"] ol > li button')[4];
+    await vi.waitFor(() => expect(fifth()).toBeDefined());
+    press(fifth()!);
     await vi.waitFor(() => expect(container.querySelector("[data-opened]")).not.toBeNull());
     press(container.querySelector<HTMLElement>("[data-opened]")!);
     await vi.waitFor(() => expect(placesInSight(container)).toEqual(left));

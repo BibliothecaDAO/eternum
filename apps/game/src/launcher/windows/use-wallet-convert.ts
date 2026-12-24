@@ -1,4 +1,3 @@
-import { formatTypedNumber } from "@bibliothecadao/types";
 import {
   CONVERT_MAX_SELLS,
   CONVERT_TARGETS,
@@ -14,7 +13,7 @@ import { useState } from "react";
 
 import type { Holding } from "@/shell/profile/wallet-holdings";
 import { SLIPPAGE_BPS } from "@/shell/shop/pay-tokens";
-import { tokenTextOf } from "@/shell/value/ledger";
+import { tokenBalanceTextOf } from "@/shell/value/ledger";
 import { words } from "@/ui/design-system/kit/words";
 
 type ConvertTarget = (typeof CONVERT_TARGETS)[number];
@@ -32,8 +31,7 @@ interface ConvertSell {
 export const isConvertible = ({ key, address, balance }: Holding) =>
   balance > 0n && BigInt(address) === BigInt(MAINNET_TOKENS[key].address);
 
-const amountIn = (target: ConvertTarget, amount: bigint) =>
-  formatTypedNumber(Number(tokenTextOf(amount, MAINNET_TOKENS[target].decimals)));
+const amountIn = (target: ConvertTarget, amount: bigint) => tokenBalanceTextOf(amount, MAINNET_TOKENS[target].decimals);
 
 export const useWalletConvert = (holdings: readonly Holding[]) => {
   const [target, setTarget] = useState<ConvertTarget>(CONVERT_TARGETS[0]);
