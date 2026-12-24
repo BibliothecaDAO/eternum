@@ -26,6 +26,7 @@ export interface FoundingFacts {
 
 const FOOT = 10;
 const SHEET_ROOM = [6, 6, 6, 6] as const;
+const LINE_SIDES = [0, 8, 0, 8] as const;
 const WIDTH = 440;
 const MARGIN = 16;
 
@@ -75,10 +76,15 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
           { gap: 4 },
         ),
       line !== null &&
-        text(line, TYPE.label, TONE.ink, {
-          align: "center",
-          element: { tag: "p", attributes: { role: "status" } },
-        }),
+        column(
+          [
+            text(line, TYPE.label, TONE.ink, {
+              align: "center",
+              element: { tag: "p", attributes: { role: "status" } },
+            }),
+          ],
+          { pad: LINE_SIDES },
+        ),
       linkWallet && button(words.homeStep.linkWallet, linkWallet, { kind: "quiet", size: "small" }),
     ],
   });
