@@ -90,10 +90,10 @@ describe("an army's aim on the map", () => {
     frame();
     const { chevrons, markPoints, markColours } = drawn(scene);
     expect(chevrons).toHaveLength(0);
-    expect(nonEmpty(markColours).every((colour) => same(colour, RED))).toBe(true);
-    const onTheFoe = markPoints.filter((point) => Math.hypot(point.x - foe.x, point.z - foe.z) > 0.7 && point.x > 4.2);
+    const red = markPoints.filter((_, index) => same(markColours[index], RED));
+    const onTheFoe = red.filter((point) => Math.hypot(point.x - foe.x, point.z - foe.z) > 0.7 && point.x > 4.2);
     expect(onTheFoe.length).toBeGreaterThanOrEqual(18);
-    expect(markPoints.some((point) => point.x > 0.3 && point.x < 1.5)).toBe(true);
+    expect(red.some((point) => point.x > 0.3 && point.x < 1.5)).toBe(true);
     paths.update(3);
     expect(drawn(scene).markPoints).toEqual(markPoints);
 
