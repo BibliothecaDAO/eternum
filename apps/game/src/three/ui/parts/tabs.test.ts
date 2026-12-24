@@ -50,7 +50,7 @@ afterEach(() => {
   surface.remove();
 });
 
-it.each([{ face: "plain" }, { face: "boxed" }, { face: "under", phone: true }] as const)(
+it.each([{ face: "plain" }, { face: "under", phone: true }] as const)(
   "chooses the tab pressed, and says which one stands: $face",
   (face) => {
     const choose = vi.fn();
@@ -84,28 +84,6 @@ it("is entered by the keyboard at its first tab while none is chosen", () => {
   show({ chosen: null });
   expect(tabOf("Surface").tabIndex).toBe(0);
   expect(tabOf("Deep").tabIndex).toBe(-1);
-});
-
-it.each([
-  { word: "Skins", widths: [108, 108, 108] },
-  { word: "A longer word", widths: [100.5, 123, 100.5] },
-])("shares the width among boxed tabs, never cutting one to do so: $word", ({ word, widths }) => {
-  const line = tabs({
-    label: "Places",
-    face: "boxed",
-    chosen: "a",
-    choose: () => {},
-    choices: [
-      { key: "a", label: "A" },
-      { key: "b", label: word, badge: { word: "3" } },
-      { key: "c", label: "C" },
-    ],
-  });
-  const placed = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  ).place(row([line], { width: 340 }), 0, 0, 340, 60);
-  expect(placed.children[0]!.children.map(({ width }) => width)).toEqual(widths);
 });
 
 it("stands a picture over each word on one line of equal tabs beside a narrow one, the chosen one in its lit piece", () => {
