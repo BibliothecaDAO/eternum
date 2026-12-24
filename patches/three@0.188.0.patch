@@ -77,3 +77,35 @@
  
  				for ( const uniform of binding.uniforms ) {
  
+--- a/src/renderers/webgl-fallback/WebGLBackend.js
++++ b/src/renderers/webgl-fallback/WebGLBackend.js
+@@ -1088,10 +1088,12 @@
+ 	draw( renderObject/*, info*/ ) {
+ 
+ 		const { object, pipeline, material, context, hardwareClippingPlanes } = renderObject;
+-		const { programGPU } = this.get( pipeline );
++		const { programGPU, isLinking } = this.get( pipeline );
+ 
+ 		const { gl, state } = this;
+ 
++		if ( isLinking ) this._completeCompile( renderObject, pipeline );
++
+ 		const drawParams = renderObject.getDrawParameters();
+ 
+ 		if ( drawParams === null ) return;
+@@ -1572,6 +1574,15 @@
+ 
+ 			return;
+ 
++		}
++
++		if ( promises !== null ) {
++
++			gl.flush();
++			this.get( pipeline ).isLinking = true;
++
++			return;
++
+ 		}
+ 
+ 		this._completeCompile( renderObject, pipeline );

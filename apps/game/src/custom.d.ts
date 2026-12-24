@@ -29,6 +29,12 @@ declare module "three/src/renderers/common/Bindings.js" {
   }
 }
 
+declare module "three/src/renderers/webgl-fallback/WebGLBackend.js" {
+  export default class WebGLBackend {
+    createRenderPipeline(renderObject: object, promises: Promise<void>[] | null): void;
+  }
+}
+
 declare module "three/src/renderers/common/RenderObject.js" {
   /** What the WebGPU renderer keeps per drawn object and pass; it lives until the object or a material is disposed. */
   export default class RenderObject {
