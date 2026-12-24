@@ -4,7 +4,8 @@ import { bundleForFragments } from "@bibliothecadao/types";
 import { useEffect, useRef } from "react";
 
 import { button, notice, tabs } from "@/three/ui/ui-kit";
-import { image, row } from "@/three/ui/ui-node";
+import { heightWithin } from "@/three/ui/ui-layout";
+import { column, image, row } from "@/three/ui/ui-node";
 import { SEAL_ART_URL } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -18,6 +19,8 @@ import type { ShopView } from "./use-shop-view";
 
 const { SEAL_FRAGMENTS } = nativeFragmentConstants;
 const ART = 116;
+
+const giftNote = () => notice({ face: "soft", tint: "muted", line: words.shop.giftNote });
 
 interface SealWindowProps {
   view: ShopView;
@@ -50,7 +53,7 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
     smallWindow({
       title: sealFor === "gift" ? words.shop.giftPass : words.shop.pass,
       close: onClose,
-      body: (_width, _height, phone) => [
+      body: (width, _height, phone) => [
         sales.me &&
           sales.gift &&
           tabs({
@@ -66,7 +69,7 @@ export const SealWindow = ({ view, sealFor, choose, onClose }: SealWindowProps) 
           }),
         row([image(SEAL_ART_URL, ART)], { justify: "center" }),
         ...rewardRows(purchaseItems({ kind: "seal" }, questBonusPercent)),
-        sealFor === "gift" && notice({ tint: "muted", line: words.shop.giftNote }),
+        sales.gift && (sealFor === "gift" ? giftNote() : column([], { height: heightWithin(giftNote(), width) })),
         sale?.spend &&
           bundle &&
           sellsInDollars &&
