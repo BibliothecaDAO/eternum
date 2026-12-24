@@ -29,6 +29,7 @@ const army = (id: number): ArmyView => ({
   stamina: undefined,
   staminaText: "",
   troops: `${id},000`,
+  side: "own",
   selected: false,
   oathWaiting: false,
   pick: () => {},

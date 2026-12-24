@@ -60,7 +60,13 @@ const oathMarks = (oaths: number): NamedMark[] =>
 export const armyView = (
   army: DockArmy,
   roll: FigureRoll,
-  { selected, oathWaiting, pick, staminaCut }: Pick<ArmyView, "selected" | "oathWaiting" | "pick" | "staminaCut">,
+  {
+    side,
+    selected,
+    oathWaiting,
+    pick,
+    staminaCut,
+  }: Pick<ArmyView, "side" | "selected" | "oathWaiting" | "pick" | "staminaCut">,
 ): ArmyView => {
   const stamina = army.stamina && {
     ...army.stamina,
@@ -78,6 +84,7 @@ export const armyView = (
     troops: formatAmount(army.troops),
     drain: army.drain && drainView(army.drain),
     ethereal: army.ethereal,
+    side,
     selected,
     oathWaiting,
     pick,
@@ -112,7 +119,7 @@ export const useArmySlots = (
   const realmId = realm ? safeInteger(realm.entity_id) : null;
   const deploying = useInFlight("deploy", realmId ?? 0);
   if (!realm || realmId === null) return null;
-  const own = !watching && actor !== null && BigInt(realm.owner) === BigInt(actor);
+  const own = actor !== null && BigInt(realm.owner) === BigInt(actor);
   const pick = openArmy ?? selectArmy;
   const free = ordersAllowed ? openSlotsByStamina(openSlots ?? []) : [];
   const openSlot = (slot: SlotStart): OpenSlotView => {
@@ -134,6 +141,7 @@ export const useArmySlots = (
         .toSorted((left, right) => left.number - right.number)
         .map((army) =>
           armyView(army, roll, {
+            side: own && !watching ? "own" : "none",
             selected: army.explorerId === selectedId,
             oathWaiting: oathWaiting(army.explorerId),
             staminaCut,

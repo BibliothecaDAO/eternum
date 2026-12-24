@@ -47,14 +47,14 @@ const oathMark = (look: HudLook, { icon, label, tip }: NamedMark, size: number):
 
 const markedPortrait = (
   look: HudLook,
-  { icon, number, ethereal, oathWaiting }: ArmyView,
+  { icon, number, ethereal, side, oathWaiting }: ArmyView,
   size: number,
-  { mine, layerAt = "bottomLeft" }: { mine: boolean; layerAt?: "bottomLeft" | "topLeft" },
+  layerAt: "bottomLeft" | "topLeft" = "bottomLeft",
 ): UiBox =>
   stack(
     [
       kitOf(look).portrait(icon ? iconUrl(icon, 128) : null, false, size, {
-        side: mine ? "own" : "none",
+        side,
         initial: String(number ?? ""),
         marks: ethereal === undefined ? undefined : { [layerAt]: layerCorner(ethereal) },
       }),
@@ -148,7 +148,7 @@ const armyToken = (look: HudLook, army: ArmyView, width: number): UiBox => {
   return tokenBox(
     look,
     [
-      markedPortrait(look, army, TOKEN_PORTRAIT, { mine: army.pick !== undefined, layerAt: "topLeft" }),
+      markedPortrait(look, army, TOKEN_PORTRAIT, "topLeft"),
       row([{ ...staminaBar(army.stamina, look), grow: 1 }], { width: barIn(width) }),
       text(army.troops, type.strong, tone.ink, {
         element: { tag: "span", label: `${words.troops} ${army.troops}`, attributes: { role: "img" } },
@@ -161,9 +161,12 @@ const armyToken = (look: HudLook, army: ArmyView, width: number): UiBox => {
       waiting: army.oathWaiting,
       label: army.label,
       press: army.pick,
-      attributes: army.pick
-        ? { "aria-pressed": String(army.selected), ...(army.oathWaiting && { "data-oath-waiting": "" }) }
-        : { role: "group", ...(army.selected && { "data-selected": "" }) },
+      attributes: {
+        "data-side": army.side,
+        ...(army.pick
+          ? { "aria-pressed": String(army.selected), ...(army.oathWaiting && { "data-oath-waiting": "" }) }
+          : { role: "group", ...(army.selected && { "data-selected": "" }) }),
+      },
     },
     width,
   );
@@ -223,7 +226,7 @@ export const armyTray = (look: HudLook, view: PickedArmyView, width: number, max
     body: [
       row(
         [
-          markedPortrait(look, army, TRAY_PORTRAIT, { mine: true }),
+          markedPortrait(look, army, TRAY_PORTRAIT),
           column(
             [
               text(army.label, type.place, tone.ink, {
