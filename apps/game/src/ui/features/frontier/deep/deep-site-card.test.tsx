@@ -977,7 +977,8 @@ it.each([
     );
     act(() => hud.button(words.deep.guardShort)!.click());
     expect(hud.host.textContent).toContain(words.deep.oathReadyGuard);
-    expect(hud.button(words.deep.guardAmount(1))?.disabled).toBe(true);
+    expect(hud.button(words.deep.guardAmount(1))).toBeUndefined();
+    expect(hud.button(words.oathPick.title)?.disabled).toBe(false);
     expect(hud.guard).not.toHaveBeenCalled();
   } finally {
     hud.unmount();

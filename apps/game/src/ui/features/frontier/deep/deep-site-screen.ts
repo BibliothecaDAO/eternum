@@ -480,7 +480,7 @@ const transferPart = (picked: DeepTransferView, look: HudLook): UiBox => {
   return column(
     [
       ...notices.map((line) => kitOf(look).notice({ tint: "warn", line })),
-      ...(oathFirst ? [toldLine(oathFirst, look)] : amountPart(picked, look)),
+      ...(oathFirst ? [kitOf(look).notice({ tint: "warn", line: oathFirst.line })] : amountPart(picked, look)),
     ],
     { gap: 6, element: { tag: "div", attributes: { "data-deep-transfer": want } } },
   );
@@ -527,11 +527,13 @@ interface Foot {
 const transferFoot = (picked: DeepTransferView, look: HudLook): Foot => {
   const { button } = kitOf(look);
   if (picked.kind === "unavailable") return { actions: [button(picked.leaveWord, picked.leave, { kind: "quiet" })] };
-  const { asking, want, leave, verb, send, valid, sending, hasAsked } = picked;
+  const { asking, want, leave, verb, send, valid, sending, hasAsked, oathFirst } = picked;
   if (asking) return {};
+  const cancel = button(words.cancel, leave, { kind: "quiet" });
+  if (oathFirst) return { actions: [cancel, button(words.oathPick.title, oathFirst.swear, { kind: "primary" })] };
   return {
     actions: [
-      button(words.cancel, leave, { kind: "quiet" }),
+      cancel,
       button(verb, send, {
         kind: "primary",
         iconUrl: iconUrl(want === "withdraw" ? "exit" : "defend"),

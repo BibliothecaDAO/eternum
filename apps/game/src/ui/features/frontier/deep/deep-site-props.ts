@@ -78,7 +78,7 @@ export type DeepTransfer = {
     slot: number,
     expectation: ReturnType<typeof troopTransferOutcome>["expectation"],
   ) => Promise<string | null>;
-  onSwear?: () => void;
+  onSwear: () => void;
   onRelics?: () => void;
 };
 
