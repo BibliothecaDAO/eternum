@@ -117,6 +117,7 @@ export class UiCanvas implements UiPainter {
   private move = STILL;
   private drawnStrength = 1;
   private full = false;
+  private hasTurningRing = false;
 
   constructor(
     renderer: UiAtlasRenderer,
@@ -134,6 +135,10 @@ export class UiCanvas implements UiPainter {
     this.ratioNode.value = ratio;
     this.size.value.set(width, height);
     this.origin.value.set(this.snap(left), this.snap(top));
+  }
+
+  get turns(): boolean {
+    return this.hasTurningRing;
   }
 
   paint(draw: (painter: UiPainter) => void): void {
@@ -240,6 +245,7 @@ export class UiCanvas implements UiPainter {
 
   ring(x: number, y: number, ring: UiRing, clip: UiClip): void {
     const box = this.snapped(x, y, ring.width, ring.height);
+    if (ring.turns) this.hasTurningRing = true;
     this.write(
       {
         ...box,
@@ -421,6 +427,7 @@ export class UiCanvas implements UiPainter {
   private fill(draw: (painter: UiPainter) => void): void {
     this.count = 0;
     this.full = false;
+    this.hasTurningRing = false;
     draw(this);
   }
 
