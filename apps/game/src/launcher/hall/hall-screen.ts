@@ -42,7 +42,7 @@ import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
 const GAP = 10;
 const FOOT_WIDTH = { wide: 240, code: 200 } as const;
 const HEAD = {
-  above: 39,
+  above: { none: 3, bronze: 3, silver: 3, gold: 3, violet: 21, legend: 39 },
   below: 20,
   portrait: { ring: 62, room: 122 },
   wings: 12,
@@ -284,7 +284,7 @@ const playerHead = (player: HallPlayer, screen: PlaceScreen): UiBox => {
         { gap: HEAD.signsGap, align: "center" },
       ),
     ],
-    { gap: HEAD.gap, pad: [HEAD.above, 0, HEAD.below, HEAD.wings], align: "center" },
+    { gap: HEAD.gap, pad: [HEAD.above[gloryRank ?? "none"], 0, HEAD.below, HEAD.wings], align: "center" },
   );
 };
 

@@ -123,6 +123,7 @@ import {
 } from "./shared.mjs";
 import { follow, HOME_LINK, openFromHome } from "./home-doors.mjs";
 import { shopShelfStep } from "./shop-shelf.mjs";
+import { shortPageStep } from "./short-page.mjs";
 
 const HOLLOW = layerName(2);
 
@@ -1012,6 +1013,7 @@ export function labCosmeticsSteps() {
     },
     { name: "army-skins", play: readTheArmySkins, watchMs: 0, verify: eachArmySkinSaysHowItIsWorn },
     shopShelfStep,
+    shortPageStep,
     { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
       name: "use-auto",

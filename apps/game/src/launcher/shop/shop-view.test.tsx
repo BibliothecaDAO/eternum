@@ -1044,6 +1044,19 @@ it("tells a player short of the Seal's Fragments what they hold where dollars ar
   expect(page.textContent).not.toContain("$");
 });
 
+it.each([
+  [590, true],
+  [740, false],
+])("takes a code on a phone page %i px high, from the shelf itself: %s", async (height, fromTheShelf) => {
+  vi.stubGlobal("innerHeight", height);
+  playerWith({});
+  const { page } = await openShop("/shop", 360);
+  await settled(() => expect(page.querySelector("[data-shop-gift]")).not.toBeNull());
+  expect(buttonSaying(page, words.sealCode.haveCode)!.closest("[data-shop-page]") !== null).toBe(fromTheShelf);
+  await press(page, words.sealCode.haveCode);
+  await settled(() => expect(dialogIn(page)?.querySelector("[data-code-entry]")).not.toBeNull());
+});
+
 it("sells nothing where the season takes no Fragments, and still takes a code", async () => {
   season.spendsFragments = false;
   const { page } = await openShop();

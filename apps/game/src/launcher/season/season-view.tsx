@@ -41,7 +41,7 @@ export const SeasonView = () => {
   const past = view.state === "race" ? view.past : [];
   usePlaceView((screen) =>
     seasonScreen(
-      { view, feet: place?.feet(screen) ?? [], prize: pools && wholePrizeOf(pools), purse, ways },
+      { view, feetIn: (room) => place?.feet(screen, room) ?? [], prize: pools && wholePrizeOf(pools), purse, ways },
       {
         openBoard: (board) => {
           chooseBoard(board);

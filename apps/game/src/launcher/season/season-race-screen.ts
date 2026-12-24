@@ -2,7 +2,9 @@ import { aspectName } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
 import type { TowerFoot } from "@/three/launcher/season";
+import type { TowersRoom } from "@/three/launcher/season-stand";
 import { outlined, panel, TONE, TYPE } from "@/three/ui/ui-kit";
+import { sizeWithin } from "@/three/ui/ui-layout";
 import { PLATE_LETTERS } from "@/three/ui/ui-look";
 import { column, image, row, text, type UiBox, type UiChildren, type UiTextStyle } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -19,9 +21,11 @@ export interface RaceDoors {
   openResult: () => void;
 }
 
+export type FeetIn = (room: TowersRoom | null) => readonly TowerFoot[];
+
 interface RaceAtRest {
   race: SeasonRace;
-  feet: readonly TowerFoot[];
+  feetIn: FeetIn;
   place: string | null;
   prize: string | null;
 }
@@ -30,9 +34,11 @@ const GAP = 6;
 const STATUS = { width: 250, height: 44 } as const;
 const STATUS_OVER = { ...STATUS, width: 300 } as const;
 const ASPECT = {
-  phone: { emblem: 30, gap: 10, underFoot: 10, inRow: 2, height: 54 },
-  desktop: { emblem: 38, gap: 10, underFoot: 28, inRow: 4, height: 62 },
+  phone: { emblem: 30, gap: 10, inRow: 2, height: 54 },
+  desktop: { emblem: 38, gap: 10, inRow: 4, height: 62 },
 } as const;
+const UNDER_FOOT = { phone: 10, shortPhone: 3, desktop: 28 } as const;
+const SHORT_ROOM = 500;
 const NARROW_PLATE = { under: 172, emblem: 24, gap: 6 } as const;
 const NARROW_PLATE_LONG = { emblem: 22, gap: 4 } as const;
 const LONG_PROGRESS = 100_000;
@@ -46,6 +52,11 @@ const STATUS_WITH_START = 62;
 const START_LINES_WIDTH = 470;
 
 const layoutOf = ({ phone }: PlaceScreen) => (phone ? "phone" : "desktop");
+
+const underFootIn = ({ phone }: PlaceScreen, { top, foot }: PlaceRoom): number => {
+  if (!phone) return UNDER_FOOT.desktop;
+  return foot - top < SHORT_ROOM ? UNDER_FOOT.shortPhone : UNDER_FOOT.phone;
+};
 
 const howToWin = ({ cards }: SeasonRace) =>
   [words.seasonBoard.firstTo(cards[0]!.finishHeight), words.seasonBoard.raise] as const;
@@ -241,12 +252,13 @@ const footPlates = (rest: RaceAtRest, doors: RaceDoors, inside: number, phone: b
 };
 
 const aspectPlates = (
-  { race, feet }: RaceAtRest,
+  { race }: RaceAtRest,
+  feet: readonly TowerFoot[],
   doors: RaceDoors,
   screen: PlaceScreen,
-  { side, inside, lowest }: { side: number; inside: number; lowest: number },
+  { side, inside, lowest, underFoot }: { side: number; inside: number; lowest: number; underFoot: number },
 ): UiBox[] => {
-  const { underFoot, inRow, height } = ASPECT[layoutOf(screen)];
+  const { inRow, height } = ASPECT[layoutOf(screen)];
   const isUnderTowers = feet.length === race.cards.length;
   const share = (inside - GAP * (inRow - 1)) / inRow;
   const width = isUnderTowers && !screen.phone ? ASPECT_PLATE_WIDTH : share;
@@ -266,23 +278,31 @@ const aspectPlates = (
   });
 };
 
-export const raceAtRest = (
-  rest: RaceAtRest,
-  doors: RaceDoors,
-  screen: PlaceScreen,
-  { top, foot }: PlaceRoom,
-): UiChildren => {
+export const raceAtRest = (rest: RaceAtRest, doors: RaceDoors, screen: PlaceScreen, room: PlaceRoom): UiChildren => {
   const { race } = rest;
+  const { top, foot } = room;
   const { side } = placeMeasures(screen.phone);
   const inside = screen.width - side * 2;
   const footTop = foot - FOOT.height;
   const lowest = footTop - GAP - ASPECT[layoutOf(screen)].height;
   const atFoot = footPlates(rest, doors, inside, screen.phone);
+  const status = seasonStatus(race, doors.openPast, screen);
+  const { height } = ASPECT[layoutOf(screen)];
+  const underFoot = underFootIn(screen, room);
+  const feet = rest.feetIn(
+    screen.phone
+      ? {
+          head: top + sizeWithin(status, inside).height,
+          foot: lowest - underFoot,
+          betweenRows: underFoot + height,
+        }
+      : null,
+  );
   return [
-    { ...seasonStatus(race, doors.openPast, screen), offset: [side, top] },
+    { ...status, offset: [side, top] },
     !screen.phone && race.begins && { ...startLines(race), offset: [(screen.width - START_LINES_WIDTH) / 2, top] },
     !screen.phone && race.outcome && winnerLine(race.outcome, { side, inside, top }),
-    ...aspectPlates(rest, doors, screen, { side, inside, lowest }),
+    ...aspectPlates(rest, feet, doors, screen, { side, inside, lowest, underFoot }),
     row([atFoot], { width: screen.width, justify: "center", offset: [0, footTop] }),
   ];
 };

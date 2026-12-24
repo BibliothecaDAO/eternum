@@ -19,7 +19,7 @@ import { PLACE_TITLES } from "../place-titles";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";
-import { SHELF_GAP, shelfRows, type ShopLinks } from "./shop-shelf";
+import { heightToFirstPrices, SHELF_GAP, shelfRows, type ShopLinks } from "./shop-shelf";
 import type { ShopTab, ShopView } from "./use-shop-view";
 
 const SHELF_WIDTH = 700;
@@ -82,16 +82,27 @@ const underSettings = ({ purse, ways }: ShopFrame, ask: () => void, { width, pho
   );
 };
 
-const shelfPlace = (view: ShopView, links: ShopLinks, { width, phone }: PlaceScreen, room: PlaceRoomOnBar): UiBox => {
+const shelfPlace = (
+  view: ShopView,
+  links: ShopLinks,
+  facts: ShopFrame,
+  screen: PlaceScreen,
+  room: PlaceRoomOnBar,
+): UiChildren => {
+  const { width, phone } = screen;
   const { side } = placeMeasures(phone);
   const across = phone ? width - 2 * side : SHELF_WIDTH;
   const inside = across - BESIDE_SHELF;
   const overShelf = [shopTabs(view, phone), ...newsOf(view)].filter((node): node is UiBox => node !== false);
   const taken = overShelf.reduce((sum, node) => sum + sizeWithin(node, across).height + SHELF_GAP, 0);
-  const highest = phone ? room.top + CODE_HEIGHT + STACK_GAP : room.top;
+  const underCode = room.top + CODE_HEIGHT + STACK_GAP;
+  const pricesFoot = taken + RIM_AIR + heightToFirstPrices(view, links, { width: inside, phone });
+  const codeEndsTheShelf = phone && underCode + pricesFoot > room.foot;
+  const highest = phone && !codeEndsTheShelf ? underCode : room.top;
   const top = phone ? Math.max(highest, room.footBehindCrest - TALLEST_ON_PHONE - taken) : highest;
-  const rows = view.state === "ready" ? shelfRows(view, links, { width: inside, phone }) : [];
-  return column(
+  const wares = view.state === "ready" ? shelfRows(view, links, { width: inside, phone }) : [];
+  const rows = codeEndsTheShelf ? [...wares, row([codeButton(links.askCode)], { justify: "center" })] : wares;
+  const shelf = column(
     [
       ...overShelf,
       column(rows, {
@@ -107,16 +118,13 @@ const shelfPlace = (view: ShopView, links: ShopLinks, { width, phone }: PlaceScr
       element: { tag: "section", label: words.app.shop, attributes: { "data-shop-page": "" } },
     },
   );
+  return [shelf, !codeEndsTheShelf && underSettings(facts, links.askCode, screen, room.top)];
 };
 
 export const shopScreen = (view: ShopView, links: ShopLinks, facts: ShopFrame, screen: PlaceScreen): UiBox => {
   if (view.closedLine !== null) return shopSaying(closedShop(view.closedLine, links.askCode), facts, screen);
   if (view.state === "loading") return loadingShop(facts, screen);
-  return shopPlace(
-    facts,
-    (room) => [shelfPlace(view, links, screen, room), underSettings(facts, links.askCode, screen, room.top)],
-    screen,
-  );
+  return shopPlace(facts, (room) => shelfPlace(view, links, facts, screen, room), screen);
 };
 
 export const loadingShop = (facts: ShopFrame, screen: PlaceScreen): UiBox =>

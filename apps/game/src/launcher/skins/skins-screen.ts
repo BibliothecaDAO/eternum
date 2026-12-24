@@ -9,6 +9,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, type PlaceRoom } from "../place-frame";
 import { PLACE_TITLES } from "../place-titles";
 import { ISLANDS_PATH } from "../places-route";
+import { shelfHead } from "../shelf-head";
 import type { Purse } from "../use-purse";
 import { heightOfWholeRows } from "../whole-rows";
 import type { ArmySkinChoice, SkinAction, SkinCard, SkinsView } from "./use-skins-view";
@@ -43,6 +44,7 @@ const BESIDE_SHELF = 12;
 const RIM_AIR = 3;
 const UNDER_LINE = 5;
 const UNHELD = 0.8;
+const NEXT_ROW_IN_SIGHT = 34;
 const DESKTOP_WIDTH = 430;
 const LAYOUT = {
   phone: {
@@ -50,7 +52,6 @@ const LAYOUT = {
     card: { height: 76, picture: 34, gap: 1, pad: [2, 6, 2, 6], letters: PLATE_LETTERS.phone.line },
     lock: { size: 15, right: 23, top: 7 },
     name: { height: 52, title: TYPE.strong, line: PLATE_LETTERS.phone.line },
-    army: { height: 28, side: 16 },
     linesInSight: 3,
   },
   desktop: {
@@ -58,7 +59,6 @@ const LAYOUT = {
     card: { height: 136, picture: 72, gap: 4, pad: [0, 8, 0, 8], letters: PLATE_LETTERS.desktop.line },
     lock: { size: 18, right: 28, top: 10 },
     name: { height: 60, title: TYPE.strong, line: PLATE_LETTERS.desktop.line },
-    army: { height: 34, side: 16 },
     linesInSight: Infinity,
   },
 } as const;
@@ -126,31 +126,26 @@ const cardLines = (skins: readonly SkinFace[], width: number, screen: PlaceScree
   );
 };
 
-const armyHead = (width: number, screen: PlaceScreen): UiBox => {
-  const { height, side } = layoutOf(screen).army;
-  const letters = screen.phone ? TYPE.placeLeast : TYPE.placeFar;
-  const said = text(words.armySkins.title, letters, TONE.ink, { lines: 1, element: { tag: "h2" } });
-  return panel({
-    key: "army",
-    face: "well",
-    width,
-    height,
-    body: [row([said], { width, height, pad: [0, side, 0, side], align: "center" })],
-  });
+const heightInSight = (rows: readonly UiBox[], width: number, room: number): number => {
+  const whole = heightOfWholeRows(rows, { width, gap: GAP, room });
+  const isAll = whole === heightOfWholeRows(rows, { width, gap: GAP, room: Infinity });
+  return isAll ? whole : Math.min(room, whole + NEXT_ROW_IN_SIGHT);
 };
 
 const shelf = (view: Wardrobe, width: number, room: number, screen: PlaceScreen): UiBox => {
   const inside = width - RIM_AIR - BESIDE_SHELF;
   const castles = cardLines(view.cards.map(castleFace), inside, screen);
-  const rows = [...castles, armyHead(inside, screen), ...cardLines(view.armySkins.map(armyFace), inside, screen)];
+  const rows = [
+    ...castles,
+    shelfHead({ key: "army", title: words.armySkins.title }, inside, screen),
+    ...cardLines(view.armySkins.map(armyFace), inside, screen),
+  ];
   const inSight = rows.slice(0, layoutOf(screen).linesInSight + 1);
   return column(rows, {
     width,
     gap: GAP,
     pad: [RIM_AIR, BESIDE_SHELF, RIM_AIR, RIM_AIR],
-    scroll: {
-      maxHeight: RIM_AIR * 2 + heightOfWholeRows(inSight, { width: inside, gap: GAP, room: room - RIM_AIR * 2 }),
-    },
+    scroll: { maxHeight: RIM_AIR * 2 + heightInSight(inSight, inside, room - RIM_AIR * 2) },
   });
 };
 
@@ -229,7 +224,7 @@ const accountNotice = (
   });
 
 const wardrobe = (view: Wardrobe, links: SkinsLinks, screen: PlaceScreen, room: PlaceRoom): UiBox => {
-  const { side } = placeMeasures(screen.phone);
+  const { side, leastInSight } = placeMeasures(screen.phone);
   const width = screen.phone ? screen.width - side * 2 : DESKTOP_WIDTH;
   const { action } = view;
   const above = column(
@@ -240,7 +235,7 @@ const wardrobe = (view: Wardrobe, links: SkinsLinks, screen: PlaceScreen, room: 
     ],
     { width, gap: GAP },
   );
-  const forShelf = room.foot - room.top - heightWithin(above, width) - GAP;
+  const forShelf = room.foot - room.top - leastInSight - heightWithin(above, width) - GAP;
   const whole = column([above, shelf(view, width, forShelf, screen)], {
     width,
     gap: GAP,

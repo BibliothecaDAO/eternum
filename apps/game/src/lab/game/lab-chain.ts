@@ -411,6 +411,7 @@ const answerLabPlayer = (
     createInvite: async () => ({ code: `lab-aspect-${LAB_GAME.gameId}`, aspect: 1 }),
     sharePosted: async () => undefined,
     inviteClaimOpen: async () => false,
+    invitedFriends: async () => ({ friends: [], leader: null }),
     getOrderIntent: async () => ({ order: null, members: {} }),
     addOpeningProgress: labOpeningProgress,
     getNotificationPreferences: async () => labNotificationPreferences(),

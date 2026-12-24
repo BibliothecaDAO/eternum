@@ -1,10 +1,12 @@
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { formatOrdinal, gloryTiers, orders } from "@bibliothecadao/types";
+import sharp from "sharp";
 import { beforeAll, expect, it } from "vitest";
 
 import { picturesCutByTheirList } from "@/testing/cut-pictures";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { WAYS } from "@/testing/place-ways";
+import { rankRing } from "@/three/constants/kit-pictures";
 
 import { hallScreen } from "./hall-screen";
 import type { HallPlayer } from "./use-hall-you";
@@ -31,6 +33,15 @@ const playerInSeason = (gloryRank: HallPlayer["gloryRank"], order: HallPlayer["o
   glory: "2,430",
   realm: { name: canonicalRealm(1).name, rank: null },
 });
+const airOverRings = new Map<string, number>();
+const measureAirOver = async (url: string) => {
+  const { data, info } = await sharp(`public${url.split("?")[0]}`)
+    .extractChannel("alpha")
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const firstDrawn = data.findIndex((alpha) => alpha > 8);
+  airOverRings.set(url, Math.floor(firstDrawn / info.width) / info.height);
+};
 const NO_LINKS = {
   open: () => {},
   showRealms: () => {},
@@ -42,7 +53,10 @@ const NO_LINKS = {
   check: () => {},
 };
 
-beforeAll(giveTestPageAnInterfaceSurface);
+beforeAll(async () => {
+  giveTestPageAnInterfaceSurface();
+  await Promise.all(gloryTiers.map(({ id }) => measureAirOver(rankRing(id, "large"))));
+});
 
 it.each(
   gloryTiers.flatMap(({ id: rank }) =>
@@ -58,5 +72,5 @@ it.each(
     { purse: null, ways: WAYS },
     screen,
   );
-  expect(picturesCutByTheirList(hall, screen)).toEqual([]);
+  expect(picturesCutByTheirList(hall, screen, (url) => airOverRings.get(url) ?? 0)).toEqual([]);
 });
