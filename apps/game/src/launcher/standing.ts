@@ -45,11 +45,8 @@ const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {
   founding: ["gate"],
 };
 const neighboursOf = (name: PlaceName): readonly PlaceName[] => NEIGHBOURS[name] ?? [];
-const OPENING_PLACES: readonly PlaceName[] = [
-  "home",
-  ...neighboursOf("home"),
-  ...neighboursOf("home").flatMap(neighboursOf),
-];
+const ENTRANCES: readonly PlaceName[] = ["home", ...neighboursOf("home")];
+const OPENING_PLACES: readonly PlaceName[] = [...new Set([...ENTRANCES, ...ENTRANCES.flatMap(neighboursOf)])];
 const OPENING_SHARE = { begun: 0.2, places: 0.75, match: 0.05 } as const;
 
 type PlaceTrouble = "blocked" | "failed";
@@ -106,8 +103,7 @@ const openLauncher = (): Promise<Launcher> => {
   return launcher;
 };
 
-const opensTheLauncher = (name: PlaceName): boolean =>
-  !useStandingPlace.getState().opened && OPENING_PLACES.includes(name);
+const opensTheLauncher = (name: PlaceName): boolean => !useStandingPlace.getState().opened && ENTRANCES.includes(name);
 
 const othersOf = (name: PlaceName): PlaceName[] => OPENING_PLACES.filter((place) => place !== name);
 

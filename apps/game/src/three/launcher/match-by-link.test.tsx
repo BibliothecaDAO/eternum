@@ -47,6 +47,7 @@ it("waits for Home on the drawn mist, not on the opening screen, after a match i
   const { page } = await openLauncherPage(places, { at: GATE, width: 390 });
   await vi.waitFor(() => expect(loadsGate).toHaveBeenCalled());
   expect(document.documentElement.dataset.bootCover).toBe("opening");
+  expect(loadsHome).not.toHaveBeenCalled();
   await act(async () => openMatchGate());
   await act(async () => exitMatch());
   await vi.waitFor(() => expect(loadsHome).toHaveBeenCalled());
