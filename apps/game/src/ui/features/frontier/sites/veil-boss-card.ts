@@ -1,7 +1,7 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeRingConstants as rules, type VeilBossStanding } from "@bibliothecadao/eternum/game-client";
@@ -29,10 +29,19 @@ export const bossPowerLine = ({ kind, now }: VeilBossWorths, openHelp: () => voi
   );
 };
 
+export const bossToday = ({ kind, now }: VeilBossWorths, look: HudLook): UiNode[] => [
+  kitOf(look).chip(words.veilBoss.powerOf[kind](now.power), { iconUrl: iconUrl("skull"), tint: "gold" }),
+  kitOf(look).chip(formatExact(now.fragments), {
+    iconUrl: iconUrl("fragment"),
+    label: sharedWords.fragments.other,
+    tint: "good",
+  }),
+];
+
 export const bossWorths = (
   { kind, now, most }: VeilBossWorths,
   standing: { art: IconMeaning; troops: number },
-  openHelp: () => void,
+  openHelp: (() => void) | undefined,
   look: HudLook,
 ): UiBox => {
   const { type, tone } = look;
@@ -64,7 +73,7 @@ export const bossWorths = (
       { value: worth.most, label: words.veilBoss.most, tint: "muted", strong: true },
     ],
     heads: {
-      title: row([text(VEIL_BOSSES[kind].name, type.label, tone.muted), helpButton(openHelp, look)], {
+      title: row([text(VEIL_BOSSES[kind].name, type.label, tone.muted), openHelp && helpButton(openHelp, look)], {
         gap: 8,
         align: "center",
       }),
@@ -90,7 +99,7 @@ const BOSS_FACTS: readonly { sign: IconMeaning; line: string }[] = [
   { sign: "flag", line: words.veilBoss.outpost },
 ];
 
-export const bossHelp = (close: () => void, { look, width, height }: FrameSpace): UiBox =>
+export const bossHelp = (close: () => void, today: UiChildren, { look, width, height }: FrameSpace): UiBox =>
   kitOf(look).frame({
     title: TARGET_MARKS.VeilBoss.word,
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
@@ -99,13 +108,16 @@ export const bossHelp = (close: () => void, { look, width, height }: FrameSpace)
     attributes: { "data-kit-sheet": "" },
     body: [
       column(
-        BOSS_FACTS.map(({ sign, line }) =>
-          kitOf(look).listRow({
-            key: sign,
-            lead: [image(iconUrl(sign), SIGN)],
-            title: kitOf(look).paragraph({ parts: [line] }),
-          }),
-        ),
+        [
+          ...today,
+          ...BOSS_FACTS.map(({ sign, line }) =>
+            kitOf(look).listRow({
+              key: sign,
+              lead: [image(iconUrl(sign), SIGN)],
+              title: kitOf(look).paragraph({ parts: [line] }),
+            }),
+          ),
+        ],
         { gap: 8 },
       ),
     ],

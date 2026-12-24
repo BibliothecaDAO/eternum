@@ -23,10 +23,12 @@ import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import type { ArmyStaminaCosts } from "../deploy/troop-figures";
 import type { Cost } from "../hud/army-order";
 import type { UnitDetailsSubject } from "../troops/unit-details";
+import { fightFigures } from "./fight-figures";
 import { attackStamina, fightArena, fightPortrait, spoilsRow } from "./fight-screen";
 import type { SiteFight } from "./site-card-plan";
+import { isLowFight, lowFightCard } from "./low-fight-card";
 import { attackTargetName, TARGET_MARKS } from "./site-marks";
-import { bossPowerLine, bossWins, bossWorths, type VeilBossWorths } from "./veil-boss-card";
+import { bossPowerLine, bossToday, bossWins, bossWorths, type VeilBossWorths } from "./veil-boss-card";
 
 export type SiteVerb = SiteOrder | { kind: "pickArmy" };
 
@@ -111,12 +113,9 @@ const siteWord = ({ site, beast }: SiteCard): string => attackTargetName(site, b
 export const siteTitle = (card: SiteCard): string =>
   card.name ? words.siteTitle(card.name, siteWord(card), card.beast?.name) : siteWord(card);
 
-export const siteCard = (
-  card: SiteCard,
-  bane: BaneCut | null,
-  openHelp: () => void,
-  { look, width, height }: FrameSpace,
-): UiBox => {
+export const siteCard = (card: SiteCard, bane: BaneCut | null, openHelp: () => void, space: FrameSpace): UiBox => {
+  const { look, width, height } = space;
+  if (isLowFight(look, card.verb)) return lowSiteFight(card, openHelp, space);
   const facing = fightOfCard(card);
   const guarded = bane !== null && typeof card.guard === "number" ? bane : undefined;
   const foot = siteVerbFoot(card.verb, {
@@ -158,6 +157,53 @@ export const siteCard = (
     note: winsBesideAttack ?? ((besideAttack && result) || foot.note),
     actions: foot.actions,
   });
+};
+
+const lowSiteFight = (card: SiteCard, openHelp: () => void, space: FrameSpace): UiBox => {
+  const { look } = space;
+  const facing = fightOfCard(card);
+  const { line, actions } = siteVerbFoot(card.verb, {
+    site: siteWord(card),
+    onRealm: card.pay && isCutShort(card.pay) ? card.onRealm : undefined,
+    look,
+  });
+  const lines = [
+    card.straggler && ruleLine(stragglerLine(card.straggler), look),
+    card.receipt?.(look),
+    isArmyLost(facing) && slotRestartLine(look),
+    line,
+  ].filter(Boolean);
+  const category = enemyOf(card);
+  const art = guardIconOf(card);
+  return lowFightCard(
+    {
+      label: siteTitle(card),
+      name: card.name ?? siteWord(card),
+      portrait: {
+        art,
+        category,
+        beast: card.beast !== undefined,
+        details: enemyDetails({ ...card, enemyCategory: category, guardIcon: art, figures: card.figures }),
+      },
+      under: card.boss ? bossToday(card.boss, look) : [rewardOf(card, isShortOfClearing(facing), look)],
+      more: card.boss && { label: TARGET_MARKS.VeilBoss.word, open: openHelp },
+      lines: lines.length > 0 ? [column(lines, { gap: 8 })] : [],
+      result: lowResult(facing, true, look),
+      actions,
+      close: card.onClose,
+    },
+    space,
+  );
+};
+
+export const lowResult = (facing: Facing | undefined, siteGuard: boolean, look: HudLook): UiBox | null => {
+  if (!facing) return null;
+  const { taken, lost } = fightFigures(facing.army.troops, armyLeft(facing));
+  return spoilsRow([
+    outcomeLine(facing, siteGuard, look),
+    taken !== undefined && kitOf(look).chip(taken, { iconUrl: iconUrl(facing.army.art), label: lost, tint: "bad" }),
+    facing.fight.assumesRefill && text(words.fight.withRefill, look.type.label, look.tone.muted),
+  ]);
 };
 
 const pickArmyLine = ({ type, tone }: HudLook): UiNode =>
@@ -345,6 +391,14 @@ const standingHead = (card: SiteCard, bane: BaneCut | undefined, openHelp: () =>
   card.boss
     ? bossWorths(card.boss, { art: guardIconOf(card), troops: card.guard ?? card.boss.now.troops }, openHelp, look)
     : guardHead(card, bane, look);
+
+export const bossMovedToHelp = (card: SiteCard, look: HudLook): UiChildren =>
+  card.boss && isLowFight(look, card.verb)
+    ? [
+        bossWorths(card.boss, { art: guardIconOf(card), troops: card.guard ?? card.boss.now.troops }, undefined, look),
+        bossWins(card.boss, look),
+      ]
+    : [];
 
 const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): UiBox => {
   const { type, tone } = look;

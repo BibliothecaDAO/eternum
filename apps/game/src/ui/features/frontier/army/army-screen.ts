@@ -27,6 +27,7 @@ import { reachMark } from "../depth-art";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import { relicDock, type RelicDockView } from "../relics/relic-dock-screen";
 import { combatMarkOf } from "../sites/combat-mark";
+import { lowFightCard } from "../sites/low-fight-card";
 import { unitDetailsTip } from "../troops/unit-details-screen";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { deepPoison } from "./deep-poison-screen";
@@ -60,6 +61,7 @@ export interface ArmyPanelView {
   fillRelics?: (look: HudLook) => UiNode;
   receipt?: (look: HudLook) => UiNode;
   combat?: (space: FrameSpace) => UiChildren;
+  fight?: { opens: boolean; result: (look: HudLook) => UiNode | null; more: () => void };
   asking?: { busy: boolean; remove: () => void; cancel: () => void };
   note?: (look: HudLook) => UiNode | undefined;
   foot: (look: HudLook) => UiChildren;
@@ -71,6 +73,7 @@ const PORTRAIT = { wide: 52, narrow: 44 } as const;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
+  if (view.fight?.opens && look.phone) return lowArmyFight(view, view.fight, space);
   const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
   const combat = view.asking ? undefined : view.combat?.(space);
@@ -86,6 +89,26 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
     note: view.asking ? undefined : view.note?.(look),
     actions: view.asking ? undefined : view.foot(look),
   });
+};
+
+const lowArmyFight = (view: ArmyPanelView, fight: NonNullable<ArmyPanelView["fight"]>, space: FrameSpace): UiBox => {
+  const { look } = space;
+  const { art, category } = view.army;
+  return lowFightCard(
+    {
+      label: view.label,
+      name: view.label,
+      portrait: { art, category, details: view.unit },
+      under: [view.owner && ownerName(view.owner, look)],
+      more: { label: words.unitDetails.oaths, open: fight.more },
+      lines: [],
+      result: fight.result(look),
+      actions: view.foot(look),
+      attributes: { "data-army-side": view.side ?? "" },
+      close: view.close,
+    },
+    space,
+  );
 };
 
 const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: FrameSpace, inner: number): UiBox => {
@@ -108,20 +131,20 @@ const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: F
   );
 };
 
-const ownerLine = (
-  { reading, nameAspect, aspect, sealed, seat }: ArmyOwner,
-  side: Side | null,
-  look: HudLook,
-): UiBox => {
+const ownerName = ({ reading, nameAspect, sealed }: ArmyOwner, look: HudLook): UiNode =>
+  kitOf(look).name({
+    ...writtenPlayerName(reading),
+    tint: nameAspect === null ? look.tone.ink : look.aspect[nameAspect],
+    seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
+  });
+
+const ownerLine = (owner: ArmyOwner, side: Side | null, look: HudLook): UiBox => {
+  const { reading, aspect, seat } = owner;
   const { type, tone } = look;
   return row(
     [
       seat && seatMark(seat, reading.text, look),
-      kitOf(look).name({
-        ...writtenPlayerName(reading),
-        tint: nameAspect === null ? tone.ink : look.aspect[nameAspect],
-        seal: sealed ? { iconUrl: iconUrl("final-seal"), label: words.shop.sealHolder } : undefined,
-      }),
+      ownerName(owner, look),
       aspect !== null && image(iconUrl(aspectMeaning(aspect)), 18),
       aspect !== null && text(aspectName(aspect), type.label, tone.muted),
       relation(side, look),
