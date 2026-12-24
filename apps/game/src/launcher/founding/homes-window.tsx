@@ -1,7 +1,7 @@
 import { aspectName, aspects, type AspectId, catalogOrder } from "@bibliothecadao/types";
 import { useState } from "react";
 
-import { button, icon, listRow, read, tabs, typingField } from "@/three/ui/ui-kit";
+import { icon, listRow, read, tabs, typingField } from "@/three/ui/ui-kit";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -64,7 +64,6 @@ export const HomesWindow = ({ homes, chosen, onPick, onClose }: HomesWindowProps
         found.length === 0 && read(words.homeStep.noMatch),
         ...found.map((home) => homeRow(home, chosen, onPick)),
       ],
-      actions: [button(words.close, onClose)],
     }),
   );
   return null;
