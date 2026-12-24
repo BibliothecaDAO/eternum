@@ -20,7 +20,7 @@ import {
   type SocialProvider,
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
-import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
+import type { AttackRefusal, CombatMark, Land, QuestRewardOverflow } from "@bibliothecadao/eternum";
 import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
 import {
   nativeFragmentConstants,
@@ -965,6 +965,13 @@ const QUEST_BONUS_HOLDERS = {
 } as const satisfies Record<QuestBonusSource, string>;
 
 const boonOnItsDay = (name: string, figure: string, percent: number) => `${name}: ${figure} ${formatExact(percent)}%`;
+const lostReward = ({ labor, essence }: QuestRewardOverflow): string =>
+  [
+    labor > 0 ? `${formatExact(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
+    essence > 0 ? `${formatExact(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(" and ");
 const DAY_BANNER_WORDS = {
   today: "Today",
   quest: "Quest",
@@ -1005,13 +1012,9 @@ const DAY_BANNER_WORDS = {
         ? `+${formatExact(min)}–${formatExact(max)}`
         : `Up to +${formatExact(max)}`,
   questFragmentDrip: (drip: { min: number; max: number }) => `${DAY_BANNER_WORDS.fragmentReward(drip)} / quest`,
-  storageOverflow: ({ labor, essence }: { labor: number; essence: number }) => {
-    const lost = [
-      labor > 0 ? `${formatExact(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
-      essence > 0 ? `${formatExact(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
-    ].filter((part): part is string => part !== null);
-    return `Storage full: lose ${lost.join(" and ")}`;
-  },
+  storageOverflow: (lost: QuestRewardOverflow) => `Storage full: lose ${lostReward(lost)}`,
+  upgradeBeforeClaim: (level: string, lost: QuestRewardOverflow) =>
+    `${CASTLE_UPGRADE_WORDS.upgradeTo(level)} first, or lose ${lostReward(lost)}.`,
 } as const;
 /** What a moment's one line needs from the game's rules; the caller reads them, the line only names them. */
 export interface OpeningRules {
