@@ -905,7 +905,14 @@ const LabBuildingCard = ({ building }: { building: keyof typeof LAB_BUILDINGS })
         fix: () => undefined,
         perHour: () => undefined,
         onResearch: noop,
-        removal: { asking: false, busy: false, refund: 1_500, ask: noop, keep: noop, remove: noop },
+        removal: {
+          asking: false,
+          busy: false,
+          refund: { back: 1_500, storageFull: false },
+          ask: noop,
+          keep: noop,
+          remove: noop,
+        },
       }}
       onClose={noop}
     />

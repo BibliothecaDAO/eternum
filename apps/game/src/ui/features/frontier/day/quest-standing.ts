@@ -8,13 +8,13 @@ export type QuestStanding = "running" | "completed" | "collected";
 
 interface StandingLook {
   tone: keyof HudLook["tone"];
-  badge: "count" | IconMeaning;
+  badge: "count" | "claim" | IconMeaning;
   waits: boolean;
 }
 
 export const QUEST_STANDINGS = {
   running: { tone: "rim", badge: "count", waits: false },
-  completed: { tone: "good", badge: "check", waits: true },
+  completed: { tone: "good", badge: "claim", waits: true },
   collected: { tone: "gold", badge: "check", waits: false },
 } as const satisfies Record<QuestStanding, StandingLook>;
 

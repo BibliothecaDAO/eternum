@@ -1,4 +1,5 @@
 import { blocked, completed, failed } from "./evidence.mjs";
+import { outlineAcross } from "./outline-row.mjs";
 
 /**
  * The in-game HUD's layout as a page draws it, every mode's, and the one judgement of it: the playtest reads it on a
@@ -46,6 +47,7 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
     element.className.split(" ").find((name) => name.startsWith("ui-")) ||
     element.tagName.toLowerCase();
   const parts = {};
+  const outlineAcross = ${outlineAcross};
   const covered = [];
   for (const element of outermost) {
     let name = nameOf(element);
@@ -55,7 +57,11 @@ export const HUD_LAYOUT_EXPRESSION = `JSON.stringify((() => {
       const at = shown(control) && inView(control);
       if (!at) continue;
       const y = (at.top + at.bottom) / 2;
-      const points = [[at.left + 3, y], [(at.left + at.right) / 2, y], [at.right - 3, y]];
+      const whole = control.getBoundingClientRect();
+      const outline = outlineAcross(getComputedStyle(control).clipPath, y - whole.top);
+      const left = outline ? Math.max(at.left, whole.left + outline.left) : at.left;
+      const right = outline ? Math.min(at.right, whole.left + outline.right) : at.right;
+      const points = [[left + 3, y], [(left + right) / 2, y], [right - 3, y]];
       const reached = points.every(([x, py]) => {
         const hit = document.elementFromPoint(x, py);
         return hit === control || control.contains(hit);

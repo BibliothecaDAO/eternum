@@ -1,4 +1,4 @@
-import { type AspectId, type GloryTier, type RankedWords } from "@bibliothecadao/types";
+import { type AspectId, type RankedWords } from "@bibliothecadao/types";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { realmPaintingKind } from "@/ui/design-system/home-icons";
 
@@ -54,7 +54,6 @@ export interface ArmyPlate {
   relation: Side;
   owner: string;
   ownerAspect?: AspectId;
-  gloryTier?: GloryTier;
   homeName: string;
   troops: PlateTroops;
   /** Its stamina; absent when it is not known. */
@@ -76,7 +75,6 @@ export interface StructurePlate {
   /** Whose it is; empty while its owner's name is unknown. */
   owner: string;
   ownerAspect?: AspectId;
-  gloryTier?: GloryTier;
   /** The standing guard species, shown as the title above its strength. */
   beast?: string;
   /** A realm's or a hyperstructure's own name; else its kind's ("Camp", "Rift"). */
@@ -204,7 +202,7 @@ export const buildStructurePlate = (
     | "realmAspect"
     | "realmSkin"
     | "battleTimerLeft"
-  > & { watched?: SeatSide | null; frontier: boolean; gloryTier?: GloryTier },
+  > & { watched?: SeatSide | null; frontier: boolean },
   nowSeconds = 0,
   reward?: PlateReward,
 ): StructurePlate => {
@@ -225,7 +223,6 @@ export const buildStructurePlate = (
     kind: "structure",
     relation: sideOf(structure),
     owner: ownerOf(structure.owner),
-    ...(structure.gloryTier && { gloryTier: structure.gloryTier }),
     beast: structure.frontierBeast?.name,
     name: named
       ? structure.structureName.trim()
@@ -283,7 +280,6 @@ export const buildArmyPlate = (
     watched?: SeatSide | null;
     frontier: boolean;
     aspect: AspectId | null;
-    gloryTier?: GloryTier;
   },
   homeName: string,
   /** The stamina one explore costs: a segment of its bar. */
@@ -292,7 +288,6 @@ export const buildArmyPlate = (
   kind: "army",
   relation: sideOf(army),
   owner: ownerOf(army.owner),
-  ...(army.gloryTier && { gloryTier: army.gloryTier }),
   homeName,
   troops: { type: plateTroopType(army.category), tier: tierOf(army.tier, army.frontier), count: army.troopCount },
   stamina:

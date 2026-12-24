@@ -156,7 +156,7 @@ describe("the quest's reward and orb", () => {
       standing: "completed",
       color: LOOK.tone.good,
       waits: true,
-      badge: { icon: "check" },
+      badge: { value: words.dayBanner.claim },
     });
 
     const [key, progress] = [...game.store.entries("QuestProgress")].find(

@@ -138,6 +138,21 @@ it.each([words.shop.tabs.packs, words.shop.tabs.fragments, words.shop.tabs.items
   },
 );
 
+it("keeps the tabs above the list that scrolls", async () => {
+  const { page } = await openShop();
+  const scrollers = [...shelf(page).querySelectorAll<HTMLElement>("*")].filter(
+    ({ style }) => style.overflow === "clip",
+  );
+  const isInList = (inside: Element) => scrollers.some((scroller) => scroller.contains(inside));
+  const tab = [...shelf(page).querySelectorAll('[role="tab"]')].find(
+    ({ textContent }) => textContent === words.shop.tabs.packs,
+  )!;
+  const code = [...shelf(page).querySelectorAll("button")].find(
+    ({ textContent }) => textContent === words.sealCode.haveCode,
+  )!;
+  expect([isInList(tab), isInList(code)]).toEqual([false, true]);
+});
+
 it("buys an item with the player's own signer, says it was bought, and counts what the game then holds", async () => {
   settles({ status: "SUCCEEDED" });
   const buy_item = vi.fn().mockResolvedValue({ transaction_hash: "0x3" });

@@ -1,3 +1,5 @@
+import { isCoarsePointer } from "@/utils/pointer";
+
 import { overTheirFrame } from "./ui-frame";
 import type { UiPlaced } from "./ui-layout";
 import { column, type UiElement, type UiInput, type UiMove, type UiNode, type UiSlider } from "./ui-node";
@@ -58,6 +60,7 @@ interface Frame {
 }
 
 export class UiMirror {
+  private readonly byFinger = isCoarsePointer();
   private readonly placedOf = new WeakMap<Element, UiPlaced>();
   private readonly written = new WeakMap<Element, Written>();
   private readonly scrolled = new Map<string, { element: HTMLElement; pinned: HTMLElement | null }>();
@@ -172,18 +175,25 @@ export class UiMirror {
     element.remove();
   }
 
+  private pressedIn(placed: UiPlaced): UiPlaced {
+    const { node, y, height } = placed;
+    const least = node.kind === "box" && this.byFinger ? (node.leastPress ?? 0) : 0;
+    return height < least ? { ...placed, y: y - (least - height) / 2, height: least } : placed;
+  }
+
   private write(element: HTMLElement, placed: UiPlaced, frame: Frame): void {
+    const area = this.pressedIn(placed);
     this.placedOf.set(element, placed);
     this.byId.set(placed.id, element);
     this.writeStyle(
       element,
-      `${styleOf(placed)};left:${placed.x - frame.x}px;top:${placed.y - frame.y}px;width:${placed.width}px;height:${placed.height}px;${pressAreaOf(placed)}${cssOf(frame.untouched ? UNTOUCHED : {})}`,
+      `${styleOf(placed)};left:${area.x - frame.x}px;top:${area.y - frame.y}px;width:${area.width}px;height:${area.height}px;${pressAreaOf(area)}${cssOf(frame.untouched ? UNTOUCHED : {})}`,
     );
     this.writeAttributes(element, attributesOf(element, placed));
     element.onclick = clickOf(placed.node.element, () => this.press(placed));
     if (placed.node.kind === "input") return this.writeTyped(element as HTMLInputElement, placed.node);
     if (placed.node.kind === "slider") return writeSlid(element as HTMLInputElement, placed.node);
-    const inside = { x: placed.x, y: placed.y, untouched: isUntouched(placed, frame.untouched) };
+    const inside = { x: area.x, y: area.y, untouched: isUntouched(placed, frame.untouched) };
     if (placed.node.kind === "text") {
       return this.writeText(element, placed.node.text);
     }

@@ -120,6 +120,7 @@ export interface UiBox extends UiPlacement {
   untouched?: boolean;
   runsOut?: number;
   sent?: UiBox;
+  leastPress?: number;
 }
 
 export interface UiText extends UiPlacement {
@@ -139,6 +140,7 @@ export interface UiImage extends UiPlacement {
   width: number;
   height: number;
   radius?: number;
+  cut?: number;
   opacity?: number;
   fill?: boolean;
   focus?: readonly [across: number, down: number];

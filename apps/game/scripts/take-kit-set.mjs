@@ -2,12 +2,15 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { format } from "prettier";
+import sharp from "sharp";
 
 const STATES = ["rest", "hover", "pressed", "chosen", "off", "mask"];
 const ALWAYS_WORN = ["close"];
 const PLACES = ["back", "chat", "quest", "season", "settings", "shop", "skins"];
 const PICTURES = ["coins", ...PLACES.map((place) => `place-${place}`)];
 const SIGN = "sign-rest";
+const SMALL_RING = /^rank[a-z]+small-rest$/;
+const SMALL_RING_PX = 292;
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pictures = join(app, "public/images/kit");
@@ -24,6 +27,8 @@ const iconsFile = join(app, "asset-sources/facets/semantic-map.json");
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const write = async (file, value) =>
   writeFileSync(file, await format(JSON.stringify(value), { parser: "json", printWidth: 120 }));
+const inItsSize = (name, picture) =>
+  SMALL_RING.test(name) ? sharp(picture).resize({ width: SMALL_RING_PX }).webp({ quality: 92 }).toBuffer() : picture;
 const isDrawn = (name) => existsSync(join(from, `${name}.webp`));
 
 const drawnLook = join(from, "look.json");
@@ -46,6 +51,8 @@ const orderSigns = Object.entries(read(iconsFile)).flatMap(([name, { orderId }])
 );
 const signs = [SIGN, ...orderSigns];
 
+const ranks = readdirSync(from).flatMap((file) => file.match(/^rank[a-z]+-rest(?=\.webp$)/)?.[0] ?? []);
+
 const missing = [
   ...worn.filter((piece) => !drawn[piece] || !isDrawn(`${piece}-rest`)),
   ...[...signs, ...PICTURES].filter((name) => !isDrawn(name)),
@@ -62,13 +69,14 @@ const files = [
   ...Object.entries(taken).flatMap(([piece, { drawn: states }]) => states.map((state) => `${piece}-${state}`)),
   ...signs,
   ...PICTURES,
+  ...ranks,
 ];
 const kept = new Set(files.map((name) => `${name}.webp`));
 
 for (const name of files) {
   const taking = join(pictures, `${name}.webp`);
   rmSync(taking, { force: true });
-  writeFileSync(taking, readFileSync(join(from, `${name}.webp`)));
+  writeFileSync(taking, await inItsSize(name, readFileSync(join(from, `${name}.webp`))));
 }
 for (const file of readdirSync(pictures)) if (!kept.has(file)) rmSync(join(pictures, file));
 await write(measuresFile, taken);

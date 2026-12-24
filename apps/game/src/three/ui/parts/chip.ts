@@ -1,4 +1,4 @@
-import { tintOf, type UiLook, type UiTint } from "../ui-look";
+import { FINGER_PRESS, tintOf, type UiLook, type UiTint } from "../ui-look";
 import { image, row, stack, text, type UiBox, type UiColor, type UiElement, type UiNode } from "../ui-node";
 import { barOf, type BarOptions } from "./bar";
 
@@ -45,15 +45,17 @@ export const chipOf = (look: UiLook) => {
     const color: UiColor | undefined = tint === undefined ? undefined : tintOf(look, tint);
     const pressable = press !== undefined || disabled;
     const face = joined ? look.bare : pressable ? look.surface.secondary : pill ? look.surface.tag : look.bare;
+    const besidePlate = pill || pressable || joined ? sidePad : 0;
     const inside = row(
       [
         start ?? (iconUrl && image(iconUrl, iconSize, { opacity: disabled ? FAINT : 1 })),
         word !== "" && text(word, pill ? type.strong : type.label, color ?? tone.ink, { shrink: true, lines: 1 }),
         end,
       ],
-      { gap, height, pad: [0, sidePad, 0, sidePad], align: "center" },
+      { gap, height, pad: [0, besidePlate, 0, besidePlate], align: "center" },
     );
     const outside = {
+      leastPress: press && FINGER_PRESS,
       paint: {
         ...(disabled ? face.off : chosen ? face.chosen : face.rest),
         ...(edge && { border: tintOf(look, edge), borderWidth: 1 }),

@@ -182,7 +182,6 @@ const segmentNode = (look: HudLook, segment: PlateSegment, tint: UiColor): UiNod
   const { mapLabel, rule } = kitOf(look);
   switch (segment.kind) {
     case "owner":
-      return mapLabel.name(segment.text, tint, segment.gloryTier);
     case "team":
       return mapLabel.name(segment.text, tint);
     case "title":

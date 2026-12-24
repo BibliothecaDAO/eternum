@@ -140,6 +140,7 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
   const name = words.opening.weekDay(day, quest.name);
   const isToday = when === "today";
   const done = standing !== "running";
+  const waits = standing === "completed";
   const missed = when === "past" && !done;
   return kitOf(look).mark({
     iconUrl: iconUrl(quest.icon),
@@ -148,11 +149,12 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
     size: isToday ? 40 : 32,
     state: done || isToday ? "lit" : "faint",
     named: isToday ? { word: words.todayWord, width: 40 } : undefined,
-    badge: done
-      ? { iconUrl: iconUrl("check"), tint: "good", face: "filled" }
-      : missed
-        ? { iconUrl: iconUrl("close"), tint: "muted", face: "outlined" }
-        : { word: String(day), tint: isToday ? "ink" : "muted", face: "outlined" },
+    badge:
+      done && !waits
+        ? { iconUrl: iconUrl("check"), tint: "good", face: "filled" }
+        : missed
+          ? { iconUrl: iconUrl("close"), tint: "muted", face: "outlined" }
+          : { word: String(day), tint: isToday ? "ink" : "muted", face: "outlined" },
   });
 };
 

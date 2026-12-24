@@ -28,7 +28,7 @@ export interface BuildingOrders {
   removal: {
     asking: boolean;
     busy: boolean;
-    refund: number | undefined;
+    refund: { back: number; storageFull: boolean } | undefined;
     ask: () => void;
     keep: () => void;
     remove: () => void;
@@ -122,10 +122,17 @@ const removalRow = ({ asking, busy, refund, ask, keep, remove }: BuildingOrders[
   );
 };
 
-const refundLine = (labor: number, { type, tone }: HudLook): UiNode =>
-  text(words.buildingPanel.refund(formatAmount(labor)), type.label, tone.ink, {
-    element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } },
-  });
+const refundLine = (
+  { back, storageFull }: NonNullable<BuildingOrders["removal"]["refund"]>,
+  { type, tone }: HudLook,
+): UiNode =>
+  column(
+    [
+      text(words.buildingPanel.refund(formatAmount(back)), type.label, tone.ink),
+      storageFull && text(words.buildingPanel.refundStorageFull, type.label, tone.bad),
+    ],
+    { element: { tag: "p", attributes: { role: "status", "data-removal-refund": "" } } },
+  );
 
 const troopTraitsCard = (category: TroopType, figures: TroopFigures, look: HudLook): UiBox => {
   const { type, tone } = look;

@@ -339,18 +339,25 @@ const accountHolding = (
   ],
 });
 
-const questDone = (): DirectoryGame => {
+const questDone = (tier: GloryTier = "gold"): DirectoryGame => {
   const running = frontier(true);
   const quest = owned.today_quest;
   return {
     ...running,
-    player_state: { ...owned, fragments: 1_240, today_quest: { ...quest, progress: quest.target } },
+    player_state: {
+      ...owned,
+      eternal_glory: LAB_ETERNAL_GLORY[tier],
+      fragments: 1_240,
+      today_quest: { ...quest, progress: quest.target },
+    },
   };
 };
 
 /** One state per screen the painted pass draws. */
 export const LAB_SCREENS = {
   "quest-ready": { signedIn: true, games: [questDone(), liveBlitz(false), eternum] },
+  "rank-violet": { signedIn: true, games: [questDone("violet"), liveBlitz(false), eternum] },
+  "rank-legend": { signedIn: true, games: [questDone("legend"), liveBlitz(false), eternum] },
   "blitz-open": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "guard-attacked": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "two-games": { signedIn: true, games: [frontier(true), rehearsal(5, 12)] },
@@ -469,6 +476,8 @@ export const LAB_NAMES: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
 /** The payout wallet linked on each screen's session; a screen not named here has none. */
 export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
   "quest-ready": LAB_WALLET,
+  "rank-violet": LAB_WALLET,
+  "rank-legend": LAB_WALLET,
   "guard-attacked": LAB_WALLET,
   "wallet-ready": LAB_WALLET,
   "wallet-realms": LAB_WALLET,
@@ -1038,6 +1047,8 @@ const labBattle = {
 
 export const LAB_SEASON_HISTORY: Partial<Record<LabScreen, readonly (typeof labBattle)[]>> = {
   "quest-ready": [],
+  "rank-violet": [],
+  "rank-legend": [],
   "guard-attacked": [labBattle],
 };
 export const LAB_SEASON_ROWS = {

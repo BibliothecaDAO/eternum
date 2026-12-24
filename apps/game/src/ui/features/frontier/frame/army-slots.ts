@@ -18,6 +18,7 @@ const TOKEN_GAP = 6;
 const TOKEN_WIDTH = 60;
 const TOKEN_PORTRAIT = 40;
 const TOKEN_BAR = 48;
+const KEPT_OATH = 14;
 
 const keptOathsMark = ({ keptOaths }: OpenSlotView): Record<string, string> =>
   keptOaths === 0 ? {} : { "data-kept-oaths": String(keptOaths) };
@@ -74,34 +75,26 @@ const oathWaitingMark = (look: HudLook, left: number): UiBox => ({
   offset: [left, -10],
 });
 
-const drainLine = (look: HudLook, { line, share }: DrainView, reading: string, width: number, small = false): UiBox => {
-  const poison = look.tone.poison;
-  return column(
-    [
-      row(
-        [
-          art("poison", small ? 12 : 16),
-          text(reading, small ? look.type.badge : look.type.label, poison, { lines: 1, shrink: true }),
-        ],
-        {
-          gap: small ? 2 : 4,
-          align: "center",
-        },
-      ),
-      kitOf(look).bar({ width, value: share, max: 1, tint: poison }),
-    ],
-    {
-      gap: 2,
-      width,
-      element: {
-        tag: "span",
-        label: line,
-        tip: line,
-        attributes: { role: "img", "data-poison": "" },
-      },
-    },
+const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
+  element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "" } },
+});
+
+const drainFigure = (look: HudLook, reading: string, icon: number, gap: number): UiBox =>
+  row([art("poison", icon), text(reading, look.type.label, look.tone.poison, { lines: 1, shrink: true })], {
+    gap,
+    align: "center",
+  });
+
+const drainMark = (look: HudLook, drain: DrainView): UiBox => ({
+  ...drainFigure(look, drain.figure, 12, 1),
+  ...toldDrain(drain),
+});
+
+const drainLine = (look: HudLook, drain: DrainView, reading: string, width: number): UiBox =>
+  column(
+    [drainFigure(look, reading, 16, 4), kitOf(look).bar({ width, value: drain.share, max: 1, tint: look.tone.poison })],
+    { gap: 2, width, ...toldDrain(drain) },
   );
-};
 
 export const tokenRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox => {
   const width = Math.min(TOKEN_WIDTH, (room - TOKEN_GAP * (slots.length - 1)) / slots.length);
@@ -125,6 +118,12 @@ export const armyStrip = (look: HudLook, slots: readonly SlotView[], width: numb
     body: [tokenRow(look, slots, width - side * 2)],
   });
 };
+
+const keptOaths = (look: HudLook, oaths: readonly NamedMark[]): UiBox =>
+  row(
+    oaths.map((oath) => oathMark(look, oath, KEPT_OATH)),
+    { gap: 2, width: TOKEN_PORTRAIT, justify: "center", offset: [0, TOKEN_PORTRAIT - KEPT_OATH] },
+  );
 
 const barIn = (width: number): number => Math.min(TOKEN_BAR, width);
 
@@ -154,7 +153,7 @@ const armyToken = (look: HudLook, army: ArmyView, width: number): UiBox => {
       text(army.troops, type.strong, tone.ink, {
         element: { tag: "span", label: `${words.troops} ${army.troops}`, attributes: { role: "img" } },
       }),
-      army.drain && drainLine(look, army.drain, army.drain.figure, barIn(width), true),
+      army.drain && drainMark(look, army.drain),
     ],
     {
       key: `army-${army.id}`,
@@ -176,17 +175,18 @@ const openToken = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
   return tokenBox(
     look,
     [
-      shownMark(look, {
-        size: TOKEN_PORTRAIT,
-        label: words.deployWord,
-        state: "open",
-        ...(busy ? { sign: "…", tint: "gold" } : { iconUrl: iconUrl("plus") }),
-      }),
-      slot.oaths.length > 0 &&
-        row(
-          slot.oaths.map((oath) => oathMark(look, oath, 14)),
-          { gap: 2 },
-        ),
+      stack(
+        [
+          shownMark(look, {
+            size: TOKEN_PORTRAIT,
+            label: words.deployWord,
+            state: "open",
+            ...(busy ? { sign: "…", tint: "gold" } : { iconUrl: iconUrl("plus") }),
+          }),
+          slot.oaths.length > 0 && keptOaths(look, slot.oaths),
+        ],
+        { width: TOKEN_PORTRAIT, height: TOKEN_PORTRAIT },
+      ),
       slot.stamina && !busy && row([{ ...staminaBar(slot.stamina, look), grow: 1 }], { width: barIn(width) }),
       row([], { grow: 1 }),
       text(words.deployWord, type.label, tone.ink, { lines: 1 }),

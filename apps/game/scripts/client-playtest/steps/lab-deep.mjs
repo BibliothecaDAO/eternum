@@ -400,7 +400,7 @@ export const deepSiteKindsVisible = ({ drawn, rings }, size) => {
 const siteState = ({ key }) => `JSON.stringify((() => {
   const sheet = document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null;
   const guard = document.querySelector('[data-kit-sheet] [data-deep-guard="beast"]');
-  const found = guard?.querySelector("[data-deep-beast] [data-slot-owner], [data-fight-side='theirs']");
+  const found = guard?.querySelector("[data-deep-beast], [data-fight-side='theirs']");
   const beast = found ? found.getAttribute("aria-label") ?? found.textContent : null;
   const box = ${sitePlateBox(JSON.stringify(key))};
   if (!box) return { sheet, beast, token: null, inView: false };
@@ -725,7 +725,8 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     const theirs = rows.find(({ model, value }) => model === "Guard" && Number(value.structure_id) === Number(answer.command.fields.defender_id));
     const count = (row) => (BigInt(row.value.troops.count) / ${RESOURCE_PRECISION}n).toLocaleString("en-US");
     return ours && theirs && document.querySelector('${labelCount(`army:${armyId}`)}')?.textContent === count(ours)
-      && [...document.querySelectorAll('[data-deep-guards] [data-guard-slot] [data-slot-count]')].some((tile) => tile.textContent === count(theirs));
+      && ([...document.querySelectorAll('[data-deep-guards] [data-guard-slot] [data-slot-count]')].some((tile) => tile.textContent === count(theirs))
+        || document.querySelector("[data-fight-side='theirs']")?.getAttribute("aria-label")?.includes(" " + count(theirs) + " → "));
   })()`,
   );
   browser.click(attackLabel);
