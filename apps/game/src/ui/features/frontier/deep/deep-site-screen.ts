@@ -1,6 +1,6 @@
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import type { HudLook } from "@/three/ui/hud-look";
-import type { MapSide } from "@/three/ui/parts/map-label";
+import type { TroopSide } from "@/three/ui/parts/map-label";
 import type { UiParagraphPart } from "@/three/ui/parts/paragraph";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -299,9 +299,9 @@ const openTip = ({ mayAdd, alliesMayGuard, aspectId }: TakenSite): string => {
   return alliesMayGuard ? words.deep.openSlotTip(aspectName(aspectId)) : words.deep.openOwnerSlotTip;
 };
 
-const SLOT_DISCS = { own: "own", ally: "ally", rival: "foe", held: undefined } as const satisfies Record<
+const SLOT_DISCS = { own: "own", ally: "ally", rival: "foe", held: "none" } as const satisfies Record<
   TakenSite["side"],
-  MapSide | undefined
+  TroopSide
 >;
 const TILE = { gap: 2, pad: [4, 4, 4, 4], align: "center" } as const;
 

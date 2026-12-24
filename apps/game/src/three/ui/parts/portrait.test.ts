@@ -63,6 +63,21 @@ it("rings a plain face with a thin round line it fills, and the chosen one with 
   expect(drawnOf(true)).toEqual({ plates: [{ width: 60, border: 5, radius: 30, cut: false }], faces: [50] });
 });
 
+it("stands a troop in a hexagon, plain when it has no side, and a player in a round ring", () => {
+  const groundOf = (side?: "own" | "none") => {
+    const drawn: (string | undefined)[] = [];
+    show(portrait("/knight.webp", false, 40, { side }));
+    view.draw({ ...NOTHING_DRAWN, plate: (_x, _y, _width, _height, { rendered }) => void drawn.push(rendered?.url) });
+    return drawn;
+  };
+  const { own, button } = APP_LOOK.disc;
+  expect([groundOf("own"), groundOf("none"), groundOf()]).toEqual([
+    [own.rest.rendered!.url],
+    [button.rest.rendered!.url],
+    [undefined],
+  ]);
+});
+
 it("tells its corner marks", () => {
   show(
     portrait("/knight.webp", true, 40, {

@@ -54,7 +54,7 @@ const markedPortrait = (
   stack(
     [
       kitOf(look).portrait(icon ? iconUrl(icon, 128) : null, false, size, {
-        ...(mine ? { side: "own" } : { border: "lineStrong" }),
+        side: mine ? "own" : "none",
         initial: String(number ?? ""),
         marks: ethereal === undefined ? undefined : { [layerAt]: layerCorner(ethereal) },
       }),

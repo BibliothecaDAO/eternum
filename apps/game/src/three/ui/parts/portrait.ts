@@ -1,7 +1,7 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 import { markOf, type MarkOptions } from "./mark";
-import type { MapSide } from "./map-label";
+import { hexagonOf, type TroopSide } from "./map-label";
 import { rankedFace, type RankedRing } from "./ranked-face";
 
 type Corner = "topLeft" | "bottomLeft" | "bottomRight";
@@ -22,7 +22,7 @@ interface PortraitTip {
 
 type PortraitOptions = Partial<RankedRing> & {
   border?: UiTint;
-  side?: MapSide;
+  side?: TroopSide;
   initial?: string;
   faded?: boolean;
   marks?: Partial<Record<Corner, MarkOptions>>;
@@ -62,7 +62,7 @@ export const portraitOf =
           width: size,
           height: size,
           paint: side
-            ? look.disc[side].rest
+            ? hexagonOf(look, side)
             : {
                 ...ring,
                 ...(!options.chosen && tint !== undefined && { border: tintOf(look, tint) }),

@@ -1,5 +1,5 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import type { MapSide } from "@/three/ui/parts/map-label";
+import type { TroopSide } from "@/three/ui/parts/map-label";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { textWidth } from "@/three/ui/ui-type";
@@ -39,7 +39,7 @@ export const fightPortrait = (
   { art, category, beast, aspect, details }: Pick<FightSideView, "art" | "category" | "beast" | "aspect" | "details">,
   size: number,
   look: HudLook,
-  side?: MapSide,
+  side: TroopSide = "none",
 ): UiNode => {
   const mark = category && (beast ? beastMarkOf(category) : combatMarkOf(category));
   const face = {

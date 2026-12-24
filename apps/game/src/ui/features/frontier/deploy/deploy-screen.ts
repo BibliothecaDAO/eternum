@@ -130,6 +130,7 @@ const troopChoices = (
 const troopPortrait = ({ category, art }: DeployTroopChoice, look: HudLook): UiBox => {
   const mark = combatMarkOf(category);
   return kitOf(look).portrait(iconUrl(art, 128), false, TROOP_PORTRAIT, {
+    side: "none",
     marks: { bottomRight: { iconUrl: iconUrl(mark.icon), label: mark.label, size: 20 } },
   });
 };

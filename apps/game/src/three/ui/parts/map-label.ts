@@ -1,6 +1,17 @@
 import { insideFrame } from "../ui-faces";
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { blend, column, image, row, stack, text, type UiBox, type UiInsets, type UiNode } from "../ui-node";
+import {
+  blend,
+  column,
+  image,
+  row,
+  stack,
+  text,
+  type UiBox,
+  type UiInsets,
+  type UiNode,
+  type UiPaint,
+} from "../ui-node";
 
 export const MAP_DISC_SIZE = 34;
 const DISC_ICON = 24;
@@ -13,6 +24,9 @@ const PLATE_ROOM: UiInsets = [8, BAR_AT + SIDE_BAR + BAR_GAP, 8, BAR_AT];
 const WASH = { top: 0.42, foot: 0.32 } as const;
 
 export type MapSide = "own" | "ally" | "foe";
+export type TroopSide = MapSide | "none";
+
+export const hexagonOf = ({ disc }: UiLook, side: TroopSide): UiPaint => disc[side === "none" ? "button" : side].rest;
 
 interface MapDiscOptions {
   iconUrl: string;
@@ -57,7 +71,7 @@ export const mapLabelOf = (look: UiLook) => {
           align: "center",
           justify: "center",
           paint: {
-            ...look.disc[side ?? "button"].rest,
+            ...hexagonOf(look, side ?? "none"),
             ...((selected || !side || dashed) && {
               border: selected ? tone.bright : tintOf(look, tint),
               borderWidth: RING,

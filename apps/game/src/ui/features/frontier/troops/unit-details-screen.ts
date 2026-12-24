@@ -29,6 +29,7 @@ export const unitDetailsCard = (subject: UnitDetailsSubject, look: HudLook): UiB
       row(
         [
           portrait(iconUrl(subject.art, 128), false, PORTRAIT, {
+            side: "none",
             marks: { bottomRight: { iconUrl: iconUrl(mark), label: role, size: 20 } },
           }),
           column([text(subject.name, type.title, tone.ink), row([chip(role, { tint: side })])], { gap: 2, grow: 1 }),
