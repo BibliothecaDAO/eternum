@@ -1170,8 +1170,10 @@ it("aims a picked attack from the army to its foe, held while it is sent, until 
   Object.assign(scene, { quickAttackTile: contractOf(BESIDE) });
   offer(pathsBeside(ActionType.Attack));
   expect(map.ownAttacks()).toEqual([]);
-  usePopoverStore.getState().openSurface({ id: "quick-attack", content: null });
-  expect(map.ownAttacks()).toEqual([aim]);
+  for (const id of ["quick-attack", "combat-details"]) {
+    usePopoverStore.getState().openSurface({ id, content: null });
+    expect(map.ownAttacks()).toEqual([aim]);
+  }
   usePopoverStore.getState().closeSurface();
 
   useUIStore.setState({ mapSelection: { ...elsewhere, tile: contractOf(BESIDE) } });

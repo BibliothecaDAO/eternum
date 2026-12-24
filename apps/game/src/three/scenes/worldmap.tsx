@@ -568,6 +568,7 @@ function resolveExploreClientLatencyPhase(stage: string | undefined): ClientActi
 }
 
 const QUICK_ATTACK_SURFACE = "quick-attack";
+const QUICK_ATTACK_SURFACES: ReadonlySet<string> = new Set([QUICK_ATTACK_SURFACE, "combat-details"]);
 
 /** An action path's contract hex, as the scene hex its helpers work in. */
 const sceneHexOf = (contractHex: HexPosition): HexPosition => {
@@ -7963,8 +7964,8 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private attackTile(): HexPosition | null {
-    const inQuickAttack = usePopoverStore.getState().surface?.id === QUICK_ATTACK_SURFACE;
-    return inQuickAttack ? this.quickAttackTile : selectedArmyTarget();
+    const surface = usePopoverStore.getState().surface;
+    return surface && QUICK_ATTACK_SURFACES.has(surface.id) ? this.quickAttackTile : selectedArmyTarget();
   }
 
   private offeredAttack(): Aim | null {

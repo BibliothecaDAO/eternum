@@ -44,7 +44,7 @@ import {
 import { TierChip } from "../utils/tier-chip";
 import { toast } from "@/ui/features/event-feed/notify";
 import { nextOnceApplied, type SentCommand } from "@/sync/action-outcome";
-import { sendOnce } from "@/hooks/store/use-actions-in-flight";
+import { sendMapAttack } from "./send-map-attack";
 
 interface ActorSummary {
   type: ActorType;
@@ -201,14 +201,15 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       setIsSubmitting(true);
 
       playUnitCommandSound("attack");
-      const call = () => performCall({ direction, resolvedTarget });
-      if (attackerType === AttackerType.Structure) await call();
-      else await sendOnce("army", attacker.id, { order: "attack", target: resolvedTarget.id }, call);
-
-      closeSurface();
+      await sendMapAttack({
+        attacker: { kind: attackerType === AttackerType.Structure ? "structure" : "army", id: attacker.id },
+        targetId: resolvedTarget.id,
+        send: () => performCall({ direction, resolvedTarget }),
+      });
     } catch (error) {
-      setIsSubmitting(false);
       toast.failed(error, words.fight.attackFailed);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

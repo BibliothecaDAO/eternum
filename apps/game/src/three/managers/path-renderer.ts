@@ -70,7 +70,7 @@ const FOE_EDGE = { inner: 0.84, outer: 0.98 };
 /** Another army's pin: a small round ring and its dot. */
 const PIN = { inner: 0.22, outer: 0.3, dot: 0.1 };
 /** The slim arrow: its width at the army and at its head, its dark edge, and its head's length. */
-const ARROW = { narrow: 0.05, wide: 0.11, edge: 0.05, head: 0.34 };
+const ARROW = { narrow: 0.05, wide: 0.11, edge: 0.03, head: 0.34, headHalf: 0.18 };
 const ARROW_EDGE = new Color(0x1d1a16);
 /** What the two meshes can hold. */
 const MAX_CHEVRONS = 2048;
@@ -370,8 +370,8 @@ const writeMark = (mark: PathMark, path: DrawnPath, chevrons: ChevronWriter, fla
     flat.disc(endOf(path), PIN.dot, path.colour);
   } else {
     // A dark edge under the coloured arrow, so it reads on light and dark ground alike.
-    flat.arrow(path.walk, ARROW.narrow + ARROW.edge, ARROW.wide + ARROW.edge, ARROW.head + 0.08, ARROW_EDGE);
-    flat.arrow(path.walk, ARROW.narrow, ARROW.wide, ARROW.head, path.colour);
+    flat.arrow(path.walk, ARROW.edge, ARROW_EDGE);
+    flat.arrow(path.walk, 0, path.colour);
   }
 };
 
@@ -490,8 +490,8 @@ class FlatWriter {
       this.triangle(centre, around(centre, radius, side, sides, 0), around(centre, radius, side + 1, sides, 0), colour);
   }
 
-  /** A band along the walk, `narrow` wide at the army and `wide` at the end, then a head `head` long. */
-  public arrow(walk: Vector3[], narrow: number, wide: number, head: number, colour: Color): void {
+  public arrow(walk: Vector3[], rim: number, colour: Color): void {
+    const { narrow, wide, head, headHalf } = ARROW;
     const last = walk.length - 1;
     const edges = walk.map((point, index) => {
       const along = walk[Math.min(last, index + 1)]
@@ -499,7 +499,9 @@ class FlatWriter {
         .sub(walk[Math.max(0, index - 1)])
         .setY(0)
         .normalize();
-      const across = new Vector3(-along.z, 0, along.x).multiplyScalar((narrow + ((wide - narrow) * index) / last) / 2);
+      const across = new Vector3(-along.z, 0, along.x).multiplyScalar(
+        (narrow + ((wide - narrow) * index) / last) / 2 + rim,
+      );
       return [point.clone().add(across), point.clone().sub(across)];
     });
     for (let index = 1; index <= last; index += 1) {
@@ -513,15 +515,18 @@ class FlatWriter {
       .sub(walk[last - 1])
       .setY(0)
       .normalize();
-    const side = new Vector3(-heading.z, 0, heading.x).multiplyScalar(wide * 1.6 + (head - ARROW.head));
-    this.triangle(tail.clone().add(side), tail.clone().sub(side), tail.clone().addScaledVector(heading, head), colour);
+    const slant = Math.hypot(head, headHalf);
+    const base = tail.clone().addScaledVector(heading, -rim);
+    const tip = tail.clone().addScaledVector(heading, head + (rim * slant) / headHalf);
+    const side = new Vector3(-heading.z, 0, heading.x).multiplyScalar(headHalf + (rim * (headHalf + slant)) / head);
+    this.triangle(base.clone().add(side), base.clone().sub(side), tip, colour);
   }
 
   public finish(): void {
     for (const name of ["position", "color"]) {
       const attribute = this.geometry.getAttribute(name) as Float32BufferAttribute;
       attribute.clearUpdateRanges();
-      attribute.addUpdateRange(0, this.vertices * 3);
+      attribute.addUpdateRange(0, this.vertices * attribute.itemSize);
       attribute.needsUpdate = true;
     }
     this.geometry.setDrawRange(0, this.vertices);

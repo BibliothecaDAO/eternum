@@ -232,12 +232,15 @@ describe("Blitz's attack preview for the selected army", () => {
       expect(attackButton().disabled).toBe(false);
       await act(async () => attackButton().click());
       expect(inFlight("army", ARMY)).toEqual({ order: "attack", target: ENEMY });
-      expect(usePopoverStore.getState().surface?.id).toBe("quick-attack");
+      expect(usePopoverStore.getState().surface).toBeNull();
+      const nextSurface = { id: "combat-details", content: null };
+      act(() => usePopoverStore.getState().openSurface(nextSurface));
       await act(async () => applied({ hash: "0x1", block: 9, status: "SUCCEEDED" }));
 
       expect(attack).toHaveBeenCalledWith(expect.objectContaining({ aggressor_id: ARMY, defender_id: ENEMY }));
       expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
-      expect(usePopoverStore.getState().surface).toBeNull();
+      expect(usePopoverStore.getState().surface?.id).toBe("combat-details");
+      expect(inFlight("army", ARMY)).toBeUndefined();
     },
   );
 });

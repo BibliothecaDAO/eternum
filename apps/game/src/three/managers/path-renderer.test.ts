@@ -103,6 +103,36 @@ describe("an army's aim on the map", () => {
   });
 });
 
+describe("the marks sent to the screen", () => {
+  it("sends every point's place and whole colour, its opacity with it", () => {
+    const { scene, paths, frame } = renderer();
+    paths.showAims([{ army: 7, from: walkEast()[0], to: walkEast()[1] }], RED);
+    frame();
+    const { geometry } = scene.getObjectByName("army-path-marks") as THREE.Mesh;
+    const points = geometry.drawRange.count;
+    const sent = (name: string) => (geometry.getAttribute(name) as THREE.BufferAttribute).updateRanges;
+    expect(points).toBeGreaterThan(36);
+    expect(sent("position")).toEqual([{ start: 0, count: points * 3 }]);
+    expect(sent("color")).toEqual([{ start: 0, count: points * 4 }]);
+  });
+
+  it("keeps the arrow's dark rim slim all round its head", () => {
+    const { scene, paths, frame } = renderer();
+    paths.showAims([{ army: 7, from: walkEast()[0], to: walkEast()[1] }], RED);
+    frame();
+    const { markPoints, markColours } = drawn(scene);
+    const arrow = markPoints.map((point, index) => ({ point, red: same(markColours[index], RED) })).slice(0, -36);
+    const reach = (red: boolean, of: (point: THREE.Vector3) => number) =>
+      Math.max(...nonEmpty(arrow.filter((mark) => mark.red === red)).map(({ point }) => of(point)));
+    const rimAcross = reach(false, ({ z }) => z) - reach(true, ({ z }) => z);
+    const rimAhead = reach(false, ({ x }) => x) - reach(true, ({ x }) => x);
+    for (const rim of [rimAcross, rimAhead]) {
+      expect(rim).toBeGreaterThan(0.02);
+      expect(rim).toBeLessThan(0.08);
+    }
+  });
+});
+
 describe("an army's path on the map", () => {
   it("draws only a pin on a walking army's end while it is neither selected nor under the pointer", () => {
     const { scene, paths, frame } = renderer();
