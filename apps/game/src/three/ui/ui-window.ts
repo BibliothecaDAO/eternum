@@ -3,6 +3,7 @@ import { MIST_HEX } from "@/tokens";
 import { closeButton } from "./parts/close-button";
 import { LEAST_TITLE, type UiLook } from "./ui-look";
 import { HEAD_KEY } from "./ui-mist-memory";
+import { sizeWithin } from "./ui-layout";
 import { UI_SKIN } from "./ui-skin";
 import type { UiMistTint } from "./ui-mist-look";
 import {
@@ -37,6 +38,8 @@ const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
 
 const NOTE_ROOM = 4;
+const LEAST_NOTE = 96;
+const FOOT_GAP = 8;
 const FOOT_ROOM = 20;
 const TITLE_ICON = 28;
 const HEAD_GAP = 8;
@@ -134,18 +137,7 @@ export const windowsOf = (look: UiLook) => {
         isGiven(body) &&
           column(body, { pad: [isGiven(over) ? 8 : top, INSIDE, hasFoot ? 8 : RIM, INSIDE], scroll: {} }),
         hasFoot && line(),
-        hasFoot &&
-          row(
-            [
-              note && column([note], { grow: 1, pad: [NOTE_ROOM, 0, NOTE_ROOM, 0] }),
-              isGiven(actions) && actionRow(actions, !note),
-            ],
-            {
-              gap: 8,
-              align: "center",
-              pad: [8, isGiven(actions) ? CORNER : INSIDE, RIM + FOOT_ROOM, note ? INSIDE : CORNER],
-            },
-          ),
+        hasFoot && footOf(note, isGiven(actions) ? actions : undefined, width),
       ],
       {
         width,
@@ -158,6 +150,19 @@ export const windowsOf = (look: UiLook) => {
         element: { ...dialogElement(label, { ...OPEN_SHEET_MARK, ...attributes }), layer },
       },
     );
+  };
+
+  const footOf = (note: UiNode | undefined, actions: UiChildren | undefined, width = Infinity): UiBox => {
+    const side = note ? INSIDE : CORNER;
+    const pad: UiInsets = [8, side, RIM + FOOT_ROOM, side];
+    if (!note) return row([actions && actionRow(actions, true)], { pad });
+    const said = column([note], { grow: 1, pad: [NOTE_ROOM, 0, NOTE_ROOM, 0] });
+    if (!actions) return row([said], { align: "center", pad });
+    const beside = actionRow(actions, false);
+    const left = width - 2 * side - FOOT_GAP - sizeWithin(beside, Infinity).width;
+    return left < LEAST_NOTE
+      ? column([said, actionRow(actions, true)], { gap: 4, pad })
+      : row([said, beside], { gap: FOOT_GAP, align: "center", pad });
   };
 
   const isAlone = (actions: UiChildren): boolean => actions.filter(Boolean).length === 1;

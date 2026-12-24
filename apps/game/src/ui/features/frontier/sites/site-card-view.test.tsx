@@ -28,6 +28,7 @@ import {
   TroopType,
   VEIL_BOSSES,
 } from "@bibliothecadao/types";
+import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
@@ -109,6 +110,20 @@ describe("the Veil boss's card", () => {
     expect(dialog().querySelectorAll("[data-fight-side]")).toHaveLength(2);
     expect(dialog().textContent).toContain(veilBoss.powerOf.Hydra(18));
     expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
+  });
+
+  it("offers the attack of the army that stands beside it, warning only of a fight that would not beat it", () => {
+    const attack = { kind: "attack" as const, stamina: 50, onAttack: vi.fn() };
+    const outcome = () => dialog().querySelector("[data-fight-outcome]")?.textContent;
+    show({ besideArmy: army, fight: { troopsLost: 180, guardLeft: 0 }, verb: attack });
+    expect(rows()).toHaveLength(3);
+    expect(dialog().textContent!.replace(/\s+/g, "")).toContain(wins.replace(/\s+/g, ""));
+    expect(outcome()).toBeUndefined();
+    act(() => buttons().at(-1)!.click());
+    expect(attack.onAttack).toHaveBeenCalledOnce();
+
+    show({ besideArmy: army, fight: { troopsLost: 5_000, guardLeft: 900 }, verb: attack });
+    expect(outcome()).toBe(wordTable.fight.armyLost);
   });
 
   it("opens the rest of its rules behind the question mark, and comes back to the card", () => {
@@ -721,6 +736,38 @@ it("says what a straggler's site takes off the Deep Shadow, and only its relic o
   expect(draw(1_250).textContent).not.toContain(wordTable.fight.slotRestarts);
   expect(draw(undefined).textContent).not.toContain(wordTable.straggler.shadowCut("1,250"));
   expect(draw(undefined).textContent).toContain(wordTable.straggler.relicOdds(20));
+});
+
+it("says in how many attacks the army wins, and that the guard survives where it cannot", () => {
+  const draw = (attacks: number | undefined) => {
+    act(() =>
+      root.render(
+        <SiteCardView
+          site="Camp"
+          beast={undefined}
+          army={{ art: "knight-t1", troops: 2_000 }}
+          guard={974}
+          fight={{ troopsLost: 325, guardLeft: 307, attacks }}
+          pay={null}
+          verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
+          onClose={() => {}}
+        />,
+      ),
+    );
+    return document.querySelector("[data-fight-outcome]")!.textContent;
+  };
+  let said: readonly (string | undefined)[] = [];
+  const FramesSay = () => {
+    said = useOpenFrames().map(({ says }) => says);
+    return null;
+  };
+  const reader = createRoot(document.createElement("div"));
+  act(() => reader.render(<FramesSay />));
+  expect(draw(2)).toBe(wordTable.opening.winsIn(2));
+  expect(said).toEqual([wordTable.opening.winsIn(2)]);
+  expect(draw(undefined)).toBe(wordTable.fight.holds);
+  expect(said).toEqual([wordTable.fight.holds]);
+  act(() => reader.unmount());
 });
 
 describe("one fight panel for every state of every target (owner, 10-27: 'this panel doesnt match at all')", () => {

@@ -88,7 +88,13 @@ export function veilBossScenario(): LabScenario {
   };
 }
 
-const bossOfTheDay = (store: NativeFactStore, site: number, at: number, beaten: boolean) => {
+export const bossOfTheDay = (
+  store: NativeFactStore,
+  site: number,
+  at: number,
+  beaten: boolean,
+  points: number = BOSS_POINTS,
+) => {
   const boss = { game_id: 1, structure_id: 7n, epoch: BigInt(dayOf(readExpeditionRules(store, 1)!, at)!.index) };
   return {
     model: "VeilBoss" as const,
@@ -96,7 +102,7 @@ const bossOfTheDay = (store: NativeFactStore, site: number, at: number, beaten: 
     value: wire({
       ...boss,
       kind: "Kitsune",
-      points: BOSS_POINTS,
+      points,
       troops_counted: 0n,
       site_id: BigInt(site),
       beaten,

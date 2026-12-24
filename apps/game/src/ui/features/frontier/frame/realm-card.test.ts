@@ -39,10 +39,7 @@ afterEach(() => {
 
 const draw = (facts: Partial<RealmCardFacts>, cut?: BaneCut) => {
   clear?.();
-  const view = realmCardView({ ...FACTS, ...facts }, look, new FigureRoll(() => true), {
-    cut,
-    landingOn: () => undefined,
-  });
+  const view = realmCardView({ ...FACTS, ...facts }, look, new FigureRoll(() => true), cut);
   const drawn = drawPart(look, realmCard(look, view, CARD_WIDTH));
   clear = drawn.clear;
   const { surface } = drawn;
@@ -177,7 +174,7 @@ it("shows a computer's Realm and its stock as one press onto the Realm card, a t
     { ...FACTS, stores: [...FACTS.stores, store("troops", 0), store("archers", 40)] },
     look,
     new FigureRoll(() => true),
-    { cut: undefined, landingOn: () => undefined },
+    undefined,
   );
   const drawn = drawPart(look, stockBlock(look, view, { open: false, press }));
   clear = drawn.clear;

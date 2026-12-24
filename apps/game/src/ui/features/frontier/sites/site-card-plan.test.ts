@@ -49,15 +49,13 @@ describe("Frontier's tile card", () => {
     expect(plan.guard).toEqual({ type: TroopType.Knight, tier: TroopTier.T1, count: 1_100 });
     expect(plan.payout).toEqual({ resourceId: ResourcesIds.Labor, amount: 825, fits: 825 });
     expect(plan.attackStamina).toBe(release.definition.rules.troop_stamina_config.stamina_attack_req);
-    // The one attack Attack sends now, as the contract resolves it and its result will show it: this attack's losses
-    // and the guard it leaves standing (a second attack would clear the camp; the card speaks of none but this one).
-    expect(plan.fight).toEqual({ troopsLost: 367, guardLeft: 601 });
+    expect(plan.fight).toEqual({ troopsLost: 367, guardLeft: 601, attacks: 3 });
   });
 
   it("projects the battle forecast at readyAt when short of stamina, and refuses when stamina cannot regenerate", () => {
     const { store, site, structure, attack } = campBeside("Camp", true, 0n);
     const plan = readSiteCard(store, site, structure, attack({ col: 41, row: 2, alt: false }));
-    expect(plan.fight).toEqual({ troopsLost: 367, guardLeft: 601 });
+    expect(plan.fight).toEqual({ troopsLost: 367, guardLeft: 601, attacks: 3 });
     expect(plan.blocked).toBeUndefined();
     expect(plan.attackStamina).toBe(release.definition.rules.troop_stamina_config.stamina_attack_req);
 
@@ -83,7 +81,7 @@ describe("Frontier's tile card", () => {
     expect(beside.inReach).toBe(true);
     expect(far.inReach).toBe(false);
     // The same army, stamina and biome: the attack its Move leads to is the one beside the site.
-    expect(far.fight).toEqual({ troopsLost: 367, guardLeft: 601 });
+    expect(far.fight).toEqual({ troopsLost: 367, guardLeft: 601, attacks: 3 });
     const armyless = readSiteCard(store, site, structure, null);
     expect(armyless.fight).toBeUndefined();
     expect(armyless.inReach).toBe(false);
@@ -430,12 +428,12 @@ it("keeps the exact forecast through a last-target update and a fresh snapshot",
   const wireKey = store.wireKeyOf("ArmyCombat", key)!;
   const army = attack({ col: 41, row: 2, alt: false });
   store.applyFacts([{ model: "ArmyCombat", key: wireKey, value: { ...combat, last_target: 0n } }]);
-  expect(readSiteCard(store, site, structure, army).fight).toEqual({ troopsLost: 367, guardLeft: 601 });
+  expect(readSiteCard(store, site, structure, army).fight).toEqual({ troopsLost: 367, guardLeft: 601, attacks: 3 });
   store.applyFacts([{ model: "ArmyCombat", key: wireKey, value: { ...combat, last_target: site.entity_id } }]);
-  expect(readSiteCard(store, site, structure, army).fight).toEqual({ troopsLost: 367, guardLeft: 601 });
+  expect(readSiteCard(store, site, structure, army).fight).toEqual({ troopsLost: 367, guardLeft: 601, attacks: 3 });
   const restored = reloadSiteFacts(store);
   restored.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
-  expect(readSiteCard(restored, site, structure, army).fight).toEqual({ troopsLost: 367, guardLeft: 601 });
+  expect(readSiteCard(restored, site, structure, army).fight).toEqual({ troopsLost: 367, guardLeft: 601, attacks: 3 });
 });
 
 it("forecasts a Knight garrison exactly as a beast of the same troops", () => {

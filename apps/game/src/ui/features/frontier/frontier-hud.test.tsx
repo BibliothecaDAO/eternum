@@ -4,8 +4,10 @@ import { drawsWhile } from "@/testing/draws";
 import { SeasonOver } from "@/launcher/season/season-over";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
+import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { wire as wireFact } from "@/testing/frontier/facts";
 import { sellingFragments } from "@/testing/frontier/fragments-fixture";
@@ -17,6 +19,7 @@ import { LabGame } from "@/testing/frontier/lab-game";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
+import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
 import { aspects, BUILDINGS_CENTER } from "@bibliothecadao/types";
 import {
   viewport,
@@ -576,6 +579,35 @@ it.each([1440, 390])("keeps the armies dock visible in both map and Realm views 
   });
   expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
 });
+
+const DeploySheetOpen = () => {
+  useMarkFrameOpen(wordTable.deployWord);
+  return null;
+};
+
+it.each([1440, 390])(
+  "lights one open army slot while the lesson asks to deploy, and none after, at %i px",
+  async (width) => {
+    viewport.set(width);
+    window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+    await renderHud();
+    const openSlots = () => [
+      ...host.querySelectorAll(`[aria-label="Armies"] button[aria-label="${wordTable.deployWord}"]`),
+    ];
+    const lit = () => openSlots().map((slot) => slot.hasAttribute("data-lit"));
+    expect(openSlots().length).toBeGreaterThan(1);
+    expect(lit()).not.toContain(true);
+    await act(async () => useOpeningStore.setState({ showing: "deploy" }));
+    expect(lit()).toEqual(openSlots().map((_, place) => place === 0));
+    const deploySheet = createRoot(document.createElement("div"));
+    await act(async () => deploySheet.render(<DeploySheetOpen />));
+    expect(lit()).not.toContain(true);
+    await act(async () => deploySheet.unmount());
+    expect(lit()).toEqual(openSlots().map((_, place) => place === 0));
+    await act(async () => useOpeningStore.setState({ showing: null }));
+    expect(lit()).not.toContain(true);
+  },
+);
 
 it("offers the four layers, the Realm a place beside them, from a computer's map menu", async () => {
   viewport.set(1440);

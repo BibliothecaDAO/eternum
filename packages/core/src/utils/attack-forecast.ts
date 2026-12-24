@@ -176,6 +176,7 @@ export function attacksToWin(
   attacker: EntityKey,
   target: EntityKey,
   chainSecond: number,
+  { armyOf }: { armyOf?: bigint } = {},
 ): number | null | undefined {
   const forecast = forecastAttack(store, attacker, target, chainSecond, { besideTarget: true });
   const sides = forecast && forecast.outcome !== "claims" ? forecast.sides : undefined;
@@ -183,7 +184,8 @@ export function attacksToWin(
     return undefined;
   const rules = readCombatRules(store, attacker.game_id);
   const scene = { store, gameId: attacker.game_id, chainSecond, rules, besideTarget: true, guardSlot: undefined };
-  const rested = { ...sides.attacker, troops: restedTroops(sides.attacker.troops, chainSecond, rules) };
+  const troops = restedTroops(sides.attacker.troops, chainSecond, rules);
+  const rested = { ...sides.attacker, troops: { ...troops, count: armyOf ?? troops.count } };
   const fought = fightOf(scene, { ...sides, attacker: rested, defender: sides.defender });
   if (fought?.outcome !== "fights") return undefined;
   return fought.fight.outcome === "wins" ? fought.fight.exchanges : null;

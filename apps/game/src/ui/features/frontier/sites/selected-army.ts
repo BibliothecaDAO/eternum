@@ -4,8 +4,9 @@ import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-fac
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
+import { getLayerNeighborHexes } from "@bibliothecadao/types";
 import { configManager, entityMapPosition, isViewerOwner } from "@bibliothecadao/eternum";
-import { currentArmy, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { currentArmy, safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
 const ARMY_MODELS = ["ExplorerTroops", "Structure", "TileOccupancy", "DeepArmy", "PowerEffects", "ArmyDay"] as const;
 
@@ -21,6 +22,32 @@ export const useSelectedOwnArmy = (): SelectedOwnArmy | null => {
     (store: NativeFactStore, { defaultTick }: ChainTick) =>
       armyId === null ? null : readOwnArmy(store, armyId, viewer, defaultTick),
     [armyId, viewer],
+  );
+  return useTickSelection(ARMY_MODELS, select);
+};
+
+export const useOnlyOwnArmyBeside = (tile: SelectedOwnArmy["armyTile"] | null): SelectedOwnArmy | null => {
+  const viewer = useAccountAddress();
+  const ordersAllowed = useUIStore(canIssueOrders);
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) => {
+      if (!tile || !ordersAllowed) return null;
+      const beside = getLayerNeighborHexes(tile.col, tile.row, tile.alt).flatMap(({ col, row }) => {
+        const occupant = store.get("TileOccupancy", {
+          game_id: configManager.getActiveGameId(),
+          alt: tile.alt,
+          col,
+          row,
+        });
+        const army =
+          occupant && !occupant.is_structure
+            ? readOwnArmy(store, safeInteger(occupant.entity_id), viewer, defaultTick)
+            : null;
+        return army ? [army] : [];
+      });
+      return beside.length === 1 ? beside[0]! : null;
+    },
+    [tile, ordersAllowed, viewer],
   );
   return useTickSelection(ARMY_MODELS, select);
 };

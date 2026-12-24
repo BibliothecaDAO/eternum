@@ -2,6 +2,7 @@ import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { readArmyMeaning } from "../hud/dock-armies";
 import {
   armyOaths,
+  attacksToWin,
   configManager,
   forecastAttack,
   projectedFightOf,
@@ -73,7 +74,9 @@ export interface SiteCardPlan {
   straggler: StragglerWorth | undefined;
 }
 
-export type SiteFight = { refused: true } | { troopsLost: number; guardLeft: number; assumesRefill?: boolean };
+export type SiteFight =
+  | { refused: true }
+  | { troopsLost: number; guardLeft: number; assumesRefill?: boolean; attacks?: number };
 
 export const readSiteCard = (
   store: NativeFactStore,
@@ -86,6 +89,7 @@ export const readSiteCard = (
   const kind = siteKindOf(structure.base.category);
   const baseReward = kind === "Ruin" ? null : readSiteReward(store, site).known?.reward;
   const planned = attack ? forecastFrom(store, attack, structure.entity_id) : undefined;
+  const plan = planAttack(planned);
   const clean = clearsCleanly(planned?.forecast, guards?.length ?? 0);
   const reward = baseReward && attack ? attackerReward(store, attack, baseReward, clean) : baseReward;
   const beast = readStandingFrontierBeast(store, site.game_id, safeInteger(site.entity_id));
@@ -103,9 +107,16 @@ export const readSiteCard = (
     opensPost: attack !== null && clearOpensPost(store, site, attack),
     straggler: readStragglerWorth(store, site),
     attackStamina: attackStaminaOf(store, attack),
-    ...planAttack(planned),
+    ...plan,
+    fight: withAttacksToWin(plan.fight, attack && guards?.length === 1 ? attacksOf(store, attack, site) : undefined),
   };
 };
+
+const attacksOf = (store: NativeFactStore, { army, timestamp }: SiteAttack, site: NativeRows["ExpeditionSite"]) =>
+  attacksToWin(store, { game_id: army.game_id, entity_id: army.explorer_id }, site, timestamp) ?? undefined;
+
+const withAttacksToWin = (fight: SiteFight | undefined, attacks: number | undefined): SiteFight | undefined =>
+  fight === undefined || "refused" in fight || attacks === undefined ? fight : { ...fight, attacks };
 
 const clearOpensPost = (store: NativeFactStore, site: NativeRows["ExpeditionSite"], { army, timestamp }: SiteAttack) =>
   isSupplyPost(

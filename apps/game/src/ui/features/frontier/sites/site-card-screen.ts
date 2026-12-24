@@ -57,6 +57,7 @@ export interface SiteCard {
   name?: string;
   beast: SiteBeast | undefined;
   army: AttackingArmy | null;
+  besideArmy?: AttackingArmy;
   guard: number | null | undefined;
   defenderCategory?: TroopType;
   figures?: TroopFigures;
@@ -98,6 +99,9 @@ export const facingOf = (
 ): Facing | undefined =>
   army && typeof guard === "number" && fight && !("refused" in fight) ? { army, guard, fight } : undefined;
 
+export const fightOfCard = (card: SiteCard): Facing | undefined =>
+  facingOf(card.army ?? card.besideArmy ?? null, card.guard, card.fight);
+
 const armyLeft = ({ army, fight }: Facing) => Math.max(0, army.troops - fight.troopsLost);
 export const isArmyLost = (facing: Facing | undefined): boolean => facing !== undefined && armyLeft(facing) === 0;
 const clears = (facing: Facing) => !isArmyLost(facing) && facing.fight.guardLeft === 0;
@@ -113,15 +117,18 @@ export const siteCard = (
   openHelp: () => void,
   { look, width, height }: FrameSpace,
 ): UiBox => {
-  const facing = facingOf(card.army, card.guard, card.fight);
+  const facing = fightOfCard(card);
   const guarded = bane !== null && typeof card.guard === "number" ? bane : undefined;
   const foot = siteVerbFoot(card.verb, {
     site: siteWord(card),
     onRealm: card.pay && isCutShort(card.pay) ? card.onRealm : undefined,
     look,
   });
-  const result = card.army ? fightResult(facing, true, rewardOf(card, isShortOfClearing(facing), look), look) : null;
+  const result =
+    facing || card.army ? fightResult(facing, true, rewardOf(card, isShortOfClearing(facing), look), look) : null;
   const besideAttack = card.verb?.kind === "attack";
+  const wins = card.boss && bossWins(card.boss, look);
+  const winsBesideAttack = besideAttack && !card.army ? wins : undefined;
   const mark = TARGET_MARKS[card.site];
   const title = siteTitle(card);
   return kitOf(look).frame({
@@ -134,11 +141,12 @@ export const siteCard = (
     body: [
       column(
         [
-          card.boss && card.army && bossPowerLine(card.boss, look),
+          card.boss && card.army && bossPowerLine(card.boss, openHelp, look),
           card.army
             ? forecastOf(card, card.army, facing, guarded, look, besideAttack ? null : result)
-            : standingHead(card, guarded, look),
-          card.boss && bossWins(card.boss, openHelp, look),
+            : standingHead(card, guarded, openHelp, look),
+          !card.army && isShortOfClearing(facing) && result,
+          winsBesideAttack ? undefined : wins,
           card.straggler && ruleLine(stragglerLine(card.straggler), look),
           guarded && cutLine(look, guarded),
           card.receipt?.(look),
@@ -147,7 +155,7 @@ export const siteCard = (
         { gap: 12 },
       ),
     ],
-    note: (besideAttack && result) || foot.note,
+    note: winsBesideAttack ?? ((besideAttack && result) || foot.note),
     actions: foot.actions,
   });
 };
@@ -278,17 +286,30 @@ const enemyDetails = (
   };
 
 const outcomeLine = (facing: Facing, siteGuard: boolean, { type, tone }: HudLook): UiNode =>
-  text(
-    outcomeWord(facing, siteGuard),
-    type.strong,
-    isArmyLost(facing) ? tone.bad : clears(facing) ? tone.good : tone.muted,
-    { element: { tag: "span", attributes: { "data-fight-outcome": "" } } },
-  );
+  text(outcomeWord(facing, siteGuard), type.strong, outcomeTone(facing, tone), {
+    element: { tag: "span", attributes: { "data-fight-outcome": "" } },
+  });
+
+const winsLater = ({ fight }: Facing): number | undefined =>
+  fight.attacks !== undefined && fight.attacks > 1 ? fight.attacks : undefined;
+
+const outcomeTone = (facing: Facing, tone: HudLook["tone"]) => {
+  if (isArmyLost(facing)) return tone.bad;
+  if (clears(facing)) return tone.good;
+  return winsLater(facing) === undefined ? tone.muted : tone.ink;
+};
 
 const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
   if (isArmyLost(facing)) return words.fight.armyLost;
+  const attacks = winsLater(facing);
+  if (!clears(facing) && attacks !== undefined) return words.opening.winsIn(attacks);
   if (!clears(facing)) return siteGuard ? words.fight.holds : words.fight.armyHolds;
   return words.fightResult.victory;
+};
+
+export const siteCardSays = (card: SiteCard): string | undefined => {
+  const facing = fightOfCard(card);
+  return facing && outcomeWord(facing, true);
 };
 
 const isCutShort = ({ amount, fits }: NonNullable<SiteCard["pay"]>): boolean => fits !== undefined && fits < amount;
@@ -320,9 +341,9 @@ const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, dimmed: boolean, look
   );
 };
 
-const standingHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): UiBox =>
+const standingHead = (card: SiteCard, bane: BaneCut | undefined, openHelp: () => void, look: HudLook): UiBox =>
   card.boss
-    ? bossWorths(card.boss, { art: guardIconOf(card), troops: card.guard ?? card.boss.now.troops }, look)
+    ? bossWorths(card.boss, { art: guardIconOf(card), troops: card.guard ?? card.boss.now.troops }, openHelp, look)
     : guardHead(card, bane, look);
 
 const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): UiBox => {

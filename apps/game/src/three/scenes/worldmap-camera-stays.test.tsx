@@ -117,7 +117,7 @@ const worldMap = (frontier: boolean) => {
     usableSiteAt: () => null,
     isArmysSpire: () => false,
     hasOrderInFlight: () => false,
-    pointerOrderTip: { take: () => {}, hold: () => {}, refresh: () => {} },
+    pointerOrderTip: { take: () => {}, hold: () => {}, refresh: () => {}, dropRefusal: () => {} },
     logInteractionDebug: () => {},
     getInteractionDebugSnapshot: () => ({}),
     state: {

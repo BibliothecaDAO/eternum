@@ -14,7 +14,7 @@ import { words, type RankedWords } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { buildRefusal, type StockOf } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
-import { plotKey, sendBuilding, useStillShowing } from "@/ui/features/settlement/construction/send-building";
+import { isPlotSelected, plotKey, sendBuilding } from "@/ui/features/settlement/construction/send-building";
 import { DEEP_PAYOUT_MODELS, getRealmInfo } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, formatAmount, formatRate, type HexPosition } from "@bibliothecadao/types";
@@ -81,7 +81,6 @@ export const BuildSheet = ({
     [realm.entity_id, facts, names],
   );
   useBuildingGhost(option?.category, [plot]);
-  const stillShowing = useStillShowing(plot);
 
   // Until the realm's research is known, no building's tier or price is.
   if (!options) return null;
@@ -97,7 +96,7 @@ export const BuildSheet = ({
         realmId,
         type: option.category,
         plots: [plot],
-        from: { isOpen: stillShowing, close: onClose },
+        from: { isOpen: () => isPlotSelected(realmId, plot), close: onClose },
       });
     } catch (error) {
       toast.failed(error, "The building could not be placed.");

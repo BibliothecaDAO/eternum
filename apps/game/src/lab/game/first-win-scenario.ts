@@ -1,6 +1,12 @@
 import { forecastAttack, isNearHome } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeModelName, NativeRows } from "@bibliothecadao/eternum/game-client";
-import { getNeighborHexes, type HexPosition, RESOURCE_PRECISION_BIGINT, TroopType } from "@bibliothecadao/types";
+import {
+  getNeighborHexes,
+  type HexPosition,
+  ordersOfAspect,
+  RESOURCE_PRECISION_BIGINT,
+  TroopType,
+} from "@bibliothecadao/types";
 
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { frontierCombatRules, SITE } from "@/ui/features/frontier/sites/site-fixture";
@@ -48,7 +54,7 @@ export const firstWinScenario = (seed: number): LabScenario => {
   };
 };
 
-const NO_STAMINA = { Inline: { amount: 0n, settled_at: 0, remainder: 0 } };
+export const NO_STAMINA = { Inline: { amount: 0n, settled_at: 0, remainder: 0 } };
 
 const withoutTheOldRealm = (store: NativeFactStore, site: HexPosition): LabFact[] => {
   const seen = new Set([site, ...getNeighborHexes(site.col, site.row)].map(({ col, row }) => `${col},${row}`));
@@ -79,9 +85,20 @@ const aNewRealm = (store: NativeFactStore): LabFact[] => [
       ...frontierCombatRules(frontierSeasonOnePreset.balance.troop.stamina),
     }),
   },
+  ofAnOrder(store),
   castleAtTheCentre(HOME),
   ...startingBalances(HOME),
 ];
+
+const ofAnOrder = (store: NativeFactStore): LabFact => {
+  const realm = store.require("Structure", { game_id: 1, entity_id: HOME });
+  const { orderId: order } = ordersOfAspect(1)[0]!;
+  return {
+    model: "Structure",
+    key: store.wireKeyOf("Structure", realm)!,
+    value: wire({ ...realm, metadata: { ...realm.metadata, order } }),
+  };
+};
 
 const without = <M extends NativeModelName>(
   store: NativeFactStore,

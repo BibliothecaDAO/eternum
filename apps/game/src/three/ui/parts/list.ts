@@ -56,7 +56,7 @@ interface ListOptions<Entry> {
   rowOf: (entry: Entry) => Omit<RowOptions, "own" | "wraps" | "bar" | "bare">;
   isOwn?: (entry: Entry) => boolean;
   figuresOf?: (entry: Entry) => readonly RowFigure[];
-  heads?: { title: string; figures: readonly string[] };
+  heads?: { title: string | UiNode; figures: readonly string[] };
   visibleRows: number;
   stands?: UiStanding;
   rowHeight?: number;
@@ -237,7 +237,11 @@ export const listOf = (look: UiLook) => {
     const placed = (index: number): UiBox => {
       const mine = index === own;
       const shown = rowOf(entries[index]!);
-      const figures = (table[index] ?? []).map((figure, at) => figureCell(figure, columns[at]!.value, boxed));
+      const widthOf = (figure: RowFigure, at: number): number =>
+        at === 0 && !boxed && figure.iconUrl === undefined
+          ? widestShape([figure.value], figure.strong ? type.strong : type.label)
+          : columns[at]!.value;
+      const figures = (table[index] ?? []).map((figure, at) => figureCell(figure, widthOf(figure, at), boxed));
       return column([airOver(), face({ ...shown, bare, own: mine && !bare }, room, figures)], {
         key: shown.key,
         pinned: mine && !bare,
@@ -285,7 +289,9 @@ export const listOf = (look: UiLook) => {
     if (!heads) return rows;
     const headRow = row(
       [
-        text(heads.title, type.label, tone.muted, { grow: 1, lines: 1 }),
+        typeof heads.title === "string"
+          ? text(heads.title, type.label, tone.muted, { grow: 1, lines: 1 })
+          : row([heads.title], { grow: 1, height: type.label.line, align: "center" }),
         ...heads.figures.map((head, at) =>
           row([text(head, type.label, tone.muted)], { width: columns[at]?.whole, justify: "end" }),
         ),

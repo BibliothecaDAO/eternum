@@ -1,6 +1,6 @@
 import { resourceMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { ResourcesIds } from "@bibliothecadao/types";
-import { announceLanding, holdUntilLanding } from "../landing-hold";
+import { holdUntilLanding } from "../landing-hold";
 import { flySprites } from "../motion-layer";
 
 /** A landing always releases its counter, even if the flight never reports one. */
@@ -22,7 +22,6 @@ export const flyToBankedCounter = ({
   count,
   popMs = 0,
   leaves,
-  announce,
   onLanded,
 }: {
   resourceId: ResourcesIds;
@@ -31,8 +30,6 @@ export const flyToBankedCounter = ({
   count: number;
   popMs?: number;
   leaves?: Promise<void>;
-  /** An amount for the counter to show as its "+N" when the first icon lands. */
-  announce?: number;
   onLanded?: () => void;
 }): void => {
   const release = holdUntilLanding(bankedCounterTarget(resourceId));
@@ -41,7 +38,6 @@ export const flyToBankedCounter = ({
     if (landed) return;
     landed = true;
     release();
-    if (announce !== undefined) announceLanding(bankedCounterTarget(resourceId), announce);
     onLanded?.();
   };
   const fly = () => flySprites({ from, to: counter, icon: resourceIcon(resourceId), count, popMs, onArrive: land });

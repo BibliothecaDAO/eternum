@@ -142,7 +142,7 @@ describe("the line under a still pointer", () => {
     tile.path = move(2);
     pointer.point({ col: 1, row: 0 });
     pointer.take();
-    pointer.sayRefusal({ col: 1, row: 0 }, refused);
+    pointer.sayRefusal({ col: 1, row: 0 }, () => refused);
     expect([shownLine(), shownAt()]).toEqual([refused, { x: 200, y: 200 }]);
 
     tile.at = { x: 400, y: 300 };
@@ -167,7 +167,7 @@ describe("the line under a still pointer", () => {
     tile.path = move(2);
     pointer.point({ col: 1, row: 0 });
     pointer.take();
-    pointer.sayRefusal({ col: 1, row: 0 }, "movement tile occupied");
+    pointer.sayRefusal({ col: 1, row: 0 }, () => "movement tile occupied");
     expect(shownLine()).toBe("movement tile occupied");
 
     pointer.take();
@@ -177,7 +177,7 @@ describe("the line under a still pointer", () => {
     pointer.refresh();
     expect(shownLine()).toBeNull();
 
-    pointer.sayRefusal({ col: 1, row: 0 }, words.attackRefusal["insufficient-stamina"]);
+    pointer.sayRefusal({ col: 1, row: 0 }, () => words.attackRefusal["insufficient-stamina"]);
     expect([shownLine(), shownAt()]).toEqual([words.attackRefusal["insufficient-stamina"], { x: 400, y: 300 }]);
   });
 
@@ -208,6 +208,53 @@ describe("the line under a still pointer", () => {
     expect(shownLine()).toBeNull();
     pointer.hold({ col: 1, row: 0 });
     expect(shownLine()).toBe("Move / 2 stamina");
+  });
+
+  it("says a refusal on a touch screen too, at the tile a finger tapped, until the next press drops it", () => {
+    touch = true;
+    tile.path = move(2);
+    pointer.sayRefusal({ col: 1, row: 0 }, () => words.orderRefusal["too-far"]);
+    expect(shownLine()).toBe(words.orderRefusal["too-far"]);
+    pointer.dropRefusal();
+    pointer.refresh();
+    expect(shownLine()).toBeNull();
+  });
+
+  it("lets a refusal go once the selection it was said for has changed, on a touch screen as under a pointer", () => {
+    for (touch of [true, false]) {
+      let selected = "first";
+      pointer.sayRefusal({ col: 1, row: 0 }, () => (selected === "first" ? words.orderNotSent : null));
+      pointer.refresh();
+      expect(shownLine()).toBe(words.orderNotSent);
+      selected = "second";
+      pointer.refresh();
+      expect(shownLine()).toBeNull();
+      selected = "first";
+      pointer.refresh();
+      expect(shownLine()).toBeNull();
+    }
+  });
+
+  it("reads its reason again as the reason changes, and goes for good once the rules refuse no more", () => {
+    let held: number | null = 13;
+    pointer.sayRefusal({ col: 1, row: 0 }, () => (held === null ? null : staminaShortfall(held, 20)));
+    expect(shownLine()).toBe(staminaShortfall(13, 20));
+    held = 17;
+    pointer.refresh();
+    expect(shownLine()).toBe(staminaShortfall(17, 20));
+    held = null;
+    pointer.refresh();
+    expect(shownLine()).toBeNull();
+  });
+
+  it("leaves the line under the pointer as it is when a refusal no longer matters as it comes", () => {
+    tile.path = move(2);
+    pointer.point({ col: 1, row: 0 });
+    pointer.sayRefusal({ col: 5, row: 5 }, () => null);
+    expect(shownLine()).toBe("Move / 2 stamina");
+    tile.path = move(3);
+    pointer.refresh();
+    expect(shownLine()).toBe("Move / 3 stamina");
   });
 
   it("keeps no room on a touch screen for a line it does not draw, and gives a held line's room back", () => {

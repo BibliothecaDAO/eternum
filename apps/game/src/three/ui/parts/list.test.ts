@@ -87,6 +87,31 @@ const wordsIn = (node: UiNode): UiText[] => {
   return "children" in node ? node.children.filter((each) => !!each).flatMap(wordsIn) : [];
 };
 
+it("gives a row's name the room its short figure leaves beside a longer one, the figures ending together", () => {
+  const entries = [
+    { name: "Power", value: "Charm 6.5% today" },
+    { name: "Fragments of the Veil", value: "13" },
+  ];
+  const figures = (value: string) => [{ value, label: "", strong: true }];
+  const drawn = list({
+    key: "worths",
+    entries,
+    rowOf: ({ name }) => ({ key: name, title: name }),
+    figuresOf: ({ value }) => figures(value),
+    visibleRows: 2,
+  });
+  show(column([drawn], { width: 200 }));
+  expect(surface.querySelector("[data-cut-words]")).toBeNull();
+  const endOf = (value: string) => {
+    let end = 0;
+    let part = [...surface.querySelectorAll("span")].find(({ textContent }) => textContent === value)!.parentElement;
+    for (; part && part !== surface; part = part.parentElement) end += parseFloat(part.style.left || "0");
+    const cell = [...surface.querySelectorAll("span")].find(({ textContent }) => textContent === value)!;
+    return end + parseFloat(cell.style.left) + parseFloat(cell.style.width);
+  };
+  expect(endOf("13")).toBeCloseTo(endOf("Charm 6.5% today"), 0);
+});
+
 it("says a detail whole when the row wraps, on one line when it does not", () => {
   const detailOf = (wraps: boolean) =>
     wordsIn(listRow({ key: "seal", title: "Seal", detail: "Its whole line", wraps })).find(

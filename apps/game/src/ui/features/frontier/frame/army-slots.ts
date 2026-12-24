@@ -27,6 +27,7 @@ interface SlotFrame {
   key: string;
   chosen: boolean;
   waiting: boolean;
+  lit?: boolean;
   label?: string;
   press?: () => void;
   disabled?: boolean;
@@ -34,7 +35,7 @@ interface SlotFrame {
   attributes: Readonly<Record<string, string>>;
 }
 
-const framedSlot = ({ waiting, ...slot }: SlotFrame) => ({
+const framedSlot = ({ waiting, lit: _, ...slot }: SlotFrame) => ({
   ...slot,
   edge: waiting ? ("gold" as const) : undefined,
   edgeWidth: 2 as const,
@@ -132,16 +133,18 @@ const tokenBox = (
   inside: readonly (UiNode | false | undefined)[],
   slot: SlotFrame,
   width: number,
-): UiBox =>
-  kitOf(look).panel({
+): UiBox => {
+  const plated = slot.chosen || slot.lit;
+  return kitOf(look).panel({
     ...framedSlot(slot),
-    face: slot.chosen ? "quiet" : "cell",
+    face: slot.chosen ? "quiet" : slot.lit ? "primary" : "cell",
     width,
-    gap: slot.chosen ? 2 : 4,
-    pad: slot.chosen ? [4, 0, 10, 0] : [4, 0, 4, 0],
+    gap: plated ? 2 : 4,
+    pad: plated ? [4, 0, 10, 0] : [4, 0, 4, 0],
     align: "center",
     body: inside,
   });
+};
 
 const armyToken = (look: HudLook, army: ArmyView, width: number): UiBox => {
   const { type, tone } = look;
@@ -198,11 +201,12 @@ const openToken = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
       key: slot.key,
       chosen: false,
       waiting: false,
+      lit: slot.lit,
       label: slot.filling ?? words.deployWord,
       press: slot.deploy,
       disabled: busy,
       tip: busy ? undefined : slot.tip,
-      attributes: { "aria-busy": String(busy), ...keptOathsMark(slot) },
+      attributes: { "aria-busy": String(busy), ...keptOathsMark(slot), ...(slot.lit && { "data-lit": "" }) },
     },
     width,
   );

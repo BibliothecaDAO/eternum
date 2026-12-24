@@ -3,7 +3,6 @@ import type { Tone } from "@/ui/design-system/kit/tone";
 
 import type { StoreKind } from "../stores";
 import type { BaneCut } from "./bane-cut";
-import type { Landing } from "./landings";
 
 export interface StoreFigure {
   kind: StoreKind;
@@ -14,5 +13,4 @@ export interface StoreFigure {
   flyTarget: string;
   rate?: string;
   cut?: BaneCut;
-  landing?: Landing;
 }

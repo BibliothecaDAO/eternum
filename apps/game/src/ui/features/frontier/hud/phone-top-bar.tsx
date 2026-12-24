@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 
 import { FRONTIER_STORES, type StoreKind } from "../stores";
 import { pickStores } from "./header-stores";
-import { LandingDelta, STORE_TONES, storeLine, type StoreReading } from "./status-strip";
+import { STORE_TONES, storeLine, type StoreReading } from "./status-strip";
 import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 
 const BAR_STORE_KINDS: readonly StoreKind[] = ["essence", "labor", "wheat"];
@@ -98,7 +98,6 @@ const StockChip = ({ store }: { store: StoreReading }) => {
   const line = storeLine(store);
   return (
     <span data-store={store.kind} role="img" aria-label={line} data-tip={line} className="frontier-stock-chip">
-      <LandingDelta target={store.flyTarget} />
       <span data-fly-target={store.flyTarget} className="frontier-stock-chip__icon">
         <Icon name={FRONTIER_STORES[store.kind].icon} size={20} />
       </span>

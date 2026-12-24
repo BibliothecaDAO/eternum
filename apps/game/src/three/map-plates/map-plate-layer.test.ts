@@ -199,7 +199,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       settle();
 
       const line = { width: 89, height: 52 };
-      const at = layer.placeOrderLine({ at: placeOf("army:2"), size: line });
+      const at = layer.placeOrderLine({ at: placeOf("army:2"), size: line, foot: 600 });
       settle();
       expect(at).not.toBeNull();
       expectReadable(kept, [{ ...at!, ...line }]);
@@ -379,7 +379,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     const before = placeOf("army:2");
     camera.position.x += 4;
     camera.updateMatrixWorld();
-    layer.placeOrderLine({ at: { x: 40, y: 40 }, size: { width: 80, height: 40 } });
+    layer.placeOrderLine({ at: { x: 40, y: 40 }, size: { width: 80, height: 40 }, foot: 600 });
     const beforeTheDraw = placeOf("army:2");
     camera.position.x -= 4;
     camera.updateMatrixWorld();
@@ -390,12 +390,12 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });
     frame();
     const { y } = placeOf("structure:1");
-    const at = layer.placeOrderLine({ at: { x: 400, y: y - 30 }, size: { width: 80, height: 40 } });
+    const at = layer.placeOrderLine({ at: { x: 400, y: y - 30 }, size: { width: 80, height: 40 }, foot: 600 });
     frame();
     expect(at).toEqual({ x: 424, y: y - 50 });
     expect(isShown("structure:1")).toBe(true);
 
-    layer.placeOrderLine({ at: { x: 400, y: y - 30 }, size: { width: 1000, height: 700 } });
+    layer.placeOrderLine({ at: { x: 400, y: y - 30 }, size: { width: 1000, height: 700 }, foot: 600 });
     frame();
     expect(isShown("structure:1")).toBe(false);
 

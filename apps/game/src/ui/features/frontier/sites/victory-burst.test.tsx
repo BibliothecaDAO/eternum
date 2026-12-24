@@ -3,18 +3,24 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { formatShort, ResourcesIds } from "@bibliothecadao/types";
+import { formatGain, resourceName, ResourcesIds, sharedWords } from "@bibliothecadao/types";
 import { gameLayers } from "@/three/game-ui/game-layers";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { GameProvider } from "@/hooks/context/game-context";
+import { useAccountStore } from "@/hooks/store/use-account-store";
+import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
+import { veilBossScenario } from "@/lab/game/supply-post-scenario";
 import { words } from "@/ui/design-system/kit/words";
+import { readFrontierRealm } from "../frontier-home";
 import { showVictoryBurst, VictoryBurst } from "./victory-burst";
+import { readVeilBossStanding } from "@bibliothecadao/eternum/game-client";
 import type { SiteClear } from "./site-outcome";
 
 const NOW = 1_000;
-const LIFT = 150;
+const LIFT = 45;
 let host: HTMLDivElement;
 let root: Root;
+let game: ReturnType<typeof veilBossScenario>;
 beforeEach(() => {
   standGameInterfaceInTestPage();
   onPage(1024, 768);
@@ -24,9 +30,12 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  game = veilBossScenario();
+  useAccountStore.setState({ account: { address: game.player } as never });
+  act(() => useBlockTimestampStore.setState({ currentBlockTimestamp: game.startsAt }));
   act(() =>
     root.render(
-      <GameProvider value={{ store: { get: () => undefined } } as never} account={{} as never}>
+      <GameProvider value={{ store: game.store } as never} account={{} as never}>
         <VictoryBurst />
       </GameProvider>,
     ),
@@ -43,11 +52,10 @@ afterEach(() => {
 
 const SITE = 7;
 const AT = { x: 320, y: 410 };
-const clearOf = (reward: SiteClear["reward"], troopsLost: number): SiteClear => ({
+const clearOf = (reward: SiteClear["reward"]): SiteClear => ({
   siteId: SITE,
   kind: "Camp",
   reward,
-  troopsLost,
 });
 const shownBurst = () => document.querySelector<HTMLElement>("[data-victory-burst]");
 const burst = (clear: SiteClear) => {
@@ -79,21 +87,26 @@ const onPage = (width: number, height: number) => {
   gameLayers.resize({ width, height });
 };
 it("bursts Victory where the fight stood, as no panel and nothing a press can land on", () => {
-  const shown = burst(clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 }, 0))!;
-  expect(shown.textContent).toBe(words.fightResult.victory);
+  const shown = burst(clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 }))!;
+  expect(shown.textContent).toBe(
+    `${words.fightResult.victory}${formatGain(1_200)}${resourceName(ResourcesIds.Wood, false, 1_200)}`,
+  );
   expect(blockRect(shown).centre).toBeCloseTo(AT.x);
   expect(blockRect(shown).bottom).toBeCloseTo(AT.y - LIFT);
   expect(document.querySelector("button")).toBeNull();
 });
 
-it("rises the troops the fight cost in red beside it", () => {
-  const shown = burst(clearOf(null, 180))!;
-  expect(shown.textContent).toContain(formatShort(-180, { signed: true }));
+it("writes the Fragments the Veil's boss leaves, which no reward row names", () => {
+  const boss = readVeilBossStanding(game.store, readFrontierRealm(game.store, game.player)!, game.startsAt)!;
+  const { fragments } = boss.now;
+  const shown = burst({ siteId: Number(boss.siteId), kind: "VeilBoss", reward: null })!;
+  expect(fragments).toBeGreaterThan(0);
+  expect(shown.textContent).toBe(`${words.fightResult.victory}${formatGain(fragments)}${sharedWords.fragments.other}`);
 });
 
 it("goes by itself", () => {
   vi.useFakeTimers();
-  burst(clearOf(null, 0));
+  burst(clearOf(null));
   expect(shownBurst()).not.toBeNull();
   act(() => vi.advanceTimersByTime(2_000));
   expect(shownBurst()).toBeNull();
@@ -101,7 +114,7 @@ it("goes by itself", () => {
 });
 
 it("ends at a tap anywhere, so what waits on it comes at once", () => {
-  burst(clearOf(null, 0));
+  burst(clearOf(null));
   expect(shownBurst()).not.toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));
   expect(shownBurst()).toBeNull();

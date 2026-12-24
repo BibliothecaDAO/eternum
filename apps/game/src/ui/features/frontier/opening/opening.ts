@@ -23,7 +23,9 @@ export interface OpeningContext {
   readonly hasWellLore: boolean;
   readonly hasShrineLore: boolean;
   readonly isCity: boolean;
+  readonly besideSurfaceSpire: boolean;
   readonly inVeil: boolean;
+  readonly hasBeatenBoss: boolean;
   readonly inEthereal: boolean;
   readonly inDeep: boolean;
   readonly dayEndingSoon: boolean;
@@ -53,7 +55,12 @@ interface OpeningEntry {
   readonly completesWhen?: (ctx: OpeningContext) => boolean;
   readonly completesWhileShowing?: (ctx: OpeningContext) => boolean;
   readonly readyWhen?: (rules: OpeningRules) => boolean;
+  readonly actsWhen?: (rules: OpeningRules) => boolean;
+  readonly comesFirstWhen?: (ctx: OpeningContext) => boolean;
+  readonly closesAs?: (ctx: OpeningContext) => string;
 }
+
+export const canWin = (fight: { attacks: number | null } | undefined): boolean => typeof fight?.attacks === "number";
 
 const hasGoneBelow = (ctx: OpeningContext): boolean => ctx.inEthereal || ctx.inDeep;
 
@@ -105,6 +112,7 @@ export const OPENING = {
     showsWhen: (ctx) => ctx.deployedArmies > 0 && !hasGoneBelow(ctx) && ctx.enemyStands && !ctx.hasWonFight,
     completesWhen: (ctx) => ctx.hasWonFight,
     readyWhen: (rules) => rules.firstFight !== undefined,
+    actsWhen: (rules) => canWin(rules.firstFight),
   },
   oath: {
     icon: "shrine",
@@ -162,8 +170,12 @@ export const OPENING = {
     icon: "spire",
     teacher: 4,
     parts: [],
-    reachedWhen: (ctx) => ctx.inVeil,
-    showsWhen: (ctx) => ctx.inVeil,
+    reachedWhen: (ctx) => ctx.besideSurfaceSpire || ctx.inVeil,
+    showsWhen: (ctx) => ctx.besideSurfaceSpire || ctx.inVeil,
+    completesWhen: (ctx) => ctx.hasBeatenBoss,
+    actsWhen: (rules) => canWin(rules.veil?.boss),
+    comesFirstWhen: (ctx) => ctx.besideSurfaceSpire && !ctx.inVeil,
+    closesAs: (ctx) => (ctx.inVeil ? "spire" : "spire-way-down"),
   },
   shop: {
     icon: "fragment",

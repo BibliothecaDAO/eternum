@@ -1,17 +1,28 @@
 import {
+  BARRACKS,
   BUILD_BARRACKS_STEP,
+  HUD_WORDS,
   LAB_CHAIN_LENGTH,
   MERGE_STATE,
+  NEIGHBOUR_RING,
+  SHEET_NAME,
+  VEIL,
+  armyEntered,
   armyOnScreen,
   attackFromTheSiteCard,
+  buildOnAnOpenPlot,
   cameraAtRest,
+  claimTheDailyQuest,
   deployFromTheDock,
+  enterLayer,
   focusTheArmyFromItsDock,
   goTo,
   inScene,
   labSpireGame,
   onADesktop,
   onTheOpenMap,
+  pressSpire,
+  spireCardOffers,
 } from "./shared.mjs";
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
@@ -230,6 +241,100 @@ const FIRST_WIN_STEPS = [
   { name: "attack", play: attackUntilWon, watchMs: 0, verify: wonWithItsReward },
   { name: "next", play: whatComesNext, watchMs: 0, verify: tutorialRestsAfterTheWin },
 ];
+
+const SPIRE_FOUND = `JSON.stringify((window.__labChain?.sent ?? []).some(({ answered }) => answered.some(({ model }) => model === "ExpeditionSpire")))`;
+const LESSON_SENTENCE = `JSON.stringify(document.querySelector("[data-tutorial-dock] [data-tutorial-sight]")?.textContent ?? null)`;
+
+const CLOSE_THE_QUEST = `(() => { document.querySelector('[data-daily-quest] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`;
+
+async function buildAndWatchTheSheet({ browser, extraScreenshot }) {
+  const { offers: _, ...built } = await buildOnAnOpenPlot({ browser }, BARRACKS);
+  const lesson = await lessonIs(browser, "barracks", "completed");
+  const sheetAfter = await readUntil(() => browser.read(SHEET_NAME), Boolean, QUIET_MS);
+  extraScreenshot("after-barracks");
+  return { ...built, lesson, sheetAfter };
+}
+
+const barracksClosedItsSheet = ({ played }) =>
+  played.lesson?.status === "completed" && played.sheetAfter === null
+    ? completed(played)
+    : failed("the lesson must end with the Barracks built and no sheet left open", played);
+
+async function readTheLesson({ browser, extraScreenshot }, moment, status) {
+  const lesson = await lessonIs(browser, moment, status);
+  extraScreenshot(`${moment}-lesson`);
+  return { lesson };
+}
+
+async function claimTheQuestOfItsLesson(context) {
+  const { lesson } = await readTheLesson(context, "daily-quest");
+  const claim = await claimTheDailyQuest(context);
+  context.browser.read(CLOSE_THE_QUEST);
+  const done = await readTheLesson(context, "daily-quest", "completed");
+  return { lesson, claim, done: done.lesson };
+}
+
+const questClaimed = ({ played }) =>
+  played.lesson?.moment === "daily-quest" && played.claim.collected && played.done?.status === "completed"
+    ? completed(played)
+    : failed("the quest's lesson must show, and close once the quest is claimed", played);
+
+async function exploreToTheSpire(context) {
+  const { browser } = context;
+  browser.press("Escape");
+  const reveals = [];
+  for (const target of NEIGHBOUR_RING) {
+    if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
+    await cameraAtRest(browser);
+    const at = armyOnScreen(browser, selectedArmy(browser).id);
+    const tile = [at[0] + target[0], at[1] + target[1]];
+    if (!onTheOpenMap(tile)) continue;
+    const before = browser.read(LAB_CHAIN_LENGTH);
+    if (onADesktop()) browser.rightClick(tile);
+    else {
+      browser.tap(tile);
+      browser.tap(tile);
+    }
+    const length = await readUntil(
+      () => browser.read(LAB_CHAIN_LENGTH),
+      (sent) => sent > before,
+      3_000,
+    );
+    reveals.push({ tile, sent: length - before });
+    if (browser.read(SPIRE_FOUND)) break;
+  }
+  const { lesson } = await readTheLesson(context, "spire");
+  return { reveals, lesson, said: browser.read(LESSON_SENTENCE) };
+}
+
+const saysWhatTheSpireCosts = ({ played }) =>
+  played.lesson?.moment === "spire" && played.said === wordAt("opening.spireWayDown")
+    ? completed(played)
+    : failed("the Spire's lesson must show its sentence", played);
+
+async function readTheBossLesson({ browser, extraScreenshot }) {
+  const said = await readUntil(() => browser.read(LESSON_SENTENCE), Boolean, LESSON_WAIT_MS);
+  extraScreenshot("boss-lesson");
+  return { said, lesson: browser.read(LESSON) };
+}
+
+const sendsNobodyToTheBoss = ({ played }) =>
+  played.lesson?.moment === "spire" && played.said === wordAt("opening.veilNeeds.castle")
+    ? completed(played)
+    : failed("the first castle's lesson must say what grows an army, and send none at the boss", played);
+
+const FIRST_TEN_STEPS = [
+  ...FIRST_WIN_STEPS.filter(({ name }) => name !== "next").map((step) =>
+    step === BUILD_BARRACKS_STEP ? { ...step, play: buildAndWatchTheSheet, verify: barracksClosedItsSheet } : step,
+  ),
+  { name: "claim-the-quest", play: claimTheQuestOfItsLesson, watchMs: 0, verify: questClaimed },
+  { name: "find-the-spire", play: exploreToTheSpire, watchMs: 0, verify: saysWhatTheSpireCosts },
+  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffers(VEIL) },
+  { name: "enter-the-veil", play: enterLayer(VEIL), watchMs: 0, verify: armyEntered(1) },
+  { name: "boss-lesson", play: readTheBossLesson, watchMs: 0, verify: sendsNobodyToTheBoss },
+];
+
+export const FIRST_TEN_SETS = { "lab-first-ten": { game: labSpireGame("first-ten"), steps: FIRST_TEN_STEPS } };
 
 const NEW_REALMS = [1, 2, 3, 4, 5];
 

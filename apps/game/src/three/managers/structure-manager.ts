@@ -79,7 +79,7 @@ import { resolveAllSkinGltfs } from "../cosmetics/skin-asset-source";
 import type { StructureInfo } from "../types";
 import type { AnimationVisibilityContext } from "../types/animation";
 import type { RenderChunkSize } from "../types/common";
-import { getWorldPositionForHex, getWorldPositionForHexCoordsInto, hashCoordinates } from "../utils";
+import { getWorldPositionForHexCoordsInto, hashCoordinates } from "../utils";
 import { CentralizedVisibilityManager } from "../utils/centralized-visibility-manager";
 import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { getBattleTimerLeft } from "../utils/combat-directions";
@@ -2107,9 +2107,7 @@ export class StructureManager {
       }
 
       const diff = newGuard.count - oldGuard.count;
-      const worldPos = getWorldPositionForHex(structure.hexCoords);
-      placePositionOnTerrain(worldPos, this.resolveTerrainSurface());
-      this.fxManager.playTroopDiffFx(diff, worldPos.x, worldPos.y + 3, worldPos.z);
+      this.fxManager.playTroopDiffFx(diff, structure.isMine, this.resolveStructureCompactLabelPosition(structure));
     }
   }
 

@@ -48,6 +48,7 @@ vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeFacts: () => ({
     store: { get: (model: string) => (model === "ArmyProgress" ? state.progress : undefined) },
   }),
+  useTickSelection: () => null,
 }));
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true }));
 vi.mock("../hud/dock-armies", () => ({ useDockArmies: () => [army] }));
@@ -169,7 +170,7 @@ it("waits while the clear's Victory burst is due at the blow and while it plays,
   expect(document.querySelector("[data-oath-pick]")).toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));
   expect(document.querySelector("[data-oath-pick]")).toBeNull();
-  act(() => showVictoryBurst({ siteId: 1, kind: "Camp", reward: null, troopsLost: 0 }, { x: 200, y: 300 }));
+  act(() => showVictoryBurst({ siteId: 1, kind: "Camp", reward: null }, { x: 200, y: 300 }));
   expect(document.querySelector("[data-oath-pick]")).toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));
   expect(document.querySelector("[data-oath-pick]")).not.toBeNull();

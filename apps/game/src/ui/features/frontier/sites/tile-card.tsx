@@ -33,7 +33,7 @@ import { type ArmyOrder, type Cost, isCovered, useArmyStamina, useOrderAt } from
 import { readArmyMeaning } from "../hud/dock-armies";
 import { useApproachTile } from "./approach";
 import { fightIsSent, fightWasNotSent, useFightRefusal } from "./fight-refusal";
-import { useSelectedOwnArmy } from "./selected-army";
+import { useOnlyOwnArmyBeside, useSelectedOwnArmy } from "./selected-army";
 import { readSiteCard, type SiteAttack, type SiteCardPlan } from "./site-card-plan";
 import type { SiteCard, SiteVerb } from "./site-card-screen";
 import { SiteCardView } from "./site-card-view";
@@ -89,7 +89,12 @@ export const TileCard = ({
   receipt?: SiteCard["receipt"];
 }) => {
   const { setup, account } = useGame();
-  const actor = useSelectedOwnArmy();
+  const picked = useSelectedOwnArmy();
+  const realm = useFrontierRealm();
+  const standing = useVeilBoss(realm);
+  const boss = standing?.siteId === selected.site.entity_id ? standing : undefined;
+  const beside = useOnlyOwnArmyBeside(picked || !boss ? null : selected.tile.hexCoords);
+  const actor = picked ?? beside;
   const mayOrder = useUIStore(canIssueOrders);
   const watching = useIsWatching();
   const attack = useSiteAttack(actor);
@@ -106,8 +111,6 @@ export const TileCard = ({
   }, [metGuard]);
   const approach = useOrderAt(useApproachTile(siteTile, actor !== null && !plan.inReach));
   const stamina = useArmyStamina(actor ? safeInteger(actor.army.explorer_id) : null, plan.attackStamina);
-  const realm = useFrontierRealm();
-  const boss = useVeilBoss(realm);
   const goToPlace = useGoToFrontierPlace(realm);
   const army = useAttackerSummary(actor);
   const armyId = actor ? safeInteger(actor.army.explorer_id) : null;
@@ -140,7 +143,8 @@ export const TileCard = ({
       site={plan.kind}
       name={getStructureName(selected.structure, setup.store).name}
       beast={plan.beast && plan.guard ? { ...plan.beast, combatClass: plan.guard.type } : undefined}
-      army={army}
+      army={picked && army}
+      besideArmy={(!picked && army) || undefined}
       guard={plan.guard === undefined ? undefined : (plan.guard?.count ?? null)}
       defenderCategory={plan.guard?.type}
       figures={troopFigures(setup.store, configManager.getActiveGameId())}
@@ -149,7 +153,7 @@ export const TileCard = ({
       holdsOath={plan.holdsOath}
       opensPost={plan.opensPost}
       straggler={plan.straggler}
-      boss={boss?.siteId === selected.site.entity_id ? boss : undefined}
+      boss={boss}
       verb={verb}
       watching={watching}
       onRealm={() => {

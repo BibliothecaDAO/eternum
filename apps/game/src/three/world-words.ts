@@ -19,6 +19,7 @@ interface ScreenPoint {
 interface WorldWord {
   at: Vector3;
   face: WordsFace;
+  lift: number;
   anchor: ScreenPoint | null;
 }
 
@@ -38,8 +39,8 @@ export class WorldWords {
     return this.words.has(key);
   }
 
-  say(key: string, at: Vector3, face: WordsFace): void {
-    this.words.set(key, { at: at.clone(), face, anchor: this.words.get(key)?.anchor ?? null });
+  say(key: string, at: Vector3, face: WordsFace, lift = 0): void {
+    this.words.set(key, { at: at.clone(), face, lift, anchor: this.words.get(key)?.anchor ?? null });
     this.changed = true;
   }
 
@@ -111,7 +112,7 @@ export class WorldWords {
         const centre = centreBesideHud(word.anchor, size.width, gameLayers.pageSize.width, this.columns);
         return {
           x: Math.round(centre - size.width / 2) / scale,
-          y: Math.round(word.anchor.y - size.height / 2) / scale,
+          y: Math.round(word.anchor.y - word.lift - size.height / 2) / scale,
           scale: 1 / scale,
         };
       },

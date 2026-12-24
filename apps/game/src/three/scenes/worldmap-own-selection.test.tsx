@@ -51,7 +51,7 @@ const clickOn = (target: Tile) => {
     orderRefusals: new Map(),
     game: { store: { get: () => undefined } },
     worldSpatialProjection: { getArmy: () => ({}), getStructuresAtHex: () => [] },
-    pointerOrderTip: { take: () => {}, refresh: () => {} },
+    pointerOrderTip: { take: () => {}, refresh: () => {}, dropRefusal: () => {} },
     interactionAdapter: { selectHex: () => {} },
     state: {
       selectOnMap: (intent: unknown) => selections.push(intent),

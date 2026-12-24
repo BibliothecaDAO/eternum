@@ -32,7 +32,7 @@ const COUNT_PLATE = {
   phone: { pad: [0, 8, 0, 8], gap: 4 },
   desktop: { pad: [0, 14, 0, 14], gap: 4 },
 } as const;
-const PHONE_HALF = 144;
+const PHONE_ROOM = 288;
 const PHONE_GAP = 4;
 
 export const fightPortrait = (
@@ -67,15 +67,13 @@ export const fightArena = (ours: FightSideView | undefined, theirs: FightSideVie
   );
 
 const standsBeside = ({ phone, type }: HudLook, ...sides: readonly (FightSideView | undefined)[]): boolean =>
-  phone &&
-  sides.every((side) => {
-    if (!side) return true;
-    const { before, kept } = fightFigures(side.before, side.kept);
-    const letters = [before, "→", kept].reduce((wide, word) => wide + textWidth(word, type.labelStrong), 0);
-    return (
-      PHONE_PORTRAIT + PHONE_GAP + letters + 2 * COUNT_PLATE.phone.gap + 2 * COUNT_PLATE.phone.pad[1] <= PHONE_HALF
-    );
-  });
+  phone && sides.reduce((wide, side) => wide + (side ? widthBeside(side, type.labelStrong) : 0), 0) <= PHONE_ROOM;
+
+const widthBeside = (side: FightSideView, letters: HudLook["type"]["labelStrong"]): number => {
+  const { before, kept } = fightFigures(side.before, side.kept);
+  const count = [before, "→", kept].reduce((wide, word) => wide + textWidth(word, letters), 0);
+  return PHONE_PORTRAIT + PHONE_GAP + count + 2 * COUNT_PLATE.phone.gap + 2 * COUNT_PLATE.phone.pad[1];
+};
 
 const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook, beside: boolean): UiBox => {
   const { type, tone } = look;
@@ -107,7 +105,7 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook, 
   const taken =
     figures.taken !== undefined &&
     text(defeated ? words.fight.defeated : figures.taken, type.label, side === "theirs" ? tone.good : tone.bad);
-  return kitOf(look).panel({
+  const drawn = kitOf(look).panel({
     face: "bare",
     grow: 1,
     gap: 4,
@@ -126,6 +124,7 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook, 
         ]
       : [portrait, count, taken],
   });
+  return { ...drawn, growsFromItself: true };
 };
 
 export const attackStamina = (stamina: number, look: HudLook): UiBox =>

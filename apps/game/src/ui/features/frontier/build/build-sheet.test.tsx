@@ -37,8 +37,12 @@ import { BuildingsInFlight, BuildSheet } from "./build-sheet";
 
 beforeEach(() => setViewportWidth(1440));
 
+const selectPlot = ({ col, row }: { col: number; row: number }) =>
+  useUIStore.getState().setSelectedBuildingHex({ structureId: 7, innerCol: col, innerRow: row });
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  useUIStore.getState().setSelectedBuildingHex(null);
   disposeGameSyncSession();
   setBlockTimestampSource(null);
   useUIStore.getState().setPreviewBuilding(null);
@@ -66,6 +70,7 @@ describe("the build sheet", () => {
   it("stands the chosen building on the plot as a ghost, builds it there and takes the ghost away", async () => {
     const { store, realm } = realmBoard();
     const plot = { col: 11, row: 10 };
+    selectPlot(plot);
     const placeBuildings = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
     installActiveGameClient({
       connect() {},
@@ -111,6 +116,7 @@ describe("the build sheet", () => {
   const buildInFlight = () => {
     const { store, realm } = realmBoard();
     const plot = { col: 11, row: 10 };
+    selectPlot(plot);
     let settle: (outcome: unknown) => void = () => {};
     const placeBuildings = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
     installActiveGameClient({
@@ -204,6 +210,7 @@ describe("the build sheet", () => {
   describe("an answer to a Build that arrives late", () => {
     const heldSend = () => {
       const { store, realm } = realmBoard();
+      const built = new Set<number>();
       let answer: (sent: { transaction_hash: string }) => void = () => {};
       const placeBuildings = vi.fn(() => new Promise((resolve) => (answer = resolve)));
       installActiveGameClient({
@@ -224,12 +231,15 @@ describe("the build sheet", () => {
         useUIStore.getState().closeSelectedTile();
         useUIStore.getState().setSelectedBuildingHex(null);
       };
+      const stands = (col: number) => built.has(col);
       const Hud = () => {
         const at = useUIStore((state) => state.selectedBuildingHex);
         return (
           <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
             <DrawnSheet />
-            {at && <BuildSheet realm={realm} plot={{ col: at.innerCol, row: at.innerRow }} onClose={close} />}
+            {at && !stands(at.innerCol) && (
+              <BuildSheet realm={realm} plot={{ col: at.innerCol, row: at.innerRow }} onClose={close} />
+            )}
           </GameProvider>
         );
       };
@@ -247,6 +257,10 @@ describe("the build sheet", () => {
       return {
         placeBuildings,
         select: (col: number | null) => act(() => select(col)),
+        stand: (col: number) => {
+          built.add(col);
+          act(() => root.render(<Hud />));
+        },
         build,
         selected,
         end,
@@ -274,6 +288,16 @@ describe("the build sheet", () => {
       life.select(12);
       await life.answer();
       expect(life.selected()).toBe(12);
+      life.end();
+    });
+
+    it("closes a building that stood before its answer, instead of opening the building's own card", async () => {
+      const life = heldSend();
+      life.select(11);
+      await life.build();
+      life.stand(11);
+      await life.answer();
+      expect(life.selected()).toBeNull();
       life.end();
     });
 

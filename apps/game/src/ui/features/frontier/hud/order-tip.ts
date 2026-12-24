@@ -98,18 +98,6 @@ const joinPieces = (pieces: readonly (RankedWords | string)[]): RankedWords | st
     ? pieces.join(" · ")
     : pieces.flatMap((piece, index) => [...(index > 0 ? [" · "] : []), ...asRanked(piece)]);
 
-export const refusedOrderVerb = ({
-  holds,
-  explored,
-}: {
-  holds: "friend" | "target" | null;
-  explored: boolean;
-}): string => {
-  if (holds === "friend") return ORDERS[ActionType.Help]!;
-  if (holds === "target") return words.attack;
-  return explored ? words.move : words.explore;
-};
-
 /**
  * Why no order leads here, as the planner recorded it; a fogged tile it said nothing of is only unexplored, and a
  * revealed one it said nothing of has nothing to say.
@@ -122,7 +110,7 @@ const refusalLine = ({ refusal, short, explored, site }: TileOrder): string | nu
 
 export type Short = { held: number | undefined; wait: Wait | undefined };
 
-export const orderRefusalReason = (refusal: OrderRefusal, short?: Short): Reason => {
+const orderRefusalReason = (refusal: OrderRefusal, short?: Short): Reason => {
   if (refusal.reason === "stamina" || refusal.reason === "food")
     return {
       kind: "short",

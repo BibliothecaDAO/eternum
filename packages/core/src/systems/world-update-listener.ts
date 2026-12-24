@@ -85,7 +85,7 @@ export class WorldUpdateListener {
             waiting = undefined;
             if (payout.clear.siteId !== integer(fightSidesOf(value).guardId))
               throw new Error(`Site payout ${payout.clear.siteId} arrived without its winning battle`);
-            callback({ ...payout.clear, ...wonExchange(value) });
+            callback({ ...payout.clear, coord: siteTileOf(value) });
           }
           if (unpaired && !unpaired.shared)
             throw new Error(`Site payout ${unpaired.clear.siteId} arrived without its winning battle`);
@@ -189,7 +189,7 @@ const transactionOf = (event: Fields): string => {
   return hash;
 };
 
-type PaidSite = Omit<SitePayoutSystemUpdate, "coord" | "troopsLost">;
+type PaidSite = Omit<SitePayoutSystemUpdate, "coord">;
 
 /** What a SitePayout story says by itself: who cleared which site, and what it paid. */
 const paidSite = (payload: Fields, story: Fields): PaidSite => {
@@ -204,15 +204,10 @@ const paidSite = (payload: Fields, story: Fields): PaidSite => {
   };
 };
 
-/** What the winning battle adds: the site's tile and the whole troops the army lost taking it. */
-const wonExchange = (battle: Fields): Pick<SitePayoutSystemUpdate, "coord" | "troopsLost"> => {
-  const { army } = fightSidesOf(battle);
+const siteTileOf = (battle: Fields): SitePayoutSystemUpdate["coord"] => {
   const coord = fields(battle.coord);
   if (!coord) throw new Error("Malformed battle");
-  return {
-    coord: { x: integer(coord.x), y: integer(coord.y) },
-    troopsLost: divideByPrecision(Number(army.before - army.after)),
-  };
+  return { x: integer(coord.x), y: integer(coord.y) };
 };
 
 /** The receipt carries what was paid: a ruin's LORDS included, even when its chest expired and paid zero. */

@@ -170,7 +170,7 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
         thing("army", 400, 500, 1, { token: DRAWN.armyToken, keep: true }),
         thing("camp", 490, 500, 1, { token: DRAWN.campToken, opened: DRAWN.campPlate, openRank: 1 }),
       ];
-      const placed = placePlates(things, SCREEN, { at: { x: 490, y: 530 }, size: DRAWN.line });
+      const placed = placePlates(things, SCREEN, { at: { x: 490, y: 530 }, size: DRAWN.line, foot: SCREEN.height });
       expect(placed.closed.size).toBe(0);
       expect(placed.orderLine).not.toBeNull();
       expect(placed.spots.get("army")).toMatchObject({ shape: "token", yields: false });
@@ -277,7 +277,7 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
         thing("hovered", 660, 500, 15, { token: DRAWN.campToken, opened: DRAWN.campPlate, openRank: 1 }),
         army("own c", 690, 500),
       ];
-      const placed = placePlates(things, SCREEN, { at: { x: 630, y: 530 }, size: DRAWN.line });
+      const placed = placePlates(things, SCREEN, { at: { x: 630, y: 530 }, size: DRAWN.line, foot: SCREEN.height });
       expect(placed.spots.get("hovered")).toMatchObject({ shape: "plate" });
       expectKeptReadable(things, placed, { hovered: "hovered" });
     });
@@ -388,7 +388,7 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
             );
             if (things.some((one) => one.at.y > height || one.at.y < 100)) continue;
             const [col, r] = hexes[hover];
-            const placed = placePlates(things, screen, { at: at(col, r, 0), size: REVIEWED_LINE });
+            const placed = placePlates(things, screen, { at: at(col, r, 0), size: REVIEWED_LINE, foot: height });
             const others = things.filter((_, index) => index !== hover);
             if (others.some((one) => (placed.spots.get(one.id) as { yields?: boolean }).yields)) openedOverKept += 1;
             // The line stands clear of every kept token, or is not drawn; the plate covers one only without room.
@@ -402,7 +402,7 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
   });
 
   it("puts the order line beside its tile clear of the opened plates and the HUD, and what it covers steps aside", () => {
-    const line = { at: { x: 200, y: 310 }, size: { width: 80, height: 40 } };
+    const line = { at: { x: 200, y: 310 }, size: { width: 80, height: 40 }, foot: SCREEN.height };
     // Under its tile to the right when nothing opened is there.
     expect(placePlates([thing("s", 200, 300, 1)], SCREEN, line).orderLine).toEqual({ x: 212, y: 336 });
     // A hovered army's plate opened there: the line takes the tile's other side.
@@ -420,6 +420,9 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
     // A HUD column right of the tile: the line takes the tile's other side.
     const columns = [{ x: 230, y: 0, width: 400, height: 1080 }];
     expect(placePlates([], { ...SCREEN, columns }, line).orderLine).toEqual({ x: 108, y: 336 });
+    const { at, size } = line;
+    const overPanel = placePlates([], SCREEN, { at, size, foot: 340 }).orderLine!;
+    expect(overPanel.y + size.height).toBeLessThan(340);
     const crowded = [
       [130, 270],
       [270, 270],
@@ -438,7 +441,7 @@ describe("where the map's labels stand (the owner's plan D, 2026-10-19: 'icons e
     const token = { width: 48, height: 62 };
     const army = thing("army", 1215, 523, 5, { keep: true, token });
     const altar = thing("altar", 1269, 535, 2, { token });
-    const hint = { at: { x: 1222, y: 425 }, size: { width: 187, height: 92 } };
+    const hint = { at: { x: 1222, y: 425 }, size: { width: 187, height: 92 }, foot: SCREEN.height };
     const { spots, orderLine } = placePlates([army, altar], SCREEN, hint);
     expect(orderLine).toEqual({ x: 1234, y: 307 });
     expect(spots.get("altar")).toMatchObject({ shape: "token", yields: false });

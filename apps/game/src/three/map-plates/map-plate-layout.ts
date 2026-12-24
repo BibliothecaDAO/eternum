@@ -42,6 +42,7 @@ export type PlateSpot =
 export interface OrderLineAsk {
   at: { x: number; y: number };
   size: Size;
+  foot: number;
 }
 
 /** What the screen leaves the plates: its size, the HUD's side columns, and the bar across its top. */
@@ -508,7 +509,7 @@ const placeOrderLine = (
   }));
   const onScreen = ({ x, y }: { x: number; y: number }) => ({
     x: Math.round(Math.max(SCREEN_EDGE, Math.min(x, screen.width - size.width - SCREEN_EDGE))),
-    y: Math.round(Math.max(screen.top, Math.min(y, screen.height - size.height - SCREEN_EDGE))),
+    y: Math.round(Math.max(screen.top, Math.min(y, ask.foot - size.height - SCREEN_EDGE))),
   });
   const clearOf = (boxes: readonly Rect[]) => (place: { x: number; y: number }) =>
     boxes.every((box) => clear({ ...place, ...size }, box));

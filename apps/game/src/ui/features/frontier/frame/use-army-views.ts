@@ -3,6 +3,7 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
@@ -17,6 +18,7 @@ import { oathName, oathRule } from "../army/oath-details";
 import { openSlotsByStamina, type SlotStart } from "../deploy/deploy-plan";
 import { slotStart } from "../deploy/slot-start";
 import { useOpenSlots } from "../deploy/use-deploy-plan";
+import { useOpeningStore } from "../opening/opening-store";
 import type { DockArmy } from "../hud/dock-armies";
 import { REFILL_BEAT_MS, takeWellRefill } from "../sites/well-refill";
 import type { BaneCut } from "./bane-cut";
@@ -117,12 +119,14 @@ export const useArmySlots = (
   const selectArmy = useSelectArmyOnMap();
   const oathWaiting = useOathsWaiting();
   const realmId = realm ? safeInteger(realm.entity_id) : null;
+  const isDeploySheetOpen = useOpenFrames().some(({ label }) => label === words.deployWord);
+  const asksToDeploy = useOpeningStore((state) => state.showing === "deploy") && !isDeploySheetOpen;
   const deploying = useInFlight("deploy", realmId ?? 0);
   if (!realm || realmId === null) return null;
   const own = actor !== null && BigInt(realm.owner) === BigInt(actor);
   const pick = openArmy ?? selectArmy;
   const free = ordersAllowed ? openSlotsByStamina(openSlots ?? []) : [];
-  const openSlot = (slot: SlotStart): OpenSlotView => {
+  const openSlot = (slot: SlotStart, place: number): OpenSlotView => {
     const start = slotStart(slot);
     return {
       kind: "open",
@@ -132,6 +136,7 @@ export const useArmySlots = (
       stamina: start?.bar,
       oaths: oathMarks(start?.oaths ?? 0),
       keptOaths: start?.oaths ?? 0,
+      lit: asksToDeploy && place === 0,
       deploy: () => openArmyDeployment({ structureId: realmId, isExplorer: true, slot: slot.slot }),
     };
   };

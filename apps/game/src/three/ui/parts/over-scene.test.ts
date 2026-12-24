@@ -73,6 +73,7 @@ const movesAt = (passed: number, isStill = false) =>
       bursts: true,
       pageWidth: 390,
       notes: [],
+      gap: 0,
       lastsMs: 1_500,
       passedMs: () => passed,
       isStill: () => isStill,

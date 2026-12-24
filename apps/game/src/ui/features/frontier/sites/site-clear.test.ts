@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { plays, flights } = vi.hoisted(() => ({
   plays: [] as string[],
-  flights: [] as Array<{ count: number; announce?: number; leaves?: Promise<void> }>,
+  flights: [] as Array<{ count: number; leaves?: Promise<void> }>,
 }));
 vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
@@ -20,7 +20,7 @@ vi.mock("@/three/sound/utils", async (importOriginal) => ({
 }));
 vi.mock("@/ui/motion/moments/banked-flight", () => ({
   findBankedCounter: (id: number) => document.querySelector(`[data-fly-target="resource-${id}"]`),
-  flyToBankedCounter: (flight: { count: number; announce?: number; leaves?: Promise<void> }) => flights.push(flight),
+  flyToBankedCounter: (flight: { count: number; leaves?: Promise<void> }) => flights.push(flight),
 }));
 
 import { ResourceManager, WorldUpdateListener } from "@bibliothecadao/eternum";
@@ -35,7 +35,6 @@ const CAMP: SiteClear = {
   siteId: 9,
   kind: "Camp",
   reward: { resourceId: ResourcesIds.Labor, amount: 550 },
-  troopsLost: 325,
 };
 
 beforeEach(() => {
@@ -116,7 +115,7 @@ describe("the site-cleared moment", () => {
           },
         });
         expect(errors).not.toHaveBeenCalled();
-        expect(flights).toEqual([expect.objectContaining({ resourceId: ResourcesIds.Labor, announce: amount })]);
+        expect(flights).toEqual([expect.objectContaining({ resourceId: ResourcesIds.Labor })]);
         await flights[0]!.leaves;
         expect(burst).toHaveBeenCalledTimes(1);
         expect(plays).toEqual([]);
@@ -154,7 +153,7 @@ describe("the site-cleared moment", () => {
     try {
       const blow = Promise.resolve();
       playSiteClear({
-        clear: { siteId: SITE, kind: "Ruin", reward: null, troopsLost: 0 },
+        clear: { siteId: SITE, kind: "Ruin", reward: null },
         at: { x: 1, y: 1 },
         blow,
         burst,
@@ -182,7 +181,7 @@ describe("the site-cleared moment", () => {
     let land = () => {};
     const blow = new Promise<void>((landed) => (land = landed));
     playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, blow, burst });
-    expect(flights).toEqual([expect.objectContaining({ count: 11, announce: 550, leaves: blow })]);
+    expect(flights).toEqual([expect.objectContaining({ count: 11, leaves: blow })]);
     await Promise.resolve();
     expect(burst).not.toHaveBeenCalled();
     land();

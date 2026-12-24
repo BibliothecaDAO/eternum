@@ -38,8 +38,6 @@ export type SitePayoutSystemUpdate = {
   reward: { resourceId: ResourcesIds; amount: number } | null;
   /** The site's tile, in contract coordinates. */
   coord: { x: number; y: number };
-  /** Whole troops the army lost in the winning exchange. */
-  troopsLost: number;
 };
 export interface SelectableArmy {
   entityId: ID;

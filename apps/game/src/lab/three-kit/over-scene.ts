@@ -25,7 +25,8 @@ export const bigTitleSamples: PartSamples = ({ kit, width }) => [
         kit.bigTitle(LINE, {
           bursts: true,
           pageWidth: width,
-          notes: [kit.chip("-180", { tint: "bad" })],
+          notes: [kit.floating("+487", "gold", { of: "Labor" })],
+          gap: 60,
           lastsMs: 1_500,
           passedMs: () => passed,
           isStill: () => false,

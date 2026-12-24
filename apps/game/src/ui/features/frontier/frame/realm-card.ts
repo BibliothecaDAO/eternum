@@ -5,7 +5,6 @@ import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import { art, HUD_PART, storeColor } from "./frame-marks";
-import { type Landing, withLanding } from "./landings";
 import type { StoreFigure } from "./store-figures";
 
 const CARD_TALLEST = 640;
@@ -21,7 +20,6 @@ export interface CardCell {
   caption?: { text: string; color: UiColor };
   label: string;
   flyTarget?: string;
-  landing?: Landing;
   open?: boolean;
   press?: () => void;
   attributes: Readonly<Record<string, string>>;
@@ -66,7 +64,6 @@ export const storeCell = (
       ? undefined
       : { text: fallback, color: look.tone.muted },
   label: figure.rate && figure.cut ? `${figure.line} · ${figure.cut.line}` : figure.line,
-  landing: figure.landing,
   flyTarget: figure.flyTarget,
   open,
   press,
@@ -174,25 +171,18 @@ export const stockBlock = (
     ],
   });
 
-const stockFigure = (
-  look: HudLook,
-  { key, icon, value, valueColor, label, landing, flyTarget, attributes }: CardCell,
-) =>
-  withLanding(
-    look,
-    row([art(icon, 22), text(value ?? "", look.type.strong, valueColor ?? look.tone.ink, { lines: 1 })], {
-      key,
-      gap: 4,
-      align: "center",
-      element: {
-        tag: "span",
-        label,
-        tip: label,
-        attributes: { role: "img", ...attributes, ...(flyTarget !== undefined && { "data-fly-target": flyTarget }) },
-      },
-    }),
-    landing,
-  );
+const stockFigure = (look: HudLook, { key, icon, value, valueColor, label, flyTarget, attributes }: CardCell) =>
+  row([art(icon, 22), text(value ?? "", look.type.strong, valueColor ?? look.tone.ink, { lines: 1 })], {
+    key,
+    gap: 4,
+    align: "center",
+    element: {
+      tag: "span",
+      label,
+      tip: label,
+      attributes: { role: "img", ...attributes, ...(flyTarget !== undefined && { "data-fly-target": flyTarget }) },
+    },
+  });
 
 const cellRow = (
   look: HudLook,
@@ -216,7 +206,7 @@ const cellRow = (
 
 const cardCell = (look: HudLook, cell: CardCell, width: number): UiBox => {
   const { key, icon, value, valueColor, caption, label, open, press, flyTarget, attributes } = cell;
-  const figure = kitOf(look).figure({
+  return kitOf(look).figure({
     key,
     iconUrl: iconUrl(icon),
     value,
@@ -233,7 +223,6 @@ const cardCell = (look: HudLook, cell: CardCell, width: number): UiBox => {
     expanded: press && open,
     attributes: { ...attributes, ...(flyTarget !== undefined && { "data-fly-target": flyTarget }) },
   });
-  return withLanding(look, figure, cell.landing);
 };
 
 const nextRank = (look: HudLook, rankUp: RankUpView): UiBox => {

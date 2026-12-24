@@ -28,8 +28,9 @@ export const verbFoot = (
   return {
     note: refusal ? refusalLine(refusal, look) : pricesOf(prices, look),
     actions: [
-      ...(fix ? [button(fix.word, fix.onFix, { iconUrl: fix.icon && iconUrl(fix.icon) })] : []),
-      button(word, press, { kind: "primary", disabled: refusal !== undefined, busy }),
+      fix
+        ? button(fix.word, fix.onFix, { iconUrl: fix.icon && iconUrl(fix.icon) })
+        : button(word, press, { kind: "primary", disabled: refusal !== undefined, busy }),
     ],
   };
 };

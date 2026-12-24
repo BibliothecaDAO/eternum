@@ -433,3 +433,28 @@ it("holds what stands over its body still, right above the list that scrolls", (
   expect(tabs.y + tabs.height).toBe(scroller.y);
   expect(scroller.y + scroller.height).toBeLessThanOrEqual(300);
 });
+
+it("stands a foot's line beside its button, and above two that would leave it no room", () => {
+  const LINE = "A line said";
+  const placed = (actions: string[]) => {
+    const page = () =>
+      frame({
+        title: "Foot",
+        width: 348,
+        maxHeight: 500,
+        body: [],
+        note: text(LINE, TYPE.body, INK),
+        actions: actions.map((word) => button(word, () => {})),
+      });
+    const layout = new UiLayout(() => ({ first: 0, held: null }), page);
+    const all = (each: UiPlaced): UiPlaced[] => [each, ...each.children.flatMap(all)];
+    return all(layout.place(page(), 0, 0, 348, sizeWithin(page(), 348).height));
+  };
+  const line = (parts: UiPlaced[]) => parts.find(({ lines }) => lines.join(" ") === LINE)!;
+  const word = (parts: UiPlaced[], said: string) => parts.find(({ lines }) => lines.join(" ") === said)!;
+  const alone = placed(["Attack"]);
+  expect(line(alone).x + line(alone).width).toBeLessThan(word(alone, "Attack").x);
+  const two = placed(["The way on, in words", "Second"]);
+  expect(line(two).lines).toEqual([LINE]);
+  expect(line(two).y + line(two).height).toBeLessThanOrEqual(word(two, "The way on, in words").y);
+});

@@ -10,6 +10,7 @@ import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
 
 interface FrameSheet {
   label: string;
+  says?: string;
   place?: "sheet" | "underBar" | "page";
   size?: FramePart["size"];
   openSound?: SoundId;
@@ -17,9 +18,9 @@ interface FrameSheet {
   build: (space: FrameSpace) => UiNode;
 }
 
-export const useFrameSheet = ({ label, place = "sheet", size, openSound, close, build }: FrameSheet): void => {
+export const useFrameSheet = ({ label, says, place = "sheet", size, openSound, close, build }: FrameSheet): void => {
   useFramePart(place, { build, size });
-  useMarkFrameOpen(label);
+  useMarkFrameOpen(label, says);
   useSheetCloses(close);
   useSheetSounds(openSound);
 };

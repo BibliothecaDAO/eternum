@@ -90,7 +90,7 @@ const refillButton = (look: HudLook, refill: HeldItemView, gain: number | undefi
 const useOathsRow = (explorerId: number): ((look: HudLook) => UiNode) | null => {
   const held = useHeldOaths(explorerId);
   const [hinted, setHinted] = useState<number | null>(null);
-  if (!held) return null;
+  if (!held || held.oaths.length === 0) return null;
   const { oaths, slots, most } = held;
   const hint = hinted === explorerId;
   return (look) => {

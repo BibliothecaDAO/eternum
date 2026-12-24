@@ -1,7 +1,7 @@
 import { sendOnce } from "@/hooks/store/use-actions-in-flight";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { requireActiveGameClient } from "@/sync/active-game-client";
 import type { BuildingType, HexPosition } from "@bibliothecadao/types";
-import { useEffect, useRef } from "react";
 
 export const plotKey = (realmId: number, ...plots: HexPosition[]): string =>
   `${realmId}:${plots.map(({ col, row }) => `${col},${row}`).join(";")}`;
@@ -15,20 +15,9 @@ interface SentFrom {
   close: () => void;
 }
 
-/**
- * Whether a surface still shows the plot it sent a building to: until it shows another plot or closes. Its answer is a
- * surface's `SentFrom.isOpen`.
- */
-export const useStillShowing = (plot: HexPosition): (() => boolean) => {
-  const shown = useRef<HexPosition | null>(null);
-  const { col, row } = plot;
-  useEffect(() => {
-    shown.current = { col, row };
-    return () => {
-      shown.current = null;
-    };
-  }, [col, row]);
-  return () => shown.current?.col === col && shown.current?.row === row;
+export const isPlotSelected = (realmId: number, { col, row }: HexPosition): boolean => {
+  const selected = useUIStore.getState().selectedBuildingHex;
+  return selected?.structureId === realmId && selected.innerCol === col && selected.innerRow === row;
 };
 
 export const sendBuilding = ({

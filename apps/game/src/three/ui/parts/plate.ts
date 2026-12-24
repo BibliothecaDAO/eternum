@@ -9,7 +9,7 @@ const OF_THE_SKIN = {
   button: "secondary",
   strip: "notice",
   well: "well",
-  gold: "primary",
+  primary: "primary",
   play: "play",
   block: "block",
   cell: "tab",
