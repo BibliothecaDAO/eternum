@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
@@ -145,7 +145,9 @@ export const useOtherArmyPanel = (
   useEnterConfirms(fight && confirmedByEnter(fight.verb, fight.armyLost));
   const footOf = (look: HudLook) => siteVerbFoot(fight?.verb ?? null, { site: army.label, look });
   const besideAttack = fight?.verb?.kind === "attack";
-  const resultOf = (look: HudLook) => fightResult(fight?.forecast.facing, false, null, look);
+  const [wholeArmy, setWholeArmy] = useState<number | null>(null);
+  const whole = fight !== undefined && wholeArmy === army.explorerId;
+  const resultOf = (look: HudLook) => fightResult(fight?.forecast.facing, false, [], look);
   return {
     label: army.label,
     side,
@@ -159,8 +161,9 @@ export const useOtherArmyPanel = (
     combat:
       fight &&
       (({ look }) => [fightForecast(fight.forecast, look, besideAttack ? null : resultOf(look)), footOf(look).line]),
+    openWhole: whole ? undefined : () => setWholeArmy(army.explorerId),
     note: (look) => (besideAttack && resultOf(look)) || footOf(look).note,
     foot: (look) => footOf(look).actions ?? [],
-    close,
+    close: whole ? () => setWholeArmy(null) : close,
   };
 };

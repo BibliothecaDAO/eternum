@@ -231,6 +231,35 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     const fightSides = host.querySelectorAll("[data-kit-sheet] [data-fight-side]");
     expect(fightSides).toHaveLength(2);
     expect(host.querySelector("[data-kit-sheet] [data-fight-outcome]")?.textContent).toBe(words.fight.armyHolds);
+    const pressNamed = (name: string) =>
+      act(() => host.querySelector<HTMLButtonElement>(`[data-kit-sheet] button[aria-label="${name}"]`)!.click());
+    expect(host.querySelector("[data-army-relics]")).toBeNull();
+    pressNamed(words.unitDetails.oaths);
+    expect(host.querySelector("[data-oath-effects]")?.textContent).toContain(words.pickEffect.battleDamageDealt);
+    expect(host.querySelector("[data-army-relics]")).not.toBeNull();
+    const other = RIVAL_DEEP_ARMY + 1n;
+    const otherAt = { col: rivalAt.col - 1, row: rivalAt.row };
+    const models = ["ExplorerTroops", "ArmyDay", "ArmyProgress", "DeepArmy"] as const;
+    const onTile = (tile: { col: number; row: number }) =>
+      act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: SPIRE_ARMY, tile }));
+    act(() =>
+      store.applyFacts([
+        ...models.map((model, at) => ({
+          model,
+          key: `0xdac${at}`,
+          value: { ...store.require(model, { game_id: 1, explorer_id: RIVAL_DEEP_ARMY }), explorer_id: other },
+        })),
+        { model: "TileOccupancy", key: "0xdac9", value: { ...rivalAt, ...otherAt, entity_id: other } },
+      ] as never),
+    );
+    tiles.current = [...tiles.current, { ...tiles.current[0]!, occupierId: Number(other), hexCoords: otherAt }];
+    onTile(otherAt);
+    expect(host.querySelectorAll("[data-kit-sheet] [data-fight-side]")).toHaveLength(2);
+    expect(host.querySelector("[data-army-relics]")).toBeNull();
+    onTile({ col: rivalAt.col, row: rivalAt.row });
+    expect(host.querySelector("[data-army-relics]")).not.toBeNull();
+    pressNamed(words.close);
+    expect(host.querySelector("[data-army-relics]")).toBeNull();
     const attackBtn = buttonSeen(host, words.attack)!;
     expect(attackBtn.disabled).toBe(false);
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
