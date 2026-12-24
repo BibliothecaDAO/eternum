@@ -46,6 +46,24 @@ it.each([
   expect(layout.place(title, 0, 0, 1_000, 40).node).toBe(title);
 });
 
+it.each([90, 110, 130, 150])(
+  "writes a title of four words in no more than its two lines, none cut, in %i px",
+  (room) => {
+    const words = "Seven wide words here";
+    const title = text(words, APP_LOOK.type.heading, APP_LOOK.tone.ink, {
+      lines: 2,
+      leastSize: 40,
+      leastBrokenSize: 4,
+    });
+    const { lines } = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => title,
+    ).place(title, 0, 0, room, 100);
+    expect(lines.length).toBeLessThanOrEqual(2);
+    expect(lines.join(" ")).toBe(words);
+  },
+);
+
 it("keeps a title of two words on one line while its letters stay readable, and breaks it only then", () => {
   const { heading } = APP_LOOK.type;
   const title = text("Seven boards", heading, APP_LOOK.tone.ink, { lines: 2, leastSize: heading.size - 4 });
