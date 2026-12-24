@@ -2,7 +2,6 @@ import { tintOf, type UiLook, type UiTint } from "../ui-look";
 import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "../ui-node";
 import { markOf, type MarkOptions } from "./mark";
 import { hexagonOf, type TroopSide } from "./map-label";
-import { rankedFace, type RankedRing } from "./ranked-face";
 
 type Corner = "topLeft" | "bottomLeft" | "bottomRight";
 
@@ -20,25 +19,13 @@ interface PortraitTip {
   chosen?: never;
 }
 
-interface PlainFace {
+type PortraitOptions = {
   border?: UiTint;
   side?: TroopSide;
   initial?: string;
   faded?: boolean;
   marks?: Partial<Record<Corner, MarkOptions>>;
-}
-
-type Without<Options> = { [Option in keyof Options]?: never };
-
-type PortraitOptions =
-  | (PlainFace &
-      Without<RankedRing> &
-      (PortraitPress | PortraitTip | { press?: never; tip?: never; label?: never; chosen?: never }))
-  | (Partial<RankedRing> &
-      Without<PlainFace> & { tip?: never; chosen?: never } & (
-        | { press: () => void; label: string }
-        | { press?: never; label?: never }
-      ));
+} & (PortraitPress | PortraitTip | { press?: never; tip?: never; label?: never; chosen?: never });
 
 const CORNERS = ["topLeft", "bottomLeft", "bottomRight"] as const satisfies readonly Corner[];
 const OVERHANG = 4;
@@ -49,7 +36,7 @@ export const portraitOf =
   (look: UiLook) =>
   (url: string | null, own: boolean, size = 28, options: PortraitOptions = {}): UiBox => {
     const { tone, type } = look;
-    const { border, side, initial, faded = false, marks, rank, ...asked } = options;
+    const { border, side, initial, faded = false, marks } = options;
     const tint = border ?? (own ? "accent" : undefined);
     const ring = look.disc.portrait[options.chosen ? "chosen" : "rest"];
     const rim = side || options.chosen || tint ? Math.max(2, Math.round(size * RIM_SHARE)) : ring.borderWidth!;
@@ -67,7 +54,6 @@ export const portraitOf =
           justify: "center",
         });
     const pressed = options.press || options.tip ? pressedBy(options) : undefined;
-    if (rank) return rankedFace(url, size, { ...asked, rank }, pressed);
     return stack(
       [
         column([], {
