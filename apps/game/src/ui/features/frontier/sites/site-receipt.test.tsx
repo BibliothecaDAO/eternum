@@ -90,7 +90,7 @@ it("names a cleared herd and band by their beaten guard, and by the kind of site
   expect(said(store)).toContain(words.siteCleared.cleared(attackTargetName("Beasts")));
 });
 
-it("offers the selected army its move onto a beaten site, with its price, on a computer alone", () => {
+it("offers the selected army its move onto a beaten site, with its price, on a phone as on a computer", () => {
   const { store } = campBeside();
   clear(store, null);
   const receipt = receiptOf(readClearedSite(store, 1, SITE_TILE)!);
@@ -109,8 +109,9 @@ it("offers the selected army its move onto a beaten site, with its price, on a c
     return said;
   };
   expect(verbOn(false, move)).toContain("20");
-  expect(moves).toEqual(["sent"]);
-  expect([verbOn(true, move), verbOn(false, null)]).toEqual([undefined, undefined]);
+  expect(verbOn(true, move)).toContain("20");
+  expect(moves).toEqual(["sent", "sent"]);
+  expect([verbOn(true, null), verbOn(false, null)]).toEqual([undefined, undefined]);
 });
 
 describe("the marker and receipt survive occupancy and snapshots", () => {

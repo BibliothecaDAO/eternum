@@ -27,7 +27,7 @@ export const receiptSheet = (
     maxHeight: height,
     attributes: { "data-kit-sheet": "" },
     body: [receiptLines(receipt, look)],
-    actions: move && !look.phone ? [moveButton(move, look)] : undefined,
+    actions: move ? [moveButton(move, look)] : undefined,
   });
 
 export const receiptLines = ({ cleared, reward }: ReceiptView, look: HudLook): UiBox => {
