@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import { type DayClock, shownDayClock } from "../hud/day-clock";
 import type { DayView } from "./top-bar";
 
-export const useShownDayClock = (rules: ExpeditionRules): DayClock => {
+const useShownDayClock = (rules: ExpeditionRules): DayClock => {
   const select = useCallback(
     (_store: NativeFactStore, { blockTimestamp }: ChainTick) => shownDayClock(rules, blockTimestamp),
     [rules],

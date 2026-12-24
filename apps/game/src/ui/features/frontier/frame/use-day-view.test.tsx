@@ -8,7 +8,7 @@ import { onGameSecond } from "@/testing/chain-clock";
 import { InGame } from "@/testing/in-game";
 
 import { dayClock, shownDayClock } from "../hud/day-clock";
-import { useShownDayClock } from "./use-day-view";
+import { useDayView } from "./use-day-view";
 
 const DAY_SECONDS = 7_200;
 const rules = {
@@ -31,7 +31,7 @@ it("draws the day again once a minute, when the time it shows changes, and not e
   onGameSecond(from);
   const drawn: (number | undefined)[] = [];
   const Day = () => {
-    drawn.push(useShownDayClock(rules).secondsLeft);
+    drawn.push(useDayView(rules, false, () => undefined).clock.secondsLeft);
     return null;
   };
   const root = createRoot(document.createElement("div"));
