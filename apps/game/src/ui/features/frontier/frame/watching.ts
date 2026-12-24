@@ -113,7 +113,7 @@ export const visitFoot = (look: HudLook, { player, crest, arriving, leave }: Vis
   const name: UiNode = text(player.name, look.type.body, nameColor(look, player.aspect), {
     grow: fills ? 1 : undefined,
     shrink: true,
-    lines: 1,
+    leastSize: look.type.label.size,
     writtenByPlayer: true,
   });
   return kit.panel({

@@ -1,3 +1,4 @@
+import { isProcgenMasonryMaterial } from "../structures/procgen-masonry-material";
 import { heldHeadingCorrection, poleAxisOf, yawOfPlacement } from "../structures/held-heading";
 import { markShadowCastersChanged } from "../shadow-refresh-policy";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
@@ -40,6 +41,7 @@ const ANIMATION_INTERVAL_MULTIPLIER_MEDIUM = 2;
 const ANIMATION_INTERVAL_MULTIPLIER_LARGE = 3;
 
 // Reusable matrices for instance transformations
+const UNTINTED = new Color(1, 1, 1);
 const zeroMatrix = new Matrix4().makeScale(0, 0, 0);
 const heldPlacement = new Matrix4();
 const heldCorrection = new Matrix4();
@@ -87,6 +89,7 @@ function createAnimatedInstancedMesh(geometry: Mesh["geometry"], material: Mater
     animated: false,
   }) as AnimatedInstancedMesh;
   mesh.instanceMatrix.needsUpdate = true;
+  if (isProcgenMasonryMaterial(material)) mesh.setColorAt(0, UNTINTED);
   return mesh;
 }
 

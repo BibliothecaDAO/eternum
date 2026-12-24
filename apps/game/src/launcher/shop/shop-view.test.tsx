@@ -1152,11 +1152,39 @@ it("opens a visitor's pack once after they sign in, and settles", async () => {
   });
   await signIn(shop);
   await settled(() => expect(dialogIn(shop.page)?.getAttribute("aria-label")).toBe(words.shop.packs.Welcome));
-  expect(window.location.search).toBe("");
+  await settled(() => expect(window.location.search).toBe(""));
   await press(dialogIn(shop.page)!, words.close);
   await shop.draw();
   expect(dialogIn(shop.page)).toBeNull();
+  await sheetsSteppedBack();
+  await shop.draw();
+  expect(dialogIn(shop.page)).toBeNull();
   readdressed.mockRestore();
+});
+
+it.each([
+  ["visitor", "buy=pack-Welcome"],
+  ["visitor", "buy=seal"],
+  ["visitor", "code=SEAL-1234"],
+  ["player", "buy=pack-Welcome"],
+  ["player", "buy=seal"],
+  ["player", "buy=code"],
+  ["player", "code=SEAL-1234"],
+])("leaves the Shop by one Back once a %s closed the window of ?%s", async (who, wish) => {
+  directoryGames.games = [gameBeforeItsStart(false, 0)];
+  if (who === "visitor") asVisitor();
+  await sheetsSteppedBack();
+  window.history.pushState(null, "", "/before");
+  window.history.pushState(null, "", `/shop?${wish}`);
+  const shop = await openLauncherPage({ "/shop": <ShopView /> }, { at: "/shop", ownHistory: true });
+  await settled(() => expect(dialogIn(shop.page)).not.toBeNull());
+  await press(dialogIn(shop.page)!, words.close);
+  await sheetsSteppedBack();
+  await settled(() => expect(window.location.search).toBe(""));
+  expect(window.location.pathname).toBe("/shop");
+  expect(dialogIn(shop.page)).toBeNull();
+  await act(async () => window.history.back());
+  await settled(() => expect(window.location.pathname).toBe("/before"));
 });
 
 it("offers a visitor only the items this game sells", async () => {

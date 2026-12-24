@@ -290,12 +290,19 @@ export class Launcher {
     if (this.hasOpened) this.travel.arrive(place.arrivesFrom);
     this.show();
     told.stands?.(place);
-    if (this.hasOpened) return place;
+    if (this.hasOpened) return this.settleOn(next);
     const turn = this.turn;
     await this.screen.interface.drawnWhole();
     if (this.turn !== turn) return null;
     await this.openOn(place);
-    return place;
+    return this.settleOn(next);
+  }
+
+  private settleOn(standing: Standing): Place {
+    void this.untilQuiet().then(() => {
+      if (this.stopLoop && this.standing === standing) standing.place.rested?.();
+    });
+    return standing.place;
   }
 
   private async openOn(place: Place): Promise<void> {

@@ -1,6 +1,8 @@
 import { Group, Matrix4, Vector3, type Scene } from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { clone as cloneWithSkeleton } from "three/addons/utils/SkeletonUtils.js";
+import type UniformNode from "three/src/nodes/core/UniformNode.js";
+import { interleavedGradientNoise, screenCoordinate, uniform } from "three/tsl";
 import type { MeshStandardNodeMaterial } from "three/webgpu";
 import { createCreatureAnimator } from "./creatures/biome-creature-animator.js";
 import { disposeBiomeCreature, loadBiomeCreature, releaseBiomeCreatureBones } from "./creatures/biome-creature-assets";
@@ -36,6 +38,7 @@ interface Point {
 const FLIGHT_HEIGHT = 0.8;
 const SIZE_VARIATION = 0.16;
 const YOUNG_SIZE = 0.62;
+const FADE_IN_MS = 1_500;
 
 export class TerrainWildlife {
   readonly object3d = new Group();
@@ -55,6 +58,7 @@ export class TerrainWildlife {
   private pending = 0;
   private needsLoad = true;
   private needsPopulation = false;
+  private lateArrival: { isAway: boolean; share: UniformNode<"float", number>; standSince?: number } | null = null;
 
   constructor(
     private readonly sampleSurface: (x: number, z: number) => TerrainSurfaceSample,
@@ -93,8 +97,16 @@ export class TerrainWildlife {
     this.population.setThreats(this.threats);
   }
 
+  keepAway(): void {
+    this.lateArrival = { isAway: true, share: uniform(0, "float") };
+  }
+
+  letIn(): void {
+    if (this.lateArrival) this.lateArrival.isAway = false;
+  }
+
   async load(): Promise<void> {
-    if (this.disposed || !this.object3d.visible) return;
+    if (this.disposed || !this.object3d.visible || this.lateArrival?.isAway) return;
     this.populatePresentedTerrain();
     this.needsLoad = false;
     await Promise.all(
@@ -106,13 +118,14 @@ export class TerrainWildlife {
   }
 
   update(deltaSeconds: number): void {
-    if (this.disposed || !this.object3d.visible) return;
+    if (this.disposed || !this.object3d.visible || this.lateArrival?.isAway) return;
     const dt = Number.isFinite(deltaSeconds) ? Math.min(0.05, Math.max(0, deltaSeconds)) : 0;
     this.time += dt;
     this.population.update(dt);
     this.removeReleasedViews();
     // Loading is triggered once per population change, never one promise per animation frame.
     if (this.needsLoad) void this.load();
+    this.fadeInOnceAllStand();
     for (const creature of this.population.creatures.values()) {
       const view = this.views.get(creature.id);
       if (view) this.poseView(view, creature);
@@ -127,6 +140,7 @@ export class TerrainWildlife {
       pending: this.pending,
       failed: [...this.failures],
       visible: this.object3d.visible,
+      fadedIn: this.lateArrival?.share.value ?? 1,
       creatures: [...this.population.creatures.values()].map((creature) => ({
         id: creature.id,
         species: creature.species,
@@ -165,11 +179,28 @@ export class TerrainWildlife {
     this.removeReleasedViews();
   }
 
+  private fadeInOnceAllStand(): void {
+    if (!this.lateArrival || [...this.population.creatures.values()].some((one) => this.isOnItsWay(one))) return;
+    const now = performance.now();
+    this.lateArrival.standSince ??= now;
+    this.lateArrival.share.value = Math.min(1, (now - this.lateArrival.standSince) / FADE_IN_MS);
+  }
+
+  private isOnItsWay({ id, species }: RoamingCreature): boolean {
+    return !this.views.has(id) && !this.failures.has(species);
+  }
+
+  private finish(material: MeshStandardNodeMaterial): void {
+    this.reveal(material);
+    if (this.lateArrival)
+      material.maskNode = this.lateArrival.share.greaterThan(interleavedGradientNoise(screenCoordinate));
+  }
+
   private loadTemplate(species: CreatureSpecies): Promise<Group | null> {
     let promise = this.templates.get(species);
     if (!promise) {
       this.pending++;
-      promise = loadBiomeCreature(species, this.reveal)
+      promise = loadBiomeCreature(species, (material) => this.finish(material))
         .catch((error) => {
           this.failures.add(species);
           console.error(`[terrain-wildlife] Could not load ${species}`, error);
