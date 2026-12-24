@@ -51,7 +51,7 @@ const raiseTheSpire = (revealed: LabFact[], chain: NativeFactStore, now: number)
 
 const oneMoreTile = (chain: NativeFactStore, now: number): LabFact => {
   const { day, reading } = readDailyQuest(chain, 1, 7, now)!;
-  const progress = (chain.get("QuestProgress", { game_id: 1, home: 7n, day })?.progress ?? 0) + 1;
+  const progress = Number(chain.get("QuestProgress", { game_id: 1, home: 7n, day })?.progress ?? 0) + 1;
   return {
     model: "QuestProgress",
     key: "0xa71",
