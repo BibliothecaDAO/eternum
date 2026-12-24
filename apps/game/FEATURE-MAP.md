@@ -977,8 +977,8 @@ strip; and a held **Oath Reroll** item (or 40 Fragments) swaps one offered Oath 
 opens it once the "shop" moment is reached (an army runs out of stamina). On a phone it is a page that fills the band
 between the top bar and the nav; on a desktop it is a sheet at the top right, its cards stacked. Its header holds only
 its title and close (the balance stays on the top bar). The body is the launcher's own Shop (`src/launcher/shop/`, the
-same at `/shop`), fed by the match's facts: until a first purchase, the **First purchase gift** line on every tab
-(`[data-shop-gift]`), then three tabs, named in `words.shop.tabs`. **Packs** shows the **Ancient Seal**
+same at `/shop`), fed by the match's facts: until a first payment, the **Gift with your first payment** line on every
+tab (`[data-shop-gift]`), then three tabs, named in `words.shop.tabs`. **Packs** shows the **Ancient Seal**
 (`[data-shop-seal]`; its window sells it for me or as a gift, for Fragments or dollars), the **Welcome Pack** (a gift
 once owned), the packs on sale, those not open yet under **Milestone packs** with when each opens
 (`[data-shop-pack-closed]`), and **Have a code?**, whose window takes a code and lists the gift codes bought.

@@ -340,7 +340,7 @@ describe("the skins at the castle", () => {
     directory.games = [];
     const container = await open();
     await pick(container, "base");
-    expect(buttonNamed(container, words.cosmetics.connectToEquip)?.disabled).toBe(false);
+    expect(buttonNamed(container, words.cosmetics.signInToEquip)?.disabled).toBe(false);
   });
 
   it("joins the season shard from a fresh tab and equips a family through SetRealmSkin", async () => {

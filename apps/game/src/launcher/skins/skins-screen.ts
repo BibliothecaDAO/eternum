@@ -187,7 +187,7 @@ function actionButton(action: SkinAction, { linkWallet }: SkinsLinks): UiBox | n
     case "wallet":
       return button(words.cosmetics.connectWallet, linkWallet);
     case "sign-in":
-      return button(words.cosmetics.connectToEquip, action.press, { kind: "primary" });
+      return button(words.cosmetics.signInToEquip, action.press, { kind: "primary" });
     case "equip": {
       const { label, press, ...state } = action.button;
       return button(label, press, { kind: "primary", ...state });

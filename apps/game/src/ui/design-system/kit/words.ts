@@ -47,7 +47,6 @@ import {
   frontierTroopName,
   GIFT_ARCHER_SKIN,
   RealmLevels,
-  STORE_PRODUCTS,
   type TroopType,
   type VeilBossKind,
   type PrizePoolName,
@@ -298,7 +297,7 @@ const COSMETICS_WORDS = {
   equipped: "Equipped",
   useBase: "Use Base",
   useAuto: "Auto",
-  connectToEquip: "Connect to equip",
+  signInToEquip: "Sign in to equip",
   settleToEquip: "Create a Realm to equip",
   needsRealmAspect: `Needs a Realm in a ${FACTION.one}`,
   equipUnavailable: "You cannot equip skins in this game",
@@ -311,6 +310,7 @@ const COSMETICS_WORDS = {
 } as const;
 const KNIGHTS = sharedWords.frontierTroopNames.Knight;
 const GIFT_ARCHER_NAME = "Gilded Bone";
+const WITH_FIRST_PAYMENT = "with your first payment";
 const ARMY_SKIN_WORDS = {
   title: "Army skins",
   knights: {
@@ -323,7 +323,7 @@ const ARMY_SKIN_WORDS = {
   wornBy: (troops: string) => `Worn by your ${troops}`,
   wornWhenPlaying: (aspect: string) => `Worn when you play ${aspect}`,
   withTheSeal: `Unlock with the ${sharedWords.ancientSeal}`,
-  withFirstPurchase: "Free with your first purchase",
+  withFirstPurchase: `Free ${WITH_FIRST_PAYMENT}`,
   sealSkins: (count: number) => `${formatExact(count)} ${KNIGHTS.one} skins`,
   sealSkinsLine: `to keep · ${KNIGHTS.other} wear the one for your ${FACTION.one}`,
 } as const;
@@ -1099,10 +1099,13 @@ const OPENING_WORDS = {
     "well-lore": "Find a well, move beside it, press Use.",
     "shrine-lore": "Find a shrine, move beside it, press Use.",
     city: "Train scouts for cheaper mist reveals.",
-    barracks: "Tap the lit plot to build.",
+    barracks: "Pick the lit plot to build.",
     deploy: "Press Deploy to send an army.",
     explore: { phone: "Pick an army, tap a lit tile.", desktop: "Pick an army, right-click a lit tile." },
-    attack: "Move beside the enemy, tap it, press Attack.",
+    attack: {
+      phone: "Move beside the enemy, tap it, press Attack.",
+      desktop: "Move beside the enemy, right-click it, press Attack.",
+    },
   },
   completed: {
     "season0-welcome": { title: "Standings opened", line: `Welcome to ${sharedWords.seasonName(FRONTIER_SEASON)}.` },
@@ -1555,7 +1558,6 @@ const REFILL_FAILED = "Could not use stamina refill.";
 const benefitDuration = (days: number | null): string =>
   days === null ? "all season" : formatCount(days, { one: "day", other: "days" });
 
-const FIRST_PURCHASE_LEAST = Math.min(...Object.values(STORE_PRODUCTS).map(({ cents }) => cents));
 const opensAt = (level: RealmLevels) => `Opens at ${sharedWords.realmLevelNames[level]}`;
 const youHave = (held: number) => `You have ${formatCount(held, sharedWords.fragments)}`;
 const SHOP_WORDS = {
@@ -1595,10 +1597,10 @@ const SHOP_WORDS = {
     Boon: "Opens with a Boon",
   } satisfies Record<Exclude<PackForSale, ShopPackId>, string>,
   firstPurchase: {
-    title: "First purchase gift",
+    title: `Gift ${WITH_FIRST_PAYMENT}`,
     free: "Free",
     onItsWay: "Your gift is on its way.",
-    line: `First purchase ($${formatExact(FIRST_PURCHASE_LEAST / 100)}+): ${GIFT_ARCHER_NAME} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
+    line: `${GIFT_ARCHER_NAME} ${frontierTroopName(GIFT_ARCHER_SKIN.troop, 1)} skin + ${formatCount(FIRST_PURCHASE_FRAGMENTS, sharedWords.fragments)}`,
   },
   itemFailed: "Could not buy item.",
   itemBought: (kind: ShopItemKind) => `${SHOP_ITEM_WORDS[kind].name} bought`,
@@ -2066,7 +2068,7 @@ const PROFILE_WORDS = {
   devices: "Devices",
   recentGames: "Recent games",
   /** Recent games with none finished yet: the player's own, and another player's. */
-  noGamesOwn: "Your finished games will show here.",
+  noGamesOwn: "Your finished games show here.",
   noGames: "No finished games yet.",
   name: "Name",
   signInMethods: "Sign-in",
