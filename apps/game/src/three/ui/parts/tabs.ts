@@ -11,6 +11,7 @@ import {
   type UiElement,
   type UiNode,
 } from "../ui-node";
+import { textWidth } from "../ui-type";
 import { type BadgeOptions, badgeOf } from "./badge";
 import { plateOf } from "./plate";
 
@@ -126,9 +127,9 @@ export const tabsOf = (look: UiLook) => {
       const { height, letters, pad } = pictured ? UNDER : WORDS_ONLY;
       const crowded = phone && !pictured && choices.length >= CROWDED.from;
       const size = crowded ? CROWDED.phone : letters[at];
-      const word = text(choice.label, { ...type.labelStrong, size, line: size + 3 }, fainter(ink, strength), {
-        lines: 1,
-      });
+      const written = { ...type.labelStrong, size, line: size + 3 };
+      const word = text(choice.label, written, fainter(ink, strength), { lines: 1 });
+      const share = phone && pictured ? textWidth(choice.label, written) : 1;
       return column(
         [
           choice.iconUrl !== undefined && image(choice.iconUrl, UNDER.picture, { opacity: strength }),
@@ -139,7 +140,7 @@ export const tabsOf = (look: UiLook) => {
           pad,
           align: "center",
           justify: choice.iconUrl ? "between" : "center",
-          ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: 1, growsFromItself: true }),
+          ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: share, growsFromItself: true }),
         },
       );
     };
