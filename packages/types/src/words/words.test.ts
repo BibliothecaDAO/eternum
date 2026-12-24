@@ -22,6 +22,7 @@ import {
   formatRate,
   formatToTheTenth,
   formatShort,
+  formatPurse,
   formatTokenBalance,
   formatTokenShort,
   formatShortChange,
@@ -114,6 +115,16 @@ describe("numbers", () => {
     expect(formatTokenShort("102399.99")).toBe("102.3K");
     expect(formatTokenShort("1999999")).toBe("1.9M");
     expect(formatTokenShort("0")).toBe("0");
+  });
+
+  it("writes a purse's sum in whole thousands from ten thousand, rounded down", () => {
+    expect(formatPurse("999")).toBe("999");
+    expect(formatPurse("1240")).toBe("1.2K");
+    expect(formatPurse("9999")).toBe("9.9K");
+    expect(formatPurse("10000")).toBe("10K");
+    expect(formatPurse("12999.99")).toBe("12K");
+    expect(formatPurse("124900")).toBe("124K");
+    expect(formatPurse("1250000")).toBe("1.2M");
   });
 
   it("writes a chip's number short from a thousand, signed for a gain", () => {

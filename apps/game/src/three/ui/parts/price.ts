@@ -18,7 +18,7 @@ interface PriceOptions {
 }
 
 interface HeldOptions extends Omit<PriceAmount, "short"> {
-  overScene: { phone: boolean };
+  overScene: { phone: boolean; narrow?: boolean };
   opens: { word?: string; href: string; press: () => void };
   addIconUrl?: string;
 }
@@ -36,7 +36,7 @@ const HELD = {
   phone: { height: 52, icon: 22, letters: 16 },
   desktop: { height: 40, icon: 27, letters: 19 },
 } as const;
-const HELD_GAP = 5;
+const HELD_GAP = { usual: 5, narrow: 2 } as const;
 const ADD = { disc: 24, plus: 14 } as const;
 
 export const priceOf = (look: UiLook) => {
@@ -87,7 +87,7 @@ export const priceOf = (look: UiLook) => {
     return plateOf(look)(
       row([image(iconUrl, icon), text(value, figures, tone.ink, { lines: 1 }), add], {
         key: label,
-        gap: HELD_GAP,
+        gap: HELD_GAP[overScene.narrow ? "narrow" : "usual"],
         height,
         align: "center",
         element: {

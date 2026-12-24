@@ -4,7 +4,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
-import type { UiNode, UiRows, UiText } from "../ui-node";
+import { column, type UiBox, type UiNode, type UiRows, type UiText } from "../ui-node";
 import { UiView } from "../ui-view";
 
 const { button, list, listRow } = kitOf(APP_LOOK);
@@ -140,4 +140,61 @@ it("stands a bare row on no ground, lights it under the pointer only when it ope
   const rows = board.children[0] as UiRows;
   expect(rows.pinnedRow).toBeNull();
   expect(rows.rowAt(1)).toMatchObject({ pinned: false, paint: undefined });
+});
+
+it("stands a line lower than a row over each part, its rows counted as one list", () => {
+  const board = list({
+    key: "board",
+    bare: true,
+    visibleRows: 4,
+    entries: ["Ann", "Bo", "Cy"],
+    lineOver: (index) => ({ 0: "First part", 1: "Second part" })[index],
+    rowOf: (name) => ({ key: name, title: name }),
+  });
+  show(board);
+  expect(surface.textContent).toBe("First partAnnSecond partBoCy");
+  const counted = [...surface.querySelectorAll("li")].map((row) => [
+    row.getAttribute("aria-posinset"),
+    row.getAttribute("aria-setsize"),
+  ]);
+  expect(counted).toEqual([
+    ["1", "3"],
+    ["2", "3"],
+    ["3", "3"],
+  ]);
+  const [line, run] = board.children as [UiBox, UiRows];
+  expect(line.height).toBeLessThan(run.rowHeight);
+});
+
+const parted = (first: number, second: number) =>
+  list({
+    key: "board",
+    bare: true,
+    visibleRows: 4.5,
+    entries: [
+      ...Array.from({ length: first }, (_, index) => `First ${first - index}`),
+      ...Array.from({ length: second }, (_, index) => `Second ${second - index}`),
+    ],
+    lineOver: (index) => ({ 0: "First part", [first]: "Second part" })[index],
+    rowOf: (name) => ({ key: name, title: name, press: () => {} }),
+  });
+
+it("scrolls past a part longer than the view to the last row of the next", () => {
+  show(column([parted(20, 20)]));
+  for (let turn = 0; turn < 40; turn++) {
+    surface.dispatchEvent(new WheelEvent("wheel", { deltaY: 50, clientX: 20, clientY: 40, cancelable: true }));
+    view.advance(10);
+  }
+  surface.dispatchEvent(new WheelEvent("wheel", { deltaY: 1_000_000, clientX: 20, clientY: 40, cancelable: true }));
+  view.advance(10);
+  expect([...surface.querySelectorAll("li")].at(-1)!.textContent).toBe("Second 1");
+});
+
+it("keeps the row a player stands on when a new one arrives in the part above", () => {
+  show(parted(1, 2));
+  const stoodOn = controls().find((each) => each.closest("li")!.textContent === "Second 2")!;
+  stoodOn.focus();
+  show(parted(2, 2));
+  expect(stoodOn.isConnected).toBe(true);
+  expect(document.activeElement).toBe(stoodOn);
 });

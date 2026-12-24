@@ -135,7 +135,7 @@ const rosterRow = (row: GloryRow, names: ReturnType<typeof usePlayerNames>, onCl
   return {
     ...rest,
     aspect: aspect ?? null,
-    figures: [{ icon: "victory", value: glory, label: words.aspectPage.glory }],
+    figure: { value: glory, label: words.aspectPage.glory },
     face: faceOf(names, row.owner),
     open: row.own ? undefined : () => visitPlayer(row, onClose),
   };

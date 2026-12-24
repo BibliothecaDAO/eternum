@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { nonEmpty } from "@/testing/non-empty";
 
 import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { UiLayout } from "../ui-layout";
@@ -155,11 +156,6 @@ it("gives every word of a phone's row of pictures the same room beside it, a sho
   expect(Math.max(...beside) - Math.min(...beside)).toBeLessThan(1);
 });
 
-it("names a tab drawn as its icon alone", () => {
-  show({ choices: [{ key: "a", label: "Knights", iconUrl: "/knight.png", wordless: true }] });
-  expect(tabOf("Knights").getAttribute("aria-label")).toBe("Knights");
-});
-
 it("shares the whole width among tabs that have no picture at all, on the plates of a button", () => {
   const line = tabs({
     label: "Shelves",
@@ -183,6 +179,51 @@ it("shares the whole width among tabs that have no picture at all, on the plates
     secondary.rest,
     secondary.rest,
   ]);
+});
+
+it("keeps a row of words even until one comes too near its rim, which then takes its own room", () => {
+  const widths = (words: string[]) => {
+    const line = tabs({
+      label: "Skins",
+      face: "under",
+      phone: true,
+      chosen: words[0]!,
+      choose: () => {},
+      choices: words.map((key) => ({ key, label: key })),
+    });
+    const placed = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => column([]),
+    ).place(row([line], { width: 344 }), 0, 0, 344, 44);
+    return placed.children[0]!.children.map(({ width }) => width);
+  };
+  expect(widths(["One", "Four", "Longer", "Letters"])).toEqual([83, 83, 83, 83]);
+  const [longest, ...others] = widths(["TenLetters", "Four", "Letters", "Longer"]);
+  expect(longest).toBe(textWidth("TenLetters", { ...APP_LOOK.type.labelStrong, size: 12 }) + 32);
+  expect(new Set(others)).toEqual(new Set([(344 - 12 - longest!) / 3]));
+});
+
+it("keeps a row of words with their counts inside its room, the margins giving way before the words", () => {
+  const words = ["EightLet", "SixLet", "LettersX"];
+  const line = tabs({
+    label: "Rooms",
+    face: "under",
+    phone: true,
+    chosen: "SixLet",
+    choose: () => {},
+    choices: words.map((key) => ({ key, label: key, badge: { word: "12", label: "12 unread" } })),
+  });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(row([line], { width: 296 }), 0, 0, 296, 44);
+  const drawn = placed.children[0]!.children;
+  const last = drawn.at(-1)!;
+  expect(last.x + last.width).toBeLessThanOrEqual(296);
+  nonEmpty(drawn).forEach(({ children: [inside], x, width }) => {
+    expect(inside!.x).toBeGreaterThanOrEqual(x + 4);
+    expect(inside!.x + inside!.width).toBeLessThanOrEqual(x + width - 4);
+  });
 });
 
 it.each([

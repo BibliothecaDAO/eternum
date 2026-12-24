@@ -17,6 +17,7 @@ import {
 } from "../ui-node";
 import { textWidth } from "../ui-type";
 import { barOf, type BarOptions } from "./bar";
+import { ruleOf } from "./rule";
 
 interface RowOptions {
   key: string;
@@ -61,10 +62,12 @@ interface ListOptions<Entry> {
   rowHeight?: number;
   boxed?: boolean;
   bare?: boolean;
+  lineOver?: (index: number) => string | undefined;
 }
 
 const EDGE = 3;
 const RULE = 4;
+const LINE = 28;
 const CONTROLS_EDGE = 6;
 const PICTURE = { plated: 40, bare: 32 };
 const FIGURE_ICON = 18;
@@ -95,7 +98,7 @@ const widestShape = (values: readonly string[], style: UiTextStyle): number =>
 
 export const listOf = (look: UiLook) => {
   const { tone, type, radius } = look;
-  const rule = (): UiBox => column([], { height: RULE, silent: true });
+  const airOver = (): UiBox => column([], { height: RULE, silent: true });
 
   const wordsOf = ({ title, detail, wraps, bar, disabled }: RowOptions): UiBox => {
     const strength = disabled ? FAINT : 1;
@@ -203,7 +206,19 @@ export const listOf = (look: UiLook) => {
   });
 
   const list = <Entry>(options: ListOptions<Entry>): UiBox => {
-    const { key, entries, rowOf, isOwn, figuresOf, heads, visibleRows, stands, boxed = false, bare = false } = options;
+    const {
+      key,
+      entries,
+      rowOf,
+      isOwn,
+      figuresOf,
+      heads,
+      visibleRows,
+      stands,
+      boxed = false,
+      bare = false,
+      lineOver,
+    } = options;
     const { rowHeight = look.control + ROOMY } = options;
     const gap = boxed ? 12 : 8;
     const room: RowRoom = { gap, left: gap, right: bare ? CLEAR_OF_SCROLLBAR : gap + 4, height: rowHeight - RULE };
@@ -223,7 +238,7 @@ export const listOf = (look: UiLook) => {
       const mine = index === own;
       const shown = rowOf(entries[index]!);
       const figures = (table[index] ?? []).map((figure, at) => figureCell(figure, columns[at]!.value, boxed));
-      return column([rule(), face({ ...shown, bare, own: mine && !bare }, room, figures)], {
+      return column([airOver(), face({ ...shown, bare, own: mine && !bare }, room, figures)], {
         key: shown.key,
         pinned: mine && !bare,
         paint: mine && !bare ? { fill: tone.raised } : undefined,
@@ -238,17 +253,33 @@ export const listOf = (look: UiLook) => {
       });
     };
 
+    const lined = (word: string): UiBox =>
+      row([column([ruleOf(look)({ word })], { grow: 1 })], {
+        key: `line-${word}`,
+        height: LINE,
+        pad: [0, bare ? CLEAR_OF_SCROLLBAR : 0, 0, 0],
+        align: "center",
+      });
+
+    const runFrom = (start: number, end: number, word = ""): UiNode =>
+      rowsOf({
+        key: `rows-${word}`,
+        count: end - start,
+        rowHeight,
+        inView: Math.min(Math.ceil(visibleRows), end - start),
+        pinnedRow: own < start || own >= end || bare ? null : own - start,
+        rowAt: (index) => placed(start + index),
+        element: { tag: "ol" },
+      });
+
+    const starts = entries.flatMap((_, index) => (index === 0 || lineOver?.(index) !== undefined ? [index] : []));
+
     const rows = column(
-      [
-        rowsOf({
-          count: entries.length,
-          rowHeight,
-          inView: visibleRows,
-          pinnedRow: own < 0 || bare ? null : own,
-          rowAt: placed,
-          element: { tag: "ol" },
-        }),
-      ],
+      starts.flatMap((start, at) => {
+        const word = lineOver?.(start);
+        const run = runFrom(start, starts[at + 1] ?? entries.length, word);
+        return word === undefined ? [run] : [lined(word), run];
+      }),
       { key, scroll: { maxHeight: visibleRows * rowHeight, stands } },
     );
     if (!heads) return rows;

@@ -1,15 +1,26 @@
+import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 
 import { emissaryScreen } from "../tutorial/emissary-screen";
 import { type LessonShown, useEmissaryLesson } from "../tutorial/use-emissary-lesson";
 import type { SiteAlertOffer } from "./use-site-alert-offer";
 
-export const OpeningNotice = ({ lesson: shown, offer }: { lesson: LessonShown | null; offer?: SiteAlertOffer }) => {
+export const OpeningNotice = ({
+  lesson: shown,
+  offer: made,
+}: {
+  lesson: LessonShown | null;
+  offer?: SiteAlertOffer;
+}) => {
   const lesson = useEmissaryLesson(shown);
+  const isOnAPhone = useHudLayout() === "phone";
+  const isSheetOpen = useOpenFrames().length > 0;
+  const offer = isOnAPhone && isSheetOpen ? undefined : made;
   useFramePart(
     "lesson",
     lesson || offer

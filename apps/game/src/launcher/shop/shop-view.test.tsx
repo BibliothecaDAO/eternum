@@ -803,6 +803,7 @@ it.each([
   const { page } = await openShop();
   await buy(page, words.shop.pass);
   await turnTo(dialogIn(page)!, label);
+  expect(dialogIn(page)?.textContent).toContain(words.shop.youHave(2 * SEAL_FRAGMENTS));
   await act(async () => {
     const pay = sealFragments(page)!;
     pay.click();
@@ -817,7 +818,8 @@ it("sells the Seal for Fragments only to a player holding its price", async () =
   directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS - 1)];
   const { page } = await openShop();
   await buy(page, words.shop.pass);
-  expect(sealFragments(page)?.disabled).toBe(true);
+  expect(sealFragments(page)).toBeUndefined();
+  expect(dialogIn(page)?.textContent).not.toContain(words.shop.youHave(SEAL_FRAGMENTS - 1));
   expect(sealDollars(page)?.disabled).toBe(false);
 });
 
@@ -916,9 +918,10 @@ const askSupply = async (page: Element, kind = supply) => {
 };
 
 it("buys a supply with Fragments as the game's own command, and says it was bought", async () => {
-  directoryGames.games = [gameBeforeItsStart(false, supplyPrice, ["BuyItem"])];
+  directoryGames.games = [gameBeforeItsStart(false, 12_431, ["BuyItem"])];
   const { page } = await openShop();
   await askSupply(page);
+  expect(dialogIn(page)?.textContent).toContain(words.shop.youHave(12_431));
   await press(page, words.shop.payFragments(supplyPrice));
   await settled(() => expect(dialogIn(page)?.getAttribute("aria-label")).toBe(words.shop.itemBought(supply)));
   expect(gameCommands.submitted).toEqual([
@@ -1030,6 +1033,16 @@ it.each(["play", "app-store"] as const)(
     expect(page.textContent).not.toContain("$");
   },
 );
+
+it("tells a player short of the Seal's Fragments what they hold where dollars are not sold", async () => {
+  appChannel.current = "play";
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS - 1)];
+  const { page } = await openShop();
+  await buy(page, words.shop.pass);
+  expect(dialogIn(page)?.textContent).toContain(words.shop.youHave(SEAL_FRAGMENTS - 1));
+  expect(sealFragments(page)?.disabled).toBe(true);
+  expect(page.textContent).not.toContain("$");
+});
 
 it("sells nothing where the season takes no Fragments, and still takes a code", async () => {
   season.spendsFragments = false;

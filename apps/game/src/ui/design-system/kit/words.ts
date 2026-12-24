@@ -1557,6 +1557,7 @@ const benefitDuration = (days: number | null): string =>
 
 const FIRST_PURCHASE_LEAST = Math.min(...Object.values(STORE_PRODUCTS).map(({ cents }) => cents));
 const opensAt = (level: RealmLevels) => `Opens at ${sharedWords.realmLevelNames[level]}`;
+const youHave = (held: number) => `You have ${formatCount(held, sharedWords.fragments)}`;
 const SHOP_WORDS = {
   title: "Shop",
   fragments: (held: number) => `${sharedWords.fragments.other} ${formatExact(held)}`,
@@ -1619,8 +1620,9 @@ const SHOP_WORDS = {
   bonusHeld: "You already have this quest bonus",
   getting: "Getting…",
   passFailed: `Could not buy ${sharedWords.ancientSeal}.`,
+  youHave,
   short: (held: number, more: number, cents: number) =>
-    `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
+    `${youHave(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
   getFragments: (fragments: number, dollars: string) =>
     `+${formatCount(fragments, sharedWords.fragments)} · ${dollars}`,
   refused: {

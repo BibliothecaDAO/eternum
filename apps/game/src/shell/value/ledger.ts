@@ -3,7 +3,7 @@ import { type Call, hash, num, type ProviderInterface } from "starknet";
 import { raceCalldata } from "@realms-world/value-ledger";
 import { decodeRaceReward, decodeRaceSeason } from "@realms-world/value-ledger/codecs";
 
-import { formatTokenBalance, formatTokenShort, tokenBalanceFractionDigits } from "@bibliothecadao/types";
+import { formatPurse, formatTokenBalance, formatTokenShort, tokenBalanceFractionDigits } from "@bibliothecadao/types";
 
 import { L2_RACE_REWARDS, l2Provider } from "@/runtime/l2-rpc";
 
@@ -20,6 +20,8 @@ export const wholeLordsOf = (wei: bigint): number => Number(wei / LORDS_UNIT);
 export const lordsTextOf = (wei: bigint): string => tokenBalanceTextOf(wei, LORDS_DECIMALS);
 
 export const lordsShortTextOf = (wei: bigint): string => formatTokenShort(tokenTextOf(wei, LORDS_DECIMALS));
+
+export const lordsPurseTextOf = (wei: bigint): string => formatPurse(tokenTextOf(wei, LORDS_DECIMALS));
 
 export const tokenBalanceTextOf = (units: bigint, decimals: number): string =>
   formatTokenBalance(tokenTextOf(units, decimals));

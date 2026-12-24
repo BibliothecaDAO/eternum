@@ -8,7 +8,9 @@ import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui
 import { storyMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { type Rank, words } from "@/ui/design-system/kit/words";
+import { computeDateSeparators } from "@/ui/features/social/realtime-chat/model/message-grouping";
 import { rankGem } from "@/ui/features/frontier/army/army-parts";
+import { FEED_PLACE } from "@/ui/features/frontier/hud/hud-places";
 import { aspects, formatClockTime, formatShortDuration, rankedText } from "@bibliothecadao/types";
 
 import type { FeedLens } from "./event-stories";
@@ -48,15 +50,22 @@ const feedFrame = (view: FeedView, { look, width, height }: FrameSpace, body: re
 
 const lensTabs = ({ chosen, choose }: NonNullable<FeedView["lens"]>, look: HudLook): UiBox =>
   kitOf(look).tabs<FeedLens>({
+    face: "under",
+    phone: true,
     label: words.events.lens,
     chosen,
     choose,
     choices: [
-      { key: "all", label: words.events.feedAll, tip: words.events.feedAllTip },
+      {
+        key: "all",
+        label: words.events.feedAll,
+        narrow: true,
+        iconUrl: iconUrl(FEED_PLACE.icon),
+        tip: words.events.feedAllTip,
+      },
       ...aspects.map(({ id, name }) => ({
         key: id,
         label: name,
-        wordless: true,
         iconUrl: iconUrl(aspectMeaning(id)),
         tip: words.events.feedAspectTip(name),
       })),
@@ -74,12 +83,14 @@ const storiesOf = (view: FeedView, look: HudLook, room: number): UiNode => {
     });
   if (stories.length === 0) return text(words.events.nothingYet, look.type.label, look.tone.muted);
   const rowHeight = 2 * look.type.body.line + look.type.label.line + ROW_AIR;
+  const days = computeDateSeparators(stories.map(({ story }) => ({ createdAt: new Date(story.timestampMs) })));
   return kitOf(look).list({
     key: "feed",
     bare: true,
     entries: stories,
     rowHeight,
-    visibleRows: Math.max(1, Math.min(stories.length, room / rowHeight)),
+    visibleRows: Math.max(1, room / rowHeight),
+    lineOver: (index) => days.get(index),
     rowOf: (told) => storyRow(told, view, look),
   });
 };

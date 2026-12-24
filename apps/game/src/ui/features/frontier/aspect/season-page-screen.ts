@@ -3,7 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import { racePartsOf, type RaceBoard } from "@/launcher/season/race-parts";
 import type { FrameSpace } from "@/three/game-ui/frame-places";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
@@ -32,26 +32,23 @@ interface SeasonPageActions {
   news: { unread: boolean; show: () => void };
 }
 
-const WIDE_PAGE = 720;
 const FRAME_SIDES = 48;
-const BESIDE_RACE = 16;
-const BOARD_SHARE = 1.4 / 2.4;
+const UNDER_RACE = 24;
 const LOADING_ROWS = 6;
 const MOST_UNNAMED_ROWS = 3;
 
 export const seasonPage = (view: SeasonPageView, actions: SeasonPageActions, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
   const { frame } = kitOf(look);
-  const wide = width >= WIDE_PAGE;
   const foot = view.state === "race" && view.goToDeep ? deepFoot(view.goToDeep, space) : undefined;
   return frame({
-    title: wide ? words.seasonBoard.title : words.seasonBoard.phoneTitle,
+    title: words.seasonBoard.phoneTitle,
     iconUrl: iconUrl("crown"),
     closing: { label: words.close, iconUrl: iconUrl("close"), close: actions.close },
     width,
     maxHeight: height,
     attributes: { "data-kit-sheet": "", "data-season-board": view.state },
-    body: view.state === "race" ? raceBody(view, actions, wide, space) : [standIn(view.state, space)],
+    body: view.state === "race" ? raceBody(view, actions, space) : [standIn(view.state, space)],
     note: foot?.note,
     actions: foot?.actions,
   });
@@ -65,25 +62,18 @@ const standIn = (state: "loading" | "failed" | "none", { look }: FrameSpace): Ui
     : notice({ tint: "muted", line: words.seasonBoard.noRace });
 };
 
-const raceBody = (view: SeasonRacePage, actions: SeasonPageActions, wide: boolean, space: FrameSpace): UiNode[] => {
-  const { aspectCard, aspectRows, gloryBoard } = racePartsOf(space.look);
+const raceBody = (view: SeasonRacePage, actions: SeasonPageActions, space: FrameSpace): UiNode[] => {
+  const { aspectRows, boardOnSheet } = racePartsOf(space.look);
   const race = column(
-    [
-      view.result && resultLine(view.result, space),
-      wide
-        ? column(view.cards.map(aspectCard), { gap: 8, element: { tag: "section", label: words.aspectPage.race } })
-        : aspectRows(view.cards),
-      newsButton(actions, space),
-    ],
-    { gap: 12, grow: wide ? 1 : undefined },
+    [view.result && resultLine(view.result, space), aspectRows(view.cards), newsButton(actions, space)],
+    { gap: 12 },
   );
-  const inside = space.width - FRAME_SIDES;
-  const width = wide ? Math.floor((inside - BESIDE_RACE) * BOARD_SHARE) : inside;
-  const board = column([gloryBoard(view, actions, { phone: !wide, width }), ...unnamedRows(view, space)], {
+  const width = space.width - FRAME_SIDES;
+  const board = column([boardOnSheet(view, actions, { phone: true, width }), ...unnamedRows(view, space)], {
     gap: 8,
     width,
   });
-  return [wide ? row([race, board], { gap: BESIDE_RACE, align: "start" }) : column([race, board], { gap: 12 })];
+  return [column([race, board], { gap: UNDER_RACE })];
 };
 
 const resultLine = ({ winner }: { winner: string | null }, { look }: FrameSpace): UiBox =>

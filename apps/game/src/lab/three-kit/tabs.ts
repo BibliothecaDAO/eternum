@@ -61,8 +61,8 @@ const besideSample = ({ kit, iconUrl, hold, width }: GalleryStand) => {
         chosen: kind,
         choose: chooseKind,
         choices: [
-          { key: "first", label: "First", iconUrl, wordless: true, badge: { word: "3" } },
-          { key: "second", label: "Second", iconUrl, wordless: true },
+          { key: "first", label: "First", iconUrl, badge: { word: "3" } },
+          { key: "second", label: "Second", iconUrl },
         ],
       }),
       kit.tabs({

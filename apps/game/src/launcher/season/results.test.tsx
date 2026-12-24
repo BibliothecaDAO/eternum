@@ -201,6 +201,16 @@ it("shows a player of a listed ended season their place and what they did", asyn
   expect(resultIn(page)).toContain(`60${words.result.sitesCleared}`);
 });
 
+it("tells a prize with the player who won it, and no prize of nothing", async () => {
+  shard.isListed = true;
+  prized.is = true;
+  const page = await open(LISTED);
+  const rows = () => [...page.querySelectorAll("[data-roster] ol > li")].map((row) => row.textContent);
+  await settled(() => expect(rows()).toHaveLength(2));
+  expect(rows()[0]).not.toContain(sharedWords.lords);
+  expect(rows()[1]).toContain(`30,000 ${sharedWords.lords}`);
+});
+
 it("tells a prized player's prize apart from the LORDS they earned in play", async () => {
   shard.isListed = true;
   prized.is = true;

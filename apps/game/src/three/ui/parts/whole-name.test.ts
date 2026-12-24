@@ -37,6 +37,14 @@ it.each(["Aldric_of_the_Shore", "WWWWWWWWWWWWWWWWWWW"])(
   },
 );
 
+it.each([
+  ["AldricOfTheLongShore", 72, ["AldricOfThe", "LongShore"]],
+  ["Aldric_of_the_Shore", 72, ["Aldric_of_", "the_Shore"]],
+  ["AldricOfTheLongShore", 62, ["AldricOfTh", "eLongShore"]],
+])("breaks %s in %i px where a word starts, unless a half would not fit there", (name, room, halves) => {
+  expect(written(name, room).map(({ text, style }) => [text, style.size])).toEqual(halves.map((half) => [half, 12]));
+});
+
 it("leaves the air it is asked for at the end of one line, and gives two lines the whole room", () => {
   const room = written("Aldric", 1_000)[0]!.width;
   expect(written("Aldric", room, 10)[0]!.width).toBeLessThanOrEqual(room - 10);

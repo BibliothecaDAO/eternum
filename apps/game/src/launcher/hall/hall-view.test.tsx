@@ -6,6 +6,7 @@ import {
   formatDollars,
   formatOrdinal,
   rankName,
+  formatExact,
   sharedWords,
   StructureType,
 } from "@bibliothecadao/types";
@@ -385,6 +386,12 @@ it("names no Blitz on any tab of a player who never played one", async () => {
     expect(shownTab(page)).toBe(tab.textContent);
     expect(page.textContent).not.toContain(sharedWords.gameModeNames.blitz);
   }
+});
+
+it("counts the Fragments held to the last one in the wallet", async () => {
+  reads.games = [{ ...LIVE_SEASON, player_state: { fragments: 12_431, ancient_seal: false, structures: [] } }];
+  const { page } = await openHall(WALLET_PATH);
+  await settled(() => expect(page.textContent).toContain(formatExact(12_431)));
 });
 
 it("keeps a past Blitz game among the wins with the place its board gives, and opens its result", async () => {
