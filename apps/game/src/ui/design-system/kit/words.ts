@@ -2322,6 +2322,8 @@ const REWARD_WORDS = {
   band: ["Top 20%", "Top 40%", "Top 60%", "Top 80%", "Bottom 20%"],
 } as const;
 
+const lordsWaiting = (lords: string) => `${lords} LORDS waiting`;
+
 const SEASON_REWARD_WORDS = {
   ended: (season: string) => `${season} ended`,
   yourPlace: (place: string, field: string) => `You finished ${place} ${field}`,
@@ -2332,9 +2334,10 @@ const SEASON_REWARD_WORDS = {
   closesAt: (date: string) => `Closes ${date}`,
   urgentSub: "Unpaid LORDS return to the treasury when the window closes.",
   waitingBadge: "LORDS waiting for you",
-  waitingCompact: (left: string) => `LORDS waiting · ${left}`,
-  waitingPanelNote: (date: string) =>
-    `Link a wallet below and your LORDS send automatically once its wait is over. Closes ${date}.`,
+  waiting: lordsWaiting,
+  waitingCompact: (lords: string, left: string) => `${lordsWaiting(lords)} · ${left}`,
+  waitingPanelNote: (lords: string, date: string) =>
+    `Link a wallet below and your ${lords} LORDS send automatically. Closes ${date}.`,
   sendingTitle: "Sending payout automatically",
   sendingBody: (address: string) => `Your LORDS send to ${address} once its wait is over. Nothing else to sign.`,
   paidTitle: (lords: string) => `${lords} LORDS paid`,

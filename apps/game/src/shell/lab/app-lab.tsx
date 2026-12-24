@@ -1,7 +1,14 @@
 import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import type { HeraldAspectRoster, HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
-import { aspects, catalogOrder, FRAGMENT_CENTS, type AspectId, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  aspects,
+  catalogOrder,
+  FRAGMENT_CENTS,
+  type AspectId,
+  RACE_POOL_LORDS,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import { splitLordsPayment } from "@realms-world/chain";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -90,13 +97,9 @@ import { LabMessage } from "./lab-messages";
 import { LabWindow } from "./lab-window";
 import { AppChatConnection } from "../chat/app-chat";
 import { seasonRealm } from "../season-pick";
-import {
-  seasonRewardLedgerKey,
-  seasonRewardRosterKey,
-  sharedPoolsKey,
-  type SeasonRewardLedgerRead,
-} from "../value/season-reward";
+import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
 import { ConnectionNotice } from "@/launcher/connection-notice";
+import { type SeasonPrizes, seasonPrizesKey } from "../value/season-prizes";
 import { SeasonRewardProvider } from "../value/season-reward-provider";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
 
@@ -342,7 +345,14 @@ const seedLabSeasonReward = (client: QueryClient, screen: LabScreen) => {
   };
   client.setQueryData(seasonRewardRosterKey(LAB_CHAIN, ended.game_id, aspect), roster);
   client.setQueryData(seasonRewardLedgerKey(LAB_CHAIN, ended.game_id, realm.entity_id), ledger);
-  client.setQueryData(sharedPoolsKey(LAB_CHAIN, ended.game_id, realm.entity_id), ["glory"]);
+  const prizes: SeasonPrizes = {
+    decided: true,
+    pools: [{ name: "glory", lords: RACE_POOL_LORDS.glory, share: 1_420n * 10n ** 18n }],
+  };
+  client.setQueryData(
+    seasonPrizesKey({ chainId: LAB_CHAIN, gameId: ended.game_id }, ended.status, BigInt(realm.entity_id)),
+    prizes,
+  );
 };
 
 const LAB_RACE_RECAP_SCREENS: ReadonlySet<LabScreen> = new Set(["season-over", "season-over-one", "season-over-two"]);

@@ -66,9 +66,6 @@ export const raceMemberModels = ({ sharesThreePools }: RaceTerms) =>
 export const racePoolsOf = (terms: RaceTerms, rows: RaceRows): RacePool[] =>
   terms.sharesThreePools ? threePools(terms, rows) : [fundedPool(rows)];
 
-export const poolsSharedBy = (home: bigint, pools: readonly RacePool[]): RacePoolName[] =>
-  pools.filter(({ holdings }) => holdings.some((holding) => holding.home === home)).map(({ name }) => name);
-
 export interface PrizePoolStanding {
   name: PrizePoolName;
   lords: bigint;
