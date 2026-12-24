@@ -13,7 +13,7 @@ import {
   seasonPlayerHome,
   seasonTitle,
 } from "./season";
-import { chooseSeason, hasSeasonRealm, isRehearsal, seasonRealm } from "./season-pick";
+import { chooseSeason, hasSeasonRealm, isRehearsal, ownGloryTier, seasonRealm } from "./season-pick";
 import { ARCHIVED_SEASONS } from "./season-tab/archive/archive";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -63,6 +63,26 @@ const season = (gameId: number, startMainAt: number, ownRealm: boolean): Directo
         ]
       : [],
   },
+});
+
+describe("the player's own rank", () => {
+  const withGlory = (game: DirectoryGame, eternal_glory: string): DirectoryGame => ({
+    ...game,
+    player_state: { ...game.player_state!, eternal_glory },
+  });
+  const rehearsal = withGlory({ ...season(1, 300, true), name: "rehearsal-4x", chainId: "0xb" }, "0");
+  const running = withGlory(season(2, 100, true), "20000000000000");
+  const ended: DirectoryGame = { ...running, status: "Settled" };
+
+  it("is the running season's, whatever a rehearsal listed before it says", () => {
+    expect(ownGloryTier([rehearsal, running])).toBe("gold");
+    expect(ownGloryTier([running, rehearsal])).toBe("gold");
+  });
+
+  it("stays the ended season's between two seasons, and is none where no game says it", () => {
+    expect(ownGloryTier([rehearsal, ended])).toBe("gold");
+    expect(ownGloryTier([season(3, 100, true)])).toBeUndefined();
+  });
 });
 
 describe("the season a screen shows", () => {

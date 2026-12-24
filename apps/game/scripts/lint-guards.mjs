@@ -309,7 +309,7 @@ const ONE_ACT_ENVIRONMENT = [
 const ONE_HISTORY_PATH = ["pushState", "replaceState"].map((property) => ({
   property,
   message:
-    "The page moves through pushPage (page-layers), which waits out a closed sheet's step back and takes over its entry: a push of its own leaves that entry behind, or the step back undoes it.",
+    "The page moves through page-layers (changeAddress, holdPage), which waits out a closed sheet's step back and changes the entry that stands: a push of its own adds a Back, or the step back undoes it.",
 }));
 
 const eslint = new ESLint({

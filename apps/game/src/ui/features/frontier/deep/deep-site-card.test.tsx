@@ -311,6 +311,26 @@ describe("the Deep site's live native binding", () => {
     }
   });
 
+  it("counts a held site's guards on its card, and gives a watcher no order", () => {
+    const playing = draw();
+    const site = deepSitesInLab(playing.store, playing.scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
+    const guardsOn = (card: typeof playing) =>
+      card.host.querySelector("[data-deep-guards-on]")?.getAttribute("data-deep-guards-on");
+    expect(guardsOn(playing)).toBe(String(site.garrisons.length));
+    expect(playing.button(words.deep.guardShort)).toBeDefined();
+    playing.unmount();
+    useUIStore.setState({ isSpectating: true });
+    const watching = draw();
+    try {
+      expect(guardsOn(watching)).toBe(String(site.garrisons.length));
+      expect(watching.button(words.deep.guardShort)).toBeUndefined();
+      expect(watching.host.textContent).not.toContain(words.deep.noAdjacent);
+    } finally {
+      watching.unmount();
+      useUIStore.setState({ isSpectating: false });
+    }
+  });
+
   it("reports settling and withholds orders while a grown day rolls", () => {
     const scenario = deepScenario("settling");
     const [{ structure_id: heldId }] = [...scenario.store.inGame("GarrisonSlot", 1)];

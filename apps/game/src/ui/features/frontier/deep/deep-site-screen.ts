@@ -75,6 +75,7 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
           attributes: {
             "data-deep-site": site,
             "data-deep-guard": guard.kind,
+            "data-deep-guards-on": String(guardsOn(guard)),
             "data-deep-side": guard.kind === "taken" ? guard.side : "site",
           },
         },
@@ -546,6 +547,7 @@ const blockLine = (block: DeepBlock): string =>
 const orderFoot = (view: DeepSiteView, look: HudLook): Foot => {
   const { order } = view;
   const { button, notice } = kitOf(look);
+  if (!order) return {};
   if (typeof order === "string")
     return { note: text(blockLine(order), look.type.label, look.tone.muted, { shrink: true }) };
   if (order.kind === "move")

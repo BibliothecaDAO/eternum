@@ -45,6 +45,7 @@ export interface UiPaint {
 interface UiLayer {
   modal: boolean;
   close?: () => void;
+  back?: () => void;
   closesOutside?: boolean;
 }
 

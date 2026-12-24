@@ -1,14 +1,14 @@
 import { type GloryTier, gloryTierName } from "@bibliothecadao/types";
 
 import { rankRing, STOCK_FACE } from "../../constants/kit-pictures";
-import { image, stack, type UiBox, type UiElement } from "../ui-node";
+import { image, stack, type UiBox } from "../ui-node";
 
-export type Rank = GloryTier | "none";
+type Rank = GloryTier | "none";
 
-export interface RankedRing {
+interface RankedRing {
   rank: Rank;
-  room?: number;
-  bladesLift?: number;
+  room: number;
+  bladesLift: number;
 }
 
 const FACE_SHARE = 0.95;
@@ -23,12 +23,7 @@ const RANKS = {
   legend: { hasBlades: true },
 } as const satisfies Record<Rank, { hasBlades: boolean }>;
 
-export const rankedFace = (
-  url: string | null,
-  size: number,
-  { rank, room = size, bladesLift = 0 }: RankedRing,
-  pressed?: UiElement,
-): UiBox => {
+export const rankedFace = (url: string | null, size: number, { rank, room, bladesLift }: RankedRing): UiBox => {
   const face = Math.round(size * FACE_SHARE);
   const [across, down] = [size * RING.across, size * RING.down];
   const lift = RANKS[rank].hasBlades ? bladesLift : 0;
@@ -43,12 +38,8 @@ export const rankedFace = (
     {
       width: room,
       height: size,
-      silent: !pressed && spoken === undefined,
-      element: pressed
-        ? { ...pressed, label: [pressed.label, spoken].filter(Boolean).join(", ") }
-        : spoken !== undefined
-          ? { tag: "span", label: spoken }
-          : undefined,
+      silent: spoken === undefined,
+      element: spoken === undefined ? undefined : { tag: "span", label: spoken },
     },
   );
 };

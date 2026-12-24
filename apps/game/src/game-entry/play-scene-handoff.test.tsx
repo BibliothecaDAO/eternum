@@ -244,3 +244,26 @@ it("waits on the map's address while the store cannot yet say whether the realm 
     await ui.unmount();
   }
 });
+
+it("keeps what the entry's history holds for Back when the match opens on the Realm and when a scene fails", async () => {
+  const held = { pageBehind: true, kitSheets: ["realm"] };
+  window.history.pushState(held, "", ENTRY.replace("/map?", "/hex?"));
+  overrideSpectateIntent(false);
+  const token = usePlayRouteReadinessStore.getState().startBoot();
+  const entering = boot.snapshot;
+  boot.snapshot = { ...entering, phase: "ready" };
+  const ui = await mountHandoff();
+  try {
+    expect([window.location.pathname, new URLSearchParams(window.location.search).get("boot")]).toEqual([
+      `${GAME}/hex`,
+      null,
+    ]);
+    expect(window.history.state).toEqual(held);
+    await act(async () => usePlayRouteReadinessStore.getState().markSceneFailed(token, "hex", new Error("not drawn")));
+    expect(window.location.pathname).toBe(`${GAME}/map`);
+    expect(window.history.state).toEqual(held);
+  } finally {
+    boot.snapshot = entering;
+    await ui.unmount();
+  }
+});
