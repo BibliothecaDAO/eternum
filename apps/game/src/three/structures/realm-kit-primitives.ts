@@ -13,7 +13,7 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { weldVertices } from "./procgen-geometry";
+import { flatCopyOf, weldVertices } from "./procgen-geometry";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { attribute, varying } from "three/tsl";
 import type { FlagAnchor } from "./flag-anchors";
@@ -123,7 +123,7 @@ const EDGE_WEAR = 0.12;
 
 export function combineParts(parts: KitPart[]): BufferGeometry {
   const geometries = parts.map(({ geometry, color }, partIndex) => {
-    const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    const flat = flatCopyOf(geometry);
     if (!flat.getAttribute("normal")) flat.computeVertexNormals();
     const positions = flat.getAttribute("position");
     if (!flat.getAttribute("uv")) {

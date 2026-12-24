@@ -15,7 +15,7 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { weldVertices } from "./procgen-geometry";
+import { flatCopyOf, weldVertices } from "./procgen-geometry";
 import MeshBasicNodeMaterial from "three/src/materials/nodes/MeshBasicNodeMaterial.js";
 import type Node from "three/src/nodes/core/Node.js";
 import {
@@ -1075,7 +1075,7 @@ function buildCrystalVeinSliver(width: number, height: number, depth: number): B
 
 function mergeBasaltPieces(parts: BasaltPiece[], options: { withVein: boolean; withOrbit: boolean }): BufferGeometry {
   const prepared = parts.map((part, partIndex) => {
-    const flat = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
+    const flat = flatCopyOf(part.geometry);
     flat.computeVertexNormals();
     const positions = flat.getAttribute("position");
     const normals = flat.getAttribute("normal");
