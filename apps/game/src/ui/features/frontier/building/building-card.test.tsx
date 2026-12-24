@@ -114,13 +114,10 @@ it("reads the Farm's output now against the next level, and researches it", () =
   expect(compare).toContain(words.researchTree.level(2));
 });
 
-it("keeps Research, dimmed, while the castle has not opened the row, saying why with its fix", () => {
-  const { onResearch, onFix } = draw(research.CONSCRIPTION_RESEARCH, { realm: EARLY_REALM });
-  const verb = [...host.querySelectorAll("button")].findLast((each) => seenText(each) === words.researchTree.upgrade)!;
-  expect(verb.disabled).toBe(true);
+it("says why the castle has not opened the row, with the one way on in the verb's place", () => {
+  const { onFix } = draw(research.CONSCRIPTION_RESEARCH, { realm: EARLY_REALM });
+  expect([...host.querySelectorAll("button")].map(seenText)).not.toContain(words.researchTree.upgrade);
   expect(card().textContent).toContain(words.researchTree.needsLevel(rankName(RealmLevels.City)));
-  act(() => verb.click());
-  expect(onResearch).not.toHaveBeenCalled();
   act(() => buttonSeen(host, words.researchTree.levelUpCastle)!.click());
   expect(onFix).toHaveBeenCalled();
 });
