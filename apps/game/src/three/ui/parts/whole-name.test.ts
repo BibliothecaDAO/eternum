@@ -2,16 +2,18 @@ import { beforeEach, expect, it } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
+import { kitOf } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { textWidth } from "../ui-type";
-import { wholeNameOf } from "./whole-name";
 
 const written = (name: string, room: number, air = 0) =>
-  wholeNameOf(APP_LOOK)({ name, room, air, most: 20, tint: APP_LOOK.tone.ink }).children.flatMap((line) =>
-    line && line.kind === "text"
-      ? [{ text: line.text, style: line.style, width: textWidth(line.text, line.style) }]
-      : [],
-  );
+  kitOf(APP_LOOK)
+    .name({ name, room, air, most: 20, tint: APP_LOOK.tone.ink, titled: true })
+    .children.flatMap((line) =>
+      line && line.kind === "text"
+        ? [{ text: line.text, style: line.style, width: textWidth(line.text, line.style) }]
+        : [],
+    );
 
 beforeEach(() => giveTestPageAnInterfaceSurface());
 

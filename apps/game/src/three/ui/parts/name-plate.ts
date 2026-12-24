@@ -52,6 +52,7 @@ export const namePlateOf =
                 most: letters,
                 air,
                 tint: tone.ink,
+                titled: true,
                 element: drawn.isTitle ? { tag: "h1" } : undefined,
               }),
               drawn.under,
