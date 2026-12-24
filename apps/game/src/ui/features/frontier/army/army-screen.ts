@@ -61,7 +61,7 @@ export interface ArmyPanelView {
   fillRelics?: (look: HudLook) => UiNode;
   receipt?: (look: HudLook) => UiNode;
   combat?: (space: FrameSpace) => UiChildren;
-  fight?: { opens: boolean; result: (look: HudLook) => UiNode | null; more: () => void };
+  openWhole?: () => void;
   asking?: { busy: boolean; remove: () => void; cancel: () => void };
   note?: (look: HudLook) => UiNode | undefined;
   foot: (look: HudLook) => UiChildren;
@@ -73,7 +73,7 @@ const PORTRAIT = { wide: 52, narrow: 44 } as const;
 
 export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   const { look, width, height } = space;
-  if (view.fight?.opens && look.phone) return lowArmyFight(view, view.fight, space);
+  if (view.combat && view.openWhole && look.phone) return lowArmyFight(view, view.combat(space), view.openWhole, space);
   const [, right, , left] = look.window.bodyPad;
   const inner = width - left - right;
   const combat = view.asking ? undefined : view.combat?.(space);
@@ -91,18 +91,16 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
   });
 };
 
-const lowArmyFight = (view: ArmyPanelView, fight: NonNullable<ArmyPanelView["fight"]>, space: FrameSpace): UiBox => {
+const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => void, space: FrameSpace): UiBox => {
   const { look } = space;
-  const { art, category } = view.army;
   return lowFightCard(
     {
       label: view.label,
       name: view.label,
-      portrait: { art, category, details: view.unit },
-      under: [view.owner && ownerName(view.owner, look)],
-      more: { label: words.unitDetails.oaths, open: fight.more },
-      lines: [],
-      result: fight.result(look),
+      under: [view.owner && ownerName(view.owner, look), relation(view.side, look)],
+      more: { label: words.unitDetails.oaths, open: openWhole },
+      body: fight,
+      note: view.note?.(look),
       actions: view.foot(look),
       attributes: { "data-army-side": view.side ?? "" },
       close: view.close,

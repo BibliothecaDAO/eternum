@@ -31,7 +31,6 @@ import {
   fightForecast,
   fightResult,
   isArmyLost,
-  lowResult,
   type SiteVerb,
   siteVerbFoot,
 } from "../sites/site-card-screen";
@@ -161,11 +160,7 @@ export const useOtherArmyPanel = (
     combat:
       fight &&
       (({ look }) => [fightForecast(fight.forecast, look, besideAttack ? null : resultOf(look)), footOf(look).line]),
-    fight: fight && {
-      opens: besideAttack && !whole,
-      result: (look) => lowResult(fight.forecast.facing, false, look),
-      more: () => setWhole(true),
-    },
+    openWhole: whole ? undefined : () => setWhole(true),
     note: (look) => (besideAttack && resultOf(look)) || footOf(look).note,
     foot: (look) => footOf(look).actions ?? [],
     close: whole ? () => setWhole(false) : close,

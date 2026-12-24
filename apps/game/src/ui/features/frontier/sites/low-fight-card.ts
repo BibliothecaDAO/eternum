@@ -5,25 +5,18 @@ import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/t
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { fightPortrait } from "./fight-screen";
-
-const PORTRAIT = 44;
-
 interface LowFight {
   label: string;
   name: string;
-  portrait: Parameters<typeof fightPortrait>[0];
+  kind?: UiNode | false;
   under: UiChildren;
   more?: { label: string; open: () => void };
-  lines: UiChildren;
-  result: UiNode | null;
+  body: UiChildren;
+  note: UiNode | undefined;
   actions: UiChildren | undefined;
-  attributes?: Record<string, string>;
+  attributes: Record<string, string>;
   close: () => void;
 }
-
-export const isLowFight = (look: HudLook, verb: { kind: string } | null | undefined): boolean =>
-  look.phone && verb?.kind === "attack";
 
 export const lowFightCard = (fight: LowFight, { look, width, height }: FrameSpace): UiBox =>
   kitOf(look).frame({
@@ -33,23 +26,28 @@ export const lowFightCard = (fight: LowFight, { look, width, height }: FrameSpac
     width,
     maxHeight: height,
     attributes: fight.attributes,
-    body: fight.lines,
-    note: fight.result ?? undefined,
+    body: [column(fight.body, { gap: 8 })],
+    note: fight.note,
     actions: fight.actions,
   });
 
-const foeHead = ({ name, portrait, under, more }: LowFight, width: number, look: HudLook): UiBox =>
+const foeHead = ({ name, kind, under, more }: LowFight, width: number, look: HudLook): UiBox =>
   row(
     [
-      fightPortrait(portrait, PORTRAIT, look, "foe"),
       column(
         [
-          text(name, look.windowTitle(width), look.tone.ink, { element: { tag: "h2" }, lines: 1, shrink: true }),
-          row(under, { gap: 8, align: "center" }),
+          row(
+            [
+              text(name, look.windowTitle(width), look.tone.ink, { element: { tag: "h2" }, lines: 1, shrink: true }),
+              kind,
+            ],
+            { gap: 8, align: "center" },
+          ),
+          under.some(Boolean) && row(under, { gap: 8, align: "center" }),
         ],
-        { gap: 4, grow: 1 },
+        { gap: 2, grow: 1 },
       ),
       more && kitOf(look).iconButton(more.label, iconUrl("help"), more.open, { size: "small" }),
     ],
-    { gap: 10, grow: 1, align: "center" },
+    { gap: 8, grow: 1, align: "center" },
   );
