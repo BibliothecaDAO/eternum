@@ -683,7 +683,7 @@ it("gives a player their place among every Faction's players, once each Faction'
 it("gives no place to a player with no Glory yet", async () => {
   reads.games = [LIVE_SEASON];
   reads.rosters = [
-    { data: { total: 1, members: [{ entity_id: "2", owner: "0x111", realm_id: 1, glory: "0", ancient_seal: true }] } },
+    { data: { members: [{ entity_id: "2", owner: "0x111", realm_id: 1, glory: "0", ancient_seal: true }] } },
   ];
   const { page } = await openHall("/p/qc7af5");
   await settled(() => expect(page.querySelector("[data-seal-holder]")).not.toBeNull());
