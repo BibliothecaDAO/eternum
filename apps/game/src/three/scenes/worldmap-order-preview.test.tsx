@@ -1117,10 +1117,16 @@ it("aims a picked attack from the army to its foe, held while it is sent, until 
     const { x, y } = Position.fromNormalized({ x: col, y: row }).getContract();
     return { col: x, row: y };
   };
+  const [OTHER_ARMY, FOE] = [8, 90];
   const lit: { x: number; z: number }[] = [];
   const fought: object[] = [];
   Object.assign(scene, {
-    worldSpatialProjection: { getArmy: () => ({ hexCoords: contractOf(ARMY_HEX) }), getStructuresAtHex: () => [] },
+    selectableArmies: [{ entityId: ARMY }, { entityId: OTHER_ARMY }],
+    worldSpatialProjection: {
+      getArmy: (id: number) => (id === FOE ? undefined : { hexCoords: contractOf(ARMY_HEX) }),
+      getStructure: () => ({ hexCoords: contractOf(BESIDE) }),
+      getStructuresAtHex: () => [],
+    },
     combatPresentationRuntime: { ownAttacks: () => fought },
     selectedHexManager: { setPosition: (x: number, z: number) => lit.push({ x, z }), resetPosition: () => {} },
   });
@@ -1144,16 +1150,21 @@ it("aims a picked attack from the army to its foe, held while it is sent, until 
   map.showSelectedHexRing(contractOf(BESIDE));
   expect(lit).toEqual([{ x: aim.from.x, z: aim.from.z }]);
 
-  let refuse = (_: Error) => {};
-  const sent = sendOnce("army", ARMY, { order: "attack" }, () => new Promise((_, reject) => (refuse = reject))).catch(
-    () => {},
-  );
+  const refusals: ((_: Error) => void)[] = [];
+  const send = (army: number) =>
+    sendOnce(
+      "army",
+      army,
+      { order: "attack", target: FOE },
+      () => new Promise((_, reject) => refusals.push(reject)),
+    ).catch(() => {});
+  const sent = [send(ARMY), send(OTHER_ARMY)];
   offer(new Map());
   const elsewhere = { kind: "army" as const, entityId: ARMY, tile: contractOf({ col: 9, row: 9 }) };
   useUIStore.setState({ mapSelection: elsewhere });
-  expect(map.ownAttacks()).toEqual([aim]);
-  refuse(new Error("refused"));
-  await sent;
+  expect(map.ownAttacks()).toEqual([aim, { ...aim, army: OTHER_ARMY }]);
+  refusals.forEach((refuse) => refuse(new Error("refused")));
+  await Promise.all(sent);
   expect(map.ownAttacks()).toEqual([]);
 
   Object.assign(scene, { quickAttackTile: contractOf(BESIDE) });

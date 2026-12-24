@@ -43,7 +43,8 @@ import {
 } from "@bibliothecadao/types";
 import { TierChip } from "../utils/tier-chip";
 import { toast } from "@/ui/features/event-feed/notify";
-import { nextOnceApplied } from "@/sync/action-outcome";
+import { nextOnceApplied, type SentCommand } from "@/sync/action-outcome";
+import { sendOnce } from "@/hooks/store/use-actions-in-flight";
 
 interface ActorSummary {
   type: ActorType;
@@ -188,7 +189,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   // Shared submit pipeline: guards, pending worldmap FX, sound, and teardown are identical across
   // every attack variant — only the system call differs, so callers just provide that call.
   const runWorldmapAttack = async (
-    performCall: (ctx: { direction: number | null; resolvedTarget: AttackTarget }) => Promise<unknown>,
+    performCall: (ctx: { direction: number | null; resolvedTarget: AttackTarget }) => Promise<SentCommand>,
   ) => {
     if (!targetData || attackDisabled) return;
     // Range-2 pokes are not adjacent, so direction is null for them; only the adjacency-only
@@ -200,7 +201,9 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       setIsSubmitting(true);
 
       playUnitCommandSound("attack");
-      await performCall({ direction, resolvedTarget });
+      const call = () => performCall({ direction, resolvedTarget });
+      if (attackerType === AttackerType.Structure) await call();
+      else await sendOnce("army", attacker.id, { order: "attack", target: resolvedTarget.id }, call);
 
       closeSurface();
     } catch (error) {

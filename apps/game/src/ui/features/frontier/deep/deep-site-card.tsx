@@ -160,7 +160,12 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
   const send = async (order: "attack" | "move", call: () => Promise<SentCommand>, appliedSound?: SoundId) => {
     if (userId === null || !account.account) return;
     try {
-      const sent = await sendOnce("army", userId, { order }, call);
+      const sent = await sendOnce(
+        "army",
+        userId,
+        order === "attack" ? { order, target: safeInteger(site.id) } : { order },
+        call,
+      );
       if (appliedSound) playOnApplied(appliedSound)(sent);
     } catch (error) {
       toast.failed(error, words.deep.orderFailed);

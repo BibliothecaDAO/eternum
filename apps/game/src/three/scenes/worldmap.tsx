@@ -771,7 +771,6 @@ export default class WorldmapScene extends WarpTravel {
 
   private selectedHexManager!: SelectedHexManager;
   private gridCursor: { x: number; z: number } | null = null;
-  private pickedAim: Aim | null = null;
   private quickAttackTile: HexPosition | null = null;
   /** The tile the order at hand goes to (markOrderTarget), apart from the pointer's own hover ring. */
   private orderTargetRing!: HoverHexManager;
@@ -7945,15 +7944,22 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private ownAttacks(): Aim[] {
+    const offered = this.offeredAttack();
     const fought = this.combatPresentationRuntime.ownAttacks();
-    const picked = this.pickedAttack();
-    return picked && !fought.some(({ army }) => army === picked.army) ? [...fought, picked] : fought;
+    const newestLast = [...(offered ? [offered] : []), ...this.sentAttacks(), ...fought];
+    return [...new Map(newestLast.map((aim) => [aim.army, aim])).values()];
   }
 
-  private pickedAttack(): Aim | null {
-    const isSent = this.pickedAim && inFlight("army", this.pickedAim.army)?.order === "attack";
-    if (!isSent) this.pickedAim = this.offeredAttack();
-    return this.pickedAim;
+  private sentAttacks(): Aim[] {
+    return this.selectableArmies.flatMap(({ entityId }) => {
+      const target = inFlight("army", entityId)?.target;
+      if (target === undefined) return [];
+      const from = this.getArmyDisplayPosition(entityId);
+      const to = this.getArmyDisplayPosition(target) ?? this.getStructureHexPosition(target);
+      return from && to
+        ? [{ army: Number(entityId), from: getWorldPositionForHex(from), to: getWorldPositionForHex(to) }]
+        : [];
+    });
   }
 
   private attackTile(): HexPosition | null {
