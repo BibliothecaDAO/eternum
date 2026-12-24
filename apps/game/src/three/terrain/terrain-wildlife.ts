@@ -38,7 +38,7 @@ interface Point {
 const FLIGHT_HEIGHT = 0.8;
 const SIZE_VARIATION = 0.16;
 const YOUNG_SIZE = 0.62;
-const FADE_IN_SECONDS = 1.5;
+const FADE_IN_MS = 1_500;
 
 export class TerrainWildlife {
   readonly object3d = new Group();
@@ -58,7 +58,7 @@ export class TerrainWildlife {
   private pending = 0;
   private needsLoad = true;
   private needsPopulation = false;
-  private lateArrival: { isAway: boolean; share: UniformNode<"float", number> } | null = null;
+  private lateArrival: { isAway: boolean; share: UniformNode<"float", number>; standSince?: number } | null = null;
 
   constructor(
     private readonly sampleSurface: (x: number, z: number) => TerrainSurfaceSample,
@@ -125,7 +125,7 @@ export class TerrainWildlife {
     this.removeReleasedViews();
     // Loading is triggered once per population change, never one promise per animation frame.
     if (this.needsLoad) void this.load();
-    this.fadeInOnceAllStand(dt);
+    this.fadeInOnceAllStand();
     for (const creature of this.population.creatures.values()) {
       const view = this.views.get(creature.id);
       if (view) this.poseView(view, creature);
@@ -179,10 +179,11 @@ export class TerrainWildlife {
     this.removeReleasedViews();
   }
 
-  private fadeInOnceAllStand(seconds: number): void {
+  private fadeInOnceAllStand(): void {
     if (!this.lateArrival || [...this.population.creatures.values()].some((one) => this.isOnItsWay(one))) return;
-    const { share } = this.lateArrival;
-    share.value = Math.min(1, share.value + seconds / FADE_IN_SECONDS);
+    const now = performance.now();
+    this.lateArrival.standSince ??= now;
+    this.lateArrival.share.value = Math.min(1, (now - this.lateArrival.standSince) / FADE_IN_MS);
   }
 
   private isOnItsWay({ id, species }: RoamingCreature): boolean {

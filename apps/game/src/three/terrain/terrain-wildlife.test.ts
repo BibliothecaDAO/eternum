@@ -44,15 +44,15 @@ it("asks for no animal while they are kept away, then fades them all in together
     expect(count).toBeGreaterThan(1);
     expect(loaded).toBe(count);
   });
-  expect(wildlife.getStats().fadedIn).toBe(0);
-
-  const shares = Array.from({ length: 60 }, () => {
+  const stood = performance.now();
+  const shownAfter = (milliseconds: number) => {
+    vi.spyOn(performance, "now").mockReturnValue(stood + milliseconds);
     wildlife.update(FRAME);
     return wildlife.getStats().fadedIn;
-  });
-  expect(shares[0]).toBeCloseTo(FRAME / 1.5, 5);
-  expect(shares[22]).toBeCloseTo((23 * FRAME) / 1.5, 5);
-  expect(shares.at(-1)).toBe(1);
+  };
+  expect(shownAfter(0)).toBeLessThan(0.1);
+  expect(shownAfter(750)).toBeCloseTo(0.5, 1);
+  expect(shownAfter(1_600)).toBe(1);
   wildlife.dispose();
 });
 
