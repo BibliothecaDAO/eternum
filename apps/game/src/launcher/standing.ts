@@ -45,7 +45,11 @@ const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {
   founding: ["gate"],
 };
 const neighboursOf = (name: PlaceName): readonly PlaceName[] => NEIGHBOURS[name] ?? [];
-const OPENING_PLACES: readonly PlaceName[] = ["home", ...neighboursOf("home")];
+const OPENING_PLACES: readonly PlaceName[] = [
+  "home",
+  ...neighboursOf("home"),
+  ...neighboursOf("home").flatMap(neighboursOf),
+];
 const OPENING_SHARE = { begun: 0.2, places: 0.75, match: 0.05 } as const;
 
 type PlaceTrouble = "blocked" | "failed";
