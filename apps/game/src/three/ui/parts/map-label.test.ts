@@ -12,22 +12,22 @@ const own = look.tone.own;
 const boxesIn = (node: UiNode): UiBox[] => (node.kind === "box" ? [node, ...node.children.flatMap(boxesIn)] : []);
 const bordersOf = (node: UiNode) => boxesIn(node).flatMap(({ paint }) => (paint?.border ? [paint] : []));
 
-it("rings a disc in its side's colour, dashed when told, and in the selection's when selected", () => {
+it("cuts a label's hexagon in its owner's colour, dashed when told, and rings it when selected", () => {
   const pin = { iconUrl: "/icon.png", tint: own };
   expect(bordersOf(disc(pin)).map(({ border, borderDash }) => [border, borderDash])).toEqual([[own, undefined]]);
   expect(bordersOf(disc({ ...pin, dashed: true }))[0]!.borderDash).toBeDefined();
-  expect(bordersOf(disc({ ...pin, selected: true })).map(({ border }) => border)).toEqual([
-    look.tone.bright,
-    look.tone.bright,
-  ]);
+  expect(bordersOf(disc({ ...pin, selected: true })).map(({ border }) => border)).toEqual([look.tone.bright, own]);
+  expect(bordersOf(disc({ ...pin, selected: true })).map(({ hexagon }) => hexagon)).toEqual([true, true]);
 });
 
-it("washes a tag's ground with its colour only when told", () => {
-  const plain = tag([], { tint: own, height: 18 }).paint!;
-  const washed = tag([], { tint: own, height: 18, washed: true }).paint!;
-  expect([plain.border, washed.border]).toEqual([own, own]);
-  expect(plain.fill).toEqual(look.tone.raised);
-  expect(washed.fill).not.toEqual(plain.fill);
+it("washes a count's plate in its owner's colour, and leaves nobody's dark", () => {
+  const ground = (plate: "washed" | "dark") => {
+    const [outer, inner] = boxesIn(tag([], { tint: own, height: 24, plate }));
+    expect(outer!.paint).toEqual(look.surface.block.rest);
+    return inner!.paint?.fill?.slice(0, 3);
+  };
+  expect(ground("washed")).toEqual(own.slice(0, 3));
+  expect(ground("dark")).toBeUndefined();
 });
 
 it("bars an opened plate's side in its colour, selected or not", () => {

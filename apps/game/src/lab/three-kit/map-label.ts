@@ -29,8 +29,9 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl }) => {
         { ...kit.mapLabel.seat("T", "good", "dark"), offset: [-4, -4] },
       ],
     }),
-    kit.mapLabel.tag([count], { tint: "good", height: 18, washed: true, sidePad: 4 }),
-    kit.mapLabel.tag([count], { tint: "bad", height: 18, washed: true, sidePad: 4 }),
+    kit.mapLabel.tag([count], { tint: "good", height: 18, plate: "washed", sidePad: 4 }),
+    kit.mapLabel.tag([count], { tint: "bad", height: 18, plate: "washed", sidePad: 4 }),
+    kit.mapLabel.tag([count], { tint: "lineStrong", height: 24, plate: "dark", sidePad: 7 }),
     kit.mapLabel.opened([plateRow], { tint: "good", height: ROW }),
     kit.mapLabel.opened([plateRow], { tint: "good", height: ROW, selected: true }),
   ];

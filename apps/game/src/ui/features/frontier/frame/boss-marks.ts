@@ -72,9 +72,12 @@ export const powerBadge = ({ kind, now }: StandingBoss, secondsLeft: DayClock["s
         shape: "hexagon",
         tint: "gold",
       }),
-      kitOf(look).chip(power, {
+      kitOf(look).notice({
         tint: "gold",
-        end: left === "" ? undefined : text(left, look.type.label, look.tone.ink),
+        line: row(
+          [text(power, look.type.label, look.tone.gold), left !== "" && text(left, look.type.label, look.tone.ink)],
+          { gap: 6 },
+        ),
       }),
     ],
     { gap: 6, align: "center", element: { tag: "section", label: power, attributes: { "data-power-badge": "" } } },
