@@ -28,7 +28,7 @@ import type { SiteFight } from "./site-card-plan";
 import { attackTargetName, TARGET_MARKS } from "./site-marks";
 import { bossPowerLine, bossWins, bossWorths, type VeilBossWorths } from "./veil-boss-card";
 
-export type SiteVerb = SiteOrder | { kind: "watching" };
+export type SiteVerb = SiteOrder | { kind: "pickArmy" };
 
 type SiteOrder =
   | {
@@ -67,6 +67,7 @@ export interface SiteCard {
   straggler?: StragglerWorth;
   boss?: VeilBossWorths;
   verb: SiteVerb | null;
+  watching?: boolean;
   receipt?: (look: HudLook) => UiNode;
   onRealm?: () => void;
   onClose: () => void;
@@ -146,7 +147,7 @@ export const siteCard = (
         { gap: 12 },
       ),
     ],
-    note: (besideAttack && result) || foot.note || (!card.army && !card.verb && pickArmyLine(look)) || undefined,
+    note: (besideAttack && result) || foot.note,
     actions: foot.actions,
   });
 };
@@ -340,7 +341,7 @@ const guardHead = (card: SiteCard, bane: BaneCut | undefined, look: HudLook): Ui
       beast: card.beast !== undefined,
       details: enemyDetails({ ...card, enemyCategory: category, guardIcon: art, figures: card.figures }),
     },
-    watching: card.verb?.kind === "watching",
+    watching: card.watching,
     strength: bane ? cutFigure(look, strength, type.strong, bane) : text(strength, type.strong, tone.ink),
     beside,
     look,
@@ -357,7 +358,7 @@ const besideHead = (mark: UiBox, beside: UiChildren): UiBox =>
 export const guardedBy = ({
   label,
   portrait,
-  watching,
+  watching = false,
   strength,
   beside,
   attributes,
@@ -365,7 +366,7 @@ export const guardedBy = ({
 }: {
   label: string;
   portrait: Parameters<typeof fightPortrait>[0];
-  watching: boolean;
+  watching?: boolean;
   strength: UiNode;
   beside: UiChildren;
   attributes?: Record<string, string>;
@@ -407,7 +408,8 @@ export const siteVerbFoot = (
   verb: SiteVerb | null,
   { site, onRealm, look }: { site: string; onRealm?: () => void; look: HudLook },
 ): VerbFoot => {
-  if (!verb || verb.kind === "watching") return {};
+  if (!verb) return {};
+  if (verb.kind === "pickArmy") return { note: pickArmyLine(look) };
   return {
     line: verbLine(verb, site, look),
     note: footNote(verb, site, look),
