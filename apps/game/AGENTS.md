@@ -203,9 +203,10 @@ families share (`shared.mjs`). The build needs no RPC key.
   its own browser on its own profile, its code file `ally-sign-in-code`; it waits on the home page. A step marked
   `as: "ally"` plays in that page, every other step in the player's. Only a step list with such steps takes `--ally`,
   and it refuses to run without one.
-- **A test account's daily quest.** `--steps daily-quest-build` with `--player`, `--chain-id` and `--game-id` takes the
-  player's seat in a live game (founding if they have none), builds a Barracks unless the day's quest is already done,
-  and claims it. It fits a day whose quest is Upgrade; a run on a quest already claimed sends nothing.
+- **A test account's daily quest.** `--steps daily-quest` with `--player`, `--chain-id` and `--game-id` takes the
+  player's seat in a live game (founding if they have none), plays the quest its panel names (deploys, explores, hunts a
+  guard or builds a Barracks) until it is done, and claims it; a run on a quest already claimed sends nothing. It plays
+  at a desktop size and stops at a phone's.
 - **Season 1 rehearsal.** `--steps s1-rehearsal` plays Season 1 on the dev chain, `--player` hosting and `--ally` the
   friend, in the Frontier game the dev calendar's phase made (preset 7):
   `pnpm --dir apps/game playtest --steps s1-rehearsal --player <host> --ally <friend> --chain-id <dev chain> --game-id <game> --base-url https://play.dev-realms.party --client-at-origin --iterations 1 --renderer-modes webgpu-force-webgl`.

@@ -799,6 +799,15 @@ export async function openDailyQuestIfChip(browser) {
   if (ready && !ready.panel && ready.chip) browser.run(["click", "[data-daily-quest-chip]"]);
 }
 
+const QUEST_OBJECTIVE = `JSON.stringify(document.querySelector("[data-daily-quest] [data-quest-objective]")?.textContent ?? null)`;
+
+export async function readTheQuestObjective(browser) {
+  await openDailyQuestIfChip(browser);
+  const objective = await readUntil(() => browser.read(QUEST_OBJECTIVE), Boolean, SHEET_WAIT_MS);
+  browser.run(["click", QUEST_CHIP]);
+  return objective;
+}
+
 const DAILY_QUEST_CLAIM = `JSON.stringify((() => {
   const panel = document.querySelector('[data-daily-quest]');
   return {
