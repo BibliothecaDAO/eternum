@@ -45,13 +45,15 @@ export const HomesWindow = ({ homes, chosen, onPick, onClose }: HomesWindowProps
     smallWindow({
       title: words.homeStep.yourRealmsCount(homes.length),
       close: onClose,
-      body: () => [
+      body: (_width, _height, phone) => [
         homes.length >= SEARCHED_FROM &&
           typingField({ label: words.homeStep.search(homes.length), value: query, onType: setQuery }),
         homes.length >= SEARCHED_FROM &&
           held.length > 1 &&
           tabs<AspectId | 0>({
             label: words.aspectStep.filterByAspect,
+            face: "under",
+            phone,
             choices: [
               { key: 0, label: words.launcherFounding.all },
               ...held.map(({ id }) => ({ key: id, label: aspectName(id) })),
