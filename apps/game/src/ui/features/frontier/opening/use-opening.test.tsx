@@ -41,7 +41,7 @@ const playLessons = ({ store, startsAt }: LabScenario, seen: readonly string[] =
   configManager.setStore(store);
   setBlockTimestampSource(() => startsAt);
   pinChainTicks(startsAt);
-  useOpeningStore.setState({ seen: new Set(seen) });
+  useOpeningStore.setState({ seen: new Set(seen), showing: null, confirmed: null });
   let line: ReturnType<typeof useOpening>["line"] = null;
   const Lessons = () => {
     const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
@@ -150,7 +150,7 @@ it("closes the Veil's lesson with its done line once the boss is beaten", () => 
 it("tells what the way down costs while an army stands beside the player's Surface Spire, before it goes", () => {
   const line = playLessons(etherealDepthsScenario(), [...EARLIER_LESSONS, "explore", "attack"])()!;
   expect(line).toMatchObject({ moment: "spire", status: "showing" });
-  expect(line.rules.veil).toBeUndefined();
+  expect(words.opening.sights.spire(line.rules)).toBe(words.opening.spireWayDown);
   expect(OPENING.spire.actsWhen(line.rules)).toBe(false);
 });
 

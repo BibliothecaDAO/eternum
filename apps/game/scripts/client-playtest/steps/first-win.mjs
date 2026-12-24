@@ -308,7 +308,7 @@ async function exploreToTheSpire(context) {
 }
 
 const saysWhatTheSpireCosts = ({ played }) =>
-  played.lesson?.moment === "spire" && played.said
+  played.lesson?.moment === "spire" && played.said === wordAt("opening.spireWayDown")
     ? completed(played)
     : failed("the Spire's lesson must show its sentence", played);
 

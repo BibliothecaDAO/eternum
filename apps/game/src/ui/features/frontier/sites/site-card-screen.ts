@@ -299,6 +299,11 @@ const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
   return words.fightResult.victory;
 };
 
+export const siteCardSays = ({ army, guard, fight }: SiteCard): string | undefined => {
+  const facing = facingOf(army, guard, fight);
+  return facing && outcomeWord(facing, true);
+};
+
 const isCutShort = ({ amount, fits }: NonNullable<SiteCard["pay"]>): boolean => fits !== undefined && fits < amount;
 
 const rewardOf = ({ pay, holdsOath, opensPost }: SiteCard, dimmed: boolean, look: HudLook): UiBox | null => {

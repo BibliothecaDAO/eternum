@@ -1036,8 +1036,10 @@ const VEIL_NEEDS = {
   army: "This army is too small. Send a bigger one.",
 } as const;
 
+const SPIRE_WAY_DOWN = "An army that goes down stays until the day ends.";
+
 const spireSight = ({ veil }: OpeningRules): string => {
-  if (!veil) return "An army that goes down stays until the day ends.";
+  if (!veil) return SPIRE_WAY_DOWN;
   if (!veil.boss) return "";
   return veil.boss.attacks === null ? VEIL_NEEDS[veil.boss.needs] : firstFightLine(veil.boss.attacks);
 };
@@ -1131,6 +1133,7 @@ const OPENING_WORDS = {
     spire: spireSight,
   },
   winsIn: firstFightLine,
+  spireWayDown: SPIRE_WAY_DOWN,
   veilNeeds: VEIL_NEEDS,
   completed: {
     "season0-welcome": { title: "Standings opened", line: `Welcome to ${sharedWords.seasonName(FRONTIER_SEASON)}.` },

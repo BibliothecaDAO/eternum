@@ -196,7 +196,6 @@ function FrontierHudBodyView({
               rules: lesson.rules,
               status: lesson.status,
               phone: !desktop,
-              cardOpen: showsCard,
               dismiss: opening.dismiss,
               skipAll: opening.skipAll,
             }

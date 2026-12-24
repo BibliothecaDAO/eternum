@@ -8,6 +8,7 @@ import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-i
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
+import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 import { OPENING, OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
@@ -33,9 +34,15 @@ afterEach(() => {
   page.remove();
 });
 
+const CardSaying = ({ says }: { says: string }) => {
+  useMarkFrameOpen("Stormfall", says);
+  return null;
+};
+
 const teach = (
   { phone = false, ...shown }: Partial<LessonShown> & Pick<LessonShown, "moment">,
   sheet: string | null = null,
+  cardSays: string | null = null,
 ) => {
   const dismiss = vi.fn();
   const skipAll = vi.fn();
@@ -43,7 +50,6 @@ const teach = (
     rules: OPENING_RULES,
     status: "showing",
     phone,
-    cardOpen: false,
     dismiss,
     skipAll,
     ...shown,
@@ -54,6 +60,7 @@ const teach = (
     root.render(
       <>
         <OpeningNotice lesson={lesson} />
+        {cardSays !== null && <CardSaying says={cardSays} />}
         {sheet && (
           <HudSheet label={sheet} onClose={vi.fn()}>
             <p>sheet</p>
@@ -101,7 +108,7 @@ describe("the tutorial's lesson", () => {
       teach({ moment: "attack", phone });
       expect(inSight()).toBe(sentence);
       expect(asksWhatToDo()).toBeUndefined();
-      teach({ moment: "attack", phone, cardOpen: true }, "Stormfall");
+      teach({ moment: "attack", phone }, null, sentence);
       expect(dock()!.textContent).toContain(words.opening.titles.attack());
       expect(dock()!.textContent).not.toContain(sentence);
       teach({ moment: "attack", phone });
@@ -111,9 +118,10 @@ describe("the tutorial's lesson", () => {
     },
   );
 
-  it("keeps its sentence on a computer beside the army's panel, which does not say it", () => {
-    teach({ moment: "attack", phone: false, cardOpen: false }, "2,000 Knights");
-    expect(dock()!.textContent).toContain(words.opening.sights.attack(OPENING_RULES));
+  it("keeps its sentence on a computer beside a panel or a card that does not say it", () => {
+    const veil = { ...OPENING_RULES, veil: { boss: { attacks: null, needs: "castle" as const } } };
+    teach({ moment: "spire", rules: veil, phone: false }, "2,000 Knights", words.fight.holds);
+    expect(dock()!.textContent).toContain(words.opening.veilNeeds.castle);
   });
 
   it("asks for no attack while no army can win", () => {

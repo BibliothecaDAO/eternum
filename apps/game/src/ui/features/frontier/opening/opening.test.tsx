@@ -27,9 +27,7 @@ afterEach(() => {
 const renderMoment = (moment: OpeningMoment) => {
   act(() =>
     root.render(
-      <OpeningNotice
-        lesson={{ moment, rules: OPENING_RULES, status: "showing", phone: false, cardOpen: false, dismiss: () => {} }}
-      />,
+      <OpeningNotice lesson={{ moment, rules: OPENING_RULES, status: "showing", phone: false, dismiss: () => {} }} />,
     ),
   );
   act(() =>

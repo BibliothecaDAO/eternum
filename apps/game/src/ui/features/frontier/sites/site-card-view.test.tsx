@@ -28,6 +28,7 @@ import {
   TroopType,
   VEIL_BOSSES,
 } from "@bibliothecadao/types";
+import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
@@ -741,8 +742,18 @@ it("says in how many attacks the army wins, and that the guard survives where it
     );
     return document.querySelector("[data-fight-outcome]")!.textContent;
   };
+  let said: readonly (string | undefined)[] = [];
+  const FramesSay = () => {
+    said = useOpenFrames().map(({ says }) => says);
+    return null;
+  };
+  const reader = createRoot(document.createElement("div"));
+  act(() => reader.render(<FramesSay />));
   expect(draw(2)).toBe(wordTable.opening.winsIn(2));
+  expect(said).toEqual([wordTable.opening.winsIn(2)]);
   expect(draw(undefined)).toBe(wordTable.fight.holds);
+  expect(said).toEqual([wordTable.fight.holds]);
+  act(() => reader.unmount());
 });
 
 describe("one fight panel for every state of every target (owner, 10-27: 'this panel doesnt match at all')", () => {
