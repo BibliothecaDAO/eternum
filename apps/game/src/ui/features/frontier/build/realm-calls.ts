@@ -25,8 +25,8 @@ const useWantedBuild = (realm: NativeRows["Structure"] | null): BuildingType | n
   const select = useCallback(
     (store: NativeFactStore, { blockTimestamp: now, defaultTick }: ChainTick) => {
       if (!realm) return null;
-      if (lacksFirstBuild(store, safeInteger(realm.entity_id))) return FIRST_BUILD;
-      return readWheatNeed(store, realm, { now, defaultTick })?.farm.kind === "payable" ? FARM : null;
+      if (readWheatNeed(store, realm, { now, defaultTick })?.farm.kind === "payable") return FARM;
+      return lacksFirstBuild(store, safeInteger(realm.entity_id)) ? FIRST_BUILD : null;
     },
     [realm],
   );

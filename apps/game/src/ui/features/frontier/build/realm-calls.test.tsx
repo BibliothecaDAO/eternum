@@ -10,7 +10,7 @@ import { wire } from "@/testing/frontier/facts";
 import { nonEmpty } from "@/testing/non-empty";
 import { pinChainTicks } from "@/testing/frontier/frontier-hud-page";
 import { words } from "@/ui/design-system/kit/words";
-import { configManager, setBlockTimestampSource, setBuildingCount } from "@bibliothecadao/eternum";
+import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { RealmLevelNames, RealmLevels, RESOURCE_PRECISION_BIGINT, ResourcesIds } from "@bibliothecadao/types";
 
@@ -25,7 +25,7 @@ afterEach(() => {
   useAccountStore.setState({ account: null });
 });
 
-it("calls the player home for a Farm once it can be paid, then for City, and for nothing once the match is left", () => {
+it("calls for the Barracks, for a Farm before it once an army has no Wheat and the Farm can be paid, then for City, and for nothing once the match is left", () => {
   const { store, startsAt } = campFightScenario();
   configManager.setActiveGame(1);
   configManager.setStore(store);
@@ -48,19 +48,6 @@ it("calls the player home for a Farm once it can be paid, then for City, and for
   };
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   expect(realm.base.level).toBe(RealmLevels.Settlement);
-  const counts = store.require("StructureBuildings", { game_id: 1, entity_id: 7 });
-  const [packed_counts_1, packed_counts_2, packed_counts_3] = setBuildingCount(
-    FIRST_BUILD,
-    [counts.packed_counts_1, counts.packed_counts_2, counts.packed_counts_3],
-    1,
-  );
-  store.applyFacts([
-    {
-      model: "StructureBuildings",
-      key: store.wireKeyOf("StructureBuildings", counts)!,
-      value: wire({ ...counts, packed_counts_1, packed_counts_2, packed_counts_3 }),
-    },
-  ] as never);
   hold(ResourcesIds.Wheat, 0);
   hold(ResourcesIds.Labor, 0);
   act(() =>
@@ -70,7 +57,7 @@ it("calls the player home for a Farm once it can be paid, then for City, and for
       </GameProvider>,
     ),
   );
-  expect(calls()).toEqual({ wantedBuild: null, castleUpgrade: null });
+  expect(calls()).toEqual({ wantedBuild: FIRST_BUILD, castleUpgrade: null });
   act(() => hold(ResourcesIds.Labor, 1_500));
   expect(calls()).toEqual({ wantedBuild: FARM, castleUpgrade: null });
   act(() => {
