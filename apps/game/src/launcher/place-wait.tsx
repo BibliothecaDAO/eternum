@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { NavigationType, useNavigate, useNavigationType } from "react-router-dom";
 
 import type { PlaceScreen } from "@/three/launcher/place";
-import { bigTitle, button } from "@/three/ui/ui-kit";
-import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
+import { bigTitle, button, TONE, TYPE } from "@/three/ui/ui-kit";
+import { column, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
 import { EDGE } from "./place-frame";
@@ -30,10 +30,16 @@ interface WaitView {
   name: PlaceName;
   isLong: boolean;
   back: (() => void) | null;
-  retry: (() => void) | null;
+  failed: { retry: () => void; home: (() => void) | null } | null;
 }
 
-const waitScreen = ({ name, isLong, back, retry }: WaitView, { width, height, phone }: PlaceScreen): UiBox => {
+const failedLoad = ({ retry, home }: NonNullable<WaitView["failed"]>): UiChildren => [
+  text(words.doorway.placeNotDrawn, TYPE.strong, TONE.ink, { align: "center" }),
+  button(words.tryAgain, retry, { kind: "primary" }),
+  home && button(words.launcherVictory.home, home),
+];
+
+const waitScreen = ({ name, isLong, back, failed }: WaitView, { width, height, phone }: PlaceScreen): UiBox => {
   const edge = EDGE[phone ? "phone" : "desktop"];
   return stack(
     [
@@ -41,19 +47,19 @@ const waitScreen = ({ name, isLong, back, retry }: WaitView, { width, height, ph
         [
           column(
             [
-              bigTitle(PLACE_WORDS[name], { phone, tint: "lilac", waits: retry ? undefined : isLong }),
-              retry && button(words.tryAgain, retry, { kind: "primary" }),
+              bigTitle(PLACE_WORDS[name], { phone, tint: "lilac", waits: failed ? undefined : isLong }),
+              ...(failed ? failedLoad(failed) : []),
             ],
             {
               gap: 16,
               align: "center",
-              element: { tag: "div", attributes: { role: retry ? "alert" : "status" } },
+              element: { tag: "div", attributes: { role: failed ? "alert" : "status" } },
             },
           ),
         ],
         { width, height, align: "center", justify: "center" },
       ),
-      back && row([button(words.back, back)], { pad: [edge, edge, edge, edge] }),
+      !failed && back && row([button(words.back, back)], { pad: [edge, edge, edge, edge] }),
     ],
     { width, height },
   );
@@ -89,12 +95,16 @@ export const PlaceWait = ({ name }: { name: PlaceName }) => {
   const isLong = useIsLong(name);
   const hasFailed = useStandingPlace(({ trouble }) => trouble !== null);
   const back = useWayBack(name);
+  const navigate = useNavigate();
   useBackOnEscape(back);
   usePlaceView(
     useCallback(
-      (screen: PlaceScreen) =>
-        waitScreen({ name, isLong, back, retry: hasFailed ? () => void enterPlace(name) : null }, screen),
-      [name, isLong, back, hasFailed],
+      (screen: PlaceScreen) => {
+        const home = name === "home" ? null : () => navigate(HOME_PATH);
+        const failed = hasFailed ? { retry: () => void enterPlace(name), home } : null;
+        return waitScreen({ name, isLong, back, failed }, screen);
+      },
+      [name, isLong, back, hasFailed, navigate],
     ),
   );
   return null;
