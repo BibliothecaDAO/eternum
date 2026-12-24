@@ -7,7 +7,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import type { FigureRoll } from "@/three/ui/figure-roll";
-import { canIssueOrders } from "@/utils/can-issue-orders";
+import { canIssueOrders, useIsWatching } from "@/utils/can-issue-orders";
 import { configManager, heldOaths } from "@bibliothecadao/eternum";
 import { type DeepArmyLife, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
 import { formatAmount, formatDuration, formatShortDuration, RESOURCE_PRECISION } from "@bibliothecadao/types";
@@ -103,6 +103,7 @@ export const useArmySlots = (
   staminaCut: BaneCut | undefined,
 ): ArmySlots | null => {
   const ordersAllowed = useUIStore(canIssueOrders);
+  const watching = useIsWatching();
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const actor = useAccountStore((state) => state.account?.address ?? null);
   const openSlots = useOpenSlots(realm);
@@ -111,7 +112,7 @@ export const useArmySlots = (
   const realmId = realm ? safeInteger(realm.entity_id) : null;
   const deploying = useInFlight("deploy", realmId ?? 0);
   if (!realm || realmId === null) return null;
-  const own = actor !== null && BigInt(realm.owner) === BigInt(actor);
+  const own = !watching && actor !== null && BigInt(realm.owner) === BigInt(actor);
   const pick = openArmy ?? selectArmy;
   const free = ordersAllowed ? openSlotsByStamina(openSlots ?? []) : [];
   const openSlot = (slot: SlotStart): OpenSlotView => {

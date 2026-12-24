@@ -493,18 +493,21 @@ it("leaves no entry behind however often pages open and close", async () => {
   expect(window.location.pathname).toBe("/before-the-game");
 });
 
-it("tells a spectator on a phone that they are spectating, where a player's purse stands, as the desktop's top bar does", async () => {
+it("tells a spectator on a phone that they are spectating and that no army is theirs, where a player's purse stands, as the desktop's top bar does", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   try {
     await renderHud();
     const spectatingChip = () =>
       [...host.querySelectorAll("button")].find((button) => button.textContent === "Spectating") ?? null;
+    const ownArmies = () => host.querySelectorAll(`[aria-label="${wordTable.armies}"] button[aria-pressed]`).length;
     expect(spectatingChip()).toBeNull();
+    expect(ownArmies()).toBeGreaterThan(0);
 
     overrideSpectateIntent(true);
     await act(async () => useUIStore.setState({ isSpectating: true }));
     expect(spectatingChip()).not.toBeNull();
+    expect(ownArmies()).toBe(0);
   } finally {
     overrideSpectateIntent(false);
     await act(async () => useUIStore.setState({ isSpectating: false }));
