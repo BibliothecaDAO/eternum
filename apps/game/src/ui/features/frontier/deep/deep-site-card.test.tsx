@@ -311,6 +311,22 @@ describe("the Deep site's live native binding", () => {
     }
   });
 
+  it("gives a watcher's own held site no side and no order", () => {
+    useUIStore.setState({ isSpectating: true });
+    const card = draw();
+    try {
+      expect(card.host.querySelector("[data-deep-side]")?.getAttribute("data-deep-side")).toBe("held");
+      expect(card.host.querySelectorAll("[data-deep-guard]")).toHaveLength(1);
+      expect(
+        [words.deep.guardShort, words.deep.withdraw, words.deep.attack].flatMap((word) => card.button(word) ?? []),
+      ).toEqual([]);
+      expect(card.host.textContent).not.toContain(words.deep.pickArmy);
+    } finally {
+      card.unmount();
+      useUIStore.setState({ isSpectating: false });
+    }
+  });
+
   it("reports settling and withholds orders while a grown day rolls", () => {
     const scenario = deepScenario("settling");
     const [{ structure_id: heldId }] = [...scenario.store.inGame("GarrisonSlot", 1)];

@@ -197,6 +197,25 @@ describe("the tile card", () => {
     }
   });
 
+  it("shows a watcher the guard on no side's colour, and asks them for no army", () => {
+    const rimOf = () => picturesInFramePlace("sheet", { phone: true }).filter((url) => url.includes("seal-"));
+    const playing = renderCard("beside");
+    const theirs = rimOf();
+    expect(playing.host.textContent).toContain(words.fight.pickArmy);
+    playing.unmount();
+    useUIStore.setState({ isSpectating: true });
+    const watching = renderCard("beside");
+    try {
+      expect(watching.host.querySelector("[data-site-head]")).not.toBeNull();
+      expect(watching.host.textContent).not.toContain(words.fight.pickArmy);
+      expect(theirs).toHaveLength(1);
+      expect(rimOf()).toEqual([]);
+    } finally {
+      watching.unmount();
+      useUIStore.setState({ isSpectating: false });
+    }
+  });
+
   it("titles the site by the name its holder gave it, as its plate, its lists and its stories do", () => {
     setEntityNameLocalStorage(SITE, "North Watch");
     const { host, unmount } = renderCard("beside");
