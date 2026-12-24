@@ -55,7 +55,7 @@ const UNDER = {
   phoneGap: 2,
   phoneAir: 18,
 } as const;
-const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 4, 0, 4] } as const;
+const WORDS_ONLY = { height: 44, letters: { phone: 14, desktop: 15 }, pad: [0, 16, 0, 16] } as const;
 const CROWDED = { from: 4, phone: 12 } as const;
 const GAP = 4;
 const SIDE_PAD = 12;
@@ -128,6 +128,7 @@ export const tabsOf = (look: UiLook) => {
         {
           height,
           pad,
+          ...(!pictured && { shrink: true, leastSidePad: GAP }),
           align: "center",
           justify: choice.iconUrl ? "between" : "center",
           ...(choice.narrow ? { width: UNDER.narrow[at] } : { grow: share, growsFromItself: true }),

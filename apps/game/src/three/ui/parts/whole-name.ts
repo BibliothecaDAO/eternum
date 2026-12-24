@@ -38,7 +38,8 @@ export const wholeNameOf =
     const fitting = [...(isTitled ? downFrom(titled(type.strong)) : []), ...downFrom(type.strong)].find(
       (style) => textWidth(name, style) <= room - air,
     );
-    const lines = fitting || onOneLine ? [name] : inTwo(name);
+    const lines =
+      fitting || onOneLine ? [name] : inTwo(name, (half) => textWidth(half, sized(type.strong, LEAST)) <= room);
     const widest = Math.max(...lines.map((line) => textWidth(line, sized(type.strong, LEAST))));
     const inTheRoom = onOneLine ? LEAST : Math.min(LEAST, (LEAST * room) / (widest + 1));
     const style = fitting ?? sized(type.strong, inTheRoom);
@@ -48,10 +49,13 @@ export const wholeNameOf =
     );
   };
 
-const inTwo = (name: string): string[] => {
+const WORD_STARTS = /(?<=[ _.-])|(?<=\p{Ll})(?=\p{Lu})/gu;
+
+const inTwo = (name: string, fits: (half: string) => boolean): string[] => {
   const middle = name.length / 2;
-  const breaks = Array.from(name.matchAll(/[ _-]/g), ({ index }) => index + 1);
-  const nearest = breaks.toSorted((one, other) => Math.abs(one - middle) - Math.abs(other - middle))[0];
-  const cut = nearest ?? Math.ceil(middle);
-  return [name.slice(0, cut).trimEnd(), name.slice(cut)];
+  const halvesAt = (cut: number) => [name.slice(0, cut).trimEnd(), name.slice(cut)];
+  const nearest = Array.from(name.matchAll(WORD_STARTS), ({ index }) => index)
+    .filter((cut) => halvesAt(cut).every(fits))
+    .toSorted((one, other) => Math.abs(one - middle) - Math.abs(other - middle))[0];
+  return halvesAt(nearest ?? Math.ceil(middle));
 };

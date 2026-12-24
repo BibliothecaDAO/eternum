@@ -331,7 +331,11 @@ export const kitOf = (look: UiLook) => {
   const portrait = portraitOf(look);
 
   const emptyState = (iconUrl: string, line: string, action?: UiNode): UiBox =>
-    column([icon(iconUrl, 56), read(line), action], { gap: 16, align: "center", pad: [24, 24, 24, 24] });
+    column([icon(iconUrl, 56), read(line, { align: "center" }), action], {
+      gap: 16,
+      align: "center",
+      pad: [24, 24, 24, 24],
+    });
 
   const loadingRows = (label: string, rows: number | "ring" = 3): UiBox =>
     column(
