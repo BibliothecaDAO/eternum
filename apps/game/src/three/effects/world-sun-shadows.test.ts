@@ -1,6 +1,19 @@
-import { DirectionalLight, PerspectiveCamera, Vector3 } from "three";
-import { describe, expect, it } from "vitest";
+import {
+  DepthTexture,
+  DirectionalLight,
+  LessEqualCompare,
+  Mesh,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Vector3,
+} from "three";
+import { vec3 } from "three/tsl";
+import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
+import { afterEach, describe, expect, it } from "vitest";
 
+import { BACKEND_LOOKS } from "../backend-looks";
+import { settleGraphics } from "../render-profile";
+import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
 import { placeKeyLight } from "./key-light";
 import { configureWorldSunShadows, fitSunShadowToView } from "./world-sun-shadows";
 
@@ -74,5 +87,26 @@ describe("fitSunShadowToView", () => {
     fitSunShadowToView(desktop, mapCamera(10, 16 / 9));
 
     expect(width(phone)).toBeLessThan(width(desktop));
+  });
+});
+
+const COMPUTER = { look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: false, isPhone: false };
+
+afterEach(() => void settleGraphics(COMPUTER));
+
+describe("configureWorldSunShadows", () => {
+  it("reads the shadow once for each pixel at Low, and leaves the renderer's soft edge to the other qualities", () => {
+    settleGraphics(COMPUTER);
+    expect(sunOverOrigin().shadow.filterNode).toBeNull();
+
+    settleGraphics({ ...COMPUTER, isPhone: true, memoryGb: 2 });
+    const { shadow } = sunOverOrigin();
+    const depthTexture = new DepthTexture(512, 512);
+    depthTexture.compareFunction = LessEqualCompare;
+    const material = new MeshBasicNodeMaterial();
+    const lit = shadow.filterNode!({ depthTexture, shadowCoord: vec3(0.5), shadow, depthLayer: 0 });
+    material.colorNode = vec3(lit as Node<"float">);
+    const { fragmentShader } = compileWebGLShaders(new Mesh(new PlaneGeometry(), material));
+    expect(fragmentShader.match(/ texture\(/g)).toHaveLength(1);
   });
 });
