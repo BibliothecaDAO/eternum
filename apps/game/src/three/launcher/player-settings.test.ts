@@ -57,7 +57,8 @@ afterEach(() => {
 });
 
 const GOAL = 100;
-const standingsAt = (height: number) => aspects.map(({ id }) => ({ aspectId: id, height, finished: height >= GOAL }));
+const standingsAt = (height: number) =>
+  aspects.map(({ id }) => ({ aspectId: id, height, finished: height >= GOAL, toCome: null }));
 
 const partsDrawn = (root: Object3D): string[] => {
   const drawn: string[] = [];

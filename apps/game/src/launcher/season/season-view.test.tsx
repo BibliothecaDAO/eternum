@@ -145,10 +145,12 @@ import { buttonSaying, leaveLauncherPages, openLauncherPage } from "@/testing/la
 
 import { archivedSeason } from "@/shell/season-tab/archive/archive";
 import { mergeAspectRosters } from "@/shell/season-tab/glory-rows";
+import { raceTowersOf } from "@/shell/aspect-cards";
+import { aspectRaceStandings } from "@/shell/season";
 import { SeasonView } from "./season-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
-import { aspectName, formatCount, RESOURCE_PRECISION_BIGINT, sharedWords } from "@bibliothecadao/types";
+import { type AspectId, aspectName, formatCount, RESOURCE_PRECISION_BIGINT, sharedWords } from "@bibliothecadao/types";
 
 /** Where a row led: the Results address it opened. */
 const Opened = () => {
@@ -251,6 +253,50 @@ it("titles the page Season, names its day, and says when nobody is on the board"
   } finally {
     await unmount();
   }
+});
+
+const goalOfTheRace = words.seasonBoard.firstTo(FRONTIER.aspect_race.finish_height);
+const raceAt = (season: typeof FRONTIER, heights: Record<AspectId, number>) => ({
+  ...season,
+  aspect_race: { ...season.aspect_race, heights },
+});
+
+it.each([390, 1440])("says how the race is won while every Faction stands at 0, at %s wide", async (width) => {
+  openShard();
+  reads.directory = answered({ games: [FRONTIER] });
+  const { container, unmount } = await mount(width);
+  try {
+    expect(container.textContent).toContain(goalOfTheRace);
+    expect(container.textContent).toContain(words.seasonBoard.raise);
+  } finally {
+    await unmount();
+  }
+});
+
+it.each([
+  ["a Faction has Progress", raceAt(FRONTIER, { 1: 0, 2: 1, 3: 0, 4: 0 })],
+  ["the season is over", { ...raceAt(FRONTIER, { 1: 0, 2: 0, 3: 0, 4: 0 }), status: "Settled" }],
+])("no longer says how the race is won once %s", async (_, season) => {
+  openShard();
+  reads.directory = answered({ games: [season] });
+  reads.settled = answered(season.status === "Settled" ? [season] : []);
+  const { container, unmount } = await mount(1440);
+  try {
+    expect(raceStatus(container)).toContain("Season 1");
+    expect(container.textContent).not.toContain(goalOfTheRace);
+    expect(container.textContent).not.toContain(words.seasonBoard.raise);
+  } finally {
+    await unmount();
+  }
+});
+
+it("shows what is left to build while the season runs alone, a player's own Faction apart", () => {
+  const byAspect = aspectRaceStandings(FRONTIER.aspect_race, FRONTIER.aspect_members).byAspect;
+  const leftToBuild = (running: boolean, ownAspect: AspectId | null) =>
+    raceTowersOf(byAspect, { running, ownAspect }).map(({ toCome }) => toCome);
+  expect(leftToBuild(true, 3)).toEqual(["others", "others", "own", "others"]);
+  expect(leftToBuild(true, null)).toEqual(["others", "others", "others", "others"]);
+  expect(leftToBuild(false, 3)).toEqual([null, null, null, null]);
 });
 
 const entry = (address: string, rank: number, sites: number) => ({

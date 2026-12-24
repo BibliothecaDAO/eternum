@@ -3,8 +3,9 @@ import InstancedModel from "../managers/instanced-model";
 import { giveInstanceColours } from "../utils/create-instanced-mesh";
 import { queueInstanceUpdate } from "../utils/instance-update-ranges";
 import {
+  courseHeight,
+  coursesBuilt,
   HYPERSTRUCTURE_BASE_HEIGHT,
-  HYPERSTRUCTURE_COURSES,
   HYPERSTRUCTURE_HEIGHT,
   HYPERSTRUCTURE_SHAFT_HEIGHT,
   resolveHyperstructureDesign,
@@ -181,7 +182,7 @@ export class HyperstructureModel extends InstancedModel {
   }
 
   private writeTower(index: number, placement: TowerPlacement): void {
-    const visibleCourses = Math.min(HYPERSTRUCTURE_COURSES, (placement.visualProgress / 90) * HYPERSTRUCTURE_COURSES);
+    const visibleCourses = coursesBuilt(placement.visualProgress);
     this.parts.forEach((part, meshIndex) => {
       if (part.name === "base") this.writePart(meshIndex, index, placement, 0, 1, 1, 0);
       if (part.course === undefined) return;
@@ -190,17 +191,7 @@ export class HyperstructureModel extends InstancedModel {
         return;
       }
       const { y, radius, yaw } = resolveHyperstructureCourse(placement.design, part.course);
-      const rise = Math.min(1, visibleCourses - part.course);
-      const easedRise = rise * rise * (3 - 2 * rise);
-      this.writePart(
-        meshIndex,
-        index,
-        placement,
-        y,
-        radius,
-        (HYPERSTRUCTURE_SHAFT_HEIGHT / HYPERSTRUCTURE_COURSES) * easedRise,
-        yaw,
-      );
+      this.writePart(meshIndex, index, placement, y, radius, courseHeight(visibleCourses, part.course), yaw);
     });
     this.writeCrown(index, placement);
   }

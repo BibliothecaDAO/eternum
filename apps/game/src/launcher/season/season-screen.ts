@@ -66,6 +66,7 @@ export interface PastSeasonRow {
 export interface SeasonRace {
   status: string;
   over: boolean;
+  begins: boolean;
   seeSeason: (() => void) | null;
   outcome: { line: string; aspect: AspectId | null } | null;
   note: string | null;

@@ -6,6 +6,7 @@ import { type ColorRepresentation, PerspectiveCamera, Vector3 } from "three";
 import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { TERRAIN_DEEP_FOG_COLOR } from "@/three/terrain/terrain-fog-style";
 import { worldOrigin } from "@/three/world-origin";
+import type { TowerSide } from "@/three/race/towers-to-come";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 import { buildWorldmapTerrainPageRequests } from "@/three/terrain/worldmap-procedural-terrain";
 
@@ -13,6 +14,7 @@ export interface RaceTowerEntry {
   aspectId: AspectId;
   height: number;
   finished: boolean;
+  toCome: TowerSide | null;
 }
 
 export interface TowerPlateAnchor {

@@ -62,6 +62,10 @@ export const useSeasonView = (address: string | null) => {
   const boardOnly = useBoardOnlySeason(finished.boardOnly);
   const race = season && aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
 
+  const over = season !== null && isGameOver(season);
+  const ownAspect = season && seasonPlayerAspect(season);
+  const towers = race ? raceTowersOf(race.byAspect, { running: !over, ownAspect }) : [];
+
   const view = ((): SeasonView => {
     if (failure) return { state: "failed", line: failureLine("season"), retry: () => void failure.refetch() };
     if (boardOnly)
@@ -71,9 +75,7 @@ export const useSeasonView = (address: string | null) => {
         race: { ...boardOnly, stands, roster: leftOpen(boardOnly.roster, stands.left) },
       };
     if (pending || !season || !race) return { state: "loading" };
-    const over = isGameOver(season);
     const day = directoryDay(season, now);
-    const ownAspect = seasonPlayerAspect(season);
     return {
       state: "race",
       past: pastRows,
@@ -82,6 +84,7 @@ export const useSeasonView = (address: string | null) => {
           ? seasonEnded(season)
           : [seasonTitle(season), seasonDayLabel(day.day, seasonDaysOf(season))].filter(Boolean).join(" · "),
         over,
+        begins: !over && towers.every(({ height }) => height === 0),
         seeSeason:
           address === null && over && ownAspect !== null ? () => navigate(resultsHref(gameRefOf(season))) : null,
         outcome: over ? outcomeOf(race.winner) : null,
@@ -104,7 +107,7 @@ export const useSeasonView = (address: string | null) => {
     season,
     view,
     chooseBoard,
-    towers: race ? raceTowersOf(race.byAspect) : [],
+    towers,
     finishHeight: race?.finishHeight ?? 0,
   };
 };

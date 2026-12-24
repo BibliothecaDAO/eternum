@@ -28,6 +28,7 @@ interface RaceAtRest {
 
 const GAP = 6;
 const STATUS = { width: 250, height: 44 } as const;
+const STATUS_OVER = { ...STATUS, width: 300 } as const;
 const ASPECT = {
   phone: { emblem: 30, gap: 10, underFoot: 10, inRow: 2, height: 54 },
   desktop: { emblem: 38, gap: 10, underFoot: 28, inRow: 4, height: 62 },
@@ -41,32 +42,83 @@ const ARROW = 16;
 const WINNER = 34;
 const BESIDE_STATUS = 16;
 const STATUS_WITH_WINNER = 50;
+const STATUS_WITH_START = 62;
+const START_LINES_WIDTH = 470;
 
 const layoutOf = ({ phone }: PlaceScreen) => (phone ? "phone" : "desktop");
 
+const howToWin = ({ cards }: SeasonRace) =>
+  [words.seasonBoard.firstTo(cards[0]!.finishHeight), words.seasonBoard.raise] as const;
+
+const startLines = (race: SeasonRace): UiBox => {
+  return column(
+    [
+      text(words.seasonBoard.begins, outlined(TYPE.heading), TONE.gold, { lines: 1, align: "center" }),
+      ...howToWin(race).map((line) => text(line, outlined(TYPE.strong), TONE.ink, { lines: 1, align: "center" })),
+    ],
+    {
+      width: START_LINES_WIDTH,
+      align: "center",
+      gap: 4,
+      element: { tag: "div", attributes: { "data-race-begins": "" } },
+    },
+  );
+};
+
+interface StatusFace {
+  said: readonly { line: string; letters: UiTextStyle; tone: typeof TONE.ink; fact: string }[];
+  status: UiTextStyle;
+  width: number;
+  height: number;
+}
+
+const statusFaceOf = (race: SeasonRace, screen: PlaceScreen): StatusFace => {
+  const { name, line: small, state } = PLATE_LETTERS.phone;
+  if (screen.phone && race.begins) {
+    const [goal, how] = howToWin(race);
+    return {
+      said: [
+        { line: goal, letters: small, tone: TONE.gold, fact: "data-race-begins" },
+        { line: how, letters: small, tone: TONE.ink, fact: "data-race-begins" },
+      ],
+      status: name,
+      width: screen.width - placeMeasures(true).side * 2,
+      height: STATUS_WITH_START,
+    };
+  }
+  if (screen.phone && race.outcome)
+    return {
+      said: [{ line: race.outcome.line, letters: state, tone: TONE.gold, fact: "data-outcome" }],
+      status: TYPE.strong,
+      width: STATUS_OVER.width,
+      height: STATUS_WITH_WINNER,
+    };
+  return { said: [], status: TYPE.strong, ...(race.over ? STATUS_OVER : STATUS) };
+};
+
 const seasonStatus = (race: SeasonRace, openPast: RaceDoors["openPast"], screen: PlaceScreen): UiBox => {
   const facts = { "data-season-race": "" };
-  const winner = screen.phone && race.outcome;
+  const { said, status, width, height } = statusFaceOf(race, screen);
   const lines = (letters: (style: UiTextStyle) => UiTextStyle) =>
     column(
       [
-        text(race.status, letters(TYPE.strong), TONE.ink, { lines: 1 }),
-        winner &&
-          row([text(winner.line, letters(PLATE_LETTERS.phone.state), TONE.gold, { lines: 1 })], {
-            element: { tag: "div", attributes: { "data-outcome": "" } },
+        text(race.status, letters(status), TONE.ink, { lines: 1 }),
+        ...said.map(({ line, letters: style, tone, fact }) =>
+          row([text(line, letters(style), tone, { lines: 1 })], {
+            element: { tag: "div", attributes: { [fact]: "" } },
           }),
+        ),
       ],
       { align: openPast === null ? "start" : "center" },
     );
   if (openPast === null) return row([lines(outlined)], { element: { tag: "div", attributes: facts } });
-  const { width, height } = STATUS;
   return panel({
     width,
-    height: winner ? STATUS_WITH_WINNER : height,
+    height,
     face: "button",
     justify: "center",
     align: "center",
-    label: [race.status, winner && winner.line, words.season.pastSeasons].filter(Boolean).join(", "),
+    label: [race.status, ...said.map(({ line }) => line), words.season.pastSeasons].join(", "),
     press: openPast,
     voice: "click",
     attributes: facts,
@@ -92,7 +144,7 @@ const winnerLine = (
   outcome: NonNullable<SeasonRace["outcome"]>,
   { side, inside, top }: { side: number; inside: number; top: number },
 ): UiBox => {
-  const { width, height } = STATUS;
+  const { width, height } = STATUS_OVER;
   const beside = width + BESIDE_STATUS;
   return { ...outcomeLine(outcome, inside - beside), height, offset: [side + beside, top] };
 };
@@ -228,6 +280,7 @@ export const raceAtRest = (
   const atFoot = footPlates(rest, doors, inside, screen.phone);
   return [
     { ...seasonStatus(race, doors.openPast, screen), offset: [side, top] },
+    !screen.phone && race.begins && { ...startLines(race), offset: [(screen.width - START_LINES_WIDTH) / 2, top] },
     !screen.phone && race.outcome && winnerLine(race.outcome, { side, inside, top }),
     ...aspectPlates(rest, doors, screen, { side, inside, lowest }),
     row([atFoot], { width: screen.width, justify: "center", offset: [0, footTop] }),

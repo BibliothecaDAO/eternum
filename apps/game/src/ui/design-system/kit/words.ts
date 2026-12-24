@@ -1173,6 +1173,9 @@ const SEASON_BOARD_WORDS = {
   altarLine: (charge: number, threshold: number) => `${BOON_BAR}: ${altarCharge(charge, threshold)}`,
   effectsLoading: "Loading status…",
   progress: raceProgress,
+  begins: "The race has begun",
+  firstTo: (finish: number) => `First ${FACTION.one} to ${raceProgress(finish)} wins.`,
+  raise: `Guard Archives in the ${DEEP} to earn Progress.`,
   player: PLAYER,
 } as const;
 const RESEARCHING = "Researching…";

@@ -58,7 +58,12 @@ describe("the Aspect race 3D world layout", () => {
   });
 
   it.each(VIEWS)("stands each plate anchor in its tower's own row and column at $screen", ({ look, aspect }) => {
-    const entries = aspects.map(({ id }, index) => ({ aspectId: id, height: (4 - index) * 2_000, finished: false }));
+    const entries = aspects.map(({ id }, index) => ({
+      aspectId: id,
+      height: (4 - index) * 2_000,
+      finished: false,
+      toCome: null,
+    }));
     const camera = new PerspectiveCamera(30, aspect, 0.1, 200);
     frameAspectRaceCamera(camera, look);
     const anchors = projectRacePlateAnchors(camera, look.towers, entries, [0.4, 0.4, 0.4, 0.4], PLATE_RANGE);
@@ -119,7 +124,12 @@ describe("the Aspect race 3D world layout", () => {
     const previous = worldOrigin();
     const originCamera = new PerspectiveCamera(30, 3.6, 0.1, 200);
     frameAspectRaceCamera(originCamera, SEASON_RACE_LOOKS.desktop);
-    const entries = aspects.map(({ id }, index) => ({ aspectId: id, height: (4 - index) * 2_000, finished: false }));
+    const entries = aspects.map(({ id }, index) => ({
+      aspectId: id,
+      height: (4 - index) * 2_000,
+      finished: false,
+      toCome: null,
+    }));
     const originAnchors = projectRacePlateAnchors(originCamera, TOWERS, entries, [0.4, 0.4, 0.4, 0.4], PLATE_RANGE);
     try {
       setWorldOrigin({ col: -1_236_511_808, row: -1_269_605_120 });

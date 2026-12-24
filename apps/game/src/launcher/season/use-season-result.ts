@@ -122,6 +122,7 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
   return {
     status: seasonEnded(season),
     over: true,
+    begins: false,
     seeSeason: null,
     outcome:
       winner && typeof winner === "object"

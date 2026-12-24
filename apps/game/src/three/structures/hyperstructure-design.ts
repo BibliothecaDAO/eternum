@@ -7,6 +7,23 @@ export const HYPERSTRUCTURE_BASE_HEIGHT = 0.22;
 export const HYPERSTRUCTURE_SHAFT_HEIGHT = 2.78;
 export const HYPERSTRUCTURE_MODEL_PATH = "procedural:hyperstructure";
 
+const SHAFT_BUILT_AT = 90;
+export const HYPERSTRUCTURE_COURSE_HEIGHT = HYPERSTRUCTURE_SHAFT_HEIGHT / HYPERSTRUCTURE_COURSES;
+
+export const coursesBuilt = (progress: number): number =>
+  Math.min(HYPERSTRUCTURE_COURSES, (progress / SHAFT_BUILT_AT) * HYPERSTRUCTURE_COURSES);
+
+export const courseHeight = (courses: number, course: number): number => {
+  const rise = Math.max(0, Math.min(1, courses - course));
+  return HYPERSTRUCTURE_COURSE_HEIGHT * rise * rise * (3 - 2 * rise);
+};
+
+export const builtHeight = (progress: number): number => {
+  const courses = coursesBuilt(progress);
+  const whole = Math.floor(courses);
+  return HYPERSTRUCTURE_BASE_HEIGHT + HYPERSTRUCTURE_COURSE_HEIGHT * whole + courseHeight(courses, whole);
+};
+
 export const HYPERSTRUCTURE_FAMILIES = ["citadel", "needle", "helix", "trident", "obelisk", "reliquary"] as const;
 export const HYPERSTRUCTURE_CROWNS = [
   "prongs",
