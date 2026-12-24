@@ -124,6 +124,18 @@ it.each(SIZES)("writes a ranked player's long name on one line at $width wide, w
   if (!screen.phone) expect(written[0]!.lines).toEqual([name]);
 });
 
+it.each([360, 375, 384, 390])(
+  "keeps fourteen letters of a ranked player's name whole beside their Fragments at %i wide",
+  (width) => {
+    const name = "MaelisOfNorths";
+    const player = { ...FACTS.player!, name, tier: "legend" as const };
+    const head = homeScreen({ ...FACTS, player, purse: { lords: "320", fragments: "1.2K" } }, { ...SIZES[0], width });
+    expect(laidOutLines(head, width).filter(({ lines }) => lines[0]?.startsWith("Mael"))).toMatchObject([
+      { lines: [name] },
+    ]);
+  },
+);
+
 it("says the player's place in the race under Season on a computer, and leaves it out on a phone", () => {
   const doors = inRace(1_240);
   const place = formatOrdinal(1_240).toUpperCase();

@@ -115,14 +115,18 @@ export const placeDoorsBar = (
     screen,
   );
 
-export const heldFragments = ({ fragments }: Purse, open: Open, phone: boolean): UiBox | null =>
+export const heldFragments = (
+  { fragments }: Purse,
+  open: Open,
+  overScene: { phone: boolean; narrow?: boolean },
+): UiBox | null =>
   fragments === null
     ? null
     : price({
         iconUrl: iconUrl("fragment"),
         value: fragments,
         label: sharedWords.fragments.other,
-        overScene: { phone },
+        overScene,
         opens: { word: words.app.shop, href: FRAGMENTS_PATH, press: () => open(FRAGMENTS_PATH) },
         addIconUrl: iconUrl("plus"),
       });
@@ -139,7 +143,7 @@ export const heldLords = ({ lords }: Purse, open: Open, phone: boolean): UiBox |
       });
 
 export const purseLine = (purse: Purse, open: Open): UiBox =>
-  row([heldLords(purse, open, false), heldFragments(purse, open, false)], { gap: 16, align: "center" });
+  row([heldLords(purse, open, false), heldFragments(purse, open, { phone: false })], { gap: 16, align: "center" });
 
 export interface PlaceRoom {
   top: number;
@@ -168,7 +172,7 @@ const placeHead = (
 ): UiBox => {
   const { side, top, headHeight, plateWidth } = placeMeasures(phone);
   const inside = width - side * 2;
-  const held = purse && (phone ? heldFragments(purse, ways.follow, true) : purseLine(purse, ways.follow));
+  const held = purse && (phone ? heldFragments(purse, ways.follow, { phone }) : purseLine(purse, ways.follow));
   const atRight = row([held, settingsDoor(ways, phone)], { gap: phone ? HEAD_GAP : HEAD_GAP * 2, align: "center" });
   const room = inside - sizeWithin(atRight, inside).width - HEAD_GAP;
   const plate = backPlate({ title, press: back, width: Math.min(plateWidth, room) }, phone);

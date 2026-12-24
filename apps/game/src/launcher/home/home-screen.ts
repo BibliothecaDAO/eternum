@@ -40,8 +40,12 @@ const NOTE_ABOVE = 6;
 const NEWS = { least: 250, most: 340, press: { phone: 96, desktop: 80 } } as const;
 const INVITE_WIDTH = 380;
 const FOOT_ALONE = 24;
+const NARROW_HEAD = { under: 390, gap: 8 } as const;
 
-const whoStands = (facts: HomeFacts, plate: { width: number; most: number; phone: boolean }): UiBox | null => {
+const whoStands = (
+  facts: HomeFacts,
+  plate: { width: number; most: number; phone: boolean; narrow?: boolean },
+): UiBox | null => {
   const { player, signIn, profileHref, follow } = facts;
   if (player)
     return name({
@@ -89,17 +93,22 @@ const linkCard = ({ isLinkUnknown, invite }: HomeFacts, width: number): UiBox | 
 const phoneHead = (facts: HomeFacts, { width }: PlaceScreen): UiBox => {
   const { side, top, headHeight, plateWidth } = placeMeasures(true);
   const inside = width - side * 2;
-  const held = facts.purse && heldFragments(facts.purse, facts.follow, true);
-  const atRight = row([held, settingsDoor(facts, true)], { gap: HEAD_GAP, align: "center" });
-  const room = inside - sizeWithin(atRight, inside).width - HEAD_GAP;
+  const narrow = width < NARROW_HEAD.under;
+  const gap = narrow ? NARROW_HEAD.gap : HEAD_GAP;
+  const held = facts.purse && heldFragments(facts.purse, facts.follow, { phone: true, narrow });
+  const atRight = row([held, settingsDoor(facts, true)], { gap, align: "center" });
+  const room = inside - sizeWithin(atRight, inside).width - gap;
   const waits = facts.news?.action ? { ...newsPlate(facts.news, NEWS.press.phone), width: inside } : null;
   return column(
     [
-      row([whoStands(facts, { width: Math.min(plateWidth, room), most: room, phone: true }) ?? row([]), atRight], {
-        height: headHeight,
-        align: "center",
-        justify: "between",
-      }),
+      row(
+        [whoStands(facts, { width: Math.min(plateWidth, room), most: room, phone: true, narrow }) ?? row([]), atRight],
+        {
+          height: headHeight,
+          align: "center",
+          justify: "between",
+        },
+      ),
       waits,
       linkCard(facts, inside),
       facts.failure && failurePlate(facts.failure),
