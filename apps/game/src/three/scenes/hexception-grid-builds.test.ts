@@ -59,6 +59,34 @@ it("presents nothing of a build whose realm was left before its page came back",
   expect(scene.released).toEqual([1]);
 });
 
+it("lets a frame through after laying a realm out, and another after presenting it", async () => {
+  vi.useFakeTimers();
+  const presented: number[] = [];
+  const builds = new RealmGridBuilds();
+  builds.start({
+    layOut: () => 1,
+    loadModels: () => Promise.resolve(),
+    preparePage: (layout) => Promise.resolve(layout),
+    present: (page) => {
+      presented.push(page);
+      requestAnimationFrame(() => (drawnBeforeBuilt = !isBuilt));
+    },
+    release: () => {},
+  });
+  let isBuilt = false;
+  let drawnBeforeBuilt = false;
+  void builds.whenBuilt().then(() => (isBuilt = true));
+
+  await vi.advanceTimersByTimeAsync(0);
+  let framePassed = false;
+  requestAnimationFrame(() => (framePassed = presented.length === 0));
+  await vi.runAllTimersAsync();
+
+  expect(framePassed).toBe(true);
+  expect(presented).toEqual([1]);
+  expect([drawnBeforeBuilt, isBuilt]).toEqual([true, true]);
+});
+
 it("presents a build once its buildings' models are in, and nothing of one whose realm was left meanwhile", async () => {
   vi.useFakeTimers();
   const builds = new RealmGridBuilds();
@@ -77,12 +105,14 @@ it("presents a build once its buildings' models are in, and nothing of one whose
   await vi.advanceTimersByTimeAsync(0);
   expect(presented).toEqual([]);
   modelsIn();
+  await vi.runAllTimersAsync();
   await builds.whenBuilt();
   expect(presented).toEqual([1]);
 
   start();
   builds.supersede();
   modelsIn();
+  await vi.runAllTimersAsync();
   await builds.whenBuilt();
   expect(presented).toEqual([1]);
 });

@@ -42,3 +42,8 @@ export const nextFrameOrTimeout = (): Promise<void> =>
   new Promise((resolve) => {
     requestFrameOrTimeout(resolve);
   });
+
+export const afterFrameIsDrawn = async (): Promise<void> => {
+  await nextFrameOrTimeout();
+  await new Promise<void>((resolve) => void setTimeout(resolve, 0));
+};
