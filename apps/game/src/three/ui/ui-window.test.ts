@@ -304,7 +304,7 @@ it("gives a note taller than its button room of its own, and leaves a short note
   const bare = heightWith();
   const buttonHeight = parseFloat(surface.querySelector("button")!.style.height);
   expect(heightWith(text("Short", TYPE.body, INK))).toBe(bare);
-  expect(heightWith(column([], { height: buttonHeight + 30 }))).toBe(bare + 30 + 16);
+  expect(heightWith(column([], { height: buttonHeight + 30 }))).toBe(bare + 30 + 8);
 });
 
 it.each([330, 720])("keeps the mist in the head of a window %i wide, clear of its title and of all below", (width) => {
@@ -342,6 +342,20 @@ it("says its line right under its title, from the same left edge", () => {
     (said) => every(placed).find(({ node }) => node.kind === "text" && node.text === said)!,
   );
   expect([line!.x, line!.y]).toEqual([title!.x, title!.y + title!.height]);
+});
+
+it.each([20, 60])("ends a foot's words %i high above the corner's bolt, beside a computer's button", (height) => {
+  const desktop = kitOf(hudLook("frontier", false));
+  const note = column([], { height });
+  const actions = [desktop.button("Attack", () => {})];
+  const drawn = desktop.frame({ title: "Camp", width: 340, maxHeight: 400, body: [], note, actions });
+  const placed = new UiLayout(
+    () => ({ first: 0, held: null }),
+    () => column([]),
+  ).place(drawn, 0, 0, 340, 400);
+  const every = (at: UiPlaced): UiPlaced[] => [at, ...at.children.flatMap(every)];
+  const words = every(placed).find((at) => at.node === note)!;
+  expect(placed.y + placed.height - (words.y + words.height)).toBeGreaterThanOrEqual(UI_SKIN.window.corner);
 });
 
 it.each([{ actions: [] }, { actions: [button("Upgrade", () => {})] }])(

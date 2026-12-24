@@ -36,7 +36,8 @@ const { rim: RIM, corner: CORNER, inside: INSIDE } = UI_SKIN.window;
 const PAGE_EDGES: UiInsets = [16, 16, 16, 16];
 const PHONE_EDGES: UiInsets = [6, 6, 6, 6];
 
-const NOTE_ROOM = 8;
+const NOTE_ROOM = 4;
+const FOOT_ROOM = 20;
 const TITLE_ICON = 28;
 const HEAD_GAP = 8;
 
@@ -142,7 +143,7 @@ export const windowsOf = (look: UiLook) => {
             {
               gap: 8,
               align: "center",
-              pad: [8, isGiven(actions) ? CORNER : INSIDE, RIM + 12, note ? INSIDE : CORNER],
+              pad: [8, isGiven(actions) ? CORNER : INSIDE, RIM + FOOT_ROOM, note ? INSIDE : CORNER],
             },
           ),
       ],
