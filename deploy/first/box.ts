@@ -71,16 +71,15 @@ python3 deploy/athanor/scripts/operator-command.py ${invocation}
     throw error;
   }
 }
-export async function requireHeraldLoad(target: Target, revision: string) {
-  if (target.environment !== "production") return;
+export async function requireHeraldLoad(revision: string) {
   const tree = (await command({ argv: ["git", "rev-parse", `${revision}^{tree}`] })).trim();
   if (!loadPassed(tree))
     throw new PublicError(
-      `Production requires Herald's load test to have passed on this commit, and this machine holds no record of it: run build.sh herald-rs-load ${revision} first.`,
+      `A deployment replaces Herald, so its load test must have passed on this commit, and this machine holds no record of it: run build.sh herald-rs-load ${revision} first.`,
     );
 }
 export async function deployShard(target: Target, revision: string, output: (line: string) => void) {
-  await requireHeraldLoad(target, revision);
+  await requireHeraldLoad(revision);
   const result = JSON.parse(
     await boxCommand(target, revision, `deploy ${shell(target.environment)} ${shell(releaseDirectory(target))}`),
   );

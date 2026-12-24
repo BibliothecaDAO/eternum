@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { recordLoadPassed } from "../../apps/herald-rs/check/load-proof";
 import { root } from "./settings";
 
 test("all public commands start in an export without installed dependencies", async () => {
@@ -9,6 +10,8 @@ test("all public commands start in an export without installed dependencies", as
   const exported = join(directory, "source");
   const privateDirectory = join(directory, "private");
   const bin = join(directory, "bin");
+  const recording = join(directory, "recording");
+  const tree = "b".repeat(40);
   try {
     mkdirSync(exported);
     mkdirSync(privateDirectory, { mode: 0o700 });
@@ -21,13 +24,15 @@ test("all public commands start in an export without installed dependencies", as
     writeFileSync(join(bin, "ssh"), '#!/bin/sh\ncat >/dev/null\nprintf \'{"log":"box boundary reached"}\\n\'\n', {
       mode: 0o700,
     });
+    writeFileSync(join(bin, "git"), `#!/bin/sh\necho ${tree}\n`, { mode: 0o700 });
+    recordLoadPassed(tree, recording);
     for (const command of ["setup", "deploy", "deploy:cloudflare", "season", "teardown", "restore", "final-copy"]) {
       const args = ["pnpm", "run", command, ...(command === "final-copy" ? ["remove"] : []), "dev"];
       if (command === "restore") args.push("/opt/athanor/backups/s0");
       else if (!["deploy", "teardown", "final-copy"].includes(command)) args.push(privateDirectory);
       const child = Bun.spawn(args, {
         cwd: exported,
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, NODE_PATH: "" },
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, NODE_PATH: "", HERALD_RS_DATA: recording },
         stdout: "pipe",
         stderr: "pipe",
       });

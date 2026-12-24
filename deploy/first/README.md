@@ -102,13 +102,14 @@ RPC URL in its protected configuration.
 
 Deployment uses the checked-out commit, exporting committed files so unrelated working-tree edits do not enter a build.
 Its HEAD is the only deployment revision: dev requires it pushed to any origin branch; production requires it on
-`origin/next` with green push validation, and `deploy` requires Herald's load test to have passed on that commit, on
-this machine (`build.sh herald-rs-load`, [Herald's checks](../../apps/herald-rs/README.md#checks)). Workers, shard
-images and Pages all use that commit. Push a dev fix and rerun; for production, merge it, wait for validation, check out
-that commit and rerun. No tag, release package or private revision edit is needed. The box exports committed files,
-builds init, Herald and metrics, and records local image digests and contract facts in `release.json`. Cairo runs under
-`~/cairo-suite/.lock` on cores 8–11. Contract source, lockfiles and compiler versions key Docker's Cairo layers; changes
-to Herald or deployment scripts reuse them.
+`origin/next` with green push validation. On either, `deploy` replaces Herald, so it requires Herald's load test to have
+passed on that commit, on this machine (`build.sh herald-rs-load`,
+[Herald's checks](../../apps/herald-rs/README.md#checks)). Workers, shard images and Pages all use that commit. Push a
+dev fix and rerun; for production, merge it, wait for validation, check out that commit and rerun. No tag, release
+package or private revision edit is needed. The box exports committed files, builds init, Herald and metrics, and
+records local image digests and contract facts in `release.json`. Cairo runs under `~/cairo-suite/.lock` on cores 8–11.
+Contract source, lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or deployment scripts
+reuse them.
 
 ## What the command does
 

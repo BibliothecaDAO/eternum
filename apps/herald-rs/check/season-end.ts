@@ -31,6 +31,7 @@ const RIVAL = "0x222";
 const COLD_STREAM = "0x333";
 const SLOW_CHAIN = "0x444";
 const SLOW_NEIGHBOUR = "0x555";
+const RUSH = Array.from({ length: 16 }, (_, index) => `0x${(0x600 + index).toString(16)}`);
 const SPACING = 100;
 const CHECKPOINT = manifest.native.deploymentBlock + 10;
 
@@ -119,6 +120,7 @@ const checkpoint = () =>
     ...realm(3, COLD_STREAM),
     ...realm(4, SLOW_CHAIN),
     ...realm(5, SLOW_NEIGHBOUR),
+    ...RUSH.flatMap((player, index) => realm(6 + index, player)),
   ]);
 
 const finish = [
@@ -233,6 +235,17 @@ async function coldEntryDifferences(base: string, slowChain: () => void): Promis
   ];
 }
 
+async function rushDifferences(base: string): Promise<string[]> {
+  const entered = await Promise.all(RUSH.map((player) => openedCold(base, player, stranger())));
+  entered.forEach(({ client }) => client.kill());
+  const without = entered.filter(({ client }) => firstSnapshot(client).TileOpt!.length < HOME_RING_TILES);
+  const slowest = Math.max(...entered.map(({ ms }) => ms));
+  console.log(`rush: ${RUSH.length} players entered at once, the last in ${slowest.toFixed(0)} ms`);
+  return without.length === 0
+    ? []
+    : [`rush: ${without.length} of ${RUSH.length} players entered at once without their home ring`];
+}
+
 interface Reselection {
   name: string;
   from: { actor?: string };
@@ -301,6 +314,7 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
   const herald = startHerald("season-end", { rpcUrl: fake.url, manifestPath, databaseUrl });
   try {
     await herald.untilConfirmed(CHECKPOINT + 1);
+    const rush = await rushDifferences(herald.base);
     const cold = await coldEntryDifferences(herald.base, () => (ringReadMs = SLOW_RING_READ_MS));
     ringReadMs = RING_READ_MS;
     const player = openMap(herald.base, PLAYER);
@@ -317,6 +331,7 @@ export async function seasonEndDifferences(postgres: Postgres): Promise<string[]
     const reopened = await firstOpened(herald.base, PLAYER);
     const rival = await firstOpened(herald.base, RIVAL);
     const differences = [
+      ...rush,
       ...cold,
       ...reselected,
       ...(played.TileOpt!.length >= HOME_RING_TILES

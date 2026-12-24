@@ -99,10 +99,9 @@ characters of every answer in `$FLOW_TMP/herald-rs/answers`: two runs' files nam
 `check.ts --whole '<group>'` keeps that group's answers whole, to find the row.
 
 `check/run.sh load` (`build.sh herald-rs-load`) judges its speed, memory and processor time under up to 10,000 stream
-clients on the same recording, so it runs alone on its machine. A landing runs it when Herald, its limits, routes and
-streamed models (`packages/core/src/sync`), this check with its recording, budgets and database image, or the contracts'
-schema or codec changes. A run that passes leaves a record of its commit's files beside the recording
-(`check/load-proof.ts`), and a production deploy refuses a commit without one, whatever changed.
+clients on the same recording, so it runs alone on its machine, once, on the commit meant for a deploy: no landing runs
+it. A run that passes leaves a record of its commit's files beside the recording (`check/load-proof.ts`), and a deploy,
+dev's or production's, refuses a commit without one, whatever changed.
 
 `check/readers.ts` needs no recording: it runs the value relay's shard jobs, the Deep alerts and the deployer's identity
 wait against the binary, checks that the public documentation names every public route Herald serves and no other, and
