@@ -105,7 +105,7 @@ const preparationAhead = () => {
     game: { store: fixture.store },
     startLocalAssets: () => {},
     loadRealmModels: (realm: unknown) => modelsFor.push(realm),
-    preparePageAhead: (realm: unknown) => pagesFor.push(realm),
+    prepareGroundAhead: async (realm: unknown) => void pagesFor.push(realm),
   });
   try {
     scene.prepareAhead();
