@@ -123,6 +123,7 @@ import {
 } from "./shared.mjs";
 import { follow, HOME_LINK, openFromHome } from "./home-doors.mjs";
 import { shopShelfStep } from "./shop-shelf.mjs";
+import { roundTripsStep } from "./round-trips.mjs";
 import { shortPageStep } from "./short-page.mjs";
 
 const HOLLOW = layerName(2);
@@ -999,6 +1000,14 @@ export function labReenterSteps() {
     { name: "resume", play: resume, watchMs: 0, verify: labelsAsOnEntry },
     { name: "leave", play: leaveByTheHud, watchMs: 0, verify: onTheAppPage },
     { name: "resume-again", play: resume, watchMs: 0, verify: labelsAsOnEntry },
+  ];
+}
+
+export function labRoundTripsSteps() {
+  return [
+    { name: "enter", play: resumeFromHome, watchMs: 0, verify: labelsDrawn },
+    { name: "leave", play: leaveByTheHud, watchMs: 0, verify: onTheAppPage },
+    roundTripsStep(openTheMatch, leaveByTheHud),
   ];
 }
 

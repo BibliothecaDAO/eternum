@@ -57,9 +57,10 @@ const SCENARIO_VIEWPORTS = {
   "lab-hud-sheets": ["360x800", PHONE, "768x1024"],
   "lab-share-cards": [DESKTOP],
   "lab-translated": [LAPTOP],
+  "lab-round-trips": [LAPTOP, PHONE],
   "lab-way-down": [LAPTOP, PHONE],
 };
-const WEBGPU_SCENARIOS = ["lab-high-ground", "lab-rings-surface"];
+const WEBGPU_SCENARIOS = ["lab-high-ground", "lab-rings-surface", "lab-round-trips"];
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(SCRIPTS_DIR, "run-client-playtest.mjs");

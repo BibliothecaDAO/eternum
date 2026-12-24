@@ -91,6 +91,7 @@ import {
   labMergeSteps,
   BACK_HOME_STEP,
   labReenterSteps,
+  labRoundTripsSteps,
   openTheMatch,
   realmHeightStep,
   reloadUntilPlayable,
@@ -834,6 +835,7 @@ export const STEP_SETS = {
   "lab-visit": { game: labSpireGame("visit"), steps: LAB_VISIT_STEPS, devOverlays: true },
   "lab-low-budget": { game: LAB_FROM_HOME, steps: lowBudgetSteps(openTheMatch, BACK_HOME_STEP), phonesAreSmall: true },
   "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps(), phonesAreSmall: true },
+  "lab-round-trips": { game: LAB_FROM_HOME, steps: labRoundTripsSteps(), phonesAreSmall: true },
   "lab-cosmetics": {
     game: { ...labSpireGame("wonder-skin"), entersFromHome: true },
     steps: labCosmeticsSteps(),

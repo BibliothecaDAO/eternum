@@ -281,6 +281,11 @@
       bufferBytes: total(liveGpu.buffers),
     };
   };
+  const renderers = [];
+  window.__THREE_DEVTOOLS__ ??= new EventTarget();
+  window.__THREE_DEVTOOLS__.addEventListener("observe", ({ detail }) => {
+    if (detail.info?.memory) renderers.push(detail);
+  });
 
   // What keeps running on its own: every frame callback, repeating timer and timer of 100 ms or more the page schedules,
   // counted by the code that scheduled it (its first stack frames outside this probe). The counts only grow; a reader
@@ -711,6 +716,10 @@
     seenAt(name) {
       const seen = state.watched.find((entry) => entry.name === name);
       return seen ? Math.round(seen.t) : null;
+    },
+    heldByTheRenderers() {
+      const total = (part) => renderers.reduce((sum, { info }) => sum + (info.memory[part] ?? 0), 0);
+      return JSON.stringify({ bytes: total("total"), textures: total("textures"), geometries: total("geometries") });
     },
     forget() {
       for (const list of Object.values(state)) list.length = 0;
