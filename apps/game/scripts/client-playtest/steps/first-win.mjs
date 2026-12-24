@@ -243,7 +243,7 @@ const FIRST_WIN_STEPS = [
 ];
 
 const SPIRE_FOUND = `JSON.stringify((window.__labChain?.sent ?? []).some(({ answered }) => answered.some(({ model }) => model === "ExpeditionSpire")))`;
-const BOSS_LINE = `JSON.stringify(document.querySelector("[data-tutorial-dock] [data-tutorial-sight]")?.textContent ?? null)`;
+const LESSON_SENTENCE = `JSON.stringify(document.querySelector("[data-tutorial-dock] [data-tutorial-sight]")?.textContent ?? null)`;
 
 const CLOSE_THE_QUEST = `(() => { document.querySelector('[data-daily-quest] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`;
 
@@ -260,11 +260,6 @@ const barracksClosedItsSheet = ({ played }) =>
     ? completed(played)
     : failed("the lesson must end with the Barracks built and no sheet left open", played);
 
-const lessonShownAs =
-  (moment) =>
-  ({ played }) =>
-    played.lesson?.moment === moment ? completed(played) : failed(`the ${moment} lesson must show`, played);
-
 async function readTheLesson({ browser, extraScreenshot }, moment, status) {
   const lesson = await lessonIs(browser, moment, status);
   extraScreenshot(`${moment}-lesson`);
@@ -274,8 +269,8 @@ async function readTheLesson({ browser, extraScreenshot }, moment, status) {
 async function claimTheQuestOfItsLesson(context) {
   const { lesson } = await readTheLesson(context, "daily-quest");
   const claim = await claimTheDailyQuest(context);
-  const done = await readTheLesson(context, "daily-quest", "completed");
   context.browser.read(CLOSE_THE_QUEST);
+  const done = await readTheLesson(context, "daily-quest", "completed");
   return { lesson, claim, done: done.lesson };
 }
 
@@ -308,11 +303,17 @@ async function exploreToTheSpire(context) {
     reveals.push({ tile, sent: length - before });
     if (browser.read(SPIRE_FOUND)) break;
   }
-  return { reveals, ...(await readTheLesson(context, "spire")) };
+  const { lesson } = await readTheLesson(context, "spire");
+  return { reveals, lesson, said: browser.read(LESSON_SENTENCE) };
 }
 
+const saysWhatTheSpireCosts = ({ played }) =>
+  played.lesson?.moment === "spire" && played.said
+    ? completed(played)
+    : failed("the Spire's lesson must show its sentence", played);
+
 async function readTheBossLesson({ browser, extraScreenshot }) {
-  const said = await readUntil(() => browser.read(BOSS_LINE), Boolean, LESSON_WAIT_MS);
+  const said = await readUntil(() => browser.read(LESSON_SENTENCE), Boolean, LESSON_WAIT_MS);
   extraScreenshot("boss-lesson");
   return { said, lesson: browser.read(LESSON) };
 }
@@ -327,7 +328,7 @@ const FIRST_TEN_STEPS = [
     step === BUILD_BARRACKS_STEP ? { ...step, play: buildAndWatchTheSheet, verify: barracksClosedItsSheet } : step,
   ),
   { name: "claim-the-quest", play: claimTheQuestOfItsLesson, watchMs: 0, verify: questClaimed },
-  { name: "find-the-spire", play: exploreToTheSpire, watchMs: 0, verify: lessonShownAs("spire") },
+  { name: "find-the-spire", play: exploreToTheSpire, watchMs: 0, verify: saysWhatTheSpireCosts },
   { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffers(VEIL) },
   { name: "enter-the-veil", play: enterLayer(VEIL), watchMs: 0, verify: armyEntered(1) },
   { name: "boss-lesson", play: readTheBossLesson, watchMs: 0, verify: sendsNobodyToTheBoss },

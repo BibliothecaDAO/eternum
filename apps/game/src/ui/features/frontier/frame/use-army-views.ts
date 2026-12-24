@@ -3,6 +3,7 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
@@ -118,7 +119,8 @@ export const useArmySlots = (
   const selectArmy = useSelectArmyOnMap();
   const oathWaiting = useOathsWaiting();
   const realmId = realm ? safeInteger(realm.entity_id) : null;
-  const asksToDeploy = useOpeningStore((state) => state.showing === "deploy");
+  const isDeploySheetOpen = useOpenFrames().some(({ label }) => label === words.deployWord);
+  const asksToDeploy = useOpeningStore((state) => state.showing === "deploy") && !isDeploySheetOpen;
   const deploying = useInFlight("deploy", realmId ?? 0);
   if (!realm || realmId === null) return null;
   const own = actor !== null && BigInt(realm.owner) === BigInt(actor);

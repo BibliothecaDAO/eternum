@@ -39,7 +39,15 @@ const teach = (
 ) => {
   const dismiss = vi.fn();
   const skipAll = vi.fn();
-  const lesson: LessonShown = { rules: OPENING_RULES, status: "showing", phone, dismiss, skipAll, ...shown };
+  const lesson: LessonShown = {
+    rules: OPENING_RULES,
+    status: "showing",
+    phone,
+    cardOpen: false,
+    dismiss,
+    skipAll,
+    ...shown,
+  };
   drawn?.close();
   drawn = drawFramePlaceInTestPage("lesson", { phone });
   act(() =>
@@ -93,7 +101,7 @@ describe("the tutorial's lesson", () => {
       teach({ moment: "attack", phone });
       expect(inSight()).toBe(sentence);
       expect(asksWhatToDo()).toBeUndefined();
-      teach({ moment: "attack", phone }, "Stormfall");
+      teach({ moment: "attack", phone, cardOpen: true }, "Stormfall");
       expect(dock()!.textContent).toContain(words.opening.titles.attack());
       expect(dock()!.textContent).not.toContain(sentence);
       teach({ moment: "attack", phone });
@@ -102,6 +110,11 @@ describe("the tutorial's lesson", () => {
       expect(asksWhatToDo()).toBe(words.opening.actions.attack[phone ? "phone" : "desktop"]);
     },
   );
+
+  it("keeps its sentence on a computer beside the army's panel, which does not say it", () => {
+    teach({ moment: "attack", phone: false, cardOpen: false }, "2,000 Knights");
+    expect(dock()!.textContent).toContain(words.opening.sights.attack(OPENING_RULES));
+  });
 
   it("asks for no attack while no army can win", () => {
     const rules = { ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: null } };

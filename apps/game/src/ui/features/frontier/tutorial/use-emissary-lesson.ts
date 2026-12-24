@@ -16,6 +16,7 @@ export interface LessonShown {
   rules: OpeningRules;
   status: TutorialDisplayStatus;
   phone: boolean;
+  cardOpen: boolean;
   dismiss: () => void;
   skipAll?: () => void;
 }
@@ -27,7 +28,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const [expandedAt, setExpandedAt] = useState<string | null>(null);
   useRetireConfirmed(shown);
   if (!shown) return null;
-  const { moment, rules, status, phone, dismiss, skipAll } = shown;
+  const { moment, rules, status, phone, cardOpen, dismiss, skipAll } = shown;
   const foldedAt = `${moment}:${framesOpen}`;
   const aspect = teacherAspectOf(moment, rules.ownAspect);
   if (aspect === null) return null;
@@ -56,6 +57,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     action: completed || asked || !acts ? null : { icon: spec.icon, label: actionLine(moment, phone) },
     completed,
     sheetOpen: openFrames.length > 0,
+    cardOpen,
     skipping:
       skipAll && !completed
         ? { asked, ask: () => setSkipAskedOn(moment), keep: () => setSkipAskedOn(null), skip: skipAll }
