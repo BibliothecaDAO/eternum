@@ -1,4 +1,11 @@
-import { BUILDINGS_CENTER, BuildingType, FRONTIER_BUILDING_TYPES, getHexesWithinRadius } from "@bibliothecadao/types";
+import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
+import {
+  BUILDINGS_CENTER,
+  BuildingType,
+  FRONTIER_BUILDING_TYPES,
+  getHexesWithinRadius,
+  getNeighborHexes,
+} from "@bibliothecadao/types";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
@@ -17,8 +24,49 @@ const NEIGHBOUR_BUILDINGS = [
 ];
 
 const PLAYER_WITH_NO_REALM = "0x333";
+const NEIGHBOUR_ARMY = 9_101n;
 
-export const watchingScenario = (): LabScenario => ({ ...visitScenario(), player: PLAYER_WITH_NO_REALM });
+export const watchingScenario = (): LabScenario => {
+  const game = visitScenario();
+  const { store, opensOn } = game;
+  const army = [...store.rows("ExplorerTroops")][0]!;
+  const stands = store.entityOccupancy(1, Number(army.explorer_id))!;
+  const [here, there] = getNeighborHexes(opensOn.col, opensOn.row).filter(
+    ({ col, row }) => !store.get("TileOccupancy", { game_id: 1, alt: false, col, row }),
+  );
+  const standsAt = (key: string, { col, row }: { col: number; row: number }, entity: bigint) => ({
+    model: "TileOccupancy",
+    key,
+    value: wire({ ...stands, col, row, entity_id: entity }),
+  });
+  store.applyFacts([
+    { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", stands)!, value: null },
+    standsAt("0x1ad8", here!, army.explorer_id),
+    standsAt("0x1ad9", there!, NEIGHBOUR_ARMY),
+    ...ARMY_MODELS.map((model, at) => ({
+      model,
+      key: `0x1ada${at}`,
+      value: wire({
+        ...store.require(model, { game_id: 1, explorer_id: army.explorer_id }),
+        explorer_id: NEIGHBOUR_ARMY,
+        ...(model === "ExplorerTroops" && { owner: BigInt(NEIGHBOUR_REALM) }),
+      }),
+    })),
+  ] as never);
+  return { ...game, player: PLAYER_WITH_NO_REALM, history: [game.player, NEIGHBOUR].map(realmCreated) };
+};
+
+const ARMY_MODELS = ["ExplorerTroops", "ArmyProgress", "ArmyDay", "ArmyCombat"] as const;
+
+const realmCreated = (owner: string, index: number): HeraldHistoryEvent => ({
+  block_number: index + 1,
+  event_index: 0,
+  transaction_index: 0,
+  transaction_hash: `0x${index + 1}`,
+  game_id: "0x1",
+  model: "StoryEvent",
+  value: { owner, story: { RealmCreatedStory: { coord: { x: "0x1", y: "0x1", alt: false } } } },
+});
 
 export const visitScenario = (): LabScenario => {
   const game = paintedBuildingsScenario();
