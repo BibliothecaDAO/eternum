@@ -3,8 +3,8 @@ import { expect, it } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
 import { button, iconButton, panel } from "./ui-kit";
-import { UiLayout } from "./ui-layout";
-import { column, row, type UiBox } from "./ui-node";
+import { UiLayout, type UiPlaced } from "./ui-layout";
+import { column, row, type UiBox, type UiText } from "./ui-node";
 import { APP_LOOK } from "./ui-look";
 
 it("names a panel by its title, or by a label it does not draw, and lights the chosen one", () => {
@@ -95,6 +95,7 @@ it.each([
   ["across a column", {}, (each: UiBox) => column([each]), 400, "written"],
   ["growing", { grow: 1 }, (each: UiBox) => row([each]), 400, "written"],
   ["large in a phone's window", { size: "large" }, (each: UiBox) => column([each]), 230, "written"],
+  ["large where room is short", { size: "large" }, (each: UiBox) => column([each]), 190, "written smaller"],
 ] as const)(
   "keeps a button's room while it waits, its word beside the ring only where that room holds it: %s",
   (_, options, standing, width, word) => {
@@ -112,7 +113,9 @@ it.each([
     expect([waits!.x, waits!.width]).toEqual([rests!.x, rests!.width]);
     expect(room!.node).toMatchObject({ silent: true });
     expect(told!.node).toMatchObject({ text: "Check your wallet" });
-    expect(told!.width > 0 ? "written" : "spoken").toBe(word);
+    const sizeOf = ({ node }: UiPlaced) => (node as UiText).style.size;
+    const stands = sizeOf(told!) < sizeOf(rests!.children.at(-1)!) ? "written smaller" : "written";
+    expect(told!.width > 0 ? stands : "spoken").toBe(word);
     expect((ring!.x + told!.x + told!.width) / 2).toBeCloseTo(waits!.x + waits!.width / 2);
     expect(ring!.y + ring!.height / 2).toBeCloseTo(waits!.y + waits!.height / 2);
   },

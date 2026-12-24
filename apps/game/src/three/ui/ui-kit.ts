@@ -253,12 +253,15 @@ export const kitOf = (look: UiLook) => {
     const centred = { align: "center", justify: "center" } as const;
     const waiting = (word: string) => {
       const ring = spinner(TONE.ink, iconSize);
-      const told = row([ring, text(word, written, tintOf(look, tint), { lines: 1 })], {
-        ...centred,
-        gap: resting.gap,
-        shrink: true,
-        squeezed: row([ring, unseen(word, written)], centred),
-      });
+      const beside = (style: UiTextStyle, squeezed: UiBox) =>
+        row([ring, text(word, style, tintOf(look, tint), { lines: 1 })], {
+          ...centred,
+          gap: resting.gap,
+          shrink: true,
+          squeezed,
+        });
+      const smaller = { ...written, size: Math.min(written.size, type.size) };
+      const told = beside(written, beside(smaller, row([ring, unseen(word, written)], centred)));
       const sides: UiInsets = [0, wordSide - LEAST_SIDE, 0, sidePad - LEAST_SIDE];
       return stack([{ ...resting, ...UNDRAWN, pad: sides }, row([told], { ...centred, width: 0, grow: 1 })], {
         pad: [0, LEAST_SIDE, 0, LEAST_SIDE],
