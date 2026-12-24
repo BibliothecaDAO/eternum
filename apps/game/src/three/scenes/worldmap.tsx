@@ -2744,8 +2744,7 @@ export default class WorldmapScene extends WarpTravel {
       this.actAtHex(hexCoords);
     } else if (order === "why") {
       this.showTileFacts(hexCoords);
-      if (this.isDarkBeyondReach(hexCoords))
-        this.pointerOrderTip.sayRefusal(hexCoords, words.orderRefusal[BEYOND_REACH.reason]);
+      if (this.isDarkBeyondReach(hexCoords)) this.sayRefusalAt(hexCoords, words.orderRefusal[BEYOND_REACH.reason]);
       return true;
     } else if (order === "pin" && !this.hudCarriesOrderVerb()) {
       this.openOrderPreview(hexCoords);
@@ -2832,10 +2831,15 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
+  private sayRefusalAt(hexCoords: HexPosition, line: string): void {
+    const about = this.selectedArmyId();
+    this.pointerOrderTip.sayRefusal(hexCoords, line, () => this.selectedArmyId() === about);
+  }
+
   private sayWhyRefused(hexCoords: HexPosition): void {
     const refusal = this.selectedArmyId() === null ? undefined : this.refusalOf(hexCoords);
     const why = refusal && this.nameOrderAt(hexCoords, refusal);
-    if (why) this.pointerOrderTip.sayRefusal(hexCoords, rankedText(why.line));
+    if (why) this.sayRefusalAt(hexCoords, rankedText(why.line));
   }
 
   /** The preview's verb sends the order the player read, and only while it still is the army's order at that tile. */
@@ -3098,7 +3102,7 @@ export default class WorldmapScene extends WarpTravel {
           this.pendingExploreLatencyActions.delete(selectedEntityId);
           this.disposePendingMovementVisualLifecycle(selectedEntityId);
           toast.failed(error, words.orderNotSent);
-          this.pointerOrderTip.sayRefusal(order.to, extractReadableErrorMessage(error, words.orderNotSent));
+          this.sayRefusalAt(order.to, extractReadableErrorMessage(error, words.orderNotSent));
         },
       });
       return;

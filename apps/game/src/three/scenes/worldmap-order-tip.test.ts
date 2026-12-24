@@ -17,6 +17,7 @@ const NOTHING = {
   at: { x: 200, y: 200 } as { x: number; y: number } | null,
 };
 const tile = { ...NOTHING };
+const STANDS = () => true;
 
 let page: ReturnType<typeof openMatchPage>;
 let pointer: PointerOrderTip;
@@ -142,7 +143,7 @@ describe("the line under a still pointer", () => {
     tile.path = move(2);
     pointer.point({ col: 1, row: 0 });
     pointer.take();
-    pointer.sayRefusal({ col: 1, row: 0 }, refused);
+    pointer.sayRefusal({ col: 1, row: 0 }, refused, STANDS);
     expect([shownLine(), shownAt()]).toEqual([refused, { x: 200, y: 200 }]);
 
     tile.at = { x: 400, y: 300 };
@@ -167,7 +168,7 @@ describe("the line under a still pointer", () => {
     tile.path = move(2);
     pointer.point({ col: 1, row: 0 });
     pointer.take();
-    pointer.sayRefusal({ col: 1, row: 0 }, "movement tile occupied");
+    pointer.sayRefusal({ col: 1, row: 0 }, "movement tile occupied", STANDS);
     expect(shownLine()).toBe("movement tile occupied");
 
     pointer.take();
@@ -177,7 +178,7 @@ describe("the line under a still pointer", () => {
     pointer.refresh();
     expect(shownLine()).toBeNull();
 
-    pointer.sayRefusal({ col: 1, row: 0 }, words.attackRefusal["insufficient-stamina"]);
+    pointer.sayRefusal({ col: 1, row: 0 }, words.attackRefusal["insufficient-stamina"], STANDS);
     expect([shownLine(), shownAt()]).toEqual([words.attackRefusal["insufficient-stamina"], { x: 400, y: 300 }]);
   });
 
@@ -213,11 +214,26 @@ describe("the line under a still pointer", () => {
   it("says a refusal on a touch screen too, at the tile a finger tapped, until the next press drops it", () => {
     touch = true;
     tile.path = move(2);
-    pointer.sayRefusal({ col: 1, row: 0 }, words.orderRefusal["too-far"]);
+    pointer.sayRefusal({ col: 1, row: 0 }, words.orderRefusal["too-far"], STANDS);
     expect(shownLine()).toBe(words.orderRefusal["too-far"]);
     pointer.dropRefusal();
     pointer.refresh();
     expect(shownLine()).toBeNull();
+  });
+
+  it("lets a refusal go once the selection it was said for has changed, on a touch screen as under a pointer", () => {
+    for (touch of [true, false]) {
+      let selected = "first";
+      pointer.sayRefusal({ col: 1, row: 0 }, words.orderNotSent, () => selected === "first");
+      pointer.refresh();
+      expect(shownLine()).toBe(words.orderNotSent);
+      selected = "second";
+      pointer.refresh();
+      expect(shownLine()).toBeNull();
+      selected = "first";
+      pointer.refresh();
+      expect(shownLine()).toBeNull();
+    }
   });
 
   it("keeps no room on a touch screen for a line it does not draw, and gives a held line's room back", () => {
