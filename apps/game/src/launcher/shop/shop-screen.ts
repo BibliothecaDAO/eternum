@@ -96,7 +96,7 @@ const shelfPlace = (view: ShopView, links: ShopLinks, { width, phone }: PlaceScr
       ...overShelf,
       column(rows, {
         gap: SHELF_GAP,
-        pad: [RIM_AIR, BESIDE_SHELF, 0, 0],
+        pad: [RIM_AIR, BESIDE_SHELF, room.footBehindCrest - room.foot, 0],
         scroll: { maxHeight: room.footBehindCrest - top - taken },
       }),
     ],

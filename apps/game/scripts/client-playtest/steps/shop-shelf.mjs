@@ -7,6 +7,7 @@ import { readUntil, readUntilStill } from "../wait.mjs";
 const SHELF_WAIT_MS = 15_000;
 const BAR_GAP = 12;
 const FADED = 18;
+const TO_THE_END = 4_000;
 const PHONES = [
   { width: 360, height: 646 },
   { width: 384, height: 740 },
@@ -31,6 +32,7 @@ const SHELF = `JSON.stringify((() => {
     foot: Math.round(shelf.bottom),
     end: Math.round(list.firstElementChild.lastElementChild.getBoundingClientRect().bottom),
     bar: Math.round(play.getBoundingClientRect().top),
+    crest: Math.round(play.closest('[role="navigation"]').getBoundingClientRect().top),
     prices: prices.map((price) => (price ? Math.round(price.getBoundingClientRect().bottom) : null)),
   };
 })())`;
@@ -63,19 +65,29 @@ async function readTheShelves({ browser, extraScreenshot }) {
       ...(await readUntilStill(() => browser.read(SHELF), SHELF_WAIT_MS)),
     });
     extraScreenshot(`shelf-${size.width}`);
+    browser.wheel([0, 0], TO_THE_END);
+    await readUntil(
+      () => browser.read(SHELF),
+      (shelf) => shelf?.end <= shelf?.foot,
+      SHELF_WAIT_MS,
+    );
+    shelves.at(-1).atTheEnd = await readUntilStill(() => browser.read(SHELF), SHELF_WAIT_MS);
+    extraScreenshot(`shelf-${size.width}-end`);
+    browser.wheel([0, 0], -TO_THE_END);
   }
   resize(browser, own);
   await follow(browser, HOME_LINK);
   return { shelves };
 }
 
-export const shelfFault = ({ asked, foot, end, bar, prices }) => {
+export const shelfFault = ({ asked, foot, end, bar, prices, atTheEnd }) => {
   if (foot === undefined) return `${asked}: no shelf of packs`;
   if (prices.length === 0 || prices.includes(null)) return `${asked}: a pack of the first row shows no price`;
   if (Math.max(...prices) > foot - FADED)
     return `${asked}: the first row's prices are out of sight at the shelf's foot`;
   if (foot > bar) return `${asked}: the shelf runs under the bar`;
   if (end > foot && bar - foot > BAR_GAP) return `${asked}: ${bar - foot} px stand empty under a shelf that has more`;
+  if (!(atTheEnd?.end <= atTheEnd?.crest)) return `${asked}: the crest covers the last row at the shelf's end`;
   return null;
 };
 
