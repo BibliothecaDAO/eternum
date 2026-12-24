@@ -62,7 +62,7 @@ import { OwnershipRingLayer } from "@/three/managers/ownership-ring-layer";
 import { bindOwnershipRings } from "./worldmap-ownership-rings";
 import { bindMapSelection, selectedArmyTarget } from "./worldmap-map-selection";
 import { reportSelectedArmy } from "./worldmap-selected-army-report";
-import { ORDER_PREVIEW_SURFACE, OrderPreview, type RefusedOrder } from "./worldmap-order-preview";
+import { ORDER_PREVIEW_SURFACE, OrderPreview } from "./worldmap-order-preview";
 import { StructureManager } from "@/three/managers/structure-manager";
 import { FrameBudgetWorkQueue, type FrameBudgetWorkLane } from "@/three/frame-budget-work-queue";
 import { SceneManager } from "@/three/scene-manager";
@@ -304,14 +304,7 @@ import {
 } from "./worldmap-order-request";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { hudLayoutNow } from "@/hooks/helpers/use-compact-hud";
-import {
-  type OrderTip,
-  orderFood,
-  orderTip,
-  orderRefusalReason,
-  refusedOrderVerb,
-  type Short,
-} from "@/ui/features/frontier/hud/order-tip";
+import { type OrderTip, orderFood, orderTip, type Short } from "@/ui/features/frontier/hud/order-tip";
 import { realmStock } from "@/ui/features/frontier/hud/army-order";
 import { realmWait, staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
 import { lessonHighlights, needsReframing } from "./lesson-highlights";
@@ -442,7 +435,7 @@ import {
  * A desktop order preview's order, as the player read it: the army, the tile, and the order's verb and cost there, or
  * the reason the rules refused it there.
  */
-type PreviewedOrder = { army: ID; hex: HexPosition; tip: OrderTip; refused?: OrderRefusal["reason"] };
+type PreviewedOrder = { army: ID; hex: HexPosition; tip: OrderTip };
 
 interface PreparedTerrainChunk {
   chunkKey: string;
@@ -2259,6 +2252,7 @@ export default class WorldmapScene extends WarpTravel {
     const at = this.mapPlates.placeOrderLine({
       at: projectHexToScreen(hexCoords, this.camera),
       size: lineSizeOnPage(face),
+      foot: openMapArea({ width: window.innerWidth, height: window.innerHeight }).bottom,
     });
     return at && { face, at };
   }
@@ -2700,7 +2694,7 @@ export default class WorldmapScene extends WarpTravel {
     if (orderAtTarget || !structure || !isMineStructure) {
       this.pointerOrderTip.take();
       if (actionPaths.has(clickedHexKey) || isTouchHold(event)) this.actAtHex(hexCoords);
-      else if (!this.answerTapWithSelectedOrder(hexCoords)) this.openRefusedOrderPreview(hexCoords);
+      else if (!this.answerTapWithSelectedOrder(hexCoords)) this.sayWhyRefused(hexCoords);
       return;
     }
     this.logInteractionDebug("opening_owned_structure_context_menu", {
@@ -2767,7 +2761,8 @@ export default class WorldmapScene extends WarpTravel {
       const attack = path ?? this.attackPathTo(hexCoords, selectedEntityId);
       if (attack) this.onArmyAttack(attack, selectedEntityId);
     } else if (order === "refused") {
-      this.openRefusedOrderPreview(hexCoords);
+      this.sayWhyRefused(hexCoords);
+      return true;
     } else if (order === "deploy" && path) {
       this.onArmyCreate(path, selectedEntityId);
     } else if (order === "site-card") {
@@ -2835,28 +2830,10 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
-  /** A desktop click on a tile whose order the army can't take now: that order's preview, with why, its verb disabled. */
-  private openRefusedOrderPreview(hexCoords: HexPosition): void {
-    const army = this.selectedArmyId();
-    const refusal = this.refusalOf(hexCoords);
-    const named = this.nameOrderAt(hexCoords, refusal)?.line;
-    const reason = named && rankedText(named);
-    if (army === null || !refusal || !reason) return;
-    const { army: armyThere, structure } = this.getHexagonEntity(hexCoords);
-    const verb = refusedOrderVerb({
-      holds: this.holdsOwnSelectable(hexCoords) ? "friend" : armyThere || structure ? "target" : null,
-      explored: this.exploredTiles.get(hexCoords.col)?.has(hexCoords.row) === true,
-    });
-    const tip = { line: verb, cost: null };
-    this.previewedOrder = { army, hex: hexCoords, tip, refused: refusal.reason };
-    this.openTargetActionSurface(contractHexOf(hexCoords), {
-      id: ORDER_PREVIEW_SURFACE,
-      content: <OrderPreview tip={tip} refused={this.refusedOrderAt(refusal)} />,
-    });
-  }
-
-  private refusedOrderAt(refusal: OrderRefusal): RefusedOrder {
-    return { why: refusal.reason, reason: orderRefusalReason(refusal, this.refusedNeedHeld(refusal)) };
+  private sayWhyRefused(hexCoords: HexPosition): void {
+    const refusal = this.selectedArmyId() === null ? undefined : this.refusalOf(hexCoords);
+    const why = refusal && this.nameOrderAt(hexCoords, refusal);
+    if (why) this.pointerOrderTip.sayRefusal(hexCoords, rankedText(why.line));
   }
 
   /** The preview's verb sends the order the player read, and only while it still is the army's order at that tile. */
@@ -2864,13 +2841,9 @@ export default class WorldmapScene extends WarpTravel {
     if (this.holdsPreviewedOrder(shown)) this.actAtHex(shown.hex);
   }
 
-  /**
-   * The same army is selected, and its order at the tile reads as shown: the same verb at the same cost, or refused
-   * there for the same reason.
-   */
+  /** The same army is selected, and its order at the tile reads as shown: the same verb at the same cost. */
   private holdsPreviewedOrder(shown: PreviewedOrder): boolean {
     if (this.selectedArmyId() !== shown.army) return false;
-    if (shown.refused) return this.refusalOf(shown.hex)?.reason === shown.refused;
     const now = this.nameOrderAt(shown.hex);
     return (
       now !== null &&

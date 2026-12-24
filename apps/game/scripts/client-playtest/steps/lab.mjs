@@ -1788,30 +1788,18 @@ export const WHATS_NEW_STEPS = [
   },
 ];
 
-const REFUSED_ORDER = `JSON.stringify((() => {
-  const line = document.querySelector("[role=alert][data-refused-order]");
-  return line && {
-    why: line.dataset.refusedOrder,
-    held: line.dataset.held ?? null,
-    need: line.dataset.need ?? null,
-    wait: line.dataset.wait ?? null,
-    text: line.textContent,
-  };
-})())`;
-
 const REFUSAL_WAIT_MS = 2_000;
 
 const WHEAT_SHORT_TIP = new RegExp(
   `^${wordTemplateAt("needsHave", ["(?<need>[0-9.,]+)", resourceName(ResourcesIds.Wheat, false), "(?<held>[0-9.,]+)"])} · (?<wait>${wordAt("noProduction")}|${wordTemplateAt("inTime", [".+"])})$`,
 );
 
-const phoneWheatRefusal = (line) => {
+const wheatRefusalIn = (line) => {
   const read = line && WHEAT_SHORT_TIP.exec(line)?.groups;
   return read && { why: "food", held: read.held, need: read.need, wait: read.wait, text: line };
 };
 
-const shownWheatRefusal = (browser) =>
-  onADesktop() ? browser.read(REFUSED_ORDER) : phoneWheatRefusal(browser.read(ORDER_LINE));
+const shownWheatRefusal = (browser) => wheatRefusalIn(browser.read(ORDER_LINE));
 
 async function pressBesideTheArmyForItsWheat({ browser }) {
   const armyAt = armyOnScreen(browser, PICKED_ARMY);
