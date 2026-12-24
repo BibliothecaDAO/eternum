@@ -1,6 +1,12 @@
 import { readDailyQuest } from "@bibliothecadao/eternum";
 import { type NativeFactStore, nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
-import { getNeighborHexes, type HexPosition, RESOURCE_PRECISION_BIGINT, TroopType } from "@bibliothecadao/types";
+import {
+  BiomeType,
+  getNeighborHexes,
+  type HexPosition,
+  RESOURCE_PRECISION_BIGINT,
+  TroopType,
+} from "@bibliothecadao/types";
 
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
@@ -9,7 +15,7 @@ import { foundSpire } from "@/ui/features/frontier/spire-fixture";
 import { siteAt } from "./after-battle-scenario";
 import { firstWinScenario, NO_STAMINA } from "./first-win-scenario";
 import { collectTheQuest, openTheQuest, seedDrawing } from "./quest-scenario";
-import { enterDepth, spireTile } from "./spire-scenario";
+import { enterDepth, revealedTile, spireTile } from "./spire-scenario";
 import { bossOfTheDay } from "./supply-post-scenario";
 
 const BOSS = 712;
@@ -81,7 +87,11 @@ const aNewBossBeside = (chain: NativeFactStore, { col, row }: HexPosition, now: 
   const [army] = chain.rows("ExplorerTroops");
   const guard = { ...army!.troops, category: TroopType.Archer, count: NEW_BOSS_TROOPS, stamina: NO_STAMINA };
   const site = siteAt(chain, { col: beside.col, row: beside.row }, guard, "VeilBoss", NEW_BOSS_TROOPS);
-  return [...site.map(asTheBoss), bossOfTheDay(chain, BOSS, now, false, NEW_BOSS_POINTS)];
+  return [
+    revealedTile("0x1ae712", { col: beside.col, row: beside.row }, BiomeType.Underground),
+    ...site.map(asTheBoss),
+    bossOfTheDay(chain, BOSS, now, false, NEW_BOSS_POINTS),
+  ];
 };
 
 const landingTiles = (chain: NativeFactStore) =>
