@@ -36,22 +36,22 @@ const NARROW_PHONE = 400;
 export const relicDock = (view: RelicDockView, look: HudLook, width: number, fill?: UiNode): UiBox => {
   const { type, tone } = look;
   const gap = width <= NARROW_PHONE ? 4 : 6;
-  const slotWidth = Math.floor((width - gap * (view.slots.length - 1)) / view.slots.length);
   return column(
     [
       row(
         [
           text(words.relic.title, type.labelStrong, tone.ink),
           text(words.relic.activeCount(view.active, RELIC_KINDS.length), type.badge, tone.muted, {
+            grow: 1,
+            shrink: true,
             element: { tag: "span", attributes: { "data-relics-summary": "" } },
           }),
-          column([], { grow: 1 }),
           fill,
         ],
         { gap: 8, align: "center" },
       ),
       row(
-        view.slots.map((slot) => relicSlot(slot, slot.kind === view.selected?.kind, look, slotWidth)),
+        view.slots.map((slot) => relicSlot(slot, slot.kind === view.selected?.kind, look)),
         { gap, element: { tag: "div", label: words.relic.title, attributes: { role: "tablist" } } },
       ),
       view.selected && relicTray(view.selected, look),
@@ -63,7 +63,7 @@ export const relicDock = (view: RelicDockView, look: HudLook, width: number, fil
   );
 };
 
-const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook, width: number): UiBox => {
+const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook): UiBox => {
   const { type, tone } = look;
   const { kind, label, tier, standing, pick } = slot;
   const empty = standing.is === "empty";
@@ -72,7 +72,7 @@ const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook, width:
     face: "quiet",
     chosen: selected,
     key: kind,
-    width,
+    grow: 1,
     gap: 2,
     pad: [6, 2, 10, 2],
     align: "center",
