@@ -818,7 +818,8 @@ it("sells the Seal for Fragments only to a player holding its price", async () =
   directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS - 1)];
   const { page } = await openShop();
   await buy(page, words.shop.pass);
-  expect(sealFragments(page)?.disabled).toBe(true);
+  expect(sealFragments(page)).toBeUndefined();
+  expect(dialogIn(page)?.textContent).not.toContain(words.shop.youHave(SEAL_FRAGMENTS - 1));
   expect(sealDollars(page)?.disabled).toBe(false);
 });
 
@@ -1032,6 +1033,16 @@ it.each(["play", "app-store"] as const)(
     expect(page.textContent).not.toContain("$");
   },
 );
+
+it("tells a player short of the Seal's Fragments what they hold where dollars are not sold", async () => {
+  appChannel.current = "play";
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS - 1)];
+  const { page } = await openShop();
+  await buy(page, words.shop.pass);
+  expect(dialogIn(page)?.textContent).toContain(words.shop.youHave(SEAL_FRAGMENTS - 1));
+  expect(sealFragments(page)?.disabled).toBe(true);
+  expect(page.textContent).not.toContain("$");
+});
 
 it("sells nothing where the season takes no Fragments, and still takes a code", async () => {
   season.spendsFragments = false;
