@@ -7,6 +7,8 @@ import {
   abs,
   atan,
   cos,
+  dFdx,
+  dFdy,
   exp2,
   sin,
   floor,
@@ -214,7 +216,11 @@ export function groundSurface(input: GroundSurfaceInput) {
         const local = nearestHexLocalPosition(at).toVar();
         const texel = textureLoad(villageMap.texture, biomeMapCoordOf(hexCellOfMiddle(at.sub(local)))).toVar();
         paved.assign(villageFlag(texel, VILLAGE_PAVED));
-        albedo.assign(villageGround(villageMap, { at, local, texel, paved }, albedo));
+        const pixel = { across: dFdx(at).toVar(), down: dFdy(at).toVar() };
+        const road = toGateRoad(villageMap, at);
+        If(villageFlag(texel, VILLAGE_CELL).greaterThan(0.5).or(road.distance.lessThan(GATE_ROAD_REACH)), () => {
+          albedo.assign(villageGround(villageMap, { at, local, texel, paved, pixel, road }, albedo));
+        });
       });
     }
     return GroundSurface(albedo, slope.mul(input.top), gloss, glow.mul(input.top), paved);
@@ -223,6 +229,7 @@ export function groundSurface(input: GroundSurfaceInput) {
 
 const HEX_INRADIUS = TERRAIN_HEX_HORIZONTAL_SPACING / 2;
 const LANE_FAR = 99;
+const GATE_ROAD_REACH = VILLAGE_GATE_ROAD.halfWidth * 2;
 const tone = (hex: string) => {
   const colour = new Color(hex);
   return vec3(colour.r, colour.g, colour.b);
@@ -265,11 +272,23 @@ interface VillagePoint {
   local: Node<"vec2">;
   texel: Node<"vec4">;
   paved: Node<"float">;
+  pixel: Pixel;
+  road: Way;
+}
+
+interface Pixel {
+  across: Node<"vec2">;
+  down: Node<"vec2">;
+}
+
+interface Way {
+  distance: Node<"float">;
+  away: Node<"vec2">;
 }
 
 function villageGround(
   village: TerrainVillageMap,
-  { at, local, texel, paved }: VillagePoint,
+  { at, local, texel, paved, pixel, road }: VillagePoint,
   albedo: Node<"vec3">,
 ): Node<"vec3"> {
   const flagged = (bit: number) => villageFlag(texel, bit).greaterThan(0.5);
@@ -280,39 +299,39 @@ function villageGround(
     .mod(Math.PI * 2);
   const edge = floor(turn.div(Math.PI / 3));
   const facing = edge.add(1).mul(Math.PI / 3);
-  const fromEdge = float(HEX_INRADIUS).sub(dot(local, vec2(cos(facing), sin(facing))));
+  const toEdge = vec2(cos(facing), sin(facing)).toVar();
+  const fromEdge = float(HEX_INRADIUS).sub(dot(local, toEdge));
   const edgeHasLane = floor(lanes.div(exp2(edge)))
     .mod(2)
     .greaterThan(0.5)
     .and(flagged(VILLAGE_CELL));
-  const outward = village.gate.sub(village.centre).normalize();
-  const fromRoad = distanceToSegment(at, village.gate, village.gate.add(outward.mul(VILLAGE_GATE_ROAD.length)));
   const sway = groundNoise(at.mul(3.1)).mul(VILLAGE_PATH.swing);
   const tier = village.paving;
   const surface = paving(at, tier).toVar();
   const lane = roadSurface(
     surface,
     tier,
-    select(edgeHasLane, fromEdge, float(LANE_FAR)),
+    { distance: select(edgeHasLane, fromEdge, float(LANE_FAR)), away: toEdge },
     sway.add(VILLAGE_PATH.halfWidth),
+    pixel,
   );
-  const road = roadSurface(surface, tier, fromRoad, sway.add(VILLAGE_GATE_ROAD.halfWidth));
+  const gateRoad = roadSurface(surface, tier, road, sway.add(VILLAGE_GATE_ROAD.halfWidth), pixel);
   const withFloor = mix(albedo, surface, paved);
-  return mix(mix(withFloor, lane.colour, lane.cover), road.colour, road.cover);
+  return mix(mix(withFloor, lane.colour, lane.cover), gateRoad.colour, gateRoad.cover);
 }
 
 function roadSurface(
   surface: Node<"vec3">,
   tier: Node<"float">,
-  fromCentre: Node<"float">,
+  { distance, away }: Way,
   width: Node<"float">,
+  { across, down }: Pixel,
 ): { colour: Node<"vec3">; cover: Node<"float"> } {
-  const soft = softnessOf(fromCentre).toVar();
-  const cover = softBelow(fromCentre, width, soft).toVar();
-  const kerb = cover.sub(softBelow(fromCentre, width.sub(VILLAGE_PATH.kerb), soft));
+  const soft = dot(away, across).abs().add(dot(away, down).abs()).max(0.002).toVar();
+  const cover = softBelow(distance, width, soft).toVar();
+  const kerb = cover.sub(softBelow(distance, width.sub(VILLAGE_PATH.kerb), soft));
   const rutted = step(tier, float(1.5));
-  const fromRut = fromCentre.sub(width.mul(0.48)).abs();
-  const ruts = softBelow(fromRut, float(0.012), softnessOf(fromRut)).mul(rutted);
+  const ruts = softBelow(distance.sub(width.mul(0.48)).abs(), float(0.012), soft).mul(rutted);
   const shade = kerb.mul(0.32).add(ruts.mul(0.22));
   return { colour: surface.mul(float(1).sub(shade)), cover };
 }
@@ -321,16 +340,16 @@ function villageFlag(texel: Node<"vec4">, bit: number): Node<"float"> {
   return floor(texel.r.mul(255).round().div(bit)).mod(2);
 }
 
-const softnessOf = (distance: Node<"float">): Node<"float"> => fwidth(distance).max(0.002);
-
 function softBelow(distance: Node<"float">, edge: Node<"float">, soft: Node<"float">): Node<"float"> {
   return smoothstep(edge.add(soft), edge.sub(soft), distance);
 }
 
-function distanceToSegment(point: Node<"vec2">, from: Node<"vec2">, to: Node<"vec2">): Node<"float"> {
-  const along = to.sub(from);
-  const share = dot(point.sub(from), along).div(dot(along, along).max(1e-6)).clamp(0, 1);
-  return point.sub(from.add(along.mul(share))).length();
+function toGateRoad({ gate, centre }: TerrainVillageMap, at: Node<"vec2">): Way {
+  const along = gate.sub(centre).normalize();
+  const reached = dot(at.sub(gate), along).clamp(0, VILLAGE_GATE_ROAD.length);
+  const apart = at.sub(gate.add(along.mul(reached))).toVar();
+  const distance = apart.length().toVar();
+  return { distance, away: apart.div(distance.max(1e-4)) };
 }
 
 interface Tones {
@@ -476,38 +495,40 @@ function chooseGround(input: { biomeMap: Texture; at: Node<"vec2">; dry: Node<"f
     const contest = float(0).toVar();
     const reachFrom = ownWater.select(0, REACHED_BY_NO_NEIGHBOUR).toVar();
     const wobble = float(0).toVar();
-    If(ownWater.not().and(hexReach(fromMiddle).greaterThan(REACHED_BY_NO_NEIGHBOUR)), () => {
-      wobble.assign(groundFractalNoise(at.mul(1.6).add(4.1), WOBBLE.octaves).mul(WOBBLE.strength));
-    });
-    const outside = smoothstep(INNER_DISC, INNER_DISC + 0.3, fromMiddle.length().div(HEX_INRADIUS));
-    STEPS_FROM_EVEN_ROW.forEach((_, side) => {
-      const toward = vec2(Math.cos((side * Math.PI) / 3), Math.sin((side * Math.PI) / 3));
-      const reach = dot(fromMiddle, toward).toVar();
-      If(reach.greaterThan(reachFrom), () => {
-        const beside = biomeTexelOf(input.biomeMap, cellBeside(cell, side)).toVar();
-        const besideBiome = beside.r.mul(255).round();
-        const besideKind = beside.g.mul(255).round();
-        const meets = besideBiome
-          .greaterThan(0)
-          .and(besideKind.notEqual(G("water")))
-          .and(besideBiome.notEqual(ownBiome));
-        const leaning = besideBiome.greaterThan(ownBiome).select(wobble, wobble.negate());
-        const ours = float(HEX_INRADIUS).sub(reach).sub(leaning.mul(BORDER.sway));
-        const shore = outside.mul(smoothstep(0, 0.4, reach.div(HEX_INRADIUS))).mul(dry);
-        const theirs = meets.select(ownWater.select(shore, step(ours, 0)), 0).toVar();
-        const besidePaint = PAINT.element(int(besideBiome)) as unknown as Node<"vec3">;
-        If(theirs.greaterThan(claim), () => {
-          claim.assign(theirs);
-          biome.assign(besideBiome);
-          kind.assign(besideKind);
-        });
-        const close = meets
-          .and(ownWater.not())
-          .select(smoothstep(BORDER.blend, 0, abs(ours)), 0)
-          .toVar();
-        If(close.greaterThan(contest), () => {
-          contest.assign(close);
-          other.assign(mix(besidePaint, ownPaint, step(0.5, theirs)));
+    If(own.b.greaterThan(0.5), () => {
+      If(ownWater.not().and(hexReach(fromMiddle).greaterThan(REACHED_BY_NO_NEIGHBOUR)), () => {
+        wobble.assign(groundFractalNoise(at.mul(1.6).add(4.1), WOBBLE.octaves).mul(WOBBLE.strength));
+      });
+      const outside = smoothstep(INNER_DISC, INNER_DISC + 0.3, fromMiddle.length().div(HEX_INRADIUS));
+      STEPS_FROM_EVEN_ROW.forEach((_, side) => {
+        const toward = vec2(Math.cos((side * Math.PI) / 3), Math.sin((side * Math.PI) / 3));
+        const reach = dot(fromMiddle, toward).toVar();
+        If(reach.greaterThan(reachFrom), () => {
+          const beside = biomeTexelOf(input.biomeMap, cellBeside(cell, side)).toVar();
+          const besideBiome = beside.r.mul(255).round();
+          const besideKind = beside.g.mul(255).round();
+          const meets = besideBiome
+            .greaterThan(0)
+            .and(besideKind.notEqual(G("water")))
+            .and(besideBiome.notEqual(ownBiome));
+          const leaning = besideBiome.greaterThan(ownBiome).select(wobble, wobble.negate());
+          const ours = float(HEX_INRADIUS).sub(reach).sub(leaning.mul(BORDER.sway));
+          const shore = outside.mul(smoothstep(0, 0.4, reach.div(HEX_INRADIUS))).mul(dry);
+          const theirs = meets.select(ownWater.select(shore, step(ours, 0)), 0).toVar();
+          const besidePaint = PAINT.element(int(besideBiome)) as unknown as Node<"vec3">;
+          If(theirs.greaterThan(claim), () => {
+            claim.assign(theirs);
+            biome.assign(besideBiome);
+            kind.assign(besideKind);
+          });
+          const close = meets
+            .and(ownWater.not())
+            .select(smoothstep(BORDER.blend, 0, abs(ours)), 0)
+            .toVar();
+          If(close.greaterThan(contest), () => {
+            contest.assign(close);
+            other.assign(mix(besidePaint, ownPaint, step(0.5, theirs)));
+          });
         });
       });
     });

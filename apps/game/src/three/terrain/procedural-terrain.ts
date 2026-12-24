@@ -1,5 +1,4 @@
 import type { EtherealLayer } from "@bibliothecadao/eternum";
-import { Biome } from "@bibliothecadao/eternum/biome";
 import type { HexPosition, LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
 import type { BlitzEdgeUniforms } from "./blitz-edge";
@@ -646,9 +645,7 @@ export class ProceduralTerrain {
     this.fogField.setPage(pageKey, preparedPage.shroudInstances);
     const { cells, climate, halo, mapCenter } = preparedPage.request;
     const allCells = [...cells, ...halo];
-    this.biomeMap.write(allCells, preparedPage.origin, (col, row) =>
-      Biome.sampleField(col + mapCenter, row + mapCenter, climate),
-    );
+    this.biomeMap.write(allCells, preparedPage.origin);
     this.biomeMap.writeLayers(allCells, preparedPage.origin, mapCenter, climate);
     this.villageMap.write(undefined, preparedPage.origin);
     this.villageOrigin = preparedPage.origin;
