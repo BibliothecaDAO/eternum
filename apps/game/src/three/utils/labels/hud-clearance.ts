@@ -87,7 +87,7 @@ export const followOpenMapArea = (follow: (area: ScreenArea) => void): (() => vo
 export const hudColumnRects = (root: ParentNode = document): DOMRect[] =>
   [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}]`)].map((column) => column.getBoundingClientRect());
 
-const PAGE_INSET = 8;
+export const PAGE_INSET = 8;
 
 const isWithin = (value: number, from: number, to: number): boolean => value >= from && value <= to;
 
