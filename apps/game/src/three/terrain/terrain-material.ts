@@ -28,6 +28,7 @@ import {
 } from "three/tsl";
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
 
+import { atCorners, shadesAtCorners } from "../corner-shading";
 import { MAP_MARKS } from "../map-marks";
 import { LAYER_BIOME_LOOKS } from "./layer-biomes";
 import { cellHash } from "./terrain-cell-hash";
@@ -202,7 +203,33 @@ function createTerrainWaterWaves(
     .add(ripplePhase.sin().mul(0.1))
     .sub(1)
     .mul(amplitude);
-  // Fine crossed ripples bend with the swell without painting bands into the albedo.
+  const swell = atCorners(
+    vec2(
+      primaryPhase
+        .cos()
+        .mul(0.62 * 1.45)
+        .add(crossPhase.cos().mul(0.28 * -0.63))
+        .add(ripplePhase.cos().mul(0.1 * 1.96)),
+      primaryPhase
+        .cos()
+        .mul(0.62 * 0.58)
+        .add(crossPhase.cos().mul(0.28 * 1.22))
+        .add(ripplePhase.cos().mul(0.1 * -1.1)),
+    ).mul(amplitude),
+  );
+  const slope = shadesAtCorners()
+    ? swell
+    : swell.add(createFineRippleSlope(primaryPhase, crossPhase, waterTime, depthMotion, waterMotion));
+  return { height, normal: vec3(slope.x.negate(), 1, slope.y.negate()).normalize() };
+}
+
+function createFineRippleSlope(
+  primaryPhase: Node<"float">,
+  crossPhase: Node<"float">,
+  waterTime: Node<"float">,
+  depthMotion: Node<"float">,
+  waterMotion: UniformNode<"float", number>,
+): Node<"vec2"> {
   const rippleWarp = primaryPhase.sin().mul(1.6).add(crossPhase.sin().mul(1.1));
   const capillaryPhase = positionLocal.x.mul(7.1).add(positionLocal.z.mul(5.3)).add(rippleWarp).sub(waterTime.mul(0.9));
   const capillaryFilter = smoothstep(0.7, 2.4, fwidth(capillaryPhase)).oneMinus();
@@ -214,23 +241,10 @@ function createTerrainWaterWaves(
     .add(waterTime.mul(0.7));
   const crossRippleFilter = smoothstep(0.7, 2.4, fwidth(crossRipplePhase)).oneMinus();
   const crossRippleSlope = crossRipplePhase.cos().mul(crossRippleFilter).mul(0.0003).mul(depthMotion).mul(waterMotion);
-  const slopeX = primaryPhase
-    .cos()
-    .mul(0.62 * 1.45)
-    .add(crossPhase.cos().mul(0.28 * -0.63))
-    .add(ripplePhase.cos().mul(0.1 * 1.96))
-    .mul(amplitude)
-    .add(capillarySlope.mul(7.1))
-    .add(crossRippleSlope.mul(-5.8));
-  const slopeZ = primaryPhase
-    .cos()
-    .mul(0.62 * 0.58)
-    .add(crossPhase.cos().mul(0.28 * 1.22))
-    .add(ripplePhase.cos().mul(0.1 * -1.1))
-    .mul(amplitude)
-    .add(capillarySlope.mul(5.3))
-    .add(crossRippleSlope.mul(8.9));
-  return { height, normal: vec3(slopeX.negate(), 1, slopeZ.negate()).normalize() };
+  return vec2(
+    capillarySlope.mul(7.1).add(crossRippleSlope.mul(-5.8)),
+    capillarySlope.mul(5.3).add(crossRippleSlope.mul(8.9)),
+  );
 }
 
 function createRippleSlope(waterMotion: UniformNode<"float", number>): Node<"vec3"> {

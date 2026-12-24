@@ -35,11 +35,15 @@ import {
   time,
   uniform,
   uv,
+  vec2,
   vec3,
   sin,
 } from "three/tsl";
-import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from "three/webgpu";
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial, type Node } from "three/webgpu";
 
+import { atCorners } from "@/three/corner-shading";
+import { settledGraphics } from "@/three/render-profile";
+import { groundFractalNoise } from "@/three/terrain/ground-noise";
 import type { TerrainPropView } from "@/three/terrain/terrain-prop-view";
 import { queueInstanceUpdate } from "@/three/utils/instance-update-ranges";
 import { tint } from "@/three/utils/tint";
@@ -127,12 +131,12 @@ export function growMeadow(
     .add(sin(time.mul(3.1).add(tuft.mul(1.7))).mul(0.25));
   material.positionNode = positionLocal.add(vec3(sway.mul(tip.mul(tip)).mul(uniform(look.height * 0.28)), 0, 0));
   const patch = smoothstep(-0.1, 0.5, mx_fractal_noise_float(positionWorld.xz.mul(0.35), 2));
-  const ripe = mix(tint(look.tip), tint(look.dry), patch.mul(0.75).add(hash(tuft).mul(0.25)));
+  const ripe = atCorners(mix(tint(look.tip), tint(look.dry), patch.mul(0.75).add(hash(tuft).mul(0.25))));
   const tone = mix(tint(look.root), ripe, tip);
   material.colorNode = tone;
   const away = positionWorld.sub(cameraPosition).normalize();
   const through = away.dot(uniform(toSun.clone())).max(0).pow(3);
-  material.emissiveNode = ripe.mul(tip.mul(tip)).mul(through.mul(uniform(look.shine)));
+  material.emissiveNode = atCorners(ripe.mul(through.mul(uniform(look.shine)))).mul(tip.mul(tip));
   const spots: Matrix4[] = [];
   for (let tries = 0; tries < count * 4 && spots.length < count; tries++) {
     const turn = next() * Math.PI * 2;
@@ -228,6 +232,11 @@ export function floatMotes(
   return motes;
 }
 
+const driftingNoise = (at: Node<"vec3">, octaves: number): Node<"float"> =>
+  settledGraphics()?.profile.paintedNoise
+    ? groundFractalNoise(at.xy.add(vec2(at.z, at.z.mul(0.7))), octaves)
+    : mx_fractal_noise_float(at, octaves);
+
 export function castShafts(
   shafts: readonly { from: Vector3; to: Vector3; wide: number }[],
   look: { color: string; power: number },
@@ -243,7 +252,7 @@ export function castShafts(
     });
     const across = smoothstep(0, 0.5, uv().x).mul(smoothstep(1, 0.5, uv().x));
     const along = smoothstep(0, 0.18, uv().y).mul(smoothstep(1, 0.55, uv().y).mul(0.8).add(0.2));
-    const dust = mx_fractal_noise_float(
+    const dust = driftingNoise(
       vec3(
         uv()
           .x.mul(3)
@@ -275,7 +284,7 @@ export function rollMist(
   for (const [index, { at, wide, tall }] of banks.entries()) {
     const material = new SpriteNodeMaterial({ transparent: true, depthWrite: false, fog: false });
     const place = uniform(index);
-    const wisps = mx_fractal_noise_float(
+    const wisps = driftingNoise(
       vec3(uv().x.mul(3.2).add(place.mul(5.1)).add(time.mul(0.03)), uv().y.mul(1.8), time.mul(0.04).add(place)),
       4,
     )
@@ -373,7 +382,7 @@ export function lightFire(
     blending: AdditiveBlending,
     fog: false,
   });
-  const lick = mx_fractal_noise_float(vec3(uv().x.mul(3.4), uv().y.mul(2.2).sub(time.mul(1.9)), time.mul(0.6)), 3);
+  const lick = driftingNoise(vec3(uv().x.mul(3.4), uv().y.mul(2.2).sub(time.mul(1.9)), time.mul(0.6)), 3);
   const x = uv()
     .x.sub(0.5)
     .add(lick.mul(uv().y.mul(0.28)))

@@ -23,6 +23,7 @@ interface RenderProfile {
   softShadows: boolean;
   shine: boolean;
   keepsLandShadow: boolean;
+  shadesAtCorners: boolean;
   visuals: RenderVisualProfile;
 }
 
@@ -41,6 +42,7 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     softShadows: false,
     shine: false,
     keepsLandShadow: true,
+    shadesAtCorners: true,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 512 },
   },
   balanced: {
@@ -53,6 +55,7 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     softShadows: true,
     shine: true,
     keepsLandShadow: false,
+    shadesAtCorners: false,
     visuals: { ...ANIMATION, pixelRatio: 1, shadowMapSize: 512, landShadowMapSize: 2048 },
   },
   high: {
@@ -65,6 +68,7 @@ const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
     softShadows: true,
     shine: true,
     keepsLandShadow: false,
+    shadesAtCorners: false,
     visuals: { ...ANIMATION, pixelRatio: 1.25, shadowMapSize: 1024, landShadowMapSize: 2048 },
   },
 };
