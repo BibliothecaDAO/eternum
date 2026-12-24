@@ -21,7 +21,8 @@ import { useVeilBoss } from "../use-veil-boss";
 import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
-const ABOVE_THE_FIGHT_PX = 150;
+const REWARD_ABOVE_FIGHT_PX = 45;
+const WORD_ABOVE_REWARD_PX = 60;
 
 interface Burst {
   clear: SiteClear;
@@ -107,6 +108,7 @@ const burstOf = (look: HudLook, { clear, won, opensPost, pageWidth, passedMs }: 
       bursts: true,
       pageWidth,
       notes: [reward, post].filter((note) => note !== false),
+      gap: WORD_ABOVE_REWARD_PX,
       lastsMs: VICTORY_BURST_MS,
       passedMs,
       isStill: wantsLessMotion,
@@ -125,7 +127,7 @@ const standingInOpenMap = (shown: UiBox, at: Burst["at"], area: ScreenArea): UiB
   const open = { width: right! - left!, height: bottom! - top! };
   const { width, height } = sizeWithin(shown, Infinity);
   const across = keptBetween(at.x / scale - left! - width / 2, 0, open.width - width);
-  const down = keptBetween(at.y / scale - top! - ABOVE_THE_FIGHT_PX - height, 0, open.height - height);
+  const down = keptBetween(at.y / scale - top! - REWARD_ABOVE_FIGHT_PX - height, 0, open.height - height);
   return stack([{ ...shown, offset: [across, down] }], { ...open, offset: [left!, top!], clipped: true });
 };
 

@@ -17,7 +17,7 @@ import { readVeilBossStanding } from "@bibliothecadao/eternum/game-client";
 import type { SiteClear } from "./site-outcome";
 
 const NOW = 1_000;
-const LIFT = 150;
+const LIFT = 45;
 let host: HTMLDivElement;
 let root: Root;
 let game: ReturnType<typeof veilBossScenario>;

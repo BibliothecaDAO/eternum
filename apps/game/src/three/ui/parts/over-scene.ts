@@ -39,12 +39,14 @@ const TITLE = { phone: 44, desktop: 62 };
 const BURST = { width: 240, edge: 3, light: 74, middle: 28, opensMs: 700, from: 0.15 };
 const BURST_WORD = { least: 36, most: 56, share: 0.09, spacing: 0.06 };
 const DROP = { height: 40, lastsMs: 600, laterMs: 200 };
+const NOTES_GAP = 6;
 const STAYS_SHARE = 0.78;
 
 interface BurstPlace {
   bursts: true;
   pageWidth: number;
   notes: readonly UiNode[];
+  gap: number;
   lastsMs: number;
   passedMs: () => number;
   isStill: () => boolean;
@@ -170,7 +172,7 @@ export const overSceneOf = (look: UiLook) => {
   };
 
   const burstTitle = (word: string, options: BurstPlace): UiBox => {
-    const { pageWidth, notes, lastsMs, passedMs, isStill } = options;
+    const { pageWidth, notes, gap, lastsMs, passedMs, isStill } = options;
     const size = Math.round(Math.min(BURST_WORD.most, Math.max(BURST_WORD.least, pageWidth * BURST_WORD.share)));
     const style: UiTextStyle = {
       ...type.place,
@@ -184,13 +186,14 @@ export const overSceneOf = (look: UiLook) => {
     };
     const drops = (child: UiNode, laterMs = 0): UiBox =>
       column([child], { view: () => (isStill() ? STANDS : dropping(passedMs() - laterMs)) });
-    const words = column(
-      [drops(text(word, style, tone.gold, { lines: 1 })), ...notes.map((n) => drops(n, DROP.laterMs))],
-      {
-        gap: 6,
-        align: "center",
-      },
+    const under = column(
+      notes.map((note) => drops(note, DROP.laterMs)),
+      { gap: NOTES_GAP, align: "center" },
     );
+    const words = column([drops(text(word, style, tone.gold, { lines: 1 })), notes.length > 0 && under], {
+      gap,
+      align: "center",
+    });
     const { width, height } = sizeWithin(words, Infinity);
     const ring = column([burstRing()], {
       width: BURST.width,
