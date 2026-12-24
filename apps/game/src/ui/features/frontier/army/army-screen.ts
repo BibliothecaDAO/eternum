@@ -27,7 +27,7 @@ import { reachMark } from "../depth-art";
 import { type BaneCut, cutFigure, cutLine } from "../frame/bane-cut";
 import { relicDock, type RelicDockView } from "../relics/relic-dock-screen";
 import { combatMarkOf } from "../sites/combat-mark";
-import { lowFightCard } from "../sites/low-fight-card";
+import { foeHead } from "../sites/foe-head";
 import { unitDetailsTip } from "../troops/unit-details-screen";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { deepPoison } from "./deep-poison-screen";
@@ -92,21 +92,23 @@ export const armyPanel = (view: ArmyPanelView, space: FrameSpace): UiBox => {
 };
 
 const lowArmyFight = (view: ArmyPanelView, fight: UiChildren, openWhole: () => void, space: FrameSpace): UiBox => {
-  const { look } = space;
-  return lowFightCard(
-    {
-      label: view.label,
-      name: view.label,
-      under: [view.owner && ownerName(view.owner, look), relation(view.side, look)],
-      more: { label: words.unitDetails.oaths, open: openWhole },
-      body: fight,
-      note: view.note?.(look),
-      actions: view.foot(look),
-      attributes: { "data-army-side": view.side ?? "" },
-      close: view.close,
-    },
-    space,
-  );
+  const { look, width, height } = space;
+  const foe = {
+    name: view.label,
+    under: [view.owner && ownerName(view.owner, look), relation(view.side, look)],
+    more: { label: words.unitDetails.oaths, open: openWhole },
+  };
+  return kitOf(look).frame({
+    title: { spoken: view.label },
+    cue: [foeHead(foe, width, look)],
+    closing: { label: words.close, iconUrl: iconUrl("close"), close: view.close },
+    width,
+    maxHeight: height,
+    attributes: { "data-army-side": view.side ?? "" },
+    body: [column(fight, { gap: 8 })],
+    note: view.note?.(look),
+    actions: view.foot(look),
+  });
 };
 
 const armyFacts = (view: ArmyPanelView, combat: UiChildren | undefined, space: FrameSpace, inner: number): UiBox => {
