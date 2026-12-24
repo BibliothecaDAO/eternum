@@ -1,6 +1,9 @@
+import { HUD_SHEET } from "@/tokens";
+
 import { titled, type UiLook } from "../ui-look";
 import { sizeWithin } from "../ui-layout";
 import {
+  colorOf,
   column,
   row,
   stack,
@@ -53,6 +56,7 @@ interface BurstPlace {
   isStill: () => boolean;
 }
 
+const NIGHT = colorOf(HUD_SHEET.night);
 const STANDS: UiMove = { x: 0, y: 0, scale: 1 };
 
 const shareOf = (passed: number, lasts: number): number => Math.min(1, Math.max(0, passed / lasts));
@@ -99,7 +103,20 @@ export const overSceneOf = (look: UiLook) => {
     );
   };
 
-  const shade = (width: number, height: number, from: "top" | "foot", power: number): UiBox => {
+  const nightOver = (width: number, height: number, strength: () => number): UiBox =>
+    stack([column([], { width, height, paint: { fill: NIGHT } })], {
+      width,
+      height,
+      untouched: true,
+      silent: true,
+      view: () => ({ ...STANDS, strength: strength() }),
+    });
+
+  function shade(width: number, height: number, from: "top" | "foot", power: number): UiBox;
+  function shade(width: number, height: number, from: "whole", power: () => number): UiBox;
+  function shade(width: number, height: number, from: "top" | "foot" | "whole", power: number | (() => number)): UiBox {
+    if (from === "whole" || typeof power === "function")
+      return nightOver(width, height, typeof power === "function" ? power : () => power);
     const dark = withAlpha(look.shade[from], power);
     const clear = withAlpha(look.shade[from], 0);
     const beyond = column([], {
@@ -114,7 +131,7 @@ export const overSceneOf = (look: UiLook) => {
       silent: true,
       paint: from === "top" ? { fill: dark, fillTo: clear } : { fill: clear, fillTo: dark },
     });
-  };
+  }
 
   const outlined = (style: UiTextStyle, tint: TitleTint = "gold"): UiTextStyle => {
     const color = titles[tint].edge;

@@ -1,9 +1,8 @@
-import { getGameModeId } from "@/config/game-modes";
 import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
-import { HUD_QUERIES } from "@/tokens";
+import { lookNow } from "@/three/game-ui/look-now";
 import { type Camera, Vector3 } from "three";
 
-import { type HudLook, hudLook } from "./ui/hud-look";
+import type { HudLook } from "./ui/hud-look";
 import { kitOf } from "./ui/ui-kit";
 import { sizeWithin } from "./ui/ui-layout";
 import { stack, type UiBox, type UiMove } from "./ui/ui-node";
@@ -22,8 +21,6 @@ interface WorldWord {
   lift: number;
   anchor: ScreenPoint | null;
 }
-
-export const lookNow = (): HudLook => hudLook(getGameModeId(), !window.matchMedia(HUD_QUERIES.desktop).matches);
 
 const isSamePoint = (one: ScreenPoint | null, other: ScreenPoint | null): boolean =>
   one?.x === other?.x && one?.y === other?.y;

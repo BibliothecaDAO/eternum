@@ -18,7 +18,6 @@ import { hudFor, hudModeOf } from "./hud-for";
 import { GameHud } from "./game-hud";
 import { FLIGHT_TRACE_ENABLED, traceFlightCommit } from "@/three/flight-trace";
 import { Profiler } from "react";
-import { MotionLayer } from "@/ui/motion/motion-layer";
 import { PlayOverlayManager } from "./play-overlay-manager";
 import { BuildTag } from "./build-tag";
 
@@ -99,8 +98,6 @@ const HUD = () => {
     <>
       <GameChatConnection />
       <GameHud hud={hudFor(mode, expeditionRules !== null)} rules={expeditionRules} />
-      {/* Every mode's moments fly their sprites on this one layer. */}
-      <MotionLayer />
       <ContextMenu />
     </>
   );

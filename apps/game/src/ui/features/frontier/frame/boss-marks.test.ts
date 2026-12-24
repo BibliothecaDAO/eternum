@@ -39,7 +39,7 @@ it.each([
 });
 
 it("says the power a beaten boss left and the time it still lasts", () => {
-  const surface = draw(powerBadge(bossOf(18), { shareLeft: 0.125, secondsLeft: 10_800 }, look));
+  const surface = draw(powerBadge(bossOf(18), 10_800, look));
   expect(surface.textContent).toContain(words.veilBoss.powerOf.Hydra(18));
   expect(surface.textContent).toContain(words.dayLeftCompact(10_800));
 });

@@ -1,11 +1,12 @@
 import { formatExact } from "@bibliothecadao/types";
 import { type Camera, Vector3 } from "three";
 
+import { lookNow } from "../game-ui/look-now";
 import type { HudLook } from "../ui/hud-look";
 import { kitOf } from "../ui/ui-kit";
 import { sizeWithin } from "../ui/ui-layout";
 import type { UiBox } from "../ui/ui-node";
-import { lookNow, WorldWords } from "../world-words";
+import { WorldWords } from "../world-words";
 
 const RISES_FOR = 1.5;
 const FADES_FOR = 0.5;

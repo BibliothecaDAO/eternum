@@ -10,8 +10,6 @@ const PREEXISTING_UNOWNED = {
     "ui-board-own",
     "ui-popover",
     "ui-workspace",
-    "ui-coin",
-    "ui-float",
     "ui-contours__line",
     "ui-contours__glow",
     "ui-contours__vignette",

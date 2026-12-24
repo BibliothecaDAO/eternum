@@ -13,6 +13,8 @@ const samples = (iconUrl: string): readonly MarkOptions[] => [
     (state): MarkOptions => ({ size: 24, shape: "gem", sign: "II", state, tint: "good", label: `Gem, ${state}` }),
   ),
   { size: 46, shape: "shield", iconUrl, tint: "good", label: "A crest" },
+  { size: 36, shape: "hexagon", iconUrl, tint: "good", label: "In force today" },
+  { size: 46, shape: "hexagon", iconUrl, tint: "gold", label: "Won today" },
   ...([1, 2, 3] as const).map(
     (medal): MarkOptions => ({
       size: 24,

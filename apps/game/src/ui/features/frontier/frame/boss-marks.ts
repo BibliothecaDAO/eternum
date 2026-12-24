@@ -60,11 +60,7 @@ export const bossBar = ({ kind, now }: StandingBoss, look: HudLook, room: number
   });
 };
 
-export const powerBadge = (
-  { kind, now }: StandingBoss,
-  { shareLeft, secondsLeft }: Pick<DayClock, "shareLeft" | "secondsLeft">,
-  look: HudLook,
-): UiBox => {
+export const powerBadge = ({ kind, now }: StandingBoss, secondsLeft: DayClock["secondsLeft"], look: HudLook): UiBox => {
   const power = words.veilBoss.powerOf[kind](now.power);
   const left = words.dayLeftCompact(secondsLeft);
   return row(
@@ -73,7 +69,8 @@ export const powerBadge = (
         size: 46,
         iconUrl: bossFace(kind),
         label: VEIL_BOSSES[kind].name,
-        ring: { share: shareLeft ?? 0, tint: "gold" },
+        shape: "hexagon",
+        tint: "gold",
       }),
       kitOf(look).chip(power, {
         tint: "gold",
