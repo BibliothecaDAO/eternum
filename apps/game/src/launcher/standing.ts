@@ -45,7 +45,7 @@ const NEIGHBOURS: Partial<Record<PlaceName, readonly PlaceName[]>> = {
   founding: ["gate"],
 };
 const neighboursOf = (name: PlaceName): readonly PlaceName[] => NEIGHBOURS[name] ?? [];
-const OPENING_PLACES: readonly PlaceName[] = ["home", ...neighboursOf("home")];
+const OPENING_PLACES: readonly PlaceName[] = IS_MOBILE ? ["home"] : ["home", ...neighboursOf("home")];
 const OPENING_SHARE = { begun: 0.2, places: 0.75, match: 0.05 } as const;
 
 type PlaceTrouble = "blocked" | "failed";
@@ -159,9 +159,12 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
         performance.mark(`place:waited:${name}`);
         useStandingPlace.setState({ standing: null, drawn: true });
       },
+      stands: (place) => {
+        if (isWanted()) useStandingPlace.setState({ standing: { name, place }, drawn: true, share: 1 });
+      },
     });
     if (!place || !isWanted()) return;
-    useStandingPlace.setState({ standing: { name, place }, drawn: true, opened: true, share: 1 });
+    useStandingPlace.setState({ opened: true });
     if (others) await reportOpenedWith(walker);
   } catch (error) {
     console.error("launcher_place_failed", error);
@@ -177,7 +180,7 @@ async function reportOpenedWith(walker: Launcher): Promise<void> {
   const held = loaded.flatMap((load) =>
     load.status === "fulfilled" && walker.holds(load.value.files) ? [load.value.place] : [],
   );
-  performance.mark(`place:opened-with:${held.join(",")}`);
+  performance.mark(`place:opened-with:${held.join(",")}`, { detail: { graphicsBytes: walker.graphicsBytes } });
 }
 
 const entries = oneEntryAtATime(walkTo);

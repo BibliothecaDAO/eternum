@@ -99,8 +99,9 @@ it("names what the transfer ends, and nothing when it ends nothing", () => {
 
 it("asks for a waiting Oath first, in place of the amount", () => {
   const open = vi.fn();
-  showOrder({ oathReady: { open }, valid: false });
+  const { order } = showOrder({ oathReady: { open }, valid: false });
   expect(field()).toBeNull();
+  expect(buttonSeen(surface, order.verb)).toBeUndefined();
   buttonSeen(surface, words.oathPick.title)!.click();
   expect(open).toHaveBeenCalledOnce();
 });

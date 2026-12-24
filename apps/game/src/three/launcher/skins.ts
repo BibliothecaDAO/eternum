@@ -8,6 +8,7 @@ import { createStructureModel } from "@/three/structures/structure-model-factory
 import { gltfLoader } from "@/three/utils/gltf-loader";
 
 import type { Pose } from "./camera-pose";
+import { WARDROBE_TURN } from "./grounds";
 import { homeLand } from "./home";
 import { landPlace } from "./land";
 import type { Place, PlaceBuilding, PlaceFiles, PlaceScreen } from "./place";
@@ -26,7 +27,7 @@ export interface SkinsPlace extends Place {
 const CASTLE_SCALE = 1.9;
 const SKINS_POSES = {
   desktop: { target: [0.2, 0.95, 0], distance: 12.6, tilt: 73, turn: 24, fov: 42 },
-  phone: { target: [0, 0.2, 0], distance: 15.6, tilt: 76, turn: 22, fov: 50 },
+  phone: { target: [0, 0.2, 0], distance: 15.6, tilt: 76, turn: WARDROBE_TURN, fov: 50 },
 } as const satisfies Record<string, Pose>;
 
 const HEAD = 72;
@@ -35,12 +36,6 @@ const SIDE_ROOM = 0.92;
 const NEAREST = { desktop: 12.6, phone: 11 };
 const FRONT_DROP = 0.34;
 const PERSPECTIVE_ROOM = 1.14;
-const OPEN_LANE = 7;
-const PHONE_TURN = (SKINS_POSES.phone.turn * Math.PI) / 180;
-
-const isBeforeTheCastle = (x: number, z: number): boolean =>
-  x * Math.sin(PHONE_TURN) + z * Math.cos(PHONE_TURN) > 0 &&
-  Math.abs(x * Math.cos(PHONE_TURN) - z * Math.sin(PHONE_TURN)) < OPEN_LANE;
 
 interface CastleSize {
   height: number;
@@ -75,7 +70,6 @@ export const skinsPlace: PlaceFiles<SkinsPlace> = (() => {
   const files = landPlace(
     {
       ...land,
-      clear: (x, z) => isBeforeTheCastle(x, z) || Boolean(land.clear?.(x, z)),
       dress: (stage) => {
         groundHeight = stage.heightAt(0, 0);
         return land.dress(stage);

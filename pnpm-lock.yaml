@@ -99,7 +99,7 @@ patchedDependencies:
     hash: 2b65873193b249d3a7c51677d13bfb57d6e3b5e1cbb057be9715da792936db96
     path: patches/@privy-io__react-auth@3.52.1.patch
   three@0.188.0:
-    hash: 8512eed8887c63c207b1d20f1e13c9caa6215b63f19320605592489e9b247932
+    hash: efa9e0c2d1872ff99db8b9e85c265a48b3f2b3489536bd0439ecebb07558c633
     path: patches/three@0.188.0.patch
 
 importers:
@@ -336,7 +336,7 @@ importers:
         version: 3.4.19(tsx@4.21.0)(yaml@2.9.0)
       three:
         specifier: ^0.188.0
-        version: 0.188.0(patch_hash=8512eed8887c63c207b1d20f1e13c9caa6215b63f19320605592489e9b247932)
+        version: 0.188.0(patch_hash=efa9e0c2d1872ff99db8b9e85c265a48b3f2b3489536bd0439ecebb07558c633)
       translation-resilience:
         specifier: 0.5.0
         version: 0.5.0
@@ -34020,7 +34020,7 @@ snapshots:
 
   three@0.174.0: {}
 
-  three@0.188.0(patch_hash=8512eed8887c63c207b1d20f1e13c9caa6215b63f19320605592489e9b247932): {}
+  three@0.188.0(patch_hash=efa9e0c2d1872ff99db8b9e85c265a48b3f2b3489536bd0439ecebb07558c633): {}
 
   throat@5.0.0:
     optional: true

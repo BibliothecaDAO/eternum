@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { boxOfFace, KEY_OF_FACE, labelFaces } from "../map-labels.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordTemplateAt } from "../../words-table.mjs";
-import { answerStandingPrompts, ENTRY_BUTTON, findGameEntry } from "../player-entry.mjs";
+import { answerStandingPrompts, ENTRY_BUTTON, findGameEntry, OPEN_PLACE } from "../player-entry.mjs";
 import { SENT_ACTIONS } from "../chain-receipts.mjs";
 import {
   ASPECT_CHOICES,
@@ -256,7 +256,7 @@ async function copyInviteLink({ browser, extraScreenshot }, shared) {
   return { lines, aspect: shared.aspect, link: shared.link };
 }
 
-const LAUNCHER_STANDS = `JSON.stringify(document.documentElement.dataset.screenHolder === "place" && location.pathname)`;
+const LAUNCHER_STANDS = `JSON.stringify(document.querySelector(${JSON.stringify(OPEN_PLACE)}) !== null && location.pathname)`;
 
 async function foundFromInvite({ browser, owner, extraScreenshot }, shared) {
   if (!shared.link || !shared.game) return { blocked: "the host made no invite link" };

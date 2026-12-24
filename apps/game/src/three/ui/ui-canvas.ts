@@ -93,6 +93,7 @@ type UiArea = Pick<Mark, "x" | "y" | "width" | "height">;
 type PieceMark = Pick<Mark, "fill" | "fillTo" | "border" | "kind" | "soft" | "radius" | "dash" | "edge">;
 
 const SPRITE = { grey: 1, rim: 2 } as const;
+const PICTURE_SILENCE_LIMIT_MS = 5_000;
 
 const isRound = (radius: number, width: number, height: number): boolean => radius * 2 >= Math.min(width, height);
 
@@ -106,6 +107,7 @@ export class UiCanvas implements UiPainter {
   private readonly atlas: UiAtlas;
   private readonly sheet: TextureNode;
   private readonly pictures = new Map<string, HTMLImageElement>();
+  private readonly arriving = new Set<Promise<void>>();
   private data = new Float32Array(FIRST_CAPACITY * STRIDE);
   private geometry = instancesOf(this.data);
   private count = 0;
@@ -319,6 +321,7 @@ export class UiCanvas implements UiPainter {
     const whole = { width: picture.naturalWidth, height: picture.naturalHeight };
     const { x, y, width, height } = renderedBox(box, plate, whole);
     const tall = Math.round(whole.height * shownScale(box, plate) * this.raster);
+    if (tall < 1) return null;
     const drawn = { width: Math.round((whole.width * tall) / whole.height), height: tall };
     const sprite = this.atlas.sprite(`rendered|${url}|${tall}`, drawn.width, drawn.height, (pen) => {
       pen.imageSmoothingQuality = "high";
@@ -431,12 +434,43 @@ export class UiCanvas implements UiPainter {
   private picture(url: string): HTMLImageElement | null {
     const known = this.pictures.get(url);
     if (known) return known.complete && known.naturalWidth > 0 ? known : null;
+    this.askFor(url);
+    return null;
+  }
+
+  askFor(url: string): void {
+    if (this.pictures.has(url)) return;
     const picture = new Image();
     picture.decoding = "async";
-    picture.addEventListener("load", this.onPicture, { once: true });
+    const arrived = new Promise<void>((settle) => {
+      picture.addEventListener("load", () => settle(), { once: true });
+      picture.addEventListener("error", () => settle(), { once: true });
+    }).then(() => {
+      this.arriving.delete(arrived);
+      this.onPicture();
+    });
+    this.arriving.add(arrived);
     picture.src = url;
     this.pictures.set(url, picture);
-    return null;
+  }
+
+  get awaitsPictures(): boolean {
+    return this.arriving.size > 0;
+  }
+
+  async picturesArrived(): Promise<boolean> {
+    while (this.awaitsPictures) if (!(await this.nextPictureArrived())) return false;
+    return true;
+  }
+
+  private nextPictureArrived(): Promise<boolean> {
+    return new Promise((settle) => {
+      const silence = setTimeout(() => settle(false), PICTURE_SILENCE_LIMIT_MS);
+      void Promise.race(this.arriving).then(() => {
+        clearTimeout(silence);
+        settle(true);
+      });
+    });
   }
 
   private sprite(

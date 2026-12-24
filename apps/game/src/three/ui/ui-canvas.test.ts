@@ -16,6 +16,7 @@ const NAME: UiText = {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -257,4 +258,71 @@ it("draws a line as wide as its letters reach past their own width, at both ends
   expect(placeOf({ actualBoundingBoxLeft: 3 })).toEqual({ left: plain.left - 3, width: plain.width + 3 });
   letters = PLAIN_LETTERS;
   forgetTextMeasures();
+});
+
+const askForComing = (...urls: string[]) => {
+  drawWithAnyPen();
+  const asked: ComingPicture[] = [];
+  class ComingPicture extends EventTarget {
+    src = "";
+    constructor() {
+      super();
+      asked.push(this);
+    }
+  }
+  vi.stubGlobal("Image", ComingPicture);
+  const drawnAgain = vi.fn();
+  const canvas = new UiCanvas({ initTexture: () => {}, copyTextureToTexture: () => {} }, drawnAgain);
+  urls.forEach((url) => canvas.askFor(url));
+  return { canvas, drawnAgain, asked };
+};
+
+it("waits for every picture asked for, one that cannot be loaded included, and asks for each once", async () => {
+  const { canvas, asked } = askForComing("/plate.webp", "/play.webp", "/plate.webp");
+  expect(asked.map(({ src }) => src)).toEqual(["/plate.webp", "/play.webp"]);
+  const arrived = canvas.picturesArrived();
+  asked[0]!.dispatchEvent(new Event("load"));
+  await Promise.resolve();
+  expect(canvas.awaitsPictures).toBe(true);
+  asked[1]!.dispatchEvent(new Event("error"));
+  expect(await arrived).toBe(true);
+  expect(canvas.awaitsPictures).toBe(false);
+});
+
+it("stops waiting 5 s after the last picture came, and still draws one that comes later", async () => {
+  vi.useFakeTimers();
+  const { canvas, drawnAgain, asked } = askForComing("/plate.webp", "/play.webp");
+  const told = vi.fn();
+  void canvas.picturesArrived().then(told);
+  await vi.advanceTimersByTimeAsync(4_000);
+  asked[0]!.dispatchEvent(new Event("load"));
+  await vi.advanceTimersByTimeAsync(4_900);
+  expect(told).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(200);
+  expect(told).toHaveBeenCalledWith(false);
+  asked[1]!.dispatchEvent(new Event("load"));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(drawnAgain).toHaveBeenCalledTimes(2);
+});
+
+it("draws no picture for a panel that has no room yet, and draws it once it has", () => {
+  drawWithAnyPen();
+  vi.stubGlobal("Image", LoadedPicture);
+  const copied: number[][] = [];
+  const canvas = new UiCanvas(
+    {
+      initTexture: () => {},
+      copyTextureToTexture: (_from, _to, region) => void copied.push([region!.max.x, region!.max.y]),
+    },
+    () => {},
+  );
+  canvas.resize({ width: 100, height: 100, ratio: 1, sceneRatio: 1, origin: [0, 0] });
+  const face = { left: 5, top: 5, width: 500, height: 500 };
+  const rendered = { url: "/panel.webp", face, ends: [50, 50], nine: { tops: [50, 50], pixels: 5, rim: 2 } } as const;
+  const paintWide = (width: number) => canvas.paint((painter) => painter.plate(0, 0, width, 80, { rendered }, PAGE));
+  paintWide(-40);
+  paintWide(0);
+  expect(copied).toEqual([]);
+  paintWide(90);
+  expect(copied).toEqual([[104, 104]]);
 });

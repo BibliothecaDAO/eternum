@@ -1,4 +1,3 @@
-import { BiomeType } from "@bibliothecadao/types";
 import {
   AnimationMixer,
   BackSide,
@@ -375,11 +374,8 @@ async function raiseHall(emblemUrl: string) {
 
 const HALL_LAND: LandSet = {
   light: { at: [0, 3.4, -3.6], tint: "#ffd9a0", power: 16, reach: 12 },
-  key: "launcher-great-hall",
+  ground: "hall",
   mood: "candle",
-  bounds: { col: [-6, 6], row: [-6, 6] },
-  biomeAt: () => BiomeType.Grassland,
-  clear: () => true,
   pieces: [],
   troops: [],
   towers: [],

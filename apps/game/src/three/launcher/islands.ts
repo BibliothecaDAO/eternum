@@ -1,4 +1,4 @@
-import { BiomeType, TroopType } from "@bibliothecadao/types";
+import { TroopType } from "@bibliothecadao/types";
 import {
   AdditiveBlending,
   BufferGeometry,
@@ -16,16 +16,15 @@ import { SIDE_HEX } from "@/tokens";
 
 import { bySize } from "./by-size";
 import { floatMotes, rollMist } from "./dressing";
-import { type Island, ISLAND_POSES, ISLAND_PORTS, islandSignAt, type Port } from "./island-ports";
+import { type Island, ISLAND_POSES, ISLAND_PORTS, islandSignAt } from "./island-ports";
 import { landPlace } from "./land";
-import { type LandSet, type Piece, realmBuilding, realmCastle, realmSupport, type Spot, wobble } from "./land-set";
+import type { Spot } from "./grounds";
+import { type LandSet, type Piece, realmBuilding, realmCastle, realmSupport } from "./land-set";
 import { buildPier, hangLantern } from "./pier";
 import { type Place, type PlaceFiles, type PlaceScreen, wholeScreenOf } from "./place";
 
 const { Knight, Archer, Paladin } = TroopType;
 
-const outOf = (x: number, z: number, { at, size }: Port) =>
-  Math.hypot(x - at[0], z - at[1]) + wobble(x, z) * 0.45 - size;
 const put = (path: string, nudge: Spot, yaw = 0, scale = 1): Piece => ({ path, hex: [0, 0], nudge, yaw, scale });
 const house = (...at: Parameters<typeof put>): Piece => ({ ...put(...at), building: true });
 
@@ -84,28 +83,9 @@ const islandsLand = (phone: boolean): LandSet => {
     hex: [0, 0] as const,
   });
   return {
-    key: "launcher-islands",
+    ground: phone ? "islands-phone" : "islands-desktop",
     mood: "evening",
     heart: [0, -20],
-    bounds: { col: [-60, 60], row: [-48, 20] },
-    biomeAt(x, z) {
-      const frontier = outOf(x, z, ports.frontier);
-      const blitz = outOf(x, z, ports.blitz);
-      const eternum = outOf(x, z, ports.eternum);
-      if (frontier < 0)
-        return frontier > -0.9
-          ? BiomeType.Beach
-          : z < ports.frontier.at[1] - 1.2
-            ? BiomeType.Snow
-            : x < ports.frontier.at[0] + 0.6
-              ? BiomeType.Taiga
-              : BiomeType.Grassland;
-      if (blitz < 0)
-        return blitz > -0.9 ? BiomeType.Beach : blitz < -2.5 ? BiomeType.Scorched : BiomeType.TemperateDesert;
-      if (eternum < 0) return eternum > -1 ? BiomeType.Beach : BiomeType.TemperateDeciduousForest;
-      return Math.min(frontier, blitz, eternum) < 2.4 ? BiomeType.Ocean : BiomeType.DeepOcean;
-    },
-    clear: (x, z) => outOf(x, z, ports.blitz) < 0,
     pieces: [
       put(realmCastle(1), on("frontier", 1.7, 2.1), 0.15, 1.15),
       house(realmBuilding("farm", 3), on("frontier", 3.6, 0.9), -0.2),

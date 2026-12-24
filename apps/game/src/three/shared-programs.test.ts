@@ -1,11 +1,17 @@
 import { aspects } from "@bibliothecadao/types";
-import { Mesh, type Object3D } from "three";
+import { Mesh, type Object3D, Scene, Vector3 } from "three";
+import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
 import { describe, expect, it } from "vitest";
 
 import { nonEmpty } from "@/testing/non-empty";
+import { castShafts, floatMotes, lightFire, rollMist } from "./launcher/dressing";
+import { castGlow } from "./launcher/glow";
+import { MOODS, type MoodName } from "./launcher/moods";
+import { MoodSky } from "./launcher/mood-sky";
 import { createDeepGateKit } from "./structures/deep-gate-kit";
 import { createGroundLight } from "./structures/procgen-ground-light";
-import { compileWebGLShaders } from "./test-utils/compile-webgl-shader";
+import { EffectLight, GlowOrb, GroundGlow, NovaBeam } from "./structures/rigged-beast-vfx";
+import { compileWebGLFragmentShader, compileWebGLShaders } from "./test-utils/compile-webgl-shader";
 
 const portalOf = (root: Object3D): Mesh => {
   let portal: Mesh | null = null;
@@ -21,6 +27,29 @@ const programOf = (mesh: Mesh): string => {
   return `${vertexShader}\n${fragmentShader}`;
 };
 
+const programsOf = (root: Object3D): string[] => {
+  const programs: string[] = [];
+  root.traverse((part) => {
+    if (part instanceof Mesh) programs.push(programOf(part));
+  });
+  return nonEmpty(programs);
+};
+
+const hazeProgramOf = (mood: MoodName): string => {
+  const scene = new Scene();
+  new MoodSky(scene, MOODS[mood]);
+  const material = new MeshBasicNodeMaterial();
+  material.fragmentNode = scene.fogNode as unknown as Node<"vec4">;
+  return compileWebGLFragmentShader(material);
+};
+
+const WARM = { halo: "#ff8844", body: "#ffaa66", core: "#ffeecc" };
+const COLD = { halo: "#4488ff", body: "#66aaff", core: "#cceeff" };
+const FAINT = { color: "#ffcc88", power: 1, size: 1, rise: 0.1, flicker: 0.2 };
+const BRIGHT = { color: "#88ccff", power: 2, size: 3, rise: 0.4, flicker: 0.5 };
+const poolOf = (colour: string, poolStrength: number) =>
+  new EffectLight({ colour, intensity: 1, flicker: 0, poolStrength }, null).pool;
+
 describe("materials that differ only by their look", () => {
   it("compile every Aspect's gate portal to one program, its size and place held in uniforms", () => {
     const programs = nonEmpty(aspects).map(({ id }) => programOf(portalOf(createDeepGateKit(id).scene)));
@@ -34,5 +63,50 @@ describe("materials that differ only by their look", () => {
     );
 
     expect(new Set(programs).size).toBe(1);
+  });
+
+  it("compile the haze of every mood to one program, so a model in two places has one", () => {
+    const programs = nonEmpty(Object.keys(MOODS) as MoodName[]).map(hazeProgramOf);
+
+    expect(new Set(programs).size).toBe(1);
+  });
+
+  it.each([
+    [
+      "motes",
+      () => floatMotes(new Vector3(1, 2, 3), new Vector3(4, 5, 6), 1, FAINT),
+      () => floatMotes(new Vector3(7, 8, 9), new Vector3(3, 2, 1), 1, BRIGHT),
+    ],
+    ["glows", () => castGlow("#ffcc88", 1, 1), () => castGlow("#88ccff", 2, 3)],
+    ["fires", () => lightFire(1), () => lightFire(2, { deep: "#112233", bright: "#445566" })],
+    ["orbs", () => new GlowOrb(WARM).group, () => new GlowOrb(COLD).group],
+    ["beams", () => new NovaBeam(WARM).group, () => new NovaBeam(COLD).group],
+    ["ground glows", () => new GroundGlow(WARM).mesh, () => new GroundGlow(COLD).mesh],
+    ["pools of light", () => poolOf("#ffcc88", 1), () => poolOf("#88ccff", 2)],
+  ])("compile two different %s to the same programs", (_kind, one, other) => {
+    expect(programsOf(other())).toEqual(programsOf(one()));
+  });
+
+  it("compile every shaft of light and every bank of mist to one program", () => {
+    const shafts = castShafts(
+      [
+        { from: new Vector3(0, 4, 0), to: new Vector3(), wide: 1 },
+        { from: new Vector3(1, 5, 0), to: new Vector3(), wide: 2 },
+      ],
+      { color: "#ffcc88", power: 1 },
+    );
+    const banks = rollMist(
+      [
+        { at: new Vector3(), wide: 1, tall: 2 },
+        { at: new Vector3(1, 1, 1), wide: 3, tall: 4 },
+      ],
+      { color: "#ffcc88", power: 1 },
+    );
+
+    for (const group of [shafts, banks]) {
+      const programs = programsOf(group);
+      expect(programs).toHaveLength(2);
+      expect(new Set(programs).size).toBe(1);
+    }
   });
 });

@@ -120,6 +120,7 @@ export function deepTransferFixture(
       armyLabel: "1,200 Knights",
     }),
     onRelics: noop,
+    onSwear: noop,
     onSend: async () => {
       if (lastGuard === "bare") throw new ActionNotAppliedError("transfer loadout changed");
       return "0x1";

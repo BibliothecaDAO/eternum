@@ -19,6 +19,7 @@ import { RIFT_GLOW_RADIUS, RIFT_SUBDIVISIONS, riftCells, sampleRiftGround, type 
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER, prepareTerrainPropInstances } from "./terrain-props";
 import { prepareTerrainShroudInstances } from "./terrain-shroud";
 import { applySettlementIslands } from "./terrain-settlement-ground";
+import { VERTEX_FLOATS } from "./terrain-vertex";
 import type {
   PreparedTerrainPage,
   TerrainBorderBuffers,
@@ -40,20 +41,6 @@ import {
   TERRAIN_WATER_LEVEL,
 } from "./terrain-water";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
-
-const VERTEX_FLOATS = {
-  basaltWeights: 1,
-  rift: 3,
-  climate: 3,
-  colors: 3,
-  tints: 3,
-  normals: 3,
-  positions: 3,
-  roughness: 1,
-  shore: 1,
-  uvs: 2,
-  waterDepth: 1,
-} as const;
 
 type VertexField = keyof typeof VERTEX_FLOATS;
 
