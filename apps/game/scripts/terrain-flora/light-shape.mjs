@@ -1,4 +1,4 @@
-import { add, centreOf, length, mean, mix, normalise, scale, subtract } from "./vectors.mjs";
+import { add, length, mean, mix, normalise, scale, subtract } from "./vectors.mjs";
 
 const LEAF_TRIANGLES = 2;
 const SAME_PLACE = 1_000;
@@ -18,7 +18,7 @@ export function boundsOf(points) {
   return { least: sides.map((side) => Math.min(...side)), most: sides.map((side) => Math.max(...side)) };
 }
 
-export function partsOf(plant) {
+function partsOf(plant) {
   const parts = joinedTriangles(plant.positions).map((triangles) =>
     triangles.map((triangle) => [0, 1, 2].map((corner) => vertexOf(plant, triangle * 3 + corner))),
   );
@@ -63,7 +63,7 @@ function joinedTriangles(positions) {
 }
 
 const verticesOf = (triangles) => triangles.flat();
-const middleOf = (part) => centreOf(verticesOf(part).map(({ position }) => position));
+const middleOf = (part) => mean(verticesOf(part).map(({ position }) => position));
 
 function gather(parts, count) {
   if (count === 0) return [];
@@ -80,14 +80,14 @@ function gather(parts, count) {
       groups[away.indexOf(Math.min(...away))].push(index);
     });
     groups.forEach((group, seed) => {
-      if (group.length > 0) seeds[seed] = centreOf(group.map((index) => middles[index]));
+      if (group.length > 0) seeds[seed] = mean(group.map((index) => middles[index]));
     });
   }
   return groups.filter((group) => group.length > 0).map((group) => group.map((index) => parts[index]));
 }
 
 function addSpray(shape, spray, { leafSize }) {
-  const centre = centreOf(spray.map(middleOf));
+  const centre = mean(spray.map(middleOf));
   const leaf = spray.reduce((nearest, other) =>
     length(subtract(middleOf(other), centre)) < length(subtract(middleOf(nearest), centre)) ? other : nearest,
   );
@@ -171,7 +171,7 @@ function addTiers(shape, heart, leaves, { tiers, heartSize, heartLight }) {
     const foot = least[1] + (tall * tier) / tiers;
     const tip = Math.min(most[1], foot + (tall / tiers) * 1.55);
     const around = leafy.filter(({ position }) => position[1] > foot && position[1] < foot + tall / tiers);
-    const axis = centreOf(vertices.map(({ position }) => position));
+    const axis = mean(vertices.map(({ position }) => position));
     const wide = quantile(
       around.map(({ position }) => Math.hypot(position[0] - axis[0], position[2] - axis[2])),
       0.75,
@@ -235,7 +235,7 @@ function sectionAt(wood, height) {
   const sections = wood.map((part) => cutAt(part, height)).filter((points) => points.length > 2);
   if (sections.length === 0) throw new Error(`No trunk stands at ${height}`);
   const rounds = sections.map((points) => {
-    const centre = centreOf(points.map(({ position }) => position));
+    const centre = mean(points.map(({ position }) => position));
     const radius = mean(points.map(({ position }) => [length(subtract(position, centre))]))[0];
     return { centre, radius, colour: mean(points.map(({ colour }) => colour)) };
   });
