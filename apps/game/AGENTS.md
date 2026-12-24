@@ -379,12 +379,14 @@ an open plot's card, or any command signed, and home failing on such a card or o
 Enter, the view changed seven times and left from the Realm by two Backs, the Map then Home, then by the HUD's way out
 (a phone's Menu, Exit; a desktop's Settings, Leave game), and entered again each time: each leave failing short of Home,
 on a page loaded again or with the game's label layer still mounted, each return on the map's labels or plates read on
-entry missing, and every entry, here and in `lab-cosmetics`, on a first screen that lifted before Games stood and on a
-launcher place the player had to wait for, all but the gate, which stands while the match loads, and what a phone gave
-back for the match; the lab's account is known 0.6 s after the page, as on a real server; play it at
-`--viewport 390x844` too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder realm entered from home:
-leave the map, equip the base skin from home's Skins, enter again and see the base realm model and mark, then press Auto
-to clear the pin back to automatic selection and enter again to see the Wonder model and mark again;
+entry missing, and every entry, here and in `lab-cosmetics`, on a first screen that lifted over a Home whose land is not
+in the picture, or before Games stood, and on a launcher place the player had to wait for, all but the gate, which
+stands while the match loads, and what a phone gave back for the match; the lab's account is known 0.6 s after the page,
+as on a real server; at a phone's width the page is a small phone, Chrome on Android with 2 GB that links shaders one at
+a time, whose first screen waits for Home alone within 125 MB of graphics and may be followed by a wait for Games; play
+it at `--viewport 390x844` too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder realm entered from
+home: leave the map, equip the base skin from home's Skins, enter again and see the base realm model and mark, then
+press Auto to clear the pin back to automatic selection and enter again to see the Wonder model and mark again;
 `build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-hud-devices` (`/lab/game?scenario=map-sites`,
 the map's share of the page on a device: at rest, the army picked, its panel, a site's card, Chat and the Menu (a
 desktop's Settings), each read by hit-testing a grid 8 px apart for where the map's canvas is the first thing a press
