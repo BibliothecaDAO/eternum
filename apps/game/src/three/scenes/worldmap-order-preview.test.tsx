@@ -21,7 +21,7 @@ const { ActionPaths, ActionType, configManager, Position, setBlockTimestampSourc
   await import("@bibliothecadao/eternum");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
 const { sendOnce } = await import("@/hooks/store/use-actions-in-flight");
-const { usePopoverStore } = await import("@/hooks/store/use-popover-store");
+const { ATTACK_SURFACES, usePopoverStore } = await import("@/hooks/store/use-popover-store");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { default: WorldmapScene } = await import("./worldmap");
 const { getWorldPositionForHex } = await import("../utils");
@@ -1170,7 +1170,7 @@ it("aims a picked attack from the army to its foe, held while it is sent, until 
   Object.assign(scene, { quickAttackTile: contractOf(BESIDE) });
   offer(pathsBeside(ActionType.Attack));
   expect(map.ownAttacks()).toEqual([]);
-  for (const id of ["quick-attack", "combat-details"]) {
+  for (const id of ATTACK_SURFACES) {
     usePopoverStore.getState().openSurface({ id, content: null });
     expect(map.ownAttacks()).toEqual([aim]);
   }

@@ -21,7 +21,7 @@ import { createGameSyncObserver } from "@/sync/game-sync-observer";
 import { words } from "@/ui/design-system/kit/words";
 import { landOf, setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
 import { inFlight } from "@/hooks/store/use-actions-in-flight";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
+import { COMBAT_DETAILS_SURFACE, usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { campBeside, otherArmyAt, placeSite, SITE, SITE_TILE } from "@/ui/features/frontier/sites/site-fixture";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
@@ -233,13 +233,13 @@ describe("Blitz's attack preview for the selected army", () => {
       await act(async () => attackButton().click());
       expect(inFlight("army", ARMY)).toEqual({ order: "attack", target: ENEMY });
       expect(usePopoverStore.getState().surface).toBeNull();
-      const nextSurface = { id: "combat-details", content: null };
+      const nextSurface = { id: COMBAT_DETAILS_SURFACE, content: null };
       act(() => usePopoverStore.getState().openSurface(nextSurface));
       await act(async () => applied({ hash: "0x1", block: 9, status: "SUCCEEDED" }));
 
       expect(attack).toHaveBeenCalledWith(expect.objectContaining({ aggressor_id: ARMY, defender_id: ENEMY }));
       expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
-      expect(usePopoverStore.getState().surface?.id).toBe("combat-details");
+      expect(usePopoverStore.getState().surface?.id).toBe(COMBAT_DETAILS_SURFACE);
       expect(inFlight("army", ARMY)).toBeUndefined();
     },
   );

@@ -5,7 +5,7 @@ import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { HudActions, HudButton, HudIconButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
+import { COMBAT_DETAILS_SURFACE, usePopoverStore } from "@/hooks/store/use-popover-store";
 import { usePlayerDisplayName } from "@/hooks/use-player-profile";
 import { surfaceAnchorFrom } from "@/ui/design-system/molecules/popover";
 import {
@@ -279,7 +279,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
 
   const handleShowDetails = (event: MouseEvent<HTMLButtonElement>) => {
     openSurface({
-      id: "combat-details",
+      id: COMBAT_DETAILS_SURFACE,
       anchor: surfaceAnchorFrom(event.currentTarget),
       placement: "beside",
       content: (

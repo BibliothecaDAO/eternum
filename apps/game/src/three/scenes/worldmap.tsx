@@ -31,7 +31,7 @@ import { whenModelPreparationSettles } from "@/three/model-preparation";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { playUnitCommandSound, playUnitCommandSoundForWorldmapAction } from "@/audio/unit-command-audio";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
+import { ATTACK_SURFACES, QUICK_ATTACK_SURFACE, usePopoverStore } from "@/hooks/store/use-popover-store";
 import { runWithFrameWorkOwner } from "@/three/frame-work-owner";
 import { VERBOSE_LOGS_ENABLED, verboseLog } from "@/utils/dev-mode";
 import { formatReadableErrorForConsole } from "@/utils/error-message";
@@ -566,9 +566,6 @@ function resolveExploreClientLatencyPhase(stage: string | undefined): ClientActi
   if (stage === "explore_sign_send_started") return "sign_send_started";
   return undefined;
 }
-
-const QUICK_ATTACK_SURFACE = "quick-attack";
-const QUICK_ATTACK_SURFACES: ReadonlySet<string> = new Set([QUICK_ATTACK_SURFACE, "combat-details"]);
 
 /** An action path's contract hex, as the scene hex its helpers work in. */
 const sceneHexOf = (contractHex: HexPosition): HexPosition => {
@@ -7965,7 +7962,7 @@ export default class WorldmapScene extends WarpTravel {
 
   private attackTile(): HexPosition | null {
     const surface = usePopoverStore.getState().surface;
-    return surface && QUICK_ATTACK_SURFACES.has(surface.id) ? this.quickAttackTile : selectedArmyTarget();
+    return surface && ATTACK_SURFACES.has(surface.id) ? this.quickAttackTile : selectedArmyTarget();
   }
 
   private offeredAttack(): Aim | null {
