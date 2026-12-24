@@ -61,6 +61,7 @@ const inFightOrder = (slots: readonly DeepGarrisonSlot[]) => slots.toSorted((lef
 export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: FrameSpace): UiBox => {
   const { site, guard, picked } = view;
   const [, right, , left] = look.window.bodyPad;
+  const inner = width - left - right;
   return kitOf(look).frame({
     title: deepSiteName(site),
     iconUrl: iconUrl(faceOf(site).icon),
@@ -68,7 +69,7 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
     width,
     maxHeight: height,
     body: [
-      column(siteFacts(view, width - left - right, look), {
+      column(picked ? orderFacts(view, picked, inner, look) : siteFacts(view, inner, look), {
         gap: 8,
         element: {
           tag: "div",
@@ -85,22 +86,37 @@ export const deepSiteScreen = (view: DeepSiteView, { look, width, height }: Fram
   });
 };
 
+const orderFacts = (view: DeepSiteView, picked: DeepTransferView, inner: number, look: HudLook): UiChildren => {
+  const { guard, rates } = view;
+  const takenFrom =
+    picked.kind === "open" && guard.kind === "taken"
+      ? guard.slots.find(({ slot }) => slot === picked.takenFrom)
+      : undefined;
+  return [
+    takenFrom &&
+      row([guardTile(view, takenFrom, false, tileWidth(inner), look)], {
+        justify: "center",
+        element: { tag: "div", attributes: { "data-deep-guards": "" } },
+      }),
+    transferPart(picked, look),
+    guard.kind === "taken" && rates && dayEndLine(look),
+  ];
+};
+
 const siteFacts = (view: DeepSiteView, inner: number, look: HudLook): UiChildren => {
-  const { site, rates, guard, order, guarding, picked } = view;
+  const { site, rates, guard, order, guarding } = view;
   const takes = typeof order === "object" && order.kind === "attack" ? order.guard : undefined;
   const attacks = isAttacked(view);
-  const describes = !attacks && !picked;
   return [
     guard.kind === "taken" && holderLine(guard, look),
     rates && ratesOf(rates).length > 0 && rateStrip(rates, look),
-    describes && kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
-    describes && kitOf(look).rule(),
+    !attacks && kitOf(look).paragraph({ role: "label", parts: [placeWord(view), ` · ${faceOf(site).purpose}`] }),
+    !attacks && kitOf(look).rule(),
     fightPreview(view, look),
     losesArmy(view) && slotRestartLine(look),
     guard.kind === "beast" && !attacks && beastHead(view, guard, look),
     showsGuards(view) && guardTiles(view, inner, look),
     takes && takeGuardRow(takes, guarding, look),
-    picked && transferPart(picked, look),
     guard.kind === "taken" && (attacks ? takes && guarding.on : rates) && dayEndLine(look),
   ];
 };
@@ -251,10 +267,11 @@ const wantsGuards = (guard: DeepGuard): boolean =>
   guard.slots.length === 0 &&
   (guard.side === "own" || (guard.side === "ally" && guard.mayAdd));
 
+const tileWidth = (inner: number): number => Math.floor((inner - TILE_GAP * (SLOTS - 1)) / SLOTS);
+
 const guardTiles = (view: DeepSiteView, inner: number, look: HudLook): UiBox => {
   const { guard } = view;
   const { type, tone } = look;
-  const width = Math.floor((inner - TILE_GAP * (SLOTS - 1)) / SLOTS);
   return column(
     [
       !isOrderedToAttack(view) &&
@@ -263,7 +280,7 @@ const guardTiles = (view: DeepSiteView, inner: number, look: HudLook): UiBox => 
           align: "center",
           element: { tag: "div", attributes: { "data-deep-guards-head": "" } },
         }),
-      (!isAttacked(view) || guardsOn(guard) > 1) && row(tilesOf(view, width, look), { gap: TILE_GAP }),
+      (!isAttacked(view) || guardsOn(guard) > 1) && row(tilesOf(view, tileWidth(inner), look), { gap: TILE_GAP }),
       wantsGuards(guard) &&
         text(words.deep.undefendedLine, type.labelStrong, tone.warn, {
           align: "center",
@@ -285,14 +302,12 @@ const tilesOf = (view: DeepSiteView, width: number, look: HudLook): UiBox[] => {
   const free = FIGHT_SLOTS.filter((slot) => !held.some((each) => each.slot === slot));
   return [
     ...held.map((garrison) => guardTile(view, garrison, isOneOfMore && garrison === held[0], width, look)),
-    ...free
-      .toSorted((one, other) => Number(other === offered) - Number(one === offered))
-      .map((slot) => {
-        if (holdsOne) return emptyTile({ slot, width, face: "disabled", tip: words.deep.oneSlotPerPlayer }, look);
-        if (slot === offered)
-          return emptyTile({ slot, width, face: "add", tip: openTip(guard), press: () => pick("guard") }, look);
-        return emptyTile({ slot, width, face: "empty", tip: openTip(guard) }, look);
-      }),
+    ...free.map((slot) => {
+      if (holdsOne) return emptyTile({ slot, width, face: "disabled", tip: words.deep.oneSlotPerPlayer }, look);
+      if (slot === offered)
+        return emptyTile({ slot, width, face: "add", tip: openTip(guard), press: () => pick("guard") }, look);
+      return emptyTile({ slot, width, face: "empty", tip: openTip(guard) }, look);
+    }),
   ];
 };
 

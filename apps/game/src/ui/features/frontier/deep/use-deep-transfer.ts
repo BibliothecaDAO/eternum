@@ -35,6 +35,7 @@ export type DeepTransferView =
   | {
       kind: "open";
       want: DeepWant;
+      takenFrom: number | undefined;
       notices: readonly string[];
       oathFirst: { line: string; swear: () => void } | undefined;
       amount: { label: string; sent: number; most: number; choose: (count: number) => void };
@@ -201,6 +202,7 @@ const viewOf = ({
   return {
     kind: "open",
     want: picking.want,
+    takenFrom: isWithdrawing ? picking.slot : undefined,
     notices: [refusal, state.known ? null : words.transferTroops.waiting].filter((line) => line !== null),
     oathFirst: state.waiting ? oathFirst(transfer, isWithdrawing) : undefined,
     amount: { label: said.label, sent, most, choose: (amount) => change({ amount, refusal: null }) },
