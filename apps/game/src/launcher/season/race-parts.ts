@@ -20,7 +20,7 @@ import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { type AspectCardData, shareOf } from "@/ui/features/frontier/aspect/aspect-status-model";
 import type { BoonFace } from "@/ui/features/frontier/day/boon-face";
 
-import { rankedPortrait } from "../ranked-portrait";
+import { rankedPortrait, ROW_FACE } from "../ranked-portrait";
 import type { RosterRow, SeasonRace } from "./season-screen";
 
 export type RaceBoard = Pick<SeasonRace, "cards" | "board" | "roster" | "note" | "stands">;
@@ -42,10 +42,6 @@ const LEAST_RANK_ROOM = 26;
 const LIST_ROW = 45;
 const LIST_ROW_AROUND = 25;
 const CELL_GAP = 8;
-const FACE = {
-  phone: { ring: 26, room: 54, letters: 13 },
-  desktop: { ring: 28, room: 62, letters: 15 },
-} as const;
 const FACE_GAP = 4;
 const FIGURE_PICTURE = 24;
 const OWN_ROW = 50;
@@ -296,7 +292,7 @@ export const racePartsOf = (look: UiLook) => {
     if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
     if (roster.rows.length === 0) return [emptyState(art("leaderboard"), roster.empty, actions.whenEmpty)];
     const rankRoom = rankRoomOf(roster.rows);
-    const face = FACE[phone ? "phone" : "desktop"];
+    const face = ROW_FACE[phone ? "phone" : "desktop"];
     const nameRoom =
       width - LIST_SIDES[1] - LIST_SIDES[3] - LIST_ROW_AROUND - rankRoom - CELL_GAP - figuresRoom(roster.rows);
     const playerCell = (entry: RosterRow) => playerName(entry, face, nameRoom - face.room - FACE_GAP);
@@ -381,7 +377,7 @@ export const racePartsOf = (look: UiLook) => {
 
   const playerName = (
     { face, own, gloryRank }: RosterRow,
-    { ring, room, letters }: (typeof FACE)[keyof typeof FACE],
+    { ring, room, letters }: (typeof ROW_FACE)[keyof typeof ROW_FACE],
     nameRoom: number,
   ): UiBox => {
     const tint = own ? TONE.good : TONE.ink;

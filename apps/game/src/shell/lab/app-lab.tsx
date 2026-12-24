@@ -219,9 +219,10 @@ const labAspectRoster = (
   ownAspect: AspectId | null,
   own: HeraldPlayerStructure | null,
 ): HeraldAspectRoster => {
-  const rivals = Object.entries(LAB_PROFILES)
-    .filter(([, profile]) => profile.name !== null)
-    .map(([address]) => address);
+  const rivals = [
+    ...Object.keys(LAB_PROFILES).filter((address) => LAB_PROFILES[address]!.name !== null),
+    ...[...LAB_CHAT_PROFILES.keys()].map((account) => `0x${account.toString(16)}`),
+  ];
   const lead = LAB_ASPECT_LEAD_GLORY[aspectId];
   const realmIds = labRealmsForAspect(aspectId, total, own?.realm_id ?? null);
   const start = ((aspectId - 1) * 5) % Math.max(1, rivals.length);

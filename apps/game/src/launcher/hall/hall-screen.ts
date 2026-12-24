@@ -19,6 +19,7 @@ import {
   TONE,
   TYPE,
 } from "@/three/ui/ui-kit";
+import { sizeWithin } from "@/three/ui/ui-layout";
 import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -26,7 +27,7 @@ import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
 import { giftRow } from "../codes/gift-row";
-import { rankedPortrait } from "../ranked-portrait";
+import { rankedPortrait, ROW_FACE } from "../ranked-portrait";
 import { serviceFailure } from "../windows/service-failure";
 import { type GuestFrame, guestHallPlace, type HallFrame, hallRowsWidth, ownHallPlace } from "./hall-place";
 import type { HallTab } from "./hall-tabs";
@@ -50,7 +51,7 @@ const HEAD = {
   letters: { phone: 20, desktop: 23 },
 } as const;
 const ROW_ICON = 28;
-const FRIEND_FACE = { ring: 28, room: 62 };
+const FRIEND_ROW_GAPS = 38;
 const ARROW = 18;
 const ORDER_ICON = 20;
 
@@ -188,7 +189,7 @@ function pageBody(page: HallPage, links: HallLinks, screen: PlaceScreen): UiChil
     case "wallet":
       return walletBody(page.wallet, links);
     case "friends":
-      return friendsBody(page.friends, page.invite);
+      return friendsBody(page.friends, page.invite, screen);
   }
 }
 
@@ -460,7 +461,7 @@ const walletLine = (line: WalletLine): UiBox =>
     attributes: { [`data-${line.kind}`]: line.key },
   });
 
-const friendsBody = (view: HallFriendsView, invite: HallInvite): UiChildren => {
+const friendsBody = (view: HallFriendsView, invite: HallInvite, screen: PlaceScreen): UiChildren => {
   const isReading = (!view.friends && !view.retry) || invite.isMaking;
   if (isReading) return [loadingRows(words.referrals.friends)];
   return [
@@ -471,15 +472,15 @@ const friendsBody = (view: HallFriendsView, invite: HallInvite): UiChildren => {
       : text(words.referrals.reward, TYPE.strong, TONE.gold),
     ...inviteLines(invite),
     ...(view.leader ? leaderCodes(view.leader) : []),
-    ...friendRows(view),
+    ...friendRows(view, screen),
   ];
 };
 
-const friendRows = ({ friends, earned, retry }: HallFriendsView): UiChildren => {
+const friendRows = ({ friends, earned, retry }: HallFriendsView, screen: PlaceScreen): UiChildren => {
   if (!friends) return [retry && serviceFailure("friends", retry)];
   return [
     earned !== null && text(earned, TYPE.label, TONE.gold),
-    ...friends.map(friendRow),
+    ...friends.map((friend) => friendRow(friend, screen)),
     friends.length === 0 && lineAlone(words.referrals.noFriends),
   ];
 };
@@ -489,14 +490,19 @@ const leaderCodes = ({ codes, copying }: NonNullable<HallFriendsView["leader"]>)
   ...(copying.failed ? [notice({ tint: "bad", line: words.invite.copyFailed, urgent: true })] : []),
 ];
 
-const friendRow = ({ key, name: called, portraitUrl, gloryRank, isOnline, state, chat }: HallFriend): UiBox =>
-  hallRow({
+const friendRow = (friend: HallFriend, screen: PlaceScreen): UiBox => {
+  const { key, name: called, portraitUrl, gloryRank, isOnline, state, chat } = friend;
+  const face = ROW_FACE[screen.phone ? "phone" : "desktop"];
+  const toChat = button(words.chat.chat, chat);
+  const room = hallRowsWidth(screen) - face.room - sizeWithin(toChat, Infinity).width - FRIEND_ROW_GAPS;
+  return hallRow({
     key,
-    lead: [rankedPortrait({ portraitUrl, own: false, rank: gloryRank }, FRIEND_FACE)],
-    title: called,
+    lead: [rankedPortrait({ portraitUrl, own: false, rank: gloryRank }, face)],
+    title: name({ name: called, room, most: face.letters, tint: TONE.ink }),
     detail: isOnline
       ? text(`${words.hall.online} · ${words.referrals.states[state]}`, TYPE.label, TONE.good, { lines: 1 })
       : words.referrals.states[state],
-    controls: [button(words.chat.chat, chat)],
+    controls: [toChat],
     attributes: { "data-friend-state": state, ...(isOnline && { "data-friend-online": "" }) },
   });
+};

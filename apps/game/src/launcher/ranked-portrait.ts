@@ -15,6 +15,11 @@ interface RingRoom {
 
 export const CHAT_FACE: RingRoom = { ring: 32, room: 60 };
 
+export const ROW_FACE = {
+  phone: { ring: 26, room: 54, letters: 13 },
+  desktop: { ring: 28, room: 62, letters: 15 },
+} as const;
+
 export const rankedPortrait = (
   { portraitUrl, own, rank }: RankedPlayer,
   { ring, room }: RingRoom,
