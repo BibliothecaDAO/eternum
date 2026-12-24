@@ -351,13 +351,13 @@ describe("the build sheet", () => {
     const { store, realm } = realmBoard();
     labor(store, 10_000n);
     const pressedOn = (sheet: ReturnType<typeof open>) => namesIn(sheet.host, '[aria-pressed="true"]');
-    useUIStore.setState({ firstBuild: BuildingType.ResourceKnightT1 });
+    useUIStore.setState({ wantedBuild: BuildingType.ResourceKnightT1 });
     const first = open(store, realm);
     expect(pressedOn(first)).toEqual(["Barracks"]);
     act(() => first.card("Farm").click());
     expect(pressedOn(first)).toEqual(["Farm"]);
     first.close();
-    useUIStore.setState({ firstBuild: null });
+    useUIStore.setState({ wantedBuild: null });
     const later = open(store, realm);
     expect(pressedOn(later)).toEqual([]);
     expect(later.build()).toBeUndefined();

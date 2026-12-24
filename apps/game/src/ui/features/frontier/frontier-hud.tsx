@@ -34,7 +34,7 @@ import { selectLayer, useMapLayers } from "./hud/map-layers";
 import { AchievementsSheet } from "./achievements/achievements-sheet";
 import { CartSheet } from "./cart/cart-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy, usePlaceChangeClosesSurface } from "./hud/one-panel";
-import { useFirstBuild, useMarkFirstBuild } from "./build/first-build";
+import { RealmCalls } from "./build/realm-calls";
 import { HudBands } from "./hud/hud-bands";
 import { MatchShop } from "./shop/match-shop";
 import { ShopOpener } from "./shop/shop-opener";
@@ -127,8 +127,6 @@ function FrontierHudBodyView({
   // A tap on the board names the realm the board draws, so its cards read that realm: on a visit, the visited one's.
   // A card's way to Research may name the node it opens on (the castle's own research, a building's gate).
   const [researchPick, setResearchPick] = useState<string | undefined>();
-  // The realm's first build: its board lights a plot for it and the build sheet opens on it; a visit marks none.
-  useMarkFirstBuild(useFirstBuild(visit ? null : realm));
   const card = useSelectionCard({
     realm: shown,
     onResearch: (node) => {
@@ -247,6 +245,7 @@ function FrontierHudBodyView({
       {railSheet}
       {realm && <DayDone rules={rules} realm={realm} visiting={Boolean(visit)} lessonOwed={opening.lessonOwed} />}
       <BuildingsInFlight />
+      <RealmCalls realm={own} />
       <FrontierOathPick realm={realm} />
       <VictoryBurst />
       <DeepAttackHeadlines />
