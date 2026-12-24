@@ -4,6 +4,7 @@ import { getNeighborHexes, type HexPosition, RESOURCE_PRECISION_BIGINT, TroopTyp
 
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
+import { spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 import { foundSpire } from "@/ui/features/frontier/spire-fixture";
 import { siteAt } from "./after-battle-scenario";
 import { firstWinScenario } from "./first-win-scenario";
@@ -22,7 +23,7 @@ export const firstTenScenario = (): LabScenario => {
   const answers: Record<string, LabScenario["answer"]> = {
     Explore: (command, chain, now) => {
       const revealed = firstWin.answer(command, chain, now);
-      return [...(isSpireNext(chain) ? raiseTheSpire(revealed, chain, now) : revealed), oneMoreTile(chain, now)];
+      return [...(isSpireNext(chain) ? raiseTheSpire(revealed, chain, now) : revealed), ...oneMoreTile(chain, now)];
     },
     ClaimDailyQuest: (command, chain, now) => collectTheQuest(command, chain, now, firstWin.player),
     EnterDepth: (command, chain, now) => {
@@ -42,21 +43,28 @@ const isSpireNext = (chain: NativeFactStore): boolean =>
 
 const raiseTheSpire = (revealed: LabFact[], chain: NativeFactStore, now: number): LabFact[] => {
   const { col, row } = revealed[0]!.value as HexPosition;
+  const lore = spireLoreFact();
   return [
     ...revealed.filter(({ model }) => model !== "TileOccupancy"),
+    { ...lore, key: chain.wireKeyOf("RealmResearch", lore.value as never) ?? lore.key },
     spireTile("0xef0", { col, row }, SURFACE_SPIRE),
     foundSpire(chain, 0, { col, row }, now),
   ];
 };
 
-const oneMoreTile = (chain: NativeFactStore, now: number): LabFact => {
+const oneMoreTile = (chain: NativeFactStore, now: number): LabFact[] => {
   const { day, reading } = readDailyQuest(chain, 1, 7, now)!;
-  const progress = Number(chain.get("QuestProgress", { game_id: 1, home: 7n, day })?.progress ?? 0) + 1;
-  return {
-    model: "QuestProgress",
-    key: "0xa71",
-    value: wire({ game_id: 1, home: 7, day, progress, completed_level: progress >= reading.known!.target ? 1 : 0 }),
-  };
+  const held = chain.get("QuestProgress", { game_id: 1, home: 7n, day });
+  if (held?.completed_level) return [];
+  const progress = Number(held?.progress ?? 0) + 1;
+  const completed_level = progress >= reading.known!.target ? 1 : 0;
+  return [
+    {
+      model: "QuestProgress",
+      key: "0xa71",
+      value: wire({ game_id: 1, home: 7, day, progress, completed_level }),
+    },
+  ];
 };
 
 const whereItLanded = (command: LabCommand, landed: LabFact[]): HexPosition =>

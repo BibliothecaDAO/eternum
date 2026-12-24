@@ -1,12 +1,16 @@
 import {
+  BARRACKS,
   BUILD_BARRACKS_STEP,
+  HUD_WORDS,
   LAB_CHAIN_LENGTH,
   MERGE_STATE,
   NEIGHBOUR_RING,
+  SHEET_NAME,
   VEIL,
   armyEntered,
   armyOnScreen,
   attackFromTheSiteCard,
+  buildOnAnOpenPlot,
   cameraAtRest,
   claimTheDailyQuest,
   deployFromTheDock,
@@ -241,6 +245,21 @@ const FIRST_WIN_STEPS = [
 const SPIRE_FOUND = `JSON.stringify((window.__labChain?.sent ?? []).some(({ answered }) => answered.some(({ model }) => model === "ExpeditionSpire")))`;
 const BOSS_LINE = `JSON.stringify(document.querySelector("[data-tutorial-dock] [data-tutorial-sight]")?.textContent ?? null)`;
 
+const CLOSE_THE_QUEST = `(() => { document.querySelector('[data-daily-quest] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`;
+
+async function buildAndWatchTheSheet({ browser, extraScreenshot }) {
+  const { offers: _, ...built } = await buildOnAnOpenPlot({ browser }, BARRACKS);
+  const lesson = await lessonIs(browser, "barracks", "completed");
+  const sheetAfter = await readUntil(() => browser.read(SHEET_NAME), Boolean, QUIET_MS);
+  extraScreenshot("after-barracks");
+  return { ...built, lesson, sheetAfter };
+}
+
+const barracksClosedItsSheet = ({ played }) =>
+  played.lesson?.status === "completed" && played.sheetAfter === null
+    ? completed(played)
+    : failed("the lesson must end with the Barracks built and no sheet left open", played);
+
 const lessonShownAs =
   (moment) =>
   ({ played }) =>
@@ -256,6 +275,7 @@ async function claimTheQuestOfItsLesson(context) {
   const { lesson } = await readTheLesson(context, "daily-quest");
   const claim = await claimTheDailyQuest(context);
   const done = await readTheLesson(context, "daily-quest", "completed");
+  context.browser.read(CLOSE_THE_QUEST);
   return { lesson, claim, done: done.lesson };
 }
 
@@ -303,7 +323,9 @@ const sendsNobodyToTheBoss = ({ played }) =>
     : failed("the first castle's lesson must say what grows an army, and send none at the boss", played);
 
 const FIRST_TEN_STEPS = [
-  ...FIRST_WIN_STEPS.filter(({ name }) => name !== "next"),
+  ...FIRST_WIN_STEPS.filter(({ name }) => name !== "next").map((step) =>
+    step === BUILD_BARRACKS_STEP ? { ...step, play: buildAndWatchTheSheet, verify: barracksClosedItsSheet } : step,
+  ),
   { name: "claim-the-quest", play: claimTheQuestOfItsLesson, watchMs: 0, verify: questClaimed },
   { name: "find-the-spire", play: exploreToTheSpire, watchMs: 0, verify: lessonShownAs("spire") },
   { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffers(VEIL) },

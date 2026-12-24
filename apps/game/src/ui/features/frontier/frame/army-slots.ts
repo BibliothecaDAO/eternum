@@ -133,16 +133,18 @@ const tokenBox = (
   inside: readonly (UiNode | false | undefined)[],
   slot: SlotFrame,
   width: number,
-): UiBox =>
-  kitOf(look).panel({
+): UiBox => {
+  const plated = slot.chosen || slot.lit;
+  return kitOf(look).panel({
     ...framedSlot(slot),
     face: slot.chosen ? "quiet" : slot.lit ? "primary" : "cell",
     width,
-    gap: slot.chosen ? 2 : 4,
-    pad: slot.chosen ? [4, 0, 10, 0] : [4, 0, 4, 0],
+    gap: plated ? 2 : 4,
+    pad: plated ? [4, 0, 10, 0] : [4, 0, 4, 0],
     align: "center",
     body: inside,
   });
+};
 
 const armyToken = (look: HudLook, army: ArmyView, width: number): UiBox => {
   const { type, tone } = look;
