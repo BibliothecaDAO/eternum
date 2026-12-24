@@ -6,7 +6,7 @@ import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-me
 import { words } from "@/ui/design-system/kit/words";
 import { invitedFirst, type AspectOffer } from "@/ui/features/game-entry/aspect-offer";
 
-const SIZE = { phone: { sign: 48, most: 78, gap: 5 }, desktop: { sign: 60, most: 96, gap: 8 } } as const;
+const SIZE = { phone: { sign: 48, most: 78, gap: 4 }, desktop: { sign: 60, most: 96, gap: 8 } } as const;
 const ORDER_SIGN = 18;
 
 export interface AspectChoice {
@@ -55,7 +55,7 @@ export const aspectRow = (
 
 const membersLine = (count: number): UiBox =>
   row([image(iconUrl("person"), 14), text(formatAmount(count), TYPE.label, TONE.ink)], {
-    gap: 3,
+    gap: 4,
     align: "center",
     justify: "center",
   });

@@ -142,7 +142,7 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
         ],
         {
           width,
-          pad: [phone ? 68 : 24, 0, 0, 0],
+          pad: [phone ? 64 : 24, 0, 0, 0],
           justify: "center",
         },
       ),
