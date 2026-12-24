@@ -132,7 +132,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       sealed,
       stores,
       fragments: own ? fragments : null,
-      openStore: openStore ?? undefined,
+      openStore: storeFacts?.line.kind,
       onStore: own
         ? (kind: StoreKind) => {
             if (isCardStore(kind)) setOpenStore(openStore === kind ? null : kind);
