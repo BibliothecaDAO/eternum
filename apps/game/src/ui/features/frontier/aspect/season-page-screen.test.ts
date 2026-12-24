@@ -32,7 +32,7 @@ const rosterRow = (rank: number, glory: string, over: Partial<RosterRow> = {}): 
   aspect: 1,
   owner: `0x${rank}`,
   own: false,
-  gloryTier: undefined,
+  gloryRank: undefined,
   figures: [{ icon: "victory", value: glory, label: words.aspectPage.glory }],
   face: { name: `Lord${rank}`, state: "named", portraitUrl: null },
   ...over,

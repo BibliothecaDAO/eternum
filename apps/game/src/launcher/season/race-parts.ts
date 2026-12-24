@@ -13,12 +13,14 @@ import {
   type UiNode,
   unseen,
 } from "@/three/ui/ui-node";
+import { textWidth } from "@/three/ui/ui-type";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { writtenPlayerName } from "@/ui/design-system/kit/written-player-name";
 import { type AspectCardData, shareOf } from "@/ui/features/frontier/aspect/aspect-status-model";
 import type { BoonFace } from "@/ui/features/frontier/day/boon-face";
 
+import { rankedPortrait } from "../ranked-portrait";
 import type { RosterRow, SeasonRace } from "./season-screen";
 
 export type RaceBoard = Pick<SeasonRace, "cards" | "board" | "roster" | "note" | "stands">;
@@ -30,13 +32,22 @@ interface RaceActions {
 
 interface BoardRoom {
   phone: boolean;
+  width: number;
   height?: number;
   head?: UiBox;
 }
 
 const RANK_WIDTH = 36;
 const LEAST_RANK_ROOM = 26;
-const LIST_ROW = 42;
+const LIST_ROW = 45;
+const LIST_ROW_AROUND = 25;
+const CELL_GAP = 8;
+const FACE = {
+  phone: { ring: 26, room: 54, letters: 13 },
+  desktop: { ring: 28, room: 62, letters: 15 },
+} as const;
+const FACE_GAP = 4;
+const FIGURE_PICTURE = 24;
 const OWN_ROW = 50;
 const BOARD_GAP = 12;
 const LIST_SIDES: UiInsets = [0, 16, 0, 5];
@@ -257,7 +268,12 @@ export const racePartsOf = (look: UiLook) => {
       iconUrl: art("leaderboard"),
       flush: true,
       attributes: { "data-roster": String(race.board) },
-      body: [column(boardInside(race, actions, { head, ...room }), { gap: BOARD_GAP, pad: CARD_SIDES })],
+      body: [
+        column(boardInside(race, actions, { head, ...room, width: room.width - CARD_SIDES[1] - CARD_SIDES[3] }), {
+          gap: BOARD_GAP,
+          pad: CARD_SIDES,
+        }),
+      ],
     });
   };
 
@@ -274,12 +290,16 @@ export const racePartsOf = (look: UiLook) => {
   function rosterParts(
     { board, roster, stands }: RaceBoard,
     actions: RaceActions,
-    { phone, height }: BoardRoom,
+    { phone, width, height }: BoardRoom,
   ): UiNode[] {
     if (roster.state === "failed") return [failed(words.seasonError, roster.retry)];
     if (roster.state === "loading") return [loadingRows(words.homeStep.loading)];
     if (roster.rows.length === 0) return [emptyState(art("leaderboard"), roster.empty, actions.whenEmpty)];
     const rankRoom = rankRoomOf(roster.rows);
+    const face = FACE[phone ? "phone" : "desktop"];
+    const nameRoom =
+      width - LIST_SIDES[1] - LIST_SIDES[3] - LIST_ROW_AROUND - rankRoom - CELL_GAP - figuresRoom(roster.rows);
+    const playerCell = (entry: RosterRow) => playerName(entry, face, nameRoom - face.room - FACE_GAP);
     const own = roster.rows.find((entry) => entry.own);
     const forList = height === undefined || !own ? height : height - OWN_ROW - BOARD_GAP;
     return [
@@ -301,7 +321,7 @@ export const racePartsOf = (look: UiLook) => {
             rowOf: (entry) => ({
               key: entry.key,
               lead: [rankCell(entry.rank, rankRoom)],
-              title: playerName(entry),
+              title: playerCell(entry),
               press: entry.open,
             }),
             visibleRows: rowsInSight(phone, forList),
@@ -309,11 +329,11 @@ export const racePartsOf = (look: UiLook) => {
         ],
         { pad: LIST_SIDES },
       ),
-      ...(own ? [ownRow(own, rankRoom)] : []),
+      ...(own ? [ownRow(own, rankCell(own.rank, rankRoom), playerCell(own))] : []),
     ];
   }
 
-  const ownRow = (entry: RosterRow, rankRoom: number): UiBox =>
+  const ownRow = (entry: RosterRow, rank: UiBox, player: UiBox): UiBox =>
     panel({
       face: "button",
       height: OWN_ROW,
@@ -323,13 +343,13 @@ export const racePartsOf = (look: UiLook) => {
       body: [
         row(
           [
-            rankCell(entry.rank, rankRoom),
-            playerName(entry),
+            rank,
+            player,
             ...entry.figures.map(({ value, label }) =>
               row([text(value, TYPE.strong, TONE.gold), unseen(label, TYPE.label)]),
             ),
           ],
-          { height: OWN_ROW, gap: 8, align: "center" },
+          { height: OWN_ROW, gap: CELL_GAP, align: "center" },
         ),
       ],
     });
@@ -353,15 +373,28 @@ export const racePartsOf = (look: UiLook) => {
     return row([shown], { width: RANK_WIDTH, justify: "center" });
   };
 
-  const playerName = ({ face, own, gloryTier }: RosterRow): UiBox =>
-    name({
-      grow: 1,
-      own,
-      tint: own ? "good" : "ink",
-      portraitUrl: face.portraitUrl,
-      glory: gloryTier,
-      ...writtenPlayerName({ state: face.state, text: face.name }),
-    });
+  const figuresRoom = (rows: readonly RosterRow[]): number =>
+    (rows[0]?.figures ?? []).reduce((sum, _, at) => {
+      const widest = Math.max(...rows.map(({ figures }) => textWidth(figures[at]!.value, TYPE.strong)));
+      return sum + CELL_GAP + Math.ceil(widest) + (rows[0]!.figures.length > 1 ? FIGURE_PICTURE : 0);
+    }, 0);
+
+  const playerName = (
+    { face, own, gloryRank }: RosterRow,
+    { ring, room, letters }: (typeof FACE)[keyof typeof FACE],
+    nameRoom: number,
+  ): UiBox => {
+    const tint = own ? TONE.good : TONE.ink;
+    return row(
+      [
+        rankedPortrait({ portraitUrl: face.portraitUrl, own, rank: gloryRank }, { ring, room }),
+        face.state === "named"
+          ? name({ name: face.name, room: nameRoom, most: letters, tint })
+          : name({ ...writtenPlayerName({ state: face.state, text: face.name }) }),
+      ],
+      { gap: FACE_GAP, align: "center", grow: 1 },
+    );
+  };
 
   return {
     aspectTone,

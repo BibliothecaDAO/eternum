@@ -78,6 +78,8 @@ const panelRoom = ({ width: across, phone }: PlaceScreen) => {
   return { side, width: Math.min(width, across - side * 2), tallest };
 };
 
+export const hallRowsWidth = (screen: PlaceScreen): number => panelRoom(screen).width - INSIDE.side * 2;
+
 export const ownHallPlace = (
   shown: HallPanel,
   plates: Parameters<typeof tabs<string>>[0] | null,

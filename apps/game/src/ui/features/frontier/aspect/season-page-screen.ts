@@ -33,6 +33,9 @@ interface SeasonPageActions {
 }
 
 const WIDE_PAGE = 720;
+const FRAME_SIDES = 48;
+const BESIDE_RACE = 16;
+const BOARD_SHARE = 1.4 / 2.4;
 const LOADING_ROWS = 6;
 const MOST_UNNAMED_ROWS = 3;
 
@@ -74,11 +77,13 @@ const raceBody = (view: SeasonRacePage, actions: SeasonPageActions, wide: boolea
     ],
     { gap: 12, grow: wide ? 1 : undefined },
   );
-  const board = column([gloryBoard(view, actions, { phone: !wide }), ...unnamedRows(view, space)], {
+  const inside = space.width - FRAME_SIDES;
+  const width = wide ? Math.floor((inside - BESIDE_RACE) * BOARD_SHARE) : inside;
+  const board = column([gloryBoard(view, actions, { phone: !wide, width }), ...unnamedRows(view, space)], {
     gap: 8,
-    grow: wide ? 1.4 : undefined,
+    width,
   });
-  return [wide ? row([race, board], { gap: 16, align: "start" }) : column([race, board], { gap: 12 })];
+  return [wide ? row([race, board], { gap: BESIDE_RACE, align: "start" }) : column([race, board], { gap: 12 })];
 };
 
 const resultLine = ({ winner }: { winner: string | null }, { look }: FrameSpace): UiBox =>

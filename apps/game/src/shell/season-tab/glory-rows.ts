@@ -1,6 +1,10 @@
 import { compareAspectMembers, gloryAmount, type RaceMemberRow } from "@bibliothecadao/eternum/game-client";
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
-import { formatAmount, type AspectId, type GloryTier, gloryTierOf } from "@bibliothecadao/types";
+import { formatAmount, type AspectId } from "@bibliothecadao/types";
+
+import type { Rank } from "@/three/ui/parts/ranked-face";
+
+import { gloryRankOf } from "../glory-rank";
 
 type RosterMember = Omit<HeraldAspectRosterMember, "owner" | "realm_id"> & {
   owner: string | null;
@@ -18,7 +22,7 @@ export interface GloryRow {
   rank: number;
   aspect?: AspectId;
   owner: string;
-  gloryTier: GloryTier | undefined;
+  gloryRank: Rank | undefined;
   own: boolean;
   glory: string;
 }
@@ -27,6 +31,7 @@ export interface GloryIdentity {
   owner: string;
   realm_id: number;
   ancient_seal: boolean;
+  eternal_glory?: string;
 }
 
 export const globalPlaces = (aspects: readonly { members: readonly RaceMemberRow[] }[]): ReadonlyMap<bigint, number> =>
@@ -84,7 +89,7 @@ export const gloryRowOf = (
     rank,
     aspect,
     owner: member.owner,
-    gloryTier: gloryTierOf(member.eternal_glory),
+    gloryRank: gloryRankOf(member.eternal_glory),
     own,
     glory: formatAmount(gloryAmount(member.glory)),
   };

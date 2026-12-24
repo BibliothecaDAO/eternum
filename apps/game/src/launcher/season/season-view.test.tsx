@@ -141,6 +141,7 @@ reads.board = BOARD_WAITING;
 reads.settled = NO_HISTORY;
 vi.spyOn(console, "error").mockImplementation(() => undefined);
 
+import { ringsIn } from "@/testing/rings-in";
 import { buttonSaying, leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
 
 import { archivedSeason } from "@/shell/season-tab/archive/archive";
@@ -334,7 +335,7 @@ it("with no season live, keeps Season 1's standings and the seasons before it", 
   }
 });
 
-it("frames the names on a Glory board by eternal Glory, whatever the season's, and none below the first tier", async () => {
+it("rings the pictures on a Glory board by eternal Glory, whatever the season's, and none below the first tier", async () => {
   openShard();
   const members = [
     { rank: 1, owner: "0x510f", realm: 1, glory: 32_000, eternal: 999n },
@@ -349,11 +350,7 @@ it("frames the names on a Glory board by eternal Glory, whatever the season's, a
     await openBoard(container);
     const rows = () => [...container.querySelectorAll('[data-roster="0"] ol > li')];
     await vi.waitFor(() => expect(rows()).toHaveLength(3));
-    expect(rows().map((row) => row.querySelector("[data-glory-tier]")?.getAttribute("data-glory-tier"))).toEqual([
-      undefined,
-      "silver",
-      undefined,
-    ]);
+    expect(rows().map(ringsIn)).toEqual([[], ["silver"], []]);
   } finally {
     await unmount();
   }

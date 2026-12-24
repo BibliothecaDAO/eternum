@@ -112,7 +112,7 @@ export const useBoardOnlySeason = (season: DirectoryGame | null): SeasonRace | n
       rank: entry.rank,
       aspect: orderAspect(entry.order),
       owner: entry.address,
-      gloryTier: undefined,
+      gloryRank: undefined,
       own: entry === own,
       figures: boardFigures(entry, standings.prize && (seasonPrizeOf(standings, entry.address) ?? 0)),
       face: faceOf(names, entry.address),

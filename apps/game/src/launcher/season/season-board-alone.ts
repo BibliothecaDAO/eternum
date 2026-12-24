@@ -37,7 +37,7 @@ export const boardAlone = (race: SeasonRace, doors: RaceDoors, screen: PlaceScre
   const width = Math.min(WIDEST, screen.width - side * 2);
   const top = room.top + STATUS_ROOM;
   const forRows = room.foot - top - AROUND_THE_ROWS - (race.result ? OWN_ROW : 0);
-  const board = gloryBoard(race, { chooseBoard: doors.openBoard }, { phone: screen.phone, height: forRows });
+  const board = gloryBoard(race, { chooseBoard: doors.openBoard }, { phone: screen.phone, width, height: forRows });
   return [
     column(
       [

@@ -34,12 +34,13 @@ const boardWindow = (race: SeasonRace, chooseBoard: (board: SeasonRace["board"])
           line: shown ? undefined : playersOf(race),
           close,
           attributes: { "data-roster": String(race.board) },
-          body: () =>
+          body: (inside) =>
             boardInside(
               race,
               { chooseBoard },
               {
                 phone,
+                width: inside,
                 head: shown && aspectHead(shown),
                 height: boardHeight(size) - AROUND_THE_ROWS - (shown ? HEAD : 0),
               },

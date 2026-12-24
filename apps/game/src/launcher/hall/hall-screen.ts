@@ -20,16 +20,16 @@ import {
   TONE,
   TYPE,
 } from "@/three/ui/ui-kit";
-import { APP_LOOK } from "@/three/ui/ui-look";
-import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { words } from "@/ui/design-system/kit/words";
 
 import { giftRow } from "../codes/gift-row";
+import { rankedPortrait } from "../ranked-portrait";
 import { serviceFailure } from "../windows/service-failure";
-import { type GuestFrame, guestHallPlace, type HallFrame, ownHallPlace } from "./hall-place";
+import { type GuestFrame, guestHallPlace, type HallFrame, hallRowsWidth, ownHallPlace } from "./hall-place";
 import type { HallTab } from "./hall-tabs";
 import { inviteLines } from "./invite-lines";
 import type { HallFriend, HallFriendsView } from "./use-hall-friends";
@@ -41,11 +41,10 @@ import type { HallPlayer, HeldRealmsView } from "./use-hall-you";
 
 const GAP = 10;
 const FOOT_WIDTH = { wide: 240, code: 200 } as const;
-const RING = 62;
 const HEAD = {
-  height: 104,
   above: 22,
-  face: 122,
+  below: 20,
+  portrait: { ring: 62, room: 122 },
   gap: 8,
   sign: 40,
   seal: 20,
@@ -96,7 +95,7 @@ export const hallScreen = (
   screen: PlaceScreen,
 ): UiBox =>
   ownHallPlace(
-    { shown: page.tab, rows: pageBody(page, links), foot: pageAction(page, links) },
+    { shown: page.tab, rows: pageBody(page, links, screen), foot: pageAction(page, links) },
     hallPlates(page.tab, tabsOf, screen.phone),
     frame,
     screen,
@@ -119,7 +118,7 @@ export const guestHall = (
   guestHallPlace(
     {
       shown: "guest",
-      rows: [...youBody(player, null, links), ...winsBody(wins, false, links)],
+      rows: [...youBody(player, null, links, screen), ...winsBody(wins, false, links)],
       foot: guest && guestActions(guest),
     },
     frame,
@@ -181,10 +180,10 @@ const tabBadge = (tab: HallTab, online: number, prizeWaits: boolean) => {
   return undefined;
 };
 
-function pageBody(page: HallPage, links: HallLinks): UiChildren {
+function pageBody(page: HallPage, links: HallLinks, screen: PlaceScreen): UiChildren {
   switch (page.tab) {
     case "you":
-      return youBody(page.player, page.realms, links);
+      return youBody(page.player, page.realms, links, screen);
     case "wins":
       return winsBody(page.wins, page.own, links);
     case "wallet":
@@ -207,8 +206,13 @@ function pageAction(page: HallPage, { askCode, sendLords, createRealm }: HallLin
 
 const seasonsRealm = ({ own }: HallPlayer): string => (own ? words.hall.thisSeason : words.hall.theirSeason);
 
-const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallLinks): UiChildren => [
-  playerHead(player),
+const youBody = (
+  player: HallPlayer,
+  realms: HeldRealmsView | null,
+  links: HallLinks,
+  screen: PlaceScreen,
+): UiChildren => [
+  playerHead(player, screen),
   player.endedSeason !== null && text(player.endedSeason, TYPE.strong, TONE.gold, { align: "center" }),
   (player.place !== null || player.glory !== null) &&
     row(
@@ -250,18 +254,15 @@ const youBody = (player: HallPlayer, realms: HeldRealmsView | null, links: HallL
   ),
 ];
 
-const playerHead = (player: HallPlayer, { width, phone }: HeadRoom): UiBox => {
+const playerHead = (player: HallPlayer, screen: PlaceScreen): UiBox => {
   const { aspect, sealed, gloryRank } = player;
-  const written = width - HEAD.face - HEAD.gap - (aspect === null ? 0 : HEAD.sign + HEAD.gap);
+  const written = hallRowsWidth(screen) - HEAD.portrait.room - HEAD.gap - (aspect === null ? 0 : HEAD.sign + HEAD.gap);
   return row(
     [
-      row([portrait(player.portraitUrl, player.own, RING, { rank: gloryRank, room: HEAD.face })], {
-        width: HEAD.face,
-        justify: "center",
-      }),
+      rankedPortrait({ portraitUrl: player.portraitUrl, own: player.own, rank: gloryRank }, HEAD.portrait),
       column(
         [
-          row([headName(player, written - (sealed ? HEAD.seal + HEAD.gap : 0), phone), sealed && sealMark()], {
+          row([headName(player, written - (sealed ? HEAD.seal + HEAD.gap : 0), screen.phone), sealed && sealMark()], {
             gap: HEAD.gap,
             align: "center",
             element: { tag: "h2", attributes: { "data-player-name": "" } },
@@ -271,9 +272,9 @@ const playerHead = (player: HallPlayer, { width, phone }: HeadRoom): UiBox => {
         ],
         { gap: 4, grow: 1 },
       ),
-      aspect !== null && icon(iconUrl(aspectMeaning(aspect)), HEAD.sign, { label: aspectName(aspect) }),
+      aspect !== null && spokenPicture(iconUrl(aspectMeaning(aspect)), HEAD.sign, aspectName(aspect)),
     ],
-    { minHeight: HEAD.height, gap: HEAD.gap, pad: [HEAD.above, 0, 0, 0], align: "center" },
+    { gap: HEAD.gap, pad: [HEAD.above, 0, HEAD.below, 0], align: "center" },
   );
 };
 
@@ -288,7 +289,13 @@ const headName = ({ name: called, own }: HallPlayer, room: number, phone: boolea
         titled: true,
       });
 
-const sealMark = (): UiNode => icon(iconUrl("final-seal"), HEAD.seal, { label: words.shop.sealHolder });
+const spokenPicture = (url: string, size: number, label: string, attributes: Record<string, string> = {}): UiNode => ({
+  ...image(url, size),
+  element: { tag: "span", label, attributes: { role: "img", ...attributes } },
+});
+
+const sealMark = (): UiNode =>
+  spokenPicture(iconUrl("final-seal"), HEAD.seal, words.shop.sealHolder, { "data-seal-holder": "" });
 
 const orderLine = ({ orderId, orderName }: NonNullable<HallPlayer["order"]>): UiBox =>
   row([icon(iconUrl(orderMeaning(orderId)), ORDER_ICON), text(orderName, TYPE.label, TONE.ink, { lines: 1 })], {

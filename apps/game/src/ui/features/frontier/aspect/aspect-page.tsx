@@ -152,6 +152,7 @@ const identityIn = (store: NativeFactStore, gameId: number, served: ReturnType<t
           owner: `0x${held.owner.toString(16)}`,
           realm_id: Number(held.metadata.realm_id),
           ancient_seal: readSealHolder(store, gameId, held.owner),
+          eternal_glory: named.get(realm.toString())?.eternal_glory,
         }
       : (named.get(realm.toString()) ?? null);
   };

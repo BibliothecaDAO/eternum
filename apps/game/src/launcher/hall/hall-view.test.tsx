@@ -60,6 +60,7 @@ import { linkWalletHref, PROFILE_PATH, WALLET_PATH } from "@/shell/profile/setti
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { purchaseSummary } from "@/shell/shop/fragment-payment";
 import { useConnectStore } from "@/shell/sign-in/connect";
+import { ringsIn } from "@/testing/rings-in";
 import {
   buttonSaying,
   dialogIn,
@@ -708,9 +709,7 @@ it("shows another player's Order from the running season", async () => {
   expect(page.textContent).toContain(words.hall.theirSeason);
 });
 
-it("frames the player's name by their eternal Glory, their own and another's, and never one that is not known", async () => {
-  const tierOf = (page: Element) =>
-    page.querySelector("[data-player-name] [data-glory-tier]")?.getAttribute("data-glory-tier");
+it("rings the player's picture by their eternal Glory, their own and another's, and never one that is not known", async () => {
   reads.games = [
     {
       ...LIVE_SEASON,
@@ -718,21 +717,21 @@ it("frames the player's name by their eternal Glory, their own and another's, an
     },
   ];
   const own = await openHall();
-  await settled(() => expect(tierOf(own.page)).toBe("gold"));
+  await settled(() => expect(ringsIn(own.page)).toEqual(["gold"]));
   await own.leave();
   const member = { owner: "0x111", realm_id: 1, glory: "0", ancient_seal: false };
   reads.rosters = [{ data: { members: [{ ...member, eternal_glory: "150000000000000" }] } }];
   const other = await openHall("/p/qc7af5");
-  await settled(() => expect(tierOf(other.page)).toBe("legend"));
+  await settled(() => expect(ringsIn(other.page)).toEqual(["legend"]));
   await other.leave();
   reads.rosters = [{ data: { members: [member] } }];
   const unknown = await openHall("/p/qc7af5");
   await settled(() => expect(unknown.page.textContent).toContain(canonicalRealm(1).name));
-  expect(unknown.page.querySelectorAll("[data-glory-tier]")).toHaveLength(0);
+  expect(ringsIn(unknown.page)).toEqual([]);
   await unknown.leave();
   reads.games = reads.games.map((game) => ({ ...game, status: "Settled" }));
   const betweenSeasons = await openHall();
-  await settled(() => expect(tierOf(betweenSeasons.page)).toBe("gold"));
+  await settled(() => expect(ringsIn(betweenSeasons.page)).toEqual(["gold"]));
 });
 
 it("puts the Shop before sending LORDS out, and names the backup wallet with the way to remove it", async () => {
