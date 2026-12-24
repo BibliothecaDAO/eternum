@@ -367,20 +367,42 @@ export function questRewardOverflow(
   timestamp: number,
 ): QuestRewardOverflow {
   const manager = new ResourceManager(store, home, gameId);
-  return {
-    labor: resourceOverflow(manager, ResourcesIds.Labor, reward.labor, timestamp),
-    essence: resourceOverflow(manager, ResourcesIds.Essence, reward.essence, timestamp),
-  };
+  const lost = (resource: ResourcesIds, amount: bigint) =>
+    overflowOf(manager.storeLimit(resource), heldAt(manager, resource, timestamp), amount);
+  return { labor: lost(ResourcesIds.Labor, reward.labor), essence: lost(ResourcesIds.Essence, reward.essence) };
 }
 
-function resourceOverflow(manager: ResourceManager, resource: ResourcesIds, amount: bigint, timestamp: number): number {
-  if (amount <= 0n) return 0;
-  const limit = manager.storeLimit(resource);
-  if (limit === undefined) return 0;
+export function questFitsAfterUpgrade(
+  store: NativeFactStore,
+  gameId: number,
+  home: number,
+  costs: readonly { resource: number; amount: number }[],
+  timestamp: number,
+): boolean {
+  const at = questCalendar(store, gameId, home, timestamp);
+  if (!at) return false;
+  const level = at.structure.base.level + 1;
+  const upgraded = { ...at, structure: { ...at.structure, base: { ...at.structure.base, level } } };
+  const reading = readQuestOnDay(store, upgraded).known;
+  if (reading?.state !== "done") return false;
+  const manager = new ResourceManager(store, home, gameId);
+  const fits = (resource: ResourcesIds, reward: bigint) => {
+    const held = heldAt(manager, resource, timestamp);
+    const cost = costs.find((each) => each.resource === resource)?.amount ?? 0;
+    const left = held === undefined ? undefined : held - BigInt(Math.ceil(cost)) * RESOURCE_PRECISION_BIGINT;
+    return overflowOf(manager.storeLimitAt(level, resource), left, reward) === 0;
+  };
+  return fits(ResourcesIds.Labor, reading.reward.labor) && fits(ResourcesIds.Essence, reading.reward.essence);
+}
+
+function heldAt(manager: ResourceManager, resource: ResourcesIds, timestamp: number): bigint | undefined {
   const held = manager.balanceWithProduction(timestamp, resource);
-  if (!held) return 0;
-  const balance = BigInt(Math.floor(held.balance));
-  const room = limit > balance ? limit - balance : 0n;
+  return held && BigInt(Math.floor(held.balance));
+}
+
+function overflowOf(limit: bigint | undefined, held: bigint | undefined, amount: bigint): number {
+  if (amount <= 0n || limit === undefined || held === undefined) return 0;
+  const room = limit > held ? limit - held : 0n;
   if (amount <= room) return 0;
   return Number((amount - room) / RESOURCE_PRECISION_BIGINT);
 }

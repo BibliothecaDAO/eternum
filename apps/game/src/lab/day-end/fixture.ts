@@ -12,7 +12,7 @@ export const dayEndSummary = (onContinue: () => void): DaySummaryView => ({
   newDay: 2,
   gains: { essence: 969, labor: 2_027, glory: 0 },
   history: "whole",
-  told: [],
+  lines: [],
   onRetry: () => undefined,
   onContinue,
 });

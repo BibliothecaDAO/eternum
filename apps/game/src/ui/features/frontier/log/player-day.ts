@@ -1,8 +1,11 @@
 import { useStoryEvents } from "@/hooks/store/use-story-events-store";
-import { useMemo } from "react";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { useCallback, useMemo } from "react";
 
 import type { DayTotals } from "./day-totals";
-import { ownStoriesOfDay, totalToday } from "./today-totals";
+import { ownStoriesOfDay, type Paid, totalToday } from "./today-totals";
 
 /** Herald's largest page of one player's stories: several days of play. */
 const OWN_STORIES = 500;
@@ -31,24 +34,62 @@ export type DayHistory = "waiting" | "failed" | "short" | "whole";
  * prod it showed the leading player 1 reveal for 35.) The read keeps the newest stories, so it always holds the ones
  * after the day; a story is its sender's, so one of the player's own there is an act of theirs, from any device.
  */
-export const usePlayerDay = (player: string | null, day: DayBounds | null) => {
+export const usePlayerDay = (
+  player: string | null,
+  day: DayBounds | null,
+  ownRealm: NativeRows["Structure"] | null,
+) => {
   const owner = player === null ? undefined : `0x${BigInt(player).toString(16)}`;
   const stories = useStoryEvents(OWN_STORIES, undefined, owner);
   const history = dayHistory(stories, day);
   const { data, refetch } = stories;
   const start = day?.start;
   const end = day?.end;
+  const quest = useDayQuest(ownRealm, start);
   return useMemo(() => {
     const span = start !== undefined && end !== undefined ? { startMs: start * 1_000, endMs: end * 1_000 } : null;
     return {
       stories: player && span ? ownStoriesOfDay(data, player, span) : [],
       history,
-      totals: player && span && history === "whole" ? totalToday(data, player, span) : UNKNOWN,
+      questFinished: quest?.finished ?? false,
+      totals: player && span && quest && history === "whole" ? totalToday(data, player, span, quest.paid) : UNKNOWN,
       playedOn:
         player && span ? ownStoriesOfDay(data, player, { startMs: span.endMs, endMs: Infinity }).length > 0 : false,
       retry: () => void refetch(),
     };
-  }, [data, refetch, player, start, end, history]);
+  }, [data, refetch, player, start, end, history, quest]);
+};
+
+interface DayQuest {
+  finished: boolean;
+  paid: Paid;
+}
+
+const NO_QUEST: DayQuest = { finished: false, paid: { essence: 0n, labor: 0n } };
+
+const useDayQuest = (realm: NativeRows["Structure"] | null, dayStart: number | undefined): DayQuest | undefined =>
+  useNativeSelection(
+    DAILY_QUEST_MODELS,
+    useCallback(
+      (store: NativeFactStore) => (realm && dayStart !== undefined ? readDayQuest(store, realm, dayStart) : NO_QUEST),
+      [realm, dayStart],
+    ),
+  );
+
+const readDayQuest = (
+  store: NativeFactStore,
+  realm: NativeRows["Structure"],
+  dayStart: number,
+): DayQuest | undefined => {
+  const quest = readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), dayStart);
+  if (!quest) return NO_QUEST;
+  const reading = quest.reading.known;
+  if (!reading) return undefined;
+  const { receipt } = reading;
+  return {
+    finished: reading.state !== "running",
+    paid: receipt ? { essence: receipt.essence, labor: receipt.amount } : NO_QUEST.paid,
+  };
 };
 
 /**

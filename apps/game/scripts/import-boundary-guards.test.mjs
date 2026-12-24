@@ -61,6 +61,17 @@ describe("a component loads with its chunk through the one loader that survives 
   });
 });
 
+describe("the match's frame follows what it shows, never the clock's seconds", () => {
+  const RAW_CLOCK = 'import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";\n';
+
+  it("refuses the raw clock in the frame and lets a sheet read it", async () => {
+    expect(await rulesHit(RAW_CLOCK, "apps/game/src/ui/features/frontier/frame/zz-guard-fixture.ts")).toEqual([
+      IMPORT_BOUNDARY_RULE,
+    ]);
+    expect(await rulesHit(RAW_CLOCK, "apps/game/src/ui/features/frontier/cart/zz-guard-fixture.tsx")).toEqual([]);
+  });
+});
+
 describe("a config loads no scene", () => {
   it.each([
     'import { FRONTIER_CAMP_MODEL_PATH } from "@/three/structures/frontier-beast";\n',

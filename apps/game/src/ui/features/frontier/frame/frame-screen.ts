@@ -296,10 +296,10 @@ const bandOf = (view: FrameView, standing: readonly Standing[], width: number, h
   return bands;
 };
 
-const sheetWithin =
+const openedWithin =
   (most: number) =>
   (each: Standing): Standing =>
-    each.group === "sheet"
+    OPENED.has(each.group)
       ? { ...each, draw: (space) => each.draw({ ...space, room: Math.min(space.room, most) }) }
       : each;
 
@@ -323,17 +323,27 @@ const uprightFrame = (
   const underNotice = view.noticeFoot > 0 ? Math.max(0, view.noticeFoot + UNDER_BAR_GAP - barFoot) : 0;
   const menuAtTheTop = isMenuAtTheTop(view, seats);
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner);
-  const under = column(bandOf(view, tops.filter(inside), inner, height), { gap: UNDER_BAR_GAP });
   const foot = typing ? 0 : safe.bottom - LEAST_MARGIN;
   const edge = bandOf(view, feet.filter(onTheEdge), width, height).map((node) =>
     stack([{ ...column([node], { width }), offset: [-safe.left, 0] as const }], { width: inner, height: FOOT_BAR }),
   );
-  const topFoot = typing ? safe.top : barFoot + underNotice + heightWithin(under, inner) + UNDER_BAR_GAP;
-  const free = height - keyboard - topFoot - foot - heightWithin(column(edge, { gap: GAP }), inner) - GAP;
-  const sheetRoom = Math.max(free, Math.round(height * PAGE_SHARE));
-  const above = column(bandOf(view, feet.filter(inside).map(sheetWithin(sheetRoom)), inner, height).toReversed(), {
-    gap: GAP,
+  const footTop = height - keyboard - foot - heightWithin(column(edge, { gap: GAP }), inner) - GAP;
+  const least = Math.round(height * PAGE_SHARE);
+  const aboveIn = (room: number, groups: readonly Standing[] = feet) =>
+    column(bandOf(view, groups.filter(inside).map(openedWithin(room)), inner, height).toReversed(), { gap: GAP });
+  const standingAbove = heightWithin(
+    aboveIn(
+      least,
+      feet.filter(({ group }) => !OPENED.has(group)),
+    ),
+    inner,
+  );
+  const topRoom = Math.max(footTop - standingAbove - GAP - barFoot - underNotice, least);
+  const under = column(bandOf(view, tops.filter(inside).map(openedWithin(topRoom)), inner, height), {
+    gap: UNDER_BAR_GAP,
   });
+  const topFoot = typing ? safe.top : barFoot + underNotice + heightWithin(under, inner) + UNDER_BAR_GAP;
+  const above = aboveIn(Math.max(footTop - topFoot, least));
   const bands = atBothEnds(
     column(
       [

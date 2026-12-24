@@ -43,7 +43,7 @@ export function resolveRealmBannerColor(orderId: number | undefined, aspect?: As
 export class SettlementAppearance {
   private readonly cloth: MeshStandardMaterial[] = [];
   private readonly banners = new Set<MeshStandardMaterial>();
-  private bannerTexture: CanvasTexture | null = null;
+  private readonly bannerTexture: CanvasTexture | null;
   private readonly isRealm: boolean;
   private artwork?: HTMLImageElement;
   private revision = 0;
@@ -75,6 +75,11 @@ export class SettlementAppearance {
       this.cloth.push(material);
       if (surfaces.get(instance.geometry.uuid)) this.banners.add(material);
     }
+    this.bannerTexture = this.banners.size > 0 ? createBannerTexture() : null;
+    for (const material of this.banners) {
+      material.color.set("#ffffff");
+      material.map = this.bannerTexture;
+    }
   }
 
   setRelationship(relationship: SettlementRelationship): void {
@@ -99,27 +104,16 @@ export class SettlementAppearance {
   }
 
   private paintCloth(color: string): void {
-    for (const material of this.cloth) material.color.set(color);
-    if (this.banners.size === 0) return;
-    this.bannerTexture ??= createBannerTexture();
+    for (const material of this.cloth) if (!this.banners.has(material)) material.color.set(color);
+    if (!this.bannerTexture) return;
     if (this.isRealm) paintOrderBanner(this.bannerTexture, color, this.artwork);
     else paintVillageBanner(this.bannerTexture, color);
-    this.applyBannerTexture();
-  }
-
-  private applyBannerTexture(): void {
-    for (const material of this.banners) {
-      material.color.set("#ffffff");
-      material.map = this.bannerTexture;
-      material.needsUpdate = true;
-    }
   }
 
   dispose(): void {
     this.disposed = true;
     this.revision++;
     this.bannerTexture?.dispose();
-    this.bannerTexture = null;
     this.banners.clear();
     this.cloth.length = 0;
   }

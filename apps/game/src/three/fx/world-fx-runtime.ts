@@ -94,6 +94,9 @@ const SMOKE_CAPACITY = 1_024;
 const RING_CAPACITY = 256;
 const MAX_DELTA_SECONDS = 0.05;
 const FLAME_INTERVAL_SECONDS = 0.055;
+const FLASH_LAYERS = 3;
+const FLASH_SIZE = 0.7;
+const FLASH_CLEARS_GROUND = 0.3;
 const WORLD_UP = new Vector3(0, 1, 0);
 
 class DefaultWorldFxRuntime implements WorldFxRuntime {
@@ -262,22 +265,23 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
       scale: scale * 1.4,
       tone,
     });
-    this.additive.spawn({
-      effectId,
-      gravity: 0,
-      kind: "flame",
-      lifetimeSeconds: 0.2,
-      positionX,
-      positionY,
-      positionZ,
-      rotation: 0,
-      size: scale * 0.58,
-      spin: 0,
-      tone: Math.max(0.65, tone),
-      velocityX: this.normal.x * 0.15,
-      velocityY: this.normal.y * 0.15,
-      velocityZ: this.normal.z * 0.15,
-    });
+    for (let layer = 1; layer <= FLASH_LAYERS; layer += 1)
+      this.additive.spawn({
+        effectId,
+        gravity: 0,
+        kind: "flame",
+        lifetimeSeconds: 0.3,
+        positionX,
+        positionY: positionY + scale * FLASH_SIZE * FLASH_CLEARS_GROUND,
+        positionZ,
+        rotation: 0,
+        size: (scale * FLASH_SIZE * layer) / FLASH_LAYERS,
+        spin: 0,
+        tone: 1,
+        velocityX: this.normal.x * 0.15,
+        velocityY: this.normal.y * 0.15,
+        velocityZ: this.normal.z * 0.15,
+      });
 
     for (let index = 0; index < 18; index += 1) this.spawnImpactSpark(cue, effectId, index, scale, tone);
     for (let index = 0; index < 5; index += 1) this.spawnImpactSmoke(cue, effectId, index, scale);
@@ -298,7 +302,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
       positionY: cue.position.y,
       positionZ: cue.position.z,
       rotation: angle,
-      size: scale * (0.045 + sampleUnit(cue.seed, index, 37) * 0.045),
+      size: scale * (0.07 + sampleUnit(cue.seed, index, 37) * 0.07),
       spin: (sampleUnit(cue.seed, index, 41) - 0.5) * 8,
       tone: Math.max(0.42, tone),
       velocityX: this.tangent.x * tangentSpeed + this.bitangent.x * bitangentSpeed + this.normal.x * normalSpeed,

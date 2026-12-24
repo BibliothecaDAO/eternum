@@ -41,10 +41,15 @@ const showWaiting = (waiting: { current: (() => void) | null }): void => {
   show?.();
 };
 
-export const useFrame = (look: HudLook, draw: FrameDrawing, roll: FigureRoll): void => {
+export const useFrame = (
+  look: HudLook,
+  draw: FrameDrawing,
+  roll: FigureRoll,
+  tipTurned?: (isOpen: boolean) => void,
+): void => {
   const opened = useRef<OpenedFrame | null>(null);
   const waiting = useRef<(() => void) | null>(null);
-  const style = useMemo(() => ({ ...kitOf(look).viewStyle, isStill: wantsLessMotion }), [look]);
+  const style = useMemo(() => ({ ...kitOf(look).viewStyle, isStill: wantsLessMotion, tipTurned }), [look, tipTurned]);
   const keyboard = useKeyboardHeight();
   const noticeFoot = useNoticeBandStore((state) => state.foot);
 

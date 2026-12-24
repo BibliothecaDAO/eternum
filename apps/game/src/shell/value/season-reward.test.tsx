@@ -1,6 +1,7 @@
 import {
   aspectName,
   formatDuration,
+  RACE_POOL_LORDS,
   sharedWords,
   StructureType,
   RESOURCE_PRECISION_BIGINT,
@@ -13,7 +14,12 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
+const network = vi.hoisted(() => {
+  const nobody = async (_input: string | URL, _init?: RequestInit) => new Response(null, { status: 401 });
+  const network = { nobody, answer: nobody };
+  vi.stubGlobal("fetch", (input: string | URL, init?: RequestInit) => network.answer(input, init));
+  return network;
+});
 vi.mock("@/runtime/world/shards", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
   requireOpenShard: async () => ({ url: "https://herald.test/" }),
@@ -32,13 +38,16 @@ import {
   seasonEndLine,
   seasonRewardLedgerKey,
   seasonRewardRosterKey,
-  sharedPoolsKey,
   shouldShowRewardPopup,
   URGENT_REWARD_WINDOW_SECONDS,
   type SeasonRewardLedgerRead,
 } from "./season-reward";
+import { lordsTextOf } from "./ledger";
+import { lordsWonIn, readSeasonPrizes, seasonPrizesKey } from "./season-prizes";
+import { owedRace, readRaceHoldings } from "../../../../value-relay/src/race-facts";
 import { resultsHref } from "../season-tab/results-link";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
+import { nonEmpty } from "@/testing/non-empty";
 import { useStandingPlace } from "@/launcher/standing";
 import { accountAnswers, leaveThePage } from "../standing-prompts-fixture";
 import { SeasonRewardProvider } from "./season-reward-provider";
@@ -99,6 +108,8 @@ const ENDED_SEASON: DirectoryGame = {
   settlement: null,
 };
 
+const OWN_SHARE = 1_250n * 10n ** 18n;
+
 const ROSTER = [
   {
     rank: 1,
@@ -130,20 +141,21 @@ const SESSION: Session = {
   },
 } as unknown as Session;
 
-const answerSettledHistory = () =>
-  vi.stubGlobal("fetch", async (input: string | URL) => {
+const answerSettledHistory = () => {
+  network.answer = async (input: string | URL) => {
     const url = new URL(String(input), window.location.origin);
     if (url.pathname !== "/api/directory/history") return new Response(null, { status: 401 });
     const settled = { ...ENDED_SEASON, status: "Settled" };
     const games = [url.searchParams.has("player") ? settled : { ...settled, player_state: null }];
     return Response.json({ games, next: null, failures: [] });
-  });
+  };
+};
 
 const mountProvider = async (
   ledger: SeasonRewardLedgerRead,
   path = "/",
   settled = false,
-  { session = SESSION, roster = ROSTER, season = ENDED_SEASON, shared = ["funded"] as string[] | null } = {},
+  { session = SESSION, roster = ROSTER, season = ENDED_SEASON, won = OWN_SHARE as bigint | null, decided = true } = {},
 ) => {
   vi.spyOn(identityClient, "getSession").mockResolvedValue(session);
   vi.spyOn(identityClient, "addOpeningProgress").mockImplementation((additions) => account.add(additions));
@@ -155,7 +167,15 @@ const mountProvider = async (
   else client.setQueryData(["shell", "history", "all"], []);
   client.setQueryData(seasonRewardRosterKey(ENDED_SEASON.chainId, ENDED_SEASON.game_id, 1), roster);
   client.setQueryData(seasonRewardLedgerKey(ENDED_SEASON.chainId, ENDED_SEASON.game_id, 1), ledger);
-  if (shared) client.setQueryData(sharedPoolsKey(ENDED_SEASON.chainId, ENDED_SEASON.game_id, 1), shared);
+  if (won !== null)
+    client.setQueryData(
+      seasonPrizesKey(
+        { chainId: ENDED_SEASON.chainId, gameId: ENDED_SEASON.game_id },
+        settled ? "Settled" : "Ended",
+        1n,
+      ),
+      { decided, pools: [{ name: "glory", lords: RACE_POOL_LORDS.glory, share: won }] },
+    );
 
   const container = document.createElement("div");
   document.body.append(container);
@@ -196,14 +216,14 @@ beforeEach(async () => {
 afterEach(async () => {
   for (const unmount of mounted.splice(0)) await unmount();
   vi.restoreAllMocks();
-  vi.stubGlobal("fetch", async () => new Response(null, { status: 401 }));
+  network.answer = network.nobody;
 });
 
 describe("deriveSeasonRewardState", () => {
   const postedAt = 1_700_000_000;
   const base = {
     seasonTitle: "Season 1",
-    owed: true,
+    lords: OWN_SHARE,
     payoutWallet: null,
     ledger: { postedAt, closed: false, paid: null, transactionHash: null } satisfies SeasonRewardLedgerRead,
   };
@@ -237,7 +257,7 @@ describe("deriveSeasonRewardState", () => {
   });
 
   it("tells no reward to a player who shares in no pool", () => {
-    expect(deriveSeasonRewardState({ ...base, owed: false, now: postedAt + 3600 })).toBeNull();
+    expect(deriveSeasonRewardState({ ...base, lords: 0n, now: postedAt + 3600 })).toBeNull();
   });
 
   it("transitions to sending once a wallet is linked and paid once the ledger records payment", () => {
@@ -276,14 +296,14 @@ describe("deriveSeasonRewardState", () => {
 });
 
 describe("the season end popup", () => {
-  it("tells LORDS wait with no amount before payment, closes from its cross, and re-prompts inside <24h", async () => {
+  it("tells how many LORDS wait, closes from its cross, and re-prompts inside <24h", async () => {
     const now = Math.floor(Date.now() / 1000);
     const postedAt = now - 10 * 3600;
     const deadline = postedAt + RACE_CLAIM_WINDOW_SECONDS;
 
     await mountProvider({ postedAt, closed: false, paid: null, transactionHash: null }, "/");
     const dialog = document.body.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain(words.seasonReward.waitingBadge);
+    expect(dialog?.textContent).toContain(words.seasonReward.waiting(lordsTextOf(OWN_SHARE)));
     expect(dialog?.querySelector("[data-lords]")?.getAttribute("data-lords")).toBe("waiting");
     expect(dialog?.textContent).toContain(words.seasonReward.automaticLine);
     expect(dialog?.textContent).toContain(words.seasonReward.timeLeftToLink(formatDuration(deadline - now)));
@@ -296,7 +316,7 @@ describe("the season end popup", () => {
       shouldShowRewardPopup(
         deriveSeasonRewardState({
           seasonTitle: "Season 1",
-          owed: true,
+          lords: OWN_SHARE,
           payoutWallet: null,
           ledger: { postedAt, closed: false, paid: null, transactionHash: null },
           now,
@@ -318,7 +338,9 @@ describe("the season end popup", () => {
     const postedAt = Math.floor(Date.now() / 1000) - 3600;
     await mountProvider({ postedAt, closed: false, paid: null, transactionHash: null }, "/", true);
     await vi.waitFor(() =>
-      expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain(words.seasonReward.waitingBadge),
+      expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain(
+        words.seasonReward.waiting(lordsTextOf(OWN_SHARE)),
+      ),
     );
   });
 
@@ -359,48 +381,97 @@ describe("the season end popup", () => {
     expect([...account.seen]).toEqual([]);
   });
 
-  const answerRace = (
-    createdRelease: number,
-    realm: { glory: bigint; spent?: bigint; progress: bigint; bosses: number },
-  ) => {
+  const answerRace = (realm: { glory: bigint; progress: bigint; bosses: number }, decided = true) => {
     const rows: Record<string, Record<string, unknown>[]> = {
-      GameRelease: [{ release_id: 52, created_release_id: createdRelease }],
-      RaceResult: [{ winner: 2, ended_at: "1", scheduled_end_at: "1" }],
+      GameRelease: [{ release_id: 52, created_release_id: 52 }],
+      RaceResult: decided ? [{ winner: 2, ended_at: "1", scheduled_end_at: "1" }] : [],
       HomeAspect: [{ home: "1", aspect: 1 }],
       RaceMember: [{ entity_id: "1", glory: String(realm.glory), contribution: String(realm.progress) }],
-      GlorySpent: [{ entity_id: "1", spent: String(realm.spent ?? 0n) }],
       Achievement: [{ entity_id: "1", achievement: 11, count: String(realm.bosses) }],
     };
-    const asked: string[] = [];
-    vi.stubGlobal("fetch", async (input: string | URL) => {
+    serveRace(rows);
+  };
+  const answerNode = (method: string) => {
+    if (method === "starknet_chainId") return ENDED_SEASON.chainId;
+    if (method === "starknet_specVersion") return "0.10.0";
+    const block = { status: "ACCEPTED_ON_L2", block_number: 9, block_hash: "0x9", parent_hash: "0x8" };
+    return { ...block, timestamp: 1_700_000_000, transactions: [] };
+  };
+  const serveRace = (rows: Record<string, Record<string, unknown>[]>) => {
+    network.answer = async (input: string | URL, init?: RequestInit) => {
       const url = new URL(String(input), window.location.origin);
+      if (url.host === "node.test") {
+        const { id, method } = JSON.parse(String(init!.body)) as { id: number; method: string };
+        return Response.json({ jsonrpc: "2.0", id, result: answerNode(method) });
+      }
       if (url.host !== "herald.test") return new Response(null, { status: 401 });
-      const models = url.searchParams.get("models")!.split(",");
-      asked.push(...models);
-      const served = models.map((model) => ({
-        model,
-        rows: rows[model]!.map((value) => ({ key: "0x1", value: { game_id: 3, ...value } })),
-      }));
+      const served = url.searchParams
+        .get("models")!
+        .split(",")
+        .map((model) => ({
+          model,
+          rows: rows[model]!.map((value) => ({ key: "0x1", value: { game_id: 3, ...value } })),
+        }));
       return Response.json({ game_id: "3", confirmed_block: 9, models: served });
-    });
-    return asked;
+    };
   };
   const GLORY = RESOURCE_PRECISION_BIGINT;
 
   it.each([
-    ["Season 2, Glory and no Veil boss", 52, { glory: 500n * GLORY, progress: 0n, bosses: 0 }, false],
-    ["Season 2, Progress only", 52, { glory: 0n, progress: GLORY, bosses: 0 }, true],
-    ["Season 2, a Veil boss and Progress", 52, { glory: 500n * GLORY, progress: GLORY, bosses: 1 }, true],
-    ["Season 2, neither", 52, { glory: 0n, progress: 0n, bosses: 0 }, false],
-    ["Season 1, 1 Glory still held", 51, { glory: 3n * GLORY, spent: 2n * GLORY, progress: 0n, bosses: 0 }, true],
-    ["Season 1, less than 1 Glory held", 51, { glory: GLORY - 1n, progress: 9n * GLORY, bosses: 0 }, false],
-  ])("says whether a reward is coming from the Realm's own rows: %s", async (_, release, realm, coming) => {
-    const asked = answerRace(release, realm);
-    await mountProvider({ ...OPEN_LEDGER(), postedAt: null }, "/", false, { shared: null });
+    ["Glory and no Veil boss", { glory: 500n * GLORY, progress: 0n, bosses: 0 }, null],
+    ["Progress only", { glory: 0n, progress: GLORY, bosses: 0 }, "100,000"],
+    ["a Veil boss and Progress", { glory: 500n * GLORY, progress: GLORY, bosses: 1 }, "200,000"],
+    ["neither", { glory: 0n, progress: 0n, bosses: 0 }, null],
+  ])("says the LORDS that wait from the race's own rows once posted: %s", async (_, realm, lords) => {
+    answerRace(realm);
+    await mountProvider(OPEN_LEDGER(), "/", false, { won: null });
     await vi.waitFor(() => expect(popup()).not.toBeNull());
-    expect(popup()!.textContent!.includes(words.seasonReward.waitingBadge)).toBe(coming);
-    expect(step()).toBe(coming ? words.linkWallet : words.seasonReward.seeSeason);
-    expect(asked.includes("Achievement")).toBe(release === 52);
+    if (lords === null) expect(popup()!.querySelector("[data-lords]")).toBeNull();
+    else expect(told()).toContain(words.seasonReward.waiting(lords));
+    expect(step()).toBe(lords === null ? words.seasonReward.seeSeason : words.linkWallet);
+  });
+
+  const FINISHED_RACE = {
+    GameRelease: [{ release_id: 52, created_release_id: 52 }],
+    RaceResult: [{ winner: 1, ended_at: "1", scheduled_end_at: "1" }],
+    HomeAspect: [1, 2, 3, 4].map((home) => ({ home: String(home), aspect: home === 3 ? 2 : 1 })),
+    RaceMember: [
+      { entity_id: "1", glory: String(701n * GLORY + 1n), contribution: String(311n * GLORY) },
+      { entity_id: "2", glory: String(1_999n * GLORY), contribution: String(7n * GLORY + 3n) },
+      { entity_id: "3", glory: String(13n * GLORY), contribution: String(1_777n * GLORY) },
+      { entity_id: "4", glory: String(5_000n * GLORY), contribution: "0" },
+    ],
+    Achievement: [1, 2, 3].map((home) => ({ entity_id: String(home), achievement: 11, count: "1" })),
+    Structure: [1, 2, 3, 4].map((home) => ({ entity_id: String(home), owner: `0x${home}` })),
+  };
+  const NODE = { chainId: ENDED_SEASON.chainId, rpcUrl: "https://node.test/", gamesAddress: "0x20", firstRelease: 1 };
+
+  it("shows, on a finished season's rows, the LORDS the relay pays to the last digit, and none before they are posted", async () => {
+    serveRace(FINISHED_RACE);
+    const paid = owedRace((await readRaceHoldings(NODE, "https://herald.test/", 3))!, 0n).rewards;
+    expect(paid.map(({ home }) => home)).toEqual([1n, 2n, 3n]);
+    for (const { home, amount } of nonEmpty(paid))
+      expect(lordsWonIn((await readSeasonPrizes("https://herald.test/", 3, home))!)).toBe(amount);
+    expect(lordsWonIn((await readSeasonPrizes("https://herald.test/", 3, 4n))!)).toBe(0n);
+
+    const own = lordsTextOf(paid[0]!.amount);
+    await mountProvider({ ...OPEN_LEDGER(), postedAt: null }, "/", false, { won: null });
+    await vi.waitFor(() => expect(told()).toContain(words.seasonReward.waitingBadge));
+    expect(told()).not.toContain(own);
+    await mounted.pop()!();
+
+    await mountProvider(OPEN_LEDGER(), "/", false, { won: null });
+    await vi.waitFor(() => expect(told()).toContain(words.seasonReward.waiting(own)));
+  });
+
+  it("says nothing of a season whose result is not written yet", async () => {
+    const realm = { glory: 500n * GLORY, progress: GLORY, bosses: 1 };
+    answerRace(realm);
+    expect((await readSeasonPrizes("https://herald.test/", 3, 1n))?.decided).toBe(true);
+    answerRace(realm, false);
+    expect((await readSeasonPrizes("https://herald.test/", 3, 1n))?.decided).toBe(false);
+    await mountProvider(OPEN_LEDGER(), "/", false, { decided: false });
+    expect(popup()).toBeNull();
   });
 
   it("records the season as told by a line the account's service already keeps, with no season asked for", () => {
@@ -415,7 +486,7 @@ describe("the season end popup", () => {
     await mounted.pop()!();
 
     const noGlory = ROSTER.map((member) => ({ ...member, glory: "0" }));
-    await mountProvider(OPEN_LEDGER(), "/", false, { roster: noGlory, shared: [] });
+    await mountProvider(OPEN_LEDGER(), "/", false, { roster: noGlory, won: 0n });
     expect(popup()?.textContent).toContain(words.seasonReward.youPlayedFor(aspectName(1)));
     expect(step()).toBe(words.seasonReward.seeSeason);
   });

@@ -13,7 +13,7 @@ import { armyStrip, armyTray, tokenRow } from "./army-slots";
 import type { ArmyView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
-import { dayPlate, menuButton, phoneStock } from "./top-bar";
+import { dayPlate, menuButton, phoneStock, type QuestView } from "./top-bar";
 import { HUD_SEATS, type HudCorner, type HudGroup, type HudSeat, type HudSeats } from "./hud-seats";
 
 const look = hudLook("frontier", false);
@@ -245,6 +245,53 @@ it("keeps the stores, the day and Menu whole at the top of a phone held sideways
   expect(Math.max(...plates.map(({ right }) => right))).toBeLessThanOrEqual(width);
 });
 
+it.each([
+  [0, 2],
+  [15, 20],
+])("keeps the day's quest at %i of %i whole between the sun's plate and Menu's on the narrowest phone", (done, of) => {
+  const phoneLook = hudLook("frontier", true);
+  const count = { shown: words.dayBanner.fraction(done, of), spoken: `${done} of ${of}` };
+  const quest: QuestView = {
+    icon: "hourglass",
+    label: count.spoken,
+    open: false,
+    standing: "running",
+    color: phoneLook.tone.rim,
+    running: true,
+    waits: false,
+    ringShare: 0,
+    barShare: 0,
+    badge: { value: count.shown },
+    count,
+    press: () => {},
+  };
+  const clock = dayClock(
+    { dayUnitSeconds: 14_400, seed: 1n, startMainAt: 0, scheduledEndAt: 6_048_000, endAt: 6_048_000 },
+    3_600,
+  );
+  const view: FrameView = {
+    ...desktop,
+    form: "phone",
+    safe: { top: 8, right: 8, bottom: 8, left: 8 },
+    partIn: () => null,
+    groups: {
+      ...EMPTY,
+      clock: () => dayPlate(phoneLook, { clock, open: false, press: () => {} }, quest),
+      menu: () => menuButton(phoneLook, { open: false, press: () => {} }),
+    },
+  };
+  const drawn = drawPart(phoneLook, row([frameScreen(phoneLook, view, 360, 740)]));
+  clear = drawn.clear;
+  const boxNamed = (name: string) => boxOf(drawn.surface.querySelector<HTMLElement>(`[aria-label="${name}"]`)!);
+  const pill = boxNamed(count.spoken);
+  const [sun, menu] = [boxNamed(words.todayWord), boxNamed(words.menu)];
+  expect(sun.right).toBeLessThanOrEqual(menu.left);
+  expect(pill.left).toBeGreaterThanOrEqual(sun.left);
+  expect(pill.right).toBeLessThan(menu.left);
+  expect(pill.top).toBeGreaterThanOrEqual(0);
+  expect(pill.right - pill.left).toBeGreaterThan(0);
+});
+
 describe("the phone's armies", () => {
   it("stay on the page under the open list of layers, each with the whole figure its poison costs it", () => {
     const phoneLook = hudLook("frontier", true);
@@ -316,6 +363,31 @@ describe("the phone's armies", () => {
     expect(whole).toBeGreaterThan(190);
     expect(whole).toBeLessThanOrEqual(room);
   });
+});
+
+it.each([
+  [360, 590],
+  [360, 740],
+  [390, 844],
+])("ends a card opened from a phone's top above the armies, however much it holds (%ix%i)", (width, height) => {
+  const phone: FrameView = {
+    ...desktop,
+    form: "phone",
+    partIn: () => null,
+    groups: {
+      ...EMPTY,
+      stock: () => ({ ...standing("stock", 48), width: 170 }),
+      places: () => standing("places", 62),
+      armies: () => standing("armies", 90),
+      realmCard: ({ room }) => standing("card", room),
+    },
+  };
+  const drawn = drawPart(look, frameScreen(look, phone, width, height));
+  clear = drawn.clear;
+  const box = (label: string) => boxOf(drawn.surface.querySelector<HTMLElement>(`section[aria-label="${label}"]`)!);
+  expect(box("card").top).toBeGreaterThanOrEqual(box("stock").foot);
+  expect(box("card").foot).toBeLessThanOrEqual(box("armies").top);
+  expect(box("card").foot - box("card").top).toBeGreaterThan(height / 2);
 });
 
 describe("the Veil boss on the frame", () => {

@@ -7,6 +7,7 @@ import { AppLink } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
 
 import { WALLET_PATH } from "../profile/settings-route";
+import { lordsTextOf } from "./ledger";
 import { useCurrentSeasonReward } from "./season-reward-context";
 
 export const RewardWaitingPill = () => {
@@ -16,7 +17,7 @@ export const RewardWaitingPill = () => {
   return (
     <AppLink to={WALLET_PATH} className="reward-pill" data-reward-pill data-urgent={reward.urgent}>
       <Icon name="lords" size={16} />
-      <span>{words.seasonReward.waitingBadge}</span>
+      <span>{words.seasonReward.waiting(lordsTextOf(reward.lords))}</span>
       <span className="reward-pill__left">{`· ${left}`}</span>
     </AppLink>
   );
@@ -30,7 +31,7 @@ export const RewardWaitingBar = () => {
     <AppLink to={WALLET_PATH} className="reward-phone-bar" data-reward-bar data-urgent={reward.urgent}>
       <span className="reward-phone-bar__lead">
         <Icon name="lords" size={18} />
-        <span>{words.seasonReward.waitingCompact(left)}</span>
+        <span>{words.seasonReward.waitingCompact(lordsTextOf(reward.lords), left)}</span>
       </span>
       <span className="reward-phone-bar__cta">{words.seasonReward.linkAction}</span>
     </AppLink>

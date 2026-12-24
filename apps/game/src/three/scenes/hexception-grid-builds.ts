@@ -1,3 +1,5 @@
+import { afterFrameIsDrawn } from "@/utils/frame-or-timeout";
+
 /**
  * The steps of one realm grid build: its cells are laid out, then the models its buildings draw load while the page is
  * prepared off-thread.
@@ -44,8 +46,10 @@ export class RealmGridBuilds {
 async function runGridBuild<Layout, Page>(steps: GridBuildSteps<Layout, Page>, isLatest: () => boolean) {
   const layout = steps.layOut();
   try {
-    const [page] = await Promise.all([steps.preparePage(layout), steps.loadModels(layout)]);
-    if (isLatest()) steps.present(page);
+    const [page] = await Promise.all([steps.preparePage(layout), steps.loadModels(layout), afterFrameIsDrawn()]);
+    if (!isLatest()) return;
+    steps.present(page);
+    await afterFrameIsDrawn();
   } finally {
     steps.release(layout);
   }

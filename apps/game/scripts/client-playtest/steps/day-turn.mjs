@@ -20,7 +20,7 @@ export const labDayTurnSteps = (expected) => [
 ];
 
 export const RECORDED_DAY_2 = {
-  totals: ["+7.2KEssence", "+524Labor", "0Glory"],
+  totals: ["+7,246Essence", "+524Labor", "0Glory"],
   notice: null,
 };
 

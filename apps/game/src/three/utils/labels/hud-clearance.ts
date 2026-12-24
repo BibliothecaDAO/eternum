@@ -83,11 +83,20 @@ export const followOpenMapArea = (follow: (area: ScreenArea) => void): (() => vo
   };
 };
 
+const roomFollowers = new Set<() => void>();
+
+export const followHudRoom = (changed: () => void): (() => void) => {
+  roomFollowers.add(changed);
+  return () => roomFollowers.delete(changed);
+};
+
+export const tellHudRoomChanged = (): void => roomFollowers.forEach((changed) => changed());
+
 /** The HUD's side columns on screen. */
 export const hudColumnRects = (root: ParentNode = document): DOMRect[] =>
   [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}]`)].map((column) => column.getBoundingClientRect());
 
-const PAGE_INSET = 8;
+export const PAGE_INSET = 8;
 
 const isWithin = (value: number, from: number, to: number): boolean => value >= from && value <= to;
 

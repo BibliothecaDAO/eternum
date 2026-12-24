@@ -41,7 +41,7 @@ import type { OpeningRules } from "@/ui/design-system/kit/words";
 import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
 import { FIRST_BUILD } from "../build/first-build";
 import { useQuestDockOpen } from "../day/quest-dock";
-import { dayClock } from "../hud/day-clock";
+import { dayClock, shownDayClock } from "../hud/day-clock";
 import { ARMY_MODELS, type DockArmy, readDockArmies } from "../hud/dock-armies";
 import type { HudSurface } from "../hud/frontier-nav";
 import { useRacesAspects } from "../aspect/races-aspects";
@@ -204,7 +204,7 @@ function readOpeningRules(
   if (knightsPerSecond === undefined) return null;
   const rawAspect = store.get("HomeAspect", { game_id: realm.game_id, home: realm.entity_id })?.aspect;
   const ownAspect = rawAspect !== undefined ? catalogAspectId(rawAspect) : undefined;
-  const clock = dayClock(rules, now);
+  const clock = shownDayClock(rules, now);
   return {
     ownAspect,
     knightsPerSecond,

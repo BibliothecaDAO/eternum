@@ -1,4 +1,5 @@
 import { drawPart } from "@/testing/drawn-part";
+import { seenText } from "@/testing/frontier/drawn-sheet";
 import { nonEmpty } from "@/testing/non-empty";
 import { FigureRoll } from "@/three/ui/figure-roll";
 import { hudLook } from "@/three/ui/hud-look";
@@ -17,6 +18,7 @@ import { type RealmCardFacts, realmCardView } from "./realm-card-view";
 
 const look = hudLook("frontier", false);
 const CARD_WIDTH = 320;
+const CARD_ROOM = 640;
 
 const store = (kind: StoreReading["kind"], amount: number | undefined, limit?: number, perHour?: number) =>
   ({ kind, amount, limit, perHour, tone: "calm", flyTarget: `test-${kind}` }) satisfies StoreReading;
@@ -40,7 +42,7 @@ afterEach(() => {
 const draw = (facts: Partial<RealmCardFacts>, cut?: BaneCut) => {
   clear?.();
   const view = realmCardView({ ...FACTS, ...facts }, look, new FigureRoll(() => true), cut);
-  const drawn = drawPart(look, realmCard(look, view, CARD_WIDTH));
+  const drawn = drawPart(look, realmCard(look, view, CARD_WIDTH, CARD_ROOM));
   clear = drawn.clear;
   const { surface } = drawn;
   const cell = (kind: string) => surface.querySelector<HTMLElement>(`[data-store="${kind}"]`)!;
@@ -157,6 +159,14 @@ it("marks the rate a bane cuts and says the bane after the store, and leaves a s
   expect(card.cell("labor").textContent).toContain("+10/min ▾");
   expect(card.cell("labor").getAttribute("aria-label")).toBe(`${storeLine(FACTS.stores[1]!)} · Ash Fall`);
   expect(card.cell("essence").getAttribute("aria-label")).toBe(storeLine(FACTS.stores[0]!));
+});
+
+it("leaves the picked store's rate to its lines below, and still speaks it", () => {
+  const laborCell = (openStore?: RealmCardFacts["openStore"]) => draw({ onStore: vi.fn(), openStore }).cell("labor");
+  expect(seenText(laborCell())).toBe("9.6K+10/min");
+  const picked = laborCell("labor");
+  expect(seenText(picked)).toBe("9.6K");
+  expect(picked.getAttribute("aria-label")).toBe(storeLine(FACTS.stores[1]!));
 });
 
 it("leaves the labor the castle alone makes uncut on a bane day", () => {

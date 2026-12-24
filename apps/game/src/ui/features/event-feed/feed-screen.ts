@@ -135,7 +135,7 @@ const rewardOf = (
     element: { tag: "span", tip: name, attributes: { "data-feed-reward": "" } },
   });
 
-const toldLine = ({ parts }: ToldStory, look: HudLook): UiBox =>
+export const toldLine = ({ parts }: Pick<ToldStory, "parts">, look: HudLook): UiBox =>
   kitOf(look).paragraph({
     lines: 2,
     parts: parts.flatMap((part, index) => {

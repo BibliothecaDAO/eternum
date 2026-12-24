@@ -5,21 +5,29 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, row, stack, type UiBox } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
-import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import { storyFace } from "../../event-feed/feed-screen";
-import type { ToldStory } from "../../event-feed/told-stories";
+import { storyFace, toldLine } from "../../event-feed/feed-screen";
+import type { ToldPart, ToldStory } from "../../event-feed/told-stories";
 import type { DayGainsReading } from "../log/day-gains";
 import { gainsOf } from "../log/today-screen";
 import type { DayHistory } from "../log/player-day";
+
+export interface DayBestLine {
+  best: "castle" | "quest" | "armies";
+  icon: IconMeaning;
+  parts: readonly ToldPart[];
+}
+
+export type DayLine = ToldStory | DayBestLine;
 
 export interface DaySummaryView {
   endedDay: number;
   newDay: number | undefined;
   gains: DayGainsReading;
   history: Exclude<DayHistory, "waiting">;
-  told: readonly ToldStory[];
+  lines: readonly DayLine[];
   onRetry: () => void;
   onShare?: () => void;
   onContinue: () => void;
@@ -84,7 +92,7 @@ const daySummary = (view: DaySummaryView, look: HudLook, page: DayEndPage): UiBo
     title: `${words.day} ${endedDay} ${words.dayDoneWord}`,
     width: Math.min(WIDEST, page.width - CLEAR_OF_THE_PAGE),
     maxHeight: page.height - page.headInset - page.footInset - CLEAR_OF_THE_PAGE,
-    body: [column([gainsOf(view.gains, look), unknownTotals(view, look), dayLines(view.told, look)], { gap: 12 })],
+    body: [column([gainsOf(view.gains, look), unknownTotals(view, look), dayLines(view.lines, look)], { gap: 12 })],
     actions: [
       column(
         [
@@ -114,9 +122,22 @@ const unknownTotals = ({ history, onRetry }: DaySummaryView, look: HudLook): UiB
   });
 };
 
-const dayLines = (told: readonly ToldStory[], look: HudLook): UiBox | false =>
-  told.length > 0 &&
+const bestFace = (line: DayBestLine, look: HudLook) => ({
+  key: line.best,
+  pictureUrl: iconUrl(line.icon),
+  title: toldLine(line, look),
+  attributes: { "data-day-best": line.best },
+});
+
+const dayLines = (lines: readonly DayLine[], look: HudLook): UiBox | false =>
+  lines.length > 0 &&
   column(
-    told.map((line) => kitOf(look).listRow({ ...storyFace(line, look), bare: true, wraps: true })),
+    lines.map((line) =>
+      kitOf(look).listRow({
+        ...("best" in line ? bestFace(line, look) : storyFace(line, look)),
+        bare: true,
+        wraps: true,
+      }),
+    ),
     { gap: 4, element: { tag: "div", attributes: { "data-day-lines": "" } } },
   );

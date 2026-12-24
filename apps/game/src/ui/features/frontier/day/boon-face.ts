@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 
-import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { readExpeditionRules } from "@bibliothecadao/eternum";
@@ -57,12 +56,12 @@ export type { BoonDay, BoonKind };
 const BOONS_TODAY_MODELS = [...BOON_MODELS, "GameRegistry", "SliceRules", "SettlementRules", "Structure"] as const;
 
 export const useBoonsToday = (realm: NativeRows["Structure"] | null): readonly BoonToday[] => {
-  const now = useNowSeconds();
   const select = useCallback(
-    (store: NativeFactStore) => (realm ? readBoonsToday(store, realm, now) : []),
-    [realm, now],
+    (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
+      realm ? readBoonsToday(store, realm, blockTimestamp) : [],
+    [realm],
   );
-  return useNativeSelection(BOONS_TODAY_MODELS, select);
+  return useTickSelection(BOONS_TODAY_MODELS, select);
 };
 
 function readBoonsToday(store: NativeFactStore, realm: NativeRows["Structure"], now: number): BoonToday[] {

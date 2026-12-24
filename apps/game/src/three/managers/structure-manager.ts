@@ -85,7 +85,7 @@ import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geo
 import { getBattleTimerLeft } from "../utils/combat-directions";
 import { presentedMineKind, readStandingFrontierBeast, siteFrontierBeast } from "@bibliothecadao/eternum";
 import { presentOrSkip } from "@/utils/presentation-miss";
-import type { FXManager } from "./fx-manager";
+import type { FXManager, TroopNumberPlace } from "./fx-manager";
 import {
   bindManagerChunkRuntimeState,
   recoverManagerChunkRuntimeAfterStall,
@@ -134,6 +134,7 @@ import {
 import { setCampWind } from "../structures/camp-materials";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
+import { TROOP_NUMBER_HEIGHT } from "../constants/army-constants";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 
 // Fixed buffer capacity per structure model — buffers never grow (StructureModel
@@ -2094,11 +2095,19 @@ export class StructureManager {
     if (structure) this.refreshStructurePlate(structure);
   }
 
+  public troopNumberPlace(entityId: ID): TroopNumberPlace | undefined {
+    const structure = this.resolveStructureInfoByEntityId(entityId);
+    if (!structure) return undefined;
+    const at = getWorldPositionForHexCoordsInto(structure.hexCoords.col, structure.hexCoords.row, new Vector3());
+    placePositionOnTerrain(at, this.resolveTerrainSurface(), TROOP_NUMBER_HEIGHT);
+    return { mine: structure.isMine, at };
+  }
+
   private playStructureGuardDifferenceFx(entityId: ID, previousGuards: GuardArmy[], currentGuards: GuardArmy[]) {
     if (previousGuards.length === 0 || currentGuards.length === 0) return;
 
-    const structure = this.resolveStructureInfoByEntityId(entityId);
-    if (!structure) return;
+    const place = this.troopNumberPlace(entityId);
+    if (!place) return;
 
     for (const newGuard of currentGuards) {
       const oldGuard = previousGuards.find((guard) => guard.slot === newGuard.slot);
@@ -2106,13 +2115,7 @@ export class StructureManager {
         continue;
       }
 
-      const diff = newGuard.count - oldGuard.count;
-      this.fxManager.playTroopDiffFx(
-        `guard:${entityId}:${newGuard.slot}`,
-        diff,
-        structure.isMine,
-        this.resolveStructureCompactLabelPosition(structure),
-      );
+      this.fxManager.playTroopDiffFx(entityId, newGuard.count - oldGuard.count, place);
     }
   }
 

@@ -13,6 +13,7 @@ export const ARMY_MODEL_SCALE = 0.3;
  * label keeps over its own model. The asset check measures every army as drawn against it.
  */
 export const ARMY_PLATE_HEIGHT = 1.45;
+export const TROOP_NUMBER_HEIGHT = 0.7;
 /** The tallest army as drawn over its tile, a T3 ship (army-plate-height.test.ts measures it). */
 export const ARMY_MODEL_TOP = 1.28;
 export const ARMY_MOVEMENT_SPEED = 3.75;

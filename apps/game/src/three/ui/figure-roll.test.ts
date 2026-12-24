@@ -14,7 +14,7 @@ it("shows a figure's first value at once and rolls to the next", () => {
   roll.follow(() => {});
   roll.aim("wheat", 100);
   expect(roll.shown("wheat")).toBe(100);
-  roll.aim("wheat", 200, 1_000);
+  roll.aim("wheat", 200, { lastsMs: 1_000 });
   vi.advanceTimersByTime(500);
   expect(roll.shown("wheat")).toBeCloseTo(193.75, 0);
   vi.advanceTimersByTime(600);
@@ -35,10 +35,10 @@ it("goes straight to the new value for a player who wants less motion", () => {
 it("continues an interrupted roll from the number on screen", () => {
   const roll = new FigureRoll(() => false);
   roll.aim("wheat", 0);
-  roll.aim("wheat", 100, 1_000);
+  roll.aim("wheat", 100, { lastsMs: 1_000 });
   vi.advanceTimersByTime(500);
   const shown = roll.shown("wheat")!;
-  roll.aim("wheat", 0, 1_000);
+  roll.aim("wheat", 0, { lastsMs: 1_000 });
   expect(roll.shown("wheat")).toBe(shown);
 });
 
@@ -47,7 +47,7 @@ it("calls its follower while a figure rolls, and rests after", () => {
   const changed = vi.fn();
   roll.follow(changed);
   roll.aim("wheat", 0);
-  roll.aim("wheat", 10, 100);
+  roll.aim("wheat", 10, { lastsMs: 100 });
   vi.advanceTimersByTime(300);
   const calls = changed.mock.calls.length;
   expect(calls).toBeGreaterThan(3);
@@ -55,11 +55,25 @@ it("calls its follower while a figure rolls, and rests after", () => {
   expect(changed.mock.calls.length).toBe(calls);
 });
 
+it("calls its follower only when the figure reads otherwise, not at every step of a roll", () => {
+  const roll = new FigureRoll(() => false);
+  const drawn: string[] = [];
+  const reads = (value: number) => `${Math.floor(value / 1_000)}K`;
+  roll.follow(() => drawn.push(reads(roll.shown("wood")!)));
+  roll.aim("wood", 10_012, { reads });
+  roll.aim("wood", 10_013, { reads, lastsMs: 300 });
+  vi.advanceTimersByTime(400);
+  expect(drawn).toEqual([]);
+  roll.aim("wood", 12_500, { reads, lastsMs: 300 });
+  vi.advanceTimersByTime(400);
+  expect(drawn).toEqual(["11K", "12K"]);
+});
+
 it("finishes a roll whose follower is replaced halfway, as a redraw of the HUD replaces it", () => {
   const roll = new FigureRoll(() => false);
   const leave = roll.follow(() => {});
   roll.aim("wheat", 100);
-  roll.aim("wheat", 200, 1_000);
+  roll.aim("wheat", 200, { lastsMs: 1_000 });
   vi.advanceTimersByTime(300);
   leave();
   const drawn: (number | undefined)[] = [];

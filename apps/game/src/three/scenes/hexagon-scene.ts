@@ -1,5 +1,6 @@
 import { RainEffect } from "@/three/effects/rain-effect";
 import { createWorldFxRuntime, type WorldFxRuntime } from "@/three/fx/world-fx-runtime";
+import type { Blow } from "./worldmap-combat-presentation";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { burstParticles, momentSpeed, type Intensity } from "@/ui/motion/motion-scale";
 import { placeKeyLight } from "@/three/effects/key-light";
@@ -79,10 +80,16 @@ export interface SceneSetupContext {
   isCurrent: () => boolean;
 }
 
+const FIRST_DRAW_FRAME_WAIT_MS = 1_000;
+
 export interface LabelOver {
   foot: Vector3;
   height: number;
 }
+
+const BLOW_HEIGHT = 0.4;
+const BLOW_LANDS_BEFORE_FOE = 0.4;
+const BLOW_SCALE = 1.8;
 
 export abstract class HexagonScene {
   protected animationsPaused = false;
@@ -1066,6 +1073,14 @@ export abstract class HexagonScene {
     this.worldFx.emit({ kind: "burst", count, position, seed: Date.now() >>> 0 });
   }
 
+  protected playBlow({ from, on }: Blow): void {
+    if (useWorldAppearanceStore.getState().reducedMotion) return;
+    const towardStriker = from.clone().sub(on).setY(0).normalize();
+    const position = on.clone().addScaledVector(towardStriker, BLOW_LANDS_BEFORE_FOE);
+    position.y += BLOW_HEIGHT;
+    this.worldFx.emit({ kind: "impact", position, normal: towardStriker, scale: BLOW_SCALE, seed: Date.now() >>> 0 });
+  }
+
   protected atmosphereEnvironment(): AtmosphereEnvironment {
     return "world";
   }
@@ -1311,11 +1326,30 @@ export abstract class HexagonScene {
 
   public abstract setup(context?: SceneSetupContext): void | Promise<void>;
   public prepareWhileFlying(): void {}
-  public prepareAhead(): void {}
+  public async prepareAhead(): Promise<void> {}
   /** Resolves once the scene has something worth showing; a flight holds the outgoing frame until then. */
   public whenPresentable(): Promise<void> {
     return Promise.resolve();
   }
+
+  private resolveDrawnFrame?: () => void;
+
+  public onFrameRendered(): void {
+    this.resolveDrawnFrame?.();
+    this.resolveDrawnFrame = undefined;
+  }
+
+  protected drawWithShadows(): Promise<boolean> {
+    this.mainDirectionalLight.shadow.needsUpdate = true;
+    return new Promise((resolve) => {
+      const framesStopped = setTimeout(() => resolve(false), FIRST_DRAW_FRAME_WAIT_MS);
+      this.resolveDrawnFrame = () => {
+        clearTimeout(framesStopped);
+        resolve(true);
+      };
+    });
+  }
+
   public abstract moveCameraToURLLocation(): void;
   public abstract onSwitchOff(nextSceneName?: SceneName): void;
 

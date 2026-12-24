@@ -1,4 +1,4 @@
-import { formatExact, formatDuration, formatPercent, formatRate } from "@bibliothecadao/types";
+import { formatExact, formatDuration, formatPercent, formatRate, formatShort } from "@bibliothecadao/types";
 import type { Tone } from "@/ui/design-system/kit/tone";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -12,6 +12,7 @@ import { FRONTIER_STORES, type StoreKind } from "../stores";
 export type StoreReading = {
   kind: StoreKind;
   amount: number | undefined;
+  isShort?: boolean;
   limit: number | undefined;
   filled?: number;
   perHour?: number;
@@ -20,6 +21,8 @@ export type StoreReading = {
   tone: Tone;
   flyTarget: string;
 };
+
+export const storeText = (amount: number): string => formatShort(Math.round(amount));
 
 export const STORE_TONES: Record<Tone, { text: string; meter: "warn" | "bad" | undefined }> = {
   calm: { text: "text-hud-ink", meter: undefined },
@@ -38,7 +41,7 @@ export const storeRateText = (store: StoreReading): string | null => {
 
 export const storeLine = (store: StoreReading): string => {
   const { kind, amount, limit, filled = amount, fullIn, tone } = store;
-  const held = `${FRONTIER_STORES[kind].word} ${formatExact(amount)}`;
+  const held = `${FRONTIER_STORES[kind].word} ${store.isShort && amount !== undefined ? storeText(amount) : formatExact(amount)}`;
   if (limit === undefined) return held;
   const shareRatio = tone === "amber" ? nearFullShare(filled, limit) : undefined;
   const share = shareRatio === undefined ? "" : ` (${formatPercent(shareRatio)})`;

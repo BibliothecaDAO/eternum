@@ -9,8 +9,10 @@ vi.mock("@realms-world/identity", async (original) => ({
     Object.fromEntries(accounts.map((account) => [account, answers.get(account) ?? { name: null, portrait: null }])),
 }));
 
+import { SEASON_ONE_PLAYERS_PATH } from "@realms-world/identity";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
+import { seasonOnePlayerOf } from "@/shell/season-tab/archive/season-one";
 import { identityProfiles, readPlayerProfile } from "./player-profiles";
 
 const answered = () =>
@@ -45,5 +47,15 @@ describe("a player's name", () => {
     readPlayerProfile("0xa1");
     await landed;
     expect(readPlayerProfile("0xa1").name).toBe("Maelis");
+  });
+
+  it("comes though Season 1's players, asked for with them, do not", async () => {
+    answers.set("0xa2", { name: "Oren", portrait: null });
+    const network = vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise(() => {}));
+    readPlayerProfile(seasonOnePlayerOf(1));
+    readPlayerProfile("0xa2");
+    await vi.waitFor(() => expect(readPlayerProfile("0xa2").name).toBe("Oren"));
+    expect(network.mock.calls.map(([asked]) => asked)).toEqual([`${window.location.origin}${SEASON_ONE_PLAYERS_PATH}`]);
+    network.mockRestore();
   });
 });

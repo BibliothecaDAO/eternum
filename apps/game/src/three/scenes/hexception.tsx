@@ -1,3 +1,4 @@
+import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import {
   getBuildingDisplayName,
   resolveBuildingModelSelection,
@@ -6,6 +7,7 @@ import {
 } from "./hexception-building-model";
 import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { presentResult } from "@/three/presented-results";
+import { worldOrigin } from "@/three/world-origin";
 import { holdPartHeadings } from "../structures/held-heading";
 import { frontierPaintedBuildingPath, tieredBuildingFamily } from "../structures/frontier-painted-buildings";
 import { buildingTypeTier, raisedLineOf, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
@@ -65,6 +67,7 @@ import { plotLookOn } from "@/three/managers/worldmap-interaction-palette";
 import { SceneManager } from "@/three/scene-manager";
 import { HexagonScene } from "@/three/scenes/hexagon-scene";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
+import { REALM_TERRAIN_LOOK } from "@/three/terrain/terrain-material";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import type { PreparedTerrainPage, TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 import {
@@ -194,6 +197,8 @@ interface RealmModelContext {
 const structureStage = (tiles: BuildingTiles, realmId: ID): RealmLevels | StructureProgress =>
   tiles.structureType() === StructureType.Hyperstructure ? StructureProgress.STAGE_3 : tiles.getRealmLevel(realmId);
 
+const pageAheadKey = (request: TerrainPageRequest): string => JSON.stringify([worldOrigin(), request]);
+
 interface RealmBinding {
   tiles: BuildingTiles;
   realmId: ID;
@@ -244,10 +249,6 @@ const BIOME_MATRIX_KEYS = [
 const plotHighlight = (hex: HexPosition) => ({
   hex: { col: hex.col, row: hex.row },
   actionType: ActionType.Build,
-  kind: "destination" as const,
-  isEndpoint: true,
-  isSharedRoute: false,
-  pathDepth: 1,
 });
 
 const emptyTerrainMatricesByBiome = (): Record<BiomeType | "Empty" | string, Matrix4[]> =>
@@ -333,7 +334,6 @@ export default class HexceptionScene extends HexagonScene {
   private localPresentationReady = true;
   // Presentable once the realm's first frame has been drawn behind the held map frame (see whenPresentable).
   private presentation: Promise<void> = Promise.resolve();
-  private resolveFirstFrame: (() => void) | undefined;
   // Store Zustand unsubscribe functions to clean up on destroy
   private storeUnsubscribes: (() => void)[] = [];
   // True from setup until switch-off. Store subscriptions fire in every scene, so a grid rebuild (and the
@@ -342,7 +342,7 @@ export default class HexceptionScene extends HexagonScene {
   // The map hexes the local view's ground shows, and whether the grid is behind its facts: one of those tiles, or the
   // castle's level, changed since it was drawn.
   private shownMapHexes = new Set<string>();
-  private pageAhead: { request: string; page: Promise<PreparedTerrainPage> } | null = null;
+  private pageAhead: { key: string; page: Promise<PreparedTerrainPage> } | null = null;
   private gridIsStale = false;
   private shownRealmBuildingsScoped = true;
   private readonly localZoomPersistDebounceMs = 500;
@@ -370,6 +370,7 @@ export default class HexceptionScene extends HexagonScene {
     this.proceduralTerrain = new ProceduralTerrain({
       compilePipelines: this.compilePipelines,
       scene: this.scene,
+      look: REALM_TERRAIN_LOOK,
     });
     this.scene.add(this.proceduralTerrain.object3d);
     this.mode = getGameModeConfig();
@@ -1167,11 +1168,6 @@ export default class HexceptionScene extends HexagonScene {
     return this.presentation;
   }
 
-  public onFrameRendered(): void {
-    this.resolveFirstFrame?.();
-    this.resolveFirstFrame = undefined;
-  }
-
   public isReadyToRender(): boolean {
     return this.localPresentationReady;
   }
@@ -1180,12 +1176,13 @@ export default class HexceptionScene extends HexagonScene {
     const generation = this.activeRealmGeneration;
     this.localPresentationReady = false;
     // A realm superseded before its first frame releases whoever waited on it.
-    this.resolveFirstFrame?.();
-    const firstFrame = new Promise<void>((resolve) => (this.resolveFirstFrame = resolve));
+    this.onFrameRendered();
     this.localPresentation = this.gridBuilds.whenBuilt().finally(() => {
       if (this.ownsRealmGeneration(generation)) this.localPresentationReady = true;
     });
-    this.presentation = this.localPresentation.then(() => firstFrame);
+    this.presentation = this.localPresentation.then(() =>
+      drawFirstTimeInSteps(this.scene, async () => this.ownsRealmGeneration(generation) && this.drawWithShadows()),
+    );
   }
 
   private advanceRealmGeneration(): number {
@@ -1317,7 +1314,7 @@ export default class HexceptionScene extends HexagonScene {
   private preparePage(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
     const ahead = this.pageAhead;
     this.pageAhead = null;
-    return ahead?.request === JSON.stringify(request) ? ahead.page : this.proceduralTerrain.preparePageAsync(request);
+    return ahead?.key === pageAheadKey(request) ? ahead.page : this.proceduralTerrain.preparePageAsync(request);
   }
 
   private applyPlotLook(): void {
@@ -1562,16 +1559,29 @@ export default class HexceptionScene extends HexagonScene {
     this.preparePageAhead(realm);
   }
 
-  public override prepareAhead(): void {
+  public override async prepareAhead(): Promise<void> {
     const selected = this.game.store.get("Structure", {
       game_id: configManager.getActiveGameId(),
       entity_id: useUIStore.getState().structureEntityId,
     });
     const realm = selected && this.bindRealm(selected);
     if (!realm) return;
-    this.preparePageAhead(realm);
+    const ground = this.prepareGroundAhead(realm);
     this.startLocalAssets();
     this.loadRealmModels(realm);
+    await ground;
+  }
+
+  private async prepareGroundAhead(realm: RealmBinding): Promise<void> {
+    const request = this.pageRequestAhead(realm);
+    if (!request) return;
+    const ground = this.proceduralTerrain.prepareGround(request);
+    this.keepPageAhead(request);
+    try {
+      await ground;
+    } catch (error) {
+      console.warn("[Hexception] The realm's ground was not ready ahead; its first picture builds it", error);
+    }
   }
 
   private readRouteRealm(position: HexPosition): RealmBinding | undefined {
@@ -1599,15 +1609,28 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private preparePageAhead(binding: RealmBinding): void {
+    const request = this.pageRequestAhead(binding);
+    if (request) this.keepPageAhead(request);
+  }
+
+  private pageRequestAhead(binding: RealmBinding): TerrainPageRequest | null {
     const rebuilds =
       !this.isInitialized || this.gridIsStale || this.lastRealmKey !== `${binding.center.col},${binding.center.row}`;
-    if (!rebuilds) return;
+    if (!rebuilds) return null;
     const layout = this.layOutRealm(binding, this.hexceptionRadius);
     const request = this.terrainPageRequest(layout.matrices, layout.buildings, binding);
     releaseGridMatrices(layout.matrices);
-    const page = this.proceduralTerrain.preparePageAsync(request);
-    page.catch(() => undefined);
-    this.pageAhead = { request: JSON.stringify(request), page };
+    return request;
+  }
+
+  private keepPageAhead(request: TerrainPageRequest): void {
+    const key = pageAheadKey(request);
+    if (this.pageAhead?.key === key) return;
+    const ahead = { key, page: this.proceduralTerrain.preparePageAsync(request) };
+    this.pageAhead = ahead;
+    ahead.page.catch(() => {
+      if (this.pageAhead === ahead) this.pageAhead = null;
+    });
   }
 
   /** The model file a selection draws: its tier's own, else its group's; a hyperstructure builds its own. */
@@ -1990,6 +2013,11 @@ export default class HexceptionScene extends HexagonScene {
     }
   }
 
+  private drawPlantsSeen(): void {
+    const isNewView = this.proceduralTerrain.drawPropsSeenFrom(this.camera, this.mainDirectionalLight) !== null;
+    if (isNewView) markShadowCastersChanged();
+  }
+
   private updateSettlementPresentations(deltaTime: number): void {
     if (!this.isEntered) return;
     const structure = this.game.store.get("Structure", {
@@ -2027,6 +2055,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   update(deltaTime: number) {
+    this.drawPlantsSeen();
     super.update(deltaTime);
     this.words.follow(this.camera);
     if (this.animationsPaused) return;

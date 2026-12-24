@@ -296,6 +296,20 @@ const pointer = (type: string, target: Element, clientX: number, clientY: number
     }),
   );
 
+it("says when a tip opens and when it closes, once each, so what it reads can be followed meanwhile", () => {
+  const turns: boolean[] = [];
+  view.dispose();
+  view = new UiView(surface, { ...VIEW_STYLE, tipTurned: (isOpen) => turns.push(isOpen) });
+  const stock = (tip?: string) => column([], { width: 40, height: 40, element: { tag: "span", tip } });
+  view.show(() => row([stock("Wood 10,012"), stock("Wheat 1,771"), stock()]));
+  const [wood, wheat, bare] = [...surface.querySelectorAll("span")].filter((mark) => mark.style.width === "40px");
+  pointer("pointermove", wood!, 20, 20);
+  pointer("pointermove", wheat!, 60, 20);
+  expect(turns).toEqual([true]);
+  pointer("pointermove", bare!, 100, 20);
+  expect(turns).toEqual([true, false]);
+});
+
 it("makes a tip card no taller than its words need at the card's own width", () => {
   const words = "Its troops leave with the army at nightfall";
   const heights: number[] = [];
@@ -315,7 +329,7 @@ it("makes a tip card no taller than its words need at the card's own width", () 
   expect(heights).toEqual([TYPE.label.line]);
 });
 
-it("opens a tip on a press of what only tells, and never on a press of what acts", () => {
+it("opens a tip on a press of what only tells, and never on a press of what acts or of a part inside it", () => {
   let drawn = 0;
   const painter: UiPainter = {
     holds: () => true,
@@ -341,6 +355,13 @@ it("opens a tip on a press of what only tells, and never on a press of what acts
   expect(shownOn()).toEqual(["SPAN"]);
   surface.querySelector("span")!.click();
   view.draw(painter);
+  expect(shownOn()).toEqual([]);
+
+  const press = vi.fn();
+  view.show(() => column([part("span")], { element: { tag: "button", press } }));
+  surface.querySelector<HTMLElement>("button span")!.click();
+  view.draw(painter);
+  expect(press).toHaveBeenCalledTimes(1);
   expect(shownOn()).toEqual([]);
 });
 
@@ -657,6 +678,13 @@ it("keeps a chat on its newest line, says when the reader leaves it or comes bac
   show(32, { line: 2, when: "2" });
   view.advance(10);
   expect(isSeen(2)).toBe(true);
+
+  const FADED = { top: 20, foot: 36 };
+  expect(topOf(2)).toBeGreaterThanOrEqual(FADED.top);
+  show(32, { line: 12, when: "3" });
+  view.advance(10);
+  expect(topOf(12) + LINE).toBeLessThanOrEqual(100 - FADED.foot);
+  expect(topOf(12)).toBeGreaterThanOrEqual(FADED.top);
 });
 
 it("fades a list's own marks at each end that hides something, and at no other", () => {

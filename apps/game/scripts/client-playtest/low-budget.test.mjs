@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { drawnWithin } from "./steps/low-budget.mjs";
+import { drawnWithin, lowBudgetSteps } from "./steps/low-budget.mjs";
 
 const played = (frames) => ({
   window: { from: 0, to: 20_000 },
@@ -40,6 +40,23 @@ describe("a place's budget at Low", () => {
     ["draws", { at: 18_000, draws: 11, triangles: 500 }],
   ])("fails over its %s", (_, { at, ...drawn }) => {
     expect(drawnWithin(budget, played([{ at, ...drawn }]))).toMatchObject({ status: "failed", ...drawn, budget });
+  });
+
+  it("never weighs the map as the Realm, nor passes a way back the map did not answer", () => {
+    const light = played([{ at: 18_000, draws: 5, triangles: 500 }]);
+    const drawing = (scene, place) => ({
+      ...light,
+      seen: { playable: true, scene, rendered: scene, drawnMsAgo: 10, place },
+    });
+    const verdict = (name, context) =>
+      lowBudgetSteps(async () => ({}), {})
+        .find((step) => step.name === name)
+        .verify(context).status;
+
+    expect(verdict("low-budget-realm", drawing("hex", "Realm"))).toBe("completed");
+    expect(verdict("low-budget-realm", drawing("map", "Map"))).toBe("failed");
+    expect(verdict("map-from-realm", drawing("map", "Map"))).toBe("completed");
+    expect(verdict("map-from-realm", drawing("hex", "Realm"))).toBe("failed");
   });
 
   it("fails when nothing was drawn", () => {

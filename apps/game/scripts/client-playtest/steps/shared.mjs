@@ -312,8 +312,8 @@ export async function findTheAttack(browser, armyAt) {
     return { offset: target?.offset, offered: scanned.map((seen) => seen.verb) };
   }
   const offered = [];
-  for (const [dx, dy] of NEIGHBOUR_RING) {
-    const offset = [armyAt[0] + dx, armyAt[1] + dy];
+  for (const aim of attackAims(browser, armyAt)) {
+    const offset = aim();
     browser.tap(offset);
     const { card, offer } = await readUntil(
       () => ({ card: browser.read(MERGE_STATE), offer: orderVerb(browser.orderBar()) }),
@@ -327,6 +327,28 @@ export async function findTheAttack(browser, armyAt) {
     if (!browser.observe().selection?.army) await focusTheArmyFromItsDock(browser);
   }
   return { offset: null, offered };
+}
+
+const SITE_REACH_PX = 200;
+
+const SITE_TOKEN_ABOVE_TILE_PX = 60;
+
+function attackAims(browser, armyAt) {
+  const army = browser.observe().selection?.army?.id;
+  const fromTheArmy = ([x, y]) => Math.hypot(x - armyAt[0], y - armyAt[1]);
+  const sites = Object.entries(browser.read(SITE_TILES))
+    .filter(([, at]) => fromTheArmy(at) <= SITE_REACH_PX && onTheOpenMap(at))
+    .sort(([, one], [, other]) => fromTheArmy(one) - fromTheArmy(other))
+    .map(
+      ([key, at]) =>
+        () =>
+          browser.read(SITE_TILES)[key] ?? at,
+    );
+  const ring = NEIGHBOUR_RING.map(([dx, dy]) => () => {
+    const [x, y] = armyOnScreen(browser, army) ?? armyAt;
+    return [x + dx, y + dy];
+  });
+  return [...sites, ...ring];
 }
 
 export const armyToken = (army) => `JSON.stringify((() => {
@@ -797,6 +819,15 @@ export async function openDailyQuestIfChip(browser) {
     PLAYABLE_WAIT_MS,
   );
   if (ready && !ready.panel && ready.chip) browser.run(["click", "[data-daily-quest-chip]"]);
+}
+
+const QUEST_OBJECTIVE = `JSON.stringify(document.querySelector("[data-daily-quest] [data-quest-objective]")?.textContent ?? null)`;
+
+export async function readTheQuestObjective(browser) {
+  await openDailyQuestIfChip(browser);
+  const objective = await readUntil(() => browser.read(QUEST_OBJECTIVE), Boolean, SHEET_WAIT_MS);
+  browser.run(["click", QUEST_CHIP]);
+  return objective;
 }
 
 const DAILY_QUEST_CLAIM = `JSON.stringify((() => {
@@ -1888,15 +1919,22 @@ export const MERGE_STATE = `JSON.stringify({
     answered.filter(({ model, value }) => model === "ExplorerTroops" && value === null).map(({ key }) => Number(key.split(":")[1]))),
 })`;
 
-export const ARMY_TILES = `JSON.stringify(Object.fromEntries([...document.querySelectorAll('${labelFaces("army")}')]
+const tilesUnderTokens = (
+  kind,
+  abovePx,
+) => `JSON.stringify(Object.fromEntries([...document.querySelectorAll('${labelFaces(kind)}')]
   .filter((face) => face.dataset.labelFace === "token" && face.getClientRects().length > 0)
   .map((face) => {
     const token = face.getBoundingClientRect();
     return [${KEY_OF_FACE}(face).split(":")[1], [
       Math.round(token.left + token.width / 2 - innerWidth / 2),
-      Math.round(token.top + token.height / 2 + ${TOKEN_ABOVE_TILE_PX} - innerHeight / 2),
+      Math.round(token.top + token.height / 2 + ${abovePx} - innerHeight / 2),
     ]];
   })))`;
+
+export const ARMY_TILES = tilesUnderTokens("army", TOKEN_ABOVE_TILE_PX);
+
+const SITE_TILES = tilesUnderTokens("structure", SITE_TOKEN_ABOVE_TILE_PX);
 
 export async function pickTheSpireArmy({ browser }) {
   const armies = browser.armies();

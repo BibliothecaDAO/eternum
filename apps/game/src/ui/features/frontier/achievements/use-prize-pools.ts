@@ -1,15 +1,8 @@
-import { raceRows } from "@/shell/value/season-reward";
+import { readSeasonPrizes } from "@/shell/value/season-prizes";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { configManager } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows, requireShard } from "@bibliothecadao/eternum/game-client";
-import { readGameRows } from "@bibliothecadao/eternum/game-sync";
-import {
-  type PrizePoolStanding,
-  prizePoolStandings,
-  RACE_TERM_MODELS,
-  raceTermsOf,
-  THREE_POOL_MODELS,
-} from "@bibliothecadao/types";
+import { type PrizePoolStanding, raceTermsOf } from "@bibliothecadao/types";
 import { useQuery } from "@tanstack/react-query";
 
 const REFRESH_MS = 30_000;
@@ -32,12 +25,7 @@ export const usePrizePools = (home: NativeRows["Structure"]["entity_id"]): Prize
   const gameId = configManager.getActiveGameId();
   return useQuery({
     queryKey: ["prize-pools", url, gameId, String(home)],
-    queryFn: async () => {
-      const rows = raceRows(
-        await readGameRows(url, { id: gameId, models: [...RACE_TERM_MODELS, ...THREE_POOL_MODELS] }),
-      );
-      return prizePoolStandings(home, raceTermsOf(rows).winner, rows);
-    },
+    queryFn: () => readSeasonPrizes(url, gameId, home),
     refetchInterval: REFRESH_MS,
-  }).data;
+  }).data?.pools;
 };

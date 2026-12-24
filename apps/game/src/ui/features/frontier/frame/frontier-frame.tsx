@@ -119,7 +119,8 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const power = boss?.beaten && isMapView ? boss : null;
   const shop = own ? () => openSurface("shop") : undefined;
 
-  const stores = useStoreReadings(shown, rules, STORE_KINDS);
+  const [isTipOpen, setTipOpen] = useState(false);
+  const stores = useStoreReadings(shown, rules, isTipOpen, STORE_KINDS);
   useRolledStores(stores, roll);
   const shownBoons = useBoonsToday(shown);
   const storeCut = baneOn(shownBoons, "Worker");
@@ -133,7 +134,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       sealed,
       stores,
       fragments: own ? fragments : null,
-      openStore: openStore ?? undefined,
+      openStore: storeFacts?.line.kind,
       onStore: own
         ? (kind: StoreKind) => {
             if (isCardStore(kind)) setOpenStore(openStore === kind ? null : kind);
@@ -261,7 +262,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,
           realmCard:
             realmView && surface === "realm"
-              ? ({ width }) =>
+              ? ({ width, room }) =>
                   realmCard(
                     look,
                     {
@@ -272,6 +273,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                         : undefined,
                     },
                     width,
+                    room,
                   )
               : null,
         },
@@ -283,6 +285,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       };
     },
     roll,
+    setTipOpen,
   );
   return desktop && isMapView ? <FrameMinimap /> : null;
 };

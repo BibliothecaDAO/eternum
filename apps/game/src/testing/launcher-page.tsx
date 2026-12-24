@@ -5,6 +5,7 @@ import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from "react-r
 import { vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
+import { sheetsSteppedBack } from "@/testing/sheet-history";
 import * as launcherStanding from "@/launcher/standing";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
@@ -25,7 +26,7 @@ const standInLauncherLayers = (page: HTMLElement, width: number): (() => void) =
   };
 };
 
-const leavings: (() => Promise<void>)[] = [];
+const openPages = new Set<() => Promise<void>>();
 
 export const standWithNoLand = () => {
   vi.spyOn(launcherStanding, "prepareNeighbours").mockReturnValue();
@@ -82,15 +83,14 @@ export const openLauncherPage = async (
       ),
     );
   await draw();
-  let isLeft = false;
   const leave = async () => {
-    if (isLeft) return;
-    isLeft = true;
+    if (!openPages.delete(leave)) return;
     await act(async () => root.unmount());
     leaveLayers();
     page.remove();
+    if (openPages.size === 0) await sheetsSteppedBack();
   };
-  leavings.push(leave);
+  openPages.add(leave);
   return { page, leave, draw };
 };
 
@@ -99,7 +99,7 @@ const overTheirFrames = (): string[] =>
 
 export const leaveLauncherPages = async (): Promise<void> => {
   const over = overTheirFrames();
-  for (const leave of leavings.splice(0)) await leave();
+  for (const leave of [...openPages]) await leave();
   if (over.length > 0) throw new Error(`words or signs stand over their frame: ${over.join(" | ")}`);
 };
 

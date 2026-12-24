@@ -292,7 +292,7 @@ describe("an attack in flight on the tile card", () => {
       button("Attack")!.click();
     });
     expect(button("Attacking…")?.disabled).toBe(true);
-    expect(inFlight("army", 201)).toEqual({ order: "attack" });
+    expect(inFlight("army", 201)).toEqual({ order: "attack", target: SITE });
     // The send returned long ago; only the outcome ends the wait.
     await act(async () => {});
     expect(button("Attacking…")?.disabled).toBe(true);

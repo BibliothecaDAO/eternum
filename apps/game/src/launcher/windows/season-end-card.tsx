@@ -70,8 +70,12 @@ const rewardRows = (reward: SeasonRewardState): UiNode[] => [
   ...(awaitsWallet(reward) ? [centred(walletNote(reward), TYPE.label, TONE.muted)] : []),
 ];
 
-const lordsSaid = (reward: SeasonRewardState): string =>
-  reward.status === "paid" ? `${lordsTextOf(reward.lords)} ${sharedWords.lords}` : words.seasonReward.waitingBadge;
+const lordsSaid = (reward: SeasonRewardState): string => {
+  if (reward.status === "paid") return `${lordsTextOf(reward.lords)} ${sharedWords.lords}`;
+  return reward.status === "waiting"
+    ? words.seasonReward.waiting(lordsTextOf(reward.lords))
+    : words.seasonReward.waitingBadge;
+};
 
 const lordsNote = (reward: SeasonRewardState): string | undefined => {
   if (reward.status === "waiting") return words.seasonReward.closesAt(formatDate(reward.deadline));

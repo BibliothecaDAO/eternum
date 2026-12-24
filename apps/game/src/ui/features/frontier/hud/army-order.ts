@@ -154,7 +154,9 @@ export const realmPerHour = (
   realmId: number,
   resourceId: ResourcesIds,
   tick: number,
-): number | undefined => {
-  const production = new ResourceManager(store, realmId).productionData(resourceId, tick);
+): number | undefined => madePerHour(new ResourceManager(store, realmId), resourceId, tick);
+
+export const madePerHour = (manager: ResourceManager, resourceId: ResourcesIds, tick: number): number | undefined => {
+  const production = manager.productionData(resourceId, tick);
   return production && production.productionPerSecond * 3_600;
 };

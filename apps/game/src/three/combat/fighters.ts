@@ -22,6 +22,7 @@ export function clipTroopFighter(actor: ClipTroopActor, category: TroopType, foe
   return {
     timing: { reach: troopReach(category), ...actor.fightTiming },
     strike: play,
+    jolt: () => actor.jolt.start(),
     flinch: (rate) => play(TROOP_CLIPS.blowTaken, rate),
     fall: (rate) => {
       face();
@@ -36,6 +37,7 @@ export function riggedBeastFighter(actor: RiggedBeastActor, reach: Reach, foe: R
     timing: { reach, ...actor.fightTiming },
     strike: (clip, rate) =>
       actor.playAction("attack", { clip, rate, targetPosition: foe, forceRestart: true, returnToIdle: true }),
+    jolt: () => actor.jolt.start(),
     flinch: (rate) => actor.playAction("hit", { rate, targetPosition: foe, forceRestart: true, returnToIdle: true }),
     fall: (rate) => actor.fall(rate, foe),
   };

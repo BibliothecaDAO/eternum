@@ -1,11 +1,11 @@
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { knownAmount } from "@/ui/utils/utils";
-import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { configManager, DEEP_PAYOUT_MODELS, getBalance, getRealmInfo, isViewerOwner } from "@bibliothecadao/eternum";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
-import { useNativeFacts, useNativeRow } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useNativeFacts, useNativeRow, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { rankName } from "@bibliothecadao/types";
-import { useMemo } from "react";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { useCallback, useMemo } from "react";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 
 interface RawUpgradeCost {
@@ -36,17 +36,39 @@ interface StructureUpgradeResult {
   isUpgradeLocked: boolean;
 }
 
+const BALANCE_MODELS = [
+  ...DEEP_PAYOUT_MODELS,
+  "StructureBuildings",
+  "ResourceWeight",
+  "ResourceBalance",
+  "ResourceProduction",
+] as const;
+
+type UpgradePayment = { requirements: UpgradeRequirement[]; isHeld: boolean };
+
+const NOTHING_TO_PAY: UpgradePayment = { requirements: [], isHeld: true };
+
+const readUpgradePayment = (
+  store: NativeFactStore,
+  structureEntityId: number,
+  costs: readonly RawUpgradeCost[],
+  tick: number,
+): UpgradePayment => {
+  const held = costs.map(({ resource }) => knownAmount(getBalance(structureEntityId, resource, tick, store).balance));
+  return {
+    requirements: costs.map(({ resource, amount }, index) => {
+      const current = held[index] === undefined ? undefined : Math.floor(held[index]);
+      const progress = current === undefined ? 0 : amount > 0 ? Math.min(100, (current * 100) / amount) : 100;
+      return { resource, amount, current, progress };
+    }),
+    isHeld: costs.every(({ amount }, index) => held[index] !== undefined && held[index] >= amount),
+  };
+};
+
 export const useStructureUpgrade = (structureEntityId: number | null): StructureUpgradeResult | null => {
   const viewer = useAccountAddress();
-  const currentDefaultTick = useCurrentDefaultTick();
   const isUpgradeLocked = useInFlight("castle", structureEntityId) !== undefined;
-  const facts = useNativeFacts([
-    ...DEEP_PAYOUT_MODELS,
-    "StructureBuildings",
-    "ResourceWeight",
-    "ResourceBalance",
-    "ResourceProduction",
-  ]);
+  const facts = useNativeFacts(BALANCE_MODELS);
   const liveStructure = useNativeRow(
     "Structure",
     structureEntityId
@@ -75,25 +97,15 @@ export const useStructureUpgrade = (structureEntityId: number | null): Structure
     return configManager.getRealmUpgradeCosts(nextLevel);
   }, [nextLevel]);
 
-  const requirements = useMemo<UpgradeRequirement[]>(() => {
-    if (!structureInfo || !nextLevel || !structureEntityId || !rawCosts) return [];
-    return rawCosts.map((cost) => {
-      const current = knownAmount(
-        getBalance(structureEntityId, cost.resource, currentDefaultTick, facts.store).balance,
-      );
-      return {
-        resource: cost.resource,
-        amount: cost.amount,
-        current,
-        progress: current === undefined ? 0 : cost.amount > 0 ? Math.min(100, (current * 100) / cost.amount) : 100,
-      };
-    });
-  }, [facts, currentDefaultTick, nextLevel, rawCosts, structureEntityId, structureInfo]);
+  const costs = structureInfo && nextLevel ? rawCosts : undefined;
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      costs && structureEntityId ? readUpgradePayment(store, structureEntityId, costs, defaultTick) : NOTHING_TO_PAY,
+    [costs, structureEntityId],
+  );
+  const { requirements, isHeld } = useTickSelection(BALANCE_MODELS, select);
 
-  // A balance this client cannot see never meets a requirement.
-  const canUpgrade =
-    Boolean(structureInfo && nextLevel && rawCosts) &&
-    requirements.every(({ current, amount }) => current !== undefined && current >= amount);
+  const canUpgrade = costs !== undefined && isHeld;
 
   if (!structureInfo) return null;
 

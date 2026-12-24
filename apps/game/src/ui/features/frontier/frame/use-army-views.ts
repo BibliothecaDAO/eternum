@@ -35,7 +35,7 @@ export const useRolledStamina = (armies: readonly DockArmy[], roll: FigureRoll):
         continue;
       }
       const rises = stamina.current > (roll.shown(key) ?? stamina.current);
-      roll.aim(key, stamina.current, rises && takeWellRefill(explorerId) ? REFILL_BEAT_MS : 0);
+      roll.aim(key, stamina.current, { lastsMs: rises && takeWellRefill(explorerId) ? REFILL_BEAT_MS : 0 });
     }
   }, [armies, roll]);
 };

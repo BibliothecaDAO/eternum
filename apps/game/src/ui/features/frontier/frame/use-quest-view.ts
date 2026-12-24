@@ -1,5 +1,4 @@
-import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import type { HudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import { DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
@@ -19,14 +18,13 @@ const badgeOf = (badge: (typeof QUEST_STANDINGS)[QuestStanding]["badge"], count:
 };
 
 export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLook): QuestView | null => {
-  const now = useNowSeconds();
   const open = useQuestDockOpen();
   const select = useCallback(
-    (store: NativeFactStore) =>
-      realm ? (readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), now) ?? null) : null,
-    [realm, now],
+    (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
+      realm ? (readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), blockTimestamp) ?? null) : null,
+    [realm],
   );
-  const today = useNativeSelection(DAILY_QUEST_MODELS, select);
+  const today = useTickSelection(DAILY_QUEST_MODELS, select);
   if (!today) return null;
   const reading = today.reading.known;
   const face = reading ? dayQuestFace(reading.quest.id) : null;
@@ -48,6 +46,10 @@ export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLoo
     ringShare: share,
     barShare: reading && share,
     badge: badgeOf(badge, reading ? count : null),
+    count:
+      face && standing === "running"
+        ? { shown: count, spoken: words.dayBanner.count(progress, target, face.unit) }
+        : undefined,
     name: face?.name,
     objective: face ? questLine(face, target) : undefined,
     press: toggleQuestDock,

@@ -51,18 +51,21 @@ export const useResearchReady = (realm: NativeRows["Structure"] | null): boolean
 
 export const readRealmResearchTree = keepLastReading(
   (store: NativeFactStore, realm: NativeRows["Structure"], tick: number): { nodes: TreeNode[] } | undefined => {
-    const facts = readResearchFacts(store, realm, tick);
-    return facts && { nodes: readResearchTree(facts) };
+    const essence = getBalance(safeInteger(realm.entity_id), ResourcesIds.Essence, tick, store, realm.game_id).balance;
+    return readTreeHolding(store, realm, essence === undefined ? undefined : Math.floor(knownAmount(essence)!));
   },
 );
+
+const readTreeHolding = keepLastReading((store, realm: NativeRows["Structure"], essence: number | undefined) => {
+  const facts = readResearchFacts(store, realm, essence);
+  return facts && { nodes: readResearchTree(facts) };
+});
 
 const readResearchFacts = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
-  tick: number,
+  essence: number | undefined,
 ): RealmResearchFacts | undefined => {
-  const entity = safeInteger(realm.entity_id);
-  const essence = knownAmount(getBalance(entity, ResourcesIds.Essence, tick, store, realm.game_id).balance);
   const board = store.get("BoardRules", { game_id: realm.game_id });
   const rows = readRows(store, realm);
   if (essence === undefined || !board || !rows) return undefined;

@@ -109,3 +109,34 @@
  		}
  
  		this._completeCompile( renderObject, pipeline );
+--- a/src/renderers/common/Pipelines.js
++++ b/src/renderers/common/Pipelines.js
+@@ -455,6 +455,8 @@
+ 	 */
+ 	_releasePipeline( pipeline ) {
+ 
++		if ( pipeline.isComputePipeline !== true ) return;
++
+ 		this.backend.destroyPipeline( pipeline );
+ 
+ 		this.caches.delete( pipeline.cacheKey );
+@@ -469,6 +471,8 @@
+ 	 */
+ 	_releaseProgram( program ) {
+ 
++		if ( program.stage !== 'compute' ) return;
++
+ 		const code = program.code;
+ 		const stage = program.stage;
+ 
+--- a/src/renderers/common/RenderObject.js
++++ b/src/renderers/common/RenderObject.js
+@@ -767,7 +767,7 @@ class RenderObject {
+ 			const attribute = geometry.attributes[ name ];
+ 
+ 			cacheKey += name + ',';
+-			cacheKey += attribute.array.constructor.name + ',';
++			cacheKey += ( attribute.normalized ? attribute.array.constructor.name : attribute.array.constructor.name.replace( /\d.*/, '' ) ) + ',';
+ 
+ 			if ( attribute.itemSize ) cacheKey += attribute.itemSize + ',';
+ 			if ( attribute.normalized ) cacheKey += 'n,';

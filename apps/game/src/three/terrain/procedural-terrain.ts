@@ -1,5 +1,4 @@
 import type { EtherealLayer } from "@bibliothecadao/eternum";
-import { Biome } from "@bibliothecadao/eternum/biome";
 import type { HexPosition, LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
 import type { BlitzEdgeUniforms } from "./blitz-edge";
@@ -199,7 +198,7 @@ export class ProceduralTerrain {
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
-    this.everHeldFog = look?.land !== "wildLand";
+    this.everHeldFog = (look?.land ?? "land") === "land";
     this.fogField = new TerrainFogField(deepFloor, blitzEdge);
     if (streaming) this.fogField.enableStreaming();
     this.object3d.name = "procedural-terrain";
@@ -235,6 +234,18 @@ export class ProceduralTerrain {
     this.requireActive();
     this.pageWorker ??= new TerrainPageWorkerClient();
     return this.pageWorker.prepare(request);
+  }
+
+  async prepareGround(request: TerrainPageRequest): Promise<void> {
+    if (!this.compilePipelines || !this.targetScene) return;
+    const page = await this.preparePageAsync(oneHexOfGround(request));
+    if (this.disposed) return;
+    const { group } = this.createPresentedPage(page);
+    try {
+      await this.compilePipelines(group, this.targetScene);
+    } finally {
+      disposePageGroup(group);
+    }
   }
 
   /**
@@ -646,9 +657,7 @@ export class ProceduralTerrain {
     this.fogField.setPage(pageKey, preparedPage.shroudInstances);
     const { cells, climate, halo, mapCenter } = preparedPage.request;
     const allCells = [...cells, ...halo];
-    this.biomeMap.write(allCells, preparedPage.origin, (col, row) =>
-      Biome.sampleField(col + mapCenter, row + mapCenter, climate),
-    );
+    this.biomeMap.write(allCells, preparedPage.origin);
     this.biomeMap.writeLayers(allCells, preparedPage.origin, mapCenter, climate);
     this.villageMap.write(undefined, preparedPage.origin);
     this.villageOrigin = preparedPage.origin;
@@ -801,6 +810,15 @@ export class ProceduralTerrain {
     if (this.disposed) throw new Error("ProceduralTerrain has been disposed");
   }
 }
+
+const oneHexOfGround = (request: TerrainPageRequest): TerrainPageRequest => ({
+  ...request,
+  cells: request.cells.slice(0, 1),
+  halo: [],
+  plain: true,
+  roadSegments: [],
+  settlementAnchors: [],
+});
 
 const DRAWN_AFTER_EVERY_MODEL = 1_000;
 

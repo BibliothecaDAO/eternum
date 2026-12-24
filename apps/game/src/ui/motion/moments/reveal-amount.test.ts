@@ -63,7 +63,7 @@ it("keeps a reveal's fraction until the day's total is written", async () => {
     owner: "0x1",
     timestampMs: 1_000,
   }));
-  expect(totalToday(fiveReveals, "0x1", { startMs: 0, endMs: 2_000 }).essence).toBe(288);
+  expect(totalToday(fiveReveals, "0x1", { startMs: 0, endMs: 2_000 }, { essence: 0n, labor: 0n }).essence).toBe(288);
 });
 
 it("reads the season's earned Essence exactly, for the one rounding", async () => {

@@ -59,6 +59,7 @@ export interface UiViewStyle {
   focus: UiColor;
   scrollbar: UiColor;
   tip: (words: string) => UiNode;
+  tipTurned?: (isOpen: boolean) => void;
   onVoice?: (voice: UiVoice) => void;
   isStill?: () => boolean;
 }
@@ -970,7 +971,7 @@ export class UiView {
       event.preventDefault();
       return;
     }
-    const opensTip = pressed?.tip && !pressed.node.element?.press && this.tipped !== pressed.id;
+    const opensTip = pressed?.tip && !this.mirror.placedAt(event.target, acts) && this.tipped !== pressed.id;
     this.setTip(opensTip ? pressed.id : null);
   }
 
@@ -1054,8 +1055,8 @@ export class UiView {
       const view = this.find(scrollerId)!;
       const scroller = this.scrollers.get(scrollerId)!;
       const viewTop = view.placed.y + view.shift;
-      const toTop = top - TIP_GAP_PX - viewTop;
-      const toFoot = top + found.placed.height + TIP_GAP_PX - (viewTop + view.placed.height);
+      const toTop = top - FADE_PX.top - viewTop;
+      const toFoot = top + found.placed.height + FADE_PX.foot - (viewTop + view.placed.height);
       const move = shortestMove(toTop, toFoot);
       const target = clamp(scroller.offset + move, 0, scrollRoom(scroller.placed));
       top -= target - scroller.offset;
@@ -1096,8 +1097,10 @@ export class UiView {
 
   private setTip(id: string | null): void {
     if (id === this.tipped) return;
+    const isTurned = (id === null) !== (this.tipped === null);
     this.tipped = id;
     this.stale = true;
+    if (isTurned) this.style.tipTurned?.(id !== null);
   }
 }
 
@@ -1179,6 +1182,8 @@ const isDialog = (placed: UiPlaced | null): boolean => placed?.node.element?.att
 const dragsDown = ({ node }: UiPlaced): boolean => node.element?.dragDown !== undefined;
 
 const hearsDrag = ({ node }: UiPlaced): boolean => node.element?.drag !== undefined;
+
+const acts = ({ node }: UiPlaced): boolean => node.element?.press !== undefined;
 
 const hearsWheel = ({ node }: UiPlaced): boolean => node.element?.wheel !== undefined;
 

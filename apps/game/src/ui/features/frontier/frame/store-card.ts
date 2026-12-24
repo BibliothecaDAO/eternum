@@ -84,7 +84,11 @@ export const storeCard = (look: HudLook, { line, spend, build, cut }: StoreCardV
       rateCut && cutLine(look, rateCut),
       line.limit !== undefined && storeMeter(look, { ...line, limit: line.limit }, filled, word, width),
     ],
-    { width, gap: 6, element: { tag: "section", label: word, attributes: { "data-store-card": line.kind } } },
+    {
+      width,
+      gap: 6,
+      element: { tag: "section", label: word, showWhen: line.kind, attributes: { "data-store-card": line.kind } },
+    },
   );
 };
 

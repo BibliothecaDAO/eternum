@@ -86,7 +86,7 @@ export interface HallTabs {
   shown: readonly HallTab[];
   choose: (tab: HallTab) => void;
   online: number;
-  prizeWaits: boolean;
+  lordsWaiting: bigint | null;
 }
 
 export const hallScreen = (
@@ -159,7 +159,7 @@ export const hallStranger = (
     screen,
   );
 
-const hallPlates = (chosen: HallTab, { shown, choose, online, prizeWaits }: HallTabs, phone: boolean) => ({
+const hallPlates = (chosen: HallTab, { shown, choose, online, lordsWaiting }: HallTabs, phone: boolean) => ({
   label: words.hall.tabsLabel,
   phone,
   chosen,
@@ -170,14 +170,15 @@ const hallPlates = (chosen: HallTab, { shown, choose, online, prizeWaits }: Hall
   choices: shown.map((key) => ({
     key,
     label: words.hall.tabs[key],
-    badge: tabBadge(key, online, prizeWaits),
+    badge: tabBadge(key, online, lordsWaiting),
   })),
 });
 
-const tabBadge = (tab: HallTab, online: number, prizeWaits: boolean) => {
+const tabBadge = (tab: HallTab, online: number, lordsWaiting: bigint | null) => {
   if (tab === "friends" && online > 0)
     return { word: String(online), label: `${online} ${words.chat.online}`, tint: "good" as const };
-  if (tab === "wallet" && prizeWaits) return { label: words.seasonReward.waitingBadge, tint: "gold" as const };
+  if (tab === "wallet" && lordsWaiting !== null)
+    return { label: words.seasonReward.waiting(lordsTextOf(lordsWaiting)), tint: "gold" as const };
   return undefined;
 };
 
@@ -427,7 +428,10 @@ const prizeNotice = (reward: SeasonRewardState | null, linkWallet: HallLinks["li
     return notice({
       tint: reward.urgent ? "bad" : "gold",
       iconUrl: iconUrl("lords"),
-      line: `${words.seasonReward.waitingCompact(formatDuration(reward.secondsLeft))} · ${words.seasonReward.closesAt(formatDate(reward.deadline))}`,
+      title: words.seasonReward.waiting(lordsTextOf(reward.lords)),
+      line: reward.urgent
+        ? words.seasonReward.timeLeftToLink(formatDuration(reward.secondsLeft))
+        : words.seasonReward.closesAt(formatDate(reward.deadline)),
       action: linkWallet ? button(words.seasonReward.linkAction, linkWallet, { kind: "primary" }) : undefined,
       urgent: reward.urgent,
     });

@@ -1,22 +1,39 @@
 import { InstancedMesh, Mesh, type Material, type Object3D } from "three";
 import type { NodeMaterial } from "three/webgpu";
 
+const drawnPrograms = new WeakMap<Object3D, Set<string>>();
+
 export async function drawFirstTimeInSteps(
   scene: Object3D,
   drawFrame: (share: number) => Promise<boolean>,
 ): Promise<void> {
-  const steps = [...shadowCastersByProgram(scene).values()].map(hideByLayers);
+  const drawn = drawnPrograms.get(scene) ?? new Set<string>();
+  drawnPrograms.set(scene, drawn);
+  const kinds = [...shadowCastersByProgram(scene)].filter(([program]) => !drawn.has(program));
+  const steps = kinds.map(([program, casters]) => ({ program, show: hideByLayers(casters) }));
+  const cullAgain = steps.length > 0 ? drawOutOfViewToo(scene) : () => {};
   try {
     const frames = steps.length + 1;
-    let drawn = await drawFrame(1 / frames);
-    for (const [index, show] of steps.entries()) {
-      if (!drawn) return;
+    let wasDrawn = await drawFrame(1 / frames);
+    for (const [index, { program, show }] of steps.entries()) {
+      if (!wasDrawn) return;
       show();
-      drawn = await drawFrame((index + 2) / frames);
+      wasDrawn = await drawFrame((index + 2) / frames);
+      if (wasDrawn) drawn.add(program);
     }
   } finally {
-    steps.forEach((show) => show());
+    steps.forEach(({ show }) => show());
+    cullAgain();
   }
+}
+
+function drawOutOfViewToo(scene: Object3D): () => void {
+  const culled: Object3D[] = [];
+  scene.traverse((object) => {
+    if (object.frustumCulled) culled.push(object);
+  });
+  culled.forEach((object) => (object.frustumCulled = false));
+  return () => culled.forEach((object) => (object.frustumCulled = true));
 }
 
 function shadowCastersByProgram(scene: Object3D): Map<string, Mesh[]> {

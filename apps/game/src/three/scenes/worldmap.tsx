@@ -31,7 +31,7 @@ import { whenModelPreparationSettles } from "@/three/model-preparation";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { playUnitCommandSound, playUnitCommandSoundForWorldmapAction } from "@/audio/unit-command-audio";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
+import { ATTACK_SURFACES, QUICK_ATTACK_SURFACE, usePopoverStore } from "@/hooks/store/use-popover-store";
 import { runWithFrameWorkOwner } from "@/three/frame-work-owner";
 import { VERBOSE_LOGS_ENABLED, verboseLog } from "@/utils/dev-mode";
 import { formatReadableErrorForConsole } from "@/utils/error-message";
@@ -54,13 +54,13 @@ import { resolvePlayRouteWorldPosition } from "@/play/navigation/play-route-targ
 import { type DoubleClickTarget, runWorldmapDoubleClick } from "./worldmap-double-click";
 import { HEX_SIZE, WORLD_CHUNK_CONFIG } from "@/three/constants";
 import { ArmyManager } from "@/three/managers/army-manager";
-import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import { BattleDirectionManager } from "@/three/managers/battle-direction-manager";
 import { HoverHexManager } from "@/three/managers/hover-hex-manager";
 import { SelectedHexManager } from "@/three/managers/selected-hex-manager";
 import { groundLightStrength } from "@/utils/cycle-progress";
 import { OwnershipRingLayer } from "@/three/managers/ownership-ring-layer";
 import { bindOwnershipRings } from "./worldmap-ownership-rings";
+import type { Aim } from "@/three/managers/path-renderer";
 import { bindMapSelection, selectedArmyTarget } from "./worldmap-map-selection";
 import { reportSelectedArmy } from "./worldmap-selected-army-report";
 import { ORDER_PREVIEW_SURFACE, OrderPreview } from "./worldmap-order-preview";
@@ -213,7 +213,7 @@ import { reclaimsLandFromWater } from "@/three/terrain/terrain-settlement-ground
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import type { TerrainMovementInteraction } from "@/three/terrain/terrain-movement-effects";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
-import { FXManager, troopChangeReach } from "../managers/fx-manager";
+import { FXManager } from "../managers/fx-manager";
 import { HoverLabelManager, type HoverLabelReconcileResult } from "../managers/hover-label-manager";
 import {
   shouldReconcileWorldmapHover,
@@ -513,7 +513,6 @@ const actorOnHex = (entity: { army?: { id: ID }; structure?: { id: ID } }) => {
 // The entry's models took up to ~3 s to prepare on a phone stand-in (CPU 4×); a slower phone keeps headroom before the
 // doorway gives up waiting for them.
 const ENTRY_MODELS_WAIT_MS = 10_000;
-const FIRST_DRAW_FRAME_WAIT_MS = 1_000;
 const SCREEN_CORNERS = [
   [-1, -1],
   [1, -1],
@@ -769,6 +768,7 @@ export default class WorldmapScene extends WarpTravel {
 
   private selectedHexManager!: SelectedHexManager;
   private gridCursor: { x: number; z: number } | null = null;
+  private quickAttackTile: HexPosition | null = null;
   /** The tile the order at hand goes to (markOrderTarget), apart from the pointer's own hover ring. */
   private orderTargetRing!: HoverHexManager;
   private ownershipRings!: OwnershipRingLayer;
@@ -987,8 +987,8 @@ export default class WorldmapScene extends WarpTravel {
   private fxManager!: FXManager;
   private explorePrewarmCancelled = false;
   private explorePrewarmHandle: number | null = null;
-  private combatPresentation?: CombatPresentationCoordinator;
   private combatPresentationRuntime!: WorldmapCombatPresentation;
+  private fightsAreDrawn = true;
   private armyIndex: number = 0;
   private selectableArmies: SelectableArmy[] = [];
   private structureIndex: number = 0;
@@ -1142,14 +1142,18 @@ export default class WorldmapScene extends WarpTravel {
       this.chunkWorkQueue,
       this.compilePipelines,
     );
-    this.combatPresentation = new CombatPresentationCoordinator(this.scene);
     this.combatPresentationRuntime = new WorldmapCombatPresentation({
       armyManager: this.armyManager,
-      getCombatPresentation: () => this.combatPresentation,
+      showBlow: (blow) => this.fightsAreDrawn && this.playBlow(blow),
       getArmyDisplayPosition: (entityId) => this.getArmyDisplayPosition(entityId),
       getStructureHexPosition: (entityId) => this.getStructureHexPosition(entityId),
       structureFighter: (entityId, foe, fallsInFight, troops) =>
         this.structureManager?.combatFighter(entityId, foe, fallsInFight, troops),
+      troopNumbers: {
+        placeOf: (entityId) =>
+          this.armyManager.troopNumberPlace(entityId) ?? this.structureManager?.troopNumberPlace(entityId),
+        fightTells: (entityId, loss, place) => this.fxManager.fightTells(entityId, loss, place),
+      },
     });
 
     installWorldmapDebugHooks(window, {
@@ -1160,7 +1164,7 @@ export default class WorldmapScene extends WarpTravel {
         const testDiff = diff ?? (Math.random() > 0.5 ? 1 : -1) * Math.floor(Math.random() * 50 + 1);
         console.log(`[TestTroopDiffFx] Spawning FX at camera target with diff: ${testDiff}`);
         worldPos.y += 3;
-        this.fxManager.playTroopDiffFx("test", testDiff, true, worldPos);
+        this.fxManager.playTroopDiffFx(0, testDiff, { mine: true, at: worldPos });
       },
     });
 
@@ -1552,7 +1556,7 @@ export default class WorldmapScene extends WarpTravel {
   /** The band table decides what the scene shows; managers apply their own rows from the same table. */
   private applyContentLadder(ladder: WorldmapContentLadder): void {
     this.fxManager.setVisible(ladder.fx);
-    this.combatPresentation?.setVisible(ladder.fx);
+    this.fightsAreDrawn = ladder.fx;
     this.spireManager.setModelVisible(ladder.structureModels);
     this.mapSiteManager.setModelVisible(ladder.structureModels);
     this.strategicMarkers.setVisible(ladder.band === CameraView.Far);
@@ -1609,7 +1613,7 @@ export default class WorldmapScene extends WarpTravel {
         playSiteClear({
           clear: payout,
           at: projectHexToScreen(hex, this.camera),
-          armies: () => this.mapPlates.ownArmiesOnScreen(troopChangeReach()),
+          armies: () => this.mapPlates.ownArmiesOnScreen(),
           blow: this.combatPresentationRuntime.defeatOn(payout.siteId),
           burst: () => {
             const world = getWorldPositionForHex(hex);
@@ -3172,8 +3176,9 @@ export default class WorldmapScene extends WarpTravel {
       alt: activeMapLayer(),
     };
 
+    this.quickAttackTile = targetHex;
     this.openTargetActionSurface(targetHex, {
-      id: "quick-attack",
+      id: QUICK_ATTACK_SURFACE,
       content: <QuickAttackPreview attacker={attackerSummary} target={targetSummary} />,
     });
     // The preview popup is now the confirm step. Clear only the hovered hex so
@@ -3946,16 +3951,12 @@ export default class WorldmapScene extends WarpTravel {
       .some((site) => site.clearedSite);
   }
 
-  /** The selection ring stands on the selected hex the selection derives: the tile every panel and card names. */
   private showSelectedHexRing(selectedHex: HexPosition | null): void {
     if (!selectedHex) {
       this.selectedHexManager.resetPosition();
       return;
     }
-    const position = getWorldPositionForHex({
-      col: selectedHex.col - FELT_CENTER(),
-      row: selectedHex.row - FELT_CENTER(),
-    });
+    const position = this.offeredAttack()?.from ?? getWorldPositionForHex(sceneHexOf(selectedHex));
     this.selectedHexManager.setPosition(position.x, position.z);
   }
 
@@ -4284,19 +4285,6 @@ export default class WorldmapScene extends WarpTravel {
     return !this.preparesOpeningView;
   }
 
-  private resolveDrawnFrame?: () => void;
-
-  private drawWithShadows(): Promise<boolean> {
-    this.mainDirectionalLight.shadow.needsUpdate = true;
-    return new Promise((resolve) => {
-      const framesStopped = setTimeout(() => resolve(false), FIRST_DRAW_FRAME_WAIT_MS);
-      this.resolveDrawnFrame = () => {
-        clearTimeout(framesStopped);
-        resolve(true);
-      };
-    });
-  }
-
   private async presentTerrain(phase: WorldmapWarpTravelPhase): Promise<void> {
     this.worldOriginLocked = true;
     if (
@@ -4316,19 +4304,37 @@ export default class WorldmapScene extends WarpTravel {
    */
   private async waitForEntryModels(): Promise<void> {
     this.armyManager.prepareCharacterRuntime();
-    const warming = this.warmsBehindTheDoorway() ? this.warmWhatPlayDrawsNext(0) : Promise.resolve();
+    const warming = this.warmBehindTheDoorway();
     if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS, warming)) === "timed-out") {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
     await this.compilePipelines(this.scene, this.scene);
     this.preparesOpeningView = false;
-    await drawFirstTimeInSteps(this.scene, () => this.drawWithShadows());
+    await this.drawFirstTimeWithWhatPlayBringsIn();
     markGameEntryMilestone("worldmap-models-ready");
   }
 
-  private warmsBehindTheDoorway(): boolean {
+  private async drawFirstTimeWithWhatPlayBringsIn(): Promise<void> {
+    const centre = this.getCameraGroundIntersection();
+    this.selectedHexManager.setPosition(centre.x, centre.z);
+    this.armyManager.showTroopSamples(centre);
+    try {
+      await drawFirstTimeInSteps(this.scene, () => this.drawWithShadows());
+    } finally {
+      this.showSelectedHexRing(useUIStore.getState().selectedHex);
+      this.armyManager.hideTroopSamples();
+    }
+  }
+
+  private async warmBehindTheDoorway(): Promise<void> {
+    if (!this.compilePipelines.blocksFrames?.()) return;
     const device = settledGraphics()?.device;
-    return Boolean(this.compilePipelines.blocksFrames?.()) && !(device && compilesSlowlyOnAPhone(device));
+    if (device && compilesSlowlyOnAPhone(device)) await this.prepareRealmAhead();
+    else await this.warmWhatPlayDrawsNext(0);
+  }
+
+  private async prepareRealmAhead(): Promise<void> {
+    await this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareAhead();
   }
 
   private async waitForLatestTerrainPresentation(): Promise<void> {
@@ -7271,7 +7277,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private async warmWhatPlayDrawsNext(stepGapMs: number): Promise<void> {
-    this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareAhead();
+    await this.prepareRealmAhead();
     await this.runExploreAssetPrewarm(stepGapMs);
   }
 
@@ -7410,9 +7416,8 @@ export default class WorldmapScene extends WarpTravel {
     return today !== null && veilIsNear(today.end, now);
   }
 
-  public onFrameRendered(): void {
-    this.resolveDrawnFrame?.();
-    this.resolveDrawnFrame = undefined;
+  public override onFrameRendered(): void {
+    super.onFrameRendered();
     this.mapPlates.update(this.camera, window.innerWidth, window.innerHeight);
   }
 
@@ -7434,8 +7439,8 @@ export default class WorldmapScene extends WarpTravel {
         groundLightStrength(this.currentCameraLayer === 0, this.worldAtmosphereController.shownProgress),
       );
       this.proceduralTerrain.update(deltaTime, this.camera, this.mainDirectionalLight);
-      this.combatPresentation?.update(deltaTime);
       this.combatPresentationRuntime.update(deltaTime);
+      this.armyManager.showAims(this.ownAttacks());
       this.fxManager.update(deltaTime, this.camera);
       this.selectedHexManager.update(deltaTime);
       this.orderTargetRing.update(deltaTime);
@@ -7544,8 +7549,6 @@ export default class WorldmapScene extends WarpTravel {
       ...this.getInteractionDebugSnapshot(),
     });
     this.onSwitchOff();
-    this.combatPresentation?.dispose();
-    this.combatPresentation = undefined;
     this.syncUrlChangedListenerLifecycle("destroy");
     this.resetZoomHardeningRuntimeState();
     uninstallWorldmapDebugHooks(window);
@@ -7931,6 +7934,41 @@ export default class WorldmapScene extends WarpTravel {
       army,
       path && walks ? path.map(({ hex }) => Position.fromContract({ x: hex.col, y: hex.row })) : null,
     );
+  }
+
+  private ownAttacks(): Aim[] {
+    const offered = this.offeredAttack();
+    const fought = this.combatPresentationRuntime.ownAttacks();
+    const newestLast = [...(offered ? [offered] : []), ...this.sentAttacks(), ...fought];
+    return [...new Map(newestLast.map((aim) => [aim.army, aim])).values()];
+  }
+
+  private sentAttacks(): Aim[] {
+    return this.selectableArmies.flatMap(({ entityId }) => {
+      const target = inFlight("army", entityId)?.target;
+      if (target === undefined) return [];
+      const from = this.getArmyDisplayPosition(entityId);
+      const to = this.getArmyDisplayPosition(target) ?? this.getStructureHexPosition(target);
+      return from && to
+        ? [{ army: Number(entityId), from: getWorldPositionForHex(from), to: getWorldPositionForHex(to) }]
+        : [];
+    });
+  }
+
+  private attackTile(): HexPosition | null {
+    const surface = usePopoverStore.getState().surface;
+    return surface && ATTACK_SURFACES.has(surface.id) ? this.quickAttackTile : selectedArmyTarget();
+  }
+
+  private offeredAttack(): Aim | null {
+    const army = this.selectedArmyId();
+    const tile = this.attackTile();
+    const from = army === null || !tile ? undefined : this.getArmyDisplayPosition(army);
+    if (army === null || !tile || !from) return null;
+    const path = getLiveWorldmapEntityActions().actionPaths.get(ActionPaths.posKey(tile));
+    return path && ActionPaths.getActionType(path) === ActionType.Attack
+      ? { army: Number(army), from: getWorldPositionForHex(from), to: getWorldPositionForHex(sceneHexOf(tile)) }
+      : null;
   }
 
   /** A selected army that is gone lets go of the map, what the map drew for it with it (letGoOfLostSelection). */

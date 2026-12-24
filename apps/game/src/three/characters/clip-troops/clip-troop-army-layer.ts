@@ -76,6 +76,7 @@ export class ClipTroopArmyLayer {
   private readonly awaitingFall = new Map<number, AwaitedFall>();
   private readonly templates = new Map<string, TemplateNeed>();
   private readonly desiredEntityIds = new Set<number>();
+  private readonly samples = new Map<ClipTroopTemplate, ClipTroopActor>();
   private readonly loadTemplate: LoadTemplate;
   private readonly dressTemplate: DressTemplate;
   private readonly loadEmblem: LoadEmblem;
@@ -98,6 +99,22 @@ export class ClipTroopArmyLayer {
       if (this.disposed) return;
       await this.templateNeed(category).loading;
     }
+  }
+
+  showSamples(position: Vector3): void {
+    this.templates.forEach(({ template }) => {
+      if (!template) return;
+      const sample = this.samples.get(template) ?? new ClipTroopActor(template);
+      this.samples.set(template, sample);
+      sample.setCastShadow(this.shadowsEnabled);
+      sample.object.position.copy(position);
+      sample.object.visible = true;
+      this.scene.add(sample.object);
+    });
+  }
+
+  hideSamples(): void {
+    this.samples.forEach(({ object }) => (object.visible = false));
   }
 
   sync(presentations: readonly ClipTroopArmyPresentation[]): void {
@@ -200,6 +217,8 @@ export class ClipTroopArmyLayer {
     this.awaitingFall.clear();
     this.fallen.forEach(({ actor }) => actor.dispose());
     this.fallen.clear();
+    this.samples.forEach((sample) => sample.dispose());
+    this.samples.clear();
     this.templates.forEach(({ template }) => template?.dispose());
     this.templates.clear();
   }

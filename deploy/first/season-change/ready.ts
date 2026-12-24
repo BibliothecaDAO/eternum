@@ -62,7 +62,7 @@ export function needsOf(change: Change, store: PrivateStore): Need[] {
 function commitNeeds({ target }: Change, store: PrivateStore): Need[] {
   return [
     ["this checkout", requireCommitted],
-    ["Herald's load test", async () => requireHeraldLoad(target, await checkoutCommit())],
+    ["Herald's load test", async () => requireHeraldLoad(await checkoutCommit())],
     ["service keys", () => requireServiceKeys(target, store.read<Keys>("keys.json")!)],
     ["storage record", () => requireStorageRecord(target.chainName)],
     ["release record", () => requireReleaseRecord(target.chainName)],

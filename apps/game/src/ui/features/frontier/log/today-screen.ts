@@ -5,7 +5,7 @@ import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui
 import { iconUrl, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { type ClockPhrase, words } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip } from "@bibliothecadao/eternum";
-import { formatAmount, formatShort } from "@bibliothecadao/types";
+import { formatAmount, formatGain } from "@bibliothecadao/types";
 
 import { type DayClock, dayElapsedShare } from "../hud/day-clock";
 import type { DayGainsReading } from "./day-gains";
@@ -161,9 +161,9 @@ const questDay = ({ day, quest, when, standing }: WeekDay, look: HudLook): UiBox
 export const gainsOf = ({ essence, labor, glory }: DayGainsReading, look: HudLook): UiBox =>
   row(
     [
-      gain("essence", "essence", formatShort(essence, { signed: true }), words.essence, look),
-      gain("labor", "labor", formatShort(labor, { signed: true }), words.labor, look),
-      gain("glory", "crown", formatShort(glory), words.aspectPage.glory, look),
+      gain("essence", "essence", formatGain(essence), words.essence, look),
+      gain("labor", "labor", formatGain(labor), words.labor, look),
+      gain("glory", "crown", formatAmount(glory), words.aspectPage.glory, look),
     ],
     { gap: 8 },
   );

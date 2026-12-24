@@ -19,6 +19,7 @@ import { NativeFactStore } from "../native-fact-store";
 import {
   fragmentCommandSold,
   fragmentsSold,
+  questFitsAfterUpgrade,
   questRewardOverflow,
   readDailyQuest,
   readDailyQuestFragmentDrip,
@@ -624,6 +625,33 @@ describe("quest reward storage overflow", () => {
       labor: 0,
       essence: 0,
     });
+  });
+
+  it("tells whether the reward fits once the next castle is paid, by its cost and its storage", () => {
+    const costs = [{ resource: ResourcesIds.Labor, amount: 4_000 }];
+    const store = cappedFixture(SETTLEMENT_LABOR);
+    const today = readDailyQuest(store, 1, 7, 100)!;
+    const done = (completed_level: number) =>
+      store.applyFacts([
+        {
+          model: "QuestProgress",
+          key: "1:7:0",
+          value: { game_id: 1, home: 7, day: today.day, progress: 0, completed_level },
+        },
+      ] as never);
+    done(0);
+    expect(questFitsAfterUpgrade(store, 1, 7, costs, 100)).toBe(false);
+    done(1);
+    expect(questFitsAfterUpgrade(store, 1, 7, costs, 100)).toBe(true);
+    const full = SETTLEMENT_LABOR * 10n;
+    store.applyFacts([
+      {
+        model: "ResourceBalance",
+        key: "0xe004",
+        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor, balance: full },
+      },
+    ] as never);
+    expect(questFitsAfterUpgrade(store, 1, 7, costs, 100)).toBe(false);
   });
 
   it("ignores sub-unit dust and handles a larger reward or missing board rules safely", () => {

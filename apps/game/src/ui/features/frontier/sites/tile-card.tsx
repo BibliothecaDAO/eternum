@@ -200,7 +200,7 @@ export const sendAttackOrder = async ({
 }) => {
   let sent = false;
   try {
-    await sendOnce("army", armyId, { order: "attack" }, () => {
+    await sendOnce("army", armyId, { order: "attack", target: defenderId }, () => {
       sent = true;
       fightIsSent();
       playUnitCommandSound("attack");
