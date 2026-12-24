@@ -11,7 +11,7 @@ import { formatShortDuration, rankName } from "@bibliothecadao/types";
 
 import { type BaneCut, cutFigure } from "../frame/bane-cut";
 import { pricesOf } from "../sites/site-card-screen";
-import { refusalLine, verbFoot } from "../verb-foot";
+import { verbFoot } from "../verb-foot";
 import type { BuildGroup } from "./build-options";
 
 export interface BuildTile {
@@ -61,6 +61,7 @@ const PHONE_HEAD = 32;
 
 export const buildScreen = (view: BuildScreen, { look, width, height }: FrameSpace): UiBox => {
   const chosen = view.tiles.find(({ key }) => key === view.chosen);
+  const foot = chosen && buildFoot(chosen, view, look);
   const [, right, , left] = look.window.bodyPad;
   return kitOf(look).frame({
     title: words.build,
@@ -70,8 +71,8 @@ export const buildScreen = (view: BuildScreen, { look, width, height }: FrameSpa
     maxHeight: height,
     attributes: { "data-build-sheet": "" },
     body: [buildGroups(view, width - left - right, look)],
-    note: chosen && chosenNote(chosen, view, look),
-    actions: chosen && buildVerb(view, look),
+    note: chosen && foot && chosenNote(chosen, foot.note, view.bane, look),
+    actions: foot?.actions,
   });
 };
 
@@ -198,7 +199,7 @@ const madeRate = (
     { gap: 2, align: "center" },
   );
 
-const chosenNote = (tile: BuildTile, { refusal, bane }: BuildScreen, look: HudLook): UiBox => {
+const chosenNote = (tile: BuildTile, costOrRefusal: UiBox, bane: BaneCut | null, look: HudLook): UiBox => {
   const { type, tone } = look;
   return column(
     [
@@ -207,7 +208,7 @@ const chosenNote = (tile: BuildTile, { refusal, bane }: BuildScreen, look: HudLo
       tile.standing.kind === "price" &&
         tile.standing.raised !== undefined &&
         text(tile.standing.raised, type.label, tone.warn, { shrink: true }),
-      refusal && refusalLine(refusal, look),
+      costOrRefusal,
     ],
     { gap: 2, grow: 1, element: { tag: "div", attributes: { "data-build-chosen": "" } } },
   );
@@ -228,6 +229,14 @@ const whatItDoes = ({ makes, does }: BuildTile, bane: BaneCut | null, look: HudL
     { element: { tag: "span", attributes: { "data-build-does": "" } } },
   );
 
-const buildVerb = ({ refusal, sending, onBuild }: BuildScreen, look: HudLook): UiBox[] =>
-  verbFoot({ word: words.build, prices: [], refusal, busy: sending ? words.building : undefined, press: onBuild }, look)
-    .actions;
+const buildFoot = ({ standing }: BuildTile, { refusal, sending, onBuild }: BuildScreen, look: HudLook) =>
+  verbFoot(
+    {
+      word: words.build,
+      prices: standing.prices,
+      refusal,
+      busy: sending ? words.building : undefined,
+      press: onBuild,
+    },
+    look,
+  );

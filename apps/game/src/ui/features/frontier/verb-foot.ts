@@ -16,7 +16,7 @@ interface Verb {
   press: () => void;
 }
 
-export const refusalLine = ({ reason }: Refusal, look: HudLook): UiBox =>
+const refusalLine = ({ reason }: Refusal, look: HudLook): UiBox =>
   kitOf(look).notice({ face: "plain", tint: "bad", line: reasonLine(reason) });
 
 export const verbFoot = (
