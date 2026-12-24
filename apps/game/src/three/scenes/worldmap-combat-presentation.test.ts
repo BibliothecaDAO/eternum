@@ -20,6 +20,7 @@ function recordingFighter(name: string, played: string[], timing = KNIGHT_TIMING
   return {
     timing,
     strike: (clip) => played.push(`${name} ${clip}`),
+    jolt: () => {},
     flinch: () => played.push(`${name} hit`),
     fall: () => played.push(`${name} death`),
   };

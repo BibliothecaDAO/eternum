@@ -254,6 +254,7 @@ const tellingItsBlow = (fighter: Fighter, foeLoss: FightLoss | undefined): Fight
 const standIn = ({ army }: Pick<FightSide, "army">): Fighter => ({
   timing: { reach: army ? troopReach(army.category) : "melee", strikes: [], hitSeconds: 0, fallLiesAt: 0 },
   strike: () => {},
+  jolt: () => {},
   flinch: () => {},
   fall: () => {},
 });

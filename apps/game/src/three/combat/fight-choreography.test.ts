@@ -37,7 +37,13 @@ const longBeast: FighterTiming = {
 };
 const first = () => 0;
 
-const silent = (timing: FighterTiming): Fighter => ({ timing, strike: () => {}, flinch: () => {}, fall: () => {} });
+const silent = (timing: FighterTiming): Fighter => ({
+  timing,
+  strike: () => {},
+  jolt: () => {},
+  flinch: () => {},
+  fall: () => {},
+});
 const planFight = (
   timing: { attacker: FighterTiming; defender: FighterTiming },
   outcome: ReturnType<typeof fightOutcome>,
@@ -154,6 +160,7 @@ describe("a fight's choreography", () => {
     const fighter = (name: string, timing: FighterTiming): Fighter => ({
       timing,
       strike: (clip) => played.push(`${name} ${clip}`),
+      jolt: () => played.push(`${name} jolt`),
       flinch: () => played.push(`${name} hit`),
       fall: () => played.push(`${name} death`),
     });
@@ -167,6 +174,6 @@ describe("a fight's choreography", () => {
     player.update(0.31);
     expect(played).toEqual(["attacker attack", "defender attack"]);
     player.update(0.32);
-    expect(played).toEqual(["attacker attack", "defender attack", "attacker death"]);
+    expect(played).toEqual(["attacker attack", "defender attack", "defender jolt", "attacker jolt", "attacker death"]);
   });
 });

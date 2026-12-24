@@ -131,6 +131,7 @@ export interface Fighter {
   readonly timing: FighterTiming;
   strike(clip: string, rate: number): void;
   strikeLands?(): void;
+  jolt(): void;
   flinch(rate: number): void;
   fall(rate: number): void;
 }
@@ -157,7 +158,7 @@ export class FightPlayer {
   }
 }
 
-function beatsOf({ strike, hit, fall }: SideBeats, fighter: Fighter): { at: number; play: () => void }[] {
+function beatsOf({ strike, struckAt, hit, fall }: SideBeats, fighter: Fighter): { at: number; play: () => void }[] {
   return [
     ...(strike
       ? [
@@ -165,6 +166,7 @@ function beatsOf({ strike, hit, fall }: SideBeats, fighter: Fighter): { at: numb
           { at: strike.blowLandsAt, play: () => fighter.strikeLands?.() },
         ]
       : []),
+    ...(struckAt === null ? [] : [{ at: struckAt, play: () => fighter.jolt() }]),
     ...(hit ? [{ at: hit.at, play: () => fighter.flinch(hit.rate) }] : []),
     ...(fall ? [{ at: fall.at, play: () => fighter.fall(fall.rate) }] : []),
   ];
