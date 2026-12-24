@@ -5,23 +5,34 @@ import { words } from "@/ui/design-system/kit/words";
 import { useChatPlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 import { useConversation } from "@/ui/features/social/realtime-chat/hooks/use-conversation";
 import { useMute } from "@/ui/features/social/realtime-chat/hooks/use-mute";
+import { MESSAGES_TAB } from "@/ui/features/social/realtime-chat/hooks/use-shown-place";
+import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { computeDateSeparators, startsRun } from "@/ui/features/social/realtime-chat/model/message-grouping";
 import { placeOf } from "@/ui/features/social/realtime-chat/model/place";
 import { replyOf } from "@/ui/features/social/realtime-chat/model/reply";
 import type { DirectMessage } from "@/ui/features/social/realtime-chat/model/types";
 
-import { chatLine, ChatPlace, historyFailure, useMessageCalls } from "./chat-frame";
+import { chatLine, ChatPlace, historyFailure, useChatTabs, useMessageCalls } from "./chat-frame";
 import { type ChatLine, chatLines, sentAt } from "./chat-lines";
 import { type ReadPlayer, useChatPlayers } from "./use-chat-players";
 import { useComposer } from "./use-composer";
 import { useLinkQuestion } from "./use-link-question";
 
-export const ConversationWindow = ({ threadId, onClose }: { threadId: string; onClose: () => void }) => {
+export const ConversationWindow = ({
+  threadId,
+  rooms,
+  onClose,
+}: {
+  threadId: string;
+  rooms: readonly ChatRoom[];
+  onClose: () => void;
+}) => {
   const chat = useConversation(threadId);
   const playerOf = useChatPlayers();
   const readPlace = useChatPlaceReader();
   const calls = useMessageCalls(chat.messages.at(-1)?.id);
   const links = useLinkQuestion();
+  const tabs = useChatTabs(rooms, MESSAGES_TAB);
   const mute = useMute(chat.other ?? "");
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [answeredId, setAnsweredId] = useState<string | null>(null);
@@ -83,7 +94,12 @@ export const ConversationWindow = ({ threadId, onClose }: { threadId: string; on
   const { olderCursor, loadHistory } = chat;
   const latest = { nearOldest: olderCursor ? () => void loadHistory(olderCursor) : undefined, moved: calls.moved };
 
-  return <ChatPlace asked={links.asked} content={{ title: otherName, close: onClose, list: list(), latest, foot }} />;
+  return (
+    <ChatPlace
+      asked={links.asked}
+      content={{ title: otherName, close: onClose, head: tabs, list: list(), latest, foot }}
+    />
+  );
 };
 
 const conversationLines = (messages: readonly DirectMessage[], playerOf: ReadPlayer): ChatLine[] => {
