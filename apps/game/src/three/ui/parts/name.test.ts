@@ -1,4 +1,4 @@
-import { gloryTierName, gloryTiers } from "@bibliothecadao/types";
+import { gloryTierName } from "@bibliothecadao/types";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
@@ -10,8 +10,6 @@ import { UiView } from "../ui-view";
 import { column, row } from "../ui-node";
 import type { NameOptions } from "./name";
 import type { NamePlateOptions } from "./name-plate";
-
-const LONG = "Aldric of the northern shore and its islands";
 
 const { name } = kitOf(APP_LOOK);
 
@@ -65,45 +63,14 @@ it("answers a press where it leads somewhere", () => {
 
 const crestOf = (wordless: boolean) => ({ iconUrl: "/crest.png", name: "Power", wordless });
 
-it("frames a name in its Glory's tier, spoken after it, and leaves the seal and the row's height outside", () => {
-  show({ name: "Aldric", seal: { iconUrl: "/seal.png", label: "Seal" }, glory: "legend" });
-  const frame = surface.querySelector<HTMLElement>('[data-glory-tier="legend"]')!;
-  expect(frame.textContent).toBe("AldricLegend");
-  expect(frame.style.height).toBe("22px");
-  expect(frame.querySelector("[data-seal-holder]")).toBeNull();
-  show({ name: "Aldric" });
-  expect([surface.querySelector("[data-glory-tier]"), surface.textContent]).toEqual([null, "Aldric"]);
-});
-
-it("cuts a long name inside its frame", () => {
-  const long = name({ name: LONG, glory: "legend" });
-  view.show(() => column([row([long], { width: 120 })]));
-  expect(parseFloat(surface.querySelector<HTMLElement>("[data-glory-tier]")!.style.width)).toBe(120);
-});
-
-const framedIn = (width: number, given: string, glory: NameOptions["glory"]) => {
-  view.show(() => column([row([name({ name: given, portraitUrl: null, glory })], { width })]));
-  const frame = surface.querySelector<HTMLElement>("[data-glory-tier]")!;
-  const letters = [...frame.querySelectorAll<HTMLElement>("*")].find((each) => each.textContent === given)!;
-  return [frame, letters].map(({ style }) => parseFloat(style.width));
-};
-
-it.each(gloryTiers.map(({ id }) => id))("gives a name it would cut the room its %s ends took", (glory) => {
-  expect(framedIn(165, LONG, glory)).toEqual([129, 115]);
-});
-
-it.each(gloryTiers.map(({ id }) => id))("keeps the whole %s frame round a name that fits", (glory) => {
-  expect(framedIn(165, "Canzi", glory)).toEqual(framedIn(400, "Canzi", glory));
-});
-
 const placedText = (placed: UiPlaced, words: string): UiPlaced | undefined =>
   placed.node.kind === "text" && placed.node.text === words
     ? placed
     : placed.children.map((each) => placedText(each, words)).find((each) => each !== undefined);
 
-it("sets a large name smaller before it cuts it, inside its frame too", () => {
+it("sets a large name smaller before it cuts it", () => {
   const lettersIn = (width: number) => {
-    const drawn = row([name({ name: "YSABEAU", size: "large", glory: "legend" })], { width });
+    const drawn = row([name({ name: "YSABEAU", size: "large" })], { width });
     const layout = new UiLayout(
       () => ({ first: 0, held: null }),
       () => drawn,

@@ -66,17 +66,14 @@ it("wears a medal's own face and rim, a different one for each of the three plac
   expect(new Set(medals.flat()).size).toBe(3);
 });
 
-it("stands over its name and count as one button that says whether it is picked", () => {
-  const press = vi.fn();
-  const named = { word: "Crest", width: 88, count: { iconUrl: "/person.png", word: "24" } };
-  show({ size: 62, iconUrl: "/crest.png", label: "Crest", chosen: true, named, press });
-  const button = surface.querySelector("button")!;
-  expect(button.getAttribute("aria-pressed")).toBe("true");
-  expect(button.textContent).toContain("24");
-  button.click();
-  expect(press).toHaveBeenCalledOnce();
-  show({ size: 62, iconUrl: "/crest.png", label: "Crest", chosen: false, named });
-  expect(surface.querySelector("button")!.disabled).toBe(true);
+it("stands over its word, within the width it is given, as one picture", () => {
+  show({ size: 40, iconUrl: "/quest.png", label: "Day 3", named: { word: "Now", width: 60 } });
+  const picture = surface.querySelector<HTMLElement>('[role="img"]')!;
+  expect([picture.getAttribute("aria-label"), picture.textContent, picture.style.width]).toEqual([
+    "Day 3",
+    "Now",
+    "60px",
+  ]);
 });
 
 it("opens its own tip on a press, whatever lines the tip holds", () => {
