@@ -10,6 +10,7 @@ const BAR_GAP = 12;
 const FADED = 18;
 const TO_THE_END = 4_000;
 const PHONES = [
+  { width: 360, height: 590 },
   { width: 360, height: 646 },
   { width: 384, height: 740 },
   { width: 390, height: 844 },

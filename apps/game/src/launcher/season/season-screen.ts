@@ -1,7 +1,6 @@
 import type { AspectId } from "@bibliothecadao/types";
 
 import type { PlaceScreen } from "@/three/launcher/place";
-import type { TowerFoot } from "@/three/launcher/season";
 import { loadingRows } from "@/three/ui/ui-kit";
 import type { UiBox, UiChildren, UiStanding } from "@/three/ui/ui-node";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
@@ -15,7 +14,7 @@ import { PLACE_TITLES } from "../place-titles";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 import { boardAlone } from "./season-board-alone";
-import { type RaceDoors, raceAtRest } from "./season-race-screen";
+import { type FeetIn, type RaceDoors, raceAtRest } from "./season-race-screen";
 
 export interface PlayerFace {
   name: string;
@@ -85,19 +84,19 @@ export type SeasonView =
 
 interface SeasonFacts {
   view: SeasonView;
-  feet: readonly TowerFoot[];
+  feetIn: FeetIn;
   prize: string | null;
   purse: Purse | null;
   ways: PlaceDoors;
 }
 
 const onSeason = (facts: SeasonFacts, doors: RaceDoors, screen: PlaceScreen, room: PlaceRoom): UiChildren => {
-  const { view, feet, prize, ways } = facts;
+  const { view, feetIn, prize, ways } = facts;
   if (view.state === "loading") return [inTheMiddle(loadingRows(words.homeStep.loading, "ring"), screen, room)];
   if (view.state === "failed") return [inTheMiddle(failurePlate({ line: view.line, retry: view.retry }), screen, room)];
   const { race } = view;
   if (race.cards.length === 0) return boardAlone(race, doors, screen, room);
-  return raceAtRest({ race, feet, place: ways.doors.season.line ?? null, prize }, doors, screen, room);
+  return raceAtRest({ race, feetIn, place: ways.doors.season.line ?? null, prize }, doors, screen, room);
 };
 
 export const seasonScreen = (facts: SeasonFacts, doors: RaceDoors, screen: PlaceScreen): UiBox => {

@@ -77,8 +77,8 @@ export interface PlaceDoors {
 }
 
 const MEASURES = {
-  phone: { side: 8, top: 10, headHeight: 52, plateWidth: 176, foot: 10 },
-  desktop: { side: 22, top: 16, headHeight: 64, plateWidth: 250, foot: 18 },
+  phone: { side: 8, top: 10, headHeight: 52, plateWidth: 176, foot: 10, leastInSight: 150 },
+  desktop: { side: 22, top: 16, headHeight: 64, plateWidth: 250, foot: 18, leastInSight: 0 },
 } as const;
 const SETTINGS = { width: 130, height: 40, gear: 26 } as const;
 export const STACK_GAP = 8;
