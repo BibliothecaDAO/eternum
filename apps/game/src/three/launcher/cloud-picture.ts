@@ -3,6 +3,8 @@ import type Node from "three/src/nodes/core/Node.js";
 import { texture, uv, vec4 } from "three/tsl";
 import { type NodeFrame, NodeMaterial, NodeUpdateType, QuadMesh, RendererUtils, TempNode } from "three/webgpu";
 
+import { settledRenderProfile } from "@/three/render-profile";
+
 const WIDTH = 4096;
 const HEIGHT = 1024;
 const STRIP = 64;
@@ -39,6 +41,7 @@ class PictureNode extends TempNode<"vec4"> {
     if (!renderer) return;
     const { target } = this;
     const whole = this.drawnTo === null;
+    if (!whole && !settledRenderProfile().cloudsDrift) return;
     const from = this.drawnTo ?? 0;
     this.state = RendererUtils.resetRendererState(renderer, this.state as never);
     target.scissorTest = !whole;

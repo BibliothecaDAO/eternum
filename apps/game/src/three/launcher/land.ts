@@ -22,6 +22,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { ClipTroopArmyLayer } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { settledRenderProfile } from "@/three/render-profile";
+import { ShadowRefreshPolicy } from "@/three/shadow-refresh-policy";
 import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { createHyperstructureKitInPieces } from "@/three/structures/hyperstructure-kit";
@@ -141,7 +142,7 @@ async function buildLand(
   stand: (screen: PlaceScreen) => Pose,
 ): Promise<Place> {
   const mood = MOODS[set.mood];
-  const { lightModels, visuals } = settledRenderProfile();
+  const { lightModels, landShadowGapMs, visuals } = settledRenderProfile();
   const { shadows, landShadowMapSize } = visuals;
   const scene = new Scene();
   const resting = new PerspectiveCamera();
@@ -171,6 +172,12 @@ async function buildLand(
     scene.clear();
   };
 
+  const shadowRefresh = new ShadowRefreshPolicy();
+  const refreshShadow = ({ shadow }: DirectionalLight, delta: number) => {
+    shadow.autoUpdate = delta === 0;
+    shadowRefresh.markMovingCasters();
+    if (shadowRefresh.consumeRefresh(delta * 1000, landShadowGapMs)) shadow.needsUpdate = true;
+  };
   const surfaceAt = (x: number, z: number) => terrain.sampleHeight(x, z);
   const spotOf = ({
     hex: [col, row],
@@ -354,6 +361,7 @@ async function buildLand(
       setCameraToPose(eye, pose);
       lights.sun.target.position.set(...target);
       spreadShadow(lights.sun, distance);
+      refreshShadow(lights.sun, delta);
       sky.dress(lights, delta);
       const { width, height } = screen();
       eye.aspect = width / height;

@@ -43,6 +43,18 @@ describe("ShadowRefreshPolicy", () => {
     expect(policy.consumeRefresh(250, 250)).toBe(false);
   });
 
+  it("draws moving casters again once in each interval, and every frame without one", () => {
+    const refreshesOver = (minimumIntervalMs: number): number => {
+      const policy = new ShadowRefreshPolicy();
+      return Array.from({ length: 30 }, () => {
+        policy.markMovingCasters();
+        return policy.consumeRefresh(50, minimumIntervalMs);
+      }).filter(Boolean).length;
+    };
+    expect(refreshesOver(200)).toBe(8);
+    expect(refreshesOver(0)).toBe(30);
+  });
+
   it("draws each scene's shadow again once for a caster changed anywhere", () => {
     const worldMap = new ShadowRefreshPolicy();
     const realm = new ShadowRefreshPolicy();
