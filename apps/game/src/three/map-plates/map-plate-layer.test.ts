@@ -668,6 +668,64 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     useFoeBlockStore.getState().stand(null);
   });
 
+  describe.each([
+    {
+      does: "walks",
+      start: (walking: Set<number>) => void walking.add(2),
+      stop: (walking: Set<number>) => void walking.clear(),
+    },
+    {
+      does: "fights",
+      start: () => useFightHoldStore.setState({ presses: [{ fighter: "2" }] }),
+      stop: () => useFightHoldStore.setState({ presses: [] }),
+    },
+  ])("while the army $does", ({ start, stop }) => {
+    const walking = new Set<number>();
+    const attack = () => page.querySelector('[data-foe-block="key"]');
+
+    beforeEach(() => {
+      vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
+      walking.clear();
+      layer.followWalks((id) => walking.has(Number(id)));
+      const armies = layer.createScope("army");
+      armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...army, relation: "own" } });
+      armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: army });
+    });
+
+    afterEach(() => useFoeBlockStore.getState().stand(null));
+
+    it.each([
+      { name: "Refill", stand: () => useMapKeyStore.getState().stand({ armyId: 2, piece: keyPiece() }), key: askedKey },
+      {
+        name: "Enter",
+        stand: () => useMapKeyStore.getState().stand({ armyId: 2, beside: { col: 0, row: 0 }, piece: keyPiece() }),
+        key: askedKey,
+      },
+      {
+        name: "Attack",
+        stand: () => {
+          const part = () => column([], { width: 60, height: 20 });
+          useFoeBlockStore
+            .getState()
+            .stand({ ownId: 2, foeId: 3, line: part(), key: part(), tag: part(), ownTag: part() });
+        },
+        key: attack,
+      },
+    ])("stands no $name, keeps the army's count, and stands the key again by itself", ({ stand, key }) => {
+      stand();
+      frame();
+      expect(key()).not.toBeNull();
+      start(walking);
+      layer.placeOrderLine(null);
+      frame();
+      expect(key()).toBeNull();
+      expect(isShown("army:2")).toBe(true);
+      stop(walking);
+      frame();
+      expect(key()).not.toBeNull();
+    });
+  });
+
   it("takes a finger on a fight's Attack, and lets one anywhere else through to the map", () => {
     const armies = layer.createScope("army");
     armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...army, relation: "own" } });

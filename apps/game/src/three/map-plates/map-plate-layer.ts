@@ -6,7 +6,7 @@ import { FELT_CENTER } from "@bibliothecadao/eternum";
 import type { HexPosition, ID } from "@bibliothecadao/types";
 import { Camera, type Ray, Vector3 } from "three";
 
-import { areAnyFiguresHeld, areFightFiguresHeld, useFightHoldStore } from "../combat/fight-hold";
+import { areFightFiguresHeld, useFightHoldStore } from "../combat/fight-hold";
 import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
 import { FOE_POINTERS } from "../constants/kit-pictures";
 import { HEX_SIZE } from "../constants/scene-constants";
@@ -151,6 +151,8 @@ export class MapPlateLayer {
   private fightTaken: readonly Rect[] = [];
   private readonly keyShown: ReturnType<typeof openGameView>;
   private readonly keyWays = new Map<string, KeyWay>();
+  private isWalking: (entityId: ID) => boolean = () => false;
+  private isKeyAwaited = false;
   private isKeyStanding = false;
   private readonly stopFollowingKey: () => void;
   private readonly stopFollowingFight: () => void;
@@ -180,6 +182,10 @@ export class MapPlateLayer {
     if (visible) return;
     this.clearFight();
     this.clearKey();
+  }
+
+  public followWalks(isWalking: (entityId: ID) => boolean): void {
+    this.isWalking = isWalking;
   }
 
   public createScope(namespace: string): MapPlateScope {
@@ -244,6 +250,7 @@ export class MapPlateLayer {
     if (
       !this.contentDirty &&
       !this.layoutDirty &&
+      !this.isKeyAwaited &&
       viewport === this.lastViewport &&
       this.drawn.matrixWorld.equals(camera.matrixWorld) &&
       this.drawn.projectionMatrix.equals(camera.projectionMatrix) &&
@@ -515,6 +522,7 @@ export class MapPlateLayer {
     const ownEntry = fight && this.entryOf(fight.ownId);
     const foeEntry = fight && this.entryOf(fight.foeId);
     if (!fight || !ownEntry || !foeEntry || !this.visible || this.hidden) return this.clearFight();
+    if (![fight.ownId, fight.foeId].every((id) => this.takesAKey(id))) return this.clearFight();
     const own = this.standingOn(ownEntry, width, height);
     const foe = this.standingOn(foeEntry, width, height);
     if (!isOnPage(foe, width, height)) return this.clearFight();
@@ -585,10 +593,16 @@ export class MapPlateLayer {
     };
   }
 
+  private takesAKey(id: ID): boolean {
+    const isWalking = this.isWalking(id);
+    this.isKeyAwaited ||= isWalking;
+    return !isWalking && !areFightFiguresHeld(id);
+  }
+
   private arrangeKey(width: number, height: number): void {
-    const isShown = this.visible && !this.hidden && !this.fight && !areAnyFiguresHeld();
+    const isShown = this.visible && !this.hidden && !this.fight;
     const { key } = useMapKeyStore.getState();
-    const piece = isShown && key && this.placeKey(key, width, height);
+    const piece = isShown && key && this.takesAKey(key.armyId) && this.placeKey(key, width, height);
     if (!piece) return this.clearKey();
     this.isKeyStanding = true;
     this.keyShown.view.show((pageWidth, pageHeight) => stack([piece], { width: pageWidth, height: pageHeight }));
@@ -710,6 +724,7 @@ export class MapPlateLayer {
       this.show();
     }
     this.layoutDirty = false;
+    this.isKeyAwaited = false;
     this.arrangeFight(width, height);
     this.arrangeKey(width, height);
     if (this.arrange(width, height)) this.show();
