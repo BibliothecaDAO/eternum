@@ -1,5 +1,5 @@
 import { nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
-import { ResourcesIds } from "@bibliothecadao/types";
+import {} from "@bibliothecadao/types";
 import type { OpeningRules } from "@/ui/design-system/kit/words";
 
 export const OPENING_RULES: OpeningRules = {

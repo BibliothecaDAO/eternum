@@ -18,10 +18,6 @@ export const holdUntilLanding = (target: string): (() => void) => {
   };
 };
 
-export const isHeld = (target: string): boolean => (useHolds.getState()[target] ?? 0) > 0;
-
-export const followHolds = (changed: () => void): (() => void) => useHolds.subscribe(changed);
-
 export const useLandingHolds = (): Readonly<Record<string, number>> => useHolds();
 
 /** What a counter shows: its live value, or while a sprite is on its way, the value it showed before the flight. */

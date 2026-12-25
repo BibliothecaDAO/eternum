@@ -2,10 +2,10 @@ import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
 import { sizeWithin } from "@/three/ui/ui-layout";
 import { image, stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
 import type { UiViewStyle } from "@/three/ui/ui-view";
-import { areFightFiguresHeld, followFightHolds } from "@/ui/motion/fight-hold";
 import type { ID } from "@bibliothecadao/types";
 import { Camera, type Ray, Vector3 } from "three";
 
+import { areFightFiguresHeld, useFightHoldStore } from "../combat/fight-hold";
 import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
@@ -136,7 +136,7 @@ export class MapPlateLayer {
       this.fight = block;
       this.invalidate();
     });
-    this.stopFollowingHolds = followFightHolds(() => this.tellWhatBlowsDid());
+    this.stopFollowingHolds = useFightHoldStore.subscribe(() => this.tellWhatBlowsDid());
   }
 
   public setVisible(visible: boolean): void {

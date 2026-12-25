@@ -40,7 +40,6 @@ import {
   aspectName,
   type AspectId,
   formatAmount,
-  formatGain,
   formatDollars,
   formatExact,
   formatFigure,

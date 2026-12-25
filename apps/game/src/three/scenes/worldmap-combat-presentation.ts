@@ -14,7 +14,7 @@ import { TROOP_NUMBER_HEIGHT } from "@/three/constants/army-constants";
 import type { FightLoss, TroopNumberPlace } from "@/three/managers/fx-manager";
 import type { Aim } from "@/three/managers/path-renderer";
 import type { ArmyData } from "@/three/types/common";
-import { takeFightHold } from "@/ui/motion/fight-hold";
+import { takeFightHold } from "@/three/combat/fight-hold";
 
 import { type Vector3 } from "three";
 

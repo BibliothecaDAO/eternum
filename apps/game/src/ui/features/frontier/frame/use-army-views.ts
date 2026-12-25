@@ -4,7 +4,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useKept } from "@/hooks/use-kept";
-import { useFightHeld } from "@/ui/motion/fight-hold";
+import { useFightHoldStore } from "@/three/combat/fight-hold";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
@@ -29,9 +29,12 @@ import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./a
 const staminaKey = (explorerId: number): string => `stamina-${explorerId}`;
 
 export const useArmiesBeforeBlow = (armies: readonly DockArmy[]): readonly DockArmy[] => {
-  const isHeld = useFightHeld();
+  const presses = useFightHoldStore((state) => state.presses);
   const shown = useRef(new Map<number, DockArmy>());
-  const kept = armies.map((army) => (isHeld(army.explorerId) && shown.current.get(army.explorerId)) || army);
+  const kept = armies.map(
+    (army) =>
+      (presses.some(({ fighter }) => fighter === `${army.explorerId}`) && shown.current.get(army.explorerId)) || army,
+  );
   shown.current = new Map(kept.map((army) => [army.explorerId, army]));
   return useKept(kept, sameArmies);
 };
