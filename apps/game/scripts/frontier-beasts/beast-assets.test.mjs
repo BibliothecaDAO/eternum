@@ -23,9 +23,7 @@ const riggedDeliveries = FRONTIER_BEAST_SPECIES.map((species) => ({
 
 it("keeps one rigged delivery per catalogued beast, no static beast and no .blend sculpt", () => {
   const staticModels = readdirSync(new URL("../../public/models/frontier/", import.meta.url));
-  const riggedModels = readdirSync(new URL("../../public/models/frontier/rigged/", import.meta.url), {
-    recursive: true,
-  });
+  const riggedModels = readdirSync(new URL("../../public/models/frontier/rigged/", import.meta.url));
   const sources = readdirSync(new URL("../../asset-sources/frontier-beasts/refined/", import.meta.url));
   expect(staticModels.filter((name) => /^beast-.*\.glb$/.test(name))).toEqual([]);
   expect(riggedModels.filter((name) => name.endsWith(".glb")).sort()).toEqual(
