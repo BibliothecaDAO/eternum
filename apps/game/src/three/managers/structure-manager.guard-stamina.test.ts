@@ -22,6 +22,7 @@ import {
 } from "../structures/frontier-beast";
 import { ruinVariantForHex } from "../structures/ruin-kit";
 import { SettlementModel } from "../structures/settlement-model";
+import { SitesGoingDown } from "../structures/sites-going-down";
 import { createAsyncPassFence, createCoalescedAsyncUpdateRunner } from "./manager-update-convergence";
 import { StructureManager } from "./structure-manager";
 import { GroundLights } from "../terrain/ground-lights";
@@ -214,6 +215,8 @@ describe("Frontier camp and Outpost models", () => {
       structureInstanceSlots: new Map(),
       structureInstanceFreeSlots: new Map(),
       structureModelDrawCounts: new Map(),
+      sitesLeaving: new Set(),
+      sitesGoingDown: new SitesGoingDown(),
       dummy,
       scratchPosition: new Vector3(),
       resolveVisibleStructureRotationY: () => 0,
