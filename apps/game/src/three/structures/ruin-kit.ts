@@ -10,7 +10,7 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { weldVertices } from "./procgen-geometry";
+import { flatCopyOf, weldVertices } from "./procgen-geometry";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 
 const RUIN_VARIANT_COUNT = 4;
@@ -619,7 +619,7 @@ function clampNumber(value: number, min: number, max: number): number {
 function combineParts(parts: readonly KitPart[]): BufferGeometry {
   const mossTint = new Color(MOSS_STONE);
   const geometries = parts.map(({ geometry, color }, partIndex) => {
-    const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    const flat = flatCopyOf(geometry);
     flat.computeVertexNormals();
     const pos = flat.getAttribute("position");
     const normal = flat.getAttribute("normal");

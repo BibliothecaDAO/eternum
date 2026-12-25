@@ -10,7 +10,7 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { weldVertices } from "./procgen-geometry";
+import { flatCopyOf, weldVertices } from "./procgen-geometry";
 
 export interface SolidKitPart {
   readonly geometry: BufferGeometry;
@@ -86,7 +86,7 @@ export function groundGeometriesToZero(geometries: readonly (BufferGeometry | nu
 }
 
 export function preparePartGeometry(geometry: BufferGeometry, smooth: boolean): BufferGeometry {
-  const prepared = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+  const prepared = flatCopyOf(geometry);
   if (!smooth || !prepared.getAttribute("normal")) prepared.computeVertexNormals();
   prepared.deleteAttribute("uv");
   return prepared;
