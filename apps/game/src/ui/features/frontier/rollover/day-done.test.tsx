@@ -229,6 +229,7 @@ const { cardJpeg } = await import("@/utils/card-image");
 const { setViewportWidth } = await import("@/shell/frame/test-viewport");
 const { watchDayTurn } = await import("@/ui/features/world/components/expeditions/expedition-rollover");
 const { isMatchCalm } = await import("../hud/match-calm");
+const { takeFightHold } = await import("@/three/combat/fight-hold");
 const { useDayView } = await import("../frame/use-day-view");
 const { useGiftWaits } = await import("../gifts/gift-reveal");
 const { showVictoryBurst, VictoryBurst } = await import("../sites/victory-burst");
@@ -575,6 +576,22 @@ describe("the gift reveal, once for each credit into the account", () => {
     await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
     expect(dayHost.textContent).toBe("false");
     act(() => mark.unmount());
+  });
+
+  it.each([
+    { whose: "the player's own", isOwn: true },
+    { whose: "a rival's", isOwn: false },
+  ])("lets $whose fight hold the gift: $isOwn", async ({ isOwn }) => {
+    const letGo = takeFightHold(5, [81, 5], isOwn);
+    holdThanks();
+    listGifts(...thanks(false));
+    await enter();
+    if (isOwn) {
+      expect(giftDialog()).toBeNull();
+      act(letGo);
+    }
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    letGo();
   });
 
   it("marks no gift on the Day while a tutorial step is owed: a press there could not open it", async () => {
