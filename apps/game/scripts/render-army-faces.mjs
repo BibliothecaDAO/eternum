@@ -1,26 +1,26 @@
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-import { armyFaceSourcesSha256 } from "./army-face-hash.mjs";
+import { armyFaceDrawnFrom, pictureSha256 } from "./army-face-hash.mjs";
 import { runProof } from "./prove-run.mjs";
 
 const RENDERED_PIXELS = 1024;
 const SHIPPED_PIXELS = 256;
 const game = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const pictures = resolve(game, "public/images/armies");
 const manifestFile = resolve(game, "asset-sources/army-faces.json");
 const meaningsFile = resolve(game, "asset-sources/facets/semantic-map.json");
 
 const [baseUrl = "https://127.0.0.1:4193", evidence = ".context/army-faces"] = process.argv.slice(2);
 
 async function openStudio(pixels) {
-  const { namedArmyFaces, openArmyFaceStudio } = await import(
-    new URL("/src/ui/features/debug/kit-lab/render-army-face.ts", location.origin).href
-  );
+  const kitLab = (file) => import(new URL(`/src/ui/features/debug/kit-lab/${file}`, location.origin).href);
+  const { ARMY_FACE_LIGHT } = await kitLab("army-face-recipe.ts");
+  const { namedArmyFaces, openArmyFaceStudio } = await kitLab("render-army-face.ts");
   window.__armyFace = await openArmyFaceStudio(pixels);
-  return namedArmyFaces();
+  return { faces: namedArmyFaces(), light: ARMY_FACE_LIGHT };
 }
 
 async function shippedPicture(dataUrl) {
@@ -30,21 +30,12 @@ async function shippedPicture(dataUrl) {
     .toBuffer();
 }
 
-const LOOK_PIXELS = 64;
-const ROUNDING = 4;
+const isDrawnFrom = (file, drawnFrom, entry) =>
+  existsSync(file) && entry?.drawnFrom === drawnFrom && entry.imageSha256 === pictureSha256(file);
 
-const lookOf = (picture) =>
-  sharp(picture).flatten({ background: "#808080" }).resize(LOOK_PIXELS, LOOK_PIXELS).raw().toBuffer();
-
-async function looksTheSame(before, after) {
-  const [was, is] = await Promise.all([lookOf(before), lookOf(after)]);
-  return was.every((value, at) => Math.abs(value - is[at]) <= ROUNDING);
-}
-
-async function standingOrNew(file, drawn) {
-  if (!existsSync(file)) return drawn;
-  const standing = readFileSync(file);
-  return (await looksTheSame(standing, drawn)) ? standing : drawn;
+function removeOtherPictures(faces) {
+  const drawn = new Set(faces.map(({ name }) => `${name}.webp`));
+  for (const file of readdirSync(pictures)) if (!drawn.has(file)) rmSync(resolve(pictures, file));
 }
 
 function writeMeanings(faces) {
@@ -58,22 +49,22 @@ await runProof(
   { parent: resolve(evidence), name: "army-faces", baseUrl, where: ({ name }) => ({ name }) },
   async (b, _out, records) => {
     b.run("open", `${baseUrl}/lab/kit/words`, "--ignore-https-errors");
-    const faces = await b.evaluate(`(${openStudio.toString()})(${RENDERED_PIXELS})`);
+    const { faces, light } = await b.evaluate(`(${openStudio.toString()})(${RENDERED_PIXELS})`);
+    const standing = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, "utf8")) : {};
     const manifest = {};
-    for (const { name, sources } of faces) {
-      const file = resolve(game, `public/images/armies/${name}.webp`);
-      const drawn = await shippedPicture(await b.evaluate(`window.__armyFace(${JSON.stringify(name)})`));
-      const picture = await standingOrNew(file, drawn);
-      mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, picture);
-      manifest[name] = {
-        sources,
-        sourcesSha256: armyFaceSourcesSha256(sources, game),
-        imageSha256: createHash("sha256").update(picture).digest("hex"),
-      };
-      records.push({ name, ready: true, presses: [] });
+    mkdirSync(pictures, { recursive: true });
+    for (const face of faces) {
+      const { name, dye, files } = face;
+      const file = resolve(pictures, `${name}.webp`);
+      const drawnFrom = armyFaceDrawnFrom(face, light, game);
+      const kept = isDrawnFrom(file, drawnFrom, standing[name]);
+      if (!kept)
+        writeFileSync(file, await shippedPicture(await b.evaluate(`window.__armyFace(${JSON.stringify(name)})`)));
+      manifest[name] = { dye, files, drawnFrom, imageSha256: pictureSha256(file) };
+      records.push({ name, kept, ready: true, presses: [] });
     }
     writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
     writeMeanings(faces);
+    removeOtherPictures(faces);
   },
 );

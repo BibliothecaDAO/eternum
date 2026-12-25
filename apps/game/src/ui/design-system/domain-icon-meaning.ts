@@ -261,6 +261,7 @@ export function readTroopMeaning(
   const realm = store.get("Structure", { game_id, entity_id: home });
   return armyFaceMeaning({
     troop: troops.category,
+    order: realm?.metadata.order || null,
     aspect: realm ? realmAspect(store, realm) : null,
     skin: homeTroopSkin(store, { game_id, home, troop: troops.category }),
   });

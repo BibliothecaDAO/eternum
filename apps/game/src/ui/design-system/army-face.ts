@@ -1,24 +1,58 @@
-import { aspectName, aspects, troopSkinFor, TroopType, type AspectId, type TroopSkin } from "@bibliothecadao/types";
+import {
+  aspectName,
+  aspects,
+  catalogOrder,
+  orderAspect,
+  orders,
+  troopSkinFor,
+  TroopType,
+  type AspectId,
+  type TroopSkin,
+} from "@bibliothecadao/types";
 
 import { iconDefinition, type IconMeaning } from "./icon-meaning";
 
 export interface ArmyFace {
   troop: TroopType;
+  order: number | null;
   aspect: AspectId | null;
   skin: TroopSkin | undefined;
 }
 
 const ALLEGIANCES: readonly (AspectId | null)[] = [null, ...aspects.map(({ id }) => id)];
+const REALM_ORDERS: readonly number[] = orders.filter(({ aspect }) => aspect !== null).map(({ orderId }) => orderId);
 
-export const ARMY_FACES: readonly ArmyFace[] = Object.values(TroopType).flatMap((troop) =>
+const bearsItsOrder = ({ troop, skin }: Pick<ArmyFace, "troop" | "skin">): boolean =>
+  troop === TroopType.Knight && skin === undefined;
+
+const plainFaces = (troop: TroopType): ArmyFace[] =>
+  bearsItsOrder({ troop, skin: undefined })
+    ? [null, ...REALM_ORDERS].map((order) => ({
+        troop,
+        order,
+        aspect: order === null ? null : orderAspect(order),
+        skin: undefined,
+      }))
+    : ALLEGIANCES.map((aspect) => ({ troop, order: null, aspect, skin: undefined }));
+
+const skinnedFaces = (troop: TroopType): ArmyFace[] =>
   ALLEGIANCES.flatMap((aspect) => {
     const skin = troopSkinFor(troop, aspect);
-    return [undefined, ...(skin ? [skin] : [])].map((worn) => ({ troop, aspect, skin: worn }));
-  }),
-);
+    return skin ? [{ troop, order: null, aspect, skin }] : [];
+  });
 
-export const armyFaceName = ({ troop, aspect, skin }: ArmyFace): string =>
-  [troop, skin?.paint ?? "plain", aspect === null ? "none" : aspectName(aspect)].join("-").toLowerCase();
+export const ARMY_FACES: readonly ArmyFace[] = Object.values(TroopType).flatMap((troop) => [
+  ...plainFaces(troop),
+  ...skinnedFaces(troop),
+]);
+
+const allegianceOf = (face: ArmyFace): string => {
+  if (bearsItsOrder(face)) return face.order === null ? "none" : catalogOrder(face.order).orderName;
+  return face.aspect === null ? "none" : aspectName(face.aspect);
+};
+
+export const armyFaceName = (face: ArmyFace): string =>
+  [face.troop, face.skin?.paint ?? "plain", allegianceOf(face)].join("-").toLowerCase();
 
 export const isArmyFace = (icon: IconMeaning): boolean => iconDefinition(icon).army !== undefined;
 

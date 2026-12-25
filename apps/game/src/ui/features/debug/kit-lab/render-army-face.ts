@@ -1,4 +1,4 @@
-import { aspectName, TroopType } from "@bibliothecadao/types";
+import { aspectName, catalogOrder } from "@bibliothecadao/types";
 import * as T from "three";
 
 import {
@@ -6,64 +6,35 @@ import {
   loadClipTroopTemplate,
   type ClipTroopTemplate,
 } from "@/three/characters/clip-troops/clip-troop-actor";
-import { CLIP_TROOP_MODELS, TROOP_CLIPS } from "@/three/characters/clip-troops/clip-troop-models";
+import { CLIP_TROOP_MODELS } from "@/three/characters/clip-troops/clip-troop-models";
 import { dressTroopInSkin } from "@/three/characters/clip-troops/clip-troop-skin";
-import { loadAspectEmblem } from "@/three/structures/settlement-appearance";
-import { ASPECT_HEX, SIDE_HEX } from "@/tokens";
+import { loadOrderEmblem } from "@/three/structures/settlement-appearance";
 import { ARMY_FACES, armyFaceName, type ArmyFace } from "@/ui/design-system/army-face";
+import { ARMY_FACE_LIGHT, armyFaceRecipe, type FacePose } from "./army-face-recipe";
 import { openPictureRenderer } from "./picture-renderer";
 
-interface FacePose {
-  clip: string;
-  at: number;
-  turn: number;
-  up: number;
-  height: number;
-  right: number;
-  above: number;
-}
-
-const POSES: Record<TroopType, FacePose> = {
-  [TroopType.Knight]: { clip: TROOP_CLIPS.rest, at: 0.4, turn: 10, up: 8, height: 0.9, right: -0.05, above: 0.34 },
-  [TroopType.Archer]: { clip: TROOP_CLIPS.rest, at: 0.4, turn: 52, up: -12, height: 1.2, right: 0.12, above: 0.36 },
-  [TroopType.Paladin]: {
-    clip: TROOP_CLIPS.strike,
-    at: 0.75,
-    turn: -28,
-    up: 4,
-    height: 0.86,
-    right: -0.17,
-    above: 0.25,
-  },
+const allegianceLabel = ({ order, aspect }: ArmyFace): string => {
+  if (order !== null) return catalogOrder(order).fullOrderName;
+  return aspect === null ? "no Aspect" : aspectName(aspect);
 };
 
-export interface NamedArmyFace {
-  name: string;
-  label: string;
-  sources: readonly string[];
-}
-
-export const namedArmyFaces = (): readonly NamedArmyFace[] =>
+export const namedArmyFaces = () =>
   ARMY_FACES.map((face) => ({
     name: armyFaceName(face),
-    label: [face.troop, face.skin?.paint, face.aspect === null ? "no Aspect" : aspectName(face.aspect)]
-      .filter(Boolean)
-      .join(", "),
-    sources: [CLIP_TROOP_MODELS[face.troop].file, ...Object.values(face.skin?.textures ?? {})],
+    label: [face.troop, face.skin?.paint, allegianceLabel(face)].filter(Boolean).join(", "),
+    ...armyFaceRecipe(face),
   }));
 
-const EXPOSURE = 1.05;
-
 export async function openArmyFaceStudio(pixels: number) {
-  const renderer = await openPictureRenderer(pixels, EXPOSURE);
+  const renderer = await openPictureRenderer(pixels);
   const scene = new T.Scene();
-  scene.add(...neutralLights());
+  scene.add(...mapLights());
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 40);
 
   return async (name: string, tried: Partial<FacePose> = {}): Promise<string> => {
     const face = ARMY_FACES.find((each) => armyFaceName(each) === name);
     if (!face) throw new Error(`No army wears the face ${name}`);
-    const pose = { ...POSES[face.troop], ...tried };
+    const pose = { ...armyFaceRecipe(face).pose, ...tried };
     const template = await dressedTemplate(face);
     const actor = await armyActor(face, template);
     scene.add(actor.object);
@@ -98,18 +69,14 @@ function fadedAtTheSides(drawn: HTMLCanvasElement): string {
   return sheet.toDataURL("image/png");
 }
 
-function neutralLights(): T.Object3D[] {
-  const key = lightFrom(0xffecd4, 4.6, [-4.8, 9.6, 6.6]);
-  const face = lightFrom(0xffeedd, 2.2, [1.5, 0.6, 12]);
-  const rim = lightFrom(0xffffff, 3.2, [7.8, 5.1, -7.2]);
-  const back = lightFrom(0xffffff, 2.4, [-8, 4, -6]);
-  return [key, face, rim, back, new T.HemisphereLight(0xf3f6ff, 0x746955, 0.8)];
-}
-
-function lightFrom(color: number, intensity: number, [x, y, z]: [number, number, number]): T.DirectionalLight {
-  const light = new T.DirectionalLight(color, intensity);
-  light.position.set(x, y, z);
-  return light;
+function mapLights(): T.Object3D[] {
+  const sun = new T.DirectionalLight(ARMY_FACE_LIGHT.sunColor, ARMY_FACE_LIGHT.sunIntensity);
+  sun.position.set(-4.8, 9.6, 6.6);
+  return [
+    sun,
+    new T.HemisphereLight(ARMY_FACE_LIGHT.skyColor, ARMY_FACE_LIGHT.groundColor, ARMY_FACE_LIGHT.hemisphereIntensity),
+    new T.AmbientLight(ARMY_FACE_LIGHT.ambientColor, ARMY_FACE_LIGHT.ambientIntensity),
+  ];
 }
 
 async function dressedTemplate({ troop, skin }: ArmyFace): Promise<ClipTroopTemplate> {
@@ -117,10 +84,10 @@ async function dressedTemplate({ troop, skin }: ArmyFace): Promise<ClipTroopTemp
   return skin ? dressTroopInSkin(plain, skin) : plain;
 }
 
-async function armyActor({ aspect, skin }: ArmyFace, template: ClipTroopTemplate): Promise<ClipTroopActor> {
+async function armyActor(face: ArmyFace, template: ClipTroopTemplate): Promise<ClipTroopActor> {
   const actor = new ClipTroopActor(template);
-  actor.dye(aspect === null ? SIDE_HEX.own : ASPECT_HEX[aspect]);
-  actor.emblazon(aspect === null || skin ? null : ((await loadAspectEmblem(aspect)) ?? null));
+  actor.dye(armyFaceRecipe(face).dye);
+  actor.emblazon(face.order === null ? null : ((await loadOrderEmblem(face.order)) ?? null));
   return actor;
 }
 

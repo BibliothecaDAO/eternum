@@ -8,6 +8,7 @@ import {
   type AspectId,
   ASPECT_KNIGHT_SKINS,
   aspectName,
+  ordersOfAspect,
   StructureType,
   TileOccupier,
   TroopType,
@@ -67,7 +68,7 @@ const otherRealms = (facts: NativeFactStore) => {
     ...realm,
     entity_id: ALDRIC_REALM,
     owner: aldricsAccount(),
-    metadata: { ...realm.metadata, realm_id: 2 },
+    metadata: { ...realm.metadata, realm_id: 2, order: ordersOfAspect(ALDRIC_ASPECT)[0]!.orderId },
   };
   const camp = { ...realm, entity_id: GONE_CAMP, base: { ...realm.base, category: StructureType.Camp } };
   return [
@@ -335,7 +336,8 @@ describe("places and players of the game", () => {
     await server.says(said("p1", ALDRICS, "hold here", 10, army));
     const icon = () => page().querySelector("[data-army-icon]")!.textContent;
     const skin = ASPECT_KNIGHT_SKINS[ALDRIC_ASPECT];
-    const knights = { troop: skin.troop, aspect: ALDRIC_ASPECT };
+    const { order } = store.require("Structure", { game_id: 1, entity_id: ALDRIC_REALM }).metadata;
+    const knights = { troop: skin.troop, order, aspect: ALDRIC_ASPECT };
     expect(icon()).toBe(armyFaceMeaning({ ...knights, skin: undefined }));
     await act(async () => void store.applyFacts([heldSkin(BigInt(aldricsAccount()), skin.skin)]));
     expect(icon()).toBe(armyFaceMeaning({ ...knights, skin }));

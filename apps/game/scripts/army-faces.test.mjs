@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +7,8 @@ import { nonEmpty } from "../src/testing/non-empty";
 import { ARMY_FACES, armyFaceMeaning, armyFaceName } from "../src/ui/design-system/army-face";
 import { iconUrl } from "../src/ui/design-system/icon-meaning";
 import { TROOP_SKINS } from "@bibliothecadao/types";
-import { armyFaceSourcesSha256 } from "./army-face-hash.mjs";
+import { ARMY_FACE_LIGHT, armyFaceRecipe } from "../src/ui/features/debug/kit-lab/army-face-recipe";
+import { armyFaceDrawnFrom, pictureSha256 } from "./army-face-hash.mjs";
 
 const game = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const manifest = JSON.parse(readFileSync(resolve(game, "asset-sources/army-faces.json"), "utf8"));
@@ -25,12 +25,14 @@ it("draws every troop skin", () => {
   for (const { paint } of nonEmpty(TROOP_SKINS)) expect(worn, paint).toContain(paint);
 });
 
-it("ships each face as it was drawn from the model the map shows", () => {
+it("ships each face as it was drawn: the model, the paint, the colour, the emblem, the pose and the light", () => {
   for (const face of nonEmpty(ARMY_FACES)) {
-    const { sources, sourcesSha256, imageSha256 } = manifest[armyFaceName(face)];
+    const { dye, files, drawnFrom, imageSha256 } = manifest[armyFaceName(face)];
     const file = resolve(game, `public${iconUrl(armyFaceMeaning(face))}`);
-    expect(armyFaceSourcesSha256(sources, game), `${file} is older than its model`).toBe(sourcesSha256);
-    expect(createHash("sha256").update(readFileSync(file)).digest("hex"), file).toBe(imageSha256);
+    const recipe = armyFaceRecipe(face);
+    expect({ dye, files }, `${file} is drawn from another recipe`).toEqual({ dye: recipe.dye, files: recipe.files });
+    expect(armyFaceDrawnFrom(recipe, ARMY_FACE_LIGHT, game), `${file} is older than what it shows`).toBe(drawnFrom);
+    expect(pictureSha256(file), file).toBe(imageSha256);
     expect(statSync(file).size, file).toBeLessThan(PICTURE_BUDGET_BYTES);
   }
 });
