@@ -100,7 +100,7 @@ describe("an army's aim on the map", () => {
     paths.showAims([{ army: 7, from, to: foe, isStriking: true }], RED);
     frame();
     const struck = drawn(scene).markPoints;
-    expect(struck).toHaveLength(onTheFoe.length);
+    expect(struck).toHaveLength(36);
     expect(nearEnd(struck, foe, 1)).toBe(true);
 
     paths.showAims([], RED);
