@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { partnerCheckMessage, type AccountPartner, type Session } from "@realms-world/identity";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
+import { accountAnswers, ClearPlace, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { nonEmpty } from "@/testing/non-empty";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { readsSettled } from "@/testing/settles";
@@ -87,7 +87,12 @@ it("keeps the popup up on the verified card once the account is tagged, until th
     return { verdict: "verified", wallet: WALLET, verifiedAt: 1_765_300_000 };
   });
   const line = () => document.body.querySelector("[data-message-line]")?.textContent ?? null;
-  const popup = await render(<PartnerCheckPopup clear />);
+  const popup = await render(
+    <>
+      <ClearPlace place="home" />
+      <PartnerCheckPopup />
+    </>,
+  );
   await vi.waitFor(() => expect(line()).toBe(words.partnerCheck.line("clash-of-coins")));
 
   await popup.press(words.partnerCheck.check);

@@ -52,11 +52,14 @@ it("draws a named player's word in their Aspect's colour", () => {
   expect(colours).toContain(JSON.stringify(APP_LOOK.aspect[3]));
 });
 
-it("writes the whole name of who speaks and of who is quoted, however narrow the chat", () => {
+it("keeps the name of who speaks and of who is quoted on one line, and tells the whole of each", () => {
   const [speaks, quoted] = ["AldricOfTheLongShore", "MaelisOfTheHighGates"];
   const from = { name: speaks, portraitUrl: null, aspect: null, sealed: false, gloryRank: undefined, time: "22:19" };
   const quote = { id: "m0", name: quoted, aspect: null, excerpt: "hold the gate" };
   const [box] = drawn(null, [{ ...line("m1", "yes"), from, quote } as ChatLine]);
-  const written = laidOutLines(box!, 170).map(({ lines }) => lines.join(""));
-  expect(written).toEqual(expect.arrayContaining([speaks, quoted]));
+  const names = laidOutLines(box!, 170).filter(({ value }) => [speaks, quoted].includes(value));
+  expect(names.map(({ value, lines }) => [value, lines.length])).toEqual([
+    [quoted, 1],
+    [speaks, 1],
+  ]);
 });

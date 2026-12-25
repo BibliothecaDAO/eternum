@@ -40,6 +40,8 @@ export const showVictoryBurst = (clear: SiteClear, at: Burst["at"], armies: Burs
 
 const endVictoryBurst = (): void => useVictoryBurstStore.setState({ burst: null });
 
+export const isVictoryBurstPlaying = (): boolean => useVictoryBurstStore.getState().burst !== null;
+
 export const useVictoryBurstPlaying = (): boolean => useVictoryBurstStore((state) => state.burst !== null);
 
 export const VictoryBurst = () => {

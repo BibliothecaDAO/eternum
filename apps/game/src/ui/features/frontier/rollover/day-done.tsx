@@ -7,15 +7,13 @@ import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-c
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useToldStories } from "../../event-feed/told-stories";
-import { AlertsPopup, AttackAlertsPopup } from "../alerts-popup";
 import { GiftReveal } from "../gifts/gift-reveal";
-import { StarknetBunkerAskPopup } from "@/shell/cosmetics/starknet-bunker-ask";
-import { InvitePopup } from "../invite-popup";
 import { useIsMatchInFront } from "@/launcher/use-place-view";
-import { NewsPrompt } from "@/launcher/windows/news-card";
-import { PartnerCheckPopup } from "@/shell/partners/partner-check";
+import { useCountGameOpen } from "@/shell/referrals/invite-ask";
+import { useClearPlace } from "@/shell/standing-prompts";
 import { endedHomeArmies } from "../frontier-home";
-import { dayClock, dayToRecap, endedDay, nextDayOf } from "../hud/day-clock";
+import { dayClock, dayToRecap, endedDay } from "../hud/day-clock";
+import { useIsMatchCalm } from "../hud/match-calm";
 import { useGloryHeld } from "../log/day-gains";
 import { useOwnActs, usePlayerDay } from "../log/player-day";
 import { useDayShare } from "./day-share-sheet";
@@ -96,12 +94,13 @@ export const DayDone = ({
   // still due, lands when the block clock catches up. A page booting again begins it afresh.
   const [begunFor, setBegunFor] = useState<number | null>(null);
   const endedDayNumber = ended?.day ?? null;
+  const isCalm = useIsMatchCalm();
   const owed = (arrived && begunFor !== endedDayNumber) || (state === "shown" && summaryMissed);
   useEffect(() => {
-    if (!owed || phase !== "day") return;
+    if (!owed || phase !== "day" || !isCalm) return;
     setBegunFor(endedDayNumber);
     begin("later");
-  }, [owed, phase, begin, endedDayNumber]);
+  }, [owed, phase, isCalm, begin, endedDayNumber]);
   // The day's end is gone through once the camera is on the realm's new site with no summary owed. Marked before, a
   // page booting again in the black would keep the old site and never move.
   const goneThrough = unseen && landReady && !summaryMissed ? ended.day : null;
@@ -109,21 +108,15 @@ export const DayDone = ({
     if (goneThrough !== null) markSeen(goneThrough);
   }, [goneThrough, markSeen]);
 
-  // The map is the player's own and clear once no day's end is owed: then the alerts popup may open, while a next day
-  // is coming for its push.
   const isInFront = useIsMatchInFront();
-  const clear = isInFront && !visiting && !lessonOwed && phase === "day" && !unseen && nextDayOf(rules, now) !== null;
+  const clear = isInFront && !visiting && !lessonOwed && phase === "day" && !unseen;
+  useCountGameOpen(clear);
+  useClearPlace("match", clear && isCalm);
   return (
     <>
       <DayEnd summary={summary} />
       {summary && sheet}
-      <NewsPrompt player={player} clear={clear} />
-      <AlertsPopup clear={clear} />
-      <AttackAlertsPopup clear={clear} />
-      <InvitePopup clear={clear} />
-      <GiftReveal player={player} clear={clear} />
-      <StarknetBunkerAskPopup clear={clear} />
-      <PartnerCheckPopup clear={clear} />
+      <GiftReveal player={player} />
     </>
   );
 };

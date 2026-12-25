@@ -1820,17 +1820,6 @@ const TRANSACTION = "Transaction";
 export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** The same ask on an iPhone in its browser, which sends push only to the installed app. */
 const ADD_TO_HOME_SCREEN = "Add to Home Screen";
-/** The popup that asks for alerts (useAlertsPopup): what this device would get, then the tap. */
-const ALERTS_POPUP = {
-  title: "Know when to come back",
-  brings: (groups: readonly string[]) => `A push for ${listOf(groups.map((group) => group.toLowerCase()))}.`,
-  install: "On an iPhone, alerts need Realms on your Home Screen first.",
-  turnOn: "Turn on alerts",
-} as const;
-const ATTACK_ALERTS_ASK = {
-  title: "Get attack alerts",
-  line: "Know when your sites or guards are attacked, even when the game is closed.",
-} as const;
 const ALERT_SETTINGS = {
   line: "Choose which alerts reach this device.",
   reminder: "Turn on alerts so you never miss an attack.",
@@ -2380,9 +2369,6 @@ const SEASON_REWARD_WORDS = {
   linkAction: "Link",
   linkWalletNow: "Link wallet now",
 } as const;
-
-const listOf = (items: readonly string[]): string =>
-  items.length === 1 ? items[0]! : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 /** Invite a friend to the player's Aspect (U13): the panel, its two ways to post the link, and what can go wrong. */
 const INVITE_WORDS = {
@@ -3482,8 +3468,6 @@ const en = {
   linkWallet: LINK_WALLET,
   transaction: TRANSACTION,
   addToHomeScreen: ADD_TO_HOME_SCREEN,
-  alertsPopup: ALERTS_POPUP,
-  attackAlertsAsk: ATTACK_ALERTS_ASK,
   alertSettings: ALERT_SETTINGS,
   notificationSaveFailed: NOTIFICATION_SAVE_FAILED,
   notificationAttention: NOTIFICATION_ATTENTION,

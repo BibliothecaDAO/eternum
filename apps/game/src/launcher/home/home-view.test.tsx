@@ -1,10 +1,13 @@
 import { unclaimedPlayerName } from "@bibliothecadao/eternum";
 import { UNCLAIMED_NAME } from "@bibliothecadao/types";
+import { GAME_OPENS } from "@realms-world/identity";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
 import { LAB_GUARDIAN, LAB_PLAYER, LAB_SCREENS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
+import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
+import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { leaveLauncherPages, openLauncherPage, press, settled } from "@/testing/launcher-page";
 import { words } from "@/ui/design-system/kit/words";
 import sweptPanels from "@/ui/features/frontier/hud/panel-registry.json";
@@ -37,6 +40,8 @@ beforeEach(() => {
 
 afterEach(async () => {
   await leaveLauncherPages();
+  await leaveThePage("another");
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   useIdentitySessionStore.setState({ status: "loading", session: null });
 });
@@ -46,6 +51,32 @@ const stand = async (width = 390) => {
   const says = (line: string) => settled(() => expect(page.textContent).toContain(line));
   return { page, says, address: () => page.querySelector("[data-where]")?.textContent };
 };
+
+const tell = (reached: readonly string[] = []) => {
+  const account = accountAnswers();
+  for (const line of reached) account.reached.add(line);
+  vi.spyOn(identityClient, "addOpeningProgress").mockImplementation((additions) => account.add(additions));
+  return account;
+};
+const cardsShown = () =>
+  [...document.querySelectorAll('[role="dialog"]')].map((card) => card.getAttribute("aria-label"));
+
+it("tells What's new on Home, then asks for a friend, one window at a time and once each", async () => {
+  const account = tell(GAME_OPENS);
+  account.seen.add("starknet-bunker-ask");
+  account.seen.add("partner-check");
+  await stand();
+  const first = await settled(() => {
+    expect(cardsShown()).toHaveLength(1);
+    return cardsShown()[0]!;
+  });
+  await press(document.body, words.notNow);
+  await settled(() => expect(cardsShown()).toHaveLength(1));
+  expect([first, cardsShown()[0]].toSorted()).toEqual([words.app.whatsNew, words.invitePopupTitle].toSorted());
+  await press(document.body, words.notNow);
+  await settled(() => expect(cardsShown()).toEqual([]));
+  expect([...account.seen]).toEqual(expect.arrayContaining([NEWEST_NOTE_LINE, "invite-popup"]));
+});
 
 it("leads to Season by Results, with no season or date named, once a season is over and none is planned", async () => {
   served.games = LAB_SCREENS["preseason-returning"].games;

@@ -11,7 +11,7 @@ import { words } from "@/ui/design-system/kit/words";
 import type { Session } from "@realms-world/identity";
 
 import { WALLET_PATH } from "../profile/settings-route";
-import { accountAnswers, leaveThePage } from "../standing-prompts-fixture";
+import { accountAnswers, ClearPlace, leaveThePage } from "../standing-prompts-fixture";
 import { StarknetBunkerAskPopup } from "./starknet-bunker-ask";
 
 const PLAYER = "0x7";
@@ -76,7 +76,8 @@ const show = async ({ address, granted }: { address: string | null; granted: boo
           <Routes>
             <Route path="*" element={<Where />} />
           </Routes>
-          <StarknetBunkerAskPopup clear />
+          <ClearPlace place="home" />
+          <StarknetBunkerAskPopup />
         </MemoryRouter>
       </QueryClientProvider>,
     ),

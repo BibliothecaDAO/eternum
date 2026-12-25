@@ -148,7 +148,11 @@ describe("the invite popup's step on a page", () => {
     keep(dom, reached);
     if (counted) countThisOpen(dom);
     if (popup) drawPopup(dom);
-    return { dom, read: (expression) => JSON.parse(String(dom.window.eval(expression)) || "null"), press: vi.fn() };
+    const home = dom.window.document.createElement("a");
+    home.setAttribute("href", "/");
+    dom.window.document.body.append(home);
+    const read = (expression) => JSON.parse(String(dom.window.eval(expression)) || "null");
+    return { dom, read, press: vi.fn(), run: vi.fn() };
   };
   const play = (browser) => invitePopupStep.play({ browser, extraScreenshot: vi.fn() });
 

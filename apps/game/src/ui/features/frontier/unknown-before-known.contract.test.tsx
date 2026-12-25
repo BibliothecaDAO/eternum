@@ -233,7 +233,7 @@ describe("unknown-before-known transient state contract", () => {
     });
 
     const Host = () => {
-      useStandingPrompt("alerts-popup", true);
+      useStandingPrompt("whats-new", true);
       return null;
     };
 

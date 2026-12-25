@@ -25,8 +25,8 @@ afterEach(() => {
   clear = undefined;
 });
 
-const drawDay = (clock: DayClock, press = () => {}) => {
-  const drawn = drawPart(look, dayPill(look, { clock, open: false, press }, true));
+const drawDay = (clock: DayClock, press = () => {}, giftWaits = false) => {
+  const drawn = drawPart(look, dayPill(look, { clock, giftWaits, open: false, press }, true));
   clear = drawn.clear;
   const timer = drawn.surface.querySelector<HTMLElement>('[role="timer"]')!;
   return { timer, button: drawn.surface.querySelector<HTMLElement>(`button[aria-label="${words.todayWord}"]`)! };
@@ -39,6 +39,15 @@ it("says the day and the time left, and opens Today", () => {
   expect(timer.dataset.tone).toBe("calm");
   button.click();
   expect(press).toHaveBeenCalledTimes(1);
+});
+
+it("carries a waiting gift's mark on a computer, and none when none waits", () => {
+  const giftOn = (giftWaits: boolean) => {
+    clear?.();
+    return drawDay(MORNING, undefined, giftWaits).button.querySelector(`[aria-label="${words.gifts.one}"]`);
+  };
+  expect(giftOn(true)).not.toBeNull();
+  expect(giftOn(false)).toBeNull();
 });
 
 it("tells on hover when the day ends and how long tomorrow lasts, a 24-hour day in hours", () => {
@@ -83,9 +92,9 @@ const QUEST: QuestView = {
 
 it("names the day on a phone, opens Today, and carries the quest: its count while it runs, 1 while its reward waits", () => {
   const press = vi.fn();
-  const drawPlate = (quest: QuestView | null) => {
+  const drawPlate = (quest: QuestView | null, giftWaits = false) => {
     clear?.();
-    const drawn = drawPart(look, dayPlate(look, { clock: MORNING, open: false, press }, quest));
+    const drawn = drawPart(look, dayPlate(look, { clock: MORNING, giftWaits, open: false, press }, quest));
     clear = drawn.clear;
     const button = drawn.surface.querySelector<HTMLElement>(`button[aria-label="${words.todayWord}"]`)!;
     const mark = drawn.surface.querySelector('[role="img"]');
@@ -96,6 +105,7 @@ it("names the day on a phone, opens Today, and carries the quest: its count whil
   button.click();
   expect(press).toHaveBeenCalledOnce();
   const count = { shown: words.dayBanner.fraction(0, 2), spoken: words.dayBanner.count(0, 2, GUARD) };
+  expect(drawPlate(QUEST, true).mark).toEqual([words.gifts.one, ""]);
   const running = { ...QUEST, waits: false, running: true, standing: "running", count };
   expect([null, running, QUEST, { ...QUEST, waits: false }].map((quest) => drawPlate(quest).mark)).toEqual([
     null,

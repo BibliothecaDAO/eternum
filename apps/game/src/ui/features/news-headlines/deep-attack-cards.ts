@@ -14,10 +14,7 @@ export const deepAttackCards = (
   lastCard: Map<string, number>,
 ) => {
   const attacks = battles.flatMap((battle) => deepAttackOf(store, battle, viewer) ?? []);
-  return {
-    seen: attacks.length > 0,
-    cards: attacks.filter((attack) => tellsDeepAttack(lastCard, attack)).map(buildDeepAttackHeadline),
-  };
+  return attacks.filter((attack) => tellsDeepAttack(lastCard, attack)).map(buildDeepAttackHeadline);
 };
 
 const tellsDeepAttack = (lastCard: Map<string, number>, attack: DeepAttack): boolean => {

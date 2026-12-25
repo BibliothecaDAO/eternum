@@ -29,7 +29,6 @@ export type SeasonPageView = { state: "loading" } | { state: "failed" } | { stat
 interface SeasonPageActions {
   close: () => void;
   chooseBoard: (aspect: AspectId | 0) => void;
-  news: { unread: boolean; show: () => void };
 }
 
 const FRAME_SIDES = 48;
@@ -64,10 +63,7 @@ const standIn = (state: "loading" | "failed" | "none", { look }: FrameSpace): Ui
 
 const raceBody = (view: SeasonRacePage, actions: SeasonPageActions, space: FrameSpace): UiNode[] => {
   const { aspectRows, boardOnSheet } = racePartsOf(space.look);
-  const race = column(
-    [view.result && resultLine(view.result, space), aspectRows(view.cards), newsButton(actions, space)],
-    { gap: 12 },
-  );
+  const race = column([view.result && resultLine(view.result, space), aspectRows(view.cards)], { gap: 12 });
   const width = space.width - FRAME_SIDES;
   const board = column([boardOnSheet(view, actions, { phone: true, width }), ...unnamedRows(view, space)], {
     gap: 8,
@@ -81,15 +77,6 @@ const resultLine = ({ winner }: { winner: string | null }, { look }: FrameSpace)
     tint: winner === null ? "muted" : "gold",
     line: winner === null ? words.aspectPage.noFinisher : words.aspectPage.won(winner),
   });
-
-const newsButton = ({ news }: SeasonPageActions, { look }: FrameSpace): UiBox => {
-  const { badge, button } = kitOf(look);
-  return button(words.app.whatsNew, news.show, {
-    spoken: words.app.whatsNew,
-    iconUrl: iconUrl("book"),
-    end: news.unread ? badge({}) : undefined,
-  });
-};
 
 const unnamedRows = ({ unnamed }: SeasonRacePage, { look }: FrameSpace): UiNode[] => {
   if (!unnamed) return [];

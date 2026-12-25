@@ -3,10 +3,10 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import type { Session } from "@realms-world/identity";
+import { STANDING_PROMPTS, type Session } from "@realms-world/identity";
 
 import { useAnnouncedBanner, useStandingPrompt } from "./standing-prompts";
-import { accountAnswers, leaveThePage } from "./standing-prompts-fixture";
+import { accountAnswers, ClearPlace, leaveThePage } from "./standing-prompts-fixture";
 
 const PLAYER = "0x7";
 const SESSION = {
@@ -45,12 +45,13 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-const draw = async (due: { alerts: boolean; invite: boolean }) => {
+const draw = async (due: { invite: boolean; news: boolean }) => {
   await act(async () =>
     root.render(
       <>
-        <Popup prompt="alerts-popup" due={due.alerts} />
+        <ClearPlace place="home" />
         <Popup prompt="invite-popup" due={due.invite} />
+        <Popup prompt="whats-new" due={due.news} />
       </>,
     ),
   );
@@ -67,17 +68,17 @@ const close = async (prompt: Prompt) => {
 };
 
 it("opens one standing popup at a time: the second due waits for the first to close", async () => {
-  expect(await draw({ alerts: true, invite: true })).toEqual(["alerts-popup"]);
-  expect([...service.seen]).toEqual(["alerts-popup"]);
-  expect(await close("alerts-popup")).toEqual(["invite-popup"]);
-  expect([...service.seen]).toEqual(["alerts-popup", "invite-popup"]);
-  expect(await close("invite-popup")).toEqual([]);
+  expect(await draw({ invite: true, news: true })).toEqual(["invite-popup"]);
+  expect([...service.seen]).toEqual(["invite-popup"]);
+  expect(await close("invite-popup")).toEqual(["whats-new"]);
+  expect([...service.seen]).toEqual(["invite-popup", "whats-new"]);
+  expect(await close("whats-new")).toEqual([]);
 });
 
 it("lets a popup due later open once the one standing is no longer due", async () => {
-  expect(await draw({ alerts: true, invite: false })).toEqual(["alerts-popup"]);
-  expect(await draw({ alerts: true, invite: true })).toEqual(["alerts-popup"]);
-  expect(await draw({ alerts: false, invite: true })).toEqual(["invite-popup"]);
+  expect(await draw({ invite: true, news: false })).toEqual(["invite-popup"]);
+  expect(await draw({ invite: true, news: true })).toEqual(["invite-popup"]);
+  expect(await draw({ invite: false, news: true })).toEqual(["whats-new"]);
 });
 
 it("opens the prompts waiting on a banner in their written order, whichever was drawn first", async () => {
@@ -85,9 +86,10 @@ it("opens the prompts waiting on a banner in their written order, whichever was 
     await act(async () =>
       root.render(
         <>
+          <ClearPlace place="home" />
           <Banner id={banner} />
+          <Popup prompt="whats-new" due />
           <Popup prompt="invite-popup" due />
-          <Popup prompt="alerts-popup" due />
         </>,
       ),
     );
@@ -96,16 +98,17 @@ it("opens the prompts waiting on a banner in their written order, whichever was 
     return shown();
   };
   expect(await draw("stage")).toEqual(["stage"]);
-  expect(await draw(null)).toEqual(["alerts-popup"]);
+  expect(await draw(null)).toEqual(["invite-popup"]);
 });
 
 it("keeps a prompt waiting while an Aspect's banner stands, and a banner waiting while a prompt is open", async () => {
-  const draw = async (banner: string | null, alerts: boolean) => {
+  const draw = async (banner: string | null, invite: boolean) => {
     await act(async () =>
       root.render(
         <>
+          <ClearPlace place="home" />
           <Banner id={banner} />
-          <Popup prompt="alerts-popup" due={alerts} />
+          <Popup prompt="invite-popup" due={invite} />
         </>,
       ),
     );
@@ -115,8 +118,30 @@ it("keeps a prompt waiting while an Aspect's banner stands, and a banner waiting
   };
   expect(await draw("stage", false)).toEqual(["stage"]);
   expect(await draw("stage", true)).toEqual(["stage"]);
-  expect(await draw(null, true)).toEqual(["alerts-popup"]);
-  expect(await draw("next stage", true)).toEqual(["alerts-popup"]);
-  await close("alerts-popup");
+  expect(await draw(null, true)).toEqual(["invite-popup"]);
+  expect(await draw("next stage", true)).toEqual(["invite-popup"]);
+  await close("invite-popup");
   expect(shown()).toEqual(["next stage"]);
+});
+
+it("lets a gift alone open by itself in the match, and holds it while the match is not clear", async () => {
+  const drawAll = async (isClear: boolean) => {
+    await act(async () =>
+      root.render(
+        <>
+          <ClearPlace place="match" isClear={isClear} />
+          {STANDING_PROMPTS.filter((prompt) => prompt !== "backup-offer").map((prompt) => (
+            <Popup key={prompt} prompt={prompt} due />
+          ))}
+        </>,
+      ),
+    );
+    await act(async () => {});
+    await act(async () => {});
+    return shown();
+  };
+  expect(await drawAll(false)).toEqual([]);
+  expect(await drawAll(true)).toEqual(["gift-reveal"]);
+  expect(await close("gift-reveal")).toEqual([]);
+  expect([...service.seen]).toEqual(["gift-reveal"]);
 });

@@ -9,10 +9,9 @@ import { LostPage } from "@/launcher/windows/lost-page";
 import { NewsCard } from "@/launcher/windows/news-card";
 import { RedeemedCard } from "@/launcher/windows/reward-card";
 import { words } from "@/ui/design-system/kit/words";
-import { AlertsPopupCard } from "@/ui/features/frontier/alerts-popup";
 import type { AccountGift } from "@/ui/features/frontier/gifts/account-gifts";
 import { GiftRevealCard } from "@/ui/features/frontier/gifts/gift-reveal";
-import { InvitePopupCard } from "@/ui/features/frontier/invite-popup";
+import { InvitePopupCard } from "@/launcher/home/invite-popup";
 
 import { StarknetBunkerAskCard } from "../cosmetics/starknet-bunker-ask";
 import { PageAddress } from "../frame/page-address";
@@ -56,9 +55,6 @@ const giftCard = (gifts: readonly AccountGift[]): ReactNode => (
 );
 
 const LAB_MESSAGES = {
-  alerts: <AlertsPopupCard ask={{ kind: "remind", act: noop, notNow: noop }} reason="calm" />,
-  "alerts-attack": <AlertsPopupCard ask={{ kind: "remind", act: noop, notNow: noop }} reason="attack" />,
-  "alerts-install": <AlertsPopupCard ask={{ kind: "install", act: noop, notNow: noop }} reason="calm" />,
   invite: <InvitePopupCard ask={{ close: noop }} />,
   bunker: <StarknetBunkerAskCard ask={{ close: noop }} />,
   news: <NewsCard close={noop} />,

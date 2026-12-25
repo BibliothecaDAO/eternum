@@ -7,6 +7,31 @@ import { STANDING_PROMPTS } from "@realms-world/identity";
 
 export type StandingPrompt = (typeof STANDING_PROMPTS)[number];
 
+type PromptPlace = "match" | "home" | "asked";
+type ClearPlace = Exclude<PromptPlace, "asked">;
+
+const PROMPT_PLACES = {
+  "gift-reveal": "match",
+  "invite-popup": "home",
+  "starknet-bunker-ask": "home",
+  "whats-new": "home",
+  "partner-check": "home",
+  "backup-offer": "asked",
+} as const satisfies Record<StandingPrompt, PromptPlace>;
+
+const useClearPlaces = create<Record<ClearPlace, boolean>>(() => ({ match: false, home: false }));
+
+export const useClearPlace = (place: ClearPlace, isClear: boolean): void =>
+  useEffect(() => {
+    useClearPlaces.setState({ [place]: isClear });
+    return () => useClearPlaces.setState({ [place]: false });
+  }, [place, isClear]);
+
+const useHasItsPlace = (prompt: StandingPrompt): boolean => {
+  const place: PromptPlace = PROMPT_PLACES[prompt];
+  return useClearPlaces((clear) => place === "asked" || clear[place]);
+};
+
 interface Turn {
   id: string;
   rank: number;
@@ -64,9 +89,11 @@ export const isTurnFree = (): boolean => useTurns.getState().holder === null;
 
 export const useStandingPrompt = (
   prompt: StandingPrompt,
-  due: boolean,
+  isWanted: boolean,
   lines: readonly string[] = [prompt],
-): { open: boolean; told: readonly string[]; close: () => void } => {
+): { open: boolean; waits: boolean; told: readonly string[]; close: () => void } => {
+  const hasItsPlace = useHasItsPlace(prompt);
+  const due = isWanted && hasItsPlace;
   const opening = useAccountOpening();
   const unseen = opening === null ? "" : lines.filter((line) => !opening.seen.has(line)).join(" ");
   const holder = useTurns((turns) => turns.holder);
@@ -83,7 +110,8 @@ export const useStandingPrompt = (
     return () => release(prompt);
   }, [prompt]);
   const open = holder?.id === prompt && due;
-  return { open, told: open ? holder.told : [], close: () => release(prompt) };
+  const waits = isWanted && !hasItsPlace && unseen !== "";
+  return { open, waits, told: open ? holder.told : [], close: () => release(prompt) };
 };
 
 export const useAnnouncedBanner = (banner: string | null): boolean => {
