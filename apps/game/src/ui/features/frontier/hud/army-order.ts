@@ -52,6 +52,15 @@ export const isCovered = ({ cost, held }: Cost): boolean => held !== undefined &
  */
 export const useArmyOrder = (): ArmyOrder | null => useOrderAt(useUIStore((state) => state.entityActions.hoveredHex));
 
+export const useIsOrderOpen = (): boolean =>
+  useUIStore(({ entityActions: { selectedEntityId, actionPaths, hoveredHex, nextOrder } }) => {
+    if (selectedEntityId === null) return false;
+    return (
+      nextOrder?.entityId === selectedEntityId ||
+      (hoveredHex !== null && pinsOrder(actionPaths.get(ActionPaths.posKey(hoveredHex, true))))
+    );
+  });
+
 /** The selected army's order at a tile (normalized), when it can explore or move there; null otherwise. */
 export const useOrderAt = (target: { col: number; row: number } | null): ArmyOrder | null => {
   const { selectedEntityId, actionPaths } = useUIStore((state) => state.entityActions);
