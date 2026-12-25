@@ -68,21 +68,23 @@ const footOn =
     ),
   ];
 
-export const placeBarSamples: PartSamples = (stand) =>
+const homeBars: PartSamples = (stand) =>
   stand.phone
     ? [
         ...barOn(360, true, null, "Begin")(stand),
         ...barOn(360, true, RACE.href, "Begin now")(stand),
         ...barOn(360, true, null, SHUT)(stand),
         ...barOn(360, true, null, null)(stand),
-        ...footOn(360, true, [footPlace(RACE)])(stand),
-        ...footOn(360, true, [])(stand),
       ]
-    : [
-        ...barOn(1024, false, null, "Begin")(stand),
-        ...barOn(1440, false, TALK.href, "Begin now")(stand),
-        ...footOn(1024, false, [footPlace(RACE)])(stand),
-      ];
+    : [...barOn(1024, false, null, "Begin")(stand), ...barOn(1440, false, TALK.href, "Begin now")(stand)];
+
+const matchFeet: PartSamples = (stand) =>
+  stand.phone
+    ? [...footOn(360, true, [footPlace(RACE)])(stand), ...footOn(360, true, [])(stand)]
+    : footOn(1024, false, [footPlace(RACE)])(stand);
+
+export const placeBarSamples: PartSamples = (stand) =>
+  stand.look.skin === "match" ? matchFeet(stand) : homeBars(stand);
 
 export const wordPlateSamples: PartSamples = ({ kit }) => [
   kit.wordPlate({ word: SKINS.word, iconUrl: SKINS.iconUrl, press }),

@@ -6,7 +6,7 @@ import {
   type SkinFace,
   type SkinState,
   type SkinName,
-  type SurfaceName,
+  type SurfacesOf,
   UI_SKINS,
   type UiSkin,
 } from "./ui-skin";
@@ -15,9 +15,9 @@ import type { UiRendered } from "./ui-tile";
 export type UiFace = Readonly<Record<Exclude<SkinState, "pressed">, UiPaint>>;
 
 export interface UiFaces {
-  surface: Readonly<Record<SurfaceName, UiFace>>;
-  frame: Readonly<Record<SurfaceName, number>>;
-  ends: Readonly<Record<SurfaceName, number>>;
+  surface: SurfacesOf<UiFace>;
+  frame: SurfacesOf<number>;
+  ends: SurfacesOf<number>;
   disc: Readonly<Record<DiscName, UiFace>>;
   close: Readonly<Record<"rest" | "hover" | "pressed", UiRendered>>;
 }
@@ -45,6 +45,9 @@ const lightOf = (name: string | undefined): UiMist | undefined => {
 
 const inEach = <Name extends string, Given, Told>(given: Readonly<Record<Name, Given>>, told: (given: Given) => Told) =>
   Object.fromEntries(Object.entries<Given>(given).map(([name, each]) => [name, told(each)])) as Record<Name, Told>;
+
+const onEachSurface = <Told>({ surface }: UiSkin, told: (face: SkinFace) => Told) =>
+  inEach(surface as Readonly<Record<string, SkinFace>>, told) as SurfacesOf<Told>;
 
 const facesOf = (name: SkinName, skin: UiSkin): UiFaces => {
   const inkOf = (letters: string): UiInk => {
@@ -97,9 +100,9 @@ const facesOf = (name: SkinName, skin: UiSkin): UiFaces => {
 
   const { rest, hover = rest, pressed = rest } = kitPiece(name, "close");
   return {
-    surface: inEach(skin.surface, (face) => faceOf(face, FACE_RADIUS)),
-    frame: inEach(skin.surface, ({ edge = 0 }) => edge),
-    ends: inEach(skin.surface, ({ ends = 0 }) => ends),
+    surface: onEachSurface(skin, (face) => faceOf(face, FACE_RADIUS)),
+    frame: onEachSurface(skin, ({ edge = 0 }) => edge),
+    ends: onEachSurface(skin, ({ ends = 0 }) => ends),
     disc: inEach(skin.disc, (face) => faceOf(face, Infinity)),
     close: { rest, hover, pressed },
   };

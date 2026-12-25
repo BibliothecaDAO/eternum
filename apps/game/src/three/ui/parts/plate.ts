@@ -56,14 +56,17 @@ const pointedAtAnyHeight = ({ rest, hover, chosen, off }: UiFace): UiFace => ({
 export const roomIn = ({ frame, ends }: UiLook, face: NonNullable<PlateOptions["face"]>, pad: UiInsets): UiInsets => {
   if (!(face in OF_THE_SKIN)) return pad;
   const surface = OF_THE_SKIN[face as keyof typeof OF_THE_SKIN];
-  return insideFrame(frame[surface], pad, ends[surface]);
+  return insideFrame(frame[surface] ?? 0, pad, ends[surface]);
 };
 
 export const plateOf = (look: UiLook) => {
   const drawingOf = (face: NonNullable<PlateOptions["face"]>, pressable: boolean): UiFace => {
     if (face === "bare") return look.bare;
     if (!pressable && (face === "quiet" || face === "button")) return groundOf(look, false);
-    return isRound(face) ? look.disc[ROUND[face]] : look.surface[OF_THE_SKIN[face]];
+    if (isRound(face)) return look.disc[ROUND[face]];
+    const drawn = look.surface[OF_THE_SKIN[face]];
+    if (!drawn) throw new Error(`The ${look.skin}'s look has no ${face}`);
+    return drawn;
   };
 
   return (

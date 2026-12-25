@@ -55,7 +55,8 @@ const takeLook = async (name) => {
   const drawnLook = join(from, "look.json");
   const look = read(existsSync(drawnLook) ? drawnLook : lookFile);
   const drawn = read(join(from, "set.json"));
-  const faces = [...Object.values(look.surface), ...Object.values(look.disc)];
+  const shared = read(join(app, "src/three/constants/kit/look.json"));
+  const faces = [shared, look].flatMap(({ surface, disc }) => [...Object.values(surface), ...Object.values(disc)]);
   const named = [...ALWAYS_WORN, ...faces.flatMap(wornBy).filter(Boolean)];
   const narrowOnes = named.map((piece) => `${piece}narrow`).filter((piece) => drawn[piece]);
   const worn = [...new Set([...named, ...narrowOnes])].toSorted();

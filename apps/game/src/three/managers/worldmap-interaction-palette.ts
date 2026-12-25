@@ -1,7 +1,7 @@
 import type { ActionType } from "@bibliothecadao/eternum";
 import type { BiomeType } from "@bibliothecadao/types";
 import { Color, SRGBColorSpace } from "three";
-import kitLook from "@/three/constants/kit/match/look.json";
+import kitLook from "@/three/constants/kit/look.json";
 import { requireBiomeColor } from "./biome-colors";
 
 export type WorldmapHoverVisualMode = "fill" | "outline";
