@@ -5,6 +5,7 @@ import type { BadgeOptions } from "./badge";
 import { type PlaceWay, placePieceOf, slopeAcross } from "./place-piece";
 
 const GAP = -1;
+const GROUP_GAP = 8;
 const PHONE = { height: 58, icon: 36, iconTop: 1, iconRise: 11, wordFoot: 21, wordRise: 13.5 } as const;
 const COMPUTER = { height: 72, icon: 46, iconTop: 2, iconRise: 14, wordFoot: 23, wordRise: 19.5 } as const;
 const COMPUTER_PIECE = 100;
@@ -63,12 +64,12 @@ const widthOfEach = (ways: readonly PlaceWay[], room: number, height: number): n
   return (room - GAP * pairs.length + slopeAcross(height) * nested) / ways.length;
 };
 
-const joined = (stones: readonly Stone[], element: UiElement): Sized => {
+const joined = (stones: readonly Stone[], element?: UiElement, gap = GAP): Sized => {
   const height = Math.max(...stones.map(({ box }) => box.height));
   let width = 0;
   const placed = stones.map(({ way, box }, index) => {
     const before = stones[index - 1];
-    if (before) width += GAP - (turnsAway(before.way, way) ? 0 : slopeAcross(Math.min(before.box.height, box.height)));
+    if (before) width += gap - (turnsAway(before.way, way) ? 0 : slopeAcross(Math.min(before.box.height, box.height)));
     const offset = [width, (height - box.height) / 2] as const;
     width += box.width;
     return { ...box, offset };
@@ -125,14 +126,13 @@ export const placeFootOf = (look: UiLook) => {
         ? { ...COMPUTER, width: COMPUTER_PIECE }
         : { ...PHONE, width: widthOfEach(ways, across, PHONE.height) };
     const stones = places.map((place, index) => stoneOf(place, ways[index]!, size));
+    const switched: Stone = { way: "left", box: joined(stones.slice(0, first), switching.element) };
+    if (!held) return joined([switched, ...stones.slice(first)], element);
+    const group = (some: readonly Stone[]): Stone => ({ way: "middle", box: joined(some) });
     return joined(
-      [
-        { way: "left", box: joined(stones.slice(0, first), switching.element) },
-        ...stones.slice(first, last),
-        ...(held ? [heldStone(held)] : []),
-        ...stones.slice(last),
-      ],
+      [group([switched, ...stones.slice(first, last)]), heldStone(held), group(stones.slice(last))],
       element,
+      GROUP_GAP,
     );
   };
 };

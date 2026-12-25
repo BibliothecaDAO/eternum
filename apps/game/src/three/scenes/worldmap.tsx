@@ -63,6 +63,8 @@ import { bindOwnershipRings } from "./worldmap-ownership-rings";
 import type { Aim } from "@/three/managers/path-renderer";
 import { bindMapSelection, selectedArmyTarget } from "./worldmap-map-selection";
 import { reportSelectedArmy } from "./worldmap-selected-army-report";
+import { useFightHoldStore } from "../combat/fight-hold";
+import { useFoeBlockStore } from "../map-plates/foe-block";
 import { ORDER_PREVIEW_SURFACE, OrderPreview } from "./worldmap-order-preview";
 import { StructureManager } from "@/three/managers/structure-manager";
 import { FrameBudgetWorkQueue, type FrameBudgetWorkLane } from "@/three/frame-budget-work-queue";
@@ -954,6 +956,10 @@ export default class WorldmapScene extends WarpTravel {
     () => this.mapPlates.placeOrderLine(null),
     (hex, line) => this.placeLineAt(hex, line),
   );
+  private readonly stopFollowingFights = [
+    useFoeBlockStore.subscribe(() => this.pointerOrderTip.refresh()),
+    useFightHoldStore.subscribe(() => this.pointerOrderTip.refresh()),
+  ];
   private readonly selectedArmyOrders = new SelectedArmyOrders({
     reach: (entityId) =>
       findArmyReach(requireActiveGameClient(), {
@@ -2260,8 +2266,16 @@ export default class WorldmapScene extends WarpTravel {
   /** The tile's line where it sits on screen now; with an army selected in every mode, and always where the HUD names tiles. */
   private placeOrderTip(hexCoords: HexPosition): PlacedLine | null {
     if (!this.hudCarriesOrderVerb() && this.selectedArmyId() === null) return null;
+    if (this.isToldAtTheFight(hexCoords)) return null;
     const tip = this.nameOrderAt(hexCoords);
     return tip && this.placeBesideTile(hexCoords, tip);
+  }
+
+  private isToldAtTheFight(hexCoords: HexPosition): boolean {
+    if (useFightHoldStore.getState().presses.length > 0) return true;
+    const { army, structure } = this.getHexagonEntity(hexCoords);
+    const foeId = useFoeBlockStore.getState().block?.foeId;
+    return foeId !== undefined && (foeId === army?.id || foeId === structure?.id);
   }
 
   /** A line of the scene's own words beside a tile, clear of the opened plates, as the order's line stands. */
@@ -7594,6 +7608,7 @@ export default class WorldmapScene extends WarpTravel {
       fxManager: this.fxManager,
     });
     this.mapPlates.dispose();
+    this.stopFollowingFights.forEach((stop) => stop());
     this.pointerOrderTip.dispose();
     this.updateCameraTargetHexThrottled?.cancel();
     this.refreshVisualTerrainWindowThrottled?.cancel();

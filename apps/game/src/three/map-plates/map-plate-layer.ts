@@ -77,6 +77,7 @@ const KIND_PRIORITY = { army: 8, structure: 5 } as const;
 
 const RELAYOUT_MS = 500;
 const UNIT_REACH = 0.42;
+const UNIT_HALF_WIDTH = { army: 0.42, structure: 0.84 } as const;
 const FIGHT_MARGIN = 12;
 const POINTER = { width: 16, height: 8 } as const;
 const FIGHT_PIECES = ["ownTag", "line", "tag", "key"] as const;
@@ -327,7 +328,12 @@ export class MapPlateLayer {
 
   /** How a thing asks to be drawn: its plate while it is hovered (not as it was selected), else its token. */
   private askedViewOf(entry: PlateEntry): LabelView {
-    return entry.key === this.hovered && entry.key !== this.restingHover ? "open" : "token";
+    const isAsked = entry.key === this.hovered && entry.key !== this.restingHover;
+    return isAsked && !this.isInTheFight(entry.entityId) ? "open" : "token";
+  }
+
+  private isInTheFight(id: ID): boolean {
+    return this.fight?.ownId === id || this.fight?.foeId === id || areFightFiguresHeld(id);
   }
 
   /** How a thing is drawn: as it asks, but its token where the layout could not open its plate clear of the others. */
@@ -410,7 +416,7 @@ export class MapPlateLayer {
     };
     const head = at(this.point.copy(entry.position)).y;
     const foot = at(this.point.set(x, 0, z));
-    const side = at(this.point.set(x + HEX_SIZE * UNIT_REACH, 0, z)).x;
+    const side = at(this.point.set(x + HEX_SIZE * UNIT_HALF_WIDTH[entry.plate.kind], 0, z)).x;
     const front = at(this.point.set(x, 0, z + HEX_SIZE * UNIT_REACH)).y;
     return { foot, halfWidth: Math.abs(side - foot.x), above: foot.y - head, below: Math.abs(front - foot.y) };
   }
