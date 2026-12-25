@@ -225,7 +225,7 @@ const { setViewportWidth } = await import("@/shell/frame/test-viewport");
 const { watchDayTurn } = await import("@/ui/features/world/components/expeditions/expedition-rollover");
 const { isMatchCalm } = await import("../hud/match-calm");
 const { useGiftWaits } = await import("../gifts/gift-reveal");
-const { showVictoryBurst } = await import("../sites/victory-burst");
+const { showVictoryBurst, VictoryBurst } = await import("../sites/victory-burst");
 
 const RULES = { ...RECORDED_DAY.calendar, scheduledEndAt: herald.scheduledEndAt, spacing: 100 };
 const SUMMARY = "section[aria-label='Day 2 complete']";
@@ -544,7 +544,14 @@ describe("the gift reveal, once for each credit into the account", () => {
   it("holds the gift while an army is picked or a fight is told, marked on the Day, and opens it after", async () => {
     const dayHost = document.createElement("div");
     const mark = createRoot(dayHost);
-    await act(async () => mark.render(<GiftOnTheDay />));
+    await act(async () =>
+      mark.render(
+        <>
+          <GiftOnTheDay />
+          <VictoryBurst />
+        </>,
+      ),
+    );
     holdThanks();
     listGifts(...thanks(false));
     pickAnArmy(81);

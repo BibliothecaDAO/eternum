@@ -61,19 +61,15 @@ const tell = (reached: readonly string[] = []) => {
 const cardsShown = () =>
   [...document.querySelectorAll('[role="dialog"]')].map((card) => card.getAttribute("aria-label"));
 
-it("tells What's new on Home, then asks for a friend, one window at a time and once each", async () => {
+it("asks for a friend on Home, then tells What's new, one window at a time and once each", async () => {
   const account = tell(GAME_OPENS);
   account.seen.add("starknet-bunker-ask");
   account.seen.add("partner-check");
   await stand();
-  const first = await settled(() => {
-    expect(cardsShown()).toHaveLength(1);
-    return cardsShown()[0]!;
-  });
-  await press(document.body, words.notNow);
-  await settled(() => expect(cardsShown()).toHaveLength(1));
-  expect([first, cardsShown()[0]].toSorted()).toEqual([words.app.whatsNew, words.invitePopupTitle].toSorted());
-  await press(document.body, words.notNow);
+  for (const card of [words.invitePopupTitle, words.app.whatsNew]) {
+    await settled(() => expect(cardsShown()).toEqual([card]));
+    await press(document.body, words.notNow);
+  }
   await settled(() => expect(cardsShown()).toEqual([]));
   expect([...account.seen]).toEqual(expect.arrayContaining([NEWEST_NOTE_LINE, "invite-popup"]));
 });

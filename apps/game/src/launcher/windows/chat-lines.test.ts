@@ -59,7 +59,7 @@ it("keeps the name of who speaks and of who is quoted on one line, and tells the
   const [box] = drawn(null, [{ ...line("m1", "yes"), from, quote } as ChatLine]);
   const names = laidOutLines(box!, 170).filter(({ value }) => [speaks, quoted].includes(value));
   expect(names.map(({ value, lines }) => [value, lines.length])).toEqual([
-    [quoted, 1],
     [speaks, 1],
+    [quoted, 1],
   ]);
 });
