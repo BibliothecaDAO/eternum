@@ -39,5 +39,6 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl }) => {
     kit.mapLabel.message([count]),
     kit.mapLabel.refusal("1,498"),
     kit.mapLabel.overPicture("1,498"),
+    kit.mapLabel.pickedRim(64, 42),
   ];
 };

@@ -16,6 +16,7 @@ import {
 } from "../ui-node";
 
 export const MAP_DISC_SIZE = 34;
+export const PICKED_RIM = { line: 2, radius: 9 } as const;
 const DISC_ICON = 24;
 const ACROSS = (MAP_DISC_SIZE * Math.sqrt(3)) / 2;
 const RING = 2;
@@ -157,6 +158,14 @@ export const mapLabelOf = (look: UiLook) => {
     return text(word, { ...type.strong, glow: [edge, edge, edge] }, tone.ink, { lines: 1 });
   };
 
+  const pickedRim = (width: number, height: number): UiBox =>
+    stack([], {
+      width,
+      height,
+      silent: true,
+      paint: { border: tone.gold, borderWidth: PICKED_RIM.line, radius: PICKED_RIM.radius },
+    });
+
   const crest = (iconUrl: string, colour: UiColor): UiBox => {
     const size = CREST.sign + 2 * CREST.ring;
     return stack([image(iconUrl, CREST.sign, { offset: [CREST.ring, CREST.ring] })], {
@@ -188,5 +197,5 @@ export const mapLabelOf = (look: UiLook) => {
   const name = (words: string, tint: UiTint): UiNode =>
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
-  return { disc, tag, seat, opened, name, count, message, refusal, overPicture, crest };
+  return { disc, tag, seat, opened, name, count, message, refusal, overPicture, pickedRim, crest };
 };
