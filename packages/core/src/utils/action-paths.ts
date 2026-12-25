@@ -12,7 +12,6 @@ export type ActionPath = {
 export enum ActionType {
   Move = "move",
   Attack = "attack",
-  Build = "build",
   Help = "help",
   Explore = "explore",
   UseSite = "use_site",

@@ -10,7 +10,6 @@ export const MAP_CHAPTERS = {
     "Explore",
     "Attackable",
     "Transfer",
-    "Build",
     "Deploy",
     "Crate action",
     "Spire travel",
