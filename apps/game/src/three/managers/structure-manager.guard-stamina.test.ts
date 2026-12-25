@@ -216,7 +216,7 @@ describe("Frontier camp and Outpost models", () => {
       structureInstanceFreeSlots: new Map(),
       structureModelDrawCounts: new Map(),
       sitesLeaving: new Set(),
-      sitesGoingDown: new SitesGoingDown(),
+      sitesGoingDown: new SitesGoingDown({ lay: () => null, fade: () => {} }),
       dummy,
       scratchPosition: new Vector3(),
       resolveVisibleStructureRotationY: () => 0,

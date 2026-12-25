@@ -380,9 +380,11 @@ describe("rigged Frontier beasts runtime", () => {
     expect(layer.group.children).toHaveLength(1);
     expect(shadows.consumeRefresh(0, 0)).toBe(false);
     layer.update(0.2);
-    const stood = layer.group.children[0].scale.y;
+    const size = layer.group.children[0].scale.clone();
+    expect(layer.group.children[0].position.y).toBe(0);
     layer.update(0.25);
-    expect(layer.group.children[0].scale.y).toBeCloseTo(stood / 2, 5);
+    expect(layer.group.children[0].position.y).toBeLessThan(-0.2);
+    expect(layer.group.children[0].scale).toEqual(size);
     expect(shadows.consumeRefresh(0, 0)).toBe(true);
     layer.update(0.3);
     expect(layer.group.children).toHaveLength(0);
@@ -404,13 +406,17 @@ describe("rigged Frontier beasts runtime", () => {
       layer: 0,
     });
     const [beast] = layer.group.children;
-    const stood = beast.scale.y;
+    const size = beast.scale.clone();
     layer.fighter(42, new Vector3(0, 0, 4), true)!.fall(1);
     layer.update(2.5);
-    expect(beast.scale.y).toBe(stood);
+    expect(beast.position.y).toBe(0);
     layer.unmount(42);
     layer.update(0.25);
-    expect(beast.scale.y).toBeCloseTo(stood / 2, 5);
+    expect(beast.scale).toEqual(size);
+    expect([beast.position.x, beast.position.z]).toEqual([4, 4]);
+    expect(beast.position.y).toBeLessThan(-0.2);
+    layer.update(0.15);
+    expect(beast.position.y).toBeCloseTo(-riggedBeastHeight("troll", beastOfModel("troll").scale), 5);
     layer.update(0.3);
     expect(layer.group.children).toHaveLength(0);
     layer.dispose();

@@ -136,7 +136,7 @@ function assembleCampGltf(kind: CampKind, style: CampStyle, parts: CampParts): G
   const scene = new Group();
   scene.name = `camp-${kind}`;
 
-  const bodyGeometry = combineBodyParts(parts.body, { tintVariance: 0.02, topWear: 0.022 });
+  const bodyGeometry = combineBodyParts(parts.body, CAMP_BODY_FINISH);
   const glowGeometry = combineGlowParts(parts.glow);
   const clothGeometry = parts.cloth.length > 0 ? combineClothParts(parts.cloth) : null;
 
@@ -168,6 +168,11 @@ function assembleCampGltf(kind: CampKind, style: CampStyle, parts: CampParts): G
 }
 
 const CAMP_GROUND_REACH = 0.76;
+const CAMP_BODY_FINISH = { tintVariance: 0.02, topWear: 0.022 } as const;
+
+const campFloor = (): SolidPart => ({ geometry: troddenGround(CAMP_GROUND_REACH), color: PALETTE.troddenEarth });
+
+export const createCampFloorGeometry = (): BufferGeometry => combineBodyParts([campFloor()], CAMP_BODY_FINISH);
 const PENNANT_POLES = [
   [0.54, -0.44, 1.06],
   [-0.3, -0.66, 1.16],
@@ -176,7 +181,7 @@ const PENNANT_POLES = [
 const TOWER_PLACES = [-0.56, 0.56] as const;
 
 function buildOccupiedCamp(parts: CampParts, might: CampMight): void {
-  parts.body.push({ geometry: troddenGround(CAMP_GROUND_REACH), color: PALETTE.troddenEarth });
+  parts.body.push(campFloor());
   addOccupiedPalisade(parts.body, might);
   addOccupiedGateBraziers(parts);
   addOccupiedHideTent(parts.body, 0.36, -0.32, -0.68);

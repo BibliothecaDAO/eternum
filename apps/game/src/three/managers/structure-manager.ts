@@ -41,6 +41,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
 import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../combat/fight-choreography";
 import { SettlementModel } from "../structures/settlement-model";
+import { FadingFloors } from "../structures/fading-floors";
 import { SitesGoingDown } from "../structures/sites-going-down";
 import { createStructureModel, type StructureModel } from "../structures/structure-model-factory";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
@@ -246,7 +247,8 @@ export class StructureManager {
   private hasWarnedStructureCapacityOverflow = false;
   private structureModelDrawCounts: Map<StructureModel, number> = new Map();
   private readonly sitesLeaving = new Set<ID>();
-  private readonly sitesGoingDown = new SitesGoingDown();
+  private readonly fadingFloors = new FadingFloors();
+  private readonly sitesGoingDown = new SitesGoingDown(this.fadingFloors);
   private dummy: Object3D = new Object3D();
   private currentChunk: string = MANAGER_UNCOMMITTED_CHUNK;
   private renderChunkSize: RenderChunkSize;
@@ -313,6 +315,8 @@ export class StructureManager {
     this.scene = scene;
     scene.add(this.realmBanes.mesh);
     void compilePipelines?.(this.realmBanes.mesh, scene);
+    scene.add(this.fadingFloors.mesh);
+    void compilePipelines?.(this.fadingFloors.mesh, scene);
     this.worldSpatialProjection = worldSpatialProjection;
     this.runVisibleStructuresUpdate = createCoalescedAsyncUpdateRunner(() =>
       this.flushPendingVisibleStructureRefresh(),
@@ -857,6 +861,7 @@ export class StructureManager {
     }
 
     this.realmBanes.dispose();
+    this.fadingFloors.dispose();
     this.riggedBeasts?.dispose();
 
     this.forEachStructureModel((model) => {

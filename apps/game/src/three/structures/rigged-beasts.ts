@@ -39,7 +39,7 @@ import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
 import { FRONTIER_BEASTS, type FrontierSpecies } from "./frontier-beast";
 import { createRiggedBeastLayerMaterial, type BeastLayer } from "./beast-layer-material";
 import { RiggedBeastEffects, type SpellSchool } from "./rigged-beast-effects";
-import { sunkScale } from "./sites-going-down";
+import { sunkShare } from "./sites-going-down";
 
 const BEAST_MOTION_ACTIONS = ["idle", "attack", "hit", "death"] as const;
 export type BeastMotionAction = (typeof BEAST_MOTION_ACTIONS)[number];
@@ -574,7 +574,7 @@ export class RiggedBeastActor {
   public sink(seconds: number): boolean {
     this.standing -= seconds / GOES_OUT_SECONDS;
     if (this.standing <= 0) return false;
-    sunkScale(this.standing, this.root.scale).multiplyScalar(this.renderScale);
+    this.root.position.y = this.position.y - this.spec.idleHeight * this.renderScale * sunkShare(this.standing);
     markShadowCastersChanged();
     return true;
   }
