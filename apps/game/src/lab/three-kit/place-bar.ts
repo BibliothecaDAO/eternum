@@ -14,6 +14,8 @@ const TALK = { word: "Speak", iconUrl: placePicture("chat"), href: "/talk", coun
 
 const SHUT = "Not begun";
 
+const litOn = (chosen: string | null, door: typeof SKINS) => ({ ...door, isOpen: door.href === chosen });
+
 const barOn =
   (width: number, phone: boolean, chosen: string | null, word: string | null): PartSamples =>
   ({ kit }) => [
@@ -21,9 +23,8 @@ const barOn =
       {
         label: "Ways out",
         play: word === null ? null : { word, press, disabled: word === SHUT },
-        before: [SKINS, RACE],
-        after: [STORE, TALK],
-        chosen,
+        before: [litOn(chosen, SKINS), litOn(chosen, RACE)],
+        after: [litOn(chosen, STORE), litOn(chosen, TALK)],
         open: press,
       },
       { width, phone },
