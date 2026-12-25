@@ -69,8 +69,8 @@ it("puts the fight won before the Barracks and the Realm's making, whatever the 
 });
 
 it("tells the day's largest win, and never a lost fight as one", () => {
-  const [day] = plainStoriesOf(newestFirst([...clear(1, 900), ...clear(2, 300), fight(3, 4_000, 100)]), () => false);
-  expect(day!.story.storyPayload.site_id).toBe(1);
+  const [day] = plainStoriesOf(newestFirst([...clear(1, 300), ...clear(2, 900), fight(3, 4_000, 100)]), () => false);
+  expect(day!.story.storyPayload.site_id).toBe(2);
   expect(kindsOf([fight(3, 4_000, 100)])).toEqual(["rest: BattleEvent"]);
 });
 
