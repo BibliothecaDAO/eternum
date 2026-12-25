@@ -16,7 +16,7 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { weldVertices } from "./procgen-geometry";
+import { flatCopyOf, weldVertices } from "./procgen-geometry";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { createEssenceRiftKit, createEssenceRiftTileKit } from "./rift-kit";
 
@@ -350,7 +350,7 @@ function combineColoredParts(parts: readonly ColoredPart[]): BufferGeometry {
   const scratchColor = new Color();
 
   for (const part of parts) {
-    const nonIndexed = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
+    const nonIndexed = flatCopyOf(part.geometry);
     part.geometry.dispose();
     if (!nonIndexed.getAttribute("normal")) nonIndexed.computeVertexNormals();
     for (const key of Object.keys(nonIndexed.attributes)) {

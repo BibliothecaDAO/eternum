@@ -27,7 +27,6 @@ import { prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { createHyperstructureKitInPieces } from "@/three/structures/hyperstructure-kit";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
-import { RiggedBeastEffects } from "@/three/structures/rigged-beast-effects";
 import { RiggedBeastActor } from "@/three/structures/rigged-beasts";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { isProceduralModelPath } from "@/three/structures/procedural-model-resolver";
@@ -238,8 +237,6 @@ async function buildLand(
   const eye = new PerspectiveCamera();
   const standBeasts = async () => {
     if (!set.beasts?.length) return;
-    const effects = new RiggedBeastEffects(scene, eye);
-    releases.push(() => effects.dispose());
     for (const { species, yaw = 0, scale = 1, ...at } of set.beasts) {
       const template = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
       const actor = new RiggedBeastActor(template, species, { castShadow: true });
@@ -250,9 +247,8 @@ async function buildLand(
       actor.setPlacement(spotOf(at), yaw, beastOfModel(species).scale * scale);
       await compile(actor.root, scene);
       scene.add(actor.root);
-      updates.push((delta) => actor.update(delta, effects, true));
+      updates.push((delta) => actor.update(delta, null));
     }
-    updates.push((delta) => effects.update(delta));
   };
 
   const troops = new ClipTroopArmyLayer(scene, compile);
@@ -298,7 +294,6 @@ async function buildLand(
   };
 
   try {
-    if (set.beasts?.length) sceneLightOf(scene);
     lightHeart();
     configureWorldSunShadows(lights.sun, shadows, landShadowMapSize);
     lights.sun.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
