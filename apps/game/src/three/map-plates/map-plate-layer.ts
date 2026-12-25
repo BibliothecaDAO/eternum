@@ -25,7 +25,7 @@ import {
   type Rect,
   type Size,
 } from "./map-plate-layout";
-import { standsAtFeet, type MapPlate } from "./map-plate-model";
+import { type MapPlate, plateAtZero, standsAtFeet } from "./map-plate-model";
 
 /**
  * What a manager hands the layer for one of its things: where its token stands in the world (its label point, right
@@ -133,6 +133,7 @@ export class MapPlateLayer {
   private lastLayoutAt = -Infinity;
   private readonly point = new Vector3();
   private readonly fightShown: ReturnType<typeof openGameView>;
+  private readonly fallen = new Set<string>();
   private fight: FoeBlock | null = null;
   private fightAt: (FoeBlockPlace & { of: string }) | null = null;
   private fightTaken: readonly Rect[] = [];
@@ -288,10 +289,29 @@ export class MapPlateLayer {
     this.shown.close();
   }
 
+  public standFallen(entityId: ID): void {
+    this.fallen.add(`${entityId}`);
+    for (const entry of [...this.entries.values()].filter((each) => `${each.entityId}` === `${entityId}`))
+      this.showPlate(entry, plateAtZero(entry.plate));
+  }
+
+  public letFallenLeave(entityId: ID): void {
+    if (this.fallen.delete(`${entityId}`)) this.tellWhatBlowsDid();
+  }
+
+  private isPlateKept(entityId: ID): boolean {
+    return areFightFiguresHeld(entityId) || this.fallen.has(`${entityId}`);
+  }
+
+  private showPlate(entry: PlateEntry, plate: MapPlate): void {
+    this.entries.set(entry.key, { ...entry, plate, says: JSON.stringify(plate), faces: new Map() });
+    this.invalidate();
+  }
+
   private setEntry(key: string, input: MapPlateInput): void {
     const says = JSON.stringify(input.plate);
     const standing = this.entries.get(key);
-    if (standing && areFightFiguresHeld(input.entityId)) {
+    if (standing && this.isPlateKept(input.entityId)) {
       standing.afterBlow = input.plate;
       this.moveEntry(key, input.position);
       return;
@@ -313,7 +333,7 @@ export class MapPlateLayer {
 
   private tellWhatBlowsDid(): void {
     for (const { key, entityId, position, afterBlow } of [...this.entries.values()]) {
-      if (afterBlow === undefined || areFightFiguresHeld(entityId)) continue;
+      if (afterBlow === undefined || this.isPlateKept(entityId)) continue;
       if (afterBlow === "gone") this.removeEntries([key]);
       else this.setEntry(key, { entityId, position, plate: afterBlow });
     }
@@ -322,7 +342,7 @@ export class MapPlateLayer {
   private leave(keys: readonly string[]): void {
     const isFighting = (key: string) => {
       const entry = this.entries.get(key);
-      return entry !== undefined && areFightFiguresHeld(entry.entityId);
+      return entry !== undefined && this.isPlateKept(entry.entityId);
     };
     for (const key of keys.filter(isFighting)) this.entries.get(key)!.afterBlow = "gone";
     this.removeEntries(keys.filter((key) => !isFighting(key)));

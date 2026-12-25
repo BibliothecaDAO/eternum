@@ -362,6 +362,57 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(rows[2].textContent).toBe("60/120");
   });
 
+  describe("a fighter falling on the map", () => {
+    const at = new Vector3(0, 0, 0);
+    const camp: StructurePlate = { ...realm, name: "Camp", named: false, beast: "Troll", icon: "camp" };
+    const emptied: StructurePlate = { ...camp, guards: [] };
+    const count = (key: string) => label(key).querySelector("[data-count]")?.textContent;
+
+    it("reads 0 from the fatal blow until its fight is over, then leaves with what stood there", () => {
+      const sites = layer.createScope("structure");
+      sites.setLabel({ entityId: 5, position: at, plate: camp });
+      frame();
+      expect(count("structure:5")).toBe("900");
+      layer.standFallen(5);
+      sites.setLabel({ entityId: 5, position: at, plate: emptied });
+      frame();
+      expect(count("structure:5")).toBe("0");
+      sites.removeLabel(5);
+      frame();
+      expect(count("structure:5")).toBe("0");
+      layer.letFallenLeave(5);
+      frame();
+      expect(labels()).toEqual([]);
+    });
+
+    it("gives a place that still stands its token back once the fight is over", () => {
+      const sites = layer.createScope("structure");
+      sites.setLabel({ entityId: 5, position: at, plate: camp });
+      layer.standFallen(5);
+      sites.setLabel({ entityId: 5, position: at, plate: emptied });
+      layer.letFallenLeave(5);
+      frame();
+      expect(count("structure:5")).toBeUndefined();
+      expect(viewOf("structure:5")).toBe("token");
+    });
+
+    it("reads 0 at the blow of the player's own attack too, whose site left the game before it landed", () => {
+      const sites = layer.createScope("structure");
+      sites.setLabel({ entityId: 5, position: at, plate: camp });
+      useFightHoldStore.setState({ presses: [{ fighter: "5" }] });
+      sites.removeLabel(5);
+      frame();
+      expect(count("structure:5")).toBe("900");
+      layer.standFallen(5);
+      frame();
+      expect(count("structure:5")).toBe("0");
+      layer.letFallenLeave(5);
+      useFightHoldStore.setState({ presses: [] });
+      frame();
+      expect(labels()).toEqual([]);
+    });
+  });
+
   it("drops the labels of things no longer placed, and only its own scope's", () => {
     const armies = layer.createScope("army");
     const structures = layer.createScope("structure");
