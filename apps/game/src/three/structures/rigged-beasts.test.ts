@@ -347,7 +347,7 @@ describe("rigged Frontier beasts runtime", () => {
       clips.attack_2,
       clips.attack_3,
     ]);
-    expect(after(() => fighter.fall(1))).toBe(clips.death);
+    expect(after(() => fighter.fall({ rate: 1, from: 0 }))).toBe(clips.death);
     layer.dispose();
   });
 
@@ -375,7 +375,7 @@ describe("rigged Frontier beasts runtime", () => {
     expect(mountedIds(layer)).toEqual([]);
     layer.update(2.5);
     expect(layer.group.children).toHaveLength(1);
-    fighter.fall(1);
+    fighter.fall({ rate: 1, from: 0 });
     layer.update(1.9);
     expect(layer.group.children).toHaveLength(1);
     expect(shadows.consumeRefresh(0, 0)).toBe(false);
@@ -407,7 +407,7 @@ describe("rigged Frontier beasts runtime", () => {
     });
     const [beast] = layer.group.children;
     const size = beast.scale.clone();
-    layer.fighter(42, new Vector3(0, 0, 4), true)!.fall(1);
+    layer.fighter(42, new Vector3(0, 0, 4), true)!.fall({ rate: 1, from: 0 });
     layer.update(2.5);
     expect(beast.position.y).toBe(0);
     layer.unmount(42);
@@ -472,7 +472,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.unmount(42);
     layer.setVisible(false);
     expect(layer.group.children).toHaveLength(0);
-    fighter.fall(1);
+    fighter.fall({ rate: 1, from: 0 });
     layer.setVisible(true);
     layer.update(1);
     expect(layer.group.children).toHaveLength(0);
@@ -566,7 +566,7 @@ describe("rigged Frontier beasts runtime", () => {
       } as never,
     });
 
-    layer.fighter(42, attackerPos, true)!.fall(1);
+    layer.fighter(42, attackerPos, true)!.fall({ rate: 1, from: 0 });
     layer.unmount(42);
     expect(mountedIds(layer)).toEqual([]);
     expect(layer.group.children).toHaveLength(1);

@@ -303,7 +303,7 @@ describe("the clip troop army layer", () => {
   it("walks an army up to its foe on its walk clip, holds its place there whatever it is ordered, and walks it home", async () => {
     const scene = new Scene();
     const clips = ["idle", "run", "walk", "attack", "hit"];
-    const model = { walksUp: { clip: "walk", unitsPerSecond: 2 } };
+    const model = { walksUp: { clip: "walk", unitsPerSecond: 2, stopsBefore: 0.88 } };
     const layer = new ClipTroopArmyLayer(scene, undefined, {
       loadTemplate: async () => {
         const template = fakeClipTroopTemplate(clips);
@@ -443,7 +443,7 @@ describe("the clip troop army layer", () => {
     const felled = layer.fighter(1, new Vector3(4, 0, 0), true)!;
     const brokenOff = layer.fighter(2, new Vector3(), true)!;
     expect(falling()).toEqual([1, 2]);
-    felled.fall(1);
+    felled.fall({ rate: 1, from: 0 });
     expect(falling()).toEqual([2]);
     brokenOff.fightOver!();
     expect(falling()).toEqual([]);
@@ -459,7 +459,7 @@ describe("the clip troop army layer", () => {
       await Promise.resolve();
       await Promise.resolve();
     }
-    layer.fighter(1, new Vector3(4, 0, 0), true)!.fall(1);
+    layer.fighter(1, new Vector3(4, 0, 0), true)!.fall({ rate: 1, from: 0 });
     layer.sync([army(1)]);
     layer.update(0.5);
     expect(Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x)).toBe(2);
@@ -526,7 +526,7 @@ describe("a set cleared for a retake", () => {
   it("takes every fallen figure off at once, so the army stands again, fresh, on its next sync", async () => {
     const { layer, scene } = await readyLayer([army(1)]);
     const first = drawnClip(scene, 1);
-    layer.fighter(1, new Vector3(1, 0, 0), true)!.fall(1);
+    layer.fighter(1, new Vector3(1, 0, 0), true)!.fall({ rate: 1, from: 0 });
     layer.sync([army(1)]);
     expect(drawnClip(scene, 1)).toBe(first);
 

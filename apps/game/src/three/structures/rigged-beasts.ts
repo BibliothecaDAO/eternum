@@ -514,7 +514,7 @@ export class RiggedBeastActor {
   public get reachByLook(): Reach {
     const { attack } = this.spec;
     if (attack.kind === "weapon") return attack.reach;
-    return attack.kind === "blow" ? "melee" : "ranged";
+    return attack.kind === "blow" ? "melee" : "spell";
   }
 
   public get fightTiming(): Omit<FighterTiming, "reach" | "walksUp"> {
@@ -586,9 +586,11 @@ export class RiggedBeastActor {
     this.fallsInFight = true;
   }
 
-  public fall(rate = 1, targetPosition?: Readonly<Vector3>): void {
+  public fall({ rate, from } = { rate: 1, from: 0 }, targetPosition?: Readonly<Vector3>): void {
     this.fallsInFight = false;
-    if (this.hasAction("death")) this.playAction("death", { rate, targetPosition, forceRestart: true });
+    if (!this.hasAction("death")) return;
+    this.playAction("death", { rate, targetPosition, forceRestart: true });
+    if (this.playing) this.playing.time = from;
   }
 
   public awaitsDeath(): boolean {

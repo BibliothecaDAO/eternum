@@ -5,6 +5,7 @@ import type { FightMotion } from "./fight-motion";
 export interface OwnPace {
   readonly clip: string;
   readonly unitsPerSecond: number;
+  readonly stopsBefore: number;
 }
 
 export interface WalkUp {
@@ -15,12 +16,12 @@ export interface WalkUp {
 }
 
 export const TURN_SECONDS = 0.12;
-const STANDS_BEFORE_FOE = 0.88;
 const WALKS_WITHIN_SECONDS = 0.8;
 
 export function walkUpTo(from: Readonly<Vector3>, foe: Readonly<Vector3>, pace: OwnPace | undefined): WalkUp | null {
-  const way = Math.hypot(foe.x - from.x, foe.z - from.z) - STANDS_BEFORE_FOE;
-  if (!pace || way <= 0) return null;
+  if (!pace) return null;
+  const way = Math.hypot(foe.x - from.x, foe.z - from.z) - pace.stopsBefore;
+  if (way <= 0) return null;
   const rate = Math.max(1, way / (pace.unitsPerSecond * WALKS_WITHIN_SECONDS));
   return { clip: pace.clip, rate, way, seconds: way / (pace.unitsPerSecond * rate) };
 }

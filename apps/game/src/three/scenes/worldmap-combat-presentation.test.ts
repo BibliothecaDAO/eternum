@@ -42,14 +42,16 @@ function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
     isOnItsWay: vi.fn((_id: number) => false),
   } satisfies WorldmapCombatPresentationDeps["armyManager"];
   const showBlow = vi.fn();
+  const showArrow = vi.fn();
   const deps: WorldmapCombatPresentationDeps = {
     armyManager,
     showBlow,
+    showArrow,
     getArmyDisplayPosition: vi.fn((id: number) => ({ col: id, row: id })),
     getStructureHexPosition: vi.fn(() => undefined),
     ...over,
   };
-  return { runtime: new WorldmapCombatPresentation(deps), deps, armyManager, showBlow, played };
+  return { runtime: new WorldmapCombatPresentation(deps), deps, armyManager, showBlow, showArrow, played };
 }
 
 const battle = (attackerId: number, defenderId: number, attackerAfter: number, defenderAfter: number) =>
@@ -114,15 +116,55 @@ describe("WorldmapCombatPresentation", () => {
     ]);
   });
 
-  it("shows no blow on an Archer's target", () => {
+  it("looses an Archer's arrow first, then shows its blow and tells the loss as the arrow arrives", () => {
+    const told: string[] = [];
+    const h = createHarness({
+      troopNumbers: {
+        placeOf: () => undefined,
+        fightTells: (id) => ({ blow: () => told.push(`loss of ${id}`), over: () => {} }),
+      },
+    });
+    h.armyManager.combatFighter.mockImplementation(() =>
+      recordingFighter("archer", h.played, { ...KNIGHT_TIMING, reach: "bow" }),
+    );
+    h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
+    const [from, on] = [getWorldPositionForHex({ col: 1, row: 1 }), getWorldPositionForHex({ col: 2, row: 2 })];
+
+    h.runtime.update(0.45);
+    expect(h.showArrow.mock.calls).toEqual([[{ from, on, seconds: 0.25 }]]);
+    expect([h.showBlow.mock.calls, told, h.played]).toEqual([[], [], ["archer attack"]]);
+    h.runtime.update(0.25);
+    expect(h.showBlow.mock.calls).toEqual([[{ from, on, isGreat: true }]]);
+    expect([told, h.played]).toEqual([["loss of 2"], ["archer attack", "archer hit"]]);
+  });
+
+  it("leaves a spell its own look: no arrow and no blow", () => {
     const h = createHarness();
     h.armyManager.combatFighter.mockImplementation(() =>
-      recordingFighter("archer", h.played, { ...KNIGHT_TIMING, reach: "ranged" }),
+      recordingFighter("caster", h.played, { ...KNIGHT_TIMING, reach: "spell" }),
     );
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
     h.runtime.update(4);
-    expect(h.played).toEqual(["archer attack", "archer hit", "archer death"]);
-    expect(h.showBlow).not.toHaveBeenCalled();
+    expect(h.played).toEqual(["caster attack", "caster hit", "caster death"]);
+    expect([h.showArrow.mock.calls, h.showBlow.mock.calls]).toEqual([[], []]);
+  });
+
+  it("raises an army's loss over where it has walked up to, not over the hex it left", () => {
+    const steps = new Map<number, number>();
+    const h = createHarness({
+      troopNumbers: {
+        placeOf: () => undefined,
+        fightTells: (id) => ({ blow: (step) => steps.set(id, step.length()), over: () => {} }),
+      },
+    });
+    const walksUp = { clip: "walk", rate: 1, way: 0.6, seconds: 0.8 };
+    h.armyManager.combatFighter.mockImplementation((id) =>
+      recordingFighter(`army ${id}`, [], id === 1 ? { ...KNIGHT_TIMING, walksUp } : KNIGHT_TIMING),
+    );
+    h.runtime.replayIndexed(battle(1, 2, ...DRAW));
+    h.runtime.update(5);
+    expect(steps.get(1)).toBeCloseTo(0.6);
+    expect(steps.get(2)).toBe(0);
   });
 
   it("names the player's own attack from its battle to the end of its fight, and nobody else's", () => {
@@ -344,7 +386,7 @@ describe("WorldmapCombatPresentation", () => {
         id === ARMY ? { tier: TroopTier.T1, category: TroopType.Archer } : undefined,
       );
       h.armyManager.combatFighter.mockImplementation(() =>
-        recordingFighter("army", played, { ...KNIGHT_TIMING, reach: "ranged" }),
+        recordingFighter("army", played, { ...KNIGHT_TIMING, reach: "bow" }),
       );
       return { ...h, played, drawn, structureFighter };
     };

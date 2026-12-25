@@ -1,6 +1,6 @@
 import { RainEffect } from "@/three/effects/rain-effect";
 import { createWorldFxRuntime, type WorldFxRuntime } from "@/three/fx/world-fx-runtime";
-import { blowCue, type Blow } from "@/three/combat/blow";
+import { arrowCue, blowCue, type Blow, type Shot } from "@/three/combat/blow";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { burstParticles, momentSpeed, type Intensity } from "@/ui/motion/motion-scale";
 import { placeKeyLight } from "@/three/effects/key-light";
@@ -1072,6 +1072,11 @@ export abstract class HexagonScene {
   protected playBlow(blow: Blow): void {
     if (useWorldAppearanceStore.getState().reducedMotion) return;
     this.worldFx.emit(blowCue(blow));
+  }
+
+  protected playArrow(shot: Shot): void {
+    if (useWorldAppearanceStore.getState().reducedMotion) return;
+    this.worldFx.emit(arrowCue(shot));
   }
 
   protected atmosphereEnvironment(): AtmosphereEnvironment {

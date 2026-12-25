@@ -1,6 +1,6 @@
 import { TURN_SECONDS, type WalkUp } from "./walk-up";
 
-export type Reach = "melee" | "ranged";
+export type Reach = "melee" | "bow" | "spell";
 type FightSide = "attacker" | "defender";
 
 const STRIKE_WINDUP_SECONDS = 0.6;
@@ -9,7 +9,10 @@ const CONTACT_BEAT_SECONDS = 0.05;
 const HIT_BEAT_SECONDS = 0.25;
 const HIT_SECONDS = 0.8;
 const OWN_BLOW_BEAT_SECONDS = 0.15;
-const FALL_SECONDS = 1.3;
+const FALL_CLIP_SHOWN = 0.75;
+const FALL_SECONDS = 0.55;
+const ARROW_SECONDS = 0.25;
+const ARROW_AT_ARMS_LENGTH_SECONDS = 0.1;
 
 interface StrikeClip {
   clip: string;
@@ -44,6 +47,11 @@ interface PlayedStrike extends PlayedClip {
   blowLandsAt: number;
   isGreat: boolean;
   foeCameUp: number;
+  arrowSeconds: number;
+}
+
+export interface PlayedFall extends PlayedClip {
+  from: number;
 }
 
 interface PlayedWalk {
@@ -53,13 +61,14 @@ interface PlayedWalk {
 }
 
 export type LandedStrike = Pick<PlayedStrike, "isGreat" | "foeCameUp">;
+export type LoosedArrow = Pick<PlayedStrike, "foeCameUp" | "arrowSeconds">;
 
 interface SideBeats {
   walkUp: PlayedWalk | null;
   strike: PlayedStrike | null;
   blowTaken: PlayedStrike | null;
   hit: PlayedClip | null;
-  fall: PlayedClip | null;
+  fall: PlayedFall | null;
   walkHome: PlayedWalk | null;
   freeAt: number;
 }
@@ -75,12 +84,14 @@ function planFight(
 ): FightPlan {
   const order = strikeOrder(timing, outcome);
   const walker = whoWalksUp(timing, order);
-  const shotFirst = walker === "defender" && order[0] === "attacker" && timing.attacker.reach === "ranged";
+  const shotFirst = walker === "defender" && order[0] === "attacker" && timing.attacker.reach !== "melee";
   const strikes = new Map<FightSide, PlayedStrike>();
   let walkUp = walker && !shotFirst ? walkFrom(0, timing[walker].walksUp!) : null;
   order.forEach((side, index) => {
     const { clip, blowAt, seconds, rate } = quickStrike(timing[side].strikes, random);
-    const windup = blowAt / rate;
+    const foeCameUp = walkUp && side !== walker ? walkUp.walk.way : 0;
+    const arrowSeconds = arrowFlight(timing[side].reach, foeCameUp > 0);
+    const windup = blowAt / rate + arrowSeconds;
     const answered = index === 0 ? null : strikes.get(order[index - 1])!.blowLandsAt + HIT_BEAT_SECONDS;
     if (answered !== null && side === walker && !walkUp) walkUp = walkFrom(answered, timing[side].walksUp!);
     const arrives = walkUp?.endsAt ?? 0;
@@ -92,7 +103,8 @@ function planFight(
       blowLandsAt: at + windup,
       endsAt: at + seconds / rate,
       isGreat: index === 0 || (side === "attacker" ? outcome.defenderFalls : outcome.attackerFalls),
-      foeCameUp: walkUp && side !== walker ? walkUp.walk.way : 0,
+      foeCameUp,
+      arrowSeconds,
     });
   });
   const beats = (side: FightSide): SideBeats => {
@@ -123,7 +135,8 @@ function sideBeats({
       hit ? hit.at + HIT_BEAT_SECONDS : 0,
       strike ? strike.blowLandsAt + OWN_BLOW_BEAT_SECONDS : 0,
     );
-    const fall = played(fallsAt, timing.fallLiesAt, FALL_SECONDS);
+    const from = Math.max(0, timing.fallLiesAt - FALL_CLIP_SHOWN);
+    const fall = { ...played(fallsAt, timing.fallLiesAt - from, FALL_SECONDS), from };
     return { walkUp, strike, blowTaken, hit, fall, walkHome: null, freeAt: fall.endsAt };
   }
   const strikeShown = strike ? Math.min(strike.endsAt, strike.blowLandsAt + STRIKE_SHOWN_SECONDS) : 0;
@@ -138,6 +151,11 @@ const walkFrom = (at: number, walk: WalkUp): PlayedWalk => ({
   endsAt: at + TURN_SECONDS + walk.seconds,
   walk,
 });
+
+const arrowFlight = (reach: Reach, atArmsLength: boolean): number => {
+  if (reach !== "bow") return 0;
+  return atArmsLength ? ARROW_AT_ARMS_LENGTH_SECONDS : ARROW_SECONDS;
+};
 
 const foeArrives = (arrives: number, windup: number): number =>
   Math.max(TURN_SECONDS, arrives + CONTACT_BEAT_SECONDS - windup);
@@ -158,7 +176,7 @@ function strikeOrder(timing: Record<FightSide, FighterTiming>, outcome: FightOut
   if (!defenderStruck) return ["attacker"];
   if (!attackerStruck) return ["defender"];
   const bothMelee = timing.attacker.reach === "melee" && timing.defender.reach === "melee";
-  const rangedDefends = timing.defender.reach === "ranged" && timing.attacker.reach === "melee";
+  const rangedDefends = timing.defender.reach !== "melee" && timing.attacker.reach === "melee";
   const lastBlowFells = bothMelee && defenderFalls && !attackerFalls;
   return !ambush && (rangedDefends || lastBlowFells) ? ["defender", "attacker"] : ["attacker", "defender"];
 }
@@ -191,10 +209,11 @@ export interface Fighter {
   faces(): void;
   walkUp(walk: WalkUp): void;
   strike(clip: string, rate: number): void;
+  looses?(arrow: LoosedArrow): void;
   strikeLands?(strike: LandedStrike): void;
   struck(isGreat: boolean): void;
   flinch(rate: number): void;
-  fall(rate: number): void;
+  fall(fall: Pick<PlayedFall, "rate" | "from">): void;
   walkHome(walk: WalkUp): void;
   standAtHome(): void;
   fightOver?(): void;
@@ -264,10 +283,13 @@ function beatsOf({ walkUp, strike, blowTaken, hit, fall, walkHome, freeAt }: Sid
     ...(strike
       ? [
           { at: strike.at, play: () => fighter.strike(strike.clip, strike.rate) },
+          ...(strike.arrowSeconds > 0
+            ? [{ at: strike.blowLandsAt - strike.arrowSeconds, play: () => fighter.looses?.(strike) }]
+            : []),
           { at: strike.blowLandsAt, play: () => fighter.strikeLands?.(strike) },
         ]
       : []),
-    ...(fall ? [{ at: fall.at, play: () => fighter.fall(fall.rate) }] : []),
+    ...(fall ? [{ at: fall.at, play: () => fighter.fall(fall) }] : []),
     ...(walkHome ? [{ at: walkHome.at, play: () => fighter.walkHome(walkHome.walk) }] : []),
     { at: freeAt, play: () => fighter.fightOver?.(), endsTheFight: true },
   ];

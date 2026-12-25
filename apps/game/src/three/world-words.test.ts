@@ -69,6 +69,7 @@ it("names the building under the pointer, as the playtest reads it", () => {
   words.dispose();
 });
 
+const HERE = new Vector3();
 const MINE = { mine: true, at: new Vector3() };
 const THEIRS = { mine: false, at: new Vector3() };
 
@@ -109,7 +110,7 @@ it("leaves a loss to the fight that tells it: said at the blow, never at the row
   effects.playTroopDiffFx(1, -78, MINE);
   effects.playTroopDiffFx(2, -5, MINE);
   expect(shownAfter(0.2)).toEqual(["-5"]);
-  loss.blow();
+  loss.blow(HERE);
   expect(shownAfter(0.2).toSorted()).toEqual(["-5", "-78"]);
   loss.over();
   effects.playTroopDiffFx(1, -3, MINE);
@@ -131,10 +132,27 @@ it("adds up what one place loses in one moment, and leaves to a fight only the l
     return [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent).toSorted();
   };
   expect(shown()).toEqual(["-25", "-65"]);
-  loss.blow();
+  loss.blow(HERE);
   const atTheBlow = shown();
   effects.destroy();
   expect(atTheBlow).toEqual(["-233", "-65"]);
+});
+
+it("tells a fight's loss as many steps from the place's own hex as its army has walked", () => {
+  const effects = new FXManager();
+  const toldAt = (step: Vector3) => {
+    const loss = effects.fightTells(1, { before: 1_700, after: 1_622 }, MINE);
+    loss.blow(step);
+    loss.over();
+    effects.update(0, camera);
+    drawInterfaceFrame();
+    return placeOf("[data-troop-change]");
+  };
+  const atHome = toldAt(HERE);
+  const walkedUp = toldAt(new Vector3(0.6, 0, 0));
+  effects.destroy();
+  expect(walkedUp.x).toBeGreaterThan(atHome.x);
+  expect(walkedUp.y).toBeCloseTo(atHome.y);
 });
 
 it("lets a change of troops climb a little from the figure it is told on", () => {
@@ -182,7 +200,7 @@ it("tells the troops a place stood with until the blow of each of its fights lan
   const second = effects.fightTells(1, { before: 1_622, after: 1_500 }, MINE);
   const told = () => effects.troopsBeforeBlow(1)?.before;
   expect(told()).toBe(1_700);
-  first.blow();
+  first.blow(HERE);
   expect(told()).toBe(1_622);
   first.over();
   expect(told()).toBe(1_622);

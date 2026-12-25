@@ -163,8 +163,8 @@ export class ClipTroopArmyLayer {
         record.holdsItsPlace = false;
         if (fallsInFight && record.fate === "falls in its fight") record.fate = "standing";
       },
-      fall: (rate) => {
-        fighter.fall(rate);
+      fall: (fall) => {
+        fighter.fall(fall);
         record.fate = "falling";
       },
     };

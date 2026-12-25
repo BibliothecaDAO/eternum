@@ -229,9 +229,12 @@ export class ClipTroopActor {
     if (this.playing) this.playing.timeScale = rate;
   }
 
-  fall(): void {
-    if (this.actions.has(FINAL_CLIP)) this.play(FINAL_CLIP);
-    else this.fallen = true;
+  fall(from = 0): void {
+    const death = this.actions.get(FINAL_CLIP);
+    this.fallen = death === undefined;
+    if (!death) return;
+    this.play(FINAL_CLIP);
+    death.time = from;
   }
 
   update(deltaSeconds: number): void {

@@ -2,7 +2,7 @@ import { divideByPrecision, Position, type BattleEventSystemUpdate, type PlacedF
 import { type HexPosition, type ID, type TroopType } from "@bibliothecadao/types";
 
 import { type BattleSideCount, FightPlayer, fightOutcome, type Fighter } from "@/three/combat/fight-choreography";
-import { blowOf, type Blow } from "@/three/combat/blow";
+import { blowOf, shotOf, stepToward, type Blow, type Shot } from "@/three/combat/blow";
 import { troopReach } from "@/three/combat/fighters";
 import { TROOP_NUMBER_HEIGHT } from "@/three/constants/army-constants";
 import type { FightLoss, FoughtTroops, TroopNumberPlace } from "@/three/managers/fx-manager";
@@ -24,6 +24,7 @@ type CombatPresentationArmies = {
 export interface WorldmapCombatPresentationDeps {
   armyManager: CombatPresentationArmies;
   showBlow: (blow: Blow) => void;
+  showArrow: (shot: Shot) => void;
   getArmyDisplayPosition: (entityId: ID) => HexPosition | undefined;
   getStructureHexPosition: (entityId: ID) => HexPosition | undefined;
   structureFighter?: (
@@ -48,7 +49,12 @@ interface FightSide {
 }
 
 type Fighters = Record<"attacker" | "defender", Fighter>;
-type Losses = Record<"attacker" | "defender", FightLoss | undefined>;
+interface SideLoss {
+  blow(cameUp: number): void;
+  over(): void;
+}
+
+type Losses = Record<"attacker" | "defender", SideLoss | undefined>;
 
 interface ShownFight {
   sides: Readonly<Record<keyof Fighters, ID>>;
@@ -96,8 +102,8 @@ export class WorldmapCombatPresentation {
 
     const defeats = [this.expectDefeat(attacker), this.expectDefeat(defender)] as const;
     const losses = {
-      attacker: this.lossOf(attacker, battleData.attacker),
-      defender: this.lossOf(defender, battleData.defender),
+      attacker: this.lossOf(attacker, defender, battleData.attacker),
+      defender: this.lossOf(defender, attacker, battleData.defender),
     };
     const ownAttack = this.deps.troopNumbers?.placeOf(attacker.id)?.mine
       ? { army: Number(attacker.id), from: attacker.position, to: defender.position, isStriking: false }
@@ -195,14 +201,19 @@ export class WorldmapCombatPresentation {
     });
   }
 
-  private lossOf({ id, position }: FightSide, { before, after }: BattleSideCount): FightLoss | undefined {
+  private lossOf(
+    { id, position }: FightSide,
+    foe: FightSide,
+    { before, after }: BattleSideCount,
+  ): SideLoss | undefined {
     const { troopNumbers } = this.deps;
     const overTheHex = { mine: false, at: position.clone().setY(position.y + TROOP_NUMBER_HEIGHT) };
-    return troopNumbers?.fightTells(
+    const loss = troopNumbers?.fightTells(
       id,
       { before: divideByPrecision(before), after: divideByPrecision(after) },
       troopNumbers.placeOf(id) ?? overTheHex,
     );
+    return loss && { ...loss, blow: (cameUp) => loss.blow(stepToward(position, foe.position, cameUp)) };
   }
 
   private expectDefeat({ id, falls }: FightSide): Defeat | undefined {
@@ -234,9 +245,10 @@ export class WorldmapCombatPresentation {
 
   private fighterOf(side: FightSide, foe: FightSide): Fighter | undefined {
     const drawn = this.drawnFighterOf(side, foe);
-    if (drawn?.timing().reach !== "melee") return drawn;
+    if (!drawn || drawn.timing().reach === "spell") return drawn;
     return {
       ...drawn,
+      looses: (arrow) => this.deps.showArrow(shotOf(side.position, foe.position, arrow)),
       strikeLands: (strike) => {
         drawn.strikeLands?.(strike);
         this.deps.showBlow(blowOf(side.position, foe.position, strike));
@@ -259,14 +271,14 @@ const hexOf = ({ coord }: PlacedFighter): HexPosition => {
 
 const toldOnTheMap = (
   fighter: Fighter,
-  ownLoss: FightLoss | undefined,
-  foeLoss: FightLoss | undefined,
+  ownLoss: SideLoss | undefined,
+  foeLoss: SideLoss | undefined,
   defeat: Defeat | undefined,
 ): Fighter => ({
   ...fighter,
   strikeLands: (strike) => {
     fighter.strikeLands?.(strike);
-    foeLoss?.blow();
+    foeLoss?.blow(strike.foeCameUp);
   },
   fightOver: () => {
     fighter.fightOver?.();

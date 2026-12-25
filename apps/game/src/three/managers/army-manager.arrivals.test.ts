@@ -82,7 +82,7 @@ function openMap() {
     { width: 48, height: 48 },
     projection,
     labels(),
-    {} as never,
+    { troopsBeforeBlow: () => undefined } as never,
     undefined,
     { store } as never,
     undefined,

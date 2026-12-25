@@ -6,7 +6,6 @@ import { deepScenario } from "@/lab/game/deep-scenario";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ArmyPlate } from "../map-plates/map-plate-model";
 import { ArmyManager } from "./army-manager";
-import { FXManager } from "./fx-manager";
 
 const ARMY = 5;
 
@@ -42,7 +41,7 @@ const managerWithVisibleArmy = (stamina: number) => {
     staminaUnresolved: new Set(),
     contentLadder: { labels: true },
     labelPriorityContext: {},
-    fxManager: new FXManager(),
+    fxManager: { troopsBeforeBlow: () => undefined },
     tempCompactLabelPosition: new Vector3(),
     selectedArmyForPath: null,
     toNumericId: (entityId: number) => entityId,

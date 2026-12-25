@@ -33,7 +33,7 @@ interface FightsOfOne {
 }
 
 export interface FightLoss {
-  blow(): void;
+  blow(step: Readonly<Vector3>): void;
   over(): void;
 }
 
@@ -95,9 +95,9 @@ export class FXManager {
       told.awaitedBlows = told.awaitedBlows.filter((awaited) => awaited !== troops);
     };
     return {
-      blow: () => {
+      blow: (step) => {
         blowLanded();
-        this.raise(entityId, -loss, place);
+        this.raise(entityId, -loss, { ...place, at: place.at.clone().add(step) });
       },
       over: () => {
         blowLanded();

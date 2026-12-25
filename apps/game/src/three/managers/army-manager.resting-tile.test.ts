@@ -2,7 +2,6 @@
 import { Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { ArmyManager } from "./army-manager";
-import { FXManager } from "./fx-manager";
 
 const ARMY = 7;
 
@@ -48,7 +47,7 @@ const managerWithForeignArmy = () => {
     staminaUnresolved: new Set(),
     contentLadder: { labels: false },
     labelPriorityContext: {},
-    fxManager: new FXManager(),
+    fxManager: { troopsBeforeBlow: () => undefined },
     tempCompactLabelPosition: new Vector3(),
     selectedArmyForPath: null,
     toNumericId: (entityId: number) => entityId,

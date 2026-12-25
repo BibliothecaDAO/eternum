@@ -692,8 +692,8 @@ it("keeps a camp as it stood while its beast fights its last fight, and lets go 
   expect(manager.resolveStructureInfoByEntityId(SITE)?.structureType).toBe(StructureType.Camp);
   expect(unmount).not.toHaveBeenCalled();
 
-  fighter.fall(2);
-  expect(beast.fall).toHaveBeenCalledWith(2);
+  fighter.fall({ rate: 2, from: 0 });
+  expect(beast.fall).toHaveBeenCalledWith({ rate: 2, from: 0 });
   vi.advanceTimersByTime(2_000);
   expect(unmount).not.toHaveBeenCalled();
   lights.burnDown(0.25);
@@ -826,6 +826,7 @@ describe("a Frontier site's guards on its map plate", () => {
 });
 
 it("shows a place's guards as they stood until each blow lands: a beaten slot stays beaten, two fights step down in turn", () => {
+  chainAt(400);
   const fxManager = new FXManager();
   const place: TroopNumberPlace = { mine: false, at: new Vector3() };
   const guard = (slot: number, count: number) => ({ slot, category: "Knight", tier: 1, count });
@@ -835,6 +836,11 @@ it("shows a place's guards as they stood until each blow lands: a beaten slot st
     entityId: REALM,
     structureName: "Niziz",
     structureType: StructureType.Realm,
+    level: 0,
+    hasWonder: false,
+    isMine: false,
+    isAlly: false,
+    incomingTroopArrivals: [],
     owner: { address: 9n, ownerName: "Tamsin", guildName: "" },
   };
   const manager = Object.assign(Object.create(StructureManager.prototype), {
@@ -858,9 +864,9 @@ it("shows a place's guards as they stood until each blow lands: a beaten slot st
   const second = fxManager.fightTells(REALM, { before: 1_622, after: 0 }, place);
   live = [guard(0, 0), guard(1, 0)];
   expect(counts()).toEqual([1_700]);
-  first.blow();
+  first.blow(new Vector3());
   expect(counts()).toEqual([1_622]);
-  second.blow();
+  second.blow(new Vector3());
   expect(counts()).toEqual([]);
   fxManager.destroy();
 });

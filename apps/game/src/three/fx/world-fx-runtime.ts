@@ -1,5 +1,6 @@
 import { Camera, Group, Scene, Vector3 } from "three";
 
+import { WorldFxArrows } from "./world-fx-arrows";
 import { WorldFxParticlePool, WorldFxRingPool, hashNumber } from "./world-fx-pools";
 
 export type WorldFxTone = "arcane" | "physical";
@@ -29,7 +30,14 @@ export interface WorldFxBlowCue {
   position: Readonly<Vector3>;
 }
 
-export type TransientWorldFxCue = WorldFxImpactCue | WorldFxBurstCue | WorldFxBlowCue;
+export interface WorldFxArrowCue {
+  kind: "arrow";
+  position: Readonly<Vector3>;
+  to: Readonly<Vector3>;
+  seconds: number;
+}
+
+export type TransientWorldFxCue = WorldFxImpactCue | WorldFxBurstCue | WorldFxBlowCue | WorldFxArrowCue;
 
 interface WorldFxFlameEmitter {
   id: string;
@@ -50,6 +58,7 @@ export interface WorldFxHandle {
 
 export interface WorldFxStats {
   activeAdditiveParticles: number;
+  activeArrows: number;
   activeEmitters: number;
   activeRings: number;
   activeSmokeParticles: number;
@@ -101,6 +110,7 @@ const RING_CAPACITY = 256;
 const MAX_DELTA_SECONDS = 0.05;
 const FLAME_INTERVAL_SECONDS = 0.055;
 const BLOW_FLASH_SECONDS = 0.15;
+const BLOW_STANDS_PROUD = 0.9;
 const GREAT_STAR = 0.9;
 const ANSWERING_STAR = 0.55;
 const STAR = [
@@ -122,6 +132,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
   private readonly additive = new WorldFxParticlePool("additive", ADDITIVE_CAPACITY);
   private readonly smoke = new WorldFxParticlePool("smoke", SMOKE_CAPACITY);
   private readonly rings = new WorldFxRingPool(RING_CAPACITY);
+  private readonly arrows = new WorldFxArrows();
   private readonly emitters = new Map<string, FlameEmitterState>();
   private readonly effects = new Map<number, TransientEffectState>();
   private readonly normal = new Vector3();
@@ -133,7 +144,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
 
   constructor(private readonly options: CreateWorldFxRuntimeOptions) {
     this.root.name = "world-fx-runtime";
-    this.root.add(this.additive.mesh, this.smoke.mesh, this.rings.mesh);
+    this.root.add(this.additive.mesh, this.smoke.mesh, this.rings.mesh, this.arrows.mesh);
     this.options.scene.add(this.root);
   }
 
@@ -143,6 +154,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     const effect = this.createEffect();
     if (cue.kind === "burst") this.spawnBurst(cue, effect.id);
     else if (cue.kind === "blow") this.spawnBlow(cue, effect.id);
+    else if (cue.kind === "arrow") this.loose(cue, effect.id);
     else this.spawnImpact(cue, effect.id);
     this.refreshPools(0);
     return this.createEffectHandle(effect);
@@ -188,11 +200,12 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     const rings = this.rings.getStats();
     return {
       activeAdditiveParticles: additive.activeCount,
+      activeArrows: this.arrows.activeCount,
       activeEmitters: this.emitters.size,
       activeRings: rings.activeCount,
       activeSmokeParticles: smoke.activeCount,
       additiveCapacity: additive.capacity,
-      drawCalls: additive.drawCalls + smoke.drawCalls + rings.drawCalls,
+      drawCalls: additive.drawCalls + smoke.drawCalls + rings.drawCalls + Number(this.arrows.activeCount > 0),
       droppedCount: additive.droppedCount + smoke.droppedCount + rings.droppedCount,
       fingerprint: this.resolveFingerprint(),
       ringCapacity: rings.capacity,
@@ -210,6 +223,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     this.additive.dispose();
     this.smoke.dispose();
     this.rings.dispose();
+    this.arrows.dispose();
     this.root.clear();
     this.root.removeFromParent();
   }
@@ -239,15 +253,15 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     this.additive.releaseEffect(effect.id);
     this.smoke.releaseEffect(effect.id);
     this.rings.releaseEffect(effect.id);
+    this.arrows.releaseEffect(effect.id);
     this.settleEffect(effect);
     this.refreshPools(0);
   }
 
   private settleCompletedEffects(): void {
     for (const effect of this.effects.values()) {
-      if (!this.additive.hasEffect(effect.id) && !this.smoke.hasEffect(effect.id) && !this.rings.hasEffect(effect.id)) {
-        this.settleEffect(effect);
-      }
+      const isShown = [this.additive, this.smoke, this.rings, this.arrows].some((pool) => pool.hasEffect(effect.id));
+      if (!isShown) this.settleEffect(effect);
     }
   }
 
@@ -352,14 +366,15 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
 
   private spawnBlow({ position, isGreat }: WorldFxBlowCue, effectId: number): void {
     const star = isGreat ? GREAT_STAR : ANSWERING_STAR;
+    const at = this.inFrontOfBodies(position);
     for (const { kind, size, tone, turn } of STAR)
       this.additive.spawn({
         effectId,
         kind,
         lifetimeSeconds: BLOW_FLASH_SECONDS,
-        positionX: position.x,
-        positionY: position.y,
-        positionZ: position.z,
+        positionX: at.x,
+        positionY: at.y,
+        positionZ: at.z,
         rotation: turn,
         size: star * size,
         tone,
@@ -369,6 +384,21 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
         velocityZ: 0,
         gravity: 0,
       });
+  }
+
+  private inFrontOfBodies(place: Readonly<Vector3>): Vector3 {
+    const towardCamera = this.options.camera.getWorldPosition(new Vector3()).sub(place);
+    return towardCamera.setLength(BLOW_STANDS_PROUD).add(place);
+  }
+
+  private loose({ position, to, seconds }: WorldFxArrowCue, effectId: number): void {
+    requireFiniteVector(to, "arrow end");
+    this.arrows.loose({
+      effectId,
+      from: position.clone(),
+      to: to.clone(),
+      seconds: requirePositive(seconds, "arrow flight"),
+    });
   }
 
   /** Puffs spread evenly round the point, thrown outward low and settling as they fade. */
@@ -490,6 +520,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     this.additive.update(deltaSeconds, this.options.camera);
     this.smoke.update(deltaSeconds, this.options.camera);
     this.rings.update(deltaSeconds);
+    this.arrows.update(deltaSeconds);
   }
 
   private resolveFingerprint(): string {

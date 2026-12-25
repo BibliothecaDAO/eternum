@@ -2849,8 +2849,8 @@ ${
           this.armyModel.setEntityFacing(army, foe);
           fighter.faces();
         },
-        fall: (rate) => {
-          fighter.fall(rate);
+        fall: (fall) => {
+          fighter.fall(fall);
           this.letGoOfFallenArmy(entityId);
         },
         fightOver: () => {

@@ -7,7 +7,7 @@ import type { RiggedBeastActor } from "../structures/rigged-beasts";
 import type { Fighter, Reach } from "./fight-choreography";
 import { goHome, goToFoe, walkUpTo, type OwnPace } from "./walk-up";
 
-export const troopReach = (category: TroopType): Reach => (category === TroopType.Archer ? "ranged" : "melee");
+export const troopReach = (category: TroopType): Reach => (category === TroopType.Archer ? "bow" : "melee");
 
 export function clipTroopFighter(
   actor: ClipTroopActor,
@@ -32,8 +32,8 @@ export function clipTroopFighter(
     strikeLands: () => actor.motion.meets(),
     struck: (isGreat) => actor.motion.struck(isGreat),
     flinch: (rate) => play(TROOP_CLIPS.blowTaken, rate),
-    fall: (rate) => {
-      actor.fall();
+    fall: ({ rate, from }) => {
+      actor.fall(from);
       actor.setPlaybackRate(rate);
     },
   };
@@ -51,7 +51,7 @@ export function riggedBeastFighter(actor: RiggedBeastActor, reach: Reach, foe: R
     strikeLands: () => actor.motion.meets(),
     struck: (isGreat) => actor.motion.struck(isGreat),
     flinch: (rate) => actor.playAction("hit", { rate, targetPosition: foe, forceRestart: true, returnToIdle: true }),
-    fall: (rate) => actor.fall(rate, foe),
+    fall: (fall) => actor.fall(fall, foe),
     fightOver: () => actor.leaveFight(),
   };
 }

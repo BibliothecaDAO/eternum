@@ -1146,6 +1146,7 @@ export default class WorldmapScene extends WarpTravel {
     this.combatPresentationRuntime = new WorldmapCombatPresentation({
       armyManager: this.armyManager,
       showBlow: (blow) => this.fightsAreDrawn && this.playBlow(blow),
+      showArrow: (shot) => this.fightsAreDrawn && this.playArrow(shot),
       getArmyDisplayPosition: (entityId) => this.getArmyDisplayPosition(entityId),
       getStructureHexPosition: (entityId) => this.getStructureHexPosition(entityId),
       structureFighter: (entityId, foe, fallsInFight, troops) =>
@@ -1633,8 +1634,8 @@ export default class WorldmapScene extends WarpTravel {
     };
     refreshPlate();
     return {
-      blow: () => {
-        loss.blow();
+      blow: (step) => {
+        loss.blow(step);
         refreshPlate();
       },
       over: () => {

@@ -57,7 +57,7 @@ it.each(["fall", "fightOver"] as const)(
     expect(presentations.has(42)).toBe(true);
     expect(fall).not.toHaveBeenCalled();
 
-    last[ending]!(1);
+    last[ending]!({ rate: 1, from: 0 });
     expect(presentations.has(42)).toBe(false);
     expect(fall.mock.calls).toEqual([[42]]);
   },

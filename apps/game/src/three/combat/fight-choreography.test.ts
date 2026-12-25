@@ -19,7 +19,7 @@ const knight: FighterTiming = {
   fallLiesAt: 1.57,
 };
 const archer: FighterTiming = {
-  reach: "ranged",
+  reach: "bow",
   walksUp: null,
   strikes: [
     { clip: "attack", blowAt: 1.35, seconds: 1.87 },
@@ -105,6 +105,8 @@ describe("a fight's choreography", () => {
     expect(defender.strike).toBeNull();
     expect(defender.hit!.at).toBe(attacker.strike!.blowLandsAt);
     expect(defender.fall!.at).toBeCloseTo(defender.hit!.at + HIT_BEAT);
+    expect(defender.fall!.endsAt).toBeCloseTo(defender.hit!.at + 0.8);
+    expect(defender.fall!.from).toBeCloseTo(orc.fallLiesAt - 0.75);
     expect(attacker.hit).toBeNull();
   });
 
@@ -124,6 +126,8 @@ describe("a fight's choreography", () => {
     const { attacker, defender } = planFight({ attacker: archer, defender: orc }, ANSWERED_KILL, first);
     expect([attacker.walkUp, defender.walkUp]).toEqual([null, null]);
     expect(attacker.strike).toMatchObject({ clip: "attack_2", at: TURN_SECONDS });
+    expect(attacker.strike!.blowLandsAt).toBeCloseTo(TURN_SECONDS + 0.32 + 0.25);
+    expect(defender.hit!.at).toBe(attacker.strike!.blowLandsAt);
     expect(defender.strike!.blowLandsAt).toBeGreaterThan(defender.hit!.at);
     expect(defender.fall!.at).toBeGreaterThan(defender.strike!.blowLandsAt);
   });
