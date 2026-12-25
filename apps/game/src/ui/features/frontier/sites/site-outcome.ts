@@ -1,6 +1,14 @@
-import type { SitePayoutSystemUpdate } from "@bibliothecadao/eternum";
+import type { NativeFactStore, SitePayoutSystemUpdate } from "@bibliothecadao/eternum";
 
 export type SiteClear = Pick<SitePayoutSystemUpdate, "siteId" | "kind" | "reward">;
+
+export const isFirstWin = (store: NativeFactStore, gameId: number, siteId: SiteClear["siteId"]): boolean => {
+  const home = store.get("ExpeditionSite", { game_id: gameId, entity_id: BigInt(siteId) })?.clear?.home_id;
+  return ![...store.rows("ExpeditionSite")].some(
+    ({ game_id, entity_id, clear }) =>
+      game_id === gameId && entity_id !== BigInt(siteId) && clear !== null && clear.home_id === home,
+  );
+};
 
 const MIN_SPRITES = 6;
 const MAX_SPRITES = 20;

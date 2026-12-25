@@ -9,6 +9,8 @@ import { payoutSprites, type SiteClear } from "./site-outcome";
 export const playSiteClear = ({
   clear,
   at,
+  over = at,
+  isFirst = true,
   armies,
   blow,
   burst,
@@ -16,6 +18,8 @@ export const playSiteClear = ({
   clear: SiteClear;
   /** The site's tile on screen. */
   at: { x: number; y: number };
+  over?: { x: number; y: number };
+  isFirst?: boolean;
   armies: () => readonly Rect[];
   blow: Promise<void>;
   /** The scene's dust burst at the site (its playBurst chokepoint). */
@@ -27,7 +31,7 @@ export const playSiteClear = ({
   void blow.then(() => {
     playHaptic(1);
     burst();
-    showVictoryBurst(clear, at, armies());
+    showVictoryBurst(clear, isFirst ? over : at, armies(), isFirst);
   });
 };
 

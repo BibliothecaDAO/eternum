@@ -30,14 +30,15 @@ interface Burst {
   clear: SiteClear;
   at: { x: number; y: number };
   armies: readonly Rect[];
+  isFirst: boolean;
 }
 
 const useVictoryBurstStore = create<{ burst: Burst | "due" | null }>(() => ({ burst: null }));
 
 export const victoryBurstDue = (): void => useVictoryBurstStore.setState({ burst: "due" });
 
-export const showVictoryBurst = (clear: SiteClear, at: Burst["at"], armies: Burst["armies"]): void =>
-  useVictoryBurstStore.setState({ burst: { clear, at, armies } });
+export const showVictoryBurst = (clear: SiteClear, at: Burst["at"], armies: Burst["armies"], isFirst = true): void =>
+  useVictoryBurstStore.setState({ burst: { clear, at, armies, isFirst } });
 
 const endVictoryBurst = (): void => useVictoryBurstStore.setState({ burst: null });
 
@@ -134,7 +135,12 @@ const burstOf = (
   };
 };
 
-const standingInOpenMap = (look: HudLook, facts: BurstFacts, { at, armies }: Burst, area: ScreenArea): UiBox => {
+const standingInOpenMap = (
+  look: HudLook,
+  facts: BurstFacts,
+  { at, armies, isFirst }: Burst,
+  area: ScreenArea,
+): UiBox => {
   const { scale } = gameLayers;
   const [left, top, right, bottom] = [area.left, area.top, area.right, area.bottom].map((edge) => edge / scale);
   const open = { width: right! - left!, height: bottom! - top! };
@@ -154,7 +160,7 @@ const standingInOpenMap = (look: HudLook, facts: BurstFacts, { at, armies }: Bur
     height: sizeWithin(burstOf(look, { ...facts, won: null, opensPost: false }, 0), Infinity).height,
   };
   const raise = raiseOver(word, armies, scale);
-  const hasRoom = raise <= Math.min(usual.y, WORD_REACH_PX);
+  const hasRoom = isFirst && raise <= Math.min(usual.y, WORD_REACH_PX);
   const isTold = facts.won !== null || facts.opensPost;
   const shown = burstOf(look, facts, WORD_ABOVE_REWARD_PX + raise, !hasRoom && isTold);
   const { x, y } = hasRoom

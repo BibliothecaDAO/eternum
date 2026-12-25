@@ -22,6 +22,7 @@ import type { ReactNode } from "react";
 import { projectHexEastEdgeToScreen, projectHexToScreen } from "@/three/utils/project-hex-to-screen";
 import { playRevealYield } from "@/ui/motion/moments/reveal-yield";
 import { playSiteClear } from "@/ui/features/frontier/sites/site-clear-moment";
+import { isFirstWin } from "@/ui/features/frontier/sites/site-outcome";
 import { sendSiteUse, siteUseFacts, usableSiteAt } from "@/ui/features/frontier/sites/use-site";
 import { canIssueOrders, refusedBeforePlay } from "@/utils/can-issue-orders";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
@@ -1613,6 +1614,8 @@ export default class WorldmapScene extends WarpTravel {
         playSiteClear({
           clear: payout,
           at: projectHexToScreen(hex, this.camera),
+          over: this.betweenFighters(payout.explorerId, hex),
+          isFirst: isFirstWin(this.game.store, configManager.getActiveGameId(), payout.siteId),
           armies: () => this.mapPlates.ownArmiesOnScreen(),
           blow: this.combatPresentationRuntime.defeatOn(payout.siteId),
           burst: () => {
@@ -1622,6 +1625,15 @@ export default class WorldmapScene extends WarpTravel {
         });
       }),
     );
+  }
+
+  private betweenFighters(explorerId: ID, site: HexPosition): { x: number; y: number } {
+    const fallen = projectHexToScreen(site, this.camera);
+    const stood = this.game.store.entityOccupancy(configManager.getActiveGameId(), BigInt(explorerId));
+    if (!stood) return fallen;
+    const tile = Position.fromContract({ x: stood.col, y: stood.row }).getNormalized();
+    const army = projectHexToScreen({ col: tile.x, row: tile.y }, this.camera);
+    return { x: (army.x + fallen.x) / 2, y: Math.min(army.y, fallen.y) };
   }
 
   private registerBattleWorldUpdateSubscriptions(): void {
