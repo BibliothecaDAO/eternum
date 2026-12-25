@@ -1,4 +1,4 @@
-import { useFightHoldStore } from "@/three/combat/fight-hold";
+import { useIsOwnFightShown } from "@/hooks/use-as-before-the-blow";
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
@@ -164,7 +164,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const armyPicked = desktop && armies.some(({ explorerId }) => explorerId === selectedId);
   const foePicked = useFoeBlockStore(({ block }) => block !== null);
   const victoryPlays = useVictoryBurstPlaying();
-  const fightRuns = useFightHoldStore(({ presses }) => presses.length > 0);
+  const fightRuns = useIsOwnFightShown();
   const lessonRests = useLessonRests(foePicked || fightRuns || victoryPlays, !armyPicked && !placePicked);
   const picked = lessonRests ? "foe" : armyPicked ? "army" : placePicked ? "place" : "nothing";
 

@@ -26,7 +26,7 @@ describe("FactIngestQueue", () => {
 
     void queue.enqueueFacts([fact("one", 1)]);
     void queue.enqueueFacts([fact("one", 2), fact("two", 5)]);
-    queue.enqueueEvent({ model: "BattleEvent", key: "event", value: { winner: 1 } });
+    queue.enqueueEvent({ model: "BattleEvent", key: "event", value: { winner: 1 } }, () => {});
     void queue.enqueueFacts([fact("one", null)]);
     void queue.enqueueFacts([], { retain: new Map([["Position", new Set(["two"])]]) });
     void queue.enqueueFacts([fact("three", 3)]);
@@ -130,7 +130,7 @@ describe("FactIngestQueue", () => {
 
     for (let index = 0; index < 3; index += 1) {
       void queue.enqueueFacts([fact(`entity-${index}`, index)]);
-      queue.enqueueEvent({ model: "BattleEvent", key: `event-${index}`, value: { winner: index } });
+      queue.enqueueEvent({ model: "BattleEvent", key: `event-${index}`, value: { winner: index } }, () => {});
     }
     await queue.writeQueuedNow();
 

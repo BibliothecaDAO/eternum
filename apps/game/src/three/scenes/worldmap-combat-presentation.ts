@@ -109,11 +109,13 @@ export class WorldmapCombatPresentation {
 
     const defeats = [this.expectDefeat(attacker), this.expectDefeat(defender)] as const;
     const attack: Attack = [attacker.id, defender.id];
+    const [isAttackerOwn, isDefenderOwn] = attack.map((id) => Boolean(this.deps.troopNumbers?.placeOf(id)?.mine));
+    const hold = (id: ID) => takeFightHold(id, attack, isAttackerOwn || isDefenderOwn);
     const losses = {
-      attacker: this.lossOf(attacker, defender, battleData.attacker, attack),
-      defender: this.lossOf(defender, attacker, battleData.defender, attack),
+      attacker: this.lossOf(attacker, defender, battleData.attacker, hold),
+      defender: this.lossOf(defender, attacker, battleData.defender, hold),
     };
-    const ownAttack = this.deps.troopNumbers?.placeOf(attacker.id)?.mine
+    const ownAttack = isAttackerOwn
       ? { army: Number(attacker.id), from: attacker.position, to: defender.position, isStriking: false }
       : null;
     const drawn: Partial<Fighters> = {
@@ -214,7 +216,7 @@ export class WorldmapCombatPresentation {
     { id, position, falls }: FightSide,
     foe: FightSide,
     { before, after }: BattleSideCount,
-    attack: Attack,
+    hold: (id: ID) => () => void,
   ): SideLoss | undefined {
     const { troopNumbers } = this.deps;
     const overTheHex = { mine: false, at: position.clone().setY(position.y + TROOP_NUMBER_HEIGHT) };
@@ -224,7 +226,7 @@ export class WorldmapCombatPresentation {
       troopNumbers.placeOf(id) ?? overTheHex,
     );
     if (!told) return undefined;
-    const loss = releasingFigures(told, takeFightHold(id, attack), falls);
+    const loss = releasingFigures(told, hold(id), falls);
     return { ...loss, blow: (cameUp) => loss.blow(stepToward(position, foe.position, cameUp)) };
   }
 
