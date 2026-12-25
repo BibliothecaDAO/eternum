@@ -1,6 +1,9 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 
+import type { OwnPace } from "../../combat/walk-up";
+
 export interface ClipTroopModel {
+  walksUp?: OwnPace;
   strikeLandsAt?: Readonly<Record<string, number>>;
   file: string;
   worldScale: number;
@@ -11,6 +14,7 @@ export interface ClipTroopModel {
 export const TROOP_CLIPS = {
   rest: "idle",
   run: "run",
+  walk: "walk",
   strike: "attack",
   blowTaken: "hit",
   fall: "death",
@@ -27,17 +31,24 @@ export const TROOP_ARMOUR_TINTS: Record<TroopTier, string> = {
 
 export const CLIP_TROOP_MODELS: Record<TroopType, ClipTroopModel> = {
   [TroopType.Knight]: {
+    walksUp: { clip: TROOP_CLIPS.walk, unitsPerSecond: 0.84, stopsBefore: 1.1 },
+    strikeLandsAt: { attack: 0.5, attack_2: 1.15, attack_3: 0.6 },
     file: "troops/knight-t1.glb",
     worldScale: FOOT_WORLD_SCALE,
     contactShadowWidth: 0.85,
     runStride: 1.68,
   },
   [TroopType.Archer]: {
-    strikeLandsAt: { attack: 1.35, attack_3: 1.14 },
+    strikeLandsAt: { attack: 1.35, attack_2: 0.28, attack_3: 1.14 },
     file: "troops/archer-t1.glb",
     worldScale: FOOT_WORLD_SCALE,
     contactShadowWidth: 0.85,
     runStride: 1.71,
   },
-  [TroopType.Paladin]: { file: "troops/paladin-t1.glb", worldScale: MOUNTED_WORLD_SCALE, contactShadowWidth: 1.32 },
+  [TroopType.Paladin]: {
+    walksUp: { clip: TROOP_CLIPS.run, unitsPerSecond: 1.93, stopsBefore: 1.3 },
+    file: "troops/paladin-t1.glb",
+    worldScale: MOUNTED_WORLD_SCALE,
+    contactShadowWidth: 1.32,
+  },
 };

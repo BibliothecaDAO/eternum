@@ -1,4 +1,4 @@
-import { ordersOfAspect } from "@bibliothecadao/types";
+import { orderAspect, ordersOfAspect } from "@bibliothecadao/types";
 import { expect, it, vi } from "vitest";
 
 import { readExpeditionRules } from "@bibliothecadao/eternum";
@@ -40,6 +40,13 @@ it.each(Object.keys(LAB_SCENARIOS))("builds the %s lab game", (name) => {
           chain.get("ArmyDay", { game_id: 1, explorer_id: army.explorer_id }),
           `army ${army.explorer_id}`,
         ).toBeDefined();
+});
+
+it("gives a realm an Order of the Aspect it stands under, as founding does", () => {
+  const chain = chainOf(LAB_SCENARIOS["stamina-wind"]!());
+  const { aspect } = chain.require("HomeAspect", { game_id: 1, home: 7 });
+  const { metadata } = chain.require("Structure", { game_id: 1, entity_id: 7 });
+  expect(orderAspect(metadata.order)).toBe(aspect);
 });
 
 it("leaves the Starknet Bunker ask unseen only in the lab game whose scenario asks for it", async () => {

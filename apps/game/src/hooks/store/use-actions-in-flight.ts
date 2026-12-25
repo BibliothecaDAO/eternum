@@ -1,3 +1,4 @@
+import { holdFightFigures } from "@/three/combat/fight-hold";
 import { type SentCommand, untilApplied } from "@/sync/action-outcome";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import type { BuildingType } from "@bibliothecadao/types";
@@ -8,7 +9,10 @@ import { create } from "zustand";
 export type OrderInFlight = "explore" | "move" | "attack" | "use";
 
 /** An army's order in flight and, for one that takes it to a tile, that tile (a scene hex). */
-type ArmyOrderInFlight = { order: OrderInFlight; to?: { col: number; row: number }; keepCardOnFailure?: boolean };
+type ArmyOrderInFlight = { to?: { col: number; row: number }; keepCardOnFailure?: boolean } & (
+  | { order: "attack"; target: number }
+  | { order: Exclude<OrderInFlight, "attack">; target?: undefined }
+);
 
 /**
  * What an action is sent for, and what the place that shows it needs to draw it while it is in flight. One action at
@@ -95,14 +99,23 @@ export const sendOnce = async <S extends Subject>(
 ): Promise<string | null> => {
   const hold = take(idOf(subject, key), what);
   if (!hold) return null;
+  const figures = holdFiguresOf(subject, key, what);
   let applied = false;
   try {
     const transactionHash = await untilApplied(send());
     applied = true;
+    figures?.chainSettled();
     return transactionHash;
   } finally {
+    if (!applied) figures?.letGo();
     free(hold, applied);
   }
+};
+
+const holdFiguresOf = <S extends Subject>(subject: S, army: Key, what: InFlight[S]) => {
+  if (subject !== "army") return undefined;
+  const { order, target } = what as InFlight["army"];
+  return order === "attack" ? holdFightFigures([Number(army), target]) : undefined;
 };
 
 export const holdOnce = async <S extends Subject, T>(

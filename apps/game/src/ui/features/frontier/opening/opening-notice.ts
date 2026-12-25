@@ -1,3 +1,6 @@
+import type { AspectId } from "@bibliothecadao/types";
+import { useEffect } from "react";
+
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -6,7 +9,7 @@ import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 
-import { emissaryScreen } from "../tutorial/emissary-screen";
+import { emissaryScreen, lessonPictures } from "../tutorial/emissary-screen";
 import { type LessonShown, useEmissaryLesson } from "../tutorial/use-emissary-lesson";
 import type { SiteAlertOffer } from "./use-site-alert-offer";
 
@@ -18,6 +21,7 @@ export const OpeningNotice = ({
   offer?: SiteAlertOffer;
 }) => {
   const lesson = useEmissaryLesson(shown);
+  usePicturesAhead(lesson?.aspect ?? null);
   const isOnAPhone = useHudLayout() === "phone";
   const isSheetOpen = useOpenFrames().length > 0;
   const offer = isOnAPhone && isSheetOpen ? undefined : made;
@@ -35,6 +39,12 @@ export const OpeningNotice = ({
   );
   return null;
 };
+
+const usePicturesAhead = (aspect: AspectId | null): void =>
+  useEffect(() => {
+    if (aspect === null) return;
+    for (const url of lessonPictures(aspect)) new Image().src = url;
+  }, [aspect]);
 
 const siteAlertOffer = (offer: SiteAlertOffer, look: HudLook, width: number): UiBox => {
   const kit = kitOf(look);

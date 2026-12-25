@@ -100,7 +100,7 @@ function openMap() {
       addCameraViewListener: () => {},
       removeCameraViewListener: () => {},
     } as never,
-    {} as never,
+    { troopsBeforeBlow: () => undefined } as never,
     { store } as never,
     undefined,
     24,

@@ -1,3 +1,4 @@
+import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -289,7 +290,6 @@ function useOpeningReading(
       const lineRules = readOpeningRules(store, rules, realm, stores, now);
       const fight = {
         firstFight: ctx.hasWonFight ? undefined : readFirstFight(store, armies, sites.standing, now),
-        firstWin: sites.won,
         wheat,
         veil: readVeilFight(store, realm, armies, { boss, pickedId, now }),
       };
@@ -297,7 +297,7 @@ function useOpeningReading(
     },
     [rules, realm, reached, openedSurface, playerAddress, questOpen, pickedId, seen, showing, confirmed, canEvaluate],
   );
-  return useTickSelection(OPENING_MODELS, select);
+  return useAsBeforeTheBlow(useTickSelection(OPENING_MODELS, select));
 }
 
 function readOpeningStep(
@@ -390,9 +390,9 @@ function readOpeningContext(
     hasBarracks: getBuildingQuantity(home, FIRST_BUILD, store) > 0,
     troopsAtHome: stores?.troops.amount ?? 0,
     deployedArmies: armies.length,
-    hasFoundEnemy: reached.has("explore") || sites.standing.length > 0 || sites.won !== undefined,
+    hasFoundEnemy: reached.has("explore") || sites.standing.length > 0 || sites.hasWon,
     enemyStands: sites.standing.length > 0,
-    hasWonFight: reached.has("attack") || sites.won !== undefined,
+    hasWonFight: reached.has("attack") || sites.hasWon,
     hasOpenOathPick,
     hasSwornOath,
     hasEssence,
@@ -428,7 +428,7 @@ function readOpeningContext(
 
 interface RealmSites {
   standing: NativeRows["ExpeditionSite"][];
-  won: OpeningRules["firstWin"];
+  hasWon: boolean;
 }
 
 function readRealmSites(
@@ -438,15 +438,12 @@ function readRealmSites(
   now: number,
 ): RealmSites {
   const home = expeditionRealmSite(rules, entityHomeNamespace(realm.entity_id), now);
-  if (!home) return { standing: [], won: undefined };
+  if (!home) return { standing: [], hasWon: false };
   const region = { col: Math.floor(home.col / rules.spacing), row: Math.floor(home.row / rules.spacing) };
   const sites = [...store.sitesInRegion(realm.game_id, rules.spacing, region)];
-  const reward = sites.find(({ clear }) => clear?.home_id === realm.entity_id && clear.reward)?.clear?.reward;
   return {
     standing: sites.filter(({ clear }) => clear === null),
-    won: reward
-      ? { resource: reward.resource_type, amount: Number(reward.amount) / Number(RESOURCE_PRECISION_BIGINT) }
-      : undefined,
+    hasWon: sites.some(({ clear }) => clear?.home_id === realm.entity_id && clear.reward),
   };
 }
 

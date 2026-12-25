@@ -90,7 +90,7 @@ describe("the reveal yield", () => {
     expect(flights).toHaveLength(7);
   });
 
-  it("flies to the banked counter and keeps its old number until the icon lands", async () => {
+  it("flies to the banked counter and keeps its old number until the icon lands, each bringing its own amount", async () => {
     const { playRevealYield } = await load();
     const { useLandedValue } = await import("../landing-hold");
     const target = bankedCounterTarget(LABOR);
@@ -109,6 +109,15 @@ describe("the reveal yield", () => {
 
     await act(async () => flights[0].onArrive?.());
     expect(host.textContent).toBe("1400");
+
+    await act(async () => playRevealYield({ own: true, amount: 154, resourceId: LABOR, from: TILE, now: 2_000 }));
+    await act(async () => playRevealYield({ own: true, amount: 135, resourceId: LABOR, from: TILE, now: 4_000 }));
+    await act(async () => root.render(<Counter value={1_689} />));
+    expect(host.textContent).toBe("1400");
+    await act(async () => flights[1].onArrive?.());
+    expect(host.textContent).toBe("1554");
+    await act(async () => flights[2].onArrive?.());
+    expect(host.textContent).toBe("1689");
     await act(async () => root.unmount());
   });
 

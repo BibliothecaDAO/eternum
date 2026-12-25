@@ -10,6 +10,7 @@ import {
   type Texture,
 } from "three";
 import type NodeBuilder from "three/src/nodes/core/NodeBuilder.js";
+import { formInKeyLight } from "./figure-light";
 import { instanceColor } from "three/src/nodes/accessors/Instance.js";
 import {
   bumpMap,
@@ -41,10 +42,11 @@ const RIM_COLOR = color(new Color(spec.rim.color));
 export const OWNER_CLOTH_COLOR = "ownerClothColor";
 export const ARMOUR_TINT = "armourTint";
 const KEEPS_PAINT = "keepsPaint";
+const STANDS_ON_THE_MAP = "standsOnTheMap";
 
 class TripoStandardNodeMaterial extends MeshStandardNodeMaterial {
   override customProgramCacheKey(): string {
-    return `${super.customProgramCacheKey()}|${this.userData[KEEPS_PAINT] === true}`;
+    return `${super.customProgramCacheKey()}|${this.userData[KEEPS_PAINT] === true}|${this.userData[STANDS_ON_THE_MAP] === true}`;
   }
 
   override setupDiffuseColor(builder: NodeBuilder): void {
@@ -61,7 +63,8 @@ class TripoStandardNodeMaterial extends MeshStandardNodeMaterial {
       armoured,
       this.userData[KEEPS_PAINT] ? null : resolveOwnerColorNode(mesh),
     );
-    diffuseColor.assign(vec4(painted, float(this.opacity)));
+    const shown = this.userData[STANDS_ON_THE_MAP] ? formInKeyLight(painted) : painted;
+    diffuseColor.assign(vec4(shown, float(this.opacity)));
   }
 }
 
@@ -75,6 +78,12 @@ export function isTripoTroopMaterial(material: Material | null | undefined): boo
 
 export const isTripoTroopNodeMaterial = (material: unknown): material is MeshStandardNodeMaterial =>
   material instanceof TripoStandardNodeMaterial && isTripoTroopMaterial(material);
+
+export function lightTroopMaterialForMap(plain: MeshStandardNodeMaterial): MeshStandardNodeMaterial {
+  const lit = plain.clone();
+  lit.userData[STANDS_ON_THE_MAP] = true;
+  return lit;
+}
 
 export function repaintTroopMaterial(
   worn: MeshStandardNodeMaterial,

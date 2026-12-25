@@ -12,7 +12,8 @@ import {
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
-import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces } from "../map-labels.mjs";
+import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, tileOfFace } from "../map-labels.mjs";
+import { FIGHT_OFFERED } from "../offered-fight.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
 import { wordAt, wordTemplateAt } from "../../words-table.mjs";
 import {
@@ -25,7 +26,6 @@ import {
   DEEP_LAYER,
   DEEP_SITE_NAMES,
   HUD_WORDS,
-  MERGE_STATE,
   MERGE_WAIT_MS,
   ORDER_OUTCOME_WAIT_MS,
   PAN_BURSTS,
@@ -46,7 +46,7 @@ import {
   chooseLayer,
   chooseLayerUnlessShown,
   clickToResultStep,
-  closePickedArmy,
+  letThePickedArmyGo,
   deployFromTheDock,
   drawn,
   elementAt,
@@ -158,7 +158,7 @@ function diveToOwnArmy(place) {
     const dive = await chooseLayerUnlessShown(place)(context);
     const [army] = context.browser.armies();
     await pickArmy(context.browser, army.label);
-    await closePickedArmy(context.browser);
+    await letThePickedArmyGo(context.browser);
     return dive;
   };
 }
@@ -402,32 +402,25 @@ const siteState = ({ key }) => `JSON.stringify((() => {
   const guard = document.querySelector('[data-kit-sheet] [data-deep-guard="beast"]');
   const found = guard?.querySelector("[data-deep-beast], [data-fight-side='theirs']");
   const beast = found ? found.getAttribute("aria-label") ?? found.textContent : null;
-  const box = ${sitePlateBox(JSON.stringify(key))};
+  const box = ${boxOfFace(sitePlate(JSON.stringify(key)))};
   if (!box) return { sheet, beast, token: null, inView: false };
   return {
     sheet,
     beast,
-    // The plate floats over the site's model: the press goes to the model under it, not to the hex behind the plate.
-    token: [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.bottom + ${SITE_MODEL_BELOW_PLATE} - innerHeight / 2)],
+    token: ${tileOfFace(sitePlate(JSON.stringify(key)), SITE_MODEL_BELOW_PLATE)},
     inView: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight,
   };
 })())`;
 
-const sitePlateBox = (key) =>
-  boxOfFace(
-    `document.querySelector('${labelFace(`deep-site:' + window.__eternumMapSelection?.siteHexes?.[${key}]?.entity + '`)}')`,
-  );
+const sitePlate = (key) =>
+  `document.querySelector('${labelFace(`deep-site:' + window.__eternumMapSelection?.siteHexes?.[${key}]?.entity + '`)}')`;
 
 const namesItsBeast = (line, beast) =>
   beast === null ? line === null : typeof line === "string" && line.startsWith(beast);
 
 const DEEP_HELD_SITE_STATE = `JSON.stringify({
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
-  site: (() => {
-    const token = ${sitePlateBox(JSON.stringify(HELD_SITE.key))};
-    if (!token) return null;
-    return [Math.round(token.left + token.width / 2 - innerWidth / 2), Math.round(token.bottom + ${SITE_MODEL_BELOW_PLATE} - innerHeight / 2)];
-  })(),
+  site: ${tileOfFace(sitePlate(JSON.stringify(HELD_SITE.key)), SITE_MODEL_BELOW_PLATE)},
 })`;
 
 const OPENING_STATE = `JSON.stringify({
@@ -688,7 +681,7 @@ const DRAWN_SITES = `JSON.stringify({
   drawn: window.__eternumMapSelection?.drawnSites ?? {},
   rings: window.__eternumMapSelection?.drawnDeepRings ?? [],
   plates: ${JSON.stringify(DEEP_SITE_NAMES.map((site) => site.key))}.flatMap((key) => {
-    const box = ${sitePlateBox("key")};
+    const box = ${boxOfFace(sitePlate("key"))};
     if (!box) return [];
     return [{ key, inView: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight }];
   }),
@@ -703,15 +696,11 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     else browser.tap(before.site);
   }
   const opened = await readUntil(
-    () => browser.read(MERGE_STATE),
-    (state) => state.buttons.some((label) => label.startsWith("Attack")),
+    () => browser.read(FIGHT_OFFERED),
+    ({ attacks }) => attacks,
     SHEET_WAIT_MS,
   );
-  const attackLabel = opened.buttons.find((label) => label.startsWith("Attack"));
-  if (!attackLabel) return { before, opened };
-  const forecast = browser.read(
-    `Array.from(document.querySelectorAll('[data-kit-sheet] [data-fight-side]'), node => node.getAttribute('aria-label'))`,
-  );
+  if (!opened.attacks) return { before, opened };
   extraScreenshot("deep-forecast-before-attack");
   const after = browser.read("window.__labChain?.sent.length ?? 0");
   const armyId = browser.observe().selection?.army?.id;
@@ -729,7 +718,7 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
         || document.querySelector("[data-fight-side='theirs']")?.getAttribute("aria-label")?.includes(" " + count(theirs) + " → "));
   })()`,
   );
-  browser.click(attackLabel);
+  browser.click("Attack");
   await readUntil(
     () =>
       browser.read(
@@ -750,7 +739,7 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     (state) => state.sheet === HELD_SITE.name,
     SHEET_WAIT_MS,
   );
-  return { forecast, watching: true };
+  return { forecast: opened.sides, watching: true };
 }
 
 const HELD_RING = 1;

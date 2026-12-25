@@ -175,7 +175,7 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     const actionPaths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
 
     const highlightedHexes = new Set(
-      actionPaths.getHighlightedHexes().map((action) => `${action.hex.col},${action.hex.row}`),
+      actionPaths.getHighlightDescriptors().map((action) => `${action.hex.col},${action.hex.row}`),
     );
 
     expect(highlightedHexes).toEqual(toNormalizedNeighborSet(oldFeltStart));

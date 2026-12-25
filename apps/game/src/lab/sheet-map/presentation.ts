@@ -19,8 +19,8 @@ const ACTIONS = [
   ActionType.Explore,
   ActionType.Attack,
   ActionType.Help,
-  ActionType.Build,
   ActionType.CreateArmy,
+  ActionType.UseSite,
   ActionType.EnterDepth,
 ];
 const SITE_ICONS: IconMeaning[] = ["camp", "mine", "hyperstructure", "spire", "chest"];
@@ -184,33 +184,28 @@ export class MapSheetPresentation {
       if (!today && index === 1) this.fill(p, accent, MAP_SHEET.fill.selected);
       return;
     }
-    if (today && index <= 10) {
+    if (today && index <= 9) {
       const highlight = new HighlightHexManager(this.scene, this.terrain);
       const h = specimenHex(0, index),
-        actionType = index === 10 ? ActionType.Move : ACTIONS[index - 2];
+        actionType = index === 9 ? ActionType.Move : ACTIONS[index - 2];
       highlight.highlightHexes([
         {
           hex: h,
           actionType,
-          kind: index === 10 ? "route" : actionType === ActionType.Explore ? "frontier" : "destination",
-          isEndpoint: index !== 10,
-          isSharedRoute: false,
-          pathDepth: 1,
         },
       ]);
-      this.updates.push(() => highlight.updateHighlightPulse(Math.abs(Math.sin((performance.now() / 1000) * 2) / 16)));
       this.releases.push(() => highlight.dispose());
       return;
     }
-    if (today && index >= 10) return;
-    const danger = index === 4 || index === 11;
+    if (today) return;
+    const danger = index === 4 || index === 10;
     const color = danger ? MAP_SHEET.danger : index === 5 ? MAP_SHEET.ownership.ally : accent;
-    this.ring(p, color, index === 10 ? 0.12 : 0.32);
-    if (index !== 11) this.fill(p, color, index === 10 ? MAP_SHEET.fill.range : MAP_SHEET.fill.endpoint);
-    if (index === 11) this.cross(p, color);
+    this.ring(p, color, index === 9 ? 0.12 : 0.32);
+    if (index !== 10) this.fill(p, color, index === 9 ? MAP_SHEET.fill.range : MAP_SHEET.fill.endpoint);
+    if (index === 10) this.cross(p, color);
     else if (index === 4) this.chevron(p, color);
-    else if (index === 7) this.cross(p, color, true);
-    else if (index === 3 || index === 10) this.dots(p, color);
+    else if (index === 6) this.cross(p, color, true);
+    else if (index === 3 || index === 9) this.dots(p, color);
     else if (index === 2) this.chevron(p, color);
     else if (index >= 5) this.actionIcon(p, index);
   }
@@ -362,7 +357,7 @@ export class MapSheetPresentation {
     for (let i = -1; i <= 1; i++) this.ring(p.clone().add(new THREE.Vector3(i * 0.35, 0, 0)), color, 0.2, 0.075);
   }
   private actionIcon(p: THREE.Vector3, index: number) {
-    const meaning: IconMeaning = index === 5 ? "transfer" : index === 6 ? "build" : index === 8 ? "chest" : "spire";
+    const meaning: IconMeaning = index === 5 ? "transfer" : index === 7 ? "chest" : "spire";
     const texture = new THREE.TextureLoader().load(iconUrl(meaning));
     texture.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));

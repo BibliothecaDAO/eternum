@@ -12,7 +12,7 @@ const SETTLEMENT_LABOR_STORE = release.definition.structures.board.Some.settleme
 afterEach(() => setBlockTimestampSource(null));
 
 describe("the realm's stores", () => {
-  it("reads troops against the store's limit, ember at the limit", () => {
+  it("reads troops against the store's limit, amber at the limit", () => {
     const { store, row } = frontierDay();
     const rules = readExpeditionRules(store, 1)!;
     const clock = { now: 350, tick: 3 };
@@ -36,7 +36,7 @@ describe("the realm's stores", () => {
       },
     ] as never);
     const full = readRealmStore(store, row, rules, "troops", clock);
-    expect(full).toMatchObject({ amount: limit, fullIn: 0, tone: "ember" });
+    expect(full).toMatchObject({ amount: limit, fullIn: 0, tone: "amber" });
   });
 
   it("says when the castle alone makes the labor, and never for a store the castle does not fill", () => {
@@ -84,9 +84,9 @@ describe("the realm's stores", () => {
       expect(read(kind)).toMatchObject({ limit, filled: limit - room, fullIn: room / 3, tone: "amber" });
 
     const later = clock.now + room;
-    expect(read("troops", later)).toMatchObject({ amount: limit * 0.5 + (room * 2) / 3, fullIn: 0, tone: "ember" });
-    expect(read("archers", later)).toMatchObject({ amount: limit * 0.35 + room / 3, fullIn: 0, tone: "ember" });
-    expect(read("scouts", later)).toMatchObject({ amount: 0, fullIn: 0, tone: "ember" });
+    expect(read("troops", later)).toMatchObject({ amount: limit * 0.5 + (room * 2) / 3, fullIn: 0, tone: "amber" });
+    expect(read("archers", later)).toMatchObject({ amount: limit * 0.35 + room / 3, fullIn: 0, tone: "amber" });
+    expect(read("scouts", later)).toMatchObject({ amount: 0, fullIn: 0, tone: "amber" });
   });
 
   it("raises a held Essence Core's home Essence and Ethereal Mine's home Labor each tick without a command and caps Labor at its store limit", () => {
@@ -216,7 +216,7 @@ describe("the realm's stores", () => {
       amount: SETTLEMENT_LABOR_STORE,
       limit: SETTLEMENT_LABOR_STORE,
       fullIn: 0,
-      tone: "ember",
+      tone: "amber",
     });
 
     store.applyFacts([
@@ -242,7 +242,7 @@ describe("the realm's stores", () => {
     );
   });
 
-  it("keeps a filling store calm below 80% even within an hour of full, amber at 80%+ while filling, and ember at 100%", () => {
+  it("keeps a filling store calm below 80% even within an hour of full, amber at 80%+ and when full", () => {
     const { store, row } = frontierDay();
     const rules = readExpeditionRules(store, 1)!;
     const clock = { now: 350 };
@@ -302,6 +302,6 @@ describe("the realm's stores", () => {
 
     setWheat(BigInt(limit), 2n);
     const capped = readRealmStore(store, row, rules, "wheat", clock);
-    expect(capped).toMatchObject({ amount: limit, fullIn: 0, tone: "ember" });
+    expect(capped).toMatchObject({ amount: limit, fullIn: 0, tone: "amber" });
   });
 });

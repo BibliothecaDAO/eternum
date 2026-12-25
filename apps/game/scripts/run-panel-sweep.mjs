@@ -23,7 +23,7 @@ import {
   SWEEP_VIEWPORTS,
   viewportForm,
 } from "./client-playtest/panel-sweep-audit.mjs";
-import { boxOfFace, labelFace, labelFaces } from "./client-playtest/map-labels.mjs";
+import { labelFace, labelFaces, tileOfFace } from "./client-playtest/map-labels.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { OPEN_PLACE } from "./client-playtest/player-entry.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
@@ -60,7 +60,8 @@ const NEIGHBOUR_RING = [
 
 const HUD_DRAWN = `document.querySelector('[aria-label="Armies"], [data-frame-bar], [data-frontier-rail]') !== null`;
 const SHEET_LABEL = `document.querySelector('[data-kit-sheet]')?.getAttribute('aria-label') ?? null`;
-const ARMY_PICKED = `window.__eternumMapSelection?.army != null && document.querySelector("[data-picked-army], [data-kit-sheet]") !== null`;
+const PICKED_IN_THE_ROW = `[aria-label="Armies"] button[aria-pressed="true"]`;
+const ARMY_PICKED = `window.__eternumMapSelection?.army != null && document.querySelector('${PICKED_IN_THE_ROW}') !== null`;
 export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
   let target = "local";
   let baseUrl = null;
@@ -193,10 +194,7 @@ async function openArmySheet(browser, viewportKey) {
     await waitForArmyPicked(browser);
     const alreadyOpen = await waitForSelector(browser, "[data-kit-sheet]", 600);
     if (!alreadyOpen) {
-      clickElementByExpression(
-        browser,
-        `() => document.querySelector('[data-picked-army] button[aria-label$=": details"], [data-picked-army] button')`,
-      );
+      clickElementByExpression(browser, `() => document.querySelector('${PICKED_IN_THE_ROW}')`);
     }
   }
   return waitForSelector(browser, "[data-kit-sheet]", SHEET_WAIT_MS);
@@ -352,14 +350,9 @@ async function pickFirstArmy(browser, selector) {
 }
 
 function plateOffset(browser, selector, belowPlate = SITE_MODEL_BELOW_PLATE) {
-  return browser.read(`JSON.stringify((() => {
-    const rect = ${boxOfFace(`document.querySelector(${JSON.stringify(selector)})`)};
-    if (!rect) return null;
-    return [
-      Math.round(rect.left + rect.width / 2 - window.innerWidth / 2),
-      Math.round(rect.bottom + ${belowPlate} - window.innerHeight / 2),
-    ];
-  })())`);
+  return browser.read(
+    `JSON.stringify(${tileOfFace(`document.querySelector(${JSON.stringify(selector)})`, belowPlate)})`,
+  );
 }
 
 async function tapPlateUntilSheet(browser, plateSelector, sheetSelector, fallbackOffsets = []) {
@@ -387,7 +380,7 @@ async function openStructureByPlate(browser, entityId, selector) {
 }
 
 async function openEnemyArmy(browser, entityId, selector) {
-  await pickFirstArmy(browser, "[data-picked-army], [data-kit-sheet]");
+  await pickFirstArmy(browser, PICKED_IN_THE_ROW);
   return tapPlateUntilSheet(browser, labelFace(`army:${entityId}`), selector);
 }
 
@@ -458,42 +451,6 @@ async function openReinforceSheet(browser, devTools, viewportKey, selector) {
   return waitForSelector(browser, selector, SHEET_WAIT_MS);
 }
 
-async function triggerArmyLostSheet(browser, selector) {
-  await closeOpenSurfaces(browser);
-  const selectArmy = () =>
-    clickElementByExpression(
-      browser,
-      `() => [...document.querySelectorAll('[aria-label="Armies"] button[aria-pressed]')].find((b) =>
-        !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
-      )`,
-    );
-  selectArmy();
-  await waitForArmyPicked(browser);
-  const openedSite =
-    (await tapPlateUntilSheet(browser, labelFace(":711", "$="), "[data-kit-sheet]", [[70, 0]])) ||
-    (await openNeighborSheet(browser, { anySheet: true }));
-  if (!openedSite) return false;
-  let attacked = clickElementByExpression(
-    browser,
-    `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>
-      /^Attack\\b/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
-    )`,
-  );
-  if (!attacked) {
-    selectArmy();
-    await waitForArmyPicked(browser);
-    await tapPlateUntilSheet(browser, labelFace(":711", "$="), "[data-kit-sheet]", [[70, 0]]);
-    attacked = clickElementByExpression(
-      browser,
-      `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>
-        /^Attack\\b/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
-      )`,
-    );
-  }
-  if (!attacked) return false;
-  return waitForSelector(browser, selector, SHEET_WAIT_MS);
-}
-
 async function performAction(browser, devTools, actionSpec, viewportKey, selector) {
   const { action } = actionSpec;
   if (action === "open-army") return openArmySheet(browser, viewportKey);
@@ -511,7 +468,6 @@ async function performAction(browser, devTools, actionSpec, viewportKey, selecto
   if (action === "open-deep-site") return openDeepSite(browser, selector);
   if (action === "open-neighbor-sheet") return openNeighborSheet(browser, actionSpec);
   if (action === "open-reinforce") return openReinforceSheet(browser, devTools, viewportKey, selector);
-  if (action === "trigger-army-lost") return triggerArmyLostSheet(browser, selector);
   return false;
 }
 
@@ -657,7 +613,7 @@ async function visitSurface({ devTools, viewportKey, results }, entry, source, v
 }
 
 async function auditOpened({ browser, viewportKey, outDir }, entry, source) {
-  if (entry.id !== "army-lost") await waitForPanelSettled(browser, entry.selector);
+  await waitForPanelSettled(browser, entry.selector);
   return captureAndAudit(browser, entry, viewportKey, source, outDir);
 }
 

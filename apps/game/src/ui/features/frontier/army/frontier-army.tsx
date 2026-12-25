@@ -4,8 +4,9 @@ import type { UiNode } from "@/three/ui/ui-node";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { type DockArmy, type InspectedOtherArmy, useDockArmies } from "../hud/dock-armies";
 import { useFrameSheet } from "../use-frame-sheet";
+import { FoeBlockView } from "../sites/foe-block-view";
 import { armyPanel } from "./army-screen";
-import { useOtherArmyPanel } from "./use-other-army-panel";
+import { type EnemyFight, useEnemyFight, useOtherArmyPanel } from "./use-other-army-panel";
 import { useOwnArmyPanel } from "./use-own-army-panel";
 
 export const FrontierArmy = ({ realm, onClose }: { realm: NativeRows["Structure"]; onClose: () => void }) => {
@@ -20,16 +21,19 @@ const OwnArmyPanel = ({ army, onClose }: { army: DockArmy; onClose: () => void }
   return null;
 };
 
-export const InspectedArmyCard = ({
-  inspected,
-  receipt,
-  onClose,
-}: {
+interface InspectedArmy {
   inspected: InspectedOtherArmy;
   receipt?: (look: HudLook) => UiNode;
   onClose: () => void;
-}) => {
-  const view = useOtherArmyPanel(inspected, receipt, onClose);
+}
+
+export const InspectedArmyCard = (drawn: InspectedArmy) => {
+  const fight = useEnemyFight(drawn.inspected);
+  return fight?.duel ? <FoeBlockView {...fight.duel} /> : <OtherArmySheet {...drawn} fight={fight} />;
+};
+
+const OtherArmySheet = ({ inspected, receipt, onClose, fight }: InspectedArmy & { fight: EnemyFight | undefined }) => {
+  const view = useOtherArmyPanel(inspected, fight, receipt, onClose);
   useFrameSheet({ label: view.label, close: onClose, build: (space) => armyPanel(view, space) });
   return null;
 };

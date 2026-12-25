@@ -1,5 +1,5 @@
 import type { MapSelectionIntent } from "@/hooks/store/map-selection";
-import { onOutcome, onSent, type OrderInFlight } from "@/hooks/store/use-actions-in-flight";
+import { onOutcome, onSent } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -24,12 +24,6 @@ import { closeHudPopover } from "./hud-popover";
  * - the deploy order is its realm's: a pick of anything else, or letting the realm go, closes it (owner, 27 October
  *   2026: "when i click this but then click another army without deploying we should close the deploy and bring up the
  *   selected army").
- *
- * - an order an army was given from a card, on that card's target (an attack, a site used, a chest opened, the spire
- *   entered, troops traded), gives the panel back to the army once it settles, applied or refused (owner,
- *   30 October 2026: "when I fight, since the army stays selected, I'd like the army panel to be opened after the fight
- *   ends"): useOrderSettledReturnsToTheArmy, which the HUD calls beside this, once the
- *   army's opener exists.
  *
  * A card a later panel stands over stays hidden until the selection opens another (`card` is the card's key, null while
  * the selection opens none). A surface stands over any card showing when it opens, whether the press let go of its
@@ -116,45 +110,27 @@ export const usePlaceChangeClosesSurface = (isMapView: boolean, openSurface: (su
   }, [isMapView, openSurface]);
 };
 
-/**
- * An order an army was given from a card, on that card's target, gives the panel back to the army when it settles: the
- * army's panel opens where selecting it opens it (returnTo), whether the order applied or was refused, so the card it
- * was given from never outlives its job. The card stood on what the player picked: the army acting on a tile (a fight,
- * a site, the spire, a neighbour to trade troops with), or the target's own tile (a chest tapped on a phone). Only while
- * that pick still stands, or only the map let go of it (letGoByTheMap: its army lost, or its site cleared under the
- * card): a player who let go, picked another army or another tile meanwhile keeps that newer choice.
- * An order that takes the army to a tile (a move or an explore, the card's own Move beside a guard) keeps the card: its
- * next step (Attack) is there. Orders given with no card standing (a move on the map) leave the selection, and the next
- * order queued on it, as they are. An army an attack cost its life gets no panel: the panel shows the loss instead, then
- * closes (showLoss); an army merged away by its trade has nothing to tell, and its sheet closes itself.
- */
 export const useOrderSettledReturnsToTheArmy = (
   /** The card standing now (useSelectionCard's key), null while none. */
   card: string | null,
-  ways: {
-    /** Gives the panel back to the army (useArmyPanelOpens' returnTo); false when the army is no longer on the map. */
-    returnTo: (armyId: number) => boolean;
-    /** Shows, in the panel's place, that the attack cost the army its life (ArmyLostSheet). */
-    showLoss: () => void;
-  },
+  returnTo: (armyId: number) => boolean,
 ) => {
-  const now = useRef({ card, ways });
+  const now = useRef({ card, returnTo });
   useEffect(() => {
-    now.current = { card, ways };
+    now.current = { card, returnTo };
   });
   useEffect(() => {
-    const givenFrom = new Map<string, { pick: Pick; order: OrderInFlight; keepCardOnFailure?: boolean }>();
-    const stopSent = onSent("army", (key, { order, to, keepCardOnFailure }) => {
+    const givenFrom = new Map<string, { pick: Pick; keepCardOnFailure?: boolean }>();
+    const stopSent = onSent("army", (key, { to, keepCardOnFailure }) => {
       const pick = useUIStore.getState().mapSelection;
       if (now.current.card !== null && to === undefined && isCardOf(pick, key))
-        givenFrom.set(key, { pick, order, keepCardOnFailure });
+        givenFrom.set(key, { pick, keepCardOnFailure });
     });
     const stopSettled = onOutcome("army", (key, applied) => {
       const from = givenFrom.get(key);
       givenFrom.delete(key);
       if (!from || (!applied && from.keepCardOnFailure) || !stillStands(from.pick)) return;
-      const { returnTo, showLoss } = now.current.ways;
-      if (!returnTo(Number(key)) && from.order === "attack") showLoss();
+      now.current.returnTo(Number(key));
     });
     return () => {
       stopSent();

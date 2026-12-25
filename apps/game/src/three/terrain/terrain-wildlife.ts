@@ -6,7 +6,7 @@ import { interleavedGradientNoise, screenCoordinate, uniform } from "three/tsl";
 import type { MeshStandardNodeMaterial } from "three/webgpu";
 import { createCreatureAnimator } from "./creatures/biome-creature-animator.js";
 import { disposeBiomeCreature, loadBiomeCreature, releaseBiomeCreatureBones } from "./creatures/biome-creature-assets";
-import { creatureTraits, type CreatureSpecies } from "./creatures/biome-creature-catalog";
+import { creatureTraits, type CreatureSpecies, type CreatureTraits } from "./creatures/biome-creature-catalog";
 import {
   BiomeCreaturePopulation,
   MAX_CREATURES,
@@ -194,8 +194,9 @@ export class TerrainWildlife {
     return !this.views.has(id) && !this.failures.has(species);
   }
 
-  private finish(material: MeshStandardNodeMaterial): void {
+  private finish(material: MeshStandardNodeMaterial, { tone }: CreatureTraits): void {
     this.reveal(material);
+    if (tone) material.color.setRGB(...tone);
     if (this.lateArrival)
       material.maskNode = this.lateArrival.share.greaterThan(interleavedGradientNoise(screenCoordinate));
   }
@@ -204,7 +205,7 @@ export class TerrainWildlife {
     let promise = this.templates.get(species);
     if (!promise) {
       this.pending++;
-      promise = loadBiomeCreature(species, (material) => this.finish(material))
+      promise = loadBiomeCreature(species, (material) => this.finish(material, creatureTraits(species)))
         .catch((error) => {
           this.failures.add(species);
           console.error(`[terrain-wildlife] Could not load ${species}`, error);

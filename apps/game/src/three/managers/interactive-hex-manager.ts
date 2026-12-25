@@ -56,6 +56,7 @@ export class InteractiveHexManager {
   private visibleHexCoordsCapacity: number = 0;
   private surfaceVisible = true;
   private bareHexes: Set<string> = new Set();
+  private litHexes: ReadonlySet<string> = new Set();
 
   constructor(
     scene: THREE.Scene,
@@ -152,6 +153,18 @@ export class InteractiveHexManager {
     const key = `${hexCoords.col},${hexCoords.row}`;
     if (bare) this.bareHexes.add(key);
     else this.bareHexes.delete(key);
+  }
+
+  public leaveToLight(hexes: readonly { col: number; row: number }[]): void {
+    if (hexes.length === 0 && this.litHexes.size === 0) return;
+    this.litHexes = new Set(hexes.map(({ col, row }) => `${col},${row}`));
+    if (this.isRenderingAllHexes) this.renderAllHexes();
+    else this.renderHexes();
+  }
+
+  private hasBand({ col, row }: { col: number; row: number }): boolean {
+    const key = `${col},${row}`;
+    return !this.bareHexes.has(key) && !this.litHexes.has(key);
   }
 
   public isHexInteractive(hexCoords: { col: number; row: number }): boolean {
@@ -360,9 +373,7 @@ export class InteractiveHexManager {
 
   private drawBands(hexes: readonly { col: number; row: number }[]): void {
     const open = this.surfaceVisible
-      ? hexes
-          .filter(({ col, row }) => !this.bareHexes.has(`${col},${row}`))
-          .map(({ col, row }) => this.space.positionForHex({ col, row }))
+      ? hexes.filter((hex) => this.hasBand(hex)).map(({ col, row }) => this.space.positionForHex({ col, row }))
       : [];
     this.band.visible = open.length > 0;
     this.band.geometry.dispose();

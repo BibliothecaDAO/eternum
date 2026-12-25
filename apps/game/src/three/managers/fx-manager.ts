@@ -1,17 +1,14 @@
 import { formatExact, type ID } from "@bibliothecadao/types";
 import { type Camera, Vector3 } from "three";
 
-import { lookNow } from "../game-ui/look-now";
 import type { HudLook } from "../ui/hud-look";
 import { kitOf } from "../ui/ui-kit";
-import { sizeWithin } from "../ui/ui-layout";
 import type { UiBox } from "../ui/ui-node";
 import { WorldWords } from "../world-words";
 
 const RISES_FOR = 1.5;
 const FADES_FOR = 0.5;
 const APPEARS_BY = 0.15;
-const OVER_TOKEN = 76;
 const CLIMB = 14;
 
 export interface TroopNumberPlace {
@@ -24,8 +21,19 @@ interface TroopChange extends TroopNumberPlace {
   age: number;
 }
 
+export interface FoughtTroops {
+  before: number;
+  after: number;
+}
+
+interface FightsOfOne {
+  fights: number;
+  loss: number;
+  awaitedBlows: FoughtTroops[];
+}
+
 export interface FightLoss {
-  blow(): void;
+  blow(step: Readonly<Vector3>): void;
   over(): void;
 }
 
@@ -33,9 +41,9 @@ const goneShare = (age: number): number => Math.max(age - RISES_FOR, 0) / FADES_
 
 const strengthAt = (age: number): number => Math.min(1, age / APPEARS_BY, 1 - goneShare(age));
 
-const liftAt = (age: number): number => OVER_TOKEN + CLIMB * Math.min(age / RISES_FOR, 1);
+const liftAt = (age: number): number => CLIMB * Math.min(age / RISES_FOR, 1);
 
-const tintOf = ({ diff, mine }: TroopChange) => (!mine ? "ink" : diff > 0 ? "good" : "bad");
+const tintOf = ({ diff, mine }: TroopChange) => (mine && diff > 0 ? "good" : "ink");
 
 const troopChangeFace =
   (change: TroopChange) =>
@@ -48,13 +56,10 @@ const troopChangeFace =
     };
   };
 
-export const troopChangeReach = (): number =>
-  liftAt(RISES_FOR) + sizeWithin(kitOf(lookNow()).floating("0", "bad"), Infinity).height / 2;
-
 export class FXManager {
   private readonly words = new WorldWords();
   private readonly changes = new Map<string, TroopChange>();
-  private readonly toldByFights = new Map<ID, { fights: number; loss: number }>();
+  private readonly toldByFights = new Map<ID, FightsOfOne>();
   private visible = true;
 
   public setVisible(visible: boolean): void {
@@ -75,14 +80,28 @@ export class FXManager {
     this.raise(entityId, diff + this.takeFromFights(entityId, -diff), place);
   }
 
-  public fightTells(entityId: ID, loss: number, place: TroopNumberPlace): FightLoss {
-    const told = this.toldByFights.get(entityId) ?? { fights: 0, loss: 0 };
+  public troopsBeforeBlow(entityId: ID): FoughtTroops | undefined {
+    return this.toldByFights.get(entityId)?.awaitedBlows[0];
+  }
+
+  public fightTells(entityId: ID, troops: FoughtTroops, place: TroopNumberPlace): FightLoss {
+    const loss = troops.before - troops.after;
+    const told = this.toldByFights.get(entityId) ?? { fights: 0, loss: 0, awaitedBlows: [] };
     this.toldByFights.set(entityId, told);
     told.fights += 1;
     told.loss += loss;
+    told.awaitedBlows.push(troops);
+    const blowLanded = () => {
+      told.awaitedBlows = told.awaitedBlows.filter((awaited) => awaited !== troops);
+    };
     return {
-      blow: () => this.raise(entityId, -loss, place),
+      blow: (step) => {
+        blowLanded();
+        this.raise(entityId, -loss, { ...place, at: place.at.clone().add(step) });
+      },
       over: () => {
+        blowLanded();
+        if (troops.after === 0) this.end(`troops:${entityId}`);
         told.fights -= 1;
         if (told.fights === 0) this.toldByFights.delete(entityId);
       },

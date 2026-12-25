@@ -40,7 +40,7 @@ const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).ve
 describe("the Spire card's step", () => {
   const offers = (commitment) => {
     const depths = [{ depth: layerName(2), line: null, enabled: true }];
-    const state = { sheet: "Spire", army: "1,498 Knights", depths, commitment };
+    const state = { asks: true, army: "1,498 Knights", depths, commitment };
     return spireCardOffers(layerName(2))({ played: { state }, seen: { pressed: [] } }).status;
   };
 
@@ -606,7 +606,7 @@ describe("an order beside the army whose plate is open", () => {
     const browser = {
       armies: () => [{ label: army, stamina: 80 }],
       read: (expression) => {
-        if (expression.includes("data-picked-army")) return army;
+        if (expression.includes('button[aria-pressed="true"]')) return army;
         if (expression.includes("data-order-line")) return "Move";
         if (expression.includes('"army:"')) return {};
         return null;
@@ -1188,7 +1188,7 @@ it("the camp fight proof completes once the card opens with its Attack, the came
   const verify = STEP_SETS["lab-camp-fight"].steps.find((step) => step.name === "open-the-fight").verify;
   const camera = { col: 1, row: 2 };
   const before = { campToken: [0, 180], camera };
-  const after = { camera, buttons: ["Attack"], sheet: "Camp" };
+  const after = { camera, fight: { attacks: true, canAttack: true, sides: [] }, sheet: null, buttons: [] };
   expect(verify({ played: { before, after } }).status).toBe("completed");
 });
 
@@ -1432,7 +1432,7 @@ describe("the Season 1 rehearsal", () => {
 
   it("names in the agents' guide the win the rehearsal forecasts", () => {
     expect(readFileSync(new URL("../../AGENTS.md", import.meta.url), "utf8").replace(/\s+/g, " ")).toContain(
-      `forecasts a win ("${words.fightResult.victory}")`,
+      `forecasts a win ("${words.fight.willWin}")`,
     );
   });
 

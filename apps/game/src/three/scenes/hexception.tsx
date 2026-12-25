@@ -64,6 +64,7 @@ import {
   disposeClonedBuildingMaterials,
 } from "@/three/managers/building-preview";
 import { SMALL_DETAILS_NAME } from "@/three/managers/instanced-model";
+import type { PlotMark } from "@/three/managers/reach-edge-layer";
 import { plotLookOn } from "@/three/managers/worldmap-interaction-palette";
 import { SceneManager } from "@/three/scene-manager";
 import { HexagonScene } from "@/three/scenes/hexagon-scene";
@@ -119,7 +120,6 @@ import {
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 import {
-  ActionType,
   type BuildingTiles,
   ResourceManager,
   configManager,
@@ -246,16 +246,6 @@ const BIOME_MATRIX_KEYS = [
   "Empty",
 ] as const;
 
-/** A plot lit for a building: where it may stand, the new ring's plots, or the one lit for the first build. */
-const plotHighlight = (hex: HexPosition) => ({
-  hex: { col: hex.col, row: hex.row },
-  actionType: ActionType.Build,
-  kind: "destination" as const,
-  isEndpoint: true,
-  isSharedRoute: false,
-  pathDepth: 1,
-});
-
 const emptyTerrainMatricesByBiome = (): Record<BiomeType | "Empty" | string, Matrix4[]> =>
   Object.fromEntries(BIOME_MATRIX_KEYS.map((key) => [key, []]));
 
@@ -273,6 +263,8 @@ const HOVERED_BUILDING = "hovered-building";
 const CASTLE_UPGRADE = "castle-upgrade";
 const CASTLE_MARK_ASIDE = 0.6;
 const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
+
+const isSamePlot = (one: HexPosition, other: HexPosition): boolean => one.col === other.col && one.row === other.row;
 
 export default class HexceptionScene extends HexagonScene {
   /** A realm's buildings sit on their own local lattice, never moved by the world map's floating origin. */
@@ -424,7 +416,7 @@ export default class HexceptionScene extends HexagonScene {
                 turnY: buildingTurnY({ ...plot, category: building.type }),
               })),
             );
-            this.renderBuildingPlacementHighlights();
+            this.renderPlotLights();
           } else {
             this.interactiveHexManager.setAuraVisibility(true);
             this.clearBuildingMode();
@@ -441,14 +433,7 @@ export default class HexceptionScene extends HexagonScene {
       ),
     );
 
-    this.storeUnsubscribes.push(
-      useUIStore.subscribe(
-        (state) => state.wantedBuild,
-        () => {
-          if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingHighlights();
-        },
-      ),
-    );
+    this.lightPlotsAsWanted();
     this.storeUnsubscribes.push(
       useUIStore.subscribe(
         (state) => state.castleUpgrade,
@@ -623,7 +608,7 @@ export default class HexceptionScene extends HexagonScene {
   private clearBuildingMode() {
     this.pinnedPlots = [];
     this.buildingPreview?.clearPreviewBuilding();
-    this.renderRestingHighlights();
+    this.renderPlotLights();
     this.state.setPreviewBuilding(null);
   }
 
@@ -631,23 +616,25 @@ export default class HexceptionScene extends HexagonScene {
   private renderRestingOrNewRing(): void {
     const radius = this.newRingRadius;
     this.newRingRadius = null;
-    if (radius === null) return this.renderRestingHighlights();
-    this.highlightHexManager.setTeachHex(null);
+    if (radius === null) return this.renderPlotLights();
     const center = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
-    this.highlightHexManager.highlightHexes(
-      this.highlights.filter((hex) => getHexDistance(center, hex) === radius).map(plotHighlight),
+    this.lightPlots(
+      this.highlights.filter((hex) => getHexDistance(center, hex) === radius),
+      "free_plot",
     );
     window.clearTimeout(this.newRingTimer);
     this.newRingTimer = window.setTimeout(() => {
-      if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingHighlights();
+      this.renderPlotLights();
     }, NEW_RING_LIT_MS);
   }
 
-  /** At rest the board lights one plot, for the realm's first build; else none. */
-  private renderRestingHighlights(): void {
-    const plot = useUIStore.getState().wantedBuild === null ? null : firstBuildPlot(this.highlights);
-    this.highlightHexManager.highlightHexes([]);
-    this.highlightHexManager.setTeachHex(plot);
+  private lightPlotsAsWanted(): void {
+    this.storeUnsubscribes.push(
+      useUIStore.subscribe(
+        (state) => state.wantedBuild,
+        () => this.renderPlotLights(),
+      ),
+    );
   }
 
   private async loadBuildingModel(path: string): Promise<{ model: Group; animations: AnimationClip[] }> {
@@ -1246,17 +1233,24 @@ export default class HexceptionScene extends HexagonScene {
     this.interactiveHexManager.setBandBare(position, occupied);
     this.interactiveHexManager.renderAllHexes();
 
-    if (this.buildingPreview?.getPreviewBuilding()) {
-      this.renderBuildingPlacementHighlights();
-    } else {
-      // A plot taken or freed can move the resting mark.
-      this.renderRestingHighlights();
-    }
+    this.renderPlotLights();
   }
 
-  private renderBuildingPlacementHighlights(): void {
-    this.highlightHexManager.setTeachHex(null);
-    this.highlightHexManager.highlightHexes(this.pinnedPlots.map(plotHighlight));
+  private renderPlotLights(): void {
+    this.lightPlots(this.pinnedPlots, "picked_plot");
+  }
+
+  private lightPlots(plots: readonly HexPosition[], mark: PlotMark): void {
+    const lesson = this.lessonPlot();
+    const others = plots.filter((plot) => lesson === null || !isSamePlot(plot, lesson));
+    this.highlightHexManager.markPlots(others, mark);
+    this.highlightHexManager.setTeachHex(lesson);
+    this.interactiveHexManager.leaveToLight(lesson ? [...others, lesson] : others);
+  }
+
+  private lessonPlot(): HexPosition | null {
+    const plot = useUIStore.getState().wantedBuild === null ? null : firstBuildPlot(this.highlights);
+    return plot && this.pinnedPlots.some((pinned) => isSamePlot(pinned, plot)) ? null : plot;
   }
 
   /**
@@ -1336,7 +1330,6 @@ export default class HexceptionScene extends HexagonScene {
   private applyPlotLook(): void {
     const look = plotLookOn(this.localBiome(this.centerColRow[0], this.centerColRow[1]));
     this.interactiveHexManager.applyPlotLook(look);
-    this.highlightHexManager.setLitPlotPalette(look.lit);
   }
 
   /** The terrain page request for the laid-out cells: only a cell with a building gets the packed structure pad. */

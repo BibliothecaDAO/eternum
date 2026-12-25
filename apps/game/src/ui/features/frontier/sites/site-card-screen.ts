@@ -49,6 +49,7 @@ export interface AttackingArmy {
   troops: number;
   category?: TroopType;
   staminaCosts?: ArmyStaminaCosts;
+  staminaMax?: number;
 }
 
 type SiteBeast = Pick<FrontierBeast, "beast" | "name"> & { combatClass: Troops["category"] };
@@ -70,6 +71,7 @@ export interface SiteCard {
   boss?: VeilBossWorths;
   verb: SiteVerb | null;
   watching?: boolean;
+  duel?: { ownId: number; foeId: number; stamina: Cost };
   receipt?: (look: HudLook) => UiNode;
   onRealm?: () => void;
   onClose: () => void;
@@ -103,9 +105,9 @@ export const facingOf = (
 export const fightOfCard = (card: SiteCard): Facing | undefined =>
   facingOf(card.army ?? card.besideArmy ?? null, card.guard, card.fight);
 
-const armyLeft = ({ army, fight }: Facing) => Math.max(0, army.troops - fight.troopsLost);
+export const armyLeft = ({ army, fight }: Facing) => Math.max(0, army.troops - fight.troopsLost);
 export const isArmyLost = (facing: Facing | undefined): boolean => facing !== undefined && armyLeft(facing) === 0;
-const clears = (facing: Facing) => !isArmyLost(facing) && facing.fight.guardLeft === 0;
+export const clears = (facing: Facing) => !isArmyLost(facing) && facing.fight.guardLeft === 0;
 
 const siteWord = ({ site, beast }: SiteCard): string => attackTargetName(site, beast);
 
@@ -305,7 +307,7 @@ const outcomeLine = (facing: Facing, siteGuard: boolean, { type, tone }: HudLook
     element: { tag: "span", attributes: { "data-fight-outcome": "" } },
   });
 
-const winsLater = ({ fight }: Facing): number | undefined =>
+export const winsLater = ({ fight }: Facing): number | undefined =>
   fight.attacks !== undefined && fight.attacks > 1 ? fight.attacks : undefined;
 
 const outcomeTone = (facing: Facing, tone: HudLook["tone"]) => {
@@ -315,11 +317,11 @@ const outcomeTone = (facing: Facing, tone: HudLook["tone"]) => {
 };
 
 const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
-  if (isArmyLost(facing)) return words.fight.armyLost;
+  if (isArmyLost(facing)) return words.fight.willLoseArmy;
   const attacks = winsLater(facing);
   if (!clears(facing) && attacks !== undefined) return words.opening.winsIn(attacks);
   if (!clears(facing)) return siteGuard ? words.fight.holds : words.fight.armyHolds;
-  return words.fightResult.victory;
+  return words.fight.willWin;
 };
 
 export const siteCardSays = (card: SiteCard): string | undefined => {

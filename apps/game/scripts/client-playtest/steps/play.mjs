@@ -25,7 +25,7 @@ import {
   TAP_PASSES,
   armySelected,
   buttonNamed,
-  closePickedArmy,
+  letThePickedArmyGo,
   deployFromTheDock,
   exploreBesideArmy,
   explored,
@@ -371,8 +371,7 @@ export function armyManagementSteps() {
         if (!arrived) return { arrived: false };
         await pickArmy(browser, arrived.label);
         armyId = browser.observe().selection?.army?.id;
-        if (onADesktop()) return { armyId, troops: count(browser) };
-        browser.click(`${arrived.label}: details`);
+        browser.click(arrived.label);
         return { armyId, troops: count(browser) };
       },
       watchMs: 10_000,
@@ -658,7 +657,7 @@ async function armyWithAnOrder(browser, owner) {
   const army = await focusTheReadiestArmy(browser);
   const found = army ? await findOrderTiles(browser, army, oneOrderTile) : { scanned: [], targets: null };
   if (found.targets) return { army, ...found };
-  await closePickedArmy(browser);
+  await letThePickedArmyGo(browser);
   const deployed = await deployFromTheDock({ browser });
   const fresh = deployed.locate
     ? await readUntil(deployed.locate, Boolean, ORDER_OUTCOME_WAIT_MS, { pause: owner.sleep })

@@ -57,7 +57,7 @@ it.each([
 
 it("stands a computer's places on both sides of its armies, and leaves the rare ones to the top", () => {
   const look = hudLook("frontier", false);
-  const armies = column([], { width: 200, height: 80, element: { tag: "section", label: words.armies } });
+  const armies = () => column([], { width: 200, height: 80, element: { tag: "section", label: words.armies } });
   const all = placesNamed(["research", "feed", "season", "achievements", "shop", "chat", "settings"]);
   const namesIn = (box: ReturnType<typeof footBar>) => {
     clear?.();

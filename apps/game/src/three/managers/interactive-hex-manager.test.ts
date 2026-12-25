@@ -46,6 +46,18 @@ describe("a buildable hex's band", () => {
     expect(bandOf(scene)!.getAttribute("position").count).toBe(drawn);
   });
 
+  it("leaves a lit plot to its light alone, and draws its band again once the light goes", () => {
+    const { scene, manager } = drawnPlot(slopedGround(0));
+    const drawn = bandOf(scene)!.getAttribute("position").count;
+
+    manager.leaveToLight([{ col: 0, row: 0 }]);
+    expect(bandOf(scene)).toBeUndefined();
+    expect(manager.isHexInteractive({ col: 0, row: 0 })).toBe(true);
+
+    manager.leaveToLight([]);
+    expect(bandOf(scene)!.getAttribute("position").count).toBe(drawn);
+  });
+
   it("draws no band where its surface is hidden, as on the world map, and still picks its hexes", () => {
     const scene = new THREE.Scene();
     const manager = new InteractiveHexManager(scene, slopedGround(0.2), AT_ORIGIN as never);

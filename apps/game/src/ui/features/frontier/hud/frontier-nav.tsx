@@ -18,7 +18,6 @@ export type HudSurface =
   | "settings"
   | "season"
   | "army"
-  | "army-lost"
   | "shop"
   | "cart"
   | "achievements";

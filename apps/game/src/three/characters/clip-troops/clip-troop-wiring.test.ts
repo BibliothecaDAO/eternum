@@ -99,7 +99,7 @@ describe("every Frontier troop's clips", () => {
 
   it("an Archer's two draws land as the string leaves the hand, not as the hand reaches for the quiver", () => {
     const model = resolveClipTroopModel(TroopType.Archer, false)!;
-    const draws = Object.keys(model.strikeLandsAt!);
+    const draws = ["attack", "attack_3"];
     const actor = new ClipTroopActor({
       ...fakeClipTroopTemplate([]),
       clips: draws.map((strike) => turnsIn(model.file, strike)),

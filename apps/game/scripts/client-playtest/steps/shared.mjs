@@ -18,7 +18,8 @@ import { allApplied, gameShardOf, receiptsOf, SENT_ACTIONS, sentSince } from "..
 import { judgeClickToResult, measureClickToResult } from "../click-latency.mjs";
 import { proveResultOnScreen, startResultCapture } from "../result-capture.mjs";
 import { measureFrameChanges, recordFrames } from "../frames.mjs";
-import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, LABELS_LAYER } from "../map-labels.mjs";
+import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, LABELS_LAYER, tileOfFace } from "../map-labels.mjs";
+import { FIGHT_OFFERED } from "../offered-fight.mjs";
 import { judgePlates, PLATES_EXPRESSION } from "../plates.mjs";
 import { DESKTOP_MIN_WIDTH } from "../hud-layout.mjs";
 
@@ -292,19 +293,23 @@ export async function attackFromTheSiteCard({ browser }, kind = "BattleGuard") {
   if (!target.offset) return { army, offered: target.offered };
   if (onADesktop()) browser.rightClick(target.offset);
   else if (!target.opened) browser.tap(target.offset);
-  const sheet = await readUntil(
-    () => browser.read(MERGE_STATE),
-    (shown) => shown.buttons.includes("Attack"),
+  const fight = await readUntil(
+    () => browser.read(FIGHT_OFFERED),
+    ({ attacks }) => attacks,
     SHEET_WAIT_MS,
   );
-  if (!sheet.buttons.includes("Attack")) return { army, offered: target.offered, target: target.offset, sheet };
+  if (!fight.attacks) return { army, offered: target.offered, target: target.offset, fight };
   const token = browser.read(armyToken(army));
-  const forecast = browser.read(
-    `Array.from(document.querySelectorAll('[data-kit-sheet] [data-fight-side]'), node => node.getAttribute('aria-label'))`,
-  );
   reportTheFirstFrame(browser, "fought", tokensShowTheChainsCounts(browser, kind));
   browser.click("Attack");
-  return { army, offered: target.offered, target: target.offset, forecast, watching: true, region: token?.region };
+  return {
+    army,
+    offered: target.offered,
+    target: target.offset,
+    forecast: fight.sides,
+    watching: true,
+    region: token?.region,
+  };
 }
 
 export async function findTheAttack(browser, armyAt) {
@@ -316,13 +321,13 @@ export async function findTheAttack(browser, armyAt) {
   for (const aim of attackAims(browser, armyAt)) {
     const offset = aim();
     browser.tap(offset);
-    const { card, offer } = await readUntil(
-      () => ({ card: browser.read(MERGE_STATE), offer: orderVerb(browser.orderBar()) }),
-      (shown) => shown.card.buttons.includes("Attack") || shown.offer !== null,
+    const { fight, offer } = await readUntil(
+      () => ({ fight: browser.read(FIGHT_OFFERED), offer: orderVerb(browser.orderBar()) }),
+      (shown) => shown.fight.attacks || shown.offer !== null,
       HOVER_WAIT_MS,
       { everyMs: HOVER_POLL_MS },
     );
-    if (card.buttons.includes("Attack")) return { offset, offered, opened: true };
+    if (fight.attacks) return { offset, offered, opened: true };
     offered.push(offer);
     if (offer === "Attack") return { offset, offered };
     if (!browser.observe().selection?.army) await focusTheArmyFromItsDock(browser);
@@ -332,7 +337,7 @@ export async function findTheAttack(browser, armyAt) {
 
 const SITE_REACH_PX = 200;
 
-const SITE_TOKEN_ABOVE_TILE_PX = 60;
+const TILE_BELOW_SITE_TOKEN_PX = 50;
 
 function attackAims(browser, armyAt) {
   const army = browser.observe().selection?.army?.id;
@@ -859,7 +864,7 @@ export async function openTheArmyPanel(browser) {
   const army = await focusTheArmyFromItsDock(browser);
   if (!army) return { army };
   if (browser.read(SHEET_NAME) !== army) {
-    const details = browser.read(buttonLabelled(`^${exactly(army)}(: details)?$`));
+    const details = browser.read(buttonLabelled(`^${exactly(army)}$`));
     if (details) browser.tap(details.offset);
   }
   const sheet = await readUntil(
@@ -1299,12 +1304,10 @@ export async function focusTheReadiestArmy(browser, armies = browser.armies()) {
   return readiest.label;
 }
 
-const PICKED_IN_TRAY = `JSON.stringify(document.querySelector("[data-picked-army]")?.dataset.pickedArmy ?? null)`;
+export const PICKED_IN_ROW = `JSON.stringify(document.querySelector('[aria-label="Armies"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null)`;
 
 export async function pickArmy(browser, army) {
-  const inTray = browser.read(PICKED_IN_TRAY);
-  if (inTray === army) return;
-  if (inTray !== null) await closePickedArmy(browser);
+  if (browser.read(PICKED_IN_ROW) === army) return;
   browser.click(army);
   await readUntil(
     () => browser.read(SELECTED_ARMY),
@@ -1314,11 +1317,10 @@ export async function pickArmy(browser, army) {
   await cameraAtRest(browser);
 }
 
-export async function closePickedArmy(browser) {
-  browser.read(
-    `(() => { document.querySelector('[data-picked-army] button[aria-label="${HUD_WORDS.close}"]')?.click(); return true; })()`,
-  );
-  await waitFor(browser, () => browser.read(PICKED_IN_TRAY) === null, SHEET_WAIT_MS);
+export async function letThePickedArmyGo(browser) {
+  if (browser.read(PICKED_IN_ROW) === null) return;
+  browser.press("Escape");
+  await waitFor(browser, () => browser.read(PICKED_IN_ROW) === null, SHEET_WAIT_MS);
 }
 
 const SELECTED_ARMY = `JSON.stringify(window.__eternumMapSelection?.army ?? null)`;
@@ -1661,12 +1663,16 @@ export const hudPartsAtRest = (browser) => readUntilStill(() => hudParts(browser
 export const hudWithANewPart = (browser, before) =>
   readUntil(() => browser.hudLayout(), opensAPartBeyond(before), SHEET_WAIT_MS);
 
+const SPIRE_KEY = '[data-map-key="spire"]';
+
 const SPIRE_STATE = `JSON.stringify({
+  asks: Boolean(document.querySelector('${SPIRE_KEY}[data-answers="true"]')),
+  answers: document.querySelector('[data-kit-sheet]')?.dataset.answers !== "false",
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   depths: [...document.querySelectorAll("[data-spire-depth]")].map((row) => ({
     depth: row.dataset.spireDepth,
     line: row.dataset.spireWhy ?? null,
-    enabled: [...document.querySelectorAll("[data-kit-sheet] button")].some((button) => !button.disabled && button.getAttribute("aria-label") === ${JSON.stringify(`${wordAt("spire.enter")} `)} + row.dataset.spireDepth),
+    enabled: [...document.querySelectorAll("button")].some((button) => !button.disabled && button.getAttribute("aria-label") === ${JSON.stringify(`${wordAt("spire.enter")} `)} + row.dataset.spireDepth),
   })),
   commitment: document.querySelector("[data-spire-commitment]")?.textContent ?? null,
   text: document.querySelector("[data-kit-sheet]")?.innerText.replace(/\\s+/g, " ").trim() ?? null,
@@ -1674,30 +1680,31 @@ const SPIRE_STATE = `JSON.stringify({
   sent: (window.__labChain?.sent ?? []).map(({ hash, command }) => ({ hash, ...command })),
 })`;
 
-const SPIRE_BUTTON = `JSON.stringify([...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "Spire"))`;
+const SPIRE_LEADS_TO = `JSON.stringify(document.querySelector('${SPIRE_KEY}')?.dataset.spireDepth ?? null)`;
 
 export async function readTheArmyPanel({ browser }) {
   return readUntil(
-    () => ({ state: browser.read(SPIRE_STATE), spireButton: browser.read(SPIRE_BUTTON) }),
-    (shown) => shown.spireButton || shown.state.sheet === "Spire",
+    () => ({ state: browser.read(SPIRE_STATE), leadsTo: browser.read(SPIRE_LEADS_TO) }),
+    (shown) => shown.leadsTo || shown.state.sheet === "Spire",
     SHEET_WAIT_MS,
   );
 }
 
 function armyPanelOffersSpire({ played }) {
   if (played.state.sheet === "Spire") return failed("selecting the army opened the spire's card", played);
-  return played.spireButton ? completed(played) : failed("the army's panel offers no Spire", played);
+  return played.leadsTo ? completed(played) : failed("no key stands at the army's Spire", played);
 }
 
 export async function pressSpire({ browser }) {
-  browser.click("Spire");
+  const layer = await readUntil(() => browser.read(SPIRE_LEADS_TO), Boolean, SPIRE_WAIT_MS);
+  browser.click(`${wordAt("spire.enter")} ${layer}`);
   return readTheSpireCard({ browser });
 }
 
 export async function readTheSpireCard({ browser }) {
   const state = await readUntil(
     () => browser.read(SPIRE_STATE),
-    (shown) => shown.sheet === "Spire",
+    (shown) => (shown.sheet === "Spire" && shown.answers) || shown.asks,
     SPIRE_WAIT_MS,
   );
   return { spire: "Spire", state };
@@ -1710,7 +1717,8 @@ const SPIRE_COMMITMENT = new RegExp(
 export function spireCardOffers(layer) {
   return ({ played, seen }) => {
     const shown = { ...played.state, pressed: seen.pressed };
-    if (shown.sheet !== "Spire") return failed(`Spire opened ${shown.sheet ?? "no card"}, not the spire's`, shown);
+    const isAsked = layer === layerName(3) ? shown.sheet === "Spire" : shown.asks;
+    if (!isAsked) return failed(`the Spire asks nothing before ${layer}: ${shown.sheet ?? "no card"} stands`, shown);
     if (!shown.army) return failed("Spire dropped the army", shown);
     const offered = shown.depths.map(({ depth, line, enabled }) => `${depth}|${line}|${enabled}`);
     const line = layer === layerName(3) ? wordAt("deep.wayDownOpen") : null;
@@ -1828,7 +1836,7 @@ export async function parkThePointer(browser) {
   await readUntilStill(() => browser.read(HOVER_MARKS), SHEET_WAIT_MS);
 }
 
-export const TOKEN_ABOVE_TILE_PX = 100;
+export const TILE_BELOW_TOKEN_PX = 90;
 
 export const DEEP_SITE_NAMES = deepSites.map(({ id, key, family, name }) => ({
   id,
@@ -1922,20 +1930,14 @@ export const MERGE_STATE = `JSON.stringify({
 
 const tilesUnderTokens = (
   kind,
-  abovePx,
+  belowPx,
 ) => `JSON.stringify(Object.fromEntries([...document.querySelectorAll('${labelFaces(kind)}')]
   .filter((face) => face.dataset.labelFace === "token" && face.getClientRects().length > 0)
-  .map((face) => {
-    const token = face.getBoundingClientRect();
-    return [${KEY_OF_FACE}(face).split(":")[1], [
-      Math.round(token.left + token.width / 2 - innerWidth / 2),
-      Math.round(token.top + token.height / 2 + ${abovePx} - innerHeight / 2),
-    ]];
-  })))`;
+  .map((face) => [${KEY_OF_FACE}(face).split(":")[1], ${tileOfFace("face", belowPx)}])))`;
 
-export const ARMY_TILES = tilesUnderTokens("army", TOKEN_ABOVE_TILE_PX);
+export const ARMY_TILES = tilesUnderTokens("army", TILE_BELOW_TOKEN_PX);
 
-const SITE_TILES = tilesUnderTokens("structure", SITE_TOKEN_ABOVE_TILE_PX);
+const SITE_TILES = tilesUnderTokens("structure", TILE_BELOW_SITE_TOKEN_PX);
 
 export async function pickTheSpireArmy({ browser }) {
   const armies = browser.armies();
@@ -2081,9 +2083,9 @@ export const REHEARSAL_WORDS = {
   explore: wordAt("explore"),
   attack: wordAt("deep.attack"),
   forecasts: {
-    lost: wordAt("fight.armyLost"),
+    lost: wordAt("fight.willLoseArmy"),
     holds: wordAt("fight.holds"),
-    victory: wordAt("fightResult.victory"),
+    victory: wordAt("fight.willWin"),
   },
   take: wordAt("deep.take"),
 };
@@ -2252,24 +2254,26 @@ export const readArmyStep = (number, { slots, stamina }) => ({
         (sheet) => sheet === null,
         SHEET_WAIT_MS,
       );
-      await closePickedArmy(browser);
+      await letThePickedArmyGo(browser);
     }
     const name = await readUntil(() => browser.read(dockArmyName(number)), Boolean, SHEET_WAIT_MS);
     const army =
       name &&
       (await readUntil(
-        () => browser.read(buttonLabelled(`^${exactly(name)}(: details)?$`)),
+        () => browser.read(buttonLabelled(`^${exactly(name)}$`)),
         (button) => button?.region.width > 0,
         SHEET_WAIT_MS,
       ));
     if (!army?.region.width) return { close, name, army };
+    if (browser.read(PICKED_IN_ROW) !== name) {
+      browser.tap(army.offset);
+      await readUntil(
+        () => browser.read(PICKED_IN_ROW),
+        (picked) => picked === name,
+        SHEET_WAIT_MS,
+      );
+    }
     browser.tap(army.offset);
-    const details = await readUntil(
-      () => browser.read(buttonLabelled(`^${exactly(name)}: details$`)),
-      Boolean,
-      SHEET_WAIT_MS,
-    );
-    if (details && browser.read(ARMY_SHEET_NAME) !== name) browser.tap(details.offset);
     await readUntil(
       () => browser.read(ARMY_SHEET_NAME),
       (sheet) => sheet === name,
@@ -2288,7 +2292,7 @@ export const readArmyStep = (number, { slots, stamina }) => ({
         visible: Boolean(rect && rect.width && rect.height && rect.top >= 0 && rect.bottom <= innerHeight),
       };
     })()`);
-    return { ...seen, name, tapped: army, details, selected: browser.read(SELECTED_ARMY) };
+    return { ...seen, name, tapped: army, selected: browser.read(SELECTED_ARMY) };
   },
   watchMs: 0,
   verify: ({ played }) =>

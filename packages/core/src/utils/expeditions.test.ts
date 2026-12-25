@@ -1,3 +1,4 @@
+import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   aspects,
@@ -37,6 +38,7 @@ import {
   isInTheDark,
   isNearHome,
   ambushingFoesAt,
+  campMight,
   isCurrentExpeditionArmy,
 } from "./expeditions";
 import { deepCenter } from "./deep-geometry";
@@ -86,6 +88,21 @@ const storeWith = (rows: Record<string, unknown>) => ({
     if (!(model in rows)) throw new Error(`missing ${model}`);
     return rows[model];
   },
+});
+
+describe("campMight", () => {
+  const spacing = 40;
+  const store = {
+    require: (model: string, keys: { layer: number; ring: number }) =>
+      model === "SettlementRules" ? { spacing } : release.definition.settlement.rings.rules[keys.layer]![keys.ring - 1],
+  };
+  const mightAt = (layer: number, step: number) =>
+    campMight(store as never, { game_id: 7, col: spacing / 2 + step, row: spacing * layer + spacing / 2 });
+
+  it("tells the same troops with the same camp on the Surface and in the Veil", () => {
+    expect([1, 6, 11, 16].map((step) => mightAt(0, step))).toEqual([1, 2, 3, 4]);
+    expect([1, 6, 11, 16].map((step) => mightAt(1, step))).toEqual([4, 3, 2, 4]);
+  });
 });
 
 describe("structureMapPosition", () => {

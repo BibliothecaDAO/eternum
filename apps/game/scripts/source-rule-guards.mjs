@@ -150,6 +150,7 @@ const RULES = {
 const RENDERER_STARTERS = [
   "apps/game/src/three/webgpu-renderer-backend.ts",
   "apps/game/src/three/debug/procedural-terrain-debug-renderer.ts",
+  "apps/game/src/ui/features/debug/kit-lab/picture-renderer.ts",
   "apps/game/src/ui/features/debug/kit-lab/render-model.ts",
 ];
 

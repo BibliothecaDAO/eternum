@@ -24,7 +24,7 @@ export interface EmissaryLesson {
   picture: IconMeaning | undefined;
   action: { icon: IconMeaning; label: string } | null;
   completed: boolean;
-  sheetOpen: boolean;
+  givesRoom: boolean;
   saidOnCard: boolean;
   skipping: { asked: boolean; ask: () => void; keep: () => void; skip: () => void } | null;
   attributes: Readonly<Record<string, string>>;
@@ -34,7 +34,7 @@ export interface EmissaryLesson {
 }
 
 const ACTION_ICON_SIZE = 16;
-const FOLD_PORTRAIT = 34;
+const FOLD_PORTRAIT = 46;
 
 export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: number): UiBox =>
   lesson.form === "card"
@@ -92,14 +92,14 @@ const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiB
     face: "strip",
     section: true,
     width,
-    pad: isOneLine(lesson, look) ? [8, 12, 8, 12] : look.phone ? [12, 12, 12, 12] : [8, 24, 8, 24],
+    pad: isOneLine(lesson, look) ? [8, 12, 8, 12] : look.phone ? [8, 6, 10, 8] : [8, 24, 8, 24],
     label: `${lesson.speaker}: ${lesson.title}`,
     attributes: { ...HUD_PART, ...lesson.attributes },
     body: [row(parts, { gap: 8, align: "center" })],
   });
 
-const isOneLine = ({ form, sheetOpen, saidOnCard }: EmissaryLesson, look: HudLook): boolean =>
-  form === "reminder" && (look.phone ? sheetOpen : saidOnCard);
+const isOneLine = ({ form, givesRoom, saidOnCard }: EmissaryLesson, look: HudLook): boolean =>
+  form === "reminder" && (look.phone ? givesRoom : saidOnCard);
 
 const titleAlone = ({ action, shownTitle }: EmissaryLesson, { type, tone }: HudLook): UiBox =>
   row(
@@ -127,7 +127,10 @@ const reminderParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => [
   isOneLine(lesson, look) ? titleAlone(lesson, look) : titleOverSentence(lesson, look),
   lesson.show
     ? kitOf(look).button(words.opening.show, lesson.show, { size: "small", spoken: words.opening.showEnemy })
-    : kitOf(look).iconButton(words.opening.showLesson, iconUrl("chevron-down"), lesson.unfold, { size: "small" }),
+    : kitOf(look).iconButton(words.opening.showLesson, iconUrl("chevron-down"), lesson.unfold, {
+        size: "small",
+        kind: "quiet",
+      }),
   questClose(lesson.close, look),
 ];
 
@@ -142,6 +145,11 @@ const stripParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => {
     ...(completed ? [questClose(close, look)] : []),
   ];
 };
+
+export const lessonPictures = (aspect: AspectId): readonly string[] => [
+  iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64),
+  iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
+];
 
 const foldPortrait = ({ aspect, picture }: EmissaryLesson, look: HudLook): UiBox =>
   kitOf(look).panel({

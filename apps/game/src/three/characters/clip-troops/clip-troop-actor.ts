@@ -14,7 +14,13 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedScene } from "three/addons/utils/SkeletonUtils.js";
-import { ARMOUR_TINT, OWNER_CLOTH_COLOR, createTripoModelMaterial } from "../../materials/tripo-model-material";
+import {
+  ARMOUR_TINT,
+  OWNER_CLOTH_COLOR,
+  createTripoModelMaterial,
+  isTripoTroopNodeMaterial,
+  lightTroopMaterialForMap,
+} from "../../materials/tripo-model-material";
 import { disposeSceneTemplates } from "@/three/utils/scene-templates";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { qualityModelPath } from "../../utils/quality-model";
@@ -23,11 +29,13 @@ import { sharedByKey } from "../../utils/shared-by-key";
 import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
 import type { FighterTiming } from "../../combat/fight-choreography";
+import { FightMotion } from "../../combat/fight-motion";
+import type { goToFoe, WalkUp } from "../../combat/walk-up";
 import { fallLandsTime, strikeHitTime } from "../../utils/clip-moments";
 import { clipVariantsOf } from "../clip-variants";
 
 export const RESTING_CLIP = TROOP_CLIPS.rest;
-export const LOOPING_TROOP_CLIPS: ReadonlySet<string> = new Set([TROOP_CLIPS.rest, TROOP_CLIPS.run]);
+export const LOOPING_TROOP_CLIPS: ReadonlySet<string> = new Set([TROOP_CLIPS.rest, TROOP_CLIPS.run, TROOP_CLIPS.walk]);
 const FINAL_CLIP = TROOP_CLIPS.fall;
 const CROSSFADE_SECONDS = 0.2;
 
@@ -67,6 +75,21 @@ export async function loadClipTroopTemplate(model: ClipTroopModel): Promise<Clip
   }
 }
 
+export async function loadMapTroopTemplate(model: ClipTroopModel): Promise<ClipTroopTemplate> {
+  const troop = await loadClipTroopTemplate(model);
+  const litMaterials: Material[] = [];
+  troop.scene.traverse((object) => {
+    if (!(object instanceof Mesh) || !isTripoTroopNodeMaterial(object.material)) return;
+    object.material = lightTroopMaterialForMap(object.material);
+    litMaterials.push(object.material);
+  });
+  const dispose = () => {
+    litMaterials.forEach((material) => material.dispose());
+    troop.dispose();
+  };
+  return { ...troop, dispose };
+}
+
 async function loadTroopModel(file: string): Promise<Pick<GLTF, "scene" | "animations">> {
   const gltf = await gltfLoader.loadAsync(qualityModelPath(file));
   gltf.scene.traverse((object) => {
@@ -101,6 +124,7 @@ export function castShadows(root: Object3D, enabled: boolean): void {
 
 export class ClipTroopActor {
   readonly object: Group;
+  readonly motion: FightMotion;
   readonly strikeClips: readonly string[];
   private readonly strikeLandsAt: Readonly<Record<string, number>> | undefined;
   private readonly mixer: AnimationMixer;
@@ -110,6 +134,7 @@ export class ClipTroopActor {
   private readonly clothColor = new Color(0xffffff);
   private readonly armourTint = new Color(0xffffff);
   private playing: AnimationAction | null = null;
+  private walksInFight = false;
   private fallen = false;
   private disposed = false;
 
@@ -119,6 +144,7 @@ export class ClipTroopActor {
   ) {
     this.object = cloneSkinnedScene(template.scene) as Group;
     this.object.scale.setScalar(template.model.worldScale);
+    this.motion = new FightMotion(this.object);
     carryTroopColors(this.object, this.clothColor, this.armourTint);
     this.mixer = new AnimationMixer(this.object);
     this.actions = new Map(template.clips.map((clip) => [clip.name, createClipAction(this.mixer, clip)]));
@@ -136,6 +162,10 @@ export class ClipTroopActor {
   }
 
   get isLocomoting(): boolean {
+    return !this.walksInFight && this.isLooping;
+  }
+
+  private get isLooping(): boolean {
     return this.playing !== null && LOOPING_TROOP_CLIPS.has(this.playing.getClip().name);
   }
 
@@ -147,7 +177,7 @@ export class ClipTroopActor {
     return this.playing?.getClip().name ?? null;
   }
 
-  get fightTiming(): Omit<FighterTiming, "reach"> {
+  get fightTiming(): Omit<FighterTiming, "reach" | "walksUp"> {
     const clipOf = (name: string) => this.actions.get(name)?.getClip();
     const death = clipOf(FINAL_CLIP);
     return {
@@ -178,17 +208,37 @@ export class ClipTroopActor {
     this.playing = next;
   }
 
+  walkInFight(walk: WalkUp, go: typeof goToFoe): void {
+    this.play(walk.clip);
+    this.setPlaybackRate(walk.rate);
+    this.walksInFight = true;
+    go(this.motion, walk, () => this.standInFight());
+  }
+
+  standAtHome(): void {
+    this.motion.standAtHome();
+    this.standInFight();
+  }
+
+  leaveFight(): void {
+    this.walksInFight = false;
+    this.motion.leave();
+  }
+
   setPlaybackRate(rate: number): void {
     if (this.playing) this.playing.timeScale = rate;
   }
 
-  fall(): void {
-    if (this.actions.has(FINAL_CLIP)) this.play(FINAL_CLIP);
-    else this.fallen = true;
+  fall(from = 0): void {
+    const death = this.actions.get(FINAL_CLIP);
+    this.fallen = death === undefined;
+    if (!death) return;
+    this.play(FINAL_CLIP);
+    death.time = from;
   }
 
   update(deltaSeconds: number): void {
-    this.mixer.update(deltaSeconds);
+    this.mixer.update(this.motion.update(deltaSeconds));
   }
 
   wear(headgear: Headgear): void {
@@ -221,6 +271,12 @@ export class ClipTroopActor {
     this.shieldLogo?.dispose();
     this.object.removeFromParent();
     releaseDrawnObject(this.object);
+  }
+
+  private standInFight(): void {
+    const stillWalks = this.walksInFight && this.isLooping;
+    this.walksInFight = false;
+    if (stillWalks) this.play(RESTING_CLIP);
   }
 
   private returnToRest(finished: AnimationAction): void {

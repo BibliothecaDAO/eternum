@@ -13,3 +13,13 @@ export const KEY_OF_FACE = `((face) => face.closest("[data-map-label]").dataset.
 
 export const boxOfFace = (face) =>
   `((face) => (face && face.getClientRects().length > 0 ? face.getBoundingClientRect() : null))(${face})`;
+
+const ABOVE_THE_FEET_PX = 20;
+
+export const tileOfFace = (face, belowPx) => `((face) => {
+  if (!face || face.getClientRects().length === 0) return null;
+  const box = face.getBoundingClientRect();
+  const atFeet = face.dataset.labelFace === "token" && face.closest("[data-map-label]").hasAttribute("data-at-feet");
+  const y = atFeet ? box.top - ${ABOVE_THE_FEET_PX} : box.bottom + ${belowPx};
+  return [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(y - innerHeight / 2)];
+})(${face})`;

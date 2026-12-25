@@ -22,6 +22,8 @@ import {
 import { barAcross } from "./top-bar";
 
 const GAP = 6;
+const LEAST_MARGIN = 8;
+const FOOT_BAR = 58;
 const UNDER_BAR_GAP = 8;
 const EDGE = 12;
 const BAR = 60;
@@ -31,6 +33,7 @@ const WIDE_RAIL = 440;
 const SIDEWAYS_FOOT = 72;
 const CHAT_LEAST = 260;
 const COLUMN_GAP = 12;
+const ARMY_FIGURES_RISE = 28;
 const TABLET_RAIL = 380;
 const SIDE_COLUMN = 360;
 const SIDE_RAIL = 64;
@@ -65,7 +68,6 @@ const FILLS: ReadonlySet<HudGroup> = new Set([
 const ON_A_COMPUTER: Partial<Record<HudGroup, number>> = {
   minimap: 220,
   boss: 620,
-  armies: 620,
   questCard: 620,
   lesson: 620,
   notice: RAIL,
@@ -321,8 +323,10 @@ const uprightFrame = (
   const underNotice = view.noticeFoot > 0 ? Math.max(0, view.noticeFoot + UNDER_BAR_GAP - barFoot) : 0;
   const menuAtTheTop = isMenuAtTheTop(view, seats);
   const menu = view.layers && layerMenuAt(view.layers, LAYER_MENU.phone, safe.left, inner);
-  const foot = typing ? 0 : safe.bottom;
-  const edge = bandOf(view, feet.filter(onTheEdge), inner, height);
+  const foot = typing ? 0 : Math.max(0, safe.bottom - LEAST_MARGIN);
+  const edge = bandOf(view, feet.filter(onTheEdge), width, height).map((node) =>
+    stack([{ ...column([node], { width }), offset: [-safe.left, 0] as const }], { width: inner, height: FOOT_BAR }),
+  );
   const footTop = height - keyboard - foot - heightWithin(column(edge, { gap: GAP }), inner) - GAP;
   const least = Math.round(height * PAGE_SHARE);
   const aboveIn = (room: number, groups: readonly Standing[] = feet) =>
@@ -458,7 +462,7 @@ const desktopFrame = (
     return OPENED.has(group) ? openedRoom : railHeight;
   };
   const spaceOf = ({ group }: Standing, brief: Brief = BRIEFS[0]): GroupSpace => ({
-    width: ON_A_COMPUTER[group] ?? railWidth,
+    width: group === "armies" ? inner : (ON_A_COMPUTER[group] ?? railWidth),
     room: roomOf(group),
     brief,
     upright: true,
@@ -491,7 +495,7 @@ const desktopFrame = (
     });
     const marks = side === "middle" ? (atTop ? {} : HUD_FOOT_MARK) : atTop ? HUD_COLUMN_MARK : {};
     const held = column(fromTop(rows, atTop), {
-      gap: side === "middle" ? UNDER_BAR_GAP : COLUMN_GAP,
+      gap: side !== "middle" ? COLUMN_GAP : !atTop && stands("armies") ? ARMY_FIGURES_RISE : UNDER_BAR_GAP,
       align: side === "middle" ? "center" : side === "right" ? "end" : "start",
       ...(keepsRail && { width: railWidth, height: railHeight }),
       element: { tag: "div", attributes: { ...marks, ...(keepsRail && { "data-frontier-rail": "" }) } },

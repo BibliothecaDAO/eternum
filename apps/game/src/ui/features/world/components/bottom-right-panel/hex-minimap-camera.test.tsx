@@ -48,7 +48,7 @@ const show = (tiles: MinimapTile[], look: "badges" | "classic" = "badges") =>
   );
 
 /** The world map's camera looking at `target` from `distance` away, as its controls tell it. */
-const look = (target = { x: 0, z: 9 }, distance = 20) => publishCameraView(target, distance);
+const look = (target = { x: 0, z: 9 }, distance = 17) => publishCameraView(target, distance);
 
 const svg = () => host.querySelector("svg")!;
 const shown = () => {
@@ -59,25 +59,21 @@ const shown = () => {
 const revealed = (cols: number[], row = 0): MinimapTile[] => cols.map((col) => ({ col, row, biome: 11 }));
 const EXPLORED = revealed([-6, -4, -2, 0, 2, 4, 6]);
 
-/**
- * The minimap's scale by camera distance for each look, as dev draws it (1.4 x 20 / distance x the look's zoom, held at
- * its closest): the desktop HUD's badges (zoom 1.75, closest 3.5), the phone's Map tab classic (zoom 1, closest 4).
- */
-const SCALES = {
-  badges: { 10: 3.5, 20: 2.45, 45: 1.0888889 },
-  classic: { 10: 2.8, 20: 1.4, 45: 0.6222222 },
+const SCALE_BY_LOOK_AND_CAMERA_DISTANCE = {
+  badges: { 10: 3.5, 17: 2.45, 45: 0.9255556 },
+  classic: { 10: 2.38, 17: 1.4, 45: 0.5288889 },
 } as const;
 const LOOK_NAMES = ["badges", "classic"] as const;
 
 describe.each(LOOK_NAMES)("the %s look", (lookName) => {
-  const scale = SCALES[lookName];
+  const scale = SCALE_BY_LOOK_AND_CAMERA_DISTANCE[lookName];
 
   it("frames the point the camera looks at and zooms with it, the moment the camera tells it", async () => {
     await show(EXPLORED, lookName);
     // 7 minimap pixels a unit, on a 320 px minimap.
-    look({ x: 4, z: 9 }, 20);
+    look({ x: 4, z: 9 }, 17);
     expect([shown().x, shown().y]).toEqual([28, 63]);
-    expect(shown().width).toBeCloseTo(320 / scale[20], 3);
+    expect(shown().width).toBeCloseTo(320 / scale[17], 3);
 
     const commitsBefore = commits;
     // Drawn back to the farthest, it shows more ground; close in, it holds at its closest. Each in the same call.
@@ -95,7 +91,7 @@ describe.each(LOOK_NAMES)("the %s look", (lookName) => {
     await show(EXPLORED, lookName);
     // No camera yet: the tiles' own middle, at the default distance's scale.
     expect([shown().x, shown().y]).toEqual([0, 0]);
-    expect(shown().width).toBeCloseTo(320 / scale[20], 3);
+    expect(shown().width).toBeCloseTo(320 / scale[17], 3);
   });
 });
 

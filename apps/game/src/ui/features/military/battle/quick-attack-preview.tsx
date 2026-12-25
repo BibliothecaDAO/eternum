@@ -5,7 +5,7 @@ import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { HudActions, HudButton, HudIconButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
+import { COMBAT_DETAILS_SURFACE, usePopoverStore } from "@/hooks/store/use-popover-store";
 import { usePlayerDisplayName } from "@/hooks/use-player-profile";
 import { surfaceAnchorFrom } from "@/ui/design-system/molecules/popover";
 import {
@@ -43,7 +43,8 @@ import {
 } from "@bibliothecadao/types";
 import { TierChip } from "../utils/tier-chip";
 import { toast } from "@/ui/features/event-feed/notify";
-import { nextOnceApplied } from "@/sync/action-outcome";
+import { nextOnceApplied, type SentCommand } from "@/sync/action-outcome";
+import { sendMapAttack } from "./send-map-attack";
 
 interface ActorSummary {
   type: ActorType;
@@ -188,7 +189,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   // Shared submit pipeline: guards, pending worldmap FX, sound, and teardown are identical across
   // every attack variant — only the system call differs, so callers just provide that call.
   const runWorldmapAttack = async (
-    performCall: (ctx: { direction: number | null; resolvedTarget: AttackTarget }) => Promise<unknown>,
+    performCall: (ctx: { direction: number | null; resolvedTarget: AttackTarget }) => Promise<SentCommand>,
   ) => {
     if (!targetData || attackDisabled) return;
     // Range-2 pokes are not adjacent, so direction is null for them; only the adjacency-only
@@ -200,12 +201,15 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       setIsSubmitting(true);
 
       playUnitCommandSound("attack");
-      await performCall({ direction, resolvedTarget });
-
-      closeSurface();
+      await sendMapAttack({
+        attacker: { kind: attackerType === AttackerType.Structure ? "structure" : "army", id: attacker.id },
+        targetId: resolvedTarget.id,
+        send: () => performCall({ direction, resolvedTarget }),
+      });
     } catch (error) {
-      setIsSubmitting(false);
       toast.failed(error, words.fight.attackFailed);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -275,7 +279,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
 
   const handleShowDetails = (event: MouseEvent<HTMLButtonElement>) => {
     openSurface({
-      id: "combat-details",
+      id: COMBAT_DETAILS_SURFACE,
       anchor: surfaceAnchorFrom(event.currentTarget),
       placement: "beside",
       content: (

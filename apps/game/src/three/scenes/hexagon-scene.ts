@@ -1,5 +1,6 @@
 import { RainEffect } from "@/three/effects/rain-effect";
 import { createWorldFxRuntime, type WorldFxRuntime } from "@/three/fx/world-fx-runtime";
+import { arrowCue, blowCue, type Blow, type Shot } from "@/three/combat/blow";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { burstParticles, momentSpeed, type Intensity } from "@/ui/motion/motion-scale";
 import { placeKeyLight } from "@/three/effects/key-light";
@@ -1068,6 +1069,16 @@ export abstract class HexagonScene {
     this.worldFx.emit({ kind: "burst", count, position, seed: Date.now() >>> 0 });
   }
 
+  protected playBlow(blow: Blow): void {
+    if (useWorldAppearanceStore.getState().reducedMotion) return;
+    this.worldFx.emit(blowCue(blow));
+  }
+
+  protected playArrow(shot: Shot): void {
+    if (useWorldAppearanceStore.getState().reducedMotion) return;
+    this.worldFx.emit(arrowCue(shot));
+  }
+
   protected atmosphereEnvironment(): AtmosphereEnvironment {
     return "world";
   }
@@ -1093,7 +1104,6 @@ export abstract class HexagonScene {
     PerformanceMonitor.end("interactiveHexManager.update");
 
     this.updateLights();
-    this.updateHighlightPulse();
     this.thunderBoltManager.update();
     this.rainEffect.update(deltaTime, this.controls.target, this.weatherAtmosphereState);
     this.worldFx.update(deltaTime);
@@ -1103,6 +1113,7 @@ export abstract class HexagonScene {
     }
 
     this.updateShadowRefresh(deltaTime);
+    this.getGroundLights()?.burnDown(deltaTime);
     this.getGroundLights()?.follow(this.controls.target.x, this.controls.target.z);
 
     PerformanceMonitor.end("scene.update");
@@ -1158,12 +1169,6 @@ export abstract class HexagonScene {
     }
     if (this.lightHelper) this.lightHelper.update();
   }, 30);
-
-  private updateHighlightPulse(): void {
-    const elapsedTime = performance.now() / 1000;
-    const pulseFactor = Math.abs(Math.sin(elapsedTime * 2) / 16);
-    this.highlightHexManager.updateHighlightPulse(pulseFactor);
-  }
 
   private updateStormEffects(): void {
     const cycleProgress = this.state.cycleProgress || 0;
@@ -1420,6 +1425,10 @@ export abstract class HexagonScene {
     this.fog.far = desiredFar;
   }
 
+  protected get sunShadowStrength(): number {
+    return 1;
+  }
+
   /**
    * Fade/freeze the main shadow WITHOUT touching light topology. Toggling
    * `castShadow` on the light invalidates every material's shader graph — a
@@ -1432,7 +1441,7 @@ export abstract class HexagonScene {
       return;
     }
     const shadow = this.mainDirectionalLight.shadow;
-    shadow.intensity = active ? 1 : 0;
+    shadow.intensity = active ? this.sunShadowStrength : 0;
     shadow.autoUpdate = false;
     if (active) shadow.needsUpdate = true;
   }

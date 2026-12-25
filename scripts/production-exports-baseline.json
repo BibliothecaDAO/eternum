@@ -93,7 +93,6 @@
   "apps/game/src/ui/design-system/icon-meaning.ts": 1,
   "apps/game/src/ui/design-system/molecules/tooltip.tsx": 1,
   "apps/game/src/ui/features/event-feed/quick-feed.tsx": 1,
-  "apps/game/src/ui/features/frontier/army/army-lost.ts": 1,
   "apps/game/src/ui/features/frontier/army/transfer-fixture.ts": 1,
   "apps/game/src/ui/features/frontier/aspect/aspect-page.tsx": 1,
   "apps/game/src/ui/features/frontier/build/build-fixture.ts": 2,

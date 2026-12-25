@@ -1,3 +1,4 @@
+import { armyFaceMeaning } from "./army-face";
 import { describe, expect, it } from "vitest";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import {
@@ -246,15 +247,15 @@ describe("the picture of a troop's skin", () => {
       ({
         get: (model: string) =>
           ({
-            Structure: { game_id: 1, entity_id: 7n, owner: 9n, metadata: { order: 0 } },
+            Structure: { game_id: 1, entity_id: 7n, owner: 9n, metadata: { order: 2 } },
             HomeAspect: { aspect: 2 },
             AccountSkin: { held },
           })[model],
       }) as never;
     const army = { game_id: 1, home: 7n, troops: { category: TroopType.Knight, tier: TroopTier.T1 } };
     expect([true, false].map((held) => readTroopMeaning(store(held), army))).toEqual([
-      troopSkinMeaning(ASPECT_KNIGHT_SKINS[2]),
-      troopMeaning(army.troops),
+      armyFaceMeaning({ troop: TroopType.Knight, order: 2, aspect: 2, skin: ASPECT_KNIGHT_SKINS[2] }),
+      armyFaceMeaning({ troop: TroopType.Knight, order: 2, aspect: 2, skin: undefined }),
     ]);
   });
 });

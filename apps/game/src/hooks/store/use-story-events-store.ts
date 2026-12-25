@@ -1,3 +1,4 @@
+import { onceFightIsShown } from "@/three/combat/fight-hold";
 import { type PlayerNames, usePlayerNames } from "@/hooks/use-player-profile";
 import { playerAspectOf, readPlayerAspects } from "@/hooks/use-player-aspect";
 import type { AspectId } from "@bibliothecadao/types";
@@ -181,13 +182,18 @@ const historyStoryEvent = (event: HeraldHistoryEvent, scope: StoryEventScope): S
     { block: event.block_number, preconfirmed: false },
   );
 
+const FIGHTERS = ["attacker_id", "defender_id", "explorer_id", "site_id"] as const;
+
+const fightersOf = ({ storyPayload }: StreamStoryEvent): number[] =>
+  FIGHTERS.flatMap((fighter) => storyEntityId(storyPayload[fighter]) ?? []);
+
 export const acceptGameSyncStoryEvent = (
   event: GameSyncEvent,
   scope: StoryEventScope,
   confirmation?: GameSyncEventConfirmation,
 ): void => {
   const storyEvent = toStreamStoryEvent(event, scope, confirmation);
-  if (storyEvent) useStoryEventsStore.getState().accept(storyEvent);
+  if (storyEvent) onceFightIsShown(fightersOf(storyEvent), () => useStoryEventsStore.getState().accept(storyEvent));
 };
 
 export const resetGameSyncStoryEvents = (): void => useStoryEventsStore.getState().reset();

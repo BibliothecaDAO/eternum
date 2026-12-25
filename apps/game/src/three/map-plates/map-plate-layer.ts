@@ -1,14 +1,22 @@
 import { gameLayers, openGameView } from "@/three/game-ui/game-layers";
 import { sizeWithin } from "@/three/ui/ui-layout";
-import { stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
+import { image, stack, type UiBox, type UiMove } from "@/three/ui/ui-node";
 import type { UiViewStyle } from "@/three/ui/ui-view";
-import type { ID } from "@bibliothecadao/types";
+import { FELT_CENTER } from "@bibliothecadao/eternum";
+import type { HexPosition, ID } from "@bibliothecadao/types";
 import { Camera, type Ray, Vector3 } from "three";
 
+import { areAnyFiguresHeld, areFightFiguresHeld, useFightHoldStore } from "../combat/fight-hold";
 import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
+import { FOE_POINTERS } from "../constants/kit-pictures";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { PLATE_CLEARANCE } from "../managers/structure-visible-presentation";
-import { hudColumnRects } from "../utils/labels/hud-clearance";
+import { getWorldPositionForHex } from "../utils";
+import { hudColumnRects, openMapArea } from "../utils/labels/hud-clearance";
+import { useFoeBlockStore, type FoeBlock } from "./foe-block";
+import { placeFoeBlock, type FoeBlockPlace, type StandingUnit } from "./foe-block-place";
+import { placeAround, placeUnder, type KeyWay } from "./map-key-place";
+import { useMapKeyStore, type MapKey } from "./map-keys";
 import {
   placePlates,
   type OrderLineAsk,
@@ -17,7 +25,7 @@ import {
   type Rect,
   type Size,
 } from "./map-plate-layout";
-import type { MapPlate } from "./map-plate-model";
+import { isLastToFall, type MapPlate, plateAtZero, standsAtFeet } from "./map-plate-model";
 
 /**
  * What a manager hands the layer for one of its things: where its token stands in the world (its label point, right
@@ -65,6 +73,17 @@ interface PlateEntry {
   says: string;
   position: Vector3;
   faces: Map<string, LabelFace>;
+  afterBlow?: MapPlate | "gone";
+}
+
+interface Standing {
+  position: Vector3;
+  plate: Pick<MapPlate, "kind">;
+}
+
+interface UnitOnScreen {
+  entry: PlateEntry;
+  rect: Rect;
 }
 
 /** How much a thing's place is worth: yours, then what threatens you. */
@@ -72,6 +91,11 @@ const RELATION_PRIORITY = { own: 60, enemy: 40, ally: 30, neutral: 10 } as const
 const KIND_PRIORITY = { army: 8, structure: 5 } as const;
 
 const RELAYOUT_MS = 500;
+const UNIT_REACH = 0.42;
+const UNIT_HALF_WIDTH = { army: 0.42, structure: 0.84 } as const;
+const FIGHT_MARGIN = 12;
+const POINTER = { width: 16, height: 8 } as const;
+const FIGHT_PIECES = ["ownTag", "line", "tag", "key"] as const;
 /** The HUD's bar across the top of the screen: the order line stays under it. */
 const SCREEN_TOP = 56;
 /** The float error of a ray aimed exactly at a model's edge: that edge still holds. */
@@ -113,15 +137,42 @@ export class MapPlateLayer {
   private lastViewport = "";
   private lastLayoutAt = -Infinity;
   private readonly point = new Vector3();
+  private readonly fightShown: ReturnType<typeof openGameView>;
+  private readonly fallen = new Set<string>();
+  private fight: FoeBlock | null = null;
+  private fightAt: (FoeBlockPlace & { of: string }) | null = null;
+  private fightTaken: readonly Rect[] = [];
+  private readonly keyShown: ReturnType<typeof openGameView>;
+  private readonly keyWays = new Map<string, KeyWay>();
+  private isKeyStanding = false;
+  private readonly stopFollowingKey: () => void;
+  private readonly stopFollowingFight: () => void;
+  private readonly stopFollowingHolds: () => void;
 
   constructor(private readonly drawing: MapLabelDrawing) {
     this.shown = openGameView("labels", drawing.style);
+    this.fightShown = openGameView("labels", drawing.style);
+    this.keyShown = openGameView("labels", drawing.style);
+    this.stopFollowingKey = useMapKeyStore.subscribe(() => this.invalidate());
+    this.fight = useFoeBlockStore.getState().block;
+    this.stopFollowingFight = useFoeBlockStore.subscribe(({ block }) => {
+      this.fight = block;
+      this.invalidate();
+    });
+    this.stopFollowingHolds = useFightHoldStore.subscribe(() => {
+      this.tellWhatBlowsDid();
+      this.invalidate();
+    });
   }
 
   public setVisible(visible: boolean): void {
     if (this.visible === visible) return;
     this.visible = visible;
+    this.layoutDirty = true;
     this.show();
+    if (visible) return;
+    this.clearFight();
+    this.clearKey();
   }
 
   public createScope(namespace: string): MapPlateScope {
@@ -130,11 +181,11 @@ export class MapPlateLayer {
     return {
       setLabel: (input) => this.setEntry(keyOf(input.entityId), input),
       setPosition: (entityId, position) => this.moveEntry(keyOf(entityId), position),
-      removeLabel: (entityId) => this.removeEntries([keyOf(entityId)]),
-      removeMany: (entityIds) => this.removeEntries([...entityIds].map(keyOf)),
+      removeLabel: (entityId) => this.leave([keyOf(entityId)]),
+      removeMany: (entityIds) => this.leave([...entityIds].map(keyOf)),
       retainOnly: (entityIds) => {
         const keep = new Set([...entityIds].map(keyOf));
-        this.removeEntries(ownKeys().filter((key) => !keep.has(key)));
+        this.leave(ownKeys().filter((key) => !keep.has(key)));
       },
       clear: () => this.removeEntries(ownKeys()),
       setHover: (entityId) => this.setHovered(keyOf(entityId)),
@@ -196,14 +247,21 @@ export class MapPlateLayer {
     this.layout(width, height);
   }
 
-  public ownArmiesOnScreen(reach: number): Rect[] {
+  public unitsOnScreen(): Rect[] {
     if (!this.drawnSize) return [];
-    return this.onScreen(this.drawnSize.width, this.drawnSize.height)
-      .filter(({ entry: { plate } }) => plate.kind === "army" && plate.relation === "own")
-      .map(({ entry, x, y }) => {
-        const { width } = this.faceOf(entry, "token").size;
-        return { x: x - width / 2, y: y - reach, width, height: reach };
-      });
+    const { width: pageWidth, height: pageHeight } = this.drawnSize;
+    return this.unitsOnScreenOf(pageWidth, pageHeight).map(({ rect }) => rect);
+  }
+
+  private unitsOnScreenOf(pageWidth: number, pageHeight: number): UnitOnScreen[] {
+    return this.onScreen(pageWidth, pageHeight).map(({ entry, x, y }) => {
+      const { width, height } = this.faceOf(entry, "token").size;
+      if (!standsAtFeet(entry.plate)) return { entry, rect: { x: x - width / 2, y: y - height, width, height } };
+      const { foot, halfWidth, above } = this.standingOn(entry, pageWidth, pageHeight);
+      const left = Math.min(x - width / 2, foot.x - halfWidth);
+      const top = foot.y - above;
+      return { entry, rect: { x: left, y: top, width: Math.max(width, halfWidth * 2), height: y - top } };
+    });
   }
 
   public armyTokenHeight(entityId: ID): number | null {
@@ -228,12 +286,45 @@ export class MapPlateLayer {
 
   public dispose(): void {
     this.entries.clear();
+    this.stopFollowingFight();
+    this.stopFollowingHolds();
+    this.stopFollowingKey();
+    this.keyShown.close();
+    this.fightShown.close();
     this.shown.close();
+  }
+
+  public standFallen(entityId: ID): void {
+    const falling = [...this.entries.values()].filter(
+      (each) => `${each.entityId}` === `${entityId}` && isLastToFall(each.plate),
+    );
+    if (falling.length === 0) return;
+    this.fallen.add(`${entityId}`);
+    for (const entry of falling) this.showPlate(entry, plateAtZero(entry.plate));
+  }
+
+  public letFallenLeave(entityId: ID): void {
+    if (this.fallen.delete(`${entityId}`)) this.tellWhatBlowsDid();
+  }
+
+  private isPlateKept(entityId: ID): boolean {
+    return areFightFiguresHeld(entityId) || this.fallen.has(`${entityId}`);
+  }
+
+  private showPlate(entry: PlateEntry, plate: MapPlate): void {
+    this.entries.set(entry.key, { ...entry, plate, says: JSON.stringify(plate), faces: new Map() });
+    this.invalidate();
   }
 
   private setEntry(key: string, input: MapPlateInput): void {
     const says = JSON.stringify(input.plate);
-    if (this.entries.get(key)?.says === says) {
+    const standing = this.entries.get(key);
+    if (standing && this.isPlateKept(input.entityId)) {
+      standing.afterBlow = input.plate;
+      this.moveEntry(key, input.position);
+      return;
+    }
+    if (standing?.says === says) {
       this.moveEntry(key, input.position);
       return;
     }
@@ -246,6 +337,23 @@ export class MapPlateLayer {
       faces: new Map(),
     });
     this.invalidate();
+  }
+
+  private tellWhatBlowsDid(): void {
+    for (const { key, entityId, position, afterBlow } of [...this.entries.values()]) {
+      if (afterBlow === undefined || this.isPlateKept(entityId)) continue;
+      if (afterBlow === "gone") this.removeEntries([key]);
+      else this.setEntry(key, { entityId, position, plate: afterBlow });
+    }
+  }
+
+  private leave(keys: readonly string[]): void {
+    const isFighting = (key: string) => {
+      const entry = this.entries.get(key);
+      return entry !== undefined && this.isPlateKept(entry.entityId);
+    };
+    for (const key of keys.filter(isFighting)) this.entries.get(key)!.afterBlow = "gone";
+    this.removeEntries(keys.filter((key) => !isFighting(key)));
   }
 
   private moveEntry(key: string, position: Vector3): void {
@@ -271,7 +379,14 @@ export class MapPlateLayer {
 
   /** How a thing asks to be drawn: its plate while it is hovered (not as it was selected), else its token. */
   private askedViewOf(entry: PlateEntry): LabelView {
-    return entry.key === this.hovered && entry.key !== this.restingHover ? "open" : "token";
+    const isAsked = entry.key === this.hovered && entry.key !== this.restingHover;
+    return isAsked && !this.isInTheFight(entry.entityId) && !useFightHoldStore.getState().isVictoryTold
+      ? "open"
+      : "token";
+  }
+
+  private isInTheFight(id: ID): boolean {
+    return this.fight?.ownId === id || this.fight?.foeId === id || areFightFiguresHeld(id);
   }
 
   /** How a thing is drawn: as it asks, but its token where the layout could not open its plate clear of the others. */
@@ -326,6 +441,7 @@ export class MapPlateLayer {
         const spot = this.spots.get(key);
         if (!spot || spot.shape === "none" || (spot.shape === "token" && spot.yields)) return null;
         const { scale } = gameLayers;
+        if (this.stepsAsideForFight(entry, spot)) return null;
         return { x: Math.round(spot.x) / scale, y: Math.round(spot.y) / scale, scale: 1 / scale };
       },
       element: {
@@ -333,6 +449,7 @@ export class MapPlateLayer {
         attributes: {
           "data-map-label": key,
           "data-relation": plate.relation,
+          ...(standsAtFeet(plate) && { "data-at-feet": "" }),
           "data-selected": String(entry.entityId === this.selected),
           ...(watched && { "data-seat": String(watched.seat ?? "none") }),
         },
@@ -340,13 +457,185 @@ export class MapPlateLayer {
     });
   }
 
-  private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number }[] {
-    const placed: { entry: PlateEntry; x: number; y: number }[] = [];
+  private standingUnit(id: ID, width: number, height: number): StandingUnit | null {
+    const entry = [...this.entries.values()].find(({ entityId }) => entityId === id);
+    return entry ? this.standingOn(entry, width, height) : null;
+  }
+
+  private standingOn(entry: Standing, width: number, height: number): StandingUnit {
+    const { x, z } = entry.position;
+    const at = (point: Vector3) => {
+      point.project(this.drawn);
+      return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height };
+    };
+    const head = at(this.point.copy(entry.position)).y;
+    const foot = at(this.point.set(x, 0, z));
+    const side = at(this.point.set(x + HEX_SIZE * UNIT_HALF_WIDTH[entry.plate.kind], 0, z)).x;
+    const front = at(this.point.set(x, 0, z + HEX_SIZE * UNIT_REACH)).y;
+    return { foot, halfWidth: Math.abs(side - foot.x), above: foot.y - head, below: Math.abs(front - foot.y) };
+  }
+
+  private clearFight(): void {
+    if (this.fightAt) this.fightShown.view.show(() => stack([], {}));
+    this.fightAt = null;
+  }
+
+  private clearKey(): void {
+    if (this.isKeyStanding) this.keyShown.view.show(() => stack([], {}));
+    this.isKeyStanding = false;
+  }
+
+  private arrangeFight(width: number, height: number): void {
+    const { fight } = this;
+    const { scale } = gameLayers;
+    const own = fight && this.standingUnit(fight.ownId, width, height);
+    const foe = fight && this.standingUnit(fight.foeId, width, height);
+    const isShown = fight && own && foe && this.visible && !this.hidden;
+    if (!isShown) return this.clearFight();
+    const sizeOf = (face: UiBox): Size => {
+      const size = sizeWithin(face, Infinity);
+      return { width: size.width * scale, height: size.height * scale };
+    };
+    const room = this.mapRoom(width, height);
+    const sizes = {
+      line: sizeOf(fight.line),
+      key: sizeOf(fight.key),
+      tag: sizeOf(fight.tag),
+      ownTag: sizeOf(fight.ownTag),
+    };
+    const of = `${fight.ownId}:${fight.foeId}`;
+    const held = this.fightAt?.of === of ? this.fightAt.choice : undefined;
+    const others = this.onScreen(width, height)
+      .filter(({ entry }) => entry.entityId !== fight.ownId && entry.entityId !== fight.foeId)
+      .map(({ entry }) => this.standingOn(entry, width, height));
+    const place = placeFoeBlock({ own, foe, ...sizes, others, room, held });
+    this.fightAt = { ...place, of };
+    this.fightTaken = FIGHT_PIECES.map((name) => ({ ...place[name], ...sizes[name] }));
+    const piece = (name: (typeof FIGHT_PIECES)[number]): UiBox => ({
+      ...fight[name],
+      key: `foe-block-${name}`,
+      width: sizes[name].width / scale,
+      offset: [Math.round(place[name].x) / scale, Math.round(place[name].y) / scale],
+    });
+    const { width: pointWidth, height: pointHeight } = POINTER;
+    const pointsUp = place.way === "below";
+    const pointAt = {
+      x: Math.max(room.left + pointWidth, Math.min(room.right - pointWidth, foe.foot.x)) / scale - pointWidth / 2,
+      y: pointsUp ? place.tag.y / scale - pointHeight + 1 : (place.tag.y + sizes.tag.height) / scale - 1,
+    };
+    const pointer =
+      place.way !== "beside" &&
+      stack([image(FOE_POINTERS[pointsUp ? "up" : "down"], pointWidth)], {
+        width: pointWidth,
+        height: pointWidth,
+        silent: true,
+        offset: [pointAt.x, pointsUp ? pointAt.y - (pointWidth - pointHeight) : pointAt.y],
+      });
+    this.fightShown.view.show((pageWidth, pageHeight) =>
+      stack([pointer, ...FIGHT_PIECES.map(piece)], {
+        width: pageWidth,
+        height: pageHeight,
+        element: { tag: "div", attributes: { "data-foe-block": place.way, "data-clear": String(place.isClear) } },
+      }),
+    );
+  }
+
+  private mapRoom(width: number, height: number) {
+    const area = openMapArea({ width, height });
+    return {
+      left: FIGHT_MARGIN,
+      right: width - FIGHT_MARGIN,
+      top: area.top + FIGHT_MARGIN / 2,
+      bottom: area.bottom - FIGHT_MARGIN / 2,
+    };
+  }
+
+  private arrangeKey(width: number, height: number): void {
+    const isShown = this.visible && !this.hidden && !this.fight && !areAnyFiguresHeld();
+    const { key } = useMapKeyStore.getState();
+    const piece = isShown && key && this.placeKey(key, width, height);
+    if (!piece) return this.clearKey();
+    this.isKeyStanding = true;
+    this.keyShown.view.show((pageWidth, pageHeight) => stack([piece], { width: pageWidth, height: pageHeight }));
+  }
+
+  private placeKey({ armyId, beside, piece }: MapKey, width: number, height: number) {
+    const { scale } = gameLayers;
+    const measured = sizeWithin(piece, Infinity);
+    const size = { width: measured.width * scale, height: measured.height * scale };
+    const units = this.unitsOnScreenOf(width, height);
+    const army = units.find(({ entry }) => entry.entityId === armyId && entry.plate.kind === "army");
+    const room = this.mapRoom(width, height);
+    const underArmy = () =>
+      army &&
+      placeUnder(
+        army.rect,
+        size,
+        units.filter((unit) => unit !== army).map(({ rect }) => rect),
+        room,
+      );
+    const spot = beside ? this.placeBesideTile({ armyId, beside }, size, units, { width, height, room }) : underArmy();
+    if (!spot) return null;
+    return {
+      ...piece,
+      key: beside ? "map-key-place" : "map-key-army",
+      width: measured.width,
+      offset: [Math.round(spot.x) / scale, Math.round(spot.y) / scale] as const,
+    };
+  }
+
+  private placeBesideTile(
+    { armyId, beside }: { armyId: ID; beside: HexPosition },
+    size: Size,
+    units: readonly UnitOnScreen[],
+    { width, height, room }: { width: number; height: number; room: ReturnType<MapPlateLayer["mapRoom"]> },
+  ) {
+    const at = getWorldPositionForHex({ col: beside.col - FELT_CENTER(), row: beside.row - FELT_CENTER() });
+    const isAtTile = ({ position }: PlateEntry) =>
+      Math.abs(position.x - at.x) < HEX_SIZE / 2 && Math.abs(position.z - at.z) < HEX_SIZE / 2;
+    const place = units.find(({ entry }) => entry.plate.kind === "structure" && isAtTile(entry));
+    const bareTile = { position: new Vector3(at.x, 0, at.z), plate: { kind: "structure" } } as const;
+    const standing = this.standingOn(place?.entry ?? bareTile, width, height);
+    if (standing.foot.x < 0 || standing.foot.x > width) return null;
+    const of = `${armyId}:${beside.col},${beside.row}`;
+    const taken = units.filter((unit) => unit !== place).map(({ rect }) => rect);
+    const army = units.find(({ entry }) => entry.entityId === armyId && entry.plate.kind === "army");
+    const spot = placeAround(standing, size, taken, room, this.keyWays.get(of), army?.rect);
+    if (!spot) return null;
+    this.keyWays.clear();
+    this.keyWays.set(of, spot.way);
+    return spot;
+  }
+
+  private stepsAsideForFight(entry: PlateEntry, spot: { x: number; y: number }): boolean {
+    if (!this.fight || !this.fightAt) return false;
+    if (entry.entityId === this.fight.ownId || entry.entityId === this.fight.foeId) return true;
+    const { width, height } = this.faceOf(entry, this.viewOf(entry)).size;
+    return this.fightTaken.some(
+      (taken) =>
+        spot.x < taken.x + taken.width &&
+        taken.x < spot.x + width &&
+        spot.y < taken.y + taken.height &&
+        taken.y < spot.y + height,
+    );
+  }
+
+  private feetOf({ position: { x, z } }: PlateEntry, height: number): number {
+    this.point.set(x, 0, z + HEX_SIZE * UNIT_REACH).project(this.drawn);
+    return ((1 - this.point.y) / 2) * height;
+  }
+
+  private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number; top: number }[] {
+    const placed: { entry: PlateEntry; x: number; y: number; top: number }[] = [];
     for (const entry of this.entries.values()) {
       this.point.copy(entry.position).project(this.drawn);
       const x = ((this.point.x + 1) / 2) * width;
-      const y = ((1 - this.point.y) / 2) * height;
-      if (this.point.z < 1 && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y });
+      const inFront = this.point.z < 1;
+      const top = ((1 - this.point.y) / 2) * height;
+      const y = standsAtFeet(entry.plate)
+        ? this.feetOf(entry, height) + this.faceOf(entry, "token").size.height + 1
+        : top;
+      if (inFront && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y, top });
     }
     return placed;
   }
@@ -357,15 +646,18 @@ export class MapPlateLayer {
       this.show();
     }
     this.layoutDirty = false;
+    this.arrangeFight(width, height);
+    this.arrangeKey(width, height);
     if (this.arrange(width, height)) this.show();
   }
 
   private arrange(width: number, height: number): boolean {
-    const things: PlateThing[] = this.onScreen(width, height).map(({ entry, x, y }) => {
+    const things: PlateThing[] = this.onScreen(width, height).map(({ entry, x, y, top }) => {
       const asked = this.askedViewOf(entry);
       return {
         id: entry.key,
         at: { x, y },
+        opensAt: standsAtFeet(entry.plate) ? { x, y: top } : undefined,
         token: this.faceOf(entry, "token").size,
         opened: asked === "token" ? undefined : this.faceOf(entry, asked).size,
         priority: RELATION_PRIORITY[entry.plate.relation] + KIND_PRIORITY[entry.plate.kind],

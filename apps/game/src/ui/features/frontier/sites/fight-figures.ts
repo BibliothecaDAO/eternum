@@ -27,6 +27,11 @@ export const fightFigures = (before: number | undefined, kept: number | undefine
   };
 };
 
+export const spokenFightSide = (label: string, before: number | undefined, kept: number | undefined): string =>
+  [`${label} ${formatExact(before)} → ${formatExact(kept)}`, fightFigures(before, kept).lost]
+    .filter(Boolean)
+    .join(", ");
+
 const lostShare = (before: number, kept: number): number => {
   if (before <= 0 || kept >= before) return 0;
   if (kept <= 0) return 100;

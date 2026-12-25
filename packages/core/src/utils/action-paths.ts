@@ -12,7 +12,6 @@ export type ActionPath = {
 export enum ActionType {
   Move = "move",
   Attack = "attack",
-  Build = "build",
   Help = "help",
   Explore = "explore",
   UseSite = "use_site",
@@ -95,13 +94,6 @@ export class ActionPaths {
 
   getHighlightDescriptors(): ActionHighlightDescriptor[] {
     return resolveActionHighlightDescriptors(this.paths.values(), this.FELT_CENTER);
-  }
-
-  getHighlightedHexes(): ActionPath[] {
-    return this.getHighlightDescriptors().map((descriptor) => ({
-      hex: descriptor.hex,
-      actionType: descriptor.actionType,
-    }));
   }
 
   isHighlighted(row: number, col: number): boolean {

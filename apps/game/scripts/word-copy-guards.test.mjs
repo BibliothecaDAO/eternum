@@ -63,8 +63,8 @@ describe("the guard", () => {
     expect(await hits(TEST, `expect(text).toBe(${quoted(words.dayBanner.upgradeDetail(3))});`)).toBe(1);
     expect(await hits(TEST, `await press(ui, ${quoted(words.wallet.createWallet)});`)).toBe(1);
     expect(await hits(TEST, `it.each([["wallet", ${quoted(words.wallet.createWallet)}]])("%s", () => {});`)).toBe(1);
-    expect(await hits(STEPS, `const LOST = ${quoted(words.fight.armyLost)};`)).toBe(1);
-    expect(await hits(STEPS, `const WORDS = { lost: ${quoted(words.fight.armyLost)} };`)).toBe(1);
+    expect(await hits(STEPS, `const LOST = ${quoted(words.fight.willLoseArmy)};`)).toBe(1);
+    expect(await hits(STEPS, `const WORDS = { lost: ${quoted(words.fight.willLoseArmy)} };`)).toBe(1);
     expect(await hits(TEST, "expect(line).toEqual(expect.any(String));")).toBe(1);
   });
 
@@ -111,7 +111,7 @@ describe("the em-dash guard", () => {
 
 describe("a playtest step's word", () => {
   it("is read from the words table as the screens spell it, through a shared constant too, and a missing one fails loudly", () => {
-    expect(wordAt("fight.armyLost")).toBe(words.fight.armyLost);
+    expect(wordAt("fight.willLoseArmy")).toBe(words.fight.willLoseArmy);
     expect(wordAt("noTroopsAtHome")).toBe(words.noTroopsAtHome);
     expect(wordAt("homeStep.found")).toBe(words.homeStep.found);
     expect(() => wordAt("fight.noSuchWord")).toThrow("No written phrase at fight.noSuchWord");

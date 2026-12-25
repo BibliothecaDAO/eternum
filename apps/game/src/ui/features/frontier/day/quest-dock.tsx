@@ -19,6 +19,7 @@ import { create } from "zustand";
 import { teacherAspectOf } from "../opening/opening";
 import { dayQuestFace } from "./day-quest-face";
 import { QuestDockView } from "./quest-dock-view";
+import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
 import { questStanding } from "./quest-standing";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -42,7 +43,7 @@ export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
   useNativeRevision(QUEST_DOCK_MODELS);
   const home = safeInteger(realm.entity_id);
   const levelUp = useRealmLevelUp(home);
-  const today = readDailyQuest(setup.store, realm.game_id, home, now);
+  const today = useAsBeforeTheBlow(readDailyQuest(setup.store, realm.game_id, home, now));
   const key = today ? `${realm.game_id}:${realm.entity_id}:${today.day}` : null;
   const collecting = useInFlight("quest", key) !== undefined;
   if (!today) return null;

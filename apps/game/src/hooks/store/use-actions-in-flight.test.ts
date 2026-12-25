@@ -8,6 +8,7 @@ vi.mock("@/sync/active-game-client", async (importOriginal) => ({
   requireActiveGameClient: () => ({ waitForAction }),
 }));
 
+import { areFightFiguresHeld, letGoOfAllFights } from "@/three/combat/fight-hold";
 import { inFlight, onOutcome, sendOnce } from "./use-actions-in-flight";
 
 afterEach(() => waitForAction.mockReset());
@@ -24,7 +25,7 @@ describe("an action in flight", () => {
     expect(inFlight("army", 7)).toEqual({ order: "explore" });
 
     const attack = send();
-    expect(await sendOnce("army", 7, { order: "attack" }, attack)).toBeNull();
+    expect(await sendOnce("army", 7, { order: "attack", target: 9 }, attack)).toBeNull();
     expect(inFlight("army", 7)).toEqual({ order: "explore" });
     // Another army is not held by it.
     waitForAction.mockResolvedValueOnce(APPLIED);
@@ -34,6 +35,22 @@ describe("an action in flight", () => {
     expect(await first).toBe("0x1");
     expect(explore).toHaveBeenCalledTimes(1);
     expect(inFlight("army", 7)).toBeUndefined();
+  });
+
+  it("holds both fighters' figures for every attack, whichever card sends it, and for no other order", async () => {
+    const held = () => [7, 9].map(areFightFiguresHeld);
+    waitForAction.mockResolvedValueOnce(APPLIED);
+    await sendOnce("army", 7, { order: "move" }, send());
+    expect(held()).toEqual([false, false]);
+
+    waitForAction.mockResolvedValueOnce(APPLIED);
+    await sendOnce("army", 7, { order: "attack", target: 9 }, send());
+    expect(held()).toEqual([true, true]);
+    letGoOfAllFights();
+
+    waitForAction.mockRejectedValueOnce(new TransactionNoAnswerError("0x1"));
+    await expect(sendOnce("army", 7, { order: "attack", target: 9 }, send())).rejects.toThrow(TransactionNoAnswerError);
+    expect(held()).toEqual([false, false]);
   });
 
   it("ends an order the game client gives no answer: the army is free and its surface told why", async () => {
