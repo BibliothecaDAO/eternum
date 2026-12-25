@@ -23,6 +23,7 @@ const SLOT_BAR = { width: 72, height: 4 } as const;
 const LINE_FIGURE = 46;
 const CROWDED_SIDE = 8;
 const CROWDED_FIGURE_FOOT = 38;
+const PICKED_RIM = { line: 2, height: 42, radius: 9 } as const;
 const CROWDED_BELOW = 96;
 const CROWDED_COUNT_AT = 12;
 const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
@@ -144,6 +145,15 @@ const lineFigure = (look: HudLook, army: ArmyView): UiBox => {
   });
 };
 
+const pickedRim = (look: HudLook, width: number): UiBox =>
+  stack([], {
+    width: width - 2,
+    height: PICKED_RIM.height,
+    offset: [1 - CROWDED_SIDE, 1],
+    silent: true,
+    paint: { border: look.tone.gold, borderWidth: PICKED_RIM.line, radius: PICKED_RIM.radius },
+  });
+
 const crowdedEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
   const bar = width - 2 * CROWDED_SIDE;
   return kitOf(look).panel({
@@ -159,6 +169,7 @@ const crowdedEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
       stack(
         [
           crowdedFigure(look, slot, bar),
+          slot.selected && pickedRim(look, width),
           column(
             [
               kitOf(look).mapLabel.overPicture(slot.troops),
