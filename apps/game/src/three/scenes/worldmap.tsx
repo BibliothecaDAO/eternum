@@ -213,7 +213,7 @@ import { reclaimsLandFromWater } from "@/three/terrain/terrain-settlement-ground
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
 import type { TerrainMovementInteraction } from "@/three/terrain/terrain-movement-effects";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
-import { FXManager } from "../managers/fx-manager";
+import { FXManager, type FightLoss, type FoughtTroops, type TroopNumberPlace } from "../managers/fx-manager";
 import { HoverLabelManager, type HoverLabelReconcileResult } from "../managers/hover-label-manager";
 import {
   shouldReconcileWorldmapHover,
@@ -1153,7 +1153,7 @@ export default class WorldmapScene extends WarpTravel {
       troopNumbers: {
         placeOf: (entityId) =>
           this.armyManager.troopNumberPlace(entityId) ?? this.structureManager?.troopNumberPlace(entityId),
-        fightTells: (entityId, loss, place) => this.fxManager.fightTells(entityId, loss, place),
+        fightTells: (entityId, troops, place) => this.tellFightOnPlate(entityId, troops, place),
       },
     });
 
@@ -1623,6 +1623,25 @@ export default class WorldmapScene extends WarpTravel {
         });
       }),
     );
+  }
+
+  private tellFightOnPlate(entityId: ID, troops: FoughtTroops, place: TroopNumberPlace): FightLoss {
+    const loss = this.fxManager.fightTells(entityId, troops, place);
+    const refreshPlate = () => {
+      this.armyManager.refreshPlate(entityId);
+      this.structureManager?.refreshPlate(entityId);
+    };
+    refreshPlate();
+    return {
+      blow: () => {
+        loss.blow();
+        refreshPlate();
+      },
+      over: () => {
+        loss.over();
+        refreshPlate();
+      },
+    };
   }
 
   private isShown(): boolean {

@@ -700,6 +700,17 @@ export class StructureManager {
     }));
   }
 
+  private withGuardsAsFought(structure: StructureInfo): StructureInfo {
+    const live = this.withLiveGuards(structure);
+    const fought = this.fxManager.troopsBeforeBlow(structure.entityId);
+    if (!fought) return live;
+    const guards = live.guardArmies ?? structure.guardArmies;
+    const guardsBeforeBlow = guards?.map((guard) =>
+      guard.count === fought.after ? { ...guard, count: fought.before } : guard,
+    );
+    return { ...live, guardArmies: guardsBeforeBlow };
+  }
+
   /** Live strength and stamina follow the chain clock through the shared guard reader. */
   private withLiveGuards(structure: StructureInfo): StructureInfo {
     if (!this.store) return structure;
@@ -1854,7 +1865,7 @@ export class StructureManager {
       position,
       plate: buildStructurePlate(
         {
-          ...this.withLiveGuards(structure),
+          ...this.withGuardsAsFought(structure),
           watched: watchedSide(structure.owner.address),
           frontier: configManager.isFrontier(),
         },
@@ -2150,6 +2161,11 @@ export class StructureManager {
   }
 
   /** Redraws a structure's plate from fresh facts, where it has one. */
+  public refreshPlate(entityId: ID): void {
+    const structure = this.resolveStructureInfoByEntityId(entityId);
+    if (structure) this.refreshStructurePlate(structure);
+  }
+
   private refreshStructurePlate(structure: StructureInfo): void {
     if (!this.compactLabelIds.has(structure.entityId)) return;
     this.updateStructureCompactLabel(structure, this.resolveStructureCompactLabelPosition(structure));

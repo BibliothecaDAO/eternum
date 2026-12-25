@@ -71,7 +71,6 @@ export interface ClipTroopArmyLayerOptions {
 export class ClipTroopArmyLayer {
   private readonly actors = new Map<number, ArmyActorRecord>();
   private readonly fallen = new Set<FallenTroop>();
-  private readonly awaitingFall = new Map<number, ArmyActorRecord>();
   private readonly templates = new Map<string, TemplateNeed>();
   private readonly desiredEntityIds = new Set<number>();
   private readonly samples = new Map<ClipTroopTemplate, ClipTroopActor>();
@@ -140,7 +139,6 @@ export class ClipTroopArmyLayer {
   update(deltaSeconds: number): void {
     this.actors.forEach(({ actor }) => actor.update(deltaSeconds));
     this.fallen.forEach((troop) => this.layToRest(troop, deltaSeconds));
-    this.awaitingFall.forEach(({ actor }) => actor.update(deltaSeconds));
   }
 
   fighter(entityId: number, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
@@ -163,12 +161,11 @@ export class ClipTroopArmyLayer {
       fightOver: () => {
         record.fights -= 1;
         record.holdsItsPlace = false;
-        if (this.awaitingFall.get(entityId) === record && fallsInFight) this.layDown(entityId, record);
+        if (fallsInFight && record.fate === "falls in its fight") record.fate = "standing";
       },
       fall: (rate) => {
         fighter.fall(rate);
         record.fate = "falling";
-        if (this.awaitingFall.get(entityId) === record) this.layDown(entityId, record, false);
       },
     };
   }
@@ -191,8 +188,12 @@ export class ClipTroopArmyLayer {
     const record = this.actors.get(entityId);
     if (!record) return;
     this.actors.delete(entityId);
-    if (record.fate === "falls in its fight") this.awaitingFall.set(entityId, record);
-    else this.layDown(entityId, record, record.fate === "standing");
+    if (record.fate !== "falling") record.actor.fall();
+    this.fallen.add({ actor: record.actor, lyingSeconds: 0 });
+  }
+
+  fallsInItsFight(entityId: number): boolean {
+    return this.actors.get(entityId)?.fate === "falls in its fight";
   }
 
   clearFallen(): void {
@@ -201,8 +202,6 @@ export class ClipTroopArmyLayer {
       record.actor.dispose();
       this.actors.delete(entityId);
     });
-    this.awaitingFall.forEach(({ actor }) => actor.dispose());
-    this.awaitingFall.clear();
     this.fallen.forEach(({ actor }) => actor.dispose());
     this.fallen.clear();
   }
@@ -230,8 +229,6 @@ export class ClipTroopArmyLayer {
     this.disposed = true;
     this.actors.forEach(({ actor }) => actor.dispose());
     this.actors.clear();
-    this.awaitingFall.forEach(({ actor }) => actor.dispose());
-    this.awaitingFall.clear();
     this.fallen.forEach(({ actor }) => actor.dispose());
     this.fallen.clear();
     this.samples.forEach((sample) => sample.dispose());
@@ -283,14 +280,6 @@ export class ClipTroopArmyLayer {
   private dye(record: ArmyActorRecord, color: string): void {
     record.color = color;
     record.actor.dye(color);
-  }
-
-  private layDown(entityId: number, record: ArmyActorRecord, startsFalling = true): void {
-    this.awaitingFall.delete(entityId);
-    if (startsFalling) record.actor.fall();
-    record.fate = "falling";
-    if (this.actors.get(entityId) === record) return;
-    this.fallen.add({ actor: record.actor, lyingSeconds: 0 });
   }
 
   private layToRest(troop: FallenTroop, deltaSeconds: number): void {

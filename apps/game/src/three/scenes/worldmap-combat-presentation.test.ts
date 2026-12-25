@@ -155,8 +155,8 @@ describe("WorldmapCombatPresentation", () => {
     const h = createHarness({
       troopNumbers: {
         placeOf,
-        fightTells: (id, loss, { mine }) => ({
-          blow: () => told.push(`${mine ? "own" : "foe"} ${id} -${loss}`),
+        fightTells: (id, { before, after }, { mine }) => ({
+          blow: () => told.push(`${mine ? "own" : "foe"} ${id} -${before - after}`),
           over: () => told.push(`${id} over`),
         }),
       },

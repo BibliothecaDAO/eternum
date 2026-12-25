@@ -21,6 +21,17 @@ interface TroopChange extends TroopNumberPlace {
   age: number;
 }
 
+export interface FoughtTroops {
+  before: number;
+  after: number;
+}
+
+interface FightsOfOne {
+  fights: number;
+  loss: number;
+  awaitedBlows: FoughtTroops[];
+}
+
 export interface FightLoss {
   blow(): void;
   over(): void;
@@ -48,7 +59,7 @@ const troopChangeFace =
 export class FXManager {
   private readonly words = new WorldWords();
   private readonly changes = new Map<string, TroopChange>();
-  private readonly toldByFights = new Map<ID, { fights: number; loss: number }>();
+  private readonly toldByFights = new Map<ID, FightsOfOne>();
   private visible = true;
 
   public setVisible(visible: boolean): void {
@@ -69,14 +80,27 @@ export class FXManager {
     this.raise(entityId, diff + this.takeFromFights(entityId, -diff), place);
   }
 
-  public fightTells(entityId: ID, loss: number, place: TroopNumberPlace): FightLoss {
-    const told = this.toldByFights.get(entityId) ?? { fights: 0, loss: 0 };
+  public troopsBeforeBlow(entityId: ID): FoughtTroops | undefined {
+    return this.toldByFights.get(entityId)?.awaitedBlows[0];
+  }
+
+  public fightTells(entityId: ID, troops: FoughtTroops, place: TroopNumberPlace): FightLoss {
+    const loss = troops.before - troops.after;
+    const told = this.toldByFights.get(entityId) ?? { fights: 0, loss: 0, awaitedBlows: [] };
     this.toldByFights.set(entityId, told);
     told.fights += 1;
     told.loss += loss;
+    told.awaitedBlows.push(troops);
+    const blowLanded = () => {
+      told.awaitedBlows = told.awaitedBlows.filter((awaited) => awaited !== troops);
+    };
     return {
-      blow: () => this.raise(entityId, -loss, place),
+      blow: () => {
+        blowLanded();
+        this.raise(entityId, -loss, place);
+      },
       over: () => {
+        blowLanded();
         told.fights -= 1;
         if (told.fights === 0) this.toldByFights.delete(entityId);
       },

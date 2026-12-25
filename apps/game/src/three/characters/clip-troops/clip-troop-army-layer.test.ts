@@ -429,9 +429,8 @@ describe("the clip troop army layer", () => {
     expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(nextWalkYaw);
   });
 
-  it("keeps an army its fight will fell standing after the game removes it, until the fight's fall or its end", async () => {
-    const scene = new Scene();
-    const layer = new ClipTroopArmyLayer(scene, undefined, {
+  it("says which army its fight will fell, from the fight's start to its fall or to a fight broken off", async () => {
+    const layer = new ClipTroopArmyLayer(new Scene(), undefined, {
       loadTemplate: async () => fakeClipTroopTemplate(["idle", "attack", "hit", "death"]),
     });
     for (let pass = 0; pass < 2; pass += 1) {
@@ -439,26 +438,15 @@ describe("the clip troop army layer", () => {
       await Promise.resolve();
       await Promise.resolve();
     }
-    const bodyX = (entityId: number) => Math.round(drawnClip(scene, entityId)!.getObjectByName("body")!.position.x);
+    const falling = () => [1, 2].filter((entityId) => layer.fallsInItsFight(entityId));
+    expect(falling()).toEqual([]);
     const felled = layer.fighter(1, new Vector3(4, 0, 0), true)!;
-    layer.fall(1);
-    layer.sync([army(2, "idle", 4)]);
-    layer.update(0.5);
-    expect(bodyX(1)).toBe(1);
-    felled.fall(1);
-    layer.update(0.3);
-    expect(bodyX(1)).toBe(4);
-    for (let frame = 0; frame < 30; frame += 1) layer.update(0.1);
-    expect(drawnClip(scene, 1)).toBeUndefined();
-
     const brokenOff = layer.fighter(2, new Vector3(), true)!;
-    layer.fall(2);
-    layer.sync([]);
-    layer.update(9);
-    expect(bodyX(2)).toBe(1);
+    expect(falling()).toEqual([1, 2]);
+    felled.fall(1);
+    expect(falling()).toEqual([2]);
     brokenOff.fightOver!();
-    layer.update(0.3);
-    expect(bodyX(2)).toBe(4);
+    expect(falling()).toEqual([]);
   });
 
   it("holds a troop its fight felled before the game removed it, lying, and lays it to rest once removed", async () => {

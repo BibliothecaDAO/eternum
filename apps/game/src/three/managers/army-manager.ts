@@ -224,6 +224,7 @@ export class ArmyManager {
   private readonly desiredClipTroopEntityIds = new Set<number>();
   private readonly readyClipTroopEntityIds = new Set<number>();
   private readonly clipTroopArmyLayer: ClipTroopArmyLayer;
+  private readonly armiesOfLastFights = new Set<ID>();
   private readonly clipTroopPresentations = new Map<number, ClipTroopArmyPresentation>();
   private readonly clipTroopPresentationBuffer: ClipTroopArmyPresentation[] = [];
   /** The route each of the player's armies was last ordered along, held until its facts move it (expectOrderedRoute). */
@@ -1279,6 +1280,7 @@ export class ArmyManager {
       plate: buildArmyPlate(
         {
           ...army,
+          troopCount: this.fxManager.troopsBeforeBlow(army.entityId)?.before ?? army.troopCount,
           watched: watchedSide(army.owner.address),
           frontier: configManager.isFrontier(),
           aspect: this.resolveHomeRealmHeraldry(army).realmAspect,
@@ -1568,6 +1570,7 @@ export class ArmyManager {
     const retained = new Set(this.getProjectedArmiesForChunk(startRow, startCol).map(({ entityId }) => entityId));
     this.movingArmySourceBuckets.forEach((_, entityId) => retained.add(entityId));
     this.debugSpawnedArmyIds.forEach((entityId) => retained.add(entityId));
+    this.armiesOfLastFights.forEach((entityId) => retained.add(entityId));
 
     const stalePresentations = [...this.armyPresentations.keys()].filter((entityId) => !retained.has(entityId));
     stalePresentations.forEach((entityId) => this.removeArmy(entityId, { defeated: false }));
@@ -1923,6 +1926,11 @@ export class ArmyManager {
     if (!this.armyPresentations.has(entityId)) return;
 
     const numericEntityId = this.toNumericId(entityId);
+    if (defeated && this.clipTroopArmyLayer.fallsInItsFight(numericEntityId)) {
+      this.armiesOfLastFights.add(entityId);
+      return;
+    }
+    this.armiesOfLastFights.delete(entityId);
     if (this.armyPresentations.get(entityId)?.isMine) presentResult(`army-gone:${numericEntityId}`);
 
     // Monitor memory usage before removing army
@@ -2841,8 +2849,25 @@ ${
           this.armyModel.setEntityFacing(army, foe);
           fighter.faces();
         },
+        fall: (rate) => {
+          fighter.fall(rate);
+          this.letGoOfFallenArmy(entityId);
+        },
+        fightOver: () => {
+          fighter.fightOver?.();
+          this.letGoOfFallenArmy(entityId);
+        },
       }
     );
+  }
+
+  private letGoOfFallenArmy(entityId: ID): void {
+    if (this.armiesOfLastFights.has(entityId)) this.removeArmy(entityId);
+  }
+
+  public refreshPlate(entityId: ID): void {
+    const army = this.armyPresentations.get(entityId);
+    if (army) this.refreshArmyCompactLabel(army);
   }
 
   public isOnItsWay(entityId: ID): boolean {

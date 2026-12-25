@@ -5,7 +5,7 @@ import { type BattleSideCount, FightPlayer, fightOutcome, type Fighter } from "@
 import { blowOf, type Blow } from "@/three/combat/blow";
 import { troopReach } from "@/three/combat/fighters";
 import { TROOP_NUMBER_HEIGHT } from "@/three/constants/army-constants";
-import type { FightLoss, TroopNumberPlace } from "@/three/managers/fx-manager";
+import type { FightLoss, FoughtTroops, TroopNumberPlace } from "@/three/managers/fx-manager";
 import type { Aim } from "@/three/managers/path-renderer";
 import type { ArmyData } from "@/three/types/common";
 
@@ -34,7 +34,7 @@ export interface WorldmapCombatPresentationDeps {
   ) => Fighter | undefined;
   troopNumbers?: {
     placeOf(entityId: ID): TroopNumberPlace | undefined;
-    fightTells(entityId: ID, loss: number, place: TroopNumberPlace): FightLoss;
+    fightTells(entityId: ID, troops: FoughtTroops, place: TroopNumberPlace): FightLoss;
   };
 }
 
@@ -200,7 +200,7 @@ export class WorldmapCombatPresentation {
     const overTheHex = { mine: false, at: position.clone().setY(position.y + TROOP_NUMBER_HEIGHT) };
     return troopNumbers?.fightTells(
       id,
-      divideByPrecision(before) - divideByPrecision(after),
+      { before: divideByPrecision(before), after: divideByPrecision(after) },
       troopNumbers.placeOf(id) ?? overTheHex,
     );
   }

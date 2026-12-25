@@ -105,7 +105,7 @@ it("leaves a loss to the fight that tells it: said at the blow, never at the row
     drawInterfaceFrame();
     return [...document.querySelectorAll("[data-troop-change]")].map((one) => one.textContent);
   };
-  const loss = effects.fightTells(1, 78, MINE);
+  const loss = effects.fightTells(1, { before: 1_700, after: 1_622 }, MINE);
   effects.playTroopDiffFx(1, -78, MINE);
   effects.playTroopDiffFx(2, -5, MINE);
   expect(shownAfter(0.2)).toEqual(["-5"]);
@@ -120,7 +120,7 @@ it("leaves a loss to the fight that tells it: said at the blow, never at the row
 
 it("adds up what one place loses in one moment, and leaves to a fight only the loss it tells", () => {
   const effects = new FXManager();
-  const loss = effects.fightTells(7, 233, THEIRS);
+  const loss = effects.fightTells(7, { before: 233, after: 0 }, THEIRS);
   effects.playTroopDiffFx(7, -40, THEIRS);
   effects.playTroopDiffFx(7, -218, THEIRS);
   effects.playTroopDiffFx(8, -40, THEIRS);
@@ -173,5 +173,20 @@ it("floats an army's change of troops up over it, then takes it off; none while 
   effects.playTroopDiffFx(1, 40, MINE);
   frame(0.5);
   expect(said(change)).toBeNull();
+  effects.destroy();
+});
+
+it("tells the troops a place stood with until the blow of each of its fights lands, or the fight is broken off", () => {
+  const effects = new FXManager();
+  const first = effects.fightTells(1, { before: 1_700, after: 1_622 }, MINE);
+  const second = effects.fightTells(1, { before: 1_622, after: 1_500 }, MINE);
+  const told = () => effects.troopsBeforeBlow(1)?.before;
+  expect(told()).toBe(1_700);
+  first.blow();
+  expect(told()).toBe(1_622);
+  first.over();
+  expect(told()).toBe(1_622);
+  second.over();
+  expect(told()).toBeUndefined();
   effects.destroy();
 });
