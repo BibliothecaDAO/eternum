@@ -362,7 +362,7 @@ function buildEmpire(kit: RealmKitSides): void {
   addImperialSpireTurret(kit.keep, -0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0, -0.58, 1.32);
-  addGreatBanner(kit.keep, { at: [0, 1.17, 0.4], railColor: BASE_PALETTE.goldBright });
+  addGreatBanner(kit.keep, { at: [0, 1.52, 0.4], railColor: BASE_PALETTE.goldBright });
   addChimney(kit.keep, -0.36, 1.0, -0.42);
 }
 
