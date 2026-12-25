@@ -30,6 +30,7 @@ import { riggedBeastFighter, troopReach } from "@/three/combat/fighters";
 import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
+import { qualityModelPath } from "@/three/utils/quality-model";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
@@ -737,7 +738,7 @@ export class RiggedBeastLayer {
     const existing = this.templatePromises.get(species);
     if (existing) return existing;
 
-    const path = RIGGED_BEAST_SPECS[species].path;
+    const path = qualityModelPath(RIGGED_BEAST_SPECS[species].path);
     const loaded = gltfLoader
       .loadAsync(path)
       .then(async (gltf) => {
