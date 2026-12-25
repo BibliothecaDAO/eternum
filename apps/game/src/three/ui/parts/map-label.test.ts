@@ -1,12 +1,14 @@
 import { drawPart } from "@/testing/drawn-part";
 import { expect, it } from "vitest";
 
+import { words } from "@/ui/design-system/kit/words";
+
 import { hudLook } from "../hud-look";
-import { text, type UiBox, type UiNode } from "../ui-node";
+import { row, text, type UiBox, type UiNode } from "../ui-node";
 import { mapLabelOf } from "./map-label";
 
 const look = hudLook("frontier", false);
-const { disc, opened, tag } = mapLabelOf(look);
+const { disc, opened, refusal, tag, warning } = mapLabelOf(look);
 const own = look.tone.own;
 
 const boxesIn = (node: UiNode): UiBox[] => (node.kind === "box" ? [node, ...node.children.flatMap(boxesIn)] : []);
@@ -47,6 +49,17 @@ it.each([1, 3, 5])("keeps the words of an opened plate of %i rows off its rim", 
   const rows = Array.from({ length: count }, () => text("80/240", look.type.body, look.tone.ink));
   const { surface, clear } = drawPart(look, opened(rows, { tint: own, height: count * 24 }));
   expect(surface.textContent).toContain("80/240");
+  expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();
+  clear();
+});
+
+it.each([
+  ["warning", warning],
+  ["refusal", refusal],
+])("keeps a long %s inside its pill", (_, pillSaying) => {
+  const said = words.spire.commits("1,498 Knights", "2h 56m");
+  const { surface, clear } = drawPart(look, row([pillSaying(said)]));
+  expect(surface.textContent).toContain(said);
   expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();
   clear();
 });

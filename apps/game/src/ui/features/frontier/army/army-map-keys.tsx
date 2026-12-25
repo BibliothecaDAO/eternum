@@ -39,7 +39,7 @@ import { useArmyRefill } from "./army-refill";
 const POSITION_MODELS = ["TileOccupancy"] as const;
 const REFILL_WIDTH = 116;
 const ENTER = { width: 158, height: 44 } as const;
-const WARNING = { width: 248, height: 48 } as const;
+const WARNING = { width: 248, height: 54 } as const;
 
 export const ArmyMapKeys = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);

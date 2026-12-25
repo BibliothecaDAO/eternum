@@ -180,7 +180,7 @@ export const mapLabelOf = (look: UiLook) => {
     });
 
   const plateSaying = (words: string, ink: UiColor): UiBox =>
-    row([text(words, type.strong, ink, { lines: 2, align: "center" })], {
+    row([text(words, type.strong, ink, { lines: 2, align: "center", shrink: true })], {
       width: REFUSAL.width,
       pad: [6, REFUSAL.side, 6, REFUSAL.side],
       align: "center",
