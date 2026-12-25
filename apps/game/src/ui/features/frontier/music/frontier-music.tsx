@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
 import { configManager, DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { MusicRouter } from "@/audio";
@@ -37,7 +38,7 @@ const useFrontierMoment = (): FrontierMoment => {
         : null,
     [realm, now],
   );
-  const quest = useNativeSelection(DAILY_QUEST_MODELS, select);
+  const quest = useAsBeforeTheBlow(useNativeSelection(DAILY_QUEST_MODELS, select));
   const clock = rules ? dayClock(rules, now) : undefined;
   return {
     onMap: isMapView,

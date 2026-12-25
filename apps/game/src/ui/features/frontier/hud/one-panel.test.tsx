@@ -246,7 +246,7 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
 
   it("tells the loss only once the map has shown the army's fight, though the chain settled it before", async () => {
     const settle = orderGiven({ order: "attack", target: 9 });
-    const fightIsOver = holdFightFigures([ARMY, 9]);
+    const { letGo: fightIsOver } = holdFightFigures([ARMY, 9]);
     armyStands = false;
     await settle(APPLIED);
     expect(open()).not.toContain("army-lost");
@@ -257,7 +257,7 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
 
   it("keeps the loss off what the player picked while the fight was shown", async () => {
     const settle = orderGiven({ order: "attack", target: 9 });
-    const fightIsOver = holdFightFigures([ARMY, 9]);
+    const { letGo: fightIsOver } = holdFightFigures([ARMY, 9]);
     armyStands = false;
     await settle(APPLIED);
 

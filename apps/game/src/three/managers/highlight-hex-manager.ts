@@ -11,7 +11,7 @@ import { HIGHLIGHT_LAYER_PALETTES, resolveHighlightLayerPalette } from "./worldm
 import { LandEdgeLayer, type LandEdgeHex } from "./land-edge-layer";
 import { ReachEdgeLayer, type PlotMark, type ReachMark } from "./reach-edge-layer";
 
-const LESSON_LIGHT = { opacity: 0.45, scale: 0.88 };
+const LESSON_LIGHT = { opacity: 0.6, scale: 0.88 };
 const ROLLED_IN_TILES = 120;
 const ROLL_IN_SECONDS = 0.35;
 const FACE_STEPS = 4;

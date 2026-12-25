@@ -8,7 +8,7 @@ import { TROOP_NUMBER_HEIGHT } from "@/three/constants/army-constants";
 import type { FightLoss, FoughtTroops, TroopNumberPlace } from "@/three/managers/fx-manager";
 import type { Aim } from "@/three/managers/path-renderer";
 import type { ArmyData } from "@/three/types/common";
-import { takeFightHold } from "@/three/combat/fight-hold";
+import { letGoOfAllFights, takeFightHold } from "@/three/combat/fight-hold";
 
 import { type Vector3 } from "three";
 
@@ -151,6 +151,7 @@ export class WorldmapCombatPresentation {
     this.awaited.clear();
     for (const { player } of this.fights) player.breakOff();
     this.fights.clear();
+    letGoOfAllFights();
   }
 
   private beginAwaitedFights(deltaSeconds: number): void {

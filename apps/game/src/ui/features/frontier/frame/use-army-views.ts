@@ -30,9 +30,12 @@ const staminaKey = (explorerId: number): string => `stamina-${explorerId}`;
 export const useArmiesBeforeBlow = (armies: readonly DockArmy[]): readonly DockArmy[] => {
   const presses = useFightHoldStore((state) => state.presses);
   const shown = useRef(new Map<number, DockArmy>());
-  const kept = armies.map(
-    (army) =>
-      (presses.some(({ fighter }) => fighter === `${army.explorerId}`) && shown.current.get(army.explorerId)) || army,
+  const fighting = [...shown.current.values()].filter(({ explorerId }) =>
+    presses.some(({ fighter }) => fighter === `${explorerId}`),
+  );
+  const isFighting = new Set(fighting.map(({ explorerId }) => explorerId));
+  const kept = [...fighting, ...armies.filter(({ explorerId }) => !isFighting.has(explorerId))].toSorted(
+    (left, right) => left.number - right.number,
   );
   shown.current = new Map(kept.map((army) => [army.explorerId, army]));
   return useKept(kept, sameArmies);
@@ -129,7 +132,8 @@ export const useArmySlots = (
   if (!realm || realmId === null) return null;
   const own = actor !== null && BigInt(realm.owner) === BigInt(actor);
   const pick = openArmy ?? selectArmy;
-  const free = ordersAllowed ? openSlotsByStamina(openSlots ?? []) : [];
+  const held = new Set(armies.map(({ number }) => number));
+  const free = ordersAllowed ? openSlotsByStamina(openSlots ?? []).filter(({ number }) => !held.has(number)) : [];
   const openSlot = (slot: SlotStart, place: number): OpenSlotView => {
     const start = slotStart(slot);
     return {

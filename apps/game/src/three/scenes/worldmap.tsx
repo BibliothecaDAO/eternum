@@ -1233,6 +1233,7 @@ export default class WorldmapScene extends WarpTravel {
   private configureWorldmapRecoveryLifecycle(): void {
     this.visibilityChangeHandler = () => {
       if (document.visibilityState !== "visible") {
+        this.combatPresentationRuntime.breakOffFights();
         return;
       }
       this.visibilityManager?.forceUpdate();
@@ -1667,7 +1668,8 @@ export default class WorldmapScene extends WarpTravel {
   private registerBattleWorldUpdateSubscriptions(): void {
     this.addWorldUpdateSubscription(
       this.worldUpdateListener.BattleEvent.onBattleUpdate((update: BattleEventSystemUpdate) => {
-        if (this.isShown()) this.combatPresentationRuntime.replayIndexed(update);
+        if (this.isShown() && document.visibilityState === "visible")
+          this.combatPresentationRuntime.replayIndexed(update);
         const { attackerId, defenderId } = update.battleData;
         if (attackerId && defenderId) {
           this.addCombatRelationship(attackerId, defenderId);

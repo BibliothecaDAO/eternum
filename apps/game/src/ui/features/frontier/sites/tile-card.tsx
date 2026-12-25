@@ -199,22 +199,23 @@ export const sendAttackOrder = async ({
   targetId: number;
   send: () => Promise<object>;
 }) => {
-  let releaseFigures: (() => void) | undefined;
+  let figures: ReturnType<typeof holdFightFigures> | undefined;
   try {
     await sendOnce("army", armyId, { order: "attack", target: defenderId }, () => {
-      releaseFigures = holdFightFigures([armyId, defenderId]);
+      figures = holdFightFigures([armyId, defenderId]);
       fightIsSent();
       playUnitCommandSound("attack");
       return send();
     });
+    figures?.chainSettled();
   } catch (error) {
     fightWasNotSent({
       armyId,
       targetId: defenderId,
       line: extractReadableErrorMessage(error, words.attackNotSent),
     });
-    if (!releaseFigures) return;
-    releaseFigures();
+    if (!figures) return;
+    figures.letGo();
     toast.failed(error, words.attackNotSent);
   }
 };

@@ -137,7 +137,7 @@ export const useOrderSettledReturnsToTheArmy = (
       if (!from || (!applied && from.keepCardOnFailure) || !stillStands(from.pick)) return;
       const { returnTo, showLoss } = now.current.ways;
       if (returnTo(Number(key)) || from.order !== "attack") return;
-      onceFightIsShown(Number(key), () => {
+      onceFightIsShown([Number(key)], () => {
         if (stillStands(from.pick)) showLoss();
       });
     });

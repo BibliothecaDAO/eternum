@@ -204,7 +204,7 @@ describe("HighlightHexManager teach highlight", () => {
     const { geometry, material } = teachMesh(scene) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
     expect(drawnHexes(manager, "teach")).toEqual(["4,7@0.88"]);
     expect(new THREE.Color().fromBufferAttribute(geometry.getAttribute("color"), 0).getHex()).toBe(violet);
-    expect(material.opacity).toBeCloseTo(0.45, 5);
+    expect(material.opacity).toBeCloseTo(0.6, 5);
 
     const edges = scene.getObjectByName("reach-edges") as THREE.Mesh;
     expect(new THREE.Color().fromBufferAttribute(edges.geometry.getAttribute("color"), 0).getHex()).toBe(violet);

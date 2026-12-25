@@ -1,3 +1,4 @@
+import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -296,7 +297,7 @@ function useOpeningReading(
     },
     [rules, realm, reached, openedSurface, playerAddress, questOpen, pickedId, seen, showing, confirmed, canEvaluate],
   );
-  return useTickSelection(OPENING_MODELS, select);
+  return useAsBeforeTheBlow(useTickSelection(OPENING_MODELS, select));
 }
 
 function readOpeningStep(

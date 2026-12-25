@@ -1,4 +1,5 @@
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { useAsBeforeTheBlow } from "@/hooks/use-as-before-the-blow";
 import type { HudLook } from "@/three/ui/hud-look";
 import { words } from "@/ui/design-system/kit/words";
 import { DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
@@ -24,7 +25,7 @@ export const useQuestView = (realm: NativeRows["Structure"] | null, look: HudLoo
       realm ? (readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), blockTimestamp) ?? null) : null,
     [realm],
   );
-  const today = useTickSelection(DAILY_QUEST_MODELS, select);
+  const today = useAsBeforeTheBlow(useTickSelection(DAILY_QUEST_MODELS, select));
   if (!today) return null;
   const reading = today.reading.known;
   const face = reading ? dayQuestFace(reading.quest.id) : null;
