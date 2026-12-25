@@ -52,6 +52,8 @@ import { useSelectionCard } from "./frontier-selection-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
 import { words } from "@/ui/design-system/kit/words";
 import { deepSpireScenario } from "@/lab/game/deep-scenario";
+import { accountItemHeld } from "@/lab/game/shop-scenario";
+import { armySpent } from "@/lab/game/spire-scenario";
 import { wire } from "@/testing/frontier/facts";
 import { researchedFact, spireLoreFact } from "@/ui/features/frontier/research/research-fixture";
 import { SPIRE_ARMY, SPIRE_DAY_NOW, discoveredSpireDay, spireDay as spireFixture } from "./spire-fixture";
@@ -272,29 +274,6 @@ describe("a realm's spire, from the player's path", () => {
 });
 
 describe("discovered expedition Spires", () => {
-  it("stands one key for a tired army beside its Spire: Enter, and no Refill beside it", () => {
-    const { store } = discoveredSpireDay(0);
-    const { troops, ...army } = store.require("ExplorerTroops", { game_id: 1, explorer_id: ARMY });
-    const tired = { ...army, troops: { ...troops, stamina: { ...troops.stamina, amount: 0n } } };
-    store.applyFacts([
-      ...sellingFragments(store),
-      {
-        model: "AccountItem",
-        key: "0x17e0",
-        value: { game_id: 1, account: "0x111", item_kind: "StaminaRefill", count: 5 },
-      },
-      { model: "ExplorerTroops", key: store.wireKeyOf("ExplorerTroops", army), value: tired },
-    ] as never);
-    const hud = renderHud(store);
-    try {
-      act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
-      const keys = [...hud.host.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
-      expect(keys).toEqual([words.spire.enterLayer("Veil")]);
-    } finally {
-      hud.unmount();
-    }
-  });
-
   it.each([0, 1] as const)("offers only the next layer from a discovered layer %i Spire", async (depth) => {
     const { store, spire, rules } = discoveredSpireDay(depth);
     const portal = store.get("TileOccupancy", { game_id: 1, alt: false, ...spire })!;
@@ -411,10 +390,32 @@ it("keeps the way down closed until the Aspect's Deep Shadow of the day is beate
     expect(hud.depths()).toEqual(closed);
     act(() => store.applyFacts([{ model: "DeepShadow", key, value: wire(beaten) }]));
     expect(hud.depths()).toEqual([{ depth: layerName(3), line: words.deep.wayDownOpen, enabled: true }]);
+  } finally {
+    hud.unmount();
+  }
+});
+
+it("stands one key at a tired army beside its Spire: Enter while the way is open, its Refill while it is closed", () => {
+  const { store, startsAt } = deepSpireScenario("grown");
+  const { tick_config } = store.require("SliceRules", { game_id: 1 });
+  const now = startsAt + Number(tick_config.armies_tick_in_seconds);
+  setBlockTimestampSource(() => now);
+  useBlockTimestampStore.setState({ currentBlockTimestamp: now, currentDefaultTick: now });
+  const { amount } = store.require("RealmSlot", { game_id: 1, structure_id: 7, slot: 0 }).stamina;
+  const beaten = store.require("DeepShadow", { game_id: 1, aspect: 1, day: 1n });
+  const key = store.wireKeyOf("DeepShadow", beaten)!;
+  store.applyFacts([
+    ...sellingFragments(store),
+    accountItemHeld("0x111", "StaminaRefill", 5),
+    armySpent(store, BigInt(ARMY), amount, now),
+  ] as never);
+  const hud = renderHud(store);
+  const keys = () => [...hud.host.querySelectorAll("button")].map((button) => button.textContent);
+  try {
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
-    expect(hud.key()?.dataset.spireDepth).toBe(layerName(3));
+    expect(keys()).toEqual([words.spire.enterLayer(layerName(3))]);
     act(() => store.applyFacts([{ model: "DeepShadow", key, value: wire({ ...beaten, beaten: false }) }]));
-    expect(hud.key()).toBeNull();
+    expect(keys()).toEqual([words.shop.itemShort("StaminaRefill", 5)]);
   } finally {
     hud.unmount();
   }
