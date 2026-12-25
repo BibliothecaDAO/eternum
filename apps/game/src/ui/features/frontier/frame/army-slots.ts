@@ -13,7 +13,7 @@ import type { ArmyView, DrainView, NamedMark, OpenSlotView, SlotView } from "./a
 import { art, part } from "./frame-marks";
 
 const TOKEN_PORTRAIT = 40;
-const SLOT_BAR = { width: 72, height: 4 } as const;
+const UNDER_COUNT = 2;
 const LINE_SIDE = 8;
 const DRAIN_AT = -26;
 const FIGURE_OVERLAP = 5;
@@ -24,6 +24,8 @@ const LINE = {
 const KEPT_OATH = 18;
 
 const lineOf = ({ phone }: HudLook) => (phone ? LINE.phone : LINE.computer);
+
+const staminaTop = (look: HudLook): number => lineOf(look).countAt + look.type.strong.line + UNDER_COUNT;
 
 const figureSizeIn = (bar: number): number => bar + 2 * FIGURE_OVERLAP;
 
@@ -135,7 +137,7 @@ const armyEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
               kitOf(look).mapLabel.overPicture(slot.troops),
               row([{ ...staminaBar(slot.stamina, look, "good", lineOf(look).bar), grow: 1 }], { width: bar }),
             ],
-            { width: bar, gap: 2, align: "center", offset: [0, lineOf(look).countAt] },
+            { width: bar, gap: UNDER_COUNT, align: "center", offset: [0, lineOf(look).countAt] },
           ),
           slot.drain && { ...drainMark(look, slot.drain), offset: [0, DRAIN_AT] },
           slot.ethereal !== undefined && layerMark(look, slot.ethereal),
@@ -150,6 +152,8 @@ const armyEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
 const openEntry = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
   const { type, tone } = look;
   const { plus, height } = lineOf(look);
+  const bar = width - 2 * LINE_SIDE;
+  const barTop = staminaTop(look);
   const isOnItsWay = slot.filling !== undefined;
   const sign = isOnItsWay
     ? row([text("…", type.heading, tone.gold)], { height: plus, align: "center" })
@@ -174,15 +178,22 @@ const openEntry = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
     face: slot.lit && !isOnItsWay ? "primary" : "cell",
     width,
     height,
-    align: "center",
-    justify: "center",
+    pad: [0, LINE_SIDE, 0, LINE_SIDE],
     body: [
-      sign,
-      text(words.deployWord, type.labelStrong, tone.ink, { lines: 1 }),
-      row([showsStart && { ...staminaBar(slot.stamina, look, "good", SLOT_BAR.height), grow: 1 }], {
-        width: Math.min(SLOT_BAR.width, width - 2 * LINE_SIDE),
-        height: SLOT_BAR.height,
-      }),
+      stack(
+        [
+          column([sign, text(words.deployWord, type.labelStrong, tone.ink, { lines: 1 })], {
+            width: bar,
+            align: "center",
+            offset: [0, barTop - plus - type.labelStrong.line],
+          }),
+          showsStart && {
+            ...row([{ ...staminaBar(slot.stamina, look, "good", lineOf(look).bar), grow: 1 }], { width: bar }),
+            offset: [0, barTop],
+          },
+        ],
+        { width: bar, height },
+      ),
     ],
   });
 };
