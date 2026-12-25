@@ -11,6 +11,7 @@ import * as appScreens from "@/three/app-screen";
 import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { settleGraphics } from "@/three/render-profile";
 import { words } from "@/ui/design-system/kit/words";
+import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 
 import { gatePlace } from "./gate";
 import { homePlace } from "./home";
@@ -33,10 +34,10 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-it("waits for Home on the drawn mist, not on the opening screen, after a match its link opened before the gate stood", async () => {
+it("keeps the first screen of a phone's link until the match stands, draws and builds nothing meanwhile, and waits for Home on the mist after it", async () => {
   const standPlace = vi.fn<(stands: boolean) => void>();
   const covered = vi.fn<() => void>();
-  vi.spyOn(appScreens, "openAppScreen").mockImplementation(async () => {
+  const opensScreen = vi.spyOn(appScreens, "openAppScreen").mockImplementation(async () => {
     settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true });
     const screen = appScreen([]);
     screen.interface.renderCovered = covered;
@@ -46,26 +47,16 @@ it("waits for Home on the drawn mist, not on the opening screen, after a match i
   const loadsHome = vi.spyOn(homePlace, "load").mockImplementation(neverLoaded);
   const places = { [GATE]: <Match />, "/": <PlacePage name="home" /> };
   const { page } = await openLauncherPage(places, { at: GATE, width: 390 });
-  await vi.waitFor(() => expect(loadsGate).toHaveBeenCalled());
+  await vi.waitFor(() => expect(opensScreen).toHaveBeenCalled());
+  await act(nextFrameOrTimeout);
   expect(document.documentElement.dataset.bootCover).toBe("opening");
-  expect(loadsHome).not.toHaveBeenCalled();
+  expect([covered, loadsGate, loadsHome].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 0]);
   await act(async () => openMatchGate());
+  await vi.waitFor(() => expect(document.documentElement.dataset.bootCover).toBeUndefined());
   await act(async () => exitMatch());
   await vi.waitFor(() => expect(loadsHome).toHaveBeenCalled());
   await vi.waitFor(() => expect(covered).toHaveBeenCalled());
   expect(standPlace.mock.lastCall).toEqual([true]);
   expect(document.documentElement.dataset.bootCover).toBeUndefined();
   expect(page.textContent!.toLowerCase()).toContain(words.launcherVictory.home.toLowerCase());
-});
-
-it("waits on the drawn mist and builds no gate on a phone that links shaders one at a time, once the launcher has opened", async () => {
-  settleGraphics({ look: BACKEND_LOOKS["webgl2-fallback"], compilesShadersSynchronously: true, isPhone: true });
-  const loadsGate = vi.spyOn(gatePlace, "load").mockImplementation(neverLoaded);
-  useStandingPlace.setState({ opened: true });
-  const { page } = await openLauncherPage({ [GATE]: <Match /> }, { at: GATE, width: 390 });
-  await vi.waitFor(() =>
-    expect(useStandingPlace.getState()).toMatchObject({ wanted: "gate", standing: null, drawn: true }),
-  );
-  expect(loadsGate).not.toHaveBeenCalled();
-  expect(page.textContent!.toLowerCase()).toContain(words.doorway.entering.toLowerCase());
 });

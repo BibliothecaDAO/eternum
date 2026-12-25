@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { NavigationType, useNavigate, useNavigationType } from "react-router-dom";
 
-import { useMonotonicLoadingProgress } from "@/game-entry/loading-progress";
 import type { PlaceScreen } from "@/three/launcher/place";
 import { leavePageOnEscape } from "@/utils/page-layers";
 
 import { enterPlace, type PlaceName, useStandingPlace } from "./standing";
+import { usePercentReached } from "./use-percent-reached";
 import { usePlaceView } from "./use-place-view";
 import { waitScreen } from "./wait-screen";
 import { useIsWindowOpen } from "./windows/open-windows";
@@ -27,12 +27,6 @@ const useIsLong = (name: PlaceName): boolean => {
     return () => window.clearTimeout(timer);
   }, [name]);
   return long === name;
-};
-
-const usePercentReached = (name: PlaceName): number => {
-  const placeShare = useStandingPlace((state) => state.share);
-  const matchPercent = useMonotonicLoadingProgress();
-  return name === "gate" ? matchPercent : Math.floor(placeShare * 100);
 };
 
 export const PlaceWait = ({ name }: { name: PlaceName }) => {

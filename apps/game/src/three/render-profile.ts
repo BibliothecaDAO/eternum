@@ -96,6 +96,10 @@ export function placesHeld(): number {
   return drawsOnAPhone() ? PLACES_HELD.phone : PLACES_HELD.computer;
 }
 
+export function buildsTheGate(): boolean {
+  return !drawsOnAPhone();
+}
+
 export function drawsOnAPhone(): boolean {
   if (!settled) throw new Error("The device is asked what it holds before the renderer chose its backend");
   return settled.device.isPhone;

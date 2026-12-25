@@ -20,10 +20,12 @@ import {
   endTravelTo,
   enterPlace,
   leavePlaces,
+  liftFirstScreenOffTheGate,
   type PlaceName,
   prepareNeighbours,
   useStandingPlace,
 } from "./standing";
+import { useIsWindowOpen } from "./windows/open-windows";
 
 const VIEWS: Record<PlaceName, ComponentType> = {
   home: HomeView,
@@ -56,7 +58,8 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
   const troubled = useStandingPlace((state) => state.trouble !== null);
   const View = shown && VIEWS[shown];
   useBootDocumentState(shown !== null || waits || troubled ? "app-ready" : null);
-  useOpeningCover();
+  const underWindow = useIsWindowOpen();
+  useOpeningCover(name);
   useLayoutEffect(() => {
     return dropStandingPlace;
   }, []);
@@ -67,6 +70,9 @@ export const PlacePage = ({ name }: { name: PlaceName }) => {
     void enterPlace(name);
     return leavePlaces;
   }, [name]);
+  useEffect(() => {
+    if (name === "gate" && underWindow) liftFirstScreenOffTheGate();
+  }, [name, underWindow]);
   useEffect(() => {
     if (stands) prepareNeighbours(name);
   }, [stands, name]);

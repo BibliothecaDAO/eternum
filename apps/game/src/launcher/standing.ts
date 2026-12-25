@@ -150,8 +150,10 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
     if (!isWanted()) return;
-    if (name === "gate" && useStandingPlace.getState().opened && !walker.buildsWhileAMatchLoads)
-      return await waitInTheMist(walker, isWanted);
+    if (name === "gate" && !walker.buildsTheGate) {
+      if (useStandingPlace.getState().opened) await waitInTheMist(walker, isWanted);
+      return;
+    }
     if (others) await prepareOpening(walker, name, others, isWanted);
     if (!isWanted()) return;
     const place = await walker.goTo(files, {
@@ -176,8 +178,18 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
 
 async function waitInTheMist(walker: Launcher, isWanted: () => boolean): Promise<void> {
   await walker.waitInTheMist();
-  if (isWanted()) useStandingPlace.setState({ standing: null, drawn: true });
+  if (isWanted()) useStandingPlace.setState({ standing: null, drawn: true, opened: true });
 }
+
+export const liftFirstScreenOffTheGate = (): void => {
+  const isWanted = () => isAskedFor("gate");
+  void launcher
+    ?.then(async (walker) => {
+      if (isWanted() && !walker.buildsTheGate && !useStandingPlace.getState().opened)
+        await waitInTheMist(walker, isWanted);
+    })
+    .catch(() => undefined);
+};
 
 async function reportOpenedWith(walker: Launcher): Promise<void> {
   const loaded = await Promise.allSettled(

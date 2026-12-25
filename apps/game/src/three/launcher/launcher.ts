@@ -4,12 +4,11 @@ import type { HexPosition } from "@bibliothecadao/types";
 
 import { HUD_QUERIES } from "@/tokens";
 import type { AppScreen } from "@/three/app-screen";
-import { compilesSlowlyOnAPhone } from "@/three/graphics-preferences";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import { runRaceLoop } from "@/three/race/race-backend";
 import PHONE_GRAPHICS_BUDGET from "@/three/phone-graphics-budget.json";
-import { drawsOnAPhone, placesHeld, settledGraphics } from "@/three/render-profile";
+import { buildsTheGate, drawsOnAPhone, placesHeld, settledGraphics } from "@/three/render-profile";
 import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { pageOpenedAfter } from "@/utils/page-navigation";
@@ -100,9 +99,8 @@ export class Launcher {
     return (heldMb["as the mist lifts over a match"] + (unpacksToBc7 ? bc7AddsMb : 0)) * MB;
   }
 
-  get buildsWhileAMatchLoads(): boolean {
-    const device = settledGraphics()?.device;
-    return !device || !compilesSlowlyOnAPhone(device);
+  get buildsTheGate(): boolean {
+    return buildsTheGate();
   }
 
   get lastMatchWasOverBudget(): boolean {
@@ -163,9 +161,12 @@ export class Launcher {
   }
 
   async waitInTheMist(): Promise<void> {
+    const liftsTheFirstScreen = !this.hasOpened;
+    this.hasOpened = true;
     this.turn += 1;
     this.goal = null;
     await this.closeMist();
+    if (liftsTheFirstScreen) await this.screen.interface.nextPaint();
   }
 
   async leavePlace(): Promise<void> {

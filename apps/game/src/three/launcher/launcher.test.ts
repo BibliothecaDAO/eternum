@@ -475,3 +475,20 @@ it("keeps the first place covered until everything it shows is drawn, and waits 
   expect(stood).toEqual([home.scene, shop.scene]);
   launcher.leaveLand();
 });
+
+it("draws the mist before the first screen lifts onto it", async () => {
+  settleOn("phone");
+  const screen = appScreen([]);
+  let paint = () => {};
+  screen.interface.nextPaint = () => new Promise((painted) => (paint = painted));
+  const launcher = new Launcher(screen, "/emblem.png");
+  const order: string[] = [];
+  screen.interface.renderCovered = () => void order.push("mist");
+  const lifted = launcher.waitInTheMist().then(() => order.push("lifted"));
+  await vi.waitFor(() => expect(order[0]).toBe("mist"));
+  expect(order).not.toContain("lifted");
+  paint();
+  await lifted;
+  expect(order.at(-1)).toBe("lifted");
+  launcher.pause();
+});
