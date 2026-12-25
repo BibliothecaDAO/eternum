@@ -36,24 +36,42 @@ import { createStoneMaterial } from "./procgen-finish";
 
 const CAMP_KIT_PREFIX = "procedural:camp:";
 
-const CAMP_BUILDERS = {
-  occupied: buildOccupiedCamp,
-  freed: buildFreedCamp,
-} as const satisfies Record<CampStyle, (parts: CampParts) => void>;
+interface CampMight {
+  readonly stakes: number;
+  readonly stakeRise: number;
+  readonly ribPairs: number;
+  readonly towers: number;
+  readonly pennants: number;
+  readonly warGear: boolean;
+}
 
-const CAMP_KIT = createProceduralKitRegistry(CAMP_KIT_PREFIX, Object.keys(CAMP_BUILDERS) as CampStyle[], createCampKit);
+const CAMP_MIGHTS = {
+  "ring-1": { stakes: 11, stakeRise: 0.75, ribPairs: 0, towers: 0, pennants: 0, warGear: false },
+  "ring-2": { stakes: 22, stakeRise: 1, ribPairs: 0, towers: 0, pennants: 1, warGear: true },
+  "ring-3": { stakes: 22, stakeRise: 1.4, ribPairs: 0, towers: 1, pennants: 2, warGear: true },
+  dark: { stakes: 26, stakeRise: 1.8, ribPairs: 3, towers: 2, pennants: 3, warGear: true },
+} as const satisfies Record<string, CampMight>;
+
+type CampKind = keyof typeof CAMP_MIGHTS | "freed";
+
+const CAMP_KIT = createProceduralKitRegistry(
+  CAMP_KIT_PREFIX,
+  [...(Object.keys(CAMP_MIGHTS) as (keyof typeof CAMP_MIGHTS)[]), "freed"] satisfies CampKind[],
+  createCampKit,
+);
 
 export const CAMP_KIT_PATHS = CAMP_KIT.paths;
 
 const PALETTE = {
-  stakeBark: "#36271c",
-  stakeBarkDark: "#271c14",
+  stakeBark: "#5b4130",
+  stakeBarkDark: "#443023",
   stakeTip: "#cdb994",
   chainIron: "#383d42",
-  darkHide: "#332924",
-  darkHideShade: "#241d19",
+  darkHide: "#7d2c22",
+  darkHideShade: "#5c1f19",
   darkHideInside: "#1a1512",
   bone: "#cfc4ad",
+  bleachedBone: "#f3ead2",
   skullShade: "#a99e89",
   sootStone: "#464546",
   sootStoneDark: "#323133",
@@ -122,13 +140,14 @@ export function resolveProceduralCampKit(path: string): GLTF | null {
   return CAMP_KIT.resolve(path);
 }
 
-function createCampKit(kind: CampStyle): GLTF {
+function createCampKit(kind: CampKind): GLTF {
   const parts: CampParts = { body: [], glow: [], cloth: [], smoke: [], anchors: [] };
-  CAMP_BUILDERS[kind](parts);
-  return assembleCampGltf(kind, parts);
+  if (kind === "freed") buildFreedCamp(parts);
+  else buildOccupiedCamp(parts, CAMP_MIGHTS[kind]);
+  return assembleCampGltf(kind, kind === "freed" ? "freed" : "occupied", parts);
 }
 
-function assembleCampGltf(kind: CampStyle, parts: CampParts): GLTF {
+function assembleCampGltf(kind: CampKind, style: CampStyle, parts: CampParts): GLTF {
   const scene = new Group();
   scene.name = `camp-${kind}`;
 
@@ -146,7 +165,7 @@ function assembleCampGltf(kind: CampStyle, parts: CampParts): GLTF {
   bodyMesh.name = `${scene.name}:body`;
   scene.add(bodyMesh);
 
-  const glowMesh = new Mesh(glowGeometry, createCampGlowMaterial(kind));
+  const glowMesh = new Mesh(glowGeometry, createCampGlowMaterial(style));
   glowMesh.name = `${scene.name}:glow`;
   scene.add(glowMesh);
 
@@ -170,16 +189,27 @@ function assembleCampGltf(kind: CampStyle, parts: CampParts): GLTF {
   return wrapProceduralGltf(scene);
 }
 
-function buildOccupiedCamp(parts: CampParts): void {
-  addOccupiedPalisade(parts.body);
+const PENNANT_POLES = [
+  [0.54, -0.44, 1.06],
+  [-0.3, -0.66, 1.16],
+  [0.14, -0.72, 1.3],
+] as const;
+const TOWER_PLACES = [-0.56, 0.56] as const;
+
+function buildOccupiedCamp(parts: CampParts, might: CampMight): void {
+  addOccupiedPalisade(parts.body, might);
   addOccupiedGateBraziers(parts);
   addOccupiedHideTent(parts.body, 0.36, -0.32, -0.68);
-  addOccupiedTrophyRack(parts.body, -0.38, -0.3, 0.58);
   addOccupiedFirepit(parts, -0.46, 0.29);
   addOccupiedCauldronTripod(parts.body, -0.46, 0.29);
-  addOccupiedSpoils(parts.body);
-  addOccupiedWarDrum(parts.body, 0.46, 0.34);
-  addOccupiedWarPennant(parts, 0.54, -0.44, 1.06);
+  if (might.warGear) {
+    addOccupiedTrophyRack(parts.body, -0.38, -0.3, 0.58);
+    addOccupiedSpoils(parts.body);
+    addOccupiedWarDrum(parts.body, 0.46, 0.34);
+  }
+  for (const [x, z, height] of PENNANT_POLES.slice(0, might.pennants)) addOccupiedWarPennant(parts, x, z, height);
+  for (const x of TOWER_PLACES.slice(0, might.towers)) addOccupiedWatchtower(parts, x, -0.36);
+  for (let pair = 0; pair < might.ribPairs; pair++) addOccupiedRibs(parts.body, pair);
 }
 
 function buildFreedCamp(parts: CampParts): void {
@@ -196,8 +226,70 @@ function buildFreedCamp(parts: CampParts): void {
   addFreedAspectStandard(parts, 0.54, -0.44, 1.08);
 }
 
-function addOccupiedPalisade(body: SolidPart[]): void {
-  const stakeCount = 22;
+function addOccupiedWatchtower(parts: CampParts, cx: number, cz: number): void {
+  const deckY = 0.7;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      addTimber(
+        parts.body,
+        [cx + sx * 0.16, 0, cz + sz * 0.13],
+        [cx + sx * 0.11, deckY, cz + sz * 0.09],
+        0.02,
+        PALETTE.stakeBark,
+        5,
+      );
+      addTimber(
+        parts.body,
+        [cx + sx * 0.12, deckY, cz + sz * 0.1],
+        [cx + sx * 0.12, deckY + 0.13, cz + sz * 0.1],
+        0.014,
+        PALETTE.stakeTip,
+        4,
+      );
+    }
+    addTimber(
+      parts.body,
+      [cx - sx * 0.15, 0.14, cz + 0.12],
+      [cx + sx * 0.12, 0.54, cz + 0.1],
+      0.012,
+      PALETTE.stakeBarkDark,
+      4,
+    );
+  }
+  addBox(parts.body, 0.34, 0.04, 0.29, cx, deckY, cz, PALETTE.stakeBarkDark);
+  addBox(parts.body, 0.3, 0.07, 0.02, cx, deckY + 0.08, cz + 0.12, PALETTE.darkHide);
+  addCylinder(parts.body, 0.07, 0.045, 0.06, 7, cx, deckY + 0.06, cz, PALETTE.chainIron, true);
+  addGlowCone(parts.glow, cx, deckY + 0.08, cz, 0.06, 0.2, PALETTE.crimsonFlame, 1, 0.33 + cx);
+  addGlowCone(parts.glow, cx, deckY + 0.08, cz, 0.036, 0.25, PALETTE.emberCore, 1, 0.71 + cx);
+}
+
+function addOccupiedRibs(body: SolidPart[], pair: number): void {
+  const z = -0.5 + pair * 0.36;
+  const size = 1.08 - pair * 0.14;
+  const bends = [
+    [0.76, 0, 0.06],
+    [0.9, 0.42, 0.054],
+    [0.86, 0.82, 0.044],
+    [0.74, 1.04, 0.032],
+    [0.56, 1.18, 0.016],
+  ] as const;
+  for (const side of [-1, 1]) {
+    for (const [index, [x, y, radius]] of bends.slice(0, -1).entries()) {
+      const [nextX, nextY] = bends[index + 1]!;
+      addTimber(
+        body,
+        [side * x, y * size, z],
+        [side * nextX, nextY * size, z],
+        radius,
+        index === 0 ? PALETTE.bone : PALETTE.bleachedBone,
+        6,
+      );
+    }
+  }
+}
+
+function addOccupiedPalisade(body: SolidPart[], { stakes, stakeRise }: CampMight): void {
+  const stakeCount = stakes;
   const radiusX = 0.76;
   const radiusZ = 0.73;
   const points: Array<[number, number, number]> = [];
@@ -207,11 +299,12 @@ function addOccupiedPalisade(body: SolidPart[]): void {
     const jitter = Math.sin(i * 7.13) * 0.025;
     const x = Math.sin(angle) * (radiusX + jitter);
     const z = -Math.cos(angle) * (radiusZ + jitter);
-    const height = 0.42 + ((i * 5) % 4) * 0.05 + Math.sin(i * 3.7) * 0.03;
+    const rise = z > 0 ? Math.min(1, stakeRise) : stakeRise;
+    const height = (0.42 + ((i * 5) % 4) * 0.05 + Math.sin(i * 3.7) * 0.03) * rise;
     const tiltOut = 0.04 + (i % 3) * 0.02;
     const topX = x + Math.sin(angle) * height * tiltOut;
     const topZ = z - Math.cos(angle) * height * tiltOut;
-    addJaggedStake(body, x, z, topX, topZ, height, 0.029 + (i % 2) * 0.004, i);
+    addJaggedStake(body, x, z, topX, topZ, height, (0.029 + (i % 2) * 0.004) * Math.sqrt(rise), i);
     points.push([x, z, height]);
   }
   for (let i = 0; i < points.length - 1; i++) {

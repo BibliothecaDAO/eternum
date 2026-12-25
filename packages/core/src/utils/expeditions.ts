@@ -115,7 +115,7 @@ const siteDepth = (
   site: Pick<NativeRows["ExpeditionSite"], "game_id" | "row">,
 ): number => expeditionDepth({ spacing: siteSpacing(store, site.game_id) }, { y: site.row });
 
-const siteRing = (
+export const siteRing = (
   store: Pick<NativeFactStore, "require">,
   site: Pick<NativeRows["ExpeditionSite"], "game_id" | "col" | "row">,
 ): number => expeditionRing({ spacing: siteSpacing(store, site.game_id) }, site);

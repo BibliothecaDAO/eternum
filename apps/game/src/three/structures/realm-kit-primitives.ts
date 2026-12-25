@@ -24,6 +24,13 @@ export interface KitPart {
   readonly color: string;
 }
 
+export type MotionTag = readonly [number, number, number, number];
+
+export interface AnimatedKitPart extends KitPart {
+  readonly motion?: MotionTag;
+  readonly matte?: boolean;
+}
+
 export interface KitParts {
   readonly masonry: KitPart[];
   readonly glow: KitPart[];
@@ -36,6 +43,7 @@ export interface WallSegment {
 }
 
 export interface RealmKitParts extends KitParts {
+  readonly masonry: AnimatedKitPart[];
   readonly smokeAnchors: Array<readonly [number, number, number]>;
 }
 

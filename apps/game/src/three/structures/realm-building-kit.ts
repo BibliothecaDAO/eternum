@@ -17,7 +17,6 @@ import {
   addTrainingDummy,
   addWeaponRack,
   addWoodBarrel,
-  type AnimatedKitPart,
   type AnimatedKitParts,
   assembleAnimatedHearthBuildingGltf,
   clothMotion,
@@ -25,7 +24,7 @@ import {
   wheatMotion,
   windmillMotion,
 } from "./building-motion-material";
-import { beamBetween, cutStoneBlock, extrudedGable, piece } from "./realm-kit-primitives";
+import { beamBetween, cutStoneBlock, extrudedGable, piece, type AnimatedKitPart } from "./realm-kit-primitives";
 import { seededRandom } from "../utils/seeded-random";
 import { HEX_SIZE } from "../constants/scene-constants";
 import { VILLAGE_PATH_REACH } from "../terrain/village-lanes";

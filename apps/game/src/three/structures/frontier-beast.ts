@@ -2,12 +2,21 @@ import { isGuardedSite, siteKindOf, type SiteKind } from "@bibliothecadao/eternu
 import { StructureType } from "@bibliothecadao/types";
 import type { FrontierSpecies } from "@bibliothecadao/eternum";
 import { CAMP_KIT_PATHS } from "./camp-kit";
-import { RUIN_KIT_PATHS, RUIN_VARIANTS, ruinKitPath, type RuinVariant } from "./ruin-kit";
+import { RUIN_KIT_PATHS, ruinKitPath, type RuinVariant } from "./ruin-kit";
 import { modelPath } from "../utils/model-url";
 export { frontierBeast, type FrontierSpecies, type FrontierBeast } from "@bibliothecadao/eternum";
 
 export const FALLEN_REALM_RUIN_PATH = ruinKitPath(0);
-export const FRONTIER_CAMP_MODEL_PATH = CAMP_KIT_PATHS.occupied;
+export const FRONTIER_CAMP_MODEL_PATHS: readonly string[] = [
+  CAMP_KIT_PATHS["ring-1"],
+  CAMP_KIT_PATHS["ring-2"],
+  CAMP_KIT_PATHS["ring-3"],
+  CAMP_KIT_PATHS.dark,
+];
+export const campModelIndex = (ring: number): number => {
+  if (!FRONTIER_CAMP_MODEL_PATHS[ring - 1]) throw new Error(`No camp stands in ring ${ring}`);
+  return ring - 1;
+};
 export const SUPPLY_POST_MODEL_PATH = CAMP_KIT_PATHS.freed;
 
 const stragglerPath = (model: FrontierSpecies) => modelPath(`frontier/stragglers/${model}.glb`);
@@ -43,7 +52,6 @@ export const FRONTIER_BEAST_SPECIES = Object.keys(FRONTIER_BEASTS) as FrontierSp
 export const FALLEN_REALM_MODEL_PATHS = RUIN_KIT_PATHS;
 export const SITE_LANDMARK_MODEL_INDEX = 0;
 export const ruinVariantModelIndex = (variant: RuinVariant): number => variant;
-export const FALLEN_REALM_VARIANT_MODEL_INDICES: readonly number[] = RUIN_VARIANTS.map(ruinVariantModelIndex);
 
 export interface FrontierSiteComposition {
   readonly baseScale: number;

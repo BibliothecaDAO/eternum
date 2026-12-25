@@ -36,18 +36,19 @@ import { mapAnimationTime } from "../effects/endgame/state";
 import { createProcgenGlowMaterial, type ProcgenGlowOptions } from "./procgen-glow-material";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import type { RealmBuildingTier } from "./realm-building-kit";
-import { assembleKitGltf, asProceduralGltf, combineParts, type KitPart, piece } from "./realm-kit-primitives";
+import {
+  type AnimatedKitPart,
+  assembleKitGltf,
+  asProceduralGltf,
+  combineParts,
+  type KitPart,
+  type MotionTag,
+  piece,
+} from "./realm-kit-primitives";
 
-const ANIMATED_MASONRY_KEY = "eternum-procgen-building-motion-v1";
+const ANIMATED_MASONRY_KEY = "eternum-procgen-building-motion-v2";
 const TAU = 6.2831853;
 const PI = 3.1415926;
-
-type MotionTag = readonly [number, number, number, number];
-
-export interface AnimatedKitPart extends KitPart {
-  readonly motion?: MotionTag;
-  readonly matte?: boolean;
-}
 
 export interface AnimatedKitParts {
   readonly masonry: AnimatedKitPart[];
@@ -80,6 +81,7 @@ export const SHARED_PROP_PALETTE = {
   smokeShade: "#bab5ac",
 } as const;
 
+const STROLL = { pace: 0.35, stepRate: 7, stepHeight: 0.012 } as const;
 const CLOTH_SWAY = { x: 0.35, y: 0.16, z: 1 } as const;
 
 export function windmillMotion(pivotX: number, pivotY: number, speed = 1.35): MotionTag {
@@ -92,6 +94,10 @@ export function wheatMotion(amplitude: number, baseY = 0): MotionTag {
 
 export function clothMotion(anchorX: number, anchorZ: number, amplitude = 0.08): MotionTag {
   return [anchorX, anchorZ, amplitude, 3];
+}
+
+export function strollMotion(reachX: number, reachZ: number, phase: number): MotionTag {
+  return [reachX, reachZ, phase, -1];
 }
 
 function smokeMotion(originX: number, originY: number, originZ: number, phaseOffset: number): MotionTag {
@@ -342,12 +348,21 @@ function buildBuildingMotionPositionNode(): Node<"vec3"> {
   );
   const smokePos = smokeOrigin.add(p.sub(smokeOrigin).mul(smokeScale)).add(smokeDrift);
 
+  const strollClock = mapAnimationTime.mul(STROLL.pace).add(m.z.mul(TAU)).add(phase);
+  const strollShare = sin(strollClock);
+  const strollStep = sin(mapAnimationTime.mul(STROLL.stepRate).add(m.z.mul(TAU)))
+    .abs()
+    .mul(cos(strollClock).abs())
+    .mul(STROLL.stepHeight);
+  const strollPos = p.add(vec3(m.x.mul(strollShare), strollStep, m.y.mul(strollShare)));
+
+  const isStroll = mode.lessThan(-0.5);
   const isRotor = mode.greaterThan(0.5).and(mode.lessThan(1.5));
   const isWheat = mode.greaterThan(1.5).and(mode.lessThan(2.5));
   const isCloth = mode.greaterThan(2.5).and(mode.lessThan(3.5));
   const isSmoke = mode.greaterThan(3.5);
 
-  const withSmoke = select(isSmoke, smokePos, p);
+  const withSmoke = select(isSmoke, smokePos, select(isStroll, strollPos, p));
   const withCloth = select(isCloth, clothPos, withSmoke);
   const withWheat = select(isWheat, wheatPos, withCloth);
   return select(isRotor, windmillPos, withWheat) as unknown as Node<"vec3">;
@@ -369,7 +384,7 @@ function applyAnimatedMasonryBehavior(material: MeshStandardNodeMaterial): MeshS
   return material;
 }
 
-function createAnimatedBuildingMasonryMaterial(): MeshStandardNodeMaterial {
+export function createAnimatedBuildingMasonryMaterial(): MeshStandardNodeMaterial {
   return applyAnimatedMasonryBehavior(createProcgenMasonryMaterial(matteMask()));
 }
 
@@ -377,7 +392,7 @@ function matteMask(): Node<"float"> {
   return varying(attribute<"float">("aMatte", "float")).setInterpolation("flat");
 }
 
-function stampMotionAttribute(parts: readonly AnimatedKitPart[], rotateY: number): KitPart[] {
+export function stampMotionAttribute(parts: readonly AnimatedKitPart[], rotateY: number): KitPart[] {
   const c = Math.cos(rotateY);
   const s = Math.sin(rotateY);
   return parts.map(({ geometry, color, motion, matte }) => {
@@ -389,7 +404,7 @@ function stampMotionAttribute(parts: readonly AnimatedKitPart[], rotateY: number
         if (mw >= 0.5 && mw < 1.5) {
           mx *= c;
           mz *= c;
-        } else if (mw >= 2.5 && mw < 3.5) {
+        } else if (mw < 0 || (mw >= 2.5 && mw < 3.5)) {
           const rx = mx * c + my * s;
           const ry = -mx * s + my * c;
           mx = rx;

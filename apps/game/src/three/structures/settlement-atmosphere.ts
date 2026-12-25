@@ -171,7 +171,7 @@ export class SettlementAtmosphere {
 
   private createSmokeMaterial(instanced: boolean): MeshBasicNodeMaterial {
     const material = new MeshBasicNodeMaterial({
-      color: 0xdcd6cb,
+      color: 0xefe9dd,
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
@@ -181,18 +181,18 @@ export class SettlementAtmosphere {
     const basePhase = mapAnimationTime.mul(0.24).add(seed);
     const phase = (instanced ? basePhase.add(hash(instanceIndex)) : basePhase).fract();
     const radial = max(float(0.0001), uv().sub(0.5).length().mul(2).oneMinus().clamp(0, 1));
-    const edge = radial.pow(2);
+    const edge = radial.pow(1.3);
     const sway = mapAnimationTime.mul(1.1).add(seed.mul(6.283)).sin().mul(0.035).mul(phase);
     const active = positionLocal.dot(positionLocal).greaterThan(1e-6);
     const drifted = positionLocal.add(
       vec3(
         this.wind.x.mul(phase).mul(0.14).add(sway),
-        phase.mul(0.46).add(0.06),
+        phase.mul(0.7).add(0.06),
         this.wind.y.mul(phase).mul(0.14).add(sway.mul(0.7)),
       ),
     );
     material.positionNode = active.select(drifted, positionLocal);
-    material.opacityNode = edge.mul(phase.mul(Math.PI).sin()).mul(0.22);
+    material.opacityNode = edge.mul(phase.mul(Math.PI).sin()).mul(0.85);
     return material;
   }
 }
@@ -230,8 +230,8 @@ function buildEmitterGeometry(emitters: readonly Emitter[], effect: "motes" | "g
     tints: number[] = [],
     indices: number[] = [];
   for (const [index, emitter] of emitters.entries()) {
-    const count = effect === "glow" ? 2 : effect === "smoke" ? 4 : 8;
-    const radius = effect === "glow" ? (emitter.essence ? 0.15 : 0.11) : effect === "smoke" ? 0.045 : 0.005;
+    const count = effect === "glow" ? 2 : effect === "smoke" ? 6 : 8;
+    const radius = effect === "glow" ? (emitter.essence ? 0.15 : 0.11) : effect === "smoke" ? 0.16 : 0.005;
     const tint = emitter.essence ? [0.12, 1, 0.7] : [1, 0.35, 0.045];
     for (let particle = 0; particle < count; particle++) {
       const start = positions.length / 3;

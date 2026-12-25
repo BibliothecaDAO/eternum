@@ -30,13 +30,14 @@ import {
   varying,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
+import { createAnimatedBuildingMasonryMaterial, stampMotionAttribute, strollMotion } from "./building-motion-material";
 import {
+  type AnimatedKitPart,
   assembleRealmKit,
   beamBetween,
   cutStoneBlock,
   dressKitGltf,
   extrudedGable,
-  type KitPart,
   type KitParts,
   piece,
   REALM_KIT_LEVELS,
@@ -97,6 +98,9 @@ const BASE_PALETTE = {
   thatch: "#d3b579",
   thatchShade: "#b8965a",
   thatchRidge: "#9e7d47",
+  fence: "#a88358",
+  fenceShade: "#8c6a43",
+  skin: "#d9a67c",
   canvas: "#c26c44",
   canvasLight: "#e7d8bc",
   canvasShade: "#8c4328",
@@ -194,6 +198,7 @@ export function createBaseRealmKit(level: RealmLevels): GLTF {
 export function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
   const kit = emptyRealmKit();
   BASE_REALM_BUILDERS[level](kit);
+  stampMotionAttribute(kit.whole.masonry, 0);
   return {
     ...kit,
     perimeter: BASE_REALM_PERIMETER,
@@ -206,6 +211,9 @@ function dressBaseRealmKit(name: string, geometry: RealmKitGeometry): GLTF {
   if (geometry.smokeAnchors.length > 0) {
     gltf.scene.userData.smokeAnchors = geometry.smokeAnchors;
   }
+  const masonryMesh = gltf.scene.getObjectByName(`${name}:masonry`) as Mesh;
+  (masonryMesh.material as Material).dispose();
+  masonryMesh.material = createAnimatedBuildingMasonryMaterial();
   const glowMesh = gltf.scene.children.find(
     (child): child is Mesh => child instanceof Mesh && child.name.endsWith(":glow"),
   );
@@ -253,6 +261,13 @@ function buildSettlement(kit: RealmKitSides): void {
   addMarketStall(kit.keep, -0.38, 0.32, 0.28, BASE_PALETTE.canvas, BASE_PALETTE.canvasShade);
   addCampfireCourtyard(kit.keep, 0.04, 0.26);
   addCourtyardClutter(kit.keep, 0.46, 0.34);
+  addWallBanners(kit.keep, {
+    slots: [{ x: 0, y: 1.24, z: -0.36 }],
+    width: 0.3,
+    railColor: BASE_PALETTE.timber,
+    withPost: true,
+  });
+  addTownsfolk(kit.keep, 3);
 }
 
 function buildCity(kit: RealmKitSides): void {
@@ -280,6 +295,17 @@ function buildCity(kit: RealmKitSides): void {
   addCitySideHouse(kit.keep, 0.38, -0.06);
   addMarketStall(kit.keep, -0.34, 0.26, 0.18, BASE_PALETTE.canvas, BASE_PALETTE.canvasLight);
   addMarketStall(kit.keep, 0.36, 0.32, -0.22, BASE_PALETTE.canvasShade, BASE_PALETTE.canvas);
+  addChimney(kit.keep, 0.1, 1, -0.34);
+  addWallBanners(kit.keep, {
+    slots: [
+      { x: -0.56, y: 1.36, z: -0.3 },
+      { x: 0.52, y: 1.36, z: -0.34 },
+    ],
+    width: 0.27,
+    railColor: BASE_PALETTE.gold,
+    withPost: true,
+  });
+  addTownsfolk(kit.keep, 4);
 
   addWallBanners(kit.wall, {
     slots: [
@@ -330,6 +356,17 @@ function buildKingdom(kit: RealmKitSides): void {
   addCentralKeepHall(kit.keep);
   addBarbicanViaduct(kit.wall);
   addRearSlateHall(kit.keep);
+  addChimney(kit.keep, -0.02, 1.04, -0.36);
+  addWallBanners(kit.keep, {
+    slots: [
+      { x: -0.28, y: 1.24, z: 0.13 },
+      { x: 0.28, y: 1.0, z: 0.17 },
+      { x: 0, y: 0.86, z: 0.15 },
+    ],
+    width: 0.24,
+    railColor: BASE_PALETTE.goldBright,
+  });
+  addTownsfolk(kit.keep, 5);
 
   addWallBanners(kit.wall, {
     slots: [
@@ -363,6 +400,24 @@ function buildEmpire(kit: RealmKitSides): void {
   addImperialSpireTurret(kit.keep, -0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0.58, -0.14, 1.2);
   addImperialSpireTurret(kit.keep, 0, -0.58, 1.32);
+  addWallBanners(kit.keep, {
+    slots: [
+      { x: -0.58, y: 1.1, z: 0.03 },
+      { x: 0.58, y: 1.1, z: 0.03 },
+    ],
+    width: 0.24,
+    railColor: BASE_PALETTE.goldBright,
+  });
+  addWallBanners(kit.keep, {
+    slots: [
+      { x: -0.68, y: 0.74, z: 0.56 },
+      { x: 0.68, y: 0.74, z: 0.56 },
+    ],
+    width: 0.2,
+    railColor: BASE_PALETTE.goldBright,
+  });
+  addChimney(kit.keep, -0.36, 1.0, -0.42);
+  addTownsfolk(kit.keep, 6);
 
   addWallBanners(kit.wall, {
     slots: [
@@ -374,7 +429,40 @@ function buildEmpire(kit: RealmKitSides): void {
   });
 }
 
-function addTimberPalisade(parts: KitParts): void {
+function mattePiece(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0, yaw = 0): AnimatedKitPart {
+  return { ...piece(geometry, color, x, y, z, yaw), matte: true };
+}
+
+const TOWNSFOLK_ROBES = [
+  BASE_PALETTE.canvasLight,
+  BASE_PALETTE.canvas,
+  BASE_PALETTE.slateLight,
+  BASE_PALETTE.thatchShade,
+] as const;
+
+function addTownsfolk(parts: RealmKitParts, count: number): void {
+  for (let person = 0; person < count; person++) {
+    const lane = person % 2;
+    const x = -0.55 + (1.1 * (person + 0.5)) / count;
+    const z = 0.94 + lane * 0.08;
+    const motion = strollMotion(0.2 + lane * 0.06, 0.03, (person * 0.381966) % 1);
+    const addWorn = (geometry: BufferGeometry, color: string, y: number) =>
+      parts.masonry.push({ ...mattePiece(geometry, color, x, y, z), motion });
+    addWorn(new CylinderGeometry(0.02, 0.046, 0.14, 7), TOWNSFOLK_ROBES[person % TOWNSFOLK_ROBES.length]!, 0.07);
+    addWorn(new SphereGeometry(0.028, 7, 5), BASE_PALETTE.skin, 0.165);
+    addWorn(new ConeGeometry(0.036, 0.034, 7), BASE_PALETTE.timber, 0.196);
+  }
+}
+
+function addChimney(parts: RealmKitParts, x: number, y: number, z: number): void {
+  parts.masonry.push(
+    piece(cutStoneBlock(0.095, 0.26, 0.095), BASE_PALETTE.rubbleDark, x, y, z),
+    piece(cutStoneBlock(0.122, 0.034, 0.122), BASE_PALETTE.rubble, x, y + 0.14, z),
+  );
+  parts.smokeAnchors.push([x, y + 0.17, z]);
+}
+
+function addTimberPalisade(parts: RealmKitParts): void {
   for (let segIdx = 0; segIdx < POINTY_HEX_WALL_SEGMENTS.length; segIdx++) {
     const { from, to } = POINTY_HEX_WALL_SEGMENTS[segIdx]!;
     const dx = to[0] - from[0];
@@ -387,26 +475,26 @@ function addTimberPalisade(parts: KitParts): void {
       const sx = from[0] + dx * t;
       const sz = from[1] + dz * t;
       const height = 0.22 + ((i * 5 + segIdx * 3) % 4) * 0.02;
-      const color = (i + segIdx) % 2 === 0 ? BASE_PALETTE.timber : BASE_PALETTE.timberLight;
+      const color = (i + segIdx) % 2 === 0 ? BASE_PALETTE.fenceShade : BASE_PALETTE.fence;
       parts.masonry.push(
-        piece(new CylinderGeometry(0.025, 0.031, height, 6), color, sx, height / 2, sz),
-        piece(new ConeGeometry(0.025, 0.055, 6), BASE_PALETTE.timberDark, sx, height + 0.0275, sz),
+        mattePiece(new CylinderGeometry(0.025, 0.031, height, 6), color, sx, height / 2, sz),
+        mattePiece(new ConeGeometry(0.025, 0.055, 6), BASE_PALETTE.fenceShade, sx, height + 0.0275, sz),
       );
     }
     const mx = (from[0] + to[0]) / 2;
     const mz = (from[1] + to[1]) / 2;
     parts.masonry.push(
-      piece(new BoxGeometry(0.028, 0.026, length + 0.02), BASE_PALETTE.timberDark, mx, 0.08, mz, yaw),
-      piece(new BoxGeometry(0.028, 0.026, length + 0.02), BASE_PALETTE.timberDark, mx, 0.18, mz, yaw),
+      mattePiece(new BoxGeometry(0.028, 0.026, length + 0.02), BASE_PALETTE.fenceShade, mx, 0.08, mz, yaw),
+      mattePiece(new BoxGeometry(0.028, 0.026, length + 0.02), BASE_PALETTE.fenceShade, mx, 0.18, mz, yaw),
     );
   }
 }
 
-function addTimberGatePosts(parts: KitParts): void {
+function addTimberGatePosts(parts: RealmKitParts): void {
   for (const side of [-1, 1]) {
     parts.masonry.push(
-      piece(new CylinderGeometry(0.04, 0.048, 0.36, 7), BASE_PALETTE.timberDark, side * 0.22, 0.18, 0.68),
-      piece(new ConeGeometry(0.044, 0.06, 7), BASE_PALETTE.timber, side * 0.22, 0.39, 0.68),
+      mattePiece(new CylinderGeometry(0.04, 0.048, 0.36, 7), BASE_PALETTE.fenceShade, side * 0.22, 0.18, 0.68),
+      mattePiece(new ConeGeometry(0.044, 0.06, 7), BASE_PALETTE.fenceShade, side * 0.22, 0.39, 0.68),
     );
   }
 }
@@ -425,10 +513,19 @@ function addTimberCottage(
   },
 ): void {
   const { x, z, width, depth, wallHeight, roofHeight, yaw, hasPorch } = options;
-  const addLocal = (target: KitPart[], geometry: BufferGeometry, color: string, lx = 0, ly = 0, lz = 0, lyaw = 0) => {
+  const addLocal = (
+    target: AnimatedKitPart[],
+    geometry: BufferGeometry,
+    color: string,
+    lx = 0,
+    ly = 0,
+    lz = 0,
+    lyaw = 0,
+    matte = false,
+  ) => {
     geometry.rotateY(lyaw).translate(lx, ly, lz);
     geometry.rotateY(yaw).translate(x, 0, z);
-    target.push({ geometry, color });
+    target.push({ geometry, color, matte });
   };
   const toWorld = (lx: number, ly: number, lz: number): readonly [number, number, number] => {
     const cos = Math.cos(yaw);
@@ -538,6 +635,8 @@ function addTimberCottage(
       side * halfSpan * 0.48,
       wallHeight + roofHeight * 0.47,
       0,
+      0,
+      true,
     );
     for (let course = 0; course < 2; course++) {
       const frac = 0.25 + course * 0.38;
@@ -549,6 +648,8 @@ function addTimberCottage(
         side * halfSpan * (0.2 + frac * 0.72),
         wallHeight + roofHeight * (0.8 - frac * 0.62),
         0,
+        0,
+        true,
       );
     }
   }
@@ -559,6 +660,8 @@ function addTimberCottage(
     0,
     wallHeight + roofHeight,
     0,
+    0,
+    true,
   );
 
   addLocal(parts.masonry, new BoxGeometry(0.105, 0.165, 0.034), BASE_PALETTE.timber, 0, 0.085, depth / 2 + 0.008);
