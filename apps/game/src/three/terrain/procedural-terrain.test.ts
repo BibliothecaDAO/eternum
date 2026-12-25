@@ -13,7 +13,7 @@ import {
   Scene,
   type WebGLRenderer,
 } from "three";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEEP_SURFACE_CODE } from "./ethereal-depths";
 import { terrainHexToWorld } from "./terrain-coordinates";
@@ -24,6 +24,7 @@ import { ProceduralTerrain } from "./procedural-terrain";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import { LAYER_PROP_IDS } from "./terrain-prop-catalog";
 import { TerrainPropPools } from "./terrain-prop-pools";
+import { TerrainWildlife } from "./terrain-wildlife";
 import type { TerrainCellInput } from "./terrain-types";
 import { createTerrainPropCatalogFixture } from "./verification/terrain-prop-catalog-fixture";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
@@ -33,6 +34,27 @@ vi.mock("./terrain-prop-asset-cache", () => ({
 }));
 
 describe("ProceduralTerrain", () => {
+  const pictures = new Map<number, FrameRequestCallback>();
+  const drawNextPicture = () => {
+    const asked = [...pictures.values()];
+    pictures.clear();
+    asked.forEach((draw) => draw(0));
+  };
+
+  beforeEach(() => {
+    let asked = 0;
+    vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => {
+      pictures.set(++asked, draw);
+      return asked;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (picture: number) => pictures.delete(picture));
+  });
+
+  afterEach(() => {
+    pictures.clear();
+    vi.unstubAllGlobals();
+  });
+
   it("draws the Veil and Hollow on the layer ground, the Deep on its floor, and retains Eternum basalt", () => {
     const terrain = new ProceduralTerrain();
     const source = request(BiomeType.Ocean, false);
@@ -276,6 +298,29 @@ describe("ProceduralTerrain", () => {
     terrain.refreshPropOccupancy(() => false);
     expect(terrain.getPropStats().instances).toBe(page.propInstances.length);
     terrain.dispose();
+  });
+
+  it("tells the animals of a tile taken in the next picture, once for all the changes of this one", () => {
+    const terrain = new ProceduralTerrain();
+    terrain.present([prepareTerrainPage(forestRequest())]);
+    const told = vi.spyOn(TerrainWildlife.prototype, "sync");
+    const taken = forestRequest().cells[0]!;
+
+    terrain.refreshPropOccupancy(() => false);
+    terrain.refreshPropOccupancy((col, row) => col === taken.col && row === taken.row);
+    expect(told).not.toHaveBeenCalled();
+
+    drawNextPicture();
+    expect(told).toHaveBeenCalledOnce();
+    expect(told.mock.lastCall![0].filter(({ occupied }) => occupied)).toEqual([
+      expect.objectContaining({ col: taken.col, row: taken.row }),
+    ]);
+
+    terrain.refreshPropOccupancy(() => false);
+    terrain.dispose();
+    drawNextPicture();
+    expect(told).toHaveBeenCalledOnce();
+    told.mockRestore();
   });
 
   it("samples the presented surface and rejects use after disposal", () => {
