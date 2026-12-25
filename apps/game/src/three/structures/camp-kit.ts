@@ -167,7 +167,7 @@ function assembleCampGltf(kind: CampKind, style: CampStyle, parts: CampParts): G
   return wrapProceduralGltf(scene);
 }
 
-const CAMP_GROUND_REACH = 0.84;
+const CAMP_GROUND_REACH = 0.76;
 const PENNANT_POLES = [
   [0.54, -0.44, 1.06],
   [-0.3, -0.66, 1.16],

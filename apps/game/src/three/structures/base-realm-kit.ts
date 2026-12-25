@@ -447,7 +447,7 @@ function mattePiece(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0
   return piece(markMatte(geometry, 1), color, x, y, z, yaw);
 }
 
-const FLOOR_REACH = 0.86;
+const FLOOR_REACH = 0.78;
 const FLOOR_GATE_REACH = 0.14;
 const PAVING = { width: 0.17, depth: 0.13, joint: 0.014, top: 0.05 } as const;
 
@@ -462,7 +462,7 @@ function addPavedFloor(parts: KitParts, stones: readonly [string, string, string
     for (let column = -6; column <= 6; column++) {
       const x = (column + (row % 2 === 0 ? 0 : 0.5)) * width;
       const z = row * depth;
-      if (Math.hypot(x, z) > troddenEdge(Math.atan2(x, z), FLOOR_REACH, FLOOR_GATE_REACH) - 0.05) continue;
+      if (Math.hypot(x, z) > troddenEdge(Math.atan2(x, z), FLOOR_REACH, FLOOR_GATE_REACH)) continue;
       const slab = new PlaneGeometry(width - joint, depth - joint).rotateX(-Math.PI / 2);
       const stone = stones[Math.abs(row * 7 + column * 5) % stones.length]!;
       parts.masonry.push(mattePiece(slab, stone, x, top, z));
