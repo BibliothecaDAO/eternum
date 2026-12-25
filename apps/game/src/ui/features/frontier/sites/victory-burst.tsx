@@ -160,14 +160,18 @@ const standingInOpenMap = (
     x: keptBetween(at.x / scale - left! - width / 2, inset, open.width - width - inset),
     y: keptBetween(at.y / scale - top! - over, 0, open.height - height),
   };
-  const wordAt = isFirst ? wordInTheMiddle(sizeWithin(word, Infinity), facts.pageWidth / 2, top! + fallen.y) : null;
-  const raised = wordAt && wordAt.y - raiseOver(wordAt, units, scale) - top!;
-  const hasRoom = wordAt !== null && raised !== null && raised >= 0;
+  const rewardAt = { x: left! + fallen.x, y: top! + fallen.y, width, height };
+  const taken = [...units.map((unit) => onPage(unit, scale)), ...(isTold ? [rewardAt] : [])];
+  const wanted = wordInTheMiddle(sizeWithin(word, Infinity), facts.pageWidth / 2, rewardAt.y);
   return stack(
     [
       isTold && { ...reward, offset: [fallen.x, fallen.y] },
-      hasRoom && { ...word, element: isTold ? WORD_BESIDE_REWARD : word.element, offset: [wordAt.x - left!, raised] },
-      !hasRoom && !isTold && { ...word, offset: [fallen.x, fallen.y] },
+      isFirst && {
+        ...word,
+        element: isTold ? WORD_BESIDE_REWARD : word.element,
+        offset: [wanted.x - left!, freeHeight(wanted, taken, { top: top!, bottom: bottom! }) - top!],
+      },
+      !isFirst && !isTold && { ...word, offset: [fallen.x, fallen.y] },
     ],
     { ...open, offset: [left!, top!], clipped: true },
   );
@@ -185,16 +189,24 @@ const wordInTheMiddle = ({ width, height }: Size, middle: number, rewardTop: num
   height,
 });
 
-const raiseOver = (word: Rect, units: readonly Rect[], scale: number): number =>
-  units
-    .map(({ x, y, width, height }) => ({ x: x / scale, y: y / scale, width: width / scale, height: height / scale }))
-    .filter((unit) => unit.x < word.x + word.width && word.x < unit.x + unit.width)
-    .toSorted((one, other) => other.y - one.y)
-    .reduce((raise, unit) => {
-      const top = word.y - raise;
-      const isCrossed = top < unit.y + unit.height && unit.y < top + word.height;
-      return isCrossed ? word.y + word.height - unit.y : raise;
-    }, 0);
+const onPage = ({ x, y, width, height }: Rect, scale: number): Rect => ({
+  x: x / scale,
+  y: y / scale,
+  width: width / scale,
+  height: height / scale,
+});
+
+const freeHeight = (word: Rect, taken: readonly Rect[], { top, bottom }: { top: number; bottom: number }): number => {
+  const inItsWay = taken.filter((other) => other.x < word.x + word.width && word.x < other.x + other.width);
+  const isFree = (y: number) =>
+    y >= top &&
+    y + word.height <= bottom &&
+    inItsWay.every((other) => y + word.height <= other.y || other.y + other.height <= y);
+  const above = inItsWay.map((other) => other.y - word.height).filter((y) => y < word.y);
+  const below = [top, ...inItsWay.map((other) => other.y + other.height)].filter((y) => y > word.y);
+  const nearestFirst = [word.y, ...above.toSorted((a, b) => b - a), ...below.toSorted((a, b) => a - b)];
+  return nearestFirst.find(isFree) ?? top;
+};
 
 const keptBetween = (value: number, least: number, most: number): number => Math.max(least, Math.min(value, most));
 

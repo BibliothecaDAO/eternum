@@ -143,20 +143,28 @@ describe("beside the units on the map", () => {
     expect(wordOver([unitAt(usual.right + 5, usual.top)])).toEqual(usual);
   });
 
-  it("leaves the word out where no room is left over the units, the reward still over the fallen", () => {
-    const usual = wordOver([]);
-    const shown = burst(WOOD, [{ x: usual.centre, y: 10, width: 50, height: usual.top }])!;
-    expect(shownWord()).toBeNull();
-    expect(blockRect(shown).bottom).toBeCloseTo(AT.y - LIFT);
-    expect(shown.getAttribute("aria-label")).toContain(words.fightResult.victory);
-  });
+  const isClearOf = (
+    word: ReturnType<typeof blockRect>,
+    other: { x: number; y: number; width: number; height: number },
+  ) =>
+    word.right <= other.x ||
+    other.x + other.width <= word.left ||
+    word.bottom <= other.y ||
+    other.y + other.height <= word.top;
 
-  it("stands the word on the fallen where no room is left and no reward tells the win", () => {
-    const usual = blockRect(burst(clearOf(null))!);
-    const shown = burst(clearOf(null), [{ x: usual.centre, y: 10, width: 50, height: usual.top }])!;
-    const { top, bottom, centre } = blockRect(shown);
-    expect(shown.textContent).toBe(words.fightResult.victory);
-    expect([centre, (top + bottom) / 2]).toEqual([expect.closeTo(AT.x), expect.closeTo(AT.y)]);
+  it.each([
+    ["a reward", WOOD],
+    ["no reward", clearOf(null)],
+  ])("stands the word in the free middle below, where no room is left above, with %s", (_, clear) => {
+    const area = areaOf(burst(clear)!);
+    const wall = { x: 487, y: area.top, width: 50, height: AT.y - area.top };
+    const shown = burst(clear, [wall])!;
+    const word = blockRect(shownWord() ?? shown);
+    expect((shownWord() ?? shown).textContent).toBe(words.fightResult.victory);
+    expect(word.centre).toBeCloseTo(512);
+    expect(word.top).toBeCloseTo(AT.y);
+    expect(word.bottom).toBeLessThanOrEqual(area.bottom);
+    expect(isClearOf(word, wall)).toBe(true);
   });
 });
 
