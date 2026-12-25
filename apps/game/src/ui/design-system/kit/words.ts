@@ -219,7 +219,8 @@ const PRESEASON_WORDS = {
   },
   levelsLine: "Each level opens when that many players earn a ticket and adds its prizes. One account per person.",
   orderTitle: "Choose your Order",
-  orderLine: (aspect: string) => `Inside ${aspect}. Your Order is your Realm's name and crest.`,
+  orderLine: (aspect: string) =>
+    `Inside ${aspect}. Your Order is the sign on your castle and shields. It gives no bonus.`,
   playAs: (order: string) => `Play as ${order}`,
 } as const;
 /** The day-done card: "Day 12 done · Realm kept · Day 13 is open", and its one verb. */
