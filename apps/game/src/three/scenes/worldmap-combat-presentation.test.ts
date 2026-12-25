@@ -144,7 +144,7 @@ describe("WorldmapCombatPresentation", () => {
     expect(h.runtime.ownAttacks()).toEqual([]);
   });
 
-  it("tells each side's loss as the blow on it lands, the loss of a foe the fight leaves nothing of included", () => {
+  it("tells each side's loss as the blow on it lands, and lets both fighters go before it lets go of their counts", () => {
     const told: string[] = [];
     const placeOf = vi.fn((id: number) => (id === 1 ? { mine: true, at: new Vector3(1, 2, 3) } : undefined));
     const h = createHarness({
@@ -157,6 +157,10 @@ describe("WorldmapCombatPresentation", () => {
       },
     });
     h.armyManager.getArmy.mockImplementation(() => ({ tier: TroopTier.T1, category: TroopType.Knight }));
+    h.armyManager.combatFighter.mockImplementation((id) => ({
+      ...recordingFighter(`army ${id}`, []),
+      fightOver: () => told.push(`${id} let go`),
+    }));
     const { battleData } = battle(1, 2, 0, 0);
     const troops = (before: number, after: number) => ({
       before: before * RESOURCE_PRECISION,
@@ -171,7 +175,7 @@ describe("WorldmapCombatPresentation", () => {
     h.runtime.update(0.31);
     expect(told).toEqual(["foe 2 -233"]);
     h.runtime.update(2);
-    expect(told).toEqual(["foe 2 -233", "own 1 -78", "1 over", "2 over"]);
+    expect(told).toEqual(["foe 2 -233", "own 1 -78", "1 let go", "2 let go", "1 over", "2 over"]);
   });
 
   it("skips a battle whose attacker or defender stands nowhere on the map", () => {
