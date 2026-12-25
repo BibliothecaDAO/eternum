@@ -13,7 +13,7 @@ import { useCountGameOpen } from "@/shell/referrals/invite-ask";
 import { useClearPlace, useIsStandingPromptOpen } from "@/shell/standing-prompts";
 import { endedHomeArmies } from "../frontier-home";
 import { dayClock, dayToRecap, endedDay } from "../hud/day-clock";
-import { useIsMatchCalm } from "../hud/match-calm";
+import { useIsCalmOrWaitedFor, useIsMatchCalm } from "../hud/match-calm";
 import { useGloryHeld } from "../log/day-gains";
 import { useOwnActs, usePlayerDay } from "../log/player-day";
 import { useDayShare } from "./day-share-sheet";
@@ -96,11 +96,13 @@ export const DayDone = ({
   const endedDayNumber = ended?.day ?? null;
   const isCalm = useIsMatchCalm();
   const owed = (arrived && begunFor !== endedDayNumber) || (state === "shown" && summaryMissed);
+  const isDue = owed && phase === "day";
+  const mayBegin = useIsCalmOrWaitedFor(isDue);
   useEffect(() => {
-    if (!owed || phase !== "day" || !isCalm) return;
+    if (!isDue || !mayBegin) return;
     setBegunFor(endedDayNumber);
     begin("later");
-  }, [owed, phase, isCalm, begin, endedDayNumber]);
+  }, [isDue, mayBegin, begin, endedDayNumber]);
   // The day's end is gone through once the camera is on the realm's new site with no summary owed. Marked before, a
   // page booting again in the black would keep the old site and never move.
   const goneThrough = unseen && landReady && !summaryMissed ? ended.day : null;

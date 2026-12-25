@@ -2,7 +2,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { mistRolls, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { openOnMap } from "@/play/navigation/open-place";
-import { isMatchCalm } from "@/ui/features/frontier/hud/match-calm";
+import { isMatchCalm, LONGEST_WAIT_FOR_CALM_MS } from "@/ui/features/frontier/hud/match-calm";
 import {
   configManager,
   mapDay,
@@ -35,7 +35,6 @@ export interface DayTurnWorld {
 }
 
 const POLL_MS = 1_000;
-const LONGEST_WAIT_FOR_CALM_MS = 10_000;
 
 /**
  * The one place a Frontier day turns over: the realm moves to its new region, the map is re-projected, and the camera

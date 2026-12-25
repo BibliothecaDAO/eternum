@@ -816,6 +816,19 @@ describe("a device arriving in a new day", () => {
     expect(window.localStorage.getItem(MARK)).toBe("2");
   });
 
+  it("waits ten seconds at most for a picked army before it goes through the day it opened after", async () => {
+    herald.history = [];
+    pickAnArmy(81);
+    await openTheGameHere();
+    await seconds(9);
+    expect(phase()).toBe("day");
+    await seconds(1);
+    expect(phase()).toBe("nightfall");
+    await throughTheBlack();
+    expect(navigate.mock.calls).toEqual([[NEW_SITE]]);
+    expect(window.localStorage.getItem(MARK)).toBe("2");
+  });
+
   it("moves the camera onto the realm when the page boots again in the fall to black, before it moved", async () => {
     herald.history = [];
     await openTheGameHere();
