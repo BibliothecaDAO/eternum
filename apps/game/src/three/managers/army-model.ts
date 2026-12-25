@@ -94,6 +94,8 @@ export class ArmyModel {
   private readonly movingInstances: Map<number, MovementData> = new Map();
   private readonly instanceData: Map<number, ArmyInstanceData> = new Map();
   private readonly entityRings = new Map<number, Color>();
+  private stepsFromRest: ReadonlyMap<number, Vector3> = new Map();
+  private readonly markPosition = new Vector3();
   private readonly entityRelics: Map<number, readonly RelicKind[]> = new Map();
   private readonly banedEntities: Set<number> = new Set();
   private readonly matrixIndexOwners: Map<number, number> = new Map();
@@ -760,13 +762,30 @@ export class ArmyModel {
       this.signs.clear(slot);
       return;
     }
-    this.footMarks.place(slot, state.position, this.entityRings.get(state.entityId) ?? null);
+    const position = this.markPosition.copy(state.position);
+    const step = this.stepsFromRest.get(state.entityId);
+    if (step) position.add(step);
+    this.footMarks.place(slot, position, this.entityRings.get(state.entityId) ?? null);
     this.signs.place(
       slot,
-      state.position,
+      position,
       this.entityRelics.get(state.entityId) ?? NO_RELICS,
       this.banedEntities.has(state.entityId),
     );
+  }
+
+  private replaceMarks(entityId: number): void {
+    const state = this.instanceData.get(entityId);
+    if (state?.matrixIndex !== undefined) this.placeMarks(state.matrixIndex, state);
+  }
+
+  public standMarksWith(steps: ReadonlyMap<number, Vector3>): void {
+    const before = this.stepsFromRest;
+    this.stepsFromRest = steps;
+    steps.forEach((_step, entityId) => this.replaceMarks(entityId));
+    before.forEach((_step, entityId) => {
+      if (!steps.has(entityId)) this.replaceMarks(entityId);
+    });
   }
 
   public setEntityRing(entityId: number, ring: Color | null): void {
@@ -779,16 +798,14 @@ export class ArmyModel {
     if (shown.length === running.length && shown.every((kind, index) => kind === running[index])) return;
     if (running.length === 0) this.entityRelics.delete(entityId);
     else this.entityRelics.set(entityId, running);
-    const state = this.instanceData.get(entityId);
-    if (state?.matrixIndex !== undefined) this.placeMarks(state.matrixIndex, state);
+    this.replaceMarks(entityId);
   }
 
   public setEntityBaned(entityId: number, baned: boolean): void {
     if (this.banedEntities.has(entityId) === baned) return;
     if (baned) this.banedEntities.add(entityId);
     else this.banedEntities.delete(entityId);
-    const state = this.instanceData.get(entityId);
-    if (state?.matrixIndex !== undefined) this.placeMarks(state.matrixIndex, state);
+    this.replaceMarks(entityId);
   }
 
   private syncRenderableInstance(

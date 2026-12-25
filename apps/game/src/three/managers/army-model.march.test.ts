@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { BiomeType, TroopTier, TroopType } from "@bibliothecadao/types";
-import { Euler, Scene, Vector3 } from "three";
+import { Euler, type InstancedMesh, Matrix4, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { ArmyModel } from "./army-model";
@@ -12,8 +12,8 @@ const ARMY = 7;
 const GROUND = 0.03;
 const tile = (column: number) => new Vector3(column * Math.sqrt(3), GROUND, 0);
 
-const placedArmy = () => {
-  const model = new ArmyModel(new Scene(), () => BiomeType.Grassland);
+const placedArmy = (scene = new Scene()) => {
+  const model = new ArmyModel(scene, () => BiomeType.Grassland);
   model.updateInstance(ARMY, 0, tile(0), new Vector3(1, 1, 1), new Euler());
   return model;
 };
@@ -51,5 +51,22 @@ describe("a marching army", () => {
     expect(facing.x).toBe(0);
     expect(facing.z).toBe(0);
     expect(facing.y).toBeCloseTo(expectedYaw);
+  });
+
+  it("has its ring and shadow under its figure while it steps up to a foe, and on its tile once it is back", () => {
+    const scene = new Scene();
+    const model = placedArmy(scene);
+    const marks = scene.getObjectByName("army-foot-marks") as InstancedMesh;
+    const markX = () => {
+      const matrix = new Matrix4();
+      marks.getMatrixAt(0, matrix);
+      return new Vector3().setFromMatrixPosition(matrix).x;
+    };
+    model.standMarksWith(new Map([[ARMY, new Vector3(0.85, 0, 0)]]));
+    expect(markX()).toBeCloseTo(0.85);
+    model.updateInstance(ARMY, 0, tile(1), new Vector3(1, 1, 1), new Euler());
+    expect(markX()).toBeCloseTo(Math.sqrt(3) + 0.85);
+    model.standMarksWith(new Map());
+    expect(markX()).toBeCloseTo(Math.sqrt(3));
   });
 });

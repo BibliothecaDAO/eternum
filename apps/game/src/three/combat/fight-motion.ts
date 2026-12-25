@@ -15,9 +15,14 @@ export class FightMotion {
   private step: (StepIn & { age: number }) | null = null;
   private pushAge: number | null = null;
   private heldFor = 0;
+  private standsForward = 0;
 
   constructor(private readonly figure: Object3D) {
     this.parts = figure.children.map((part) => ({ part, restsAt: part.position.z }));
+  }
+
+  get forward(): number {
+    return this.standsForward;
   }
 
   stepIn(step: StepIn): void {
@@ -34,8 +39,9 @@ export class FightMotion {
     this.heldFor -= held;
     const runs = deltaSeconds - held;
     if (!this.step && this.pushAge === null) return runs;
-    const forward = STEP_IN * this.stepped(runs) - PUSHED_BACK * this.pushed(runs);
-    for (const { part, restsAt } of this.parts) part.position.z = restsAt + forward / this.figure.scale.z;
+    this.standsForward = STEP_IN * this.stepped(runs) - PUSHED_BACK * this.pushed(runs);
+    const inFigure = this.standsForward / this.figure.scale.z;
+    for (const { part, restsAt } of this.parts) part.position.z = restsAt + inFigure;
     return runs;
   }
 

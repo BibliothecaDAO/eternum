@@ -2189,6 +2189,7 @@ export class ArmyManager {
     if (!animationsPaused) this.updateAnimatedArmyPresentation(deltaTime);
     this.updateClipTroopArmies(animationContext);
     if (!animationsPaused) this.clipTroopArmyLayer.update(deltaTime);
+    this.armyModel.standMarksWith(this.clipTroopArmyLayer.stepsFromRest());
 
     this.updateVisibleArmyPresentation();
     this.syncArmyBoundsForMovementState();
