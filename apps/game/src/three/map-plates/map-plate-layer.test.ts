@@ -295,6 +295,23 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect([viewOf("structure:1"), label("structure:1").dataset.selected]).toEqual(["open", "true"]);
   });
 
+  it("rests a hovered camp under the top bar as one still token, frame after frame", () => {
+    const camp: StructurePlate = { ...realm, name: "Camp", named: false, beast: "Troll", icon: "camp" };
+    const withGuard = (count: number): StructurePlate => ({ ...camp, guards: [{ type: "knight", tier: 1, count }] });
+    const structures = layer.createScope("structure");
+    const labelPointUnderTheBar = new Vector3(0, 5.6, 0);
+    structures.setLabel({ entityId: 1, position: labelPointUnderTheBar, plate: withGuard(901) });
+    frame();
+    const atRest = placeOf("structure:1");
+    structures.setHover(1);
+    const seen = [900, 899, 898, 897].map((count) => {
+      structures.setLabel({ entityId: 1, position: labelPointUnderTheBar, plate: withGuard(count) });
+      frame();
+      return { view: viewOf("structure:1"), at: placeOf("structure:1") };
+    });
+    expect(seen).toEqual(seen.map(() => ({ view: "token", at: atRest })));
+  });
+
   it("keeps the hovered thing's plate closed while a victory is told, and opens it after", () => {
     const structures = layer.createScope("structure");
     structures.setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });

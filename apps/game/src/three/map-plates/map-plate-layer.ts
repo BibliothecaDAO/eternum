@@ -251,7 +251,7 @@ export class MapPlateLayer {
   private unitsOnScreenOf(pageWidth: number, pageHeight: number): UnitOnScreen[] {
     return this.onScreen(pageWidth, pageHeight).map(({ entry, x, y }) => {
       const { width, height } = this.faceOf(entry, "token").size;
-      if (!this.isTokenAtFeet(entry)) return { entry, rect: { x: x - width / 2, y: y - height, width, height } };
+      if (!standsAtFeet(entry.plate)) return { entry, rect: { x: x - width / 2, y: y - height, width, height } };
       const { foot, halfWidth, above } = this.standingOn(entry, pageWidth, pageHeight);
       const left = Math.min(x - width / 2, foot.x - halfWidth);
       const top = foot.y - above;
@@ -610,25 +610,22 @@ export class MapPlateLayer {
     );
   }
 
-  private isTokenAtFeet(entry: PlateEntry): boolean {
-    return standsAtFeet(entry.plate) && this.viewOf(entry) === "token";
-  }
-
   private feetOf({ position: { x, z } }: PlateEntry, height: number): number {
     this.point.set(x, 0, z + HEX_SIZE * UNIT_REACH).project(this.drawn);
     return ((1 - this.point.y) / 2) * height;
   }
 
-  private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number }[] {
-    const placed: { entry: PlateEntry; x: number; y: number }[] = [];
+  private onScreen(width: number, height: number): { entry: PlateEntry; x: number; y: number; top: number }[] {
+    const placed: { entry: PlateEntry; x: number; y: number; top: number }[] = [];
     for (const entry of this.entries.values()) {
       this.point.copy(entry.position).project(this.drawn);
       const x = ((this.point.x + 1) / 2) * width;
       const inFront = this.point.z < 1;
-      const y = this.isTokenAtFeet(entry)
+      const top = ((1 - this.point.y) / 2) * height;
+      const y = standsAtFeet(entry.plate)
         ? this.feetOf(entry, height) + this.faceOf(entry, "token").size.height + 1
-        : ((1 - this.point.y) / 2) * height;
-      if (inFront && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y });
+        : top;
+      if (inFront && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y, top });
     }
     return placed;
   }
@@ -645,11 +642,12 @@ export class MapPlateLayer {
   }
 
   private arrange(width: number, height: number): boolean {
-    const things: PlateThing[] = this.onScreen(width, height).map(({ entry, x, y }) => {
+    const things: PlateThing[] = this.onScreen(width, height).map(({ entry, x, y, top }) => {
       const asked = this.askedViewOf(entry);
       return {
         id: entry.key,
         at: { x, y },
+        opensAt: standsAtFeet(entry.plate) ? { x, y: top } : undefined,
         token: this.faceOf(entry, "token").size,
         opened: asked === "token" ? undefined : this.faceOf(entry, asked).size,
         priority: RELATION_PRIORITY[entry.plate.relation] + KIND_PRIORITY[entry.plate.kind],
