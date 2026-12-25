@@ -179,8 +179,8 @@ export const mapLabelOf = (look: UiLook) => {
       paint: { fill: withAlpha(tone.well, MESSAGE.fill), radius: MESSAGE.height / 2 },
     });
 
-  const refusal = (words: string): UiBox =>
-    row([text(words, type.strong, tone.bad, { lines: 2, align: "center" })], {
+  const plateSaying = (words: string, ink: UiColor): UiBox =>
+    row([text(words, type.strong, ink, { lines: 2, align: "center" })], {
       width: REFUSAL.width,
       pad: [6, REFUSAL.side, 6, REFUSAL.side],
       align: "center",
@@ -188,8 +188,12 @@ export const mapLabelOf = (look: UiLook) => {
       paint: { fill: withAlpha(tone.well, REFUSAL.fill), radius: REFUSAL.radius },
     });
 
+  const refusal = (words: string): UiBox => plateSaying(words, tone.bad);
+
+  const warning = (words: string): UiBox => plateSaying(words, tone.ink);
+
   const name = (words: string, tint: UiTint): UiNode =>
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
-  return { disc, tag, seat, opened, name, count, message, refusal, overPicture, pickedRim, crest };
+  return { disc, tag, seat, opened, name, count, message, refusal, warning, overPicture, pickedRim, crest };
 };

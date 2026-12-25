@@ -107,7 +107,7 @@ const enterButton = ({ depth }: SpireWay, { entering, enter }: OwnSpireView, loo
     kind: "primary",
     iconUrl: iconUrl(reachMark(depth)),
     busy: entering ? words.onItsWay : undefined,
-    spoken: `${words.spire.enter} ${layerName(depth)}`,
+    spoken: words.spire.enterLayer(layerName(depth)),
   });
 
 const failureNotice = ({ reason, refused }: ActionFailure, look: HudLook): UiBox =>

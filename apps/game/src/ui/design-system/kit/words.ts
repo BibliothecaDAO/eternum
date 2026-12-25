@@ -831,6 +831,8 @@ const SPIRE_WORDS = {
   enter: "Enter",
   /** The order on the spire's tile; its card then picks the Ethereal layer to enter. */
   order: "Enter the Spire",
+  enterLayer: (layer: string) => `Enter ${layer}`,
+  staysUntilDayEnd: "Stays until day end",
   foreign: "Another Realm's Spire",
   pickArmy: "Select an army beside the Spire",
   away: (army: string) => `${army} must be beside the Spire`,
