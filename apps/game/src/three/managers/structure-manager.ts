@@ -1973,10 +1973,10 @@ export class StructureManager {
     if (!fallsInFight) return standing;
     if (!standing) return this.fighterOfClearedSite(entityId, foe, troops);
     const site = this.resolveStructureInfoByEntityId(entityId);
-    return site ? this.holdSiteUntilItsBeastLies(site, standing) : standing;
+    return site ? this.holdSiteUntilItsFightIsOver(site, standing) : standing;
   }
 
-  private holdSiteUntilItsBeastLies(site: StructureInfo, beast: Fighter): Fighter {
+  private holdSiteUntilItsFightIsOver(site: StructureInfo, beast: Fighter): Fighter {
     this.sitesOfLastFights.set(site.entityId, site);
     const letGo = () => {
       if (this.sitesOfLastFights.get(site.entityId) !== site) return;
@@ -1985,13 +1985,7 @@ export class StructureManager {
       if (!this.isDestroyed) this.refreshStructurePresentation(site.entityId);
     };
     setTimeout(letGo, HELD_AT_MOST_SECONDS * 1000);
-    return {
-      ...beast,
-      fall: (rate) => {
-        beast.fall(rate);
-        setTimeout(letGo, (beast.timing.fallLiesAt / rate) * 1000);
-      },
-    };
+    return { ...beast, fightOver: letGo };
   }
 
   private fighterOfClearedSite(

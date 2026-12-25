@@ -643,13 +643,13 @@ describe("Frontier camp and Outpost models", () => {
   });
 });
 
-it("keeps a camp as it stood while its beast fights its last fight, and lets go of it once the beast lies, its fire going out", () => {
+it("keeps a camp as it stood while its beast fights its last fight, and lets go of it as that fight is over, its fire going out", () => {
   vi.useFakeTimers();
   const { store, site } = campBeside();
   placeSite(store);
   const projection = new WorldSpatialProjection({ store });
   projection.start();
-  const beast = { fall: vi.fn(), timing: { fallLiesAt: 1.2 } };
+  const beast = { fall: vi.fn() };
   const unmount = vi.fn();
   const removed = vi.fn();
   const lights = new GroundLights();
@@ -687,11 +687,11 @@ it("keeps a camp as it stood while its beast fights its last fight, and lets go 
 
   fighter.fall(2);
   expect(beast.fall).toHaveBeenCalledWith(2);
-  vi.advanceTimersByTime(590);
+  vi.advanceTimersByTime(2_000);
   expect(unmount).not.toHaveBeenCalled();
   lights.burnDown(0.25);
   expect(firelight()).toBe(burning);
-  vi.advanceTimersByTime(20);
+  fighter.fightOver!();
   expect(manager.resolveStructureInfoByEntityId(SITE)).toBeUndefined();
   expect(unmount).toHaveBeenCalledWith(SITE);
   expect(removed).toHaveBeenCalledWith(SITE);

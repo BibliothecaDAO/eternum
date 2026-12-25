@@ -179,6 +179,7 @@ export interface Fighter {
   struck(isGreat: boolean): void;
   flinch(rate: number): void;
   fall(rate: number): void;
+  fightOver?(): void;
 }
 
 export class FightPlayer {

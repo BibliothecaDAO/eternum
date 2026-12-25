@@ -168,6 +168,8 @@ export class WorldmapCombatPresentation {
       ownAttack: ownAttack && { ...ownAttack, isStriking: true },
       player,
       end: () => {
+        fighters.attacker.fightOver?.();
+        fighters.defender.fightOver?.();
         losses.attacker?.over();
         losses.defender?.over();
         attackerDefeat?.show();
