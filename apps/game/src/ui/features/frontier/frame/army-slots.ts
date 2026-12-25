@@ -16,8 +16,7 @@ const TOKEN_PORTRAIT = 40;
 const UNDER_COUNT = 2;
 const LINE_SLACK = 2;
 const LINE_SIDE = 8;
-const DRAIN = { height: 20, side: 3, top: -26 } as const;
-const HEAD_HALF_SHARE = 0.2;
+const DRAIN = { height: 20, side: 3 } as const;
 const FIGURE_OVERLAP = 5;
 const LINE = {
   phone: { entry: 72, height: 48, figureFoot: 38, rim: 42, countAt: 12, bar: 5, plus: 20 },
@@ -31,9 +30,10 @@ const staminaTop = (look: HudLook): number => lineOf(look).countAt + look.type.s
 
 const figureSizeIn = (bar: number): number => bar + 2 * FIGURE_OVERLAP;
 
-export const armyFiguresRise = (look: HudLook): number => {
+export const armyFiguresRise = (look: HudLook, slots: readonly SlotView[]): number => {
   const { entry, figureFoot } = lineOf(look);
-  return figureSizeIn(entry - 2 * LINE_SIDE) - figureFoot;
+  const isPoisonTold = slots.some((slot) => slot.kind === "army" && slot.drain);
+  return figureSizeIn(entry - 2 * LINE_SIDE) - figureFoot + (isPoisonTold ? DRAIN.height : 0);
 };
 
 const STANDS_OUT = { "data-stands-out": "" } as const;
@@ -76,16 +76,19 @@ const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
   element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },
 });
 
-const drainMark = (look: HudLook, drain: DrainView, bar: number): UiBox => ({
-  ...kitOf(look).mapLabel.tag([text(drain.figure, look.type.label, look.tone.poison, { lines: 1 })], {
+const drainMark = (look: HudLook, drain: DrainView, bar: number): UiBox => {
+  const plate = kitOf(look).mapLabel.tag([text(drain.figure, look.type.label, look.tone.poison, { lines: 1 })], {
     tint: look.tone.poison,
     height: DRAIN.height,
     plate: "dark",
     sidePad: DRAIN.side,
-  }),
-  ...toldDrain(drain),
-  offset: [Math.ceil(bar / 2 + figureSizeIn(bar) * HEAD_HALF_SHARE), DRAIN.top],
-});
+  });
+  return row([{ ...plate, ...toldDrain(drain) }], {
+    width: bar,
+    justify: "center",
+    offset: [0, lineOf(look).figureFoot - figureSizeIn(bar) - DRAIN.height],
+  });
+};
 
 const lineFigure = (look: HudLook, { icon, side, number }: ArmyView, bar: number): UiBox => {
   if (icon === undefined || !isArmyFace(icon)) {

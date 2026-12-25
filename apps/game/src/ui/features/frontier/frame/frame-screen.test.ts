@@ -10,7 +10,7 @@ import { layerName } from "@bibliothecadao/types";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
 import { dayClock } from "../hud/day-clock";
-import { armyLine, armyRow } from "./army-slots";
+import { armyFiguresRise, armyLine, armyRow } from "./army-slots";
 import type { ArmyView, OpenSlotView, SlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
@@ -79,6 +79,7 @@ const desktop: FrameView = {
   partIn: (name) => (name === "minimap" ? { build: () => standing(words.hud.minimap, MINIMAP_HEIGHT) } : null),
   coveredByWeb: false,
   picked: "nothing",
+  armiesRise: armyFiguresRise(look, []),
   groups: {
     ...EMPTY,
     boons: () => standing(BOONS, BOONS_HEIGHT),
@@ -107,6 +108,8 @@ const pageTop = (element: HTMLElement | null): number =>
 
 const pageLeft = (element: HTMLElement | null): number =>
   element?.style.position === "absolute" ? parseFloat(element.style.left || "0") + pageLeft(element.parentElement) : 0;
+
+const HEAD_HALF = 0.17;
 
 const boxOf = (part: HTMLElement) => {
   const [left, top] = [pageLeft(part), pageTop(part)];
@@ -351,21 +354,39 @@ describe("the phone's armies", () => {
     expect(onItsWay!.textContent).toContain("…");
   });
 
-  it.each([344, 374])("tells each army's poison clear of the next army's sign on a row %i wide", (width) => {
+  it.each([
+    [344, 1],
+    [344, 4],
+    [344, 5],
+    [344, 6],
+    [374, 5],
+    [374, 6],
+  ])("tells each army's poison on the page and off every head, on a row %i wide with %i armies", (width, count) => {
     const phoneLook = hudLook("frontier", true);
-    const drain = { line: words.deep.poisonPanel(300, "1m", "4m"), figure: words.deep.poisonToken(300) };
-    const armies = [1, 2, 3, 4, 5, 6].map((id) => ({ ...army(id), drain, icon: armyFaceMeaning(ARMY_FACES[0]!) }));
+    const drain = { line: words.deep.poisonPanel(2_000, "1m", "4m"), figure: words.deep.poisonToken(2_000) };
+    const armies = Array.from({ length: count }, (_, at) => ({
+      ...army(at + 1),
+      drain,
+      icon: armyFaceMeaning(ARMY_FACES[0]!),
+    }));
     const drawn = drawPart(phoneLook, armyRow(phoneLook, armies, width));
     clear = drawn.clear;
     const plates = [...drawn.surface.querySelectorAll<HTMLElement>("[data-poison]")].map(boxOf);
-    const figures = [...drawn.surface.querySelectorAll<HTMLElement>("[data-stands-out]:not([data-poison])")].map(boxOf);
-    expect(plates).toHaveLength(6);
-    nonEmpty(plates).forEach((plate, at) => {
-      const middle = (figures[at]!.left + figures[at]!.right) / 2;
-      const next = figures[at + 1];
-      expect(plate.left).toBeGreaterThan(middle);
-      if (next) expect(plate.right).toBeLessThan((next.left + next.right) / 2);
-    });
+    const heads = [...drawn.surface.querySelectorAll<HTMLElement>("[data-stands-out]:not([data-poison])")]
+      .map(boxOf)
+      .map(({ left, right, top }) => {
+        const [middle, half] = [(left + right) / 2, (right - left) * HEAD_HALF];
+        return { left: middle - half, right: middle + half, top };
+      });
+    expect([plates.length, heads.length]).toEqual([count, count]);
+    for (const plate of nonEmpty(plates)) {
+      expect(plate.left).toBeGreaterThanOrEqual(0);
+      expect(plate.right).toBeLessThanOrEqual(width);
+      const covered = heads.filter(
+        (head) => plate.left < head.right && plate.right > head.left && plate.foot > head.top,
+      );
+      expect(covered).toEqual([]);
+    }
   });
 
   it("stay on the page under the open list of layers, each with the whole figure its poison costs it", () => {
@@ -433,15 +454,16 @@ it.each([
   (form, width, height) => {
     const phoneLook = hudLook("frontier", true);
     const drain = { line: words.deep.poisonPanel(300, "1m", "4m"), figure: words.deep.poisonToken(300) };
+    const poisoned = { ...army(1), drain, icon: armyFaceMeaning(ARMY_FACES[0]!) };
     const phone: FrameView = {
       ...desktop,
       form,
       partIn: () => null,
+      armiesRise: armyFiguresRise(phoneLook, [poisoned]),
       groups: {
         ...EMPTY,
         places: () => standing("places", 62),
-        armies: (space) =>
-          armyRow(phoneLook, [{ ...army(1), drain, icon: armyFaceMeaning(ARMY_FACES[0]!) }], space.width),
+        armies: (space) => armyRow(phoneLook, [poisoned], space.width),
         tray: () => standing("order", 60),
       },
     };
