@@ -54,6 +54,7 @@ const payHome = (
   if (!counter) return;
   flyToBankedCounter({
     resourceId,
+    amount: paid,
     counter,
     from,
     count: payoutSprites(paid),
