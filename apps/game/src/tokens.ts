@@ -104,6 +104,12 @@ export const SHELL_COLORS: Palette = {
   shade: "#000000",
 };
 
+export const MIST_COLORS = {
+  ground: "#1c0e38",
+  sky: ["#2c1754", "#45277a 38%", "#2f1a5a 66%", "#170b30"],
+  well: ["#221e2c", "#0d0a15"],
+} as const;
+
 export const STAMINA_SEGMENT = 30;
 
 export const MAP_GROUND_LINE = "#1f130a";

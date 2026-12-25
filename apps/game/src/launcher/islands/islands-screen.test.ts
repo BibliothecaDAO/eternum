@@ -10,7 +10,7 @@ import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { words } from "@/ui/design-system/kit/words";
+import { PLACE_BAR, words } from "@/ui/design-system/kit/words";
 
 import { type IslandGame, type IslandsFacts, islandsScreen } from "./islands-screen";
 
@@ -122,7 +122,7 @@ it("shows only that it loads while its games are read: no island, no game, no bu
   expect(saying(words.app.enter)).toBeUndefined();
   expect(surface.textContent).not.toContain(CLOSED);
   expect([...surface.querySelectorAll("nav a, [role=navigation] a")].map((door) => door.getAttribute("href"))).toEqual(
-    (["skins", "shop", "season", "about"] as const).map((door) => WAYS.doors[door].href),
+    [...PLACE_BAR.before, ...PLACE_BAR.after.phone].map((door) => WAYS.doors[door].href),
   );
 });
 

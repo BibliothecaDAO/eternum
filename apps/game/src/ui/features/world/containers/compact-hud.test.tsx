@@ -25,6 +25,7 @@ vi.mock("@/ui/features/world/hud/out-of-game", () => ({
   OutOfGameLine: () => (viewer.outOfGame ? <p>{words.outOfGame}</p> : null),
 }));
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -33,6 +34,12 @@ import { InGame } from "@/testing/in-game";
 import { installLabGame } from "../../../../testing/frontier/fixture-game";
 import { CompactHud } from "./compact-hud";
 import { words } from "@/ui/design-system/kit/words";
+
+const Hud = ({ lane }: Parameters<typeof CompactHud>[0]) => (
+  <QueryClientProvider client={new QueryClient()}>
+    <CompactHud lane={lane} />
+  </QueryClientProvider>
+);
 
 let host: HTMLDivElement;
 let root: Root;
@@ -49,7 +56,7 @@ beforeEach(() => {
   act(() =>
     root.render(
       <InGame store={installLabGame("blitz", false)}>
-        <CompactHud lane="portrait" />
+        <Hud lane="portrait" />
       </InGame>,
     ),
   );
@@ -118,7 +125,7 @@ it.each(["portrait", "landscape"] as const)("leads from a finished match to its 
             path="/g/:chain/:game/*"
             element={
               <InGame store={installLabGame("blitz", true)}>
-                <CompactHud lane={lane} />
+                <Hud lane={lane} />
               </InGame>
             }
           />

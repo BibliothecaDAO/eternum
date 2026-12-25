@@ -3215,11 +3215,17 @@ const BAR_SIDES = {
   before: ["skins", "shop"],
   after: { phone: ["season", "chat"], desktop: ["season", "about"] },
 } as const;
-export const PLACE_BAR = BAR_SIDES;
+const barInOrder = (size: keyof typeof BAR_SIDES.after) =>
+  [...BAR_SIDES.before, "play", ...BAR_SIDES.after[size]] as const;
+export const PLACE_BAR = {
+  ...BAR_SIDES,
+  inOrder: { phone: barInOrder("phone"), desktop: barInOrder("desktop") },
+} as const;
 export type PlaceDoorName =
   | (typeof BAR_SIDES.before)[number]
   | (typeof BAR_SIDES.after)[keyof typeof BAR_SIDES.after][number];
-const PLACE_BAR_WORDS: Record<PlaceDoorName, string> = {
+const PLACE_BAR_WORDS: Record<PlaceDoorName | "play", string> = {
+  play: WORDS.play,
   skins: LAUNCHER_HOME_WORDS.skins,
   season: WORDS.season,
   shop: WORDS.shop,

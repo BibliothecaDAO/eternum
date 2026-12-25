@@ -196,6 +196,7 @@ import {
 } from "@/testing/launcher-page";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
+import { useMomentOffers } from "@/shell/shop/open-moment-packs";
 import { words } from "@/ui/design-system/kit/words";
 import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet, StandInStarknetProvider } from "@/ui/modules/identity/test-wallet.test-support";
@@ -317,6 +318,7 @@ const pricesFragments = () =>
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
 
 beforeEach(() => {
+  player.account = "0xa1";
   directoryGames.games = [LIVE_GAME];
   vi.spyOn(identityClient, "shopPaymentMethods").mockImplementation(async () => paymentMethods.read);
   vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
@@ -433,12 +435,16 @@ it.each<[string, Partial<MomentRows>, string[]]>([
   expect(boon?.textContent?.includes(words.shop.closesWithBoon) ?? false).toBe(opened.includes("Boon"));
 });
 
-const ShopDoor = () => <output data-marked={useHasNewOffer(LIVE_GAME as unknown as DirectoryGame)} />;
+const ShopDoor = () => (
+  <output
+    data-marked={useHasNewOffer(LIVE_GAME as unknown as DirectoryGame)}
+    data-read={useMomentOffers(GAME).data !== undefined}
+  />
+);
 const isShopMarked = async (moments: Partial<MomentRows>) => {
-  const answered = playerWith(moments);
+  playerWith(moments);
   const { page, leave } = await openLauncherPage({ "/": <ShopDoor /> }, { at: "/", land: false });
-  await settled(() => expect(answered).toContain("PackClaimed"));
-  await act(async () => {});
+  await settled(() => expect(page.querySelector("[data-read=true]")).not.toBeNull());
   const marked = page.querySelector<HTMLElement>("[data-marked]")!.dataset.marked === "true";
   await leave();
   return marked;
@@ -459,7 +465,6 @@ it("marks the Shop from the moment a pack opens until the player has seen it the
   expect(await isShopMarked({ ...city, bossBeaten: true })).toBe(true);
   player.account = "0xb2";
   expect(await isShopMarked(city)).toBe(true);
-  player.account = "0xa1";
 });
 
 it.each<[string, Partial<MomentRows>]>([

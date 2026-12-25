@@ -125,7 +125,8 @@ const allLayersAnd = listAnd(
 );
 const buildGroupsList = listAnd(Object.values(words.buildGroups));
 const settingsQualitiesOr = listOr(Object.values(words.settings.qualities));
-const appPlacesAnd = listAnd(PLACE_BAR.inOrder.map((place) => words.placeBar[place]));
+const placesOnBar = (places: readonly (keyof typeof words.placeBar)[]) =>
+  listAnd(places.map((place) => words.placeBar[place]));
 const allPayTokens = listOr(Object.values(MAINNET_TOKENS).map((token) => token.symbol));
 const LAYERSWAP_NETWORK_NAMES = {
   BASE_MAINNET: "Base",
@@ -806,7 +807,10 @@ export const FRONTIER = {
     qualitiesOr: settingsQualitiesOr,
   },
   app: {
-    placesAnd: appPlacesAnd,
+    phonePlacesAnd: placesOnBar(PLACE_BAR.inOrder.phone),
+    computerPlacesAnd: placesOnBar(PLACE_BAR.inOrder.desktop),
+    chat: words.placeBar.chat,
+    about: words.placeBar.about,
     skins: words.launcherHome.skins,
     greatHall: words.hall.title,
     friends: words.hall.tabs.friends,

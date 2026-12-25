@@ -53,7 +53,7 @@ const SHEEN_ON_COLOUR: Stops = [
 ];
 const LIGHT = { color: "#ffeec2", width: 3, blur: 12, out: 2.5 } as const;
 const COLOURED: readonly TileFace[] = ["red", "green", "blue", "gold"];
-const VIOLET: Stops = [
+export const VIOLET: Stops = [
   [0, "#b98bff"],
   [0.3, "#8a4df0"],
   [0.7, "#5a22b8"],
@@ -85,14 +85,13 @@ const RIM_OVER: Partial<Record<SkinState, string>> = {
 };
 const PRESSED_DOWN = 2;
 const GLOWS: Partial<Record<SkinState, number>> = { hover: 1.7, pressed: 0.5 };
-const LINES = { usual: "rgba(214,176,106,.3)", lit: "rgba(230,207,255,.55)" } as const;
+export const TILE_LINES = { usual: "rgba(214,176,106,.3)", lit: "rgba(230,207,255,.55)" } as const;
 const MASK = { metal: "#ff0000", face: "#00ff00" } as const;
 
 const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
 const shorter = ({ width, height }: Size): number => Math.min(width, height);
 
-export const tileCorner = (size: Size): number =>
-  within(Math.round(shorter(size) * CORNER.share), CORNER.least, CORNER.most);
+const tileCorner = (size: Size): number => within(Math.round(shorter(size) * CORNER.share), CORNER.least, CORNER.most);
 export const tileRim = (size: Size): number => within(shorter(size) * RIM.share, RIM.least, RIM.most);
 const isSliced = ({ face }: UiTile): boolean => face === "window" || face === "well";
 
@@ -104,7 +103,7 @@ export const tileDrawnSize = (tile: UiTile, { width, height }: Size): Size =>
 
 export const tileSlice = (tile: UiTile, side: number): number => tileMargin(tile) + Math.min(side, SLICED_MOST) * SLICE;
 
-export function tilePath(pen: Pen, { width, height }: Size, inset = 0): void {
+function tilePath(pen: Pen, { width, height }: Size, inset = 0): void {
   const cut = Math.max(1, tileCorner({ width, height }) - inset * CUT_BY_INSET);
   const [left, top, right, foot] = [inset, inset, width - inset, height - inset];
   pen.beginPath();
@@ -243,7 +242,7 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   if (shorter(size) > LINE.over) {
     tilePath(pen, size, rim + LINE.in);
     pen.lineWidth = LINE.width;
-    pen.strokeStyle = isLit ? LINES.lit : LINES.usual;
+    pen.strokeStyle = isLit ? TILE_LINES.lit : TILE_LINES.usual;
     pen.stroke();
   }
   if (crossed) drawCross(pen, size);

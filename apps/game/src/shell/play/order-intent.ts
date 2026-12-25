@@ -3,9 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
 
-import type { DirectoryGame } from "../herald";
-import { seasonPlayerHome } from "../season";
-
 export const orderIntentKey = (owner: string | null) => ["orderIntent", owner] as const;
 
 export const registeredPlayers = (members: OrderIntent["members"]) =>
@@ -21,6 +18,3 @@ export const useOrderIntent = () => {
   });
   return { owner, intent };
 };
-
-export const orderShown = (season: Pick<DirectoryGame, "player_state"> | null, chosen: number | null): number | null =>
-  seasonPlayerHome(season).order?.orderId ?? chosen;

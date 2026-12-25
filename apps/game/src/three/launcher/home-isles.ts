@@ -1,4 +1,4 @@
-export type Isle = readonly [x: number, z: number, size: number];
+type Isle = readonly [x: number, z: number, size: number];
 export type HomeIsles = Readonly<Record<"castle" | "spire" | "shop" | "season", Isle>>;
 
 export const HOME_ISLES = {

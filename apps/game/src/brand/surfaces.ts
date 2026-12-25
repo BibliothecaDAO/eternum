@@ -1,5 +1,5 @@
-import KIT_LOOK from "@/three/constants/kit/look.json";
-import { FONT_FACES, FONTS, SHELL_COLORS } from "@/tokens";
+import { TILE_LINES, VIOLET } from "@/three/ui/ui-tile-pen";
+import { FONT_FACES, FONTS, MIST_COLORS, SHELL_COLORS } from "@/tokens";
 import { AGE_LOCKUP, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 
 /**
@@ -12,12 +12,12 @@ type Face = keyof typeof FONTS;
 
 type Surface =
   /** A page or stylesheet: its block between the brand markers, and its theme-color meta where it has one. */
-  | { kind: "css"; path: string; faces: readonly Face[]; fonts?: string; colors?: "own"; bar?: true }
+  | { kind: "css"; path: string; faces: readonly Face[]; fonts?: string; colors?: "own"; loading?: true }
   /** A data file a surface imports: the colours, faces and marks. */
   | { kind: "json"; path: string };
 
 export const BRAND_SURFACES: readonly Surface[] = [
-  { kind: "css", path: "apps/game/index.html", faces: ["display", "body"], bar: true },
+  { kind: "css", path: "apps/game/index.html", faces: ["display", "body"], loading: true },
   { kind: "css", path: "apps/game/public/404.html", faces: ["display", "body"] },
   // Only precached files load offline, and the faces are not precached.
   { kind: "css", path: "apps/game/public/offline.html", faces: [] },
@@ -77,7 +77,7 @@ const cssBlock = (surface: Extract<Surface, { kind: "css" }>, indent: string) =>
     START,
     ":root {",
     ...(surface.colors === "own" ? [] : Object.entries(SHELL_COLORS).map(([name, hex]) => `  --${name}: ${hex};`)),
-    ...(surface.bar ? Object.entries(barColours()).map(([name, colour]) => `  --bar-${name}: ${colour};`) : []),
+    ...(surface.loading ? Object.entries(loadingColours()).map(([name, colour]) => `  --${name}: ${colour};`) : []),
     ...surface.faces.map((face) => `  --face-${face}: ${FONTS[face]};`),
     "}",
     ...surface.faces.flatMap((face) => fontFaceRules(face, surface.fonts ?? "/fonts/")),
@@ -86,10 +86,15 @@ const cssBlock = (surface: Extract<Surface, { kind: "css" }>, indent: string) =>
   return lines.join(`\n${indent}`);
 };
 
-const barColours = () => {
-  const { track, edge, fill } = KIT_LOOK.bar;
-  return { track, edge, fill: `linear-gradient(${fill.gold.join(", ")})` };
-};
+const loadingColours = () => ({
+  "mist-ground": MIST_COLORS.ground,
+  "mist-sky": gradient(MIST_COLORS.sky),
+  "bar-well": gradient(MIST_COLORS.well),
+  "bar-fill": gradient(VIOLET.map(([at, colour]) => `${colour} ${at * 100}%`)),
+  "bar-line": TILE_LINES.lit,
+});
+
+const gradient = (stops: readonly string[]) => `linear-gradient(${stops.join(", ")})`;
 
 const fontFaceRules = (face: Face, base: string) =>
   FONT_FACES.filter((font) => font.fontFamily === `"${familyOf(face)}"`).flatMap((font) => [
