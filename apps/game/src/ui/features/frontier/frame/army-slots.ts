@@ -126,7 +126,7 @@ const crowdedFigure = (look: HudLook, army: ArmyView, bar: number): UiBox => {
   const troop = troopOf(army.icon);
   if (troop === undefined || !BUSTS.has(troop))
     return row([markedPortrait(look, army, TOKEN_PORTRAIT, "topLeft")], { width: bar, justify: "center" });
-  const size = bar + CROWDED_SIDE;
+  const size = bar + 1.5 * CROWDED_SIDE;
   return stack([image(bustUrl(troop), size, { offset: [(bar - size) / 2, CROWDED_FIGURE_FOOT - size] })], {
     width: bar,
     height: TOKEN_PORTRAIT,
