@@ -162,7 +162,11 @@ export class ClipTroopActor {
   }
 
   get isLocomoting(): boolean {
-    return !this.walksInFight && this.playing !== null && LOOPING_TROOP_CLIPS.has(this.playing.getClip().name);
+    return !this.walksInFight && this.isLooping;
+  }
+
+  private get isLooping(): boolean {
+    return this.playing !== null && LOOPING_TROOP_CLIPS.has(this.playing.getClip().name);
   }
 
   get hasFallen(): boolean {
@@ -267,9 +271,9 @@ export class ClipTroopActor {
   }
 
   private standInFight(): void {
-    if (!this.walksInFight) return;
+    const stillWalks = this.walksInFight && this.isLooping;
     this.walksInFight = false;
-    this.play(RESTING_CLIP);
+    if (stillWalks) this.play(RESTING_CLIP);
   }
 
   private returnToRest(finished: AnimationAction): void {

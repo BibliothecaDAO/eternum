@@ -329,6 +329,7 @@ describe("the clip troop army layer", () => {
     expect(fighter.timing().walksUp!.way).toBeCloseTo(5.12);
     show("idle");
     const walk = fighter.timing().walksUp!;
+    const bodyX = () => Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x);
     expect(walk).toMatchObject({ clip: "walk", way: expect.closeTo(3.12), seconds: expect.closeTo(0.8) });
     fighter.faces();
     fighter.walkUp(walk);
@@ -339,6 +340,12 @@ describe("the clip troop army layer", () => {
     expect(layer.armiesHeldByFights()).toEqual(new Set([1]));
     pass(0.3, "run");
     expect(layer.stepsFromRest().get(1)!.x).toBeCloseTo(3.12);
+
+    fighter.walkUp(walk);
+    pass(0.9);
+    fighter.strike("attack", 1);
+    pass(0.4);
+    expect(bodyX()).toBe(clips.indexOf("attack") + 1);
 
     fighter.walkHome(walk);
     expect(layer.armiesHeldByFights().size).toBe(0);
