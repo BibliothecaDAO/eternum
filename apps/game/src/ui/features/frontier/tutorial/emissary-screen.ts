@@ -24,7 +24,7 @@ export interface EmissaryLesson {
   picture: IconMeaning | undefined;
   action: { icon: IconMeaning; label: string } | null;
   completed: boolean;
-  sheetOpen: boolean;
+  givesRoom: boolean;
   saidOnCard: boolean;
   skipping: { asked: boolean; ask: () => void; keep: () => void; skip: () => void } | null;
   attributes: Readonly<Record<string, string>>;
@@ -98,8 +98,8 @@ const foldedLesson = (lesson: EmissaryLesson, look: HudLook, parts: readonly UiB
     body: [row(parts, { gap: 8, align: "center" })],
   });
 
-const isOneLine = ({ form, sheetOpen, saidOnCard }: EmissaryLesson, look: HudLook): boolean =>
-  form === "reminder" && (look.phone ? sheetOpen : saidOnCard);
+const isOneLine = ({ form, givesRoom, saidOnCard }: EmissaryLesson, look: HudLook): boolean =>
+  form === "reminder" && (look.phone ? givesRoom : saidOnCard);
 
 const titleAlone = ({ action, shownTitle }: EmissaryLesson, { type, tone }: HudLook): UiBox =>
   row(

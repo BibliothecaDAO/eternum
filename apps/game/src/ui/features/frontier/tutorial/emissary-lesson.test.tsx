@@ -7,6 +7,8 @@ import { aspectName, aspects, sharedWords } from "@bibliothecadao/types";
 import { nonEmpty } from "@/testing/non-empty";
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
+import { useMapKeyStore } from "@/three/map-plates/map-keys";
+import { column } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
@@ -117,6 +119,29 @@ describe("the tutorial's lesson", () => {
       expect(asksWhatToDo()).toBe(words.opening.actions.attack[phone ? "phone" : "desktop"]);
     },
   );
+
+  const stand = (stands: boolean) =>
+    act(() => useMapKeyStore.getState().stand(stands ? { armyId: 1, piece: column([]) } : null));
+
+  it("stays as the player left it on a computer while a key stands on the map", () => {
+    teach({ moment: "barracks", phone: false });
+    press(words.opening.showLesson);
+    stand(true);
+    expect(dock()!.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
+    stand(false);
+  });
+
+  it("folds to its title on a phone while a key stands on the map, and still opens on its arrow", () => {
+    teach({ moment: "barracks", phone: true });
+    press(words.opening.showLesson);
+    stand(true);
+    expect(dock()!.dataset.tutorialForm).toBe("reminder");
+    expect(dock()!.textContent).toBe(words.opening.titles.barracks());
+    press(words.opening.showLesson);
+    expect(dock()!.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
+    stand(false);
+    expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
+  });
 
   it("keeps its sentence on a computer beside a panel or a card that does not say it", () => {
     const veil = { ...OPENING_RULES, veil: { boss: { attacks: null, needs: "castle" as const } } };

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { aspectName, sharedWords } from "@bibliothecadao/types";
 
 import { useKeyboardHeight } from "@/hooks/use-keyboard-inset";
+import { useMapKeyStore } from "@/three/map-plates/map-keys";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words, type OpeningRules } from "@/ui/design-system/kit/words";
 
@@ -25,12 +26,13 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const [skipAskedOn, setSkipAskedOn] = useState<OpeningMoment | null>(null);
   const openFrames = useOpenFrames();
   const framesOpen = openFrames.map((frame) => frame.opening).join();
+  const keyNeedsRoom = useMapKeyStore(({ key }) => key !== null) && shown?.phone === true;
   const [expandedAt, setExpandedAt] = useState<string | null>(null);
   const [enemySeenOn, setEnemySeenOn] = useState<OpeningMoment | null>(null);
   useRetireConfirmed(shown);
   if (!shown) return null;
   const { moment, rules, status, phone, dismiss, show, skipAll } = shown;
-  const foldedAt = `${moment}:${framesOpen}`;
+  const foldedAt = `${moment}:${framesOpen}:${keyNeedsRoom}`;
   const aspect = teacherAspectOf(moment, rules.ownAspect);
   if (aspect === null) return null;
   const spec = OPENING[moment];
@@ -62,7 +64,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     picture: "picture" in spec ? spec.picture : undefined,
     action: completed || asked || action === undefined ? null : { icon: spec.icon, label: action },
     completed,
-    sheetOpen: openFrames.length > 0,
+    givesRoom: openFrames.length > 0 || keyNeedsRoom,
     saidOnCard: openFrames.some(({ says }) => says !== undefined && says === sight),
     skipping:
       skipAll && !completed
