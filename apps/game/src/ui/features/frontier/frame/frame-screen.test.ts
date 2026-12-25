@@ -5,7 +5,6 @@ import { hudLook } from "@/three/ui/hud-look";
 import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
 import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
-import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
 import { layerName } from "@bibliothecadao/types";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
