@@ -195,6 +195,8 @@ describe("WorldmapCombatPresentation", () => {
 
     expect(structureFighter).toHaveBeenCalledWith(2, getWorldPositionForHex({ col: 1, row: 1 }), true, undefined);
     expect(played).toEqual(["army attack", "beast attack", "army hit", "beast death"]);
+    const [army, beast] = [getWorldPositionForHex({ col: 1, row: 1 }), getWorldPositionForHex(BEAST_POSITION)];
+    expect(h.showBlow.mock.calls).toEqual([[{ from: army, on: beast }], [{ from: beast, on: army }]]);
   });
 
   it("tells when the defender it just fought has fallen, and at once for a defender no fight is playing on", async () => {
