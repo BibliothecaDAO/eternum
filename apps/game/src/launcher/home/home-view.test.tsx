@@ -61,12 +61,12 @@ const tell = (reached: readonly string[] = []) => {
 const cardsShown = () =>
   [...document.querySelectorAll('[role="dialog"]')].map((card) => card.getAttribute("aria-label"));
 
-it("asks for a friend on Home, then tells What's new, one window at a time and once each", async () => {
+it("tells What's new on Home, then asks for a friend, one window at a time and once each", async () => {
   const account = tell(GAME_OPENS);
   account.seen.add("starknet-bunker-ask");
   account.seen.add("partner-check");
   await stand();
-  for (const card of [words.invitePopupTitle, words.app.whatsNew]) {
+  for (const card of [words.app.whatsNew, words.invitePopupTitle]) {
     await settled(() => expect(cardsShown()).toEqual([card]));
     await press(document.body, words.notNow);
   }
