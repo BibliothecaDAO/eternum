@@ -5,9 +5,8 @@ import {
   displayRolesOf,
   LIGHT,
   RARITY_TINTS,
-  SKIN_LOOK,
   overRule,
-  SKIN_TONES,
+  SKIN_LOOKS,
   titled,
   type UiLook,
   underTitle,
@@ -50,6 +49,9 @@ const typeOf = (phone: boolean) => {
   return { ...letters, ...displayRolesOf(letters) };
 };
 
+const WORN = SKIN_LOOKS.match;
+const SKIN_TONES = WORN.tone;
+
 const tone = {
   ...SKIN_TONES,
   rim: SKIN_TONES.lineStrong,
@@ -73,7 +75,7 @@ export interface HudLook extends UiLook {
 const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
   const type = typeOf(phone);
   return {
-    ...SKIN_LOOK,
+    ...WORN,
     mode,
     phone,
     type,
@@ -88,8 +90,12 @@ const buildHudLook = (mode: HudMode, phone: boolean): HudLook => {
     },
     control: pixels(phone ? HUD_PHONE.control : HUD_SHEET.control),
     chip: { height: 22, sidePad: 7, iconSize: 16, gap: 3 },
-    panel: { iconSize: 18, titlePad: overRule([8, 12, 6, 12]), bodyPad: underTitle("card", [8, 12, 12, 12]) },
-    window: { bodyPad: underTitle("sheet", [8, 12, 12, 12]) },
+    panel: {
+      iconSize: 18,
+      titlePad: overRule(WORN, [8, 12, 6, 12]),
+      bodyPad: underTitle(WORN, "card", [8, 12, 12, 12]),
+    },
+    window: { bodyPad: underTitle(WORN, "sheet", [8, 12, 12, 12]) },
     field: { type: type.strong, iconSize: 16, pad: 8 },
     notice: phone
       ? { type: type.labelLight, iconSize: 16, gap: 6, pad: [6, 10, 6, 10] }

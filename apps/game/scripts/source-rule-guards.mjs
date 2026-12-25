@@ -141,6 +141,10 @@ const RULES = {
     "CallExpression:matches([callee.name='displayPlayerName'], [callee.property.name='displayPlayerName'])",
     "The client turns a profile into a shown name in one place, services/identity/player-profiles.ts: read the name through it.",
   ),
+  "launcher-wears-the-worn-look": selectorRule(
+    "ImportDeclaration[importKind='value'] > ImportSpecifier[importKind='value'][imported.name=/^(APP_LOOKS?|SKIN_LOOKS|KIT_FACES|UI_SKINS|hudLook|lookNow)$/]",
+    "A launcher screen names no look: it takes the kit's parts, TONE or appLook() from three/ui/ui-kit.ts, which wear the launcher's look in the launcher and the match's in a match.",
+  ),
   "core-names-by-resolver": selectorRule(
     "CallExpression[callee.name='displayPlayerName']:not([arguments.1.callee.name='playerName']):not([arguments.1.expression.callee.name='resolvePlayerName'])",
     "Core names a player only from the resolver the client hands it (playerName or resolvePlayerName?.()): a name it read itself shows the stand-in for an unavailable one.",
@@ -184,6 +188,12 @@ export const sourceRuleGuardConfigs = [
     ],
     plugins,
     rules: { "source-rule/one-renderer-start": "error" },
+  },
+  {
+    files: ["apps/game/src/launcher/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "apps/game/src/launcher/match-chat/**"],
+    plugins,
+    rules: { "source-rule/launcher-wears-the-worn-look": "error" },
   },
   {
     files: RENDERER_STARTERS,

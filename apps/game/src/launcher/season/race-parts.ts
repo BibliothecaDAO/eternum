@@ -1,7 +1,7 @@
 import { aspectName, aspects, type AspectId, formatCount, formatExact } from "@bibliothecadao/types";
 
 import { placeFor } from "@/shell/season-tab/glory-rows";
-import { icon, kitOf } from "@/three/ui/ui-kit";
+import { appLook, icon, kitOf } from "@/three/ui/ui-kit";
 import type { UiLook } from "@/three/ui/ui-look";
 import {
   column,
@@ -81,6 +81,8 @@ const aspectFacts = ({ aspectId, height, own }: AspectCardData): Record<string, 
   "data-height": String(height),
   ...(own && { "data-own": "" }),
 });
+
+export const wornRaceParts = () => racePartsOf(appLook());
 
 export const racePartsOf = (look: UiLook) => {
   const { type: TYPE, tone: TONE } = look;

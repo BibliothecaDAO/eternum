@@ -1,8 +1,9 @@
 import type { GloryTier } from "@bibliothecadao/types";
 
-import type { SkinState } from "../ui/ui-skin";
+import type { SkinName, SkinState } from "../ui/ui-skin";
 import type { UiRendered } from "../ui/ui-tile";
-import set from "./kit-set.json";
+import launcher from "./kit/launcher/set.json";
+import match from "./kit/match/set.json";
 
 interface Measures {
   drawn: readonly string[];
@@ -15,7 +16,7 @@ type KitPiece = Partial<Record<SkinState, UiRendered>> & { rest: UiRendered };
 
 const CORNERS: Readonly<Record<string, number>> = { panel: 115 };
 const RIMS: Readonly<Record<string, number>> = { panel: 14, card: 14, tray: 8, block: 3, well: 2 };
-const SET: Readonly<Record<string, Measures>> = set;
+const SETS: Readonly<Record<SkinName, Readonly<Record<string, Measures>>>> = { launcher, match };
 const picture = (name: string): string => `/images/kit/${name}.webp`;
 const bothOf = ([first, last]: readonly number[]): readonly [number, number] => [first!, last!];
 
@@ -27,14 +28,14 @@ const rimOf = (name: string): number => {
 
 const narrowNameOf = (name: string): string => `${name}narrow`;
 
-export const kitPiece = (name: string): KitPiece => {
-  const measures = SET[name];
-  if (!measures) throw new Error(`The kit's set has no piece called ${name}`);
+export const kitPiece = (skin: SkinName, name: string): KitPiece => {
+  const measures = SETS[skin][name];
+  if (!measures) throw new Error(`The ${skin}'s set has no piece called ${name}`);
   const { drawn, face, ends, tips, nine } = measures;
-  const narrow = SET[narrowNameOf(name)] && kitPiece(narrowNameOf(name));
+  const narrow = SETS[skin][narrowNameOf(name)] && kitPiece(skin, narrowNameOf(name));
   const drawnIn = (state: string): UiRendered => ({
-    url: picture(`${name}-${state}`),
-    mask: drawn.includes("mask") ? picture(`${name}-mask`) : undefined,
+    url: picture(`${skin}/${name}-${state}`),
+    mask: drawn.includes("mask") ? picture(`${skin}/${name}-mask`) : undefined,
     face,
     ends: bothOf(ends),
     tips: tips && bothOf(tips),

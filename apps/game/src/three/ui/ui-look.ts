@@ -3,7 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 
 import { FACE_RADIUS, insideFrame, KIT_FACES, type UiFace, type UiFaces } from "./ui-faces";
 import { colorOf, type UiColor, type UiInsets, type UiTextStyle, withAlpha } from "./ui-node";
-import { UI_SKIN } from "./ui-skin";
+import { type SkinName, UI_SKINS, type UiSkin } from "./ui-skin";
 
 type UiRole =
   | "display"
@@ -47,6 +47,7 @@ type UiRarity = 1 | 2 | 3 | 4 | 5;
 export type UiButtonKind = "primary" | "secondary" | "quiet" | "danger";
 
 export interface UiLook extends UiFaces {
+  skin: UiSkin;
   type: Readonly<Record<UiRole, UiTextStyle>>;
   windowTitle: (width: number) => UiTextStyle;
   tone: Readonly<Record<UiTone, UiColor>>;
@@ -179,70 +180,90 @@ const windowTitle = (width: number): UiTextStyle => {
   return { ...letters.title, size, line: Math.round(size * TITLE_LINE) };
 };
 
-const { tone: painted, bar, count, title: titles, shade } = UI_SKIN;
-
-export const SKIN_TONES = {
-  ink: colorOf(painted.ink),
-  muted: colorOf(painted.muted),
-  dark: colorOf(painted.dark),
-  gold: colorOf(painted.gold),
-  bright: colorOf(painted.gold),
-  accent: colorOf(painted.accent),
-  good: colorOf(painted.good),
-  bad: colorOf(painted.bad),
-  warn: colorOf(painted.warn),
-  line: withAlpha(colorOf(painted.line), 0.6),
-  lineStrong: colorOf(painted.line),
-  divider: colorOf(painted.divider),
-  ground: colorOf(painted.ground),
-  surface: colorOf(painted.surface),
-  raised: colorOf(painted.raised),
-  well: colorOf(painted.well),
-} satisfies UiLook["tone"];
+const tonesOf = ({ tone }: UiSkin) =>
+  ({
+    ink: colorOf(tone.ink),
+    muted: colorOf(tone.muted),
+    dark: colorOf(tone.dark),
+    gold: colorOf(tone.gold),
+    bright: colorOf(tone.gold),
+    accent: colorOf(tone.accent),
+    good: colorOf(tone.good),
+    bad: colorOf(tone.bad),
+    warn: colorOf(tone.warn),
+    line: withAlpha(colorOf(tone.line), 0.6),
+    lineStrong: colorOf(tone.line),
+    divider: colorOf(tone.divider),
+    ground: colorOf(tone.ground),
+    surface: colorOf(tone.surface),
+    raised: colorOf(tone.raised),
+    well: colorOf(tone.well),
+  }) satisfies UiLook["tone"];
 
 const filled = ([top, foot]: readonly string[]) => [colorOf(top!), colorOf(foot!)] as const;
 
-export const underTitle = (surface: "card" | "sheet", [top, right, bottom, left]: UiInsets): UiInsets => {
-  const [, ...clear] = insideFrame(KIT_FACES.frame[surface], [top, right, bottom, left]);
+type Framed = Pick<UiLook, "frame">;
+
+export const underTitle = (
+  { frame }: Framed,
+  surface: "card" | "sheet",
+  [top, right, bottom, left]: UiInsets,
+): UiInsets => {
+  const [, ...clear] = insideFrame(frame[surface], [top, right, bottom, left]);
   return [top, ...clear];
 };
 
-export const overRule = ([top, right, bottom, left]: UiInsets): UiInsets => {
-  const [head, across, , back] = insideFrame(KIT_FACES.frame.card, [top, right, bottom, left]);
+export const overRule = ({ frame }: Framed, [top, right, bottom, left]: UiInsets): UiInsets => {
+  const [head, across, , back] = insideFrame(frame.card, [top, right, bottom, left]);
   return [head, across, bottom, back];
 };
 
-const HOVER = withAlpha(SKIN_TONES.accent, 0.1);
 const UNDRAWN = { radius: FACE_RADIUS };
 
-export const SKIN_LOOK = {
-  ...KIT_FACES,
-  bare: { rest: UNDRAWN, hover: { ...UNDRAWN, fill: HOVER }, chosen: KIT_FACES.surface.tab.rest, off: UNDRAWN },
-  hover: HOVER,
-  focus: colorOf(UI_SKIN.focus),
-  count: {
-    fill: colorOf(count.fill[0]!),
-    fillTo: colorOf(count.fill[1]!),
-    rim: colorOf(count.rim),
-    ink: colorOf(count.ink),
-  },
-  title: {
-    gold: { ink: colorOf(titles.gold.ink), edge: colorOf(titles.gold.edge) },
-    lilac: { ink: colorOf(titles.lilac.ink), edge: colorOf(titles.lilac.edge) },
-  },
-  shade: { top: colorOf(shade.top), foot: colorOf(shade.foot) },
-  bar: {
-    track: colorOf(bar.track),
-    edge: colorOf(bar.edge),
-    ringTrack: colorOf(bar.ringTrack),
-    fill: {
-      good: filled(bar.fill.good),
-      gold: filled(bar.fill.gold),
-      bad: filled(bar.fill.bad),
-      warn: filled(bar.fill.warn),
+const skinLookOf = (name: SkinName) => {
+  const skin = UI_SKINS[name];
+  const faces = KIT_FACES[name];
+  const tone = tonesOf(skin);
+  const hover = withAlpha(tone.accent, 0.1);
+  const { bar, count, title, shade } = skin;
+  return {
+    ...faces,
+    skin,
+    tone,
+    bare: {
+      rest: UNDRAWN,
+      hover: { ...UNDRAWN, fill: hover },
+      chosen: faces.surface.tab.rest,
+      off: UNDRAWN,
     },
-  },
-} satisfies Partial<UiLook>;
+    hover,
+    focus: colorOf(skin.focus),
+    count: {
+      fill: colorOf(count.fill[0]!),
+      fillTo: colorOf(count.fill[1]!),
+      rim: colorOf(count.rim),
+      ink: colorOf(count.ink),
+    },
+    title: {
+      gold: { ink: colorOf(title.gold.ink), edge: colorOf(title.gold.edge) },
+      lilac: { ink: colorOf(title.lilac.ink), edge: colorOf(title.lilac.edge) },
+    },
+    shade: { top: colorOf(shade.top), foot: colorOf(shade.foot) },
+    bar: {
+      track: colorOf(bar.track),
+      edge: colorOf(bar.edge),
+      ringTrack: colorOf(bar.ringTrack),
+      fill: {
+        good: filled(bar.fill.good),
+        gold: filled(bar.fill.gold),
+        bad: filled(bar.fill.bad),
+        warn: filled(bar.fill.warn),
+      },
+    },
+  } satisfies Partial<UiLook>;
+};
+
+export const SKIN_LOOKS = { launcher: skinLookOf("launcher"), match: skinLookOf("match") } as const;
 
 const radius = {
   chip: pixels(APP_SHEET["radius-chip"]),
@@ -250,22 +271,31 @@ const radius = {
   panel: pixels(APP_SHEET["radius-panel"]),
 };
 
-export const APP_LOOK: UiLook = {
-  ...SKIN_LOOK,
+const appLookIn = (worn: (typeof SKIN_LOOKS)[SkinName]): UiLook => ({
+  ...worn,
   type,
   windowTitle,
-  tone: SKIN_TONES,
   rarity: RARITY_TINTS,
   aspect: ASPECT_TINTS,
   radius,
   control: pixels(APP_SHEET.control),
   chip: { height: 28, sidePad: 10, iconSize: 18, gap: 6 },
-  panel: { iconSize: 26, titlePad: overRule([10, 14, 8, 14]), bodyPad: underTitle("card", [10, 14, 14, 14]) },
-  window: { bodyPad: underTitle("sheet", [10, 14, 14, 14]) },
+  panel: {
+    iconSize: 26,
+    titlePad: overRule(worn, [10, 14, 8, 14]),
+    bodyPad: underTitle(worn, "card", [10, 14, 14, 14]),
+  },
+  window: { bodyPad: underTitle(worn, "sheet", [10, 14, 14, 14]) },
   field: { type: type.body, iconSize: 20, pad: 16 },
   notice: { type: type.body, iconSize: 22, gap: 16, pad: [12, 16, 12, 16] },
   button: {
     iconSize: 22,
     type: { primary: type.control, secondary: type.control, quiet: type.control, danger: type.control },
   },
+});
+
+export const APP_LOOKS: Readonly<Record<SkinName, UiLook>> = {
+  launcher: appLookIn(SKIN_LOOKS.launcher),
+  match: appLookIn(SKIN_LOOKS.match),
 };
+export const APP_LOOK = APP_LOOKS.launcher;

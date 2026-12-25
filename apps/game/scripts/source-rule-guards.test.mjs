@@ -52,6 +52,12 @@ describe("the rules the client's source tests read from its text, held as lint g
       "source-rule/one-name-formatter",
     ],
     [
+      "a launcher screen that dresses itself as a match",
+      'import { hudLook } from "@/three/ui/hud-look";\nexport const look = hudLook("frontier", true);',
+      "apps/game/src/launcher/zz-guard-fixture.ts",
+      "source-rule/launcher-wears-the-worn-look",
+    ],
+    [
       "a core view that names a player from a name it read",
       "export const owner = (row) => displayPlayerName(row.owner, row.ownerName);",
       "packages/core/src/utils/zz-guard-fixture.ts",
@@ -102,6 +108,11 @@ describe("the rules the client's source tests read from its text, held as lint g
       "a scene that names the renderer's type",
       'import type { WebGPURenderer } from "three/webgpu";\nexport type Surface = Pick<WebGPURenderer, "render">;',
       "apps/game/src/three/race/zz-guard-fixture.ts",
+    ],
+    [
+      "a match's chat in its own look",
+      'import { hudLook } from "@/three/ui/hud-look";\nexport const look = hudLook("blitz", false);',
+      "apps/game/src/launcher/match-chat/zz-guard-fixture.ts",
     ],
     [
       "a debug page that starts the client's renderer",

@@ -1,23 +1,22 @@
 import { aspectName } from "@bibliothecadao/types";
 
 import { button, figure, icon, loadingRows, TONE, TYPE } from "@/three/ui/ui-kit";
-import { APP_LOOK } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox } from "@/three/ui/ui-node";
 import { type IconMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
 import { type SmallWindow, smallWindow } from "../windows/small-window";
-import { racePartsOf } from "./race-parts";
+import { wornRaceParts } from "./race-parts";
 import type { ResultState } from "./season-screen";
 
 type ReadResult = Extract<ResultState, { state: "read" }>;
 
-const { aspectIcon, aspectTone, failed } = racePartsOf(APP_LOOK);
 const art = (meaning: IconMeaning): string => iconUrl(meaning, 128);
 
-const realmHead = ({ name: realm, aspect, order }: Pick<ReadResult, "name" | "aspect" | "order">) =>
-  row(
+const realmHead = ({ name: realm, aspect, order }: Pick<ReadResult, "name" | "aspect" | "order">) => {
+  const { aspectIcon, aspectTone } = wornRaceParts();
+  return row(
     [
       aspect !== null && aspectIcon(aspect, 46),
       column(
@@ -37,6 +36,7 @@ const realmHead = ({ name: realm, aspect, order }: Pick<ReadResult, "name" | "as
     ],
     { gap: 12, align: "center" },
   );
+};
 
 const DEEDS_A_ROW = 2;
 
@@ -75,7 +75,7 @@ const readResult = (result: ReadResult): UiBox => {
 
 const resultInside = (result: ResultState): UiBox => {
   if (result.state === "loading") return loadingRows(words.homeStep.loading, 3);
-  if (result.state === "failed") return failed(failureLine("results"), result.retry);
+  if (result.state === "failed") return wornRaceParts().failed(failureLine("results"), result.retry);
   return readResult(result);
 };
 

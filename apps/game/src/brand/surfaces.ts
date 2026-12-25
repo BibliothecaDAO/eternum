@@ -1,4 +1,4 @@
-import KIT_LOOK from "@/three/constants/kit-look.json";
+import KIT_LOOK from "@/three/constants/kit/launcher/look.json";
 import { FONT_FACES, FONTS, SHELL_COLORS } from "@/tokens";
 import { AGE_LOCKUP, REALMS_MARK } from "@/ui/design-system/icon-meaning";
 

@@ -12,11 +12,12 @@ import {
   openGameWindow,
 } from "@/three/game-ui/game-layers";
 import type { PlaceScreen } from "@/three/launcher/place";
-import { VIEW_STYLE } from "@/three/ui/ui-kit";
+import { appViewStyle } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
 import { overPage } from "@/three/ui/ui-window";
+import { wornSkin } from "@/three/ui/worn-skin";
 
-const PLACE_STYLE = { ...VIEW_STYLE, isStill: wantsLessMotion };
+const placeStyle = () => ({ ...appViewStyle(), isStill: wantsLessMotion });
 
 type PlaceDrawing = (screen: PlaceScreen) => UiBox;
 type PageDrawing = (page: Required<PlaceScreen>) => UiBox;
@@ -24,15 +25,18 @@ type PageDrawing = (page: Required<PlaceScreen>) => UiBox;
 type OpenView = (layers: GameLayers) => ReturnType<typeof openGameView>;
 
 const OPENS = {
-  frame: (layers) => openGameView("frame", PLACE_STYLE, layers),
-  panel: (layers) => openGameView("panel", PLACE_STYLE, layers),
-  window: (layers) => openGameWindow(PLACE_STYLE, layers),
+  frame: (layers) => openGameView("frame", placeStyle(), layers),
+  panel: (layers) => openGameView("panel", placeStyle(), layers),
+  window: (layers) => openGameWindow(placeStyle(), layers),
 } as const satisfies Record<string, OpenView>;
+
+const inTheSkinOf = <Drawn>(layers: GameLayers, draw: () => Drawn): Drawn =>
+  layers === launcherLayers ? wornSkin.drawIn("launcher", draw) : draw();
 
 const useDrawnOver = (open: OpenView, layers: GameLayers, draw: PageDrawing): void => {
   const opened = useRef<ReturnType<typeof openGameView> | null>(null);
   useEffect(() => {
-    const view = open(layers);
+    const view = inTheSkinOf(layers, () => open(layers));
     opened.current = view;
     return () => {
       view.close();
@@ -41,7 +45,9 @@ const useDrawnOver = (open: OpenView, layers: GameLayers, draw: PageDrawing): vo
   }, [open, layers]);
   useEffect(() => {
     opened.current!.view.show((width, height, footInset, headInset) =>
-      draw({ width, height, phone: !window.matchMedia(HUD_QUERIES.desktop).matches, headInset, footInset }),
+      inTheSkinOf(layers, () =>
+        draw({ width, height, phone: !window.matchMedia(HUD_QUERIES.desktop).matches, headInset, footInset }),
+      ),
     );
   }, [layers, draw]);
 };

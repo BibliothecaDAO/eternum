@@ -4,10 +4,10 @@ import { drawPart } from "@/testing/drawn-part";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 
-import { hudLook } from "../hud-look";
 import { kitOf } from "../ui-kit";
+import { APP_LOOK } from "../ui-look";
 
-const LOOK = hudLook("frontier", true);
+const LOOK = APP_LOOK;
 const { placeBar } = kitOf(LOOK);
 beforeEach(giveTestPageAnInterfaceSurface);
 
@@ -38,7 +38,7 @@ it.each(SCREENS)("keeps every word and sign inside its own piece at $width wide"
   clear();
 });
 
-it("opens each place by its own chevron, in the order they stand, and says how many wait", () => {
+it("opens each place by its own door, in the order they stand, and says how many wait", () => {
   const { links, open, press, surface, clear } = drawBar(SCREENS[1]!);
   for (const link of nonEmpty(links)) link.click();
   expect(open.mock.calls).toEqual([["/near"], ["/far"], ["/up"], ["/down"]]);

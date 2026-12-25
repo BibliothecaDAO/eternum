@@ -2,9 +2,9 @@ import { type AspectId, aspectName, formatClockTime } from "@bibliothecadao/type
 import type { ReadPlace } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 import { placeKey, type SharedPlace } from "@/ui/features/social/realtime-chat/model/place";
 import { linkWords, mentions, messageParts } from "@/ui/features/social/realtime-chat/model/mentions";
-import { button, chip, name as nameMark, panel, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
+import { appLook, button, chip, name as nameMark, panel, TONE, TYPE, paragraph, rule } from "@/three/ui/ui-kit";
 import type { Rank } from "@/three/ui/parts/ranked-face";
-import { APP_LOOK, type UiTint } from "@/three/ui/ui-look";
+import type { UiTint } from "@/three/ui/ui-look";
 import { column, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -63,7 +63,7 @@ interface LinesView {
 type MessageParts = ReturnType<typeof messageParts>;
 
 export const aspectTint = (aspect: AspectId | null, otherwise: UiTint): UiTint =>
-  aspect === null ? otherwise : APP_LOOK.aspect[aspect];
+  aspect === null ? otherwise : appLook().aspect[aspect];
 
 export const chatLines = (view: LinesView): UiNode[] =>
   view.lines.flatMap((line) => [...(line.day ? [rule({ word: line.day })] : []), chatLine(line, view)]);

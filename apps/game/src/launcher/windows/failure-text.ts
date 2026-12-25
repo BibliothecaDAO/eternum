@@ -1,10 +1,10 @@
-import { APP_LOOK } from "@/three/ui/ui-look";
+import { TONE, TYPE } from "@/three/ui/ui-kit";
 import { text, type UiNode } from "@/three/ui/ui-node";
 
 export const failureText = (line: string | null): UiNode | null =>
   line === null
     ? null
-    : text(line, APP_LOOK.type.body, APP_LOOK.tone.bad, {
+    : text(line, TYPE.body, TONE.bad, {
         align: "center",
         element: { tag: "p", attributes: { role: "alert" } },
       });

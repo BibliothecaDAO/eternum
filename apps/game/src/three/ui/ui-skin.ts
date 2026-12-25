@@ -1,8 +1,10 @@
-import look from "../constants/kit-look.json";
+import launcher from "../constants/kit/launcher/look.json";
+import match from "../constants/kit/match/look.json";
 
+export type SkinName = "launcher" | "match";
 export type SkinState = "rest" | "hover" | "pressed" | "chosen" | "off";
-export type SurfaceName = keyof (typeof look)["surface"];
-export type DiscName = keyof (typeof look)["disc"];
+export type SurfaceName = keyof (typeof launcher)["surface"];
+export type DiscName = keyof (typeof launcher)["disc"];
 
 interface Worn {
   piece?: string;
@@ -27,18 +29,21 @@ interface SkinLetters {
   muted: string;
   edges: readonly { color: string; radius: number; y: number }[];
 }
-interface UiSkin {
-  tone: (typeof look)["tone"];
+export interface UiSkin {
+  tone: (typeof launcher)["tone"];
   letters: Readonly<Record<string, SkinLetters>>;
   window: { rim: number; corner: number; inside: number };
   surface: Readonly<Record<SurfaceName, SkinFace>>;
   disc: Readonly<Record<DiscName, SkinFace>>;
-  bar: { track: string; edge: string; ringTrack: string; fill: (typeof look)["bar"]["fill"] };
-  switch: (typeof look)["switch"];
+  bar: { track: string; edge: string; ringTrack: string; fill: (typeof launcher)["bar"]["fill"] };
+  switch: (typeof launcher)["switch"];
   count: { fill: readonly string[]; rim: string; ink: string };
   focus: string;
-  title: (typeof look)["title"];
-  shade: (typeof look)["shade"];
+  title: (typeof launcher)["title"];
+  shade: (typeof launcher)["shade"];
 }
 
-export const UI_SKIN = look as UiSkin;
+export const UI_SKINS: Readonly<Record<SkinName, UiSkin>> = {
+  launcher: launcher as UiSkin,
+  match: match as UiSkin,
+};

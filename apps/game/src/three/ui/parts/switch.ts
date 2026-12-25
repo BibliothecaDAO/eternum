@@ -1,6 +1,5 @@
 import type { UiLook } from "../ui-look";
 import { image, row, type UiBox, type UiColor } from "../ui-node";
-import { UI_SKIN } from "../ui-skin";
 import { cssOf, drawnUrl } from "./drawn";
 
 export interface SwitchOptions {
@@ -21,7 +20,7 @@ export const switchOf =
   (look: UiLook) =>
   ({ label, on, change, disabled = false, face = "switch" }: SwitchOptions): UiBox => {
     const { control } = look;
-    const drawn = face === "switch" ? track(on, disabled) : check(look, on, disabled);
+    const drawn = face === "switch" ? track(look, on, disabled) : check(look, on, disabled);
     return row([drawn], {
       height: control,
       align: "center",
@@ -39,10 +38,10 @@ export const switchOf =
     });
   };
 
-const track = (on: boolean, disabled: boolean): UiBox => {
-  const { ground, rim, thumb } = UI_SKIN.switch[on ? "on" : "off"];
+const track = ({ skin }: UiLook, on: boolean, disabled: boolean): UiBox => {
+  const { ground, rim, thumb } = skin.switch[on ? "on" : "off"];
   const middle = on ? SWITCH.width - SWITCH.thumbAt : SWITCH.thumbAt;
-  const drawing = `<path d='M10 1.5H54L62.5 16 54 30.5H10L1.5 16Z' fill='${ground}' stroke='${rim}' stroke-width='2'/><path d='M${middle - 6} 6h12l6 10-6 10h-12l-6-10Z' fill='${thumb}' stroke='${UI_SKIN.switch.edge}' stroke-width='1.5'/>`;
+  const drawing = `<path d='M10 1.5H54L62.5 16 54 30.5H10L1.5 16Z' fill='${ground}' stroke='${rim}' stroke-width='2'/><path d='M${middle - 6} 6h12l6 10-6 10h-12l-6-10Z' fill='${thumb}' stroke='${skin.switch.edge}' stroke-width='1.5'/>`;
   const { width, height } = SWITCH;
   return row([image(drawnUrl(width, height, drawing), width, { height, opacity: disabled ? FAINT : 1 })], {
     width,
@@ -50,8 +49,8 @@ const track = (on: boolean, disabled: boolean): UiBox => {
   });
 };
 
-const check = ({ tone }: UiLook, on: boolean, disabled: boolean): UiBox => {
-  const { ground, rim } = UI_SKIN.switch[on ? "on" : "off"];
+const check = ({ skin, tone }: UiLook, on: boolean, disabled: boolean): UiBox => {
+  const { ground, rim } = skin.switch[on ? "on" : "off"];
   const drawing = `<path d='M7 2H17L22.5 12 17 22H7L1.5 12Z' fill='${ground}' stroke='${rim}' stroke-width='2'/>${on ? tickPath(tone.ink, CHECK_TICK, 2.5) : ""}`;
   return row([image(drawnUrl(CHECK_SIZE, CHECK_SIZE, drawing), CHECK_SIZE, { opacity: disabled ? FAINT : 1 })], {
     width: CHECK_SIZE,
