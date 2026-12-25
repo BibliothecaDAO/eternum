@@ -769,6 +769,7 @@ const LabDeploySheet = ({
       atCap={open.length === 0}
       troopsWait={undefined}
       wheatCost={count * 2}
+      wheat={{ now: wheat, after: wheat - count * 2, paysNextTile: wheat - count * 2 > 0 }}
       tile="open"
       canDeploy={count > 0 && start !== undefined}
       sending={false}

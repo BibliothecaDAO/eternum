@@ -134,6 +134,10 @@ const seenKeptOaths = (host: HTMLElement) => {
   const kept = host.querySelector("[data-deploy-kept-oaths]");
   return kept && seenText(kept);
 };
+const wheatChange = (host: HTMLElement) => {
+  const change = host.querySelector("[data-wheat-change]");
+  return change && [seenText(change), change.getAttribute("data-wheat-change")];
+};
 const notice = (host: HTMLElement) => host.querySelector('[data-kit-sheet] [role="status"]');
 const wheatLine = (host: HTMLElement) => {
   const quiet = host.querySelector("[data-deploy-wheat]");
@@ -540,11 +544,15 @@ describe("the Deploy sheet", () => {
     expect([slider(host).max, count(host)]).toEqual(["54", "50"]);
     typeCount(host, 30);
     expect([wheatLine(host), foot(host)]).toEqual([null, ["60 Wheat", "Deploy 30"]]);
+    expect(wheatChange(host)).toEqual(["108→48", "pays"]);
     typeCount(host, 300);
     expect(count(host)).toBe("54");
     expect(wheatLine(host)).toEqual({ line: "Wheat for only 54 of 420 troops" });
     expect(foot(host)).toEqual(["108 Wheat", "Deploy 54"]);
+    expect(wheatChange(host)).toEqual(["108→0", "short"]);
     expect(deployButton(host)?.disabled).toBe(false);
+    typeCount(host, 0);
+    expect(wheatChange(host)).toBeNull();
     typeCount(host, 49);
     expect(wheatLine(host)).toBeNull();
     press(host, "Max");

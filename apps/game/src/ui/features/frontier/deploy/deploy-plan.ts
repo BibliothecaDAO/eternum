@@ -288,10 +288,25 @@ export const previewDeploy = (
   plan: DeployPlan,
   march: March | undefined,
   count: number,
-): { count: number; wheatCost: number } => {
+): { count: number; wheatCost: number; wheat: WheatChange | undefined } => {
   const whole = Math.max(0, Math.min(Math.floor(count), deployRange(plan, march).wheatMax));
-  return { count: whole, wheatCost: plan.raise?.wheatFor(whole) ?? 0 };
+  const { raise } = plan;
+  return { count: whole, wheatCost: raise?.wheatFor(whole) ?? 0, wheat: raise && wheatChange(raise, whole) };
 };
+
+export interface WheatChange {
+  now: number;
+  after: number;
+  paysNextTile: boolean;
+}
+
+const NEXT_TILE: March = { alongside: 0, reveals: 1 };
+
+const wheatChange = (raise: TroopRaise, count: number): WheatChange => ({
+  now: Math.floor(raise.wheat),
+  after: Math.floor(raise.wheat - raise.wheatFor(count)),
+  paysNextTile: raise.wheatToGo(count, NEXT_TILE) <= raise.wheat,
+});
 
 /**
  * The tile the army deploys onto: the one the player picked while it stays open, else the first open tile of the
