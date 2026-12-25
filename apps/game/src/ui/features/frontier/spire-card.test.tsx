@@ -126,11 +126,6 @@ afterEach(() => {
 });
 
 describe("a realm's spire, from the player's path", () => {
-  /**
-   * The HUD's panels as each layout composes them, through the one panel: the selection's card, and the army's panel.
-   * A desktop opens the army's panel on selecting it (a surface); a phone keeps the map and shows the army in its action
-   * row, which no card covers. Either panel carries Spire while the army stands at its spire, as both draw it.
-   */
   const renderLayoutHud = (store: ReturnType<typeof spireDay>["store"], layout: "desktop" | "phone") => {
     useAccountStore.setState({ account: { address: "0x111" } as never });
     const realm = store.require("Structure", { game_id: 1, entity_id: 7 });

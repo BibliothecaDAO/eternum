@@ -5,7 +5,6 @@ import { pickedRimOf } from "./picked-rim";
 import { plateOf } from "./plate";
 
 const PIECES = { left: "placeLeft", middle: "placeMiddle", right: "placeRight" } as const;
-const SLOPE = 0;
 const FAINT = 0.6;
 const WORD = { size: 12, line: 15 } as const;
 const CHOSEN_RIM = { side: 4, top: 3, foot: 5 } as const;
@@ -17,9 +16,7 @@ interface PlacePieceSize {
   height: number;
   icon: number;
   iconTop: number;
-  iconRise: number;
   wordFoot: number;
-  wordRise: number;
 }
 
 interface PlacePieceOptions {
@@ -35,13 +32,6 @@ interface PlacePieceOptions {
   offset?: readonly [number, number];
   element: UiElement;
 }
-
-export const slopeAcross = (height: number): number => (height / 2) * SLOPE;
-
-export const leanOf = (way: PlaceWay, height: number, rise: number): number => {
-  const depth = slopeAcross(height);
-  return { left: rise * SLOPE, middle: depth / 2, right: depth - rise * SLOPE }[way];
-};
 
 export const placePieceOf = (look: UiLook) => {
   const { type, tone } = look;
@@ -84,11 +74,9 @@ export const placePieceOf = (look: UiLook) => {
   ): UiBox => plate(stack(inside, { key, width, height, offset, element }), { face: PIECES[way], chosen });
 
   const placePiece = (options: PlacePieceOptions, size: PlacePieceSize): UiBox => {
-    const { way, word, chosen } = options;
-    const { width, height, icon, iconTop, iconRise, wordFoot, wordRise } = size;
-    const flat = width - slopeAcross(height);
-    const centred = (node: UiNode, rise: number, top: number): UiBox =>
-      row([row([node], { width: flat, justify: "center" })], { offset: [leanOf(way, height, rise), top] });
+    const { word, chosen } = options;
+    const { width, height, icon, iconTop, wordFoot } = size;
+    const centred = (node: UiNode, top: number): UiBox => row([node], { width, justify: "center", offset: [0, top] });
     const rim = chosen && {
       ...pickedRim(width - 2 * CHOSEN_RIM.side, height - CHOSEN_RIM.top - CHOSEN_RIM.foot),
       offset: [CHOSEN_RIM.side, CHOSEN_RIM.top] as const,
@@ -96,8 +84,8 @@ export const placePieceOf = (look: UiLook) => {
     return piece(
       [
         rim,
-        centred(picture(options, icon), iconRise, iconTop),
-        centred(text(word, wordStyle, tone.ink, { lines: 1 }), wordRise, height - wordFoot),
+        centred(picture(options, icon), iconTop),
+        centred(text(word, wordStyle, tone.ink, { lines: 1 }), height - wordFoot),
       ],
       { ...options, chosen: false },
       size,
