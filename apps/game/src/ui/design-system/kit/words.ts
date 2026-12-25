@@ -1161,7 +1161,7 @@ const OPENING_WORDS = {
     relic: { title: "Relics checked", line: "Use relics on your armies here." },
   },
   inSheet: {
-    barracks: (rules: OpeningRules) => `Pick Barracks below · ${formatRate(rules.knightsPerSecond)} Knights`,
+    barracks: (rules: OpeningRules) => `Pick Barracks · ${formatRate(rules.knightsPerSecond)} Knights`,
     deploy: () => `Pick the Knights, then press ${DEPLOY}`,
   },
   showLesson: "Show the lesson",
