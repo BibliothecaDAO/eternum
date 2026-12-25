@@ -282,8 +282,12 @@ describe("discovered expedition Spires", () => {
     useBlockTimestampStore.setState({ currentBlockTimestamp: NOW, currentDefaultTick: NOW });
     const hud = renderHud(store);
     try {
-      tapSpireWithArmy(spire);
       const title = depth === 0 ? "Veil" : "Hollow";
+      tapSpireWithArmy(spire);
+      expect(hud.depths()).toEqual([expect.objectContaining({ depth: title, enabled: true })]);
+      expect(hud.key()).toBeNull();
+      await hud.press(words.close);
+      expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
       expect(hud.sheet()).toBeNull();
       expect(hud.key()?.dataset.spireDepth).toBe(title);
       expect(hud.key()?.textContent).toContain(words.spire.staysUntilDayEnd);
