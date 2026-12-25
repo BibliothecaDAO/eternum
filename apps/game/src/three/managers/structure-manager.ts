@@ -2043,7 +2043,13 @@ export class StructureManager {
       if (!this.isDestroyed) this.refreshStructurePresentation(site.entityId);
     };
     setTimeout(letGo, HELD_AT_MOST_SECONDS * 1000);
-    return { ...beast, fightOver: letGo };
+    return {
+      ...beast,
+      fightOver: () => {
+        beast.fightOver?.();
+        letGo();
+      },
+    };
   }
 
   private fighterOfClearedSite(

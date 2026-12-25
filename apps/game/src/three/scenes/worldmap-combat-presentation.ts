@@ -24,6 +24,7 @@ type CombatArmy = Pick<ArmyData, "category" | "tier">;
 type CombatPresentationArmies = {
   getArmy(entityId: ID): CombatArmy | undefined;
   combatFighter(entityId: ID, foe: Vector3, fallsInFight: boolean): Fighter | undefined;
+  isOnItsWay(entityId: ID): boolean;
 };
 
 export interface WorldmapCombatPresentationDeps {
@@ -56,18 +57,19 @@ type Fighters = Record<"attacker" | "defender", Fighter>;
 type Losses = Record<"attacker" | "defender", FightLoss | undefined>;
 
 interface ShownFight {
+  sides: Readonly<Record<keyof Fighters, ID>>;
   ownAttack: Aim | null;
 }
 
 interface AwaitedFight extends ShownFight {
   waitedSeconds: number;
-  drawUncovered: () => Fighter | undefined;
-  begin: (uncovered: Fighter | undefined) => void;
+  drawn: Partial<Fighters>;
+  drawMissing: () => void;
+  begin: () => void;
 }
 
 interface PlayingFight extends ShownFight {
   player: FightPlayer;
-  end: () => void;
 }
 
 interface Defeat {
@@ -75,6 +77,7 @@ interface Defeat {
 }
 
 const UNCOVERED_DRAWN_WITHIN_SECONDS = 1;
+const COMES_TO_STAND_WITHIN_SECONDS = 2;
 
 const shownByAtLatest = (fell: Promise<void>): Promise<void> =>
   Promise.race([fell, new Promise<void>((shown) => setTimeout(shown, FALL_SHOWN_WITHIN_SECONDS * 1000))]);
@@ -109,71 +112,89 @@ export class WorldmapCombatPresentation {
     const ownAttack = this.deps.troopNumbers?.placeOf(attacker.id)?.mine
       ? { army: Number(attacker.id), from: attacker.position, to: defender.position, isStriking: false }
       : null;
-    const begin = (fighters: Fighters) => this.play(fighters, outcome, defeats, losses, ownAttack);
-    const drawnDefender = defender.held ? this.fighterOf(defender, attacker) : undefined;
-    const drawnAttacker = attacker.held ? this.fighterOf(attacker, defender) : undefined;
-    if (attacker.held && defender.held) {
-      return begin({ attacker: drawnAttacker ?? standIn(attacker), defender: drawnDefender ?? standIn(defender) });
-    }
-
-    const [uncovered, foe] = attacker.held ? [defender, attacker] : [attacker, defender];
+    const drawn: Partial<Fighters> = {
+      defender: defender.held ? (this.fighterOf(defender, attacker) ?? standIn(defender)) : undefined,
+      attacker: attacker.held ? (this.fighterOf(attacker, defender) ?? standIn(attacker)) : undefined,
+    };
     this.awaited.add({
+      sides: { attacker: attacker.id, defender: defender.id },
       ownAttack,
       waitedSeconds: 0,
-      drawUncovered: () => this.fighterOf(uncovered, foe),
-      begin: (drawn) =>
-        begin({
-          attacker: (attacker.held ? drawnAttacker : drawn) ?? standIn(attacker),
-          defender: (defender.held ? drawnDefender : drawn) ?? standIn(defender),
-        }),
+      drawn,
+      drawMissing: () => {
+        drawn.attacker ??= this.fighterOf(attacker, defender);
+        drawn.defender ??= this.fighterOf(defender, attacker);
+      },
+      begin: () =>
+        this.play(
+          {
+            attacker: drawn.attacker ?? standIn(attacker),
+            defender: drawn.defender ?? standIn(defender),
+          },
+          { sides: { attacker: attacker.id, defender: defender.id }, ownAttack },
+          outcome,
+          defeats,
+          losses,
+        ),
     });
+    this.beginAwaitedFights(0);
   }
 
   update(deltaSeconds: number): void {
-    this.beginFightsWithTheUncovered(deltaSeconds);
+    this.beginAwaitedFights(deltaSeconds);
     for (const fight of this.fights) {
       fight.player.update(deltaSeconds);
-      if (fight.player.seconds < fight.player.plan.endsAt) continue;
-      this.fights.delete(fight);
-      fight.end();
+      if (fight.player.isOver) this.fights.delete(fight);
     }
   }
 
-  private beginFightsWithTheUncovered(deltaSeconds: number): void {
+  private beginAwaitedFights(deltaSeconds: number): void {
+    const inEarlierFights = this.idsHeldByFights();
     for (const fight of this.awaited) {
+      const ids = [fight.sides.attacker, fight.sides.defender];
+      const isBusy = ids.some((id) => inEarlierFights.has(id));
+      ids.forEach((id) => inEarlierFights.add(id));
+      if (isBusy) continue;
       fight.waitedSeconds += deltaSeconds;
-      const drawn = fight.drawUncovered();
-      if (!drawn && fight.waitedSeconds < UNCOVERED_DRAWN_WITHIN_SECONDS) continue;
+      if (!this.canBegin(fight, ids)) continue;
       this.awaited.delete(fight);
-      fight.begin(drawn);
+      fight.begin();
     }
+  }
+
+  private canBegin({ drawn, drawMissing, waitedSeconds }: AwaitedFight, ids: readonly ID[]): boolean {
+    drawMissing();
+    const areDrawn = (drawn.attacker && drawn.defender) || waitedSeconds >= UNCOVERED_DRAWN_WITHIN_SECONDS;
+    const stand =
+      waitedSeconds >= COMES_TO_STAND_WITHIN_SECONDS || !ids.some((id) => this.deps.armyManager.isOnItsWay(id));
+    return Boolean(areDrawn) && stand;
+  }
+
+  private idsHeldByFights(): Set<ID> {
+    return new Set(
+      [...this.fights].flatMap(({ sides, player }) =>
+        (["attacker", "defender"] as const).flatMap((side) => (player.holds(side) ? [sides[side]] : [])),
+      ),
+    );
   }
 
   private play(
     fighters: Fighters,
+    { sides, ownAttack }: ShownFight,
     outcome: ReturnType<typeof fightOutcome>,
     [attackerDefeat, defenderDefeat]: readonly [Defeat | undefined, Defeat | undefined],
     losses: Losses,
-    ownAttack: Aim | null,
   ): void {
-    const player = new FightPlayer(
-      {
-        attacker: tellingItsBlow(fighters.attacker, losses.defender),
-        defender: tellingItsBlow(fighters.defender, losses.attacker),
-      },
-      outcome,
-    );
     this.fights.add({
+      sides,
       ownAttack: ownAttack && { ...ownAttack, isStriking: true },
-      player,
-      end: () => {
-        fighters.attacker.fightOver?.();
-        fighters.defender.fightOver?.();
-        losses.attacker?.over();
-        losses.defender?.over();
-        attackerDefeat?.show();
-        defenderDefeat?.show();
-      },
+      player: new FightPlayer(
+        {
+          attacker: toldOnTheMap(fighters.attacker, losses.attacker, losses.defender, attackerDefeat),
+          defender: toldOnTheMap(fighters.defender, losses.defender, losses.attacker, defenderDefeat),
+        },
+        outcome,
+      ),
     });
   }
 
@@ -219,7 +240,10 @@ export class WorldmapCombatPresentation {
     if (drawn?.timing.reach !== "melee") return drawn;
     return {
       ...drawn,
-      strikeLands: (strike) => this.deps.showBlow(blowOf(side.position, foe.position, strike)),
+      strikeLands: (strike) => {
+        drawn.strikeLands?.(strike);
+        this.deps.showBlow(blowOf(side.position, foe.position, strike));
+      },
     };
   }
 
@@ -236,16 +260,35 @@ const hexOf = ({ coord }: PlacedFighter): HexPosition => {
   return { col: x, row: y };
 };
 
-const tellingItsBlow = (fighter: Fighter, foeLoss: FightLoss | undefined): Fighter => ({
+const toldOnTheMap = (
+  fighter: Fighter,
+  ownLoss: FightLoss | undefined,
+  foeLoss: FightLoss | undefined,
+  defeat: Defeat | undefined,
+): Fighter => ({
   ...fighter,
   strikeLands: (strike) => {
     fighter.strikeLands?.(strike);
     foeLoss?.blow();
   },
+  fightOver: () => {
+    fighter.fightOver?.();
+    ownLoss?.over();
+    defeat?.show();
+  },
 });
 
 const standIn = ({ army }: Pick<FightSide, "army">): Fighter => ({
-  timing: { reach: army ? troopReach(army.category) : "melee", strikes: [], hitSeconds: 0, fallLiesAt: 0 },
+  timing: {
+    reach: army ? troopReach(army.category) : "melee",
+    walksUp: null,
+    strikes: [],
+    hitSeconds: 0,
+    fallLiesAt: 0,
+  },
+  faces: () => {},
+  walkUp: () => {},
+  walkHome: () => {},
   strike: () => {},
   struck: () => {},
   flinch: () => {},

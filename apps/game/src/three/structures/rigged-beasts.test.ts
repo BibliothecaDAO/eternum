@@ -82,7 +82,7 @@ function makeRiggedGltf(species: FrontierSpecies): GLTF {
 
 function strikeAt(layer: RiggedBeastLayer, entityId: number, foe: Vector3): boolean {
   const fighter = layer.fighter(entityId, foe, false);
-  fighter?.strike("attack", 1, null);
+  fighter?.strike("attack", 1);
   return fighter !== undefined;
 }
 
@@ -327,7 +327,7 @@ describe("rigged Frontier beasts runtime", () => {
     });
     const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
     const fighter = layer.fighter(1, new Vector3(0, 0, 4), false)!;
-    expect(fighter.timing.reach).toBe("melee");
+    expect(fighter.timing).toMatchObject({ reach: "melee", walksUp: null });
     expect(fighter.timing.strikes.map(({ clip, blowAt }) => [clip, blowAt])).toEqual([
       ["attack", 0.97],
       ["attack_2", 1.5],
@@ -342,7 +342,7 @@ describe("rigged Frontier beasts runtime", () => {
     };
 
     expect(after(() => fighter.flinch(1))).toBe(clips.hit);
-    expect(["attack", "attack_2", "attack_3"].map((clip) => after(() => fighter.strike(clip, 1, null)))).toEqual([
+    expect(["attack", "attack_2", "attack_3"].map((clip) => after(() => fighter.strike(clip, 1)))).toEqual([
       clips.attack,
       clips.attack_2,
       clips.attack_3,
@@ -422,7 +422,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
-  it("lets a beast its fight will fell fall by itself three seconds on when the fight's fall never comes", async () => {
+  it("lets a beast its fight will fell fall by itself five seconds on when the fight's fall never comes", async () => {
     const marked = (name: string, mark: number) =>
       new AnimationClip(name, 1.5, [new NumberKeyframeTrack("mixamorigHips.position[y]", [0, 1.5], [mark, mark])]);
     const clips = { idle: 0, attack: 1, hit: 4, death: 5 };
@@ -444,7 +444,7 @@ describe("rigged Frontier beasts runtime", () => {
     });
     const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
     layer.fighter(1, new Vector3(0, 0, 4), true);
-    layer.update(2.9);
+    layer.update(4.9);
     expect(playing()).toBe(clips.idle);
     layer.update(0.2);
     layer.update(0.5);

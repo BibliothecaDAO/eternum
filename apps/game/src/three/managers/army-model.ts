@@ -78,6 +78,7 @@ function resolveShipModel(troopType: TroopType, troopTier: TroopTier, entityId: 
   return hulls[TroopTier.T1];
 }
 
+const NONE_HELD: ReadonlySet<number> = new Set();
 const NO_RELICS: readonly RelicKind[] = [];
 
 const STRIDING_SHARE_OF_CRUISE = 0.3;
@@ -1165,8 +1166,9 @@ export class ArmyModel {
     }
   }
 
-  public updateMovements(deltaTime: number): void {
+  public updateMovements(deltaTime: number, heldInPlace: ReadonlySet<number> = NONE_HELD): void {
     this.movingInstances.forEach((movement, entityId) => {
+      if (heldInPlace.has(entityId)) return;
       const instanceData = this.instanceData.get(entityId);
       if (!instanceData) {
         this.stopMovement(entityId);

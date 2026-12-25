@@ -4,31 +4,34 @@ import type { Vector3 } from "three";
 import type { ClipTroopActor } from "../characters/clip-troops/clip-troop-actor";
 import { TROOP_CLIPS } from "../characters/clip-troops/clip-troop-models";
 import type { RiggedBeastActor } from "../structures/rigged-beasts";
-import { worldYawBetween } from "../utils/unit-facing";
 import type { Fighter, Reach } from "./fight-choreography";
+import { goHome, goToFoe, walkUpTo, type OwnPace } from "./walk-up";
 
 export const troopReach = (category: TroopType): Reach => (category === TroopType.Archer ? "ranged" : "melee");
 
-export function clipTroopFighter(actor: ClipTroopActor, category: TroopType, foe: Readonly<Vector3>): Fighter {
-  const face = () => {
-    const { position, rotation } = actor.object;
-    rotation.set(0, worldYawBetween(position, foe, rotation.y), 0);
-  };
+export function clipTroopFighter(
+  actor: ClipTroopActor,
+  { category, walksUp, faces }: { category: TroopType; walksUp: OwnPace | undefined; faces: () => void },
+  foe: Readonly<Vector3>,
+): Fighter {
   const play = (clip: string, rate: number) => {
-    face();
     actor.playOnce(clip);
     actor.setPlaybackRate(rate);
   };
   return {
-    timing: { reach: troopReach(category), ...actor.fightTiming },
-    strike: (clip, rate, stepsIn) => {
-      play(clip, rate);
-      if (stepsIn) actor.motion.stepIn(stepsIn);
+    timing: {
+      reach: troopReach(category),
+      walksUp: walkUpTo(actor.object.position, foe, walksUp),
+      ...actor.fightTiming,
     },
+    faces,
+    walkUp: (walk) => actor.walkInFight(walk, goToFoe),
+    walkHome: (walk) => actor.walkInFight(walk, goHome),
+    strike: play,
+    strikeLands: () => actor.motion.meets(),
     struck: (isGreat) => actor.motion.struck(isGreat),
     flinch: (rate) => play(TROOP_CLIPS.blowTaken, rate),
     fall: (rate) => {
-      face();
       actor.fall();
       actor.setPlaybackRate(rate);
     },
@@ -37,13 +40,16 @@ export function clipTroopFighter(actor: ClipTroopActor, category: TroopType, foe
 
 export function riggedBeastFighter(actor: RiggedBeastActor, reach: Reach, foe: Readonly<Vector3>): Fighter {
   return {
-    timing: { reach, ...actor.fightTiming },
-    strike: (clip, rate, stepsIn) => {
-      actor.playAction("attack", { clip, rate, targetPosition: foe, forceRestart: true, returnToIdle: true });
-      if (stepsIn) actor.motion.stepIn(stepsIn);
-    },
+    timing: { reach, walksUp: walkUpTo(actor.position, foe, actor.ownPace), ...actor.fightTiming },
+    faces: () => actor.facesInFight(foe),
+    walkUp: (walk) => actor.walkInFight(walk, goToFoe),
+    walkHome: (walk) => actor.walkInFight(walk, goHome),
+    strike: (clip, rate) =>
+      actor.playAction("attack", { clip, rate, targetPosition: foe, forceRestart: true, returnToIdle: true }),
+    strikeLands: () => actor.motion.meets(),
     struck: (isGreat) => actor.motion.struck(isGreat),
     flinch: (rate) => actor.playAction("hit", { rate, targetPosition: foe, forceRestart: true, returnToIdle: true }),
     fall: (rate) => actor.fall(rate, foe),
+    fightOver: () => actor.leaveFight(),
   };
 }

@@ -28,6 +28,7 @@ import {
 } from "@/three/combat/fight-choreography";
 import { riggedBeastFighter, troopReach } from "@/three/combat/fighters";
 import { FightMotion } from "@/three/combat/fight-motion";
+import { TURN_SECONDS, type goToFoe, type OwnPace, type WalkUp } from "@/three/combat/walk-up";
 import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { GOES_OUT_SECONDS } from "@/three/terrain/ground-lights";
 import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
@@ -71,6 +72,7 @@ export interface RiggedBeastSpec {
   readonly fitScale: number;
   readonly idleHeight: number;
   readonly idleRate: number;
+  readonly walksUp?: OwnPace;
   readonly attack: RiggedAttackEffect;
   readonly attackVariants?: Readonly<Record<string, RiggedAttackEffect>>;
   readonly aura?: { readonly school: SpellSchool; readonly bone: string };
@@ -82,7 +84,7 @@ const stragglerSpec = <Model extends FrontierSpecies>(
   troop: TroopType,
   idleHeight: number,
 ): RiggedBeastSpec & { readonly species: Model } => {
-  const { worldScale, strikeLandsAt = {} } = CLIP_TROOP_MODELS[troop];
+  const { worldScale, walksUp, strikeLandsAt = {} } = CLIP_TROOP_MODELS[troop];
   const strike = (at?: number) => ({ kind: "weapon", reach: troopReach(troop), at }) as const;
   return {
     species,
@@ -90,6 +92,7 @@ const stragglerSpec = <Model extends FrontierSpecies>(
     fitScale: worldScale,
     idleHeight,
     idleRate: 1,
+    walksUp,
     attack: strike(strikeLandsAt.attack),
     attackVariants: Object.fromEntries(Object.entries(strikeLandsAt).map(([clip, at]) => [clip, strike(at)])),
     hiddenParts: ["helmet", "shield_logo"],
@@ -435,6 +438,8 @@ export class RiggedBeastActor {
   private activeAction: BeastMotionAction = "idle";
   private effectShown = false;
   private returnToIdleAfterOneShot = false;
+  private inFight = false;
+  private walksInFight = false;
   private fallsInFight = false;
   private fallWaitedSeconds = 0;
   private standing = 1;
@@ -491,10 +496,13 @@ export class RiggedBeastActor {
       this.combatTarget = (this.combatTarget ?? new Vector3()).copy(options.targetPosition);
       this.combatYaw = worldYawBetween(this.position, options.targetPosition, this.root.rotation.y);
       this.root.rotation.set(0, this.combatYaw, 0);
-    } else if (action === "idle") {
+    } else if (action === "idle" && !this.inFight) {
+      const before = this.root.rotation.y;
+      const turnsBack = this.combatYaw !== null;
       this.combatTarget = null;
       this.combatYaw = null;
       this.root.rotation.set(0, this.restRotationY, 0);
+      if (turnsBack) this.motion.turnFrom(before - this.restRotationY, TURN_SECONDS);
     }
     const looping = next === this.clips.get("idle");
     next.reset();
@@ -515,7 +523,7 @@ export class RiggedBeastActor {
     return attack.kind === "blow" ? "melee" : "ranged";
   }
 
-  public get fightTiming(): Omit<FighterTiming, "reach"> {
+  public get fightTiming(): Omit<FighterTiming, "reach" | "walksUp"> {
     const clipOf = (name: string) => this.clips.get(name)?.getClip();
     const death = clipOf("death");
     return {
@@ -531,12 +539,48 @@ export class RiggedBeastActor {
     };
   }
 
+  public get ownPace(): OwnPace | undefined {
+    const { walksUp, fitScale } = this.spec;
+    return walksUp && { ...walksUp, unitsPerSecond: (walksUp.unitsPerSecond * this.renderScale) / fitScale };
+  }
+
+  public facesInFight(foe: Readonly<Vector3>): void {
+    const before = this.root.rotation.y;
+    this.inFight = true;
+    this.combatTarget = (this.combatTarget ?? new Vector3()).copy(foe);
+    this.combatYaw = worldYawBetween(this.position, foe, before);
+    this.root.rotation.set(0, this.combatYaw, 0);
+    this.motion.turnFrom(before - this.combatYaw, TURN_SECONDS);
+  }
+
+  public walkInFight(walk: WalkUp, go: typeof goToFoe): void {
+    const clip = this.clips.get(walk.clip);
+    if (!clip) return;
+    clip.reset().setLoop(LoopRepeat, Infinity);
+    clip.timeScale = walk.rate;
+    if (this.playing) clip.crossFadeFrom(this.playing, CROSSFADE_SECONDS, false);
+    this.playing = clip.play();
+    this.activeAction = "idle";
+    this.returnToIdleAfterOneShot = false;
+    this.walksInFight = true;
+    go(this.motion, walk, () => {
+      this.walksInFight = false;
+      if (this.playing === clip) this.playAction("idle", { forceRestart: true });
+    });
+  }
+
+  public leaveFight(): void {
+    this.inFight = false;
+    if (!this.isPlayingDeath() && !this.isInCombat()) this.playAction("idle", { forceRestart: true });
+  }
+
   public abandonFight(): void {
+    this.inFight = false;
     this.fallsInFight = false;
   }
 
   public isInCombat(): boolean {
-    return this.returnToIdleAfterOneShot || this.awaitsDeath();
+    return this.inFight || this.walksInFight || this.returnToIdleAfterOneShot || this.awaitsDeath();
   }
 
   public awaitFall(): void {
@@ -581,8 +625,6 @@ export class RiggedBeastActor {
     }
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
-      this.combatTarget = null;
-      this.combatYaw = null;
       this.playAction("idle", { forceRestart: true });
       return;
     }

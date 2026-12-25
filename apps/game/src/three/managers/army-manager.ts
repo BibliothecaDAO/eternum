@@ -2181,6 +2181,7 @@ export class ArmyManager {
   // Dev-only ghost tripwire: throttled audit that the manager's slot mirror
   // matches the army-model source of truth (see army-slot-auditor).
   private slotAuditFrameCounter = 0;
+  private platesAway: readonly number[] = [];
   private readonly loggedSlotViolations = new Set<string>();
 
   update(deltaTime: number, animationContext?: AnimationVisibilityContext, animationsPaused = false) {
@@ -2189,7 +2190,7 @@ export class ArmyManager {
     if (!animationsPaused) this.updateAnimatedArmyPresentation(deltaTime);
     this.updateClipTroopArmies(animationContext);
     if (!animationsPaused) this.clipTroopArmyLayer.update(deltaTime);
-    this.armyModel.standMarksWith(this.clipTroopArmyLayer.stepsFromRest());
+    this.standMarksWithTroops(this.clipTroopArmyLayer.stepsFromRest());
 
     this.updateVisibleArmyPresentation();
     this.syncArmyBoundsForMovementState();
@@ -2209,9 +2210,19 @@ export class ArmyManager {
     }
   }
 
+  private standMarksWithTroops(steps: ReadonlyMap<number, Vector3>): void {
+    this.armyModel.standMarksWith(steps);
+    for (const entityId of new Set([...this.platesAway, ...steps.keys()])) {
+      const place = this.armyModel.getEntityWorldPosition(entityId);
+      const step = steps.get(entityId);
+      if (place) this.moveArmyCompactLabel(entityId, step ? place.add(step) : place);
+    }
+    this.platesAway = [...steps.keys()];
+  }
+
   private updateAnimatedArmyPresentation(deltaTime: number): void {
     // Update movements in ArmyModel
-    this.armyModel.updateMovements(deltaTime);
+    this.armyModel.updateMovements(deltaTime, this.clipTroopArmyLayer.armiesHeldByFights());
     this.requestMovingArmyShadowRefresh();
 
     this.pathRenderer.update(deltaTime);
@@ -2822,8 +2833,20 @@ ${
 
   public combatFighter(entityId: ID, foe: Vector3, fallsInFight: boolean): Fighter | undefined {
     const army = this.toNumericId(entityId);
-    this.armyModel.setEntityFacing(army, foe);
-    return this.clipTroopArmyLayer.fighter(army, foe, fallsInFight);
+    const fighter = this.clipTroopArmyLayer.fighter(army, foe, fallsInFight);
+    return (
+      fighter && {
+        ...fighter,
+        faces: () => {
+          this.armyModel.setEntityFacing(army, foe);
+          fighter.faces();
+        },
+      }
+    );
+  }
+
+  public isOnItsWay(entityId: ID): boolean {
+    return this.armyModel.isEntityMoving(this.toNumericId(entityId));
   }
 
   /**

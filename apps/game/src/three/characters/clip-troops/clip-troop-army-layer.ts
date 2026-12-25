@@ -4,6 +4,7 @@ import type { PipelineCompiler } from "../../pipeline-compiler";
 import { armyGroundSpeed } from "../../constants/army-constants";
 import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../../combat/fight-choreography";
 import { clipTroopFighter } from "../../combat/fighters";
+import { TURN_SECONDS } from "../../combat/walk-up";
 import { worldYawBetween } from "../../utils/unit-facing";
 import { castShadows, ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
 import { CLIP_TROOP_MODELS, TROOP_ARMOUR_TINTS, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
@@ -37,6 +38,8 @@ interface ArmyActorRecord {
   color?: string;
   shieldEmblemKey: string;
   combatYaw?: number;
+  fights: number;
+  holdsItsPlace: boolean;
   fate: "standing" | "falls in its fight" | "falling";
 }
 
@@ -152,13 +155,24 @@ export class ClipTroopArmyLayer {
   fighter(entityId: number, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
     const record = this.actors.get(entityId);
     if (!record) return undefined;
-    const { position, rotation } = record.actor.object;
-    record.combatYaw = worldYawBetween(position, foe, rotation.y);
-    rotation.set(0, record.combatYaw, 0);
     if (fallsInFight) record.fate = "falls in its fight";
-    const fighter = clipTroopFighter(record.actor, record.category, foe);
+    record.fights += 1;
+    const { category, template, actor } = record;
+    const faces = () => {
+      record.holdsItsPlace = true;
+      turnToFoe(record, foe);
+    };
+    const fighter = clipTroopFighter(actor, { category, walksUp: template.model.walksUp, faces }, foe);
     return {
       ...fighter,
+      walkHome: (walk) => {
+        record.holdsItsPlace = false;
+        fighter.walkHome(walk);
+      },
+      fightOver: () => {
+        record.fights -= 1;
+        record.holdsItsPlace = false;
+      },
       fall: (rate) => {
         fighter.fall(rate);
         record.fate = "falling";
@@ -168,6 +182,10 @@ export class ClipTroopArmyLayer {
         this.layDown(entityId, record, false);
       },
     };
+  }
+
+  armiesHeldByFights(): Set<number> {
+    return new Set([...this.actors].flatMap(([entityId, { holdsItsPlace }]) => (holdsItsPlace ? [entityId] : [])));
   }
 
   stepsFromRest(): Map<number, Vector3> {
@@ -265,6 +283,8 @@ export class ClipTroopArmyLayer {
       template,
       category: presentation.category,
       shieldEmblemKey: "",
+      fights: 0,
+      holdsItsPlace: false,
       fate: "standing",
     };
     this.actors.set(presentation.entityId, record);
@@ -346,22 +366,32 @@ export class ClipTroopArmyLayer {
   }
 }
 
-const canChangeClothes = ({ actor, combatYaw, fate }: ArmyActorRecord): boolean =>
-  fate === "standing" && combatYaw === undefined && actor.isLocomoting;
+const canChangeClothes = ({ actor, combatYaw, fate, fights }: ArmyActorRecord): boolean =>
+  fights === 0 && fate === "standing" && combatYaw === undefined && actor.isLocomoting;
+
+function turnToFoe(record: ArmyActorRecord, foe: Readonly<Vector3>): void {
+  const { motion, object } = record.actor;
+  const before = object.rotation.y;
+  record.combatYaw = worldYawBetween(object.position, foe, before);
+  object.rotation.set(0, record.combatYaw, 0);
+  motion.turnFrom(before - record.combatYaw, TURN_SECONDS);
+}
 
 function applyPresentation(record: ArmyActorRecord, presentation: ClipTroopArmyPresentation): void {
   const { actor } = record;
   actor.object.position.copy(presentation.position);
+  const motion = record.holdsItsPlace ? TROOP_CLIPS.rest : presentation.motion;
+  if (motion !== TROOP_CLIPS.rest && record.combatYaw !== undefined) actor.leaveFight();
   if (!actor.isLocomoting) {
     if (record.combatYaw !== undefined) actor.object.rotation.set(0, record.combatYaw, 0);
     return;
   }
-  if (presentation.motion !== "idle") record.combatYaw = undefined;
+  if (motion !== TROOP_CLIPS.rest) record.combatYaw = undefined;
   if (record.combatYaw !== undefined) actor.object.rotation.set(0, record.combatYaw, 0);
   else if (presentation.rotation) actor.object.rotation.copy(presentation.rotation);
   else actor.object.rotation.set(0, 0, 0);
-  actor.play(presentation.motion);
-  actor.setPlaybackRate(strideRate(record.category, presentation));
+  actor.play(motion);
+  actor.setPlaybackRate(strideRate(record.category, { ...presentation, motion }));
 }
 
 function strideRate(category: TroopType, { motion, groundSpeed }: ClipTroopArmyPresentation): number {
