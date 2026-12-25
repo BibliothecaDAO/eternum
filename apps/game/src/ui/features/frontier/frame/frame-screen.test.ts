@@ -5,6 +5,7 @@ import { hudLook } from "@/three/ui/hud-look";
 import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
 import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
+import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
 import { layerName } from "@bibliothecadao/types";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
@@ -405,6 +406,37 @@ it.each([
   expect(box("card").foot).toBeLessThanOrEqual(box("armies").top);
   expect(box("card").foot - box("card").top).toBeGreaterThan(height / 2);
 });
+
+it.each([
+  ["phone", 360, 590],
+  ["phone", 360, 740],
+  ["phone", 390, 844],
+  ["sideways", 844, 390],
+] as const)(
+  "stands the order over the head and the poison of every army, by one gap (%s %ix%i)",
+  (form, width, height) => {
+    const phoneLook = hudLook("frontier", true);
+    const drain = { line: words.deep.poisonPanel(300, "1m", "4m"), figure: words.deep.poisonToken(300) };
+    const phone: FrameView = {
+      ...desktop,
+      form,
+      partIn: () => null,
+      groups: {
+        ...EMPTY,
+        places: () => standing("places", 62),
+        armies: (space) =>
+          armyRow(phoneLook, [{ ...army(1), drain, icon: armyFaceMeaning(ARMY_FACES[0]!) }], space.width),
+        tray: () => standing("order", 60),
+      },
+    };
+    const drawn = drawPart(phoneLook, frameScreen(phoneLook, phone, width, height));
+    clear = drawn.clear;
+    const order = boxOf(drawn.surface.querySelector<HTMLElement>('section[aria-label="order"]')!);
+    const tops = [...drawn.surface.querySelectorAll<HTMLElement>("[data-stands-out]")].map((each) => boxOf(each).top);
+    expect(tops).toHaveLength(2);
+    expect(Math.min(...tops) - order.foot).toBe(6);
+  },
+);
 
 describe("the Veil boss on the frame", () => {
   const phoneView: FrameView = {
