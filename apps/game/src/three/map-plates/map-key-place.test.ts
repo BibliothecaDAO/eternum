@@ -18,6 +18,15 @@ it("stands an army's key under it, beside it where something stands there, and n
   expect(placeAtArmy(army, { size: key, taken: [around], room })).toBeNull();
 });
 
+it("slides a key beside an army up from the map's foot while the army stands in the open map, and drops it once the army has left", () => {
+  const key = { size: { width: 160, height: 74 }, taken: [], room: { left: 12, top: 60, right: 832, bottom: 314 } };
+  const army = { x: 230, y: 180, width: 70, height: 90 };
+  expect(placeAtArmy(army, key)).toEqual({ x: 304, y: 188, way: "right" });
+  expect(placeAtArmy({ ...army, y: 250 }, key)).toEqual({ x: 304, y: 240, way: "right" });
+  expect(placeAtArmy({ ...army, y: 20 }, key)).toEqual({ x: 185, y: 114, way: "below" });
+  expect(placeAtArmy({ ...army, y: 314 }, key)).toBeNull();
+});
+
 it("stands a key on the first side of its place that covers nothing one plays with", () => {
   const right = { x: 150, y: 260, width: 60, height: 60 };
   const above = { x: 100, y: 150, width: 60, height: 60 };
