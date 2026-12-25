@@ -26,6 +26,7 @@ const SIDE_BAR = 3;
 const BAR_GAP = 5;
 const COUNT_PLATE = { radius: 7, rim: 1.5, side: 8, height: 24 } as const;
 const STRIP = { height: 18, radius: 5 } as const;
+const REFUSAL = { fill: 0.88, width: 248, side: 12, radius: 13 } as const;
 const MESSAGE = { fill: 0.72, height: 26, side: 10 } as const;
 const BAR_AT = 10;
 const PLATE_ROOM: UiInsets = [8, BAR_AT + SIDE_BAR + BAR_GAP, 8, BAR_AT];
@@ -169,8 +170,17 @@ export const mapLabelOf = (look: UiLook) => {
       paint: { fill: withAlpha(tone.well, MESSAGE.fill), radius: MESSAGE.height / 2 },
     });
 
+  const refusal = (words: string): UiBox =>
+    row([text(words, type.strong, tone.bad, { lines: 2, align: "center" })], {
+      width: REFUSAL.width,
+      pad: [6, REFUSAL.side, 6, REFUSAL.side],
+      align: "center",
+      justify: "center",
+      paint: { fill: withAlpha(tone.well, REFUSAL.fill), radius: REFUSAL.radius },
+    });
+
   const name = (words: string, tint: UiTint): UiNode =>
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
-  return { disc, tag, seat, opened, name, count, message, strip };
+  return { disc, tag, seat, opened, name, count, message, refusal, strip };
 };

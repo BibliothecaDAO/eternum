@@ -53,7 +53,7 @@ const change = (look: HudLook, before: number, after: number, turns: "good" | "b
 const outcomeLine = (look: HudLook, { card, facing, verb }: FoeDuel): UiBox => {
   const { type, tone } = look;
   const said = (words: string, color = tone.ink) => text(words, type.strong, color, { lines: 1 });
-  if (verb.refused) return kitOf(look).mapLabel.message([said(verb.refused, tone.bad)]);
+  if (verb.refused) return kitOf(look).mapLabel.refusal(verb.refused);
   if (isArmyLost(facing)) return kitOf(look).mapLabel.message([said(words.fight.willLoseArmy, tone.bad)]);
   if (!clears(facing)) {
     const attacks = winsLater(facing);
