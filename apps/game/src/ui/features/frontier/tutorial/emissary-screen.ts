@@ -47,7 +47,7 @@ export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: num
       );
 
 const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiBox => {
-  const { aspect, completed, action, sight, line = "" } = lesson;
+  const { aspect, completed, action, sight, picture, line = "" } = lesson;
   const { type, tone } = look;
   const skips = lesson.skipping && row(skipControls(lesson, look), { gap: 4, wrap: true });
   const taught = [
@@ -58,7 +58,8 @@ const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiB
   return questPanel(
     {
       tint: completed ? "good" : look.aspect[aspect],
-      pictureUrl: iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
+      pictureUrl: iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], 256),
+      pictureWhole: picture !== undefined,
       mark: { url: iconUrl(aspectMeaning(aspect)), label: lesson.speaker },
       kicker: lesson.speaker,
       title: lesson.shownTitle,

@@ -132,6 +132,7 @@ describe("the tutorial's lesson", () => {
     expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl("farm", 64));
     press(words.opening.showLesson);
     expect(dock()!.textContent!.split(words.opening.lines.wheat(rules))).toHaveLength(2);
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl("farm", 256));
     expect(asksWhatToDo()).toBeUndefined();
   });
 

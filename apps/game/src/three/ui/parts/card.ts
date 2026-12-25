@@ -21,6 +21,7 @@ interface UiCardOptions extends Pick<UiBox, "key" | "width"> {
   pictureUrl?: string;
   pictureAt?: "top" | "side" | "plaque";
   pictureSize?: number;
+  pictureWhole?: boolean;
   pictureMark?: UiNode;
   pictureOnly?: boolean;
   kicker?: string;
@@ -115,7 +116,7 @@ export const cardsOf = (look: UiLook) => {
   };
 
   const besidePicture = (options: UiCardOptions): UiBox => {
-    const { title, kicker, line, foot, corner, pictureUrl, pictureSize = PICTURE_SIZE.side, pictureMark } = options;
+    const { title, kicker, line, foot, corner, pictureSize = PICTURE_SIZE.side, pictureMark } = options;
     const head = row(
       [
         row(
@@ -133,11 +134,9 @@ export const cardsOf = (look: UiLook) => {
         pad: [3, PAD, 3, PAD],
       },
     );
-    const picture =
-      pictureUrl !== undefined && image(pictureUrl, pictureSize, { height: 0, fill: true, cut: PICTURE_CUT });
     const inside = row(
       [
-        row([picture], { width: pictureSize, align: "stretch" }),
+        sidePicture(options, pictureSize),
         pictureMark && overPictureFoot(pictureMark, pictureSize),
         column(
           [
@@ -150,6 +149,14 @@ export const cardsOf = (look: UiLook) => {
       { align: "stretch", grow: 1, clipped: true, paint: { radius: FACE_RADIUS } },
     );
     return row([inside], { align: "stretch" });
+  };
+
+  const sidePicture = ({ pictureUrl, pictureWhole }: UiCardOptions, size: number): UiBox => {
+    const filling = pictureWhole ? undefined : { height: 0, fill: true, cut: PICTURE_CUT };
+    return row([pictureUrl !== undefined && image(pictureUrl, size, filling)], {
+      width: size,
+      align: pictureWhole ? "center" : "stretch",
+    });
   };
 
   const drawnAt = { top: underPicture, side: besidePicture, plaque: onPlaque };
