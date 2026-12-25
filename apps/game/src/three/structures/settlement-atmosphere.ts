@@ -235,6 +235,7 @@ function buildEmitterGeometry(emitters: readonly Emitter[], effect: "motes" | "g
     const tint = emitter.essence ? [0.12, 1, 0.7] : [1, 0.35, 0.045];
     for (let particle = 0; particle < count; particle++) {
       const start = positions.length / 3;
+      const sideways = effect !== "smoke" && particle % 2 === 1;
       const seed = (particle / count + index * 0.381966) % 1;
       for (const [x, y, u, v] of [
         [-1, -1, 0, 0],
@@ -243,9 +244,9 @@ function buildEmitterGeometry(emitters: readonly Emitter[], effect: "motes" | "g
         [1, 1, 1, 1],
       ]) {
         positions.push(
-          emitter.x + (particle % 2 ? 0 : x * radius),
+          emitter.x + (sideways ? 0 : x * radius),
           emitter.y + y * radius,
-          emitter.z + (particle % 2 ? x * radius : 0),
+          emitter.z + (sideways ? x * radius : 0),
         );
         coordinates.push(u, v);
         seeds.push(seed);
