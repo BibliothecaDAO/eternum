@@ -9,6 +9,7 @@ import {
   text,
   type UiBox,
   type UiColor,
+  type UiInsets,
   type UiNode,
   type UiTextStyle,
 } from "@/three/ui/ui-node";
@@ -50,14 +51,23 @@ interface MenuButtonView {
   press: () => void;
 }
 
-const barSizes = (width: number) =>
-  width <= SMALLEST_PHONE
-    ? { icon: 30, pad: 0, side: 4, gap: 6, label: true }
-    : width <= SMALL_PHONE
-      ? { icon: 30, pad: 2, side: 6, gap: 6, label: false }
-      : { icon: 20, pad: 8, side: 14, gap: 8, label: false };
+interface BarSizes {
+  icon: number;
+  pad: number;
+  side: number;
+  gap: number;
+  stores: number;
+  figure: number;
+  plate: UiInsets;
+  label: boolean;
+}
 
-type BarSizes = ReturnType<typeof barSizes>;
+const barSizes = (width: number): BarSizes =>
+  width <= SMALLEST_PHONE
+    ? { icon: 30, pad: 0, side: 4, gap: 6, stores: 5, figure: 0, plate: [0, 2, 4, 0], label: true }
+    : width <= SMALL_PHONE
+      ? { icon: 30, pad: 0, side: 6, gap: 6, stores: 6, figure: 0, plate: [0, 2, 4, 0], label: false }
+      : { icon: 20, pad: 8, side: 14, gap: 8, stores: 6, figure: 2, plate: [0, 6, 4, 4], label: false };
 
 interface BarSides {
   left: readonly UiNode[];
@@ -67,19 +77,28 @@ interface BarSides {
 
 export const barAcross = (look: HudLook, { left, middle, right }: BarSides, width: number): UiBox => {
   const { gap, side } = barSizes(width);
+  const group = { gap, align: "center" } as const;
   return stack(
     [
       {
         ...kitOf(look).shade(width + BAR_SHADE.beyond * 2, BAR_SHADE.height, "top", BAR_SHADE.power),
         offset: [-BAR_SHADE.beyond, 0],
       },
-      row([...left, row(middle, { grow: 1, gap, justify: "center", align: "center" }), ...right], {
-        width,
-        height: BAR_HEIGHT,
-        align: "center",
-        gap,
-        pad: [0, side, 0, side],
-      }),
+      row(
+        [
+          row(left, group),
+          middle.length > 0 && row(middle, { ...group, grow: 1, justify: "center" }),
+          row(right, group),
+        ],
+        {
+          width,
+          justify: "between",
+          height: BAR_HEIGHT,
+          align: "center",
+          gap,
+          pad: [0, side, 0, side],
+        },
+      ),
     ],
     { width, height: BAR_HEIGHT, element: { tag: "div", attributes: FRAME_BAR_MARK } },
   );
@@ -94,8 +113,8 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     face: "button",
     chosen: realmOpen,
     height: PLATE_HEIGHT,
-    pad: [0, 6, 4, 4],
-    width: width - sizes.side * 2 - 2 * NARROW_PLATE - 3 * sizes.gap,
+    pad: sizes.plate,
+    width: width - sizes.side * 2 - 2 * NARROW_PLATE - 2 * sizes.gap,
     align: "center",
     justify: "center",
     press,
@@ -104,7 +123,7 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     body: [
       row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store, style, sizes))], {
         align: "center",
-        gap: 6,
+        gap: sizes.stores,
       }),
     ],
   });
@@ -124,7 +143,7 @@ const joltedSign = ({ icon, jolt = 1, flyTarget }: StoreFigure, size: number): U
 
 const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes: BarSizes): UiBox =>
   row([joltedSign(store, sizes.icon), text(store.value, style, storeColor(look, store.tone))], {
-    gap: 2,
+    gap: sizes.figure,
     height: 34,
     align: "center",
     pad: [0, sizes.pad, 0, sizes.pad],
