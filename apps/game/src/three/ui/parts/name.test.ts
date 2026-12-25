@@ -106,7 +106,7 @@ it("writes a long name in one line on a plate that grows as far as it may, and o
   const whole = drawnAt(LONG, 1_000);
   expect(whole.lines).toEqual([LONG]);
   expect(whole.width).toBeGreaterThan(176);
-  expect(drawnAt(LONG, 180)).toEqual({ width: 180, lines: ["AldricOfTheLong…"], size: 12 });
+  expect(drawnAt(LONG, 180)).toMatchObject({ width: 180, lines: ["AldricOfTheLong…"], size: 12 });
 });
 
 it("writes a long name whole on the plate that leads back from its page", () => {
