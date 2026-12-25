@@ -1,5 +1,6 @@
 import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
 import { isProceduralOutpostKitPath, OUTPOST_PATHS } from "../structures/outpost-kit";
+import { isBaseRealmKitPath } from "../structures/base-realm-kit";
 import { REALM_PATHS } from "../structures/realm-design";
 import { StructureProgress } from "@bibliothecadao/eternum";
 import {
@@ -58,7 +59,7 @@ export const REALM_MODEL_PATHS = {
 } as const;
 
 export function isRealmModelPath(path: string): boolean {
-  return REALM_PATHS.includes(path);
+  return isBaseRealmKitPath(path) || REALM_PATHS.includes(path);
 }
 
 export function isSettlementModelPath(path: string): boolean {

@@ -54,4 +54,4 @@ export interface LandSet {
 
 export const realmBuilding = (family: string, tier: number) => `procedural:realm-building:${family}:${tier}`;
 export const realmSupport = (name: string) => `procedural:realm-support:${name}`;
-export const realmCastle = (level: number) => `procedural:base-realm:${level}`;
+export const realmCastle = (standing: number | "home") => `procedural:base-realm:${standing}`;

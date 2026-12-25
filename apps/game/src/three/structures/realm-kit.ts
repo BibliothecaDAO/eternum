@@ -14,7 +14,7 @@ import {
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { baseRealmKitBlueprint, isBaseRealmKitPath, parseBaseRealmKitPath } from "./base-realm-kit";
+import { baseRealmKitBlueprintAt, isBaseRealmKitPath } from "./base-realm-kit";
 import { devconRealmKitBlueprint, parseDevconRealmKitPath } from "./devcon-realm-kit";
 import { parseStarknetRealmKitPath, starknetRealmKitBlueprint } from "./starknet-realm-kit";
 import { PROCGEN_ASPECT_GLOW_STYLES, createProcgenGlowMaterial } from "./procgen-glow-material";
@@ -251,8 +251,8 @@ export function realmKitBlueprint(path: string): RealmKitBlueprint | null {
 }
 
 function buildRealmKitBlueprint(path: string): RealmKitBlueprint | null {
-  const baseLevel = parseBaseRealmKitPath(path);
-  if (baseLevel !== null) return baseRealmKitBlueprint(baseLevel);
+  const base = baseRealmKitBlueprintAt(path);
+  if (base) return base;
   const devcon = parseDevconRealmKitPath(path);
   if (devcon) return devconRealmKitBlueprint(devcon.variant, devcon.level);
   const starknetLevel = parseStarknetRealmKitPath(path);
