@@ -8,7 +8,7 @@ interface Room {
   bottom: number;
 }
 
-const KEY_WAYS = ["right", "left", "above", "below"] as const;
+const KEY_WAYS = ["right", "left", "above", "below", "under-army"] as const;
 export type KeyWay = (typeof KEY_WAYS)[number];
 
 interface KeyPlace extends Spot {
@@ -38,20 +38,21 @@ export const placeAround = (
   taken: readonly Rect[],
   room: Room,
   held?: KeyWay,
+  army?: Rect,
 ): KeyPlace | null => {
   const middle = foot.y + (below - above) / 2 - size.height / 2;
-  const centred = Math.max(room.left, Math.min(room.right - size.width, foot.x - size.width / 2));
-  const spots: Record<KeyWay, Spot> = {
+  const centredOn = (x: number) => Math.max(room.left, Math.min(room.right - size.width, x - size.width / 2));
+  const spots: Record<KeyWay, Spot | undefined> = {
     right: { x: foot.x + halfWidth + GAP, y: middle },
     left: { x: foot.x - halfWidth - GAP - size.width, y: middle },
-    above: { x: centred, y: foot.y - above - GAP - size.height },
-    below: { x: centred, y: foot.y + below + GAP },
+    above: { x: centredOn(foot.x), y: foot.y - above - GAP - size.height },
+    below: { x: centredOn(foot.x), y: foot.y + below + GAP },
+    "under-army": army && { x: centredOn(army.x + army.width / 2), y: army.y + army.height + GAP },
   };
-  const places = KEY_WAYS.filter((way) => isInside(spots[way], size, room)).map((way) => ({
-    way,
-    spot: spots[way],
-    covers: coveredOf(spots[way], size, taken),
-  }));
+  const places = KEY_WAYS.flatMap((way) => {
+    const spot = spots[way];
+    return spot && isInside(spot, size, room) ? [{ way, spot, covers: coveredOf(spot, size, taken) }] : [];
+  });
   const best =
     places.find(({ way, covers }) => way === held && covers === 0) ??
     places.toSorted((one, other) => one.covers - other.covers)[0];

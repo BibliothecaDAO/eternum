@@ -76,6 +76,11 @@ interface PlateEntry {
   afterBlow?: MapPlate | "gone";
 }
 
+interface Standing {
+  position: Vector3;
+  plate: Pick<MapPlate, "kind">;
+}
+
 interface UnitOnScreen {
   entry: PlateEntry;
   rect: Rect;
@@ -453,7 +458,7 @@ export class MapPlateLayer {
     return entry ? this.standingOn(entry, width, height) : null;
   }
 
-  private standingOn(entry: PlateEntry, width: number, height: number): StandingUnit {
+  private standingOn(entry: Standing, width: number, height: number): StandingUnit {
     const { x, z } = entry.position;
     const at = (point: Vector3) => {
       point.project(this.drawn);
@@ -587,10 +592,13 @@ export class MapPlateLayer {
     const isAtTile = ({ position }: PlateEntry) =>
       Math.abs(position.x - at.x) < HEX_SIZE / 2 && Math.abs(position.z - at.z) < HEX_SIZE / 2;
     const place = units.find(({ entry }) => entry.plate.kind === "structure" && isAtTile(entry));
-    if (!place) return null;
+    const bareTile = { position: new Vector3(at.x, 0, at.z), plate: { kind: "structure" } } as const;
+    const standing = this.standingOn(place?.entry ?? bareTile, width, height);
+    if (standing.foot.x < 0 || standing.foot.x > width) return null;
     const of = `${armyId}:${beside.col},${beside.row}`;
     const taken = units.filter((unit) => unit !== place).map(({ rect }) => rect);
-    const spot = placeAround(this.standingOn(place.entry, width, height), size, taken, room, this.keyWays.get(of));
+    const army = units.find(({ entry }) => entry.entityId === armyId && entry.plate.kind === "army");
+    const spot = placeAround(standing, size, taken, room, this.keyWays.get(of), army?.rect);
     if (!spot) return null;
     this.keyWays.clear();
     this.keyWays.set(of, spot.way);

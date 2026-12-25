@@ -500,6 +500,22 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     useMapKeyStore.getState().stand(null);
   });
 
+  it("stands a place's key at its hex when nothing is drawn on it, and none once the hex leaves the screen", () => {
+    vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
+    layer.createScope("army").setLabel({
+      entityId: 2,
+      position: new Vector3(2, 0, 0),
+      plate: { ...army, relation: "own" },
+    });
+    useMapKeyStore.getState().stand({ armyId: 2, beside: { col: 0, row: 0 }, piece: keyPiece() });
+    frame();
+    expect(askedKey()).not.toBeNull();
+    useMapKeyStore.getState().stand({ armyId: 2, beside: { col: 40, row: 0 }, piece: keyPiece() });
+    frame();
+    expect(askedKey()).toBeNull();
+    useMapKeyStore.getState().stand(null);
+  });
+
   it("hides its labels while another scene is on screen", () => {
     layer.createScope("structure").setLabel({ entityId: 1, position: new Vector3(0, 0, 0), plate: realm });
     frame();

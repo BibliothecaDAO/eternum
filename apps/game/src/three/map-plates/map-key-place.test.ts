@@ -21,6 +21,14 @@ it("stands a key on the Spire's side with room, clear of the army beside it", ()
   expect(placeAround({ ...SPIRE, foot: { x: 260, y: 300 } }, KEY, [], ROOM)?.way).toBe("left");
 });
 
+it("stands a key under the army's plate when every side of the Spire covers the army or leaves the map", () => {
+  const spire = { ...SPIRE, foot: { x: 180, y: 130 } };
+  const army = { x: 120, y: 160, width: 80, height: 90 };
+  const wide = { width: 248, height: 92 };
+  expect(placeAround(spire, wide, [army], ROOM, undefined, army)).toEqual({ x: 36, y: 254, way: "under-army" });
+  expect(placeAround(spire, wide, [army], ROOM)?.way).toBe("below");
+});
+
 it("keeps a key on its side while that side stays clear, and shows none past the map's edge", () => {
   const spire = { ...SPIRE, foot: { x: 180, y: 300 } };
   expect(placeAround(spire, KEY, [], ROOM)?.way).toBe("above");
