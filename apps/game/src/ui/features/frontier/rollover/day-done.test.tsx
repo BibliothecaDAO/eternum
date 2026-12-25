@@ -184,9 +184,14 @@ vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeRevision: () => 0,
   useNativeFacts: () => ({ store: facts }),
   useNativeSelection: (_models: unknown, select: (store: unknown) => unknown) => select(facts),
+  useTickSelection: () => null,
 }));
 // The armies are not what this card is about: none ended with the day.
-vi.mock("../frontier-home", () => ({ endedHomeArmies: () => [], homecomingAtNextDeploy: () => null }));
+vi.mock("../frontier-home", () => ({
+  endedHomeArmies: () => [],
+  homecomingAtNextDeploy: () => null,
+  useFrontierRealm: () => null,
+}));
 vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import("@bibliothecadao/eternum")>()),
@@ -568,16 +573,23 @@ describe("the gift reveal, once for each credit into the account", () => {
     act(() => mark.unmount());
   });
 
+  it("keeps an open gift open when a fight ends or an army is picked under it", async () => {
+    holdThanks();
+    listGifts(...thanks(false));
+    await enter();
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    await act(async () => pickAnArmy(81));
+    expect(giftDialog()).not.toBeNull();
+  });
+
   it("waits while a tutorial step is owed, and until the match itself holds the screen", async () => {
     holdThanks();
     listGifts(...thanks(false));
     forwardLayers.bring(launcherLayers);
     await enter();
     expect(giftDialog()).toBeNull();
-    await act(async () => {
-      forwardLayers.bring(gameLayers);
-      draw(false, true);
-    });
+    await act(async () => draw(false, true));
+    await act(async () => forwardLayers.bring(gameLayers));
     expect(giftDialog()).toBeNull();
     await act(async () => draw());
     await vi.waitFor(() => expect(giftDialog()).not.toBeNull());

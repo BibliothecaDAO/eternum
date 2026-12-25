@@ -10,7 +10,7 @@ import { useToldStories } from "../../event-feed/told-stories";
 import { GiftReveal } from "../gifts/gift-reveal";
 import { useIsMatchInFront } from "@/launcher/use-place-view";
 import { useCountGameOpen } from "@/shell/referrals/invite-ask";
-import { useClearPlace } from "@/shell/standing-prompts";
+import { useClearPlace, useIsStandingPromptOpen } from "@/shell/standing-prompts";
 import { endedHomeArmies } from "../frontier-home";
 import { dayClock, dayToRecap, endedDay } from "../hud/day-clock";
 import { useIsMatchCalm } from "../hud/match-calm";
@@ -111,7 +111,8 @@ export const DayDone = ({
   const isInFront = useIsMatchInFront();
   const clear = isInFront && !visiting && !lessonOwed && phase === "day" && !unseen;
   useCountGameOpen(clear);
-  useClearPlace("match", clear && isCalm);
+  const isGiftOpen = useIsStandingPromptOpen();
+  useClearPlace("match", clear && (isCalm || isGiftOpen));
   return (
     <>
       <DayEnd summary={summary} />
