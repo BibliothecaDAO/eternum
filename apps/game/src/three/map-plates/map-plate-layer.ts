@@ -535,7 +535,7 @@ export class MapPlateLayer {
       stack([pointer, ...FIGHT_PIECES.map(piece)], {
         width: pageWidth,
         height: pageHeight,
-        element: { tag: "div", attributes: { "data-foe-block": place.way, "data-clear": String(place.isClear) } },
+        element: { tag: "div", attributes: { "data-foe-block": place.way } },
       }),
     );
   }

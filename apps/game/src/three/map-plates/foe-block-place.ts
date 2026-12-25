@@ -32,15 +32,13 @@ export type FoeBlockWay = "above" | "beside" | "below";
 export interface FoeBlockPlace {
   way: FoeBlockWay;
   choice: number;
-  isClear: boolean;
-  ownTagIsClear: boolean;
   line: Spot;
   key: Spot;
   tag: Spot;
   ownTag: Spot;
 }
 
-type Placed = Omit<FoeBlockPlace, "choice" | "isClear" | "ownTag" | "ownTagIsClear">;
+type Placed = Omit<FoeBlockPlace, "choice" | "ownTag">;
 
 interface Box {
   left: number;
@@ -158,7 +156,7 @@ const besideFoe = (ask: FoeBlockAsk, side: -1 | 1, order: typeof LINE_FIRST | ty
 
 const OWN_TAG_SLIDES = [0, 12, 24, 36, 48, 60] as const;
 
-const ownTagBeside = (ask: FoeBlockAsk, block: Placed): { ownTag: Spot; ownTagIsClear: boolean } => {
+const ownTagBeside = (ask: FoeBlockAsk, block: Placed): Spot => {
   const { own, foe, ownTag, room } = ask;
   const army = standsAt(own);
   const away = foe.foot.x < own.foot.x ? 1 : -1;
@@ -176,7 +174,7 @@ const ownTagBeside = (ask: FoeBlockAsk, block: Placed): { ownTag: Spot; ownTagIs
     const box = boxOf(spot, ownTag);
     return isInside(box, room) && !taken.some((each) => covers(box, each));
   });
-  return { ownTag: clear ?? spots[0]!, ownTagIsClear: clear !== undefined };
+  return clear ?? spots[0]!;
 };
 
 export const placeFoeBlock = (ask: FoeBlockAsk): FoeBlockPlace => {
@@ -207,9 +205,9 @@ export const placeFoeBlock = (ask: FoeBlockAsk): FoeBlockPlace => {
   const best =
     choices.find(({ choice }) => choice === ask.held) ??
     choices.toSorted((one, other) => coveredOthers(one.place) - coveredOthers(other.place))[0];
-  if (best) return { ...best.place, ...ownTagBeside(ask, best.place), choice: best.choice, isClear: true };
+  if (best) return { ...best.place, ownTag: ownTagBeside(ask, best.place), choice: best.choice };
   const inRoom = ways.findIndex((place) => isInside(boxOf(place.key, ask.key), ask.room));
   const choice = inRoom < 0 ? ways.length - 1 : inRoom;
   const place = ways[choice]!;
-  return { ...place, ...ownTagBeside(ask, place), choice, isClear: false };
+  return { ...place, ownTag: ownTagBeside(ask, place), choice };
 };
