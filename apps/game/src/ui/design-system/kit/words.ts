@@ -40,7 +40,6 @@ import {
   aspectName,
   type AspectId,
   formatAmount,
-  formatGain,
   formatDollars,
   formatExact,
   formatFigure,
@@ -1184,7 +1183,7 @@ const OPENING_WORDS = {
       title: "First victory",
       line: ({ firstWin }: OpeningRules) =>
         firstWin
-          ? `You won ${formatGain(firstWin.amount)} ${resourceName(firstWin.resource, false, firstWin.amount)}.`
+          ? `You won ${formatExact(firstWin.amount)} ${resourceName(firstWin.resource, false, firstWin.amount)}.`
           : "",
     },
     oath: { title: "Oath chosen", line: "Your army's choice is made." },
