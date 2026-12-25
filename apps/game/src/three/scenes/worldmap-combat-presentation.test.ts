@@ -167,6 +167,32 @@ describe("WorldmapCombatPresentation", () => {
     expect(steps.get(2)).toBe(0);
   });
 
+  it("lets the foe's hex go as the foe has fallen, while the winner still walks home", () => {
+    const h = createHarness({
+      troopNumbers: {
+        placeOf: (id) => ({ mine: id === 1, at: new Vector3() }),
+        fightTells: () => ({ blow: () => {}, over: () => {} }),
+      },
+    });
+    const walksUp = { clip: "walk", rate: 1, way: 0.6, seconds: 0.8 };
+    h.armyManager.combatFighter.mockImplementation((id) => ({
+      ...recordingFighter(`army ${id}`, h.played, id === 1 ? { ...KNIGHT_TIMING, walksUp } : KNIGHT_TIMING),
+      fightOver: () => h.played.push(`army ${id} is free`),
+    }));
+    h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
+    const edgedUntilFree = new Map<string, number>();
+    for (let step = 0; step < 100; step++) {
+      h.runtime.update(0.05);
+      edgedUntilFree.set(h.played.at(-1)!, h.runtime.ownAttacks().length);
+    }
+    expect(h.played.slice(-2)).toEqual(["army 2 is free", "army 1 is free"]);
+    expect([...edgedUntilFree].slice(-3)).toEqual([
+      ["army 1 walks home", 1],
+      ["army 2 is free", 0],
+      ["army 1 is free", 0],
+    ]);
+  });
+
   it("names the player's own attack from its battle to the end of its fight, and nobody else's", () => {
     const h = createHarness({
       troopNumbers: {
