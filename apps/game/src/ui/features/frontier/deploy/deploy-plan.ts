@@ -291,7 +291,7 @@ export const previewDeploy = (
 ): { count: number; wheatCost: number; wheat: WheatChange | undefined } => {
   const whole = Math.max(0, Math.min(Math.floor(count), deployRange(plan, march).wheatMax));
   const { raise } = plan;
-  return { count: whole, wheatCost: raise?.wheatFor(whole) ?? 0, wheat: raise && wheatChange(raise, whole) };
+  return { count: whole, wheatCost: raise?.wheatFor(whole) ?? 0, wheat: raise ? wheatChange(raise, whole) : undefined };
 };
 
 export interface WheatChange {

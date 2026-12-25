@@ -931,19 +931,6 @@
       "action": "lab-only"
     }
   },
-  "message-alerts": {
-    "label": "Message, alerts",
-    "category": "shell-modal",
-    "viewports": ["desktop", "phone"],
-    "selector": "[role='dialog']",
-    "local": {
-      "kind": "route",
-      "path": "/lab/app/home/message/alerts"
-    },
-    "dev": {
-      "action": "lab-only"
-    }
-  },
   "message-gift": {
     "label": "Message, gifts",
     "category": "shell-modal",

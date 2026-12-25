@@ -67,7 +67,7 @@ export const iconLine = (
   });
 
 export const amountChange = (
-  { now, after, tint, attributes }: { now: number; after: number; tint: string; attributes: UiElement["attributes"] },
+  { now, after, tint, attributes }: { now: number; after: number; tint: UiColor; attributes: UiElement["attributes"] },
   { type, tone }: HudLook,
 ): UiBox =>
   row(

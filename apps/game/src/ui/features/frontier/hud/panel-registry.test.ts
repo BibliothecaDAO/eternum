@@ -187,9 +187,6 @@ const LAB_PAY_SWEEP = {
 } as const satisfies Record<LabPayState, PanelSweepId>;
 
 const LAB_MESSAGE_SWEEP = {
-  alerts: "message-alerts",
-  "alerts-attack": "message-alerts",
-  "alerts-install": "message-alerts",
   invite: "message-invite",
   bunker: "message-bunker",
   news: "message-news",
