@@ -12,6 +12,7 @@ import {
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
+import { touchDrag } from "../browser-session.mjs";
 import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, tileOfFace } from "../map-labels.mjs";
 import { FIGHT_OFFERED } from "../offered-fight.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
@@ -39,6 +40,7 @@ import {
   ZOOM_IN_NOTCHES,
   armyDeployed,
   armySelected,
+  armyOnScreen,
   attackFromTheSiteCard,
   battleTargetSteps,
   buttonNamed,
@@ -51,6 +53,7 @@ import {
   drawn,
   elementAt,
   enterOnMap,
+  findTheAttack,
   inScene,
   oathPickSteps,
   onADesktop,
@@ -264,13 +267,51 @@ export const DEEP_TAKE_STEPS = [
   },
 ];
 
-export const DEEP_ARMY_BATTLE_STEPS = battleTargetSteps(
+const FOE_FORECAST = elementAt('[data-foe-block="tag"]');
+const MAP_DRAG = { from: [-120, 60], by: [90, -70] };
+
+async function dragTheMapWithAFoePicked({ browser, devTools, extraScreenshot }) {
+  const { army } = await selectTheReadiestArmy({ browser });
+  const picked = browser.observe().selection?.army?.id;
+  const target = await findTheAttack(browser, armyOnScreen(browser, picked));
+  const before = browser.read(FOE_FORECAST);
+  extraScreenshot("foe-picked");
+  await touchDrag(devTools, MAP_DRAG.from, MAP_DRAG.by);
+  const after = await readUntil(
+    () => browser.read(FOE_FORECAST),
+    (forecast) => isDraggedAlong(before, forecast),
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("dragged");
+  browser.press("Escape");
+  await letThePickedArmyGo(browser);
+  return { army, target, before, after };
+}
+
+const isDraggedAlong = (before, after) =>
+  Boolean(before && after) && MAP_DRAG.by.every((by, axis) => (after.offset[axis] - before.offset[axis]) / by >= 0.5);
+
+const DEEP_ARMY_FIGHT = battleTargetSteps(
   (context) => attackFromTheSiteCard(context, "Battle"),
   "Deep",
   false,
   "Battle",
   0,
 );
+
+export const DEEP_ARMY_BATTLE_STEPS = [
+  DEEP_ARMY_FIGHT[0],
+  {
+    name: "drag-with-a-foe-picked",
+    play: dragTheMapWithAFoePicked,
+    watchMs: 500,
+    verify: ({ played }) =>
+      isDraggedAlong(played.before, played.after)
+        ? completed(played)
+        : failed("The map must follow a finger while a foe is picked, its forecast going with it", played),
+  },
+  ...DEEP_ARMY_FIGHT.slice(1),
+];
 
 export function oathDiscardSteps() {
   return [

@@ -12,7 +12,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { nonEmpty } from "@/testing/non-empty";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { HEX_SIZE } from "../constants/scene-constants";
-import { getWorldPositionForHex } from "../utils";
+import { getHexForWorldPosition, getWorldPositionForHex } from "../utils";
 import { HUD_COLUMN_MARK } from "../utils/labels/hud-clearance";
 import { column } from "@/three/ui/ui-node";
 import { useFoeBlockStore } from "./foe-block";
@@ -74,6 +74,15 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     return { width: parseFloat(width), height: parseFloat(height) };
   };
   const boxOf = (key: string): Box => ({ ...placeOf(key), ...sizeOf(key) });
+  const numberOf = (key: string) => {
+    const number = label(key).querySelector<HTMLElement>("[data-count]")!;
+    const at = placeOf(key);
+    for (let each = number; each !== movedPart(key); each = each.parentElement!) {
+      at.x += parseFloat(each.style.left || "0");
+      at.y += parseFloat(each.style.top || "0");
+    }
+    return { x: at.x + parseFloat(number.style.width) / 2, y: at.y + parseFloat(number.style.height) / 2 };
+  };
 
   beforeEach(() => {
     screen(false);
@@ -297,37 +306,73 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(isShown("army:2")).toBe(true);
   });
 
-  it.each([
-    { view: "close", zoom: 2.5 },
-    { view: "far", zoom: 0.5 },
-  ])(
-    "hangs a count and its forecast at one height, the number over its own tile, seen from $view",
-    ({ view, zoom }) => {
-      const seen = camera.clone();
-      seen.zoom = zoom;
-      seen.updateProjectionMatrix();
+  const seenFrom = (zoom: number) => {
+    const seen = camera.clone();
+    seen.zoom = zoom;
+    seen.updateProjectionMatrix();
+    return seen;
+  };
+  const untiered = { ...army, troops: { ...army.troops, tier: null } };
+
+  it("hangs a count with its lower edge on its tile's lower corner, seen from close", () => {
+    const seen = seenFrom(2.5);
+    layer
+      .createScope("army")
+      .setLabel({ entityId: 2, position: new Vector3(), plate: { ...untiered, relation: "own" } });
+    frame(seen);
+    const lowerCorner = ((1 - new Vector3(0, 0, HEX_SIZE).project(seen).y) / 2) * 600;
+    const { y, height } = boxOf("army:2");
+    expect(Math.abs(y + height - lowerCorner)).toBeLessThanOrEqual(1);
+  });
+
+  it.each([0.4, 0.5, 0.6, 0.75, 0.9, 1.1, 1.35, 1.7, 2.1, 2.5, 3.2, 4])(
+    "picks a count's own tile where its number is pressed, a thumb's slip off its middle, at zoom %f",
+    (zoom) => {
+      const seen = seenFrom(zoom);
+      const hex = { col: 0, row: 0 };
       const armies = layer.createScope("army");
-      const untiered = { ...army, troops: { ...army.troops, tier: null } };
+      const tilePressedAt = (x: number, y: number) => {
+        const away = new Vector3((x / 800) * 2 - 1, 1 - (y / 600) * 2, 0.5).unproject(seen).sub(seen.position);
+        const { col, row } = getHexForWorldPosition(
+          seen.position.clone().addScaledVector(away, -seen.position.y / away.y),
+        );
+        return { col, row };
+      };
+      for (const relation of ["own", "enemy"] as const) {
+        armies.setLabel({ entityId: 2, position: getWorldPositionForHex(hex), plate: { ...untiered, relation } });
+        frame(seen);
+        const number = numberOf("army:2");
+        for (const [dx, dy] of [
+          [0, 0],
+          [-3, 0],
+          [3, 0],
+          [0, -3],
+          [0, 3],
+        ] as const)
+          expect(tilePressedAt(number.x + dx, number.y + dy)).toEqual(hex);
+      }
+    },
+  );
+
+  it.each([0.5, 1, 2.5])(
+    "stands a fight's forecast at the height of the count it takes the place of, at zoom %f",
+    (zoom) => {
+      const seen = seenFrom(zoom);
+      const armies = layer.createScope("army");
       armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...untiered, relation: "own" } });
       armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: untiered });
       frame(seen);
-      const lowerCorner = ((1 - new Vector3(-2, 0, HEX_SIZE).project(seen).y) / 2) * 600;
-      const count = boxOf("army:2");
-      const bottom = count.y + count.height;
-      if (view === "close") expect(Math.abs(bottom - lowerCorner)).toBeLessThanOrEqual(1);
-      else expect(bottom).toBeGreaterThan(lowerCorner + 1);
-      expect(bottom - count.height / 2).toBeLessThanOrEqual(lowerCorner + 1);
-
+      const { y, height } = boxOf("army:2");
       const part = (name: string) =>
         column([], { width: 60, height: 20, element: { tag: "div", attributes: { "data-part": name } } });
       useFoeBlockStore
         .getState()
         .stand({ ownId: 2, foeId: 3, line: part("line"), key: part("key"), tag: part("tag"), ownTag: part("own") });
       frame(seen);
-      const own = page.querySelector<HTMLElement>('[data-part="own"]')!;
+      const own = page.querySelector<HTMLElement>('[data-foe-block="ownTag"]')!;
       const ownBottom = parseFloat(own.style.top) + 20;
       useFoeBlockStore.getState().stand(null);
-      expect(Math.abs(ownBottom - bottom)).toBeLessThanOrEqual(1);
+      expect(Math.abs(ownBottom - (y + height))).toBeLessThanOrEqual(1);
     },
   );
 
@@ -565,7 +610,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     useMapKeyStore.getState().stand(null);
   });
 
-  it("stands a key clear of the interface's side columns", () => {
+  it("stands a key clear of what the interface's side columns draw, and in the room they leave open", () => {
     layer
       .createScope("army")
       .setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
@@ -577,6 +622,11 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     rail.getBoundingClientRect = () =>
       ({ x: 0, y: 0, width: under.x + 30, height: 600, left: 0, right: under.x + 30, top: 0, bottom: 600 }) as DOMRect;
     document.body.append(rail);
+    layer.placeOrderLine(null);
+    expect({ x: keyAt("left"), y: keyAt("top") }).toEqual(under);
+    const panel = document.createElement("section");
+    panel.getBoundingClientRect = rail.getBoundingClientRect;
+    rail.append(panel);
     layer.placeOrderLine(null);
     rail.remove();
     expect(keyAt("left")).toBeGreaterThanOrEqual(under.x + 30);
@@ -616,6 +666,19 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     frame();
     expect(block()).toBeNull();
     useFoeBlockStore.getState().stand(null);
+  });
+
+  it("takes a finger on a fight's Attack, and lets one anywhere else through to the map", () => {
+    const armies = layer.createScope("army");
+    armies.setLabel({ entityId: 2, position: new Vector3(-2, 0, 0), plate: { ...army, relation: "own" } });
+    armies.setLabel({ entityId: 3, position: new Vector3(2, 0, 0), plate: army });
+    const words = () => column([mapLabelDrawing("frontier").faceOf(army, "token", false)], { width: 60, height: 20 });
+    const key = column([], { width: 116, height: 44, element: { tag: "button", press: () => {} } });
+    useFoeBlockStore.getState().stand({ ownId: 2, foeId: 3, line: words(), key, tag: words(), ownTag: words() });
+    frame();
+    const taking = [...page.querySelectorAll<HTMLElement>("*")].filter(({ style }) => style.pointerEvents === "auto");
+    useFoeBlockStore.getState().stand(null);
+    expect(taking.map(({ localName }) => localName)).toEqual(["button"]);
   });
 
   it("stands a place's key at its hex while the army it is for is off the screen", () => {
