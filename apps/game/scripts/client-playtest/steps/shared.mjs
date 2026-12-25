@@ -111,6 +111,7 @@ export const HUD_WORDS = {
   today: wordAt("todayWord"),
   skipTutorial: wordAt("opening.skipTutorial"),
   showLesson: wordAt("opening.showLesson"),
+  showEnemy: wordAt("opening.showEnemy"),
 };
 
 const PHONE_PLACE_PRESSES = {

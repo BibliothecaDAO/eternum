@@ -14,7 +14,7 @@ const NEAR = { col: COL + 1, row: ROW };
 const MIDDLE = { col: COL - 2, row: ROW };
 const FAR = { col: COL + 3, row: ROW };
 
-afterEach(() => useUIStore.setState({ firstBuild: null }));
+afterEach(() => useUIStore.setState({ wantedBuild: null }));
 
 it("marks the open plot nearest the castle, whatever order the plots come in, and none when none is open", () => {
   expect(firstBuildPlot([FAR, NEAR, MIDDLE])).toEqual(NEAR);
@@ -68,14 +68,14 @@ it("lights the plot for the realm's first build once the realm is shown, and not
   expect(view.litNow()).toEqual([]);
   expect(view.taughtNow()).toBeNull();
 
-  useUIStore.setState({ firstBuild: BuildingType.ResourceKnightT1 });
+  useUIStore.setState({ wantedBuild: BuildingType.ResourceKnightT1 });
   view.scene.presentGrid({}, StructureType.Realm);
   expect(view.litNow()).toEqual([]);
   expect(view.taughtNow()).toEqual(NEAR);
 });
 
 it("moves the mark to the next nearest plot when its plot is built on, and lights the one plot a ghost stands on", () => {
-  useUIStore.setState({ firstBuild: BuildingType.ResourceKnightT1 });
+  useUIStore.setState({ wantedBuild: BuildingType.ResourceKnightT1 });
   const view = board();
   view.scene.presentGrid({}, StructureType.Realm);
   view.scene.updateBuildingHighlight(NEAR, true);

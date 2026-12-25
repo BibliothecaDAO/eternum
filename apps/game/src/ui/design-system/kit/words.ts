@@ -1016,6 +1016,14 @@ const DAY_BANNER_WORDS = {
   upgradeBeforeClaim: (level: string, lost: QuestRewardOverflow) =>
     `${CASTLE_UPGRADE_WORDS.upgradeTo(level)} first, or lose ${lostReward(lost)}.`,
 } as const;
+export interface WheatNeed {
+  level: "out" | "low";
+  farm:
+    | { kind: "payable" }
+    | { kind: "standing"; count: number; perSecond: number }
+    | { kind: "waiting"; seconds: number };
+}
+
 /** What a moment's one line needs from the game's rules; the caller reads them, the line only names them. */
 export interface OpeningRules {
   ownAspect: AspectId | undefined;
@@ -1029,7 +1037,8 @@ export interface OpeningRules {
   scoutExploreStamina: number;
   exploreStamina: number;
   dayLeftSeconds?: number;
-  firstFight?: { tile: { col: number; row: number }; attacks: number | null };
+  firstFight?: { tile: { col: number; row: number }; army: number; attacks: number | null };
+  wheat?: WheatNeed;
   firstWin?: { resource: ResourcesIds; amount: number };
   veil?: { boss: { attacks: number } | { attacks: null; needs: "castle" | "army" } | undefined };
 }
@@ -1060,6 +1069,17 @@ const spireLine = (rules: OpeningRules): string => {
     : guards;
 };
 
+const BUILD_A_FARM = "Build a Farm";
+
+const wheatLine = ({ wheat }: OpeningRules): string => {
+  if (!wheat) return "";
+  const { farm } = wheat;
+  if (farm.kind === "payable") return `Armies need ${WHEAT}. ${BUILD_A_FARM}.`;
+  if (farm.kind === "waiting") return `You can build a Farm in ${formatDuration(farm.seconds)}.`;
+  const makes = farm.count === 1 ? "Your Farm makes" : "Your Farms make";
+  return `${makes} ${WHEAT}: ${formatRate(farm.perSecond)}.`;
+};
+
 const ownAspectLabel = (aspect: AspectId | undefined): string => (aspect !== undefined ? aspectName(aspect) : "");
 
 const OPENING_WORDS = {
@@ -1082,6 +1102,7 @@ const OPENING_WORDS = {
     deploy: () => "Deploy Your Army",
     explore: () => "Find an Enemy",
     attack: () => "Win Your First Fight",
+    wheat: ({ wheat }: OpeningRules) => (wheat?.level === "out" ? `Out of ${WHEAT}` : `Low on ${WHEAT}`),
   },
   lines: {
     "season0-welcome": (rules: OpeningRules) =>
@@ -1107,6 +1128,7 @@ const OPENING_WORDS = {
       `${formatExact(rules.troopsAtHome)} Knights wait at home. Send an army onto the ${layerName(0)}.`,
     explore: () => "Explore the lit tiles near home to find an enemy. Foes there are weaker.",
     attack: (rules: OpeningRules) => firstFightLine(rules.firstFight?.attacks),
+    wheat: wheatLine,
   },
   actions: {
     "season0-welcome": "Open Season to check the race.",
@@ -1139,7 +1161,12 @@ const OPENING_WORDS = {
   sights: {
     attack: (rules: OpeningRules) => firstFightLine(rules.firstFight?.attacks),
     spire: spireSight,
+    wheat: wheatLine,
   },
+  folded: { "day-end": ["Your armies go.", "Your Realm stays."] },
+  show: "Show",
+  showEnemy: "Show the enemy",
+  buildAFarm: BUILD_A_FARM,
   winsIn: firstFightLine,
   spireWayDown: SPIRE_WAY_DOWN,
   veilNeeds: VEIL_NEEDS,
@@ -1169,7 +1196,7 @@ const OPENING_WORDS = {
     relic: { title: "Relics checked", line: "Use relics on your armies here." },
   },
   inSheet: {
-    barracks: (rules: OpeningRules) => `Pick Barracks below · ${formatRate(rules.knightsPerSecond)} Knights`,
+    barracks: (rules: OpeningRules) => `Pick Barracks · ${formatRate(rules.knightsPerSecond)} Knights`,
     deploy: () => `Pick the Knights, then press ${DEPLOY}`,
   },
   showLesson: "Show the lesson",

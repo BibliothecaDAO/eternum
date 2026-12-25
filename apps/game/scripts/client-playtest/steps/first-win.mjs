@@ -21,11 +21,13 @@ import {
   labSpireGame,
   onADesktop,
   onTheOpenMap,
+  panWithKeys,
   pressSpire,
   spireCardOffers,
 } from "./shared.mjs";
 import { completed, failed } from "../evidence.mjs";
 import { VIEWPORT } from "../browser-session.mjs";
+import { boxOfFace, labelFace } from "../map-labels.mjs";
 import { readUntil } from "../wait.mjs";
 import { wordAt } from "../../words-table.mjs";
 
@@ -153,10 +155,47 @@ const enemyFoundNearHome = ({ played }) =>
     ? completed(played)
     : failed(`the lit tiles must lead to an enemy within ${MOST_TILES} tiles`, played);
 
+const PAN_AWAY_MS = 3_000;
+const enemyInView = (browser) => {
+  const at = browser.read(`JSON.stringify((() => {
+    const face = ${boxOfFace(`document.querySelector('${labelFace(`structure:${browser.read(FIRST_SITE).entity_id}`)}')`)};
+    return face && [face.x + face.width / 2 - innerWidth / 2, face.y + face.height / 2 - innerHeight / 2];
+  })())`);
+  return at !== null && onTheOpenMap(at);
+};
+
+const whatThePlayerSees = (browser) => ({ army: selectedArmy(browser), enemy: enemyInView(browser) });
+
+const letTheArmyGo = (browser) =>
+  readUntil(
+    () => {
+      browser.press("Escape");
+      return selectedArmy(browser);
+    },
+    (army) => army === null,
+    ANSWER_WAIT_MS,
+  );
+
+async function showTheEnemy({ browser, extraScreenshot }) {
+  await letTheArmyGo(browser);
+  await panWithKeys(browser, ["KeyD"], PAN_AWAY_MS);
+  await cameraAtRest(browser);
+  const before = whatThePlayerSees(browser);
+  extraScreenshot("enemy-away");
+  browser.click(HUD_WORDS.showEnemy);
+  await readUntil(() => selectedArmy(browser), Boolean, ANSWER_WAIT_MS);
+  await cameraAtRest(browser);
+  extraScreenshot("enemy-shown");
+  return { before, after: whatThePlayerSees(browser) };
+}
+
+const isEnemyShown = ({ before, after }) => before.army === null && !before.enemy && after.army !== null && after.enemy;
+
 async function attackUntilWon({ browser, extraScreenshot }) {
   const startedAt = Date.now();
   const lesson = await lessonIs(browser, "attack");
   extraScreenshot("attack-lesson");
+  const enemyShown = await showTheEnemy({ browser, extraScreenshot });
   const fights = [];
   while (fights.length < MOST_ATTACKS && browser.read(FIRST_SITE)?.clear === null) {
     const before = browser.read(LAB_CHAIN_LENGTH);
@@ -176,6 +215,7 @@ async function attackUntilWon({ browser, extraScreenshot }) {
   extraScreenshot("won");
   return {
     lesson,
+    enemyShown,
     won,
     fights,
     attacks: fights.length,
@@ -185,9 +225,12 @@ async function attackUntilWon({ browser, extraScreenshot }) {
 }
 
 const wonWithItsReward = ({ played }) =>
-  played.clear?.reward && played.won?.status === "completed"
+  played.clear?.reward && played.won?.status === "completed" && isEnemyShown(played.enemyShown)
     ? completed(played)
-    : failed("the first enemy must fall and its reward be told", played);
+    : failed(
+        "Show must pick the army and bring the enemy back in view, the first enemy must fall and its reward be told",
+        played,
+      );
 
 async function whatComesNext({ browser, extraScreenshot }) {
   const next = await readUntil(

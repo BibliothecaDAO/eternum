@@ -20,12 +20,15 @@ export interface EmissaryLesson {
   shownTitle: string;
   line: string | undefined;
   sight: string | undefined;
+  folded: readonly string[] | undefined;
+  picture: IconMeaning | undefined;
   action: { icon: IconMeaning; label: string } | null;
   completed: boolean;
   sheetOpen: boolean;
   saidOnCard: boolean;
   skipping: { asked: boolean; ask: () => void; keep: () => void; skip: () => void } | null;
   attributes: Readonly<Record<string, string>>;
+  show?: () => void;
   unfold: () => void;
   close: () => void;
 }
@@ -44,7 +47,7 @@ export const emissaryScreen = (lesson: EmissaryLesson, look: HudLook, width: num
       );
 
 const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiBox => {
-  const { aspect, completed, action, sight, line = "" } = lesson;
+  const { aspect, completed, action, sight, picture, line = "" } = lesson;
   const { type, tone } = look;
   const skips = lesson.skipping && row(skipControls(lesson, look), { gap: 4, wrap: true });
   const taught = [
@@ -55,7 +58,8 @@ const emissaryCard = (lesson: EmissaryLesson, look: HudLook, width: number): UiB
   return questPanel(
     {
       tint: completed ? "good" : look.aspect[aspect],
-      pictureUrl: iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256),
+      pictureUrl: iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], 256),
+      pictureWhole: picture !== undefined,
       mark: { url: iconUrl(aspectMeaning(aspect)), label: lesson.speaker },
       kicker: lesson.speaker,
       title: lesson.shownTitle,
@@ -106,22 +110,24 @@ const titleAlone = ({ action, shownTitle }: EmissaryLesson, { type, tone }: HudL
     { grow: 1, gap: 6, align: "center" },
   );
 
-const titleOverSentence = ({ action, sight, shownTitle }: EmissaryLesson, look: HudLook): UiBox => {
+const titleOverSentence = ({ action, folded, shownTitle }: EmissaryLesson, look: HudLook): UiBox => {
   const { type, tone } = look;
-  const sentence = sight === undefined ? action && lessonAction(action, look) : sightLine(sight, look);
+  const sentence = folded === undefined ? action && lessonAction(action, look) : foldedLines(folded, look);
   return column([text(shownTitle, type.labelStrong, tone.gold, { shrink: true }), sentence], { grow: 1 });
 };
 
-const sightLine = (sight: string, { type, tone }: HudLook): UiBox =>
-  row([text(sight, type.labelStrong, tone.ink, { shrink: true })], {
-    shrink: true,
-    element: { tag: "span", attributes: { "data-tutorial-sight": "" } },
-  });
+const foldedLines = (lines: readonly string[], { type, tone }: HudLook): UiBox =>
+  column(
+    lines.map((line) => text(line, type.labelStrong, tone.ink, { shrink: true })),
+    { shrink: true, element: { tag: "span", attributes: { "data-tutorial-sight": "" } } },
+  );
 
 const reminderParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => [
   foldPortrait(lesson, look),
   isOneLine(lesson, look) ? titleAlone(lesson, look) : titleOverSentence(lesson, look),
-  kitOf(look).iconButton(words.opening.showLesson, iconUrl("chevron-down"), lesson.unfold, { size: "small" }),
+  lesson.show
+    ? kitOf(look).button(words.opening.show, lesson.show, { size: "small", spoken: words.opening.showEnemy })
+    : kitOf(look).iconButton(words.opening.showLesson, iconUrl("chevron-down"), lesson.unfold, { size: "small" }),
   questClose(lesson.close, look),
 ];
 
@@ -137,12 +143,12 @@ const stripParts = (lesson: EmissaryLesson, look: HudLook): UiBox[] => {
   ];
 };
 
-const foldPortrait = ({ aspect }: EmissaryLesson, look: HudLook): UiBox =>
+const foldPortrait = ({ aspect, picture }: EmissaryLesson, look: HudLook): UiBox =>
   kitOf(look).panel({
     face: "well",
-    edge: look.aspect[aspect],
+    edge: picture ? look.tone.gold : look.aspect[aspect],
     body: [
-      row([image(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64), FOLD_PORTRAIT - 4)], {
+      row([image(iconUrl(picture ?? ASPECT_EMISSARY_PORTRAITS[aspect], 64), FOLD_PORTRAIT - 4)], {
         width: FOLD_PORTRAIT,
         height: FOLD_PORTRAIT,
         align: "center",

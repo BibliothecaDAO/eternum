@@ -35,7 +35,7 @@ export interface LayerView {
 }
 
 export interface PlaceSwitchView {
-  realm: { icon: IconMeaning; current: boolean; open?: () => void };
+  realm: { icon: IconMeaning; current: boolean; open?: () => void; count?: PlaceView["count"] };
   layer: { icon: IconMeaning; label: string; current: boolean; open: boolean; single: boolean; press: () => void };
 }
 

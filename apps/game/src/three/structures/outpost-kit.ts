@@ -23,6 +23,7 @@ import {
   type SolidKitPart,
 } from "./outpost-kit-geometry";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
+import { flatCopyOf } from "./procgen-geometry";
 
 const OUTPOST_KIT_PREFIX = "procedural:outpost:";
 
@@ -119,7 +120,7 @@ function assembleOutpostGltf(kind: OutpostKind, parts: OutpostParts): GLTF {
 
 function combineClothParts(parts: readonly BufferGeometry[]): BufferGeometry {
   const prepared = parts.map((geometry) => {
-    const next = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    const next = flatCopyOf(geometry);
     if (!next.getAttribute("normal")) next.computeVertexNormals();
     next.deleteAttribute("uv");
     return next;

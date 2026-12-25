@@ -40,6 +40,7 @@ const EMPTY_OPENING_CONTEXT: OpeningContext = {
   inEthereal: false,
   inDeep: false,
   dayEndingSoon: false,
+  wheatNeed: null,
   fragmentsSold: false,
   outOfStamina: false,
   hasRelic: false,
@@ -66,6 +67,18 @@ it("reaches moments whose live context holds, in priority order", () => {
       hasOpenOathPick: true,
     }),
   ).toEqual(["oath", "spire", "shop", "relic", "city"]);
+});
+
+it("asks for Wheat before a lit tile, after an enemy that stands, and again once it is gone", () => {
+  const exploring = { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, deployedArmies: 1 };
+  const shown = (ctx: Partial<OpeningContext>, seen: string[] = []) =>
+    activeOpeningMoment({ ...exploring, ...ctx }, OPENING_RULES, new Set(seen));
+  expect(shown({})).toBe("explore");
+  expect(shown({ wheatNeed: "low" })).toBe("wheat");
+  expect(shown({ wheatNeed: "low", hasFoundEnemy: true, enemyStands: true })).toBe("attack");
+  expect(shown({ wheatNeed: "low" }, ["wheat-low"])).toBe("explore");
+  expect(shown({ wheatNeed: "out" }, ["wheat-low"])).toBe("wheat");
+  expect(shown({ wheatNeed: "out" }, ["wheat"])).toBeNull();
 });
 
 it("reaches no moment without a realm context and records lores and deep independently", () => {
@@ -273,6 +286,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasWonFight: true,
     },
   },
+  wheat: { due: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasBarracks: true, wheatNeed: "out" } },
   oath: {
     due: {
       ...EMPTY_OPENING_CONTEXT,

@@ -4,12 +4,12 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aspectName, aspects, sharedWords } from "@bibliothecadao/types";
+import { nonEmpty } from "@/testing/non-empty";
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
-import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
 import { OPENING, OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
@@ -124,6 +124,40 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.textContent).toContain(words.opening.veilNeeds.castle);
   });
 
+  it("names the Farm by its picture and its one sentence, folded and open", () => {
+    const rules = { ...OPENING_RULES, wheat: { level: "low", farm: { kind: "payable" } } } as const;
+    teach({ moment: "wheat", rules });
+    expect(dock()!.textContent).toContain(words.opening.titles.wheat(rules));
+    expect(dock()!.textContent).toContain(words.opening.lines.wheat(rules));
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl("farm", 64));
+    press(words.opening.showLesson);
+    expect(dock()!.textContent!.split(words.opening.lines.wheat(rules))).toHaveLength(2);
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl("farm", 256));
+    expect(asksWhatToDo()).toBeUndefined();
+  });
+
+  it("says folded that the armies go, and its two sentences once open", () => {
+    teach({ moment: "day-end" });
+    for (const line of nonEmpty(words.opening.folded["day-end"])) expect(dock()!.textContent).toContain(line);
+    expect(asksWhatToDo()).toBeUndefined();
+    press(words.opening.showLesson);
+    expect(dock()!.textContent).toContain(words.opening.lines["day-end"]());
+    expect(asksWhatToDo()).toBe(words.opening.actions["day-end"]);
+  });
+
+  it("shows the enemy from its own button, then gives the arrow back so the lesson and Skip stay in reach", () => {
+    const show = vi.fn();
+    teach({ moment: "attack", show, phone: true });
+    expect(button(words.opening.showLesson)).toBeUndefined();
+    press(words.opening.showEnemy);
+    expect(show).toHaveBeenCalledOnce();
+    expect(button(words.opening.showEnemy)).toBeUndefined();
+    press(words.opening.showLesson);
+    expect(asksWhatToDo()).toBe(words.opening.actions.attack.phone);
+    press(words.opening.skipTutorial);
+    expect(dock()!.textContent).toContain(words.opening.skipFinal);
+  });
+
   it("stays open as the player opened it while the card under it changes its sentence", () => {
     teach({ moment: "attack" }, null, words.opening.winsIn(3));
     press(words.opening.showLesson);
@@ -177,14 +211,17 @@ describe("the tutorial's lesson", () => {
     expect(skipAll).toHaveBeenCalledTimes(1);
   });
 
-  it.each(OPENING_MOMENTS)("has %s taught by an Aspect, drawn with its portrait", (moment) => {
+  it.each(OPENING_MOMENTS)("has %s taught by an Aspect, drawn with its picture or the Aspect's portrait", (moment) => {
     const aspect = teacherAspectOf(moment, OPENING_RULES.ownAspect)!;
     teach({ moment });
+    press(words.opening.showLesson);
     expect(dock()!.dataset.tutorialAspect).toBe(String(aspect));
     expect(dock()!.getAttribute("aria-label")).toBe(
       `${sharedWords.aspectOf(aspectName(aspect))}: ${words.opening.titles[moment](OPENING_RULES)}`,
     );
-    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 64));
+    const spec = OPENING[moment];
+    const drawn = "picture" in spec ? spec.picture : ASPECT_EMISSARY_PORTRAITS[aspect];
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(drawn, 256));
   });
 
   it.each(aspects)("has $name teach its own player", ({ id }) => {

@@ -133,10 +133,28 @@ const burstOf = (
   };
 };
 
-const standingInOpenMap = (look: HudLook, facts: BurstFacts, { at, armies }: Burst, area: ScreenArea): UiBox => {
+const standingInOpenMap = (look: HudLook, facts: BurstFacts, burst: Burst, area: ScreenArea): UiBox => {
   const { scale } = gameLayers;
+  const { at } = burst;
   const [left, top, right, bottom] = [area.left, area.top, area.right, area.bottom].map((edge) => edge / scale);
   const open = { width: right! - left!, height: bottom! - top! };
+  const armies = burst.armies.map(({ x, y, width, height }) => ({
+    x: x / scale - left!,
+    y: y / scale - top!,
+    width: width / scale,
+    height: height / scale,
+  }));
+  const isTold = facts.won !== null || facts.opensPost;
+  const told = isTold && sizeWithin(burstOf(look, facts, 0, true), Infinity);
+  const withRewardClear = (block: Rect): Rect => {
+    if (!told) return block;
+    const reward = {
+      ...told,
+      x: block.x + (block.width - told.width) / 2,
+      y: block.y + block.height - told.height,
+    };
+    return { ...block, y: block.y + leastMoveOff(reward, armies, open.height) };
+  };
   const inset = PAGE_INSET / scale;
   const placeOf = (shown: UiBox, stands: "above the fallen" | "on the fallen" = "above the fallen"): Rect => {
     const { width, height } = sizeWithin(shown, Infinity);
@@ -145,33 +163,36 @@ const standingInOpenMap = (look: HudLook, facts: BurstFacts, { at, armies }: Bur
     const y = keptBetween(at.y / scale - top! - over, 0, open.height - height);
     return { x, y, width, height };
   };
-  const usual = placeOf(burstOf(look, facts, WORD_ABOVE_REWARD_PX));
+  const usual = withRewardClear(placeOf(burstOf(look, facts, WORD_ABOVE_REWARD_PX)));
   const word = {
     ...usual,
-    x: left! + usual.x,
-    y: top! + usual.y,
     height: sizeWithin(burstOf(look, { ...facts, won: null, opensPost: false }, 0), Infinity).height,
   };
-  const raise = raiseOver(word, armies, scale);
+  const raise = moveOff(word, armies, "up");
   const hasRoom = raise <= usual.y;
-  const isTold = facts.won !== null || facts.opensPost;
   const shown = burstOf(look, facts, WORD_ABOVE_REWARD_PX + raise, !hasRoom && isTold);
   const { x, y } = hasRoom
     ? { x: usual.x, y: usual.y - raise }
-    : placeOf(shown, isTold ? "above the fallen" : "on the fallen");
+    : withRewardClear(placeOf(shown, isTold ? "above the fallen" : "on the fallen"));
   return stack([{ ...shown, offset: [x, y] }], { ...open, offset: [left!, top!], clipped: true });
 };
 
-const raiseOver = (word: Rect, armies: readonly Rect[], scale: number): number =>
+const moveOff = (shown: Rect, armies: readonly Rect[], way: "up" | "down"): number =>
   armies
-    .map(({ x, y, width, height }) => ({ x: x / scale, y: y / scale, width: width / scale, height: height / scale }))
-    .filter((army) => army.x < word.x + word.width && word.x < army.x + army.width)
-    .toSorted((one, other) => other.y - one.y)
-    .reduce((raise, army) => {
-      const top = word.y - raise;
-      const isCrossed = top < army.y + army.height && army.y < top + word.height;
-      return isCrossed ? word.y + word.height - army.y : raise;
+    .filter((army) => army.x < shown.x + shown.width && shown.x < army.x + army.width)
+    .toSorted((one, other) => (way === "up" ? other.y - one.y : one.y - other.y))
+    .reduce((move, army) => {
+      const top = way === "up" ? shown.y - move : shown.y + move;
+      const isCrossed = top < army.y + army.height && army.y < top + shown.height;
+      if (!isCrossed) return move;
+      return way === "up" ? shown.y + shown.height - army.y : army.y + army.height - shown.y;
     }, 0);
+
+const leastMoveOff = (shown: Rect, armies: readonly Rect[], openHeight: number): number => {
+  const moves = [moveOff(shown, armies, "down"), -moveOff(shown, armies, "up")];
+  const inSight = moves.filter((move) => shown.y + move >= 0 && shown.y + move + shown.height <= openHeight);
+  return inSight.toSorted((one, other) => Math.abs(one) - Math.abs(other))[0] ?? 0;
+};
 
 const keptBetween = (value: number, least: number, most: number): number => Math.max(least, Math.min(value, most));
 

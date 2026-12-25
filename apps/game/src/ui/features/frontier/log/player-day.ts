@@ -2,6 +2,7 @@ import { useStoryEvents } from "@/hooks/store/use-story-events-store";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import type { QuestId } from "@bibliothecadao/types";
 import { useCallback, useMemo } from "react";
 
 import type { DayTotals } from "./day-totals";
@@ -51,7 +52,7 @@ export const usePlayerDay = (
     return {
       stories: player && span ? ownStoriesOfDay(data, player, span) : [],
       history,
-      questFinished: quest?.finished ?? false,
+      questDone: quest?.done ?? null,
       totals: player && span && quest && history === "whole" ? totalToday(data, player, span, quest.paid) : UNKNOWN,
       playedOn:
         player && span ? ownStoriesOfDay(data, player, { startMs: span.endMs, endMs: Infinity }).length > 0 : false,
@@ -61,11 +62,11 @@ export const usePlayerDay = (
 };
 
 interface DayQuest {
-  finished: boolean;
+  done: QuestId | null;
   paid: Paid;
 }
 
-const NO_QUEST: DayQuest = { finished: false, paid: { essence: 0n, labor: 0n } };
+const NO_QUEST: DayQuest = { done: null, paid: { essence: 0n, labor: 0n } };
 
 const useDayQuest = (realm: NativeRows["Structure"] | null, dayStart: number | undefined): DayQuest | undefined =>
   useNativeSelection(
@@ -87,7 +88,7 @@ const readDayQuest = (
   if (!reading) return undefined;
   const { receipt } = reading;
   return {
-    finished: reading.state !== "running",
+    done: reading.state === "running" ? null : reading.quest.id,
     paid: receipt ? { essence: receipt.essence, labor: receipt.amount } : NO_QUEST.paid,
   };
 };

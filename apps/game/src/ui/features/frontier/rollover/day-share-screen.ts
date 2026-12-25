@@ -112,7 +112,7 @@ const cardPicture = (
 const verbsOf = ({ share, take, post }: DayShareView, look: HudLook, width: number): UiBox[] => {
   const steps = [
     verb(take, look, { iconUrl: iconUrl("copy"), step: 1 }),
-    verb(post, look, { iconUrl: iconUrl("twitter"), step: 2, isMain: !share }),
+    verb(post, look, { iconUrl: iconUrl("brand-x"), step: 2, isMain: !share }),
   ];
   if (!look.phone) return steps;
   const inARow = width >= NARROWEST;

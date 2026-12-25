@@ -13,7 +13,7 @@ const TwitterShareButton = ({
   text: () => string;
   callToActionText?: string;
 }) => (
-  <HudButton kind="secondary" icon="twitter" onClick={() => openXPost(text())}>
+  <HudButton kind="secondary" icon="brand-x" onClick={() => openXPost(text())}>
     {callToActionText}
   </HudButton>
 );

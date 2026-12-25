@@ -5,6 +5,8 @@ import { words } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { useCallback, useEffect, useState } from "react";
 
+import { useUIStore } from "@/hooks/store/use-ui-store";
+import { FARM } from "../build/wheat-need";
 import { usePartShown } from "../opening/opening-context";
 import {
   DEEP_LAYER_TIERS,
@@ -109,6 +111,11 @@ interface SwitchInput extends PlaceSwitchProps {
   surfaceOpen: boolean;
 }
 
+const useRealmCall = (): string | undefined =>
+  useUIStore(
+    ({ castleUpgrade, wantedBuild }) => castleUpgrade ?? (wantedBuild === FARM ? words.opening.buildAFarm : undefined),
+  );
+
 interface SwitchViews {
   switcher: PlaceSwitchView;
   layers: { middle: number; entries: readonly LayerView[] } | null;
@@ -124,6 +131,7 @@ export const useSwitchView = (input: SwitchInput): SwitchViews => {
   const shownKey = shownLayerKey(layers);
   const shown = entries.find(({ key }) => key === shownKey) ?? entries[0]!;
   const single = entries.length === 1;
+  const call = useRealmCall();
   const close = useCallback(() => setOpened(null), []);
   useEffect(() => {
     window.addEventListener("resize", close);
@@ -133,6 +141,7 @@ export const useSwitchView = (input: SwitchInput): SwitchViews => {
     switcher: {
       realm: {
         icon: realmIcon,
+        count: call === undefined ? undefined : { value: "1", label: call, good: true },
         current: !isMapView && !surfaceOpen,
         open:
           canOpenRealm === false

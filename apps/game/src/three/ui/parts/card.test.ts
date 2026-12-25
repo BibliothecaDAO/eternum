@@ -6,7 +6,9 @@ import { kitOf, VIEW_STYLE } from "../ui-kit";
 import { UiLayout, type UiPlaced } from "../ui-layout";
 import { APP_LOOK } from "../ui-look";
 import { column, row, type UiNode, type UiText } from "../ui-node";
+import { textWidth } from "../ui-type";
 import { UiView } from "../ui-view";
+import { LEAST } from "./whole-name";
 
 const { card } = kitOf(APP_LOOK);
 
@@ -130,4 +132,25 @@ it("writes a card's name in one weight, with a line under it or none", () => {
     return textsIn(card({ title: "Base", line, press: () => {} })).find(({ text }) => text === "Base")!.style;
   };
   expect(nameStyle()).toEqual(nameStyle("second row"));
+});
+
+it("keeps a long name 8 px clear of the card's rim, a step smaller where a word needs it and never under the kit's least size", () => {
+  const style = APP_LOOK.type.labelStrong;
+  const lettersIn = (at: UiPlaced): UiPlaced[] => (at.node.kind === "text" ? [at] : at.children.flatMap(lettersIn));
+  const nameAt = (title: string, width: number) => {
+    const placed = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => column([]),
+    ).place({ ...card({ title, press: () => {} }), width }, 0, 0, width, 100);
+    const [name] = lettersIn(placed);
+    expect(name!.x).toBeGreaterThanOrEqual(8);
+    expect(name!.x + name!.width).toBeLessThanOrEqual(width - 8);
+    return { size: (name!.node as UiText).style.size, lines: name!.height / style.line };
+  };
+  const besideRims = (words: string, size: number) => Math.ceil(textWidth(words, { ...style, size })) + 16;
+
+  expect(nameAt("Watchtowers", besideRims("Watchtowers", 14))).toEqual({ size: 14, lines: 1 });
+  expect(nameAt("Watchtowers", besideRims("Watchtowers", 13))).toEqual({ size: 13, lines: 1 });
+  expect(nameAt("Watchtowers", 40).size).toBe(LEAST);
+  expect(nameAt("Tall Towers", besideRims("Tall Towers", 14) - 6)).toEqual({ size: 14, lines: 2 });
 });

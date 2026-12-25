@@ -220,16 +220,18 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .day-card .day-card__tile {
-  padding: 10px 4px;
-  background: rgb(14 11 8 / 0.62);
-  border: 1px solid var(--app-line-strong);
+  padding: 4px;
+  background: none;
 }
 /* Each line's height is set, never the browser's "normal", which the image's copy measures differently. */
 .day-card .day-card__tile :is(b, small) {
   line-height: 1.25;
 }
 .day-card .day-card__tile b {
-  font-size: 26px;
+  font-size: 30px;
+}
+.day-card .day-card__tile small {
+  font-size: 24px;
 }
 .day-card__foot {
   grid-area: foot;
@@ -259,18 +261,28 @@
     radial-gradient(circle at 50% 28%, rgb(var(--hero-glow) / 0.3), transparent 40%),
     linear-gradient(180deg, transparent 32%, rgb(8 6 4 / 0.82) 52%, rgb(8 6 4 / 0.94));
 }
+.day-card[data-cut="tall"] .day-card__moment {
+  height: 100%;
+}
 .day-card[data-cut="tall"] .day-card__art {
-  width: 320px;
-  height: 320px;
+  flex: 0 1 320px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
 }
 .day-card[data-cut="tall"] .day-card__headline {
   font-size: 72px;
 }
 .day-card[data-cut="tall"] :is(.day-card__detail, .day-card__realm) {
-  font-size: 28px;
+  font-size: 44px;
 }
 .day-card[data-cut="tall"] :is(.day-card__paid, .day-card__prize) {
-  font-size: 30px;
+  font-size: 44px;
+}
+.day-card[data-cut="tall"] .day-card__prize > img {
+  width: 44px;
+  height: 44px;
 }
 .day-card[data-cut="tall"] .day-card__who {
   grid-template-columns: 180px minmax(0, 1fr);
@@ -280,19 +292,35 @@
   width: 180px;
 }
 .day-card[data-cut="tall"] .day-card__name {
-  font-size: 44px;
+  font-size: 56px;
 }
 .day-card[data-cut="tall"] .day-card__day {
   font-size: 92px;
 }
+.day-card[data-cut="tall"] .day-card__haul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .day-card[data-cut="tall"] .day-card__tile {
-  padding: 14px 4px;
+  display: grid;
+  grid-template-columns: 96px auto;
+  column-gap: 16px;
+  justify-content: start;
+  padding: 6px 0;
+}
+.day-card[data-cut="tall"] .day-card__tile > img {
+  grid-row: 1 / span 2;
+  width: 96px;
+  height: 96px;
 }
 .day-card[data-cut="tall"] .day-card__tile b {
-  font-size: 36px;
+  font-size: 56px;
+}
+.day-card[data-cut="tall"] .day-card__tile small {
+  font-size: 44px;
 }
 .day-card[data-cut="tall"] .day-card__foot {
-  font-size: 26px;
+  font-size: 40px;
+  letter-spacing: 0.02em;
 }
 .day-card[data-cut="tall"] .day-card__lockup {
   height: 96px;
