@@ -2266,13 +2266,15 @@ export const readArmyStep = (number, { slots, stamina }) => ({
         SHEET_WAIT_MS,
       ));
     if (!army?.region.width) return { close, name, army };
+    if (browser.read(PICKED_IN_ROW) !== name) {
+      browser.tap(army.offset);
+      await readUntil(
+        () => browser.read(PICKED_IN_ROW),
+        (picked) => picked === name,
+        SHEET_WAIT_MS,
+      );
+    }
     browser.tap(army.offset);
-    const details = await readUntil(
-      () => browser.read(buttonLabelled(`^${exactly(name)}: details$`)),
-      Boolean,
-      SHEET_WAIT_MS,
-    );
-    if (details && browser.read(ARMY_SHEET_NAME) !== name) browser.tap(details.offset);
     await readUntil(
       () => browser.read(ARMY_SHEET_NAME),
       (sheet) => sheet === name,
@@ -2291,7 +2293,7 @@ export const readArmyStep = (number, { slots, stamina }) => ({
         visible: Boolean(rect && rect.width && rect.height && rect.top >= 0 && rect.bottom <= innerHeight),
       };
     })()`);
-    return { ...seen, name, tapped: army, details, selected: browser.read(SELECTED_ARMY) };
+    return { ...seen, name, tapped: army, selected: browser.read(SELECTED_ARMY) };
   },
   watchMs: 0,
   verify: ({ played }) =>
