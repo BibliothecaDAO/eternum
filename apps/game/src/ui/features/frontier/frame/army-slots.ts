@@ -153,7 +153,7 @@ const crowdedEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
           row([lineFigure(look, slot, true)], { width: bar, justify: "center" }),
           column(
             [
-              kitOf(look).mapLabel.strip([text(slot.troops, look.type.labelStrong, look.tone.ink, { lines: 1 })], bar),
+              kitOf(look).mapLabel.overPicture(slot.troops),
               row([{ ...staminaBar(slot.stamina, look, "good", LINE_BAR), grow: 1 }], { width: bar }),
             ],
             { width: bar, gap: 2, align: "center", offset: [0, CROWDED_COUNT_AT] },

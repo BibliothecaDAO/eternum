@@ -4,8 +4,8 @@ import { isSeasonEnding, useSeasonEndingStore } from "@/hooks/store/use-season-e
 import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-layer";
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
 import { cssOf, kitOf, MAP_DISC_SIZE as DISC } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
-import { STAMINA_SEGMENT } from "@/tokens";
+import { colorOf, column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import { ASPECT_HEX, STAMINA_SEGMENT } from "@/tokens";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
@@ -139,7 +139,7 @@ const countTag = (look: HudLook, reading: TokenReading, count: number, side: UiC
   const { stamina, combat, crest } = reading;
   return kitOf(look).mapLabel.count(
     [
-      crest !== null && image(iconUrl(aspectMeaning(crest)), TAG_SIGN),
+      crest !== null && kitOf(look).mapLabel.crest(iconUrl(aspectMeaning(crest)), colorOf(ASPECT_HEX[crest])),
       combat && image(iconUrl(combat.icon), TAG_SIGN),
       countOf(look, count, "labelStrong"),
     ],

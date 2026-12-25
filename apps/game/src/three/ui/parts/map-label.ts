@@ -25,7 +25,8 @@ const WASH = { top: 0.6, foot: 0.45, radius: 4 } as const;
 const SIDE_BAR = 3;
 const BAR_GAP = 5;
 const COUNT_PLATE = { radius: 7, rim: 1.5, side: 8, height: 24 } as const;
-const STRIP = { height: 18, radius: 5 } as const;
+const PICTURE_EDGE = 3;
+const CREST = { sign: 14, ring: 1.5 } as const;
 const REFUSAL = { fill: 0.88, width: 248, side: 12, radius: 13 } as const;
 const MESSAGE = { fill: 0.72, height: 26, side: 10 } as const;
 const BAR_AT = 10;
@@ -151,14 +152,19 @@ export const mapLabelOf = (look: UiLook) => {
     });
   };
 
-  const strip = (children: readonly (UiNode | false | null | undefined)[], width: number): UiBox =>
-    row(children, {
-      width,
-      height: STRIP.height,
-      align: "center",
-      justify: "center",
-      paint: { fill: tone.well, radius: STRIP.radius },
+  const overPicture = (word: string): UiNode => {
+    const edge = { color: tone.dark, radius: PICTURE_EDGE };
+    return text(word, { ...type.strong, glow: [edge, edge, edge] }, tone.ink, { lines: 1 });
+  };
+
+  const crest = (iconUrl: string, colour: UiColor): UiBox => {
+    const size = CREST.sign + 2 * CREST.ring;
+    return stack([image(iconUrl, CREST.sign, { offset: [CREST.ring, CREST.ring] })], {
+      width: size,
+      height: size,
+      paint: { fill: colour, radius: size / 2 },
     });
+  };
 
   const message = (children: readonly (UiNode | false | null | undefined)[]): UiBox =>
     row(children, {
@@ -182,5 +188,5 @@ export const mapLabelOf = (look: UiLook) => {
   const name = (words: string, tint: UiTint): UiNode =>
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
-  return { disc, tag, seat, opened, name, count, message, refusal, strip };
+  return { disc, tag, seat, opened, name, count, message, refusal, overPicture, crest };
 };
