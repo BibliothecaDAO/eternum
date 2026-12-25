@@ -1295,11 +1295,6 @@
     "label": "Choose skill",
     "family": "HUD"
   },
-  "twitter": {
-    "art": "twitter",
-    "label": "Twitter",
-    "family": "Brands"
-  },
   "map-realm-0": {
     "art": "map-realm-0",
     "label": "Settlement hex emblem",

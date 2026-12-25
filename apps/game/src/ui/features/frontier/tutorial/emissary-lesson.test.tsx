@@ -211,7 +211,7 @@ describe("the tutorial's lesson", () => {
     expect(skipAll).toHaveBeenCalledTimes(1);
   });
 
-  it.each(OPENING_MOMENTS)("has %s taught by an Aspect, drawn with its portrait", (moment) => {
+  it.each(OPENING_MOMENTS)("has %s taught by an Aspect, drawn with its picture or the Aspect's portrait", (moment) => {
     const aspect = teacherAspectOf(moment, OPENING_RULES.ownAspect)!;
     teach({ moment });
     press(words.opening.showLesson);
@@ -219,7 +219,9 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.getAttribute("aria-label")).toBe(
       `${sharedWords.aspectOf(aspectName(aspect))}: ${words.opening.titles[moment](OPENING_RULES)}`,
     );
-    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(ASPECT_EMISSARY_PORTRAITS[aspect], 256));
+    const spec = OPENING[moment];
+    const drawn = "picture" in spec ? spec.picture : ASPECT_EMISSARY_PORTRAITS[aspect];
+    expect(picturesInFramePlace("lesson", { phone: false })).toContain(iconUrl(drawn, 256));
   });
 
   it.each(aspects)("has $name teach its own player", ({ id }) => {
