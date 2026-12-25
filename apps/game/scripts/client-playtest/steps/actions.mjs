@@ -392,22 +392,24 @@ const STAMINA_METER = '[data-kit-sheet] [data-stamina-line] [role="meter"]';
 const REFILL_HELD = `^${wordTemplateAt("shop.itemShort", [wordAt("shop.items.StaminaRefill.short"), "[0-9,]+"])}`;
 
 const SPENT_TO = 20;
-const TOO_LITTLE_TO_EXPLORE = 5;
 
-async function spendTheRefilledBar(browser, left = SPENT_TO) {
+async function spendTheRefilledBar(browser) {
   browser.read(`(() => {
     const used = window.__labChain.sent.filter(({ command }) => command.kind === "UseItem").at(-1);
     const slot = used.answered.find(({ model }) => model === "RealmSlot");
-    const stamina = { ...slot.value.stamina, amount: "${left}" };
+    const stamina = { ...slot.value.stamina, amount: "${SPENT_TO}" };
     window.__labChain.writeBlock([{ ...slot, value: { ...slot.value, stamina } }]);
     return true;
   })()`);
-  await readUntil(
+  await barFallsTo(browser, SPENT_TO);
+}
+
+const barFallsTo = (browser, most) =>
+  readUntil(
     () => browser.read(`Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow"))`),
-    (held) => held >= left && held <= left + 1,
+    (held) => held <= most + 1,
     SHEET_WAIT_MS,
   );
-}
 
 const REFILL_AND_GAIN = `${REFILL_HELD} ${exactly(wordTemplateAt("shop.refillGives", ["GAIN"])).replace("GAIN", "([0-9,]+)")}$`;
 
@@ -450,10 +452,9 @@ const refillTheArmy =
   };
 
 async function refillFromTheMap({ browser, extraScreenshot }) {
-  await spendTheRefilledBar(browser, TOO_LITTLE_TO_EXPLORE);
   browser.read(`(window.__labChain.passHours(1), true)`);
+  const held = await barFallsTo(browser, SPENT_TO);
   const inTheSheet = await offeredRefill(browser);
-  const held = browser.read(`Number(document.querySelector('${STAMINA_METER}')?.getAttribute("aria-valuenow"))`);
   await closeEverySheet(browser);
   await focusTheArmyFromItsDock(browser);
   const refill = await readUntil(() => browser.read(REFILL_ON_THE_MAP), Boolean, SHEET_WAIT_MS);

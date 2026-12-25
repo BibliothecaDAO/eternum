@@ -63,10 +63,12 @@ const REPEATED_REFILLS = 5;
 export const refillsScenario = (): LabScenario => {
   const shop = shopScenario();
   shop.store.applyFacts([accountItemHeld(shop.player, "StaminaRefill", REPEATED_REFILLS)] as never);
-  return { ...shop, later: stepClearOfTheSpire };
+  return { ...shop, later: stepTiredFromTheSpire };
 };
 
-const stepClearOfTheSpire = (chain: NativeFactStore): LabFact[] => {
+const TOO_LITTLE_TO_EXPLORE = 5n;
+
+const stepTiredFromTheSpire = (chain: NativeFactStore, now: number): LabFact[] => {
   const army = chain.entityOccupancy(1, SPIRE_ARMY)!;
   const spire = armyRealmSpire(chain, 1, SPIRE_ARMY, SPIRE_DAY_NOW)!;
   const taken = new Set([...chain.rows("TileOccupancy")].map(({ col, row }) => `${col},${row}`));
@@ -76,7 +78,14 @@ const stepClearOfTheSpire = (chain: NativeFactStore): LabFact[] => {
     (hex) => isClear(hex) && chain.get("TileOpt", { game_id: 1, alt: false, col: hex.col, row: hex.row }),
   );
   if (!clear) throw new Error("No seen tile lies clear of the spire");
+  const { owner } = chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
+  const slot = chain.require("RealmSlot", realmSlotKey({ game_id: 1, owner }, 0));
   return [
+    {
+      model: "RealmSlot",
+      key: chain.wireKeyOf("RealmSlot", slot)!,
+      value: wire({ ...slot, stamina: { amount: TOO_LITTLE_TO_EXPLORE, settled_at: now, remainder: 0 } }),
+    },
     { model: "TileOccupancy", key: chain.wireKeyOf("TileOccupancy", army)!, value: null },
     { model: "TileOccupancy", key: "0x1ac1", value: wire({ ...army, col: clear.col, row: clear.row }) },
   ];
