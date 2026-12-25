@@ -37,8 +37,8 @@ const board = () => {
   let leftToLight: { col: number; row: number }[] = [];
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
     highlights: [FAR, NEAR, MIDDLE],
-    buildingPreview: null,
     pinnedPlots: [],
+    storeUnsubscribes: [],
     newRingRadius: null,
     isEntered: false,
     buildings: [],
@@ -87,7 +87,6 @@ it("moves the mark to the next nearest plot when its plot is built on, and light
   expect(view.leftToLightNow()).toEqual([MIDDLE]);
   expect(view.isBare(NEAR)).toBe(true);
 
-  view.scene.buildingPreview = { getPreviewBuilding: () => ({ type: BuildingType.ResourceKnightT1 }) };
   view.scene.pinnedPlots = [FAR];
   view.scene.updateBuildingHighlight(NEAR, false);
   expect(view.taughtNow()).toEqual(NEAR);
@@ -99,4 +98,19 @@ it("moves the mark to the next nearest plot when its plot is built on, and light
   expect(view.taughtNow()).toBeNull();
   expect(view.litNow()).toEqual([NEAR]);
   expect(view.leftToLightNow()).toEqual([NEAR]);
+});
+
+it("puts the lesson's plot out when the build is no longer asked for while a ghost stands on another", () => {
+  useUIStore.setState({ wantedBuild: BuildingType.ResourceWheat });
+  const view = board();
+  view.scene.lightPlotsAsWanted();
+  view.scene.pinnedPlots = [FAR];
+  view.scene.updateBuildingHighlight(NEAR, false);
+  expect(view.taughtNow()).toEqual(NEAR);
+
+  useUIStore.setState({ wantedBuild: null });
+  expect(view.taughtNow()).toBeNull();
+  expect(view.litNow()).toEqual([FAR]);
+  expect(view.leftToLightNow()).toEqual([FAR]);
+  view.scene.storeUnsubscribes.forEach((stop: () => void) => stop());
 });

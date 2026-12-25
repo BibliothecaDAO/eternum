@@ -415,7 +415,7 @@ export default class HexceptionScene extends HexagonScene {
                 turnY: buildingTurnY({ ...plot, category: building.type }),
               })),
             );
-            this.renderBuildingPlacementHighlights();
+            this.renderPlotLights();
           } else {
             this.interactiveHexManager.setAuraVisibility(true);
             this.clearBuildingMode();
@@ -432,14 +432,7 @@ export default class HexceptionScene extends HexagonScene {
       ),
     );
 
-    this.storeUnsubscribes.push(
-      useUIStore.subscribe(
-        (state) => state.wantedBuild,
-        () => {
-          if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingHighlights();
-        },
-      ),
-    );
+    this.lightPlotsAsWanted();
     this.storeUnsubscribes.push(
       useUIStore.subscribe(
         (state) => state.castleUpgrade,
@@ -614,7 +607,7 @@ export default class HexceptionScene extends HexagonScene {
   private clearBuildingMode() {
     this.pinnedPlots = [];
     this.buildingPreview?.clearPreviewBuilding();
-    this.renderRestingHighlights();
+    this.renderPlotLights();
     this.state.setPreviewBuilding(null);
   }
 
@@ -622,7 +615,7 @@ export default class HexceptionScene extends HexagonScene {
   private renderRestingOrNewRing(): void {
     const radius = this.newRingRadius;
     this.newRingRadius = null;
-    if (radius === null) return this.renderRestingHighlights();
+    if (radius === null) return this.renderPlotLights();
     const center = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
     this.lightPlots(
       this.highlights.filter((hex) => getHexDistance(center, hex) === radius),
@@ -630,13 +623,17 @@ export default class HexceptionScene extends HexagonScene {
     );
     window.clearTimeout(this.newRingTimer);
     this.newRingTimer = window.setTimeout(() => {
-      if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingHighlights();
+      this.renderPlotLights();
     }, NEW_RING_LIT_MS);
   }
 
-  /** At rest the board lights one plot, for the realm's first build; else none. */
-  private renderRestingHighlights(): void {
-    this.lightPlots([], "free_plot");
+  private lightPlotsAsWanted(): void {
+    this.storeUnsubscribes.push(
+      useUIStore.subscribe(
+        (state) => state.wantedBuild,
+        () => this.renderPlotLights(),
+      ),
+    );
   }
 
   private async loadBuildingModel(path: string): Promise<{ model: Group; animations: AnimationClip[] }> {
@@ -1235,15 +1232,10 @@ export default class HexceptionScene extends HexagonScene {
     this.interactiveHexManager.setBandBare(position, occupied);
     this.interactiveHexManager.renderAllHexes();
 
-    if (this.buildingPreview?.getPreviewBuilding()) {
-      this.renderBuildingPlacementHighlights();
-    } else {
-      // A plot taken or freed can move the resting mark.
-      this.renderRestingHighlights();
-    }
+    this.renderPlotLights();
   }
 
-  private renderBuildingPlacementHighlights(): void {
+  private renderPlotLights(): void {
     this.lightPlots(this.pinnedPlots, "picked_plot");
   }
 
