@@ -108,6 +108,7 @@ const TILE_WIDTH_TO_COME_BACK = 2;
 const NEXT_ROW = 1.5;
 const TILE_SIDE_END = 0.5;
 const ROOM_IN_TILE = 2;
+const ROOM_TO_COME_BACK = 4;
 const FACE_FROM = 0.55;
 const LEAST_TOP_WITH_A_FACE = 1;
 const FIGHT_MARGIN = 12;
@@ -458,7 +459,11 @@ export class MapPlateLayer {
 
   private countViewIn(entry: PlateEntry, width: number, height: number): CountView {
     const from = COUNT_VIEWS.findIndex(({ view }) => view === this.countView);
-    const fitting = COUNT_VIEWS.slice(from).find(({ view }) => this.fitsItsTile(entry, view, width, height));
+    const current = COUNT_VIEWS.findIndex(({ view }) => view === this.countViews.get(entry.key));
+    const fitting = COUNT_VIEWS.find(({ view }, at) => {
+      const spare = at < current ? ROOM_TO_COME_BACK : 0;
+      return at >= from && this.fitsItsTile(entry, view, spare, width, height);
+    });
     return fitting?.view ?? "dot";
   }
 
@@ -734,8 +739,9 @@ export class MapPlateLayer {
     return this.placeInItsTile(entry, this.faceOf(entry, this.restViewOf(entry)).size, width, height).foot;
   }
 
-  private fitsItsTile(entry: PlateEntry, view: CountView, width: number, height: number): boolean {
-    const { size } = this.faceOf(entry, view);
+  private fitsItsTile(entry: PlateEntry, view: CountView, spare: number, width: number, height: number): boolean {
+    const face = this.faceOf(entry, view).size;
+    const size = { width: face.width + 2 * spare, height: face.height + spare };
     const { foot, highest, isNarrower } = this.placeInItsTile(entry, size, width, height);
     return isNarrower && foot.y - size.height >= highest;
   }

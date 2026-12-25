@@ -83,6 +83,24 @@ const crowded: Thing[] = [
   ...AROUND.map((hex, at) => ({ hex, plate: at % 2 ? camp(8888) : army(8888 + at * 10_000, at ? "own" : "enemy") })),
 ];
 
+beforeAll(() => {
+  giveTestPageAnInterfaceSurface();
+  measureWithServedLetters();
+});
+
+const layerOnAPage = (width: number, height: number): MapPlateLayer => {
+  screen(false);
+  vi.stubGlobal("innerWidth", width);
+  vi.stubGlobal("innerHeight", height);
+  return new MapPlateLayer(mapLabelDrawing("frontier"));
+};
+
+const stand = (things: readonly Thing[], scope: ReturnType<MapPlateLayer["createScope"]>): void =>
+  things.forEach(({ hex, plate }, at) => {
+    const rise = plate.kind === "army" ? ARMY_PLATE_HEIGHT : CAMP_TOP + PLATE_CLEARANCE;
+    scope.setLabel({ entityId: at + 1, position: getWorldPositionForHex(hex).setY(rise), plate });
+  });
+
 describe.each([
   { page: [360, 740] as const, views: ["bare number", "tag"] },
   { page: [844, 390] as const, views: ["bare number", "dot"] },
@@ -91,15 +109,8 @@ describe.each([
 ])("a press on what tells an army or a camp, on a page of $page", ({ page: [width, height], views }) => {
   let layer: MapPlateLayer;
 
-  beforeAll(() => {
-    giveTestPageAnInterfaceSurface();
-    measureWithServedLetters();
-  });
   beforeEach(() => {
-    screen(false);
-    vi.stubGlobal("innerWidth", width);
-    vi.stubGlobal("innerHeight", height);
-    layer = new MapPlateLayer(mapLabelDrawing("frontier"));
+    layer = layerOnAPage(width, height);
   });
   afterEach(() => {
     layer.dispose();
@@ -124,10 +135,7 @@ describe.each([
         return x > 0 && x < width && y > 0 && y < height;
       });
       scope.clear();
-      shown.forEach(({ hex, plate }, at) => {
-        const rise = plate.kind === "army" ? ARMY_PLATE_HEIGHT : CAMP_TOP + PLATE_CLEARANCE;
-        scope.setLabel({ entityId: at + 1, position: getWorldPositionForHex(hex).setY(rise), plate });
-      });
+      stand(shown, scope);
       layer.update(camera, width, height);
       const tileAt = (x: number, y: number) => {
         const caster = new Raycaster();
@@ -171,4 +179,31 @@ describe.each([
     expect(faults).toEqual([]);
     expect([...shapes].toSorted()).toEqual(views);
   });
+});
+
+it("changes a count at the edge once while the map is dragged, and back only with clear room", () => {
+  const [width, height, step] = [844, 390, 0.02];
+  const layer = layerOnAPage(width, height);
+  stand(crowded, layer.createScope("army"));
+  const camera = cameraAt(23.8, width, height);
+  const formsAfter = (moved: number) => {
+    camera.position.z += moved;
+    camera.updateMatrixWorld();
+    layer.update(camera, width, height);
+    return layer.platesOnScreen().map(shapeOf);
+  };
+  let forms = formsAfter(0);
+  let changes = 0;
+  for (let moves = 0; moves < 300; moves++) {
+    const next = formsAfter(step);
+    if (next.length === forms.length && next.join() !== forms.join()) {
+      changes++;
+      expect(formsAfter(-step)).toEqual(next);
+      expect(formsAfter(step)).toEqual(next);
+    }
+    forms = next;
+  }
+  layer.dispose();
+  vi.unstubAllGlobals();
+  expect(changes).toBeGreaterThan(0);
 });
