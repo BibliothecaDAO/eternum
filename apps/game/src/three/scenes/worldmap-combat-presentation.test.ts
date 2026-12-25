@@ -1,10 +1,13 @@
 import { areFightFiguresHeld, holdFightFigures } from "@/three/combat/fight-hold";
 import { configManager, type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
-import { Vector3 } from "three";
+import { PerspectiveCamera, Scene, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { blowCue } from "@/three/combat/blow";
 import type { Fighter, FighterTiming } from "@/three/combat/fight-choreography";
+import { TURN_SECONDS } from "@/three/combat/walk-up";
+import { createWorldFxRuntime } from "@/three/fx/world-fx-runtime";
 
 import { getWorldPositionForHex } from "../utils";
 
@@ -43,16 +46,14 @@ function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
     isOnItsWay: vi.fn((_id: number) => false),
   } satisfies WorldmapCombatPresentationDeps["armyManager"];
   const showBlow = vi.fn();
-  const showArrow = vi.fn();
   const deps: WorldmapCombatPresentationDeps = {
     armyManager,
     showBlow,
-    showArrow,
     getArmyDisplayPosition: vi.fn((id: number) => ({ col: id, row: id })),
     getStructureHexPosition: vi.fn(() => undefined),
     ...over,
   };
-  return { runtime: new WorldmapCombatPresentation(deps), deps, armyManager, showBlow, showArrow, played };
+  return { runtime: new WorldmapCombatPresentation(deps), deps, armyManager, showBlow, played };
 }
 
 const battle = (attackerId: number, defenderId: number, attackerAfter: number, defenderAfter: number) =>
@@ -117,9 +118,14 @@ describe("WorldmapCombatPresentation", () => {
     ]);
   });
 
-  it("looses an Archer's arrow first, then shows its blow and tells the loss as the arrow arrives", () => {
+  it("draws no projectile from an Archer: nothing until its shot is loosed, then its blow on the foe and the loss at once", () => {
     const told: string[] = [];
+    const effects = createWorldFxRuntime({ camera: new PerspectiveCamera(), scene: new Scene() });
     const h = createHarness({
+      showBlow: (blow) => {
+        told.push("blow");
+        effects.emit(blowCue(blow));
+      },
       troopNumbers: {
         placeOf: () => undefined,
         fightTells: (id) => ({ blow: () => told.push(`loss of ${id}`), over: () => {} }),
@@ -129,14 +135,19 @@ describe("WorldmapCombatPresentation", () => {
       recordingFighter("archer", h.played, { ...KNIGHT_TIMING, reach: "bow" }),
     );
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
-    const [from, on] = [getWorldPositionForHex({ col: 1, row: 1 }), getWorldPositionForHex({ col: 2, row: 2 })];
+    const drawn = () => [h.played.length, told.length, effects.getStats().drawCalls];
 
-    h.runtime.update(0.45);
-    expect(h.showArrow.mock.calls).toEqual([[{ from, on, seconds: 0.25 }]]);
-    expect([h.showBlow.mock.calls, told, h.played]).toEqual([[], [], ["archer attack"]]);
-    h.runtime.update(0.25);
-    expect(h.showBlow.mock.calls).toEqual([[{ from, on, isGreat: true }]]);
-    expect([told, h.played]).toEqual([["loss of 2"], ["archer attack", "archer hit"]]);
+    h.runtime.update(TURN_SECONDS);
+    expect(drawn()).toEqual([1, 0, 0]);
+    h.runtime.update(KNIGHT_TIMING.strikes[0].blowAt - 0.05);
+    expect(drawn()).toEqual([1, 0, 0]);
+    h.runtime.update(0.1);
+    expect([told.toSorted(), h.played]).toEqual([
+      ["blow", "loss of 2"],
+      ["archer attack", "archer hit"],
+    ]);
+    expect(effects.getStats().drawCalls).toBeGreaterThan(0);
+    effects.dispose();
   });
 
   it("holds the player's figures through a rival's fight on the same army, until the player's own blow", () => {
@@ -162,7 +173,7 @@ describe("WorldmapCombatPresentation", () => {
     expect(heldWhile(() => told.length === 4)).toBe(false);
   });
 
-  it("leaves a spell its own look: no arrow and no blow", () => {
+  it("leaves a spell its own look: no blow", () => {
     const h = createHarness();
     h.armyManager.combatFighter.mockImplementation(() =>
       recordingFighter("caster", h.played, { ...KNIGHT_TIMING, reach: "spell" }),
@@ -170,7 +181,7 @@ describe("WorldmapCombatPresentation", () => {
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
     h.runtime.update(4);
     expect(h.played).toEqual(["caster attack", "caster hit", "caster death"]);
-    expect([h.showArrow.mock.calls, h.showBlow.mock.calls]).toEqual([[], []]);
+    expect(h.showBlow).not.toHaveBeenCalled();
   });
 
   it("raises an army's loss over where it has walked up to, not over the hex it left", () => {

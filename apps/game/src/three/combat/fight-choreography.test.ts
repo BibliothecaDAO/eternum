@@ -126,7 +126,7 @@ describe("a fight's choreography", () => {
     const { attacker, defender } = planFight({ attacker: archer, defender: orc }, ANSWERED_KILL, first);
     expect([attacker.walkUp, defender.walkUp]).toEqual([null, null]);
     expect(attacker.strike).toMatchObject({ clip: "attack_2", at: TURN_SECONDS });
-    expect(attacker.strike!.blowLandsAt).toBeCloseTo(TURN_SECONDS + 0.32 + 0.25);
+    expect(attacker.strike!.blowLandsAt).toBeCloseTo(TURN_SECONDS + 0.32);
     expect(defender.hit!.at).toBe(attacker.strike!.blowLandsAt);
     expect(defender.strike!.blowLandsAt).toBeGreaterThan(defender.hit!.at);
     expect(defender.fall!.at).toBeGreaterThan(defender.strike!.blowLandsAt);

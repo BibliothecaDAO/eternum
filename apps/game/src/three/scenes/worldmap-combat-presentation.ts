@@ -2,7 +2,7 @@ import { divideByPrecision, Position, type BattleEventSystemUpdate, type PlacedF
 import { type HexPosition, type ID, type TroopType } from "@bibliothecadao/types";
 
 import { type BattleSideCount, FightPlayer, fightOutcome, type Fighter } from "@/three/combat/fight-choreography";
-import { blowOf, shotOf, stepToward, type Blow, type Shot } from "@/three/combat/blow";
+import { blowOf, stepToward, type Blow } from "@/three/combat/blow";
 import { troopReach } from "@/three/combat/fighters";
 import { TROOP_NUMBER_HEIGHT } from "@/three/constants/army-constants";
 import type { FightLoss, FoughtTroops, TroopNumberPlace } from "@/three/managers/fx-manager";
@@ -25,7 +25,6 @@ type CombatPresentationArmies = {
 export interface WorldmapCombatPresentationDeps {
   armyManager: CombatPresentationArmies;
   showBlow: (blow: Blow) => void;
-  showArrow: (shot: Shot) => void;
   getArmyDisplayPosition: (entityId: ID) => HexPosition | undefined;
   getStructureHexPosition: (entityId: ID) => HexPosition | undefined;
   structureFighter?: (
@@ -260,7 +259,6 @@ export class WorldmapCombatPresentation {
     if (!drawn || drawn.timing().reach === "spell") return drawn;
     return {
       ...drawn,
-      looses: (arrow) => this.deps.showArrow(shotOf(side.position, foe.position, arrow)),
       strikeLands: (strike) => {
         drawn.strikeLands?.(strike);
         this.deps.showBlow(blowOf(side.position, foe.position, strike));

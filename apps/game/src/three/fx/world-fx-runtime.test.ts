@@ -67,31 +67,6 @@ describe("WorldFxRuntime", () => {
     runtime.dispose();
   });
 
-  it("flies an arrow from the bow to the foe in its time, then draws nothing", async () => {
-    const scene = new Scene();
-    const runtime = createWorldFxRuntime({ camera: new PerspectiveCamera(), scene });
-    const arrow = runtime.emit({
-      kind: "arrow",
-      position: new Vector3(0, 0.6, 0),
-      to: new Vector3(1, 0.5, 0),
-      seconds: 0.2,
-    });
-    const mesh = scene.getObjectByName("world-fx-arrows") as InstancedMesh;
-    const tipAt = () => {
-      const placed = new Matrix4();
-      mesh.getMatrixAt(0, placed);
-      return new Vector3().setFromMatrixPosition(placed);
-    };
-    expect([runtime.getStats().activeArrows, runtime.getStats().drawCalls, tipAt().x]).toEqual([1, 1, 0]);
-    for (let index = 0; index < 4; index += 1) runtime.update(0.025);
-    expect(tipAt().x).toBeCloseTo(0.5);
-    expect(tipAt().y).toBeGreaterThan(0.6);
-    for (let index = 0; index < 5; index += 1) runtime.update(0.025);
-    await arrow.promise;
-    expect([runtime.getStats().activeArrows, mesh.visible]).toEqual([0, false]);
-    runtime.dispose();
-  });
-
   it("makes a dust burst of the asked size visible at once and lets it settle", async () => {
     const runtime = createWorldFxRuntime({ camera: new PerspectiveCamera(), scene: new Scene() });
     const handle = runtime.emit({ kind: "burst", count: 24, position: new Vector3(2, 0.1, -1), seed: 5 });

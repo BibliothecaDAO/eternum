@@ -11,8 +11,6 @@ const HIT_SECONDS = 0.8;
 const OWN_BLOW_BEAT_SECONDS = 0.15;
 const FALL_CLIP_SHOWN = 0.75;
 const FALL_SECONDS = 0.55;
-const ARROW_SECONDS = 0.25;
-const ARROW_AT_ARMS_LENGTH_SECONDS = 0.1;
 
 interface StrikeClip {
   clip: string;
@@ -47,7 +45,6 @@ interface PlayedStrike extends PlayedClip {
   blowLandsAt: number;
   isGreat: boolean;
   foeCameUp: number;
-  arrowSeconds: number;
 }
 
 export interface PlayedFall extends PlayedClip {
@@ -61,7 +58,6 @@ interface PlayedWalk {
 }
 
 export type LandedStrike = Pick<PlayedStrike, "isGreat" | "foeCameUp">;
-export type LoosedArrow = Pick<PlayedStrike, "foeCameUp" | "arrowSeconds">;
 
 interface SideBeats {
   walkUp: PlayedWalk | null;
@@ -90,8 +86,7 @@ function planFight(
   order.forEach((side, index) => {
     const { clip, blowAt, seconds, rate } = quickStrike(timing[side].strikes, random);
     const foeCameUp = walkUp && side !== walker ? walkUp.walk.way : 0;
-    const arrowSeconds = arrowFlight(timing[side].reach, foeCameUp > 0);
-    const windup = blowAt / rate + arrowSeconds;
+    const windup = blowAt / rate;
     const answered = index === 0 ? null : strikes.get(order[index - 1])!.blowLandsAt + HIT_BEAT_SECONDS;
     if (answered !== null && side === walker && !walkUp) walkUp = walkFrom(answered, timing[side].walksUp!);
     const arrives = walkUp?.endsAt ?? 0;
@@ -104,7 +99,6 @@ function planFight(
       endsAt: at + seconds / rate,
       isGreat: index === 0 || (side === "attacker" ? outcome.defenderFalls : outcome.attackerFalls),
       foeCameUp,
-      arrowSeconds,
     });
   });
   const beats = (side: FightSide): SideBeats => {
@@ -151,11 +145,6 @@ const walkFrom = (at: number, walk: WalkUp): PlayedWalk => ({
   endsAt: at + TURN_SECONDS + walk.seconds,
   walk,
 });
-
-const arrowFlight = (reach: Reach, atArmsLength: boolean): number => {
-  if (reach !== "bow") return 0;
-  return atArmsLength ? ARROW_AT_ARMS_LENGTH_SECONDS : ARROW_SECONDS;
-};
 
 const foeArrives = (arrives: number, windup: number): number =>
   Math.max(TURN_SECONDS, arrives + CONTACT_BEAT_SECONDS - windup);
@@ -209,7 +198,6 @@ export interface Fighter {
   faces(): void;
   walkUp(walk: WalkUp): void;
   strike(clip: string, rate: number): void;
-  looses?(arrow: LoosedArrow): void;
   strikeLands?(strike: LandedStrike): void;
   struck(isGreat: boolean): void;
   flinch(rate: number): void;
@@ -283,9 +271,6 @@ function beatsOf({ walkUp, strike, blowTaken, hit, fall, walkHome, freeAt }: Sid
     ...(strike
       ? [
           { at: strike.at, play: () => fighter.strike(strike.clip, strike.rate) },
-          ...(strike.arrowSeconds > 0
-            ? [{ at: strike.blowLandsAt - strike.arrowSeconds, play: () => fighter.looses?.(strike) }]
-            : []),
           { at: strike.blowLandsAt, play: () => fighter.strikeLands?.(strike) },
         ]
       : []),
