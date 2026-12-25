@@ -4,12 +4,14 @@ import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
 import { UiLayout, type UiPlaced } from "@/three/ui/ui-layout";
 import { column, row } from "@/three/ui/ui-node";
+import { ARMY_FACES, armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
+import { layerName } from "@bibliothecadao/types";
 import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
 import { dayClock } from "../hud/day-clock";
 import { armyLine, armyRow } from "./army-slots";
-import type { ArmyView, OpenSlotView } from "./army-view";
+import type { ArmyView, OpenSlotView, SlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
 import { dayPlate, menuButton, phoneStock, type QuestView } from "./top-bar";
@@ -138,7 +140,7 @@ const openSlot = (id: number): OpenSlotView => ({
   kind: "open",
   key: `slot-${id}`,
   tip: words.startsOn(`Army ${id}`, "7/150", false),
-  stamina: { current: 7, max: 150 },
+  stamina: { current: 7, max: 150, perExplore: 30 },
   oaths: [],
   keptOaths: 0,
   lit: false,
@@ -150,20 +152,27 @@ it.each([
   ["armies", 374, army],
   ["open slots", 344, openSlot],
   ["open slots", 374, openSlot],
-])("stands six %s in the middle of a phone's strip, each stamina bar inside it (%i)", (_kind, width, slotOf) => {
-  const strip = armyLine(hudLook("frontier", true), [1, 2, 3, 4, 5, 6].map(slotOf), width);
-  const placed = new UiLayout(
-    () => ({ first: 0, held: null }),
-    () => column([]),
-  ).place(strip, 0, 0, width, 200);
-  const flat = (box: UiPlaced): UiPlaced[] => [box, ...box.children.flatMap(flat)];
-  const tokens = flat(placed).find(({ children }) => children.length === 6)!.children;
-  const [first, last] = [tokens[0]!, tokens[5]!];
-  expect(first.x).toBeCloseTo(width - last.x - last.width);
-  for (const token of nonEmpty(tokens))
-    for (const part of nonEmpty(flat(token)))
-      expect([part.x >= token.x - 0.5, part.x + part.width <= token.x + token.width + 0.5]).toEqual([true, true]);
-});
+])(
+  "stands six %s in the middle of a phone's strip, each stamina bar inside it (%i)",
+  (_kind, width, slotOf: (id: number) => SlotView) => {
+    const strip = armyLine(
+      hudLook("frontier", true),
+      [1, 2, 3, 4, 5, 6].map((id) => slotOf(id)),
+      width,
+    );
+    const placed = new UiLayout(
+      () => ({ first: 0, held: null }),
+      () => column([]),
+    ).place(strip, 0, 0, width, 200);
+    const flat = (box: UiPlaced): UiPlaced[] => [box, ...box.children.flatMap(flat)];
+    const tokens = flat(placed).find(({ children }) => children.length === 6)!.children;
+    const [first, last] = [tokens[0]!, tokens[5]!];
+    expect(first.x).toBeCloseTo(width - last.x - last.width);
+    for (const token of nonEmpty(tokens))
+      for (const part of nonEmpty(flat(token)))
+        expect([part.x >= token.x - 0.5, part.x + part.width <= token.x + token.width + 0.5]).toEqual([true, true]);
+  },
+);
 
 describe("the top row of a computer", () => {
   const crownAt = (width: number, marks: number) => {
@@ -310,6 +319,20 @@ it.each([
 });
 
 describe("the phone's armies", () => {
+  it("name the layer an army stands in, and an army that is only watched", () => {
+    const phoneLook = hudLook("frontier", true);
+    const knights = armyFaceMeaning(ARMY_FACES[0]!);
+    const inTheVeil: ArmyView = { ...army(1), icon: knights, ethereal: 1 };
+    const watched: ArmyView = { ...army(2), selected: true, pick: undefined };
+    const drawn = drawPart(phoneLook, armyRow(phoneLook, [inTheVeil, { ...army(3), icon: knights }, watched], 360));
+    clear = drawn.clear;
+    const [veil, surface] = drawn.surface.querySelectorAll("button");
+    const layerShown = [veil, surface].map((entry) => entry!.querySelector(`[aria-label="${layerName(1)}"]`) !== null);
+    expect(layerShown).toEqual([true, false]);
+    const group = drawn.surface.querySelector(`[role="group"][aria-label="${watched.label}"]`)!;
+    expect([group.hasAttribute("data-selected"), group.hasAttribute("aria-pressed")]).toEqual([true, false]);
+  });
+
   it("mark the army whose Oath waits, tell on an open slot how its army starts, and say when one is on its way", () => {
     const phoneLook = hudLook("frontier", true);
     const open = openSlot(2);

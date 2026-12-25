@@ -1,5 +1,4 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import type { MarkOptions } from "@/three/ui/parts/mark";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { isArmyFace } from "@/ui/design-system/army-face";
@@ -50,24 +49,9 @@ const oathMark = (look: HudLook, { icon, label, tip }: NamedMark, size: number):
     element: { tag: "span", label, tip, attributes: { role: "img" } },
   });
 
-const markedPortrait = (look: HudLook, { icon, number, ethereal, side, oathWaiting }: ArmyView, size: number): UiBox =>
-  stack(
-    [
-      kitOf(look).portrait(icon ? iconUrl(icon, 128) : null, false, size, {
-        side,
-        initial: String(number ?? ""),
-        marks: ethereal === undefined ? undefined : { topLeft: layerCorner(ethereal) },
-      }),
-      oathWaiting && oathWaitingMark(look, (size - 24) / 2),
-    ],
-    { width: size, height: size },
-  );
-
-const layerCorner = (layer: EtherealLayer): MarkOptions => ({
-  size: 20,
-  iconUrl: iconUrl(reachMark(layer)),
-  label: layerName(layer),
-  state: "open",
+const layerMark = (look: HudLook, layer: EtherealLayer): UiBox => ({
+  ...kitOf(look).mark({ size: 20, iconUrl: iconUrl(reachMark(layer)), label: layerName(layer), state: "open" }),
+  offset: [2 - LINE_SIDE, -10],
 });
 
 const oathWaitingMark = (look: HudLook, left: number): UiBox => ({
@@ -90,11 +74,14 @@ const drainMark = (look: HudLook, drain: DrainView): UiBox => ({
   ...toldDrain(drain),
 });
 
-const lineFigure = (look: HudLook, army: ArmyView, bar: number): UiBox => {
-  if (army.icon === undefined || !isArmyFace(army.icon))
-    return row([markedPortrait(look, army, TOKEN_PORTRAIT)], { width: bar, justify: "center" });
+const lineFigure = (look: HudLook, { icon, side, number }: ArmyView, bar: number): UiBox => {
+  if (icon === undefined || !isArmyFace(icon)) {
+    const initial = String(number ?? "");
+    const portrait = kitOf(look).portrait(icon ? iconUrl(icon, 128) : null, false, TOKEN_PORTRAIT, { side, initial });
+    return row([portrait], { width: bar, justify: "center" });
+  }
   const size = bar + 2 * FIGURE_OVERLAP;
-  return stack([image(iconUrl(army.icon), size, { offset: [(bar - size) / 2, lineOf(look).figureFoot - size] })], {
+  return stack([image(iconUrl(icon), size, { offset: [(bar - size) / 2, lineOf(look).figureFoot - size] })], {
     width: bar,
     height: TOKEN_PORTRAIT,
     silent: true,
@@ -116,8 +103,10 @@ const armyEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
       press: slot.pick,
       attributes: {
         "data-side": slot.side,
-        "aria-pressed": String(slot.selected),
         ...(slot.oathWaiting && { "data-oath-waiting": "" }),
+        ...(slot.pick
+          ? { "aria-pressed": String(slot.selected) }
+          : { role: "group", ...(slot.selected && { "data-selected": "" }) }),
       },
     }),
     face: "cell",
@@ -137,6 +126,7 @@ const armyEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
             { width: bar, gap: 2, align: "center", offset: [0, lineOf(look).countAt] },
           ),
           slot.drain && { ...drainMark(look, slot.drain), offset: [0, DRAIN_AT] },
+          slot.ethereal !== undefined && layerMark(look, slot.ethereal),
           slot.oathWaiting && oathWaitingMark(look, bar - 24),
         ],
         { width: bar, height: lineOf(look).height },
