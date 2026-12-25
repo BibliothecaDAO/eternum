@@ -40,7 +40,6 @@ import {
   aspectName,
   type AspectId,
   formatAmount,
-  formatGain,
   formatDollars,
   formatExact,
   formatFigure,
@@ -219,7 +218,8 @@ const PRESEASON_WORDS = {
   },
   levelsLine: "Each level opens when that many players earn a ticket and adds its prizes. One account per person.",
   orderTitle: "Choose your Order",
-  orderLine: (aspect: string) => `Inside ${aspect}. Your Order is your Realm's name and crest.`,
+  orderLine: (aspect: string) =>
+    `Inside ${aspect}. Your Order is the sign on your castle and shields. It gives no bonus.`,
   playAs: (order: string) => `Play as ${order}`,
 } as const;
 /** The day-done card: "Day 12 done · Realm kept · Day 13 is open", and its one verb. */
@@ -1183,7 +1183,7 @@ const OPENING_WORDS = {
       title: "First victory",
       line: ({ firstWin }: OpeningRules) =>
         firstWin
-          ? `You won ${formatGain(firstWin.amount)} ${resourceName(firstWin.resource, false, firstWin.amount)}.`
+          ? `You won ${formatExact(firstWin.amount)} ${resourceName(firstWin.resource, false, firstWin.amount)}.`
           : "",
     },
     oath: { title: "Oath chosen", line: "Your army's choice is made." },
