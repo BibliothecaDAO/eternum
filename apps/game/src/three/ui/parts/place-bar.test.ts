@@ -112,15 +112,15 @@ it("counts the sign over its middle button in its own height, and stands as high
 it.each(SCREENS)(
   "breaks a long middle word at its hyphen rather than write it too small to read, at $width wide",
   (screen) => {
-    const play = { word: "Far-shoreline", press: () => {} };
+    const play = { word: "Farther-shorelines", press: () => {} };
     const { surface, clear } = drawPart(
       LOOK,
       placeBar({ label: "Ways", play, before: BEFORE, after: AFTER, chosen: null, open: () => {} }, screen),
     );
     const button = surface.querySelector("button")!;
     const lines = [...button.querySelectorAll("span")].map((line) => line.textContent);
-    expect(lines).toEqual(screen.phone ? ["Far-", "shoreline"] : ["Far-shoreline"]);
-    expect(button.getAttribute("aria-label")).toBe("Far-shoreline");
+    expect(lines).toEqual(screen.phone ? ["Farther-", "shorelines"] : ["Farther-shorelines"]);
+    expect(button.getAttribute("aria-label")).toBe("Farther-shorelines");
     clear();
   },
 );

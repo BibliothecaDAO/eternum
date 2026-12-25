@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { VIEW_STYLE } from "../ui-kit";
+import { appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { column, type UiColor } from "../ui-node";
 import { UiView } from "../ui-view";
@@ -19,7 +19,7 @@ beforeEach(() => {
   giveTestPageAnInterfaceSurface();
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
 });
 
 afterEach(() => {

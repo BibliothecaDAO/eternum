@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NOTHING_DRAWN } from "@/testing/nothing-drawn";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { VIEW_STYLE } from "../ui-kit";
+import { appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import { UiLayout, type UiPlaced } from "../ui-layout";
 import { column, text, type UiBox, type UiNode, type UiText } from "../ui-node";
@@ -22,7 +22,7 @@ beforeEach(() => {
   giveTestPageAnInterfaceSurface();
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
 });
 
 afterEach(() => {
@@ -70,7 +70,7 @@ it("puts its button under its words, at the right, when one line does not hold b
 
 const barWidths = (isStill: boolean, moments: readonly number[]) => {
   const now = vi.spyOn(performance, "now").mockReturnValue(1000);
-  const shown = new UiView(surface, { ...VIEW_STYLE, isStill: () => isStill });
+  const shown = new UiView(surface, { ...appViewStyle(), isStill: () => isStill });
   try {
     shown.show(() => column([notice({ tint: "good", title: "Sent", lastsMs: 8000 })], { width: 400 }));
     return moments.map((moment) => {

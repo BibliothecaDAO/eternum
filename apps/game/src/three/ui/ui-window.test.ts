@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { sheetsSteppedBack } from "@/testing/sheet-history";
 
-import { kitOf, button, TYPE, VIEW_STYLE } from "./ui-kit";
+import { kitOf, button, TYPE, appViewStyle } from "./ui-kit";
 import { sizeWithin, UiLayout, type UiPlaced } from "./ui-layout";
 import { hudLook } from "./hud-look";
 import { APP_LOOK, type UiLook } from "./ui-look";
@@ -61,7 +61,7 @@ beforeEach(() => {
   open = [];
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
   show();
 });
 
@@ -377,7 +377,7 @@ it.each([
   { pointer: "mouse", coarse: false, reached: 0 },
 ])("a small button and a chip answer a $pointer as high as it needs, around the plate drawn", ({ coarse, reached }) => {
   vi.stubGlobal("matchMedia", () => ({ matches: coarse }));
-  const pointed = new UiView(surface, VIEW_STYLE);
+  const pointed = new UiView(surface, appViewStyle());
   vi.unstubAllGlobals();
   const small = button("Reply", () => {}, { size: "small" });
   const chip = kitOf(APP_LOOK).chip("Mute", { press: () => {} });

@@ -11,7 +11,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { laidOutLines } from "@/testing/laid-out-lines";
 import { nonEmpty } from "@/testing/non-empty";
 import { orderSign, placePicture, SIGN_PICTURE } from "@/three/constants/kit-pictures";
-import { VIEW_STYLE } from "@/three/ui/ui-kit";
+import { appViewStyle } from "@/three/ui/ui-kit";
 import type { UiNode } from "@/three/ui/ui-node";
 import { UiView } from "@/three/ui/ui-view";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
@@ -79,7 +79,7 @@ beforeEach(() => {
   giveTestPageAnInterfaceSurface();
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
 });
 afterEach(() => {
   view.dispose();

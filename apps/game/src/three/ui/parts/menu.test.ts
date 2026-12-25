@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 
-import { kitOf, VIEW_STYLE } from "../ui-kit";
+import { kitOf, appViewStyle } from "../ui-kit";
 import { APP_LOOK } from "../ui-look";
 import type { UiNode } from "../ui-node";
 import { UiView } from "../ui-view";
@@ -16,7 +16,7 @@ beforeEach(() => {
   giveTestPageAnInterfaceSurface();
   surface = document.createElement("div");
   document.body.append(surface);
-  view = new UiView(surface, VIEW_STYLE);
+  view = new UiView(surface, appViewStyle());
 });
 afterEach(() => {
   view.dispose();
