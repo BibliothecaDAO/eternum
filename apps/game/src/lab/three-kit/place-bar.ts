@@ -84,7 +84,7 @@ const matchFeet: PartSamples = (stand) =>
     : footOn(1024, false, [footPlace(RACE)])(stand);
 
 export const placeBarSamples: PartSamples = (stand) =>
-  stand.look.skin === "match" ? matchFeet(stand) : homeBars(stand);
+  stand.look.surface.placeBar ? homeBars(stand) : matchFeet(stand);
 
 export const wordPlateSamples: PartSamples = ({ kit }) => [
   kit.wordPlate({ word: SKINS.word, iconUrl: SKINS.iconUrl, press }),

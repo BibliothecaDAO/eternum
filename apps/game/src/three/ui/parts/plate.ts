@@ -65,7 +65,7 @@ export const plateOf = (look: UiLook) => {
     if (!pressable && (face === "quiet" || face === "button")) return groundOf(look, false);
     if (isRound(face)) return look.disc[ROUND[face]];
     const drawn = look.surface[OF_THE_SKIN[face]];
-    if (!drawn) throw new Error(`The ${look.skin}'s look has no ${face}`);
+    if (!drawn) throw new Error(`The look worn here has no ${face}`);
     return drawn;
   };
 
