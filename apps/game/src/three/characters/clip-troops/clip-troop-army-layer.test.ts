@@ -463,8 +463,9 @@ describe("the clip troop army layer", () => {
     layer.sync([army(1)]);
     layer.update(0.5);
     expect(Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x)).toBe(2);
-    layer.fall(1);
     layer.sync([]);
+    layer.update(0.1);
+    expect(Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x)).toBe(2);
     for (let frame = 0; frame < 30; frame += 1) layer.update(0.1);
     expect(drawnClip(scene, 1)).toBeUndefined();
   });

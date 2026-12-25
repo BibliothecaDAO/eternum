@@ -1,4 +1,4 @@
-import { areFightFiguresHeld, holdFightFigures } from "@/three/combat/fight-hold";
+import { areFightFiguresHeld, holdFightFigures, useFightHoldStore } from "@/three/combat/fight-hold";
 import { configManager, type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
 import { Vector3 } from "three";
@@ -160,6 +160,25 @@ describe("WorldmapCombatPresentation", () => {
     expect(heldWhile(() => told.length === 2)).toBe(true);
     expect(told.map((each) => each.split(" ")[0]).toSorted()).toEqual(["1", "3"]);
     expect(heldWhile(() => told.length === 4)).toBe(false);
+  });
+
+  it("holds both sides of a fight nobody pressed until its blows, a battle it cannot show holding nobody", () => {
+    const h = createHarness({
+      getArmyDisplayPosition: vi.fn((id: number) => (id < 9 ? { col: id, row: id } : undefined)),
+      troopNumbers: {
+        placeOf: (id) => ({ mine: id === 1, at: new Vector3() }),
+        fightTells: () => ({ blow: () => {}, over: () => {} }),
+      },
+    });
+    const ownFights = () => useFightHoldStore.getState().presses.filter(({ isOwn }) => isOwn).length;
+    h.runtime.replayIndexed(battle(3, 9, ...DRAW));
+    expect(areFightFiguresHeld(3)).toBe(false);
+    h.runtime.replayIndexed(battle(3, 4, ...DRAW));
+    expect([areFightFiguresHeld(3), areFightFiguresHeld(4), ownFights()]).toEqual([true, true, 0]);
+    h.runtime.replayIndexed(battle(2, 1, ...DRAW));
+    expect([areFightFiguresHeld(1), ownFights()]).toEqual([true, 2]);
+    for (let step = 0; step < 200; step += 1) h.runtime.update(0.05);
+    expect(useFightHoldStore.getState().presses).toEqual([]);
   });
 
   it("leaves a spell its own look: no arrow and no blow", () => {
