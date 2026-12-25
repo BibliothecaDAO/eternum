@@ -169,12 +169,6 @@ const DAY_END_PASSED = `(() => {
 })()`;
 const OPEN_SEASON = { name: "season", act: pressPlace(wordAt("seasonWord")), read: SEASON_BOARD_WORDS };
 
-const NEWS = {
-  name: "news",
-  act: press(`[data-season-board] button[aria-label="${wordAt("app.whatsNew")}"]`),
-};
-const OLDER_UPDATE = { name: "older-update", act: press(`[aria-label="${wordAt("news.olderUpdate")}"]`) };
-
 const MATCH_WINDOWS = [
   {
     name: "settings",
@@ -214,7 +208,7 @@ const FLOWS = {
     { name: "replace", act: press("[data-replace-oath]") },
     CONFIRM_OATH,
   ],
-  race: [OPEN_SEASON, NEWS, OLDER_UPDATE, OLDER_UPDATE],
+  race: [OPEN_SEASON],
   "race-crowded": [{ name: "day-end-passed", until: DAY_END_PASSED }, OPEN_SEASON],
   "hud-crowded": PANELS,
   "bane-warrior": [{ ...QUEST_CARD, standing: "running" }],

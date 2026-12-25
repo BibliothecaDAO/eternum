@@ -1200,14 +1200,14 @@ it("requires an opened army panel and no retired LORDS controls", () => {
   expect(verify({ played: { panel: { army: "1,498 Knights" }, controls: [] } }).status).toBe("failed");
 });
 
-it("requires What's new on Home, and no window that opens by itself over the match", () => {
+it("requires an unread note to wait while the match stands, then to open on Home", () => {
   const { steps } = STEP_SETS["lab-whats-new"];
   const seen = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", playable: true };
   const verdictOf = (name, played) => steps.find((each) => each.name === name).verify({ seen, played }).status;
   expect(verdictOf("note-on-home", { lines: ["title", "summary"] })).toBe("completed");
   expect(verdictOf("note-on-home", { lines: null })).toBe("failed");
-  expect(verdictOf("nothing-over-the-match", { onMap: true, opened: null })).toBe("completed");
-  expect(verdictOf("nothing-over-the-match", { onMap: true, opened: "a window" })).toBe("failed");
+  expect(verdictOf("note-waits-in-the-match", { onMap: true, opened: null })).toBe("completed");
+  expect(verdictOf("note-waits-in-the-match", { onMap: true, opened: "a window" })).toBe("failed");
 });
 
 it("requires the selected Aspect in both the founding command and its membership result", () => {

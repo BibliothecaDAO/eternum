@@ -1756,14 +1756,25 @@ const noteRead = (browser, shown) =>
     WHATS_NEW_WAIT_MS,
   );
 
-export const LAB_WHATS_NEW = { ...labSpireGame("whats-new"), entersFromHome: true };
+export const LAB_WHATS_NEW = labSpireGame("whats-new");
 
 export const WHATS_NEW_STEPS = [
   {
+    name: "note-waits-in-the-match",
+    play: async ({ browser }) => {
+      const onMap = await arrives(browser, "Map", "map");
+      await skipTheTutorial(browser);
+      return { onMap, opened: await windowOpenedByItself(browser) };
+    },
+    watchMs: 500,
+    verify: ({ played, seen }) =>
+      played.opened ? failed("a window opened by itself over the match", played) : inScene("map")({ seen }),
+  },
+  {
     name: "note-on-home",
     play: async (context) => {
-      await seeHomeDrawn(context);
-      return { lines: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
+      const left = await leaveByTheHud(context);
+      return { left, lines: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
     },
     watchMs: 500,
     verify: ({ played }) =>
@@ -1792,17 +1803,6 @@ export const WHATS_NEW_STEPS = [
     },
     watchMs: 500,
     verify: ({ played }) => (played.note ? failed("the note stayed open", played) : completed(played)),
-  },
-  {
-    name: "nothing-over-the-match",
-    play: async ({ browser, owner }) => {
-      const { onMap } = await openTheMatch({ browser, owner });
-      await skipTheTutorial(browser);
-      return { onMap, opened: await windowOpenedByItself(browser) };
-    },
-    watchMs: 500,
-    verify: ({ played, seen }) =>
-      played.opened ? failed("a window opened by itself over the match", played) : inScene("map")({ seen }),
   },
 ];
 
