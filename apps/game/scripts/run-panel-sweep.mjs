@@ -60,7 +60,8 @@ const NEIGHBOUR_RING = [
 
 const HUD_DRAWN = `document.querySelector('[aria-label="Armies"], [data-frame-bar], [data-frontier-rail]') !== null`;
 const SHEET_LABEL = `document.querySelector('[data-kit-sheet]')?.getAttribute('aria-label') ?? null`;
-const ARMY_PICKED = `window.__eternumMapSelection?.army != null && document.querySelector("[data-picked-army], [data-kit-sheet]") !== null`;
+const PICKED_IN_THE_ROW = `[aria-label="Armies"] button[aria-pressed="true"]`;
+const ARMY_PICKED = `window.__eternumMapSelection?.army != null && document.querySelector('${PICKED_IN_THE_ROW}') !== null`;
 export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
   let target = "local";
   let baseUrl = null;
@@ -193,10 +194,7 @@ async function openArmySheet(browser, viewportKey) {
     await waitForArmyPicked(browser);
     const alreadyOpen = await waitForSelector(browser, "[data-kit-sheet]", 600);
     if (!alreadyOpen) {
-      clickElementByExpression(
-        browser,
-        `() => document.querySelector('[data-picked-army] button[aria-label$=": details"], [data-picked-army] button')`,
-      );
+      clickElementByExpression(browser, `() => document.querySelector('${PICKED_IN_THE_ROW}')`);
     }
   }
   return waitForSelector(browser, "[data-kit-sheet]", SHEET_WAIT_MS);
@@ -387,7 +385,7 @@ async function openStructureByPlate(browser, entityId, selector) {
 }
 
 async function openEnemyArmy(browser, entityId, selector) {
-  await pickFirstArmy(browser, "[data-picked-army], [data-kit-sheet]");
+  await pickFirstArmy(browser, PICKED_IN_THE_ROW);
   return tapPlateUntilSheet(browser, labelFace(`army:${entityId}`), selector);
 }
 

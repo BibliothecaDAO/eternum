@@ -142,19 +142,11 @@ function FrontierHudBodyView({
     onSurfaceChange(surface);
   }, [surface, onSurfaceChange]);
   const openShop = useCallback(() => setSurface("shop"), [setSurface]);
-  // Selecting one of the realm's armies opens its panel; a pick in the dock or Today goes the same way.
-  const armyPanel = useArmyPanelOpens(
-    visit ? null : realm,
-    () => {
-      setSurface("army");
-    },
-    false,
-  );
+  const armyPanel = useArmyPanelOpens(visit ? null : realm, () => setSurface("army"));
   useOrderSettledReturnsToTheArmy(card?.key ?? null, {
     returnTo: armyPanel.returnTo,
     showLoss: () => setSurface("army-lost"),
   });
-  const openArmy = armyPanel.pick;
   const pickArmy = usePickArmy();
   const layers = useMapLayers(rules, shown, visit ? null : realm);
   usePlaceChangeClosesSurface(isMapView, setSurface);
@@ -262,7 +254,7 @@ function FrontierHudBodyView({
       layers={layers}
       goRealm={goRealm}
       goSurface={goSurface}
-      openArmy={visit ? undefined : openArmy}
+      openArmy={visit ? undefined : armyPanel.open}
       pickArmy={pickArmy}
       chatUnread={unreadChat}
       home={realm}

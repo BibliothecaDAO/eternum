@@ -10,7 +10,7 @@ import type { PartSamples } from "./gallery";
 
 const press = () => {};
 const SKINS = { word: "Dress", iconUrl: placePicture("skins"), href: "/looks" };
-const RACE = { word: "Standing", iconUrl: placePicture("season"), href: "/race", line: "727th" };
+const RACE = { word: "Racing", iconUrl: placePicture("season"), href: "/race", line: "727th" };
 const STORE = { word: "Goods", iconUrl: placePicture("shop"), href: "/store" };
 const TALK = { word: "Speak", iconUrl: placePicture("chat"), href: "/talk", count: 3 };
 const signUrl = orderSign(orderMeaning(orders[0]!.orderId));

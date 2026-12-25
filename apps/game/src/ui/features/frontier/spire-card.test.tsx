@@ -139,13 +139,12 @@ describe("a realm's spire, from the player's path", () => {
     };
     const Hud = () => {
       const card = useSelectionCard({ realm, onResearch: () => undefined });
-      const { surface, openSurface, showsCard } = useOnePanel(card?.key ?? null, layout === "phone");
-      useArmyPanelOpens(realm, () => openSurface("army"), layout === "desktop");
+      const { surface, showsCard } = useOnePanel(card?.key ?? null, layout === "phone");
       const selected = useUIStore((state) => state.entityActions.selectedEntityId);
-      const armyPanel = layout === "desktop" ? surface === "army" : selected === ARMY && !showsCard && !surface;
+      const armyPanel = selected === ARMY && !showsCard && !surface;
       return (
         <>
-          {surface && surface !== "army" && <section data-kit-sheet aria-label={surface} />}
+          {surface && <section data-kit-sheet aria-label={surface} />}
           {armyPanel && (
             <section data-kit-sheet aria-label="army">
               <ArmySpire />
@@ -405,7 +404,7 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
   const Hud = () => {
     const card = useSelectionCard({ realm, onResearch: () => undefined });
     const { surface, openSurface, showsCard } = useOnePanel(card?.key ?? null, false);
-    const { returnTo } = useArmyPanelOpens(realm, () => openSurface("army"), true);
+    const { returnTo } = useArmyPanelOpens(realm, () => openSurface("army"));
     useOrderSettledReturnsToTheArmy(card?.key ?? null, { returnTo, showLoss: () => {} });
     return (
       <>

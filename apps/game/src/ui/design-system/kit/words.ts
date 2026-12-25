@@ -1437,11 +1437,6 @@ const FREE = "Free";
 /** Default army names: "Army" and its place. */
 const ARMY = "Army";
 
-/** A phone's picked army, in its action row (owner, 22 October 2026: mobile direction A): its token opens its card. */
-const PICKED_ARMY = {
-  details: (army: string) => `${army}: details`,
-} as const;
-
 const TRANSFER_TROOPS = {
   title: "Send troops",
   waiting: "Loading army details…",
@@ -3446,7 +3441,6 @@ const en = {
   armiesHere: armiesHere,
   free: FREE,
   army: ARMY,
-  pickedArmy: PICKED_ARMY,
   transferTroops: TRANSFER_TROOPS,
   reinforce: REINFORCE,
   armies: ARMIES,

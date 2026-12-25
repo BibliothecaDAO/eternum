@@ -605,7 +605,7 @@ describe("an order beside the army whose plate is open", () => {
     const browser = {
       armies: () => [{ label: army, stamina: 80 }],
       read: (expression) => {
-        if (expression.includes("data-picked-army")) return army;
+        if (expression.includes('button[aria-pressed="true"]')) return army;
         if (expression.includes("data-order-line")) return "Move";
         if (expression.includes('"army:"')) return {};
         return null;

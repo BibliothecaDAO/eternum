@@ -97,7 +97,7 @@ const InTheHud = ({
 }: { desktop: boolean; realm: Parameters<typeof useArmyPanelOpens>[0] } & ComponentProps<typeof TileCard>) => {
   const onTheSite = useUIStore((state) => actsOnTheSite(state.mapSelection));
   const { surface, openSurface, showsCard } = useOnePanel(onTheSite ? "target" : null, !desktop);
-  const armyPanel = useArmyPanelOpens(realm, () => openSurface("army"), desktop);
+  const armyPanel = useArmyPanelOpens(realm, () => openSurface("army"));
   useOrderSettledReturnsToTheArmy(onTheSite ? "target" : null, {
     returnTo: armyPanel.returnTo,
     showLoss: () => openSurface("army-lost"),

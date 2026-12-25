@@ -859,7 +859,7 @@ export async function openTheArmyPanel(browser) {
   const army = await focusTheArmyFromItsDock(browser);
   if (!army) return { army };
   if (browser.read(SHEET_NAME) !== army) {
-    const details = browser.read(buttonLabelled(`^${exactly(army)}(: details)?$`));
+    const details = browser.read(buttonLabelled(`^${exactly(army)}$`));
     if (details) browser.tap(details.offset);
   }
   const sheet = await readUntil(
@@ -1299,12 +1299,10 @@ export async function focusTheReadiestArmy(browser, armies = browser.armies()) {
   return readiest.label;
 }
 
-const PICKED_IN_TRAY = `JSON.stringify(document.querySelector("[data-picked-army]")?.dataset.pickedArmy ?? null)`;
+export const PICKED_IN_ROW = `JSON.stringify(document.querySelector('[aria-label="Armies"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null)`;
 
 export async function pickArmy(browser, army) {
-  const inTray = browser.read(PICKED_IN_TRAY);
-  if (inTray === army) return;
-  if (inTray !== null) await closePickedArmy(browser);
+  if (browser.read(PICKED_IN_ROW) === army) return;
   browser.click(army);
   await readUntil(
     () => browser.read(SELECTED_ARMY),
@@ -1314,11 +1312,10 @@ export async function pickArmy(browser, army) {
   await cameraAtRest(browser);
 }
 
-export async function closePickedArmy(browser) {
-  browser.read(
-    `(() => { document.querySelector('[data-picked-army] button[aria-label="${HUD_WORDS.close}"]')?.click(); return true; })()`,
-  );
-  await waitFor(browser, () => browser.read(PICKED_IN_TRAY) === null, SHEET_WAIT_MS);
+export async function letThePickedArmyGo(browser) {
+  if (browser.read(PICKED_IN_ROW) === null) return;
+  browser.press("Escape");
+  await waitFor(browser, () => browser.read(PICKED_IN_ROW) === null, SHEET_WAIT_MS);
 }
 
 const SELECTED_ARMY = `JSON.stringify(window.__eternumMapSelection?.army ?? null)`;
@@ -2252,13 +2249,13 @@ export const readArmyStep = (number, { slots, stamina }) => ({
         (sheet) => sheet === null,
         SHEET_WAIT_MS,
       );
-      await closePickedArmy(browser);
+      await letThePickedArmyGo(browser);
     }
     const name = await readUntil(() => browser.read(dockArmyName(number)), Boolean, SHEET_WAIT_MS);
     const army =
       name &&
       (await readUntil(
-        () => browser.read(buttonLabelled(`^${exactly(name)}(: details)?$`)),
+        () => browser.read(buttonLabelled(`^${exactly(name)}$`)),
         (button) => button?.region.width > 0,
         SHEET_WAIT_MS,
       ));
