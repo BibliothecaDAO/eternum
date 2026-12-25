@@ -105,7 +105,7 @@ export {
   deepSiteCount,
   type DeepGeometryRules,
   deepViewFor,
-  isWayDownOpen,
+  isSpireOpen,
   deepZoneAt,
   deepZoneBounds,
   isDeepTile,
