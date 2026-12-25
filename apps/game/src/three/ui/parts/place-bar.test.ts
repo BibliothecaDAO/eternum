@@ -48,6 +48,14 @@ it("opens each place by its own door, in the order they stand, and says how many
   clear();
 });
 
+it.each(SCREENS)("lets a press beside its middle sign through to the page behind, at $width wide", (screen) => {
+  const { surface, clear } = drawBar(screen);
+  const bar = surface.querySelector<HTMLElement>('[role="navigation"]')!;
+  expect(bar.style.pointerEvents).toBe("none");
+  expect(nonEmpty([...bar.children] as HTMLElement[]).map(({ style }) => style.pointerEvents)).not.toContain("none");
+  clear();
+});
+
 it("greys a middle button that cannot be pressed, and keeps the four doors where they stand without one", () => {
   const press = vi.fn();
   const doors = { label: "Ways", before: BEFORE, after: AFTER, chosen: null, open: vi.fn() };

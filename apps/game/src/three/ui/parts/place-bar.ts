@@ -146,7 +146,7 @@ export const placeBarOf = (look: UiLook) => {
 
     return stack(
       [
-        plate(stack([], { width, height, offset: [0, top] }), { face: "placeBar" }),
+        plate(stack([], { width, height, offset: [0, top], element: { tag: "div" } }), { face: "placeBar" }),
         ...before.map((door, index) => doorAt(door, point + index * doorWidth)),
         ...after.map((door, index) => doorAt(door, width - point - (2 - index) * doorWidth)),
         play && playPlate(play, measures, [(width - measures.play.width) / 2, signRise]),
