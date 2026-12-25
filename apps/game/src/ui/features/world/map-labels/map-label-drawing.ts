@@ -5,7 +5,7 @@ import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-la
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
 import { cssOf, kitOf, MAP_DISC_SIZE as DISC } from "@/three/ui/ui-kit";
 import { colorOf, column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
-import { ASPECT_HEX, STAMINA_SEGMENT } from "@/tokens";
+import { STAMINA_SEGMENT } from "@/tokens";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
@@ -139,7 +139,7 @@ const countTag = (look: HudLook, reading: TokenReading, count: number, side: UiC
   const { stamina, combat, crest } = reading;
   return kitOf(look).mapLabel.count(
     [
-      crest !== null && kitOf(look).mapLabel.crest(iconUrl(aspectMeaning(crest)), colorOf(ASPECT_HEX[crest])),
+      crest !== null && kitOf(look).mapLabel.crest(iconUrl(aspectMeaning(crest)), look.aspect[crest]),
       combat && image(iconUrl(combat.icon), TAG_SIGN),
       countOf(look, count, "labelStrong"),
     ],
