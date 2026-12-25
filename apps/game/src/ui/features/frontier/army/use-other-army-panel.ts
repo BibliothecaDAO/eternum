@@ -9,6 +9,7 @@ import { useSealHolder } from "@/hooks/use-seal-holder";
 import { useWatchedSide } from "@/hooks/use-watched-side";
 import type { HudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
+import { words } from "@/ui/design-system/kit/words";
 import { ATTACK_FORECAST_MODELS, configManager } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { sharedWords } from "@bibliothecadao/types";
@@ -35,14 +36,16 @@ import {
   siteVerbFoot,
 } from "../sites/site-card-screen";
 import { useAttackerSummary, sendAttackOrder, siteVerb, useSiteAttack } from "../sites/tile-card";
+import type { FoeDuel } from "../sites/foe-block-view";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import type { ArmyPanelView } from "./army-screen";
 import { useOathsView } from "./use-oaths-view";
 
-interface EnemyFight {
+export interface EnemyFight {
   forecast: FightForecast;
   verb: SiteVerb | null;
   armyLost: boolean;
+  duel: FoeDuel | null;
 }
 
 const useArmyOwner = ({ ownerAccount, ownerAspect }: InspectedOtherArmy): ArmyPanelView["owner"] => {
@@ -60,7 +63,7 @@ const useArmyOwner = ({ ownerAccount, ownerAspect }: InspectedOtherArmy): ArmyPa
   };
 };
 
-const useEnemyFight = (inspected: InspectedOtherArmy): EnemyFight | undefined => {
+export const useEnemyFight = (inspected: InspectedOtherArmy): EnemyFight | undefined => {
   const { setup, account } = useGame();
   const actor = useSelectedOwnArmy();
   const attack = useSiteAttack(actor);
@@ -99,6 +102,16 @@ const useEnemyFight = (inspected: InspectedOtherArmy): EnemyFight | undefined =>
     });
   };
 
+  const verb = siteVerb({
+    hasArmy: true,
+    blocked: plan.blocked,
+    inReach: plan.inReach,
+    approach,
+    stamina,
+    attack: { stamina: plan.attackStamina, inFlight, refused, onAttack: attackEnemy },
+  });
+  const isFought = facing !== undefined && stamina !== undefined && armyId !== null && verb?.kind === "attack";
+
   return {
     forecast: {
       army,
@@ -110,15 +123,18 @@ const useEnemyFight = (inspected: InspectedOtherArmy): EnemyFight | undefined =>
       guardIcon: inspected.army.art,
       siteGuard: false,
     },
-    verb: siteVerb({
-      hasArmy: true,
-      blocked: plan.blocked,
-      inReach: plan.inReach,
-      approach,
-      stamina,
-      attack: { stamina: plan.attackStamina, inFlight, refused, onAttack: attackEnemy },
-    }),
+    verb,
     armyLost: isArmyLost(facing),
+    duel: isFought
+      ? {
+          facing,
+          verb,
+          duel: { ownId: armyId, foeId: inspected.army.explorerId, stamina },
+          staminaMax: army.staminaMax,
+          pay: null,
+          holds: words.fight.armyHolds,
+        }
+      : null,
   };
 };
 
@@ -137,14 +153,13 @@ const useOtherUnit = ({ army, side, row }: InspectedOtherArmy): UnitDetailsSubje
 
 export const useOtherArmyPanel = (
   inspected: InspectedOtherArmy,
+  fight: EnemyFight | undefined,
   receipt: ((look: HudLook) => UiNode) | undefined,
   close: () => void,
 ): ArmyPanelView => {
   const { army, side } = inspected;
-  const fight = useEnemyFight(inspected);
   useEnterConfirms(fight && confirmedByEnter(fight.verb, fight.armyLost));
   const footOf = (look: HudLook) => siteVerbFoot(fight?.verb ?? null, { site: army.label, look });
-  const besideAttack = fight?.verb?.kind === "attack";
   const [wholeArmy, setWholeArmy] = useState<number | null>(null);
   const whole = fight !== undefined && wholeArmy === army.explorerId;
   const resultOf = (look: HudLook) => fightResult(fight?.forecast.facing, false, [], look);
@@ -158,11 +173,9 @@ export const useOtherArmyPanel = (
     oaths: useOathsView(army.explorerId),
     relics: useRelicDock(army.explorerId, true),
     receipt,
-    combat:
-      fight &&
-      (({ look }) => [fightForecast(fight.forecast, look, besideAttack ? null : resultOf(look)), footOf(look).line]),
+    combat: fight && (({ look }) => [fightForecast(fight.forecast, look, resultOf(look)), footOf(look).line]),
     openWhole: whole ? undefined : () => setWholeArmy(army.explorerId),
-    note: (look) => (besideAttack && resultOf(look)) || footOf(look).note,
+    note: (look) => footOf(look).note,
     foot: (look) => footOf(look).actions ?? [],
     close: whole ? () => setWholeArmy(null) : close,
   };
