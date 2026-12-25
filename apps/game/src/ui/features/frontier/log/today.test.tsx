@@ -148,6 +148,13 @@ describe("Today", () => {
     ]);
   });
 
+  it("shows no gain of nothing, and the Glory held even when it is none", () => {
+    const totals = [...drawToday({ gains: { essence: 0, labor: 0, glory: 0 } }).querySelectorAll("[data-total]")];
+    expect(totals.map((total) => total.getAttribute("aria-label"))).toEqual([
+      `${words.aspectPage.glory} ${formatAmount(0)}`,
+    ]);
+  });
+
   it("says when today ends, the hours left in the day dial's tone, and how long tomorrow lasts", () => {
     const calm = drawToday();
     const clock = calm.querySelector('[role="timer"]')!.textContent!;
