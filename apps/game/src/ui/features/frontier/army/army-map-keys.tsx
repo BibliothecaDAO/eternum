@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useGame } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { type MapKey, type MapKeyName, useMapKeysStore } from "@/three/map-plates/map-keys";
+import { type MapKey, useMapKeyStore } from "@/three/map-plates/map-keys";
 import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, type UiBox } from "@/three/ui/ui-node";
@@ -12,11 +13,12 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import {
   configManager,
+  entityMapOccupancy,
   expeditionDayEndsAt,
   type ExpeditionSpireView,
   readExpeditionRules,
 } from "@bibliothecadao/eternum";
-import type { NativeRows } from "@bibliothecadao/eternum/game-client";
+import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { layerName } from "@bibliothecadao/types";
 
 import { reachMark } from "../depth-art";
@@ -24,9 +26,17 @@ import { useFrameForm, useFrameLook } from "../frame/use-frame";
 import { useArmyOrder } from "../hud/army-order";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import { cannotExplore } from "../shop/held-item-press";
-import { isEnteredOnTheMap, useAnswersSoon, useEnterSpire, useSelectedSpire, useSpireAtArmy } from "../spire-card";
+import {
+  isEnteredOnTheMap,
+  useAnswersSoon,
+  useEnterSpire,
+  useIsWayOpen,
+  useSelectedSpire,
+  useSpireAtArmy,
+} from "../spire-card";
 import { useArmyRefill } from "./army-refill";
 
+const POSITION_MODELS = ["TileOccupancy"] as const;
 const REFILL_WIDTH = 116;
 const ENTER = { width: 158, height: 44 } as const;
 const WARNING = { width: 248, height: 48 } as const;
@@ -35,28 +45,44 @@ export const ArmyMapKeys = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const army = useDockArmies(realm).find(({ explorerId }) => explorerId === selectedId);
   const spire = useSpireAtArmy(army?.explorerId ?? null);
-  if (!army) return null;
-  return (
-    <>
-      <RefillKey army={army} />
-      {spire && <SpireKey key={`${army.explorerId}:${spire.col},${spire.row}`} army={army} spire={spire} />}
-    </>
+  const isBoundElsewhere = useIsBoundElsewhere(army?.explorerId ?? null, spire);
+  const isWayOpen = useIsWayOpen(spire);
+  if (!army || isBoundElsewhere) return null;
+  return spire && isWayOpen ? (
+    <SpireKey key={`${army.explorerId}:${spire.col},${spire.row}`} army={army} spire={spire} />
+  ) : (
+    <RefillKey army={army} />
   );
 };
 
-const useKeyOnTheMap = (name: MapKeyName, key: MapKey | null, says: readonly unknown[]) => {
-  const stand = useMapKeysStore((state) => state.stand);
+const useIsBoundElsewhere = (armyId: number | null, spire: ExpeditionSpireView | null): boolean => {
+  const picked = useUIStore((state) => state.selectedHex);
+  const select = useCallback(
+    (store: NativeFactStore) => {
+      if (!picked || armyId === null) return false;
+      const own = entityMapOccupancy(store, configManager.getActiveGameId(), armyId);
+      const isOwn = picked.col === own?.col && picked.row === own.row;
+      const isSpire = picked.col === spire?.col && picked.row === spire.row;
+      return !isOwn && !isSpire;
+    },
+    [picked, armyId, spire],
+  );
+  return useNativeSelection(POSITION_MODELS, select);
+};
+
+const useKeyOnTheMap = (key: MapKey | null, says: readonly unknown[]) => {
+  const stand = useMapKeyStore((state) => state.stand);
   const latest = useRef(key);
   useLayoutEffect(() => {
     latest.current = key;
   });
   const said = JSON.stringify([key !== null, ...says]);
   useEffect(() => {
-    stand(name, latest.current);
-  }, [name, said, stand]);
+    stand(latest.current);
+  }, [said, stand]);
   useEffect(() => {
-    return () => stand(name, null);
-  }, [name, stand]);
+    return () => stand(null);
+  }, [stand]);
 };
 
 const RefillKey = ({ army }: { army: DockArmy }) => {
@@ -83,7 +109,7 @@ const RefillKey = ({ army }: { army: DockArmy }) => {
         },
       }
     : null;
-  useKeyOnTheMap("refill", key, [army.explorerId, refill?.label, refill?.busy, refill?.disabled, look.phone]);
+  useKeyOnTheMap(key, [army.explorerId, refill?.label, refill?.busy, refill?.disabled, look.phone]);
   return null;
 };
 
@@ -123,7 +149,7 @@ const SpireKey = ({ army, spire }: { army: DockArmy; spire: ExpeditionSpireView 
     putBack: () => setAsked(false),
   };
   const key = isOnTheMap || !isOpened ? { armyId: explorerId, beside: tile, piece: spireKey(view, look) } : null;
-  useKeyOnTheMap("spire", key, [explorerId, view, look.phone]);
+  useKeyOnTheMap(key, [explorerId, view, look.phone]);
   return null;
 };
 

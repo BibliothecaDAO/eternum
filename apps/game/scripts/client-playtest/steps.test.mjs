@@ -1432,7 +1432,7 @@ describe("the Season 1 rehearsal", () => {
 
   it("names in the agents' guide the win the rehearsal forecasts", () => {
     expect(readFileSync(new URL("../../AGENTS.md", import.meta.url), "utf8").replace(/\s+/g, " ")).toContain(
-      `forecasts a win ("${words.fightResult.victory}")`,
+      `forecasts a win ("${words.fight.willWin}")`,
     );
   });
 

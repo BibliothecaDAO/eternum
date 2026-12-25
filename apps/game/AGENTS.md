@@ -215,8 +215,8 @@ families share (`shared.mjs`). The build needs no RPC key.
   the host does below and builds a Barracks (the Build sheet's offers and their prices are recorded as `offers`); the
   host builds a Barracks, sends an army into the mist, attacks a site beside one of its armies (revealing up to six
   tiles to find one) and chooses the first card of an Oath pick the fight opens, its cards' texts recorded (one left
-  standing by an earlier run is answered first). A surface attack is pressed only on a card that forecasts a win
-  ("Victory"); when no site beside its armies forecasts a win (a loss, a guard that survives, or no forecast read), the
+  standing by an earlier run is answered first). A surface attack is pressed only on a card that forecasts a win ("You
+  will win"); when no site beside its armies forecasts a win (a loss, a guard that survives, or no forecast read), the
   account deploys its troops at home once with Max and searches on. Then the host enters the Deep through its Spire once
   the realm knows Spire lore, attacks an open site's beast, and checks that the site belongs to their Faction with empty
   garrison slots. The native lifecycle suite measures garrison catch-up and verifies the settled payouts. The friend

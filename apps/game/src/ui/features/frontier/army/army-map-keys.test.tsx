@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-import type { GameClient } from "@bibliothecadao/eternum";
+import { entityMapOccupancy, type GameClient } from "@bibliothecadao/eternum";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
@@ -21,10 +21,12 @@ const RESTED = 120;
 
 let host: HTMLDivElement;
 let root: Root;
+let shown: NativeFactStore;
 
 const pick = (selectedEntityId: number | null, nextOrder: object | null = null) =>
   useUIStore.setState((ui) => ({
     isSpectating: false,
+    selectedHex: null,
     entityActions: { ...ui.entityActions, selectedEntityId, nextOrder: nextOrder as never },
   }));
 
@@ -65,6 +67,7 @@ const holding = (store: NativeFactStore, count: number) => [
 
 const stand = (stamina: number, held: number) => {
   const store = transferArmies();
+  shown = store;
   store.applyFacts([...holding(store, held), resting(store, stamina)] as never);
   const use_item = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
   act(() =>
@@ -101,6 +104,15 @@ it("stands no Refill once the army has a goal or is let go", () => {
   expect(said()).toEqual([refill]);
   act(() => pick(null));
   expect(said()).toEqual([]);
+});
+
+it("stands no Refill while another hex is picked for the army, and stands it again on the army's own", () => {
+  stand(0, 5);
+  const { col, row } = entityMapOccupancy(shown, 1, ARMY)!;
+  act(() => useUIStore.setState({ selectedHex: { col: 1, row: 1 } }));
+  expect(said()).toEqual([]);
+  act(() => useUIStore.setState({ selectedHex: { col, row } }));
+  expect(said()).toEqual([refill]);
 });
 
 it.each([

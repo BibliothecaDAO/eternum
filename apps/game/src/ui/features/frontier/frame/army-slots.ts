@@ -117,7 +117,11 @@ const armyEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
     pad: [0, 8, 0, 8],
     label: slot.label,
     press: slot.pick,
-    attributes: { "data-side": slot.side, "aria-pressed": String(slot.selected) },
+    attributes: {
+      "data-side": slot.side,
+      "aria-pressed": String(slot.selected),
+      ...(slot.oathWaiting && { "data-oath-waiting": "" }),
+    },
     body: [
       stack(
         [
@@ -150,6 +154,7 @@ const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
       align: "center",
       justify: "center",
       label: slot.filling ?? words.deployWord,
+      tip: slot.tip,
       press: slot.deploy,
       attributes: { ...keptOathsMark(slot), ...(slot.lit && { "data-lit": "" }) },
       body: [

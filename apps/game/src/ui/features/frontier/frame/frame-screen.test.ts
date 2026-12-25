@@ -9,7 +9,7 @@ import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
 import { dayClock } from "../hud/day-clock";
 import { armyLine, armyRow } from "./army-slots";
-import type { ArmyView } from "./army-view";
+import type { ArmyView, SlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
 import { dayPlate, menuButton, phoneStock, type QuestView } from "./top-bar";
@@ -294,15 +294,32 @@ it.each([
 });
 
 describe("the phone's armies", () => {
+  it("mark the army whose Oath waits, and tell on an open slot how its army starts", () => {
+    const phoneLook = hudLook("frontier", true);
+    const start = words.startsOn("Army 2", "7/150", false);
+    const open: SlotView = {
+      kind: "open",
+      key: "slot-1",
+      tip: start,
+      oaths: [],
+      keptOaths: 0,
+      lit: false,
+      deploy: () => {},
+    };
+    const drawn = drawPart(phoneLook, armyRow(phoneLook, [{ ...army(1), oathWaiting: true }, army(3), open], 360));
+    clear = drawn.clear;
+    const [waiting, calm, slot] = drawn.surface.querySelectorAll("button");
+    expect([waiting, calm].map((each) => each!.hasAttribute("data-oath-waiting"))).toEqual([true, false]);
+    expect(slot!.querySelector('[role="tooltip"]')?.textContent).toBe(start);
+  });
+
   it("stay on the page under the open list of layers, each with the whole figure its poison costs it", () => {
     const phoneLook = hudLook("frontier", true);
     const poisoned: ArmyView = {
       ...army(1),
       drain: {
         line: words.deep.poisonPanel(300, "1m", "4m"),
-        short: words.deep.poisonCompact(300, "1m", "4m"),
         figure: words.deep.poisonToken(300),
-        share: 0.5,
       },
     };
     const view: FrameView = {

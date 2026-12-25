@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 
-import { useMapKeysStore } from "@/three/map-plates/map-keys";
+import { useMapKeyStore } from "@/three/map-plates/map-keys";
 import { hudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column } from "@/three/ui/ui-node";
@@ -14,11 +14,11 @@ export const DrawnMapKeys = () => {
     giveTestPageAnInterfaceSurface();
     const view = new UiView(surface.current!, kitOf(hudLook("frontier", true)).viewStyle);
     const show = () => {
-      const { refill, spire } = useMapKeysStore.getState().keys;
-      view.show(() => column([refill?.piece, spire?.piece]));
+      const { key } = useMapKeyStore.getState();
+      view.show(() => column([key?.piece]));
     };
     show();
-    const stop = useMapKeysStore.subscribe(show);
+    const stop = useMapKeyStore.subscribe(show);
     return () => {
       stop();
       view.dispose();
