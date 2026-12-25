@@ -178,12 +178,12 @@ it.each([
 
 it("lights a plot on the player's own board for its first build, the Barracks, and none on a realm they visit", async () => {
   await renderHud();
-  const own = useUIStore.getState().firstBuild;
+  const own = useUIStore.getState().wantedBuild;
   await renderVisit();
-  expect(useUIStore.getState().firstBuild).toBeNull();
+  expect(useUIStore.getState().wantedBuild).toBeNull();
   act(() => leaveRealmVisit());
   await renderHud();
-  expect(useUIStore.getState().firstBuild).toBe(own);
+  expect(useUIStore.getState().wantedBuild).toBe(own);
   expect(own).toBe(BuildingType.ResourceKnightT1);
 });
 

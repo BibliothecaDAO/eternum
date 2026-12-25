@@ -20,7 +20,7 @@ import {
   type SocialProvider,
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
-import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
+import type { AttackRefusal, CombatMark, Land, QuestRewardOverflow } from "@bibliothecadao/eternum";
 import type { AmbushingFoes } from "@bibliothecadao/eternum/expeditions";
 import {
   nativeFragmentConstants,
@@ -91,6 +91,7 @@ const COUNT_WORDS = {
   exchange: { one: "exchange", other: "exchanges" },
   player: { one: "player", other: "players" },
   realm: { one: "Realm", other: "Realms" },
+  troop: { one: "troop", other: "troops" },
 } as const satisfies Record<string, PluralForms>;
 
 export { type RankedWords, rankedText } from "@bibliothecadao/types";
@@ -225,6 +226,10 @@ const PRESEASON_WORDS = {
 const DAY_DONE = "complete";
 const DAY_DONE_WORDS = {
   beginDay: (day: number) => `Begin ${DAY} ${formatExact(day)}`,
+  upgradedTo: (level: string) => `upgraded to ${level}`,
+  finishedQuest: "finished the quest",
+  armiesGone: (armies: number, troops: number) =>
+    `${armies === 1 ? "Army" : "Armies"} gone: ${formatCount(troops, COUNT_WORDS.troop)}`,
 } as const;
 const CONTINUE = "Continue";
 const WON_THE_SEASON = "won the season";
@@ -960,6 +965,13 @@ const QUEST_BONUS_HOLDERS = {
 } as const satisfies Record<QuestBonusSource, string>;
 
 const boonOnItsDay = (name: string, figure: string, percent: number) => `${name}: ${figure} ${formatExact(percent)}%`;
+const lostReward = ({ labor, essence }: QuestRewardOverflow): string =>
+  [
+    labor > 0 ? `${formatExact(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
+    essence > 0 ? `${formatExact(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(" and ");
 const DAY_BANNER_WORDS = {
   today: "Today",
   quest: "Quest",
@@ -1000,14 +1012,18 @@ const DAY_BANNER_WORDS = {
         ? `+${formatExact(min)}–${formatExact(max)}`
         : `Up to +${formatExact(max)}`,
   questFragmentDrip: (drip: { min: number; max: number }) => `${DAY_BANNER_WORDS.fragmentReward(drip)} / quest`,
-  storageOverflow: ({ labor, essence }: { labor: number; essence: number }) => {
-    const lost = [
-      labor > 0 ? `${formatExact(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
-      essence > 0 ? `${formatExact(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
-    ].filter((part): part is string => part !== null);
-    return `Storage full: lose ${lost.join(" and ")}`;
-  },
+  storageOverflow: (lost: QuestRewardOverflow) => `Storage full: lose ${lostReward(lost)}`,
+  upgradeBeforeClaim: (level: string, lost: QuestRewardOverflow) =>
+    `${CASTLE_UPGRADE_WORDS.upgradeTo(level)} first, or lose ${lostReward(lost)}.`,
 } as const;
+export interface WheatNeed {
+  level: "out" | "low";
+  farm:
+    | { kind: "payable" }
+    | { kind: "standing"; count: number; perSecond: number }
+    | { kind: "waiting"; seconds: number };
+}
+
 /** What a moment's one line needs from the game's rules; the caller reads them, the line only names them. */
 export interface OpeningRules {
   ownAspect: AspectId | undefined;
@@ -1021,7 +1037,8 @@ export interface OpeningRules {
   scoutExploreStamina: number;
   exploreStamina: number;
   dayLeftSeconds?: number;
-  firstFight?: { tile: { col: number; row: number }; attacks: number | null };
+  firstFight?: { tile: { col: number; row: number }; army: number; attacks: number | null };
+  wheat?: WheatNeed;
   firstWin?: { resource: ResourcesIds; amount: number };
   veil?: { boss: { attacks: number } | { attacks: null; needs: "castle" | "army" } | undefined };
 }
@@ -1052,6 +1069,17 @@ const spireLine = (rules: OpeningRules): string => {
     : guards;
 };
 
+const BUILD_A_FARM = "Build a Farm";
+
+const wheatLine = ({ wheat }: OpeningRules): string => {
+  if (!wheat) return "";
+  const { farm } = wheat;
+  if (farm.kind === "payable") return `Armies need ${WHEAT}. ${BUILD_A_FARM}.`;
+  if (farm.kind === "waiting") return `You can build a Farm in ${formatDuration(farm.seconds)}.`;
+  const makes = farm.count === 1 ? "Your Farm makes" : "Your Farms make";
+  return `${makes} ${WHEAT}: ${formatRate(farm.perSecond)}.`;
+};
+
 const ownAspectLabel = (aspect: AspectId | undefined): string => (aspect !== undefined ? aspectName(aspect) : "");
 
 const OPENING_WORDS = {
@@ -1074,6 +1102,7 @@ const OPENING_WORDS = {
     deploy: () => "Deploy Your Army",
     explore: () => "Find an Enemy",
     attack: () => "Win Your First Fight",
+    wheat: ({ wheat }: OpeningRules) => (wheat?.level === "out" ? `Out of ${WHEAT}` : `Low on ${WHEAT}`),
   },
   lines: {
     "season0-welcome": (rules: OpeningRules) =>
@@ -1099,6 +1128,7 @@ const OPENING_WORDS = {
       `${formatExact(rules.troopsAtHome)} Knights wait at home. Send an army onto the ${layerName(0)}.`,
     explore: () => "Explore the lit tiles near home to find an enemy. Foes there are weaker.",
     attack: (rules: OpeningRules) => firstFightLine(rules.firstFight?.attacks),
+    wheat: wheatLine,
   },
   actions: {
     "season0-welcome": "Open Season to check the race.",
@@ -1131,7 +1161,12 @@ const OPENING_WORDS = {
   sights: {
     attack: (rules: OpeningRules) => firstFightLine(rules.firstFight?.attacks),
     spire: spireSight,
+    wheat: wheatLine,
   },
+  folded: { "day-end": ["Your armies go.", "Your Realm stays."] },
+  show: "Show",
+  showEnemy: "Show the enemy",
+  buildAFarm: BUILD_A_FARM,
   winsIn: firstFightLine,
   spireWayDown: SPIRE_WAY_DOWN,
   veilNeeds: VEIL_NEEDS,

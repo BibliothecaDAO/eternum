@@ -48,7 +48,7 @@ describe("the day's end", () => {
     newDay: 13,
     gains: { essence: 6_400, labor: undefined, glory: 900 },
     history: "whole",
-    told: [],
+    lines: [],
     onRetry: () => {},
     onShare: () => {},
     onContinue: () => {},
@@ -72,7 +72,7 @@ describe("the day's end", () => {
     const surface = surfaceOf("summary", { ...summary, onContinue });
     const card = surface.querySelector("section[aria-label='Day 12 complete']")!;
     expect([...card.querySelectorAll("[data-total]")].map((cell) => cell.textContent)).toEqual([
-      "+6.4KEssence",
+      "+6,400Essence",
       "—Labor",
       "900Glory",
     ]);

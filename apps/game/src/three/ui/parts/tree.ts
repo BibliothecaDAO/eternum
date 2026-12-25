@@ -45,7 +45,7 @@ interface Standing {
   behind: readonly UiNode[];
 }
 
-const SPACE = { between: 6, beside: 6, within: 10, edge: 6 } as const;
+const SPACE = { between: 6, beside: 6, within: 10, edge: 4 } as const;
 const RANK_GAP = 8;
 const LINK_ROOM = 6;
 const DOT = 4;

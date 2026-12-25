@@ -61,7 +61,7 @@ export const victoryScreen = (facts: VictoryFacts, screen: PlaceScreen): UiBox =
     [
       shade(width, 260, "top", 0.5),
       stack([shade(width, 240, "foot", 0.65)], { width, height, align: "end", silent: true }),
-      stack([head], { width, pad: [phone ? 48 : 40, 0, 0, 0], justify: "center" }),
+      stack([head], { width, pad: [phone ? 48 : 40, edge, 0, edge], justify: "center" }),
       stack([foot], {
         width,
         height,

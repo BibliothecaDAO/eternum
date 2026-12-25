@@ -1,6 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import { column, image, row, stack, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { kitOf } from "@/three/ui/ui-kit";
+import { heightWithin } from "@/three/ui/ui-layout";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -18,38 +19,42 @@ interface MenuArea {
   tablet: boolean;
 }
 
-const PHONE_TILE = { gap: 8, height: 90, columns: 3 } as const;
-const TABLET_TILE = { gap: 12, height: 112, leastWidth: 110 } as const;
+const PHONE_TILE = { gap: 8, height: 90, leastHeight: 72, columns: 3 } as const;
+const TABLET_TILE = { gap: 12, height: 112, leastHeight: 72, leastWidth: 110 } as const;
 const ICON_SIZE = 40;
 const MENU_TILE = { "data-menu-tile": "" } as const;
 
 export const menuPage = (tiles: readonly MenuTile[], close: () => void, look: HudLook, area: MenuArea): UiBox => {
   const [, right, , left] = look.window.bodyPad;
-  const { gap, height, width } = tileSize(area.width - left - right, area.tablet);
-  const frame = kitOf(look).frame({
-    title: words.menu,
-    iconUrl: iconUrl("menu"),
-    closing: { label: words.close, iconUrl: iconUrl("close"), close },
-    width: area.width,
-    maxHeight: area.height,
-    body: [
-      row(
-        tiles.map((tile) => menuTile(tile, look, width, height)),
-        { gap, wrap: true, justify: area.tablet ? "start" : "center" },
-      ),
-    ],
-  });
+  const { gap, height, leastHeight, width, columns } = tileSize(area.width - left - right, area.tablet);
+  const frameWith = (tileHeight: number, maxHeight: number) =>
+    kitOf(look).frame({
+      title: words.menu,
+      iconUrl: iconUrl("menu"),
+      closing: { label: words.close, iconUrl: iconUrl("close"), close },
+      width: area.width,
+      maxHeight,
+      body: [
+        row(
+          tiles.map((tile) => menuTile(tile, look, width, tileHeight)),
+          { gap, wrap: true, justify: area.tablet ? "start" : "center" },
+        ),
+      ],
+    });
+  const over = Math.max(0, heightWithin(frameWith(height, Infinity), area.width) - area.height);
+  const lower = Math.ceil(over / Math.ceil(tiles.length / columns));
+  const frame = frameWith(Math.max(leastHeight, height - lower), area.height);
   return { ...frame, element: { ...frame.element!, layer: { modal: false, close } } };
 };
 
 const tileSize = (width: number, tablet: boolean) => {
   if (!tablet) {
-    const { gap, height, columns } = PHONE_TILE;
-    return { gap, height, width: Math.floor((width - gap * (columns - 1)) / columns) };
+    const { gap, columns } = PHONE_TILE;
+    return { ...PHONE_TILE, width: Math.floor((width - gap * (columns - 1)) / columns) };
   }
-  const { gap, height, leastWidth } = TABLET_TILE;
+  const { gap, leastWidth } = TABLET_TILE;
   const columns = Math.max(1, Math.floor((width + gap) / (leastWidth + gap)));
-  return { gap, height, width: Math.floor((width - gap * (columns - 1)) / columns) };
+  return { ...TABLET_TILE, columns, width: Math.floor((width - gap * (columns - 1)) / columns) };
 };
 
 const menuTile = (tile: MenuTile, look: HudLook, width: number, height: number): UiNode => {

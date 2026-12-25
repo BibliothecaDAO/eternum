@@ -2938,12 +2938,6 @@
       }
     },
     {
-      "id": "twitter",
-      "label": "Twitter",
-      "family": "Brands",
-      "prompt": "prompts/twitter.txt"
-    },
-    {
       "id": "map-realm-0",
       "label": "Settlement hex emblem",
       "family": "Minimap",

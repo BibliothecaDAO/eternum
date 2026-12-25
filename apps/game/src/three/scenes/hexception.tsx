@@ -163,7 +163,7 @@ import { localCameraMaxDistance } from "./local-camera-reach";
 import { SelectedHexManager } from "../managers/selected-hex-manager";
 import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
-import { hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
+import { castleUpgradeFace, hoveredBuildingFace, pausedFace } from "../utils/labels/hex-hover-label";
 import { type WordsFace, WorldWords } from "../world-words";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { words } from "@/ui/design-system/kit/words";
@@ -269,6 +269,8 @@ const releaseGridMatrices = (terrainMatricesByBiome: Record<BiomeType | "Empty" 
 };
 
 const HOVERED_BUILDING = "hovered-building";
+const CASTLE_UPGRADE = "castle-upgrade";
+const CASTLE_MARK_ASIDE = 0.6;
 const pausedKey = ({ col, row }: HexPosition): string => `paused:${col},${row}`;
 
 export default class HexceptionScene extends HexagonScene {
@@ -440,10 +442,16 @@ export default class HexceptionScene extends HexagonScene {
 
     this.storeUnsubscribes.push(
       useUIStore.subscribe(
-        (state) => state.firstBuild,
+        (state) => state.wantedBuild,
         () => {
           if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingHighlights();
         },
+      ),
+    );
+    this.storeUnsubscribes.push(
+      useUIStore.subscribe(
+        (state) => state.castleUpgrade,
+        () => this.markCastleUpgrade(),
       ),
     );
 
@@ -636,7 +644,7 @@ export default class HexceptionScene extends HexagonScene {
 
   /** At rest the board lights one plot, for the realm's first build; else none. */
   private renderRestingHighlights(): void {
-    const plot = useUIStore.getState().firstBuild === null ? null : firstBuildPlot(this.highlights);
+    const plot = useUIStore.getState().wantedBuild === null ? null : firstBuildPlot(this.highlights);
     this.highlightHexManager.highlightHexes([]);
     this.highlightHexManager.setTeachHex(plot);
   }
@@ -737,7 +745,10 @@ export default class HexceptionScene extends HexagonScene {
     const realmKey = `${realmPosition.col},${realmPosition.row}`;
     const realmChanged = !this.isInitialized || this.lastRealmKey !== realmKey;
 
-    if (realmChanged) this.words.clear();
+    if (realmChanged) {
+      this.words.clear();
+      this.markCastleUpgrade();
+    }
 
     if (realmChanged) {
       const realmGeneration = this.advanceRealmGeneration();
@@ -1752,6 +1763,15 @@ export default class HexceptionScene extends HexagonScene {
     const mixer = new AnimationMixer(instance);
     animations.forEach((clip) => mixer.clipAction(clip).play());
     this.buildingMixers.set(key, mixer);
+  }
+
+  private markCastleUpgrade(): void {
+    const upgrade = useUIStore.getState().castleUpgrade;
+    if (upgrade === null) return this.words.drop(CASTLE_UPGRADE);
+    const { x, z } = localHexPosition({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] });
+    const besideTheRoof = new Vector3(x + CASTLE_MARK_ASIDE, 0, z);
+    besideTheRoof.y = this.proceduralTerrain.sampleHeight(besideTheRoof.x, besideTheRoof.z);
+    this.sayOverPlot(CASTLE_UPGRADE, besideTheRoof, castleUpgradeFace(upgrade));
   }
 
   private reconcilePausedBuildingLabel(building: HexceptionBuilding): void {

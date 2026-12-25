@@ -74,3 +74,8 @@ export const pausedFace: WordsFace = (look) =>
     attributes: { "data-label-type": "paused" },
     body: [text("Production paused", look.type.label, look.tone.warn)],
   });
+
+export const castleUpgradeFace =
+  (upgrade: string): WordsFace =>
+  (look) =>
+    kitOf(look).badge({ word: "1", label: upgrade, tint: "good" });

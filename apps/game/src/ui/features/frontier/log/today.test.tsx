@@ -8,7 +8,7 @@ import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { nonEmpty } from "@/testing/non-empty";
 import { hudLook } from "@/three/ui/hud-look";
 import type { UiNode } from "@/three/ui/ui-node";
-import { dailyQuests, formatShort } from "@bibliothecadao/types";
+import { dailyQuests, formatAmount, formatGain } from "@bibliothecadao/types";
 
 import { dayBounds, seasonDay } from "../hud/day-clock";
 import { dayQuestFace } from "../day/day-quest-face";
@@ -142,9 +142,9 @@ describe("Today", () => {
   it("shows what the day earned, an unknown gain as a dash, and the Glory held", () => {
     const totals = [...drawToday().querySelectorAll("[data-total]")];
     expect(totals.map((total) => [total.getAttribute("data-total"), total.getAttribute("aria-label")])).toEqual([
-      ["essence", `${words.essence} ${formatShort(4_150, { signed: true })}`],
+      ["essence", `${words.essence} ${formatGain(4_150)}`],
       ["labor", `${words.labor} —`],
-      ["glory", `${words.aspectPage.glory} ${formatShort(1_180)}`],
+      ["glory", `${words.aspectPage.glory} ${formatAmount(1_180)}`],
     ]);
   });
 

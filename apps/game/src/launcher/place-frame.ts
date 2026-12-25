@@ -158,8 +158,17 @@ export interface PlaceRoomOnBar extends PlaceRoom {
   footBehindCrest: number;
 }
 
-export const inTheMiddle = (node: UiBox, { width }: PlaceScreen, { top, foot }: PlaceRoom): UiBox =>
-  column([node], { width, height: foot - top, offset: [0, top], align: "center", justify: "center" });
+export const inTheMiddle = (node: UiBox, { width, phone }: PlaceScreen, { top, foot }: PlaceRoom): UiBox => {
+  const { side } = placeMeasures(phone);
+  return column([node], {
+    width,
+    height: foot - top,
+    offset: [0, top],
+    pad: [0, side, 0, side],
+    align: "center",
+    justify: "center",
+  });
+};
 
 interface PlaceUnderHead {
   title: string;

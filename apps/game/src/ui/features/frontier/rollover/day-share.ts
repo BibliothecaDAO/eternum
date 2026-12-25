@@ -1,5 +1,5 @@
 import { fightSidesOf, siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
-import { fightVerdict, formatAmount, formatShort, scaledToUnits } from "@bibliothecadao/types";
+import { fightVerdict, formatAmount, formatGain, scaledToUnits } from "@bibliothecadao/types";
 
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
@@ -88,7 +88,7 @@ export const dayPostText = ({
   trail: readonly DayMark[];
 }) => {
   const standing = rank ? ` · #${rank.to}${rankMove(rank) ? ` ${rankMove(rank)}` : ""}` : "";
-  const counts = POST_TOTALS.map(({ total, emoji }) => `${emoji} ${formatShort(totals[total])}`).join(" · ");
+  const counts = POST_TOTALS.map(({ total, emoji }) => `${emoji} ${formatAmount(totals[total])}`).join(" · ");
   const { marks, more } = shownTrail(trail);
   const line = marks.map((mark) => DAY_MARKS[mark]).join("") + (more > 0 ? ` +${more}` : "");
   return [`${game} · ${words.day} ${day}${standing}`, counts, line].filter(Boolean).join("\n");
@@ -121,7 +121,7 @@ export const dayBestMoment = (best: DayBest): DayBestMoment => {
       icon: TARGET_MARKS[best.site].icon,
       title: words.dayShare.best.clear(TARGET_MARKS[best.site].word),
       detail: best.guard ? words.dayShare.guardBeaten(formatAmount(best.guard)) : null,
-      paid: best.paid && { ...PAID_LABELS[best.paid.resource], value: `+${formatShort(best.paid.amount)}` },
+      paid: best.paid && { ...PAID_LABELS[best.paid.resource], value: formatGain(best.paid.amount) },
     };
   return { icon: "explore", title: words.dayShare.best.reveals(formatAmount(best.count)), detail: null, paid: null };
 };

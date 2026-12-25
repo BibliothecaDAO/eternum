@@ -3,7 +3,14 @@ import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { toast } from "@/ui/features/event-feed/notify";
-import { QUEST_DOCK_MODELS, questRewardOverflow, readDailyQuest, realmAspect } from "@bibliothecadao/eternum";
+import { useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
+import {
+  QUEST_DOCK_MODELS,
+  questFitsAfterUpgrade,
+  questRewardOverflow,
+  readDailyQuest,
+  realmAspect,
+} from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { type AspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { Account } from "starknet";
@@ -34,6 +41,7 @@ export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const now = useNowSeconds();
   useNativeRevision(QUEST_DOCK_MODELS);
   const home = safeInteger(realm.entity_id);
+  const levelUp = useRealmLevelUp(home);
   const today = readDailyQuest(setup.store, realm.game_id, home, now);
   const key = today ? `${realm.game_id}:${realm.entity_id}:${today.day}` : null;
   const collecting = useInFlight("quest", key) !== undefined;
@@ -42,6 +50,9 @@ export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const ownAspect = realmAspect(setup.store, realm);
   const overflow =
     reading?.state === "done" ? questRewardOverflow(setup.store, realm.game_id, home, reading.reward, now) : undefined;
+  const upgradeSavesReward =
+    levelUp?.ready === true && questFitsAfterUpgrade(setup.store, realm.game_id, home, levelUp.requirements, now);
+  const upgradeFirst = upgradeSavesReward ? (levelUp.nextLevelName ?? undefined) : undefined;
   const collect = () => {
     if (reading?.state !== "done" || key === null) return;
     return sendOnce("quest", key, true, () =>
@@ -58,7 +69,7 @@ export const QuestDock = ({ realm }: { realm: NativeRows["Structure"] }) => {
     <QuestDockView
       speaker={questSpeaker(ownAspect)}
       quest={reading ? dayQuestFace(reading.quest.id) : null}
-      reading={reading ? questReading(reading, overflow) : null}
+      reading={reading ? { ...questReading(reading, overflow), upgradeFirst } : null}
       standing={reading ? questStanding(reading) : "running"}
       collecting={collecting}
       onCollect={collect}

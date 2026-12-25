@@ -17,6 +17,7 @@ export interface LessonShown {
   status: TutorialDisplayStatus;
   phone: boolean;
   dismiss: () => void;
+  show?: () => void;
   skipAll?: () => void;
 }
 
@@ -25,9 +26,10 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const openFrames = useOpenFrames();
   const framesOpen = openFrames.map((frame) => frame.opening).join();
   const [expandedAt, setExpandedAt] = useState<string | null>(null);
+  const [enemySeenOn, setEnemySeenOn] = useState<OpeningMoment | null>(null);
   useRetireConfirmed(shown);
   if (!shown) return null;
-  const { moment, rules, status, phone, dismiss, skipAll } = shown;
+  const { moment, rules, status, phone, dismiss, show, skipAll } = shown;
   const foldedAt = `${moment}:${framesOpen}`;
   const aspect = teacherAspectOf(moment, rules.ownAspect);
   if (aspect === null) return null;
@@ -45,6 +47,8 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   });
   const acts = !("actsWhen" in spec) || spec.actsWhen(rules);
   const sight = completed || asked ? undefined : sightOf(moment, rules);
+  const folded = completed ? undefined : foldedOf(moment);
+  const action = acts ? actionLine(moment, phone) : undefined;
   const taught = form === "strip" ? asks?.line(rules) : words.opening.lines[moment](rules);
   return {
     form,
@@ -54,7 +58,9 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     shownTitle: confirmation?.title ?? title,
     line: confirmation?.line ?? (asked ? words.opening.skipFinal : taught),
     sight,
-    action: completed || asked || !acts ? null : { icon: spec.icon, label: actionLine(moment, phone) },
+    folded: folded ?? (sight === undefined ? undefined : [sight]),
+    picture: "picture" in spec ? spec.picture : undefined,
+    action: completed || asked || action === undefined ? null : { icon: spec.icon, label: action },
     completed,
     sheetOpen: openFrames.length > 0,
     saidOnCard: openFrames.some(({ says }) => says !== undefined && says === sight),
@@ -68,13 +74,24 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
       "data-tutorial-status": status,
       "data-tutorial-form": form,
     },
+    show:
+      show && enemySeenOn !== moment
+        ? () => {
+            show();
+            setEnemySeenOn(moment);
+          }
+        : undefined,
     unfold: () => setExpandedAt(foldedAt),
     close: dismiss,
   };
 };
 
-const actionLine = (moment: OpeningMoment, phone: boolean): string => {
-  const line = words.opening.actions[moment];
+const foldedOf = (moment: OpeningMoment): readonly string[] | undefined =>
+  moment in words.opening.folded ? words.opening.folded[moment as keyof typeof words.opening.folded] : undefined;
+
+const actionLine = (moment: OpeningMoment, phone: boolean): string | undefined => {
+  if (!(moment in words.opening.actions)) return undefined;
+  const line = words.opening.actions[moment as keyof typeof words.opening.actions];
   return typeof line === "string" ? line : line[phone ? "phone" : "desktop"];
 };
 

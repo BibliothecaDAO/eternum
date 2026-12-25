@@ -9,6 +9,13 @@ const SIZES = {
 } as const satisfies Record<string, { width: number; height: number; icon: number; pad: UiInsets }>;
 const LETTERS = { size: 12, line: 15 } as const;
 const BADGE_AT = [-20, 3] as const;
+const WIDE_BADGE = { over: 2, up: 6 } as const;
+
+const badgeSeat = (plateWidth: number, badgeWidth: number): [number, number] => {
+  const raised = plateWidth + WIDE_BADGE.over - badgeWidth;
+  const seat = plateWidth + BADGE_AT[0];
+  return raised < seat ? [raised, -WIDE_BADGE.up] : [seat, BADGE_AT[1]];
+};
 
 interface WordPlateOptions {
   word: string;
@@ -50,8 +57,8 @@ export const wordPlateOf = (look: UiLook) => {
       },
     });
     const face = plate(drawn, { face: "block", chosen });
-    return badge === undefined
-      ? face
-      : stack([face, { ...badgeMark(badge), offset: [width + BADGE_AT[0], BADGE_AT[1]] }], { width, height });
+    if (badge === undefined) return face;
+    const mark = badgeMark(badge);
+    return stack([face, { ...mark, offset: badgeSeat(width, mark.width ?? 0) }], { width, height });
   };
 };
