@@ -227,7 +227,7 @@ export default class InstancedModel {
       this.animation = gltf.animations[0];
     }
 
-    this.createContactShadowMesh(gltf);
+    if (!gltf.scene.userData.standsOnItsFloor) this.createContactShadowMesh(gltf);
     this.height = measureModelHeight(this.instancedMeshes);
   }
 

@@ -11,12 +11,7 @@ import {
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import {
-  createCampGlowMaterial,
-  createCampSmokeMaterial,
-  createCampWarPennantMaterial,
-  type CampStyle,
-} from "./camp-materials";
+import { createCampGlowMaterial, createCampWarPennantMaterial, type CampStyle } from "./camp-materials";
 import {
   addBox,
   addCylinder as addKitCylinder,
@@ -113,22 +108,12 @@ interface ClothPart {
   readonly colors?: readonly string[];
 }
 
-interface SmokePart {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly radius: number;
-  readonly seed: number;
-  readonly maxRise: number;
-}
-
 const FREED_STANDARD_WIDTH = 0.15;
 
 interface CampParts {
   readonly body: SolidPart[];
   readonly glow: GlowPart[];
   readonly cloth: ClothPart[];
-  readonly smoke: SmokePart[];
   readonly anchors: FlagAnchor[];
 }
 
@@ -141,7 +126,7 @@ export function resolveProceduralCampKit(path: string): GLTF | null {
 }
 
 function createCampKit(kind: CampKind): GLTF {
-  const parts: CampParts = { body: [], glow: [], cloth: [], smoke: [], anchors: [] };
+  const parts: CampParts = { body: [], glow: [], cloth: [], anchors: [] };
   if (kind === "freed") buildFreedCamp(parts);
   else buildOccupiedCamp(parts, CAMP_MIGHTS[kind]);
   return assembleCampGltf(kind, kind === "freed" ? "freed" : "occupied", parts);
@@ -154,12 +139,10 @@ function assembleCampGltf(kind: CampKind, style: CampStyle, parts: CampParts): G
   const bodyGeometry = combineBodyParts(parts.body, { tintVariance: 0.02, topWear: 0.022 });
   const glowGeometry = combineGlowParts(parts.glow);
   const clothGeometry = parts.cloth.length > 0 ? combineClothParts(parts.cloth) : null;
-  const smokeGeometry = parts.smoke.length > 0 ? buildSmokeGeometry(parts.smoke) : null;
 
   const lift = groundGeometriesToZero(
     clothGeometry ? [bodyGeometry, glowGeometry, clothGeometry] : [bodyGeometry, glowGeometry],
   );
-  if (lift !== 0) smokeGeometry?.translate(0, lift, 0);
 
   const bodyMesh = new Mesh(bodyGeometry, createStoneMaterial());
   bodyMesh.name = `${scene.name}:body`;
@@ -174,17 +157,12 @@ function assembleCampGltf(kind: CampKind, style: CampStyle, parts: CampParts): G
     clothMesh.name = `${scene.name}:cloth`;
     scene.add(clothMesh);
   }
+  scene.userData.standsOnItsFloor = style === "occupied";
   scene.userData.flagAnchors = parts.anchors.map(({ top, width, facing }) => ({
     top: [top[0], top[1] + lift, top[2]] as const,
     width,
     facing,
   }));
-
-  if (smokeGeometry) {
-    const smokeMesh = new Mesh(smokeGeometry, createCampSmokeMaterial());
-    smokeMesh.name = `${scene.name}:smoke`;
-    scene.add(smokeMesh);
-  }
 
   return wrapProceduralGltf(scene);
 }
@@ -469,17 +447,6 @@ function addOccupiedFirepit(parts: CampParts, cx: number, cz: number): void {
   addGlowCone(parts.glow, cx, 0.028, cz, 0.068, 0.11, PALETTE.crimsonFlame, 1, 0.14);
   addGlowCone(parts.glow, cx + 0.014, 0.036, cz - 0.01, 0.042, 0.14, PALETTE.emberCore, 1, 0.58);
   addGlowCone(parts.glow, cx - 0.018, 0.03, cz + 0.012, 0.036, 0.095, PALETTE.crimsonFlame, 1, 0.87);
-
-  for (let i = 0; i < 5; i++) {
-    parts.smoke.push({
-      x: cx + Math.sin(i * 2.1) * 0.022,
-      y: 0.13 + i * 0.02,
-      z: cz + Math.cos(i * 2.1) * 0.022,
-      radius: 0.08 + (i % 3) * 0.028,
-      seed: i / 5,
-      maxRise: 0.68,
-    });
-  }
 }
 
 function addOccupiedSpoils(body: SolidPart[]): void {
@@ -923,34 +890,4 @@ function combineClothParts(parts: readonly ClothPart[]): BufferGeometry {
     geometries,
     parts.map((part) => part.geometry),
   );
-}
-
-function buildSmokeGeometry(wisps: readonly SmokePart[]): BufferGeometry {
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const attrs: number[] = [];
-  const indices: number[] = [];
-  for (const [index, wisp] of wisps.entries()) {
-    const yaw = index * 1.15;
-    const c = Math.cos(yaw);
-    const s = Math.sin(yaw);
-    const start = positions.length / 3;
-    for (const [ox, oy, u, v] of [
-      [-1, -1, 0, 0],
-      [1, -1, 1, 0],
-      [-1, 1, 0, 1],
-      [1, 1, 1, 1],
-    ]) {
-      positions.push(wisp.x + ox * wisp.radius * c, wisp.y + oy * wisp.radius, wisp.z + ox * wisp.radius * s);
-      uvs.push(u, v);
-      attrs.push(wisp.seed, wisp.maxRise);
-    }
-    indices.push(start, start + 1, start + 2, start + 1, start + 3, start + 2);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
-  geometry.setAttribute("campSmoke", new Float32BufferAttribute(attrs, 2));
-  geometry.setIndex(indices);
-  return geometry;
 }

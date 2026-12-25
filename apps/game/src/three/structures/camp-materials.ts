@@ -3,7 +3,6 @@ import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNode
 import {
   attribute,
   clamp,
-  color,
   cos,
   float,
   hash,
@@ -15,7 +14,6 @@ import {
   sin,
   smoothstep,
   uniform,
-  uv,
   varying,
   vec3,
 } from "three/tsl";
@@ -26,9 +24,7 @@ export type CampStyle = "occupied" | "freed";
 
 const CAMP_GLOW_KEY = "eternum-camp-glow-v1";
 const CAMP_WAR_PENNANT_KEY = "eternum-camp-war-pennant-v1";
-const CAMP_SMOKE_KEY = "eternum-camp-smoke-v1";
 const TAU = 6.2831853;
-const SMOKE_WIND_SCALE = 0.14;
 
 const campWind = uniform(new Vector2(0.4, -0.25));
 
@@ -150,68 +146,10 @@ class CampWarPennantNodeMaterial extends MeshStandardNodeMaterial {
   }
 }
 
-class CampSmokeNodeMaterial extends MeshStandardNodeMaterial {
-  constructor() {
-    super({
-      transparent: true,
-      depthTest: true,
-      depthWrite: false,
-      side: DoubleSide,
-      forceSinglePass: true,
-      roughness: 1,
-      metalness: 0,
-    });
-    this.name = "Camp dark smoke plume";
-
-    const riseSpeed = uniform(0.24);
-    const baseOpacity = uniform(0.54);
-
-    const smokeAttr = attribute<"vec2">("campSmoke", "vec2");
-    const seed = smokeAttr.x;
-    const maxRise = smokeAttr.y;
-    const instPhase = hash(instanceIndex).mul(0.71);
-    const age = mapAnimationTime.mul(riseSpeed).add(seed).add(instPhase).fract();
-
-    const swirlAngle = age.mul(TAU).add(seed.mul(9.0));
-    const swirl = age.mul(0.065);
-    this.positionNode = positionLocal.add(
-      vec3(
-        campWind.x.mul(age).mul(SMOKE_WIND_SCALE).add(cos(swirlAngle).mul(swirl)),
-        age.mul(maxRise),
-        campWind.y.mul(age).mul(SMOKE_WIND_SCALE).add(sin(swirlAngle).mul(swirl)),
-      ),
-    );
-
-    const vAge = varying(age, "vCampSmokeAge");
-    const vSeed = varying(seed, "vCampSmokeSeed");
-    const radial = uv().sub(0.5).length().mul(2.0).oneMinus().clamp(0, 1).pow(1.8);
-    const puffNoise = mx_noise_float(
-      positionWorld.mul(4.6).add(vec3(vSeed.mul(5.0), mapAnimationTime.mul(-0.65), vSeed.mul(3.0))),
-    )
-      .mul(0.5)
-      .add(0.5);
-    const lifeFade = sin(vAge.mul(Math.PI)).pow(0.85);
-    const darkSoot = color(new Color("#1d1a19"));
-    const ashGrey = color(new Color("#4a433f"));
-
-    this.colorNode = mix(darkSoot, ashGrey, puffNoise.mul(0.55).add(vAge.mul(0.35)));
-    this.emissiveNode = vec3(0, 0, 0);
-    this.opacityNode = radial.mul(lifeFade).mul(puffNoise.mul(0.55).add(0.45)).mul(baseOpacity);
-  }
-
-  override customProgramCacheKey(): string {
-    return CAMP_SMOKE_KEY;
-  }
-}
-
 export function createCampGlowMaterial(style: CampStyle): MeshStandardNodeMaterial {
   return new CampGlowNodeMaterial(style);
 }
 
 export function createCampWarPennantMaterial(): MeshStandardNodeMaterial {
   return new CampWarPennantNodeMaterial();
-}
-
-export function createCampSmokeMaterial(): MeshStandardNodeMaterial {
-  return new CampSmokeNodeMaterial();
 }

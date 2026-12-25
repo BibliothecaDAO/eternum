@@ -212,6 +212,7 @@ export function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
 
 function dressBaseRealmKit(name: string, geometry: RealmKitGeometry): GLTF {
   const gltf = dressKitGltf(name, geometry);
+  gltf.scene.userData.standsOnItsFloor = true;
   if (geometry.smokeAnchors.length > 0) {
     gltf.scene.userData.smokeAnchors = geometry.smokeAnchors;
   }
