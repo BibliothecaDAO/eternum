@@ -5,13 +5,13 @@ import { column, image, row, text, type UiBox, type UiChildren, type UiNode } fr
 import { textWidth } from "@/three/ui/ui-type";
 import { aspectMeaning, type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
-import { type AspectId, aspectName, formatCharge, formatExact, type TroopType } from "@bibliothecadao/types";
+import { type AspectId, aspectName, formatCharge, type TroopType } from "@bibliothecadao/types";
 
 import { type BaneCut, cutFigure } from "../frame/bane-cut";
 import type { UnitDetailsSubject } from "../troops/unit-details";
 import { unitDetailsTip } from "../troops/unit-details-screen";
 import { beastMarkOf, combatMarkOf } from "./combat-mark";
-import { fightFigures } from "./fight-figures";
+import { fightFigures, spokenFightSide } from "./fight-figures";
 
 interface FightSideView {
   label: string;
@@ -79,7 +79,7 @@ const fightSide = (side: "ours" | "theirs", view: FightSideView, look: HudLook, 
   const { type, tone } = look;
   const { label, before, kept, bane } = view;
   const figures = fightFigures(before, kept);
-  const spoken = [`${label} ${formatExact(before)} → ${formatExact(kept)}`, figures.lost].filter(Boolean).join(", ");
+  const spoken = spokenFightSide(label, before, kept);
   const defeated = kept === 0;
   const colour = side === "ours" ? "own" : "foe";
   const letters = look.phone ? type.labelStrong : type.title;

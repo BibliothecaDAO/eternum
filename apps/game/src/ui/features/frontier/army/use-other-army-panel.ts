@@ -133,6 +133,7 @@ export const useEnemyFight = (inspected: InspectedOtherArmy): EnemyFight | undef
           staminaMax: army.staminaMax,
           pay: null,
           holds: words.fight.armyHolds,
+          foe: words.troops,
         }
       : null,
   };

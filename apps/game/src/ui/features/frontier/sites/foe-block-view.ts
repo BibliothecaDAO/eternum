@@ -11,6 +11,7 @@ import { formatExact, formatShort } from "@bibliothecadao/types";
 
 import { useFrameForm, useFrameLook } from "../frame/use-frame";
 import { useEnterConfirms } from "../hud/enter-confirms";
+import { spokenFightSide } from "./fight-figures";
 import { attackStamina } from "./fight-screen";
 import {
   armyLeft,
@@ -37,13 +38,15 @@ export interface FoeDuel {
   staminaMax: number | undefined;
   pay: SiteCard["pay"];
   holds: string;
+  foe: string;
 }
 
 export const foeBlockOf = (card: SiteCard): FoeDuel | null => {
   const { verb, duel, army, boss } = card;
   const facing = fightOfCard(card);
   if (!army || boss || !facing || !duel || verb?.kind !== "attack") return null;
-  return { facing, verb, duel, staminaMax: army.staminaMax, pay: card.pay, holds: words.fight.holds };
+  const foe = card.beast?.name ?? words.troops;
+  return { facing, verb, duel, staminaMax: army.staminaMax, pay: card.pay, holds: words.fight.holds, foe };
 };
 
 const change = (look: HudLook, before: number, after: number, turns: "good" | "bad"): readonly UiNode[] => [
@@ -78,10 +81,15 @@ const attackKey = (look: HudLook, { facing, verb }: FoeDuel, attack: () => void)
   height: KEY_HEIGHT,
 });
 
+const spokenAs = (side: "ours" | "theirs", spoken: string, tag: UiBox): UiBox => ({
+  ...tag,
+  element: { tag: "div", label: spoken, attributes: { role: "group", "data-fight-side": side } },
+});
+
 const ownTag = (look: HudLook, { facing, duel }: FoeDuel, max: number): UiBox => {
   const { held = 0, cost } = duel.stamina;
   const left = armyLeft(facing);
-  return kitOf(look).mapLabel.count(change(look, facing.army.troops, left, left === 0 ? "bad" : "good"), {
+  const tag = kitOf(look).mapLabel.count(change(look, facing.army.troops, left, left === 0 ? "bad" : "good"), {
     tint: "good",
     under: kitOf(look).bar({
       value: held - cost,
@@ -91,10 +99,15 @@ const ownTag = (look: HudLook, { facing, duel }: FoeDuel, max: number): UiBox =>
       height: STAMINA_LINE,
     }),
   });
+  return spokenAs("ours", spokenFightSide(words.army, facing.army.troops, left), tag);
 };
 
-const foeTag = (look: HudLook, { facing }: FoeDuel): UiBox =>
-  kitOf(look).mapLabel.count(change(look, facing.guard, facing.fight.guardLeft, "bad"), { tint: "bad" });
+const foeTag = (look: HudLook, { facing, foe }: FoeDuel): UiBox =>
+  spokenAs(
+    "theirs",
+    spokenFightSide(foe, facing.guard, facing.fight.guardLeft),
+    kitOf(look).mapLabel.count(change(look, facing.guard, facing.fight.guardLeft, "bad"), { tint: "bad" }),
+  );
 
 export const FoeBlockView = (drawn: FoeDuel) => {
   const { facing, verb, duel, pay, staminaMax } = drawn;

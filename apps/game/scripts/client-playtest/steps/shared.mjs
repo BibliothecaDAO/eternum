@@ -284,6 +284,17 @@ export function battleTargetSteps(
   ];
 }
 
+export const FIGHT_PLACES = "[data-kit-sheet], [data-foe-block]";
+
+export const FIGHT_OFFERED = `JSON.stringify((() => {
+  const places = [...document.querySelectorAll("${FIGHT_PLACES}")];
+  const said = (node) => node.getAttribute("aria-label") || node.textContent.trim();
+  return {
+    attacks: places.some((place) => [...place.querySelectorAll("button")].some((button) => said(button) === "Attack")),
+    sides: places.flatMap((place) => [...place.querySelectorAll("[data-fight-side]")].map(said)),
+  };
+})())`;
+
 export async function attackFromTheSiteCard({ browser }, kind = "BattleGuard") {
   const army = browser.observe().selection?.army?.id;
   const armyAt = armyOnScreen(browser, army);
@@ -292,19 +303,23 @@ export async function attackFromTheSiteCard({ browser }, kind = "BattleGuard") {
   if (!target.offset) return { army, offered: target.offered };
   if (onADesktop()) browser.rightClick(target.offset);
   else if (!target.opened) browser.tap(target.offset);
-  const sheet = await readUntil(
-    () => browser.read(MERGE_STATE),
-    (shown) => shown.buttons.includes("Attack"),
+  const fight = await readUntil(
+    () => browser.read(FIGHT_OFFERED),
+    ({ attacks }) => attacks,
     SHEET_WAIT_MS,
   );
-  if (!sheet.buttons.includes("Attack")) return { army, offered: target.offered, target: target.offset, sheet };
+  if (!fight.attacks) return { army, offered: target.offered, target: target.offset, fight };
   const token = browser.read(armyToken(army));
-  const forecast = browser.read(
-    `Array.from(document.querySelectorAll('[data-kit-sheet] [data-fight-side]'), node => node.getAttribute('aria-label'))`,
-  );
   reportTheFirstFrame(browser, "fought", tokensShowTheChainsCounts(browser, kind));
   browser.click("Attack");
-  return { army, offered: target.offered, target: target.offset, forecast, watching: true, region: token?.region };
+  return {
+    army,
+    offered: target.offered,
+    target: target.offset,
+    forecast: fight.sides,
+    watching: true,
+    region: token?.region,
+  };
 }
 
 export async function findTheAttack(browser, armyAt) {
@@ -316,13 +331,13 @@ export async function findTheAttack(browser, armyAt) {
   for (const aim of attackAims(browser, armyAt)) {
     const offset = aim();
     browser.tap(offset);
-    const { card, offer } = await readUntil(
-      () => ({ card: browser.read(MERGE_STATE), offer: orderVerb(browser.orderBar()) }),
-      (shown) => shown.card.buttons.includes("Attack") || shown.offer !== null,
+    const { fight, offer } = await readUntil(
+      () => ({ fight: browser.read(FIGHT_OFFERED), offer: orderVerb(browser.orderBar()) }),
+      (shown) => shown.fight.attacks || shown.offer !== null,
       HOVER_WAIT_MS,
       { everyMs: HOVER_POLL_MS },
     );
-    if (card.buttons.includes("Attack")) return { offset, offered, opened: true };
+    if (fight.attacks) return { offset, offered, opened: true };
     offered.push(offer);
     if (offer === "Attack") return { offset, offered };
     if (!browser.observe().selection?.army) await focusTheArmyFromItsDock(browser);

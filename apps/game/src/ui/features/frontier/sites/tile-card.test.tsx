@@ -191,6 +191,7 @@ describe("the tile card", () => {
       act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
       expect(host.querySelector("[data-site-head]")).toBeNull();
       expect(atTheFoe(host)).toEqual(TOLD_AT_THE_FOE);
+      expect(fightSides(host)).toEqual(FORECAST);
       expect(button("Attack")?.disabled).toBe(false);
       await act(async () => button("Attack")!.click());
       expect(attack).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, structure_id: SITE }));

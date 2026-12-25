@@ -1,9 +1,9 @@
 import {
   BARRACKS,
   BUILD_BARRACKS_STEP,
+  FIGHT_OFFERED,
   HUD_WORDS,
   LAB_CHAIN_LENGTH,
-  MERGE_STATE,
   NEIGHBOUR_RING,
   SHEET_NAME,
   VEIL,
@@ -199,14 +199,14 @@ async function attackUntilWon({ browser, extraScreenshot }) {
   const fights = [];
   while (fights.length < MOST_ATTACKS && browser.read(FIRST_SITE)?.clear === null) {
     const before = browser.read(LAB_CHAIN_LENGTH);
-    const cardOpen = browser.read(MERGE_STATE).buttons.includes("Attack");
-    if (cardOpen) browser.click("Attack");
+    const attackStands = browser.read(FIGHT_OFFERED).attacks;
+    if (attackStands) browser.click("Attack");
     else {
       if (!selectedArmy(browser)) await focusTheArmyFromItsDock(browser);
       await attackFromTheSiteCard({ browser });
     }
     const sent = await answered(browser, before);
-    fights.push({ cardOpen, sent: sent - before, lesson: browser.read(LESSON)?.text });
+    fights.push({ attackStands, sent: sent - before, lesson: browser.read(LESSON)?.text });
     if (sent === before) break;
     extraScreenshot(`after-attack-${fights.length}`);
     await cameraAtRest(browser);

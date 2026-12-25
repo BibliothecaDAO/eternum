@@ -7,6 +7,7 @@ import { wordTemplateAt } from "../../words-table.mjs";
 import { answerStandingPrompts, ENTRY_BUTTON, findGameEntry, OPEN_PLACE } from "../player-entry.mjs";
 import { SENT_ACTIONS } from "../chain-receipts.mjs";
 import {
+  FIGHT_PLACES,
   ASPECT_CHOICES,
   askedForAnAspect,
   BARRACKS,
@@ -57,7 +58,7 @@ import {
 
 const buttonIn = (selector, pattern) => `JSON.stringify((() => {
   const nameOf = (candidate) => candidate.getAttribute("aria-label") || candidate.textContent.trim();
-  const button = [...(document.querySelector(${JSON.stringify(selector)})?.querySelectorAll("button") ?? [])]
+  const button = [...document.querySelectorAll(${JSON.stringify(selector)})].flatMap((place) => [...place.querySelectorAll("button")])
     .find((candidate) => new RegExp(${JSON.stringify(pattern)}).test(nameOf(candidate)));
   if (!button) return null;
   const rect = button.getBoundingClientRect();
@@ -283,7 +284,7 @@ async function strikeTheGuardBeside(context, label) {
   const before = browser.read(SENT_ACTIONS);
   browser.rightClick(offset);
   const attack = await readUntil(
-    () => browser.read(buttonIn("[data-kit-sheet]", `^${REHEARSAL_WORDS.attack}$`)),
+    () => browser.read(buttonIn(FIGHT_PLACES, `^${REHEARSAL_WORDS.attack}$`)),
     Boolean,
     SHEET_WAIT_MS,
   );
@@ -304,7 +305,7 @@ async function strikeTheGuardBeside(context, label) {
 }
 
 const sideCounts = (side) => `JSON.stringify(document
-  .querySelector('[data-kit-sheet] [data-fight-side="${side}"]')
+  .querySelector('[data-fight-side="${side}"]')
   ?.getAttribute("aria-label")
   .match(/([\\d,]+) → ([\\d,]+)/)
   ?.slice(1)
@@ -709,7 +710,7 @@ async function fightOnTheSurface(context) {
 }
 
 const FIGHT_FORECAST = `JSON.stringify(${JSON.stringify(Object.values(REHEARSAL_WORDS.forecasts))}
-  .find((word) => document.querySelector("[data-kit-sheet]")?.textContent.includes(word)) ?? null)`;
+  .find((word) => [...document.querySelectorAll("${FIGHT_PLACES}")].some((place) => place.textContent.includes(word))) ?? null)`;
 
 const WINNING_FORECASTS = [REHEARSAL_WORDS.forecasts.victory];
 
@@ -729,7 +730,7 @@ async function attackBesideAnArmy(context) {
     if (onADesktop()) browser.rightClick(target.offset);
     else if (!target.opened) browser.tap(target.offset);
     const attack = await readUntil(
-      () => browser.read(buttonIn("[data-kit-sheet]", `^${REHEARSAL_WORDS.attack}$`)),
+      () => browser.read(buttonIn(FIGHT_PLACES, `^${REHEARSAL_WORDS.attack}$`)),
       Boolean,
       SHEET_WAIT_MS,
     );

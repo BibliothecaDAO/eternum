@@ -1,6 +1,6 @@
 import "./fight-side.css";
 
-import { formatExact, TroopTier, TroopType } from "@bibliothecadao/types";
+import { TroopTier, TroopType } from "@bibliothecadao/types";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconPixelsForSize } from "@/ui/design-system/icon";
@@ -25,7 +25,7 @@ export const preloadTroopPortraits = (): void => {
 
 import type { ReactNode } from "react";
 
-import { fightFigures } from "./fight-figures";
+import { fightFigures, spokenFightSide } from "./fight-figures";
 
 export type Kept = number | undefined;
 
@@ -45,7 +45,7 @@ export const FightSide = ({
   side: "ours" | "theirs";
 }) => {
   const figures = fightFigures(before, kept);
-  const spoken = [`${label} ${formatExact(before)} → ${formatExact(kept)}`, figures.lost].filter(Boolean).join(", ");
+  const spoken = spokenFightSide(label, before, kept);
   const defeated = kept === 0;
   return (
     <span
