@@ -127,6 +127,26 @@ it("shows only the last place asked for when several are pressed in one travel",
   launcher.leaveLand();
 });
 
+it("builds once a place asked for twice behind the one that stands, then walked to while it is built", async () => {
+  settleOn("phone");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [gate, meadow] = [placeOf(() => {}), placeOf(() => {})];
+  await launcher.goTo(gate);
+  let loaded = () => {};
+  meadow.load.mockImplementationOnce(() => new Promise<void>((done) => (loaded = done)));
+  let isFirstWanted = true;
+  const first = launcher.buildBehind(meadow, () => isFirstWanted);
+  await vi.waitFor(() => expect(meadow.load).toHaveBeenCalled());
+  isFirstWanted = false;
+  const second = launcher.buildBehind(meadow, () => true);
+  const reached = launcher.goTo(meadow);
+  loaded();
+  expect((await reached)?.scene).toBe(meadow.scene);
+  await Promise.all([first, second]);
+  expect(meadow.built).toHaveBeenCalledTimes(1);
+  launcher.leaveLand();
+});
+
 it("throws a place away when its build fails halfway, and builds it again when it is asked for again", async () => {
   settleOn("phone");
   const launcher = new Launcher(appScreen([]), "/emblem.png");

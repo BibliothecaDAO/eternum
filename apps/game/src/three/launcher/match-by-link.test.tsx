@@ -1,10 +1,10 @@
 import { act } from "react";
 import { useNavigate } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 
 import { MatchGate, openMatchGate } from "@/launcher/gate/match-gate";
 import { PlacePage } from "@/launcher/place-page";
-import { useStandingPlace } from "@/launcher/standing";
+import { standMeadowBehindTheGate, useStandingPlace } from "@/launcher/standing";
 import { appScreen } from "@/testing/app-screen";
 import { leaveLauncherPages, openLauncherPage } from "@/testing/launcher-page";
 import * as appScreens from "@/three/app-screen";
@@ -12,6 +12,7 @@ import { BACKEND_LOOKS } from "@/three/backend-looks";
 import { settleGraphics } from "@/three/render-profile";
 import { words } from "@/ui/design-system/kit/words";
 
+import { foundingPlace } from "./founding";
 import { gatePlace } from "./gate";
 import { homePlace } from "./home";
 
@@ -55,4 +56,18 @@ it("waits for Home on the drawn mist, not on the opening screen, after a match i
   expect(standPlace.mock.lastCall).toEqual([true]);
   expect(document.documentElement.dataset.bootCover).toBeUndefined();
   await vi.waitFor(() => expect(page.textContent!.toLowerCase()).toContain(words.launcherVictory.home.toLowerCase()));
+});
+
+it("lets the player out of the gate after 15 seconds when the meadow behind it never loads", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
+  vi.spyOn(appScreens, "openAppScreen").mockResolvedValue(appScreen([]));
+  vi.spyOn(foundingPlace, "load").mockImplementation(() => new Promise<void>(() => {}));
+  const leaves = vi.fn();
+  void standMeadowBehindTheGate(() => true).then(leaves);
+  await vi.waitFor(() => expect(foundingPlace.load).toHaveBeenCalled());
+  await vi.advanceTimersByTimeAsync(14_000);
+  expect(leaves).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(leaves).toHaveBeenCalledOnce();
 });

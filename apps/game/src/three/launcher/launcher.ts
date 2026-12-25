@@ -153,16 +153,23 @@ export class Launcher {
       if (!isNear()) return;
       const files = await filesOf();
       if (this.keptPlaceOf(files) || this.ahead.has(files)) continue;
-      const building = this.buildOneAhead(files, () => isNear() || this.goal === files);
-      this.ahead.set(files, building);
-      await building.finally(() => this.ahead.delete(files));
+      await this.tellBuilding(
+        files,
+        this.buildOneAhead(files, () => isNear() || this.goal === files),
+      );
     }
   }
 
   async buildBehind(files: PlaceFiles, isWanted: () => boolean): Promise<void> {
-    if (await this.builtAhead(files)) return;
-    await this.load(files);
-    if (isWanted()) await this.build(files, isWanted);
+    if ((await this.builtAhead(files)) || !isWanted()) return;
+    const isAwaited = () => isWanted() || this.goal === files;
+    const building = this.load(files).then(() => (isAwaited() ? this.build(files, isAwaited) : null));
+    await this.tellBuilding(files, building);
+  }
+
+  private async tellBuilding(files: PlaceFiles, building: Promise<Standing | null>): Promise<void> {
+    this.ahead.set(files, building);
+    await building.finally(() => this.ahead.delete(files));
   }
 
   private async buildOneAhead(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
