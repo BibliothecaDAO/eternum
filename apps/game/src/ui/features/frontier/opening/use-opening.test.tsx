@@ -5,6 +5,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { campFightScenario } from "@/lab/game/camp-fight-scenario";
 import { etherealDepthsScenario } from "@/lab/game/ethereal-depths-scenario";
+import { armyDay, armyProgress } from "@/lab/game/spire-scenario";
 import { veilBossScenario } from "@/lab/game/supply-post-scenario";
 import { lessonShownOnMap } from "@/three/scenes/worldmap-lesson-request";
 import { type LabScenario, wire } from "@/testing/frontier/facts";
@@ -185,13 +186,38 @@ it("lights the first enemy only for an army that wins against it", () => {
   expect(lessonAgainst(60_000)).toEqual({ moment: "attack", acts: false, lit: undefined });
 });
 
-it("says the next press of the first fight: the army, then the lit enemy", () => {
+const WEAK_ARMY = 203;
+
+const weakArmyBeside = (store: NativeFactStore) => {
+  const first = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
+  const at = store.entityOccupancy(1, SPIRE_ARMY)!;
+  return [
+    {
+      model: "ExplorerTroops",
+      key: "0x1ab97",
+      value: wire({ ...first, explorer_id: WEAK_ARMY, troops: { ...first.troops, count: soldiers(1) } }),
+    },
+    {
+      model: "TileOccupancy",
+      key: "0x1ab98",
+      value: wire({ ...at, col: at.col, row: at.row + 1, entity_id: WEAK_ARMY }),
+    },
+    armyProgress(store, WEAK_ARMY),
+    armyDay(store, WEAK_ARMY),
+  ];
+};
+
+it("says the next press of the first fight, and sends only the army that wins", () => {
   const scenario = campFightScenario();
-  scenario.store.applyFacts([guardedBy(scenario.store, 100)] as never);
+  scenario.store.applyFacts([guardedBy(scenario.store, 100), ...weakArmyBeside(scenario.store)] as never);
   const lesson = playLessons(scenario, [...EARLIER_LESSONS, "spire"]);
   const said = () => words.opening.sights.attack(lesson()!.rules);
+  const pick = (entityId: number) =>
+    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId, tile: null }));
   expect(said()).toBe(words.opening.nextPress.army);
-  const { army } = lesson()!.rules.firstFight!;
-  act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: army, tile: null }));
+  pick(SPIRE_ARMY);
   expect(said()).toBe(words.opening.nextPress.enemy);
+  pick(WEAK_ARMY);
+  expect(said()).toBe(words.opening.winsIn(null));
+  expect(lessonShownOnMap()).toBeNull();
 });
