@@ -6,7 +6,7 @@ import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
 import { drawInterfaceFrame } from "@/testing/drawn-frame";
 import { giveTestPageAnInterfaceSurface } from "@/testing/interface-surface";
 import { screen } from "@/testing/screen";
-import { useFightHoldStore } from "@/three/combat/fight-hold";
+import { holdFightFigures, letGoOfAllFights, useFightHoldStore } from "@/three/combat/fight-hold";
 import { gameLayers } from "@/three/game-ui/game-layers";
 import { words } from "@/ui/design-system/kit/words";
 import { nonEmpty } from "@/testing/non-empty";
@@ -138,10 +138,10 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     useMapKeyStore.getState().stand({ armyId: 2, piece });
     frame();
     expect(key()).not.toBeNull();
-    useFightHoldStore.setState({ presses: [{ fighter: "2" }] });
+    holdFightFigures([2, 7]);
     frame();
     expect(key()).toBeNull();
-    useFightHoldStore.setState({ presses: [] });
+    letGoOfAllFights();
     frame();
     expect(key()).not.toBeNull();
     useMapKeyStore.getState().stand(null);
@@ -544,7 +544,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     it("reads 0 at the blow of the player's own attack too, whose site left the game before it landed", () => {
       const sites = layer.createScope("structure");
       sites.setLabel({ entityId: 5, position: at, plate: camp });
-      useFightHoldStore.setState({ presses: [{ fighter: "5" }] });
+      holdFightFigures([5, 7]);
       sites.removeLabel(5);
       frame();
       expect(count("structure:5")).toBe("900");
@@ -552,7 +552,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       frame();
       expect(count("structure:5")).toBe("0");
       layer.letFallenLeave(5);
-      useFightHoldStore.setState({ presses: [] });
+      letGoOfAllFights();
       frame();
       expect(labels()).toEqual([]);
     });
@@ -676,8 +676,8 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     },
     {
       does: "fights",
-      start: () => useFightHoldStore.setState({ presses: [{ fighter: "2" }] }),
-      stop: () => useFightHoldStore.setState({ presses: [] }),
+      start: () => void holdFightFigures([2, 3]),
+      stop: () => letGoOfAllFights(),
     },
   ])("while the army $does", ({ start, stop }) => {
     const walking = new Set<number>();

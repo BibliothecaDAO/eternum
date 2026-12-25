@@ -212,7 +212,7 @@ describe("the tile card", () => {
     });
     expect(attack).toHaveBeenCalledTimes(1);
     expect(useFoeBlockStore.getState().foughtId).toBe(SITE);
-    expect(useFightHoldStore.getState().presses).toEqual([{ fighter: "201" }, { fighter: `${SITE}` }]);
+    expect(useFightHoldStore.getState().presses.map(({ fighter }) => fighter)).toEqual(["201", `${SITE}`]);
     await act(async () => answer(APPLIED));
   });
 
