@@ -1104,7 +1104,6 @@ export abstract class HexagonScene {
     PerformanceMonitor.end("interactiveHexManager.update");
 
     this.updateLights();
-    this.updateHighlightPulse();
     this.thunderBoltManager.update();
     this.rainEffect.update(deltaTime, this.controls.target, this.weatherAtmosphereState);
     this.worldFx.update(deltaTime);
@@ -1170,12 +1169,6 @@ export abstract class HexagonScene {
     }
     if (this.lightHelper) this.lightHelper.update();
   }, 30);
-
-  private updateHighlightPulse(): void {
-    const elapsedTime = performance.now() / 1000;
-    const pulseFactor = Math.abs(Math.sin(elapsedTime * 2) / 16);
-    this.highlightHexManager.updateHighlightPulse(pulseFactor);
-  }
 
   private updateStormEffects(): void {
     const cycleProgress = this.state.cycleProgress || 0;

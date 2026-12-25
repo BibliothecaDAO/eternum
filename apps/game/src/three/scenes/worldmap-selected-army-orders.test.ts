@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
 import { HighlightHexManager } from "../managers/highlight-hex-manager";
+import { resolveHighlightLayerPalette } from "../managers/worldmap-interaction-palette";
 import { FLAT_TERRAIN_SURFACE } from "../terrain/terrain-surface";
 import { SelectedArmyOrders } from "./worldmap-selected-army-orders";
 
@@ -49,12 +50,12 @@ const drawnHexes = (highlights: HighlightHexManager) =>
     .map((plate) => `${plate.x},${plate.z}@${plate.scale.toFixed(2)}`)
     .sort();
 
-const edgeColours = (scene: THREE.Scene) => {
+const lightColours = (scene: THREE.Scene) => {
   const colours = (scene.getObjectByName("reach-edges") as THREE.Mesh).geometry.getAttribute("color");
-  const each = Array.from({ length: colours.count }, (_, at) =>
-    new THREE.Color().fromBufferAttribute(colours, at).getHex(),
+  const drawn = new Set(
+    Array.from({ length: colours.count }, (_, at) => new THREE.Color().fromBufferAttribute(colours, at).getHex()),
   );
-  return [...new Set(each)];
+  return ["move", "use"].filter((action) => drawn.has(resolveHighlightLayerPalette(action).routeColor));
 };
 
 let animationClock = gsap.ticker.time;
@@ -103,19 +104,19 @@ describe("SelectedArmyOrders on a selected army", () => {
     orders.offer(ARMY, PLAYER);
     finishRollIn();
     expect(drawnHexes(highlights)).toEqual(["0,1@0.98", "1,0@0.98", "2,0@0.98"]);
-    expect(edgeColours(scene)).toHaveLength(2);
+    expect(lightColours(scene)).toEqual(["move", "use"]);
 
     busy = true;
     army.useTheWell();
     orders.followMapChange(ARMY, PLAYER);
     orders.followConfirmedHead(ARMY, PLAYER);
     expect(drawnHexes(highlights)).toEqual(["0,1@0.98", "1,0@0.98", "2,0@0.98"]);
-    expect(edgeColours(scene)).toHaveLength(2);
+    expect(lightColours(scene)).toEqual(["move", "use"]);
 
     busy = false;
     orders.offer(ARMY, PLAYER);
     expect(drawnHexes(highlights)).toEqual(["0,1@0.98", "1,0@0.98", "2,0@0.98"]);
-    expect(edgeColours(scene)).toHaveLength(1);
+    expect(lightColours(scene)).toEqual(["move"]);
   });
 });
 

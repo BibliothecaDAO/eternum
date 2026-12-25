@@ -24,8 +24,8 @@ const drawn = (tiles: ReachTile[]) => {
 
 it("edges a reach round its outside alone: two tiles side by side share no line between them", () => {
   const { layer, points } = drawn([
-    { x: 0, z: 0, actionType: ActionType.Move },
-    { x: EAST, z: 0, actionType: ActionType.Move },
+    { x: 0, z: 0, mark: ActionType.Move },
+    { x: EAST, z: 0, mark: ActionType.Move },
   ]);
   expect(layer.sideCount()).toBe(10);
   expect(nonEmpty(points).filter(({ x, z }) => Math.abs(x - EAST / 2) < 0.1 && Math.abs(z) < 0.3)).toEqual([]);
@@ -35,11 +35,41 @@ it("edges a reach round its outside alone: two tiles side by side share no line 
 
 it("keeps an attack apart from the tiles to walk on with its own colour all round it", () => {
   const { layer, points } = drawn([
-    { x: 0, z: 0, actionType: ActionType.Move },
-    { x: EAST, z: 0, actionType: ActionType.Attack },
+    { x: 0, z: 0, mark: ActionType.Move },
+    { x: EAST, z: 0, mark: ActionType.Attack },
   ]);
   expect(layer.sideCount()).toBe(11);
   const red = points.filter(({ colour }) => colour === HIGHLIGHT_LAYER_PALETTES.attack.routeColor);
   expect(red).toHaveLength(24);
   expect(nonEmpty(red).filter(({ x }) => x < EAST / 2)).toEqual([]);
+});
+
+it("lays a thin ink line inside every light edge, so it reads on snow as on the dark", () => {
+  const { points } = drawn([{ x: 0, z: 0, mark: "free_plot" }]);
+  const light = points.filter(({ colour }) => colour === HIGHLIGHT_LAYER_PALETTES.free_plot.routeColor);
+  const ink = points.filter(({ colour }) => colour !== HIGHLIGHT_LAYER_PALETTES.free_plot.routeColor);
+  expect([light.length, ink.length]).toEqual([24, 24]);
+  const reach = (of: typeof points) => of.map(({ x, z }) => Math.hypot(x, z)).sort((a, b) => a - b);
+  const [lightFrom, lightTo] = [reach(light)[0], reach(light).at(-1)!];
+  const [inkFrom, inkTo] = [reach(ink)[0], reach(ink).at(-1)!];
+  expect(inkTo).toBeCloseTo(lightFrom);
+  expect((inkTo - inkFrom) / (lightTo - lightFrom)).toBeCloseTo(1 / 3);
+});
+
+it("edges plots one by one, with one line where two of them touch", () => {
+  const { layer } = drawn([
+    { x: 0, z: 0, mark: "free_plot" },
+    { x: EAST, z: 0, mark: "free_plot" },
+  ]);
+  expect(layer.sideCount()).toBe(11);
+});
+
+it("draws the picked plot's line alone where a free plot touches it", () => {
+  const { layer, points } = drawn([
+    { x: 0, z: 0, mark: "free_plot" },
+    { x: EAST, z: 0, mark: "picked_plot" },
+  ]);
+  expect(layer.sideCount()).toBe(11);
+  const gold = points.filter(({ colour }) => colour === HIGHLIGHT_LAYER_PALETTES.picked_plot.routeColor);
+  expect(gold).toHaveLength(24);
 });

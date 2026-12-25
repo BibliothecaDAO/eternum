@@ -1543,7 +1543,6 @@ export default class WorldmapScene extends WarpTravel {
   private bindWorldmapCameraViewLifecycle(): void {
     this.addCameraViewListener((view: CameraView) => {
       runWithFrameWorkOwner("zoom:interaction-overlays", () => {
-        this.highlightHexManager.setCameraView(view);
         this.interactiveHexManager.setCameraView(view);
       });
       runWithFrameWorkOwner("zoom:worldmap-shadows", () => {

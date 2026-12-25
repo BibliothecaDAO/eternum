@@ -194,7 +194,6 @@ export class MapSheetPresentation {
           actionType,
         },
       ]);
-      this.updates.push(() => highlight.updateHighlightPulse(Math.abs(Math.sin((performance.now() / 1000) * 2) / 16)));
       this.releases.push(() => highlight.dispose());
       return;
     }

@@ -173,9 +173,6 @@ describe("HighlightHexManager teach highlight", () => {
     expect(new THREE.Color().fromBufferAttribute(colors, 0).getHex()).toBe(0xfff5d6);
     expect(new THREE.Color().fromBufferAttribute(colors, perCopy).getHex()).toBe(0xfffdf5);
 
-    manager.updateHighlightPulse(0.8);
-    expect(material.opacity).toBeCloseTo(0.28, 5);
-
     manager.highlightHexes([step(1, 0)] as never);
     finishRollIn();
     expect(drawnHexes(manager)).toEqual(["1,0@0.98"]);

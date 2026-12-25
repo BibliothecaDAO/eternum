@@ -47,10 +47,6 @@ export class LandEdgeLayer {
   draw(edges: readonly LandEdgeHex[]): void {
     if (sameEdges(this.drawn, edges)) return;
     this.drawn = edges;
-    this.redraw();
-  }
-
-  redraw(): void {
     for (const edge of EDGES) this.layEdge(edge);
   }
 
