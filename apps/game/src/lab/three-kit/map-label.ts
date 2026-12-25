@@ -34,5 +34,10 @@ export const mapLabelSamples: PartSamples = ({ kit, look, iconUrl }) => {
     kit.mapLabel.tag([count], { tint: "lineStrong", height: 24, plate: "dark", sidePad: 7 }),
     kit.mapLabel.opened([plateRow], { tint: "good", height: ROW }),
     kit.mapLabel.opened([plateRow], { tint: "good", height: ROW, selected: true }),
+    kit.mapLabel.count([kit.mapLabel.crest(iconUrl, look.aspect[1]), count], { tint: "good" }),
+    kit.mapLabel.count([count], { tint: "bad" }),
+    kit.mapLabel.message([count]),
+    kit.mapLabel.refusal("1,498"),
+    kit.mapLabel.overPicture("1,498"),
   ];
 };

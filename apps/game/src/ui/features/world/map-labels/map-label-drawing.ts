@@ -4,7 +4,7 @@ import { isSeasonEnding, useSeasonEndingStore } from "@/hooks/store/use-season-e
 import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-layer";
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
 import { cssOf, kitOf, MAP_DISC_SIZE as DISC } from "@/three/ui/ui-kit";
-import { colorOf, column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
 import { STAMINA_SEGMENT } from "@/tokens";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
