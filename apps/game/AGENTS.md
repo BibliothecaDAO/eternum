@@ -353,8 +353,8 @@ same in a Blitz game; `--steps lab-still-map` the same on the lab's built Kingdo
 dev overlays on, as the plate lists do), `--steps lab-spire` (no live game: the lab's spire game,
 `/lab/game?scenario=spire`, the game's own route, scenes, HUD and client on a fixture held in the tab, whose player's
 signed commands are recorded in `window.__labChain` and answered as the contract applies them; the spire's army picked
-from the dock, which must stand **Enter Veil** on the map at the spire's hex (a spire leads one layer down); pressed, it
-says that the army must stay until the day ends, and answers a second press from half a second on (a press elsewhere
+from the dock, which must stand the key to the Veil on the map at the spire's hex (a spire leads one layer down);
+pressed, it says that the army cannot come back up, and answers a second press from half a second on (a press elsewhere
 puts it back): the EnterDepth command signed for that army, and the army on its realm's Veil, shown there; play it at
 `--viewport 390x844` too), `--steps lab-layers` (`/lab/game?scenario=ethereal-depths`: the depth tab's menu lists each
 unlocked Ethereal depth while Surface is the tab beside it; the Hollow and Surface each at the realm's own map, then the
@@ -461,7 +461,7 @@ twice, and picks the army again from its dock when a tap selects something else)
 Castle sheet, Upgrade) and build (the outermost open plot above the castle, Build), then the browser's own Back onto the
 map in the same page, and in the lab, whose game opens by its link, once more to Home; `--steps lab-actions-merge`, two
 armies merged from the transfer card (pressed, then confirmed), `--steps lab-actions-transfer`, 500 troops sent from the
-same card to the other army, `--steps lab-actions-spire`, Enter Veil pressed twice at the spire's hex;
+same card to the other army, `--steps lab-actions-spire`, the key to the Veil pressed twice at the spire's hex;
 `--steps lab-actions-fight`, the camp beside the army attacked from its card; `--steps lab-actions-fight-lost`, the same
 attack costing the army its life (`scenario=fight-lost`): nothing may open, and no army may stay selected;
 `--steps lab-actions-deploy`, a new army from the dock's Deploy (Max, then Deploy); `--steps lab-actions-research`, Well
@@ -692,8 +692,8 @@ before/after and actual fees from included receipts (a validation refusal has no
 or account address in those measurements and never fabricates an RPC reply or applies a release. Use a fresh evidence
 directory for each run; the handshake expires after three minutes.
 
-The discovered-Spire path is `/lab/game?scenario=discovered-spire`: select the realm's first army, then press Enter
-Hollow at the Spire's hex twice; the Deep's key opens the Spire's sheet instead, which tells the day's gate.
+The discovered-Spire path is `/lab/game?scenario=discovered-spire`: select the realm's first army, then press the key to
+the Hollow at the Spire's hex twice; the Deep's key opens the Spire's sheet instead, which tells the day's gate.
 `pnpm --dir apps/game playtest:landing lab-discovered-spire` drives that path at desktop and phone sizes, asserts that
 only the next layer is offered and checks the command, new occupancy and camera arrival.
 

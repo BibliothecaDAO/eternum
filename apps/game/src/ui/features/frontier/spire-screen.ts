@@ -26,7 +26,7 @@ export interface OwnSpireView {
   way: SpireWay | undefined;
   entering: boolean;
   failure: ActionFailure | null;
-  commits: string | undefined;
+  isBeside: boolean;
   answers: boolean;
   enter: (depth: SpireWay["depth"]) => void;
 }
@@ -77,7 +77,7 @@ const ownSpire = (view: OwnSpireView, look: HudLook): UiBox =>
       view.awayLine !== undefined && said(view.awayLine, look),
       view.approach && approachRow(view.approach, look),
       view.failure && failureNotice(view.failure, look),
-      view.commits !== undefined && said(view.commits, look, { "data-spire-commitment": "" }),
+      view.isBeside && said(words.spire.commits, look, { "data-spire-commitment": "" }),
     ],
     { gap: 8 },
   );
@@ -107,13 +107,15 @@ const approachRow = ({ prices, go }: NonNullable<OwnSpireView["approach"]>, look
     align: "center",
   });
 
-const enterButton = ({ depth }: SpireWay, { entering, enter }: OwnSpireView, look: HudLook): UiBox =>
-  kitOf(look).button(words.spire.enter, () => enter(depth), {
+const enterButton = ({ depth }: SpireWay, { entering, enter }: OwnSpireView, look: HudLook): UiBox => {
+  const label = words.spire.enterLayer(layerName(depth));
+  return kitOf(look).button(label, () => enter(depth), {
     kind: "primary",
     iconUrl: iconUrl(reachMark(depth)),
     busy: entering ? words.onItsWay : undefined,
-    spoken: words.spire.enterLayer(layerName(depth)),
+    spoken: label,
   });
+};
 
 const failureNotice = ({ reason, refused }: ActionFailure, look: HudLook): UiBox =>
   kitOf(look).notice({ tint: refused ? "muted" : "bad", line: reason, urgent: !refused });

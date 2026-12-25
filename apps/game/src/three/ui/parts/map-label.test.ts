@@ -63,7 +63,7 @@ it.each([
   ["warning", warning],
   ["refusal", refusal],
 ])("keeps a long %s inside its pill", (_, pillSaying) => {
-  const said = words.spire.commits("1,498 Knights", "2h 56m");
+  const said = words.spire.commits;
   const { surface, clear } = drawPart(look, row([pillSaying(said)]));
   expect(surface.textContent).toContain(said);
   expect(surface.querySelector<HTMLElement>("[data-over-frame]")?.dataset.overFrame).toBeUndefined();

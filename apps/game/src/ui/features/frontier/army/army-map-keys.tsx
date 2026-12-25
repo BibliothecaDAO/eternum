@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
-import { useGame } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { type MapKey, useMapKeyStore } from "@/three/map-plates/map-keys";
 import type { HudLook } from "@/three/ui/hud-look";
@@ -12,13 +10,7 @@ import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useIsSheetOpen } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
-import {
-  configManager,
-  entityMapOccupancy,
-  expeditionDayEndsAt,
-  type ExpeditionSpireView,
-  readExpeditionRules,
-} from "@bibliothecadao/eternum";
+import { configManager, entityMapOccupancy, type ExpeditionSpireView } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { layerName } from "@bibliothecadao/types";
 
@@ -39,7 +31,7 @@ import { useArmyRefill } from "./army-refill";
 
 const POSITION_MODELS = ["TileOccupancy"] as const;
 const REFILL_WIDTH = 116;
-const ENTER = { width: 158, height: 44 } as const;
+const ENTER = { width: 196, height: 44 } as const;
 const WARNING = { width: 248, height: 54 } as const;
 
 export const ArmyMapKeys = ({ realm }: { realm: NativeRows["Structure"] }) => {
@@ -117,15 +109,11 @@ const RefillKey = ({ army }: { army: DockArmy }) => {
 
 const SpireKey = ({ army, spire }: { army: DockArmy; spire: ExpeditionSpireView }) => {
   const look = useFrameLook("frontier", useFrameForm());
-  const { store } = useGame().setup;
-  const now = useCurrentBlockTimestamp();
   const { enter, entering, failure } = useEnterSpire(army.explorerId, spire);
   const [isAsked, setAsked] = useState(false);
   const answers = useAnswersSoon(isAsked);
   const isOpened = useSelectedSpire() !== null;
-  const rules = readExpeditionRules(store, configManager.getActiveGameId());
-  if (!rules) throw new Error("A spire stands only in an expedition game");
-  const { explorerId, label } = army;
+  const { explorerId } = army;
   const isOnTheMap = isEnteredOnTheMap(spire);
   const tile = { col: spire.col, row: spire.row };
   const press = () => {
@@ -146,7 +134,6 @@ const SpireKey = ({ army, spire }: { army: DockArmy; spire: ExpeditionSpireView 
     answers,
     entering,
     refusal: failure?.reason,
-    commits: words.spire.commits(label, words.dayLeft(expeditionDayEndsAt(rules, now) - now).reading),
     press: () => latestPress.current(),
     putBack: () => setAsked(false),
   };
@@ -161,7 +148,6 @@ interface SpireKeyView {
   answers: boolean;
   entering: boolean;
   refusal: string | undefined;
-  commits: string;
   press: () => void;
   putBack: () => void;
 }
@@ -169,10 +155,11 @@ interface SpireKeyView {
 const spireKey = (view: SpireKeyView, look: HudLook): UiBox => {
   const { depth, isAsked, answers, entering, press, putBack } = view;
   const layer = layerName(depth);
-  const enterKey = kitOf(look).button(isAsked ? words.spire.enter : words.spire.enterLayer(layer), press, {
+  const enter = words.spire.enterLayer(layer);
+  const enterKey = kitOf(look).button(enter, press, {
     kind: "primary",
     iconUrl: iconUrl(reachMark(depth)),
-    spoken: words.spire.enterLayer(layer),
+    spoken: enter,
     busy: entering ? words.onItsWay : undefined,
   });
   return column([column([warningOf(view, look)], { align: "center", untouched: true }), { ...enterKey, ...ENTER }], {
@@ -189,11 +176,11 @@ const spireKey = (view: SpireKeyView, look: HudLook): UiBox => {
   });
 };
 
-const warningOf = ({ isAsked, commits, refusal }: SpireKeyView, look: HudLook): UiBox => {
+const warningOf = ({ isAsked, refusal }: SpireKeyView, look: HudLook): UiBox => {
   const { warning, refusal: refused, message } = kitOf(look).mapLabel;
-  if (isAsked) return { ...warning(commits), element: SAID };
+  if (isAsked) return { ...warning(words.spire.commits), element: SAID };
   if (refusal !== undefined) return refused(refusal);
-  return message([kitOf(look).read(words.spire.staysUntilDayEnd, { lines: 1 })]);
+  return message([kitOf(look).read(words.spire.cannotComeBack, { lines: 1 })]);
 };
 
 const SAID = { tag: "span", attributes: { "data-spire-commitment": "" } } as const;

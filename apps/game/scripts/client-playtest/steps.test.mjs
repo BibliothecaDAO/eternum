@@ -43,11 +43,9 @@ describe("the Spire card's step", () => {
     return spireCardOffers(layerName(2))({ played: { state }, seen: { pressed: [] } }).status;
   };
 
-  it("passes a card that names the army and the time left, and no card that misses either", () => {
-    const whole = offers(words.spire.commits("1,498 Knights", "2h 56m"));
-    expect(whole).toBe("completed");
-    for (const commitment of [words.spire.commits("", "2h 56m"), words.spire.commits("1,498 Knights", ""), "", null])
-      expect(offers(commitment)).not.toBe(whole);
+  it("passes a card that says the army cannot come back up, and no card that does not", () => {
+    expect(offers(words.spire.commits)).toBe("completed");
+    for (const commitment of [words.spire.cannotComeBack, "", null]) expect(offers(commitment)).not.toBe("completed");
   });
 });
 

@@ -514,7 +514,7 @@ async function enterTheDeep(context, shared, slot) {
     return { blocked: `the Spire offers no ${DEEP_LAYER} row: its depth is not researched`, depths: state.depths };
   if (!deep.enabled)
     return {
-      blocked: `the Spire offers no ${REHEARSAL_WORDS.enter} to the ${DEEP_LAYER}: ${deep.line}`,
+      blocked: `the Spire offers no key "${REHEARSAL_WORDS.enterDeep}": ${deep.line}`,
       depths: state.depths,
     };
   shared[slot] = state.army?.id ?? null;
@@ -526,7 +526,7 @@ async function enterTheDeep(context, shared, slot) {
   if (occupant && (slot === "deepArmy" || occupant !== shared.deepArmy))
     return { failed: `The gate is occupied by entity ${occupant}`, board, aspect };
   const before = browser.read(SENT_ACTIONS);
-  browser.click(`${REHEARSAL_WORDS.enter} ${DEEP_LAYER}`);
+  browser.click(REHEARSAL_WORDS.enterDeep);
   const arrived = await waitFor(browser, (seen) => isIn(seen, DEEP_LAYER, "map"), PLAYABLE_WAIT_MS);
   extraScreenshot("arrived-at-the-gate");
   if (!arrived) return { depths: state.depths, failed: `Enter did not bring the army's camera into the ${DEEP_LAYER}` };

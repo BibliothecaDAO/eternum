@@ -473,7 +473,7 @@ const OATH_PICK = {
   rerollPays: (price: string) => `Costs ${price}. Once per card.`,
   rerollPaysItem: `Uses 1 ${SHOP_ITEM_WORDS.OathReroll.name}. Once per card.`,
   replaceQuestion: (lost: string, sworn: string) => `Replace ${lost} with ${sworn}?`,
-  replaceLoses: (lost: string) => `You lose ${lost} permanently.`,
+  replaceLoses: (lost: string) => `You lose ${lost}.`,
   fresh: "New",
   swornInRealm: "Already sworn by your Realm",
   discard: "Discard",
@@ -825,17 +825,16 @@ const LAYER = "Layer";
 const SPIRE_WORDS = {
   title: SPIRE,
   lockedAt: (tier: Tier) => `${SPIRE} ${tierNumeral(tier)}`,
-  enter: "Enter",
   /** The order on the spire's tile; its card then picks the Ethereal layer to enter. */
   order: "Enter the Spire",
-  enterLayer: (layer: string) => `Enter ${layer}`,
-  staysUntilDayEnd: "Stays until day end",
+  enterLayer: (layer: string) => `Enter the ${layer}`,
+  cannotComeBack: "Cannot come back up",
   foreign: "Another Realm's Spire",
   pickArmy: "Select an army beside the Spire",
   away: (army: string) => `${army} must be beside the Spire`,
   inDepth: (army: string, depth: string) => `${army} went to ${depth} today`,
   enterFailed: "The army could not enter the Spire.",
-  commits: (army: string, left: string) => `${army} must stay until the day ends (${left})`,
+  commits: "Once below, this army cannot come back up.",
 } as const;
 
 const ATTACK_REFUSAL_WORDS = {
@@ -1061,7 +1060,7 @@ const VEIL_NEEDS = {
   army: "This army is too small. Send a bigger one.",
 } as const;
 
-const SPIRE_WAY_DOWN = "An army that goes down stays until the day ends.";
+const SPIRE_WAY_DOWN = "Once below, an army cannot come back up.";
 
 const spireSight = ({ veil }: OpeningRules): string => {
   if (!veil) return SPIRE_WAY_DOWN;
@@ -2663,7 +2662,7 @@ const RESEARCH_TREE = {
   },
   loreDescriptions: {
     well: (percent: string) => `Reveals ${WELL}s on the map. Visit a ${WELL} to refill ${percent}% max ${STAMINA}.`,
-    shrine: `Reveals ${SHRINE}s on the map. Clear a ${SHRINE} to pick a permanent Oath for that army.`,
+    shrine: `Reveals ${SHRINE}s on the map. Use a ${SHRINE} to choose an Oath for one army. It lasts until the day ends.`,
     spire: `Reveals ${SPIRE}s on the map. Descend through a ${SPIRE} to enter the ${DEEP}.`,
   },
   lore: loreOf,

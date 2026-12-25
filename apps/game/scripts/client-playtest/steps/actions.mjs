@@ -157,7 +157,7 @@ export const SPIRE_ACTION_STEPS = [
 
 async function enterTheVeilFromItsCard({ browser }) {
   const armyId = browser.observe().selection?.army?.id ?? null;
-  browser.click(`Enter ${VEIL}`);
+  browser.click(wordTemplateAt("spire.enterLayer", [VEIL]));
   const locate = () => {
     const armyAt = armyOnScreen(browser, armyId);
     return armyAt && armyRegion(armyAt);

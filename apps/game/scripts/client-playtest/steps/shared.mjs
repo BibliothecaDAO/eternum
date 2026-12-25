@@ -1687,7 +1687,7 @@ const SPIRE_STATE = `JSON.stringify({
   depths: [...document.querySelectorAll("[data-spire-depth]")].map((row) => ({
     depth: row.dataset.spireDepth,
     line: row.dataset.spireWhy ?? null,
-    enabled: [...document.querySelectorAll("button")].some((button) => !button.disabled && button.getAttribute("aria-label") === ${JSON.stringify(`${wordAt("spire.enter")} `)} + row.dataset.spireDepth),
+    enabled: [...document.querySelectorAll("button")].some((button) => !button.disabled && button.getAttribute("aria-label") === ${JSON.stringify(wordTemplateAt("spire.enterLayer", [""]))} + row.dataset.spireDepth),
   })),
   commitment: document.querySelector("[data-spire-commitment]")?.textContent ?? null,
   text: document.querySelector("[data-kit-sheet]")?.innerText.replace(/\\s+/g, " ").trim() ?? null,
@@ -1712,7 +1712,7 @@ function armyPanelOffersSpire({ played }) {
 
 export async function pressSpire({ browser }) {
   const layer = await readUntil(() => browser.read(SPIRE_LEADS_TO), Boolean, SPIRE_WAIT_MS);
-  browser.click(`${wordAt("spire.enter")} ${layer}`);
+  browser.click(wordTemplateAt("spire.enterLayer", [layer]));
   return readTheSpireCard({ browser });
 }
 
@@ -1725,10 +1725,6 @@ export async function readTheSpireCard({ browser }) {
   return { spire: "Spire", state };
 }
 
-const SPIRE_COMMITMENT = new RegExp(
-  `^${wordTemplateAt("spire.commits", ["|", "|"]).split("|").map(exactly).join(".+")}$`,
-);
-
 export function spireCardOffers(layer) {
   return ({ played, seen }) => {
     const shown = { ...played.state, pressed: seen.pressed };
@@ -1740,8 +1736,8 @@ export function spireCardOffers(layer) {
     const expected = [`${layer}|${line}|true`];
     if (JSON.stringify(offered) !== JSON.stringify(expected))
       return failed(`the card offers ${offered.join(", ")}`, shown);
-    if (!SPIRE_COMMITMENT.test(shown.commitment ?? ""))
-      return failed("the card does not say what entering commits the army to", shown);
+    if (shown.commitment !== wordAt("spire.commits"))
+      return failed("the card does not say that the army cannot come back up", shown);
     return completed(shown);
   };
 }
@@ -1749,7 +1745,7 @@ export function spireCardOffers(layer) {
 export function enterLayer(label) {
   return async ({ browser }) => {
     const before = browser.read(SPIRE_STATE);
-    browser.click(`Enter ${label}`);
+    browser.click(wordTemplateAt("spire.enterLayer", [label]));
     const moved = (shown) => shown.sent.length > before.sent.length && shown.army?.hex.row !== before.army?.hex.row;
     const after = await readUntil(() => browser.read(SPIRE_STATE), moved, ORDER_OUTCOME_WAIT_MS);
     const framed = (camera) => camera !== null && hexesApart(camera, after.army.hex) <= FRAMED_WITHIN_HEXES;
@@ -2093,7 +2089,7 @@ export const BUILD_BARRACKS_STEP = {
 export const REHEARSAL_WORDS = {
   copyLink: wordAt("invite.copy"),
   invite: wordAt("referrals.invite"),
-  enter: wordAt("spire.enter"),
+  enterDeep: wordTemplateAt("spire.enterLayer", [layerName(3)]),
   move: wordAt("move"),
   explore: wordAt("explore"),
   attack: wordAt("deep.attack"),

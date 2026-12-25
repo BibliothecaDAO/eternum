@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { deepDayAt, deepGateTiles, isSpireOpen, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SLOT_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { useGame } from "@/hooks/context/game-context";
-import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
+import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { type ChainTick, useNativeRevision, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
@@ -16,7 +16,6 @@ import {
   DEEP_DEPTH,
   configManager,
   entityMapPosition,
-  expeditionDayEndsAt,
   expeditionSpireAt,
   type ExpeditionSpireView,
   hasSharedDeep,
@@ -162,7 +161,6 @@ const SpireSheet = ({ own, onClose }: { own: OwnSpireView | null; onClose: () =>
 const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => {
   const { store } = useGame().setup;
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
-  const now = useCurrentBlockTimestamp();
   const proven = useCurrentDefaultTick();
   useNativeRevision(SPIRE_MODELS);
   const armies = useDockArmies(spire.realm);
@@ -228,10 +226,7 @@ const OwnSpire = ({ spire, onClose }: { spire: Spire; onClose: () => void }) => 
     way: leadsTo !== undefined && depthNow === sourceDepth ? wayDown(leadsTo) : undefined,
     entering,
     failure,
-    commits:
-      actor && beside
-        ? words.spire.commits(actor.label, words.dayLeft(expeditionDayEndsAt(rules, now) - now).reading)
-        : undefined,
+    isBeside: beside,
     answers,
     enter: (depth) => answers && actor && enter(actor.explorerId, depth),
   };
