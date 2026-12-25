@@ -8,7 +8,6 @@ const ARRIVAL_WAIT_MS = 30_000;
 const SMOOTH_MS = 1000 / 30;
 const STILL_MS = 1_000;
 const HOME = "home";
-export const BACK = wordAt("back");
 
 export const DOORS = {
   islands: wordAt("app.play"),
@@ -61,7 +60,7 @@ export const pressAndArrive =
   };
 
 function measureSwitch({ probe, window: { from, to }, place }) {
-  const pressedAt = probe.inputs.find(({ t, type }) => t >= from && type === "pointerdown")?.t;
+  const pressedAt = probe.inputs.find(({ t, type }) => t >= from && (type === "pointerdown" || type === "keydown"))?.t;
   const arrivedAt = probe.marks.find(({ name, t }) => t >= (pressedAt ?? from) && name === `place:${place}`)?.t;
   if (pressedAt === undefined || arrivedAt === undefined) return null;
   const gaps = probe.frames
@@ -85,9 +84,23 @@ const arrivedIn =
     return measured ? completed(measured) : failed(`the page never reached ${place}`);
   };
 
-const switchTo = (name, label, place) => ({
+const leaveByKey = async ({ browser }) => {
+  browser.run(["eval", WATCH_PLACES]);
+  browser.run(["press", "Escape"]);
+  await standsAt(browser, HOME);
+  return {};
+};
+
+export const WAYS_HOME = {
+  islands: leaveByKey,
+  season: pressAndArrive(DOORS.season, HOME),
+  skins: pressAndArrive(DOORS.skins, HOME),
+  shop: pressAndArrive(DOORS.shop, HOME),
+};
+
+const switchTo = (name, play, place) => ({
   name,
-  play: pressAndArrive(label, place),
+  play,
   watchMs: REST_MS,
   verify: arrivedIn(place),
 });
@@ -104,8 +117,8 @@ const restAtHome = {
 
 const roundTrips = (turn) =>
   Object.entries(DOORS).flatMap(([place, label]) => [
-    switchTo(`app-${place}-${turn}`, label, place),
-    switchTo(`app-home-from-${place}-${turn}`, BACK, HOME),
+    switchTo(`app-${place}-${turn}`, pressAndArrive(label, place), place),
+    switchTo(`app-home-from-${place}-${turn}`, WAYS_HOME[place], HOME),
   ]);
 
 export const LAUNCHER_SWITCH_STEPS = [
