@@ -1,3 +1,4 @@
+import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
@@ -6,6 +7,7 @@ import { configManager, type readExpeditionRules } from "@bibliothecadao/eternum
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { foundSite } from "../../event-feed/feed-reading";
 import { useToldStories } from "../../event-feed/told-stories";
 import { GiftReveal } from "../gifts/gift-reveal";
 import { useIsMatchInFront } from "@/launcher/use-place-view";
@@ -43,8 +45,15 @@ export const DayDone = ({
   const ended = endedDay(rules, now);
   const recap = dayToRecap(rules, now, useOwnActs(player));
   const played = usePlayerDay(player, recap, visiting ? null : realm);
+  const {
+    setup: { store },
+  } = useGame();
+  const plain = useMemo(
+    () => plainStoriesOf(played.stories, (story) => foundSite(story, store)),
+    [played.stories, store],
+  );
   const told = useToldStories(
-    useMemo(() => plainStoriesOf(played.stories), [played.stories]),
+    useMemo(() => plain.map(({ story }) => story), [plain]),
     { toSelf: true },
   );
   const glory = useGloryHeld(realm);
@@ -75,7 +84,10 @@ export const DayDone = ({
       newDay: dayClock(rules, now).day,
       gains: { essence: totals.essence, labor: totals.labor, glory },
       history: played.history,
-      lines: dayLinesOf(told, { level: levelReached(played.stories), questDone: played.questDone, gone }),
+      lines: dayLinesOf(
+        plain.map(({ moment }, index) => ({ moment, line: told[index]! })),
+        { level: levelReached(played.stories), questDone: played.questDone, gone },
+      ),
       onRetry: played.retry,
       onShare,
       onContinue: continueDay,

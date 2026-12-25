@@ -138,20 +138,22 @@ export const dayBest = (stories: readonly DayStory[], reveals: number): DayBest 
   return best ?? { kind: "reveals", count: reveals };
 };
 
-/** A clear: its site, the guard the fight that won it beat, and what it paid. */
-const clearOf = (payout: Record<string, unknown>, stories: readonly DayStory[]) => {
-  const won = stories
+export const guardBeatenAt = (structureId: unknown, stories: readonly DayStory[]): number | undefined =>
+  stories
     .filter(
       ({ story, storyPayload }) =>
-        story === "BattleEvent" && String(fightSidesOf(storyPayload).guardId) === String(payout.site_id),
+        story === "BattleEvent" && String(fightSidesOf(storyPayload).guardId) === String(structureId),
     )
     .map(({ storyPayload }) => battleRecordOf(storyPayload))
-    .find((record) => record.guard.after === 0);
+    .find((record) => record.guard.after === 0)?.guard.before;
+
+/** A clear: its site, the guard the fight that won it beat, and what it paid. */
+const clearOf = (payout: Record<string, unknown>, stories: readonly DayStory[]) => {
   const reward = someReward(payout.reward);
   return {
     kind: "clear" as const,
     site: siteKindOf(Number(payout.category)),
-    guard: won?.guard.before,
+    guard: guardBeatenAt(payout.site_id, stories),
     paid: reward ? paidOf(reward.resource_type, reward.amount) : null,
   };
 };

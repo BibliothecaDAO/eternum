@@ -7,11 +7,10 @@ import { expect, it } from "vitest";
 import type { ToldStory } from "../../event-feed/told-stories";
 import { dayQuestFace } from "../day/day-quest-face";
 import type { DayLine } from "./day-end-screen";
-import { armiesGone, dayLinesOf, levelReached } from "./day-lines";
+import { armiesGone, dayLinesOf, levelReached, plainStoriesOf } from "./day-lines";
 
 const told = (id: string) => ({ story: { id }, parts: [id] }) as unknown as ToldStory;
 const HUNT = nativeQuestConstants.HUNT;
-const PLAIN = [told("built"), told("raised"), told("explored")];
 const NONE = { level: null, questDone: null, gone: null };
 const army = (troops: number, category = "Knight") =>
   ({ troops: { count: BigInt(troops) * RESOURCE_PRECISION_BIGINT, category, tier: "T1" } }) as never;
@@ -22,25 +21,83 @@ const saidOf = (lines: readonly DayLine[]) =>
 const upgradeTo = (new_level: number) =>
   ({ story: "StructureLevelUpStory", storyPayload: { new_level } }) as unknown as ProcessedStoryEvent;
 
-it("tells the castle, the quest and the armies gone on a day with all three", () => {
-  const gone = armiesGone([army(343), army(2_015)]);
-  expect(saidOf(dayLinesOf(PLAIN, { level: RealmLevels.City, questDone: HUNT, gone }))).toEqual([
-    `${words.you} ${words.dayDone.upgradedTo(rankName(RealmLevels.City))}`,
-    `${words.you} ${words.dayDone.finishedQuest}`,
-    words.dayDone.armiesGone(2, 2_358),
+let written = 0n;
+const story = (kind: string, storyPayload: Record<string, unknown> = {}, entity_id = 0) => {
+  const at = written++;
+  const id = `${kind}:${at}`;
+  return {
+    id,
+    event_id: `0:${at}`,
+    tx_hash: `0x${at + 1n}`,
+    story: kind,
+    storyPayload,
+    entity_id,
+  } as unknown as ProcessedStoryEvent;
+};
+const fight = (site: number, guard: number, left: number) =>
+  story("BattleEvent", {
+    attacker_id: 70,
+    defender_id: site,
+    attacker: { player: "0x510", before: "900000000000", after: left > 0 ? "0" : "800000000000" },
+    defender: { player: "0x0", before: `${guard}000000000`, after: `${left}000000000` },
+  });
+const clearedBy = (won: ProcessedStoryEvent) => ({
+  ...story("SitePayout", { site_id: won.storyPayload.defender_id, reward: null }),
+  tx_hash: won.tx_hash,
+});
+const clear = (site: number, guard: number) => {
+  const won = fight(site, guard, 0);
+  return [clearedBy(won), won];
+};
+const newestFirst = (stories: ProcessedStoryEvent[]) => stories.toReversed();
+const kindsOf = (stories: ProcessedStoryEvent[], found = () => false) =>
+  plainStoriesOf(newestFirst(stories), found).map((day) => `${day.moment}: ${day.story.story}`);
+
+it("puts the fight won before the Barracks and the Realm's making, whatever the hour", () => {
+  const firstDay = [
+    story("RealmCreatedStory"),
+    story("BuildingPlacementStory", { change: "Created" }),
+    story("ExplorerCreateStory"),
+    fight(1, 900, 200),
+    ...clear(2, 300),
+  ];
+  expect(kindsOf(firstDay)).toEqual([
+    "fight: SitePayout",
+    "building: BuildingPlacementStory",
+    "realm: RealmCreatedStory",
   ]);
 });
 
-it("keeps the day's plain lines where a best is missing, never more than three", () => {
-  expect(saidOf(dayLinesOf(PLAIN, NONE))).toEqual(["built", "raised", "explored"]);
-  expect(saidOf(dayLinesOf(PLAIN, { ...NONE, questDone: HUNT }))).toEqual([
-    "built",
-    `${words.you} ${words.dayDone.finishedQuest}`,
-    "raised",
+it("tells the day's largest win, and never a lost fight as one", () => {
+  const [day] = plainStoriesOf(newestFirst([...clear(1, 900), ...clear(2, 300), fight(3, 4_000, 100)]), () => false);
+  expect(day!.story.storyPayload.site_id).toBe(1);
+  expect(kindsOf([fight(3, 4_000, 100)])).toEqual(["rest: BattleEvent"]);
+});
+
+it("tells a place found before a building, and land alone after everything", () => {
+  const day = [story("ExplorationReward"), story("BuildingPlacementStory", { change: "Created" })];
+  expect(kindsOf(day, () => true)).toEqual(["found: ExplorationReward", "building: BuildingPlacementStory"]);
+  expect(kindsOf(day)).toEqual(["building: BuildingPlacementStory", "rest: ExplorationReward"]);
+});
+
+it("gives the first three that happened: a new rank, the fight won, the armies gone, the quest, then the rest", () => {
+  const gone = armiesGone([army(343), army(2_015)]);
+  const plain = [
+    { moment: "fight" as const, line: told("cleared") },
+    { moment: "building" as const, line: told("built") },
+    { moment: "realm" as const, line: told("made") },
+  ];
+  const rank = `${words.you} ${words.dayDone.upgradedTo(rankName(RealmLevels.City))}`;
+  const quest = `${words.you} ${words.dayDone.finishedQuest}`;
+  const armies = words.dayDone.armiesGone(2, 2_358);
+  expect(saidOf(dayLinesOf(plain, { level: RealmLevels.City, questDone: HUNT, gone }))).toEqual([
+    rank,
+    "cleared",
+    armies,
   ]);
-  expect(saidOf(dayLinesOf([], { ...NONE, gone: armiesGone([army(1_704)]) }))).toEqual([
-    words.dayDone.armiesGone(1, 1_704),
-  ]);
+  expect(saidOf(dayLinesOf(plain, { ...NONE, questDone: HUNT, gone }))).toEqual(["cleared", armies, quest]);
+  expect(saidOf(dayLinesOf(plain, { ...NONE, questDone: HUNT }))).toEqual(["cleared", quest, "built"]);
+  expect(saidOf(dayLinesOf(plain, NONE))).toEqual(["cleared", "built", "made"]);
 });
 
 it("reads the highest level of the day, and pictures the largest army of those gone", () => {
