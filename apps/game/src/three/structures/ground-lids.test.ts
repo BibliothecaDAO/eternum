@@ -17,12 +17,11 @@ it("covers only the neighbours still in the mist, just under the ground, for the
     lids.mesh.getMatrixAt(index, placed);
     return new Vector3().setFromMatrixPosition(placed);
   });
-  expect(places.map(({ x, z }) => [Number(x.toFixed(2)), Number(z.toFixed(2))])).toEqual([
-    [6.73, 7],
-    [5.87, 8.5],
-    [5.87, 5.5],
+  expect(places.map(({ x, y, z }) => [x, y, z].map((along) => Number(along.toFixed(2))))).toEqual([
+    [6.73, -0.01, 7],
+    [5.87, -0.01, 8.5],
+    [5.87, -0.01, 5.5],
   ]);
-  expect(places.every(({ y }) => y < 0)).toBe(true);
   expect(lids.mesh.visible).toBe(true);
 
   lids.step(0.4);
