@@ -176,7 +176,7 @@ export class WorldmapCombatPresentation {
     });
   }
 
-  private lossOf({ id, position }: FightSide, { before, after }: BattleSideCount): FightLoss | undefined {
+  private lossOf({ id, position, falls }: FightSide, { before, after }: BattleSideCount): FightLoss | undefined {
     const { troopNumbers } = this.deps;
     const overTheHex = { mine: false, at: position.clone().setY(position.y + TROOP_NUMBER_HEIGHT) };
     const told = troopNumbers?.fightTells(
@@ -184,7 +184,7 @@ export class WorldmapCombatPresentation {
       divideByPrecision(before) - divideByPrecision(after),
       troopNumbers.placeOf(id) ?? overTheHex,
     );
-    return told && releasingFigures(told, takeFightHold(id));
+    return told && releasingFigures(told, takeFightHold(id), falls);
   }
 
   private expectDefeat({ id, falls }: FightSide): Defeat | undefined {
@@ -231,10 +231,10 @@ export class WorldmapCombatPresentation {
   }
 }
 
-const releasingFigures = (told: FightLoss, release: () => void): FightLoss => ({
+const releasingFigures = (told: FightLoss, release: () => void, falls: boolean): FightLoss => ({
   blow: () => {
     told.blow();
-    release();
+    if (!falls) release();
   },
   over: () => {
     told.over();
