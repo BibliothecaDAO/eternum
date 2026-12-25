@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 
 import { useFramePart } from "@/hooks/use-frame-part";
 import type { UiPageSize } from "@/three/ui/parts/page";
+import { COMPUTER_BAR } from "@/three/ui/parts/place-bar";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { button, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
 import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
@@ -30,7 +31,7 @@ const GAP = 8;
 const SCROLLBAR_ROOM = 14;
 
 const IN_LAUNCHER = { width: 340, height: 440, right: 16 } as const;
-const BAR_ROOM = { width: 696, height: 118, air: 12 } as const;
+const BAR_AIR = 12;
 
 export const ChatStand = createContext<{ place: "launcher" | "match"; docked: boolean; called: number }>({
   place: "launcher",
@@ -77,9 +78,9 @@ const LauncherDockedChat = ({ content }: { content: ChatContent }) => {
 export const useAtLowerRight = (draw: (width: number) => UiBox): void =>
   usePlaceNotice((page) => {
     const { width, right } = IN_LAUNCHER;
-    const { foot, height: barHeight } = { foot: placeMeasures(false).foot, height: BAR_ROOM.height };
-    const besideBar = (page.width - BAR_ROOM.width) / 2 - BAR_ROOM.air >= width + right;
-    const clear = besideBar ? foot : foot + barHeight + BAR_ROOM.air;
+    const { foot } = placeMeasures(false);
+    const besideBar = (page.width - COMPUTER_BAR.width) / 2 - BAR_AIR >= width + right;
+    const clear = besideBar ? foot : foot + COMPUTER_BAR.height + BAR_AIR;
     return stack(
       [
         column([draw(width)], {

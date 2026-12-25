@@ -1,6 +1,7 @@
 import { RealmLevels } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 import { isRealmModelPath } from "@/three/constants/scene-constants";
+import { homeLand } from "@/three/launcher/home";
 import { kingdomLand } from "@/three/launcher/kingdom";
 import { BASE_REALM_KIT_LEVELS, baseRealmKitBlueprintAt, baseRealmKitPath } from "./base-realm-kit";
 import type { RealmKitBlueprint } from "./realm-kit-primitives";
@@ -20,8 +21,12 @@ const worn = ({ whole }: RealmKitBlueprint) => ({
   }).length,
 });
 
-it("dresses Home's castle for Home: a small banner each side of the gate, no floor, no smoke", () => {
-  const castle = kingdomLand().pieces.find(({ order }) => order !== undefined)!;
+it.each([
+  ["Home on a computer", () => homeLand("desktop")],
+  ["Home on a phone", () => homeLand("phone")],
+  ["the kingdom", () => kingdomLand()],
+])("dresses the castle of %s: a small banner each side of the gate, no floor, no smoke", (_, land) => {
+  const castle = land().pieces.find(({ order }) => order !== undefined)!;
   expect(isRealmModelPath(castle.path)).toBe(true);
   expect(worn(baseRealmKitBlueprintAt(castle.path)!)).toEqual({
     banners: [

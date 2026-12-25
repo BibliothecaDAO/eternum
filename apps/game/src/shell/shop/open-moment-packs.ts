@@ -1,5 +1,6 @@
 import {
   BOON_PACK_MODELS,
+  boonPackClaim,
   isFirstPurchaseGiftReceived,
   isPackForSale,
   isShopPackId,
@@ -32,10 +33,11 @@ const REREAD_MS = 60_000;
 export interface MomentOffers {
   readonly open: readonly MomentPack[];
   readonly closed: readonly MomentPack[];
+  readonly openings: readonly string[];
   readonly owesGift: boolean;
 }
 
-export const NEWCOMER_OFFERS: MomentOffers = { open: [], closed: MOMENT_PACKS, owesGift: true };
+export const NEWCOMER_OFFERS: MomentOffers = { open: [], closed: MOMENT_PACKS, openings: [], owesGift: true };
 
 export const useMomentOffers = (game: ShopGameRef | null) => {
   const reader = useRealmsPlayer();
@@ -76,8 +78,17 @@ const readMomentOffers = async (
   const claimed = packClaimsIn(store, gameId, account);
   const packsIn = (state: "open" | "closed") =>
     MOMENT_PACKS.filter((packId) => shopOfferState(packId, standing, claimed).state === state);
-  return { open: packsIn("open"), closed: packsIn("closed"), owesGift: !isFirstPurchaseGiftReceived(store, account) };
+  const open = packsIn("open");
+  return {
+    open,
+    closed: packsIn("closed"),
+    openings: open.map((packId) => [chainId, gameId, openingOf(packId, standing.boonDay)].join(":")),
+    owesGift: !isFirstPurchaseGiftReceived(store, account),
+  };
 };
+
+const openingOf = (packId: MomentPack, boonDay: number | null): string =>
+  packId === "Boon" && boonDay !== null ? boonPackClaim(packId, boonDay) : packId;
 
 const storeOf = (
   snapshots: readonly HeraldGameSnapshot[],

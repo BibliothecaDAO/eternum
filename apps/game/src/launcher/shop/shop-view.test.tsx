@@ -435,15 +435,16 @@ it.each<[string, Partial<MomentRows>, string[]]>([
   expect(boon?.textContent?.includes(words.shop.closesWithBoon) ?? false).toBe(opened.includes("Boon"));
 });
 
-const ShopDoor = () => (
+const ShopDoor = ({ gameId }: { gameId: number }) => (
   <output
-    data-marked={useHasNewOffer(LIVE_GAME as unknown as DirectoryGame)}
-    data-read={useMomentOffers(GAME).data !== undefined}
+    data-marked={useHasNewOffer({ ...LIVE_GAME, game_id: gameId } as unknown as DirectoryGame)}
+    data-read={useMomentOffers({ ...GAME, gameId }).data !== undefined}
   />
 );
 const isShopMarked = async (moments: Partial<MomentRows>) => {
   playerWith(moments);
-  const { page, leave } = await openLauncherPage({ "/": <ShopDoor /> }, { at: "/", land: false });
+  const door = <ShopDoor gameId={moments.gameId ?? GAME.gameId} />;
+  const { page, leave } = await openLauncherPage({ "/": door }, { at: "/", land: false });
   await settled(() => expect(page.querySelector("[data-read=true]")).not.toBeNull());
   const marked = page.querySelector<HTMLElement>("[data-marked]")!.dataset.marked === "true";
   await leave();
@@ -465,6 +466,14 @@ it("marks the Shop from the moment a pack opens until the player has seen it the
   expect(await isShopMarked({ ...city, bossBeaten: true })).toBe(true);
   player.account = "0xb2";
   expect(await isShopMarked(city)).toBe(true);
+});
+
+it("marks the Shop again for the pack of a later Boon day, and for the same pack in the next season's game", async () => {
+  const boon = { boonDays: EVERY_DAY };
+  await lookIntoTheShop(boon, "Boon");
+  expect(await isShopMarked(boon)).toBe(false);
+  expect(await isShopMarked({ ...boon, startsAt: Math.floor(Date.now() / 1000) - 3 * DAY })).toBe(true);
+  expect(await isShopMarked({ ...boon, gameId: GAME.gameId + 1 })).toBe(true);
 });
 
 it.each<[string, Partial<MomentRows>]>([

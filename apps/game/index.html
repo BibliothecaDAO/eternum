@@ -46,7 +46,6 @@
     <meta name="twitter:image" content="%LINK_PREVIEW%" />
     <link rel="preload" href="/fonts/realms-titling-bold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/exo-2.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" as="image" href="/images/launcher/bar.webp" fetchpriority="high" />
     <style>
       /* brand: written from apps/game/src/tokens.ts by apps/game/scripts/build-brand-surfaces.ts */
       :root {
@@ -70,6 +69,14 @@
         --shade: #000000;
         --mist-ground: #1c0e38;
         --mist-sky: linear-gradient(#2c1754, #45277a 38%, #2f1a5a 66%, #170b30);
+        --bar-height: 52px;
+        --bar-margin: 16px;
+        --bar-slice: 37;
+        --bar-rim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='192' height='84'><g style='filter:drop-shadow(0 5px 5px rgba(4,2,12,.75))'><polygon points='22.25,14.2 169.75,14.2 177.8,22.25 177.8,61.75 169.75,69.8 22.25,69.8 14.2,61.75 14.2,22.25' fill='%23140a05'/><linearGradient id='r1' x2='0' y2='1'><stop offset='0' stop-color='%23ffe9ad'/><stop offset='0.16' stop-color='%23e9b24c'/><stop offset='0.5' stop-color='%23a8661b'/><stop offset='0.8' stop-color='%237a430f'/><stop offset='1' stop-color='%23e0a03c'/></linearGradient><polygon points='23,16 169,16 176,23 176,61 169,68 23,68 16,61 16,23' fill='url(%23r1)'/><linearGradient id='r2' x2='0' y2='1'><stop offset='0' stop-color='%236b3b0d'/><stop offset='0.6' stop-color='%23d1963a'/><stop offset='1' stop-color='%23ffe3a0'/></linearGradient><polygon points='23.55,17.32 168.45,17.32 174.68,23.55 174.68,60.45 168.45,66.68 23.55,66.68 17.32,60.45 17.32,23.55' fill='url(%23r2)'/><polygon points='23.99,18.4 168.01,18.4 173.6,23.99 173.6,60.01 168.01,65.6 23.99,65.6 18.4,60.01 18.4,23.99' fill='%23120a0a'/></g></svg>");
+        --bar-face: 3.8px;
+        --bar-face-cut: 4.77px;
+        --bar-line-in: 3.2px;
+        --bar-line-cut: 2.9px;
         --bar-well: linear-gradient(#221e2c, #0d0a15);
         --bar-fill: linear-gradient(#b98bff, #8a4df0 30%, #5a22b8 70%, #8f4ff2);
         --bar-line: rgba(230, 207, 255, 0.55);
@@ -354,23 +361,23 @@
         --boot-percent: calc(var(--boot-shown) * 100);
         position: relative;
         width: 100%;
-        height: 52px;
-        font: 700 20px/52px var(--face-body);
+        height: var(--bar-height);
+        font: 700 20px / var(--bar-height) var(--face-body);
         transition: --boot-shown 250ms ease-out;
       }
 
       #boot-shell i::before {
         content: "";
         position: absolute;
-        inset: -16px;
-        border: 40px solid transparent;
-        border-image: url("/images/launcher/bar.webp") 80 / 40px stretch;
+        inset: calc(var(--bar-margin) * -1);
+        border: calc(var(--bar-slice) * 1px) solid transparent;
+        border-image: var(--bar-rim) var(--bar-slice) / calc(var(--bar-slice) * 1px) stretch;
       }
 
       #boot-shell b {
-        --cut: 5px;
+        --cut: var(--bar-face-cut);
         position: absolute;
-        inset: 3.4px;
+        inset: var(--bar-face);
         background: var(--bar-well);
         clip-path: polygon(
           var(--cut) 0,
@@ -394,8 +401,8 @@
       }
 
       #boot-shell b::after {
-        --in: 3px;
-        --turn: calc(var(--in) + 4px);
+        --in: var(--bar-line-in);
+        --turn: calc(var(--in) + var(--bar-line-cut));
         content: "";
         position: absolute;
         inset: 0;

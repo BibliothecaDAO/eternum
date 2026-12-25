@@ -52,8 +52,8 @@ it from here.
    the playtest's `hud-layout` step fails a HUD part drawn over another. A notice over the map stands long enough to
    read, then goes by itself. An army's loss has none: the map shows it fall and its count reach 0, its place in the row
    turns to Deploy, and the Feed keeps it. Pages outside a match, such as Results, are left by their own buttons
-   (`placeFrame`, `src/launcher/place-frame.ts`). Not yet: Frontier's day turn. A summary that is shown covers the map
-   and takes every press until Continue, which Back presses too
+   (`placeUnderHead`, `src/launcher/place-frame.ts`). Not yet: Frontier's day turn. A summary that is shown covers the
+   map and takes every press until Continue, which Back presses too
    (`src/ui/features/frontier/rollover/day-end-screen.ts:46`, `src/hooks/store/use-day-end-store.ts:115`), and the day's
    turn then brings the camera onto the realm's new site, with or without a summary
    (`src/ui/features/world/components/expeditions/expedition-rollover.tsx:75`). The playtest's `lab-day-*` and

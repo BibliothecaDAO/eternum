@@ -13,7 +13,7 @@ interface Size {
   height: number;
 }
 type Pen = CanvasRenderingContext2D;
-type Stops = readonly (readonly [at: number, color: string])[];
+export type Stops = readonly (readonly [at: number, color: string])[];
 
 const CORNER = { share: 0.13, least: 5, most: 16 } as const;
 const RIM = { share: 0.042, least: 2.4, most: 6, inner: 0.55 } as const;
@@ -21,7 +21,7 @@ const FACE_IN = 1.4;
 const LINE = { in: 4.6, over: 26, width: 1 } as const;
 const OUTLINE = { out: 1.8, color: "#140a05" } as const;
 const CUT_BY_INSET = 0.586;
-const SHADOW = { down: 5, blur: 10, color: "rgba(4,2,12,.75)" } as const;
+export const TILE_SHADOW = { down: 5, blur: 10, color: "rgba(4,2,12,.75)" } as const;
 const GLOW = { over: 40, out: 3, blur: 20, color: "rgb(122,53,255)" } as const;
 const MARGIN = { usual: 16, lit: 28 } as const;
 const SLICED_MOST = 240;
@@ -103,18 +103,34 @@ export const tileDrawnSize = (tile: UiTile, { width, height }: Size): Size =>
 
 export const tileSlice = (tile: UiTile, side: number): number => tileMargin(tile) + Math.min(side, SLICED_MOST) * SLICE;
 
-function tilePath(pen: Pen, { width, height }: Size, inset = 0): void {
-  const cut = Math.max(1, tileCorner({ width, height }) - inset * CUT_BY_INSET);
-  const [left, top, right, foot] = [inset, inset, width - inset, height - inset];
+export const tileCut = (size: Size, inset: number): number => Math.max(1, tileCorner(size) - inset * CUT_BY_INSET);
+export const tileInsets = (size: Size) => ({ face: tileRim(size) + FACE_IN, line: tileRim(size) + LINE.in });
+
+export const tileOutline = (size: Size, inset: number): readonly (readonly [x: number, y: number])[] => {
+  const cut = tileCut(size, inset);
+  const [left, top, right, foot] = [inset, inset, size.width - inset, size.height - inset];
+  return [
+    [left + cut, top],
+    [right - cut, top],
+    [right, top + cut],
+    [right, foot - cut],
+    [right - cut, foot],
+    [left + cut, foot],
+    [left, foot - cut],
+    [left, top + cut],
+  ];
+};
+
+export const tileRimLayers = (size: Size): readonly (readonly [inset: number, fill: string | Stops])[] => [
+  [-OUTLINE.out, OUTLINE.color],
+  [0, RIM_OUTSIDE],
+  [tileRim(size) * RIM.inner, RIM_INSIDE],
+  [tileRim(size), RIM_FOOT],
+];
+
+function tilePath(pen: Pen, size: Size, inset = 0): void {
   pen.beginPath();
-  pen.moveTo(left + cut, top);
-  pen.lineTo(right - cut, top);
-  pen.lineTo(right, top + cut);
-  pen.lineTo(right, foot - cut);
-  pen.lineTo(right - cut, foot);
-  pen.lineTo(left + cut, foot);
-  pen.lineTo(left, foot - cut);
-  pen.lineTo(left, top + cut);
+  for (const [x, y] of tileOutline(size, inset)) pen.lineTo(x, y);
   pen.closePath();
 }
 
@@ -171,16 +187,17 @@ const shadowed = (pen: Pen, scale: number, shadow: { down: number; blur: number;
   pen.shadowOffsetY = shadow.down * scale;
 };
 
-const drawRim = (pen: Pen, size: Size, rim: number, scale: number, state: TileDrawn["state"]): void => {
+const drawRim = (pen: Pen, size: Size, scale: number, state: TileDrawn["state"]): void => {
+  const metal = tileRimLayers(size).map(
+    ([inset, fill]) => [inset, typeof fill === "string" ? fill : downward(pen, size.height, fill)] as const,
+  );
   const layers = [
-    [-OUTLINE.out, OUTLINE.color],
-    [0, downward(pen, size.height, RIM_OUTSIDE)],
-    [rim * RIM.inner, downward(pen, size.height, RIM_INSIDE)],
+    ...metal.slice(0, -1),
     [0, state === "mask" ? undefined : RIM_OVER[state]],
-    [rim, RIM_FOOT],
+    ...metal.slice(-1),
   ] as const;
   pen.save();
-  if (state !== "pressed") shadowed(pen, scale, SHADOW);
+  if (state !== "pressed") shadowed(pen, scale, TILE_SHADOW);
   for (const [inset, fill] of layers) {
     if (!fill) continue;
     tilePath(pen, size, inset);
@@ -216,18 +233,17 @@ const drawLight = (pen: Pen, size: Size, scale: number): void => {
 
 export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, stone: CanvasImageSource): void {
   const { face, state, crossed } = tile;
-  const rim = tileRim(size);
-  const faceIn = rim + FACE_IN;
+  const insets = tileInsets(size);
   const margin = tileMargin(tile);
   const isLit = face === "violet" && state !== "off";
   pen.scale(scale, scale);
   pen.translate(margin, margin);
-  if (state === "mask") return drawMask(pen, size, faceIn);
+  if (state === "mask") return drawMask(pen, size, insets.face);
   if (face === "light") return drawLight(pen, size, scale);
   if (isLit && shorter(size) > GLOW.over) drawGlow(pen, size, scale, GLOWS[state] ?? 1);
   if (state === "pressed") pen.translate(0, PRESSED_DOWN);
-  drawRim(pen, size, rim, scale, state);
-  tilePath(pen, size, faceIn);
+  drawRim(pen, size, scale, state);
+  tilePath(pen, size, insets.face);
   const overs = [
     state === "off" && UNDER_OFF,
     downward(pen, size.height, COLOURED.includes(face) ? SHEEN_ON_COLOUR : SHEEN),
@@ -240,7 +256,7 @@ export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, s
   }
   if (isLit) footGlow(pen, size);
   if (shorter(size) > LINE.over) {
-    tilePath(pen, size, rim + LINE.in);
+    tilePath(pen, size, insets.line);
     pen.lineWidth = LINE.width;
     pen.strokeStyle = isLit ? TILE_LINES.lit : TILE_LINES.usual;
     pen.stroke();

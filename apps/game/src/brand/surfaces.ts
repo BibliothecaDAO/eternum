@@ -1,6 +1,7 @@
-import { TILE_LINES, VIOLET } from "@/three/ui/ui-tile-pen";
-import { FONT_FACES, FONTS, MIST_COLORS, SHELL_COLORS } from "@/tokens";
+import { FONT_FACES, FONTS, SHELL_COLORS } from "@/tokens";
 import { AGE_LOCKUP, REALMS_MARK } from "@/ui/design-system/icon-meaning";
+
+import { loadingBar } from "./loading-bar";
 
 /**
  * The brand's surfaces that cannot import the token file: static pages served before or without the app, the docs
@@ -77,7 +78,7 @@ const cssBlock = (surface: Extract<Surface, { kind: "css" }>, indent: string) =>
     START,
     ":root {",
     ...(surface.colors === "own" ? [] : Object.entries(SHELL_COLORS).map(([name, hex]) => `  --${name}: ${hex};`)),
-    ...(surface.loading ? Object.entries(loadingColours()).map(([name, colour]) => `  --${name}: ${colour};`) : []),
+    ...(surface.loading ? Object.entries(loadingBar()).map(([name, colour]) => `  --${name}: ${colour};`) : []),
     ...surface.faces.map((face) => `  --face-${face}: ${FONTS[face]};`),
     "}",
     ...surface.faces.flatMap((face) => fontFaceRules(face, surface.fonts ?? "/fonts/")),
@@ -85,16 +86,6 @@ const cssBlock = (surface: Extract<Surface, { kind: "css" }>, indent: string) =>
   ];
   return lines.join(`\n${indent}`);
 };
-
-const loadingColours = () => ({
-  "mist-ground": MIST_COLORS.ground,
-  "mist-sky": gradient(MIST_COLORS.sky),
-  "bar-well": gradient(MIST_COLORS.well),
-  "bar-fill": gradient(VIOLET.map(([at, colour]) => (at % 1 === 0 ? colour : `${colour} ${at * 100}%`))),
-  "bar-line": TILE_LINES.lit,
-});
-
-const gradient = (stops: readonly string[]) => `linear-gradient(${stops.join(", ")})`;
 
 const fontFaceRules = (face: Face, base: string) =>
   FONT_FACES.filter((font) => font.fontFamily === `"${familyOf(face)}"`).flatMap((font) => [

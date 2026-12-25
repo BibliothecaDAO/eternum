@@ -24,13 +24,13 @@ export const useHasNewOffer = (game: DirectoryGame | null): boolean => {
   const player = useRealmsPlayer().data;
   const { data } = useMomentOffers(game && isOpenSeason(game) ? gameRefOf(game) : null);
   const seen = useSeenBy(player) ?? [];
-  return data?.open.some((packId) => !seen.includes(packId)) ?? false;
+  return data?.openings.some((opening) => !seen.includes(opening)) ?? false;
 };
 
 export const useSeesOffers = (offers: MomentOffers | undefined): void => {
   const player = useRealmsPlayer().data;
   useEffect(() => {
     if (!player || !offers) return;
-    useSeenOffers.setState(({ byPlayer }) => ({ byPlayer: { ...byPlayer, [player]: offers.open } }));
+    useSeenOffers.setState(({ byPlayer }) => ({ byPlayer: { ...byPlayer, [player]: offers.openings } }));
   }, [player, offers]);
 };

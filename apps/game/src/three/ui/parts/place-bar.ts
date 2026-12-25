@@ -67,6 +67,7 @@ const measuresAt = ({ width, phone }: PlaceBarScreen) => {
 type Measures = ReturnType<typeof measuresAt>;
 
 const barWidthOf = ({ door, play, gap }: Measures): number => play.width + 4 * (door.width + gap);
+export const COMPUTER_BAR = { width: barWidthOf(DESKTOP), height: DESKTOP.play.height };
 
 const doorElement = (
   { word, href, count, news }: Omit<PlaceDoor, "iconUrl">,

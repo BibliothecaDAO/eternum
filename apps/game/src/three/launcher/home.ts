@@ -132,7 +132,7 @@ const castleIsle = (stage: Stage, castle: Spot, reach: number): void => {
 
 const spotOf = ([x, z]: readonly [number, number, number]): Spot => [x, z];
 
-const homeLand = (name: SizeName): LandSet => {
+export const homeLand = (name: SizeName): LandSet => {
   const { castle: size, spire: spireSize, tower, troops, court, stands } = SIZES[name];
   const isles = HOME_ISLES[name];
   const castle = spotOf(isles.castle);
