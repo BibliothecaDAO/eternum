@@ -1,3 +1,4 @@
+import { holdFightFigures } from "@/three/combat/fight-hold";
 import { type SentCommand, untilApplied } from "@/sync/action-outcome";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import type { BuildingType } from "@bibliothecadao/types";
@@ -98,14 +99,23 @@ export const sendOnce = async <S extends Subject>(
 ): Promise<string | null> => {
   const hold = take(idOf(subject, key), what);
   if (!hold) return null;
+  const figures = holdFiguresOf(subject, key, what);
   let applied = false;
   try {
     const transactionHash = await untilApplied(send());
     applied = true;
+    figures?.chainSettled();
     return transactionHash;
   } finally {
+    if (!applied) figures?.letGo();
     free(hold, applied);
   }
+};
+
+const holdFiguresOf = <S extends Subject>(subject: S, army: Key, what: InFlight[S]) => {
+  if (subject !== "army") return undefined;
+  const { order, target } = what as InFlight["army"];
+  return order === "attack" ? holdFightFigures([Number(army), target]) : undefined;
 };
 
 export const holdOnce = async <S extends Subject, T>(
