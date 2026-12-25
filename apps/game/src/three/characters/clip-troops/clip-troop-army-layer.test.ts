@@ -288,8 +288,8 @@ describe("the clip troop army layer", () => {
       await Promise.resolve();
     }
     const fighter = layer.fighter(1, new Vector3(4, 0, 0), false)!;
-    expect(fighter.timing).toMatchObject({ reach: "melee", hitSeconds: 1 });
-    expect(fighter.timing.strikes).toEqual([{ clip: "attack", blowAt: expect.closeTo(0.15, 2), seconds: 1 }]);
+    expect(fighter.timing()).toMatchObject({ reach: "melee", hitSeconds: 1 });
+    expect(fighter.timing().strikes).toEqual([{ clip: "attack", blowAt: expect.closeTo(0.15, 2), seconds: 1 }]);
     const bodyX = () => Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x);
     fighter.strike("attack", 1);
     layer.update(0.3);
@@ -324,8 +324,11 @@ describe("the clip troop army layer", () => {
     };
     expect(layer.stepsFromRest().size).toBe(0);
 
+    layer.sync([army(1, "idle", -2), army(2, "idle", 4)]);
     const fighter = layer.fighter(1, new Vector3(4, 0, 0), false)!;
-    const walk = fighter.timing.walksUp!;
+    expect(fighter.timing().walksUp!.way).toBeCloseTo(5.12);
+    show("idle");
+    const walk = fighter.timing().walksUp!;
     expect(walk).toMatchObject({ clip: "walk", way: expect.closeTo(3.12), seconds: expect.closeTo(0.8) });
     fighter.faces();
     fighter.walkUp(walk);

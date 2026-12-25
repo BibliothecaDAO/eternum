@@ -187,7 +187,7 @@ export function fightOutcome(attacker: BattleSideCount, defender: BattleSideCoun
 }
 
 export interface Fighter {
-  readonly timing: FighterTiming;
+  timing: () => FighterTiming;
   faces(): void;
   walkUp(walk: WalkUp): void;
   strike(clip: string, rate: number): void;
@@ -216,7 +216,11 @@ export class FightPlayer {
     outcome: FightOutcome,
     random: () => number = Math.random,
   ) {
-    this.plan = planFight({ attacker: fighters.attacker.timing, defender: fighters.defender.timing }, outcome, random);
+    this.plan = planFight(
+      { attacker: fighters.attacker.timing(), defender: fighters.defender.timing() },
+      outcome,
+      random,
+    );
     this.beats = (["attacker", "defender"] as const)
       .flatMap((side) => beatsOf(this.plan[side], fighters[side]))
       .sort((a, b) => a.at - b.at);

@@ -19,7 +19,7 @@ const KNIGHT_TIMING: FighterTiming = {
 
 function recordingFighter(name: string, played: string[], timing = KNIGHT_TIMING): Fighter {
   return {
-    timing,
+    timing: () => timing,
     faces: () => {},
     walkUp: () => played.push(`${name} walks up`),
     walkHome: () => played.push(`${name} walks home`),

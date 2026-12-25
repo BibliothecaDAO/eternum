@@ -19,11 +19,11 @@ export function clipTroopFighter(
     actor.setPlaybackRate(rate);
   };
   return {
-    timing: {
+    timing: () => ({
       reach: troopReach(category),
       walksUp: walkUpTo(actor.object.position, foe, walksUp),
       ...actor.fightTiming,
-    },
+    }),
     faces,
     walkUp: (walk) => actor.walkInFight(walk, goToFoe),
     walkHome: (walk) => actor.walkInFight(walk, goHome),
@@ -41,7 +41,7 @@ export function clipTroopFighter(
 
 export function riggedBeastFighter(actor: RiggedBeastActor, reach: Reach, foe: Readonly<Vector3>): Fighter {
   return {
-    timing: { reach, walksUp: walkUpTo(actor.position, foe, actor.ownPace), ...actor.fightTiming },
+    timing: () => ({ reach, walksUp: walkUpTo(actor.position, foe, actor.ownPace), ...actor.fightTiming }),
     faces: () => actor.facesInFight(foe),
     walkUp: (walk) => actor.walkInFight(walk, goToFoe),
     walkHome: (walk) => actor.walkInFight(walk, goHome),

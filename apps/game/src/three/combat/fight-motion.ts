@@ -39,6 +39,7 @@ export class FightMotion {
 
   turnFrom(heading: number, seconds: number): void {
     this.heading = shortestTurn(heading + this.heading);
+    this.place();
     this.go([{ heading: 0, seconds }]);
   }
 

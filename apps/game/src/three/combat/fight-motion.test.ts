@@ -1,4 +1,4 @@
-import { Group } from "three";
+import { Group, Vector3 } from "three";
 import { expect, it, vi } from "vitest";
 
 import { FightMotion } from "./fight-motion";
@@ -47,6 +47,18 @@ it("goes its steps one after the other at an even pace, tells when it has arrive
   expect(forward()).toBeCloseTo(0);
   expect(body.quaternion.y).toBeCloseTo(0);
   expect(figure.position.toArray()).toEqual([3, 0, 4]);
+});
+
+it("still shows the heading it had the moment its figure is turned, then comes round", () => {
+  const { figure, motion, playedFor } = standing();
+  const shown = () => figure.children[0].getWorldDirection(new Vector3()).x;
+  figure.rotation.y = Math.PI / 2;
+  const before = shown();
+  figure.rotation.y = -Math.PI / 2;
+  motion.turnFrom(Math.PI, 0.1);
+  expect(shown()).toBeCloseTo(before);
+  playedFor(0.2);
+  expect(shown()).toBeCloseTo(-before);
 });
 
 it("drops the steps left when it leaves, and is soon back in its place", () => {

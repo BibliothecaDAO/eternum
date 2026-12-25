@@ -45,7 +45,7 @@ const longBeast: FighterTiming = {
 const first = () => 0;
 
 const silent = (timing: FighterTiming): Fighter => ({
-  timing,
+  timing: () => timing,
   faces: () => {},
   walkUp: () => {},
   walkHome: () => {},
@@ -179,7 +179,7 @@ describe("a fight's choreography", () => {
   it("plays each side's beats on its fighter in their order as the fight's clock runs, and lets each go in its turn", () => {
     const played: string[] = [];
     const fighter = (name: string, timing: FighterTiming): Fighter => ({
-      timing,
+      timing: () => timing,
       faces: () => played.push(`${name} faces`),
       walkUp: () => played.push(`${name} walks up`),
       walkHome: () => played.push(`${name} walks home`),

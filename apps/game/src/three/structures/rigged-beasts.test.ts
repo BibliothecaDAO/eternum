@@ -327,8 +327,8 @@ describe("rigged Frontier beasts runtime", () => {
     });
     const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
     const fighter = layer.fighter(1, new Vector3(0, 0, 4), false)!;
-    expect(fighter.timing).toMatchObject({ reach: "melee", walksUp: null });
-    expect(fighter.timing.strikes.map(({ clip, blowAt }) => [clip, blowAt])).toEqual([
+    expect(fighter.timing()).toMatchObject({ reach: "melee", walksUp: null });
+    expect(fighter.timing().strikes.map(({ clip, blowAt }) => [clip, blowAt])).toEqual([
       ["attack", 0.97],
       ["attack_2", 1.5],
       ["attack_3", 2.73],

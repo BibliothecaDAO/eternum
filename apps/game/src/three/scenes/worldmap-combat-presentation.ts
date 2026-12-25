@@ -234,7 +234,7 @@ export class WorldmapCombatPresentation {
 
   private fighterOf(side: FightSide, foe: FightSide): Fighter | undefined {
     const drawn = this.drawnFighterOf(side, foe);
-    if (drawn?.timing.reach !== "melee") return drawn;
+    if (drawn?.timing().reach !== "melee") return drawn;
     return {
       ...drawn,
       strikeLands: (strike) => {
@@ -276,13 +276,13 @@ const toldOnTheMap = (
 });
 
 const standIn = ({ army }: Pick<FightSide, "army">): Fighter => ({
-  timing: {
+  timing: () => ({
     reach: army ? troopReach(army.category) : "melee",
     walksUp: null,
     strikes: [],
     hitSeconds: 0,
     fallLiesAt: 0,
-  },
+  }),
   faces: () => {},
   walkUp: () => {},
   walkHome: () => {},
