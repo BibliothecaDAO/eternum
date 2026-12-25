@@ -107,6 +107,19 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect({ width: told.width, height: told.height }).toEqual({ width: drawn.width, height: drawn.height });
   });
 
+  it("tells where two crowded counts were slid to, not where their armies stand", () => {
+    const armies = layer.createScope("army");
+    armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
+    armies.setLabel({ entityId: 3, position: new Vector3(0.3, 0, 0), plate: { ...army, relation: "own" } });
+    frame();
+    const told = nonEmpty(layer.platesOnScreen());
+    expect(told).toHaveLength(2);
+    for (const id of ["army:2", "army:3"]) {
+      const drawn = boxOf(id);
+      expect(told.some(({ x, y }) => Math.abs(x - drawn.x) <= 1 && Math.abs(y - drawn.y) <= 1)).toBe(true);
+    }
+  });
+
   it("stands a key under the army it is for, until the key goes or a fight stands on the map", () => {
     const armies = layer.createScope("army");
     armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
@@ -514,6 +527,25 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
       (each) => each.contains(askedKey()) && each !== askedKey(),
     );
     expect(nonEmpty(surfaces).filter(({ style }) => style.pointerEvents === "auto")).toEqual([]);
+    useMapKeyStore.getState().stand(null);
+  });
+
+  it("stands a key clear of the interface's side columns", () => {
+    layer
+      .createScope("army")
+      .setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
+    useMapKeyStore.getState().stand({ armyId: 2, piece: keyPiece() });
+    frame();
+    const [x, y] = [keyAt("left"), keyAt("top")];
+    const rail = document.createElement("aside");
+    Object.entries(HUD_COLUMN_MARK).forEach(([name, value]) => rail.setAttribute(name, value));
+    rail.getBoundingClientRect = () =>
+      ({ x, y, width: 116, height: 36, left: x, right: x + 116, top: y, bottom: y + 36 }) as DOMRect;
+    document.body.append(rail);
+    layer.placeOrderLine(null);
+    const [left, top] = [keyAt("left"), keyAt("top")];
+    expect(left + 116 <= x || left >= x + 116 || top + 36 <= y || top >= y + 36).toBe(true);
+    rail.remove();
     useMapKeyStore.getState().stand(null);
   });
 

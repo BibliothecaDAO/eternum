@@ -259,12 +259,16 @@ export class MapPlateLayer {
   }
 
   public platesOnScreen(): Rect[] {
-    if (!this.drawnSize) return [];
-    const { width: pageWidth, height: pageHeight } = this.drawnSize;
-    return this.onScreen(pageWidth, pageHeight).map(({ entry, x, y }) => {
-      const { width, height } = this.faceOf(entry, "token").size;
-      return { x: x - width / 2, y: y - height, width, height };
+    return [...this.entries.values()].flatMap((entry) => {
+      const spot = this.drawnSpotOf(entry);
+      return spot ? [{ ...spot, ...this.faceOf(entry, this.viewOf(entry)).size }] : [];
     });
+  }
+
+  private drawnSpotOf(entry: PlateEntry): { x: number; y: number } | null {
+    const spot = this.spots.get(entry.key);
+    if (!spot || spot.shape === "none" || (spot.shape === "token" && spot.yields)) return null;
+    return this.stepsAsideForFight(entry, spot) ? null : { x: spot.x, y: spot.y };
   }
 
   public unitsOnScreen(): Rect[] {
@@ -459,10 +463,9 @@ export class MapPlateLayer {
       width,
       height,
       view: (): UiMove | null => {
-        const spot = this.spots.get(key);
-        if (!spot || spot.shape === "none" || (spot.shape === "token" && spot.yields)) return null;
+        const spot = this.drawnSpotOf(entry);
+        if (!spot) return null;
         const { scale } = gameLayers;
-        if (this.stepsAsideForFight(entry, spot)) return null;
         return { x: Math.round(spot.x) / scale, y: Math.round(spot.y) / scale, scale: 1 / scale };
       },
       element: {
@@ -530,7 +533,7 @@ export class MapPlateLayer {
       .filter(({ entry }) => entry.entityId !== fight.ownId && entry.entityId !== fight.foeId)
       .map(({ entry }) => this.standingOn(entry, width, height));
     others.push(...this.unitsWithoutLabel(width, height));
-    const place = placeFoeBlock({ own, foe, ...sizes, others, room, held });
+    const place = placeFoeBlock({ own, foe, ...sizes, others, hud: hudColumnRects(), room, held });
     this.fightAt = { ...place, of };
     this.fightTaken = FIGHT_PIECES.map((name) => ({ ...place[name], ...sizes[name] }));
     const piece = (name: (typeof FIGHT_PIECES)[number]): UiBox => ({
@@ -643,7 +646,7 @@ export class MapPlateLayer {
     height: number,
   ): Rect[] {
     const labelled = units.filter((unit) => unit !== except).map(({ rect }) => rect);
-    return [...labelled, ...this.unitsWithoutLabel(width, height).map(rectOf)];
+    return [...labelled, ...this.unitsWithoutLabel(width, height).map(rectOf), ...hudColumnRects()];
   }
 
   private stepsAsideForFight(entry: PlateEntry, spot: { x: number; y: number }): boolean {
