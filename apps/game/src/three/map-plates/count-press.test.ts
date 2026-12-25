@@ -24,6 +24,7 @@ const STEPS = Array.from(
 );
 const CAMP_TOP = 1.1;
 const FACE = { from: 0.55, halfWidth: 0.2 };
+const ARMY_BODY_FROM = 0.3;
 const ROUNDED_CORNER = 2;
 
 const army = (count: number, relation: "own" | "enemy"): ArmyPlate => ({
@@ -102,9 +103,9 @@ const stand = (things: readonly Thing[], scope: ReturnType<MapPlateLayer["create
   });
 
 describe.each([
-  { page: [360, 740] as const, views: ["bare number", "tag"] },
+  { page: [360, 740] as const, views: ["bare number", "dot", "tag"] },
   { page: [844, 390] as const, views: ["bare number", "dot"] },
-  { page: [390, 844] as const, views: ["bare number", "tag"] },
+  { page: [390, 844] as const, views: ["bare number", "dot", "tag"] },
   { page: [360, 590] as const, views: ["bare number", "dot", "tag"] },
 ])("a press on what tells an army or a camp, on a page of $page", ({ page: [width, height], views }) => {
   let layer: MapPlateLayer;
@@ -145,9 +146,11 @@ describe.each([
         const { col, row } = getHexForWorldPosition(layer.thingHitBy(caster.ray) ?? ground);
         return `${col},${row}`;
       };
+      const say = (fault: string) => faults.push(`${distance.toFixed(1)}: ${fault}`);
       const plates = layer.platesOnScreen();
       plates.forEach((plate) => shapes.add(shapeOf(plate)));
-      const say = (fault: string) => faults.push(`${distance.toFixed(1)}: ${fault}`);
+      const forms = new Set(plates.map(shapeOf));
+      if (things === beside && forms.size > 1) say(`an army beside a camp told as ${[...forms].join(" and ")}`);
       if (plates.length !== shown.length) say(`${plates.length} of ${shown.length} told`);
       shown.slice(0, plates.length).forEach((thing, at) => {
         const plate = plates[at]!;
@@ -163,16 +166,17 @@ describe.each([
         ] as const)
           if (tileAt(x, y) !== own) say(`${own} under its count at ${x.toFixed(0)},${y.toFixed(0)} is ${tileAt(x, y)}`);
         for (const other of shown) {
+          const freeFrom = other.plate.kind === "army" && shapeOf(plate) !== "dot" ? ARMY_BODY_FROM : FACE.from;
           const at3d = getWorldPositionForHex(other.hex);
           const head = onPage(at3d.clone().setY(topOf(other)));
-          const low = onPage(at3d.clone().setY(topOf(other) * FACE.from));
+          const low = onPage(at3d.clone().setY(topOf(other) * freeFrom));
           const side = onPage(at3d.clone().add(new Vector3(FACE.halfWidth, topOf(other), 0))).x - head.x;
           const isFree =
             plate.x >= head.x + side ||
             plate.x + plate.width <= head.x - side ||
             plate.y >= low.y ||
             plate.y + plate.height <= head.y;
-          if (!isFree) say(`${own} covers the face of ${other.hex.col},${other.hex.row}`);
+          if (!isFree) say(`${own} covers the face or body of ${other.hex.col},${other.hex.row}`);
         }
       });
     }
@@ -185,7 +189,7 @@ it("changes a count at the edge once while the map is dragged, and back only wit
   const [width, height, step] = [844, 390, 0.02];
   const layer = layerOnAPage(width, height);
   stand(crowded, layer.createScope("army"));
-  const camera = cameraAt(23.8, width, height);
+  const camera = cameraAt(15, width, height);
   const formsAfter = (moved: number) => {
     camera.position.z += moved;
     camera.updateMatrixWorld();

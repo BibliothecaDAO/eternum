@@ -102,7 +102,7 @@ const UNIT_HALF_WIDTH = { army: 0.42, structure: 0.84 } as const;
 type CountView = Exclude<LabelView, "open">;
 const COUNT_VIEWS: readonly { view: CountView; fromTileWidth: number }[] = [
   { view: "token", fromTileWidth: 104 },
-  { view: "number", fromTileWidth: 41 },
+  { view: "number", fromTileWidth: 50 },
   { view: "dot", fromTileWidth: 0 },
 ];
 const TILE_WIDTH_TO_COME_BACK = 2;
@@ -110,7 +110,7 @@ const NEXT_ROW = 1.5;
 const TILE_SIDE_END = 0.5;
 const ROOM_IN_TILE = 2;
 const ROOM_TO_COME_BACK = 4;
-const FACE_FROM = 0.55;
+const FREE_FROM = { army: 0.3, structure: 0.55 } as const satisfies Record<MapPlate["kind"], number>;
 const LEAST_TOP_WITH_A_FACE = 1;
 const FIGHT_MARGIN = 12;
 const POINTER = { width: 16, height: 8 } as const;
@@ -165,6 +165,7 @@ export class MapPlateLayer {
   private readonly point = new Vector3();
   private readonly look = new Vector3();
   private countView: CountView = "token";
+  private takenTiles: ReadonlySet<string> = new Set();
   private countViews: ReadonlyMap<string, CountView> = new Map();
   private readonly fightShown: ReturnType<typeof openGameView>;
   private fight: FoeBlock | null = null;
@@ -449,6 +450,11 @@ export class MapPlateLayer {
     const landAway = eye.y / this.look.setFromMatrixColumn(this.drawn.matrixWorld, 2).y;
     const pixelsPerUnit = (this.drawn.projectionMatrix.elements[5]! * height) / 2 / landAway;
     this.countView = countViewAt(Math.sqrt(3) * HEX_SIZE * pixelsPerUnit, this.countView);
+    this.takenTiles = new Set(
+      [...[...this.entries.values()].map(({ position }) => position), ...this.placesWithoutLabel.values()].map(
+        (position) => tileKeyOf(position),
+      ),
+    );
     const views = new Map(
       [...this.entries.values()]
         .filter(({ plate }) => standsAtFeet(plate))
@@ -747,6 +753,10 @@ export class MapPlateLayer {
     return isNarrower && foot.y - size.height >= highest;
   }
 
+  private hasSomeoneInFront(position: Vector3): boolean {
+    return [-1, 1].some((aside) => this.takenTiles.has(tileKeyOf(position, aside, 1)));
+  }
+
   private placeInItsTile({ position, plate }: PlateEntry, size: Size, width: number, height: number): PlaceInTile {
     const at = (aside: number, reach: number, rise = 0): { x: number; y: number } => {
       this.point.set(position.x + aside, rise, position.z + HEX_SIZE * reach).project(this.drawn);
@@ -756,10 +766,10 @@ export class MapPlateLayer {
     const hexes = (size.width / 2 + ROOM_IN_TILE) / (at(HEX_SIZE, TILE_SIDE_END).x - middle.x);
     const reach = Math.max(TILE_SIDE_END, 1 - hexes / Math.sqrt(3));
     const top = Math.max(LEAST_TOP_WITH_A_FACE, position.y - OUTLINES[plate.kind].overTop);
-    const ownFace = at(0, 0, top * FACE_FROM);
-    const headsInFront = at(0, NEXT_ROW, ARMY_MODEL_TOP);
+    const ownFace = at(0, 0, top * FREE_FROM[plate.kind]);
+    const lowest = this.hasSomeoneInFront(position) ? at(0, NEXT_ROW, ARMY_MODEL_TOP).y - ROOM_IN_TILE : Infinity;
     return {
-      foot: { x: middle.x, y: Math.min(at(0, reach).y, headsInFront.y - ROOM_IN_TILE) },
+      foot: { x: middle.x, y: Math.min(at(0, reach).y, lowest) },
       highest: Math.max(at(0, -reach).y, ownFace.y),
       isNarrower: hexes <= Math.sqrt(3) / 2,
     };
@@ -871,6 +881,11 @@ const countViewAt = (tileWidth: number, shown: CountView): CountView => {
     COUNT_VIEWS.findIndex(({ view }) => view === one) > COUNT_VIEWS.findIndex(({ view }) => view === other);
   const now = viewFor(tileWidth);
   return isLess(shown, now) ? viewFor(tileWidth - TILE_WIDTH_TO_COME_BACK) : now;
+};
+
+const tileKeyOf = ({ x, z }: Vector3, halvesAside = 0, rowsInFront = 0): string => {
+  const halves = Math.round(x / ((Math.sqrt(3) / 2) * HEX_SIZE)) + halvesAside;
+  return `${halves},${Math.round(z / (NEXT_ROW * HEX_SIZE)) + rowsInFront}`;
 };
 
 const sameKeys = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
