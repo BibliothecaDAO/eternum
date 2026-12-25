@@ -162,7 +162,11 @@ export class MapPlateLayer {
   public setVisible(visible: boolean): void {
     if (this.visible === visible) return;
     this.visible = visible;
+    this.layoutDirty = true;
     this.show();
+    if (visible) return;
+    this.clearFight();
+    this.clearKeys();
   }
 
   public createScope(namespace: string): MapPlateScope {
@@ -448,17 +452,23 @@ export class MapPlateLayer {
     return { foot, halfWidth: Math.abs(side - foot.x), above: foot.y - head, below: Math.abs(front - foot.y) };
   }
 
+  private clearFight(): void {
+    if (this.fightAt) this.fightShown.view.show(() => stack([], {}));
+    this.fightAt = null;
+  }
+
+  private clearKeys(): void {
+    if (this.keysTaken.length > 0) this.keysShown.view.show(() => stack([], {}));
+    this.keysTaken = [];
+  }
+
   private arrangeFight(width: number, height: number): void {
     const { fight } = this;
     const { scale } = gameLayers;
     const own = fight && this.standingUnit(fight.ownId, width, height);
     const foe = fight && this.standingUnit(fight.foeId, width, height);
     const isShown = fight && own && foe && this.visible && !this.hidden;
-    if (!isShown) {
-      if (this.fightAt) this.fightShown.view.show(() => stack([], {}));
-      this.fightAt = null;
-      return;
-    }
+    if (!isShown) return this.clearFight();
     const sizeOf = (face: UiBox): Size => {
       const size = sizeWithin(face, Infinity);
       return { width: size.width * scale, height: size.height * scale };
@@ -524,7 +534,7 @@ export class MapPlateLayer {
       const placed = key && this.placeKey(name as MapKeyName, key, width, height);
       return placed ? [placed] : [];
     });
-    if (pieces.length === 0 && this.keysTaken.length === 0) return;
+    if (pieces.length === 0) return this.clearKeys();
     this.keysTaken = pieces.map(({ rect }) => rect);
     this.keysShown.view.show((pageWidth, pageHeight) =>
       stack(
@@ -540,16 +550,18 @@ export class MapPlateLayer {
     const size = { width: measured.width * scale, height: measured.height * scale };
     const units = this.unitsOnScreenOf(width, height);
     const army = units.find(({ entry }) => entry.entityId === armyId && entry.plate.kind === "army");
-    if (!army) return null;
     const room = this.mapRoom(width, height);
+    const underArmy = () =>
+      army &&
+      placeUnder(
+        army.rect,
+        size,
+        units.filter((unit) => unit !== army).map(({ rect }) => rect),
+        room,
+      );
     const spot = beside
       ? this.placeBesideTile(name, { armyId, beside }, size, units, { width, height, room })
-      : placeUnder(
-          army.rect,
-          size,
-          units.filter((unit) => unit !== army).map(({ rect }) => rect),
-          room,
-        );
+      : underArmy();
     if (!spot) return null;
     return {
       rect: { x: spot.x, y: spot.y, ...size },

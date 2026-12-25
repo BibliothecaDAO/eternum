@@ -32,6 +32,8 @@ import { useArmyPanelOpens } from "../army/army-opens";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "../hud/one-panel";
 import { campBeside, placeSite, relicEffectFact, SITE, SITE_TILE } from "./site-fixture";
 import { TileCard } from "./tile-card";
+import { areFightFiguresHeld, useFightHoldStore } from "@/three/combat/fight-hold";
+import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import { DrawnFoeBlock } from "@/testing/frontier/drawn-foe-block";
 import { buttonSeen, DrawnSheet, seenText } from "@/testing/frontier/drawn-sheet";
 import { words } from "@/ui/design-system/kit/words";
@@ -51,6 +53,8 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const unmount of mountedCards) unmount();
+  useFightHoldStore.setState({ presses: [] });
+  useFoeBlockStore.getState().fight(null);
   resetGameSyncStoryEvents();
   setBlockTimestampSource(null);
   useUIStore.getState().selectOnMap(null);
@@ -193,6 +197,35 @@ describe("the tile card", () => {
     } finally {
       unmount();
     }
+  });
+
+  it.each(["Enter", "the key"])("readies the fight on the map for one attack sent by %s twice", async (way) => {
+    let answer: (outcome: unknown) => void = () => {};
+    waitForAction.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { attack, button } = renderCard("beside");
+    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
+    const key = button("Attack")!;
+    const press = () =>
+      way === "Enter"
+        ? window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))
+        : key.click();
+    await act(async () => {
+      press();
+      press();
+    });
+    expect(attack).toHaveBeenCalledTimes(1);
+    expect(useFoeBlockStore.getState().foughtId).toBe(SITE);
+    expect(useFightHoldStore.getState().presses).toEqual([{ fighter: "201" }, { fighter: `${SITE}` }]);
+    await act(async () => answer(APPLIED));
+  });
+
+  it("lets both fighters' figures go when the game refuses the attack", async () => {
+    waitForAction.mockResolvedValue({ ...APPLIED, status: "REJECTED", revertReason: CHAIN_REASON });
+    const { attack, button } = renderCard("beside");
+    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
+    await act(async () => button("Attack")!.click());
+    expect(attack).toHaveBeenCalledTimes(1);
+    expect([201, SITE].map(areFightFiguresHeld)).toEqual([false, false]);
   });
 
   it("asks a player for an army, and shows a watcher the guard on no side's colour and asks for none", () => {

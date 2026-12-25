@@ -8,6 +8,7 @@ import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
+import { holdFightFigures } from "@/three/combat/fight-hold";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { toast } from "@/ui/features/event-feed/notify";
 
@@ -198,10 +199,10 @@ export const sendAttackOrder = async ({
   targetId: number;
   send: () => Promise<object>;
 }) => {
-  let sent = false;
+  let releaseFigures: (() => void) | undefined;
   try {
     await sendOnce("army", armyId, { order: "attack", target: defenderId }, () => {
-      sent = true;
+      releaseFigures = holdFightFigures([armyId, defenderId]);
       fightIsSent();
       playUnitCommandSound("attack");
       return send();
@@ -212,7 +213,9 @@ export const sendAttackOrder = async ({
       targetId: defenderId,
       line: extractReadableErrorMessage(error, words.attackNotSent),
     });
-    if (sent) toast.failed(error, words.attackNotSent);
+    if (!releaseFigures) return;
+    releaseFigures();
+    toast.failed(error, words.attackNotSent);
   }
 };
 

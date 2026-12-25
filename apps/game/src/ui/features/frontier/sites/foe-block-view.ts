@@ -5,7 +5,6 @@ import type { HudLook } from "@/three/ui/hud-look";
 import { kitOf } from "@/three/ui/ui-kit";
 import { image, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
 import { STAMINA_SEGMENT } from "@/tokens";
-import { holdFightFigures } from "@/three/combat/fight-hold";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { formatExact, formatShort } from "@bibliothecadao/types";
@@ -102,15 +101,15 @@ export const FoeBlockView = (drawn: FoeDuel) => {
   const look = useFrameLook("frontier", useFrameForm());
   const stand = useFoeBlockStore((state) => state.stand);
   const max = staminaMax ?? duel.stamina.held ?? 1;
-  const onAttack = useRef<() => void>(() => undefined);
+  const onAttack = () => {
+    useFoeBlockStore.getState().fight(duel.foeId);
+    verb.onAttack();
+  };
+  const latestAttack = useRef(onAttack);
   useLayoutEffect(() => {
-    onAttack.current = () => {
-      useFoeBlockStore.getState().fight(duel.foeId);
-      holdFightFigures([duel.ownId, duel.foeId]);
-      verb.onAttack();
-    };
+    latestAttack.current = onAttack;
   });
-  useEnterConfirms(confirmedByEnter(verb, isArmyLost(facing)));
+  useEnterConfirms(confirmedByEnter({ ...verb, onAttack }, isArmyLost(facing)));
   const says = JSON.stringify([facing, verb, duel, pay, max, look.phone]);
   const latest = useRef(drawn);
   useLayoutEffect(() => {
@@ -123,7 +122,7 @@ export const FoeBlockView = (drawn: FoeDuel) => {
       ownId: fighters.ownId,
       foeId: fighters.foeId,
       line: outcomeLine(look, latest.current),
-      key: attackKey(look, latest.current, () => onAttack.current()),
+      key: attackKey(look, latest.current, () => latestAttack.current()),
       tag: foeTag(look, latest.current),
       ownTag: ownTag(look, latest.current, max),
     });
