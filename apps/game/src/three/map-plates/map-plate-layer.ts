@@ -241,16 +241,10 @@ export class MapPlateLayer {
     this.layout(width, height);
   }
 
-  public ownArmiesOnScreen(): Rect[] {
-    return this.unitsOnScreen(({ kind, relation }) => kind === "army" && relation === "own");
-  }
-
-  public unitsOnScreen(isAsked: (plate: MapPlate) => boolean = () => true): Rect[] {
+  public unitsOnScreen(): Rect[] {
     if (!this.drawnSize) return [];
     const { width: pageWidth, height: pageHeight } = this.drawnSize;
-    return this.unitsOnScreenOf(pageWidth, pageHeight)
-      .filter(({ entry: { plate } }) => isAsked(plate))
-      .map(({ rect }) => rect);
+    return this.unitsOnScreenOf(pageWidth, pageHeight).map(({ rect }) => rect);
   }
 
   private unitsOnScreenOf(pageWidth: number, pageHeight: number): UnitOnScreen[] {

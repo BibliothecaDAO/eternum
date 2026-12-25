@@ -427,7 +427,7 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     });
     useMapKeyStore.getState().stand({ armyId: 2, beside, piece: keyPiece() });
     frame();
-    expect(layer.ownArmiesOnScreen()).toEqual([]);
+    expect(layer.unitsOnScreen()).toHaveLength(1);
     expect(askedKey()).not.toBeNull();
     useMapKeyStore.getState().stand(null);
   });
