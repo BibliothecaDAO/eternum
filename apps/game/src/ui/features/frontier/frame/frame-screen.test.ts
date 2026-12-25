@@ -294,7 +294,7 @@ it.each([
 });
 
 describe("the phone's armies", () => {
-  it("mark the army whose Oath waits, and tell on an open slot how its army starts", () => {
+  it("mark the army whose Oath waits, tell on an open slot how its army starts, and say when one is on its way", () => {
     const phoneLook = hudLook("frontier", true);
     const start = words.startsOn("Army 2", "7/150", false);
     const open: SlotView = {
@@ -306,11 +306,19 @@ describe("the phone's armies", () => {
       lit: false,
       deploy: () => {},
     };
-    const drawn = drawPart(phoneLook, armyRow(phoneLook, [{ ...army(1), oathWaiting: true }, army(3), open], 360));
+    const sent: SlotView = { ...open, key: "slot-2", filling: words.deploying };
+    const armies = [{ ...army(1), oathWaiting: true }, army(3)];
+    const drawn = drawPart(phoneLook, armyRow(phoneLook, [...armies, open, sent], 360));
     clear = drawn.clear;
-    const [waiting, calm, slot] = drawn.surface.querySelectorAll("button");
+    const [waiting, calm, slot, onItsWay] = drawn.surface.querySelectorAll("button");
     expect([waiting, calm].map((each) => each!.hasAttribute("data-oath-waiting"))).toEqual([true, false]);
     expect(slot!.querySelector('[role="tooltip"]')?.textContent).toBe(start);
+    expect([slot, onItsWay].map((each) => each!.disabled)).toEqual([false, true]);
+    expect([onItsWay!.getAttribute("aria-label"), onItsWay!.getAttribute("aria-busy")]).toEqual([
+      words.deploying,
+      "true",
+    ]);
+    expect(onItsWay!.textContent).toContain("…");
   });
 
   it("stay on the page under the open list of layers, each with the whole figure its poison costs it", () => {

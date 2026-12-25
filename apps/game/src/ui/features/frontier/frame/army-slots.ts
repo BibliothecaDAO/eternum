@@ -31,7 +31,6 @@ const keptOathsMark = ({ keptOaths }: OpenSlotView): Record<string, string> =>
 
 interface SlotFrame {
   key: string;
-  chosen: boolean;
   waiting: boolean;
   label?: string;
   press?: () => void;
@@ -110,18 +109,21 @@ const pickedRim = (look: HudLook, width: number): UiBox => ({
 const armyEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
   const bar = width - 2 * LINE_SIDE;
   return kitOf(look).panel({
-    ...framedSlot({ key: `army-${slot.id}`, chosen: false, waiting: slot.oathWaiting, attributes: {} }),
+    ...framedSlot({
+      key: `army-${slot.id}`,
+      waiting: slot.oathWaiting,
+      label: slot.label,
+      press: slot.pick,
+      attributes: {
+        "data-side": slot.side,
+        "aria-pressed": String(slot.selected),
+        ...(slot.oathWaiting && { "data-oath-waiting": "" }),
+      },
+    }),
     face: "cell",
     width,
     height: lineOf(look).height,
     pad: [0, 8, 0, 8],
-    label: slot.label,
-    press: slot.pick,
-    attributes: {
-      "data-side": slot.side,
-      "aria-pressed": String(slot.selected),
-      ...(slot.oathWaiting && { "data-oath-waiting": "" }),
-    },
     body: [
       stack(
         [
@@ -143,49 +145,46 @@ const armyEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
   });
 };
 
-const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
+const openEntry = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
   const { type, tone } = look;
-  if (slot.kind === "open")
-    return kitOf(look).panel({
-      ...framedSlot({ key: slot.key, chosen: false, waiting: false, attributes: {} }),
-      face: slot.lit ? "primary" : "cell",
-      width,
-      height: lineOf(look).height,
-      align: "center",
-      justify: "center",
+  const { plus, height } = lineOf(look);
+  const isOnItsWay = slot.filling !== undefined;
+  const sign = isOnItsWay
+    ? row([text("…", type.heading, tone.gold)], { height: plus, align: "center" })
+    : slot.oaths.length > 0
+      ? keptOaths(look, slot.oaths)
+      : art("plus", plus);
+  const showsStart = !isOnItsWay && slot.stamina && slot.stamina.current < slot.stamina.max;
+  return kitOf(look).panel({
+    ...framedSlot({
+      key: slot.key,
+      waiting: false,
       label: slot.filling ?? words.deployWord,
-      tip: slot.tip,
+      tip: isOnItsWay ? undefined : slot.tip,
       press: slot.deploy,
-      attributes: { ...keptOathsMark(slot), ...(slot.lit && { "data-lit": "" }) },
-      body: [
-        column(
-          [
-            column(
-              [
-                slot.oaths.length > 0 ? keptOaths(look, slot.oaths) : art("plus", lineOf(look).plus),
-                text(words.deployWord, type.labelStrong, tone.ink, { lines: 1 }),
-              ],
-              {
-                align: "center",
-              },
-            ),
-            row(
-              [
-                slot.stamina &&
-                  slot.stamina.current < slot.stamina.max && {
-                    ...staminaBar(slot.stamina, look, "good", SLOT_BAR.height),
-                    grow: 1,
-                  },
-              ],
-              { width: SLOT_BAR.width, height: SLOT_BAR.height },
-            ),
-          ],
-          { align: "center" },
-        ),
-      ],
-    });
-  return armyEntry(look, slot, width);
+      disabled: isOnItsWay,
+      attributes: {
+        ...keptOathsMark(slot),
+        ...(slot.lit && { "data-lit": "" }),
+        ...(isOnItsWay && { "aria-busy": "true" }),
+      },
+    }),
+    face: slot.lit && !isOnItsWay ? "primary" : "cell",
+    width,
+    height,
+    align: "center",
+    justify: "center",
+    body: [
+      sign,
+      text(words.deployWord, type.labelStrong, tone.ink, { lines: 1 }),
+      row([showsStart && { ...staminaBar(slot.stamina, look, "good", SLOT_BAR.height), grow: 1 }], SLOT_BAR),
+    ],
+  });
 };
+
+const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox =>
+  slot.kind === "open" ? openEntry(look, slot, width) : armyEntry(look, slot, width);
+
 export const armyRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox => {
   const width = Math.min(room, lineOf(look).entry * slots.length);
   return row(
