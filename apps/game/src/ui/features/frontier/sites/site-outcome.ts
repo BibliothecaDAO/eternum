@@ -1,4 +1,5 @@
-import type { NativeFactStore, SitePayoutSystemUpdate } from "@bibliothecadao/eternum";
+import type { SitePayoutSystemUpdate } from "@bibliothecadao/eternum";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import type { ID } from "@bibliothecadao/types";
 
 export type SiteClear = Pick<SitePayoutSystemUpdate, "siteId" | "kind" | "reward">;

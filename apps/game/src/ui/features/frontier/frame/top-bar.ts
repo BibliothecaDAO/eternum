@@ -84,7 +84,7 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     chosen: realmOpen,
     height: PLATE_HEIGHT,
     pad: [0, 6, 4, 4],
-    width: width - sizes.side * 2 - 2 * (NARROW_PLATE + sizes.gap),
+    width: width - sizes.side * 2 - 2 * NARROW_PLATE - 3 * sizes.gap,
     align: "center",
     justify: "center",
     press,
