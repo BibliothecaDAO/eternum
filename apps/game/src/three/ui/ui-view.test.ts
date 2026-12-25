@@ -9,6 +9,7 @@ import { APP_LOOK } from "./ui-look";
 import {
   column,
   image,
+  input,
   row,
   stack,
   text,
@@ -726,4 +727,61 @@ it("lights a glow around a cut piece it holds the keys on, and a line around a p
     view.draw(painter);
   }
   expect(marks).toEqual(["glow", "line"]);
+});
+
+it("lays out only the last of the screens it is given before it is drawn", () => {
+  const built: string[] = [];
+  const shown = vi.fn();
+  const screenOf = (words: string) => () => {
+    built.push(words);
+    return column([button(words, () => {})]);
+  };
+  view.showWhenDrawn(screenOf("Attacking"), shown);
+  view.showWhenDrawn(screenOf("Victory"), shown);
+  expect(built).toEqual([]);
+
+  expect(view.takeStale()).toBe(true);
+  expect(built).toEqual(["Victory"]);
+  expect(surface.textContent).toContain("Victory");
+  expect(shown).toHaveBeenCalledOnce();
+
+  expect(view.takeStale()).toBe(false);
+  expect(built).toEqual(["Victory"]);
+});
+
+it("keeps every key and press that comes before the next picture", async () => {
+  let amount = 1;
+  const laidOut: number[] = [];
+  const amountScreen = () => {
+    const standing = amount;
+    laidOut.push(standing);
+    return column([
+      input({ value: String(standing), style: TYPE.body, color: INK, onType: (typed) => setAmount(Number(typed)) }),
+      button("+", () => setAmount(standing + 1)),
+    ]);
+  };
+  const show = () => view.showWhenDrawn(amountScreen, () => {});
+  const setAmount = (next: number) => {
+    amount = next;
+    queueMicrotask(() => queueMicrotask(show));
+  };
+  const isAnswered = (next: number) => vi.waitFor(() => expect(laidOut.at(-1)).toBe(next));
+  show();
+  view.takeStale();
+  const field = surface.querySelector("input")!;
+
+  for (const [key, next] of [
+    ["4", 14],
+    ["0", 140],
+  ] as const) {
+    field.value += key;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await isAnswered(next);
+    expect(field.value).toBe(String(next));
+  }
+  for (const next of [141, 142]) {
+    surface.querySelector("button")!.click();
+    await isAnswered(next);
+    expect(field.value).toBe(String(next));
+  }
 });

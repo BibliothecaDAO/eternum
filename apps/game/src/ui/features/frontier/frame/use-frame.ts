@@ -35,12 +35,6 @@ type OpenedFrame = ReturnType<typeof openGameView> & {
 type FrameContent = Omit<FrameView, "safe" | "keyboard" | "noticeFoot" | "partIn">;
 type FrameDrawing = (roll: FigureRoll) => FrameContent;
 
-const showWaiting = (waiting: { current: (() => void) | null }): void => {
-  const show = waiting.current;
-  waiting.current = null;
-  show?.();
-};
-
 export const useFrame = (
   look: HudLook,
   draw: FrameDrawing,
@@ -48,7 +42,6 @@ export const useFrame = (
   tipTurned?: (isOpen: boolean) => void,
 ): void => {
   const opened = useRef<OpenedFrame | null>(null);
-  const waiting = useRef<(() => void) | null>(null);
   const style = useMemo(() => ({ ...kitOf(look).viewStyle, isStill: wantsLessMotion, tipTurned }), [look, tipTurned]);
   const keyboard = useKeyboardHeight();
   const noticeFoot = useNoticeBandStore((state) => state.foot);
@@ -67,17 +60,11 @@ export const useFrame = (
   useLayoutEffect(() => {
     const { view, room, safeAreaAt } = opened.current!;
     const partIn: FrameView["partIn"] = (name) => framePlaces.partIn(name);
-    const showNow = () => {
-      view.show((width, height) => {
+    const show = () =>
+      view.showWhenDrawn((width, height) => {
         const safe = safeAreaAt(width, height);
         return frameScreen(look, { ...draw(roll), keyboard, noticeFoot, safe, partIn }, width, height);
-      });
-      room.frameShown();
-    };
-    const show = () => {
-      if (!waiting.current) queueMicrotask(() => showWaiting(waiting));
-      waiting.current = showNow;
-    };
+      }, room.frameShown);
     show();
     const stopRolling = roll.follow(show);
     const stopPlaces = framePlaces.follow(show);
@@ -85,7 +72,6 @@ export const useFrame = (
       if (framePlaces.partIn("minimap")) view.invalidate();
     });
     return () => {
-      waiting.current &&= () => {};
       stopRolling();
       stopPlaces();
       stopCamera();

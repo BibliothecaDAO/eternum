@@ -182,6 +182,8 @@ export class UiView {
   private caretShown = false;
   private caretBlink: ReturnType<typeof setInterval> | undefined;
   private stale = true;
+  private awaitsDrawing: (() => void) | null = null;
+  private touchedSinceDrawn = false;
   private readonly mists = new UiMistMemory(() => this.standsStill());
   private readonly falls = new UiPressFall(() => this.standsStill());
   private readonly rises = new UiPointedRise(() => this.standsStill());
@@ -210,6 +212,18 @@ export class UiView {
   show(build: UiScreen): void {
     this.build = build;
     this.layOut();
+  }
+
+  showWhenDrawn(build: UiScreen, shown: () => void): void {
+    this.build = build;
+    this.awaitsDrawing = shown;
+    this.stale = true;
+    if (this.touchedSinceDrawn) this.layOut();
+  }
+
+  private layOutBeforeTouch(): void {
+    this.touchedSinceDrawn = true;
+    if (this.awaitsDrawing) this.layOut();
   }
 
   private fit(): void {
@@ -241,6 +255,8 @@ export class UiView {
   }
 
   takeStale(): boolean {
+    if (this.awaitsDrawing) this.layOut();
+    this.touchedSinceDrawn = false;
     const stale = this.stale;
     this.stale = false;
     return stale;
@@ -354,6 +370,9 @@ export class UiView {
     this.showCalled();
     this.stale = true;
     for (const id of standing) this.askOlder(id);
+    const shown = this.awaitsDrawing;
+    this.awaitsDrawing = null;
+    shown?.();
   }
 
   private startRunningOut(root: UiPlaced): void {
@@ -757,6 +776,8 @@ export class UiView {
     ) => this.surface.addEventListener(type, handle, { signal, ...options });
     this.surface.style.touchAction = "none";
     this.surface.style.pointerEvents = "none";
+    for (const touch of ["pointerdown", "keydown", "beforeinput", "click"] as const)
+      on(touch, () => this.layOutBeforeTouch(), { capture: true });
     on("wheel", (event) => this.onWheel(event), { passive: false });
     on("pointerdown", (event) => this.setHeld(this.mirror.placedAt(event.target)));
     on("pointerdown", (event) => this.onPointerDown(event));
@@ -988,6 +1009,7 @@ export class UiView {
   }
 
   private onTyped(event: Event): void {
+    this.touchedSinceDrawn = true;
     const placed = this.mirror.placedAt(event.target);
     if (placed && isSlider(placed)) return this.slide(placed, (event.target as HTMLInputElement).valueAsNumber);
     const typed = placed && this.mirror.typedIn(placed.id);
