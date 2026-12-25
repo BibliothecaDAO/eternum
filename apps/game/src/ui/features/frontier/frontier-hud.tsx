@@ -1,3 +1,4 @@
+import { ArmyMapKeys } from "./army/army-map-keys";
 import { FrontierFrame } from "./frame/frontier-frame";
 import { useFrameRoom } from "./frame/frame-room";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
@@ -273,6 +274,7 @@ function FrontierHudBodyView({
     <BaneDayProvider realm={shown}>
       <ShopOpener.Provider value={own ? openShop : null}>
         {frame}
+        {own && isMapView && <ArmyMapKeys realm={own} />}
         <FrameNotices />
         {questDock}
         {todayCard}

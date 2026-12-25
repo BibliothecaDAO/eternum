@@ -62,7 +62,7 @@ const headOf = (sheet: Element): string => {
   const relation = [...sheet.querySelectorAll("*")]
     .map((part) => part.textContent!)
     .find((said) => RELATIONS.includes(said as (typeof RELATIONS)[number]));
-  return [seenText(sheet.querySelector("h2")!), relation].filter(Boolean).join(" · ");
+  return [sheet.querySelector("h2")!.getAttribute("aria-label"), relation].filter(Boolean).join(" · ");
 };
 const orders = (within: Element): string[] =>
   [...within.querySelectorAll("button:not([aria-label])")].map((each) => seenText(each));
@@ -159,7 +159,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     expect(sheet.querySelector("[data-oath-slots] button")).toBeNull();
     expect(sheet.querySelectorAll("[data-oath-slots] [data-filled]")).toHaveLength(1);
     expect(sheet.querySelectorAll("[data-oath-slots] [data-open]")).toHaveLength(1);
-    expect(sheet.querySelector("[data-oath-effects]")?.textContent).toContain(words.pickEffect.battleDamageDealt);
+    expect(sheet.querySelector("[data-oath-slots]")?.textContent).toContain(words.pickEffect.battleDamageDealt);
     expect(sheet.querySelector("[data-army-relics]")).not.toBeNull();
     expect(sheet.querySelector("[data-held-item=FillRelics]")).toBeNull();
     expect([...sheet.querySelectorAll("button")].some((b) => b.textContent?.includes(words.relic.switchOn))).toBe(
@@ -221,7 +221,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("1,000 Knights");
     expect(headOf(host.querySelector("[data-kit-sheet]")!)).toBe(`1,000 Knights · ${words.armyInspect.relation.enemy}`);
     expect(host.querySelector("[data-army-owner]")).not.toBeNull();
-    expect(host.querySelector("[data-oath-effects]")?.textContent).toContain(words.pickEffect.battleDamageDealt);
+    expect(host.querySelector("[data-oath-slots]")?.textContent).toContain(words.pickEffect.battleDamageDealt);
     expect(host.querySelector("[data-army-relics]")).not.toBeNull();
     expect(orders(host)).toEqual([]);
 

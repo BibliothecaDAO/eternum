@@ -26,6 +26,7 @@ export interface OwnSpireView {
   entering: boolean;
   failure: ActionFailure | null;
   commits: string | undefined;
+  answers: boolean;
   enter: (depth: SpireWay["depth"]) => void;
 }
 
@@ -36,7 +37,7 @@ export const spireScreen = (own: OwnSpireView | null, close: () => void, space: 
     closing: { label: words.close, iconUrl: iconUrl("close"), close },
     width,
     maxHeight: height,
-    attributes: { "data-kit-sheet": "" },
+    attributes: { "data-kit-sheet": "", ...(own && { "data-answers": String(own.answers) }) },
     body: [own ? ownSpire(own, look) : said(words.spire.foreign, look)],
     actions: own ? own.ways.filter(({ open }) => open).map((way) => enterButton(way, own, look)) : undefined,
   });
@@ -107,7 +108,7 @@ const enterButton = ({ depth }: SpireWay, { entering, enter }: OwnSpireView, loo
     kind: "primary",
     iconUrl: iconUrl(reachMark(depth)),
     busy: entering ? words.onItsWay : undefined,
-    spoken: `${words.spire.enter} ${layerName(depth)}`,
+    spoken: words.spire.enterLayer(layerName(depth)),
   });
 
 const failureNotice = ({ reason, refused }: ActionFailure, look: HudLook): UiBox =>

@@ -20,7 +20,7 @@ export const heldItemPress = (held: number | undefined, commands: HeldItemComman
 
 export type RefillableArmy = Pick<DockArmy, "stamina" | "ethereal" | "nextRefill">;
 
-const cannotExplore = ({ stamina }: RefillableArmy): boolean =>
+export const cannotExplore = ({ stamina }: RefillableArmy): boolean =>
   stamina !== undefined && stamina.current < stamina.perExplore;
 
 export const staminaRefillPress = (army: RefillableArmy, commands: HeldItemCommands, held: number | undefined) =>

@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
-import { column, image, row, text, type UiBox, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, text, type UiBox } from "@/three/ui/ui-node";
 import { kitOf } from "@/three/ui/ui-kit";
-import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
+import { relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words, type Rank } from "@/ui/design-system/kit/words";
 
@@ -19,7 +19,6 @@ interface RelicSlotView {
 }
 
 export interface RelicDockView {
-  active: number;
   slots: readonly RelicSlotView[];
   selected: {
     kind: RelicKind;
@@ -31,37 +30,23 @@ export interface RelicDockView {
   } | null;
 }
 
-const NARROW_PHONE = 400;
+const SLOT_HEIGHT = 72;
+const NOT_HELD = 0.35;
 
-export const relicDock = (view: RelicDockView, look: HudLook, width: number, fill?: UiNode): UiBox => {
-  const { type, tone } = look;
-  const gap = width <= NARROW_PHONE ? 4 : 6;
-  return column(
+export const relicDock = (view: RelicDockView, look: HudLook): UiBox =>
+  column(
     [
       row(
-        [
-          text(words.relic.title, type.labelStrong, tone.ink),
-          text(words.relic.activeCount(view.active, RELIC_KINDS.length), type.badge, tone.muted, {
-            grow: 1,
-            shrink: true,
-            element: { tag: "span", attributes: { "data-relics-summary": "" } },
-          }),
-          fill,
-        ],
-        { gap: 8, align: "center" },
-      ),
-      row(
         view.slots.map((slot) => relicSlot(slot, slot.kind === view.selected?.kind, look)),
-        { gap, element: { tag: "div", label: words.relic.title, attributes: { role: "tablist" } } },
+        { gap: 6, element: { tag: "div", label: words.relic.title, attributes: { role: "tablist" } } },
       ),
       view.selected && relicTray(view.selected, look),
     ],
     {
-      gap: width <= NARROW_PHONE ? 4 : 8,
+      gap: 4,
       element: { tag: "section", label: words.relic.title, attributes: { "data-army-relics": "" } },
     },
   );
-};
 
 const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook): UiBox => {
   const { type, tone } = look;
@@ -69,12 +54,13 @@ const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook): UiBox
   const empty = standing.is === "empty";
   const active = standing.is === "active";
   return kitOf(look).panel({
-    face: "quiet",
+    face: "bare",
     chosen: selected,
     key: kind,
     grow: 1,
-    gap: 2,
-    pad: [6, 2, 10, 2],
+    gap: 1,
+    height: SLOT_HEIGHT,
+    pad: [6, 2, 8, 2],
     align: "center",
     label,
     press: pick,
@@ -86,13 +72,15 @@ const relicSlot = (slot: RelicSlotView, selected: boolean, look: HudLook): UiBox
       ...(active && { "data-active": "true" }),
     },
     body: [
-      row([image(iconUrl(relicMeaning(kind)), 22, { opacity: empty ? 0.4 : 1 }), tier && rankGem(look, tier)], {
-        gap: 2,
-        height: 22,
-        align: "center",
-      }),
-      text(words.relic.kinds[kind], type.badge, empty ? tone.muted : tone.ink, { align: "center" }),
-      text(standing.line, type.badge, active ? tone.good : tone.muted),
+      row(
+        [image(iconUrl(relicMeaning(kind)), 28, { opacity: empty ? NOT_HELD : 1 }), tier && rankGem(look, tier, 20)],
+        {
+          gap: 2,
+          align: "center",
+        },
+      ),
+      text(words.relic.kinds[kind], type.label, empty ? tone.muted : tone.ink, { align: "center", lines: 1 }),
+      !empty && text(standing.line, type.label, active ? tone.good : tone.muted, { lines: 1 }),
     ],
   });
 };

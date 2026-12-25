@@ -11,6 +11,8 @@ import { words } from "@/ui/design-system/kit/words";
 import { nonEmpty } from "@/testing/non-empty";
 import { mapLabelDrawing } from "@/ui/features/world/map-labels/map-label-drawing";
 import { HUD_COLUMN_MARK } from "../utils/labels/hud-clearance";
+import { column } from "@/three/ui/ui-node";
+import { useMapKeysStore } from "./map-keys";
 import { MapPlateLayer } from "./map-plate-layer";
 import type { ArmyPlate, StructurePlate } from "./map-plate-model";
 
@@ -86,6 +88,25 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     leave();
     page.remove();
     vi.unstubAllGlobals();
+  });
+
+  it("stands a key under the army it is for, until the key goes or a fight stands on the map", () => {
+    const armies = layer.createScope("army");
+    armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
+    const key = () => page.querySelector<HTMLElement>("[data-key-asked]");
+    const piece = column([], { width: 116, height: 36, element: { tag: "div", attributes: { "data-key-asked": "" } } });
+    useMapKeysStore.getState().stand("refill", { armyId: 2, piece });
+    frame();
+    expect(key()).not.toBeNull();
+    useFightHoldStore.setState({ presses: [{ fighter: "2" }] });
+    frame();
+    expect(key()).toBeNull();
+    useFightHoldStore.setState({ presses: [] });
+    frame();
+    expect(key()).not.toBeNull();
+    useMapKeysStore.getState().stand("refill", null);
+    frame();
+    expect(key()).toBeNull();
   });
 
   it("shows a beast's species and strength without a tier while armies retain theirs", () => {

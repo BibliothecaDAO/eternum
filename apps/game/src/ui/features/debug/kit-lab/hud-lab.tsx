@@ -844,7 +844,6 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
                       size: "small",
                     }),
                 },
-          foot: () => [],
           close: noop,
         },
         space,

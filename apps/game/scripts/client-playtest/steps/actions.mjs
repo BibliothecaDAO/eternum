@@ -402,7 +402,7 @@ async function raiseFields({ browser, extraScreenshot }) {
 
 const STAMINA_METER = '[data-kit-sheet] [data-stamina-line] [role="meter"]';
 
-const REFILL_HELD = `^${wordTemplateAt("shop.itemShort", [wordAt("shop.items.StaminaRefill.short"), wordTemplateAt("shop.heldCount", ["[0-9,]+"])])}`;
+const REFILL_HELD = `^${wordTemplateAt("shop.itemShort", [wordAt("shop.items.StaminaRefill.short"), "[0-9,]+"])}`;
 
 const SPENT_TO = 20;
 
