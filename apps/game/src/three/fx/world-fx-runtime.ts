@@ -25,10 +25,8 @@ interface WorldFxBurstCue {
 
 export interface WorldFxBlowCue {
   kind: "blow";
-  foot: Readonly<Vector3>;
   isGreat: boolean;
   position: Readonly<Vector3>;
-  seed: number;
 }
 
 export type TransientWorldFxCue = WorldFxImpactCue | WorldFxBurstCue | WorldFxBlowCue;
@@ -103,9 +101,8 @@ const RING_CAPACITY = 256;
 const MAX_DELTA_SECONDS = 0.05;
 const FLAME_INTERVAL_SECONDS = 0.055;
 const BLOW_FLASH_SECONDS = 0.15;
-const BLOW_DUST_SECONDS = 0.3;
-const GREAT_BLOW = { star: 0.9, puffs: 10 };
-const ANSWERING_BLOW = { star: 0.55, puffs: 5 };
+const GREAT_STAR = 0.9;
+const ANSWERING_STAR = 0.55;
 const STAR = [
   { kind: "flash", size: 0.5, tone: 0.2, turn: 0 },
   { kind: "flash", size: 0.32, tone: 1, turn: 0 },
@@ -353,12 +350,11 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
     });
   }
 
-  private spawnBlow({ position, foot, isGreat, seed }: WorldFxBlowCue, effectId: number): void {
-    const { star, puffs } = isGreat ? GREAT_BLOW : ANSWERING_BLOW;
-    const still = { effectId, spin: 0, velocityX: 0, velocityY: 0, velocityZ: 0, gravity: 0 };
+  private spawnBlow({ position, isGreat }: WorldFxBlowCue, effectId: number): void {
+    const star = isGreat ? GREAT_STAR : ANSWERING_STAR;
     for (const { kind, size, tone, turn } of STAR)
       this.additive.spawn({
-        ...still,
+        effectId,
         kind,
         lifetimeSeconds: BLOW_FLASH_SECONDS,
         positionX: position.x,
@@ -367,25 +363,12 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
         rotation: turn,
         size: star * size,
         tone,
+        spin: 0,
+        velocityX: 0,
+        velocityY: 0,
+        velocityZ: 0,
+        gravity: 0,
       });
-    for (let index = 0; index < puffs; index += 1) {
-      const angle = ((index + sampleUnit(seed, index, 97) * 0.6) / puffs) * Math.PI * 2;
-      const speed = 1.2 + sampleUnit(seed, index, 101) * 0.8;
-      this.smoke.spawn({
-        ...still,
-        kind: "smoke",
-        lifetimeSeconds: BLOW_DUST_SECONDS,
-        positionX: foot.x + Math.cos(angle) * 0.2,
-        positionY: foot.y + 0.12,
-        positionZ: foot.z + Math.sin(angle) * 0.2,
-        rotation: angle,
-        size: star * 0.6,
-        tone: 0.2,
-        velocityX: Math.cos(angle) * speed,
-        velocityY: 0.2,
-        velocityZ: Math.sin(angle) * speed,
-      });
-    }
   }
 
   /** Puffs spread evenly round the point, thrown outward low and settling as they fade. */

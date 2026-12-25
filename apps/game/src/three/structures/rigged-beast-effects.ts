@@ -184,7 +184,7 @@ export class RiggedBeastEffects {
   }
 
   public blow(blow: Blow): void {
-    this.fx.emit(blowCue(blow, this.seed++));
+    this.fx.emit(blowCue(blow));
   }
 
   public impact(position: Readonly<Vector3>, normal: Readonly<Vector3>, scale: number, tone: WorldFxTone): void {

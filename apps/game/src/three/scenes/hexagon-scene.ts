@@ -1071,7 +1071,7 @@ export abstract class HexagonScene {
 
   protected playBlow(blow: Blow): void {
     if (useWorldAppearanceStore.getState().reducedMotion) return;
-    this.worldFx.emit(blowCue(blow, Date.now() >>> 0));
+    this.worldFx.emit(blowCue(blow));
   }
 
   protected atmosphereEnvironment(): AtmosphereEnvironment {

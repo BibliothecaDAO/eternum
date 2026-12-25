@@ -18,9 +18,9 @@ export const blowOf = (from: Vector3, foe: Vector3, { isGreat, foeStandsNear }: 
   return { from, on: foe.clone().addScaledVector(towardStriker, foeStandsNear ? STEP_IN : 0), isGreat };
 };
 
-export const blowCue = ({ from, on, isGreat }: Blow, seed: number): WorldFxBlowCue => {
+export const blowCue = ({ from, on, isGreat }: Blow): WorldFxBlowCue => {
   const towardStriker = from.clone().sub(on).setY(0).normalize();
   const position = on.clone().addScaledVector(towardStriker, MEETS_BEFORE_FOE);
   position.y += MEETS_AT_HEIGHT;
-  return { kind: "blow", position, foot: on.clone(), isGreat, seed };
+  return { kind: "blow", position, isGreat };
 };
