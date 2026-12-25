@@ -177,7 +177,10 @@ const openEntry = (look: HudLook, slot: OpenSlotView, width: number): UiBox => {
     body: [
       sign,
       text(words.deployWord, type.labelStrong, tone.ink, { lines: 1 }),
-      row([showsStart && { ...staminaBar(slot.stamina, look, "good", SLOT_BAR.height), grow: 1 }], SLOT_BAR),
+      row([showsStart && { ...staminaBar(slot.stamina, look, "good", SLOT_BAR.height), grow: 1 }], {
+        width: Math.min(SLOT_BAR.width, width - 2 * LINE_SIDE),
+        height: SLOT_BAR.height,
+      }),
     ],
   });
 };

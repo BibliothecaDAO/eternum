@@ -9,7 +9,7 @@ import { describe, afterEach, beforeAll, expect, it } from "vitest";
 
 import { dayClock } from "../hud/day-clock";
 import { armyLine, armyRow } from "./army-slots";
-import type { ArmyView, SlotView } from "./army-view";
+import type { ArmyView, OpenSlotView } from "./army-view";
 import { type FrameGroups, frameScreen, type FrameView } from "./frame-screen";
 import { footBar, type PlaceSwitchView, type PlaceView } from "./places";
 import { dayPlate, menuButton, phoneStock, type QuestView } from "./top-bar";
@@ -134,8 +134,24 @@ it.each([
   expect(boxOf(minimap).foot).toBeLessThanOrEqual(height);
 });
 
-it.each([344, 374])("stands six armies in the middle of a phone's strip, each stamina bar inside it (%i)", (width) => {
-  const strip = armyLine(look, [1, 2, 3, 4, 5, 6].map(army), width);
+const openSlot = (id: number): OpenSlotView => ({
+  kind: "open",
+  key: `slot-${id}`,
+  tip: words.startsOn(`Army ${id}`, "7/150", false),
+  stamina: { current: 7, max: 150 },
+  oaths: [],
+  keptOaths: 0,
+  lit: false,
+  deploy: () => {},
+});
+
+it.each([
+  ["armies", 344, army],
+  ["armies", 374, army],
+  ["open slots", 344, openSlot],
+  ["open slots", 374, openSlot],
+])("stands six %s in the middle of a phone's strip, each stamina bar inside it (%i)", (_kind, width, slotOf) => {
+  const strip = armyLine(hudLook("frontier", true), [1, 2, 3, 4, 5, 6].map(slotOf), width);
   const placed = new UiLayout(
     () => ({ first: 0, held: null }),
     () => column([]),
@@ -146,7 +162,7 @@ it.each([344, 374])("stands six armies in the middle of a phone's strip, each st
   expect(first.x).toBeCloseTo(width - last.x - last.width);
   for (const token of nonEmpty(tokens))
     for (const part of nonEmpty(flat(token)))
-      expect(part.x + part.width).toBeLessThanOrEqual(token.x + token.width + 0.5);
+      expect([part.x >= token.x - 0.5, part.x + part.width <= token.x + token.width + 0.5]).toEqual([true, true]);
 });
 
 describe("the top row of a computer", () => {
@@ -296,23 +312,14 @@ it.each([
 describe("the phone's armies", () => {
   it("mark the army whose Oath waits, tell on an open slot how its army starts, and say when one is on its way", () => {
     const phoneLook = hudLook("frontier", true);
-    const start = words.startsOn("Army 2", "7/150", false);
-    const open: SlotView = {
-      kind: "open",
-      key: "slot-1",
-      tip: start,
-      oaths: [],
-      keptOaths: 0,
-      lit: false,
-      deploy: () => {},
-    };
-    const sent: SlotView = { ...open, key: "slot-2", filling: words.deploying };
+    const open = openSlot(2);
+    const sent: OpenSlotView = { ...open, key: "slot-3", filling: words.deploying };
     const armies = [{ ...army(1), oathWaiting: true }, army(3)];
     const drawn = drawPart(phoneLook, armyRow(phoneLook, [...armies, open, sent], 360));
     clear = drawn.clear;
     const [waiting, calm, slot, onItsWay] = drawn.surface.querySelectorAll("button");
     expect([waiting, calm].map((each) => each!.hasAttribute("data-oath-waiting"))).toEqual([true, false]);
-    expect(slot!.querySelector('[role="tooltip"]')?.textContent).toBe(start);
+    expect(slot!.querySelector('[role="tooltip"]')?.textContent).toBe(open.tip);
     expect([slot, onItsWay].map((each) => each!.disabled)).toEqual([false, true]);
     expect([onItsWay!.getAttribute("aria-label"), onItsWay!.getAttribute("aria-busy")]).toEqual([
       words.deploying,
