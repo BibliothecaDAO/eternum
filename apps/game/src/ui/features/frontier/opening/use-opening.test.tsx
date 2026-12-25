@@ -184,3 +184,14 @@ it("lights the first enemy only for an army that wins against it", () => {
   expect(lessonAgainst(100)).toEqual({ moment: "attack", acts: true, lit: "attack" });
   expect(lessonAgainst(60_000)).toEqual({ moment: "attack", acts: false, lit: undefined });
 });
+
+it("says the next press of the first fight: the army, then the lit enemy", () => {
+  const scenario = campFightScenario();
+  scenario.store.applyFacts([guardedBy(scenario.store, 100)] as never);
+  const lesson = playLessons(scenario, [...EARLIER_LESSONS, "spire"]);
+  const said = () => words.opening.sights.attack(lesson()!.rules);
+  expect(said()).toBe(words.opening.nextPress.army);
+  const { army } = lesson()!.rules.firstFight!;
+  act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: army, tile: null }));
+  expect(said()).toBe(words.opening.nextPress.enemy);
+});

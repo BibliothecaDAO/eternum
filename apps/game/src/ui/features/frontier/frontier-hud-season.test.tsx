@@ -14,7 +14,6 @@ import { stateSettles } from "@/testing/settles";
 import { drawFramePlaceInTestPage } from "@/testing/game-interface";
 import { lessonShownOnMap } from "@/three/scenes/worldmap-lesson-request";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { configManager, Position, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -442,9 +441,7 @@ it.each([
       const fight = document.querySelector<HTMLElement>(
         '[data-tutorial-dock="attack"][data-tutorial-status="showing"]',
       );
-      expect(fight?.textContent).toContain(
-        wordTable.opening.lines.attack({ ...OPENING_RULES, firstFight: { ...OPENING_RULES.firstFight!, attacks: 1 } }),
-      );
+      expect(fight?.textContent).toContain(wordTable.opening.nextPress.enemy);
       expect(lessonShownOnMap()).toEqual({ kind: "attack", tile: enemyTile });
 
       await act(async () => useUIStore.setState({ isSpectating: true }));

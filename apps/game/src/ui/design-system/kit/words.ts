@@ -1037,7 +1037,7 @@ export interface OpeningRules {
   scoutExploreStamina: number;
   exploreStamina: number;
   dayLeftSeconds?: number;
-  firstFight?: { tile: { col: number; row: number }; army: number; attacks: number | null };
+  firstFight?: { tile: { col: number; row: number }; army: number; attacks: number | null; isArmyPicked: boolean };
   wheat?: WheatNeed;
   veil?: { boss: { attacks: number } | { attacks: null; needs: "castle" | "army" } | undefined };
 }
@@ -1045,6 +1045,14 @@ export interface OpeningRules {
 const firstFightLine = (attacks: number | null | undefined): string => {
   if (attacks === null) return "This army cannot win here. Find a weaker foe or bring more troops.";
   return attacks === undefined ? "" : `Your army wins in ${formatCount(attacks, COUNT_WORDS.attack)}.`;
+};
+
+const FIRST_FIGHT_PRESS = { army: "Pick your army.", enemy: "Now press the lit enemy." } as const;
+
+const firstFightNextPress = ({ firstFight }: OpeningRules): string => {
+  if (!firstFight) return "";
+  if (firstFight.attacks === null) return firstFightLine(null);
+  return FIRST_FIGHT_PRESS[firstFight.isArmyPicked ? "enemy" : "army"];
 };
 
 const VEIL_NEEDS = {
@@ -1126,7 +1134,7 @@ const OPENING_WORDS = {
     deploy: (rules: OpeningRules) =>
       `${formatExact(rules.troopsAtHome)} Knights wait at home. Send an army onto the ${layerName(0)}.`,
     explore: () => "Explore the lit tiles near home to find an enemy. Foes there are weaker.",
-    attack: (rules: OpeningRules) => firstFightLine(rules.firstFight?.attacks),
+    attack: firstFightNextPress,
     wheat: wheatLine,
   },
   actions: {
@@ -1158,7 +1166,7 @@ const OPENING_WORDS = {
     },
   },
   sights: {
-    attack: (rules: OpeningRules) => firstFightLine(rules.firstFight?.attacks),
+    attack: firstFightNextPress,
     spire: spireSight,
     wheat: wheatLine,
   },
@@ -1167,6 +1175,7 @@ const OPENING_WORDS = {
   showEnemy: "Show the enemy",
   buildAFarm: BUILD_A_FARM,
   winsIn: firstFightLine,
+  nextPress: FIRST_FIGHT_PRESS,
   spireWayDown: SPIRE_WAY_DOWN,
   veilNeeds: VEIL_NEEDS,
   completed: {

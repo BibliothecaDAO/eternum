@@ -16,7 +16,7 @@ const NEXT_CAMP = { col: 14, row: 14 };
 
 const fightAt = (tile: HexPosition): TutorialDisplay => ({
   moment: "attack",
-  rules: { ...OPENING_RULES, firstFight: { tile, army: 21, attacks: 1 } },
+  rules: { ...OPENING_RULES, firstFight: { tile, army: 21, attacks: 1, isArmyPicked: false } },
   status: "showing",
   closesAs: "attack",
 });
