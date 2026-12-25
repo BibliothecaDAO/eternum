@@ -295,7 +295,8 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     await renderHud();
     await spectate();
     await select(ARMY);
-    expect([panel(), details()]).toEqual([null, null]);
+    await openDetails();
+    expect(panel()).toBeNull();
   });
 });
 

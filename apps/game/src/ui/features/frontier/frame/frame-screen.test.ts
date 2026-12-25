@@ -85,7 +85,7 @@ const desktop: FrameView = {
         {
           places: PLACES,
           switcher: SWITCHER,
-          armies: armyRow(look, [1, 2, 3, 4, 5, 6].map(army), width),
+          armies: (room) => armyRow(look, [1, 2, 3, 4, 5, 6].map(army), room),
         },
         width,
       ),

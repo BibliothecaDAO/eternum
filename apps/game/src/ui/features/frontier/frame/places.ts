@@ -96,7 +96,11 @@ const NAVIGATION: UiElement = {
 
 export const footBar = (
   look: HudLook,
-  { places, switcher, armies }: { places: readonly PlaceView[]; switcher: PlaceSwitchView; armies?: UiBox | null },
+  {
+    places,
+    switcher,
+    armies,
+  }: { places: readonly PlaceView[]; switcher: PlaceSwitchView; armies?: ((room: number) => UiBox) | null },
   width: number,
 ): UiBox => {
   const [before, after] = [FOOT_PLACES.before, FOOT_PLACES.after].map((keys: readonly string[]) =>

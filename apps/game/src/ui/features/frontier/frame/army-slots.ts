@@ -1,7 +1,7 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { MarkOptions } from "@/three/ui/parts/mark";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, image, row, stack, text, type UiBox, type UiElement, type UiNode } from "@/three/ui/ui-node";
+import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
@@ -21,7 +21,7 @@ const LINE = {
   phone: { height: 48, figureFoot: 38, rim: 42, countAt: 12, bar: 5, plus: 20 },
   computer: { height: 64, figureFoot: 54, rim: 58, countAt: 26, bar: 6, plus: 26 },
 } as const;
-export const LINE_ENTRY_WIDTH = 96;
+const LINE_ENTRY_WIDTH = 96;
 const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
 const KEPT_OATH = 18;
 
@@ -182,11 +182,13 @@ const lineEntry = (look: HudLook, slot: SlotView, width: number): UiBox => {
     });
   return armyEntry(look, slot, width);
 };
-export const armyRow = (look: HudLook, slots: readonly SlotView[], width: number): UiBox =>
-  row(
+export const armyRow = (look: HudLook, slots: readonly SlotView[], room: number): UiBox => {
+  const width = look.phone ? room : Math.min(room, LINE_ENTRY_WIDTH * slots.length);
+  return row(
     slots.map((slot) => lineEntry(look, slot, width / slots.length)),
     { width, element: part({ tag: "div", label: words.armies, attributes: { role: "navigation" } }) },
   );
+};
 
 export const armyLine = (look: HudLook, slots: readonly SlotView[], width: number): UiBox =>
   kitOf(look).panel({

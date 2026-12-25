@@ -28,7 +28,7 @@ export interface PlaceFootOptions {
   switching: { places: readonly FootPlace[]; element: UiElement };
   before: readonly FootPlace[];
   after: readonly FootPlace[];
-  held?: UiBox | null;
+  held?: ((room: number) => UiBox) | null;
   element: UiElement;
 }
 
@@ -116,23 +116,24 @@ export const placeFootOf = (look: UiLook) => {
     return { way: "middle", box: { ...piece([centred], { way: "middle" }, { width, height }), width, height } };
   };
 
-  return ({ switching, before, after, held, element }: PlaceFootOptions, across?: number): UiBox => {
+  return (
+    { switching, before, after, held, element }: PlaceFootOptions,
+    { phone, width: room }: { phone: boolean; width: number },
+  ): UiBox => {
     const [first, last] = [switching.places.length, switching.places.length + before.length];
     const places = [...switching.places, ...before, ...after];
-    const ways: PlaceWay[] =
-      across === undefined ? places.map((_, index) => (index < last ? "left" : "right")) : waysOf(places.length);
-    const size =
-      across === undefined
-        ? { ...COMPUTER, width: COMPUTER_PIECE }
-        : { ...PHONE, width: widthOfEach(ways, across, PHONE.height) };
+    const ways: PlaceWay[] = phone
+      ? waysOf(places.length)
+      : places.map((_, index) => (index < last ? "left" : "right"));
+    const size = phone
+      ? { ...PHONE, width: widthOfEach(ways, room, PHONE.height) }
+      : { ...COMPUTER, width: COMPUTER_PIECE };
     const stones = places.map((place, index) => stoneOf(place, ways[index]!, size));
     const switched: Stone = { way: "left", box: joined(stones.slice(0, first), switching.element) };
     if (!held) return joined([switched, ...stones.slice(first)], element);
     const group = (some: readonly Stone[]): Stone => ({ way: "middle", box: joined(some) });
-    return joined(
-      [group([switched, ...stones.slice(first, last)]), heldStone(held), group(stones.slice(last))],
-      element,
-      GROUP_GAP,
-    );
+    const sides = [group([switched, ...stones.slice(first, last)]), group(stones.slice(last))] as const;
+    const left = room - sides[0].box.width - sides[1].box.width - 2 * GROUP_GAP;
+    return joined([sides[0], heldStone(held(left)), sides[1]], element, GROUP_GAP);
   };
 };

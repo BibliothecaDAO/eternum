@@ -34,7 +34,7 @@ import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
 import { useVictoryBurstPlaying } from "../sites/victory-burst";
-import { armyLine, armyRow, LINE_ENTRY_WIDTH } from "./army-slots";
+import { armyLine, armyRow } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
 import { footBar, layerMenu, placeButtons, sideBar } from "./places";
@@ -256,13 +256,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                   {
                     places,
                     switcher: switchViews.switcher,
-                    armies:
-                      slots &&
-                      armyRow(
-                        look,
-                        slots.slots(rolling),
-                        Math.min(width, LINE_ENTRY_WIDTH * slots.slots(rolling).length),
-                      ),
+                    armies: slots && ((room: number) => armyRow(look, slots.slots(rolling), room)),
                   },
                   width,
                 )
