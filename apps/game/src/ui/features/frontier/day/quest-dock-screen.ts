@@ -100,9 +100,17 @@ const questMeter = ({ progress, target }: DayQuestReading, quest: DayQuestFace, 
   });
 
 const overflowWarning = (line: string, look: HudLook): UiNode =>
-  row([{ ...kitOf(look).notice({ tint: "warn", iconUrl: iconUrl("warning"), line, urgent: true }), grow: 1 }], {
-    element: { tag: "div", attributes: { "data-quest-cap-warning": "" } },
-  });
+  row(
+    [
+      {
+        ...kitOf(look).notice({ face: "plain", tint: "warn", iconUrl: iconUrl("warning"), line, urgent: true }),
+        grow: 1,
+      },
+    ],
+    {
+      element: { tag: "div", attributes: { "data-quest-cap-warning": "" } },
+    },
+  );
 
 const rewardsRow = (card: QuestCard, tone: UiColor, look: HudLook, width: number): UiBox => {
   const { rewards, reading } = card;
