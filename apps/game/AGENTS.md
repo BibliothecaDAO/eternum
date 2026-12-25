@@ -382,22 +382,23 @@ Enter, the view changed seven times and left from the Realm by two Backs, the Ma
 on a page loaded again or with the game's label layer still mounted, each return on the map's labels or plates read on
 entry missing, and every entry, here and in `lab-cosmetics`, on a first screen that lifted over a Home whose land is not
 in the picture, or before Games stood, or before a picture its bar asked for was there, and on a launcher place the
-player had to wait for, all but the gate, which stands while the match loads, and what a phone gave back for the match;
-the lab's account is known 0.6 s after the page, as on a real server; at a phone's width the page is a small phone,
-Chrome on Android with 2 GB that links shaders one at a time, which holds at most 155 MB of graphics as its first screen
-lifts (165 on a computer's card, which unpacks the figures' colour pictures to BC7 at twice a phone's ETC2: 157 there is
-148 on an A20e); play it at `--viewport 390x844` too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a
-Wonder realm entered from home: leave the map, equip the base skin from home's Skins, enter again and see the base realm
-model and mark, then press Auto to clear the pin back to automatic selection and enter again to see the Wonder model and
-mark again; on the way the Shop, signed in, must fill the page down to the bar with its first row's prices in sight, on
-a phone at 360, 384 and 390 wide, and on a phone page of 360×590 each place is visited in turn and fails on a control
-that is covered, or on Home, Games, Season or Skins showing under 80 px of its land; `build.sh playtest-cosmetics` plays
-both desktop and phone), `--steps lab-round-trips` (from Home into the lab's match and back, five times: at each return
-the heap after a garbage collection, the page's nodes and listeners, and the GPU's memory as three.js counts it, failing
-when the last return holds over 10 MB more heap or 5 MB more GPU memory than the first; the nodes also count the buttons
-the test tool pressed, which it keeps, so they are recorded and not judged), `--steps lab-low-budget` (Home as a small
-phone draws it at Low, then Games, Season, Skins and the Shop, each entered from Home, then the match's map and its
-Realm: each fails when its middle frame at rest draws more triangles or more draws than `LOW_BUDGET` allows,
+player had to wait for, all but the gate, which stands while the match loads, and, after a match, what a phone gave back
+for it, which is never Home or Games; the lab's account is known 0.6 s after the page, as on a real server; at a phone's
+width the page is a small phone, Chrome on Android with 2 GB that links shaders one at a time, which holds at most 155
+MB of graphics as its first screen lifts and 205 MB in the match (10 more each on a computer's card, which unpacks the
+figures' colour pictures to BC7 at twice a phone's ETC2: 157 and 206 there are 148 and 198 on an A20e); play it at
+`--viewport 390x844` too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder realm entered from home:
+leave the map, equip the base skin from home's Skins, enter again and see the base realm model and mark, then press Auto
+to clear the pin back to automatic selection and enter again to see the Wonder model and mark again; on the way the
+Shop, signed in, must fill the page down to the bar with its first row's prices in sight, on a phone at 360, 384 and 390
+wide, and on a phone page of 360×590 each place is visited in turn and fails on a control that is covered, or on Home,
+Games, Season or Skins showing under 80 px of its land; `build.sh playtest-cosmetics` plays both desktop and phone),
+`--steps lab-round-trips` (from Home into the lab's match and back, five times: at each return the heap after a garbage
+collection, the page's nodes and listeners, and the GPU's memory as three.js counts it, failing when the last return
+holds over 10 MB more heap or 5 MB more GPU memory than the first; the nodes also count the buttons the test tool
+pressed, which it keeps, so they are recorded and not judged), `--steps lab-low-budget` (Home as a small phone draws it
+at Low, then Games, Season, Skins and the Shop, each entered from Home, then the match's map and its Realm: each fails
+when its middle frame at rest draws more triangles or more draws than `LOW_BUDGET` allows,
 `scripts/client-playtest/steps/low-budget.mjs`; every landing plays it), `--steps lab-hud-devices`
 (`/lab/game?scenario=map-sites`, the map's share of the page on a device: at rest, the army picked, its panel, a site's
 card, Chat and the Menu (a desktop's Settings), each read by hit-testing a grid 8 px apart for where the map's canvas is

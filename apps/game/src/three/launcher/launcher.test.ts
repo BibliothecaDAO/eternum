@@ -6,10 +6,15 @@ import { GRAPHICS_QUALITIES, type GraphicsQuality } from "@/three/graphics-prefe
 import { settleGraphics } from "@/three/render-profile";
 import { appScreen } from "@/testing/app-screen";
 import { screen } from "@/testing/screen";
+import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
+import * as pageNavigations from "@/utils/page-navigation";
 
 import type { Pose } from "./camera-pose";
 import { Launcher } from "./launcher";
 import type { PlaceFiles } from "./place";
+
+const thatStays = <Files extends PlaceFiles>(files: Files): Files =>
+  Object.assign(files, { staysOnAPhone: true as const });
 
 const REST: Pose = { target: [0, 0, 0], distance: 10, tilt: 60, turn: 0, fov: 40 };
 
@@ -96,19 +101,38 @@ it("goes back to a place already seen at once, never loading or building it agai
 });
 
 it.each(GRAPHICS_QUALITIES)(
-  "holds two places on a phone at %s, giving back the one left longest ago",
+  "holds three places on a phone at %s, giving back a visited one before those that stay",
   async (quality) => {
     settleOn("phone", quality);
     const launcher = new Launcher(appScreen([]), "/emblem.png");
-    const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+    const [home, islands] = [thatStays(placeOf(() => {})), thatStays(placeOf(() => {}))];
+    const [shop, hall] = [placeOf(() => {}), placeOf(() => {})];
+    await launcher.goTo(islands);
     await launcher.goTo(home);
     await launcher.goTo(shop);
-    await launcher.goTo(home);
     await launcher.goTo(hall);
-    expect([home, shop, hall].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 1, 0]);
+    expect([home, islands, shop, hall].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 0, 1, 0]);
     launcher.leaveLand();
   },
 );
+
+it("stands a place that stayed through a match on its own origin, wherever the match moved it", async () => {
+  settleOn("phone");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, shop] = [thatStays(placeOf(() => {})), placeOf(() => {})];
+  await launcher.goTo(home);
+  const laidAround = worldOrigin();
+  launcher.leaveLand();
+  setWorldOrigin({ col: 1_300_000, row: 100_000 });
+  await launcher.goTo(home);
+  expect(home.built).toHaveBeenCalledOnce();
+  expect(worldOrigin()).toEqual(laidAround);
+  setWorldOrigin({ col: 1_300_000, row: 100_000 });
+  await launcher.goTo(shop);
+  await launcher.goTo(home);
+  expect(worldOrigin()).toEqual(laidAround);
+  launcher.leaveLand();
+});
 
 it("shows only the last place asked for when several are pressed in one travel", async () => {
   settleOn("computer");
@@ -145,7 +169,7 @@ it.each(["phone", "computer"] as const)(
   async (device) => {
     settleOn(device);
     const launcher = new Launcher(appScreen([]), "/emblem.png");
-    const [home, shop] = [placeOf(() => {}), placeOf(() => {})];
+    const [home, shop] = [placeOf(() => {}), thatStays(placeOf(() => {}))];
     await launcher.goTo(home);
     let isNear = true;
     let loaded = () => {};
@@ -169,7 +193,7 @@ it.each([
   settleOn(device);
   const drawn: Scene[] = [];
   const launcher = new Launcher(appScreen(drawn), "/emblem.png");
-  const places = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})] as const;
+  const places = [placeOf(() => {}), thatStays(placeOf(() => {})), placeOf(() => {})] as const;
   const shares: number[] = [];
   await launcher.prepareCovered(places, (share) => shares.push(Math.round(share * 100) / 100));
   expect([shares, drawn]).toEqual([told, []]);
@@ -266,13 +290,44 @@ it("loads a place once when it is pressed while it is being built ahead", async 
 it("never gives back a place already seen to build one ahead", async () => {
   settleOn("phone");
   const launcher = new Launcher(appScreen([]), "/emblem.png");
-  const [home, shop, hall] = [placeOf(() => {}), placeOf(() => {}), placeOf(() => {})];
+  const [home, islands] = [thatStays(placeOf(() => {})), thatStays(placeOf(() => {}))];
+  const [shop, hall] = [placeOf(() => {}), placeOf(() => {})];
   await launcher.goTo(shop);
+  await launcher.goTo(hall);
   await launcher.goTo(home);
-  await launcher.buildAhead(nearOf(hall), () => true);
-  expect([hall.built, shop.disposed, shop.built].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 1]);
+  await launcher.buildAhead(nearOf(islands), () => true);
+  expect([islands.built, shop.disposed, hall.disposed].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 0]);
   launcher.leaveLand();
-  expect([hall.load, hall.forget, shop.forget].map(({ mock }) => mock.calls.length)).toEqual([1, 1, 0]);
+});
+
+it("gives Home and Games back for a match on a phone that lost its graphics, and builds Games only when it is pressed", async () => {
+  settleOn("phone");
+  vi.spyOn(pageNavigations, "pageOpenedAfter").mockReturnValue("gpu-lost");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, islands] = [thatStays(placeOf(() => {})), thatStays(placeOf(() => {}))];
+  await launcher.prepareCovered([home, islands], () => {});
+  expect([home, islands].map(({ built }) => built.mock.calls.length)).toEqual([1, 0]);
+  await launcher.goTo(home);
+  await launcher.goTo(islands);
+  launcher.leaveLand();
+  expect([home, islands].map(({ disposed }) => disposed.mock.calls.length)).toEqual([1, 1]);
+});
+
+it("keeps Home and Games on a phone through a match, and gives back what was visited", async () => {
+  settleOn("phone");
+  const launcher = new Launcher(appScreen([]), "/emblem.png");
+  const [home, islands] = [thatStays(placeOf(() => {})), thatStays(placeOf(() => {}))];
+  const gate = placeOf(() => {});
+  await launcher.prepareCovered([home, islands, gate], () => {});
+  await launcher.goTo(home);
+  await launcher.goTo(islands);
+  await launcher.goTo(gate);
+  launcher.leaveLand();
+  await launcher.goTo(home);
+  await launcher.goTo(islands);
+  expect([home, islands, gate].map(({ built }) => built.mock.calls.length)).toEqual([1, 1, 1]);
+  expect([home, islands, gate].map(({ disposed }) => disposed.mock.calls.length)).toEqual([0, 0, 1]);
+  launcher.pause();
 });
 
 it("gives back a place never seen before the one just left", async () => {

@@ -1,12 +1,17 @@
 import { PerspectiveCamera } from "three";
 
+import type { HexPosition } from "@bibliothecadao/types";
+
 import { HUD_QUERIES } from "@/tokens";
 import type { AppScreen } from "@/three/app-screen";
+import { compilesSlowlyOnAPhone } from "@/three/graphics-preferences";
 import { drawFirstTimeInSteps } from "@/three/first-draw-steps";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import { runRaceLoop } from "@/three/race/race-backend";
-import { placesHeld, settledRenderProfile } from "@/three/render-profile";
+import { drawsOnAPhone, placesHeld, settledGraphics, settledRenderProfile } from "@/three/render-profile";
+import { setWorldOrigin, worldOrigin } from "@/three/world-origin";
 import { requestFrameOrTimeout } from "@/utils/frame-or-timeout";
+import { pageOpenedAfter } from "@/utils/page-navigation";
 
 import { type Pose, setCameraToPose } from "./camera-pose";
 import type { Place, PlaceFiles, PlaceScreen } from "./place";
@@ -16,6 +21,7 @@ interface Standing {
   phone: boolean;
   place: Place;
   camera: PerspectiveCamera;
+  laidAround: HexPosition;
 }
 
 type Built = (share: number) => void;
@@ -52,6 +58,11 @@ const placeScreen = (): PlaceScreen => ({
 const isOnControl = ({ target }: Event): boolean =>
   target instanceof Element && target.closest("a, button, input, textarea, select, [role]") !== null;
 
+const staysThroughAMatch = ({ staysOnAPhone }: PlaceFiles): boolean =>
+  Boolean(staysOnAPhone) && pageOpenedAfter() !== "gpu-lost";
+
+const isBuiltAhead = (files: PlaceFiles): boolean => !drawsOnAPhone() || staysThroughAMatch(files);
+
 export class Launcher {
   private standing: Standing | null = null;
   private goal: PlaceFiles | null = null;
@@ -81,6 +92,11 @@ export class Launcher {
     return this.screen.renderer.info.memory.total ?? 0;
   }
 
+  get buildsWhileAMatchLoads(): boolean {
+    const device = settledGraphics()?.device;
+    return !device || !compilesSlowlyOnAPhone(device);
+  }
+
   holds(files: PlaceFiles): boolean {
     return Boolean(this.keptPlaceOf(files));
   }
@@ -88,7 +104,7 @@ export class Launcher {
   async prepareCovered(places: readonly PlaceFiles[], told: (share: number) => void): Promise<void> {
     const turn = ++this.turn;
     const isWanted = () => this.turn === turn;
-    const held = places.slice(0, placesHeld());
+    const held = places.filter((files, index) => index === 0 || isBuiltAhead(files)).slice(0, placesHeld());
     const done = held.map(() => ({ loaded: 0, built: 0 }));
     const tell = (index: number, part: Partial<{ loaded: number; built: number }>) => {
       Object.assign(done[index]!, part);
@@ -123,12 +139,19 @@ export class Launcher {
       this.closeMist().then(() => isWanted() && this.stopLoop && told.covered?.()),
     ]);
     if (!isWanted()) return null;
+    this.standing = null;
     const next = (await this.builtAhead(files)) ?? (await this.build(files, isWanted));
     return next && isWanted() ? ((await this.arriveAt(next, told)) as Wanted | null) : null;
   }
 
   skipFirstScreen(): void {
     this.hasOpened = true;
+  }
+
+  async waitInTheMist(): Promise<void> {
+    this.turn += 1;
+    this.goal = null;
+    await this.closeMist();
   }
 
   async leavePlace(): Promise<void> {
@@ -152,7 +175,7 @@ export class Launcher {
       await this.untilQuiet();
       if (!isNear()) return;
       const files = await filesOf();
-      if (this.keptPlaceOf(files) || this.ahead.has(files)) continue;
+      if (!isBuiltAhead(files) || this.keptPlaceOf(files) || this.ahead.has(files)) continue;
       const building = this.buildOneAhead(files, () => isNear() || this.goal === files);
       this.ahead.set(files, building);
       await building.finally(() => this.ahead.delete(files));
@@ -181,9 +204,13 @@ export class Launcher {
   leaveLand(): void {
     this.pause();
     this.standing = null;
-    this.keepOnly(0);
-    this.loads.forEach((_loading, files) => files.forget());
-    this.loads.clear();
+    const visited = this.kept.filter(({ files }) => !staysThroughAMatch(files));
+    this.kept = this.kept.filter(({ files }) => staysThroughAMatch(files));
+    visited.forEach(({ place }) => place.dispose());
+    for (const files of [...this.loads.keys()].filter((loading) => !staysThroughAMatch(loading))) {
+      files.forget();
+      this.loads.delete(files);
+    }
   }
 
   private async load(files: PlaceFiles): Promise<void> {
@@ -208,7 +235,11 @@ export class Launcher {
 
   private keepOnly(count: number): void {
     const leftLongestFirst = this.kept.filter((kept) => kept !== this.standing);
-    const givenBack = leftLongestFirst.slice(0, Math.max(0, this.kept.length - count));
+    const visitedFirst = [
+      ...leftLongestFirst.filter(({ files }) => !files.staysOnAPhone),
+      ...leftLongestFirst.filter(({ files }) => files.staysOnAPhone),
+    ];
+    const givenBack = visitedFirst.slice(0, Math.max(0, this.kept.length - count));
     this.kept = this.kept.filter((kept) => !givenBack.includes(kept));
     givenBack.forEach(({ place }) => place.dispose());
   }
@@ -225,6 +256,7 @@ export class Launcher {
 
   private stand(standing: Standing): void {
     this.standing = this.keepSeen(standing);
+    setWorldOrigin(standing.laidAround);
     standing.place.shown();
   }
 
@@ -264,7 +296,7 @@ export class Launcher {
     place.advance(0, pose);
     built(BUILT_BEFORE_DRAWN);
     if (isWanted()) await this.drawFirstTime(place, camera, isWanted, built, this.stopLoop ? nextFrame : breathe);
-    const standing = { files, phone, place, camera };
+    const standing = { files, phone, place, camera, laidAround: worldOrigin() };
     if (isWanted()) return this.keepUnseen(standing);
     place.dispose();
     return null;

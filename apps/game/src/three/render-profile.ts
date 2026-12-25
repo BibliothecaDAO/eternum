@@ -94,11 +94,15 @@ export function settleGraphics(device: GraphicsDevice): SettledGraphics {
   return settled;
 }
 
-const PLACES_HELD = { phone: 2, computer: 7 } as const;
+const PLACES_HELD = { phone: 3, computer: 7 } as const;
 
 export function placesHeld(): number {
+  return drawsOnAPhone() ? PLACES_HELD.phone : PLACES_HELD.computer;
+}
+
+export function drawsOnAPhone(): boolean {
   if (!settled) throw new Error("The device is asked what it holds before the renderer chose its backend");
-  return settled.device.isPhone ? PLACES_HELD.phone : PLACES_HELD.computer;
+  return settled.device.isPhone;
 }
 
 export const settledGraphics = (): SettledGraphics | null => settled;

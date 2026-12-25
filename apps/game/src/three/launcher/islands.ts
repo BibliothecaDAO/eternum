@@ -204,4 +204,7 @@ export const withSigns = (land: PlaceFiles): PlaceFiles<IslandsPlace> => ({
   },
 });
 
-export const islandsPlace = withSigns(bySize(islandsAt(true), islandsAt(false)));
+export const islandsPlace: PlaceFiles<IslandsPlace> = {
+  ...withSigns(bySize(islandsAt(true), islandsAt(false))),
+  staysOnAPhone: true,
+};

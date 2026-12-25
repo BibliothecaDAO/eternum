@@ -150,6 +150,8 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
   try {
     const [walker, files] = await Promise.all([openLauncher(), PLACE_FILES[name]()]);
     if (!isWanted()) return;
+    if (name === "gate" && useStandingPlace.getState().opened && !walker.buildsWhileAMatchLoads)
+      return await waitInTheMist(walker, isWanted);
     if (others) await prepareOpening(walker, name, others, isWanted);
     else useStandingPlace.setState({ share: 0.5 });
     if (!isWanted()) return;
@@ -171,6 +173,11 @@ async function walkTo(name: PlaceName, isWanted: () => boolean): Promise<void> {
     const trouble = error instanceof GraphicsBlockedError ? "blocked" : "failed";
     if (isWanted()) useStandingPlace.setState({ trouble });
   }
+}
+
+async function waitInTheMist(walker: Launcher, isWanted: () => boolean): Promise<void> {
+  await walker.waitInTheMist();
+  if (isWanted()) useStandingPlace.setState({ standing: null, drawn: true });
 }
 
 async function reportOpenedWith(walker: Launcher): Promise<void> {
@@ -221,11 +228,11 @@ export async function leaveLand(): Promise<void> {
   const walker = await launcher;
   walker?.skipFirstScreen();
   if (useStandingPlace.getState().wanted !== null) return;
-  if (IS_MOBILE) giveEveryPlaceBack(walker);
+  if (IS_MOBILE) giveVisitedPlacesBack(walker);
   useStandingPlace.setState({ drawn: false });
 }
 
-const giveEveryPlaceBack = (walker: Launcher | null): void => {
+const giveVisitedPlacesBack = (walker: Launcher | null): void => {
   walker?.leaveLand();
   performance.mark("place:given-back");
 };

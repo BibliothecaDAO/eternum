@@ -9,7 +9,7 @@ import { modelPath } from "@/three/utils/model-url";
 
 import { inlandAt, type Spot, STANDS } from "./grounds";
 import { landPlace } from "./land";
-import type { PlaceScreen } from "./place";
+import type { PlaceFiles, PlaceScreen } from "./place";
 import { type LandSet, type Piece, realmBuilding, realmCastle, realmSupport, type Troop } from "./land-set";
 
 const { Knight, Archer, Paladin } = TroopType;
@@ -157,6 +157,9 @@ const COVER_POSES: Record<"phone" | "desktop", Pose> = {
   desktop: { target: [-1, 3, -2], distance: 24, tilt: 82, turn: 24, fov: 46 },
 };
 
-export const homePlace = landPlace(homeLand(), restingPose, {
-  opening: ({ phone }) => ({ pose: COVER_POSES[phone ? "phone" : "desktop"], seconds: 2 }),
-});
+export const homePlace: PlaceFiles = {
+  ...landPlace(homeLand(), restingPose, {
+    opening: ({ phone }) => ({ pose: COVER_POSES[phone ? "phone" : "desktop"], seconds: 2 }),
+  }),
+  staysOnAPhone: true,
+};
