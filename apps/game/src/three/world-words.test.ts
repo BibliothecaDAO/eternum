@@ -86,6 +86,32 @@ it("writes a loss as strongly on either side, and the player's own gain in green
   expect(tints).toEqual([look.tone.ink, look.tone.ink, look.tone.good]);
 });
 
+it("writes a loss in front of the plates, stepped aside from the one in its way, and lets it climb without another step", () => {
+  const plate = { x: 700, y: 430, width: 64, height: 24 };
+  const free = new FXManager();
+  const inItsWay = new FXManager(() => [plate]);
+  const shown = (effects: FXManager, seconds: number) => {
+    effects.update(seconds, camera);
+    drawInterfaceFrame();
+    return placeOf("[data-troop-change]");
+  };
+  free.playTroopDiffFx(1, -250, MINE);
+  const over = shown(free, 0.2);
+  free.destroy();
+  inItsWay.playTroopDiffFx(1, -250, MINE);
+  const beside = shown(inItsWay, 0.2);
+  const later = shown(inItsWay, 1);
+  const depth = Number(said("[data-troop-change]")!.closest<HTMLElement>("[data-game-layer]")!.style.zIndex);
+  inItsWay.destroy();
+
+  expect(over.x).toBeGreaterThan(plate.x);
+  expect(over.x).toBeLessThan(plate.x + plate.width);
+  expect(beside.x < plate.x || beside.x >= plate.x + plate.width).toBe(true);
+  expect(later.x).toBe(beside.x);
+  expect(later.y).toBeLessThan(beside.y);
+  expect(depth).toBeGreaterThan(0);
+});
+
 it("ends an army's last change of troops when its next one comes, and leaves another army's", () => {
   const effects = new FXManager();
   effects.playTroopDiffFx(1, -325, MINE);

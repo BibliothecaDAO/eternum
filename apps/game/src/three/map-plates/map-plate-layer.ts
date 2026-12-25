@@ -247,6 +247,15 @@ export class MapPlateLayer {
     this.layout(width, height);
   }
 
+  public platesOnScreen(): Rect[] {
+    if (!this.drawnSize) return [];
+    const { width: pageWidth, height: pageHeight } = this.drawnSize;
+    return this.onScreen(pageWidth, pageHeight).map(({ entry, x, y }) => {
+      const { width, height } = this.faceOf(entry, "token").size;
+      return { x: x - width / 2, y: y - height, width, height };
+    });
+  }
+
   public unitsOnScreen(): Rect[] {
     if (!this.drawnSize) return [];
     const { width: pageWidth, height: pageHeight } = this.drawnSize;

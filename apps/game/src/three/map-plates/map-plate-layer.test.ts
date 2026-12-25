@@ -94,6 +94,18 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     vi.restoreAllMocks();
   });
 
+  it("tells where a plate stands in the page's own pixels, as it is drawn, whatever the interface's scale", () => {
+    const scale = 0.71;
+    vi.spyOn(gameLayers, "scale", "get").mockReturnValue(scale);
+    layer.createScope("army").setLabel({ entityId: 2, position: new Vector3(3, 0, 2), plate: army });
+    frame();
+    const [told] = nonEmpty(layer.platesOnScreen());
+    const drawn = { x: placeOf("army:2").x * scale, y: placeOf("army:2").y * scale, ...sizeOf("army:2") };
+    expect(Math.abs(told.x - drawn.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(told.y - drawn.y)).toBeLessThanOrEqual(1);
+    expect({ width: told.width, height: told.height }).toEqual({ width: drawn.width, height: drawn.height });
+  });
+
   it("stands a key under the army it is for, until the key goes or a fight stands on the map", () => {
     const armies = layer.createScope("army");
     armies.setLabel({ entityId: 2, position: new Vector3(0, 0, 0), plate: { ...army, relation: "own" } });
