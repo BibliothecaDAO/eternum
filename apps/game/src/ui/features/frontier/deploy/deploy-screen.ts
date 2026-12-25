@@ -9,12 +9,12 @@ import { type TroopFigures, words } from "@/ui/design-system/kit/words";
 import { heldOaths } from "@bibliothecadao/eternum";
 import { formatExact, formatWait, sharedWords, type TroopType } from "@bibliothecadao/types";
 
-import { iconLine, staminaBar } from "../army/army-parts";
+import { amountChange, iconLine, staminaBar } from "../army/army-parts";
 import { oathName, oathRule } from "../army/oath-details";
 import { combatMarkOf } from "../sites/combat-mark";
 import { pricesOf } from "../sites/site-card-screen";
 import { unitDetailsCard } from "../troops/unit-details-screen";
-import { type SlotStart, wheatStopLine, type wheatStopsAt } from "./deploy-plan";
+import { type SlotStart, type WheatChange, wheatStopLine, type wheatStopsAt } from "./deploy-plan";
 
 export interface DeployTroopChoice {
   category: TroopType;
@@ -40,6 +40,7 @@ export interface DeployScreen {
   atCap: boolean;
   troopsWait: number | undefined;
   wheatCost: number | undefined;
+  wheat: WheatChange | undefined;
   tile: "open" | "none" | undefined;
   canDeploy: boolean;
   sending: boolean;
@@ -56,6 +57,7 @@ const MOST_IN_HEAD = 2;
 const TROOP_GAP = 4;
 const SLOT = { widest: 72, gap: 6, label: 40, side: 10 } as const;
 const OATH_SIZE = 24;
+const WHEAT_SIGN = 20;
 
 export const deployScreen = (view: DeployScreen, { look, width, height }: FrameSpace): UiBox => {
   const { start, slots, onClose } = view;
@@ -84,6 +86,7 @@ export const deployScreen = (view: DeployScreen, { look, width, height }: FrameS
             ? noTroops(view, look)
             : [view.tile === "none" && kitOf(look).notice({ tint: "warn", line: words.noOpenTile })]),
           view.wheatLimit?.troops === 0 && wheatShort(view.wheatLimit, view.onGoToRealm, look),
+          offersDeploy(view) && view.wheat && view.count ? wheatSpent(view.wheat, look) : null,
         ],
         { gap: 8 },
       ),
@@ -106,6 +109,23 @@ const deployButton = (
     disabled: count === 0,
     busy: sending ? words.deploying : undefined,
   });
+
+const wheatSpent = ({ now, after, paysNextTile }: WheatChange, look: HudLook): UiBox =>
+  row(
+    [
+      image(iconUrl("wheat"), WHEAT_SIGN),
+      amountChange(
+        {
+          now,
+          after,
+          tint: paysNextTile ? look.tone.ink : look.tone.bad,
+          attributes: { "data-wheat-change": paysNextTile ? "pays" : "short" },
+        },
+        look,
+      ),
+    ],
+    { gap: 6, align: "center" },
+  );
 
 const startBar = (stamina: StaminaBar, chosen: boolean, width: number, look: HudLook): UiBox =>
   row([{ ...staminaBar(stamina, look), grow: 1 }], {

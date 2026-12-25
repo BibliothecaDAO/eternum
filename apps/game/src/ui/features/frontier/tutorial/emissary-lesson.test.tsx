@@ -3,10 +3,13 @@ import { resolve } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { campFightScenario } from "@/lab/game/camp-fight-scenario";
+import { type ActionPath, ActionPaths, ActionType, configManager } from "@bibliothecadao/eternum";
 import { aspectName, aspects, sharedWords } from "@bibliothecadao/types";
 import { nonEmpty } from "@/testing/non-empty";
 import { drawFramePlaceInTestPage, picturesInFramePlace } from "@/testing/game-interface";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useMapKeyStore } from "@/three/map-plates/map-keys";
 import { column } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
@@ -141,6 +144,32 @@ describe("the tutorial's lesson", () => {
     expect(dock()!.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
     stand(false);
     expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
+  });
+
+  it("folds to its title on a phone while an order is open, and tells its step again once it is gone", () => {
+    configManager.setActiveGame(1);
+    configManager.setStore(campFightScenario().store);
+    const tile = { col: 3, row: 4 };
+    const step = (row: number, actionType?: ActionType) => ({ hex: { col: tile.col, row }, actionType });
+    const path = [step(3), step(tile.row, ActionType.Explore)] as ActionPath[];
+    const { entityActions } = useUIStore.getState();
+    const order = (hoveredHex: typeof tile | null) =>
+      act(() =>
+        useUIStore.setState({
+          entityActions: {
+            ...entityActions,
+            selectedEntityId: 201,
+            hoveredHex,
+            actionPaths: new Map([[ActionPaths.posKey(tile, true), path]]),
+          },
+        }),
+      );
+    teach({ moment: "barracks", phone: true });
+    order(tile);
+    expect(dock()!.textContent).toBe(words.opening.titles.barracks());
+    order(null);
+    expect(asksWhatToDo()).toBe(words.opening.actions.barracks);
+    act(() => useUIStore.setState({ entityActions }));
   });
 
   it("keeps its sentence on a computer beside a panel or a card that does not say it", () => {

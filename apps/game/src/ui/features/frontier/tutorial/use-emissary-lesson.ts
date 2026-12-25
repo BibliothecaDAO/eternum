@@ -6,6 +6,7 @@ import { useMapKeyStore } from "@/three/map-plates/map-keys";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words, type OpeningRules } from "@/ui/design-system/kit/words";
 
+import { useIsOrderOpen } from "../hud/army-order";
 import { OPENING, type OpeningMoment, teacherAspectOf } from "../opening/opening";
 import type { TutorialDisplayStatus } from "../opening/opening-state";
 import type { EmissaryForm, EmissaryLesson } from "./emissary-screen";
@@ -26,13 +27,15 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
   const [skipAskedOn, setSkipAskedOn] = useState<OpeningMoment | null>(null);
   const openFrames = useOpenFrames();
   const framesOpen = openFrames.map((frame) => frame.opening).join();
-  const keyNeedsRoom = useMapKeyStore(({ key }) => key !== null) && shown?.phone === true;
+  const hasMapKey = useMapKeyStore(({ key }) => key !== null);
+  const isOrderOpen = useIsOrderOpen();
+  const mapNeedsRoom = shown?.phone === true && (hasMapKey || isOrderOpen);
   const [expandedAt, setExpandedAt] = useState<string | null>(null);
   const [enemySeenOn, setEnemySeenOn] = useState<OpeningMoment | null>(null);
   useRetireConfirmed(shown);
   if (!shown) return null;
   const { moment, rules, status, phone, dismiss, show, skipAll } = shown;
-  const foldedAt = `${moment}:${framesOpen}:${keyNeedsRoom}`;
+  const foldedAt = `${moment}:${framesOpen}:${mapNeedsRoom}`;
   const aspect = teacherAspectOf(moment, rules.ownAspect);
   if (aspect === null) return null;
   const spec = OPENING[moment];
@@ -64,7 +67,7 @@ export const useEmissaryLesson = (shown: LessonShown | null): EmissaryLesson | n
     picture: "picture" in spec ? spec.picture : undefined,
     action: completed || asked || action === undefined ? null : { icon: spec.icon, label: action },
     completed,
-    givesRoom: openFrames.length > 0 || keyNeedsRoom,
+    givesRoom: openFrames.length > 0 || mapNeedsRoom,
     saidOnCard: openFrames.some(({ says }) => says !== undefined && says === sight),
     skipping:
       skipAll && !completed

@@ -2,7 +2,7 @@ import { DeepSiteCard, useSelectedDeepSite } from "./deep/deep-site-card";
 import { ClearedSiteSheet, receiptOf, useSelectedClearedSite } from "./sites/site-receipt";
 import { receiptSection } from "./sites/site-receipt-screen";
 import type { HudLook } from "@/three/ui/hud-look";
-import { isEnteredOnTheMap, RealmSpireSheet, useSelectedSpire, useSpireAtArmy } from "./spire-card";
+import { isEnteredOnTheMap, RealmSpireSheet, useSelectedSpire } from "./spire-card";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import { useEffect, type ReactNode } from "react";
@@ -55,9 +55,6 @@ export const useSelectionCard = ({
   const keep = useKeepSelected(realm);
   const building = useTappedBuilding(realm);
   const spire = useSelectedSpire();
-  const spireAtArmy = useSpireAtArmy(useUIStore((state) => state.entityActions.selectedEntityId) ?? null);
-  const entersOnTheMap =
-    spire !== null && spireAtArmy?.col === spire.col && spireAtArmy.row === spire.row && isEnteredOnTheMap(spireAtArmy);
   const transfer = useSelectedTransfer(realm);
   const reinforcing = useSelectedReinforcement(realm);
   const closeSelectedTile = useUIStore((state) => state.closeSelectedTile);
@@ -95,9 +92,8 @@ export const useSelectionCard = ({
   if (wonOnTheMap) return null;
   if (cleared && !armyWhereItStands) return card("cleared", <ClearedSiteSheet selected={cleared} onClose={close} />);
   if (mapSite) return card("site", <MapSiteCard selected={mapSite} onClose={close} />);
-  if (spire && !armyWhereItStands && !entersOnTheMap)
-    return card("realm-spire", <RealmSpireSheet spire={spire} onClose={close} />);
-  if (entersOnTheMap) return null;
+  if (spire && !armyWhereItStands) return card("realm-spire", <RealmSpireSheet spire={spire} onClose={close} />);
+  if (spire && isEnteredOnTheMap(spire)) return null;
   if (tileObject?.kind === "spire") return card("spire", <SpireCard onClose={close} />);
   if (realm && keep) return card("keep", <CastleUpgrade realm={realm} onResearchPage={onResearch} onClose={close} />);
   if (realm && building)

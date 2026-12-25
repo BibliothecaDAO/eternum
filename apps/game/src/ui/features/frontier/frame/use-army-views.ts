@@ -4,6 +4,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useKept } from "@/hooks/use-kept";
+import { useFallenStore } from "@/three/combat/fallen-fighters";
 import { useFightHoldStore } from "@/three/combat/fight-hold";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import { words } from "@/ui/design-system/kit/words";
@@ -29,12 +30,15 @@ const staminaKey = (explorerId: number): string => `stamina-${explorerId}`;
 
 export const useArmiesBeforeBlow = (armies: readonly DockArmy[]): readonly DockArmy[] => {
   const presses = useFightHoldStore((state) => state.presses);
+  const fallen = useFallenStore((state) => state.fallen);
   const shown = useRef(new Map<number, DockArmy>());
-  const fighting = [...shown.current.values()].filter(({ explorerId }) =>
-    presses.some(({ fighter }) => fighter === `${explorerId}`),
-  );
-  const isFighting = new Set(fighting.map(({ explorerId }) => explorerId));
-  const kept = [...fighting, ...armies.filter(({ explorerId }) => !isFighting.has(explorerId))].toSorted(
+  const inTheFight = [...shown.current.values()].flatMap((army) => {
+    const id = `${army.explorerId}`;
+    if (fallen.includes(id)) return [army.troops === 0 ? army : { ...army, troops: 0 }];
+    return presses.some(({ fighter }) => fighter === id) ? [army] : [];
+  });
+  const isInTheFight = new Set(inTheFight.map(({ explorerId }) => explorerId));
+  const kept = [...inTheFight, ...armies.filter(({ explorerId }) => !isInTheFight.has(explorerId))].toSorted(
     (left, right) => left.number - right.number,
   );
   shown.current = new Map(kept.map((army) => [army.explorerId, army]));

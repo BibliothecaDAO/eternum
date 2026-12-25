@@ -34,9 +34,13 @@ const isClear = ({ x, y }: Spot, { size, taken }: KeyGround): boolean =>
       x < other.x + other.width && other.x < x + size.width && y < other.y + other.height && other.y < y + size.height,
   );
 
+const isInTheOpen = ({ y, height }: Rect, { room }: KeyGround): boolean => y < room.bottom && y + height > room.top;
+
+const within = (least: number, wanted: number, most: number): number => Math.max(least, Math.min(most, wanted));
+
 const spotAt = (side: Side, { x, y, width, height }: Rect, { size, room }: KeyGround): Spot => {
-  const middle = y + (height - size.height) / 2;
-  const centred = Math.max(room.left, Math.min(room.right - size.width, x + (width - size.width) / 2));
+  const middle = within(room.top, y + (height - size.height) / 2, room.bottom - size.height);
+  const centred = within(room.left, x + (width - size.width) / 2, room.right - size.width);
   const spots: Record<Side, Spot> = {
     right: { x: x + width + GAP, y: middle },
     left: { x: x - GAP - size.width, y: middle },
@@ -47,6 +51,7 @@ const spotAt = (side: Side, { x, y, width, height }: Rect, { size, room }: KeyGr
 };
 
 const clearSide = (thing: Rect, ground: KeyGround, sides: readonly Side[]): KeyPlace | null => {
+  if (!isInTheOpen(thing, ground)) return null;
   for (const way of sides) {
     const spot = spotAt(way, thing, ground);
     if (isInside(spot, ground) && isClear(spot, ground)) return { ...spot, way };

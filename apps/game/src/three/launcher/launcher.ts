@@ -153,10 +153,23 @@ export class Launcher {
       if (!isNear()) return;
       const files = await filesOf();
       if (this.keptPlaceOf(files) || this.ahead.has(files)) continue;
-      const building = this.buildOneAhead(files, () => isNear() || this.goal === files);
-      this.ahead.set(files, building);
-      await building.finally(() => this.ahead.delete(files));
+      await this.tellBuilding(
+        files,
+        this.buildOneAhead(files, () => isNear() || this.goal === files),
+      );
     }
+  }
+
+  async buildBehind(files: PlaceFiles, isWanted: () => boolean): Promise<void> {
+    if ((await this.builtAhead(files)) || !isWanted()) return;
+    const isAwaited = () => isWanted() || this.goal === files;
+    const building = this.load(files).then(() => (isAwaited() ? this.build(files, isAwaited) : null));
+    await this.tellBuilding(files, building);
+  }
+
+  private async tellBuilding(files: PlaceFiles, building: Promise<Standing | null>): Promise<void> {
+    this.ahead.set(files, building);
+    await building.finally(() => this.ahead.delete(files));
   }
 
   private async buildOneAhead(files: PlaceFiles, isWanted: () => boolean): Promise<Standing | null> {
@@ -259,15 +272,18 @@ export class Launcher {
       isWanted,
       built: (share) => built(BUILT_BEFORE_DRAWN * share),
     });
-    const pose = place.stand(placeScreen());
-    setCameraToPose(camera, pose);
-    place.advance(0, pose);
-    built(BUILT_BEFORE_DRAWN);
-    if (isWanted()) await this.drawFirstTime(place, camera, isWanted, built, this.stopLoop ? nextFrame : breathe);
-    const standing = { files, phone, place, camera };
-    if (isWanted()) return this.keepUnseen(standing);
-    place.dispose();
-    return null;
+    let isKept = false;
+    try {
+      const pose = place.stand(placeScreen());
+      setCameraToPose(camera, pose);
+      place.advance(0, pose);
+      built(BUILT_BEFORE_DRAWN);
+      if (isWanted()) await this.drawFirstTime(place, camera, isWanted, built, this.stopLoop ? nextFrame : breathe);
+      isKept = isWanted();
+      return isKept ? this.keepUnseen({ files, phone, place, camera }) : null;
+    } finally {
+      if (!isKept) place.dispose();
+    }
   }
 
   private async drawFirstTime(

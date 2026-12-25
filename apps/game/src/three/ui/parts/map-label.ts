@@ -27,6 +27,10 @@ const SIDE_BAR = 3;
 const BAR_GAP = 5;
 const COUNT_PLATE = { radius: 7, rim: 1.5, side: 8, height: 24 } as const;
 const PICTURE_EDGE = 3;
+const SIDE_DOT = { size: 8, rim: 1 } as const;
+const RIM_SIDES = [-1, 0, 1].flatMap((x) =>
+  [-1, 0, 1].filter((y) => x !== 0 || y !== 0).map((y) => [x * SIDE_DOT.rim, y * SIDE_DOT.rim] as const),
+);
 const CREST = { sign: 14, ring: 1.5 } as const;
 const REFUSAL = { fill: 0.88, width: 248, side: 12, radius: 13 } as const;
 const MESSAGE = { fill: 0.72, height: 26, side: 10 } as const;
@@ -153,6 +157,22 @@ export const mapLabelOf = (look: UiLook) => {
     });
   };
 
+  const bareCount = (word: string, tint: UiTint): UiNode => {
+    const rim = RIM_SIDES.map(([x, y]) => ({ color: tone.dark, radius: 0, x, y }));
+    const number = text(word, { ...type.labelStrong, glow: rim }, tintOf(look, tint), {
+      lines: 1,
+      element: { tag: "span", attributes: { "data-count": "" } },
+    });
+    return row([number], { pad: [0, SIDE_DOT.rim, 0, SIDE_DOT.rim] });
+  };
+
+  const sideDot = (tint: UiTint): UiBox =>
+    column([], {
+      width: SIDE_DOT.size,
+      height: SIDE_DOT.size,
+      paint: { fill: tintOf(look, tint), border: tone.dark, borderWidth: SIDE_DOT.rim, radius: SIDE_DOT.size / 2 },
+    });
+
   const overPicture = (word: string): UiNode => {
     const edge = { color: tone.dark, radius: PICTURE_EDGE };
     return text(word, { ...type.strong, glow: [edge, edge, edge] }, tone.ink, { lines: 1 });
@@ -195,5 +215,20 @@ export const mapLabelOf = (look: UiLook) => {
   const name = (words: string, tint: UiTint): UiNode =>
     text(words, { ...type.body, weight: type.title.weight }, tintOf(look, tint));
 
-  return { disc, tag, seat, opened, name, count, message, refusal, warning, overPicture, pickedRim, crest };
+  return {
+    disc,
+    tag,
+    seat,
+    opened,
+    name,
+    count,
+    bareCount,
+    sideDot,
+    message,
+    refusal,
+    warning,
+    overPicture,
+    pickedRim,
+    crest,
+  };
 };

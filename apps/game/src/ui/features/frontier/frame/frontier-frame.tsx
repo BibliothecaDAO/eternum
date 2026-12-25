@@ -1,4 +1,4 @@
-import { useFightHoldStore } from "@/three/combat/fight-hold";
+import { useIsOwnFightShown } from "@/hooks/use-as-before-the-blow";
 import { useFoeBlockStore } from "@/three/map-plates/foe-block";
 import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
@@ -34,7 +34,7 @@ import type { MapLayer, MapLayers } from "../hud/map-layers";
 import { type CardStore, isCardStore, useStoreCard } from "../production/frontier-store-card";
 import { STORE_KINDS, type StoreKind } from "../stores";
 import { useVictoryBurstPlaying } from "../sites/victory-burst";
-import { armyLine, armyRow } from "./army-slots";
+import { armyFiguresRise, armyLine, armyRow } from "./army-slots";
 import { bossBar, powerBadge } from "./boss-marks";
 import type { FrameView } from "./frame-screen";
 import { footBar, layerMenu, placeButtons, sideBar } from "./places";
@@ -164,7 +164,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
   const armyPicked = desktop && armies.some(({ explorerId }) => explorerId === selectedId);
   const foePicked = useFoeBlockStore(({ block }) => block !== null);
   const victoryPlays = useVictoryBurstPlaying();
-  const fightRuns = useFightHoldStore(({ presses }) => presses.length > 0);
+  const fightRuns = useIsOwnFightShown();
   const lessonRests = useLessonRests(foePicked || fightRuns || victoryPlays, !armyPicked && !placePicked);
   const picked = lessonRests ? "foe" : armyPicked ? "army" : placePicked ? "place" : "nothing";
 
@@ -208,6 +208,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
       const kit = kitOf(look);
       const shownMarks = boonMarks(boons, look).map((boon) => kit.mark(boon));
       const realmView = realmFacts && realmCardView(realmFacts, look, rolling, storeCut);
+      const armySlots = slots && slots.slots(rolling);
       const visitors = [
         cart && cartChip(day.clock.secondsLeft, surface === "cart", toggle("cart"), look),
         visit && props.spectating && watchedChip(look, visit.player, openSeason),
@@ -217,6 +218,7 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
         form,
         coveredByWeb,
         picked,
+        armiesRise: armyFiguresRise(look, armySlots || []),
         groups: {
           stock: desktop
             ? realmView
@@ -256,11 +258,11 @@ const DrawnFrame = (props: FrontierFrameProps & { viewer: ViewerView | null }) =
                   {
                     places,
                     switcher: switchViews.switcher,
-                    armies: slots && ((room: number) => armyRow(look, slots.slots(rolling), room)),
+                    armies: armySlots && ((room: number) => armyRow(look, armySlots, room)),
                   },
                   width,
                 )
-            : slots && (({ width }) => armyLine(look, slots.slots(rolling), width)),
+            : armySlots && (({ width }) => armyLine(look, armySlots, width)),
           tray: tray ? ({ width }) => tray(look, width) : null,
           power: power ? () => powerBadge(power, day.clock.secondsLeft, look) : null,
           visit: visit ? () => visitFoot(look, visit, !desktop) : null,

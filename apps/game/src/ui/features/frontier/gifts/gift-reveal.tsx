@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { configManager } from "@bibliothecadao/eternum";
+import { create } from "zustand";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
@@ -19,7 +20,17 @@ import { GIFT_MODELS, readAccountGifts, type AccountGift, type GiftAccount } fro
 
 const GIFT_RECHECK_SECONDS = 10;
 
-export const GiftReveal = ({ player, clear }: { player: string | null; clear: boolean }) => {
+const useWaitingGift = create<{ waits: boolean }>(() => ({ waits: false }));
+
+export const useGiftWaits = (): boolean => useWaitingGift(({ waits }) => waits);
+
+const useMarkTheDay = (waits: boolean): void =>
+  useEffect(() => {
+    useWaitingGift.setState({ waits });
+    return () => useWaitingGift.setState({ waits: false });
+  }, [waits]);
+
+export const GiftReveal = ({ player, waitsForCalm }: { player: string | null; waitsForCalm: boolean }) => {
   const owner = useOpeningOwner();
   const history = useAccountHistory(owner);
   const at = useGiftAccount(player);
@@ -34,9 +45,10 @@ export const GiftReveal = ({ player, clear }: { player: string | null; clear: bo
   const questBonus = useQuestBonusPercents()?.full ?? null;
   const prompt = useStandingPrompt(
     "gift-reveal",
-    clear && !checkingOut,
+    !checkingOut,
     gifts.fresh.map((gift) => gift.line),
   );
+  useMarkTheDay(prompt.waits && waitsForCalm);
   const shown = gifts.fresh.filter((gift) => prompt.told.includes(gift.line));
   if (!prompt.open || shown.length === 0) return null;
   return <GiftRevealCard gifts={shown} questBonusPercent={questBonus} onCollect={prompt.close} />;

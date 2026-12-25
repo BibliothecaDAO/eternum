@@ -165,14 +165,14 @@ export const PartnerCheckFlow = ({
   );
 };
 
-export const PartnerCheckPopup = ({ clear }: { clear: boolean }) => {
+export const PartnerCheckPopup = () => {
   const identity = useIdentitySession();
   const owner = identity.status === "signed-in" ? identity.session.user.realmsId : null;
   const { privyAppId, partners } = usePartners(owner);
   const invited = partners.find((each) => each.invited && each.tag === null)?.partner;
   const [asked, setAsked] = useState<Partner | null>(null);
   const partner = asked ?? invited ?? null;
-  const prompt = useStandingPrompt("partner-check", clear && partner !== null);
+  const prompt = useStandingPrompt("partner-check", partner !== null);
   useEffect(() => {
     if (prompt.open && partner !== null) setAsked(partner);
   }, [prompt.open, partner]);

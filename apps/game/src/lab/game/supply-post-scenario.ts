@@ -1,6 +1,5 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
-import { readSiteCard } from "@/ui/features/frontier/sites/site-card-plan";
 import { dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
@@ -12,7 +11,7 @@ import {
   TroopType,
 } from "@bibliothecadao/types";
 import { siteAt } from "./after-battle-scenario";
-import { clearTheSite } from "./camp-fight-scenario";
+import { clearTheSite, forecastLoss } from "./camp-fight-scenario";
 import { reinforceScenario } from "./reinforce-scenario";
 import { revealedTile } from "./spire-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
@@ -81,7 +80,7 @@ export function veilBossScenario(): LabScenario {
     answer: (command, chain, now) =>
       command.kind === "BattleGuard" && Number(command.fields.defender_id) === SITE
         ? [
-            ...clearTheSite(chain, BigInt(SPIRE_ARMY), game.player, now, forecastLoss(chain, now)),
+            ...clearTheSite(chain, BigInt(SPIRE_ARMY), game.player, now, forecastLoss(chain, BigInt(SPIRE_ARMY), now)),
             bossOfTheDay(chain, SITE, now, true),
           ]
         : game.answer(command, chain, now),
@@ -125,15 +124,4 @@ const armyInTheVeil = () => {
     ),
   ] as never);
   return { game, position, bossTile: { col, row } };
-};
-
-const forecastLoss = (chain: NativeFactStore, now: number): bigint => {
-  const { fight } = readSiteCard(
-    chain,
-    chain.require("ExpeditionSite", { game_id: 1, entity_id: BigInt(SITE) }),
-    chain.require("Structure", { game_id: 1, entity_id: BigInt(SITE) }),
-    { army: chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) }), timestamp: now },
-  );
-  if (!fight || "refused" in fight || fight.guardLeft > 0) throw new Error("The lab's army must beat the Veil boss");
-  return BigInt(fight.troopsLost) * RESOURCE_PRECISION_BIGINT;
 };

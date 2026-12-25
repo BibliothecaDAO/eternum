@@ -24,10 +24,10 @@ const useBunkerHeld = (): boolean | undefined =>
     (game) => game.player_state?.skins?.includes(REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN) === true,
   );
 
-export const StarknetBunkerAskPopup = ({ clear }: { clear: boolean }) => {
+export const StarknetBunkerAskPopup = () => {
   const unwalleted = useHasNoStarknetWallet();
   const held = useBunkerHeld();
-  const prompt = useStandingPrompt("starknet-bunker-ask", clear && unwalleted && held === false);
+  const prompt = useStandingPrompt("starknet-bunker-ask", unwalleted && held === false);
   return prompt.open && <StarknetBunkerAskCard ask={{ close: prompt.close }} />;
 };
 

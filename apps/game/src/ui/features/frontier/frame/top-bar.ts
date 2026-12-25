@@ -1,7 +1,18 @@
 import type { HudLook } from "@/three/ui/hud-look";
 import type { BadgeOptions } from "@/three/ui/parts/badge";
 import { kitOf } from "@/three/ui/ui-kit";
-import { column, row, stack, text, type UiBox, type UiColor, type UiNode, type UiTextStyle } from "@/three/ui/ui-node";
+import {
+  column,
+  image,
+  row,
+  stack,
+  text,
+  type UiBox,
+  type UiColor,
+  type UiInsets,
+  type UiNode,
+  type UiTextStyle,
+} from "@/three/ui/ui-node";
 import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import { type IconMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
@@ -21,6 +32,7 @@ const SMALL_PHONE = 440;
 
 export interface DayView {
   clock: DayClock;
+  giftWaits: boolean;
   open: boolean;
   press: () => void;
 }
@@ -39,14 +51,23 @@ interface MenuButtonView {
   press: () => void;
 }
 
-const barSizes = (width: number) =>
-  width <= SMALLEST_PHONE
-    ? { icon: 30, pad: 0, side: 4, gap: 6, label: true }
-    : width <= SMALL_PHONE
-      ? { icon: 30, pad: 2, side: 6, gap: 6, label: false }
-      : { icon: 20, pad: 8, side: 14, gap: 8, label: false };
+interface BarSizes {
+  icon: number;
+  pad: number;
+  side: number;
+  gap: number;
+  stores: number;
+  figure: number;
+  plate: UiInsets;
+  label: boolean;
+}
 
-type BarSizes = ReturnType<typeof barSizes>;
+const barSizes = (width: number): BarSizes =>
+  width <= SMALLEST_PHONE
+    ? { icon: 30, pad: 0, side: 4, gap: 6, stores: 5, figure: 0, plate: [0, 2, 4, 0], label: true }
+    : width <= SMALL_PHONE
+      ? { icon: 30, pad: 0, side: 6, gap: 6, stores: 6, figure: 0, plate: [0, 2, 4, 0], label: false }
+      : { icon: 20, pad: 8, side: 14, gap: 8, stores: 6, figure: 2, plate: [0, 6, 4, 4], label: false };
 
 interface BarSides {
   left: readonly UiNode[];
@@ -56,19 +77,28 @@ interface BarSides {
 
 export const barAcross = (look: HudLook, { left, middle, right }: BarSides, width: number): UiBox => {
   const { gap, side } = barSizes(width);
+  const group = { gap, align: "center" } as const;
   return stack(
     [
       {
         ...kitOf(look).shade(width + BAR_SHADE.beyond * 2, BAR_SHADE.height, "top", BAR_SHADE.power),
         offset: [-BAR_SHADE.beyond, 0],
       },
-      row([...left, row(middle, { grow: 1, gap, justify: "center", align: "center" }), ...right], {
-        width,
-        height: BAR_HEIGHT,
-        align: "center",
-        gap,
-        pad: [0, side, 0, side],
-      }),
+      row(
+        [
+          row(left, group),
+          middle.length > 0 && row(middle, { ...group, grow: 1, justify: "center" }),
+          row(right, group),
+        ],
+        {
+          width,
+          justify: "between",
+          height: BAR_HEIGHT,
+          align: "center",
+          gap,
+          pad: [0, side, 0, side],
+        },
+      ),
     ],
     { width, height: BAR_HEIGHT, element: { tag: "div", attributes: FRAME_BAR_MARK } },
   );
@@ -83,8 +113,8 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     face: "button",
     chosen: realmOpen,
     height: PLATE_HEIGHT,
-    pad: [0, 6, 4, 4],
-    width: width - sizes.side * 2 - 2 * NARROW_PLATE - 3 * sizes.gap,
+    pad: sizes.plate,
+    width: width - sizes.side * 2 - 2 * NARROW_PLATE - 2 * sizes.gap,
     align: "center",
     justify: "center",
     press,
@@ -93,7 +123,7 @@ export const phoneStock = (look: HudLook, view: PhoneStockView, width: number): 
     body: [
       row([sealed && art("final-seal", 20), ...stores.map((store) => stockChip(look, store, style, sizes))], {
         align: "center",
-        gap: 6,
+        gap: sizes.stores,
       }),
     ],
   });
@@ -113,7 +143,7 @@ const joltedSign = ({ icon, jolt = 1, flyTarget }: StoreFigure, size: number): U
 
 const stockChip = (look: HudLook, store: StoreFigure, style: UiTextStyle, sizes: BarSizes): UiBox =>
   row([joltedSign(store, sizes.icon), text(store.value, style, storeColor(look, store.tone))], {
-    gap: 2,
+    gap: sizes.figure,
     height: 34,
     align: "center",
     pad: [0, sizes.pad, 0, sizes.pad],
@@ -155,7 +185,14 @@ const questOnTheSun = ({ waits, label, count }: QuestView): BadgeOptions | undef
   return count && { word: count.shown, label: count.spoken, tint: "ink", face: "outlined" };
 };
 
-export const dayPlate = (look: HudLook, { clock, open, press }: DayView, quest: QuestView | null): UiBox =>
+const GIFT_ON_THE_SUN: BadgeOptions = { iconUrl: iconUrl("reward-chest"), label: words.gifts.one, size: "large" };
+
+const markOnTheSun = (giftWaits: boolean, quest: QuestView | null): BadgeOptions | undefined => {
+  if (giftWaits) return GIFT_ON_THE_SUN;
+  return quest ? questOnTheSun(quest) : undefined;
+};
+
+export const dayPlate = (look: HudLook, { clock, giftWaits, open, press }: DayView, quest: QuestView | null): UiBox =>
   kitOf(look).wordPlate({
     word: `${words.day} ${clock.day ?? sharedWords.unknown}`,
     label: words.todayWord,
@@ -165,7 +202,7 @@ export const dayPlate = (look: HudLook, { clock, open, press }: DayView, quest: 
     tint: clock.tone === "calm" ? undefined : toneColor(look, clock.tone),
     press,
     chosen: open,
-    badge: quest ? questOnTheSun(quest) : undefined,
+    badge: markOnTheSun(giftWaits, quest),
     attributes: {
       ...HUD_PART,
       "aria-expanded": String(open),
@@ -173,13 +210,27 @@ export const dayPlate = (look: HudLook, { clock, open, press }: DayView, quest: 
     },
   });
 
-export const dayPill = (look: HudLook, { clock, open, press }: DayView, ring: boolean): UiBox => {
+const giftSign = (): UiNode =>
+  image(iconUrl("reward-chest"), 20, {
+    element: { tag: "span", label: words.gifts.one, attributes: { role: "img" } },
+  });
+
+export const dayPill = (look: HudLook, { clock, giftWaits, open, press }: DayView, ring: boolean): UiBox => {
   const share = dayElapsedShare(clock);
   const { tone, type } = look;
   const left = words.dayLeftCompact(clock.secondsLeft);
   const day = clock.day ?? sharedWords.unknown;
   const mark = clock.tone === "ember" ? tone.bad : tone.gold;
   const spoken = `${words.day} ${day}`;
+  const timeLeft =
+    left !== "" &&
+    text(left, type.strong, mark, {
+      element: {
+        tag: "span",
+        label: `${spoken} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}`,
+        attributes: { role: "timer", "data-tone": clock.tone },
+      },
+    });
   return kitOf(look).chip(spoken, {
     pill: true,
     label: words.todayWord,
@@ -195,16 +246,7 @@ export const dayPill = (look: HudLook, { clock, open, press }: DayView, ring: bo
         })
       : undefined,
     bar: ring || share === undefined ? undefined : { value: share, max: 1, tint: mark },
-    end:
-      left === ""
-        ? undefined
-        : text(left, type.strong, mark, {
-            element: {
-              tag: "span",
-              label: `${spoken} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}`,
-              attributes: { role: "timer", "data-tone": clock.tone },
-            },
-          }),
+    end: row([giftWaits && giftSign(), timeLeft], { gap: 6, align: "center" }),
     attributes: { ...HUD_PART, ...HUD_HUNG_MARK },
   });
 };

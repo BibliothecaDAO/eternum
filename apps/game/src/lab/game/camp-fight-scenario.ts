@@ -1,5 +1,6 @@
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 
+import { readSiteCard } from "@/ui/features/frontier/sites/site-card-plan";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { siteReward } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -17,6 +18,7 @@ import {
   LAB_LINKED_WALLET,
   labBattleEvent,
   labBattleSide,
+  type LabCommand,
   type LabFact,
   type LabScenario,
   wire,
@@ -29,7 +31,6 @@ import { offeredPick } from "./oath-pick-scenario";
 const HOME = 7;
 const ARMY_TROOPS = 4_015n;
 const GUARD_TROOPS = 999n;
-const TROOPS_LOST = 4n;
 /** An attack's stamina, as the map's order line names it for this army. */
 const ATTACK_STAMINA = 50n;
 
@@ -95,15 +96,22 @@ const campScenario = (
     wallet: LAB_LINKED_WALLET,
     answer: (command, chain, now) =>
       command.kind === "BattleGuard" && Number(command.fields.defender_id) === SITE
-        ? clearTheSite(
-            chain,
-            BigInt(command.fields.attacker_id),
-            spire.player,
-            now,
-            TROOPS_LOST * RESOURCE_PRECISION_BIGINT,
-          )
+        ? clearTheSite(chain, attackerOf(command), spire.player, now, forecastLoss(chain, attackerOf(command), now))
         : spire.answer(command, chain, now),
   };
+};
+
+const attackerOf = ({ fields }: LabCommand): bigint => BigInt(fields.attacker_id!);
+
+export const forecastLoss = (chain: NativeFactStore, explorerId: bigint, now: number): bigint => {
+  const { fight } = readSiteCard(
+    chain,
+    chain.require("ExpeditionSite", { game_id: 1, entity_id: BigInt(SITE) }),
+    chain.require("Structure", { game_id: 1, entity_id: BigInt(SITE) }),
+    { army: chain.require("ExplorerTroops", { game_id: 1, explorer_id: explorerId }), timestamp: now },
+  );
+  if (!fight || "refused" in fight || fight.guardLeft > 0) throw new Error("The lab's army must beat what it attacks");
+  return BigInt(fight.troopsLost) * RESOURCE_PRECISION_BIGINT;
 };
 
 /** An open, revealed tile two steps from the army: beside a tile beside it, and not beside the army itself. */

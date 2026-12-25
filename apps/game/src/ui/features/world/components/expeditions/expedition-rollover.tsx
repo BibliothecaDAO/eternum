@@ -2,6 +2,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { mistRolls, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { openOnMap } from "@/play/navigation/open-place";
+import { isMatchCalm, LONGEST_WAIT_FOR_CALM_MS } from "@/ui/features/frontier/hud/match-calm";
 import {
   configManager,
   mapDay,
@@ -30,6 +31,7 @@ export interface DayTurnWorld {
   reproject(): void;
   /** Sends the camera to a position on the map. */
   navigate(position: Position): void;
+  isCalm(): boolean;
 }
 
 const POLL_MS = 1_000;
@@ -59,6 +61,7 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
   let siteDue: Position | null = null;
   /** A day's end is waiting to hear that its new land is in. */
   let landDue = false;
+  let endWaitsSince: number | null = null;
 
   /**
    * Brings the new land in once nothing would see it change: re-projected, then the camera on the realm's new site. The
@@ -66,7 +69,7 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
    */
   const bringInTheNewLand = () => {
     const moment = useDayEndStore.getState();
-    if (mistRolls(moment)) return;
+    if (endWaitsSince !== null || mistRolls(moment)) return;
     if (reprojectDue) {
       reprojectDue = false;
       world.reproject();
@@ -97,6 +100,13 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
     return site ? Position.fromContract({ x: site.col, y: site.row }) : null;
   };
 
+  const beginTheEndOnceCalm = () => {
+    if (endWaitsSince === null) return;
+    if (!world.isCalm() && Date.now() - endWaitsSince < LONGEST_WAIT_FOR_CALM_MS) return;
+    endWaitsSince = null;
+    useDayEndStore.getState().begin("live");
+  };
+
   const check = () => {
     const rules = readExpeditionRules(world.store, world.gameId);
     if (!rules) return;
@@ -111,12 +121,13 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
     // re-projection is let through.
     if (chain !== chainDay) {
       chainDay = chain;
-      if (chain !== null && realmSite()) useDayEndStore.getState().begin("live");
+      if (chain !== null && realmSite()) endWaitsSince = Date.now();
     }
     if (block !== blockDay) {
       blockDay = block;
       reprojectDue = true;
     }
+    beginTheEndOnceCalm();
     bringInTheNewLand();
   };
 
@@ -152,6 +163,7 @@ export const ExpeditionRollover = () => {
       blockNow: () => getBlockTimestamp().currentBlockTimestamp,
       reproject: () => getActiveGameSyncRuntime()?.getWorldSpatialProjection()?.rebuild(),
       navigate: (position) => openOnMap(position, null),
+      isCalm: isMatchCalm,
     });
   }, [player, setup.store]);
 

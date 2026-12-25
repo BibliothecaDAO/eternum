@@ -190,9 +190,9 @@ families share (`shared.mjs`). The build needs no RPC key.
   founding nothing: each must open its own game, on its match or on Create your Realm. `--steps s1-aspect-step` enters
   the islands' game with an account that has no realm in it and reads the Faction step without founding: exactly one
   Faction must be preselected, and it reports how long after the Factions were drawn. `--steps s1-invite-popup` enters
-  the game once and reads the account's counted game opens: before the last no invite popup may open, on the last it
-  must, and its Invite friends must open Referrals. Run it three times, at least ten minutes apart, on an account that
-  has not seen it: a run sooner after the last counted open counts none and is blocked.
+  the game once, reads the account's counted game opens and goes back to Home: before the last no invite popup may open
+  there, on the last it must, and its Invite friends must open Referrals. Run it three times, at least ten minutes
+  apart, on an account that has not seen it: a run sooner after the last counted open counts none and is blocked.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and
@@ -406,11 +406,11 @@ the share above a phone's keyboard; run it at each device's size with `--viewpor
 (`/lab/game?scenario=camp-fight`, the owner's army beside the camp before its fight: the army picked from the HUD must
 bring the camera onto it; then, on a phone with the camp first panned under where its card opens, the camp's card opened
 from the map (a right-click, a tap) and **Attack** pressed must leave the camera where it was, the chain's BattleGuard
-answered, the camp gone, the army at 4,011; then the Feed, opened from its place, must tell the attack and the clear it
-won as one row, the clear's; play it at `--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its fight,
-with nothing selected and the dev overlays on, at each wheel step from the closest zoom to the farthest: each army's
-token must stand over its own model, and the pointer on its model at its feet, middle and top must open its plate;
-`--steps lab-hover-zoom-pair` the same with the realm's two armies side by side, the merge game's),
+answered, the camp gone, the army at its forecast; then the Feed, opened from its place, must tell the attack and the
+clear it won as one row, the clear's; play it at `--viewport 390x844` too), `--steps lab-hover-zoom` (the army after its
+fight, with nothing selected and the dev overlays on, at each wheel step from the closest zoom to the farthest: each
+army's token must stand over its own model, and the pointer on its model at its feet, middle and top must open its
+plate; `--steps lab-hover-zoom-pair` the same with the realm's two armies side by side, the merge game's),
 `--steps lab-high-ground` (`/lab/game?scenario=high-ground`, the spire's game on snow, bare rock and tundra, its army at
 the edge of the revealed land, with the dev overlays on: the army picked, every tile it is lit on, the ones it may
 explore on the fog's floor among them, must lie on its ground, never under it nor 0.06 over it, and the army must stand

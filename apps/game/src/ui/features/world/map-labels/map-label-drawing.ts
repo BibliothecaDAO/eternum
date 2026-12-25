@@ -5,6 +5,7 @@ import type { LabelView, MapLabelDrawing } from "@/three/map-plates/map-plate-la
 import { type HudLook, hudLook } from "@/three/ui/hud-look";
 import { cssOf, kitOf, MAP_DISC_SIZE as DISC } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiColor, type UiNode } from "@/three/ui/ui-node";
+import type { UiTint } from "@/three/ui/ui-look";
 import { STAMINA_SEGMENT } from "@/tokens";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { aspectMeaning, iconUrl } from "@/ui/design-system/icon-meaning";
@@ -14,7 +15,7 @@ import { rankedLine } from "@/ui/features/frontier/army/army-parts";
 import type { OrderTip } from "@/ui/features/frontier/hud/order-tip";
 import type { CombatMarkLook } from "@/ui/features/frontier/sites/combat-mark";
 import { hudModeOf } from "@/ui/layouts/hud-for";
-import { formatExact } from "@bibliothecadao/types";
+import { formatAmount, formatExact } from "@bibliothecadao/types";
 
 import {
   type MapPlate,
@@ -60,16 +61,17 @@ export const mapLabelDrawing = (gameMode: GameModeId): MapDrawing => {
 };
 
 const labelFace = (look: HudLook, plate: MapPlate, view: LabelView, selected: boolean): UiBox => {
-  const face = view === "token" ? tokenFace(look, plate, selected) : openedFace(look, plate, selected);
+  const face = FACES[view](look, plate, selected);
+  const isOpen = view === "open";
   return {
     ...face,
     element: {
       tag: "div",
-      label: view === "token" ? tokenWords(tokenReading(plate)) : undefined,
+      label: isOpen ? undefined : tokenWords(tokenReading(plate)),
       attributes: {
-        "data-label-face": view,
+        "data-label-face": isOpen ? "open" : "token",
         "data-tint": cssOf(plateTint(plate)),
-        ...(view === "token" && { role: "img" }),
+        ...(!isOpen && { role: "img" }),
       },
     },
   };
@@ -185,6 +187,17 @@ const tokenFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => 
   );
 };
 
+const countTint = (plate: MapPlate, selected: boolean): UiTint => (selected ? "bright" : plateTint(plate));
+
+const numberFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
+  const { strength } = tokenReading(plate);
+  if (!strength) return tokenFace(look, plate, selected);
+  return column([kitOf(look).mapLabel.bareCount(formatAmount(strength.count), countTint(plate, selected))], {});
+};
+
+const dotFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox =>
+  column([kitOf(look).mapLabel.sideDot(countTint(plate, selected))], {});
+
 const openedFace = (look: HudLook, plate: MapPlate, selected: boolean): UiBox => {
   const tint = plateTint(plate);
   const rows = plateRows(plate).map((segments) =>
@@ -271,4 +284,11 @@ const troopsNode = (look: HudLook, troops: PlateTroops, tint: UiColor): UiBox =>
     ],
     { height: ROW_HEIGHT, align: "end" },
   );
+};
+
+const FACES: Record<LabelView, (look: HudLook, plate: MapPlate, selected: boolean) => UiBox> = {
+  token: tokenFace,
+  number: numberFace,
+  dot: dotFace,
+  open: openedFace,
 };

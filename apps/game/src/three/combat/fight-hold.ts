@@ -8,6 +8,7 @@ export type Attack = readonly [attacker: ID, target: ID];
 interface HeldFigures {
   fighter: string;
   attack: string;
+  isOwn: boolean;
 }
 
 const nameOf = (attack: Attack): string => attack.join(" on ");
@@ -25,7 +26,7 @@ const letGo = (press: HeldFigures): void => {
 const takenByFights = new WeakSet<HeldFigures>();
 
 export const holdFightFigures = (attack: Attack) => {
-  const held = attack.map((fighter) => ({ fighter: `${fighter}`, attack: nameOf(attack) }));
+  const held = attack.map((fighter) => ({ fighter: `${fighter}`, attack: nameOf(attack), isOwn: true }));
   useFightHoldStore.setState(({ presses }) => ({ presses: [...presses, ...held] }));
   const leaveToTheFight = () => held.filter((press) => !takenByFights.has(press)).forEach(letGo);
   return {
@@ -34,15 +35,20 @@ export const holdFightFigures = (attack: Attack) => {
   };
 };
 
-export const takeFightHold = (fighter: ID, attack: Attack): (() => void) => {
-  const press = useFightHoldStore
-    .getState()
-    .presses.find(
-      (each) => each.fighter === `${fighter}` && each.attack === nameOf(attack) && !takenByFights.has(each),
-    );
-  if (!press) return () => {};
-  takenByFights.add(press);
-  return () => letGo(press);
+export const takeFightHold = (fighter: ID, attack: Attack, isOwn: boolean): (() => void) => {
+  const taken =
+    useFightHoldStore
+      .getState()
+      .presses.find(
+        (each) => each.fighter === `${fighter}` && each.attack === nameOf(attack) && !takenByFights.has(each),
+      ) ?? holdUnpressed({ fighter: `${fighter}`, attack: nameOf(attack), isOwn });
+  takenByFights.add(taken);
+  return () => letGo(taken);
+};
+
+const holdUnpressed = (held: HeldFigures): HeldFigures => {
+  useFightHoldStore.setState(({ presses }) => ({ presses: [...presses, held] }));
+  return held;
 };
 
 export const letGoOfAllFights = (): void => useFightHoldStore.setState({ presses: [] });

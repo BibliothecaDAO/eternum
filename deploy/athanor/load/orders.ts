@@ -8,7 +8,6 @@ import {
   buildableRadius,
   canPayTroopRaise,
   configManager,
-  DEEP_DEPTH,
   doctrineTroopCode,
   entityMapPosition,
   FELT_CENTER,
@@ -36,7 +35,7 @@ import {
 import {
   homeAspect,
   isBesideDeepSite,
-  isWayDownOpen,
+  isSpireOpen,
   nativeResearchConstants,
   nativeRuleConstants,
   readDeepMap,
@@ -218,7 +217,7 @@ function* armyOrders(seat: Seat, army: Army, stance: Stance): Generator<Order> {
     };
   }
   const spire = armyAtItsSpire(store, client.gameId, explorerId, chainNow());
-  if (spire && spireOpen(client, army, spire) && isFreeOfPeople(seat, spire.targetDepth))
+  if (spire && spireOpen(client, spire) && isFreeOfPeople(seat, spire.targetDepth))
     yield {
       kind: "EnterDepth",
       target: `${explorerId}:${spire.targetDepth}`,
@@ -228,7 +227,7 @@ function* armyOrders(seat: Seat, army: Army, stance: Stance): Generator<Order> {
   const targets = targetsOf(seat, explorerId, at.alt, stance).filter(isClear);
   if (stance === "gather" && targets.some((target) => isBeside({ col: at.x, row: at.y }, target, at.alt))) return;
   const wayDown = armyRealmSpire(store, client.gameId, explorerId, chainNow());
-  const goals = wayDown && spireOpen(client, army, wayDown) && isClear(wayDown) ? [...targets, wayDown] : targets;
+  const goals = wayDown && spireOpen(client, wayDown) && isClear(wayDown) ? [...targets, wayDown] : targets;
   const approach = nearestTo(endingIn(ActionType.Move), goals, at.alt);
   if (approach && isBeside(endOf(approach.path), approach.goal, at.alt))
     yield moveOrder(client, explorerId, approach.path);
@@ -444,9 +443,8 @@ const isFreeOfPeople = ({ client, loadPlayers }: Seat, depth: number): boolean =
   return rules !== null && isLevelFree(placesOfPeople(client, loadPlayers, false), rules, depth);
 };
 
-const spireOpen = (client: GameClient, army: Army, { targetDepth, deepest }: Spire): boolean =>
-  targetDepth <= deepest &&
-  (targetDepth !== DEEP_DEPTH || isWayDownOpen(client.setup.store, client.gameId, army.owner, chainNow()));
+const spireOpen = (client: GameClient, spire: Spire): boolean =>
+  spire.targetDepth <= spire.deepest && isSpireOpen(client.setup.store, spire, chainNow());
 
 const targetsOf = (seat: Seat, explorerId: number, alt: boolean, stance: Stance): HexPosition[] =>
   seat.client.projection

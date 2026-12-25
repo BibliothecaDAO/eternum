@@ -4,6 +4,7 @@ import { useOnline } from "@/hooks/use-online";
 import type { PlaceScreen } from "@/three/launcher/place";
 
 import { usePlaceView } from "../use-place-view";
+import { HomePrompts } from "./home-prompts";
 import { homeScreen } from "./home-screen";
 import { useHomeFacts } from "./use-home-facts";
 
@@ -16,5 +17,5 @@ export const HomeView = () => {
       [facts, online],
     ),
   );
-  return null;
+  return <HomePrompts />;
 };

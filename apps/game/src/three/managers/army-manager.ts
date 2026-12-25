@@ -426,9 +426,7 @@ export class ArmyManager {
   private async synchronizeArmyProjectionEntity(entityId: ID): Promise<void> {
     const renderable = this.worldSpatialProjection.getArmy(entityId);
     if (!renderable || renderable.hexCoords.alt !== activeMapLayer()) {
-      const explorerTroops = this.resolveLiveExplorerTroopsComponent(entityId);
-      const wasDefeated = !explorerTroops || explorerTroops.troops.count <= 0n;
-      this.removeArmy(entityId, { defeated: wasDefeated });
+      this.removeArmy(entityId);
       return;
     }
 
@@ -792,7 +790,7 @@ export class ArmyManager {
     console.log(`[Debug Spawner] Clearing ${count} debug armies...`);
 
     for (const entityId of this.debugSpawnedArmyIds) {
-      this.removeArmy(entityId, { defeated: false });
+      this.dropArmy(entityId);
     }
 
     this.debugSpawnedArmyIds.clear();
@@ -1573,7 +1571,7 @@ export class ArmyManager {
     this.armiesOfLastFights.forEach((entityId) => retained.add(entityId));
 
     const stalePresentations = [...this.armyPresentations.keys()].filter((entityId) => !retained.has(entityId));
-    stalePresentations.forEach((entityId) => this.removeArmy(entityId, { defeated: false }));
+    stalePresentations.forEach((entityId) => this.dropArmy(entityId));
   }
 
   private isArmyVisibleInCurrentChunk(army: ArmyData): boolean {
@@ -1920,16 +1918,16 @@ export class ArmyManager {
     this.runMovementCompleteListeners(numericEntityId);
   }
 
-  public removeArmy(entityId: ID, options: { defeated?: boolean } = {}) {
-    const { defeated = true } = options;
+  public removeArmy(entityId: ID): void {
+    if (!this.armyPresentations.has(entityId)) return;
+    if (this.clipTroopArmyLayer.fallsInItsFight(this.toNumericId(entityId))) this.armiesOfLastFights.add(entityId);
+    else this.dropArmy(entityId);
+  }
 
+  private dropArmy(entityId: ID): void {
     if (!this.armyPresentations.has(entityId)) return;
 
     const numericEntityId = this.toNumericId(entityId);
-    if (defeated && this.clipTroopArmyLayer.fallsInItsFight(numericEntityId)) {
-      this.armiesOfLastFights.add(entityId);
-      return;
-    }
     this.armiesOfLastFights.delete(entityId);
     if (this.armyPresentations.get(entityId)?.isMine) presentResult(`army-gone:${numericEntityId}`);
 
@@ -1967,8 +1965,6 @@ export class ArmyManager {
     }
 
     this.armyModel.releaseEntity(numericEntityId);
-
-    if (defeated) this.clipTroopArmyLayer.fall(numericEntityId);
   }
 
   public getArmies() {
@@ -2959,7 +2955,7 @@ ${
     this.pendingRenderOptions = null;
     this.deferredArmyQueue.clear();
     this.preCommitArmyQueue.clear();
-    for (const entityId of this.armyPresentations.keys()) this.removeArmy(entityId, { defeated: false });
+    for (const entityId of this.armyPresentations.keys()) this.dropArmy(entityId);
     this.hideAllLabels();
   }
 

@@ -9,6 +9,7 @@ import {
   getNeighborHexes,
   type HexEntityInfo,
   type HexPosition,
+  StructureType,
   TileOccupier,
   TroopType,
   RESOURCE_PRECISION_BIGINT,
@@ -114,6 +115,7 @@ function createTestSetup(
     {
       get: read,
       require: read,
+      requireOrAbsent: (model: string, keys: never) => ({ known: read(model, keys) }),
       *inGame(model: string) {
         if (model === "AspectHyperstructure") yield* components.AspectHyperstructure;
         if (model === "DeepDay" && rows.DeepDay) yield rows.DeepDay;
@@ -236,6 +238,41 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     expect(outside.length).toBeGreaterThan(0);
     for (const key of outside) expect(paths.get(key)).toBeUndefined();
     for (const key of inside) expect(ActionPaths.getActionType(paths.get(key) ?? [])).toBe(ActionType.Explore);
+  });
+
+  it.each([
+    { shadow: "stands", beaten: false, order: ActionType.Attack },
+    { shadow: "is beaten", beaten: true, order: ActionType.EnterDepth },
+  ])("offers $order at the Spire to the Deep while its Shadow $shadow, as the contract does", ({ beaten, order }) => {
+    const spacing = 40;
+    const spire = { col: (3 - 1) * spacing + spacing / 2, row: 2 * spacing + spacing / 2 };
+    const { manager, components, structureHexes, armyHexes, exploredHexes } = createTestSetup(
+      {},
+      {},
+      {
+        SliceRules: { day_unit_seconds: 14_400, command_mask: 0n },
+        GameRegistry: { start_main_at: 0, end_at: 1_000_000, scheduled_end_at: 1_000_000, seed: 1n },
+        SettlementRules: { spacing },
+        ArmyProgress: { oaths: 0 },
+        Structure: { game_id: 1, entity_id: 77n, owner: 1n, base: { category: StructureType.Realm } },
+        RealmResearch: { level: 9 },
+        DeepRules: { ring_spacing: 4, growth: 1, edge_rings: 2 },
+        HomeAspect: { aspect: 3 },
+        DeepShadow: { site_id: 900n, beaten },
+      },
+    );
+    const [beside] = getNeighborHexes(spire.col, spire.row);
+    components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: beside.col, y: beside.row });
+    if (!beaten)
+      setNestedMapValue(structureHexes, spire.col - TEST_FELT_CENTER, spire.row - TEST_FELT_CENTER, {
+        id: 900,
+        owner: 0n,
+      } as HexEntityInfo);
+    vi.spyOn(StaminaManager.prototype, "getStamina").mockReturnValue({ amount: 100n, settled_at: 0, remainder: 0 });
+
+    const paths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
+
+    expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(spire)) ?? [])).toBe(order);
   });
 
   it("offers no step past the edge of the Blitz map, where the contract refuses it", () => {

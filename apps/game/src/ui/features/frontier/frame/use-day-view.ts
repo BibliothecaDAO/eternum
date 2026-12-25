@@ -1,8 +1,10 @@
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { useCallback } from "react";
 
+import { useGiftWaits } from "../gifts/gift-reveal";
 import { type DayClock, shownDayClock } from "../hud/day-clock";
 import type { DayView } from "./top-bar";
 
@@ -14,8 +16,14 @@ const useShownDayClock = (rules: ExpeditionRules): DayClock => {
   return useTickSelection([], select);
 };
 
-export const useDayView = (rules: ExpeditionRules, open: boolean, press: () => void): DayView => ({
-  clock: useShownDayClock(rules),
-  open,
-  press,
-});
+const calmTheMatchForItsGift = (): void => useUIStore.getState().selectOnMap(null);
+
+export const useDayView = (rules: ExpeditionRules, open: boolean, press: () => void): DayView => {
+  const giftWaits = useGiftWaits();
+  return {
+    clock: useShownDayClock(rules),
+    giftWaits,
+    open,
+    press: giftWaits ? calmTheMatchForItsGift : press,
+  };
+};

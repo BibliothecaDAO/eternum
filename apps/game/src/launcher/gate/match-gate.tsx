@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { presentUncovered } from "@/three/presented-results";
 
 import { PlacePage } from "../place-page";
-import { leaveLand, walkIntoMatch } from "../standing";
+import { leaveLand, standMeadowBehindTheGate, walkIntoMatch } from "../standing";
 
 type Crossing = "waiting" | "open" | "crossed";
 
@@ -12,8 +12,15 @@ const useCrossing = create<{ crossing: Crossing; asking: boolean }>()(() => ({ c
 
 export const useGateAsks = (asking: boolean): boolean => {
   useLayoutEffect(() => {
-    useCrossing.setState({ asking });
-    return () => useCrossing.setState({ asking: false });
+    let isAsked = asking;
+    if (asking)
+      void standMeadowBehindTheGate(() => isAsked).then(() => {
+        if (isAsked) useCrossing.setState({ asking });
+      });
+    return () => {
+      isAsked = false;
+      useCrossing.setState({ asking: false });
+    };
   }, [asking]);
   return useCrossing((state) => state.asking) && asking;
 };

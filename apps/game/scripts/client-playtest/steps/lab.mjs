@@ -1745,6 +1745,10 @@ const whatsNewShown = (browser, shown, waitMs) =>
     waitMs,
   );
 
+const WINDOW_OPEN = `JSON.stringify(document.querySelector('[role="dialog"]')?.getAttribute("aria-label") ?? null)`;
+
+const windowOpenedByItself = (browser) => readUntil(() => browser.read(WINDOW_OPEN), Boolean, WHATS_NEW_WAIT_MS);
+
 const noteRead = (browser, shown) =>
   readUntil(
     () => browser.read(NOTE_READ),
@@ -1752,24 +1756,29 @@ const noteRead = (browser, shown) =>
     WHATS_NEW_WAIT_MS,
   );
 
+export const LAB_WHATS_NEW = labSpireGame("whats-new");
+
 export const WHATS_NEW_STEPS = [
   {
-    name: "note-on-entry",
+    name: "note-waits-in-the-match",
     play: async ({ browser }) => {
-      await waitFor(browser, (seen) => isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
-      const overTheLesson = await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS);
+      const onMap = await arrives(browser, "Map", "map");
       await skipTheTutorial(browser);
-      return { overTheLesson, lines: await whatsNewShown(browser, true, WHATS_NEW_WAIT_MS) };
+      return { onMap, opened: await windowOpenedByItself(browser) };
     },
     watchMs: 500,
     verify: ({ played, seen }) =>
-      !isIn(seen, "Map", "map")
-        ? inScene("map")({ seen })
-        : played.overTheLesson
-          ? failed("the newest note's card opened while a lesson was still up", played)
-          : played.lines?.length === 2
-            ? completed(played)
-            : failed("the newest note's card did not open over the map once the tutorial was over", played),
+      played.opened ? failed("a window opened by itself over the match", played) : inScene("map")({ seen }),
+  },
+  {
+    name: "note-on-home",
+    play: async (context) => {
+      const left = await leaveByTheHud(context);
+      return { left, lines: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
+    },
+    watchMs: 500,
+    verify: ({ played }) =>
+      played.lines?.length === 2 ? completed(played) : failed("the newest note's card did not open on Home", played),
   },
   {
     name: "note-opens",
@@ -1781,7 +1790,7 @@ export const WHATS_NEW_STEPS = [
     watchMs: 500,
     verify: ({ played }) =>
       !played.note
-        ? failed("Open did not show the note over the map", played)
+        ? failed("Open did not show the note over Home", played)
         : played.card
           ? failed("the card stayed under its note", played)
           : completed(played),
@@ -1793,21 +1802,7 @@ export const WHATS_NEW_STEPS = [
       return { note: await noteRead(browser, false) };
     },
     watchMs: 500,
-    verify: ({ played, seen }) => (played.note ? failed("the note stayed open", played) : inScene("map")({ seen })),
-  },
-  {
-    name: "note-after-reload",
-    play: async (context) => {
-      const back = await reloadOn("Map", "map", "whats-new")(context);
-      return { ...back, lines: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
-    },
-    watchMs: 0,
-    verify: ({ played, seen }) =>
-      !played.reloaded
-        ? failed("the page did not load again", played)
-        : played.lines
-          ? failed("the note's card opened again after it was read and the page reloaded", played)
-          : inScene("map")({ seen }),
+    verify: ({ played }) => (played.note ? failed("the note stayed open", played) : completed(played)),
   },
 ];
 
@@ -2314,18 +2309,21 @@ function fightCardOpenedCameraStill({ played }) {
   return completed({ camera: after.camera, sheet: after.sheet, buttons: after.buttons });
 }
 
+const forecastLeft = ({ fight }) => /→ ([\d,]+)/.exec(fight.sides[0] ?? "")?.[1];
+
 async function attackTheCamp({ browser, extraScreenshot }) {
   const before = browser.read(FIGHT_STATE);
+  const left = forecastLeft(before);
   const attack = before.fight.attacks;
   if (attack) browser.click("Attack");
   const after = await readUntil(
     () => browser.read(FIGHT_STATE),
-    (shown) => shown.sent.includes("BattleGuard") && shown.campToken === null && shown.armyToken?.includes("4,011"),
+    (shown) => shown.sent.includes("BattleGuard") && shown.campToken === null && shown.armyToken?.includes(left),
     MERGE_WAIT_MS,
   );
   extraScreenshot("cleared-camp");
   await watchFor(CAMERA_REPORT_MS);
-  return { attack, before, after, settled: browser.read(FIGHT_STATE) };
+  return { attack, left, before, after, settled: browser.read(FIGHT_STATE) };
 }
 
 async function readTheFeedAfterTheClear({ browser }) {
@@ -2350,11 +2348,13 @@ function theClearIsOneRow({ played }) {
 }
 
 function campClearedCameraStill({ played }) {
-  const { before, after, settled } = played;
+  const { left, before, after, settled } = played;
   if (!played.attack) return failed("no Attack to press", played);
+  if (!left) return failed("the fight forecasts no count for the army", played);
   if (!after.sent.includes("BattleGuard")) return failed("Attack sent no BattleGuard", played);
   if (after.campToken !== null) return failed("the camp still stands on the map", played);
-  if (!settled.armyToken?.includes("4,011")) return failed(`the army's token reads ${settled.armyToken}`, played);
+  if (!settled.armyToken?.includes(left))
+    return failed(`the army's token reads ${settled.armyToken}, its forecast ${left}`, played);
   if (!before.camera) return failed("the page reports no camera", played);
   if (!sameHex(before.camera, settled.camera))
     return failed(`the fight moved the camera from ${JSON.stringify(before.camera)}`, played);

@@ -2,7 +2,7 @@ import { aspects, layerName, type AspectId } from "@bibliothecadao/types";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { mapDay } from "./days";
-import { readExpeditionRules } from "./expeditions";
+import { DEEP_DEPTH, type ExpeditionSpireView, hasSharedDeep, readExpeditionRules } from "./expeditions";
 import { readDefaultTick } from "./timestamp";
 import { journeyDistance, surfaceNeighborAtDistance } from "./travel";
 
@@ -112,7 +112,16 @@ export function deepDayAt(
   return day ? store.get("DeepDay", { game_id: gameId, day: BigInt(day.index) }) : undefined;
 }
 
-export function isWayDownOpen(store: Pick<NativeFactStore, "get">, gameId: number, home: bigint, now: number): boolean {
+export const isSpireOpen = (
+  store: Pick<NativeFactStore, "get">,
+  { targetDepth, realm }: Pick<ExpeditionSpireView, "targetDepth" | "realm">,
+  now: number,
+): boolean =>
+  targetDepth !== DEEP_DEPTH ||
+  !hasSharedDeep(store, realm.game_id) ||
+  isDeepShadowBeaten(store, realm.game_id, realm.entity_id, now);
+
+function isDeepShadowBeaten(store: Pick<NativeFactStore, "get">, gameId: number, home: bigint, now: number): boolean {
   const calendar = readExpeditionRules(store, gameId);
   const day = calendar && mapDay(calendar, now);
   const aspect = store.get("HomeAspect", { game_id: gameId, home })?.aspect;

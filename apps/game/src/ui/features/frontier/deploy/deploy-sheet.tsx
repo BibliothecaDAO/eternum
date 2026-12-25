@@ -150,6 +150,7 @@ export const DeploySheet = ({
       atCap={plan?.atCap ?? false}
       troopsWait={nextTroopIn}
       wheatCost={preview?.wheatCost}
+      wheat={preview?.wheat}
       tile={start && center ? (direction === null ? "none" : "open") : undefined}
       canDeploy={Boolean(plan?.troops && preview && direction !== null && start)}
       sending={deploying}

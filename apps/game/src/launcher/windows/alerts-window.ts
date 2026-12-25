@@ -11,6 +11,7 @@ import { useSmallWindow } from "./window-slot";
 
 const NOTICE_LINES = {
   blocked: words.profile.blockedLine,
+  install: words.alertSettings.installFirst,
   "brave-push-off": words.profile.bravePushOff,
   remind: words.alertSettings.reminder,
 };

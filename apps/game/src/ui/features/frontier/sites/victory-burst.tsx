@@ -56,8 +56,12 @@ export const showVictoryBurst = (clear: SiteClear, at: Burst["at"], units: Burst
 const endVictoryBurst = (ended: Burst): void =>
   useVictoryBurstStore.setState(({ bursts }) => ({ bursts: bursts.filter((burst) => burst !== ended) }));
 
-export const useVictoryBurstPlaying = (): boolean =>
-  useVictoryBurstStore(({ due, bursts }) => due.length > 0 || bursts.length > 0);
+type Bursts = ReturnType<typeof useVictoryBurstStore.getState>;
+const isBurstTold = ({ due, bursts }: Bursts): boolean => due.length > 0 || bursts.length > 0;
+
+export const isVictoryBurstPlaying = (): boolean => isBurstTold(useVictoryBurstStore.getState());
+
+export const useVictoryBurstPlaying = (): boolean => useVictoryBurstStore(isBurstTold);
 
 export const VictoryBurst = () => {
   const bursts = useVictoryBurstStore((state) => state.bursts);

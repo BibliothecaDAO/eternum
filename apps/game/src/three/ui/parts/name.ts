@@ -67,10 +67,9 @@ const nameRow = (look: UiLook, portrait: Portrait, options: NameOptions): UiBox 
 const writtenName = (look: UiLook, options: NameOptions): UiNode => {
   const { name, tint = "ink", size = "regular" } = options;
   const style = look.type[SIZES[size].name];
-  const isHeading = size === "large" || size === "place";
   const written = {
-    lines: isHeading ? 1 : undefined,
-    leastSize: size === "large" ? LEAST_TITLE : isHeading ? undefined : LEAST,
+    lines: 1,
+    leastSize: size === "large" ? LEAST_TITLE : LEAST,
     shrink: true,
     writtenByPlayer: true,
   };

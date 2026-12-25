@@ -10,14 +10,14 @@ import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { buttonSeen } from "@/testing/frontier/drawn-sheet";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { forwardLayers, gameLayers, launcherLayers } from "@/three/game-ui/game-layers";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { readsSettled, stateSettles } from "@/testing/settles";
-import { dayOf, Position } from "@bibliothecadao/eternum";
-import { formatContentDay, formatExact, sharedWords } from "@bibliothecadao/types";
+import { Position } from "@bibliothecadao/eternum";
+import { formatExact, sharedWords } from "@bibliothecadao/types";
 
 import { endedDay } from "../hud/day-clock";
 
 import { RECORDED_DAY } from "./recorded-day-history";
-import { frontierNotes, NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import {
   fragmentsCarries,
   seasonThanksCredits,
@@ -36,9 +36,7 @@ import {
 } from "@realms-world/identity";
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { nonEmpty } from "@/testing/non-empty";
 import { words } from "@/ui/design-system/kit/words";
-import { alertGroups } from "@/shell/profile/alert-settings";
 
 const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabFact => {
   const id = creditIdOf(body.id);
@@ -186,9 +184,14 @@ vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeRevision: () => 0,
   useNativeFacts: () => ({ store: facts }),
   useNativeSelection: (_models: unknown, select: (store: unknown) => unknown) => select(facts),
+  useTickSelection: () => null,
 }));
 // The armies are not what this card is about: none ended with the day.
-vi.mock("../frontier-home", () => ({ endedHomeArmies: () => [], homecomingAtNextDeploy: () => null }));
+vi.mock("../frontier-home", () => ({
+  endedHomeArmies: () => [],
+  homecomingAtNextDeploy: () => null,
+  useFrontierRealm: () => null,
+}));
 vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import("@bibliothecadao/eternum")>()),
@@ -225,6 +228,11 @@ const { seeLine, useOpeningStore } = await import("../opening/opening-store");
 const { cardJpeg } = await import("@/utils/card-image");
 const { setViewportWidth } = await import("@/shell/frame/test-viewport");
 const { watchDayTurn } = await import("@/ui/features/world/components/expeditions/expedition-rollover");
+const { isMatchCalm } = await import("../hud/match-calm");
+const { takeFightHold } = await import("@/three/combat/fight-hold");
+const { useDayView } = await import("../frame/use-day-view");
+const { useGiftWaits } = await import("../gifts/gift-reveal");
+const { showVictoryBurst, VictoryBurst } = await import("../sites/victory-burst");
 
 const RULES = { ...RECORDED_DAY.calendar, scheduledEndAt: herald.scheduledEndAt, spacing: 100 };
 const SUMMARY = "section[aria-label='Day 2 complete']";
@@ -244,6 +252,8 @@ beforeEach(() => {
   notifyManager.setNotifyFunction((notify) => act(notify));
   window.localStorage.clear();
   useDayEndStore.setState(RESTING);
+  pickAnArmy(null);
+  useUIStore.setState({ selectedHex: null });
   herald.history = BEFORE_PLAYING_ON.history;
   herald.withheld = null;
   herald.now = BEFORE_PLAYING_ON.now;
@@ -266,6 +276,9 @@ afterEach(async () => {
   useDayEndStore.setState(RESTING);
   notifyManager.setNotifyFunction((notify) => notify());
 });
+
+const pickAnArmy = (army: number | null) =>
+  useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: army } }));
 
 const PROD_DAY_2 = ["+7,246Essence", "+524Labor", "0Glory"];
 const PROD_DAY_1 = ["+6,001Essence", "+2,670Labor", "0Glory"];
@@ -291,6 +304,12 @@ const totalsShown = () =>
 const phase = () => useDayEndStore.getState().phase;
 /** The summary's way into the new day, under Share your day. */
 const continueButton = () => buttonSeen(document.querySelector(SUMMARY)!, words.dayDone.beginDay(3))!;
+const pressOnceLive = async (find: () => HTMLButtonElement) => {
+  await vi.waitFor(() => expect(find().disabled).toBe(false));
+  await act(async () => find().click());
+};
+const pressContinue = () => pressOnceLive(continueButton);
+const pressShare = () => pressOnceLive(() => buttonSeen(document, words.dayShare.share)!);
 
 /** Opens the game with day 2 ended overnight, before the player played on, and reads the summary's totals. */
 const openTheGame = async () => {
@@ -339,8 +358,7 @@ it("sums the player's own day 2 as prod's history holds it, not the tail of the 
 
 it("shares day 2 as its card and a post: its best moment, the numbers it moved, and the player's own link", async () => {
   await openTheGame();
-  const share = buttonSeen(document, words.dayShare.share);
-  await act(async () => share!.click());
+  await pressShare();
   const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
   // A phone draws the tall cut.
   const shown = document.querySelector<HTMLElement>("[data-card-to-image='tall'] .day-card")!;
@@ -384,8 +402,7 @@ it("shares a phone's day through its own share sheet: the card, the post's line 
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { canShare: () => true, share }));
   try {
     await openTheGame();
-    const open = buttonSeen(document, words.dayShare.share);
-    await act(async () => open!.click());
+    await pressShare();
     const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
     // The image is made before the press, while the button says so.
     await vi.waitFor(() => expect(buttonSeen(sheet, words.share.share)?.disabled).toBe(false));
@@ -415,8 +432,7 @@ it("draws a desktop's day card in the wide cut, the one its link unfurls as, and
   setViewportWidth(1440);
   try {
     await openTheGame();
-    const share = buttonSeen(document, words.dayShare.share);
-    await act(async () => share!.click());
+    await pressShare();
     const cards = [...document.querySelectorAll<HTMLElement>("[data-card-to-image] .day-card")];
     expect(cards.map((card) => card.dataset.cut)).toEqual(["wide"]);
     await vi.waitFor(() => expect(cardJpeg).toHaveBeenLastCalledWith(cards[0], { width: 1200, height: 675 }));
@@ -456,172 +472,10 @@ it("shows a dash for each total, and says history did not answer, with Try again
   expect(document.querySelector(`${SUMMARY} [role="alert"]`)?.textContent).toBe("Day totals unavailableTry again");
 });
 
-describe("the alerts popup, which waits for the day's end", () => {
-  /** Day 3, today: the summary of day 2 opens over it. */
-  const today = () =>
-    dayOf(
-      { ...RULES, scheduledEndAt: herald.scheduledEndAt, endAt: Number(herald.game.end_at) },
-      BEFORE_PLAYING_ON.now,
-    )!;
-  const popup = () => document.body.querySelector("[role='dialog'][aria-label='Know when to come back']");
-  /** Day 2's end already gone through on this device: the map opens clear. */
-  const day2Seen = () => {
-    window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
-    answers.seen.add(NEWEST_NOTE_LINE);
-  };
-  const settle = async () => {
-    await stateSettles(() =>
-      expect(useOpeningStore.getState()).toMatchObject({ owner: alerts.owner, status: "ready" }),
-    );
-    await readsSettled(client);
-  };
-
-  it("opens nothing while the day's summary is up, and spends nothing", async () => {
-    alerts.owner = "0x7";
-    await openTheGame();
-    expect(document.querySelector(SUMMARY)).not.toBeNull();
-    expect(popup()).toBeNull();
-    expect(answers.seen.size).toBe(0);
-  });
-
-  it("opens over the player's own map once the day's end is gone through", async () => {
-    alerts.owner = "0x7";
-    day2Seen();
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw());
-    await settle();
-    expect(document.querySelector(SUMMARY)).toBeNull();
-    expect(popup()?.textContent).toContain(words.alertsPopup.brings(alertGroups({}).map((group) => group.label)));
-    expect([...answers.seen]).toEqual([NEWEST_NOTE_LINE, "alerts-popup"]);
-  });
-
-  it("gives the screen to a day's end that begins while it stands unanswered", async () => {
-    alerts.owner = "0x7";
-    day2Seen();
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw());
-    await settle();
-    expect(popup()).not.toBeNull();
-    // The next day's turn: the rollover begins the moment over the map.
-    await act(async () => useDayEndStore.getState().begin("live"));
-    expect(phase()).toBe("veil");
-    expect(popup()).toBeNull();
-  });
-
-  it("opens nothing on another player's realm", async () => {
-    alerts.owner = "0x7";
-    day2Seen();
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw(true));
-    await settle();
-    expect(popup()).toBeNull();
-  });
-
-  it("opens nothing on the season's last day: no day follows for its push", async () => {
-    alerts.owner = "0x7";
-    day2Seen();
-    herald.game = { end_at: String(today().end) };
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw());
-    await settle();
-    expect(popup()).toBeNull();
-  });
-});
-
-describe("the newest patch note, shown once to each account", () => {
-  const newest = frontierNotes[0]!;
-  beforeEach(() => {
-    alerts.owner = "0x7";
-  });
-  const card = () => document.body.querySelector(`[role='dialog'][aria-label="${words.app.whatsNew}"]`);
-  const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
-  const enter = async (visiting = false) => {
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw(visiting));
-    await readsSettled(client);
-  };
-  const reload = async () => {
-    act(() => root.unmount());
-    root = createRoot(host);
-    await enter();
-  };
-
-  const say = (word: string) =>
-    act(async () =>
-      [...card()!.querySelectorAll("button")]
-        .find((each) => (each.getAttribute("aria-label") ?? each.textContent) === word)!
-        .click(),
-    );
-
-  it("opens over the player's own map with the note's day, and Open reads it whole", async () => {
-    day2Seen();
-    await enter();
-    expect(card()!.textContent).toContain(words.news.newest(newest.title, formatContentDay(newest.date)));
-    await say(words.news.open);
-    const changes = [...newest.modes.all, ...newest.modes.frontier];
-    for (const { title } of nonEmpty(changes)) expect(card()!.textContent).toContain(title);
-  });
-
-  it("closes on Not now and stays closed when the game is entered again", async () => {
-    day2Seen();
-    await enter();
-    await say(words.notNow);
-    expect(card()).toBeNull();
-    await reload();
-    expect(card()).toBeNull();
-  });
-
-  it("waits until the match itself holds the screen", async () => {
-    day2Seen();
-    forwardLayers.bring(launcherLayers);
-    await enter();
-    expect(card()).toBeNull();
-    await act(async () => forwardLayers.bring(gameLayers));
-    expect(card()).not.toBeNull();
-  });
-
-  it("waits while the day's summary is up", async () => {
-    await openTheGame();
-    expect(card()).toBeNull();
-  });
-
-  it("waits with every other popup while a tutorial step is owed, and opens once none is", async () => {
-    day2Seen();
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () => draw(false, true));
-    await readsSettled(client);
-    expect(document.body.querySelector("[role='dialog']")).toBeNull();
-    expect([...answers.seen]).toEqual([]);
-    await act(async () => draw());
-    expect(card()).not.toBeNull();
-  });
-
-  it.each([
-    ["the day after the note", new Date(Date.parse(newest.date) + 24 * 3_600_000).toISOString(), false],
-    ["at an unknown date", undefined, false],
-    ["the day of the note", `${newest.date}T23:59:59.000Z`, true],
-  ])("reaches an account made %s: %s, %s", async (_, createdAt, opens) => {
-    SIGNED_IN.session.user.createdAt = createdAt;
-    day2Seen();
-    await enter();
-    expect(card() !== null).toBe(opens);
-    expect(answers.seen.has(NEWEST_NOTE_LINE)).toBe(opens);
-  });
-
-  it("opens nothing on another player's realm", async () => {
-    day2Seen();
-    await enter(true);
-    expect(card()).toBeNull();
-  });
-});
-
 describe("the gift reveal, once for each credit into the account", () => {
   beforeEach(() => {
     alerts.owner = "0x7";
     window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
-    answers.seen.add(NEWEST_NOTE_LINE);
-    answers.seen.add("alerts-popup");
-    answers.seen.add("starknet-bunker-ask");
     useInGameShopCheckoutStore.getState().close();
   });
   const giftDialog = () =>
@@ -693,6 +547,106 @@ describe("the gift reveal, once for each credit into the account", () => {
     expect(giftDialog()).toBeNull();
     await reload();
     expect(giftDialog()).toBeNull();
+  });
+
+  const GiftOnTheDay = () => <output>{String(useGiftWaits())}</output>;
+
+  it("holds the gift while an army is picked or a fight is told, marked on the Day, and opens it after", async () => {
+    const dayHost = document.createElement("div");
+    const mark = createRoot(dayHost);
+    await act(async () =>
+      mark.render(
+        <>
+          <GiftOnTheDay />
+          <VictoryBurst />
+        </>,
+      ),
+    );
+    holdThanks();
+    listGifts(...thanks(false));
+    pickAnArmy(81);
+    await enter();
+    expect([giftDialog(), dayHost.textContent]).toEqual([null, "true"]);
+    await act(async () => {
+      showVictoryBurst({ siteId: 5 } as never, { x: 0, y: 0 }, []);
+      pickAnArmy(null);
+    });
+    expect([giftDialog(), dayHost.textContent]).toEqual([null, "true"]);
+    await act(async () => window.dispatchEvent(new Event("pointerdown")));
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    expect(dayHost.textContent).toBe("false");
+    act(() => mark.unmount());
+  });
+
+  it.each([
+    { whose: "the player's own", isOwn: true },
+    { whose: "a rival's", isOwn: false },
+  ])("lets $whose fight hold the gift: $isOwn", async ({ isOwn }) => {
+    const letGo = takeFightHold(5, [81, 5], isOwn);
+    holdThanks();
+    listGifts(...thanks(false));
+    await enter();
+    if (isOwn) {
+      expect(giftDialog()).toBeNull();
+      act(letGo);
+    }
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    letGo();
+  });
+
+  it("marks no gift on the Day while a tutorial step is owed: a press there could not open it", async () => {
+    const dayHost = document.createElement("div");
+    const mark = createRoot(dayHost);
+    await act(async () => mark.render(<GiftOnTheDay />));
+    holdThanks();
+    listGifts(...thanks(false));
+    pickAnArmy(81);
+    await enter();
+    expect(dayHost.textContent).toBe("true");
+    await act(async () => draw(false, true));
+    expect(dayHost.textContent).toBe("false");
+    act(() => mark.unmount());
+  });
+
+  it("opens the waiting gift on a press of the Day, which lets the picked army go, and opens Today from then on", async () => {
+    const openToday = vi.fn();
+    const DayPressed = () => <button onClick={useDayView(RULES as never, false, openToday).press} />;
+    const dayHost = document.createElement("div");
+    const day = createRoot(dayHost);
+    const pressTheDay = () => act(async () => dayHost.querySelector("button")!.click());
+    holdThanks();
+    listGifts(...thanks(false));
+    pickAnArmy(81);
+    await enter();
+    await act(async () => day.render(<DayPressed />));
+    await pressTheDay();
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    expect(openToday).not.toHaveBeenCalled();
+    await pressTheDay();
+    expect(openToday).toHaveBeenCalledOnce();
+    act(() => day.unmount());
+  });
+
+  it("keeps an open gift open when a fight ends or an army is picked under it", async () => {
+    holdThanks();
+    listGifts(...thanks(false));
+    await enter();
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
+    await act(async () => pickAnArmy(81));
+    expect(giftDialog()).not.toBeNull();
+  });
+
+  it("waits while a tutorial step is owed, and until the match itself holds the screen", async () => {
+    holdThanks();
+    listGifts(...thanks(false));
+    forwardLayers.bring(launcherLayers);
+    await enter();
+    expect(giftDialog()).toBeNull();
+    await act(async () => draw(false, true));
+    await act(async () => forwardLayers.bring(gameLayers));
+    expect(giftDialog()).toBeNull();
+    await act(async () => draw());
+    await vi.waitFor(() => expect(giftDialog()).not.toBeNull());
   });
 
   it("shows the Fragments an account kept from Season 1 with the words their carry was sent with", async () => {
@@ -775,7 +729,7 @@ describe("history answering late as the day ends in the game", () => {
     expect(phase()).toBe("summary");
     await answer();
     expect(totalsShown()).toEqual(PROD_DAY_2);
-    act(() => continueButton().click());
+    await pressContinue();
     expect(phase()).toBe("nightfall");
   });
 
@@ -791,7 +745,7 @@ describe("history answering late as the day ends in the game", () => {
     await answer();
     expect(useDayEndStore.getState()).toMatchObject({ phase: "summary", arrival: "later" });
     expect(totalsShown()).toEqual(PROD_DAY_2);
-    act(() => continueButton().click());
+    await pressContinue();
     await seconds(DAY_END_TIMING.nightfall);
     expect(phase()).toBe("black");
     expect(window.localStorage.getItem(`frontier.day-done.1.${RECORDED_DAY.player}`)).toBe("1");
@@ -805,6 +759,7 @@ describe("a device arriving in a new day", () => {
   /** Realm 7's day-3 site, where the camera must end up. */
   const NEW_SITE = Position.fromContract({ x: 650, y: 850 });
   const navigate = vi.fn();
+  const reproject = vi.fn();
   let stopRollover = () => {};
   /** The last block's time while the block clock lags the chain's; null: it keeps up. */
   let lateBlockAt: number | null = null;
@@ -817,8 +772,9 @@ describe("a device arriving in a new day", () => {
       player: RECORDED_DAY.player,
       chainNow: () => herald.now,
       blockNow: () => lateBlockAt ?? herald.now,
-      reproject: () => {},
+      reproject,
       navigate,
+      isCalm: isMatchCalm,
     });
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () =>
@@ -873,6 +829,19 @@ describe("a device arriving in a new day", () => {
     expect(useDayEndStore.getState()).toMatchObject({ phase: "nightfall", arrival: "later", summary: "none" });
     await throughTheBlack();
     expect(phase()).toBe("day");
+    expect(navigate.mock.calls).toEqual([[NEW_SITE]]);
+    expect(window.localStorage.getItem(MARK)).toBe("2");
+  });
+
+  it("waits ten seconds at most for a picked army before it goes through the day it opened after", async () => {
+    herald.history = [];
+    pickAnArmy(81);
+    await openTheGameHere();
+    await seconds(9);
+    expect(phase()).toBe("day");
+    await seconds(1);
+    expect(phase()).toBe("nightfall");
+    await throughTheBlack();
     expect(navigate.mock.calls).toEqual([[NEW_SITE]]);
     expect(window.localStorage.getItem(MARK)).toBe("2");
   });
@@ -945,8 +914,7 @@ describe("a device arriving in a new day", () => {
       const card = document.querySelector(DAY_1)!;
       expect([...card.querySelectorAll("[data-total]")].map((cell) => cell.textContent)).toEqual(PROD_DAY_1);
 
-      const share = buttonSeen(card, words.dayShare.share)!;
-      await act(async () => share.click());
+      await pressShare();
       const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
       expect(document.querySelector("[data-card-to-image] .day-card__day")?.textContent).toBe("Day 1");
       expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 1 });
@@ -1015,7 +983,7 @@ describe("a device arriving in a new day", () => {
   it("marks the day gone through only once Continue's black has the camera on the realm's new site", async () => {
     await openTheGameHere();
     expect(totalsShown()).toEqual(PROD_DAY_2);
-    act(() => continueButton().click());
+    await pressContinue();
     expect(phase()).toBe("nightfall");
     expect(window.localStorage.getItem(MARK)).toBeNull();
     await throughTheBlack();
@@ -1031,6 +999,49 @@ describe("a device arriving in a new day", () => {
     expect(document.querySelector(SUMMARY)).toBeNull();
     expect(phase()).toBe("day");
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("a day's end met with an order in hand", () => {
+  const reproject = vi.fn();
+  let stop = () => {};
+  const endTheDay = async () => {
+    vi.useFakeTimers();
+    reproject.mockClear();
+    const { end } = endedDay(RULES, BEFORE_PLAYING_ON.now)!;
+    window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "1");
+    herald.now = end - 1;
+    stop = watchDayTurn({
+      store: facts as never,
+      gameId: 1,
+      player: RECORDED_DAY.player,
+      chainNow: () => herald.now,
+      blockNow: () => herald.now,
+      reproject,
+      navigate: () => {},
+      isCalm: isMatchCalm,
+    });
+    pickAnArmy(81);
+    herald.now = end + 1;
+    await seconds(2);
+  };
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+  });
+
+  it("begins once the army is put down, the land unchanged until then", async () => {
+    await endTheDay();
+    expect([phase(), reproject.mock.calls.length]).toEqual(["day", 0]);
+    pickAnArmy(null);
+    await seconds(1);
+    expect(phase()).toBe("veil");
+  });
+
+  it("begins all the same ten seconds after the day turned", async () => {
+    await endTheDay();
+    await seconds(10);
+    expect(phase()).toBe("veil");
   });
 });
 
@@ -1058,6 +1069,7 @@ describe("the chain clock turning in the game", () => {
       blockNow: () => herald.now,
       reproject: () => {},
       navigate: () => {},
+      isCalm: () => true,
     });
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     await act(async () => draw());
