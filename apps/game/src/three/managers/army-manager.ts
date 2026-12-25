@@ -17,6 +17,7 @@ import {
   resolveClipTroopModel,
   type ClipTroopArmyPresentation,
 } from "@/three/characters/clip-troops/clip-troop-army-layer";
+import { loadMapTroopTemplate } from "@/three/characters/clip-troops/clip-troop-actor";
 import type { Fighter } from "@/three/combat/fight-choreography";
 import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
 import { publishMapSelection } from "@/observability/map-selection";
@@ -269,7 +270,7 @@ export class ArmyManager {
     this.contentLadder = resolveWorldmapContentLadder(this.currentCameraView);
     this.armyModel = new ArmyModel(scene, (col, row) => this.groundBiomeOrLand(col, row), compilePipelines);
     this.armyModel.setModelsVisible(this.contentLadder.armyModels);
-    this.clipTroopArmyLayer = new ClipTroopArmyLayer(scene, compilePipelines);
+    this.clipTroopArmyLayer = new ClipTroopArmyLayer(scene, compilePipelines, { loadTemplate: loadMapTroopTemplate });
     publishMapSelection({ drawnArmySkins: () => this.clipTroopArmyLayer.drawnPaints() });
     this.scale = new Vector3().setScalar(ARMY_MODEL_SCALE);
     this.renderChunkSize = renderChunkSize;
@@ -1192,6 +1193,7 @@ export class ArmyManager {
       rotation = new Euler(0, (rotationIndex * Math.PI) / 3, 0);
     }
 
+    this.armyModel.setEntityRing(numericId, army.isMine || army.isAlly ? this.pathColourOf(army) : null);
     this.armyModel.updateInstance(
       numericId,
       slot,
@@ -2187,6 +2189,7 @@ export class ArmyManager {
     if (!animationsPaused) this.updateAnimatedArmyPresentation(deltaTime);
     this.updateClipTroopArmies(animationContext);
     if (!animationsPaused) this.clipTroopArmyLayer.update(deltaTime);
+    this.armyModel.standMarksWith(this.clipTroopArmyLayer.stepsFromRest());
 
     this.updateVisibleArmyPresentation();
     this.syncArmyBoundsForMovementState();

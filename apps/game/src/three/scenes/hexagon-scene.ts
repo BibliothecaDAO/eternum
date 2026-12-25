@@ -1426,6 +1426,10 @@ export abstract class HexagonScene {
     this.fog.far = desiredFar;
   }
 
+  protected get sunShadowStrength(): number {
+    return 1;
+  }
+
   /**
    * Fade/freeze the main shadow WITHOUT touching light topology. Toggling
    * `castShadow` on the light invalidates every material's shader graph — a
@@ -1438,7 +1442,7 @@ export abstract class HexagonScene {
       return;
     }
     const shadow = this.mainDirectionalLight.shadow;
-    shadow.intensity = active ? 1 : 0;
+    shadow.intensity = active ? this.sunShadowStrength : 0;
     shadow.autoUpdate = false;
     if (active) shadow.needsUpdate = true;
   }

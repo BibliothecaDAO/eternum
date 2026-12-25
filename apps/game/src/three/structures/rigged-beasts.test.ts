@@ -134,7 +134,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
-  it("applies depth-layer glow materials on Veil/Hollow/Deep mounts and restores base material on Surface", async () => {
+  it("lights a beast on the map with a material of its own at every depth, and leaves one placed elsewhere as authored", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("golem"));
     const scene = new Scene();
     const camera = new PerspectiveCamera();
@@ -145,7 +145,7 @@ describe("rigged Frontier beasts runtime", () => {
 
     await layer.ensureSpecies("golem");
     const depthMaterials = new Set<unknown>();
-    for (const depth of [1, 2, 3] as const) {
+    for (const depth of [0, 1, 2, 3] as const) {
       layer.mount(10, {
         species: "golem",
         position: new Vector3(0, 0, 0),
@@ -157,17 +157,14 @@ describe("rigged Frontier beasts runtime", () => {
       expect(mesh.material).toBeInstanceOf(MeshStandardNodeMaterial);
       depthMaterials.add(mesh.material);
     }
-    expect(depthMaterials.size).toBe(3);
+    expect(depthMaterials.size).toBe(4);
 
-    layer.mount(10, {
-      species: "golem",
-      position: new Vector3(0, 0, 0),
-      rotationY: 0,
-      catalogScale: beastOfModel("golem").scale,
-      layer: 0,
-    });
-    const mesh = layer.group.children[0].children.find((child) => child instanceof Mesh) as Mesh;
-    expect(mesh.material).toBeInstanceOf(MeshStandardMaterial);
+    const template = makeRiggedGltf("golem");
+    const authored = (template.scene.children[0] as Mesh).material;
+    const elsewhere = new RiggedBeastActor(template, "golem");
+    elsewhere.setPlacement(new Vector3(), 0, 1);
+    expect((elsewhere.root.children[0] as Mesh).material).toBe(authored);
+    elsewhere.dispose();
     layer.dispose();
   });
 

@@ -1,5 +1,5 @@
 import { type TroopSkin, type TroopTier, TroopType } from "@bibliothecadao/types";
-import type { Euler, Scene, Vector3 } from "three";
+import { Vector3, type Euler, type Scene } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
 import { armyGroundSpeed } from "../../constants/army-constants";
 import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../../combat/fight-choreography";
@@ -168,6 +168,16 @@ export class ClipTroopArmyLayer {
         this.layDown(entityId, record, false);
       },
     };
+  }
+
+  stepsFromRest(): Map<number, Vector3> {
+    const steps = new Map<number, Vector3>();
+    this.actors.forEach(({ actor: { motion, object } }, entityId) => {
+      if (motion.forward === 0) return;
+      const yaw = object.rotation.y;
+      steps.set(entityId, new Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(motion.forward));
+    });
+    return steps;
   }
 
   fall(entityId: number): void {

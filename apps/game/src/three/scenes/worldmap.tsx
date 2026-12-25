@@ -513,6 +513,7 @@ const actorOnHex = (entity: { army?: { id: ID }; structure?: { id: ID } }) => {
 // The entry's models took up to ~3 s to prepare on a phone stand-in (CPU 4×); a slower phone keeps headroom before the
 // doorway gives up waiting for them.
 const ENTRY_MODELS_WAIT_MS = 10_000;
+const MAP_SUN_SHADOW_STRENGTH = 1.25;
 const SCREEN_CORNERS = [
   [-1, -1],
   [1, -1],
@@ -1892,6 +1893,10 @@ export default class WorldmapScene extends WarpTravel {
 
   public override removeCameraTransitionListener(listener: (status: WorldmapCameraTransitionStatus) => void) {
     this.worldmapCameraTransitionListeners.delete(listener);
+  }
+
+  protected override get sunShadowStrength(): number {
+    return MAP_SUN_SHADOW_STRENGTH;
   }
 
   private configureWorldmapShadows() {

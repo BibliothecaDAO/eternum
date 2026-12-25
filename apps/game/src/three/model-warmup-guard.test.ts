@@ -99,7 +99,7 @@ describe("model warm-up chokepoint guard", () => {
     for (const pattern of requiredWorldmapWiring) {
       expect(worldmapSource).toMatch(pattern);
     }
-    expect(armyManagerSource).toMatch(/new ClipTroopArmyLayer\(scene,\s*compilePipelines\)/);
+    expect(armyManagerSource).toMatch(/new ClipTroopArmyLayer\(scene,\s*compilePipelines\b/);
     expect(structureManagerSource).toMatch(/new RiggedBeastLayer\(scene,\s*\{[\s\S]*compilePipelines/);
   });
 });

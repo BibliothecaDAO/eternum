@@ -1,6 +1,7 @@
 import { ASPECT_KNIGHT_SKINS, TroopTier, TroopType } from "@bibliothecadao/types";
 import { AnimationClip, type Color, Euler, Mesh, NumberKeyframeTrack, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
+import { STEP_IN } from "../../combat/fight-motion";
 import {
   armyGroundSpeedOf,
   ClipTroopArmyLayer,
@@ -298,6 +299,29 @@ describe("the clip troop army layer", () => {
     layer.update(0.3);
     expect(bodyX()).toBe(4);
     expect(layer.fighter(9, new Vector3(), false)).toBeUndefined();
+  });
+
+  it("tells how far an army has stepped toward its foe, and nothing of one that stands in its place", async () => {
+    const layer = new ClipTroopArmyLayer(new Scene(), undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle", "run", "attack", "hit"]),
+    });
+    for (let pass = 0; pass < 2; pass += 1) {
+      layer.sync([army(1), army(2, "idle", 4)]);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    layer.update(0.1);
+    expect(layer.stepsFromRest().size).toBe(0);
+
+    layer.fighter(1, new Vector3(4, 0, 0), false)!.strike("attack", 1, { meetsIn: 0.3, leavesIn: 0.6 });
+    for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);
+    const steps = layer.stepsFromRest();
+    expect([...steps.keys()]).toEqual([1]);
+    expect(steps.get(1)!.x).toBeCloseTo(STEP_IN);
+    expect(steps.get(1)!.z).toBeCloseTo(0);
+
+    for (let frame = 0; frame < 8; frame += 1) layer.update(0.1);
+    expect(layer.stepsFromRest().size).toBe(0);
   });
 
   it("faces both attacker and defender toward each other in battle, holds battle facing while idle, and resumes walking heading on the next move", async () => {
