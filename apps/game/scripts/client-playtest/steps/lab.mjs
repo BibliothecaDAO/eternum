@@ -605,7 +605,7 @@ const openTheRealmsBuildSheet = async (browser) => {
 
 export const HUD_SHEET_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  ...[...HUD_SHEETS, ["build", openTheRealmsBuildSheet]].map(([name, open]) => ({
+  ...[["build", openTheRealmsBuildSheet], ...HUD_SHEETS].map(([name, open]) => ({
     name: `sheet-${name}`,
     watchMs: 0,
     play: async ({ browser, extraScreenshot }) => {

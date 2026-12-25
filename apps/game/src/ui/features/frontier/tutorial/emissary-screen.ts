@@ -105,7 +105,7 @@ const titleAlone = ({ action, shownTitle }: EmissaryLesson, { type, tone }: HudL
   row(
     [
       action && image(iconUrl(action.icon), ACTION_ICON_SIZE),
-      text(shownTitle, type.strong, tone.gold, { shrink: true, lines: 1 }),
+      text(shownTitle, type.strong, tone.gold, { shrink: true }),
     ],
     { grow: 1, gap: 6, align: "center" },
   );
