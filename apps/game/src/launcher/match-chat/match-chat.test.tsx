@@ -4,7 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getBlockTimestamp, getEntityName } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { ASPECT_KNIGHT_SKINS, aspectName, StructureType, TileOccupier, TroopType } from "@bibliothecadao/types";
+import {
+  type AspectId,
+  ASPECT_KNIGHT_SKINS,
+  aspectName,
+  StructureType,
+  TileOccupier,
+  TroopType,
+} from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -18,7 +25,7 @@ import { LabGame } from "@/testing/frontier/lab-game";
 import { standGameInterfaceInTestPage } from "@/testing/game-interface";
 import { buttonSaying, leaveLauncherPages, openLauncherPage, press } from "@/testing/launcher-page";
 import { signInTestPlayer } from "@/testing/realms-wallet";
-import { troopSkinMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { armyFaceMeaning } from "@/ui/design-system/army-face";
 import { words } from "@/ui/design-system/kit/words";
 import { usePlaceReader } from "@/ui/features/social/realtime-chat/hooks/chat-map";
 
@@ -38,7 +45,7 @@ const ALDRIC_REALM = 77;
 const FAR_REALM = 4242;
 const GONE_CAMP = 712;
 const ALDRIC_ARMY = 5252;
-const ALDRIC_ASPECT = 1;
+const ALDRIC_ASPECT: AspectId = 1;
 const DAY = 86_400;
 const LAB = { chainId: "0x1ab", gameId: 1, name: "Lab" };
 const FAR = { tile: { col: 65, row: 4, alt: false }, owner: { player: "0xf0", realm: FAR_REALM } };
@@ -328,9 +335,10 @@ describe("places and players of the game", () => {
     await server.says(said("p1", ALDRICS, "hold here", 10, army));
     const icon = () => page().querySelector("[data-army-icon]")!.textContent;
     const skin = ASPECT_KNIGHT_SKINS[ALDRIC_ASPECT];
-    expect(icon()).not.toBe(troopSkinMeaning(skin));
+    const knights = { troop: skin.troop, aspect: ALDRIC_ASPECT };
+    expect(icon()).toBe(armyFaceMeaning({ ...knights, skin: undefined }));
     await act(async () => void store.applyFacts([heldSkin(BigInt(aldricsAccount()), skin.skin)]));
-    expect(icon()).toBe(troopSkinMeaning(skin));
+    expect(icon()).toBe(armyFaceMeaning({ ...knights, skin }));
   });
 
   it("says a place is gone from a closed day or off the map, and which other game one stands in", async () => {

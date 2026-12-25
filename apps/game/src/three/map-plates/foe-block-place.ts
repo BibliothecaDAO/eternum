@@ -3,7 +3,7 @@ export interface Spot {
   y: number;
 }
 
-export interface Piece {
+interface Piece {
   width: number;
   height: number;
 }
@@ -15,7 +15,7 @@ export interface StandingUnit {
   below: number;
 }
 
-export interface FoeBlockAsk {
+interface FoeBlockAsk {
   own: StandingUnit;
   foe: StandingUnit;
   line: Piece;

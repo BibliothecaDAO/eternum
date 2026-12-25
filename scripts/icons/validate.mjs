@@ -10,6 +10,11 @@ export function validateIcons({ icons, meanings, resources, verdicts }) {
         throw new Error(`Invalid reward chest meaning: ${name}`);
       continue;
     }
+    if (entry.army) {
+      if (name !== `army-${entry.army}` || entry.family !== "Armies" || "art" in entry)
+        throw new Error(`Invalid army picture: ${name}`);
+      continue;
+    }
     if (entry.token) {
       if (!isOfficialMark(name, entry)) throw new Error(`Unexpected token mark: ${name}`);
       continue;

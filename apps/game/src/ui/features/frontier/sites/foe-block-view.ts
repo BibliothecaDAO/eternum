@@ -31,7 +31,7 @@ const STAMINA_LINE = 5;
 type Facing = NonNullable<ReturnType<typeof fightOfCard>>;
 type AttackVerb = Extract<SiteVerb, { kind: "attack" }>;
 
-export interface FoeDuel {
+interface FoeDuel {
   card: SiteCard;
   facing: Facing;
   verb: AttackVerb;

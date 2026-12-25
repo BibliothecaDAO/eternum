@@ -283,6 +283,7 @@ AREAS = {
         "apps/game/src/config/game-modes/resolved-mode.ts",
         "apps/game/src/shell/frame/environment.ts",
         "apps/game/asset-sources/facets/**",
+        "apps/game/src/ui/design-system/army-face.ts",
         "apps/game/src/ui/design-system/domain-icon-meaning.ts",
         "apps/game/src/ui/design-system/home-icons.ts",
         "apps/game/src/ui/design-system/home-icons.json",

@@ -2,6 +2,7 @@ import type { HudLook } from "@/three/ui/hud-look";
 import type { MarkOptions } from "@/three/ui/parts/mark";
 import { kitOf } from "@/three/ui/ui-kit";
 import { column, image, row, stack, text, type UiBox, type UiElement } from "@/three/ui/ui-node";
+import { isArmyFace } from "@/ui/design-system/army-face";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
@@ -21,7 +22,6 @@ const LINE = {
   phone: { entry: 72, height: 48, figureFoot: 38, rim: 42, countAt: 12, bar: 5, plus: 20 },
   computer: { entry: 96, height: 64, figureFoot: 54, rim: 58, countAt: 26, bar: 6, plus: 26 },
 } as const;
-const BUSTS: ReadonlySet<string> = new Set(["knight", "archer", "paladin"]);
 const KEPT_OATH = 18;
 
 const lineOf = ({ phone }: HudLook) => (phone ? LINE.phone : LINE.computer);
@@ -91,16 +91,11 @@ const drainMark = (look: HudLook, drain: DrainView): UiBox => ({
   ...toldDrain(drain),
 });
 
-const bustUrl = (troop: string): string => `/images/kit/bust-${troop}.webp`;
-
-const troopOf = (icon: string | undefined): string | undefined => icon?.replace(/-t\d$/, "");
-
 const lineFigure = (look: HudLook, army: ArmyView, bar: number): UiBox => {
-  const troop = troopOf(army.icon);
-  if (troop === undefined || !BUSTS.has(troop))
+  if (army.icon === undefined || !isArmyFace(army.icon))
     return row([markedPortrait(look, army, TOKEN_PORTRAIT)], { width: bar, justify: "center" });
   const size = bar + 2 * FIGURE_OVERLAP;
-  return stack([image(bustUrl(troop), size, { offset: [(bar - size) / 2, lineOf(look).figureFoot - size] })], {
+  return stack([image(iconUrl(army.icon), size, { offset: [(bar - size) / 2, lineOf(look).figureFoot - size] })], {
     width: bar,
     height: TOKEN_PORTRAIT,
     silent: true,
