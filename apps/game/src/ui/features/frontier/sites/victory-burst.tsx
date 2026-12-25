@@ -160,7 +160,7 @@ const standingInOpenMap = (
     x: keptBetween(at.x / scale - left! - width / 2, inset, open.width - width - inset),
     y: keptBetween(at.y / scale - top! - over, 0, open.height - height),
   };
-  const wordAt = isFirst ? wordInTheMiddle(sizeWithin(word, Infinity), left! + open.width / 2, top! + fallen.y) : null;
+  const wordAt = isFirst ? wordInTheMiddle(sizeWithin(word, Infinity), facts.pageWidth / 2, top! + fallen.y) : null;
   const raised = wordAt && wordAt.y - raiseOver(wordAt, units, scale) - top!;
   const hasRoom = wordAt !== null && raised !== null && raised >= 0;
   return stack(

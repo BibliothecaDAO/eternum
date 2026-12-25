@@ -40,7 +40,11 @@ export const HUD_SEATS = {
   power: { phone: seat("bottom", 2, "noArmyPicked"), computer: seat("topLeft", 2) },
   visit: { phone: seat("bottom", 3), computer: seat("bottom", 1) },
   questCard: { phone: seat("top", 5), computer: seat("bottom", 2) },
-  lesson: { phone: seat("top", 1, "noFoePicked"), tablet: seat("bottomLeft", 6), computer: seat("bottom", 3) },
+  lesson: {
+    phone: seat("top", 1, "noFoePicked"),
+    tablet: seat("bottomLeft", 6, "noFoePicked"),
+    computer: seat("bottom", 3, "noFoePicked"),
+  },
   notice: { phone: seat("bottom", 5), tablet: seat("bottomLeft", 5), computer: seat("bottom", 4) },
   chat: { phone: null, computer: seat("bottomRight", 1) },
   sheet: { phone: seat("bottom", 4), computer: seat("topRight", 9) },
