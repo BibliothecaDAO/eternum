@@ -8,7 +8,7 @@ import {
   fightOutcome,
   type Fighter,
 } from "@/three/combat/fight-choreography";
-import type { Blow } from "@/three/combat/blow";
+import { blowOf, type Blow } from "@/three/combat/blow";
 import { troopReach } from "@/three/combat/fighters";
 import { TROOP_NUMBER_HEIGHT } from "@/three/constants/army-constants";
 import type { FightLoss, TroopNumberPlace } from "@/three/managers/fx-manager";
@@ -217,7 +217,7 @@ export class WorldmapCombatPresentation {
     if (drawn?.timing.reach !== "melee") return drawn;
     return {
       ...drawn,
-      strikeLands: (isGreat) => this.deps.showBlow({ from: side.position, on: foe.position, isGreat }),
+      strikeLands: (strike) => this.deps.showBlow(blowOf(side.position, foe.position, strike)),
     };
   }
 
@@ -247,8 +247,8 @@ const tellingItsFall = (fighter: Fighter, defeat: Defeat | undefined): Fighter =
 
 const tellingItsBlow = (fighter: Fighter, foeLoss: FightLoss | undefined): Fighter => ({
   ...fighter,
-  strikeLands: (isGreat) => {
-    fighter.strikeLands?.(isGreat);
+  strikeLands: (strike) => {
+    fighter.strikeLands?.(strike);
     foeLoss?.blow();
   },
 });

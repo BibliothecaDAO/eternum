@@ -28,7 +28,7 @@ const standing = () => {
 
 it("steps the striker in until it meets its foe at the blow, holds it there a moment, then sets it back in its place", () => {
   const { figure, motion, forward, playedFor } = standing();
-  motion.stepIn(0.4);
+  motion.stepIn({ meetsIn: 0.4, leavesIn: 0.4 });
   playedFor(0.1);
   expect(forward()).toBe(0);
   expect(playedFor(0.32).nearest).toBeGreaterThan(0.8);
@@ -36,6 +36,15 @@ it("steps the striker in until it meets its foe at the blow, holds it there a mo
   expect(clip).toBeCloseTo(0.94, 2);
   expect(forward()).toBe(0);
   expect(figure.position.toArray()).toEqual([3, 0, 4]);
+});
+
+it("keeps a striker close to its foe until it leaves", () => {
+  const { motion, forward, playedFor } = standing();
+  motion.stepIn({ meetsIn: 0.3, leavesIn: 0.8 });
+  playedFor(0.7);
+  expect(forward()).toBeCloseTo(0.85);
+  playedFor(0.6);
+  expect(forward()).toBe(0);
 });
 
 it("holds a struck figure still at the blow, then pushes it back by a great one alone", () => {

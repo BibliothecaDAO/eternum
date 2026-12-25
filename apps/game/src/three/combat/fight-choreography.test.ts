@@ -86,6 +86,20 @@ describe("a fight's choreography", () => {
     expect([plan.attacker.fall, plan.defender.fall]).toEqual([null, null]);
   });
 
+  it("brings a melee opener to its foe until the answer sends it home, the one who answers staying in its place", () => {
+    const { attacker, defender } = planFight({ attacker: knight, defender: orc }, DRAW, first);
+    expect(attacker.strike!.stepsIn!.meetsIn).toBeCloseTo(0.32);
+    expect(attacker.strike!.stepsIn!.leavesIn).toBeCloseTo(defender.strike!.blowLandsAt);
+    expect([defender.strike!.stepsIn, defender.strike!.foeStandsNear]).toEqual([null, true]);
+
+    const unanswered = planFight({ attacker: knight, defender: orc }, UNANSWERED_KILL, first).attacker.strike!;
+    expect(unanswered.stepsIn!.leavesIn).toBe(unanswered.stepsIn!.meetsIn);
+
+    const shotAtFirst = planFight({ attacker: knight, defender: archer }, DRAW, first);
+    expect(shotAtFirst.defender.strike!.stepsIn).toBeNull();
+    expect(shotAtFirst.attacker.strike!.stepsIn!.meetsIn).toBeCloseTo(0.32);
+  });
+
   it("lets a ranged defender fire first at a melee attacker, which answers a beat behind", () => {
     const plan = planFight({ attacker: knight, defender: archer }, DRAW, first);
     expect(plan.defender.strike).toMatchObject({ clip: "attack_2", at: 0, blowLandsAt: 0.32 });

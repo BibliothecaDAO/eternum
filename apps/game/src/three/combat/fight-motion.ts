@@ -1,6 +1,8 @@
 import type { Object3D } from "three";
 
-const STEP_IN = 0.85;
+import type { StepIn } from "./fight-choreography";
+
+export const STEP_IN = 0.85;
 const STEPS_IN_WITHIN = 0.25;
 const STEPS_BACK_WITHIN = 0.35;
 const CONTACT_HELD_FOR = 0.06;
@@ -10,7 +12,7 @@ const RECOVERS_FOR = 0.24;
 
 export class FightMotion {
   private readonly parts: { part: Object3D; restsAt: number }[];
-  private step: { age: number; meetsAt: number } | null = null;
+  private step: (StepIn & { age: number }) | null = null;
   private pushAge: number | null = null;
   private heldFor = 0;
 
@@ -18,8 +20,8 @@ export class FightMotion {
     this.parts = figure.children.map((part) => ({ part, restsAt: part.position.z }));
   }
 
-  stepIn(meetsAt: number): void {
-    this.step = { age: 0, meetsAt };
+  stepIn(step: StepIn): void {
+    this.step = { ...step, age: 0 };
   }
 
   struck(isGreat: boolean): void {
@@ -39,12 +41,12 @@ export class FightMotion {
 
   private stepped(seconds: number): number {
     if (!this.step) return 0;
-    const { age, meetsAt } = this.step;
+    const { age, meetsIn, leavesIn } = this.step;
     const now = age + seconds;
     this.step.age = now;
-    if (age < meetsAt && now >= meetsAt) this.heldFor = CONTACT_HELD_FOR;
-    if (now <= meetsAt) return eased(1 - (meetsAt - now) / Math.min(STEPS_IN_WITHIN, meetsAt));
-    const back = eased((now - meetsAt) / STEPS_BACK_WITHIN);
+    if (age < meetsIn && now >= meetsIn) this.heldFor = CONTACT_HELD_FOR;
+    if (now <= leavesIn) return eased(1 - (meetsIn - now) / Math.min(STEPS_IN_WITHIN, meetsIn));
+    const back = eased((now - leavesIn) / STEPS_BACK_WITHIN);
     if (back === 1) this.step = null;
     return 1 - back;
   }

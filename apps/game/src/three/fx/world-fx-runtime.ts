@@ -104,13 +104,19 @@ const MAX_DELTA_SECONDS = 0.05;
 const FLAME_INTERVAL_SECONDS = 0.055;
 const BLOW_FLASH_SECONDS = 0.15;
 const BLOW_DUST_SECONDS = 0.3;
-const GREAT_BLOW = { flash: 1, puffs: 10 };
-const ANSWERING_BLOW = { flash: 0.6, puffs: 5 };
-const FLASH_LAYERS = [
-  { size: 1, tone: 0.2 },
-  { size: 0.7, tone: 1 },
-  { size: 0.5, tone: 1 },
-  { size: 0.5, tone: 1 },
+const GREAT_BLOW = { star: 0.9, puffs: 10 };
+const ANSWERING_BLOW = { star: 0.55, puffs: 5 };
+const STAR = [
+  { kind: "flash", size: 0.5, tone: 0.2, turn: 0 },
+  { kind: "flash", size: 0.32, tone: 1, turn: 0 },
+  { kind: "flash", size: 0.32, tone: 1, turn: 0 },
+  ...[1, 0.7, 1, 0.7].flatMap((reach, ray) => {
+    const turn = (ray * Math.PI) / 4 + 0.3;
+    return [
+      { kind: "ray", size: reach, tone: 0.2, turn } as const,
+      { kind: "ray", size: reach * 0.75, tone: 1, turn } as const,
+    ];
+  }),
 ] as const;
 const WORLD_UP = new Vector3(0, 1, 0);
 
@@ -348,18 +354,18 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
   }
 
   private spawnBlow({ position, foot, isGreat, seed }: WorldFxBlowCue, effectId: number): void {
-    const { flash, puffs } = isGreat ? GREAT_BLOW : ANSWERING_BLOW;
+    const { star, puffs } = isGreat ? GREAT_BLOW : ANSWERING_BLOW;
     const still = { effectId, spin: 0, velocityX: 0, velocityY: 0, velocityZ: 0, gravity: 0 };
-    for (const { size, tone } of FLASH_LAYERS)
+    for (const { kind, size, tone, turn } of STAR)
       this.additive.spawn({
         ...still,
-        kind: "flash",
+        kind,
         lifetimeSeconds: BLOW_FLASH_SECONDS,
         positionX: position.x,
         positionY: position.y,
         positionZ: position.z,
-        rotation: 0,
-        size: flash * size,
+        rotation: turn,
+        size: star * size,
         tone,
       });
     for (let index = 0; index < puffs; index += 1) {
@@ -373,7 +379,7 @@ class DefaultWorldFxRuntime implements WorldFxRuntime {
         positionY: foot.y + 0.12,
         positionZ: foot.z + Math.sin(angle) * 0.2,
         rotation: angle,
-        size: flash * 0.55,
+        size: star * 0.6,
         tone: 0.2,
         velocityX: Math.cos(angle) * speed,
         velocityY: 0.2,

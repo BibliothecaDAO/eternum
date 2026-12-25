@@ -32,7 +32,7 @@ const strengthAt = (age: number): number => Math.min(1, age / APPEARS_BY, 1 - go
 
 const liftAt = (age: number): number => CLIMB * Math.min(age / RISES_FOR, 1);
 
-const tintOf = ({ diff, mine }: TroopChange) => (!mine ? "ink" : diff > 0 ? "good" : "bad");
+const tintOf = ({ diff, mine }: TroopChange) => (mine && diff > 0 ? "good" : "ink");
 
 const troopChangeFace =
   (change: TroopChange) =>

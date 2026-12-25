@@ -21,9 +21,9 @@ export function clipTroopFighter(actor: ClipTroopActor, category: TroopType, foe
   };
   return {
     timing: { reach: troopReach(category), ...actor.fightTiming },
-    strike: (clip, rate, blowIn) => {
+    strike: (clip, rate, stepsIn) => {
       play(clip, rate);
-      if (troopReach(category) === "melee") actor.motion.stepIn(blowIn);
+      if (stepsIn) actor.motion.stepIn(stepsIn);
     },
     struck: (isGreat) => actor.motion.struck(isGreat),
     flinch: (rate) => play(TROOP_CLIPS.blowTaken, rate),
@@ -38,9 +38,9 @@ export function clipTroopFighter(actor: ClipTroopActor, category: TroopType, foe
 export function riggedBeastFighter(actor: RiggedBeastActor, reach: Reach, foe: Readonly<Vector3>): Fighter {
   return {
     timing: { reach, ...actor.fightTiming },
-    strike: (clip, rate, blowIn) => {
+    strike: (clip, rate, stepsIn) => {
       actor.playAction("attack", { clip, rate, targetPosition: foe, forceRestart: true, returnToIdle: true });
-      if (reach === "melee") actor.motion.stepIn(blowIn);
+      if (stepsIn) actor.motion.stepIn(stepsIn);
     },
     struck: (isGreat) => actor.motion.struck(isGreat),
     flinch: (rate) => actor.playAction("hit", { rate, targetPosition: foe, forceRestart: true, returnToIdle: true }),

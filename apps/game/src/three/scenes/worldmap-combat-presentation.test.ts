@@ -4,6 +4,7 @@ import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Fighter, FighterTiming } from "@/three/combat/fight-choreography";
+import { STEP_IN } from "@/three/combat/fight-motion";
 
 import { getWorldPositionForHex } from "../utils";
 
@@ -203,9 +204,10 @@ describe("WorldmapCombatPresentation", () => {
     expect(structureFighter).toHaveBeenCalledWith(2, getWorldPositionForHex({ col: 1, row: 1 }), true, undefined);
     expect(played).toEqual(["army attack", "beast attack", "army hit", "beast death"]);
     const [army, beast] = [getWorldPositionForHex({ col: 1, row: 1 }), getWorldPositionForHex(BEAST_POSITION)];
+    const besideTheBeast = army.clone().addScaledVector(beast.clone().sub(army).normalize(), STEP_IN);
     expect(h.showBlow.mock.calls).toEqual([
       [{ from: army, on: beast, isGreat: true }],
-      [{ from: beast, on: army, isGreat: false }],
+      [{ from: beast, on: besideTheBeast, isGreat: false }],
     ]);
   });
 
