@@ -34,6 +34,7 @@ const board = () => {
   const lit: { col: number; row: number }[][] = [];
   const taught: ({ col: number; row: number } | null)[] = [];
   const bare = new Set<string>();
+  let leftToLight: { col: number; row: number }[] = [];
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
     highlights: [FAR, NEAR, MIDDLE],
     buildingPreview: null,
@@ -44,6 +45,7 @@ const board = () => {
     proceduralTerrain: { present: () => {}, writeVillage: () => {} },
     interactiveHexManager: {
       renderAllHexes: () => {},
+      leaveToLight: (hexes: { col: number; row: number }[]) => (leftToLight = hexes),
       setBandBare: ({ col, row }: { col: number; row: number }, isBare: boolean) =>
         isBare ? bare.add(`${col},${row}`) : bare.delete(`${col},${row}`),
     },
@@ -57,6 +59,7 @@ const board = () => {
     scene,
     litNow: () => lit.at(-1),
     taughtNow: () => taught.at(-1),
+    leftToLightNow: () => leftToLight,
     isBare: ({ col, row }: { col: number; row: number }) => bare.has(`${col},${row}`),
   };
 };
@@ -87,4 +90,5 @@ it("moves the mark to the next nearest plot when its plot is built on, and light
   expect(view.isBare(NEAR)).toBe(false);
   expect(view.taughtNow()).toBeNull();
   expect(view.litNow()).toEqual([NEAR]);
+  expect(view.leftToLightNow()).toEqual([NEAR]);
 });

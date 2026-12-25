@@ -63,6 +63,7 @@ import {
   disposeClonedBuildingMaterials,
 } from "@/three/managers/building-preview";
 import { SMALL_DETAILS_NAME } from "@/three/managers/instanced-model";
+import type { PlotMark } from "@/three/managers/reach-edge-layer";
 import { plotLookOn } from "@/three/managers/worldmap-interaction-palette";
 import { SceneManager } from "@/three/scene-manager";
 import { HexagonScene } from "@/three/scenes/hexagon-scene";
@@ -622,7 +623,7 @@ export default class HexceptionScene extends HexagonScene {
     if (radius === null) return this.renderRestingHighlights();
     this.highlightHexManager.setTeachHex(null);
     const center = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
-    this.highlightHexManager.markPlots(
+    this.lightPlots(
       this.highlights.filter((hex) => getHexDistance(center, hex) === radius),
       "free_plot",
     );
@@ -635,7 +636,7 @@ export default class HexceptionScene extends HexagonScene {
   /** At rest the board lights one plot, for the realm's first build; else none. */
   private renderRestingHighlights(): void {
     const plot = useUIStore.getState().wantedBuild === null ? null : firstBuildPlot(this.highlights);
-    this.highlightHexManager.markPlots([], "free_plot");
+    this.lightPlots([], "free_plot");
     this.highlightHexManager.setTeachHex(plot);
   }
 
@@ -1245,7 +1246,12 @@ export default class HexceptionScene extends HexagonScene {
 
   private renderBuildingPlacementHighlights(): void {
     this.highlightHexManager.setTeachHex(null);
-    this.highlightHexManager.markPlots(this.pinnedPlots, "picked_plot");
+    this.lightPlots(this.pinnedPlots, "picked_plot");
+  }
+
+  private lightPlots(plots: readonly HexPosition[], mark: PlotMark): void {
+    this.highlightHexManager.markPlots(plots, mark);
+    this.interactiveHexManager.leaveToLight(plots);
   }
 
   /**
