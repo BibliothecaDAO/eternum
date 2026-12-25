@@ -29,6 +29,7 @@ import {
 import { riggedBeastFighter, troopReach } from "@/three/combat/fighters";
 import { FightMotion } from "@/three/combat/fight-motion";
 import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
+import { GOES_OUT_SECONDS } from "@/three/terrain/ground-lights";
 import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
@@ -38,6 +39,7 @@ import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
 import { FRONTIER_BEASTS, type FrontierSpecies } from "./frontier-beast";
 import { createRiggedBeastLayerMaterial, type BeastLayer } from "./beast-layer-material";
 import { RiggedBeastEffects, type SpellSchool } from "./rigged-beast-effects";
+import { sunkScale } from "./sites-going-down";
 
 const BEAST_MOTION_ACTIONS = ["idle", "attack", "hit", "death"] as const;
 export type BeastMotionAction = (typeof BEAST_MOTION_ACTIONS)[number];
@@ -435,6 +437,7 @@ export class RiggedBeastActor {
   private returnToIdleAfterOneShot = false;
   private fallsInFight = false;
   private fallWaitedSeconds = 0;
+  private standing = 1;
   private disposed = false;
 
   constructor(template: GLTF, species: FrontierSpecies, options: { castShadow?: boolean; phaseOffset?: number } = {}) {
@@ -564,6 +567,18 @@ export class RiggedBeastActor {
     return !death.isRunning() || death.time >= death.getClip().duration - 0.02;
   }
 
+  public hasFallen(): boolean {
+    return this.isPlayingDeath() && this.playing !== null && hasLanded(this.playing);
+  }
+
+  public sink(seconds: number): boolean {
+    this.standing -= seconds / GOES_OUT_SECONDS;
+    if (this.standing <= 0) return false;
+    sunkScale(this.standing, this.root.scale).multiplyScalar(this.renderScale);
+    markShadowCastersChanged();
+    return true;
+  }
+
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
     this.mixer.update(this.motion.update(deltaSeconds));
     if (this.fallsInFight) {
@@ -690,6 +705,7 @@ export class RiggedBeastLayer {
   private readonly templatePromises = new Map<FrontierSpecies, Promise<GLTF>>();
   private readonly actors = new Map<ID, RiggedBeastActor>();
   private readonly dying = new Set<RiggedBeastActor>();
+  private readonly sinking = new Set<RiggedBeastActor>();
   private readonly compilePipelines?: PipelineCompiler;
   private readonly effects: RiggedBeastEffects;
   private effectsCompiled = false;
@@ -779,11 +795,10 @@ export class RiggedBeastLayer {
     const actor = this.actors.get(entityId);
     if (!actor) return;
     this.actors.delete(entityId);
-    if (((actor.isPlayingDeath() && !actor.isDeathFinished()) || actor.awaitsDeath()) && this.visible) {
-      this.dying.add(actor);
-      return;
-    }
-    actor.dispose();
+    if (!this.visible) actor.dispose();
+    else if (actor.hasFallen()) this.sinking.add(actor);
+    else if (actor.isPlayingDeath() || actor.awaitsDeath()) this.dying.add(actor);
+    else actor.dispose();
   }
 
   public fighter(entityId: ID, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
@@ -808,12 +823,12 @@ export class RiggedBeastLayer {
   public setShadowsEnabled(enabled: boolean): void {
     this.shadowsEnabled = enabled;
     for (const actor of this.actors.values()) actor.setCastShadow(enabled);
-    for (const actor of this.dying) actor.setCastShadow(enabled);
+    for (const actor of [...this.dying, ...this.sinking]) actor.setCastShadow(enabled);
   }
 
   public update(deltaSeconds: number, visibility?: AnimationVisibilityContext, animationsPaused = false): void {
     if (this.disposed || animationsPaused || !this.visible) return;
-    if (this.actors.size === 0 && this.dying.size === 0) return;
+    if (this.actors.size === 0 && this.dying.size === 0 && this.sinking.size === 0) return;
 
     const maxDistSq =
       visibility?.maxDistance !== undefined ? visibility.maxDistance * visibility.maxDistance : Infinity;
@@ -826,12 +841,18 @@ export class RiggedBeastLayer {
       const emitAura = !cameraPos || cameraPos.distanceToSquared(actor.position) <= AURA_CULL_DISTANCE_SQ;
       actor.update(deltaSeconds, this.effects, emitAura);
     }
+    for (const actor of this.sinking) {
+      actor.update(deltaSeconds, this.effects, false);
+      if (actor.sink(deltaSeconds)) continue;
+      actor.dispose();
+      this.sinking.delete(actor);
+    }
     for (const actor of this.dying) {
       actor.update(deltaSeconds, this.effects, false);
-      if (actor.isDeathFinished() || (!actor.awaitsDeath() && !actor.isPlayingDeath())) {
-        actor.dispose();
-        this.dying.delete(actor);
-      }
+      if (actor.awaitsDeath() || (actor.isPlayingDeath() && !actor.isDeathFinished())) continue;
+      this.dying.delete(actor);
+      if (actor.isPlayingDeath()) this.sinking.add(actor);
+      else actor.dispose();
     }
     this.effects.update(deltaSeconds);
   }
@@ -884,8 +905,9 @@ export class RiggedBeastLayer {
   }
 
   private clearDying(): void {
-    for (const actor of this.dying) actor.dispose();
+    for (const actor of [...this.dying, ...this.sinking]) actor.dispose();
     this.dying.clear();
+    this.sinking.clear();
   }
 }
 

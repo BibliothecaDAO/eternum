@@ -380,8 +380,39 @@ describe("rigged Frontier beasts runtime", () => {
     expect(layer.group.children).toHaveLength(1);
     expect(shadows.consumeRefresh(0, 0)).toBe(false);
     layer.update(0.2);
-    expect(layer.group.children).toHaveLength(0);
+    const stood = layer.group.children[0].scale.y;
+    layer.update(0.25);
+    expect(layer.group.children[0].scale.y).toBeCloseTo(stood / 2, 5);
     expect(shadows.consumeRefresh(0, 0)).toBe(true);
+    layer.update(0.3);
+    expect(layer.group.children).toHaveLength(0);
+    layer.dispose();
+  });
+
+  it("sinks a beast that already lies the moment its fight lets go of it", async () => {
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("troll"));
+    const layer = new RiggedBeastLayer(new Scene(), {
+      camera: new PerspectiveCamera(),
+      compilePipelines: async () => {},
+    });
+    await layer.ensureSpecies("troll");
+    layer.mount(42, {
+      species: "troll",
+      position: new Vector3(4, 0, 4),
+      rotationY: 0,
+      catalogScale: beastOfModel("troll").scale,
+      layer: 0,
+    });
+    const [beast] = layer.group.children;
+    const stood = beast.scale.y;
+    layer.fighter(42, new Vector3(0, 0, 4), true)!.fall(1);
+    layer.update(2.5);
+    expect(beast.scale.y).toBe(stood);
+    layer.unmount(42);
+    layer.update(0.25);
+    expect(beast.scale.y).toBeCloseTo(stood / 2, 5);
+    layer.update(0.3);
+    expect(layer.group.children).toHaveLength(0);
     layer.dispose();
   });
 
@@ -533,6 +564,8 @@ describe("rigged Frontier beasts runtime", () => {
     expect(layer.group.children).toHaveLength(1);
 
     layer.update(3.5);
+    expect(layer.group.children).toHaveLength(1);
+    layer.update(0.5);
     expect(layer.group.children).toHaveLength(0);
     layer.dispose();
   });

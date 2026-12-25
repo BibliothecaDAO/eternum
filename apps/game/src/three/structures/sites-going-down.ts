@@ -1,4 +1,4 @@
-import { Matrix4 } from "three";
+import { Matrix4, Vector3 } from "three";
 import { GOES_OUT_SECONDS } from "../terrain/ground-lights";
 
 export interface PlacedPart {
@@ -15,10 +15,16 @@ interface SiteGoingDown {
 
 const FLOOR_CLOSES_FROM = 0.5;
 
+export const sunkScale = (left: number, into: Vector3): Vector3 => {
+  const width = Math.min(1, left / FLOOR_CLOSES_FROM);
+  return into.set(width, left, width);
+};
+
 export class SitesGoingDown {
   private readonly sites = new Set<SiteGoingDown>();
   private readonly sunk = new Matrix4();
   private readonly placed = new Matrix4();
+  private readonly scale = new Vector3();
 
   add(parts: readonly PlacedPart[], gone: () => void): void {
     this.sites.add({ parts, gone, left: 1 });
@@ -44,8 +50,8 @@ export class SitesGoingDown {
   }
 
   private sink({ parts, left }: SiteGoingDown): void {
-    const width = Math.min(1, left / FLOOR_CLOSES_FROM);
-    this.sunk.makeScale(width, left, width);
+    const { x, y, z } = sunkScale(left, this.scale);
+    this.sunk.makeScale(x, y, z);
     for (const { model, instanceIndex, stood } of parts) {
       model.setMatrixAt(instanceIndex, this.placed.multiplyMatrices(stood, this.sunk));
     }
