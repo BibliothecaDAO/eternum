@@ -15,7 +15,7 @@ import { art, part } from "./frame-marks";
 const TOKEN_PORTRAIT = 40;
 const UNDER_COUNT = 2;
 const LINE_SIDE = 8;
-const DRAIN_AT = -26;
+const DRAIN = { icon: 12, height: 20, at: [36, -26] as [number, number] } as const;
 const FIGURE_OVERLAP = 5;
 const LINE = {
   phone: { entry: 72, height: 48, figureFoot: 38, rim: 42, countAt: 12, bar: 5, plus: 20 },
@@ -74,15 +74,13 @@ const toldDrain = ({ line }: DrainView): Pick<UiBox, "element"> => ({
   element: { tag: "span", label: line, tip: line, attributes: { role: "img", "data-poison": "", ...STANDS_OUT } },
 });
 
-const drainFigure = (look: HudLook, reading: string, icon: number, gap: number): UiBox =>
-  row([art("poison", icon), text(reading, look.type.label, look.tone.poison, { lines: 1, shrink: true })], {
-    gap,
-    align: "center",
-  });
-
 const drainMark = (look: HudLook, drain: DrainView): UiBox => ({
-  ...drainFigure(look, drain.figure, 12, 1),
+  ...kitOf(look).mapLabel.tag(
+    [art("poison", DRAIN.icon), text(drain.figure, look.type.label, look.tone.poison, { lines: 1 })],
+    { tint: look.tone.poison, height: DRAIN.height, plate: "dark", sidePad: 4 },
+  ),
   ...toldDrain(drain),
+  offset: DRAIN.at,
 });
 
 const lineFigure = (look: HudLook, { icon, side, number }: ArmyView, bar: number): UiBox => {
@@ -139,7 +137,7 @@ const armyEntry = (look: HudLook, slot: ArmyView, width: number): UiBox => {
             ],
             { width: bar, gap: UNDER_COUNT, align: "center", offset: [0, lineOf(look).countAt] },
           ),
-          slot.drain && { ...drainMark(look, slot.drain), offset: [0, DRAIN_AT] },
+          slot.drain && drainMark(look, slot.drain),
           slot.ethereal !== undefined && layerMark(look, slot.ethereal),
           slot.oathWaiting && oathWaitingMark(look, bar - 24),
         ],
