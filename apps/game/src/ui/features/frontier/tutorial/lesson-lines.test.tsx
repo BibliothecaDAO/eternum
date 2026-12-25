@@ -7,6 +7,7 @@ import { laidOutLines } from "@/testing/laid-out-lines";
 import { measureWithServedLetters } from "@/testing/served-letters";
 import { framePlaces } from "@/three/game-ui/frame-places";
 import { hudLook } from "@/three/ui/hud-look";
+import { column } from "@/three/ui/ui-node";
 import { ELLIPSIS, everyWordIsWhole } from "@/three/ui/ui-type";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 
@@ -52,7 +53,7 @@ const cutOn = (moment: OpeningMoment, status: "showing" | "completed", sheet?: s
   const drawn = framePlaces
     .partIn("lesson")!
     .build({ width: NARROW_PHONE, height: 740, look: hudLook("frontier", true) });
-  return laidOutLines(drawn, NARROW_PHONE)
+  return laidOutLines(column([drawn]), NARROW_PHONE)
     .filter(({ value, lines }) => lines.join(" ").includes(ELLIPSIS) || !everyWordIsWhole(value, lines))
     .map(({ lines }) => lines.join(" / "));
 };
