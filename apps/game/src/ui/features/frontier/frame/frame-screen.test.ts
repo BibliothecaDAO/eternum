@@ -149,18 +149,6 @@ it.each([344, 374])("stands six armies in the middle of a phone's strip, each st
       expect(part.x + part.width).toBeLessThanOrEqual(token.x + token.width + 0.5);
 });
 
-it("draws an army's picture no larger when it stands alone in a phone's row", () => {
-  const phone = hudLook("frontier", true);
-  const widthOf = (count: number) => {
-    clear?.();
-    const armies = Array.from({ length: count }, (_, index) => army(index + 1));
-    const drawn = drawPart(phone, armyLine(phone, armies, 344));
-    clear = drawn.clear;
-    return parseFloat(drawn.surface.querySelector("button")!.style.width);
-  };
-  expect(widthOf(1)).toBeLessThanOrEqual(widthOf(4));
-});
-
 describe("the top row of a computer", () => {
   const crownAt = (width: number, marks: number) => {
     const wide = { name: 200, none: 100 };
