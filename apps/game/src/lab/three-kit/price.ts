@@ -1,7 +1,7 @@
 import type { PartSamples } from "./gallery";
 
 export const priceSamples: PartSamples = ({ kit, iconUrl }) => {
-  const opens = { word: "Store", href: "/", press: () => {} };
+  const add = { word: "Store", href: "/", iconUrl, press: () => {} };
   const held = { iconUrl, value: "300", label: "of the first" };
   return [
     kit.price({ amounts: [held] }),
@@ -19,8 +19,8 @@ export const priceSamples: PartSamples = ({ kit, iconUrl }) => {
     kit.price({ value: "Kept", state: "owned", tag: { width: 104, height: 38 } }),
     kit.price({ value: "$4.99", state: "off", tag: { width: 104, height: 38 } }),
     ...[true, false].flatMap((phone) => [
-      kit.price({ ...held, opens, overScene: { phone } }),
-      kit.price({ ...held, opens, overScene: { phone }, addIconUrl: iconUrl }),
+      kit.price({ ...held, held: { phone } }),
+      kit.price({ ...held, held: { phone }, add }),
     ]),
   ];
 };

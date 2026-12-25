@@ -24,7 +24,7 @@ import type { UiMistShown } from "./ui-mist-look";
 import { drawText } from "./ui-pen";
 import { UiPointedRise, UiPressFall } from "./ui-press-fall";
 import { drawSlider, isSlider, type PlacedSlider, slidTo } from "./ui-slider";
-import type { UiRendered } from "./ui-tile";
+import { tileOf, type UiRendered } from "./ui-tile";
 import { fontOf, forgetTextMeasures, textWidth, typedPieces } from "./ui-type";
 
 export interface UiClip {
@@ -60,7 +60,8 @@ export interface UiViewStyle {
   scrollbar: UiColor;
   tip: (words: string) => UiNode;
   tipTurned?: (isOpen: boolean) => void;
-  onVoice?: (voice: UiVoice) => void;
+  onVoice?: (voice: UiVoice | undefined) => void;
+  onPoint?: () => void;
   isStill?: () => boolean;
 }
 
@@ -120,6 +121,8 @@ const CULL_MARGIN_PX = 48;
 const TIP_GAP_PX = 8;
 const TIP_SHOWN = "data-tip-shown";
 const TIP_EDGE_PX = 8;
+const FOCUS_TILE = tileOf({ face: "light" }, "rest");
+const POINTED_LIFT_PX = 3;
 const FOCUS_WIDTH_PX = 2;
 const FOCUS_GLOW_PX = 10;
 const EVERY_FACE = "Aa0";
@@ -170,6 +173,7 @@ export class UiView {
   private hasMouse = false;
   private focused: string | null = null;
   private ink: UiInk | null = null;
+  private raised = 0;
   private held: string | null = null;
   private heldPlaced: UiPlaced | null = null;
   private tipped: string | null = null;
@@ -385,7 +389,7 @@ export class UiView {
 
   private press({ id, node }: UiPlaced): void {
     const { press, voice } = node.element!;
-    if (voice) this.style.onVoice?.(voice);
+    if (press) this.style.onVoice?.(voice);
     const sent = press?.();
     if (!(sent instanceof Promise)) return;
     this.sending.add(id);
@@ -508,7 +512,7 @@ export class UiView {
 
   private drawPlaced(painter: UiPainter, placed: UiPlaced, shift: number, clip: UiClip): void {
     const { node, x, width, height } = placed;
-    const y = placed.y + shift;
+    const y = placed.y + shift - (node.kind === "box" && node.lifts ? this.raised * POINTED_LIFT_PX : 0);
     if (isOutside(x, y, width, Math.max(height, placed.contentHeight), clip)) return;
     if (node.kind === "text") {
       if (!this.fonts.get(faceOfLetters(node.style))) return;
@@ -542,10 +546,13 @@ export class UiView {
       const leaving = { ...paint, ...paint.pressed };
       painter.moved({ x: 0, y: 0, scale: 1, strength: depth }, () => painter.plate(x, y, width, height, leaving, clip));
     }
-    const mist = paint?.mist && this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node));
+    const mist =
+      paint?.mist && !paint.rendered?.tile && this.mists.shownOn(placed.id, paint, this.touchOf(placed.id, node));
     if (mist) painter.mist(x, y, width, height, mist.behind, clip);
     const { ink } = this;
     this.ink = paint?.letters ?? ink;
+    const { raised } = this;
+    if (pointedAt) this.raised = this.rises.levelOf(placed.id, placed.id === this.hovered ? 1 : 0);
     if (node.scroll) this.drawScroller(painter, placed, shift, clip);
     else {
       const inside = node.clipped ? overlap(clip, edgesOf(placed, y, paint)) : clip;
@@ -558,9 +565,9 @@ export class UiView {
       );
     }
     this.ink = ink;
+    this.raised = raised;
     if (mist?.over) painter.mist(x, y, width, height, mist.over, clip);
-    if (placed.id === this.focused)
-      this.drawFocus(painter, placed, y, paint?.radius ?? 0, clip, paint?.rendered !== undefined);
+    if (placed.id === this.focused) this.drawFocus(painter, placed, y, paint, clip);
   }
 
   private touchOf(id: string, { element }: UiBox): UiTouch {
@@ -640,7 +647,7 @@ export class UiView {
   private drawSliderAt(painter: UiPainter, placed: PlacedSlider, y: number, clip: UiClip): void {
     drawSlider(painter, placed, y, clip, (track) => {
       if (placed.id === this.focused)
-        this.drawFocus(painter, { ...placed, ...track }, track.y, track.height / 2, clip, false);
+        this.drawFocus(painter, { ...placed, ...track }, track.y, { radius: track.height / 2 }, clip);
     });
   }
 
@@ -713,13 +720,16 @@ export class UiView {
     );
   }
 
-  private drawFocus(painter: UiPainter, placed: UiPlaced, y: number, radius: number, clip: UiClip, cut: boolean): void {
+  private drawFocus(painter: UiPainter, placed: UiPlaced, y: number, paint: UiPaint | undefined, clip: UiClip): void {
+    if (paint?.rendered?.tile)
+      return painter.plate(placed.x, y, placed.width, placed.height, { rendered: FOCUS_TILE }, clip);
+    const radius = paint?.radius ?? 0;
     painter.plate(
       placed.x - FOCUS_WIDTH_PX,
       y - FOCUS_WIDTH_PX,
       placed.width + FOCUS_WIDTH_PX * 2,
       placed.height + FOCUS_WIDTH_PX * 2,
-      cut
+      paint?.rendered
         ? { glow: { color: this.style.focus, radius: FOCUS_GLOW_PX }, radius: FOCUS_GLOW_PX }
         : { border: this.style.focus, borderWidth: FOCUS_WIDTH_PX, radius: radius + FOCUS_WIDTH_PX },
       clip,
@@ -1100,6 +1110,7 @@ export class UiView {
     this.surface.style.cursor = placed?.node.element?.press ? "pointer" : "";
     this.setTip(placed?.tip ? placed.id : null);
     this.stale = true;
+    if (this.hasMouse && placed?.node.element?.press) this.style.onPoint?.();
   }
 
   private setHeld(placed: UiPlaced | null): void {

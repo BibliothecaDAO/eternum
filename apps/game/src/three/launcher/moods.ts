@@ -10,6 +10,17 @@ const GOLD_GRADE: Mood["grade"] = {
   vignette: 0.42,
 };
 
+const harbourIn = (hazeFrom: number) => ({
+  sun: { turn: 206, height: 6, color: "#ffa858", power: 7.4, key: { turn: 240, height: 20 } },
+  sky: { zenith: "#24407f", middle: "#7f8fc9", horizon: "#ffb27c", glow: "#ff9d3f", glowPower: 1.3 },
+  clouds: { lit: "#ffe0ba", shade: "#8478b0", amount: 0.7, height: 0.12 },
+  fill: { sky: "#a3a6f0", ground: "#8f7058", power: 1.5, ambient: "#b092c0", ambientPower: 0.65 },
+  haze: { color: "#e8a574", warm: "#ffbe80", from: hazeFrom, density: 0.011, low: -0.2, lowDensity: 0.004 },
+  peaks: { near: "#6d7fb0", far: "#9a93c4", snow: "#ffeedd", tall: 40, from: 78 },
+  water: { low: "#ffb27e", high: "#5a72b4", deep: "#3f9fae", power: 0.8 },
+  grade: GOLD_GRADE,
+});
+
 export const MOODS = {
   gold: {
     sun: { turn: 206, height: 6, color: "#ffbf78", power: 6.4, key: { turn: 238, height: 24 } },
@@ -21,6 +32,8 @@ export const MOODS = {
     water: { low: "#ffc98c", high: "#5a8fc8", deep: "#b5d2e0", power: 0.9 },
     grade: GOLD_GRADE,
   },
+  harbour: harbourIn(60),
+  "harbour-phone": harbourIn(71),
   evening: {
     sun: { turn: 176, height: 7, color: "#ffb070", power: 6, key: { turn: 222, height: 26 } },
     sky: { zenith: "#24407f", middle: "#7f8fc9", horizon: "#ffb27c", glow: "#ff8a3c", glowPower: 1.35 },

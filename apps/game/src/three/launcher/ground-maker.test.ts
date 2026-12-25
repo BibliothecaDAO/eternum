@@ -61,9 +61,9 @@ it("covers the same sea with fewer triangles, and leaves out only the bed no one
 });
 
 it("stands the same trees on the same tiles once a match has moved the map", async () => {
-  const { land, growth } = await shipped("home");
+  const { land, growth } = await shipped("kingdom");
   setWorldOrigin({ col: 640, row: 128 });
-  const request = groundRequest("home");
+  const request = groundRequest("kingdom");
   const page = pageOf(request, land, growth);
   expect(page.origin).toEqual({ col: 640, row: 128 });
   expect(page.propInstances.length).toBeGreaterThan(1000);

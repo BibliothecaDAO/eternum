@@ -1,5 +1,5 @@
 import { tintOf, type UiLook, type UiTint } from "../ui-look";
-import { column, image, row, text, type UiBox, type UiNode } from "../ui-node";
+import { column, image, row, text, type UiBox, type UiNode, type UiPaint } from "../ui-node";
 import { textWidth } from "../ui-type";
 
 export interface BadgeOptions {
@@ -9,11 +9,16 @@ export interface BadgeOptions {
   tint?: UiTint;
   face?: "filled" | "outlined";
   size?: "regular" | "large";
+  isNews?: boolean;
 }
 
 const SIZES = {
   regular: { height: 16, sidePad: 4, iconSize: 12 },
   large: { height: 24, sidePad: 8, iconSize: 16 },
+} as const;
+const TILE = {
+  regular: { height: 20, sidePad: 6, letters: 13 },
+  large: { height: 28, sidePad: 9, letters: 17 },
 } as const;
 const DOT = 10;
 const GAP = 3;
@@ -21,7 +26,7 @@ const RIM_WIDTH = 1.5;
 
 export const badgeOf =
   (look: UiLook) =>
-  ({ word, iconUrl, label, tint, face = "filled", size = "regular" }: BadgeOptions): UiBox => {
+  ({ word, iconUrl, label, tint, face = "filled", size = "regular", isNews = false }: BadgeOptions): UiBox => {
     const { tone, type } = look;
     const { count } = look;
     const color = tintOf(look, tint ?? "gold");
@@ -35,6 +40,19 @@ export const badgeOf =
       element: label === undefined ? undefined : ({ tag: "span", label, attributes: { role: "img" } } as const),
     };
 
+    const countTile = (figure: string, paint: UiPaint): UiBox => {
+      const { height, sidePad, letters } = TILE[size];
+      const style = { ...type.badge, size: letters, line: letters + 3 };
+      return row([text(figure, style, tone.ink, { lines: 1 })], {
+        width: Math.max(height, Math.ceil(textWidth(figure, style)) + 2 * sidePad),
+        height,
+        align: "center",
+        justify: "center",
+        paint,
+        ...said,
+      });
+    };
+
     if (word === undefined && iconUrl === undefined)
       return column([], {
         width: DOT,
@@ -42,6 +60,9 @@ export const badgeOf =
         paint: { ...ground, radius: DOT / 2 },
         ...said,
       });
+
+    const tile = look.surface[isNews ? "news" : "mark"];
+    if (counts && tile && word !== undefined) return countTile(word, tile.rest);
 
     const { height, sidePad, iconSize } = SIZES[size];
     const style = size === "large" ? type.labelStrong : type.badge;

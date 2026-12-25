@@ -5,6 +5,7 @@ import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 import { latticeToWorld } from "@/three/utils/hex-lattice";
 import { fromRenderHex } from "@/three/world-origin";
 
+import { HOME_ISLES, type HomeIsles, isIsleClear, outOfIsle } from "./home-isles";
 import { type Island, ISLAND_PORTS, type Port } from "./island-ports";
 
 export type Spot = readonly [x: number, z: number];
@@ -76,8 +77,23 @@ const islands = (ports: Record<Island, Port>): Shape => ({
 export const GATE_SPIRE = [0, -6.5] as const satisfies Spot;
 const shore = (x: number, z: number) => 19 + Math.sin(x * 0.2) * 3 + wobble(x, z) * 0.6 + z;
 
+const homeIsles = ({ castle, spire, shop, season }: HomeIsles, bounds: Shape["bounds"]): Shape => ({
+  bounds,
+  biomeAt(x, z) {
+    const out = (isle: HomeIsles[keyof HomeIsles]) => outOfIsle(x, z, isle) + wobble(x, z) * 0.35;
+    const nearest = Math.min(...[castle, spire, shop, season].map(out));
+    if (nearest >= 0) return nearest > 4 ? BiomeType.DeepOcean : BiomeType.Ocean;
+    if (out(spire) < 0) return BiomeType.Scorched;
+    if (out(shop) < 0) return out(shop) > -0.7 ? BiomeType.Beach : BiomeType.SubtropicalDesert;
+    if (out(season) < 0) return BiomeType.Snow;
+    return out(castle) > -0.9 ? BiomeType.Beach : BiomeType.Grassland;
+  },
+});
+
 const SHAPES = {
-  home: coast(9.4),
+  "home-desktop": homeIsles(HOME_ISLES.desktop, { col: [-44, 44], row: [-44, 26] }),
+  "home-phone": homeIsles(HOME_ISLES.phone, { col: [-34, 34], row: [-44, 30] }),
+  kingdom: coast(9.4),
   "first-stones": coast(8.6),
   "islands-phone": islands(ISLAND_PORTS.phone),
   "islands-desktop": islands(ISLAND_PORTS.desktop),
@@ -106,10 +122,12 @@ export type ShapeName = keyof typeof SHAPES;
 const beforeTheKeep = (x: number, z: number) => Math.hypot(x, z - 1) < 8;
 
 export const GROUNDS = {
-  home: { shape: "home", taken: ["keep", "ship", "tower"], clear: beforeTheKeep },
-  campfire: { shape: "home", taken: ["keep", "ship", "tower"], clear: (x, z) => Math.hypot(x, z - 3) < 11 },
+  "home-desktop": { shape: "home-desktop", taken: [], clear: (x, z) => isIsleClear(x, z, HOME_ISLES.desktop) },
+  "home-phone": { shape: "home-phone", taken: [], clear: (x, z) => isIsleClear(x, z, HOME_ISLES.phone) },
+  kingdom: { shape: "kingdom", taken: ["keep", "ship", "tower"], clear: beforeTheKeep },
+  campfire: { shape: "kingdom", taken: ["keep", "ship", "tower"], clear: (x, z) => Math.hypot(x, z - 3) < 11 },
   wardrobe: {
-    shape: "home",
+    shape: "kingdom",
     taken: ["keep", "tower"],
     clear: (x, z) => isBeforeTheCastle(x, z) || beforeTheKeep(x, z),
   },

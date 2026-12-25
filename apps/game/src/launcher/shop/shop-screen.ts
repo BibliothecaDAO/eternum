@@ -6,16 +6,7 @@ import { column, row, text, type UiBox, type UiChildren } from "@/three/ui/ui-no
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
-import {
-  heldLords,
-  inTheMiddle,
-  type PlaceDoors,
-  placeMeasures,
-  placeOnBar,
-  type PlaceRoomOnBar,
-  STACK_GAP,
-} from "../place-frame";
-import { PLACE_TITLES } from "../place-titles";
+import { heldLords, inTheMiddle, type PlaceDoors, placeMeasures, placeOnBar, STACK_GAP } from "../place-frame";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 import { serviceFailure } from "../windows/service-failure";
@@ -36,14 +27,9 @@ export interface ShopFrame {
   ways: PlaceDoors;
 }
 
-const shopPlace = (
-  { purse, ways }: ShopFrame,
-  body: (room: PlaceRoomOnBar) => UiChildren,
-  screen: PlaceScreen,
-): UiBox =>
+const shopPlace = ({ purse, ways }: ShopFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
   placeOnBar(
     {
-      title: PLACE_TITLES.shop,
       ways,
       purse,
       chosen: ways.doors.shop.href,
@@ -70,14 +56,11 @@ const newsOf = ({ unread, notice: line }: ShopView): UiBox[] => [
 
 const codeButton = (ask: () => void): UiBox => button(words.sealCode.haveCode, ask);
 
-const underSettings = ({ purse, ways }: ShopFrame, ask: () => void, { width, phone }: PlaceScreen, top: number) => {
+const underSettings = ({ purse }: ShopFrame, ask: () => void, { width, phone }: PlaceScreen, top: number) => {
   const { side } = placeMeasures(phone);
   const code = CODE[phone ? "phone" : "desktop"];
   return row(
-    [
-      row([phone && purse && heldLords(purse, ways.follow, true)]),
-      { ...codeButton(ask), width: code.width, height: CODE_HEIGHT },
-    ],
+    [row([phone && purse && heldLords(purse, true)]), { ...codeButton(ask), width: code.width, height: CODE_HEIGHT }],
     { width: width - 2 * side, offset: [side, top - code.lift], align: "center", justify: "between" },
   );
 };
@@ -87,7 +70,7 @@ const shelfPlace = (
   links: ShopLinks,
   facts: ShopFrame,
   screen: PlaceScreen,
-  room: PlaceRoomOnBar,
+  room: PlaceRoom,
 ): UiChildren => {
   const { width, phone } = screen;
   const { side } = placeMeasures(phone);
@@ -99,7 +82,7 @@ const shelfPlace = (
   const pricesFoot = taken + RIM_AIR + heightToFirstPrices(view, links, { width: inside, phone });
   const codeEndsTheShelf = phone && underCode + pricesFoot > room.foot;
   const highest = phone && !codeEndsTheShelf ? underCode : room.top;
-  const top = phone ? Math.max(highest, room.footBehindCrest - TALLEST_ON_PHONE - taken) : highest;
+  const top = phone ? Math.max(highest, room.foot - TALLEST_ON_PHONE - taken) : highest;
   const wares = view.state === "ready" ? shelfRows(view, links, { width: inside, phone }) : [];
   const rows = codeEndsTheShelf ? [...wares, row([codeButton(links.askCode)], { justify: "center" })] : wares;
   const shelf = column(
@@ -107,8 +90,8 @@ const shelfPlace = (
       ...overShelf,
       column(rows, {
         gap: SHELF_GAP,
-        pad: [RIM_AIR, BESIDE_SHELF, room.footBehindCrest - room.foot, 0],
-        scroll: { maxHeight: room.footBehindCrest - top - taken },
+        pad: [RIM_AIR, BESIDE_SHELF, 0, 0],
+        scroll: { maxHeight: room.foot - top - taken },
       }),
     ],
     {

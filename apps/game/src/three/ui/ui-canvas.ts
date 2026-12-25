@@ -35,7 +35,9 @@ import { fainter, type UiColor, type UiImage, type UiMove, type UiPaint, type Ui
 import { burstNode, glintNode, insideNode, mistClock, mistNode } from "./ui-mist";
 import type { UiMistShown } from "./ui-mist-look";
 import { cutOf, drawPicture, writeLine } from "./ui-pen";
-import { cutRendered, renderedBox, shownScale, type TilePiece, type UiRendered } from "./ui-tile";
+import { STONE_PICTURE } from "../constants/kit-pictures";
+import { cutRendered, cutTile, renderedBox, shownScale, tileBox, type TilePiece, type UiRendered } from "./ui-tile";
+import { drawTile, tileDrawnSize, tileMargin } from "./ui-tile-pen";
 import { textOverhang, textWidth, typeKeyOf } from "./ui-type";
 import type { UiClip, UiFade, UiPainter } from "./ui-view";
 
@@ -351,12 +353,14 @@ export class UiCanvas implements UiPainter {
       }
   }
 
-  holds({ url, mask }: UiRendered): boolean {
+  holds({ url, mask, tile }: UiRendered): boolean {
+    if (tile) return this.picture(STONE_PICTURE) !== null;
     if (mask !== undefined) this.picture(mask);
     return this.picture(url) !== null;
   }
 
   private rendered(box: UiArea, plate: UiRendered, url: string) {
+    if (plate.tile) return this.tiled(box, plate.tile, url === plate.mask ? "mask" : plate.tile.state, url);
     const picture = this.picture(url);
     if (!picture) return null;
     const whole = { width: picture.naturalWidth, height: picture.naturalHeight };
@@ -374,6 +378,31 @@ export class UiCanvas implements UiPainter {
     }
     const placed = this.inPixels(x, y, width, height, 0);
     return { sprite, placed, pieces: cutRendered(placed, plate, whole, drawn) };
+  }
+
+  private tiled(
+    box: UiArea,
+    tile: NonNullable<UiRendered["tile"]>,
+    state: Parameters<typeof drawTile>[1]["state"],
+    key: string,
+  ) {
+    const stone = this.picture(STONE_PICTURE);
+    if (!stone) return null;
+    const { raster } = this;
+    const shown = tileDrawnSize(tile, box);
+    const inPixels = (side: number) => Math.min(UI_SPRITE_MAX_PX, Math.round((side + tileMargin(tile) * 2) * raster));
+    const drawn = { width: inPixels(shown.width), height: inPixels(shown.height) };
+    if (drawn.width < 1 || drawn.height < 1) return null;
+    const sprite = this.atlas.sprite(`${key}|${drawn.width}|${drawn.height}`, drawn.width, drawn.height, (pen) =>
+      drawTile(pen, { ...tile, state }, shown, raster, stone),
+    );
+    if (!sprite) {
+      this.full = true;
+      return null;
+    }
+    const { x, y, width, height } = tileBox(box, tile);
+    const placed = this.inPixels(x, y, width, height, 0);
+    return { sprite, placed, pieces: cutTile(placed, tile, box, drawn, raster) };
   }
 
   private rim(box: UiArea, plate: UiRendered, mask: string, color: UiColor, clip: UiClip): void {

@@ -10,7 +10,6 @@ import type { GloryRow } from "@/shell/season-tab/glory-rows";
 
 import { failurePlate } from "../place-failure";
 import { inTheMiddle, type PlaceDoors, placeOnBar, type PlaceRoom } from "../place-frame";
-import { PLACE_TITLES } from "../place-titles";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 import { boardAlone } from "./season-board-alone";
@@ -96,14 +95,13 @@ const onSeason = (facts: SeasonFacts, doors: RaceDoors, screen: PlaceScreen, roo
   if (view.state === "failed") return [inTheMiddle(failurePlate({ line: view.line, retry: view.retry }), screen, room)];
   const { race } = view;
   if (race.cards.length === 0) return boardAlone(race, doors, screen, room);
-  return raceAtRest({ race, feetIn, place: ways.doors.season.line ?? null, prize }, doors, screen, room);
+  return raceAtRest({ race, feetIn, place: ways.rank, prize }, doors, screen, room);
 };
 
 export const seasonScreen = (facts: SeasonFacts, doors: RaceDoors, screen: PlaceScreen): UiBox => {
   const { purse, ways } = facts;
   return placeOnBar(
     {
-      title: PLACE_TITLES.season,
       ways,
       purse,
       chosen: ways.doors.season.href,

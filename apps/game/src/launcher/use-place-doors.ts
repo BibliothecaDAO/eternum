@@ -1,11 +1,16 @@
 import { formatOrdinal } from "@bibliothecadao/types";
 import { useNavigate } from "react-router-dom";
 
+import { useIdentitySession } from "@/hooks/context/identity-session";
+import { useAccountStore } from "@/hooks/store/use-account-store";
+import { playerPortraitUrl } from "@/services/identity/player-portrait";
+import { useOwnName } from "@/shell/own-name";
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
-import { orderShown, useOrderIntent } from "@/shell/play/order-intent";
 import { usePlayFacts } from "@/shell/play/play-facts";
 import { SETTINGS_PATH } from "@/shell/profile/settings-route";
-import { chooseSeason } from "@/shell/season-pick";
+import type { DirectoryGame } from "@/shell/herald";
+import { chooseSeason, ownGloryTier } from "@/shell/season-pick";
+import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
 import { placePicture } from "@/three/constants/kit-pictures";
 import type { PlaceDoor } from "@/three/ui/ui-kit";
@@ -15,6 +20,8 @@ import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unre
 
 import type { PlaceDoors } from "./place-frame";
 import { useRaceRank } from "./race-rank";
+import { useHasNewOffer } from "./shop/new-offers";
+import { isChatDoor, toggleChatDock, useDocksChat, useIsChatDocked } from "./windows/launcher-chat";
 
 const DOORS = {
   skins: { iconUrl: placePicture("skins"), word: words.placeBar.skins, href: COSMETICS_PATH },
@@ -28,21 +35,39 @@ const SETTINGS: PlaceDoor = {
   href: SETTINGS_PATH,
 };
 
+const usePlayer = (games: readonly DirectoryGame[]): PlaceDoors["player"] => {
+  const identity = useIdentitySession();
+  const account = useAccountStore((state) => state.account?.address);
+  const name = useOwnName();
+  if (identity.status !== "signed-in") return null;
+  const { user } = identity.session;
+  return {
+    name,
+    portraitUrl: playerPortraitUrl(account, user.image) ?? null,
+    tier: ownGloryTier(games),
+  };
+};
+
 export const usePlaceDoors = (): PlaceDoors => {
   const navigate = useNavigate();
-  const { games, signedIn } = usePlayFacts();
+  const requestSignIn = useRequestSignIn();
+  const { games, signedIn, sessionStatus } = usePlayFacts();
   const own = signedIn ? (chooseSeason(games, signedIn) ?? null) : null;
   const rank = useRaceRank(own);
+  const hasNewOffer = useHasNewOffer(own);
+  const docksChat = useDocksChat();
+  const isChatDocked = useIsChatDocked();
   const unread = useRealtimeChatSelector(chatUnread);
-  const chosenOrder = useOrderIntent().intent.data?.order ?? null;
   return {
     doors: {
       ...DOORS,
-      season: { ...DOORS.season, line: rank ? formatOrdinal(rank) : undefined },
-      chat: { ...DOORS.chat, count: signedIn ? unread : 0 },
+      shop: { ...DOORS.shop, news: hasNewOffer ? words.launcherHome.newOffer : undefined },
+      chat: { ...DOORS.chat, count: signedIn && !isChatDocked ? unread : 0, isOpen: isChatDocked },
     },
     settings: SETTINGS,
-    order: orderShown(own, chosenOrder),
-    follow: (href) => navigate(href),
+    rank: rank ? formatOrdinal(rank) : null,
+    player: usePlayer(games),
+    signIn: sessionStatus === "anonymous" ? () => requestSignIn() : null,
+    follow: (href) => (docksChat && isChatDoor(href) ? toggleChatDock() : navigate(href)),
   };
 };

@@ -8,7 +8,7 @@ import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 
-import { homeLand } from "./home";
+import { kingdomLand } from "./kingdom";
 import { landPlace } from "./land";
 import type { Place, PlaceBuilding, PlaceFiles } from "./place";
 import { type CastleSize, poseAbovePanel, SKINS_POSES } from "./skins-stand";
@@ -31,7 +31,7 @@ const modelPathOf = ({ code, aspect, rank }: ShownCastle): string =>
 
 export const skinsPlace: PlaceFiles<SkinsPlace> = (() => {
   let groundHeight = 0;
-  const land = homeLand(null, false);
+  const land = kingdomLand(null, false);
   const files = landPlace(
     {
       ...land,

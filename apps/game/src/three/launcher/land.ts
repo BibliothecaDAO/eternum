@@ -31,6 +31,7 @@ import { RiggedBeastActor } from "@/three/structures/rigged-beasts";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { isProceduralModelPath } from "@/three/structures/procedural-model-resolver";
 import { createSpireKit } from "@/three/structures/spire-kit";
+import { isGroundLight } from "@/three/structures/procgen-ground-light";
 import { SpireModel } from "@/three/structures/spire-model";
 import { createStructureModel } from "@/three/structures/structure-model-factory";
 import { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
@@ -67,6 +68,14 @@ interface LandParts {
   land: Land;
   growth: Growth;
 }
+
+const withoutGroundLight = (kit: Object3D): void => {
+  const lit: Mesh[] = [];
+  kit.traverse((part) => {
+    if (part instanceof Mesh && isGroundLight(part)) lit.push(part);
+  });
+  lit.forEach((light) => light.removeFromParent());
+};
 
 export const landPlace = (
   set: LandSet,
@@ -225,14 +234,17 @@ async function buildLand(
     }
     await standModel(model, piece);
   };
-  const standTower = async ({ progress, ...at }: LandSet["towers"][number]) => {
+  const standTower = async ({ progress, design = 17, ...at }: LandSet["towers"][number]) => {
     const model = new HyperstructureModel(1, await createHyperstructureKitInPieces(breathe));
     return standModel(model, at, () =>
-      model.setConstructionAt(0, { entityId: 17, progress, completed: progress === 100 }),
+      model.setConstructionAt(0, { entityId: design, progress, completed: progress === 100 }),
     );
   };
-  const standSpire = ({ layer, ...at }: LandSet["spires"][number]) =>
-    standModel(new SpireModel(createSpireKit(layer), 1), at);
+  const standSpire = ({ layer, bareGround, ...at }: LandSet["spires"][number]) => {
+    const kit = createSpireKit(layer);
+    if (bareGround) withoutGroundLight(kit.scene);
+    return standModel(new SpireModel(kit, 1), at);
+  };
 
   const eye = new PerspectiveCamera();
   const standBeasts = async () => {
@@ -251,7 +263,11 @@ async function buildLand(
     }
   };
 
-  const troops = new ClipTroopArmyLayer(scene, compile);
+  const { troopScale = 1 } = set;
+  const parade = new Scene();
+  parade.scale.setScalar(troopScale);
+  scene.add(parade);
+  const troops = new ClipTroopArmyLayer(parade, compile);
   releases.push(() => troops.dispose());
   const standTroops = async () => {
     troops.setShadowsEnabled(true);
@@ -262,7 +278,8 @@ async function buildLand(
       tier: TroopTier.T1,
       motion: "idle" as const,
       groundSpeed: 0,
-      position: spotOf(troop),
+      position: spotOf(troop).divideScalar(troopScale),
+      skin: troop.skin,
       rotation: new Euler(0, troop.yaw ?? 0, 0),
       color: troop.color,
     }));

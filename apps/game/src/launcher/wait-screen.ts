@@ -1,11 +1,10 @@
 import type { PlaceScreen } from "@/three/launcher/place";
 import { bigTitle, button, TONE, TYPE } from "@/three/ui/ui-kit";
-import { column, row, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
+import { column, stack, text, type UiBox, type UiChildren } from "@/three/ui/ui-node";
 import { words } from "@/ui/design-system/kit/words";
 
-import { EDGE } from "./place-frame";
 import { PLACE_TITLES } from "./place-titles";
-import { FIRST_SCREEN_BAR, shareBar } from "./share-bar";
+import { WAIT_BAR, shareBar } from "./share-bar";
 import type { PlaceName } from "./standing";
 
 interface WaitView {
@@ -13,7 +12,6 @@ interface WaitView {
   isLong: boolean;
   percent: number;
   underWindow: boolean;
-  back: (() => void) | null;
   failed: { retry: () => void; home: (() => void) | null } | null;
 }
 
@@ -24,10 +22,9 @@ const failedLoad = ({ retry, home }: NonNullable<WaitView["failed"]>): UiChildre
 ];
 
 export const waitScreen = (
-  { name, isLong, percent, underWindow, back, failed }: WaitView,
+  { name, isLong, percent, underWindow, failed }: WaitView,
   { width, height, phone }: PlaceScreen,
 ): UiBox => {
-  const edge = EDGE[phone ? "phone" : "desktop"];
   return stack(
     [
       stack(
@@ -35,7 +32,7 @@ export const waitScreen = (
           column(
             [
               !underWindow && (isLong || failed) && bigTitle(PLACE_TITLES[name], { phone, tint: "lilac" }),
-              !underWindow && !failed && column([isLong && shareBar(PLACE_TITLES[name], percent)], FIRST_SCREEN_BAR),
+              !underWindow && !failed && column([isLong && shareBar(PLACE_TITLES[name], percent)], WAIT_BAR),
               ...(failed ? failedLoad(failed) : []),
             ],
             {
@@ -47,7 +44,6 @@ export const waitScreen = (
         ],
         { width, height, align: "center", justify: "center" },
       ),
-      !failed && isLong && back && row([button(words.back, back)], { pad: [edge, edge, edge, edge] }),
     ],
     { width, height },
   );

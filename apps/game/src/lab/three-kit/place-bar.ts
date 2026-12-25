@@ -1,7 +1,5 @@
-import { orders } from "@bibliothecadao/types";
-
-import { orderSign, placePicture } from "@/three/constants/kit-pictures";
-import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { placePicture } from "@/three/constants/kit-pictures";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 
 import { row, text } from "@/three/ui/ui-node";
 import type { FootPlace } from "@/three/ui/ui-kit";
@@ -10,10 +8,9 @@ import type { PartSamples } from "./gallery";
 
 const press = () => {};
 const SKINS = { word: "Dress", iconUrl: placePicture("skins"), href: "/looks" };
-const RACE = { word: "Racing", iconUrl: placePicture("season"), href: "/race", line: "727th" };
+const RACE = { word: "Racing", iconUrl: placePicture("season"), href: "/race" };
 const STORE = { word: "Goods", iconUrl: placePicture("shop"), href: "/store" };
 const TALK = { word: "Speak", iconUrl: placePicture("chat"), href: "/talk", count: 3 };
-const signUrl = orderSign(orderMeaning(orders[0]!.orderId));
 
 const SHUT = "Not begun";
 
@@ -23,7 +20,7 @@ const barOn =
     kit.placeBar(
       {
         label: "Ways out",
-        play: word === null ? null : { word, press, signUrl, disabled: word === SHUT },
+        play: word === null ? null : { word, press, disabled: word === SHUT },
         before: [SKINS, RACE],
         after: [STORE, TALK],
         chosen,
@@ -84,7 +81,7 @@ const matchFeet: PartSamples = (stand) =>
     : footOn(1024, false, [footPlace(RACE)])(stand);
 
 export const placeBarSamples: PartSamples = (stand) =>
-  stand.look.surface.placeBar ? homeBars(stand) : matchFeet(stand);
+  stand.look.surface.placeDoor ? homeBars(stand) : matchFeet(stand);
 
 export const wordPlateSamples: PartSamples = ({ kit }) => [
   kit.wordPlate({ word: SKINS.word, iconUrl: SKINS.iconUrl, press }),

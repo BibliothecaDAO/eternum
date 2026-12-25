@@ -38,41 +38,35 @@
       ]
     }
   },
+  "window": {
+    "rim": 7,
+    "corner": 24,
+    "inside": 18
+  },
   "surface": {
-    "placeBar": {
-      "piece": "bar",
+    "placeDoor": {
+      "piece": "block",
       "letters": "light",
-      "fill": "#42454f",
-      "small": {
-        "under": 80,
-        "piece": "barphone"
-      },
+      "fill": "#33363f",
+      "sinks": 2,
       "states": {
+        "chosen": {
+          "letters": "chosen"
+        },
         "off": {
           "letters": "off"
         }
       }
     },
-    "placeDoor": {
-      "letters": "light",
-      "sinks": 2,
-      "states": {
-        "hover": {
-          "fill": "rgba(217,212,238,.12)"
-        },
-        "pressed": {
-          "fill": "rgba(11,6,18,.4)"
-        },
-        "chosen": {
-          "letters": "chosen",
-          "fill": "rgba(255,207,107,.17)",
-          "line": "#ffcf6b",
-          "lineWidth": 2
-        },
-        "off": {
-          "letters": "off"
-        }
-      }
+    "mark": {
+      "piece": "danger",
+      "letters": "onDanger",
+      "fill": "#ee2f22"
+    },
+    "news": {
+      "piece": "gold",
+      "letters": "onMain",
+      "fill": "#c98a1c"
     }
   },
   "disc": {

@@ -13,7 +13,6 @@ import {
   type PlaceRoom,
   placeUnderHead,
 } from "../place-frame";
-import { PLACE_TITLES } from "../place-titles";
 import { ISLANDS_PATH } from "../places-route";
 import type { Purse } from "../use-purse";
 
@@ -30,10 +29,6 @@ const FOOT = { height: 48, gap: 10 } as const;
 export interface HallFrame {
   purse: Purse | null;
   ways: PlaceDoors;
-}
-
-export interface GuestFrame extends HallFrame {
-  back?: () => void;
 }
 
 interface HallPanel {
@@ -65,8 +60,8 @@ const panelWithRowsIn = ({ shown, rows, foot }: HallPanel, width: number, maxHei
 const hallOnBar = ({ purse, ways }: HallFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
   placeOnBar(
     {
-      title: PLACE_TITLES.hall,
       ways,
+      inHall: true,
       purse,
       play: { word: words.app.play, href: ISLANDS_PATH, press: () => ways.follow(ISLANDS_PATH) },
       body,
@@ -121,10 +116,10 @@ export const loadingHall = (frame: HallFrame, screen: PlaceScreen): UiBox =>
     screen,
   );
 
-const guestPlace = (frame: GuestFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
-  placeUnderHead({ ...frame, title: PLACE_TITLES.hall, body }, screen);
+const guestPlace = (frame: HallFrame, body: (room: PlaceRoom) => UiChildren, screen: PlaceScreen): UiBox =>
+  placeUnderHead({ ...frame, body }, screen);
 
-export const guestHallPlace = (shown: HallPanel, frame: GuestFrame, screen: PlaceScreen): UiBox =>
+export const guestHallPlace = (shown: HallPanel, frame: HallFrame, screen: PlaceScreen): UiBox =>
   guestPlace(
     frame,
     ({ top, foot }) => {
@@ -135,5 +130,5 @@ export const guestHallPlace = (shown: HallPanel, frame: GuestFrame, screen: Plac
     screen,
   );
 
-export const loadingGuestHall = (frame: GuestFrame, screen: PlaceScreen): UiBox =>
+export const loadingGuestHall = (frame: HallFrame, screen: PlaceScreen): UiBox =>
   guestPlace(frame, (room) => [inTheMiddle(loadingRows(words.nameWaiting, "ring"), screen, room)], screen);

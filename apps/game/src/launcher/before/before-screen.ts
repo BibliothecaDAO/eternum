@@ -9,7 +9,8 @@ import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
 import { unknownLinkNotice } from "../invite/invite-card";
 import type { GateInvite } from "../invite/invite-facts";
 import { failurePlate, type PlaceFailure } from "../place-failure";
-import { backPlate, placeMeasures } from "../place-frame";
+import { type PlaceDoors, placeHead, underHead } from "../place-frame";
+import type { Purse } from "../use-purse";
 
 export interface BeforeFacts {
   title: string;
@@ -27,7 +28,12 @@ export interface BeforeFacts {
   prizes: (() => void) | null;
   rehearsals: readonly { key: string; word: string; press: (() => void) | null }[];
   askCode: () => void;
-  back: { href: string; press: () => void };
+  head: BeforeHead;
+}
+
+export interface BeforeHead {
+  ways: PlaceDoors;
+  purse: Purse | null;
 }
 
 const UNITS = ["days", "hours", "minutes", "seconds"] as const satisfies readonly (keyof CountdownParts)[];
@@ -38,7 +44,6 @@ const NARROW = 380;
 const LINES = 720;
 const SIGN = 18;
 const REWARD = 316;
-const BACK_PLATE = { phone: 124, desktop: 150 } as const;
 
 const overScene = (line: string, tone: UiColor) => text(line, outlined(TYPE.strong), tone, { lines: 1 });
 
@@ -73,23 +78,21 @@ const countdown = ({ left, clock }: BeforeFacts, phone: boolean): UiBox =>
     { gap: 8, element: { tag: "div", label: clock, attributes: { role: "timer" } } },
   );
 
-const wayBack = (back: BeforeFacts["back"], phone: boolean): UiBox => {
-  const { side, top } = placeMeasures(phone);
-  return row([backPlate({ ...back, width: BACK_PLATE[phone ? "phone" : "desktop"] }, phone)], { offset: [side, top] });
-};
-
-export const waitingScreen = (back: BeforeFacts["back"], { width, height, phone }: PlaceScreen): UiBox =>
+export const waitingScreen = (head: BeforeHead, screen: PlaceScreen): UiBox => {
+  const { width, height } = screen;
+  return;
   stack(
     [
       stack([overScene(words.chat.loading, TONE.ink)], { width, height, align: "center", justify: "center" }),
-      wayBack(back, phone),
+      placeHead(head, screen),
     ],
     { width, height },
   );
+};
 
 export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => {
   const { width, height, phone } = screen;
-  const { aspects, line, failure, lead, prizes, rehearsals, askCode, back } = facts;
+  const { aspects, line, failure, lead, prizes, rehearsals, askCode, head } = facts;
   const edge = EDGE[phone ? "phone" : "desktop"];
   const within = Math.min(LINES, width - 2 * edge);
   const foot = column(
@@ -152,12 +155,12 @@ export const beforeScreen = (facts: BeforeFacts, screen: PlaceScreen): UiBox => 
         ],
         {
           width,
-          pad: [phone ? 64 : 24, edge, 0, edge],
+          pad: [phone ? underHead(phone).top : 24, edge, 0, edge],
           justify: "center",
         },
       ),
       stack([foot], { width, height, pad: [0, 0, edge, 0], align: "end", justify: "center" }),
-      wayBack(back, phone),
+      placeHead(head, screen),
     ],
     { width, height },
   );

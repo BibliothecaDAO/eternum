@@ -49,7 +49,7 @@ interface UiLayer {
   closesOutside?: boolean;
 }
 
-export type UiVoice = "click" | "tab" | "on" | "off";
+export type UiVoice = "click" | "tab" | "on" | "off" | "play";
 
 export type UiPress = (() => unknown) | null;
 
@@ -121,6 +121,7 @@ export interface UiBox extends UiPlacement {
   runsOut?: number;
   sent?: UiBox;
   leastPress?: number;
+  lifts?: boolean;
 }
 
 export interface UiText extends UiPlacement {

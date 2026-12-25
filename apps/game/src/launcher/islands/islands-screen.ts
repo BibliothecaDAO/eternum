@@ -12,7 +12,6 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { failurePlate, type PlaceFailure } from "../place-failure";
 import { type PlaceDoors, placeOnBar } from "../place-frame";
-import { PLACE_TITLES } from "../place-titles";
 import type { Purse } from "../use-purse";
 import { heightOfWholeRows } from "../whole-rows";
 
@@ -190,7 +189,6 @@ const playOf = (picked: IslandGame | null) => {
 export const islandsScreen = (facts: IslandsFacts, screen: PlaceScreen, signAt: SignAt): UiBox =>
   placeOnBar(
     {
-      title: PLACE_TITLES.islands,
       ways: facts.ways,
       purse: facts.purse,
       play: playOf(facts.picked),

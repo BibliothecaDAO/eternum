@@ -5,15 +5,14 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { type AspectChoice, aspectRow } from "../aspects/aspect-row";
 import { failurePlate, type PlaceFailure } from "../place-failure";
-import { insidePanel, placeFrame } from "../place-frame";
-import { PLACE_TITLES } from "../place-titles";
+import { insidePanel, type PlaceDoors, placeUnderHead } from "../place-frame";
 import type { Purse } from "../use-purse";
 
 export type FoundingMode = "realm" | "free";
 
 export interface FoundingFacts {
   purse: Purse | null;
-  open: (path: string) => void;
+  ways: PlaceDoors;
   mode: { chosen: FoundingMode; choose: (mode: FoundingMode) => void } | null;
   home: { name: string; line: string; bonus: string | null; pictureUrl: string; change: (() => void) | null } | null;
   aspects: AspectChoice | null;
@@ -110,12 +109,11 @@ export const foundingScreen = (facts: FoundingFacts, screen: PlaceScreen): UiBox
     ],
     { gap: 6, align: "center", width: inside },
   );
-  return placeFrame(
+  return placeUnderHead(
     {
-      title: PLACE_TITLES.founding,
+      ways: facts.ways,
       purse: facts.purse,
-      open: facts.open,
-      body: stack([foot], { width, height, pad: [0, 0, FOOT, 0], align: "end", justify: "center" }),
+      body: () => [stack([foot], { width, height, pad: [0, 0, FOOT, 0], align: "end", justify: "center" })],
     },
     screen,
   );

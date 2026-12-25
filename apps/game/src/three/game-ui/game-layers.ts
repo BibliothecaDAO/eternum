@@ -1,6 +1,7 @@
 import type { SoundId } from "@/audio/config/registry";
 import { playSound } from "@/audio/sound-cues";
 import { HUD_QUERIES } from "@/tokens";
+import type { SkinName } from "@/three/ui/ui-skin";
 import type { UiVoice } from "@/three/ui/ui-node";
 import type { UiLayer } from "@/three/ui/ui-stage";
 import { UiView, type UiViewStyle } from "@/three/ui/ui-view";
@@ -14,6 +15,31 @@ const VOICES: Record<UiVoice, SoundId> = {
   tab: "ui.tab",
   on: "ui.toggle_on",
   off: "ui.toggle_off",
+  play: "ui.play_press",
+};
+
+const TICKS_APART_MS = 140;
+
+type LayerSounds = Pick<UiViewStyle, "onVoice" | "onPoint"> & { onWindow?: (opens: boolean) => void };
+
+const soundOf = (voice: UiVoice | undefined): void => {
+  if (voice) playSound(VOICES[voice]);
+};
+
+const tickApart = (): (() => void) => {
+  let lastAt = -Infinity;
+  return () => {
+    const now = performance.now();
+    if (now - lastAt >= TICKS_APART_MS) playSound("ui.point");
+    lastAt = now;
+  };
+};
+
+const MATCH_SOUNDS: LayerSounds = { onVoice: soundOf };
+const LAUNCHER_SOUNDS: LayerSounds = {
+  onVoice: (voice = "click") => soundOf(voice),
+  onPoint: tickApart(),
+  onWindow: (opens) => playSound(opens ? "ui.modal_open" : "ui.modal_close"),
 };
 
 const GAME_LAYERS = ["labels", "losses", "frame", "panel", "popup", "notice", "tip"] as const;
@@ -37,8 +63,8 @@ interface Size {
 
 const depthOf = (name: GameLayerName): number => GAME_LAYERS.indexOf(name);
 
-const scaleOf = ({ width, height }: Size): number =>
-  window.matchMedia(HUD_QUERIES.desktop).matches ? hudScaleFor(width, height) : 1;
+const scaleOf = ({ width, height }: Size, face: SkinName): number =>
+  window.matchMedia(HUD_QUERIES.desktop).matches ? hudScaleFor(width, height, face) : 1;
 
 export class GameLayers {
   private open: readonly { name: GameLayerName; layer: GameLayer }[] = [];
@@ -47,7 +73,11 @@ export class GameLayers {
   private changed = false;
   private stand = 0;
 
-  constructor(private readonly hostStyle: string) {}
+  constructor(
+    private readonly hostStyle: string,
+    readonly sounds: LayerSounds,
+    private readonly face: SkinName,
+  ) {}
 
   private get host(): HTMLElement {
     return (this.kept ??= createHost(this.hostStyle));
@@ -62,7 +92,7 @@ export class GameLayers {
   }
 
   get scale(): number {
-    return scaleOf(this.size);
+    return scaleOf(this.size, this.face);
   }
 
   add(name: GameLayerName, layer: GameLayer): () => void {
@@ -130,8 +160,12 @@ function createHost(style: string): HTMLElement {
   return host;
 }
 
-export const gameLayers = new GameLayers("position:absolute;z-index:2;pointer-events:none;");
-export const launcherLayers = new GameLayers("position:fixed;z-index:40;touch-action:none;");
+export const gameLayers = new GameLayers("position:absolute;z-index:2;pointer-events:none;", MATCH_SOUNDS, "match");
+export const launcherLayers = new GameLayers(
+  "position:fixed;z-index:40;touch-action:none;",
+  LAUNCHER_SOUNDS,
+  "launcher",
+);
 
 let forward: GameLayers = gameLayers;
 const forwardFollowers = new Set<() => void>();
@@ -151,7 +185,7 @@ export const forwardLayers = {
 
 const standView = (name: GameLayerName, style: UiViewStyle, layers: GameLayers) => {
   const surface = layers.surfaceFor(name);
-  const view = new UiView(surface, { ...style, onVoice: (voice) => playSound(VOICES[voice]) });
+  const view = new UiView(surface, { ...style, onVoice: layers.sounds.onVoice, onPoint: layers.sounds.onPoint });
   let isGone = false;
   const undraw = layers.add(name, {
     draw: (painter) => view.draw(scaledPainter(painter, layers.scale)),
@@ -228,11 +262,13 @@ export function openGameWindow(style: UiViewStyle, layers: GameLayers): GameView
   };
   surface.addEventListener("pointerdown", finish, { capture: true });
   showMove();
+  layers.sounds.onWindow?.(true);
   return {
     view,
     surface,
     close: () => {
       letGo();
+      layers.sounds.onWindow?.(false);
       move.leave();
       leavingWindows.add(leaving);
       if (isStill) leaving.forget();

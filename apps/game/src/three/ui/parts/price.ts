@@ -1,6 +1,6 @@
-import type { UiLook } from "../ui-look";
+import { sizeWithin } from "../ui-layout";
+import { FINGER_PRESS, type UiLook } from "../ui-look";
 import { image, row, text, type UiBox, type UiTextStyle } from "../ui-node";
-import { overSceneOf } from "./over-scene";
 import { textWidth } from "../ui-type";
 import { plateOf } from "./plate";
 
@@ -18,9 +18,8 @@ interface PriceOptions {
 }
 
 interface HeldOptions extends Omit<PriceAmount, "short"> {
-  overScene: { phone: boolean; narrow?: boolean };
-  opens: { word?: string; href: string; press: () => void };
-  addIconUrl?: string;
+  held: { phone: boolean };
+  add?: { word: string; href: string; iconUrl: string; press: () => void };
 }
 
 interface TagOptions {
@@ -33,15 +32,12 @@ interface TagOptions {
 const ICON_SIZE = 20;
 const TAG = { icon: 18, gap: 5, side: 10, largeFrom: 46 } as const;
 const HELD = {
-  phone: { height: 52, icon: 22, letters: 16 },
-  desktop: { height: 40, icon: 27, letters: 19 },
+  phone: { height: 40, icon: 25, letters: 16, gap: 3, side: 7, least: 0, add: 24, plus: 13 },
+  desktop: { height: 52, icon: 33, letters: 19, gap: 8, side: 18, least: 122, add: 28, plus: 15 },
 } as const;
-const HELD_GAP = { usual: 5, narrow: 2 } as const;
-const ADD = { disc: 24, plus: 14 } as const;
 
 export const priceOf = (look: UiLook) => {
   const { type, tone, disc, surface } = look;
-  const { outlined } = overSceneOf(look);
 
   const asked = ({ amounts, label, wraps = false }: PriceOptions): UiBox =>
     row(
@@ -72,33 +68,38 @@ export const priceOf = (look: UiLook) => {
       },
     );
 
-  const held = ({ iconUrl, value, label, overScene, opens, addIconUrl }: HeldOptions): UiBox => {
-    const { height, icon, letters } = HELD[overScene.phone ? "phone" : "desktop"];
-    const figures: UiTextStyle = outlined({ ...type.strong, size: letters, line: Math.round(letters * 1.25) });
-    const add =
-      addIconUrl !== undefined &&
-      row([image(addIconUrl, ADD.plus)], {
-        width: ADD.disc,
-        height: ADD.disc,
+  const held = ({ iconUrl, value, label, held: { phone }, add }: HeldOptions): UiBox => {
+    const measures = HELD[phone ? "phone" : "desktop"];
+    const { height, icon, letters, gap, side } = measures;
+    const figures: UiTextStyle = { ...type.strong, size: letters, line: Math.round(letters * 1.25) };
+    const pressable =
+      add &&
+      row([image(add.iconUrl, measures.plus)], {
+        width: measures.add,
+        height: measures.add,
         align: "center",
         justify: "center",
-        paint: disc.button.rest,
+        leastPress: FINGER_PRESS,
+        paint: disc.add.rest,
+        hover: disc.add.hover,
+        element: { tag: "a", href: add.href, press: add.press, voice: "click", label: add.word },
       });
+    const figure = row([image(iconUrl, icon), text(value, figures, tone.ink, { lines: 1 })], {
+      gap,
+      align: "center",
+      element: { tag: "span", label: `${value} ${label}`, attributes: { role: "img" } },
+    });
+    const wanted = sizeWithin(row([figure, pressable], { gap, pad: [0, side, 0, side] }), Infinity).width;
     return plateOf(look)(
-      row([image(iconUrl, icon), text(value, figures, tone.ink, { lines: 1 }), add], {
+      row([figure, pressable], {
         key: label,
-        gap: HELD_GAP[overScene.narrow ? "narrow" : "usual"],
+        width: Math.max(measures.least, Math.ceil(wanted)),
         height,
+        gap,
         align: "center",
-        element: {
-          tag: "a",
-          href: opens.href,
-          press: opens.press,
-          voice: "click",
-          label: [`${value} ${label}`, opens.word].filter(Boolean).join(", "),
-        },
+        justify: "center",
       }),
-      { face: "bare" },
+      { face: "well" },
     );
   };
 
@@ -126,6 +127,6 @@ export const priceOf = (look: UiLook) => {
 
   return (options: PriceOptions | HeldOptions | TagOptions): UiBox => {
     if ("tag" in options) return onTag(options);
-    return "overScene" in options ? held(options) : asked(options);
+    return "held" in options ? held(options) : asked(options);
   };
 };

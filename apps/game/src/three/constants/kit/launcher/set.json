@@ -1,102 +1,66 @@
 {
-  "bar": {
-    "drawn": ["rest", "mask"],
-    "face": { "left": 30, "top": 30, "width": 2520, "height": 210 },
-    "ends": [150, 150]
-  },
-  "barphone": {
-    "drawn": ["rest", "mask"],
-    "face": { "left": 30, "top": 30, "width": 960, "height": 180 },
-    "ends": [150, 150]
-  },
   "block": {
-    "drawn": ["rest", "hover", "pressed", "chosen", "off", "mask"],
-    "face": { "left": 20, "top": 20, "width": 300, "height": 300 },
-    "ends": [55, 55],
-    "nine": { "tops": [55, 55], "pixels": 2.5 }
+    "tile": "stone"
   },
   "card": {
-    "drawn": ["rest", "hover", "pressed", "chosen", "off", "mask"],
-    "face": { "left": 40, "top": 40, "width": 590, "height": 825 },
-    "ends": [250, 250],
-    "nine": { "tops": [160, 160], "pixels": 2.5 }
+    "tile": "window"
   },
   "cell": {
-    "drawn": ["rest", "hover", "pressed", "chosen", "mask"],
-    "face": { "left": 5, "top": 5, "width": 325, "height": 155 },
-    "ends": [125, 125]
+    "tile": "stone"
   },
   "close": {
-    "drawn": ["rest", "hover", "pressed", "mask"],
-    "face": { "left": 12, "top": 12, "width": 130, "height": 115 },
-    "ends": [60, 60]
+    "tile": "stone",
+    "crossed": true
   },
   "danger": {
-    "drawn": ["rest", "hover", "pressed", "off", "mask"],
-    "face": { "left": 20, "top": 20, "width": 550, "height": 120 },
-    "ends": [85, 85]
+    "tile": "red"
+  },
+  "gold": {
+    "tile": "gold"
   },
   "glass": {
-    "drawn": ["rest", "hover", "pressed", "chosen", "off", "mask"],
-    "face": { "left": 20, "top": 20, "width": 550, "height": 120 },
-    "ends": [85, 85]
+    "tile": "violet"
   },
   "medal": {
-    "drawn": ["rest", "hover", "pressed", "chosen", "off", "mask"],
-    "face": { "left": 12, "top": 12, "width": 130, "height": 115 },
-    "ends": [60, 60]
+    "tile": "stone"
   },
   "medalglass": {
-    "drawn": ["rest", "hover", "pressed", "chosen", "off", "mask"],
-    "face": { "left": 12, "top": 12, "width": 130, "height": 115 },
-    "ends": [60, 60]
+    "tile": "violet"
   },
   "panel": {
-    "drawn": ["rest", "mask"],
-    "face": { "left": 30, "top": 30, "width": 850, "height": 850 },
-    "ends": [220, 220],
-    "nine": { "tops": [220, 220], "pixels": 2.5 }
+    "tile": "window"
   },
   "pill": {
-    "drawn": ["rest", "chosen"],
-    "face": { "left": 15, "top": 15, "width": 425, "height": 75 },
-    "ends": [85, 85]
+    "tile": "stone"
   },
-  "pill-ally": { "drawn": ["rest"], "face": { "left": 15, "top": 15, "width": 425, "height": 75 }, "ends": [85, 85] },
-  "pill-foe": { "drawn": ["rest"], "face": { "left": 15, "top": 15, "width": 425, "height": 75 }, "ends": [85, 85] },
-  "pill-own": { "drawn": ["rest"], "face": { "left": 15, "top": 15, "width": 425, "height": 75 }, "ends": [85, 85] },
+  "pill-ally": {
+    "tile": "blue"
+  },
+  "pill-foe": {
+    "tile": "red"
+  },
+  "pill-own": {
+    "tile": "green"
+  },
   "plate": {
-    "drawn": ["rest", "hover", "pressed", "chosen", "off", "mask"],
-    "face": { "left": 20, "top": 20, "width": 550, "height": 120 },
-    "ends": [85, 85]
+    "tile": "stone"
   },
   "play": {
-    "drawn": ["rest", "hover", "pressed", "off", "mask"],
-    "face": { "left": 40, "top": 40, "width": 750, "height": 280 },
-    "ends": [200, 200]
-  },
-  "playnarrow": {
-    "drawn": ["rest", "hover", "pressed", "off", "mask"],
-    "face": { "left": 40, "top": 40, "width": 400, "height": 280 },
-    "ends": [170, 170]
+    "tile": "violet"
   },
   "seal-ally": {
-    "drawn": ["rest"],
-    "face": { "left": 15, "top": 15, "width": 230, "height": 215 },
-    "ends": [100, 100]
+    "tile": "blue"
   },
-  "seal-foe": { "drawn": ["rest"], "face": { "left": 15, "top": 15, "width": 230, "height": 215 }, "ends": [100, 100] },
-  "seal-own": { "drawn": ["rest"], "face": { "left": 15, "top": 15, "width": 230, "height": 215 }, "ends": [100, 100] },
+  "seal-foe": {
+    "tile": "red"
+  },
+  "seal-own": {
+    "tile": "green"
+  },
   "tray": {
-    "drawn": ["rest"],
-    "face": { "left": 25, "top": 25, "width": 400, "height": 400 },
-    "ends": [60, 60],
-    "nine": { "tops": [60, 60], "pixels": 2.5 }
+    "tile": "window"
   },
   "well": {
-    "drawn": ["rest", "hover", "pressed", "chosen", "off", "mask"],
-    "face": { "left": 10, "top": 10, "width": 250, "height": 250 },
-    "ends": [40, 40],
-    "nine": { "tops": [40, 40], "pixels": 2.5 }
+    "tile": "well"
   }
 }

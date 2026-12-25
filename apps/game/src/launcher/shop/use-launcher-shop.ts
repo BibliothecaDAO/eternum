@@ -13,6 +13,7 @@ import { useShopCheckout } from "@/shell/shop/use-shop-checkout";
 import { usePayer } from "@/shell/value/use-payer";
 import { words } from "@/ui/design-system/kit/words";
 
+import { useSeesOffers } from "./new-offers";
 import { type ShopOpening, useShopOpening } from "./use-shop-opening";
 import { type ShopView, useShopView } from "./use-shop-view";
 import { type WantedPurchase, wantedOrder } from "./wanted-purchase";
@@ -74,6 +75,7 @@ export const useLauncherShop = (account: string, owner: string) => {
   const awaitDirectoryBlock = useAwaitDirectoryBlock();
   const { game, directory, player, sold, unreadMoments, facts } = useShopDay();
   const payer = usePayer();
+  useSeesOffers(facts.moments.data);
   const checkout = useShopCheckout({ account, game, webCheckout: allowsWebCheckout(), initialSelection: null });
   const next = nextOf(search);
 

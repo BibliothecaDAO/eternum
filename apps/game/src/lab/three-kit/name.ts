@@ -25,21 +25,11 @@ export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
         line: "Hall",
         portraitUrl: pictureUrl,
         tier: "legend",
-        plate: { width: phone ? 164 : 250, most: phone ? 200 : 600, phone },
+        plate: { most: phone ? 200 : 600, phone },
         href: "/",
         press,
       }),
     ),
-  ),
-  ...[true, false].map((phone) =>
-    kit.name({
-      name: "Harbour",
-      spoken: "Leave",
-      arrowUrl: iconUrl,
-      plate: { width: phone ? 164 : 250, phone },
-      href: "/",
-      press,
-    }),
   ),
   ...[undefined, ...gloryTiers.map(({ id }) => id)].map((tier) =>
     kit.name({
@@ -47,7 +37,7 @@ export const nameSamples: PartSamples = ({ kit, iconUrl, pictureUrl }) => [
       line: "Hall",
       portraitUrl: pictureUrl,
       tier,
-      plate: { width: 250, most: 250, phone: false },
+      plate: { most: 268, phone: false },
       href: "/",
       press,
     }),

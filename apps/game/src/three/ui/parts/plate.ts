@@ -19,7 +19,6 @@ const OF_THE_SKIN = {
   placeMiddle: "placeMiddle",
   placeRight: "placeRight",
   placeDoor: "placeDoor",
-  placeBar: "placeBar",
 } as const satisfies Record<string, SurfaceName>;
 const ROUND = { round: "button" } as const satisfies Record<string, DiscName>;
 

@@ -1,0 +1,143 @@
+import { TroopType } from "@bibliothecadao/types";
+import { Vector3 } from "three";
+
+import { SIDE_HEX } from "@/tokens";
+
+import { floatMotes, growMeadow, layCobbles, raiseBanner, standBrazier } from "./dressing";
+import { modelPath } from "@/three/utils/model-url";
+
+import { inlandAt, type Spot, STANDS } from "./grounds";
+import { type LandSet, type Piece, realmBuilding, realmCastle, realmSupport, type Troop } from "./land-set";
+
+const { Knight, Archer, Paladin } = TroopType;
+
+const put = (path: string, x: number, z: number, yaw = 0, scale = 1.15): Piece => ({
+  path,
+  hex: STANDS.keep,
+  building: true,
+  nudge: [x, z],
+  yaw,
+  scale,
+});
+const TOWN: readonly Piece[] = [
+  put(realmBuilding("barracks", 3), 3.3, -0.2, -0.3, 1.3),
+  put(realmBuilding("workshop", 3), -3.2, -0.1, 0.35, 1.3),
+  put(realmSupport("archer-range"), 3.4, -3.1, -0.1),
+  put(realmSupport("storehouse-2"), -2.4, -2.9, 0.2),
+  put(realmBuilding("farm", 4), -5.2, 1.6, 0.5),
+  put(realmBuilding("farm", 3), -6.3, -1.2, 0.4),
+  put(realmSupport("supply-yard"), 5.2, 1.3, -0.5),
+  put(realmBuilding("workshop", 2), 5.4, -2, -0.4),
+  put(realmSupport("scouts-lodge"), 1, -4.2, 0),
+  put(realmSupport("rations-depot"), -4.6, -3.6, 0.3),
+  put(realmBuilding("barracks", 2), 6.6, -4.2, -0.5),
+];
+
+const ROAD: readonly Spot[] = [
+  [0, 1.6],
+  [0.15, 3],
+  [0.7, 4.6],
+  [0.75, 6.2],
+  [0.2, 8],
+  [0.3, 12],
+];
+const nearRoad = (x: number, z: number) =>
+  Math.min(
+    ...ROAD.slice(1).map(([bx, bz], index) => {
+      const [ax, az] = ROAD[index]!;
+      const share = Math.max(
+        0,
+        Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)),
+      );
+      return Math.hypot(x - ax - (bx - ax) * share, z - az - (bz - az) * share);
+    }),
+  );
+
+const CASTLE = { path: realmCastle("home"), order: 6, scale: 1.9 };
+const guard = (id: number, category: TroopType, nudge: Spot): Troop => ({
+  id,
+  category,
+  nudge,
+  hex: STANDS.keep,
+  yaw: 0.15,
+  color: SIDE_HEX.own,
+});
+const GUARDS: readonly Troop[] = [
+  guard(1, Knight, [-0.12, 3.85]),
+  guard(2, Archer, [-0.78, 3.6]),
+  guard(3, Paladin, [0.72, 3.7]),
+];
+const BANNERS = [
+  [-1.28, 1.82, 0.1],
+  [1.36, 1.82, -0.1],
+] as const;
+
+export const kingdomLand = (
+  keep: Pick<Piece, "path" | "order" | "scale"> | null = CASTLE,
+  guarded = true,
+): LandSet => ({
+  ground: guarded ? "kingdom" : "wardrobe",
+  mood: "gold",
+  open: (x) => (x < -26 ? 0.12 : Math.min(1, 0.12 + (x + 26) / 34)),
+  pieces: [
+    ...(keep ? [{ hex: STANDS.keep, ...keep }] : []),
+    ...TOWN,
+    ...(guarded ? [{ path: modelPath("units/ship.glb"), hex: STANDS.ship, yaw: 0.7, scale: 1.5 }] : []),
+  ],
+  troops: guarded ? GUARDS : [],
+  towers: [{ hex: STANDS.tower, progress: 100, scale: 1.5 }],
+  spires: [],
+  async dress({ add, heightAt, toSun, emblemUrl, phone, lightModels, seen, breathe }) {
+    const built = [[0, 0, 2], ...TOWN.map(({ nudge }) => [nudge![0], nudge![1], 1.1])] as [number, number, number][];
+    const stones: [number, number, number][] = [];
+    for (let row = -6; row < 90; row++)
+      for (let col = -14; col <= 14; col++) {
+        const x = (col + (row % 2) / 2) * 0.2;
+        const z = 1.2 + row * 0.174;
+        const jag = Math.sin(x * 23.1 + z * 17.3) * 0.16;
+        const court = Math.hypot(x * 0.82, z - 2.9) + jag;
+        if (nearRoad(x, z) + jag * 0.6 < 0.42 || court < 1.75) stones.push([x, z, 0.19]);
+      }
+    add(layCobbles(stones, heightAt, ["#b9ab94", "#a3957f", "#c9bda6", "#8f8676"]));
+    await breathe();
+    for (const x of [-1.72, 1.6]) {
+      const brazier = standBrazier(0.5);
+      brazier.position.set(x, heightAt(x, 2.95), 2.95);
+      add(brazier);
+    }
+    const meadow = growMeadow(
+      [0, 3],
+      13,
+      phone ? 9000 : 14000,
+      { root: "#5f8a30", tip: "#a5c850", dry: "#dcc766", height: 0.17, shine: 0.7 },
+      (x, z) => {
+        if (
+          nearRoad(x, z) < 0.46 ||
+          Math.hypot(x * 0.82, z - 2.9) < 1.85 ||
+          built.some(([bx, bz, size]) => Math.hypot(x - bx, z - bz) < size)
+        )
+          return null;
+        return inlandAt(x, z) < -7.8 ? null : heightAt(x, z);
+      },
+      toSun,
+      lightModels,
+    );
+    add(meadow);
+    seen((view) => meadow.drawSeenFrom(view));
+    add(
+      floatMotes(new Vector3(0, 0, 3), new Vector3(16, 4, 12), 160, {
+        color: "#ffd38a",
+        power: 1.6,
+        size: 0.05,
+        rise: 0.03,
+        flicker: 0.35,
+      }),
+    );
+    for (const [x, z, yaw] of guarded ? BANNERS : []) {
+      const banner = await raiseBanner(emblemUrl, "#0f6b62", 0.4, toSun);
+      banner.position.set(x, heightAt(x, z), z);
+      banner.rotation.y = yaw;
+      add(banner);
+    }
+  },
+});

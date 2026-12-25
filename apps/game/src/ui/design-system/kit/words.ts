@@ -3203,18 +3203,14 @@ const LAUNCHER_HOME_WORDS = {
   tryAgain: TRY_AGAIN,
   games: "Games",
   skins: "Skins",
-  questDone: (objective: string, done: number, asked: number) =>
-    `${objective} · ${formatExact(done)} of ${formatExact(asked)}`,
-  questReward: `${LABOR} and ${ESSENCE}`,
-  claimFailed: "Could not claim. Try again.",
   go: "Go",
   prize: (lords: string) => `Your prize: ${lords} ${sharedWords.lords}`,
   prizeReady: "Your prize is ready",
   prizeOnTheWay: "Your prize is on the way",
-  onDay: (title: string, day: number) => `${title} · ${DAY} ${formatExact(day)}`,
+  newOffer: "New",
 } as const;
 
-const BAR_SIDES = { before: ["skins", "season"], after: ["shop", "chat"] } as const;
+const BAR_SIDES = { before: ["skins", "shop"], after: ["season", "chat"] } as const;
 export const PLACE_BAR = { ...BAR_SIDES, inOrder: [...BAR_SIDES.before, "play", ...BAR_SIDES.after] } as const;
 const PLACE_BAR_WORDS: Record<(typeof PLACE_BAR.inOrder)[number], string> = {
   skins: LAUNCHER_HOME_WORDS.skins,

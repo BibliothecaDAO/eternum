@@ -7,50 +7,21 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 
 import type { AttackedSite } from "./guard-attack";
-import type { TodayQuest } from "./today-quest";
 
 export interface HomeNews {
   iconUrl: string;
   title: string;
   line: string | null;
   danger?: true;
-  action?: { word: string; press: () => void; busy?: boolean };
+  action?: { word: string; press: () => void };
 }
 
 export interface HomeHappenings {
   attack: (Pick<AttackedSite, "kind" | "siteName"> & { go: () => void }) | null;
   prize: { seasonTitle: string; line: string; open: () => void } | null;
-  quest: Pick<TodayQuest, "day" | "objective" | "progress" | "target" | "standing" | "claim"> | null;
 }
 
-const questNews = ({
-  day,
-  objective,
-  progress,
-  target,
-  standing,
-  claim,
-}: NonNullable<HomeHappenings["quest"]>): HomeNews => {
-  if (standing === "running")
-    return {
-      iconUrl: placePicture("quest"),
-      title: words.launcherHome.onDay(words.opening.titles.quest(), day),
-      line: words.launcherHome.questDone(objective, progress, target),
-    };
-  return {
-    iconUrl: placePicture("quest"),
-    ...(standing === "failed"
-      ? { title: words.launcherHome.claimFailed, line: null }
-      : { title: words.opening.titles["daily-quest"](), line: words.launcherHome.questReward }),
-    action: {
-      word: words.dayBanner.claim,
-      press: claim,
-      busy: standing === "claiming",
-    },
-  };
-};
-
-export const homeNewsOf = ({ attack, prize, quest }: HomeHappenings): HomeNews | null => {
+export const homeNewsOf = ({ attack, prize }: HomeHappenings): HomeNews | null => {
   if (attack)
     return {
       iconUrl: iconUrl("warning"),
@@ -66,7 +37,7 @@ export const homeNewsOf = ({ attack, prize, quest }: HomeHappenings): HomeNews |
       line: prize.line,
       action: { word: words.cosmetics.open, press: prize.open },
     };
-  return quest && questNews(quest);
+  return null;
 };
 
 export const prizeLineOf = (reward: SeasonRewardState): string => {

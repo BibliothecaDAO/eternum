@@ -18,6 +18,7 @@ import { replyMetadata } from "@/ui/features/social/realtime-chat/model/reply";
 import { ChatStand } from "./chat-frame";
 import { aspectTint, placeChip } from "./chat-lines";
 
+const SEND_KINDS = { launcher: "secondary", match: "primary" } as const;
 const MENTIONS = "chat-mentions";
 
 interface Answered {
@@ -39,7 +40,7 @@ interface ComposerOptions {
 
 export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
   const { conversation, to, players, disabled, answered, forgetAnswered } = options;
-  const { docked, called } = useContext(ChatStand);
+  const { place: stands, docked, called } = useContext(ChatStand);
   const map = useChatMap();
   const readPlace = useChatPlaceReader();
   const [place, setPlace] = useState<SharedPlace | null>(null);
@@ -114,7 +115,7 @@ export const useComposer = (options: ComposerOptions): (() => UiChildren) => {
           onCaret: setCaret,
           onKey,
         }),
-        button(words.chat.send, send, { kind: "primary", disabled: disabled || !content }),
+        button(words.chat.send, send, { kind: SEND_KINDS[stands], disabled: disabled || !content }),
       ],
       { gap: 8, align: "end" },
     ),

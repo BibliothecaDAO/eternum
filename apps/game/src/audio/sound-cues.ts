@@ -1,8 +1,11 @@
 import type { SoundId } from "./config/registry";
 import { AudioManager } from "./core/AudioManager";
 
+const canSound = (audio: AudioManager): boolean => audio.isInitialized() || navigator.userActivation?.hasBeenActive;
+
 export const playSound = (soundId: SoundId) => {
-  void AudioManager.getInstance().play(soundId);
+  const audio = AudioManager.getInstance();
+  if (canSound(audio)) void audio.initialize().then(() => audio.play(soundId));
 };
 
 export const playOnApplied =

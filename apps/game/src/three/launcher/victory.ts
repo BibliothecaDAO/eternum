@@ -7,7 +7,7 @@ import type { Pose } from "./camera-pose";
 import { castShafts, floatMotes, layCobbles, lightFire } from "./dressing";
 import { castGlow } from "./glow";
 import type { Spot } from "./grounds";
-import { homeLand } from "./home";
+import { kingdomLand } from "./kingdom";
 import { landPlace } from "./land";
 import type { LandSet } from "./land-set";
 
@@ -25,7 +25,7 @@ const guest = (id: number, category: TroopType, right: number, near: number, yaw
 });
 
 const campfireLand = (): LandSet => {
-  const home = homeLand();
+  const home = kingdomLand();
   return {
     ...home,
     ground: "campfire",

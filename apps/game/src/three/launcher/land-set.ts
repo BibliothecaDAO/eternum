@@ -1,4 +1,4 @@
-import type { TroopType } from "@bibliothecadao/types";
+import type { TroopSkin, TroopType } from "@bibliothecadao/types";
 import type { Object3D, Vector3 } from "three";
 
 import type { FrontierSpecies } from "@/three/structures/frontier-beast";
@@ -24,6 +24,7 @@ export interface Troop extends Standing {
   id: number;
   category: TroopType;
   color: string;
+  skin?: TroopSkin;
 }
 
 export interface Stage {
@@ -45,8 +46,9 @@ export interface LandSet {
   open?: (x: number, z: number) => number;
   pieces: readonly Piece[];
   troops: readonly Troop[];
-  towers: readonly (Standing & { progress: number })[];
-  spires: readonly (Standing & { layer: SpireLayerVariant })[];
+  troopScale?: number;
+  towers: readonly (Standing & { progress: number; design?: number })[];
+  spires: readonly (Standing & { layer: SpireLayerVariant; bareGround?: true })[];
   light?: { at: readonly [number, number, number]; tint: string; power: number; reach: number };
   beasts?: readonly (Standing & { species: FrontierSpecies })[];
   dress(stage: Stage): Promise<void>;

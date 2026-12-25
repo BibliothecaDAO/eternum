@@ -3,7 +3,8 @@ import launcher from "../constants/kit/launcher/look.json";
 import match from "../constants/kit/match/look.json";
 
 export type SkinName = "launcher" | "match";
-export type SkinState = "rest" | "hover" | "pressed" | "chosen" | "off";
+export const SKIN_STATES = ["rest", "hover", "pressed", "chosen", "off"] as const;
+export type SkinState = (typeof SKIN_STATES)[number];
 type LauncherSurface = keyof (typeof launcher)["surface"];
 type MatchSurface = keyof (typeof match)["surface"];
 type SharedSurface = keyof (typeof both)["surface"];
@@ -53,6 +54,7 @@ const skinWith = (own: typeof launcher | typeof match): UiSkin => ({
   ...both,
   tone: { ...both.tone, ...own.tone },
   letters: { ...both.letters, ...own.letters },
+  window: own.window,
   surface: { ...both.surface, ...own.surface } as UiSkin["surface"],
   disc: { ...both.disc, ...own.disc } as UiSkin["disc"],
 });

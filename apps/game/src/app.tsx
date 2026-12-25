@@ -11,7 +11,9 @@ import { PwaUpdateRuntime } from "./pwa/pwa-update-prompt";
 import { MatchGate } from "./launcher/gate/match-gate";
 import { LinkPlace } from "./launcher/invite/link-place";
 import { PlacePage } from "./launcher/place-page";
+import { isPlaceAddress } from "./launcher/places-route";
 import { AddressedWindow } from "./launcher/windows/addressed-window";
+import { LauncherChat } from "./launcher/windows/launcher-chat";
 import { InstallCard } from "./launcher/windows/install-card";
 import { WalletAlert } from "./launcher/windows/wallet-alert";
 import { usePageBeneath } from "./launcher/windows/page-beneath";
@@ -165,6 +167,8 @@ export type AppShellModalKind = "sign-in";
 
 const AppPages = () => <Routes location={usePageBeneath()}>{appRoutes}</Routes>;
 
+const ChatOverPlaces = () => isPlaceAddress(usePageBeneath().pathname) && <LauncherChat />;
+
 function App() {
   useKeyboardInset();
   return (
@@ -173,6 +177,7 @@ function App() {
         <PwaUpdateRuntime />
         <PwaInstallRuntime />
         <AppPages />
+        <ChatOverPlaces />
         <AddressedWindow />
         <WalletAlert />
         <InstallCard />

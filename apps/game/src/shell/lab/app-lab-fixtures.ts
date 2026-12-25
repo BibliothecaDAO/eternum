@@ -347,7 +347,7 @@ const questDone = (tier: GloryTier = "gold"): DirectoryGame => {
     player_state: {
       ...owned,
       eternal_glory: LAB_ETERNAL_GLORY[tier],
-      fragments: 1_240,
+      fragments: 12_500,
       today_quest: { ...quest, progress: quest.target },
     },
   };

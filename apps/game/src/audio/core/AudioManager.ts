@@ -11,7 +11,7 @@ import {
 import { AudioPlaybackPolicy, PlaybackRejectionReason } from "./AudioPlaybackPolicy";
 import { AudioPoolManager } from "./AudioPoolManager";
 import { whenPageActsAgain } from "./page-activity";
-import type { SoundId } from "../config/registry";
+import { getAllAssets, type SoundId } from "../config/registry";
 
 const STINGER_DUCK_GAIN = 0.5;
 const STINGER_DUCK_DOWN_SECONDS = 0.15;
@@ -99,6 +99,7 @@ export class AudioManager {
       this.audioContext = new AudioContext();
       this.poolManager = new AudioPoolManager(this.audioContext);
       this.setupAudioGraph();
+      getAllAssets().forEach((asset) => this.registerAsset(asset));
       document.addEventListener("visibilitychange", this.applyQuiet);
       await this.resumeContext();
     } catch (error) {

@@ -18,6 +18,8 @@ import { useKeptOrder } from "../aspects/use-kept-order";
 import { ISLANDS_PATH } from "../places-route";
 import { gateInviteOf, offerOf } from "../invite/invite-facts";
 import { useOpenedLink } from "../invite/use-opened-link";
+import { usePlaceDoors } from "../use-place-doors";
+import { usePurse } from "../use-purse";
 import type { BeforeFacts } from "./before-screen";
 
 export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; askPrizes: () => void }) => {
@@ -32,8 +34,8 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
     shared && offerOf(shared),
   );
   const known = !gaps.some(({ service, kind }) => service === "season" && kind === "pending");
-  const back = { href: ISLANDS_PATH, press: () => navigate(ISLANDS_PATH) };
-  if (!opening) return { known, back, screen: null, window };
+  const head = { ways: usePlaceDoors(), purse: usePurse() };
+  if (!opening) return { known, head, screen: null, window };
 
   const hasPrizes = opening.season === PREREGISTRATION.season;
   const enter = ({ game }: PlayItem) => {
@@ -69,7 +71,7 @@ export const useBeforeFacts = ({ askCode, askPrizes }: { askCode: () => void; as
         press: isGameLive(item.game) ? () => enter(item) : null,
       })),
     askCode: signIn ?? askCode,
-    back,
+    head,
   };
-  return { known, back, screen, window };
+  return { known, head, screen, window };
 };

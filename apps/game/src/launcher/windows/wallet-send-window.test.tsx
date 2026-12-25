@@ -31,7 +31,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { walletScreensStep } from "../../../scripts/client-playtest/player-screens.mjs";
 import { openTheHoldings, windowLines } from "../../../scripts/client-playtest/wallet-holdings.mjs";
 import { fillTheSend } from "../../../scripts/client-playtest/wallet-send.mjs";
-import { placeFrame } from "../place-frame";
+import { placeUnderHead } from "../place-frame";
 import { usePlaceView } from "../use-place-view";
 import { WalletSendWindow } from "./wallet-send-window";
 
@@ -225,12 +225,11 @@ it("converts every other token whole into USDC in one send, leaving out one with
 const HallWithSend = () => {
   const [isSending, setSending] = useState(false);
   usePlaceView((screen) =>
-    placeFrame(
+    placeUnderHead(
       {
-        title: words.hall.title,
+        ways: WAYS,
         purse: { lords: "100", fragments: null },
-        open: () => {},
-        body: button(words.hall.sendLords, () => setSending(true)),
+        body: () => [button(words.hall.sendLords, () => setSending(true))],
       },
       screen,
     ),

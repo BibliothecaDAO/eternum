@@ -6,19 +6,19 @@ import sharp from "sharp";
 
 const STATES = ["rest", "hover", "pressed", "chosen", "off", "mask"];
 const ALWAYS_WORN = ["close"];
-const PLACES = ["back", "chat", "quest", "season", "settings", "shop", "skins"];
-const PICTURES = ["coins", ...PLACES.map((place) => `place-${place}`)];
+const PLACES = ["chat", "season", "settings", "shop", "skins"];
+const PICTURES = ["coins", "lords", "stone", ...PLACES.map((place) => `place-${place}`)];
 const SIGN = "sign-rest";
 const SMALL_RING = /^rank[a-z]+small-rest$/;
 const SMALL_RING_PX = 292;
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
-const LOOKS = ["launcher", "match"];
+const LOOKS = ["match"];
 
 const [taking, given] = process.argv.slice(2);
 if (!given || ![...LOOKS, "shared"].includes(taking))
   throw new Error(
-    "Usage: node scripts/take-kit-set.mjs launcher|match <folder with set.json, its pictures and its look.json>, or shared <folder with the signs, places and ranks>",
+    "Usage: node scripts/take-kit-set.mjs match <folder with set.json, its pictures and its look.json>, or shared <folder with the signs, places and ranks>",
   );
 const from = resolve(given);
 

@@ -4,7 +4,7 @@ import { useFramePart } from "@/hooks/use-frame-part";
 import type { UiPageSize } from "@/three/ui/parts/page";
 import { heightWithin } from "@/three/ui/ui-layout";
 import { button, tabs, TONE, TYPE, notice } from "@/three/ui/ui-kit";
-import { column, row, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
+import { column, row, stack, text, type UiBox, type UiChildren, type UiNode } from "@/three/ui/ui-node";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { useMarkFrameOpen } from "@/ui/design-system/kit/open-frames";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
@@ -17,6 +17,7 @@ import { MESSAGES_TAB } from "@/ui/features/social/realtime-chat/hooks/use-shown
 import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { directUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 
+import { usePlaceNotice } from "../use-place-view";
 import type { MessageCall } from "./chat-lines";
 import { type SmallWindow, windowWithin } from "./small-window";
 import { useSmallWindow } from "./window-slot";
@@ -27,7 +28,13 @@ const LIT_MS = 1_500;
 const GAP = 8;
 const SCROLLBAR_ROOM = 14;
 
-export const ChatStand = createContext({ docked: false, called: 0 });
+const IN_LAUNCHER = { width: 340, height: 440, right: 16, foot: 16 } as const;
+
+export const ChatStand = createContext<{ place: "launcher" | "match"; docked: boolean; called: number }>({
+  place: "launcher",
+  docked: false,
+  called: 0,
+});
 
 interface ChatContent {
   title: string;
@@ -42,11 +49,11 @@ interface ChatContent {
 }
 
 export const ChatPlace = ({ content, asked = null }: { content: ChatContent; asked?: SmallWindow | null }) => {
-  const { docked } = useContext(ChatStand);
+  const { place, docked } = useContext(ChatStand);
   if (!docked) return <StandingWindow window={asked ?? standingChat(content)} />;
   return (
     <>
-      <DockedChat content={content} />
+      {place === "match" ? <MatchDockedChat content={content} /> : <LauncherDockedChat content={content} />}
       {asked && <StandingWindow window={asked} />}
     </>
   );
@@ -57,7 +64,16 @@ const StandingWindow = ({ window }: { window: SmallWindow }) => {
   return null;
 };
 
-const DockedChat = ({ content }: { content: ChatContent }) => {
+const LauncherDockedChat = ({ content }: { content: ChatContent }) => {
+  usePlaceNotice(({ width, height }) => {
+    const { width: across, height: down, right, foot } = IN_LAUNCHER;
+    const panel = chatPanel(content, { width: across, height: down, phone: false });
+    return stack([{ ...panel, offset: [width - right - across, height - foot - down] }], { width, height });
+  });
+  return null;
+};
+
+const MatchDockedChat = ({ content }: { content: ChatContent }) => {
   useFramePart("chat", {
     build: ({ width, height }) => chatPanel(content, { width, height, phone: false }),
   });

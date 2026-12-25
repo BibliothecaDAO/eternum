@@ -1,0 +1,250 @@
+import type { SkinState } from "./ui-skin";
+
+export type TileFace = "stone" | "window" | "well" | "violet" | "red" | "green" | "blue" | "gold" | "light";
+export interface UiTile {
+  face: TileFace;
+  crossed?: boolean;
+}
+interface TileDrawn extends UiTile {
+  state: SkinState | "mask";
+}
+interface Size {
+  width: number;
+  height: number;
+}
+type Pen = CanvasRenderingContext2D;
+type Stops = readonly (readonly [at: number, color: string])[];
+
+const CORNER = { share: 0.13, least: 5, most: 16 } as const;
+const RIM = { share: 0.042, least: 2.4, most: 6, inner: 0.55 } as const;
+const FACE_IN = 1.4;
+const LINE = { in: 4.6, over: 26, width: 1 } as const;
+const OUTLINE = { out: 1.8, color: "#140a05" } as const;
+const CUT_BY_INSET = 0.586;
+const SHADOW = { down: 5, blur: 10, color: "rgba(4,2,12,.75)" } as const;
+const GLOW = { over: 40, out: 3, blur: 20, color: "rgb(122,53,255)" } as const;
+const MARGIN = { usual: 16, lit: 28 } as const;
+const SLICED_MOST = 240;
+const SLICE = 0.4;
+const CROSS = { share: 0.16, width: 4, color: "#ffe9b8" } as const;
+
+const RIM_OUTSIDE: Stops = [
+  [0, "#ffe9ad"],
+  [0.16, "#e9b24c"],
+  [0.5, "#a8661b"],
+  [0.8, "#7a430f"],
+  [1, "#e0a03c"],
+];
+const RIM_INSIDE: Stops = [
+  [0, "#6b3b0d"],
+  [0.6, "#d1963a"],
+  [1, "#ffe3a0"],
+];
+const RIM_FOOT = "#120a0a";
+const SHEEN: Stops = [
+  [0, "rgba(255,255,255,.17)"],
+  [0.25, "rgba(255,255,255,.03)"],
+  [1, "rgba(5,3,15,.55)"],
+];
+const SHEEN_ON_COLOUR: Stops = [
+  [0, "rgba(255,255,255,.2)"],
+  [0.25, "rgba(255,255,255,.04)"],
+  [1, "rgba(5,3,15,.2)"],
+];
+const LIGHT = { color: "#ffeec2", width: 3, blur: 12, out: 2.5 } as const;
+const COLOURED: readonly TileFace[] = ["red", "green", "blue", "gold"];
+const VIOLET: Stops = [
+  [0, "#b98bff"],
+  [0.3, "#8a4df0"],
+  [0.7, "#5a22b8"],
+  [1, "#8f4ff2"],
+];
+const VIOLET_FOOT: Stops = [
+  [0, "rgba(240,200,255,.95)"],
+  [0.5, "rgba(176,108,255,.4)"],
+  [1, "rgba(138,77,240,0)"],
+];
+const FLAT: Readonly<Record<Exclude<TileFace, "stone" | "violet" | "light">, string>> = {
+  window: "#17131f",
+  well: "#0a0713",
+  red: "#ee2f22",
+  green: "#1f7a54",
+  blue: "#3a72b8",
+  gold: "#c98a1c",
+};
+const HELD = "#7a6844";
+const UNDER_OFF = "rgba(13,10,28,.55)";
+const OVER: Partial<Record<SkinState, string>> = {
+  hover: "rgba(255,236,190,.16)",
+  pressed: "rgba(8,4,18,.38)",
+};
+const RIM_OVER: Partial<Record<SkinState, string>> = {
+  hover: "rgba(255,247,214,.42)",
+  pressed: "rgba(20,8,4,.3)",
+  off: "rgba(38,34,50,.62)",
+};
+const PRESSED_DOWN = 2;
+const GLOWS: Partial<Record<SkinState, number>> = { hover: 1.7, pressed: 0.5 };
+const LINES = { usual: "rgba(214,176,106,.3)", lit: "rgba(230,207,255,.55)" } as const;
+const MASK = { metal: "#ff0000", face: "#00ff00" } as const;
+
+const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
+const shorter = ({ width, height }: Size): number => Math.min(width, height);
+
+export const tileCorner = (size: Size): number =>
+  within(Math.round(shorter(size) * CORNER.share), CORNER.least, CORNER.most);
+const rimOf = (size: Size): number => within(shorter(size) * RIM.share, RIM.least, RIM.most);
+const isSliced = ({ face }: UiTile): boolean => face === "window" || face === "well";
+
+export const tileMargin = ({ face }: UiTile): number =>
+  face === "violet" || face === "light" ? MARGIN.lit : MARGIN.usual;
+
+export const tileDrawnSize = (tile: UiTile, { width, height }: Size): Size =>
+  isSliced(tile) ? { width: Math.min(width, SLICED_MOST), height: Math.min(height, SLICED_MOST) } : { width, height };
+
+export const tileSlice = (tile: UiTile, side: number): number => tileMargin(tile) + Math.min(side, SLICED_MOST) * SLICE;
+
+export function tilePath(pen: Pen, { width, height }: Size, inset = 0): void {
+  const cut = Math.max(1, tileCorner({ width, height }) - inset * CUT_BY_INSET);
+  const [left, top, right, foot] = [inset, inset, width - inset, height - inset];
+  pen.beginPath();
+  pen.moveTo(left + cut, top);
+  pen.lineTo(right - cut, top);
+  pen.lineTo(right, top + cut);
+  pen.lineTo(right, foot - cut);
+  pen.lineTo(right - cut, foot);
+  pen.lineTo(left + cut, foot);
+  pen.lineTo(left, foot - cut);
+  pen.lineTo(left, top + cut);
+  pen.closePath();
+}
+
+const downward = (pen: Pen, height: number, stops: Stops): CanvasGradient => {
+  const gradient = pen.createLinearGradient(0, 0, 0, height);
+  for (const [at, color] of stops) gradient.addColorStop(at, color);
+  return gradient;
+};
+
+const footGlow = (pen: Pen, { width, height }: Size): void => {
+  const reach = 0.75;
+  pen.save();
+  pen.clip();
+  pen.translate(width / 2, height * 1.02);
+  pen.scale(width, height);
+  const gradient = pen.createRadialGradient(0, 0, 0, 0, 0, reach);
+  for (const [at, color] of VIOLET_FOOT) gradient.addColorStop(at, color);
+  pen.fillStyle = gradient;
+  pen.fillRect(-1, -2, 2, 3);
+  pen.restore();
+};
+
+const groundOf = (pen: Pen, { face, state }: TileDrawn, height: number, stone: CanvasImageSource) => {
+  if (face === "stone") return state === "chosen" ? HELD : pen.createPattern(stone, "repeat")!;
+  if (face === "violet") return state === "off" ? pen.createPattern(stone, "repeat")! : downward(pen, height, VIOLET);
+  return face === "light" ? LIGHT.color : FLAT[face];
+};
+
+const drawMask = (pen: Pen, size: Size, faceIn: number): void => {
+  tilePath(pen, size);
+  pen.fillStyle = MASK.metal;
+  pen.fill();
+  tilePath(pen, size, faceIn);
+  pen.fillStyle = MASK.face;
+  pen.fill();
+};
+
+const drawCross = (pen: Pen, { width, height }: Size): void => {
+  const reach = shorter({ width, height }) * CROSS.share;
+  pen.beginPath();
+  for (const side of [-1, 1]) {
+    pen.moveTo(width / 2 - reach * side, height / 2 - reach);
+    pen.lineTo(width / 2 + reach * side, height / 2 + reach);
+  }
+  pen.lineWidth = CROSS.width;
+  pen.lineCap = "round";
+  pen.strokeStyle = CROSS.color;
+  pen.stroke();
+};
+
+const shadowed = (pen: Pen, scale: number, shadow: { down: number; blur: number; color: string }): void => {
+  pen.shadowColor = shadow.color;
+  pen.shadowBlur = shadow.blur * scale;
+  pen.shadowOffsetY = shadow.down * scale;
+};
+
+const drawRim = (pen: Pen, size: Size, rim: number, scale: number, state: TileDrawn["state"]): void => {
+  const layers = [
+    [-OUTLINE.out, OUTLINE.color],
+    [0, downward(pen, size.height, RIM_OUTSIDE)],
+    [rim * RIM.inner, downward(pen, size.height, RIM_INSIDE)],
+    [0, state === "mask" ? undefined : RIM_OVER[state]],
+    [rim, RIM_FOOT],
+  ] as const;
+  pen.save();
+  if (state !== "pressed") shadowed(pen, scale, SHADOW);
+  for (const [inset, fill] of layers) {
+    if (!fill) continue;
+    tilePath(pen, size, inset);
+    pen.fillStyle = fill;
+    pen.fill();
+    pen.shadowColor = "transparent";
+  }
+  pen.restore();
+};
+
+const drawGlow = (pen: Pen, size: Size, scale: number, power: number): void => {
+  const away = (size.width + size.height) * 4;
+  pen.save();
+  pen.shadowColor = GLOW.color;
+  pen.shadowBlur = GLOW.blur * scale * power;
+  pen.shadowOffsetX = away * scale;
+  pen.translate(-away, 0);
+  tilePath(pen, size, -GLOW.out * power);
+  pen.fillStyle = GLOW.color;
+  pen.fill();
+  pen.restore();
+};
+
+const drawLight = (pen: Pen, size: Size, scale: number): void => {
+  pen.shadowColor = LIGHT.color;
+  pen.shadowBlur = LIGHT.blur * scale;
+  pen.strokeStyle = LIGHT.color;
+  pen.lineWidth = LIGHT.width;
+  tilePath(pen, size, -LIGHT.out);
+  pen.stroke();
+  pen.stroke();
+};
+
+export function drawTile(pen: Pen, tile: TileDrawn, size: Size, scale: number, stone: CanvasImageSource): void {
+  const { face, state, crossed } = tile;
+  const rim = rimOf(size);
+  const faceIn = rim + FACE_IN;
+  const margin = tileMargin(tile);
+  const isLit = face === "violet" && state !== "off";
+  pen.scale(scale, scale);
+  pen.translate(margin, margin);
+  if (state === "mask") return drawMask(pen, size, faceIn);
+  if (face === "light") return drawLight(pen, size, scale);
+  if (isLit && shorter(size) > GLOW.over) drawGlow(pen, size, scale, GLOWS[state] ?? 1);
+  if (state === "pressed") pen.translate(0, PRESSED_DOWN);
+  drawRim(pen, size, rim, scale, state);
+  tilePath(pen, size, faceIn);
+  const overs = [
+    state === "off" && UNDER_OFF,
+    downward(pen, size.height, COLOURED.includes(face) ? SHEEN_ON_COLOUR : SHEEN),
+    OVER[state],
+  ];
+  for (const fill of [groundOf(pen, tile, size.height, stone), ...overs]) {
+    if (!fill) continue;
+    pen.fillStyle = fill;
+    pen.fill();
+  }
+  if (isLit) footGlow(pen, size);
+  if (shorter(size) > LINE.over) {
+    tilePath(pen, size, rim + LINE.in);
+    pen.lineWidth = LINE.width;
+    pen.strokeStyle = isLit ? LINES.lit : LINES.usual;
+    pen.stroke();
+  }
+  if (crossed) drawCross(pen, size);
+}

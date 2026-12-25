@@ -1,7 +1,8 @@
 import type { GloryTier } from "@bibliothecadao/types";
 
-import type { SkinName, SkinState } from "../ui/ui-skin";
-import type { UiRendered } from "../ui/ui-tile";
+import { SKIN_STATES, type SkinName, type SkinState } from "../ui/ui-skin";
+import { tileOf, type UiRendered } from "../ui/ui-tile";
+import type { UiTile } from "../ui/ui-tile-pen";
 import launcher from "./kit/launcher/set.json";
 import match from "./kit/match/set.json";
 
@@ -16,7 +17,8 @@ type KitPiece = Partial<Record<SkinState, UiRendered>> & { rest: UiRendered };
 
 const CORNERS: Readonly<Record<string, number>> = { panel: 115 };
 const RIMS: Readonly<Record<string, number>> = { panel: 14, card: 14, tray: 8, block: 3, well: 2 };
-const SETS: Readonly<Record<SkinName, Readonly<Record<string, Measures>>>> = { launcher, match };
+const TILES = launcher as Readonly<Record<string, { tile: UiTile["face"]; crossed?: boolean }>>;
+const PICTURES: Readonly<Record<string, Measures>> = match;
 const picture = (name: string): string => `/images/kit/${name}.webp`;
 const bothOf = ([first, last]: readonly number[]): readonly [number, number] => [first!, last!];
 
@@ -28,14 +30,25 @@ const rimOf = (name: string): number => {
 
 const narrowNameOf = (name: string): string => `${name}narrow`;
 
-export const kitPiece = (skin: SkinName, name: string): KitPiece => {
-  const measures = SETS[skin][name];
-  if (!measures) throw new Error(`The ${skin}'s set has no piece called ${name}`);
+const tilePiece = (name: string): KitPiece => {
+  const given = TILES[name];
+  if (!given) throw new Error(`The launcher's set has no piece called ${name}`);
+  const tile = { face: given.tile, crossed: given.crossed };
+  const [rest, hover, pressed, chosen, off] = SKIN_STATES.map((state) => tileOf(tile, state));
+  return { rest: rest!, hover, pressed, chosen, off };
+};
+
+export const kitPiece = (skin: SkinName, name: string): KitPiece =>
+  skin === "launcher" ? tilePiece(name) : picturePiece(name);
+
+const picturePiece = (name: string): KitPiece => {
+  const measures = PICTURES[name];
+  if (!measures) throw new Error(`The match's set has no piece called ${name}`);
   const { drawn, face, ends, tips, nine } = measures;
-  const narrow = SETS[skin][narrowNameOf(name)] && kitPiece(skin, narrowNameOf(name));
+  const narrow = PICTURES[narrowNameOf(name)] && picturePiece(narrowNameOf(name));
   const drawnIn = (state: string): UiRendered => ({
-    url: picture(`${skin}/${name}-${state}`),
-    mask: drawn.includes("mask") ? picture(`${skin}/${name}-mask`) : undefined,
+    url: picture(`match/${name}-${state}`),
+    mask: drawn.includes("mask") ? picture(`match/${name}-mask`) : undefined,
     face,
     ends: bothOf(ends),
     tips: tips && bothOf(tips),
@@ -46,9 +59,11 @@ export const kitPiece = (skin: SkinName, name: string): KitPiece => {
   return { rest: drawnIn("rest"), ...Object.fromEntries(states) };
 };
 
-type PlacePicture = "back" | "chat" | "quest" | "season" | "settings" | "shop" | "skins";
+type PlacePicture = "chat" | "season" | "settings" | "shop" | "skins";
 export const placePicture = (place: PlacePicture): string => picture(`place-${place}`);
 export const COINS_PICTURE = picture("coins");
+export const LORDS_PICTURE = picture("lords");
+export const STONE_PICTURE = picture("stone");
 export const SIGN_PICTURE = picture("sign-rest");
 export const FOE_POINTERS = { up: picture("foe-point-up"), down: picture("foe-point-down") } as const;
 export const orderSign = picture;

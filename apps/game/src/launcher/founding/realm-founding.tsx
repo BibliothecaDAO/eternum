@@ -21,6 +21,7 @@ import { useGateAsks } from "../gate/match-gate";
 import { PlacePage } from "../place-page";
 import type { PlaceFailure } from "../place-failure";
 import { usePurse } from "../use-purse";
+import { usePlaceDoors } from "../use-place-doors";
 import type { FoundingFacts, FoundingMode } from "./founding-screen";
 import { FoundingContext } from "./founding-view";
 import { heldHome, type HeldHome, useHeldHomes } from "./held-homes";
@@ -73,6 +74,7 @@ const useSeasonSide = (game: GameRef, choosesAspect: boolean) => {
 export const RealmFounding = (props: RealmFoundingProps) => {
   const { game, entry, asking, founding, takenRealmIds, registeredRealmId, refusal, onPick, onFound } = props;
   const navigate = useNavigate();
+  const ways = usePlaceDoors();
   const here = returnPathOf(useLocation());
   const purse = usePurse();
   const stands = useGateAsks(asking);
@@ -154,7 +156,7 @@ export const RealmFounding = (props: RealmFoundingProps) => {
 
   const facts: FoundingFacts = {
     purse,
-    open: navigate,
+    ways,
     mode:
       choosesAspect && registered === null && homes.length > 0 && !founding
         ? { chosen: answer === "free" ? "free" : "realm", choose }

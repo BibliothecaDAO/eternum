@@ -29,7 +29,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { giftRow } from "../codes/gift-row";
 import { rankedPortrait, ROW_FACE } from "../ranked-portrait";
 import { serviceFailure } from "../windows/service-failure";
-import { type GuestFrame, guestHallPlace, type HallFrame, hallRowsWidth, ownHallPlace } from "./hall-place";
+import { guestHallPlace, type HallFrame, hallRowsWidth, ownHallPlace } from "./hall-place";
 import type { HallTab } from "./hall-tabs";
 import { inviteLines } from "./invite-lines";
 import type { HallFriend, HallFriendsView } from "./use-hall-friends";
@@ -114,7 +114,7 @@ export const guestHall = (
   wins: HallWinsView,
   links: HallLinks,
   guest: GuestLinks | null,
-  frame: GuestFrame,
+  frame: HallFrame,
   screen: PlaceScreen,
 ): UiBox =>
   guestHallPlace(
@@ -136,7 +136,7 @@ const guestActions = ({ message, mute, muted }: GuestLinks): UiBox =>
     { gap: GAP, grow: 1 },
   );
 
-export const unreadGuestHall = (retry: () => void, frame: GuestFrame, screen: PlaceScreen): UiBox =>
+export const unreadGuestHall = (retry: () => void, frame: HallFrame, screen: PlaceScreen): UiBox =>
   guestHallPlace({ shown: "unread", rows: [serviceFailure("identity", retry)] }, frame, screen);
 
 export const hallStranger = (

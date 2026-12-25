@@ -44,9 +44,9 @@ export const PlaceWait = ({ name }: { name: PlaceName }) => {
       (screen: PlaceScreen) => {
         const home = name === "home" ? null : () => navigate(HOME_PATH);
         const failed = hasFailed ? { retry: () => void enterPlace(name), home } : null;
-        return waitScreen({ name, isLong, percent, underWindow, back, failed }, screen);
+        return waitScreen({ name, isLong, percent, underWindow, failed }, screen);
       },
-      [name, isLong, percent, underWindow, back, hasFailed, navigate],
+      [name, isLong, percent, underWindow, hasFailed, navigate],
     ),
   );
   return null;

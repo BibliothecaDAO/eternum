@@ -1,5 +1,9 @@
+import type { SkinState } from "./ui-skin";
+import { tileDrawnSize, tileMargin, tileSlice, type UiTile } from "./ui-tile-pen";
+
 export interface UiRendered {
   url: string;
+  tile?: UiTile & { state: SkinState };
   face: { left: number; top: number; width: number; height: number };
   ends: readonly [left: number, right: number];
   tips?: readonly [left: number, right: number];
@@ -9,6 +13,14 @@ export interface UiRendered {
   small?: { under: number; as: UiRendered };
   narrow?: UiRendered;
 }
+
+const NO_FACE = { left: 0, top: 0, width: 1, height: 1 } as const;
+const NO_ENDS = [0, 0] as const;
+
+export const tileOf = (tile: UiTile, state: SkinState): UiRendered => {
+  const name = `tile:${tile.face}${tile.crossed ? ":crossed" : ""}`;
+  return { url: `${name}:${state}`, mask: `${name}:mask`, tile: { ...tile, state }, face: NO_FACE, ends: NO_ENDS };
+};
 
 const atHeight = (picture: UiRendered, height: number): UiRendered => {
   const { tall, small } = picture;
@@ -51,8 +63,11 @@ interface Run {
 
 const HEXAGON_TIP = 1 / (2 * Math.sqrt(3));
 
-export const tipsOf = ({ face, nine, tips }: UiRendered, { width, height }: Size): [left: number, right: number] => {
-  if (nine) return [0, 0];
+export const tipsOf = (
+  { face, nine, tips, tile }: UiRendered,
+  { width, height }: Size,
+): [left: number, right: number] => {
+  if (nine || tile) return [0, 0];
   const [left, right] = tips ? tips.map((tip) => tip / face.height) : [HEXAGON_TIP, HEXAGON_TIP];
   const within = (tip: number) => Math.max(-width / 2, Math.min(width / 2, tip * height));
   return [within(left!), within(right!)];
@@ -118,4 +133,21 @@ export const cutRendered = (
   const top = Math.round((face.top + nine.tops[0]) * scale);
   const foot = Math.round((picture.height - face.top - face.height + nine.tops[1]) * scale);
   return piecesOf(across, cutRuns(y, height, drawn.height, ...shortenedTo(height, top, foot)));
+};
+
+export const tileBox = ({ x, y, width, height }: Box, tile: UiTile): Box => {
+  const margin = tileMargin(tile);
+  return { x: x - margin, y: y - margin, width: width + margin * 2, height: height + margin * 2 };
+};
+
+export const cutTile = (placed: Box, tile: UiTile, size: Size, drawn: Size, scale: number): TilePiece[] => {
+  const kept = tileDrawnSize(tile, size);
+  const runs = (at: number, length: number, side: number, whole: number, shown: number): Run[] => {
+    if (shown === whole) return [{ at, length, from: 0, taken: side }];
+    return cutRuns(at, length, side, Math.round(tileSlice(tile, whole) * scale));
+  };
+  return piecesOf(
+    runs(placed.x, placed.width, drawn.width, size.width, kept.width),
+    runs(placed.y, placed.height, drawn.height, size.height, kept.height),
+  );
 };

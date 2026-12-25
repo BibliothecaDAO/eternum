@@ -1,16 +1,11 @@
 import { useNavigate } from "react-router-dom";
 
-import { useIdentitySession } from "@/hooks/context/identity-session";
-import { useAccountStore } from "@/hooks/store/use-account-store";
-import { playerPortraitUrl } from "@/services/identity/player-portrait";
-import { useOwnName } from "@/shell/own-name";
 import { useOrderIntent } from "@/shell/play/order-intent";
 import { usePlayFacts } from "@/shell/play/play-facts";
 import { entryHref } from "@/shell/game-links";
-import { PROFILE_PATH, WALLET_PATH } from "@/shell/profile/settings-route";
+import { WALLET_PATH } from "@/shell/profile/settings-route";
 import { seasonTitle } from "@/shell/season";
-import type { DirectoryGame } from "@/shell/herald";
-import { chooseSeason, ownGloryTier } from "@/shell/season-pick";
+import { chooseSeason } from "@/shell/season-pick";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { useSeasonEnd } from "@/shell/value/season-reward";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
@@ -26,20 +21,6 @@ import { useGuardAttack } from "./guard-attack";
 import { homeNewsOf, prizeLineOf } from "./home-news";
 import { preregistrationPlay } from "./home-play";
 import type { HomeFacts } from "./home-screen";
-import { useTodayQuest } from "./today-quest";
-
-const usePlayer = (games: readonly DirectoryGame[]): HomeFacts["player"] => {
-  const identity = useIdentitySession();
-  const account = useAccountStore((state) => state.account?.address);
-  const name = useOwnName();
-  if (identity.status !== "signed-in") return null;
-  const { user } = identity.session;
-  return {
-    name,
-    portraitUrl: playerPortraitUrl(account, user.image) ?? null,
-    tier: ownGloryTier(games),
-  };
-};
 
 export const useHomeFacts = (): HomeFacts => {
   const navigate = useNavigate();
@@ -50,10 +31,8 @@ export const useHomeFacts = (): HomeFacts => {
   const own = signedIn ? season : null;
   const ways = usePlaceDoors();
   const { follow } = ways;
-  const quest = useTodayQuest(own, now);
   const attack = useGuardAttack(own, now);
   const end = useSeasonEnd();
-  const player = usePlayer(games);
   const purse = usePurse();
   const failure = usePlaceFailure(facts);
   const link = useOpenedLink();
@@ -68,9 +47,7 @@ export const useHomeFacts = (): HomeFacts => {
   const joinSeason = () => requestSignIn(season ? entryHref(season) : ISLANDS_PATH);
   return {
     ...ways,
-    player,
     purse,
-    signIn: sessionStatus === "anonymous" ? () => requestSignIn() : null,
     news: homeNewsOf({
       attack: attack && {
         ...attack,
@@ -87,7 +64,6 @@ export const useHomeFacts = (): HomeFacts => {
               open: () => navigate(WALLET_PATH),
             }
           : null,
-      quest,
     }),
     invite: link.status === "open" ? inviteFactsOf(link.shared) : null,
     isLinkUnknown: link.status === "unknown",
@@ -110,6 +86,5 @@ export const useHomeFacts = (): HomeFacts => {
               press: () => follow(ISLANDS_PATH),
             },
     doors: isInvited ? null : ways.doors,
-    profileHref: PROFILE_PATH,
   };
 };

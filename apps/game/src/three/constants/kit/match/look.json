@@ -80,6 +80,30 @@
         }
       },
       "sinks": 2
+    },
+    "primary": {
+      "light": "surface",
+      "piece": "glass",
+      "letters": "onMain",
+      "fill": "#7b47d0",
+      "sinks": 2,
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      }
+    },
+    "play": {
+      "light": "surface",
+      "piece": "play",
+      "letters": "onMain",
+      "fill": "#7b47d0",
+      "sinks": 2,
+      "states": {
+        "off": {
+          "letters": "offOnColour"
+        }
+      }
     }
   },
   "disc": {
@@ -94,5 +118,10 @@
       },
       "piece": "medalglass"
     }
+  },
+  "window": {
+    "rim": 14,
+    "corner": 38,
+    "inside": 24
   }
 }

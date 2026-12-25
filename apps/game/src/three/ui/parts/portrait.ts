@@ -70,7 +70,7 @@ export const portraitOf =
         });
     const pressed = options.press || options.tip ? pressedBy(options) : undefined;
     if (url && bust) return bustRising(url, pressed);
-    if (rank) return rankedFace(url, size, { ...asked, rank }, pressed);
+    if (rank) return rankedFace(look, url, size, { ...asked, rank }, pressed);
     return stack(
       [
         column([], {

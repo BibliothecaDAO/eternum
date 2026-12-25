@@ -32,6 +32,7 @@ import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { LostPage } from "@/launcher/windows/lost-page";
 import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
+import { LauncherChat } from "@/launcher/windows/launcher-chat";
 import { LinkPlace } from "@/launcher/invite/link-place";
 import { PlacePage } from "@/launcher/place-page";
 import { momentSnapshot } from "./lab-moment-rows";
@@ -130,6 +131,7 @@ const LabScreenView = ({ screen }: { screen: LabScreen }) => {
       <LabPages screen={screen} />
       {/* The app shell's one chat connection, for a signed-in screen, over the lab's answered sockets. */}
       {LAB_SCREENS[screen].signedIn && <AppChatConnection />}
+      <LauncherChat />
     </QueryClientProvider>
   );
 };
