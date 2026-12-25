@@ -12,7 +12,7 @@ import {
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { isDeepStrictEqual } from "node:util";
 import { completed, failed } from "../evidence.mjs";
-import { touchDrag } from "../browser-session.mjs";
+import { mouseDrag, touchDrag } from "../browser-session.mjs";
 import { boxOfFace, KEY_OF_FACE, labelCount, labelFace, labelFaces, tileOfFace } from "../map-labels.mjs";
 import { FIGHT_OFFERED } from "../offered-fight.mjs";
 import { readUntil, readUntilStill } from "../wait.mjs";
@@ -274,9 +274,11 @@ async function dragTheMapWithAFoePicked({ browser, devTools, extraScreenshot }) 
   const { army } = await selectTheReadiestArmy({ browser });
   const picked = browser.observe().selection?.army?.id;
   const target = await findTheAttack(browser, armyOnScreen(browser, picked));
-  const before = browser.read(FOE_FORECAST);
+  if (onADesktop() && target.offset) browser.tap(target.offset);
+  const before = await readUntil(() => browser.read(FOE_FORECAST), Boolean, SHEET_WAIT_MS);
   extraScreenshot("foe-picked");
-  await touchDrag(devTools, MAP_DRAG.from, MAP_DRAG.by);
+  if (onADesktop()) mouseDrag(browser, MAP_DRAG.from, MAP_DRAG.by);
+  else await touchDrag(devTools, MAP_DRAG.from, MAP_DRAG.by);
   const after = await readUntil(
     () => browser.read(FOE_FORECAST),
     (forecast) => isDraggedAlong(before, forecast),

@@ -250,6 +250,8 @@ export class InputManager {
     if (sample.kind === "down") {
       // No compatibility mousedown/mousemove/mouseup for touch: the recognizer owns touch input.
       event.preventDefault();
+      this.latestTouchEvent = event;
+      if (!this.lastPointerWasTouch) this.dispatchTouchAs("mouseleave", event.clientX, event.clientY, 0);
       this.lastPointerWasTouch = true;
       this.isDragged = false;
       this.capturedTouches.add(event.pointerId);

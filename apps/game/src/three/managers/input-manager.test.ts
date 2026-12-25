@@ -316,6 +316,23 @@ describe("InputManager touch", () => {
     vi.useRealTimers();
   });
 
+  it("tells once that the mouse left when a finger takes over, so what it pointed at goes", () => {
+    const left = vi.fn();
+    const fixture = createSubject();
+    fixture.manager.setSurface(fixture.surface);
+    fixture.manager.activate();
+    fixture.manager.addListener("mouseleave", left);
+    const tap = () =>
+      ["pointerdown", "pointerup"].forEach((type) =>
+        fixture.surface.dispatchEvent(createTouchPointerEvent(type, 1, 150, 260)),
+      );
+
+    tap();
+    expect(left).toHaveBeenCalledTimes(1);
+    tap();
+    expect(left).toHaveBeenCalledTimes(1);
+  });
+
   it("dispatches a touch tap as one click from the recognizer and ignores the native click", () => {
     const frameHarness = installAnimationFrameHarness();
     const clickCallback = vi.fn();
