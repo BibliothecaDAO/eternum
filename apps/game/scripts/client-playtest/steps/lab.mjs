@@ -2309,18 +2309,21 @@ function fightCardOpenedCameraStill({ played }) {
   return completed({ camera: after.camera, sheet: after.sheet, buttons: after.buttons });
 }
 
+const forecastLeft = ({ fight }) => /→ ([\d,]+)/.exec(fight.sides[0] ?? "")?.[1];
+
 async function attackTheCamp({ browser, extraScreenshot }) {
   const before = browser.read(FIGHT_STATE);
+  const left = forecastLeft(before);
   const attack = before.fight.attacks;
   if (attack) browser.click("Attack");
   const after = await readUntil(
     () => browser.read(FIGHT_STATE),
-    (shown) => shown.sent.includes("BattleGuard") && shown.campToken === null && shown.armyToken?.includes("4,011"),
+    (shown) => shown.sent.includes("BattleGuard") && shown.campToken === null && shown.armyToken?.includes(left),
     MERGE_WAIT_MS,
   );
   extraScreenshot("cleared-camp");
   await watchFor(CAMERA_REPORT_MS);
-  return { attack, before, after, settled: browser.read(FIGHT_STATE) };
+  return { attack, left, before, after, settled: browser.read(FIGHT_STATE) };
 }
 
 async function readTheFeedAfterTheClear({ browser }) {
@@ -2345,11 +2348,13 @@ function theClearIsOneRow({ played }) {
 }
 
 function campClearedCameraStill({ played }) {
-  const { before, after, settled } = played;
+  const { left, before, after, settled } = played;
   if (!played.attack) return failed("no Attack to press", played);
+  if (!left) return failed("the fight forecasts no count for the army", played);
   if (!after.sent.includes("BattleGuard")) return failed("Attack sent no BattleGuard", played);
   if (after.campToken !== null) return failed("the camp still stands on the map", played);
-  if (!settled.armyToken?.includes("4,011")) return failed(`the army's token reads ${settled.armyToken}`, played);
+  if (!settled.armyToken?.includes(left))
+    return failed(`the army's token reads ${settled.armyToken}, its forecast ${left}`, played);
   if (!before.camera) return failed("the page reports no camera", played);
   if (!sameHex(before.camera, settled.camera))
     return failed(`the fight moved the camera from ${JSON.stringify(before.camera)}`, played);
