@@ -81,6 +81,7 @@ const managerOver = (store: ReturnType<typeof realmWithGuard>, tier: number) => 
     compactLabelIds: new Set([REALM]),
     metrics: { structureInfoCacheHits: 0, structureInfoCacheMisses: 0, compactLabelsShown: 1 },
     worldSpatialProjection: { getStructure: () => ({ entityId: REALM }) },
+    sitesHeldUntilTheirFall: new Map(),
     structureInfoCache: new Map([
       [
         REALM,
@@ -155,6 +156,7 @@ it("presents a beaten Veil boss's Outpost, its clearing player's, from its occup
     realmBaneSlots: [],
     worldSpatialProjection: projection,
     structureInfoCache: new Map(),
+    sitesHeldUntilTheirFall: new Map(),
     unpresentableStructures: new Set(),
     metrics: { structureInfoCacheHits: 0, structureInfoCacheMisses: 0 },
     updateTimedLabelTracking: vi.fn(),
@@ -517,6 +519,7 @@ describe("Frontier camp and Outpost models", () => {
         storeUnsubscribes: [] as (() => void)[],
         cosmeticStructureModels: new Map(),
         structureInfoCache: new Map(),
+        sitesHeldUntilTheirFall: new Map(),
         unpresentableStructures: new Set(),
         battleDirectionsByStructure: new Map(),
         incomingTroopArrivalsByStructure: new Map(),
@@ -638,6 +641,51 @@ describe("Frontier camp and Outpost models", () => {
   });
 });
 
+it("keeps a camp as it stood while its beast fights its last fight, and lets go of it as the beast falls", () => {
+  const { store, site } = campBeside();
+  placeSite(store);
+  chainAt(400);
+  const projection = new WorldSpatialProjection({ store });
+  projection.start();
+  const beast = { fall: vi.fn() };
+  const unmount = vi.fn();
+  const refreshed = vi.fn();
+  const manager = Object.assign(Object.create(StructureManager.prototype), {
+    store,
+    worldSpatialProjection: projection,
+    structureInfoCache: new Map(),
+    sitesHeldUntilTheirFall: new Map(),
+    unpresentableStructures: new Set(),
+    updateTimedLabelTracking: vi.fn(),
+    refreshStructurePresentation: refreshed,
+    riggedBeasts: { fighter: () => beast, unmount },
+  }) as Pick<StructureManager, "combatFighter"> & {
+    invalidateStructureInfo(id: number): void;
+    resolveStructureInfoByEntityId(id: number): { structureType: StructureType } | undefined;
+  };
+  const fighter = manager.combatFighter(SITE, new Vector3(-3, 0, 0), true)!;
+  store.applyFacts([
+    {
+      model: "ExpeditionSite",
+      key: "0x72",
+      value: { ...site, clear: { explorer_id: 201n, home_id: 7n, reward: null } },
+    },
+    { model: "Structure", key: "0x71", value: null },
+    { model: "Guard", key: "0x73", value: null },
+  ] as never);
+  projection.flush();
+  manager.invalidateStructureInfo(SITE);
+  expect(manager.resolveStructureInfoByEntityId(SITE)?.structureType).toBe(StructureType.Camp);
+  expect(unmount).not.toHaveBeenCalled();
+
+  fighter.fall(1);
+  expect(beast.fall).toHaveBeenCalledWith(1);
+  expect(manager.resolveStructureInfoByEntityId(SITE)).toBeUndefined();
+  expect(unmount).toHaveBeenCalledWith(SITE);
+  expect(refreshed).toHaveBeenCalledWith(SITE);
+  projection.dispose();
+});
+
 it("draws nothing on a cleared site: no model and no plate, and takes away the plate it had", () => {
   const { store, site } = campBeside();
   store.applyFacts([
@@ -657,6 +705,7 @@ it("draws nothing on a cleared site: no model and no plate, and takes away the p
     realmBaneSlots: [],
     worldSpatialProjection: projection,
     structureInfoCache: new Map(),
+    sitesHeldUntilTheirFall: new Map(),
     unpresentableStructures: new Set(),
     metrics: { structureInfoCacheHits: 0, structureInfoCacheMisses: 0, compactLabelsShown: 0 },
     updateTimedLabelTracking: vi.fn(),
@@ -705,6 +754,7 @@ describe("a Frontier site's guards on its map plate", () => {
       compactLabelIds: new Set([SITE]),
       metrics: { structureInfoCacheHits: 0, structureInfoCacheMisses: 0, compactLabelsShown: 1 },
       worldSpatialProjection: { getStructure: () => ({ entityId: SITE }) },
+      sitesHeldUntilTheirFall: new Map(),
       structureInfoCache: new Map([
         [
           SITE,

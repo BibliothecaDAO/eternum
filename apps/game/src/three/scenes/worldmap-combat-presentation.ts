@@ -158,8 +158,8 @@ export class WorldmapCombatPresentation {
   ): void {
     const player = new FightPlayer(
       {
-        attacker: tellingItsBlow(tellingItsFall(fighters.attacker, attackerDefeat), losses.defender),
-        defender: tellingItsBlow(tellingItsFall(fighters.defender, defenderDefeat), losses.attacker),
+        attacker: tellingItsBlow(fighters.attacker, losses.defender),
+        defender: tellingItsBlow(fighters.defender, losses.attacker),
       },
       outcome,
     );
@@ -233,17 +233,6 @@ const hexOf = ({ coord }: PlacedFighter): HexPosition => {
   const { x, y } = Position.fromContract(coord).getNormalized();
   return { col: x, row: y };
 };
-
-const tellingItsFall = (fighter: Fighter, defeat: Defeat | undefined): Fighter =>
-  defeat
-    ? {
-        ...fighter,
-        fall: (rate) => {
-          fighter.fall(rate);
-          defeat.show();
-        },
-      }
-    : fighter;
 
 const tellingItsBlow = (fighter: Fighter, foeLoss: FightLoss | undefined): Fighter => ({
   ...fighter,

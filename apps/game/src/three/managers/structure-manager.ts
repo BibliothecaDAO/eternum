@@ -37,7 +37,7 @@ import { RewardTileModel } from "../rewards/reward-tile-model";
 import { resolveRewardNightAmount } from "../rewards/reward-lighting";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
-import type { Fighter } from "../combat/fight-choreography";
+import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../combat/fight-choreography";
 import { SettlementModel } from "../structures/settlement-model";
 import { createStructureModel, type StructureModel } from "../structures/structure-model-factory";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
@@ -284,6 +284,7 @@ export class StructureManager {
   private previousVisibleIds: Set<ID> = new Set(); // Committed visible ownership; also drives point cleanup.
   private visibleStructureWindow?: VisibleStructureWindow;
   private readonly structureInfoCache = new Map<ID, StructureInfo>();
+  private readonly sitesHeldUntilTheirFall = new Map<ID, StructureInfo>();
   private readonly unpresentableStructures = new Set<ID>();
   private isDestroyed = false;
 
@@ -493,6 +494,8 @@ export class StructureManager {
   }
 
   private resolveStructureInfo(renderable: StructureSpatialRenderable): StructureInfo | undefined {
+    const held = this.sitesHeldUntilTheirFall.get(renderable.entityId);
+    if (held) return held;
     if (isClearedSite(renderable)) return undefined;
 
     const cached = this.structureInfoCache.get(renderable.entityId);
@@ -1963,7 +1966,28 @@ export class StructureManager {
     troops?: TroopType,
   ): Fighter | undefined {
     const standing = this.riggedBeasts?.fighter(entityId, foe, fallsInFight);
-    return standing ?? (fallsInFight ? this.fighterOfClearedSite(entityId, foe, troops) : undefined);
+    if (!fallsInFight) return standing;
+    if (!standing) return this.fighterOfClearedSite(entityId, foe, troops);
+    const site = this.resolveStructureInfoByEntityId(entityId);
+    return site ? this.holdSiteUntilItsFall(site, standing) : standing;
+  }
+
+  private holdSiteUntilItsFall(site: StructureInfo, beast: Fighter): Fighter {
+    this.sitesHeldUntilTheirFall.set(site.entityId, site);
+    const letGo = () => {
+      if (this.sitesHeldUntilTheirFall.get(site.entityId) !== site) return;
+      this.sitesHeldUntilTheirFall.delete(site.entityId);
+      this.riggedBeasts.unmount(site.entityId);
+      if (!this.isDestroyed) this.refreshStructurePresentation(site.entityId);
+    };
+    setTimeout(letGo, FALL_SHOWN_WITHIN_SECONDS * 1000);
+    return {
+      ...beast,
+      fall: (rate) => {
+        beast.fall(rate);
+        letGo();
+      },
+    };
   }
 
   private fighterOfClearedSite(

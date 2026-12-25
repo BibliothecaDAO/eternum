@@ -211,7 +211,7 @@ describe("WorldmapCombatPresentation", () => {
     ]);
   });
 
-  it("tells when the defender it just fought has fallen, and at once for a defender no fight is playing on", async () => {
+  it("tells when the defender it just fought lies on the ground, and at once for a defender no fight is playing on", async () => {
     const h = createHarness();
     h.runtime.replayIndexed(battle(1, 2, ...DEFENDER_KILLED_UNANSWERED));
     const order: string[] = [];
@@ -223,6 +223,10 @@ describe("WorldmapCombatPresentation", () => {
     await Promise.resolve();
     expect(order).toEqual(["defender 9"]);
     h.runtime.update(0.2);
+    await Promise.resolve();
+    expect(h.played).toContain("army 2 death");
+    expect(order).toEqual(["defender 9"]);
+    h.runtime.update(2);
     await waited;
     expect(order).toEqual(["defender 9", "defender 2"]);
   });
