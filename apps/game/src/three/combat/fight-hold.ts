@@ -36,8 +36,6 @@ export const takeFightHold = (fighter: ID): (() => void) => {
 
 export const letGoOfAllFights = (): void => useFightHoldStore.setState({ presses: [] });
 
-export const areAnyFiguresHeld = (): boolean => useFightHoldStore.getState().presses.length > 0;
-
 export const areFightFiguresHeld = (fighter: ID): boolean =>
   useFightHoldStore.getState().presses.some((press) => press.fighter === `${fighter}`);
 
