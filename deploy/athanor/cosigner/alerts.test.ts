@@ -21,8 +21,17 @@ const wired =
   "paused, when the co-signer stops answering, when the ledger RPC cannot be read, when the wallet history cannot be " +
   "read, when two hourly backups in a row fail, then again when each clears.";
 const paused = "The ledger is paused. No payout goes out until the ledger admin unpauses it.";
+const unread =
+  "The box has not read the ledger RPC since 1970-01-01 00:16 UTC. A pause would go unseen, and the co-signer signs " +
+  "nothing it cannot check.";
 const failing = async () => {
   throw new Error("discord_webhook_unreachable");
+};
+const checkEachMinute = async (minutes: number) => {
+  for (let minute = 1; minute <= minutes; minute++) {
+    now += 60;
+    await check();
+  }
 };
 const holdFor = (realm: number) => {
   wallets.assertWallet(`0x${(0xa00 + realm).toString(16)}`, `0x${realm.toString(16)}`, "0x100");
@@ -132,10 +141,10 @@ test("the co-signer is announced down after three silent minutes, once, and back
     now = silentFrom + minute * 60;
     await check();
   }
-  now += 60;
   box.cosignerAnswers = true;
-  await check();
-  await check();
+  await checkEachMinute(3);
+  expect(posts).toHaveLength(1);
+  await checkEachMinute(5);
   expect(posts).toEqual([
     `${header}The co-signer has not answered on the box since 1970-01-01 00:17 UTC. Withdrawals and prizes wait until it is back.`,
     `${header}The co-signer answers again; it was silent from 1970-01-01 00:17 UTC.`,
@@ -155,12 +164,40 @@ test("a ledger RPC unreadable for ten minutes is announced once, without its add
     await check();
   }
   box.ledgerPaused = true;
-  await check();
-  await check();
+  await checkEachMinute(30);
   expect(posts).toEqual([
-    `${header}The box has not read the ledger RPC since 1970-01-01 00:16 UTC. A pause would go unseen, and the co-signer signs nothing it cannot check.`,
-    `${header}${paused}\n- The ledger RPC reads again; it was unreadable from 1970-01-01 00:16 UTC.`,
+    `${header}${unread}`,
+    `${header}${paused}`,
+    `${header}The ledger RPC reads again; it was unreadable from 1970-01-01 00:16 UTC.`,
   ]);
+});
+
+test("a ledger RPC that fails every other minute is never announced", async () => {
+  for (let round = 1; round <= 60; round++) {
+    box.ledgerPaused = null;
+    await checkEachMinute(1);
+    box.ledgerPaused = false;
+    await checkEachMinute(1);
+  }
+  expect(posts).toEqual([]);
+});
+
+test("once announced, a ledger RPC that fails every other minute stays one alert until ten steady minutes", async () => {
+  box.ledgerPaused = null;
+  await checkEachMinute(11);
+  expect(posts).toEqual([`${header}${unread.replace("00:16", "00:17")}`]);
+  for (let round = 1; round <= 60; round++) {
+    box.ledgerPaused = false;
+    await checkEachMinute(1);
+    box.ledgerPaused = null;
+    await checkEachMinute(1);
+  }
+  expect(posts).toHaveLength(1);
+  box.ledgerPaused = false;
+  await checkEachMinute(10);
+  expect(posts).toHaveLength(1);
+  await checkEachMinute(20);
+  expect(posts.slice(1)).toEqual([`${header}The ledger RPC reads again; it was unreadable from 1970-01-01 00:17 UTC.`]);
 });
 
 test("a wallet history unreadable for ten minutes is announced once, and once when it reads", async () => {
@@ -169,9 +206,7 @@ test("a wallet history unreadable for ten minutes is announced once, and once wh
     now = 1_000 + minute * 60;
     await checkPayoutAlerts(unreadable, statePath, post, now, channel);
   }
-  now += 60;
-  await check();
-  await check();
+  await checkEachMinute(30);
   expect(posts).toEqual([
     `${header}The box has not read its wallet history since 1970-01-01 00:16 UTC. A held wallet change would go unseen.`,
     `${header}The wallet history reads again; it was unreadable from 1970-01-01 00:16 UTC.`,
@@ -212,8 +247,7 @@ test("a silence recorded before the sources shared one rule is still closed with
   const recorded = JSON.parse(readFileSync(statePath, "utf8"));
   delete recorded.silences;
   writeFileSync(statePath, JSON.stringify({ ...recorded, cosignerSilentSince: 400, cosignerDownAnnounced: true }));
-  await check();
-  await check();
+  await checkEachMinute(10);
   expect(posts).toEqual([`${header}The co-signer answers again; it was silent from 1970-01-01 00:06 UTC.`]);
 });
 
@@ -279,6 +313,8 @@ test("news that happens while Discord is down for a whole hold is all sent, in o
     await expect(check(failing)).rejects.toThrow();
   }
   box.cosignerAnswers = true;
+  now += 60;
+  await expect(check(failing)).rejects.toThrow();
   now = 1_000 + 24 * 60 * 60;
   wallets.assertWallet("0xa01", "0x1", "0x200");
   await check();

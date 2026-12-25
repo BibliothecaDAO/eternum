@@ -71,7 +71,12 @@ const HEARD = [
   "when the ledger is paused",
   ...Object.values(SOURCES).map((source) => source.heard),
 ];
-type Silences = Partial<Record<SourceName, { since: number; announced: boolean }>>;
+interface Silence {
+  since: number;
+  announced: boolean;
+  steadySince?: number;
+}
+type Silences = Partial<Record<SourceName, Silence>>;
 interface AlertState {
   held: Record<string, { wallet: string; since: number }>;
   ledgerPaused: boolean;
@@ -247,7 +252,10 @@ function sourceSilences(previous: Silences, answers: Record<SourceName, boolean>
     const source: Source = SOURCES[name];
     const was = previous[name];
     if (answers[name]) {
-      if (was?.announced) lines.push(source.back(utc(was.since)));
+      if (!was?.announced) continue;
+      const steadySince = was.steadySince ?? now;
+      if (now - steadySince >= source.silentSeconds) lines.push(source.back(utc(was.since)));
+      else silences[name] = { ...was, steadySince };
       continue;
     }
     const since = was?.since ?? now;

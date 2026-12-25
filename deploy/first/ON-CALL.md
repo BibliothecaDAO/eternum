@@ -146,6 +146,10 @@ answer a message can arrive twice. On the box: `curl -s 127.0.0.1:<port>/health`
   "Unpaused" means payouts resume.
 - **The co-signer has not answered:** `systemctl status payout-cosigner`, then its journal. Withdrawals and prizes queue
   until it answers; nothing is paid without it. "Answers again" closes it.
+- **The box has not read the ledger RPC:** ten minutes without one good read, and the co-signer signs nothing. Ask the
+  `l2RpcUrl` of `/etc/payout-cosigner/config.json` from the box; a reader that refuses is replaced there by
+  `PUBLIC_L2_RPC_URL` of `packages/chain/src/endpoints.ts`, then `sudo systemctl restart payout-cosigner`. "Reads again"
+  comes only after ten minutes without a miss.
 - **The last two hourly backups did not succeed:** `systemctl status shard-backup`, then `journalctl -u shard-backup`.
   The chain is not affected; what is lost is the newest copies, and the older ones stay. A deployment that held the box
   through both runs does this too, and the next run closes it. After fixing the cause,
